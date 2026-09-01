@@ -347,6 +347,128 @@ $traceabilityCases = @(
             ($goals.goals | Where-Object goal_id -eq "GOAL-SPRINT-2.2").dependency_goal_ids = @("GOAL-SPRINT-2.1")
             $goals | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $path -Encoding utf8
         }
+    },
+    [pscustomobject]@{
+        Name = "production board missing Sprint goal"
+        Expected = "DELIVERY_SPRINT_GOAL_COUNT_INVALID"
+        Mutate = {
+            param($root)
+            $path = Join-Path $root "acceptance/release/v1/delivery-goals.yaml"
+            $goals = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+            Remove-Goal -Root $goals -GoalId "GOAL-SPRINT-6.3"
+            $goals | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $path -Encoding utf8
+        }
+    },
+    [pscustomobject]@{
+        Name = "production deliverable without receipt"
+        Expected = "DELIVERABLE_RECEIPT_MISSING"
+        Mutate = {
+            param($root)
+            $path = Join-Path $root "acceptance/release/v1/delivery-goals.yaml"
+            $goals = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+            Set-GoalStatus -Root $goals -GoalId "GOAL-SPRINT-1.1" -Status "DELIVERABLE"
+            $goals | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $path -Encoding utf8
+        }
+    },
+    [pscustomobject]@{
+        Name = "malformed production goal document"
+        Expected = "DELIVERY_GOAL_SCHEMA_INVALID"
+        Mutate = {
+            param($root)
+            Set-Content -LiteralPath (Join-Path $root "acceptance/release/v1/delivery-goals.yaml") -Value "{" -Encoding utf8
+        }
+    },
+    [pscustomobject]@{
+        Name = "production goal missing required property"
+        Expected = "DELIVERY_GOAL_SCHEMA_INVALID"
+        Mutate = {
+            param($root)
+            $path = Join-Path $root "acceptance/release/v1/delivery-goals.yaml"
+            $goals = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+            $goals.goals[0].PSObject.Properties.Remove("updated_at")
+            $goals | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $path -Encoding utf8
+        }
+    },
+    [pscustomobject]@{
+        Name = "malformed production receipt document"
+        Expected = "DELIVERY_RECEIPT_SCHEMA_INVALID"
+        Mutate = {
+            param($root)
+            Set-Content -LiteralPath (Join-Path $root "acceptance/release/v1/delivery-receipts.yaml") -Value "{" -Encoding utf8
+        }
+    },
+    [pscustomobject]@{
+        Name = "Sprint PI membership disagreement"
+        Expected = "DELIVERY_SPRINT_PI_MEMBERSHIP_MISMATCH"
+        Mutate = {
+            param($root)
+            $path = Join-Path $root "acceptance/release/v1/sprint-board.yaml"
+            $board = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+            ($board.sprints | Where-Object id -eq "SPRINT-2.1").pi = "PI-3"
+            $board | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $path -Encoding utf8
+        }
+    },
+    [pscustomobject]@{
+        Name = "Sprint ID PI disagreement"
+        Expected = "DELIVERY_SPRINT_PI_IDENTIFIER_MISMATCH"
+        Mutate = {
+            param($root)
+            $path = Join-Path $root "acceptance/release/v1/sprint-board.yaml"
+            $board = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+            ($board.pis | Where-Object id -eq "PI-0").sprint_ids = @("SPRINT-0.2", "SPRINT-0.3")
+            ($board.pis | Where-Object id -eq "PI-1").sprint_ids = @((($board.pis | Where-Object id -eq "PI-1").sprint_ids) + @("SPRINT-0.1"))
+            ($board.sprints | Where-Object id -eq "SPRINT-0.1").pi = "PI-1"
+            $board | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $path -Encoding utf8
+        }
+    },
+    [pscustomobject]@{
+        Name = "unified terminal receipt with unknown candidate"
+        Expected = "UNIFIED_DEPLOY_RECEIPT_CANDIDATE_INVALID"
+        Mutate = {
+            param($root)
+            $goalPath = Join-Path $root "acceptance/release/v1/delivery-goals.yaml"
+            $goals = Get-Content -LiteralPath $goalPath -Raw | ConvertFrom-Json
+            Set-GoalStatus -Root $goals -GoalId "GOAL-UNIFIED-DEPLOY" -Status "PASSED"
+            $goals | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $goalPath -Encoding utf8
+            $receiptPath = Join-Path $root "acceptance/release/v1/delivery-receipts.yaml"
+            $receipts = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
+            $receipts.unified_deploy_receipts = @([ordered]@{
+                receipt_id = "UNIFIED-DEPLOY-RECEIPT-TEST"
+                candidate_id = "UNIFIED-DEPLOY-CANDIDATE-MISSING"
+                local_compose_evidence = @("evidence/local-compose")
+                topology_evidence_refs = @("evidence/topology")
+                recovery_evidence = @("evidence/recovery")
+                rollback_evidence = @("evidence/rollback")
+                decision = "PASSED"
+                issued_at = "2026-09-01T00:00:00Z"
+            })
+            $receipts | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $receiptPath -Encoding utf8
+        }
+    },
+    [pscustomobject]@{
+        Name = "unified terminal receipt decision disagreement"
+        Expected = "UNIFIED_DEPLOY_RECEIPT_DECISION_MISMATCH"
+        Mutate = {
+            param($root)
+            $goalPath = Join-Path $root "acceptance/release/v1/delivery-goals.yaml"
+            $goals = Get-Content -LiteralPath $goalPath -Raw | ConvertFrom-Json
+            Set-GoalStatus -Root $goals -GoalId "GOAL-UNIFIED-DEPLOY" -Status "PASSED"
+            $goals | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $goalPath -Encoding utf8
+            $receiptPath = Join-Path $root "acceptance/release/v1/delivery-receipts.yaml"
+            $receipts = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
+            $receipts.unified_deploy_candidates = @((New-UnifiedDeployCandidate -Roles @("product", "architecture", "security", "data", "operations", "release")))
+            $receipts.unified_deploy_receipts = @([ordered]@{
+                receipt_id = "UNIFIED-DEPLOY-RECEIPT-TEST"
+                candidate_id = "UNIFIED-DEPLOY-CANDIDATE-TEST"
+                local_compose_evidence = @("evidence/local-compose")
+                topology_evidence_refs = @("evidence/topology")
+                recovery_evidence = @("evidence/recovery")
+                rollback_evidence = @("evidence/rollback")
+                decision = "FAILED"
+                issued_at = "2026-09-01T00:00:00Z"
+            })
+            $receipts | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $receiptPath -Encoding utf8
+        }
     }
 )
 foreach ($case in $traceabilityCases) {

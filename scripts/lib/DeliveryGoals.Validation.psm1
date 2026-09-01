@@ -18,6 +18,23 @@ function Add-DeliveryGoalFailure {
     }
 }
 
+function New-DeliveryGoalsValidationResult {
+    param([Parameter(Mandatory)] [System.Collections.Generic.List[object]] $Failures)
+
+    return [pscustomobject]@{
+        Status = if ($Failures.Count -eq 0) { "PASSED" } else { "FAILED" }
+        Failures = @($Failures)
+        Metrics = [pscustomobject]@{
+            PIGoals = 0
+            SprintGoals = 0
+            UnifiedDeployGoals = 0
+            DeliverableGoals = 0
+        }
+        GoalDigests = [ordered]@{}
+        UnifiedDeployReady = $false
+    }
+}
+
 function Test-DeliveryStringArrayEqual {
     param($Actual, $Expected)
 
@@ -80,6 +97,68 @@ function New-CanonicalGoal {
     }
 }
 
+function Test-DeliveryGoalSprintBoard {
+    param(
+        [Parameter(Mandatory)] $Board,
+        [Parameter(Mandatory)] [AllowEmptyCollection()] [System.Collections.Generic.List[object]] $Failures
+    )
+
+    if ($Board.PSObject.Properties.Name -notcontains "pis" -or $Board.PSObject.Properties.Name -notcontains "sprints") {
+        Add-DeliveryGoalFailure -Failures $Failures -Code "DELIVERY_GOAL_SOURCE_SCHEMA_INVALID" -Detail "sprint-board must contain pis and sprints"
+        return $false
+    }
+    $sprintsById = @{}
+    foreach ($sprint in @($Board.sprints)) {
+        foreach ($property in @("id", "pi", "document", "requirement_ids", "interface_ids")) {
+            if ($sprint.PSObject.Properties.Name -notcontains $property) {
+                Add-DeliveryGoalFailure -Failures $Failures -Code "DELIVERY_GOAL_SOURCE_SCHEMA_INVALID" -Detail "sprint:$property"
+                return $false
+            }
+        }
+        if ($sprintsById.ContainsKey($sprint.id)) {
+            Add-DeliveryGoalFailure -Failures $Failures -Code "DELIVERY_GOAL_SOURCE_DUPLICATE" -Detail "sprint=$($sprint.id)"
+            return $false
+        }
+        $sprintsById[$sprint.id] = $sprint
+    }
+
+    $memberships = @{}
+    foreach ($pi in @($Board.pis)) {
+        foreach ($property in @("id", "document", "sprint_ids")) {
+            if ($pi.PSObject.Properties.Name -notcontains $property) {
+                Add-DeliveryGoalFailure -Failures $Failures -Code "DELIVERY_GOAL_SOURCE_SCHEMA_INVALID" -Detail "pi:$property"
+                return $false
+            }
+        }
+        foreach ($sprintId in @($pi.sprint_ids)) {
+            if (-not $sprintsById.ContainsKey($sprintId)) {
+                Add-DeliveryGoalFailure -Failures $Failures -Code "DELIVERY_SPRINT_PI_MEMBERSHIP_MISMATCH" -Detail "$($pi.id):missing=$sprintId"
+                continue
+            }
+            if (-not $memberships.ContainsKey($sprintId)) { $memberships[$sprintId] = @() }
+            $memberships[$sprintId] = @($memberships[$sprintId]) + @($pi.id)
+            if ($sprintsById[$sprintId].pi -ne $pi.id) {
+                Add-DeliveryGoalFailure -Failures $Failures -Code "DELIVERY_SPRINT_PI_MEMBERSHIP_MISMATCH" -Detail "$sprintId:pi=$($sprintsById[$sprintId].pi):member=$($pi.id)"
+            }
+        }
+    }
+
+    foreach ($sprint in @($Board.sprints)) {
+        $expectedPiId = if ([string]$sprint.id -match '^SPRINT-([0-6])\.[1-3]$') { "PI-$($Matches[1])" } else { $null }
+        if ($null -eq $expectedPiId -or $sprint.pi -ne $expectedPiId) {
+            Add-DeliveryGoalFailure -Failures $Failures -Code "DELIVERY_SPRINT_PI_IDENTIFIER_MISMATCH" -Detail "$($sprint.id):$($sprint.pi)"
+        }
+        $membership = [System.Collections.Generic.List[string]]::new()
+        if ($memberships.ContainsKey($sprint.id)) {
+            foreach ($memberPiId in @($memberships[$sprint.id])) { $membership.Add($memberPiId) }
+        }
+        if ($membership.Count -ne 1 -or ($membership.Count -eq 1 -and $membership[0] -ne $sprint.pi)) {
+            Add-DeliveryGoalFailure -Failures $Failures -Code "DELIVERY_SPRINT_PI_MEMBERSHIP_MISMATCH" -Detail "$($sprint.id):members=$($membership -join ','):pi=$($sprint.pi)"
+        }
+    }
+    return $failures.Count -eq 0
+}
+
 function Get-CanonicalDeliveryGoalBoard {
     param([Parameter(Mandatory)] [string] $ProjectRoot)
 
@@ -87,10 +166,17 @@ function Get-CanonicalDeliveryGoalBoard {
     $board = Read-DeliveryGoalsDocument -Path (Join-Path $releaseRoot "sprint-board.yaml")
     $goals = [System.Collections.Generic.List[object]]::new()
 
+    $sourceFailures = [System.Collections.Generic.List[object]]::new()
+    if (-not (Test-DeliveryGoalSprintBoard -Board $board -Failures $sourceFailures)) {
+        throw $sourceFailures[0].Code
+    }
+    $sprintsById = @{}
+    foreach ($sprint in @($board.sprints)) { $sprintsById[$sprint.id] = $sprint }
+
     foreach ($pi in @($board.pis | Sort-Object id)) {
         $piNumber = ([string]$pi.id).Replace("PI-", "")
-        $sprints = @($board.sprints | Where-Object pi -eq $pi.id | Sort-Object id)
-        $sprintGoalIds = @($sprints | ForEach-Object { "GOAL-" + ([string]$_.id).Replace("SPRINT-", "SPRINT-") })
+        $sprints = @($pi.sprint_ids | ForEach-Object { $sprintsById[$_] })
+        $sprintGoalIds = @($sprints | ForEach-Object { "GOAL-$($_.id)" })
         $requirements = @($sprints | ForEach-Object requirement_ids | Sort-Object -Unique)
         $interfaces = @($sprints | ForEach-Object interface_ids | Sort-Object -Unique)
         $source = [ordered]@{
@@ -201,28 +287,62 @@ function Test-DeliveryGoals {
         }
     }
     if ($failures.Count -gt 0) {
-        return [pscustomobject]@{ Status = "FAILED"; Failures = @($failures); Metrics = [pscustomobject]@{ PIGoals = 0; SprintGoals = 0; UnifiedDeployGoals = 0; DeliverableGoals = 0 }; GoalDigests = [ordered]@{}; UnifiedDeployReady = $false }
+        return New-DeliveryGoalsValidationResult -Failures $failures
     }
 
-    $goalDocument = Read-DeliveryGoalsDocument -Path $paths.goals
-    $receiptDocument = Read-DeliveryGoalsDocument -Path $paths.receipts
-    $requirementsDocument = Read-DeliveryGoalsDocument -Path $paths.requirements
-    $interfaceDocument = Read-DeliveryGoalsDocument -Path $paths.interfaces
-    try {
-        if (-not ((Get-Content -LiteralPath $paths.goals -Raw) | Test-Json -SchemaFile $paths.goalSchema -ErrorAction Stop)) {
-            Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERY_GOAL_SCHEMA_INVALID" -Detail $paths.goals
+    $documents = @{}
+    foreach ($documentName in @("goals", "receipts", "requirements", "interfaces", "sprints")) {
+        try {
+            $documents[$documentName] = Read-DeliveryGoalsDocument -Path $paths[$documentName]
+        }
+        catch {
+            $code = switch ($documentName) {
+                "goals" { "DELIVERY_GOAL_SCHEMA_INVALID" }
+                "receipts" { "DELIVERY_RECEIPT_SCHEMA_INVALID" }
+                default { "DELIVERY_GOAL_SOURCE_SCHEMA_INVALID" }
+            }
+            Add-DeliveryGoalFailure -Failures $failures -Code $code -Detail "${documentName}:$($_.Exception.Message)"
         }
     }
-    catch {
-        Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERY_GOAL_SCHEMA_INVALID" -Detail $_.Exception.Message
+    if ($failures.Count -gt 0) {
+        return New-DeliveryGoalsValidationResult -Failures $failures
     }
-    try {
-        if (-not ((Get-Content -LiteralPath $paths.receipts -Raw) | Test-Json -SchemaFile $paths.receiptSchema -ErrorAction Stop)) {
-            Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERY_RECEIPT_SCHEMA_INVALID" -Detail $paths.receipts
+
+    foreach ($schemaCheck in @(
+        [pscustomobject]@{ Document = "goals"; Schema = $paths.goalSchema; Code = "DELIVERY_GOAL_SCHEMA_INVALID" },
+        [pscustomobject]@{ Document = "receipts"; Schema = $paths.receiptSchema; Code = "DELIVERY_RECEIPT_SCHEMA_INVALID" }
+    )) {
+        try {
+            if (-not ((Get-Content -LiteralPath $paths[$schemaCheck.Document] -Raw) | Test-Json -SchemaFile $schemaCheck.Schema -ErrorAction Stop)) {
+                Add-DeliveryGoalFailure -Failures $failures -Code $schemaCheck.Code -Detail $paths[$schemaCheck.Document]
+            }
+        }
+        catch {
+            Add-DeliveryGoalFailure -Failures $failures -Code $schemaCheck.Code -Detail $_.Exception.Message
         }
     }
-    catch {
-        Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERY_RECEIPT_SCHEMA_INVALID" -Detail $_.Exception.Message
+    if ($failures.Count -gt 0) {
+        return New-DeliveryGoalsValidationResult -Failures $failures
+    }
+
+    $goalDocument = $documents.goals
+    $receiptDocument = $documents.receipts
+    $requirementsDocument = $documents.requirements
+    $interfaceDocument = $documents.interfaces
+    $boardDocument = $documents.sprints
+    foreach ($sourceCheck in @(
+        [pscustomobject]@{ Document = $requirementsDocument; Collection = "requirements"; Detail = "requirements" },
+        [pscustomobject]@{ Document = $interfaceDocument; Collection = "interfaces"; Detail = "interface-registry" }
+    )) {
+        if ($sourceCheck.Document.PSObject.Properties.Name -notcontains $sourceCheck.Collection) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERY_GOAL_SOURCE_SCHEMA_INVALID" -Detail "$($sourceCheck.Detail):$($sourceCheck.Collection)"
+        }
+    }
+    if (-not (Test-DeliveryGoalSprintBoard -Board $boardDocument -Failures $failures)) {
+        return New-DeliveryGoalsValidationResult -Failures $failures
+    }
+    if ($failures.Count -gt 0) {
+        return New-DeliveryGoalsValidationResult -Failures $failures
     }
 
     $goals = @($goalDocument.goals)
@@ -294,9 +414,32 @@ function Test-DeliveryGoals {
             Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERABLE_RECEIPT_INPUT_MISMATCH" -Detail $goal.goal_id
         }
     }
+    $candidatesById = @{}
+    foreach ($candidate in @($receiptDocument.unified_deploy_candidates)) {
+        if ($candidatesById.ContainsKey($candidate.candidate_id)) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "UNIFIED_DEPLOY_CANDIDATE_DUPLICATE" -Detail $candidate.candidate_id
+            continue
+        }
+        $candidatesById[$candidate.candidate_id] = $candidate
+    }
+    foreach ($receipt in @($receiptDocument.unified_deploy_receipts)) {
+        if (-not $candidatesById.ContainsKey($receipt.candidate_id)) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "UNIFIED_DEPLOY_RECEIPT_CANDIDATE_INVALID" -Detail $receipt.candidate_id
+        }
+    }
     foreach ($goal in @($unifiedGoals | Where-Object { $_.status -in @("PASSED", "FAILED") })) {
-        if (@($receiptDocument.unified_deploy_receipts).Count -eq 0) {
+        $terminalReceipts = @($receiptDocument.unified_deploy_receipts | Where-Object { $candidatesById.ContainsKey($_.candidate_id) })
+        if ($terminalReceipts.Count -eq 0) {
             Add-DeliveryGoalFailure -Failures $failures -Code "UNIFIED_DEPLOY_RECEIPT_MISSING" -Detail $goal.goal_id
+            continue
+        }
+        if ($terminalReceipts.Count -ne 1) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "UNIFIED_DEPLOY_RECEIPT_UNRELATED" -Detail "expected one terminal receipt actual=$($terminalReceipts.Count)"
+        }
+        foreach ($receipt in $terminalReceipts) {
+            if ($receipt.decision -ne $goal.status) {
+                Add-DeliveryGoalFailure -Failures $failures -Code "UNIFIED_DEPLOY_RECEIPT_DECISION_MISMATCH" -Detail "status=$($goal.status):receipt=$($receipt.decision)"
+            }
         }
     }
 
