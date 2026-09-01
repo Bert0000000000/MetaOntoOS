@@ -134,6 +134,28 @@ function Test-ReleasePlan {
         }
     }
 
+    $designDigestCache = @{}
+    foreach ($requirement in @($requirementsDocument.requirements | Where-Object frontend_required -eq $true)) {
+        $matchingDesigns = @($designDocument.designs | Where-Object requirement_id -eq $requirement.id)
+        if ($matchingDesigns.Count -eq 0) {
+            Add-ValidationFailure "USER_VISIBLE_REQUIREMENT_WITHOUT_DESIGN" $requirement.id
+            continue
+        }
+        foreach ($design in $matchingDesigns) {
+            $prototypePath = Join-Path $root $design.prototype_path
+            if (-not (Test-Path -LiteralPath $prototypePath -PathType Leaf)) {
+                Add-ValidationFailure "DESIGN_ARTIFACT_MISSING" "$($design.requirement_id):$($design.prototype_path)"
+                continue
+            }
+            if (-not $designDigestCache.ContainsKey($prototypePath)) {
+                $designDigestCache[$prototypePath] = Get-ContentDigest -Path $prototypePath
+            }
+            if ($design.prototype_digest -ne $designDigestCache[$prototypePath]) {
+                Add-ValidationFailure "DESIGN_DIGEST_MISMATCH" "$($design.requirement_id):$($design.prototype_path)"
+            }
+        }
+    }
+
     $piSections = @(
         "Objective", "Entry conditions", "Features", "Requirement coverage", "Sprints",
         "Interface deliveries", "Schema revisions", "Gates", "Real demonstration",

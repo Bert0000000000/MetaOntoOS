@@ -209,6 +209,17 @@ function New-ValidFixture {
         }
     }
     Set-Content -LiteralPath (Join-Path $designRoot "frontend-experience-program.md") -Value "# Frontend experience" -Encoding utf8
+    $prototypeDigest = Get-ContentDigest -Path (Join-Path $designRoot "frontend-experience-program.md")
+    $designPath = Join-Path $releaseRoot "design-traceability.yaml"
+    $designValue = Get-Content -LiteralPath $designPath -Raw | ConvertFrom-Json
+    foreach ($design in $designValue.designs) {
+        $design.prototype_digest = $prototypeDigest
+    }
+    Write-JsonFile $designPath $designValue
+    $freezePath = Join-Path $releaseRoot "coverage-freeze.yaml"
+    $freezeValue = Get-Content -LiteralPath $freezePath -Raw | ConvertFrom-Json
+    $freezeValue.input_digests.'design-traceability.yaml' = Get-ContentDigest -Path $designPath
+    Write-JsonFile $freezePath $freezeValue
     return $root
 }
 
@@ -303,6 +314,21 @@ Assert-HasFailure -Name "incomplete Sprint contract" -Expected "SPRINT_SECTION_M
     param($root)
     $path = Join-Path $root "docs/superpowers/iterations/sprints/sprint-1.1.md"
     (Get-Content -LiteralPath $path -Raw).Replace("## Recovery", "## Removed recovery") | Set-Content -LiteralPath $path -Encoding utf8
+}
+Assert-HasFailure -Name "user-visible requirement without design" -Expected "USER_VISIBLE_REQUIREMENT_WITHOUT_DESIGN" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/design-traceability.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.designs = @($value.designs | Select-Object -Skip 1)
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "missing design artifact" -Expected "DESIGN_ARTIFACT_MISSING" -Mutate {
+    param($root)
+    Remove-Item -LiteralPath (Join-Path $root "docs/superpowers/frontend-design/frontend-experience-program.md")
+}
+Assert-HasFailure -Name "stale design digest" -Expected "DESIGN_DIGEST_MISMATCH" -Mutate {
+    param($root)
+    Add-Content -LiteralPath (Join-Path $root "docs/superpowers/frontend-design/frontend-experience-program.md") -Value "changed"
 }
 
 Write-Host "RELEASE_PLAN_VALIDATION_TESTS_PASS assertions=$script:assertions"
