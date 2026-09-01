@@ -88,6 +88,23 @@ function Set-GoalStatus {
     ($Root.goals | Where-Object goal_id -eq $GoalId).status = $Status
 }
 
+function Set-GoalParent {
+    param([Parameter(Mandatory)] $Root, [Parameter(Mandatory)] [string] $GoalId, [Parameter(Mandatory)] [string] $ParentGoalId)
+    ($Root.goals | Where-Object goal_id -eq $GoalId).parent_goal_id = $ParentGoalId
+}
+
+function Add-GoalInterface {
+    param([Parameter(Mandatory)] $Root, [Parameter(Mandatory)] [string] $GoalId, [Parameter(Mandatory)] [string] $InterfaceId)
+    $goal = $Root.goals | Where-Object goal_id -eq $GoalId
+    $goal.interface_ids = @($goal.interface_ids) + @($InterfaceId)
+}
+
+function Add-GoalRequirement {
+    param([Parameter(Mandatory)] $Root, [Parameter(Mandatory)] [string] $GoalId, [Parameter(Mandatory)] [string] $RequirementId)
+    $goal = $Root.goals | Where-Object goal_id -eq $GoalId
+    $goal.requirement_ids = @($goal.requirement_ids) + @($RequirementId)
+}
+
 function Test-GoalFixture {
     param(
         [Parameter(Mandatory)] $Goals,
@@ -215,6 +232,129 @@ Assert-GoalFailure -Name "unified-deploy source reference" -Expected "DELIVERY_U
 Assert-GoalFailure -Name "duplicate unified-deploy approval role" -Expected "DELIVERY_RECEIPT_SCHEMA_INVALID" -GoalSchemaPath $goalSchemaPath -ReceiptsSchemaPath $receiptSchemaPath -Mutate {
     param($root, $receipts)
     $receipts.unified_deploy_candidates = @((New-UnifiedDeployCandidate -Roles @("product", "product", "product", "product", "product", "product")))
+}
+
+$validationModulePath = Join-Path $projectRoot "scripts/lib/DeliveryGoals.Validation.psm1"
+Import-Module $validationModulePath -Force
+
+function New-DeliveryGoalsProjectFixture {
+    $root = Join-Path ([System.IO.Path]::GetTempPath()) ("metaplatform-delivery-goals-" + [guid]::NewGuid().ToString("N"))
+    $fixtureReleaseRoot = Join-Path $root "acceptance/release/v1"
+    New-Item -ItemType Directory -Path $fixtureReleaseRoot -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $releaseRoot "requirements.yaml") -Destination $fixtureReleaseRoot
+    Copy-Item -LiteralPath (Join-Path $releaseRoot "interface-registry.yaml") -Destination $fixtureReleaseRoot
+    Copy-Item -LiteralPath (Join-Path $releaseRoot "sprint-board.yaml") -Destination $fixtureReleaseRoot
+    Copy-Item -LiteralPath (Join-Path $releaseRoot "delivery-goals.schema.json") -Destination $fixtureReleaseRoot
+    Copy-Item -LiteralPath (Join-Path $releaseRoot "delivery-receipts.yaml") -Destination $fixtureReleaseRoot
+    Copy-Item -LiteralPath (Join-Path $releaseRoot "delivery-receipts.schema.json") -Destination $fixtureReleaseRoot
+    New-DeliveryGoalBoard -ProjectRoot $root -OutputPath (Join-Path $fixtureReleaseRoot "delivery-goals.yaml") | Out-Null
+    return $root
+}
+
+function Invoke-DeliveryGoalMutation {
+    param([Parameter(Mandatory)] [scriptblock] $Mutate)
+
+    $fixtureRoot = New-DeliveryGoalsProjectFixture
+    try {
+        & $Mutate $fixtureRoot
+        return Test-DeliveryGoals -ProjectRoot $fixtureRoot -RequireDeliverable:$false
+    }
+    finally {
+        Remove-Item -LiteralPath $fixtureRoot -Recurse -Force
+    }
+}
+
+$deliveryFixtureRoot = New-DeliveryGoalsProjectFixture
+try {
+    $deliveryResult = Test-DeliveryGoals -ProjectRoot $deliveryFixtureRoot -RequireDeliverable:$false
+    if ($deliveryResult.Status -ne "PASSED" -or $deliveryResult.Metrics.PIGoals -ne 7 -or $deliveryResult.Metrics.SprintGoals -ne 21 -or $deliveryResult.Metrics.UnifiedDeployGoals -ne 1 -or $deliveryResult.Metrics.DeliverableGoals -ne 0 -or $deliveryResult.UnifiedDeployReady) {
+        throw "ASSERTION_FAILED: generated canonical goal board must contain 7 PI, 21 Sprint and 1 unified-deploy PLANNED goal"
+    }
+    $generatedGoals = Get-Content -LiteralPath (Join-Path $deliveryFixtureRoot "acceptance/release/v1/delivery-goals.yaml") -Raw | ConvertFrom-Json
+    foreach ($pi in 0..6) {
+        $piGoal = $generatedGoals.goals | Where-Object goal_id -eq "GOAL-PI-$pi"
+        if ($piGoal.pi_id -ne "PI-$pi") { throw "ASSERTION_FAILED: PI goal must reference its matching PI source" }
+        foreach ($sprint in 1..3) {
+            $sprintGoal = $generatedGoals.goals | Where-Object goal_id -eq "GOAL-SPRINT-$pi.$sprint"
+            if ($sprintGoal.sprint_id -ne "SPRINT-$pi.$sprint" -or $sprintGoal.parent_goal_id -ne "GOAL-PI-$pi") {
+                throw "ASSERTION_FAILED: Sprint goal must reference its source Sprint and matching PI parent"
+            }
+        }
+    }
+    $unifiedGoal = $generatedGoals.goals | Where-Object goal_id -eq "GOAL-UNIFIED-DEPLOY"
+    if ((@($unifiedGoal.dependency_goal_ids) | Sort-Object) -join "," -ne ((0..6 | ForEach-Object { "GOAL-PI-$_" }) -join ",")) {
+        throw "ASSERTION_FAILED: unified deploy must depend on exactly all seven PI goals"
+    }
+    $script:assertions++
+}
+finally {
+    Remove-Item -LiteralPath $deliveryFixtureRoot -Recurse -Force
+}
+
+$traceabilityCases = @(
+    [pscustomobject]@{
+        Name = "wrong parent"
+        Expected = "DELIVERY_GOAL_PARENT_MISMATCH"
+        Mutate = {
+            param($root)
+            $path = Join-Path $root "acceptance/release/v1/delivery-goals.yaml"
+            $goals = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+            Set-GoalParent -Root $goals -GoalId "GOAL-SPRINT-2.1" -ParentGoalId "GOAL-PI-3"
+            $goals | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $path -Encoding utf8
+        }
+    },
+    [pscustomobject]@{
+        Name = "unknown interface"
+        Expected = "DELIVERY_GOAL_UNKNOWN_INTERFACE"
+        Mutate = {
+            param($root)
+            $path = Join-Path $root "acceptance/release/v1/delivery-goals.yaml"
+            $goals = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+            Add-GoalInterface -Root $goals -GoalId "GOAL-SPRINT-2.1" -InterfaceId "IF-REST-NOT-REGISTERED"
+            $goals | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $path -Encoding utf8
+        }
+    },
+    [pscustomobject]@{
+        Name = "unknown requirement"
+        Expected = "DELIVERY_GOAL_UNKNOWN_REQUIREMENT"
+        Mutate = {
+            param($root)
+            $path = Join-Path $root "acceptance/release/v1/delivery-goals.yaml"
+            $goals = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+            Add-GoalRequirement -Root $goals -GoalId "GOAL-SPRINT-2.1" -RequirementId "REQ-NOT-REGISTERED"
+            $goals | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $path -Encoding utf8
+        }
+    },
+    [pscustomobject]@{
+        Name = "known source requirement drift"
+        Expected = "DELIVERY_GOAL_SOURCE_MISMATCH"
+        Mutate = {
+            param($root)
+            $path = Join-Path $root "acceptance/release/v1/delivery-goals.yaml"
+            $goals = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+            ($goals.goals | Where-Object goal_id -eq "GOAL-SPRINT-2.1").requirement_ids = @("REQ-X-CAPABILITY_DEGRADATION")
+            $goals | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $path -Encoding utf8
+        }
+    },
+    [pscustomobject]@{
+        Name = "dependency cycle"
+        Expected = "DELIVERY_GOAL_DEPENDENCY_CYCLE"
+        Mutate = {
+            param($root)
+            $path = Join-Path $root "acceptance/release/v1/delivery-goals.yaml"
+            $goals = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+            ($goals.goals | Where-Object goal_id -eq "GOAL-SPRINT-2.1").dependency_goal_ids = @("GOAL-SPRINT-2.2")
+            ($goals.goals | Where-Object goal_id -eq "GOAL-SPRINT-2.2").dependency_goal_ids = @("GOAL-SPRINT-2.1")
+            $goals | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $path -Encoding utf8
+        }
+    }
+)
+foreach ($case in $traceabilityCases) {
+    $traceabilityResult = Invoke-DeliveryGoalMutation -Mutate $case.Mutate
+    if (@($traceabilityResult.Failures | ForEach-Object Code) -notcontains $case.Expected) {
+        throw "ASSERTION_FAILED: $($case.Name) expected=$($case.Expected) actual=$((@($traceabilityResult.Failures | ForEach-Object Code)) -join ',')"
+    }
+    $script:assertions++
 }
 
 Write-Host "DELIVERY_GOAL_SCHEMA_TESTS_PASS assertions=$script:assertions"
