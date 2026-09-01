@@ -104,12 +104,12 @@
     "docs/superpowers/specs/2026-09-01-metaplatform-product-modules-design.md": "63e500714f4488d72e9c70a0609e585ad2b134f6d0ec25afedce57947114d6b2",
     "infra/compose/unified-deploy.contract.yaml": "a51eed57dfb78f9df29cc09595d3a98d4939c388a3095402e57a3f1aaf5fced9",
     "scripts/lib/DeliveryGoals.Validation.psm1": "53e7a786ca9b30de63a707bfa7c014744a800509ee1ff152a8a99f252bd28dd9",
-    "scripts/lib/ReleasePlan.Validation.psm1": "e6e7ca80b1cc794b85fa93bd4babe851d4b4d63b07fff5184ccc615d39999d77",
+    "scripts/lib/ReleasePlan.Validation.psm1": "ab9533b6d4b60f26be8909dda0e3985b478b3afcb3ecb2bc3b5bc33cbb0e5f2e",
     "scripts/new-delivery-goal-board.ps1": "4caa61f20e6a2f56b6d8ef6ae2eeb1798ab3069c3cf353f1e7c974d696554280",
     "scripts/run-unified-deploy.ps1": "3b8e85621b3d4909489d8ab6f810ce218630b03a00ff4f37c981e9d711c71e4f",
     "scripts/set-delivery-goal-state.ps1": "db7beaae058d98b9b641ad9966f5b2f59a8cec70d740cb382f2366c4d202ada0",
     "scripts/tests/verify-delivery-goals.tests.ps1": "5f15ef7f934be502908844baab3015c27b0dab4ae849b9be883b24eb560e262c",
-    "scripts/tests/verify-release-plan.tests.ps1": "8584ee1ba4af5d6aa7d4cf21625c3c84288564d64add49e41cb65249897bc1e4",
+    "scripts/tests/verify-release-plan.tests.ps1": "4d51739047f90143960f8f7d75a589d24dd57bde11f60155399e3cc9c6cd1202",
     "scripts/tests/verify-release-schemas.tests.ps1": "84dc84c7fce4b3e037b9d28e84fc73f178a5dd551ecaec596a2bdaf22162c4b1",
     "scripts/tests/verify-repository-baseline.tests.ps1": "102ae1eb83aad411b948ff162cdf8b986ab65e9bbceb731f007d203737efe434",
     "scripts/verify-delivery-goals.ps1": "0f3779d72928f39053ae81e59c7f08222f5a5392a6c6be5109dd8a7874936284",
@@ -117,5 +117,5 @@
     "scripts/verify-repository-baseline.ps1": "b751670f1cbf85a393e8c0ce2578aa9e1fa416c68c6c34f585de440430ee6330",
     "scripts/verify-unified-deploy.ps1": "df687fffc1fb354dbc5f8a1bfb8d0b2f824b60bca6bc43e8ef486bc74e361225"
   },
-  "GitCommit": "b4bd2636cde7991a6957b5a1effe4532873daef8"
+  "GitCommit": "9ca8e970e308c19bf74f222eab82fe349e3adf1c"
 }
