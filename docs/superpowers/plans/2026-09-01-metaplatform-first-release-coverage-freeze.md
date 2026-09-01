@@ -409,14 +409,14 @@ git status --short
 
 Expected: both validator suites pass, both receipts report pass, `git diff --check` emits nothing, and the only pre-commit changes are the expected freeze and receipt files.
 
-- [ ] **Step 7: Commit the freeze candidate**
+- [x] **Step 7: Commit the freeze candidate**
 
 ```powershell
 git add scripts acceptance docs
 git commit -m "docs(release): freeze first release planning scope"
 ```
 
-- [ ] **Step 8: Verify the committed state and publish status**
+- [x] **Step 8: Verify the committed state and publish status**
 
 Run:
 
