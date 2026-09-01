@@ -36,10 +36,10 @@
 ### Task 1: 固化订单场景对 Runtime 与不可变 Artifact 的契约消费
 
 **Files:**
-- Modify: `mate-platform-backend/packages/mate-kernel/src/mate_kernel/runtime/contracts.py`
-- Modify: `mate-platform-backend/packages/mate-kernel/src/mate_kernel/artifact/contracts.py`
-- Modify: `mate-platform-backend/packages/mate-kernel/pyproject.toml`
-- Modify: `mate-platform-backend/uv.lock`
+- Create: `mate-platform-backend/packages/mate-kernel/src/mate_kernel/runtime/contracts.py`
+- Create: `mate-platform-backend/packages/mate-kernel/src/mate_kernel/artifact/contracts.py`
+- Create: `mate-platform-backend/packages/mate-kernel/pyproject.toml`
+- Create: `mate-platform-backend/uv.lock`
 - Create: `mate-platform-backend/tests/conformance/employee_runtime/test_digest_vectors.py`
 - Create: `mate-platform-backend/tests/conformance/employee_runtime/test_runtime_claims.py`
 - Create: `mate-platform-backend/tests/conformance/employee_runtime/test_approval_single_use.py`
@@ -253,7 +253,7 @@ git commit -m "feat(order): bind actions to runtime fencing"
 - Create: `mate-platform-backend/packages/mate-clients/src/mate_clients/openfga.py`
 - Create: `mate-platform-backend/packages/mate-clients/src/mate_clients/opa.py`
 - Create: `mate-platform-backend/services/auth-service/src/mate_auth_service/runtime_token.py`
-- Modify: `mate-platform-backend/services/auth-service/src/mate_auth_service/main.py`
+- Create: `mate-platform-backend/services/auth-service/src/mate_auth_service/main.py`
 - Create: `infra/helm/charts/openfga/Chart.yaml`
 - Create: `infra/helm/charts/openfga/Chart.lock`
 - Create: `infra/helm/charts/openfga/values.yaml`
@@ -267,7 +267,7 @@ git commit -m "feat(order): bind actions to runtime fencing"
 - Create: `infra/policy/opa/order/action.rego`
 - Create: `infra/policy/opa/order/action_test.rego`
 - Create: `infra/policy/opa/bundle-manifest.json`
-- Modify: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/api/order_review.py`
+- Create: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/api/order_review.py`
 - Test: `mate-platform-backend/packages/mate-platform/tests/test_employee_authorization.py`
 - Test: `mate-platform-backend/tests/security/test_order_policy_matrix.py`
 - Test: `mate-platform-backend/tests/security/test_runtime_token_claims.py`
@@ -345,8 +345,8 @@ git commit -m "feat(authz): enforce dual-principal order policy"
 - Create: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/order_review/artifacts.py`
 - Create: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/order_review/source.py`
 - Create: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/order_review/source_config.py`
-- Modify: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/api/schemas.py`
-- Modify: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/repositories/order_review.py`
+- Create: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/api/schemas.py`
+- Create: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/repositories/order_review.py`
 - Modify: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/api/order_review.py`
 - Test: `mate-platform-backend/packages/mate-tech-orchestrator/tests/test_order_review_artifact_chain.py`
 - Test: `mate-platform-backend/packages/mate-tech-orchestrator/tests/test_order_source_adapter.py`
@@ -415,14 +415,14 @@ git commit -m "feat(order): bind approval to immutable action plan"
 - Create: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/resources/artifact.py`
 - Create: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/api/artifact_routes.py`
 - Create: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/auth_context.py`
-- Modify: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/main.py`
-- Modify: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/server.py`
-- Modify: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/api/origin_routes.py`
-- Modify: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/protocol/streamable.py`
-- Modify: `mate-platform-backend/packages/mate-platform/src/mate_platform/auth/verifier.py`
-- Modify: `mate-platform-backend/packages/mate-platform/src/mate_platform/auth/middleware.py`
-- Modify: `mate-platform-backend/packages/mate-platform/src/mate_platform/tenancy/context.py`
-- Modify: `mate-platform-backend/contracts/openapi/services/orchestrator.yaml`
+- Create: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/main.py`
+- Create: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/server.py`
+- Create: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/api/origin_routes.py`
+- Create: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/protocol/streamable.py`
+- Create: `mate-platform-backend/packages/mate-platform/src/mate_platform/auth/verifier.py`
+- Create: `mate-platform-backend/packages/mate-platform/src/mate_platform/auth/middleware.py`
+- Create: `mate-platform-backend/packages/mate-platform/src/mate_platform/tenancy/context.py`
+- Create: `mate-platform-backend/contracts/openapi/services/orchestrator.yaml`
 - Test: `mate-platform-backend/packages/mate-platform/tests/test_runtime_request_context.py`
 - Test: `mate-platform-backend/packages/mate-tech-mcp/tests/test_employee_runtime_tools.py`
 - Test: `mate-platform-backend/packages/mate-tech-mcp/tests/test_streamable_auth_context.py`
@@ -513,16 +513,16 @@ git commit -m "feat(mcp): expose order employee runtime tools"
 **Files:**
 - Create: `metaplatform-frontend/packages/shared/src/renderers/ArtifactEnvelopeRenderer.tsx`
 - Create: `metaplatform-frontend/packages/shared/src/renderers/ArtifactEnvelopeRenderer.test.tsx`
-- Modify: `metaplatform-frontend/packages/shared/src/index.ts`
-- Modify: `metaplatform-frontend/packages/shared/package.json`
+- Create: `metaplatform-frontend/packages/shared/src/index.ts`
+- Create: `metaplatform-frontend/packages/shared/package.json`
 - Create: `metaplatform-frontend/packages/shared/vitest.config.ts`
 - Create: `metaplatform-frontend/packages/shared/test/setup.ts`
-- Modify: `metaplatform-frontend/pnpm-lock.yaml`
-- Modify: `metaplatform-frontend/apps/web/package.json`
-- Modify: `metaplatform-frontend/apps/web/src/pages/superai/OrderReviewPage.tsx`
-- Modify: `metaplatform-frontend/apps/web/src/pages/superai/components/OrderReviewEvidence.tsx`
-- Modify: `metaplatform-frontend/apps/web/src/api/superai/orderReview.ts`
-- Modify: `metaplatform-frontend/tests/e2e/order-review.spec.ts`
+- Create: `metaplatform-frontend/pnpm-lock.yaml`
+- Create: `metaplatform-frontend/apps/web/package.json`
+- Create: `metaplatform-frontend/apps/web/src/pages/superai/OrderReviewPage.tsx`
+- Create: `metaplatform-frontend/apps/web/src/pages/superai/components/OrderReviewEvidence.tsx`
+- Create: `metaplatform-frontend/apps/web/src/api/superai/orderReview.ts`
+- Create: `metaplatform-frontend/tests/e2e/order-review.spec.ts`
 - Create: `infra/compose/e2e-mvp1-order.yml`
 - Create: `scripts/test-mvp1-e2e.ps1`
 - Create: `acceptance/e2e/mvp1-environment.lock.yaml`
@@ -595,7 +595,7 @@ git commit -m "feat(order): deliver auditable insight and action MVP"
 **Files:**
 - Create: `mate-platform-backend/packages/mate-kernel/src/mate_kernel/employee/package.py`
 - Create: `mate-platform-backend/packages/mate-clients/src/mate_clients/host_connector.py`
-- Modify: `mate-platform-backend/packages/mate-clients/src/mate_clients/marketplace/oci.py`
+- Create: `mate-platform-backend/packages/mate-clients/src/mate_clients/marketplace/oci.py`
 - Create: `mate-platform-backend/packages/mate-clients/src/mate_clients/marketplace/cosign.py`
 - Create: `mate-platform-backend/contracts/jsonschema/employee-package-v1.schema.json`
 - Create: `infra/packages/order-collector/employee.yaml`

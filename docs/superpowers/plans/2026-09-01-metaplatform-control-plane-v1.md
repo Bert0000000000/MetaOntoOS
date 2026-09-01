@@ -133,10 +133,10 @@ git commit -m "feat(control): define versioned control-plane contracts"
 
 **Files:**
 - Create: `mate-platform-backend/alembic/versions/0002_control_plane_v1.py`
-- Modify: `mate-platform-backend/alembic/env.py`
+- Create: `mate-platform-backend/alembic/env.py`
 - Create: `mate-platform-backend/services/control-plane/src/mate_control_plane/domain/control_plane.py`
 - Create: `mate-platform-backend/services/control-plane/tests/test_control_plane_rls.py`
-- Modify: `mate-platform-backend/packages/mate-tech-db/tests/test_db_migrations.py`
+- Create: `mate-platform-backend/packages/mate-tech-db/tests/test_db_migrations.py`
 
 **Interfaces:**
 - Produces: `ControlPlaneRepository.create_draft(resource: DraftResource, actor: Principal) -> VersionedResource`, `publish(command: LifecycleCommand, actor: Principal) -> VersionedResource`, and `impact(resource: ResourceRef, actor: Principal) -> ImpactReport`.
@@ -189,9 +189,9 @@ git commit -m "feat(control): add tenant-isolated lifecycle storage"
 
 **Files:**
 - Create: `mate-platform-backend/services/control-plane/src/mate_control_plane/api/control_plane.py`
-- Modify: `mate-platform-backend/services/control-plane/src/mate_control_plane/main.py`
-- Modify: `mate-platform-backend/services/control-plane/src/mate_control_plane/services/security.py`
-- Modify: `mate-platform-backend/services/control-plane/src/mate_control_plane/services/deps.py`
+- Create: `mate-platform-backend/services/control-plane/src/mate_control_plane/main.py`
+- Create: `mate-platform-backend/services/control-plane/src/mate_control_plane/services/security.py`
+- Create: `mate-platform-backend/services/control-plane/src/mate_control_plane/services/deps.py`
 - Create: `mate-platform-backend/services/control-plane/tests/test_control_plane_api.py`
 - Create: `mate-platform-backend/services/control-plane/tests/test_control_plane_events.py`
 
@@ -249,7 +249,7 @@ git commit -m "feat(control): expose governed control-plane APIs"
 - Create: `metaplatform-frontend/apps/web/src/pages/admin/access/AccessControlPage.tsx`
 - Create: `metaplatform-frontend/apps/web/src/pages/admin/tenants/TenantControlPage.tsx`
 - Create: `metaplatform-frontend/apps/web/src/pages/control-plane-routes.tsx`
-- Modify: `metaplatform-frontend/apps/web/src/main.tsx`
+- Create: `metaplatform-frontend/apps/web/src/main.tsx`
 - Create: `metaplatform-frontend/apps/web/src/pages/workbench/ProfilePage.test.tsx`
 - Create: `metaplatform-frontend/apps/web/src/pages/admin/access/AccessControlPage.test.tsx`
 
@@ -302,7 +302,7 @@ git commit -m "feat(control): add profile access and tenant workbenches"
 - Create: `acceptance/e2e/control-plane-environment.lock.yaml`
 - Create: `metaplatform-frontend/tests/e2e/control-plane.spec.ts`
 - Create: `mate-platform-backend/services/control-plane/tests/test_control_plane_recovery.py`
-- Modify: `mate-platform-backend/contracts/tests/test_openapi_ci.py`
+- Create: `mate-platform-backend/contracts/tests/test_openapi_ci.py`
 
 **Interfaces:**
 - Consumes pinned image/config Digests for PostgreSQL, Supabase-compatible auth test issuer, Keycloak, IAM, OpenFGA and OPA.

@@ -15,6 +15,8 @@ MetaPlatform 首发交付以产品主规格的 15 个一级模块为固定范围
 
 它不改变已确定的权威边界：Employee Runtime 仍拥有 Run/Lease，产物审批中心仍拥有 Artifact/Approval/Receipt，本体中心仍拥有本体发布，应用中心只装配引用，宿主不拥有平台状态。
 
+程序级迭代权威由 `docs/superpowers/iterations/` 的 PI-0～PI-6 七份文件、`docs/superpowers/iterations/sprints/` 的 21 份 Sprint 文件和 `acceptance/release/v1/sprint-board.yaml` 共同组成。前端体验设计由 `docs/superpowers/frontend-design/` 独立领先，不改变产品和运行权威。
+
 ## 2. 工作节奏
 
 采用固定的两层节奏：
@@ -192,8 +194,8 @@ PI Exit：platform-ga 为 PASSED；任何子 Gate、恢复、签字或证据 Dig
 
 - 首发 Requirement 只能通过产品、安全、数据和运营共同签字的变更记录新增、删除或降级。
 - Sprint 内发现的实现细节可以调整；跨 PI 的能力边界、权威对象和 Gate 依赖必须先更新规格与追踪矩阵。
-- 未能通过 Gate 的实现可以在不改变领域契约的前提下更换开源适配实现并重跑相同 Gate；已承诺首发功能不能改记为 NOT_IN_RUNTIME。只有主规格明确列为首发后的 MCP Apps、任意可执行插件、商业市场能力和未纳入 profile 的完全断网 Cell 可以经批准登记为 OUT_OF_SCOPE。
-- 新宿主、MCP App、可执行插件、完全断网 Cell 都是显式范围变更，不能因演示成功自动进入首发。
+- 未能通过 Gate 的实现可以在不改变领域契约的前提下更换开源适配实现并重跑相同 Gate；MCP Apps、受治理可执行插件、商业市场、Disconnected Cell 和四宿主均为固定首发能力，不能改为未运行、可选或后续 Release。
+- 超出 Codex、Claude Code、DeepSeek Harness、Hermes 的新宿主是显式范围变更；既定四宿主与三拓扑不能因局部演示失败而移出首发。
 - 任何版本、镜像、配置或证据 Digest 改变，受影响 Gate 和 platform-ga 必须重新验证。
 
 ## 9. 成功度量

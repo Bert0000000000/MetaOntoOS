@@ -155,7 +155,7 @@ git commit -m "feat(ontology): extract shared candidates from dialogue and mater
 **Files:**
 - Create: `mate-platform-backend/packages/mate-app-ontology-factory/src/mate_app_ontology_factory/delegation.py`
 - Modify: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/runtime/service.py`
-- Modify: `mate-platform-backend/packages/mate-clients/src/mate_clients/a2a/messages.py`
+- Create: `mate-platform-backend/packages/mate-clients/src/mate_clients/a2a/messages.py`
 - Create: `mate-platform-backend/tests/interop/a2a-reference-server.yml`
 - Create: `mate-platform-backend/tests/interop/test_a2a_reference_live.py`
 - Create: `scripts/test-a2a-interop.ps1`
@@ -214,7 +214,7 @@ git commit -m "feat(ontology): add bounded a2a subrun delegation"
 - Modify: `mate-platform-backend/packages/mate-app-ontology-factory/src/mate_app_ontology_factory/api.py`
 - Modify: `mate-platform-backend/packages/mate-app-ontology-factory/pyproject.toml`
 - Modify: `mate-platform-backend/uv.lock`
-- Modify: `mate-platform-backend/packages/mate-tech-ont/src/mate_tech_ont/v2_kernel/pg_repo.py`
+- Create: `mate-platform-backend/packages/mate-tech-ont/src/mate_tech_ont/v2_kernel/pg_repo.py`
 - Create: `mate-platform-backend/packages/mate-app-ontology-factory/tests/fixtures/shapes.ttl`
 - Test: `mate-platform-backend/packages/mate-app-ontology-factory/tests/test_proposal_validation.py`
 
@@ -261,11 +261,11 @@ git commit -m "feat(ontology): validate and deconflict proposals"
 ### Task 5: 通过 Release Ledger 发布签名 OntologyPackage 并收敛 Jena 投影
 
 **Files:**
-- Create: `mate-platform-backend/packages/mate-clients/src/mate_clients/jena.py`
+- Modify: `mate-platform-backend/packages/mate-clients/src/mate_clients/jena.py`
 - Create: `mate-platform-backend/packages/mate-app-ontology-factory/src/mate_app_ontology_factory/package.py`
 - Create: `mate-platform-backend/packages/mate-app-ontology-factory/src/mate_app_ontology_factory/approval_service.py`
-- Create: `mate-platform-backend/packages/mate-app-ontology-factory/src/mate_app_ontology_factory/publish_workflow.py`
-- Create: `mate-platform-backend/packages/mate-app-ontology-factory/src/mate_app_ontology_factory/release_repository.py`
+- Modify: `mate-platform-backend/packages/mate-app-ontology-factory/src/mate_app_ontology_factory/publish_workflow.py`
+- Modify: `mate-platform-backend/packages/mate-app-ontology-factory/src/mate_app_ontology_factory/release_repository.py`
 - Create: `mate-platform-backend/packages/mate-app-ontology-factory/src/mate_app_ontology_factory/reconciler.py`
 - Create: `mate-platform-backend/packages/mate-app-ontology-factory/src/mate_app_ontology_factory/reconciler_main.py`
 - Modify: `mate-platform-backend/packages/mate-app-ontology-factory/src/mate_app_ontology_factory/api.py`

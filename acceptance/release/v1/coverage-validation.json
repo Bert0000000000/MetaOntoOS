@@ -1,0 +1,23 @@
+{
+  "Status": "PASSED",
+  "Failures": [],
+  "Metrics": {
+    "Modules": 15,
+    "ProductObjects": 181,
+    "Requirements": 745,
+    "Interfaces": 38,
+    "PIs": 7,
+    "Sprints": 21,
+    "Migrations": 14,
+    "Designs": 737
+  },
+  "InputDigests": {
+    "requirements.yaml": "2fc98d56329316e3fb9e2da11d157f46534fedd2b8d28163d00c34c30e50519a",
+    "interface-registry.yaml": "8c2b70fe841fd417a5a200ad7e2ffe72f99e47896915e968f729bbf5de855bc4",
+    "ownership-matrix.yaml": "c0590f1e1d857cd43c5c19305a160b0182885aa55f5f38231cdec15f1a6912d4",
+    "migration-chain.yaml": "5fd67e0722a124eab3a1e9c4a83f9061421cada31d0a60d8010590898921eb16",
+    "sprint-board.yaml": "ae114da3ee853973826a2151b68d520d38e0cacc69b681308afdf61b9d5a534b",
+    "design-traceability.yaml": "87bf498f9284e5d093cc9936f9ad2f7ee4bd6d307b553a3f541d1795f392484e"
+  },
+  "GitCommit": "50473893ed9fc76d400a8b7168015d96d3f7b8c5"
+}

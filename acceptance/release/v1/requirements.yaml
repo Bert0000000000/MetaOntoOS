@@ -25554,6 +25554,7 @@
       "sprint": "SPRINT-3.2",
       "story": "STORY-3.2-02",
       "interface_ids": [
+        "IF-EVENT-M02-RUNTIME",
         "IF-UI-CROSS-EXPERIENCE"
       ],
       "engineering_plan": "docs/superpowers/plans",
@@ -25587,6 +25588,7 @@
       "sprint": "SPRINT-4.3",
       "story": "STORY-4.3-02",
       "interface_ids": [
+        "IF-A2A-M05-EMPLOYEE-DISPATCH",
         "IF-UI-CROSS-EXPERIENCE"
       ],
       "engineering_plan": "docs/superpowers/plans",
@@ -25686,6 +25688,7 @@
       "sprint": "SPRINT-2.2",
       "story": "STORY-2.2-02",
       "interface_ids": [
+        "IF-MCP-M08-CAPABILITY",
         "IF-UI-CROSS-EXPERIENCE"
       ],
       "engineering_plan": "docs/superpowers/plans",

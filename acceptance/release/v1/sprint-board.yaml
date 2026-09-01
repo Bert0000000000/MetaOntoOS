@@ -939,6 +939,7 @@
       ],
       "interface_ids": [
         "IF-HOST-M14-CONNECTOR",
+        "IF-MCP-M08-CAPABILITY",
         "IF-REST-M08-LIFECYCLE",
         "IF-UI-CROSS-EXPERIENCE",
         "IF-UI-M08-WORKBENCH"
@@ -1248,6 +1249,7 @@
         "REQ-X-INTELLIGENT_ORCHESTRATION"
       ],
       "interface_ids": [
+        "IF-EVENT-M02-RUNTIME",
         "IF-REST-M09-LIFECYCLE",
         "IF-UI-CROSS-EXPERIENCE",
         "IF-UI-M09-WORKBENCH"
@@ -1602,6 +1604,7 @@
         "REQ-X-DYNAMIC_EMPLOYEE_ASSEMBLY"
       ],
       "interface_ids": [
+        "IF-A2A-M05-EMPLOYEE-DISPATCH",
         "IF-REST-M05-LIFECYCLE",
         "IF-UI-CROSS-EXPERIENCE",
         "IF-UI-M05-WORKBENCH"

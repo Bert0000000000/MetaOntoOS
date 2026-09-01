@@ -29,6 +29,36 @@
 - [MVP3 ontology factory](superpowers/plans/2026-09-01-mvp-03-ontology-factory.md)
 - [MVP4 ontology operations](superpowers/plans/2026-09-01-mvp-04-ontology-operations.md)
 
+## Program increments and Sprints
+
+- [PI-0 foundation and scope](superpowers/iterations/pi-0-foundation-and-scope.md)
+- [PI-1 control, Runtime and order](superpowers/iterations/pi-1-control-runtime-order.md)
+- [PI-2 application, Skill, MCP and hosts](superpowers/iterations/pi-2-application-skill-mcp-host.md)
+- [PI-3 contract, data, Action and orchestration](superpowers/iterations/pi-3-contract-data-action-orchestration.md)
+- [PI-4 ontology factory and dynamic employee](superpowers/iterations/pi-4-ontology-factory-dynamic-employee.md)
+- [PI-5 ontology, memory and operations](superpowers/iterations/pi-5-ontology-memory-operations.md)
+- [PI-6 hybrid/offline, marketplace and GA](superpowers/iterations/pi-6-hybrid-offline-marketplace-ga.md)
+- Sprint contracts: `superpowers/iterations/sprints/sprint-0.1.md` through `sprint-6.3.md`; the exact 21-file list and Requirement assignment are authoritative in `acceptance/release/v1/sprint-board.yaml`.
+
+## Frontend experience design
+
+- [Frontend experience program](superpowers/frontend-design/frontend-experience-program.md)
+- [Information architecture](superpowers/frontend-design/information-architecture.md)
+- [Design system](superpowers/frontend-design/design-system.md)
+- [Role workbenches](superpowers/frontend-design/role-workbenches.md)
+- [Accessibility, localization and responsive contract](superpowers/frontend-design/accessibility-localization-responsive.md)
+- PI design packets: `superpowers/frontend-design/pi-0/sprint-design.md` through `pi-6/sprint-design.md`.
+
+## Machine-verifiable planning
+
+The JSON-compatible YAML and JSON Schema files under `acceptance/release/v1/` are the exact Requirement, Interface, ownership, migration, Sprint, design and freeze records. Validate them with:
+
+```powershell
+pwsh -NoProfile -File scripts/verify-release-plan.ps1 -WriteReceipt
+```
+
+`coverage-freeze.status=FROZEN` means only that the first-release planning scope is complete, approved and digest-bound. It does not mean Feature Done, PI Exit or GA.
+
 ## Repository governance
 
 - [First-release full-coverage audit and freeze design](superpowers/specs/2026-09-01-metaplatform-first-release-coverage-freeze-design.md)

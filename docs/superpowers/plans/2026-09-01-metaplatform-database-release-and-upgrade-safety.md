@@ -18,7 +18,7 @@
 - Supabase refresh token 只存在于受治理身份边界；Runtime Token 由 Keycloak Token Exchange 签发，只携带短期、受众受限、可撤销的双主体运行声明。
 - 每个 PI 必须执行 `当前 Head → 新 Head → 当前 Head → 新 Head` 的有界迁移演练；不可逆数据转换必须改为可恢复的 Expand/Backfill/Validate/Contract 分步 Story，而不是伪造 downgrade。
 - Cloud Preproduction 与 Connected Private Preproduction 回执必须分别绑定 Environment、Topology、Git SHA、Migration Image Digest、Schema Digest、Candidate Digest、测试 Digest 和时间窗口；一份回执不能冒充另一份。
-- Disconnected Cell 只在生产 Profile 明确启用时成为 GA 必需拓扑；未启用时记录 `NOT_IN_RUNTIME`，不得标记为已验证。
+- Disconnected Cell 是首发和 GA 必需拓扑；生产 Profile 必须明确启用并绑定独立迁移、回滚、恢复和对账证据，未验证时首发与 GA 失败关闭。
 - 迁移、回滚、恢复、对账失败均 fail closed；功能 Feature Flag 保持关闭，应用回到最近兼容镜像，不能以跳过测试或放宽权限继续。
 
 ## Canonical Revision Ownership
@@ -155,7 +155,7 @@
 - Modify: `acceptance/release/v1/interface-registry.yaml`
 - Modify: `acceptance/release/v1/final-candidate.yaml`
 - Modify: `acceptance/release/v1/promotion-evidence.yaml`
-- Modify: `acceptance/platform-ga.yaml`
+- Create: `acceptance/platform-ga.yaml`
 
 **Interfaces:**
 - Consumes: 当前 Candidate 的迁移链、双拓扑 MigrationReceipt、N/N-1、PITR、RPO/RTO、对账和身份 Gate。

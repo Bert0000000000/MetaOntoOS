@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- 首发范围固定为产品主规格的 15 个一级模块最小闭环；主规格已承诺的对象、生命周期操作和接口不能用 NOT_IN_RUNTIME 绕过交付。只有主规格明确列为首发后能力的 MCP Apps、任意可执行插件、商业化市场能力和未纳入 profile 的完全断网 Cell 可以登记为 OUT_OF_SCOPE，并绑定批准人和后续 Release。
+- 首发范围固定为产品主规格、目标架构和 Accepted ADR 的全部能力：15 个一级模块、四个业务 MVP、四宿主、Cloud/Connected Private/Disconnected Cell 三拓扑，以及 MCP Apps、受治理可执行插件和商业市场。上述对象、生命周期、接口、测试、Gate、恢复和回退均不得通过能力状态、未启用 profile 或后续 Release 绕过。
 - 一个 Sprint 为 2 周，一个 PI 为连续 3 个 Sprint；完成日期由实际团队容量决定，不用故事点替代验收。
 - 本文的 Sprint 标题定义完整业务 Outcome，不是未经容量验证的刚性承诺；PI-0 必须按团队容量将 Outcome 拆成可在两周内完成的 Story，每个 Story 只有一个 DRI、一个主计划和一个可演示验收路径。未完成 Story 只能作为 Carryover 重新准入，不能将半成品 Feature 标为 Done。
 - Story 只有在唯一 Requirement、权威对象、租户/权限、失败降级、自动化测试、真实 E2E 和回退方式明确后才能进入 Sprint。
@@ -23,11 +23,13 @@
 - 新仓库从 `0001_platform_foundation` 开始并按 PI 实际依赖增量迁移。PI-0 只建立平台/租户/迁移安全基础；PI-1 至 PI-6 必须在 Feature 激活前应用并验证该 PI 的 canonical revisions。任何未来 PI 的 Schema、服务、路由或 Feature Flag 均不得提前成为可用能力。
 - PASSED、FAILED、NOT_EXERCISED 是 Gate 唯一状态；mock、单机测试、健康检查或文档评审不能标记 PASSED。
 - 任何 production-profile 中启用的组件均须具有当前镜像/配置 Digest、SBOM、签名、许可证、负责人、RPO/RTO、回退和 PASSED Gate。
-- 云端生产和连接型私有部署使用同一 TenantRuntime Package；完全断网 Cell 只有在对应 Gate 通过后进入首发。
+- Cloud、Connected Private 与 Disconnected Cell 都是首发目标拓扑，使用同一 TenantRuntime 契约；每种拓扑必须以各自当前 Gate 证据通过首发验收。
 
 ---
 
 ## Program File Structure
+
+Program Increment 与 Sprint 的可执行正文分别位于 `docs/superpowers/iterations/pi-0-*.md`～`pi-6-*.md` 和 `docs/superpowers/iterations/sprints/sprint-0.1.md`～`sprint-6.3.md`；本总计划只定义跨 PI 顺序与依赖，不能替代这 28 份迭代合同。机器权威是 `acceptance/release/v1/sprint-board.yaml`，用户可见 Story 同时消费 `acceptance/release/v1/design-traceability.yaml`。
 
 - acceptance/release/v1/requirements.schema.json: 15 模块 Requirement Schema。
 - acceptance/release/v1/requirements.yaml: Release Outcome、Epic、Feature、Story、验收和签字追踪矩阵。
@@ -94,8 +96,8 @@
 - Create: mate-platform-backend/tests/architecture/test_release_traceability.py
 - Create: mate-platform-backend/tests/architecture/test_sprint_board.py
 - Create: mate-platform-backend/tests/architecture/test_migration_chain_ownership.py
-- Modify: acceptance/gates/component-matrix.yaml
-- Modify: .github/workflows/ga-acceptance.yml
+- Create: acceptance/gates/component-matrix.yaml
+- Create: .github/workflows/ga-acceptance.yml
 - Create: docs/adr/2026-09-01-intelligent-orchestration-engine.md
 - Create: docs/superpowers/plans/2026-09-01-metaplatform-control-plane-v1.md
 - Create: docs/superpowers/plans/2026-09-01-metaplatform-runtime-employee-host-v1.md

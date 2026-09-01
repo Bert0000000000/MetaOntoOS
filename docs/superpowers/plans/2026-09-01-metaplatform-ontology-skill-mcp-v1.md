@@ -53,7 +53,7 @@
 - Create: mate-platform-backend/packages/mate-kernel/src/mate_kernel/ontology/center_contracts.py
 - Create: mate-platform-backend/packages/mate-kernel/src/mate_kernel/capability/contracts.py
 - Create: mate-platform-backend/packages/mate-kernel/src/mate_kernel/mcp_catalog/contracts.py
-- Modify: mate-platform-backend/packages/mate-kernel/src/mate_kernel/ontology/__init__.py
+- Create: mate-platform-backend/packages/mate-kernel/src/mate_kernel/ontology/__init__.py
 - Create: mate-platform-backend/packages/mate-kernel/tests/test_ontology_skill_mcp_contracts.py
 - Create: mate-platform-backend/tests/conformance/ontology_skill_mcp/test_lifecycle_vectors.py
 
@@ -118,7 +118,7 @@ git commit -m "feat(ontology): define skill mcp lifecycle contracts"
 **Files:**
 - Create: mate-platform-backend/alembic/versions/0006_skill_mcp_catalog_v1.py
 - Create: mate-platform-backend/alembic/versions/0010_ontology_quality_evolution_v1.py
-- Modify: mate-platform-backend/packages/mate-app-ontology-factory/src/mate_app_ontology_factory/release_repository.py
+- Create: mate-platform-backend/packages/mate-app-ontology-factory/src/mate_app_ontology_factory/release_repository.py
 - Create: mate-platform-backend/packages/mate-platform/src/mate_platform/ontology_center/quality_repository.py
 - Create: mate-platform-backend/packages/mate-platform/src/mate_platform/capabilities/repository.py
 - Create: mate-platform-backend/packages/mate-platform/src/mate_platform/mcp_catalog/repository.py
@@ -175,8 +175,8 @@ git commit -m "feat(mcp): add governed catalog persistence"
 - Create: mate-platform-backend/packages/mate-platform/src/mate_platform/ontology_center/extraction.py
 - Create: mate-platform-backend/packages/mate-platform/src/mate_platform/ontology_center/evolution.py
 - Create: mate-platform-backend/packages/mate-platform/src/mate_platform/ontology_center/quality.py
-- Modify: mate-platform-backend/packages/mate-app-ontology-factory/src/mate_app_ontology_factory/publish_workflow.py
-- Modify: mate-platform-backend/packages/mate-clients/src/mate_clients/jena.py
+- Create: mate-platform-backend/packages/mate-app-ontology-factory/src/mate_app_ontology_factory/publish_workflow.py
+- Create: mate-platform-backend/packages/mate-clients/src/mate_clients/jena.py
 - Create: mate-platform-backend/packages/mate-platform/tests/test_ontology_evolution_pipeline.py
 - Create: mate-platform-backend/tests/integration/test_ontology_shacl_release_rollback.py
 

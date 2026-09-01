@@ -4,7 +4,7 @@
 
 **Goal:** Build the final-candidate, cross-interface, business-regression, host-compatibility and target-environment promotion process that makes `platform-ga` the sole, evidence-backed GO/NO-GO decision for MetaPlatform.
 
-**Architecture:** The GA process consumes only immutable release inputs: a signed final-candidate manifest, the release requirements matrix, production profile, interface registry, component Gate DAG and named live evidence. It validates every declared interface provider/consumer before promotion, exercises every first-release module operation and business MVP, and separately promotes cloud and connected-private targets through a bounded slice, observation window and declared rollback. `platform-ga` can become `PASSED` only after all validators, live operations evidence and named accountability signatures are current; it is not a deployment command and cannot be set by a mock, local Compose run or manual YAML edit.
+**Architecture:** The GA process consumes only immutable release inputs: a signed final-candidate manifest, the release requirements matrix, production profile, interface registry, component Gate DAG and named live evidence. It validates every declared interface provider/consumer before promotion, exercises every first-release module operation and business MVP, and separately promotes Cloud, Connected Private and Disconnected Cell targets through bounded rollout/import, observation, recovery and declared rollback. `platform-ga` can become `PASSED` only after all validators, live operations evidence and named accountability signatures are current; it is not a deployment command and cannot be set by a mock, local Compose run or manual YAML edit.
 
 **Tech Stack:** Python 3.12, pytest, JSON Schema, YAML, PowerShell, Playwright, OpenAPI, MCP, A2A, Cosign, Syft, Trivy, OpenTelemetry, Prometheus, Alertmanager, Helm, Flux CD, Kubernetes/RKE2, CloudNativePG/Barman Cloud Plugin.
 
@@ -15,8 +15,9 @@
 - `platform-ga` is the only formal GO/NO-GO authority. A Sprint Done, PI Exit, component health check, mock E2E or `NOT_EXERCISED` Gate cannot substitute for it.
 - Every manifest and proof is pinned to release ID, Git SHA, toolchain Digest, production-profile Digest, component image/config Digests and target environment identity. A changed input invalidates the candidate and requires a fresh run.
 - The final candidate must cover the 15 first-release module groups, their authoritative objects and lifecycle operations, all declared API/MCP/A2A/event/workflow interfaces, the four business MVPs and all supported hosts.
-- The release supports cloud production and connected-private deployment with the same TenantRuntime package. Each topology receives its own target identity, promotion evidence, observation window and rollback receipt. Disconnected Cell is included only when its separate Gate and profile row are `PASSED`.
-- Four hosts—Codex, Claude Code, DeepSeek Harness and Hermes—must be tested as independently version-pinned HostCapabilityContract entries across both required topologies: a strict 4 × 2 matrix with eight independent evidence rows. Unsupported optional MCP Apps may fall back to `structuredContent`, Markdown/HTML and Artifact links; native dynamic per-employee plugin installation is never assumed.
+- The release supports Cloud, Connected Private and Disconnected Cell with the same TenantRuntime contract. Each topology receives its own target identity, promotion/import evidence, observation window, recovery proof and rollback receipt.
+- Four hosts—Codex, Claude Code, DeepSeek Harness and Hermes—must be tested as independently version-pinned HostCapabilityContract entries across all three required topologies: a strict 4 × 3 matrix with twelve independent evidence rows. A host without native MCP Apps support must pass the registered `structuredContent`, Markdown/HTML and Artifact fallback; platform executable plugins use the governed server-side sandbox.
+- MCP Apps/fallback, executable-plugin sandbox and commercial marketplace admission, entitlement, metering, upgrade, withdrawal, incident, recovery and rollback Gates are mandatory final-candidate inputs.
 - Supply-chain evidence must reject any Critical vulnerability. High vulnerabilities require a named security owner, compensating control, remediation SLA of no more than 30 calendar days, explicit expiry and release-owner approval; expired exceptions are `NO-GO`. All other license, signature, SBOM and revocation checks remain mandatory.
 - A production promotion may only touch allowlisted target namespaces/tenants or traffic slices after the candidate verifier passes. The runner records every decision, SLO/error-budget result, alert state and rollback outcome; it does not mutate `platform-ga` to `PASSED` itself.
 
@@ -34,7 +35,7 @@
 - `acceptance/release/v1/host-capability-contract.yaml`: version-pinned Codex, Claude Code, DSH and Hermes results.
 - `acceptance/release/v1/security-exceptions.schema.json`: vulnerability exception, owner, control, SLA and expiry schema.
 - `acceptance/release/v1/security-exceptions.yaml`: only active approved exceptions for the candidate.
-- `acceptance/release/v1/promotion-evidence.yaml`: append-only cloud and connected-private promotion/observation/rollback receipts, each referencing the frozen candidate Digest.
+- `acceptance/release/v1/promotion-evidence.yaml`: append-only Cloud、Connected Private 与 Disconnected Cell promotion/import、observation、recovery 和 rollback receipts, each referencing the frozen candidate Digest.
 - `scripts/verify-final-candidate.py`: validates all immutable inputs, security thresholds and evidence freshness.
 - `scripts/verify-interface-registry.py`: checks that every interface has version-compatible providers and consumers and live verification evidence.
 - `scripts/test-first-release-module-operations.ps1`: executes the 15 module lifecycle regression vectors and collects audit correlation IDs.
@@ -114,7 +115,7 @@ git commit -m "test(release): require immutable secure final candidate"
 **Files:**
 - Create: `acceptance/release/v1/interface-registry.schema.json`
 - Create: `acceptance/release/v1/interface-registry.yaml`
-- Create: `scripts/verify-interface-registry.py`
+- Modify: `scripts/verify-interface-registry.py`
 - Create: `mate-platform-backend/tests/architecture/test_interface_registry.py`
 - Modify: `acceptance/release/v1/requirements.yaml`
 
@@ -262,7 +263,7 @@ Expected: FAIL because the standalone host contract and MVP evidence validator d
 
 ```python
 REQUIRED_HOSTS = {"codex", "claude-code", "deepseek-harness", "hermes"}
-REQUIRED_TOPOLOGIES = {"cloud", "connected-private"}
+REQUIRED_TOPOLOGIES = {"cloud", "connected-private", "disconnected-cell"}
 
 def validate_host_matrix(contracts: list[HostCapabilityContract]) -> set[str]:
     required = {(host, topology) for host in REQUIRED_HOSTS for topology in REQUIRED_TOPOLOGIES}
@@ -270,7 +271,7 @@ def validate_host_matrix(contracts: list[HostCapabilityContract]) -> set[str]:
     return set() if actual == required else {"HOST_TOPOLOGY_MATRIX_INCOMPLETE"}
 ```
 
-For each exact host version in each required topology test Connector/Bootstrap, identity propagation, EmployeeProjection load, MCP discovery/refresh, structuredContent, Artifact Markdown/HTML fallback, Run resume, capability degradation presentation and documented security limitations. Test cross-host continuation but require all eight host × topology evidence rows independently; an approved equivalence exception must name the pair, boundary, reason and expiry and is never inferred. Execute MVP1 order insight/reversible confirmed action, MVP2 contract evidence report, MVP3 ontology proposal/review/publish and MVP4 event-driven maintenance/recovery on real or de-identified approved inputs; record Run, Artifact/Decision/Receipt and audit IDs.
+For each exact host version in each required topology test Connector/Bootstrap, identity propagation, EmployeeProjection load, MCP discovery/refresh, MCP Apps or registered fallback, Artifact Markdown/HTML fallback, Run resume, capability degradation presentation and documented security limitations. Test cross-host continuation but require all twelve host × topology evidence rows independently; an approved equivalence note may explain shared setup but never replaces a row. Execute MVP1 order insight/reversible confirmed action, MVP2 contract evidence report, MVP3 ontology proposal/review/publish and MVP4 event-driven maintenance/recovery on real or de-identified approved inputs; record Run, Artifact/Decision/Receipt and audit IDs.
 
 - [ ] **Step 4: Run host and MVP acceptance**
 
@@ -280,7 +281,9 @@ Run: `pwsh -File scripts/test-host-capability-contract.ps1 -Contracts acceptance
 
 Run: `pwsh -File scripts/test-host-capability-contract.ps1 -Contracts acceptance/release/v1/host-capability-contract.yaml -Target connected-private-preproduction`
 
-Expected: PASS only when all eight host × topology rows and all four real MVP evidence chains are current. A host with unsupported MCP Apps passes only if its structured Artifact fallback succeeds.
+Run: `pwsh -File scripts/test-host-capability-contract.ps1 -Contracts acceptance/release/v1/host-capability-contract.yaml -Target disconnected-cell-preproduction`
+
+Expected: PASS only when all twelve host × topology rows, all four real MVP evidence chains, MCP Apps/fallback, executable-plugin sandbox and marketplace Gates are current.
 
 - [ ] **Step 5: Commit independent host and MVP evidence**
 
@@ -289,18 +292,18 @@ git add acceptance/release/v1/host-capability-contract.schema.json acceptance/re
 git commit -m "test(release): gate four hosts and business MVPs"
 ```
 
-### Task 5: Promote cloud and connected-private targets through slice observation and rollback
+### Task 5: Promote all three target topologies through observation, recovery and rollback
 
 **Files:**
 - Create: `acceptance/release/v1/promotion-plan.schema.json`
 - Create: `acceptance/release/v1/promotion-plan.yaml`
 - Create: `acceptance/release/v1/promotion-evidence.yaml`
-- Create: `scripts/test-production-release-promotion.ps1`
+- Modify: `scripts/test-production-release-promotion.ps1`
 - Create: `mate-platform-backend/tests/recovery/test_release_promotion_rollback.py`
 - Modify: `acceptance/release/v1/production-profile.yaml`
 
 **Interfaces:**
-- Produces: `PromotionPlan { topology: Literal["cloud", "connected-private"], environment: EvidenceEnvironment, allowlist: Slice, observation_window_minutes: int, slo_queries: list[str], rollback_thresholds: RollbackThresholds, rollback_digest: str }`.
+- Produces: `PromotionPlan { topology: Literal["cloud", "connected-private", "disconnected-cell"], environment: EvidenceEnvironment, allowlist: Slice, observation_window_minutes: int, slo_queries: list[str], rollback_thresholds: RollbackThresholds, rollback_digest: str }`.
 - Produces: append-only `PromotionEvidence { candidate_digest: str, topology: str, environment_id: str, replay_digest: str, slice: Slice, observation: ObservationResult, rollback_receipt: EvidenceRef, signed_at: datetime }` in promotion-evidence.yaml.
 - Produces: `promote_candidate(plan: PromotionPlan, candidate: FinalCandidate) -> PromotionEvidence` without modifying final-candidate.yaml.
 - Consumes: Tasks 1–4 proofs, PI-0 database safety/recovery evidence and the locked `production-profile.yaml`.
@@ -310,7 +313,7 @@ git commit -m "test(release): gate four hosts and business MVPs"
 ```python
 def test_promotion_rejects_shared_environment_and_missing_rollback_observation():
     result = validate_promotion_plan(plan(topologies=["cloud"], observation_window_minutes=0, rollback_digest=""))
-    assert result.codes == {"CONNECTED_PRIVATE_PROMOTION_REQUIRED", "OBSERVATION_WINDOW_REQUIRED", "ROLLBACK_PLAN_REQUIRED"}
+    assert result.codes == {"CONNECTED_PRIVATE_PROMOTION_REQUIRED", "DISCONNECTED_CELL_PROMOTION_REQUIRED", "OBSERVATION_WINDOW_REQUIRED", "ROLLBACK_PLAN_REQUIRED"}
 ```
 
 - [ ] **Step 2: Run the promotion tests to verify they fail**
@@ -330,23 +333,25 @@ Wait-ObservationWindow -Minutes $Plan.observation_window_minutes
 if (Test-RollbackThreshold -Target $Target -Plan $Plan) { Invoke-FluxRollback -Target $Target -Digest $Plan.rollback_digest }
 ```
 
-Create one plan each for cloud and connected-private targets with distinct immutable environment identities and separate allowlisted tenants/traffic slices. Before any production resource mutation, verify candidate signature, target binding, pre-production replay provenance and PI-0 recovery validity. During the locked observation window evaluate declared SLO/error-budget queries, alert state, audit errors, duplicate side effects and reconciliation. Force one rollback rehearsal per topology and record the returned prior Digest, Flux reconciliation, RPO/RTO impact and user-visible degradation/recovery notification.
+Create one plan each for Cloud, Connected Private and Disconnected Cell with distinct immutable environment identities and separate allowlisted tenants/traffic slices or offline import scopes. Before any production resource mutation or offline bundle import, verify candidate signature, target binding, pre-production replay provenance and PI-0 recovery validity. During the locked observation window evaluate declared SLO/error-budget queries, alert state, audit errors, duplicate side effects and reconciliation. Force one rollback/recovery rehearsal per topology and record the returned prior Digest, Flux/offline reconciliation, RPO/RTO impact and user-visible degradation/recovery notification.
 
 Freeze and sign final-candidate.yaml before the first promotion. The runner may append promotion-evidence.yaml only; each receipt must repeat the frozen candidate Digest. Any attempted write to final-candidate.yaml after signing fails the run and invalidates the release.
 
-- [ ] **Step 4: Run both live promotions and rollbacks**
+- [ ] **Step 4: Run all three live promotions/imports and rollbacks**
 
 Run: `pwsh -File scripts/test-production-release-promotion.ps1 -ReleaseManifest acceptance/release/v1/final-candidate.yaml -PromotionPlan acceptance/release/v1/promotion-plan.yaml -Topology cloud -ExerciseRollback`
 
 Run: `pwsh -File scripts/test-production-release-promotion.ps1 -ReleaseManifest acceptance/release/v1/final-candidate.yaml -PromotionPlan acceptance/release/v1/promotion-plan.yaml -Topology connected-private -ExerciseRollback`
 
-Expected: PASS only after separate target-bound pre-production replay, allowlisted slice, observation and confirmed rollback evidence for both topologies.
+Run: `pwsh -File scripts/test-production-release-promotion.ps1 -ReleaseManifest acceptance/release/v1/final-candidate.yaml -PromotionPlan acceptance/release/v1/promotion-plan.yaml -Topology disconnected-cell -ExerciseRollback`
+
+Expected: PASS only after separate target-bound pre-production replay/import, allowlisted slice/scope, observation, recovery and confirmed rollback evidence for all three topologies.
 
 - [ ] **Step 5: Commit promotion evidence mechanics**
 
 ```bash
 git add acceptance/release/v1/promotion-plan.schema.json acceptance/release/v1/promotion-plan.yaml acceptance/release/v1/promotion-evidence.yaml scripts/test-production-release-promotion.ps1 mate-platform-backend/tests/recovery/test_release_promotion_rollback.py acceptance/release/v1/production-profile.yaml
-git commit -m "test(release): promote and roll back both deployment topologies"
+git commit -m "test(release): promote and roll back all deployment topologies"
 ```
 
 ### Task 6: Aggregate all current evidence into the only GA decision
@@ -357,8 +362,8 @@ git commit -m "test(release): promote and roll back both deployment topologies"
 - Verify: `acceptance/release/v1/promotion-evidence.yaml`
 - Verify: `acceptance/release/v1/migration-chain.yaml`
 - Verify: `acceptance/release/v1/migration-receipts/`
-- Create: `scripts/verify-platform-ga.py`
-- Create: `mate-platform-backend/tests/architecture/test_platform_ga_evidence.py`
+- Modify: `scripts/verify-platform-ga.py`
+- Modify: `mate-platform-backend/tests/architecture/test_platform_ga_evidence.py`
 - Modify: `.github/workflows/ga-acceptance.yml`
 - Create: `acceptance/release/v1/release-readiness-report.md`
 
@@ -439,8 +444,8 @@ git commit -m "test(release): make platform ga the only go no-go decision"
 
 - Tasks 1 and 6 make the final candidate and `platform-ga` immutable, current and the sole GO/NO-GO authority; `NOT_EXERCISED` and mock proof cannot pass.
 - Task 2 validates provider/consumer compatibility for every declared interface; Task 3 executes authoritative-object lifecycle operations for all 15 first-release modules.
-- Task 4 independently verifies all four business MVPs and all four host versions without coupling host verification to the optional Disconnected Cell.
-- Task 5 requires separate cloud and connected-private replay, slice, observation and rollback evidence.
+- Task 4 independently verifies all four business MVPs and all four host versions in every required topology, including Disconnected Cell.
+- Task 5 requires separate Cloud、Connected Private 与 Disconnected Cell replay/import、slice/scope、observation、recovery and rollback evidence.
 - Tasks 1 and 6 enforce Critical vulnerability rejection, bounded High-risk exception approval, expiry and remediation SLA.
 
 ## Execution Handoff

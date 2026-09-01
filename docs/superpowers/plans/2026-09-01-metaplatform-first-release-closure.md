@@ -13,8 +13,8 @@
 ## Global Constraints
 
 - MetaPlatform 是平台名称；数字员工是其核心能力之一，不能把本计划表述为独立的“数字员工平台”上线。
-- 首发必须提供产品主规格定义的 15 个模块的最小、可用、可审计闭环；已承诺对象、生命周期操作和接口不能用 NOT_IN_RUNTIME 绕过。只有产品主规格明确列为首发后的 MCP Apps、任意可执行插件、商业市场能力和未纳入 profile 的完全断网 Cell 可以登记为 OUT_OF_SCOPE，并绑定批准人、风险和后续 Release。
-- 首发拓扑为混合部署：托管 Kubernetes 生产环境与连接型私有部署都使用同一 TenantRuntime Helm Package；完全断网 Cell 只有在 disconnected-cell-hosts Gate 为 PASSED 时才可进入首发范围。
+- 首发必须提供产品主规格与目标架构的全量、可用、可审计闭环，包括 15 个模块、四个 MVP、MCP Apps、受治理可执行插件、商业市场、四宿主和三拓扑；任何一项都不能以能力状态、未启用 profile 或后续 Release 绕过。
+- 首发三拓扑为托管 Kubernetes、连接型私有部署和 Disconnected Cell，全部使用相同 TenantRuntime 契约；三者分别取得当前 PASSED Gate 后，首发拓扑覆盖才成立。
 - PASSED、FAILED、NOT_EXERCISED 是 Gate 的唯一状态。文档评审、mock、本地单机测试、健康检查和 helm template 不能产生 PASSED。
 - 每个实际启用组件必须在不可变 production-profile.yaml 中绑定版本、镜像 Digest、配置 Digest、责任人、Gate、RPO/RTO 和回退策略。
 - 人类身份从 `0001` 起只由 Supabase Auth 权威，Keycloak 只承担身份代理、Token Exchange 与服务/runtime 客户端；任何其他身份源不得生成运行时授权事实。
@@ -86,8 +86,8 @@ platform-ga 只能在下列全部条件同时成立时写入 PASSED：
 - Create: docs/superpowers/specs/2026-09-01-metaplatform-first-release-scope.md
 - Create: acceptance/release/v1/requirements.schema.json
 - Create: acceptance/release/v1/requirements.yaml
-- Create: scripts/verify-release-traceability.py
-- Create: mate-platform-backend/tests/architecture/test_release_traceability.py
+- Modify: scripts/verify-release-traceability.py
+- Modify: mate-platform-backend/tests/architecture/test_release_traceability.py
 
 **Interfaces:**
 - Produces: Requirement { id, module, title, release_status, implementation_plan, acceptance_evidence, recovery_evidence, gate_ids, owner, approver }.
@@ -107,7 +107,7 @@ def test_enabled_requirement_rejects_missing_e2e_or_recovery_evidence() -> None:
 
 - [ ] **Step 2: Implement the Schema and matrix entries**
 
-Create Requirement records at Requirement × management object × lifecycle operation × interaction surface granularity. Restrict release_status to PLANNED, IMPLEMENTED, OUT_OF_SCOPE, RETIRED; permit OUT_OF_SCOPE only for the explicitly post-release capabilities named in Global Constraints and require approved reason, risk statement and replacement release. Require IMPLEMENTED records to contain immutable interface, E2E, recovery and Gate evidence, responsible owner and independent approver.
+Create Requirement records at Requirement × management object × lifecycle operation × interaction surface granularity. Restrict release_status to PLANNED, IMPLEMENTED, or RETIRED; mandatory first-release capabilities cannot use a scope-exit status. Require IMPLEMENTED records to contain immutable interface, E2E, recovery and Gate evidence, responsible owner and independent approver.
 
 - [ ] **Step 3: Validate the matrix in CI**
 
@@ -261,7 +261,7 @@ git commit -m "docs(operations): define SLO incident and recovery readiness"
 - Create: acceptance/release/v1/promotion-plan.yaml
 - Create: acceptance/release/v1/promotion-evidence.yaml
 - Create: scripts/verify-platform-ga.py
-- Create: scripts/test-production-release-promotion.ps1
+- Modify: scripts/test-production-release-promotion.ps1
 - Create: mate-platform-backend/tests/architecture/test_platform_ga_evidence.py
 - Create: docs/superpowers/plans/2026-09-01-metaplatform-ga-release-and-cutover.md
 - Modify: .github/workflows/ga-acceptance.yml

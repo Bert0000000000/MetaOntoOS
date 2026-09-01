@@ -43,9 +43,9 @@
 - Create: `mate-platform-backend/packages/mate-kernel/src/mate_kernel/source/contracts.py`
 - Create: `mate-platform-backend/contracts/openapi/services/contract-review.yaml`
 - Modify: `mate-platform-backend/contracts/openapi/manifest.yaml`
-- Modify: `mate-platform-backend/pyproject.toml`
+- Create: `mate-platform-backend/pyproject.toml`
 - Modify: `mate-platform-backend/uv.lock`
-- Modify: `mate-platform-backend/services/api-gateway/src/mate_api_gateway/main.py`
+- Create: `mate-platform-backend/services/api-gateway/src/mate_api_gateway/main.py`
 - Create: `infra/helm/charts/contract-review/Chart.yaml`
 - Create: `infra/helm/charts/contract-review/values.yaml`
 - Create: `infra/helm/charts/contract-review/templates/deployment.yaml`
@@ -171,7 +171,7 @@ git commit -m "feat(contract): add secure immutable uploads"
 ### Task 3: 用真实 RAGFlow 解析和检索替换宽松 fallback
 
 **Files:**
-- Modify: `mate-platform-backend/packages/mate-tech-rag/src/mate_tech_rag/clients/ragflow_httpx_client.py`
+- Create: `mate-platform-backend/packages/mate-tech-rag/src/mate_tech_rag/clients/ragflow_httpx_client.py`
 - Create: `mate-platform-backend/packages/mate-tech-rag/src/mate_tech_rag/clients/ragflow_async_client.py`
 - Create: `mate-platform-backend/tests/architecture/test_ragflow_consumer_inventory.py`
 - Create: `acceptance/inventory/ragflow-consumers.yaml`
@@ -298,9 +298,9 @@ git commit -m "feat(contract): generate receipt-backed review artifacts"
 - Modify: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/api/origin_routes.py`
 - Modify: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/protocol/streamable.py`
 - Create: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/resources/contract_review.py`
-- Modify: `mate-platform-backend/packages/mate-app-wfe/src/mate_app_wfe/temporal_worker.py`
-- Modify: `mate-platform-backend/packages/mate-app-wfe/src/mate_app_wfe/worker_main.py`
-- Modify: `mate-platform-backend/packages/mate-app-wfe/pyproject.toml`
+- Create: `mate-platform-backend/packages/mate-app-wfe/src/mate_app_wfe/temporal_worker.py`
+- Create: `mate-platform-backend/packages/mate-app-wfe/src/mate_app_wfe/worker_main.py`
+- Create: `mate-platform-backend/packages/mate-app-wfe/pyproject.toml`
 - Create: `mate-platform-backend/packages/mate-app-wfe/Dockerfile`
 - Modify: `mate-platform-backend/uv.lock`
 - Modify: `infra/helm/charts/contract-review/values.yaml`

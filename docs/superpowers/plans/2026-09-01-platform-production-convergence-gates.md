@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 为业务 MVP 实际启用的目标组件建立锁版、兼容、许可证、迁移、故障和恢复证据，使受控 MVP 能逐项转为生产能力。
+**Goal:** 为全部首发产品能力及其目标组件建立锁版、兼容、许可证、迁移、故障和恢复证据，使四个业务 MVP、MCP Apps、可执行插件、商业市场和三拓扑能够转为生产能力。
 
 **Architecture:** 本计划不是独立“平台底座阶段”，也不要求先于 MVP1 全部执行。每项 Gate 只在对应组件首次进入生产路径前执行；失败时保留当前兼容路径并关闭该项生产声明，不能用自研替代物绕过架构评审。
 
@@ -19,6 +19,7 @@
 - 迁移必须保留消费者清单、ID/数据映射、双读/桥接、校验水位和回滚路径。
 - 禁止通过分叉上游核心、启用商业目录或加入未批准许可证来“修复”Gate。
 - 文中直接运行工作区 venv、pnpm 或模板命令只用于 TDD/开发 preflight，不能写入 `PASSED` 证据；生产 Gate 状态只能由 Digest 锁定的 `test-production-gate.ps1`/`run-plan-tool.ps1` 路径更新。
+- `mcp-apps`、`executable-plugin-sandbox`、`marketplace-admission` 和 `disconnected-cell-hosts` 是首发强制 Gate；未执行、未运行或未启用 profile 都是首发 NO-GO。
 
 ---
 
@@ -27,7 +28,7 @@
 **Files:**
 - Create: `acceptance/gates/schema.json`
 - Create: `acceptance/gates/environment-schema.json`
-- Create: `acceptance/gates/component-matrix.yaml`
+- Modify: `acceptance/gates/component-matrix.yaml`
 - Create: `acceptance/toolchain.lock.yaml`
 - Create: `infra/images/plan-toolchain/Dockerfile`
 - Create: `scripts/build-plan-toolchain.ps1`
@@ -63,9 +64,9 @@ Require owner, business consumers, current/target endpoints, version/commit, ima
 
 Build a locked CI tool image containing exact Python 3.12/uv, Node/Corepack/pnpm, Playwright browser/runtime, Docker CLI + Compose plugin, PowerShell, Helm, kubeconform, OPA, ORAS, Cosign, Trivy, Syft, kubectl, Kind and required Kubernetes/RKE2 clients; store every binary/package/browser version/checksum and the final image Digest. `run-plan-tool.ps1` resolves the immutable image reference from `acceptance/toolchain.lock.yaml`, verifies the local/remote manifest Digest, refuses a tag-only image, and mounts only explicitly requested workspace/Docker-socket inputs before running a tool. Production Gate runners use this wrapper for Python, Node, Playwright, Compose and Kubernetes commands; ordinary MVP developer tests may use the repository venv/pnpm lock but cannot produce production Gate evidence.
 
-`test-production-gate.ps1` owns every live component/host Gate lifecycle. For compose-only Gates it creates a unique project; for Kubernetes Gates it creates the required ephemeral cluster(s) from locked node images, installs the selected charts, waits for actual component readiness, exports endpoints only to the child test process, runs migration/compatibility/security/failure-injection/restore/rollback tests with JUnit evidence, collects logs/manifests, and deletes its own project/cluster in `finally`. Its allowlist is exactly the registered Gate IDs: `identity-supabase-keycloak`, `litellm-open-source`, `object-storage`, `knowledge-memory-ontology`, `cnpg-barman-backup`, `storage-catalog-backup`, `audit-supply-chain`, `registry-trust`, `platform-foundation`, `tenant-employee-runtime`, `authorization-openfga-opa`, `messaging-nats-temporal`, `observability-stack`, `business-services`, `host-capability-contract`, `tenant-runtime-composition` and `disconnected-cell-hosts`. `-WithDependencies` resolves `parent_gate_ids` topologically and executes/revalidates every selected child before the parent; an unknown or missing Gate ID fails. No Gate can pass from mocked clients or `helm template` alone. `platform-ga` is intentionally not in this allowlist; only `scripts/verify-platform-ga.py` aggregates the final GO/NO-GO decision.
+`test-production-gate.ps1` owns every live component/host Gate lifecycle. For compose-only Gates it creates a unique project; for Kubernetes Gates it creates the required ephemeral cluster(s) from locked node images, installs the selected charts, waits for actual component readiness, exports endpoints only to the child test process, runs migration/compatibility/security/failure-injection/restore/rollback tests with JUnit evidence, collects logs/manifests, and deletes its own project/cluster in `finally`. Its allowlist is exactly the registered Gate IDs: `identity-supabase-keycloak`, `litellm-open-source`, `object-storage`, `knowledge-memory-ontology`, `cnpg-barman-backup`, `storage-catalog-backup`, `audit-supply-chain`, `registry-trust`, `platform-foundation`, `tenant-employee-runtime`, `authorization-openfga-opa`, `messaging-nats-temporal`, `observability-stack`, `business-services`, `mcp-apps`, `executable-plugin-sandbox`, `marketplace-admission`, `host-capability-contract`, `tenant-runtime-composition` and `disconnected-cell-hosts`. `-WithDependencies` resolves `parent_gate_ids` topologically and executes/revalidates every selected child before the parent; an unknown or missing Gate ID fails. No Gate can pass from mocked clients or `helm template` alone. `platform-ga` is intentionally not in this allowlist; only `scripts/verify-platform-ga.py` aggregates the final GO/NO-GO decision.
 
-The initial matrix fixes the dependency DAG rather than inferring it from task order: `knowledge-memory-ontology → object-storage`; `cnpg-barman-backup → object-storage`; `storage-catalog-backup → {object-storage, cnpg-barman-backup}`; `platform-foundation → {cnpg-barman-backup, registry-trust, audit-supply-chain}`; `tenant-employee-runtime → {platform-foundation, identity-supabase-keycloak, object-storage, audit-supply-chain}`; `authorization-openfga-opa → {platform-foundation, identity-supabase-keycloak, audit-supply-chain}`; `messaging-nats-temporal → {platform-foundation, cnpg-barman-backup, audit-supply-chain}`; `observability-stack → {platform-foundation, object-storage, audit-supply-chain}`; `business-services → {tenant-employee-runtime, authorization-openfga-opa, messaging-nats-temporal, registry-trust}`; `host-capability-contract → {tenant-employee-runtime, identity-supabase-keycloak, registry-trust, audit-supply-chain}`; `tenant-runtime-composition → {platform-foundation, tenant-employee-runtime, authorization-openfga-opa, messaging-nats-temporal, registry-trust, observability-stack, business-services, host-capability-contract}`; `disconnected-cell-hosts → {tenant-runtime-composition, platform-foundation, registry-trust}`. `identity-supabase-keycloak`, `litellm-open-source`, `object-storage`, `audit-supply-chain` and `registry-trust` are roots. A deployment profile may add `knowledge-memory-ontology` or `storage-catalog-backup` to TenantRuntime parents when selected, but cannot remove a listed parent. `host-capability-contract` is independent of `disconnected-cell-hosts` and must pass for the four committed hosts even when no disconnected Cell is in scope.
+The initial matrix fixes the dependency DAG rather than inferring it from task order: `knowledge-memory-ontology → object-storage`; `cnpg-barman-backup → object-storage`; `storage-catalog-backup → {object-storage, cnpg-barman-backup}`; `platform-foundation → {cnpg-barman-backup, registry-trust, audit-supply-chain}`; `tenant-employee-runtime → {platform-foundation, identity-supabase-keycloak, object-storage, audit-supply-chain}`; `authorization-openfga-opa → {platform-foundation, identity-supabase-keycloak, audit-supply-chain}`; `messaging-nats-temporal → {platform-foundation, cnpg-barman-backup, audit-supply-chain}`; `observability-stack → {platform-foundation, object-storage, audit-supply-chain}`; `business-services → {tenant-employee-runtime, authorization-openfga-opa, messaging-nats-temporal, registry-trust}`; `mcp-apps → {business-services, host-capability-contract, registry-trust, audit-supply-chain}`; `executable-plugin-sandbox → {authorization-openfga-opa, registry-trust, audit-supply-chain, observability-stack}`; `marketplace-admission → {business-services, executable-plugin-sandbox, registry-trust, audit-supply-chain}`; `host-capability-contract → {tenant-employee-runtime, identity-supabase-keycloak, registry-trust, audit-supply-chain}`; `tenant-runtime-composition → {platform-foundation, tenant-employee-runtime, authorization-openfga-opa, messaging-nats-temporal, registry-trust, observability-stack, business-services, mcp-apps, executable-plugin-sandbox, marketplace-admission, host-capability-contract}`; `disconnected-cell-hosts → {tenant-runtime-composition, platform-foundation, registry-trust, mcp-apps, executable-plugin-sandbox, marketplace-admission}`. `identity-supabase-keycloak`, `litellm-open-source`, `object-storage`, `audit-supply-chain` and `registry-trust` are roots. A deployment profile may add `knowledge-memory-ontology` or `storage-catalog-backup` to TenantRuntime parents when selected, but cannot remove a listed parent. All four committed hosts and Disconnected Cell are mandatory first-release evidence targets.
 
 - [ ] **Step 4: Build/lock the toolchain and run verifier against the initial all-closed matrix**
 
@@ -75,7 +76,7 @@ Run: `pwsh -File scripts/run-plan-tool.ps1 -- helm version`
 
 Run: `mate-platform-backend/.venv/Scripts/python.exe scripts/verify-production-gates.py acceptance/gates/component-matrix.yaml`
 
-Expected: PASS schema validation with target component Gate `status=NOT_EXERCISED`; the separate capability row records `executable_skill_runtime.capability_status=NOT_SUPPORTED`, and the verifier proves that valid signature/SBOM evidence cannot change it or promote a Gate without a separately approved sandbox Gate; no component is reported production-ready.
+Expected: PASS schema validation with every target component Gate initially `status=NOT_EXERCISED`; the verifier proves that signature/SBOM evidence alone cannot enable executable code and that `mcp-apps`, `executable-plugin-sandbox`, `marketplace-admission` and `disconnected-cell-hosts` must each obtain live PASSED evidence before the final candidate; no component is reported production-ready at initialization.
 
 - [ ] **Step 5: Commit gate evidence infrastructure**
 
@@ -88,16 +89,16 @@ git commit -m "test(platform): require production gate evidence"
 
 **Files:**
 - Create: `infra/helm/charts/supabase-auth/Chart.yaml`
-- Create: `infra/helm/charts/supabase-auth/values.yaml`
-- Modify: `infra/helm/charts/keycloak/Chart.yaml`
+- Modify: `infra/helm/charts/supabase-auth/values.yaml`
+- Create: `infra/helm/charts/keycloak/Chart.yaml`
 - Modify: `infra/helm/charts/keycloak/values.yaml`
 - Create: `infra/compose/test-identity-chain.yml`
 - Create: `scripts/test-identity-chain.ps1`
-- Create: `infra/keycloak/realm/identity-broker.json`
-- Create: `mate-platform-backend/services/auth-service/src/mate_auth_service/supabase_broker.py`
-- Create: `mate-platform-backend/services/auth-service/tests/test_supabase_keycloak_chain.py`
-- Create: `mate-platform-backend/tests/security/test_runtime_token_claims.py`
-- Create: `acceptance/gates/identity-supabase-keycloak.yaml`
+- Modify: `infra/keycloak/realm/identity-broker.json`
+- Modify: `mate-platform-backend/services/auth-service/src/mate_auth_service/supabase_broker.py`
+- Modify: `mate-platform-backend/services/auth-service/tests/test_supabase_keycloak_chain.py`
+- Modify: `mate-platform-backend/tests/security/test_runtime_token_claims.py`
+- Modify: `acceptance/gates/identity-supabase-keycloak.yaml`
 
 **Interfaces:**
 - Consumes: Supabase OAuth/OIDC discovery/JWKS and a current security-supported, Digest-pinned Keycloak patch (2026-09-01 validation baseline: 26.7.3) for OIDC Identity Brokering/Token Exchange. JWT Authorization Grant is a separate conditional noninteractive sub-gate.
@@ -283,13 +284,13 @@ git commit -m "infra(knowledge): gate pinned rag memory and ontology stack"
 - Create: `infra/helm/charts/polaris/values.yaml`
 - Create: `infra/helm/charts/polaris/templates/postgresql-jdbc-config.yaml`
 - Create: `infra/helm/charts/polaris/templates/roles-grants.yaml`
-- Modify: `infra/helm/charts/trino/values.yaml`
-- Modify: `infra/helm/charts/trino/templates/configmap.yaml`
+- Create: `infra/helm/charts/trino/values.yaml`
+- Create: `infra/helm/charts/trino/templates/configmap.yaml`
 - Create: `mate-platform-backend/contracts/jsonschema/external-iceberg-publication-v1.schema.json`
 - Create: `mate-platform-backend/packages/mate-tech-data/src/mate_tech_data/services/external_iceberg_publication.py`
 - Create: `mate-platform-backend/packages/mate-tech-data/src/mate_tech_data/api/external_iceberg_publication_routes.py`
 - Modify: `mate-platform-backend/packages/mate-tech-data/src/mate_tech_data/api/app.py`
-- Modify: `mate-platform-backend/contracts/openapi/services/data.yaml`
+- Create: `mate-platform-backend/contracts/openapi/services/data.yaml`
 - Create: `infra/helm/charts/external-iceberg-publication-api/Chart.yaml`
 - Create: `infra/helm/charts/external-iceberg-publication-api/values.yaml`
 - Create: `infra/helm/charts/external-iceberg-publication-api/templates/deployment.yaml`
@@ -426,7 +427,7 @@ Sign each audit record with a dedicated key, link prior hash, archive to object-
 
 - [ ] **Step 4: Generate complete supply-chain evidence**
 
-For every runtime image and declarative Employee/Ontology/Deployment package, generate transitive SBOM, scan licenses/vulnerabilities, sign by Digest and test revocation. A SkillPackage containing executable entry remains rejected with `executable_skill_runtime.capability_status=NOT_SUPPORTED`; its sandbox Gate remains `status=NOT_EXERCISED`, and signing/SBOM do not enable it. Track model, embedding, OCR, parser, weights, example data and MCP Apps documentation licenses separately.
+For every runtime image and declarative Employee/Ontology/Application/Skill/Plugin/Deployment package, generate transitive SBOM, scan licenses/vulnerabilities, sign by Digest and test revocation. Executable SkillPackage and Plugin entries are admitted only through the `executable-plugin-sandbox` Gate, which proves signature, SBOM, tenant/dual-subject authorization, filesystem/process isolation, CPU/memory/time limits, network allowlist, secret non-disclosure, revocation, incident isolation, recovery and rollback. The `marketplace-admission` Gate additionally proves publisher identity, listing review, install authorization, entitlement/metering idempotency, upgrade, withdrawal, affected-tenant notification and audit. Track model, embedding, OCR, parser, weights, example data and MCP Apps documentation licenses separately.
 
 - [ ] **Step 5: Pass registry trust independently of TenantRuntime/business services**
 
@@ -619,7 +620,7 @@ Expected: the runner builds/verifies the offline bundle, creates a network-isola
 
 - [ ] **Step 4: Exercise Codex, Claude Code, DSH and Hermes exact versions**
 
-For each host, test Skills/plugin behavior, MCP connection/refresh, identity propagation, structuredContent, Artifact fallback, resume and known security limitations. The stable Connector/Bootstrap path is required; native dynamic per-employee plugin install and MCP Apps are not assumed.
+For each host, test Skills/plugin behavior, MCP connection/refresh, identity propagation, structuredContent, Artifact fallback, resume and known security limitations. The stable Connector/Bootstrap path is required. Where the locked host supports MCP Apps, run the sandbox interaction Gate; where it does not, prove the registered structured output fallback. Platform executable plugins run only in the governed server-side sandbox and never depend on native per-employee host installation.
 
 - [ ] **Step 5: Commit bundle source and evidence**
 

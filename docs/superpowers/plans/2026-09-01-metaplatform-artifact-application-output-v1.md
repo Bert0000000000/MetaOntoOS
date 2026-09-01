@@ -47,7 +47,7 @@
 
 **Files:**
 - Create: mate-platform-backend/packages/mate-kernel/src/mate_kernel/artifact/output_contracts.py
-- Modify: mate-platform-backend/packages/mate-kernel/src/mate_kernel/artifact/__init__.py
+- Create: mate-platform-backend/packages/mate-kernel/src/mate_kernel/artifact/__init__.py
 - Create: mate-platform-backend/packages/mate-kernel/tests/test_artifact_output_contracts.py
 - Create: mate-platform-backend/tests/conformance/application_center/test_digest_lifecycle_vectors.py
 
@@ -168,7 +168,7 @@ git commit -m "feat(application): add immutable persistence"
 - Create: mate-platform-backend/packages/mate-platform/src/mate_platform/artifacts/renderers/docx.py
 - Modify: metaplatform-frontend/packages/shared/src/renderers/ArtifactEnvelopeRenderer.tsx
 - Create: mate-platform-backend/packages/mate-platform/tests/test_artifact_rendering.py
-- Create: metaplatform-frontend/packages/shared/src/renderers/ArtifactEnvelopeRenderer.test.tsx
+- Modify: metaplatform-frontend/packages/shared/src/renderers/ArtifactEnvelopeRenderer.test.tsx
 
 **Interfaces:**
 - Consumes: sealed Artifact, published TemplateVersion, OutputProfile and user PreferenceSet.
@@ -263,7 +263,7 @@ git commit -m "feat(application): add governed lifecycle"
 
 **Files:**
 - Create: mate-platform-backend/contracts/openapi/services/application-center.yaml
-- Modify: mate-platform-backend/contracts/openapi/manifest.yaml
+- Create: mate-platform-backend/contracts/openapi/manifest.yaml
 - Create: mate-platform-backend/contracts/events/application-center.v1.json
 - Create: mate-platform-backend/packages/mate-platform/src/mate_platform/application_center/api.py
 - Create: mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/tools/application_center.py

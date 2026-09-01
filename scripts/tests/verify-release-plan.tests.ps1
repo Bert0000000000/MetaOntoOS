@@ -24,47 +24,57 @@ function New-ValidFixture {
     $iterationRoot = Join-Path $root "docs/superpowers/iterations"
     $sprintRoot = Join-Path $iterationRoot "sprints"
     $designRoot = Join-Path $root "docs/superpowers/frontend-design"
-    New-Item -ItemType Directory -Path $releaseRoot, $sprintRoot, $designRoot -Force | Out-Null
+    $specRoot = Join-Path $root "docs/superpowers/specs"
+    New-Item -ItemType Directory -Path $releaseRoot, $sprintRoot, $designRoot, $specRoot -Force | Out-Null
+
+    $productSpecLines = [System.Collections.Generic.List[string]]::new()
+    for ($module = 1; $module -le 15; $module++) {
+        $productSpecLines.Add("### 6.$module Module $module")
+        $productSpecLines.Add("| CoreObject | create | read | update | retire | governed lifecycle |")
+    }
+    Set-Content -LiteralPath (Join-Path $specRoot "product.md") -Value $productSpecLines -Encoding utf8
 
     $requirements = [System.Collections.Generic.List[object]]::new()
     $designRecords = [System.Collections.Generic.List[object]]::new()
     for ($module = 1; $module -le 15; $module++) {
-        $requirementId = "REQ-M{0:D2}-CORE-READ" -f $module
         $sprintNumber = (($module - 1) % 6) + 1
-        $requirements.Add([ordered]@{
-            id = $requirementId
-            module = "M{0:D2}" -f $module
-            object = "CoreObject"
-            operation = "READ"
-            surfaces = @("REST", "UI")
-            pi = "PI-$sprintNumber"
-            sprint = "SPRINT-$sprintNumber.1"
-            story = "STORY-$sprintNumber.1-01"
-            interface_ids = @("IF-REST-PLATFORM-CORE", "IF-UI-PLATFORM-CORE")
-            test_evidence = @("contract", "e2e")
-            gate = "GATE-$sprintNumber"
-            recovery = "restore-from-checkpoint"
-            rollback = "revert-compatible-release"
-            approver_role = "product"
-            frontend_required = $true
-            surface_reason = "user-visible lifecycle"
-        })
-        $designRecords.Add([ordered]@{
-            requirement_id = $requirementId
-            sprint_id = "SPRINT-$sprintNumber.1"
-            role = "operator"
-            journey_id = "JOURNEY-M{0:D2}" -f $module
-            screen_or_surface_id = "SCREEN-M{0:D2}" -f $module
-            object_states = @("ACTIVE")
-            interface_ids = @("IF-REST-PLATFORM-CORE", "IF-UI-PLATFORM-CORE")
-            authorization_states = @("AUTHORIZED", "DENIED")
-            experience_states = @("EMPTY", "LOADING", "ERROR", "DEGRADED")
-            responsive_and_accessibility_checks = @("mobile", "desktop", "wcag-2.2-aa")
-            prototype_path = "docs/superpowers/frontend-design/frontend-experience-program.md"
-            prototype_digest = "fixture-digest"
-            design_approver = "design"
-            implementation_tests = @("e2e/design/m{0:D2}" -f $module)
-        })
+        foreach ($operation in @("CREATE", "READ", "UPDATE", "RETIRE")) {
+            $requirementId = "REQ-M{0:D2}-CORE-$operation" -f $module
+            $requirements.Add([ordered]@{
+                id = $requirementId
+                module = "M{0:D2}" -f $module
+                object = "CoreObject"
+                operation = $operation
+                surfaces = @("REST", "UI")
+                pi = "PI-$sprintNumber"
+                sprint = "SPRINT-$sprintNumber.1"
+                story = "STORY-$sprintNumber.1-01"
+                interface_ids = @("IF-REST-PLATFORM-CORE", "IF-UI-PLATFORM-CORE")
+                test_evidence = @("contract", "e2e")
+                gate = "GATE-$sprintNumber"
+                recovery = "restore-from-checkpoint"
+                rollback = "revert-compatible-release"
+                approver_role = "product"
+                frontend_required = $true
+                surface_reason = "user-visible lifecycle"
+            })
+            $designRecords.Add([ordered]@{
+                requirement_id = $requirementId
+                sprint_id = "SPRINT-$sprintNumber.1"
+                role = "operator"
+                journey_id = "JOURNEY-M{0:D2}" -f $module
+                screen_or_surface_id = "SCREEN-M{0:D2}" -f $module
+                object_states = @("ACTIVE")
+                interface_ids = @("IF-REST-PLATFORM-CORE", "IF-UI-PLATFORM-CORE")
+                authorization_states = @("AUTHORIZED", "DENIED")
+                experience_states = @("EMPTY", "LOADING", "ERROR", "DEGRADED")
+                responsive_and_accessibility_checks = @("mobile", "desktop", "wcag-2.2-aa")
+                prototype_path = "docs/superpowers/frontend-design/frontend-experience-program.md"
+                prototype_digest = "fixture-digest"
+                design_approver = "design"
+                implementation_tests = @("e2e/design/m{0:D2}" -f $module)
+            })
+        }
     }
 
     foreach ($capability in @("MCP_APPS", "EXECUTABLE_PLUGINS", "COMMERCIAL_MARKETPLACE", "DISCONNECTED_CELL")) {
@@ -119,6 +129,7 @@ function New-ValidFixture {
 
     Write-JsonFile (Join-Path $releaseRoot "requirements.yaml") ([ordered]@{
         schema_version = "1.0"
+        source_spec = "docs/superpowers/specs/product.md"
         modules = 1..15 | ForEach-Object { "M{0:D2}" -f $_ }
         mvps = 1..4 | ForEach-Object { "MVP$_" }
         hosts = $hosts
@@ -292,7 +303,11 @@ Assert-HasFailure -Name "modify before create" -Expected "MODIFY_WITHOUT_PREDECE
 }
 Assert-HasFailure -Name "scope exit" -Expected "FORBIDDEN_SCOPE_EXIT" -Mutate {
     param($root)
-    Add-Content -LiteralPath (Join-Path $root "docs/superpowers/iterations/pi-6.md") -Value "OUT_OF_SCOPE"
+    $path = Join-Path $root "acceptance/release/v1/requirements.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $target = $value.requirements | Where-Object id -eq "REQ-X-DISCONNECTED_CELL"
+    $target | Add-Member -NotePropertyName release_status -NotePropertyValue "OUT_OF_SCOPE"
+    Write-JsonFile $path $value
 }
 Assert-HasFailure -Name "stale digest" -Expected "FREEZE_DIGEST_MISMATCH" -FreezeRequested -Mutate {
     param($root)
@@ -329,6 +344,35 @@ Assert-HasFailure -Name "missing design artifact" -Expected "DESIGN_ARTIFACT_MIS
 Assert-HasFailure -Name "stale design digest" -Expected "DESIGN_DIGEST_MISMATCH" -Mutate {
     param($root)
     Add-Content -LiteralPath (Join-Path $root "docs/superpowers/frontend-design/frontend-experience-program.md") -Value "changed"
+}
+Assert-HasFailure -Name "orphan interface" -Expected "INTERFACE_WITHOUT_REQUIREMENT" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/interface-registry.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.interfaces += [pscustomobject]@{ id = "IF-EVENT-ORPHAN"; surface = "EVENT"; provider = "nobody"; consumers = @("nobody"); version = "v1"; authorization = "tenant"; compatibility = "none"; contract_test = "contract/orphan"; e2e = "e2e/orphan"; rollback = "remove" }
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "Sprint missing requirement back-reference" -Expected "SPRINT_MISSING_REQUIREMENT" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/sprint-board.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $target = $value.sprints | Where-Object id -eq "SPRINT-1.1"
+    $target.requirement_ids = @($target.requirement_ids | Select-Object -Skip 1)
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "broken migration chain" -Expected "MIGRATION_CHAIN_INVALID" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/migration-chain.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.migrations[5].down_revision = "0001_wrong_parent"
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "product operation uncovered" -Expected "PRODUCT_OPERATION_UNCOVERED" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/requirements.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.requirements = @($value.requirements | Where-Object id -ne "REQ-M01-CORE-RETIRE")
+    Write-JsonFile $path $value
 }
 
 Write-Host "RELEASE_PLAN_VALIDATION_TESTS_PASS assertions=$script:assertions"

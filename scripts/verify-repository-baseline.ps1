@@ -16,6 +16,44 @@ function Require-File([string]$RelativePath) {
     }
 }
 
+function Read-FileOrEmpty([string]$RelativePath) {
+    $path = Join-Path $projectRoot $RelativePath
+    if (Test-Path -LiteralPath $path -PathType Leaf) {
+        return Get-Content -LiteralPath $path -Raw
+    }
+    return ""
+}
+
+function Get-IndexFileHash([string]$RelativePath) {
+    $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
+    $startInfo.FileName = "git"
+    $startInfo.UseShellExecute = $false
+    $startInfo.RedirectStandardOutput = $true
+    $startInfo.RedirectStandardError = $true
+    $startInfo.ArgumentList.Add("-C")
+    $startInfo.ArgumentList.Add($projectRoot)
+    $startInfo.ArgumentList.Add("show")
+    $startInfo.ArgumentList.Add("--no-textconv")
+    $startInfo.ArgumentList.Add(":$RelativePath")
+    $process = [System.Diagnostics.Process]::Start($startInfo)
+    $content = $process.StandardOutput.ReadToEnd()
+    $errorText = $process.StandardError.ReadToEnd()
+    $process.WaitForExit()
+    if ($process.ExitCode -ne 0) {
+        Add-Failure "GIT_INDEX_INPUT_MISSING: $RelativePath ($($errorText.Trim()))"
+        return "MISSING"
+    }
+
+    $sha256 = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        return [Convert]::ToHexString($sha256.ComputeHash([Text.Encoding]::UTF8.GetBytes($content))).ToLowerInvariant()
+    }
+    finally {
+        $sha256.Dispose()
+        $process.Dispose()
+    }
+}
+
 $importedDocuments = @(
     "docs/superpowers/specs/2026-08-31-federated-digital-employee-platform-design.md",
     "docs/superpowers/specs/2026-09-01-metaplatform-product-modules-design.md",
@@ -73,7 +111,7 @@ if (Test-Path -LiteralPath (Join-Path $projectRoot $excludedRoadmap)) {
     Add-Failure "SUPERSEDED_ROADMAP_PRESENT: $excludedRoadmap"
 }
 
-$agentRules = Get-Content -LiteralPath (Join-Path $projectRoot "AGENTS.md") -Raw
+$agentRules = Read-FileOrEmpty "AGENTS.md"
 foreach ($requiredRule in @(
     "控制面与数据面分离",
     "Employee Runtime",
@@ -88,7 +126,8 @@ foreach ($requiredRule in @(
 }
 
 foreach ($pointerFile in @("agent.md", "CLAUDE.md")) {
-    $pointerLines = @(Get-Content -LiteralPath (Join-Path $projectRoot $pointerFile))
+    $pointerPath = Join-Path $projectRoot $pointerFile
+    $pointerLines = if (Test-Path -LiteralPath $pointerPath -PathType Leaf) { @(Get-Content -LiteralPath $pointerPath) } else { @() }
     $pointerText = $pointerLines -join "`n"
     if ($pointerLines.Count -gt 8 -or -not $pointerText.Contains("AGENTS.md")) {
         Add-Failure "AGENT_POINTER_DUPLICATES_AUTHORITY: $pointerFile"
@@ -96,7 +135,7 @@ foreach ($pointerFile in @("agent.md", "CLAUDE.md")) {
 }
 
 $canonicalCorpus = ($importedDocuments | ForEach-Object {
-    Get-Content -LiteralPath (Join-Path $projectRoot $_) -Raw
+    Read-FileOrEmpty $_
 }) -join "`n"
 
 if ($canonicalCorpus -match 'D:\\Hermes\\Workspace\\10_Projects\\2026-07-02-MetaPlatform') {
@@ -132,9 +171,9 @@ $chain = @(
     @{ Revision = "0014_deployment_operations_v1"; Down = "0013_memory_operations_v1" }
 )
 
-$databasePlan = Get-Content -LiteralPath (Join-Path $projectRoot "docs/superpowers/plans/2026-09-01-metaplatform-database-release-and-upgrade-safety.md") -Raw
+$databasePlan = Read-FileOrEmpty "docs/superpowers/plans/2026-09-01-metaplatform-database-release-and-upgrade-safety.md"
 foreach ($entry in $chain) {
-    $tableRow = "(?m)^\|\s*" + [regex]::Escape($entry.Revision) + "\s*\|.*\|\s*" + [regex]::Escape($entry.Down) + "\s*\|$"
+    $tableRow = "(?m)^\|\s*" + [regex]::Escape($entry.Revision) + "\s*\|.*\|\s*" + [regex]::Escape($entry.Down) + "\s*\|\r?$"
     if ($databasePlan -notmatch $tableRow) {
         Add-Failure "CANONICAL_REVISION_ROW_INVALID: $($entry.Revision) -> $($entry.Down)"
     }
@@ -147,7 +186,7 @@ if ($canonicalTableRows -ne 14) {
     Add-Failure "CANONICAL_REVISION_COUNT_INVALID: expected=14 actual=$canonicalTableRows"
 }
 
-$productSpec = Get-Content -LiteralPath (Join-Path $projectRoot "docs/superpowers/specs/2026-09-01-metaplatform-product-modules-design.md") -Raw
+$productSpec = Read-FileOrEmpty "docs/superpowers/specs/2026-09-01-metaplatform-product-modules-design.md"
 $moduleHeadingCount = [regex]::Matches($productSpec, '(?m)^### 6\.(?:[1-9]|1[0-5])\s').Count
 if ($moduleHeadingCount -ne 15) {
     Add-Failure "PRODUCT_MODULE_COUNT_INVALID: expected=15 actual=$moduleHeadingCount"
@@ -158,7 +197,7 @@ foreach ($format in @("Markdown", "HTML", "PDF", "DOCX")) {
     }
 }
 
-$agilePlan = Get-Content -LiteralPath (Join-Path $projectRoot "docs/superpowers/plans/2026-09-01-metaplatform-agile-program-delivery.md") -Raw
+$agilePlan = Read-FileOrEmpty "docs/superpowers/plans/2026-09-01-metaplatform-agile-program-delivery.md"
 $sprintCount = [regex]::Matches($agilePlan, '(?m)^\s*- \[ \] \*\*Sprint\s+[0-9]').Count
 if ($sprintCount -ne 21) {
     Add-Failure "SPRINT_COUNT_INVALID: expected=21 actual=$sprintCount"
@@ -196,7 +235,7 @@ foreach ($topology in @("Cloud", "Connected Private")) {
     }
 }
 
-$manifest = Get-Content -LiteralPath (Join-Path $projectRoot "docs/migration/2026-09-01-source-manifest.md") -Raw
+$manifest = Read-FileOrEmpty "docs/migration/2026-09-01-source-manifest.md"
 $manifestRows = [regex]::Matches($manifest, '(?m)^\|\s*(?:[1-9]|1[0-9])\s*\|').Count
 if ($manifestRows -ne 19) {
     Add-Failure "SOURCE_MANIFEST_COUNT_INVALID: expected=19 actual=$manifestRows"
@@ -204,6 +243,9 @@ if ($manifestRows -ne 19) {
 
 foreach ($indexRelativePath in @("README.md", "docs/README.md")) {
     $indexPath = Join-Path $projectRoot $indexRelativePath
+    if (-not (Test-Path -LiteralPath $indexPath -PathType Leaf)) {
+        continue
+    }
     $indexDirectory = Split-Path -Parent $indexPath
     $indexText = Get-Content -LiteralPath $indexPath -Raw
     foreach ($match in [regex]::Matches($indexText, '(?<!\!)\[[^\]]+\]\(([^)]+)\)')) {
@@ -218,8 +260,12 @@ foreach ($indexRelativePath in @("README.md", "docs/README.md")) {
     }
 }
 
+$gitAvailable = (& git -C $projectRoot rev-parse --is-inside-work-tree 2>$null) -eq "true"
+if (-not $gitAvailable) {
+    Add-Failure "GIT_INDEX_UNAVAILABLE"
+}
 $hashInput = ($importedDocuments + $governanceFiles | Sort-Object | ForEach-Object {
-    $hash = (Get-FileHash -LiteralPath (Join-Path $projectRoot $_) -Algorithm SHA256).Hash
+    $hash = if ($gitAvailable) { Get-IndexFileHash $_ } else { "MISSING" }
     "$_=$hash"
 }) -join "`n"
 $sha256 = [System.Security.Cryptography.SHA256]::Create()
@@ -241,6 +287,7 @@ $receipt = [ordered]@{
     sprints = $sprintCount
     migrationStart = "0001_platform_foundation"
     migrationHead = "0014_deployment_operations_v1"
+    digestSource = "git-index"
     baselineDigest = $baselineDigest
     status = if ($failures.Count -eq 0) { "PASSED" } else { "FAILED" }
     failures = @($failures)

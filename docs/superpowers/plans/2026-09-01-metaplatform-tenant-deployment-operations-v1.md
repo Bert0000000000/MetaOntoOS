@@ -4,7 +4,7 @@
 
 **Goal:** 完成宿主、环境与部署中心以及运营、审计与质量中心的首发产品能力，使同一 TenantRuntime Package 能够在云端生产和连接型私有环境安全发布、观测、降级、恢复和回退，并让用户明确知道当前可用、暂停和恢复中的能力。
 
-**Architecture:** Environment/Deployment bounded context 持有环境身份、租户运行面、Package/Bundle、Deployment 与 Drift；Operations bounded context 持有指标、审计、告警、事件、评测、成本、安全供应链、Gate、备份恢复和 DLQ 重放。Flux/Helm 负责声明式交付，OpenTelemetry/Prometheus/OpenSearch 负责观测，统一 Gate runner 负责真实环境证据。该中心消费 HostCapabilityContract，但不拥有员工、BusinessSession、Run 或 Artifact。完全断网 Cell 只有在 production-profile 明确启用并通过独立 Gate 时进入首发。
+**Architecture:** Environment/Deployment bounded context 持有环境身份、租户运行面、Package/Bundle、Deployment 与 Drift；Operations bounded context 持有指标、审计、告警、事件、评测、成本、安全供应链、Gate、备份恢复和 DLQ 重放。Flux/Helm 负责声明式交付，OpenTelemetry/Prometheus/OpenSearch 负责观测，统一 Gate runner 负责真实环境证据。该中心消费 HostCapabilityContract，但不拥有员工、BusinessSession、Run 或 Artifact。Cloud、Connected Private 与 Disconnected Cell 都是首发目标拓扑，分别通过独立 Gate。
 
 **Tech Stack:** Python 3.12、FastAPI、Pydantic 2、PostgreSQL/Alembic、Kubernetes/RKE2、Helm、Flux、OCI Registry、Cosign/Sigstore、Syft/Grype 或同类开源扫描器、OpenTelemetry、Prometheus、Alertmanager、OpenSearch、NATS JetStream、Restic/Velero/pgBackRest、React/Vite、Playwright、PowerShell live runners。
 
@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - 首发必选目标是 cloud-production 与 connected-private；二者使用同一签名 TenantRuntime Package 和相同领域契约。环境差异只能进入显式 profile/config，不得形成第二套产品代码。
-- Codex、Claude Code、DSH、Hermes 的 Host Gate 独立于 Disconnected Cell Gate；不启用完全断网 Cell 不能免除四宿主验证。
+- Codex、Claude Code、DSH、Hermes 的 Host Gate 与三种拓扑 Gate 交叉形成 4 × 3 独立证据矩阵；任一缺失都不能由其他宿主或拓扑替代。
 - Environment identity、profile Digest、evidence_valid_until 与 invalidation_inputs 必须进入每条 GateEvidence；证据不可跨环境冒用。
 - Deployment 只能消费 Digest 固定、签名通过、有 SBOM/许可证/漏洞结论和回退声明的 Package/Bundle。
 - 运行健康不能替代业务验收、身份验证、数据正确性或恢复演练。
@@ -132,7 +132,7 @@
 **Files:**
 - Create: acceptance/gates/schemas/security-supply-chain-v1.schema.json
 - Modify: acceptance/gates/component-matrix.yaml
-- Modify: acceptance/gates/gate-dependency-dag.yaml
+- Create: acceptance/gates/gate-dependency-dag.yaml
 - Create: scripts/test-supply-chain-gate.ps1
 - Create: scripts/test-environment-bound-gate.ps1
 - Create: mate-platform-backend/tests/architecture/test_security_release_policy.py
@@ -203,7 +203,7 @@
 
 - Delivery Object Matrix 的每个对象具有完整生命周期、租户/权限、审计、REST、Event、UI 和失败恢复证据。
 - cloud-production 与 connected-private 使用同一签名 TenantRuntime Package；两类环境均完成灰度、观察、回退与独立故障域恢复。
-- 四宿主独立 Host Gate 全部 PASSED；Disconnected Cell 是否启用不影响该判定。
+- 四宿主 × 三拓扑 12 组 HostCapabilityContract 证据全部 PASSED；每组固定宿主版本、Connector Digest、环境身份、能力/fallback、恢复和有效期。
 - 最低可观测从 PI-1 开始，PI-5 完成全域 SLO/告警/事件/评测/预算/安全/恢复产品界面。
 - 安全供应链策略包含严重级别阈值、修复 SLA、限时例外、例外到期失效和禁止许可证规则。
 - 用户在每个已选故障域都能看到准确的可用范围、暂停能力、替代路径与恢复通知。

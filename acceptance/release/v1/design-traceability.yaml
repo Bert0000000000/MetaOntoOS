@@ -32637,6 +32637,7 @@
         "REVOKED"
       ],
       "interface_ids": [
+        "IF-EVENT-M02-RUNTIME",
         "IF-UI-CROSS-EXPERIENCE"
       ],
       "authorization_states": [
@@ -32680,6 +32681,7 @@
         "REVOKED"
       ],
       "interface_ids": [
+        "IF-A2A-M05-EMPLOYEE-DISPATCH",
         "IF-UI-CROSS-EXPERIENCE"
       ],
       "authorization_states": [
@@ -32809,6 +32811,7 @@
         "REVOKED"
       ],
       "interface_ids": [
+        "IF-MCP-M08-CAPABILITY",
         "IF-UI-CROSS-EXPERIENCE"
       ],
       "authorization_states": [

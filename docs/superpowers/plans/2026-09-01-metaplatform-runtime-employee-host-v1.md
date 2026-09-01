@@ -61,8 +61,8 @@ All REST writes require `If-Match`/expected state version and `Idempotency-Key`;
 ### Task 1: Define Runtime, employee, Artifact, delegation and host contracts
 
 **Files:**
-- Create: `mate-platform-backend/packages/mate-kernel/src/mate_kernel/runtime/contracts.py`
-- Create: `mate-platform-backend/packages/mate-kernel/src/mate_kernel/artifact/contracts.py`
+- Modify: `mate-platform-backend/packages/mate-kernel/src/mate_kernel/runtime/contracts.py`
+- Modify: `mate-platform-backend/packages/mate-kernel/src/mate_kernel/artifact/contracts.py`
 - Create: `mate-platform-backend/packages/mate-kernel/tests/test_runtime_contracts.py`
 - Create: `mate-platform-backend/contracts/events/runtime.v1.schema.json`
 - Create: `mate-platform-backend/contracts/events/employee.v1.schema.json`
@@ -144,8 +144,8 @@ git commit -m "feat(runtime): define employee host and lease contracts"
 - Create: `mate-platform-backend/packages/mate-platform/src/mate_platform/employee_control/repository.py`
 - Create: `mate-platform-backend/packages/mate-platform/src/mate_platform/employee_control/service.py`
 - Create: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/employees/assembly.py`
-- Modify: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/repositories/sql_models.py`
-- Modify: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/repositories/sql_store.py`
+- Create: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/repositories/sql_models.py`
+- Create: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/repositories/sql_store.py`
 - Create: `mate-platform-backend/packages/mate-tech-orchestrator/tests/test_runtime_ledger.py`
 - Create: `mate-platform-backend/packages/mate-tech-orchestrator/tests/test_employee_lifecycle.py`
 - Create: `mate-platform-backend/packages/mate-tech-orchestrator/tests/test_employee_assembly.py`
@@ -201,8 +201,8 @@ git commit -m "feat(runtime): create employee runtime and artifact authority"
 - Create: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/runtime/delegation.py`
 - Create: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/api/runtime.py`
 - Create: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/api/employees.py`
-- Modify: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/api/app.py`
-- Modify: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/main.py`
+- Create: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/api/app.py`
+- Create: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/main.py`
 - Create: `mate-platform-backend/packages/mate-tech-orchestrator/tests/test_host_projection_api.py`
 - Modify: `mate-platform-backend/contracts/openapi/services/orchestrator.yaml`
 
@@ -259,7 +259,7 @@ git commit -m "feat(runtime): expose projections commands and employee APIs"
 - Create: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/connectors/context.py`
 - Modify: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/main.py`
 - Modify: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/api/origin_routes.py`
-- Modify: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/transports/server.py`
+- Create: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/transports/server.py`
 - Create: `mate-platform-backend/packages/mate-tech-mcp/tests/test_platform_connector.py`
 - Create: `mate-platform-backend/packages/mate-tech-mcp/tests/test_platform_connector_isolation.py`
 

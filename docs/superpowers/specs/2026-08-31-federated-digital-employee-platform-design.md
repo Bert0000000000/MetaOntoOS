@@ -413,7 +413,7 @@ LiteLLM 只做网关级访问控制、工具过滤、配额和路由；业务对
 
 ### 8.2 MCP Apps
 
-MCP Apps 是可选的 MCP UI 扩展，不是 MetaPortal，也不是新聊天客户端。支持它的宿主可以在对话中沙箱化显示订单卡片、审批表单、图表和本体关系；不支持的宿主必须获得同一结果的 `structuredContent`、Markdown、HTML 或 Artifact 链接。
+MCP Apps 是首发 MCP UI 扩展能力，不是 MetaPortal，也不是新聊天客户端。支持它的宿主必须在对话中沙箱化显示订单卡片、审批表单、图表和本体关系；不支持的宿主必须获得同一结果的 `structuredContent`、Markdown、HTML 或 Artifact 链接。宿主不支持 MCP Apps 是锁版能力事实，不能把平台 MCP Apps 能力移出首发。
 
 ```text
 所有宿主：JSON + Markdown/HTML + Artifact
@@ -813,7 +813,7 @@ PlatformFoundation 与 TenantRuntime 是两个独立发布单元。PlatformFound
 
 ### 19.5 MCP Apps
 
-MCP Apps 属于可选能力。任何业务流程都必须在宿主不支持 MCP Apps 时，以 JSON、Markdown/HTML、Artifact 链接或 MetaPortal 完成。
+MCP Apps 属于首发平台能力。任何业务流程同时必须在宿主不支持 MCP Apps 时，以 JSON、Markdown/HTML、Artifact 链接或 MetaPortal 完成；MCP Apps 与 fallback 都必须有首发 Requirement、接口、测试、Gate、恢复和回退。
 
 ### 19.6 RAGFlow 目标拓扑
 
@@ -882,7 +882,7 @@ SeaweedFS 必须固定到包含已知跨 Bucket 读取漏洞修复的安全版�
 | Keycloak Identity Brokering / Token Exchange / JWT Authorization Grant | <https://www.keycloak.org/docs/latest/server_admin/#_identity_broker>、<https://www.keycloak.org/securing-apps/token-exchange>、<https://www.keycloak.org/securing-apps/jwt-authorization-grant> | OIDC Broker + Token Exchange 主路径；执行时锁当前安全受支持 patch 与镜像 Digest，2026-09-01 验证基线为 26.7.3；JWT Grant 仅在断言 audience/jti 子门通过后启用 |
 | LiteLLM Model/MCP/A2A | <https://github.com/BerriAI/litellm>、<https://docs.litellm.ai/docs/mcp>、<https://docs.litellm.ai/docs/a2a> | Model 确认；MCP/A2A 条件采用，需互操作与 MIT-only 证明 |
 | LiteLLM 许可证边界 | <https://raw.githubusercontent.com/BerriAI/litellm/main/LICENSE>、<https://raw.githubusercontent.com/BerriAI/litellm/main/enterprise/LICENSE.md> | 必须锁 commit、检查 import graph 与 SBOM |
-| MCP Apps | <https://modelcontextprotocol.io/extensions/apps/overview>、<https://github.com/modelcontextprotocol/ext-apps> | 可选采用；逐宿主版本验证并保留 fallback |
+| MCP Apps | <https://modelcontextprotocol.io/extensions/apps/overview>、<https://github.com/modelcontextprotocol/ext-apps> | 首发采用；逐宿主版本验证并保留 fallback |
 | RAGFlow 目标拓扑 | <https://github.com/infiniflow/ragflow/blob/main/docker/.env>、<https://github.com/infiniflow/ragflow/blob/main/helm/values.yaml> | 条件采用；PostgreSQL/Infinity/SeaweedFS 是待验证组合 |
 | TencentDB Agent Memory / MemoryCore | <https://github.com/TencentCloud/TencentDB-Agent-Memory>、<https://github.com/TencentCloud/TencentDB-Agent-Memory/releases> | 条件采用；只启用 L0-L3，锁 tag/commit，先单活验收 |
 | Apache Jena Fuseki/TDB2/SHACL | <https://jena.apache.org/documentation/fuseki2/>、<https://jena.apache.org/documentation/tdb2/>、<https://jena.apache.org/documentation/shacl/> | 采用；定位为可重建投影和发布校验，不宣称多写 HA/完整 OWL DL |

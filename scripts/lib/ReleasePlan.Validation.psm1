@@ -95,6 +95,36 @@ function Test-ReleasePlan {
         Add-ValidationFailure "HOST_TOPOLOGY_EVIDENCE_COUNT_INVALID" "expected=12 actual=$(@($requirementsDocument.host_topology_evidence).Count)"
     }
 
+    $productObjectCount = 0
+    if ($requirementsDocument.PSObject.Properties.Name -notcontains "source_spec") {
+        Add-ValidationFailure "PRODUCT_SOURCE_SPEC_MISSING" "requirements.source_spec"
+    }
+    else {
+        $productSpecPath = Join-Path $root $requirementsDocument.source_spec
+        if (-not (Test-Path -LiteralPath $productSpecPath -PathType Leaf)) {
+            Add-ValidationFailure "PRODUCT_SOURCE_SPEC_MISSING" $requirementsDocument.source_spec
+        }
+        else {
+            $currentModule = $null
+            foreach ($productLine in Get-Content -LiteralPath $productSpecPath) {
+                if ($productLine -match '^### 6\.(?<number>(?:[1-9]|1[0-5]))\s') {
+                    $currentModule = "M{0:D2}" -f [int]$Matches.number
+                    continue
+                }
+                if ($currentModule -and $productLine -match '^\| (?<object>[^|]+) \| (?<create>[^|]+) \| (?<read>[^|]+) \| (?<update>[^|]+) \| (?<retire>[^|]+) \| (?<rules>[^|]+) \|$' -and $Matches.object -ne '管理对象/功能' -and $Matches.object -notmatch '^---') {
+                    $productObjectCount++
+                    $productObject = $Matches.object.Trim()
+                    foreach ($operation in @("CREATE", "READ", "UPDATE", "RETIRE")) {
+                        $coverage = @($requirementsDocument.requirements | Where-Object { $_.module -eq $currentModule -and $_.object -eq $productObject -and $_.operation -eq $operation })
+                        if ($coverage.Count -ne 1) {
+                            Add-ValidationFailure "PRODUCT_OPERATION_UNCOVERED" "${currentModule}:${productObject}:$operation count=$($coverage.Count)"
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     $requiredExtensions = @("MCP_APPS", "EXECUTABLE_PLUGINS", "COMMERCIAL_MARKETPLACE", "DISCONNECTED_CELL")
     foreach ($extension in $requiredExtensions) {
         if (@($requirementsDocument.required_extensions) -notcontains $extension) {
@@ -127,10 +157,39 @@ function Test-ReleasePlan {
         if ($sprintIds -notcontains $requirement.sprint) {
             Add-ValidationFailure "REQUIREMENT_WITHOUT_SPRINT" "$($requirement.id):$($requirement.sprint)"
         }
+        else {
+            $owningSprint = $boardDocument.sprints | Where-Object id -eq $requirement.sprint | Select-Object -First 1
+            if (@($owningSprint.requirement_ids) -notcontains $requirement.id) {
+                Add-ValidationFailure "SPRINT_MISSING_REQUIREMENT" "$($requirement.sprint):$($requirement.id)"
+            }
+        }
         foreach ($interfaceId in @($requirement.interface_ids)) {
             if ($interfaceIds -notcontains $interfaceId) {
                 Add-ValidationFailure "UNKNOWN_INTERFACE_REFERENCE" "$($requirement.id):$interfaceId"
             }
+        }
+    }
+
+    $usedInterfaceIds = @($requirementsDocument.requirements | ForEach-Object interface_ids | Sort-Object -Unique)
+    foreach ($interface in @($interfaceDocument.interfaces)) {
+        if ($usedInterfaceIds -notcontains $interface.id) {
+            Add-ValidationFailure "INTERFACE_WITHOUT_REQUIREMENT" $interface.id
+        }
+    }
+
+    $migrationRecords = @($migrationDocument.migrations)
+    if ($migrationRecords.Count -ne 14) {
+        Add-ValidationFailure "MIGRATION_CHAIN_INVALID" "expected=14 actual=$($migrationRecords.Count)"
+    }
+    else {
+        for ($migrationIndex = 0; $migrationIndex -lt $migrationRecords.Count; $migrationIndex++) {
+            $expectedParent = if ($migrationIndex -eq 0) { "base" } else { $migrationRecords[$migrationIndex - 1].revision }
+            if ($migrationRecords[$migrationIndex].down_revision -ne $expectedParent) {
+                Add-ValidationFailure "MIGRATION_CHAIN_INVALID" "$($migrationRecords[$migrationIndex].revision):expected=$expectedParent actual=$($migrationRecords[$migrationIndex].down_revision)"
+            }
+        }
+        if ($migrationRecords[0].revision -ne "0001_platform_foundation" -or $migrationRecords[13].revision -ne "0014_deployment_operations_v1") {
+            Add-ValidationFailure "MIGRATION_CHAIN_INVALID" "start=$($migrationRecords[0].revision) head=$($migrationRecords[13].revision)"
         }
     }
 
@@ -212,13 +271,9 @@ function Test-ReleasePlan {
         }
     }
 
-    $markdownRoot = Join-Path $root "docs"
-    if (Test-Path -LiteralPath $markdownRoot -PathType Container) {
-        foreach ($markdownPath in @(Get-ChildItem -LiteralPath $markdownRoot -Filter "*.md" -File -Recurse | ForEach-Object FullName)) {
-            $markdown = Get-Content -LiteralPath $markdownPath -Raw
-            if ($markdown -match '(?i)\b(?:OUT_OF_SCOPE|NOT_IN_RUNTIME)\b') {
-                Add-ValidationFailure "FORBIDDEN_SCOPE_EXIT" ($markdownPath.Substring($root.Length).TrimStart('\', '/'))
-            }
+    foreach ($requirement in @($requirementsDocument.requirements)) {
+        if ($requirement.PSObject.Properties.Name -contains "release_status" -and $requirement.release_status -in @("OUT_OF_SCOPE", "NOT_IN_RUNTIME", "NOT_EXERCISED")) {
+            Add-ValidationFailure "FORBIDDEN_SCOPE_EXIT" "$($requirement.id):$($requirement.release_status)"
         }
     }
 
@@ -258,6 +313,7 @@ function Test-ReleasePlan {
         Failures = @($failures)
         Metrics = [pscustomobject]@{
             Modules = @($requirementsDocument.modules).Count
+            ProductObjects = $productObjectCount
             Requirements = @($requirementsDocument.requirements).Count
             Interfaces = @($interfaceDocument.interfaces).Count
             PIs = @($boardDocument.pis).Count
