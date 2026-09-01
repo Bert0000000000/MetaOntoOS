@@ -554,6 +554,46 @@ try {
 finally {
     Remove-Item -LiteralPath $draftFreezeRoot -Recurse -Force
 }
+$tamperedHistoricalFreezeRoot = New-ValidFixture -FreezeReady
+try {
+    $freezePath = Join-Path $tamperedHistoricalFreezeRoot "acceptance/release/v1/coverage-freeze.yaml"
+    $candidateRecord = Get-Content -LiteralPath $freezePath -Raw | ConvertFrom-Json
+    $historicalCommit = [string]$candidateRecord.supersedes_freeze_commit
+    $historicalRecord = ((& git -C $tamperedHistoricalFreezeRoot show "${historicalCommit}:acceptance/release/v1/coverage-freeze.yaml") -join "`n") | ConvertFrom-Json
+    $tamperedInput = [string]$historicalRecord.freeze_inputs[0]
+    $historicalRecord.input_digests.PSObject.Properties[$tamperedInput].Value = ("0" * 64)
+    Write-JsonFile $freezePath $historicalRecord
+    & git -C $tamperedHistoricalFreezeRoot add -- acceptance/release/v1/coverage-freeze.yaml
+    & git -C $tamperedHistoricalFreezeRoot commit --quiet -m "tampered historical freeze"
+    $tamperedHistoricalCommit = (& git -C $tamperedHistoricalFreezeRoot rev-parse HEAD).Trim()
+    & git -C $tamperedHistoricalFreezeRoot commit --quiet --allow-empty -m "tampered goal mode candidate"
+    $tamperedCandidateCommit = (& git -C $tamperedHistoricalFreezeRoot rev-parse HEAD).Trim()
+
+    $candidateDigests = [ordered]@{}
+    foreach ($input in @($candidateRecord.freeze_inputs)) {
+        $repositoryPath = if ($input -match "/") { $input } else { "acceptance/release/v1/$input" }
+        $candidateDigests[$input] = Get-GitContentDigest -RepositoryRoot $tamperedHistoricalFreezeRoot -Commit $tamperedCandidateCommit -Path $repositoryPath
+    }
+    $candidateRecord.git_commit = $tamperedCandidateCommit
+    $candidateRecord.supersedes_freeze_commit = $tamperedHistoricalCommit
+    $candidateRecord.input_digests = $candidateDigests
+    $candidateRecord.aggregate_digest = Get-FreezeAggregateDigest -InputDigests $candidateDigests
+    foreach ($approval in @($candidateRecord.approvals)) {
+        $approval.reviewed_git_commit = $tamperedCandidateCommit
+        $approval.reviewed_aggregate_digest = $candidateRecord.aggregate_digest
+    }
+    Write-JsonFile $freezePath $candidateRecord
+
+    $result = Test-ReleasePlan -ProjectRoot $tamperedHistoricalFreezeRoot -FreezeRequested:$true
+    $codes = @($result.Failures | ForEach-Object Code)
+    if ($codes -notcontains "FREEZE_SUPERSESSION_INVALID") {
+        throw "ASSERTION_FAILED: tampered historical input digest expected=FREEZE_SUPERSESSION_INVALID actual=$($codes -join ',')"
+    }
+    $script:assertions++
+}
+finally {
+    Remove-Item -LiteralPath $tamperedHistoricalFreezeRoot -Recurse -Force
+}
 Assert-HasFailure -Name "aggregate mismatch" -Expected "FREEZE_AGGREGATE_MISMATCH" -FreezeRequested -Mutate {
     param($root)
     $path = Join-Path $root "acceptance/release/v1/coverage-freeze.yaml"

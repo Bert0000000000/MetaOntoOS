@@ -147,9 +147,31 @@ function Test-HistoricalFreezeRecord {
         if (-not (Test-GitAncestor -RepositoryRoot $RepositoryRoot -Ancestor ([string]$record.git_commit) -Descendant $FreezeCommit)) { return $false }
 
         if (@($record.freeze_inputs).Count -eq 0 -or [string]$record.aggregate_digest -cnotmatch '^[0-9a-f]{64}$') { return $false }
+        $candidateInputDigests = [ordered]@{}
+        $recordedInputDigests = [ordered]@{}
+        $candidateDigestsMatchRecord = $true
         foreach ($input in @($record.freeze_inputs)) {
             $digestProperty = $record.input_digests.PSObject.Properties[[string]$input]
             if ($null -eq $digestProperty -or [string]$digestProperty.Value -cnotmatch '^[0-9a-f]{64}$') { return $false }
+            $inputPath = [string]$input
+            $recordedInputDigests[$inputPath] = [string]$digestProperty.Value
+            $repositoryPath = if ($inputPath -match "/") { $inputPath } else { "acceptance/release/v1/$inputPath" }
+            $candidateInputDigests[$inputPath] = Get-GitContentDigest -RepositoryRoot $RepositoryRoot -Commit ([string]$record.git_commit) -Path $repositoryPath
+            if ($candidateInputDigests[$inputPath] -cne $recordedInputDigests[$inputPath]) {
+                $candidateDigestsMatchRecord = $false
+            }
+        }
+
+        $candidateAggregateDigest = Get-FreezeAggregateDigest -InputDigests $candidateInputDigests
+        if ($candidateDigestsMatchRecord) {
+            if ($record.aggregate_digest -cne $candidateAggregateDigest) { return $false }
+        }
+        else {
+            # The first approved freeze predates canonical Git-blob input hashes.
+            # Its compatibility path is valid only when the immutable, recorded
+            # input-digest map still reproduces the aggregate approved by all roles.
+            $legacyAggregateDigest = Get-FreezeAggregateDigest -InputDigests $recordedInputDigests
+            if ($record.aggregate_digest -cne $legacyAggregateDigest) { return $false }
         }
 
         foreach ($role in @("product", "architecture", "security", "data", "operations", "release")) {
