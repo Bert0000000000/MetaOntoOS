@@ -47,6 +47,40 @@ function Test-DeliveryStringArrayEqual {
     return $true
 }
 
+function Test-DeliveryGoalEvidenceBindingsEqual {
+    param(
+        [Parameter(Mandatory)] [AllowEmptyCollection()] $Actual,
+        [Parameter(Mandatory)] [AllowEmptyCollection()] $Expected
+    )
+
+    try {
+        $actualValues = @($Actual | ForEach-Object {
+            $isDictionary = $_ -is [System.Collections.IDictionary]
+            if ($null -eq $_ -or ($isDictionary -and (-not $_.Contains("reference") -or -not $_.Contains("binding_type") -or -not $_.Contains("digest"))) -or ((-not $isDictionary) -and ($_.PSObject.Properties.Name -notcontains "reference" -or $_.PSObject.Properties.Name -notcontains "binding_type" -or $_.PSObject.Properties.Name -notcontains "digest"))) { throw "binding shape" }
+            $reference = if ($isDictionary) { $_["reference"] } else { $_.reference }
+            $bindingType = if ($isDictionary) { $_["binding_type"] } else { $_.binding_type }
+            $digest = if ($isDictionary) { $_["digest"] } else { $_.digest }
+            "{0}`u{001f}{1}`u{001f}{2}" -f [string]$reference, [string]$bindingType, [string]$digest
+        } | Sort-Object)
+        $expectedValues = @($Expected | ForEach-Object {
+            $isDictionary = $_ -is [System.Collections.IDictionary]
+            if ($null -eq $_ -or ($isDictionary -and (-not $_.Contains("reference") -or -not $_.Contains("binding_type") -or -not $_.Contains("digest"))) -or ((-not $isDictionary) -and ($_.PSObject.Properties.Name -notcontains "reference" -or $_.PSObject.Properties.Name -notcontains "binding_type" -or $_.PSObject.Properties.Name -notcontains "digest"))) { throw "binding shape" }
+            $reference = if ($isDictionary) { $_["reference"] } else { $_.reference }
+            $bindingType = if ($isDictionary) { $_["binding_type"] } else { $_.binding_type }
+            $digest = if ($isDictionary) { $_["digest"] } else { $_.digest }
+            "{0}`u{001f}{1}`u{001f}{2}" -f [string]$reference, [string]$bindingType, [string]$digest
+        } | Sort-Object)
+        if ($actualValues.Count -ne $expectedValues.Count) { return $false }
+        for ($index = 0; $index -lt $actualValues.Count; $index++) {
+            if ($actualValues[$index] -cne $expectedValues[$index]) { return $false }
+        }
+        return $true
+    }
+    catch {
+        return $false
+    }
+}
+
 function Get-DeliveryGoalDigest {
     param([Parameter(Mandatory)] $CanonicalInput)
 
@@ -529,8 +563,17 @@ function Test-DeliveryGoals {
             if ($activeDeliverableReceipts.Count -ne 1) {
                 Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERABLE_RECEIPT_MISSING" -Detail $goal.goal_id
             }
-            elseif ($activeDeliverableReceipts[0].input_digest -cne $goal.input_digest) {
-                Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERABLE_RECEIPT_INPUT_MISMATCH" -Detail $goal.goal_id
+            else {
+                $activeReceipt = $activeDeliverableReceipts[0]
+                if ($activeReceipt.input_digest -cne $goal.input_digest) {
+                    Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERABLE_RECEIPT_INPUT_MISMATCH" -Detail $goal.goal_id
+                }
+                $boardEvidenceRefs = @($goal.evidence_refs | Sort-Object -Unique)
+                $receiptEvidenceRefs = @($activeReceipt.evidence_refs | Sort-Object -Unique)
+                $boardEvidenceBindings = @(Get-DeliveryGoalEvidenceBindings -ProjectRoot $root -CandidateCommit $activeReceipt.candidate_commit -EvidenceRefs $boardEvidenceRefs)
+                if (-not (Test-DeliveryStringArrayEqual -Actual $boardEvidenceRefs -Expected $receiptEvidenceRefs) -or $boardEvidenceBindings.Count -ne $boardEvidenceRefs.Count -or -not (Test-DeliveryGoalEvidenceBindingsEqual -Actual @($activeReceipt.evidence_bindings) -Expected $boardEvidenceBindings)) {
+                    Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERY_GOAL_EVIDENCE_DRIFT" -Detail $goal.goal_id
+                }
             }
         }
         elseif ($activeDeliverableReceipts.Count -ne 0) {

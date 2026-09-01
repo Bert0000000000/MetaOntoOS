@@ -558,6 +558,24 @@ finally {
     Remove-Item -LiteralPath $candidateBindingRoot -Recurse -Force
 }
 
+$deliverableEvidenceDriftRoot = New-DeliveryGoalsProjectFixture
+try {
+    $originalEvidence = New-ImmutableEvidenceRef
+    Set-SprintGoalDeliverable -Root $deliverableEvidenceDriftRoot -GoalId "GOAL-SPRINT-1.1" -EvidenceRefs @($originalEvidence)
+    $goalPath = Join-Path $deliverableEvidenceDriftRoot "acceptance/release/v1/delivery-goals.yaml"
+    $goals = Get-Content -LiteralPath $goalPath -Raw | ConvertFrom-Json
+    ($goals.goals | Where-Object goal_id -eq "GOAL-SPRINT-1.1").evidence_refs = @("sha256:$('b' * 64)")
+    $goals | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $goalPath -Encoding utf8
+    $validation = Test-DeliveryGoals -ProjectRoot $deliverableEvidenceDriftRoot -RequireDeliverable:$false
+    if (@($validation.Failures | ForEach-Object Code) -notcontains "DELIVERY_GOAL_EVIDENCE_DRIFT") {
+        throw "ASSERTION_FAILED: direct deliverable Goal Board evidence edits must fail closed"
+    }
+    $script:assertions++
+}
+finally {
+    Remove-Item -LiteralPath $deliverableEvidenceDriftRoot -Recurse -Force
+}
+
 $candidateBlobRoot = New-DeliveryGoalsProjectFixture
 try {
     $evidencePath = Join-Path $candidateBlobRoot "evidence/committed.json"
