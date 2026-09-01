@@ -15,5 +15,6 @@ coverage/
 .tmp/
 tmp/
 .superpowers/
+.worktrees/
 Thumbs.db
 .DS_Store
