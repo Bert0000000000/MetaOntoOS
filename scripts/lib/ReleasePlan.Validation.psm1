@@ -15,6 +15,45 @@ function Get-ContentDigest {
     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
+function Get-GitContentDigest {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] [string] $RepositoryRoot,
+        [Parameter(Mandatory)] [string] $Commit,
+        [Parameter(Mandatory)] [string] $Path
+    )
+
+    $processInfo = [System.Diagnostics.ProcessStartInfo]::new()
+    $processInfo.FileName = "git"
+    $processInfo.UseShellExecute = $false
+    $processInfo.RedirectStandardOutput = $true
+    $processInfo.RedirectStandardError = $true
+    foreach ($argument in @("-C", $RepositoryRoot, "cat-file", "blob", "${Commit}:$($Path.Replace('\', '/'))")) {
+        $processInfo.ArgumentList.Add($argument)
+    }
+
+    $process = [System.Diagnostics.Process]::new()
+    $process.StartInfo = $processInfo
+    $stream = [System.IO.MemoryStream]::new()
+    try {
+        if (-not $process.Start()) {
+            throw "Unable to start git cat-file"
+        }
+        $process.StandardOutput.BaseStream.CopyTo($stream)
+        $errorText = $process.StandardError.ReadToEnd()
+        $process.WaitForExit()
+        if ($process.ExitCode -ne 0) {
+            throw "Unable to read Git content for $Path at ${Commit}: $errorText"
+        }
+        $stream.Position = 0
+        return (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+    finally {
+        $stream.Dispose()
+        $process.Dispose()
+    }
+}
+
 function Get-FreezeAggregateDigest {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [System.Collections.IDictionary] $InputDigests)
@@ -326,19 +365,43 @@ function Test-ReleasePlan {
         if ($freezeDocument.status -ne "FROZEN") {
             Add-ValidationFailure "FREEZE_STATUS_INVALID" "expected=FROZEN actual=$($freezeDocument.status)"
         }
+        if ([string]$freezeDocument.git_commit -notmatch '^[0-9a-f]{40}$') {
+            Add-ValidationFailure "FREEZE_GIT_COMMIT_INVALID" ([string]$freezeDocument.git_commit)
+        }
+        $freezeDigests = $inputDigests
+        if ((Test-Path -LiteralPath (Join-Path $root ".git")) -and [string]$freezeDocument.git_commit -match '^[0-9a-f]{40}$') {
+            & git -C $root cat-file -e "$($freezeDocument.git_commit)^{commit}" 2>$null
+            if ($LASTEXITCODE -ne 0) {
+                Add-ValidationFailure "FREEZE_GIT_COMMIT_INVALID" ([string]$freezeDocument.git_commit)
+            }
+            else {
+                $freezeDigests = [ordered]@{}
+                foreach ($input in @($freezeDocument.freeze_inputs)) {
+                    if ($inputRepositoryPaths.Contains($input)) {
+                        try {
+                            $freezeDigests[$input] = Get-GitContentDigest -RepositoryRoot $root -Commit $freezeDocument.git_commit -Path $inputRepositoryPaths[$input]
+                        }
+                        catch {
+                            Add-ValidationFailure "FREEZE_INPUT_MISSING_FROM_CANDIDATE" "$input $($_.Exception.Message)"
+                        }
+                        & git -C $root diff --quiet $freezeDocument.git_commit -- $inputRepositoryPaths[$input]
+                        if ($LASTEXITCODE -ne 0) {
+                            Add-ValidationFailure "FREEZE_INPUT_DIFFERS_FROM_CANDIDATE" $input
+                        }
+                    }
+                }
+            }
+        }
         foreach ($input in @($freezeDocument.freeze_inputs)) {
             $digestProperty = $freezeDocument.input_digests.PSObject.Properties[$input]
             $expectedDigest = if ($null -ne $digestProperty) { $digestProperty.Value } else { $null }
-            if ($null -eq $expectedDigest -or $inputDigests[$input] -ne $expectedDigest) {
+            if ($null -eq $expectedDigest -or $freezeDigests[$input] -ne $expectedDigest) {
                 Add-ValidationFailure "FREEZE_DIGEST_MISMATCH" $input
             }
         }
-        $aggregateDigest = Get-FreezeAggregateDigest -InputDigests $inputDigests
+        $aggregateDigest = Get-FreezeAggregateDigest -InputDigests $freezeDigests
         if ($freezeDocument.aggregate_digest -ne $aggregateDigest) {
             Add-ValidationFailure "FREEZE_AGGREGATE_MISMATCH" "expected=$aggregateDigest actual=$($freezeDocument.aggregate_digest)"
-        }
-        if ([string]$freezeDocument.git_commit -notmatch '^[0-9a-f]{40}$') {
-            Add-ValidationFailure "FREEZE_GIT_COMMIT_INVALID" ([string]$freezeDocument.git_commit)
         }
         foreach ($role in @("product", "architecture", "security", "data", "operations", "release")) {
             $approval = @($freezeDocument.approvals | Where-Object { $_.role -eq $role -and $_.decision -eq "APPROVED" })
@@ -349,22 +412,7 @@ function Test-ReleasePlan {
                 Add-ValidationFailure "FREEZE_APPROVAL_MISMATCH" $role
             }
         }
-        if ((Test-Path -LiteralPath (Join-Path $root ".git")) -and [string]$freezeDocument.git_commit -match '^[0-9a-f]{40}$') {
-            & git -C $root cat-file -e "$($freezeDocument.git_commit)^{commit}" 2>$null
-            if ($LASTEXITCODE -ne 0) {
-                Add-ValidationFailure "FREEZE_GIT_COMMIT_INVALID" ([string]$freezeDocument.git_commit)
-            }
-            else {
-                foreach ($input in @($freezeDocument.freeze_inputs)) {
-                    if ($inputRepositoryPaths.Contains($input)) {
-                        & git -C $root diff --quiet $freezeDocument.git_commit -- $inputRepositoryPaths[$input]
-                        if ($LASTEXITCODE -ne 0) {
-                            Add-ValidationFailure "FREEZE_INPUT_DIFFERS_FROM_CANDIDATE" $input
-                        }
-                    }
-                }
-            }
-        }
+        $inputDigests = $freezeDigests
     }
 
     $gitCommit = $null
@@ -390,4 +438,4 @@ function Test-ReleasePlan {
     }
 }
 
-Export-ModuleMember -Function Read-PlanningDocument, Get-ContentDigest, Get-FreezeAggregateDigest, Test-ReleasePlan
+Export-ModuleMember -Function Read-PlanningDocument, Get-ContentDigest, Get-GitContentDigest, Get-FreezeAggregateDigest, Test-ReleasePlan

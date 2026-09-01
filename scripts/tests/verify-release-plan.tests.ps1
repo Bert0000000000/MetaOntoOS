@@ -409,4 +409,28 @@ Assert-HasFailure -Name "product operation uncovered" -Expected "PRODUCT_OPERATI
     Write-JsonFile $path $value
 }
 
+$lineEndingRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("metaplatform-git-digest-" + [guid]::NewGuid().ToString("N"))
+try {
+    New-Item -ItemType Directory -Path $lineEndingRoot -Force | Out-Null
+    & git -C $lineEndingRoot init --quiet
+    & git -C $lineEndingRoot config user.email "fixture@example.invalid"
+    & git -C $lineEndingRoot config user.name "Fixture"
+    [System.IO.File]::WriteAllText((Join-Path $lineEndingRoot ".gitattributes"), "* text=auto eol=lf`n", [System.Text.UTF8Encoding]::new($false))
+    [System.IO.File]::WriteAllText((Join-Path $lineEndingRoot "contract.txt"), "alpha`nbeta`n", [System.Text.UTF8Encoding]::new($false))
+    & git -C $lineEndingRoot add -- .gitattributes contract.txt
+    & git -C $lineEndingRoot commit --quiet -m "fixture"
+    $candidateCommit = (& git -C $lineEndingRoot rev-parse HEAD).Trim()
+    [System.IO.File]::WriteAllText((Join-Path $lineEndingRoot "contract.txt"), "alpha`r`nbeta`r`n", [System.Text.UTF8Encoding]::new($false))
+    $digest = Get-GitContentDigest -RepositoryRoot $lineEndingRoot -Commit $candidateCommit -Path "contract.txt"
+    if ($digest -ne "e49c81e2d2f84e259d40e2fb8192f3bcd198b355184845d76d8f58807d0d78ee") {
+        throw "ASSERTION_FAILED: candidate digest must use canonical Git blob bytes across working-tree line endings actual=$digest"
+    }
+    $script:assertions++
+}
+finally {
+    if (Test-Path -LiteralPath $lineEndingRoot) {
+        Remove-Item -LiteralPath $lineEndingRoot -Recurse -Force
+    }
+}
+
 Write-Host "RELEASE_PLAN_VALIDATION_TESTS_PASS assertions=$script:assertions"
