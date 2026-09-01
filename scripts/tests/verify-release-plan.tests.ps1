@@ -1,0 +1,285 @@
+[CmdletBinding()]
+param()
+
+$ErrorActionPreference = "Stop"
+$modulePath = Join-Path $PSScriptRoot "..\lib\ReleasePlan.Validation.psm1"
+Import-Module $modulePath -Force
+
+$script:assertions = 0
+
+function Write-JsonFile {
+    param(
+        [Parameter(Mandatory)] [string] $Path,
+        [Parameter(Mandatory)] [object] $Value
+    )
+
+    $directory = Split-Path -Parent $Path
+    New-Item -ItemType Directory -Path $directory -Force | Out-Null
+    $Value | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $Path -Encoding utf8
+}
+
+function New-ValidFixture {
+    $root = Join-Path ([System.IO.Path]::GetTempPath()) ("metaplatform-release-plan-" + [guid]::NewGuid().ToString("N"))
+    $releaseRoot = Join-Path $root "acceptance/release/v1"
+    $iterationRoot = Join-Path $root "docs/superpowers/iterations"
+    $sprintRoot = Join-Path $iterationRoot "sprints"
+    $designRoot = Join-Path $root "docs/superpowers/frontend-design"
+    New-Item -ItemType Directory -Path $releaseRoot, $sprintRoot, $designRoot -Force | Out-Null
+
+    $requirements = [System.Collections.Generic.List[object]]::new()
+    $designRecords = [System.Collections.Generic.List[object]]::new()
+    for ($module = 1; $module -le 15; $module++) {
+        $requirementId = "REQ-M{0:D2}-CORE-READ" -f $module
+        $sprintNumber = (($module - 1) % 6) + 1
+        $requirements.Add([ordered]@{
+            id = $requirementId
+            module = "M{0:D2}" -f $module
+            object = "CoreObject"
+            operation = "READ"
+            surfaces = @("REST", "UI")
+            pi = "PI-$sprintNumber"
+            sprint = "SPRINT-$sprintNumber.1"
+            story = "STORY-$sprintNumber.1-01"
+            interface_ids = @("IF-REST-PLATFORM-CORE", "IF-UI-PLATFORM-CORE")
+            test_evidence = @("contract", "e2e")
+            gate = "GATE-$sprintNumber"
+            recovery = "restore-from-checkpoint"
+            rollback = "revert-compatible-release"
+            approver_role = "product"
+            frontend_required = $true
+            surface_reason = "user-visible lifecycle"
+        })
+        $designRecords.Add([ordered]@{
+            requirement_id = $requirementId
+            sprint_id = "SPRINT-$sprintNumber.1"
+            role = "operator"
+            journey_id = "JOURNEY-M{0:D2}" -f $module
+            screen_or_surface_id = "SCREEN-M{0:D2}" -f $module
+            object_states = @("ACTIVE")
+            interface_ids = @("IF-REST-PLATFORM-CORE", "IF-UI-PLATFORM-CORE")
+            authorization_states = @("AUTHORIZED", "DENIED")
+            experience_states = @("EMPTY", "LOADING", "ERROR", "DEGRADED")
+            responsive_and_accessibility_checks = @("mobile", "desktop", "wcag-2.2-aa")
+            prototype_path = "docs/superpowers/frontend-design/frontend-experience-program.md"
+            prototype_digest = "fixture-digest"
+            design_approver = "design"
+            implementation_tests = @("e2e/design/m{0:D2}" -f $module)
+        })
+    }
+
+    foreach ($capability in @("MCP_APPS", "EXECUTABLE_PLUGINS", "COMMERCIAL_MARKETPLACE", "DISCONNECTED_CELL")) {
+        $requirements.Add([ordered]@{
+            id = "REQ-X-$capability"
+            module = "CROSS"
+            object = $capability
+            operation = "GOVERN"
+            surfaces = @("REST")
+            pi = "PI-6"
+            sprint = "SPRINT-6.1"
+            story = "STORY-6.1-01"
+            interface_ids = @("IF-REST-PLATFORM-CORE")
+            test_evidence = @("contract", "e2e", "recovery")
+            gate = "GATE-6"
+            recovery = "recover-capability"
+            rollback = "revoke-capability"
+            approver_role = "architecture"
+            frontend_required = $false
+            surface_reason = "service control record"
+        })
+    }
+
+    for ($mvp = 1; $mvp -le 4; $mvp++) {
+        $requirements.Add([ordered]@{
+            id = "REQ-MVP-$mvp-OUTCOME"
+            module = "MVP$mvp"
+            object = "BusinessOutcome"
+            operation = "EXECUTE"
+            surfaces = @("REST")
+            pi = "PI-$mvp"
+            sprint = "SPRINT-$mvp.3"
+            story = "STORY-$mvp.3-01"
+            interface_ids = @("IF-REST-PLATFORM-CORE")
+            test_evidence = @("business-e2e")
+            gate = "GATE-$mvp"
+            recovery = "restore-business-state"
+            rollback = "compensate-action"
+            approver_role = "product"
+            frontend_required = $false
+            surface_reason = "covered by module journey records"
+        })
+    }
+
+    $hosts = @("Codex", "Claude Code", "DeepSeek Harness", "Hermes")
+    $topologies = @("Cloud", "Connected Private", "Disconnected Cell")
+    $evidenceSlots = foreach ($hostName in $hosts) {
+        foreach ($topologyName in $topologies) {
+            [ordered]@{ host = $hostName; topology = $topologyName; gate = "HOST-TOPOLOGY-GATE" }
+        }
+    }
+
+    Write-JsonFile (Join-Path $releaseRoot "requirements.yaml") ([ordered]@{
+        schema_version = "1.0"
+        modules = 1..15 | ForEach-Object { "M{0:D2}" -f $_ }
+        mvps = 1..4 | ForEach-Object { "MVP$_" }
+        hosts = $hosts
+        topologies = $topologies
+        required_extensions = @("MCP_APPS", "EXECUTABLE_PLUGINS", "COMMERCIAL_MARKETPLACE", "DISCONNECTED_CELL")
+        host_topology_evidence = @($evidenceSlots)
+        requirements = @($requirements)
+    })
+
+    Write-JsonFile (Join-Path $releaseRoot "interface-registry.yaml") ([ordered]@{
+        schema_version = "1.0"
+        interfaces = @(
+            [ordered]@{ id = "IF-REST-PLATFORM-CORE"; surface = "REST"; provider = "platform"; consumers = @("frontend", "hosts"); version = "v1"; authorization = "tenant and dual subject"; compatibility = "additive"; contract_test = "contract/core"; e2e = "e2e/core"; rollback = "serve previous compatible version" },
+            [ordered]@{ id = "IF-UI-PLATFORM-CORE"; surface = "UI"; provider = "frontend"; consumers = @("users"); version = "v1"; authorization = "authorized projection"; compatibility = "state compatible"; contract_test = "contract/ui"; e2e = "e2e/ui"; rollback = "restore previous assets" }
+        )
+    })
+
+    Write-JsonFile (Join-Path $releaseRoot "ownership-matrix.yaml") ([ordered]@{
+        schema_version = "1.0"
+        ownership = @(
+            [ordered]@{ kind = "path"; name = "services/core/main.py"; operation = "Create"; owner_story = "STORY-1.1-01"; predecessor_story = $null },
+            [ordered]@{ kind = "path"; name = "services/core/main.py"; operation = "Modify"; owner_story = "STORY-2.1-01"; predecessor_story = "STORY-1.1-01" }
+        )
+    })
+
+    $migrationRecords = for ($index = 1; $index -le 14; $index++) {
+        $revision = if ($index -eq 1) { "0001_platform_foundation" } else { "{0:D4}_fixture" -f $index }
+        $downRevision = if ($index -eq 1) { "base" } elseif ($index -eq 2) { "0001_platform_foundation" } else { "{0:D4}_fixture" -f ($index - 1) }
+        [ordered]@{ revision = $revision; down_revision = $downRevision; owner_story = "STORY-1.1-01"; pi = "PI-1"; rollback = "downgrade"; replay = "idempotent"; compatibility = "expand-contract"; evidence_slots = @("Cloud", "Connected Private", "Disconnected Cell") }
+    }
+    $migrationRecords[13].revision = "0014_deployment_operations_v1"
+    $migrationRecords[12].revision = "0013_fixture"
+    $migrationRecords[13].down_revision = "0013_fixture"
+    Write-JsonFile (Join-Path $releaseRoot "migration-chain.yaml") ([ordered]@{ schema_version = "1.0"; migrations = @($migrationRecords) })
+
+    $pis = 0..6 | ForEach-Object { [ordered]@{ id = "PI-$_"; sprint_ids = @("SPRINT-$_.1", "SPRINT-$_.2", "SPRINT-$_.3") } }
+    $sprints = foreach ($pi in 0..6) {
+        foreach ($ordinal in 1..3) {
+            [ordered]@{ id = "SPRINT-$pi.$ordinal"; pi = "PI-$pi"; stories = @("STORY-$pi.$ordinal-01"); requirement_ids = @(); interface_ids = @("IF-REST-PLATFORM-CORE"); design_inputs = @(); gate = "GATE-$pi"; demo = "real target demo"; recovery = "tested recovery"; rollback = "tested rollback"; dri_role = "engineering"; approver_role = "product" }
+        }
+    }
+    foreach ($requirement in $requirements) {
+        $sprint = $sprints | Where-Object id -eq $requirement.sprint
+        $sprint.requirement_ids += $requirement.id
+    }
+    Write-JsonFile (Join-Path $releaseRoot "sprint-board.yaml") ([ordered]@{ schema_version = "1.0"; pis = @($pis); sprints = @($sprints) })
+    Write-JsonFile (Join-Path $releaseRoot "design-traceability.yaml") ([ordered]@{ schema_version = "1.0"; designs = @($designRecords) })
+
+    $freezeInputs = @("requirements.yaml", "interface-registry.yaml", "ownership-matrix.yaml", "migration-chain.yaml", "sprint-board.yaml", "design-traceability.yaml")
+    $inputDigests = [ordered]@{}
+    foreach ($input in $freezeInputs) {
+        $inputDigests[$input] = Get-ContentDigest -Path (Join-Path $releaseRoot $input)
+    }
+    Write-JsonFile (Join-Path $releaseRoot "coverage-freeze.yaml") ([ordered]@{
+        schema_version = "1.0"
+        status = "DRAFT"
+        git_commit = "fixture-commit"
+        freeze_inputs = $freezeInputs
+        input_digests = $inputDigests
+        aggregate_digest = "fixture-aggregate"
+        approvals = @(
+            [ordered]@{ role = "product"; decision = "APPROVED" },
+            [ordered]@{ role = "architecture"; decision = "APPROVED" },
+            [ordered]@{ role = "security"; decision = "APPROVED" },
+            [ordered]@{ role = "data"; decision = "APPROVED" },
+            [ordered]@{ role = "operations"; decision = "APPROVED" },
+            [ordered]@{ role = "release"; decision = "APPROVED" }
+        )
+    })
+
+    foreach ($pi in 0..6) {
+        Set-Content -LiteralPath (Join-Path $iterationRoot "pi-$pi.md") -Value "# PI-$pi" -Encoding utf8
+        foreach ($ordinal in 1..3) {
+            Set-Content -LiteralPath (Join-Path $sprintRoot "sprint-$pi.$ordinal.md") -Value "# SPRINT-$pi.$ordinal" -Encoding utf8
+        }
+    }
+    Set-Content -LiteralPath (Join-Path $designRoot "frontend-experience-program.md") -Value "# Frontend experience" -Encoding utf8
+    return $root
+}
+
+function Assert-HasFailure {
+    param(
+        [Parameter(Mandatory)] [string] $Name,
+        [Parameter(Mandatory)] [string] $Expected,
+        [Parameter(Mandatory)] [scriptblock] $Mutate,
+        [switch] $FreezeRequested
+    )
+
+    $root = New-ValidFixture
+    try {
+        & $Mutate $root
+        $result = Test-ReleasePlan -ProjectRoot $root -FreezeRequested:$FreezeRequested
+        $codes = @($result.Failures | ForEach-Object Code)
+        if ($codes -notcontains $Expected) {
+            throw "ASSERTION_FAILED: $Name expected=$Expected actual=$($codes -join ',')"
+        }
+        $script:assertions++
+    }
+    finally {
+        Remove-Item -LiteralPath $root -Recurse -Force
+    }
+}
+
+$positiveRoot = New-ValidFixture
+try {
+    $positive = Test-ReleasePlan -ProjectRoot $positiveRoot
+    if ($positive.Status -ne "PASSED" -or @($positive.Failures).Count -ne 0) {
+        throw "ASSERTION_FAILED: valid fixture should pass: $($positive.Failures | ConvertTo-Json -Compress)"
+    }
+    $script:assertions++
+}
+finally {
+    Remove-Item -LiteralPath $positiveRoot -Recurse -Force
+}
+
+Assert-HasFailure -Name "missing sprint" -Expected "SPRINT_FILE_MISSING" -Mutate {
+    param($root)
+    Remove-Item -LiteralPath (Join-Path $root "docs/superpowers/iterations/sprints/sprint-6.3.md")
+}
+Assert-HasFailure -Name "orphan requirement" -Expected "REQUIREMENT_WITHOUT_SPRINT" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/requirements.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.requirements[0].sprint = "SPRINT-9.9"
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "unknown interface" -Expected "UNKNOWN_INTERFACE_REFERENCE" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/requirements.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.requirements[0].interface_ids = @("IF-REST-UNKNOWN-MISSING")
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "duplicate owner" -Expected "DUPLICATE_FIRST_OWNER" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/ownership-matrix.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.ownership += [pscustomobject]@{ kind = "path"; name = "services/core/main.py"; operation = "Create"; owner_story = "STORY-2.1-01"; predecessor_story = $null }
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "modify before create" -Expected "MODIFY_WITHOUT_PREDECESSOR" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/ownership-matrix.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.ownership[1].predecessor_story = $null
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "scope exit" -Expected "FORBIDDEN_SCOPE_EXIT" -Mutate {
+    param($root)
+    Add-Content -LiteralPath (Join-Path $root "docs/superpowers/iterations/pi-6.md") -Value "OUT_OF_SCOPE"
+}
+Assert-HasFailure -Name "stale digest" -Expected "FREEZE_DIGEST_MISMATCH" -FreezeRequested -Mutate {
+    param($root)
+    Add-Content -LiteralPath (Join-Path $root "acceptance/release/v1/requirements.yaml") -Value " "
+}
+Assert-HasFailure -Name "missing approval" -Expected "FREEZE_APPROVAL_MISSING" -FreezeRequested -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/coverage-freeze.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.approvals = @($value.approvals | Where-Object role -ne "security")
+    Write-JsonFile $path $value
+}
+
+Write-Host "RELEASE_PLAN_VALIDATION_TESTS_PASS assertions=$script:assertions"
