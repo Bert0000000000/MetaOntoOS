@@ -28,24 +28,51 @@
       "type": [
         "string",
         "null"
-      ]
+      ],
+      "pattern": "^[0-9a-f]{40}$"
     },
     "freeze_inputs": {
       "minItems": 1,
       "type": "array",
-      "uniqueItems": true
+      "uniqueItems": true,
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      }
     },
     "input_digests": {
-      "type": "object"
+      "type": "object",
+      "additionalProperties": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      }
     },
     "aggregate_digest": {
       "type": [
         "string",
         "null"
-      ]
+      ],
+      "pattern": "^[0-9a-f]{64}$"
     },
     "approvals": {
-      "type": "array"
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role", "approver", "decision", "reviewed_git_commit",
+          "reviewed_aggregate_digest", "approved_at", "basis"
+        ],
+        "properties": {
+          "role": { "enum": ["product", "architecture", "security", "data", "operations", "release"] },
+          "approver": { "minLength": 1, "type": "string" },
+          "decision": { "const": "APPROVED" },
+          "reviewed_git_commit": { "pattern": "^[0-9a-f]{40}$", "type": "string" },
+          "reviewed_aggregate_digest": { "pattern": "^[0-9a-f]{64}$", "type": "string" },
+          "approved_at": { "format": "date", "type": "string" },
+          "basis": { "minLength": 1, "type": "string" }
+        }
+      }
     },
     "reason": {
       "minLength": 1,

@@ -15,6 +15,21 @@ function Get-ContentDigest {
     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
+function Get-FreezeAggregateDigest {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] [System.Collections.IDictionary] $InputDigests)
+
+    $canonicalLines = @($InputDigests.Keys | Sort-Object | ForEach-Object { "$_=$($InputDigests[$_])" })
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes([string]::Join("`n", $canonicalLines))
+    $stream = [System.IO.MemoryStream]::new($bytes)
+    try {
+        return (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+    finally {
+        $stream.Dispose()
+    }
+}
+
 function Test-ReleasePlan {
     [CmdletBinding()]
     param(
@@ -278,8 +293,27 @@ function Test-ReleasePlan {
     }
 
     $inputDigests = [ordered]@{}
+    $inputRepositoryPaths = [ordered]@{}
     foreach ($input in @($freezeDocument.freeze_inputs)) {
-        $inputPath = Join-Path $releaseRoot $input
+        if ([System.IO.Path]::IsPathRooted([string]$input)) {
+            Add-ValidationFailure "FREEZE_INPUT_OUTSIDE_REPOSITORY" $input
+            continue
+        }
+        $repositoryRelativePath = ([string]$input).Replace("\", "/")
+        $rootCandidate = [System.IO.Path]::GetFullPath((Join-Path $root $repositoryRelativePath))
+        $releaseCandidate = [System.IO.Path]::GetFullPath((Join-Path $releaseRoot $repositoryRelativePath))
+        if (-not $rootCandidate.StartsWith($root + [System.IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)) {
+            Add-ValidationFailure "FREEZE_INPUT_OUTSIDE_REPOSITORY" $input
+            continue
+        }
+        if (Test-Path -LiteralPath $rootCandidate -PathType Leaf) {
+            $inputPath = $rootCandidate
+            $inputRepositoryPaths[$input] = $repositoryRelativePath
+        }
+        else {
+            $inputPath = $releaseCandidate
+            $inputRepositoryPaths[$input] = "acceptance/release/v1/$repositoryRelativePath"
+        }
         if (Test-Path -LiteralPath $inputPath -PathType Leaf) {
             $inputDigests[$input] = Get-ContentDigest $inputPath
         }
@@ -289,16 +323,46 @@ function Test-ReleasePlan {
     }
 
     if ($FreezeRequested) {
+        if ($freezeDocument.status -ne "FROZEN") {
+            Add-ValidationFailure "FREEZE_STATUS_INVALID" "expected=FROZEN actual=$($freezeDocument.status)"
+        }
         foreach ($input in @($freezeDocument.freeze_inputs)) {
-            $expectedDigest = if ($freezeDocument.input_digests.PSObject.Properties.Name -contains $input) { $freezeDocument.input_digests.$input } else { $null }
+            $digestProperty = $freezeDocument.input_digests.PSObject.Properties[$input]
+            $expectedDigest = if ($null -ne $digestProperty) { $digestProperty.Value } else { $null }
             if ($null -eq $expectedDigest -or $inputDigests[$input] -ne $expectedDigest) {
                 Add-ValidationFailure "FREEZE_DIGEST_MISMATCH" $input
             }
+        }
+        $aggregateDigest = Get-FreezeAggregateDigest -InputDigests $inputDigests
+        if ($freezeDocument.aggregate_digest -ne $aggregateDigest) {
+            Add-ValidationFailure "FREEZE_AGGREGATE_MISMATCH" "expected=$aggregateDigest actual=$($freezeDocument.aggregate_digest)"
+        }
+        if ([string]$freezeDocument.git_commit -notmatch '^[0-9a-f]{40}$') {
+            Add-ValidationFailure "FREEZE_GIT_COMMIT_INVALID" ([string]$freezeDocument.git_commit)
         }
         foreach ($role in @("product", "architecture", "security", "data", "operations", "release")) {
             $approval = @($freezeDocument.approvals | Where-Object { $_.role -eq $role -and $_.decision -eq "APPROVED" })
             if ($approval.Count -ne 1) {
                 Add-ValidationFailure "FREEZE_APPROVAL_MISSING" $role
+            }
+            elseif ($approval[0].reviewed_git_commit -ne $freezeDocument.git_commit -or $approval[0].reviewed_aggregate_digest -ne $freezeDocument.aggregate_digest) {
+                Add-ValidationFailure "FREEZE_APPROVAL_MISMATCH" $role
+            }
+        }
+        if ((Test-Path -LiteralPath (Join-Path $root ".git")) -and [string]$freezeDocument.git_commit -match '^[0-9a-f]{40}$') {
+            & git -C $root cat-file -e "$($freezeDocument.git_commit)^{commit}" 2>$null
+            if ($LASTEXITCODE -ne 0) {
+                Add-ValidationFailure "FREEZE_GIT_COMMIT_INVALID" ([string]$freezeDocument.git_commit)
+            }
+            else {
+                foreach ($input in @($freezeDocument.freeze_inputs)) {
+                    if ($inputRepositoryPaths.Contains($input)) {
+                        & git -C $root diff --quiet $freezeDocument.git_commit -- $inputRepositoryPaths[$input]
+                        if ($LASTEXITCODE -ne 0) {
+                            Add-ValidationFailure "FREEZE_INPUT_DIFFERS_FROM_CANDIDATE" $input
+                        }
+                    }
+                }
             }
         }
     }
@@ -326,4 +390,4 @@ function Test-ReleasePlan {
     }
 }
 
-Export-ModuleMember -Function Read-PlanningDocument, Get-ContentDigest, Test-ReleasePlan
+Export-ModuleMember -Function Read-PlanningDocument, Get-ContentDigest, Get-FreezeAggregateDigest, Test-ReleasePlan

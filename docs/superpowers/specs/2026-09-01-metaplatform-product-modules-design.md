@@ -2,7 +2,7 @@
 
 > 日期：2026-09-01
 >
-> 状态：产品边界已通过讨论确认；待书面评审
+> 状态：产品边界已确认并完成首发计划覆盖校验；待冻结证据固化
 >
 > 上位架构：`docs/superpowers/specs/2026-08-31-federated-digital-employee-platform-design.md`
 >

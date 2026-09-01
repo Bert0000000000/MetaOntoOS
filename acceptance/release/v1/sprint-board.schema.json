@@ -15,12 +15,54 @@
     "pis": {
       "minItems": 7,
       "maxItems": 7,
-      "type": "array"
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "document", "sprint_ids"],
+        "properties": {
+          "id": { "minLength": 1, "type": "string" },
+          "document": { "minLength": 1, "type": "string" },
+          "sprint_ids": {
+            "minItems": 3,
+            "maxItems": 3,
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "minLength": 1, "type": "string" }
+          }
+        }
+      }
     },
     "sprints": {
       "minItems": 21,
       "maxItems": 21,
-      "type": "array"
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id", "pi", "document", "outcome", "stories", "requirement_ids",
+          "interface_ids", "design_inputs", "target_environments", "gate", "demo",
+          "recovery", "rollback", "dri_role", "approver_role"
+        ],
+        "properties": {
+          "id": { "minLength": 1, "type": "string" },
+          "pi": { "minLength": 1, "type": "string" },
+          "document": { "minLength": 1, "type": "string" },
+          "outcome": { "minLength": 1, "type": "string" },
+          "stories": { "minItems": 1, "type": "array", "uniqueItems": true, "items": { "minLength": 1, "type": "string" } },
+          "requirement_ids": { "type": "array", "uniqueItems": true, "items": { "minLength": 1, "type": "string" } },
+          "interface_ids": { "type": "array", "uniqueItems": true, "items": { "minLength": 1, "type": "string" } },
+          "design_inputs": { "type": "array", "uniqueItems": true, "items": { "minLength": 1, "type": "string" } },
+          "target_environments": { "minItems": 1, "type": "array", "uniqueItems": true, "items": { "minLength": 1, "type": "string" } },
+          "gate": { "minLength": 1, "type": "string" },
+          "demo": { "minLength": 1, "type": "string" },
+          "recovery": { "minLength": 1, "type": "string" },
+          "rollback": { "minLength": 1, "type": "string" },
+          "dri_role": { "minLength": 1, "type": "string" },
+          "approver_role": { "minLength": 1, "type": "string" }
+        }
+      }
     }
   }
 }

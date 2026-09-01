@@ -36,7 +36,7 @@
 - Consumes: repository root, JSON-compatible YAML registry files, Markdown iteration/design files, and current Git tree.
 - Produces: `Test-ReleasePlan -ProjectRoot <string> -FreezeRequested <bool>` returning an object with `Status`, `Failures`, `Metrics`, `InputDigests`, and `GitCommit`; CLI exit code `0` only when validation passes.
 
-- [ ] **Step 1: Write the failing validation tests**
+- [x] **Step 1: Write the failing validation tests**
 
 Create a native PowerShell test harness that imports `ReleasePlan.Validation.psm1`, creates isolated fixtures beneath the operating-system temporary directory, and asserts these exact failures:
 
@@ -53,13 +53,13 @@ Assert-Failure -Name "missing approval" -Expected "FREEZE_APPROVAL_MISSING"
 
 The positive fixture must contain 7 PI records, 21 Sprint records, 15 module records, 4 MVP records, 4 hosts, 3 topologies, the 4 required extension capabilities, and 12 host/topology evidence slots.
 
-- [ ] **Step 2: Run the tests and verify the contract is absent**
+- [x] **Step 2: Run the tests and verify the contract is absent**
 
 Run: `pwsh -NoProfile -File scripts/tests/verify-release-plan.tests.ps1`
 
 Expected: non-zero exit with `ReleasePlan.Validation.psm1` or `Test-ReleasePlan` missing.
 
-- [ ] **Step 3: Implement deterministic registry loading and validation**
+- [x] **Step 3: Implement deterministic registry loading and validation**
 
 Implement these exported functions with explicit parameter and return contracts:
 
@@ -71,17 +71,17 @@ Test-ReleasePlan -ProjectRoot <string> -FreezeRequested <bool> -> PSCustomObject
 
 `Read-PlanningDocument` uses `Get-Content -Raw | ConvertFrom-Json`, because every `.yaml` file in this plan is valid JSON and therefore valid YAML 1.2. `Test-ReleasePlan` accumulates failures instead of throwing on missing input and checks counts, IDs, references, module object-operation coverage, extension coverage, Sprint/PI consistency, design traceability, interface consumers, ownership predecessors, migration chain, forbidden scope-exit tokens, approvals, and digests.
 
-- [ ] **Step 4: Implement the command wrapper**
+- [x] **Step 4: Implement the command wrapper**
 
 `scripts/verify-release-plan.ps1` accepts `-FreezeRequested` and `-WriteReceipt`. It calls `Test-ReleasePlan`, optionally writes `acceptance/release/v1/coverage-validation.json`, prints stable failure codes, and exits `1` on any failure. It must never mutate `coverage-freeze.yaml`.
 
-- [ ] **Step 5: Run validation tests**
+- [x] **Step 5: Run validation tests**
 
 Run: `pwsh -NoProfile -File scripts/tests/verify-release-plan.tests.ps1`
 
 Expected: `RELEASE_PLAN_VALIDATION_TESTS_PASS` and exit code `0`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```powershell
 git add scripts/lib/ReleasePlan.Validation.psm1 scripts/verify-release-plan.ps1 scripts/tests/verify-release-plan.tests.ps1
@@ -110,43 +110,43 @@ git commit -m "test(planning): enforce release coverage contract"
 - Consumes: the fifteen module sections and lifecycle matrices in the product specification, the target architecture, Accepted ADR, agile model, engineering plans, MVP plans, and canonical migration chain.
 - Produces: stable IDs `REQ-Mxx-<OBJECT>-<OPERATION>`, `REQ-X-<CAPABILITY>`, `REQ-MVP-<N>-<OUTCOME>`, `IF-<SURFACE>-<PROVIDER>-<NAME>`, `PI-n`, `SPRINT-n.n`, and `STORY-n.n-nn`.
 
-- [ ] **Step 1: Add failing registry tests**
+- [x] **Step 1: Add failing registry tests**
 
 Extend the test harness with assertions that the real repository initially reports all missing registry files and that a requirement without `module`, `object`, `operation`, `surfaces`, `pi`, `sprint`, `story`, `test_evidence`, `gate`, `recovery`, `rollback`, and `approver_role` is rejected.
 
-- [ ] **Step 2: Run tests and capture the expected failure**
+- [x] **Step 2: Run tests and capture the expected failure**
 
 Run: `pwsh -NoProfile -File scripts/tests/verify-release-plan.tests.ps1`
 
 Expected: failure containing `RELEASE_REGISTRY_MISSING`.
 
-- [ ] **Step 3: Create the seven schemas**
+- [x] **Step 3: Create the seven schemas**
 
 Use Draft 2020-12 with `additionalProperties: false` for record types, anchored ID patterns, enums for surfaces and lifecycle operations, and cross-file references expressed as string IDs validated by the PowerShell module. `coverage-freeze.schema.json` permits only `DRAFT`, `FAILED`, or `FROZEN`.
 
-- [ ] **Step 4: Populate the requirement universe**
+- [x] **Step 4: Populate the requirement universe**
 
 Transcribe every product-module object and every checked lifecycle operation into one requirement record. Add dedicated records for each cross-module capability, each MVP outcome, each host contract, each topology, and each host/topology evidence pair. User-visible records set `frontend_required: true`; service-only enablers set it to `false` with an explicit `surface_reason`.
 
-- [ ] **Step 5: Populate interfaces and ownership**
+- [x] **Step 5: Populate interfaces and ownership**
 
 For every requirement, reference one or more registered REST/OpenAPI, MCP, A2A, CloudEvent/AsyncAPI, UI, or Host surfaces. Every interface record declares provider, consumers, schema/version/digest strategy, authorization, compatibility, deprecation, contract test, E2E, and rollback. Every owned path/table/route/tool/subject declares one first owner and only ordered modifying stories.
 
-- [ ] **Step 6: Populate migration chain and Sprint Board**
+- [x] **Step 6: Populate migration chain and Sprint Board**
 
 Record all fourteen revisions with exact `down_revision`, owner story, PI, rollback, replay, compatibility, Cloud evidence slot, Connected Private evidence slot, and Disconnected Cell evidence slot. Record 7 PIs, 21 Sprints, their stories, dependencies, Requirement IDs, Interface IDs, design inputs, target environments, Gates, demos, recovery, rollback, DRI role, and approver role.
 
-- [ ] **Step 7: Create draft design traceability and freeze aggregate**
+- [x] **Step 7: Create draft design traceability and freeze aggregate**
 
 Create one design record for every user-visible requirement and initialize each prototype digest from its referenced Markdown design artifact. Create `coverage-freeze.yaml` with `status: DRAFT`, the exact freeze input list, empty computed digests, six required approval roles, and a reason stating that validation and review are pending.
 
-- [ ] **Step 8: Run registry validation**
+- [x] **Step 8: Run registry validation**
 
 Run: `pwsh -NoProfile -File scripts/verify-release-plan.ps1`
 
 Expected: registry/schema/reference checks pass; missing PI, Sprint, and design documents remain visible as stable failures.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```powershell
 git add acceptance/release/v1
@@ -168,35 +168,35 @@ git commit -m "docs(planning): register first release scope"
 - Consumes: `requirements.yaml`, `interface-registry.yaml`, `migration-chain.yaml`, and `sprint-board.yaml`.
 - Produces: human-reviewable PI entry/exit contracts that reference, but do not duplicate, machine records.
 
-- [ ] **Step 1: Extend tests for PI document structure**
+- [x] **Step 1: Extend tests for PI document structure**
 
 Require each PI file to contain exact headings for objective, entry conditions, Features, Requirement coverage, three Sprints, interface deliveries, schema revisions, Gates, real demo, recovery and rollback, exit conditions, DRI roles, and approval roles. Require every ID referenced in Markdown to exist in a registry.
 
-- [ ] **Step 2: Run tests and verify all seven files fail as missing**
+- [x] **Step 2: Run tests and verify all seven files fail as missing**
 
 Run: `pwsh -NoProfile -File scripts/tests/verify-release-plan.tests.ps1`
 
 Expected: seven `PI_FILE_MISSING` failures.
 
-- [ ] **Step 3: Write PI-0 through PI-2**
+- [x] **Step 3: Write PI-0 through PI-2**
 
 PI-0 establishes Requirement, Interface, ownership, greenfield scaffold, migration `0001`, Gate schema, design foundation, and 12 host/topology commitments. PI-1 delivers control plane, Runtime, Artifact core, MVP1, and the identity/audit/risk foundations needed by plugins and marketplace. PI-2 delivers applications, output representations, Skill/MCP catalog, MCP Apps first release, four host adapters, package contracts, plugin/marketplace control plane, and trust catalog.
 
-- [ ] **Step 4: Write PI-3 through PI-4**
+- [x] **Step 4: Write PI-3 through PI-4**
 
 PI-3 delivers MVP2, data/knowledge, Action, Workflow, LangGraph/Temporal orchestration boundaries, plugin sandbox execution, market entitlement/metering, and advanced MCP Apps interaction. PI-4 delivers MVP3, ontology factory/evolution, dynamic employee composition, market-asset composition, plugin revocation, and cross-host continuity.
 
-- [ ] **Step 5: Write PI-5 through PI-6**
+- [x] **Step 5: Write PI-5 through PI-6**
 
 PI-5 delivers MVP4, memory governance, operations, degradation/recovery, marketplace/plugin incident operations, and Disconnected Cell preproduction closure. PI-6 delivers hybrid/offline packaging, upgrade/rollback/DR, the 4-by-3 host/topology evidence matrix, marketplace/plugin final admission, promotion, observation, and GA gating.
 
-- [ ] **Step 6: Run PI validation**
+- [x] **Step 6: Run PI validation**
 
 Run: `pwsh -NoProfile -File scripts/verify-release-plan.ps1`
 
 Expected: PI document failures are absent; Sprint and detailed design failures remain.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```powershell
 git add docs/superpowers/iterations/pi-*.md
@@ -212,39 +212,39 @@ git commit -m "docs(iterations): define seven program increments"
 - Consumes: Sprint and Story records in `sprint-board.yaml`, corresponding Requirement and Interface records, predecessor ownership, and frontend design inputs.
 - Produces: one implementation and acceptance contract per Sprint.
 
-- [ ] **Step 1: Extend tests for Sprint document structure and greenfield semantics**
+- [x] **Step 1: Extend tests for Sprint document structure and greenfield semantics**
 
 Require every Sprint file to contain outcome, non-goals, Story table, DRI, Requirements, dependencies, file operations, surfaces, authorization, failing tests, implementation, contract/integration/E2E, fault injection, recovery, rollback, Gate inputs, demo, business sign-off, Done evidence, and carryover. Reject `Modify` unless the ownership matrix names a prior creating Story.
 
-- [ ] **Step 2: Run tests and verify 21 missing-file failures**
+- [x] **Step 2: Run tests and verify 21 missing-file failures**
 
 Run: `pwsh -NoProfile -File scripts/tests/verify-release-plan.tests.ps1`
 
 Expected: twenty-one `SPRINT_FILE_MISSING` failures.
 
-- [ ] **Step 3: Write PI-0 and PI-1 Sprint files**
+- [x] **Step 3: Write PI-0 and PI-1 Sprint files**
 
 Create Sprint 0.1–0.3 and 1.1–1.3 directly from the Board. PI-0 Sprint outcomes are scope/ownership, greenfield schema/interface scaffold, and validated delivery/Gate foundation. PI-1 Sprint outcomes are identity/control, Runtime/Artifact, and MVP1 action closure.
 
-- [ ] **Step 4: Write PI-2 and PI-3 Sprint files**
+- [x] **Step 4: Write PI-2 and PI-3 Sprint files**
 
 Create Sprint 2.1–2.3 and 3.1–3.3. Preserve the sequence package/application → Skill/MCP/MCP Apps/hosts → plugin/market control plane, then contract/data → Action/workflow/orchestration → sandbox/market entitlement/MVP2 closure.
 
-- [ ] **Step 5: Write PI-4 and PI-5 Sprint files**
+- [x] **Step 5: Write PI-4 and PI-5 Sprint files**
 
 Create Sprint 4.1–4.3 and 5.1–5.3. Preserve ontology proposal → publish/projection → dynamic employee/cross-host/plugin revocation, then ontology operations → memory/operations → degradation/recovery/offline rehearsal.
 
-- [ ] **Step 6: Write PI-6 Sprint files**
+- [x] **Step 6: Write PI-6 Sprint files**
 
 Create Sprint 6.1–6.3 for packaging and offline admission, 12-cell host/topology evidence plus disaster recovery, and final promotion/observation/rollback/GA decision. `platform-ga` remains a runtime acceptance target, never a planning-freeze result.
 
-- [ ] **Step 7: Run Sprint validation**
+- [x] **Step 7: Run Sprint validation**
 
 Run: `pwsh -NoProfile -File scripts/verify-release-plan.ps1`
 
 Expected: PI/Sprint/Board consistency, file ownership, forward traceability, and reverse traceability pass.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```powershell
 git add docs/superpowers/iterations/sprints
@@ -266,39 +266,39 @@ git commit -m "docs(iterations): define twenty-one sprint contracts"
 - Consumes: approved user-visible Requirements, object state machines, authorization states, Interfaces, and Sprint sequence.
 - Produces: IA IDs, journey IDs, surface IDs, component/state contracts, prototype-content digests, approval roles, and implementation test references.
 
-- [ ] **Step 1: Extend tests for complete user-visible design coverage**
+- [x] **Step 1: Extend tests for complete user-visible design coverage**
 
 For each `frontend_required: true` requirement, require role, journey, screen/surface, object states, Interface IDs, authorization states, empty/loading/error/degraded states, responsive checks, WCAG 2.2 AA checks, prototype digest, design approver, and implementation tests. Reject design records that reference unregistered objects, states, permissions, or interfaces.
 
-- [ ] **Step 2: Run tests and observe design failures**
+- [x] **Step 2: Run tests and observe design failures**
 
 Run: `pwsh -NoProfile -File scripts/verify-release-plan.ps1`
 
 Expected: failures identify every user-visible requirement without a complete design record.
 
-- [ ] **Step 3: Define program, IA, and role workbenches**
+- [x] **Step 3: Define program, IA, and role workbenches**
 
 Map the 15 modules into product navigation without adding a generic chat module. Define personal, operator, product/ontology, security/approval, tenant administrator, publisher, and release/operations workbenches. Include dynamic navigation derived from authorized capabilities and explicit cross-object links.
 
-- [ ] **Step 4: Define the design system and quality contract**
+- [x] **Step 4: Define the design system and quality contract**
 
 Use Ant Design as the sole general component system and Cytoscape.js only for graph-specialized views. Define semantic tokens, density, forms, tables, graphs, evidence, diff, timeline, status, approval, destructive-action confirmation, responsive breakpoints, Simplified Chinese/English behavior, keyboard navigation, focus, contrast, screen reader, and reduced-motion checks.
 
-- [ ] **Step 5: Define seven PI design packets**
+- [x] **Step 5: Define seven PI design packets**
 
 Each PI packet covers its three Sprints while design leads user-interface implementation by one Sprint. Collect the four MVP journeys, Run/SubRun and cross-host continuation, degradation states, marketplace and publisher flows, MCP Apps/fallback, plugin security lifecycle, and Disconnected Cell offline/expiry/import/conflict/recovery experiences.
 
-- [ ] **Step 6: Complete traceability and compute design digests**
+- [x] **Step 6: Complete traceability and compute design digests**
 
 Update each design record with its approved Markdown artifact path and SHA-256 content digest. No visual artifact may introduce an unregistered business state.
 
-- [ ] **Step 7: Run design validation**
+- [x] **Step 7: Run design validation**
 
 Run: `pwsh -NoProfile -File scripts/verify-release-plan.ps1`
 
 Expected: `USER_VISIBLE_REQUIREMENT_WITHOUT_DESIGN` and design-reference failures are absent.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```powershell
 git add docs/superpowers/frontend-design acceptance/release/v1/design-traceability.yaml
@@ -322,39 +322,39 @@ git commit -m "docs(design): plan complete frontend experience track"
 - Consumes: validated registries and iteration/design documents.
 - Produces: canonical documents with no conditional scope exits, implicit old-code prerequisites, broken ownership, or incomplete topology/extension acceptance.
 
-- [ ] **Step 1: Add canonical-corpus audit tests**
+- [x] **Step 1: Add canonical-corpus audit tests**
 
 Scan canonical documents for `OUT_OF_SCOPE`, `NOT_IN_RUNTIME`, permanent `NOT_EXERCISED`, post-first-release deferral of mandatory capabilities, old source absolute paths, and file-operation tables where `Modify` lacks a current-tree file or an ownership predecessor. Require direct references to the PI/Sprint authority and all four extensions.
 
-- [ ] **Step 2: Run the audit and record all stable failure codes**
+- [x] **Step 2: Run the audit and record all stable failure codes**
 
 Run: `pwsh -NoProfile -File scripts/verify-release-plan.ps1 -WriteReceipt`
 
 Expected: `FAILED`; `coverage-validation.json` lists the exact documents and records needing repair.
 
-- [ ] **Step 3: Repair product and agile authority**
+- [x] **Step 3: Repair product and agile authority**
 
 Remove optional/post-first-release wording for MCP Apps, executable plugins, commercial marketplace, and Disconnected Cell. Point iteration authority to the seven PI files, twenty-one Sprint files, machine Board, and frontend program. Keep planning freeze distinct from implementation completion.
 
-- [ ] **Step 4: Repair engineering and MVP plans**
+- [x] **Step 4: Repair engineering and MVP plans**
 
 Change each first ownership of a nonexistent greenfield file from `Modify` to `Create`; name predecessor Stories for later modifications. Add missing extension consumers, target topology evidence, failure handling, recovery, rollback, and Requirement/Interface references without changing architectural authorities.
 
-- [ ] **Step 5: Repair closure, production Gate, and GA plans**
+- [x] **Step 5: Repair closure, production Gate, and GA plans**
 
 Require Cloud, Connected Private, and Disconnected Cell evidence independently; require the 12 host/topology cells; include marketplace, plugin, and MCP Apps admission/revocation/recovery evidence; keep `NOT_EXERCISED` from counting as pass.
 
-- [ ] **Step 6: Update documentation index**
+- [x] **Step 6: Update documentation index**
 
 Add direct sections for the implementation plan, seven PI plans, twenty-one Sprint plans, frontend design program, machine registries, validation command, and freeze-status interpretation.
 
-- [ ] **Step 7: Re-run complete planning validation**
+- [x] **Step 7: Re-run complete planning validation**
 
 Run: `pwsh -NoProfile -File scripts/verify-release-plan.ps1 -WriteReceipt`
 
 Expected: all scope, reference, ownership, migration, interface, design, and canonical-corpus checks pass while freeze remains `DRAFT`.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```powershell
 git add docs acceptance/release/v1/coverage-validation.json
@@ -373,17 +373,17 @@ git commit -m "docs(planning): close first release coverage gaps"
 - Consumes: a clean, fully validated Git tree and explicit approvals by product, architecture, security, data, operations, and release roles.
 - Produces: a reproducible `FROZEN` aggregate whose input digests bind the complete planning corpus to one Git commit.
 
-- [ ] **Step 1: Add freeze-transition tests**
+- [x] **Step 1: Add freeze-transition tests**
 
 Require `-FreezeRequested` to fail when any approval is absent, any digest differs, the Git tree is dirty, the aggregate references a different commit, or any normal validation failure exists. Require the repository-baseline validator to guard all reads and produce a stable `FAILED` receipt rather than terminate early.
 
-- [ ] **Step 2: Run tests and verify DRAFT cannot freeze**
+- [x] **Step 2: Run tests and verify DRAFT cannot freeze**
 
 Run: `pwsh -NoProfile -File scripts/tests/verify-release-plan.tests.ps1`
 
 Expected: positive non-freeze fixture passes; freeze fixture without approvals fails with `FREEZE_APPROVAL_MISSING`.
 
-- [ ] **Step 3: Fix baseline validation robustness and index semantics**
+- [x] **Step 3: Fix baseline validation robustness and index semantics**
 
 Guard `Get-Content` behind required-file checks, compute the imported-document digest from `git show :<path>` for tracked inputs, and report a dedicated failure when index content cannot be read. Keep writing `acceptance/repository-baseline.json` for both pass and fail outcomes.
 

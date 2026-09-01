@@ -185,18 +185,18 @@ function New-ValidFixture {
     }
     Write-JsonFile (Join-Path $releaseRoot "coverage-freeze.yaml") ([ordered]@{
         schema_version = "1.0"
-        status = "DRAFT"
-        git_commit = "fixture-commit"
+        status = "FROZEN"
+        git_commit = "1111111111111111111111111111111111111111"
         freeze_inputs = $freezeInputs
         input_digests = $inputDigests
-        aggregate_digest = "fixture-aggregate"
+        aggregate_digest = Get-FreezeAggregateDigest -InputDigests $inputDigests
         approvals = @(
-            [ordered]@{ role = "product"; decision = "APPROVED" },
-            [ordered]@{ role = "architecture"; decision = "APPROVED" },
-            [ordered]@{ role = "security"; decision = "APPROVED" },
-            [ordered]@{ role = "data"; decision = "APPROVED" },
-            [ordered]@{ role = "operations"; decision = "APPROVED" },
-            [ordered]@{ role = "release"; decision = "APPROVED" }
+            [ordered]@{ role = "product"; decision = "APPROVED"; reviewed_git_commit = "1111111111111111111111111111111111111111"; reviewed_aggregate_digest = (Get-FreezeAggregateDigest -InputDigests $inputDigests) },
+            [ordered]@{ role = "architecture"; decision = "APPROVED"; reviewed_git_commit = "1111111111111111111111111111111111111111"; reviewed_aggregate_digest = (Get-FreezeAggregateDigest -InputDigests $inputDigests) },
+            [ordered]@{ role = "security"; decision = "APPROVED"; reviewed_git_commit = "1111111111111111111111111111111111111111"; reviewed_aggregate_digest = (Get-FreezeAggregateDigest -InputDigests $inputDigests) },
+            [ordered]@{ role = "data"; decision = "APPROVED"; reviewed_git_commit = "1111111111111111111111111111111111111111"; reviewed_aggregate_digest = (Get-FreezeAggregateDigest -InputDigests $inputDigests) },
+            [ordered]@{ role = "operations"; decision = "APPROVED"; reviewed_git_commit = "1111111111111111111111111111111111111111"; reviewed_aggregate_digest = (Get-FreezeAggregateDigest -InputDigests $inputDigests) },
+            [ordered]@{ role = "release"; decision = "APPROVED"; reviewed_git_commit = "1111111111111111111111111111111111111111"; reviewed_aggregate_digest = (Get-FreezeAggregateDigest -InputDigests $inputDigests) }
         )
     })
 
@@ -230,6 +230,14 @@ function New-ValidFixture {
     $freezePath = Join-Path $releaseRoot "coverage-freeze.yaml"
     $freezeValue = Get-Content -LiteralPath $freezePath -Raw | ConvertFrom-Json
     $freezeValue.input_digests.'design-traceability.yaml' = Get-ContentDigest -Path $designPath
+    $updatedDigests = [ordered]@{}
+    foreach ($input in $freezeInputs) {
+        $updatedDigests[$input] = $freezeValue.input_digests.PSObject.Properties[$input].Value
+    }
+    $freezeValue.aggregate_digest = Get-FreezeAggregateDigest -InputDigests $updatedDigests
+    foreach ($approval in $freezeValue.approvals) {
+        $approval.reviewed_aggregate_digest = $freezeValue.aggregate_digest
+    }
     Write-JsonFile $freezePath $freezeValue
     return $root
 }
@@ -267,6 +275,18 @@ try {
 }
 finally {
     Remove-Item -LiteralPath $positiveRoot -Recurse -Force
+}
+
+$positiveFreezeRoot = New-ValidFixture
+try {
+    $positiveFreeze = Test-ReleasePlan -ProjectRoot $positiveFreezeRoot -FreezeRequested:$true
+    if ($positiveFreeze.Status -ne "PASSED" -or @($positiveFreeze.Failures).Count -ne 0) {
+        throw "ASSERTION_FAILED: valid freeze fixture should pass: $($positiveFreeze.Failures | ConvertTo-Json -Compress)"
+    }
+    $script:assertions++
+}
+finally {
+    Remove-Item -LiteralPath $positiveFreezeRoot -Recurse -Force
 }
 
 Assert-HasFailure -Name "missing sprint" -Expected "SPRINT_FILE_MISSING" -Mutate {
@@ -318,6 +338,20 @@ Assert-HasFailure -Name "missing approval" -Expected "FREEZE_APPROVAL_MISSING" -
     $path = Join-Path $root "acceptance/release/v1/coverage-freeze.yaml"
     $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
     $value.approvals = @($value.approvals | Where-Object role -ne "security")
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "draft freeze" -Expected "FREEZE_STATUS_INVALID" -FreezeRequested -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/coverage-freeze.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.status = "DRAFT"
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "aggregate mismatch" -Expected "FREEZE_AGGREGATE_MISMATCH" -FreezeRequested -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/coverage-freeze.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.aggregate_digest = ("0" * 64)
     Write-JsonFile $path $value
 }
 Assert-HasFailure -Name "incomplete PI contract" -Expected "PI_SECTION_MISSING" -Mutate {

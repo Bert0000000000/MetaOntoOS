@@ -12,50 +12,102 @@
     "host_topology_evidence",
     "requirements"
   ],
-  "additionalProperties": true,
+  "additionalProperties": false,
   "properties": {
     "schema_version": {
       "const": "1.0"
+    },
+    "source_spec": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "coverage_model": {
+      "minLength": 1,
+      "type": "string"
     },
     "modules": {
       "minItems": 15,
       "maxItems": 15,
       "type": "array",
-      "uniqueItems": true
+      "uniqueItems": true,
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      }
     },
     "mvps": {
       "minItems": 4,
       "maxItems": 4,
       "type": "array",
-      "uniqueItems": true
+      "uniqueItems": true,
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      }
     },
     "hosts": {
       "minItems": 4,
       "maxItems": 4,
       "type": "array",
-      "uniqueItems": true
+      "uniqueItems": true,
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      }
     },
     "topologies": {
       "minItems": 3,
       "maxItems": 3,
       "type": "array",
-      "uniqueItems": true
+      "uniqueItems": true,
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      }
     },
     "required_extensions": {
       "minItems": 4,
       "type": "array",
-      "uniqueItems": true
+      "uniqueItems": true,
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      }
     },
     "host_topology_evidence": {
       "minItems": 12,
       "maxItems": 12,
-      "type": "array"
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "host",
+          "topology",
+          "requirement_id",
+          "pi",
+          "sprint",
+          "gate",
+          "evidence_type"
+        ],
+        "properties": {
+          "id": { "minLength": 1, "type": "string" },
+          "host": { "minLength": 1, "type": "string" },
+          "topology": { "minLength": 1, "type": "string" },
+          "requirement_id": { "minLength": 1, "type": "string" },
+          "pi": { "minLength": 1, "type": "string" },
+          "sprint": { "minLength": 1, "type": "string" },
+          "gate": { "minLength": 1, "type": "string" },
+          "evidence_type": { "minLength": 1, "type": "string" }
+        }
+      }
     },
     "requirements": {
       "minItems": 1,
       "type": "array",
       "items": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "required": [
           "id",
           "module",
@@ -73,7 +125,45 @@
           "approver_role",
           "frontend_required"
         ],
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "id": { "minLength": 1, "type": "string" },
+          "category": { "minLength": 1, "type": "string" },
+          "module": { "minLength": 1, "type": "string" },
+          "module_name": { "minLength": 1, "type": "string" },
+          "object": { "minLength": 1, "type": "string" },
+          "operation": { "enum": ["CREATE", "READ", "UPDATE", "EXECUTE", "VALIDATE", "GOVERN", "RETIRE"] },
+          "source_rule": { "minLength": 1, "type": "string" },
+          "governance_rule": { "minLength": 1, "type": "string" },
+          "surfaces": {
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "minLength": 1, "type": "string" }
+          },
+          "pi": { "minLength": 1, "type": "string" },
+          "sprint": { "minLength": 1, "type": "string" },
+          "story": { "minLength": 1, "type": "string" },
+          "interface_ids": {
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "minLength": 1, "type": "string" }
+          },
+          "engineering_plan": { "minLength": 1, "type": "string" },
+          "test_evidence": {
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "minLength": 1, "type": "string" }
+          },
+          "gate": { "minLength": 1, "type": "string" },
+          "recovery": { "minLength": 1, "type": "string" },
+          "rollback": { "minLength": 1, "type": "string" },
+          "approver_role": { "minLength": 1, "type": "string" },
+          "frontend_required": { "type": "boolean" },
+          "surface_reason": { "minLength": 1, "type": "string" }
+        }
       }
     }
   }
