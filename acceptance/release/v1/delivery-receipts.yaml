@@ -1,6 +1,7 @@
 {
   "schema_version": "1.0",
   "deliverable_receipts": [],
+  "invalidation_receipts": [],
   "unified_deploy_candidates": [],
   "unified_deploy_receipts": []
 }
