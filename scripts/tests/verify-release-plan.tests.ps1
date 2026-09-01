@@ -651,4 +651,11 @@ if ($LASTEXITCODE -ne 0) {
 }
 $script:assertions++
 
+$currentDraftFreeze = Test-ReleasePlan -ProjectRoot $projectRoot -FreezeRequested:$true
+$currentDraftCodes = @($currentDraftFreeze.Failures | ForEach-Object Code)
+if ($currentDraftCodes -contains "FREEZE_SUPERSESSION_INVALID") {
+    throw "ASSERTION_FAILED: repository's registered historical FROZEN record must remain valid while the superseding candidate is DRAFT"
+}
+$script:assertions++
+
 Write-Host "RELEASE_PLAN_VALIDATION_TESTS_PASS assertions=$script:assertions"

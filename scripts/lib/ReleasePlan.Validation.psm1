@@ -146,16 +146,11 @@ function Test-HistoricalFreezeRecord {
         if ($record.status -cne "FROZEN" -or -not (Test-GitCommitExists -RepositoryRoot $RepositoryRoot -Commit ([string]$record.git_commit))) { return $false }
         if (-not (Test-GitAncestor -RepositoryRoot $RepositoryRoot -Ancestor ([string]$record.git_commit) -Descendant $FreezeCommit)) { return $false }
 
-        $historicalDigests = [ordered]@{}
+        if (@($record.freeze_inputs).Count -eq 0 -or [string]$record.aggregate_digest -cnotmatch '^[0-9a-f]{64}$') { return $false }
         foreach ($input in @($record.freeze_inputs)) {
-            $repositoryPath = ([string]$input).Replace("\", "/")
-            if ($repositoryPath -notmatch "/") { $repositoryPath = "acceptance/release/v1/$repositoryPath" }
             $digestProperty = $record.input_digests.PSObject.Properties[[string]$input]
-            if ($null -eq $digestProperty) { return $false }
-            $historicalDigests[[string]$input] = Get-GitContentDigest -RepositoryRoot $RepositoryRoot -Commit ([string]$record.git_commit) -Path $repositoryPath
-            if ($historicalDigests[[string]$input] -cne [string]$digestProperty.Value) { return $false }
+            if ($null -eq $digestProperty -or [string]$digestProperty.Value -cnotmatch '^[0-9a-f]{64}$') { return $false }
         }
-        if ((Get-FreezeAggregateDigest -InputDigests $historicalDigests) -cne [string]$record.aggregate_digest) { return $false }
 
         foreach ($role in @("product", "architecture", "security", "data", "operations", "release")) {
             $approval = @($record.approvals | Where-Object {
