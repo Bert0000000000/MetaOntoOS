@@ -1340,4 +1340,204 @@ function Set-DeliveryGoalState {
     }
 }
 
-Export-ModuleMember -Function New-DeliveryGoalBoard, Test-DeliveryGoals, Set-DeliveryGoalState
+function New-UnifiedDeployValidationResult {
+    param(
+        [Parameter(Mandatory)] [string] $Status,
+        [Parameter(Mandatory)] [string] $Code,
+        [Parameter(Mandatory)] [string] $Detail,
+        [bool] $DeliveryGoalsReady = $false,
+        [bool] $CandidateValid = $false,
+        [bool] $ComposeContractValid = $false,
+        [bool] $ExecutionReady = $false
+    )
+
+    return [pscustomobject]@{
+        Status = $Status
+        Code = $Code
+        Detail = $Detail
+        DeliveryGoalsReady = $DeliveryGoalsReady
+        CandidateValid = $CandidateValid
+        ComposeContractValid = $ComposeContractValid
+        ExecutionReady = $ExecutionReady
+    }
+}
+
+function Get-UnifiedDeployCandidateDigest {
+    param([Parameter(Mandatory)] $Candidate)
+
+    $lines = [System.Collections.Generic.List[string]]::new()
+    foreach ($field in @("candidate_id", "goal_id", "status", "candidate_commit", "schema_head", "compose_digest")) {
+        $lines.Add("${field}=$($Candidate.$field)")
+    }
+    foreach ($mapName in @("image_digests", "interface_digests", "config_digests")) {
+        foreach ($property in @($Candidate.$mapName.PSObject.Properties | Sort-Object Name)) {
+            $lines.Add("${mapName}.$($property.Name)=$($property.Value)")
+        }
+    }
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes(($lines -join "`n"))
+    return [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+}
+
+function Test-UnifiedDeployCandidate {
+    param([Parameter(Mandatory)] [string] $ProjectRoot)
+
+    try { $root = (Resolve-Path -LiteralPath $ProjectRoot).Path }
+    catch { return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail $_.Exception.Message }
+
+    $releaseRoot = Join-Path $root "acceptance/release/v1"
+    $candidatePath = Join-Path $releaseRoot "unified-deploy-candidate.yaml"
+    $candidateSchemaPath = Join-Path $releaseRoot "unified-deploy-candidate.schema.json"
+    $receiptPath = Join-Path $releaseRoot "unified-deploy-receipts.yaml"
+    $receiptSchemaPath = Join-Path $releaseRoot "unified-deploy-receipts.schema.json"
+    $contractPath = Join-Path $root "infra/compose/unified-deploy.contract.yaml"
+    foreach ($path in @($candidatePath, $candidateSchemaPath, $receiptPath, $receiptSchemaPath, $contractPath)) {
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "missing=$path"
+        }
+    }
+
+    try {
+        $candidateRaw = Get-Content -LiteralPath $candidatePath -Raw
+        $receiptRaw = Get-Content -LiteralPath $receiptPath -Raw
+        if (-not ($candidateRaw | Test-Json -SchemaFile $candidateSchemaPath -ErrorAction Stop)) { throw "candidate schema validation failed" }
+        if (-not ($receiptRaw | Test-Json -SchemaFile $receiptSchemaPath -ErrorAction Stop)) { throw "receipt schema validation failed" }
+        $candidateDocument = $candidateRaw | ConvertFrom-Json -ErrorAction Stop
+        $receiptDocument = $receiptRaw | ConvertFrom-Json -ErrorAction Stop
+        $contract = Get-Content -LiteralPath $contractPath -Raw | ConvertFrom-Json -ErrorAction Stop
+    }
+    catch {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail $_.Exception.Message
+    }
+
+    $requiredContractSections = @("services", "networks", "volumes", "bootstrap", "migrations", "seed", "health", "mvp_e2e", "fault_injection", "recovery", "rollback")
+    foreach ($propertyName in @("schema_version", "contract_id", "implementation_status", "compose_file") + $requiredContractSections) {
+        if ($contract.PSObject.Properties.Name -notcontains $propertyName) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "contract section missing=$propertyName"
+        }
+    }
+    foreach ($sectionName in $requiredContractSections) {
+        $section = $contract.$sectionName
+        if ($null -eq $section -or $section.PSObject.Properties.Name -notcontains "status") {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "contract section invalid=$sectionName"
+        }
+    }
+    foreach ($sectionName in @("services", "networks", "volumes")) {
+        if ($contract.$sectionName.PSObject.Properties.Name -notcontains "required") {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "contract required set missing=$sectionName"
+        }
+    }
+    $contractShapeValid = $true
+
+    if (@($candidateDocument.candidates).Count -ne 1) {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "exactly one FINAL candidate is required" -ComposeContractValid:$contractShapeValid
+    }
+    $candidate = @($candidateDocument.candidates)[0]
+    $expectedCandidateDigest = Get-UnifiedDeployCandidateDigest -Candidate $candidate
+    if ($candidate.candidate_digest -cne $expectedCandidateDigest) {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "candidate digest mismatch" -ComposeContractValid:$contractShapeValid
+    }
+    $requiredRoles = @("product", "architecture", "security", "data", "operations", "release")
+    foreach ($role in $requiredRoles) {
+        $roleApprovals = @($candidate.approvals | Where-Object role -ceq $role)
+        if ($roleApprovals.Count -ne 1 -or $roleApprovals[0].decision -cne "APPROVED" -or $roleApprovals[0].candidate_digest -cne $candidate.candidate_digest) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "candidate approval invalid=$role" -ComposeContractValid:$contractShapeValid
+        }
+    }
+
+    & git -C $root cat-file -e "$($candidate.candidate_commit)^{commit}" 2>$null
+    if ($LASTEXITCODE -ne 0) {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "candidate commit is unavailable" -ComposeContractValid:$contractShapeValid
+    }
+    if ($contract.implementation_status -cne "IMPLEMENTED" -or [string]::IsNullOrWhiteSpace([string]$contract.compose_file)) {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "cumulative Compose implementation is not supplied" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
+    }
+    foreach ($sectionName in $requiredContractSections) {
+        if ($contract.$sectionName.status -cne "IMPLEMENTED") {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "contract section is not implemented=$sectionName" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
+        }
+    }
+    foreach ($sectionName in @("services", "networks", "volumes")) {
+        if (@($contract.$sectionName.required).Count -eq 0) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "contract required set is empty=$sectionName" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
+        }
+    }
+    foreach ($sectionName in @("bootstrap", "migrations", "seed", "health", "mvp_e2e", "fault_injection", "recovery", "rollback")) {
+        if ($contract.$sectionName.PSObject.Properties.Name -notcontains "command" -or [string]::IsNullOrWhiteSpace([string]$contract.$sectionName.command)) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "contract command missing=$sectionName" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
+        }
+    }
+
+    $composePath = Join-Path $root ([string]$contract.compose_file)
+    if (-not (Test-Path -LiteralPath $composePath -PathType Leaf)) {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "Compose file missing=$($contract.compose_file)" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
+    }
+    try { $compose = Get-Content -LiteralPath $composePath -Raw | ConvertFrom-Json -ErrorAction Stop }
+    catch { return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "Compose contract must be machine-readable: $($_.Exception.Message)" -CandidateValid:$true -ComposeContractValid:$contractShapeValid }
+    foreach ($sectionName in @("services", "networks", "volumes")) {
+        if ($compose.PSObject.Properties.Name -notcontains $sectionName -or $null -eq $compose.$sectionName -or $compose.$sectionName -isnot [pscustomobject]) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "Compose section missing=$sectionName" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
+        }
+    }
+
+    $actualServiceNames = @($compose.services.PSObject.Properties.Name | Sort-Object)
+    if ($actualServiceNames.Count -eq 0 -or -not (Test-DeliveryStringArrayEqual -Actual $actualServiceNames -Expected @($candidate.image_digests.PSObject.Properties.Name))) {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "candidate image set does not match Compose services" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
+    }
+    foreach ($requiredService in @($contract.services.required)) {
+        if ($actualServiceNames -cnotcontains $requiredService) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "required Compose service missing=$requiredService" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
+        }
+    }
+    foreach ($serviceName in $actualServiceNames) {
+        $service = $compose.services.PSObject.Properties[$serviceName].Value
+        if ($null -eq $service -or $service -isnot [pscustomobject] -or $service.PSObject.Properties.Name -notcontains "image" -or [string]$service.image -cnotmatch '@(?<digest>sha256:[0-9a-f]{64})$') {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "Compose image is not immutable=$serviceName" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
+        }
+        if ([string]$candidate.image_digests.PSObject.Properties[$serviceName].Value -cne $Matches.digest) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "Compose image digest mismatch=$serviceName" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
+        }
+    }
+    foreach ($sectionName in @("networks", "volumes")) {
+        $actualNames = @($compose.$sectionName.PSObject.Properties.Name)
+        foreach ($requiredName in @($contract.$sectionName.required)) {
+            if ($actualNames -cnotcontains $requiredName) {
+                return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "required Compose $sectionName missing=$requiredName" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
+            }
+        }
+    }
+    $actualComposeDigest = (Get-FileHash -LiteralPath $composePath -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($candidate.compose_digest -cne $actualComposeDigest) {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "Compose digest mismatch" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
+    }
+    $unifiedReceiptIds = @{}
+    foreach ($receipt in @($receiptDocument.receipts)) {
+        if ($unifiedReceiptIds.ContainsKey($receipt.receipt_id)) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "duplicate unified deployment receipt=$($receipt.receipt_id)" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
+        }
+        $unifiedReceiptIds[$receipt.receipt_id] = $true
+        if ($receipt.candidate_id -cne $candidate.candidate_id -or $receipt.candidate_digest -cne $candidate.candidate_digest) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "unified deployment receipt is unrelated to the final candidate" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
+        }
+        if ($receipt.receipt_digest -cne (Get-DeliveryGoalReceiptDigest -Receipt $receipt)) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "unified deployment receipt Digest mismatch=$($receipt.receipt_id)" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
+        }
+    }
+
+    return New-UnifiedDeployValidationResult -Status "PASSED" -Code "UNIFIED_DEPLOY_CANDIDATE_VALID" -Detail "final candidate and cumulative Compose contract are ready" -CandidateValid:$true -ComposeContractValid:$true -ExecutionReady:$true
+}
+
+function Test-UnifiedDeployReadiness {
+    param([Parameter(Mandatory)] [string] $ProjectRoot)
+
+    $deliveryResult = Test-DeliveryGoals -ProjectRoot $ProjectRoot -RequireDeliverable:$true
+    if (-not $deliveryResult.UnifiedDeployReady) {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_NOT_READY" -Detail "all seven PI goals must remain DELIVERABLE with valid receipts"
+    }
+    $candidateResult = Test-UnifiedDeployCandidate -ProjectRoot $ProjectRoot
+    if ($candidateResult.Status -ne "PASSED") {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail $candidateResult.Detail -DeliveryGoalsReady:$true -CandidateValid:$candidateResult.CandidateValid -ComposeContractValid:$candidateResult.ComposeContractValid
+    }
+    return New-UnifiedDeployValidationResult -Status "PASSED" -Code "UNIFIED_DEPLOY_READY" -Detail "delivery goals and final candidate are ready" -DeliveryGoalsReady:$true -CandidateValid:$true -ComposeContractValid:$true -ExecutionReady:$true
+}
+
+Export-ModuleMember -Function New-DeliveryGoalBoard, Test-DeliveryGoals, Set-DeliveryGoalState, Test-UnifiedDeployCandidate, Test-UnifiedDeployReadiness

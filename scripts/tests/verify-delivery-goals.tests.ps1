@@ -178,7 +178,8 @@ function Assert-GoalFailure {
 $goalSchemaPath = Join-Path $releaseRoot "delivery-goals.schema.json"
 $receiptSchemaPath = Join-Path $releaseRoot "delivery-receipts.schema.json"
 $requiredFiles = @(
-    "goal-mode-change.yaml", "goal-mode-change.schema.json", "delivery-goals.yaml", "delivery-goals.schema.json", "delivery-receipts.yaml", "delivery-receipts.schema.json"
+    "goal-mode-change.yaml", "goal-mode-change.schema.json", "delivery-goals.yaml", "delivery-goals.schema.json", "delivery-receipts.yaml", "delivery-receipts.schema.json",
+    "unified-deploy-candidate.yaml", "unified-deploy-candidate.schema.json", "unified-deploy-receipts.yaml", "unified-deploy-receipts.schema.json"
 )
 foreach ($file in $requiredFiles) {
     if (-not (Test-Path -LiteralPath (Join-Path $releaseRoot $file) -PathType Leaf)) {
@@ -186,7 +187,7 @@ foreach ($file in $requiredFiles) {
     }
 }
 
-foreach ($name in @("goal-mode-change", "delivery-goals", "delivery-receipts")) {
+foreach ($name in @("goal-mode-change", "delivery-goals", "delivery-receipts", "unified-deploy-candidate", "unified-deploy-receipts")) {
     $valid = (Get-Content -LiteralPath (Join-Path $releaseRoot "$name.yaml") -Raw) | Test-Json -SchemaFile (Join-Path $releaseRoot "$name.schema.json") -ErrorAction Stop
     if (-not $valid) { throw "ASSERTION_FAILED: $name must validate against $name.schema.json" }
     $script:assertions++
@@ -249,6 +250,13 @@ function New-DeliveryGoalsProjectFixture {
     Copy-Item -LiteralPath (Join-Path $releaseRoot "delivery-goals.schema.json") -Destination $fixtureReleaseRoot
     Copy-Item -LiteralPath (Join-Path $releaseRoot "delivery-receipts.yaml") -Destination $fixtureReleaseRoot
     Copy-Item -LiteralPath (Join-Path $releaseRoot "delivery-receipts.schema.json") -Destination $fixtureReleaseRoot
+    Copy-Item -LiteralPath (Join-Path $releaseRoot "unified-deploy-candidate.yaml") -Destination $fixtureReleaseRoot
+    Copy-Item -LiteralPath (Join-Path $releaseRoot "unified-deploy-candidate.schema.json") -Destination $fixtureReleaseRoot
+    Copy-Item -LiteralPath (Join-Path $releaseRoot "unified-deploy-receipts.yaml") -Destination $fixtureReleaseRoot
+    Copy-Item -LiteralPath (Join-Path $releaseRoot "unified-deploy-receipts.schema.json") -Destination $fixtureReleaseRoot
+    $fixtureComposeRoot = Join-Path $root "infra/compose"
+    New-Item -ItemType Directory -Path $fixtureComposeRoot -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $projectRoot "infra/compose/unified-deploy.contract.yaml") -Destination $fixtureComposeRoot
     $fixtureDocsRoot = Join-Path $root "docs/superpowers"
     New-Item -ItemType Directory -Path $fixtureDocsRoot -Force | Out-Null
     New-Item -ItemType Directory -Path (Join-Path $fixtureDocsRoot "specs") -Force | Out-Null
@@ -264,11 +272,246 @@ function New-DeliveryGoalsProjectFixture {
     & git -C $root config core.autocrlf false
     & git -C $root config user.email "delivery-goals-test@example.invalid"
     & git -C $root config user.name "Delivery Goals Test"
-    & git -C $root add -- acceptance evidence
+    & git -C $root add -- acceptance evidence infra
     & git -C $root commit --quiet -m "test: create delivery goal fixture"
     if ($LASTEXITCODE -ne 0) { throw "ASSERTION_FAILED: fixture Git candidate commit must be created" }
     return $root
 }
+
+function Get-TestUnifiedCandidateDigest {
+    param([Parameter(Mandatory)] $Candidate)
+
+    $lines = [System.Collections.Generic.List[string]]::new()
+    foreach ($field in @("candidate_id", "goal_id", "status", "candidate_commit", "schema_head", "compose_digest")) {
+        $lines.Add("${field}=$($Candidate.$field)")
+    }
+    foreach ($mapName in @("image_digests", "interface_digests", "config_digests")) {
+        foreach ($property in @($Candidate.$mapName.PSObject.Properties | Sort-Object Name)) {
+            $lines.Add("${mapName}.$($property.Name)=$($property.Value)")
+        }
+    }
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes(($lines -join "`n"))
+    return [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+}
+
+function New-UnifiedDeployCandidateProjectFixture {
+    $root = New-DeliveryGoalsProjectFixture
+    $composeRoot = Join-Path $root "infra/compose"
+    $composePath = Join-Path $composeRoot "metaplatform.compose.yaml"
+    [ordered]@{
+        services = [ordered]@{
+            platform = [ordered]@{ image = "registry.example.invalid/metaplatform/platform@sha256:$('b' * 64)" }
+        }
+        networks = [ordered]@{ platform = [ordered]@{} }
+        volumes = [ordered]@{ platform_data = [ordered]@{} }
+    } | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $composePath -Encoding utf8 -NoNewline
+
+    $contractPath = Join-Path $composeRoot "unified-deploy.contract.yaml"
+    $contract = Get-Content -LiteralPath $contractPath -Raw | ConvertFrom-Json
+    $contract.implementation_status = "IMPLEMENTED"
+    $contract.compose_file = "infra/compose/metaplatform.compose.yaml"
+    foreach ($sectionName in @("services", "networks", "volumes", "bootstrap", "migrations", "seed", "health", "mvp_e2e", "fault_injection", "recovery", "rollback")) {
+        $contract.$sectionName.status = "IMPLEMENTED"
+    }
+    $contract.services.required = @("platform")
+    $contract.networks.required = @("platform")
+    $contract.volumes.required = @("platform_data")
+    foreach ($sectionName in @("bootstrap", "migrations", "seed", "health", "mvp_e2e", "fault_injection", "recovery", "rollback")) {
+        $contract.$sectionName.command = "acceptance-command-$sectionName"
+    }
+    $contract | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $contractPath -Encoding utf8 -NoNewline
+    & git -C $root add -- infra
+    & git -C $root commit --quiet -m "test: add cumulative compose fixture"
+    if ($LASTEXITCODE -ne 0) { throw "ASSERTION_FAILED: unified deploy fixture commit must be created" }
+    $candidateCommit = (& git -C $root rev-parse HEAD).Trim()
+    $composeDigest = (Get-FileHash -LiteralPath $composePath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $candidate = [ordered]@{
+        candidate_id = "UNIFIED-DEPLOY-CANDIDATE-TEST"
+        goal_id = "GOAL-UNIFIED-DEPLOY"
+        status = "FINAL"
+        candidate_commit = $candidateCommit
+        image_digests = [ordered]@{ platform = "sha256:$('b' * 64)" }
+        schema_head = "0014_deployment_operations_v1"
+        interface_digests = [ordered]@{ registry = ("c" * 64) }
+        config_digests = [ordered]@{ platform = ("d" * 64) }
+        compose_digest = $composeDigest
+        candidate_digest = ("0" * 64)
+        approvals = @()
+        issued_at = "2026-09-02T00:00:00Z"
+    }
+    $candidate = $candidate | ConvertTo-Json -Depth 30 | ConvertFrom-Json
+    $candidate.candidate_digest = Get-TestUnifiedCandidateDigest -Candidate $candidate
+    $candidate.approvals = @("product", "architecture", "security", "data", "operations", "release" | ForEach-Object {
+        [ordered]@{
+            role = $_
+            decision = "APPROVED"
+            approval_ref = "sha256:$('e' * 64)"
+            candidate_digest = $candidate.candidate_digest
+        }
+    })
+    [ordered]@{ schema_version = "1.0"; candidates = @($candidate) } | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath (Join-Path $root "acceptance/release/v1/unified-deploy-candidate.yaml") -Encoding utf8 -NoNewline
+    return $root
+}
+
+$unifiedVerifyCommandPath = Join-Path $projectRoot "scripts/verify-unified-deploy.ps1"
+$unifiedRunCommandPath = Join-Path $projectRoot "scripts/run-unified-deploy.ps1"
+foreach ($commandPath in @($unifiedVerifyCommandPath, $unifiedRunCommandPath)) {
+    if (-not (Test-Path -LiteralPath $commandPath -PathType Leaf)) {
+        throw "ASSERTION_FAILED: unified deployment command must exist path=$commandPath"
+    }
+}
+
+$nonDeliverableRoot = New-DeliveryGoalsProjectFixture
+try {
+    foreach ($status in @("PLANNED", "READY", "ACTIVE", "BLOCKED", "INVALIDATED")) {
+        $goalPath = Join-Path $nonDeliverableRoot "acceptance/release/v1/delivery-goals.yaml"
+        $goals = Get-Content -LiteralPath $goalPath -Raw | ConvertFrom-Json
+        ($goals.goals | Where-Object goal_id -eq "GOAL-PI-6").status = $status
+        $goals | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $goalPath -Encoding utf8 -NoNewline
+        $readiness = Test-UnifiedDeployReadiness -ProjectRoot $nonDeliverableRoot
+        if ($readiness.Code -ne "UNIFIED_DEPLOY_NOT_READY" -or $readiness.ExecutionReady) {
+            throw "ASSERTION_FAILED: a PI at $status must refuse unified deployment actual=$($readiness.Code)"
+        }
+        $script:assertions++
+    }
+}
+finally {
+    Remove-Item -LiteralPath $nonDeliverableRoot -Recurse -Force
+}
+
+$candidateFixtureRoot = New-UnifiedDeployCandidateProjectFixture
+try {
+    $candidatePath = Join-Path $candidateFixtureRoot "acceptance/release/v1/unified-deploy-candidate.yaml"
+    $validCandidateRaw = Get-Content -LiteralPath $candidatePath -Raw
+    $candidateReadiness = Test-UnifiedDeployCandidate -ProjectRoot $candidateFixtureRoot
+    if ($candidateReadiness.Status -ne "PASSED" -or -not $candidateReadiness.ExecutionReady) {
+        throw "ASSERTION_FAILED: complete cumulative Compose candidate must reach the readiness branch actual=$($candidateReadiness.Code):$($candidateReadiness.Detail)"
+    }
+    $script:assertions++
+
+    foreach ($field in @("candidate_commit", "image_digests", "schema_head", "interface_digests", "config_digests", "compose_digest")) {
+        $candidateDocument = $validCandidateRaw | ConvertFrom-Json
+        $candidateDocument.candidates[0].PSObject.Properties.Remove($field)
+        $candidateDocument | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $candidatePath -Encoding utf8 -NoNewline
+        $invalidCandidate = Test-UnifiedDeployCandidate -ProjectRoot $candidateFixtureRoot
+        if ($invalidCandidate.Code -ne "UNIFIED_DEPLOY_CANDIDATE_INVALID" -or $invalidCandidate.ExecutionReady) {
+            throw "ASSERTION_FAILED: missing $field must invalidate the candidate actual=$($invalidCandidate.Code)"
+        }
+        $script:assertions++
+    }
+    Set-Content -LiteralPath $candidatePath -Value $validCandidateRaw -Encoding utf8 -NoNewline
+
+    $candidateDocument = $validCandidateRaw | ConvertFrom-Json
+    $candidateDocument.candidates[0].image_digests.platform = "sha256:$('f' * 64)"
+    $candidateDocument.candidates[0].candidate_digest = Get-TestUnifiedCandidateDigest -Candidate $candidateDocument.candidates[0]
+    foreach ($approval in @($candidateDocument.candidates[0].approvals)) {
+        $approval.candidate_digest = $candidateDocument.candidates[0].candidate_digest
+    }
+    $candidateDocument | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $candidatePath -Encoding utf8 -NoNewline
+    $imageMismatch = Test-UnifiedDeployCandidate -ProjectRoot $candidateFixtureRoot
+    if ($imageMismatch.Code -ne "UNIFIED_DEPLOY_CANDIDATE_INVALID" -or $imageMismatch.ExecutionReady) {
+        throw "ASSERTION_FAILED: candidate and Compose image Digests must match"
+    }
+    $script:assertions++
+    Set-Content -LiteralPath $candidatePath -Value $validCandidateRaw -Encoding utf8 -NoNewline
+
+    $composePath = Join-Path $candidateFixtureRoot "infra/compose/metaplatform.compose.yaml"
+    $validComposeRaw = Get-Content -LiteralPath $composePath -Raw
+    $composeDocument = $validComposeRaw | ConvertFrom-Json
+    $composeDocument.services.platform = $null
+    $composeDocument | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $composePath -Encoding utf8 -NoNewline
+    $candidateDocument = $validCandidateRaw | ConvertFrom-Json
+    $candidateDocument.candidates[0].compose_digest = (Get-FileHash -LiteralPath $composePath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $candidateDocument.candidates[0].candidate_digest = Get-TestUnifiedCandidateDigest -Candidate $candidateDocument.candidates[0]
+    foreach ($approval in @($candidateDocument.candidates[0].approvals)) {
+        $approval.candidate_digest = $candidateDocument.candidates[0].candidate_digest
+    }
+    $candidateDocument | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $candidatePath -Encoding utf8 -NoNewline
+    $malformedService = Test-UnifiedDeployCandidate -ProjectRoot $candidateFixtureRoot
+    if ($malformedService.Code -ne "UNIFIED_DEPLOY_CANDIDATE_INVALID" -or $malformedService.ExecutionReady) {
+        throw "ASSERTION_FAILED: malformed Compose service must fail closed"
+    }
+    $script:assertions++
+    Set-Content -LiteralPath $composePath -Value $validComposeRaw -Encoding utf8 -NoNewline
+    Set-Content -LiteralPath $candidatePath -Value $validCandidateRaw -Encoding utf8 -NoNewline
+
+    $contractPath = Join-Path $candidateFixtureRoot "infra/compose/unified-deploy.contract.yaml"
+    $validContractRaw = Get-Content -LiteralPath $contractPath -Raw
+    $contract = $validContractRaw | ConvertFrom-Json
+    $contract.PSObject.Properties.Remove("fault_injection")
+    $contract | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $contractPath -Encoding utf8 -NoNewline
+    $contractInvalid = Test-UnifiedDeployCandidate -ProjectRoot $candidateFixtureRoot
+    if ($contractInvalid.Code -ne "UNIFIED_DEPLOY_CANDIDATE_INVALID" -or $contractInvalid.ExecutionReady) {
+        throw "ASSERTION_FAILED: cumulative Compose contract must include fault injection"
+    }
+    $script:assertions++
+    Set-Content -LiteralPath $contractPath -Value $validContractRaw -Encoding utf8 -NoNewline
+
+    $contract = $validContractRaw | ConvertFrom-Json
+    $contract.services.PSObject.Properties.Remove("required")
+    $contract | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $contractPath -Encoding utf8 -NoNewline
+    $malformedContract = Test-UnifiedDeployCandidate -ProjectRoot $candidateFixtureRoot
+    if ($malformedContract.Code -ne "UNIFIED_DEPLOY_CANDIDATE_INVALID" -or $malformedContract.ExecutionReady) {
+        throw "ASSERTION_FAILED: malformed Compose contract must fail with a stable candidate error"
+    }
+    $script:assertions++
+    Set-Content -LiteralPath $contractPath -Value $validContractRaw -Encoding utf8 -NoNewline
+
+    $candidateDocument = $validCandidateRaw | ConvertFrom-Json
+    [ordered]@{
+        schema_version = "1.0"
+        receipts = @([ordered]@{
+            receipt_id = "UNIFIED-DEPLOY-RECEIPT-TAMPERED"
+            candidate_id = $candidateDocument.candidates[0].candidate_id
+            candidate_digest = $candidateDocument.candidates[0].candidate_digest
+            local_compose_evidence = @("sha256:$('1' * 64)")
+            topology_evidence_refs = @("sha256:$('2' * 64)")
+            recovery_evidence = @("sha256:$('3' * 64)")
+            rollback_evidence = @("sha256:$('4' * 64)")
+            decision = "FAILED"
+            issued_at = "2026-09-02T00:00:00Z"
+            receipt_digest = ("0" * 64)
+        })
+    } | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath (Join-Path $candidateFixtureRoot "acceptance/release/v1/unified-deploy-receipts.yaml") -Encoding utf8 -NoNewline
+    $tamperedReceipt = Test-UnifiedDeployCandidate -ProjectRoot $candidateFixtureRoot
+    if ($tamperedReceipt.Code -ne "UNIFIED_DEPLOY_CANDIDATE_INVALID" -or $tamperedReceipt.ExecutionReady) {
+        throw "ASSERTION_FAILED: unified deployment receipt content must bind its immutable Digest"
+    }
+    $script:assertions++
+}
+finally {
+    Remove-Item -LiteralPath $candidateFixtureRoot -Recurse -Force
+}
+
+$receiptWithGaClaim = [ordered]@{
+    schema_version = "1.0"
+    receipts = @([ordered]@{
+        receipt_id = "UNIFIED-DEPLOY-RECEIPT-TEST"
+        candidate_id = "UNIFIED-DEPLOY-CANDIDATE-TEST"
+        candidate_digest = ("0" * 64)
+        local_compose_evidence = @("sha256:$('1' * 64)")
+        topology_evidence_refs = @("sha256:$('2' * 64)")
+        recovery_evidence = @("sha256:$('3' * 64)")
+        rollback_evidence = @("sha256:$('4' * 64)")
+        decision = "PASSED"
+        issued_at = "2026-09-02T00:00:00Z"
+        receipt_digest = ("5" * 64)
+        platform_ga = "PASSED"
+    })
+}
+if (($receiptWithGaClaim | ConvertTo-Json -Depth 30) | Test-Json -SchemaFile (Join-Path $releaseRoot "unified-deploy-receipts.schema.json") -ErrorAction SilentlyContinue) {
+    throw "ASSERTION_FAILED: local unified deployment receipt must not own platform-ga"
+}
+$script:assertions++
+
+$receiptsBeforeRunner = Get-Content -LiteralPath (Join-Path $releaseRoot "unified-deploy-receipts.yaml") -Raw
+$runnerOutput = & pwsh -NoProfile -File $unifiedRunCommandPath -ProjectRoot $projectRoot 2>&1
+$runnerExitCode = $LASTEXITCODE
+$receiptsAfterRunner = Get-Content -LiteralPath (Join-Path $releaseRoot "unified-deploy-receipts.yaml") -Raw
+if ($runnerExitCode -eq 0 -or (@($runnerOutput) -join "`n") -notmatch "UNIFIED_DEPLOY_NOT_READY" -or $receiptsAfterRunner -cne $receiptsBeforeRunner) {
+    throw "ASSERTION_FAILED: planned repository runner must fail closed without creating a receipt output=$(@($runnerOutput) -join ' ')"
+}
+$script:assertions++
 
 function Invoke-DeliveryGoalMutation {
     param([Parameter(Mandatory)] [scriptblock] $Mutate)

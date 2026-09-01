@@ -1,10 +1,18 @@
 [CmdletBinding()]
-param([switch] $RequireDeliverable)
+param(
+    [switch] $RequireDeliverable,
+    [string] $ProjectRoot
+)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$projectRoot = if ([string]::IsNullOrWhiteSpace($ProjectRoot)) {
+    (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+}
+else {
+    (Resolve-Path -LiteralPath $ProjectRoot).Path
+}
 Import-Module (Join-Path $PSScriptRoot "lib/DeliveryGoals.Validation.psm1") -Force
 $result = Test-DeliveryGoals -ProjectRoot $projectRoot -RequireDeliverable:$RequireDeliverable
 

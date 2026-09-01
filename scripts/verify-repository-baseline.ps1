@@ -97,12 +97,40 @@ foreach ($relativePath in $importedDocuments + $governanceFiles) {
 $forbiddenRuntimeDirectories = @(
     "mate-platform-backend",
     "metaplatform-frontend",
-    "infra",
     "vendor"
 )
 foreach ($relativePath in $forbiddenRuntimeDirectories) {
     if (Test-Path -LiteralPath (Join-Path $projectRoot $relativePath)) {
         Add-Failure "SOURCE_RUNTIME_DIRECTORY_PRESENT: $relativePath"
+    }
+}
+
+$infraRoot = Join-Path $projectRoot "infra"
+$allowedDeclarationOnlyInfraFiles = @("infra/compose/unified-deploy.contract.yaml")
+if (Test-Path -LiteralPath $infraRoot -PathType Container) {
+    foreach ($infraFile in @(Get-ChildItem -LiteralPath $infraRoot -File -Recurse)) {
+        $relativePath = [System.IO.Path]::GetRelativePath($projectRoot, $infraFile.FullName).Replace("\", "/")
+        if ($allowedDeclarationOnlyInfraFiles -cnotcontains $relativePath) {
+            Add-Failure "SOURCE_RUNTIME_DIRECTORY_PRESENT: $relativePath"
+        }
+    }
+    $contractRelativePath = "infra/compose/unified-deploy.contract.yaml"
+    $contractPath = Join-Path $projectRoot $contractRelativePath
+    if (Test-Path -LiteralPath $contractPath -PathType Leaf) {
+        try {
+            $contract = Get-Content -LiteralPath $contractPath -Raw | ConvertFrom-Json -ErrorAction Stop
+            $sectionNames = @("services", "networks", "volumes", "bootstrap", "migrations", "seed", "health", "mvp_e2e", "fault_injection", "recovery", "rollback")
+            $implementedSections = @($sectionNames | Where-Object {
+                $sectionName = $_
+                $contract.$sectionName.status -ne "NOT_IMPLEMENTED"
+            })
+            if ($contract.implementation_status -ne "NOT_IMPLEMENTED" -or $null -ne $contract.compose_file -or $implementedSections.Count -ne 0) {
+                Add-Failure "SOURCE_RUNTIME_DIRECTORY_PRESENT: $contractRelativePath"
+            }
+        }
+        catch {
+            Add-Failure "SOURCE_RUNTIME_DIRECTORY_PRESENT: $contractRelativePath"
+        }
     }
 }
 

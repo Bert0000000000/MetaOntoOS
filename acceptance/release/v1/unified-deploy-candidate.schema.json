@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MetaPlatform unified deployment final candidate",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "candidates"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "candidates": {
+      "type": "array",
+      "maxItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/candidate" }
+    }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "immutableReference": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "digestMap": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/sha256" }
+    },
+    "imageDigestMap": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "decision", "approval_ref", "candidate_digest"],
+      "properties": {
+        "role": { "enum": ["product", "architecture", "security", "data", "operations", "release"] },
+        "decision": { "const": "APPROVED" },
+        "approval_ref": { "$ref": "#/$defs/immutableReference" },
+        "candidate_digest": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidate_id", "goal_id", "status", "candidate_commit", "image_digests", "schema_head", "interface_digests", "config_digests", "compose_digest", "candidate_digest", "approvals", "issued_at"],
+      "properties": {
+        "candidate_id": { "type": "string", "pattern": "^UNIFIED-DEPLOY-CANDIDATE-[A-Z0-9-]+$" },
+        "goal_id": { "const": "GOAL-UNIFIED-DEPLOY" },
+        "status": { "const": "FINAL" },
+        "candidate_commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "image_digests": { "$ref": "#/$defs/imageDigestMap" },
+        "schema_head": { "type": "string", "minLength": 1 },
+        "interface_digests": { "$ref": "#/$defs/digestMap" },
+        "config_digests": { "$ref": "#/$defs/digestMap" },
+        "compose_digest": { "$ref": "#/$defs/sha256" },
+        "candidate_digest": { "$ref": "#/$defs/sha256" },
+        "approvals": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": { "$ref": "#/$defs/approval" },
+          "allOf": [
+            { "contains": { "properties": { "role": { "const": "product" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "role": { "const": "architecture" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "role": { "const": "security" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "role": { "const": "data" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "role": { "const": "operations" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "role": { "const": "release" } } }, "minContains": 1, "maxContains": 1 }
+          ]
+        },
+        "issued_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}
