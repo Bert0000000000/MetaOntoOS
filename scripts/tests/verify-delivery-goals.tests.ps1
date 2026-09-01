@@ -59,6 +59,25 @@ function New-ReceiptsFixture {
     }
 }
 
+function New-UnifiedDeployCandidate {
+    param([Parameter(Mandatory)] [string[]] $Roles)
+
+    $approvals = foreach ($role in $Roles) {
+        [ordered]@{ role = $role; approval_ref = "APPROVAL-$role" }
+    }
+    return [ordered]@{
+        candidate_id = "UNIFIED-DEPLOY-CANDIDATE-TEST"
+        goal_id = "GOAL-UNIFIED-DEPLOY"
+        candidate_commit = ("0" * 40)
+        image_digests = [ordered]@{ platform = "sha256:$('0' * 64)" }
+        schema_head = "0014_deployment_operations_v1"
+        interface_digests = [ordered]@{ "IF-REST-CORE" = ("0" * 64) }
+        config_digests = [ordered]@{ platform = ("0" * 64) }
+        compose_digest = ("0" * 64)
+        approvals = @($approvals)
+    }
+}
+
 function Remove-Goal {
     param([Parameter(Mandatory)] $Root, [Parameter(Mandatory)] [string] $GoalId)
     $Root.goals = @($Root.goals | Where-Object goal_id -ne $GoalId)
@@ -92,6 +111,8 @@ function Test-GoalFixture {
     if ($sprintGoals.Count -ne 21) { $failures.Add("DELIVERY_SPRINT_GOAL_COUNT_INVALID") }
     if ($unifiedGoals.Count -ne 1) { $failures.Add("DELIVERY_UNIFIED_DEPLOY_GOAL_COUNT_INVALID") }
 
+    $duplicateGoalId = @($Goals.goals | Group-Object { $_.goal_id } | Where-Object Count -gt 1)
+    if ($duplicateGoalId.Count -gt 0) { $failures.Add("DELIVERY_GOAL_ID_DUPLICATE") }
     $duplicateSprint = @($sprintGoals | Group-Object { $_.sprint_id } | Where-Object Count -gt 1)
     if ($duplicateSprint.Count -gt 0) { $failures.Add("DELIVERY_GOAL_SOURCE_DUPLICATE") }
     foreach ($goal in $sprintGoals) {
@@ -156,6 +177,12 @@ $validCodes = @(Test-GoalFixture -Goals (New-GoalFixture) -Receipts (New-Receipt
 if ($validCodes.Count -ne 0) { throw "ASSERTION_FAILED: valid goal fixture should pass actual=$($validCodes -join ',')" }
 $script:assertions++
 
+$approvedCandidateReceipts = New-ReceiptsFixture
+$approvedCandidateReceipts.unified_deploy_candidates = @((New-UnifiedDeployCandidate -Roles @("product", "architecture", "security", "data", "operations", "release")))
+$approvedCandidateCodes = @(Test-GoalFixture -Goals (New-GoalFixture) -Receipts $approvedCandidateReceipts -GoalSchemaPath $goalSchemaPath -ReceiptsSchemaPath $receiptSchemaPath)
+if ($approvedCandidateCodes.Count -ne 0) { throw "ASSERTION_FAILED: one approval from every required role must validate actual=$($approvedCandidateCodes -join ',')" }
+$script:assertions++
+
 Assert-GoalFailure -Name "unknown goal field" -Expected "DELIVERY_GOAL_SCHEMA_INVALID" -GoalSchemaPath $goalSchemaPath -ReceiptsSchemaPath $receiptSchemaPath -Mutate {
     param($root, $receipts)
     $root.goals[0].unexpected_contract_drift = $true
@@ -168,6 +195,11 @@ Assert-GoalFailure -Name "duplicate source Sprint" -Expected "DELIVERY_GOAL_SOUR
     param($root, $receipts)
     ($root.goals | Where-Object goal_id -eq "GOAL-SPRINT-6.3").sprint_id = "SPRINT-6.2"
 }
+Assert-GoalFailure -Name "duplicate goal ID" -Expected "DELIVERY_GOAL_ID_DUPLICATE" -GoalSchemaPath $goalSchemaPath -ReceiptsSchemaPath $receiptSchemaPath -Mutate {
+    param($root, $receipts)
+    $duplicate = New-Goal -GoalId "GOAL-SPRINT-6.3" -Kind "SPRINT" -ParentGoalId "GOAL-PI-6" -PiId "PI-6" -SprintId "SPRINT-6.2"
+    $root.goals = @($root.goals) + @($duplicate)
+}
 Assert-GoalFailure -Name "non-PI parent" -Expected "DELIVERY_GOAL_PARENT_MISMATCH" -GoalSchemaPath $goalSchemaPath -ReceiptsSchemaPath $receiptSchemaPath -Mutate {
     param($root, $receipts)
     ($root.goals | Where-Object goal_id -eq "GOAL-SPRINT-2.1").parent_goal_id = "GOAL-SPRINT-2.2"
@@ -179,6 +211,10 @@ Assert-GoalFailure -Name "deliverable without receipt" -Expected "DELIVERABLE_RE
 Assert-GoalFailure -Name "unified-deploy source reference" -Expected "DELIVERY_UNIFIED_DEPLOY_SOURCE_INVALID" -GoalSchemaPath $goalSchemaPath -ReceiptsSchemaPath $receiptSchemaPath -Mutate {
     param($root, $receipts)
     ($root.goals | Where-Object goal_id -eq "GOAL-UNIFIED-DEPLOY").pi_id = "PI-6"
+}
+Assert-GoalFailure -Name "duplicate unified-deploy approval role" -Expected "DELIVERY_RECEIPT_SCHEMA_INVALID" -GoalSchemaPath $goalSchemaPath -ReceiptsSchemaPath $receiptSchemaPath -Mutate {
+    param($root, $receipts)
+    $receipts.unified_deploy_candidates = @((New-UnifiedDeployCandidate -Roles @("product", "product", "product", "product", "product", "product")))
 }
 
 Write-Host "DELIVERY_GOAL_SCHEMA_TESTS_PASS assertions=$script:assertions"

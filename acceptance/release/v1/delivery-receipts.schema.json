@@ -50,7 +50,20 @@
         "interface_digests": { "type": "object", "minProperties": 1, "patternProperties": { "^IF-[A-Z0-9-]+$": { "type": "string", "pattern": "^[0-9a-f]{64}$" } }, "additionalProperties": false },
         "config_digests": { "type": "object", "minProperties": 1, "patternProperties": { ".+": { "type": "string", "pattern": "^[0-9a-f]{64}$" } }, "additionalProperties": false },
         "compose_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-        "approvals": { "type": "array", "minItems": 6, "maxItems": 6, "items": { "$ref": "#/$defs/approvalReference" } }
+        "approvals": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": { "$ref": "#/$defs/approvalReference" },
+          "allOf": [
+            { "contains": { "properties": { "role": { "const": "product" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "role": { "const": "architecture" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "role": { "const": "security" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "role": { "const": "data" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "role": { "const": "operations" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "role": { "const": "release" } } }, "minContains": 1, "maxContains": 1 }
+          ]
+        }
       }
     },
     "unifiedDeployReceipt": {
