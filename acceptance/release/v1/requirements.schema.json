@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MetaPlatform first-release requirements",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "modules",
+    "mvps",
+    "hosts",
+    "topologies",
+    "required_extensions",
+    "host_topology_evidence",
+    "requirements"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "modules": {
+      "minItems": 15,
+      "maxItems": 15,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "mvps": {
+      "minItems": 4,
+      "maxItems": 4,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "hosts": {
+      "minItems": 4,
+      "maxItems": 4,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "topologies": {
+      "minItems": 3,
+      "maxItems": 3,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "required_extensions": {
+      "minItems": 4,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "host_topology_evidence": {
+      "minItems": 12,
+      "maxItems": 12,
+      "type": "array"
+    },
+    "requirements": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "additionalProperties": true,
+        "required": [
+          "id",
+          "module",
+          "object",
+          "operation",
+          "surfaces",
+          "pi",
+          "sprint",
+          "story",
+          "interface_ids",
+          "test_evidence",
+          "gate",
+          "recovery",
+          "rollback",
+          "approver_role",
+          "frontend_required"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

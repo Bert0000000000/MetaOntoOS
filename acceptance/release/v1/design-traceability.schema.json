@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MetaPlatform frontend design traceability",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "designs"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "designs": {
+      "items": {
+        "additionalProperties": false,
+        "required": [
+          "requirement_id",
+          "sprint_id",
+          "role",
+          "journey_id",
+          "screen_or_surface_id",
+          "object_states",
+          "interface_ids",
+          "authorization_states",
+          "experience_states",
+          "responsive_and_accessibility_checks",
+          "prototype_path",
+          "prototype_digest",
+          "design_approver",
+          "implementation_tests"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    }
+  }
+}

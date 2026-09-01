@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MetaPlatform sprint board",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "pis",
+    "sprints"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "pis": {
+      "minItems": 7,
+      "maxItems": 7,
+      "type": "array"
+    },
+    "sprints": {
+      "minItems": 21,
+      "maxItems": 21,
+      "type": "array"
+    }
+  }
+}

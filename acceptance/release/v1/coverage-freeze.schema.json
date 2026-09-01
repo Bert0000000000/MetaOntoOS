@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MetaPlatform coverage freeze",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "status",
+    "git_commit",
+    "freeze_inputs",
+    "input_digests",
+    "aggregate_digest",
+    "approvals",
+    "reason"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "status": {
+      "enum": [
+        "DRAFT",
+        "FAILED",
+        "FROZEN"
+      ]
+    },
+    "git_commit": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "freeze_inputs": {
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "input_digests": {
+      "type": "object"
+    },
+    "aggregate_digest": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "approvals": {
+      "type": "array"
+    },
+    "reason": {
+      "minLength": 1,
+      "type": "string"
+    }
+  }
+}

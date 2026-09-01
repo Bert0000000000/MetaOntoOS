@@ -1,0 +1,628 @@
+{
+  "schema_version": "1.0",
+  "interfaces": [
+    {
+      "id": "IF-REST-M01-LIFECYCLE",
+      "surface": "REST",
+      "provider": "module-M01-service",
+      "consumers": [
+        "module-M01-ui",
+        "authorized-hosts"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "OpenAPI content digest",
+      "authorization": "tenant, human subject, employee subject, OpenFGA, OPA, RLS",
+      "compatibility": "additive then deprecate",
+      "deprecation": "two compatible releases and consumer evidence",
+      "contract_test": "contract/m01",
+      "e2e": "e2e/m01",
+      "rollback": "serve previous compatible version"
+    },
+    {
+      "id": "IF-UI-M01-WORKBENCH",
+      "surface": "UI",
+      "provider": "module-M01-frontend",
+      "consumers": [
+        "authorized browser users"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "route and state contract digest",
+      "authorization": "authorized projection plus service-side reauthorization",
+      "compatibility": "state and route compatible",
+      "deprecation": "redirect plus usage observation",
+      "contract_test": "ui-contract/m01",
+      "e2e": "ui-e2e/m01",
+      "rollback": "restore previous signed frontend assets"
+    },
+    {
+      "id": "IF-REST-M02-LIFECYCLE",
+      "surface": "REST",
+      "provider": "module-M02-service",
+      "consumers": [
+        "module-M02-ui",
+        "authorized-hosts"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "OpenAPI content digest",
+      "authorization": "tenant, human subject, employee subject, OpenFGA, OPA, RLS",
+      "compatibility": "additive then deprecate",
+      "deprecation": "two compatible releases and consumer evidence",
+      "contract_test": "contract/m02",
+      "e2e": "e2e/m02",
+      "rollback": "serve previous compatible version"
+    },
+    {
+      "id": "IF-UI-M02-WORKBENCH",
+      "surface": "UI",
+      "provider": "module-M02-frontend",
+      "consumers": [
+        "authorized browser users"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "route and state contract digest",
+      "authorization": "authorized projection plus service-side reauthorization",
+      "compatibility": "state and route compatible",
+      "deprecation": "redirect plus usage observation",
+      "contract_test": "ui-contract/m02",
+      "e2e": "ui-e2e/m02",
+      "rollback": "restore previous signed frontend assets"
+    },
+    {
+      "id": "IF-REST-M03-LIFECYCLE",
+      "surface": "REST",
+      "provider": "module-M03-service",
+      "consumers": [
+        "module-M03-ui",
+        "authorized-hosts"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "OpenAPI content digest",
+      "authorization": "tenant, human subject, employee subject, OpenFGA, OPA, RLS",
+      "compatibility": "additive then deprecate",
+      "deprecation": "two compatible releases and consumer evidence",
+      "contract_test": "contract/m03",
+      "e2e": "e2e/m03",
+      "rollback": "serve previous compatible version"
+    },
+    {
+      "id": "IF-UI-M03-WORKBENCH",
+      "surface": "UI",
+      "provider": "module-M03-frontend",
+      "consumers": [
+        "authorized browser users"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "route and state contract digest",
+      "authorization": "authorized projection plus service-side reauthorization",
+      "compatibility": "state and route compatible",
+      "deprecation": "redirect plus usage observation",
+      "contract_test": "ui-contract/m03",
+      "e2e": "ui-e2e/m03",
+      "rollback": "restore previous signed frontend assets"
+    },
+    {
+      "id": "IF-REST-M04-LIFECYCLE",
+      "surface": "REST",
+      "provider": "module-M04-service",
+      "consumers": [
+        "module-M04-ui",
+        "authorized-hosts"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "OpenAPI content digest",
+      "authorization": "tenant, human subject, employee subject, OpenFGA, OPA, RLS",
+      "compatibility": "additive then deprecate",
+      "deprecation": "two compatible releases and consumer evidence",
+      "contract_test": "contract/m04",
+      "e2e": "e2e/m04",
+      "rollback": "serve previous compatible version"
+    },
+    {
+      "id": "IF-UI-M04-WORKBENCH",
+      "surface": "UI",
+      "provider": "module-M04-frontend",
+      "consumers": [
+        "authorized browser users"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "route and state contract digest",
+      "authorization": "authorized projection plus service-side reauthorization",
+      "compatibility": "state and route compatible",
+      "deprecation": "redirect plus usage observation",
+      "contract_test": "ui-contract/m04",
+      "e2e": "ui-e2e/m04",
+      "rollback": "restore previous signed frontend assets"
+    },
+    {
+      "id": "IF-REST-M05-LIFECYCLE",
+      "surface": "REST",
+      "provider": "module-M05-service",
+      "consumers": [
+        "module-M05-ui",
+        "authorized-hosts"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "OpenAPI content digest",
+      "authorization": "tenant, human subject, employee subject, OpenFGA, OPA, RLS",
+      "compatibility": "additive then deprecate",
+      "deprecation": "two compatible releases and consumer evidence",
+      "contract_test": "contract/m05",
+      "e2e": "e2e/m05",
+      "rollback": "serve previous compatible version"
+    },
+    {
+      "id": "IF-UI-M05-WORKBENCH",
+      "surface": "UI",
+      "provider": "module-M05-frontend",
+      "consumers": [
+        "authorized browser users"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "route and state contract digest",
+      "authorization": "authorized projection plus service-side reauthorization",
+      "compatibility": "state and route compatible",
+      "deprecation": "redirect plus usage observation",
+      "contract_test": "ui-contract/m05",
+      "e2e": "ui-e2e/m05",
+      "rollback": "restore previous signed frontend assets"
+    },
+    {
+      "id": "IF-REST-M06-LIFECYCLE",
+      "surface": "REST",
+      "provider": "module-M06-service",
+      "consumers": [
+        "module-M06-ui",
+        "authorized-hosts"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "OpenAPI content digest",
+      "authorization": "tenant, human subject, employee subject, OpenFGA, OPA, RLS",
+      "compatibility": "additive then deprecate",
+      "deprecation": "two compatible releases and consumer evidence",
+      "contract_test": "contract/m06",
+      "e2e": "e2e/m06",
+      "rollback": "serve previous compatible version"
+    },
+    {
+      "id": "IF-UI-M06-WORKBENCH",
+      "surface": "UI",
+      "provider": "module-M06-frontend",
+      "consumers": [
+        "authorized browser users"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "route and state contract digest",
+      "authorization": "authorized projection plus service-side reauthorization",
+      "compatibility": "state and route compatible",
+      "deprecation": "redirect plus usage observation",
+      "contract_test": "ui-contract/m06",
+      "e2e": "ui-e2e/m06",
+      "rollback": "restore previous signed frontend assets"
+    },
+    {
+      "id": "IF-REST-M07-LIFECYCLE",
+      "surface": "REST",
+      "provider": "module-M07-service",
+      "consumers": [
+        "module-M07-ui",
+        "authorized-hosts"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "OpenAPI content digest",
+      "authorization": "tenant, human subject, employee subject, OpenFGA, OPA, RLS",
+      "compatibility": "additive then deprecate",
+      "deprecation": "two compatible releases and consumer evidence",
+      "contract_test": "contract/m07",
+      "e2e": "e2e/m07",
+      "rollback": "serve previous compatible version"
+    },
+    {
+      "id": "IF-UI-M07-WORKBENCH",
+      "surface": "UI",
+      "provider": "module-M07-frontend",
+      "consumers": [
+        "authorized browser users"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "route and state contract digest",
+      "authorization": "authorized projection plus service-side reauthorization",
+      "compatibility": "state and route compatible",
+      "deprecation": "redirect plus usage observation",
+      "contract_test": "ui-contract/m07",
+      "e2e": "ui-e2e/m07",
+      "rollback": "restore previous signed frontend assets"
+    },
+    {
+      "id": "IF-REST-M08-LIFECYCLE",
+      "surface": "REST",
+      "provider": "module-M08-service",
+      "consumers": [
+        "module-M08-ui",
+        "authorized-hosts"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "OpenAPI content digest",
+      "authorization": "tenant, human subject, employee subject, OpenFGA, OPA, RLS",
+      "compatibility": "additive then deprecate",
+      "deprecation": "two compatible releases and consumer evidence",
+      "contract_test": "contract/m08",
+      "e2e": "e2e/m08",
+      "rollback": "serve previous compatible version"
+    },
+    {
+      "id": "IF-UI-M08-WORKBENCH",
+      "surface": "UI",
+      "provider": "module-M08-frontend",
+      "consumers": [
+        "authorized browser users"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "route and state contract digest",
+      "authorization": "authorized projection plus service-side reauthorization",
+      "compatibility": "state and route compatible",
+      "deprecation": "redirect plus usage observation",
+      "contract_test": "ui-contract/m08",
+      "e2e": "ui-e2e/m08",
+      "rollback": "restore previous signed frontend assets"
+    },
+    {
+      "id": "IF-REST-M09-LIFECYCLE",
+      "surface": "REST",
+      "provider": "module-M09-service",
+      "consumers": [
+        "module-M09-ui",
+        "authorized-hosts"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "OpenAPI content digest",
+      "authorization": "tenant, human subject, employee subject, OpenFGA, OPA, RLS",
+      "compatibility": "additive then deprecate",
+      "deprecation": "two compatible releases and consumer evidence",
+      "contract_test": "contract/m09",
+      "e2e": "e2e/m09",
+      "rollback": "serve previous compatible version"
+    },
+    {
+      "id": "IF-UI-M09-WORKBENCH",
+      "surface": "UI",
+      "provider": "module-M09-frontend",
+      "consumers": [
+        "authorized browser users"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "route and state contract digest",
+      "authorization": "authorized projection plus service-side reauthorization",
+      "compatibility": "state and route compatible",
+      "deprecation": "redirect plus usage observation",
+      "contract_test": "ui-contract/m09",
+      "e2e": "ui-e2e/m09",
+      "rollback": "restore previous signed frontend assets"
+    },
+    {
+      "id": "IF-REST-M10-LIFECYCLE",
+      "surface": "REST",
+      "provider": "module-M10-service",
+      "consumers": [
+        "module-M10-ui",
+        "authorized-hosts"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "OpenAPI content digest",
+      "authorization": "tenant, human subject, employee subject, OpenFGA, OPA, RLS",
+      "compatibility": "additive then deprecate",
+      "deprecation": "two compatible releases and consumer evidence",
+      "contract_test": "contract/m10",
+      "e2e": "e2e/m10",
+      "rollback": "serve previous compatible version"
+    },
+    {
+      "id": "IF-UI-M10-WORKBENCH",
+      "surface": "UI",
+      "provider": "module-M10-frontend",
+      "consumers": [
+        "authorized browser users"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "route and state contract digest",
+      "authorization": "authorized projection plus service-side reauthorization",
+      "compatibility": "state and route compatible",
+      "deprecation": "redirect plus usage observation",
+      "contract_test": "ui-contract/m10",
+      "e2e": "ui-e2e/m10",
+      "rollback": "restore previous signed frontend assets"
+    },
+    {
+      "id": "IF-REST-M11-LIFECYCLE",
+      "surface": "REST",
+      "provider": "module-M11-service",
+      "consumers": [
+        "module-M11-ui",
+        "authorized-hosts"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "OpenAPI content digest",
+      "authorization": "tenant, human subject, employee subject, OpenFGA, OPA, RLS",
+      "compatibility": "additive then deprecate",
+      "deprecation": "two compatible releases and consumer evidence",
+      "contract_test": "contract/m11",
+      "e2e": "e2e/m11",
+      "rollback": "serve previous compatible version"
+    },
+    {
+      "id": "IF-UI-M11-WORKBENCH",
+      "surface": "UI",
+      "provider": "module-M11-frontend",
+      "consumers": [
+        "authorized browser users"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "route and state contract digest",
+      "authorization": "authorized projection plus service-side reauthorization",
+      "compatibility": "state and route compatible",
+      "deprecation": "redirect plus usage observation",
+      "contract_test": "ui-contract/m11",
+      "e2e": "ui-e2e/m11",
+      "rollback": "restore previous signed frontend assets"
+    },
+    {
+      "id": "IF-REST-M12-LIFECYCLE",
+      "surface": "REST",
+      "provider": "module-M12-service",
+      "consumers": [
+        "module-M12-ui",
+        "authorized-hosts"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "OpenAPI content digest",
+      "authorization": "tenant, human subject, employee subject, OpenFGA, OPA, RLS",
+      "compatibility": "additive then deprecate",
+      "deprecation": "two compatible releases and consumer evidence",
+      "contract_test": "contract/m12",
+      "e2e": "e2e/m12",
+      "rollback": "serve previous compatible version"
+    },
+    {
+      "id": "IF-UI-M12-WORKBENCH",
+      "surface": "UI",
+      "provider": "module-M12-frontend",
+      "consumers": [
+        "authorized browser users"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "route and state contract digest",
+      "authorization": "authorized projection plus service-side reauthorization",
+      "compatibility": "state and route compatible",
+      "deprecation": "redirect plus usage observation",
+      "contract_test": "ui-contract/m12",
+      "e2e": "ui-e2e/m12",
+      "rollback": "restore previous signed frontend assets"
+    },
+    {
+      "id": "IF-REST-M13-LIFECYCLE",
+      "surface": "REST",
+      "provider": "module-M13-service",
+      "consumers": [
+        "module-M13-ui",
+        "authorized-hosts"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "OpenAPI content digest",
+      "authorization": "tenant, human subject, employee subject, OpenFGA, OPA, RLS",
+      "compatibility": "additive then deprecate",
+      "deprecation": "two compatible releases and consumer evidence",
+      "contract_test": "contract/m13",
+      "e2e": "e2e/m13",
+      "rollback": "serve previous compatible version"
+    },
+    {
+      "id": "IF-UI-M13-WORKBENCH",
+      "surface": "UI",
+      "provider": "module-M13-frontend",
+      "consumers": [
+        "authorized browser users"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "route and state contract digest",
+      "authorization": "authorized projection plus service-side reauthorization",
+      "compatibility": "state and route compatible",
+      "deprecation": "redirect plus usage observation",
+      "contract_test": "ui-contract/m13",
+      "e2e": "ui-e2e/m13",
+      "rollback": "restore previous signed frontend assets"
+    },
+    {
+      "id": "IF-REST-M14-LIFECYCLE",
+      "surface": "REST",
+      "provider": "module-M14-service",
+      "consumers": [
+        "module-M14-ui",
+        "authorized-hosts"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "OpenAPI content digest",
+      "authorization": "tenant, human subject, employee subject, OpenFGA, OPA, RLS",
+      "compatibility": "additive then deprecate",
+      "deprecation": "two compatible releases and consumer evidence",
+      "contract_test": "contract/m14",
+      "e2e": "e2e/m14",
+      "rollback": "serve previous compatible version"
+    },
+    {
+      "id": "IF-UI-M14-WORKBENCH",
+      "surface": "UI",
+      "provider": "module-M14-frontend",
+      "consumers": [
+        "authorized browser users"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "route and state contract digest",
+      "authorization": "authorized projection plus service-side reauthorization",
+      "compatibility": "state and route compatible",
+      "deprecation": "redirect plus usage observation",
+      "contract_test": "ui-contract/m14",
+      "e2e": "ui-e2e/m14",
+      "rollback": "restore previous signed frontend assets"
+    },
+    {
+      "id": "IF-REST-M15-LIFECYCLE",
+      "surface": "REST",
+      "provider": "module-M15-service",
+      "consumers": [
+        "module-M15-ui",
+        "authorized-hosts"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "OpenAPI content digest",
+      "authorization": "tenant, human subject, employee subject, OpenFGA, OPA, RLS",
+      "compatibility": "additive then deprecate",
+      "deprecation": "two compatible releases and consumer evidence",
+      "contract_test": "contract/m15",
+      "e2e": "e2e/m15",
+      "rollback": "serve previous compatible version"
+    },
+    {
+      "id": "IF-UI-M15-WORKBENCH",
+      "surface": "UI",
+      "provider": "module-M15-frontend",
+      "consumers": [
+        "authorized browser users"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "route and state contract digest",
+      "authorization": "authorized projection plus service-side reauthorization",
+      "compatibility": "state and route compatible",
+      "deprecation": "redirect plus usage observation",
+      "contract_test": "ui-contract/m15",
+      "e2e": "ui-e2e/m15",
+      "rollback": "restore previous signed frontend assets"
+    },
+    {
+      "id": "IF-UI-CROSS-EXPERIENCE",
+      "surface": "UI",
+      "provider": "frontend-experience",
+      "consumers": [
+        "authorized users"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "machine contract content digest",
+      "authorization": "tenant and dual-subject policy with failure close",
+      "compatibility": "versioned additive evolution",
+      "deprecation": "consumer migration evidence before removal",
+      "contract_test": "contract/if-ui-cross-experience",
+      "e2e": "e2e/if-ui-cross-experience",
+      "rollback": "restore previous compatible provider"
+    },
+    {
+      "id": "IF-REST-CROSS-PACKAGE",
+      "surface": "REST",
+      "provider": "package-control",
+      "consumers": [
+        "release services"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "machine contract content digest",
+      "authorization": "tenant and dual-subject policy with failure close",
+      "compatibility": "versioned additive evolution",
+      "deprecation": "consumer migration evidence before removal",
+      "contract_test": "contract/if-rest-cross-package",
+      "e2e": "e2e/if-rest-cross-package",
+      "rollback": "restore previous compatible provider"
+    },
+    {
+      "id": "IF-REST-MVP-BUSINESS",
+      "surface": "REST",
+      "provider": "business-services",
+      "consumers": [
+        "MVP frontend"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "machine contract content digest",
+      "authorization": "tenant and dual-subject policy with failure close",
+      "compatibility": "versioned additive evolution",
+      "deprecation": "consumer migration evidence before removal",
+      "contract_test": "contract/if-rest-mvp-business",
+      "e2e": "e2e/if-rest-mvp-business",
+      "rollback": "restore previous compatible provider"
+    },
+    {
+      "id": "IF-UI-MVP-JOURNEY",
+      "surface": "UI",
+      "provider": "MVP frontend",
+      "consumers": [
+        "business users"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "machine contract content digest",
+      "authorization": "tenant and dual-subject policy with failure close",
+      "compatibility": "versioned additive evolution",
+      "deprecation": "consumer migration evidence before removal",
+      "contract_test": "contract/if-ui-mvp-journey",
+      "e2e": "e2e/if-ui-mvp-journey",
+      "rollback": "restore previous compatible provider"
+    },
+    {
+      "id": "IF-MCP-M08-CAPABILITY",
+      "surface": "MCP",
+      "provider": "MCP gateway",
+      "consumers": [
+        "employees and applications"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "machine contract content digest",
+      "authorization": "tenant and dual-subject policy with failure close",
+      "compatibility": "versioned additive evolution",
+      "deprecation": "consumer migration evidence before removal",
+      "contract_test": "contract/if-mcp-m08-capability",
+      "e2e": "e2e/if-mcp-m08-capability",
+      "rollback": "restore previous compatible provider"
+    },
+    {
+      "id": "IF-A2A-M05-EMPLOYEE-DISPATCH",
+      "surface": "A2A",
+      "provider": "Employee Runtime",
+      "consumers": [
+        "authorized employees"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "machine contract content digest",
+      "authorization": "tenant and dual-subject policy with failure close",
+      "compatibility": "versioned additive evolution",
+      "deprecation": "consumer migration evidence before removal",
+      "contract_test": "contract/if-a2a-m05-employee-dispatch",
+      "e2e": "e2e/if-a2a-m05-employee-dispatch",
+      "rollback": "restore previous compatible provider"
+    },
+    {
+      "id": "IF-EVENT-M02-RUNTIME",
+      "surface": "EVENT",
+      "provider": "Employee Runtime",
+      "consumers": [
+        "domain consumers"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "machine contract content digest",
+      "authorization": "tenant and dual-subject policy with failure close",
+      "compatibility": "versioned additive evolution",
+      "deprecation": "consumer migration evidence before removal",
+      "contract_test": "contract/if-event-m02-runtime",
+      "e2e": "e2e/if-event-m02-runtime",
+      "rollback": "restore previous compatible provider"
+    },
+    {
+      "id": "IF-HOST-M14-CONNECTOR",
+      "surface": "HOST",
+      "provider": "MetaPlatform Connector",
+      "consumers": [
+        "supported hosts"
+      ],
+      "schema_version": "v1",
+      "digest_strategy": "machine contract content digest",
+      "authorization": "tenant and dual-subject policy with failure close",
+      "compatibility": "versioned additive evolution",
+      "deprecation": "consumer migration evidence before removal",
+      "contract_test": "contract/if-host-m14-connector",
+      "e2e": "e2e/if-host-m14-connector",
+      "rollback": "restore previous compatible provider"
+    }
+  ]
+}

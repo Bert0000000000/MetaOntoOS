@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MetaPlatform canonical migration chain",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "single_head",
+    "migrations"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "single_head": {
+      "const": "0014_deployment_operations_v1"
+    },
+    "migrations": {
+      "minItems": 14,
+      "maxItems": 14,
+      "type": "array",
+      "items": {
+        "additionalProperties": false,
+        "required": [
+          "revision",
+          "down_revision",
+          "owner_story",
+          "pi",
+          "rollback",
+          "replay",
+          "compatibility",
+          "evidence_slots"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

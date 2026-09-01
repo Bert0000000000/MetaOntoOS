@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "status": "DRAFT",
+  "git_commit": null,
+  "freeze_inputs": [
+    "requirements.yaml",
+    "interface-registry.yaml",
+    "ownership-matrix.yaml",
+    "migration-chain.yaml",
+    "sprint-board.yaml",
+    "design-traceability.yaml"
+  ],
+  "input_digests": {},
+  "aggregate_digest": null,
+  "approvals": [],
+  "reason": "Technical validation, design approval, and role approvals are pending; planning scope is not frozen."
+}

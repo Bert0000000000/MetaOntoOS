@@ -1,0 +1,202 @@
+{
+  "schema_version": "1.0",
+  "single_head": "0014_deployment_operations_v1",
+  "migrations": [
+    {
+      "revision": "0001_platform_foundation",
+      "down_revision": "base",
+      "owner_story": "STORY-0.2-01",
+      "pi": "PI-0",
+      "rollback": "signed downgrade or compensating migration",
+      "replay": "idempotent with reconciliation",
+      "compatibility": "expand-migrate-contract",
+      "evidence_slots": [
+        "Cloud",
+        "Connected Private",
+        "Disconnected Cell"
+      ]
+    },
+    {
+      "revision": "0002_control_plane_v1",
+      "down_revision": "0001_platform_foundation",
+      "owner_story": "STORY-1.2-01",
+      "pi": "PI-1",
+      "rollback": "signed downgrade or compensating migration",
+      "replay": "idempotent with reconciliation",
+      "compatibility": "expand-migrate-contract",
+      "evidence_slots": [
+        "Cloud",
+        "Connected Private",
+        "Disconnected Cell"
+      ]
+    },
+    {
+      "revision": "0003_runtime_employee_artifact_core_v1",
+      "down_revision": "0002_control_plane_v1",
+      "owner_story": "STORY-1.2-01",
+      "pi": "PI-1",
+      "rollback": "signed downgrade or compensating migration",
+      "replay": "idempotent with reconciliation",
+      "compatibility": "expand-migrate-contract",
+      "evidence_slots": [
+        "Cloud",
+        "Connected Private",
+        "Disconnected Cell"
+      ]
+    },
+    {
+      "revision": "0004_order_insight_action_v1",
+      "down_revision": "0003_runtime_employee_artifact_core_v1",
+      "owner_story": "STORY-1.2-01",
+      "pi": "PI-1",
+      "rollback": "signed downgrade or compensating migration",
+      "replay": "idempotent with reconciliation",
+      "compatibility": "expand-migrate-contract",
+      "evidence_slots": [
+        "Cloud",
+        "Connected Private",
+        "Disconnected Cell"
+      ]
+    },
+    {
+      "revision": "0005_application_output_v1",
+      "down_revision": "0004_order_insight_action_v1",
+      "owner_story": "STORY-2.1-01",
+      "pi": "PI-2",
+      "rollback": "signed downgrade or compensating migration",
+      "replay": "idempotent with reconciliation",
+      "compatibility": "expand-migrate-contract",
+      "evidence_slots": [
+        "Cloud",
+        "Connected Private",
+        "Disconnected Cell"
+      ]
+    },
+    {
+      "revision": "0006_skill_mcp_catalog_v1",
+      "down_revision": "0005_application_output_v1",
+      "owner_story": "STORY-2.1-01",
+      "pi": "PI-2",
+      "rollback": "signed downgrade or compensating migration",
+      "replay": "idempotent with reconciliation",
+      "compatibility": "expand-migrate-contract",
+      "evidence_slots": [
+        "Cloud",
+        "Connected Private",
+        "Disconnected Cell"
+      ]
+    },
+    {
+      "revision": "0007_contract_review_v1",
+      "down_revision": "0006_skill_mcp_catalog_v1",
+      "owner_story": "STORY-3.1-01",
+      "pi": "PI-3",
+      "rollback": "signed downgrade or compensating migration",
+      "replay": "idempotent with reconciliation",
+      "compatibility": "expand-migrate-contract",
+      "evidence_slots": [
+        "Cloud",
+        "Connected Private",
+        "Disconnected Cell"
+      ]
+    },
+    {
+      "revision": "0008_action_workflow_data_knowledge_v1",
+      "down_revision": "0007_contract_review_v1",
+      "owner_story": "STORY-3.1-01",
+      "pi": "PI-3",
+      "rollback": "signed downgrade or compensating migration",
+      "replay": "idempotent with reconciliation",
+      "compatibility": "expand-migrate-contract",
+      "evidence_slots": [
+        "Cloud",
+        "Connected Private",
+        "Disconnected Cell"
+      ]
+    },
+    {
+      "revision": "0009_ontology_factory_v1",
+      "down_revision": "0008_action_workflow_data_knowledge_v1",
+      "owner_story": "STORY-4.2-01",
+      "pi": "PI-4",
+      "rollback": "signed downgrade or compensating migration",
+      "replay": "idempotent with reconciliation",
+      "compatibility": "expand-migrate-contract",
+      "evidence_slots": [
+        "Cloud",
+        "Connected Private",
+        "Disconnected Cell"
+      ]
+    },
+    {
+      "revision": "0010_ontology_quality_evolution_v1",
+      "down_revision": "0009_ontology_factory_v1",
+      "owner_story": "STORY-4.2-01",
+      "pi": "PI-4",
+      "rollback": "signed downgrade or compensating migration",
+      "replay": "idempotent with reconciliation",
+      "compatibility": "expand-migrate-contract",
+      "evidence_slots": [
+        "Cloud",
+        "Connected Private",
+        "Disconnected Cell"
+      ]
+    },
+    {
+      "revision": "0011_ontology_operations_v1",
+      "down_revision": "0010_ontology_quality_evolution_v1",
+      "owner_story": "STORY-5.1-01",
+      "pi": "PI-5",
+      "rollback": "signed downgrade or compensating migration",
+      "replay": "idempotent with reconciliation",
+      "compatibility": "expand-migrate-contract",
+      "evidence_slots": [
+        "Cloud",
+        "Connected Private",
+        "Disconnected Cell"
+      ]
+    },
+    {
+      "revision": "0012_event_inbox_dlq_v1",
+      "down_revision": "0011_ontology_operations_v1",
+      "owner_story": "STORY-5.1-01",
+      "pi": "PI-5",
+      "rollback": "signed downgrade or compensating migration",
+      "replay": "idempotent with reconciliation",
+      "compatibility": "expand-migrate-contract",
+      "evidence_slots": [
+        "Cloud",
+        "Connected Private",
+        "Disconnected Cell"
+      ]
+    },
+    {
+      "revision": "0013_memory_operations_v1",
+      "down_revision": "0012_event_inbox_dlq_v1",
+      "owner_story": "STORY-5.1-01",
+      "pi": "PI-5",
+      "rollback": "signed downgrade or compensating migration",
+      "replay": "idempotent with reconciliation",
+      "compatibility": "expand-migrate-contract",
+      "evidence_slots": [
+        "Cloud",
+        "Connected Private",
+        "Disconnected Cell"
+      ]
+    },
+    {
+      "revision": "0014_deployment_operations_v1",
+      "down_revision": "0013_memory_operations_v1",
+      "owner_story": "STORY-6.1-01",
+      "pi": "PI-6",
+      "rollback": "signed downgrade or compensating migration",
+      "replay": "idempotent with reconciliation",
+      "compatibility": "expand-migrate-contract",
+      "evidence_slots": [
+        "Cloud",
+        "Connected Private",
+        "Disconnected Cell"
+      ]
+    }
+  ]
+}
