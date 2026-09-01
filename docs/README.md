@@ -55,13 +55,15 @@
 
 ## Machine-verifiable planning
 
-The JSON-compatible YAML and JSON Schema files under `acceptance/release/v1/` are the exact Requirement, Interface, ownership, migration, Sprint, design and freeze records. Validate them with:
+The JSON-compatible YAML and JSON Schema files under `acceptance/release/v1/` are the exact Requirement, Interface, ownership, migration, Sprint, design, Goal Board, delivery-receipt, unified-deployment-candidate and freeze records. Validate the current planning and goal-mode contracts with:
 
 ```powershell
 pwsh -NoProfile -File scripts/verify-release-plan.ps1 -WriteReceipt
 ```
 
-`coverage-freeze.status=FROZEN` means only that the first-release planning scope is complete, approved and digest-bound. It does not mean Feature Done, PI Exit or GA.
+The historical first-release planning freeze is preserved at Git commit `83f982c595f78f8b543c176e6922f9088f801d0e`. The Goal Mode governance change is technically `VALIDATED`, while `coverage-freeze.status=DRAFT` is the explicit candidate that would supersede that historical freeze. It cannot become `FROZEN` until product, architecture, security, data, operations and release approvals bind the same candidate Git commit and aggregate Digest.
+
+`DRAFT`, `VALIDATED`, `FROZEN` and Goal `DELIVERABLE` are planning or delivery-governance states only. None means Feature Done, PI Exit, Docker execution, deployment or GA.
 
 ## Repository governance
 

@@ -4,6 +4,9 @@ param()
 $ErrorActionPreference = "Stop"
 $modulePath = Join-Path $PSScriptRoot "..\lib\ReleasePlan.Validation.psm1"
 Import-Module $modulePath -Force
+$deliveryModulePath = Join-Path $PSScriptRoot "..\lib\DeliveryGoals.Validation.psm1"
+Import-Module $deliveryModulePath -Force
+$projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
 
 $script:assertions = 0
 
@@ -25,7 +28,8 @@ function New-ValidFixture {
     $sprintRoot = Join-Path $iterationRoot "sprints"
     $designRoot = Join-Path $root "docs/superpowers/frontend-design"
     $specRoot = Join-Path $root "docs/superpowers/specs"
-    New-Item -ItemType Directory -Path $releaseRoot, $sprintRoot, $designRoot, $specRoot -Force | Out-Null
+    $planRoot = Join-Path $root "docs/superpowers/plans"
+    New-Item -ItemType Directory -Path $releaseRoot, $sprintRoot, $designRoot, $specRoot, $planRoot -Force | Out-Null
 
     $productSpecLines = [System.Collections.Generic.List[string]]::new()
     for ($module = 1; $module -le 15; $module++) {
@@ -165,10 +169,10 @@ function New-ValidFixture {
     $migrationRecords[13].down_revision = "0013_fixture"
     Write-JsonFile (Join-Path $releaseRoot "migration-chain.yaml") ([ordered]@{ schema_version = "1.0"; migrations = @($migrationRecords) })
 
-    $pis = 0..6 | ForEach-Object { [ordered]@{ id = "PI-$_"; sprint_ids = @("SPRINT-$_.1", "SPRINT-$_.2", "SPRINT-$_.3") } }
+    $pis = 0..6 | ForEach-Object { [ordered]@{ id = "PI-$_"; document = "docs/superpowers/iterations/pi-$_.md"; sprint_ids = @("SPRINT-$_.1", "SPRINT-$_.2", "SPRINT-$_.3") } }
     $sprints = foreach ($pi in 0..6) {
         foreach ($ordinal in 1..3) {
-            [ordered]@{ id = "SPRINT-$pi.$ordinal"; pi = "PI-$pi"; stories = @("STORY-$pi.$ordinal-01"); requirement_ids = @(); interface_ids = @("IF-REST-PLATFORM-CORE"); design_inputs = @(); gate = "GATE-$pi"; demo = "real target demo"; recovery = "tested recovery"; rollback = "tested rollback"; dri_role = "engineering"; approver_role = "product" }
+            [ordered]@{ id = "SPRINT-$pi.$ordinal"; pi = "PI-$pi"; document = "docs/superpowers/iterations/sprints/sprint-$pi.$ordinal.md"; stories = @("STORY-$pi.$ordinal-01"); requirement_ids = @(); interface_ids = @("IF-REST-PLATFORM-CORE"); design_inputs = @(); gate = "GATE-$pi"; demo = "real target demo"; recovery = "tested recovery"; rollback = "tested rollback"; dri_role = "engineering"; approver_role = "product" }
         }
     }
     foreach ($requirement in $requirements) {
@@ -177,28 +181,6 @@ function New-ValidFixture {
     }
     Write-JsonFile (Join-Path $releaseRoot "sprint-board.yaml") ([ordered]@{ schema_version = "1.0"; pis = @($pis); sprints = @($sprints) })
     Write-JsonFile (Join-Path $releaseRoot "design-traceability.yaml") ([ordered]@{ schema_version = "1.0"; designs = @($designRecords) })
-
-    $freezeInputs = @("requirements.yaml", "interface-registry.yaml", "ownership-matrix.yaml", "migration-chain.yaml", "sprint-board.yaml", "design-traceability.yaml")
-    $inputDigests = [ordered]@{}
-    foreach ($input in $freezeInputs) {
-        $inputDigests[$input] = Get-ContentDigest -Path (Join-Path $releaseRoot $input)
-    }
-    Write-JsonFile (Join-Path $releaseRoot "coverage-freeze.yaml") ([ordered]@{
-        schema_version = "1.0"
-        status = "FROZEN"
-        git_commit = "1111111111111111111111111111111111111111"
-        freeze_inputs = $freezeInputs
-        input_digests = $inputDigests
-        aggregate_digest = Get-FreezeAggregateDigest -InputDigests $inputDigests
-        approvals = @(
-            [ordered]@{ role = "product"; decision = "APPROVED"; reviewed_git_commit = "1111111111111111111111111111111111111111"; reviewed_aggregate_digest = (Get-FreezeAggregateDigest -InputDigests $inputDigests) },
-            [ordered]@{ role = "architecture"; decision = "APPROVED"; reviewed_git_commit = "1111111111111111111111111111111111111111"; reviewed_aggregate_digest = (Get-FreezeAggregateDigest -InputDigests $inputDigests) },
-            [ordered]@{ role = "security"; decision = "APPROVED"; reviewed_git_commit = "1111111111111111111111111111111111111111"; reviewed_aggregate_digest = (Get-FreezeAggregateDigest -InputDigests $inputDigests) },
-            [ordered]@{ role = "data"; decision = "APPROVED"; reviewed_git_commit = "1111111111111111111111111111111111111111"; reviewed_aggregate_digest = (Get-FreezeAggregateDigest -InputDigests $inputDigests) },
-            [ordered]@{ role = "operations"; decision = "APPROVED"; reviewed_git_commit = "1111111111111111111111111111111111111111"; reviewed_aggregate_digest = (Get-FreezeAggregateDigest -InputDigests $inputDigests) },
-            [ordered]@{ role = "release"; decision = "APPROVED"; reviewed_git_commit = "1111111111111111111111111111111111111111"; reviewed_aggregate_digest = (Get-FreezeAggregateDigest -InputDigests $inputDigests) }
-        )
-    })
 
     $piSections = @(
         "Objective", "Entry conditions", "Features", "Requirement coverage", "Sprints",
@@ -212,13 +194,87 @@ function New-ValidFixture {
         "Recovery", "Rollback", "Gate inputs", "Demo and business sign-off", "Done evidence", "Carryover"
     )
     foreach ($pi in 0..6) {
-        $piContent = @("# PI-$pi") + @($piSections | ForEach-Object { "## $_`nfixture" })
+        $deliverySemantics = "DELIVERABLE is pre-deployment readiness only; it is not Feature Done, PI Exit, deployment, Docker execution, or GA."
+        $piContent = @("# PI-$pi") + @($piSections | ForEach-Object { "## $_`nfixture" }) + @(
+            "## Delivery goal",
+            "- Goal ID: GOAL-PI-$pi",
+            "- Child Sprint goals: GOAL-SPRINT-$pi.1, GOAL-SPRINT-$pi.2, GOAL-SPRINT-$pi.3",
+            "- PI aggregation: all three child Sprint goals are DELIVERABLE before this PI may become DELIVERABLE.",
+            "- $deliverySemantics",
+            "- Docker execution: deferred to GOAL-UNIFIED-DEPLOY."
+        )
         Set-Content -LiteralPath (Join-Path $iterationRoot "pi-$pi.md") -Value $piContent -Encoding utf8
         foreach ($ordinal in 1..3) {
-            $sprintContent = @("# SPRINT-$pi.$ordinal") + @($sprintSections | ForEach-Object { "## $_`nfixture" })
+            $sprintContent = @("# SPRINT-$pi.$ordinal") + @($sprintSections | ForEach-Object { "## $_`nfixture" }) + @(
+                "## Delivery goal",
+                "- Goal ID: GOAL-SPRINT-$pi.$ordinal",
+                "- Source authority: Requirement Traceability Matrix (acceptance/release/v1/requirements.yaml) and Interface Registry (acceptance/release/v1/interface-registry.yaml); sprint assignment is in acceptance/release/v1/sprint-board.yaml.",
+                "- Evidence required: current implementation, contract/integration/E2E, security, audit, observability, recovery, rollback, and Gate evidence bound by immutable Digest references.",
+                "- Invalidation triggers: source Requirement or Interface changes, evidence expiry or revocation, candidate/Digest drift, failed recovery or rollback, or a Gate failure.",
+                "- $deliverySemantics"
+            )
             Set-Content -LiteralPath (Join-Path $sprintRoot "sprint-$pi.$ordinal.md") -Value $sprintContent -Encoding utf8
         }
     }
+    $governanceLines = @(
+        "- Goal Board authority: acceptance/release/v1/delivery-goals.yaml",
+        "- $deliverySemantics",
+        "- Docker execution is deferred to GOAL-UNIFIED-DEPLOY after all PI goals are DELIVERABLE."
+    )
+    Set-Content -LiteralPath (Join-Path $specRoot "2026-09-01-metaplatform-agile-delivery-operating-model.md") -Value $governanceLines -Encoding utf8
+    Set-Content -LiteralPath (Join-Path $planRoot "2026-09-01-metaplatform-agile-program-delivery.md") -Value $governanceLines -Encoding utf8
+
+    $sourceReleaseRoot = Join-Path $projectRoot "acceptance/release/v1"
+    foreach ($schemaName in @("delivery-goals", "delivery-receipts", "goal-mode-change", "unified-deploy-candidate", "unified-deploy-receipts")) {
+        Copy-Item -LiteralPath (Join-Path $sourceReleaseRoot "$schemaName.schema.json") -Destination (Join-Path $releaseRoot "$schemaName.schema.json")
+    }
+    Write-JsonFile (Join-Path $releaseRoot "delivery-receipts.yaml") ([ordered]@{ schema_version = "1.0"; state_transition_receipts = @(); deliverable_receipts = @(); invalidation_receipts = @(); unified_deploy_candidates = @(); unified_deploy_receipts = @() })
+    Write-JsonFile (Join-Path $releaseRoot "unified-deploy-candidate.yaml") ([ordered]@{ schema_version = "1.0"; candidates = @() })
+    Write-JsonFile (Join-Path $releaseRoot "unified-deploy-receipts.yaml") ([ordered]@{ schema_version = "1.0"; receipts = @() })
+    Write-JsonFile (Join-Path $releaseRoot "goal-mode-change.yaml") ([ordered]@{
+        schema_version = "1.0"
+        change_id = "CHANGE-2026-09-01-GOAL-MODE"
+        scope = "DELIVERY_GOVERNANCE"
+        source_spec = "docs/superpowers/specs/2026-09-01-metaplatform-goal-mode-incremental-delivery-design.md"
+        first_release_scope_changed = $false
+        affected_authority_paths = @("acceptance/release/v1/delivery-goals.yaml")
+        candidate_status = "APPROVED"
+        required_approval_roles = @("product", "architecture", "security", "data", "operations", "release")
+    })
+    New-DeliveryGoalBoard -ProjectRoot $root -OutputPath (Join-Path $releaseRoot "delivery-goals.yaml") | Out-Null
+
+    $composeRoot = Join-Path $root "infra/compose"
+    New-Item -ItemType Directory -Path $composeRoot -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $projectRoot "infra/compose/unified-deploy.contract.yaml") -Destination (Join-Path $composeRoot "unified-deploy.contract.yaml")
+
+    $freezeInputs = @(
+        "requirements.yaml", "interface-registry.yaml", "ownership-matrix.yaml", "migration-chain.yaml", "sprint-board.yaml", "design-traceability.yaml",
+        "delivery-goals.schema.json", "delivery-goals.yaml", "delivery-receipts.schema.json", "delivery-receipts.yaml",
+        "goal-mode-change.schema.json", "goal-mode-change.yaml", "unified-deploy-candidate.schema.json", "unified-deploy-candidate.yaml",
+        "unified-deploy-receipts.schema.json", "unified-deploy-receipts.yaml", "infra/compose/unified-deploy.contract.yaml"
+    )
+    $inputDigests = [ordered]@{}
+    foreach ($input in $freezeInputs) {
+        $candidatePath = Join-Path $root $input
+        if (-not (Test-Path -LiteralPath $candidatePath -PathType Leaf)) { $candidatePath = Join-Path $releaseRoot $input }
+        $inputDigests[$input] = Get-ContentDigest -Path $candidatePath
+    }
+    $aggregateDigest = Get-FreezeAggregateDigest -InputDigests $inputDigests
+    $approvals = @("product", "architecture", "security", "data", "operations", "release") | ForEach-Object {
+        [ordered]@{ role = $_; approver = "fixture-$_"; decision = "APPROVED"; reviewed_git_commit = "1111111111111111111111111111111111111111"; reviewed_aggregate_digest = $aggregateDigest; approved_at = "2026-09-02"; basis = "fixture approval" }
+    }
+    Write-JsonFile (Join-Path $releaseRoot "coverage-freeze.yaml") ([ordered]@{
+        schema_version = "1.0"
+        status = "FROZEN"
+        git_commit = "1111111111111111111111111111111111111111"
+        supersedes_freeze_commit = "2222222222222222222222222222222222222222"
+        change_control_id = "CHANGE-2026-09-01-GOAL-MODE"
+        freeze_inputs = $freezeInputs
+        input_digests = $inputDigests
+        aggregate_digest = $aggregateDigest
+        approvals = @($approvals)
+        reason = "fixture goal-mode freeze"
+    })
     Set-Content -LiteralPath (Join-Path $designRoot "frontend-experience-program.md") -Value "# Frontend experience" -Encoding utf8
     $prototypeDigest = Get-ContentDigest -Path (Join-Path $designRoot "frontend-experience-program.md")
     $designPath = Join-Path $releaseRoot "design-traceability.yaml"
@@ -340,12 +396,65 @@ Assert-HasFailure -Name "missing approval" -Expected "FREEZE_APPROVAL_MISSING" -
     $value.approvals = @($value.approvals | Where-Object role -ne "security")
     Write-JsonFile $path $value
 }
+Assert-HasFailure -Name "missing Goal Board contract" -Expected "DELIVERY_GOAL_CONTRACT_MISSING" -Mutate {
+    param($root)
+    Remove-Item -LiteralPath (Join-Path $root "acceptance/release/v1/delivery-goals.schema.json")
+}
+Assert-HasFailure -Name "release validation composes Goal Board validation" -Expected "DELIVERY_GOAL_TRANSITION_STATE_MISMATCH" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/delivery-goals.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    ($value.goals | Where-Object goal_id -eq "GOAL-PI-0").status = "READY"
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "planned PI cannot become deliverable without evidence" -Expected "DELIVERABLE_RECEIPT_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/delivery-goals.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    ($value.goals | Where-Object goal_id -eq "GOAL-PI-0").status = "DELIVERABLE"
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "goal mode omitted from freeze" -Expected "FREEZE_INPUT_MISSING" -FreezeRequested -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/coverage-freeze.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.freeze_inputs = @($value.freeze_inputs | Where-Object { $_ -ne "delivery-goals.yaml" })
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "goal board digest omitted from aggregate inputs" -Expected "FREEZE_DIGEST_MISMATCH" -FreezeRequested -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/coverage-freeze.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.input_digests.PSObject.Properties.Remove("delivery-goals.yaml")
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "approved goal-mode change requires every role" -Expected "FREEZE_APPROVAL_MISSING" -FreezeRequested -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/goal-mode-change.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.required_approval_roles = @($value.required_approval_roles | Where-Object { $_ -ne "security" })
+    Write-JsonFile $path $value
+}
 Assert-HasFailure -Name "draft freeze" -Expected "FREEZE_STATUS_INVALID" -FreezeRequested -Mutate {
     param($root)
     $path = Join-Path $root "acceptance/release/v1/coverage-freeze.yaml"
     $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
     $value.status = "DRAFT"
     Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "validated change cannot be frozen without approvals" -Expected "CHANGE_CONTROL_APPROVAL_REQUIRED" -FreezeRequested -Mutate {
+    param($root)
+    $freezePath = Join-Path $root "acceptance/release/v1/coverage-freeze.yaml"
+    $freezeValue = Get-Content -LiteralPath $freezePath -Raw | ConvertFrom-Json
+    $freezeValue.status = "DRAFT"
+    $freezeValue.git_commit = $null
+    $freezeValue.aggregate_digest = $null
+    $freezeValue.approvals = @()
+    Write-JsonFile $freezePath $freezeValue
+    $changePath = Join-Path $root "acceptance/release/v1/goal-mode-change.yaml"
+    $changeValue = Get-Content -LiteralPath $changePath -Raw | ConvertFrom-Json
+    $changeValue.candidate_status = "VALIDATED"
+    Write-JsonFile $changePath $changeValue
 }
 Assert-HasFailure -Name "aggregate mismatch" -Expected "FREEZE_AGGREGATE_MISMATCH" -FreezeRequested -Mutate {
     param($root)

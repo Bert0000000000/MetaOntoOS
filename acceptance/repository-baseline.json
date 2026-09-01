@@ -7,7 +7,7 @@
   "migrationStart": "0001_platform_foundation",
   "migrationHead": "0014_deployment_operations_v1",
   "digestSource": "git-index",
-  "baselineDigest": "a623752bf2c4a27677b10ff4a2ea1decbe9e5abbcbe31e6cd352c1587b3c2444",
+  "baselineDigest": "ba3a7917dc0070be66579b6672d0762bd14b16b10fcbc5ed4f99c3b1505e84f2",
   "status": "PASSED",
   "failures": []
 }

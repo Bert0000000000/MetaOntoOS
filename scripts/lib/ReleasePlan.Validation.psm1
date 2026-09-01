@@ -1,6 +1,8 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
+Import-Module (Join-Path $PSScriptRoot "DeliveryGoals.Validation.psm1") -Force
+
 function Read-PlanningDocument {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [string] $Path)
@@ -92,6 +94,7 @@ function Test-ReleasePlan {
         "migration-chain.yaml",
         "sprint-board.yaml",
         "design-traceability.yaml",
+        "goal-mode-change.yaml",
         "coverage-freeze.yaml"
     )
     $registryPaths = [ordered]@{}
@@ -120,8 +123,10 @@ function Test-ReleasePlan {
         $migrationDocument = Read-PlanningDocument $registryPaths["migration-chain.yaml"]
         $boardDocument = Read-PlanningDocument $registryPaths["sprint-board.yaml"]
         $designDocument = Read-PlanningDocument $registryPaths["design-traceability.yaml"]
+        $goalModeChangeDocument = Read-PlanningDocument $registryPaths["goal-mode-change.yaml"]
         $freezeDocument = Read-PlanningDocument $registryPaths["coverage-freeze.yaml"]
     }
+
     catch {
         Add-ValidationFailure "RELEASE_REGISTRY_INVALID" $_.Exception.Message
         return [pscustomobject]@{
@@ -131,6 +136,72 @@ function Test-ReleasePlan {
             InputDigests = [ordered]@{}
             GitCommit = $null
         }
+    }
+
+    $deliveryGoalResult = Test-DeliveryGoals -ProjectRoot $root -RequireDeliverable:$false
+    foreach ($deliveryFailure in @($deliveryGoalResult.Failures)) {
+        Add-ValidationFailure ([string]$deliveryFailure.Code) ([string]$deliveryFailure.Detail)
+    }
+
+    $goalModeChangeId = "CHANGE-2026-09-01-GOAL-MODE"
+    $requiredApprovalRoles = @("product", "architecture", "security", "data", "operations", "release")
+    if ($goalModeChangeDocument.change_id -cne $goalModeChangeId -or $goalModeChangeDocument.first_release_scope_changed -ne $false) {
+        Add-ValidationFailure "CHANGE_CONTROL_INVALID" "goal-mode change identity or scope flag is invalid"
+    }
+    if ($goalModeChangeDocument.candidate_status -notin @("PROPOSED", "VALIDATED", "APPROVED")) {
+        Add-ValidationFailure "CHANGE_CONTROL_STATUS_INVALID" ([string]$goalModeChangeDocument.candidate_status)
+    }
+    foreach ($role in $requiredApprovalRoles) {
+        if (@($goalModeChangeDocument.required_approval_roles) -cnotcontains $role) {
+            $code = if ($goalModeChangeDocument.candidate_status -ceq "APPROVED" -or $FreezeRequested) { "FREEZE_APPROVAL_MISSING" } else { "CHANGE_CONTROL_APPROVAL_ROLE_MISSING" }
+            Add-ValidationFailure $code $role
+        }
+    }
+    if (@($goalModeChangeDocument.required_approval_roles).Count -ne $requiredApprovalRoles.Count) {
+        Add-ValidationFailure "CHANGE_CONTROL_APPROVAL_ROLES_INVALID" "expected six unique required roles"
+    }
+
+    $requiredGoalModeFreezeInputs = @(
+        "acceptance/release/v1/delivery-goals.schema.json",
+        "acceptance/release/v1/delivery-goals.yaml",
+        "acceptance/release/v1/delivery-receipts.schema.json",
+        "acceptance/release/v1/delivery-receipts.yaml",
+        "acceptance/release/v1/goal-mode-change.schema.json",
+        "acceptance/release/v1/goal-mode-change.yaml",
+        "acceptance/release/v1/unified-deploy-candidate.schema.json",
+        "acceptance/release/v1/unified-deploy-candidate.yaml",
+        "acceptance/release/v1/unified-deploy-receipts.schema.json",
+        "acceptance/release/v1/unified-deploy-receipts.yaml",
+        "infra/compose/unified-deploy.contract.yaml"
+    )
+    $normalizedFreezeInputs = @($freezeDocument.freeze_inputs | ForEach-Object {
+        $normalizedInput = ([string]$_).Replace("\", "/")
+        if ($normalizedInput -notmatch "/" -and $normalizedInput -match '^(delivery-goals|delivery-receipts|goal-mode-change|unified-deploy-candidate|unified-deploy-receipts)(\.schema\.json|\.yaml)$') {
+            "acceptance/release/v1/$normalizedInput"
+        }
+        else { $normalizedInput }
+    })
+    foreach ($requiredInput in $requiredGoalModeFreezeInputs) {
+        if ($normalizedFreezeInputs -cnotcontains $requiredInput) {
+            Add-ValidationFailure "FREEZE_INPUT_MISSING" $requiredInput
+        }
+    }
+    if ($freezeDocument.status -ceq "FROZEN") {
+        if ($freezeDocument.change_control_id -cne $goalModeChangeId) {
+            Add-ValidationFailure "FREEZE_CHANGE_CONTROL_MISMATCH" ([string]$freezeDocument.change_control_id)
+        }
+        if ([string]$freezeDocument.supersedes_freeze_commit -cnotmatch '^[0-9a-f]{40}$' -or $freezeDocument.supersedes_freeze_commit -ceq $freezeDocument.git_commit) {
+            Add-ValidationFailure "FREEZE_SUPERSESSION_INVALID" ([string]$freezeDocument.supersedes_freeze_commit)
+        }
+        if ($goalModeChangeDocument.candidate_status -cne "APPROVED") {
+            Add-ValidationFailure "CHANGE_CONTROL_APPROVAL_REQUIRED" ([string]$goalModeChangeDocument.candidate_status)
+        }
+    }
+    elseif ($goalModeChangeDocument.candidate_status -ceq "APPROVED") {
+        Add-ValidationFailure "CHANGE_CONTROL_STATE_MISMATCH" "APPROVED change requires a FROZEN superseding candidate"
+    }
+    if ($FreezeRequested -and $goalModeChangeDocument.candidate_status -cne "APPROVED") {
+        Add-ValidationFailure "CHANGE_CONTROL_APPROVAL_REQUIRED" ([string]$goalModeChangeDocument.candidate_status)
     }
 
     if (@($requirementsDocument.modules).Count -ne 15) {
