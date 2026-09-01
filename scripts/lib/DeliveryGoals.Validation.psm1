@@ -272,9 +272,12 @@ function Test-DeliveryGoalDocumentContract {
         return
     }
     $section = $sections[0].Value
-    $goalReferenceMatches = [regex]::Matches($section, "(?m)^- Goal ID: $([regex]::Escape($ExpectedGoalId))\s*$")
-    if ($goalReferenceMatches.Count -ne 1) {
+    $goalReferenceMatches = [regex]::Matches($section, '(?m)^- Goal ID: (GOAL-[A-Za-z0-9.-]+)\s*$')
+    $goalReferenceIds = @($goalReferenceMatches | ForEach-Object { $_.Groups[1].Value })
+    if ($goalReferenceIds.Count -eq 0) {
         Add-DeliveryGoalFailure -Failures $Failures -Code "DELIVERY_GOAL_DOCUMENT_REFERENCE_MISSING" -Detail "${DocumentPath}:$ExpectedGoalId"
+    } elseif ($goalReferenceIds.Count -ne 1 -or $goalReferenceIds[0] -cne $ExpectedGoalId) {
+        Add-DeliveryGoalFailure -Failures $Failures -Code "DELIVERY_GOAL_DOCUMENT_REFERENCE_MISMATCH" -Detail "${DocumentPath}:expected=$ExpectedGoalId:actual=$($goalReferenceIds -join ',')"
     }
     foreach ($line in $ExpectedLines) {
         if ($section -notmatch [regex]::Escape($line)) {

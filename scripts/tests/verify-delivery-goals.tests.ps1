@@ -324,6 +324,14 @@ Assert-DeliveryGoalDocumentFailure -Name "missing PI reference" -Expected "DELIV
     Set-Content -LiteralPath $path -Value $content -Encoding utf8 -NoNewline
 }
 
+Assert-DeliveryGoalDocumentFailure -Name "Sprint document has a different Goal ID" -Expected "DELIVERY_GOAL_DOCUMENT_REFERENCE_MISMATCH" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/iterations/sprints/sprint-4.2.md"
+    $content = Get-Content -LiteralPath $path -Raw
+    $content = $content -replace '(?m)^- Goal ID: GOAL-SPRINT-4\.2\r?$', "- Goal ID: GOAL-SPRINT-4.2`r`n- Goal ID: GOAL-SPRINT-4.1"
+    Set-Content -LiteralPath $path -Value $content -Encoding utf8 -NoNewline
+}
+
 Assert-DeliveryGoalDocumentFailure -Name "Sprint delivery semantics weakened" -Expected "DELIVERY_GOAL_DOCUMENT_SEMANTICS_INVALID" -Mutate {
     param($root)
     $path = Join-Path $root "docs/superpowers/iterations/sprints/sprint-4.2.md"
