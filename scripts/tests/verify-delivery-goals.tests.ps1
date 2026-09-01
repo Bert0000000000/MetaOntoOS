@@ -53,6 +53,7 @@ function New-GoalFixture {
 function New-ReceiptsFixture {
     return [ordered]@{
         schema_version = "1.0"
+        state_transition_receipts = @()
         deliverable_receipts = @()
         invalidation_receipts = @()
         unified_deploy_candidates = @()
@@ -249,7 +250,16 @@ function New-DeliveryGoalsProjectFixture {
     Copy-Item -LiteralPath (Join-Path $releaseRoot "delivery-receipts.yaml") -Destination $fixtureReleaseRoot
     Copy-Item -LiteralPath (Join-Path $releaseRoot "delivery-receipts.schema.json") -Destination $fixtureReleaseRoot
     New-DeliveryGoalBoard -ProjectRoot $root -OutputPath (Join-Path $fixtureReleaseRoot "delivery-goals.yaml") | Out-Null
-    Copy-Item -LiteralPath (Join-Path $projectRoot ".git") -Destination (Join-Path $root ".git")
+    $fixtureEvidenceRoot = Join-Path $root "evidence"
+    New-Item -ItemType Directory -Path $fixtureEvidenceRoot -Force | Out-Null
+    '{"result":"passed"}' | Set-Content -LiteralPath (Join-Path $fixtureEvidenceRoot "committed.json") -Encoding utf8 -NoNewline
+    & git -C $root init --quiet
+    & git -C $root config core.autocrlf false
+    & git -C $root config user.email "delivery-goals-test@example.invalid"
+    & git -C $root config user.name "Delivery Goals Test"
+    & git -C $root add -- acceptance evidence
+    & git -C $root commit --quiet -m "test: create delivery goal fixture"
+    if ($LASTEXITCODE -ne 0) { throw "ASSERTION_FAILED: fixture Git candidate commit must be created" }
     return $root
 }
 
@@ -270,6 +280,38 @@ $stateCommandPath = Join-Path $projectRoot "scripts/set-delivery-goal-state.ps1"
 
 function New-ImmutableEvidenceRef {
     return "sha256:$('a' * 64)"
+}
+
+function Invoke-GoalStateDirect {
+    param(
+        [Parameter(Mandatory)] [string] $Root,
+        [Parameter(Mandatory)] [string] $GoalId,
+        [Parameter(Mandatory)] [string] $ExpectedStatus,
+        [Parameter(Mandatory)] [string] $NewStatus,
+        [string] $Actor = "program-governance:test",
+        [string] $IdempotencyKey = ([guid]::NewGuid().ToString()),
+        [string[]] $EvidenceRefs = @(),
+        [string] $ChangeReason = $null
+    )
+
+    return Set-DeliveryGoalState -ProjectRoot $Root -GoalId $GoalId -ExpectedStatus $ExpectedStatus -NewStatus $NewStatus -Actor $Actor -IdempotencyKey $IdempotencyKey -EvidenceRefs $EvidenceRefs -ChangeReason $ChangeReason
+}
+
+function Set-SprintGoalDeliverable {
+    param(
+        [Parameter(Mandatory)] [string] $Root,
+        [Parameter(Mandatory)] [string] $GoalId,
+        [Parameter(Mandatory)] [string[]] $EvidenceRefs
+    )
+
+    foreach ($transition in @(
+        [pscustomobject]@{ From = "PLANNED"; To = "READY"; Evidence = @() },
+        [pscustomobject]@{ From = "READY"; To = "ACTIVE"; Evidence = @() },
+        [pscustomobject]@{ From = "ACTIVE"; To = "DELIVERABLE"; Evidence = $EvidenceRefs }
+    )) {
+        $result = Invoke-GoalStateDirect -Root $Root -GoalId $GoalId -ExpectedStatus $transition.From -NewStatus $transition.To -EvidenceRefs $transition.Evidence
+        if (-not $result.Succeeded) { throw "ASSERTION_FAILED: $GoalId $($transition.From)->$($transition.To) actual=$($result.Code):$($result.Detail)" }
+    }
 }
 
 function Invoke-GoalStateCommand {
@@ -454,6 +496,226 @@ try {
 }
 finally {
     Remove-Item -LiteralPath $idempotencyFixtureRoot -Recurse -Force
+}
+
+$allTransitionIdempotencyRoot = New-DeliveryGoalsProjectFixture
+try {
+    $readyKey = [guid]::NewGuid().ToString()
+    $firstReady = Invoke-GoalStateDirect -Root $allTransitionIdempotencyRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "PLANNED" -NewStatus "READY" -IdempotencyKey $readyKey
+    if (-not $firstReady.Succeeded) { throw "ASSERTION_FAILED: first non-terminal transition must persist idempotency actual=$($firstReady.Code)" }
+    $readyReplay = Invoke-GoalStateDirect -Root $allTransitionIdempotencyRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "PLANNED" -NewStatus "READY" -IdempotencyKey $readyKey
+    if (-not $readyReplay.Succeeded -or -not $readyReplay.Idempotent) { throw "ASSERTION_FAILED: identical non-terminal transition replay must be idempotent" }
+    $receipts = Get-Content -LiteralPath (Join-Path $allTransitionIdempotencyRoot "acceptance/release/v1/delivery-receipts.yaml") -Raw | ConvertFrom-Json
+    if (@($receipts.state_transition_receipts | Where-Object idempotency_key -eq $readyKey).Count -ne 1) {
+        throw "ASSERTION_FAILED: every transition must persist exactly one idempotency receipt"
+    }
+    $conflict = Invoke-GoalStateDirect -Root $allTransitionIdempotencyRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "READY" -NewStatus "ACTIVE" -IdempotencyKey $readyKey
+    if ($conflict.Succeeded -or $conflict.Code -ne "DELIVERY_GOAL_IDEMPOTENCY_CONFLICT") {
+        throw "ASSERTION_FAILED: reused non-terminal transition key with changed payload must fail closed"
+    }
+    $script:assertions++
+}
+finally {
+    Remove-Item -LiteralPath $allTransitionIdempotencyRoot -Recurse -Force
+}
+
+$caseSensitiveRoot = New-DeliveryGoalsProjectFixture
+try {
+    foreach ($case in @(
+        [pscustomobject]@{ Expected = "planned"; New = "READY" },
+        [pscustomobject]@{ Expected = "PLANNED"; New = "ready" }
+    )) {
+        $result = Invoke-GoalStateDirect -Root $caseSensitiveRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus $case.Expected -NewStatus $case.New
+        if ($result.Succeeded -or $result.Code -ne "DELIVERY_GOAL_STATUS_INVALID") {
+            throw "ASSERTION_FAILED: transition state names must be case-sensitive actual=$($result.Code)"
+        }
+    }
+    $script:assertions++
+}
+finally {
+    Remove-Item -LiteralPath $caseSensitiveRoot -Recurse -Force
+}
+
+$candidateBindingRoot = New-DeliveryGoalsProjectFixture
+try {
+    $committedEvidence = "evidence/committed.json"
+    Set-SprintGoalDeliverable -Root $candidateBindingRoot -GoalId "GOAL-SPRINT-1.1" -EvidenceRefs @($committedEvidence)
+    $receiptPath = Join-Path $candidateBindingRoot "acceptance/release/v1/delivery-receipts.yaml"
+    $receipts = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
+    $receipt = @($receipts.deliverable_receipts | Where-Object goal_id -eq "GOAL-SPRINT-1.1")[-1]
+    if ($receipt.candidate_digest -notmatch '^[0-9a-f]{64}$' -or @($receipt.evidence_bindings | Where-Object reference -eq $committedEvidence).Count -ne 1) {
+        throw "ASSERTION_FAILED: deliverable receipt must bind the candidate and actual evidence blob"
+    }
+    $receipt.candidate_digest = ("0" * 64)
+    $receipts | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $receiptPath -Encoding utf8
+    $validation = Test-DeliveryGoals -ProjectRoot $candidateBindingRoot -RequireDeliverable:$false
+    if (@($validation.Failures | ForEach-Object Code) -notcontains "DELIVERABLE_RECEIPT_CANDIDATE_DIGEST_MISMATCH") {
+        throw "ASSERTION_FAILED: candidate digest tampering must fail closed"
+    }
+    $script:assertions++
+}
+finally {
+    Remove-Item -LiteralPath $candidateBindingRoot -Recurse -Force
+}
+
+$candidateBlobRoot = New-DeliveryGoalsProjectFixture
+try {
+    $evidencePath = Join-Path $candidateBlobRoot "evidence/committed.json"
+    '{"result":"changed-only-in-worktree"}' | Set-Content -LiteralPath $evidencePath -Encoding utf8 -NoNewline
+    & git -C $candidateBlobRoot add -- evidence/committed.json
+    $candidateEvidenceOid = @(& git -C $candidateBlobRoot rev-parse "HEAD:evidence/committed.json" | Select-Object -First 1)[0]
+    $workingEvidenceOid = @(& git -C $candidateBlobRoot hash-object -- evidence/committed.json | Select-Object -First 1)[0]
+    if ($candidateEvidenceOid -eq $workingEvidenceOid) { throw "ASSERTION_FAILED: staged-evidence fixture must differ from candidate commit" }
+    $result = Invoke-GoalStateDirect -Root $candidateBlobRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "PLANNED" -NewStatus "READY"
+    if (-not $result.Succeeded) { throw "ASSERTION_FAILED: fixture preparation READY transition failed actual=$($result.Code)" }
+    $result = Invoke-GoalStateDirect -Root $candidateBlobRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "READY" -NewStatus "ACTIVE"
+    if (-not $result.Succeeded) { throw "ASSERTION_FAILED: fixture preparation ACTIVE transition failed actual=$($result.Code)" }
+    $result = Invoke-GoalStateDirect -Root $candidateBlobRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "ACTIVE" -NewStatus "DELIVERABLE" -EvidenceRefs @("evidence/committed.json")
+    if ($result.Succeeded -or $result.Code -ne "DELIVERY_GOAL_EVIDENCE_CANDIDATE_MISMATCH") {
+        throw "ASSERTION_FAILED: staged evidence differing from candidate commit must be rejected actual=$($result.Code):$($result.Receipt.evidence_bindings | ConvertTo-Json -Depth 10 -Compress)"
+    }
+    $script:assertions++
+}
+finally {
+    Remove-Item -LiteralPath $candidateBlobRoot -Recurse -Force
+}
+
+$transitionChainRoot = New-DeliveryGoalsProjectFixture
+try {
+    $first = Invoke-GoalStateDirect -Root $transitionChainRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "PLANNED" -NewStatus "READY"
+    if (-not $first.Succeeded) { throw "ASSERTION_FAILED: transition chain fixture must advance" }
+    $second = Invoke-GoalStateDirect -Root $transitionChainRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "READY" -NewStatus "ACTIVE"
+    if (-not $second.Succeeded) { throw "ASSERTION_FAILED: transition chain fixture must contain a predecessor link" }
+    $receiptPath = Join-Path $transitionChainRoot "acceptance/release/v1/delivery-receipts.yaml"
+    $receipts = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
+    $receipts.state_transition_receipts[0].receipt_digest = ("0" * 64)
+    $receipts | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $receiptPath -Encoding utf8
+    $validation = Test-DeliveryGoals -ProjectRoot $transitionChainRoot -RequireDeliverable:$false
+    if (@($validation.Failures | ForEach-Object Code) -notcontains "DELIVERY_GOAL_TRANSITION_RECEIPT_DIGEST_MISMATCH") {
+        throw "ASSERTION_FAILED: transition receipt hash tampering must fail closed"
+    }
+    if (@($validation.Failures | ForEach-Object Code) -notcontains "DELIVERY_GOAL_TRANSITION_CHAIN_INVALID") {
+        throw "ASSERTION_FAILED: transition receipt predecessor tampering must break the verified chain"
+    }
+    $script:assertions++
+}
+finally {
+    Remove-Item -LiteralPath $transitionChainRoot -Recurse -Force
+}
+
+$replayIntegrityRoot = New-DeliveryGoalsProjectFixture
+try {
+    $replayKey = [guid]::NewGuid().ToString()
+    $first = Invoke-GoalStateDirect -Root $replayIntegrityRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "PLANNED" -NewStatus "READY" -IdempotencyKey $replayKey
+    if (-not $first.Succeeded) { throw "ASSERTION_FAILED: replay integrity fixture must advance" }
+    $goalPath = Join-Path $replayIntegrityRoot "acceptance/release/v1/delivery-goals.yaml"
+    $goals = Get-Content -LiteralPath $goalPath -Raw | ConvertFrom-Json
+    ($goals.goals | Where-Object goal_id -eq "GOAL-SPRINT-1.1").status = "ACTIVE"
+    $goals | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $goalPath -Encoding utf8
+    $replay = Invoke-GoalStateDirect -Root $replayIntegrityRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "PLANNED" -NewStatus "READY" -IdempotencyKey $replayKey
+    if ($replay.Succeeded -or $replay.Code -ne "DELIVERY_GOAL_IDEMPOTENCY_REPLAY_INVALID") {
+        throw "ASSERTION_FAILED: idempotency replay must validate persisted result actual=$($replay.Code)"
+    }
+    $script:assertions++
+}
+finally {
+    Remove-Item -LiteralPath $replayIntegrityRoot -Recurse -Force
+}
+
+$lockContentionRoot = New-DeliveryGoalsProjectFixture
+try {
+    $lockPath = Join-Path $lockContentionRoot "acceptance/release/v1/delivery-goal-state.lock"
+    $lockStream = [System.IO.File]::Open($lockPath, [System.IO.FileMode]::OpenOrCreate, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
+    try {
+        $result = Invoke-GoalStateCommand -Root $lockContentionRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "PLANNED" -NewStatus "READY"
+        if ($result.ExitCode -eq 0 -or $result.Output -notmatch "DELIVERY_GOAL_STATE_BUSY") {
+            throw "ASSERTION_FAILED: concurrent state writer must fail closed actual=$($result.Output)"
+        }
+        $goals = Get-Content -LiteralPath (Join-Path $lockContentionRoot "acceptance/release/v1/delivery-goals.yaml") -Raw | ConvertFrom-Json
+        if (($goals.goals | Where-Object goal_id -eq "GOAL-SPRINT-1.1").status -ne "PLANNED") {
+            throw "ASSERTION_FAILED: lock contention must leave Goal Board unchanged"
+        }
+    }
+    finally {
+        $lockStream.Dispose()
+    }
+    $script:assertions++
+}
+finally {
+    Remove-Item -LiteralPath $lockContentionRoot -Recurse -Force
+}
+
+$transactionRecoveryRoot = New-DeliveryGoalsProjectFixture
+try {
+    $recoveryReleaseRoot = Join-Path $transactionRecoveryRoot "acceptance/release/v1"
+    $recoveryGoalPath = Join-Path $recoveryReleaseRoot "delivery-goals.yaml"
+    $recoveryReceiptPath = Join-Path $recoveryReleaseRoot "delivery-receipts.yaml"
+    $goalBackupPath = "$recoveryGoalPath.interrupted.bak"
+    $receiptBackupPath = "$recoveryReceiptPath.interrupted.bak"
+    Copy-Item -LiteralPath $recoveryGoalPath -Destination $goalBackupPath
+    Copy-Item -LiteralPath $recoveryReceiptPath -Destination $receiptBackupPath
+    "interrupted" | Set-Content -LiteralPath $recoveryGoalPath -NoNewline
+    "interrupted" | Set-Content -LiteralPath $recoveryReceiptPath -NoNewline
+    [ordered]@{
+        transaction_id = "INTERRUPTED"
+        entries = @(
+            [ordered]@{ path = $recoveryReceiptPath; backup_path = $receiptBackupPath },
+            [ordered]@{ path = $recoveryGoalPath; backup_path = $goalBackupPath }
+        )
+    } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $recoveryReleaseRoot "delivery-goal-state.transaction.json") -NoNewline
+    $recovered = Invoke-GoalStateDirect -Root $transactionRecoveryRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "PLANNED" -NewStatus "READY"
+    if (-not $recovered.Succeeded) { throw "ASSERTION_FAILED: interrupted two-document transaction must recover before the next write actual=$($recovered.Code):$($recovered.Detail)" }
+    if (Test-Path -LiteralPath (Join-Path $recoveryReleaseRoot "delivery-goal-state.transaction.json")) {
+        throw "ASSERTION_FAILED: recovered transaction journal must be removed"
+    }
+    $script:assertions++
+}
+finally {
+    Remove-Item -LiteralPath $transactionRecoveryRoot -Recurse -Force
+}
+
+$redeliveryRoot = New-DeliveryGoalsProjectFixture
+try {
+    Set-SprintGoalDeliverable -Root $redeliveryRoot -GoalId "GOAL-SPRINT-1.1" -EvidenceRefs $immutableEvidence
+    $invalidated = Invoke-GoalStateDirect -Root $redeliveryRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "DELIVERABLE" -NewStatus "INVALIDATED" -EvidenceRefs $immutableEvidence -ChangeReason "candidate changed"
+    if (-not $invalidated.Succeeded) { throw "ASSERTION_FAILED: redelivery invalidation must succeed actual=$($invalidated.Code)" }
+    $redelivered = Invoke-GoalStateDirect -Root $redeliveryRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "INVALIDATED" -NewStatus "DELIVERABLE" -EvidenceRefs $immutableEvidence
+    if (-not $redelivered.Succeeded) { throw "ASSERTION_FAILED: append-only redelivery must succeed actual=$($redelivered.Code)" }
+    $receipts = Get-Content -LiteralPath (Join-Path $redeliveryRoot "acceptance/release/v1/delivery-receipts.yaml") -Raw | ConvertFrom-Json
+    if (@($receipts.deliverable_receipts | Where-Object goal_id -eq "GOAL-SPRINT-1.1").Count -ne 2 -or @($receipts.invalidation_receipts | Where-Object goal_id -eq "GOAL-SPRINT-1.1").Count -ne 1) {
+        throw "ASSERTION_FAILED: redelivery lifecycle must remain append-only"
+    }
+    $validation = Test-DeliveryGoals -ProjectRoot $redeliveryRoot -RequireDeliverable:$false
+    if ($validation.Status -ne "PASSED") { throw "ASSERTION_FAILED: redelivered goal history must validate actual=$((@($validation.Failures.Code)) -join ',')" }
+    $script:assertions++
+}
+finally {
+    Remove-Item -LiteralPath $redeliveryRoot -Recurse -Force
+}
+
+$parentInvalidationRoot = New-DeliveryGoalsProjectFixture
+try {
+    foreach ($sprint in 1..3) { Set-SprintGoalDeliverable -Root $parentInvalidationRoot -GoalId "GOAL-SPRINT-1.$sprint" -EvidenceRefs $immutableEvidence }
+    foreach ($transition in @(
+        [pscustomobject]@{ From = "PLANNED"; To = "READY"; Evidence = @() },
+        [pscustomobject]@{ From = "READY"; To = "ACTIVE"; Evidence = @() },
+        [pscustomobject]@{ From = "ACTIVE"; To = "DELIVERABLE"; Evidence = $immutableEvidence }
+    )) {
+        $result = Invoke-GoalStateDirect -Root $parentInvalidationRoot -GoalId "GOAL-PI-1" -ExpectedStatus $transition.From -NewStatus $transition.To -EvidenceRefs $transition.Evidence
+        if (-not $result.Succeeded) { throw "ASSERTION_FAILED: PI fixture transition failed actual=$($result.Code)" }
+    }
+    $invalidated = Invoke-GoalStateDirect -Root $parentInvalidationRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "DELIVERABLE" -NewStatus "INVALIDATED" -EvidenceRefs $immutableEvidence -ChangeReason "child evidence revoked"
+    if (-not $invalidated.Succeeded) { throw "ASSERTION_FAILED: child invalidation must succeed actual=$($invalidated.Code)" }
+    $goals = Get-Content -LiteralPath (Join-Path $parentInvalidationRoot "acceptance/release/v1/delivery-goals.yaml") -Raw | ConvertFrom-Json
+    if (($goals.goals | Where-Object goal_id -eq "GOAL-PI-1").status -ne "INVALIDATED") {
+        throw "ASSERTION_FAILED: invalidating a deliverable Sprint must invalidate its deliverable parent PI"
+    }
+    $validation = Test-DeliveryGoals -ProjectRoot $parentInvalidationRoot -RequireDeliverable:$false
+    if ($validation.UnifiedDeployReady) { throw "ASSERTION_FAILED: child invalidation must close unified deployment readiness" }
+    $script:assertions++
+}
+finally {
+    Remove-Item -LiteralPath $parentInvalidationRoot -Recurse -Force
 }
 
 $deliveryFixtureRoot = New-DeliveryGoalsProjectFixture

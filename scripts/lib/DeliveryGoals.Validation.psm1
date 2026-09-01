@@ -3,7 +3,7 @@ Set-StrictMode -Version Latest
 function Read-DeliveryGoalsDocument {
     param([Parameter(Mandatory)] [string] $Path)
 
-    return Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
+    return Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json -DateKind String
 }
 
 function Add-DeliveryGoalFailure {
@@ -416,13 +416,56 @@ function Test-DeliveryGoals {
 
     Test-DeliveryGoalsDependencyDag -Goals $goals -Failures $failures
 
-    foreach ($goal in @($goals | Where-Object status -eq "DELIVERABLE")) {
-        $matchingReceipts = @($receiptDocument.deliverable_receipts | Where-Object goal_id -eq $goal.goal_id)
-        if ($matchingReceipts.Count -ne 1) {
-            Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERABLE_RECEIPT_MISSING" -Detail $goal.goal_id
+    $candidateBindingValidationCache = @{}
+    $transitionReceiptsById = @{}
+    $transitionReceiptsByGoal = @{}
+    $idempotencyKeys = @{}
+    foreach ($transitionReceipt in @($receiptDocument.state_transition_receipts)) {
+        if ($transitionReceiptsById.ContainsKey($transitionReceipt.receipt_id)) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERY_GOAL_TRANSITION_RECEIPT_DUPLICATE" -Detail $transitionReceipt.receipt_id
+            continue
         }
-        elseif ($matchingReceipts[0].input_digest -ne $goal.input_digest) {
-            Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERABLE_RECEIPT_INPUT_MISMATCH" -Detail $goal.goal_id
+        $transitionReceiptsById[$transitionReceipt.receipt_id] = $transitionReceipt
+        if ($idempotencyKeys.ContainsKey($transitionReceipt.idempotency_key)) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERY_GOAL_IDEMPOTENCY_DUPLICATE" -Detail $transitionReceipt.idempotency_key
+        }
+        else { $idempotencyKeys[$transitionReceipt.idempotency_key] = $transitionReceipt.receipt_id }
+        if (-not $transitionReceiptsByGoal.ContainsKey($transitionReceipt.goal_id)) { $transitionReceiptsByGoal[$transitionReceipt.goal_id] = @() }
+        $transitionReceiptsByGoal[$transitionReceipt.goal_id] = @($transitionReceiptsByGoal[$transitionReceipt.goal_id]) + @($transitionReceipt)
+
+        $expectedPayloadDigest = Get-DeliveryGoalTransitionPayloadDigest -GoalId $transitionReceipt.goal_id -ExpectedStatus $transitionReceipt.expected_status -NewStatus $transitionReceipt.new_status -Actor $transitionReceipt.actor -EvidenceRefs @($transitionReceipt.evidence_refs) -ChangeReason $transitionReceipt.change_reason
+        if ($transitionReceipt.transition_payload_digest -cne $expectedPayloadDigest) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERY_GOAL_TRANSITION_PAYLOAD_MISMATCH" -Detail $transitionReceipt.receipt_id
+        }
+        if ($transitionReceipt.receipt_digest -cne (Get-DeliveryGoalReceiptDigest -Receipt $transitionReceipt)) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERY_GOAL_TRANSITION_RECEIPT_DIGEST_MISMATCH" -Detail $transitionReceipt.receipt_id
+        }
+        if (-not (Test-DeliveryGoalCandidateBindingsCached -ProjectRoot $root -Receipt $transitionReceipt -Cache $candidateBindingValidationCache)) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERY_GOAL_TRANSITION_CANDIDATE_INVALID" -Detail $transitionReceipt.receipt_id
+        }
+        $bindingReferences = [System.Collections.Generic.List[string]]::new()
+        foreach ($binding in @($transitionReceipt.evidence_bindings)) { $bindingReferences.Add([string]$binding.reference) }
+        if (-not (Test-DeliveryStringArrayEqual -Actual @($transitionReceipt.evidence_refs | Sort-Object -Unique) -Expected @($bindingReferences | Sort-Object -Unique))) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERY_GOAL_TRANSITION_EVIDENCE_MISMATCH" -Detail $transitionReceipt.receipt_id
+        }
+    }
+    foreach ($goal in @($goals | Where-Object kind -ne "UNIFIED_DEPLOY")) {
+        [object[]]$history = @()
+        if ($transitionReceiptsByGoal.ContainsKey($goal.goal_id)) { $history = @($transitionReceiptsByGoal[$goal.goal_id]) }
+        $previousDigest = $null
+        $expectedHistoryStatus = "PLANNED"
+        foreach ($transitionReceipt in $history) {
+            if ($transitionReceipt.expected_status -cne $expectedHistoryStatus -or $transitionReceipt.previous_transition_receipt_digest -cne $previousDigest) {
+                Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERY_GOAL_TRANSITION_CHAIN_INVALID" -Detail $transitionReceipt.receipt_id
+            }
+            $expectedHistoryStatus = $transitionReceipt.new_status
+            $previousDigest = $transitionReceipt.receipt_digest
+        }
+        if ($history.Count -gt 0 -and $history[-1].input_digest -cne $goal.input_digest) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERY_GOAL_TRANSITION_INPUT_MISMATCH" -Detail $goal.goal_id
+        }
+        if ($goal.status -cne $expectedHistoryStatus) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERY_GOAL_TRANSITION_STATE_MISMATCH" -Detail "$($goal.goal_id):history=$expectedHistoryStatus:board=$($goal.status)"
         }
     }
     $deliverableReceiptsById = @{}
@@ -432,21 +475,72 @@ function Test-DeliveryGoals {
             continue
         }
         $deliverableReceiptsById[$receipt.receipt_id] = $receipt
-    }
-    foreach ($goal in @($goals | Where-Object status -eq "INVALIDATED")) {
-        $matchingInvalidations = @($receiptDocument.invalidation_receipts | Where-Object goal_id -eq $goal.goal_id)
-        if ($matchingInvalidations.Count -ne 1) {
-            Add-DeliveryGoalFailure -Failures $failures -Code "INVALIDATION_RECEIPT_MISSING" -Detail $goal.goal_id
+        if (-not $transitionReceiptsById.ContainsKey($receipt.transition_receipt_id)) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERABLE_RECEIPT_TRANSITION_MISSING" -Detail $receipt.receipt_id
+        }
+        else {
+            $transitionReceipt = $transitionReceiptsById[$receipt.transition_receipt_id]
+            if ($transitionReceipt.goal_id -cne $receipt.goal_id -or $transitionReceipt.new_status -cne "DELIVERABLE" -or $transitionReceipt.receipt_digest -cne $receipt.transition_receipt_digest) {
+                Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERABLE_RECEIPT_TRANSITION_MISMATCH" -Detail $receipt.receipt_id
+            }
+        }
+        $candidateDigest = Get-DeliveryGoalCandidateDigest -CandidateCommit $receipt.candidate_commit -CandidateTree $receipt.candidate_tree -InputDigest $receipt.input_digest -SourceBindings @($receipt.source_bindings) -EvidenceBindings @($receipt.evidence_bindings)
+        if ($receipt.candidate_digest -cne $candidateDigest) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERABLE_RECEIPT_CANDIDATE_DIGEST_MISMATCH" -Detail "$($receipt.receipt_id):expected=${candidateDigest}:actual=$($receipt.candidate_digest)"
+        }
+        if ($receipt.receipt_digest -cne (Get-DeliveryGoalReceiptDigest -Receipt $receipt)) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERABLE_RECEIPT_DIGEST_MISMATCH" -Detail $receipt.receipt_id
+        }
+        if (-not (Test-DeliveryGoalCandidateBindingsCached -ProjectRoot $root -Receipt $receipt -Cache $candidateBindingValidationCache)) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERABLE_RECEIPT_CANDIDATE_INVALID" -Detail $receipt.receipt_id
         }
     }
+    $invalidatedDeliverableReceiptIds = @{}
     foreach ($invalidationReceipt in @($receiptDocument.invalidation_receipts)) {
         if (-not $deliverableReceiptsById.ContainsKey($invalidationReceipt.prior_receipt_id)) {
             Add-DeliveryGoalFailure -Failures $failures -Code "INVALIDATION_RECEIPT_PRIOR_MISSING" -Detail $invalidationReceipt.receipt_id
             continue
         }
         $priorReceipt = $deliverableReceiptsById[$invalidationReceipt.prior_receipt_id]
-        if ($priorReceipt.goal_id -ne $invalidationReceipt.goal_id -or $priorReceipt.input_digest -ne $invalidationReceipt.prior_input_digest) {
+        if ($invalidatedDeliverableReceiptIds.ContainsKey($invalidationReceipt.prior_receipt_id)) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "INVALIDATION_RECEIPT_PRIOR_DUPLICATE" -Detail $invalidationReceipt.prior_receipt_id
+        }
+        else { $invalidatedDeliverableReceiptIds[$invalidationReceipt.prior_receipt_id] = $invalidationReceipt.receipt_id }
+        if ($priorReceipt.goal_id -cne $invalidationReceipt.goal_id -or $priorReceipt.input_digest -cne $invalidationReceipt.prior_input_digest) {
             Add-DeliveryGoalFailure -Failures $failures -Code "INVALIDATION_RECEIPT_PRIOR_MISMATCH" -Detail $invalidationReceipt.receipt_id
+        }
+        if (-not $transitionReceiptsById.ContainsKey($invalidationReceipt.transition_receipt_id)) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "INVALIDATION_RECEIPT_TRANSITION_MISSING" -Detail $invalidationReceipt.receipt_id
+        }
+        else {
+            $transitionReceipt = $transitionReceiptsById[$invalidationReceipt.transition_receipt_id]
+            if ($transitionReceipt.goal_id -cne $invalidationReceipt.goal_id -or $transitionReceipt.new_status -cne "INVALIDATED" -or $transitionReceipt.receipt_digest -cne $invalidationReceipt.transition_receipt_digest) {
+                Add-DeliveryGoalFailure -Failures $failures -Code "INVALIDATION_RECEIPT_TRANSITION_MISMATCH" -Detail $invalidationReceipt.receipt_id
+            }
+        }
+        if ($invalidationReceipt.receipt_digest -cne (Get-DeliveryGoalReceiptDigest -Receipt $invalidationReceipt)) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "INVALIDATION_RECEIPT_DIGEST_MISMATCH" -Detail $invalidationReceipt.receipt_id
+        }
+    }
+    foreach ($goal in @($goals | Where-Object kind -ne "UNIFIED_DEPLOY")) {
+        $goalDeliverableReceipts = @($receiptDocument.deliverable_receipts | Where-Object goal_id -ceq $goal.goal_id)
+        $activeDeliverableReceipts = @($goalDeliverableReceipts | Where-Object { -not $invalidatedDeliverableReceiptIds.ContainsKey($_.receipt_id) })
+        if ($goal.status -ceq "DELIVERABLE") {
+            if ($activeDeliverableReceipts.Count -ne 1) {
+                Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERABLE_RECEIPT_MISSING" -Detail $goal.goal_id
+            }
+            elseif ($activeDeliverableReceipts[0].input_digest -cne $goal.input_digest) {
+                Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERABLE_RECEIPT_INPUT_MISMATCH" -Detail $goal.goal_id
+            }
+        }
+        elseif ($activeDeliverableReceipts.Count -ne 0) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERABLE_RECEIPT_ACTIVE_STATE_MISMATCH" -Detail $goal.goal_id
+        }
+        if ($goal.status -ceq "INVALIDATED") {
+            $matchingInvalidations = @($receiptDocument.invalidation_receipts | Where-Object goal_id -ceq $goal.goal_id)
+            if ($matchingInvalidations.Count -eq 0) {
+                Add-DeliveryGoalFailure -Failures $failures -Code "INVALIDATION_RECEIPT_MISSING" -Detail $goal.goal_id
+            }
         }
     }
     $candidatesById = @{}
@@ -478,8 +572,17 @@ function Test-DeliveryGoals {
         }
     }
 
-    $deliverableGoals = @($goals | Where-Object status -eq "DELIVERABLE")
-    $allPiDeliverable = $piGoals.Count -eq 7 -and @($piGoals | Where-Object status -eq "DELIVERABLE").Count -eq 7
+    foreach ($piGoal in @($piGoals | Where-Object status -ceq "DELIVERABLE")) {
+        $children = @($sprintGoals | Where-Object parent_goal_id -ceq $piGoal.goal_id)
+        if ($children.Count -ne 3 -or @($children | Where-Object status -cne "DELIVERABLE").Count -ne 0) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERY_PI_CHILDREN_NOT_DELIVERABLE" -Detail $piGoal.goal_id
+        }
+    }
+    $deliverableGoals = @($goals | Where-Object status -ceq "DELIVERABLE")
+    $allPiDeliverable = $piGoals.Count -eq 7 -and @($piGoals | Where-Object status -ceq "DELIVERABLE").Count -eq 7
+    if (@($unifiedGoals | Where-Object status -cne "PLANNED").Count -gt 0 -and -not $allPiDeliverable) {
+        Add-DeliveryGoalFailure -Failures $failures -Code "UNIFIED_DEPLOY_NOT_READY" -Detail "unified deployment state requires continuously valid PI delivery"
+    }
     if ($RequireDeliverable -and -not $allPiDeliverable) {
         Add-DeliveryGoalFailure -Failures $failures -Code "UNIFIED_DEPLOY_NOT_READY" -Detail "all PI goals must be DELIVERABLE"
     }
@@ -538,40 +641,371 @@ function Get-DeliveryGoalTransitionPayloadDigest {
     })
 }
 
-function Test-DeliveryGoalEvidenceReference {
+function Get-DeliveryGoalReceiptDigest {
+    param([Parameter(Mandatory)] $Receipt)
+
+    $canonical = [ordered]@{}
+    $names = if ($Receipt -is [System.Collections.IDictionary]) { @($Receipt.Keys) } else { @($Receipt.PSObject.Properties.Name) }
+    foreach ($name in @($names | Where-Object { $_ -cne "receipt_digest" } | Sort-Object)) {
+        $canonical[$name] = if ($Receipt -is [System.Collections.IDictionary]) { $Receipt[$name] } else { $Receipt.$name }
+    }
+    return Get-DeliveryGoalDigest -CanonicalInput $canonical
+}
+
+function Get-DeliveryGoalCandidateDigest {
     param(
-        [Parameter(Mandatory)] [string] $ProjectRoot,
-        [Parameter(Mandatory)] [string] $EvidenceRef
+        [Parameter(Mandatory)] [string] $CandidateCommit,
+        [Parameter(Mandatory)] [string] $CandidateTree,
+        [Parameter(Mandatory)] [string] $InputDigest,
+        [Parameter(Mandatory)] [AllowEmptyCollection()] $SourceBindings,
+        [Parameter(Mandatory)] [AllowEmptyCollection()] $EvidenceBindings
     )
 
-    if ($EvidenceRef -match '^sha256:[0-9a-f]{64}$') { return $true }
-    if ([System.IO.Path]::IsPathRooted($EvidenceRef) -or $EvidenceRef -match '(^|[\\/])\.\.([\\/]|$)') { return $false }
+    $canonicalSourceList = [System.Collections.Generic.List[object]]::new()
+    foreach ($binding in @($SourceBindings)) {
+        $canonicalSourceList.Add([ordered]@{ path = [string]$binding.path; blob_oid = [string]$binding.blob_oid })
+    }
+    $canonicalEvidenceList = [System.Collections.Generic.List[object]]::new()
+    foreach ($binding in @($EvidenceBindings)) {
+        if ($null -eq $binding) { continue }
+        $hasReference = (($binding -is [System.Collections.IDictionary] -and $binding.Contains("reference")) -or ($binding -isnot [System.Collections.IDictionary] -and $binding.PSObject.Properties.Name -contains "reference"))
+        if (-not $hasReference) {
+            throw "DELIVERY_GOAL_EVIDENCE_BINDING_INVALID:$($binding | ConvertTo-Json -Depth 10 -Compress)"
+        }
+        $reference = if ($binding -is [System.Collections.IDictionary]) { $binding["reference"] } else { $binding.reference }
+        $bindingType = if ($binding -is [System.Collections.IDictionary]) { $binding["binding_type"] } else { $binding.binding_type }
+        $bindingDigest = if ($binding -is [System.Collections.IDictionary]) { $binding["digest"] } else { $binding.digest }
+        $canonicalEvidenceList.Add([ordered]@{ reference = [string]$reference; binding_type = [string]$bindingType; digest = [string]$bindingDigest })
+    }
+    $canonicalSources = @($canonicalSourceList | Sort-Object path)
+    $canonicalEvidence = @($canonicalEvidenceList | Sort-Object reference)
+    $canonical = [ordered]@{
+        candidate_commit = $CandidateCommit
+        candidate_tree = $CandidateTree
+        input_digest = $InputDigest
+        source_bindings = $canonicalSources
+        evidence_bindings = $canonicalEvidence
+    }
+    $normalized = $canonical | ConvertTo-Json -Depth 30 | ConvertFrom-Json -DateKind String
+    return Get-DeliveryGoalDigest -CanonicalInput $normalized
+}
+
+function Get-DeliveryGoalGitCandidate {
+    param([Parameter(Mandatory)] [string] $ProjectRoot)
+
+    $global:LASTEXITCODE = 0
+    $candidateCommit = @(& git -C $ProjectRoot rev-parse HEAD 2>$null | Select-Object -First 1)[0]
+    if ($global:LASTEXITCODE -ne 0 -or $candidateCommit -cnotmatch '^[0-9a-f]{40}$') { return $null }
+    $candidateTree = @(& git -C $ProjectRoot rev-parse "$candidateCommit^{tree}" 2>$null | Select-Object -First 1)[0]
+    if ($global:LASTEXITCODE -ne 0 -or $candidateTree -cnotmatch '^[0-9a-f]{40}$') { return $null }
+    return [pscustomobject]@{ Commit = [string]$candidateCommit; Tree = [string]$candidateTree }
+}
+
+function Get-DeliveryGoalGitBlobBinding {
+    param(
+        [Parameter(Mandatory)] [string] $ProjectRoot,
+        [Parameter(Mandatory)] [string] $CandidateCommit,
+        [Parameter(Mandatory)] [string] $Path,
+        [switch] $RequireWorkingTreeMatch
+    )
+
+    $global:LASTEXITCODE = 0
+    $normalizedPath = $Path.Replace('\', '/').TrimStart('.', '/')
+    if ([string]::IsNullOrWhiteSpace($normalizedPath) -or [System.IO.Path]::IsPathRooted($Path) -or $normalizedPath -match '(^|/)\.\.(/|$)') { return $null }
     try {
-        $ignoredOutput = & git -C $ProjectRoot ls-files --error-unmatch -- $EvidenceRef 2>$null
-        $evidenceExitCode = $LASTEXITCODE
-        return $evidenceExitCode -eq 0
+        & git -C $ProjectRoot cat-file -e "$CandidateCommit`:$normalizedPath" 2>$null
+        if ($global:LASTEXITCODE -ne 0) { return $null }
+        $blobOid = @(& git -C $ProjectRoot rev-parse "$CandidateCommit`:$normalizedPath" 2>$null | Select-Object -First 1)[0]
+        if ($global:LASTEXITCODE -ne 0 -or $blobOid -cnotmatch '^[0-9a-f]{40}$') { return $null }
+        if ($RequireWorkingTreeMatch) {
+            $absolutePath = Join-Path $ProjectRoot ($normalizedPath.Replace('/', [System.IO.Path]::DirectorySeparatorChar))
+            if (-not (Test-Path -LiteralPath $absolutePath -PathType Leaf)) { return $null }
+            $workingBlobOid = @(& git -C $ProjectRoot hash-object -- $normalizedPath 2>$null | Select-Object -First 1)[0]
+            if ($global:LASTEXITCODE -ne 0 -or $workingBlobOid -cne $blobOid) { return $null }
+        }
+        return [ordered]@{ path = $normalizedPath; blob_oid = [string]$blobOid }
     }
     catch {
-        return $false
+        return $null
     }
 }
 
-function Write-DeliveryGoalDocumentAtomically {
+function Get-DeliveryGoalSourceBindings {
     param(
-        [Parameter(Mandatory)] [string] $Path,
-        [Parameter(Mandatory)] $Document
+        [Parameter(Mandatory)] [string] $ProjectRoot,
+        [Parameter(Mandatory)] [string] $CandidateCommit
     )
 
-    $temporaryPath = "$Path.$([guid]::NewGuid().ToString('N')).tmp"
+    $bindings = [System.Collections.Generic.List[object]]::new()
+    foreach ($path in @(
+        "acceptance/release/v1/requirements.yaml",
+        "acceptance/release/v1/interface-registry.yaml",
+        "acceptance/release/v1/sprint-board.yaml"
+    )) {
+        $binding = Get-DeliveryGoalGitBlobBinding -ProjectRoot $ProjectRoot -CandidateCommit $CandidateCommit -Path $path -RequireWorkingTreeMatch
+        if ($null -eq $binding) { return $null }
+        $bindings.Add($binding)
+    }
+    return @($bindings | Sort-Object path)
+}
+
+function Get-DeliveryGoalEvidenceBindings {
+    param(
+        [Parameter(Mandatory)] [string] $ProjectRoot,
+        [Parameter(Mandatory)] [string] $CandidateCommit,
+        [Parameter(Mandatory)] [AllowEmptyCollection()] [string[]] $EvidenceRefs
+    )
+
+    $bindings = [System.Collections.Generic.List[object]]::new()
+    foreach ($evidenceRef in @($EvidenceRefs | Sort-Object -Unique)) {
+        if ($evidenceRef -cmatch '^sha256:[0-9a-f]{64}$') {
+            $bindings.Add([ordered]@{ reference = $evidenceRef; binding_type = "EXTERNAL_SHA256"; digest = $evidenceRef })
+            continue
+        }
+        $binding = Get-DeliveryGoalGitBlobBinding -ProjectRoot $ProjectRoot -CandidateCommit $CandidateCommit -Path $evidenceRef -RequireWorkingTreeMatch
+        if ($null -eq $binding) { return $null }
+        $bindings.Add([ordered]@{ reference = $binding.path; binding_type = "GIT_BLOB"; digest = $binding.blob_oid })
+    }
+    return @($bindings | Sort-Object reference)
+}
+
+function Test-DeliveryGoalCandidateBindings {
+    param(
+        [Parameter(Mandatory)] [string] $ProjectRoot,
+        [Parameter(Mandatory)] $Receipt
+    )
+
+    $global:LASTEXITCODE = 0
+    & git -C $ProjectRoot cat-file -e "$($Receipt.candidate_commit)^{commit}" 2>$null
+    if ($global:LASTEXITCODE -ne 0) { return $false }
+    $candidateTree = @(& git -C $ProjectRoot rev-parse "$($Receipt.candidate_commit)^{tree}" 2>$null | Select-Object -First 1)[0]
+    if ($global:LASTEXITCODE -ne 0 -or $candidateTree -cne $Receipt.candidate_tree) { return $false }
+    foreach ($binding in @($Receipt.source_bindings)) {
+        $actual = Get-DeliveryGoalGitBlobBinding -ProjectRoot $ProjectRoot -CandidateCommit $Receipt.candidate_commit -Path $binding.path
+        if ($null -eq $actual -or $actual.blob_oid -cne $binding.blob_oid) { return $false }
+    }
+    foreach ($binding in @($Receipt.evidence_bindings)) {
+        if ($binding.binding_type -ceq "EXTERNAL_SHA256") {
+            if ($binding.reference -cne $binding.digest -or $binding.reference -cnotmatch '^sha256:[0-9a-f]{64}$') { return $false }
+            continue
+        }
+        if ($binding.binding_type -cne "GIT_BLOB") { return $false }
+        $actual = Get-DeliveryGoalGitBlobBinding -ProjectRoot $ProjectRoot -CandidateCommit $Receipt.candidate_commit -Path $binding.reference
+        if ($null -eq $actual -or $actual.blob_oid -cne $binding.digest) { return $false }
+    }
+    return $true
+}
+
+function Test-DeliveryGoalCandidateBindingsCached {
+    param(
+        [Parameter(Mandatory)] [string] $ProjectRoot,
+        [Parameter(Mandatory)] $Receipt,
+        [Parameter(Mandatory)] [hashtable] $Cache
+    )
+
+    $cacheKey = Get-DeliveryGoalCandidateDigest -CandidateCommit $Receipt.candidate_commit -CandidateTree $Receipt.candidate_tree -InputDigest $Receipt.input_digest -SourceBindings @($Receipt.source_bindings) -EvidenceBindings @($Receipt.evidence_bindings)
+    if (-not $Cache.ContainsKey($cacheKey)) {
+        $Cache[$cacheKey] = Test-DeliveryGoalCandidateBindings -ProjectRoot $ProjectRoot -Receipt $Receipt
+    }
+    return [bool]$Cache[$cacheKey]
+}
+
+function Enter-DeliveryGoalStateLock {
+    param([Parameter(Mandatory)] [string] $ReleaseRoot)
+
+    $lockPath = Join-Path $ReleaseRoot "delivery-goal-state.lock"
     try {
-        $Document | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $temporaryPath -Encoding utf8 -NoNewline
-        Move-Item -LiteralPath $temporaryPath -Destination $Path -Force
+        return [System.IO.File]::Open($lockPath, [System.IO.FileMode]::OpenOrCreate, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
+    }
+    catch {
+        return $null
+    }
+}
+
+function Repair-DeliveryGoalStateTransaction {
+    param([Parameter(Mandatory)] [string] $ReleaseRoot)
+
+    $journalPath = Join-Path $ReleaseRoot "delivery-goal-state.transaction.json"
+    if (-not (Test-Path -LiteralPath $journalPath -PathType Leaf)) { return }
+    $journal = Read-DeliveryGoalsDocument -Path $journalPath
+    foreach ($entry in @($journal.entries)) {
+        if (-not (Test-Path -LiteralPath $entry.backup_path -PathType Leaf)) {
+            throw "DELIVERY_GOAL_TRANSACTION_RECOVERY_FAILED:$($entry.path)"
+        }
+        Move-Item -LiteralPath $entry.backup_path -Destination $entry.path -Force
+    }
+    Remove-Item -LiteralPath $journalPath -Force
+}
+
+function Write-DeliveryGoalDocumentsTransactionally {
+    param(
+        [Parameter(Mandatory)] [string] $ReleaseRoot,
+        [Parameter(Mandatory)] [string] $GoalPath,
+        [Parameter(Mandatory)] $GoalDocument,
+        [Parameter(Mandatory)] [string] $ReceiptPath,
+        [Parameter(Mandatory)] $ReceiptDocument
+    )
+
+    $transactionId = [guid]::NewGuid().ToString('N')
+    $journalPath = Join-Path $ReleaseRoot "delivery-goal-state.transaction.json"
+    $entries = @(
+        [ordered]@{ path = $ReceiptPath; temporary_path = "$ReceiptPath.$transactionId.tmp"; backup_path = "$ReceiptPath.$transactionId.bak"; document = $ReceiptDocument },
+        [ordered]@{ path = $GoalPath; temporary_path = "$GoalPath.$transactionId.tmp"; backup_path = "$GoalPath.$transactionId.bak"; document = $GoalDocument }
+    )
+    try {
+        foreach ($entry in $entries) {
+            $entry.document | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $entry.temporary_path -Encoding utf8 -NoNewline
+            Copy-Item -LiteralPath $entry.path -Destination $entry.backup_path
+        }
+        [ordered]@{
+            transaction_id = $transactionId
+            entries = @($entries | ForEach-Object { [ordered]@{ path = $_.path; backup_path = $_.backup_path } })
+        } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $journalPath -Encoding utf8 -NoNewline
+        foreach ($entry in $entries) {
+            Move-Item -LiteralPath $entry.temporary_path -Destination $entry.path -Force
+        }
+        Remove-Item -LiteralPath $journalPath -Force
+        foreach ($entry in $entries) { Remove-Item -LiteralPath $entry.backup_path -Force }
+    }
+    catch {
+        foreach ($entry in $entries) {
+            if (Test-Path -LiteralPath $entry.backup_path -PathType Leaf) {
+                Move-Item -LiteralPath $entry.backup_path -Destination $entry.path -Force
+            }
+        }
+        if (Test-Path -LiteralPath $journalPath -PathType Leaf) { Remove-Item -LiteralPath $journalPath -Force }
+        throw
     }
     finally {
-        if (Test-Path -LiteralPath $temporaryPath -PathType Leaf) {
-            Remove-Item -LiteralPath $temporaryPath -Force
+        foreach ($entry in $entries) {
+            if (Test-Path -LiteralPath $entry.temporary_path -PathType Leaf) { Remove-Item -LiteralPath $entry.temporary_path -Force }
+            if (Test-Path -LiteralPath $entry.backup_path -PathType Leaf) { Remove-Item -LiteralPath $entry.backup_path -Force }
         }
     }
+}
+
+function Get-DeliveryGoalDerivedIdempotencyKey {
+    param(
+        [Parameter(Mandatory)] [string] $IdempotencyKey,
+        [Parameter(Mandatory)] [string] $GoalId
+    )
+
+    $bytes = [System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes("$IdempotencyKey|$GoalId"))
+    $guidBytes = [byte[]]::new(16)
+    [Array]::Copy($bytes, $guidBytes, 16)
+    return ([guid]::new($guidBytes)).ToString()
+}
+
+function New-DeliveryGoalTransitionReceipt {
+    param(
+        [Parameter(Mandatory)] $Goal,
+        [Parameter(Mandatory)] [string] $ExpectedStatus,
+        [Parameter(Mandatory)] [string] $NewStatus,
+        [Parameter(Mandatory)] [string] $Actor,
+        [Parameter(Mandatory)] [string] $IdempotencyKey,
+        [Parameter(Mandatory)] [string] $PayloadDigest,
+        $PreviousReceiptDigest,
+        [Parameter(Mandatory)] $Candidate,
+        [Parameter(Mandatory)] [AllowEmptyCollection()] $SourceBindings,
+        [Parameter(Mandatory)] [AllowEmptyCollection()] [string[]] $EvidenceRefs,
+        [Parameter(Mandatory)] [AllowEmptyCollection()] $EvidenceBindings,
+        $ChangeReason
+    )
+
+    $receipt = [ordered]@{
+        receipt_id = "STATE-TRANSITION-RECEIPT-$(([guid]$IdempotencyKey).ToString('N').ToUpperInvariant())"
+        goal_id = $Goal.goal_id
+        expected_status = $ExpectedStatus
+        new_status = $NewStatus
+        actor = $Actor
+        idempotency_key = $IdempotencyKey
+        transition_payload_digest = $PayloadDigest
+        previous_transition_receipt_digest = $PreviousReceiptDigest
+        input_digest = $Goal.input_digest
+        candidate_commit = $Candidate.Commit
+        candidate_tree = $Candidate.Tree
+        source_bindings = @($SourceBindings)
+        evidence_refs = @($EvidenceRefs)
+        evidence_bindings = @($EvidenceBindings)
+        change_reason = if ($null -eq $ChangeReason) { $null } else { [string]$ChangeReason }
+        issued_at = [DateTime]::UtcNow.ToString("o")
+    }
+    $receipt.receipt_digest = Get-DeliveryGoalReceiptDigest -Receipt $receipt
+    return $receipt
+}
+
+function New-DeliveryGoalDeliverableReceipt {
+    param(
+        [Parameter(Mandatory)] $Goal,
+        [Parameter(Mandatory)] $TransitionReceipt,
+        [Parameter(Mandatory)] $Candidate,
+        [Parameter(Mandatory)] [AllowEmptyCollection()] $SourceBindings,
+        [Parameter(Mandatory)] [AllowEmptyCollection()] $EvidenceBindings,
+        [Parameter(Mandatory)] [AllowEmptyCollection()] [string[]] $EvidenceRefs
+    )
+
+    $receipt = [ordered]@{
+        receipt_id = "DELIVERABLE-RECEIPT-$(([guid]$TransitionReceipt.idempotency_key).ToString('N').ToUpperInvariant())"
+        goal_id = $Goal.goal_id
+        transition_receipt_id = $TransitionReceipt.receipt_id
+        transition_receipt_digest = $TransitionReceipt.receipt_digest
+        candidate_commit = $Candidate.Commit
+        candidate_tree = $Candidate.Tree
+        input_digest = $Goal.input_digest
+        source_bindings = @($SourceBindings)
+        evidence_bindings = @($EvidenceBindings)
+        candidate_digest = Get-DeliveryGoalCandidateDigest -CandidateCommit $Candidate.Commit -CandidateTree $Candidate.Tree -InputDigest $Goal.input_digest -SourceBindings $SourceBindings -EvidenceBindings $EvidenceBindings
+        actor = $TransitionReceipt.actor
+        idempotency_key = $TransitionReceipt.idempotency_key
+        transition_payload_digest = $TransitionReceipt.transition_payload_digest
+        evidence_refs = @($EvidenceRefs)
+        test_evidence = @($EvidenceRefs)
+        recovery_evidence = @($EvidenceRefs)
+        rollback_evidence = @($EvidenceRefs)
+        decision = "DELIVERABLE"
+        issued_at = $TransitionReceipt.issued_at
+    }
+    $receipt.receipt_digest = Get-DeliveryGoalReceiptDigest -Receipt $receipt
+    return $receipt
+}
+
+function New-DeliveryGoalInvalidationReceipt {
+    param(
+        [Parameter(Mandatory)] $Goal,
+        [Parameter(Mandatory)] $TransitionReceipt,
+        [Parameter(Mandatory)] $PriorReceipt,
+        [Parameter(Mandatory)] [AllowEmptyCollection()] [string[]] $EvidenceRefs,
+        [Parameter(Mandatory)] [string] $ChangeReason
+    )
+
+    $receipt = [ordered]@{
+        receipt_id = "INVALIDATION-RECEIPT-$(([guid]$TransitionReceipt.idempotency_key).ToString('N').ToUpperInvariant())"
+        goal_id = $Goal.goal_id
+        transition_receipt_id = $TransitionReceipt.receipt_id
+        transition_receipt_digest = $TransitionReceipt.receipt_digest
+        prior_receipt_id = $PriorReceipt.receipt_id
+        prior_input_digest = $PriorReceipt.input_digest
+        actor = $TransitionReceipt.actor
+        idempotency_key = $TransitionReceipt.idempotency_key
+        transition_payload_digest = $TransitionReceipt.transition_payload_digest
+        evidence_refs = @($EvidenceRefs)
+        change_reason = $ChangeReason
+        decision = "INVALIDATED"
+        issued_at = $TransitionReceipt.issued_at
+    }
+    $receipt.receipt_digest = Get-DeliveryGoalReceiptDigest -Receipt $receipt
+    return $receipt
+}
+
+function Get-DeliveryGoalActiveDeliverableReceipts {
+    param(
+        [Parameter(Mandatory)] $ReceiptDocument,
+        [Parameter(Mandatory)] [string] $GoalId
+    )
+
+    $invalidated = @{}
+    foreach ($receipt in @($ReceiptDocument.invalidation_receipts | Where-Object goal_id -ceq $GoalId)) { $invalidated[$receipt.prior_receipt_id] = $true }
+    return @($ReceiptDocument.deliverable_receipts | Where-Object { $_.goal_id -ceq $GoalId -and -not $invalidated.ContainsKey($_.receipt_id) })
 }
 
 function Set-DeliveryGoalState {
@@ -590,17 +1024,21 @@ function Set-DeliveryGoalState {
         return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_PROJECT_ROOT_INVALID" -Detail $ProjectRoot
     }
     $root = (Resolve-Path -LiteralPath $ProjectRoot).Path
-    if ($Actor -notmatch '^program-governance:.+') {
+    if ($Actor -cnotmatch '^program-governance:.+') {
         return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_ACTOR_INVALID" -Detail "actor must be a program-governance subject"
+    }
+    $normalStatuses = @("PLANNED", "READY", "ACTIVE", "BLOCKED", "DELIVERABLE", "INVALIDATED")
+    if (-not ($normalStatuses -ccontains $ExpectedStatus) -or -not ($normalStatuses -ccontains $NewStatus)) {
+        return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_STATUS_INVALID" -Detail "$ExpectedStatus->$NewStatus"
     }
     $parsedIdempotencyKey = [guid]::Empty
     if (-not [guid]::TryParse($IdempotencyKey, [ref]$parsedIdempotencyKey)) {
         return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_IDEMPOTENCY_KEY_INVALID" -Detail "idempotency key must be a GUID"
     }
-    $normalizedEvidenceRefs = @($EvidenceRefs | ForEach-Object { [string]$_ } | Sort-Object -Unique)
+    $normalizedEvidenceRefs = @($EvidenceRefs | ForEach-Object { ([string]$_).Replace('\', '/') } | Sort-Object -Unique)
     foreach ($evidenceRef in $normalizedEvidenceRefs) {
-        if ([string]::IsNullOrWhiteSpace($evidenceRef) -or -not (Test-DeliveryGoalEvidenceReference -ProjectRoot $root -EvidenceRef $evidenceRef)) {
-            return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_EVIDENCE_INVALID" -Detail "evidence reference is not a committed path or immutable digest: $evidenceRef"
+        if ([string]::IsNullOrWhiteSpace($evidenceRef) -or [System.IO.Path]::IsPathRooted($evidenceRef) -or $evidenceRef -match '(^|/)\.\.(/|$)') {
+            return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_EVIDENCE_INVALID" -Detail "evidence reference must be a candidate path or immutable digest: $evidenceRef"
         }
     }
     if ($NewStatus -in @("DELIVERABLE", "INVALIDATED") -and $normalizedEvidenceRefs.Count -eq 0) {
@@ -613,119 +1051,146 @@ function Set-DeliveryGoalState {
     $releaseRoot = Join-Path $root "acceptance/release/v1"
     $goalPath = Join-Path $releaseRoot "delivery-goals.yaml"
     $receiptPath = Join-Path $releaseRoot "delivery-receipts.yaml"
-    $validation = Test-DeliveryGoals -ProjectRoot $root -RequireDeliverable:$false
-    if ($validation.Status -ne "PASSED") {
-        return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_VALIDATION_FAILED" -Detail ((@($validation.Failures | ForEach-Object Code) -join ","))
+    $stateLock = Enter-DeliveryGoalStateLock -ReleaseRoot $releaseRoot
+    if ($null -eq $stateLock) {
+        return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_STATE_BUSY" -Detail "another goal-state writer holds the transaction lock"
     }
     try {
-        $goalDocument = Read-DeliveryGoalsDocument -Path $goalPath
-        $receiptDocument = Read-DeliveryGoalsDocument -Path $receiptPath
-    }
-    catch {
-        return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_DOCUMENT_INVALID" -Detail $_.Exception.Message
-    }
-    $goal = @($goalDocument.goals | Where-Object goal_id -eq $GoalId)
-    if ($goal.Count -ne 1) {
-        return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_NOT_FOUND" -Detail $GoalId
-    }
-    $goal = $goal[0]
-    if ($goal.goal_id -eq "GOAL-UNIFIED-DEPLOY") {
-        return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_UNIFIED_DEPLOY_FORBIDDEN" -Detail "GOAL-UNIFIED-DEPLOY has a dedicated deployment command"
-    }
+        try {
+            Repair-DeliveryGoalStateTransaction -ReleaseRoot $releaseRoot
+            $goalDocument = Read-DeliveryGoalsDocument -Path $goalPath
+            $receiptDocument = Read-DeliveryGoalsDocument -Path $receiptPath
+        }
+        catch {
+            return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_DOCUMENT_INVALID" -Detail $_.Exception.Message
+        }
+        $goal = @($goalDocument.goals | Where-Object goal_id -ceq $GoalId)
+        if ($goal.Count -ne 1) {
+            return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_NOT_FOUND" -Detail $GoalId
+        }
+        $goal = $goal[0]
+        if ($goal.goal_id -ceq "GOAL-UNIFIED-DEPLOY") {
+            return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_UNIFIED_DEPLOY_FORBIDDEN" -Detail "GOAL-UNIFIED-DEPLOY has a dedicated deployment command"
+        }
 
-    $payloadDigest = Get-DeliveryGoalTransitionPayloadDigest -GoalId $GoalId -ExpectedStatus $ExpectedStatus -NewStatus $NewStatus -Actor $Actor -EvidenceRefs $normalizedEvidenceRefs -ChangeReason $ChangeReason
-    $existingReceipts = @($receiptDocument.deliverable_receipts) + @($receiptDocument.invalidation_receipts)
-    $matchingIdempotency = @($existingReceipts | Where-Object idempotency_key -eq $parsedIdempotencyKey.ToString())
-    if ($matchingIdempotency.Count -gt 0) {
-        if ($matchingIdempotency.Count -eq 1 -and $matchingIdempotency[0].transition_payload_digest -eq $payloadDigest) {
+        $normalizedIdempotencyKey = $parsedIdempotencyKey.ToString()
+        $payloadDigest = Get-DeliveryGoalTransitionPayloadDigest -GoalId $GoalId -ExpectedStatus $ExpectedStatus -NewStatus $NewStatus -Actor $Actor -EvidenceRefs $normalizedEvidenceRefs -ChangeReason $ChangeReason
+        $matchingIdempotency = @($receiptDocument.state_transition_receipts | Where-Object idempotency_key -ceq $normalizedIdempotencyKey)
+        if ($matchingIdempotency.Count -gt 0) {
+            if ($matchingIdempotency.Count -ne 1 -or $matchingIdempotency[0].transition_payload_digest -cne $payloadDigest) {
+                return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_IDEMPOTENCY_CONFLICT" -Detail $normalizedIdempotencyKey
+            }
+            $replayValidation = Test-DeliveryGoals -ProjectRoot $root -RequireDeliverable:$false
+            if ($replayValidation.Status -cne "PASSED" -or $goal.status -cne $matchingIdempotency[0].new_status -or $matchingIdempotency[0].receipt_digest -cne (Get-DeliveryGoalReceiptDigest -Receipt $matchingIdempotency[0])) {
+                return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_IDEMPOTENCY_REPLAY_INVALID" -Detail $normalizedIdempotencyKey
+            }
             return New-DeliveryGoalStateResult -Succeeded $true -Code "DELIVERY_GOAL_STATE_IDEMPOTENT" -Detail $GoalId -Receipt $matchingIdempotency[0] -Idempotent $true
         }
-        return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_IDEMPOTENCY_CONFLICT" -Detail $parsedIdempotencyKey.ToString()
-    }
-    if ($goal.status -ne $ExpectedStatus) {
-        return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_EXPECTED_STATUS_MISMATCH" -Detail "expected=$ExpectedStatus actual=$($goal.status)"
-    }
-    $allowedTransitions = @{
-        PLANNED = @("READY")
-        READY = @("ACTIVE")
-        ACTIVE = @("BLOCKED", "DELIVERABLE")
-        BLOCKED = @("READY", "ACTIVE")
-        DELIVERABLE = @("INVALIDATED")
-        INVALIDATED = @("READY", "ACTIVE", "DELIVERABLE")
-    }
-    if (-not $allowedTransitions.ContainsKey($ExpectedStatus) -or $NewStatus -notin $allowedTransitions[$ExpectedStatus]) {
-        return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_TRANSITION_INVALID" -Detail "$ExpectedStatus->$NewStatus"
-    }
-    if ($goal.kind -eq "PI" -and $NewStatus -eq "DELIVERABLE") {
-        $children = @($goalDocument.goals | Where-Object parent_goal_id -eq $goal.goal_id)
-        if ($children.Count -ne 3 -or @($children | Where-Object status -ne "DELIVERABLE").Count -ne 0) {
-            return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_PI_CHILDREN_NOT_DELIVERABLE" -Detail $goal.goal_id
-        }
-    }
-    $canonicalGoal = @((Get-CanonicalDeliveryGoalBoard -ProjectRoot $root).goals | Where-Object goal_id -eq $goal.goal_id)
-    if ($canonicalGoal.Count -ne 1 -or $canonicalGoal[0].input_digest -ne $goal.input_digest) {
-        return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_INPUT_DIGEST_MISMATCH" -Detail $goal.goal_id
-    }
-    $candidateCommitLines = & git -C $root rev-parse HEAD 2>$null
-    $candidateCommitExitCode = $LASTEXITCODE
-    $candidateCommit = @($candidateCommitLines | Select-Object -First 1)[0]
-    if ($candidateCommitExitCode -ne 0 -or $candidateCommit -notmatch '^[0-9a-f]{40}$') {
-        return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_CANDIDATE_COMMIT_INVALID" -Detail $root
-    }
 
-    $receipt = $null
-    if ($NewStatus -eq "DELIVERABLE") {
-        $receipt = [ordered]@{
-            receipt_id = "DELIVERABLE-RECEIPT-$($parsedIdempotencyKey.ToString('N').ToUpperInvariant())"
-            goal_id = $goal.goal_id
-            candidate_commit = [string]$candidateCommit
-            input_digest = $goal.input_digest
-            actor = $Actor
-            idempotency_key = $parsedIdempotencyKey.ToString()
-            transition_payload_digest = $payloadDigest
-            evidence_refs = $normalizedEvidenceRefs
-            test_evidence = $normalizedEvidenceRefs
-            recovery_evidence = $normalizedEvidenceRefs
-            rollback_evidence = $normalizedEvidenceRefs
-            decision = "DELIVERABLE"
-            issued_at = [DateTime]::UtcNow.ToString("o")
+        $validation = Test-DeliveryGoals -ProjectRoot $root -RequireDeliverable:$false
+        if ($validation.Status -cne "PASSED") {
+            return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_VALIDATION_FAILED" -Detail ((@($validation.Failures | ForEach-Object { "$($_.Code):$($_.Detail)" }) -join ","))
         }
-        $receiptDocument.deliverable_receipts = @($receiptDocument.deliverable_receipts) + @($receipt)
-    }
-    elseif ($NewStatus -eq "INVALIDATED") {
-        $priorReceipts = @($receiptDocument.deliverable_receipts | Where-Object goal_id -eq $goal.goal_id)
-        if ($priorReceipts.Count -ne 1) {
-            return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_PRIOR_RECEIPT_MISSING" -Detail $goal.goal_id
+        if ($goal.status -cne $ExpectedStatus) {
+            return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_EXPECTED_STATUS_MISMATCH" -Detail "expected=$ExpectedStatus actual=$($goal.status)"
         }
-        $receipt = [ordered]@{
-            receipt_id = "INVALIDATION-RECEIPT-$($parsedIdempotencyKey.ToString('N').ToUpperInvariant())"
-            goal_id = $goal.goal_id
-            prior_receipt_id = $priorReceipts[0].receipt_id
-            prior_input_digest = $priorReceipts[0].input_digest
-            actor = $Actor
-            idempotency_key = $parsedIdempotencyKey.ToString()
-            transition_payload_digest = $payloadDigest
-            evidence_refs = $normalizedEvidenceRefs
-            change_reason = $ChangeReason
-            decision = "INVALIDATED"
-            issued_at = [DateTime]::UtcNow.ToString("o")
+        $allowedTransitions = @{
+            PLANNED = @("READY")
+            READY = @("ACTIVE")
+            ACTIVE = @("BLOCKED", "DELIVERABLE")
+            BLOCKED = @("READY", "ACTIVE")
+            DELIVERABLE = @("INVALIDATED")
+            INVALIDATED = @("READY", "ACTIVE", "DELIVERABLE")
         }
-        $receiptDocument.invalidation_receipts = @($receiptDocument.invalidation_receipts) + @($receipt)
-    }
+        if (-not ($allowedTransitions[$ExpectedStatus] -ccontains $NewStatus)) {
+            return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_TRANSITION_INVALID" -Detail "$ExpectedStatus->$NewStatus"
+        }
+        if ($goal.kind -ceq "PI" -and $NewStatus -ceq "DELIVERABLE") {
+            $children = @($goalDocument.goals | Where-Object parent_goal_id -ceq $goal.goal_id)
+            if ($children.Count -ne 3 -or @($children | Where-Object status -cne "DELIVERABLE").Count -ne 0) {
+                return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_PI_CHILDREN_NOT_DELIVERABLE" -Detail $goal.goal_id
+            }
+        }
+        $canonicalGoal = @((Get-CanonicalDeliveryGoalBoard -ProjectRoot $root).goals | Where-Object goal_id -ceq $goal.goal_id)
+        if ($canonicalGoal.Count -ne 1 -or $canonicalGoal[0].input_digest -cne $goal.input_digest) {
+            return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_INPUT_DIGEST_MISMATCH" -Detail $goal.goal_id
+        }
+        $candidate = Get-DeliveryGoalGitCandidate -ProjectRoot $root
+        if ($null -eq $candidate) {
+            return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_CANDIDATE_COMMIT_INVALID" -Detail $root
+        }
+        $sourceBindings = Get-DeliveryGoalSourceBindings -ProjectRoot $root -CandidateCommit $candidate.Commit
+        if ($null -eq $sourceBindings) {
+            return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_SOURCE_CANDIDATE_MISMATCH" -Detail $candidate.Commit
+        }
+        [object[]]$evidenceBindings = @()
+        if ($normalizedEvidenceRefs.Count -gt 0) {
+            $evidenceBindings = @(Get-DeliveryGoalEvidenceBindings -ProjectRoot $root -CandidateCommit $candidate.Commit -EvidenceRefs $normalizedEvidenceRefs)
+        }
+        if ($normalizedEvidenceRefs.Count -gt 0 -and ($evidenceBindings.Count -ne $normalizedEvidenceRefs.Count -or @($evidenceBindings | Where-Object { $null -eq $_ }).Count -gt 0)) {
+            return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_EVIDENCE_CANDIDATE_MISMATCH" -Detail ($normalizedEvidenceRefs -join ",")
+        }
 
-    $goal.status = $NewStatus
-    $goal.evidence_refs = $normalizedEvidenceRefs
-    $goal.updated_at = [DateTime]::UtcNow.ToString("o")
-    try {
-        if ($null -ne $receipt) {
-            Write-DeliveryGoalDocumentAtomically -Path $receiptPath -Document $receiptDocument
+        $history = @($receiptDocument.state_transition_receipts | Where-Object goal_id -ceq $goal.goal_id)
+        $previousReceiptDigest = if ($history.Count -eq 0) { $null } else { $history[-1].receipt_digest }
+        $transitionReceipt = New-DeliveryGoalTransitionReceipt -Goal $goal -ExpectedStatus $ExpectedStatus -NewStatus $NewStatus -Actor $Actor -IdempotencyKey $normalizedIdempotencyKey -PayloadDigest $payloadDigest -PreviousReceiptDigest $previousReceiptDigest -Candidate $candidate -SourceBindings $sourceBindings -EvidenceRefs $normalizedEvidenceRefs -EvidenceBindings $evidenceBindings -ChangeReason $ChangeReason
+        $receiptDocument.state_transition_receipts = @($receiptDocument.state_transition_receipts) + @($transitionReceipt)
+        $resultReceipt = $transitionReceipt
+
+        if ($NewStatus -ceq "DELIVERABLE") {
+            if (@(Get-DeliveryGoalActiveDeliverableReceipts -ReceiptDocument $receiptDocument -GoalId $goal.goal_id).Count -ne 0) {
+                return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_ACTIVE_RECEIPT_CONFLICT" -Detail $goal.goal_id
+            }
+            $resultReceipt = New-DeliveryGoalDeliverableReceipt -Goal $goal -TransitionReceipt $transitionReceipt -Candidate $candidate -SourceBindings $sourceBindings -EvidenceBindings $evidenceBindings -EvidenceRefs $normalizedEvidenceRefs
+            $receiptDocument.deliverable_receipts = @($receiptDocument.deliverable_receipts) + @($resultReceipt)
         }
-        Write-DeliveryGoalDocumentAtomically -Path $goalPath -Document $goalDocument
+        elseif ($NewStatus -ceq "INVALIDATED") {
+            $activePriorReceipts = @(Get-DeliveryGoalActiveDeliverableReceipts -ReceiptDocument $receiptDocument -GoalId $goal.goal_id)
+            if ($activePriorReceipts.Count -ne 1) {
+                return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_PRIOR_RECEIPT_MISSING" -Detail $goal.goal_id
+            }
+            $resultReceipt = New-DeliveryGoalInvalidationReceipt -Goal $goal -TransitionReceipt $transitionReceipt -PriorReceipt $activePriorReceipts[0] -EvidenceRefs $normalizedEvidenceRefs -ChangeReason $ChangeReason
+            $receiptDocument.invalidation_receipts = @($receiptDocument.invalidation_receipts) + @($resultReceipt)
+        }
+
+        $goal.status = $NewStatus
+        $goal.evidence_refs = $normalizedEvidenceRefs
+        $goal.updated_at = [DateTime]::UtcNow.ToString("o")
+
+        if ($goal.kind -ceq "SPRINT" -and $NewStatus -ceq "INVALIDATED") {
+            $parentGoal = @($goalDocument.goals | Where-Object goal_id -ceq $goal.parent_goal_id)
+            if ($parentGoal.Count -eq 1 -and $parentGoal[0].status -ceq "DELIVERABLE") {
+                $parentGoal = $parentGoal[0]
+                $parentKey = Get-DeliveryGoalDerivedIdempotencyKey -IdempotencyKey $normalizedIdempotencyKey -GoalId $parentGoal.goal_id
+                $parentReason = "Cascade from $($goal.goal_id): $ChangeReason"
+                $parentPayloadDigest = Get-DeliveryGoalTransitionPayloadDigest -GoalId $parentGoal.goal_id -ExpectedStatus "DELIVERABLE" -NewStatus "INVALIDATED" -Actor $Actor -EvidenceRefs $normalizedEvidenceRefs -ChangeReason $parentReason
+                $parentHistory = @($receiptDocument.state_transition_receipts | Where-Object goal_id -ceq $parentGoal.goal_id)
+                $parentPreviousDigest = if ($parentHistory.Count -eq 0) { $null } else { $parentHistory[-1].receipt_digest }
+                $parentTransition = New-DeliveryGoalTransitionReceipt -Goal $parentGoal -ExpectedStatus "DELIVERABLE" -NewStatus "INVALIDATED" -Actor $Actor -IdempotencyKey $parentKey -PayloadDigest $parentPayloadDigest -PreviousReceiptDigest $parentPreviousDigest -Candidate $candidate -SourceBindings $sourceBindings -EvidenceRefs $normalizedEvidenceRefs -EvidenceBindings $evidenceBindings -ChangeReason $parentReason
+                $parentPriorReceipts = @(Get-DeliveryGoalActiveDeliverableReceipts -ReceiptDocument $receiptDocument -GoalId $parentGoal.goal_id)
+                if ($parentPriorReceipts.Count -ne 1) {
+                    return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_PARENT_PRIOR_RECEIPT_MISSING" -Detail $parentGoal.goal_id
+                }
+                $parentInvalidation = New-DeliveryGoalInvalidationReceipt -Goal $parentGoal -TransitionReceipt $parentTransition -PriorReceipt $parentPriorReceipts[0] -EvidenceRefs $normalizedEvidenceRefs -ChangeReason $parentReason
+                $receiptDocument.state_transition_receipts = @($receiptDocument.state_transition_receipts) + @($parentTransition)
+                $receiptDocument.invalidation_receipts = @($receiptDocument.invalidation_receipts) + @($parentInvalidation)
+                $parentGoal.status = "INVALIDATED"
+                $parentGoal.evidence_refs = $normalizedEvidenceRefs
+                $parentGoal.updated_at = [DateTime]::UtcNow.ToString("o")
+            }
+        }
+
+        try {
+            Write-DeliveryGoalDocumentsTransactionally -ReleaseRoot $releaseRoot -GoalPath $goalPath -GoalDocument $goalDocument -ReceiptPath $receiptPath -ReceiptDocument $receiptDocument
+        }
+        catch {
+            return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_STATE_WRITE_FAILED" -Detail $_.Exception.Message
+        }
+        return New-DeliveryGoalStateResult -Succeeded $true -Code "DELIVERY_GOAL_STATE_UPDATED" -Detail "$GoalId=$NewStatus" -Receipt $resultReceipt
     }
-    catch {
-        return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_STATE_WRITE_FAILED" -Detail $_.Exception.Message
+    finally {
+        $stateLock.Dispose()
     }
-    return New-DeliveryGoalStateResult -Succeeded $true -Code "DELIVERY_GOAL_STATE_UPDATED" -Detail "$GoalId=$NewStatus" -Receipt $receipt
 }
 
 Export-ModuleMember -Function New-DeliveryGoalBoard, Test-DeliveryGoals, Set-DeliveryGoalState
