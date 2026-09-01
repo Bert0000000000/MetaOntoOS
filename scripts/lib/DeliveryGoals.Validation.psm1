@@ -1693,6 +1693,8 @@ function Test-UnifiedDeployCandidate {
     $trustedAuthorities = @{}
     $trustedKeyIds = @{}
     $trustedApprovers = @{}
+    $trustedPublicKeyInfos = @{}
+    $trustedPublicKeyFingerprints = @{}
     foreach ($role in $requiredRoles) {
         $roleAuthorities = @($approvalTrust.authorities | Where-Object role -ceq $role)
         if ($roleAuthorities.Count -ne 1) {
@@ -1706,9 +1708,34 @@ function Test-UnifiedDeployCandidate {
         if ($trustedKeyIds.ContainsKey($authority.key_id) -or $trustedApprovers.ContainsKey($authority.approver)) {
             return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "trusted approval authority is reused=$role" -ComposeContractValid:$contractShapeValid
         }
+        $publicKeyInfo = $null
+        $rsa = $null
+        try {
+            $publicKeyPem = [string]$authority.public_key_pem
+            $publicKeyMatch = [regex]::Match($publicKeyPem, '\A-----BEGIN PUBLIC KEY-----\r?\n(?<base64>[A-Za-z0-9+/=\r\n]+)-----END PUBLIC KEY-----\r?\n?\z')
+            if (-not $publicKeyMatch.Success) { throw "must contain exactly one PUBLIC KEY PEM block" }
+            $publicKeyInfo = [Convert]::FromBase64String(($publicKeyMatch.Groups["base64"].Value -replace '\s', ''))
+            if ($publicKeyInfo.Length -eq 0) { throw "SubjectPublicKeyInfo is empty" }
+            $rsa = [System.Security.Cryptography.RSA]::Create()
+            $bytesRead = 0
+            $rsa.ImportSubjectPublicKeyInfo($publicKeyInfo, [ref]$bytesRead)
+            if ($bytesRead -ne $publicKeyInfo.Length) { throw "SubjectPublicKeyInfo has trailing bytes" }
+        }
+        catch {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "trusted approval authority public-key PEM is invalid=$role" -ComposeContractValid:$contractShapeValid
+        }
+        finally {
+            if ($null -ne $rsa) { $rsa.Dispose() }
+        }
+        $publicKeyFingerprint = [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($publicKeyInfo)).ToLowerInvariant()
+        if ($trustedPublicKeyFingerprints.ContainsKey($publicKeyFingerprint)) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "trusted approval authority public key is reused=$role" -ComposeContractValid:$contractShapeValid
+        }
         $trustedAuthorities[$role] = $authority
         $trustedKeyIds[$authority.key_id] = $true
         $trustedApprovers[$authority.approver] = $true
+        $trustedPublicKeyInfos[$role] = $publicKeyInfo
+        $trustedPublicKeyFingerprints[$publicKeyFingerprint] = $true
     }
     $approvalIds = @{}
     $approvalLocations = @{}
@@ -1745,7 +1772,9 @@ function Test-UnifiedDeployCandidate {
         try {
             $signatureBytes = [Convert]::FromBase64String([string]$record.signature)
             $rsa = [System.Security.Cryptography.RSA]::Create()
-            $rsa.ImportFromPem([string]$authority.public_key_pem)
+            $bytesRead = 0
+            $rsa.ImportSubjectPublicKeyInfo($trustedPublicKeyInfos[$role], [ref]$bytesRead)
+            if ($bytesRead -ne $trustedPublicKeyInfos[$role].Length) { throw "SubjectPublicKeyInfo has trailing bytes" }
             $signatureValid = $rsa.VerifyData(
                 (Get-UnifiedDeployApprovalPayloadBytes -Record $record),
                 $signatureBytes,

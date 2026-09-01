@@ -358,6 +358,11 @@ function Get-TestDeliveryCandidateDigest {
 }
 
 function New-UnifiedDeployCandidateProjectFixture {
+    param(
+        [ValidateSet("NONE", "PRIVATE_PRODUCT_PEM", "DUPLICATE_PRODUCT_PUBLIC_KEY")]
+        [string] $TrustMutation = "NONE"
+    )
+
     $root = New-DeliveryGoalsProjectFixture
     $baseCommit = (& git -C $root rev-parse HEAD).Trim()
     $baseTree = (& git -C $root rev-parse "$baseCommit^{tree}").Trim()
@@ -438,12 +443,19 @@ function New-UnifiedDeployCandidateProjectFixture {
         $key = [System.Security.Cryptography.RSA]::Create(2048)
         $keyId = "unified-deploy-$role-test-key"
         $approvalKeys[$role] = $key
+        $publicKeyPem = $key.ExportSubjectPublicKeyInfoPem()
+        if ($TrustMutation -ceq "PRIVATE_PRODUCT_PEM" -and $role -ceq "product") {
+            $publicKeyPem = $key.ExportPkcs8PrivateKeyPem()
+        }
+        elseif ($TrustMutation -ceq "DUPLICATE_PRODUCT_PUBLIC_KEY" -and $role -ceq "architecture") {
+            $publicKeyPem = $approvalKeys["product"].ExportSubjectPublicKeyInfoPem()
+        }
         $approvalAuthorities.Add([ordered]@{
             role = $role
             approver = "test-$role-approver"
             key_id = $keyId
             signature_algorithm = "RSA_PSS_SHA256"
-            public_key_pem = $key.ExportSubjectPublicKeyInfoPem()
+            public_key_pem = $publicKeyPem
         })
     }
     [ordered]@{
@@ -512,7 +524,11 @@ function New-UnifiedDeployCandidateProjectFixture {
             signature = "unsigned"
         }
         $record = $record | ConvertTo-Json -Depth 10 | ConvertFrom-Json -DateKind String
-        $record.signature = [Convert]::ToBase64String($approvalKeys[$role].SignData(
+        $signingKey = $approvalKeys[$role]
+        if ($TrustMutation -ceq "DUPLICATE_PRODUCT_PUBLIC_KEY" -and $role -ceq "architecture") {
+            $signingKey = $approvalKeys["product"]
+        }
+        $record.signature = [Convert]::ToBase64String($signingKey.SignData(
             (Get-TestApprovalPayloadBytes -Record $record),
             [System.Security.Cryptography.HashAlgorithmName]::SHA256,
             [System.Security.Cryptography.RSASignaturePadding]::Pss
@@ -835,6 +851,23 @@ try {
 }
 finally {
     Remove-Item -LiteralPath $candidateFixtureRoot -Recurse -Force
+}
+
+foreach ($trustCase in @(
+    [pscustomobject]@{ Name = "private key PEM trust authority"; Mutation = "PRIVATE_PRODUCT_PEM"; Detail = "public-key PEM" },
+    [pscustomobject]@{ Name = "duplicate public key trust authority"; Mutation = "DUPLICATE_PRODUCT_PUBLIC_KEY"; Detail = "public key is reused" }
+)) {
+    $trustFixtureRoot = New-UnifiedDeployCandidateProjectFixture -TrustMutation $trustCase.Mutation
+    try {
+        $trustResult = Test-UnifiedDeployCandidate -ProjectRoot $trustFixtureRoot
+        if ($trustResult.Code -ne "UNIFIED_DEPLOY_CANDIDATE_INVALID" -or $trustResult.ExecutionReady -or $trustResult.Detail -notmatch $trustCase.Detail) {
+            throw "ASSERTION_FAILED: $($trustCase.Name) must fail closed actual=$($trustResult.Code):$($trustResult.Detail)"
+        }
+        $script:assertions++
+    }
+    finally {
+        Remove-Item -LiteralPath $trustFixtureRoot -Recurse -Force
+    }
 }
 
 $receiptWithGaClaim = [ordered]@{
