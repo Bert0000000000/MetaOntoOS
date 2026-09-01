@@ -6,6 +6,8 @@
     "schema_version",
     "status",
     "git_commit",
+    "supersedes_freeze_commit",
+    "change_control_id",
     "freeze_inputs",
     "input_digests",
     "aggregate_digest",
@@ -30,6 +32,20 @@
         "null"
       ],
       "pattern": "^[0-9a-f]{40}$"
+    },
+    "supersedes_freeze_commit": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "change_control_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^CHANGE-[A-Z0-9-]+$"
     },
     "freeze_inputs": {
       "minItems": 1,

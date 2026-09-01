@@ -11,7 +11,9 @@ Import-Module (Join-Path $PSScriptRoot "lib/ReleasePlan.Validation.psm1") -Force
 $releaseRoot = Join-Path $projectRoot "acceptance/release/v1"
 foreach ($registryName in @(
     "requirements", "interface-registry", "ownership-matrix", "migration-chain",
-    "sprint-board", "design-traceability", "coverage-freeze"
+    "sprint-board", "design-traceability", "delivery-goals", "delivery-receipts",
+    "goal-mode-change", "unified-deploy-candidate", "unified-deploy-receipts",
+    "coverage-freeze"
 )) {
     $dataPath = Join-Path $releaseRoot "$registryName.yaml"
     $schemaPath = Join-Path $releaseRoot "$registryName.schema.json"

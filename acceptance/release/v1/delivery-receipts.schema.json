@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MetaPlatform delivery receipts and unified deployment candidate records",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "state_transition_receipts", "deliverable_receipts", "invalidation_receipts", "unified_deploy_candidates", "unified_deploy_receipts"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "state_transition_receipts": { "type": "array", "items": { "$ref": "#/$defs/stateTransitionReceipt" } },
+    "deliverable_receipts": { "type": "array", "items": { "$ref": "#/$defs/deliverableReceipt" } },
+    "invalidation_receipts": { "type": "array", "items": { "$ref": "#/$defs/invalidationReceipt" } },
+    "unified_deploy_candidates": { "type": "array", "items": { "$ref": "#/$defs/unifiedDeployCandidate" } },
+    "unified_deploy_receipts": { "type": "array", "items": { "$ref": "#/$defs/unifiedDeployReceipt" } }
+  },
+  "$defs": {
+    "referenceArray": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+    "optionalReferenceArray": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+    "approvalReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "approval_ref"],
+      "properties": {
+        "role": { "enum": ["product", "architecture", "security", "data", "operations", "release"] },
+        "approval_ref": { "type": "string", "minLength": 1 }
+      }
+    },
+    "programGovernanceActor": { "type": "string", "pattern": "^program-governance:.+" },
+    "idempotencyKey": { "type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+    "gitBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "blob_oid"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "blob_oid": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
+      }
+    },
+    "evidenceBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reference", "binding_type", "digest"],
+      "properties": {
+        "reference": { "type": "string", "minLength": 1 },
+        "binding_type": { "enum": ["GIT_BLOB", "EXTERNAL_SHA256"] },
+        "digest": { "type": "string", "pattern": "^(sha256:[0-9a-f]{64}|[0-9a-f]{40})$" }
+      }
+    },
+    "stateTransitionReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["receipt_id", "goal_id", "expected_status", "new_status", "actor", "idempotency_key", "transition_payload_digest", "previous_transition_receipt_digest", "input_digest", "candidate_commit", "candidate_tree", "source_bindings", "evidence_refs", "evidence_bindings", "change_reason", "issued_at", "receipt_digest"],
+      "properties": {
+        "receipt_id": { "type": "string", "pattern": "^STATE-TRANSITION-RECEIPT-[A-Z0-9-]+$" },
+        "goal_id": { "type": "string", "pattern": "^GOAL-(PI-[0-6]|SPRINT-[0-6]\\.[1-3])$" },
+        "expected_status": { "enum": ["PLANNED", "READY", "ACTIVE", "BLOCKED", "DELIVERABLE", "INVALIDATED"] },
+        "new_status": { "enum": ["PLANNED", "READY", "ACTIVE", "BLOCKED", "DELIVERABLE", "INVALIDATED"] },
+        "actor": { "$ref": "#/$defs/programGovernanceActor" },
+        "idempotency_key": { "$ref": "#/$defs/idempotencyKey" },
+        "transition_payload_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "previous_transition_receipt_digest": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+        "input_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "candidate_commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "candidate_tree": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "source_bindings": { "type": "array", "minItems": 3, "uniqueItems": true, "items": { "$ref": "#/$defs/gitBinding" } },
+        "evidence_refs": { "$ref": "#/$defs/optionalReferenceArray" },
+        "evidence_bindings": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/evidenceBinding" } },
+        "change_reason": { "type": ["string", "null"] },
+        "issued_at": { "type": "string", "format": "date-time" },
+        "receipt_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "deliverableReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["receipt_id", "goal_id", "transition_receipt_id", "transition_receipt_digest", "candidate_commit", "candidate_tree", "input_digest", "source_bindings", "evidence_bindings", "candidate_digest", "actor", "idempotency_key", "transition_payload_digest", "evidence_refs", "test_evidence", "recovery_evidence", "rollback_evidence", "decision", "issued_at", "receipt_digest"],
+      "properties": {
+        "receipt_id": { "type": "string", "pattern": "^DELIVERABLE-RECEIPT-[A-Z0-9-]+$" },
+        "goal_id": { "type": "string", "pattern": "^GOAL-(PI-[0-6]|SPRINT-[0-6]\\.[1-3])$" },
+        "transition_receipt_id": { "type": "string", "pattern": "^STATE-TRANSITION-RECEIPT-[A-Z0-9-]+$" },
+        "transition_receipt_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "candidate_commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "candidate_tree": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "input_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "source_bindings": { "type": "array", "minItems": 3, "uniqueItems": true, "items": { "$ref": "#/$defs/gitBinding" } },
+        "evidence_bindings": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/evidenceBinding" } },
+        "candidate_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "actor": { "$ref": "#/$defs/programGovernanceActor" },
+        "idempotency_key": { "$ref": "#/$defs/idempotencyKey" },
+        "transition_payload_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "evidence_refs": { "$ref": "#/$defs/referenceArray" },
+        "test_evidence": { "$ref": "#/$defs/referenceArray" },
+        "recovery_evidence": { "$ref": "#/$defs/referenceArray" },
+        "rollback_evidence": { "$ref": "#/$defs/referenceArray" },
+        "decision": { "const": "DELIVERABLE" },
+        "issued_at": { "type": "string", "format": "date-time" },
+        "receipt_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "invalidationReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["receipt_id", "goal_id", "transition_receipt_id", "transition_receipt_digest", "prior_receipt_id", "prior_input_digest", "actor", "idempotency_key", "transition_payload_digest", "evidence_refs", "change_reason", "decision", "issued_at", "receipt_digest"],
+      "properties": {
+        "receipt_id": { "type": "string", "pattern": "^INVALIDATION-RECEIPT-[A-Z0-9-]+$" },
+        "goal_id": { "type": "string", "pattern": "^GOAL-(PI-[0-6]|SPRINT-[0-6]\\.[1-3])$" },
+        "transition_receipt_id": { "type": "string", "pattern": "^STATE-TRANSITION-RECEIPT-[A-Z0-9-]+$" },
+        "transition_receipt_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "prior_receipt_id": { "type": "string", "pattern": "^DELIVERABLE-RECEIPT-[A-Z0-9-]+$" },
+        "prior_input_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "actor": { "$ref": "#/$defs/programGovernanceActor" },
+        "idempotency_key": { "$ref": "#/$defs/idempotencyKey" },
+        "transition_payload_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "evidence_refs": { "$ref": "#/$defs/referenceArray" },
+        "change_reason": { "type": "string", "minLength": 1 },
+        "decision": { "const": "INVALIDATED" },
+        "issued_at": { "type": "string", "format": "date-time" },
+        "receipt_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "unifiedDeployCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidate_id", "goal_id", "candidate_commit", "image_digests", "schema_head", "interface_digests", "config_digests", "compose_digest", "approvals"],
+      "properties": {
+        "candidate_id": { "type": "string", "pattern": "^UNIFIED-DEPLOY-CANDIDATE-[A-Z0-9-]+$" },
+        "goal_id": { "const": "GOAL-UNIFIED-DEPLOY" },
+        "candidate_commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "image_digests": { "type": "object", "minProperties": 1, "patternProperties": { ".+": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" } }, "additionalProperties": false },
+        "schema_head": { "type": "string", "minLength": 1 },
+        "interface_digests": { "type": "object", "minProperties": 1, "patternProperties": { "^IF-[A-Z0-9-]+$": { "type": "string", "pattern": "^[0-9a-f]{64}$" } }, "additionalProperties": false },
+        "config_digests": { "type": "object", "minProperties": 1, "patternProperties": { ".+": { "type": "string", "pattern": "^[0-9a-f]{64}$" } }, "additionalProperties": false },
+        "compose_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "approvals": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": { "$ref": "#/$defs/approvalReference" },
+          "allOf": [
+            { "contains": { "properties": { "role": { "const": "product" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "role": { "const": "architecture" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "role": { "const": "security" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "role": { "const": "data" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "role": { "const": "operations" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "role": { "const": "release" } } }, "minContains": 1, "maxContains": 1 }
+          ]
+        }
+      }
+    },
+    "unifiedDeployReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["receipt_id", "candidate_id", "local_compose_evidence", "topology_evidence_refs", "recovery_evidence", "rollback_evidence", "decision", "issued_at"],
+      "properties": {
+        "receipt_id": { "type": "string", "pattern": "^UNIFIED-DEPLOY-RECEIPT-[A-Z0-9-]+$" },
+        "candidate_id": { "type": "string", "pattern": "^UNIFIED-DEPLOY-CANDIDATE-[A-Z0-9-]+$" },
+        "local_compose_evidence": { "$ref": "#/$defs/referenceArray" },
+        "topology_evidence_refs": { "$ref": "#/$defs/referenceArray" },
+        "recovery_evidence": { "$ref": "#/$defs/referenceArray" },
+        "rollback_evidence": { "$ref": "#/$defs/referenceArray" },
+        "decision": { "enum": ["PASSED", "FAILED"] },
+        "issued_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

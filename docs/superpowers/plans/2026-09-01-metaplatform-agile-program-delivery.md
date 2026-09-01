@@ -391,3 +391,10 @@ Program Increment 与 Sprint 的可执行正文分别位于 `docs/superpowers/it
 - AI-native coverage: PI-3 delivers intelligent orchestration; PI-4 delivers dynamic employees and ontology evolution; PI-5 delivers operational degradation and governed memory.
 - Launch coverage: PI-6 adds migration/identity convergence, hybrid deployment, disaster recovery, promotion, rollback and platform-ga; Task 8 keeps all evidence current across iterations.
 - Consistency: Requirement, SprintCommitment, Feature Done, production-profile and PlatformGA are defined once and consumed using the same state and evidence terms.
+
+## Goal-mode delivery governance
+
+- Goal Board authority: acceptance/release/v1/delivery-goals.yaml
+- DELIVERABLE is pre-deployment readiness only; it is not Feature Done, PI Exit, deployment, Docker execution, or GA.
+- Docker execution is deferred to GOAL-UNIFIED-DEPLOY after all PI goals are DELIVERABLE.
+- Goal Board is a projection of authoritative Requirement Traceability Matrix, Interface Registry and Sprint Board records; it neither creates a second owner nor changes frozen first-release scope.

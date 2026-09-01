@@ -35,6 +35,7 @@ try {
     }
     Copy-Item -LiteralPath (Join-Path $projectRoot "docs") -Destination (Join-Path $fixtureRoot "docs") -Recurse
     Copy-Item -LiteralPath (Join-Path $projectRoot "scripts") -Destination (Join-Path $fixtureRoot "scripts") -Recurse
+    Copy-Item -LiteralPath (Join-Path $projectRoot "infra") -Destination (Join-Path $fixtureRoot "infra") -Recurse
 
     & git -C $fixtureRoot init --quiet
     & git -C $fixtureRoot config user.name "Baseline Test"
@@ -48,6 +49,13 @@ try {
     if ($indexedBefore.ExitCode -ne 0) {
         throw "ASSERTION_FAILED: indexed fixture baseline should pass. output=$($indexedBefore.Output)"
     }
+    $runtimePath = Join-Path $fixtureRoot "infra/compose/docker-compose.yaml"
+    "services: {}" | Set-Content -LiteralPath $runtimePath -Encoding utf8 -NoNewline
+    $runtimePresent = Invoke-ScriptProcess -ScriptPath $fixtureScript
+    if ($runtimePresent.ExitCode -ne 1 -or $runtimePresent.Output -notmatch "SOURCE_RUNTIME_DIRECTORY_PRESENT: infra/compose/docker-compose.yaml") {
+        throw "ASSERTION_FAILED: allowing the declaration-only contract must not admit runtime Compose files. output=$($runtimePresent.Output)"
+    }
+    Remove-Item -LiteralPath $runtimePath -Force
     $digestBefore = (Get-Content -LiteralPath (Join-Path $fixtureRoot "acceptance/repository-baseline.json") -Raw | ConvertFrom-Json).baselineDigest
     Add-Content -LiteralPath (Join-Path $fixtureRoot "README.md") -Value "unstaged working-tree change"
     $indexedAfter = Invoke-ScriptProcess -ScriptPath $fixtureScript
@@ -75,4 +83,4 @@ finally {
     }
 }
 
-Write-Host "REPOSITORY_BASELINE_TESTS_PASS assertions=3"
+Write-Host "REPOSITORY_BASELINE_TESTS_PASS assertions=4"

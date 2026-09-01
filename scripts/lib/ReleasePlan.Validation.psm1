@@ -1,6 +1,8 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
+Import-Module (Join-Path $PSScriptRoot "DeliveryGoals.Validation.psm1") -Force
+
 function Read-PlanningDocument {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [string] $Path)
@@ -69,6 +71,124 @@ function Get-FreezeAggregateDigest {
     }
 }
 
+function Test-GitRepositoryRoot {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] [string] $RepositoryRoot)
+
+    try {
+        $reportedRoot = @(& git -C $RepositoryRoot rev-parse --show-toplevel 2>$null)
+        if ($LASTEXITCODE -ne 0 -or $reportedRoot.Count -ne 1) { return $false }
+        $normalizedReportedRoot = [System.IO.Path]::GetFullPath(([string]$reportedRoot[0]).Trim())
+        $normalizedExpectedRoot = [System.IO.Path]::GetFullPath($RepositoryRoot)
+        return $normalizedReportedRoot.Equals($normalizedExpectedRoot, [System.StringComparison]::OrdinalIgnoreCase)
+    }
+    catch {
+        return $false
+    }
+}
+
+function Test-GitCommitExists {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] [string] $RepositoryRoot,
+        [Parameter(Mandatory)] [AllowEmptyString()] [string] $Commit
+    )
+
+    if ($Commit -cnotmatch '^[0-9a-f]{40}$') { return $false }
+    try {
+        & git -C $RepositoryRoot cat-file -e "${Commit}^{commit}" 2>$null
+        return $LASTEXITCODE -eq 0
+    }
+    catch {
+        return $false
+    }
+}
+
+function Test-GitAncestor {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] [string] $RepositoryRoot,
+        [Parameter(Mandatory)] [string] $Ancestor,
+        [Parameter(Mandatory)] [string] $Descendant
+    )
+
+    try {
+        & git -C $RepositoryRoot merge-base --is-ancestor $Ancestor $Descendant 2>$null
+        return $LASTEXITCODE -eq 0
+    }
+    catch {
+        return $false
+    }
+}
+
+function Read-GitPlanningDocument {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] [string] $RepositoryRoot,
+        [Parameter(Mandatory)] [string] $Commit,
+        [Parameter(Mandatory)] [string] $Path
+    )
+
+    $content = @(& git -C $RepositoryRoot show "${Commit}:$($Path.Replace('\', '/'))" 2>$null)
+    if ($LASTEXITCODE -ne 0) { throw "Git document is missing: ${Commit}:$Path" }
+    return ([string]::Join("`n", $content) | ConvertFrom-Json)
+}
+
+function Test-HistoricalFreezeRecord {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] [string] $RepositoryRoot,
+        [Parameter(Mandatory)] [string] $FreezeCommit
+    )
+
+    try {
+        $record = Read-GitPlanningDocument -RepositoryRoot $RepositoryRoot -Commit $FreezeCommit -Path "acceptance/release/v1/coverage-freeze.yaml"
+        if ($record.status -cne "FROZEN" -or -not (Test-GitCommitExists -RepositoryRoot $RepositoryRoot -Commit ([string]$record.git_commit))) { return $false }
+        if (-not (Test-GitAncestor -RepositoryRoot $RepositoryRoot -Ancestor ([string]$record.git_commit) -Descendant $FreezeCommit)) { return $false }
+
+        if (@($record.freeze_inputs).Count -eq 0 -or [string]$record.aggregate_digest -cnotmatch '^[0-9a-f]{64}$') { return $false }
+        $candidateInputDigests = [ordered]@{}
+        $recordedInputDigests = [ordered]@{}
+        $candidateDigestsMatchRecord = $true
+        foreach ($input in @($record.freeze_inputs)) {
+            $digestProperty = $record.input_digests.PSObject.Properties[[string]$input]
+            if ($null -eq $digestProperty -or [string]$digestProperty.Value -cnotmatch '^[0-9a-f]{64}$') { return $false }
+            $inputPath = [string]$input
+            $recordedInputDigests[$inputPath] = [string]$digestProperty.Value
+            $repositoryPath = if ($inputPath -match "/") { $inputPath } else { "acceptance/release/v1/$inputPath" }
+            $candidateInputDigests[$inputPath] = Get-GitContentDigest -RepositoryRoot $RepositoryRoot -Commit ([string]$record.git_commit) -Path $repositoryPath
+            if ($candidateInputDigests[$inputPath] -cne $recordedInputDigests[$inputPath]) {
+                $candidateDigestsMatchRecord = $false
+            }
+        }
+
+        $candidateAggregateDigest = Get-FreezeAggregateDigest -InputDigests $candidateInputDigests
+        if ($candidateDigestsMatchRecord) {
+            if ($record.aggregate_digest -cne $candidateAggregateDigest) { return $false }
+        }
+        else {
+            # The first approved freeze predates canonical Git-blob input hashes.
+            # Its compatibility path is valid only when the immutable, recorded
+            # input-digest map still reproduces the aggregate approved by all roles.
+            $legacyAggregateDigest = Get-FreezeAggregateDigest -InputDigests $recordedInputDigests
+            if ($record.aggregate_digest -cne $legacyAggregateDigest) { return $false }
+        }
+
+        foreach ($role in @("product", "architecture", "security", "data", "operations", "release")) {
+            $approval = @($record.approvals | Where-Object {
+                $_.role -ceq $role -and $_.decision -ceq "APPROVED" -and
+                $_.reviewed_git_commit -ceq $record.git_commit -and
+                $_.reviewed_aggregate_digest -ceq $record.aggregate_digest
+            })
+            if ($approval.Count -ne 1) { return $false }
+        }
+        return $true
+    }
+    catch {
+        return $false
+    }
+}
+
 function Test-ReleasePlan {
     [CmdletBinding()]
     param(
@@ -92,6 +212,7 @@ function Test-ReleasePlan {
         "migration-chain.yaml",
         "sprint-board.yaml",
         "design-traceability.yaml",
+        "goal-mode-change.yaml",
         "coverage-freeze.yaml"
     )
     $registryPaths = [ordered]@{}
@@ -120,8 +241,10 @@ function Test-ReleasePlan {
         $migrationDocument = Read-PlanningDocument $registryPaths["migration-chain.yaml"]
         $boardDocument = Read-PlanningDocument $registryPaths["sprint-board.yaml"]
         $designDocument = Read-PlanningDocument $registryPaths["design-traceability.yaml"]
+        $goalModeChangeDocument = Read-PlanningDocument $registryPaths["goal-mode-change.yaml"]
         $freezeDocument = Read-PlanningDocument $registryPaths["coverage-freeze.yaml"]
     }
+
     catch {
         Add-ValidationFailure "RELEASE_REGISTRY_INVALID" $_.Exception.Message
         return [pscustomobject]@{
@@ -131,6 +254,72 @@ function Test-ReleasePlan {
             InputDigests = [ordered]@{}
             GitCommit = $null
         }
+    }
+
+    $deliveryGoalResult = Test-DeliveryGoals -ProjectRoot $root -RequireDeliverable:$false
+    foreach ($deliveryFailure in @($deliveryGoalResult.Failures)) {
+        Add-ValidationFailure ([string]$deliveryFailure.Code) ([string]$deliveryFailure.Detail)
+    }
+
+    $goalModeChangeId = "CHANGE-2026-09-01-GOAL-MODE"
+    $requiredApprovalRoles = @("product", "architecture", "security", "data", "operations", "release")
+    if ($goalModeChangeDocument.change_id -cne $goalModeChangeId -or $goalModeChangeDocument.first_release_scope_changed -ne $false) {
+        Add-ValidationFailure "CHANGE_CONTROL_INVALID" "goal-mode change identity or scope flag is invalid"
+    }
+    if ($goalModeChangeDocument.candidate_status -notin @("PROPOSED", "VALIDATED", "APPROVED")) {
+        Add-ValidationFailure "CHANGE_CONTROL_STATUS_INVALID" ([string]$goalModeChangeDocument.candidate_status)
+    }
+    foreach ($role in $requiredApprovalRoles) {
+        if (@($goalModeChangeDocument.required_approval_roles) -cnotcontains $role) {
+            $code = if ($goalModeChangeDocument.candidate_status -ceq "APPROVED" -or $FreezeRequested) { "FREEZE_APPROVAL_MISSING" } else { "CHANGE_CONTROL_APPROVAL_ROLE_MISSING" }
+            Add-ValidationFailure $code $role
+        }
+    }
+    if (@($goalModeChangeDocument.required_approval_roles).Count -ne $requiredApprovalRoles.Count) {
+        Add-ValidationFailure "CHANGE_CONTROL_APPROVAL_ROLES_INVALID" "expected six unique required roles"
+    }
+
+    $requiredGoalModeFreezeInputs = @(
+        "acceptance/release/v1/delivery-goals.schema.json",
+        "acceptance/release/v1/delivery-goals.yaml",
+        "acceptance/release/v1/delivery-receipts.schema.json",
+        "acceptance/release/v1/delivery-receipts.yaml",
+        "acceptance/release/v1/goal-mode-change.schema.json",
+        "acceptance/release/v1/goal-mode-change.yaml",
+        "acceptance/release/v1/unified-deploy-candidate.schema.json",
+        "acceptance/release/v1/unified-deploy-candidate.yaml",
+        "acceptance/release/v1/unified-deploy-receipts.schema.json",
+        "acceptance/release/v1/unified-deploy-receipts.yaml",
+        "infra/compose/unified-deploy.contract.yaml"
+    )
+    $normalizedFreezeInputs = @($freezeDocument.freeze_inputs | ForEach-Object {
+        $normalizedInput = ([string]$_).Replace("\", "/")
+        if ($normalizedInput -notmatch "/" -and $normalizedInput -match '^(delivery-goals|delivery-receipts|goal-mode-change|unified-deploy-candidate|unified-deploy-receipts)(\.schema\.json|\.yaml)$') {
+            "acceptance/release/v1/$normalizedInput"
+        }
+        else { $normalizedInput }
+    })
+    foreach ($requiredInput in $requiredGoalModeFreezeInputs) {
+        if ($normalizedFreezeInputs -cnotcontains $requiredInput) {
+            Add-ValidationFailure "FREEZE_INPUT_MISSING" $requiredInput
+        }
+    }
+    if ($freezeDocument.status -ceq "FROZEN") {
+        if ($freezeDocument.change_control_id -cne $goalModeChangeId) {
+            Add-ValidationFailure "FREEZE_CHANGE_CONTROL_MISMATCH" ([string]$freezeDocument.change_control_id)
+        }
+        if ([string]$freezeDocument.supersedes_freeze_commit -cnotmatch '^[0-9a-f]{40}$' -or $freezeDocument.supersedes_freeze_commit -ceq $freezeDocument.git_commit) {
+            Add-ValidationFailure "FREEZE_SUPERSESSION_INVALID" ([string]$freezeDocument.supersedes_freeze_commit)
+        }
+        if ($goalModeChangeDocument.candidate_status -cne "APPROVED") {
+            Add-ValidationFailure "CHANGE_CONTROL_APPROVAL_REQUIRED" ([string]$goalModeChangeDocument.candidate_status)
+        }
+    }
+    elseif ($goalModeChangeDocument.candidate_status -ceq "APPROVED") {
+        Add-ValidationFailure "CHANGE_CONTROL_STATE_MISMATCH" "APPROVED change requires a FROZEN superseding candidate"
+    }
+    if ($FreezeRequested -and $goalModeChangeDocument.candidate_status -cne "APPROVED") {
+        Add-ValidationFailure "CHANGE_CONTROL_APPROVAL_REQUIRED" ([string]$goalModeChangeDocument.candidate_status)
     }
 
     if (@($requirementsDocument.modules).Count -ne 15) {
@@ -362,32 +551,47 @@ function Test-ReleasePlan {
     }
 
     if ($FreezeRequested) {
+        $gitRepositoryValid = Test-GitRepositoryRoot -RepositoryRoot $root
+        if (-not $gitRepositoryValid) {
+            Add-ValidationFailure "FREEZE_GIT_REPOSITORY_INVALID" $root
+        }
         if ($freezeDocument.status -ne "FROZEN") {
             Add-ValidationFailure "FREEZE_STATUS_INVALID" "expected=FROZEN actual=$($freezeDocument.status)"
         }
-        if ([string]$freezeDocument.git_commit -notmatch '^[0-9a-f]{40}$') {
+        $candidateCommitValid = $gitRepositoryValid -and (Test-GitCommitExists -RepositoryRoot $root -Commit ([string]$freezeDocument.git_commit))
+        if (-not $candidateCommitValid) {
             Add-ValidationFailure "FREEZE_GIT_COMMIT_INVALID" ([string]$freezeDocument.git_commit)
         }
-        $freezeDigests = $inputDigests
-        if ((Test-Path -LiteralPath (Join-Path $root ".git")) -and [string]$freezeDocument.git_commit -match '^[0-9a-f]{40}$') {
-            & git -C $root cat-file -e "$($freezeDocument.git_commit)^{commit}" 2>$null
-            if ($LASTEXITCODE -ne 0) {
-                Add-ValidationFailure "FREEZE_GIT_COMMIT_INVALID" ([string]$freezeDocument.git_commit)
-            }
-            else {
-                $freezeDigests = [ordered]@{}
-                foreach ($input in @($freezeDocument.freeze_inputs)) {
-                    if ($inputRepositoryPaths.Contains($input)) {
-                        try {
-                            $freezeDigests[$input] = Get-GitContentDigest -RepositoryRoot $root -Commit $freezeDocument.git_commit -Path $inputRepositoryPaths[$input]
-                        }
-                        catch {
-                            Add-ValidationFailure "FREEZE_INPUT_MISSING_FROM_CANDIDATE" "$input $($_.Exception.Message)"
-                        }
-                        & git -C $root diff --quiet $freezeDocument.git_commit -- $inputRepositoryPaths[$input]
-                        if ($LASTEXITCODE -ne 0) {
-                            Add-ValidationFailure "FREEZE_INPUT_DIFFERS_FROM_CANDIDATE" $input
-                        }
+        if ($candidateCommitValid -and -not (Test-GitAncestor -RepositoryRoot $root -Ancestor ([string]$freezeDocument.git_commit) -Descendant "HEAD")) {
+            Add-ValidationFailure "FREEZE_GIT_COMMIT_INVALID" "$($freezeDocument.git_commit) is not an ancestor of HEAD"
+            $candidateCommitValid = $false
+        }
+
+        $supersedesCommit = [string]$freezeDocument.supersedes_freeze_commit
+        $supersessionValid = $gitRepositoryValid -and
+            (Test-GitCommitExists -RepositoryRoot $root -Commit $supersedesCommit) -and
+            (Test-GitAncestor -RepositoryRoot $root -Ancestor $supersedesCommit -Descendant "HEAD") -and
+            (Test-HistoricalFreezeRecord -RepositoryRoot $root -FreezeCommit $supersedesCommit)
+        if ($supersessionValid -and $candidateCommitValid) {
+            $supersessionValid = Test-GitAncestor -RepositoryRoot $root -Ancestor $supersedesCommit -Descendant ([string]$freezeDocument.git_commit)
+        }
+        if (-not $supersessionValid) {
+            Add-ValidationFailure "FREEZE_SUPERSESSION_INVALID" $supersedesCommit
+        }
+
+        $freezeDigests = [ordered]@{}
+        if ($candidateCommitValid) {
+            foreach ($input in @($freezeDocument.freeze_inputs)) {
+                if ($inputRepositoryPaths.Contains($input)) {
+                    try {
+                        $freezeDigests[$input] = Get-GitContentDigest -RepositoryRoot $root -Commit $freezeDocument.git_commit -Path $inputRepositoryPaths[$input]
+                    }
+                    catch {
+                        Add-ValidationFailure "FREEZE_INPUT_MISSING_FROM_CANDIDATE" "$input $($_.Exception.Message)"
+                    }
+                    & git -C $root diff --quiet $freezeDocument.git_commit -- $inputRepositoryPaths[$input]
+                    if ($LASTEXITCODE -ne 0) {
+                        Add-ValidationFailure "FREEZE_INPUT_DIFFERS_FROM_CANDIDATE" $input
                     }
                 }
             }
@@ -395,7 +599,7 @@ function Test-ReleasePlan {
         foreach ($input in @($freezeDocument.freeze_inputs)) {
             $digestProperty = $freezeDocument.input_digests.PSObject.Properties[$input]
             $expectedDigest = if ($null -ne $digestProperty) { $digestProperty.Value } else { $null }
-            if ($null -eq $expectedDigest -or $freezeDigests[$input] -ne $expectedDigest) {
+            if ($null -eq $expectedDigest -or -not $freezeDigests.Contains($input) -or $freezeDigests[$input] -ne $expectedDigest) {
                 Add-ValidationFailure "FREEZE_DIGEST_MISMATCH" $input
             }
         }

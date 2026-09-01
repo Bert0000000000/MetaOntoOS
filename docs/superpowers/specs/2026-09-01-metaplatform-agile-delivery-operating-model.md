@@ -210,3 +210,10 @@ PI Exit：platform-ga 为 PASSED；任何子 Gate、恢复、签字或证据 Dig
 - platform-ga 的最终 GO/NO-GO 结论。
 
 燃尽图只用于预测，不得替代上述发布证据。
+
+## 10. Goal-mode delivery governance
+
+- Goal Board authority: acceptance/release/v1/delivery-goals.yaml
+- DELIVERABLE is pre-deployment readiness only; it is not Feature Done, PI Exit, deployment, Docker execution, or GA.
+- Docker execution is deferred to GOAL-UNIFIED-DEPLOY after all PI goals are DELIVERABLE.
+- Goal Board only projects the authoritative Requirement Traceability Matrix, Interface Registry and Sprint Board. It cannot add, remove, reassign or otherwise replace their scope or ownership.
