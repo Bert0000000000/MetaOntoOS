@@ -71,6 +71,107 @@ function Get-FreezeAggregateDigest {
     }
 }
 
+function Test-GitRepositoryRoot {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] [string] $RepositoryRoot)
+
+    try {
+        $reportedRoot = @(& git -C $RepositoryRoot rev-parse --show-toplevel 2>$null)
+        if ($LASTEXITCODE -ne 0 -or $reportedRoot.Count -ne 1) { return $false }
+        $normalizedReportedRoot = [System.IO.Path]::GetFullPath(([string]$reportedRoot[0]).Trim())
+        $normalizedExpectedRoot = [System.IO.Path]::GetFullPath($RepositoryRoot)
+        return $normalizedReportedRoot.Equals($normalizedExpectedRoot, [System.StringComparison]::OrdinalIgnoreCase)
+    }
+    catch {
+        return $false
+    }
+}
+
+function Test-GitCommitExists {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] [string] $RepositoryRoot,
+        [Parameter(Mandatory)] [AllowEmptyString()] [string] $Commit
+    )
+
+    if ($Commit -cnotmatch '^[0-9a-f]{40}$') { return $false }
+    try {
+        & git -C $RepositoryRoot cat-file -e "${Commit}^{commit}" 2>$null
+        return $LASTEXITCODE -eq 0
+    }
+    catch {
+        return $false
+    }
+}
+
+function Test-GitAncestor {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] [string] $RepositoryRoot,
+        [Parameter(Mandatory)] [string] $Ancestor,
+        [Parameter(Mandatory)] [string] $Descendant
+    )
+
+    try {
+        & git -C $RepositoryRoot merge-base --is-ancestor $Ancestor $Descendant 2>$null
+        return $LASTEXITCODE -eq 0
+    }
+    catch {
+        return $false
+    }
+}
+
+function Read-GitPlanningDocument {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] [string] $RepositoryRoot,
+        [Parameter(Mandatory)] [string] $Commit,
+        [Parameter(Mandatory)] [string] $Path
+    )
+
+    $content = @(& git -C $RepositoryRoot show "${Commit}:$($Path.Replace('\', '/'))" 2>$null)
+    if ($LASTEXITCODE -ne 0) { throw "Git document is missing: ${Commit}:$Path" }
+    return ([string]::Join("`n", $content) | ConvertFrom-Json)
+}
+
+function Test-HistoricalFreezeRecord {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] [string] $RepositoryRoot,
+        [Parameter(Mandatory)] [string] $FreezeCommit
+    )
+
+    try {
+        $record = Read-GitPlanningDocument -RepositoryRoot $RepositoryRoot -Commit $FreezeCommit -Path "acceptance/release/v1/coverage-freeze.yaml"
+        if ($record.status -cne "FROZEN" -or -not (Test-GitCommitExists -RepositoryRoot $RepositoryRoot -Commit ([string]$record.git_commit))) { return $false }
+        if (-not (Test-GitAncestor -RepositoryRoot $RepositoryRoot -Ancestor ([string]$record.git_commit) -Descendant $FreezeCommit)) { return $false }
+
+        $historicalDigests = [ordered]@{}
+        foreach ($input in @($record.freeze_inputs)) {
+            $repositoryPath = ([string]$input).Replace("\", "/")
+            if ($repositoryPath -notmatch "/") { $repositoryPath = "acceptance/release/v1/$repositoryPath" }
+            $digestProperty = $record.input_digests.PSObject.Properties[[string]$input]
+            if ($null -eq $digestProperty) { return $false }
+            $historicalDigests[[string]$input] = Get-GitContentDigest -RepositoryRoot $RepositoryRoot -Commit ([string]$record.git_commit) -Path $repositoryPath
+            if ($historicalDigests[[string]$input] -cne [string]$digestProperty.Value) { return $false }
+        }
+        if ((Get-FreezeAggregateDigest -InputDigests $historicalDigests) -cne [string]$record.aggregate_digest) { return $false }
+
+        foreach ($role in @("product", "architecture", "security", "data", "operations", "release")) {
+            $approval = @($record.approvals | Where-Object {
+                $_.role -ceq $role -and $_.decision -ceq "APPROVED" -and
+                $_.reviewed_git_commit -ceq $record.git_commit -and
+                $_.reviewed_aggregate_digest -ceq $record.aggregate_digest
+            })
+            if ($approval.Count -ne 1) { return $false }
+        }
+        return $true
+    }
+    catch {
+        return $false
+    }
+}
+
 function Test-ReleasePlan {
     [CmdletBinding()]
     param(
@@ -433,32 +534,44 @@ function Test-ReleasePlan {
     }
 
     if ($FreezeRequested) {
+        $gitRepositoryValid = Test-GitRepositoryRoot -RepositoryRoot $root
+        if (-not $gitRepositoryValid) {
+            Add-ValidationFailure "FREEZE_GIT_REPOSITORY_INVALID" $root
+        }
         if ($freezeDocument.status -ne "FROZEN") {
             Add-ValidationFailure "FREEZE_STATUS_INVALID" "expected=FROZEN actual=$($freezeDocument.status)"
         }
-        if ([string]$freezeDocument.git_commit -notmatch '^[0-9a-f]{40}$') {
+        $candidateCommitValid = $gitRepositoryValid -and (Test-GitCommitExists -RepositoryRoot $root -Commit ([string]$freezeDocument.git_commit))
+        if (-not $candidateCommitValid) {
             Add-ValidationFailure "FREEZE_GIT_COMMIT_INVALID" ([string]$freezeDocument.git_commit)
         }
-        $freezeDigests = $inputDigests
-        if ((Test-Path -LiteralPath (Join-Path $root ".git")) -and [string]$freezeDocument.git_commit -match '^[0-9a-f]{40}$') {
-            & git -C $root cat-file -e "$($freezeDocument.git_commit)^{commit}" 2>$null
-            if ($LASTEXITCODE -ne 0) {
-                Add-ValidationFailure "FREEZE_GIT_COMMIT_INVALID" ([string]$freezeDocument.git_commit)
-            }
-            else {
-                $freezeDigests = [ordered]@{}
-                foreach ($input in @($freezeDocument.freeze_inputs)) {
-                    if ($inputRepositoryPaths.Contains($input)) {
-                        try {
-                            $freezeDigests[$input] = Get-GitContentDigest -RepositoryRoot $root -Commit $freezeDocument.git_commit -Path $inputRepositoryPaths[$input]
-                        }
-                        catch {
-                            Add-ValidationFailure "FREEZE_INPUT_MISSING_FROM_CANDIDATE" "$input $($_.Exception.Message)"
-                        }
-                        & git -C $root diff --quiet $freezeDocument.git_commit -- $inputRepositoryPaths[$input]
-                        if ($LASTEXITCODE -ne 0) {
-                            Add-ValidationFailure "FREEZE_INPUT_DIFFERS_FROM_CANDIDATE" $input
-                        }
+        if ($candidateCommitValid -and -not (Test-GitAncestor -RepositoryRoot $root -Ancestor ([string]$freezeDocument.git_commit) -Descendant "HEAD")) {
+            Add-ValidationFailure "FREEZE_GIT_COMMIT_INVALID" "$($freezeDocument.git_commit) is not an ancestor of HEAD"
+            $candidateCommitValid = $false
+        }
+
+        $supersedesCommit = [string]$freezeDocument.supersedes_freeze_commit
+        $supersessionValid = $candidateCommitValid -and
+            (Test-GitCommitExists -RepositoryRoot $root -Commit $supersedesCommit) -and
+            (Test-GitAncestor -RepositoryRoot $root -Ancestor $supersedesCommit -Descendant ([string]$freezeDocument.git_commit)) -and
+            (Test-HistoricalFreezeRecord -RepositoryRoot $root -FreezeCommit $supersedesCommit)
+        if (-not $supersessionValid) {
+            Add-ValidationFailure "FREEZE_SUPERSESSION_INVALID" $supersedesCommit
+        }
+
+        $freezeDigests = [ordered]@{}
+        if ($candidateCommitValid) {
+            foreach ($input in @($freezeDocument.freeze_inputs)) {
+                if ($inputRepositoryPaths.Contains($input)) {
+                    try {
+                        $freezeDigests[$input] = Get-GitContentDigest -RepositoryRoot $root -Commit $freezeDocument.git_commit -Path $inputRepositoryPaths[$input]
+                    }
+                    catch {
+                        Add-ValidationFailure "FREEZE_INPUT_MISSING_FROM_CANDIDATE" "$input $($_.Exception.Message)"
+                    }
+                    & git -C $root diff --quiet $freezeDocument.git_commit -- $inputRepositoryPaths[$input]
+                    if ($LASTEXITCODE -ne 0) {
+                        Add-ValidationFailure "FREEZE_INPUT_DIFFERS_FROM_CANDIDATE" $input
                     }
                 }
             }
@@ -466,7 +579,7 @@ function Test-ReleasePlan {
         foreach ($input in @($freezeDocument.freeze_inputs)) {
             $digestProperty = $freezeDocument.input_digests.PSObject.Properties[$input]
             $expectedDigest = if ($null -ne $digestProperty) { $digestProperty.Value } else { $null }
-            if ($null -eq $expectedDigest -or $freezeDigests[$input] -ne $expectedDigest) {
+            if ($null -eq $expectedDigest -or -not $freezeDigests.Contains($input) -or $freezeDigests[$input] -ne $expectedDigest) {
                 Add-ValidationFailure "FREEZE_DIGEST_MISMATCH" $input
             }
         }

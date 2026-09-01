@@ -22,6 +22,8 @@ function Write-JsonFile {
 }
 
 function New-ValidFixture {
+    param([switch] $FreezeReady)
+
     $root = Join-Path ([System.IO.Path]::GetTempPath()) ("metaplatform-release-plan-" + [guid]::NewGuid().ToString("N"))
     $releaseRoot = Join-Path $root "acceptance/release/v1"
     $iterationRoot = Join-Path $root "docs/superpowers/iterations"
@@ -295,6 +297,64 @@ function New-ValidFixture {
         $approval.reviewed_aggregate_digest = $freezeValue.aggregate_digest
     }
     Write-JsonFile $freezePath $freezeValue
+
+    if ($FreezeReady) {
+        & git -C $root init --quiet
+        & git -C $root config user.email "fixture@example.invalid"
+        & git -C $root config user.name "Fixture"
+        & git -C $root add -- .
+        & git -C $root commit --quiet -m "historical candidate"
+        $historicalCandidate = (& git -C $root rev-parse HEAD).Trim()
+
+        $historicalDigests = [ordered]@{}
+        foreach ($input in $freezeInputs) {
+            $repositoryPath = if ($input -match "/") { $input } else { "acceptance/release/v1/$input" }
+            $historicalDigests[$input] = Get-GitContentDigest -RepositoryRoot $root -Commit $historicalCandidate -Path $repositoryPath
+        }
+        $historicalAggregate = Get-FreezeAggregateDigest -InputDigests $historicalDigests
+        $historicalApprovals = @("product", "architecture", "security", "data", "operations", "release") | ForEach-Object {
+            [ordered]@{ role = $_; approver = "historical-$_"; decision = "APPROVED"; reviewed_git_commit = $historicalCandidate; reviewed_aggregate_digest = $historicalAggregate; approved_at = "2026-09-01"; basis = "historical fixture approval" }
+        }
+        Write-JsonFile $freezePath ([ordered]@{
+            schema_version = "1.0"
+            status = "FROZEN"
+            git_commit = $historicalCandidate
+            supersedes_freeze_commit = $null
+            change_control_id = $null
+            freeze_inputs = $freezeInputs
+            input_digests = $historicalDigests
+            aggregate_digest = $historicalAggregate
+            approvals = @($historicalApprovals)
+            reason = "historical fixture freeze"
+        })
+        & git -C $root add -- acceptance/release/v1/coverage-freeze.yaml
+        & git -C $root commit --quiet -m "historical freeze"
+        $historicalFreezeCommit = (& git -C $root rev-parse HEAD).Trim()
+
+        & git -C $root commit --quiet --allow-empty -m "goal mode candidate"
+        $candidateCommit = (& git -C $root rev-parse HEAD).Trim()
+        $candidateDigests = [ordered]@{}
+        foreach ($input in $freezeInputs) {
+            $repositoryPath = if ($input -match "/") { $input } else { "acceptance/release/v1/$input" }
+            $candidateDigests[$input] = Get-GitContentDigest -RepositoryRoot $root -Commit $candidateCommit -Path $repositoryPath
+        }
+        $candidateAggregate = Get-FreezeAggregateDigest -InputDigests $candidateDigests
+        $candidateApprovals = @("product", "architecture", "security", "data", "operations", "release") | ForEach-Object {
+            [ordered]@{ role = $_; approver = "fixture-$_"; decision = "APPROVED"; reviewed_git_commit = $candidateCommit; reviewed_aggregate_digest = $candidateAggregate; approved_at = "2026-09-02"; basis = "fixture approval" }
+        }
+        Write-JsonFile $freezePath ([ordered]@{
+            schema_version = "1.0"
+            status = "FROZEN"
+            git_commit = $candidateCommit
+            supersedes_freeze_commit = $historicalFreezeCommit
+            change_control_id = "CHANGE-2026-09-01-GOAL-MODE"
+            freeze_inputs = $freezeInputs
+            input_digests = $candidateDigests
+            aggregate_digest = $candidateAggregate
+            approvals = @($candidateApprovals)
+            reason = "fixture goal-mode freeze"
+        })
+    }
     return $root
 }
 
@@ -306,7 +366,7 @@ function Assert-HasFailure {
         [switch] $FreezeRequested
     )
 
-    $root = New-ValidFixture
+    $root = New-ValidFixture -FreezeReady:$FreezeRequested
     try {
         & $Mutate $root
         $result = Test-ReleasePlan -ProjectRoot $root -FreezeRequested:$FreezeRequested
@@ -333,7 +393,7 @@ finally {
     Remove-Item -LiteralPath $positiveRoot -Recurse -Force
 }
 
-$positiveFreezeRoot = New-ValidFixture
+$positiveFreezeRoot = New-ValidFixture -FreezeReady
 try {
     $positiveFreeze = Test-ReleasePlan -ProjectRoot $positiveFreezeRoot -FreezeRequested:$true
     if ($positiveFreeze.Status -ne "PASSED" -or @($positiveFreeze.Failures).Count -ne 0) {
@@ -385,7 +445,7 @@ Assert-HasFailure -Name "scope exit" -Expected "FORBIDDEN_SCOPE_EXIT" -Mutate {
     $target | Add-Member -NotePropertyName release_status -NotePropertyValue "OUT_OF_SCOPE"
     Write-JsonFile $path $value
 }
-Assert-HasFailure -Name "stale digest" -Expected "FREEZE_DIGEST_MISMATCH" -FreezeRequested -Mutate {
+Assert-HasFailure -Name "stale working tree differs from candidate" -Expected "FREEZE_INPUT_DIFFERS_FROM_CANDIDATE" -FreezeRequested -Mutate {
     param($root)
     Add-Content -LiteralPath (Join-Path $root "acceptance/release/v1/requirements.yaml") -Value " "
 }
@@ -455,6 +515,25 @@ Assert-HasFailure -Name "validated change cannot be frozen without approvals" -E
     $changeValue = Get-Content -LiteralPath $changePath -Raw | ConvertFrom-Json
     $changeValue.candidate_status = "VALIDATED"
     Write-JsonFile $changePath $changeValue
+}
+Assert-HasFailure -Name "forged historical freeze commit" -Expected "FREEZE_SUPERSESSION_INVALID" -FreezeRequested -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/coverage-freeze.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.supersedes_freeze_commit = "2222222222222222222222222222222222222222"
+    Write-JsonFile $path $value
+}
+$noGitFreezeRoot = New-ValidFixture
+try {
+    $result = Test-ReleasePlan -ProjectRoot $noGitFreezeRoot -FreezeRequested:$true
+    $codes = @($result.Failures | ForEach-Object Code)
+    if ($codes -notcontains "FREEZE_GIT_REPOSITORY_INVALID") {
+        throw "ASSERTION_FAILED: no-Git freeze expected=FREEZE_GIT_REPOSITORY_INVALID actual=$($codes -join ',')"
+    }
+    $script:assertions++
+}
+finally {
+    Remove-Item -LiteralPath $noGitFreezeRoot -Recurse -Force
 }
 Assert-HasFailure -Name "aggregate mismatch" -Expected "FREEZE_AGGREGATE_MISMATCH" -FreezeRequested -Mutate {
     param($root)
@@ -541,5 +620,16 @@ finally {
         Remove-Item -LiteralPath $lineEndingRoot -Recurse -Force
     }
 }
+
+$coverageReceipt = Get-Content -LiteralPath (Join-Path $projectRoot "acceptance/release/v1/coverage-validation.json") -Raw | ConvertFrom-Json
+& git -C $projectRoot cat-file -e "$($coverageReceipt.GitCommit)^{commit}" 2>$null
+if ($LASTEXITCODE -ne 0) {
+    throw "ASSERTION_FAILED: coverage validation Git commit must exist actual=$($coverageReceipt.GitCommit)"
+}
+& git -C $projectRoot merge-base --is-ancestor $coverageReceipt.GitCommit HEAD
+if ($LASTEXITCODE -ne 0) {
+    throw "ASSERTION_FAILED: coverage validation Git commit must be an ancestor of HEAD actual=$($coverageReceipt.GitCommit)"
+}
+$script:assertions++
 
 Write-Host "RELEASE_PLAN_VALIDATION_TESTS_PASS assertions=$script:assertions"
