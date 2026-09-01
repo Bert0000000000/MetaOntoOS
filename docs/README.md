@@ -32,6 +32,7 @@
 ## Program increments and Sprints
 
 - [Goal-mode and unified-deployment design](superpowers/specs/2026-09-01-metaplatform-goal-mode-incremental-delivery-design.md)
+- [Goal-mode implementation plan](superpowers/plans/2026-09-01-metaplatform-goal-mode-incremental-delivery.md)
 - [PI-0 foundation and scope](superpowers/iterations/pi-0-foundation-and-scope.md)
 - [PI-1 control, Runtime and order](superpowers/iterations/pi-1-control-runtime-order.md)
 - [PI-2 application, Skill, MCP and hosts](superpowers/iterations/pi-2-application-skill-mcp-host.md)
