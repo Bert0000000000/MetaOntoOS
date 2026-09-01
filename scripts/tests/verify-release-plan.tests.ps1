@@ -535,6 +535,25 @@ try {
 finally {
     Remove-Item -LiteralPath $noGitFreezeRoot -Recurse -Force
 }
+$draftFreezeRoot = New-ValidFixture -FreezeReady
+try {
+    $path = Join-Path $draftFreezeRoot "acceptance/release/v1/coverage-freeze.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.status = "DRAFT"
+    $value.git_commit = $null
+    $value.aggregate_digest = $null
+    $value.approvals = @()
+    Write-JsonFile $path $value
+    $result = Test-ReleasePlan -ProjectRoot $draftFreezeRoot -FreezeRequested:$true
+    $codes = @($result.Failures | ForEach-Object Code)
+    if ($codes -contains "FREEZE_SUPERSESSION_INVALID") {
+        throw "ASSERTION_FAILED: valid historical freeze remains registered while new candidate is DRAFT"
+    }
+    $script:assertions++
+}
+finally {
+    Remove-Item -LiteralPath $draftFreezeRoot -Recurse -Force
+}
 Assert-HasFailure -Name "aggregate mismatch" -Expected "FREEZE_AGGREGATE_MISMATCH" -FreezeRequested -Mutate {
     param($root)
     $path = Join-Path $root "acceptance/release/v1/coverage-freeze.yaml"

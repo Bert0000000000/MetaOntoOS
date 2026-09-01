@@ -551,10 +551,13 @@ function Test-ReleasePlan {
         }
 
         $supersedesCommit = [string]$freezeDocument.supersedes_freeze_commit
-        $supersessionValid = $candidateCommitValid -and
+        $supersessionValid = $gitRepositoryValid -and
             (Test-GitCommitExists -RepositoryRoot $root -Commit $supersedesCommit) -and
-            (Test-GitAncestor -RepositoryRoot $root -Ancestor $supersedesCommit -Descendant ([string]$freezeDocument.git_commit)) -and
+            (Test-GitAncestor -RepositoryRoot $root -Ancestor $supersedesCommit -Descendant "HEAD") -and
             (Test-HistoricalFreezeRecord -RepositoryRoot $root -FreezeCommit $supersedesCommit)
+        if ($supersessionValid -and $candidateCommitValid) {
+            $supersessionValid = Test-GitAncestor -RepositoryRoot $root -Ancestor $supersedesCommit -Descendant ([string]$freezeDocument.git_commit)
+        }
         if (-not $supersessionValid) {
             Add-ValidationFailure "FREEZE_SUPERSESSION_INVALID" $supersedesCommit
         }
