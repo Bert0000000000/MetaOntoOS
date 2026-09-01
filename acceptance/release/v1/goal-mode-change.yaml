@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "change_id": "CHANGE-2026-09-01-GOAL-MODE",
+  "scope": "DELIVERY_GOVERNANCE",
+  "source_spec": "docs/superpowers/specs/2026-09-01-metaplatform-goal-mode-incremental-delivery-design.md",
+  "first_release_scope_changed": false,
+  "affected_authority_paths": [
+    "docs/superpowers/specs/2026-09-01-metaplatform-agile-delivery-operating-model.md",
+    "docs/superpowers/plans/2026-09-01-metaplatform-agile-program-delivery.md",
+    "docs/superpowers/iterations",
+    "acceptance/release/v1/sprint-board.yaml",
+    "acceptance/release/v1/requirements.yaml",
+    "acceptance/release/v1/interface-registry.yaml",
+    "acceptance/release/v1/migration-chain.yaml",
+    "acceptance/release/v1/coverage-freeze.yaml"
+  ],
+  "candidate_status": "PROPOSED",
+  "required_approval_roles": ["product", "architecture", "security", "data", "operations", "release"]
+}
