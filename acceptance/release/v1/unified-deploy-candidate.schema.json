@@ -26,21 +26,44 @@
       "minProperties": 1,
       "additionalProperties": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
     },
+    "gitArtifactBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "path", "blob_oid", "content_digest"],
+      "properties": {
+        "kind": { "enum": ["GOAL_BOARD", "DELIVERY_RECEIPTS", "SCHEMA_REGISTRY", "INTERFACE_REGISTRY", "CONFIG", "COMPOSE_CONTRACT", "COMPOSE_FILE"] },
+        "path": { "type": "string", "pattern": "^(?![A-Za-z]:)(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+" },
+        "blob_oid": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "content_digest": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "piDeliverableBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["goal_id", "receipt_id", "receipt_digest", "input_digest"],
+      "properties": {
+        "goal_id": { "type": "string", "pattern": "^GOAL-PI-[0-6]$" },
+        "receipt_id": { "type": "string", "pattern": "^DELIVERABLE-RECEIPT-[A-Z0-9-]+$" },
+        "receipt_digest": { "$ref": "#/$defs/sha256" },
+        "input_digest": { "$ref": "#/$defs/sha256" }
+      }
+    },
     "approval": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["role", "decision", "approval_ref", "candidate_digest"],
+      "required": ["role", "approval_id", "approval_commit", "approval_path", "approval_blob"],
       "properties": {
         "role": { "enum": ["product", "architecture", "security", "data", "operations", "release"] },
-        "decision": { "const": "APPROVED" },
-        "approval_ref": { "$ref": "#/$defs/immutableReference" },
-        "candidate_digest": { "$ref": "#/$defs/sha256" }
+        "approval_id": { "type": "string", "pattern": "^UNIFIED-DEPLOY-APPROVAL-[A-Z0-9-]+$" },
+        "approval_commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "approval_path": { "type": "string", "pattern": "^(?![A-Za-z]:)(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+" },
+        "approval_blob": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
       }
     },
     "candidate": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["candidate_id", "goal_id", "status", "candidate_commit", "image_digests", "schema_head", "interface_digests", "config_digests", "compose_digest", "candidate_digest", "approvals", "issued_at"],
+      "required": ["candidate_id", "goal_id", "status", "candidate_commit", "image_digests", "schema_head", "schema_digest", "interface_digests", "config_digests", "compose_digest", "pi_deliverable_bindings", "artifact_bindings", "candidate_digest", "approvals", "issued_at"],
       "properties": {
         "candidate_id": { "type": "string", "pattern": "^UNIFIED-DEPLOY-CANDIDATE-[A-Z0-9-]+$" },
         "goal_id": { "const": "GOAL-UNIFIED-DEPLOY" },
@@ -48,9 +71,32 @@
         "candidate_commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
         "image_digests": { "$ref": "#/$defs/imageDigestMap" },
         "schema_head": { "type": "string", "minLength": 1 },
+        "schema_digest": { "$ref": "#/$defs/sha256" },
         "interface_digests": { "$ref": "#/$defs/digestMap" },
         "config_digests": { "$ref": "#/$defs/digestMap" },
         "compose_digest": { "$ref": "#/$defs/sha256" },
+        "pi_deliverable_bindings": {
+          "type": "array",
+          "minItems": 7,
+          "maxItems": 7,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/piDeliverableBinding" },
+          "allOf": [
+            { "contains": { "properties": { "goal_id": { "const": "GOAL-PI-0" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "goal_id": { "const": "GOAL-PI-1" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "goal_id": { "const": "GOAL-PI-2" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "goal_id": { "const": "GOAL-PI-3" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "goal_id": { "const": "GOAL-PI-4" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "goal_id": { "const": "GOAL-PI-5" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "goal_id": { "const": "GOAL-PI-6" } } }, "minContains": 1, "maxContains": 1 }
+          ]
+        },
+        "artifact_bindings": {
+          "type": "array",
+          "minItems": 7,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/gitArtifactBinding" }
+        },
         "candidate_digest": { "$ref": "#/$defs/sha256" },
         "approvals": {
           "type": "array",

@@ -1365,17 +1365,95 @@ function New-UnifiedDeployValidationResult {
 function Get-UnifiedDeployCandidateDigest {
     param([Parameter(Mandatory)] $Candidate)
 
-    $lines = [System.Collections.Generic.List[string]]::new()
-    foreach ($field in @("candidate_id", "goal_id", "status", "candidate_commit", "schema_head", "compose_digest")) {
-        $lines.Add("${field}=$($Candidate.$field)")
+    $canonical = [ordered]@{}
+    foreach ($field in @("candidate_id", "goal_id", "status", "candidate_commit", "schema_head", "schema_digest", "compose_digest", "issued_at")) {
+        $canonical[$field] = $Candidate.$field
     }
     foreach ($mapName in @("image_digests", "interface_digests", "config_digests")) {
+        $map = [ordered]@{}
         foreach ($property in @($Candidate.$mapName.PSObject.Properties | Sort-Object Name)) {
-            $lines.Add("${mapName}.$($property.Name)=$($property.Value)")
+            $map[$property.Name] = $property.Value
+        }
+        $canonical[$mapName] = $map
+    }
+    $canonical.pi_deliverable_bindings = @($Candidate.pi_deliverable_bindings | Sort-Object goal_id | ForEach-Object {
+        [ordered]@{ goal_id = $_.goal_id; receipt_id = $_.receipt_id; receipt_digest = $_.receipt_digest; input_digest = $_.input_digest }
+    })
+    $canonical.artifact_bindings = @($Candidate.artifact_bindings | Sort-Object kind, path | ForEach-Object {
+        [ordered]@{ kind = $_.kind; path = $_.path; blob_oid = $_.blob_oid; content_digest = $_.content_digest }
+    })
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes(($canonical | ConvertTo-Json -Depth 30 -Compress))
+    return [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+}
+
+function Test-UnifiedDeployObject {
+    param($Value)
+
+    return $null -ne $Value -and $Value -is [pscustomobject]
+}
+
+function Get-UnifiedDeployGitBlobContent {
+    param(
+        [Parameter(Mandatory)] [string] $ProjectRoot,
+        [Parameter(Mandatory)] [string] $Commit,
+        [Parameter(Mandatory)] [string] $Path,
+        [switch] $RequireWorkingTreeMatch
+    )
+
+    $binding = Get-DeliveryGoalGitBlobBinding -ProjectRoot $ProjectRoot -CandidateCommit $Commit -Path $Path -RequireWorkingTreeMatch:$RequireWorkingTreeMatch
+    if ($null -eq $binding) { return $null }
+    $processInfo = [System.Diagnostics.ProcessStartInfo]::new()
+    $processInfo.FileName = "git"
+    $processInfo.UseShellExecute = $false
+    $processInfo.RedirectStandardOutput = $true
+    $processInfo.RedirectStandardError = $true
+    foreach ($argument in @("-C", $ProjectRoot, "cat-file", "blob", "${Commit}:$($binding.path)")) { $processInfo.ArgumentList.Add($argument) }
+    $process = [System.Diagnostics.Process]::new()
+    $process.StartInfo = $processInfo
+    $stream = [System.IO.MemoryStream]::new()
+    try {
+        if (-not $process.Start()) { return $null }
+        $process.StandardOutput.BaseStream.CopyTo($stream)
+        $errorText = $process.StandardError.ReadToEnd()
+        $process.WaitForExit()
+        if ($process.ExitCode -ne 0) { return $null }
+        $bytes = $stream.ToArray()
+        return [pscustomobject]@{
+            Path = $binding.path
+            BlobOid = $binding.blob_oid
+            ContentDigest = [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+            Text = [System.Text.Encoding]::UTF8.GetString($bytes)
         }
     }
-    $bytes = [System.Text.Encoding]::UTF8.GetBytes(($lines -join "`n"))
+    finally {
+        $stream.Dispose()
+        $process.Dispose()
+    }
+}
+
+function Get-UnifiedDeployApprovalPayloadDigest {
+    param([Parameter(Mandatory)] $Record)
+
+    $canonical = [ordered]@{}
+    foreach ($field in @("approval_id", "role", "approver", "decision", "candidate_id", "candidate_commit", "candidate_digest", "issued_at")) {
+        $canonical[$field] = $Record.$field
+    }
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes(($canonical | ConvertTo-Json -Depth 10 -Compress))
     return [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+}
+
+function Test-UnifiedDeployEvidenceReference {
+    param(
+        [Parameter(Mandatory)] [string] $ProjectRoot,
+        [Parameter(Mandatory)] [string] $CandidateCommit,
+        [Parameter(Mandatory)] $Reference
+    )
+
+    if ($Reference -is [string]) { return $Reference -cmatch '^sha256:[0-9a-f]{64}$' }
+    if (-not (Test-UnifiedDeployObject -Value $Reference)) { return $false }
+    if ($Reference.PSObject.Properties.Name -notcontains "path" -or $Reference.PSObject.Properties.Name -notcontains "blob_oid") { return $false }
+    $actual = Get-DeliveryGoalGitBlobBinding -ProjectRoot $ProjectRoot -CandidateCommit $CandidateCommit -Path ([string]$Reference.path)
+    return $null -ne $actual -and $actual.blob_oid -ceq $Reference.blob_oid
 }
 
 function Test-UnifiedDeployCandidate {
@@ -1401,12 +1479,116 @@ function Test-UnifiedDeployCandidate {
         $receiptRaw = Get-Content -LiteralPath $receiptPath -Raw
         if (-not ($candidateRaw | Test-Json -SchemaFile $candidateSchemaPath -ErrorAction Stop)) { throw "candidate schema validation failed" }
         if (-not ($receiptRaw | Test-Json -SchemaFile $receiptSchemaPath -ErrorAction Stop)) { throw "receipt schema validation failed" }
-        $candidateDocument = $candidateRaw | ConvertFrom-Json -ErrorAction Stop
-        $receiptDocument = $receiptRaw | ConvertFrom-Json -ErrorAction Stop
-        $contract = Get-Content -LiteralPath $contractPath -Raw | ConvertFrom-Json -ErrorAction Stop
+        $candidateDocument = $candidateRaw | ConvertFrom-Json -DateKind String -ErrorAction Stop
+        $receiptDocument = $receiptRaw | ConvertFrom-Json -DateKind String -ErrorAction Stop
+        $contractRaw = Get-Content -LiteralPath $contractPath -Raw
+        $contract = $contractRaw | ConvertFrom-Json -DateKind String -ErrorAction Stop
     }
     catch {
         return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail $_.Exception.Message
+    }
+
+    if (-not (Test-UnifiedDeployObject -Value $candidateDocument) -or -not (Test-UnifiedDeployObject -Value $receiptDocument) -or -not (Test-UnifiedDeployObject -Value $contract)) {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "candidate, receipt, and Compose contract documents must be objects"
+    }
+    $contractShapeValid = $false
+
+    if (@($candidateDocument.candidates).Count -ne 1) {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "exactly one FINAL candidate is required" -ComposeContractValid:$contractShapeValid
+    }
+    $candidate = @($candidateDocument.candidates)[0]
+    $expectedCandidateDigest = Get-UnifiedDeployCandidateDigest -Candidate $candidate
+    if ($candidate.candidate_digest -cne $expectedCandidateDigest) {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "candidate digest mismatch" -ComposeContractValid:$contractShapeValid
+    }
+    & git -C $root cat-file -e "$($candidate.candidate_commit)^{commit}" 2>$null
+    if ($LASTEXITCODE -ne 0) {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "candidate commit is unavailable" -ComposeContractValid:$contractShapeValid
+    }
+    $artifactKeys = @{}
+    $artifactsByKind = @{}
+    foreach ($binding in @($candidate.artifact_bindings)) {
+        $key = "$($binding.kind)`u{001f}$($binding.path)"
+        if ($artifactKeys.ContainsKey($key)) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "duplicate artifact binding=$key"
+        }
+        $artifactKeys[$key] = $true
+        if (-not $artifactsByKind.ContainsKey($binding.kind)) { $artifactsByKind[$binding.kind] = @() }
+        $actual = Get-UnifiedDeployGitBlobContent -ProjectRoot $root -Commit $candidate.candidate_commit -Path $binding.path -RequireWorkingTreeMatch
+        if ($null -eq $actual -or $actual.BlobOid -cne $binding.blob_oid -or $actual.ContentDigest -cne $binding.content_digest) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "artifact binding mismatch=$($binding.kind):$($binding.path)"
+        }
+        $artifactsByKind[$binding.kind] = @($artifactsByKind[$binding.kind]) + @([pscustomobject]@{ Declared = $binding; Actual = $actual })
+    }
+    $requiredSingletonArtifacts = [ordered]@{
+        GOAL_BOARD = "acceptance/release/v1/delivery-goals.yaml"
+        DELIVERY_RECEIPTS = "acceptance/release/v1/delivery-receipts.yaml"
+        SCHEMA_REGISTRY = "acceptance/release/v1/migration-chain.yaml"
+        INTERFACE_REGISTRY = "acceptance/release/v1/interface-registry.yaml"
+        COMPOSE_CONTRACT = "infra/compose/unified-deploy.contract.yaml"
+    }
+    foreach ($kind in $requiredSingletonArtifacts.Keys) {
+        $values = if ($artifactsByKind.ContainsKey($kind)) { @($artifactsByKind[$kind]) } else { @() }
+        if ($values.Count -ne 1 -or $values[0].Declared.path -cne $requiredSingletonArtifacts[$kind]) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "authoritative artifact binding invalid=$kind"
+        }
+    }
+    if (-not $artifactsByKind.ContainsKey("CONFIG") -or @($artifactsByKind.CONFIG).Count -eq 0) {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "at least one candidate configuration Git blob is required"
+    }
+
+    $interfaceBinding = @($artifactsByKind.INTERFACE_REGISTRY)[0].Declared
+    $interfaceProperties = @($candidate.interface_digests.PSObject.Properties)
+    if ($interfaceProperties.Count -ne 1 -or $interfaceProperties[0].Name -cne $interfaceBinding.path -or $interfaceProperties[0].Value -cne $interfaceBinding.content_digest) {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "interface registry Digest is not derived from its candidate Git blob"
+    }
+    $configBindings = @($artifactsByKind.CONFIG | ForEach-Object { $_.Declared } | Sort-Object path)
+    $configProperties = @($candidate.config_digests.PSObject.Properties | Sort-Object Name)
+    if ($configBindings.Count -ne $configProperties.Count) {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "configuration Digest set does not match candidate Git blobs"
+    }
+    for ($index = 0; $index -lt $configBindings.Count; $index++) {
+        if ($configProperties[$index].Name -cne $configBindings[$index].path -or $configProperties[$index].Value -cne $configBindings[$index].content_digest) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "configuration Digest is not derived from candidate Git blob=$($configBindings[$index].path)"
+        }
+    }
+
+    try {
+        $candidateGoalDocument = @($artifactsByKind.GOAL_BOARD)[0].Actual.Text | ConvertFrom-Json -DateKind String -ErrorAction Stop
+        $candidateReceiptDocument = @($artifactsByKind.DELIVERY_RECEIPTS)[0].Actual.Text | ConvertFrom-Json -DateKind String -ErrorAction Stop
+        $schemaRegistry = @($artifactsByKind.SCHEMA_REGISTRY)[0].Actual.Text | ConvertFrom-Json -DateKind String -ErrorAction Stop
+        $contract = @($artifactsByKind.COMPOSE_CONTRACT)[0].Actual.Text | ConvertFrom-Json -DateKind String -ErrorAction Stop
+    }
+    catch {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "candidate authority blob is not a machine-readable object: $($_.Exception.Message)"
+    }
+    foreach ($document in @($candidateGoalDocument, $candidateReceiptDocument, $schemaRegistry, $contract)) {
+        if (-not (Test-UnifiedDeployObject -Value $document)) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "candidate authority and Compose contract blobs must be objects"
+        }
+    }
+    $schemaBinding = @($artifactsByKind.SCHEMA_REGISTRY)[0].Declared
+    if ($candidate.schema_digest -cne $schemaBinding.content_digest -or $schemaRegistry.PSObject.Properties.Name -notcontains "single_head" -or $candidate.schema_head -cne $schemaRegistry.single_head) {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "schema head or Digest is not derived from the migration registry candidate blob"
+    }
+
+    $invalidatedReceiptIds = @{}
+    foreach ($invalidation in @($candidateReceiptDocument.invalidation_receipts)) { $invalidatedReceiptIds[$invalidation.prior_receipt_id] = $true }
+    foreach ($pi in 0..6) {
+        $goalId = "GOAL-PI-$pi"
+        $binding = @($candidate.pi_deliverable_bindings | Where-Object goal_id -ceq $goalId)
+        $goal = @($candidateGoalDocument.goals | Where-Object goal_id -ceq $goalId)
+        $activeReceipts = @($candidateReceiptDocument.deliverable_receipts | Where-Object { $_.goal_id -ceq $goalId -and -not $invalidatedReceiptIds.ContainsKey($_.receipt_id) })
+        if ($binding.Count -ne 1 -or $goal.Count -ne 1 -or $goal[0].status -cne "DELIVERABLE" -or $activeReceipts.Count -ne 1) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "PI deliverable binding is not active=$goalId"
+        }
+        $receipt = $activeReceipts[0]
+        $receiptDigestValid = $receipt.receipt_digest -ceq (Get-DeliveryGoalReceiptDigest -Receipt $receipt)
+        $calculatedReceiptDigest = Get-DeliveryGoalReceiptDigest -Receipt $receipt
+        $receiptCandidateValid = Test-DeliveryGoalCandidateBindings -ProjectRoot $root -Receipt $receipt
+        if ($binding[0].receipt_id -cne $receipt.receipt_id -or $binding[0].receipt_digest -cne $receipt.receipt_digest -or $binding[0].input_digest -cne $receipt.input_digest -or $goal[0].input_digest -cne $receipt.input_digest -or -not $receiptDigestValid -or -not $receiptCandidateValid) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "PI deliverable binding does not resolve to a valid receipt=${goalId}:receipt_digest_valid=${receiptDigestValid}:candidate_bindings_valid=${receiptCandidateValid}:expected=${calculatedReceiptDigest}:actual=$($receipt.receipt_digest)"
+        }
     }
 
     $requiredContractSections = @("services", "networks", "volumes", "bootstrap", "migrations", "seed", "health", "mvp_e2e", "fault_injection", "recovery", "rollback")
@@ -1417,7 +1599,7 @@ function Test-UnifiedDeployCandidate {
     }
     foreach ($sectionName in $requiredContractSections) {
         $section = $contract.$sectionName
-        if ($null -eq $section -or $section.PSObject.Properties.Name -notcontains "status") {
+        if (-not (Test-UnifiedDeployObject -Value $section) -or $section.PSObject.Properties.Name -notcontains "status") {
             return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "contract section invalid=$sectionName"
         }
     }
@@ -1427,27 +1609,6 @@ function Test-UnifiedDeployCandidate {
         }
     }
     $contractShapeValid = $true
-
-    if (@($candidateDocument.candidates).Count -ne 1) {
-        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "exactly one FINAL candidate is required" -ComposeContractValid:$contractShapeValid
-    }
-    $candidate = @($candidateDocument.candidates)[0]
-    $expectedCandidateDigest = Get-UnifiedDeployCandidateDigest -Candidate $candidate
-    if ($candidate.candidate_digest -cne $expectedCandidateDigest) {
-        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "candidate digest mismatch" -ComposeContractValid:$contractShapeValid
-    }
-    $requiredRoles = @("product", "architecture", "security", "data", "operations", "release")
-    foreach ($role in $requiredRoles) {
-        $roleApprovals = @($candidate.approvals | Where-Object role -ceq $role)
-        if ($roleApprovals.Count -ne 1 -or $roleApprovals[0].decision -cne "APPROVED" -or $roleApprovals[0].candidate_digest -cne $candidate.candidate_digest) {
-            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "candidate approval invalid=$role" -ComposeContractValid:$contractShapeValid
-        }
-    }
-
-    & git -C $root cat-file -e "$($candidate.candidate_commit)^{commit}" 2>$null
-    if ($LASTEXITCODE -ne 0) {
-        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "candidate commit is unavailable" -ComposeContractValid:$contractShapeValid
-    }
     if ($contract.implementation_status -cne "IMPLEMENTED" -or [string]::IsNullOrWhiteSpace([string]$contract.compose_file)) {
         return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "cumulative Compose implementation is not supplied" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
     }
@@ -1467,12 +1628,15 @@ function Test-UnifiedDeployCandidate {
         }
     }
 
-    $composePath = Join-Path $root ([string]$contract.compose_file)
-    if (-not (Test-Path -LiteralPath $composePath -PathType Leaf)) {
-        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "Compose file missing=$($contract.compose_file)" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
+    $composeArtifacts = if ($artifactsByKind.ContainsKey("COMPOSE_FILE")) { @($artifactsByKind.COMPOSE_FILE) } else { @() }
+    if ($composeArtifacts.Count -ne 1 -or $composeArtifacts[0].Declared.path -cne ([string]$contract.compose_file)) {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "canonical Compose path is not bound inside the candidate repository" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
     }
-    try { $compose = Get-Content -LiteralPath $composePath -Raw | ConvertFrom-Json -ErrorAction Stop }
+    try { $compose = $composeArtifacts[0].Actual.Text | ConvertFrom-Json -DateKind String -ErrorAction Stop }
     catch { return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "Compose contract must be machine-readable: $($_.Exception.Message)" -CandidateValid:$true -ComposeContractValid:$contractShapeValid }
+    if (-not (Test-UnifiedDeployObject -Value $compose)) {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "Compose input must be an object" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
+    }
     foreach ($sectionName in @("services", "networks", "volumes")) {
         if ($compose.PSObject.Properties.Name -notcontains $sectionName -or $null -eq $compose.$sectionName -or $compose.$sectionName -isnot [pscustomobject]) {
             return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "Compose section missing=$sectionName" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
@@ -1505,10 +1669,43 @@ function Test-UnifiedDeployCandidate {
             }
         }
     }
-    $actualComposeDigest = (Get-FileHash -LiteralPath $composePath -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($candidate.compose_digest -cne $actualComposeDigest) {
+    if ($candidate.compose_digest -cne $composeArtifacts[0].Declared.content_digest) {
         return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "Compose digest mismatch" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
     }
+
+    $requiredRoles = @("product", "architecture", "security", "data", "operations", "release")
+    $approvalIds = @{}
+    $approvalLocations = @{}
+    $approvalSignatures = @{}
+    foreach ($role in $requiredRoles) {
+        $roleApprovals = @($candidate.approvals | Where-Object role -ceq $role)
+        if ($roleApprovals.Count -ne 1) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "candidate approval invalid=$role" -ComposeContractValid:$contractShapeValid
+        }
+        $approval = $roleApprovals[0]
+        & git -C $root merge-base --is-ancestor $candidate.candidate_commit $approval.approval_commit 2>$null
+        if ($LASTEXITCODE -ne 0) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "approval commit is not descended from candidate=$role" -ComposeContractValid:$contractShapeValid
+        }
+        $approvalBlob = Get-UnifiedDeployGitBlobContent -ProjectRoot $root -Commit $approval.approval_commit -Path $approval.approval_path
+        if ($null -eq $approvalBlob -or $approvalBlob.BlobOid -cne $approval.approval_blob) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "approval record binding invalid=$role" -ComposeContractValid:$contractShapeValid
+        }
+        try { $record = $approvalBlob.Text | ConvertFrom-Json -DateKind String -ErrorAction Stop }
+        catch { return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "approval record is not machine-readable=$role" -ComposeContractValid:$contractShapeValid }
+        $recordFields = @("approval_id", "role", "approver", "decision", "candidate_id", "candidate_commit", "candidate_digest", "issued_at", "signed_payload_digest", "signature_ref")
+        if (-not (Test-UnifiedDeployObject -Value $record) -or @($recordFields | Where-Object { $record.PSObject.Properties.Name -notcontains $_ }).Count -ne 0 -or @($record.PSObject.Properties.Name).Count -ne $recordFields.Count -or $record.approval_id -cne $approval.approval_id -or $record.role -cne $role -or $record.decision -cne "APPROVED" -or $record.candidate_id -cne $candidate.candidate_id -or $record.candidate_commit -cne $candidate.candidate_commit -or $record.candidate_digest -cne $candidate.candidate_digest -or [string]::IsNullOrWhiteSpace([string]$record.approver) -or $record.signature_ref -cnotmatch '^sha256:[0-9a-f]{64}$' -or $record.signed_payload_digest -cne (Get-UnifiedDeployApprovalPayloadDigest -Record $record)) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "signed approval record invalid=$role" -ComposeContractValid:$contractShapeValid
+        }
+        $location = "$($approval.approval_commit):$($approval.approval_path):$($approval.approval_blob)"
+        if ($approvalIds.ContainsKey($record.approval_id) -or $approvalLocations.ContainsKey($location) -or $approvalSignatures.ContainsKey($record.signature_ref)) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "approval record reused=$role" -ComposeContractValid:$contractShapeValid
+        }
+        $approvalIds[$record.approval_id] = $true
+        $approvalLocations[$location] = $true
+        $approvalSignatures[$record.signature_ref] = $true
+    }
+
     $unifiedReceiptIds = @{}
     foreach ($receipt in @($receiptDocument.receipts)) {
         if ($unifiedReceiptIds.ContainsKey($receipt.receipt_id)) {
@@ -1520,6 +1717,13 @@ function Test-UnifiedDeployCandidate {
         }
         if ($receipt.receipt_digest -cne (Get-DeliveryGoalReceiptDigest -Receipt $receipt)) {
             return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "unified deployment receipt Digest mismatch=$($receipt.receipt_id)" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
+        }
+        foreach ($field in @("local_compose_evidence", "topology_evidence_refs", "recovery_evidence", "rollback_evidence")) {
+            foreach ($reference in @($receipt.$field)) {
+                if (-not (Test-UnifiedDeployEvidenceReference -ProjectRoot $root -CandidateCommit $candidate.candidate_commit -Reference $reference)) {
+                    return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "unified deployment receipt evidence is mutable or unresolved=$($receipt.receipt_id):$field" -CandidateValid:$true -ComposeContractValid:$contractShapeValid
+                }
+            }
         }
     }
 

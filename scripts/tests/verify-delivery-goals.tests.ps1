@@ -246,6 +246,7 @@ function New-DeliveryGoalsProjectFixture {
     New-Item -ItemType Directory -Path $fixtureReleaseRoot -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $releaseRoot "requirements.yaml") -Destination $fixtureReleaseRoot
     Copy-Item -LiteralPath (Join-Path $releaseRoot "interface-registry.yaml") -Destination $fixtureReleaseRoot
+    Copy-Item -LiteralPath (Join-Path $releaseRoot "migration-chain.yaml") -Destination $fixtureReleaseRoot
     Copy-Item -LiteralPath (Join-Path $releaseRoot "sprint-board.yaml") -Destination $fixtureReleaseRoot
     Copy-Item -LiteralPath (Join-Path $releaseRoot "delivery-goals.schema.json") -Destination $fixtureReleaseRoot
     Copy-Item -LiteralPath (Join-Path $releaseRoot "delivery-receipts.yaml") -Destination $fixtureReleaseRoot
@@ -281,21 +282,129 @@ function New-DeliveryGoalsProjectFixture {
 function Get-TestUnifiedCandidateDigest {
     param([Parameter(Mandatory)] $Candidate)
 
-    $lines = [System.Collections.Generic.List[string]]::new()
-    foreach ($field in @("candidate_id", "goal_id", "status", "candidate_commit", "schema_head", "compose_digest")) {
-        $lines.Add("${field}=$($Candidate.$field)")
+    $canonical = [ordered]@{}
+    foreach ($field in @("candidate_id", "goal_id", "status", "candidate_commit", "schema_head", "schema_digest", "compose_digest", "issued_at")) {
+        $canonical[$field] = $Candidate.$field
     }
     foreach ($mapName in @("image_digests", "interface_digests", "config_digests")) {
-        foreach ($property in @($Candidate.$mapName.PSObject.Properties | Sort-Object Name)) {
-            $lines.Add("${mapName}.$($property.Name)=$($property.Value)")
-        }
+        $map = [ordered]@{}
+        foreach ($property in @($Candidate.$mapName.PSObject.Properties | Sort-Object Name)) { $map[$property.Name] = $property.Value }
+        $canonical[$mapName] = $map
     }
-    $bytes = [System.Text.Encoding]::UTF8.GetBytes(($lines -join "`n"))
+    $canonical.pi_deliverable_bindings = @($Candidate.pi_deliverable_bindings | Sort-Object goal_id | ForEach-Object {
+        [ordered]@{ goal_id = $_.goal_id; receipt_id = $_.receipt_id; receipt_digest = $_.receipt_digest; input_digest = $_.input_digest }
+    })
+    $canonical.artifact_bindings = @($Candidate.artifact_bindings | Sort-Object kind, path | ForEach-Object {
+        [ordered]@{ kind = $_.kind; path = $_.path; blob_oid = $_.blob_oid; content_digest = $_.content_digest }
+    })
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes(($canonical | ConvertTo-Json -Depth 30 -Compress))
+    return [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+}
+
+function Get-TestGitArtifactBinding {
+    param(
+        [Parameter(Mandatory)] [string] $Root,
+        [Parameter(Mandatory)] [string] $Commit,
+        [Parameter(Mandatory)] [string] $Kind,
+        [Parameter(Mandatory)] [string] $Path
+    )
+
+    $blob = (& git -C $Root rev-parse "${Commit}:$Path").Trim()
+    if ($LASTEXITCODE -ne 0 -or $blob -notmatch '^[0-9a-f]{40}$') { throw "ASSERTION_FAILED: fixture artifact must be committed path=$Path" }
+    $absolutePath = Join-Path $Root ($Path.Replace('/', [System.IO.Path]::DirectorySeparatorChar))
+    return [ordered]@{
+        kind = $Kind
+        path = $Path
+        blob_oid = $blob
+        content_digest = (Get-FileHash -LiteralPath $absolutePath -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+}
+
+function Get-TestApprovalPayloadDigest {
+    param([Parameter(Mandatory)] $Record)
+
+    $canonical = [ordered]@{}
+    foreach ($field in @("approval_id", "role", "approver", "decision", "candidate_id", "candidate_commit", "candidate_digest", "issued_at")) {
+        $canonical[$field] = $Record.$field
+    }
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes(($canonical | ConvertTo-Json -Depth 10 -Compress))
+    return [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+}
+
+function Get-FixtureReceiptDigest {
+    param([Parameter(Mandatory)] $Receipt)
+
+    $module = Get-Module DeliveryGoals.Validation
+    return & $module { param($Value) Get-DeliveryGoalReceiptDigest -Receipt $Value } $Receipt
+}
+
+function Get-TestDeliveryCandidateDigest {
+    param(
+        [Parameter(Mandatory)] [string] $CandidateCommit,
+        [Parameter(Mandatory)] [string] $CandidateTree,
+        [Parameter(Mandatory)] [string] $InputDigest,
+        [Parameter(Mandatory)] $SourceBindings,
+        [Parameter(Mandatory)] $EvidenceBindings
+    )
+
+    $canonical = [ordered]@{
+        candidate_commit = $CandidateCommit
+        candidate_tree = $CandidateTree
+        input_digest = $InputDigest
+        source_bindings = @($SourceBindings | Sort-Object path)
+        evidence_bindings = @($EvidenceBindings | Sort-Object reference)
+    }
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes((($canonical | ConvertTo-Json -Depth 30 | ConvertFrom-Json) | ConvertTo-Json -Depth 30 -Compress))
     return [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
 }
 
 function New-UnifiedDeployCandidateProjectFixture {
     $root = New-DeliveryGoalsProjectFixture
+    $baseCommit = (& git -C $root rev-parse HEAD).Trim()
+    $baseTree = (& git -C $root rev-parse "$baseCommit^{tree}").Trim()
+    $sourceBindings = @("acceptance/release/v1/requirements.yaml", "acceptance/release/v1/interface-registry.yaml", "acceptance/release/v1/sprint-board.yaml" | ForEach-Object {
+        [ordered]@{ path = $_; blob_oid = (& git -C $root rev-parse "${baseCommit}:$_").Trim() }
+    })
+    $evidenceRef = "sha256:$('a' * 64)"
+    $evidenceBindings = @([ordered]@{ reference = $evidenceRef; binding_type = "EXTERNAL_SHA256"; digest = $evidenceRef })
+    $goalPath = Join-Path $root "acceptance/release/v1/delivery-goals.yaml"
+    $goalDocument = Get-Content -LiteralPath $goalPath -Raw | ConvertFrom-Json
+    $receiptPath = Join-Path $root "acceptance/release/v1/delivery-receipts.yaml"
+    $receiptDocument = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
+    foreach ($pi in 0..6) {
+        $goal = @($goalDocument.goals | Where-Object goal_id -ceq "GOAL-PI-$pi")[0]
+        $goal.status = "DELIVERABLE"
+        $goal.evidence_refs = @($evidenceRef)
+        $key = [guid]::NewGuid().ToString()
+        $receipt = [ordered]@{
+            receipt_id = "DELIVERABLE-RECEIPT-$(([guid]$key).ToString('N').ToUpperInvariant())"
+            goal_id = $goal.goal_id
+            transition_receipt_id = "STATE-TRANSITION-RECEIPT-$(([guid]$key).ToString('N').ToUpperInvariant())"
+            transition_receipt_digest = ("1" * 64)
+            candidate_commit = $baseCommit
+            candidate_tree = $baseTree
+            input_digest = $goal.input_digest
+            source_bindings = $sourceBindings
+            evidence_bindings = $evidenceBindings
+            candidate_digest = Get-TestDeliveryCandidateDigest -CandidateCommit $baseCommit -CandidateTree $baseTree -InputDigest $goal.input_digest -SourceBindings $sourceBindings -EvidenceBindings $evidenceBindings
+            actor = "program-governance:unified-deploy-test"
+            idempotency_key = $key
+            transition_payload_digest = ("2" * 64)
+            evidence_refs = @($evidenceRef)
+            test_evidence = @($evidenceRef)
+            recovery_evidence = @($evidenceRef)
+            rollback_evidence = @($evidenceRef)
+            decision = "DELIVERABLE"
+            issued_at = "2026-09-02T00:00:00Z"
+            receipt_digest = ("0" * 64)
+        }
+        $receipt = $receipt | ConvertTo-Json -Depth 30 | ConvertFrom-Json -DateKind String
+        $receipt.receipt_digest = Get-FixtureReceiptDigest -Receipt $receipt
+        $receiptDocument.deliverable_receipts = @($receiptDocument.deliverable_receipts) + @($receipt)
+    }
+    $goalDocument | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $goalPath -Encoding utf8 -NoNewline
+    $receiptDocument | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $receiptPath -Encoding utf8 -NoNewline
+
     $composeRoot = Join-Path $root "infra/compose"
     $composePath = Join-Path $composeRoot "metaplatform.compose.yaml"
     [ordered]@{
@@ -320,11 +429,32 @@ function New-UnifiedDeployCandidateProjectFixture {
         $contract.$sectionName.command = "acceptance-command-$sectionName"
     }
     $contract | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $contractPath -Encoding utf8 -NoNewline
-    & git -C $root add -- infra
-    & git -C $root commit --quiet -m "test: add cumulative compose fixture"
+    $configRoot = Join-Path $root "config"
+    New-Item -ItemType Directory -Path $configRoot -Force | Out-Null
+    '{"environment":"local-unified-test"}' | Set-Content -LiteralPath (Join-Path $configRoot "platform.json") -Encoding utf8 -NoNewline
+    & git -C $root add -- acceptance infra config
+    & git -C $root commit --quiet -m "test: add deliverable candidate artifacts"
     if ($LASTEXITCODE -ne 0) { throw "ASSERTION_FAILED: unified deploy fixture commit must be created" }
     $candidateCommit = (& git -C $root rev-parse HEAD).Trim()
-    $composeDigest = (Get-FileHash -LiteralPath $composePath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $artifactBindings = @(
+        Get-TestGitArtifactBinding -Root $root -Commit $candidateCommit -Kind "GOAL_BOARD" -Path "acceptance/release/v1/delivery-goals.yaml"
+        Get-TestGitArtifactBinding -Root $root -Commit $candidateCommit -Kind "DELIVERY_RECEIPTS" -Path "acceptance/release/v1/delivery-receipts.yaml"
+        Get-TestGitArtifactBinding -Root $root -Commit $candidateCommit -Kind "SCHEMA_REGISTRY" -Path "acceptance/release/v1/migration-chain.yaml"
+        Get-TestGitArtifactBinding -Root $root -Commit $candidateCommit -Kind "INTERFACE_REGISTRY" -Path "acceptance/release/v1/interface-registry.yaml"
+        Get-TestGitArtifactBinding -Root $root -Commit $candidateCommit -Kind "CONFIG" -Path "config/platform.json"
+        Get-TestGitArtifactBinding -Root $root -Commit $candidateCommit -Kind "COMPOSE_CONTRACT" -Path "infra/compose/unified-deploy.contract.yaml"
+        Get-TestGitArtifactBinding -Root $root -Commit $candidateCommit -Kind "COMPOSE_FILE" -Path "infra/compose/metaplatform.compose.yaml"
+    )
+    $receipts = Get-Content -LiteralPath (Join-Path $root "acceptance/release/v1/delivery-receipts.yaml") -Raw | ConvertFrom-Json
+    $piBindings = @(0..6 | ForEach-Object {
+        $goalId = "GOAL-PI-$_"
+        $receipt = @($receipts.deliverable_receipts | Where-Object goal_id -ceq $goalId)[0]
+        [ordered]@{ goal_id = $goalId; receipt_id = $receipt.receipt_id; receipt_digest = $receipt.receipt_digest; input_digest = $receipt.input_digest }
+    })
+    $schemaBinding = @($artifactBindings | Where-Object kind -ceq "SCHEMA_REGISTRY")[0]
+    $interfaceBinding = @($artifactBindings | Where-Object kind -ceq "INTERFACE_REGISTRY")[0]
+    $configBinding = @($artifactBindings | Where-Object kind -ceq "CONFIG")[0]
+    $composeBinding = @($artifactBindings | Where-Object kind -ceq "COMPOSE_FILE")[0]
     $candidate = [ordered]@{
         candidate_id = "UNIFIED-DEPLOY-CANDIDATE-TEST"
         goal_id = "GOAL-UNIFIED-DEPLOY"
@@ -332,22 +462,49 @@ function New-UnifiedDeployCandidateProjectFixture {
         candidate_commit = $candidateCommit
         image_digests = [ordered]@{ platform = "sha256:$('b' * 64)" }
         schema_head = "0014_deployment_operations_v1"
-        interface_digests = [ordered]@{ registry = ("c" * 64) }
-        config_digests = [ordered]@{ platform = ("d" * 64) }
-        compose_digest = $composeDigest
+        schema_digest = $schemaBinding.content_digest
+        interface_digests = [ordered]@{ "acceptance/release/v1/interface-registry.yaml" = $interfaceBinding.content_digest }
+        config_digests = [ordered]@{ "config/platform.json" = $configBinding.content_digest }
+        compose_digest = $composeBinding.content_digest
+        pi_deliverable_bindings = $piBindings
+        artifact_bindings = $artifactBindings
         candidate_digest = ("0" * 64)
         approvals = @()
         issued_at = "2026-09-02T00:00:00Z"
     }
-    $candidate = $candidate | ConvertTo-Json -Depth 30 | ConvertFrom-Json
+    $candidate = $candidate | ConvertTo-Json -Depth 30 | ConvertFrom-Json -DateKind String
     $candidate.candidate_digest = Get-TestUnifiedCandidateDigest -Candidate $candidate
-    $candidate.approvals = @("product", "architecture", "security", "data", "operations", "release" | ForEach-Object {
-        [ordered]@{
-            role = $_
+    $approvalRoot = Join-Path $root "evidence/unified-deploy/approvals"
+    New-Item -ItemType Directory -Path $approvalRoot -Force | Out-Null
+    $approvalRecords = [System.Collections.Generic.List[object]]::new()
+    $roles = @("product", "architecture", "security", "data", "operations", "release")
+    for ($index = 0; $index -lt $roles.Count; $index++) {
+        $role = $roles[$index]
+        $record = [ordered]@{
+            approval_id = "UNIFIED-DEPLOY-APPROVAL-$($role.ToUpperInvariant())"
+            role = $role
+            approver = "test-$role-approver"
             decision = "APPROVED"
-            approval_ref = "sha256:$('e' * 64)"
+            candidate_id = $candidate.candidate_id
+            candidate_commit = $candidate.candidate_commit
             candidate_digest = $candidate.candidate_digest
+            issued_at = "2026-09-02T00:00:00Z"
+            signed_payload_digest = ("0" * 64)
+            signature_ref = "sha256:$(([string]::Format('{0:x}', $index + 1)) * 64)"
         }
+        $record = $record | ConvertTo-Json -Depth 10 | ConvertFrom-Json -DateKind String
+        $record.signed_payload_digest = Get-TestApprovalPayloadDigest -Record $record
+        $approvalPath = "evidence/unified-deploy/approvals/$role.json"
+        $record | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $root $approvalPath) -Encoding utf8 -NoNewline
+        $approvalRecords.Add([pscustomobject]@{ role = $role; approval_id = $record.approval_id; path = $approvalPath })
+    }
+    & git -C $root add -- evidence
+    & git -C $root commit --quiet -m "test: add signed candidate approvals"
+    if ($LASTEXITCODE -ne 0) { throw "ASSERTION_FAILED: signed approval fixture commit must be created" }
+    $approvalCommit = (& git -C $root rev-parse HEAD).Trim()
+    $candidate.approvals = @($approvalRecords | ForEach-Object {
+        $blob = (& git -C $root rev-parse "${approvalCommit}:$($_.path)").Trim()
+        [ordered]@{ role = $_.role; approval_id = $_.approval_id; approval_commit = $approvalCommit; approval_path = $_.path; approval_blob = $blob }
     })
     [ordered]@{ schema_version = "1.0"; candidates = @($candidate) } | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath (Join-Path $root "acceptance/release/v1/unified-deploy-candidate.yaml") -Encoding utf8 -NoNewline
     return $root
@@ -389,7 +546,7 @@ try {
     }
     $script:assertions++
 
-    foreach ($field in @("candidate_commit", "image_digests", "schema_head", "interface_digests", "config_digests", "compose_digest")) {
+    foreach ($field in @("candidate_commit", "image_digests", "schema_head", "schema_digest", "interface_digests", "config_digests", "compose_digest", "pi_deliverable_bindings", "artifact_bindings")) {
         $candidateDocument = $validCandidateRaw | ConvertFrom-Json
         $candidateDocument.candidates[0].PSObject.Properties.Remove($field)
         $candidateDocument | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $candidatePath -Encoding utf8 -NoNewline
@@ -404,13 +561,45 @@ try {
     $candidateDocument = $validCandidateRaw | ConvertFrom-Json
     $candidateDocument.candidates[0].image_digests.platform = "sha256:$('f' * 64)"
     $candidateDocument.candidates[0].candidate_digest = Get-TestUnifiedCandidateDigest -Candidate $candidateDocument.candidates[0]
-    foreach ($approval in @($candidateDocument.candidates[0].approvals)) {
-        $approval.candidate_digest = $candidateDocument.candidates[0].candidate_digest
-    }
     $candidateDocument | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $candidatePath -Encoding utf8 -NoNewline
     $imageMismatch = Test-UnifiedDeployCandidate -ProjectRoot $candidateFixtureRoot
     if ($imageMismatch.Code -ne "UNIFIED_DEPLOY_CANDIDATE_INVALID" -or $imageMismatch.ExecutionReady) {
         throw "ASSERTION_FAILED: candidate and Compose image Digests must match"
+    }
+    $script:assertions++
+    Set-Content -LiteralPath $candidatePath -Value $validCandidateRaw -Encoding utf8 -NoNewline
+
+    $candidateDocument = $validCandidateRaw | ConvertFrom-Json
+    $candidateDocument.candidates[0].pi_deliverable_bindings[0].receipt_id = "DELIVERABLE-RECEIPT-NOT-ACTIVE"
+    $candidateDocument.candidates[0].candidate_digest = Get-TestUnifiedCandidateDigest -Candidate $candidateDocument.candidates[0]
+    $candidateDocument | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $candidatePath -Encoding utf8 -NoNewline
+    $fakePiReceipt = Test-UnifiedDeployCandidate -ProjectRoot $candidateFixtureRoot
+    if ($fakePiReceipt.Code -ne "UNIFIED_DEPLOY_CANDIDATE_INVALID" -or $fakePiReceipt.Detail -notmatch "PI deliverable binding") {
+        throw "ASSERTION_FAILED: candidate must resolve all seven active PI receipts from its committed Goal Board and receipt blobs detail=$($fakePiReceipt.Detail)"
+    }
+    $script:assertions++
+    Set-Content -LiteralPath $candidatePath -Value $validCandidateRaw -Encoding utf8 -NoNewline
+
+    $candidateDocument = $validCandidateRaw | ConvertFrom-Json
+    (@($candidateDocument.candidates[0].artifact_bindings | Where-Object kind -ceq "INTERFACE_REGISTRY")[0]).content_digest = ("f" * 64)
+    $candidateDocument.candidates[0].candidate_digest = Get-TestUnifiedCandidateDigest -Candidate $candidateDocument.candidates[0]
+    $candidateDocument | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $candidatePath -Encoding utf8 -NoNewline
+    $fakeRegistryDigest = Test-UnifiedDeployCandidate -ProjectRoot $candidateFixtureRoot
+    if ($fakeRegistryDigest.Code -ne "UNIFIED_DEPLOY_CANDIDATE_INVALID" -or $fakeRegistryDigest.Detail -notmatch "artifact binding") {
+        throw "ASSERTION_FAILED: candidate must derive interface Digest from the candidate Git blob detail=$($fakeRegistryDigest.Detail)"
+    }
+    $script:assertions++
+    Set-Content -LiteralPath $candidatePath -Value $validCandidateRaw -Encoding utf8 -NoNewline
+
+    $candidateDocument = $validCandidateRaw | ConvertFrom-Json
+    $candidateDocument.candidates[0].approvals[1].approval_id = $candidateDocument.candidates[0].approvals[0].approval_id
+    $candidateDocument.candidates[0].approvals[1].approval_commit = $candidateDocument.candidates[0].approvals[0].approval_commit
+    $candidateDocument.candidates[0].approvals[1].approval_path = $candidateDocument.candidates[0].approvals[0].approval_path
+    $candidateDocument.candidates[0].approvals[1].approval_blob = $candidateDocument.candidates[0].approvals[0].approval_blob
+    $candidateDocument | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $candidatePath -Encoding utf8 -NoNewline
+    $reusedApproval = Test-UnifiedDeployCandidate -ProjectRoot $candidateFixtureRoot
+    if ($reusedApproval.Code -ne "UNIFIED_DEPLOY_CANDIDATE_INVALID" -or $reusedApproval.Detail -notmatch "approval") {
+        throw "ASSERTION_FAILED: candidate must reject a reused or unresolved approval record detail=$($reusedApproval.Detail)"
     }
     $script:assertions++
     Set-Content -LiteralPath $candidatePath -Value $validCandidateRaw -Encoding utf8 -NoNewline
@@ -423,9 +612,6 @@ try {
     $candidateDocument = $validCandidateRaw | ConvertFrom-Json
     $candidateDocument.candidates[0].compose_digest = (Get-FileHash -LiteralPath $composePath -Algorithm SHA256).Hash.ToLowerInvariant()
     $candidateDocument.candidates[0].candidate_digest = Get-TestUnifiedCandidateDigest -Candidate $candidateDocument.candidates[0]
-    foreach ($approval in @($candidateDocument.candidates[0].approvals)) {
-        $approval.candidate_digest = $candidateDocument.candidates[0].candidate_digest
-    }
     $candidateDocument | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $candidatePath -Encoding utf8 -NoNewline
     $malformedService = Test-UnifiedDeployCandidate -ProjectRoot $candidateFixtureRoot
     if ($malformedService.Code -ne "UNIFIED_DEPLOY_CANDIDATE_INVALID" -or $malformedService.ExecutionReady) {
@@ -456,6 +642,59 @@ try {
     }
     $script:assertions++
     Set-Content -LiteralPath $contractPath -Value $validContractRaw -Encoding utf8 -NoNewline
+
+    foreach ($topLevelValue in @("null", '"scalar"', "[]")) {
+        Set-Content -LiteralPath $contractPath -Value $topLevelValue -Encoding utf8 -NoNewline
+        $topLevelContract = Test-UnifiedDeployCandidate -ProjectRoot $candidateFixtureRoot
+        if ($topLevelContract.Code -ne "UNIFIED_DEPLOY_CANDIDATE_INVALID" -or $topLevelContract.ExecutionReady) {
+            throw "ASSERTION_FAILED: null/scalar/array Compose contract must stable-fail candidate validation value=$topLevelValue"
+        }
+        $script:assertions++
+    }
+    Set-Content -LiteralPath $contractPath -Value $validContractRaw -Encoding utf8 -NoNewline
+
+    foreach ($topLevelValue in @("null", '"scalar"', "[]")) {
+        Set-Content -LiteralPath $composePath -Value $topLevelValue -Encoding utf8 -NoNewline
+        $topLevelCompose = Test-UnifiedDeployCandidate -ProjectRoot $candidateFixtureRoot
+        if ($topLevelCompose.Code -ne "UNIFIED_DEPLOY_CANDIDATE_INVALID" -or $topLevelCompose.ExecutionReady) {
+            throw "ASSERTION_FAILED: null/scalar/array Compose input must stable-fail candidate validation value=$topLevelValue"
+        }
+        $script:assertions++
+    }
+    Set-Content -LiteralPath $composePath -Value $validComposeRaw -Encoding utf8 -NoNewline
+
+    $candidateDocument = $validCandidateRaw | ConvertFrom-Json
+    $evidenceBlob = (& git -C $candidateFixtureRoot rev-parse "$($candidateDocument.candidates[0].candidate_commit):evidence/committed.json").Trim()
+    $gitEvidence = [ordered]@{ path = "evidence/committed.json"; blob_oid = $evidenceBlob }
+    $validReceipt = [ordered]@{
+        receipt_id = "UNIFIED-DEPLOY-RECEIPT-EVIDENCE-BINDINGS"
+        candidate_id = $candidateDocument.candidates[0].candidate_id
+        candidate_digest = $candidateDocument.candidates[0].candidate_digest
+        local_compose_evidence = @($gitEvidence)
+        topology_evidence_refs = @("sha256:$('2' * 64)")
+        recovery_evidence = @("sha256:$('3' * 64)")
+        rollback_evidence = @("sha256:$('4' * 64)")
+        decision = "PASSED"
+        issued_at = "2026-09-02T00:00:00Z"
+        receipt_digest = ("0" * 64)
+    }
+    $validReceipt = $validReceipt | ConvertTo-Json -Depth 30 | ConvertFrom-Json -DateKind String
+    $validReceipt.receipt_digest = Get-FixtureReceiptDigest -Receipt $validReceipt
+    [ordered]@{ schema_version = "1.0"; receipts = @($validReceipt) } | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath (Join-Path $candidateFixtureRoot "acceptance/release/v1/unified-deploy-receipts.yaml") -Encoding utf8 -NoNewline
+    $boundReceipt = Test-UnifiedDeployCandidate -ProjectRoot $candidateFixtureRoot
+    if ($boundReceipt.Status -ne "PASSED") {
+        throw "ASSERTION_FAILED: immutable sha256 and candidate Git blob receipt evidence must validate detail=$($boundReceipt.Detail)"
+    }
+    $script:assertions++
+
+    $validReceipt.local_compose_evidence = @("evidence/committed.json")
+    $validReceipt.receipt_digest = Get-FixtureReceiptDigest -Receipt $validReceipt
+    [ordered]@{ schema_version = "1.0"; receipts = @($validReceipt) } | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath (Join-Path $candidateFixtureRoot "acceptance/release/v1/unified-deploy-receipts.yaml") -Encoding utf8 -NoNewline
+    $mutableReceiptEvidence = Test-UnifiedDeployCandidate -ProjectRoot $candidateFixtureRoot
+    if ($mutableReceiptEvidence.Code -ne "UNIFIED_DEPLOY_CANDIDATE_INVALID" -or $mutableReceiptEvidence.ExecutionReady) {
+        throw "ASSERTION_FAILED: arbitrary mutable path evidence must invalidate a unified PASSED receipt"
+    }
+    $script:assertions++
 
     $candidateDocument = $validCandidateRaw | ConvertFrom-Json
     [ordered]@{
