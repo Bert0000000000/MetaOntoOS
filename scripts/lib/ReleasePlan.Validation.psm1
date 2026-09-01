@@ -134,18 +134,47 @@ function Test-ReleasePlan {
         }
     }
 
+    $piSections = @(
+        "Objective", "Entry conditions", "Features", "Requirement coverage", "Sprints",
+        "Interface deliveries", "Schema revisions", "Gates", "Real demonstration",
+        "Recovery and rollback", "Exit conditions", "DRI roles", "Approval roles"
+    )
+    $sprintSections = @(
+        "Outcome", "Non-goals", "Stories", "DRI", "Requirements and dependencies",
+        "File operations", "Interfaces and surfaces", "Authorization and separation of duties",
+        "Failing tests", "Implementation", "Contract, integration, and E2E", "Fault injection",
+        "Recovery", "Rollback", "Gate inputs", "Demo and business sign-off", "Done evidence", "Carryover"
+    )
     foreach ($pi in @($boardDocument.pis)) {
         $piNumber = ([string]$pi.id).Replace("PI-", "")
         $piDocument = if ($pi.PSObject.Properties.Name -contains "document") { [string]$pi.document } else { "docs/superpowers/iterations/pi-$piNumber.md" }
-        if (-not (Test-Path -LiteralPath (Join-Path $root $piDocument) -PathType Leaf)) {
+        $piPath = Join-Path $root $piDocument
+        if (-not (Test-Path -LiteralPath $piPath -PathType Leaf)) {
             Add-ValidationFailure "PI_FILE_MISSING" "$($pi.id):$piDocument"
+        }
+        else {
+            $piText = Get-Content -LiteralPath $piPath -Raw
+            foreach ($section in $piSections) {
+                if ($piText -notmatch "(?m)^## $([regex]::Escape($section))\s*$") {
+                    Add-ValidationFailure "PI_SECTION_MISSING" "$($pi.id):$section"
+                }
+            }
         }
     }
     foreach ($sprint in @($boardDocument.sprints)) {
         $sprintNumber = ([string]$sprint.id).Replace("SPRINT-", "")
         $sprintDocument = if ($sprint.PSObject.Properties.Name -contains "document") { [string]$sprint.document } else { "docs/superpowers/iterations/sprints/sprint-$sprintNumber.md" }
-        if (-not (Test-Path -LiteralPath (Join-Path $root $sprintDocument) -PathType Leaf)) {
+        $sprintPath = Join-Path $root $sprintDocument
+        if (-not (Test-Path -LiteralPath $sprintPath -PathType Leaf)) {
             Add-ValidationFailure "SPRINT_FILE_MISSING" "$($sprint.id):$sprintDocument"
+        }
+        else {
+            $sprintText = Get-Content -LiteralPath $sprintPath -Raw
+            foreach ($section in $sprintSections) {
+                if ($sprintText -notmatch "(?m)^## $([regex]::Escape($section))\s*$") {
+                    Add-ValidationFailure "SPRINT_SECTION_MISSING" "$($sprint.id):$section"
+                }
+            }
         }
     }
 

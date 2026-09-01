@@ -189,10 +189,23 @@ function New-ValidFixture {
         )
     })
 
+    $piSections = @(
+        "Objective", "Entry conditions", "Features", "Requirement coverage", "Sprints",
+        "Interface deliveries", "Schema revisions", "Gates", "Real demonstration",
+        "Recovery and rollback", "Exit conditions", "DRI roles", "Approval roles"
+    )
+    $sprintSections = @(
+        "Outcome", "Non-goals", "Stories", "DRI", "Requirements and dependencies",
+        "File operations", "Interfaces and surfaces", "Authorization and separation of duties",
+        "Failing tests", "Implementation", "Contract, integration, and E2E", "Fault injection",
+        "Recovery", "Rollback", "Gate inputs", "Demo and business sign-off", "Done evidence", "Carryover"
+    )
     foreach ($pi in 0..6) {
-        Set-Content -LiteralPath (Join-Path $iterationRoot "pi-$pi.md") -Value "# PI-$pi" -Encoding utf8
+        $piContent = @("# PI-$pi") + @($piSections | ForEach-Object { "## $_`nfixture" })
+        Set-Content -LiteralPath (Join-Path $iterationRoot "pi-$pi.md") -Value $piContent -Encoding utf8
         foreach ($ordinal in 1..3) {
-            Set-Content -LiteralPath (Join-Path $sprintRoot "sprint-$pi.$ordinal.md") -Value "# SPRINT-$pi.$ordinal" -Encoding utf8
+            $sprintContent = @("# SPRINT-$pi.$ordinal") + @($sprintSections | ForEach-Object { "## $_`nfixture" })
+            Set-Content -LiteralPath (Join-Path $sprintRoot "sprint-$pi.$ordinal.md") -Value $sprintContent -Encoding utf8
         }
     }
     Set-Content -LiteralPath (Join-Path $designRoot "frontend-experience-program.md") -Value "# Frontend experience" -Encoding utf8
@@ -280,6 +293,16 @@ Assert-HasFailure -Name "missing approval" -Expected "FREEZE_APPROVAL_MISSING" -
     $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
     $value.approvals = @($value.approvals | Where-Object role -ne "security")
     Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "incomplete PI contract" -Expected "PI_SECTION_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/iterations/pi-1.md"
+    (Get-Content -LiteralPath $path -Raw).Replace("## Gates", "## Removed gates") | Set-Content -LiteralPath $path -Encoding utf8
+}
+Assert-HasFailure -Name "incomplete Sprint contract" -Expected "SPRINT_SECTION_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/iterations/sprints/sprint-1.1.md"
+    (Get-Content -LiteralPath $path -Raw).Replace("## Recovery", "## Removed recovery") | Set-Content -LiteralPath $path -Encoding utf8
 }
 
 Write-Host "RELEASE_PLAN_VALIDATION_TESTS_PASS assertions=$script:assertions"
