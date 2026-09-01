@@ -31,6 +31,7 @@
 
 ## Repository governance
 
+- [First-release full-coverage audit and freeze design](superpowers/specs/2026-09-01-metaplatform-first-release-coverage-freeze-design.md)
 - [Migration implementation plan](superpowers/plans/2026-09-01-metaplatform-ontology-repository-migration.md)
 - [Source migration manifest](migration/2026-09-01-source-manifest.md)
 

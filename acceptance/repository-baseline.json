@@ -6,7 +6,7 @@
   "sprints": 21,
   "migrationStart": "0001_platform_foundation",
   "migrationHead": "0014_deployment_operations_v1",
-  "baselineDigest": "9d91cd0212091239e9e993944528edbb53dd0bef66d2b5c80b3fa2888493bb8d",
+  "baselineDigest": "bffc4d625a8161b25171214758a1929d93c56714737d63a7510dcf5241148fe1",
   "status": "PASSED",
   "failures": []
 }
