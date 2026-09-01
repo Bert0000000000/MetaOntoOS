@@ -44,6 +44,7 @@
 
 - [Frontend experience program](superpowers/frontend-design/frontend-experience-program.md)
 - [MetaPortal full Web experience design](superpowers/specs/2026-09-01-metaportal-web-experience-design.md)
+- [MetaPortal Web implementation plan](superpowers/plans/2026-09-01-metaportal-web-experience.md)
 - [Information architecture](superpowers/frontend-design/information-architecture.md)
 - [Design system](superpowers/frontend-design/design-system.md)
 - [Role workbenches](superpowers/frontend-design/role-workbenches.md)

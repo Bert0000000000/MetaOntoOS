@@ -15,12 +15,12 @@
 
 ## 2. 技术与目录
 
-前端使用 React、TypeScript strict、Vite、React Router、Ant Design、Cytoscape.js、Vitest、React Testing Library、Playwright 与 axe。Ant Design 是唯一的通用组件体系；Cytoscape.js 仅加载到本体、血缘、Run/SubRun 委托、依赖与影响图页面。
+前端固定使用 React 19、TypeScript strict、Vite、Refine v5、React Router、Ant Design、TanStack Query v5、Cytoscape.js、Vitest、React Testing Library、Playwright 与 axe。Refine 使用 `@refinedev/core`、`@refinedev/react-router` 与 `@refinedev/antd`，将已授权模块映射为 resources，并通过 `dataProvider` 与 `accessControlProvider` 消费投影；它不替代服务端的授权判定。Ant Design 是唯一的通用组件体系；Cytoscape.js 仅加载到本体、血缘、Run/SubRun 委托、依赖与影响图页面。
 
 ```text
 apps/meta-portal/
   public/                         static assets
-  src/app/                        bootstrap, route tree, providers, layout, theme, i18n
+  src/app/                        bootstrap, Refine providers, route tree, layout, theme, i18n
   src/features/m01/ … src/features/m15/
                                   module-owned page and projection adapters
   src/features/journeys/          MVP1–MVP4 guided experiences
@@ -31,7 +31,7 @@ apps/meta-portal/
   src/tests/                      unit, component, accessibility and browser tests
 ```
 
-The `app` layer owns only route composition, locale, theme and the selected tenant/user/availability projections. Each feature owns its own page definitions and maps a registered UI surface to typed read models. `shared` contains reusable visual patterns, never module-specific lifecycle authority.
+The `app` layer owns only Refine provider composition, route composition, locale, theme and selected tenant/user/availability projections. Each feature owns its own page definitions and maps a registered UI surface to typed read models. `shared` contains reusable visual patterns, never module-specific lifecycle authority.
 
 ## 3. 信息架构与页面地图
 
@@ -69,7 +69,7 @@ Graph pages render the currently supplied projection in Cytoscape.js and expose 
 
 ## 5. Demo projection and future API boundary
 
-All feature reads go through named adapters, for example `getRunDetail`, `getArtifactDetail`, `getOntologyReleaseDetail` and `getDeploymentEvidenceMatrix`. An adapter returns a versioned, tenant-scoped read model or a typed state result (`empty`, `denied`, `approval-required`, `degraded`, `recovering`, `error`).
+All feature reads go through named adapters, for example `getRunDetail`, `getArtifactDetail`, `getOntologyReleaseDetail` and `getDeploymentEvidenceMatrix`. These adapters implement the read side of Refine's `dataProvider`; the route resource definitions and `accessControlProvider` consume only authorized projection metadata. An adapter returns a versioned, tenant-scoped read model or a typed state result (`empty`, `denied`, `approval-required`, `degraded`, `recovering`, `error`).
 
 The initial implementation uses deterministic fixture data tagged `demoProjection: true`, a visible demo-data badge and no network write endpoint. Later adapters bind to Interface Registry UI/REST contracts and preserve these read model boundaries. The only UI mutations allowed in the initial demo are local presentation preferences such as selected navigation item, locale, density and temporary filters.
 
