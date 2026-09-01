@@ -387,15 +387,15 @@ Expected: positive non-freeze fixture passes; freeze fixture without approvals f
 
 Guard `Get-Content` behind required-file checks, compute the imported-document digest from `git show :<path>` for tracked inputs, and report a dedicated failure when index content cannot be read. Keep writing `acceptance/repository-baseline.json` for both pass and fail outcomes.
 
-- [ ] **Step 4: Record review decisions**
+- [x] **Step 4: Record review decisions**
 
 Populate approval records for product, architecture, security, data, operations, and release with role, decision `APPROVED`, reviewed Git commit, reviewed aggregate digest, and date. An executing agent may only record an approval when the project owner has explicitly delegated that role or a named reviewer has supplied the decision; otherwise the aggregate remains `DRAFT` and validation reports the missing approvals.
 
-- [ ] **Step 5: Compute freeze inputs and set status**
+- [x] **Step 5: Compute freeze inputs and set status**
 
 From the clean candidate tree, compute every listed input digest, the aggregate digest, and the candidate Git commit. Set `status: FROZEN` only if all six approval records are valid for the same aggregate. If approvals are not authorized, set `status: DRAFT` and preserve the complete passing technical validation evidence without claiming freeze.
 
-- [ ] **Step 6: Run all verification commands**
+- [x] **Step 6: Run all verification commands**
 
 Run:
 
