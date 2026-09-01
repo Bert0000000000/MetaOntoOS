@@ -398,6 +398,28 @@ $traceabilityCases = @(
         }
     },
     [pscustomobject]@{
+        Name = "source requirement missing ID"
+        Expected = "DELIVERY_GOAL_SOURCE_SCHEMA_INVALID"
+        Mutate = {
+            param($root)
+            $path = Join-Path $root "acceptance/release/v1/requirements.yaml"
+            $requirements = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+            $requirements.requirements[0].PSObject.Properties.Remove("id")
+            $requirements | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $path -Encoding utf8
+        }
+    },
+    [pscustomobject]@{
+        Name = "source interface missing ID"
+        Expected = "DELIVERY_GOAL_SOURCE_SCHEMA_INVALID"
+        Mutate = {
+            param($root)
+            $path = Join-Path $root "acceptance/release/v1/interface-registry.yaml"
+            $interfaces = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+            $interfaces.interfaces[0].PSObject.Properties.Remove("id")
+            $interfaces | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $path -Encoding utf8
+        }
+    },
+    [pscustomobject]@{
         Name = "Sprint PI membership disagreement"
         Expected = "DELIVERY_SPRINT_PI_MEMBERSHIP_MISMATCH"
         Mutate = {

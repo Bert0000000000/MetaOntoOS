@@ -341,6 +341,17 @@ function Test-DeliveryGoals {
     if (-not (Test-DeliveryGoalSprintBoard -Board $boardDocument -Failures $failures)) {
         return New-DeliveryGoalsValidationResult -Failures $failures
     }
+    foreach ($sourceRecordCheck in @(
+        [pscustomobject]@{ Records = @($requirementsDocument.requirements); Detail = "requirements" },
+        [pscustomobject]@{ Records = @($interfaceDocument.interfaces); Detail = "interfaces" }
+    )) {
+        foreach ($sourceRecord in $sourceRecordCheck.Records) {
+            if ($sourceRecord.PSObject.Properties.Name -notcontains "id" -or [string]::IsNullOrWhiteSpace([string]$sourceRecord.id)) {
+                Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERY_GOAL_SOURCE_SCHEMA_INVALID" -Detail "$($sourceRecordCheck.Detail):record id missing"
+                break
+            }
+        }
+    }
     if ($failures.Count -gt 0) {
         return New-DeliveryGoalsValidationResult -Failures $failures
     }
