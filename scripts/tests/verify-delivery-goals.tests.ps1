@@ -320,15 +320,14 @@ function Get-TestGitArtifactBinding {
     }
 }
 
-function Get-TestApprovalPayloadDigest {
+function Get-TestApprovalPayloadBytes {
     param([Parameter(Mandatory)] $Record)
 
     $canonical = [ordered]@{}
     foreach ($field in @("approval_id", "role", "approver", "decision", "candidate_id", "candidate_commit", "candidate_digest", "issued_at")) {
         $canonical[$field] = $Record.$field
     }
-    $bytes = [System.Text.Encoding]::UTF8.GetBytes(($canonical | ConvertTo-Json -Depth 10 -Compress))
-    return [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+    return [System.Text.Encoding]::UTF8.GetBytes(($canonical | ConvertTo-Json -Depth 10 -Compress))
 }
 
 function Get-FixtureReceiptDigest {
@@ -432,6 +431,25 @@ function New-UnifiedDeployCandidateProjectFixture {
     $configRoot = Join-Path $root "config"
     New-Item -ItemType Directory -Path $configRoot -Force | Out-Null
     '{"environment":"local-unified-test"}' | Set-Content -LiteralPath (Join-Path $configRoot "platform.json") -Encoding utf8 -NoNewline
+    $approvalRoles = @("product", "architecture", "security", "data", "operations", "release")
+    $approvalKeys = [ordered]@{}
+    $approvalAuthorities = [System.Collections.Generic.List[object]]::new()
+    foreach ($role in $approvalRoles) {
+        $key = [System.Security.Cryptography.RSA]::Create(2048)
+        $keyId = "unified-deploy-$role-test-key"
+        $approvalKeys[$role] = $key
+        $approvalAuthorities.Add([ordered]@{
+            role = $role
+            approver = "test-$role-approver"
+            key_id = $keyId
+            signature_algorithm = "RSA_PSS_SHA256"
+            public_key_pem = $key.ExportSubjectPublicKeyInfoPem()
+        })
+    }
+    [ordered]@{
+        schema_version = "1.0"
+        authorities = @($approvalAuthorities)
+    } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $root "acceptance/release/v1/unified-deploy-approval-trust.json") -Encoding utf8 -NoNewline
     & git -C $root add -- acceptance infra config
     & git -C $root commit --quiet -m "test: add deliverable candidate artifacts"
     if ($LASTEXITCODE -ne 0) { throw "ASSERTION_FAILED: unified deploy fixture commit must be created" }
@@ -444,6 +462,7 @@ function New-UnifiedDeployCandidateProjectFixture {
         Get-TestGitArtifactBinding -Root $root -Commit $candidateCommit -Kind "CONFIG" -Path "config/platform.json"
         Get-TestGitArtifactBinding -Root $root -Commit $candidateCommit -Kind "COMPOSE_CONTRACT" -Path "infra/compose/unified-deploy.contract.yaml"
         Get-TestGitArtifactBinding -Root $root -Commit $candidateCommit -Kind "COMPOSE_FILE" -Path "infra/compose/metaplatform.compose.yaml"
+        Get-TestGitArtifactBinding -Root $root -Commit $candidateCommit -Kind "APPROVAL_TRUST" -Path "acceptance/release/v1/unified-deploy-approval-trust.json"
     )
     $receipts = Get-Content -LiteralPath (Join-Path $root "acceptance/release/v1/delivery-receipts.yaml") -Raw | ConvertFrom-Json
     $piBindings = @(0..6 | ForEach-Object {
@@ -477,9 +496,8 @@ function New-UnifiedDeployCandidateProjectFixture {
     $approvalRoot = Join-Path $root "evidence/unified-deploy/approvals"
     New-Item -ItemType Directory -Path $approvalRoot -Force | Out-Null
     $approvalRecords = [System.Collections.Generic.List[object]]::new()
-    $roles = @("product", "architecture", "security", "data", "operations", "release")
-    for ($index = 0; $index -lt $roles.Count; $index++) {
-        $role = $roles[$index]
+    for ($index = 0; $index -lt $approvalRoles.Count; $index++) {
+        $role = $approvalRoles[$index]
         $record = [ordered]@{
             approval_id = "UNIFIED-DEPLOY-APPROVAL-$($role.ToUpperInvariant())"
             role = $role
@@ -489,11 +507,16 @@ function New-UnifiedDeployCandidateProjectFixture {
             candidate_commit = $candidate.candidate_commit
             candidate_digest = $candidate.candidate_digest
             issued_at = "2026-09-02T00:00:00Z"
-            signed_payload_digest = ("0" * 64)
-            signature_ref = "sha256:$(([string]::Format('{0:x}', $index + 1)) * 64)"
+            key_id = "unified-deploy-$role-test-key"
+            signature_algorithm = "RSA_PSS_SHA256"
+            signature = "unsigned"
         }
         $record = $record | ConvertTo-Json -Depth 10 | ConvertFrom-Json -DateKind String
-        $record.signed_payload_digest = Get-TestApprovalPayloadDigest -Record $record
+        $record.signature = [Convert]::ToBase64String($approvalKeys[$role].SignData(
+            (Get-TestApprovalPayloadBytes -Record $record),
+            [System.Security.Cryptography.HashAlgorithmName]::SHA256,
+            [System.Security.Cryptography.RSASignaturePadding]::Pss
+        ))
         $approvalPath = "evidence/unified-deploy/approvals/$role.json"
         $record | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $root $approvalPath) -Encoding utf8 -NoNewline
         $approvalRecords.Add([pscustomobject]@{ role = $role; approval_id = $record.approval_id; path = $approvalPath })
@@ -507,6 +530,7 @@ function New-UnifiedDeployCandidateProjectFixture {
         [ordered]@{ role = $_.role; approval_id = $_.approval_id; approval_commit = $approvalCommit; approval_path = $_.path; approval_blob = $blob }
     })
     [ordered]@{ schema_version = "1.0"; candidates = @($candidate) } | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath (Join-Path $root "acceptance/release/v1/unified-deploy-candidate.yaml") -Encoding utf8 -NoNewline
+    foreach ($key in $approvalKeys.Values) { $key.Dispose() }
     return $root
 }
 
@@ -545,6 +569,22 @@ try {
         throw "ASSERTION_FAILED: complete cumulative Compose candidate must reach the readiness branch actual=$($candidateReadiness.Code):$($candidateReadiness.Detail)"
     }
     $script:assertions++
+
+    $candidateDocument = $validCandidateRaw | ConvertFrom-Json
+    $candidateTree = (& git -C $candidateFixtureRoot rev-parse "$($candidateDocument.candidates[0].candidate_commit)^{tree}").Trim()
+    $detachedCandidateCommit = (& git -C $candidateFixtureRoot commit-tree $candidateTree -m "test: detached candidate").Trim()
+    if ($LASTEXITCODE -ne 0 -or $detachedCandidateCommit -notmatch '^[0-9a-f]{40}$') {
+        throw "ASSERTION_FAILED: detached candidate fixture commit must be created"
+    }
+    $candidateDocument.candidates[0].candidate_commit = $detachedCandidateCommit
+    $candidateDocument.candidates[0].candidate_digest = Get-TestUnifiedCandidateDigest -Candidate $candidateDocument.candidates[0]
+    $candidateDocument | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $candidatePath -Encoding utf8 -NoNewline
+    $detachedCandidate = Test-UnifiedDeployCandidate -ProjectRoot $candidateFixtureRoot
+    if ($detachedCandidate.Code -ne "UNIFIED_DEPLOY_CANDIDATE_INVALID" -or $detachedCandidate.Detail -notmatch "current release lineage") {
+        throw "ASSERTION_FAILED: a detached candidate commit must stable-fail release lineage validation detail=$($detachedCandidate.Detail)"
+    }
+    $script:assertions++
+    Set-Content -LiteralPath $candidatePath -Value $validCandidateRaw -Encoding utf8 -NoNewline
 
     foreach ($field in @("candidate_commit", "image_digests", "schema_head", "schema_digest", "interface_digests", "config_digests", "compose_digest", "pi_deliverable_bindings", "artifact_bindings")) {
         $candidateDocument = $validCandidateRaw | ConvertFrom-Json
@@ -600,6 +640,81 @@ try {
     $reusedApproval = Test-UnifiedDeployCandidate -ProjectRoot $candidateFixtureRoot
     if ($reusedApproval.Code -ne "UNIFIED_DEPLOY_CANDIDATE_INVALID" -or $reusedApproval.Detail -notmatch "approval") {
         throw "ASSERTION_FAILED: candidate must reject a reused or unresolved approval record detail=$($reusedApproval.Detail)"
+    }
+    $script:assertions++
+    Set-Content -LiteralPath $candidatePath -Value $validCandidateRaw -Encoding utf8 -NoNewline
+
+    $productApprovalPath = Join-Path $candidateFixtureRoot "evidence/unified-deploy/approvals/product.json"
+    $validProductApprovalRaw = Get-Content -LiteralPath $productApprovalPath -Raw
+    $candidateDocument = $validCandidateRaw | ConvertFrom-Json
+    $productApproval = $validProductApprovalRaw | ConvertFrom-Json
+    $productApproval.issued_at = "2026-09-02T00:00:01Z"
+    $productApproval | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $productApprovalPath -Encoding utf8 -NoNewline
+    & git -C $candidateFixtureRoot add -- evidence/unified-deploy/approvals/product.json
+    & git -C $candidateFixtureRoot commit --quiet -m "test: alter signed approval payload"
+    if ($LASTEXITCODE -ne 0) { throw "ASSERTION_FAILED: altered approval fixture commit must be created" }
+    $alteredApprovalCommit = (& git -C $candidateFixtureRoot rev-parse HEAD).Trim()
+    $candidateDocument.candidates[0].approvals[0].approval_commit = $alteredApprovalCommit
+    $candidateDocument.candidates[0].approvals[0].approval_blob = (& git -C $candidateFixtureRoot rev-parse "${alteredApprovalCommit}:evidence/unified-deploy/approvals/product.json").Trim()
+    $candidateDocument | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $candidatePath -Encoding utf8 -NoNewline
+    $alteredApproval = Test-UnifiedDeployCandidate -ProjectRoot $candidateFixtureRoot
+    if ($alteredApproval.Code -ne "UNIFIED_DEPLOY_CANDIDATE_INVALID" -or $alteredApproval.Detail -notmatch "cryptographic signature") {
+        throw "ASSERTION_FAILED: an altered signed approval must stable-fail cryptographic verification detail=$($alteredApproval.Detail)"
+    }
+    $script:assertions++
+    Set-Content -LiteralPath $productApprovalPath -Value $validProductApprovalRaw -Encoding utf8 -NoNewline
+    & git -C $candidateFixtureRoot add -- evidence/unified-deploy/approvals/product.json
+    & git -C $candidateFixtureRoot commit --quiet -m "test: restore product approval"
+    if ($LASTEXITCODE -ne 0) { throw "ASSERTION_FAILED: restored approval fixture commit must be created" }
+    Set-Content -LiteralPath $candidatePath -Value $validCandidateRaw -Encoding utf8 -NoNewline
+
+    $candidateDocument = $validCandidateRaw | ConvertFrom-Json
+    $productApproval = $validProductApprovalRaw | ConvertFrom-Json
+    $productApproval.signature = ""
+    $productApproval | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $productApprovalPath -Encoding utf8 -NoNewline
+    & git -C $candidateFixtureRoot add -- evidence/unified-deploy/approvals/product.json
+    & git -C $candidateFixtureRoot commit --quiet -m "test: remove approval signature"
+    if ($LASTEXITCODE -ne 0) { throw "ASSERTION_FAILED: unsigned approval fixture commit must be created" }
+    $unsignedApprovalCommit = (& git -C $candidateFixtureRoot rev-parse HEAD).Trim()
+    $candidateDocument.candidates[0].approvals[0].approval_commit = $unsignedApprovalCommit
+    $candidateDocument.candidates[0].approvals[0].approval_blob = (& git -C $candidateFixtureRoot rev-parse "${unsignedApprovalCommit}:evidence/unified-deploy/approvals/product.json").Trim()
+    $candidateDocument | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $candidatePath -Encoding utf8 -NoNewline
+    $unsignedApproval = Test-UnifiedDeployCandidate -ProjectRoot $candidateFixtureRoot
+    if ($unsignedApproval.Code -ne "UNIFIED_DEPLOY_CANDIDATE_INVALID" -or $unsignedApproval.Detail -notmatch "cryptographic signature") {
+        throw "ASSERTION_FAILED: an unsigned approval must stable-fail cryptographic verification detail=$($unsignedApproval.Detail)"
+    }
+    $script:assertions++
+    Set-Content -LiteralPath $productApprovalPath -Value $validProductApprovalRaw -Encoding utf8 -NoNewline
+    & git -C $candidateFixtureRoot add -- evidence/unified-deploy/approvals/product.json
+    & git -C $candidateFixtureRoot commit --quiet -m "test: restore signed product approval"
+    if ($LASTEXITCODE -ne 0) { throw "ASSERTION_FAILED: signed approval restore commit must be created" }
+    Set-Content -LiteralPath $candidatePath -Value $validCandidateRaw -Encoding utf8 -NoNewline
+
+    $candidateDocument = $validCandidateRaw | ConvertFrom-Json
+    $productApproval = $validProductApprovalRaw | ConvertFrom-Json
+    $untrustedKey = [System.Security.Cryptography.RSA]::Create(2048)
+    try {
+        $productApproval.key_id = "untrusted-product-key"
+        $productApproval.signature = [Convert]::ToBase64String($untrustedKey.SignData(
+            (Get-TestApprovalPayloadBytes -Record $productApproval),
+            [System.Security.Cryptography.HashAlgorithmName]::SHA256,
+            [System.Security.Cryptography.RSASignaturePadding]::Pss
+        ))
+    }
+    finally {
+        $untrustedKey.Dispose()
+    }
+    $productApproval | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $productApprovalPath -Encoding utf8 -NoNewline
+    & git -C $candidateFixtureRoot add -- evidence/unified-deploy/approvals/product.json
+    & git -C $candidateFixtureRoot commit --quiet -m "test: use untrusted approval key"
+    if ($LASTEXITCODE -ne 0) { throw "ASSERTION_FAILED: untrusted approval fixture commit must be created" }
+    $untrustedApprovalCommit = (& git -C $candidateFixtureRoot rev-parse HEAD).Trim()
+    $candidateDocument.candidates[0].approvals[0].approval_commit = $untrustedApprovalCommit
+    $candidateDocument.candidates[0].approvals[0].approval_blob = (& git -C $candidateFixtureRoot rev-parse "${untrustedApprovalCommit}:evidence/unified-deploy/approvals/product.json").Trim()
+    $candidateDocument | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $candidatePath -Encoding utf8 -NoNewline
+    $untrustedApproval = Test-UnifiedDeployCandidate -ProjectRoot $candidateFixtureRoot
+    if ($untrustedApproval.Code -ne "UNIFIED_DEPLOY_CANDIDATE_INVALID" -or $untrustedApproval.Detail -notmatch "trusted approval authority") {
+        throw "ASSERTION_FAILED: an untrusted approval key must stable-fail authorization detail=$($untrustedApproval.Detail)"
     }
     $script:assertions++
     Set-Content -LiteralPath $candidatePath -Value $validCandidateRaw -Encoding utf8 -NoNewline

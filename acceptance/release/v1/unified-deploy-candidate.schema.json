@@ -31,7 +31,7 @@
       "additionalProperties": false,
       "required": ["kind", "path", "blob_oid", "content_digest"],
       "properties": {
-        "kind": { "enum": ["GOAL_BOARD", "DELIVERY_RECEIPTS", "SCHEMA_REGISTRY", "INTERFACE_REGISTRY", "CONFIG", "COMPOSE_CONTRACT", "COMPOSE_FILE"] },
+        "kind": { "enum": ["GOAL_BOARD", "DELIVERY_RECEIPTS", "SCHEMA_REGISTRY", "INTERFACE_REGISTRY", "CONFIG", "COMPOSE_CONTRACT", "COMPOSE_FILE", "APPROVAL_TRUST"] },
         "path": { "type": "string", "pattern": "^(?![A-Za-z]:)(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+" },
         "blob_oid": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
         "content_digest": { "$ref": "#/$defs/sha256" }
@@ -93,7 +93,7 @@
         },
         "artifact_bindings": {
           "type": "array",
-          "minItems": 7,
+          "minItems": 8,
           "uniqueItems": true,
           "items": { "$ref": "#/$defs/gitArtifactBinding" }
         },

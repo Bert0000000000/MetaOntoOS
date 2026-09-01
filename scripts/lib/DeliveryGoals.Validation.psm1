@@ -1431,15 +1431,27 @@ function Get-UnifiedDeployGitBlobContent {
     }
 }
 
-function Get-UnifiedDeployApprovalPayloadDigest {
+function Get-UnifiedDeployApprovalPayloadBytes {
     param([Parameter(Mandatory)] $Record)
 
     $canonical = [ordered]@{}
     foreach ($field in @("approval_id", "role", "approver", "decision", "candidate_id", "candidate_commit", "candidate_digest", "issued_at")) {
         $canonical[$field] = $Record.$field
     }
-    $bytes = [System.Text.Encoding]::UTF8.GetBytes(($canonical | ConvertTo-Json -Depth 10 -Compress))
-    return [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+    return [System.Text.Encoding]::UTF8.GetBytes(($canonical | ConvertTo-Json -Depth 10 -Compress))
+}
+
+function Test-UnifiedDeployCommitOnCurrentLineage {
+    param(
+        [Parameter(Mandatory)] [string] $ProjectRoot,
+        [Parameter(Mandatory)] [string] $Commit
+    )
+
+    $global:LASTEXITCODE = 0
+    & git -C $ProjectRoot cat-file -e "$Commit^{commit}" 2>$null
+    if ($global:LASTEXITCODE -ne 0) { return $false }
+    & git -C $ProjectRoot merge-base --is-ancestor $Commit HEAD 2>$null
+    return $global:LASTEXITCODE -eq 0
 }
 
 function Test-UnifiedDeployEvidenceReference {
@@ -1501,9 +1513,8 @@ function Test-UnifiedDeployCandidate {
     if ($candidate.candidate_digest -cne $expectedCandidateDigest) {
         return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "candidate digest mismatch" -ComposeContractValid:$contractShapeValid
     }
-    & git -C $root cat-file -e "$($candidate.candidate_commit)^{commit}" 2>$null
-    if ($LASTEXITCODE -ne 0) {
-        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "candidate commit is unavailable" -ComposeContractValid:$contractShapeValid
+    if (-not (Test-UnifiedDeployCommitOnCurrentLineage -ProjectRoot $root -Commit $candidate.candidate_commit)) {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "candidate commit is unavailable from the current release lineage" -ComposeContractValid:$contractShapeValid
     }
     $artifactKeys = @{}
     $artifactsByKind = @{}
@@ -1526,6 +1537,7 @@ function Test-UnifiedDeployCandidate {
         SCHEMA_REGISTRY = "acceptance/release/v1/migration-chain.yaml"
         INTERFACE_REGISTRY = "acceptance/release/v1/interface-registry.yaml"
         COMPOSE_CONTRACT = "infra/compose/unified-deploy.contract.yaml"
+        APPROVAL_TRUST = "acceptance/release/v1/unified-deploy-approval-trust.json"
     }
     foreach ($kind in $requiredSingletonArtifacts.Keys) {
         $values = if ($artifactsByKind.ContainsKey($kind)) { @($artifactsByKind[$kind]) } else { @() }
@@ -1558,13 +1570,14 @@ function Test-UnifiedDeployCandidate {
         $candidateReceiptDocument = @($artifactsByKind.DELIVERY_RECEIPTS)[0].Actual.Text | ConvertFrom-Json -DateKind String -ErrorAction Stop
         $schemaRegistry = @($artifactsByKind.SCHEMA_REGISTRY)[0].Actual.Text | ConvertFrom-Json -DateKind String -ErrorAction Stop
         $contract = @($artifactsByKind.COMPOSE_CONTRACT)[0].Actual.Text | ConvertFrom-Json -DateKind String -ErrorAction Stop
+        $approvalTrust = @($artifactsByKind.APPROVAL_TRUST)[0].Actual.Text | ConvertFrom-Json -DateKind String -ErrorAction Stop
     }
     catch {
         return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "candidate authority blob is not a machine-readable object: $($_.Exception.Message)"
     }
-    foreach ($document in @($candidateGoalDocument, $candidateReceiptDocument, $schemaRegistry, $contract)) {
+    foreach ($document in @($candidateGoalDocument, $candidateReceiptDocument, $schemaRegistry, $contract, $approvalTrust)) {
         if (-not (Test-UnifiedDeployObject -Value $document)) {
-            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "candidate authority and Compose contract blobs must be objects"
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "candidate authority, approval trust, and Compose contract blobs must be objects"
         }
     }
     $schemaBinding = @($artifactsByKind.SCHEMA_REGISTRY)[0].Declared
@@ -1674,6 +1687,29 @@ function Test-UnifiedDeployCandidate {
     }
 
     $requiredRoles = @("product", "architecture", "security", "data", "operations", "release")
+    if ($approvalTrust.PSObject.Properties.Name -notcontains "schema_version" -or $approvalTrust.schema_version -cne "1.0" -or $approvalTrust.PSObject.Properties.Name -notcontains "authorities" -or @($approvalTrust.authorities).Count -ne 6 -or @($approvalTrust.PSObject.Properties.Name).Count -ne 2) {
+        return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "trusted approval authority set is invalid" -ComposeContractValid:$contractShapeValid
+    }
+    $trustedAuthorities = @{}
+    $trustedKeyIds = @{}
+    $trustedApprovers = @{}
+    foreach ($role in $requiredRoles) {
+        $roleAuthorities = @($approvalTrust.authorities | Where-Object role -ceq $role)
+        if ($roleAuthorities.Count -ne 1) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "trusted approval authority is not unique=$role" -ComposeContractValid:$contractShapeValid
+        }
+        $authority = $roleAuthorities[0]
+        $authorityFields = @("role", "approver", "key_id", "signature_algorithm", "public_key_pem")
+        if (-not (Test-UnifiedDeployObject -Value $authority) -or @($authorityFields | Where-Object { $authority.PSObject.Properties.Name -notcontains $_ }).Count -ne 0 -or @($authority.PSObject.Properties.Name).Count -ne $authorityFields.Count -or [string]::IsNullOrWhiteSpace([string]$authority.approver) -or [string]::IsNullOrWhiteSpace([string]$authority.key_id) -or $authority.signature_algorithm -cne "RSA_PSS_SHA256" -or [string]::IsNullOrWhiteSpace([string]$authority.public_key_pem)) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "trusted approval authority is malformed=$role" -ComposeContractValid:$contractShapeValid
+        }
+        if ($trustedKeyIds.ContainsKey($authority.key_id) -or $trustedApprovers.ContainsKey($authority.approver)) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "trusted approval authority is reused=$role" -ComposeContractValid:$contractShapeValid
+        }
+        $trustedAuthorities[$role] = $authority
+        $trustedKeyIds[$authority.key_id] = $true
+        $trustedApprovers[$authority.approver] = $true
+    }
     $approvalIds = @{}
     $approvalLocations = @{}
     $approvalSignatures = @{}
@@ -1683,6 +1719,9 @@ function Test-UnifiedDeployCandidate {
             return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "candidate approval invalid=$role" -ComposeContractValid:$contractShapeValid
         }
         $approval = $roleApprovals[0]
+        if (-not (Test-UnifiedDeployCommitOnCurrentLineage -ProjectRoot $root -Commit $approval.approval_commit)) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "approval commit is unavailable from the current release lineage=$role" -ComposeContractValid:$contractShapeValid
+        }
         & git -C $root merge-base --is-ancestor $candidate.candidate_commit $approval.approval_commit 2>$null
         if ($LASTEXITCODE -ne 0) {
             return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "approval commit is not descended from candidate=$role" -ComposeContractValid:$contractShapeValid
@@ -1693,17 +1732,43 @@ function Test-UnifiedDeployCandidate {
         }
         try { $record = $approvalBlob.Text | ConvertFrom-Json -DateKind String -ErrorAction Stop }
         catch { return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "approval record is not machine-readable=$role" -ComposeContractValid:$contractShapeValid }
-        $recordFields = @("approval_id", "role", "approver", "decision", "candidate_id", "candidate_commit", "candidate_digest", "issued_at", "signed_payload_digest", "signature_ref")
-        if (-not (Test-UnifiedDeployObject -Value $record) -or @($recordFields | Where-Object { $record.PSObject.Properties.Name -notcontains $_ }).Count -ne 0 -or @($record.PSObject.Properties.Name).Count -ne $recordFields.Count -or $record.approval_id -cne $approval.approval_id -or $record.role -cne $role -or $record.decision -cne "APPROVED" -or $record.candidate_id -cne $candidate.candidate_id -or $record.candidate_commit -cne $candidate.candidate_commit -or $record.candidate_digest -cne $candidate.candidate_digest -or [string]::IsNullOrWhiteSpace([string]$record.approver) -or $record.signature_ref -cnotmatch '^sha256:[0-9a-f]{64}$' -or $record.signed_payload_digest -cne (Get-UnifiedDeployApprovalPayloadDigest -Record $record)) {
+        $recordFields = @("approval_id", "role", "approver", "decision", "candidate_id", "candidate_commit", "candidate_digest", "issued_at", "key_id", "signature_algorithm", "signature")
+        if (-not (Test-UnifiedDeployObject -Value $record) -or @($recordFields | Where-Object { $record.PSObject.Properties.Name -notcontains $_ }).Count -ne 0 -or @($record.PSObject.Properties.Name).Count -ne $recordFields.Count -or $record.approval_id -cne $approval.approval_id -or $record.role -cne $role -or $record.decision -cne "APPROVED" -or $record.candidate_id -cne $candidate.candidate_id -or $record.candidate_commit -cne $candidate.candidate_commit -or $record.candidate_digest -cne $candidate.candidate_digest -or [string]::IsNullOrWhiteSpace([string]$record.approver)) {
             return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "signed approval record invalid=$role" -ComposeContractValid:$contractShapeValid
         }
+        $authority = $trustedAuthorities[$role]
+        if ($record.approver -cne $authority.approver -or $record.key_id -cne $authority.key_id -or $record.signature_algorithm -cne $authority.signature_algorithm) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "trusted approval authority mismatch=$role" -ComposeContractValid:$contractShapeValid
+        }
+        $signatureValid = $false
+        $rsa = $null
+        try {
+            $signatureBytes = [Convert]::FromBase64String([string]$record.signature)
+            $rsa = [System.Security.Cryptography.RSA]::Create()
+            $rsa.ImportFromPem([string]$authority.public_key_pem)
+            $signatureValid = $rsa.VerifyData(
+                (Get-UnifiedDeployApprovalPayloadBytes -Record $record),
+                $signatureBytes,
+                [System.Security.Cryptography.HashAlgorithmName]::SHA256,
+                [System.Security.Cryptography.RSASignaturePadding]::Pss
+            )
+        }
+        catch {
+            $signatureValid = $false
+        }
+        finally {
+            if ($null -ne $rsa) { $rsa.Dispose() }
+        }
+        if (-not $signatureValid) {
+            return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "approval cryptographic signature is invalid=$role" -ComposeContractValid:$contractShapeValid
+        }
         $location = "$($approval.approval_commit):$($approval.approval_path):$($approval.approval_blob)"
-        if ($approvalIds.ContainsKey($record.approval_id) -or $approvalLocations.ContainsKey($location) -or $approvalSignatures.ContainsKey($record.signature_ref)) {
+        if ($approvalIds.ContainsKey($record.approval_id) -or $approvalLocations.ContainsKey($location) -or $approvalSignatures.ContainsKey($record.signature)) {
             return New-UnifiedDeployValidationResult -Status "FAILED" -Code "UNIFIED_DEPLOY_CANDIDATE_INVALID" -Detail "approval record reused=$role" -ComposeContractValid:$contractShapeValid
         }
         $approvalIds[$record.approval_id] = $true
         $approvalLocations[$location] = $true
-        $approvalSignatures[$record.signature_ref] = $true
+        $approvalSignatures[$record.signature] = $true
     }
 
     $unifiedReceiptIds = @{}
