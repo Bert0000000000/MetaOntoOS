@@ -193,6 +193,103 @@ function Test-DeliveryGoalSprintBoard {
     return $failures.Count -eq 0
 }
 
+function Test-DeliveryGoalDocumentContracts {
+    param(
+        [Parameter(Mandatory)] [string] $ProjectRoot,
+        [Parameter(Mandatory)] $Board,
+        [Parameter(Mandatory)] [AllowEmptyCollection()] [System.Collections.Generic.List[object]] $Failures
+    )
+
+    $deliverySemantics = "DELIVERABLE is pre-deployment readiness only; it is not Feature Done, PI Exit, deployment, Docker execution, or GA."
+    foreach ($pi in @($Board.pis)) {
+        $expectedGoalId = "GOAL-$($pi.id)"
+        $childGoalIds = @($pi.sprint_ids | ForEach-Object { "GOAL-$($_)" }) -join ", "
+        $expectedLines = @(
+            "- Goal ID: $expectedGoalId",
+            "- Child Sprint goals: $childGoalIds",
+            "- Docker execution: deferred to GOAL-UNIFIED-DEPLOY."
+        )
+        Test-DeliveryGoalDocumentContract -ProjectRoot $ProjectRoot -DocumentPath $pi.document -ExpectedGoalId $expectedGoalId -ExpectedLines $expectedLines -DeliverySemantics $deliverySemantics -RequirePiAggregation -Failures $Failures
+    }
+    foreach ($sprint in @($Board.sprints)) {
+        $expectedGoalId = "GOAL-$($sprint.id)"
+        $expectedLines = @(
+            "- Goal ID: $expectedGoalId",
+            "- Source authority: Requirement Traceability Matrix (acceptance/release/v1/requirements.yaml) and Interface Registry (acceptance/release/v1/interface-registry.yaml); sprint assignment is in acceptance/release/v1/sprint-board.yaml.",
+            "- Evidence required: current implementation, contract/integration/E2E, security, audit, observability, recovery, rollback, and Gate evidence bound by immutable Digest references.",
+            "- Invalidation triggers: source Requirement or Interface changes, evidence expiry or revocation, candidate/Digest drift, failed recovery or rollback, or a Gate failure."
+        )
+        Test-DeliveryGoalDocumentContract -ProjectRoot $ProjectRoot -DocumentPath $sprint.document -ExpectedGoalId $expectedGoalId -ExpectedLines $expectedLines -DeliverySemantics $deliverySemantics -Failures $Failures
+    }
+
+    foreach ($relativePath in @(
+        "docs/superpowers/specs/2026-09-01-metaplatform-agile-delivery-operating-model.md",
+        "docs/superpowers/plans/2026-09-01-metaplatform-agile-program-delivery.md"
+    )) {
+        $path = Join-Path $ProjectRoot $relativePath
+        try {
+            $content = Get-Content -LiteralPath $path -Raw -ErrorAction Stop
+            foreach ($line in @(
+                "- Goal Board authority: acceptance/release/v1/delivery-goals.yaml",
+                "- $deliverySemantics",
+                "- Docker execution is deferred to GOAL-UNIFIED-DEPLOY after all PI goals are DELIVERABLE."
+            )) {
+                if ($content -notmatch [regex]::Escape($line)) {
+                    Add-DeliveryGoalFailure -Failures $Failures -Code "DELIVERY_GOAL_GOVERNANCE_REFERENCE_MISSING" -Detail "${relativePath}:$line"
+                    break
+                }
+            }
+        }
+        catch {
+            Add-DeliveryGoalFailure -Failures $Failures -Code "DELIVERY_GOAL_GOVERNANCE_REFERENCE_MISSING" -Detail "${relativePath}:$($_.Exception.Message)"
+        }
+    }
+}
+
+function Test-DeliveryGoalDocumentContract {
+    param(
+        [Parameter(Mandatory)] [string] $ProjectRoot,
+        [Parameter(Mandatory)] [string] $DocumentPath,
+        [Parameter(Mandatory)] [string] $ExpectedGoalId,
+        [Parameter(Mandatory)] [AllowEmptyCollection()] [string[]] $ExpectedLines,
+        [Parameter(Mandatory)] [string] $DeliverySemantics,
+        [switch] $RequirePiAggregation,
+        [Parameter(Mandatory)] [AllowEmptyCollection()] [System.Collections.Generic.List[object]] $Failures
+    )
+
+    $path = Join-Path $ProjectRoot $DocumentPath
+    try {
+        $content = Get-Content -LiteralPath $path -Raw -ErrorAction Stop
+    }
+    catch {
+        Add-DeliveryGoalFailure -Failures $Failures -Code "DELIVERY_GOAL_DOCUMENT_REFERENCE_MISSING" -Detail "${DocumentPath}:$($_.Exception.Message)"
+        return
+    }
+
+    $sections = [regex]::Matches($content, '(?ms)^## Delivery goal\s*$(.*?)(?=^## |\z)')
+    if ($sections.Count -ne 1) {
+        Add-DeliveryGoalFailure -Failures $Failures -Code "DELIVERY_GOAL_DOCUMENT_REFERENCE_MISSING" -Detail "${DocumentPath}:delivery goal section"
+        return
+    }
+    $section = $sections[0].Value
+    $goalReferenceMatches = [regex]::Matches($section, "(?m)^- Goal ID: $([regex]::Escape($ExpectedGoalId))\s*$")
+    if ($goalReferenceMatches.Count -ne 1) {
+        Add-DeliveryGoalFailure -Failures $Failures -Code "DELIVERY_GOAL_DOCUMENT_REFERENCE_MISSING" -Detail "${DocumentPath}:$ExpectedGoalId"
+    }
+    foreach ($line in $ExpectedLines) {
+        if ($section -notmatch [regex]::Escape($line)) {
+            Add-DeliveryGoalFailure -Failures $Failures -Code "DELIVERY_GOAL_DOCUMENT_REFERENCE_MISSING" -Detail "${DocumentPath}:$line"
+            break
+        }
+    }
+    if ($section -notmatch [regex]::Escape($DeliverySemantics)) {
+        Add-DeliveryGoalFailure -Failures $Failures -Code "DELIVERY_GOAL_DOCUMENT_SEMANTICS_INVALID" -Detail "${DocumentPath}:DELIVERABLE"
+    }
+    if ($RequirePiAggregation -and $section -notmatch [regex]::Escape("all three child Sprint goals are DELIVERABLE")) {
+        Add-DeliveryGoalFailure -Failures $Failures -Code "DELIVERY_GOAL_DOCUMENT_SEMANTICS_INVALID" -Detail "${DocumentPath}:PI aggregation"
+    }
+}
+
 function Get-CanonicalDeliveryGoalBoard {
     param([Parameter(Mandatory)] [string] $ProjectRoot)
 
@@ -373,6 +470,10 @@ function Test-DeliveryGoals {
         }
     }
     if (-not (Test-DeliveryGoalSprintBoard -Board $boardDocument -Failures $failures)) {
+        return New-DeliveryGoalsValidationResult -Failures $failures
+    }
+    Test-DeliveryGoalDocumentContracts -ProjectRoot $root -Board $boardDocument -Failures $failures
+    if ($failures.Count -gt 0) {
         return New-DeliveryGoalsValidationResult -Failures $failures
     }
     foreach ($sourceRecordCheck in @(

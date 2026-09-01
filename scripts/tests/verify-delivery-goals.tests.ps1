@@ -249,6 +249,13 @@ function New-DeliveryGoalsProjectFixture {
     Copy-Item -LiteralPath (Join-Path $releaseRoot "delivery-goals.schema.json") -Destination $fixtureReleaseRoot
     Copy-Item -LiteralPath (Join-Path $releaseRoot "delivery-receipts.yaml") -Destination $fixtureReleaseRoot
     Copy-Item -LiteralPath (Join-Path $releaseRoot "delivery-receipts.schema.json") -Destination $fixtureReleaseRoot
+    $fixtureDocsRoot = Join-Path $root "docs/superpowers"
+    New-Item -ItemType Directory -Path $fixtureDocsRoot -Force | Out-Null
+    New-Item -ItemType Directory -Path (Join-Path $fixtureDocsRoot "specs") -Force | Out-Null
+    New-Item -ItemType Directory -Path (Join-Path $fixtureDocsRoot "plans") -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $projectRoot "docs/superpowers/iterations") -Destination $fixtureDocsRoot -Recurse
+    Copy-Item -LiteralPath (Join-Path $projectRoot "docs/superpowers/specs/2026-09-01-metaplatform-agile-delivery-operating-model.md") -Destination (Join-Path $fixtureDocsRoot "specs") -Force
+    Copy-Item -LiteralPath (Join-Path $projectRoot "docs/superpowers/plans/2026-09-01-metaplatform-agile-program-delivery.md") -Destination (Join-Path $fixtureDocsRoot "plans") -Force
     New-DeliveryGoalBoard -ProjectRoot $root -OutputPath (Join-Path $fixtureReleaseRoot "delivery-goals.yaml") | Out-Null
     $fixtureEvidenceRoot = Join-Path $root "evidence"
     New-Item -ItemType Directory -Path $fixtureEvidenceRoot -Force | Out-Null
@@ -274,6 +281,71 @@ function Invoke-DeliveryGoalMutation {
     finally {
         Remove-Item -LiteralPath $fixtureRoot -Recurse -Force
     }
+}
+
+function Assert-DeliveryGoalDocumentFailure {
+    param(
+        [Parameter(Mandatory)] [string] $Name,
+        [Parameter(Mandatory)] [string] $Expected,
+        [Parameter(Mandatory)] [scriptblock] $Mutate
+    )
+
+    $fixtureRoot = New-DeliveryGoalsProjectFixture
+    try {
+        & $Mutate $fixtureRoot
+        $result = Test-DeliveryGoals -ProjectRoot $fixtureRoot -RequireDeliverable:$false
+        if (@($result.Failures | ForEach-Object Code) -notcontains $Expected) {
+            throw "ASSERTION_FAILED: $Name expected=$Expected actual=$((@($result.Failures | ForEach-Object Code)) -join ',')"
+        }
+        $script:assertions++
+    }
+    finally {
+        Remove-Item -LiteralPath $fixtureRoot -Recurse -Force
+    }
+}
+
+$documentReferenceRoot = New-DeliveryGoalsProjectFixture
+try {
+    $documentReferenceResult = Test-DeliveryGoals -ProjectRoot $documentReferenceRoot -RequireDeliverable:$false
+    if ($documentReferenceResult.Status -ne "PASSED") {
+        throw "ASSERTION_FAILED: complete PI and Sprint Goal ID references must validate actual=$((@($documentReferenceResult.Failures | ForEach-Object Code)) -join ',')"
+    }
+    $script:assertions++
+}
+finally {
+    Remove-Item -LiteralPath $documentReferenceRoot -Recurse -Force
+}
+
+Assert-DeliveryGoalDocumentFailure -Name "missing PI reference" -Expected "DELIVERY_GOAL_DOCUMENT_REFERENCE_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/iterations/pi-4-ontology-factory-dynamic-employee.md"
+    $content = Get-Content -LiteralPath $path -Raw
+    $content = $content -replace '(?m)^- Goal ID: GOAL-PI-4\r?\n', ''
+    Set-Content -LiteralPath $path -Value $content -Encoding utf8 -NoNewline
+}
+
+Assert-DeliveryGoalDocumentFailure -Name "Sprint delivery semantics weakened" -Expected "DELIVERY_GOAL_DOCUMENT_SEMANTICS_INVALID" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/iterations/sprints/sprint-4.2.md"
+    $content = Get-Content -LiteralPath $path -Raw
+    $content = $content -replace 'DELIVERABLE is pre-deployment readiness only; it is not Feature Done, PI Exit, deployment, Docker execution, or GA\.', 'DELIVERABLE is deployment ready.'
+    Set-Content -LiteralPath $path -Value $content -Encoding utf8 -NoNewline
+}
+
+Assert-DeliveryGoalDocumentFailure -Name "Sprint source authority replaced by Board" -Expected "DELIVERY_GOAL_DOCUMENT_REFERENCE_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/iterations/sprints/sprint-4.2.md"
+    $content = Get-Content -LiteralPath $path -Raw
+    $content = $content -replace 'Requirement Traceability Matrix \(acceptance/release/v1/requirements\.yaml\) and Interface Registry \(acceptance/release/v1/interface-registry\.yaml\); sprint assignment is in acceptance/release/v1/sprint-board\.yaml\.', 'requirement_ids and interface_ids in acceptance/release/v1/sprint-board.yaml.'
+    Set-Content -LiteralPath $path -Value $content -Encoding utf8 -NoNewline
+}
+
+Assert-DeliveryGoalDocumentFailure -Name "master governance reference missing" -Expected "DELIVERY_GOAL_GOVERNANCE_REFERENCE_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/plans/2026-09-01-metaplatform-agile-program-delivery.md"
+    $content = Get-Content -LiteralPath $path -Raw
+    $content = $content -replace '(?m)^- Goal Board authority: acceptance/release/v1/delivery-goals\.yaml\r?\n', ''
+    Set-Content -LiteralPath $path -Value $content -Encoding utf8 -NoNewline
 }
 
 $stateCommandPath = Join-Path $projectRoot "scripts/set-delivery-goal-state.ps1"

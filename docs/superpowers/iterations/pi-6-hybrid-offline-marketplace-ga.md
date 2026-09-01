@@ -67,3 +67,11 @@
 ## Approval roles
 
 - 产品、架构、安全、数据、运营和发布按本 PI 风险签字，全部绑定同一候选 Git SHA 与证据 Digest。
+
+## Delivery goal
+
+- Goal ID: GOAL-PI-6
+- Child Sprint goals: GOAL-SPRINT-6.1, GOAL-SPRINT-6.2, GOAL-SPRINT-6.3
+- PI aggregation: This PI can request DELIVERABLE only when all three child Sprint goals are DELIVERABLE and their current receipts validate.
+- Delivery status meaning: DELIVERABLE is pre-deployment readiness only; it is not Feature Done, PI Exit, deployment, Docker execution, or GA.
+- Docker execution: deferred to GOAL-UNIFIED-DEPLOY.
