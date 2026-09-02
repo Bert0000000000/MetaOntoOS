@@ -7,8 +7,8 @@
       "prd_ref": "docs/superpowers/workflows/sprint-0.1/prd.md",
       "design_ref": "docs/superpowers/workflows/sprint-0.1/technical-design.md",
       "story_dri": "cross-functional-delivery-lead",
-      "stages": {
-        "PRD": "PLANNED",
+    "stages": {
+        "PRD": "ACTIVE",
         "TECHNICAL_DESIGN": "PLANNED",
         "IMPLEMENTATION": "PLANNED",
         "TEST": "PLANNED",

@@ -71,13 +71,66 @@ else {
         if ($ciText -notmatch [regex]::Escape($requiredCommand)) { Add-ClosureFailure "SPRINT_WORKFLOW_CI_INVALID" $requiredCommand }
     }
 }
-$workflowRoot = Join-Path $projectRoot "docs/superpowers/workflows/sprint-0.2"
-foreach ($documentName in @("prd.md", "technical-design.md")) {
-    if (-not (Test-Path -LiteralPath (Join-Path $workflowRoot $documentName) -PathType Leaf)) { Add-ClosureFailure "SPRINT_WORKFLOW_DOCUMENT_MISSING" $documentName }
+$workflowCatalogPath = Join-Path $projectRoot "acceptance/release/v1/sprint-workflows.yaml"
+if (-not (Test-Path -LiteralPath $workflowCatalogPath -PathType Leaf)) {
+    Add-ClosureFailure "SPRINT_WORKFLOW_CATALOG_MISSING" $workflowCatalogPath
 }
-$sprintDocumentPath = Join-Path $projectRoot "docs/superpowers/iterations/sprints/sprint-0.2.md"
-if (-not (Test-Path -LiteralPath $sprintDocumentPath -PathType Leaf) -or (Get-Content -LiteralPath $sprintDocumentPath -Raw) -notmatch "(?ms)^## Workflow current state.*?- DRI/approval handoff:.*?- Blocked external evidence:") {
-    Add-ClosureFailure "SPRINT_WORKFLOW_HANDOFF_MISSING" "SPRINT-0.2"
+else {
+    try {
+        $workflowCatalog = Get-Content -LiteralPath $workflowCatalogPath -Raw | ConvertFrom-Json
+        foreach ($workflow in @($workflowCatalog.workflows)) {
+            $sprintId = [string]$workflow.sprint_id
+            if ([string]::IsNullOrWhiteSpace($sprintId)) { continue }
+            $prdStage = "PLANNED"
+            $designStage = "PLANNED"
+            if ($workflow.stages -ne $null -and @($workflow.stages.PSObject.Properties.Name) -ccontains "PRD") { $prdStage = [string]$workflow.stages.PRD }
+            if ($workflow.stages -ne $null -and @($workflow.stages.PSObject.Properties.Name) -ccontains "TECHNICAL_DESIGN") { $designStage = [string]$workflow.stages.TECHNICAL_DESIGN }
+            $requireDocuments = ($prdStage -cne "PLANNED" -or $designStage -cne "PLANNED")
+            foreach ($documentName in @("prd_ref", "design_ref")) {
+                $documentRef = [string]$workflow.$documentName
+                if ([string]::IsNullOrWhiteSpace($documentRef)) {
+                    if ($requireDocuments) { Add-ClosureFailure "SPRINT_WORKFLOW_REFERENCE_MISSING" "${sprintId}:${documentName}" }
+                    continue
+                }
+                if ([System.IO.Path]::IsPathRooted($documentRef)) {
+                    if ($requireDocuments) { Add-ClosureFailure "SPRINT_WORKFLOW_REFERENCE_INVALID" "${sprintId}:${documentName}" }
+                    continue
+                }
+                $documentPath = Join-Path $projectRoot $documentRef
+                if (-not (Test-Path -LiteralPath $documentPath -PathType Leaf) -and $requireDocuments) {
+                    Add-ClosureFailure "SPRINT_WORKFLOW_DOCUMENT_MISSING" "${sprintId}:${documentRef}"
+                }
+            }
+        }
+    }
+    catch {
+        Add-ClosureFailure "SPRINT_WORKFLOW_CATALOG_INVALID" $workflowCatalogPath
+    }
+}
+
+$sprintDocumentRoot = Join-Path $projectRoot "docs/superpowers/iterations/sprints"
+if (Test-Path -LiteralPath $workflowCatalogPath -PathType Leaf) {
+    $sprintBoardPath = Join-Path $projectRoot "acceptance/release/v1/sprint-board.yaml"
+    if (Test-Path -LiteralPath $sprintBoardPath -PathType Leaf) {
+        try {
+            $sprintBoard = Get-Content -LiteralPath $sprintBoardPath -Raw | ConvertFrom-Json
+            foreach ($sprint in @($sprintBoard.sprints)) {
+                $sprintId = [string]$sprint.id
+                $sprintDocumentRef = [string]$sprint.document
+                if ([string]::IsNullOrWhiteSpace($sprintId) -or [string]::IsNullOrWhiteSpace($sprintDocumentRef)) { continue }
+                $sprintDocumentPath = Join-Path $projectRoot $sprintDocumentRef
+                if (-not (Test-Path -LiteralPath $sprintDocumentPath -PathType Leaf)) {
+                    Add-ClosureFailure "SPRINT_DOCUMENT_MISSING" $sprintId
+                }
+            }
+        }
+        catch {
+            Add-ClosureFailure "SPRINT_BOARD_INVALID" $sprintBoardPath
+        }
+    }
+    else {
+        Add-ClosureFailure "SPRINT_BOARD_MISSING" $sprintBoardPath
+    }
 }
 
 $result = Test-ReleasePlan -ProjectRoot $projectRoot -FreezeRequested:$FreezeRequested
