@@ -1,0 +1,18 @@
+{
+  "class": "unit",
+  "evidence_class": "unit",
+  "goal_id": "GOAL-SPRINT-1.1",
+  "sprint_id": "SPRINT-1.1",
+  "generated_at": "2026-09-02T08:10:55.0478831Z",
+  "payload": {
+    "class": "unit",
+    "goal": "GOAL-SPRINT-1.1",
+    "status": "PASSED",
+    "command": "pytest mate-platform-backend/tests/test_sprint_1_1_service.py",
+    "result": {
+      "total": 17,
+      "passed": 17
+    },
+    "notes": "backend sprint-1.1 service tests all pass"
+  }
+}

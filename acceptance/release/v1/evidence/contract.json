@@ -1,0 +1,14 @@
+{
+  "class": "contract",
+  "evidence_class": "contract",
+  "goal_id": "GOAL-SPRINT-1.1",
+  "sprint_id": "SPRINT-1.1",
+  "generated_at": "2026-09-02T08:10:55.0478831Z",
+  "payload": {
+    "class": "contract",
+    "goal": "GOAL-SPRINT-1.1",
+    "status": "PASSED",
+    "command": "verify-release-plan and workflow docs references",
+    "result": "prd/design/workflows references are aligned"
+  }
+}

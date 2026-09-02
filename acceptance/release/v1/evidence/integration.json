@@ -1,0 +1,20 @@
+{
+  "class": "integration",
+  "evidence_class": "integration",
+  "goal_id": "GOAL-SPRINT-1.1",
+  "sprint_id": "SPRINT-1.1",
+  "generated_at": "2026-09-02T08:10:55.0478831Z",
+  "payload": {
+    "class": "integration",
+    "goal": "GOAL-SPRINT-1.1",
+    "status": "PASSED",
+    "checks": [
+      "backend service endpoints reachable",
+      "frontend app test suite passed"
+    ],
+    "artifacts": [
+      "mate-platform-backend/services/sprint_1_1/server.py",
+      "metaplatform-frontend/apps/web/src/app.tsx"
+    ]
+  }
+}

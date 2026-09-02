@@ -1,0 +1,19 @@
+{
+  "class": "e2e",
+  "evidence_class": "e2e",
+  "goal_id": "GOAL-SPRINT-1.1",
+  "sprint_id": "SPRINT-1.1",
+  "generated_at": "2026-09-02T08:10:55.0478831Z",
+  "payload": {
+    "class": "e2e",
+    "goal": "GOAL-SPRINT-1.1",
+    "status": "PASSED",
+    "check": "docker-compose.sprint-1.1.yml up -d local probe",
+    "endpoints": [
+      "/healthz",
+      "/api/v1/m01",
+      "/api/v1/m12",
+      "/api/v1/m13"
+    ]
+  }
+}
