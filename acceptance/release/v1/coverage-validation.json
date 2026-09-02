@@ -117,5 +117,5 @@
     "scripts/verify-repository-baseline.ps1": "b751670f1cbf85a393e8c0ce2578aa9e1fa416c68c6c34f585de440430ee6330",
     "scripts/verify-unified-deploy.ps1": "df687fffc1fb354dbc5f8a1bfb8d0b2f824b60bca6bc43e8ef486bc74e361225"
   },
-  "GitCommit": "6753049c210ea01168a82862562b7def49bae919"
+  "GitCommit": "fe578ce5f2d473a5e33a39814feba7b14c8e1a13"
 }

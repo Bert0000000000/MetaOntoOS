@@ -1126,9 +1126,15 @@ function Test-DeliveryGoalCandidateBindings {
     )
 
     $global:LASTEXITCODE = 0
-    $candidateCommit = @(& git -C $ProjectRoot rev-parse "$($Receipt.candidate_commit)^{commit}" 2>$null | Select-Object -First 1)[0]
-    if ($global:LASTEXITCODE -ne 0 -or $candidateCommit -cne $Receipt.candidate_commit) { return $false }
-    $candidateTree = @(& git -C $ProjectRoot rev-parse "$candidateCommit^{tree}" 2>$null | Select-Object -First 1)[0]
+    $candidateCommitRaw = & git -C $ProjectRoot rev-parse "$($Receipt.candidate_commit)^{commit}" 2>$null
+    if ($global:LASTEXITCODE -ne 0) { return $false }
+    $candidateCommit = @($candidateCommitRaw | Select-Object -First 1)[0]
+    if ([string]::IsNullOrWhiteSpace($candidateCommit)) { return $false }
+    if ($candidateCommit -cne $Receipt.candidate_commit) { return $false }
+    $candidateTreeRaw = & git -C $ProjectRoot rev-parse "$candidateCommit^{tree}" 2>$null
+    if ($global:LASTEXITCODE -ne 0) { return $false }
+    $candidateTree = @($candidateTreeRaw | Select-Object -First 1)[0]
+    if ([string]::IsNullOrWhiteSpace($candidateTree)) { return $false }
     if ($global:LASTEXITCODE -ne 0 -or $candidateTree -cne $Receipt.candidate_tree) { return $false }
     $treeEntries = @(& git -C $ProjectRoot ls-tree -r --full-tree $candidateCommit 2>$null)
     if ($global:LASTEXITCODE -ne 0) { return $false }

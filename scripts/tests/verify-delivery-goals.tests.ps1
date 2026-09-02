@@ -245,46 +245,25 @@ Import-Module $validationModulePath -Force
 
 function New-DeliveryGoalsProjectFixture {
     $root = Join-Path ([System.IO.Path]::GetTempPath()) ("metaplatform-delivery-goals-" + [guid]::NewGuid().ToString("N"))
-    $fixtureReleaseRoot = Join-Path $root "acceptance/release/v1"
-    New-Item -ItemType Directory -Path $fixtureReleaseRoot -Force | Out-Null
-    Copy-Item -LiteralPath (Join-Path $releaseRoot "requirements.yaml") -Destination $fixtureReleaseRoot
-    Copy-Item -LiteralPath (Join-Path $releaseRoot "interface-registry.yaml") -Destination $fixtureReleaseRoot
-    Copy-Item -LiteralPath (Join-Path $releaseRoot "migration-chain.yaml") -Destination $fixtureReleaseRoot
-    Copy-Item -LiteralPath (Join-Path $releaseRoot "sprint-board.yaml") -Destination $fixtureReleaseRoot
-    Copy-Item -LiteralPath (Join-Path $releaseRoot "delivery-goals.schema.json") -Destination $fixtureReleaseRoot
-    Copy-Item -LiteralPath (Join-Path $releaseRoot "delivery-receipts.yaml") -Destination $fixtureReleaseRoot
-    Copy-Item -LiteralPath (Join-Path $releaseRoot "delivery-receipts.schema.json") -Destination $fixtureReleaseRoot
-    foreach ($optionalEvidenceContract in @("sprint-evidence-manifests.yaml", "sprint-evidence-manifest.schema.json")) {
-        $source = Join-Path $releaseRoot $optionalEvidenceContract
-        if (Test-Path -LiteralPath $source -PathType Leaf) {
-            Copy-Item -LiteralPath $source -Destination $fixtureReleaseRoot
-        }
+    & git -C $projectRoot clone --no-checkout . $root >$null
+    if ($LASTEXITCODE -ne 0) {
+        throw "ASSERTION_FAILED: fixture clone must be created"
     }
-    Copy-Item -LiteralPath (Join-Path $releaseRoot "unified-deploy-candidate.yaml") -Destination $fixtureReleaseRoot
-    Copy-Item -LiteralPath (Join-Path $releaseRoot "unified-deploy-candidate.schema.json") -Destination $fixtureReleaseRoot
-    Copy-Item -LiteralPath (Join-Path $releaseRoot "unified-deploy-receipts.yaml") -Destination $fixtureReleaseRoot
-    Copy-Item -LiteralPath (Join-Path $releaseRoot "unified-deploy-receipts.schema.json") -Destination $fixtureReleaseRoot
-    $fixtureComposeRoot = Join-Path $root "infra/compose"
-    New-Item -ItemType Directory -Path $fixtureComposeRoot -Force | Out-Null
-    Copy-Item -LiteralPath (Join-Path $projectRoot "infra/compose/unified-deploy.contract.yaml") -Destination $fixtureComposeRoot
-    $fixtureDocsRoot = Join-Path $root "docs/superpowers"
-    New-Item -ItemType Directory -Path $fixtureDocsRoot -Force | Out-Null
-    New-Item -ItemType Directory -Path (Join-Path $fixtureDocsRoot "specs") -Force | Out-Null
-    New-Item -ItemType Directory -Path (Join-Path $fixtureDocsRoot "plans") -Force | Out-Null
-    Copy-Item -LiteralPath (Join-Path $projectRoot "docs/superpowers/iterations") -Destination $fixtureDocsRoot -Recurse
-    Copy-Item -LiteralPath (Join-Path $projectRoot "docs/superpowers/specs/2026-09-01-metaplatform-agile-delivery-operating-model.md") -Destination (Join-Path $fixtureDocsRoot "specs") -Force
-    Copy-Item -LiteralPath (Join-Path $projectRoot "docs/superpowers/plans/2026-09-01-metaplatform-agile-program-delivery.md") -Destination (Join-Path $fixtureDocsRoot "plans") -Force
+    & git -C $root config core.autocrlf false
+    & git -C $root config user.email "delivery-goals-test@example.invalid"
+    & git -C $root config user.name "Delivery Goals Test"
+    & git -C $root checkout --quiet
+    & git -C $root checkout --quiet -- . 
+    $fixtureReleaseRoot = Join-Path $root "acceptance/release/v1"
     New-DeliveryGoalBoard -ProjectRoot $root -OutputPath (Join-Path $fixtureReleaseRoot "delivery-goals.yaml") | Out-Null
+    $fixtureReceiptPath = Join-Path $fixtureReleaseRoot "delivery-receipts.yaml"
+    New-ReceiptsFixture | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $fixtureReceiptPath -Encoding utf8
     $fixtureEvidenceRoot = Join-Path $root "evidence"
     New-Item -ItemType Directory -Path $fixtureEvidenceRoot -Force | Out-Null
     '{"result":"passed"}' | Set-Content -LiteralPath (Join-Path $fixtureEvidenceRoot "committed.json") -Encoding utf8 -NoNewline
     foreach ($evidenceClass in @("unit", "contract", "integration", "e2e", "security", "audit", "observability", "recovery", "rollback", "gate", "deployment")) {
         "{`"class`":`"$evidenceClass`",`"result`":`"PASSED`"}" | Set-Content -LiteralPath (Join-Path $fixtureEvidenceRoot "$evidenceClass.json") -Encoding utf8 -NoNewline
     }
-    & git -C $root init --quiet
-    & git -C $root config core.autocrlf false
-    & git -C $root config user.email "delivery-goals-test@example.invalid"
-    & git -C $root config user.name "Delivery Goals Test"
     & git -C $root add -- acceptance evidence infra
     & git -C $root commit --quiet -m "test: create delivery goal fixture"
     if ($LASTEXITCODE -ne 0) { throw "ASSERTION_FAILED: fixture Git candidate commit must be created" }
@@ -323,12 +302,36 @@ function Get-TestGitArtifactBinding {
 
     $blob = (& git -C $Root rev-parse "${Commit}:$Path").Trim()
     if ($LASTEXITCODE -ne 0 -or $blob -notmatch '^[0-9a-f]{40}$') { throw "ASSERTION_FAILED: fixture artifact must be committed path=$Path" }
-    $absolutePath = Join-Path $Root ($Path.Replace('/', [System.IO.Path]::DirectorySeparatorChar))
+    $processInfo = [System.Diagnostics.ProcessStartInfo]::new()
+    $processInfo.FileName = "git"
+    $processInfo.UseShellExecute = $false
+    $processInfo.RedirectStandardOutput = $true
+    $processInfo.RedirectStandardError = $true
+    foreach ($argument in @("-C", $Root, "cat-file", "blob", "${Commit}:$Path")) {
+        $processInfo.ArgumentList.Add($argument)
+    }
+    $process = [System.Diagnostics.Process]::new()
+    $process.StartInfo = $processInfo
+    $stream = [System.IO.MemoryStream]::new()
+    try {
+        if (-not $process.Start()) { throw "ASSERTION_FAILED: fixture artifact content must be read path=$Path" }
+        $process.StandardOutput.BaseStream.CopyTo($stream)
+        $errorText = $process.StandardError.ReadToEnd()
+        $process.WaitForExit()
+        if ($process.ExitCode -ne 0 -or [string]::IsNullOrWhiteSpace($errorText) -and $stream.Length -eq 0) {
+            throw "ASSERTION_FAILED: fixture artifact content must be read path=$Path reason=$errorText"
+        }
+        $contentDigest = [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($stream.ToArray())).ToLowerInvariant()
+    }
+    finally {
+        $stream.Dispose()
+        $process.Dispose()
+    }
     return [ordered]@{
         kind = $Kind
         path = $Path
         blob_oid = $blob
-        content_digest = (Get-FileHash -LiteralPath $absolutePath -Algorithm SHA256).Hash.ToLowerInvariant()
+        content_digest = $contentDigest
     }
 }
 

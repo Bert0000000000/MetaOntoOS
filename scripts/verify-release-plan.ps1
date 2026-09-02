@@ -122,6 +122,12 @@ if (Test-Path -LiteralPath $workflowCatalogPath -PathType Leaf) {
                 if (-not (Test-Path -LiteralPath $sprintDocumentPath -PathType Leaf)) {
                     Add-ClosureFailure "SPRINT_DOCUMENT_MISSING" $sprintId
                 }
+                else {
+                    $sprintText = Get-Content -LiteralPath $sprintDocumentPath -Raw
+                    if ($sprintText -notmatch "(?m)^## Workflow current state\s*$") {
+                        Add-ClosureFailure "SPRINT_WORKFLOW_HANDOFF_MISSING" $sprintId
+                    }
+                }
             }
         }
         catch {
