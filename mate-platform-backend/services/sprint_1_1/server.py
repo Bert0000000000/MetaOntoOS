@@ -22,6 +22,20 @@ LEASE_DEFAULT_TTL_SECONDS: Final = 180
 LEASE_TTL_MIN_SECONDS: Final = 1
 LEASE_TTL_MAX_SECONDS: Final = 3600
 IDEMPOTENCY_HEADER: Final = "Idempotency-Key"
+SERVER_CONTROLLED_FIELDS: Final = {
+    "id",
+    "tenant",
+    "tenant_id",
+    "collection",
+    "module",
+    "module_name",
+    "scope",
+    "operations",
+    "lease_epoch",
+    "created_at",
+    "updated_at",
+    "lease_expires_at",
+}
 
 
 @dataclass(frozen=True)
@@ -110,13 +124,39 @@ def _parse_tenant_payload(payload: dict[str, object], tenant_id: str) -> tuple[d
     """
     tenant_candidate = payload.get("tenant_id", payload.get("tenant", tenant_id))
     if tenant_candidate is None:
-        payload["tenant_id"] = tenant_id
+        candidate_payload = dict(payload)
         tenant_value = tenant_id
     else:
         tenant_value = str(tenant_candidate)
         if tenant_value != tenant_id:
             raise ValueError("TENANT_SCOPE_MISMATCH")
-    return payload, tenant_value
+        candidate_payload = dict(payload)
+        candidate_payload.pop("tenant", None)
+        candidate_payload.pop("tenant_id", None)
+    return candidate_payload, tenant_value
+
+
+def _filter_client_payload(payload: dict[str, object]) -> dict[str, object]:
+    """Remove server-controlled fields from mutable fields supplied by clients."""
+    return {key: value for key, value in payload.items() if key not in SERVER_CONTROLLED_FIELDS}
+
+
+def _normalize_lease_ttl(payload: dict[str, object], *, fallback_ttl: int | str | None = None) -> int:
+    ttl_source = payload.get("lease_ttl_seconds")
+    if ttl_source is None:
+        ttl_source = fallback_ttl if fallback_ttl is not None else LEASE_DEFAULT_TTL_SECONDS
+
+    if not isinstance(ttl_source, int | str):
+        raise ValueError("INVALID_LEASE_TTL")
+
+    try:
+        ttl_value = int(ttl_source)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("INVALID_LEASE_TTL") from exc
+
+    if ttl_value < LEASE_TTL_MIN_SECONDS or ttl_value > LEASE_TTL_MAX_SECONDS:
+        raise ValueError("INVALID_LEASE_TTL")
+    return ttl_value
 
 
 def _json_response(payload: dict[str, object], status: int = 200) -> tuple[bytes, str]:
@@ -243,6 +283,7 @@ class _InMemoryStore:
     ) -> tuple[dict[str, object], bool]:
         with self._lock:
             payload, tenant_value = _parse_tenant_payload(payload, tenant_id)
+            payload = _filter_client_payload(payload)
             if collection in LEASE_ENDPOINTS and "expected_lease_epoch" in payload:
                 raise ValueError("LEASE_EPOCH_NOT_ALLOWED_ON_CREATE")
             normalized_idempotency = idempotency_key.strip() if isinstance(idempotency_key, str) else None
@@ -256,6 +297,10 @@ class _InMemoryStore:
                             return cached_record, True
                         raise ValueError("IDEMPOTENCY_KEY_MISMATCH")
 
+            lease_ttl = None
+            if collection in LEASE_ENDPOINTS:
+                lease_ttl = _normalize_lease_ttl(payload)
+
             object_id = str(uuid4())
             now = datetime.now(timezone.utc)
             record: dict[str, object] = {
@@ -268,14 +313,14 @@ class _InMemoryStore:
                 "updated_at": _to_utc_iso(now),
                 **payload,
             }
-            self.get_module(module_root, collection)[object_id] = record
             if normalized_idempotency:
                 self._create_idempotency_index[(module_root, collection, tenant_value, normalized_idempotency)] = {
                     "object_id": object_id,
                     "payload_signature": _normalize_payload_signature(payload),
                 }
             if collection in LEASE_ENDPOINTS:
-                self._set_lease_fields(record, payload, now)
+                self._set_lease_fields(record, lease_ttl, now)
+            self.get_module(module_root, collection)[object_id] = record
             return record, False
 
     def read(self, module_root: str, collection: str, object_id: str, tenant_id: str) -> dict[str, object] | None:
@@ -301,16 +346,9 @@ class _InMemoryStore:
                 return None, False
 
             payload, _ = _parse_tenant_payload(payload, tenant_id)
+            payload = _filter_client_payload(payload)
             if not self._validate_tenant(tenant_id, record):
                 return None, False
-
-            if collection in LEASE_ENDPOINTS:
-                if "expected_lease_epoch" not in payload:
-                    raise ValueError("LEASE_EPOCH_REQUIRED")
-                if str(payload["expected_lease_epoch"]) != str(record.get("lease_epoch")):
-                    raise ValueError("LEASE_EPOCH_MISMATCH")
-                if self._is_lease_expired(record):
-                    raise ValueError("LEASE_EXPIRED")
 
             normalized_idempotency = idempotency_key.strip() if isinstance(idempotency_key, str) else None
             if normalized_idempotency:
@@ -322,11 +360,23 @@ class _InMemoryStore:
                         return record, True
                     raise ValueError("IDEMPOTENCY_KEY_MISMATCH")
 
+            if collection in LEASE_ENDPOINTS:
+                if "expected_lease_epoch" not in payload:
+                    raise ValueError("LEASE_EPOCH_REQUIRED")
+                if str(payload["expected_lease_epoch"]) != str(record.get("lease_epoch")):
+                    raise ValueError("LEASE_EPOCH_MISMATCH")
+                if self._is_lease_expired(record):
+                    raise ValueError("LEASE_EXPIRED")
+
             next_status = payload.get("status")
             if next_status is not None:
                 current = str(record.get("status", "created"))
                 if str(next_status) not in ALLOWED_TRANSITIONS.get(current, {str(next_status)}):
                     raise ValueError(f"INVALID_STATUS_TRANSITION:{current}->{next_status}")
+
+            lease_ttl = None
+            if collection in LEASE_ENDPOINTS:
+                lease_ttl = _normalize_lease_ttl(payload, fallback_ttl=record.get("lease_ttl_seconds"))
 
             update_payload = dict(payload)
             if collection in LEASE_ENDPOINTS:
@@ -335,7 +385,7 @@ class _InMemoryStore:
             record["lease_epoch"] = int(record.get("lease_epoch", 1))
             if collection in LEASE_ENDPOINTS:
                 record["lease_epoch"] = int(record.get("lease_epoch", 1)) + 1
-                self._set_lease_fields(record, payload, datetime.now(timezone.utc))
+                self._set_lease_fields(record, lease_ttl, datetime.now(timezone.utc))
             record["updated_at"] = _to_utc_iso()
             if normalized_idempotency:
                 update_key = (module_root, collection, tenant_id, object_id, normalized_idempotency)
@@ -374,18 +424,9 @@ class _InMemoryStore:
             return False
         return expires <= datetime.now(timezone.utc)
 
-    def _set_lease_fields(self, record: dict[str, object], payload: dict[str, object], now: datetime) -> None:
-        ttl_seconds = payload.get("lease_ttl_seconds", LEASE_DEFAULT_TTL_SECONDS)
-        if not isinstance(ttl_seconds, int | str):
-            raise ValueError("INVALID_LEASE_TTL")
-        try:
-            ttl_value = int(ttl_seconds)
-        except (TypeError, ValueError):
-            raise ValueError("INVALID_LEASE_TTL")
-        if ttl_value < LEASE_TTL_MIN_SECONDS or ttl_value > LEASE_TTL_MAX_SECONDS:
-            raise ValueError("INVALID_LEASE_TTL")
-        record["lease_ttl_seconds"] = ttl_value
-        record["lease_expires_at"] = (now + timedelta(seconds=ttl_value)).isoformat()
+    def _set_lease_fields(self, record: dict[str, object], ttl_seconds: int, now: datetime) -> None:
+        record["lease_ttl_seconds"] = ttl_seconds
+        record["lease_expires_at"] = (now + timedelta(seconds=ttl_seconds)).isoformat()
 
 
 STATE = _InMemoryStore()

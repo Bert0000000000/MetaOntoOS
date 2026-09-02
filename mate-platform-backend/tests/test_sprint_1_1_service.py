@@ -668,3 +668,128 @@ def test_m02_lease_update_rejects_expired_lease() -> None:
         )
         assert status_code == 410
         assert payload["error_code"] == "LEASE_EXPIRED"
+
+
+def test_m02_create_ignores_server_controlled_payload_fields() -> None:
+    with _run_service() as (host, port):
+        headers = _full_headers()
+        base = f"http://{host}:{port}/api/v1/m02/businesssession"
+
+        status_code, created = _request_with_status(
+            base,
+            method="POST",
+            headers=headers,
+            payload={
+                "tenant": "tenant-1",
+                "id": "spoof-id",
+                "collection": "spoof-collection",
+                "module": "spoof-module",
+                "module_name": "spoof-module-name",
+                "scope": "spoof-scope",
+                "operations": ["spoof"],
+                "created_at": "2000-01-01T00:00:00+00:00",
+                "updated_at": "2000-01-01T00:00:00+00:00",
+                "lease_epoch": 999,
+                "status": "created",
+            },
+        )
+        assert status_code == 201
+        assert created["id"] != "spoof-id"
+        assert created["collection"] == "businesssession"
+        assert created["tenant_id"] == "tenant-1"
+        assert created["lease_epoch"] == 1
+        assert created["created_at"] != "2000-01-01T00:00:00+00:00"
+        assert created["updated_at"] != "2000-01-01T00:00:00+00:00"
+        assert "module" not in created
+        assert "scope" not in created
+        assert "operations" not in created
+
+
+def test_m02_lease_invalid_ttl_rejected_with_no_created_record() -> None:
+    with _run_service() as (host, port):
+        headers = _full_headers()
+        base = f"http://{host}:{port}/api/v1/m02/executionlease"
+
+        status_code, payload = _read_http_error(
+            base,
+            method="POST",
+            headers=headers,
+            payload={"tenant": "tenant-1", "status": "created", "lease_ttl_seconds": "invalid"},
+        )
+        assert status_code == 400
+        assert payload["error_code"] == "INVALID_LEASE_TTL"
+
+        list_payload = _request_json(base, headers=headers)
+        assert list_payload["count"] == 0
+
+
+def test_m02_lease_invalid_ttl_update_does_not_mutate_record() -> None:
+    with _run_service() as (host, port):
+        headers = _full_headers()
+        base = f"http://{host}:{port}/api/v1/m02/executionlease"
+        status_code, created = _request_with_status(
+            base,
+            method="POST",
+            headers=headers,
+            payload={"tenant": "tenant-1", "status": "created", "lease_ttl_seconds": 5},
+        )
+        assert status_code == 201
+        object_id = created["id"]
+        created_ttl = created["lease_ttl_seconds"]
+        created_expires_at = created["lease_expires_at"]
+        created_status = created["status"]
+        created_updated_at = created["updated_at"]
+
+        status_code, payload = _read_http_error(
+            f"{base}/{object_id}",
+            method="PUT",
+            headers=headers,
+            payload={
+                "status": "active",
+                "expected_lease_epoch": created["lease_epoch"],
+                "lease_ttl_seconds": "invalid",
+            },
+        )
+        assert status_code == 400
+        assert payload["error_code"] == "INVALID_LEASE_TTL"
+
+        read_payload = _request_json(f"{base}/{object_id}", headers=headers)
+        assert read_payload["status"] == created_status
+        assert read_payload["lease_ttl_seconds"] == created_ttl
+        assert read_payload["lease_expires_at"] == created_expires_at
+        assert read_payload["updated_at"] == created_updated_at
+
+
+def test_m02_lease_idempotent_update_replays_without_epoch_drift() -> None:
+    with _run_service() as (host, port):
+        headers = {**_full_headers(), "Idempotency-Key": "sprint-1.2-executionlease-1"}
+        base = f"http://{host}:{port}/api/v1/m02/executionlease"
+
+        status_code, created = _request_with_status(
+            base,
+            method="POST",
+            headers=_full_headers(),
+            payload={"tenant": "tenant-1", "status": "created", "lease_ttl_seconds": 2},
+        )
+        assert status_code == 201
+        object_id = created["id"]
+
+        update_payload = {"status": "active", "expected_lease_epoch": created["lease_epoch"]}
+        first_status, first_update = _request_with_status(
+            f"{base}/{object_id}",
+            method="PUT",
+            headers=headers,
+            payload=update_payload,
+        )
+        assert first_status == 200
+        assert first_update["lease_epoch"] == 2
+
+        replay_status, replay_update = _request_with_status(
+            f"{base}/{object_id}",
+            method="PUT",
+            headers=headers,
+            payload=update_payload,
+        )
+        assert replay_status == 200
+        assert replay_update["lease_epoch"] == 2
+        assert replay_update["status"] == "active"
