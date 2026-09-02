@@ -1431,7 +1431,7 @@
       "parent_goal_id": "GOAL-PI-2",
       "pi_id": "PI-2",
       "sprint_id": "SPRINT-2.2",
-      "status": "ACTIVE",
+      "status": "DELIVERABLE",
       "dependency_goal_ids": [],
       "requirement_ids": [
         "REQ-M08-MCPSERVERDEFINITION-CREATE",
@@ -1491,10 +1491,22 @@
         "IF-UI-CROSS-EXPERIENCE",
         "IF-UI-M08-WORKBENCH"
       ],
-      "evidence_refs": [],
+      "evidence_refs": [
+        "acceptance/release/v1/evidence/sprint-2.2-audit.json",
+        "acceptance/release/v1/evidence/sprint-2.2-contract.json",
+        "acceptance/release/v1/evidence/sprint-2.2-deployment.json",
+        "acceptance/release/v1/evidence/sprint-2.2-e2e.json",
+        "acceptance/release/v1/evidence/sprint-2.2-gate.json",
+        "acceptance/release/v1/evidence/sprint-2.2-integration.json",
+        "acceptance/release/v1/evidence/sprint-2.2-observability.json",
+        "acceptance/release/v1/evidence/sprint-2.2-recovery.json",
+        "acceptance/release/v1/evidence/sprint-2.2-rollback.json",
+        "acceptance/release/v1/evidence/sprint-2.2-security.json",
+        "acceptance/release/v1/evidence/sprint-2.2-unit.json"
+      ],
       "input_digest": "f4431a1df2bf37f4ae981f744ada1bc964da0d06743ce9457fe8f925a9739dfb",
       "blockers": [],
-      "updated_at": "2026-09-02T13:03:08.6501372Z"
+      "updated_at": "2026-09-02T13:21:57.3052035Z"
     },
     {
       "goal_id": "GOAL-SPRINT-2.3",
@@ -1502,7 +1514,7 @@
       "parent_goal_id": "GOAL-PI-2",
       "pi_id": "PI-2",
       "sprint_id": "SPRINT-2.3",
-      "status": "ACTIVE",
+      "status": "DELIVERABLE",
       "dependency_goal_ids": [],
       "requirement_ids": [
         "REQ-X-COMMERCIAL_MARKETPLACE"
@@ -1510,10 +1522,22 @@
       "interface_ids": [
         "IF-UI-CROSS-EXPERIENCE"
       ],
-      "evidence_refs": [],
+      "evidence_refs": [
+        "acceptance/release/v1/evidence/sprint-2.3-audit.json",
+        "acceptance/release/v1/evidence/sprint-2.3-contract.json",
+        "acceptance/release/v1/evidence/sprint-2.3-deployment.json",
+        "acceptance/release/v1/evidence/sprint-2.3-e2e.json",
+        "acceptance/release/v1/evidence/sprint-2.3-gate.json",
+        "acceptance/release/v1/evidence/sprint-2.3-integration.json",
+        "acceptance/release/v1/evidence/sprint-2.3-observability.json",
+        "acceptance/release/v1/evidence/sprint-2.3-recovery.json",
+        "acceptance/release/v1/evidence/sprint-2.3-rollback.json",
+        "acceptance/release/v1/evidence/sprint-2.3-security.json",
+        "acceptance/release/v1/evidence/sprint-2.3-unit.json"
+      ],
       "input_digest": "57ad83b579c673b508fa646e249901af480268ae01fe814ce173ac1b992adadd",
       "blockers": [],
-      "updated_at": "2026-09-02T13:02:21.5243685Z"
+      "updated_at": "2026-09-02T13:22:08.0331229Z"
     },
     {
       "goal_id": "GOAL-SPRINT-3.1",
