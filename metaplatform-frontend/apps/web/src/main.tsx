@@ -1,10 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { FoundationShell } from "./foundation/FoundationShell";
+import { App } from "./app";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <FoundationShell state="EMPTY" message="等待上层任务入口" />
+    <App />
   </StrictMode>,
 );

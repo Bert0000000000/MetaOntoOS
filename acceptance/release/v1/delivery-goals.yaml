@@ -990,7 +990,7 @@
       "parent_goal_id": "GOAL-PI-1",
       "pi_id": "PI-1",
       "sprint_id": "SPRINT-1.1",
-      "status": "PLANNED",
+      "status": "ACTIVE",
       "dependency_goal_ids": [],
       "requirement_ids": [
         "REQ-M01-USERPROFILE-CREATE",
@@ -1141,7 +1141,7 @@
       "evidence_refs": [],
       "input_digest": "89505bcab872d4a61fc34b4c3eb51d94ce54b1fd2fbb57a3e20a9486312ef257",
       "blockers": [],
-      "updated_at": "2026-09-01T00:00:00Z"
+      "updated_at": "2026-09-02T07:46:39.2280812Z"
     },
     {
       "goal_id": "GOAL-SPRINT-1.2",
