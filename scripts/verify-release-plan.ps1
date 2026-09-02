@@ -52,7 +52,7 @@ if (-not (Test-Path -LiteralPath $ciPath -PathType Leaf)) {
 }
 else {
     $ciText = Get-Content -LiteralPath $ciPath -Raw
-    foreach ($requiredCommand in @("scripts/tests/verify-release-plan.tests.ps1", "scripts/tests/verify-delivery-goals.tests.ps1", "scripts/tests/verify-sprint-gates.tests.ps1", "scripts/verify-release-plan.ps1", "scripts/verify-sprint-gates.ps1", "scripts/verify-repository-baseline.ps1")) {
+    foreach ($requiredCommand in @("scripts/tests/verify-release-plan.tests.ps1", "scripts/tests/verify-delivery-goals.tests.ps1", "scripts/tests/verify-sprint-gates.tests.ps1", "scripts/tests/verify-release-schemas.tests.ps1", "scripts/tests/verify-repository-baseline.tests.ps1", "scripts/verify-release-plan.ps1", "scripts/verify-sprint-gates.ps1", "scripts/verify-repository-baseline.ps1")) {
         if ($ciText -notmatch [regex]::Escape($requiredCommand)) { Add-ClosureFailure "SPRINT_WORKFLOW_CI_INVALID" $requiredCommand }
     }
 }

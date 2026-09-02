@@ -1046,6 +1046,22 @@ Assert-SprintWorkflowClosureFailure -Name "missing Sprint workflow CI" -Expected
     Remove-Item -LiteralPath (Join-Path $root ".github/workflows/sprint-workflow-validation.yml") -ErrorAction SilentlyContinue
 }
 
+Assert-SprintWorkflowClosureFailure -Name "CI missing release schema test" -Expected "SPRINT_WORKFLOW_CI_INVALID" -Mutate {
+    param($root)
+    $path = Join-Path $root ".github/workflows/sprint-workflow-validation.yml"
+    $text = Get-Content -LiteralPath $path -Raw
+    $text = $text.Replace("          ./scripts/tests/verify-release-schemas.tests.ps1`n", "")
+    Set-Content -LiteralPath $path -Value $text -Encoding utf8
+}
+
+Assert-SprintWorkflowClosureFailure -Name "CI missing repository baseline test" -Expected "SPRINT_WORKFLOW_CI_INVALID" -Mutate {
+    param($root)
+    $path = Join-Path $root ".github/workflows/sprint-workflow-validation.yml"
+    $text = Get-Content -LiteralPath $path -Raw
+    $text = $text.Replace("          ./scripts/tests/verify-repository-baseline.tests.ps1`n", "")
+    Set-Content -LiteralPath $path -Value $text -Encoding utf8
+}
+
 Assert-SprintWorkflowClosureFailure -Name "missing declared Sprint PRD" -Expected "SPRINT_WORKFLOW_DOCUMENT_MISSING" -Mutate {
     param($root)
     Remove-Item -LiteralPath (Join-Path $root "docs/superpowers/workflows/sprint-0.1/prd.md")
