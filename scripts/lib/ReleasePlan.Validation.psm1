@@ -453,8 +453,12 @@ function Test-ReleasePlan {
         if ($workflowProperties -notcontains "gate_id" -or $workflow.gate_id -cne $sprint.gate) {
             Add-ValidationFailure "SPRINT_WORKFLOW_GATE_MISMATCH" "${sprintId}:$([string]$workflow.gate_id)"
         }
+        $canonicalEvidenceManifestRef = "acceptance/release/v1/sprint-evidence-manifests.yaml"
         if ($workflowProperties -notcontains "evidence_manifest_ref" -or [string]::IsNullOrWhiteSpace([string]$workflow.evidence_manifest_ref)) {
             Add-ValidationFailure "SPRINT_WORKFLOW_EVIDENCE_MANIFEST_REFERENCE_MISSING" $sprintId
+        }
+        elseif ($workflow.evidence_manifest_ref -cne $canonicalEvidenceManifestRef) {
+            Add-ValidationFailure "SPRINT_WORKFLOW_EVIDENCE_MANIFEST_REFERENCE_INVALID" "${sprintId}:$([string]$workflow.evidence_manifest_ref)"
         }
         $requiredWorkflowStages = @("PRD", "TECHNICAL_DESIGN", "IMPLEMENTATION", "TEST", "LOCAL_DEPLOYMENT", "VALIDATION", "EVIDENCE_PACKAGE")
         if ($workflowProperties -notcontains "stages" -or $null -eq $workflow.stages) {

@@ -408,6 +408,30 @@ function Assert-HasFailure {
     }
 }
 
+function Assert-ReleaseSchemaFailure {
+    param(
+        [Parameter(Mandatory)] [string] $Name,
+        [Parameter(Mandatory)] [scriptblock] $Mutate
+    )
+
+    $root = Join-Path ([System.IO.Path]::GetTempPath()) ("metaplatform-release-schema-" + [guid]::NewGuid().ToString("N"))
+    try {
+        New-Item -ItemType Directory -Path $root -Force | Out-Null
+        foreach ($sourceName in @("acceptance", "docs", "infra", "scripts")) {
+            Copy-Item -LiteralPath (Join-Path $projectRoot $sourceName) -Destination (Join-Path $root $sourceName) -Recurse -Force
+        }
+        & $Mutate $root
+        $output = @(& pwsh -NoProfile -File (Join-Path $root "scripts/verify-release-plan.ps1") 2>&1)
+        if ($LASTEXITCODE -eq 0 -or ([string]::Join("`n", $output) -notmatch "RELEASE_SCHEMA_INVALID: sprint-workflows")) {
+            throw "ASSERTION_FAILED: $Name expected=RELEASE_SCHEMA_INVALID actual=$($output -join ' | ')"
+        }
+        $script:assertions++
+    }
+    finally {
+        Remove-Item -LiteralPath $root -Recurse -Force
+    }
+}
+
 $positiveRoot = New-ValidFixture
 try {
     $positive = Test-ReleasePlan -ProjectRoot $positiveRoot
@@ -535,6 +559,34 @@ Assert-HasFailure -Name "workflow Story DRI differs from registered commitment" 
     $path = Join-Path $root "acceptance/release/v1/sprint-workflows.yaml"
     $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
     $value.workflows[0].story_dri = "unregistered-story-owner"
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "workflow missing evidence manifest reference" -Expected "SPRINT_WORKFLOW_EVIDENCE_MANIFEST_REFERENCE_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/sprint-workflows.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.workflows[0].evidence_manifest_ref = ""
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "workflow evidence manifest reference is not canonical" -Expected "SPRINT_WORKFLOW_EVIDENCE_MANIFEST_REFERENCE_INVALID" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/sprint-workflows.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.workflows[0].evidence_manifest_ref = "acceptance/release/v1/unregistered-evidence-manifests.yaml"
+    Write-JsonFile $path $value
+}
+Assert-ReleaseSchemaFailure -Name "workflow unknown field is rejected by the release CLI" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/sprint-workflows.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.workflows[0] | Add-Member -NotePropertyName unexpected_workflow_field -NotePropertyValue "not-authoritative"
+    Write-JsonFile $path $value
+}
+Assert-ReleaseSchemaFailure -Name "workflow rogue authority reference is rejected by the release CLI" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/sprint-workflows.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.workflows[0] | Add-Member -NotePropertyName requirement_ids -NotePropertyValue @("REQ-ROGUE")
     Write-JsonFile $path $value
 }
 Assert-HasFailure -Name "goal mode omitted from freeze" -Expected "FREEZE_INPUT_MISSING" -FreezeRequested -Mutate {

@@ -12,6 +12,7 @@ $releaseRoot = Join-Path $projectRoot "acceptance/release/v1"
 foreach ($registryName in @(
     "requirements", "interface-registry", "ownership-matrix", "migration-chain",
     "sprint-board", "design-traceability", "delivery-goals", "delivery-receipts",
+    "sprint-workflows",
     "goal-mode-change", "unified-deploy-candidate", "unified-deploy-receipts",
     "coverage-freeze"
 )) {
