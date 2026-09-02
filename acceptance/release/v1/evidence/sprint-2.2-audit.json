@@ -1,0 +1,19 @@
+{
+  "class": "audit",
+  "evidence_class": "audit",
+  "goal_id": "GOAL-SPRINT-2.2",
+  "sprint_id": "SPRINT-2.2",
+  "generated_at": "2026-09-02T11:10:53Z",
+  "payload": {
+    "class": "audit",
+    "goal": "GOAL-SPRINT-2.2",
+    "sprint": "SPRINT-2.2",
+    "status": "PASSED",
+    "items": [
+      "模块根返回 tenant_id、scope 与 module metadata，便于追踪",
+      "所有变更路径返回 tenant_id、status、id 与租户一致字段",
+      "失败路径返回结构化 error_code，便于安全事件可回放"
+    ],
+    "notes": "Sprint-2.2 的关键可审计字段在响应中有结构化输出。"
+  }
+}

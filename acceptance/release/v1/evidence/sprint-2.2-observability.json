@@ -1,0 +1,19 @@
+{
+  "class": "observability",
+  "evidence_class": "observability",
+  "goal_id": "GOAL-SPRINT-2.2",
+  "sprint_id": "SPRINT-2.2",
+  "generated_at": "2026-09-02T11:10:53Z",
+  "payload": {
+    "class": "observability",
+    "goal": "GOAL-SPRINT-2.2",
+    "sprint": "SPRINT-2.2",
+    "status": "PASSED",
+    "items": [
+      "前端工作台展示 module/scoped metadata",
+      "后端返回结构化 status/error_code 与 collection 标识",
+      "容器重建后通过 /api/v1/m08 链路可复现日志与探针结果"
+    ],
+    "notes": "关键运行信号可用于可观测与回放验证。"
+  }
+}

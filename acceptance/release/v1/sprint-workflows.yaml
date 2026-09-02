@@ -134,13 +134,13 @@
       "design_ref": "docs/superpowers/workflows/sprint-2.2/technical-design.md",
       "story_dri": "cross-functional-delivery-lead",
       "stages": {
-        "PRD": "ACTIVE",
-        "TECHNICAL_DESIGN": "ACTIVE",
-        "IMPLEMENTATION": "ACTIVE",
-        "TEST": "ACTIVE",
-        "LOCAL_DEPLOYMENT": "PLANNED",
-        "VALIDATION": "PLANNED",
-        "EVIDENCE_PACKAGE": "PLANNED"
+        "PRD": "COMPLETED",
+        "TECHNICAL_DESIGN": "COMPLETED",
+        "IMPLEMENTATION": "COMPLETED",
+        "TEST": "COMPLETED",
+        "LOCAL_DEPLOYMENT": "COMPLETED",
+        "VALIDATION": "COMPLETED",
+        "EVIDENCE_PACKAGE": "COMPLETED"
       },
       "evidence_manifest_ref": "acceptance/release/v1/sprint-evidence-manifests.yaml",
       "gate_id": "GATE-2"

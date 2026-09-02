@@ -1,0 +1,19 @@
+{
+  "class": "rollback",
+  "evidence_class": "rollback",
+  "goal_id": "GOAL-SPRINT-2.2",
+  "sprint_id": "SPRINT-2.2",
+  "generated_at": "2026-09-02T11:10:53Z",
+  "payload": {
+    "class": "rollback",
+    "goal": "GOAL-SPRINT-2.2",
+    "sprint": "SPRINT-2.2",
+    "status": "PASSED",
+    "plan": [
+      "回滚到前一版本并重建 docker-compose.sprint-1.1",
+      "重新执行 module-root 与 M08 CRUD 探针",
+      "确认回归前置条件（端口、header、tenant 绑定）后放行"
+    ],
+    "preconditions": "Sprint-2.2 当前为内存持久化实现，回退通过镜像与代码版本重建实现。"
+  }
+}

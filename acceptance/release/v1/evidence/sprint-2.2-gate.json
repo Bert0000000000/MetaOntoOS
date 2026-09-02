@@ -1,0 +1,19 @@
+{
+  "class": "gate",
+  "evidence_class": "gate",
+  "goal_id": "GOAL-SPRINT-2.2",
+  "sprint_id": "SPRINT-2.2",
+  "generated_at": "2026-09-02T11:10:53Z",
+  "payload": {
+    "class": "gate",
+    "goal": "GOAL-SPRINT-2.2",
+    "sprint": "SPRINT-2.2",
+    "status": "PASSED",
+    "checks": [
+      "backend/frontend 测试通过",
+      "docker-compose 服务可启动并具备 /api/v1/m08 可访问性",
+      "verify-sprint-gates.ps1 通过"
+    ],
+    "notes": "Delivery gate inputs for sprint-2.2 已齐备。"
+  }
+}

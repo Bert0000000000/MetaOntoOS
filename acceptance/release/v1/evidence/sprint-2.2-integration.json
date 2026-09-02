@@ -1,0 +1,20 @@
+{
+  "class": "integration",
+  "evidence_class": "integration",
+  "goal_id": "GOAL-SPRINT-2.2",
+  "sprint_id": "SPRINT-2.2",
+  "generated_at": "2026-09-02T11:10:53Z",
+  "payload": {
+    "class": "integration",
+    "goal": "GOAL-SPRINT-2.2",
+    "sprint": "SPRINT-2.2",
+    "status": "PASSED",
+    "command": "python -m pytest mate-platform-backend/tests/test_sprint_2_2_service.py -q; cd metaplatform-frontend; npm test",
+    "result": {
+      "total": 48,
+      "passed": 48,
+      "failed": 0
+    },
+    "notes": "Backend regression tests and frontend suite both passed for Sprint-2.2 components."
+  }
+}

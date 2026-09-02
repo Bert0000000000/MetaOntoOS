@@ -1,6 +1,6 @@
 # SPRINT-2.2：交付 MCP、MCP Apps fallback 和四宿主契约
 
-> 状态：PLANNED；机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
+> 状态：COMPLETED（本地验收与证据包已闭环）；机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
 
 ## Outcome
 
