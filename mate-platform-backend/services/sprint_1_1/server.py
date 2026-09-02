@@ -22,6 +22,7 @@ API_ROOTS: Final = (
     "/api/v1/m07",
     "/api/v1/m08",
     "/api/v1/m09",
+    "/api/v1/m10",
 )
 ALLOWED_SUBJECT_PAIRS: Final = {
     ("tenant-1", "human-1", "employee-1"),
@@ -65,6 +66,7 @@ MODULES: dict[str, ApiProjection] = {
     "/api/v1/m07": ApiProjection(module_id="m07", module_name="Skills & Capability", scope="capability"),
     "/api/v1/m08": ApiProjection(module_id="m08", module_name="MCP & Host Control", scope="mcp"),
     "/api/v1/m09": ApiProjection(module_id="m09", module_name="Commercial Marketplace", scope="cross"),
+    "/api/v1/m10": ApiProjection(module_id="m10", module_name="Data Knowledge", scope="data"),
 }
 
 MODULE_OPERATIONS: Final = {
@@ -109,6 +111,12 @@ MODULE_OPERATIONS: Final = {
     "/api/v1/m09": [
         "marketplace_lifecycle",
         "plugin_connector_catalog",
+    ],
+    "/api/v1/m10": [
+        "datasource_lifecycle",
+        "dataconnector_lifecycle",
+        "dataproduct_lifecycle",
+        "knowledge_lifecycle",
     ],
 }
 
@@ -178,6 +186,25 @@ M08_COLLECTIONS: Final = {
     "capabilitycatalogprojection",
     "consumerbinding",
     "mcpcompatibilitytest",
+}
+
+M10_COLLECTIONS: Final = {
+    "datasourcedefinition",
+    "dataconnector",
+    "dataconnection",
+    "dataassetdataset",
+    "dataproduct",
+    "fieldsemanticmapping",
+    "pipelinedefinitionversion",
+    "pipelinerun",
+    "dataqualityruleresult",
+    "knowledgebase",
+    "governedsourcedocument",
+    "knowledgechunkindexsnapshot",
+    "knowledgegraphprojection",
+    "federatedquerytemplate",
+    "queryexecutionevidence",
+    "lineageimpactview",
 }
 
 ALLOWED_OPERATIONS: Final = ("create", "read", "update", "retire")
@@ -323,6 +350,22 @@ def _normalize_collection(value: str) -> str:
         "skillevaluationrun": "skillevaluationrun",
         "skillpackagerelease": "skillpackagerelease",
         "skillconsumerbinding": "skillconsumerbinding",
+        "datasourcedefinition": "datasourcedefinition",
+        "dataconnector": "dataconnector",
+        "dataconnection": "dataconnection",
+        "dataassetdataset": "dataassetdataset",
+        "dataproduct": "dataproduct",
+        "fieldsemanticmapping": "fieldsemanticmapping",
+        "pipelinedefinitionversion": "pipelinedefinitionversion",
+        "pipelinerun": "pipelinerun",
+        "dataqualityruleresult": "dataqualityruleresult",
+        "knowledgebase": "knowledgebase",
+        "governedsourcedocument": "governedsourcedocument",
+        "knowledgechunkindexsnapshot": "knowledgechunkindexsnapshot",
+        "knowledgegraphprojection": "knowledgegraphprojection",
+        "federatedquerytemplate": "federatedquerytemplate",
+        "queryexecutionevidence": "queryexecutionevidence",
+        "lineageimpactview": "lineageimpactview",
     }
     return replacements.get(normalized, normalized)
 
@@ -639,6 +682,7 @@ class Sprint11Handler(BaseHTTPRequestHandler):
             "/api/v1/m07",
             "/api/v1/m08",
             "/api/v1/m09",
+            "/api/v1/m10",
         }:
             self._write(404, {"error_code": "NOT_FOUND", "detail": f"path not found: {path}"})
             return True
@@ -654,6 +698,8 @@ class Sprint11Handler(BaseHTTPRequestHandler):
             allowed_collections = M08_COLLECTIONS
         elif module_root == "/api/v1/m09":
             allowed_collections = {"marketplaceentry", "pluginconnector"}
+        elif module_root == "/api/v1/m10":
+            allowed_collections = M10_COLLECTIONS
         else:
             allowed_collections = SKILL_COLLECTIONS
         if collection not in allowed_collections:
@@ -807,6 +853,7 @@ class Sprint11Handler(BaseHTTPRequestHandler):
             ["api", "v1", "m07"],
             ["api", "v1", "m08"],
             ["api", "v1", "m09"],
+            ["api", "v1", "m10"],
         ):
             _, allowed_methods = _allowed_methods_for_path(path_parts)
             if not allowed_methods:

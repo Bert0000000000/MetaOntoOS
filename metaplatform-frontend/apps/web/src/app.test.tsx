@@ -37,6 +37,11 @@ const WINDOW_CONTEXT = globalThis as typeof globalThis & {
     humanSubject?: string;
     employeeSubject?: string;
   };
+  __M10_SUBJECT_CONTEXT__?: {
+    tenantId?: string;
+    humanSubject?: string;
+    employeeSubject?: string;
+  };
 };
 
 function configureM03Subjects() {
@@ -64,6 +69,11 @@ function configureSprint21Subjects() {
     employeeSubject: "employee-1",
   };
   WINDOW_CONTEXT.__M09_SUBJECT_CONTEXT__ = {
+    tenantId: "tenant-1",
+    humanSubject: "human-1",
+    employeeSubject: "employee-1",
+  };
+  WINDOW_CONTEXT.__M10_SUBJECT_CONTEXT__ = {
     tenantId: "tenant-1",
     humanSubject: "human-1",
     employeeSubject: "employee-1",
@@ -98,6 +108,7 @@ afterEach(() => {
   delete WINDOW_CONTEXT.__M07_SUBJECT_CONTEXT__;
   delete WINDOW_CONTEXT.__M08_SUBJECT_CONTEXT__;
   delete WINDOW_CONTEXT.__M09_SUBJECT_CONTEXT__;
+  delete WINDOW_CONTEXT.__M10_SUBJECT_CONTEXT__;
 });
 
 describe("App routing", () => {
@@ -109,7 +120,7 @@ describe("App routing", () => {
     expect(screen.getByRole("heading", { level: 3, name: "请选择一个模块入口" })).toBeTruthy();
     expect(screen.getByText("未识别的模块入口：/，已回退到入口列表。")).toBeTruthy();
     const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(9);
+    expect(links).toHaveLength(10);
     expect(links.map((link) => link.textContent)).toEqual([
       "进入 M01 身份与用户画像",
       "进入 M12 组织与授权",
@@ -120,6 +131,7 @@ describe("App routing", () => {
       "进入 M07 技能与能力",
       "进入 M08 MCP 与宿主控制",
       "进入 M09 插件与商业市场",
+      "进入 M10 数据与知识",
     ]);
     expect(links[0].getAttribute("href")).toBe("/m01");
     expect(links[4].getAttribute("href")).toBe("/m03");
@@ -127,6 +139,7 @@ describe("App routing", () => {
     expect(links[6].getAttribute("href")).toBe("/m07");
     expect(links[7].getAttribute("href")).toBe("/m08");
     expect(links[8].getAttribute("href")).toBe("/m09");
+    expect(links[9].getAttribute("href")).toBe("/m10");
   });
 
   it("renders the M04 application lifecycle probe and creates an application definition", async () => {
@@ -292,6 +305,52 @@ describe("App routing", () => {
         tenant: "tenant-1",
         status: "created",
         name: "marketplaceentry-template",
+      }),
+    });
+  });
+
+  it("renders the M10 data workspace and creates a datasource definition", async () => {
+    window.history.replaceState({}, "", "/m10");
+    configureSprint21Subjects();
+    const script: Array<{ status: number; payload: Record<string, unknown> }> = [
+      { status: 200, payload: { module: "m10", scope: "data" } },
+      { status: 200, payload: { count: 0, items: [] } },
+      { status: 201, payload: { id: "datasource-001", status: "created" } },
+      { status: 200, payload: { count: 1, items: [{ id: "datasource-001" }] } },
+    ];
+    let callIndex = 0;
+    mockFetch.mockImplementation(async () => {
+      const entry = script[callIndex++];
+      return {
+        ok: entry.status >= 200 && entry.status < 300,
+        status: entry.status,
+        json: async () => entry.payload,
+      } as Response;
+    });
+
+    render(<App />);
+
+    expect(screen.getByRole("heading", { level: 3, name: "M10 数据与知识" })).toBeTruthy();
+    expect(await screen.findByText("已联调: m10 (data)")).toBeTruthy();
+    expect(screen.getByText("集合: datasourcedefinition")).toBeTruthy();
+    expect(screen.getByText("支持集合：datasourcedefinition、dataconnector、dataconnection、dataassetdataset、dataproduct")).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "创建数据知识条目" }));
+    });
+    expect(await screen.findByText("集合对象数：1")).toBeTruthy();
+    expect(mockFetch.mock.calls[2]?.[0]).toBe("/api/v1/m10/datasourcedefinition");
+    expect(mockFetch.mock.calls[2]?.[1]).toMatchObject({
+      method: "POST",
+      headers: {
+        "X-Tenant-Id": "tenant-1",
+        "X-Human-Subject": "human-1",
+        "X-Employee-Subject": "employee-1",
+        "Idempotency-Key": expect.any(String),
+      },
+      body: JSON.stringify({
+        tenant: "tenant-1",
+        status: "created",
+        name: "datasourcedefinition-template",
       }),
     });
   });
