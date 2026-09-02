@@ -492,6 +492,134 @@
       "change_reason": "",
       "issued_at": "2026-09-02T10:04:00.7799052Z",
       "receipt_digest": "0d6e6069462e8dddf361c31e39da78dd8618717d29f67f7e0f8ed1957586f776"
+    },
+    {
+      "receipt_id": "STATE-TRANSITION-RECEIPT-5D36B7565E3C4CBE8BABF0B78C58E798",
+      "goal_id": "GOAL-PI-0",
+      "expected_status": "PLANNED",
+      "new_status": "READY",
+      "actor": "program-governance:delivery-coordinator",
+      "idempotency_key": "5d36b756-5e3c-4cbe-8bab-f0b78c58e798",
+      "transition_payload_digest": "8a2b6625014fb59054b52168670e039387beb2a46013a5f11c326c997d607d7b",
+      "previous_transition_receipt_digest": null,
+      "input_digest": "ab3dae8b0f71e89d7a879213b28bce3fb8cac65c88a8223538b2be4b163aec81",
+      "candidate_commit": "253ff66a19350eed6ce7714491ac8ee03d098698",
+      "candidate_tree": "924ea4964ae54ef7674230fe6b40eecf0e2201c5",
+      "source_bindings": [
+        {
+          "path": "acceptance/release/v1/requirements.yaml",
+          "blob_oid": "bf197e888a3ab365e6f0ecf3d6a56cd075b29ae4"
+        },
+        {
+          "path": "acceptance/release/v1/interface-registry.yaml",
+          "blob_oid": "5f4e204f546c0cdbed6412ce3ca7a46d7d1bdbce"
+        },
+        {
+          "path": "acceptance/release/v1/sprint-board.yaml",
+          "blob_oid": "02b75a409ff1b984fc31dc2ead8aeaba3300f04f"
+        }
+      ],
+      "evidence_refs": [],
+      "evidence_bindings": [],
+      "change_reason": null,
+      "issued_at": "2026-09-02T11:38:56.0145240Z",
+      "receipt_digest": "a7244b813995e3f9474aa73b3f1d0fb3267c738b674cbb06afe147a4f5ab865d"
+    },
+    {
+      "receipt_id": "STATE-TRANSITION-RECEIPT-87ED810C231D49599C8650D9D832D3C6",
+      "goal_id": "GOAL-PI-0",
+      "expected_status": "READY",
+      "new_status": "ACTIVE",
+      "actor": "program-governance:delivery-coordinator",
+      "idempotency_key": "87ed810c-231d-4959-9c86-50d9d832d3c6",
+      "transition_payload_digest": "4cffd99bd89d2690f8d88b04819d2b9a1829e8cffaf4f9df55ea685d2fa382b4",
+      "previous_transition_receipt_digest": "a7244b813995e3f9474aa73b3f1d0fb3267c738b674cbb06afe147a4f5ab865d",
+      "input_digest": "ab3dae8b0f71e89d7a879213b28bce3fb8cac65c88a8223538b2be4b163aec81",
+      "candidate_commit": "253ff66a19350eed6ce7714491ac8ee03d098698",
+      "candidate_tree": "924ea4964ae54ef7674230fe6b40eecf0e2201c5",
+      "source_bindings": [
+        {
+          "path": "acceptance/release/v1/requirements.yaml",
+          "blob_oid": "bf197e888a3ab365e6f0ecf3d6a56cd075b29ae4"
+        },
+        {
+          "path": "acceptance/release/v1/interface-registry.yaml",
+          "blob_oid": "5f4e204f546c0cdbed6412ce3ca7a46d7d1bdbce"
+        },
+        {
+          "path": "acceptance/release/v1/sprint-board.yaml",
+          "blob_oid": "02b75a409ff1b984fc31dc2ead8aeaba3300f04f"
+        }
+      ],
+      "evidence_refs": [],
+      "evidence_bindings": [],
+      "change_reason": null,
+      "issued_at": "2026-09-02T11:38:56.0298463Z",
+      "receipt_digest": "a742dcb0a6aec0136619d283168827456dfda340bacb237ea675973b4b816e38"
+    },
+    {
+      "receipt_id": "STATE-TRANSITION-RECEIPT-112DB21427F24E0F84DF6AA2CDA3121B",
+      "goal_id": "GOAL-SPRINT-2.1",
+      "expected_status": "PLANNED",
+      "new_status": "READY",
+      "actor": "program-governance:delivery-lead",
+      "idempotency_key": "112db214-27f2-4e0f-84df-6aa2cda3121b",
+      "transition_payload_digest": "d30ada7a9a98b864feee5308b8c53c7a763b6c0c52def62d74c2a94ba7ce28fe",
+      "previous_transition_receipt_digest": null,
+      "input_digest": "d89cedd9076714207c1c0d06e5a18ec6de09bacb6fafcf22a0f60ddc94e13065",
+      "candidate_commit": "253ff66a19350eed6ce7714491ac8ee03d098698",
+      "candidate_tree": "924ea4964ae54ef7674230fe6b40eecf0e2201c5",
+      "source_bindings": [
+        {
+          "path": "acceptance/release/v1/requirements.yaml",
+          "blob_oid": "bf197e888a3ab365e6f0ecf3d6a56cd075b29ae4"
+        },
+        {
+          "path": "acceptance/release/v1/interface-registry.yaml",
+          "blob_oid": "5f4e204f546c0cdbed6412ce3ca7a46d7d1bdbce"
+        },
+        {
+          "path": "acceptance/release/v1/sprint-board.yaml",
+          "blob_oid": "02b75a409ff1b984fc31dc2ead8aeaba3300f04f"
+        }
+      ],
+      "evidence_refs": [],
+      "evidence_bindings": [],
+      "change_reason": null,
+      "issued_at": "2026-09-02T11:38:56.0330156Z",
+      "receipt_digest": "5f0b772a548e9e9d518496ea80f3200360d91b97ea208b18e5a6822a52378cbb"
+    },
+    {
+      "receipt_id": "STATE-TRANSITION-RECEIPT-0525CC1BC926439CBB68B4AAD6A46F3D",
+      "goal_id": "GOAL-SPRINT-2.1",
+      "expected_status": "READY",
+      "new_status": "ACTIVE",
+      "actor": "program-governance:delivery-lead",
+      "idempotency_key": "0525cc1b-c926-439c-bb68-b4aad6a46f3d",
+      "transition_payload_digest": "072658e35e0ecaa819aeaa844f6eacc9f32d8b03264f4df6d020f4d089fef0a5",
+      "previous_transition_receipt_digest": "5f0b772a548e9e9d518496ea80f3200360d91b97ea208b18e5a6822a52378cbb",
+      "input_digest": "d89cedd9076714207c1c0d06e5a18ec6de09bacb6fafcf22a0f60ddc94e13065",
+      "candidate_commit": "253ff66a19350eed6ce7714491ac8ee03d098698",
+      "candidate_tree": "924ea4964ae54ef7674230fe6b40eecf0e2201c5",
+      "source_bindings": [
+        {
+          "path": "acceptance/release/v1/requirements.yaml",
+          "blob_oid": "bf197e888a3ab365e6f0ecf3d6a56cd075b29ae4"
+        },
+        {
+          "path": "acceptance/release/v1/interface-registry.yaml",
+          "blob_oid": "5f4e204f546c0cdbed6412ce3ca7a46d7d1bdbce"
+        },
+        {
+          "path": "acceptance/release/v1/sprint-board.yaml",
+          "blob_oid": "02b75a409ff1b984fc31dc2ead8aeaba3300f04f"
+        }
+      ],
+      "evidence_refs": [],
+      "evidence_bindings": [],
+      "change_reason": null,
+      "issued_at": "2026-09-02T11:38:56.0353036Z",
+      "receipt_digest": "dab83e905df2ea2b5136c36d985142ee3bf3eaefba8af282a7396de5cb850e15"
     }
   ],
   "deliverable_receipts": [

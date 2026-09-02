@@ -18,7 +18,7 @@
       "evidence_refs": [],
       "input_digest": "ab3dae8b0f71e89d7a879213b28bce3fb8cac65c88a8223538b2be4b163aec81",
       "blockers": [],
-      "updated_at": "2026-09-01T00:00:00Z"
+      "updated_at": "2026-09-02T11:38:55.9827053Z"
     },
     {
       "goal_id": "GOAL-PI-1",
@@ -1411,7 +1411,7 @@
       "evidence_refs": [],
       "input_digest": "d89cedd9076714207c1c0d06e5a18ec6de09bacb6fafcf22a0f60ddc94e13065",
       "blockers": [],
-      "updated_at": "2026-09-01T00:00:00Z"
+      "updated_at": "2026-09-02T11:38:56.0323090Z"
     },
     {
       "goal_id": "GOAL-SPRINT-2.2",

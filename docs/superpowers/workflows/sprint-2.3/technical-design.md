@@ -9,12 +9,20 @@
 - [Requirement Traceability Matrix](../../../../acceptance/release/v1/requirements.yaml)
 - [Interface Registry](../../../../acceptance/release/v1/interface-registry.yaml)
 - [Ownership Matrix](../../../../acceptance/release/v1/ownership-matrix.yaml)
+- [Migration Chain](../../../../acceptance/release/v1/migration-chain.yaml)
+- [Sprint Board](../../../../acceptance/release/v1/sprint-board.yaml)
 
 ## Authoritative objects and lifecycle
 
 - `MarketplaceEntry`, `PluginConnector`；`tenant_id` 与 dual-subject 信息是执行边界；
 - 状态字段包含 `status`（`created`/`active`/`failed`/`retired`）；
 - 写路径必须带 `Idempotency-Key`，服务端执行租户过滤和乐观状态检查。
+
+## Schema and migration ownership
+
+- 本 sprint 不新增数据库字段或运行态 DDL，沿用既有控制面治理模型。
+- 若该 Sprint 引入持久化对象，迁移归属必须通过 `ownership-matrix.yaml` 与 `migration-chain.yaml` 明确 owner_story、前后依赖与回滚边界。
+- 变更路径仅允许在双拓扑下通过审批发布，不允许临时建表或 `create_all`。
 
 ## Service/API design
 
@@ -60,11 +68,17 @@
 - 监控日志保留 module/collection/tenant/object_id/action；
 - 测试以 status code 与 error_code 为可验证观测信号。
 
-## Recovery / rollback
+## Recovery
 
-- 服务重启后依赖 `/api/v1/m09` 及集合列表恢复状态；
-- 以“最近一次可回退对象”为基准回退；
-- 回滚策略：恢复上一个兼容版本，保留 `tenant + idempotency` 审计不变性。
+- 服务重启后依赖 `/api/v1/m09` 与集合定义恢复可见状态；
+- 当发现授权策略错配或证据链不一致时，先冻结新写入、回退到最近一次已验证状态并触发回归验收；
+- 完成恢复后，重跑 `sprint-2.3` 的 delivery 验证与接口回归用例。
+
+## Rollback
+
+- 按发布候选回滚到前一兼容版本；
+- 保留租户与幂等审计链条不变，禁用不完整回滚；
+- 回滚后执行快速回归（API 状态码、授权矩阵、前端探针）并出具失败恢复证据。
 
 ## Security notes
 
