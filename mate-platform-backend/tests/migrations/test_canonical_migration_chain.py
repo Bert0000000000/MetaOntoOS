@@ -1,0 +1,182 @@
+"""Contract tests for the Sprint 0.2 canonical migration bootstrap."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+BACKEND_ROOT = PROJECT_ROOT / "mate-platform-backend"
+PACKAGE_ROOT = BACKEND_ROOT / "packages" / "mate-tech-db" / "src"
+sys.path.insert(0, str(PACKAGE_ROOT))
+
+from mate_tech_db.migration_contracts import (  # noqa: E402
+    FOUNDATION_DOWN_REVISION,
+    FOUNDATION_OBJECTS,
+    FOUNDATION_REVISION,
+)
+
+
+EXPECTED_FOUNDATION_OBJECTS = (
+    "platform_tenants",
+    "platform_subjects",
+    "policy_watermarks",
+    "audit_events",
+    "outbox_events",
+    "migration_receipts",
+)
+VALIDATOR = PROJECT_ROOT / "scripts" / "validate-migration-chain.ps1"
+CANONICAL_CHAIN = PROJECT_ROOT / "acceptance" / "release" / "v1" / "migration-chain.yaml"
+
+
+def run_validator(chain: Path, project_root: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [
+            "pwsh",
+            "-NoProfile",
+            "-File",
+            str(VALIDATOR),
+            "-Chain",
+            str(chain),
+            "-ProjectRoot",
+            str(project_root),
+        ],
+        check=False,
+        text=True,
+        capture_output=True,
+        env={**os.environ, "NO_COLOR": "1"},
+    )
+
+
+def copy_chain_fixture(tmp_path: Path) -> tuple[Path, dict[str, object]]:
+    fixture = tmp_path / "migration-chain.json"
+    chain = json.loads(CANONICAL_CHAIN.read_text(encoding="utf-8"))
+    fixture.write_text(json.dumps(chain), encoding="utf-8")
+    return fixture, chain
+
+
+def write_chain(chain_path: Path, chain: dict[str, object]) -> None:
+    chain_path.write_text(json.dumps(chain), encoding="utf-8")
+
+
+def assert_failure(result: subprocess.CompletedProcess[str], code: str) -> None:
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert result.stdout.strip().splitlines() == [code]
+
+
+def test_foundation_contract_matches_the_canonical_registry() -> None:
+    """A changed revision name, base link, or foundation table breaks the bootstrap."""
+    assert FOUNDATION_REVISION == "0001_platform_foundation"
+    assert FOUNDATION_DOWN_REVISION == "base"
+    assert FOUNDATION_OBJECTS == EXPECTED_FOUNDATION_OBJECTS
+
+
+def test_canonical_chain_and_its_foundation_source_are_valid() -> None:
+    """A missing or mismatched 0001 source must not validate against the registry."""
+    result = run_validator(CANONICAL_CHAIN, PROJECT_ROOT)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.strip() == "MIGRATION_CHAIN_VALID"
+
+
+def test_validator_rejects_a_second_head(tmp_path: Path) -> None:
+    """A disconnected second migration head breaks deterministic upgrades."""
+    chain_path, chain = copy_chain_fixture(tmp_path)
+    migrations = chain["migrations"]
+    assert isinstance(migrations, list)
+    migrations[-1]["down_revision"] = "base"
+    write_chain(chain_path, chain)
+    assert_failure(run_validator(chain_path, PROJECT_ROOT), "MIGRATION_CHAIN_SECOND_HEAD")
+
+
+def test_validator_rejects_an_unknown_down_revision(tmp_path: Path) -> None:
+    """A migration cannot reference a predecessor absent from the registry."""
+    chain_path, chain = copy_chain_fixture(tmp_path)
+    migrations = chain["migrations"]
+    assert isinstance(migrations, list)
+    migrations[1]["down_revision"] = "0099_unknown_revision"
+    write_chain(chain_path, chain)
+    assert_failure(run_validator(chain_path, PROJECT_ROOT), "MIGRATION_CHAIN_UNKNOWN_DOWN_REVISION")
+
+
+def test_validator_rejects_pi_order_inversion(tmp_path: Path) -> None:
+    """A migration cannot activate before the PI that introduces it."""
+    chain_path, chain = copy_chain_fixture(tmp_path)
+    migrations = chain["migrations"]
+    assert isinstance(migrations, list)
+    migrations[1]["introduced_pi"] = "PI-2"
+    migrations[1]["feature_activation_pi"] = "PI-1"
+    write_chain(chain_path, chain)
+    assert_failure(run_validator(chain_path, PROJECT_ROOT), "MIGRATION_CHAIN_PI_ORDER_INVALID")
+
+
+def test_validator_rejects_missing_foundation_owned_object(tmp_path: Path) -> None:
+    """The registry must enumerate every Task 2 foundation table."""
+    chain_path, chain = copy_chain_fixture(tmp_path)
+    migrations = chain["migrations"]
+    assert isinstance(migrations, list)
+    migrations[0]["owned_objects"].remove("table:outbox_events")
+    write_chain(chain_path, chain)
+    assert_failure(run_validator(chain_path, PROJECT_ROOT), "MIGRATION_CHAIN_FOUNDATION_OBJECTS_INVALID")
+
+
+def test_validator_rejects_foundation_revision_source_mismatch(tmp_path: Path) -> None:
+    """The checked-in Alembic revision metadata must agree with the registry."""
+    fixture_root = tmp_path / "project"
+    source = fixture_root / "mate-platform-backend" / "alembic" / "versions"
+    source.mkdir(parents=True)
+    shutil.copyfile(
+        BACKEND_ROOT / "alembic" / "versions" / "0001_platform_foundation.py",
+        source / "0001_platform_foundation.py",
+    )
+    revision_source = source / "0001_platform_foundation.py"
+    revision_source.write_text(
+        revision_source.read_text(encoding="utf-8").replace(
+            'revision = "0001_platform_foundation"', 'revision = "0001_wrong"'
+        ),
+        encoding="utf-8",
+    )
+    assert_failure(
+        run_validator(CANONICAL_CHAIN, fixture_root),
+        "MIGRATION_CHAIN_REVISION_SOURCE_MISMATCH",
+    )
+
+
+def test_validator_rejects_runtime_create_all_in_application_source(tmp_path: Path) -> None:
+    """Runtime application code must never obtain a DDL creation path."""
+    fixture_root = tmp_path / "project"
+    application_source = fixture_root / "mate-platform-backend" / "packages" / "example.py"
+    application_source.parent.mkdir(parents=True)
+    application_source.write_text("metadata.create_all(engine)\n", encoding="utf-8")
+    source = fixture_root / "mate-platform-backend" / "alembic" / "versions"
+    source.mkdir(parents=True)
+    shutil.copyfile(
+        BACKEND_ROOT / "alembic" / "versions" / "0001_platform_foundation.py",
+        source / "0001_platform_foundation.py",
+    )
+    assert_failure(
+        run_validator(CANONICAL_CHAIN, fixture_root),
+        "MIGRATION_CHAIN_RUNTIME_DDL_PROHIBITED",
+    )
+
+
+def test_validator_rejects_runtime_create_all_outside_the_package_root(tmp_path: Path) -> None:
+    """The DDL ban covers every application source path, not only packages."""
+    fixture_root = tmp_path / "project"
+    backend_root = fixture_root / "mate-platform-backend"
+    backend_root.mkdir(parents=True)
+    (backend_root / "application.py").write_text("Base.metadata.create_all(engine)\n", encoding="utf-8")
+    source = backend_root / "alembic" / "versions"
+    source.mkdir(parents=True)
+    shutil.copyfile(
+        BACKEND_ROOT / "alembic" / "versions" / "0001_platform_foundation.py",
+        source / "0001_platform_foundation.py",
+    )
+    assert_failure(
+        run_validator(CANONICAL_CHAIN, fixture_root),
+        "MIGRATION_CHAIN_RUNTIME_DDL_PROHIBITED",
+    )
