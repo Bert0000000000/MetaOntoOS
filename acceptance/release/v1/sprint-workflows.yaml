@@ -82,9 +82,9 @@
       "stages": {
         "PRD": "ACTIVE",
         "TECHNICAL_DESIGN": "ACTIVE",
-        "IMPLEMENTATION": "ACTIVE",
-        "TEST": "ACTIVE",
-        "LOCAL_DEPLOYMENT": "ACTIVE",
+        "IMPLEMENTATION": "COMPLETED",
+        "TEST": "COMPLETED",
+        "LOCAL_DEPLOYMENT": "COMPLETED",
         "VALIDATION": "PLANNED",
         "EVIDENCE_PACKAGE": "PLANNED"
       },
