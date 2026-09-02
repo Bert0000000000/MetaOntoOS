@@ -990,7 +990,7 @@
       "parent_goal_id": "GOAL-PI-1",
       "pi_id": "PI-1",
       "sprint_id": "SPRINT-1.1",
-      "status": "ACTIVE",
+      "status": "DELIVERABLE",
       "dependency_goal_ids": [],
       "requirement_ids": [
         "REQ-M01-USERPROFILE-CREATE",
@@ -1138,10 +1138,22 @@
         "IF-UI-M12-WORKBENCH",
         "IF-UI-M13-WORKBENCH"
       ],
-      "evidence_refs": [],
+      "evidence_refs": [
+        "acceptance/release/v1/evidence/audit.json",
+        "acceptance/release/v1/evidence/contract.json",
+        "acceptance/release/v1/evidence/deployment.json",
+        "acceptance/release/v1/evidence/e2e.json",
+        "acceptance/release/v1/evidence/gate.json",
+        "acceptance/release/v1/evidence/integration.json",
+        "acceptance/release/v1/evidence/observability.json",
+        "acceptance/release/v1/evidence/recovery.json",
+        "acceptance/release/v1/evidence/rollback.json",
+        "acceptance/release/v1/evidence/security.json",
+        "acceptance/release/v1/evidence/unit.json"
+      ],
       "input_digest": "89505bcab872d4a61fc34b4c3eb51d94ce54b1fd2fbb57a3e20a9486312ef257",
       "blockers": [],
-      "updated_at": "2026-09-02T07:46:39.2280812Z"
+      "updated_at": "2026-09-02T08:15:49.7272248Z"
     },
     {
       "goal_id": "GOAL-SPRINT-1.2",
