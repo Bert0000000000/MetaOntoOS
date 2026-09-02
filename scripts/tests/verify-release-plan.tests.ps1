@@ -495,6 +495,59 @@ function Assert-HasFailure {
     }
 }
 
+function Assert-HasNoFailure {
+    param(
+        [Parameter(Mandatory)] [string] $Name,
+        [Parameter(Mandatory)] [scriptblock] $Mutate
+    )
+
+    $root = New-ValidFixture
+    try {
+        & $Mutate $root
+        $result = Test-ReleasePlan -ProjectRoot $root
+        if ($result.Status -ne "PASSED" -or @($result.Failures).Count -ne 0) {
+            throw "ASSERTION_FAILED: $Name expected=PASSED actual=$($result.Failures | ConvertTo-Json -Compress)"
+        }
+        $script:assertions++
+    }
+    finally {
+        Remove-Item -LiteralPath $root -Recurse -Force
+    }
+}
+
+function Initialize-TrackedSprint01WorkflowDocuments {
+    param([Parameter(Mandatory)] [string] $Root)
+
+    & git -C $Root init --quiet
+    & git -C $Root config user.email "fixture@example.invalid"
+    & git -C $Root config user.name "Fixture"
+    & git -C $Root add -- docs/superpowers/workflows/sprint-0.1
+    & git -C $Root commit --quiet -m "track current Sprint workflow documents"
+}
+
+function Assert-HasTrackedWorkflowDocumentFailure {
+    param(
+        [Parameter(Mandatory)] [string] $Name,
+        [Parameter(Mandatory)] [string] $Expected,
+        [Parameter(Mandatory)] [scriptblock] $Mutate
+    )
+
+    $root = New-ValidFixture
+    try {
+        Initialize-TrackedSprint01WorkflowDocuments -Root $root
+        & $Mutate $root
+        $result = Test-ReleasePlan -ProjectRoot $root
+        $codes = @($result.Failures | ForEach-Object Code)
+        if ($codes -notcontains $Expected) {
+            throw "ASSERTION_FAILED: $Name expected=$Expected actual=$($codes -join ',')"
+        }
+        $script:assertions++
+    }
+    finally {
+        Remove-Item -LiteralPath $root -Recurse -Force
+    }
+}
+
 function Assert-ReleaseSchemaFailure {
     param(
         [Parameter(Mandatory)] [string] $Name,
@@ -667,6 +720,14 @@ Assert-HasFailure -Name "PRD document must carry its workflow identifiers" -Expe
     $path = Join-Path $root "docs/superpowers/workflows/sprint-0.1/prd.md"
     (Get-Content -LiteralPath $path -Raw).Replace("- Goal ID: GOAL-SPRINT-0.1", "- Goal ID: GOAL-SPRINT-9.9") | Set-Content -LiteralPath $path -Encoding utf8
 }
+Assert-HasTrackedWorkflowDocumentFailure -Name "tracked current PRD document cannot disappear while planned" -Expected "SPRINT_WORKFLOW_PRD_DOCUMENT_MISSING" -Mutate {
+    param($root)
+    Remove-Item -LiteralPath (Join-Path $root "docs/superpowers/workflows/sprint-0.1/prd.md")
+}
+Assert-HasNoFailure -Name "untracked future planned PRD document may remain absent" -Mutate {
+    param($root)
+    Remove-Item -LiteralPath (Join-Path $root "docs/superpowers/workflows/sprint-0.2/prd.md")
+}
 Assert-HasFailure -Name "PRD document must link the registered authorities" -Expected "SPRINT_WORKFLOW_PRD_AUTHORITY_REFERENCE_MISSING" -Mutate {
     param($root)
     $path = Join-Path $root "docs/superpowers/workflows/sprint-0.1/prd.md"
@@ -676,6 +737,11 @@ Assert-HasFailure -Name "PRD document must define acceptance criteria" -Expected
     param($root)
     $path = Join-Path $root "docs/superpowers/workflows/sprint-0.1/prd.md"
     (Get-Content -LiteralPath $path -Raw).Replace("## Acceptance criteria", "## Verification notes") | Set-Content -LiteralPath $path -Encoding utf8
+}
+Assert-HasFailure -Name "PRD acceptance criteria cannot be empty" -Expected "SPRINT_WORKFLOW_PRD_ACCEPTANCE_CRITERIA_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/workflows/sprint-0.1/prd.md"
+    (Get-Content -LiteralPath $path -Raw).Replace("fixture acceptance criterion", "") | Set-Content -LiteralPath $path -Encoding utf8
 }
 Assert-HasFailure -Name "technical design must carry its workflow identifiers" -Expected "SPRINT_WORKFLOW_DESIGN_DOCUMENT_IDENTIFIER_INVALID" -Mutate {
     param($root)
@@ -692,10 +758,20 @@ Assert-HasFailure -Name "technical design must define failure behavior" -Expecte
     $path = Join-Path $root "docs/superpowers/workflows/sprint-0.1/technical-design.md"
     (Get-Content -LiteralPath $path -Raw).Replace("## Failure behavior", "## Failure notes") | Set-Content -LiteralPath $path -Encoding utf8
 }
+Assert-HasFailure -Name "technical design failure behavior cannot be empty" -Expected "SPRINT_WORKFLOW_DESIGN_FAILURE_BEHAVIOR_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/workflows/sprint-0.1/technical-design.md"
+    (Get-Content -LiteralPath $path -Raw).Replace("fail closed", "") | Set-Content -LiteralPath $path -Encoding utf8
+}
 Assert-HasFailure -Name "technical design must define recovery and rollback" -Expected "SPRINT_WORKFLOW_DESIGN_RECOVERY_ROLLBACK_MISSING" -Mutate {
     param($root)
     $path = Join-Path $root "docs/superpowers/workflows/sprint-0.1/technical-design.md"
     (Get-Content -LiteralPath $path -Raw).Replace("## Rollback", "## Rollback notes") | Set-Content -LiteralPath $path -Encoding utf8
+}
+Assert-HasFailure -Name "technical design recovery cannot be empty" -Expected "SPRINT_WORKFLOW_DESIGN_RECOVERY_ROLLBACK_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/workflows/sprint-0.1/technical-design.md"
+    (Get-Content -LiteralPath $path -Raw).Replace("execute the registered recovery drill", "") | Set-Content -LiteralPath $path -Encoding utf8
 }
 Assert-ReleaseSchemaFailure -Name "workflow unknown field is rejected by the release CLI" -Mutate {
     param($root)

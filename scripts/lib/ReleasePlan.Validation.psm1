@@ -241,6 +241,31 @@ function Test-ReleasePlan {
         return $Text -cmatch ("(?m)^" + ("#" * $Level) + " " + [regex]::Escape($Heading) + "\s*$")
     }
 
+    function Test-MarkdownSectionHasBody {
+        param(
+            [Parameter(Mandatory)] [string] $Text,
+            [Parameter(Mandatory)] [string] $Heading
+        )
+
+        $sectionPattern = "(?ms)^## " + [regex]::Escape($Heading) + "\s*$\r?\n(?<body>.*?)(?=^## |\z)"
+        $section = [regex]::Match($Text, $sectionPattern)
+        return $section.Success -and -not [string]::IsNullOrWhiteSpace([string]$section.Groups["body"].Value)
+    }
+
+    function Test-WorkflowDocumentIsTracked {
+        param([Parameter(Mandatory)] [string] $DocumentPath)
+
+        if (-not (Test-GitRepositoryRoot -RepositoryRoot $root)) { return $false }
+        try {
+            $relativePath = [System.IO.Path]::GetRelativePath($root, $DocumentPath).Replace("\", "/")
+            & git -C $root ls-files --error-unmatch -- $relativePath *> $null
+            return $LASTEXITCODE -eq 0
+        }
+        catch {
+            return $false
+        }
+    }
+
     function Test-WorkflowDocumentIdentity {
         param(
             [Parameter(Mandatory)] [string] $Text,
@@ -562,7 +587,7 @@ function Test-ReleasePlan {
         if (-not [string]::IsNullOrWhiteSpace([string]$workflow.prd_ref) -and $null -eq $prdPath) {
             Add-ValidationFailure "SPRINT_WORKFLOW_PRD_REFERENCE_INVALID" "${sprintId}:$([string]$workflow.prd_ref)"
         }
-        elseif ($null -ne $prdPath -and -not (Test-Path -LiteralPath $prdPath -PathType Leaf) -and $prdStage -cne "PLANNED") {
+        elseif ($null -ne $prdPath -and -not (Test-Path -LiteralPath $prdPath -PathType Leaf) -and ($prdStage -cne "PLANNED" -or (Test-WorkflowDocumentIsTracked -DocumentPath $prdPath))) {
             Add-ValidationFailure "SPRINT_WORKFLOW_PRD_DOCUMENT_MISSING" "${sprintId}:$([string]$workflow.prd_ref)"
         }
         elseif ($null -ne $prdPath -and (Test-Path -LiteralPath $prdPath -PathType Leaf)) {
@@ -580,7 +605,7 @@ function Test-ReleasePlan {
                 Add-ValidationFailure "SPRINT_WORKFLOW_PRD_AUTHORITY_REFERENCE_MISSING" $sprintId
             }
             foreach ($section in @("Users", "Business scenario", "Outcome", "In scope", "Non-goals", "Requirements and authority references", "Success metrics", "Acceptance criteria", "Risks", "Dependencies")) {
-                if (-not (Test-MarkdownHeading -Text $prdText -Heading $section)) {
+                if (-not (Test-MarkdownSectionHasBody -Text $prdText -Heading $section)) {
                     $code = if ($section -ceq "Acceptance criteria") { "SPRINT_WORKFLOW_PRD_ACCEPTANCE_CRITERIA_MISSING" } else { "SPRINT_WORKFLOW_PRD_SECTION_MISSING" }
                     Add-ValidationFailure $code "${sprintId}:$section"
                 }
@@ -592,7 +617,7 @@ function Test-ReleasePlan {
         if (-not [string]::IsNullOrWhiteSpace([string]$workflow.design_ref) -and $null -eq $designPath) {
             Add-ValidationFailure "SPRINT_WORKFLOW_DESIGN_REFERENCE_INVALID" "${sprintId}:$([string]$workflow.design_ref)"
         }
-        elseif ($null -ne $designPath -and -not (Test-Path -LiteralPath $designPath -PathType Leaf) -and $designStage -cne "PLANNED") {
+        elseif ($null -ne $designPath -and -not (Test-Path -LiteralPath $designPath -PathType Leaf) -and ($designStage -cne "PLANNED" -or (Test-WorkflowDocumentIsTracked -DocumentPath $designPath))) {
             Add-ValidationFailure "SPRINT_WORKFLOW_DESIGN_DOCUMENT_MISSING" "${sprintId}:$([string]$workflow.design_ref)"
         }
         elseif ($null -ne $designPath -and (Test-Path -LiteralPath $designPath -PathType Leaf)) {
@@ -611,7 +636,7 @@ function Test-ReleasePlan {
                 Add-ValidationFailure "SPRINT_WORKFLOW_DESIGN_AUTHORITY_REFERENCE_MISSING" $sprintId
             }
             foreach ($section in @("Authority references", "Authoritative objects and lifecycle", "Tenant and dual-subject authorization", "Contracts and compatibility", "Schema and migration ownership", "Failure behavior", "Observability", "Recovery", "Rollback")) {
-                if (-not (Test-MarkdownHeading -Text $designText -Heading $section)) {
+                if (-not (Test-MarkdownSectionHasBody -Text $designText -Heading $section)) {
                     if ($section -ceq "Failure behavior") {
                         Add-ValidationFailure "SPRINT_WORKFLOW_DESIGN_FAILURE_BEHAVIOR_MISSING" $sprintId
                     }
