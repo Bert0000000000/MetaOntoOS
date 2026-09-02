@@ -40,6 +40,8 @@
 
 ## Gates
 
+Sprint 0.1 is a repository-workflow Enabler. Its workflow projection remains `PLANNED`, its evidence manifest is empty, and GATE-0 remains `NOT_EXERCISED`. It cannot become `DELIVERABLE` without real target-environment validation, independent evidence, recovery/rollback results, current Gate satisfaction, and required human approvals.
+
 - GATE-0 聚合安全、契约、集成、业务 E2E、恢复和回退证据。
 - FAILED 与 NOT_EXERCISED 均不满足退出；输入变化或证据过期会使 Gate 失效。
 

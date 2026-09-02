@@ -73,3 +73,14 @@ The historical first-release planning freeze is preserved at Git commit `83f982c
 - [Source migration manifest](migration/2026-09-01-source-manifest.md)
 
 Current runtime and release status is determined by executable acceptance evidence, never by this index.
+
+## Sprint workflow validation
+
+Validate the Sprint Workflow projection, its document links, CI contract and explicit blocked external evidence with:
+
+```powershell
+pwsh -NoProfile -File scripts/verify-release-plan.ps1
+pwsh -NoProfile -File scripts/verify-sprint-gates.ps1
+```
+
+These checks do not create delivery evidence or change any Goal. Sprint 0.1 remains `PLANNED` while its evidence is incomplete and GATE-0 is `NOT_EXERCISED`.

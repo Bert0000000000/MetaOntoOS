@@ -1,11 +1,17 @@
 [CmdletBinding()]
 param(
     [switch] $FreezeRequested,
-    [switch] $WriteReceipt
+    [switch] $WriteReceipt,
+    [string] $ProjectRoot
 )
 
 $ErrorActionPreference = "Stop"
-$projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+if ([string]::IsNullOrWhiteSpace($ProjectRoot)) {
+    $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+}
+else {
+    $projectRoot = (Resolve-Path -LiteralPath $ProjectRoot).Path
+}
 Import-Module (Join-Path $PSScriptRoot "lib/ReleasePlan.Validation.psm1") -Force
 
 $releaseRoot = Join-Path $projectRoot "acceptance/release/v1"
@@ -38,15 +44,37 @@ foreach ($registryName in @(
     }
 }
 
+$closureFailures = [System.Collections.Generic.List[object]]::new()
+function Add-ClosureFailure { param([string] $Code, [string] $Detail) $closureFailures.Add([pscustomobject]@{ Code = $Code; Detail = $Detail }) }
+$ciPath = Join-Path $projectRoot ".github/workflows/sprint-workflow-validation.yml"
+if (-not (Test-Path -LiteralPath $ciPath -PathType Leaf)) {
+    Add-ClosureFailure "SPRINT_WORKFLOW_CI_MISSING" $ciPath
+}
+else {
+    $ciText = Get-Content -LiteralPath $ciPath -Raw
+    foreach ($requiredCommand in @("scripts/tests/verify-release-plan.tests.ps1", "scripts/tests/verify-delivery-goals.tests.ps1", "scripts/tests/verify-sprint-gates.tests.ps1", "scripts/verify-release-plan.ps1", "scripts/verify-sprint-gates.ps1", "scripts/verify-repository-baseline.ps1")) {
+        if ($ciText -notmatch [regex]::Escape($requiredCommand)) { Add-ClosureFailure "SPRINT_WORKFLOW_CI_INVALID" $requiredCommand }
+    }
+}
+$workflowRoot = Join-Path $projectRoot "docs/superpowers/workflows/sprint-0.1"
+foreach ($documentName in @("prd.md", "technical-design.md")) {
+    if (-not (Test-Path -LiteralPath (Join-Path $workflowRoot $documentName) -PathType Leaf)) { Add-ClosureFailure "SPRINT_WORKFLOW_DOCUMENT_MISSING" $documentName }
+}
+$sprintDocumentPath = Join-Path $projectRoot "docs/superpowers/iterations/sprints/sprint-0.1.md"
+if (-not (Test-Path -LiteralPath $sprintDocumentPath -PathType Leaf) -or (Get-Content -LiteralPath $sprintDocumentPath -Raw) -notmatch "(?ms)^## Workflow current state.*?- DRI/approval handoff:.*?- Blocked external evidence:") {
+    Add-ClosureFailure "SPRINT_WORKFLOW_HANDOFF_MISSING" "SPRINT-0.1"
+}
+
 $result = Test-ReleasePlan -ProjectRoot $projectRoot -FreezeRequested:$FreezeRequested
 if ($WriteReceipt) {
     $receiptPath = Join-Path $projectRoot "acceptance/release/v1/coverage-validation.json"
     $result | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $receiptPath -Encoding utf8
 }
 
-if ($result.Status -ne "PASSED") {
-    Write-Host "RELEASE_PLAN_VALIDATION_FAILED failures=$(@($result.Failures).Count)"
-    foreach ($failure in @($result.Failures)) {
+if ($result.Status -ne "PASSED" -or $closureFailures.Count -gt 0) {
+    $allFailures = @($result.Failures) + @($closureFailures)
+    Write-Host "RELEASE_PLAN_VALIDATION_FAILED failures=$($allFailures.Count)"
+    foreach ($failure in $allFailures) {
         Write-Host " - $($failure.Code): $($failure.Detail)"
     }
     exit 1

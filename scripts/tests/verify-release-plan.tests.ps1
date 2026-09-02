@@ -1012,4 +1012,51 @@ if ($currentDraftCodes -contains "FREEZE_SUPERSESSION_INVALID") {
 }
 $script:assertions++
 
+function Assert-SprintWorkflowClosureFailure {
+    param(
+        [Parameter(Mandatory)] [string] $Name,
+        [Parameter(Mandatory)] [string] $Expected,
+        [Parameter(Mandatory)] [scriptblock] $Mutate
+    )
+
+    $root = Join-Path ([System.IO.Path]::GetTempPath()) ("metaplatform-sprint-closure-" + [guid]::NewGuid().ToString("N"))
+    try {
+        New-Item -ItemType Directory -Path $root -Force | Out-Null
+        foreach ($sourceName in @("acceptance", "docs", "infra", "scripts", ".github")) {
+            $sourcePath = Join-Path $projectRoot $sourceName
+            if (Test-Path -LiteralPath $sourcePath) {
+                Copy-Item -LiteralPath $sourcePath -Destination (Join-Path $root $sourceName) -Recurse -Force
+            }
+        }
+        Copy-Item -LiteralPath (Join-Path $projectRoot "AGENTS.md") -Destination (Join-Path $root "AGENTS.md")
+        & $Mutate $root
+        $output = @(& pwsh -NoProfile -File (Join-Path $root "scripts/verify-release-plan.ps1") -ProjectRoot $root 2>&1)
+        if ($LASTEXITCODE -eq 0 -or ([string]::Join("`n", $output) -notmatch [regex]::Escape($Expected))) {
+            throw "ASSERTION_FAILED: $Name expected=$Expected actual=$($output -join ' | ')"
+        }
+        $script:assertions++
+    }
+    finally {
+        Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
+Assert-SprintWorkflowClosureFailure -Name "missing Sprint workflow CI" -Expected "SPRINT_WORKFLOW_CI_MISSING" -Mutate {
+    param($root)
+    Remove-Item -LiteralPath (Join-Path $root ".github/workflows/sprint-workflow-validation.yml") -ErrorAction SilentlyContinue
+}
+
+Assert-SprintWorkflowClosureFailure -Name "missing declared Sprint PRD" -Expected "SPRINT_WORKFLOW_DOCUMENT_MISSING" -Mutate {
+    param($root)
+    Remove-Item -LiteralPath (Join-Path $root "docs/superpowers/workflows/sprint-0.1/prd.md")
+}
+
+Assert-SprintWorkflowClosureFailure -Name "missing DRI and approval handoff" -Expected "SPRINT_WORKFLOW_HANDOFF_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/iterations/sprints/sprint-0.1.md"
+    $text = Get-Content -LiteralPath $path -Raw
+    $text = $text -replace '(?ms)^## Workflow current state.*?(?=^## |\z)', ''
+    Set-Content -LiteralPath $path -Value $text -Encoding utf8
+}
+
 Write-Host "RELEASE_PLAN_VALIDATION_TESTS_PASS assertions=$script:assertions"

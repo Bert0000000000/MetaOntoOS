@@ -91,6 +91,14 @@ real integrated target-environment demonstration
 - 未完成 Requirement 回到 Backlog，记录原因、风险、依赖、目标 Sprint 和批准的 Registry/Board 变更。
 - 强制首发范围只能在 PI-1～PI-6 内显式重排，不能变成首发后、可选或永久未执行。
 
+## Workflow current state
+
+- Workflow stages: PRD, TECHNICAL_DESIGN, IMPLEMENTATION, TEST, LOCAL_DEPLOYMENT, VALIDATION and EVIDENCE_PACKAGE are all `PLANNED` in the registered Sprint Workflow projection.
+- Current evidence state: `PLANNED`; the evidence manifest is empty and GATE-0 is `NOT_EXERCISED`.
+- DRI/approval handoff: `cross-functional-delivery-lead` must hand the same candidate and immutable evidence package to `product-and-architecture-owner`; no approval is recorded by this repository workflow.
+- Blocked external evidence: real target-environment validation, independent evidence classes, recovery/rollback execution, current Gate satisfaction and the required human approval remain external and are not represented as passed here.
+- Invalidation: source authority drift, expired or revoked evidence, candidate/Digest drift, failed recovery/rollback, or a failed Gate invalidates readiness.
+
 ## Delivery goal
 
 - Goal ID: GOAL-SPRINT-0.1
