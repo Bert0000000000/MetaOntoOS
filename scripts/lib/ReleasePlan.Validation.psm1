@@ -199,6 +199,8 @@ function Test-ReleasePlan {
     $root = (Resolve-Path -LiteralPath $ProjectRoot).Path
     $releaseRoot = Join-Path $root "acceptance/release/v1"
     $failures = [System.Collections.Generic.List[object]]::new()
+    $workflowPath = Join-Path $releaseRoot "sprint-workflows.yaml"
+    $workflowSchemaPath = Join-Path $releaseRoot "sprint-workflows.schema.json"
 
     function Add-ValidationFailure {
         param([string] $Code, [string] $Detail)
@@ -223,6 +225,11 @@ function Test-ReleasePlan {
             Add-ValidationFailure "RELEASE_REGISTRY_MISSING" $name
         }
     }
+    foreach ($workflowContractPath in @($workflowPath, $workflowSchemaPath)) {
+        if (-not (Test-Path -LiteralPath $workflowContractPath -PathType Leaf)) {
+            Add-ValidationFailure "SPRINT_WORKFLOW_CONTRACT_MISSING" ([System.IO.Path]::GetFileName($workflowContractPath))
+        }
+    }
 
     if ($failures.Count -gt 0) {
         return [pscustomobject]@{
@@ -243,6 +250,7 @@ function Test-ReleasePlan {
         $designDocument = Read-PlanningDocument $registryPaths["design-traceability.yaml"]
         $goalModeChangeDocument = Read-PlanningDocument $registryPaths["goal-mode-change.yaml"]
         $freezeDocument = Read-PlanningDocument $registryPaths["coverage-freeze.yaml"]
+        $workflowDocument = Read-PlanningDocument $workflowPath
     }
 
     catch {
@@ -387,6 +395,80 @@ function Test-ReleasePlan {
 
     $sprintIds = @($boardDocument.sprints | ForEach-Object id)
     $interfaceIds = @($interfaceDocument.interfaces | ForEach-Object id)
+    $workflows = @()
+    if ($workflowDocument.PSObject.Properties.Name -notcontains "schema_version" -or $workflowDocument.schema_version -cne "1.0" -or
+        $workflowDocument.PSObject.Properties.Name -notcontains "workflows") {
+        Add-ValidationFailure "SPRINT_WORKFLOW_DOCUMENT_INVALID" "schema_version or workflows is missing"
+    }
+    else {
+        $workflows = @($workflowDocument.workflows)
+    }
+    $workflowsBySprint = @{}
+    foreach ($workflow in $workflows) {
+        $workflowProperties = @($workflow.PSObject.Properties.Name)
+        if ($workflowProperties -notcontains "sprint_id" -or [string]::IsNullOrWhiteSpace([string]$workflow.sprint_id)) {
+            Add-ValidationFailure "SPRINT_WORKFLOW_UNKNOWN_SPRINT" "workflow.sprint_id is missing"
+            continue
+        }
+        $workflowSprintId = [string]$workflow.sprint_id
+        if ($sprintIds -cnotcontains $workflowSprintId) {
+            Add-ValidationFailure "SPRINT_WORKFLOW_UNKNOWN_SPRINT" $workflowSprintId
+            continue
+        }
+        if (-not $workflowsBySprint.ContainsKey($workflowSprintId)) {
+            $workflowsBySprint[$workflowSprintId] = [System.Collections.Generic.List[object]]::new()
+        }
+        $workflowsBySprint[$workflowSprintId].Add($workflow)
+    }
+    foreach ($sprint in @($boardDocument.sprints)) {
+        $sprintId = [string]$sprint.id
+        $matchingWorkflows = [System.Collections.Generic.List[object]]::new()
+        if ($workflowsBySprint.ContainsKey($sprintId)) {
+            foreach ($matchingWorkflow in @($workflowsBySprint[$sprintId])) {
+                $matchingWorkflows.Add($matchingWorkflow)
+            }
+        }
+        if ($matchingWorkflows.Count -eq 0) {
+            Add-ValidationFailure "SPRINT_WORKFLOW_MISSING" $sprintId
+            continue
+        }
+        if ($matchingWorkflows.Count -ne 1) {
+            Add-ValidationFailure "SPRINT_WORKFLOW_DUPLICATE" "${sprintId}:count=$($matchingWorkflows.Count)"
+            continue
+        }
+        $workflow = $matchingWorkflows[0]
+        $workflowProperties = @($workflow.PSObject.Properties.Name)
+        if ($workflowProperties -notcontains "goal_id" -or $workflow.goal_id -cne "GOAL-$sprintId") {
+            Add-ValidationFailure "SPRINT_WORKFLOW_GOAL_MISMATCH" "${sprintId}:$([string]$workflow.goal_id)"
+        }
+        if ($workflowProperties -notcontains "prd_ref" -or [string]::IsNullOrWhiteSpace([string]$workflow.prd_ref)) {
+            Add-ValidationFailure "SPRINT_WORKFLOW_PRD_REFERENCE_MISSING" $sprintId
+        }
+        if ($workflowProperties -notcontains "design_ref" -or [string]::IsNullOrWhiteSpace([string]$workflow.design_ref)) {
+            Add-ValidationFailure "SPRINT_WORKFLOW_DESIGN_REFERENCE_MISSING" $sprintId
+        }
+        if ($workflowProperties -notcontains "story_dri" -or $workflow.story_dri -cne $sprint.dri_role) {
+            Add-ValidationFailure "SPRINT_WORKFLOW_DRI_MISMATCH" "${sprintId}:$([string]$workflow.story_dri)"
+        }
+        if ($workflowProperties -notcontains "gate_id" -or $workflow.gate_id -cne $sprint.gate) {
+            Add-ValidationFailure "SPRINT_WORKFLOW_GATE_MISMATCH" "${sprintId}:$([string]$workflow.gate_id)"
+        }
+        if ($workflowProperties -notcontains "evidence_manifest_ref" -or [string]::IsNullOrWhiteSpace([string]$workflow.evidence_manifest_ref)) {
+            Add-ValidationFailure "SPRINT_WORKFLOW_EVIDENCE_MANIFEST_REFERENCE_MISSING" $sprintId
+        }
+        $requiredWorkflowStages = @("PRD", "TECHNICAL_DESIGN", "IMPLEMENTATION", "TEST", "LOCAL_DEPLOYMENT", "VALIDATION", "EVIDENCE_PACKAGE")
+        if ($workflowProperties -notcontains "stages" -or $null -eq $workflow.stages) {
+            Add-ValidationFailure "SPRINT_WORKFLOW_STAGES_INVALID" $sprintId
+        }
+        else {
+            $stageProperties = @($workflow.stages.PSObject.Properties.Name)
+            foreach ($stage in $requiredWorkflowStages) {
+                if ($stageProperties -cnotcontains $stage) {
+                    Add-ValidationFailure "SPRINT_WORKFLOW_STAGES_INVALID" "${sprintId}:$stage"
+                }
+            }
+        }
+    }
     $requiredRequirementProperties = @(
         "module", "object", "operation", "surfaces", "pi", "sprint", "story",
         "test_evidence", "gate", "recovery", "rollback", "approver_role"

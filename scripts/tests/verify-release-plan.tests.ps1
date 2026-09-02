@@ -245,6 +245,33 @@ function New-ValidFixture {
     })
     New-DeliveryGoalBoard -ProjectRoot $root -OutputPath (Join-Path $releaseRoot "delivery-goals.yaml") | Out-Null
 
+    $workflowRecords = foreach ($sprint in $sprints) {
+        $sprintNumber = ([string]$sprint.id).Replace("SPRINT-", "")
+        [ordered]@{
+            sprint_id = $sprint.id
+            goal_id = "GOAL-$($sprint.id)"
+            prd_ref = "docs/superpowers/workflows/sprint-$sprintNumber/prd.md"
+            design_ref = "docs/superpowers/workflows/sprint-$sprintNumber/technical-design.md"
+            story_dri = $sprint.dri_role
+            stages = [ordered]@{
+                PRD = "PLANNED"
+                TECHNICAL_DESIGN = "PLANNED"
+                IMPLEMENTATION = "PLANNED"
+                TEST = "PLANNED"
+                LOCAL_DEPLOYMENT = "PLANNED"
+                VALIDATION = "PLANNED"
+                EVIDENCE_PACKAGE = "PLANNED"
+            }
+            evidence_manifest_ref = "acceptance/release/v1/sprint-evidence-manifests.yaml"
+            gate_id = $sprint.gate
+        }
+    }
+    Write-JsonFile (Join-Path $releaseRoot "sprint-workflows.yaml") ([ordered]@{
+        schema_version = "1.0"
+        workflows = @($workflowRecords)
+    })
+    Copy-Item -LiteralPath (Join-Path $projectRoot "acceptance/release/v1/sprint-workflows.schema.json") -Destination (Join-Path $releaseRoot "sprint-workflows.schema.json")
+
     $composeRoot = Join-Path $root "infra/compose"
     New-Item -ItemType Directory -Path $composeRoot -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $projectRoot "infra/compose/unified-deploy.contract.yaml") -Destination (Join-Path $composeRoot "unified-deploy.contract.yaml")
@@ -472,6 +499,42 @@ Assert-HasFailure -Name "planned PI cannot become deliverable without evidence" 
     $path = Join-Path $root "acceptance/release/v1/delivery-goals.yaml"
     $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
     ($value.goals | Where-Object goal_id -eq "GOAL-PI-0").status = "DELIVERABLE"
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "workflow unknown Sprint and Goal pair" -Expected "SPRINT_WORKFLOW_UNKNOWN_SPRINT" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/sprint-workflows.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.workflows[0].sprint_id = "SPRINT-9.9"
+    $value.workflows[0].goal_id = "GOAL-SPRINT-9.9"
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "workflow duplicate is a second authority reference" -Expected "SPRINT_WORKFLOW_DUPLICATE" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/sprint-workflows.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.workflows += $value.workflows[0]
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "workflow missing PRD" -Expected "SPRINT_WORKFLOW_PRD_REFERENCE_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/sprint-workflows.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.workflows[0].prd_ref = ""
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "workflow missing technical design" -Expected "SPRINT_WORKFLOW_DESIGN_REFERENCE_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/sprint-workflows.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.workflows[0].design_ref = ""
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "workflow Story DRI differs from registered commitment" -Expected "SPRINT_WORKFLOW_DRI_MISMATCH" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/sprint-workflows.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.workflows[0].story_dri = "unregistered-story-owner"
     Write-JsonFile $path $value
 }
 Assert-HasFailure -Name "goal mode omitted from freeze" -Expected "FREEZE_INPUT_MISSING" -FreezeRequested -Mutate {
