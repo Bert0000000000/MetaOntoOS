@@ -100,7 +100,7 @@
       "stages": {
         "PRD": "ACTIVE",
         "TECHNICAL_DESIGN": "ACTIVE",
-        "IMPLEMENTATION": "ACTIVE",
+        "IMPLEMENTATION": "COMPLETED",
         "TEST": "COMPLETED",
         "LOCAL_DEPLOYMENT": "COMPLETED",
         "VALIDATION": "COMPLETED",

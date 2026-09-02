@@ -1,6 +1,6 @@
 # SPRINT-1.3：交付 Artifact、审批、回执和 MVP1
 
-> 状态：PLANNED；机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
+> 状态：ACTIVE；机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
 
 ## Outcome
 
