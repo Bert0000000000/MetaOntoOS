@@ -886,6 +886,22 @@ function Get-DeliveryGoalGitCandidate {
     return [pscustomobject]@{ Commit = [string]$candidateCommit; Tree = [string]$candidateTree }
 }
 
+function Get-DeliveryGoalCanonicalGitPath {
+    param([Parameter(Mandatory)] [string] $Path)
+
+    if ([string]::IsNullOrWhiteSpace($Path) -or
+        $Path -cne $Path.Trim() -or
+        [System.IO.Path]::IsPathRooted($Path) -or
+        $Path.Contains('\') -or
+        $Path.StartsWith('/') -or
+        $Path.EndsWith('/') -or
+        $Path.Contains('//') -or
+        $Path -cmatch '(^|/)\.{1,2}(/|$)') {
+        return $null
+    }
+    return $Path
+}
+
 function Get-DeliveryGoalGitBlobBinding {
     param(
         [Parameter(Mandatory)] [string] $ProjectRoot,
@@ -895,8 +911,8 @@ function Get-DeliveryGoalGitBlobBinding {
     )
 
     $global:LASTEXITCODE = 0
-    $normalizedPath = $Path.Replace('\', '/').TrimStart('.', '/')
-    if ([string]::IsNullOrWhiteSpace($normalizedPath) -or [System.IO.Path]::IsPathRooted($Path) -or $normalizedPath -match '(^|/)\.\.(/|$)') { return $null }
+    $normalizedPath = Get-DeliveryGoalCanonicalGitPath -Path $Path
+    if ($null -eq $normalizedPath) { return $null }
     try {
         & git -C $ProjectRoot cat-file -e "$CandidateCommit`:$normalizedPath" 2>$null
         if ($global:LASTEXITCODE -ne 0) { return $null }
@@ -1110,9 +1126,11 @@ function Test-DeliveryGoalCandidateBindings {
     )
 
     $global:LASTEXITCODE = 0
-    $candidateTree = @(& git -C $ProjectRoot rev-parse "$($Receipt.candidate_commit)^{tree}" 2>$null | Select-Object -First 1)[0]
+    $candidateCommit = @(& git -C $ProjectRoot rev-parse "$($Receipt.candidate_commit)^{commit}" 2>$null | Select-Object -First 1)[0]
+    if ($global:LASTEXITCODE -ne 0 -or $candidateCommit -cne $Receipt.candidate_commit) { return $false }
+    $candidateTree = @(& git -C $ProjectRoot rev-parse "$candidateCommit^{tree}" 2>$null | Select-Object -First 1)[0]
     if ($global:LASTEXITCODE -ne 0 -or $candidateTree -cne $Receipt.candidate_tree) { return $false }
-    $treeEntries = @(& git -C $ProjectRoot ls-tree -r --full-tree $Receipt.candidate_commit 2>$null)
+    $treeEntries = @(& git -C $ProjectRoot ls-tree -r --full-tree $candidateCommit 2>$null)
     if ($global:LASTEXITCODE -ne 0) { return $false }
     $blobsByPath = @{}
     foreach ($entry in $treeEntries) {
@@ -1121,7 +1139,8 @@ function Test-DeliveryGoalCandidateBindings {
         }
     }
     foreach ($binding in @($Receipt.source_bindings)) {
-        $path = ([string]$binding.path).Replace('\', '/').TrimStart('.', '/')
+        $path = Get-DeliveryGoalCanonicalGitPath -Path ([string]$binding.path)
+        if ($null -eq $path) { return $false }
         if (-not $blobsByPath.ContainsKey($path) -or $blobsByPath[$path] -cne $binding.blob_oid) { return $false }
     }
     foreach ($binding in @($Receipt.evidence_bindings)) {
@@ -1130,7 +1149,8 @@ function Test-DeliveryGoalCandidateBindings {
             continue
         }
         if ($binding.binding_type -cne "GIT_BLOB") { return $false }
-        $path = ([string]$binding.reference).Replace('\', '/').TrimStart('.', '/')
+        $path = Get-DeliveryGoalCanonicalGitPath -Path ([string]$binding.reference)
+        if ($null -eq $path) { return $false }
         if (-not $blobsByPath.ContainsKey($path) -or $blobsByPath[$path] -cne $binding.digest) { return $false }
     }
     return $true

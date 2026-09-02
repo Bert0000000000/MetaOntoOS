@@ -1240,6 +1240,53 @@ try {
 finally {
     Remove-Item -LiteralPath $validSprintEvidenceRoot -Recurse -Force
 }
+
+$candidateBindingHardeningFailures = [System.Collections.Generic.List[string]]::new()
+foreach ($case in @(
+    [pscustomobject]@{
+        Name = "tree object substituted for candidate commit"
+        Mutate = {
+            param($receipt)
+            $receipt.candidate_commit = $receipt.candidate_tree
+        }
+    },
+    [pscustomobject]@{
+        Name = "traversal source binding path"
+        Mutate = {
+            param($receipt)
+            $receipt.source_bindings[0].path = "../$($receipt.source_bindings[0].path)"
+        }
+    }
+)) {
+    $root = New-DeliveryGoalsProjectFixture
+    try {
+        $manifest = New-TestSprintEvidenceManifest -Root $root
+        $result = Invoke-TestSprintDeliverable -Root $root -Manifest $manifest
+        if (-not $result.Succeeded) { throw "ASSERTION_FAILED: $($case.Name) fixture delivery failed actual=$($result.Code)" }
+        $receiptPath = Join-Path $root "acceptance/release/v1/delivery-receipts.yaml"
+        $receipts = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
+        $receipt = @($receipts.deliverable_receipts | Where-Object goal_id -ceq $manifest.goal_id)[-1]
+        & $case.Mutate $receipt
+        $receipt.candidate_digest = Get-TestDeliveryCandidateDigest -CandidateCommit $receipt.candidate_commit -CandidateTree $receipt.candidate_tree -InputDigest $receipt.input_digest -SourceBindings $receipt.source_bindings -EvidenceBindings $receipt.evidence_bindings
+        $receipt.receipt_digest = Get-FixtureReceiptDigest -Receipt $receipt
+        $receipts | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $receiptPath -Encoding utf8
+        $validation = Test-DeliveryGoals -ProjectRoot $root -RequireDeliverable:$false
+        if (@($validation.Failures | ForEach-Object Code) -notcontains "DELIVERABLE_RECEIPT_CANDIDATE_INVALID") {
+            throw "ASSERTION_FAILED: $($case.Name) must fail closed"
+        }
+        $script:assertions++
+    }
+    catch {
+        $candidateBindingHardeningFailures.Add($_.Exception.Message)
+    }
+    finally {
+        Remove-Item -LiteralPath $root -Recurse -Force
+    }
+}
+if ($candidateBindingHardeningFailures.Count -gt 0) {
+    throw "ASSERTION_FAILED: candidate binding hardening cases:`n$($candidateBindingHardeningFailures -join "`n")"
+}
+
 if ($Task3Only) {
     Write-Host "DELIVERY_GOAL_TASK3_TESTS_PASS assertions=$script:assertions"
     exit 0
