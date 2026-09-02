@@ -272,8 +272,8 @@
       "manifest_id": "SPRINT-EVIDENCE-MANIFEST-2-1-TEST",
       "sprint_id": "SPRINT-2.1",
       "goal_id": "GOAL-SPRINT-2.1",
-      "candidate_commit": "7dbba5a09af66bc3014b3d82f9bbe72a4dd2006e",
-      "candidate_tree": "2bc79321f17484318e2872ec0a11121eda478592",
+      "candidate_commit": "b5162cf8b37b40048dea0baf2bc6031d22af0acc",
+      "candidate_tree": "052329191329dd67d8ba85f8ca646ef81e1fdb78",
       "target_environment": "test",
       "configuration_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
       "policy_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
@@ -355,7 +355,7 @@
           "decision": "PASSED"
         }
       },
-      "manifest_digest": "bf6e5c5e541cb77841d45d91c9f134c1636f8390aadc0f9491c3ba666ab015f2"
+      "manifest_digest": "056897f18c31a27f4c373f9929f75edfbbcd9f6c80c5a051abbbcd350b1a3b3f"
     },
     {
       "manifest_id": "SPRINT-EVIDENCE-MANIFEST-2-2-TEST",

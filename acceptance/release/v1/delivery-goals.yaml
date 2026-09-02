@@ -1310,7 +1310,7 @@
       "parent_goal_id": "GOAL-PI-2",
       "pi_id": "PI-2",
       "sprint_id": "SPRINT-2.1",
-      "status": "ACTIVE",
+      "status": "DELIVERABLE",
       "dependency_goal_ids": [],
       "requirement_ids": [
         "REQ-M04-APPLICATIONDEFINITION-CREATE",
@@ -1408,10 +1408,22 @@
         "IF-UI-M04-WORKBENCH",
         "IF-UI-M07-WORKBENCH"
       ],
-      "evidence_refs": [],
+      "evidence_refs": [
+        "acceptance/release/v1/evidence/sprint-2.1-audit.json",
+        "acceptance/release/v1/evidence/sprint-2.1-contract.json",
+        "acceptance/release/v1/evidence/sprint-2.1-deployment.json",
+        "acceptance/release/v1/evidence/sprint-2.1-e2e.json",
+        "acceptance/release/v1/evidence/sprint-2.1-gate.json",
+        "acceptance/release/v1/evidence/sprint-2.1-integration.json",
+        "acceptance/release/v1/evidence/sprint-2.1-observability.json",
+        "acceptance/release/v1/evidence/sprint-2.1-recovery.json",
+        "acceptance/release/v1/evidence/sprint-2.1-rollback.json",
+        "acceptance/release/v1/evidence/sprint-2.1-security.json",
+        "acceptance/release/v1/evidence/sprint-2.1-unit.json"
+      ],
       "input_digest": "d89cedd9076714207c1c0d06e5a18ec6de09bacb6fafcf22a0f60ddc94e13065",
       "blockers": [],
-      "updated_at": "2026-09-02T11:38:56.0323090Z"
+      "updated_at": "2026-09-02T11:52:45.1364804Z"
     },
     {
       "goal_id": "GOAL-SPRINT-2.2",
