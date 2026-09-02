@@ -1232,7 +1232,7 @@
       "parent_goal_id": "GOAL-PI-1",
       "pi_id": "PI-1",
       "sprint_id": "SPRINT-1.3",
-      "status": "PLANNED",
+      "status": "ACTIVE",
       "dependency_goal_ids": [],
       "requirement_ids": [
         "REQ-M03-ARTIFACTTYPE-SCHEMA-CREATE",
@@ -1290,7 +1290,7 @@
       "evidence_refs": [],
       "input_digest": "1837b3bc21fd5d7911905f97bd83918f3ada2068cdf74139ef607f91ff5983d1",
       "blockers": [],
-      "updated_at": "2026-09-01T00:00:00Z"
+      "updated_at": "2026-09-02T09:41:22.2409103Z"
     },
     {
       "goal_id": "GOAL-SPRINT-2.1",

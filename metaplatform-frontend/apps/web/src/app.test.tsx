@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./app";
@@ -68,6 +69,79 @@ describe("App routing", () => {
     expect(await screen.findByRole("status", { name: "当前渲染状态：暂无任务" })).toBeTruthy();
     expect(mockFetch).toHaveBeenCalled();
     expect(mockFetch.mock.calls[0][0]).toBe("/api/v1/m12");
+  });
+
+  it("renders M03 workspace page on /m03 and shows specialized governance scope", async () => {
+    window.history.replaceState({}, "", "/m03");
+    let callIndex = 0;
+    const script: Array<{ status: number; payload: Record<string, unknown> }> = [
+      { status: 200, payload: { module: "m03", scope: "governance" } },
+      { status: 200, payload: { count: 0 } },
+    ];
+    mockFetch.mockImplementation(async () => {
+      const entry = script[callIndex++];
+      return {
+        ok: entry.status >= 200 && entry.status < 300,
+        status: entry.status,
+        json: async () => entry.payload,
+      } as Response;
+    });
+
+    render(<App />);
+    expect(screen.getByRole("status", { name: /当前渲染状态：初始化中/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "M03 Artifact 与审批", level: 3 })).toBeTruthy();
+    expect(screen.getByText("API: /api/v1/m03")).toBeTruthy();
+    expect(await screen.findByText("已联调: m03 (governance)")).toBeTruthy();
+    expect(await screen.findByText("集合: artifacttypeschema")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "创建 artifacttypeschema" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "变更状态为 active" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "退役当前对象" })).toBeTruthy();
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(mockFetch.mock.calls[0]?.[0]).toBe("/api/v1/m03");
+  });
+
+  it("can run M03 CRUD smoke actions through UI operations", async () => {
+    window.history.replaceState({}, "", "/m03");
+    let callIndex = 0;
+    const script: Array<{ status: number; payload: Record<string, unknown> }> = [
+      { status: 200, payload: { module: "m03", scope: "governance" } },
+      { status: 200, payload: { count: 0 } },
+      { status: 201, payload: { id: "artifact-001", status: "created" } },
+      { status: 200, payload: { count: 1 } },
+      { status: 200, payload: { id: "artifact-001", status: "active" } },
+      { status: 200, payload: { count: 1 } },
+      { status: 200, payload: { status: "retired", id: "artifact-001" } },
+      { status: 200, payload: { count: 0 } },
+    ];
+    mockFetch.mockImplementation(async (input, init) => {
+      const entry = script[callIndex++];
+      return {
+        ok: entry.status >= 200 && entry.status < 300,
+        status: entry.status,
+        json: async () => entry.payload,
+      } as Response;
+    });
+
+    render(<App />);
+    expect(await screen.findByText("已联调: m03 (governance)")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "创建 artifacttypeschema" }));
+    expect(await screen.findByText("已提交一条 Artifact Schema 入库。")).toBeTruthy();
+    expect(mockFetch).toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "变更状态为 active" }));
+    expect(await screen.findByText("已将对象状态变为 active。")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "退役当前对象" }));
+    expect(await screen.findByText("已退役最近对象。")).toBeTruthy();
+
+    expect(mockFetch).toHaveBeenCalledTimes(8);
+    const call2 = String(mockFetch.mock.calls[2]?.[0]);
+    const call4 = String(mockFetch.mock.calls[4]?.[0]);
+    const call6 = String(mockFetch.mock.calls[6]?.[0]);
+    expect(call2).toBe("/api/v1/m03/artifacttypeschema");
+    expect(call4).toBe("/api/v1/m03/artifacttypeschema/artifact-001");
+    expect(call6).toBe("/api/v1/m03/artifacttypeschema/artifact-001");
   });
 
   it("renders M02 workspace page on /m02 and shows successful API probe", async () => {

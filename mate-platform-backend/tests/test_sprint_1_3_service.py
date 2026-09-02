@@ -1,0 +1,255 @@
+"""Sprint 1.3 focused tests for M03 lifecycle behaviors."""
+
+from __future__ import annotations
+
+import json
+import sys
+import threading
+import urllib.error
+import urllib.request
+from contextlib import contextmanager
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
+from typing import ContextManager
+
+import pytest
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+MODULE_PATH = PROJECT_ROOT / "mate-platform-backend" / "services" / "sprint_1_1" / "server.py"
+SPEC = spec_from_file_location("sprint_1_1_server", MODULE_PATH)
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError(f"cannot load sprint service module from {MODULE_PATH}")
+MODULE = module_from_spec(SPEC)
+sys.modules[SPEC.name] = MODULE
+SPEC.loader.exec_module(MODULE)  # type: ignore[union-attr]
+
+API_ROOT = "/api/v1/m03"
+create_server = MODULE.create_server
+STATE = MODULE.STATE
+
+
+@pytest.fixture(autouse=True)
+def _reset_service_state() -> None:
+    STATE._data.clear()
+    STATE._create_idempotency_index.clear()
+    STATE._update_idempotency_index.clear()
+    yield
+
+
+def _full_headers() -> dict[str, str]:
+    return {
+        "X-Tenant-Id": "tenant-1",
+        "X-Human-Subject": "human-1",
+        "X-Employee-Subject": "employee-1",
+    }
+
+
+@contextmanager
+def _run_service() -> ContextManager[tuple[str, int]]:
+    server = create_server(host="127.0.0.1", port=0)
+    host, port = server.server_address
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield (host, port)
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def _request_with_status(
+    url: str,
+    *,
+    method: str,
+    headers: dict[str, str] | None = None,
+    payload: dict[str, object] | None = None,
+) -> tuple[int, dict[str, object]]:
+    request_data = None
+    request_headers = headers or {}
+    if payload is not None:
+        request_headers = {**request_headers, "Content-Type": "application/json"}
+        request_data = json.dumps(payload).encode("utf-8")
+
+    request = urllib.request.Request(url, headers=request_headers, method=method, data=request_data)
+    with urllib.request.urlopen(request) as response:
+        return response.status, json.loads(response.read().decode("utf-8"))
+
+
+def _request_json(url: str, headers: dict[str, str] | None = None) -> dict[str, object]:
+    request = urllib.request.Request(url, headers=headers or {})
+    with urllib.request.urlopen(request) as response:
+        if response.status != 200:
+            raise RuntimeError(f"unexpected status: {response.status}")
+        return json.loads(response.read().decode("utf-8"))
+
+
+def _read_http_error(
+    url: str,
+    headers: dict[str, str] | None = None,
+    method: str = "GET",
+    payload: dict[str, object] | None = None,
+) -> tuple[int, dict[str, object]]:
+    request_data = None
+    request_headers = headers or {}
+    if payload is not None:
+        request_headers = {**request_headers, "Content-Type": "application/json"}
+        request_data = json.dumps(payload).encode("utf-8")
+    request = urllib.request.Request(url, headers=request_headers, method=method, data=request_data)
+    try:
+        urllib.request.urlopen(request)
+    except urllib.error.HTTPError as error:
+        return error.code, json.loads(error.read().decode("utf-8"))
+    raise AssertionError("expected HTTPError")
+
+
+M03_ARTIFACT_COLLECTIONS = (
+    "artifacttypeschema",
+    "artifactenvelope",
+    "evidencebundle",
+    "reportartifact",
+    "actionplan",
+    "approvalrequest",
+    "approvalrecord",
+    "decisionrecord",
+    "executionreceipt",
+    "artifactrepresentation",
+    "retentionlegalhold",
+)
+
+
+def test_m03_module_root_requires_dual_subject_and_reports_governance_scope() -> None:
+    with _run_service() as (host, port):
+        payload = _request_json(f"http://{host}:{port}{API_ROOT}", headers=_full_headers())
+        assert payload["module"] == "m03"
+        assert payload["scope"] == "governance"
+        assert payload["operations"] == ["create", "read", "update", "retire"]
+
+
+@pytest.mark.parametrize("collection", M03_ARTIFACT_COLLECTIONS)
+def test_m03_collection_lifecycle_roundtrip(collection: str) -> None:
+    with _run_service() as (host, port):
+        headers = _full_headers()
+        collection_url = f"http://{host}:{port}{API_ROOT}/{collection}"
+
+        status_code, created = _request_with_status(
+            collection_url,
+            method="POST",
+            headers=headers,
+            payload={
+                "tenant": "tenant-1",
+                "status": "created",
+                "name": f"{collection}-smoke",
+                "title": "smoke-title",
+            },
+        )
+        assert status_code == 201
+        object_id = str(created["id"])
+
+        list_payload = _request_json(collection_url, headers=headers)
+        assert list_payload["module"] == "m03"
+        assert list_payload["collection"] == collection
+        assert list_payload["count"] == 1
+
+        read_payload = _request_json(f"{collection_url}/{object_id}", headers=headers)
+        assert read_payload["id"] == object_id
+        assert read_payload["tenant_id"] == "tenant-1"
+
+        status_code, updated = _request_with_status(
+            f"{collection_url}/{object_id}",
+            method="PUT",
+            headers=headers,
+            payload={"status": "active", "title": "smoke-title-updated"},
+        )
+        assert status_code == 200
+        assert updated["status"] == "active"
+        assert updated["title"] == "smoke-title-updated"
+
+        status_code, retired = _request_with_status(
+            f"{collection_url}/{object_id}",
+            method="DELETE",
+            headers=headers,
+        )
+        assert status_code == 200
+        assert retired["status"] == "retired"
+
+        status_code, payload = _read_http_error(f"{collection_url}/{object_id}", headers=headers)
+        assert status_code == 404
+        assert payload["error_code"] == "NOT_FOUND"
+
+
+def test_m03_collection_rejects_invalid_transition_for_non_lease_collections() -> None:
+    with _run_service() as (host, port):
+        headers = _full_headers()
+        collection_url = f"http://{host}:{port}{API_ROOT}/artifacttypeschema"
+
+        _, created = _request_with_status(
+            collection_url,
+            method="POST",
+            headers=headers,
+            payload={"tenant": "tenant-1", "status": "created", "name": "type-schema"},
+        )
+        object_id = str(created["id"])
+
+        status_code, payload = _read_http_error(
+            f"{collection_url}/{object_id}",
+            method="PUT",
+            headers=headers,
+            payload={"status": "created"},
+        )
+        assert status_code == 409
+        assert payload["error_code"] == "INVALID_STATUS_TRANSITION"
+
+
+def test_m03_tenant_isolation_for_sensitive_objects() -> None:
+    with _run_service() as (host, port):
+        tenant_one = _full_headers()
+        tenant_two = {
+            "X-Tenant-Id": "tenant-2",
+            "X-Human-Subject": "human-2",
+            "X-Employee-Subject": "employee-2",
+        }
+        collection_url = f"http://{host}:{port}{API_ROOT}/approvalrequest"
+
+        status_code, created = _request_with_status(
+            collection_url,
+            method="POST",
+            headers=tenant_one,
+            payload={"tenant": "tenant-1", "status": "created", "requester": "service-account"},
+        )
+        assert status_code == 201
+
+        visible_to_other = _request_json(collection_url, headers=tenant_two)
+        assert visible_to_other["count"] == 0
+
+        status_code, payload = _read_http_error(f"{collection_url}/{created['id']}", headers=tenant_two)
+        assert status_code == 404
+        assert payload["error_code"] == "NOT_FOUND"
+
+
+def test_m03_create_is_idempotent_with_header() -> None:
+    with _run_service() as (host, port):
+        headers = {**_full_headers(), "Idempotency-Key": "sprint-1-3-approvalrecord-idempotent"}
+        collection_url = f"http://{host}:{port}{API_ROOT}/approvalrecord"
+
+        status_code, first = _request_with_status(
+            collection_url,
+            method="POST",
+            headers=headers,
+            payload={"tenant": "tenant-1", "status": "created", "title": "reuse"},
+        )
+        assert status_code == 201
+
+        replay_status, replay = _request_with_status(
+            collection_url,
+            method="POST",
+            headers=headers,
+            payload={"tenant": "tenant-1", "status": "created", "title": "reuse"},
+        )
+        assert replay_status == 200
+        assert replay["id"] == first["id"]
+        assert replay["tenant_id"] == "tenant-1"
+
+        list_payload = _request_json(collection_url, headers=_full_headers())
+        assert list_payload["count"] == 1
+

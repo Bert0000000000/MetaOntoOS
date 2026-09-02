@@ -28,7 +28,7 @@
       "stages": {
         "PRD": "ACTIVE",
         "TECHNICAL_DESIGN": "ACTIVE",
-        "IMPLEMENTATION": "PLANNED",
+        "IMPLEMENTATION": "ACTIVE",
         "TEST": "PLANNED",
         "LOCAL_DEPLOYMENT": "PLANNED",
         "VALIDATION": "PLANNED",
@@ -98,9 +98,9 @@
       "design_ref": "docs/superpowers/workflows/sprint-1.3/technical-design.md",
       "story_dri": "cross-functional-delivery-lead",
       "stages": {
-        "PRD": "PLANNED",
-        "TECHNICAL_DESIGN": "PLANNED",
-        "IMPLEMENTATION": "PLANNED",
+        "PRD": "ACTIVE",
+        "TECHNICAL_DESIGN": "ACTIVE",
+        "IMPLEMENTATION": "ACTIVE",
         "TEST": "PLANNED",
         "LOCAL_DEPLOYMENT": "PLANNED",
         "VALIDATION": "PLANNED",
@@ -118,7 +118,7 @@
       "stages": {
         "PRD": "PLANNED",
         "TECHNICAL_DESIGN": "PLANNED",
-        "IMPLEMENTATION": "PLANNED",
+        "IMPLEMENTATION": "ACTIVE",
         "TEST": "PLANNED",
         "LOCAL_DEPLOYMENT": "PLANNED",
         "VALIDATION": "PLANNED",

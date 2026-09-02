@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 
 import { FoundationShell } from "./foundation/FoundationShell";
 import { M02Workspace } from "./m02/M02Workspace";
+import { M03Workspace } from "./m03/M03Workspace";
 import type { RenderingState } from "./foundation/rendering-state";
 
 type SprintWorkspace = {
@@ -147,6 +148,15 @@ function WorkspacePage({
       />
     );
   }
+  if (workspace.code === "m03") {
+    return (
+      <M03Workspace
+        apiPath={workspace.apiPath}
+        workspaceName={workspace.name}
+        onWorkspaceStateChange={onShellStateChange}
+      />
+    );
+  }
 
   return (
     <WorkspaceCard workspace={workspace}>
@@ -187,7 +197,9 @@ export function App() {
       <h2>
         {resolvedWorkspace?.code === "m02"
           ? "Sprint-1.2 运行时工作台"
-          : "Sprint-1.1 交付工作台"}
+          : resolvedWorkspace?.code === "m03"
+            ? "Sprint-1.3 Artifact 与审批"
+            : "Sprint-1.1 交付工作台"}
       </h2>
       {resolvedWorkspace ? (
         <WorkspacePage
