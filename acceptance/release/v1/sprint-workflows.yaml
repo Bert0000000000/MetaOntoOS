@@ -55,21 +55,21 @@
       "evidence_manifest_ref": "acceptance/release/v1/sprint-evidence-manifests.yaml",
       "gate_id": "GATE-0"
     },
-    {
-      "sprint_id": "SPRINT-1.1",
-      "goal_id": "GOAL-SPRINT-1.1",
-      "prd_ref": "docs/superpowers/workflows/sprint-1.1/prd.md",
-      "design_ref": "docs/superpowers/workflows/sprint-1.1/technical-design.md",
-      "story_dri": "cross-functional-delivery-lead",
-      "stages": {
-        "PRD": "ACTIVE",
-        "TECHNICAL_DESIGN": "ACTIVE",
-        "IMPLEMENTATION": "ACTIVE",
-        "TEST": "ACTIVE",
-        "LOCAL_DEPLOYMENT": "ACTIVE",
-        "VALIDATION": "PLANNED",
-        "EVIDENCE_PACKAGE": "PLANNED"
-      },
+  {
+    "sprint_id": "SPRINT-1.1",
+    "goal_id": "GOAL-SPRINT-1.1",
+    "prd_ref": "docs/superpowers/workflows/sprint-1.1/prd.md",
+    "design_ref": "docs/superpowers/workflows/sprint-1.1/technical-design.md",
+    "story_dri": "cross-functional-delivery-lead",
+    "stages": {
+      "PRD": "ACTIVE",
+      "TECHNICAL_DESIGN": "ACTIVE",
+      "IMPLEMENTATION": "COMPLETED",
+      "TEST": "COMPLETED",
+      "LOCAL_DEPLOYMENT": "COMPLETED",
+      "VALIDATION": "PLANNED",
+      "EVIDENCE_PACKAGE": "PLANNED"
+    },
       "evidence_manifest_ref": "acceptance/release/v1/sprint-evidence-manifests.yaml",
       "gate_id": "GATE-1"
     },

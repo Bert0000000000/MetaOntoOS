@@ -1,6 +1,13 @@
 # SPRINT-1.1：交付租户、组织身份权限、配置和控制面
 
-> 状态：PLANNED；机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
+> 状态：IMPLEMENTATION/TEST/LOCAL_DEPLOYMENT 已完成；等待 VALIDATION 与 EVIDENCE_PACKAGE；机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
+
+## 本次交付快照（2026-09-02）
+
+- 已完成：Sprint-1.1 的服务端 405/授权边界增强与前端状态机联动行为。
+- 代码提交：`d21c6ee`
+- 验证：`pytest mate-platform-backend/tests/test_sprint_1_1_service.py`（17/17）；`npm test`（10/10）
+- 本地部署：`docker-compose -f docker-compose.sprint-1.1.yml up -d`（健康检查通过）
 
 ## Outcome
 
