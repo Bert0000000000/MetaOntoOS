@@ -85,7 +85,7 @@
         "IMPLEMENTATION": "COMPLETED",
         "TEST": "COMPLETED",
         "LOCAL_DEPLOYMENT": "COMPLETED",
-        "VALIDATION": "PLANNED",
+        "VALIDATION": "ACTIVE",
         "EVIDENCE_PACKAGE": "PLANNED"
       },
       "evidence_manifest_ref": "acceptance/release/v1/sprint-evidence-manifests.yaml",

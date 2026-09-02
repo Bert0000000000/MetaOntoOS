@@ -1,6 +1,6 @@
 # SPRINT-1.2：交付 Runtime、Lease、Checkpoint、SubRun 和事件可靠性
 
-> 状态：ACTIVE；机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
+> 状态：VALIDATING；机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
 
 ## Outcome
 
@@ -40,8 +40,16 @@
 
 ## Execution status
 
-- PRD/Technical-Design 已完成，`SPRINT-1.2` 当前进入 `IMPLEMENTATION`、`TEST`、`LOCAL_DEPLOYMENT`（均为 `ACTIVE`）。
+- PRD/Technical-Design 已完成，`SPRINT-1.2` `IMPLEMENTATION`、`TEST`、`LOCAL_DEPLOYMENT` 已完成（`COMPLETED`），当前进入 `VALIDATION`。
 - 本轮完成目标是先闭环 `/m02` 路由能力与状态机最小面，再输出 `VALIDATION` 与 `EVIDENCE_PACKAGE` 证据。
+
+## Local validation record（2026-09-02）
+
+- 启动命令：`docker compose -f docker-compose.sprint-1.1.yml up -d`
+- 健康检查：`GET /healthz` 返回 `200`
+- 服务接口：`GET /api/v1/m02/businesssession`（携带 `X-Tenant-Id` / `X-Human-Subject` / `X-Employee-Subject`）返回 `200`，模块字段为 `m02`
+- 后端回归：`python -m pytest mate-platform-backend/tests/test_sprint_1_1_service.py -q`，结果 `58 passed`
+- 前端回归：`npm --prefix metaplatform-frontend test`，结果 `12 passed`
 
 ## Interfaces and surfaces
 
