@@ -40,18 +40,21 @@ function Get-RevisionAssignment {
         [Parameter(Mandatory)] [string] $Name
     )
 
-    if ($Name -eq "down_revision") {
-        $noneExpression = '(?m)^\s*' + [regex]::Escape($Name) + '\s*=\s*None\s*$'
-        if ([regex]::IsMatch((Get-Content -LiteralPath $Source -Raw), $noneExpression)) {
-            return $alembicBaseMarker
-        }
-    }
-    $expression = '(?m)^\s*' + [regex]::Escape($Name) + '\s*=\s*["'']([^"'']+)["'']\s*$'
-    $match = [regex]::Match((Get-Content -LiteralPath $Source -Raw), $expression)
-    if (-not $match.Success) {
+    $content = Get-Content -LiteralPath $Source -Raw
+    $noneExpression = '(?m)^\s*' + [regex]::Escape($Name) + '\s*=\s*None\s*$'
+    $quotedExpression = '(?m)^\s*' + [regex]::Escape($Name) + '\s*=\s*["'']([^"'']+)["'']\s*$'
+    $noneAssignments = [regex]::Matches($content, $noneExpression)
+    $quotedAssignments = [regex]::Matches($content, $quotedExpression)
+    if (($noneAssignments.Count + $quotedAssignments.Count) -ne 1) {
         return $null
     }
-    return $match.Groups[1].Value
+    if ($noneAssignments.Count -eq 1 -and $Name -eq "down_revision") {
+        return $alembicBaseMarker
+    }
+    if ($quotedAssignments.Count -eq 1) {
+        return $quotedAssignments[0].Groups[1].Value
+    }
+    return $null
 }
 
 function Test-RuntimeDdlProhibition {
@@ -67,7 +70,9 @@ function Test-RuntimeDdlProhibition {
         }
         $content = Get-Content -LiteralPath $source.FullName -Raw
         if ($content -match '(?i)(?:metadata\s*\.\s*)?create_all\s*\(' -or
-            $content -match '(?is)\b(?:execute|exec_driver_sql)\s*\(\s*(?:text\s*\(\s*)?["'']\s*(?:create|alter|drop|truncate)\s+(?:table|schema|index|database|type)\b') {
+            $content -match '(?is)\b(?:execute|exec_driver_sql)\s*\(\s*(?:text\s*\(\s*)?["'']\s*(?:create|alter|drop|truncate)\s+(?:table|schema|index|database|type)\b' -or
+            $content -match '(?is)\btext\s*\(\s*(?!["''])' -or
+            $content -match '(?is)\b(?:execute|exec_driver_sql)\s*\(\s*(?!["'']|text\s*\(\s*["''])') {
             return $true
         }
     }

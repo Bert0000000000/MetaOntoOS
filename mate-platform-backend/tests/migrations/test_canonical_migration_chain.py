@@ -155,6 +155,26 @@ def test_validator_rejects_foundation_revision_source_mismatch(tmp_path: Path) -
     )
 
 
+def test_validator_rejects_duplicate_revision_assignment_drift(tmp_path: Path) -> None:
+    """A duplicate revision assignment must not hide the source's effective metadata."""
+    fixture_root = tmp_path / "project"
+    source = fixture_root / "mate-platform-backend" / "alembic" / "versions"
+    source.mkdir(parents=True)
+    revision_source = source / "0001_platform_foundation.py"
+    shutil.copyfile(
+        BACKEND_ROOT / "alembic" / "versions" / "0001_platform_foundation.py",
+        revision_source,
+    )
+    revision_source.write_text(
+        revision_source.read_text(encoding="utf-8") + '\nrevision = "0001_effective_drift"\n',
+        encoding="utf-8",
+    )
+    assert_failure(
+        run_validator(CANONICAL_CHAIN, fixture_root),
+        "MIGRATION_CHAIN_REVISION_SOURCE_MISMATCH",
+    )
+
+
 def test_validator_rejects_runtime_create_all_in_application_source(tmp_path: Path) -> None:
     """Runtime application code must never obtain a DDL creation path."""
     fixture_root = tmp_path / "project"
@@ -198,6 +218,28 @@ def test_validator_rejects_runtime_sql_ddl_in_application_source(tmp_path: Path)
     backend_root.mkdir(parents=True)
     (backend_root / "application.py").write_text(
         'connection.execute(text("CREATE TABLE forbidden_table (id bigint)"))\n',
+        encoding="utf-8",
+    )
+    source = backend_root / "alembic" / "versions"
+    source.mkdir(parents=True)
+    shutil.copyfile(
+        BACKEND_ROOT / "alembic" / "versions" / "0001_platform_foundation.py",
+        source / "0001_platform_foundation.py",
+    )
+    assert_failure(
+        run_validator(CANONICAL_CHAIN, fixture_root),
+        "MIGRATION_CHAIN_RUNTIME_DDL_PROHIBITED",
+    )
+
+
+def test_validator_rejects_variable_carried_runtime_sql_ddl(tmp_path: Path) -> None:
+    """A DDL string carried through a variable remains prohibited at execute time."""
+    fixture_root = tmp_path / "project"
+    backend_root = fixture_root / "mate-platform-backend"
+    backend_root.mkdir(parents=True)
+    (backend_root / "application.py").write_text(
+        'ddl_statement = "CREATE TABLE forbidden_table (id bigint)"\n'
+        "connection.execute(text(ddl_statement))\n",
         encoding="utf-8",
     )
     source = backend_root / "alembic" / "versions"
