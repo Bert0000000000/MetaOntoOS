@@ -297,7 +297,7 @@ def test_m02_all_collections_support_crud(collection: str) -> None:
         assert status_code == 201
         object_id = str(created["id"])
 
-        if collection == "executionlease":
+        if collection in MODULE.LEASE_ENDPOINTS:
             assert created["lease_epoch"] == 1
             assert created["lease_ttl_seconds"] == 180
 
@@ -309,7 +309,7 @@ def test_m02_all_collections_support_crud(collection: str) -> None:
         assert read_payload["id"] == object_id
         assert read_payload["tenant_id"] == "tenant-1"
 
-        if collection == "executionlease":
+        if collection in MODULE.LEASE_ENDPOINTS:
             status_code, _ = _request_with_status(
                 f"{base}/{object_id}",
                 method="PUT",
@@ -395,7 +395,7 @@ def test_m02_cross_tenant_read_is_isolated() -> None:
 
 @pytest.mark.parametrize("collection", M02_COLLECTIONS)
 def test_m02_invalid_status_transition_is_rejected_for_all_non_lease_collections(collection: str) -> None:
-    if collection == "executionlease":
+    if collection in MODULE.LEASE_ENDPOINTS:
         return
     with _run_service() as (host, port):
         headers = _full_headers()

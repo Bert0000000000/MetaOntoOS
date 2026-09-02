@@ -88,6 +88,7 @@ ALLOWED_TRANSITIONS: Final = {
     "active": {"completed", "failed", "retired"},
     "completed": {"retired"},
     "failed": {"active", "retired"},
+    "retired": set(),
 }
 
 
