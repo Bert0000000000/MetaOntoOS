@@ -1,0 +1,17 @@
+{
+  "class": "recovery",
+  "evidence_class": "recovery",
+  "goal_id": "GOAL-SPRINT-1.2",
+  "sprint_id": "SPRINT-1.2",
+  "generated_at": "2026-09-02T00:00:00Z",
+  "payload": {
+    "class": "recovery",
+    "goal": "GOAL-SPRINT-1.2",
+    "status": "PASSED",
+    "plan": "restart container, rerun verification and clear caches",
+    "artifact": "docker-compose.SPRINT-1.2.yml"
+  }
+}
+
+
+

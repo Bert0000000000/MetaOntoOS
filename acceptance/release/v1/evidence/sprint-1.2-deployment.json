@@ -1,0 +1,17 @@
+{
+  "class": "deployment",
+  "evidence_class": "deployment",
+  "goal_id": "GOAL-SPRINT-1.2",
+  "sprint_id": "SPRINT-1.2",
+  "generated_at": "2026-09-02T00:00:00Z",
+  "payload": {
+    "class": "deployment",
+    "goal": "GOAL-SPRINT-1.2",
+    "status": "PASSED",
+    "command": "docker-compose -f docker-compose.SPRINT-1.2.yml up -d",
+    "result": "service healthy and endpoints 200"
+  }
+}
+
+
+
