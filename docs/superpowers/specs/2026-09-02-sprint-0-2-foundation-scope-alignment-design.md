@@ -20,6 +20,14 @@ The authoritative scope is resolved as follows:
 
 The ownership matrix must encode a single Create owner and explicit predecessor-based Modify records. It must add `column` and `migration-revision` kinds, and the validation rule must reject duplicate Create ownership while permitting an explicit, ordered successor modification.
 
+| Create owner | Exact paths and records |
+|---|---|
+| `STORY-0.2-01` | `mate-platform-backend/pyproject.toml`, `mate-platform-backend/alembic.ini`, `mate-platform-backend/alembic/env.py`, `mate-platform-backend/alembic/versions/0001_platform_foundation.py`, `mate-platform-backend/packages/mate-tech-db/src/mate_tech_db/migration_contracts.py`, migration tests, `scripts/validate-migration-chain.ps1`, `metaplatform-frontend/package.json`, `metaplatform-frontend/tsconfig.json`, `metaplatform-frontend/vite.config.ts`, `metaplatform-frontend/apps/web/src/main.tsx`, and the foundation shell/test paths. |
+| `STORY-0.3-01` | `infra/helm/charts/database-migration/`, `infra/policies/database-migration.rego`, migration image/job scripts, migration-job schema, `scripts/test-database-release.ps1`, N/N-1 and rollback test harnesses, and `acceptance/release/v1/migration-receipts.schema.json`. Each PI owner later modifies the runner only when its own revision and consumer exist. |
+| `STORY-1.1-01` | Supabase Auth and Keycloak values, identity broker configuration, `supabase_broker.py`, identity/runtime-token tests, and the identity Gate. |
+| `STORY-6.2-01` | database recovery runner, PITR and reconciliation tests, database-recovery schema and Gate, and the production-profile modification. |
+| `STORY-6.3-01` | database release-evidence verifier, receipt-acceptance test, final-candidate and promotion-evidence modifications, and `acceptance/release/v1/platform-ga.yaml`. |
+
 ## Sprint 0.2 architecture
 
 ### Backend and migration foundation
