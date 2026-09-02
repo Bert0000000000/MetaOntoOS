@@ -7,11 +7,11 @@
       "phase": "PRE_DEPLOYMENT",
       "status": "NOT_EXERCISED",
       "environment": {
-        "environment_id": "ENV-SPRINT-0-1-REPOSITORY",
+        "environment_id": "ENV-METAPLATFORM-ONTOLOGY-REPOSITORY",
         "environment_type": "REPOSITORY",
         "identity": {
-          "repository": "MetaPlatform-Ontology",
-          "validation_target": "isolated repository validation"
+          "repository": "METAPLATFORM-ONTOLOGY",
+          "validation_target": "REPOSITORY_VALIDATION"
         }
       },
       "component_matrix_ref": "acceptance/gates/component-matrix.yaml",

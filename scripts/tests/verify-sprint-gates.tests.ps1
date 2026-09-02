@@ -10,6 +10,7 @@ function New-GateFixture {
     $root = Join-Path ([System.IO.Path]::GetTempPath()) ("metaplatform-sprint-gates-" + [guid]::NewGuid().ToString("N"))
     New-Item -ItemType Directory -Path $root -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $projectRoot "acceptance") -Destination (Join-Path $root "acceptance") -Recurse
+    Copy-Item -LiteralPath (Join-Path $projectRoot "AGENTS.md") -Destination (Join-Path $root "AGENTS.md")
     return $root
 }
 
@@ -82,6 +83,38 @@ Assert-Rejected -Name "Gate with stale evidence" -ExpectedCode "GATE_EVIDENCE_ST
 
 Assert-Rejected -Name "NOT_EXERCISED Gate required as satisfied" -ExpectedCode "SPRINT_GATE_UNSATISFIED" -RequireSatisfied -Mutate {
     param($root)
+}
+
+Assert-Rejected -Name "PASSED Gate with unexercised evidence required as satisfied" -ExpectedCode "SPRINT_GATE_UNSATISFIED" -RequireSatisfied -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/gates/gate-0-enabler.yaml"
+    $gateDocument = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $gateDocument.gates[0].status = "PASSED"
+    Write-JsonFile -Path $path -Value $gateDocument
+}
+
+Assert-Rejected -Name "Gate with a non-empty but wrong repository identity" -ExpectedCode "GATE_ENVIRONMENT_PROJECT_MISMATCH" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/gates/gate-0-enabler.yaml"
+    $gateDocument = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $gateDocument.gates[0].environment.identity.repository = "UNRELATED-REPOSITORY"
+    Write-JsonFile -Path $path -Value $gateDocument
+}
+
+Assert-Rejected -Name "Gate expiring at validation time" -ExpectedCode "GATE_VALIDITY_EXPIRED" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/gates/gate-0-enabler.yaml"
+    $gateDocument = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $gateDocument.gates[0].valid_until = "2026-09-02T12:00:00Z"
+    Write-JsonFile -Path $path -Value $gateDocument
+}
+
+Assert-Rejected -Name "Gate evidence expiring at validation time" -ExpectedCode "GATE_EVIDENCE_STALE" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/gates/gate-0-enabler.yaml"
+    $gateDocument = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $gateDocument.gates[0].evidence[0].valid_until = "2026-09-02T12:00:00Z"
+    Write-JsonFile -Path $path -Value $gateDocument
 }
 
 Assert-Rejected -Name "Sprint 0.1 without a registered Enabler Gate" -ExpectedCode "SPRINT_GATE_NOT_REGISTERED" -Mutate {

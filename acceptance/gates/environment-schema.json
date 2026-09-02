@@ -17,18 +17,15 @@
       "additionalProperties": false,
       "required": ["environment_id", "environment_type", "identity"],
       "properties": {
-        "environment_id": {
-          "type": "string",
-          "pattern": "^ENV-[A-Z0-9-]+$"
-        },
+        "environment_id": { "const": "ENV-METAPLATFORM-ONTOLOGY-REPOSITORY" },
         "environment_type": { "const": "REPOSITORY" },
         "identity": {
           "type": "object",
           "additionalProperties": false,
           "required": ["repository", "validation_target"],
           "properties": {
-            "repository": { "type": "string", "minLength": 1 },
-            "validation_target": { "type": "string", "minLength": 1 }
+            "repository": { "const": "METAPLATFORM-ONTOLOGY" },
+            "validation_target": { "const": "REPOSITORY_VALIDATION" }
           }
         }
       }
