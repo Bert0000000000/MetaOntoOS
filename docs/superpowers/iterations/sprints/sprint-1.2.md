@@ -1,6 +1,6 @@
 # SPRINT-1.2：交付 Runtime、Lease、Checkpoint、SubRun 和事件可靠性
 
-> 状态：PLANNED；机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
+> 状态：ACTIVE；机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
 
 ## Outcome
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import re
@@ -18,6 +18,10 @@ ALLOWED_SUBJECT_PAIRS: Final = {
     ("tenant-2", "human-2", "employee-2"),
 }
 LEASE_ENDPOINTS: Final = {"executionlease", "runtimecommand"}
+LEASE_DEFAULT_TTL_SECONDS: Final = 180
+LEASE_TTL_MIN_SECONDS: Final = 1
+LEASE_TTL_MAX_SECONDS: Final = 3600
+IDEMPOTENCY_HEADER: Final = "Idempotency-Key"
 
 
 @dataclass(frozen=True)
@@ -80,11 +84,38 @@ ARTIFACT_COLLECTIONS: Final = {
 
 ALLOWED_OPERATIONS: Final = ("create", "read", "update", "retire")
 ALLOWED_TRANSITIONS: Final = {
-    "created": {"active", "retired"},
+    "created": {"active", "failed", "retired"},
     "active": {"completed", "failed", "retired"},
     "completed": {"retired"},
     "failed": {"active", "retired"},
 }
+
+
+def _to_utc_iso(now: datetime | None = None) -> str:
+    current = now or datetime.now(timezone.utc)
+    return current.isoformat()
+
+
+def _normalize_payload_signature(payload: dict[str, object]) -> str:
+    """
+    Stable signature for idempotent request replay.
+    """
+    return json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _parse_tenant_payload(payload: dict[str, object], tenant_id: str) -> tuple[dict[str, object], str]:
+    """
+    Enforce tenant binding on writes.
+    """
+    tenant_candidate = payload.get("tenant_id", payload.get("tenant", tenant_id))
+    if tenant_candidate is None:
+        payload["tenant_id"] = tenant_id
+        tenant_value = tenant_id
+    else:
+        tenant_value = str(tenant_candidate)
+        if tenant_value != tenant_id:
+            raise ValueError("TENANT_SCOPE_MISMATCH")
+    return payload, tenant_value
 
 
 def _json_response(payload: dict[str, object], status: int = 200) -> tuple[bytes, str]:
@@ -185,46 +216,110 @@ class _InMemoryStore:
     def __init__(self) -> None:
         self._lock = Lock()
         self._data: dict[str, dict[str, dict[str, dict[str, object]]]] = {}
+        self._create_idempotency_index: dict[tuple[str, str, str, str], dict[str, object]] = {}
+        self._update_idempotency_index: dict[tuple[str, str, str, str, str], dict[str, object]] = {}
 
     def get_module(self, module_root: str, collection: str) -> dict[str, dict[str, object]]:
         self._data.setdefault(module_root, {})
         module = self._data[module_root]
         return module.setdefault(collection, {})
 
-    def list_collection(self, module_root: str, collection: str) -> list[dict[str, object]]:
+    def list_collection(self, module_root: str, collection: str, tenant_id: str) -> list[dict[str, object]]:
         with self._lock:
-            return list(self.get_module(module_root, collection).values())
+            return [
+                record
+                for record in self.get_module(module_root, collection).values()
+                if str(record.get("tenant_id", "")) == tenant_id
+            ]
 
-    def create(self, module_root: str, collection: str, payload: dict[str, object]) -> dict[str, object]:
+    def create(
+        self,
+        module_root: str,
+        collection: str,
+        payload: dict[str, object],
+        tenant_id: str,
+        idempotency_key: str | None = None,
+    ) -> tuple[dict[str, object], bool]:
         with self._lock:
+            payload, tenant_value = _parse_tenant_payload(payload, tenant_id)
+            if collection in LEASE_ENDPOINTS and "expected_lease_epoch" in payload:
+                raise ValueError("LEASE_EPOCH_NOT_ALLOWED_ON_CREATE")
+            normalized_idempotency = idempotency_key.strip() if isinstance(idempotency_key, str) else None
+            if normalized_idempotency:
+                cache_key = (module_root, collection, tenant_value, normalized_idempotency)
+                cached = self._create_idempotency_index.get(cache_key)
+                if cached is not None:
+                    cached_record = self.get_module(module_root, collection).get(str(cached.get("object_id", "")))
+                    if cached_record is not None and str(cached_record.get("tenant_id", "")) == tenant_value:
+                        if cached.get("payload_signature") == _normalize_payload_signature(payload):
+                            return cached_record, True
+                        raise ValueError("IDEMPOTENCY_KEY_MISMATCH")
+
             object_id = str(uuid4())
-            now = datetime.now(timezone.utc).isoformat()
+            now = datetime.now(timezone.utc)
             record: dict[str, object] = {
                 "id": object_id,
                 "collection": collection,
                 "status": "created",
                 "lease_epoch": 1,
-                "created_at": now,
-                "updated_at": now,
+                "tenant_id": tenant_value,
+                "created_at": _to_utc_iso(now),
+                "updated_at": _to_utc_iso(now),
                 **payload,
             }
             self.get_module(module_root, collection)[object_id] = record
+            if normalized_idempotency:
+                self._create_idempotency_index[(module_root, collection, tenant_value, normalized_idempotency)] = {
+                    "object_id": object_id,
+                    "payload_signature": _normalize_payload_signature(payload),
+                }
+            if collection in LEASE_ENDPOINTS:
+                self._set_lease_fields(record, payload, now)
+            return record, False
+
+    def read(self, module_root: str, collection: str, object_id: str, tenant_id: str) -> dict[str, object] | None:
+        with self._lock:
+            record = self.get_module(module_root, collection).get(object_id)
+            if not self._validate_tenant(tenant_id, record):
+                return None
             return record
 
-    def read(self, module_root: str, collection: str, object_id: str) -> dict[str, object] | None:
-        with self._lock:
-            return self.get_module(module_root, collection).get(object_id)
-
-    def update(self, module_root: str, collection: str, object_id: str, payload: dict[str, object]) -> dict[str, object] | None:
+    def update(
+        self,
+        module_root: str,
+        collection: str,
+        object_id: str,
+        payload: dict[str, object],
+        tenant_id: str,
+        idempotency_key: str | None = None,
+    ) -> tuple[dict[str, object] | None, bool]:
         with self._lock:
             module = self.get_module(module_root, collection)
             record = module.get(object_id)
             if record is None:
-                return None
+                return None, False
 
-            if collection in LEASE_ENDPOINTS and "expected_lease_epoch" in payload:
+            payload, _ = _parse_tenant_payload(payload, tenant_id)
+            if not self._validate_tenant(tenant_id, record):
+                return None, False
+
+            if collection in LEASE_ENDPOINTS:
+                if "expected_lease_epoch" not in payload:
+                    raise ValueError("LEASE_EPOCH_REQUIRED")
                 if str(payload["expected_lease_epoch"]) != str(record.get("lease_epoch")):
                     raise ValueError("LEASE_EPOCH_MISMATCH")
+                if self._is_lease_expired(record):
+                    raise ValueError("LEASE_EXPIRED")
+
+            normalized_idempotency = idempotency_key.strip() if isinstance(idempotency_key, str) else None
+            if normalized_idempotency:
+                update_key = (module_root, collection, tenant_id, object_id, normalized_idempotency)
+                signature = _normalize_payload_signature(payload)
+                cached_update = self._update_idempotency_index.get(update_key)
+                if cached_update is not None:
+                    if cached_update.get("payload_signature") == signature:
+                        return record, True
+                    raise ValueError("IDEMPOTENCY_KEY_MISMATCH")
 
             next_status = payload.get("status")
             if next_status is not None:
@@ -232,22 +327,64 @@ class _InMemoryStore:
                 if str(next_status) not in ALLOWED_TRANSITIONS.get(current, {str(next_status)}):
                     raise ValueError(f"INVALID_STATUS_TRANSITION:{current}->{next_status}")
 
-            record.update(payload)
+            update_payload = dict(payload)
+            if collection in LEASE_ENDPOINTS:
+                update_payload.pop("expected_lease_epoch", None)
+            record.update(update_payload)
             record["lease_epoch"] = int(record.get("lease_epoch", 1))
-            if collection in LEASE_ENDPOINTS and "lease_epoch" not in payload:
+            if collection in LEASE_ENDPOINTS:
                 record["lease_epoch"] = int(record.get("lease_epoch", 1)) + 1
-            record["updated_at"] = datetime.now(timezone.utc).isoformat()
-            return record
+                self._set_lease_fields(record, payload, datetime.now(timezone.utc))
+            record["updated_at"] = _to_utc_iso()
+            if normalized_idempotency:
+                update_key = (module_root, collection, tenant_id, object_id, normalized_idempotency)
+                self._update_idempotency_index[update_key] = {
+                    "object_id": object_id,
+                    "payload_signature": _normalize_payload_signature(payload),
+                    "updated_at": _to_utc_iso(),
+                }
+            return record, False
 
-    def retire(self, module_root: str, collection: str, object_id: str) -> dict[str, object] | None:
+    def retire(self, module_root: str, collection: str, object_id: str, tenant_id: str) -> dict[str, object] | None:
         with self._lock:
             module = self.get_module(module_root, collection)
+            record = module.get(object_id)
+            if not self._validate_tenant(tenant_id, record):
+                return None
             record = module.pop(object_id, None)
             if record is None:
                 return None
             record["status"] = "retired"
-            record["updated_at"] = datetime.now(timezone.utc).isoformat()
+            record["updated_at"] = _to_utc_iso()
             return record
+
+    def _validate_tenant(self, tenant_id: str, record: dict[str, object] | None) -> bool:
+        if record is None:
+            return False
+        return str(record.get("tenant_id", "")) == tenant_id
+
+    def _is_lease_expired(self, record: dict[str, object]) -> bool:
+        expires_at = record.get("lease_expires_at")
+        if not isinstance(expires_at, str):
+            return False
+        try:
+            expires = datetime.fromisoformat(expires_at)
+        except ValueError:
+            return False
+        return expires <= datetime.now(timezone.utc)
+
+    def _set_lease_fields(self, record: dict[str, object], payload: dict[str, object], now: datetime) -> None:
+        ttl_seconds = payload.get("lease_ttl_seconds", LEASE_DEFAULT_TTL_SECONDS)
+        if not isinstance(ttl_seconds, int | str):
+            raise ValueError("INVALID_LEASE_TTL")
+        try:
+            ttl_value = int(ttl_seconds)
+        except (TypeError, ValueError):
+            raise ValueError("INVALID_LEASE_TTL")
+        if ttl_value < LEASE_TTL_MIN_SECONDS or ttl_value > LEASE_TTL_MAX_SECONDS:
+            raise ValueError("INVALID_LEASE_TTL")
+        record["lease_ttl_seconds"] = ttl_value
+        record["lease_expires_at"] = (now + timedelta(seconds=ttl_value)).isoformat()
 
 
 STATE = _InMemoryStore()
@@ -359,21 +496,23 @@ class Sprint11Handler(BaseHTTPRequestHandler):
             return True
 
         object_id = path_parts[4] if len(path_parts) == 5 else None
+        idempotency_key = self.headers.get(IDEMPOTENCY_HEADER)
         if method == "GET":
             if object_id is None:
+                items = STATE.list_collection(module_root, collection, tenant_id)
                 self._write(
                     200,
                     {
                         "module": module_root.split("/")[-1],
                         "collection": collection,
-                        "items": STATE.list_collection(module_root, collection),
-                        "count": len(STATE.list_collection(module_root, collection)),
+                        "items": items,
+                        "count": len(items),
                         "scope": MODULES[module_root].scope,
                         "timestamp": datetime.now(timezone.utc).isoformat(),
                     },
                 )
                 return True
-            record = STATE.read(module_root, collection, object_id)
+            record = STATE.read(module_root, collection, object_id, tenant_id)
             if record is None:
                 self._write(404, {"error_code": "NOT_FOUND", "detail": f"object {object_id} not found"})
                 return True
@@ -386,11 +525,15 @@ class Sprint11Handler(BaseHTTPRequestHandler):
                 return True
             try:
                 payload = self._read_json_body()
-                record = STATE.create(module_root, collection, payload)
+                record, idempotent = STATE.create(module_root, collection, payload, tenant_id, idempotency_key=idempotency_key)
             except ValueError as exc:
-                self._write(400, {"error_code": str(exc), "detail": "invalid JSON payload"})
+                message = str(exc)
+                if message == "TENANT_SCOPE_MISMATCH":
+                    self._write(403, {"error_code": "TENANT_SCOPE_MISMATCH", "detail": message})
+                    return True
+                self._write(400, {"error_code": message, "detail": "invalid payload"})
                 return True
-            self._write(201, record)
+            self._write(200 if idempotent else 201, record)
             return True
 
         if method in {"PUT", "DELETE"}:
@@ -398,7 +541,7 @@ class Sprint11Handler(BaseHTTPRequestHandler):
                 self._method_not_allowed(("GET", "POST"))
                 return True
             if method == "DELETE":
-                record = STATE.retire(module_root, collection, object_id)
+                record = STATE.retire(module_root, collection, object_id, tenant_id)
                 if record is not None:
                     self._write(200, {"status": "retired", "id": object_id, "collection": collection})
                     return True
@@ -407,11 +550,30 @@ class Sprint11Handler(BaseHTTPRequestHandler):
 
             try:
                 payload = self._read_json_body()
-                record = STATE.update(module_root, collection, object_id, payload)
+                record, _ = STATE.update(
+                    module_root,
+                    collection,
+                    object_id,
+                    payload,
+                    tenant_id,
+                    idempotency_key=idempotency_key,
+                )
             except ValueError as exc:
                 message = str(exc)
                 if message == "LEASE_EPOCH_MISMATCH":
                     self._write(409, {"error_code": "LEASE_EPOCH_MISMATCH", "detail": message})
+                    return True
+                if message == "LEASE_EXPIRED":
+                    self._write(410, {"error_code": "LEASE_EXPIRED", "detail": message})
+                    return True
+                if message == "LEASE_EPOCH_REQUIRED":
+                    self._write(409, {"error_code": "LEASE_EPOCH_REQUIRED", "detail": message})
+                    return True
+                if message == "IDEMPOTENCY_KEY_MISMATCH":
+                    self._write(409, {"error_code": "IDEMPOTENCY_KEY_MISMATCH", "detail": message})
+                    return True
+                if message == "TENANT_SCOPE_MISMATCH":
+                    self._write(403, {"error_code": "TENANT_SCOPE_MISMATCH", "detail": message})
                     return True
                 if message.startswith("INVALID_STATUS_TRANSITION"):
                     self._write(409, {"error_code": "INVALID_STATUS_TRANSITION", "detail": message})

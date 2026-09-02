@@ -26,6 +26,15 @@ SPEC.loader.exec_module(MODULE)  # type: ignore[union-attr]
 
 API_ROOTS = MODULE.API_ROOTS
 create_server = MODULE.create_server
+STATE = MODULE.STATE
+
+
+@pytest.fixture(autouse=True)
+def _reset_service_state() -> None:
+    STATE._data.clear()
+    STATE._create_idempotency_index.clear()
+    STATE._update_idempotency_index.clear()
+    yield
 
 
 def _full_headers() -> dict[str, str]:
@@ -57,12 +66,35 @@ def _request_json(url: str, headers: dict[str, str] | None = None) -> dict[str, 
         return json.loads(response.read().decode("utf-8"))
 
 
+def _request_with_status(
+    url: str,
+    *,
+    method: str,
+    headers: dict[str, str] | None = None,
+    payload: dict[str, object] | None = None,
+) -> tuple[int, dict[str, object]]:
+    request_data = None
+    request_headers = headers or {}
+    if payload is not None:
+        request_headers = {**request_headers, "Content-Type": "application/json"}
+        request_data = json.dumps(payload).encode("utf-8")
+    request = urllib.request.Request(url, headers=request_headers, method=method, data=request_data)
+    with urllib.request.urlopen(request) as response:
+        return response.status, json.loads(response.read().decode("utf-8"))
+
+
 def _read_http_error(
     url: str,
     headers: dict[str, str] | None = None,
     method: str = "GET",
+    payload: dict[str, object] | None = None,
 ) -> tuple[int, dict[str, object]]:
-    request = urllib.request.Request(url, headers=headers or {}, method=method)
+    request_data = None
+    request_headers = headers or {}
+    if payload is not None:
+        request_headers = {**request_headers, "Content-Type": "application/json"}
+        request_data = json.dumps(payload).encode("utf-8")
+    request = urllib.request.Request(url, headers=request_headers, method=method, data=request_data)
     try:
         urllib.request.urlopen(request)
     except urllib.error.HTTPError as error:
@@ -234,3 +266,152 @@ def test_m03_collection_requires_valid_collection_name() -> None:
         status_code, payload = _read_http_error(f"http://{host}:{port}/api/v1/m03/unknown", headers=headers)
         assert status_code == 404
         assert payload["error_code"] == "UNKNOWN_COLLECTION"
+
+
+def test_m02_create_is_idempotent_when_using_idempotency_key() -> None:
+    with _run_service() as (host, port):
+        headers = {**_full_headers(), "Idempotency-Key": "sprint-1.2-businesssession-1"}
+        base = f"http://{host}:{port}/api/v1/m02/businesssession"
+
+        status_code, first = _request_with_status(
+            base,
+            method="POST",
+            headers=headers,
+            payload={"tenant": "tenant-1", "status": "created"},
+        )
+        assert status_code == 201
+
+        replay_status, replay = _request_with_status(
+            base,
+            method="POST",
+            headers=headers,
+            payload={"tenant": "tenant-1", "status": "created"},
+        )
+        assert replay_status == 200
+        assert replay["id"] == first["id"]
+        assert replay["tenant_id"] == "tenant-1"
+
+
+def test_m02_cross_tenant_read_is_isolated() -> None:
+    with _run_service() as (host, port):
+        headers_tenant_one = _full_headers()
+        headers_tenant_two = {
+            "X-Tenant-Id": "tenant-2",
+            "X-Human-Subject": "human-2",
+            "X-Employee-Subject": "employee-2",
+        }
+        base = f"http://{host}:{port}/api/v1/m02/businesssession"
+
+        status_code, created = _request_with_status(
+            base,
+            method="POST",
+            headers=headers_tenant_one,
+            payload={"tenant": "tenant-1", "status": "created"},
+        )
+        assert status_code == 201
+
+        list_one = _request_json(base, headers=headers_tenant_one)
+        assert list_one["count"] == 1
+
+        list_two = _request_json(base, headers=headers_tenant_two)
+        assert list_two["count"] == 0
+
+        status_code, payload = _read_http_error(f"{base}/{created['id']}", headers=headers_tenant_two)
+        assert status_code == 404
+        assert payload["error_code"] == "NOT_FOUND"
+
+
+def test_m02_lease_requires_expected_epoch() -> None:
+    with _run_service() as (host, port):
+        headers = _full_headers()
+        base = f"http://{host}:{port}/api/v1/m02/executionlease"
+
+        status_code, created = _request_with_status(
+            base,
+            method="POST",
+            headers=headers,
+            payload={"tenant": "tenant-1", "status": "created"},
+        )
+        assert status_code == 201
+        assert created["lease_epoch"] == 1
+
+        status_code, payload = _read_http_error(
+            f"{base}/{created['id']}",
+            method="PUT",
+            headers=headers,
+            # no expected_lease_epoch => should be rejected
+        )
+        assert status_code == 409
+        assert payload["error_code"] == "LEASE_EPOCH_REQUIRED"
+
+
+def test_m02_lease_epoch_conflict_is_rejected() -> None:
+    with _run_service() as (host, port):
+        headers = _full_headers()
+        base = f"http://{host}:{port}/api/v1/m02/executionlease"
+        status_code, created = _request_with_status(
+            base,
+            method="POST",
+            headers=headers,
+            payload={"tenant": "tenant-1", "status": "created"},
+        )
+        assert status_code == 201
+
+        status_code, _ = _request_with_status(
+            f"{base}/{created['id']}",
+            method="PUT",
+            headers=headers,
+            payload={"status": "active", "expected_lease_epoch": created["lease_epoch"]},
+        )
+        assert status_code == 200
+
+        stale_code, stale_payload = _read_http_error(
+            f"{base}/{created['id']}",
+            method="PUT",
+            headers=headers,
+            payload={"status": "failed", "expected_lease_epoch": created["lease_epoch"]},
+        )
+        assert stale_code == 409
+        assert stale_payload["error_code"] == "LEASE_EPOCH_MISMATCH"
+
+
+def test_m02_idempotency_conflict_on_update() -> None:
+    with _run_service() as (host, port):
+        headers = {**_full_headers(), "Idempotency-Key": "sprint-1.2-workitem-replay"}
+        base = f"http://{host}:{port}/api/v1/m02/workitem"
+
+        status_code, created = _request_with_status(
+            base,
+            method="POST",
+            headers=_full_headers(),
+            payload={"tenant": "tenant-1", "status": "created"},
+        )
+        assert status_code == 201
+
+        object_id = created["id"]
+
+        update_url = f"{base}/{object_id}"
+        _request_with_status(
+            update_url,
+            method="PUT",
+            headers=headers,
+            payload={"status": "active", "title": "first"},
+        )
+
+        _request_with_status(
+            update_url,
+            method="PUT",
+            headers=headers,
+            payload={"status": "active", "title": "first"},
+        )
+        # replay call uses same idempotency key and payload, should return same record
+        # and keep endpoint success semantics.
+
+        conflict_code, conflict_payload = _read_http_error(
+            update_url,
+            method="PUT",
+            headers=headers,
+            payload={"status": "active", "title": "different"},
+        )
+        assert conflict_code == 409
+        assert conflict_payload["error_code"] == "IDEMPOTENCY_KEY_MISMATCH"
