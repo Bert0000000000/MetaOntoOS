@@ -20,6 +20,7 @@ API_ROOTS: Final = (
     "/api/v1/m03",
     "/api/v1/m04",
     "/api/v1/m07",
+    "/api/v1/m08",
 )
 ALLOWED_SUBJECT_PAIRS: Final = {
     ("tenant-1", "human-1", "employee-1"),
@@ -61,6 +62,7 @@ MODULES: dict[str, ApiProjection] = {
     "/api/v1/m03": ApiProjection(module_id="m03", module_name="Artifact & Approval", scope="governance"),
     "/api/v1/m04": ApiProjection(module_id="m04", module_name="Applications & Outputs", scope="application"),
     "/api/v1/m07": ApiProjection(module_id="m07", module_name="Skills & Capability", scope="capability"),
+    "/api/v1/m08": ApiProjection(module_id="m08", module_name="MCP & Host Control", scope="mcp"),
 }
 
 MODULE_OPERATIONS: Final = {
@@ -88,6 +90,19 @@ MODULE_OPERATIONS: Final = {
         "capability_binding",
         "evaluation_lifecycle",
         "consumer_binding",
+    ],
+    "/api/v1/m08": [
+        "mcp_server_definition",
+        "mcp_server_instance",
+        "tool_definition",
+        "resource_definition",
+        "prompt_definition",
+        "schema_snapshot",
+        "auth_profile_binding",
+        "mcp_route",
+        "capability_catalog_projection",
+        "consumer_binding",
+        "compatibility_test",
     ],
 }
 
@@ -143,6 +158,20 @@ SKILL_COLLECTIONS: Final = {
     "skillevaluationrun",
     "skillpackagerelease",
     "skillconsumerbinding",
+}
+
+M08_COLLECTIONS: Final = {
+    "mcpserverdefinition",
+    "mcpserverinstance",
+    "tooldefinition",
+    "resourcedefinition",
+    "promptdefinition",
+    "schemasnapshot",
+    "authprofilecredentialbinding",
+    "mcproute",
+    "capabilitycatalogprojection",
+    "consumerbinding",
+    "mcpcompatibilitytest",
 }
 
 ALLOWED_OPERATIONS: Final = ("create", "read", "update", "retire")
@@ -597,7 +626,7 @@ class Sprint11Handler(BaseHTTPRequestHandler):
             self._write(200, payload)
             return True
 
-        if module_root not in {"/api/v1/m02", "/api/v1/m03", "/api/v1/m04", "/api/v1/m07"}:
+        if module_root not in {"/api/v1/m02", "/api/v1/m03", "/api/v1/m04", "/api/v1/m07", "/api/v1/m08"}:
             self._write(404, {"error_code": "NOT_FOUND", "detail": f"path not found: {path}"})
             return True
 
@@ -608,6 +637,8 @@ class Sprint11Handler(BaseHTTPRequestHandler):
             allowed_collections = ARTIFACT_COLLECTIONS
         elif module_root == "/api/v1/m04":
             allowed_collections = APPLICATION_COLLECTIONS
+        elif module_root == "/api/v1/m08":
+            allowed_collections = M08_COLLECTIONS
         else:
             allowed_collections = SKILL_COLLECTIONS
         if collection not in allowed_collections:
@@ -759,6 +790,7 @@ class Sprint11Handler(BaseHTTPRequestHandler):
             ["api", "v1", "m03"],
             ["api", "v1", "m04"],
             ["api", "v1", "m07"],
+            ["api", "v1", "m08"],
         ):
             _, allowed_methods = _allowed_methods_for_path(path_parts)
             if not allowed_methods:

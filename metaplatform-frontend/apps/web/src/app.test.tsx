@@ -27,6 +27,11 @@ const WINDOW_CONTEXT = globalThis as typeof globalThis & {
     humanSubject?: string;
     employeeSubject?: string;
   };
+  __M08_SUBJECT_CONTEXT__?: {
+    tenantId?: string;
+    humanSubject?: string;
+    employeeSubject?: string;
+  };
 };
 
 function configureM03Subjects() {
@@ -44,6 +49,11 @@ function configureSprint21Subjects() {
     employeeSubject: "employee-1",
   };
   WINDOW_CONTEXT.__M07_SUBJECT_CONTEXT__ = {
+    tenantId: "tenant-1",
+    humanSubject: "human-1",
+    employeeSubject: "employee-1",
+  };
+  WINDOW_CONTEXT.__M08_SUBJECT_CONTEXT__ = {
     tenantId: "tenant-1",
     humanSubject: "human-1",
     employeeSubject: "employee-1",
@@ -76,6 +86,7 @@ afterEach(() => {
   delete WINDOW_CONTEXT.__M03_SUBJECT_CONTEXT__;
   delete WINDOW_CONTEXT.__M04_SUBJECT_CONTEXT__;
   delete WINDOW_CONTEXT.__M07_SUBJECT_CONTEXT__;
+  delete WINDOW_CONTEXT.__M08_SUBJECT_CONTEXT__;
 });
 
 describe("App routing", () => {
@@ -87,7 +98,7 @@ describe("App routing", () => {
     expect(screen.getByRole("heading", { level: 3, name: "请选择一个模块入口" })).toBeTruthy();
     expect(screen.getByText("未识别的模块入口：/，已回退到入口列表。")).toBeTruthy();
     const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(7);
+    expect(links).toHaveLength(8);
     expect(links.map((link) => link.textContent)).toEqual([
       "进入 M01 身份与用户画像",
       "进入 M12 组织与授权",
@@ -96,11 +107,13 @@ describe("App routing", () => {
       "进入 M03 Artifact 与审批",
       "进入 M04 应用与输出",
       "进入 M07 技能与能力",
+      "进入 M08 MCP 与宿主控制",
     ]);
     expect(links[0].getAttribute("href")).toBe("/m01");
     expect(links[4].getAttribute("href")).toBe("/m03");
     expect(links[5].getAttribute("href")).toBe("/m04");
     expect(links[6].getAttribute("href")).toBe("/m07");
+    expect(links[7].getAttribute("href")).toBe("/m08");
   });
 
   it("renders the M04 application lifecycle probe and creates an application definition", async () => {
@@ -179,6 +192,51 @@ describe("App routing", () => {
     expect(mockFetch.mock.calls[2]?.[0]).toBe("/api/v1/m07/skilldefinition");
   });
 
+  it("renders the M08 MCP lifecycle probe and creates a MCP server definition", async () => {
+    window.history.replaceState({}, "", "/m08");
+    configureSprint21Subjects();
+    const script: Array<{ status: number; payload: Record<string, unknown> }> = [
+      { status: 200, payload: { module: "m08", scope: "mcp" } },
+      { status: 200, payload: { count: 0, items: [] } },
+      { status: 201, payload: { id: "mcpserver-001", status: "created" } },
+      { status: 200, payload: { count: 1, items: [{ id: "mcpserver-001" }] } },
+    ];
+    let callIndex = 0;
+    mockFetch.mockImplementation(async () => {
+      const entry = script[callIndex++];
+      return {
+        ok: entry.status >= 200 && entry.status < 300,
+        status: entry.status,
+        json: async () => entry.payload,
+      } as Response;
+    });
+
+    render(<App />);
+
+    expect(screen.getByRole("heading", { level: 3, name: "M08 MCP 与宿主控制" })).toBeTruthy();
+    expect(await screen.findByText("已联调: m08 (mcp)")).toBeTruthy();
+    expect(screen.getByText("集合: mcpserverdefinition")).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "创建MCP 服务器定义" }));
+    });
+    expect(await screen.findByText("集合对象数：1")).toBeTruthy();
+    expect(mockFetch.mock.calls[2]?.[0]).toBe("/api/v1/m08/mcpserverdefinition");
+    expect(mockFetch.mock.calls[2]?.[1]).toMatchObject({
+      method: "POST",
+      headers: {
+        "X-Tenant-Id": "tenant-1",
+        "X-Human-Subject": "human-1",
+        "X-Employee-Subject": "employee-1",
+        "Idempotency-Key": expect.any(String),
+      },
+      body: JSON.stringify({
+        tenant: "tenant-1",
+        status: "created",
+        name: "mcpserverdefinition-template",
+      }),
+    });
+  });
+
   it("fails closed before probing M04 when dual-subject context is missing", async () => {
     window.history.replaceState({}, "", "/m04");
 
@@ -243,6 +301,39 @@ describe("App routing", () => {
       await screen.findByText("未配置 M07 联调身份上下文，请设置 VITE_M07_* 环境变量。"),
     ).toBeTruthy();
     expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("fails closed before probing M08 when dual-subject context is missing", async () => {
+    window.history.replaceState({}, "", "/m08");
+
+    render(<App />);
+
+    expect(
+      await screen.findByText("未配置 M08 联调身份上下文，请设置 VITE_M08_* 环境变量。"),
+    ).toBeTruthy();
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("uses the backend M08 scope when the root projection omits scope", async () => {
+    window.history.replaceState({}, "", "/m08");
+    configureSprint21Subjects();
+    const script: Array<{ status: number; payload: Record<string, unknown> }> = [
+      { status: 200, payload: { module: "m08" } },
+      { status: 200, payload: { module: "m08", collection: "mcpserverdefinition", items: [], count: 0 } },
+    ];
+    let callIndex = 0;
+    mockFetch.mockImplementation(async () => {
+      const entry = script[callIndex++];
+      return {
+        ok: entry.status >= 200 && entry.status < 300,
+        status: entry.status,
+        json: async () => entry.payload,
+      } as Response;
+    });
+
+    render(<App />);
+
+    expect(await screen.findByText("已联调: m08 (mcp)")).toBeTruthy();
   });
 
   it("renders M12 workspace page on /m12 and shows successful API probe", async () => {
