@@ -89,6 +89,95 @@
         }
       },
       "manifest_digest": "02720f10bbee21f57d2754b8603205d24f63f0584b732a659b26d77684f0deb1"
+    },
+    {
+      "manifest_id": "SPRINT-EVIDENCE-MANIFEST-1-2-TEST",
+      "sprint_id": "SPRINT-1.2",
+      "goal_id": "GOAL-SPRINT-1.2",
+      "candidate_commit": "31ab74ea955d2b0db520ac354709d0abbb0da762",
+      "candidate_tree": "130f17f5fc047cae8c22c6f5bc949103e0f45c42",
+      "target_environment": "test",
+      "configuration_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "policy_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "schema_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+      "artifact_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+      "operator": "program-governance:test",
+      "issued_at": "2026-09-02T00:00:00Z",
+      "expires_at": "2030-09-02T00:00:00Z",
+      "invalidation_triggers": [
+        "candidate drift",
+        "evidence expiry",
+        "evidence revocation"
+      ],
+      "evidence": {
+        "unit": {
+          "binding_type": "GIT_BLOB",
+          "digest": "2cb31b829fde90095bde49b5749d5aa7ae0976a1",
+          "reference": "acceptance/release/v1/evidence/sprint-1.2-unit.json",
+          "decision": "PASSED"
+        },
+        "contract": {
+          "binding_type": "GIT_BLOB",
+          "digest": "c781b5c6a3db6f683dee462760caa11a18cf2171",
+          "reference": "acceptance/release/v1/evidence/sprint-1.2-contract.json",
+          "decision": "PASSED"
+        },
+        "integration": {
+          "binding_type": "GIT_BLOB",
+          "digest": "eac67f434c6c08191ed6fcfbbb3675fe8f21a505",
+          "reference": "acceptance/release/v1/evidence/sprint-1.2-integration.json",
+          "decision": "PASSED"
+        },
+        "e2e": {
+          "binding_type": "GIT_BLOB",
+          "digest": "ee9b8670e2b972079d6a48c5564cb06436e57a16",
+          "reference": "acceptance/release/v1/evidence/sprint-1.2-e2e.json",
+          "decision": "PASSED"
+        },
+        "security": {
+          "binding_type": "GIT_BLOB",
+          "digest": "e6d1dd37f80ae73d7795b7e5731053920d5f72cd",
+          "reference": "acceptance/release/v1/evidence/sprint-1.2-security.json",
+          "decision": "PASSED"
+        },
+        "audit": {
+          "binding_type": "GIT_BLOB",
+          "digest": "cc148ccc8eb57972c2c077a28970035761a9ee25",
+          "reference": "acceptance/release/v1/evidence/sprint-1.2-audit.json",
+          "decision": "PASSED"
+        },
+        "observability": {
+          "binding_type": "GIT_BLOB",
+          "digest": "9e3457ef7e3a1d08d92ad9df52febacbf3860113",
+          "reference": "acceptance/release/v1/evidence/sprint-1.2-observability.json",
+          "decision": "PASSED"
+        },
+        "recovery": {
+          "binding_type": "GIT_BLOB",
+          "digest": "313922afaf289b83cd14ed345ca51aa912f52897",
+          "reference": "acceptance/release/v1/evidence/sprint-1.2-recovery.json",
+          "decision": "PASSED"
+        },
+        "rollback": {
+          "binding_type": "GIT_BLOB",
+          "digest": "d97a356a604b41c6ef15f6b15b1e8623a4eb2b6c",
+          "reference": "acceptance/release/v1/evidence/sprint-1.2-rollback.json",
+          "decision": "PASSED"
+        },
+        "gate": {
+          "binding_type": "GIT_BLOB",
+          "digest": "9d111b816842045a65dc4ebb062ec2038d909986",
+          "reference": "acceptance/release/v1/evidence/sprint-1.2-gate.json",
+          "decision": "PASSED"
+        },
+        "deployment": {
+          "binding_type": "GIT_BLOB",
+          "digest": "a07ce92f3a20ce3302641003dd656a38e6fc4456",
+          "reference": "acceptance/release/v1/evidence/sprint-1.2-deployment.json",
+          "decision": "PASSED"
+        }
+      },
+      "manifest_digest": "9197567e02b2fd869b68c356f8742bb5cdad216b03ebaf3fc19e1115edbbe3e2"
     }
   ]
 }
