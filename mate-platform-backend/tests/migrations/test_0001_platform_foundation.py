@@ -97,10 +97,11 @@ def test_upgrade_audit_events_records_immutable_payload_constraint() -> None:
 
 def test_upgrade_applies_row_level_security_and_tenant_policy_for_every_foundation_table() -> None:
     statements = _normalized(execute_statements(capture_upgrade_calls(PROJECT_ROOT)))
+    statement_blob = " ".join(statements)
     for table_name in FOUNDATION_TABLES:
-        assert f"alter table {table_name} enable row level security" in statements
-        assert f"create policy {table_name}_tenant_isolation" in " ".join(statements)
-        assert "current_setting('app.current_tenant_id', true)::uuid" in " ".join(statements)
+        assert f"alter table {table_name} enable row level security" in statement_blob
+        assert f"create policy {table_name}_tenant_isolation" in statement_blob
+        assert "current_setting('app.current_tenant_id', true)::uuid" in statement_blob
 
 
 def test_upgrade_installs_guard_for_audit_and_outbox_mutation() -> None:

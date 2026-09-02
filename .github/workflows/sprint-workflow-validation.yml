@@ -13,6 +13,8 @@ jobs:
       - name: Validate workflow contracts
         shell: pwsh
         run: |
+          python -m pytest mate-platform-backend/tests/migrations/test_canonical_migration_chain.py -q
+          python -m pytest mate-platform-backend/tests/migrations/test_0001_platform_foundation.py -q
           ./scripts/tests/verify-release-plan.tests.ps1
           ./scripts/tests/verify-delivery-goals.tests.ps1
           ./scripts/tests/verify-sprint-gates.tests.ps1
@@ -22,3 +24,6 @@ jobs:
           ./scripts/verify-delivery-goals.ps1
           ./scripts/verify-sprint-gates.ps1
           ./scripts/verify-repository-baseline.ps1
+          npm --prefix metaplatform-frontend run test
+          npm --prefix metaplatform-frontend run typecheck
+          npm --prefix metaplatform-frontend run build

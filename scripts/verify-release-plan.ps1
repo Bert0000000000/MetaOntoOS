@@ -52,17 +52,32 @@ if (-not (Test-Path -LiteralPath $ciPath -PathType Leaf)) {
 }
 else {
     $ciText = Get-Content -LiteralPath $ciPath -Raw
-    foreach ($requiredCommand in @("scripts/tests/verify-release-plan.tests.ps1", "scripts/tests/verify-delivery-goals.tests.ps1", "scripts/tests/verify-sprint-gates.tests.ps1", "scripts/tests/verify-release-schemas.tests.ps1", "scripts/tests/verify-repository-baseline.tests.ps1", "scripts/verify-release-plan.ps1", "scripts/verify-sprint-gates.ps1", "scripts/verify-repository-baseline.ps1")) {
+    foreach ($requiredCommand in @(
+        "scripts/tests/verify-release-plan.tests.ps1",
+        "scripts/tests/verify-delivery-goals.tests.ps1",
+        "scripts/tests/verify-sprint-gates.tests.ps1",
+        "scripts/tests/verify-release-schemas.tests.ps1",
+        "scripts/tests/verify-repository-baseline.tests.ps1",
+        "scripts/verify-release-plan.ps1",
+        "scripts/verify-delivery-goals.ps1",
+        "scripts/verify-sprint-gates.ps1",
+        "scripts/verify-repository-baseline.ps1",
+        "python -m pytest mate-platform-backend/tests/migrations/test_canonical_migration_chain.py -q",
+        "python -m pytest mate-platform-backend/tests/migrations/test_0001_platform_foundation.py -q",
+        "npm --prefix metaplatform-frontend run test",
+        "npm --prefix metaplatform-frontend run typecheck",
+        "npm --prefix metaplatform-frontend run build"
+    )) {
         if ($ciText -notmatch [regex]::Escape($requiredCommand)) { Add-ClosureFailure "SPRINT_WORKFLOW_CI_INVALID" $requiredCommand }
     }
 }
-$workflowRoot = Join-Path $projectRoot "docs/superpowers/workflows/sprint-0.1"
+$workflowRoot = Join-Path $projectRoot "docs/superpowers/workflows/sprint-0.2"
 foreach ($documentName in @("prd.md", "technical-design.md")) {
     if (-not (Test-Path -LiteralPath (Join-Path $workflowRoot $documentName) -PathType Leaf)) { Add-ClosureFailure "SPRINT_WORKFLOW_DOCUMENT_MISSING" $documentName }
 }
-$sprintDocumentPath = Join-Path $projectRoot "docs/superpowers/iterations/sprints/sprint-0.1.md"
+$sprintDocumentPath = Join-Path $projectRoot "docs/superpowers/iterations/sprints/sprint-0.2.md"
 if (-not (Test-Path -LiteralPath $sprintDocumentPath -PathType Leaf) -or (Get-Content -LiteralPath $sprintDocumentPath -Raw) -notmatch "(?ms)^## Workflow current state.*?- DRI/approval handoff:.*?- Blocked external evidence:") {
-    Add-ClosureFailure "SPRINT_WORKFLOW_HANDOFF_MISSING" "SPRINT-0.1"
+    Add-ClosureFailure "SPRINT_WORKFLOW_HANDOFF_MISSING" "SPRINT-0.2"
 }
 
 $result = Test-ReleasePlan -ProjectRoot $projectRoot -FreezeRequested:$FreezeRequested

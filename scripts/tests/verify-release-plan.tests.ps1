@@ -1176,12 +1176,12 @@ Assert-SprintWorkflowClosureFailure -Name "CI missing repository baseline test" 
 
 Assert-SprintWorkflowClosureFailure -Name "missing declared Sprint PRD" -Expected "SPRINT_WORKFLOW_DOCUMENT_MISSING" -Mutate {
     param($root)
-    Remove-Item -LiteralPath (Join-Path $root "docs/superpowers/workflows/sprint-0.1/prd.md")
+    Remove-Item -LiteralPath (Join-Path $root "docs/superpowers/workflows/sprint-0.2/prd.md")
 }
 
 Assert-SprintWorkflowClosureFailure -Name "missing DRI and approval handoff" -Expected "SPRINT_WORKFLOW_HANDOFF_MISSING" -Mutate {
     param($root)
-    $path = Join-Path $root "docs/superpowers/iterations/sprints/sprint-0.1.md"
+    $path = Join-Path $root "docs/superpowers/iterations/sprints/sprint-0.2.md"
     $text = Get-Content -LiteralPath $path -Raw
     $text = $text -replace '(?ms)^## Workflow current state.*?(?=^## |\z)', ''
     Set-Content -LiteralPath $path -Value $text -Encoding utf8

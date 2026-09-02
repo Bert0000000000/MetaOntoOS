@@ -91,6 +91,11 @@ real integrated target-environment demonstration
 - 未完成 Requirement 回到 Backlog，记录原因、风险、依赖、目标 Sprint 和批准的 Registry/Board 变更。
 - 强制首发范围只能在 PI-1～PI-6 内显式重排，不能变成首发后、可选或永久未执行。
 
+## Workflow current state
+
+- DRI/approval handoff: STORY-0.2-01 owns the sprint; approver roles remain product, architecture, security, data, operations, and release.
+- Blocked external evidence: 目标环境演示、外部签字、恢复/回退演练、GATE-0 PASSED、以及 GA/生产部署均仍不可用；当前状态仅可用于基础设施可交付准备。
+
 ## Delivery goal
 
 - Goal ID: GOAL-SPRINT-0.2

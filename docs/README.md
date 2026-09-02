@@ -83,4 +83,4 @@ pwsh -NoProfile -File scripts/verify-release-plan.ps1
 pwsh -NoProfile -File scripts/verify-sprint-gates.ps1
 ```
 
-These checks do not create delivery evidence or change any Goal. Sprint 0.1 remains `PLANNED` while its evidence is incomplete and GATE-0 is `NOT_EXERCISED`.
+These checks do not create delivery evidence or change any Goal. Sprint 0.2 remains `PLANNED` while its evidence is incomplete and GATE-0 is `NOT_EXERCISED`.
