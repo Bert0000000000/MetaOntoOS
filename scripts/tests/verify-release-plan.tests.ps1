@@ -157,14 +157,33 @@ function New-ValidFixture {
         schema_version = "1.0"
         ownership = @(
             [ordered]@{ kind = "path"; name = "services/core/main.py"; operation = "Create"; owner_story = "STORY-1.1-01"; predecessor_story = $null },
-            [ordered]@{ kind = "path"; name = "services/core/main.py"; operation = "Modify"; owner_story = "STORY-2.1-01"; predecessor_story = "STORY-1.1-01" }
+            [ordered]@{ kind = "path"; name = "services/core/main.py"; operation = "Modify"; owner_story = "STORY-2.1-01"; predecessor_story = "STORY-1.1-01" },
+            [ordered]@{ kind = "table"; name = "platform_tenants"; operation = "Create"; owner_story = "STORY-0.2-01"; predecessor_story = $null },
+            [ordered]@{ kind = "table"; name = "platform_subjects"; operation = "Create"; owner_story = "STORY-0.2-01"; predecessor_story = $null },
+            [ordered]@{ kind = "table"; name = "policy_watermarks"; operation = "Create"; owner_story = "STORY-0.2-01"; predecessor_story = $null },
+            [ordered]@{ kind = "table"; name = "audit_events"; operation = "Create"; owner_story = "STORY-0.2-01"; predecessor_story = $null },
+            [ordered]@{ kind = "table"; name = "outbox_events"; operation = "Create"; owner_story = "STORY-0.2-01"; predecessor_story = $null },
+            [ordered]@{ kind = "table"; name = "migration_receipts"; operation = "Create"; owner_story = "STORY-0.2-01"; predecessor_story = $null },
+            [ordered]@{ kind = "column"; name = "tenant_id"; operation = "Create"; owner_story = "STORY-0.2-01"; predecessor_story = $null }
         )
     })
 
     $migrationRecords = for ($index = 1; $index -le 14; $index++) {
         $revision = if ($index -eq 1) { "0001_platform_foundation" } else { "{0:D4}_fixture" -f $index }
         $downRevision = if ($index -eq 1) { "base" } elseif ($index -eq 2) { "0001_platform_foundation" } else { "{0:D4}_fixture" -f ($index - 1) }
-        [ordered]@{ revision = $revision; down_revision = $downRevision; owner_story = "STORY-1.1-01"; pi = "PI-1"; rollback = "downgrade"; replay = "idempotent"; compatibility = "expand-contract"; evidence_slots = @("Cloud", "Connected Private", "Disconnected Cell") }
+        [ordered]@{
+            revision = $revision
+            down_revision = $downRevision
+            owner_story = if ($index -eq 1) { "STORY-0.2-01" } else { "STORY-1.1-01" }
+            pi = if ($index -eq 1) { "PI-0" } else { "PI-1" }
+            introduced_pi = if ($index -eq 1) { "PI-0" } else { "PI-1" }
+            feature_activation_pi = if ($index -eq 1) { "PI-0" } else { "PI-1" }
+            owned_objects = if ($index -eq 1) { @("table:platform_tenants", "table:platform_subjects", "table:policy_watermarks", "table:audit_events", "table:outbox_events", "table:migration_receipts", "column:tenant_id") } else { @() }
+            rollback = "downgrade"
+            replay = "idempotent"
+            compatibility = "expand-contract"
+            evidence_slots = @("Cloud", "Connected Private", "Disconnected Cell")
+        }
     }
     $migrationRecords[13].revision = "0014_deployment_operations_v1"
     $migrationRecords[12].revision = "0013_fixture"
@@ -629,6 +648,42 @@ Assert-HasFailure -Name "modify before create" -Expected "MODIFY_WITHOUT_PREDECE
     $value.ownership[1].predecessor_story = $null
     Write-JsonFile $path $value
 }
+Assert-HasFailure -Name "modify owner must reference a create or modify predecessor for the same resource" -Expected "MODIFY_PREDECESSOR_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/ownership-matrix.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.ownership[1].predecessor_story = "STORY-3.1-01"
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "modify predecessor must appear before the successor modification" -Expected "MODIFY_PREDECESSOR_NOT_EARLIER" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/ownership-matrix.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.ownership = @($value.ownership[1], $value.ownership[0]) + @($value.ownership | Select-Object -Skip 2)
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "foundation objects must have one ownership record each" -Expected "FOUNDATION_OWNERSHIP_COUNT_INVALID" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/ownership-matrix.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.ownership += [pscustomobject]@{ kind = "table"; name = "platform_tenants"; operation = "Modify"; owner_story = "STORY-1.1-01"; predecessor_story = "STORY-0.2-01" }
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "foundation revision must descend from base" -Expected "MIGRATION_CHAIN_INVALID" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/migration-chain.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.migrations[0].down_revision = "0000_unregistered"
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "migration introduced PI cannot follow feature activation PI" -Expected "MIGRATION_PI_ORDER_INVALID" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/migration-chain.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.migrations[0].introduced_pi = "PI-1"
+    $value.migrations[0].feature_activation_pi = "PI-0"
+    Write-JsonFile $path $value
+}
 Assert-HasFailure -Name "scope exit" -Expected "FORBIDDEN_SCOPE_EXIT" -Mutate {
     param($root)
     $path = Join-Path $root "acceptance/release/v1/requirements.yaml"
@@ -727,7 +782,15 @@ Assert-HasTrackedWorkflowDocumentFailure -Name "tracked current PRD document can
 }
 Assert-HasNoFailure -Name "untracked future planned PRD document may remain absent" -Mutate {
     param($root)
+    Remove-Item -LiteralPath (Join-Path $root "docs/superpowers/workflows/sprint-0.3/prd.md")
+}
+Assert-HasFailure -Name "Sprint 0.2 PRD is required for the current foundation workflow" -Expected "SPRINT_WORKFLOW_PRD_DOCUMENT_MISSING" -Mutate {
+    param($root)
     Remove-Item -LiteralPath (Join-Path $root "docs/superpowers/workflows/sprint-0.2/prd.md")
+}
+Assert-HasFailure -Name "Sprint 0.2 technical design is required for the current foundation workflow" -Expected "SPRINT_WORKFLOW_DESIGN_DOCUMENT_MISSING" -Mutate {
+    param($root)
+    Remove-Item -LiteralPath (Join-Path $root "docs/superpowers/workflows/sprint-0.2/technical-design.md")
 }
 Assert-HasFailure -Name "PRD document must link the registered authorities" -Expected "SPRINT_WORKFLOW_PRD_AUTHORITY_REFERENCE_MISSING" -Mutate {
     param($root)

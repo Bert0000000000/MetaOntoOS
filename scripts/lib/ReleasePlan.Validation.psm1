@@ -587,7 +587,7 @@ function Test-ReleasePlan {
         if (-not [string]::IsNullOrWhiteSpace([string]$workflow.prd_ref) -and $null -eq $prdPath) {
             Add-ValidationFailure "SPRINT_WORKFLOW_PRD_REFERENCE_INVALID" "${sprintId}:$([string]$workflow.prd_ref)"
         }
-        elseif ($null -ne $prdPath -and -not (Test-Path -LiteralPath $prdPath -PathType Leaf) -and ($prdStage -cne "PLANNED" -or (Test-WorkflowDocumentIsTracked -DocumentPath $prdPath))) {
+        elseif ($null -ne $prdPath -and -not (Test-Path -LiteralPath $prdPath -PathType Leaf) -and ($sprintId -ceq "SPRINT-0.2" -or $prdStage -cne "PLANNED" -or (Test-WorkflowDocumentIsTracked -DocumentPath $prdPath))) {
             Add-ValidationFailure "SPRINT_WORKFLOW_PRD_DOCUMENT_MISSING" "${sprintId}:$([string]$workflow.prd_ref)"
         }
         elseif ($null -ne $prdPath -and (Test-Path -LiteralPath $prdPath -PathType Leaf)) {
@@ -617,7 +617,7 @@ function Test-ReleasePlan {
         if (-not [string]::IsNullOrWhiteSpace([string]$workflow.design_ref) -and $null -eq $designPath) {
             Add-ValidationFailure "SPRINT_WORKFLOW_DESIGN_REFERENCE_INVALID" "${sprintId}:$([string]$workflow.design_ref)"
         }
-        elseif ($null -ne $designPath -and -not (Test-Path -LiteralPath $designPath -PathType Leaf) -and ($designStage -cne "PLANNED" -or (Test-WorkflowDocumentIsTracked -DocumentPath $designPath))) {
+        elseif ($null -ne $designPath -and -not (Test-Path -LiteralPath $designPath -PathType Leaf) -and ($sprintId -ceq "SPRINT-0.2" -or $designStage -cne "PLANNED" -or (Test-WorkflowDocumentIsTracked -DocumentPath $designPath))) {
             Add-ValidationFailure "SPRINT_WORKFLOW_DESIGN_DOCUMENT_MISSING" "${sprintId}:$([string]$workflow.design_ref)"
         }
         elseif ($null -ne $designPath -and (Test-Path -LiteralPath $designPath -PathType Leaf)) {
@@ -699,6 +699,17 @@ function Test-ReleasePlan {
         }
     }
 
+    foreach ($migration in $migrationRecords) {
+        $migrationProperties = @($migration.PSObject.Properties.Name)
+        if ($migrationProperties -contains "introduced_pi" -and $migrationProperties -contains "feature_activation_pi") {
+            $introducedPi = [int]([string]$migration.introduced_pi -replace "^PI-", "")
+            $featureActivationPi = [int]([string]$migration.feature_activation_pi -replace "^PI-", "")
+            if ($introducedPi -gt $featureActivationPi) {
+                Add-ValidationFailure "MIGRATION_PI_ORDER_INVALID" "$($migration.revision):introduced=$($migration.introduced_pi) activation=$($migration.feature_activation_pi)"
+            }
+        }
+    }
+
     $designDigestCache = @{}
     foreach ($requirement in @($requirementsDocument.requirements | Where-Object frontend_required -eq $true)) {
         $matchingDesigns = @($designDocument.designs | Where-Object requirement_id -eq $requirement.id)
@@ -771,9 +782,43 @@ function Test-ReleasePlan {
             Add-ValidationFailure "DUPLICATE_FIRST_OWNER" $group.Name
         }
     }
-    foreach ($ownership in @($ownershipDocument.ownership | Where-Object operation -eq "Modify")) {
+    $ownershipRecords = @($ownershipDocument.ownership)
+    for ($ownershipIndex = 0; $ownershipIndex -lt $ownershipRecords.Count; $ownershipIndex++) {
+        $ownership = $ownershipRecords[$ownershipIndex]
+        if ($ownership.operation -cne "Modify") {
+            continue
+        }
         if ([string]::IsNullOrWhiteSpace([string]$ownership.predecessor_story)) {
             Add-ValidationFailure "MODIFY_WITHOUT_PREDECESSOR" "$($ownership.kind):$($ownership.name):$($ownership.owner_story)"
+            continue
+        }
+        $priorPredecessors = @($ownershipRecords | Select-Object -First $ownershipIndex | Where-Object {
+            $_.kind -ceq $ownership.kind -and $_.name -ceq $ownership.name -and $_.owner_story -ceq $ownership.predecessor_story -and $_.operation -in @("Create", "Modify")
+        })
+        if ($priorPredecessors.Count -eq 0) {
+            $laterPredecessors = @($ownershipRecords | Select-Object -Skip ($ownershipIndex + 1) | Where-Object {
+                $_.kind -ceq $ownership.kind -and $_.name -ceq $ownership.name -and $_.owner_story -ceq $ownership.predecessor_story -and $_.operation -in @("Create", "Modify")
+            })
+            $failureCode = if ($laterPredecessors.Count -gt 0) { "MODIFY_PREDECESSOR_NOT_EARLIER" } else { "MODIFY_PREDECESSOR_MISSING" }
+            Add-ValidationFailure $failureCode "$($ownership.kind):$($ownership.name):$($ownership.owner_story):$($ownership.predecessor_story)"
+        }
+    }
+
+    $foundationMigration = @($migrationRecords | Where-Object revision -ceq "0001_platform_foundation") | Select-Object -First 1
+    $foundationObjectKeys = @(
+        "table:platform_tenants", "table:platform_subjects", "table:policy_watermarks",
+        "table:audit_events", "table:outbox_events", "table:migration_receipts", "column:tenant_id"
+    )
+    if ($null -ne $foundationMigration) {
+        $registeredFoundationObjects = @($foundationMigration.owned_objects)
+        if ($registeredFoundationObjects.Count -ne $foundationObjectKeys.Count -or (@($registeredFoundationObjects | Sort-Object -Unique) -join "|") -cne (@($foundationObjectKeys | Sort-Object) -join "|")) {
+            Add-ValidationFailure "FOUNDATION_OWNED_OBJECTS_INVALID" $foundationMigration.revision
+        }
+        foreach ($foundationObjectKey in $foundationObjectKeys) {
+            $matchingOwnership = @($ownershipRecords | Where-Object { "$($_.kind):$($_.name)" -ceq $foundationObjectKey })
+            if ($matchingOwnership.Count -ne 1) {
+                Add-ValidationFailure "FOUNDATION_OWNERSHIP_COUNT_INVALID" $foundationObjectKey
+            }
         }
     }
 
