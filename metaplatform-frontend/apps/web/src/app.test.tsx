@@ -11,7 +11,20 @@ const WINDOW_CONTEXT = globalThis as typeof globalThis & {
     humanSubject?: string;
     employeeSubject?: string;
   };
+  __M03_SUBJECT_CONTEXT__?: {
+    tenantId?: string;
+    humanSubject?: string;
+    employeeSubject?: string;
+  };
 };
+
+function configureM03Subjects() {
+  WINDOW_CONTEXT.__M03_SUBJECT_CONTEXT__ = {
+    tenantId: "tenant-1",
+    humanSubject: "human-1",
+    employeeSubject: "employee-1",
+  };
+}
 
 function mockFetchJson(status: number, payload: unknown = {}) {
   mockFetch.mockImplementation(async () => {
@@ -36,6 +49,7 @@ afterEach(() => {
   cleanup();
   mockFetch.mockReset();
   delete WINDOW_CONTEXT.__M02_SUBJECT_CONTEXT__;
+  delete WINDOW_CONTEXT.__M03_SUBJECT_CONTEXT__;
 });
 
 describe("App routing", () => {
@@ -56,6 +70,7 @@ describe("App routing", () => {
       "进入 M03 Artifact 与审批",
     ]);
     expect(links[0].getAttribute("href")).toBe("/m01");
+    expect(links[4].getAttribute("href")).toBe("/m03");
   });
 
   it("renders M12 workspace page on /m12 and shows successful API probe", async () => {
@@ -73,6 +88,7 @@ describe("App routing", () => {
 
   it("renders M03 workspace page on /m03 and shows specialized governance scope", async () => {
     window.history.replaceState({}, "", "/m03");
+    configureM03Subjects();
     let callIndex = 0;
     const script: Array<{ status: number; payload: Record<string, unknown> }> = [
       { status: 200, payload: { module: "m03", scope: "governance" } },
@@ -102,6 +118,7 @@ describe("App routing", () => {
 
   it("can run M03 CRUD smoke actions through UI operations", async () => {
     window.history.replaceState({}, "", "/m03");
+    configureM03Subjects();
     let callIndex = 0;
     const script: Array<{ status: number; payload: Record<string, unknown> }> = [
       { status: 200, payload: { module: "m03", scope: "governance" } },
@@ -142,6 +159,128 @@ describe("App routing", () => {
     expect(call2).toBe("/api/v1/m03/artifacttypeschema");
     expect(call4).toBe("/api/v1/m03/artifacttypeschema/artifact-001");
     expect(call6).toBe("/api/v1/m03/artifacttypeschema/artifact-001");
+    for (const callIndex of [2, 4, 6]) {
+      expect(mockFetch.mock.calls[callIndex]?.[1]?.headers).toMatchObject({
+        "X-Tenant-Id": "tenant-1",
+        "X-Human-Subject": "human-1",
+        "X-Employee-Subject": "employee-1",
+        "Idempotency-Key": expect.any(String),
+      });
+    }
+  });
+
+  it("uses injected M03 dual-subject context for reads and writes", async () => {
+    window.history.replaceState({}, "", "/m03");
+    configureM03Subjects();
+    const script: Array<{ status: number; payload: Record<string, unknown> }> = [
+      { status: 200, payload: { module: "m03", scope: "governance" } },
+      { status: 200, payload: { count: 0 } },
+      { status: 201, payload: { id: "artifact-001", status: "created" } },
+      { status: 200, payload: { count: 1 } },
+    ];
+    let callIndex = 0;
+    mockFetch.mockImplementation(async () => {
+      const entry = script[callIndex++];
+      return {
+        ok: entry.status >= 200 && entry.status < 300,
+        status: entry.status,
+        json: async () => entry.payload,
+      } as Response;
+    });
+
+    render(<App />);
+    expect(await screen.findByText("已联调: m03 (governance)")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "创建 artifacttypeschema" }));
+    expect(await screen.findByText("已提交一条 Artifact Schema 入库。")).toBeTruthy();
+
+    expect(mockFetch.mock.calls[0]?.[1]).toMatchObject({
+      headers: {
+        "X-Tenant-Id": "tenant-1",
+        "X-Human-Subject": "human-1",
+        "X-Employee-Subject": "employee-1",
+      },
+    });
+    expect(mockFetch.mock.calls[2]?.[1]).toMatchObject({
+      method: "POST",
+      headers: {
+        "X-Tenant-Id": "tenant-1",
+        "X-Human-Subject": "human-1",
+        "X-Employee-Subject": "employee-1",
+        "Idempotency-Key": expect.any(String),
+      },
+      body: JSON.stringify({
+        tenant: "tenant-1",
+        status: "created",
+        name: "artifacttypeschema-template",
+      }),
+    });
+    expect(
+      String((mockFetch.mock.calls[2]?.[1]?.headers as Record<string, string>)["Idempotency-Key"]),
+    ).not.toHaveLength(0);
+  });
+
+  it("fails closed without an M03 dual-subject context", async () => {
+    window.history.replaceState({}, "", "/m03");
+
+    render(<App />);
+
+    expect(
+      await screen.findByText("未配置 M03 联调身份上下文，请设置 VITE_M03_* 环境变量。"),
+    ).toBeTruthy();
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("shows an authorization-safe error for M03 API 403 responses", async () => {
+    window.history.replaceState({}, "", "/m03");
+    configureM03Subjects();
+    mockFetchJson(403, { error_code: "POLICY_DENIED" });
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole("status", {
+        name: "API 探针：无权访问该资源或资源不可用。",
+      }),
+    ).toBeTruthy();
+    expect(await screen.findByRole("status", { name: "当前渲染状态：系统异常" })).toBeTruthy();
+  });
+
+  it("shows an error state when the M03 request cannot reach the service", async () => {
+    window.history.replaceState({}, "", "/m03");
+    configureM03Subjects();
+    mockRejectedFetch(new Error("offline"));
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole("status", {
+        name: "API 探针：服务不可用（网络异常）：请检查网络。",
+      }),
+    ).toBeTruthy();
+    expect(await screen.findByRole("status", { name: "当前渲染状态：系统异常" })).toBeTruthy();
+  });
+
+  it("resolves trailing slash route /m03/ to module M03", async () => {
+    window.history.replaceState({}, "", "/m03/");
+    configureM03Subjects();
+    let callIndex = 0;
+    const script: Array<{ status: number; payload: Record<string, unknown> }> = [
+      { status: 200, payload: { module: "m03", scope: "governance" } },
+      { status: 200, payload: { count: 0 } },
+    ];
+    mockFetch.mockImplementation(async () => {
+      const entry = script[callIndex++];
+      return {
+        ok: entry.status >= 200 && entry.status < 300,
+        status: entry.status,
+        json: async () => entry.payload,
+      } as Response;
+    });
+
+    render(<App />);
+
+    expect(screen.getByRole("heading", { name: "M03 Artifact 与审批", level: 3 })).toBeTruthy();
+    expect(await screen.findByText("已联调: m03 (governance)")).toBeTruthy();
   });
 
   it("renders M02 workspace page on /m02 and shows successful API probe", async () => {

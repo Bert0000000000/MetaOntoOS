@@ -101,10 +101,10 @@
         "PRD": "ACTIVE",
         "TECHNICAL_DESIGN": "ACTIVE",
         "IMPLEMENTATION": "ACTIVE",
-        "TEST": "PLANNED",
-        "LOCAL_DEPLOYMENT": "PLANNED",
-        "VALIDATION": "PLANNED",
-        "EVIDENCE_PACKAGE": "PLANNED"
+        "TEST": "COMPLETED",
+        "LOCAL_DEPLOYMENT": "COMPLETED",
+        "VALIDATION": "COMPLETED",
+        "EVIDENCE_PACKAGE": "COMPLETED"
       },
       "evidence_manifest_ref": "acceptance/release/v1/sprint-evidence-manifests.yaml",
       "gate_id": "GATE-1"

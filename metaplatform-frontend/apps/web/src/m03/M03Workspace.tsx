@@ -1,4 +1,4 @@
-import { type ReactElement, useCallback, useEffect, useState } from "react";
+import { type ReactElement, useCallback, useEffect, useMemo, useState } from "react";
 
 import type { RenderingState } from "../foundation/rendering-state";
 
@@ -16,6 +16,20 @@ type M03WorkspaceProps = {
   onWorkspaceStateChange: (state: RenderingState, message: string) => void;
 };
 
+type M03SubjectContext = {
+  tenantId: string;
+  humanSubject: string;
+  employeeSubject: string;
+};
+
+type M03RuntimeWindow = Window & {
+  __M03_SUBJECT_CONTEXT__?: {
+    tenantId?: string;
+    humanSubject?: string;
+    employeeSubject?: string;
+  };
+};
+
 const ARTIFACT_COLLECTIONS = [
   "artifacttypeschema",
   "artifactenvelope",
@@ -24,20 +38,65 @@ const ARTIFACT_COLLECTIONS = [
 ];
 const SELECTED_COLLECTION = "artifacttypeschema";
 
-const headers = {
-  "X-Tenant-Id": "demo-tenant",
-  "X-Human-Subject": "demo-human",
-  "X-Employee-Subject": "demo-employee",
-};
+function resolveM03Subjects(): M03SubjectContext | null {
+  const env = import.meta.env as {
+    VITE_M03_TENANT_ID?: string;
+    VITE_M03_HUMAN_SUBJECT?: string;
+    VITE_M03_EMPLOYEE_SUBJECT?: string;
+  };
+  const fromEnv = {
+    tenantId: (env.VITE_M03_TENANT_ID || "").trim(),
+    humanSubject: (env.VITE_M03_HUMAN_SUBJECT || "").trim(),
+    employeeSubject: (env.VITE_M03_EMPLOYEE_SUBJECT || "").trim(),
+  };
+  if (fromEnv.tenantId && fromEnv.humanSubject && fromEnv.employeeSubject) {
+    return fromEnv;
+  }
 
-function renderErrorMessage(status: number): string {
+  const windowContext = (globalThis as unknown as M03RuntimeWindow).__M03_SUBJECT_CONTEXT__;
+  if (windowContext?.tenantId && windowContext.humanSubject && windowContext.employeeSubject) {
+    return {
+      tenantId: windowContext.tenantId,
+      humanSubject: windowContext.humanSubject,
+      employeeSubject: windowContext.employeeSubject,
+    };
+  }
+  return null;
+}
+
+function createM03Headers(subjects: M03SubjectContext): Record<string, string> {
+  return {
+    "X-Tenant-Id": subjects.tenantId,
+    "X-Human-Subject": subjects.humanSubject,
+    "X-Employee-Subject": subjects.employeeSubject,
+  };
+}
+
+function createMutationHeaders(
+  subjects: Record<string, string>,
+  includeJsonContentType = false,
+): Record<string, string> {
+  return {
+    ...subjects,
+    ...(includeJsonContentType ? { "Content-Type": "application/json" } : {}),
+    "Idempotency-Key": globalThis.crypto.randomUUID(),
+  };
+}
+
+function renderError(status: number): { state: "ERROR" | "DEGRADED"; message: string } {
   if (status === 401) {
-    return "未授权（401）：请检查 human 与 employee 身份上下文。";
+    return { state: "ERROR", message: "未授权（401）：请检查 human 与 employee 身份上下文。" };
+  }
+  if (status === 403) {
+    return { state: "ERROR", message: "无权访问该资源或资源不可用。" };
   }
   if (status === 500) {
-    return "服务异常（500）：请稍后重试。";
+    return { state: "DEGRADED", message: "服务异常（500）：请稍后重试。" };
   }
-  return `服务返回异常码：${status}。请检查策略、租户与权限范围。`;
+  return {
+    state: "DEGRADED",
+    message: `服务返回异常码：${status}。请检查策略、租户与权限范围。`,
+  };
 }
 
 export function M03Workspace({
@@ -56,6 +115,8 @@ export function M03Workspace({
   const [createdObjectId, setCreatedObjectId] = useState<string | null>(null);
   const [collectionSize, setCollectionSize] = useState(0);
   const [renderingLabel, setRenderingLabel] = useState("初始化中");
+  const subjects = useMemo(() => resolveM03Subjects(), []);
+  const requestHeaders = useMemo(() => (subjects ? createM03Headers(subjects) : null), [subjects]);
 
   const updateWorkspaceState = useCallback(
     (nextState: RenderingState, statusText: string) => {
@@ -79,43 +140,51 @@ export function M03Workspace({
   );
 
   const syncCollection = useCallback(async () => {
-    const listResponse = await fetch(`${apiPath}/${activeCollection}`, { headers });
+    if (!requestHeaders) {
+      return;
+    }
+    const listResponse = await fetch(`${apiPath}/${activeCollection}`, { headers: requestHeaders });
     if (!listResponse.ok) {
-      updateWorkspaceState("DEGRADED", renderErrorMessage(listResponse.status));
+      const error = renderError(listResponse.status);
+      updateWorkspaceState(error.state, error.message);
       return;
     }
     const payload = (await listResponse.json()) as { count?: number };
     const count = typeof payload.count === "number" ? payload.count : 0;
     setCollectionSize(count);
-  }, [activeCollection, apiPath, updateWorkspaceState]);
+  }, [activeCollection, apiPath, requestHeaders, updateWorkspaceState]);
 
   const syncRoot = useCallback(async () => {
-    const response = await fetch(apiPath, { headers });
-    if (!response.ok) {
-      if (response.status === 401) {
-        updateWorkspaceState("ERROR", "未授权（401）：请检查 human 与 employee 身份上下文。");
-        return;
-      }
-      if (response.status === 500) {
-        updateWorkspaceState("DEGRADED", "服务异常（500）：请稍后重试。");
-        return;
-      }
-      updateWorkspaceState("DEGRADED", renderErrorMessage(response.status));
+    if (!requestHeaders) {
+      updateWorkspaceState(
+        "ERROR",
+        "未配置 M03 联调身份上下文，请设置 VITE_M03_* 环境变量。",
+      );
       return;
     }
-    const payload = (await response.json()) as { module?: string; scope?: string };
-    const nextModule = payload.module ?? "m03";
-    const nextScope = payload.scope ?? "governance";
-    updateWorkspaceState("EMPTY", `模块联通成功：${nextModule}（${nextScope}）`);
-    setDisplay((previous) => ({
-      ...previous,
-      module: nextModule,
-      scope: nextScope,
-      state: "EMPTY",
-      statusText: `模块联通成功：${nextModule}（${nextScope}）`,
-    }));
-    await syncCollection();
-  }, [apiPath, syncCollection, updateWorkspaceState]);
+    try {
+      const response = await fetch(apiPath, { headers: requestHeaders });
+      if (!response.ok) {
+        const error = renderError(response.status);
+        updateWorkspaceState(error.state, error.message);
+        return;
+      }
+      const payload = (await response.json()) as { module?: string; scope?: string };
+      const nextModule = payload.module ?? "m03";
+      const nextScope = payload.scope ?? "governance";
+      updateWorkspaceState("EMPTY", `模块联通成功：${nextModule}（${nextScope}）`);
+      setDisplay((previous) => ({
+        ...previous,
+        module: nextModule,
+        scope: nextScope,
+        state: "EMPTY",
+        statusText: `模块联通成功：${nextModule}（${nextScope}）`,
+      }));
+      await syncCollection();
+    } catch {
+      updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
+    }
+  }, [apiPath, requestHeaders, syncCollection, updateWorkspaceState]);
 
   useEffect(() => {
     updateWorkspaceState("LOADING", "模块控制面探针执行中");
@@ -123,58 +192,80 @@ export function M03Workspace({
   }, [syncRoot, updateWorkspaceState]);
 
   const createItem = useCallback(async () => {
-    const response = await fetch(`${apiPath}/${activeCollection}`, {
-      method: "POST",
-      headers: { ...headers, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        tenant: "demo-tenant",
-        status: "created",
-        name: `${activeCollection}-template`,
-      }),
-    });
-    if (!response.ok) {
-      updateWorkspaceState("DEGRADED", renderErrorMessage(response.status));
+    if (!subjects || !requestHeaders) {
+      updateWorkspaceState("ERROR", "未配置 M03 联调身份上下文，请设置 VITE_M03_* 环境变量。");
       return;
     }
-    const payload = (await response.json()) as { id?: string };
-    setCreatedObjectId(payload.id ?? null);
-    await syncCollection();
-    updateWorkspaceState("EMPTY", "已提交一条 Artifact Schema 入库。");
-    setDisplay((previous) => ({ ...previous, createdCount: previous.createdCount + 1 }));
-  }, [activeCollection, apiPath, syncCollection, updateWorkspaceState]);
+    try {
+      const response = await fetch(`${apiPath}/${activeCollection}`, {
+        method: "POST",
+        headers: createMutationHeaders(requestHeaders, true),
+        body: JSON.stringify({
+          tenant: subjects.tenantId,
+          status: "created",
+          name: `${activeCollection}-template`,
+        }),
+      });
+      if (!response.ok) {
+        const error = renderError(response.status);
+        updateWorkspaceState(error.state, error.message);
+        return;
+      }
+      const payload = (await response.json()) as { id?: string };
+      setCreatedObjectId(payload.id ?? null);
+      await syncCollection();
+      updateWorkspaceState("EMPTY", "已提交一条 Artifact Schema 入库。");
+      setDisplay((previous) => ({ ...previous, createdCount: previous.createdCount + 1 }));
+    } catch {
+      updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
+    }
+  }, [activeCollection, apiPath, requestHeaders, subjects, syncCollection, updateWorkspaceState]);
 
   const markActive = useCallback(async () => {
-    if (!createdObjectId) {
+    if (!requestHeaders || !createdObjectId) {
       updateWorkspaceState("DEGRADED", "尚未有可更新对象，请先创建再变更。");
       return;
     }
-    const response = await fetch(`${apiPath}/${activeCollection}/${createdObjectId}`, {
-      method: "PUT",
-      headers: { ...headers, "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "active" }),
-    });
-    if (!response.ok) {
-      updateWorkspaceState("DEGRADED", renderErrorMessage(response.status));
-      return;
+    try {
+      const response = await fetch(`${apiPath}/${activeCollection}/${createdObjectId}`, {
+        method: "PUT",
+        headers: createMutationHeaders(requestHeaders, true),
+        body: JSON.stringify({ status: "active" }),
+      });
+      if (!response.ok) {
+        const error = renderError(response.status);
+        updateWorkspaceState(error.state, error.message);
+        return;
+      }
+      await syncCollection();
+      updateWorkspaceState("EMPTY", "已将对象状态变为 active。");
+    } catch {
+      updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
     }
-    await syncCollection();
-    updateWorkspaceState("EMPTY", "已将对象状态变为 active。");
-  }, [activeCollection, apiPath, createdObjectId, syncCollection, updateWorkspaceState]);
+  }, [activeCollection, apiPath, createdObjectId, requestHeaders, syncCollection, updateWorkspaceState]);
 
   const retireItem = useCallback(async () => {
-    if (!createdObjectId) {
+    if (!requestHeaders || !createdObjectId) {
       updateWorkspaceState("DEGRADED", "尚未有可退役对象，请先创建再退役。");
       return;
     }
-    const response = await fetch(`${apiPath}/${activeCollection}/${createdObjectId}`, { method: "DELETE" });
-    if (!response.ok) {
-      updateWorkspaceState("DEGRADED", renderErrorMessage(response.status));
-      return;
+    try {
+      const response = await fetch(`${apiPath}/${activeCollection}/${createdObjectId}`, {
+        method: "DELETE",
+        headers: createMutationHeaders(requestHeaders),
+      });
+      if (!response.ok) {
+        const error = renderError(response.status);
+        updateWorkspaceState(error.state, error.message);
+        return;
+      }
+      setCreatedObjectId(null);
+      await syncCollection();
+      updateWorkspaceState("EMPTY", "已退役最近对象。");
+    } catch {
+      updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
     }
-    setCreatedObjectId(null);
-    await syncCollection();
-    updateWorkspaceState("EMPTY", "已退役最近对象。");
-  }, [activeCollection, apiPath, createdObjectId, syncCollection, updateWorkspaceState]);
+  }, [activeCollection, apiPath, createdObjectId, requestHeaders, syncCollection, updateWorkspaceState]);
 
   return (
     <div>
@@ -196,16 +287,16 @@ export function M03Workspace({
         </>
       ) : null}
       <p aria-label="已提交计数">已提交计数：{display.createdCount}</p>
-      <button type="button" onClick={createItem}>
+      <button type="button" onClick={createItem} disabled={!subjects}>
         创建 {activeCollection}
       </button>
-      <button type="button" onClick={markActive}>
+      <button type="button" onClick={markActive} disabled={!subjects}>
         变更状态为 active
       </button>
-      <button type="button" onClick={retireItem}>
+      <button type="button" onClick={retireItem} disabled={!subjects}>
         退役当前对象
       </button>
-      <button type="button" onClick={syncRoot}>
+      <button type="button" onClick={syncRoot} disabled={!subjects}>
         刷新联通与集合
       </button>
     </div>
