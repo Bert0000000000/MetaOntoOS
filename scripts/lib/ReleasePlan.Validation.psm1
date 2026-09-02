@@ -155,8 +155,13 @@ function Test-HistoricalFreezeRecord {
             if ($null -eq $digestProperty -or [string]$digestProperty.Value -cnotmatch '^[0-9a-f]{64}$') { return $false }
             $inputPath = [string]$input
             $recordedInputDigests[$inputPath] = [string]$digestProperty.Value
-            $repositoryPath = if ($inputPath -match "/") { $inputPath } else { "acceptance/release/v1/$inputPath" }
-            $candidateInputDigests[$inputPath] = Get-GitContentDigest -RepositoryRoot $RepositoryRoot -Commit ([string]$record.git_commit) -Path $repositoryPath
+            try {
+                $candidateInputDigests[$inputPath] = Get-GitContentDigest -RepositoryRoot $RepositoryRoot -Commit ([string]$record.git_commit) -Path $inputPath
+            }
+            catch {
+                if ($inputPath -match "/") { throw }
+                $candidateInputDigests[$inputPath] = Get-GitContentDigest -RepositoryRoot $RepositoryRoot -Commit ([string]$record.git_commit) -Path "acceptance/release/v1/$inputPath"
+            }
             if ($candidateInputDigests[$inputPath] -cne $recordedInputDigests[$inputPath]) {
                 $candidateDigestsMatchRecord = $false
             }
@@ -205,6 +210,85 @@ function Test-ReleasePlan {
     function Add-ValidationFailure {
         param([string] $Code, [string] $Detail)
         $failures.Add([pscustomobject]@{ Code = $Code; Detail = $Detail })
+    }
+
+    function Get-WorkflowDocumentPath {
+        param([string] $Reference)
+
+        if ([string]::IsNullOrWhiteSpace($Reference) -or [System.IO.Path]::IsPathRooted($Reference)) {
+            return $null
+        }
+        try {
+            $candidate = [System.IO.Path]::GetFullPath((Join-Path $root $Reference))
+            $rootPrefix = $root.TrimEnd([char[]]@('\', '/')) + [System.IO.Path]::DirectorySeparatorChar
+            if (-not $candidate.StartsWith($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+                return $null
+            }
+            return $candidate
+        }
+        catch {
+            return $null
+        }
+    }
+
+    function Test-MarkdownHeading {
+        param(
+            [Parameter(Mandatory)] [string] $Text,
+            [Parameter(Mandatory)] [string] $Heading,
+            [int] $Level = 2
+        )
+
+        return $Text -cmatch ("(?m)^" + ("#" * $Level) + " " + [regex]::Escape($Heading) + "\s*$")
+    }
+
+    function Test-WorkflowDocumentIdentity {
+        param(
+            [Parameter(Mandatory)] [string] $Text,
+            [Parameter(Mandatory)] [string] $Title,
+            [Parameter(Mandatory)] [object] $Workflow
+        )
+
+        $expectedHeader = "# ${Title}: $($Workflow.sprint_id)"
+        $requiredLines = @(
+            $expectedHeader,
+            "- Sprint ID: $($Workflow.sprint_id)",
+            "- Goal ID: $($Workflow.goal_id)",
+            "- DRI: $($Workflow.story_dri)"
+        )
+        foreach ($line in $requiredLines) {
+            if ($Text -cnotmatch ("(?m)^" + [regex]::Escape($line) + "\s*$")) {
+                return $false
+            }
+        }
+        return $true
+    }
+
+    function Test-WorkflowDocumentAuthorityReferences {
+        param(
+            [Parameter(Mandatory)] [string] $Text,
+            [Parameter(Mandatory)] [string] $DocumentPath,
+            [Parameter(Mandatory)] [string[]] $RequiredReferences
+        )
+
+        $documentDirectory = Split-Path -Parent $DocumentPath
+        $resolvedLinks = [System.Collections.Generic.List[string]]::new()
+        foreach ($match in [regex]::Matches($Text, '\[[^\]]+\]\((?<target>[^)\s]+)[^)]*\)')) {
+            $linkTarget = [string]$match.Groups["target"].Value
+            if ([System.IO.Path]::IsPathRooted($linkTarget)) { continue }
+            try {
+                $resolvedLinks.Add([System.IO.Path]::GetFullPath((Join-Path $documentDirectory $linkTarget)))
+            }
+            catch {
+                continue
+            }
+        }
+        foreach ($reference in $RequiredReferences) {
+            $expectedPath = [System.IO.Path]::GetFullPath((Join-Path $root $reference))
+            if (-not (@($resolvedLinks) | Where-Object { $_.Equals($expectedPath, [System.StringComparison]::OrdinalIgnoreCase) })) {
+                return $false
+            }
+        }
+        return $true
     }
 
     $registryNames = @(
@@ -469,6 +553,74 @@ function Test-ReleasePlan {
             foreach ($stage in $requiredWorkflowStages) {
                 if ($stageProperties -cnotcontains $stage) {
                     Add-ValidationFailure "SPRINT_WORKFLOW_STAGES_INVALID" "${sprintId}:$stage"
+                }
+            }
+        }
+
+        $prdStage = if ($null -ne $workflow.stages -and @($workflow.stages.PSObject.Properties.Name) -ccontains "PRD") { [string]$workflow.stages.PRD } else { $null }
+        $prdPath = Get-WorkflowDocumentPath -Reference ([string]$workflow.prd_ref)
+        if (-not [string]::IsNullOrWhiteSpace([string]$workflow.prd_ref) -and $null -eq $prdPath) {
+            Add-ValidationFailure "SPRINT_WORKFLOW_PRD_REFERENCE_INVALID" "${sprintId}:$([string]$workflow.prd_ref)"
+        }
+        elseif ($null -ne $prdPath -and -not (Test-Path -LiteralPath $prdPath -PathType Leaf) -and $prdStage -cne "PLANNED") {
+            Add-ValidationFailure "SPRINT_WORKFLOW_PRD_DOCUMENT_MISSING" "${sprintId}:$([string]$workflow.prd_ref)"
+        }
+        elseif ($null -ne $prdPath -and (Test-Path -LiteralPath $prdPath -PathType Leaf)) {
+            $prdText = Get-Content -LiteralPath $prdPath -Raw
+            if (-not (Test-WorkflowDocumentIdentity -Text $prdText -Title "Sprint PRD" -Workflow $workflow)) {
+                Add-ValidationFailure "SPRINT_WORKFLOW_PRD_DOCUMENT_IDENTIFIER_INVALID" $sprintId
+            }
+            $prdAuthorities = @(
+                "acceptance/release/v1/sprint-board.yaml",
+                "acceptance/release/v1/requirements.yaml",
+                "acceptance/release/v1/interface-registry.yaml",
+                "acceptance/release/v1/ownership-matrix.yaml"
+            )
+            if (-not (Test-WorkflowDocumentAuthorityReferences -Text $prdText -DocumentPath $prdPath -RequiredReferences $prdAuthorities)) {
+                Add-ValidationFailure "SPRINT_WORKFLOW_PRD_AUTHORITY_REFERENCE_MISSING" $sprintId
+            }
+            foreach ($section in @("Users", "Business scenario", "Outcome", "In scope", "Non-goals", "Requirements and authority references", "Success metrics", "Acceptance criteria", "Risks", "Dependencies")) {
+                if (-not (Test-MarkdownHeading -Text $prdText -Heading $section)) {
+                    $code = if ($section -ceq "Acceptance criteria") { "SPRINT_WORKFLOW_PRD_ACCEPTANCE_CRITERIA_MISSING" } else { "SPRINT_WORKFLOW_PRD_SECTION_MISSING" }
+                    Add-ValidationFailure $code "${sprintId}:$section"
+                }
+            }
+        }
+
+        $designStage = if ($null -ne $workflow.stages -and @($workflow.stages.PSObject.Properties.Name) -ccontains "TECHNICAL_DESIGN") { [string]$workflow.stages.TECHNICAL_DESIGN } else { $null }
+        $designPath = Get-WorkflowDocumentPath -Reference ([string]$workflow.design_ref)
+        if (-not [string]::IsNullOrWhiteSpace([string]$workflow.design_ref) -and $null -eq $designPath) {
+            Add-ValidationFailure "SPRINT_WORKFLOW_DESIGN_REFERENCE_INVALID" "${sprintId}:$([string]$workflow.design_ref)"
+        }
+        elseif ($null -ne $designPath -and -not (Test-Path -LiteralPath $designPath -PathType Leaf) -and $designStage -cne "PLANNED") {
+            Add-ValidationFailure "SPRINT_WORKFLOW_DESIGN_DOCUMENT_MISSING" "${sprintId}:$([string]$workflow.design_ref)"
+        }
+        elseif ($null -ne $designPath -and (Test-Path -LiteralPath $designPath -PathType Leaf)) {
+            $designText = Get-Content -LiteralPath $designPath -Raw
+            if (-not (Test-WorkflowDocumentIdentity -Text $designText -Title "Sprint Technical Design" -Workflow $workflow)) {
+                Add-ValidationFailure "SPRINT_WORKFLOW_DESIGN_DOCUMENT_IDENTIFIER_INVALID" $sprintId
+            }
+            $designAuthorities = @(
+                "acceptance/release/v1/sprint-board.yaml",
+                "acceptance/release/v1/requirements.yaml",
+                "acceptance/release/v1/interface-registry.yaml",
+                "acceptance/release/v1/ownership-matrix.yaml",
+                "acceptance/release/v1/migration-chain.yaml"
+            )
+            if (-not (Test-WorkflowDocumentAuthorityReferences -Text $designText -DocumentPath $designPath -RequiredReferences $designAuthorities)) {
+                Add-ValidationFailure "SPRINT_WORKFLOW_DESIGN_AUTHORITY_REFERENCE_MISSING" $sprintId
+            }
+            foreach ($section in @("Authority references", "Authoritative objects and lifecycle", "Tenant and dual-subject authorization", "Contracts and compatibility", "Schema and migration ownership", "Failure behavior", "Observability", "Recovery", "Rollback")) {
+                if (-not (Test-MarkdownHeading -Text $designText -Heading $section)) {
+                    if ($section -ceq "Failure behavior") {
+                        Add-ValidationFailure "SPRINT_WORKFLOW_DESIGN_FAILURE_BEHAVIOR_MISSING" $sprintId
+                    }
+                    elseif ($section -in @("Recovery", "Rollback")) {
+                        Add-ValidationFailure "SPRINT_WORKFLOW_DESIGN_RECOVERY_ROLLBACK_MISSING" "${sprintId}:$section"
+                    }
+                    else {
+                        Add-ValidationFailure "SPRINT_WORKFLOW_DESIGN_SECTION_MISSING" "${sprintId}:$section"
+                    }
                 }
             }
         }
