@@ -9,7 +9,7 @@ Define the mandatory execution workflow for every MetaPlatform Sprint across PI-
 The Sprint Workflow is the operational lifecycle of one Sprint. The Goal Board remains the single delivery-status projection.
 
 ```text
-PRD -> technical design -> implementation -> test -> local deployment -> validation -> evidence package -> goal transition
+PRD -> technical design -> TDD red/green -> implementation -> test -> local deployment -> validation -> evidence package -> goal transition
 ```
 
 Only valid, current evidence from the workflow may support `PLANNED -> READY -> ACTIVE -> DELIVERABLE`. `DELIVERABLE` remains pre-deployment readiness, not Feature Done, PI Exit, Docker execution, or GA.
@@ -26,7 +26,7 @@ The design records authoritative objects and lifecycle operations, tenant and du
 
 ### 3. Implementation
 
-Work follows Adopt -> Configure -> Extend -> Build. Every behavior starts with a failing test. Changes are small, reviewed, and keep authority boundaries intact. AI output remains a candidate and cannot become approval, publication, or external-side-effect fact.
+Work follows Adopt -> Configure -> Extend -> Build. Every behavior starts with a focused failing test whose failure is observed before production code is written; the minimal implementation must make it pass, followed by the affected regression suite and review. A bug starts with the same reproduce-fail-fix-regress cycle and must close within the current Sprint or invalidate the goal. Changes are small, reviewed, and keep authority boundaries intact. AI output remains a candidate and cannot become approval, publication, or external-side-effect fact.
 
 ### 4. Test
 
