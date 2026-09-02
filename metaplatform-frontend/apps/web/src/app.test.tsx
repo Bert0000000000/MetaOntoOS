@@ -51,6 +51,19 @@ describe("App routing", () => {
     expect(mockFetch.mock.calls[0][0]).toBe("/api/v1/m12");
   });
 
+  it("renders M02 workspace page on /m02 and shows successful API probe", async () => {
+    window.history.replaceState({}, "", "/m02");
+    mockFetchJson(200, { module: "m02", scope: "runtime" });
+    render(<App />);
+    expect(screen.getByRole("status", { name: "当前渲染状态：初始化中" })).toBeTruthy();
+    expect(screen.getByText("M02 运行时状态")).toBeTruthy();
+    expect(screen.getByText("API: /api/v1/m02")).toBeTruthy();
+    expect(await screen.findByText("已联调: m02 (runtime)")).toBeTruthy();
+    expect(await screen.findByRole("status", { name: "当前渲染状态：暂无任务" })).toBeTruthy();
+    expect(mockFetch).toHaveBeenCalled();
+    expect(mockFetch.mock.calls[0][0]).toBe("/api/v1/m02");
+  });
+
   it("shows unauthorized status for API 401 responses", async () => {
     window.history.replaceState({}, "", "/m12");
     mockFetchJson(401, {});
