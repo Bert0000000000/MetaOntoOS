@@ -8,6 +8,14 @@ type SprintWorkspace = {
   apiPath: string;
 };
 
+type ProbeState =
+  | "准备中"
+  | "已就绪"
+  | "未授权（401）"
+  | "服务异常（500）"
+  | "服务不可用（网络异常）"
+  | "API 失败";
+
 const WORKSPACES: readonly SprintWorkspace[] = [
   { code: "m01", name: "M01 身份与用户画像", apiPath: "/api/v1/m01" },
   { code: "m12", name: "M12 组织与授权", apiPath: "/api/v1/m12" },
@@ -22,8 +30,8 @@ function resolveWorkspace(pathname: string): SprintWorkspace | null {
 
 function WorkspaceCard({ workspace, children }: { workspace: SprintWorkspace; children?: ReactNode }) {
   return (
-    <section>
-      <h3>{workspace.name}</h3>
+    <section aria-labelledby={`${workspace.code}-title`}>
+      <h3 id={`${workspace.code}-title`}>{workspace.name}</h3>
       <p>API: {workspace.apiPath}</p>
       {children}
     </section>
@@ -31,10 +39,15 @@ function WorkspaceCard({ workspace, children }: { workspace: SprintWorkspace; ch
 }
 
 function WorkspaceRuntimeProbe({ apiPath }: { apiPath: string }) {
-  const [status, setStatus] = useState("准备中...");
+  const [status, setStatus] = useState<ProbeState>("准备中");
+  const [detail, setDetail] = useState<{
+    module: string;
+    scope: string;
+  } | null>(null);
 
   useEffect(() => {
     const abortController = new AbortController();
+
     void fetch(apiPath, {
       signal: abortController.signal,
       headers: {
@@ -45,19 +58,55 @@ function WorkspaceRuntimeProbe({ apiPath }: { apiPath: string }) {
     })
       .then(async (response) => {
         if (!response.ok) {
+          if (response.status === 401) {
+            setStatus("未授权（401）");
+            return;
+          }
+          if (response.status === 500) {
+            setStatus("服务异常（500）");
+            return;
+          }
           setStatus(`API 失败: ${response.status}`);
           return;
         }
-        const payload = (await response.json()) as { scope?: string; module?: string };
-        setStatus(`已联调: ${payload.module} (${payload.scope})`);
+
+        const { scope = "未提供", module = "未提供" } = (await response.json()) as {
+          scope?: string;
+          module?: string;
+        };
+        setDetail({ scope, module });
+        setStatus("已就绪");
       })
-      .catch(() => {
-        setStatus("API 未就绪（可在本地先启动后端服务）");
+      .catch((error) => {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
+        setStatus("服务不可用（网络异常）");
       });
+
     return () => abortController.abort();
   }, [apiPath]);
 
-  return <p>{status}</p>;
+  return (
+    <p role="status" aria-live="polite" aria-label={`API 探针：${status}`}>
+      {status === "已就绪" && detail ? `已联调: ${detail.module} (${detail.scope})` : status}
+    </p>
+  );
+}
+
+function WorkspaceNavigation() {
+  return (
+    <nav aria-label="模块入口">
+      <h3 id="workspace-list-title">请选择一个模块入口</h3>
+      <ul>
+        {WORKSPACES.map((workspace) => (
+          <li key={workspace.code}>
+            <a href={`/${workspace.code}`}>进入 {workspace.name}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
 }
 
 function WorkspacePage({ workspace }: { workspace: SprintWorkspace }) {
@@ -79,14 +128,7 @@ export function App() {
       ) : (
         <section>
           <h3>欢迎进入 MetaPlatform</h3>
-          <p>请选择一个模块入口：</p>
-          <ul>
-            {WORKSPACES.map((workspace) => (
-              <li key={workspace.code}>
-                <a href={`/${workspace.code}`}>{workspace.name}</a>
-              </li>
-            ))}
-          </ul>
+          <WorkspaceNavigation />
         </section>
       )}
     </FoundationShell>

@@ -1,24 +1,77 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./app";
 
+const mockFetch = vi.spyOn(globalThis, "fetch");
+
+function mockFetchJson(status: number, payload: unknown = {}) {
+  mockFetch.mockResolvedValue({
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => payload,
+  } as Response);
+}
+
+afterEach(() => {
+  cleanup();
+  mockFetch.mockReset();
+});
+
 describe("App routing", () => {
-  it("renders module links on the root route", () => {
+  it("renders readable module links on the root route", () => {
     window.history.replaceState({}, "", "/");
     render(<App />);
     expect(screen.getByText("Sprint-1.1 交付工作台")).toBeTruthy();
-    expect(screen.getByText("M01 身份与用户画像")).toBeTruthy();
-    expect(screen.getByText("M12 组织与授权")).toBeTruthy();
-    expect(screen.getByText("M13 租户与配置")).toBeTruthy();
-    cleanup();
+    expect(screen.getByRole("heading", { level: 3, name: "请选择一个模块入口" })).toBeTruthy();
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(3);
+    expect(links.map((link) => link.textContent)).toEqual([
+      "进入 M01 身份与用户画像",
+      "进入 M12 组织与授权",
+      "进入 M13 租户与配置",
+    ]);
+    expect(links[0].getAttribute("href")).toBe("/m01");
   });
 
-  it("renders M12 workspace page on /m12", () => {
+  it("renders M12 workspace page on /m12 and shows successful API probe", async () => {
     window.history.replaceState({}, "", "/m12");
+    mockFetchJson(200, { module: "m12", scope: "control" });
     render(<App />);
     expect(screen.getByText("M12 组织与授权")).toBeTruthy();
     expect(screen.getByText("API: /api/v1/m12")).toBeTruthy();
-    cleanup();
+    expect(screen.getByRole("status").getAttribute("aria-live")).toBe("polite");
+    expect(await screen.findByText("已联调: m12 (control)")).toBeTruthy();
+    expect(mockFetch).toHaveBeenCalled();
+    expect(mockFetch.mock.calls[0][0]).toBe("/api/v1/m12");
+  });
+
+  it("shows unauthorized status for API 401 responses", async () => {
+    window.history.replaceState({}, "", "/m12");
+    mockFetchJson(401, {});
+    render(<App />);
+    expect(await screen.findByText("未授权（401）")).toBeTruthy();
+  });
+
+  it("shows server error status for API 500 responses", async () => {
+    window.history.replaceState({}, "", "/m12");
+    mockFetchJson(500, {});
+    render(<App />);
+    expect(await screen.findByText("服务异常（500）")).toBeTruthy();
+  });
+
+  it("resolves trailing slash route /m01/ to module M01", async () => {
+    window.history.replaceState({}, "", "/m01/");
+    mockFetchJson(200, { module: "m01", scope: "control" });
+    render(<App />);
+    expect(screen.getByText("M01 身份与用户画像")).toBeTruthy();
+    expect(await screen.findByText("已联调: m01 (control)")).toBeTruthy();
+  });
+
+  it("falls back to workspace list for unknown route", () => {
+    window.history.replaceState({}, "", "/unknown");
+    render(<App />);
+    expect(screen.getByText("欢迎进入 MetaPlatform")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "请选择一个模块入口" })).toBeTruthy();
   });
 });

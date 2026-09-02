@@ -8,9 +8,11 @@ import threading
 import urllib.error
 import urllib.request
 from contextlib import contextmanager
-from pathlib import Path
 from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
 from typing import ContextManager
+
+import pytest
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -24,6 +26,14 @@ SPEC.loader.exec_module(MODULE)  # type: ignore[union-attr]
 
 API_ROOTS = MODULE.API_ROOTS
 create_server = MODULE.create_server
+
+
+def _full_headers() -> dict[str, str]:
+    return {
+        "X-Tenant-Id": "tenant-1",
+        "X-Human-Subject": "human-1",
+        "X-Employee-Subject": "employee-1",
+    }
 
 
 @contextmanager
@@ -70,18 +80,33 @@ def test_requires_subject_headers_for_m01_root() -> None:
         assert payload["error_code"] == "AUTHORIZED_SUBJECT_MISSING"
 
 
+@pytest.mark.parametrize("missing_header", ["X-Tenant-Id", "X-Human-Subject", "X-Employee-Subject"])
+def test_module_root_requires_all_subject_headers(missing_header: str) -> None:
+    with _run_service() as (host, port):
+        headers = _full_headers()
+        headers[missing_header] = "   "
+        status_code, payload = _read_http_error(f"http://{host}:{port}/api/v1/m01", headers=headers)
+        assert status_code == 401
+        assert payload["error_code"] == "AUTHORIZED_SUBJECT_MISSING"
+        assert missing_header in payload["detail"]
+
+
 def test_sprint_module_endpoints_return_projection() -> None:
     with _run_service() as (host, port):
-        headers = {
-            "X-Tenant-Id": "tenant-1",
-            "X-Human-Subject": "human-1",
-            "X-Employee-Subject": "employee-1",
-        }
+        headers = _full_headers()
         for api_root in API_ROOTS:
             payload = _request_json(f"http://{host}:{port}{api_root}", headers=headers)
             assert payload["tenant_id"] == "tenant-1"
             assert payload["scope"] in {"control-plane", "authorization", "configuration"}
             assert payload["operations"] == ["create", "read", "update", "retire"]
+
+
+def test_api_root_paths_are_normalized() -> None:
+    with _run_service() as (host, port):
+        headers = _full_headers()
+        for api_root in API_ROOTS:
+            payload = _request_json(f"http://{host}:{port}{api_root}/", headers=headers)
+            assert payload["module"] == api_root.split("/")[-1]
 
 
 def test_unknown_paths_are_404() -> None:

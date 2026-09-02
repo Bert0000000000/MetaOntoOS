@@ -35,6 +35,11 @@ def _validate_dual_subject_headers(headers) -> tuple[bool, str, str]:
     tenant_id = headers.get("X-Tenant-Id")
     human_subject = headers.get("X-Human-Subject")
     employee_subject = headers.get("X-Employee-Subject")
+
+    tenant_id = tenant_id.strip() if isinstance(tenant_id, str) else None
+    human_subject = human_subject.strip() if isinstance(human_subject, str) else None
+    employee_subject = employee_subject.strip() if isinstance(employee_subject, str) else None
+
     missing = [
         key
         for key, value in (
@@ -66,6 +71,12 @@ def _payload(module_root: str, details: bool = False) -> dict[str, object]:
     return base
 
 
+def _normalize_path(path: str) -> str:
+    if not path or path == "/":
+        return path
+    return path.rstrip("/")
+
+
 class Sprint11Handler(BaseHTTPRequestHandler):
     server_version = "Sprint11Service/0.1"
     sys_version = ""
@@ -82,7 +93,7 @@ class Sprint11Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802
         parsed_path = urlparse(self.path)
-        path = parsed_path.path or "/"
+        path = _normalize_path(parsed_path.path or "/")
         if path == "/healthz":
             self._write(200, {"status": "ok", "service": "sprint-1.1"})
             return
