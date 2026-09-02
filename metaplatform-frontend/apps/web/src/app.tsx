@@ -77,13 +77,13 @@ function WorkspaceRuntimeProbe({
             return;
           }
 
-          const message = `API 失败: ${response.status}`;
-          setStatus(message);
-          onWorkspaceStateChange(
-            "DEGRADED",
-            `服务返回异常码：${response.status}。请检查策略、租户与权限范围。`,
+        const message = `API 失败: ${response.status}`;
+        setStatus("API 失败");
+        onWorkspaceStateChange(
+          "DEGRADED",
+          `服务返回异常码：${response.status}。请检查策略、租户与权限范围。`,
           );
-          return;
+        return;
         }
 
         const { scope = "未提供", module = "未提供" } = (await response.json()) as {
