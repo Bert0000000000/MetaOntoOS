@@ -4,18 +4,37 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./app";
 
 const mockFetch = vi.spyOn(globalThis, "fetch");
+const WINDOW_CONTEXT = globalThis as typeof globalThis & {
+  __M02_SUBJECT_CONTEXT__?: {
+    tenantId?: string;
+    humanSubject?: string;
+    employeeSubject?: string;
+  };
+};
 
 function mockFetchJson(status: number, payload: unknown = {}) {
-  mockFetch.mockResolvedValue({
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => payload,
-  } as Response);
+  mockFetch.mockImplementation(async () => {
+    await new Promise<void>((resolve) => {
+      setTimeout(() => {
+        resolve();
+      }, 0);
+    });
+    return {
+      ok: status >= 200 && status < 300,
+      status,
+      json: async () => payload,
+    } as Response;
+  });
+}
+
+function mockRejectedFetch(error: unknown) {
+  mockFetch.mockRejectedValue(error as never);
 }
 
 afterEach(() => {
   cleanup();
   mockFetch.mockReset();
+  delete WINDOW_CONTEXT.__M02_SUBJECT_CONTEXT__;
 });
 
 describe("App routing", () => {
@@ -52,11 +71,16 @@ describe("App routing", () => {
   });
 
   it("renders M02 workspace page on /m02 and shows successful API probe", async () => {
+    WINDOW_CONTEXT.__M02_SUBJECT_CONTEXT__ = {
+      tenantId: "tenant-1",
+      humanSubject: "human-1",
+      employeeSubject: "employee-1",
+    };
     window.history.replaceState({}, "", "/m02");
     mockFetchJson(200, { module: "m02", scope: "runtime" });
     render(<App />);
     expect(screen.getByRole("status", { name: "当前渲染状态：初始化中" })).toBeTruthy();
-    expect(screen.getByText("M02 运行时状态")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "M02 运行时状态", level: 3 })).toBeTruthy();
     expect(screen.getByText("API: /api/v1/m02")).toBeTruthy();
     expect(await screen.findByText("已联调: m02 (runtime)")).toBeTruthy();
     expect(await screen.findByRole("status", { name: "当前渲染状态：暂无任务" })).toBeTruthy();
@@ -65,33 +89,53 @@ describe("App routing", () => {
   });
 
   it("shows unauthorized status for API 401 responses", async () => {
+    WINDOW_CONTEXT.__M02_SUBJECT_CONTEXT__ = {
+      tenantId: "tenant-1",
+      humanSubject: "human-1",
+      employeeSubject: "employee-1",
+    };
     window.history.replaceState({}, "", "/m02");
     mockFetchJson(401, {});
     render(<App />);
-    expect(await screen.findByText("未授权（401）")).toBeTruthy();
+    expect(await screen.findByRole("status", { name: /API 探针：未授权（401）/ })).toBeTruthy();
   });
 
   it("shows server error status for API 500 responses", async () => {
+    WINDOW_CONTEXT.__M02_SUBJECT_CONTEXT__ = {
+      tenantId: "tenant-1",
+      humanSubject: "human-1",
+      employeeSubject: "employee-1",
+    };
     window.history.replaceState({}, "", "/m02");
     mockFetchJson(500, {});
     render(<App />);
-    expect(await screen.findByText("服务异常（500）")).toBeTruthy();
+    expect(await screen.findByRole("status", { name: /API 探针：500：服务暂时受阻/ })).toBeTruthy();
     expect(await screen.findByRole("status", { name: "当前渲染状态：降级运行" })).toBeTruthy();
   });
 
   it("shows network error status for request exceptions", async () => {
+    WINDOW_CONTEXT.__M02_SUBJECT_CONTEXT__ = {
+      tenantId: "tenant-1",
+      humanSubject: "human-1",
+      employeeSubject: "employee-1",
+    };
     window.history.replaceState({}, "", "/m02");
-    mockFetch.mockRejectedValueOnce(new Error("offline"));
+    mockRejectedFetch(new Error("offline"));
     render(<App />);
-    expect(await screen.findByText("服务不可用（网络异常）")).toBeTruthy();
+    expect(await screen.findByRole("status", { name: /API 探针：服务不可用（网络异常）/ })).toBeTruthy();
     expect(await screen.findByRole("status", { name: "当前渲染状态：系统异常" })).toBeTruthy();
   });
 
   it("renders M02 workspace page on /m02/ and shows successful API probe", async () => {
+    WINDOW_CONTEXT.__M02_SUBJECT_CONTEXT__ = {
+      tenantId: "tenant-1",
+      humanSubject: "human-1",
+      employeeSubject: "employee-1",
+    };
     window.history.replaceState({}, "", "/m02/");
     mockFetchJson(200, { module: "m02", scope: "runtime" });
     render(<App />);
-    expect(screen.getByText("M02 运行时状态")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "M02 运行时状态", level: 3 })).toBeTruthy();
     expect(screen.getByText("API: /api/v1/m02")).toBeTruthy();
     expect(await screen.findByText("已联调: m02 (runtime)")).toBeTruthy();
   });
@@ -110,5 +154,11 @@ describe("App routing", () => {
     expect(screen.getByText("欢迎进入 MetaPlatform")).toBeTruthy();
     expect(screen.getByText("未识别的模块入口：/unknown，已回退到入口列表。")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 3, name: "请选择一个模块入口" })).toBeTruthy();
+  });
+
+  it("keeps M02 workspace in configuration missing state when context is incomplete", async () => {
+    window.history.replaceState({}, "", "/m02");
+    render(<App />);
+    expect(await screen.findByText("未配置 M02 联调身份上下文，请设置 VITE_M02_* 环境变量。")).toBeTruthy();
   });
 });

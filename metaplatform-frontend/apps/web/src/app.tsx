@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { FoundationShell } from "./foundation/FoundationShell";
+import { M02Workspace } from "./m02/M02Workspace";
 import type { RenderingState } from "./foundation/rendering-state";
 
 type SprintWorkspace = {
@@ -137,6 +138,16 @@ function WorkspacePage({
   workspace: SprintWorkspace;
   onShellStateChange: (state: RenderingState, message: string) => void;
 }) {
+  if (workspace.code === "m02") {
+    return (
+      <M02Workspace
+        apiPath={workspace.apiPath}
+        workspaceName={workspace.name}
+        onWorkspaceStateChange={onShellStateChange}
+      />
+    );
+  }
+
   return (
     <WorkspaceCard workspace={workspace}>
       <WorkspaceRuntimeProbe apiPath={workspace.apiPath} onWorkspaceStateChange={onShellStateChange} />
@@ -173,7 +184,11 @@ export function App() {
 
   return (
     <FoundationShell state={shellState} message={shellMessage}>
-      <h2>Sprint-1.1 交付工作台</h2>
+      <h2>
+        {resolvedWorkspace?.code === "m02"
+          ? "Sprint-1.2 运行时工作台"
+          : "Sprint-1.1 交付工作台"}
+      </h2>
       {resolvedWorkspace ? (
         <WorkspacePage
           workspace={resolvedWorkspace}
