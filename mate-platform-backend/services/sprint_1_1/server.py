@@ -12,7 +12,15 @@ from typing import Final
 from urllib.parse import urlparse
 from uuid import uuid4
 
-API_ROOTS: Final = ("/api/v1/m01", "/api/v1/m12", "/api/v1/m13", "/api/v1/m02", "/api/v1/m03")
+API_ROOTS: Final = (
+    "/api/v1/m01",
+    "/api/v1/m12",
+    "/api/v1/m13",
+    "/api/v1/m02",
+    "/api/v1/m03",
+    "/api/v1/m04",
+    "/api/v1/m07",
+)
 ALLOWED_SUBJECT_PAIRS: Final = {
     ("tenant-1", "human-1", "employee-1"),
     ("tenant-2", "human-2", "employee-2"),
@@ -51,6 +59,8 @@ MODULES: dict[str, ApiProjection] = {
     "/api/v1/m13": ApiProjection(module_id="m13", module_name="Tenant Configuration", scope="configuration"),
     "/api/v1/m02": ApiProjection(module_id="m02", module_name="Runtime State", scope="runtime"),
     "/api/v1/m03": ApiProjection(module_id="m03", module_name="Artifact & Approval", scope="governance"),
+    "/api/v1/m04": ApiProjection(module_id="m04", module_name="Applications & Outputs", scope="application"),
+    "/api/v1/m07": ApiProjection(module_id="m07", module_name="Skills & Capability", scope="capability"),
 }
 
 MODULE_OPERATIONS: Final = {
@@ -66,6 +76,18 @@ MODULE_OPERATIONS: Final = {
         "approval_lifecycle",
         "receipt_traceability",
         "outcome_bundle",
+    ],
+    "/api/v1/m04": [
+        "application_lifecycle",
+        "artifact_output_packaging",
+        "marketplace_lifecycle",
+        "installation_lifecycle",
+    ],
+    "/api/v1/m07": [
+        "skill_catalog",
+        "capability_binding",
+        "evaluation_lifecycle",
+        "consumer_binding",
     ],
 }
 
@@ -94,6 +116,33 @@ ARTIFACT_COLLECTIONS: Final = {
     "executionreceipt",
     "artifactrepresentation",
     "retentionlegalhold",
+}
+
+APPLICATION_COLLECTIONS: Final = {
+    "applicationdefinition",
+    "applicationversionmanifest",
+    "applicationpackagerelease",
+    "templatedefinitionversion",
+    "outputprofile",
+    "pageformdashboard",
+    "mcpappuiextension",
+    "pluginconnector",
+    "marketplaceentry",
+    "applicationinstallplan",
+    "applicationinstance",
+    "subscriptionreview",
+}
+
+SKILL_COLLECTIONS: Final = {
+    "capabilitydefinition",
+    "skilldefinition",
+    "skillversion",
+    "skillinputoutputschema",
+    "skilldependencybinding",
+    "skilltestsuite",
+    "skillevaluationrun",
+    "skillpackagerelease",
+    "skillconsumerbinding",
 }
 
 ALLOWED_OPERATIONS: Final = ("create", "read", "update", "retire")
@@ -218,6 +267,27 @@ def _normalize_collection(value: str) -> str:
         "executionreceipt": "executionreceipt",
         "artifactrepresentation": "artifactrepresentation",
         "retentionlegalhold": "retentionlegalhold",
+        "applicationdefinition": "applicationdefinition",
+        "applicationversionmanifest": "applicationversionmanifest",
+        "applicationpackagerelease": "applicationpackagerelease",
+        "templatedefinitionversion": "templatedefinitionversion",
+        "outputprofile": "outputprofile",
+        "pageformdashboard": "pageformdashboard",
+        "mcpappuiextension": "mcpappuiextension",
+        "pluginconnector": "pluginconnector",
+        "marketplaceentry": "marketplaceentry",
+        "applicationinstallplan": "applicationinstallplan",
+        "applicationinstance": "applicationinstance",
+        "subscriptionreview": "subscriptionreview",
+        "capabilitydefinition": "capabilitydefinition",
+        "skilldefinition": "skilldefinition",
+        "skillversion": "skillversion",
+        "skillinputoutputschema": "skillinputoutputschema",
+        "skilldependencybinding": "skilldependencybinding",
+        "skilltestsuite": "skilltestsuite",
+        "skillevaluationrun": "skillevaluationrun",
+        "skillpackagerelease": "skillpackagerelease",
+        "skillconsumerbinding": "skillconsumerbinding",
     }
     return replacements.get(normalized, normalized)
 
@@ -527,12 +597,19 @@ class Sprint11Handler(BaseHTTPRequestHandler):
             self._write(200, payload)
             return True
 
-        if module_root not in {"/api/v1/m02", "/api/v1/m03"}:
+        if module_root not in {"/api/v1/m02", "/api/v1/m03", "/api/v1/m04", "/api/v1/m07"}:
             self._write(404, {"error_code": "NOT_FOUND", "detail": f"path not found: {path}"})
             return True
 
         collection = _normalize_collection(path_parts[3])
-        allowed_collections = RUNTIME_COLLECTIONS if module_root == "/api/v1/m02" else ARTIFACT_COLLECTIONS
+        if module_root == "/api/v1/m02":
+            allowed_collections = RUNTIME_COLLECTIONS
+        elif module_root == "/api/v1/m03":
+            allowed_collections = ARTIFACT_COLLECTIONS
+        elif module_root == "/api/v1/m04":
+            allowed_collections = APPLICATION_COLLECTIONS
+        else:
+            allowed_collections = SKILL_COLLECTIONS
         if collection not in allowed_collections:
             self._write(404, {"error_code": "UNKNOWN_COLLECTION", "detail": f"collection {path_parts[3]} not in scope"})
             return True
@@ -674,7 +751,15 @@ class Sprint11Handler(BaseHTTPRequestHandler):
             return
 
         path_parts = [part for part in path.split("/") if part]
-        if len(path_parts) >= 3 and path_parts[:3] in (["api", "v1", "m01"], ["api", "v1", "m12"], ["api", "v1", "m13"], ["api", "v1", "m02"], ["api", "v1", "m03"]):
+        if len(path_parts) >= 3 and path_parts[:3] in (
+            ["api", "v1", "m01"],
+            ["api", "v1", "m12"],
+            ["api", "v1", "m13"],
+            ["api", "v1", "m02"],
+            ["api", "v1", "m03"],
+            ["api", "v1", "m04"],
+            ["api", "v1", "m07"],
+        ):
             _, allowed_methods = _allowed_methods_for_path(path_parts)
             if not allowed_methods:
                 self._method_not_allowed(("GET", "POST", "PUT", "DELETE", "OPTIONS"))

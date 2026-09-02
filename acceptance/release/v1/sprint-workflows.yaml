@@ -116,8 +116,8 @@
       "design_ref": "docs/superpowers/workflows/sprint-2.1/technical-design.md",
       "story_dri": "cross-functional-delivery-lead",
       "stages": {
-        "PRD": "PLANNED",
-        "TECHNICAL_DESIGN": "PLANNED",
+        "PRD": "ACTIVE",
+        "TECHNICAL_DESIGN": "ACTIVE",
         "IMPLEMENTATION": "ACTIVE",
         "TEST": "PLANNED",
         "LOCAL_DEPLOYMENT": "PLANNED",

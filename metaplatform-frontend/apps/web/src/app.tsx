@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { FoundationShell } from "./foundation/FoundationShell";
 import { M02Workspace } from "./m02/M02Workspace";
 import { M03Workspace } from "./m03/M03Workspace";
+import { M04Workspace } from "./m04/M04Workspace";
+import { M07Workspace } from "./m07/M07Workspace";
 import type { RenderingState } from "./foundation/rendering-state";
 
 type SprintWorkspace = {
@@ -19,6 +21,8 @@ const WORKSPACES: readonly SprintWorkspace[] = [
   { code: "m13", name: "M13 租户与配置", apiPath: "/api/v1/m13" },
   { code: "m02", name: "M02 运行时状态", apiPath: "/api/v1/m02" },
   { code: "m03", name: "M03 Artifact 与审批", apiPath: "/api/v1/m03" },
+  { code: "m04", name: "M04 应用与输出", apiPath: "/api/v1/m04" },
+  { code: "m07", name: "M07 技能与能力", apiPath: "/api/v1/m07" },
 ];
 
 function resolveWorkspace(pathname: string): SprintWorkspace | null {
@@ -157,6 +161,24 @@ function WorkspacePage({
       />
     );
   }
+  if (workspace.code === "m04") {
+    return (
+      <M04Workspace
+        apiPath={workspace.apiPath}
+        workspaceName={workspace.name}
+        onWorkspaceStateChange={onShellStateChange}
+      />
+    );
+  }
+  if (workspace.code === "m07") {
+    return (
+      <M07Workspace
+        apiPath={workspace.apiPath}
+        workspaceName={workspace.name}
+        onWorkspaceStateChange={onShellStateChange}
+      />
+    );
+  }
 
   return (
     <WorkspaceCard workspace={workspace}>
@@ -199,6 +221,10 @@ export function App() {
           ? "Sprint-1.2 运行时工作台"
           : resolvedWorkspace?.code === "m03"
             ? "Sprint-1.3 Artifact 与审批"
+            : resolvedWorkspace?.code === "m04"
+              ? "Sprint-2.1 应用与输出"
+              : resolvedWorkspace?.code === "m07"
+                ? "Sprint-2.1 技能与能力"
             : "Sprint-1.1 交付工作台"}
       </h2>
       {resolvedWorkspace ? (

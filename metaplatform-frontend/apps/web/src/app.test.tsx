@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { act } from "react";
 
 import { App } from "./app";
 
@@ -16,10 +17,33 @@ const WINDOW_CONTEXT = globalThis as typeof globalThis & {
     humanSubject?: string;
     employeeSubject?: string;
   };
+  __M04_SUBJECT_CONTEXT__?: {
+    tenantId?: string;
+    humanSubject?: string;
+    employeeSubject?: string;
+  };
+  __M07_SUBJECT_CONTEXT__?: {
+    tenantId?: string;
+    humanSubject?: string;
+    employeeSubject?: string;
+  };
 };
 
 function configureM03Subjects() {
   WINDOW_CONTEXT.__M03_SUBJECT_CONTEXT__ = {
+    tenantId: "tenant-1",
+    humanSubject: "human-1",
+    employeeSubject: "employee-1",
+  };
+}
+
+function configureSprint21Subjects() {
+  WINDOW_CONTEXT.__M04_SUBJECT_CONTEXT__ = {
+    tenantId: "tenant-1",
+    humanSubject: "human-1",
+    employeeSubject: "employee-1",
+  };
+  WINDOW_CONTEXT.__M07_SUBJECT_CONTEXT__ = {
     tenantId: "tenant-1",
     humanSubject: "human-1",
     employeeSubject: "employee-1",
@@ -50,6 +74,8 @@ afterEach(() => {
   mockFetch.mockReset();
   delete WINDOW_CONTEXT.__M02_SUBJECT_CONTEXT__;
   delete WINDOW_CONTEXT.__M03_SUBJECT_CONTEXT__;
+  delete WINDOW_CONTEXT.__M04_SUBJECT_CONTEXT__;
+  delete WINDOW_CONTEXT.__M07_SUBJECT_CONTEXT__;
 });
 
 describe("App routing", () => {
@@ -61,16 +87,107 @@ describe("App routing", () => {
     expect(screen.getByRole("heading", { level: 3, name: "请选择一个模块入口" })).toBeTruthy();
     expect(screen.getByText("未识别的模块入口：/，已回退到入口列表。")).toBeTruthy();
     const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(5);
+    expect(links).toHaveLength(7);
     expect(links.map((link) => link.textContent)).toEqual([
       "进入 M01 身份与用户画像",
       "进入 M12 组织与授权",
       "进入 M13 租户与配置",
       "进入 M02 运行时状态",
       "进入 M03 Artifact 与审批",
+      "进入 M04 应用与输出",
+      "进入 M07 技能与能力",
     ]);
     expect(links[0].getAttribute("href")).toBe("/m01");
     expect(links[4].getAttribute("href")).toBe("/m03");
+    expect(links[5].getAttribute("href")).toBe("/m04");
+    expect(links[6].getAttribute("href")).toBe("/m07");
+  });
+
+  it("renders the M04 application lifecycle probe and creates an application definition", async () => {
+    window.history.replaceState({}, "", "/m04");
+    configureSprint21Subjects();
+    const script: Array<{ status: number; payload: Record<string, unknown> }> = [
+      { status: 200, payload: { module: "m04", scope: "application" } },
+      { status: 200, payload: { count: 0, items: [] } },
+      { status: 201, payload: { id: "application-001", status: "created" } },
+      { status: 200, payload: { count: 1, items: [{ id: "application-001" }] } },
+    ];
+    let callIndex = 0;
+    mockFetch.mockImplementation(async () => {
+      const entry = script[callIndex++];
+      return {
+        ok: entry.status >= 200 && entry.status < 300,
+        status: entry.status,
+        json: async () => entry.payload,
+      } as Response;
+    });
+
+    render(<App />);
+
+    expect(screen.getByRole("heading", { level: 3, name: "M04 应用与输出" })).toBeTruthy();
+    expect(await screen.findByText("已联调: m04 (application)")).toBeTruthy();
+    expect(screen.getByText("集合: applicationdefinition")).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "创建应用定义" }));
+    });
+    expect(await screen.findByText("集合对象数：1")).toBeTruthy();
+    expect(mockFetch.mock.calls[2]?.[0]).toBe("/api/v1/m04/applicationdefinition");
+    expect(mockFetch.mock.calls[2]?.[1]).toMatchObject({
+      method: "POST",
+      headers: {
+        "X-Tenant-Id": "tenant-1",
+        "X-Human-Subject": "human-1",
+        "X-Employee-Subject": "employee-1",
+        "Idempotency-Key": expect.any(String),
+      },
+      body: JSON.stringify({
+        tenant: "tenant-1",
+        status: "created",
+        name: "applicationdefinition-template",
+      }),
+    });
+  });
+
+  it("renders the M07 skill lifecycle probe and creates a skill definition", async () => {
+    window.history.replaceState({}, "", "/m07/");
+    configureSprint21Subjects();
+    const script: Array<{ status: number; payload: Record<string, unknown> }> = [
+      { status: 200, payload: { module: "m07", scope: "capability" } },
+      { status: 200, payload: { count: 0, items: [] } },
+      { status: 201, payload: { id: "capability-001", status: "created" } },
+      { status: 200, payload: { count: 1, items: [{ id: "capability-001" }] } },
+    ];
+    let callIndex = 0;
+    mockFetch.mockImplementation(async () => {
+      const entry = script[callIndex++];
+      return {
+        ok: entry.status >= 200 && entry.status < 300,
+        status: entry.status,
+        json: async () => entry.payload,
+      } as Response;
+    });
+
+    render(<App />);
+
+    expect(screen.getByRole("heading", { level: 3, name: "M07 技能与能力" })).toBeTruthy();
+    expect(await screen.findByText("已联调: m07 (capability)")).toBeTruthy();
+    expect(screen.getByText("集合: skilldefinition")).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "创建技能定义" }));
+    });
+    expect(await screen.findByText("集合对象数：1")).toBeTruthy();
+    expect(mockFetch.mock.calls[2]?.[0]).toBe("/api/v1/m07/skilldefinition");
+  });
+
+  it("fails closed before probing M04 when dual-subject context is missing", async () => {
+    window.history.replaceState({}, "", "/m04");
+
+    render(<App />);
+
+    expect(
+      await screen.findByText("未配置 M04 联调身份上下文，请设置 VITE_M04_* 环境变量。"),
+    ).toBeTruthy();
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 
   it("renders M12 workspace page on /m12 and shows successful API probe", async () => {

@@ -196,7 +196,15 @@ def test_sprint_module_endpoints_return_projection() -> None:
         for api_root in API_ROOTS:
             payload = _request_json(f"http://{host}:{port}{api_root}", headers=headers)
             assert payload["tenant_id"] == "tenant-1"
-            assert payload["scope"] in {"control-plane", "authorization", "configuration", "runtime", "governance"}
+            assert payload["scope"] in {
+                "control-plane",
+                "authorization",
+                "configuration",
+                "runtime",
+                "governance",
+                "application",
+                "capability",
+            }
             assert payload["operations"] == ["create", "read", "update", "retire"]
 
 

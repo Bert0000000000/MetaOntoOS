@@ -7,7 +7,7 @@
       "parent_goal_id": null,
       "pi_id": "PI-0",
       "sprint_id": null,
-      "status": "PLANNED",
+      "status": "ACTIVE",
       "dependency_goal_ids": [
         "GOAL-SPRINT-0.1",
         "GOAL-SPRINT-0.2",
@@ -1310,7 +1310,7 @@
       "parent_goal_id": "GOAL-PI-2",
       "pi_id": "PI-2",
       "sprint_id": "SPRINT-2.1",
-      "status": "PLANNED",
+      "status": "ACTIVE",
       "dependency_goal_ids": [],
       "requirement_ids": [
         "REQ-M04-APPLICATIONDEFINITION-CREATE",
