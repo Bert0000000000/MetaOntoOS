@@ -158,13 +158,13 @@ function New-ValidFixture {
         ownership = @(
             [ordered]@{ kind = "path"; name = "services/core/main.py"; operation = "Create"; owner_story = "STORY-1.1-01"; predecessor_story = $null },
             [ordered]@{ kind = "path"; name = "services/core/main.py"; operation = "Modify"; owner_story = "STORY-2.1-01"; predecessor_story = "STORY-1.1-01" },
-            [ordered]@{ kind = "table"; name = "platform_tenants"; operation = "Create"; owner_story = "STORY-0.2-01"; predecessor_story = $null },
-            [ordered]@{ kind = "table"; name = "platform_subjects"; operation = "Create"; owner_story = "STORY-0.2-01"; predecessor_story = $null },
-            [ordered]@{ kind = "table"; name = "policy_watermarks"; operation = "Create"; owner_story = "STORY-0.2-01"; predecessor_story = $null },
-            [ordered]@{ kind = "table"; name = "audit_events"; operation = "Create"; owner_story = "STORY-0.2-01"; predecessor_story = $null },
-            [ordered]@{ kind = "table"; name = "outbox_events"; operation = "Create"; owner_story = "STORY-0.2-01"; predecessor_story = $null },
-            [ordered]@{ kind = "table"; name = "migration_receipts"; operation = "Create"; owner_story = "STORY-0.2-01"; predecessor_story = $null },
-            [ordered]@{ kind = "column"; name = "tenant_id"; operation = "Create"; owner_story = "STORY-0.2-01"; predecessor_story = $null }
+            [ordered]@{ kind = "table"; name = "platform_tenants"; operation = "Create"; owner_story = "STORY-0.2-01"; predecessor_story = $null; source_plan = "docs/superpowers/specs/2026-09-02-sprint-0-2-foundation-scope-alignment-design.md" },
+            [ordered]@{ kind = "table"; name = "platform_subjects"; operation = "Create"; owner_story = "STORY-0.2-01"; predecessor_story = $null; source_plan = "docs/superpowers/specs/2026-09-02-sprint-0-2-foundation-scope-alignment-design.md" },
+            [ordered]@{ kind = "table"; name = "policy_watermarks"; operation = "Create"; owner_story = "STORY-0.2-01"; predecessor_story = $null; source_plan = "docs/superpowers/specs/2026-09-02-sprint-0-2-foundation-scope-alignment-design.md" },
+            [ordered]@{ kind = "table"; name = "audit_events"; operation = "Create"; owner_story = "STORY-0.2-01"; predecessor_story = $null; source_plan = "docs/superpowers/specs/2026-09-02-sprint-0-2-foundation-scope-alignment-design.md" },
+            [ordered]@{ kind = "table"; name = "outbox_events"; operation = "Create"; owner_story = "STORY-0.2-01"; predecessor_story = $null; source_plan = "docs/superpowers/specs/2026-09-02-sprint-0-2-foundation-scope-alignment-design.md" },
+            [ordered]@{ kind = "table"; name = "migration_receipts"; operation = "Create"; owner_story = "STORY-0.2-01"; predecessor_story = $null; source_plan = "docs/superpowers/specs/2026-09-02-sprint-0-2-foundation-scope-alignment-design.md" },
+            [ordered]@{ kind = "column"; name = "tenant_id"; operation = "Create"; owner_story = "STORY-0.2-01"; predecessor_story = $null; source_plan = "docs/superpowers/specs/2026-09-02-sprint-0-2-foundation-scope-alignment-design.md" }
         )
     })
 
@@ -667,6 +667,27 @@ Assert-HasFailure -Name "foundation objects must have one ownership record each"
     $path = Join-Path $root "acceptance/release/v1/ownership-matrix.yaml"
     $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
     $value.ownership += [pscustomobject]@{ kind = "table"; name = "platform_tenants"; operation = "Modify"; owner_story = "STORY-1.1-01"; predecessor_story = "STORY-0.2-01" }
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "foundation object owner cannot drift from Sprint 0.2" -Expected "FOUNDATION_OWNERSHIP_AUTHORITY_INVALID" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/ownership-matrix.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    ($value.ownership | Where-Object { $_.kind -eq "table" -and $_.name -eq "platform_tenants" }).owner_story = "STORY-0.3-01"
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "foundation object must be a Create authority" -Expected "FOUNDATION_OWNERSHIP_AUTHORITY_INVALID" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/ownership-matrix.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    ($value.ownership | Where-Object { $_.kind -eq "table" -and $_.name -eq "platform_tenants" }).operation = "Modify"
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "foundation object source plan cannot drift from approved scope alignment" -Expected "FOUNDATION_OWNERSHIP_AUTHORITY_INVALID" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/ownership-matrix.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    ($value.ownership | Where-Object { $_.kind -eq "table" -and $_.name -eq "platform_tenants" }).source_plan = "docs/superpowers/plans/unapproved.md"
     Write-JsonFile $path $value
 }
 Assert-HasFailure -Name "foundation revision must descend from base" -Expected "MIGRATION_CHAIN_INVALID" -Mutate {

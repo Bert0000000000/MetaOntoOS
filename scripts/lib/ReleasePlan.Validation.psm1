@@ -809,6 +809,7 @@ function Test-ReleasePlan {
         "table:platform_tenants", "table:platform_subjects", "table:policy_watermarks",
         "table:audit_events", "table:outbox_events", "table:migration_receipts", "column:tenant_id"
     )
+    $foundationSourcePlan = "docs/superpowers/specs/2026-09-02-sprint-0-2-foundation-scope-alignment-design.md"
     if ($null -ne $foundationMigration) {
         $registeredFoundationObjects = @($foundationMigration.owned_objects)
         if ($registeredFoundationObjects.Count -ne $foundationObjectKeys.Count -or (@($registeredFoundationObjects | Sort-Object -Unique) -join "|") -cne (@($foundationObjectKeys | Sort-Object) -join "|")) {
@@ -818,6 +819,9 @@ function Test-ReleasePlan {
             $matchingOwnership = @($ownershipRecords | Where-Object { "$($_.kind):$($_.name)" -ceq $foundationObjectKey })
             if ($matchingOwnership.Count -ne 1) {
                 Add-ValidationFailure "FOUNDATION_OWNERSHIP_COUNT_INVALID" $foundationObjectKey
+            }
+            elseif ($matchingOwnership[0].operation -cne "Create" -or $matchingOwnership[0].owner_story -cne "STORY-0.2-01" -or $matchingOwnership[0].source_plan -cne $foundationSourcePlan) {
+                Add-ValidationFailure "FOUNDATION_OWNERSHIP_AUTHORITY_INVALID" $foundationObjectKey
             }
         }
     }
