@@ -15,12 +15,26 @@ const stateLabel: Record<RenderingState, string> = {
 };
 
 export function FoundationShell({ state, message, children }: FoundationShellProps): ReactElement {
+  const shellMessage = message ?? "等待上层任务入口";
+
   return (
-    <main style={{ fontFamily: "Arial, sans-serif", padding: "2rem" }}>
-      <h1>MetaPlatform Foundation Shell</h1>
+    <main
+      id="metaplatform-main"
+      role="main"
+      aria-live="polite"
+      aria-atomic="true"
+      aria-labelledby="metaplatform-title"
+      style={{ fontFamily: "Arial, sans-serif", padding: "2rem", color: "#111", background: "#fff" }}
+      tabIndex={-1}
+    >
+      <h1 id="metaplatform-title">MetaPlatform Foundation Shell</h1>
       <h2>{stateLabel[state]}</h2>
-      <p>{message ?? "等待上层任务入口"}</p>
-      {children}
+      <p role="status" aria-live="polite" aria-label={`当前渲染状态：${stateLabel[state]}`}>
+        {shellMessage}
+      </p>
+      <section aria-label="页面主内容" id="metaplatform-body">
+        {children}
+      </section>
     </main>
   );
 }

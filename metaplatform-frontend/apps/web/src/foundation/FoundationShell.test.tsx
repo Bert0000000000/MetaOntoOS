@@ -23,4 +23,12 @@ describe("FoundationShell", () => {
     render(<FoundationShell state="EMPTY" />);
     expect(document.querySelectorAll("a")).toHaveLength(0);
   });
+
+  it("exposes the shell as the labelled main landmark", () => {
+    render(<FoundationShell state="DEGRADED" message="可观察降级中" />);
+    const main = screen.getByRole("main");
+    expect(main.getAttribute("aria-labelledby")).toBe("metaplatform-title");
+    expect(main.getAttribute("aria-live")).toBe("polite");
+    expect(screen.getByText("可观察降级中")).toBeTruthy();
+  });
 });

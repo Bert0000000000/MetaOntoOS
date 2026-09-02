@@ -22,8 +22,10 @@ describe("App routing", () => {
   it("renders readable module links on the root route", () => {
     window.history.replaceState({}, "", "/");
     render(<App />);
+    expect(screen.getByRole("heading", { level: 2, name: "系统异常" })).toBeTruthy();
     expect(screen.getByText("Sprint-1.1 交付工作台")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 3, name: "请选择一个模块入口" })).toBeTruthy();
+    expect(screen.getByText("未识别的模块入口：/，已回退到入口列表。")).toBeTruthy();
     const links = screen.getAllByRole("link");
     expect(links).toHaveLength(3);
     expect(links.map((link) => link.textContent)).toEqual([
@@ -38,10 +40,11 @@ describe("App routing", () => {
     window.history.replaceState({}, "", "/m12");
     mockFetchJson(200, { module: "m12", scope: "control" });
     render(<App />);
+    expect(screen.getByRole("status", { name: "当前渲染状态：初始化中" })).toBeTruthy();
     expect(screen.getByText("M12 组织与授权")).toBeTruthy();
     expect(screen.getByText("API: /api/v1/m12")).toBeTruthy();
-    expect(screen.getByRole("status").getAttribute("aria-live")).toBe("polite");
     expect(await screen.findByText("已联调: m12 (control)")).toBeTruthy();
+    expect(await screen.findByRole("status", { name: "当前渲染状态：暂无任务" })).toBeTruthy();
     expect(mockFetch).toHaveBeenCalled();
     expect(mockFetch.mock.calls[0][0]).toBe("/api/v1/m12");
   });
@@ -58,6 +61,15 @@ describe("App routing", () => {
     mockFetchJson(500, {});
     render(<App />);
     expect(await screen.findByText("服务异常（500）")).toBeTruthy();
+    expect(await screen.findByRole("status", { name: "当前渲染状态：降级运行" })).toBeTruthy();
+  });
+
+  it("shows network error status for request exceptions", async () => {
+    window.history.replaceState({}, "", "/m12");
+    mockFetch.mockRejectedValueOnce(new Error("offline"));
+    render(<App />);
+    expect(await screen.findByText("服务不可用（网络异常）")).toBeTruthy();
+    expect(await screen.findByRole("status", { name: "当前渲染状态：系统异常" })).toBeTruthy();
   });
 
   it("resolves trailing slash route /m01/ to module M01", async () => {
@@ -72,6 +84,7 @@ describe("App routing", () => {
     window.history.replaceState({}, "", "/unknown");
     render(<App />);
     expect(screen.getByText("欢迎进入 MetaPlatform")).toBeTruthy();
+    expect(screen.getByText("未识别的模块入口：/unknown，已回退到入口列表。")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 3, name: "请选择一个模块入口" })).toBeTruthy();
   });
 });

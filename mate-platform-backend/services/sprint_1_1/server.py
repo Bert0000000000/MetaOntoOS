@@ -10,6 +10,10 @@ from typing import Final
 from urllib.parse import urlparse
 
 API_ROOTS: Final = ("/api/v1/m01", "/api/v1/m12", "/api/v1/m13")
+ALLOWED_SUBJECT_PAIRS: Final = {
+    ("tenant-1", "human-1", "employee-1"),
+    ("tenant-2", "human-2", "employee-2"),
+}
 
 
 @dataclass(frozen=True)
@@ -51,6 +55,8 @@ def _validate_dual_subject_headers(headers) -> tuple[bool, str, str]:
     ]
     if missing:
         return False, ", ".join(missing), ""
+    if (tenant_id, human_subject, employee_subject) not in ALLOWED_SUBJECT_PAIRS:
+        return False, "POLICY_DENIED", tenant_id or ""
     return True, "", tenant_id or ""
 
 
@@ -91,6 +97,37 @@ class Sprint11Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _method_not_allowed(self, allowed_methods: tuple[str, ...]) -> None:
+        body, status_code = _json_response(
+            {
+                "error_code": "METHOD_NOT_ALLOWED",
+                "detail": f"method {self.command} not allowed",
+                "allowed_methods": list(allowed_methods),
+            },
+            status=405,
+        )
+        self.send_response(int(status_code))
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Allow", ", ".join(allowed_methods))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _dispatch_known_path(self, path: str, method: str) -> bool:
+        if path in API_ROOTS or path == "/healthz":
+            if method != "GET":
+                self._method_not_allowed(("GET",))
+                return True
+            return False
+        return False
+
+    def do_POST(self) -> None:  # noqa: N802
+        parsed_path = urlparse(self.path)
+        path = _normalize_path(parsed_path.path or "/")
+        if self._dispatch_known_path(path, "POST"):
+            return
+        self._write(404, {"error_code": "NOT_FOUND", "detail": f"path not found: {path}"})
+
     def do_GET(self) -> None:  # noqa: N802
         parsed_path = urlparse(self.path)
         path = _normalize_path(parsed_path.path or "/")
@@ -102,6 +139,9 @@ class Sprint11Handler(BaseHTTPRequestHandler):
             if path == module_root:
                 authorized, missing, tenant_id = _validate_dual_subject_headers(self.headers)
                 if not authorized:
+                    if missing == "POLICY_DENIED":
+                        self._write(403, {"error_code": "POLICY_DENIED", "detail": f"forbidden {missing}"})
+                        return
                     self._write(
                         401,
                         {
@@ -115,6 +155,34 @@ class Sprint11Handler(BaseHTTPRequestHandler):
                 self._write(200, payload)
                 return
 
+        self._write(404, {"error_code": "NOT_FOUND", "detail": f"path not found: {path}"})
+
+    def do_PUT(self) -> None:  # noqa: N802
+        parsed_path = urlparse(self.path)
+        path = _normalize_path(parsed_path.path or "/")
+        if self._dispatch_known_path(path, "PUT"):
+            return
+        self._write(404, {"error_code": "NOT_FOUND", "detail": f"path not found: {path}"})
+
+    def do_DELETE(self) -> None:  # noqa: N802
+        parsed_path = urlparse(self.path)
+        path = _normalize_path(parsed_path.path or "/")
+        if self._dispatch_known_path(path, "DELETE"):
+            return
+        self._write(404, {"error_code": "NOT_FOUND", "detail": f"path not found: {path}"})
+
+    def do_PATCH(self) -> None:  # noqa: N802
+        parsed_path = urlparse(self.path)
+        path = _normalize_path(parsed_path.path or "/")
+        if self._dispatch_known_path(path, "PATCH"):
+            return
+        self._write(404, {"error_code": "NOT_FOUND", "detail": f"path not found: {path}"})
+
+    def do_OPTIONS(self) -> None:  # noqa: N802
+        parsed_path = urlparse(self.path)
+        path = _normalize_path(parsed_path.path or "/")
+        if self._dispatch_known_path(path, "OPTIONS"):
+            return
         self._write(404, {"error_code": "NOT_FOUND", "detail": f"path not found: {path}"})
 
     def log_message(self, *_format: object, **_kwargs: object) -> None:

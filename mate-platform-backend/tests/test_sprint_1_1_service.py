@@ -66,6 +66,19 @@ def _read_http_error(url: str, headers: dict[str, str] | None = None) -> tuple[i
     raise AssertionError("expected HTTPError")
 
 
+def _read_http_error_with_method(
+    url: str,
+    method: str,
+    headers: dict[str, str] | None = None,
+) -> tuple[int, dict[str, object]]:
+    request = urllib.request.Request(url, headers=headers or {}, method=method)
+    try:
+        urllib.request.urlopen(request)
+    except urllib.error.HTTPError as error:
+        return error.code, json.loads(error.read().decode("utf-8"))
+    raise AssertionError("expected HTTPError")
+
+
 def test_health_endpoint_is_available() -> None:
     with _run_service() as (host, port):
         status = _request_json(f"http://{host}:{port}/healthz")
@@ -89,6 +102,56 @@ def test_module_root_requires_all_subject_headers(missing_header: str) -> None:
         assert status_code == 401
         assert payload["error_code"] == "AUTHORIZED_SUBJECT_MISSING"
         assert missing_header in payload["detail"]
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {
+            "X-Tenant-Id": "tenant-9",
+            "X-Human-Subject": "human-1",
+            "X-Employee-Subject": "employee-1",
+        },
+        {
+            "X-Tenant-Id": "tenant-1",
+            "X-Human-Subject": "human-9",
+            "X-Employee-Subject": "employee-1",
+        },
+        {
+            "X-Tenant-Id": "tenant-1",
+            "X-Human-Subject": "human-1",
+            "X-Employee-Subject": "employee-9",
+        },
+    ],
+)
+def test_module_root_denies_cross_tenant_or_subject_binding(headers: dict[str, str]) -> None:
+    with _run_service() as (host, port):
+        status_code, payload = _read_http_error(f"http://{host}:{port}/api/v1/m01", headers=headers)
+        assert status_code == 403
+        assert payload["error_code"] == "POLICY_DENIED"
+        assert isinstance(payload["detail"], str)
+
+
+@pytest.mark.parametrize("method", ["POST", "PUT", "DELETE", "PATCH", "OPTIONS"])
+def test_module_root_rejects_non_get_methods(method: str) -> None:
+    with _run_service() as (host, port):
+        headers = _full_headers()
+        status_code, payload = _read_http_error_with_method(
+            f"http://{host}:{port}/api/v1/m01",
+            method=method,
+            headers=headers,
+        )
+        assert status_code == 405
+        assert payload["error_code"] == "METHOD_NOT_ALLOWED"
+        assert payload["allowed_methods"] == ["GET"]
+
+
+def test_health_endpoint_rejects_non_get() -> None:
+    with _run_service() as (host, port):
+        status_code, payload = _read_http_error_with_method(f"http://{host}:{port}/healthz", method="POST")
+        assert status_code == 405
+        assert payload["error_code"] == "METHOD_NOT_ALLOWED"
+        assert payload["allowed_methods"] == ["GET"]
 
 
 def test_sprint_module_endpoints_return_projection() -> None:
