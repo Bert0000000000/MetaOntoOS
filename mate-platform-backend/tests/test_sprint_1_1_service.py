@@ -57,8 +57,12 @@ def _request_json(url: str, headers: dict[str, str] | None = None) -> dict[str, 
         return json.loads(response.read().decode("utf-8"))
 
 
-def _read_http_error(url: str, headers: dict[str, str] | None = None) -> tuple[int, dict[str, object]]:
-    request = urllib.request.Request(url, headers=headers or {})
+def _read_http_error(
+    url: str,
+    headers: dict[str, str] | None = None,
+    method: str = "GET",
+) -> tuple[int, dict[str, object]]:
+    request = urllib.request.Request(url, headers=headers or {}, method=method)
     try:
         urllib.request.urlopen(request)
     except urllib.error.HTTPError as error:
@@ -160,7 +164,7 @@ def test_sprint_module_endpoints_return_projection() -> None:
         for api_root in API_ROOTS:
             payload = _request_json(f"http://{host}:{port}{api_root}", headers=headers)
             assert payload["tenant_id"] == "tenant-1"
-            assert payload["scope"] in {"control-plane", "authorization", "configuration"}
+            assert payload["scope"] in {"control-plane", "authorization", "configuration", "runtime", "governance"}
             assert payload["operations"] == ["create", "read", "update", "retire"]
 
 
@@ -177,3 +181,56 @@ def test_unknown_paths_are_404() -> None:
         status_code, payload = _read_http_error(f"http://{host}:{port}/api/v1")
         assert status_code == 404
         assert payload["error_code"] == "NOT_FOUND"
+
+
+def test_m02_collection_create_read_update_retire() -> None:
+    with _run_service() as (host, port):
+        headers = _full_headers()
+        base = f"http://{host}:{port}/api/v1/m02/businesssession"
+
+        request = urllib.request.Request(
+            base,
+            headers={**headers, "Content-Type": "application/json"},
+            method="POST",
+            data=json.dumps({"tenant": "tenant-1", "status": "created"}).encode("utf-8"),
+        )
+        with urllib.request.urlopen(request) as response:
+            assert response.status == 201
+            created = json.loads(response.read().decode("utf-8"))
+            object_id = created["id"]
+
+        details = _request_json(base, headers=headers)
+        assert details["count"] == 1
+
+        read = _request_json(f"{base}/{object_id}", headers=headers)
+        assert read["id"] == object_id
+        assert read["status"] == "created"
+
+        update_request = urllib.request.Request(
+            f"{base}/{object_id}",
+            headers={**headers, "Content-Type": "application/json"},
+            method="PUT",
+            data=json.dumps({"status": "active"}).encode("utf-8"),
+        )
+        with urllib.request.urlopen(update_request) as response:
+            assert response.status == 200
+            updated = json.loads(response.read().decode("utf-8"))
+            assert updated["status"] == "active"
+
+        delete_request = urllib.request.Request(f"{base}/{object_id}", headers=headers, method="DELETE")
+        with urllib.request.urlopen(delete_request) as response:
+            assert response.status == 200
+            retired = json.loads(response.read().decode("utf-8"))
+            assert retired["status"] == "retired"
+
+        status_code, payload = _read_http_error(f"{base}/{object_id}", headers=headers)
+        assert status_code == 404
+        assert payload["error_code"] == "NOT_FOUND"
+
+
+def test_m03_collection_requires_valid_collection_name() -> None:
+    with _run_service() as (host, port):
+        headers = _full_headers()
+        status_code, payload = _read_http_error(f"http://{host}:{port}/api/v1/m03/unknown", headers=headers)
+        assert status_code == 404
+        assert payload["error_code"] == "UNKNOWN_COLLECTION"

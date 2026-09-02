@@ -27,11 +27,13 @@ describe("App routing", () => {
     expect(screen.getByRole("heading", { level: 3, name: "请选择一个模块入口" })).toBeTruthy();
     expect(screen.getByText("未识别的模块入口：/，已回退到入口列表。")).toBeTruthy();
     const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(3);
+    expect(links).toHaveLength(5);
     expect(links.map((link) => link.textContent)).toEqual([
       "进入 M01 身份与用户画像",
       "进入 M12 组织与授权",
       "进入 M13 租户与配置",
+      "进入 M02 运行时状态",
+      "进入 M03 Artifact 与审批",
     ]);
     expect(links[0].getAttribute("href")).toBe("/m01");
   });
