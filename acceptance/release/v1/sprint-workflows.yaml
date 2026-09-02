@@ -119,8 +119,8 @@
         "PRD": "ACTIVE",
         "TECHNICAL_DESIGN": "ACTIVE",
         "IMPLEMENTATION": "ACTIVE",
-        "TEST": "PLANNED",
-        "LOCAL_DEPLOYMENT": "PLANNED",
+        "TEST": "COMPLETED",
+        "LOCAL_DEPLOYMENT": "COMPLETED",
         "VALIDATION": "PLANNED",
         "EVIDENCE_PACKAGE": "PLANNED"
       },

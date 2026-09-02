@@ -63,7 +63,7 @@ export function M04Workspace(props: M04WorkspaceProps): ReactElement {
     <LifecycleWorkspace
       {...props}
       moduleCode="M04"
-      defaultScope="application-control"
+      defaultScope="application"
       primaryCollection="applicationdefinition"
       supportedCollections={SUPPORTED_COLLECTIONS}
       entityLabel="应用定义"

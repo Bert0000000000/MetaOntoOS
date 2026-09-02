@@ -190,6 +190,61 @@ describe("App routing", () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
+  it("uses the backend M04 scope when the root projection omits scope", async () => {
+    window.history.replaceState({}, "", "/m04");
+    configureSprint21Subjects();
+    const script: Array<{ status: number; payload: Record<string, unknown> }> = [
+      { status: 200, payload: { module: "m04" } },
+      { status: 200, payload: { module: "m04", collection: "applicationdefinition", items: [], count: 0 } },
+    ];
+    let callIndex = 0;
+    mockFetch.mockImplementation(async () => {
+      const entry = script[callIndex++];
+      return {
+        ok: entry.status >= 200 && entry.status < 300,
+        status: entry.status,
+        json: async () => entry.payload,
+      } as Response;
+    });
+
+    render(<App />);
+
+    expect(await screen.findByText("已联调: m04 (application)")).toBeTruthy();
+  });
+
+  it("uses the backend M07 scope when the root projection omits scope", async () => {
+    window.history.replaceState({}, "", "/m07");
+    configureSprint21Subjects();
+    const script: Array<{ status: number; payload: Record<string, unknown> }> = [
+      { status: 200, payload: { module: "m07" } },
+      { status: 200, payload: { module: "m07", collection: "skilldefinition", items: [], count: 0 } },
+    ];
+    let callIndex = 0;
+    mockFetch.mockImplementation(async () => {
+      const entry = script[callIndex++];
+      return {
+        ok: entry.status >= 200 && entry.status < 300,
+        status: entry.status,
+        json: async () => entry.payload,
+      } as Response;
+    });
+
+    render(<App />);
+
+    expect(await screen.findByText("已联调: m07 (capability)")).toBeTruthy();
+  });
+
+  it("fails closed before probing M07 when dual-subject context is missing", async () => {
+    window.history.replaceState({}, "", "/m07");
+
+    render(<App />);
+
+    expect(
+      await screen.findByText("未配置 M07 联调身份上下文，请设置 VITE_M07_* 环境变量。"),
+    ).toBeTruthy();
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
   it("renders M12 workspace page on /m12 and shows successful API probe", async () => {
     window.history.replaceState({}, "", "/m12");
     mockFetchJson(200, { module: "m12", scope: "control" });

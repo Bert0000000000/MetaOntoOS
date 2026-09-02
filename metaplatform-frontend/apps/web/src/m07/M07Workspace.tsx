@@ -60,7 +60,7 @@ export function M07Workspace(props: M07WorkspaceProps): ReactElement {
     <LifecycleWorkspace
       {...props}
       moduleCode="M07"
-      defaultScope="skill-control"
+      defaultScope="capability"
       primaryCollection="skilldefinition"
       supportedCollections={SUPPORTED_COLLECTIONS}
       entityLabel="技能定义"
