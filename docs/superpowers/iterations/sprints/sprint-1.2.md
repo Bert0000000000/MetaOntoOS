@@ -38,6 +38,11 @@
 - Create frontend-route:/m02；owner=STORY-1.2-01
 - Create path:services/runtime/；owner=STORY-1.2-01
 
+## Execution status
+
+- PRD/Technical-Design 已完成，`SPRINT-1.2` 当前进入 `IMPLEMENTATION`、`TEST`、`LOCAL_DEPLOYMENT`（均为 `ACTIVE`）。
+- 本轮完成目标是先闭环 `/m02` 路由能力与状态机最小面，再输出 `VALIDATION` 与 `EVIDENCE_PACKAGE` 证据。
+
 ## Interfaces and surfaces
 
 - IF-REST-M02-LIFECYCLE [REST]；provider=module-M02-service；consumers=module-M02-ui, authorized-hosts；authorization=tenant, human subject, employee subject, OpenFGA, OPA, RLS。

@@ -65,14 +65,14 @@ describe("App routing", () => {
   });
 
   it("shows unauthorized status for API 401 responses", async () => {
-    window.history.replaceState({}, "", "/m12");
+    window.history.replaceState({}, "", "/m02");
     mockFetchJson(401, {});
     render(<App />);
     expect(await screen.findByText("未授权（401）")).toBeTruthy();
   });
 
   it("shows server error status for API 500 responses", async () => {
-    window.history.replaceState({}, "", "/m12");
+    window.history.replaceState({}, "", "/m02");
     mockFetchJson(500, {});
     render(<App />);
     expect(await screen.findByText("服务异常（500）")).toBeTruthy();
@@ -80,11 +80,20 @@ describe("App routing", () => {
   });
 
   it("shows network error status for request exceptions", async () => {
-    window.history.replaceState({}, "", "/m12");
+    window.history.replaceState({}, "", "/m02");
     mockFetch.mockRejectedValueOnce(new Error("offline"));
     render(<App />);
     expect(await screen.findByText("服务不可用（网络异常）")).toBeTruthy();
     expect(await screen.findByRole("status", { name: "当前渲染状态：系统异常" })).toBeTruthy();
+  });
+
+  it("renders M02 workspace page on /m02/ and shows successful API probe", async () => {
+    window.history.replaceState({}, "", "/m02/");
+    mockFetchJson(200, { module: "m02", scope: "runtime" });
+    render(<App />);
+    expect(screen.getByText("M02 运行时状态")).toBeTruthy();
+    expect(screen.getByText("API: /api/v1/m02")).toBeTruthy();
+    expect(await screen.findByText("已联调: m02 (runtime)")).toBeTruthy();
   });
 
   it("resolves trailing slash route /m01/ to module M01", async () => {

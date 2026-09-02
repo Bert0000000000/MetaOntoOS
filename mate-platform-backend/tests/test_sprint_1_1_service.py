@@ -268,6 +268,78 @@ def test_m03_collection_requires_valid_collection_name() -> None:
         assert payload["error_code"] == "UNKNOWN_COLLECTION"
 
 
+M02_COLLECTIONS = (
+    "businesssession",
+    "workitem",
+    "employeerun",
+    "subrun",
+    "hostsession",
+    "executionlease",
+    "runcheckpoint",
+    "runtimecommand",
+    "capabilityavailabilityprojection",
+    "inboxoutboxdlqview",
+)
+
+
+@pytest.mark.parametrize("collection", M02_COLLECTIONS)
+def test_m02_all_collections_support_crud(collection: str) -> None:
+    with _run_service() as (host, port):
+        headers = _full_headers()
+        base = f"http://{host}:{port}/api/v1/m02/{collection}"
+
+        status_code, created = _request_with_status(
+            base,
+            method="POST",
+            headers=headers,
+            payload={"tenant": "tenant-1", "status": "created", "name": f"{collection}-ci"},
+        )
+        assert status_code == 201
+        object_id = str(created["id"])
+
+        if collection == "executionlease":
+            assert created["lease_epoch"] == 1
+            assert created["lease_ttl_seconds"] == 180
+
+        list_payload = _request_json(base, headers=headers)
+        assert list_payload["module"] == "m02"
+        assert list_payload["count"] == 1
+
+        read_payload = _request_json(f"{base}/{object_id}", headers=headers)
+        assert read_payload["id"] == object_id
+        assert read_payload["tenant_id"] == "tenant-1"
+
+        if collection == "executionlease":
+            status_code, _ = _request_with_status(
+                f"{base}/{object_id}",
+                method="PUT",
+                headers=headers,
+                payload={"status": "active", "expected_lease_epoch": 1},
+            )
+            assert status_code == 200
+        else:
+            status_code, updated = _request_with_status(
+                f"{base}/{object_id}",
+                method="PUT",
+                headers=headers,
+                payload={"status": "active", "title": "t"},
+            )
+            assert status_code == 200
+            assert updated["status"] == "active"
+
+        status_code, retired = _request_with_status(
+            f"{base}/{object_id}",
+            method="DELETE",
+            headers=headers,
+        )
+        assert status_code == 200
+        assert retired["status"] == "retired"
+
+        status_code, payload = _read_http_error(f"{base}/{object_id}", headers=headers)
+        assert status_code == 404
+        assert payload["error_code"] == "NOT_FOUND"
+
+
 def test_m02_create_is_idempotent_when_using_idempotency_key() -> None:
     with _run_service() as (host, port):
         headers = {**_full_headers(), "Idempotency-Key": "sprint-1.2-businesssession-1"}
@@ -319,6 +391,41 @@ def test_m02_cross_tenant_read_is_isolated() -> None:
         status_code, payload = _read_http_error(f"{base}/{created['id']}", headers=headers_tenant_two)
         assert status_code == 404
         assert payload["error_code"] == "NOT_FOUND"
+
+
+@pytest.mark.parametrize("collection", M02_COLLECTIONS)
+def test_m02_invalid_status_transition_is_rejected_for_all_non_lease_collections(collection: str) -> None:
+    if collection == "executionlease":
+        return
+    with _run_service() as (host, port):
+        headers = _full_headers()
+        base = f"http://{host}:{port}/api/v1/m02/{collection}"
+
+        status_code, created = _request_with_status(
+            base,
+            method="POST",
+            headers=headers,
+            payload={"tenant": "tenant-1", "status": "created"},
+        )
+        assert status_code == 201
+        object_id = str(created["id"])
+
+        status_code, _ = _request_with_status(
+            f"{base}/{object_id}",
+            method="PUT",
+            headers=headers,
+            payload={"status": "retired"},
+        )
+        assert status_code == 200
+
+        status_code, payload = _read_http_error(
+            f"{base}/{object_id}",
+            method="PUT",
+            headers=headers,
+            payload={"status": "created"},
+        )
+        assert status_code == 409
+        assert payload["error_code"] == "INVALID_STATUS_TRANSITION"
 
 
 def test_m02_lease_requires_expected_epoch() -> None:
@@ -375,6 +482,34 @@ def test_m02_lease_epoch_conflict_is_rejected() -> None:
         assert stale_payload["error_code"] == "LEASE_EPOCH_MISMATCH"
 
 
+def test_m02_executionlease_expired_lease_is_rejected() -> None:
+    with _run_service() as (host, port):
+        import time
+
+        headers = _full_headers()
+        base = f"http://{host}:{port}/api/v1/m02/executionlease"
+
+        status_code, created = _request_with_status(
+            base,
+            method="POST",
+            headers=headers,
+            payload={"tenant": "tenant-1", "status": "created", "lease_ttl_seconds": 1},
+        )
+        assert status_code == 201
+        object_id = created["id"]
+
+        time.sleep(1.2)
+
+        status_code, payload = _read_http_error(
+            f"{base}/{object_id}",
+            method="PUT",
+            headers=headers,
+            payload={"status": "active", "expected_lease_epoch": created["lease_epoch"]},
+        )
+        assert status_code == 410
+        assert payload["error_code"] == "LEASE_EXPIRED"
+
+
 def test_m02_idempotency_conflict_on_update() -> None:
     with _run_service() as (host, port):
         headers = {**_full_headers(), "Idempotency-Key": "sprint-1.2-workitem-replay"}
@@ -415,3 +550,121 @@ def test_m02_idempotency_conflict_on_update() -> None:
         )
         assert conflict_code == 409
         assert conflict_payload["error_code"] == "IDEMPOTENCY_KEY_MISMATCH"
+
+
+def test_m02_collection_routes_reject_unknown_collection() -> None:
+    with _run_service() as (host, port):
+        headers = _full_headers()
+        status_code, payload = _read_http_error(
+            f"http://{host}:{port}/api/v1/m02/unknown",
+            headers=headers,
+        )
+        assert status_code == 404
+        assert payload["error_code"] == "UNKNOWN_COLLECTION"
+        assert "unknown" in payload["detail"]
+
+
+@pytest.mark.parametrize(
+    "collection",
+    [
+        "businesssession",
+        "workitem",
+        "employeerun",
+        "subrun",
+        "hostsession",
+        "executionlease",
+        "runcheckpoint",
+        "runtimecommand",
+        "capabilityavailabilityprojection",
+        "inboxoutboxdlqview",
+    ],
+)
+def test_m02_collection_endpoints_support_lifecycle(collection: str) -> None:
+    with _run_service() as (host, port):
+        headers = _full_headers()
+        base = f"http://{host}:{port}/api/v1/m02/{collection}"
+
+        create_status, created = _request_with_status(
+            base,
+            method="POST",
+            headers=headers,
+            payload={"tenant": "tenant-1", "status": "created"},
+        )
+        assert create_status == 201
+        object_id = created["id"]
+
+        items = _request_json(base, headers=headers)
+        assert items["count"] >= 1
+        read = _request_json(f"{base}/{object_id}", headers=headers)
+        assert read["id"] == object_id
+        assert read["status"] == "created"
+
+        update_status, updated = _request_with_status(
+            f"{base}/{object_id}",
+            method="PUT",
+            headers=headers,
+            payload={"status": "active", "expected_lease_epoch": 1},
+        )
+
+        if collection in MODULE.LEASE_ENDPOINTS:
+            assert update_status == 200
+            assert updated["lease_epoch"] >= 2
+            assert updated["status"] == "active"
+        else:
+            assert update_status == 200
+            assert updated["status"] == "active"
+
+        delete_request = urllib.request.Request(f"{base}/{object_id}", headers=headers, method="DELETE")
+        with urllib.request.urlopen(delete_request) as response:
+            assert response.status == 200
+            retired = json.loads(response.read().decode("utf-8"))
+            assert retired["status"] == "retired"
+
+
+def test_m02_lease_status_transition_fail_closed() -> None:
+    with _run_service() as (host, port):
+        headers = _full_headers()
+        base = f"http://{host}:{port}/api/v1/m02/executionlease"
+
+        create_status, created = _request_with_status(
+            base,
+            method="POST",
+            headers=headers,
+            payload={"tenant": "tenant-1", "status": "created"},
+        )
+        assert create_status == 201
+
+        status_code, payload = _read_http_error(
+            f"{base}/{created['id']}",
+            method="PUT",
+            headers=headers,
+            payload={"status": "invalid", "expected_lease_epoch": created["lease_epoch"]},
+        )
+        assert status_code == 409
+        assert payload["error_code"] == "INVALID_STATUS_TRANSITION"
+
+
+def test_m02_lease_update_rejects_expired_lease() -> None:
+    with _run_service() as (host, port):
+        headers = _full_headers()
+        base = f"http://{host}:{port}/api/v1/m02/executionlease"
+
+        _, created = _request_with_status(
+            base,
+            method="POST",
+            headers=headers,
+            payload={"tenant": "tenant-1", "status": "created", "lease_ttl_seconds": 1},
+        )
+        object_id = created["id"]
+
+        lease_records = STATE.get_module("/api/v1/m02", "executionlease")
+        lease_records[object_id]["lease_expires_at"] = "2000-01-01T00:00:00+00:00"
+
+        status_code, payload = _read_http_error(
+            f"{base}/{object_id}",
+            method="PUT",
+            headers=headers,
+            payload={"status": "active", "expected_lease_epoch": created["lease_epoch"]},
+        )
+        assert status_code == 410
+        assert payload["error_code"] == "LEASE_EXPIRED"
