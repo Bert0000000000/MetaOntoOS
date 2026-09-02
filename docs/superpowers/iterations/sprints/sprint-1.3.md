@@ -1,6 +1,15 @@
 # SPRINT-1.3：交付 Artifact、审批、回执和 MVP1
 
-> 状态：ACTIVE；机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
+> 状态：DELIVERABLE；机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
+
+## 1.3 迭代交付闭环
+
+- PRD：已完成（`docs/superpowers/workflows/sprint-1.3/prd.md`）
+- 技术设计：已完成（`docs/superpowers/workflows/sprint-1.3/technical-design.md`）
+- 实现：已完成（1.3 交付目标 `GOAL-SPRINT-1.3` 已具备 deliverable 证据）
+- 测试：已完成（本地单元/合同/集成/部署/观察性/安全/审计/E2E）
+- 本地部署：已完成（docker compose sprint-1.1 + 服务健康检查）
+- 验证：已完成（`delivery-workflows` 与文档状态一致）
 
 ## Outcome
 
