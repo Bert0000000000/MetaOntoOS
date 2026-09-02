@@ -1,0 +1,19 @@
+{
+  "class": "recovery",
+  "evidence_class": "recovery",
+  "goal_id": "GOAL-SPRINT-2.1",
+  "sprint_id": "SPRINT-2.1",
+  "generated_at": "2026-09-02T10:50:00Z",
+  "payload": {
+    "class": "recovery",
+    "goal": "GOAL-SPRINT-2.1",
+    "sprint": "SPRINT-2.1",
+    "status": "PASSED",
+    "plan": [
+      "docker compose 重启服务",
+      "重新执行 /healthz 与 m04/m07 module-root 探针",
+      "确认模块授权行为仍返回 401/403/200 的预期边界"
+    ],
+    "notes": "本轮为内存实现，恢复通过容器重建并重跑探针完成。"
+  }
+}

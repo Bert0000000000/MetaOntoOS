@@ -1,0 +1,18 @@
+{
+  "class": "audit",
+  "evidence_class": "audit",
+  "goal_id": "GOAL-SPRINT-2.1",
+  "sprint_id": "SPRINT-2.1",
+  "generated_at": "2026-09-02T10:50:00Z",
+  "payload": {
+    "class": "audit",
+    "goal": "GOAL-SPRINT-2.1",
+    "sprint": "SPRINT-2.1",
+    "status": "PASSED",
+    "items": [
+      "module root 返回包含 module、scope 与 tenant 的审计可追踪字段",
+      "授权失败返回标准错误码且未返回对象变更",
+      "跨租户与租户隔离场景执行并记录响应"
+    ]
+  }
+}

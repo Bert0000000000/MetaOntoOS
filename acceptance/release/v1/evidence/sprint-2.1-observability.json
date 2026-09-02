@@ -1,0 +1,19 @@
+{
+  "class": "observability",
+  "evidence_class": "observability",
+  "goal_id": "GOAL-SPRINT-2.1",
+  "sprint_id": "SPRINT-2.1",
+  "generated_at": "2026-09-02T10:50:00Z",
+  "payload": {
+    "class": "observability",
+    "goal": "GOAL-SPRINT-2.1",
+    "sprint": "SPRINT-2.1",
+    "status": "PASSED",
+    "items": [
+      "前端可见 scope 与 module metadata 映射（m04/application, m07/capability）",
+      "后端返回 status/error_code 结构化字段便于回放",
+      "docker compose 服务日志可见健康与请求层日志"
+    ],
+    "notes": "关键运行态可观测性字段可复用日志和端到端校验。"
+  }
+}

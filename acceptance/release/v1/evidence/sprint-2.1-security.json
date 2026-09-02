@@ -1,0 +1,20 @@
+{
+  "class": "security",
+  "evidence_class": "security",
+  "goal_id": "GOAL-SPRINT-2.1",
+  "sprint_id": "SPRINT-2.1",
+  "generated_at": "2026-09-02T10:50:00Z",
+  "payload": {
+    "class": "security",
+    "goal": "GOAL-SPRINT-2.1",
+    "sprint": "SPRINT-2.1",
+    "status": "PASSED",
+    "command": "curl checks for AUTHORIZED_SUBJECT_MISSING and POLICY_DENIED paths",
+    "checks": [
+      "missing headers -> HTTP 401 with AUTHORIZED_SUBJECT_MISSING",
+      "tenant not in allowlist -> HTTP 403 with POLICY_DENIED",
+      "dual subject and tenant headers -> 200 on module roots"
+    ],
+    "notes": "Authorization and policy boundaries fail closed before business mutation."
+  }
+}

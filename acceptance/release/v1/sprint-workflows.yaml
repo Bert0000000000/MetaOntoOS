@@ -121,8 +121,8 @@
         "IMPLEMENTATION": "ACTIVE",
         "TEST": "COMPLETED",
         "LOCAL_DEPLOYMENT": "COMPLETED",
-        "VALIDATION": "PLANNED",
-        "EVIDENCE_PACKAGE": "PLANNED"
+        "VALIDATION": "COMPLETED",
+        "EVIDENCE_PACKAGE": "COMPLETED"
       },
       "evidence_manifest_ref": "acceptance/release/v1/sprint-evidence-manifests.yaml",
       "gate_id": "GATE-2"
