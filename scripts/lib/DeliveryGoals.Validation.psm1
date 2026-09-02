@@ -411,6 +411,8 @@ function Test-DeliveryGoals {
         goalSchema = Join-Path $releaseRoot "delivery-goals.schema.json"
         receipts = Join-Path $releaseRoot "delivery-receipts.yaml"
         receiptSchema = Join-Path $releaseRoot "delivery-receipts.schema.json"
+        evidenceManifests = Join-Path $releaseRoot "sprint-evidence-manifests.yaml"
+        evidenceManifestSchema = Join-Path $releaseRoot "sprint-evidence-manifest.schema.json"
         requirements = Join-Path $releaseRoot "requirements.yaml"
         interfaces = Join-Path $releaseRoot "interface-registry.yaml"
         sprints = Join-Path $releaseRoot "sprint-board.yaml"
@@ -425,7 +427,7 @@ function Test-DeliveryGoals {
     }
 
     $documents = @{}
-    foreach ($documentName in @("goals", "receipts", "requirements", "interfaces", "sprints")) {
+    foreach ($documentName in @("goals", "receipts", "evidenceManifests", "requirements", "interfaces", "sprints")) {
         try {
             $documents[$documentName] = Read-DeliveryGoalsDocument -Path $paths[$documentName]
         }
@@ -433,6 +435,7 @@ function Test-DeliveryGoals {
             $code = switch ($documentName) {
                 "goals" { "DELIVERY_GOAL_SCHEMA_INVALID" }
                 "receipts" { "DELIVERY_RECEIPT_SCHEMA_INVALID" }
+                "evidenceManifests" { "SPRINT_EVIDENCE_MANIFEST_SCHEMA_INVALID" }
                 default { "DELIVERY_GOAL_SOURCE_SCHEMA_INVALID" }
             }
             Add-DeliveryGoalFailure -Failures $failures -Code $code -Detail "${documentName}:$($_.Exception.Message)"
@@ -444,7 +447,8 @@ function Test-DeliveryGoals {
 
     foreach ($schemaCheck in @(
         [pscustomobject]@{ Document = "goals"; Schema = $paths.goalSchema; Code = "DELIVERY_GOAL_SCHEMA_INVALID" },
-        [pscustomobject]@{ Document = "receipts"; Schema = $paths.receiptSchema; Code = "DELIVERY_RECEIPT_SCHEMA_INVALID" }
+        [pscustomobject]@{ Document = "receipts"; Schema = $paths.receiptSchema; Code = "DELIVERY_RECEIPT_SCHEMA_INVALID" },
+        [pscustomobject]@{ Document = "evidenceManifests"; Schema = $paths.evidenceManifestSchema; Code = "SPRINT_EVIDENCE_MANIFEST_SCHEMA_INVALID" }
     )) {
         try {
             if (-not ((Get-Content -LiteralPath $paths[$schemaCheck.Document] -Raw) | Test-Json -SchemaFile $schemaCheck.Schema -ErrorAction Stop)) {
@@ -461,6 +465,7 @@ function Test-DeliveryGoals {
 
     $goalDocument = $documents.goals
     $receiptDocument = $documents.receipts
+    $evidenceManifestDocument = $documents.evidenceManifests
     $requirementsDocument = $documents.requirements
     $interfaceDocument = $documents.interfaces
     $boardDocument = $documents.sprints
@@ -606,6 +611,15 @@ function Test-DeliveryGoals {
             Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERY_GOAL_TRANSITION_STATE_MISMATCH" -Detail "$($goal.goal_id):history=$expectedHistoryStatus:board=$($goal.status)"
         }
     }
+    $evidenceManifestsById = @{}
+    foreach ($manifest in @($evidenceManifestDocument.manifests)) {
+        if ($evidenceManifestsById.ContainsKey($manifest.manifest_id)) {
+            Add-DeliveryGoalFailure -Failures $failures -Code "SPRINT_EVIDENCE_MANIFEST_DUPLICATE" -Detail $manifest.manifest_id
+            continue
+        }
+        $evidenceManifestsById[$manifest.manifest_id] = $manifest
+    }
+
     $deliverableReceiptsById = @{}
     foreach ($receipt in @($receiptDocument.deliverable_receipts)) {
         if ($deliverableReceiptsById.ContainsKey($receipt.receipt_id)) {
@@ -631,6 +645,30 @@ function Test-DeliveryGoals {
         }
         if (-not (Test-DeliveryGoalCandidateBindingsCached -ProjectRoot $root -Receipt $receipt -Cache $candidateBindingValidationCache)) {
             Add-DeliveryGoalFailure -Failures $failures -Code "DELIVERABLE_RECEIPT_CANDIDATE_INVALID" -Detail $receipt.receipt_id
+        }
+        if ($receipt.goal_id -cmatch '^GOAL-SPRINT-([0-6]\.[1-3])$') {
+            if (-not $evidenceManifestsById.ContainsKey($receipt.evidence_manifest_id)) {
+                Add-DeliveryGoalFailure -Failures $failures -Code "SPRINT_EVIDENCE_MANIFEST_MISSING" -Detail "$($receipt.receipt_id):$($receipt.evidence_manifest_id)"
+            }
+            else {
+                $manifest = $evidenceManifestsById[$receipt.evidence_manifest_id]
+                $manifestValidation = Test-SprintEvidenceManifestRecord -ProjectRoot $root -Manifest $manifest -ExpectedGoalId $receipt.goal_id -ExpectedSprintId "SPRINT-$($Matches[1])" -ExpectedCandidateCommit $receipt.candidate_commit -ExpectedCandidateTree $receipt.candidate_tree -ExpectedEvidenceRefs @($receipt.evidence_refs) -KnownEvidenceBindings @($receipt.evidence_bindings) -CheckExpiry
+                if (-not $manifestValidation.Succeeded) {
+                    Add-DeliveryGoalFailure -Failures $failures -Code $manifestValidation.Code -Detail $manifestValidation.Detail
+                }
+                $actualManifestDigest = Get-SprintEvidenceManifestDigest -Manifest $manifest
+                if ($receipt.evidence_manifest_digest -cne $manifest.manifest_digest -or $receipt.evidence_manifest_digest -cne $actualManifestDigest) {
+                    Add-DeliveryGoalFailure -Failures $failures -Code "SPRINT_EVIDENCE_RECEIPT_MANIFEST_MISMATCH" -Detail $receipt.receipt_id
+                }
+                $testEvidence = @("unit", "contract", "integration", "e2e", "security", "audit", "observability" | ForEach-Object { [string](Get-SprintEvidenceMemberValue -Value $manifest.evidence -Name $_).reference })
+                $recoveryEvidence = @([string](Get-SprintEvidenceMemberValue -Value $manifest.evidence -Name "recovery").reference)
+                $rollbackEvidence = @([string](Get-SprintEvidenceMemberValue -Value $manifest.evidence -Name "rollback").reference)
+                if (-not (Test-DeliveryStringArrayEqual -Actual @($receipt.test_evidence) -Expected $testEvidence) -or
+                    -not (Test-DeliveryStringArrayEqual -Actual @($receipt.recovery_evidence) -Expected $recoveryEvidence) -or
+                    -not (Test-DeliveryStringArrayEqual -Actual @($receipt.rollback_evidence) -Expected $rollbackEvidence)) {
+                    Add-DeliveryGoalFailure -Failures $failures -Code "SPRINT_EVIDENCE_RECEIPT_CLASSIFICATION_MISMATCH" -Detail $receipt.receipt_id
+                }
+            }
         }
     }
     $invalidatedDeliverableReceiptIds = @{}
@@ -848,6 +886,22 @@ function Get-DeliveryGoalGitCandidate {
     return [pscustomobject]@{ Commit = [string]$candidateCommit; Tree = [string]$candidateTree }
 }
 
+function Get-DeliveryGoalCanonicalGitPath {
+    param([Parameter(Mandatory)] [string] $Path)
+
+    if ([string]::IsNullOrWhiteSpace($Path) -or
+        $Path -cne $Path.Trim() -or
+        [System.IO.Path]::IsPathRooted($Path) -or
+        $Path.Contains('\') -or
+        $Path.StartsWith('/') -or
+        $Path.EndsWith('/') -or
+        $Path.Contains('//') -or
+        $Path -cmatch '(^|/)\.{1,2}(/|$)') {
+        return $null
+    }
+    return $Path
+}
+
 function Get-DeliveryGoalGitBlobBinding {
     param(
         [Parameter(Mandatory)] [string] $ProjectRoot,
@@ -857,8 +911,8 @@ function Get-DeliveryGoalGitBlobBinding {
     )
 
     $global:LASTEXITCODE = 0
-    $normalizedPath = $Path.Replace('\', '/').TrimStart('.', '/')
-    if ([string]::IsNullOrWhiteSpace($normalizedPath) -or [System.IO.Path]::IsPathRooted($Path) -or $normalizedPath -match '(^|/)\.\.(/|$)') { return $null }
+    $normalizedPath = Get-DeliveryGoalCanonicalGitPath -Path $Path
+    if ($null -eq $normalizedPath) { return $null }
     try {
         & git -C $ProjectRoot cat-file -e "$CandidateCommit`:$normalizedPath" 2>$null
         if ($global:LASTEXITCODE -ne 0) { return $null }
@@ -916,6 +970,155 @@ function Get-DeliveryGoalEvidenceBindings {
     return @($bindings | Sort-Object reference)
 }
 
+function Get-SprintEvidenceClassNames {
+    return @("unit", "contract", "integration", "e2e", "security", "audit", "observability", "recovery", "rollback", "gate", "deployment")
+}
+
+function Get-SprintEvidenceMemberNames {
+    param([Parameter(Mandatory)] $Value)
+
+    if ($Value -is [System.Collections.IDictionary]) { return @($Value.Keys) }
+    return @($Value.PSObject.Properties.Name)
+}
+
+function Get-SprintEvidenceMemberValue {
+    param(
+        [Parameter(Mandatory)] $Value,
+        [Parameter(Mandatory)] [string] $Name
+    )
+
+    if ($Value -is [System.Collections.IDictionary]) { return $Value[$Name] }
+    return $Value.$Name
+}
+
+function Get-SprintEvidenceManifestDigest {
+    param([Parameter(Mandatory)] $Manifest)
+
+    $canonical = [ordered]@{}
+    foreach ($name in @(Get-SprintEvidenceMemberNames -Value $Manifest | Where-Object { $_ -cne "manifest_digest" } | Sort-Object)) {
+        $canonical[$name] = Get-SprintEvidenceMemberValue -Value $Manifest -Name $name
+    }
+    return Get-DeliveryGoalDigest -CanonicalInput $canonical
+}
+
+function New-SprintEvidenceValidationResult {
+    param(
+        [Parameter(Mandatory)] [bool] $Succeeded,
+        [Parameter(Mandatory)] [string] $Code,
+        [Parameter(Mandatory)] [string] $Detail
+    )
+
+    return [pscustomobject]@{ Succeeded = $Succeeded; Code = $Code; Detail = $Detail }
+}
+
+function Test-SprintEvidenceManifestRecord {
+    param(
+        [Parameter(Mandatory)] [string] $ProjectRoot,
+        [Parameter(Mandatory)] $Manifest,
+        [Parameter(Mandatory)] [string] $ExpectedGoalId,
+        [Parameter(Mandatory)] [string] $ExpectedSprintId,
+        [Parameter(Mandatory)] [string] $ExpectedCandidateCommit,
+        [Parameter(Mandatory)] [string] $ExpectedCandidateTree,
+        [AllowEmptyCollection()] [string[]] $ExpectedEvidenceRefs = @(),
+        $KnownEvidenceBindings = $null,
+        [switch] $CheckExpiry
+    )
+
+    $manifestNames = @(Get-SprintEvidenceMemberNames -Value $Manifest)
+    if ($manifestNames -notcontains "evidence" -or $null -eq $Manifest.evidence) {
+        return New-SprintEvidenceValidationResult -Succeeded $false -Code "SPRINT_EVIDENCE_MANIFEST_CLASS_MISSING" -Detail "${ExpectedGoalId}:evidence"
+    }
+    $evidenceNames = @(Get-SprintEvidenceMemberNames -Value $Manifest.evidence)
+    $requiredClasses = @(Get-SprintEvidenceClassNames)
+    foreach ($evidenceClass in $requiredClasses) {
+        if ($evidenceNames -cnotcontains $evidenceClass) {
+            return New-SprintEvidenceValidationResult -Succeeded $false -Code "SPRINT_EVIDENCE_MANIFEST_CLASS_MISSING" -Detail "${ExpectedGoalId}:$evidenceClass"
+        }
+    }
+
+    if ($Manifest.goal_id -cne $ExpectedGoalId -or $Manifest.sprint_id -cne $ExpectedSprintId) {
+        return New-SprintEvidenceValidationResult -Succeeded $false -Code "SPRINT_EVIDENCE_GOAL_MISMATCH" -Detail "$($Manifest.manifest_id):$($Manifest.goal_id):$($Manifest.sprint_id)"
+    }
+    if ($Manifest.candidate_commit -cne $ExpectedCandidateCommit -or $Manifest.candidate_tree -cne $ExpectedCandidateTree) {
+        return New-SprintEvidenceValidationResult -Succeeded $false -Code "SPRINT_EVIDENCE_CANDIDATE_MISMATCH" -Detail $Manifest.manifest_id
+    }
+
+    $issuedAt = [DateTimeOffset]::MinValue
+    $expiresAt = [DateTimeOffset]::MinValue
+    if (-not [DateTimeOffset]::TryParse([string]$Manifest.issued_at, [ref]$issuedAt) -or -not [DateTimeOffset]::TryParse([string]$Manifest.expires_at, [ref]$expiresAt) -or $expiresAt -le $issuedAt) {
+        return New-SprintEvidenceValidationResult -Succeeded $false -Code "SPRINT_EVIDENCE_VALIDITY_INVALID" -Detail $Manifest.manifest_id
+    }
+    if ($CheckExpiry -and $expiresAt -le [DateTimeOffset]::UtcNow) {
+        return New-SprintEvidenceValidationResult -Succeeded $false -Code "SPRINT_EVIDENCE_EXPIRED" -Detail $Manifest.manifest_id
+    }
+
+    $seenDigests = @{}
+    $knownBindingsByReference = @{}
+    if ($null -ne $KnownEvidenceBindings) {
+        foreach ($knownBinding in @($KnownEvidenceBindings)) { $knownBindingsByReference[[string]$knownBinding.reference] = $knownBinding }
+    }
+    $manifestRefs = [System.Collections.Generic.List[string]]::new()
+    foreach ($evidenceClass in $requiredClasses) {
+        $binding = Get-SprintEvidenceMemberValue -Value $Manifest.evidence -Name $evidenceClass
+        $bindingNames = @(Get-SprintEvidenceMemberNames -Value $binding)
+        foreach ($requiredField in @("reference", "binding_type", "digest", "decision")) {
+            if ($bindingNames -cnotcontains $requiredField -or [string]::IsNullOrWhiteSpace([string](Get-SprintEvidenceMemberValue -Value $binding -Name $requiredField))) {
+                return New-SprintEvidenceValidationResult -Succeeded $false -Code "SPRINT_EVIDENCE_MANIFEST_SCHEMA_INVALID" -Detail "$($Manifest.manifest_id):${evidenceClass}:$requiredField"
+            }
+        }
+        if ($binding.decision -cne "PASSED") {
+            return New-SprintEvidenceValidationResult -Succeeded $false -Code "SPRINT_EVIDENCE_DECISION_NOT_PASSED" -Detail "$($Manifest.manifest_id):$evidenceClass"
+        }
+        if ($seenDigests.ContainsKey([string]$binding.digest)) {
+            return New-SprintEvidenceValidationResult -Succeeded $false -Code "SPRINT_EVIDENCE_MANIFEST_CLASS_REUSED" -Detail "$($seenDigests[[string]$binding.digest]):$evidenceClass"
+        }
+        $seenDigests[[string]$binding.digest] = $evidenceClass
+        $manifestRefs.Add([string]$binding.reference)
+
+        if ($null -ne $KnownEvidenceBindings) {
+            if (-not $knownBindingsByReference.ContainsKey([string]$binding.reference)) {
+                return New-SprintEvidenceValidationResult -Succeeded $false -Code "SPRINT_EVIDENCE_BINDING_INVALID" -Detail "$($Manifest.manifest_id):$evidenceClass"
+            }
+            $knownBinding = $knownBindingsByReference[[string]$binding.reference]
+            if ($knownBinding.binding_type -cne $binding.binding_type -or $knownBinding.digest -cne $binding.digest) {
+                return New-SprintEvidenceValidationResult -Succeeded $false -Code "SPRINT_EVIDENCE_BINDING_INVALID" -Detail "$($Manifest.manifest_id):$evidenceClass"
+            }
+        }
+
+        if ($binding.binding_type -ceq "GIT_BLOB") {
+            $actualBinding = if ($null -eq $KnownEvidenceBindings) { Get-DeliveryGoalGitBlobBinding -ProjectRoot $ProjectRoot -CandidateCommit $ExpectedCandidateCommit -Path $binding.reference } else { $knownBinding }
+            if ($null -eq $actualBinding) {
+                return New-SprintEvidenceValidationResult -Succeeded $false -Code "SPRINT_EVIDENCE_BINDING_INVALID" -Detail "$($Manifest.manifest_id):$evidenceClass"
+            }
+            $actualDigest = if ($null -eq $KnownEvidenceBindings) { $actualBinding.blob_oid } else { $actualBinding.digest }
+            if ($binding.digest -cnotmatch '^[0-9a-f]{40}$' -or $actualDigest -cne $binding.digest) {
+                return New-SprintEvidenceValidationResult -Succeeded $false -Code "SPRINT_EVIDENCE_BINDING_INVALID" -Detail "$($Manifest.manifest_id):$evidenceClass"
+            }
+        }
+        elseif ($binding.binding_type -ceq "EXTERNAL_SHA256") {
+            if ($binding.reference -cnotmatch '^sha256:[0-9a-f]{64}$' -or $binding.reference -cne $binding.digest -or $bindingNames -cnotcontains "resolution_ref" -or $bindingNames -cnotcontains "resolution_blob_oid") {
+                return New-SprintEvidenceValidationResult -Succeeded $false -Code "SPRINT_EVIDENCE_EXTERNAL_SHA_UNRESOLVED" -Detail "$($Manifest.manifest_id):$evidenceClass"
+            }
+            $resolutionBinding = Get-DeliveryGoalGitBlobBinding -ProjectRoot $ProjectRoot -CandidateCommit $ExpectedCandidateCommit -Path $binding.resolution_ref
+            if ($null -eq $resolutionBinding -or $resolutionBinding.blob_oid -cne $binding.resolution_blob_oid) {
+                return New-SprintEvidenceValidationResult -Succeeded $false -Code "SPRINT_EVIDENCE_EXTERNAL_SHA_UNRESOLVED" -Detail "$($Manifest.manifest_id):$evidenceClass"
+            }
+        }
+        else {
+            return New-SprintEvidenceValidationResult -Succeeded $false -Code "SPRINT_EVIDENCE_BINDING_INVALID" -Detail "$($Manifest.manifest_id):$evidenceClass"
+        }
+    }
+
+    if ($ExpectedEvidenceRefs.Count -gt 0 -and -not (Test-DeliveryStringArrayEqual -Actual @($manifestRefs | Sort-Object -Unique) -Expected @($ExpectedEvidenceRefs | Sort-Object -Unique))) {
+        return New-SprintEvidenceValidationResult -Succeeded $false -Code "SPRINT_EVIDENCE_REFERENCE_MISMATCH" -Detail $Manifest.manifest_id
+    }
+    $actualManifestDigest = Get-SprintEvidenceManifestDigest -Manifest $Manifest
+    if ($Manifest.manifest_digest -cne $actualManifestDigest) {
+        return New-SprintEvidenceValidationResult -Succeeded $false -Code "SPRINT_EVIDENCE_MANIFEST_DIGEST_MISMATCH" -Detail "$($Manifest.manifest_id):expected=$($actualManifestDigest):actual=$($Manifest.manifest_digest)"
+    }
+    return New-SprintEvidenceValidationResult -Succeeded $true -Code "SPRINT_EVIDENCE_VALID" -Detail $Manifest.manifest_id
+}
+
 function Test-DeliveryGoalCandidateBindings {
     param(
         [Parameter(Mandatory)] [string] $ProjectRoot,
@@ -923,13 +1126,22 @@ function Test-DeliveryGoalCandidateBindings {
     )
 
     $global:LASTEXITCODE = 0
-    & git -C $ProjectRoot cat-file -e "$($Receipt.candidate_commit)^{commit}" 2>$null
-    if ($global:LASTEXITCODE -ne 0) { return $false }
-    $candidateTree = @(& git -C $ProjectRoot rev-parse "$($Receipt.candidate_commit)^{tree}" 2>$null | Select-Object -First 1)[0]
+    $candidateCommit = @(& git -C $ProjectRoot rev-parse "$($Receipt.candidate_commit)^{commit}" 2>$null | Select-Object -First 1)[0]
+    if ($global:LASTEXITCODE -ne 0 -or $candidateCommit -cne $Receipt.candidate_commit) { return $false }
+    $candidateTree = @(& git -C $ProjectRoot rev-parse "$candidateCommit^{tree}" 2>$null | Select-Object -First 1)[0]
     if ($global:LASTEXITCODE -ne 0 -or $candidateTree -cne $Receipt.candidate_tree) { return $false }
+    $treeEntries = @(& git -C $ProjectRoot ls-tree -r --full-tree $candidateCommit 2>$null)
+    if ($global:LASTEXITCODE -ne 0) { return $false }
+    $blobsByPath = @{}
+    foreach ($entry in $treeEntries) {
+        if ([string]$entry -cmatch '^[0-9]+\s+blob\s+([0-9a-f]{40})\t(.+)$') {
+            $blobsByPath[$Matches[2]] = $Matches[1]
+        }
+    }
     foreach ($binding in @($Receipt.source_bindings)) {
-        $actual = Get-DeliveryGoalGitBlobBinding -ProjectRoot $ProjectRoot -CandidateCommit $Receipt.candidate_commit -Path $binding.path
-        if ($null -eq $actual -or $actual.blob_oid -cne $binding.blob_oid) { return $false }
+        $path = Get-DeliveryGoalCanonicalGitPath -Path ([string]$binding.path)
+        if ($null -eq $path) { return $false }
+        if (-not $blobsByPath.ContainsKey($path) -or $blobsByPath[$path] -cne $binding.blob_oid) { return $false }
     }
     foreach ($binding in @($Receipt.evidence_bindings)) {
         if ($binding.binding_type -ceq "EXTERNAL_SHA256") {
@@ -937,8 +1149,9 @@ function Test-DeliveryGoalCandidateBindings {
             continue
         }
         if ($binding.binding_type -cne "GIT_BLOB") { return $false }
-        $actual = Get-DeliveryGoalGitBlobBinding -ProjectRoot $ProjectRoot -CandidateCommit $Receipt.candidate_commit -Path $binding.reference
-        if ($null -eq $actual -or $actual.blob_oid -cne $binding.digest) { return $false }
+        $path = Get-DeliveryGoalCanonicalGitPath -Path ([string]$binding.reference)
+        if ($null -eq $path) { return $false }
+        if (-not $blobsByPath.ContainsKey($path) -or $blobsByPath[$path] -cne $binding.digest) { return $false }
     }
     return $true
 }
@@ -1088,9 +1301,18 @@ function New-DeliveryGoalDeliverableReceipt {
         [Parameter(Mandatory)] $Candidate,
         [Parameter(Mandatory)] [AllowEmptyCollection()] $SourceBindings,
         [Parameter(Mandatory)] [AllowEmptyCollection()] $EvidenceBindings,
-        [Parameter(Mandatory)] [AllowEmptyCollection()] [string[]] $EvidenceRefs
+        [Parameter(Mandatory)] [AllowEmptyCollection()] [string[]] $EvidenceRefs,
+        $EvidenceManifest = $null
     )
 
+    $testEvidence = @($EvidenceRefs)
+    $recoveryEvidence = @($EvidenceRefs)
+    $rollbackEvidence = @($EvidenceRefs)
+    if ($null -ne $EvidenceManifest) {
+        $testEvidence = @("unit", "contract", "integration", "e2e", "security", "audit", "observability" | ForEach-Object { [string](Get-SprintEvidenceMemberValue -Value $EvidenceManifest.evidence -Name $_).reference })
+        $recoveryEvidence = @([string](Get-SprintEvidenceMemberValue -Value $EvidenceManifest.evidence -Name "recovery").reference)
+        $rollbackEvidence = @([string](Get-SprintEvidenceMemberValue -Value $EvidenceManifest.evidence -Name "rollback").reference)
+    }
     $receipt = [ordered]@{
         receipt_id = "DELIVERABLE-RECEIPT-$(([guid]$TransitionReceipt.idempotency_key).ToString('N').ToUpperInvariant())"
         goal_id = $Goal.goal_id
@@ -1106,11 +1328,15 @@ function New-DeliveryGoalDeliverableReceipt {
         idempotency_key = $TransitionReceipt.idempotency_key
         transition_payload_digest = $TransitionReceipt.transition_payload_digest
         evidence_refs = @($EvidenceRefs)
-        test_evidence = @($EvidenceRefs)
-        recovery_evidence = @($EvidenceRefs)
-        rollback_evidence = @($EvidenceRefs)
+        test_evidence = $testEvidence
+        recovery_evidence = $recoveryEvidence
+        rollback_evidence = $rollbackEvidence
         decision = "DELIVERABLE"
         issued_at = $TransitionReceipt.issued_at
+    }
+    if ($null -ne $EvidenceManifest) {
+        $receipt.evidence_manifest_id = $EvidenceManifest.manifest_id
+        $receipt.evidence_manifest_digest = $EvidenceManifest.manifest_digest
     }
     $receipt.receipt_digest = Get-DeliveryGoalReceiptDigest -Receipt $receipt
     return $receipt
@@ -1234,10 +1460,6 @@ function Set-DeliveryGoalState {
             return New-DeliveryGoalStateResult -Succeeded $true -Code "DELIVERY_GOAL_STATE_IDEMPOTENT" -Detail $GoalId -Receipt $matchingIdempotency[0] -Idempotent $true
         }
 
-        $validation = Test-DeliveryGoals -ProjectRoot $root -RequireDeliverable:$false
-        if ($validation.Status -cne "PASSED") {
-            return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_VALIDATION_FAILED" -Detail ((@($validation.Failures | ForEach-Object { "$($_.Code):$($_.Detail)" }) -join ","))
-        }
         if ($goal.status -cne $ExpectedStatus) {
             return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_EXPECTED_STATUS_MISMATCH" -Detail "expected=$ExpectedStatus actual=$($goal.status)"
         }
@@ -1252,6 +1474,57 @@ function Set-DeliveryGoalState {
         if (-not ($allowedTransitions[$ExpectedStatus] -ccontains $NewStatus)) {
             return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_TRANSITION_INVALID" -Detail "$ExpectedStatus->$NewStatus"
         }
+
+        $candidate = $null
+        $sprintEvidenceManifest = $null
+        if ($goal.kind -ceq "SPRINT" -and $NewStatus -ceq "DELIVERABLE") {
+            $candidate = Get-DeliveryGoalGitCandidate -ProjectRoot $root
+            if ($null -eq $candidate) {
+                return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_CANDIDATE_COMMIT_INVALID" -Detail $root
+            }
+            if ($normalizedEvidenceRefs.Count -gt 0) {
+                $preflightEvidenceBindings = @(Get-DeliveryGoalEvidenceBindings -ProjectRoot $root -CandidateCommit $candidate.Commit -EvidenceRefs $normalizedEvidenceRefs)
+                if ($preflightEvidenceBindings.Count -ne $normalizedEvidenceRefs.Count -or @($preflightEvidenceBindings | Where-Object { $null -eq $_ }).Count -gt 0) {
+                    return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_EVIDENCE_CANDIDATE_MISMATCH" -Detail ($normalizedEvidenceRefs -join ",")
+                }
+            }
+            $manifestPath = Join-Path $releaseRoot "sprint-evidence-manifests.yaml"
+            $manifestSchemaPath = Join-Path $releaseRoot "sprint-evidence-manifest.schema.json"
+            if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf) -or -not (Test-Path -LiteralPath $manifestSchemaPath -PathType Leaf)) {
+                return New-DeliveryGoalStateResult -Succeeded $false -Code "SPRINT_EVIDENCE_MANIFEST_MISSING" -Detail $goal.goal_id
+            }
+            try {
+                $manifestDocument = Read-DeliveryGoalsDocument -Path $manifestPath
+            }
+            catch {
+                return New-DeliveryGoalStateResult -Succeeded $false -Code "SPRINT_EVIDENCE_MANIFEST_SCHEMA_INVALID" -Detail $_.Exception.Message
+            }
+            $matchingManifests = @($manifestDocument.manifests | Where-Object goal_id -ceq $goal.goal_id)
+            if ($matchingManifests.Count -eq 0) {
+                return New-DeliveryGoalStateResult -Succeeded $false -Code "SPRINT_EVIDENCE_MANIFEST_MISSING" -Detail $goal.goal_id
+            }
+            if ($matchingManifests.Count -ne 1) {
+                return New-DeliveryGoalStateResult -Succeeded $false -Code "SPRINT_EVIDENCE_MANIFEST_DUPLICATE" -Detail $goal.goal_id
+            }
+            $sprintEvidenceManifest = $matchingManifests[0]
+            $manifestValidation = Test-SprintEvidenceManifestRecord -ProjectRoot $root -Manifest $sprintEvidenceManifest -ExpectedGoalId $goal.goal_id -ExpectedSprintId $goal.sprint_id -ExpectedCandidateCommit $candidate.Commit -ExpectedCandidateTree $candidate.Tree -ExpectedEvidenceRefs $normalizedEvidenceRefs -KnownEvidenceBindings $preflightEvidenceBindings -CheckExpiry
+            if (-not $manifestValidation.Succeeded) {
+                return New-DeliveryGoalStateResult -Succeeded $false -Code $manifestValidation.Code -Detail $manifestValidation.Detail
+            }
+            try {
+                if (-not ((Get-Content -LiteralPath $manifestPath -Raw) | Test-Json -SchemaFile $manifestSchemaPath -ErrorAction Stop)) {
+                    return New-DeliveryGoalStateResult -Succeeded $false -Code "SPRINT_EVIDENCE_MANIFEST_SCHEMA_INVALID" -Detail $manifestPath
+                }
+            }
+            catch {
+                return New-DeliveryGoalStateResult -Succeeded $false -Code "SPRINT_EVIDENCE_MANIFEST_SCHEMA_INVALID" -Detail $_.Exception.Message
+            }
+        }
+
+        $validation = Test-DeliveryGoals -ProjectRoot $root -RequireDeliverable:$false
+        if ($validation.Status -cne "PASSED") {
+            return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_VALIDATION_FAILED" -Detail ((@($validation.Failures | ForEach-Object { "$($_.Code):$($_.Detail)" }) -join ","))
+        }
         if ($goal.kind -ceq "PI" -and $NewStatus -ceq "DELIVERABLE") {
             $children = @($goalDocument.goals | Where-Object parent_goal_id -ceq $goal.goal_id)
             if ($children.Count -ne 3 -or @($children | Where-Object status -cne "DELIVERABLE").Count -ne 0) {
@@ -1262,7 +1535,7 @@ function Set-DeliveryGoalState {
         if ($canonicalGoal.Count -ne 1 -or $canonicalGoal[0].input_digest -cne $goal.input_digest) {
             return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_INPUT_DIGEST_MISMATCH" -Detail $goal.goal_id
         }
-        $candidate = Get-DeliveryGoalGitCandidate -ProjectRoot $root
+        if ($null -eq $candidate) { $candidate = Get-DeliveryGoalGitCandidate -ProjectRoot $root }
         if ($null -eq $candidate) {
             return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_CANDIDATE_COMMIT_INVALID" -Detail $root
         }
@@ -1288,7 +1561,7 @@ function Set-DeliveryGoalState {
             if (@(Get-DeliveryGoalActiveDeliverableReceipts -ReceiptDocument $receiptDocument -GoalId $goal.goal_id).Count -ne 0) {
                 return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_ACTIVE_RECEIPT_CONFLICT" -Detail $goal.goal_id
             }
-            $resultReceipt = New-DeliveryGoalDeliverableReceipt -Goal $goal -TransitionReceipt $transitionReceipt -Candidate $candidate -SourceBindings $sourceBindings -EvidenceBindings $evidenceBindings -EvidenceRefs $normalizedEvidenceRefs
+            $resultReceipt = New-DeliveryGoalDeliverableReceipt -Goal $goal -TransitionReceipt $transitionReceipt -Candidate $candidate -SourceBindings $sourceBindings -EvidenceBindings $evidenceBindings -EvidenceRefs $normalizedEvidenceRefs -EvidenceManifest $sprintEvidenceManifest
             $receiptDocument.deliverable_receipts = @($receiptDocument.deliverable_receipts) + @($resultReceipt)
         }
         elseif ($NewStatus -ceq "INVALIDATED") {

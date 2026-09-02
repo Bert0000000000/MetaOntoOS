@@ -227,9 +227,10 @@ function New-ValidFixture {
     Set-Content -LiteralPath (Join-Path $planRoot "2026-09-01-metaplatform-agile-program-delivery.md") -Value $governanceLines -Encoding utf8
 
     $sourceReleaseRoot = Join-Path $projectRoot "acceptance/release/v1"
-    foreach ($schemaName in @("delivery-goals", "delivery-receipts", "goal-mode-change", "unified-deploy-candidate", "unified-deploy-receipts")) {
+    foreach ($schemaName in @("delivery-goals", "delivery-receipts", "goal-mode-change", "sprint-evidence-manifest", "unified-deploy-candidate", "unified-deploy-receipts")) {
         Copy-Item -LiteralPath (Join-Path $sourceReleaseRoot "$schemaName.schema.json") -Destination (Join-Path $releaseRoot "$schemaName.schema.json")
     }
+    Copy-Item -LiteralPath (Join-Path $sourceReleaseRoot "sprint-evidence-manifests.yaml") -Destination (Join-Path $releaseRoot "sprint-evidence-manifests.yaml")
     Write-JsonFile (Join-Path $releaseRoot "delivery-receipts.yaml") ([ordered]@{ schema_version = "1.0"; state_transition_receipts = @(); deliverable_receipts = @(); invalidation_receipts = @(); unified_deploy_candidates = @(); unified_deploy_receipts = @() })
     Write-JsonFile (Join-Path $releaseRoot "unified-deploy-candidate.yaml") ([ordered]@{ schema_version = "1.0"; candidates = @() })
     Write-JsonFile (Join-Path $releaseRoot "unified-deploy-receipts.yaml") ([ordered]@{ schema_version = "1.0"; receipts = @() })
@@ -244,6 +245,120 @@ function New-ValidFixture {
         required_approval_roles = @("product", "architecture", "security", "data", "operations", "release")
     })
     New-DeliveryGoalBoard -ProjectRoot $root -OutputPath (Join-Path $releaseRoot "delivery-goals.yaml") | Out-Null
+
+    $workflowRecords = foreach ($sprint in $sprints) {
+        $sprintNumber = ([string]$sprint.id).Replace("SPRINT-", "")
+        [ordered]@{
+            sprint_id = $sprint.id
+            goal_id = "GOAL-$($sprint.id)"
+            prd_ref = "docs/superpowers/workflows/sprint-$sprintNumber/prd.md"
+            design_ref = "docs/superpowers/workflows/sprint-$sprintNumber/technical-design.md"
+            story_dri = $sprint.dri_role
+            stages = [ordered]@{
+                PRD = "PLANNED"
+                TECHNICAL_DESIGN = "PLANNED"
+                IMPLEMENTATION = "PLANNED"
+                TEST = "PLANNED"
+                LOCAL_DEPLOYMENT = "PLANNED"
+                VALIDATION = "PLANNED"
+                EVIDENCE_PACKAGE = "PLANNED"
+            }
+            evidence_manifest_ref = "acceptance/release/v1/sprint-evidence-manifests.yaml"
+            gate_id = $sprint.gate
+        }
+    }
+    Write-JsonFile (Join-Path $releaseRoot "sprint-workflows.yaml") ([ordered]@{
+        schema_version = "1.0"
+        workflows = @($workflowRecords)
+    })
+    Copy-Item -LiteralPath (Join-Path $projectRoot "acceptance/release/v1/sprint-workflows.schema.json") -Destination (Join-Path $releaseRoot "sprint-workflows.schema.json")
+
+    foreach ($workflow in $workflowRecords) {
+        $sprintNumber = ([string]$workflow.sprint_id).Replace("SPRINT-", "")
+        $workflowDocumentRoot = Join-Path $root "docs/superpowers/workflows/sprint-$sprintNumber"
+        New-Item -ItemType Directory -Path $workflowDocumentRoot -Force | Out-Null
+        $authorityLinks = @(
+            "- [Sprint Board](../../../../acceptance/release/v1/sprint-board.yaml)",
+            "- [Requirement Traceability Matrix](../../../../acceptance/release/v1/requirements.yaml)",
+            "- [Interface Registry](../../../../acceptance/release/v1/interface-registry.yaml)",
+            "- [Ownership Matrix](../../../../acceptance/release/v1/ownership-matrix.yaml)"
+        )
+        $prdContent = @(
+            "# Sprint PRD: $($workflow.sprint_id)",
+            "",
+            "- Sprint ID: $($workflow.sprint_id)",
+            "- Goal ID: $($workflow.goal_id)",
+            "- DRI: $($workflow.story_dri)",
+            "",
+            "## Users",
+            "fixture users",
+            "",
+            "## Business scenario",
+            "fixture scenario",
+            "",
+            "## Outcome",
+            "fixture outcome",
+            "",
+            "## In scope",
+            "governed scope only",
+            "",
+            "## Non-goals",
+            "no future scope",
+            "",
+            "## Requirements and authority references"
+        ) + $authorityLinks + @(
+            "",
+            "## Success metrics",
+            "fixture metric",
+            "",
+            "## Acceptance criteria",
+            "fixture acceptance criterion",
+            "",
+            "## Risks",
+            "fixture risk",
+            "",
+            "## Dependencies",
+            "fixture dependency"
+        )
+        Set-Content -LiteralPath (Join-Path $workflowDocumentRoot "prd.md") -Value $prdContent -Encoding utf8
+
+        $designContent = @(
+            "# Sprint Technical Design: $($workflow.sprint_id)",
+            "",
+            "- Sprint ID: $($workflow.sprint_id)",
+            "- Goal ID: $($workflow.goal_id)",
+            "- DRI: $($workflow.story_dri)",
+            "",
+            "## Authority references"
+        ) + $authorityLinks + @(
+            "- [Migration Chain](../../../../acceptance/release/v1/migration-chain.yaml)",
+            "",
+            "## Authoritative objects and lifecycle",
+            "refer to registered authorities",
+            "",
+            "## Tenant and dual-subject authorization",
+            "tenant and dual-subject authorization fail closed",
+            "",
+            "## Contracts and compatibility",
+            "refer to the Interface Registry",
+            "",
+            "## Schema and migration ownership",
+            "refer to registered ownership and migration authorities",
+            "",
+            "## Failure behavior",
+            "fail closed",
+            "",
+            "## Observability",
+            "record governed evidence",
+            "",
+            "## Recovery",
+            "execute the registered recovery drill",
+            "",
+            "## Rollback",
+            "restore the last compatible immutable package"
+        )
+        Set-Content -LiteralPath (Join-Path $workflowDocumentRoot "technical-design.md") -Value $designContent -Encoding utf8
+    }
 
     $composeRoot = Join-Path $root "infra/compose"
     New-Item -ItemType Directory -Path $composeRoot -Force | Out-Null
@@ -381,6 +496,83 @@ function Assert-HasFailure {
     }
 }
 
+function Assert-HasNoFailure {
+    param(
+        [Parameter(Mandatory)] [string] $Name,
+        [Parameter(Mandatory)] [scriptblock] $Mutate
+    )
+
+    $root = New-ValidFixture
+    try {
+        & $Mutate $root
+        $result = Test-ReleasePlan -ProjectRoot $root
+        if ($result.Status -ne "PASSED" -or @($result.Failures).Count -ne 0) {
+            throw "ASSERTION_FAILED: $Name expected=PASSED actual=$($result.Failures | ConvertTo-Json -Compress)"
+        }
+        $script:assertions++
+    }
+    finally {
+        Remove-Item -LiteralPath $root -Recurse -Force
+    }
+}
+
+function Initialize-TrackedSprint01WorkflowDocuments {
+    param([Parameter(Mandatory)] [string] $Root)
+
+    & git -C $Root init --quiet
+    & git -C $Root config user.email "fixture@example.invalid"
+    & git -C $Root config user.name "Fixture"
+    & git -C $Root add -- docs/superpowers/workflows/sprint-0.1
+    & git -C $Root commit --quiet -m "track current Sprint workflow documents"
+}
+
+function Assert-HasTrackedWorkflowDocumentFailure {
+    param(
+        [Parameter(Mandatory)] [string] $Name,
+        [Parameter(Mandatory)] [string] $Expected,
+        [Parameter(Mandatory)] [scriptblock] $Mutate
+    )
+
+    $root = New-ValidFixture
+    try {
+        Initialize-TrackedSprint01WorkflowDocuments -Root $root
+        & $Mutate $root
+        $result = Test-ReleasePlan -ProjectRoot $root
+        $codes = @($result.Failures | ForEach-Object Code)
+        if ($codes -notcontains $Expected) {
+            throw "ASSERTION_FAILED: $Name expected=$Expected actual=$($codes -join ',')"
+        }
+        $script:assertions++
+    }
+    finally {
+        Remove-Item -LiteralPath $root -Recurse -Force
+    }
+}
+
+function Assert-ReleaseSchemaFailure {
+    param(
+        [Parameter(Mandatory)] [string] $Name,
+        [Parameter(Mandatory)] [scriptblock] $Mutate
+    )
+
+    $root = Join-Path ([System.IO.Path]::GetTempPath()) ("metaplatform-release-schema-" + [guid]::NewGuid().ToString("N"))
+    try {
+        New-Item -ItemType Directory -Path $root -Force | Out-Null
+        foreach ($sourceName in @("acceptance", "docs", "infra", "scripts")) {
+            Copy-Item -LiteralPath (Join-Path $projectRoot $sourceName) -Destination (Join-Path $root $sourceName) -Recurse -Force
+        }
+        & $Mutate $root
+        $output = @(& pwsh -NoProfile -File (Join-Path $root "scripts/verify-release-plan.ps1") 2>&1)
+        if ($LASTEXITCODE -eq 0 -or ([string]::Join("`n", $output) -notmatch "RELEASE_SCHEMA_INVALID: sprint-workflows")) {
+            throw "ASSERTION_FAILED: $Name expected=RELEASE_SCHEMA_INVALID actual=$($output -join ' | ')"
+        }
+        $script:assertions++
+    }
+    finally {
+        Remove-Item -LiteralPath $root -Recurse -Force
+    }
+}
+
 $positiveRoot = New-ValidFixture
 try {
     $positive = Test-ReleasePlan -ProjectRoot $positiveRoot
@@ -472,6 +664,128 @@ Assert-HasFailure -Name "planned PI cannot become deliverable without evidence" 
     $path = Join-Path $root "acceptance/release/v1/delivery-goals.yaml"
     $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
     ($value.goals | Where-Object goal_id -eq "GOAL-PI-0").status = "DELIVERABLE"
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "workflow unknown Sprint and Goal pair" -Expected "SPRINT_WORKFLOW_UNKNOWN_SPRINT" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/sprint-workflows.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.workflows[0].sprint_id = "SPRINT-9.9"
+    $value.workflows[0].goal_id = "GOAL-SPRINT-9.9"
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "workflow duplicate is a second authority reference" -Expected "SPRINT_WORKFLOW_DUPLICATE" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/sprint-workflows.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.workflows += $value.workflows[0]
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "workflow missing PRD" -Expected "SPRINT_WORKFLOW_PRD_REFERENCE_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/sprint-workflows.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.workflows[0].prd_ref = ""
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "workflow missing technical design" -Expected "SPRINT_WORKFLOW_DESIGN_REFERENCE_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/sprint-workflows.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.workflows[0].design_ref = ""
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "workflow Story DRI differs from registered commitment" -Expected "SPRINT_WORKFLOW_DRI_MISMATCH" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/sprint-workflows.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.workflows[0].story_dri = "unregistered-story-owner"
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "workflow missing evidence manifest reference" -Expected "SPRINT_WORKFLOW_EVIDENCE_MANIFEST_REFERENCE_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/sprint-workflows.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.workflows[0].evidence_manifest_ref = ""
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "workflow evidence manifest reference is not canonical" -Expected "SPRINT_WORKFLOW_EVIDENCE_MANIFEST_REFERENCE_INVALID" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/sprint-workflows.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.workflows[0].evidence_manifest_ref = "acceptance/release/v1/unregistered-evidence-manifests.yaml"
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "PRD document must carry its workflow identifiers" -Expected "SPRINT_WORKFLOW_PRD_DOCUMENT_IDENTIFIER_INVALID" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/workflows/sprint-0.1/prd.md"
+    (Get-Content -LiteralPath $path -Raw).Replace("- Goal ID: GOAL-SPRINT-0.1", "- Goal ID: GOAL-SPRINT-9.9") | Set-Content -LiteralPath $path -Encoding utf8
+}
+Assert-HasTrackedWorkflowDocumentFailure -Name "tracked current PRD document cannot disappear while planned" -Expected "SPRINT_WORKFLOW_PRD_DOCUMENT_MISSING" -Mutate {
+    param($root)
+    Remove-Item -LiteralPath (Join-Path $root "docs/superpowers/workflows/sprint-0.1/prd.md")
+}
+Assert-HasNoFailure -Name "untracked future planned PRD document may remain absent" -Mutate {
+    param($root)
+    Remove-Item -LiteralPath (Join-Path $root "docs/superpowers/workflows/sprint-0.2/prd.md")
+}
+Assert-HasFailure -Name "PRD document must link the registered authorities" -Expected "SPRINT_WORKFLOW_PRD_AUTHORITY_REFERENCE_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/workflows/sprint-0.1/prd.md"
+    (Get-Content -LiteralPath $path -Raw).Replace("../../../../acceptance/release/v1/interface-registry.yaml", "../../../../acceptance/release/v1/unregistered-interface-registry.yaml") | Set-Content -LiteralPath $path -Encoding utf8
+}
+Assert-HasFailure -Name "PRD document must define acceptance criteria" -Expected "SPRINT_WORKFLOW_PRD_ACCEPTANCE_CRITERIA_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/workflows/sprint-0.1/prd.md"
+    (Get-Content -LiteralPath $path -Raw).Replace("## Acceptance criteria", "## Verification notes") | Set-Content -LiteralPath $path -Encoding utf8
+}
+Assert-HasFailure -Name "PRD acceptance criteria cannot be empty" -Expected "SPRINT_WORKFLOW_PRD_ACCEPTANCE_CRITERIA_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/workflows/sprint-0.1/prd.md"
+    (Get-Content -LiteralPath $path -Raw).Replace("fixture acceptance criterion", "") | Set-Content -LiteralPath $path -Encoding utf8
+}
+Assert-HasFailure -Name "technical design must carry its workflow identifiers" -Expected "SPRINT_WORKFLOW_DESIGN_DOCUMENT_IDENTIFIER_INVALID" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/workflows/sprint-0.1/technical-design.md"
+    (Get-Content -LiteralPath $path -Raw).Replace("# Sprint Technical Design: SPRINT-0.1", "# Sprint Technical Design: SPRINT-9.9") | Set-Content -LiteralPath $path -Encoding utf8
+}
+Assert-HasFailure -Name "technical design must link the registered authorities" -Expected "SPRINT_WORKFLOW_DESIGN_AUTHORITY_REFERENCE_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/workflows/sprint-0.1/technical-design.md"
+    (Get-Content -LiteralPath $path -Raw).Replace("../../../../acceptance/release/v1/ownership-matrix.yaml", "../../../../acceptance/release/v1/unregistered-ownership-matrix.yaml") | Set-Content -LiteralPath $path -Encoding utf8
+}
+Assert-HasFailure -Name "technical design must define failure behavior" -Expected "SPRINT_WORKFLOW_DESIGN_FAILURE_BEHAVIOR_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/workflows/sprint-0.1/technical-design.md"
+    (Get-Content -LiteralPath $path -Raw).Replace("## Failure behavior", "## Failure notes") | Set-Content -LiteralPath $path -Encoding utf8
+}
+Assert-HasFailure -Name "technical design failure behavior cannot be empty" -Expected "SPRINT_WORKFLOW_DESIGN_FAILURE_BEHAVIOR_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/workflows/sprint-0.1/technical-design.md"
+    (Get-Content -LiteralPath $path -Raw).Replace("fail closed", "") | Set-Content -LiteralPath $path -Encoding utf8
+}
+Assert-HasFailure -Name "technical design must define recovery and rollback" -Expected "SPRINT_WORKFLOW_DESIGN_RECOVERY_ROLLBACK_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/workflows/sprint-0.1/technical-design.md"
+    (Get-Content -LiteralPath $path -Raw).Replace("## Rollback", "## Rollback notes") | Set-Content -LiteralPath $path -Encoding utf8
+}
+Assert-HasFailure -Name "technical design recovery cannot be empty" -Expected "SPRINT_WORKFLOW_DESIGN_RECOVERY_ROLLBACK_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/workflows/sprint-0.1/technical-design.md"
+    (Get-Content -LiteralPath $path -Raw).Replace("execute the registered recovery drill", "") | Set-Content -LiteralPath $path -Encoding utf8
+}
+Assert-ReleaseSchemaFailure -Name "workflow unknown field is rejected by the release CLI" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/sprint-workflows.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.workflows[0] | Add-Member -NotePropertyName unexpected_workflow_field -NotePropertyValue "not-authoritative"
+    Write-JsonFile $path $value
+}
+Assert-ReleaseSchemaFailure -Name "workflow rogue authority reference is rejected by the release CLI" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/sprint-workflows.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.workflows[0] | Add-Member -NotePropertyName requirement_ids -NotePropertyValue @("REQ-ROGUE")
     Write-JsonFile $path $value
 }
 Assert-HasFailure -Name "goal mode omitted from freeze" -Expected "FREEZE_INPUT_MISSING" -FreezeRequested -Mutate {
@@ -697,5 +1011,68 @@ if ($currentDraftCodes -contains "FREEZE_SUPERSESSION_INVALID") {
     throw "ASSERTION_FAILED: repository's registered historical FROZEN record must remain valid while the superseding candidate is DRAFT"
 }
 $script:assertions++
+
+function Assert-SprintWorkflowClosureFailure {
+    param(
+        [Parameter(Mandatory)] [string] $Name,
+        [Parameter(Mandatory)] [string] $Expected,
+        [Parameter(Mandatory)] [scriptblock] $Mutate
+    )
+
+    $root = Join-Path ([System.IO.Path]::GetTempPath()) ("metaplatform-sprint-closure-" + [guid]::NewGuid().ToString("N"))
+    try {
+        New-Item -ItemType Directory -Path $root -Force | Out-Null
+        foreach ($sourceName in @("acceptance", "docs", "infra", "scripts", ".github")) {
+            $sourcePath = Join-Path $projectRoot $sourceName
+            if (Test-Path -LiteralPath $sourcePath) {
+                Copy-Item -LiteralPath $sourcePath -Destination (Join-Path $root $sourceName) -Recurse -Force
+            }
+        }
+        Copy-Item -LiteralPath (Join-Path $projectRoot "AGENTS.md") -Destination (Join-Path $root "AGENTS.md")
+        & $Mutate $root
+        $output = @(& pwsh -NoProfile -File (Join-Path $root "scripts/verify-release-plan.ps1") -ProjectRoot $root 2>&1)
+        if ($LASTEXITCODE -eq 0 -or ([string]::Join("`n", $output) -notmatch [regex]::Escape($Expected))) {
+            throw "ASSERTION_FAILED: $Name expected=$Expected actual=$($output -join ' | ')"
+        }
+        $script:assertions++
+    }
+    finally {
+        Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
+Assert-SprintWorkflowClosureFailure -Name "missing Sprint workflow CI" -Expected "SPRINT_WORKFLOW_CI_MISSING" -Mutate {
+    param($root)
+    Remove-Item -LiteralPath (Join-Path $root ".github/workflows/sprint-workflow-validation.yml") -ErrorAction SilentlyContinue
+}
+
+Assert-SprintWorkflowClosureFailure -Name "CI missing release schema test" -Expected "SPRINT_WORKFLOW_CI_INVALID" -Mutate {
+    param($root)
+    $path = Join-Path $root ".github/workflows/sprint-workflow-validation.yml"
+    $text = Get-Content -LiteralPath $path -Raw
+    $text = $text.Replace("          ./scripts/tests/verify-release-schemas.tests.ps1`n", "")
+    Set-Content -LiteralPath $path -Value $text -Encoding utf8
+}
+
+Assert-SprintWorkflowClosureFailure -Name "CI missing repository baseline test" -Expected "SPRINT_WORKFLOW_CI_INVALID" -Mutate {
+    param($root)
+    $path = Join-Path $root ".github/workflows/sprint-workflow-validation.yml"
+    $text = Get-Content -LiteralPath $path -Raw
+    $text = $text.Replace("          ./scripts/tests/verify-repository-baseline.tests.ps1`n", "")
+    Set-Content -LiteralPath $path -Value $text -Encoding utf8
+}
+
+Assert-SprintWorkflowClosureFailure -Name "missing declared Sprint PRD" -Expected "SPRINT_WORKFLOW_DOCUMENT_MISSING" -Mutate {
+    param($root)
+    Remove-Item -LiteralPath (Join-Path $root "docs/superpowers/workflows/sprint-0.1/prd.md")
+}
+
+Assert-SprintWorkflowClosureFailure -Name "missing DRI and approval handoff" -Expected "SPRINT_WORKFLOW_HANDOFF_MISSING" -Mutate {
+    param($root)
+    $path = Join-Path $root "docs/superpowers/iterations/sprints/sprint-0.1.md"
+    $text = Get-Content -LiteralPath $path -Raw
+    $text = $text -replace '(?ms)^## Workflow current state.*?(?=^## |\z)', ''
+    Set-Content -LiteralPath $path -Value $text -Encoding utf8
+}
 
 Write-Host "RELEASE_PLAN_VALIDATION_TESTS_PASS assertions=$script:assertions"

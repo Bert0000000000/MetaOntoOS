@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "gates": [
+    {
+      "gate_id": "GATE-0",
+      "classification": "ENABLER",
+      "phase": "PRE_DEPLOYMENT",
+      "status": "NOT_EXERCISED",
+      "environment": {
+        "environment_id": "ENV-METAPLATFORM-ONTOLOGY-REPOSITORY",
+        "environment_type": "REPOSITORY",
+        "identity": {
+          "repository": "METAPLATFORM-ONTOLOGY",
+          "validation_target": "REPOSITORY_VALIDATION"
+        }
+      },
+      "component_matrix_ref": "acceptance/gates/component-matrix.yaml",
+      "component_ids": ["SPRINT-WORKFLOW-FOUNDATION"],
+      "valid_from": "2026-09-02T00:00:00Z",
+      "valid_until": "2026-09-30T00:00:00Z",
+      "invalidation_conditions": [
+        "candidate or source authority drift",
+        "evidence expiry or revocation",
+        "failed recovery or rollback",
+        "gate status FAILED"
+      ],
+      "evidence": [
+        { "evidence_class": "UNIT", "status": "NOT_EXERCISED", "valid_until": "2026-09-30T00:00:00Z" },
+        { "evidence_class": "CONTRACT", "status": "NOT_EXERCISED", "valid_until": "2026-09-30T00:00:00Z" },
+        { "evidence_class": "INTEGRATION", "status": "NOT_EXERCISED", "valid_until": "2026-09-30T00:00:00Z" },
+        { "evidence_class": "E2E", "status": "NOT_EXERCISED", "valid_until": "2026-09-30T00:00:00Z" },
+        { "evidence_class": "SECURITY", "status": "NOT_EXERCISED", "valid_until": "2026-09-30T00:00:00Z" },
+        { "evidence_class": "AUDIT", "status": "NOT_EXERCISED", "valid_until": "2026-09-30T00:00:00Z" },
+        { "evidence_class": "OBSERVABILITY", "status": "NOT_EXERCISED", "valid_until": "2026-09-30T00:00:00Z" },
+        { "evidence_class": "RECOVERY", "status": "NOT_EXERCISED", "valid_until": "2026-09-30T00:00:00Z" },
+        { "evidence_class": "ROLLBACK", "status": "NOT_EXERCISED", "valid_until": "2026-09-30T00:00:00Z" }
+      ]
+    }
+  ]
+}

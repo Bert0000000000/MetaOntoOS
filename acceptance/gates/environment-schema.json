@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MetaPlatform Gate environment identities",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "environments"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "environments": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/environmentIdentity" }
+    }
+  },
+  "$defs": {
+    "environmentIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["environment_id", "environment_type", "identity"],
+      "properties": {
+        "environment_id": { "const": "ENV-METAPLATFORM-ONTOLOGY-REPOSITORY" },
+        "environment_type": { "const": "REPOSITORY" },
+        "identity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["repository", "validation_target"],
+          "properties": {
+            "repository": { "const": "METAPLATFORM-ONTOLOGY" },
+            "validation_target": { "const": "REPOSITORY_VALIDATION" }
+          }
+        }
+      }
+    }
+  }
+}

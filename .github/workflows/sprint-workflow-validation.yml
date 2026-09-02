@@ -1,0 +1,24 @@
+name: Sprint workflow validation
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate-sprint-workflow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate workflow contracts
+        shell: pwsh
+        run: |
+          ./scripts/tests/verify-release-plan.tests.ps1
+          ./scripts/tests/verify-delivery-goals.tests.ps1
+          ./scripts/tests/verify-sprint-gates.tests.ps1
+          ./scripts/tests/verify-release-schemas.tests.ps1
+          ./scripts/tests/verify-repository-baseline.tests.ps1
+          ./scripts/verify-release-plan.ps1
+          ./scripts/verify-delivery-goals.ps1
+          ./scripts/verify-sprint-gates.ps1
+          ./scripts/verify-repository-baseline.ps1

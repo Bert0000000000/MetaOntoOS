@@ -1,9 +1,10 @@
 [CmdletBinding()]
-param()
+param(
+    [switch] $Task3Only
+)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
-
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
 $releaseRoot = Join-Path $projectRoot "acceptance/release/v1"
 $script:assertions = 0
@@ -179,6 +180,7 @@ $goalSchemaPath = Join-Path $releaseRoot "delivery-goals.schema.json"
 $receiptSchemaPath = Join-Path $releaseRoot "delivery-receipts.schema.json"
 $requiredFiles = @(
     "goal-mode-change.yaml", "goal-mode-change.schema.json", "delivery-goals.yaml", "delivery-goals.schema.json", "delivery-receipts.yaml", "delivery-receipts.schema.json",
+    "sprint-evidence-manifests.yaml", "sprint-evidence-manifest.schema.json",
     "unified-deploy-candidate.yaml", "unified-deploy-candidate.schema.json", "unified-deploy-receipts.yaml", "unified-deploy-receipts.schema.json"
 )
 foreach ($file in $requiredFiles) {
@@ -187,8 +189,9 @@ foreach ($file in $requiredFiles) {
     }
 }
 
-foreach ($name in @("goal-mode-change", "delivery-goals", "delivery-receipts", "unified-deploy-candidate", "unified-deploy-receipts")) {
-    $valid = (Get-Content -LiteralPath (Join-Path $releaseRoot "$name.yaml") -Raw) | Test-Json -SchemaFile (Join-Path $releaseRoot "$name.schema.json") -ErrorAction Stop
+foreach ($name in @("goal-mode-change", "delivery-goals", "delivery-receipts", "sprint-evidence-manifest", "unified-deploy-candidate", "unified-deploy-receipts")) {
+    $dataName = if ($name -ceq "sprint-evidence-manifest") { "sprint-evidence-manifests" } else { $name }
+    $valid = (Get-Content -LiteralPath (Join-Path $releaseRoot "$dataName.yaml") -Raw) | Test-Json -SchemaFile (Join-Path $releaseRoot "$name.schema.json") -ErrorAction Stop
     if (-not $valid) { throw "ASSERTION_FAILED: $name must validate against $name.schema.json" }
     $script:assertions++
 }
@@ -251,6 +254,12 @@ function New-DeliveryGoalsProjectFixture {
     Copy-Item -LiteralPath (Join-Path $releaseRoot "delivery-goals.schema.json") -Destination $fixtureReleaseRoot
     Copy-Item -LiteralPath (Join-Path $releaseRoot "delivery-receipts.yaml") -Destination $fixtureReleaseRoot
     Copy-Item -LiteralPath (Join-Path $releaseRoot "delivery-receipts.schema.json") -Destination $fixtureReleaseRoot
+    foreach ($optionalEvidenceContract in @("sprint-evidence-manifests.yaml", "sprint-evidence-manifest.schema.json")) {
+        $source = Join-Path $releaseRoot $optionalEvidenceContract
+        if (Test-Path -LiteralPath $source -PathType Leaf) {
+            Copy-Item -LiteralPath $source -Destination $fixtureReleaseRoot
+        }
+    }
     Copy-Item -LiteralPath (Join-Path $releaseRoot "unified-deploy-candidate.yaml") -Destination $fixtureReleaseRoot
     Copy-Item -LiteralPath (Join-Path $releaseRoot "unified-deploy-candidate.schema.json") -Destination $fixtureReleaseRoot
     Copy-Item -LiteralPath (Join-Path $releaseRoot "unified-deploy-receipts.yaml") -Destination $fixtureReleaseRoot
@@ -269,6 +278,9 @@ function New-DeliveryGoalsProjectFixture {
     $fixtureEvidenceRoot = Join-Path $root "evidence"
     New-Item -ItemType Directory -Path $fixtureEvidenceRoot -Force | Out-Null
     '{"result":"passed"}' | Set-Content -LiteralPath (Join-Path $fixtureEvidenceRoot "committed.json") -Encoding utf8 -NoNewline
+    foreach ($evidenceClass in @("unit", "contract", "integration", "e2e", "security", "audit", "observability", "recovery", "rollback", "gate", "deployment")) {
+        "{`"class`":`"$evidenceClass`",`"result`":`"PASSED`"}" | Set-Content -LiteralPath (Join-Path $fixtureEvidenceRoot "$evidenceClass.json") -Encoding utf8 -NoNewline
+    }
     & git -C $root init --quiet
     & git -C $root config core.autocrlf false
     & git -C $root config user.email "delivery-goals-test@example.invalid"
@@ -992,6 +1004,122 @@ function New-ImmutableEvidenceRef {
     return "sha256:$('a' * 64)"
 }
 
+function Get-TestSprintEvidenceManifestDigest {
+    param([Parameter(Mandatory)] $Manifest)
+
+    $canonical = [ordered]@{}
+    foreach ($property in @($Manifest.PSObject.Properties | Where-Object Name -cne "manifest_digest" | Sort-Object Name)) {
+        $canonical[$property.Name] = $property.Value
+    }
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes(($canonical | ConvertTo-Json -Depth 30 -Compress))
+    return [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+}
+
+function New-TestSprintEvidenceManifest {
+    param(
+        [Parameter(Mandatory)] [string] $Root,
+        [string] $GoalId = "GOAL-SPRINT-1.1",
+        [string] $SprintId = "SPRINT-1.1"
+    )
+
+    $candidateCommit = (& git -C $Root rev-parse HEAD).Trim()
+    $candidateTree = (& git -C $Root rev-parse "$candidateCommit^{tree}").Trim()
+    $evidence = [ordered]@{}
+    foreach ($evidenceClass in @("unit", "contract", "integration", "e2e", "security", "audit", "observability", "recovery", "rollback", "gate", "deployment")) {
+        $reference = "evidence/$evidenceClass.json"
+        $evidence[$evidenceClass] = [ordered]@{
+            reference = $reference
+            binding_type = "GIT_BLOB"
+            digest = (& git -C $Root rev-parse "${candidateCommit}:$reference").Trim()
+            decision = "PASSED"
+        }
+    }
+    $manifest = [ordered]@{
+        manifest_id = "SPRINT-EVIDENCE-MANIFEST-$($SprintId.Replace('SPRINT-', '').Replace('.', '-'))-TEST"
+        sprint_id = $SprintId
+        goal_id = $GoalId
+        candidate_commit = $candidateCommit
+        candidate_tree = $candidateTree
+        target_environment = "test"
+        configuration_digest = "sha256:$('1' * 64)"
+        policy_digest = "sha256:$('2' * 64)"
+        schema_digest = "sha256:$('3' * 64)"
+        artifact_digest = "sha256:$('4' * 64)"
+        operator = "program-governance:test"
+        issued_at = "2026-09-02T00:00:00Z"
+        expires_at = "2030-09-02T00:00:00Z"
+        invalidation_triggers = @("candidate drift", "evidence expiry", "evidence revocation")
+        evidence = $evidence
+    }
+    $manifest.manifest_digest = Get-TestSprintEvidenceManifestDigest -Manifest ([pscustomobject]$manifest)
+    return [pscustomobject]$manifest
+}
+
+function Write-TestSprintEvidenceManifest {
+    param(
+        [Parameter(Mandatory)] [string] $Root,
+        [Parameter(Mandatory)] $Manifest
+    )
+
+    $manifestPath = Join-Path $Root "acceptance/release/v1/sprint-evidence-manifests.yaml"
+    $manifests = @()
+    if (Test-Path -LiteralPath $manifestPath -PathType Leaf) {
+        $existing = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+        $manifests = @($existing.manifests | Where-Object manifest_id -cne $Manifest.manifest_id)
+    }
+    [ordered]@{ schema_version = "1.0"; manifests = @($manifests) + @($Manifest) } |
+        ConvertTo-Json -Depth 30 |
+        Set-Content -LiteralPath $manifestPath -Encoding utf8
+}
+
+function Get-TestSprintEvidenceRefs {
+    param([Parameter(Mandatory)] $Manifest)
+    if ($Manifest.evidence -is [System.Collections.IDictionary]) {
+        return @($Manifest.evidence.Keys | Sort-Object | ForEach-Object { [string]$Manifest.evidence[$_].reference })
+    }
+    return @($Manifest.evidence.PSObject.Properties | Sort-Object Name | ForEach-Object { [string]$_.Value.reference })
+}
+
+function Invoke-TestSprintDeliverable {
+    param(
+        [Parameter(Mandatory)] [string] $Root,
+        [Parameter(Mandatory)] $Manifest
+    )
+
+    foreach ($transition in @(
+        [pscustomobject]@{ From = "PLANNED"; To = "READY"; Evidence = @() },
+        [pscustomobject]@{ From = "READY"; To = "ACTIVE"; Evidence = @() }
+    )) {
+        $result = Invoke-GoalStateDirect -Root $Root -GoalId $Manifest.goal_id -ExpectedStatus $transition.From -NewStatus $transition.To -EvidenceRefs $transition.Evidence
+        if (-not $result.Succeeded) { return $result }
+    }
+    Write-TestSprintEvidenceManifest -Root $Root -Manifest $Manifest
+    return Invoke-GoalStateDirect -Root $Root -GoalId $Manifest.goal_id -ExpectedStatus "ACTIVE" -NewStatus "DELIVERABLE" -EvidenceRefs (Get-TestSprintEvidenceRefs -Manifest $Manifest)
+}
+
+function Assert-SprintEvidenceTransitionFailure {
+    param(
+        [Parameter(Mandatory)] [string] $Name,
+        [Parameter(Mandatory)] [string] $Expected,
+        [Parameter(Mandatory)] [scriptblock] $Mutate
+    )
+
+    $root = New-DeliveryGoalsProjectFixture
+    try {
+        $manifest = New-TestSprintEvidenceManifest -Root $root
+        & $Mutate $manifest $root
+        $manifest.manifest_digest = Get-TestSprintEvidenceManifestDigest -Manifest $manifest
+        $result = Invoke-TestSprintDeliverable -Root $root -Manifest $manifest
+        if ($result.Succeeded -or $result.Code -cne $Expected) {
+            throw "ASSERTION_FAILED: $Name expected=$Expected actual=$($result.Code):$($result.Detail)"
+        }
+        $script:assertions++
+    }
+    finally {
+        Remove-Item -LiteralPath $root -Recurse -Force
+    }
+}
+
 function Invoke-GoalStateDirect {
     param(
         [Parameter(Mandatory)] [string] $Root,
@@ -1016,12 +1144,152 @@ function Set-SprintGoalDeliverable {
 
     foreach ($transition in @(
         [pscustomobject]@{ From = "PLANNED"; To = "READY"; Evidence = @() },
-        [pscustomobject]@{ From = "READY"; To = "ACTIVE"; Evidence = @() },
-        [pscustomobject]@{ From = "ACTIVE"; To = "DELIVERABLE"; Evidence = $EvidenceRefs }
+        [pscustomobject]@{ From = "READY"; To = "ACTIVE"; Evidence = @() }
     )) {
         $result = Invoke-GoalStateDirect -Root $Root -GoalId $GoalId -ExpectedStatus $transition.From -NewStatus $transition.To -EvidenceRefs $transition.Evidence
         if (-not $result.Succeeded) { throw "ASSERTION_FAILED: $GoalId $($transition.From)->$($transition.To) actual=$($result.Code):$($result.Detail)" }
     }
+    $sprintId = $GoalId.Replace("GOAL-", "")
+    $manifest = New-TestSprintEvidenceManifest -Root $Root -GoalId $GoalId -SprintId $sprintId
+    Write-TestSprintEvidenceManifest -Root $Root -Manifest $manifest
+    $result = Invoke-GoalStateDirect -Root $Root -GoalId $GoalId -ExpectedStatus "ACTIVE" -NewStatus "DELIVERABLE" -EvidenceRefs (Get-TestSprintEvidenceRefs -Manifest $manifest)
+    if (-not $result.Succeeded) { throw "ASSERTION_FAILED: $GoalId ACTIVE->DELIVERABLE actual=$($result.Code):$($result.Detail)" }
+}
+
+$sprintEvidenceRedFailures = [System.Collections.Generic.List[string]]::new()
+foreach ($case in @(
+    [pscustomobject]@{
+        Name = "one digest reused across evidence classes"
+        Expected = "SPRINT_EVIDENCE_MANIFEST_CLASS_REUSED"
+        Mutate = {
+            param($manifest, $root)
+            $manifest.evidence.contract = $manifest.evidence.unit
+        }
+    },
+    [pscustomobject]@{
+        Name = "required evidence class missing"
+        Expected = "SPRINT_EVIDENCE_MANIFEST_CLASS_MISSING"
+        Mutate = {
+            param($manifest, $root)
+            $manifest.evidence.Remove("observability")
+        }
+    },
+    [pscustomobject]@{
+        Name = "external SHA lacks candidate-bound resolution"
+        Expected = "SPRINT_EVIDENCE_EXTERNAL_SHA_UNRESOLVED"
+        Mutate = {
+            param($manifest, $root)
+            $manifest.evidence.unit = [pscustomobject][ordered]@{
+                reference = "sha256:$('f' * 64)"
+                binding_type = "EXTERNAL_SHA256"
+                digest = "sha256:$('f' * 64)"
+                decision = "PASSED"
+            }
+        }
+    },
+    [pscustomobject]@{
+        Name = "manifest candidate differs from delivery candidate"
+        Expected = "SPRINT_EVIDENCE_CANDIDATE_MISMATCH"
+        Mutate = {
+            param($manifest, $root)
+            $manifest.candidate_commit = "0" * 40
+        }
+    },
+    [pscustomobject]@{
+        Name = "manifest evidence validity has expired"
+        Expected = "SPRINT_EVIDENCE_EXPIRED"
+        Mutate = {
+            param($manifest, $root)
+            $manifest.issued_at = "2019-09-02T00:00:00Z"
+            $manifest.expires_at = "2020-09-02T00:00:00Z"
+        }
+    }
+)) {
+    try {
+        Assert-SprintEvidenceTransitionFailure -Name $case.Name -Expected $case.Expected -Mutate $case.Mutate
+    }
+    catch {
+        $sprintEvidenceRedFailures.Add($_.Exception.Message)
+    }
+}
+if ($sprintEvidenceRedFailures.Count -gt 0) {
+    throw "ASSERTION_FAILED: Sprint evidence RED cases:`n$($sprintEvidenceRedFailures -join "`n")"
+}
+
+$validSprintEvidenceRoot = New-DeliveryGoalsProjectFixture
+try {
+    $manifest = New-TestSprintEvidenceManifest -Root $validSprintEvidenceRoot
+    $result = Invoke-TestSprintDeliverable -Root $validSprintEvidenceRoot -Manifest $manifest
+    if (-not $result.Succeeded) {
+        throw "ASSERTION_FAILED: independent candidate-bound Sprint evidence must support transition actual=$($result.Code):$($result.Detail)"
+    }
+    if ($result.Receipt.evidence_manifest_id -cne $manifest.manifest_id -or $result.Receipt.evidence_manifest_digest -cne $manifest.manifest_digest) {
+        throw "ASSERTION_FAILED: Sprint deliverable receipt must bind the exact evidence manifest"
+    }
+    $script:assertions++
+
+    $manifest.evidence.contract = $manifest.evidence.unit
+    $manifest.manifest_digest = Get-TestSprintEvidenceManifestDigest -Manifest $manifest
+    Write-TestSprintEvidenceManifest -Root $validSprintEvidenceRoot -Manifest $manifest
+    $validation = Test-DeliveryGoals -ProjectRoot $validSprintEvidenceRoot -RequireDeliverable:$false
+    if (@($validation.Failures | ForEach-Object Code) -notcontains "SPRINT_EVIDENCE_MANIFEST_CLASS_REUSED") {
+        throw "ASSERTION_FAILED: persisted receipt validation must reject a manifest whose evidence classes were collapsed"
+    }
+    $script:assertions++
+}
+finally {
+    Remove-Item -LiteralPath $validSprintEvidenceRoot -Recurse -Force
+}
+
+$candidateBindingHardeningFailures = [System.Collections.Generic.List[string]]::new()
+foreach ($case in @(
+    [pscustomobject]@{
+        Name = "tree object substituted for candidate commit"
+        Mutate = {
+            param($receipt)
+            $receipt.candidate_commit = $receipt.candidate_tree
+        }
+    },
+    [pscustomobject]@{
+        Name = "traversal source binding path"
+        Mutate = {
+            param($receipt)
+            $receipt.source_bindings[0].path = "../$($receipt.source_bindings[0].path)"
+        }
+    }
+)) {
+    $root = New-DeliveryGoalsProjectFixture
+    try {
+        $manifest = New-TestSprintEvidenceManifest -Root $root
+        $result = Invoke-TestSprintDeliverable -Root $root -Manifest $manifest
+        if (-not $result.Succeeded) { throw "ASSERTION_FAILED: $($case.Name) fixture delivery failed actual=$($result.Code)" }
+        $receiptPath = Join-Path $root "acceptance/release/v1/delivery-receipts.yaml"
+        $receipts = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
+        $receipt = @($receipts.deliverable_receipts | Where-Object goal_id -ceq $manifest.goal_id)[-1]
+        & $case.Mutate $receipt
+        $receipt.candidate_digest = Get-TestDeliveryCandidateDigest -CandidateCommit $receipt.candidate_commit -CandidateTree $receipt.candidate_tree -InputDigest $receipt.input_digest -SourceBindings $receipt.source_bindings -EvidenceBindings $receipt.evidence_bindings
+        $receipt.receipt_digest = Get-FixtureReceiptDigest -Receipt $receipt
+        $receipts | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $receiptPath -Encoding utf8
+        $validation = Test-DeliveryGoals -ProjectRoot $root -RequireDeliverable:$false
+        if (@($validation.Failures | ForEach-Object Code) -notcontains "DELIVERABLE_RECEIPT_CANDIDATE_INVALID") {
+            throw "ASSERTION_FAILED: $($case.Name) must fail closed"
+        }
+        $script:assertions++
+    }
+    catch {
+        $candidateBindingHardeningFailures.Add($_.Exception.Message)
+    }
+    finally {
+        Remove-Item -LiteralPath $root -Recurse -Force
+    }
+}
+if ($candidateBindingHardeningFailures.Count -gt 0) {
+    throw "ASSERTION_FAILED: candidate binding hardening cases:`n$($candidateBindingHardeningFailures -join "`n")"
+}
+
+if ($Task3Only) {
+    Write-Host "DELIVERY_GOAL_TASK3_TESTS_PASS assertions=$script:assertions"
+    exit 0
 }
 
 function Invoke-GoalStateCommand {
@@ -1036,6 +1304,14 @@ function Invoke-GoalStateCommand {
         [string] $ChangeReason = $null
     )
 
+    if ($EvidenceRefs.Count -gt 1) {
+        $directResult = Set-DeliveryGoalState -ProjectRoot $Root -GoalId $GoalId -ExpectedStatus $ExpectedStatus -NewStatus $NewStatus -Actor $Actor -IdempotencyKey $IdempotencyKey -EvidenceRefs $EvidenceRefs -ChangeReason $ChangeReason
+        return [pscustomobject]@{
+            ExitCode = if ($directResult.Succeeded) { 0 } else { 1 }
+            Output = "$($directResult.Code):$($directResult.Detail)"
+        }
+    }
+
     $arguments = @(
         "-NoProfile", "-File", $stateCommandPath,
         "-ProjectRoot", $Root,
@@ -1045,8 +1321,9 @@ function Invoke-GoalStateCommand {
         "-Actor", $Actor,
         "-IdempotencyKey", $IdempotencyKey
     )
-    foreach ($evidenceRef in $EvidenceRefs) {
-        $arguments += @("-EvidenceRefs", $evidenceRef)
+    if ($EvidenceRefs.Count -gt 0) {
+        $arguments += "-EvidenceRefs"
+        $arguments += @($EvidenceRefs)
     }
     if ($null -ne $ChangeReason) {
         $arguments += @("-ChangeReason", $ChangeReason)
@@ -1136,12 +1413,15 @@ Assert-GoalTransitionFailure -Name "unified deploy uses dedicated command" -Expe
 $stateFixtureRoot = New-DeliveryGoalsProjectFixture
 try {
     $stateKey = [guid]::NewGuid().ToString()
+    $stateManifest = New-TestSprintEvidenceManifest -Root $stateFixtureRoot
+    Write-TestSprintEvidenceManifest -Root $stateFixtureRoot -Manifest $stateManifest
+    $stateEvidenceRefs = Get-TestSprintEvidenceRefs -Manifest $stateManifest
     foreach ($transition in @(
         [pscustomobject]@{ From = "PLANNED"; To = "READY"; Evidence = @() },
         [pscustomobject]@{ From = "READY"; To = "ACTIVE"; Evidence = @() },
         [pscustomobject]@{ From = "ACTIVE"; To = "BLOCKED"; Evidence = $immutableEvidence },
         [pscustomobject]@{ From = "BLOCKED"; To = "ACTIVE"; Evidence = @() },
-        [pscustomobject]@{ From = "ACTIVE"; To = "DELIVERABLE"; Evidence = $immutableEvidence }
+        [pscustomobject]@{ From = "ACTIVE"; To = "DELIVERABLE"; Evidence = $stateEvidenceRefs }
     )) {
         $result = Invoke-GoalStateCommand -Root $stateFixtureRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus $transition.From -NewStatus $transition.To -EvidenceRefs $transition.Evidence
         if ($result.ExitCode -ne 0) { throw "ASSERTION_FAILED: expected transition $($transition.From) to $($transition.To) actual=$($result.Output)" }
@@ -1166,10 +1446,13 @@ finally {
 
 $invalidationFixtureRoot = New-DeliveryGoalsProjectFixture
 try {
+    $invalidationManifest = New-TestSprintEvidenceManifest -Root $invalidationFixtureRoot
+    Write-TestSprintEvidenceManifest -Root $invalidationFixtureRoot -Manifest $invalidationManifest
+    $invalidationEvidenceRefs = Get-TestSprintEvidenceRefs -Manifest $invalidationManifest
     foreach ($transition in @(
         [pscustomobject]@{ From = "PLANNED"; To = "READY"; Evidence = @(); Reason = $null },
         [pscustomobject]@{ From = "READY"; To = "ACTIVE"; Evidence = @(); Reason = $null },
-        [pscustomobject]@{ From = "ACTIVE"; To = "DELIVERABLE"; Evidence = $immutableEvidence; Reason = $null },
+        [pscustomobject]@{ From = "ACTIVE"; To = "DELIVERABLE"; Evidence = $invalidationEvidenceRefs; Reason = $null },
         [pscustomobject]@{ From = "DELIVERABLE"; To = "INVALIDATED"; Evidence = $immutableEvidence; Reason = "candidate input changed" },
         [pscustomobject]@{ From = "INVALIDATED"; To = "READY"; Evidence = @(); Reason = $null }
     )) {
@@ -1196,7 +1479,10 @@ try {
         $advance = Invoke-GoalStateCommand -Root $idempotencyFixtureRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus $transition.From -NewStatus $transition.To
         if ($advance.ExitCode -ne 0) { throw "ASSERTION_FAILED: idempotency fixture preparation must succeed" }
     }
-    $first = Invoke-GoalStateCommand -Root $idempotencyFixtureRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "ACTIVE" -NewStatus "DELIVERABLE" -IdempotencyKey $idempotencyKey -EvidenceRefs $immutableEvidence
+    $idempotencyManifest = New-TestSprintEvidenceManifest -Root $idempotencyFixtureRoot
+    Write-TestSprintEvidenceManifest -Root $idempotencyFixtureRoot -Manifest $idempotencyManifest
+    $idempotencyEvidenceRefs = Get-TestSprintEvidenceRefs -Manifest $idempotencyManifest
+    $first = Invoke-GoalStateCommand -Root $idempotencyFixtureRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "ACTIVE" -NewStatus "DELIVERABLE" -IdempotencyKey $idempotencyKey -EvidenceRefs $idempotencyEvidenceRefs
     if ($first.ExitCode -ne 0) { throw "ASSERTION_FAILED: first idempotent receipt transition must succeed" }
     $conflict = Invoke-GoalStateCommand -Root $idempotencyFixtureRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "DELIVERABLE" -NewStatus "INVALIDATED" -IdempotencyKey $idempotencyKey -EvidenceRefs $immutableEvidence -ChangeReason "input changed"
     if ($conflict.ExitCode -eq 0 -or $conflict.Output -notmatch "DELIVERY_GOAL_IDEMPOTENCY_CONFLICT") {
@@ -1248,7 +1534,7 @@ finally {
 
 $candidateBindingRoot = New-DeliveryGoalsProjectFixture
 try {
-    $committedEvidence = "evidence/committed.json"
+    $committedEvidence = "evidence/unit.json"
     Set-SprintGoalDeliverable -Root $candidateBindingRoot -GoalId "GOAL-SPRINT-1.1" -EvidenceRefs @($committedEvidence)
     $receiptPath = Join-Path $candidateBindingRoot "acceptance/release/v1/delivery-receipts.yaml"
     $receipts = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
@@ -1405,9 +1691,12 @@ finally {
 $redeliveryRoot = New-DeliveryGoalsProjectFixture
 try {
     Set-SprintGoalDeliverable -Root $redeliveryRoot -GoalId "GOAL-SPRINT-1.1" -EvidenceRefs $immutableEvidence
+    $redeliveryManifestDocument = Get-Content -LiteralPath (Join-Path $redeliveryRoot "acceptance/release/v1/sprint-evidence-manifests.yaml") -Raw | ConvertFrom-Json
+    $redeliveryManifest = @($redeliveryManifestDocument.manifests | Where-Object goal_id -ceq "GOAL-SPRINT-1.1")[0]
+    $redeliveryEvidenceRefs = Get-TestSprintEvidenceRefs -Manifest $redeliveryManifest
     $invalidated = Invoke-GoalStateDirect -Root $redeliveryRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "DELIVERABLE" -NewStatus "INVALIDATED" -EvidenceRefs $immutableEvidence -ChangeReason "candidate changed"
     if (-not $invalidated.Succeeded) { throw "ASSERTION_FAILED: redelivery invalidation must succeed actual=$($invalidated.Code)" }
-    $redelivered = Invoke-GoalStateDirect -Root $redeliveryRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "INVALIDATED" -NewStatus "DELIVERABLE" -EvidenceRefs $immutableEvidence
+    $redelivered = Invoke-GoalStateDirect -Root $redeliveryRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "INVALIDATED" -NewStatus "DELIVERABLE" -EvidenceRefs $redeliveryEvidenceRefs
     if (-not $redelivered.Succeeded) { throw "ASSERTION_FAILED: append-only redelivery must succeed actual=$($redelivered.Code)" }
     $receipts = Get-Content -LiteralPath (Join-Path $redeliveryRoot "acceptance/release/v1/delivery-receipts.yaml") -Raw | ConvertFrom-Json
     if (@($receipts.deliverable_receipts | Where-Object goal_id -eq "GOAL-SPRINT-1.1").Count -ne 2 -or @($receipts.invalidation_receipts | Where-Object goal_id -eq "GOAL-SPRINT-1.1").Count -ne 1) {

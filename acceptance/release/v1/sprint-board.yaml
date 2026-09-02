@@ -83,6 +83,12 @@
         "staging"
       ],
       "gate": "GATE-0",
+      "gate_dependency": {
+        "gate_id": "GATE-0",
+        "classification": "ENABLER",
+        "required_status": "PASSED",
+        "registry_ref": "acceptance/gates/gate-0-enabler.yaml"
+      },
       "demo": "real integrated target-environment demonstration",
       "recovery": "execute documented recovery drill and reconcile evidence",
       "rollback": "restore last compatible immutable package and state",
