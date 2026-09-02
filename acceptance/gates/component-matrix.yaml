@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "components": [
+    {
+      "component_id": "SPRINT-WORKFLOW-FOUNDATION",
+      "owner_story": "STORY-0.1-01",
+      "gate_ids": ["GATE-0"],
+      "required_evidence_classes": ["UNIT", "CONTRACT", "INTEGRATION", "E2E", "SECURITY", "AUDIT", "OBSERVABILITY", "RECOVERY", "ROLLBACK"]
+    }
+  ]
+}

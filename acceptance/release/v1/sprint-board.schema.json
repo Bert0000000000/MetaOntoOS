@@ -56,6 +56,17 @@
           "design_inputs": { "type": "array", "uniqueItems": true, "items": { "minLength": 1, "type": "string" } },
           "target_environments": { "minItems": 1, "type": "array", "uniqueItems": true, "items": { "minLength": 1, "type": "string" } },
           "gate": { "minLength": 1, "type": "string" },
+          "gate_dependency": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["gate_id", "classification", "required_status", "registry_ref"],
+            "properties": {
+              "gate_id": { "type": "string", "pattern": "^GATE-[0-9]+$" },
+              "classification": { "const": "ENABLER" },
+              "required_status": { "const": "PASSED" },
+              "registry_ref": { "const": "acceptance/gates/gate-0-enabler.yaml" }
+            }
+          },
           "demo": { "minLength": 1, "type": "string" },
           "recovery": { "minLength": 1, "type": "string" },
           "rollback": { "minLength": 1, "type": "string" },
