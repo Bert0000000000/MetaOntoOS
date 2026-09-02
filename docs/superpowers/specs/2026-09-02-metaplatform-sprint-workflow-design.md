@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define the mandatory execution workflow for every MetaPlatform Sprint. The workflow produces the evidence that may support a Sprint delivery-goal transition; it does not replace the existing Goal Board or change first-release scope.
+Define the mandatory execution workflow for every MetaPlatform Sprint across PI-0 through PI-6. The workflow produces the evidence that may support a Sprint delivery-goal transition; it does not replace the existing Goal Board or change first-release scope.
 
 ## Boundary
 
@@ -46,7 +46,7 @@ The evidence package references the PRD, design, implementation candidate, indep
 
 ## Workflow Contract
 
-Every Sprint will have a single workflow record containing:
+Every current and future Sprint will have a single workflow record containing:
 
 - `sprint_id`, `goal_id`, `prd_ref`, `design_ref`, and DRI;
 - requirement, interface, ownership, migration, and design-input references;
