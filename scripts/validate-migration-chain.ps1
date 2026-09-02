@@ -10,6 +10,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $foundationRevision = "0001_platform_foundation"
+$alembicBaseMarker = "<alembic-none-base>"
 $foundationObjects = @(
     "table:platform_tenants",
     "table:platform_subjects",
@@ -39,6 +40,12 @@ function Get-RevisionAssignment {
         [Parameter(Mandatory)] [string] $Name
     )
 
+    if ($Name -eq "down_revision") {
+        $noneExpression = '(?m)^\s*' + [regex]::Escape($Name) + '\s*=\s*None\s*$'
+        if ([regex]::IsMatch((Get-Content -LiteralPath $Source -Raw), $noneExpression)) {
+            return $alembicBaseMarker
+        }
+    }
     $expression = '(?m)^\s*' + [regex]::Escape($Name) + '\s*=\s*["'']([^"'']+)["'']\s*$'
     $match = [regex]::Match((Get-Content -LiteralPath $Source -Raw), $expression)
     if (-not $match.Success) {
@@ -58,7 +65,9 @@ function Test-RuntimeDdlProhibition {
         if ($source.FullName -match '[\\/]alembic[\\/]' -or $source.FullName -match '[\\/]tests[\\/]') {
             continue
         }
-        if ((Get-Content -LiteralPath $source.FullName -Raw) -match '(?i)(?:metadata\s*\.\s*)?create_all\s*\(') {
+        $content = Get-Content -LiteralPath $source.FullName -Raw
+        if ($content -match '(?i)(?:metadata\s*\.\s*)?create_all\s*\(' -or
+            $content -match '(?is)\b(?:execute|exec_driver_sql)\s*\(\s*(?:text\s*\(\s*)?["'']\s*(?:create|alter|drop|truncate)\s+(?:table|schema|index|database|type)\b') {
             return $true
         }
     }
@@ -105,6 +114,22 @@ function Validate-MigrationChain {
         }
     }
 
+    $migrationByRevision = @{}
+    foreach ($migration in $migrations) {
+        $migrationByRevision[$migration.revision] = $migration
+    }
+    foreach ($startRevision in $revisions) {
+        $visited = @{}
+        $currentRevision = $startRevision
+        while ($currentRevision -ne "base") {
+            if ($visited.ContainsKey($currentRevision)) {
+                return Get-FailureCode "MIGRATION_CHAIN_NOT_ROOTED"
+            }
+            $visited[$currentRevision] = $true
+            $currentRevision = $migrationByRevision[$currentRevision].down_revision
+        }
+    }
+
     $heads = @($migrations | Where-Object { $_.revision -notin @($migrations | ForEach-Object down_revision) })
     if ($heads.Count -ne 1 -or $heads[0].revision -ne $contract.single_head) {
         return Get-FailureCode "MIGRATION_CHAIN_SECOND_HEAD"
@@ -126,8 +151,10 @@ function Validate-MigrationChain {
     if (-not (Test-Path -LiteralPath $revisionSource -PathType Leaf)) {
         return Get-FailureCode "MIGRATION_CHAIN_REVISION_SOURCE_MISSING"
     }
+    $sourceDownRevision = Get-RevisionAssignment -Source $revisionSource -Name "down_revision"
+    $sourceSemanticDownRevision = if ($sourceDownRevision -eq $alembicBaseMarker) { "base" } else { $null }
     if ((Get-RevisionAssignment -Source $revisionSource -Name "revision") -ne $foundationRevision -or
-        (Get-RevisionAssignment -Source $revisionSource -Name "down_revision") -ne "base") {
+        $sourceSemanticDownRevision -ne $foundation[0].down_revision) {
         return Get-FailureCode "MIGRATION_CHAIN_REVISION_SOURCE_MISMATCH"
     }
     if (Test-RuntimeDdlProhibition -Root $ProjectRoot) {

@@ -1,14 +1,14 @@
 """Platform foundation migration metadata.
 
 Revision ID: 0001_platform_foundation
-Revises: base
+Revises: None (canonical registry sentinel: base)
 """
 
 from __future__ import annotations
 
 
 revision = "0001_platform_foundation"
-down_revision = "base"
+down_revision = None
 branch_labels = None
 depends_on = None
 

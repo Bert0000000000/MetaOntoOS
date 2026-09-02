@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import sys
@@ -76,6 +77,14 @@ def test_foundation_contract_matches_the_canonical_registry() -> None:
     assert FOUNDATION_OBJECTS == EXPECTED_FOUNDATION_OBJECTS
 
 
+def test_foundation_revision_uses_alembic_base_metadata() -> None:
+    """Alembic must receive None even though the registry represents base as a string."""
+    revision = runpy.run_path(
+        BACKEND_ROOT / "alembic" / "versions" / "0001_platform_foundation.py"
+    )
+    assert revision["down_revision"] is None
+
+
 def test_canonical_chain_and_its_foundation_source_are_valid() -> None:
     """A missing or mismatched 0001 source must not validate against the registry."""
     result = run_validator(CANONICAL_CHAIN, PROJECT_ROOT)
@@ -136,7 +145,7 @@ def test_validator_rejects_foundation_revision_source_mismatch(tmp_path: Path) -
     revision_source = source / "0001_platform_foundation.py"
     revision_source.write_text(
         revision_source.read_text(encoding="utf-8").replace(
-            'revision = "0001_platform_foundation"', 'revision = "0001_wrong"'
+            "down_revision = None", 'down_revision = "base"'
         ),
         encoding="utf-8",
     )
@@ -180,3 +189,34 @@ def test_validator_rejects_runtime_create_all_outside_the_package_root(tmp_path:
         run_validator(CANONICAL_CHAIN, fixture_root),
         "MIGRATION_CHAIN_RUNTIME_DDL_PROHIBITED",
     )
+
+
+def test_validator_rejects_runtime_sql_ddl_in_application_source(tmp_path: Path) -> None:
+    """Application code cannot issue direct CREATE TABLE SQL through execute."""
+    fixture_root = tmp_path / "project"
+    backend_root = fixture_root / "mate-platform-backend"
+    backend_root.mkdir(parents=True)
+    (backend_root / "application.py").write_text(
+        'connection.execute(text("CREATE TABLE forbidden_table (id bigint)"))\n',
+        encoding="utf-8",
+    )
+    source = backend_root / "alembic" / "versions"
+    source.mkdir(parents=True)
+    shutil.copyfile(
+        BACKEND_ROOT / "alembic" / "versions" / "0001_platform_foundation.py",
+        source / "0001_platform_foundation.py",
+    )
+    assert_failure(
+        run_validator(CANONICAL_CHAIN, fixture_root),
+        "MIGRATION_CHAIN_RUNTIME_DDL_PROHIBITED",
+    )
+
+
+def test_validator_rejects_a_chain_cycle_disconnected_from_base(tmp_path: Path) -> None:
+    """Every canonical revision must reach the base root without revisiting a revision."""
+    chain_path, chain = copy_chain_fixture(tmp_path)
+    migrations = chain["migrations"]
+    assert isinstance(migrations, list)
+    migrations[0]["down_revision"] = migrations[1]["revision"]
+    write_chain(chain_path, chain)
+    assert_failure(run_validator(chain_path, PROJECT_ROOT), "MIGRATION_CHAIN_NOT_ROOTED")
