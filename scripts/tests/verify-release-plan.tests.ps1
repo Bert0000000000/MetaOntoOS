@@ -227,9 +227,10 @@ function New-ValidFixture {
     Set-Content -LiteralPath (Join-Path $planRoot "2026-09-01-metaplatform-agile-program-delivery.md") -Value $governanceLines -Encoding utf8
 
     $sourceReleaseRoot = Join-Path $projectRoot "acceptance/release/v1"
-    foreach ($schemaName in @("delivery-goals", "delivery-receipts", "goal-mode-change", "unified-deploy-candidate", "unified-deploy-receipts")) {
+    foreach ($schemaName in @("delivery-goals", "delivery-receipts", "goal-mode-change", "sprint-evidence-manifest", "unified-deploy-candidate", "unified-deploy-receipts")) {
         Copy-Item -LiteralPath (Join-Path $sourceReleaseRoot "$schemaName.schema.json") -Destination (Join-Path $releaseRoot "$schemaName.schema.json")
     }
+    Copy-Item -LiteralPath (Join-Path $sourceReleaseRoot "sprint-evidence-manifests.yaml") -Destination (Join-Path $releaseRoot "sprint-evidence-manifests.yaml")
     Write-JsonFile (Join-Path $releaseRoot "delivery-receipts.yaml") ([ordered]@{ schema_version = "1.0"; state_transition_receipts = @(); deliverable_receipts = @(); invalidation_receipts = @(); unified_deploy_candidates = @(); unified_deploy_receipts = @() })
     Write-JsonFile (Join-Path $releaseRoot "unified-deploy-candidate.yaml") ([ordered]@{ schema_version = "1.0"; candidates = @() })
     Write-JsonFile (Join-Path $releaseRoot "unified-deploy-receipts.yaml") ([ordered]@{ schema_version = "1.0"; receipts = @() })
