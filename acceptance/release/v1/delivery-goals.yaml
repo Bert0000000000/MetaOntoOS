@@ -1431,7 +1431,7 @@
       "parent_goal_id": "GOAL-PI-2",
       "pi_id": "PI-2",
       "sprint_id": "SPRINT-2.2",
-      "status": "PLANNED",
+      "status": "ACTIVE",
       "dependency_goal_ids": [],
       "requirement_ids": [
         "REQ-M08-MCPSERVERDEFINITION-CREATE",
@@ -1494,7 +1494,7 @@
       "evidence_refs": [],
       "input_digest": "f4431a1df2bf37f4ae981f744ada1bc964da0d06743ce9457fe8f925a9739dfb",
       "blockers": [],
-      "updated_at": "2026-09-01T00:00:00Z"
+      "updated_at": "2026-09-02T13:03:08.6501372Z"
     },
     {
       "goal_id": "GOAL-SPRINT-2.3",
@@ -1502,7 +1502,7 @@
       "parent_goal_id": "GOAL-PI-2",
       "pi_id": "PI-2",
       "sprint_id": "SPRINT-2.3",
-      "status": "PLANNED",
+      "status": "ACTIVE",
       "dependency_goal_ids": [],
       "requirement_ids": [
         "REQ-X-COMMERCIAL_MARKETPLACE"
@@ -1513,7 +1513,7 @@
       "evidence_refs": [],
       "input_digest": "57ad83b579c673b508fa646e249901af480268ae01fe814ce173ac1b992adadd",
       "blockers": [],
-      "updated_at": "2026-09-01T00:00:00Z"
+      "updated_at": "2026-09-02T13:02:21.5243685Z"
     },
     {
       "goal_id": "GOAL-SPRINT-3.1",
