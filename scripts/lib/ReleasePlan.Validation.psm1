@@ -811,6 +811,9 @@ function Test-ReleasePlan {
     )
     $foundationSourcePlan = "docs/superpowers/specs/2026-09-02-sprint-0-2-foundation-scope-alignment-design.md"
     if ($null -ne $foundationMigration) {
+        if ($foundationMigration.owner_story -cne "STORY-0.2-01" -or $foundationMigration.pi -cne "PI-0" -or $foundationMigration.introduced_pi -cne "PI-0" -or $foundationMigration.feature_activation_pi -cne "PI-0" -or $foundationMigration.down_revision -cne "base") {
+            Add-ValidationFailure "FOUNDATION_MIGRATION_AUTHORITY_INVALID" $foundationMigration.revision
+        }
         $registeredFoundationObjects = @($foundationMigration.owned_objects)
         if ($registeredFoundationObjects.Count -ne $foundationObjectKeys.Count -or (@($registeredFoundationObjects | Sort-Object -Unique) -join "|") -cne (@($foundationObjectKeys | Sort-Object) -join "|")) {
             Add-ValidationFailure "FOUNDATION_OWNED_OBJECTS_INVALID" $foundationMigration.revision

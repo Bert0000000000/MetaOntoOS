@@ -697,6 +697,34 @@ Assert-HasFailure -Name "foundation revision must descend from base" -Expected "
     $value.migrations[0].down_revision = "0000_unregistered"
     Write-JsonFile $path $value
 }
+Assert-HasFailure -Name "foundation migration owner cannot drift from Sprint 0.2" -Expected "FOUNDATION_MIGRATION_AUTHORITY_INVALID" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/migration-chain.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.migrations[0].owner_story = "STORY-0.3-01"
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "foundation migration PI cannot drift from PI-0" -Expected "FOUNDATION_MIGRATION_AUTHORITY_INVALID" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/migration-chain.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.migrations[0].pi = "PI-1"
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "foundation migration introduced PI cannot drift from PI-0" -Expected "FOUNDATION_MIGRATION_AUTHORITY_INVALID" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/migration-chain.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.migrations[0].introduced_pi = "PI-1"
+    Write-JsonFile $path $value
+}
+Assert-HasFailure -Name "foundation migration feature activation PI cannot drift from PI-0" -Expected "FOUNDATION_MIGRATION_AUTHORITY_INVALID" -Mutate {
+    param($root)
+    $path = Join-Path $root "acceptance/release/v1/migration-chain.yaml"
+    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    $value.migrations[0].feature_activation_pi = "PI-1"
+    Write-JsonFile $path $value
+}
 Assert-HasFailure -Name "migration introduced PI cannot follow feature activation PI" -Expected "MIGRATION_PI_ORDER_INVALID" -Mutate {
     param($root)
     $path = Join-Path $root "acceptance/release/v1/migration-chain.yaml"
