@@ -1,6 +1,6 @@
 # SPRINT-2.3：交付插件与商业市场控制面和信任目录
 
-> 状态：PLANNED；机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
+> 状态：IN_PROGRESS（PRD、技术设计、实现、测试与本地部署阶段通过）；机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
 
 ## Outcome
 

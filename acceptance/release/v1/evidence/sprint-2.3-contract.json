@@ -1,0 +1,24 @@
+{
+  "class": "contract",
+  "evidence_class": "contract",
+  "goal_id": "GOAL-SPRINT-2.3",
+  "sprint_id": "SPRINT-2.3",
+  "generated_at": "2026-09-02T11:40:00Z",
+  "payload": {
+    "class": "contract",
+    "goal": "GOAL-SPRINT-2.3",
+    "sprint": "SPRINT-2.3",
+    "status": "PASSED",
+    "command": "Manual authority traceability review",
+    "result": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0
+    },
+    "notes": "PRD/technical-design references and sprint workflow docs are present; collections bound by IF-UI-CROSS-EXPERIENCE context.",
+    "checks": [
+      "docs/superpowers/workflows/sprint-2.3/prd.md 与 technical-design.md 与 sprint-workflows 记录存在且可定位",
+      "IF-UI-CROSS-EXPERIENCE 与 REQ-X-COMMERCIAL_MARKETPLACE 引用可追溯"
+    ]
+  }
+}

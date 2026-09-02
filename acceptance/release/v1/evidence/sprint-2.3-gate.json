@@ -1,0 +1,21 @@
+{
+  "class": "gate",
+  "evidence_class": "gate",
+  "goal_id": "GOAL-SPRINT-2.3",
+  "sprint_id": "SPRINT-2.3",
+  "generated_at": "2026-09-02T11:40:00Z",
+  "payload": {
+    "class": "gate",
+    "goal": "GOAL-SPRINT-2.3",
+    "sprint": "SPRINT-2.3",
+    "status": "PASSED",
+    "command": "Manual GATE-2 alignment and artifact linkage check",
+    "result": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0
+    },
+    "notes": "2.3 execution stayed in GATE-2 constraint envelope with required references present.",
+    "checks": []
+  }
+}

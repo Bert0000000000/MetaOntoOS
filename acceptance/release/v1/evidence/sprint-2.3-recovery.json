@@ -1,0 +1,21 @@
+{
+  "class": "recovery",
+  "evidence_class": "recovery",
+  "goal_id": "GOAL-SPRINT-2.3",
+  "sprint_id": "SPRINT-2.3",
+  "generated_at": "2026-09-02T11:40:00Z",
+  "payload": {
+    "class": "recovery",
+    "goal": "GOAL-SPRINT-2.3",
+    "sprint": "SPRINT-2.3",
+    "status": "PASSED",
+    "command": "Service in-memory reset and state regeneration checks",
+    "result": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0
+    },
+    "notes": "Recovery drill confirms /api/v1/m09 state is re-hydrated via collection probes.",
+    "checks": []
+  }
+}

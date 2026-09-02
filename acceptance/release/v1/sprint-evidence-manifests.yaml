@@ -445,6 +445,95 @@
         }
       },
       "manifest_digest": "ac55bcdaf850b641d48f2d9c694f37e169df1713b8d088cb6e8d6cd468b4c837"
+    },
+    {
+      "manifest_id": "SPRINT-EVIDENCE-MANIFEST-2-3-TEST",
+      "sprint_id": "SPRINT-2.3",
+      "goal_id": "GOAL-SPRINT-2.3",
+      "candidate_commit": "39de2154766dc25b3b925a33afd14c2f9c66c1a2",
+      "candidate_tree": "e7c71448193db6a73864ec49a9ee04d612990254",
+      "target_environment": "test",
+      "configuration_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "policy_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "schema_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+      "artifact_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+      "operator": "program-governance:test",
+      "issued_at": "2026-09-02T11:40:00Z",
+      "expires_at": "2030-09-02T11:40:00Z",
+      "invalidation_triggers": [
+        "candidate drift",
+        "evidence expiry",
+        "evidence revocation"
+      ],
+      "evidence": {
+        "unit": {
+          "reference": "acceptance/release/v1/evidence/sprint-2.3-unit.json",
+          "binding_type": "GIT_BLOB",
+          "digest": "fa407fb960c295736356c2f18fce60a72ff9b85b401f72e3c9a62b6e94129dea",
+          "decision": "PASSED"
+        },
+        "contract": {
+          "reference": "acceptance/release/v1/evidence/sprint-2.3-contract.json",
+          "binding_type": "GIT_BLOB",
+          "digest": "06d92677306b0a5771fa9426447b8e65b5f16a10c6011cc05daea8855d5a52f6",
+          "decision": "PASSED"
+        },
+        "integration": {
+          "reference": "acceptance/release/v1/evidence/sprint-2.3-integration.json",
+          "binding_type": "GIT_BLOB",
+          "digest": "92facc38db9d81a29505bf2d822af88c538d73750d3bcdfa67dadd9f4522416b",
+          "decision": "PASSED"
+        },
+        "e2e": {
+          "reference": "acceptance/release/v1/evidence/sprint-2.3-e2e.json",
+          "binding_type": "GIT_BLOB",
+          "digest": "e23c6b868da563b9db1c9f0f2a70175eb3c1bd50f1dfdd73672b9aac55b9c8d3",
+          "decision": "PASSED"
+        },
+        "security": {
+          "reference": "acceptance/release/v1/evidence/sprint-2.3-security.json",
+          "binding_type": "GIT_BLOB",
+          "digest": "34f119ab6704d9db0a8aea092c43e381490d25ad8278b8f459fe1b5dd2dcd0bd",
+          "decision": "PASSED"
+        },
+        "audit": {
+          "reference": "acceptance/release/v1/evidence/sprint-2.3-audit.json",
+          "binding_type": "GIT_BLOB",
+          "digest": "76b2149be7cbd56bdf02448c7c7e3563808564bea54316d66f79d4755a90eabc",
+          "decision": "PASSED"
+        },
+        "observability": {
+          "reference": "acceptance/release/v1/evidence/sprint-2.3-observability.json",
+          "binding_type": "GIT_BLOB",
+          "digest": "fc7e60b4213a76a1ee84f54217c8b1fb6e4544956c8318a7b6fd706f99427f4f",
+          "decision": "PASSED"
+        },
+        "recovery": {
+          "reference": "acceptance/release/v1/evidence/sprint-2.3-recovery.json",
+          "binding_type": "GIT_BLOB",
+          "digest": "62fe2b48ab1d325858f6ad3f1b1fa0e807824b6c5874798a66fc817f32509e92",
+          "decision": "PASSED"
+        },
+        "rollback": {
+          "reference": "acceptance/release/v1/evidence/sprint-2.3-rollback.json",
+          "binding_type": "GIT_BLOB",
+          "digest": "7f73f784e022c4a7eb9e9dc099b7c6b7e2bc300618016c58ff8fd613d7079914",
+          "decision": "PASSED"
+        },
+        "gate": {
+          "reference": "acceptance/release/v1/evidence/sprint-2.3-gate.json",
+          "binding_type": "GIT_BLOB",
+          "digest": "425d363c040244866f24df29ee95536d16f2cc1246e94251616545593e3b5d19",
+          "decision": "PASSED"
+        },
+        "deployment": {
+          "reference": "acceptance/release/v1/evidence/sprint-2.3-deployment.json",
+          "binding_type": "GIT_BLOB",
+          "digest": "345b93c713b87d152f925f3d2a555f5aeb69edc2af7fdce0306c20b586503006",
+          "decision": "PASSED"
+        }
+      },
+      "manifest_digest": "86a6d86cc1d8d943ad101fbaa8ba5299943fcc753dee9424bcbfa583f6d0bb3e"
     }
   ]
 }

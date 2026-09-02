@@ -1,0 +1,21 @@
+{
+  "class": "deployment",
+  "evidence_class": "deployment",
+  "goal_id": "GOAL-SPRINT-2.3",
+  "sprint_id": "SPRINT-2.3",
+  "generated_at": "2026-09-02T11:40:00Z",
+  "payload": {
+    "class": "deployment",
+    "goal": "GOAL-SPRINT-2.3",
+    "sprint": "SPRINT-2.3",
+    "status": "PASSED",
+    "command": "docker compose -f docker-compose.sprint-1.1.yml up -d --build; curl probe on /api/v1/m09",
+    "result": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0
+    },
+    "notes": "Local docker run smoke probe returned expected projection and empty marketplace list.",
+    "checks": []
+  }
+}

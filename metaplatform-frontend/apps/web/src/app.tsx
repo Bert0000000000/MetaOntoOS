@@ -6,6 +6,7 @@ import { M03Workspace } from "./m03/M03Workspace";
 import { M04Workspace } from "./m04/M04Workspace";
 import { M08Workspace } from "./m08/M08Workspace";
 import { M07Workspace } from "./m07/M07Workspace";
+import { M09Workspace } from "./m09/M09Workspace";
 import type { RenderingState } from "./foundation/rendering-state";
 
 type SprintWorkspace = {
@@ -25,6 +26,7 @@ const WORKSPACES: readonly SprintWorkspace[] = [
   { code: "m04", name: "M04 应用与输出", apiPath: "/api/v1/m04" },
   { code: "m07", name: "M07 技能与能力", apiPath: "/api/v1/m07" },
   { code: "m08", name: "M08 MCP 与宿主控制", apiPath: "/api/v1/m08" },
+  { code: "m09", name: "M09 插件与商业市场", apiPath: "/api/v1/m09" },
 ];
 
 function resolveWorkspace(pathname: string): SprintWorkspace | null {
@@ -190,6 +192,15 @@ function WorkspacePage({
       />
     );
   }
+  if (workspace.code === "m09") {
+    return (
+      <M09Workspace
+        apiPath={workspace.apiPath}
+        workspaceName={workspace.name}
+        onWorkspaceStateChange={onShellStateChange}
+      />
+    );
+  }
 
   return (
     <WorkspaceCard workspace={workspace}>
@@ -238,6 +249,8 @@ export function App() {
               ? "Sprint-2.1 技能与能力"
               : resolvedWorkspace?.code === "m08"
                 ? "Sprint-2.2 MCP 与宿主控制"
+                : resolvedWorkspace?.code === "m09"
+                ? "Sprint-2.3 插件与商业市场"
                 : "Sprint-1.1 交付工作台"}
       </h2>
       {resolvedWorkspace ? (

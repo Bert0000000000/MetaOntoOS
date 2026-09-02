@@ -21,6 +21,7 @@ API_ROOTS: Final = (
     "/api/v1/m04",
     "/api/v1/m07",
     "/api/v1/m08",
+    "/api/v1/m09",
 )
 ALLOWED_SUBJECT_PAIRS: Final = {
     ("tenant-1", "human-1", "employee-1"),
@@ -63,6 +64,7 @@ MODULES: dict[str, ApiProjection] = {
     "/api/v1/m04": ApiProjection(module_id="m04", module_name="Applications & Outputs", scope="application"),
     "/api/v1/m07": ApiProjection(module_id="m07", module_name="Skills & Capability", scope="capability"),
     "/api/v1/m08": ApiProjection(module_id="m08", module_name="MCP & Host Control", scope="mcp"),
+    "/api/v1/m09": ApiProjection(module_id="m09", module_name="Commercial Marketplace", scope="cross"),
 }
 
 MODULE_OPERATIONS: Final = {
@@ -103,6 +105,10 @@ MODULE_OPERATIONS: Final = {
         "capability_catalog_projection",
         "consumer_binding",
         "compatibility_test",
+    ],
+    "/api/v1/m09": [
+        "marketplace_lifecycle",
+        "plugin_connector_catalog",
     ],
 }
 
@@ -626,7 +632,14 @@ class Sprint11Handler(BaseHTTPRequestHandler):
             self._write(200, payload)
             return True
 
-        if module_root not in {"/api/v1/m02", "/api/v1/m03", "/api/v1/m04", "/api/v1/m07", "/api/v1/m08"}:
+        if module_root not in {
+            "/api/v1/m02",
+            "/api/v1/m03",
+            "/api/v1/m04",
+            "/api/v1/m07",
+            "/api/v1/m08",
+            "/api/v1/m09",
+        }:
             self._write(404, {"error_code": "NOT_FOUND", "detail": f"path not found: {path}"})
             return True
 
@@ -639,6 +652,8 @@ class Sprint11Handler(BaseHTTPRequestHandler):
             allowed_collections = APPLICATION_COLLECTIONS
         elif module_root == "/api/v1/m08":
             allowed_collections = M08_COLLECTIONS
+        elif module_root == "/api/v1/m09":
+            allowed_collections = {"marketplaceentry", "pluginconnector"}
         else:
             allowed_collections = SKILL_COLLECTIONS
         if collection not in allowed_collections:
@@ -791,6 +806,7 @@ class Sprint11Handler(BaseHTTPRequestHandler):
             ["api", "v1", "m04"],
             ["api", "v1", "m07"],
             ["api", "v1", "m08"],
+            ["api", "v1", "m09"],
         ):
             _, allowed_methods = _allowed_methods_for_path(path_parts)
             if not allowed_methods:

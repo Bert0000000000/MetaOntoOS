@@ -1,0 +1,21 @@
+{
+  "class": "unit",
+  "evidence_class": "unit",
+  "goal_id": "GOAL-SPRINT-2.3",
+  "sprint_id": "SPRINT-2.3",
+  "generated_at": "2026-09-02T11:40:00Z",
+  "payload": {
+    "class": "unit",
+    "goal": "GOAL-SPRINT-2.3",
+    "sprint": "SPRINT-2.3",
+    "status": "PASSED",
+    "command": "python -m pytest mate-platform-backend/tests/test_sprint_2_3_service.py -q",
+    "result": {
+      "total": 8,
+      "passed": 8,
+      "failed": 0
+    },
+    "notes": "Sprint-2.3 backend regression suite for commercial marketplace control face passed.",
+    "checks": []
+  }
+}

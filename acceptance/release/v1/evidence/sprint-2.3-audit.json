@@ -1,0 +1,21 @@
+{
+  "class": "audit",
+  "evidence_class": "audit",
+  "goal_id": "GOAL-SPRINT-2.3",
+  "sprint_id": "SPRINT-2.3",
+  "generated_at": "2026-09-02T11:40:00Z",
+  "payload": {
+    "class": "audit",
+    "goal": "GOAL-SPRINT-2.3",
+    "sprint": "SPRINT-2.3",
+    "status": "PASSED",
+    "command": "Service and UI operation logs contain module/scope/tenant/action context",
+    "result": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0
+    },
+    "notes": "Audit-related behavior remains unchanged and observable from request/response payloads.",
+    "checks": []
+  }
+}

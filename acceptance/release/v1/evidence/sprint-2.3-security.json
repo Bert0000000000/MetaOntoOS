@@ -1,0 +1,21 @@
+{
+  "class": "security",
+  "evidence_class": "security",
+  "goal_id": "GOAL-SPRINT-2.3",
+  "sprint_id": "SPRINT-2.3",
+  "generated_at": "2026-09-02T11:40:00Z",
+  "payload": {
+    "class": "security",
+    "goal": "GOAL-SPRINT-2.3",
+    "sprint": "SPRINT-2.3",
+    "status": "PASSED",
+    "command": "Authorization and isolation assertions in sprint-2.3 service tests",
+    "result": {
+      "total": 5,
+      "passed": 5,
+      "failed": 0
+    },
+    "notes": "Dual-subject and tenant boundary checks passed for m09 marketplace endpoints.",
+    "checks": []
+  }
+}

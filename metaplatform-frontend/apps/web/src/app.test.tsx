@@ -32,6 +32,11 @@ const WINDOW_CONTEXT = globalThis as typeof globalThis & {
     humanSubject?: string;
     employeeSubject?: string;
   };
+  __M09_SUBJECT_CONTEXT__?: {
+    tenantId?: string;
+    humanSubject?: string;
+    employeeSubject?: string;
+  };
 };
 
 function configureM03Subjects() {
@@ -54,6 +59,11 @@ function configureSprint21Subjects() {
     employeeSubject: "employee-1",
   };
   WINDOW_CONTEXT.__M08_SUBJECT_CONTEXT__ = {
+    tenantId: "tenant-1",
+    humanSubject: "human-1",
+    employeeSubject: "employee-1",
+  };
+  WINDOW_CONTEXT.__M09_SUBJECT_CONTEXT__ = {
     tenantId: "tenant-1",
     humanSubject: "human-1",
     employeeSubject: "employee-1",
@@ -87,6 +97,7 @@ afterEach(() => {
   delete WINDOW_CONTEXT.__M04_SUBJECT_CONTEXT__;
   delete WINDOW_CONTEXT.__M07_SUBJECT_CONTEXT__;
   delete WINDOW_CONTEXT.__M08_SUBJECT_CONTEXT__;
+  delete WINDOW_CONTEXT.__M09_SUBJECT_CONTEXT__;
 });
 
 describe("App routing", () => {
@@ -98,7 +109,7 @@ describe("App routing", () => {
     expect(screen.getByRole("heading", { level: 3, name: "请选择一个模块入口" })).toBeTruthy();
     expect(screen.getByText("未识别的模块入口：/，已回退到入口列表。")).toBeTruthy();
     const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(8);
+    expect(links).toHaveLength(9);
     expect(links.map((link) => link.textContent)).toEqual([
       "进入 M01 身份与用户画像",
       "进入 M12 组织与授权",
@@ -108,12 +119,14 @@ describe("App routing", () => {
       "进入 M04 应用与输出",
       "进入 M07 技能与能力",
       "进入 M08 MCP 与宿主控制",
+      "进入 M09 插件与商业市场",
     ]);
     expect(links[0].getAttribute("href")).toBe("/m01");
     expect(links[4].getAttribute("href")).toBe("/m03");
     expect(links[5].getAttribute("href")).toBe("/m04");
     expect(links[6].getAttribute("href")).toBe("/m07");
     expect(links[7].getAttribute("href")).toBe("/m08");
+    expect(links[8].getAttribute("href")).toBe("/m09");
   });
 
   it("renders the M04 application lifecycle probe and creates an application definition", async () => {
@@ -237,6 +250,52 @@ describe("App routing", () => {
     });
   });
 
+  it("renders the M09 marketplace workspace and creates a marketplace entry", async () => {
+    window.history.replaceState({}, "", "/m09");
+    configureSprint21Subjects();
+    const script: Array<{ status: number; payload: Record<string, unknown> }> = [
+      { status: 200, payload: { module: "m09", scope: "cross" } },
+      { status: 200, payload: { count: 0, items: [] } },
+      { status: 201, payload: { id: "marketplace-001", status: "created" } },
+      { status: 200, payload: { count: 1, items: [{ id: "marketplace-001" }] } },
+    ];
+    let callIndex = 0;
+    mockFetch.mockImplementation(async () => {
+      const entry = script[callIndex++];
+      return {
+        ok: entry.status >= 200 && entry.status < 300,
+        status: entry.status,
+        json: async () => entry.payload,
+      } as Response;
+    });
+
+    render(<App />);
+
+    expect(screen.getByRole("heading", { level: 3, name: "M09 插件与商业市场" })).toBeTruthy();
+    expect(await screen.findByText("已联调: m09 (cross)")).toBeTruthy();
+    expect(screen.getByText("集合: marketplaceentry")).toBeTruthy();
+    expect(screen.getByText("支持集合：marketplaceentry、pluginconnector")).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "创建市场条目" }));
+    });
+    expect(await screen.findByText("集合对象数：1")).toBeTruthy();
+    expect(mockFetch.mock.calls[2]?.[0]).toBe("/api/v1/m09/marketplaceentry");
+    expect(mockFetch.mock.calls[2]?.[1]).toMatchObject({
+      method: "POST",
+      headers: {
+        "X-Tenant-Id": "tenant-1",
+        "X-Human-Subject": "human-1",
+        "X-Employee-Subject": "employee-1",
+        "Idempotency-Key": expect.any(String),
+      },
+      body: JSON.stringify({
+        tenant: "tenant-1",
+        status: "created",
+        name: "marketplaceentry-template",
+      }),
+    });
+  });
+
   it("fails closed before probing M04 when dual-subject context is missing", async () => {
     window.history.replaceState({}, "", "/m04");
 
@@ -310,6 +369,17 @@ describe("App routing", () => {
 
     expect(
       await screen.findByText("未配置 M08 联调身份上下文，请设置 VITE_M08_* 环境变量。"),
+    ).toBeTruthy();
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("fails closed before probing M09 when dual-subject context is missing", async () => {
+    window.history.replaceState({}, "", "/m09");
+
+    render(<App />);
+
+    expect(
+      await screen.findByText("未配置 M09 联调身份上下文，请设置 VITE_M09_* 环境变量。"),
     ).toBeTruthy();
     expect(mockFetch).not.toHaveBeenCalled();
   });
@@ -544,6 +614,29 @@ describe("App routing", () => {
 
     expect(screen.getByRole("heading", { name: "M03 Artifact 与审批", level: 3 })).toBeTruthy();
     expect(await screen.findByText("已联调: m03 (governance)")).toBeTruthy();
+  });
+
+  it("resolves trailing slash route /m09/ to module M09", async () => {
+    window.history.replaceState({}, "", "/m09/");
+    configureSprint21Subjects();
+    let callIndex = 0;
+    const script: Array<{ status: number; payload: Record<string, unknown> }> = [
+      { status: 200, payload: { module: "m09", scope: "cross" } },
+      { status: 200, payload: { count: 0 } },
+    ];
+    mockFetch.mockImplementation(async () => {
+      const entry = script[callIndex++];
+      return {
+        ok: entry.status >= 200 && entry.status < 300,
+        status: entry.status,
+        json: async () => entry.payload,
+      } as Response;
+    });
+
+    render(<App />);
+
+    expect(screen.getByRole("heading", { name: "M09 插件与商业市场", level: 3 })).toBeTruthy();
+    expect(await screen.findByText("已联调: m09 (cross)")).toBeTruthy();
   });
 
   it("renders M02 workspace page on /m02 and shows successful API probe", async () => {
