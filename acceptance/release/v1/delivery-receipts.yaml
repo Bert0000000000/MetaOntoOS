@@ -1048,6 +1048,374 @@
       "change_reason": "",
       "issued_at": "2026-09-02T13:22:08.0317850Z",
       "receipt_digest": "90e9b19961f9169e171230478e040fe85bc24e934d9ef42d1ec0a19da77ab9bd"
+    },
+    {
+      "receipt_id": "STATE-TRANSITION-RECEIPT-F10753DEC4644B8395905F5D2C07A392",
+      "goal_id": "GOAL-SPRINT-1.1",
+      "expected_status": "DELIVERABLE",
+      "new_status": "INVALIDATED",
+      "actor": "program-governance:delivery-coordinator",
+      "idempotency_key": "f10753de-c464-4b83-9590-5f5d2c07a392",
+      "transition_payload_digest": "13ae5840aafffb438c5fe09391e128098187a03d543dac02a0af6538f81a4674",
+      "previous_transition_receipt_digest": "d341c00d05c1380d4e92e9e7bd04f3e536b53bae19e53c983631510943a0e913",
+      "input_digest": "89505bcab872d4a61fc34b4c3eb51d94ce54b1fd2fbb57a3e20a9486312ef257",
+      "candidate_commit": "2d58ea88f09ba5888052675ed7e9ac21c0d6e81c",
+      "candidate_tree": "047533e5ba031f23caa8291b9d871fb6cafdc3d7",
+      "source_bindings": [
+        {
+          "path": "acceptance/release/v1/requirements.yaml",
+          "blob_oid": "bf197e888a3ab365e6f0ecf3d6a56cd075b29ae4"
+        },
+        {
+          "path": "acceptance/release/v1/interface-registry.yaml",
+          "blob_oid": "5f4e204f546c0cdbed6412ce3ca7a46d7d1bdbce"
+        },
+        {
+          "path": "acceptance/release/v1/sprint-board.yaml",
+          "blob_oid": "02b75a409ff1b984fc31dc2ead8aeaba3300f04f"
+        }
+      ],
+      "evidence_refs": [
+        "acceptance/release/v1/evidence/governance/2026-09-04-delivery-goal-migration-source-gap.json"
+      ],
+      "evidence_bindings": [
+        {
+          "reference": "acceptance/release/v1/evidence/governance/2026-09-04-delivery-goal-migration-source-gap.json",
+          "binding_type": "GIT_BLOB",
+          "digest": "787f84bee200f07c31032915d8714ea706e59077"
+        }
+      ],
+      "change_reason": "Canonical migration registry declares source revisions through 0014 but only 0001_platform_foundation.py exists; prior DELIVERABLE claim is unsupported by source migrations.",
+      "issued_at": "2026-09-04T10:51:35.0106367Z",
+      "receipt_digest": "7d6996f82f2827983525f65770034bbccd79a3c7c73d7854cea93e46f0b2ee8c"
+    },
+    {
+      "receipt_id": "STATE-TRANSITION-RECEIPT-667973FD097145BDADFB80EE0309CEF1",
+      "goal_id": "GOAL-SPRINT-1.2",
+      "expected_status": "DELIVERABLE",
+      "new_status": "INVALIDATED",
+      "actor": "program-governance:delivery-coordinator",
+      "idempotency_key": "667973fd-0971-45bd-adfb-80ee0309cef1",
+      "transition_payload_digest": "6a8c67571ec337717dc0b20c4689e9cfd6e8c4c699c84f4d95aa40a230837793",
+      "previous_transition_receipt_digest": "14da1d58242aea8f90ffae885fbe6756c9b98cb5e22cb22ec4a02ecd7ea60eaa",
+      "input_digest": "22423ae32c5b2ce5b297efb1e53dcec75c3855983726cec12b81c7ca8b007426",
+      "candidate_commit": "2d58ea88f09ba5888052675ed7e9ac21c0d6e81c",
+      "candidate_tree": "047533e5ba031f23caa8291b9d871fb6cafdc3d7",
+      "source_bindings": [
+        {
+          "path": "acceptance/release/v1/requirements.yaml",
+          "blob_oid": "bf197e888a3ab365e6f0ecf3d6a56cd075b29ae4"
+        },
+        {
+          "path": "acceptance/release/v1/interface-registry.yaml",
+          "blob_oid": "5f4e204f546c0cdbed6412ce3ca7a46d7d1bdbce"
+        },
+        {
+          "path": "acceptance/release/v1/sprint-board.yaml",
+          "blob_oid": "02b75a409ff1b984fc31dc2ead8aeaba3300f04f"
+        }
+      ],
+      "evidence_refs": [
+        "acceptance/release/v1/evidence/governance/2026-09-04-delivery-goal-migration-source-gap.json"
+      ],
+      "evidence_bindings": [
+        {
+          "reference": "acceptance/release/v1/evidence/governance/2026-09-04-delivery-goal-migration-source-gap.json",
+          "binding_type": "GIT_BLOB",
+          "digest": "787f84bee200f07c31032915d8714ea706e59077"
+        }
+      ],
+      "change_reason": "Canonical migration registry declares source revisions through 0014 but only 0001_platform_foundation.py exists; prior DELIVERABLE claim is unsupported by source migrations.",
+      "issued_at": "2026-09-04T10:51:45.6290928Z",
+      "receipt_digest": "478f7a0c0589ae56557983205556710aaaeb53b1326d0fa3cf937fa65d64e173"
+    },
+    {
+      "receipt_id": "STATE-TRANSITION-RECEIPT-582CAE9C8BA44AAC98759C00401DFF04",
+      "goal_id": "GOAL-SPRINT-1.3",
+      "expected_status": "DELIVERABLE",
+      "new_status": "INVALIDATED",
+      "actor": "program-governance:delivery-coordinator",
+      "idempotency_key": "582cae9c-8ba4-4aac-9875-9c00401dff04",
+      "transition_payload_digest": "2ba7ee869e746eb38b5ca2682f984b75e0d5290ab8721b67d7158010d9f7fdad",
+      "previous_transition_receipt_digest": "0d6e6069462e8dddf361c31e39da78dd8618717d29f67f7e0f8ed1957586f776",
+      "input_digest": "1837b3bc21fd5d7911905f97bd83918f3ada2068cdf74139ef607f91ff5983d1",
+      "candidate_commit": "2d58ea88f09ba5888052675ed7e9ac21c0d6e81c",
+      "candidate_tree": "047533e5ba031f23caa8291b9d871fb6cafdc3d7",
+      "source_bindings": [
+        {
+          "path": "acceptance/release/v1/requirements.yaml",
+          "blob_oid": "bf197e888a3ab365e6f0ecf3d6a56cd075b29ae4"
+        },
+        {
+          "path": "acceptance/release/v1/interface-registry.yaml",
+          "blob_oid": "5f4e204f546c0cdbed6412ce3ca7a46d7d1bdbce"
+        },
+        {
+          "path": "acceptance/release/v1/sprint-board.yaml",
+          "blob_oid": "02b75a409ff1b984fc31dc2ead8aeaba3300f04f"
+        }
+      ],
+      "evidence_refs": [
+        "acceptance/release/v1/evidence/governance/2026-09-04-delivery-goal-migration-source-gap.json"
+      ],
+      "evidence_bindings": [
+        {
+          "reference": "acceptance/release/v1/evidence/governance/2026-09-04-delivery-goal-migration-source-gap.json",
+          "binding_type": "GIT_BLOB",
+          "digest": "787f84bee200f07c31032915d8714ea706e59077"
+        }
+      ],
+      "change_reason": "Canonical migration registry declares source revisions through 0014 but only 0001_platform_foundation.py exists; prior DELIVERABLE claim is unsupported by source migrations.",
+      "issued_at": "2026-09-04T10:51:54.9681057Z",
+      "receipt_digest": "aae971bbc703b176db44bde7c0e798fb77c36048d857e43c3b8a2c0ae5e1e038"
+    },
+    {
+      "receipt_id": "STATE-TRANSITION-RECEIPT-D73B7187BE0D4D96BCFE55417169A3C4",
+      "goal_id": "GOAL-SPRINT-2.1",
+      "expected_status": "DELIVERABLE",
+      "new_status": "INVALIDATED",
+      "actor": "program-governance:delivery-coordinator",
+      "idempotency_key": "d73b7187-be0d-4d96-bcfe-55417169a3c4",
+      "transition_payload_digest": "a177022d6fe29a4712164386465c316ec5def9a8ef884d798b12c05c43a9e33f",
+      "previous_transition_receipt_digest": "4aa9a09cf16cb5a99ced02acbc6124dd8357e7118df116f3524bb5eb03b5851f",
+      "input_digest": "d89cedd9076714207c1c0d06e5a18ec6de09bacb6fafcf22a0f60ddc94e13065",
+      "candidate_commit": "2d58ea88f09ba5888052675ed7e9ac21c0d6e81c",
+      "candidate_tree": "047533e5ba031f23caa8291b9d871fb6cafdc3d7",
+      "source_bindings": [
+        {
+          "path": "acceptance/release/v1/requirements.yaml",
+          "blob_oid": "bf197e888a3ab365e6f0ecf3d6a56cd075b29ae4"
+        },
+        {
+          "path": "acceptance/release/v1/interface-registry.yaml",
+          "blob_oid": "5f4e204f546c0cdbed6412ce3ca7a46d7d1bdbce"
+        },
+        {
+          "path": "acceptance/release/v1/sprint-board.yaml",
+          "blob_oid": "02b75a409ff1b984fc31dc2ead8aeaba3300f04f"
+        }
+      ],
+      "evidence_refs": [
+        "acceptance/release/v1/evidence/governance/2026-09-04-delivery-goal-migration-source-gap.json"
+      ],
+      "evidence_bindings": [
+        {
+          "reference": "acceptance/release/v1/evidence/governance/2026-09-04-delivery-goal-migration-source-gap.json",
+          "binding_type": "GIT_BLOB",
+          "digest": "787f84bee200f07c31032915d8714ea706e59077"
+        }
+      ],
+      "change_reason": "Canonical migration registry declares source revisions through 0014 but only 0001_platform_foundation.py exists; prior DELIVERABLE claim is unsupported by source migrations.",
+      "issued_at": "2026-09-04T10:52:03.1106936Z",
+      "receipt_digest": "6b8050ed54027c7860793f59b3651fd66cf915340dcedfde7daf978bdf712586"
+    },
+    {
+      "receipt_id": "STATE-TRANSITION-RECEIPT-ACAEB2BC7B864333B71B3FD17B44F6A8",
+      "goal_id": "GOAL-SPRINT-2.2",
+      "expected_status": "DELIVERABLE",
+      "new_status": "INVALIDATED",
+      "actor": "program-governance:delivery-coordinator",
+      "idempotency_key": "acaeb2bc-7b86-4333-b71b-3fd17b44f6a8",
+      "transition_payload_digest": "f3442c1de620685c5f76756bc7c80475255fcf80a657ca450a638210eaf15522",
+      "previous_transition_receipt_digest": "d2b2be1631a1f23c830d36c7096182fd7fb883357129cd484f67f2af62747bff",
+      "input_digest": "f4431a1df2bf37f4ae981f744ada1bc964da0d06743ce9457fe8f925a9739dfb",
+      "candidate_commit": "2d58ea88f09ba5888052675ed7e9ac21c0d6e81c",
+      "candidate_tree": "047533e5ba031f23caa8291b9d871fb6cafdc3d7",
+      "source_bindings": [
+        {
+          "path": "acceptance/release/v1/requirements.yaml",
+          "blob_oid": "bf197e888a3ab365e6f0ecf3d6a56cd075b29ae4"
+        },
+        {
+          "path": "acceptance/release/v1/interface-registry.yaml",
+          "blob_oid": "5f4e204f546c0cdbed6412ce3ca7a46d7d1bdbce"
+        },
+        {
+          "path": "acceptance/release/v1/sprint-board.yaml",
+          "blob_oid": "02b75a409ff1b984fc31dc2ead8aeaba3300f04f"
+        }
+      ],
+      "evidence_refs": [
+        "acceptance/release/v1/evidence/governance/2026-09-04-delivery-goal-migration-source-gap.json"
+      ],
+      "evidence_bindings": [
+        {
+          "reference": "acceptance/release/v1/evidence/governance/2026-09-04-delivery-goal-migration-source-gap.json",
+          "binding_type": "GIT_BLOB",
+          "digest": "787f84bee200f07c31032915d8714ea706e59077"
+        }
+      ],
+      "change_reason": "Canonical migration registry declares source revisions through 0014 but only 0001_platform_foundation.py exists; prior DELIVERABLE claim is unsupported by source migrations.",
+      "issued_at": "2026-09-04T10:52:10.0909950Z",
+      "receipt_digest": "553707bd2b537421c1f163ffde83e74e7d8acb5eb600cc020f9040058a6cb630"
+    },
+    {
+      "receipt_id": "STATE-TRANSITION-RECEIPT-0E71595A83494412B243B025509C5EC4",
+      "goal_id": "GOAL-SPRINT-2.3",
+      "expected_status": "DELIVERABLE",
+      "new_status": "INVALIDATED",
+      "actor": "program-governance:delivery-coordinator",
+      "idempotency_key": "0e71595a-8349-4412-b243-b025509c5ec4",
+      "transition_payload_digest": "a014f09a39e6230137d4e9831b4171f7eb99ef8132e915378112d26fc6bea8f6",
+      "previous_transition_receipt_digest": "90e9b19961f9169e171230478e040fe85bc24e934d9ef42d1ec0a19da77ab9bd",
+      "input_digest": "57ad83b579c673b508fa646e249901af480268ae01fe814ce173ac1b992adadd",
+      "candidate_commit": "2d58ea88f09ba5888052675ed7e9ac21c0d6e81c",
+      "candidate_tree": "047533e5ba031f23caa8291b9d871fb6cafdc3d7",
+      "source_bindings": [
+        {
+          "path": "acceptance/release/v1/requirements.yaml",
+          "blob_oid": "bf197e888a3ab365e6f0ecf3d6a56cd075b29ae4"
+        },
+        {
+          "path": "acceptance/release/v1/interface-registry.yaml",
+          "blob_oid": "5f4e204f546c0cdbed6412ce3ca7a46d7d1bdbce"
+        },
+        {
+          "path": "acceptance/release/v1/sprint-board.yaml",
+          "blob_oid": "02b75a409ff1b984fc31dc2ead8aeaba3300f04f"
+        }
+      ],
+      "evidence_refs": [
+        "acceptance/release/v1/evidence/governance/2026-09-04-delivery-goal-migration-source-gap.json"
+      ],
+      "evidence_bindings": [
+        {
+          "reference": "acceptance/release/v1/evidence/governance/2026-09-04-delivery-goal-migration-source-gap.json",
+          "binding_type": "GIT_BLOB",
+          "digest": "787f84bee200f07c31032915d8714ea706e59077"
+        }
+      ],
+      "change_reason": "Canonical migration registry declares source revisions through 0014 but only 0001_platform_foundation.py exists; prior DELIVERABLE claim is unsupported by source migrations.",
+      "issued_at": "2026-09-04T10:52:15.8584698Z",
+      "receipt_digest": "6ede1c5a53323f0840f260964015aba547485d1eaede0e17ca66b3ea06355bcf"
+    },
+    {
+      "receipt_id": "STATE-TRANSITION-RECEIPT-8D67F0F2B97743B79ED53A71C4FA9B4E",
+      "goal_id": "GOAL-PI-1",
+      "expected_status": "PLANNED",
+      "new_status": "READY",
+      "actor": "program-governance:delivery-coordinator",
+      "idempotency_key": "8d67f0f2-b977-43b7-9ed5-3a71c4fa9b4e",
+      "transition_payload_digest": "ae8c470ad84f3f90c240c56d0b2aa1b347f6d11b68c52a661360505b2d372362",
+      "previous_transition_receipt_digest": null,
+      "input_digest": "bef15eb3d617285a317d6fb5451f625ebd54bd8382c5a77ad39496fa20a2d40f",
+      "candidate_commit": "ddc34c3598c245bf574266567695fd97b5cf55f6",
+      "candidate_tree": "2b77bd57c74c0351637e4ed251a028b9979c8caa",
+      "source_bindings": [
+        {
+          "path": "acceptance/release/v1/requirements.yaml",
+          "blob_oid": "bf197e888a3ab365e6f0ecf3d6a56cd075b29ae4"
+        },
+        {
+          "path": "acceptance/release/v1/interface-registry.yaml",
+          "blob_oid": "5f4e204f546c0cdbed6412ce3ca7a46d7d1bdbce"
+        },
+        {
+          "path": "acceptance/release/v1/sprint-board.yaml",
+          "blob_oid": "02b75a409ff1b984fc31dc2ead8aeaba3300f04f"
+        }
+      ],
+      "evidence_refs": [],
+      "evidence_bindings": [],
+      "change_reason": "",
+      "issued_at": "2026-09-04T10:53:14.4837897Z",
+      "receipt_digest": "be1fd2348096d6be74f9f58d950c0223db852e4ce31db145ce58fc93791f828a"
+    },
+    {
+      "receipt_id": "STATE-TRANSITION-RECEIPT-2D10D5FD8D5A4BB7B2D610ACDACE3946",
+      "goal_id": "GOAL-PI-1",
+      "expected_status": "READY",
+      "new_status": "ACTIVE",
+      "actor": "program-governance:delivery-coordinator",
+      "idempotency_key": "2d10d5fd-8d5a-4bb7-b2d6-10acdace3946",
+      "transition_payload_digest": "3b7515784cb7e73e863f8701c7d94d9308e525837608ee88b106e45bf5d76648",
+      "previous_transition_receipt_digest": "be1fd2348096d6be74f9f58d950c0223db852e4ce31db145ce58fc93791f828a",
+      "input_digest": "bef15eb3d617285a317d6fb5451f625ebd54bd8382c5a77ad39496fa20a2d40f",
+      "candidate_commit": "ddc34c3598c245bf574266567695fd97b5cf55f6",
+      "candidate_tree": "2b77bd57c74c0351637e4ed251a028b9979c8caa",
+      "source_bindings": [
+        {
+          "path": "acceptance/release/v1/requirements.yaml",
+          "blob_oid": "bf197e888a3ab365e6f0ecf3d6a56cd075b29ae4"
+        },
+        {
+          "path": "acceptance/release/v1/interface-registry.yaml",
+          "blob_oid": "5f4e204f546c0cdbed6412ce3ca7a46d7d1bdbce"
+        },
+        {
+          "path": "acceptance/release/v1/sprint-board.yaml",
+          "blob_oid": "02b75a409ff1b984fc31dc2ead8aeaba3300f04f"
+        }
+      ],
+      "evidence_refs": [],
+      "evidence_bindings": [],
+      "change_reason": "",
+      "issued_at": "2026-09-04T10:53:24.1155810Z",
+      "receipt_digest": "024a9a228ac76614862c7ed4ca14451e33ddb5736e3f4ae55902448120cddae2"
+    },
+    {
+      "receipt_id": "STATE-TRANSITION-RECEIPT-42CFD28F3D3F412D8F033D0BD0D0D66C",
+      "goal_id": "GOAL-SPRINT-1.1",
+      "expected_status": "INVALIDATED",
+      "new_status": "READY",
+      "actor": "program-governance:delivery-coordinator",
+      "idempotency_key": "42cfd28f-3d3f-412d-8f03-3d0bd0d0d66c",
+      "transition_payload_digest": "9b38522fe72a1c88fc30eb0b7975cd51fd28d4f0e07047b85e7ed58faa879118",
+      "previous_transition_receipt_digest": "7d6996f82f2827983525f65770034bbccd79a3c7c73d7854cea93e46f0b2ee8c",
+      "input_digest": "89505bcab872d4a61fc34b4c3eb51d94ce54b1fd2fbb57a3e20a9486312ef257",
+      "candidate_commit": "ddc34c3598c245bf574266567695fd97b5cf55f6",
+      "candidate_tree": "2b77bd57c74c0351637e4ed251a028b9979c8caa",
+      "source_bindings": [
+        {
+          "path": "acceptance/release/v1/requirements.yaml",
+          "blob_oid": "bf197e888a3ab365e6f0ecf3d6a56cd075b29ae4"
+        },
+        {
+          "path": "acceptance/release/v1/interface-registry.yaml",
+          "blob_oid": "5f4e204f546c0cdbed6412ce3ca7a46d7d1bdbce"
+        },
+        {
+          "path": "acceptance/release/v1/sprint-board.yaml",
+          "blob_oid": "02b75a409ff1b984fc31dc2ead8aeaba3300f04f"
+        }
+      ],
+      "evidence_refs": [],
+      "evidence_bindings": [],
+      "change_reason": "",
+      "issued_at": "2026-09-04T10:53:36.3268394Z",
+      "receipt_digest": "b99961aded3038b91c183b2448aa9d9b08963850d42e443856c6ac8b51dd5ba4"
+    },
+    {
+      "receipt_id": "STATE-TRANSITION-RECEIPT-627AAB86A002465482B39738FCA00A6E",
+      "goal_id": "GOAL-SPRINT-1.1",
+      "expected_status": "READY",
+      "new_status": "ACTIVE",
+      "actor": "program-governance:delivery-coordinator",
+      "idempotency_key": "627aab86-a002-4654-82b3-9738fca00a6e",
+      "transition_payload_digest": "a0cd4c17bd630221c0ee8227c08bfc41a7c2fa26f805d32b19e3a8cb8cd9cc5e",
+      "previous_transition_receipt_digest": "b99961aded3038b91c183b2448aa9d9b08963850d42e443856c6ac8b51dd5ba4",
+      "input_digest": "89505bcab872d4a61fc34b4c3eb51d94ce54b1fd2fbb57a3e20a9486312ef257",
+      "candidate_commit": "ddc34c3598c245bf574266567695fd97b5cf55f6",
+      "candidate_tree": "2b77bd57c74c0351637e4ed251a028b9979c8caa",
+      "source_bindings": [
+        {
+          "path": "acceptance/release/v1/requirements.yaml",
+          "blob_oid": "bf197e888a3ab365e6f0ecf3d6a56cd075b29ae4"
+        },
+        {
+          "path": "acceptance/release/v1/interface-registry.yaml",
+          "blob_oid": "5f4e204f546c0cdbed6412ce3ca7a46d7d1bdbce"
+        },
+        {
+          "path": "acceptance/release/v1/sprint-board.yaml",
+          "blob_oid": "02b75a409ff1b984fc31dc2ead8aeaba3300f04f"
+        }
+      ],
+      "evidence_refs": [],
+      "evidence_bindings": [],
+      "change_reason": "",
+      "issued_at": "2026-09-04T10:53:51.8604630Z",
+      "receipt_digest": "c2455bc5d1343d92b00649de79eac46c36354645ff7bea6227dd30177f0a240e"
     }
   ],
   "deliverable_receipts": [
@@ -1754,7 +2122,116 @@
       "receipt_digest": "a8f800f702ff86c63f893ce2a74d30110761a9e49850441fc8ddb93cc4729360"
     }
   ],
-  "invalidation_receipts": [],
+  "invalidation_receipts": [
+    {
+      "receipt_id": "INVALIDATION-RECEIPT-F10753DEC4644B8395905F5D2C07A392",
+      "goal_id": "GOAL-SPRINT-1.1",
+      "transition_receipt_id": "STATE-TRANSITION-RECEIPT-F10753DEC4644B8395905F5D2C07A392",
+      "transition_receipt_digest": "7d6996f82f2827983525f65770034bbccd79a3c7c73d7854cea93e46f0b2ee8c",
+      "prior_receipt_id": "DELIVERABLE-RECEIPT-2F2D5C116E2E4F9AA4D47F6AAF7B1E8C",
+      "prior_input_digest": "89505bcab872d4a61fc34b4c3eb51d94ce54b1fd2fbb57a3e20a9486312ef257",
+      "actor": "program-governance:delivery-coordinator",
+      "idempotency_key": "f10753de-c464-4b83-9590-5f5d2c07a392",
+      "transition_payload_digest": "13ae5840aafffb438c5fe09391e128098187a03d543dac02a0af6538f81a4674",
+      "evidence_refs": [
+        "acceptance/release/v1/evidence/governance/2026-09-04-delivery-goal-migration-source-gap.json"
+      ],
+      "change_reason": "Canonical migration registry declares source revisions through 0014 but only 0001_platform_foundation.py exists; prior DELIVERABLE claim is unsupported by source migrations.",
+      "decision": "INVALIDATED",
+      "issued_at": "2026-09-04T10:51:35.0106367Z",
+      "receipt_digest": "1642e85b980441d89c6dc20449c2a3b3bf8436788e308811e7ca7fe8b60b2f70"
+    },
+    {
+      "receipt_id": "INVALIDATION-RECEIPT-667973FD097145BDADFB80EE0309CEF1",
+      "goal_id": "GOAL-SPRINT-1.2",
+      "transition_receipt_id": "STATE-TRANSITION-RECEIPT-667973FD097145BDADFB80EE0309CEF1",
+      "transition_receipt_digest": "478f7a0c0589ae56557983205556710aaaeb53b1326d0fa3cf937fa65d64e173",
+      "prior_receipt_id": "DELIVERABLE-RECEIPT-EE74FBB2612D46DFAB665219D2AE8B7E",
+      "prior_input_digest": "22423ae32c5b2ce5b297efb1e53dcec75c3855983726cec12b81c7ca8b007426",
+      "actor": "program-governance:delivery-coordinator",
+      "idempotency_key": "667973fd-0971-45bd-adfb-80ee0309cef1",
+      "transition_payload_digest": "6a8c67571ec337717dc0b20c4689e9cfd6e8c4c699c84f4d95aa40a230837793",
+      "evidence_refs": [
+        "acceptance/release/v1/evidence/governance/2026-09-04-delivery-goal-migration-source-gap.json"
+      ],
+      "change_reason": "Canonical migration registry declares source revisions through 0014 but only 0001_platform_foundation.py exists; prior DELIVERABLE claim is unsupported by source migrations.",
+      "decision": "INVALIDATED",
+      "issued_at": "2026-09-04T10:51:45.6290928Z",
+      "receipt_digest": "3923513a215be5b1628b399a03e207d74d7a7095e118f0e962861dddada29ae1"
+    },
+    {
+      "receipt_id": "INVALIDATION-RECEIPT-582CAE9C8BA44AAC98759C00401DFF04",
+      "goal_id": "GOAL-SPRINT-1.3",
+      "transition_receipt_id": "STATE-TRANSITION-RECEIPT-582CAE9C8BA44AAC98759C00401DFF04",
+      "transition_receipt_digest": "aae971bbc703b176db44bde7c0e798fb77c36048d857e43c3b8a2c0ae5e1e038",
+      "prior_receipt_id": "DELIVERABLE-RECEIPT-9F7F4B6A2A7E4F4F9F531F6A9E2F5D4E",
+      "prior_input_digest": "1837b3bc21fd5d7911905f97bd83918f3ada2068cdf74139ef607f91ff5983d1",
+      "actor": "program-governance:delivery-coordinator",
+      "idempotency_key": "582cae9c-8ba4-4aac-9875-9c00401dff04",
+      "transition_payload_digest": "2ba7ee869e746eb38b5ca2682f984b75e0d5290ab8721b67d7158010d9f7fdad",
+      "evidence_refs": [
+        "acceptance/release/v1/evidence/governance/2026-09-04-delivery-goal-migration-source-gap.json"
+      ],
+      "change_reason": "Canonical migration registry declares source revisions through 0014 but only 0001_platform_foundation.py exists; prior DELIVERABLE claim is unsupported by source migrations.",
+      "decision": "INVALIDATED",
+      "issued_at": "2026-09-04T10:51:54.9681057Z",
+      "receipt_digest": "d81b32c4fd0838625ca725c4cdd01ca6c901c7d5e6d85c9e73f54f3dc7f811c4"
+    },
+    {
+      "receipt_id": "INVALIDATION-RECEIPT-D73B7187BE0D4D96BCFE55417169A3C4",
+      "goal_id": "GOAL-SPRINT-2.1",
+      "transition_receipt_id": "STATE-TRANSITION-RECEIPT-D73B7187BE0D4D96BCFE55417169A3C4",
+      "transition_receipt_digest": "6b8050ed54027c7860793f59b3651fd66cf915340dcedfde7daf978bdf712586",
+      "prior_receipt_id": "DELIVERABLE-RECEIPT-6A830167CB6B495CA9D81457ED8B4B7B",
+      "prior_input_digest": "d89cedd9076714207c1c0d06e5a18ec6de09bacb6fafcf22a0f60ddc94e13065",
+      "actor": "program-governance:delivery-coordinator",
+      "idempotency_key": "d73b7187-be0d-4d96-bcfe-55417169a3c4",
+      "transition_payload_digest": "a177022d6fe29a4712164386465c316ec5def9a8ef884d798b12c05c43a9e33f",
+      "evidence_refs": [
+        "acceptance/release/v1/evidence/governance/2026-09-04-delivery-goal-migration-source-gap.json"
+      ],
+      "change_reason": "Canonical migration registry declares source revisions through 0014 but only 0001_platform_foundation.py exists; prior DELIVERABLE claim is unsupported by source migrations.",
+      "decision": "INVALIDATED",
+      "issued_at": "2026-09-04T10:52:03.1106936Z",
+      "receipt_digest": "660e5b8c01cd1056489b6c7feca4a97f116b2c5e0bf2470df7ccec68836bb956"
+    },
+    {
+      "receipt_id": "INVALIDATION-RECEIPT-ACAEB2BC7B864333B71B3FD17B44F6A8",
+      "goal_id": "GOAL-SPRINT-2.2",
+      "transition_receipt_id": "STATE-TRANSITION-RECEIPT-ACAEB2BC7B864333B71B3FD17B44F6A8",
+      "transition_receipt_digest": "553707bd2b537421c1f163ffde83e74e7d8acb5eb600cc020f9040058a6cb630",
+      "prior_receipt_id": "DELIVERABLE-RECEIPT-717FD218464D41E4803EA57DB8C3B4A4",
+      "prior_input_digest": "f4431a1df2bf37f4ae981f744ada1bc964da0d06743ce9457fe8f925a9739dfb",
+      "actor": "program-governance:delivery-coordinator",
+      "idempotency_key": "acaeb2bc-7b86-4333-b71b-3fd17b44f6a8",
+      "transition_payload_digest": "f3442c1de620685c5f76756bc7c80475255fcf80a657ca450a638210eaf15522",
+      "evidence_refs": [
+        "acceptance/release/v1/evidence/governance/2026-09-04-delivery-goal-migration-source-gap.json"
+      ],
+      "change_reason": "Canonical migration registry declares source revisions through 0014 but only 0001_platform_foundation.py exists; prior DELIVERABLE claim is unsupported by source migrations.",
+      "decision": "INVALIDATED",
+      "issued_at": "2026-09-04T10:52:10.0909950Z",
+      "receipt_digest": "c5f93258cb6d8ae5b733ecdecc0b7b65d787b10f16ba73c158297ad80a68182d"
+    },
+    {
+      "receipt_id": "INVALIDATION-RECEIPT-0E71595A83494412B243B025509C5EC4",
+      "goal_id": "GOAL-SPRINT-2.3",
+      "transition_receipt_id": "STATE-TRANSITION-RECEIPT-0E71595A83494412B243B025509C5EC4",
+      "transition_receipt_digest": "6ede1c5a53323f0840f260964015aba547485d1eaede0e17ca66b3ea06355bcf",
+      "prior_receipt_id": "DELIVERABLE-RECEIPT-8E041E3C84CD444893229FD0D3D3B49D",
+      "prior_input_digest": "57ad83b579c673b508fa646e249901af480268ae01fe814ce173ac1b992adadd",
+      "actor": "program-governance:delivery-coordinator",
+      "idempotency_key": "0e71595a-8349-4412-b243-b025509c5ec4",
+      "transition_payload_digest": "a014f09a39e6230137d4e9831b4171f7eb99ef8132e915378112d26fc6bea8f6",
+      "evidence_refs": [
+        "acceptance/release/v1/evidence/governance/2026-09-04-delivery-goal-migration-source-gap.json"
+      ],
+      "change_reason": "Canonical migration registry declares source revisions through 0014 but only 0001_platform_foundation.py exists; prior DELIVERABLE claim is unsupported by source migrations.",
+      "decision": "INVALIDATED",
+      "issued_at": "2026-09-04T10:52:15.8584698Z",
+      "receipt_digest": "721b09cddd2377cb9dcaa10f85f8f92b86754bb2f4c805627ef9781912eeda7c"
+    }
+  ],
   "unified_deploy_candidates": [],
   "unified_deploy_receipts": []
 }
