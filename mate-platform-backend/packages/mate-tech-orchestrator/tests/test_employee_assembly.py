@@ -948,6 +948,136 @@ def test_maintenance_preserves_ephemeral_during_handoff_gap_and_successor_lease(
             transaction.rollback()
 
 
+@pytest.mark.parametrize("replay_after_successor", [False, True])
+@pytest.mark.parametrize("preserve_unexpired_instance", [False, True])
+def test_ttl_maintenance_receipt_replays_across_resumable_handoff(
+    live_engine: Engine,
+    seeded_authority: dict[str, object],
+    replay_after_successor: bool,
+    preserve_unexpired_instance: bool,
+) -> None:
+    from mate_tech_orchestrator.employees.assembly import EmployeeAssemblyService
+    from mate_tech_orchestrator.runtime.repository import (
+        RuntimeMaintenanceRepository,
+        RuntimeRepository,
+    )
+    from mate_tech_orchestrator.runtime.service import RuntimeService
+
+    run_id = seeded_authority["run"].id
+    preserved = None
+    with live_engine.begin() as connection:
+        principal = verified_principal(connection)
+        service = EmployeeAssemblyService(connection)
+        if preserve_unexpired_instance:
+            plan = _create_plan(connection, seeded_authority)
+            preserved, _ = service.assemble(
+                plan_id=plan.id,
+                run_id=run_id,
+                idempotency_key=f"handoff-preserved-{uuid4().hex}",
+                principal=principal,
+            )
+        plan = _create_plan(
+            connection, seeded_authority, expires_delta=timedelta(seconds=2)
+        )
+        expired, _ = service.assemble(
+            plan_id=plan.id,
+            run_id=run_id,
+            idempotency_key=f"handoff-expired-{uuid4().hex}",
+            principal=principal,
+        )
+        RuntimeService(
+            RuntimeRepository(connection), principal=principal
+        ).revoke_host_session(
+            host_session_id=seeded_authority["host"].id,
+            idempotency_key=f"ttl-handoff-old-host-{uuid4().hex}",
+        )
+    with live_engine.begin() as connection:
+        connection.execute(sa.text("SELECT pg_sleep(2.1)"))
+        receipts = RuntimeMaintenanceRepository(connection).cleanup_run(run_id=run_id)
+        assert len(receipts) == 1
+        receipt = receipts[0]
+        assert receipt.employee_instance_id == expired.id
+        assert receipt.digest == _canonical_assembly_receipt_digest(receipt)
+        assert (
+            connection.execute(
+                sa.text("SELECT fact_digest FROM assembly_receipts WHERE id = :id"),
+                {"id": receipt.id},
+            ).scalar_one()
+            == receipt.digest
+        )
+
+    # Commit the cleanup before retrying: a lost response must replay persisted evidence.
+    with live_engine.begin() as connection:
+        if replay_after_successor:
+            principal = verified_principal(connection)
+            runtime = RuntimeService(RuntimeRepository(connection), principal=principal)
+            successor = runtime.open_host_session(
+                business_session_id=seeded_authority["session"].id,
+                host="hermes",
+                host_version="2026.09",
+                connector_instance_id=uuid4(),
+                ttl=timedelta(hours=1),
+                idempotency_key=f"ttl-handoff-successor-{uuid4().hex}",
+            )
+            current_epoch = connection.execute(
+                sa.text("SELECT lease_epoch FROM employee_runs WHERE id = :id"),
+                {"id": run_id},
+            ).scalar_one()
+            successor_lease = runtime.acquire_lease(
+                run_id, successor.id, current_epoch, timedelta(minutes=30)
+            )
+            assert successor_lease.epoch > seeded_authority["lease"].epoch
+
+    with live_engine.begin() as connection:
+        tables = (
+            "employee_runs",
+            "ephemeral_employee_instances",
+            "host_sessions",
+            "execution_leases",
+            "assembly_receipts",
+            "runtime_commands",
+            "runtime_outbox",
+            "audit_events",
+            "outbox_events",
+        )
+        # Full stored facts include row counts, state versions, epochs and audit evidence.
+        before = {
+            table: connection.exec_driver_sql(
+                f"SELECT to_jsonb(fact) FROM {table} fact ORDER BY to_jsonb(fact)::text"
+            )
+            .scalars()
+            .all()
+            for table in tables
+        }
+        replayed = RuntimeMaintenanceRepository(connection).cleanup_run(run_id=run_id)
+        assert [(item.id, item.digest) for item in replayed] == [
+            (receipt.id, receipt.digest)
+        ]
+        after = {
+            table: connection.exec_driver_sql(
+                f"SELECT to_jsonb(fact) FROM {table} fact ORDER BY to_jsonb(fact)::text"
+            )
+            .scalars()
+            .all()
+            for table in tables
+        }
+        assert after == before
+        instances = {item["id"]: item for item in after["ephemeral_employee_instances"]}
+        assert instances[str(expired.id)]["state"] == "CLEANED"
+        assert instances[str(expired.id)]["state_version"] == 1
+        if preserved is not None:
+            assert instances[str(preserved.id)]["state"] == "ACTIVE"
+            assert instances[str(preserved.id)]["state_version"] == 0
+            assert instances[str(preserved.id)]["revoked_at"] is None
+        if replay_after_successor:
+            hosts = {item["id"]: item for item in after["host_sessions"]}
+            assert hosts[str(successor.id)]["state"] == "ACTIVE"
+            leases = {item["id"]: item for item in after["execution_leases"]}
+            assert leases[str(successor_lease.lease_id)]["revoked_at"] is None
+            runs = {item["id"]: item for item in after["employee_runs"]}
+            assert runs[str(run_id)]["lease_epoch"] == successor_lease.epoch
+
+
 def test_approved_assembly_plan_content_cannot_be_updated(
     live_engine: Engine, seeded_authority: dict[str, object]
 ) -> None:

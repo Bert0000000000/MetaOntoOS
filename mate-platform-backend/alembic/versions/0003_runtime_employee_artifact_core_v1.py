@@ -3533,6 +3533,16 @@ def _install_security() -> None:
                    )
               INTO has_active_instance, has_expired_instance;
             IF run_scope_current AND (execution_current OR NOT has_expired_instance) THEN
+                -- Mutation eligibility does not invalidate already committed cleanup evidence.
+                RETURN QUERY
+                    SELECT to_jsonb(receipt) FROM public.assembly_receipts AS receipt
+                     WHERE receipt.tenant_id = authority.tenant_id
+                       AND receipt.run_id = requested_run_id
+                       AND receipt.receipt_kind = 'CLEANED'
+                     ORDER BY receipt.created_at, receipt.id;
+                IF FOUND THEN
+                    RETURN;
+                END IF;
                 IF has_active_instance THEN
                     RAISE EXCEPTION 'run-scoped authority remains resumable; maintenance cleanup is denied';
                 END IF;
