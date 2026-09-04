@@ -16,6 +16,7 @@ sys.path.insert(0, str(BACKEND_ROOT / "services" / "control-plane" / "src"))
 sys.path.insert(0, str(BACKEND_ROOT / "packages" / "mate-kernel" / "src"))
 
 from mate_control_plane.domain.control_plane import (  # noqa: E402
+    ALL_RESOURCE_TYPES,
     ControlPlaneRepository,
     DraftResource,
     NotFound,
@@ -162,3 +163,20 @@ def test_publish_creates_a_new_immutable_version_in_the_referenced_resource_tabl
     assert result.status == "PUBLISHED"
     assert "INSERT INTO tenant_configs" in session.statements[-1]
     assert "previous_version_id" in session.statements[-1]
+
+
+@pytest.mark.parametrize("resource_type", sorted(ALL_RESOURCE_TYPES))
+def test_every_control_plane_resource_sets_fresh_context_for_each_pooled_borrower(resource_type: str) -> None:
+    """A missing, stale, or cross-tenant tenant setting must fail closed for every resource table."""
+    session = RecordingSession([None, None])
+    repository = ControlPlaneRepository(session)
+    resource_id = uuid4()
+
+    with pytest.raises(NotFound):
+        repository.impact(ResourceRef(resource_type=resource_type, resource_id=resource_id), _actor(uuid4()))
+    with pytest.raises(NotFound):
+        repository.impact(ResourceRef(resource_type=resource_type, resource_id=resource_id), _actor(uuid4()))
+
+    set_statements = [statement for statement in session.statements if statement.startswith("SET LOCAL")]
+    assert len(set_statements) == 6
+    assert "app.current_tenant_id" not in " ".join(set_statements)

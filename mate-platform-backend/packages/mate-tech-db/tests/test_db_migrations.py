@@ -18,29 +18,39 @@ import sqlalchemy as sa
 BACKEND_ROOT = Path(__file__).resolve().parents[3]
 PROJECT_ROOT = BACKEND_ROOT.parent
 REVISION_PATH = BACKEND_ROOT / "alembic" / "versions" / "0002_control_plane_v1.py"
+ALEMBIC_ENV_PATH = BACKEND_ROOT / "alembic" / "env.py"
 CHAIN_PATH = PROJECT_ROOT / "acceptance" / "release" / "v1" / "migration-chain.yaml"
 CONTROL_PLANE_TABLES = (
     "user_profiles",
     "user_preferences",
     "preference_candidates",
+    "user_consents",
+    "projection_revocations",
     "saved_views",
+    "my_work_view_state",
     "identity_links",
     "organization_units",
+    "positions_groups",
     "dynamic_roles",
     "permission_definitions",
+    "permission_packages",
     "relationship_tuples",
     "policy_versions",
+    "role_assignments",
     "sod_rules",
     "delegation_grants",
     "service_principals",
     "access_review_campaigns",
     "tenant_domains",
+    "config_schemas",
     "tenant_configs",
     "config_releases",
     "feature_flags",
     "quotas",
     "dictionaries",
     "notification_channels",
+    "notification_templates",
+    "themes_locales",
     "retention_policies",
     "control_plane_outbox",
 )
@@ -58,6 +68,17 @@ COMMON_COLUMNS = {
     "audit_event_id",
     "outbox_event_id",
     "previous_version_id",
+}
+MAPPED_LIFECYCLE_COLUMNS = {
+    "user_consents": {"subject_id", "consent_scope", "purpose", "term", "revoked_at"},
+    "projection_revocations": {"audience", "session_key", "revocation_scope"},
+    "my_work_view_state": {"subject_id", "sort_state", "filter_state", "read_markers", "cache_cleared_at"},
+    "positions_groups": {"resource_kind", "position_group_key"},
+    "permission_packages": {"package_key"},
+    "role_assignments": {"assignment_key"},
+    "config_schemas": {"schema_key"},
+    "notification_templates": {"template_key"},
+    "themes_locales": {"resource_kind", "theme_locale_key"},
 }
 
 
@@ -122,6 +143,14 @@ def _foreign_key_targets(call: _Call) -> set[str]:
     }
 
 
+def _unique_constraint_names(call: _Call) -> set[str | None]:
+    return {
+        argument.name
+        for argument in call.args
+        if isinstance(argument, sa.UniqueConstraint)
+    }
+
+
 def _sql(trace: _Recorder) -> str:
     return " ".join(str(call.args[0]) for call in trace.calls if call.name == "execute").lower()
 
@@ -133,6 +162,24 @@ def test_upgrade_registers_exactly_the_twenty_three_control_plane_tables_with_sh
     assert trace.create_table_names == set(CONTROL_PLANE_TABLES)
     for table_name in CONTROL_PLANE_TABLES:
         assert COMMON_COLUMNS <= _columns(trace.table(table_name))
+        constraints = _unique_constraint_names(trace.table(table_name))
+        assert f"{table_name}_tenant_id_uq" in constraints
+        assert f"{table_name}_natural_version_uq" in constraints
+        assert f"{table_name}.id" in _foreign_key_targets(trace.table(table_name))
+
+
+def test_upgrade_registers_every_corrected_lifecycle_mapping_without_employee_runtime_state() -> None:
+    """Missing a corrected control-plane object, or storing employee/runtime state here, breaks ownership."""
+    trace = _trace("upgrade")
+    source = REVISION_PATH.read_text(encoding="utf-8")
+
+    for table_name, required_columns in MAPPED_LIFECYCLE_COLUMNS.items():
+        assert required_columns <= _columns(trace.table(table_name))
+    assert "advance_control_plane_projection_watermark" in source
+    assert "employee_assignments" not in trace.create_table_names
+    assert "runs" not in trace.create_table_names
+    assert "leases" not in trace.create_table_names
+    assert "artifacts" not in trace.create_table_names
 
 
 def test_upgrade_binds_human_identity_rows_and_tenant_domains_to_foundation_roots() -> None:
@@ -162,6 +209,28 @@ def test_upgrade_enables_rls_with_only_the_canonical_tenant_guc_and_appends_fact
     assert "reject_published_control_plane_mutation" in sql
 
 
+def test_control_plane_outbox_is_an_immutable_reference_to_foundation_outbox_without_delivery_state() -> None:
+    """Adding a payload or dispatch state here would create a competing event authority."""
+    call = _trace("upgrade").table("control_plane_outbox")
+    columns = _columns(call)
+    source = REVISION_PATH.read_text(encoding="utf-8")
+
+    assert "outbox_events.outbox_event_id" in _foreign_key_targets(call)
+    assert {"resource_id", "version", "outbox_event_id"} <= columns
+    assert {"payload", "dispatcher_status", "retry_count", "replay_state"}.isdisjoint(columns)
+    assert "control_plane_outbox (" in source
+    assert "'REFERENCED'" in source
+    assert "'PENDING'" not in source
+
+
+def test_alembic_environment_uses_disposable_connections_and_one_transaction_per_migration() -> None:
+    """Reusing an Alembic connection or merging migration transactions risks leaking database context."""
+    source = ALEMBIC_ENV_PATH.read_text(encoding="utf-8")
+
+    assert "poolclass=pool.NullPool" in source
+    assert "transaction_per_migration=True" in source
+
+
 def test_downgrade_removes_only_control_plane_objects_and_preserves_platform_foundation() -> None:
     """A broad downgrade could destroy the tenant root or foundation audit history."""
     trace = _trace("downgrade")
@@ -172,6 +241,15 @@ def test_downgrade_removes_only_control_plane_objects_and_preserves_platform_fou
     assert "drop table if exists platform_tenants" not in sql
     assert "drop table if exists audit_events" not in sql
     assert "drop table if exists outbox_events" not in sql
+
+
+def test_downgrade_removes_special_triggers_before_dropping_their_tables() -> None:
+    """Dropping the table first would make PostgreSQL reject the later trigger cleanup statement."""
+    trace = _trace("downgrade")
+    rendered = [str(call.args[0]).lower() if call.args else "" for call in trace.calls]
+
+    assert rendered.index("drop trigger if exists control_plane_outbox_immutable_reference on control_plane_outbox;") < rendered.index("control_plane_outbox")
+    assert rendered.index("drop trigger if exists projection_revocations_advance_watermark on projection_revocations;") < rendered.index("projection_revocations")
 
 
 def test_migration_chain_claims_all_and_only_the_control_plane_tables() -> None:

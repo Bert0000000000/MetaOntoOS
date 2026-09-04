@@ -21,24 +21,33 @@ CONTROL_PLANE_TABLES = (
     "user_profiles",
     "user_preferences",
     "preference_candidates",
+    "user_consents",
+    "projection_revocations",
     "saved_views",
+    "my_work_view_state",
     "identity_links",
     "organization_units",
+    "positions_groups",
     "dynamic_roles",
     "permission_definitions",
+    "permission_packages",
     "relationship_tuples",
     "policy_versions",
+    "role_assignments",
     "sod_rules",
     "delegation_grants",
     "service_principals",
     "access_review_campaigns",
     "tenant_domains",
+    "config_schemas",
     "tenant_configs",
     "config_releases",
     "feature_flags",
     "quotas",
     "dictionaries",
     "notification_channels",
+    "notification_templates",
+    "themes_locales",
     "retention_policies",
     "control_plane_outbox",
 )
@@ -48,26 +57,40 @@ _NATURAL_KEYS: dict[str, tuple[tuple[str, str], ...]] = {
     "user_profiles": (("subject_id", "uuid"), ("profile_key", "text")),
     "user_preferences": (("subject_id", "uuid"), ("preference_key", "text")),
     "preference_candidates": (("subject_id", "uuid"), ("candidate_key", "text")),
+    "user_consents": (("subject_id", "uuid"), ("consent_scope", "text"), ("purpose", "text"), ("term", "text")),
+    "projection_revocations": (("audience", "text"), ("session_key", "text"), ("revocation_scope", "text")),
     "saved_views": (("owner_subject_id", "uuid"), ("view_key", "text")),
+    "my_work_view_state": (("subject_id", "uuid"), ("view_key", "text")),
     "identity_links": (("subject_id", "uuid"), ("identity_provider", "text"), ("external_subject", "text")),
     "organization_units": (("org_unit_code", "text"),),
+    "positions_groups": (("resource_kind", "text"), ("position_group_key", "text")),
     "dynamic_roles": (("role_code", "text"),),
     "permission_definitions": (("permission_code", "text"),),
+    "permission_packages": (("package_key", "text"),),
     "relationship_tuples": (("tuple_key", "text"),),
     "policy_versions": (("policy_key", "text"),),
+    "role_assignments": (("assignment_key", "text"),),
     "sod_rules": (("rule_key", "text"),),
     "delegation_grants": (("grant_key", "text"),),
     "service_principals": (("client_key", "text"),),
     "access_review_campaigns": (("campaign_key", "text"),),
     "tenant_domains": (("domain_name", "text"),),
+    "config_schemas": (("schema_key", "text"),),
     "tenant_configs": (("config_key", "text"),),
     "config_releases": (("release_key", "text"),),
     "feature_flags": (("flag_key", "text"),),
     "quotas": (("quota_key", "text"),),
     "dictionaries": (("dictionary_key", "text"),),
     "notification_channels": (("channel_key", "text"),),
+    "notification_templates": (("template_key", "text"),),
+    "themes_locales": (("resource_kind", "text"), ("theme_locale_key", "text")),
     "retention_policies": (("policy_key", "text"),),
     "control_plane_outbox": (("event_key", "text"),),
+}
+
+_EXTRA_COLUMNS: dict[str, tuple[tuple[str, str], ...]] = {
+    "user_consents": (("revoked_at", "timestamp"),),
+    "my_work_view_state": (("sort_state", "json"), ("filter_state", "json"), ("read_markers", "json"), ("cache_cleared_at", "timestamp")),
 }
 
 
@@ -75,8 +98,8 @@ def _uuid_column(name: str, *, nullable: bool = False) -> sa.Column[object]:
     return sa.Column(name, postgresql.UUID(as_uuid=True), nullable=nullable)
 
 
-def _common_columns() -> list[sa.Column[object]]:
-    return [
+def _common_columns(table_name: str) -> list[sa.Column[object]]:
+    columns = [
         _uuid_column("tenant_id"),
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True, server_default=sa.text("gen_random_uuid()")),
         _uuid_column("resource_id"),
@@ -91,13 +114,19 @@ def _common_columns() -> list[sa.Column[object]]:
         _uuid_column("outbox_event_id", nullable=True),
         _uuid_column("previous_version_id", nullable=True),
         sa.Column("natural_key", sa.Text(), nullable=False),
-        sa.Column("payload", postgresql.JSONB(astext_type=sa.Text()), nullable=False, server_default=sa.text("'{}'::jsonb")),
     ]
+    if table_name != "control_plane_outbox":
+        columns.append(sa.Column("payload", postgresql.JSONB(astext_type=sa.Text()), nullable=False, server_default=sa.text("'{}'::jsonb")))
+    return columns
 
 
 def _natural_column(name: str, kind: str) -> sa.Column[object]:
     if kind == "uuid":
         return _uuid_column(name)
+    if kind == "json":
+        return sa.Column(name, postgresql.JSONB(astext_type=sa.Text()), nullable=False, server_default=sa.text("'{}'::jsonb"))
+    if kind == "timestamp":
+        return sa.Column(name, sa.DateTime(timezone=True), nullable=True)
     return sa.Column(name, sa.Text(), nullable=False)
 
 
@@ -111,8 +140,9 @@ def _create_versioned_table(table_name: str) -> None:
         )
     op.create_table(
         table_name,
-        *_common_columns(),
+        *_common_columns(table_name),
         *[_natural_column(name, kind) for name, kind in natural_keys],
+        *[_natural_column(name, kind) for name, kind in _EXTRA_COLUMNS.get(table_name, ())],
         sa.ForeignKeyConstraint(["tenant_id"], ["platform_tenants.tenant_id"], ondelete="RESTRICT"),
         sa.ForeignKeyConstraint(["audit_event_id"], ["audit_events.audit_event_id"], ondelete="RESTRICT"),
         sa.ForeignKeyConstraint(["outbox_event_id"], ["outbox_events.outbox_event_id"], ondelete="RESTRICT"),
@@ -127,7 +157,7 @@ def _create_versioned_table(table_name: str) -> None:
         sa.UniqueConstraint("tenant_id", *natural_names, "version", name=f"{table_name}_natural_version_uq"),
         sa.CheckConstraint("version > 0", name=f"{table_name}_version_positive"),
         sa.CheckConstraint(
-            "status IN ('DRAFT', 'PUBLISHED', 'RETIRED', 'REVOKED', 'ARCHIVED', 'PENDING')",
+            "status = 'REFERENCED'" if table_name == "control_plane_outbox" else "status IN ('DRAFT', 'PUBLISHED', 'RETIRED', 'REVOKED', 'ARCHIVED')",
             name=f"{table_name}_status_valid",
         ),
         sa.CheckConstraint("digest ~ '^[a-f0-9]{64}$'", name=f"{table_name}_digest_sha256"),
@@ -152,6 +182,20 @@ def upgrade() -> None:
             ) THEN
                 RAISE EXCEPTION 'control-plane identity rows require a human platform_subject';
             END IF;
+            RETURN NEW;
+        END;
+        $$ LANGUAGE plpgsql;
+        """
+    )
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION advance_control_plane_projection_watermark()
+        RETURNS trigger AS $$
+        BEGIN
+            INSERT INTO policy_watermarks (tenant_id, policy_key, watermark_value)
+            VALUES (NEW.tenant_id, 'control_plane.projection_revocations', 1)
+            ON CONFLICT (tenant_id, policy_key)
+            DO UPDATE SET watermark_value = policy_watermarks.watermark_value + 1;
             RETURN NEW;
         END;
         $$ LANGUAGE plpgsql;
@@ -211,13 +255,12 @@ def upgrade() -> None:
 
             INSERT INTO control_plane_outbox (
                 tenant_id, resource_id, version, status, created_by, updated_by, digest,
-                audit_event_id, outbox_event_id, payload, event_key
+                audit_event_id, outbox_event_id, event_key
             ) VALUES (
-                NEW.tenant_id, NEW.resource_id, NEW.version, 'PENDING',
+                NEW.tenant_id, NEW.resource_id, NEW.version, 'REFERENCED',
                 current_setting('app.principal_id', true)::uuid,
                 current_setting('app.principal_id', true)::uuid,
                 NEW.digest, recorded_audit_id, recorded_outbox_id,
-                jsonb_build_object('correlation_id', current_setting('app.correlation_id', true)),
                 TG_TABLE_NAME || ':' || NEW.id::text
             );
             RETURN NEW;
@@ -243,6 +286,31 @@ def upgrade() -> None:
             """
         )
 
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION reject_control_plane_outbox_mutation()
+        RETURNS trigger AS $$
+        BEGIN
+            RAISE EXCEPTION 'control_plane_outbox rows are immutable references';
+        END;
+        $$ LANGUAGE plpgsql;
+        """
+    )
+    op.execute(
+        """
+        CREATE TRIGGER control_plane_outbox_immutable_reference
+        BEFORE UPDATE OR DELETE ON control_plane_outbox
+        FOR EACH ROW EXECUTE FUNCTION reject_control_plane_outbox_mutation();
+        """
+    )
+    op.execute(
+        """
+        CREATE TRIGGER projection_revocations_advance_watermark
+        AFTER INSERT OR UPDATE ON projection_revocations
+        FOR EACH ROW EXECUTE FUNCTION advance_control_plane_projection_watermark();
+        """
+    )
+
     for table_name in CONTROL_PLANE_TABLES:
         if table_name != "control_plane_outbox":
             op.execute(
@@ -256,6 +324,8 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     """Drop only this revision's tables, policies, triggers, and functions."""
+    op.execute("DROP TRIGGER IF EXISTS projection_revocations_advance_watermark ON projection_revocations;")
+    op.execute("DROP TRIGGER IF EXISTS control_plane_outbox_immutable_reference ON control_plane_outbox;")
     for table_name in reversed(CONTROL_PLANE_TABLES):
         op.execute(f"DROP TRIGGER IF EXISTS {table_name}_append_change ON {table_name};")
         op.execute(f"DROP TRIGGER IF EXISTS {table_name}_published_guard ON {table_name};")
@@ -265,5 +335,7 @@ def downgrade() -> None:
         op.execute(f"ALTER TABLE {table_name} DISABLE ROW LEVEL SECURITY;")
         op.drop_table(table_name)
     op.execute("DROP FUNCTION IF EXISTS append_control_plane_change();")
+    op.execute("DROP FUNCTION IF EXISTS reject_control_plane_outbox_mutation();")
+    op.execute("DROP FUNCTION IF EXISTS advance_control_plane_projection_watermark();")
     op.execute("DROP FUNCTION IF EXISTS reject_published_control_plane_mutation();")
     op.execute("DROP FUNCTION IF EXISTS require_control_plane_human_subject();")

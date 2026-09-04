@@ -13,12 +13,13 @@ import sqlalchemy as sa
 from mate_kernel.control_plane.contracts import LifecycleCommand
 
 
-RESOURCE_TABLES = frozenset({
+ALL_RESOURCE_TYPES = frozenset({
     "user_profiles", "user_preferences", "preference_candidates", "saved_views", "identity_links",
-    "organization_units", "dynamic_roles", "permission_definitions", "relationship_tuples", "policy_versions",
-    "sod_rules", "delegation_grants", "service_principals", "access_review_campaigns", "tenant_domains",
-    "tenant_configs", "config_releases", "feature_flags", "quotas", "dictionaries", "notification_channels",
-    "retention_policies",
+    "user_consents", "projection_revocations", "my_work_view_state", "organization_units", "positions_groups",
+    "dynamic_roles", "permission_definitions", "permission_packages", "relationship_tuples", "policy_versions",
+    "role_assignments", "sod_rules", "delegation_grants", "service_principals", "access_review_campaigns",
+    "tenant_domains", "config_schemas", "tenant_configs", "config_releases", "feature_flags", "quotas",
+    "dictionaries", "notification_channels", "notification_templates", "themes_locales", "retention_policies",
 })
 
 
@@ -94,7 +95,7 @@ class ControlPlaneRepository:
 
     @staticmethod
     def _table(resource_type: str) -> str:
-        if resource_type not in RESOURCE_TABLES:
+        if resource_type not in ALL_RESOURCE_TYPES:
             raise ValueError("unsupported control-plane resource type")
         return resource_type
 
@@ -131,7 +132,7 @@ class ControlPlaneRepository:
             f"SELECT '{table}' AS resource_type, id, tenant_id, resource_id, version, status, digest, natural_key "
             f"FROM {table} WHERE tenant_id = :tenant_id AND resource_id = :resource_id "
             "AND version = :expected_version"
-            for table in sorted(RESOURCE_TABLES)
+            for table in sorted(ALL_RESOURCE_TYPES)
         )
         result = self._session.execute(
             sa.text(f"SELECT * FROM ({candidates}) AS visible_resources LIMIT 1"),
