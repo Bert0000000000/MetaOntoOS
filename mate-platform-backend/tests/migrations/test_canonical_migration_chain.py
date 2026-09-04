@@ -119,6 +119,26 @@ def test_validator_accepts_a_fully_source_backed_chain(tmp_path: Path) -> None:
     assert result.stdout.strip() == "MIGRATION_CHAIN_VALID"
 
 
+def test_validator_rejects_a_missing_tail_source_from_an_otherwise_complete_chain(
+    tmp_path: Path,
+) -> None:
+    """The final non-foundation source is required even when every earlier source exists."""
+    chain_path, chain = copy_chain_fixture(tmp_path)
+    fixture_root = tmp_path / "project"
+    write_revision_sources(fixture_root, chain)
+    (
+        fixture_root
+        / "mate-platform-backend"
+        / "alembic"
+        / "versions"
+        / "0014_deployment_operations_v1.py"
+    ).unlink()
+    assert_failure(
+        run_validator(chain_path, fixture_root),
+        "MIGRATION_CHAIN_REVISION_SOURCE_MISSING",
+    )
+
+
 def test_validator_rejects_non_foundation_source_metadata_mismatch(tmp_path: Path) -> None:
     """Each non-foundation source must link to its registry predecessor exactly."""
     chain_path, chain = copy_chain_fixture(tmp_path)
@@ -138,6 +158,37 @@ def test_validator_rejects_non_foundation_source_metadata_mismatch(tmp_path: Pat
     assert_failure(
         run_validator(chain_path, fixture_root),
         "MIGRATION_CHAIN_REVISION_SOURCE_MISMATCH",
+    )
+
+
+def test_validator_prioritizes_a_later_missing_source_over_earlier_metadata_mismatch(
+    tmp_path: Path,
+) -> None:
+    """Source presence is reported before metadata drift across the entire registry."""
+    chain_path, chain = copy_chain_fixture(tmp_path)
+    fixture_root = tmp_path / "project"
+    write_revision_sources(fixture_root, chain)
+    early_source = (
+        fixture_root
+        / "mate-platform-backend"
+        / "alembic"
+        / "versions"
+        / "0002_control_plane_v1.py"
+    )
+    early_source.write_text(
+        'revision = "0002_control_plane_v1"\ndown_revision = "base"\n',
+        encoding="utf-8",
+    )
+    (
+        fixture_root
+        / "mate-platform-backend"
+        / "alembic"
+        / "versions"
+        / "0014_deployment_operations_v1.py"
+    ).unlink()
+    assert_failure(
+        run_validator(chain_path, fixture_root),
+        "MIGRATION_CHAIN_REVISION_SOURCE_MISSING",
     )
 
 

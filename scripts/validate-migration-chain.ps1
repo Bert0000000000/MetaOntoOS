@@ -157,6 +157,10 @@ function Validate-MigrationChain {
         if (-not (Test-Path -LiteralPath $revisionSource -PathType Leaf)) {
             return Get-FailureCode "MIGRATION_CHAIN_REVISION_SOURCE_MISSING"
         }
+    }
+
+    foreach ($migration in $migrations) {
+        $revisionSource = Join-Path $ProjectRoot "mate-platform-backend/alembic/versions/$($migration.revision).py"
         $sourceDownRevision = Get-RevisionAssignment -Source $revisionSource -Name "down_revision"
         $sourceSemanticDownRevision = if ($migration.down_revision -eq "base") {
             if ($sourceDownRevision -eq $alembicBaseMarker) { "base" } else { $null }
