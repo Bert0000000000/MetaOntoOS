@@ -68,20 +68,20 @@ _NATURAL_KEYS: dict[str, tuple[tuple[str, str], ...]] = {
     "permission_definitions": (("permission_code", "text"),),
     "permission_packages": (("package_key", "text"),),
     "relationship_tuples": (("tuple_key", "text"),),
-    "policy_versions": (("policy_key", "text"),),
+    "policy_versions": (("resource_kind", "text"), ("policy_key", "text")),
     "role_assignments": (("assignment_key", "text"),),
     "sod_rules": (("rule_key", "text"),),
     "delegation_grants": (("grant_key", "text"),),
     "service_principals": (("client_key", "text"),),
     "access_review_campaigns": (("campaign_key", "text"),),
-    "tenant_domains": (("domain_name", "text"),),
+    "tenant_domains": (("resource_kind", "text"), ("domain_name", "text")),
     "config_schemas": (("schema_key", "text"),),
     "tenant_configs": (("config_key", "text"),),
     "config_releases": (("release_key", "text"),),
     "feature_flags": (("flag_key", "text"),),
-    "quotas": (("quota_key", "text"),),
-    "dictionaries": (("dictionary_key", "text"),),
-    "notification_channels": (("channel_key", "text"),),
+    "quotas": (("resource_kind", "text"), ("quota_key", "text")),
+    "dictionaries": (("resource_kind", "text"), ("dictionary_key", "text")),
+    "notification_channels": (("resource_kind", "text"), ("channel_key", "text")),
     "notification_templates": (("template_key", "text"),),
     "themes_locales": (("resource_kind", "text"), ("theme_locale_key", "text")),
     "retention_policies": (("policy_key", "text"),),
@@ -113,6 +113,7 @@ def _common_columns(table_name: str) -> list[sa.Column[object]]:
         _uuid_column("audit_event_id", nullable=True),
         _uuid_column("outbox_event_id", nullable=True),
         _uuid_column("previous_version_id", nullable=True),
+        sa.Column("idempotency_key", sa.Text(), nullable=False),
         sa.Column("natural_key", sa.Text(), nullable=False),
     ]
     if table_name != "control_plane_outbox":
@@ -153,6 +154,7 @@ def _create_versioned_table(table_name: str) -> None:
         ),
         *human_subject_constraint,
         sa.UniqueConstraint("tenant_id", "id", name=f"{table_name}_tenant_id_uq"),
+        sa.UniqueConstraint("tenant_id", "idempotency_key", name=f"{table_name}_tenant_idempotency_uq"),
         sa.UniqueConstraint("tenant_id", "resource_id", "version", name=f"{table_name}_resource_version_uq"),
         sa.UniqueConstraint("tenant_id", *natural_names, "version", name=f"{table_name}_natural_version_uq"),
         sa.CheckConstraint("version > 0", name=f"{table_name}_version_positive"),
@@ -196,6 +198,31 @@ def upgrade() -> None:
             VALUES (NEW.tenant_id, 'control_plane.projection_revocations', 1)
             ON CONFLICT (tenant_id, policy_key)
             DO UPDATE SET watermark_value = policy_watermarks.watermark_value + 1;
+            RETURN NEW;
+        END;
+        $$ LANGUAGE plpgsql;
+        """
+    )
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION require_control_plane_enabled_subject()
+        RETURNS trigger AS $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM platform_subjects
+                WHERE subject_id = NEW.created_by
+                  AND tenant_id = NEW.tenant_id
+                  AND is_enabled = true
+                  AND subject_type IN ('human', 'system')
+            ) OR NOT EXISTS (
+                SELECT 1 FROM platform_subjects
+                WHERE subject_id = NEW.updated_by
+                  AND tenant_id = NEW.tenant_id
+                  AND is_enabled = true
+                  AND subject_type IN ('human', 'system')
+            ) THEN
+                RAISE EXCEPTION 'control-plane writers must be enabled tenant subjects';
+            END IF;
             RETURN NEW;
         END;
         $$ LANGUAGE plpgsql;
@@ -255,12 +282,13 @@ def upgrade() -> None:
 
             INSERT INTO control_plane_outbox (
                 tenant_id, resource_id, version, status, created_by, updated_by, digest,
-                audit_event_id, outbox_event_id, event_key
+                audit_event_id, outbox_event_id, event_key, idempotency_key
             ) VALUES (
                 NEW.tenant_id, NEW.resource_id, NEW.version, 'REFERENCED',
                 current_setting('app.principal_id', true)::uuid,
                 current_setting('app.principal_id', true)::uuid,
                 NEW.digest, recorded_audit_id, recorded_outbox_id,
+                TG_TABLE_NAME || ':' || NEW.id::text,
                 TG_TABLE_NAME || ':' || NEW.id::text
             );
             RETURN NEW;
@@ -271,6 +299,7 @@ def upgrade() -> None:
 
     for table_name in CONTROL_PLANE_TABLES:
         op.execute(f"ALTER TABLE {table_name} ENABLE ROW LEVEL SECURITY;")
+        op.execute(f"ALTER TABLE {table_name} FORCE ROW LEVEL SECURITY;")
         op.execute(
             f"""
             CREATE POLICY {table_name}_tenant_isolation ON {table_name}
@@ -283,6 +312,13 @@ def upgrade() -> None:
             CREATE TRIGGER {table_name}_published_guard
             BEFORE UPDATE OR DELETE ON {table_name}
             FOR EACH ROW EXECUTE FUNCTION reject_published_control_plane_mutation();
+            """
+        )
+        op.execute(
+            f"""
+            CREATE TRIGGER {table_name}_enabled_subject_guard
+            BEFORE INSERT OR UPDATE ON {table_name}
+            FOR EACH ROW EXECUTE FUNCTION require_control_plane_enabled_subject();
             """
         )
 
@@ -329,12 +365,14 @@ def downgrade() -> None:
     for table_name in reversed(CONTROL_PLANE_TABLES):
         op.execute(f"DROP TRIGGER IF EXISTS {table_name}_append_change ON {table_name};")
         op.execute(f"DROP TRIGGER IF EXISTS {table_name}_published_guard ON {table_name};")
+        op.execute(f"DROP TRIGGER IF EXISTS {table_name}_enabled_subject_guard ON {table_name};")
         if table_name in {"user_profiles", "identity_links"}:
             op.execute(f"DROP TRIGGER IF EXISTS {table_name}_human_subject_guard ON {table_name};")
         op.execute(f"DROP POLICY IF EXISTS {table_name}_tenant_isolation ON {table_name};")
         op.execute(f"ALTER TABLE {table_name} DISABLE ROW LEVEL SECURITY;")
         op.drop_table(table_name)
     op.execute("DROP FUNCTION IF EXISTS append_control_plane_change();")
+    op.execute("DROP FUNCTION IF EXISTS require_control_plane_enabled_subject();")
     op.execute("DROP FUNCTION IF EXISTS reject_control_plane_outbox_mutation();")
     op.execute("DROP FUNCTION IF EXISTS advance_control_plane_projection_watermark();")
     op.execute("DROP FUNCTION IF EXISTS reject_published_control_plane_mutation();")

@@ -109,3 +109,17 @@ Only Task 2 migration, repository, test, Alembic environment, and migration owne
 `scripts/validate-migration-chain.ps1` still reports `MIGRATION_CHAIN_REVISION_SOURCE_MISSING` because later registry sources (`0003+`) are absent. This task verified the local `0001 -> 0002` Alembic chain and did not modify later revisions outside scope.
 
 Docker and `METAPLATFORM_TEST_DATABASE_URL` were unavailable. There is **no live PostgreSQL RLS, pooled-connection, downgrade/rollback, recovery, deployment, or Feature Done evidence**; all proof here is static source/migration contract evidence.
+
+## Review round 1 (in progress)
+
+RED evidence added for forced RLS, enabled tenant-subject guards, durable idempotency columns, corrected combined-object discriminators, and Outbox trigger/schema agreement:
+
+```powershell
+mate-platform-backend\.venv\Scripts\python.exe -m pytest mate-platform-backend/packages/mate-tech-db/tests/test_db_migrations.py::test_upgrade_forces_rls_binds_enabled_subjects_and_persists_idempotency -q
+```
+
+It failed because the migration did not force RLS, persist idempotency, or install an enabled-subject guard. A discriminator test then failed because `tenant_domains` lacked `resource_kind`.
+
+The amended static verification currently reports `45 passed in 0.49s` for the focused Task 2 suite. Docker was rechecked with `docker version`; it failed to connect because `//./pipe/dockerDesktopLinuxEngine` does not exist. The disposable PostgreSQL integration suite therefore remains blocked and no live result is claimed.
+
+This round is not complete: trusted server-derived authentication, durable replay outcome, typed per-resource write mappings, action-bound next-draft lifecycle, and real PostgreSQL integration evidence remain required before Task 2 can pass re-review.

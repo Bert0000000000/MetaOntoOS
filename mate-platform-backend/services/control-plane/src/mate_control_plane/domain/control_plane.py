@@ -57,6 +57,7 @@ class DraftResource:
     resource_id: UUID
     natural_key: str
     payload: Mapping[str, object]
+    idempotency_key: str
 
 
 @dataclass(frozen=True)
@@ -149,12 +150,12 @@ class ControlPlaneRepository:
         digest = _digest({"resource_id": str(resource.resource_id), "natural_key": resource.natural_key, "payload": resource.payload})
         row = self._session.execute(
             sa.text(
-                f"INSERT INTO {table} (id, tenant_id, resource_id, version, status, created_by, updated_by, digest, natural_key, payload) "
-                "VALUES (:id, :tenant_id, :resource_id, 1, 'DRAFT', :principal_id, :principal_id, :digest, :natural_key, CAST(:payload AS jsonb)) "
+                f"INSERT INTO {table} (id, tenant_id, resource_id, version, status, created_by, updated_by, digest, natural_key, payload, idempotency_key) "
+                "VALUES (:id, :tenant_id, :resource_id, 1, 'DRAFT', :principal_id, :principal_id, :digest, :natural_key, CAST(:payload AS jsonb), :idempotency_key) "
                 "RETURNING id, tenant_id, resource_id, version, status, digest, natural_key"
             ),
             {"id": version_id, "tenant_id": actor.tenant_id, "resource_id": resource.resource_id, "principal_id": actor.principal_id,
-             "digest": digest, "natural_key": resource.natural_key, "payload": json.dumps(resource.payload, sort_keys=True)},
+             "digest": digest, "natural_key": resource.natural_key, "payload": json.dumps(resource.payload, sort_keys=True), "idempotency_key": resource.idempotency_key},
         ).mappings().one_or_none()
         if row is None:
             raise NotFound("resource draft was not written in the current tenant")

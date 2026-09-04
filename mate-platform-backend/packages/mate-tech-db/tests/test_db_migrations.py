@@ -79,6 +79,11 @@ MAPPED_LIFECYCLE_COLUMNS = {
     "config_schemas": {"schema_key"},
     "notification_templates": {"template_key"},
     "themes_locales": {"resource_kind", "theme_locale_key"},
+    "tenant_domains": {"resource_kind", "domain_name"},
+    "quotas": {"resource_kind", "quota_key"},
+    "dictionaries": {"resource_kind", "dictionary_key"},
+    "notification_channels": {"resource_kind", "channel_key"},
+    "policy_versions": {"resource_kind", "policy_key"},
 }
 
 
@@ -155,7 +160,7 @@ def _sql(trace: _Recorder) -> str:
     return " ".join(str(call.args[0]) for call in trace.calls if call.name == "execute").lower()
 
 
-def test_upgrade_registers_exactly_the_twenty_three_control_plane_tables_with_shared_version_columns() -> None:
+def test_upgrade_registers_exactly_the_thirty_two_control_plane_tables_with_shared_version_columns() -> None:
     """Missing a lifecycle table or its tenant/version/audit fields loses storage authority."""
     trace = _trace("upgrade")
 
@@ -166,6 +171,20 @@ def test_upgrade_registers_exactly_the_twenty_three_control_plane_tables_with_sh
         assert f"{table_name}_tenant_id_uq" in constraints
         assert f"{table_name}_natural_version_uq" in constraints
         assert f"{table_name}.id" in _foreign_key_targets(trace.table(table_name))
+
+
+def test_upgrade_forces_rls_binds_enabled_subjects_and_persists_idempotency() -> None:
+    """A bypassable policy, unbound writer, or retry without an outcome record is unsafe."""
+    trace = _trace("upgrade")
+    sql = _sql(trace)
+
+    for table_name in CONTROL_PLANE_TABLES:
+        assert f"alter table {table_name} force row level security" in sql
+        assert "idempotency_key" in _columns(trace.table(table_name))
+        assert f"{table_name}_tenant_idempotency_uq" in _unique_constraint_names(trace.table(table_name))
+    assert "require_control_plane_enabled_subject" in sql
+    assert "is_enabled = true" in sql
+    assert "subject_type in ('human', 'system')" in sql
 
 
 def test_upgrade_registers_every_corrected_lifecycle_mapping_without_employee_runtime_state() -> None:

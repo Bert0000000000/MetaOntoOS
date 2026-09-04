@@ -82,6 +82,7 @@ def test_create_draft_sets_only_canonical_transaction_context_before_its_tenant_
             resource_id=resource_id,
             natural_key="approver",
             payload={"name": "approver"},
+            idempotency_key="draft-role-1",
         ),
         actor,
     )
