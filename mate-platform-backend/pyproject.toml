@@ -25,11 +25,19 @@ packages = [
     "mate_kernel.artifact",
     "mate_kernel.control_plane",
     "mate_kernel.runtime",
+    "mate_platform",
+    "mate_platform.employee_control",
+    "mate_tech_orchestrator",
+    "mate_tech_orchestrator.employees",
+    "mate_tech_orchestrator.repositories",
+    "mate_tech_orchestrator.runtime",
 ]
 
 [tool.setuptools.package-dir]
 mate_tech_db = "packages/mate-tech-db/src/mate_tech_db"
 mate_kernel = "packages/mate-kernel/src/mate_kernel"
+mate_platform = "packages/mate-platform/src/mate_platform"
+mate_tech_orchestrator = "packages/mate-tech-orchestrator/src/mate_tech_orchestrator"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

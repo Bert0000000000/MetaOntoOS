@@ -1,0 +1,417 @@
+from __future__ import annotations
+
+import hmac
+import json
+import os
+import sys
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from uuid import UUID, uuid4
+
+import pytest
+import sqlalchemy as sa
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import Engine, create_engine
+from sqlalchemy.engine import make_url
+
+BACKEND_ROOT = Path(__file__).resolve().parents[3]
+PROJECT_ROOT = BACKEND_ROOT.parent
+ORCHESTRATOR_SRC = BACKEND_ROOT / "packages" / "mate-tech-orchestrator" / "src"
+PLATFORM_SRC = BACKEND_ROOT / "packages" / "mate-platform" / "src"
+KERNEL_SRC = BACKEND_ROOT / "packages" / "mate-kernel" / "src"
+for source_root in (ORCHESTRATOR_SRC, PLATFORM_SRC, KERNEL_SRC):
+    sys.path.insert(0, str(source_root))
+
+
+TENANT_A = UUID("10000000-0000-0000-0000-000000000001")
+HUMAN_A = UUID("10000000-0000-0000-0000-000000000002")
+EMPLOYEE_A = UUID("10000000-0000-0000-0000-000000000003")
+TENANT_B = UUID("20000000-0000-0000-0000-000000000001")
+HUMAN_B = UUID("20000000-0000-0000-0000-000000000002")
+EMPLOYEE_B = UUID("20000000-0000-0000-0000-000000000003")
+DISABLED_HUMAN_A = UUID("10000000-0000-0000-0000-000000000004")
+AUTH_ISSUER = "https://auth.metaplatform.test"
+AUTH_AUDIENCE = "metaplatform-runtime"
+AUTH_KEY = b"runtime-task-2-verification-key!!"
+DIGESTS = {
+    "authorization": "1" * 64,
+    "assignment": "2" * 64,
+    "ontology": "3" * 64,
+    "model": "4" * 64,
+    "knowledge": "5" * 64,
+    "memory": "6" * 64,
+    "catalog": "7" * 64,
+    "configuration": "8" * 64,
+    "package": "9" * 64,
+    "approval": "a" * 64,
+}
+
+
+def _alembic_config(database_url: str) -> Config:
+    config = Config(str(BACKEND_ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(BACKEND_ROOT / "alembic"))
+    config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
+    config.set_main_option("path_separator", "os")
+    return config
+
+
+def _provision_roles(engine: Engine) -> None:
+    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+        connection.exec_driver_sql(
+            """
+            DO $$
+            BEGIN
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'metaplatform_control_plane_app') THEN
+                    CREATE ROLE metaplatform_control_plane_app
+                        NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+                END IF;
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'metaplatform_runtime_app') THEN
+                    CREATE ROLE metaplatform_runtime_app
+                        NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+                END IF;
+            END;
+            $$;
+            """
+        )
+
+
+def _seed_foundation(engine: Engine) -> None:
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text(
+                """
+                INSERT INTO platform_tenants (tenant_id, tenant_code, tenant_name)
+                VALUES
+                    (:tenant_a, 'runtime-task2-a', 'Runtime Task 2 A'),
+                    (:tenant_b, 'runtime-task2-b', 'Runtime Task 2 B')
+                ON CONFLICT (tenant_id) DO NOTHING
+                """
+            ),
+            {"tenant_a": TENANT_A, "tenant_b": TENANT_B},
+        )
+        connection.execute(
+            sa.text(
+                """
+                INSERT INTO platform_subjects
+                    (subject_id, tenant_id, subject_type, subject_locator, is_enabled)
+                VALUES
+                    (:human_a, :tenant_a, 'human', 'runtime-human-a', true),
+                    (:employee_a, :tenant_a, 'employee', 'runtime-employee-a', true),
+                    (:disabled_human_a, :tenant_a, 'human', 'runtime-disabled-human-a', false),
+                    (:human_b, :tenant_b, 'human', 'runtime-human-b', true),
+                    (:employee_b, :tenant_b, 'employee', 'runtime-employee-b', true)
+                ON CONFLICT (subject_id) DO UPDATE SET is_enabled = EXCLUDED.is_enabled
+                """
+            ),
+            {
+                "tenant_a": TENANT_A,
+                "human_a": HUMAN_A,
+                "employee_a": EMPLOYEE_A,
+                "disabled_human_a": DISABLED_HUMAN_A,
+                "tenant_b": TENANT_B,
+                "human_b": HUMAN_B,
+                "employee_b": EMPLOYEE_B,
+            },
+        )
+        for tenant_id in (TENANT_A, TENANT_B):
+            for policy_key, value in (
+                ("runtime.authorization", 11),
+                ("runtime.relationship", 12),
+                ("runtime.revocation", 13),
+            ):
+                connection.execute(
+                    sa.text(
+                        """
+                        INSERT INTO policy_watermarks (tenant_id, policy_key, watermark_value)
+                        VALUES (:tenant_id, :policy_key, :watermark_value)
+                        ON CONFLICT (tenant_id, policy_key)
+                        DO UPDATE SET watermark_value = EXCLUDED.watermark_value
+                        """
+                    ),
+                    {
+                        "tenant_id": tenant_id,
+                        "policy_key": policy_key,
+                        "watermark_value": value,
+                    },
+                )
+
+
+@pytest.fixture(scope="session")
+def database_url() -> str:
+    value = os.environ.get("METAPLATFORM_TEST_DATABASE_URL")
+    if not value:
+        pytest.skip("set METAPLATFORM_TEST_DATABASE_URL for live PostgreSQL acceptance")
+    parsed = make_url(value)
+    if not parsed.database or not parsed.database.startswith(
+        "metaplatform_runtime_task2_"
+    ):
+        pytest.fail(
+            "METAPLATFORM_TEST_DATABASE_URL must name a disposable "
+            "metaplatform_runtime_task2_* database"
+        )
+    return value
+
+
+@pytest.fixture(scope="session")
+def live_engine(database_url: str) -> Engine:
+    engine = create_engine(database_url, pool_size=8, max_overflow=4)
+    config = _alembic_config(database_url)
+    _provision_roles(engine)
+    command.upgrade(config, "head")
+    _seed_foundation(engine)
+    try:
+        yield engine
+    finally:
+        command.downgrade(config, "base")
+        engine.dispose()
+
+
+def assertion_signature(
+    *,
+    tenant_id: UUID,
+    human_id: UUID,
+    employee_id: UUID,
+    correlation_id: UUID,
+    authorization_digest: str = DIGESTS["authorization"],
+    policy_watermark: str = "11",
+    relationship_watermark: str = "12",
+    revocation_watermark: str = "13",
+) -> bytes:
+    message = json.dumps(
+        {
+            "audience": AUTH_AUDIENCE,
+            "authorization_digest": authorization_digest,
+            "correlation_id": str(correlation_id),
+            "employee_id": str(employee_id),
+            "human_id": str(human_id),
+            "issuer": AUTH_ISSUER,
+            "policy_watermark": policy_watermark,
+            "relationship_watermark": relationship_watermark,
+            "revocation_watermark": revocation_watermark,
+            "tenant_id": str(tenant_id),
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hmac.digest(AUTH_KEY, message, "sha256")
+
+
+def runtime_assertion(
+    *,
+    tenant_id: UUID = TENANT_A,
+    human_id: UUID = HUMAN_A,
+    employee_id: UUID = EMPLOYEE_A,
+    correlation_id: UUID | None = None,
+    authorization_digest: str = DIGESTS["authorization"],
+    policy_watermark: str = "11",
+    relationship_watermark: str = "12",
+    revocation_watermark: str = "13",
+) -> object:
+    from mate_tech_orchestrator.repositories.sql_store import (
+        RuntimeAuthenticationAssertion,
+    )
+
+    correlation_id = correlation_id or uuid4()
+    return RuntimeAuthenticationAssertion(
+        issuer=AUTH_ISSUER,
+        audience=AUTH_AUDIENCE,
+        tenant_id=tenant_id,
+        human_id=human_id,
+        employee_id=employee_id,
+        correlation_id=correlation_id,
+        authorization_digest=authorization_digest,
+        policy_watermark=policy_watermark,
+        relationship_watermark=relationship_watermark,
+        revocation_watermark=revocation_watermark,
+        signature=assertion_signature(
+            tenant_id=tenant_id,
+            human_id=human_id,
+            employee_id=employee_id,
+            correlation_id=correlation_id,
+            authorization_digest=authorization_digest,
+            policy_watermark=policy_watermark,
+            relationship_watermark=relationship_watermark,
+            revocation_watermark=revocation_watermark,
+        ),
+    )
+
+
+def verified_principal(connection: sa.Connection, **overrides: object) -> object:
+    from mate_tech_orchestrator.repositories.sql_store import (
+        RuntimeAuthenticationAssertionValidator,
+        RuntimePrincipalVerifier,
+    )
+
+    validator = RuntimeAuthenticationAssertionValidator(
+        trusted_issuer=AUTH_ISSUER,
+        trusted_audience=AUTH_AUDIENCE,
+        verification_key=AUTH_KEY,
+    )
+    return RuntimePrincipalVerifier(connection, validator).verify(
+        runtime_assertion(**overrides)
+    )
+
+
+@pytest.fixture
+def now() -> datetime:
+    return datetime.now(UTC).replace(microsecond=0)
+
+
+@pytest.fixture(scope="session")
+def employee_authority(live_engine: Engine) -> dict[str, object]:
+    from mate_platform.employee_control.repository import EmployeeControlRepository
+    from mate_platform.employee_control.service import EmployeeControlService
+
+    with live_engine.begin() as connection:
+        principal = verified_principal(connection)
+        employees = EmployeeControlService(EmployeeControlRepository(connection))
+        suffix = uuid4().hex
+        definition = employees.create_definition(
+            definition_key=f"employee-{suffix}",
+            name="Runtime test employee",
+            idempotency_key=f"definition-{suffix}",
+            principal=principal,
+        )
+        package = employees.register_package(
+            employee_definition_id=definition.id,
+            package_key=f"package-{suffix}",
+            digest=DIGESTS["package"],
+            manifest_digest="d" * 64,
+            signature_ref="oci://registry.test/runtime-employee@sha256:"
+            + DIGESTS["package"],
+            sbom_digest="e" * 64,
+            license_id="Apache-2.0",
+            idempotency_key=f"package-{suffix}",
+            principal=principal,
+        )
+        draft = employees.create_version(
+            definition_id=definition.id,
+            version_number=1,
+            capabilities=frozenset({"orders.read", "orders.write", "reports.create"}),
+            package_digest=DIGESTS["package"],
+            model_policy_digest=DIGESTS["model"],
+            knowledge_policy_digest=DIGESTS["knowledge"],
+            memory_policy_digest=DIGESTS["memory"],
+            capability_catalog_digest=DIGESTS["catalog"],
+            idempotency_key=f"version-{suffix}",
+            principal=principal,
+        )
+        version = employees.publish(
+            version_id=draft.id,
+            expected_state_version=0,
+            idempotency_key=f"publish-{suffix}",
+            principal=principal,
+        )
+        instance = employees.create_instance(
+            employee_id=str(EMPLOYEE_A),
+            employee_subject_id=EMPLOYEE_A,
+            employee_version_id=version.id,
+            employee_version_digest=version.digest,
+            idempotency_key=f"instance-{suffix}",
+            principal=principal,
+        )
+        assignment = employees.assign(
+            assignment_key=f"assignment-{suffix}",
+            employee_instance_id=instance.id,
+            human_subject_id=HUMAN_A,
+            authorization_digest=DIGESTS["authorization"],
+            policy_watermark="11",
+            relationship_watermark="12",
+            revocation_watermark="13",
+            idempotency_key=f"assignment-{suffix}",
+            principal=principal,
+        )
+
+    return {
+        "definition": definition,
+        "package": package,
+        "version": version,
+        "instance": instance,
+        "assignment": assignment,
+    }
+
+
+@pytest.fixture
+def seeded_authority(
+    live_engine: Engine,
+    now: datetime,
+    employee_authority: dict[str, object],
+) -> dict[str, object]:
+    from mate_tech_orchestrator.runtime.repository import RuntimeRepository
+    from mate_tech_orchestrator.runtime.service import RuntimeService
+
+    definition = employee_authority["definition"]
+    package = employee_authority["package"]
+    version = employee_authority["version"]
+    instance = employee_authority["instance"]
+    assignment = employee_authority["assignment"]
+    with live_engine.begin() as connection:
+        principal = verified_principal(connection)
+        suffix = uuid4().hex
+        runtime = RuntimeService(RuntimeRepository(connection))
+        session = runtime.create_business_session(
+            session_key=f"session-{suffix}",
+            user_context_projection_digest="b" * 64,
+            idempotency_key=f"session-{suffix}",
+            principal=principal,
+        )
+        item = runtime.create_work_item(
+            business_session_id=session.id,
+            work_item_key=f"work-{suffix}",
+            scopes=frozenset({"orders.read", "orders.write", "reports.create"}),
+            budget=100,
+            deadline=now + timedelta(hours=2),
+            idempotency_key=f"work-{suffix}",
+            principal=principal,
+        )
+        run = runtime.create_run(
+            run_key=f"run-{suffix}",
+            business_session_id=session.id,
+            work_item_id=item.id,
+            employee_instance_id=instance.id,
+            employee_version_id=version.id,
+            employee_version_digest=version.digest,
+            assignment_id=assignment.id,
+            assignment_digest=assignment.digest,
+            ontology_digest=DIGESTS["ontology"],
+            model_policy_digest=DIGESTS["model"],
+            knowledge_policy_digest=DIGESTS["knowledge"],
+            memory_policy_digest=DIGESTS["memory"],
+            capability_catalog_digest=DIGESTS["catalog"],
+            configuration_digest=DIGESTS["configuration"],
+            scopes=item.scopes,
+            budget=item.budget,
+            deadline=item.deadline,
+            idempotency_key=f"run-{suffix}",
+            principal=principal,
+        )
+        host = runtime.open_host_session(
+            business_session_id=session.id,
+            host="codex",
+            host_version="2026.09",
+            connector_instance_id=uuid4(),
+            ttl=timedelta(hours=1),
+            idempotency_key=f"host-{suffix}",
+            principal=principal,
+        )
+        lease = runtime.acquire_lease(
+            run_id=run.id,
+            host_session_id=host.id,
+            expected_epoch=0,
+            ttl=timedelta(minutes=30),
+            principal=principal,
+        )
+    return {
+        "definition": definition,
+        "package": package,
+        "version": version,
+        "instance": instance,
+        "assignment": assignment,
+        "session": session,
+        "item": item,
+        "run": run,
+        "host": host,
+        "lease": lease,
+        "now": now,
+    }
