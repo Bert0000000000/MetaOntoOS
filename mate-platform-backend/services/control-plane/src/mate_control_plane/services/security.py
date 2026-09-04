@@ -2,12 +2,28 @@
 
 from __future__ import annotations
 
+import base64
 import hmac
+import re
 import time
 from dataclasses import dataclass
 from typing import Any
 
 import httpx
+
+
+def _certificate_thumbprint(value: object) -> bytes | None:
+    """Decode the canonical unpadded base64url representation of SHA-256."""
+
+    if not isinstance(value, str) or re.fullmatch(r"[A-Za-z0-9_-]{43}", value) is None:
+        return None
+    decoded = base64.urlsafe_b64decode(value + "=")
+    if (
+        len(decoded) != 32
+        or base64.urlsafe_b64encode(decoded).decode("ascii").rstrip("=") != value
+    ):
+        return None
+    return decoded
 
 
 class ControlPlaneError(Exception):
@@ -114,6 +130,10 @@ class IdentityAdapter:
         if isinstance(audiences, str):
             audiences = [audiences]
         confirmation = proof.get("cnf")
+        provider_thumbprint = _certificate_thumbprint(
+            confirmation.get("x5t#S256") if isinstance(confirmation, dict) else None
+        )
+        transport_thumbprint = _certificate_thumbprint(certificate_thumbprint)
         host = proof.get("host_instance_id")
         expiry = proof.get("exp")
         if (
@@ -127,9 +147,9 @@ class IdentityAdapter:
             or not host
             or type(expiry) is not int
             or expiry <= time.time()
-            or not isinstance(confirmation, dict)
-            or not isinstance(confirmation.get("x5t#S256"), str)
-            or not hmac.compare_digest(confirmation["x5t#S256"], certificate_thumbprint)
+            or provider_thumbprint is None
+            or transport_thumbprint is None
+            or not hmac.compare_digest(provider_thumbprint, transport_thumbprint)
         ):
             raise ControlPlaneError(403, "POLICY_DENIED")
         return ExternalIdentity(subject, host, audience, expiry)

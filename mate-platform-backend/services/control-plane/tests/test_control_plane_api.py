@@ -35,7 +35,7 @@ def test_connector_identity_requires_current_supabase_and_same_instance_proof():
                 "host_instance_id": "connector-a",
                 "host_audience": "codex",
                 "exp": 4102444800,
-                "cnf": {"x5t#S256": "certificate-a"},
+                "cnf": {"x5t#S256": "A" * 43},
             },
         )
 
@@ -48,14 +48,12 @@ def test_connector_identity_requires_current_supabase_and_same_instance_proof():
         client_id="control-plane",
         client_secret="test-only",
     )
-    identity = auth.authenticate(
-        "human-token", "connector-token", "certificate-a", "codex"
-    )
+    identity = auth.authenticate("human-token", "connector-token", "A" * 43, "codex")
     assert identity.external_subject == "human-external"
     assert identity.host_instance_id == "connector-a"
     assert not hasattr(identity, "roles")
     with pytest.raises(security.ControlPlaneError) as error:
-        auth.authenticate("human-token", "connector-token", "certificate-b", "codex")
+        auth.authenticate("human-token", "connector-token", ("B" * 42 + "A"), "codex")
     assert error.value.code == "POLICY_DENIED"
 
 
@@ -73,7 +71,7 @@ def test_external_identity_failure_is_typed_and_never_uses_local_fallback():
         client_secret="test-only",
     )
     with pytest.raises(security.ControlPlaneError) as error:
-        auth.authenticate("human-token", "connector-token", "certificate-a", "codex")
+        auth.authenticate("human-token", "connector-token", "A" * 43, "codex")
     assert error.value.status == 503
     assert error.value.code == "CAPABILITY_UNAVAILABLE"
     assert error.value.availability_code == "IDENTITY_UNAVAILABLE"
@@ -134,7 +132,7 @@ def test_public_role_proposal_uses_pinned_permissions_not_caller_authority():
         {"exp": "4102444800"},
         {"cnf": {}},
         {"host_instance_id": ""},
-        {"host_instance_id": "connector-b", "cnf": {"x5t#S256": "certificate-b"}},
+        {"host_instance_id": "connector-b", "cnf": {"x5t#S256": ("B" * 42 + "A")}},
     ],
 )
 def test_stale_malformed_or_other_connector_proof_is_denied(changed):
@@ -147,7 +145,7 @@ def test_stale_malformed_or_other_connector_proof_is_denied(changed):
         "host_instance_id": "connector-a",
         "host_audience": "codex",
         "exp": 4102444800,
-        "cnf": {"x5t#S256": "certificate-a"},
+        "cnf": {"x5t#S256": "A" * 43},
         **changed,
     }
 
@@ -169,8 +167,51 @@ def test_stale_malformed_or_other_connector_proof_is_denied(changed):
         client_secret="test-only",
     )
     with pytest.raises(security.ControlPlaneError) as error:
-        auth.authenticate("human-token", "connector-token", "certificate-a", "codex")
+        auth.authenticate("human-token", "connector-token", "A" * 43, "codex")
     assert error.value.status == 403
+    assert error.value.code == "POLICY_DENIED"
+
+
+@pytest.mark.parametrize(
+    "thumbprint",
+    ["é", "certificate-a", "A" * 42, "A" * 43 + "=", "A" * 42 + "B", "!" * 43],
+)
+@pytest.mark.parametrize("malformed_side", ["provider", "transport", "both"])
+def test_noncanonical_thumbprints_fail_with_typed_denial(thumbprint, malformed_side):
+    security = security_module()
+    provider_thumbprint = thumbprint if malformed_side != "transport" else "A" * 43
+    transport_thumbprint = thumbprint if malformed_side != "provider" else "A" * 43
+
+    def provider(request):
+        if request.url.path == "/auth/v1/user":
+            return httpx.Response(200, json={"id": "human-external"})
+        return httpx.Response(
+            200,
+            json={
+                "active": True,
+                "iss": "https://id.test",
+                "aud": "control-plane",
+                "human_subject": "human-external",
+                "host_instance_id": "connector-a",
+                "host_audience": "codex",
+                "exp": 4102444800,
+                "cnf": {"x5t#S256": provider_thumbprint},
+            },
+        )
+
+    auth = security.IdentityAdapter(
+        client=httpx.Client(transport=httpx.MockTransport(provider)),
+        supabase_url="https://auth.test",
+        supabase_key="test-only",
+        introspection_url="https://id.test/token/introspect",
+        issuer="https://id.test",
+        client_id="control-plane",
+        client_secret="test-only",
+    )
+    with pytest.raises(security.ControlPlaneError) as error:
+        auth.authenticate(
+            "human-token", "connector-token", transport_thumbprint, "codex"
+        )
     assert error.value.code == "POLICY_DENIED"
 
 
@@ -193,5 +234,5 @@ def test_revoked_or_malformed_supabase_identity_cannot_bootstrap(
         client_secret="test-only",
     )
     with pytest.raises(security.ControlPlaneError) as error:
-        auth.authenticate("human-token", "connector-token", "certificate-a", "codex")
+        auth.authenticate("human-token", "connector-token", "A" * 43, "codex")
     assert error.value.status == expected

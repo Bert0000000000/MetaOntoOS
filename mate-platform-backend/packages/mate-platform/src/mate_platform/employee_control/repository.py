@@ -10,7 +10,7 @@ from uuid import UUID, uuid4
 
 import sqlalchemy as sa
 from mate_kernel.artifact.contracts import canonical_content_digest
-from mate_kernel.control_plane.contracts import UserContextProjection
+from mate_kernel.control_plane.contracts import BoundUserContextProjection
 from mate_tech_orchestrator.repositories.sql_models import (
     EmployeeAssignmentRecord,
     EmployeeDefinitionRecord,
@@ -828,7 +828,7 @@ class EmployeeControlRepository(PostgreSQLAuthorityStore):
         *,
         assignment_key: str,
         employee_instance_id: UUID,
-        user_context_projection: UserContextProjection,
+        user_context_projection: BoundUserContextProjection,
         delegation_grant_id: UUID,
         delegation_grant_digest: str,
         relationship_fact_id: UUID,
@@ -836,8 +836,8 @@ class EmployeeControlRepository(PostgreSQLAuthorityStore):
         idempotency_key: str,
         principal: object,
     ) -> EmployeeAssignmentRecord:
-        if not isinstance(user_context_projection, UserContextProjection):
-            raise TypeError("a sealed UserContextProjection is required")
+        if not isinstance(user_context_projection, BoundUserContextProjection):
+            raise TypeError("a sealed BoundUserContextProjection is required")
         with self.transaction(principal) as actor:
             if user_context_projection.tenant_id != str(
                 actor.tenant_id

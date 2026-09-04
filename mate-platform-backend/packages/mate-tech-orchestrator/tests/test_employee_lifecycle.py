@@ -8,6 +8,58 @@ from conftest import DIGESTS, EMPLOYEE_A, HUMAN_A, TENANT_A, verified_principal
 from sqlalchemy import Engine
 
 
+def test_current_assignment_accepts_bound_context_and_rejects_legacy_context(
+    live_engine: Engine, employee_authority: dict[str, object]
+) -> None:
+    from mate_kernel.control_plane.contracts import (
+        BoundUserContextProjection,
+        UserContextProjection,
+        canonical_digest,
+    )
+    from mate_platform.employee_control.repository import EmployeeControlRepository
+
+    control_plane = employee_authority["control_plane"]
+    projection = control_plane["projection"]
+    assignment = employee_authority["assignment"]
+    assert isinstance(projection, BoundUserContextProjection)
+    with live_engine.begin() as connection:
+        principal = verified_principal(connection)
+        repository = EmployeeControlRepository(connection)
+        persisted = repository.get_assignment(assignment.id, principal)
+        assert persisted.user_context_projection_digest == projection.digest
+        historical_payload = {
+            key: value
+            for key, value in projection.payload().items()
+            if key
+            not in {
+                "host_instance_id",
+                "policy_watermark",
+                "relationship_watermark",
+                "revocation_watermark",
+                "config_watermark",
+            }
+        }
+        historical_payload["schema_version"] = "1.0"
+        legacy = UserContextProjection.model_validate(
+            {
+                **historical_payload,
+                "digest": canonical_digest(historical_payload),
+            }
+        )
+        with pytest.raises(TypeError, match="BoundUserContextProjection"):
+            repository.assign(
+                assignment_key="legacy-rejected",
+                employee_instance_id=employee_authority["instance"].id,
+                user_context_projection=legacy,
+                delegation_grant_id=control_plane["delegation_grant_id"],
+                delegation_grant_digest=control_plane["delegation_grant_digest"],
+                relationship_fact_id=control_plane["relationship_fact_id"],
+                relationship_fact_digest=control_plane["relationship_fact_digest"],
+                idempotency_key="legacy-rejected",
+                principal=principal,
+            )
+
+
 def test_draft_version_updates_are_append_only_and_old_keys_replay_original_facts(
     live_engine: Engine, seeded_authority: dict[str, object]
 ) -> None:
