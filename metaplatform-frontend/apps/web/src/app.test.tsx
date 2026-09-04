@@ -130,7 +130,7 @@ describe("App routing", () => {
       "进入 M04 应用与输出",
       "进入 M07 技能与能力",
       "进入 M08 MCP 与宿主控制",
-      "进入 M09 插件与商业市场",
+      "进入 M09 Action 与工作流",
       "进入 M10 数据与知识",
     ]);
     expect(links[0].getAttribute("href")).toBe("/m01");
@@ -263,14 +263,14 @@ describe("App routing", () => {
     });
   });
 
-  it("renders the M09 marketplace workspace and creates a marketplace entry", async () => {
+  it("renders the M09 orchestration workspace and creates an action definition", async () => {
     window.history.replaceState({}, "", "/m09");
     configureSprint21Subjects();
     const script: Array<{ status: number; payload: Record<string, unknown> }> = [
-      { status: 200, payload: { module: "m09", scope: "cross" } },
+      { status: 200, payload: { module: "m09", scope: "orchestration" } },
       { status: 200, payload: { count: 0, items: [] } },
-      { status: 201, payload: { id: "marketplace-001", status: "created" } },
-      { status: 200, payload: { count: 1, items: [{ id: "marketplace-001" }] } },
+      { status: 201, payload: { id: "action-001", status: "created" } },
+      { status: 200, payload: { count: 1, items: [{ id: "action-001" }] } },
     ];
     let callIndex = 0;
     mockFetch.mockImplementation(async () => {
@@ -284,15 +284,20 @@ describe("App routing", () => {
 
     render(<App />);
 
-    expect(screen.getByRole("heading", { level: 3, name: "M09 插件与商业市场" })).toBeTruthy();
-    expect(await screen.findByText("已联调: m09 (cross)")).toBeTruthy();
-    expect(screen.getByText("集合: marketplaceentry")).toBeTruthy();
-    expect(screen.getByText("支持集合：marketplaceentry、pluginconnector")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "M09 Action 与工作流" })).toBeTruthy();
+    expect(await screen.findByText("已联调: m09 (orchestration)")).toBeTruthy();
+    expect(screen.getByText("集合: actiondefinition")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "支持集合：actiondefinition、actionversion、ontologyactionbinding、actionimplementationbinding、actionriskpolicy、prepostcondition、compensationdefinition、intelligentorchestrationdefinitionversion、orchestrationplan、workflowdefinitionversion、workflownodeedge、triggerschedule、workflowexecution、activityledgerinbox",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/marketplaceentry|pluginconnector/)).toBeNull();
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "创建市场条目" }));
+      fireEvent.click(screen.getByRole("button", { name: "创建动作定义" }));
     });
     expect(await screen.findByText("集合对象数：1")).toBeTruthy();
-    expect(mockFetch.mock.calls[2]?.[0]).toBe("/api/v1/m09/marketplaceentry");
+    expect(mockFetch.mock.calls[2]?.[0]).toBe("/api/v1/m09/actiondefinition");
     expect(mockFetch.mock.calls[2]?.[1]).toMatchObject({
       method: "POST",
       headers: {
@@ -304,7 +309,7 @@ describe("App routing", () => {
       body: JSON.stringify({
         tenant: "tenant-1",
         status: "created",
-        name: "marketplaceentry-template",
+        name: "actiondefinition-template",
       }),
     });
   });
@@ -680,7 +685,7 @@ describe("App routing", () => {
     configureSprint21Subjects();
     let callIndex = 0;
     const script: Array<{ status: number; payload: Record<string, unknown> }> = [
-      { status: 200, payload: { module: "m09", scope: "cross" } },
+      { status: 200, payload: { module: "m09", scope: "orchestration" } },
       { status: 200, payload: { count: 0 } },
     ];
     mockFetch.mockImplementation(async () => {
@@ -694,8 +699,8 @@ describe("App routing", () => {
 
     render(<App />);
 
-    expect(screen.getByRole("heading", { name: "M09 插件与商业市场", level: 3 })).toBeTruthy();
-    expect(await screen.findByText("已联调: m09 (cross)")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "M09 Action 与工作流", level: 3 })).toBeTruthy();
+    expect(await screen.findByText("已联调: m09 (orchestration)")).toBeTruthy();
   });
 
   it("renders M02 workspace page on /m02 and shows successful API probe", async () => {

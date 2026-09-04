@@ -16,7 +16,22 @@ type M09RuntimeWindow = Window & {
   __M09_SUBJECT_CONTEXT__?: Partial<WorkspaceSubjectContext>;
 };
 
-const SUPPORTED_COLLECTIONS = ["marketplaceentry", "pluginconnector"] as const;
+const SUPPORTED_COLLECTIONS = [
+  "actiondefinition",
+  "actionversion",
+  "ontologyactionbinding",
+  "actionimplementationbinding",
+  "actionriskpolicy",
+  "prepostcondition",
+  "compensationdefinition",
+  "intelligentorchestrationdefinitionversion",
+  "orchestrationplan",
+  "workflowdefinitionversion",
+  "workflownodeedge",
+  "triggerschedule",
+  "workflowexecution",
+  "activityledgerinbox",
+] as const;
 
 function resolveM09Subjects(): WorkspaceSubjectContext | null {
   const env = import.meta.env as {
@@ -50,10 +65,10 @@ export function M09Workspace(props: M09WorkspaceProps): ReactElement {
     <LifecycleWorkspace
       {...props}
       moduleCode="M09"
-      defaultScope="cross"
-      primaryCollection="marketplaceentry"
+      defaultScope="orchestration"
+      primaryCollection="actiondefinition"
       supportedCollections={SUPPORTED_COLLECTIONS}
-      entityLabel="市场条目"
+      entityLabel="动作定义"
       subjects={subjects}
       missingContextMessage="未配置 M09 联调身份上下文，请设置 VITE_M09_* 环境变量。"
     />

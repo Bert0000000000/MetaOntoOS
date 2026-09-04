@@ -27,7 +27,7 @@ const WORKSPACES: readonly SprintWorkspace[] = [
   { code: "m04", name: "M04 应用与输出", apiPath: "/api/v1/m04" },
   { code: "m07", name: "M07 技能与能力", apiPath: "/api/v1/m07" },
   { code: "m08", name: "M08 MCP 与宿主控制", apiPath: "/api/v1/m08" },
-  { code: "m09", name: "M09 插件与商业市场", apiPath: "/api/v1/m09" },
+  { code: "m09", name: "M09 Action 与工作流", apiPath: "/api/v1/m09" },
   { code: "m10", name: "M10 数据与知识", apiPath: "/api/v1/m10" },
 ];
 
@@ -261,7 +261,7 @@ export function App() {
               : resolvedWorkspace?.code === "m08"
                 ? "Sprint-2.2 MCP 与宿主控制"
               : resolvedWorkspace?.code === "m09"
-                ? "Sprint-2.3 插件与商业市场"
+                ? "Sprint-3.2 Action 与工作流"
                 : resolvedWorkspace?.code === "m10"
                   ? "Sprint-3.1 数据知识与知识库"
                   : "Sprint-1.1 交付工作台"}
