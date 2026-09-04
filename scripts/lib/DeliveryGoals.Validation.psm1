@@ -1131,6 +1131,9 @@ function Test-DeliveryGoalCandidateBindings {
     $candidateCommit = @($candidateCommitRaw | Select-Object -First 1)[0]
     if ([string]::IsNullOrWhiteSpace($candidateCommit)) { return $false }
     if ($candidateCommit -cne $Receipt.candidate_commit) { return $false }
+    $global:LASTEXITCODE = 0
+    $persistentRefs = @(& git -C $ProjectRoot for-each-ref "--contains=$candidateCommit" "--format=%(refname)" refs/heads refs/remotes refs/tags 2>$null)
+    if ($global:LASTEXITCODE -ne 0 -or @($persistentRefs | Where-Object { $_ -cmatch '^refs/(heads|remotes|tags)/' }).Count -eq 0) { return $false }
     $candidateTreeRaw = & git -C $ProjectRoot rev-parse "$candidateCommit^{tree}" 2>$null
     if ($global:LASTEXITCODE -ne 0) { return $false }
     $candidateTree = @($candidateTreeRaw | Select-Object -First 1)[0]
@@ -1460,7 +1463,7 @@ function Set-DeliveryGoalState {
                 return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_IDEMPOTENCY_CONFLICT" -Detail $normalizedIdempotencyKey
             }
             $replayValidation = Test-DeliveryGoals -ProjectRoot $root -RequireDeliverable:$false
-            if ($replayValidation.Status -cne "PASSED" -or $goal.status -cne $matchingIdempotency[0].new_status -or $matchingIdempotency[0].receipt_digest -cne (Get-DeliveryGoalReceiptDigest -Receipt $matchingIdempotency[0])) {
+            if ($replayValidation.Status -cne "PASSED" -or $matchingIdempotency[0].receipt_digest -cne (Get-DeliveryGoalReceiptDigest -Receipt $matchingIdempotency[0])) {
                 return New-DeliveryGoalStateResult -Succeeded $false -Code "DELIVERY_GOAL_IDEMPOTENCY_REPLAY_INVALID" -Detail $normalizedIdempotencyKey
             }
             return New-DeliveryGoalStateResult -Succeeded $true -Code "DELIVERY_GOAL_STATE_IDEMPOTENT" -Detail $GoalId -Receipt $matchingIdempotency[0] -Idempotent $true

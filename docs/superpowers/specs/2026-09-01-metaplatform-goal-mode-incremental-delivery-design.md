@@ -100,6 +100,7 @@ Goal Board 只保存引用和 Digest。Requirement、Interface、Migration、Des
 
 - Goal Board 验证器必须证明：7 个 PI 目标和 21 个 Sprint 子目标一一对应既有 Sprint Board；所有依赖有向无环；每个目标只引用已登记 Requirement/Interface；`DELIVERABLE` 没有缺少证据；`GOAL-UNIFIED-DEPLOY` 不早于全部 PI `DELIVERABLE`。
 - 任一引用的代码、接口、Schema、配置、依赖、测试或证据 Digest 变化，验证器必须将对应目标标为 `INVALIDATED`，拒绝使用旧 `DeliverableReceipt`。
+- State 与 Deliverable 收据中的候选提交，以及 Invalidation 收据所引用 State 收据中的候选提交，必须由 `refs/heads`、`refs/remotes` 或 `refs/tags` 中的持久 Git ref 可达；仅存在于对象库或 reflog 的提交不是可验证候选。历史候选 `2d58ea88f09ba5888052675ed7e9ac21c0d6e81c` 由本地注释 tag `evidence/goal-state-candidate-2d58ea8` 保留，以保持既有收据的不可变绑定可验证。
 - 本地 Compose 验证必须支持：clean bootstrap、持久卷销毁重建、从备份恢复、Schema downgrade/upgrade、服务中断后的恢复和业务对账。
 - 统一部署失败时，`GOAL-UNIFIED-DEPLOY=FAILED`，保留失败证据；各 PI 保持 `DELIVERABLE` 或因输入变化变为 `INVALIDATED`，不得倒灌为已上线。
 

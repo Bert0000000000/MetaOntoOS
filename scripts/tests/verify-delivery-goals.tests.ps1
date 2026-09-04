@@ -1259,6 +1259,24 @@ foreach ($case in @(
             param($receipt)
             $receipt.source_bindings[0].path = "../$($receipt.source_bindings[0].path)"
         }
+    },
+    [pscustomobject]@{
+        Name = "candidate commit reachable only from the object database"
+        Mutate = {
+            param($receipt, $root)
+            $detachedCandidateCommit = (& git -C $root commit-tree $receipt.candidate_tree -m "test: detached delivery receipt candidate").Trim()
+            if ($LASTEXITCODE -ne 0 -or $detachedCandidateCommit -notmatch '^[0-9a-f]{40}$') {
+                throw "ASSERTION_FAILED: detached delivery receipt candidate must be created"
+            }
+            $receipt.candidate_commit = $detachedCandidateCommit
+            $manifestPath = Join-Path $root "acceptance/release/v1/sprint-evidence-manifests.yaml"
+            $manifestDocument = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+            $manifest = @($manifestDocument.manifests | Where-Object manifest_id -ceq $receipt.evidence_manifest_id)[0]
+            $manifest.candidate_commit = $detachedCandidateCommit
+            $manifest.manifest_digest = Get-TestSprintEvidenceManifestDigest -Manifest $manifest
+            $manifestDocument | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $manifestPath -Encoding utf8 -NoNewline
+            $receipt.evidence_manifest_digest = $manifest.manifest_digest
+        }
     }
 )) {
     $root = New-DeliveryGoalsProjectFixture
@@ -1269,7 +1287,7 @@ foreach ($case in @(
         $receiptPath = Join-Path $root "acceptance/release/v1/delivery-receipts.yaml"
         $receipts = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
         $receipt = @($receipts.deliverable_receipts | Where-Object goal_id -ceq $manifest.goal_id)[-1]
-        & $case.Mutate $receipt
+        & $case.Mutate $receipt $root
         $receipt.candidate_digest = Get-TestDeliveryCandidateDigest -CandidateCommit $receipt.candidate_commit -CandidateTree $receipt.candidate_tree -InputDigest $receipt.input_digest -SourceBindings $receipt.source_bindings -EvidenceBindings $receipt.evidence_bindings
         $receipt.receipt_digest = Get-FixtureReceiptDigest -Receipt $receipt
         $receipts | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $receiptPath -Encoding utf8
@@ -1455,12 +1473,19 @@ try {
     foreach ($transition in @(
         [pscustomobject]@{ From = "PLANNED"; To = "READY"; Evidence = @(); Reason = $null },
         [pscustomobject]@{ From = "READY"; To = "ACTIVE"; Evidence = @(); Reason = $null },
-        [pscustomobject]@{ From = "ACTIVE"; To = "DELIVERABLE"; Evidence = $invalidationEvidenceRefs; Reason = $null },
-        [pscustomobject]@{ From = "DELIVERABLE"; To = "INVALIDATED"; Evidence = $immutableEvidence; Reason = "candidate input changed" },
-        [pscustomobject]@{ From = "INVALIDATED"; To = "READY"; Evidence = @(); Reason = $null }
+        [pscustomobject]@{ From = "ACTIVE"; To = "DELIVERABLE"; Evidence = $invalidationEvidenceRefs; Reason = $null }
     )) {
         $result = Invoke-GoalStateCommand -Root $invalidationFixtureRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus $transition.From -NewStatus $transition.To -EvidenceRefs $transition.Evidence -ChangeReason $transition.Reason
         if ($result.ExitCode -ne 0) { throw "ASSERTION_FAILED: expected transition $($transition.From) to $($transition.To) actual=$($result.Output)" }
+    }
+    $invalidationKey = [guid]::NewGuid().ToString()
+    $invalidated = Invoke-GoalStateDirect -Root $invalidationFixtureRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "DELIVERABLE" -NewStatus "INVALIDATED" -IdempotencyKey $invalidationKey -EvidenceRefs $immutableEvidence -ChangeReason "candidate input changed"
+    if (-not $invalidated.Succeeded) { throw "ASSERTION_FAILED: expected transition DELIVERABLE to INVALIDATED actual=$($invalidated.Code)" }
+    $reactivated = Invoke-GoalStateDirect -Root $invalidationFixtureRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "INVALIDATED" -NewStatus "READY"
+    if (-not $reactivated.Succeeded) { throw "ASSERTION_FAILED: expected transition INVALIDATED to READY actual=$($reactivated.Code)" }
+    $replay = Invoke-GoalStateDirect -Root $invalidationFixtureRoot -GoalId "GOAL-SPRINT-1.1" -ExpectedStatus "DELIVERABLE" -NewStatus "INVALIDATED" -IdempotencyKey $invalidationKey -EvidenceRefs $immutableEvidence -ChangeReason "candidate input changed"
+    if (-not $replay.Succeeded -or -not $replay.Idempotent -or $replay.Code -ne "DELIVERY_GOAL_STATE_IDEMPOTENT") {
+        throw "ASSERTION_FAILED: a historic invalidation replay must remain idempotent after allowed reactivation actual=$($replay.Code)"
     }
     $receipts = Get-Content -LiteralPath (Join-Path $invalidationFixtureRoot "acceptance/release/v1/delivery-receipts.yaml") -Raw | ConvertFrom-Json
     if (@($receipts.invalidation_receipts | Where-Object goal_id -eq "GOAL-SPRINT-1.1").Count -ne 1) {
