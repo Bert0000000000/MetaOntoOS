@@ -6,8 +6,9 @@ import copy
 import hashlib
 import hmac
 import json
+import re
 from datetime import UTC, datetime
-from typing import Annotated, Generic, Literal, Mapping, TypeAlias, TypeVar
+from typing import Annotated, Any, Generic, Literal, Mapping, Self, TypeAlias, TypeVar
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt, field_validator, model_validator
@@ -28,6 +29,7 @@ EVENT_TYPES: tuple[EventType, ...] = (
     "control.authorization.changed.v1",
     "control.tenant-config.changed.v1",
 )
+AGGREGATE_ID_PATTERN = re.compile(r"^[^:\s]+:[^\s].*$")
 
 
 class FrozenJsonDict(dict[str, object]):
@@ -95,6 +97,12 @@ def canonical_digest(value: JsonValue | object) -> str:
 
 class _ImmutableContract(BaseModel):
     model_config = ConfigDict(arbitrary_types_allowed=True, extra="forbid", frozen=True)
+
+    def model_copy(self, *, update: Mapping[str, Any] | None = None, deep: bool = False) -> Self:
+        """Block Pydantic's non-validating copy API for immutable contracts."""
+
+        del update, deep
+        raise TypeError("immutable contracts do not support model_copy")
 
 
 class BootstrapSubject(_ImmutableContract):
@@ -233,9 +241,21 @@ class ControlPlaneEvent(_ImmutableContract, Generic[DataT]):
     data_digest: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
     data: DataT
 
+    @field_validator("data", mode="after")
+    @classmethod
+    def _freeze_event_data(cls, value: object) -> FrozenJsonDict:
+        frozen = _freeze_json_value(value)
+        if not isinstance(frozen, FrozenJsonDict):
+            raise ValueError("event data must be a JSON object")
+        return frozen
+
     @model_validator(mode="after")
     def _validate_event_integrity(self) -> "ControlPlaneEvent[DataT]":
-        if not self.aggregate_id.startswith(f"{self.tenant_id}:"):
+        expected_prefix = f"{self.tenant_id}:"
+        if (
+            not self.aggregate_id.startswith(expected_prefix)
+            or not AGGREGATE_ID_PATTERN.fullmatch(self.aggregate_id)
+        ):
             raise ValueError("aggregate_id is not bound to the event tenant")
         actual_digest = canonical_digest(self.data)
         if not hmac.compare_digest(self.data_digest, actual_digest):

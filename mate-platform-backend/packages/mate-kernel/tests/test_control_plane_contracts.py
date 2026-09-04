@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
+import re
+import subprocess
 import sys
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
@@ -25,6 +28,27 @@ from mate_kernel.control_plane.contracts import (  # noqa: E402
     UserContextProjection,
     canonical_digest,
 )
+
+
+def _event_schema_accepts(schema_path: Path, instance: dict[str, object]) -> bool:
+    environment = {**os.environ, "CONTROL_PLANE_EVENT_SCHEMA": str(schema_path)}
+    validation = subprocess.run(
+        [
+            "pwsh",
+            "-NoProfile",
+            "-Command",
+            "[Console]::In.ReadToEnd() | Test-Json -SchemaFile $env:CONTROL_PLANE_EVENT_SCHEMA",
+        ],
+        capture_output=True,
+        check=False,
+        env=environment,
+        input=json.dumps(instance),
+        text=True,
+    )
+    if validation.returncode == 0:
+        return validation.stdout.strip() == "True"
+    assert validation.returncode == 1, validation.stderr
+    return False
 
 
 def test_projection_issues_only_public_data_with_a_utc_digest() -> None:
@@ -169,6 +193,85 @@ def test_control_plane_event_rejects_invalid_envelope_and_tenant_binding() -> No
             ControlPlaneEvent[dict[str, object]](**invalid)
 
 
+def test_control_plane_event_freezes_nested_object_data_and_preserves_its_digest() -> None:
+    """Permitting a post-validation event-data change would invalidate its digest."""
+    data = {"change": {"revision": 1}, "resources": ["role-a"]}
+    event = ControlPlaneEvent[dict[str, object]](
+        id=uuid4(),
+        type="control.authorization.changed.v1",
+        specversion="1.0",
+        tenant_id="tenant-a",
+        subject_id="human-a",
+        aggregate_id="tenant-a:role:approver",
+        aggregate_version=1,
+        correlation_id=uuid4(),
+        causation_id=uuid4(),
+        data_digest=canonical_digest(data),
+        data=data,
+    )
+
+    with pytest.raises(TypeError):
+        event.data["change"]["revision"] = 2
+    assert event.data_digest == canonical_digest(event.data)
+
+
+@pytest.mark.parametrize("data", ["accepted", ["accepted"]])
+def test_control_plane_event_rejects_non_object_data(data: object) -> None:
+    """Accepting scalar or array data would violate the published event schema."""
+    with pytest.raises(ValidationError):
+        ControlPlaneEvent[object](
+            id=uuid4(),
+            type="control.user-context.changed.v1",
+            specversion="1.0",
+            tenant_id="tenant-a",
+            subject_id="human-a",
+            aggregate_id="tenant-a:user:human-a",
+            aggregate_version=1,
+            correlation_id=uuid4(),
+            causation_id=uuid4(),
+            data_digest=canonical_digest(data),
+            data=data,
+        )
+
+
+@pytest.mark.parametrize("aggregate_id", ["tenant-a:", "tenant-a: role:approver"])
+def test_control_plane_event_rejects_aggregate_ids_without_a_valid_suffix(aggregate_id: str) -> None:
+    """A tenant prefix alone is not a tenant-bound aggregate identifier."""
+    data = {"change_digest": canonical_digest({"revision": 1})}
+    with pytest.raises(ValidationError):
+        ControlPlaneEvent[dict[str, object]](
+            id=uuid4(),
+            type="control.user-context.changed.v1",
+            specversion="1.0",
+            tenant_id="tenant-a",
+            subject_id="human-a",
+            aggregate_id=aggregate_id,
+            aggregate_version=1,
+            correlation_id=uuid4(),
+            causation_id=uuid4(),
+            data_digest=canonical_digest(data),
+            data=data,
+        )
+
+
+def test_immutable_contracts_reject_model_copy_tampering() -> None:
+    """Pydantic copy APIs must not bypass projection freezing and digest validation."""
+    projection = UserContextProjection.issue(
+        subject=BootstrapSubject(
+            tenant_id="tenant-a",
+            human_id="human-a",
+            host_instance_id="host-a",
+            audience="codex",
+            policy_watermark="policy-17",
+        ),
+        effective=EffectiveContext(display_name="A", preference={"format": "markdown"}),
+        expires_at=datetime(2026, 9, 1, tzinfo=UTC),
+    )
+
+    with pytest.raises(TypeError):
+        projection.model_copy(update={"preferences": {"format": "json"}})
+
+
 def test_event_schema_and_openapi_catalogue_are_parseable_and_stable() -> None:
     """Removing a supported event definition or stable OpenAPI identifier must fail this."""
     backend_root = Path(__file__).resolve().parents[3]
@@ -210,3 +313,79 @@ def test_event_schema_and_openapi_catalogue_are_parseable_and_stable() -> None:
         },
     }
     assert openapi["components"]["schemas"]["BootstrapSubject"]["x-metaplatform-trust-boundary"] == "server-derived"
+
+
+def test_event_schema_and_runtime_share_object_and_aggregate_identifier_rules() -> None:
+    """Schema and Python acceptance must not disagree on emitted event vectors."""
+    backend_root = Path(__file__).resolve().parents[3]
+    event_schema = json.loads(
+        (backend_root / "contracts" / "events" / "control-plane.v1.schema.json").read_text(encoding="utf-8")
+    )
+
+    for variant in event_schema["oneOf"]:
+        aggregate_pattern = variant["properties"]["aggregate_id"]["pattern"]
+        data_definition = event_schema["$defs"][variant["properties"]["data"]["$ref"].split("/")[-1]]
+        assert re.fullmatch(aggregate_pattern, "tenant-a:role:approver")
+        assert not re.fullmatch(aggregate_pattern, "tenant-a:")
+        assert data_definition["type"] == "object"
+
+
+def test_event_schema_vectors_match_runtime_acceptance() -> None:
+    """The shared model must not emit an instance that the published schema rejects."""
+    backend_root = Path(__file__).resolve().parents[3]
+    schema_path = backend_root / "contracts" / "events" / "control-plane.v1.schema.json"
+    data = {"change": {"revision": 1}}
+    valid = {
+        "id": str(uuid4()),
+        "type": "control.user-context.changed.v1",
+        "specversion": "1.0",
+        "tenant_id": "tenant-a",
+        "subject_id": "human-a",
+        "aggregate_id": "tenant-a:user:human-a",
+        "aggregate_version": 1,
+        "correlation_id": str(uuid4()),
+        "causation_id": str(uuid4()),
+        "data_digest": canonical_digest(data),
+        "data": data,
+    }
+
+    assert _event_schema_accepts(schema_path, valid)
+    ControlPlaneEvent[dict[str, object]](**valid)
+    for invalid in ({**valid, "data": ["not-an-object"]}, {**valid, "aggregate_id": "tenant-a:"}):
+        invalid["data_digest"] = canonical_digest(invalid["data"])
+        assert not _event_schema_accepts(schema_path, invalid)
+        with pytest.raises(ValidationError):
+            ControlPlaneEvent[object](**invalid)
+
+
+def test_control_plane_catalogue_is_registered_without_claiming_implementation() -> None:
+    """Consumers need the authoritative entry before they can depend on this catalogue."""
+    repository_root = Path(__file__).resolve().parents[4]
+    registry = json.loads(
+        (repository_root / "acceptance" / "release" / "v1" / "interface-registry.yaml").read_text(encoding="utf-8")
+    )
+    entries = {entry["id"]: entry for entry in registry["interfaces"]}
+    expected_ids = {
+        "IF-REST-CONTROL-PLANE-BOOTSTRAP",
+        "IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND",
+        "IF-EVENT-CONTROL-USER-CONTEXT-CHANGED",
+        "IF-EVENT-CONTROL-AUTHORIZATION-CHANGED",
+        "IF-EVENT-CONTROL-TENANT-CONFIG-CHANGED",
+    }
+
+    assert set(entries) >= expected_ids
+    for interface_id in expected_ids:
+        entry = entries[interface_id]
+        assert "contract catalogue" in entry["provider"]
+        assert entry["e2e"].startswith("NOT_IMPLEMENTED")
+        assert entry["rollback"].startswith("restore previous compatible catalogue")
+
+    requirements = json.loads(
+        (repository_root / "acceptance" / "release" / "v1" / "requirements.yaml").read_text(encoding="utf-8")
+    )
+    bound_interface_ids = {
+        interface_id
+        for requirement in requirements["requirements"]
+        for interface_id in requirement["interface_ids"]
+    }
+    assert expected_ids <= bound_interface_ids

@@ -623,6 +623,86 @@
       "contract_test": "contract/if-host-m14-connector",
       "e2e": "e2e/if-host-m14-connector",
       "rollback": "restore previous compatible provider"
+    },
+    {
+      "id": "IF-REST-CONTROL-PLANE-BOOTSTRAP",
+      "surface": "REST",
+      "provider": "control-plane contract catalogue (source-only; no service implementation)",
+      "consumers": [
+        "approved host connectors (future consumer)"
+      ],
+      "schema_version": "OpenAPI 3.1.0 control-plane v1",
+      "digest_strategy": "OpenAPI catalogue content digest and SHA-256 public projection digest",
+      "authorization": "verified bearer principal derives tenant, human, host, and policy server-side; request contains audience only",
+      "compatibility": "additive versioned catalogue; consumers pin a compatible digest",
+      "deprecation": "no implementation or consumer yet; deprecate only after compatible migration evidence",
+      "contract_test": "mate-platform-backend/packages/mate-kernel/tests/test_control_plane_contracts.py",
+      "e2e": "NOT_IMPLEMENTED — Task 1 source-only catalogue",
+      "rollback": "restore previous compatible catalogue; no runtime side effect"
+    },
+    {
+      "id": "IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND",
+      "surface": "REST",
+      "provider": "control-plane contract catalogue (source-only; no service implementation)",
+      "consumers": [
+        "future control-plane lifecycle service"
+      ],
+      "schema_version": "OpenAPI 3.1.0 control-plane v1",
+      "digest_strategy": "OpenAPI catalogue content digest and SHA-256 immutable impact digest",
+      "authorization": "future endpoint requires verified tenant and subject authorization; no authorization runtime is implemented",
+      "compatibility": "additive versioned catalogue; consumers pin a compatible digest",
+      "deprecation": "no implementation or consumer yet; deprecate only after compatible migration evidence",
+      "contract_test": "mate-platform-backend/packages/mate-kernel/tests/test_control_plane_contracts.py",
+      "e2e": "NOT_IMPLEMENTED — Task 1 source-only catalogue",
+      "rollback": "restore previous compatible catalogue; no runtime side effect"
+    },
+    {
+      "id": "IF-EVENT-CONTROL-USER-CONTEXT-CHANGED",
+      "surface": "EVENT",
+      "provider": "control-plane contract catalogue (source-only; no event producer implementation)",
+      "consumers": [
+        "future Runtime user-context projection consumer"
+      ],
+      "schema_version": "control.user-context.changed.v1",
+      "digest_strategy": "SHA-256 canonical JSON object payload digest and event schema content digest",
+      "authorization": "future producer emits only server-verified tenant-bound data; no producer is implemented",
+      "compatibility": "additive versioned event evolution with type and schema-version pinning",
+      "deprecation": "no implementation or consumer yet; retain v1 until compatible migration evidence",
+      "contract_test": "mate-platform-backend/packages/mate-kernel/tests/test_control_plane_contracts.py",
+      "e2e": "NOT_IMPLEMENTED — Task 1 source-only catalogue",
+      "rollback": "restore previous compatible catalogue; no runtime side effect"
+    },
+    {
+      "id": "IF-EVENT-CONTROL-AUTHORIZATION-CHANGED",
+      "surface": "EVENT",
+      "provider": "control-plane contract catalogue (source-only; no event producer implementation)",
+      "consumers": [
+        "future Runtime authorization projection consumer"
+      ],
+      "schema_version": "control.authorization.changed.v1",
+      "digest_strategy": "SHA-256 canonical JSON object payload digest and event schema content digest",
+      "authorization": "future producer emits only server-verified tenant-bound data; no producer is implemented",
+      "compatibility": "additive versioned event evolution with type and schema-version pinning",
+      "deprecation": "no implementation or consumer yet; retain v1 until compatible migration evidence",
+      "contract_test": "mate-platform-backend/packages/mate-kernel/tests/test_control_plane_contracts.py",
+      "e2e": "NOT_IMPLEMENTED — Task 1 source-only catalogue",
+      "rollback": "restore previous compatible catalogue; no runtime side effect"
+    },
+    {
+      "id": "IF-EVENT-CONTROL-TENANT-CONFIG-CHANGED",
+      "surface": "EVENT",
+      "provider": "control-plane contract catalogue (source-only; no event producer implementation)",
+      "consumers": [
+        "future Runtime tenant-configuration projection consumer"
+      ],
+      "schema_version": "control.tenant-config.changed.v1",
+      "digest_strategy": "SHA-256 canonical JSON object payload digest and event schema content digest",
+      "authorization": "future producer emits only server-verified tenant-bound data; no producer is implemented",
+      "compatibility": "additive versioned event evolution with type and schema-version pinning",
+      "deprecation": "no implementation or consumer yet; retain v1 until compatible migration evidence",
+      "contract_test": "mate-platform-backend/packages/mate-kernel/tests/test_control_plane_contracts.py",
+      "e2e": "NOT_IMPLEMENTED — Task 1 source-only catalogue",
+      "rollback": "restore previous compatible catalogue; no runtime side effect"
     }
   ]
 }

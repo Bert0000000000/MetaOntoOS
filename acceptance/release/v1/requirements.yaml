@@ -743,7 +743,8 @@
       "story": "STORY-1.1-01",
       "interface_ids": [
         "IF-REST-M01-LIFECYCLE",
-        "IF-UI-M01-WORKBENCH"
+        "IF-UI-M01-WORKBENCH",
+        "IF-REST-CONTROL-PLANE-BOOTSTRAP"
       ],
       "engineering_plan": "docs/superpowers/plans",
       "test_evidence": [
@@ -806,14 +807,19 @@
       "governance_rule": "带 TTL、audience、版本和 Digest；不包含完整敏感档案",
       "surfaces": [
         "REST",
-        "UI"
+        "UI",
+        "EVENT"
       ],
       "pi": "PI-1",
       "sprint": "SPRINT-1.1",
       "story": "STORY-1.1-01",
       "interface_ids": [
         "IF-REST-M01-LIFECYCLE",
-        "IF-UI-M01-WORKBENCH"
+        "IF-UI-M01-WORKBENCH",
+        "IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND",
+        "IF-EVENT-CONTROL-USER-CONTEXT-CHANGED",
+        "IF-EVENT-CONTROL-AUTHORIZATION-CHANGED",
+        "IF-EVENT-CONTROL-TENANT-CONFIG-CHANGED"
       ],
       "engineering_plan": "docs/superpowers/plans",
       "test_evidence": [
