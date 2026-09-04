@@ -123,3 +123,155 @@ It failed because the migration did not force RLS, persist idempotency, or insta
 The amended static verification currently reports `45 passed in 0.49s` for the focused Task 2 suite. Docker was rechecked with `docker version`; it failed to connect because `//./pipe/dockerDesktopLinuxEngine` does not exist. The disposable PostgreSQL integration suite therefore remains blocked and no live result is claimed.
 
 This round is not complete: trusted server-derived authentication, durable replay outcome, typed per-resource write mappings, action-bound next-draft lifecycle, and real PostgreSQL integration evidence remain required before Task 2 can pass re-review.
+
+## Review round 1 completion (2026-09-04)
+
+### Outcome
+
+Commit `969efa2 fix(control): enforce verified lifecycle persistence` closes every open review finding in SC-C1..SC-C4, SC-I1..SC-I5, TQ-I1..TQ-I3, and TQ-M1/M2 at the Task 2 boundary.
+
+- The repository accepts only a sealed `VerifiedPrincipal` issued by `PrincipalVerifier`; it resolves an enabled `human` or `system` subject in the requested tenant before any canonical GUC is written, and it repeats that authoritative resolution before every repository operation so an actor disabled after issuance fails closed.
+- `ResourceRef` is now a shared typed contract. `LifecycleCommand` carries that reference and an idempotency key. `publish` rejects any non-`publish` action and never searches resource UUIDs across tables.
+- `create_draft`, `publish`, and `revise` persist a repository-selected operation plus the trusted idempotency key. A tenant/operation/key advisory lock serializes concurrent attempts, the foundation Outbox dedupe key supplies a database-wide uniqueness backstop, and a replay returns the original version row even when the retry names another resource type.
+- Every resource table has an explicit mapping for all non-null natural columns. `revise` creates the next `DRAFT` version with `previous_version_id`; `publish` creates the typed immutable `PUBLISHED` successor.
+- Every payload is recursively checked for token, session, secret, Runtime, employee, Run, Lease, Checkpoint, Artifact, Approval, projection, tenant, principal, and watermark authority fields before persistence.
+- All seven combined lifecycle mappings have constrained discriminators: Position/Group, PolicyDefinition/Version, TenantDomain/Brand, Quota/Budget, Dictionary/Taxonomy, NotificationChannel/Webhook, and Theme/Locale.
+- The append trigger now supplies `natural_key`, `idempotency_operation`, and `idempotency_key` to `control_plane_outbox`, and its foundation Outbox dedupe key is derived from the persisted operation/key.
+- Every Task 2 table enables and forces RLS through a malformed-safe canonical tenant function. The migration requires a pre-provisioned `NOLOGIN`, `NOINHERIT`, `NOBYPASSRLS`, non-superuser `metaplatform_control_plane_app` role, grants only `SELECT`/`INSERT` on resource tables and `SELECT` on the reference table, and exposes a schema-qualified security-definer principal verifier.
+- Static migration assertions now compare the exact unique-constraint columns, exact composite predecessor FK columns/targets, exact discriminator checks, trigger insert columns, role contract, and all 32 owned tables. The stale “twenty three” test name is gone.
+
+This is current Task 2 source and disposable-database evidence. It is not production, recovery, dual-topology, Feature Done, PI Exit, or GA evidence.
+
+### RED evidence
+
+Shared typed lifecycle contract:
+
+```powershell
+mate-platform-backend\.venv\Scripts\python.exe -m pytest mate-platform-backend/packages/mate-kernel/tests/test_control_plane_contracts.py::test_lifecycle_command_validates_version_action_and_actual_impact_digest -q
+```
+
+Result: collection failed with `ImportError: cannot import name 'ResourceRef'`.
+
+Repository authority, mappings, lifecycle, and payload schemas:
+
+```powershell
+mate-platform-backend\.venv\Scripts\python.exe -m pytest mate-platform-backend/services/control-plane/tests/test_control_plane_rls.py::test_verifier_resolves_an_enabled_allowed_tenant_subject_before_any_guc_write mate-platform-backend/services/control-plane/tests/test_control_plane_rls.py::test_create_draft_supplies_every_non_null_natural_column mate-platform-backend/services/control-plane/tests/test_control_plane_rls.py::test_publish_is_bound_to_its_typed_resource_and_rejects_other_actions mate-platform-backend/services/control-plane/tests/test_control_plane_rls.py::test_revise_creates_the_next_draft_with_an_immutable_predecessor mate-platform-backend/services/control-plane/tests/test_control_plane_rls.py::test_every_resource_payload_schema_rejects_nested_authority_state -q
+```
+
+Result: `65 failed`; the first failures were missing `PrincipalVerifier` and shared `ResourceRef`, demonstrating that the reviewed source lacked the trusted authority and typed lifecycle entry points.
+
+Exact migration/idempotency/discriminator/role/trigger contracts:
+
+```powershell
+mate-platform-backend\.venv\Scripts\python.exe -m pytest mate-platform-backend/packages/mate-tech-db/tests/test_db_migrations.py::test_upgrade_declares_exact_natural_uniqueness_idempotency_and_predecessor_columns mate-platform-backend/packages/mate-tech-db/tests/test_db_migrations.py::test_combined_lifecycle_tables_constrain_every_declared_resource_kind mate-platform-backend/packages/mate-tech-db/tests/test_db_migrations.py::test_upgrade_installs_a_non_bypass_runtime_role_and_server_side_principal_verifier mate-platform-backend/packages/mate-tech-db/tests/test_db_migrations.py::test_append_trigger_supplies_the_reference_schema_and_global_operation_dedupe_key -q
+```
+
+Result: `4 failed`: idempotency uniqueness omitted the operation, discriminator checks were absent, the runtime-role/verifier contract was absent, and the trigger omitted `natural_key`.
+
+Live PostgreSQL trigger/schema path, against disposable `postgres:16` target `metaplatform-task2-red-20260904205114`:
+
+```powershell
+$env:METAPLATFORM_TEST_DATABASE_URL = '<disposable metaplatform_task2_* database URL>'
+mate-platform-backend\.venv\Scripts\python.exe -m pytest mate-platform-backend/services/control-plane/tests/test_control_plane_postgres.py::test_live_insert_executes_the_audit_and_outbox_trigger_path -q
+```
+
+Result: `1 failed` with PostgreSQL `UndefinedColumn: column "idempotency_operation" of relation "dynamic_roles" does not exist`. The named container was removed in `finally`.
+
+Stale principal revalidation:
+
+```powershell
+mate-platform-backend\.venv\Scripts\python.exe -m pytest mate-platform-backend/services/control-plane/tests/test_control_plane_rls.py::test_repository_rechecks_a_verified_principal_before_each_guc_write -q
+```
+
+Result: `1 failed`; the old path wrote transaction context and reached the resource lookup instead of rejecting the no-longer-authorized principal.
+
+Least-privilege role inheritance:
+
+```powershell
+mate-platform-backend\.venv\Scripts\python.exe -m pytest mate-platform-backend/packages/mate-tech-db/tests/test_db_migrations.py::test_upgrade_installs_a_non_bypass_runtime_role_and_server_side_principal_verifier -q
+```
+
+Result: `1 failed` because the source did not yet require `rolinherit = false`. A subsequent focused RED also rejected the unqualified verifier function contract before it was schema-qualified.
+
+### GREEN evidence
+
+Shared typed contract and OpenAPI catalogue:
+
+```powershell
+mate-platform-backend\.venv\Scripts\python.exe -m pytest mate-platform-backend/packages/mate-kernel/tests/test_control_plane_contracts.py::test_lifecycle_command_validates_version_action_and_actual_impact_digest mate-platform-backend/packages/mate-kernel/tests/test_control_plane_contracts.py::test_event_schema_and_openapi_catalogue_are_parseable_and_stable -q
+```
+
+Result: `2 passed in 0.12s`.
+
+Final Task 2 repository, exact migration, and shared-contract suite:
+
+```powershell
+mate-platform-backend\.venv\Scripts\python.exe -m pytest mate-platform-backend/services/control-plane/tests/test_control_plane_rls.py mate-platform-backend/packages/mate-tech-db/tests/test_db_migrations.py mate-platform-backend/packages/mate-kernel/tests/test_control_plane_contracts.py -q
+```
+
+Result: `141 passed in 2.21s`.
+
+Final live PostgreSQL suite, against disposable `postgres:16` target `metaplatform-task2-final-20260904210513`:
+
+```powershell
+$env:METAPLATFORM_TEST_DATABASE_URL = '<disposable metaplatform_task2_* database URL>'
+mate-platform-backend\.venv\Scripts\python.exe -m pytest mate-platform-backend/services/control-plane/tests/test_control_plane_postgres.py -q
+```
+
+Result: `47 passed in 50.23s`. It executed real `0001 -> 0002 -> 0001 -> 0002 -> base` migration paths, all 31 repository resource mappings, actual audit/Foundation-Outbox/reference triggers, disabled-after-verification denial, operation/key replay for create/publish/revise, typed version/predecessor chains, all 32 RLS context matrices, cross-tenant publish denial, and pooled borrower reset. The named container was removed in `finally`; existing Docker resources were not stopped, restarted, or changed.
+
+Canonical migration-chain tests:
+
+```powershell
+mate-platform-backend\.venv\Scripts\python.exe -m pytest mate-platform-backend/tests/migrations/test_canonical_migration_chain.py -q
+```
+
+Result: `19 passed in 9.24s`, exit `0`. Pytest again emitted the pre-existing Windows temporary-directory cleanup `PermissionError` after the successful result.
+
+Compile and Alembic history:
+
+```powershell
+mate-platform-backend\.venv\Scripts\python.exe -m compileall -q mate-platform-backend\alembic\versions\0002_control_plane_v1.py mate-platform-backend\services\control-plane\src\mate_control_plane\domain\control_plane.py mate-platform-backend\packages\mate-kernel\src\mate_kernel\control_plane\contracts.py
+mate-platform-backend\.venv\Scripts\python.exe -m alembic -c mate-platform-backend\alembic.ini history
+```
+
+Result: exit `0`; history remains `<base> -> 0001_platform_foundation -> 0002_control_plane_v1 (head)`.
+
+No runtime DDL or in-memory authorization implementation:
+
+```powershell
+rg -n -g '*.py' 'create_all\(|metadata\.create_all|InMemory.*Authoriz' mate-platform-backend/services/control-plane mate-platform-backend/services
+```
+
+Result: no matches; ripgrep exit `1` is the expected no-match result.
+
+```powershell
+git diff --check
+```
+
+Result: exit `0`.
+
+The required live suite also retains an explicit prerequisite guard: without `METAPLATFORM_TEST_DATABASE_URL`, it reports `47 skipped in 0.42s` with a message requiring a disposable `metaplatform_task2_*` database. This guard is not the evidence used above; the reported acceptance run had zero skips.
+
+### Additional repository check and bounded concern
+
+```powershell
+pwsh -NoProfile -File scripts/verify-repository-baseline.ps1
+```
+
+Result: exit `1` with the two existing repository-wide findings `SOURCE_RUNTIME_DIRECTORY_PRESENT: mate-platform-backend` and `SOURCE_RUNTIME_DIRECTORY_PRESENT: metaplatform-frontend`. This baseline script describes the earlier documentation-only repository phase and is not altered in this task. The user-owned modification to `acceptance/repository-baseline.json` remains untouched and unstaged.
+
+### Files changed in this fix round
+
+- `.superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/task-2-report.md`
+- `docs/superpowers/plans/2026-09-01-metaplatform-control-plane-v1.md`
+- `mate-platform-backend/alembic/versions/0002_control_plane_v1.py`
+- `mate-platform-backend/contracts/openapi/services/control-plane.yaml`
+- `mate-platform-backend/packages/mate-kernel/src/mate_kernel/control_plane/contracts.py`
+- `mate-platform-backend/packages/mate-kernel/tests/test_control_plane_contracts.py`
+- `mate-platform-backend/packages/mate-tech-db/tests/test_db_migrations.py`
+- `mate-platform-backend/services/control-plane/src/mate_control_plane/domain/control_plane.py`
+- `mate-platform-backend/services/control-plane/tests/test_control_plane_rls.py`
+- `mate-platform-backend/services/control-plane/tests/test_control_plane_postgres.py`
+
+Preserved and unstaged: `acceptance/repository-baseline.json`, both `egg-info` directories, `mate-platform-backend/uv.lock`, all pre-existing running services, and all Docker resources outside the uniquely named disposable Task 2 containers.
