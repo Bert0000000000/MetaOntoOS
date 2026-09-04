@@ -124,3 +124,111 @@ No Runtime database, RLS, transactional CAS/idempotency, live API/MCP/A2A, conne
 ## Commit
 
 - `e28dd6b feat(runtime): define employee host and lease contracts`
+
+---
+
+## Review round 1 fixes — 2026-09-04
+
+### Outcome
+
+Commit `410fb65 fix(runtime): close task 1 contract gaps` resolves all five findings in `task-1-review.md` without starting persistence, API implementation, MCP, connector, host-adapter, UI, or other Task 2+ work.
+
+1. The product Run lifecycle is now one explicit `LEGAL_RUN_STATE_EDGES` relation: `PENDING -> RUNNING`; `RUNNING -> WAITING | SUCCEEDED | FAILED`; `WAITING -> RUNNING`; `FAILED -> PENDING`; and cancellation only from `PENDING | RUNNING | WAITING`. Host commands map onto that same relation, so retry creates a new `PENDING` attempt rather than reopening directly as `RUNNING`.
+2. The 28-path OpenAPI catalogue now binds every operation to a named resource request and success-response schema. The unrestricted `GenericMutationRequest` and `AcceptedFact` contracts were removed. All mutation request objects and object responses are closed with `additionalProperties: false`, list responses have typed items, every local component reference is resolved in CI, and host resource schemas consume the canonical four-value `HostId` only.
+3. `HostSessionRequest` now represents untrusted host metadata separately from the immutable authoritative `HostSession`. The authoritative fact retains server-derived `tenant_id` plus the owning `business_session_id`; the request cannot set tenant, human, employee, authorization, policy, or Run-state authority.
+4. `create_subrun` now rejects `FAILED`, `SUCCEEDED`, or `CANCELLED` parents and any parent whose deadline has elapsed before it evaluates authority narrowing.
+5. `HostCapabilityContract.capabilities` is annotated exactly as `dict[str, SupportState]`; the stored mapping remains immutable, and generated Pydantic JSON Schema restricts every value to `SUPPORTED`, `NOT_SUPPORTED`, or `NOT_IN_RUNTIME`.
+
+The Runtime CloudEvent schema was narrowed to the same six product Run states. The self-review also restored the fixed responsibility, output-profile, and approval-policy Digests to the typed `EmployeeVersion` response after noticing they were present in its create request but missing from the resource response.
+
+### TDD RED evidence
+
+Focused review tests were added before production changes.
+
+```powershell
+cd mate-platform-backend
+.\.venv\Scripts\python.exe -m pytest packages/mate-kernel/tests/test_runtime_contracts.py -q
+```
+
+Initial result: collection failed with `ImportError: cannot import name 'HostSessionRequest'`. This established the missing request/authority split before implementation; the same test update also defined the exhaustive 36-pair lifecycle expectation, command mappings, ended/expired parent rejection, and generated capability-value schema.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest contracts/tests/test_openapi_ci.py -q
+```
+
+Initial result: `2 failed, 4 passed`. The new binding test found `GenericMutationRequest` still present, and the host boundary test found the missing `RegisterHostConnectorInstanceRequest` resource contract.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest packages/mate-kernel/tests/test_runtime_contracts.py::test_published_event_schemas_match_the_exact_catalog_and_reject_unknown_types -q
+```
+
+After the Python lifecycle was narrowed, this test failed because `runtime.v1.schema.json` still advertised `QUEUED` and `PAUSED`. The event schema was then changed to the exact six-state product set.
+
+### Final GREEN verification
+
+Exact Task 1 Runtime/OpenAPI suite:
+
+```powershell
+cd mate-platform-backend
+.\.venv\Scripts\python.exe -m pytest packages/mate-kernel/tests/test_runtime_contracts.py contracts/tests/test_openapi_ci.py -q
+```
+
+Result: `40 passed in 4.93s`.
+
+Existing shared Control Plane regression:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest packages/mate-kernel/tests/test_control_plane_contracts.py -q
+```
+
+Result: `20 passed in 1.64s`. No Control Plane contract or authority boundary was changed.
+
+Lint, formatting, strict typing, compilation, and patch hygiene:
+
+```powershell
+ruff check mate-platform-backend/packages/mate-kernel/src/mate_kernel/artifact mate-platform-backend/packages/mate-kernel/src/mate_kernel/runtime mate-platform-backend/packages/mate-kernel/tests/test_runtime_contracts.py mate-platform-backend/contracts/tests/test_openapi_ci.py --output-format concise
+ruff format --check mate-platform-backend/packages/mate-kernel/src/mate_kernel/artifact mate-platform-backend/packages/mate-kernel/src/mate_kernel/runtime mate-platform-backend/packages/mate-kernel/tests/test_runtime_contracts.py mate-platform-backend/contracts/tests/test_openapi_ci.py
+pyright mate-platform-backend/packages/mate-kernel/src/mate_kernel/artifact mate-platform-backend/packages/mate-kernel/src/mate_kernel/runtime
+.\mate-platform-backend\.venv\Scripts\python.exe -m compileall -q mate-platform-backend\packages\mate-kernel\src\mate_kernel\artifact mate-platform-backend\packages\mate-kernel\src\mate_kernel\runtime
+git diff --check
+```
+
+Results: Ruff reported `All checks passed` and all six files formatted; Pyright reported `0 errors, 0 warnings, 0 informations`; compileall and diff checks exited `0`.
+
+Schema validation is part of the green suites: Runtime tests exercise every published CloudEvent through PowerShell `Test-Json`, including invalid event types and the exact Run-state enum; OpenAPI CI parses every service catalogue, requires the exact operation-to-schema map, rejects generic payload contracts, requires closed object schemas, and resolves every local component reference. A supplemental direct `jsonschema.Draft202012Validator` invocation was not available because the optional `jsonschema` package is not installed in either Python environment; no dependency was added merely for that duplicate check.
+
+Repository baseline verifier:
+
+```powershell
+pwsh -NoProfile -File scripts/verify-repository-baseline.ps1
+```
+
+Result: exit `1` with the same two pre-existing findings, `SOURCE_RUNTIME_DIRECTORY_PRESENT: mate-platform-backend` and `SOURCE_RUNTIME_DIRECTORY_PRESENT: metaplatform-frontend`. The verifier still describes the former documentation-only repository phase; the user-owned modified baseline evidence file was preserved and excluded from the commit.
+
+### Interface and negative-test coverage
+
+- The lifecycle test enumerates every pair in the six-state Cartesian product and proves the exact nine legal edges succeed while all other edges fail with `InvalidRunTransition`.
+- Host-command tests prove pause yields `WAITING`, resume yields `RUNNING`, retry yields `PENDING`, and cancellation is accepted only from the three product-declared states. Existing CAS, lease-epoch, dual-subject, illegal-command, and terminal-reopen checks remain green.
+- HostSession tests prove untrusted request construction rejects authority injection while the immutable authoritative fact requires and retains both tenant ownership and BusinessSession linkage.
+- Delegation tests now reject failed, succeeded, cancelled, and expired parents in addition to existing scope, budget, deadline, depth, cycle, and principal escalation cases.
+- Host capability tests retain `FrozenJsonDict` mutation failure, reject persisted `dsh`, and inspect the generated schema's `minProperties` and exact `SupportState` value enum.
+- OpenAPI CI has an exact 28-operation request/success-response mapping, verifies every request/object response is closed, verifies every component reference resolves, and proves the host capability response chain is `HostCapabilityContractList -> HostCapabilityContract -> HostId` with only `codex`, `claude-code`, `deepseek-harness`, and `hermes`.
+
+### Files changed in review round 1
+
+- `mate-platform-backend/packages/mate-kernel/src/mate_kernel/runtime/contracts.py`
+- `mate-platform-backend/packages/mate-kernel/src/mate_kernel/runtime/__init__.py`
+- `mate-platform-backend/packages/mate-kernel/tests/test_runtime_contracts.py`
+- `mate-platform-backend/contracts/events/runtime.v1.schema.json`
+- `mate-platform-backend/contracts/openapi/services/orchestrator.yaml`
+- `mate-platform-backend/contracts/tests/test_openapi_ci.py`
+
+### Preservation and remaining concerns
+
+`acceptance/repository-baseline.json`, both untracked `egg-info` directories, and `mate-platform-backend/uv.lock` remain untouched and unstaged. Existing containers/services were not restarted or modified; no database target was used.
+
+The shared typed/source-schema boundary is green, but it remains Task 1 evidence only. PostgreSQL/RLS authority, transactional CAS and lease persistence, deployed APIs, MCP/A2A, connectors, live host validation, recovery/rollback, dual-topology E2E, PI Exit, and GA evidence belong to later plan tasks and are not claimed here.
+
+### Review fix commit
+
+- `410fb65 fix(runtime): close task 1 contract gaps`
