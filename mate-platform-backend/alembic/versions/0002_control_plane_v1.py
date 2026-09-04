@@ -1,0 +1,269 @@
+"""Create tenant-isolated, versioned Control Plane V1 storage.
+
+Revision ID: 0002_control_plane_v1
+Revises: 0001_platform_foundation
+"""
+
+from __future__ import annotations
+
+import sqlalchemy as sa
+from alembic import op
+from sqlalchemy.dialects import postgresql
+
+
+revision = "0002_control_plane_v1"
+down_revision = "0001_platform_foundation"
+branch_labels = None
+depends_on = None
+
+
+CONTROL_PLANE_TABLES = (
+    "user_profiles",
+    "user_preferences",
+    "preference_candidates",
+    "saved_views",
+    "identity_links",
+    "organization_units",
+    "dynamic_roles",
+    "permission_definitions",
+    "relationship_tuples",
+    "policy_versions",
+    "sod_rules",
+    "delegation_grants",
+    "service_principals",
+    "access_review_campaigns",
+    "tenant_domains",
+    "tenant_configs",
+    "config_releases",
+    "feature_flags",
+    "quotas",
+    "dictionaries",
+    "notification_channels",
+    "retention_policies",
+    "control_plane_outbox",
+)
+
+
+_NATURAL_KEYS: dict[str, tuple[tuple[str, str], ...]] = {
+    "user_profiles": (("subject_id", "uuid"), ("profile_key", "text")),
+    "user_preferences": (("subject_id", "uuid"), ("preference_key", "text")),
+    "preference_candidates": (("subject_id", "uuid"), ("candidate_key", "text")),
+    "saved_views": (("owner_subject_id", "uuid"), ("view_key", "text")),
+    "identity_links": (("subject_id", "uuid"), ("identity_provider", "text"), ("external_subject", "text")),
+    "organization_units": (("org_unit_code", "text"),),
+    "dynamic_roles": (("role_code", "text"),),
+    "permission_definitions": (("permission_code", "text"),),
+    "relationship_tuples": (("tuple_key", "text"),),
+    "policy_versions": (("policy_key", "text"),),
+    "sod_rules": (("rule_key", "text"),),
+    "delegation_grants": (("grant_key", "text"),),
+    "service_principals": (("client_key", "text"),),
+    "access_review_campaigns": (("campaign_key", "text"),),
+    "tenant_domains": (("domain_name", "text"),),
+    "tenant_configs": (("config_key", "text"),),
+    "config_releases": (("release_key", "text"),),
+    "feature_flags": (("flag_key", "text"),),
+    "quotas": (("quota_key", "text"),),
+    "dictionaries": (("dictionary_key", "text"),),
+    "notification_channels": (("channel_key", "text"),),
+    "retention_policies": (("policy_key", "text"),),
+    "control_plane_outbox": (("event_key", "text"),),
+}
+
+
+def _uuid_column(name: str, *, nullable: bool = False) -> sa.Column[object]:
+    return sa.Column(name, postgresql.UUID(as_uuid=True), nullable=nullable)
+
+
+def _common_columns() -> list[sa.Column[object]]:
+    return [
+        _uuid_column("tenant_id"),
+        sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True, server_default=sa.text("gen_random_uuid()")),
+        _uuid_column("resource_id"),
+        sa.Column("version", sa.Integer(), nullable=False),
+        sa.Column("status", sa.Text(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("timezone('utc', now())")),
+        _uuid_column("created_by"),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("timezone('utc', now())")),
+        _uuid_column("updated_by"),
+        sa.Column("digest", sa.String(length=64), nullable=False),
+        _uuid_column("audit_event_id", nullable=True),
+        _uuid_column("outbox_event_id", nullable=True),
+        _uuid_column("previous_version_id", nullable=True),
+        sa.Column("natural_key", sa.Text(), nullable=False),
+        sa.Column("payload", postgresql.JSONB(astext_type=sa.Text()), nullable=False, server_default=sa.text("'{}'::jsonb")),
+    ]
+
+
+def _natural_column(name: str, kind: str) -> sa.Column[object]:
+    if kind == "uuid":
+        return _uuid_column(name)
+    return sa.Column(name, sa.Text(), nullable=False)
+
+
+def _create_versioned_table(table_name: str) -> None:
+    natural_keys = _NATURAL_KEYS[table_name]
+    natural_names = [name for name, _kind in natural_keys]
+    human_subject_constraint: tuple[sa.ForeignKeyConstraint, ...] = ()
+    if table_name in {"user_profiles", "identity_links"}:
+        human_subject_constraint = (
+            sa.ForeignKeyConstraint(["subject_id"], ["platform_subjects.subject_id"], ondelete="RESTRICT"),
+        )
+    op.create_table(
+        table_name,
+        *_common_columns(),
+        *[_natural_column(name, kind) for name, kind in natural_keys],
+        sa.ForeignKeyConstraint(["tenant_id"], ["platform_tenants.tenant_id"], ondelete="RESTRICT"),
+        sa.ForeignKeyConstraint(["audit_event_id"], ["audit_events.audit_event_id"], ondelete="RESTRICT"),
+        sa.ForeignKeyConstraint(["outbox_event_id"], ["outbox_events.outbox_event_id"], ondelete="RESTRICT"),
+        sa.ForeignKeyConstraint(
+            ["tenant_id", "previous_version_id"],
+            [f"{table_name}.tenant_id", f"{table_name}.id"],
+            ondelete="RESTRICT",
+        ),
+        *human_subject_constraint,
+        sa.UniqueConstraint("tenant_id", "id", name=f"{table_name}_tenant_id_uq"),
+        sa.UniqueConstraint("tenant_id", "resource_id", "version", name=f"{table_name}_resource_version_uq"),
+        sa.UniqueConstraint("tenant_id", *natural_names, "version", name=f"{table_name}_natural_version_uq"),
+        sa.CheckConstraint("version > 0", name=f"{table_name}_version_positive"),
+        sa.CheckConstraint(
+            "status IN ('DRAFT', 'PUBLISHED', 'RETIRED', 'REVOKED', 'ARCHIVED', 'PENDING')",
+            name=f"{table_name}_status_valid",
+        ),
+        sa.CheckConstraint("digest ~ '^[a-f0-9]{64}$'", name=f"{table_name}_digest_sha256"),
+    )
+
+
+def upgrade() -> None:
+    """Create only Control Plane V1 tables and their tenant-scoped guards."""
+    for table_name in CONTROL_PLANE_TABLES:
+        _create_versioned_table(table_name)
+
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION require_control_plane_human_subject()
+        RETURNS trigger AS $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM platform_subjects
+                WHERE subject_id = NEW.subject_id
+                  AND tenant_id = NEW.tenant_id
+                  AND subject_type = 'human'
+            ) THEN
+                RAISE EXCEPTION 'control-plane identity rows require a human platform_subject';
+            END IF;
+            RETURN NEW;
+        END;
+        $$ LANGUAGE plpgsql;
+        """
+    )
+    for table_name in ("user_profiles", "identity_links"):
+        op.execute(
+            f"""
+            CREATE TRIGGER {table_name}_human_subject_guard
+            BEFORE INSERT OR UPDATE ON {table_name}
+            FOR EACH ROW EXECUTE FUNCTION require_control_plane_human_subject();
+            """
+        )
+
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION reject_published_control_plane_mutation()
+        RETURNS trigger AS $$
+        BEGIN
+            IF OLD.status = 'PUBLISHED' THEN
+                RAISE EXCEPTION 'published control-plane versions are immutable';
+            END IF;
+            RETURN NEW;
+        END;
+        $$ LANGUAGE plpgsql;
+        """
+    )
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION append_control_plane_change()
+        RETURNS trigger AS $$
+        DECLARE
+            recorded_audit_id uuid;
+            recorded_outbox_id uuid;
+        BEGIN
+            INSERT INTO audit_events (tenant_id, event_type, subject_id, subject_type, payload)
+            VALUES (
+                NEW.tenant_id,
+                'control-plane.persistence.changed.v1',
+                current_setting('app.principal_id', true)::uuid,
+                'principal',
+                jsonb_build_object(
+                    'table', TG_TABLE_NAME,
+                    'resource_id', NEW.resource_id,
+                    'version', NEW.version,
+                    'correlation_id', current_setting('app.correlation_id', true)
+                )
+            ) RETURNING audit_event_id INTO recorded_audit_id;
+
+            INSERT INTO outbox_events (tenant_id, event_type, payload, dedupe_key)
+            VALUES (
+                NEW.tenant_id,
+                'control-plane.persistence.changed.v1',
+                jsonb_build_object('audit_event_id', recorded_audit_id, 'resource_id', NEW.resource_id),
+                TG_TABLE_NAME || ':' || NEW.id::text
+            ) RETURNING outbox_event_id INTO recorded_outbox_id;
+
+            INSERT INTO control_plane_outbox (
+                tenant_id, resource_id, version, status, created_by, updated_by, digest,
+                audit_event_id, outbox_event_id, payload, event_key
+            ) VALUES (
+                NEW.tenant_id, NEW.resource_id, NEW.version, 'PENDING',
+                current_setting('app.principal_id', true)::uuid,
+                current_setting('app.principal_id', true)::uuid,
+                NEW.digest, recorded_audit_id, recorded_outbox_id,
+                jsonb_build_object('correlation_id', current_setting('app.correlation_id', true)),
+                TG_TABLE_NAME || ':' || NEW.id::text
+            );
+            RETURN NEW;
+        END;
+        $$ LANGUAGE plpgsql;
+        """
+    )
+
+    for table_name in CONTROL_PLANE_TABLES:
+        op.execute(f"ALTER TABLE {table_name} ENABLE ROW LEVEL SECURITY;")
+        op.execute(
+            f"""
+            CREATE POLICY {table_name}_tenant_isolation ON {table_name}
+            USING (tenant_id = current_setting('app.tenant_id', true)::uuid)
+            WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
+            """
+        )
+        op.execute(
+            f"""
+            CREATE TRIGGER {table_name}_published_guard
+            BEFORE UPDATE OR DELETE ON {table_name}
+            FOR EACH ROW EXECUTE FUNCTION reject_published_control_plane_mutation();
+            """
+        )
+
+    for table_name in CONTROL_PLANE_TABLES:
+        if table_name != "control_plane_outbox":
+            op.execute(
+                f"""
+                CREATE TRIGGER {table_name}_append_change
+                AFTER INSERT OR UPDATE ON {table_name}
+                FOR EACH ROW EXECUTE FUNCTION append_control_plane_change();
+                """
+            )
+
+
+def downgrade() -> None:
+    """Drop only this revision's tables, policies, triggers, and functions."""
+    for table_name in reversed(CONTROL_PLANE_TABLES):
+        op.execute(f"DROP TRIGGER IF EXISTS {table_name}_append_change ON {table_name};")
+        op.execute(f"DROP TRIGGER IF EXISTS {table_name}_published_guard ON {table_name};")
+        if table_name in {"user_profiles", "identity_links"}:
+            op.execute(f"DROP TRIGGER IF EXISTS {table_name}_human_subject_guard ON {table_name};")
+        op.execute(f"DROP POLICY IF EXISTS {table_name}_tenant_isolation ON {table_name};")
+        op.execute(f"ALTER TABLE {table_name} DISABLE ROW LEVEL SECURITY;")
+        op.drop_table(table_name)
+    op.execute("DROP FUNCTION IF EXISTS append_control_plane_change();")
+    op.execute("DROP FUNCTION IF EXISTS reject_published_control_plane_mutation();")
+    op.execute("DROP FUNCTION IF EXISTS require_control_plane_human_subject();")
