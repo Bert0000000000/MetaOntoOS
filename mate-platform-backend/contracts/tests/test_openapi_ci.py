@@ -117,22 +117,31 @@ def _response_schema_ref(
     return response["content"]["application/json"]["schema"]["$ref"]
 
 
-def _resolve_local_ref(document: dict[str, object], reference: str) -> object:
-    value: object = document
-    for segment in reference.removeprefix("#/").split("/"):
+def _resolve_ref(
+    document_path: Path, document: dict[str, object], reference: str
+) -> object:
+    relative_path, _, fragment = reference.partition("#")
+    target_document = document
+    if relative_path:
+        target_path = (document_path.parent / relative_path).resolve()
+        target_document = json.loads(target_path.read_text(encoding="utf-8"))
+
+    value: object = target_document
+    if not fragment:
+        return value
+    assert fragment.startswith("/")
+    for segment in fragment.removeprefix("/").split("/"):
         assert isinstance(value, dict)
         value = value[segment.replace("~1", "/").replace("~0", "~")]
     return value
 
 
-def _all_local_refs(value: object) -> list[str]:
+def _all_refs(value: object) -> list[str]:
     if isinstance(value, dict):
-        refs = [value["$ref"]] if str(value.get("$ref", "")).startswith("#/") else []
-        return refs + [
-            ref for child in value.values() for ref in _all_local_refs(child)
-        ]
+        refs = [value["$ref"]] if "$ref" in value else []
+        return refs + [ref for child in value.values() for ref in _all_refs(child)]
     if isinstance(value, list):
-        return [ref for child in value for ref in _all_local_refs(child)]
+        return [ref for child in value for ref in _all_refs(child)]
     return []
 
 
@@ -248,8 +257,35 @@ def test_every_operation_binds_its_precise_request_and_success_response_schema()
             assert request_schema in schemas
         assert response_schema in schemas
 
-    for reference in _all_local_refs(document):
-        assert _resolve_local_ref(document, reference) is not None
+    document_path = SERVICES_ROOT / "orchestrator.yaml"
+    for reference in _all_refs(document):
+        assert _resolve_ref(document_path, document, reference) is not None
+
+
+def test_orchestrator_consumes_the_control_plane_user_context_projection() -> None:
+    """Runtime must not redefine the closed projection supplied by Control Plane."""
+    orchestrator_path = SERVICES_ROOT / "orchestrator.yaml"
+    orchestrator = _load_catalogue(orchestrator_path.name)
+    control_plane = _load_catalogue("control-plane.yaml")
+    runtime_schemas = orchestrator["components"]["schemas"]
+
+    assert "UserContextProjection" not in runtime_schemas
+    reference = runtime_schemas["HostRuntimeProjection"]["properties"]["user_context"][
+        "$ref"
+    ]
+    assert reference == "./control-plane.yaml#/components/schemas/UserContextProjection"
+    assert (
+        _resolve_ref(orchestrator_path, orchestrator, reference)
+        == control_plane["components"]["schemas"]["UserContextProjection"]
+    )
+
+    provider_schema = control_plane["components"]["schemas"]["UserContextProjection"]
+    assert {"display_name", "preferences"}.issubset(provider_schema["required"])
+    assert {
+        "policy_watermark",
+        "relationship_watermark",
+        "revocation_watermark",
+    }.isdisjoint(provider_schema["properties"])
 
 
 def test_host_facing_requests_cannot_supply_runtime_or_authorization_authority() -> (

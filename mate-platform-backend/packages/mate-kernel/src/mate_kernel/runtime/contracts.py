@@ -41,6 +41,9 @@ from mate_kernel.artifact.contracts import (
     canonical_content_digest,
     freeze_json_object,
 )
+from mate_kernel.control_plane.contracts import (
+    UserContextProjection as ControlPlaneUserContextProjection,
+)
 
 HostId: TypeAlias = Literal["codex", "claude-code", "deepseek-harness", "hermes"]
 SupportState: TypeAlias = Literal["SUPPORTED", "NOT_SUPPORTED", "NOT_IN_RUNTIME"]
@@ -854,6 +857,15 @@ class CapabilityAvailabilityProjection(DigestBoundContract):
         )
 
 
+class HostRuntimeProjection(ImmutableContract):
+    """Runtime-owned composition that consumes Control Plane's fixed user context."""
+
+    user_context: ControlPlaneUserContextProjection
+    employee_projection: EmployeeProjection
+    capability_catalog: CapabilityCatalog
+    availability: tuple[CapabilityAvailabilityProjection, ...]
+
+
 class HostCapabilityContract(ImmutableContract):
     host: HostId
     host_version: NonEmptyString
@@ -972,6 +984,7 @@ __all__ = [
     "ExecutionLease",
     "HostCapabilityContract",
     "HostId",
+    "HostRuntimeProjection",
     "HostSession",
     "InvalidRunTransition",
     "LeaseExpired",

@@ -597,11 +597,6 @@
         "required": ["id", "tenant_id", "display_name", "member_instance_ids", "orchestration_policy_digest", "state", "created_at"],
         "properties": {"id": {"$ref": "#/components/schemas/Uuid"}, "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"}, "display_name": {"$ref": "#/components/schemas/NonEmptyString"}, "member_instance_ids": {"type": "array", "items": {"$ref": "#/components/schemas/Uuid"}, "uniqueItems": true, "minItems": 1}, "orchestration_policy_digest": {"$ref": "#/components/schemas/Digest"}, "state": {"type": "string", "enum": ["ACTIVE", "RETIRED", "ARCHIVED"]}, "created_at": {"type": "string", "format": "date-time"}}
       },
-      "UserContextProjection": {
-        "type": "object", "additionalProperties": false,
-        "required": ["schema_version", "tenant_id", "human_id", "policy_watermark", "relationship_watermark", "revocation_watermark", "audience", "expires_at", "digest"],
-        "properties": {"schema_version": {"const": "1.0"}, "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"}, "human_id": {"$ref": "#/components/schemas/NonEmptyString"}, "policy_watermark": {"$ref": "#/components/schemas/NonEmptyString"}, "relationship_watermark": {"$ref": "#/components/schemas/NonEmptyString"}, "revocation_watermark": {"$ref": "#/components/schemas/NonEmptyString"}, "audience": {"$ref": "#/components/schemas/HostId"}, "expires_at": {"type": "string", "format": "date-time"}, "digest": {"$ref": "#/components/schemas/Digest"}}
-      },
       "EmployeeProjection": {
         "type": "object", "additionalProperties": false,
         "required": ["schema_version", "tenant_id", "employee_id", "employee_version_digest", "package_digest", "policy_digest", "knowledge_scope_digest", "allowed_catalog_ids", "audience", "expires_at", "digest"],
@@ -637,7 +632,7 @@
         "type": "object", "additionalProperties": false,
         "required": ["user_context", "employee_projection", "capability_catalog", "availability"],
         "properties": {
-          "user_context": {"$ref": "#/components/schemas/UserContextProjection"},
+          "user_context": {"$ref": "./control-plane.yaml#/components/schemas/UserContextProjection"},
           "employee_projection": {"$ref": "#/components/schemas/EmployeeProjection"},
           "capability_catalog": {"$ref": "#/components/schemas/CapabilityCatalog"},
           "availability": {"type": "array", "items": {"$ref": "#/components/schemas/CapabilityAvailabilityProjection"}}

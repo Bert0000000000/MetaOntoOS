@@ -32,6 +32,13 @@ from mate_kernel.artifact.contracts import (
     canonical_content_digest,
     canonical_json_bytes,
 )
+from mate_kernel.control_plane.contracts import (
+    BootstrapSubject,
+    EffectiveContext,
+)
+from mate_kernel.control_plane.contracts import (
+    UserContextProjection as ControlPlaneUserContextProjection,
+)
 from mate_kernel.runtime.contracts import (
     ALL_EVENT_TYPES,
     LEGAL_RUN_STATE_EDGES,
@@ -696,6 +703,81 @@ def test_hosts_receive_only_digest_bound_employee_and_capability_projections() -
             output_schema_digest=DIGEST_C,
             bearer_token="not-allowed",
         )
+
+
+def test_host_runtime_projection_accepts_control_plane_user_context_unchanged() -> None:
+    """Duplicating the provider contract would reject its display name/preferences."""
+    expires_at = datetime.now(UTC) + timedelta(minutes=15)
+    user_context = ControlPlaneUserContextProjection.issue(
+        subject=BootstrapSubject(
+            tenant_id="tenant-a",
+            human_id="human-a",
+            host_instance_id="host-a",
+            audience="codex",
+            policy_watermark="policy-7",
+        ),
+        effective=EffectiveContext(
+            display_name="Ada",
+            preference={"format": "markdown"},
+        ),
+        expires_at=expires_at,
+    )
+    capability_catalog = CapabilityCatalog.issue(
+        tenant_id="tenant-a",
+        catalog_id="catalog-orders",
+        employee_version_digest=DIGEST_A,
+        capabilities=(
+            CapabilityDescriptor(
+                capability_id="orders.read",
+                display_name="Read orders",
+                description="Read authorized order facts",
+                invocation_kind="MCP",
+                input_schema_digest=DIGEST_B,
+                output_schema_digest=DIGEST_C,
+            ),
+        ),
+        source_watermark="catalog-4",
+        audience="codex",
+        expires_at=expires_at,
+    )
+    employee_projection = EmployeeProjection.issue(
+        tenant_id="tenant-a",
+        employee_id="employee-a",
+        employee_version_digest=DIGEST_A,
+        package_digest=DIGEST_B,
+        policy_digest=DIGEST_C,
+        knowledge_scope_digest=DIGEST_D,
+        allowed_catalog_ids=(capability_catalog.catalog_id,),
+        audience="codex",
+        expires_at=expires_at,
+    )
+    availability = CapabilityAvailabilityProjection.issue(
+        status="AVAILABLE",
+        capability_id="orders.read",
+        message="Available",
+        next_step="Continue",
+        source_watermark="availability-8",
+    )
+
+    projection_type = getattr(runtime_api, "HostRuntimeProjection", None)
+    assert projection_type is not None
+    assert (
+        projection_type.model_fields["user_context"].annotation
+        is ControlPlaneUserContextProjection
+    )
+    projection = projection_type(
+        user_context=user_context,
+        employee_projection=employee_projection,
+        capability_catalog=capability_catalog,
+        availability=(availability,),
+    )
+
+    assert projection.user_context is user_context
+    assert projection.user_context.display_name == "Ada"
+    assert projection.user_context.preferences == {"format": "markdown"}
+    assert projection.model_dump(mode="json")[
+        "user_context"
+    ] == user_context.model_dump(mode="json")
 
 
 def test_availability_projection_has_bounded_states_and_digest() -> None:
