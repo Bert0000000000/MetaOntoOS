@@ -816,10 +816,7 @@
       "interface_ids": [
         "IF-REST-M01-LIFECYCLE",
         "IF-UI-M01-WORKBENCH",
-        "IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND",
-        "IF-EVENT-CONTROL-USER-CONTEXT-CHANGED",
-        "IF-EVENT-CONTROL-AUTHORIZATION-CHANGED",
-        "IF-EVENT-CONTROL-TENANT-CONFIG-CHANGED"
+        "IF-EVENT-CONTROL-USER-CONTEXT-CHANGED"
       ],
       "engineering_plan": "docs/superpowers/plans",
       "test_evidence": [
@@ -18592,14 +18589,17 @@
       "governance_rule": "发布前校验越权授权、循环继承、职责冲突和孤儿权限",
       "surfaces": [
         "REST",
-        "UI"
+        "UI",
+        "EVENT"
       ],
       "pi": "PI-1",
       "sprint": "SPRINT-1.1",
       "story": "STORY-1.1-02",
       "interface_ids": [
         "IF-REST-M12-LIFECYCLE",
-        "IF-UI-M12-WORKBENCH"
+        "IF-UI-M12-WORKBENCH",
+        "IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND",
+        "IF-EVENT-CONTROL-AUTHORIZATION-CHANGED"
       ],
       "engineering_plan": "docs/superpowers/plans",
       "test_evidence": [
@@ -19292,14 +19292,17 @@
       "governance_rule": "策略发布需测试、模拟、影响分析和回滚；deny 优先于 allow",
       "surfaces": [
         "REST",
-        "UI"
+        "UI",
+        "EVENT"
       ],
       "pi": "PI-1",
       "sprint": "SPRINT-1.1",
       "story": "STORY-1.1-02",
       "interface_ids": [
         "IF-REST-M12-LIFECYCLE",
-        "IF-UI-M12-WORKBENCH"
+        "IF-UI-M12-WORKBENCH",
+        "IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND",
+        "IF-EVENT-CONTROL-AUTHORIZATION-CHANGED"
       ],
       "engineering_plan": "docs/superpowers/plans",
       "test_evidence": [
@@ -20552,14 +20555,17 @@
       "governance_rule": "覆盖层优先级固定；用户偏好不能覆盖企业安全配置",
       "surfaces": [
         "REST",
-        "UI"
+        "UI",
+        "EVENT"
       ],
       "pi": "PI-1",
       "sprint": "SPRINT-1.1",
       "story": "STORY-1.1-03",
       "interface_ids": [
         "IF-REST-M13-LIFECYCLE",
-        "IF-UI-M13-WORKBENCH"
+        "IF-UI-M13-WORKBENCH",
+        "IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND",
+        "IF-EVENT-CONTROL-TENANT-CONFIG-CHANGED"
       ],
       "engineering_plan": "docs/superpowers/plans",
       "test_evidence": [
@@ -20692,14 +20698,17 @@
       "governance_rule": "发布采用预检、分批、观测和自动/人工回滚，失败保留旧有效配置",
       "surfaces": [
         "REST",
-        "UI"
+        "UI",
+        "EVENT"
       ],
       "pi": "PI-1",
       "sprint": "SPRINT-1.1",
       "story": "STORY-1.1-03",
       "interface_ids": [
         "IF-REST-M13-LIFECYCLE",
-        "IF-UI-M13-WORKBENCH"
+        "IF-UI-M13-WORKBENCH",
+        "IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND",
+        "IF-EVENT-CONTROL-TENANT-CONFIG-CHANGED"
       ],
       "engineering_plan": "docs/superpowers/plans",
       "test_evidence": [

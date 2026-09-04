@@ -389,3 +389,61 @@ def test_control_plane_catalogue_is_registered_without_claiming_implementation()
         for interface_id in requirement["interface_ids"]
     }
     assert expected_ids <= bound_interface_ids
+
+
+def test_control_plane_catalogue_binds_source_requirements_and_consumers() -> None:
+    """Generic contracts belong to M12/M13 sources, not the M01 projection consumer."""
+    repository_root = Path(__file__).resolve().parents[4]
+    requirements = json.loads(
+        (repository_root / "acceptance" / "release" / "v1" / "requirements.yaml").read_text(encoding="utf-8")
+    )
+    requirements_by_id = {entry["id"]: entry for entry in requirements["requirements"]}
+    catalogue_interfaces = {
+        "IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND",
+        "IF-EVENT-CONTROL-AUTHORIZATION-CHANGED",
+        "IF-EVENT-CONTROL-TENANT-CONFIG-CHANGED",
+    }
+
+    assert catalogue_interfaces.isdisjoint(
+        requirements_by_id["REQ-M01-USERCONTEXTPROJECTION-UPDATE"]["interface_ids"]
+    )
+    assert "IF-REST-CONTROL-PLANE-BOOTSTRAP" in requirements_by_id[
+        "REQ-M01-USERCONTEXTPROJECTION-CREATE"
+    ]["interface_ids"]
+    assert "IF-EVENT-CONTROL-USER-CONTEXT-CHANGED" in requirements_by_id[
+        "REQ-M01-USERCONTEXTPROJECTION-UPDATE"
+    ]["interface_ids"]
+    assert {
+        "IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND",
+        "IF-EVENT-CONTROL-AUTHORIZATION-CHANGED",
+    } <= set(requirements_by_id["REQ-M12-DYNAMICROLE-UPDATE"]["interface_ids"])
+    assert {
+        "IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND",
+        "IF-EVENT-CONTROL-AUTHORIZATION-CHANGED",
+    } <= set(requirements_by_id["REQ-M12-POLICYDEFINITION-VERSION-UPDATE"]["interface_ids"])
+    assert {
+        "IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND",
+        "IF-EVENT-CONTROL-TENANT-CONFIG-CHANGED",
+    } <= set(requirements_by_id["REQ-M13-CONFIGVALUE-OVERRIDE-UPDATE"]["interface_ids"])
+    assert {
+        "IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND",
+        "IF-EVENT-CONTROL-TENANT-CONFIG-CHANGED",
+    } <= set(requirements_by_id["REQ-M13-CONFIGRELEASE-UPDATE"]["interface_ids"])
+
+    registry = json.loads(
+        (repository_root / "acceptance" / "release" / "v1" / "interface-registry.yaml").read_text(encoding="utf-8")
+    )
+    entries = {entry["id"]: entry for entry in registry["interfaces"]}
+    assert set(entries["IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND"]["consumers"]) >= {
+        "M01 UserContextProjection invalidation consumer (future)",
+        "M12 access-control lifecycle consumer (future)",
+        "M13 tenant-configuration lifecycle consumer (future)",
+    }
+    assert set(entries["IF-EVENT-CONTROL-AUTHORIZATION-CHANGED"]["consumers"]) >= {
+        "M01 UserContextProjection invalidation consumer (future)",
+        "M12 authorization change producer and consumer (future)",
+    }
+    assert set(entries["IF-EVENT-CONTROL-TENANT-CONFIG-CHANGED"]["consumers"]) >= {
+        "M01 UserContextProjection invalidation consumer (future)",
+        "M13 tenant-configuration change producer and consumer (future)",
+    }
