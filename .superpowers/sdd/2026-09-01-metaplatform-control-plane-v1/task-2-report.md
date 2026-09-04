@@ -275,3 +275,92 @@ Result: exit `1` with the two existing repository-wide findings `SOURCE_RUNTIME_
 - `mate-platform-backend/services/control-plane/tests/test_control_plane_postgres.py`
 
 Preserved and unstaged: `acceptance/repository-baseline.json`, both `egg-info` directories, `mate-platform-backend/uv.lock`, all pre-existing running services, and all Docker resources outside the uniquely named disposable Task 2 containers.
+
+## Review round 2 completion (2026-09-04)
+
+### Outcome
+
+Commit `8555c9d fix(control): bind authenticated lifecycle context` closes the four findings left by the scoped re-review: SC-C1, SC-I4, TQ-I1, and NEW-I1.
+
+- `PrincipalVerifier` no longer has a tenant/principal UUID entry point. It accepts only a signed server authentication assertion validated against an exact trusted issuer and audience. The assertion proof covers tenant, principal, correlation, issuer, and audience before the database resolves the enabled allowed platform subject. Changing the signed tenant or principal to impersonate another enabled same-tenant or cross-tenant subject fails before SQL.
+- Each of the 31 resource mappings now owns a distinct strict Pydantic payload model with `schema_version = "1.0"`, `extra = "forbid"`, immutable instances, and scalar allow-listed fields only. `DraftResource` and `RevisionCommand` require the exact model owned by their resource mapping, so aliases, opaque nested objects, token/session/secret/runtime/employee/artifact/approval/projection authority, and cross-resource payload routing are rejected. Tenant, principal, resource IDs, subject bindings, discriminators, and every natural authority value remain explicit typed columns rather than payload fields.
+- PostgreSQL now parses tenant, principal, and correlation GUCs through malformed-safe UUID functions. Every Task 2 RLS policy requires a complete enabled same-tenant human/system context. The write trigger additionally binds `tenant_id`, `created_by`, and `updated_by` to that current context, and the append trigger uses the safely parsed principal/correlation rather than raw UUID casts.
+- `publish` now permits only `DRAFT -> PUBLISHED`. `PUBLISHED`, `RETIRED`, `REVOKED`, and `ARCHIVED` source versions raise a typed `LifecycleConflict`; the insert-select repeats the `status = 'DRAFT'` predicate to fail closed on a concurrent state change. An exact idempotency replay still returns its original published result before transition validation.
+
+This is Task 2 source and disposable PostgreSQL evidence only. It is not production, recovery, dual-topology, Feature Done, PI Exit, or GA evidence.
+
+### RED evidence
+
+Targeted authentication, typed-payload, lifecycle-transition, and migration-context tests:
+
+```powershell
+mate-platform-backend\.venv\Scripts\python.exe -m pytest mate-platform-backend/services/control-plane/tests/test_control_plane_rls.py::test_verifier_accepts_only_audience_and_issuer_validated_server_assertions mate-platform-backend/services/control-plane/tests/test_control_plane_rls.py::test_signed_assertion_cannot_be_changed_to_impersonate_another_subject mate-platform-backend/services/control-plane/tests/test_control_plane_rls.py::test_every_resource_has_a_distinct_versioned_allow_list_payload_schema mate-platform-backend/services/control-plane/tests/test_control_plane_rls.py::test_payload_model_for_one_resource_cannot_be_routed_to_another_table mate-platform-backend/services/control-plane/tests/test_control_plane_rls.py::test_publish_rejects_every_non_draft_source_with_a_typed_conflict mate-platform-backend/packages/mate-tech-db/tests/test_db_migrations.py::test_upgrade_authorizes_every_policy_and_trigger_from_safe_complete_context -q
+```
+
+Result: `40 failed in 0.98s`. Failures were the absent `AuthenticationAssertion`/validator, absent 31 `PAYLOAD_MODELS`, absent `LifecycleConflict`, and absent safe principal/correlation/context functions and policy binding.
+
+Real PostgreSQL RED against disposable `postgres:16` container `metaplatform-task2-round2-red-20260904`, database `metaplatform_task2_round2_red_20260904`:
+
+```powershell
+$env:METAPLATFORM_TEST_DATABASE_URL = '<disposable metaplatform_task2_* database URL>'
+mate-platform-backend\.venv\Scripts\python.exe -m pytest 'mate-platform-backend/services/control-plane/tests/test_control_plane_postgres.py::test_live_authentication_assertion_blocks_same_and_cross_tenant_impersonation' 'mate-platform-backend/services/control-plane/tests/test_control_plane_postgres.py::test_live_publish_rejects_every_non_draft_source_status' 'mate-platform-backend/services/control-plane/tests/test_control_plane_postgres.py::test_live_missing_malformed_stale_and_cross_tenant_context_fail_closed_for_every_table[dynamic_roles]' 'mate-platform-backend/services/control-plane/tests/test_control_plane_postgres.py::test_live_write_triggers_reject_invalid_or_impersonated_principal_context_for_every_resource[dynamic_roles]' -q
+```
+
+Result: `7 failed in 26.25s`. The live database showed the missing assertion and lifecycle types, tenant-only RLS exposing a tenant-A row with invalid principal context, and the append trigger raising a raw invalid-UUID cast instead of the enabled-current-subject guard. The named RED container was removed after the run.
+
+### GREEN evidence
+
+Final static repository, exact migration, and shared contract suite:
+
+```powershell
+mate-platform-backend\.venv\Scripts\python.exe -m pytest mate-platform-backend/services/control-plane/tests/test_control_plane_rls.py mate-platform-backend/packages/mate-tech-db/tests/test_db_migrations.py mate-platform-backend/packages/mate-kernel/tests/test_control_plane_contracts.py -q
+```
+
+Result: `181 passed in 2.36s`.
+
+Final real PostgreSQL suite against disposable `postgres:16` container `metaplatform-task2-round2-green-20260904`, database `metaplatform_task2_round2_green_20260904`:
+
+```powershell
+$env:METAPLATFORM_TEST_DATABASE_URL = '<disposable metaplatform_task2_* database URL>'
+mate-platform-backend\.venv\Scripts\python.exe -m pytest mate-platform-backend/services/control-plane/tests/test_control_plane_postgres.py -q
+```
+
+Result: `83 passed in 51.68s`, zero skips. The run covered real migration up/down/re-upgrade, all 31 mapped repository inserts, audit/Foundation-Outbox/reference triggers, signed assertion validation and same/cross-tenant impersonation denial, disabled-after-issuance rejection, create/publish/revise replay, valid lifecycle chains, all non-DRAFT publish conflicts, discriminator constraints, all 32 tables over missing/malformed/disabled/cross-tenant tenant-principal-correlation contexts, all 31 resource write triggers over missing/malformed/disabled/cross-tenant/same-tenant-impersonated principal contexts, cross-tenant repository denial, and pooled borrower reset. The named GREEN container was removed; `docker ps --filter "name=metaplatform-task2-round2"` returned no containers.
+
+Canonical migration-chain verification:
+
+```powershell
+mate-platform-backend\.venv\Scripts\python.exe -m pytest mate-platform-backend/tests/migrations/test_canonical_migration_chain.py -q
+```
+
+Result: `19 passed in 9.19s`, exit `0`, followed by the pre-existing non-fatal Windows pytest temporary-directory cleanup `PermissionError`.
+
+Compile, Alembic history, runtime-DDL/in-memory-authorizer scan, and diff hygiene:
+
+```powershell
+mate-platform-backend\.venv\Scripts\python.exe -m compileall -q mate-platform-backend\alembic\versions\0002_control_plane_v1.py mate-platform-backend\services\control-plane\src\mate_control_plane\domain\control_plane.py
+mate-platform-backend\.venv\Scripts\python.exe -m alembic -c mate-platform-backend\alembic.ini history
+rg -n -g '*.py' 'create_all\(|metadata\.create_all|InMemory.*Authoriz' mate-platform-backend/services/control-plane mate-platform-backend/services
+git diff --check
+```
+
+Result: compile and history exited `0`; history remains `<base> -> 0001_platform_foundation -> 0002_control_plane_v1 (head)`; the source scan returned no matches (expected ripgrep exit `1`); staged diff check exited `0`.
+
+Repository baseline check:
+
+```powershell
+pwsh -NoProfile -File scripts/verify-repository-baseline.ps1
+```
+
+Result: exit `1` with the two pre-existing repository-wide findings `SOURCE_RUNTIME_DIRECTORY_PRESENT: mate-platform-backend` and `SOURCE_RUNTIME_DIRECTORY_PRESENT: metaplatform-frontend`. The baseline contract and user-owned `acceptance/repository-baseline.json` modification were not changed.
+
+### Files changed in review round 2
+
+- `.superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/task-2-report.md`
+- `mate-platform-backend/alembic/versions/0002_control_plane_v1.py`
+- `mate-platform-backend/packages/mate-tech-db/tests/test_db_migrations.py`
+- `mate-platform-backend/services/control-plane/src/mate_control_plane/domain/control_plane.py`
+- `mate-platform-backend/services/control-plane/tests/test_control_plane_postgres.py`
+- `mate-platform-backend/services/control-plane/tests/test_control_plane_rls.py`
+
+Preserved and unstaged: `acceptance/repository-baseline.json`, both `egg-info` directories, `mate-platform-backend/uv.lock`, all user WIP and pre-existing services, and every Docker resource outside the two uniquely named disposable round-2 containers.
