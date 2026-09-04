@@ -6,10 +6,11 @@
 2. [Target platform architecture](superpowers/specs/2026-08-31-federated-digital-employee-platform-design.md)
 3. [Product module design](superpowers/specs/2026-09-01-metaplatform-product-modules-design.md)
 4. [Intelligent orchestration ADR](adr/2026-09-01-intelligent-orchestration-engine.md)
-5. [Agile delivery operating model](superpowers/specs/2026-09-01-metaplatform-agile-delivery-operating-model.md)
-6. [Complete agile delivery plan](superpowers/plans/2026-09-01-metaplatform-agile-program-delivery.md)
-7. [First-release closure plan](superpowers/plans/2026-09-01-metaplatform-first-release-closure.md)
-8. [Production convergence Gates](superpowers/plans/2026-09-01-platform-production-convergence-gates.md)
+5. [Tenant transaction context ADR](adr/2026-09-04-tenant-transaction-guc-normalization.md)
+6. [Agile delivery operating model](superpowers/specs/2026-09-01-metaplatform-agile-delivery-operating-model.md)
+7. [Complete agile delivery plan](superpowers/plans/2026-09-01-metaplatform-agile-program-delivery.md)
+8. [First-release closure plan](superpowers/plans/2026-09-01-metaplatform-first-release-closure.md)
+9. [Production convergence Gates](superpowers/plans/2026-09-01-platform-production-convergence-gates.md)
 
 ## Engineering plans
 

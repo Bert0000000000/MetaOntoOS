@@ -101,7 +101,12 @@ def test_upgrade_applies_row_level_security_and_tenant_policy_for_every_foundati
     for table_name in FOUNDATION_TABLES:
         assert f"alter table {table_name} enable row level security" in statement_blob
         assert f"create policy {table_name}_tenant_isolation" in statement_blob
-        assert "current_setting('app.current_tenant_id', true)::uuid" in statement_blob
+        assert "current_setting('app.tenant_id', true)::uuid" in statement_blob
+
+
+def test_upgrade_has_no_obsolete_tenant_guc_compatibility_alias() -> None:
+    source = _load_revision_source()
+    assert "app.current_tenant_id" not in source
 
 
 def test_upgrade_installs_guard_for_audit_and_outbox_mutation() -> None:

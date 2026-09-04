@@ -219,8 +219,8 @@ def upgrade() -> None:
             f"""
             CREATE POLICY {table_name}_tenant_isolation
             ON {table_name}
-            USING (tenant_id = current_setting('app.current_tenant_id', true)::uuid)
-            WITH CHECK (tenant_id = current_setting('app.current_tenant_id', true)::uuid);
+            USING (tenant_id = current_setting('app.tenant_id', true)::uuid)
+            WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
             """
         )
 
