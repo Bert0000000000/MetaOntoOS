@@ -4,16 +4,19 @@ import hmac
 import json
 import os
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID, uuid4
 
 import pytest
 import sqlalchemy as sa
-from alembic import command
 from alembic.config import Config
 from sqlalchemy import Engine, create_engine
-from sqlalchemy.engine import make_url
+from sqlalchemy.engine import Connection, make_url
+
+from alembic import command
 
 BACKEND_ROOT = Path(__file__).resolve().parents[3]
 PROJECT_ROOT = BACKEND_ROOT.parent
@@ -86,6 +89,46 @@ def _provision_roles(engine: Engine) -> None:
             $$;
             """
         )
+
+
+@contextmanager
+def authority_login_connection(
+    admin_engine: Engine,
+    database_url: str,
+    *,
+    authority_role: str,
+    login_name: str,
+) -> Iterator[Connection]:
+    allowed_roles = {
+        "metaplatform_runtime_app",
+        "metaplatform_runtime_executor",
+        "metaplatform_runtime_maintenance",
+    }
+    if authority_role not in allowed_roles:
+        raise ValueError("unsupported test authority role")
+    if not login_name.replace("_", "").isalnum():
+        raise ValueError("test login name must be alphanumeric")
+    password = f"task2-{uuid4().hex}"
+    with admin_engine.connect().execution_options(
+        isolation_level="AUTOCOMMIT"
+    ) as connection:
+        connection.exec_driver_sql(
+            f"CREATE ROLE \"{login_name}\" LOGIN PASSWORD '{password}' "
+            "NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT "
+            "NOREPLICATION NOBYPASSRLS"
+        )
+        connection.exec_driver_sql(f'GRANT "{authority_role}" TO "{login_name}"')
+    login_url = make_url(database_url).set(username=login_name, password=password)
+    login_engine = create_engine(login_url)
+    try:
+        with login_engine.begin() as connection:
+            yield connection
+    finally:
+        login_engine.dispose()
+        with admin_engine.connect().execution_options(
+            isolation_level="AUTOCOMMIT"
+        ) as connection:
+            connection.exec_driver_sql(f'DROP ROLE IF EXISTS "{login_name}"')
 
 
 def _seed_foundation(engine: Engine) -> None:
@@ -340,6 +383,8 @@ def seed_control_plane_authority(
         "employee_instance_id": str(employee_instance_id),
         "relationship_fact_digest": relationship_digest,
         "allowed_scopes": ["orders.read", "reports.create"],
+        "executor_outcome_issuer": AUTH_ISSUER,
+        "executor_outcome_audience": AUTH_AUDIENCE,
     }
     for setting, value in (
         ("app.tenant_id", principal.tenant_id),

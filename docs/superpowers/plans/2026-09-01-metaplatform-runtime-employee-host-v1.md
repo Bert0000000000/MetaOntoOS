@@ -137,6 +137,14 @@ git commit -m "feat(runtime): define employee host and lease contracts"
 
 ### Task 2: Create the greenfield employee/Runtime/Artifact authority under RLS
 
+Contract correction: [AssemblyReceipt terminal evidence ADR](../../adr/2026-09-05-assembly-receipt-terminal-evidence.md) binds Task 1's shared receipt contract and this task's persistence consumers. Include the lifecycle result in the canonical Digest and preserve original authority expiry for terminal receipts recorded after expiry. Synchronize schemas, registry references and consumer tests before task closure; this decision alone is not delivery evidence.
+
+Compatibility ruling: the corrected AssemblyReceipt canonical schema/Digest version is `1.1`. Revision `0003_runtime_employee_artifact_core_v1` is still a greenfield source correction; immutable `1.0` receipts, if any exist outside this source baseline, are retained without reinterpretation or rewrite and require a separately reviewed compatibility migration before deployment.
+
+Executor trust boundary: the global executor authority remains a constrained `NOLOGIN` group role. A connector outcome is accepted only from a dedicated, constrained database `session_user` derived from the immutable connector UUID and directly granted that group role; the database derives issuer/audience from current PUBLISHED policy facts and recomputes the canonical outcome Digest. Runtime cannot assume the executor role, and completion derives receipt identity and Digest from the stored authenticated outcome.
+
+Maintenance/resumability ruling: an expired or revoked Host/Lease fences only that execution credential. It does not retire a Run-scoped ephemeral employee whose Run, session, assignment, policy, projection and identities remain resumable, including a transient no-Lease handoff gap or an already-current successor Host/Lease. Maintenance may clean an instance only when its own TTL or Run-scoped authority has ended, and it must not fence a Host that still carries any current authority; all transitions are monotonic and receipt-bearing where the product defines a receipt.
+
 **Files:**
 - Create: `mate-platform-backend/alembic/versions/0003_runtime_employee_artifact_core_v1.py`
 - Create: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/runtime/repository.py`

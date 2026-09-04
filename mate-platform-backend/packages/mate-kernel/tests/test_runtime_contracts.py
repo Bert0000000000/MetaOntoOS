@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import sys
+import tomllib
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from itertools import product
@@ -14,7 +15,6 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
-import tomllib
 from pydantic import ValidationError
 
 PACKAGE_SOURCE = Path(__file__).resolve().parents[1] / "src"
@@ -43,6 +43,7 @@ from mate_kernel.runtime.contracts import (
     ALL_EVENT_TYPES,
     LEGAL_RUN_STATE_EDGES,
     RUN_STATES,
+    AssemblyReceipt,
     AuthorityContextMismatch,
     CapabilityAvailabilityProjection,
     CapabilityCatalog,
@@ -245,6 +246,29 @@ def test_new_contract_packages_are_declared_and_emit_json_schema() -> None:
         assert hasattr(runtime_api, public_name)
 
 
+def test_digest_bound_contracts_pin_their_canonical_schema_versions() -> None:
+    legacy_contracts = (
+        ArtifactEnvelope,
+        ReportArtifact,
+        ActionPlan,
+        ApprovalRecord,
+        DecisionRecord,
+        ExecutionReceipt,
+        EmployeeProjection,
+        CapabilityCatalog,
+        CapabilityAvailabilityProjection,
+    )
+    for contract in legacy_contracts:
+        assert (
+            contract.model_json_schema()["properties"]["schema_version"]["const"]
+            == "1.0"
+        )
+    assert (
+        AssemblyReceipt.model_json_schema()["properties"]["schema_version"]["const"]
+        == "1.1"
+    )
+
+
 def test_stale_lease_and_state_version_cannot_transition_run() -> None:
     """Dropping either CAS or lease fencing must make this test fail."""
     run = _run(state="RUNNING", state_version=4, lease_epoch=4)
@@ -276,7 +300,7 @@ def test_product_run_lifecycle_accepts_only_the_exact_declared_edges() -> None:
             ("FAILED", "PENDING"),
         }
     )
-    assert LEGAL_RUN_STATE_EDGES == expected
+    assert expected == LEGAL_RUN_STATE_EDGES
     for source, target in product(RUN_STATES, repeat=2):
         if (source, target) in expected:
             assert validate_run_state_transition(source, target) == target
@@ -551,6 +575,13 @@ def test_ephemeral_employee_receipt_has_fixed_dependencies_and_bounded_expiry() 
     )
     instance, receipt = assemble_employee(plan, run, _principal())
 
+    assert receipt.schema_version == "1.1"
+    assert receipt.receipt_kind == "ASSEMBLED"
+    assert receipt.digest == canonical_content_digest(
+        AssemblyReceipt.digest_object_type,
+        receipt.schema_version,
+        receipt.digest_payload(),
+    )
     assert receipt.employee_version_digest == plan.employee_version_digest
     assert receipt.capability_catalog_digest == plan.capability_catalog_digest
     assert receipt.knowledge_snapshot_digest == plan.knowledge_snapshot_digest
@@ -563,6 +594,71 @@ def test_ephemeral_employee_receipt_has_fixed_dependencies_and_bounded_expiry() 
     with pytest.raises(ValidationError):
         EphemeralEmployeeInstance.model_validate(
             instance.model_dump() | {"expires_at": instance.created_at}
+        )
+
+
+def test_terminal_assembly_receipt_binds_result_after_authority_expiry() -> None:
+    expires_at = datetime.now(UTC) - timedelta(minutes=1)
+    created_at = datetime.now(UTC)
+    receipt_id = uuid4()
+    payload = {
+        "kind": "ASSEMBLY_RECEIPT",
+        "receipt_kind": "CLEANED",
+        "id": str(receipt_id),
+        "tenant_id": "tenant-a",
+        "run_id": str(uuid4()),
+        "assembly_plan_id": str(uuid4()),
+        "employee_instance_id": str(uuid4()),
+        "employee_version_digest": DIGEST_A,
+        "capability_catalog_digest": DIGEST_B,
+        "knowledge_snapshot_digest": DIGEST_C,
+        "model_policy_digest": DIGEST_D,
+        "memory_policy_digest": DIGEST_E,
+        "authorization_digest": DIGEST_F,
+        "approval_digest": DIGEST_A,
+        "created_at": created_at,
+        "expires_at": expires_at,
+    }
+    receipt = AssemblyReceipt(
+        schema_version="1.1",
+        receipt_kind="CLEANED",
+        id=receipt_id,
+        tenant_id="tenant-a",
+        run_id=payload["run_id"],
+        assembly_plan_id=payload["assembly_plan_id"],
+        employee_instance_id=payload["employee_instance_id"],
+        employee_version_digest=DIGEST_A,
+        capability_catalog_digest=DIGEST_B,
+        knowledge_snapshot_digest=DIGEST_C,
+        model_policy_digest=DIGEST_D,
+        memory_policy_digest=DIGEST_E,
+        authorization_digest=DIGEST_F,
+        approval_digest=DIGEST_A,
+        created_at=created_at,
+        expires_at=expires_at,
+        digest=canonical_content_digest(
+            AssemblyReceipt.digest_object_type, "1.1", payload
+        ),
+    )
+
+    assert receipt.digest_payload()["receipt_kind"] == "CLEANED"
+    with pytest.raises(
+        ValidationError, match="digest does not match canonical content"
+    ):
+        AssemblyReceipt.model_validate(
+            receipt.model_dump() | {"receipt_kind": "REVOKED"}
+        )
+    with pytest.raises(ValidationError, match="unexpired authority"):
+        AssemblyReceipt.model_validate(
+            receipt.model_dump()
+            | {
+                "receipt_kind": "ASSEMBLED",
+                "digest": canonical_content_digest(
+                    AssemblyReceipt.digest_object_type,
+                    "1.1",
+                    payload | {"receipt_kind": "ASSEMBLED"},
+                ),
+            }
         )
 
 

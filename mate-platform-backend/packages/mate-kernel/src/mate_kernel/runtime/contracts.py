@@ -515,10 +515,12 @@ class EphemeralEmployeeInstance(ImmutableContract):
         return self
 
 
-class AssemblyReceipt(DigestBoundContract):
+class AssemblyReceipt(DigestBoundContract[Literal["1.1"]]):
     digest_object_type = "employee-assembly-receipt"
 
+    schema_version: Literal["1.1"] = "1.1"
     kind: Literal["ASSEMBLY_RECEIPT"] = "ASSEMBLY_RECEIPT"
+    receipt_kind: Literal["ASSEMBLED", "CLEANED", "REVOKED", "EXPIRED"]
     id: UUID
     tenant_id: NonEmptyString
     run_id: UUID
@@ -541,13 +543,14 @@ class AssemblyReceipt(DigestBoundContract):
 
     @model_validator(mode="after")
     def _validate_expiry(self) -> Self:
-        if self.expires_at <= self.created_at:
-            raise ValueError("AssemblyReceipt expires_at must be after created_at")
+        if self.receipt_kind == "ASSEMBLED" and self.expires_at <= self.created_at:
+            raise ValueError("ASSEMBLED AssemblyReceipt requires unexpired authority")
         return self
 
     def digest_payload(self) -> dict[str, object]:
         return {
             "kind": self.kind,
+            "receipt_kind": self.receipt_kind,
             "id": str(self.id),
             "tenant_id": self.tenant_id,
             "run_id": str(self.run_id),
@@ -618,6 +621,7 @@ def assemble_employee(
     )
     receipt_values: dict[str, object] = {
         "kind": "ASSEMBLY_RECEIPT",
+        "receipt_kind": "ASSEMBLED",
         "id": str(uuid4()),
         "tenant_id": run.tenant_id,
         "run_id": str(run.id),
@@ -634,6 +638,7 @@ def assemble_employee(
         "expires_at": expires_at,
     }
     receipt = AssemblyReceipt(
+        receipt_kind="ASSEMBLED",
         id=UUID(str(receipt_values["id"])),
         tenant_id=run.tenant_id,
         run_id=run.id,
@@ -649,13 +654,13 @@ def assemble_employee(
         created_at=now,
         expires_at=expires_at,
         digest=canonical_content_digest(
-            AssemblyReceipt.digest_object_type, "1.0", receipt_values
+            AssemblyReceipt.digest_object_type, "1.1", receipt_values
         ),
     )
     return instance, receipt
 
 
-class EmployeeProjection(DigestBoundContract):
+class EmployeeProjection(DigestBoundContract[Literal["1.0"]]):
     """Minimum employee facts made visible to one canonical host audience."""
 
     digest_object_type = "employee-projection"
@@ -738,7 +743,7 @@ class CapabilityDescriptor(ImmutableContract):
     output_schema_digest: Digest
 
 
-class CapabilityCatalog(DigestBoundContract):
+class CapabilityCatalog(DigestBoundContract[Literal["1.0"]]):
     """A minimum, audience-bound catalog projection."""
 
     digest_object_type = "capability-catalog"
@@ -804,7 +809,7 @@ class CapabilityCatalog(DigestBoundContract):
         )
 
 
-class CapabilityAvailabilityProjection(DigestBoundContract):
+class CapabilityAvailabilityProjection(DigestBoundContract[Literal["1.0"]]):
     digest_object_type = "capability-availability-projection"
 
     status: AvailabilityState

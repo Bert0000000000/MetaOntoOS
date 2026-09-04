@@ -142,13 +142,13 @@
         "authorized-hosts"
       ],
       "schema_version": "v1",
-      "digest_strategy": "OpenAPI content digest",
+      "digest_strategy": "OpenAPI content digest plus AssemblyReceipt canonical domain schema 1.1",
       "authorization": "tenant, human subject, employee subject, OpenFGA, OPA, RLS",
-      "compatibility": "additive then deprecate",
+      "compatibility": "AssemblyReceipt 1.1 is a coordinated pre-deployment source correction; retain immutable 1.0 evidence without reinterpretation and review any applied-environment migration separately",
       "deprecation": "two compatible releases and consumer evidence",
       "contract_test": "contract/m05",
       "e2e": "e2e/m05",
-      "rollback": "serve previous compatible version"
+      "rollback": "roll back schema and consumers together before deployment; never rewrite immutable receipts"
     },
     {
       "id": "IF-UI-M05-WORKBENCH",

@@ -8,8 +8,9 @@ Owner: STORY-1.2-01
 from __future__ import annotations
 
 import sqlalchemy as sa
-from alembic import op
 from sqlalchemy.dialects import postgresql
+
+from alembic import op
 
 revision = "0003_runtime_employee_artifact_core_v1"
 down_revision = "0002_control_plane_v1"
@@ -1361,6 +1362,9 @@ def _install_security() -> None:
               AND humans.subject_id = requested_human_id
               AND humans.subject_type = 'human'
               AND humans.is_enabled = true
+              AND public.runtime_context_authorized()
+              AND requested_tenant_id = public.runtime_current_tenant()
+              AND requested_human_id = public.runtime_current_principal()
             LIMIT 1
         $$ LANGUAGE sql STABLE SECURITY DEFINER
         SET search_path = pg_catalog, public;
@@ -1397,6 +1401,8 @@ def _install_security() -> None:
              AND relationship.digest = requested_relationship_digest
              AND relationship.status = 'PUBLISHED'
             WHERE delegated.tenant_id = requested_tenant_id
+              AND requested_tenant_id = public.runtime_current_tenant()
+              AND requested_human_id = public.runtime_current_principal()
               AND delegated.id = requested_grant_id
               AND delegated.digest = requested_grant_digest
               AND delegated.status = 'PUBLISHED'
@@ -1512,6 +1518,8 @@ def _install_security() -> None:
              AND policy.digest = requested_policy_fact_digest
              AND policy.status = 'PUBLISHED'
             WHERE assignment.tenant_id = requested_tenant_id
+              AND requested_tenant_id = public.runtime_current_tenant()
+              AND assignment.human_subject_id = public.runtime_current_principal()
               AND assignment.id = requested_assignment_id
               AND assignment.digest = requested_assignment_digest
               AND assignment.state = 'ACTIVE'
@@ -1666,6 +1674,21 @@ def _install_security() -> None:
             row_value := to_jsonb(NEW);
             context_tenant := public.runtime_current_tenant();
             context_principal := public.runtime_current_principal();
+            IF current_setting('role', true) = 'metaplatform_runtime_maintenance'
+               AND TG_TABLE_NAME IN (
+                    'employee_runs',
+                    'host_sessions',
+                    'execution_leases',
+                    'ephemeral_employee_instances',
+                    'assembly_receipts'
+               )
+               AND context_tenant IS NOT NULL
+               AND context_principal IS NOT NULL
+               AND NEW.tenant_id = context_tenant
+               AND NEW.created_by = context_principal
+               AND NEW.updated_by = context_principal THEN
+                RETURN NEW;
+            END IF;
             IF context_tenant IS NULL
                OR context_principal IS NULL
                OR NOT public.runtime_context_authorized()
@@ -2295,9 +2318,256 @@ def _install_security() -> None:
     )
     op.execute(
         """
+        CREATE OR REPLACE FUNCTION public.runtime_canonical_json(input_value jsonb)
+        RETURNS text AS $$
+        DECLARE canonical text;
+        DECLARE entry record;
+        DECLARE item jsonb;
+        DECLARE separator text := '';
+        BEGIN
+            CASE jsonb_typeof(input_value)
+                WHEN 'object' THEN
+                    canonical := '{';
+                    FOR entry IN
+                        SELECT key, value FROM jsonb_each(input_value) ORDER BY key
+                    LOOP
+                        canonical := canonical || separator || to_json(entry.key)::text
+                                     || chr(58)
+                                     || public.runtime_canonical_json(entry.value);
+                        separator := ',';
+                    END LOOP;
+                    RETURN canonical || '}';
+                WHEN 'array' THEN
+                    canonical := '[';
+                    FOR item IN SELECT value FROM jsonb_array_elements(input_value)
+                    LOOP
+                        canonical := canonical || separator
+                                     || public.runtime_canonical_json(item);
+                        separator := ',';
+                    END LOOP;
+                    RETURN canonical || ']';
+                ELSE
+                    RETURN input_value::text;
+            END CASE;
+        END;
+        $$ LANGUAGE plpgsql IMMUTABLE STRICT
+        SET search_path = pg_catalog, public;
+        """
+    )
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION public.runtime_canonical_timestamp(input_value timestamptz)
+        RETURNS text AS $$
+            SELECT to_char(input_value AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS')
+                   || CASE
+                        WHEN mod(extract(microseconds FROM input_value)::bigint, 1000000) = 0
+                            THEN ''
+                        ELSE '.' || lpad(
+                            mod(extract(microseconds FROM input_value)::bigint, 1000000)::text,
+                            6,
+                            '0'
+                        )
+                      END
+                   || 'Z'
+        $$ LANGUAGE sql IMMUTABLE STRICT
+        SET search_path = pg_catalog, public;
+        """
+    )
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION public.runtime_content_digest(
+            object_type text,
+            schema_version text,
+            payload jsonb
+        ) RETURNS text AS $$
+            SELECT encode(
+                public.digest(
+                    convert_to(
+                        'metaplatform' || chr(58) || object_type || chr(58) || schema_version,
+                        'UTF8'
+                    )
+                    || decode('00', 'hex')
+                    || convert_to(public.runtime_canonical_json(payload), 'UTF8'),
+                    'sha256'
+                ),
+                'hex'
+            )
+        $$ LANGUAGE sql IMMUTABLE STRICT
+        SET search_path = pg_catalog, public;
+        """
+    )
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION public.runtime_execution_receipt_digest(
+            receipt_id uuid,
+            tenant_id uuid,
+            action_plan_digest text,
+            approval_digest text,
+            idempotency_key text,
+            status text,
+            effect_reference text,
+            occurred_at timestamptz
+        ) RETURNS text AS $$
+            SELECT public.runtime_content_digest(
+                'execution-receipt',
+                '1.0',
+                jsonb_build_object(
+                    'kind', 'EXECUTION_RECEIPT',
+                    'tenant_id', tenant_id::text,
+                    'receipt_id', receipt_id::text,
+                    'action_plan_digest', action_plan_digest,
+                    'approval_digest', approval_digest,
+                    'idempotency_key', idempotency_key,
+                    'status', status,
+                    'effect_reference', effect_reference,
+                    'occurred_at', public.runtime_canonical_timestamp(occurred_at)
+                )
+            )
+        $$ LANGUAGE sql IMMUTABLE
+        SET search_path = pg_catalog, public;
+        """
+    )
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION public.runtime_executor_outcome_digest(
+            issuer text,
+            audience text,
+            reservation_id uuid,
+            reservation_digest text,
+            tenant_id uuid,
+            run_id uuid,
+            lease_id uuid,
+            host_session_id uuid,
+            lease_epoch bigint,
+            executor_id uuid,
+            status text,
+            effect_reference text,
+            occurred_at timestamptz
+        ) RETURNS text AS $$
+            SELECT public.runtime_content_digest(
+                'executor-outcome',
+                '1.0',
+                jsonb_build_object(
+                    'issuer', issuer,
+                    'audience', audience,
+                    'reservation_id', reservation_id::text,
+                    'reservation_digest', reservation_digest,
+                    'tenant_id', tenant_id::text,
+                    'run_id', run_id::text,
+                    'lease_id', lease_id::text,
+                    'host_session_id', host_session_id::text,
+                    'lease_epoch', lease_epoch,
+                    'executor_id', executor_id::text,
+                    'status', status,
+                    'effect_reference', effect_reference,
+                    'occurred_at', public.runtime_canonical_timestamp(occurred_at)
+                )
+            )
+        $$ LANGUAGE sql IMMUTABLE STRICT
+        SET search_path = pg_catalog, public;
+        """
+    )
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION public.runtime_assembly_receipt_digest(
+            receipt_kind text,
+            receipt_id uuid,
+            tenant_id uuid,
+            run_id uuid,
+            assembly_plan_id uuid,
+            employee_instance_id uuid,
+            employee_version_digest text,
+            capability_catalog_digest text,
+            knowledge_snapshot_digest text,
+            model_policy_digest text,
+            memory_policy_digest text,
+            authorization_digest text,
+            approval_digest text,
+            created_at timestamptz,
+            expires_at timestamptz
+        ) RETURNS text AS $$
+            SELECT public.runtime_content_digest(
+                'employee-assembly-receipt',
+                '1.1',
+                jsonb_build_object(
+                    'kind', 'ASSEMBLY_RECEIPT',
+                    'receipt_kind', receipt_kind,
+                    'id', receipt_id::text,
+                    'tenant_id', tenant_id::text,
+                    'run_id', run_id::text,
+                    'assembly_plan_id', assembly_plan_id::text,
+                    'employee_instance_id', employee_instance_id::text,
+                    'employee_version_digest', employee_version_digest,
+                    'capability_catalog_digest', capability_catalog_digest,
+                    'knowledge_snapshot_digest', knowledge_snapshot_digest,
+                    'model_policy_digest', model_policy_digest,
+                    'memory_policy_digest', memory_policy_digest,
+                    'authorization_digest', authorization_digest,
+                    'approval_digest', approval_digest,
+                    'created_at', public.runtime_canonical_timestamp(created_at),
+                    'expires_at', public.runtime_canonical_timestamp(expires_at)
+                )
+            )
+        $$ LANGUAGE sql IMMUTABLE STRICT
+        SET search_path = pg_catalog, public;
+        """
+    )
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION public.validate_assembly_receipt_digest()
+        RETURNS trigger AS $$
+        DECLARE expected_digest text;
+        BEGIN
+            expected_digest := public.runtime_assembly_receipt_digest(
+                NEW.receipt_kind,
+                NEW.id,
+                NEW.tenant_id,
+                NEW.run_id,
+                NEW.assembly_plan_id,
+                NEW.employee_instance_id,
+                NEW.employee_version_digest,
+                NEW.capability_catalog_digest,
+                NEW.knowledge_snapshot_digest,
+                NEW.model_policy_digest,
+                NEW.memory_policy_digest,
+                NEW.authorization_digest,
+                NEW.approval_digest,
+                NEW.created_at,
+                NEW.expires_at
+            );
+            IF NEW.digest IS DISTINCT FROM expected_digest
+               OR NEW.fact_digest IS DISTINCT FROM expected_digest THEN
+                RAISE EXCEPTION 'AssemblyReceipt digest does not match canonical content';
+            END IF;
+            IF NEW.receipt_kind = 'ASSEMBLED' AND NEW.expires_at <= NEW.created_at THEN
+                RAISE EXCEPTION 'ASSEMBLED AssemblyReceipt requires unexpired authority';
+            END IF;
+            RETURN NEW;
+        END;
+        $$ LANGUAGE plpgsql SECURITY DEFINER
+        SET search_path = pg_catalog, public;
+        """
+    )
+    op.execute(
+        """
         CREATE OR REPLACE FUNCTION public.validate_execution_receipt_authority()
         RETURNS trigger AS $$
+        DECLARE expected_digest text;
         BEGIN
+            expected_digest := public.runtime_execution_receipt_digest(
+                NEW.id,
+                NEW.tenant_id,
+                NEW.action_plan_digest,
+                NEW.approval_digest,
+                NEW.idempotency_key,
+                NEW.status,
+                NEW.effect_reference,
+                NEW.occurred_at
+            );
+            IF NEW.digest IS DISTINCT FROM expected_digest
+               OR NEW.fact_digest IS DISTINCT FROM expected_digest THEN
+                RAISE EXCEPTION 'ExecutionReceipt digest does not match canonical content';
+            END IF;
             IF NOT EXISTS (
                 SELECT 1 FROM public.side_effect_ledger AS ledger
                 JOIN public.employee_runs AS run
@@ -2460,44 +2730,138 @@ def _install_security() -> None:
             requested_lease_id uuid,
             requested_host_session_id uuid,
             requested_lease_epoch bigint,
-            requested_executor_id uuid,
             requested_status text,
             requested_effect_reference text,
             requested_occurred_at timestamptz,
-            requested_outcome_digest text,
-            requested_issuer text,
-            requested_audience text
+            requested_outcome_digest text
         ) RETURNS jsonb AS $$
         DECLARE authority record;
         DECLARE existing public.side_effect_ledger%ROWTYPE;
         DECLARE result jsonb;
+        DECLARE authenticated_executor_id uuid;
+        DECLARE executor_hex text;
+        DECLARE trusted_issuer text;
+        DECLARE trusted_audience text;
+        DECLARE expected_outcome_digest text;
+        DECLARE login_is_constrained boolean;
         BEGIN
             IF current_setting('role', true) <> 'metaplatform_runtime_executor' THEN
                 RAISE EXCEPTION 'executor outcome requires the authenticated executor database role';
             END IF;
+            executor_hex := substring(
+                session_user FROM '^metaplatform_executor_([0-9a-f]{32})$'
+            );
+            SELECT role.rolcanlogin
+                   AND NOT role.rolsuper
+                   AND NOT role.rolinherit
+                   AND NOT role.rolcreatedb
+                   AND NOT role.rolcreaterole
+                   AND NOT role.rolreplication
+                   AND NOT role.rolbypassrls
+                   AND EXISTS (
+                        SELECT 1
+                          FROM pg_auth_members AS membership
+                          JOIN pg_roles AS granted_role
+                            ON granted_role.oid = membership.roleid
+                         WHERE membership.member = role.oid
+                           AND granted_role.rolname = 'metaplatform_runtime_executor'
+                   )
+                   AND NOT EXISTS (
+                        SELECT 1
+                          FROM pg_auth_members AS membership
+                          JOIN pg_roles AS granted_role
+                            ON granted_role.oid = membership.roleid
+                         WHERE membership.member = role.oid
+                           AND granted_role.rolname <> 'metaplatform_runtime_executor'
+                   )
+              INTO login_is_constrained
+              FROM pg_roles AS role
+             WHERE role.rolname = session_user;
+            IF executor_hex IS NULL OR NOT COALESCE(login_is_constrained, false) THEN
+                RAISE EXCEPTION 'executor outcome requires a constrained dedicated executor login';
+            END IF;
+            authenticated_executor_id := (
+                substr(executor_hex, 1, 8) || '-' ||
+                substr(executor_hex, 9, 4) || '-' ||
+                substr(executor_hex, 13, 4) || '-' ||
+                substr(executor_hex, 17, 4) || '-' ||
+                substr(executor_hex, 21, 12)
+            )::uuid;
             SELECT ledger.*, run.human_subject_id
               INTO authority
               FROM public.side_effect_ledger AS ledger
               JOIN public.employee_runs AS run
                 ON run.tenant_id = ledger.tenant_id AND run.id = ledger.run_id
+              JOIN public.host_sessions AS host
+                ON host.tenant_id = ledger.tenant_id AND host.id = ledger.host_session_id
              WHERE ledger.id = requested_reservation_id
+               AND host.connector_instance_id = authenticated_executor_id
              FOR UPDATE OF ledger;
-            IF NOT FOUND OR authority.tenant_id <> requested_tenant_id THEN
+            IF NOT FOUND THEN
+                RAISE EXCEPTION 'dedicated executor login does not own HostSession';
+            END IF;
+            IF authority.tenant_id <> requested_tenant_id THEN
                 RAISE EXCEPTION 'executor reservation is unavailable';
             END IF;
             PERFORM set_config('app.tenant_id', authority.tenant_id::text, true);
             PERFORM set_config('app.principal_id', authority.human_subject_id::text, true);
             PERFORM set_config('app.correlation_id', gen_random_uuid()::text, true);
+            SELECT policy.payload->>'executor_outcome_issuer',
+                   policy.payload->>'executor_outcome_audience'
+              INTO trusted_issuer, trusted_audience
+              FROM public.side_effect_ledger AS ledger
+              JOIN public.employee_runs AS run
+                ON run.tenant_id = ledger.tenant_id AND run.id = ledger.run_id
+              JOIN public.employee_assignments AS assignment
+                ON assignment.tenant_id = run.tenant_id AND assignment.id = run.assignment_id
+               AND assignment.digest = run.assignment_digest
+              JOIN public.employee_policy_bindings AS binding
+                ON binding.tenant_id = run.tenant_id
+               AND binding.employee_instance_id = run.employee_instance_id
+               AND binding.assignment_id = assignment.id
+               AND binding.assignment_digest = assignment.digest
+               AND binding.policy_version_digest = run.model_policy_digest
+              JOIN public.policy_versions AS policy
+                ON policy.tenant_id = binding.tenant_id
+               AND policy.id = binding.policy_fact_id
+               AND policy.digest = binding.policy_fact_digest
+               AND policy.status = 'PUBLISHED'
+             WHERE ledger.tenant_id = authority.tenant_id
+               AND ledger.id = requested_reservation_id;
+            IF trusted_issuer IS NULL OR trusted_issuer = ''
+               OR trusted_audience IS NULL OR trusted_audience = '' THEN
+                RAISE EXCEPTION 'trusted executor outcome policy is unavailable';
+            END IF;
+            expected_outcome_digest := public.runtime_executor_outcome_digest(
+                trusted_issuer,
+                trusted_audience,
+                requested_reservation_id,
+                requested_reservation_digest,
+                requested_tenant_id,
+                requested_run_id,
+                requested_lease_id,
+                requested_host_session_id,
+                requested_lease_epoch,
+                authenticated_executor_id,
+                requested_status,
+                requested_effect_reference,
+                requested_occurred_at
+            );
+            IF requested_outcome_digest IS DISTINCT FROM expected_outcome_digest THEN
+                RAISE EXCEPTION 'executor outcome digest does not match canonical content';
+            END IF;
             SELECT * INTO existing FROM public.side_effect_ledger
              WHERE tenant_id = requested_tenant_id AND id = requested_reservation_id;
-            IF existing.state = 'OUTCOME_RECORDED' THEN
+            IF existing.state IN (
+                'OUTCOME_RECORDED', 'SUCCEEDED', 'FAILED', 'INDETERMINATE', 'COMPENSATED'
+            ) THEN
                 IF existing.executor_outcome_digest = requested_outcome_digest
-                   AND existing.executor_id = requested_executor_id
+                   AND existing.executor_id = authenticated_executor_id
                    AND existing.outcome_status = requested_status
                    AND existing.effect_reference = requested_effect_reference
                    AND existing.outcome_occurred_at = requested_occurred_at
-                   AND existing.outcome_issuer = requested_issuer
-                   AND existing.outcome_audience = requested_audience THEN
+                   AND existing.outcome_issuer = trusted_issuer
+                   AND existing.outcome_audience = trusted_audience THEN
                     SELECT to_jsonb(existing) INTO result;
                     RETURN result;
                 END IF;
@@ -2505,9 +2869,6 @@ def _install_security() -> None:
             END IF;
             IF requested_status NOT IN ('SUCCEEDED', 'FAILED', 'INDETERMINATE', 'COMPENSATED')
                OR requested_effect_reference IS NULL OR requested_effect_reference = ''
-               OR requested_issuer IS NULL OR requested_issuer = ''
-               OR requested_audience IS NULL OR requested_audience = ''
-               OR requested_outcome_digest !~ '^[a-f0-9]{64}$'
                OR NOT EXISTS (
                     SELECT 1
                       FROM public.side_effect_ledger AS ledger
@@ -2552,7 +2913,7 @@ def _install_security() -> None:
                        AND session.relationship_watermark = run.relationship_watermark
                        AND session.revocation_watermark = run.revocation_watermark
                        AND lease.revoked_at IS NULL AND lease.expires_at > clock_timestamp()
-                       AND host.connector_instance_id = requested_executor_id
+                       AND host.connector_instance_id = authenticated_executor_id
                        AND host.state = 'ACTIVE' AND host.revoked_at IS NULL
                        AND host.expires_at > clock_timestamp()
                        AND host.human_subject_id = run.human_subject_id
@@ -2569,9 +2930,9 @@ def _install_security() -> None:
             UPDATE public.side_effect_ledger
                SET state = 'OUTCOME_RECORDED', state_version = state_version + 1,
                    executor_outcome_digest = requested_outcome_digest,
-                   executor_id = requested_executor_id,
-                   outcome_issuer = requested_issuer,
-                   outcome_audience = requested_audience,
+                   executor_id = authenticated_executor_id,
+                   outcome_issuer = trusted_issuer,
+                   outcome_audience = trusted_audience,
                    outcome_status = requested_status,
                    effect_reference = requested_effect_reference,
                    outcome_occurred_at = requested_occurred_at,
@@ -2592,12 +2953,13 @@ def _install_security() -> None:
     op.execute(
         """
         CREATE OR REPLACE FUNCTION public.runtime_complete_execution(
-            requested_reservation_id uuid,
-            requested_receipt_id uuid,
-            requested_receipt_digest text
+            requested_reservation_id uuid
         ) RETURNS jsonb AS $$
         DECLARE authority record;
         DECLARE result jsonb;
+        DECLARE receipt_id uuid;
+        DECLARE receipt_digest text;
+        DECLARE completion_at timestamptz;
         BEGIN
             IF current_setting('role', true) <> 'metaplatform_runtime_app'
                OR NOT public.runtime_context_authorized() THEN
@@ -2623,8 +2985,7 @@ def _install_security() -> None:
                    AND receipt.digest = authority.execution_receipt_digest;
                 RETURN result;
             END IF;
-            IF requested_receipt_digest !~ '^[a-f0-9]{64}$'
-               OR NOT EXISTS (
+            IF NOT EXISTS (
                     SELECT 1
                       FROM public.employee_runs AS run
                       JOIN public.business_sessions AS session
@@ -2672,19 +3033,31 @@ def _install_security() -> None:
                ) THEN
                 RAISE EXCEPTION 'execution completion authority is stale';
             END IF;
+            receipt_id := gen_random_uuid();
+            completion_at := clock_timestamp();
+            receipt_digest := public.runtime_execution_receipt_digest(
+                receipt_id,
+                authority.tenant_id,
+                authority.action_plan_digest,
+                authority.approval_digest,
+                authority.idempotency_key,
+                authority.outcome_status,
+                authority.effect_reference,
+                authority.outcome_occurred_at
+            );
             INSERT INTO public.execution_receipts
                 (id, tenant_id, natural_key, digest, action_plan_digest, approval_digest,
                  status, effect_reference, occurred_at, idempotency_operation, idempotency_key,
                  fact_digest, created_at, created_by, updated_by)
             VALUES
-                (requested_receipt_id, authority.tenant_id, authority.idempotency_key,
-                 requested_receipt_digest, authority.action_plan_digest, authority.approval_digest,
+                (receipt_id, authority.tenant_id, authority.idempotency_key,
+                 receipt_digest, authority.action_plan_digest, authority.approval_digest,
                  authority.outcome_status, authority.effect_reference, authority.outcome_occurred_at,
-                 'effect', authority.idempotency_key, requested_receipt_digest,
-                 clock_timestamp(), authority.human_subject_id, authority.human_subject_id);
+                 'effect', authority.idempotency_key, receipt_digest,
+                 completion_at, authority.human_subject_id, authority.human_subject_id);
             UPDATE public.side_effect_ledger
                SET state = outcome_status, state_version = state_version + 1,
-                   execution_receipt_digest = requested_receipt_digest,
+                   execution_receipt_digest = receipt_digest,
                    updated_by = authority.human_subject_id
              WHERE tenant_id = authority.tenant_id AND id = requested_reservation_id
                AND state = 'OUTCOME_RECORDED' AND state_version = 1;
@@ -2692,7 +3065,7 @@ def _install_security() -> None:
                 RAISE EXCEPTION 'execution completion compare-and-swap failed';
             END IF;
             SELECT to_jsonb(receipt) INTO result FROM public.execution_receipts AS receipt
-             WHERE receipt.tenant_id = authority.tenant_id AND receipt.id = requested_receipt_id;
+             WHERE receipt.tenant_id = authority.tenant_id AND receipt.id = receipt_id;
             RETURN result;
         END;
         $$ LANGUAGE plpgsql SECURITY DEFINER
@@ -2802,6 +3175,142 @@ def _install_security() -> None:
     )
     op.execute(
         """
+        CREATE OR REPLACE FUNCTION public.runtime_run_scope_authority_current(
+            requested_run_id uuid
+        ) RETURNS boolean AS $$
+            SELECT public.runtime_context_authorized()
+               AND EXISTS (
+                    SELECT 1
+                      FROM public.employee_runs AS run
+                      JOIN public.business_sessions AS session
+                        ON session.tenant_id = run.tenant_id
+                       AND session.id = run.business_session_id
+                      JOIN public.employee_assignments AS assignment
+                        ON assignment.tenant_id = run.tenant_id
+                       AND assignment.id = run.assignment_id
+                       AND assignment.digest = run.assignment_digest
+                      JOIN public.employee_policy_bindings AS binding
+                        ON binding.tenant_id = run.tenant_id
+                       AND binding.employee_instance_id = run.employee_instance_id
+                       AND binding.assignment_id = assignment.id
+                       AND binding.assignment_digest = assignment.digest
+                       AND binding.policy_version_digest = run.model_policy_digest
+                      JOIN public.platform_subjects AS human_subject
+                        ON human_subject.tenant_id = run.tenant_id
+                       AND human_subject.subject_id = run.human_subject_id
+                       AND human_subject.subject_type = 'human'
+                       AND human_subject.is_enabled = true
+                      JOIN public.platform_subjects AS employee_subject
+                        ON employee_subject.tenant_id = run.tenant_id
+                       AND employee_subject.subject_id = run.employee_subject_id
+                       AND employee_subject.subject_type = 'employee'
+                       AND employee_subject.is_enabled = true
+                     WHERE run.tenant_id = public.runtime_current_tenant()
+                       AND run.id = requested_run_id
+                       AND run.human_subject_id = public.runtime_current_principal()
+                       AND run.state NOT IN ('FAILED', 'SUCCEEDED', 'CANCELLED')
+                       AND run.deadline > clock_timestamp()
+                       AND session.state = 'OPEN'
+                       AND session.created_by_human_id = run.human_subject_id
+                       AND session.user_context_projection_digest = assignment.user_context_projection_digest
+                       AND session.authorization_digest = run.authorization_digest
+                       AND session.policy_watermark = run.policy_watermark
+                       AND session.relationship_watermark = run.relationship_watermark
+                       AND session.revocation_watermark = run.revocation_watermark
+                       AND public.runtime_assignment_authority_current(assignment.id)
+                       AND public.runtime_policy_binding_authority_current(binding.id)
+               )
+        $$ LANGUAGE sql STABLE SECURITY DEFINER
+        SET search_path = pg_catalog, public;
+        """
+    )
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION public.runtime_execution_authority_current(
+            requested_run_id uuid
+        ) RETURNS boolean AS $$
+            SELECT public.runtime_run_scope_authority_current(requested_run_id)
+               AND EXISTS (
+                    SELECT 1
+                      FROM public.employee_runs AS run
+                      JOIN public.execution_leases AS lease
+                        ON lease.tenant_id = run.tenant_id
+                       AND lease.run_id = run.id
+                       AND lease.epoch = run.lease_epoch
+                      JOIN public.host_sessions AS host
+                        ON host.tenant_id = lease.tenant_id
+                       AND host.id = lease.host_session_id
+                       AND host.business_session_id = run.business_session_id
+                     WHERE run.tenant_id = public.runtime_current_tenant()
+                       AND run.id = requested_run_id
+                       AND lease.revoked_at IS NULL
+                       AND lease.expires_at > clock_timestamp()
+                       AND host.state = 'ACTIVE'
+                       AND host.revoked_at IS NULL
+                       AND host.expires_at > clock_timestamp()
+                       AND host.human_subject_id = run.human_subject_id
+                       AND host.employee_subject_id = run.employee_subject_id
+                       AND host.authorization_digest = run.authorization_digest
+                       AND host.policy_watermark = run.policy_watermark
+                       AND host.relationship_watermark = run.relationship_watermark
+                       AND host.revocation_watermark = run.revocation_watermark
+               )
+        $$ LANGUAGE sql STABLE SECURITY DEFINER
+        SET search_path = pg_catalog, public;
+        """
+    )
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION public.runtime_host_authority_current(
+            requested_host_session_id uuid
+        ) RETURNS boolean AS $$
+            SELECT public.runtime_context_authorized()
+               AND EXISTS (
+                    SELECT 1
+                      FROM public.host_sessions AS host
+                      JOIN public.business_sessions AS session
+                        ON session.tenant_id = host.tenant_id
+                       AND session.id = host.business_session_id
+                      JOIN public.employee_instances AS instance
+                        ON instance.tenant_id = host.tenant_id
+                       AND instance.employee_subject_id = host.employee_subject_id
+                       AND instance.state = 'ACTIVE'
+                      JOIN public.employee_assignments AS assignment
+                        ON assignment.tenant_id = instance.tenant_id
+                       AND assignment.employee_instance_id = instance.id
+                       AND assignment.human_subject_id = host.human_subject_id
+                      JOIN public.employee_policy_bindings AS binding
+                        ON binding.tenant_id = instance.tenant_id
+                       AND binding.employee_instance_id = instance.id
+                       AND binding.assignment_id = assignment.id
+                       AND binding.assignment_digest = assignment.digest
+                      JOIN public.platform_subjects AS employee_subject
+                        ON employee_subject.tenant_id = host.tenant_id
+                       AND employee_subject.subject_id = host.employee_subject_id
+                       AND employee_subject.subject_type = 'employee'
+                       AND employee_subject.is_enabled = true
+                     WHERE host.tenant_id = public.runtime_current_tenant()
+                       AND host.id = requested_host_session_id
+                       AND host.human_subject_id = public.runtime_current_principal()
+                       AND host.state = 'ACTIVE'
+                       AND host.revoked_at IS NULL
+                       AND host.expires_at > clock_timestamp()
+                       AND session.state = 'OPEN'
+                       AND session.created_by_human_id = host.human_subject_id
+                       AND session.user_context_projection_digest = assignment.user_context_projection_digest
+                       AND session.authorization_digest = host.authorization_digest
+                       AND session.policy_watermark = host.policy_watermark
+                       AND session.relationship_watermark = host.relationship_watermark
+                       AND session.revocation_watermark = host.revocation_watermark
+                       AND public.runtime_assignment_authority_current(assignment.id)
+                       AND public.runtime_policy_binding_authority_current(binding.id)
+               )
+        $$ LANGUAGE sql STABLE SECURITY DEFINER
+        SET search_path = pg_catalog, public;
+        """
+    )
+    op.execute(
+        """
         CREATE OR REPLACE FUNCTION public.runtime_maintenance_fence_host_session(
             requested_host_session_id uuid
         ) RETURNS boolean AS $$
@@ -2822,6 +3331,9 @@ def _install_security() -> None:
             PERFORM set_config('app.correlation_id', gen_random_uuid()::text, true);
             IF host_row.state = 'REVOKED' THEN
                 RETURN true;
+            END IF;
+            IF public.runtime_host_authority_current(host_row.id) THEN
+                RAISE EXCEPTION 'normal authority remains current; maintenance fencing is denied';
             END IF;
             FOR lease_row IN
                 SELECT run_id, epoch FROM public.execution_leases
@@ -2861,6 +3373,7 @@ def _install_security() -> None:
         DECLARE candidate record;
         DECLARE receipt_id uuid;
         DECLARE receipt_digest text;
+        DECLARE operation_at timestamptz := clock_timestamp();
         BEGIN
             IF current_setting('role', true) <> 'metaplatform_runtime_app'
                OR NOT public.runtime_context_authorized() THEN
@@ -2892,7 +3405,7 @@ def _install_security() -> None:
                AND run.human_subject_id = public.runtime_current_principal()
                AND run.lease_epoch = requested_lease_epoch
                AND run.state NOT IN ('FAILED', 'SUCCEEDED', 'CANCELLED')
-               AND run.deadline > clock_timestamp()
+               AND run.deadline > operation_at
                AND session.state = 'OPEN'
                AND session.created_by_human_id = run.human_subject_id
                AND session.user_context_projection_digest = assignment.user_context_projection_digest
@@ -2900,9 +3413,9 @@ def _install_security() -> None:
                AND session.policy_watermark = run.policy_watermark
                AND session.relationship_watermark = run.relationship_watermark
                AND session.revocation_watermark = run.revocation_watermark
-               AND lease.revoked_at IS NULL AND lease.expires_at > clock_timestamp()
+               AND lease.revoked_at IS NULL AND lease.expires_at > operation_at
                AND host.state = 'ACTIVE' AND host.revoked_at IS NULL
-               AND host.expires_at > clock_timestamp()
+               AND host.expires_at > operation_at
                AND host.human_subject_id = run.human_subject_id
                AND host.employee_subject_id = run.employee_subject_id
                AND host.authorization_digest = run.authorization_digest
@@ -2922,20 +3435,30 @@ def _install_security() -> None:
                     ON plan.tenant_id = instance.tenant_id AND plan.id = instance.assembly_plan_id
                  WHERE instance.tenant_id = authority.tenant_id
                    AND instance.run_id = requested_run_id AND instance.state = 'ACTIVE'
-                   AND instance.expires_at <= clock_timestamp()
+                   AND instance.expires_at <= operation_at
                  FOR UPDATE OF instance
             LOOP
                 receipt_id := gen_random_uuid();
-                receipt_digest := encode(
-                    digest(convert_to(
-                        'metaplatform:normal-cleanup:1.0:' || receipt_id::text || ':' ||
-                        candidate.id::text || ':' || clock_timestamp()::text,
-                        'UTF8'
-                    ), 'sha256'), 'hex'
+                receipt_digest := public.runtime_assembly_receipt_digest(
+                    'CLEANED',
+                    receipt_id,
+                    authority.tenant_id,
+                    candidate.run_id,
+                    candidate.assembly_plan_id,
+                    candidate.id,
+                    candidate.employee_version_digest,
+                    candidate.capability_catalog_digest,
+                    candidate.knowledge_snapshot_digest,
+                    candidate.model_policy_digest,
+                    candidate.memory_policy_digest,
+                    candidate.authorization_digest,
+                    candidate.approval_digest,
+                    operation_at,
+                    candidate.expires_at
                 );
                 UPDATE public.ephemeral_employee_instances
                    SET state = 'CLEANED', state_version = state_version + 1,
-                       revoked_at = clock_timestamp(), updated_by = authority.human_subject_id
+                       revoked_at = operation_at, updated_by = authority.human_subject_id
                  WHERE tenant_id = authority.tenant_id AND id = candidate.id AND state = 'ACTIVE';
                 INSERT INTO public.assembly_receipts
                     (id, tenant_id, natural_key, run_id, assembly_plan_id, employee_instance_id,
@@ -2951,7 +3474,7 @@ def _install_security() -> None:
                      candidate.model_policy_digest, candidate.memory_policy_digest,
                      candidate.authorization_digest, candidate.approval_digest,
                      candidate.expires_at, 'cleanup', 'cleanup:' || candidate.id::text,
-                     receipt_digest, clock_timestamp(), authority.human_subject_id,
+                     receipt_digest, operation_at, authority.human_subject_id,
                      authority.human_subject_id);
             END LOOP;
             RETURN QUERY
@@ -2974,19 +3497,18 @@ def _install_security() -> None:
         DECLARE candidate record;
         DECLARE receipt_id uuid;
         DECLARE receipt_digest text;
+        DECLARE operation_at timestamptz := clock_timestamp();
+        DECLARE run_scope_current boolean;
+        DECLARE execution_current boolean;
+        DECLARE has_active_instance boolean;
+        DECLARE has_expired_instance boolean;
         BEGIN
             IF current_setting('role', true) <> 'metaplatform_runtime_maintenance' THEN
                 RAISE EXCEPTION 'terminal cleanup requires the maintenance database role';
             END IF;
-            SELECT run.tenant_id, run.human_subject_id, run.deadline,
-                   session.state AS session_state, assignment.state AS assignment_state
+            SELECT run.tenant_id, run.human_subject_id
               INTO authority
               FROM public.employee_runs AS run
-              JOIN public.business_sessions AS session
-                ON session.tenant_id = run.tenant_id AND session.id = run.business_session_id
-              JOIN public.employee_assignments AS assignment
-                ON assignment.tenant_id = run.tenant_id AND assignment.id = run.assignment_id
-               AND assignment.digest = run.assignment_digest
              WHERE run.id = requested_run_id FOR UPDATE OF run;
             IF NOT FOUND THEN
                 RAISE EXCEPTION 'Run is unavailable for terminal cleanup';
@@ -2994,10 +3516,27 @@ def _install_security() -> None:
             PERFORM set_config('app.tenant_id', authority.tenant_id::text, true);
             PERFORM set_config('app.principal_id', authority.human_subject_id::text, true);
             PERFORM set_config('app.correlation_id', gen_random_uuid()::text, true);
-            IF authority.deadline > clock_timestamp()
-               AND authority.session_state = 'OPEN'
-               AND authority.assignment_state = 'ACTIVE' THEN
-                RAISE EXCEPTION 'maintenance cleanup requires an expired or revoked terminal authority';
+            run_scope_current := public.runtime_run_scope_authority_current(requested_run_id);
+            execution_current := public.runtime_execution_authority_current(requested_run_id);
+            SELECT EXISTS (
+                       SELECT 1 FROM public.ephemeral_employee_instances AS instance
+                        WHERE instance.tenant_id = authority.tenant_id
+                          AND instance.run_id = requested_run_id
+                          AND instance.state = 'ACTIVE'
+                   ),
+                   EXISTS (
+                       SELECT 1 FROM public.ephemeral_employee_instances AS instance
+                        WHERE instance.tenant_id = authority.tenant_id
+                          AND instance.run_id = requested_run_id
+                          AND instance.state = 'ACTIVE'
+                          AND instance.expires_at <= operation_at
+                   )
+              INTO has_active_instance, has_expired_instance;
+            IF run_scope_current AND (execution_current OR NOT has_expired_instance) THEN
+                IF has_active_instance THEN
+                    RAISE EXCEPTION 'run-scoped authority remains resumable; maintenance cleanup is denied';
+                END IF;
+                RAISE EXCEPTION 'run-scoped authority remains current; maintenance cleanup is denied';
             END IF;
             FOR candidate IN
                 SELECT instance.*, plan.approval_digest
@@ -3006,19 +3545,30 @@ def _install_security() -> None:
                     ON plan.tenant_id = instance.tenant_id AND plan.id = instance.assembly_plan_id
                  WHERE instance.tenant_id = authority.tenant_id
                    AND instance.run_id = requested_run_id AND instance.state = 'ACTIVE'
+                   AND (NOT run_scope_current OR instance.expires_at <= operation_at)
                  FOR UPDATE OF instance
             LOOP
                 receipt_id := gen_random_uuid();
-                receipt_digest := encode(
-                    digest(convert_to(
-                        'metaplatform:terminal-cleanup:1.0:' || receipt_id::text || ':' ||
-                        candidate.id::text || ':' || clock_timestamp()::text,
-                        'UTF8'
-                    ), 'sha256'), 'hex'
+                receipt_digest := public.runtime_assembly_receipt_digest(
+                    'CLEANED',
+                    receipt_id,
+                    authority.tenant_id,
+                    candidate.run_id,
+                    candidate.assembly_plan_id,
+                    candidate.id,
+                    candidate.employee_version_digest,
+                    candidate.capability_catalog_digest,
+                    candidate.knowledge_snapshot_digest,
+                    candidate.model_policy_digest,
+                    candidate.memory_policy_digest,
+                    candidate.authorization_digest,
+                    candidate.approval_digest,
+                    operation_at,
+                    candidate.expires_at
                 );
                 UPDATE public.ephemeral_employee_instances
                    SET state = 'CLEANED', state_version = state_version + 1,
-                       revoked_at = clock_timestamp(), updated_by = authority.human_subject_id
+                       revoked_at = operation_at, updated_by = authority.human_subject_id
                  WHERE tenant_id = authority.tenant_id AND id = candidate.id AND state = 'ACTIVE';
                 INSERT INTO public.assembly_receipts
                     (id, tenant_id, natural_key, run_id, assembly_plan_id, employee_instance_id,
@@ -3034,7 +3584,7 @@ def _install_security() -> None:
                      candidate.model_policy_digest, candidate.memory_policy_digest,
                      candidate.authorization_digest, candidate.approval_digest,
                      candidate.expires_at, 'cleanup', 'cleanup:' || candidate.id::text,
-                     receipt_digest, clock_timestamp(), authority.human_subject_id,
+                     receipt_digest, operation_at, authority.human_subject_id,
                      authority.human_subject_id);
             END LOOP;
             RETURN QUERY
@@ -3100,6 +3650,30 @@ def _install_security() -> None:
         )
         op.execute(
             f"GRANT EXECUTE ON FUNCTION public.{function_name}({signature}) TO {RUNTIME_ROLE};"
+        )
+
+    for function_name, signature in (
+        ("runtime_canonical_json", "jsonb"),
+        ("runtime_canonical_timestamp", "timestamptz"),
+        ("runtime_content_digest", "text, text, jsonb"),
+        (
+            "runtime_execution_receipt_digest",
+            "uuid, uuid, text, text, text, text, text, timestamptz",
+        ),
+        (
+            "runtime_executor_outcome_digest",
+            "text, text, uuid, text, uuid, uuid, uuid, uuid, bigint, uuid, text, text, timestamptz",
+        ),
+        (
+            "runtime_assembly_receipt_digest",
+            "text, uuid, uuid, uuid, uuid, uuid, text, text, text, text, text, text, text, timestamptz, timestamptz",
+        ),
+        ("runtime_run_scope_authority_current", "uuid"),
+        ("runtime_execution_authority_current", "uuid"),
+        ("runtime_host_authority_current", "uuid"),
+    ):
+        op.execute(
+            f"REVOKE ALL ON FUNCTION public.{function_name}({signature}) FROM PUBLIC;"
         )
 
     for table_name in RUNTIME_TABLES:
@@ -3229,6 +3803,13 @@ def _install_security() -> None:
     )
     op.execute(
         """
+        CREATE TRIGGER ac_assembly_receipts_digest
+        BEFORE INSERT ON assembly_receipts
+        FOR EACH ROW EXECUTE FUNCTION public.validate_assembly_receipt_digest();
+        """
+    )
+    op.execute(
+        """
         CREATE TRIGGER ac_side_effect_ledger_dependencies
         BEFORE INSERT OR UPDATE ON side_effect_ledger
         FOR EACH ROW EXECUTE FUNCTION public.validate_side_effect_ledger();
@@ -3260,19 +3841,19 @@ def _install_security() -> None:
         )
     op.execute(
         "REVOKE ALL ON FUNCTION public.runtime_record_executor_outcome("
-        "uuid, text, uuid, uuid, uuid, uuid, bigint, uuid, text, text, timestamptz, text, text, text) "
+        "uuid, text, uuid, uuid, uuid, uuid, bigint, text, text, timestamptz, text) "
         "FROM PUBLIC;"
     )
     op.execute(
         f"GRANT EXECUTE ON FUNCTION public.runtime_record_executor_outcome("
-        "uuid, text, uuid, uuid, uuid, uuid, bigint, uuid, text, text, timestamptz, text, text, text) "
+        "uuid, text, uuid, uuid, uuid, uuid, bigint, text, text, timestamptz, text) "
         f"TO {EXECUTOR_ROLE};"
     )
     op.execute(
-        "REVOKE ALL ON FUNCTION public.runtime_complete_execution(uuid, uuid, text) FROM PUBLIC;"
+        "REVOKE ALL ON FUNCTION public.runtime_complete_execution(uuid) FROM PUBLIC;"
     )
     op.execute(
-        f"GRANT EXECUTE ON FUNCTION public.runtime_complete_execution(uuid, uuid, text) TO {RUNTIME_ROLE};"
+        f"GRANT EXECUTE ON FUNCTION public.runtime_complete_execution(uuid) TO {RUNTIME_ROLE};"
     )
     for function_name, signature, authority_role in (
         ("runtime_revoke_run_leases", "uuid, timestamptz", RUNTIME_ROLE),
@@ -3349,20 +3930,46 @@ def downgrade() -> None:
         "DROP FUNCTION IF EXISTS public.runtime_maintenance_fence_host_session(uuid);"
     )
     op.execute(
+        "DROP FUNCTION IF EXISTS public.runtime_execution_authority_current(uuid);"
+    )
+    op.execute(
+        "DROP FUNCTION IF EXISTS public.runtime_run_scope_authority_current(uuid);"
+    )
+    op.execute("DROP FUNCTION IF EXISTS public.runtime_host_authority_current(uuid);")
+    op.execute(
         "DROP FUNCTION IF EXISTS public.runtime_revoke_host_session(uuid, text);"
     )
     op.execute(
         "DROP FUNCTION IF EXISTS public.runtime_revoke_run_leases(uuid, timestamptz);"
     )
-    op.execute(
-        "DROP FUNCTION IF EXISTS public.runtime_complete_execution(uuid, uuid, text);"
-    )
+    op.execute("DROP FUNCTION IF EXISTS public.runtime_complete_execution(uuid);")
     op.execute(
         "DROP FUNCTION IF EXISTS public.runtime_record_executor_outcome("
-        "uuid, text, uuid, uuid, uuid, uuid, bigint, uuid, text, text, timestamptz, text, text, text);"
+        "uuid, text, uuid, uuid, uuid, uuid, bigint, text, text, timestamptz, text);"
     )
     op.execute("DROP FUNCTION IF EXISTS public.validate_side_effect_ledger();")
+    op.execute("DROP FUNCTION IF EXISTS public.validate_assembly_receipt_digest();")
     op.execute("DROP FUNCTION IF EXISTS public.validate_execution_receipt_authority();")
+    op.execute(
+        "DROP FUNCTION IF EXISTS public.runtime_assembly_receipt_digest("
+        "text, uuid, uuid, uuid, uuid, uuid, text, text, text, text, text, text, text, "
+        "timestamptz, timestamptz);"
+    )
+    op.execute(
+        "DROP FUNCTION IF EXISTS public.runtime_executor_outcome_digest("
+        "text, text, uuid, text, uuid, uuid, uuid, uuid, bigint, uuid, text, text, timestamptz);"
+    )
+    op.execute(
+        "DROP FUNCTION IF EXISTS public.runtime_execution_receipt_digest("
+        "uuid, uuid, text, text, text, text, text, timestamptz);"
+    )
+    op.execute(
+        "DROP FUNCTION IF EXISTS public.runtime_content_digest(text, text, jsonb);"
+    )
+    op.execute(
+        "DROP FUNCTION IF EXISTS public.runtime_canonical_timestamp(timestamptz);"
+    )
+    op.execute("DROP FUNCTION IF EXISTS public.runtime_canonical_json(jsonb);")
     op.execute("DROP FUNCTION IF EXISTS public.validate_execution_lease_authority();")
     op.execute("DROP FUNCTION IF EXISTS public.validate_host_capability_authority();")
     op.execute("DROP FUNCTION IF EXISTS public.validate_checkpoint_authority();")

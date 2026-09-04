@@ -415,6 +415,38 @@ def _resolve_current_dual_subject(
     return row
 
 
+def _install_runtime_database_context(
+    session: SQLSession,
+    *,
+    tenant_id: UUID,
+    human_id: UUID,
+    correlation_id: UUID,
+) -> None:
+    session.exec_driver_sql("SET LOCAL ROLE metaplatform_runtime_app")
+    for setting, value in (
+        ("app.tenant_id", tenant_id),
+        ("app.principal_id", human_id),
+        ("app.correlation_id", correlation_id),
+    ):
+        session.execute(
+            sa.text("SELECT set_config(:setting, :value, true)"),
+            {"setting": setting, "value": str(value)},
+        )
+
+
+def _clear_runtime_database_context(session: SQLSession) -> None:
+    for setting in (
+        "app.correlation_id",
+        "app.principal_id",
+        "app.tenant_id",
+    ):
+        session.execute(
+            sa.text("SELECT set_config(:setting, '', true)"),
+            {"setting": setting},
+        )
+    session.exec_driver_sql("RESET ROLE")
+
+
 class RuntimePrincipalVerifier:
     def __init__(
         self,
@@ -430,15 +462,29 @@ class RuntimePrincipalVerifier:
         self, assertion: RuntimeAuthenticationAssertion
     ) -> VerifiedRuntimePrincipal:
         context = self._validator.validate(assertion)
-        _resolve_current_dual_subject(
+        _install_runtime_database_context(
             self._session,
             tenant_id=context.tenant_id,
             human_id=context.human_id,
-            employee_id=context.employee_id,
-            policy_watermark=context.policy_watermark,
-            relationship_watermark=context.relationship_watermark,
-            revocation_watermark=context.revocation_watermark,
+            correlation_id=context.correlation_id,
         )
+        try:
+            _resolve_current_dual_subject(
+                self._session,
+                tenant_id=context.tenant_id,
+                human_id=context.human_id,
+                employee_id=context.employee_id,
+                policy_watermark=context.policy_watermark,
+                relationship_watermark=context.relationship_watermark,
+                revocation_watermark=context.revocation_watermark,
+            )
+        except DBAPIError:
+            raise
+        except BaseException:
+            _clear_runtime_database_context(self._session)
+            raise
+        else:
+            _clear_runtime_database_context(self._session)
         return VerifiedRuntimePrincipal._issue(context)
 
 
@@ -474,31 +520,16 @@ class PostgreSQLAuthorityStore:
 
     @contextmanager
     def transaction(self, actor: object) -> Iterator[VerifiedRuntimePrincipal]:
-        principal = self.revalidate(actor)
-        self.session.exec_driver_sql("SET LOCAL ROLE metaplatform_runtime_app")
-        for setting, value in (
-            ("app.tenant_id", principal.tenant_id),
-            ("app.principal_id", principal.human_id),
-            ("app.correlation_id", principal.correlation_id),
-        ):
-            self.session.execute(
-                sa.text("SELECT set_config(:setting, :value, true)"),
-                {"setting": setting, "value": str(value)},
-            )
-
-        def clear_context() -> None:
-            for setting in (
-                "app.correlation_id",
-                "app.principal_id",
-                "app.tenant_id",
-            ):
-                self.session.execute(
-                    sa.text("SELECT set_config(:setting, '', true)"),
-                    {"setting": setting},
-                )
-            self.session.exec_driver_sql("RESET ROLE")
+        principal = require_verified_principal(actor)
+        _install_runtime_database_context(
+            self.session,
+            tenant_id=principal.tenant_id,
+            human_id=principal.human_id,
+            correlation_id=principal.correlation_id,
+        )
 
         try:
+            self.revalidate(principal)
             yield principal
         except DBAPIError:
             # PostgreSQL rejects every statement after a database error until
@@ -506,10 +537,10 @@ class PostgreSQLAuthorityStore:
             # role and GUCs to that rollback, so preserve the original failure.
             raise
         except BaseException:
-            clear_context()
+            _clear_runtime_database_context(self.session)
             raise
         else:
-            clear_context()
+            _clear_runtime_database_context(self.session)
 
     def lock_idempotency(self, *parts: object) -> None:
         key = ":".join(str(part) for part in parts)

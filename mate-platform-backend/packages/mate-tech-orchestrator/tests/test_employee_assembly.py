@@ -2,12 +2,41 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from typing import Any
 from uuid import uuid4
 
 import pytest
 import sqlalchemy as sa
 from conftest import DIGESTS, EMPLOYEE_A, set_runtime_context, verified_principal
 from sqlalchemy import Engine
+
+
+def _canonical_assembly_receipt_digest(receipt: Any) -> str:
+    from mate_kernel.artifact.contracts import canonical_content_digest
+    from mate_kernel.runtime.contracts import AssemblyReceipt
+
+    return canonical_content_digest(
+        AssemblyReceipt.digest_object_type,
+        "1.1",
+        {
+            "kind": "ASSEMBLY_RECEIPT",
+            "receipt_kind": receipt.receipt_kind,
+            "id": str(receipt.id),
+            "tenant_id": str(receipt.tenant_id),
+            "run_id": str(receipt.run_id),
+            "assembly_plan_id": str(receipt.assembly_plan_id),
+            "employee_instance_id": str(receipt.employee_instance_id),
+            "employee_version_digest": receipt.employee_version_digest,
+            "capability_catalog_digest": receipt.capability_catalog_digest,
+            "knowledge_snapshot_digest": receipt.knowledge_snapshot_digest,
+            "model_policy_digest": receipt.model_policy_digest,
+            "memory_policy_digest": receipt.memory_policy_digest,
+            "authorization_digest": receipt.authorization_digest,
+            "approval_digest": receipt.approval_digest,
+            "created_at": receipt.created_at,
+            "expires_at": receipt.expires_at,
+        },
+    )
 
 
 def _create_plan(
@@ -206,8 +235,64 @@ def test_dynamic_assembly_persists_only_four_way_intersection_and_fixed_receipt(
             ).scalar_one()
             is False
         )
+        stored_digest, stored_fact_digest = connection.execute(
+            sa.text("SELECT digest, fact_digest FROM assembly_receipts WHERE id = :id"),
+            {"id": receipt.id},
+        ).one()
+        set_runtime_context(connection, principal)
+        forged_id = uuid4()
+        forged_key = f"receipt-kind-tamper-{forged_id.hex}"
+        with (
+            pytest.raises(
+                sa.exc.DBAPIError,
+                match="AssemblyReceipt digest does not match canonical content",
+            ),
+            connection.begin_nested(),
+        ):
+            connection.execute(
+                sa.text(
+                    "WITH source AS ("
+                    "SELECT * FROM assembly_receipts WHERE id = :source_id"
+                    "), candidate AS ("
+                    "SELECT source.*, public.runtime_assembly_receipt_digest("
+                    "'ASSEMBLED', :forged_id, tenant_id, run_id, assembly_plan_id, "
+                    "employee_instance_id, employee_version_digest, "
+                    "capability_catalog_digest, knowledge_snapshot_digest, "
+                    "model_policy_digest, memory_policy_digest, authorization_digest, "
+                    "approval_digest, created_at, expires_at) AS forged_digest "
+                    "FROM source"
+                    ") INSERT INTO assembly_receipts ("
+                    "tenant_id, id, natural_key, idempotency_operation, idempotency_key, "
+                    "fact_digest, created_at, created_by, updated_at, updated_by, "
+                    "audit_event_id, outbox_event_id, run_id, assembly_plan_id, "
+                    "employee_instance_id, receipt_kind, digest, employee_version_digest, "
+                    "capability_catalog_digest, knowledge_snapshot_digest, "
+                    "model_policy_digest, memory_policy_digest, authorization_digest, "
+                    "approval_digest, expires_at"
+                    ") SELECT tenant_id, :forged_id, :forged_key, 'tamper-test', "
+                    ":forged_key, forged_digest, created_at, created_by, updated_at, "
+                    "updated_by, NULL, NULL, run_id, assembly_plan_id, "
+                    "employee_instance_id, 'CLEANED', forged_digest, "
+                    "employee_version_digest, capability_catalog_digest, "
+                    "knowledge_snapshot_digest, model_policy_digest, "
+                    "memory_policy_digest, authorization_digest, approval_digest, "
+                    "expires_at FROM candidate"
+                ),
+                {
+                    "source_id": receipt.id,
+                    "forged_id": forged_id,
+                    "forged_key": forged_key,
+                },
+            )
 
     assert instance.scopes == frozenset({"orders.read"})
+    assert receipt.schema_version == "1.1"
+    assert receipt.receipt_kind == "ASSEMBLED"
+    assert (
+        stored_digest
+        == stored_fact_digest
+        == _canonical_assembly_receipt_digest(receipt)
+    )
     assert receipt.employee_version_digest == plan.employee_version_digest
     assert receipt.authorization_digest == plan.authorization_digest
     assert instance.expires_at <= seeded_authority["run"].deadline
@@ -265,6 +350,11 @@ def test_expired_ephemeral_instance_is_cleaned_with_append_only_receipt(
             lease=seeded_authority["lease"],
             principal=principal,
         )
+        replayed_receipts = service.cleanup_expired(
+            run_id=seeded_authority["run"].id,
+            lease=seeded_authority["lease"],
+            principal=principal,
+        )
         with pytest.raises(EphemeralEmployeeUnavailable):
             service.get_active_instance(
                 instance.id,
@@ -279,11 +369,37 @@ def test_expired_ephemeral_instance_is_cleaned_with_append_only_receipt(
                 principal=principal,
             )
 
-    assert any(
-        receipt.employee_instance_id == instance.id
-        and receipt.receipt_kind == "CLEANED"
+    receipt = next(
+        receipt
         for receipt in receipts
+        if receipt.employee_instance_id == instance.id
+        and receipt.receipt_kind == "CLEANED"
     )
+    replayed_receipt = next(
+        replayed
+        for replayed in replayed_receipts
+        if replayed.employee_instance_id == instance.id
+        and replayed.receipt_kind == "CLEANED"
+    )
+    expected_digest = _canonical_assembly_receipt_digest(receipt)
+    with live_engine.begin() as connection:
+        row = connection.execute(
+            sa.text(
+                "SELECT digest, fact_digest, created_at FROM assembly_receipts "
+                "WHERE id = :id"
+            ),
+            {"id": receipt.id},
+        ).one()
+        revoked_at = connection.execute(
+            sa.text(
+                "SELECT revoked_at FROM ephemeral_employee_instances WHERE id = :id"
+            ),
+            {"id": instance.id},
+        ).scalar_one()
+    assert row.digest == row.fact_digest == expected_digest
+    assert revoked_at == row.created_at == receipt.created_at
+    assert replayed_receipt.id == receipt.id
+    assert replayed_receipt.digest == receipt.digest
 
 
 def test_caller_time_cannot_override_ephemeral_availability_or_cleanup(
@@ -495,9 +611,19 @@ def test_terminal_maintenance_cleans_ephemeral_at_run_deadline(
             receipts = RuntimeMaintenanceRepository(connection).cleanup_run(
                 run_id=seeded_authority["run"].id
             )
-            assert any(
-                receipt.employee_instance_id == instance.id for receipt in receipts
+            receipt = next(
+                receipt
+                for receipt in receipts
+                if receipt.employee_instance_id == instance.id
             )
+            expected_digest = _canonical_assembly_receipt_digest(receipt)
+            stored = connection.execute(
+                sa.text(
+                    "SELECT digest, fact_digest, created_at FROM assembly_receipts "
+                    "WHERE id = :id"
+                ),
+                {"id": receipt.id},
+            ).one()
             assert (
                 connection.execute(
                     sa.text(
@@ -507,6 +633,317 @@ def test_terminal_maintenance_cleans_ephemeral_at_run_deadline(
                 ).scalar_one()
                 == "CLEANED"
             )
+            assert stored.digest == stored.fact_digest == expected_digest
+            assert (
+                connection.execute(
+                    sa.text(
+                        "SELECT revoked_at FROM ephemeral_employee_instances WHERE id = :id"
+                    ),
+                    {"id": instance.id},
+                ).scalar_one()
+                == stored.created_at
+                == receipt.created_at
+            )
+        finally:
+            transaction.rollback()
+
+
+@pytest.mark.parametrize(
+    "ended_authority",
+    [
+        "terminal_run",
+        "run_deadline",
+        "session_closed",
+        "session_stale",
+        "assignment_revoked",
+        "policy_binding_revoked",
+        "stale_policy",
+        "revoked_projection",
+        "disabled_human",
+        "disabled_employee",
+    ],
+)
+def test_terminal_maintenance_cleans_every_ended_normal_authority_path(
+    live_engine: Engine,
+    seeded_authority: dict[str, object],
+    ended_authority: str,
+) -> None:
+    from mate_tech_orchestrator.employees.assembly import EmployeeAssemblyService
+    from mate_tech_orchestrator.runtime.repository import RuntimeMaintenanceRepository
+
+    with live_engine.connect() as connection:
+        transaction = connection.begin()
+        try:
+            principal = verified_principal(connection)
+            plan = _create_plan(connection, seeded_authority)
+            instance, _ = EmployeeAssemblyService(connection).assemble(
+                plan_id=plan.id,
+                run_id=seeded_authority["run"].id,
+                idempotency_key=f"terminal-{ended_authority}-{uuid4().hex}",
+                principal=principal,
+            )
+            set_runtime_context(connection, principal)
+            if ended_authority == "terminal_run":
+                connection.execute(
+                    sa.text(
+                        "UPDATE employee_runs SET state = 'SUCCEEDED', "
+                        "state_version = state_version + 1, updated_by = :actor "
+                        "WHERE tenant_id = :tenant_id AND id = :id"
+                    ),
+                    {
+                        "actor": principal.human_id,
+                        "tenant_id": principal.tenant_id,
+                        "id": seeded_authority["run"].id,
+                    },
+                )
+            elif ended_authority == "run_deadline":
+                connection.execute(
+                    sa.text(
+                        "UPDATE employee_runs SET deadline = CURRENT_TIMESTAMP - interval '1 second', "
+                        "state_version = state_version + 1, updated_by = :actor "
+                        "WHERE tenant_id = :tenant_id AND id = :id"
+                    ),
+                    {
+                        "actor": principal.human_id,
+                        "tenant_id": principal.tenant_id,
+                        "id": seeded_authority["run"].id,
+                    },
+                )
+            elif ended_authority == "session_closed":
+                connection.execute(
+                    sa.text(
+                        "UPDATE business_sessions SET state = 'CLOSED', "
+                        "state_version = state_version + 1, updated_by = :actor "
+                        "WHERE tenant_id = :tenant_id AND id = :id"
+                    ),
+                    {
+                        "actor": principal.human_id,
+                        "tenant_id": principal.tenant_id,
+                        "id": seeded_authority["session"].id,
+                    },
+                )
+            elif ended_authority == "session_stale":
+                connection.execute(
+                    sa.text(
+                        "UPDATE business_sessions SET authorization_digest = :digest, "
+                        "state_version = state_version + 1, updated_by = :actor "
+                        "WHERE tenant_id = :tenant_id AND id = :id"
+                    ),
+                    {
+                        "digest": "f" * 64,
+                        "actor": principal.human_id,
+                        "tenant_id": principal.tenant_id,
+                        "id": seeded_authority["session"].id,
+                    },
+                )
+            elif ended_authority == "assignment_revoked":
+                connection.execute(
+                    sa.text(
+                        "UPDATE employee_assignments SET state = 'REVOKED', "
+                        "state_version = state_version + 1, updated_by = :actor "
+                        "WHERE tenant_id = :tenant_id AND id = :id"
+                    ),
+                    {
+                        "actor": principal.human_id,
+                        "tenant_id": principal.tenant_id,
+                        "id": seeded_authority["assignment"].id,
+                    },
+                )
+            elif ended_authority == "policy_binding_revoked":
+                connection.execute(
+                    sa.text(
+                        "UPDATE employee_policy_bindings SET state = 'REVOKED', "
+                        "state_version = state_version + 1, updated_by = :actor "
+                        "WHERE tenant_id = :tenant_id AND id = :id"
+                    ),
+                    {
+                        "actor": principal.human_id,
+                        "tenant_id": principal.tenant_id,
+                        "id": seeded_authority["policy_binding"].id,
+                    },
+                )
+            elif ended_authority == "stale_policy":
+                connection.execute(
+                    sa.text(
+                        "UPDATE policy_watermarks SET watermark_value = watermark_value + 1 "
+                        "WHERE tenant_id = :tenant_id "
+                        "AND policy_key = 'runtime.authorization'"
+                    ),
+                    {"tenant_id": principal.tenant_id},
+                )
+            elif ended_authority == "revoked_projection":
+                revocation_id = uuid4()
+                connection.exec_driver_sql(
+                    "SET LOCAL ROLE metaplatform_control_plane_app"
+                )
+                connection.execute(
+                    sa.text(
+                        "INSERT INTO projection_revocations "
+                        "(tenant_id, id, resource_id, version, status, created_by, updated_by, "
+                        "digest, idempotency_operation, idempotency_key, natural_key, payload, "
+                        "audience, session_key, revocation_scope) VALUES "
+                        "(:tenant_id, :id, :id, 1, 'PUBLISHED', :actor, :actor, :digest, "
+                        "'publish', :key, :key, jsonb_build_object("
+                        "'projection_digest', CAST(:projection AS text)), "
+                        "'runtime', :key, 'projection')"
+                    ),
+                    {
+                        "tenant_id": principal.tenant_id,
+                        "id": revocation_id,
+                        "actor": principal.human_id,
+                        "digest": "c" * 64,
+                        "key": f"terminal-projection-{revocation_id}",
+                        "projection": seeded_authority["control_plane"][
+                            "projection"
+                        ].digest,
+                    },
+                )
+                connection.exec_driver_sql("RESET ROLE")
+            elif ended_authority == "disabled_human":
+                connection.execute(
+                    sa.text(
+                        "UPDATE platform_subjects SET is_enabled = false "
+                        "WHERE tenant_id = :tenant_id AND subject_id = :subject_id"
+                    ),
+                    {
+                        "tenant_id": principal.tenant_id,
+                        "subject_id": principal.human_id,
+                    },
+                )
+            else:
+                connection.execute(
+                    sa.text(
+                        "UPDATE platform_subjects SET is_enabled = false "
+                        "WHERE tenant_id = :tenant_id AND subject_id = :subject_id"
+                    ),
+                    {
+                        "tenant_id": principal.tenant_id,
+                        "subject_id": principal.employee_id,
+                    },
+                )
+
+            receipts = RuntimeMaintenanceRepository(connection).cleanup_run(
+                run_id=seeded_authority["run"].id
+            )
+            receipt = next(
+                receipt
+                for receipt in receipts
+                if receipt.employee_instance_id == instance.id
+            )
+            state, revoked_at = connection.execute(
+                sa.text(
+                    "SELECT state, revoked_at FROM ephemeral_employee_instances WHERE id = :id"
+                ),
+                {"id": instance.id},
+            ).one()
+            assert state == "CLEANED"
+            assert revoked_at == receipt.created_at
+            assert receipt.digest == _canonical_assembly_receipt_digest(receipt)
+            assert (
+                connection.execute(
+                    sa.text("SELECT fact_digest FROM assembly_receipts WHERE id = :id"),
+                    {"id": receipt.id},
+                ).scalar_one()
+                == receipt.digest
+            )
+        finally:
+            transaction.rollback()
+
+
+def test_maintenance_preserves_ephemeral_during_handoff_gap_and_successor_lease(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    from mate_tech_orchestrator.employees.assembly import EmployeeAssemblyService
+    from mate_tech_orchestrator.runtime.repository import (
+        RuntimeMaintenanceRepository,
+        RuntimeRepository,
+    )
+    from mate_tech_orchestrator.runtime.service import RuntimeService
+
+    with live_engine.connect() as connection:
+        transaction = connection.begin()
+        try:
+            principal = verified_principal(connection)
+            plan = _create_plan(connection, seeded_authority)
+            instance, _ = EmployeeAssemblyService(connection).assemble(
+                plan_id=plan.id,
+                run_id=seeded_authority["run"].id,
+                idempotency_key=f"handoff-{uuid4().hex}",
+                principal=principal,
+            )
+            runtime = RuntimeService(RuntimeRepository(connection), principal=principal)
+            runtime.revoke_host_session(
+                host_session_id=seeded_authority["host"].id,
+                idempotency_key=f"handoff-old-host-{uuid4().hex}",
+            )
+
+            with (
+                pytest.raises(
+                    sa.exc.DBAPIError, match="run-scoped authority remains resumable"
+                ),
+                connection.begin_nested(),
+            ):
+                RuntimeMaintenanceRepository(connection).cleanup_run(
+                    run_id=seeded_authority["run"].id
+                )
+            assert (
+                connection.execute(
+                    sa.text(
+                        "SELECT state FROM ephemeral_employee_instances WHERE id = :id"
+                    ),
+                    {"id": instance.id},
+                ).scalar_one()
+                == "ACTIVE"
+            )
+
+            successor = runtime.open_host_session(
+                business_session_id=seeded_authority["session"].id,
+                host="hermes",
+                host_version="2026.09",
+                connector_instance_id=uuid4(),
+                ttl=timedelta(hours=1),
+                idempotency_key=f"handoff-successor-{uuid4().hex}",
+            )
+            current_epoch = connection.execute(
+                sa.text("SELECT lease_epoch FROM employee_runs WHERE id = :id"),
+                {"id": seeded_authority["run"].id},
+            ).scalar_one()
+            successor_lease = runtime.acquire_lease(
+                seeded_authority["run"].id,
+                successor.id,
+                current_epoch,
+                timedelta(minutes=30),
+            )
+            with (
+                pytest.raises(
+                    sa.exc.DBAPIError, match="run-scoped authority remains resumable"
+                ),
+                connection.begin_nested(),
+            ):
+                RuntimeMaintenanceRepository(connection).cleanup_run(
+                    run_id=seeded_authority["run"].id
+                )
+
+            state, successor_state, successor_revoked_at, run_epoch = (
+                connection.execute(
+                    sa.text(
+                        "SELECT instance.state, host.state, lease.revoked_at, run.lease_epoch "
+                        "FROM ephemeral_employee_instances instance "
+                        "JOIN employee_runs run ON run.tenant_id = instance.tenant_id "
+                        "AND run.id = instance.run_id "
+                        "JOIN execution_leases lease ON lease.tenant_id = run.tenant_id "
+                        "AND lease.run_id = run.id AND lease.epoch = run.lease_epoch "
+                        "JOIN host_sessions host ON host.tenant_id = lease.tenant_id "
+                        "AND host.id = lease.host_session_id "
+                        "WHERE instance.id = :instance_id AND host.id = :host_id"
+                    ),
+                    {"instance_id": instance.id, "host_id": successor.id},
+                ).one()
+            )
+            assert state == "ACTIVE"
+            assert successor_state == "ACTIVE"
+            assert successor_revoked_at is None
+            assert run_epoch == successor_lease.epoch
         finally:
             transaction.rollback()
 

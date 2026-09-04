@@ -106,6 +106,7 @@ def _ephemeral(row: Mapping[str, Any]) -> EphemeralEmployeeInstance:
 
 def _receipt(row: Mapping[str, Any]) -> AssemblyReceipt:
     return AssemblyReceipt(
+        receipt_kind=str(row["receipt_kind"]),  # type: ignore[arg-type]
         id=UUID(str(row["receipt_id"])),
         tenant_id=str(row["tenant_id"]),
         run_id=UUID(str(row["receipt_run_id"])),
@@ -545,7 +546,7 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                         "AND public.runtime_policy_binding_authority_current(current_binding.id)"
                         ")) AS is_current, r.id AS receipt_id, "
                         "r.run_id AS receipt_run_id, r.assembly_plan_id AS receipt_plan_id, "
-                        "r.employee_instance_id, r.digest AS receipt_digest, "
+                        "r.employee_instance_id, r.receipt_kind, r.digest AS receipt_digest, "
                         "r.employee_version_digest AS receipt_employee_version_digest, "
                         "r.capability_catalog_digest AS receipt_capability_catalog_digest, "
                         "r.knowledge_snapshot_digest AS receipt_knowledge_snapshot_digest, "
@@ -732,6 +733,7 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
             receipt_id = uuid4()
             receipt_values: dict[str, object] = {
                 "kind": "ASSEMBLY_RECEIPT",
+                "receipt_kind": "ASSEMBLED",
                 "id": str(receipt_id),
                 "tenant_id": run.tenant_id,
                 "run_id": str(run.id),
@@ -748,6 +750,7 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                 "expires_at": expires_at,
             }
             receipt = AssemblyReceipt(
+                receipt_kind="ASSEMBLED",
                 id=receipt_id,
                 tenant_id=run.tenant_id,
                 run_id=run.id,
@@ -763,7 +766,7 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                 created_at=created_at,
                 expires_at=expires_at,
                 digest=canonical_content_digest(
-                    AssemblyReceipt.digest_object_type, "1.0", receipt_values
+                    AssemblyReceipt.digest_object_type, "1.1", receipt_values
                 ),
             )
             instance_digest = canonical_content_digest(

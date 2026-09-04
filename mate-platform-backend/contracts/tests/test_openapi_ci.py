@@ -288,6 +288,20 @@ def test_orchestrator_consumes_the_control_plane_user_context_projection() -> No
     }.isdisjoint(provider_schema["properties"])
 
 
+def test_assembly_receipt_schema_exposes_versioned_terminal_result() -> None:
+    document = _load_catalogue("orchestrator.yaml")
+    receipt = document["components"]["schemas"]["AssemblyReceipt"]
+
+    assert receipt["properties"]["schema_version"] == {"const": "1.1"}
+    assert receipt["properties"]["receipt_kind"]["enum"] == [
+        "ASSEMBLED",
+        "CLEANED",
+        "REVOKED",
+        "EXPIRED",
+    ]
+    assert "receipt_kind" in receipt["required"]
+
+
 def test_host_facing_requests_cannot_supply_runtime_or_authorization_authority() -> (
     None
 ):

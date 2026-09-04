@@ -2241,25 +2241,10 @@ class ArtifactCoreRepository(PostgreSQLAuthorityStore):
                 raise StaleLease(
                     "receipt completion requires current Run, Lease, assignment, policy, and watermarks"
                 )
-            receipt = ExecutionReceipt.issue(
-                tenant_id=str(actor.tenant_id),
-                receipt_id=uuid4(),
-                action_plan_digest=reservation.action_plan_digest,
-                approval_digest=reservation.approval_digest,
-                idempotency_key=reservation.idempotency_key,
-                status=row["outcome_status"],  # type: ignore[arg-type]
-                effect_reference=str(row["effect_reference"]),
-                occurred_at=row["outcome_occurred_at"],
-            )
             persisted = self.session.execute(
-                sa.text(
-                    "SELECT public.runtime_complete_execution("
-                    ":reservation_id, :receipt_id, :receipt_digest)"
-                ),
+                sa.text("SELECT public.runtime_complete_execution(:reservation_id)"),
                 {
                     "reservation_id": reservation.id,
-                    "receipt_id": receipt.receipt_id,
-                    "receipt_digest": receipt.digest,
                 },
             ).scalar_one()  # type: ignore[attr-defined]
             if not isinstance(persisted, Mapping):
@@ -2293,8 +2278,8 @@ class ExecutorOutcomeRepository:
             sa.text(
                 "SELECT public.runtime_record_executor_outcome("
                 ":reservation_id, :reservation_digest, :tenant_id, :run_id, :lease_id, "
-                ":host_id, :epoch, :executor_id, :status, :effect_reference, :occurred_at, "
-                ":outcome_digest, :issuer, :audience)"
+                ":host_id, :epoch, :status, :effect_reference, :occurred_at, "
+                ":outcome_digest)"
             ),
             {
                 "reservation_id": verified.reservation_id,
@@ -2304,13 +2289,10 @@ class ExecutorOutcomeRepository:
                 "lease_id": verified.lease_id,
                 "host_id": verified.host_session_id,
                 "epoch": verified.lease_epoch,
-                "executor_id": verified.executor_id,
                 "status": verified.status,
                 "effect_reference": verified.effect_reference,
                 "occurred_at": verified.occurred_at,
                 "outcome_digest": verified.outcome_digest,
-                "issuer": verified.issuer,
-                "audience": verified.audience,
             },
         ).scalar_one()  # type: ignore[attr-defined]
         self.session.exec_driver_sql("RESET ROLE")

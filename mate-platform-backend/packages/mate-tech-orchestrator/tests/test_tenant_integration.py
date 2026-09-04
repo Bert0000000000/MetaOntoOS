@@ -4,7 +4,6 @@ from uuid import uuid4
 
 import pytest
 import sqlalchemy as sa
-from alembic import command
 from conftest import (
     EMPLOYEE_B,
     HUMAN_B,
@@ -15,6 +14,20 @@ from conftest import (
 )
 from sqlalchemy import Engine, inspect
 from test_runtime_ledger import EXPECTED_TABLES
+
+from alembic import command
+
+
+def _assert_runtime_context_cleared(connection: sa.Connection) -> None:
+    context = connection.execute(
+        sa.text(
+            "SELECT current_setting('app.tenant_id', true), "
+            "current_setting('app.principal_id', true), "
+            "current_setting('app.correlation_id', true), "
+            "current_setting('role', true)"
+        )
+    ).one()
+    assert all(value in (None, "", "none") for value in context)
 
 
 @pytest.mark.parametrize("table_name", sorted(EXPECTED_TABLES))
@@ -78,16 +91,35 @@ def test_transaction_context_is_cleared_for_the_next_pooled_borrower(
     with live_engine.begin() as connection:
         principal = verified_principal(connection)
         RuntimeRepository(connection).get_run(seeded_authority["run"].id, principal)
-        context = connection.execute(
-            sa.text(
-                "SELECT current_setting('app.tenant_id', true), "
-                "current_setting('app.principal_id', true), "
-                "current_setting('app.correlation_id', true)"
-            )
-        ).one()
-        assert all(value in (None, "") for value in context)
+        _assert_runtime_context_cleared(connection)
 
     with live_engine.begin() as connection:
+        connection.exec_driver_sql("SET LOCAL ROLE metaplatform_runtime_app")
+        assert (
+            connection.execute(
+                sa.text("SELECT count(*) FROM employee_runs")
+            ).scalar_one()
+            == 0
+        )
+
+
+def test_database_error_context_is_reset_before_connection_pool_reuse(
+    live_engine: Engine,
+) -> None:
+    from mate_tech_orchestrator.runtime.repository import RuntimeRepository
+
+    with live_engine.begin() as connection:
+        principal = verified_principal(connection)
+
+    with (
+        pytest.raises(sa.exc.DBAPIError),
+        live_engine.begin() as connection,
+        RuntimeRepository(connection).transaction(principal),
+    ):
+        connection.exec_driver_sql("SELECT 1 / 0")
+
+    with live_engine.begin() as connection:
+        _assert_runtime_context_cleared(connection)
         connection.exec_driver_sql("SET LOCAL ROLE metaplatform_runtime_app")
         assert (
             connection.execute(
@@ -114,8 +146,12 @@ def test_watermark_advance_revokes_previously_verified_dual_subject(
             {"tenant_id": TENANT_A},
         )
     try:
-        with live_engine.begin() as connection, pytest.raises(RuntimePrincipalRevoked):
-            RuntimeRepository(connection).get_run(seeded_authority["run"].id, principal)
+        with live_engine.begin() as connection:
+            with pytest.raises(RuntimePrincipalRevoked):
+                RuntimeRepository(connection).get_run(
+                    seeded_authority["run"].id, principal
+                )
+            _assert_runtime_context_cleared(connection)
     finally:
         with live_engine.begin() as connection:
             connection.execute(
@@ -162,4 +198,4 @@ def test_upgrade_downgrade_replay_preserves_prior_roots_and_shared_facts(
             )
     command.upgrade(config, "0003_runtime_employee_artifact_core_v1")
     with live_engine.begin() as connection:
-        assert EXPECTED_TABLES <= set(inspect(connection).get_table_names())
+        assert set(inspect(connection).get_table_names()) >= EXPECTED_TABLES

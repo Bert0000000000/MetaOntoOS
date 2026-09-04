@@ -16,7 +16,18 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Annotated, Any, ClassVar, Literal, NoReturn, Self, TypeAlias
+from typing import (
+    Annotated,
+    Any,
+    ClassVar,
+    Generic,
+    Literal,
+    NoReturn,
+    Self,
+    TypeAlias,
+    TypeVar,
+    cast,
+)
 from uuid import UUID
 
 from pydantic import (
@@ -230,8 +241,11 @@ class ImmutableContract(BaseModel):
         raise TypeError("immutable contracts do not support model_copy")
 
 
-class DigestBoundContract(ImmutableContract, ABC):
-    schema_version: Literal["1.0"] = "1.0"
+SchemaVersionT = TypeVar("SchemaVersionT", bound=str)
+
+
+class DigestBoundContract(ImmutableContract, ABC, Generic[SchemaVersionT]):
+    schema_version: SchemaVersionT = cast(SchemaVersionT, "1.0")
     digest: Digest
 
     digest_object_type: ClassVar[str]
@@ -250,7 +264,7 @@ class DigestBoundContract(ImmutableContract, ABC):
         return self
 
 
-class ArtifactEnvelope(DigestBoundContract):
+class ArtifactEnvelope(DigestBoundContract[Literal["1.0"]]):
     """The immutable structured JSON authority for one Artifact fact."""
 
     digest_object_type = "artifact-envelope"
@@ -342,7 +356,7 @@ class ArtifactEnvelope(DigestBoundContract):
         )
 
 
-class ReportArtifact(DigestBoundContract):
+class ReportArtifact(DigestBoundContract[Literal["1.0"]]):
     digest_object_type = "report-artifact"
 
     kind: Literal["REPORT"] = "REPORT"
@@ -408,7 +422,7 @@ class ReportArtifact(DigestBoundContract):
         )
 
 
-class ActionPlan(DigestBoundContract):
+class ActionPlan(DigestBoundContract[Literal["1.0"]]):
     digest_object_type = "action-plan"
 
     kind: Literal["ACTION_PLAN"] = "ACTION_PLAN"
@@ -505,7 +519,7 @@ class ActionPlan(DigestBoundContract):
         )
 
 
-class ApprovalRecord(DigestBoundContract):
+class ApprovalRecord(DigestBoundContract[Literal["1.0"]]):
     digest_object_type = "approval-record"
 
     kind: Literal["APPROVAL"] = "APPROVAL"
@@ -594,7 +608,7 @@ class ApprovalRecord(DigestBoundContract):
         )
 
 
-class DecisionRecord(DigestBoundContract):
+class DecisionRecord(DigestBoundContract[Literal["1.0"]]):
     digest_object_type = "decision-record"
 
     kind: Literal["DECISION"] = "DECISION"
@@ -657,7 +671,7 @@ class DecisionRecord(DigestBoundContract):
         )
 
 
-class ExecutionReceipt(DigestBoundContract):
+class ExecutionReceipt(DigestBoundContract[Literal["1.0"]]):
     digest_object_type = "execution-receipt"
 
     kind: Literal["EXECUTION_RECEIPT"] = "EXECUTION_RECEIPT"
