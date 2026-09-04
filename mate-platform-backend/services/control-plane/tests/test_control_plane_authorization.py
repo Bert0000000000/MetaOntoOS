@@ -200,6 +200,42 @@ def test_model_drift_cannot_escape_namespaced_relationship_graph(change):
 
 
 @pytest.mark.parametrize(
+    "raw_value", ["NaN", "Infinity", "1e400", '{"nested":[-1e400]}']
+)
+def test_nonfinite_model_json_is_typed_unavailable_before_check_or_opa(raw_value):
+    m = module()
+    calls = []
+    model = json.dumps({"id": MODEL_ID, **m.CONTROL_AUTHORIZATION_MODEL})
+    raw_body = (
+        '{"authorization_model":' + model[:-1] + ',"unexpected":' + raw_value + "}}"
+    )
+
+    def handle(request):
+        calls.append(request.url.path)
+        return httpx.Response(
+            200,
+            content=raw_body.encode(),
+            headers={"content-type": "application/json"},
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+        evaluator = m.ProviderPolicyEvaluator(
+            client=client,
+            openfga_url="https://fga.invalid",
+            store_id=STORE_ID,
+            model_id=MODEL_ID,
+            opa_url="https://opa.invalid",
+        )
+        with pytest.raises(m.ControlPlaneError) as error:
+            evaluator.evaluate(snapshot())
+
+    assert error.value.status == 503
+    assert error.value.code == "CAPABILITY_UNAVAILABLE"
+    assert error.value.availability_code == "POLICY_MODEL_MISMATCH"
+    assert calls == [f"/stores/{STORE_ID}/authorization-models/{MODEL_ID}"]
+
+
+@pytest.mark.parametrize(
     "revisions",
     [
         {"control": "d" * 64},

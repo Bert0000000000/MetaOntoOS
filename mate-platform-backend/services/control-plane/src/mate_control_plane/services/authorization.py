@@ -282,7 +282,11 @@ class ProviderPolicyEvaluator:
         if not isinstance(model, dict) or model.get("id") != self._model:
             raise _unavailable("POLICY_MODEL_MISMATCH")
         content = {key: value for key, value in model.items() if key != "id"}
-        if _digest(_model_content(content)) != MODEL_DIGEST:
+        try:
+            model_digest = _digest(_model_content(content))
+        except (TypeError, ValueError):
+            raise _unavailable("POLICY_MODEL_MISMATCH") from None
+        if model_digest != MODEL_DIGEST:
             raise _unavailable("POLICY_MODEL_MISMATCH")
 
         namespace = uuid4().hex
