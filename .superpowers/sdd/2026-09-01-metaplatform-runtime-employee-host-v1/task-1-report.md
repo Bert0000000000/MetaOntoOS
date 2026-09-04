@@ -232,3 +232,89 @@ The shared typed/source-schema boundary is green, but it remains Task 1 evidence
 ### Review fix commit
 
 - `410fb65 fix(runtime): close task 1 contract gaps`
+
+---
+
+## Re-review round 2 fix — 2026-09-04
+
+### Outcome
+
+Commit `fbc5812 fix(runtime): consume control plane user projection` resolves `NEW-I1` from `task-1-rereview-round-1.md` without changing the Control Plane authority contract or undoing the five clean round-1 corrections.
+
+- The incompatible Runtime-owned `UserContextProjection` OpenAPI component was removed.
+- `HostRuntimeProjection.user_context` now references `./control-plane.yaml#/components/schemas/UserContextProjection`, so the provider's closed schema—including required `display_name` and `preferences`—is consumed directly. Runtime-specific policy, relationship, and revocation watermarks were not added to that Control Plane projection.
+- The Python `HostRuntimeProjection` composes the exact `mate_kernel.control_plane.contracts.UserContextProjection` class with Runtime-owned `EmployeeProjection`, `CapabilityCatalog`, and `CapabilityAvailabilityProjection` values. It does not define a second user-context type or create Runtime identity/authorization authority.
+- OpenAPI CI now resolves local references, cross-service document-plus-fragment references, and relative event-schema references. It verifies the Runtime reference resolves structurally to the provider schema rather than merely checking that a local name exists.
+
+No separate Runtime watermark projection was added because this fixed host bundle does not need one. Runtime's internal Run/dual-subject watermark facts remain on their existing correctly owned contracts.
+
+### TDD RED evidence
+
+The focused compatibility and cross-service ownership tests were added before implementation:
+
+```powershell
+cd mate-platform-backend
+.\.venv\Scripts\python.exe -m pytest packages/mate-kernel/tests/test_runtime_contracts.py::test_host_runtime_projection_accepts_control_plane_user_context_unchanged contracts/tests/test_openapi_ci.py::test_orchestrator_consumes_the_control_plane_user_context_projection -q
+```
+
+Result: `2 failed`. The Python test failed because Runtime exported no `HostRuntimeProjection`; the OpenAPI test failed because `orchestrator.yaml` still contained its local incompatible `UserContextProjection`.
+
+### Focused GREEN evidence
+
+After adding the typed composition/export and replacing the duplicate schema with the provider reference, the same command returned `2 passed in 0.17s`. The Python test issues a real Control Plane projection, including display name and preferences, and proves Runtime retains and serializes it unchanged. It also proves the field annotation is the exact provider class. The OpenAPI test proves the external reference resolves to the complete provider schema and that the provider, not Runtime, owns the required fields.
+
+### Final GREEN verification
+
+Exact affected Task 1/OpenAPI suite:
+
+```powershell
+cd mate-platform-backend
+.\.venv\Scripts\python.exe -m pytest packages/mate-kernel/tests/test_runtime_contracts.py contracts/tests/test_openapi_ci.py -q
+```
+
+Result: `42 passed in 5.31s`.
+
+Control Plane contract regression:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest packages/mate-kernel/tests/test_control_plane_contracts.py -q
+```
+
+Result: `20 passed in 1.73s`. The provider's Python contract and OpenAPI catalogue were not modified.
+
+Strict checks:
+
+```powershell
+ruff check mate-platform-backend/packages/mate-kernel/src/mate_kernel/artifact mate-platform-backend/packages/mate-kernel/src/mate_kernel/runtime mate-platform-backend/packages/mate-kernel/tests/test_runtime_contracts.py mate-platform-backend/contracts/tests/test_openapi_ci.py --output-format concise
+ruff format --check mate-platform-backend/packages/mate-kernel/src/mate_kernel/artifact mate-platform-backend/packages/mate-kernel/src/mate_kernel/runtime mate-platform-backend/packages/mate-kernel/tests/test_runtime_contracts.py mate-platform-backend/contracts/tests/test_openapi_ci.py
+pyright mate-platform-backend/packages/mate-kernel/src/mate_kernel/artifact mate-platform-backend/packages/mate-kernel/src/mate_kernel/runtime
+.\mate-platform-backend\.venv\Scripts\python.exe -m compileall -q mate-platform-backend\packages\mate-kernel\src\mate_kernel\artifact mate-platform-backend\packages\mate-kernel\src\mate_kernel\runtime
+git diff --check
+```
+
+Results: Ruff reported `All checks passed` and six files formatted; Pyright reported `0 errors, 0 warnings, 0 informations`; compileall and diff checks exited `0`.
+
+The repository baseline command still exits `1` with the same two pre-existing documentation-era findings:
+
+```text
+SOURCE_RUNTIME_DIRECTORY_PRESENT: mate-platform-backend
+SOURCE_RUNTIME_DIRECTORY_PRESENT: metaplatform-frontend
+```
+
+### Files changed in round 2
+
+- `mate-platform-backend/packages/mate-kernel/src/mate_kernel/runtime/contracts.py`
+- `mate-platform-backend/packages/mate-kernel/src/mate_kernel/runtime/__init__.py`
+- `mate-platform-backend/packages/mate-kernel/tests/test_runtime_contracts.py`
+- `mate-platform-backend/contracts/openapi/services/orchestrator.yaml`
+- `mate-platform-backend/contracts/tests/test_openapi_ci.py`
+
+### Preservation and concerns
+
+`acceptance/repository-baseline.json`, both untracked `egg-info` directories, and `mate-platform-backend/uv.lock` remain untouched and unstaged. Existing services and databases were not modified.
+
+The provider projection's existing custom `FrozenJsonDict` supports construction, validation, immutability, and serialization but does not expose Pydantic JSON-schema metadata; consequently direct `HostRuntimeProjection.model_json_schema()` generation currently raises `PydanticInvalidForJsonSchema`. This round avoids redefining that provider schema: the published interface uses the precise cross-service OpenAPI reference, and real provider-object acceptance/serialization is covered. Adding JSON-schema metadata to the Control Plane-owned preferences type would require a separately reviewed provider-contract fix.
+
+### Round 2 commit
+
+- `fbc5812 fix(runtime): consume control plane user projection`
