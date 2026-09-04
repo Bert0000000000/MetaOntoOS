@@ -285,6 +285,7 @@ describe("App routing", () => {
     render(<App />);
 
     expect(screen.getByRole("heading", { level: 3, name: "M09 Action 与工作流" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Sprint-3.2 Action 与工作流" })).toBeTruthy();
     expect(await screen.findByText("已联调: m09 (orchestration)")).toBeTruthy();
     expect(screen.getByText("集合: actiondefinition")).toBeTruthy();
     expect(
