@@ -65,7 +65,7 @@ MODULES: dict[str, ApiProjection] = {
     "/api/v1/m04": ApiProjection(module_id="m04", module_name="Applications & Outputs", scope="application"),
     "/api/v1/m07": ApiProjection(module_id="m07", module_name="Skills & Capability", scope="capability"),
     "/api/v1/m08": ApiProjection(module_id="m08", module_name="MCP & Host Control", scope="mcp"),
-    "/api/v1/m09": ApiProjection(module_id="m09", module_name="Commercial Marketplace", scope="cross"),
+    "/api/v1/m09": ApiProjection(module_id="m09", module_name="Action & Workflow", scope="orchestration"),
     "/api/v1/m10": ApiProjection(module_id="m10", module_name="Data Knowledge", scope="data"),
 }
 
@@ -109,8 +109,9 @@ MODULE_OPERATIONS: Final = {
         "compatibility_test",
     ],
     "/api/v1/m09": [
-        "marketplace_lifecycle",
-        "plugin_connector_catalog",
+        "action_lifecycle",
+        "workflow_lifecycle",
+        "orchestration_plan_lifecycle",
     ],
     "/api/v1/m10": [
         "datasource_lifecycle",
@@ -186,6 +187,23 @@ M08_COLLECTIONS: Final = {
     "capabilitycatalogprojection",
     "consumerbinding",
     "mcpcompatibilitytest",
+}
+
+M09_COLLECTIONS: Final = {
+    "actiondefinition",
+    "actionversion",
+    "ontologyactionbinding",
+    "actionimplementationbinding",
+    "actionriskpolicy",
+    "prepostcondition",
+    "compensationdefinition",
+    "intelligentorchestrationdefinitionversion",
+    "orchestrationplan",
+    "workflowdefinitionversion",
+    "workflownodeedge",
+    "triggerschedule",
+    "workflowexecution",
+    "activityledgerinbox",
 }
 
 M10_COLLECTIONS: Final = {
@@ -697,7 +715,7 @@ class Sprint11Handler(BaseHTTPRequestHandler):
         elif module_root == "/api/v1/m08":
             allowed_collections = M08_COLLECTIONS
         elif module_root == "/api/v1/m09":
-            allowed_collections = {"marketplaceentry", "pluginconnector"}
+            allowed_collections = M09_COLLECTIONS
         elif module_root == "/api/v1/m10":
             allowed_collections = M10_COLLECTIONS
         else:

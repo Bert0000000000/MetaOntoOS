@@ -205,6 +205,8 @@ def test_sprint_module_endpoints_return_projection() -> None:
                 "application",
                 "capability",
                 "mcp",
+                "orchestration",
+                "data",
             }
             assert payload["operations"] == ["create", "read", "update", "retire"]
 

@@ -1,4 +1,4 @@
-"""Sprint 2.3 contract tests for the Commercial Marketplace control face."""
+"""Sprint 2.3 compatibility tests for M04 marketplace collections."""
 
 from __future__ import annotations
 
@@ -77,40 +77,40 @@ def _request(
         return error.code, json.loads(error.read().decode("utf-8"))
 
 
-def test_sprint_2_3_module_root_exposes_marketplace_projection() -> None:
+def test_sprint_2_3_m04_module_root_exposes_marketplace_compatibility_projection() -> None:
     with _run_service() as (host, port):
         status, payload = _request(
-            f"http://{host}:{port}/api/v1/m09",
+            f"http://{host}:{port}/api/v1/m04",
             headers=_headers(),
         )
 
     assert status == 200
-    assert payload["module"] == "m09"
-    assert payload["module_name"] == "Commercial Marketplace"
-    assert payload["scope"] == "cross"
+    assert payload["module"] == "m04"
+    assert payload["module_name"] == "Applications & Outputs"
+    assert payload["scope"] == "application"
     assert payload["operations"] == ["create", "read", "update", "retire"]
-    assert payload["module_root"] == "/api/v1/m09"
+    assert payload["module_root"] == "/api/v1/m04"
     assert payload["tenant_id"] == "tenant-1"
 
 
 @pytest.mark.parametrize("collection", ("marketplaceentry", "pluginconnector"))
-def test_sprint_2_3_m09_registered_collections_start_empty(collection: str) -> None:
+def test_sprint_2_3_m04_marketplace_compatibility_collections_start_empty(collection: str) -> None:
     with _run_service() as (host, port):
         status, payload = _request(
-            f"http://{host}:{port}/api/v1/m09/{collection}",
+            f"http://{host}:{port}/api/v1/m04/{collection}",
             headers=_headers(),
         )
 
     assert status == 200
-    assert payload["module"] == "m09"
+    assert payload["module"] == "m04"
     assert payload["collection"] == collection
     assert payload["count"] == 0
     assert payload["items"] == []
 
 
-def test_sprint_2_3_m09_marketplaceentry_roundtrip() -> None:
+def test_sprint_2_3_m04_marketplaceentry_roundtrip() -> None:
     with _run_service() as (host, port):
-        base = f"http://{host}:{port}/api/v1/m09/marketplaceentry"
+        base = f"http://{host}:{port}/api/v1/m04/marketplaceentry"
         status, created = _request(
             base,
             method="POST",
@@ -149,20 +149,20 @@ def test_sprint_2_3_m09_marketplaceentry_roundtrip() -> None:
 
 
 @pytest.mark.parametrize("collection", ("marketplaceentryx", "pluginconnectorx"))
-def test_sprint_2_3_m09_unknown_collection_is_rejected(collection: str) -> None:
+def test_sprint_2_3_m04_unknown_collection_is_rejected(collection: str) -> None:
     with _run_service() as (host, port):
         status, payload = _request(
-            f"http://{host}:{port}/api/v1/m09/{collection}",
+            f"http://{host}:{port}/api/v1/m04/{collection}",
             headers=_headers(),
         )
     assert status == 404
     assert payload["error_code"] == "UNKNOWN_COLLECTION"
 
 
-def test_sprint_2_3_m09_marketplace_collection_is_idempotent_with_same_key() -> None:
+def test_sprint_2_3_m04_marketplace_collection_is_idempotent_with_same_key() -> None:
     with _run_service() as (host, port):
         headers = {**_headers(), "Idempotency-Key": "m09-idempotent"}
-        base = f"http://{host}:{port}/api/v1/m09/marketplaceentry"
+        base = f"http://{host}:{port}/api/v1/m04/marketplaceentry"
         status, first = _request(
             base,
             method="POST",
@@ -182,8 +182,8 @@ def test_sprint_2_3_m09_marketplace_collection_is_idempotent_with_same_key() -> 
         assert replay["tenant_id"] == "tenant-1"
 
 
-def test_sprint_2_3_m09_marketplace_collection_fails_closed_without_dual_subject() -> None:
+def test_sprint_2_3_m04_marketplace_collection_fails_closed_without_dual_subject() -> None:
     with _run_service() as (host, port):
-        status, payload = _request(f"http://{host}:{port}/api/v1/m09/marketplaceentry")
+        status, payload = _request(f"http://{host}:{port}/api/v1/m04/marketplaceentry")
     assert status == 401
     assert payload["error_code"] == "AUTHORIZED_SUBJECT_MISSING"
