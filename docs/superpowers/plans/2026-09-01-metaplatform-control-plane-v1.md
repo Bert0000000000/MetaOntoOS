@@ -148,8 +148,11 @@ git commit -m "feat(control): define versioned control-plane contracts"
 
 ```python
 def test_tenant_b_cannot_select_or_confirm_tenant_a_role(db: Session) -> None:
-    role = create_dynamic_role(db, tenant_id="t-a", name="approver")
-    with tenant_transaction(db, tenant_id="t-b", principal_id="u-b"):
+    tenant_a = UUID("00000000-0000-0000-0000-0000000000a1")
+    tenant_b = UUID("00000000-0000-0000-0000-0000000000b1")
+    principal_b = UUID("00000000-0000-0000-0000-0000000000b2")
+    role = create_dynamic_role(db, tenant_id=tenant_a, name="approver")
+    with tenant_transaction(db, tenant_id=tenant_b, principal_id=principal_b):
         assert list_roles(db) == []
         with pytest.raises(NotFound):
             publish_role(db, role.id, expected_version=1, impact_digest="x")
