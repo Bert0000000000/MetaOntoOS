@@ -127,7 +127,7 @@ Define JSON Schema `$id` values for each CloudEvent data type and reject unknown
 
 Run: `mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/packages/mate-kernel/tests/test_control_plane_contracts.py mate-platform-backend/contracts/tests/test_openapi_ci.py -q`
 
-Expected: PASS; `iam.yaml` contains every matrix operation with `401`, `403`, `404`, `409`, `412`, `422`, and typed `CAPABILITY_UNAVAILABLE` responses where applicable.
+Expected: PASS; `mate-platform-backend/contracts/openapi/services/control-plane.yaml` contains every matrix operation with `401`, `403`, `404`, `409`, `412`, `422`, and typed `CAPABILITY_UNAVAILABLE` responses where applicable.
 
 - [ ] **Step 5: Commit the contract boundary**
 
@@ -202,6 +202,32 @@ git commit -m "feat(control): add tenant-isolated lifecycle storage"
 
 ### Task 3: Implement authorization, tenant configuration, projection and event APIs
 
+**Execution decomposition (2026-09-05):** Task 3 remains one delivery obligation. Execute the following independently testable work packages sequentially with a fresh implementer and scoped review per package, then review the integrated Task 3 range. A package passing does not complete Task 3, a Sprint or a PI. The source-only authority/compatibility decisions are recorded in `docs/adr/2026-09-05-control-plane-current-authority-contract.md`.
+
+| Package | Owned changes and interfaces | Required evidence before moving on |
+| --- | --- | --- |
+| 3A: bound context and external identity verification | Kernel `control_plane/contracts.py` provides `BoundUserContextProjection` 1.1; Runtime current composition consumes it. CP `services/security.py` verifies the human authority and connector transport proof. Legacy 1.0 is historical parsing only. OpenAPI and Interface Registry consume the current type. | Digest tampering, same-audience wrong-connector denial, legacy rejection for current composition, provider failure closure, affected kernel/OpenAPI checks. Controlled HTTP transports prove adapter behavior, not deployed identity integration. |
+| 3B: governed resource semantics and current policy | CP `domain/control_plane.py` retains the repository owner; focused `domain/payloads.py` owns typed resource payloads; `services/authorization.py` owns OpenFGA/OPA protocol adapters and current fact-bound decisions. Add repository read/list, append-version lifecycle, SoD/delegation/config release semantics and current watermark updates. Source correction stays with migration 0002. | Real PostgreSQL RLS/CAS/impact/idempotency, immutable references, deny-over-allow, expired delegation, role inheritance cycles, configuration activation/rollback, failed transaction and retry watermark behavior. Existing Runtime CP-payload consumers remain compatible. |
+| 3C: foundation tenant and human lifecycle | `packages/mate-tech-db/src/mate_tech_db/control_operations.py` owns administrative intent/provisioning persistence; CP `services/identity_lifecycle.py` consumes that owner and the Supabase admin API. Existing foundation tenant/subject tables retain authority. Source revision 0001 owns additive tenant metadata and `foundation_control_operation_intents`; 0004 remains reserved. | Disposable migration upgrade/down/replay; scoped provisioner authority, no generic cross-tenant grants, stable subject/tenant IDs, durable uncertain-result reconciliation, no duplicate external operation on retry, disabled-subject/current-session rejection and preserved audit history. No generated ExecutionReceipt or second identity store. |
+| 3D: route, projection and committed-event integration | CP `api/control_plane.py`, `main.py`, `services/deps.py` compose reviewed owner interfaces; `services/events.py` maps committed foundation outbox references to canonical events without a new dispatcher. Implement every matrix route, current bootstrap and typed availability failures. | Complete generated-route/OpenAPI conformance, actual PostgreSQL-backed request lifecycle, cross-tenant/connector/body-claim denial, postcommit-only event visibility, exact replay audit IDs, malformed schema/Digest rejection, recovery/rollback tests and full affected static/type/test checks. |
+
+Each package follows RED → implementation → GREEN → explicit-path commit → independent review. Files are split only along the responsibilities above; shared contracts are changed with all affected consumers. If a package discovers a missing producer, resolve that specific owner contract rather than shrinking a public operation or substituting an always-unavailable implementation.
+
+Use the following focused test commands for the corresponding package, recording the failing behavior before implementation and passing output afterward:
+
+```powershell
+# 3A: contract and identity adapter boundary
+mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/packages/mate-kernel/tests/test_bound_user_context.py mate-platform-backend/services/control-plane/tests/test_control_plane_api.py mate-platform-backend/contracts/tests/test_openapi_ci.py -q
+# 3B: authoritative semantics and current policy
+mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/services/control-plane/tests/test_control_plane_lifecycle.py mate-platform-backend/services/control-plane/tests/test_control_plane_authorization.py mate-platform-backend/services/control-plane/tests/test_control_plane_rls.py -q
+# 3C: foundation operations and provider reconciliation
+mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/packages/mate-tech-db/tests/test_control_operations.py mate-platform-backend/services/control-plane/tests/test_identity_lifecycle.py mate-platform-backend/packages/mate-tech-db/tests/test_db_migrations.py -q
+# 3D: integrated APIs and committed events
+mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/services/control-plane/tests mate-platform-backend/contracts/tests/test_openapi_ci.py -q
+```
+
+PostgreSQL commands must use a task-owned disposable database and the existing transaction-context fixture pattern; a required-live skip cannot satisfy the package's database evidence. Real provider/topology/browser acceptance remains Task 5 and does not become passed through protocol mocks. The original Task 3 interfaces and steps below remain binding across these packages.
+
 **Files:**
 - Create: `mate-platform-backend/services/control-plane/src/mate_control_plane/api/control_plane.py`
 - Create: `mate-platform-backend/services/control-plane/src/mate_control_plane/main.py`
@@ -247,7 +273,7 @@ For every write, resolve the authenticated principal, load the resource under RL
 
 Run: `mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/services/control-plane/tests/test_control_plane_api.py mate-platform-backend/services/control-plane/tests/test_control_plane_events.py mate-platform-backend/contracts/tests/test_openapi_ci.py -q`
 
-Expected: PASS; generated app routes, methods, status codes and schemas match `iam.yaml`, duplicate idempotency returns the original audit ID, and event consumers reject wrong schema/tenant/digest.
+Expected: PASS; generated app routes, methods, status codes and schemas match `mate-platform-backend/contracts/openapi/services/control-plane.yaml`, duplicate idempotency returns the original audit ID, and event consumers reject wrong schema/tenant/digest.
 
 - [ ] **Step 5: Commit APIs and event publication**
 
