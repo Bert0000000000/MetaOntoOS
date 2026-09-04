@@ -137,6 +137,12 @@ git commit -m "feat(runtime): define employee host and lease contracts"
 
 ### Task 2: Create the greenfield employee/Runtime/Artifact authority under RLS
 
+Engineering-task status: **review-clean** at source commit `32591789d6429d7495c8dcc036dfb7d2b7ade6d4` (2026-09-05). The final scoped independent review reports 0 Critical, 0 Important and 0 Minor findings; it closes the maintenance-replay issue remaining after the preceding four findings were resolved. This closes Task 2 only. API/projection/event delivery, connectors, individual host Gates, UI/E2E/recovery, Sprint/PI exits and deployment remain subject to the later tasks and their evidence.
+
+Verification: the four Task-2 PostgreSQL test files in Step 4 returned **104 passed, zero skips** on the final source; the replay-specific selection returned **5 passed**. The shared kernel/OpenAPI suite returned **45 passed** during round 4, and round 5 does not change those contracts. Canonical migration-chain checks returned **19 passed**, plus **2 passed** for exact revision/ownership shape; revision 0003 retains 26 owned tables. Static/type checks passed for their changed scope. Each live run used and removed a disposable PostgreSQL 16 container. The release-plan validator also passed (745 Requirements, 43 Interfaces, 7 PIs / 21 Sprints) without promoting any release state.
+
+Trace: implementation began at `54737e7`, the authority/receipt correction is `ec7144b`, and committed-result replay is `3259178`. Detailed local run and independent-review records are retained in `.superpowers/sdd/2026-09-01-metaplatform-runtime-employee-host-v1/task-2-report.md` and `task-2-rereview-round-4.md` / `task-2-rereview-round-5.md`; these ignored workspace records are not a portable deployment receipt. Requirement/Sprint/Goal assignments remain unchanged.
+
 Contract correction: [AssemblyReceipt terminal evidence ADR](../../adr/2026-09-05-assembly-receipt-terminal-evidence.md) binds Task 1's shared receipt contract and this task's persistence consumers. Include the lifecycle result in the canonical Digest and preserve original authority expiry for terminal receipts recorded after expiry. Synchronize schemas, registry references and consumer tests before task closure; this decision alone is not delivery evidence.
 
 Compatibility ruling: the corrected AssemblyReceipt canonical schema/Digest version is `1.1`. Revision `0003_runtime_employee_artifact_core_v1` is still a greenfield source correction; immutable `1.0` receipts, if any exist outside this source baseline, are retained without reinterpretation or rewrite and require a separately reviewed compatibility migration before deployment.
@@ -163,7 +169,7 @@ Maintenance/resumability ruling: an expired or revoked Host/Lease fences only th
 - Produces extension tables `employee_packages`, `employee_teams`, `employee_policy_bindings`, `employee_assembly_plans`, `ephemeral_employee_instances`, `assembly_receipts`, `sub_runs`, `host_capability_contracts` and transactional Outbox facts.
 - Consumes `UserContextProjection` and current control-plane authorization watermarks; stores references/digests only.
 
-- [ ] **Step 1: Write failing RLS/CAS/lifecycle tests**
+- [x] **Step 1: Write failing RLS/CAS/lifecycle tests**
 
 ```python
 def test_concurrent_confirmed_command_creates_one_runtime_command(db: Session) -> None:
@@ -179,23 +185,23 @@ def test_published_employee_version_is_immutable_and_old_run_keeps_digest(db: Se
     assert ledger.get_run(run.id).employee_version_digest == version.digest
 ```
 
-- [ ] **Step 2: Run tests to verify persistence is absent**
+- [x] **Step 2: Run tests to verify persistence is absent**
 
 Run: `mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/packages/mate-tech-orchestrator/tests/test_runtime_ledger.py mate-platform-backend/packages/mate-tech-orchestrator/tests/test_employee_lifecycle.py mate-platform-backend/packages/mate-tech-orchestrator/tests/test_employee_assembly.py -q`
 
 Expected: FAIL because the greenfield core migration, repositories and SubRun/dynamic-assembly services are absent.
 
-- [ ] **Step 3: Implement migration, repositories and fencing**
+- [x] **Step 3: Implement migration, repositories and fencing**
 
 Use `revision = "0003_runtime_employee_artifact_core_v1"` and `down_revision = "0002_control_plane_v1"`; create the core and extension tables listed above with tenant RLS, immutable Digest constraints and bounded downgrade to 0002. Implement CAS transition and Lease fencing once in the Runtime repository, extend them for SubRun and host revocation, and append commands/receipts/events transactionally. Employee policy changes generate a new immutable employee version through Employee Control. Dynamic assembly calculates the set intersection of human grants, employee capabilities, resource policy and plan constraints, then writes a TTL-bound instance and receipt.
 
-- [ ] **Step 4: Verify PostgreSQL concurrency, RLS and downgrade**
+- [x] **Step 4: Verify PostgreSQL concurrency, RLS and downgrade**
 
 Run: `mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/packages/mate-tech-orchestrator/tests/test_runtime_ledger.py mate-platform-backend/packages/mate-tech-orchestrator/tests/test_employee_lifecycle.py mate-platform-backend/packages/mate-tech-orchestrator/tests/test_employee_assembly.py mate-platform-backend/packages/mate-tech-orchestrator/tests/test_tenant_integration.py -q`
 
 Expected: PASS; stale lease, duplicate key, circular SubRun, cross-tenant read, expired temporary employee and mutable published version are rejected.
 
-- [ ] **Step 5: Commit ledger and employee authority**
+- [x] **Step 5: Commit ledger and employee authority**
 
 ```bash
 git add mate-platform-backend/alembic/versions/0003_runtime_employee_artifact_core_v1.py mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/runtime mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/employees mate-platform-backend/packages/mate-platform/src/mate_platform/employee_control mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/repositories/sql_models.py mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/repositories/sql_store.py mate-platform-backend/packages/mate-tech-orchestrator/tests/test_runtime_ledger.py mate-platform-backend/packages/mate-tech-orchestrator/tests/test_employee_lifecycle.py mate-platform-backend/packages/mate-tech-orchestrator/tests/test_employee_assembly.py

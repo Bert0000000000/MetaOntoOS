@@ -14,7 +14,7 @@
 
 ## Engineering plans
 
-- [AssemblyReceipt terminal-evidence contract decision](adr/2026-09-05-assembly-receipt-terminal-evidence.md) — Runtime Task 1/2 contract correction; implementation and verification pending.
+- [AssemblyReceipt terminal-evidence contract decision](adr/2026-09-05-assembly-receipt-terminal-evidence.md) — Runtime Task 1/2 contract correction locally verified and independently reviewed at `3259178`; deployment evidence remains pending.
 
 - [Control plane](superpowers/plans/2026-09-01-metaplatform-control-plane-v1.md)
 - [Runtime, employees and hosts](superpowers/plans/2026-09-01-metaplatform-runtime-employee-host-v1.md)
