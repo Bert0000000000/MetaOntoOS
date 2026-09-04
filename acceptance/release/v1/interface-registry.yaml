@@ -645,9 +645,7 @@
       "surface": "REST",
       "provider": "control-plane contract catalogue (source-only; no service implementation)",
       "consumers": [
-        "M01 UserContextProjection invalidation consumer (future)",
-        "M12 access-control lifecycle consumer (future)",
-        "M13 tenant-configuration lifecycle consumer (future)"
+        "future authorized lifecycle-command client"
       ],
       "schema_version": "OpenAPI 3.1.0 control-plane v1",
       "digest_strategy": "OpenAPI catalogue content digest and SHA-256 immutable impact digest",
@@ -680,7 +678,7 @@
       "provider": "control-plane contract catalogue (source-only; no event producer implementation)",
       "consumers": [
         "M01 UserContextProjection invalidation consumer (future)",
-        "M12 authorization change producer and consumer (future)"
+        "future Runtime authorization projection consumer"
       ],
       "schema_version": "control.authorization.changed.v1",
       "digest_strategy": "SHA-256 canonical JSON object payload digest and event schema content digest",
@@ -697,7 +695,7 @@
       "provider": "control-plane contract catalogue (source-only; no event producer implementation)",
       "consumers": [
         "M01 UserContextProjection invalidation consumer (future)",
-        "M13 tenant-configuration change producer and consumer (future)"
+        "future Runtime tenant-configuration projection consumer"
       ],
       "schema_version": "control.tenant-config.changed.v1",
       "digest_strategy": "SHA-256 canonical JSON object payload digest and event schema content digest",

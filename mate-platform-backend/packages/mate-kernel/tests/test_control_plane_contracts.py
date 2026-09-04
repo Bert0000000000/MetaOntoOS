@@ -434,16 +434,17 @@ def test_control_plane_catalogue_binds_source_requirements_and_consumers() -> No
         (repository_root / "acceptance" / "release" / "v1" / "interface-registry.yaml").read_text(encoding="utf-8")
     )
     entries = {entry["id"]: entry for entry in registry["interfaces"]}
-    assert set(entries["IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND"]["consumers"]) >= {
-        "M01 UserContextProjection invalidation consumer (future)",
-        "M12 access-control lifecycle consumer (future)",
-        "M13 tenant-configuration lifecycle consumer (future)",
+    assert set(entries["IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND"]["consumers"]) == {
+        "future authorized lifecycle-command client"
     }
-    assert set(entries["IF-EVENT-CONTROL-AUTHORIZATION-CHANGED"]["consumers"]) >= {
+    assert set(entries["IF-EVENT-CONTROL-AUTHORIZATION-CHANGED"]["consumers"]) == {
         "M01 UserContextProjection invalidation consumer (future)",
-        "M12 authorization change producer and consumer (future)",
+        "future Runtime authorization projection consumer",
     }
-    assert set(entries["IF-EVENT-CONTROL-TENANT-CONFIG-CHANGED"]["consumers"]) >= {
+    assert set(entries["IF-EVENT-CONTROL-TENANT-CONFIG-CHANGED"]["consumers"]) == {
         "M01 UserContextProjection invalidation consumer (future)",
-        "M13 tenant-configuration change producer and consumer (future)",
+        "future Runtime tenant-configuration projection consumer",
     }
+    for interface_id in catalogue_interfaces:
+        assert "source-only" in entries[interface_id]["provider"]
+        assert all("producer" not in consumer for consumer in entries[interface_id]["consumers"])
