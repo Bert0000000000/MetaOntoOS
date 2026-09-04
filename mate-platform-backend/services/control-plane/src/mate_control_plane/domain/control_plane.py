@@ -5,225 +5,88 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Annotated, Literal, Mapping, Protocol
+from typing import Protocol
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
-from pydantic import BaseModel, ConfigDict, Field
-
+from mate_control_plane.domain.payloads import (
+    PAYLOAD_MODELS,
+    AccessReviewCampaignPayload,
+    ConfigReleasePayload,
+    ConfigSchemaPayload,
+    ControlPlanePayload,
+    DelegationGrantPayload,
+    DictionaryPayload,
+    DynamicRolePayload,
+    FeatureFlagPayload,
+    IdentityLinkPayload,
+    MyWorkViewStatePayload,
+    NotificationChannelPayload,
+    NotificationTemplatePayload,
+    OrganizationUnitPayload,
+    PermissionDefinitionPayload,
+    PermissionPackagePayload,
+    PolicyVersionPayload,
+    PositionGroupPayload,
+    PreferenceCandidatePayload,
+    ProjectionRevocationPayload,
+    QuotaPayload,
+    RelationshipTuplePayload,
+    RetentionPolicyPayload,
+    RoleAssignmentPayload,
+    RoleProposalPayload,
+    SavedViewPayload,
+    ServicePrincipalPayload,
+    SodRulePayload,
+    TenantConfigPayload,
+    TenantDomainPayload,
+    ThemeLocalePayload,
+    UserConsentPayload,
+    UserPreferencePayload,
+    UserProfilePayload,
+    VersionedReference,
+)
 from mate_kernel.control_plane.contracts import LifecycleCommand, ResourceRef
 
-
-class ControlPlanePayload(BaseModel):
-    """Immutable versioned base for table-specific, allow-listed JSON payloads."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
-
-    schema_version: Literal["1.0"] = "1.0"
-
-
-class VersionedReference(BaseModel):
-    """A proposal pins an existing immutable fact, never a caller-owned scope."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
-    resource_id: UUID
-    version: Annotated[int, Field(gt=0)]
-    digest: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
-
-
-class UserProfilePayload(ControlPlanePayload):
-    display_name: str | None = None
-    locale: str | None = None
-    timezone: str | None = None
-
-
-class UserPreferencePayload(ControlPlanePayload):
-    value_text: str | None = None
-    enabled: bool | None = None
-
-
-class PreferenceCandidatePayload(ControlPlanePayload):
-    candidate_value: str | None = None
-    rationale: str | None = None
-
-
-class UserConsentPayload(ControlPlanePayload):
-    note: str | None = None
-
-
-class ProjectionRevocationPayload(ControlPlanePayload):
-    reason: str | None = None
-
-
-class SavedViewPayload(ControlPlanePayload):
-    title: str | None = None
-    description: str | None = None
-
-
-class MyWorkViewStatePayload(ControlPlanePayload):
-    label: str | None = None
-
-
-class IdentityLinkPayload(ControlPlanePayload):
-    label: str | None = None
-
-
-class OrganizationUnitPayload(ControlPlanePayload):
-    display_name: str | None = None
-    description: str | None = None
-
-
-class PositionGroupPayload(ControlPlanePayload):
-    display_name: str | None = None
-    description: str | None = None
-
-
-class DynamicRolePayload(ControlPlanePayload):
-    display_name: str | None = None
-    description: str | None = None
-
-
-class RoleProposalPayload(BaseModel):
-    """Versioned API proposal; persistence promotion needs current authorization."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
-    schema_version: Literal["1.1"] = "1.1"
-    display_name: str | None = None
-    description: str | None = None
-    permission_refs: tuple[VersionedReference, ...] = ()
-    inherited_role_refs: tuple[VersionedReference, ...] = ()
-
-
-class PermissionDefinitionPayload(ControlPlanePayload):
-    display_name: str | None = None
-    description: str | None = None
-
-
-class PermissionPackagePayload(ControlPlanePayload):
-    display_name: str | None = None
-    description: str | None = None
-
-
-class RelationshipTuplePayload(ControlPlanePayload):
-    description: str | None = None
-
-
-class PolicyVersionPayload(ControlPlanePayload):
-    display_name: str | None = None
-    document_digest: str | None = None
-
-
-class RoleAssignmentPayload(ControlPlanePayload):
-    note: str | None = None
-
-
-class SodRulePayload(ControlPlanePayload):
-    display_name: str | None = None
-    description: str | None = None
-
-
-class DelegationGrantPayload(ControlPlanePayload):
-    note: str | None = None
-
-
-class ServicePrincipalPayload(ControlPlanePayload):
-    display_name: str | None = None
-    description: str | None = None
-
-
-class AccessReviewCampaignPayload(ControlPlanePayload):
-    display_name: str | None = None
-    description: str | None = None
-
-
-class TenantDomainPayload(ControlPlanePayload):
-    display_name: str | None = None
-
-
-class ConfigSchemaPayload(ControlPlanePayload):
-    display_name: str | None = None
-    description: str | None = None
-
-
-class TenantConfigPayload(ControlPlanePayload):
-    display_name: str | None = None
-    description: str | None = None
-
-
-class ConfigReleasePayload(ControlPlanePayload):
-    display_name: str | None = None
-    description: str | None = None
-
-
-class FeatureFlagPayload(ControlPlanePayload):
-    display_name: str | None = None
-    description: str | None = None
-
-
-class QuotaPayload(ControlPlanePayload):
-    display_name: str | None = None
-    description: str | None = None
-
-
-class DictionaryPayload(ControlPlanePayload):
-    display_name: str | None = None
-    description: str | None = None
-
-
-class NotificationChannelPayload(ControlPlanePayload):
-    display_name: str | None = None
-    description: str | None = None
-
-
-class NotificationTemplatePayload(ControlPlanePayload):
-    display_name: str | None = None
-    description: str | None = None
-
-
-class ThemeLocalePayload(ControlPlanePayload):
-    display_name: str | None = None
-    description: str | None = None
-
-
-class RetentionPolicyPayload(ControlPlanePayload):
-    display_name: str | None = None
-    description: str | None = None
-
-
-PAYLOAD_MODELS: dict[str, type[ControlPlanePayload]] = {
-    "user_profiles": UserProfilePayload,
-    "user_preferences": UserPreferencePayload,
-    "preference_candidates": PreferenceCandidatePayload,
-    "user_consents": UserConsentPayload,
-    "projection_revocations": ProjectionRevocationPayload,
-    "saved_views": SavedViewPayload,
-    "my_work_view_state": MyWorkViewStatePayload,
-    "identity_links": IdentityLinkPayload,
-    "organization_units": OrganizationUnitPayload,
-    "positions_groups": PositionGroupPayload,
-    "dynamic_roles": DynamicRolePayload,
-    "permission_definitions": PermissionDefinitionPayload,
-    "permission_packages": PermissionPackagePayload,
-    "relationship_tuples": RelationshipTuplePayload,
-    "policy_versions": PolicyVersionPayload,
-    "role_assignments": RoleAssignmentPayload,
-    "sod_rules": SodRulePayload,
-    "delegation_grants": DelegationGrantPayload,
-    "service_principals": ServicePrincipalPayload,
-    "access_review_campaigns": AccessReviewCampaignPayload,
-    "tenant_domains": TenantDomainPayload,
-    "config_schemas": ConfigSchemaPayload,
-    "tenant_configs": TenantConfigPayload,
-    "config_releases": ConfigReleasePayload,
-    "feature_flags": FeatureFlagPayload,
-    "quotas": QuotaPayload,
-    "dictionaries": DictionaryPayload,
-    "notification_channels": NotificationChannelPayload,
-    "notification_templates": NotificationTemplatePayload,
-    "themes_locales": ThemeLocalePayload,
-    "retention_policies": RetentionPolicyPayload,
-}
+__all__ = [
+    "PAYLOAD_MODELS",
+    "AccessReviewCampaignPayload",
+    "ConfigReleasePayload",
+    "ConfigSchemaPayload",
+    "ControlPlanePayload",
+    "DelegationGrantPayload",
+    "DictionaryPayload",
+    "DynamicRolePayload",
+    "FeatureFlagPayload",
+    "IdentityLinkPayload",
+    "MyWorkViewStatePayload",
+    "NotificationChannelPayload",
+    "NotificationTemplatePayload",
+    "OrganizationUnitPayload",
+    "PermissionDefinitionPayload",
+    "PermissionPackagePayload",
+    "PolicyVersionPayload",
+    "PositionGroupPayload",
+    "PreferenceCandidatePayload",
+    "ProjectionRevocationPayload",
+    "QuotaPayload",
+    "RelationshipTuplePayload",
+    "RetentionPolicyPayload",
+    "RoleAssignmentPayload",
+    "RoleProposalPayload",
+    "SavedViewPayload",
+    "ServicePrincipalPayload",
+    "SodRulePayload",
+    "TenantConfigPayload",
+    "TenantDomainPayload",
+    "ThemeLocalePayload",
+    "UserConsentPayload",
+    "UserPreferencePayload",
+    "UserProfilePayload",
+    "VersionedReference",
+]
 
 
 @dataclass(frozen=True)
@@ -426,7 +289,7 @@ class ValidatedAuthenticationContext:
     _seal: object
 
     @classmethod
-    def _issue(cls, assertion: AuthenticationAssertion) -> "ValidatedAuthenticationContext":
+    def _issue(cls, assertion: AuthenticationAssertion) -> ValidatedAuthenticationContext:
         context = object.__new__(cls)
         object.__setattr__(context, "issuer", assertion.issuer)
         object.__setattr__(context, "audience", assertion.audience)
@@ -516,7 +379,7 @@ class VerifiedPrincipal:
         principal_id: UUID,
         correlation_id: UUID,
         subject_type: str,
-    ) -> "VerifiedPrincipal":
+    ) -> VerifiedPrincipal:
         principal = object.__new__(cls)
         object.__setattr__(principal, "tenant_id", tenant_id)
         object.__setattr__(principal, "principal_id", principal_id)
@@ -707,7 +570,7 @@ class ControlPlaneRepository:
             id=UUID(str(row["id"])),
             tenant_id=UUID(str(row["tenant_id"])),
             resource_id=UUID(str(row["resource_id"])),
-            version=int(row["version"]),
+            version=int(str(row["version"])),
             status=str(row["status"]),
             digest=str(row["digest"]),
             natural_key=str(row["natural_key"]),
