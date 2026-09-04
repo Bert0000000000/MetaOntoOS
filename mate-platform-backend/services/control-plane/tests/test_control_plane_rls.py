@@ -6,6 +6,7 @@ import hashlib
 import json
 import sys
 from pathlib import Path
+from typing import Mapping
 from uuid import UUID, uuid4
 
 import pytest
@@ -15,49 +16,127 @@ BACKEND_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(BACKEND_ROOT / "services" / "control-plane" / "src"))
 sys.path.insert(0, str(BACKEND_ROOT / "packages" / "mate-kernel" / "src"))
 
-from mate_control_plane.domain.control_plane import (  # noqa: E402
-    ALL_RESOURCE_TYPES,
-    ControlPlaneRepository,
-    DraftResource,
-    NotFound,
-    Principal,
-    ResourceRef,
-)
-from mate_kernel.control_plane.contracts import LifecycleCommand  # noqa: E402
+from mate_control_plane.domain import control_plane as cp  # noqa: E402
+from mate_kernel.control_plane import contracts as kernel_contracts  # noqa: E402
+
+
+EXPECTED_NATURAL_COLUMNS: dict[str, tuple[str, ...]] = {
+    "user_profiles": ("subject_id", "profile_key"),
+    "user_preferences": ("subject_id", "preference_key"),
+    "preference_candidates": ("subject_id", "candidate_key"),
+    "user_consents": ("subject_id", "consent_scope", "purpose", "term"),
+    "projection_revocations": ("audience", "session_key", "revocation_scope"),
+    "saved_views": ("owner_subject_id", "view_key"),
+    "my_work_view_state": ("subject_id", "view_key"),
+    "identity_links": ("subject_id", "identity_provider", "external_subject"),
+    "organization_units": ("org_unit_code",),
+    "positions_groups": ("resource_kind", "position_group_key"),
+    "dynamic_roles": ("role_code",),
+    "permission_definitions": ("permission_code",),
+    "permission_packages": ("package_key",),
+    "relationship_tuples": ("tuple_key",),
+    "policy_versions": ("resource_kind", "policy_key"),
+    "role_assignments": ("assignment_key",),
+    "sod_rules": ("rule_key",),
+    "delegation_grants": ("grant_key",),
+    "service_principals": ("client_key",),
+    "access_review_campaigns": ("campaign_key",),
+    "tenant_domains": ("resource_kind", "domain_name"),
+    "config_schemas": ("schema_key",),
+    "tenant_configs": ("config_key",),
+    "config_releases": ("release_key",),
+    "feature_flags": ("flag_key",),
+    "quotas": ("resource_kind", "quota_key"),
+    "dictionaries": ("resource_kind", "dictionary_key"),
+    "notification_channels": ("resource_kind", "channel_key"),
+    "notification_templates": ("template_key",),
+    "themes_locales": ("resource_kind", "theme_locale_key"),
+    "retention_policies": ("policy_key",),
+}
+
+RESOURCE_KINDS = {
+    "positions_groups": "Position",
+    "policy_versions": "PolicyDefinition",
+    "tenant_domains": "TenantDomain",
+    "quotas": "Quota",
+    "dictionaries": "Dictionary",
+    "notification_channels": "NotificationChannel",
+    "themes_locales": "Theme",
+}
 
 
 class _Result:
-    def __init__(self, row: dict[str, object] | None) -> None:
+    def __init__(self, row: Mapping[str, object] | None) -> None:
         self._row = row
 
     def mappings(self) -> "_Result":
         return self
 
-    def one_or_none(self) -> dict[str, object] | None:
+    def one_or_none(self) -> Mapping[str, object] | None:
         return self._row
 
 
 class RecordingSession:
-    """Minimal database boundary double; PostgreSQL itself is unavailable here."""
+    """Database-boundary double that preserves statement and result ordering."""
 
-    def __init__(self, rows: list[dict[str, object] | None]) -> None:
+    def __init__(
+        self,
+        rows: list[Mapping[str, object] | None],
+        *,
+        verification_allowed: bool = True,
+    ) -> None:
         self._rows = iter(rows)
+        self._verification_allowed = verification_allowed
         self.statements: list[str] = []
         self.parameters: list[dict[str, object]] = []
 
-    def execute(self, statement: object, parameters: dict[str, object] | None = None) -> _Result:
-        self.statements.append(str(statement))
-        self.parameters.append(parameters or {})
-        if str(statement).startswith("SET LOCAL"):
+    def execute(self, statement: object, parameters: Mapping[str, object] | None = None) -> _Result:
+        rendered = str(statement)
+        self.statements.append(rendered)
+        self.parameters.append(dict(parameters or {}))
+        if "verify_control_plane_principal" in rendered:
+            if not self._verification_allowed:
+                return _Result(None)
+            return _Result(
+                {
+                    "tenant_id": self.parameters[-1]["tenant_id"],
+                    "principal_id": self.parameters[-1]["principal_id"],
+                    "subject_type": "human",
+                }
+            )
+        if rendered.startswith("SET LOCAL") or "pg_advisory_xact_lock" in rendered:
             return _Result(None)
         return _Result(next(self._rows))
 
 
-def _actor(tenant_id: UUID) -> Principal:
-    return Principal(tenant_id=tenant_id, principal_id=uuid4(), correlation_id=uuid4())
+def _verified_actor(tenant_id: UUID, *, principal_id: UUID | None = None) -> object:
+    principal_id = principal_id or uuid4()
+    session = RecordingSession([])
+    actor = cp.PrincipalVerifier(session).verify(
+        tenant_id=tenant_id,
+        principal_id=principal_id,
+        correlation_id=uuid4(),
+    )
+    assert "public.verify_control_plane_principal" in session.statements[0]
+    assert all("SET LOCAL" not in statement for statement in session.statements)
+    return actor
 
 
-def _version_row(*, tenant_id: UUID, resource_id: UUID, version: int, status: str = "DRAFT") -> dict[str, object]:
+def _natural_values(resource_type: str) -> dict[str, object]:
+    values: dict[str, object] = {}
+    for column in EXPECTED_NATURAL_COLUMNS[resource_type]:
+        if column in {"subject_id", "owner_subject_id"}:
+            values[column] = uuid4()
+        elif column == "resource_kind":
+            values[column] = RESOURCE_KINDS[resource_type]
+        else:
+            values[column] = f"{resource_type}-{column}"
+    return values
+
+
+def _version_row(
+    *, tenant_id: UUID, resource_id: UUID, version: int, status: str = "DRAFT"
+) -> dict[str, object]:
     return {
         "id": uuid4(),
         "tenant_id": tenant_id,
@@ -69,88 +148,199 @@ def _version_row(*, tenant_id: UUID, resource_id: UUID, version: int, status: st
     }
 
 
-def test_create_draft_sets_only_canonical_transaction_context_before_its_tenant_bound_write() -> None:
-    """Omitting SET LOCAL or reviving the obsolete GUC would leak pooled tenant context."""
-    tenant_id = uuid4()
-    actor = _actor(tenant_id)
-    resource_id = uuid4()
-    session = RecordingSession([_version_row(tenant_id=tenant_id, resource_id=resource_id, version=1)])
+def _resource_ref(resource_type: str, resource_id: UUID) -> object:
+    return kernel_contracts.ResourceRef(resource_type=resource_type, resource_id=resource_id)
 
-    created = ControlPlaneRepository(session).create_draft(
-        DraftResource(
-            resource_type="dynamic_roles",
-            resource_id=resource_id,
-            natural_key="approver",
-            payload={"name": "approver"},
-            idempotency_key="draft-role-1",
+
+def test_verifier_resolves_an_enabled_allowed_tenant_subject_before_any_guc_write() -> None:
+    """Writing a GUC before the authoritative subject lookup would trust raw claims."""
+    tenant_id = uuid4()
+    principal_id = uuid4()
+    session = RecordingSession([])
+
+    actor = cp.PrincipalVerifier(session).verify(
+        tenant_id=tenant_id,
+        principal_id=principal_id,
+        correlation_id=uuid4(),
+    )
+
+    assert type(actor).__name__ == "VerifiedPrincipal"
+    assert "public.verify_control_plane_principal" in session.statements[0]
+    assert all("SET LOCAL" not in statement for statement in session.statements)
+
+
+@pytest.mark.parametrize("case", ["unknown", "disabled", "wrong-tenant", "employee"])
+def test_verifier_fails_closed_when_the_platform_subject_is_not_allowed(case: str) -> None:
+    """Unknown, disabled, wrong-tenant, and employee subjects cannot acquire repository authority."""
+    del case
+    session = RecordingSession([], verification_allowed=False)
+
+    with pytest.raises(cp.PrincipalVerificationError):
+        cp.PrincipalVerifier(session).verify(
+            tenant_id=uuid4(), principal_id=uuid4(), correlation_id=uuid4()
+        )
+
+    assert all("SET LOCAL" not in statement for statement in session.statements)
+
+
+def test_verified_principal_cannot_be_issued_by_a_repository_caller() -> None:
+    """A public dataclass constructor would recreate the rejected raw-claim entry point."""
+    with pytest.raises(TypeError):
+        cp.VerifiedPrincipal(  # type: ignore[call-arg]
+            tenant_id=uuid4(), principal_id=uuid4(), correlation_id=uuid4()
+        )
+
+
+def test_repository_rejects_an_unverified_actor_before_setting_transaction_context() -> None:
+    """Duck-typed UUID claims must not reach authoritative PostgreSQL GUCs."""
+    session = RecordingSession([])
+    repository = cp.ControlPlaneRepository(session)
+
+    with pytest.raises(TypeError, match="VerifiedPrincipal"):
+        repository.impact(_resource_ref("dynamic_roles", uuid4()), object())
+
+    assert session.statements == []
+
+
+def test_repository_rechecks_a_verified_principal_before_each_guc_write() -> None:
+    """A subject disabled after issuance must fail before stale authority reaches a GUC."""
+    tenant_id = uuid4()
+    actor = _verified_actor(tenant_id)
+    session = RecordingSession([], verification_allowed=False)
+
+    with pytest.raises(cp.PrincipalVerificationError):
+        cp.ControlPlaneRepository(session).impact(
+            _resource_ref("dynamic_roles", uuid4()), actor
+        )
+
+    assert "verify_control_plane_principal" in session.statements[0]
+    assert all("SET LOCAL" not in statement for statement in session.statements)
+
+
+@pytest.mark.parametrize("resource_type", sorted(EXPECTED_NATURAL_COLUMNS))
+def test_create_draft_supplies_every_non_null_natural_column(resource_type: str) -> None:
+    """Omitting any mapped natural value makes the real PostgreSQL insert invalid."""
+    tenant_id = uuid4()
+    resource_id = uuid4()
+    actor = _verified_actor(tenant_id)
+    created = _version_row(tenant_id=tenant_id, resource_id=resource_id, version=1)
+    session = RecordingSession([None, created])
+
+    result = cp.ControlPlaneRepository(session).create_draft(
+        cp.DraftResource(
+            resource=_resource_ref(resource_type, resource_id),
+            natural_values=_natural_values(resource_type),
+            payload={"display_name": "draft"},
+            idempotency_key=f"create-{resource_type}",
         ),
         actor,
     )
 
-    assert created.tenant_id == tenant_id
-    assert created.status == "DRAFT"
-    assert session.statements[:3] == [
-        f"SET LOCAL app.tenant_id = '{tenant_id}'",
-        f"SET LOCAL app.principal_id = '{actor.principal_id}'",
-        f"SET LOCAL app.correlation_id = '{actor.correlation_id}'",
-    ]
-    assert "app.current_tenant_id" not in " ".join(session.statements)
-    assert "tenant_id" in session.parameters[-1]
-    assert session.parameters[-1]["tenant_id"] == tenant_id
+    insert_statement = next(statement for statement in session.statements if statement.startswith("INSERT INTO"))
+    assert result.status == "DRAFT"
+    for column in EXPECTED_NATURAL_COLUMNS[resource_type]:
+        assert column in insert_statement
+        assert column in session.parameters[-1]
+    assert session.parameters[-1]["idempotency_operation"] == "create_draft"
 
 
-def test_tenant_b_cannot_select_or_confirm_tenant_a_role() -> None:
-    """Dropping the tenant predicate must not expose another tenant's role or publish it."""
-    tenant_a = uuid4()
-    tenant_b = uuid4()
-    role_id = uuid4()
-    session = RecordingSession([None, None])
-    repository = ControlPlaneRepository(session)
-    actor_b = _actor(tenant_b)
-
-    with pytest.raises(NotFound):
-        repository.impact(ResourceRef(resource_type="dynamic_roles", resource_id=role_id), actor_b)
-    with pytest.raises(NotFound):
-        repository.publish(
-            LifecycleCommand(
-                resource_id=role_id,
-                expected_version=1,
-                action="publish",
-                impact_digest="b" * 64,
-            ),
-            actor_b,
+def test_create_draft_rejects_missing_or_extra_natural_values() -> None:
+    """A generic natural key cannot silently stand in for a typed table mapping."""
+    with pytest.raises(ValueError, match="natural values"):
+        cp.DraftResource(
+            resource=_resource_ref("user_profiles", uuid4()),
+            natural_values={"profile_key": "default"},
+            payload={},
+            idempotency_key="missing-subject",
         )
-
-    query_text = " ".join(session.statements)
-    assert "WHERE tenant_id = :tenant_id" in query_text
-    assert tenant_a not in [parameters.get("tenant_id") for parameters in session.parameters]
-    assert all(parameters.get("tenant_id") in (None, tenant_b) for parameters in session.parameters)
-
-
-def test_principal_rejects_a_malformed_tenant_before_it_can_reach_a_uuid_cast() -> None:
-    """Passing a non-UUID tenant context to PostgreSQL would turn a bad request into an RLS cast failure."""
-    with pytest.raises(ValueError, match="tenant_id must be a UUID"):
-        Principal(tenant_id="tenant-b", principal_id=uuid4(), correlation_id=uuid4())  # type: ignore[arg-type]
-
-
-def test_draft_resource_rejects_runtime_and_authority_payload_fields() -> None:
-    """A generic JSON payload must not become a backdoor for Runtime or token authority."""
-    with pytest.raises(ValueError, match="forbidden payload field"):
-        DraftResource(
-            resource_type="my_work_view_state", resource_id=uuid4(), natural_key="mine",
-            payload={"run_id": "r-1"}, idempotency_key="work-view-1",
+    with pytest.raises(ValueError, match="natural values"):
+        cp.DraftResource(
+            resource=_resource_ref("dynamic_roles", uuid4()),
+            natural_values={"role_code": "approver", "wrong": "value"},
+            payload={},
+            idempotency_key="extra-column",
         )
 
 
-def test_publish_creates_a_new_immutable_version_in_the_referenced_resource_table() -> None:
-    """Hard-coding roles would publish the wrong lifecycle resource and violate its table ownership."""
+@pytest.mark.parametrize("resource_type", sorted(EXPECTED_NATURAL_COLUMNS))
+def test_every_resource_payload_schema_rejects_nested_authority_state(resource_type: str) -> None:
+    """JSON payloads cannot absorb token, session, Runtime, employee, Artifact, Approval, or projection authority."""
+    prohibited_payloads = (
+        {"accessToken": "token"},
+        {"nested": {"refresh_token": "token"}},
+        {"session": {"id": "s-1"}},
+        {"secretRef": "vault://x"},
+        {"run_id": "r-1"},
+        {"leaseEpoch": 2},
+        {"checkpoint": "c-1"},
+        {"employee": {"id": "e-1"}},
+        {"artifact_id": "a-1"},
+        {"approval": {"id": "p-1"}},
+        {"projection": {"policy_watermark": "w-1"}},
+    )
+    for payload in prohibited_payloads:
+        with pytest.raises(ValueError, match="forbidden payload field"):
+            cp.DraftResource(
+                resource=_resource_ref(resource_type, uuid4()),
+                natural_values=_natural_values(resource_type),
+                payload=payload,
+                idempotency_key=f"forbidden-{resource_type}",
+            )
+
+
+def test_create_draft_replays_the_original_result_for_the_same_operation_key() -> None:
+    """A retried create must not create a second version or depend on a constraint error."""
     tenant_id = uuid4()
-    actor = _actor(tenant_id)
     resource_id = uuid4()
+    actor = _verified_actor(tenant_id)
+    original = _version_row(tenant_id=tenant_id, resource_id=resource_id, version=1)
+    session = RecordingSession([None, original, original])
+    repository = cp.ControlPlaneRepository(session)
+    command = cp.DraftResource(
+        resource=_resource_ref("dynamic_roles", resource_id),
+        natural_values={"role_code": "approver"},
+        payload={"display_name": "Approver"},
+        idempotency_key="create-role-1",
+    )
+
+    first = repository.create_draft(command, actor)
+    replay = repository.create_draft(command, actor)
+
+    assert replay == first
+    inserts = [statement for statement in session.statements if statement.startswith("INSERT INTO dynamic_roles")]
+    assert len(inserts) == 1
+    assert sum("pg_advisory_xact_lock" in statement for statement in session.statements) == 2
+
+
+def test_publish_is_bound_to_its_typed_resource_and_rejects_other_actions() -> None:
+    """A cross-table union or ignored action can publish the wrong lifecycle resource."""
+    tenant_id = uuid4()
+    actor = _verified_actor(tenant_id)
+    session = RecordingSession([])
+    repository = cp.ControlPlaneRepository(session)
+    command = kernel_contracts.LifecycleCommand(
+        resource=_resource_ref("tenant_configs", uuid4()),
+        expected_version=1,
+        action="retire",
+        idempotency_key="retire-config-1",
+    )
+
+    with pytest.raises(ValueError, match="publish action"):
+        repository.publish(command, actor)
+
+    assert session.statements == []
+
+
+def test_publish_queries_and_writes_only_the_typed_resource_table() -> None:
+    """Caller-controlled UUID collisions must not route through arbitrary resource tables."""
+    tenant_id = uuid4()
+    resource_id = uuid4()
+    actor = _verified_actor(tenant_id)
     current = _version_row(tenant_id=tenant_id, resource_id=resource_id, version=1)
-    current["resource_type"] = "tenant_configs"
-    published = _version_row(tenant_id=tenant_id, resource_id=resource_id, version=2, status="PUBLISHED")
-    session = RecordingSession([current, published])
+    published = _version_row(
+        tenant_id=tenant_id, resource_id=resource_id, version=2, status="PUBLISHED"
+    )
+    session = RecordingSession([None, current, published])
     impact_digest = hashlib.sha256(
         json.dumps(
             {"resource_id": str(resource_id), "version": 1, "digest": "a" * 64},
@@ -159,33 +349,91 @@ def test_publish_creates_a_new_immutable_version_in_the_referenced_resource_tabl
         ).encode("utf-8")
     ).hexdigest()
 
-    result = ControlPlaneRepository(session).publish(
-        LifecycleCommand(
-            resource_id=resource_id,
+    result = cp.ControlPlaneRepository(session).publish(
+        kernel_contracts.LifecycleCommand(
+            resource=_resource_ref("tenant_configs", resource_id),
             expected_version=1,
             action="publish",
             impact_digest=impact_digest,
+            idempotency_key="publish-config-1",
         ),
         actor,
     )
 
-    assert result.version == 2
+    resource_queries = [
+        statement
+        for statement in session.statements
+        if ":resource_id" in statement and "idempotency_operation" not in statement
+    ]
+    query_text = " ".join(resource_queries)
     assert result.status == "PUBLISHED"
     assert "INSERT INTO tenant_configs" in session.statements[-1]
-    assert "previous_version_id" in session.statements[-1]
+    assert "UNION ALL" not in query_text
+    assert "FROM dynamic_roles" not in query_text
+    assert session.parameters[-1]["idempotency_operation"] == "publish"
 
 
-@pytest.mark.parametrize("resource_type", sorted(ALL_RESOURCE_TYPES))
-def test_every_control_plane_resource_sets_fresh_context_for_each_pooled_borrower(resource_type: str) -> None:
-    """A missing, stale, or cross-tenant tenant setting must fail closed for every resource table."""
-    session = RecordingSession([None, None])
-    repository = ControlPlaneRepository(session)
+def test_revise_creates_the_next_draft_with_an_immutable_predecessor() -> None:
+    """Changing an existing version in place would break the immutable predecessor chain."""
+    tenant_id = uuid4()
     resource_id = uuid4()
+    actor = _verified_actor(tenant_id)
+    current = _version_row(
+        tenant_id=tenant_id, resource_id=resource_id, version=2, status="PUBLISHED"
+    )
+    revised = _version_row(tenant_id=tenant_id, resource_id=resource_id, version=3)
+    session = RecordingSession([None, current, revised])
 
-    with pytest.raises(NotFound):
-        repository.impact(ResourceRef(resource_type=resource_type, resource_id=resource_id), _actor(uuid4()))
-    with pytest.raises(NotFound):
-        repository.impact(ResourceRef(resource_type=resource_type, resource_id=resource_id), _actor(uuid4()))
+    result = cp.ControlPlaneRepository(session).revise(
+        cp.RevisionCommand(
+            resource=_resource_ref("dynamic_roles", resource_id),
+            expected_version=2,
+            payload={"display_name": "Approver v2"},
+            idempotency_key="revise-role-2",
+        ),
+        actor,
+    )
+
+    assert result.version == 3
+    assert result.status == "DRAFT"
+    statement = session.statements[-1]
+    assert "previous_version_id" in statement
+    assert "version + 1" in statement
+    assert "'DRAFT'" in statement
+    assert session.parameters[-1]["idempotency_operation"] == "revise"
+
+
+def test_impact_uses_the_latest_version_of_only_the_typed_resource() -> None:
+    """Hard-coding version one makes impact confirmation stale after the first revision."""
+    tenant_id = uuid4()
+    resource_id = uuid4()
+    actor = _verified_actor(tenant_id)
+    current = _version_row(tenant_id=tenant_id, resource_id=resource_id, version=4)
+    session = RecordingSession([current])
+
+    report = cp.ControlPlaneRepository(session).impact(
+        _resource_ref("tenant_configs", resource_id), actor
+    )
+
+    assert report.resource.resource_type == "tenant_configs"
+    assert "ORDER BY version DESC LIMIT 1" in session.statements[-1]
+    assert "FROM tenant_configs" in session.statements[-1]
+
+
+@pytest.mark.parametrize("resource_type", sorted(EXPECTED_NATURAL_COLUMNS))
+def test_every_control_plane_resource_sets_fresh_context_for_each_pooled_borrower(
+    resource_type: str,
+) -> None:
+    """Every repository operation must establish fresh transaction-local canonical context."""
+    tenant_a = uuid4()
+    tenant_b = uuid4()
+    session = RecordingSession([None, None])
+    repository = cp.ControlPlaneRepository(session)
+
+    with pytest.raises(cp.NotFound):
+        repository.impact(_resource_ref(resource_type, uuid4()), _verified_actor(tenant_a))
+    with pytest.raises(cp.NotFound):
+        repository.impact(_resource_ref(resource_type, uuid4()), _verified_actor(tenant_b))
 
     set_statements = [statement for statement in session.statements if statement.startswith("SET LOCAL")]
     assert len(set_statements) == 6

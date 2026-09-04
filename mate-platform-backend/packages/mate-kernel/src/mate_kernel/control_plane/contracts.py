@@ -208,11 +208,19 @@ class ImpactReportChanged(ValueError):
     """The stored immutable impact report no longer matches a command."""
 
 
-class LifecycleCommand(_ImmutableContract):
+class ResourceRef(_ImmutableContract):
+    """Typed resource identity; UUIDs are never searched across lifecycle tables."""
+
+    resource_type: NonEmptyString
     resource_id: UUID
+
+
+class LifecycleCommand(_ImmutableContract):
+    resource: ResourceRef
     expected_version: PositiveInt
     action: LifecycleAction
     impact_digest: str | None = None
+    idempotency_key: NonEmptyString
 
     def assert_current_impact_digest(self, actual_impact_digest: str) -> None:
         """Reject stale publish confirmation using the stored impact digest."""

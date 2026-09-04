@@ -63,7 +63,7 @@ All collection routes support only cursor pagination, explicit `tenant_id` deriv
 
 **Interfaces:**
 - Produces: `UserContextProjection.issue(subject: BootstrapSubject, effective: EffectiveContext, expires_at: datetime) -> UserContextProjection`.
-- Produces: `LifecycleCommand(resource_id: UUID, expected_version: int, action: Literal["publish", "retire", "revoke", "archive"], impact_digest: str | None)`.
+- Produces: `ResourceRef(resource_type: str, resource_id: UUID)` and `LifecycleCommand(resource: ResourceRef, expected_version: int, action: Literal["publish", "retire", "revoke", "archive"], impact_digest: str | None, idempotency_key: str)`.
 - Produces: `ControlPlaneEvent[T] { id, type, tenant_id, subject_id, aggregate_id, aggregate_version, data_digest, data }` for `control.user-context.changed.v1`, `control.authorization.changed.v1`, and `control.tenant-config.changed.v1`.
 - Consumes: verified `BootstrapSubject { tenant_id, human_id, host_instance_id, audience, policy_watermark }`; no caller-provided role or tenant field.
 
@@ -85,7 +85,13 @@ def test_projection_excludes_roles_secrets_and_private_fields() -> None:
 
 def test_publish_requires_matching_impact_digest() -> None:
     with pytest.raises(ImpactReportChanged):
-        LifecycleCommand(resource_id=uuid4(), expected_version=3, action="publish", impact_digest="stale")
+        LifecycleCommand(
+            resource=ResourceRef(resource_type="dynamic_roles", resource_id=uuid4()),
+            expected_version=3,
+            action="publish",
+            impact_digest="stale",
+            idempotency_key="publish-role-3",
+        )
 ```
 
 - [ ] **Step 2: Run the contract test to verify it fails**
@@ -141,7 +147,7 @@ git commit -m "feat(control): define versioned control-plane contracts"
 - Modify: `acceptance/release/v1/migration-chain.yaml`
 
 **Interfaces:**
-- Produces: `ControlPlaneRepository.create_draft(resource: DraftResource, actor: Principal) -> VersionedResource`, `publish(command: LifecycleCommand, actor: Principal) -> VersionedResource`, and `impact(resource: ResourceRef, actor: Principal) -> ImpactReport`.
+- Produces: `PrincipalVerifier.verify(...) -> VerifiedPrincipal`, `ControlPlaneRepository.create_draft(resource: DraftResource, actor: VerifiedPrincipal) -> VersionedResource`, `revise(command: RevisionCommand, actor: VerifiedPrincipal) -> VersionedResource`, `publish(command: LifecycleCommand, actor: VerifiedPrincipal) -> VersionedResource`, and `impact(resource: ResourceRef, actor: VerifiedPrincipal) -> ImpactReport`.
 - Produces tables `user_profiles`, `user_preferences`, `preference_candidates`, `user_consents`, `projection_revocations`, `saved_views`, `my_work_view_state`, `identity_links`, `organization_units`, `positions_groups`, `dynamic_roles`, `permission_definitions`, `permission_packages`, `relationship_tuples`, `policy_versions`, `role_assignments`, `sod_rules`, `delegation_grants`, `service_principals`, `access_review_campaigns`, `tenant_domains`, `config_schemas`, `tenant_configs`, `config_releases`, `feature_flags`, `quotas`, `dictionaries`, `notification_channels`, `notification_templates`, `themes_locales`, `retention_policies`, `control_plane_outbox`.
 - Consumes: `app.tenant_id`, `app.principal_id`, and `app.correlation_id` set with `SET LOCAL` for every transaction.
 - Consumes a narrowed, watermark-bound `EmployeeAssignmentProjection` from the Runtime employee plan for `UserEmployeeRelationship`; it must not create an assignment table, a Run table, or a duplicate employee authority.

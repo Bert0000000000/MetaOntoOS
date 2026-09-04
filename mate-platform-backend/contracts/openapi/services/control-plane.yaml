@@ -93,12 +93,22 @@
       "LifecycleCommand": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["resource_id", "expected_version", "action"],
+        "required": ["resource", "expected_version", "action", "idempotency_key"],
         "properties": {
-          "resource_id": {"type": "string", "format": "uuid"},
+          "resource": {"$ref": "#/components/schemas/ResourceRef"},
           "expected_version": {"type": "integer", "minimum": 1},
           "action": {"type": "string", "enum": ["publish", "retire", "revoke", "archive"]},
-          "impact_digest": {"type": ["string", "null"]}
+          "impact_digest": {"type": ["string", "null"]},
+          "idempotency_key": {"type": "string", "minLength": 1}
+        }
+      },
+      "ResourceRef": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["resource_type", "resource_id"],
+        "properties": {
+          "resource_type": {"type": "string", "minLength": 1},
+          "resource_id": {"type": "string", "format": "uuid"}
         }
       },
       "ControlPlaneEvent": {

@@ -25,6 +25,7 @@ from mate_kernel.control_plane.contracts import (  # noqa: E402
     EffectiveContext,
     ImpactReportChanged,
     LifecycleCommand,
+    ResourceRef,
     UserContextProjection,
     canonical_digest,
 )
@@ -127,19 +128,37 @@ def test_bootstrap_subject_rejects_unverified_audience_and_authorization_overrid
 def test_lifecycle_command_validates_version_action_and_actual_impact_digest() -> None:
     """Allowing stale publish confirmation or nonpositive versions must break this."""
     command = LifecycleCommand(
-        resource_id=uuid4(),
+        resource=ResourceRef(resource_type="dynamic_roles", resource_id=uuid4()),
         expected_version=3,
         action="publish",
         impact_digest="current-impact",
+        idempotency_key="publish-role-3",
     )
 
     command.assert_current_impact_digest("current-impact")
     with pytest.raises(ImpactReportChanged):
         command.assert_current_impact_digest("changed-impact")
     with pytest.raises(ValidationError):
-        LifecycleCommand(resource_id=uuid4(), expected_version=0, action="publish")
+        LifecycleCommand(
+            resource=ResourceRef(resource_type="dynamic_roles", resource_id=uuid4()),
+            expected_version=0,
+            action="publish",
+            idempotency_key="invalid-version",
+        )
     with pytest.raises(ValidationError):
-        LifecycleCommand(resource_id=uuid4(), expected_version=1, action="delete")
+        LifecycleCommand(
+            resource=ResourceRef(resource_type="dynamic_roles", resource_id=uuid4()),
+            expected_version=1,
+            action="delete",
+            idempotency_key="invalid-action",
+        )
+    with pytest.raises(ValidationError):
+        LifecycleCommand(
+            resource=ResourceRef(resource_type="dynamic_roles", resource_id=uuid4()),
+            expected_version=1,
+            action="publish",
+            idempotency_key="",
+        )
 
 
 @pytest.mark.parametrize("event_type", EVENT_TYPES)
@@ -297,6 +316,7 @@ def test_event_schema_and_openapi_catalogue_are_parseable_and_stable() -> None:
         "BootstrapSubject",
         "BootstrapRequest",
         "UserContextProjection",
+        "ResourceRef",
         "LifecycleCommand",
         "ControlPlaneEvent",
     }
@@ -313,6 +333,18 @@ def test_event_schema_and_openapi_catalogue_are_parseable_and_stable() -> None:
         },
     }
     assert openapi["components"]["schemas"]["BootstrapSubject"]["x-metaplatform-trust-boundary"] == "server-derived"
+    assert openapi["components"]["schemas"]["LifecycleCommand"] == {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["resource", "expected_version", "action", "idempotency_key"],
+        "properties": {
+            "resource": {"$ref": "#/components/schemas/ResourceRef"},
+            "expected_version": {"type": "integer", "minimum": 1},
+            "action": {"type": "string", "enum": ["publish", "retire", "revoke", "archive"]},
+            "impact_digest": {"type": ["string", "null"]},
+            "idempotency_key": {"type": "string", "minLength": 1},
+        },
+    }
 
 
 def test_event_schema_and_runtime_share_object_and_aggregate_identifier_rules() -> None:

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -68,6 +69,52 @@ COMMON_COLUMNS = {
     "audit_event_id",
     "outbox_event_id",
     "previous_version_id",
+    "idempotency_operation",
+    "idempotency_key",
+    "natural_key",
+}
+NATURAL_COLUMNS = {
+    "user_profiles": ("subject_id", "profile_key"),
+    "user_preferences": ("subject_id", "preference_key"),
+    "preference_candidates": ("subject_id", "candidate_key"),
+    "user_consents": ("subject_id", "consent_scope", "purpose", "term"),
+    "projection_revocations": ("audience", "session_key", "revocation_scope"),
+    "saved_views": ("owner_subject_id", "view_key"),
+    "my_work_view_state": ("subject_id", "view_key"),
+    "identity_links": ("subject_id", "identity_provider", "external_subject"),
+    "organization_units": ("org_unit_code",),
+    "positions_groups": ("resource_kind", "position_group_key"),
+    "dynamic_roles": ("role_code",),
+    "permission_definitions": ("permission_code",),
+    "permission_packages": ("package_key",),
+    "relationship_tuples": ("tuple_key",),
+    "policy_versions": ("resource_kind", "policy_key"),
+    "role_assignments": ("assignment_key",),
+    "sod_rules": ("rule_key",),
+    "delegation_grants": ("grant_key",),
+    "service_principals": ("client_key",),
+    "access_review_campaigns": ("campaign_key",),
+    "tenant_domains": ("resource_kind", "domain_name"),
+    "config_schemas": ("schema_key",),
+    "tenant_configs": ("config_key",),
+    "config_releases": ("release_key",),
+    "feature_flags": ("flag_key",),
+    "quotas": ("resource_kind", "quota_key"),
+    "dictionaries": ("resource_kind", "dictionary_key"),
+    "notification_channels": ("resource_kind", "channel_key"),
+    "notification_templates": ("template_key",),
+    "themes_locales": ("resource_kind", "theme_locale_key"),
+    "retention_policies": ("policy_key",),
+    "control_plane_outbox": ("event_key",),
+}
+RESOURCE_KIND_VALUES = {
+    "positions_groups": ("Position", "Group"),
+    "policy_versions": ("PolicyDefinition", "Version"),
+    "tenant_domains": ("TenantDomain", "Brand"),
+    "quotas": ("Quota", "Budget"),
+    "dictionaries": ("Dictionary", "Taxonomy"),
+    "notification_channels": ("NotificationChannel", "Webhook"),
+    "themes_locales": ("Theme", "Locale"),
 }
 MAPPED_LIFECYCLE_COLUMNS = {
     "user_consents": {"subject_id", "consent_scope", "purpose", "term", "revoked_at"},
@@ -156,6 +203,33 @@ def _unique_constraint_names(call: _Call) -> set[str | None]:
     }
 
 
+def _constraint_columns(call: _Call, constraint_type: type[sa.ColumnCollectionConstraint]) -> dict[str | None, tuple[str, ...]]:
+    return {
+        argument.name: tuple(
+            value if isinstance(value, str) else value.name
+            for value in argument._pending_colargs  # noqa: SLF001 - Alembic call recorder has no bound Table
+        )
+        for argument in call.args
+        if isinstance(argument, constraint_type)
+    }
+
+
+def _foreign_key_columns(call: _Call) -> dict[tuple[str, ...], tuple[str, ...]]:
+    return {
+        tuple(argument.column_keys): tuple(element.target_fullname for element in argument.elements)
+        for argument in call.args
+        if isinstance(argument, sa.ForeignKeyConstraint)
+    }
+
+
+def _check_constraints(call: _Call) -> dict[str | None, str]:
+    return {
+        argument.name: str(argument.sqltext)
+        for argument in call.args
+        if isinstance(argument, sa.CheckConstraint)
+    }
+
+
 def _sql(trace: _Recorder) -> str:
     return " ".join(str(call.args[0]) for call in trace.calls if call.name == "execute").lower()
 
@@ -173,6 +247,47 @@ def test_upgrade_registers_exactly_the_thirty_two_control_plane_tables_with_shar
         assert f"{table_name}.id" in _foreign_key_targets(trace.table(table_name))
 
 
+def test_upgrade_declares_exact_natural_uniqueness_idempotency_and_predecessor_columns() -> None:
+    """Correct names with miswired columns must not pass the migration contract."""
+    trace = _trace("upgrade")
+
+    for table_name, natural_columns in NATURAL_COLUMNS.items():
+        call = trace.table(table_name)
+        uniques = _constraint_columns(call, sa.UniqueConstraint)
+        foreign_keys = _foreign_key_columns(call)
+        assert uniques[f"{table_name}_tenant_id_uq"] == ("tenant_id", "id")
+        assert uniques[f"{table_name}_tenant_idempotency_uq"] == (
+            "tenant_id",
+            "idempotency_operation",
+            "idempotency_key",
+        )
+        assert uniques[f"{table_name}_resource_version_uq"] == (
+            "tenant_id",
+            "resource_id",
+            "version",
+        )
+        assert uniques[f"{table_name}_natural_version_uq"] == (
+            "tenant_id",
+            *natural_columns,
+            "version",
+        )
+        assert foreign_keys[("tenant_id", "previous_version_id")] == (
+            f"{table_name}.tenant_id",
+            f"{table_name}.id",
+        )
+
+
+def test_combined_lifecycle_tables_constrain_every_declared_resource_kind() -> None:
+    """A discriminator column without its exact allowed kinds cannot separate combined lifecycles."""
+    trace = _trace("upgrade")
+
+    for table_name, values in RESOURCE_KIND_VALUES.items():
+        checks = _check_constraints(trace.table(table_name))
+        expression = checks[f"{table_name}_resource_kind_valid"]
+        assert all(f"'{value}'" in expression for value in values)
+        assert "resource_kind IN" in expression
+
+
 def test_upgrade_forces_rls_binds_enabled_subjects_and_persists_idempotency() -> None:
     """A bypassable policy, unbound writer, or retry without an outcome record is unsafe."""
     trace = _trace("upgrade")
@@ -181,10 +296,28 @@ def test_upgrade_forces_rls_binds_enabled_subjects_and_persists_idempotency() ->
     for table_name in CONTROL_PLANE_TABLES:
         assert f"alter table {table_name} force row level security" in sql
         assert "idempotency_key" in _columns(trace.table(table_name))
+        assert "idempotency_operation" in _columns(trace.table(table_name))
         assert f"{table_name}_tenant_idempotency_uq" in _unique_constraint_names(trace.table(table_name))
     assert "require_control_plane_enabled_subject" in sql
     assert "is_enabled = true" in sql
     assert "subject_type in ('human', 'system')" in sql
+
+
+def test_upgrade_installs_a_non_bypass_runtime_role_and_server_side_principal_verifier() -> None:
+    """The application role must not own tables, bypass RLS, or query subject authority directly."""
+    sql = _sql(_trace("upgrade"))
+
+    assert "metaplatform_control_plane_app" in sql
+    assert "rolsuper = false" in sql
+    assert "rolbypassrls = false" in sql
+    assert "rolinherit = false" in sql
+    assert "public.verify_control_plane_principal" in sql
+    assert "security definer" in sql
+    assert "set search_path = pg_catalog, public" in sql
+    assert "grant select, insert" in sql
+    assert "grant execute on function public.verify_control_plane_principal" in sql
+    assert "grant update" not in sql
+    assert "grant delete" not in sql
 
 
 def test_upgrade_registers_every_corrected_lifecycle_mapping_without_employee_runtime_state() -> None:
@@ -220,7 +353,9 @@ def test_upgrade_enables_rls_with_only_the_canonical_tenant_guc_and_appends_fact
     for table_name in CONTROL_PLANE_TABLES:
         assert f"alter table {table_name} enable row level security" in sql
         assert f"create policy {table_name}_tenant_isolation" in sql
-    assert "current_setting('app.tenant_id', true)::uuid" in sql
+    assert "control_plane_current_tenant" in sql
+    assert "current_setting('app.tenant_id', true)" in sql
+    assert "nullif" in sql
     assert "app.current_tenant_id" not in sql
     assert "after insert or update" in sql
     assert "append_control_plane_change" in sql
@@ -240,6 +375,21 @@ def test_control_plane_outbox_is_an_immutable_reference_to_foundation_outbox_wit
     assert "control_plane_outbox (" in source
     assert "'REFERENCED'" in source
     assert "'PENDING'" not in source
+
+
+def test_append_trigger_supplies_the_reference_schema_and_global_operation_dedupe_key() -> None:
+    """The append trigger must execute against every non-null Outbox reference column."""
+    sql = _sql(_trace("upgrade"))
+
+    outbox_insert = re.search(r"insert into control_plane_outbox\s*\((?P<columns>[^)]*)\)", sql)
+    assert outbox_insert is not None
+    columns = outbox_insert.group("columns")
+    assert "natural_key" in columns
+    assert "idempotency_operation" in columns
+    assert "idempotency_key" in columns
+    assert "new.idempotency_operation" in sql
+    assert "new.idempotency_key" in sql
+    assert "control-plane:' || new.idempotency_operation || ':' || new.idempotency_key" in sql
 
 
 def test_alembic_environment_uses_disposable_connections_and_one_transaction_per_migration() -> None:

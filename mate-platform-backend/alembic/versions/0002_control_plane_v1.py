@@ -51,6 +51,8 @@ CONTROL_PLANE_TABLES = (
     "retention_policies",
     "control_plane_outbox",
 )
+RESOURCE_TABLES = CONTROL_PLANE_TABLES[:-1]
+RUNTIME_ROLE = "metaplatform_control_plane_app"
 
 
 _NATURAL_KEYS: dict[str, tuple[tuple[str, str], ...]] = {
@@ -93,6 +95,16 @@ _EXTRA_COLUMNS: dict[str, tuple[tuple[str, str], ...]] = {
     "my_work_view_state": (("sort_state", "json"), ("filter_state", "json"), ("read_markers", "json"), ("cache_cleared_at", "timestamp")),
 }
 
+_RESOURCE_KIND_VALUES: dict[str, tuple[str, str]] = {
+    "positions_groups": ("Position", "Group"),
+    "policy_versions": ("PolicyDefinition", "Version"),
+    "tenant_domains": ("TenantDomain", "Brand"),
+    "quotas": ("Quota", "Budget"),
+    "dictionaries": ("Dictionary", "Taxonomy"),
+    "notification_channels": ("NotificationChannel", "Webhook"),
+    "themes_locales": ("Theme", "Locale"),
+}
+
 
 def _uuid_column(name: str, *, nullable: bool = False) -> sa.Column[object]:
     return sa.Column(name, postgresql.UUID(as_uuid=True), nullable=nullable)
@@ -113,6 +125,7 @@ def _common_columns(table_name: str) -> list[sa.Column[object]]:
         _uuid_column("audit_event_id", nullable=True),
         _uuid_column("outbox_event_id", nullable=True),
         _uuid_column("previous_version_id", nullable=True),
+        sa.Column("idempotency_operation", sa.Text(), nullable=False),
         sa.Column("idempotency_key", sa.Text(), nullable=False),
         sa.Column("natural_key", sa.Text(), nullable=False),
     ]
@@ -139,6 +152,15 @@ def _create_versioned_table(table_name: str) -> None:
         human_subject_constraint = (
             sa.ForeignKeyConstraint(["subject_id"], ["platform_subjects.subject_id"], ondelete="RESTRICT"),
         )
+    resource_kind_constraint: tuple[sa.CheckConstraint, ...] = ()
+    if table_name in _RESOURCE_KIND_VALUES:
+        allowed = ", ".join(f"'{value}'" for value in _RESOURCE_KIND_VALUES[table_name])
+        resource_kind_constraint = (
+            sa.CheckConstraint(
+                f"resource_kind IN ({allowed})",
+                name=f"{table_name}_resource_kind_valid",
+            ),
+        )
     op.create_table(
         table_name,
         *_common_columns(table_name),
@@ -153,11 +175,21 @@ def _create_versioned_table(table_name: str) -> None:
             ondelete="RESTRICT",
         ),
         *human_subject_constraint,
+        *resource_kind_constraint,
         sa.UniqueConstraint("tenant_id", "id", name=f"{table_name}_tenant_id_uq"),
-        sa.UniqueConstraint("tenant_id", "idempotency_key", name=f"{table_name}_tenant_idempotency_uq"),
+        sa.UniqueConstraint(
+            "tenant_id",
+            "idempotency_operation",
+            "idempotency_key",
+            name=f"{table_name}_tenant_idempotency_uq",
+        ),
         sa.UniqueConstraint("tenant_id", "resource_id", "version", name=f"{table_name}_resource_version_uq"),
         sa.UniqueConstraint("tenant_id", *natural_names, "version", name=f"{table_name}_natural_version_uq"),
         sa.CheckConstraint("version > 0", name=f"{table_name}_version_positive"),
+        sa.CheckConstraint(
+            "idempotency_operation IN ('create_draft', 'publish', 'revise')",
+            name=f"{table_name}_idempotency_operation_valid",
+        ),
         sa.CheckConstraint(
             "status = 'REFERENCED'" if table_name == "control_plane_outbox" else "status IN ('DRAFT', 'PUBLISHED', 'RETIRED', 'REVOKED', 'ARCHIVED')",
             name=f"{table_name}_status_valid",
@@ -170,6 +202,75 @@ def upgrade() -> None:
     """Create only Control Plane V1 tables and their tenant-scoped guards."""
     for table_name in CONTROL_PLANE_TABLES:
         _create_versioned_table(table_name)
+
+    op.execute(
+        f"""
+        DO $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1
+                FROM pg_roles
+                WHERE rolname = '{RUNTIME_ROLE}'
+                  AND rolsuper = false
+                  AND rolbypassrls = false
+                  AND rolcreatedb = false
+                  AND rolcreaterole = false
+                  AND rolreplication = false
+                  AND rolcanlogin = false
+                  AND rolinherit = false
+            ) THEN
+                RAISE EXCEPTION '{RUNTIME_ROLE} must be a pre-provisioned NOLOGIN NOBYPASSRLS runtime role';
+            END IF;
+        END;
+        $$;
+        """
+    )
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION public.control_plane_current_tenant()
+        RETURNS uuid AS $$
+        DECLARE
+            raw_tenant text;
+        BEGIN
+            raw_tenant := nullif(current_setting('app.tenant_id', true), '');
+            IF raw_tenant IS NULL OR raw_tenant !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
+                RETURN NULL;
+            END IF;
+            RETURN raw_tenant::uuid;
+        END;
+        $$ LANGUAGE plpgsql STABLE;
+        """
+    )
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION public.verify_control_plane_principal(
+            requested_tenant_id uuid,
+            requested_principal_id uuid
+        )
+        RETURNS TABLE (tenant_id uuid, principal_id uuid, subject_type text) AS $$
+            SELECT subjects.tenant_id, subjects.subject_id, subjects.subject_type
+            FROM public.platform_subjects AS subjects
+            JOIN public.platform_tenants AS tenants
+              ON tenants.tenant_id = subjects.tenant_id
+            WHERE subjects.tenant_id = requested_tenant_id
+              AND subjects.subject_id = requested_principal_id
+              AND subjects.is_enabled = true
+              AND subjects.subject_type IN ('human', 'system')
+            LIMIT 1
+        $$ LANGUAGE sql STABLE SECURITY DEFINER
+        SET search_path = pg_catalog, public;
+        """
+    )
+    op.execute("REVOKE ALL ON FUNCTION public.control_plane_current_tenant() FROM PUBLIC;")
+    op.execute(
+        "REVOKE ALL ON FUNCTION public.verify_control_plane_principal(uuid, uuid) FROM PUBLIC;"
+    )
+    op.execute(
+        f"GRANT EXECUTE ON FUNCTION public.control_plane_current_tenant() TO {RUNTIME_ROLE};"
+    )
+    op.execute(
+        f"GRANT EXECUTE ON FUNCTION public.verify_control_plane_principal(uuid, uuid) TO {RUNTIME_ROLE};"
+    )
 
     op.execute(
         """
@@ -186,7 +287,8 @@ def upgrade() -> None:
             END IF;
             RETURN NEW;
         END;
-        $$ LANGUAGE plpgsql;
+        $$ LANGUAGE plpgsql SECURITY DEFINER
+        SET search_path = pg_catalog, public;
         """
     )
     op.execute(
@@ -200,7 +302,8 @@ def upgrade() -> None:
             DO UPDATE SET watermark_value = policy_watermarks.watermark_value + 1;
             RETURN NEW;
         END;
-        $$ LANGUAGE plpgsql;
+        $$ LANGUAGE plpgsql SECURITY DEFINER
+        SET search_path = pg_catalog, public;
         """
     )
     op.execute(
@@ -225,7 +328,8 @@ def upgrade() -> None:
             END IF;
             RETURN NEW;
         END;
-        $$ LANGUAGE plpgsql;
+        $$ LANGUAGE plpgsql SECURITY DEFINER
+        SET search_path = pg_catalog, public;
         """
     )
     for table_name in ("user_profiles", "identity_links"):
@@ -268,6 +372,8 @@ def upgrade() -> None:
                     'table', TG_TABLE_NAME,
                     'resource_id', NEW.resource_id,
                     'version', NEW.version,
+                    'idempotency_operation', NEW.idempotency_operation,
+                    'idempotency_key', NEW.idempotency_key,
                     'correlation_id', current_setting('app.correlation_id', true)
                 )
             ) RETURNING audit_event_id INTO recorded_audit_id;
@@ -277,23 +383,26 @@ def upgrade() -> None:
                 NEW.tenant_id,
                 'control-plane.persistence.changed.v1',
                 jsonb_build_object('audit_event_id', recorded_audit_id, 'resource_id', NEW.resource_id),
-                TG_TABLE_NAME || ':' || NEW.id::text
+                'control-plane:' || NEW.idempotency_operation || ':' || NEW.idempotency_key
             ) RETURNING outbox_event_id INTO recorded_outbox_id;
 
             INSERT INTO control_plane_outbox (
                 tenant_id, resource_id, version, status, created_by, updated_by, digest,
-                audit_event_id, outbox_event_id, event_key, idempotency_key
+                audit_event_id, outbox_event_id, event_key, natural_key,
+                idempotency_operation, idempotency_key
             ) VALUES (
                 NEW.tenant_id, NEW.resource_id, NEW.version, 'REFERENCED',
                 current_setting('app.principal_id', true)::uuid,
                 current_setting('app.principal_id', true)::uuid,
                 NEW.digest, recorded_audit_id, recorded_outbox_id,
                 TG_TABLE_NAME || ':' || NEW.id::text,
-                TG_TABLE_NAME || ':' || NEW.id::text
+                TG_TABLE_NAME || ':' || NEW.id::text,
+                NEW.idempotency_operation, NEW.idempotency_key
             );
             RETURN NEW;
         END;
-        $$ LANGUAGE plpgsql;
+        $$ LANGUAGE plpgsql SECURITY DEFINER
+        SET search_path = pg_catalog, public;
         """
     )
 
@@ -303,8 +412,8 @@ def upgrade() -> None:
         op.execute(
             f"""
             CREATE POLICY {table_name}_tenant_isolation ON {table_name}
-            USING (tenant_id = current_setting('app.tenant_id', true)::uuid)
-            WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
+            USING (tenant_id = public.control_plane_current_tenant())
+            WITH CHECK (tenant_id = public.control_plane_current_tenant());
             """
         )
         op.execute(
@@ -357,6 +466,13 @@ def upgrade() -> None:
                 """
             )
 
+    op.execute(f"GRANT USAGE ON SCHEMA public TO {RUNTIME_ROLE};")
+    for table_name in RESOURCE_TABLES:
+        op.execute(f"REVOKE ALL ON TABLE {table_name} FROM PUBLIC;")
+        op.execute(f"GRANT SELECT, INSERT ON TABLE {table_name} TO {RUNTIME_ROLE};")
+    op.execute("REVOKE ALL ON TABLE control_plane_outbox FROM PUBLIC;")
+    op.execute(f"GRANT SELECT ON TABLE control_plane_outbox TO {RUNTIME_ROLE};")
+
 
 def downgrade() -> None:
     """Drop only this revision's tables, policies, triggers, and functions."""
@@ -377,3 +493,5 @@ def downgrade() -> None:
     op.execute("DROP FUNCTION IF EXISTS advance_control_plane_projection_watermark();")
     op.execute("DROP FUNCTION IF EXISTS reject_published_control_plane_mutation();")
     op.execute("DROP FUNCTION IF EXISTS require_control_plane_human_subject();")
+    op.execute("DROP FUNCTION IF EXISTS public.verify_control_plane_principal(uuid, uuid);")
+    op.execute("DROP FUNCTION IF EXISTS public.control_plane_current_tenant();")
