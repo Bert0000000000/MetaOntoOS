@@ -158,13 +158,32 @@ def test_sprint_3_2_m09_collection_roundtrip_is_tenant_isolated_and_idempotent()
         assert inaccessible["error_code"] == "NOT_FOUND"
 
 
-def test_sprint_3_2_m09_rejects_unknown_collection_and_missing_subjects() -> None:
+@pytest.mark.parametrize("collection", ("marketplaceentry", "pluginconnector"))
+def test_sprint_3_2_m09_rejects_legacy_marketplace_collections(collection: str) -> None:
     with _run_service() as (host, port):
-        status, payload = _request(f"http://{host}:{port}/api/v1/m09/marketplaceentry", headers=_headers())
-        assert status == 404
-        assert payload["error_code"] == "UNKNOWN_COLLECTION"
+        status, payload = _request(f"http://{host}:{port}/api/v1/m09/{collection}", headers=_headers())
 
-        status, payload = _request(f"http://{host}:{port}/api/v1/m09/actiondefinition")
+    assert status == 404
+    assert payload["error_code"] == "UNKNOWN_COLLECTION"
 
-    assert status == 401
-    assert payload["error_code"] == "AUTHORIZED_SUBJECT_MISSING"
+
+@pytest.mark.parametrize(
+    ("headers", "expected_status", "expected_error"),
+    (
+        ({}, 401, "AUTHORIZED_SUBJECT_MISSING"),
+        ({"X-Human-Subject": "human-1", "X-Employee-Subject": "employee-1"}, 401, "AUTHORIZED_SUBJECT_MISSING"),
+        ({"X-Tenant-Id": "tenant-1", "X-Employee-Subject": "employee-1"}, 401, "AUTHORIZED_SUBJECT_MISSING"),
+        ({"X-Tenant-Id": "tenant-1", "X-Human-Subject": "human-1"}, 401, "AUTHORIZED_SUBJECT_MISSING"),
+        ({"X-Tenant-Id": "tenant-invalid", "X-Human-Subject": "human-1", "X-Employee-Subject": "employee-1"}, 403, "POLICY_DENIED"),
+        ({"X-Tenant-Id": "tenant-1", "X-Human-Subject": "human-invalid", "X-Employee-Subject": "employee-1"}, 403, "POLICY_DENIED"),
+        ({"X-Tenant-Id": "tenant-1", "X-Human-Subject": "human-1", "X-Employee-Subject": "employee-invalid"}, 403, "POLICY_DENIED"),
+    ),
+)
+def test_sprint_3_2_m09_fails_closed_for_missing_or_invalid_subject_headers(
+    headers: dict[str, str], expected_status: int, expected_error: str
+) -> None:
+    with _run_service() as (host, port):
+        status, payload = _request(f"http://{host}:{port}/api/v1/m09/actiondefinition", headers=headers)
+
+    assert status == expected_status
+    assert payload["error_code"] == expected_error
