@@ -69,6 +69,78 @@ Task 3 rulings; it does not imply implementation or deployed evidence.
 
 ## Compatibility and verification
 
+### Task 3B provider evaluation contract
+
+The `domain.payloads` owner retains the existing `domain.control_plane` imports.
+Its optional typed fields describe drafts/proposals; they do not establish an
+effective grant. The existing storage schema tag remains `1.0` for compatible
+draft parsing, and `RoleProposalPayload` remains the public pinned-reference
+proposal `1.1`. Referenced historical rows and their stored Digests are never
+rewritten. Complete publication checks and trusted effective variants are separate
+repository obligations.
+
+OpenFGA must evaluate the actual current role/group/inheritance graph. The pinned
+model has `principal`, `group.member`, `role.member`, `permission.grantee`, and
+`control_resource.can_act` types/relations. Group membership accepts principals or
+group membership usersets; role membership accepts principals, group membership
+and inherited role membership usersets; permission grantees accept those three
+subjects; resource actions accept permission grantee usersets. All edges originate
+from current, tenant-bound immutable CP source facts. Python validates references,
+expiry, revocation and proposal narrowing, but does not replace graph reachability
+with a precomputed `can_act` boolean.
+
+Each evaluation replaces every object, subject and userset node identifier with a
+fresh decision UUID namespace. The adapter verifies the immutable provider model
+against the pinned model content before Check, so its traversal cannot escape to
+unnamespaced/global edges. More than 100 contextual tuples fails closed before
+Check; no truncation is permitted. `HIGHER_CONSISTENCY` is requested but does not
+establish a CP source watermark. A stale persisted edge cannot satisfy a different
+decision namespace. Missing/revoked source anchors, tenant mismatch, stale source
+watermarks and lifecycle blockers cannot be repaired by provider `allowed=true`.
+
+OPA is queried through one read-only `/v1/query` evaluation which binds both
+`data.control_plane.decision` and engine-maintained `data.system.bundles`. The
+decision's actual loaded bundle manifest revision(s) must match the locked CP
+policy content Digest(s). Expected bundle revisions are not supplied as decision
+input. A separate status request cannot establish this binding because activation
+can race it. The production bundle's policy must use the declared bundle roots;
+real-engine tests must exercise the pinned model and actual loaded manifest
+metadata. Protocol simulations alone do not satisfy the provider Gate.
+
+Authoritative snapshot acquisition and the final recheck occur inside the mutation
+transaction under the same tenant/principal and source locks. Low-level provider
+evaluation is not an authority issuer; public requests cannot supply source tuples,
+watermarks, grants, model pins or bundle pins.
+
+The existing repository also owns the server-only
+`materialize_runtime_authority` operation (implementation pending). Its inputs
+include an idempotency key, verified actor/employee, immutable source permission
+references and a trusted authenticated connector/issuance context. A caller-parsed
+`BoundUserContextProjection` with a correct Digest is insufficient proof of
+issuance. Materialization revalidates host/audience, expiry, source grant references
+and current watermarks in the same transaction, narrows requested scopes through
+the current source policy and caps expiry by all source/connector/session limits.
+It atomically writes the Runtime-compatible relationship/delegation pair with
+immutable source provenance; public payload registries reject these trusted
+variants and their authority fields. It creates neither Runtime state nor a
+receipt.
+
+Materialization projects already-effective grants. It must not advance the
+underlying authorization/relationship watermarks and thereby invalidate its own
+bound context. Actual grant/relationship lifecycle changes and explicit
+invalidation/revocation do advance the appropriate watermarks and fence downstream
+assignments. A newer DRAFT does not displace a still-effective published version;
+a later REVOKED/RETIRED/ARCHIVED transition prevents falling back to that published
+version. Configuration rollback explicitly selects its recorded prior release.
+These source/lifecycle rules require PostgreSQL and Runtime consumer tests using
+rows produced by the repository, not hand-seeded effective variants. The route and
+actual issuance/transport composition remain package 3D.
+
+References: [OpenFGA contextual tuples](https://openfga.dev/docs/interacting/contextual-tuples),
+[OpenFGA custom roles](https://openfga.dev/docs/modeling/custom-roles),
+[OPA REST API](https://www.openpolicyagent.org/docs/rest-api),
+[OPA bundle manifests](https://www.openpolicyagent.org/docs/management-bundles).
+
 The bounded 3A contract/identity-adapter implementation is independently reviewed
 clean at source `9bd6002` (initial implementation `355fb29`). The final affected
 suite passed 240 tests with zero skips using disposable PostgreSQL 16.15, including
