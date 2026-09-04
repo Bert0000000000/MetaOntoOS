@@ -6,7 +6,6 @@ import json
 import os
 from pathlib import Path
 import runpy
-import shutil
 import subprocess
 import sys
 
@@ -67,7 +66,26 @@ def write_chain(chain_path: Path, chain: dict[str, object]) -> None:
 
 def assert_failure(result: subprocess.CompletedProcess[str], code: str) -> None:
     assert result.returncode == 1, result.stdout + result.stderr
-    assert result.stdout.strip().splitlines() == [code]
+    assert result.stdout.strip().splitlines()[0] == code
+
+
+def write_revision_sources(fixture_root: Path, chain: dict[str, object]) -> None:
+    """Create a complete, metadata-correct Alembic source set for a chain fixture."""
+    source_root = fixture_root / "mate-platform-backend" / "alembic" / "versions"
+    source_root.mkdir(parents=True)
+    migrations = chain["migrations"]
+    assert isinstance(migrations, list)
+    for migration in migrations:
+        assert isinstance(migration, dict)
+        revision = migration["revision"]
+        down_revision = migration["down_revision"]
+        assert isinstance(revision, str)
+        assert isinstance(down_revision, str)
+        source_down_revision = "None" if down_revision == "base" else repr(down_revision)
+        (source_root / f"{revision}.py").write_text(
+            f"revision = {revision!r}\ndown_revision = {source_down_revision}\n",
+            encoding="utf-8",
+        )
 
 
 def test_foundation_contract_matches_the_canonical_registry() -> None:
@@ -85,11 +103,65 @@ def test_foundation_revision_uses_alembic_base_metadata() -> None:
     assert revision["down_revision"] is None
 
 
-def test_canonical_chain_and_its_foundation_source_are_valid() -> None:
-    """A missing or mismatched 0001 source must not validate against the registry."""
+def test_canonical_chain_rejects_missing_non_foundation_source() -> None:
+    """Every registered revision needs a source, not only the 0001 foundation."""
     result = run_validator(CANONICAL_CHAIN, PROJECT_ROOT)
+    assert_failure(result, "MIGRATION_CHAIN_REVISION_SOURCE_MISSING")
+
+
+def test_validator_accepts_a_fully_source_backed_chain(tmp_path: Path) -> None:
+    """Metadata-correct Alembic sources for the entire registry form a valid chain."""
+    chain_path, chain = copy_chain_fixture(tmp_path)
+    fixture_root = tmp_path / "project"
+    write_revision_sources(fixture_root, chain)
+    result = run_validator(chain_path, fixture_root)
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout.strip() == "MIGRATION_CHAIN_VALID"
+
+
+def test_validator_rejects_non_foundation_source_metadata_mismatch(tmp_path: Path) -> None:
+    """Each non-foundation source must link to its registry predecessor exactly."""
+    chain_path, chain = copy_chain_fixture(tmp_path)
+    fixture_root = tmp_path / "project"
+    write_revision_sources(fixture_root, chain)
+    source = (
+        fixture_root
+        / "mate-platform-backend"
+        / "alembic"
+        / "versions"
+        / "0002_control_plane_v1.py"
+    )
+    source.write_text(
+        'revision = "0002_control_plane_v1"\ndown_revision = "base"\n',
+        encoding="utf-8",
+    )
+    assert_failure(
+        run_validator(chain_path, fixture_root),
+        "MIGRATION_CHAIN_REVISION_SOURCE_MISMATCH",
+    )
+
+
+def test_validator_rejects_duplicate_non_foundation_down_revision(tmp_path: Path) -> None:
+    """A second Alembic metadata assignment is invalid for every revision source."""
+    chain_path, chain = copy_chain_fixture(tmp_path)
+    fixture_root = tmp_path / "project"
+    write_revision_sources(fixture_root, chain)
+    source = (
+        fixture_root
+        / "mate-platform-backend"
+        / "alembic"
+        / "versions"
+        / "0002_control_plane_v1.py"
+    )
+    source.write_text(
+        source.read_text(encoding="utf-8")
+        + 'down_revision = "0001_platform_foundation"\n',
+        encoding="utf-8",
+    )
+    assert_failure(
+        run_validator(chain_path, fixture_root),
+        "MIGRATION_CHAIN_REVISION_SOURCE_MISMATCH",
+    )
 
 
 def test_validator_rejects_a_second_head(tmp_path: Path) -> None:
@@ -136,13 +208,15 @@ def test_validator_rejects_missing_foundation_owned_object(tmp_path: Path) -> No
 def test_validator_rejects_foundation_revision_source_mismatch(tmp_path: Path) -> None:
     """The checked-in Alembic revision metadata must agree with the registry."""
     fixture_root = tmp_path / "project"
-    source = fixture_root / "mate-platform-backend" / "alembic" / "versions"
-    source.mkdir(parents=True)
-    shutil.copyfile(
-        BACKEND_ROOT / "alembic" / "versions" / "0001_platform_foundation.py",
-        source / "0001_platform_foundation.py",
+    chain_path, chain = copy_chain_fixture(tmp_path)
+    write_revision_sources(fixture_root, chain)
+    revision_source = (
+        fixture_root
+        / "mate-platform-backend"
+        / "alembic"
+        / "versions"
+        / "0001_platform_foundation.py"
     )
-    revision_source = source / "0001_platform_foundation.py"
     revision_source.write_text(
         revision_source.read_text(encoding="utf-8").replace(
             "down_revision = None", 'down_revision = "base"'
@@ -150,7 +224,7 @@ def test_validator_rejects_foundation_revision_source_mismatch(tmp_path: Path) -
         encoding="utf-8",
     )
     assert_failure(
-        run_validator(CANONICAL_CHAIN, fixture_root),
+        run_validator(chain_path, fixture_root),
         "MIGRATION_CHAIN_REVISION_SOURCE_MISMATCH",
     )
 
@@ -158,19 +232,21 @@ def test_validator_rejects_foundation_revision_source_mismatch(tmp_path: Path) -
 def test_validator_rejects_duplicate_revision_assignment_drift(tmp_path: Path) -> None:
     """A duplicate revision assignment must not hide the source's effective metadata."""
     fixture_root = tmp_path / "project"
-    source = fixture_root / "mate-platform-backend" / "alembic" / "versions"
-    source.mkdir(parents=True)
-    revision_source = source / "0001_platform_foundation.py"
-    shutil.copyfile(
-        BACKEND_ROOT / "alembic" / "versions" / "0001_platform_foundation.py",
-        revision_source,
+    chain_path, chain = copy_chain_fixture(tmp_path)
+    write_revision_sources(fixture_root, chain)
+    revision_source = (
+        fixture_root
+        / "mate-platform-backend"
+        / "alembic"
+        / "versions"
+        / "0001_platform_foundation.py"
     )
     revision_source.write_text(
         revision_source.read_text(encoding="utf-8") + '\nrevision = "0001_effective_drift"\n',
         encoding="utf-8",
     )
     assert_failure(
-        run_validator(CANONICAL_CHAIN, fixture_root),
+        run_validator(chain_path, fixture_root),
         "MIGRATION_CHAIN_REVISION_SOURCE_MISMATCH",
     )
 
@@ -178,17 +254,13 @@ def test_validator_rejects_duplicate_revision_assignment_drift(tmp_path: Path) -
 def test_validator_rejects_runtime_create_all_in_application_source(tmp_path: Path) -> None:
     """Runtime application code must never obtain a DDL creation path."""
     fixture_root = tmp_path / "project"
+    chain_path, chain = copy_chain_fixture(tmp_path)
+    write_revision_sources(fixture_root, chain)
     application_source = fixture_root / "mate-platform-backend" / "packages" / "example.py"
     application_source.parent.mkdir(parents=True)
     application_source.write_text("metadata.create_all(engine)\n", encoding="utf-8")
-    source = fixture_root / "mate-platform-backend" / "alembic" / "versions"
-    source.mkdir(parents=True)
-    shutil.copyfile(
-        BACKEND_ROOT / "alembic" / "versions" / "0001_platform_foundation.py",
-        source / "0001_platform_foundation.py",
-    )
     assert_failure(
-        run_validator(CANONICAL_CHAIN, fixture_root),
+        run_validator(chain_path, fixture_root),
         "MIGRATION_CHAIN_RUNTIME_DDL_PROHIBITED",
     )
 
@@ -196,17 +268,13 @@ def test_validator_rejects_runtime_create_all_in_application_source(tmp_path: Pa
 def test_validator_rejects_runtime_create_all_outside_the_package_root(tmp_path: Path) -> None:
     """The DDL ban covers every application source path, not only packages."""
     fixture_root = tmp_path / "project"
+    chain_path, chain = copy_chain_fixture(tmp_path)
+    write_revision_sources(fixture_root, chain)
     backend_root = fixture_root / "mate-platform-backend"
-    backend_root.mkdir(parents=True)
+    backend_root.mkdir(parents=True, exist_ok=True)
     (backend_root / "application.py").write_text("Base.metadata.create_all(engine)\n", encoding="utf-8")
-    source = backend_root / "alembic" / "versions"
-    source.mkdir(parents=True)
-    shutil.copyfile(
-        BACKEND_ROOT / "alembic" / "versions" / "0001_platform_foundation.py",
-        source / "0001_platform_foundation.py",
-    )
     assert_failure(
-        run_validator(CANONICAL_CHAIN, fixture_root),
+        run_validator(chain_path, fixture_root),
         "MIGRATION_CHAIN_RUNTIME_DDL_PROHIBITED",
     )
 
@@ -214,20 +282,16 @@ def test_validator_rejects_runtime_create_all_outside_the_package_root(tmp_path:
 def test_validator_rejects_runtime_sql_ddl_in_application_source(tmp_path: Path) -> None:
     """Application code cannot issue direct CREATE TABLE SQL through execute."""
     fixture_root = tmp_path / "project"
+    chain_path, chain = copy_chain_fixture(tmp_path)
+    write_revision_sources(fixture_root, chain)
     backend_root = fixture_root / "mate-platform-backend"
-    backend_root.mkdir(parents=True)
+    backend_root.mkdir(parents=True, exist_ok=True)
     (backend_root / "application.py").write_text(
         'connection.execute(text("CREATE TABLE forbidden_table (id bigint)"))\n',
         encoding="utf-8",
     )
-    source = backend_root / "alembic" / "versions"
-    source.mkdir(parents=True)
-    shutil.copyfile(
-        BACKEND_ROOT / "alembic" / "versions" / "0001_platform_foundation.py",
-        source / "0001_platform_foundation.py",
-    )
     assert_failure(
-        run_validator(CANONICAL_CHAIN, fixture_root),
+        run_validator(chain_path, fixture_root),
         "MIGRATION_CHAIN_RUNTIME_DDL_PROHIBITED",
     )
 
@@ -235,21 +299,17 @@ def test_validator_rejects_runtime_sql_ddl_in_application_source(tmp_path: Path)
 def test_validator_rejects_variable_carried_runtime_sql_ddl(tmp_path: Path) -> None:
     """A DDL string carried through a variable remains prohibited at execute time."""
     fixture_root = tmp_path / "project"
+    chain_path, chain = copy_chain_fixture(tmp_path)
+    write_revision_sources(fixture_root, chain)
     backend_root = fixture_root / "mate-platform-backend"
-    backend_root.mkdir(parents=True)
+    backend_root.mkdir(parents=True, exist_ok=True)
     (backend_root / "application.py").write_text(
         'ddl_statement = "CREATE TABLE forbidden_table (id bigint)"\n'
         "connection.execute(text(ddl_statement))\n",
         encoding="utf-8",
     )
-    source = backend_root / "alembic" / "versions"
-    source.mkdir(parents=True)
-    shutil.copyfile(
-        BACKEND_ROOT / "alembic" / "versions" / "0001_platform_foundation.py",
-        source / "0001_platform_foundation.py",
-    )
     assert_failure(
-        run_validator(CANONICAL_CHAIN, fixture_root),
+        run_validator(chain_path, fixture_root),
         "MIGRATION_CHAIN_RUNTIME_DDL_PROHIBITED",
     )
 

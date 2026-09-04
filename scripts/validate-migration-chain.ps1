@@ -152,15 +152,23 @@ function Validate-MigrationChain {
         return Get-FailureCode "MIGRATION_CHAIN_FOUNDATION_OBJECTS_INVALID"
     }
 
-    $revisionSource = Join-Path $ProjectRoot "mate-platform-backend/alembic/versions/$foundationRevision.py"
-    if (-not (Test-Path -LiteralPath $revisionSource -PathType Leaf)) {
-        return Get-FailureCode "MIGRATION_CHAIN_REVISION_SOURCE_MISSING"
-    }
-    $sourceDownRevision = Get-RevisionAssignment -Source $revisionSource -Name "down_revision"
-    $sourceSemanticDownRevision = if ($sourceDownRevision -eq $alembicBaseMarker) { "base" } else { $null }
-    if ((Get-RevisionAssignment -Source $revisionSource -Name "revision") -ne $foundationRevision -or
-        $sourceSemanticDownRevision -ne $foundation[0].down_revision) {
-        return Get-FailureCode "MIGRATION_CHAIN_REVISION_SOURCE_MISMATCH"
+    foreach ($migration in $migrations) {
+        $revisionSource = Join-Path $ProjectRoot "mate-platform-backend/alembic/versions/$($migration.revision).py"
+        if (-not (Test-Path -LiteralPath $revisionSource -PathType Leaf)) {
+            return Get-FailureCode "MIGRATION_CHAIN_REVISION_SOURCE_MISSING"
+        }
+        $sourceDownRevision = Get-RevisionAssignment -Source $revisionSource -Name "down_revision"
+        $sourceSemanticDownRevision = if ($migration.down_revision -eq "base") {
+            if ($sourceDownRevision -eq $alembicBaseMarker) { "base" } else { $null }
+        } elseif ($sourceDownRevision -eq $alembicBaseMarker) {
+            $null
+        } else {
+            $sourceDownRevision
+        }
+        if ((Get-RevisionAssignment -Source $revisionSource -Name "revision") -ne $migration.revision -or
+            $sourceSemanticDownRevision -ne $migration.down_revision) {
+            return Get-FailureCode "MIGRATION_CHAIN_REVISION_SOURCE_MISMATCH"
+        }
     }
     if (Test-RuntimeDdlProhibition -Root $ProjectRoot) {
         return Get-FailureCode "MIGRATION_CHAIN_RUNTIME_DDL_PROHIBITED"
