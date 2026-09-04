@@ -243,6 +243,65 @@ def upgrade() -> None:
     )
     op.execute(
         """
+        CREATE OR REPLACE FUNCTION public.control_plane_current_principal()
+        RETURNS uuid AS $$
+        DECLARE
+            raw_principal text;
+        BEGIN
+            raw_principal := nullif(current_setting('app.principal_id', true), '');
+            IF raw_principal IS NULL OR raw_principal !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
+                RETURN NULL;
+            END IF;
+            RETURN raw_principal::uuid;
+        END;
+        $$ LANGUAGE plpgsql STABLE;
+        """
+    )
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION public.control_plane_current_correlation()
+        RETURNS uuid AS $$
+        DECLARE
+            raw_correlation text;
+        BEGIN
+            raw_correlation := nullif(current_setting('app.correlation_id', true), '');
+            IF raw_correlation IS NULL OR raw_correlation !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
+                RETURN NULL;
+            END IF;
+            RETURN raw_correlation::uuid;
+        END;
+        $$ LANGUAGE plpgsql STABLE;
+        """
+    )
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION public.control_plane_context_authorized()
+        RETURNS boolean AS $$
+            SELECT
+                context.tenant_id IS NOT NULL
+                AND context.principal_id IS NOT NULL
+                AND context.correlation_id IS NOT NULL
+                AND EXISTS (
+                    SELECT 1
+                    FROM public.platform_subjects AS subjects
+                    JOIN public.platform_tenants AS tenants
+                      ON tenants.tenant_id = subjects.tenant_id
+                    WHERE subjects.tenant_id = context.tenant_id
+                      AND subjects.subject_id = context.principal_id
+                      AND subjects.is_enabled = true
+                      AND subjects.subject_type IN ('human', 'system')
+                )
+            FROM (
+                SELECT public.control_plane_current_tenant() AS tenant_id,
+                       public.control_plane_current_principal() AS principal_id,
+                       public.control_plane_current_correlation() AS correlation_id
+            ) AS context
+        $$ LANGUAGE sql STABLE SECURITY DEFINER
+        SET search_path = pg_catalog, public;
+        """
+    )
+    op.execute(
+        """
         CREATE OR REPLACE FUNCTION public.verify_control_plane_principal(
             requested_tenant_id uuid,
             requested_principal_id uuid
@@ -262,11 +321,23 @@ def upgrade() -> None:
         """
     )
     op.execute("REVOKE ALL ON FUNCTION public.control_plane_current_tenant() FROM PUBLIC;")
+    op.execute("REVOKE ALL ON FUNCTION public.control_plane_current_principal() FROM PUBLIC;")
+    op.execute("REVOKE ALL ON FUNCTION public.control_plane_current_correlation() FROM PUBLIC;")
+    op.execute("REVOKE ALL ON FUNCTION public.control_plane_context_authorized() FROM PUBLIC;")
     op.execute(
         "REVOKE ALL ON FUNCTION public.verify_control_plane_principal(uuid, uuid) FROM PUBLIC;"
     )
     op.execute(
         f"GRANT EXECUTE ON FUNCTION public.control_plane_current_tenant() TO {RUNTIME_ROLE};"
+    )
+    op.execute(
+        f"GRANT EXECUTE ON FUNCTION public.control_plane_current_principal() TO {RUNTIME_ROLE};"
+    )
+    op.execute(
+        f"GRANT EXECUTE ON FUNCTION public.control_plane_current_correlation() TO {RUNTIME_ROLE};"
+    )
+    op.execute(
+        f"GRANT EXECUTE ON FUNCTION public.control_plane_context_authorized() TO {RUNTIME_ROLE};"
     )
     op.execute(
         f"GRANT EXECUTE ON FUNCTION public.verify_control_plane_principal(uuid, uuid) TO {RUNTIME_ROLE};"
@@ -310,21 +381,19 @@ def upgrade() -> None:
         """
         CREATE OR REPLACE FUNCTION require_control_plane_enabled_subject()
         RETURNS trigger AS $$
+        DECLARE
+            context_tenant uuid;
+            context_principal uuid;
         BEGIN
-            IF NOT EXISTS (
-                SELECT 1 FROM platform_subjects
-                WHERE subject_id = NEW.created_by
-                  AND tenant_id = NEW.tenant_id
-                  AND is_enabled = true
-                  AND subject_type IN ('human', 'system')
-            ) OR NOT EXISTS (
-                SELECT 1 FROM platform_subjects
-                WHERE subject_id = NEW.updated_by
-                  AND tenant_id = NEW.tenant_id
-                  AND is_enabled = true
-                  AND subject_type IN ('human', 'system')
-            ) THEN
-                RAISE EXCEPTION 'control-plane writers must be enabled tenant subjects';
+            context_tenant := public.control_plane_current_tenant();
+            context_principal := public.control_plane_current_principal();
+            IF context_tenant IS NULL
+               OR context_principal IS NULL
+               OR NOT public.control_plane_context_authorized()
+               OR NEW.tenant_id <> context_tenant
+               OR NEW.created_by <> context_principal
+               OR NEW.updated_by <> context_principal THEN
+                RAISE EXCEPTION 'control-plane writers must be the current enabled tenant subject';
             END IF;
             RETURN NEW;
         END;
@@ -361,12 +430,21 @@ def upgrade() -> None:
         DECLARE
             recorded_audit_id uuid;
             recorded_outbox_id uuid;
+            context_principal uuid;
+            context_correlation uuid;
         BEGIN
+            context_principal := public.control_plane_current_principal();
+            context_correlation := public.control_plane_current_correlation();
+            IF context_principal IS NULL
+               OR context_correlation IS NULL
+               OR NOT public.control_plane_context_authorized() THEN
+                RAISE EXCEPTION 'control-plane change context is invalid';
+            END IF;
             INSERT INTO audit_events (tenant_id, event_type, subject_id, subject_type, payload)
             VALUES (
                 NEW.tenant_id,
                 'control-plane.persistence.changed.v1',
-                current_setting('app.principal_id', true)::uuid,
+                context_principal,
                 'principal',
                 jsonb_build_object(
                     'table', TG_TABLE_NAME,
@@ -374,7 +452,7 @@ def upgrade() -> None:
                     'version', NEW.version,
                     'idempotency_operation', NEW.idempotency_operation,
                     'idempotency_key', NEW.idempotency_key,
-                    'correlation_id', current_setting('app.correlation_id', true)
+                    'correlation_id', context_correlation
                 )
             ) RETURNING audit_event_id INTO recorded_audit_id;
 
@@ -392,8 +470,8 @@ def upgrade() -> None:
                 idempotency_operation, idempotency_key
             ) VALUES (
                 NEW.tenant_id, NEW.resource_id, NEW.version, 'REFERENCED',
-                current_setting('app.principal_id', true)::uuid,
-                current_setting('app.principal_id', true)::uuid,
+                context_principal,
+                context_principal,
                 NEW.digest, recorded_audit_id, recorded_outbox_id,
                 TG_TABLE_NAME || ':' || NEW.id::text,
                 TG_TABLE_NAME || ':' || NEW.id::text,
@@ -412,8 +490,14 @@ def upgrade() -> None:
         op.execute(
             f"""
             CREATE POLICY {table_name}_tenant_isolation ON {table_name}
-            USING (tenant_id = public.control_plane_current_tenant())
-            WITH CHECK (tenant_id = public.control_plane_current_tenant());
+            USING (
+                tenant_id = public.control_plane_current_tenant()
+                AND public.control_plane_context_authorized()
+            )
+            WITH CHECK (
+                tenant_id = public.control_plane_current_tenant()
+                AND public.control_plane_context_authorized()
+            );
             """
         )
         op.execute(
@@ -494,4 +578,7 @@ def downgrade() -> None:
     op.execute("DROP FUNCTION IF EXISTS reject_published_control_plane_mutation();")
     op.execute("DROP FUNCTION IF EXISTS require_control_plane_human_subject();")
     op.execute("DROP FUNCTION IF EXISTS public.verify_control_plane_principal(uuid, uuid);")
+    op.execute("DROP FUNCTION IF EXISTS public.control_plane_context_authorized();")
+    op.execute("DROP FUNCTION IF EXISTS public.control_plane_current_correlation();")
+    op.execute("DROP FUNCTION IF EXISTS public.control_plane_current_principal();")
     op.execute("DROP FUNCTION IF EXISTS public.control_plane_current_tenant();")

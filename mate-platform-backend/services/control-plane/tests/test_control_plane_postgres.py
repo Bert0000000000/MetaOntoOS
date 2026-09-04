@@ -7,8 +7,11 @@ an ambient PostgreSQL instance.
 
 from __future__ import annotations
 
+import hmac
+import json
 import os
 import sys
+from dataclasses import replace
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -31,9 +34,14 @@ from mate_kernel.control_plane import contracts as kernel_contracts  # noqa: E40
 TENANT_A = UUID("00000000-0000-0000-0000-0000000000a1")
 ACTOR_A = UUID("00000000-0000-0000-0000-0000000000a2")
 EMPLOYEE_A = UUID("00000000-0000-0000-0000-0000000000a3")
+ACTOR_A_ALT = UUID("00000000-0000-0000-0000-0000000000a4")
+DISABLED_A = UUID("00000000-0000-0000-0000-0000000000a5")
 TENANT_B = UUID("00000000-0000-0000-0000-0000000000b1")
 ACTOR_B = UUID("00000000-0000-0000-0000-0000000000b2")
 DISABLED_B = UUID("00000000-0000-0000-0000-0000000000b3")
+AUTH_ISSUER = "https://auth.metaplatform.test"
+AUTH_AUDIENCE = "metaplatform-control-plane"
+AUTH_VERIFICATION_KEY = b"task-2-live-verification-key-32b"
 
 ALL_TABLES = (
     "user_profiles",
@@ -159,6 +167,8 @@ def _seed_foundation(engine: Engine) -> None:
                 VALUES
                     (:actor_a, :tenant_a, 'human', 'task2-actor-a', true),
                     (:employee_a, :tenant_a, 'employee', 'task2-employee-a', true),
+                    (:actor_a_alt, :tenant_a, 'human', 'task2-actor-a-alt', true),
+                    (:disabled_a, :tenant_a, 'human', 'task2-disabled-a', false),
                     (:actor_b, :tenant_b, 'system', 'task2-actor-b', true),
                     (:disabled_b, :tenant_b, 'human', 'task2-disabled-b', false)
                 ON CONFLICT (subject_id) DO NOTHING
@@ -167,6 +177,8 @@ def _seed_foundation(engine: Engine) -> None:
             {
                 "actor_a": ACTOR_A,
                 "employee_a": EMPLOYEE_A,
+                "actor_a_alt": ACTOR_A_ALT,
+                "disabled_a": DISABLED_A,
                 "tenant_a": TENANT_A,
                 "actor_b": ACTOR_B,
                 "disabled_b": DISABLED_B,
@@ -203,16 +215,54 @@ def _set_runtime_role(connection: sa.Connection) -> None:
     connection.exec_driver_sql("SET LOCAL ROLE metaplatform_control_plane_app")
 
 
+def _assertion(
+    *,
+    tenant_id: UUID = TENANT_A,
+    principal_id: UUID = ACTOR_A,
+    correlation_id: UUID | None = None,
+) -> object:
+    correlation_id = correlation_id or uuid4()
+    claims = {
+        "audience": AUTH_AUDIENCE,
+        "correlation_id": str(correlation_id),
+        "issuer": AUTH_ISSUER,
+        "principal_id": str(principal_id),
+        "tenant_id": str(tenant_id),
+    }
+    signature = hmac.digest(
+        AUTH_VERIFICATION_KEY,
+        json.dumps(claims, sort_keys=True, separators=(",", ":")).encode("utf-8"),
+        "sha256",
+    )
+    return cp.AuthenticationAssertion(
+        issuer=AUTH_ISSUER,
+        audience=AUTH_AUDIENCE,
+        tenant_id=tenant_id,
+        principal_id=principal_id,
+        correlation_id=correlation_id,
+        signature=signature,
+    )
+
+
+def _authenticated_verifier(connection: sa.Connection) -> object:
+    return cp.PrincipalVerifier(
+        connection,
+        cp.AuthenticationAssertionValidator(
+            trusted_issuer=AUTH_ISSUER,
+            trusted_audience=AUTH_AUDIENCE,
+            verification_key=AUTH_VERIFICATION_KEY,
+        ),
+    )
+
+
 def _verify(
     connection: sa.Connection,
     *,
     tenant_id: UUID = TENANT_A,
     principal_id: UUID = ACTOR_A,
 ) -> object:
-    return cp.PrincipalVerifier(connection).verify(
-        tenant_id=tenant_id,
-        principal_id=principal_id,
-        correlation_id=uuid4(),
+    return _authenticated_verifier(connection).verify(
+        _assertion(tenant_id=tenant_id, principal_id=principal_id)
     )
 
 
@@ -233,6 +283,40 @@ def _natural_values(resource_type: str) -> dict[str, object]:
     return values
 
 
+def _raw_insert_resource(
+    connection: sa.Connection,
+    *,
+    resource_type: str,
+    tenant_id: UUID,
+    row_actor: UUID,
+) -> None:
+    natural_values = _natural_values(resource_type)
+    natural_columns = ", ".join(natural_values)
+    natural_placeholders = ", ".join(f":{name}" for name in natural_values)
+    connection.execute(
+        sa.text(
+            f"INSERT INTO {resource_type} "
+            "(id, tenant_id, resource_id, version, status, created_by, updated_by, "
+            "digest, natural_key, payload, idempotency_operation, idempotency_key, "
+            f"{natural_columns}) VALUES "
+            "(:id, :tenant_id, :resource_id, 1, 'DRAFT', :row_actor, :row_actor, "
+            ":digest, :natural_key, CAST(:payload AS jsonb), 'create_draft', "
+            f":idempotency_key, {natural_placeholders})"
+        ),
+        {
+            "id": uuid4(),
+            "tenant_id": tenant_id,
+            "resource_id": uuid4(),
+            "row_actor": row_actor,
+            "digest": "a" * 64,
+            "natural_key": f"context-{resource_type}-{uuid4().hex}",
+            "payload": '{"schema_version":"1.0"}',
+            "idempotency_key": f"context-{resource_type}-{uuid4().hex}",
+            **natural_values,
+        },
+    )
+
+
 def _create(
     connection: sa.Connection,
     *,
@@ -245,7 +329,7 @@ def _create(
         cp.DraftResource(
             resource=_ref(resource_type, resource_id),
             natural_values=_natural_values(resource_type),
-            payload={"display_name": f"{resource_type} draft"},
+            payload=cp.PAYLOAD_MODELS[resource_type](),
             idempotency_key=idempotency_key,
         ),
         actor,
@@ -341,24 +425,20 @@ def test_live_verified_actor_and_idempotency_replay_return_the_original_result(
     with live_engine.begin() as connection:
         _set_runtime_role(connection)
         actor = _verify(connection)
-        verifier = cp.PrincipalVerifier(connection)
+        verifier = _authenticated_verifier(connection)
         for tenant_id, principal_id in (
             (TENANT_B, DISABLED_B),
             (TENANT_A, EMPLOYEE_A),
             (TENANT_A, ACTOR_B),
         ):
             with pytest.raises(cp.PrincipalVerificationError):
-                verifier.verify(
-                    tenant_id=tenant_id,
-                    principal_id=principal_id,
-                    correlation_id=uuid4(),
-                )
+                verifier.verify(_assertion(tenant_id=tenant_id, principal_id=principal_id))
 
         repository = cp.ControlPlaneRepository(connection)
         request = cp.DraftResource(
             resource=_ref("dynamic_roles", resource_id),
             natural_values={"role_code": f"replay-role-{uuid4().hex}"},
-            payload={"display_name": "Replay Role"},
+            payload=cp.DynamicRolePayload(display_name="Replay Role"),
             idempotency_key=idempotency_key,
         )
         original = repository.create_draft(request, actor)
@@ -367,7 +447,7 @@ def test_live_verified_actor_and_idempotency_replay_return_the_original_result(
             cp.DraftResource(
                 resource=_ref("tenant_configs", uuid4()),
                 natural_values={"config_key": f"other-{uuid4().hex}"},
-                payload={"display_name": "Must not write"},
+                payload=cp.TenantConfigPayload(display_name="Must not write"),
                 idempotency_key=idempotency_key,
             ),
             actor,
@@ -386,6 +466,25 @@ def test_live_verified_actor_and_idempotency_replay_return_the_original_result(
             ),
             {"tenant_id": TENANT_A, "idempotency_key": idempotency_key},
         ).scalar_one() == 1
+
+
+def test_live_authentication_assertion_blocks_same_and_cross_tenant_impersonation(
+    live_engine: Engine,
+) -> None:
+    """Changing an authenticated subject selection must fail before the platform lookup."""
+    with live_engine.begin() as connection:
+        _set_runtime_role(connection)
+        verifier = _authenticated_verifier(connection)
+        assertion = _assertion()
+        actor = verifier.verify(assertion)
+        assert (actor.tenant_id, actor.principal_id) == (TENANT_A, ACTOR_A)
+
+        for forged in (
+            replace(assertion, principal_id=ACTOR_A_ALT),
+            replace(assertion, tenant_id=TENANT_B, principal_id=ACTOR_B),
+        ):
+            with pytest.raises(cp.AuthenticationAssertionError):
+                verifier.verify(forged)
 
 
 def test_live_repository_rejects_an_actor_disabled_after_verification(live_engine: Engine) -> None:
@@ -427,7 +526,7 @@ def test_live_publish_and_revise_replay_their_original_version_chain(live_engine
             cp.DraftResource(
                 resource=_ref("dynamic_roles", resource_id),
                 natural_values={"role_code": f"lifecycle-{uuid4().hex}"},
-                payload={"display_name": "Lifecycle Role"},
+                payload=cp.DynamicRolePayload(display_name="Lifecycle Role"),
                 idempotency_key=f"lifecycle-create-{uuid4().hex}",
             ),
             actor,
@@ -445,7 +544,7 @@ def test_live_publish_and_revise_replay_their_original_version_chain(live_engine
         revision = cp.RevisionCommand(
             resource=_ref("dynamic_roles", resource_id),
             expected_version=published.version,
-            payload={"display_name": "Lifecycle Role v2"},
+            payload=cp.DynamicRolePayload(display_name="Lifecycle Role v2"),
             idempotency_key=f"lifecycle-revise-{uuid4().hex}",
         )
         revised = repository.revise(revision, actor)
@@ -469,6 +568,70 @@ def test_live_publish_and_revise_replay_their_original_version_chain(live_engine
         assert chain[0].previous_version_id is None
         assert chain[1].previous_version_id == created.id
         assert chain[2].previous_version_id == published.id
+
+
+@pytest.mark.parametrize("source_status", ["PUBLISHED", "RETIRED", "REVOKED", "ARCHIVED"])
+def test_live_publish_rejects_every_non_draft_source_status(
+    live_engine: Engine,
+    source_status: str,
+) -> None:
+    """A fresh idempotency key cannot turn a non-draft version into another publication."""
+    resource_id = uuid4()
+    with live_engine.begin() as connection:
+        connection.exec_driver_sql(f"SET LOCAL app.tenant_id = '{TENANT_A}'")
+        connection.exec_driver_sql(f"SET LOCAL app.principal_id = '{ACTOR_A}'")
+        connection.exec_driver_sql(f"SET LOCAL app.correlation_id = '{uuid4()}'")
+        connection.execute(
+            sa.text(
+                """
+                INSERT INTO dynamic_roles
+                    (id, tenant_id, resource_id, version, status, created_by, updated_by,
+                     digest, natural_key, role_code, payload,
+                     idempotency_operation, idempotency_key)
+                VALUES
+                    (:id, :tenant_id, :resource_id, 1, :status, :actor, :actor,
+                     :digest, :natural_key, :role_code, CAST(:payload AS jsonb),
+                     'create_draft', :idempotency_key)
+                """
+            ),
+            {
+                "id": uuid4(),
+                "tenant_id": TENANT_A,
+                "resource_id": resource_id,
+                "status": source_status,
+                "actor": ACTOR_A,
+                "digest": "a" * 64,
+                "natural_key": f"invalid-source-{source_status}-{uuid4().hex}",
+                "role_code": f"invalid-source-{source_status}-{uuid4().hex}",
+                "payload": '{"schema_version":"1.0"}',
+                "idempotency_key": f"invalid-source-create-{source_status}-{uuid4().hex}",
+            },
+        )
+        _set_runtime_role(connection)
+        actor = _verify(connection)
+        repository = cp.ControlPlaneRepository(connection)
+        report = repository.impact(_ref("dynamic_roles", resource_id), actor)
+
+        with pytest.raises(cp.LifecycleConflict) as raised:
+            repository.publish(
+                kernel_contracts.LifecycleCommand(
+                    resource=_ref("dynamic_roles", resource_id),
+                    expected_version=1,
+                    action="publish",
+                    impact_digest=report.digest,
+                    idempotency_key=f"invalid-source-publish-{source_status}-{uuid4().hex}",
+                ),
+                actor,
+            )
+
+        assert raised.value.source_status == source_status
+        assert connection.execute(
+            sa.text(
+                "SELECT count(*) FROM dynamic_roles "
+                "WHERE tenant_id = :tenant_id AND resource_id = :resource_id"
+            ),
+            {"tenant_id": TENANT_A, "resource_id": resource_id},
+        ).scalar_one() == 1
 
 
 @pytest.mark.parametrize(
@@ -501,7 +664,7 @@ def test_live_combined_lifecycle_discriminators_reject_unknown_kinds(
                         "resource_kind": invalid_kind,
                         natural_column: f"invalid-{uuid4().hex}",
                     },
-                    payload={},
+                    payload=cp.PAYLOAD_MODELS[table_name](),
                     idempotency_key=f"invalid-kind-{uuid4().hex}",
                 ),
                 actor,
@@ -544,27 +707,94 @@ def test_live_missing_malformed_stale_and_cross_tenant_context_fail_closed_for_e
     live_engine: Engine,
     table_name: str,
 ) -> None:
-    """Every table policy must deny unsafe transaction context without leaking pooled state."""
+    """Every table policy must require complete, current tenant/principal/correlation context."""
     with live_engine.begin() as connection:
-        _set_runtime_role(connection)
-        assert connection.execute(sa.text(f"SELECT count(*) FROM {table_name}")).scalar_one() == 0
+        connection.exec_driver_sql(f"SET LOCAL app.tenant_id = '{TENANT_A}'")
+        connection.exec_driver_sql(f"SET LOCAL app.principal_id = '{ACTOR_A}'")
+        connection.exec_driver_sql(f"SET LOCAL app.correlation_id = '{uuid4()}'")
+        _raw_insert_resource(
+            connection,
+            resource_type="dynamic_roles" if table_name == "control_plane_outbox" else table_name,
+            tenant_id=TENANT_A,
+            row_actor=ACTOR_A,
+        )
 
+    context_cases = (
+        ("", "", ""),
+        (str(TENANT_A), "", str(uuid4())),
+        ("not-a-uuid", str(ACTOR_A), str(uuid4())),
+        (str(TENANT_A), "not-a-uuid", str(uuid4())),
+        (str(TENANT_A), str(DISABLED_A), str(uuid4())),
+        (str(TENANT_A), str(ACTOR_B), str(uuid4())),
+        (str(TENANT_B), str(ACTOR_B), str(uuid4())),
+        (str(TENANT_A), str(ACTOR_A), ""),
+        (str(TENANT_A), str(ACTOR_A), "not-a-uuid"),
+    )
     with live_engine.begin() as connection:
         _set_runtime_role(connection)
-        connection.exec_driver_sql("SET LOCAL app.tenant_id = 'not-a-uuid'")
-        assert connection.execute(sa.text(f"SELECT count(*) FROM {table_name}")).scalar_one() == 0
-
-    with live_engine.begin() as connection:
-        _set_runtime_role(connection)
-        actor_b = _verify(connection, tenant_id=TENANT_B, principal_id=ACTOR_B)
-        with pytest.raises(cp.PrincipalVerificationError):
-            cp.PrincipalVerifier(connection).verify(
-                tenant_id=TENANT_B,
-                principal_id=DISABLED_B,
-                correlation_id=uuid4(),
+        for tenant_context, principal_context, correlation_context in context_cases:
+            connection.execute(
+                sa.text("SELECT set_config('app.tenant_id', :value, true)"),
+                {"value": tenant_context},
             )
-        cp.ControlPlaneRepository(connection).set_transaction_context(actor_b)
-        assert connection.execute(sa.text(f"SELECT count(*) FROM {table_name}")).scalar_one() == 0
+            connection.execute(
+                sa.text("SELECT set_config('app.principal_id', :value, true)"),
+                {"value": principal_context},
+            )
+            connection.execute(
+                sa.text("SELECT set_config('app.correlation_id', :value, true)"),
+                {"value": correlation_context},
+            )
+            assert connection.execute(
+                sa.text(f"SELECT count(*) FROM {table_name}")
+            ).scalar_one() == 0
+
+        connection.execute(
+            sa.text("SELECT set_config('app.tenant_id', :value, true)"),
+            {"value": str(TENANT_A)},
+        )
+        connection.execute(
+            sa.text("SELECT set_config('app.principal_id', :value, true)"),
+            {"value": str(ACTOR_A)},
+        )
+        connection.execute(
+            sa.text("SELECT set_config('app.correlation_id', :value, true)"),
+            {"value": str(uuid4())},
+        )
+        assert connection.execute(sa.text(f"SELECT count(*) FROM {table_name}")).scalar_one() > 0
+
+
+@pytest.mark.parametrize("table_name", tuple(NATURAL_COLUMNS))
+def test_live_write_triggers_reject_invalid_or_impersonated_principal_context_for_every_resource(
+    live_engine: Engine,
+    table_name: str,
+) -> None:
+    """Trigger guards must safely parse the GUC and bind row actors to the current enabled subject."""
+    cases = (
+        ("", ACTOR_A),
+        ("not-a-uuid", ACTOR_A),
+        (str(DISABLED_A), DISABLED_A),
+        (str(ACTOR_B), ACTOR_B),
+        (str(ACTOR_A), ACTOR_A_ALT),
+    )
+    for principal_context, row_actor in cases:
+        with pytest.raises(
+            sa.exc.DBAPIError,
+            match="control-plane writers must be the current enabled tenant subject",
+        ):
+            with live_engine.begin() as connection:
+                connection.exec_driver_sql(f"SET LOCAL app.tenant_id = '{TENANT_A}'")
+                connection.execute(
+                    sa.text("SELECT set_config('app.principal_id', :value, true)"),
+                    {"value": principal_context},
+                )
+                connection.exec_driver_sql(f"SET LOCAL app.correlation_id = '{uuid4()}'")
+                _raw_insert_resource(
+                    connection,
+                    resource_type=table_name,
+                    tenant_id=TENANT_A,
+                    row_actor=row_actor,
+                )
 
 
 def test_live_pooled_borrower_does_not_inherit_transaction_context(live_engine: Engine) -> None:

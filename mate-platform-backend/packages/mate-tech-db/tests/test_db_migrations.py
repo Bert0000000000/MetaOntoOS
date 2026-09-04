@@ -303,6 +303,30 @@ def test_upgrade_forces_rls_binds_enabled_subjects_and_persists_idempotency() ->
     assert "subject_type in ('human', 'system')" in sql
 
 
+def test_upgrade_authorizes_every_policy_and_trigger_from_safe_complete_context() -> None:
+    """Missing/malformed/stale principal or correlation context must fail closed without raw casts."""
+    sql = _sql(_trace("upgrade"))
+
+    assert "public.control_plane_current_principal()" in sql
+    assert "public.control_plane_current_correlation()" in sql
+    assert "public.control_plane_context_authorized()" in sql
+    assert "current_setting('app.principal_id', true)" in sql
+    assert "current_setting('app.correlation_id', true)" in sql
+    assert "new.created_by <> context_principal" in sql
+    assert "new.updated_by <> context_principal" in sql
+    assert "new.tenant_id <> context_tenant" in sql
+    assert "current_setting('app.principal_id', true)::uuid" not in sql
+    normalized_sql = re.sub(r"\s+", " ", sql)
+    for table_name in CONTROL_PLANE_TABLES:
+        policy = re.search(
+            rf"create policy {table_name}_tenant_isolation on {table_name} "
+            r"using \(\s*tenant_id = public\.control_plane_current_tenant\(\)\s*"
+            r"and public\.control_plane_context_authorized\(\)\s*\)",
+            normalized_sql,
+        )
+        assert policy is not None
+
+
 def test_upgrade_installs_a_non_bypass_runtime_role_and_server_side_principal_verifier() -> None:
     """The application role must not own tables, bypass RLS, or query subject authority directly."""
     sql = _sql(_trace("upgrade"))

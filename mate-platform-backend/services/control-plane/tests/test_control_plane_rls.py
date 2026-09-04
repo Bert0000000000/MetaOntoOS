@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import Mapping
 from uuid import UUID, uuid4
@@ -64,6 +66,68 @@ RESOURCE_KINDS = {
     "themes_locales": "Theme",
 }
 
+AUTH_ISSUER = "https://auth.metaplatform.test"
+AUTH_AUDIENCE = "metaplatform-control-plane"
+AUTH_VERIFICATION_KEY = b"task-2-test-verification-key-32b"
+
+
+def _assertion_signature(
+    *,
+    issuer: str,
+    audience: str,
+    tenant_id: UUID,
+    principal_id: UUID,
+    correlation_id: UUID,
+) -> bytes:
+    message = json.dumps(
+        {
+            "audience": audience,
+            "correlation_id": str(correlation_id),
+            "issuer": issuer,
+            "principal_id": str(principal_id),
+            "tenant_id": str(tenant_id),
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hmac.digest(AUTH_VERIFICATION_KEY, message, "sha256")
+
+
+def _authentication_assertion(
+    *,
+    tenant_id: UUID,
+    principal_id: UUID,
+    correlation_id: UUID | None = None,
+    issuer: str = AUTH_ISSUER,
+    audience: str = AUTH_AUDIENCE,
+) -> object:
+    correlation_id = correlation_id or uuid4()
+    return cp.AuthenticationAssertion(
+        issuer=issuer,
+        audience=audience,
+        tenant_id=tenant_id,
+        principal_id=principal_id,
+        correlation_id=correlation_id,
+        signature=_assertion_signature(
+            issuer=issuer,
+            audience=audience,
+            tenant_id=tenant_id,
+            principal_id=principal_id,
+            correlation_id=correlation_id,
+        ),
+    )
+
+
+def _principal_verifier(session: object) -> object:
+    return cp.PrincipalVerifier(
+        session,
+        cp.AuthenticationAssertionValidator(
+            trusted_issuer=AUTH_ISSUER,
+            trusted_audience=AUTH_AUDIENCE,
+            verification_key=AUTH_VERIFICATION_KEY,
+        ),
+    )
+
 
 class _Result:
     def __init__(self, row: Mapping[str, object] | None) -> None:
@@ -112,10 +176,8 @@ class RecordingSession:
 def _verified_actor(tenant_id: UUID, *, principal_id: UUID | None = None) -> object:
     principal_id = principal_id or uuid4()
     session = RecordingSession([])
-    actor = cp.PrincipalVerifier(session).verify(
-        tenant_id=tenant_id,
-        principal_id=principal_id,
-        correlation_id=uuid4(),
+    actor = _principal_verifier(session).verify(
+        _authentication_assertion(tenant_id=tenant_id, principal_id=principal_id)
     )
     assert "public.verify_control_plane_principal" in session.statements[0]
     assert all("SET LOCAL" not in statement for statement in session.statements)
@@ -152,16 +214,69 @@ def _resource_ref(resource_type: str, resource_id: UUID) -> object:
     return kernel_contracts.ResourceRef(resource_type=resource_type, resource_id=resource_id)
 
 
+def test_verifier_accepts_only_audience_and_issuer_validated_server_assertions() -> None:
+    """Raw UUID arguments and untrusted issuer/audience claims must never mint authority."""
+    tenant_id = uuid4()
+    principal_id = uuid4()
+    session = RecordingSession([])
+    verifier = _principal_verifier(session)
+
+    actor = verifier.verify(
+        _authentication_assertion(tenant_id=tenant_id, principal_id=principal_id)
+    )
+
+    assert actor.tenant_id == tenant_id
+    assert actor.principal_id == principal_id
+    assert "public.verify_control_plane_principal" in session.statements[0]
+
+    with pytest.raises(TypeError):
+        verifier.verify(  # type: ignore[call-arg]
+            tenant_id=tenant_id,
+            principal_id=principal_id,
+            correlation_id=uuid4(),
+        )
+    for issuer, audience in (
+        ("https://attacker.invalid", AUTH_AUDIENCE),
+        (AUTH_ISSUER, "another-service"),
+    ):
+        with pytest.raises(cp.AuthenticationAssertionError):
+            verifier.verify(
+                _authentication_assertion(
+                    tenant_id=tenant_id,
+                    principal_id=principal_id,
+                    issuer=issuer,
+                    audience=audience,
+                )
+            )
+
+
+@pytest.mark.parametrize("impersonation", ["same-tenant", "cross-tenant"])
+def test_signed_assertion_cannot_be_changed_to_impersonate_another_subject(
+    impersonation: str,
+) -> None:
+    """Changing either authenticated UUID while retaining proof must fail before SQL."""
+    tenant_id = uuid4()
+    assertion = _authentication_assertion(tenant_id=tenant_id, principal_id=uuid4())
+    if impersonation == "same-tenant":
+        forged = replace(assertion, principal_id=uuid4())
+    else:
+        forged = replace(assertion, tenant_id=uuid4(), principal_id=uuid4())
+    session = RecordingSession([])
+
+    with pytest.raises(cp.AuthenticationAssertionError):
+        _principal_verifier(session).verify(forged)
+
+    assert session.statements == []
+
+
 def test_verifier_resolves_an_enabled_allowed_tenant_subject_before_any_guc_write() -> None:
     """Writing a GUC before the authoritative subject lookup would trust raw claims."""
     tenant_id = uuid4()
     principal_id = uuid4()
     session = RecordingSession([])
 
-    actor = cp.PrincipalVerifier(session).verify(
-        tenant_id=tenant_id,
-        principal_id=principal_id,
-        correlation_id=uuid4(),
+    actor = _principal_verifier(session).verify(
+        _authentication_assertion(tenant_id=tenant_id, principal_id=principal_id)
     )
 
     assert type(actor).__name__ == "VerifiedPrincipal"
@@ -176,8 +291,8 @@ def test_verifier_fails_closed_when_the_platform_subject_is_not_allowed(case: st
     session = RecordingSession([], verification_allowed=False)
 
     with pytest.raises(cp.PrincipalVerificationError):
-        cp.PrincipalVerifier(session).verify(
-            tenant_id=uuid4(), principal_id=uuid4(), correlation_id=uuid4()
+        _principal_verifier(session).verify(
+            _authentication_assertion(tenant_id=uuid4(), principal_id=uuid4())
         )
 
     assert all("SET LOCAL" not in statement for statement in session.statements)
@@ -230,7 +345,7 @@ def test_create_draft_supplies_every_non_null_natural_column(resource_type: str)
         cp.DraftResource(
             resource=_resource_ref(resource_type, resource_id),
             natural_values=_natural_values(resource_type),
-            payload={"display_name": "draft"},
+            payload=cp.PAYLOAD_MODELS[resource_type](),
             idempotency_key=f"create-{resource_type}",
         ),
         actor,
@@ -250,15 +365,56 @@ def test_create_draft_rejects_missing_or_extra_natural_values() -> None:
         cp.DraftResource(
             resource=_resource_ref("user_profiles", uuid4()),
             natural_values={"profile_key": "default"},
-            payload={},
+            payload=cp.UserProfilePayload(),
             idempotency_key="missing-subject",
         )
     with pytest.raises(ValueError, match="natural values"):
         cp.DraftResource(
             resource=_resource_ref("dynamic_roles", uuid4()),
             natural_values={"role_code": "approver", "wrong": "value"},
-            payload={},
+            payload=cp.DynamicRolePayload(),
             idempotency_key="extra-column",
+        )
+
+
+@pytest.mark.parametrize("resource_type", sorted(EXPECTED_NATURAL_COLUMNS))
+def test_every_resource_has_a_distinct_versioned_allow_list_payload_schema(
+    resource_type: str,
+) -> None:
+    """A generic JSON object or deny-list cannot establish a table's storage authority."""
+    model = cp.PAYLOAD_MODELS[resource_type]
+    schema = model.model_json_schema()
+
+    assert schema["additionalProperties"] is False
+    assert schema["properties"]["schema_version"]["const"] == "1.0"
+    assert len(set(cp.PAYLOAD_MODELS.values())) == len(EXPECTED_NATURAL_COLUMNS)
+    typed_payload = model()
+    cp.DraftResource(
+        resource=_resource_ref(resource_type, uuid4()),
+        natural_values=_natural_values(resource_type),
+        payload=typed_payload,
+        idempotency_key=f"typed-{resource_type}",
+    )
+
+    for prohibited in (
+        {"credential": "opaque"},
+        {"execution": {"id": "run-1"}},
+        {"decision": {"approval": True}},
+        {"authorization": {"roles": ["admin"]}},
+        {"metadata": {"nested": {"accessToken": "opaque"}}},
+    ):
+        with pytest.raises(ValueError):
+            model.model_validate(prohibited)
+
+
+def test_payload_model_for_one_resource_cannot_be_routed_to_another_table() -> None:
+    """Distinct schemas must remain bound to their owning resource mapping."""
+    with pytest.raises(TypeError, match="payload model"):
+        cp.DraftResource(
+            resource=_resource_ref("identity_links", uuid4()),
+            natural_values=_natural_values("identity_links"),
+            payload=cp.PAYLOAD_MODELS["my_work_view_state"](),
+            idempotency_key="wrong-payload-model",
         )
 
 
@@ -278,14 +434,10 @@ def test_every_resource_payload_schema_rejects_nested_authority_state(resource_t
         {"approval": {"id": "p-1"}},
         {"projection": {"policy_watermark": "w-1"}},
     )
+    model = cp.PAYLOAD_MODELS[resource_type]
     for payload in prohibited_payloads:
-        with pytest.raises(ValueError, match="forbidden payload field"):
-            cp.DraftResource(
-                resource=_resource_ref(resource_type, uuid4()),
-                natural_values=_natural_values(resource_type),
-                payload=payload,
-                idempotency_key=f"forbidden-{resource_type}",
-            )
+        with pytest.raises(ValueError):
+            model.model_validate(payload)
 
 
 def test_create_draft_replays_the_original_result_for_the_same_operation_key() -> None:
@@ -299,7 +451,7 @@ def test_create_draft_replays_the_original_result_for_the_same_operation_key() -
     command = cp.DraftResource(
         resource=_resource_ref("dynamic_roles", resource_id),
         natural_values={"role_code": "approver"},
-        payload={"display_name": "Approver"},
+        payload=cp.DynamicRolePayload(display_name="Approver"),
         idempotency_key="create-role-1",
     )
 
@@ -373,6 +525,39 @@ def test_publish_queries_and_writes_only_the_typed_resource_table() -> None:
     assert session.parameters[-1]["idempotency_operation"] == "publish"
 
 
+@pytest.mark.parametrize("source_status", ["PUBLISHED", "RETIRED", "REVOKED", "ARCHIVED"])
+def test_publish_rejects_every_non_draft_source_with_a_typed_conflict(
+    source_status: str,
+) -> None:
+    """Publish is exactly DRAFT -> PUBLISHED, never a generic version successor."""
+    tenant_id = uuid4()
+    resource_id = uuid4()
+    actor = _verified_actor(tenant_id)
+    current = _version_row(
+        tenant_id=tenant_id,
+        resource_id=resource_id,
+        version=2,
+        status=source_status,
+    )
+    session = RecordingSession([None, current])
+
+    with pytest.raises(cp.LifecycleConflict) as raised:
+        cp.ControlPlaneRepository(session).publish(
+            kernel_contracts.LifecycleCommand(
+                resource=_resource_ref("dynamic_roles", resource_id),
+                expected_version=2,
+                action="publish",
+                impact_digest="a" * 64,
+                idempotency_key=f"reject-{source_status.lower()}",
+            ),
+            actor,
+        )
+
+    assert raised.value.source_status == source_status
+    assert raised.value.required_status == "DRAFT"
+    assert not any(statement.startswith("INSERT INTO dynamic_roles") for statement in session.statements)
+
+
 def test_revise_creates_the_next_draft_with_an_immutable_predecessor() -> None:
     """Changing an existing version in place would break the immutable predecessor chain."""
     tenant_id = uuid4()
@@ -388,7 +573,7 @@ def test_revise_creates_the_next_draft_with_an_immutable_predecessor() -> None:
         cp.RevisionCommand(
             resource=_resource_ref("dynamic_roles", resource_id),
             expected_version=2,
-            payload={"display_name": "Approver v2"},
+            payload=cp.DynamicRolePayload(display_name="Approver v2"),
             idempotency_key="revise-role-2",
         ),
         actor,

@@ -3,21 +3,214 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
-import re
 from dataclasses import dataclass
-from typing import Mapping, Protocol
+from typing import Literal, Mapping, Protocol
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
+from pydantic import BaseModel, ConfigDict
 
 from mate_kernel.control_plane.contracts import LifecycleCommand, ResourceRef
+
+
+class ControlPlanePayload(BaseModel):
+    """Immutable versioned base for table-specific, allow-listed JSON payloads."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    schema_version: Literal["1.0"] = "1.0"
+
+
+class UserProfilePayload(ControlPlanePayload):
+    display_name: str | None = None
+    locale: str | None = None
+    timezone: str | None = None
+
+
+class UserPreferencePayload(ControlPlanePayload):
+    value_text: str | None = None
+    enabled: bool | None = None
+
+
+class PreferenceCandidatePayload(ControlPlanePayload):
+    candidate_value: str | None = None
+    rationale: str | None = None
+
+
+class UserConsentPayload(ControlPlanePayload):
+    note: str | None = None
+
+
+class ProjectionRevocationPayload(ControlPlanePayload):
+    reason: str | None = None
+
+
+class SavedViewPayload(ControlPlanePayload):
+    title: str | None = None
+    description: str | None = None
+
+
+class MyWorkViewStatePayload(ControlPlanePayload):
+    label: str | None = None
+
+
+class IdentityLinkPayload(ControlPlanePayload):
+    label: str | None = None
+
+
+class OrganizationUnitPayload(ControlPlanePayload):
+    display_name: str | None = None
+    description: str | None = None
+
+
+class PositionGroupPayload(ControlPlanePayload):
+    display_name: str | None = None
+    description: str | None = None
+
+
+class DynamicRolePayload(ControlPlanePayload):
+    display_name: str | None = None
+    description: str | None = None
+
+
+class PermissionDefinitionPayload(ControlPlanePayload):
+    display_name: str | None = None
+    description: str | None = None
+
+
+class PermissionPackagePayload(ControlPlanePayload):
+    display_name: str | None = None
+    description: str | None = None
+
+
+class RelationshipTuplePayload(ControlPlanePayload):
+    description: str | None = None
+
+
+class PolicyVersionPayload(ControlPlanePayload):
+    display_name: str | None = None
+    document_digest: str | None = None
+
+
+class RoleAssignmentPayload(ControlPlanePayload):
+    note: str | None = None
+
+
+class SodRulePayload(ControlPlanePayload):
+    display_name: str | None = None
+    description: str | None = None
+
+
+class DelegationGrantPayload(ControlPlanePayload):
+    note: str | None = None
+
+
+class ServicePrincipalPayload(ControlPlanePayload):
+    display_name: str | None = None
+    description: str | None = None
+
+
+class AccessReviewCampaignPayload(ControlPlanePayload):
+    display_name: str | None = None
+    description: str | None = None
+
+
+class TenantDomainPayload(ControlPlanePayload):
+    display_name: str | None = None
+
+
+class ConfigSchemaPayload(ControlPlanePayload):
+    display_name: str | None = None
+    description: str | None = None
+
+
+class TenantConfigPayload(ControlPlanePayload):
+    display_name: str | None = None
+    description: str | None = None
+
+
+class ConfigReleasePayload(ControlPlanePayload):
+    display_name: str | None = None
+    description: str | None = None
+
+
+class FeatureFlagPayload(ControlPlanePayload):
+    display_name: str | None = None
+    description: str | None = None
+
+
+class QuotaPayload(ControlPlanePayload):
+    display_name: str | None = None
+    description: str | None = None
+
+
+class DictionaryPayload(ControlPlanePayload):
+    display_name: str | None = None
+    description: str | None = None
+
+
+class NotificationChannelPayload(ControlPlanePayload):
+    display_name: str | None = None
+    description: str | None = None
+
+
+class NotificationTemplatePayload(ControlPlanePayload):
+    display_name: str | None = None
+    description: str | None = None
+
+
+class ThemeLocalePayload(ControlPlanePayload):
+    display_name: str | None = None
+    description: str | None = None
+
+
+class RetentionPolicyPayload(ControlPlanePayload):
+    display_name: str | None = None
+    description: str | None = None
+
+
+PAYLOAD_MODELS: dict[str, type[ControlPlanePayload]] = {
+    "user_profiles": UserProfilePayload,
+    "user_preferences": UserPreferencePayload,
+    "preference_candidates": PreferenceCandidatePayload,
+    "user_consents": UserConsentPayload,
+    "projection_revocations": ProjectionRevocationPayload,
+    "saved_views": SavedViewPayload,
+    "my_work_view_state": MyWorkViewStatePayload,
+    "identity_links": IdentityLinkPayload,
+    "organization_units": OrganizationUnitPayload,
+    "positions_groups": PositionGroupPayload,
+    "dynamic_roles": DynamicRolePayload,
+    "permission_definitions": PermissionDefinitionPayload,
+    "permission_packages": PermissionPackagePayload,
+    "relationship_tuples": RelationshipTuplePayload,
+    "policy_versions": PolicyVersionPayload,
+    "role_assignments": RoleAssignmentPayload,
+    "sod_rules": SodRulePayload,
+    "delegation_grants": DelegationGrantPayload,
+    "service_principals": ServicePrincipalPayload,
+    "access_review_campaigns": AccessReviewCampaignPayload,
+    "tenant_domains": TenantDomainPayload,
+    "config_schemas": ConfigSchemaPayload,
+    "tenant_configs": TenantConfigPayload,
+    "config_releases": ConfigReleasePayload,
+    "feature_flags": FeatureFlagPayload,
+    "quotas": QuotaPayload,
+    "dictionaries": DictionaryPayload,
+    "notification_channels": NotificationChannelPayload,
+    "notification_templates": NotificationTemplatePayload,
+    "themes_locales": ThemeLocalePayload,
+    "retention_policies": RetentionPolicyPayload,
+}
 
 
 @dataclass(frozen=True)
 class ResourceMapping:
     table: str
     natural_columns: tuple[tuple[str, str], ...]
+    payload_model: type[ControlPlanePayload]
     resource_kinds: tuple[str, ...] = ()
 
     def validate_natural_values(self, values: Mapping[str, object]) -> None:
@@ -47,6 +240,7 @@ def _mapping(
     return ResourceMapping(
         table=table,
         natural_columns=tuple(natural_columns),
+        payload_model=PAYLOAD_MODELS[table],
         resource_kinds=resource_kinds,
     )
 
@@ -158,8 +352,127 @@ class NotFound(LookupError):
     """The RLS-scoped resource does not exist for the current tenant."""
 
 
+class LifecycleConflict(RuntimeError):
+    """The requested transition is invalid for the resource's current status."""
+
+    def __init__(
+        self,
+        *,
+        resource: ResourceRef,
+        source_status: str,
+        required_status: str,
+        action: str,
+    ) -> None:
+        self.resource = resource
+        self.source_status = source_status
+        self.required_status = required_status
+        self.action = action
+        super().__init__(
+            f"{action} requires {required_status}, but {resource.resource_type} "
+            f"{resource.resource_id} is {source_status}"
+        )
+
+
 class PrincipalVerificationError(PermissionError):
     """The platform subject is absent, disabled, cross-tenant, or disallowed."""
+
+
+class AuthenticationAssertionError(PermissionError):
+    """The authentication assertion is invalid or intended for another trust boundary."""
+
+
+@dataclass(frozen=True, slots=True)
+class AuthenticationAssertion:
+    """Signed server authentication assertion; UUID claims are never trusted alone."""
+
+    issuer: str
+    audience: str
+    tenant_id: UUID
+    principal_id: UUID
+    correlation_id: UUID
+    signature: bytes
+
+
+_AUTHENTICATION_CONTEXT_SEAL = object()
+
+
+@dataclass(frozen=True, init=False, slots=True)
+class ValidatedAuthenticationContext:
+    issuer: str
+    audience: str
+    tenant_id: UUID
+    principal_id: UUID
+    correlation_id: UUID
+    _seal: object
+
+    @classmethod
+    def _issue(cls, assertion: AuthenticationAssertion) -> "ValidatedAuthenticationContext":
+        context = object.__new__(cls)
+        object.__setattr__(context, "issuer", assertion.issuer)
+        object.__setattr__(context, "audience", assertion.audience)
+        object.__setattr__(context, "tenant_id", assertion.tenant_id)
+        object.__setattr__(context, "principal_id", assertion.principal_id)
+        object.__setattr__(context, "correlation_id", assertion.correlation_id)
+        object.__setattr__(context, "_seal", _AUTHENTICATION_CONTEXT_SEAL)
+        return context
+
+
+def _authentication_assertion_message(assertion: AuthenticationAssertion) -> bytes:
+    return json.dumps(
+        {
+            "audience": assertion.audience,
+            "correlation_id": str(assertion.correlation_id),
+            "issuer": assertion.issuer,
+            "principal_id": str(assertion.principal_id),
+            "tenant_id": str(assertion.tenant_id),
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+
+
+class AuthenticationAssertionValidator:
+    """Validate assertion proof and its issuer/audience before exposing identity claims."""
+
+    def __init__(
+        self,
+        *,
+        trusted_issuer: str,
+        trusted_audience: str,
+        verification_key: bytes,
+    ) -> None:
+        if not isinstance(trusted_issuer, str) or not trusted_issuer:
+            raise ValueError("trusted_issuer is required")
+        if not isinstance(trusted_audience, str) or not trusted_audience:
+            raise ValueError("trusted_audience is required")
+        if not isinstance(verification_key, bytes) or len(verification_key) < 32:
+            raise ValueError("verification_key must contain at least 32 bytes")
+        self._trusted_issuer = trusted_issuer
+        self._trusted_audience = trusted_audience
+        self._verification_key = verification_key
+
+    def validate(self, assertion: object) -> ValidatedAuthenticationContext:
+        if not isinstance(assertion, AuthenticationAssertion):
+            raise AuthenticationAssertionError("a signed authentication assertion is required")
+        if assertion.issuer != self._trusted_issuer:
+            raise AuthenticationAssertionError("authentication assertion issuer is not trusted")
+        if assertion.audience != self._trusted_audience:
+            raise AuthenticationAssertionError("authentication assertion audience is not trusted")
+        if not all(
+            isinstance(value, UUID)
+            for value in (assertion.tenant_id, assertion.principal_id, assertion.correlation_id)
+        ):
+            raise AuthenticationAssertionError("authentication assertion UUID claims are malformed")
+        if not isinstance(assertion.signature, bytes):
+            raise AuthenticationAssertionError("authentication assertion proof is malformed")
+        expected = hmac.digest(
+            self._verification_key,
+            _authentication_assertion_message(assertion),
+            "sha256",
+        )
+        if not hmac.compare_digest(assertion.signature, expected):
+            raise AuthenticationAssertionError("authentication assertion proof is invalid")
+        return ValidatedAuthenticationContext._issue(assertion)
 
 
 _VERIFICATION_SEAL = object()
@@ -193,105 +506,67 @@ class VerifiedPrincipal:
         return principal
 
 
-def _require_uuid(name: str, value: object) -> UUID:
-    if not isinstance(value, UUID):
-        raise ValueError(f"{name} must be a UUID")
-    return value
+def _resolve_enabled_principal(
+    session: SessionLike,
+    *,
+    tenant_id: UUID,
+    principal_id: UUID,
+) -> Mapping[str, object]:
+    row = session.execute(
+        sa.text(
+            "SELECT tenant_id, principal_id, subject_type "
+            "FROM public.verify_control_plane_principal(:tenant_id, :principal_id)"
+        ),
+        {"tenant_id": tenant_id, "principal_id": principal_id},
+    ).mappings().one_or_none()
+    if row is None:
+        raise PrincipalVerificationError("platform subject is not enabled and allowed in the tenant")
+    resolved_tenant = UUID(str(row["tenant_id"]))
+    resolved_principal = UUID(str(row["principal_id"]))
+    subject_type = str(row["subject_type"])
+    if (
+        resolved_tenant != tenant_id
+        or resolved_principal != principal_id
+        or subject_type not in {"human", "system"}
+    ):
+        raise PrincipalVerificationError("principal verifier returned an invalid subject binding")
+    return row
 
 
 class PrincipalVerifier:
     """Resolve a server-authenticated subject before any transaction GUC is written."""
 
-    def __init__(self, session: SessionLike) -> None:
-        self._session = session
-
-    def verify(
+    def __init__(
         self,
-        *,
-        tenant_id: UUID,
-        principal_id: UUID,
-        correlation_id: UUID,
-    ) -> VerifiedPrincipal:
-        verified_tenant = _require_uuid("tenant_id", tenant_id)
-        verified_principal = _require_uuid("principal_id", principal_id)
-        verified_correlation = _require_uuid("correlation_id", correlation_id)
-        row = self._session.execute(
-            sa.text(
-                "SELECT tenant_id, principal_id, subject_type "
-                "FROM public.verify_control_plane_principal(:tenant_id, :principal_id)"
-            ),
-            {"tenant_id": verified_tenant, "principal_id": verified_principal},
-        ).mappings().one_or_none()
-        if row is None:
-            raise PrincipalVerificationError("platform subject is not enabled and allowed in the tenant")
-        resolved_tenant = UUID(str(row["tenant_id"]))
-        resolved_principal = UUID(str(row["principal_id"]))
-        subject_type = str(row["subject_type"])
-        if (
-            resolved_tenant != verified_tenant
-            or resolved_principal != verified_principal
-            or subject_type not in {"human", "system"}
-        ):
-            raise PrincipalVerificationError("principal verifier returned an invalid subject binding")
+        session: SessionLike,
+        assertion_validator: AuthenticationAssertionValidator,
+    ) -> None:
+        self._session = session
+        if not isinstance(assertion_validator, AuthenticationAssertionValidator):
+            raise TypeError("assertion_validator must validate the server authentication assertion")
+        self._assertion_validator = assertion_validator
+
+    def verify(self, assertion: AuthenticationAssertion) -> VerifiedPrincipal:
+        context = self._assertion_validator.validate(assertion)
+        row = _resolve_enabled_principal(
+            self._session,
+            tenant_id=context.tenant_id,
+            principal_id=context.principal_id,
+        )
         return VerifiedPrincipal._issue(
-            tenant_id=resolved_tenant,
-            principal_id=resolved_principal,
-            correlation_id=verified_correlation,
-            subject_type=subject_type,
+            tenant_id=UUID(str(row["tenant_id"])),
+            principal_id=UUID(str(row["principal_id"])),
+            correlation_id=context.correlation_id,
+            subject_type=str(row["subject_type"]),
         )
 
 
-_CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
-_FORBIDDEN_KEY_TOKENS = {
-    "token",
-    "secret",
-    "session",
-    "runtime",
-    "employee",
-    "run",
-    "lease",
-    "checkpoint",
-    "artifact",
-    "approval",
-    "projection",
-}
-_FORBIDDEN_AUTHORITY_KEYS = {
-    "tenant_id",
-    "principal_id",
-    "authenticated_principal",
-    "policy_watermark",
-    "relationship_watermark",
-    "config_watermark",
-    "capability_catalog",
-    "work_item",
-    "sub_run",
-}
+def _json_payload(value: ControlPlanePayload) -> str:
+    return value.model_dump_json(exclude_none=True, by_alias=False)
 
 
-def _normalized_key(value: object) -> str:
-    separated = _CAMEL_BOUNDARY.sub("_", str(value))
-    return re.sub(r"[^a-z0-9]+", "_", separated.lower()).strip("_")
-
-
-def _validate_payload(value: object) -> None:
-    if isinstance(value, Mapping):
-        for raw_key, nested in value.items():
-            normalized = _normalized_key(raw_key)
-            tokens = set(normalized.split("_"))
-            if normalized in _FORBIDDEN_AUTHORITY_KEYS or tokens & _FORBIDDEN_KEY_TOKENS:
-                raise ValueError(f"forbidden payload field: {raw_key}")
-            _validate_payload(nested)
-    elif isinstance(value, (list, tuple)):
-        for nested in value:
-            _validate_payload(nested)
-
-
-def _json_payload(value: Mapping[str, object]) -> str:
-    _validate_payload(value)
-    try:
-        return json.dumps(value, allow_nan=False, sort_keys=True, separators=(",", ":"))
-    except (TypeError, ValueError) as error:
-        raise ValueError("payload must be JSON-compatible") from error
+def _payload_values(value: ControlPlanePayload) -> dict[str, object]:
+    return value.model_dump(mode="json", exclude_none=True, by_alias=False)
 
 
 def _canonical_value(value: object) -> object:
@@ -321,13 +596,16 @@ def _digest(value: Mapping[str, object]) -> str:
 class DraftResource:
     resource: ResourceRef
     natural_values: Mapping[str, object]
-    payload: Mapping[str, object]
+    payload: ControlPlanePayload
     idempotency_key: str
 
     def __post_init__(self) -> None:
         mapping = _resource_mapping(self.resource)
         mapping.validate_natural_values(self.natural_values)
-        _json_payload(self.payload)
+        if type(self.payload) is not mapping.payload_model:
+            raise TypeError(
+                f"payload model for {mapping.table} must be {mapping.payload_model.__name__}"
+            )
         if not isinstance(self.idempotency_key, str) or not self.idempotency_key:
             raise ValueError("idempotency_key is required")
 
@@ -336,14 +614,17 @@ class DraftResource:
 class RevisionCommand:
     resource: ResourceRef
     expected_version: int
-    payload: Mapping[str, object]
+    payload: ControlPlanePayload
     idempotency_key: str
 
     def __post_init__(self) -> None:
-        _resource_mapping(self.resource)
+        mapping = _resource_mapping(self.resource)
         if not isinstance(self.expected_version, int) or self.expected_version < 1:
             raise ValueError("expected_version must be positive")
-        _json_payload(self.payload)
+        if type(self.payload) is not mapping.payload_model:
+            raise TypeError(
+                f"payload model for {mapping.table} must be {mapping.payload_model.__name__}"
+            )
         if not isinstance(self.idempotency_key, str) or not self.idempotency_key:
             raise ValueError("idempotency_key is required")
 
@@ -389,14 +670,16 @@ class ControlPlaneRepository:
 
     def set_transaction_context(self, actor: object) -> None:
         verified = self._verified(actor)
-        current = PrincipalVerifier(self._session).verify(
+        current = _resolve_enabled_principal(
+            self._session,
             tenant_id=verified.tenant_id,
             principal_id=verified.principal_id,
-            correlation_id=verified.correlation_id,
         )
-        self._session.execute(sa.text(f"SET LOCAL app.tenant_id = '{current.tenant_id}'"))
-        self._session.execute(sa.text(f"SET LOCAL app.principal_id = '{current.principal_id}'"))
-        self._session.execute(sa.text(f"SET LOCAL app.correlation_id = '{current.correlation_id}'"))
+        current_tenant = UUID(str(current["tenant_id"]))
+        current_principal = UUID(str(current["principal_id"]))
+        self._session.execute(sa.text(f"SET LOCAL app.tenant_id = '{current_tenant}'"))
+        self._session.execute(sa.text(f"SET LOCAL app.principal_id = '{current_principal}'"))
+        self._session.execute(sa.text(f"SET LOCAL app.correlation_id = '{verified.correlation_id}'"))
 
     @staticmethod
     def _versioned(row: Mapping[str, object]) -> VersionedResource:
@@ -512,7 +795,7 @@ class ControlPlaneRepository:
                 "resource_type": resource.resource.resource_type,
                 "resource_id": str(resource.resource.resource_id),
                 "natural_values": dict(resource.natural_values),
-                "payload": resource.payload,
+                "payload": _payload_values(resource.payload),
             }
         )
         columns = ", ".join(natural_columns)
@@ -577,6 +860,14 @@ class ControlPlaneRepository:
             command.expected_version,
             verified,
         )
+        source_status = str(current["status"])
+        if source_status != "DRAFT":
+            raise LifecycleConflict(
+                resource=command.resource,
+                source_status=source_status,
+                required_status="DRAFT",
+                action="publish",
+            )
         report_digest = _digest(
             {
                 "resource_id": str(command.resource.resource_id),
@@ -597,6 +888,7 @@ class ControlPlaneRepository:
                 f":idempotency_operation, :idempotency_key, {natural_columns} "
                 f"FROM {mapping.table} WHERE tenant_id = :tenant_id "
                 "AND resource_id = :resource_id AND version = :expected_version "
+                "AND status = 'DRAFT' "
                 "RETURNING id, tenant_id, resource_id, version, status, digest, natural_key"
             ),
             {
@@ -610,7 +902,12 @@ class ControlPlaneRepository:
             },
         ).mappings().one_or_none()
         if row is None:
-            raise NotFound("resource publish target is not visible to the current tenant")
+            raise LifecycleConflict(
+                resource=command.resource,
+                source_status="CHANGED",
+                required_status="DRAFT",
+                action="publish",
+            )
         return self._versioned(row)
 
     def revise(self, command: RevisionCommand, actor: object) -> VersionedResource:
@@ -634,7 +931,7 @@ class ControlPlaneRepository:
             {
                 "resource_type": command.resource.resource_type,
                 "resource_id": str(command.resource.resource_id),
-                "payload": command.payload,
+                "payload": _payload_values(command.payload),
             }
         )
         natural_columns = ", ".join(name for name, _kind in mapping.natural_columns)
