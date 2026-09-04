@@ -273,19 +273,21 @@ def test_orchestrator_consumes_the_control_plane_user_context_projection() -> No
     reference = runtime_schemas["HostRuntimeProjection"]["properties"]["user_context"][
         "$ref"
     ]
-    assert reference == "./control-plane.yaml#/components/schemas/UserContextProjection"
+    assert reference == "./control-plane.yaml#/components/schemas/BoundUserContextProjection"
     assert (
         _resolve_ref(orchestrator_path, orchestrator, reference)
-        == control_plane["components"]["schemas"]["UserContextProjection"]
+        == control_plane["components"]["schemas"]["BoundUserContextProjection"]
     )
 
-    provider_schema = control_plane["components"]["schemas"]["UserContextProjection"]
+    provider_schema = control_plane["components"]["schemas"]["BoundUserContextProjection"]
     assert {"display_name", "preferences"}.issubset(provider_schema["required"])
     assert {
         "policy_watermark",
         "relationship_watermark",
         "revocation_watermark",
-    }.isdisjoint(provider_schema["properties"])
+        "config_watermark",
+        "host_instance_id",
+    }.issubset(provider_schema["required"])
 
 
 def test_assembly_receipt_schema_exposes_versioned_terminal_result() -> None:

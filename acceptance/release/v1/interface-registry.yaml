@@ -631,8 +631,8 @@
       "consumers": [
         "approved host connectors (future consumer)"
       ],
-      "schema_version": "OpenAPI 3.1.0 control-plane v1",
-      "digest_strategy": "OpenAPI catalogue content digest and SHA-256 public projection digest",
+      "schema_version": "OpenAPI 3.1.0 control-plane v1; current BoundUserContextProjection 1.1; historical UserContextProjection 1.0",
+      "digest_strategy": "OpenAPI catalogue content digest and SHA-256 public projection digest binding host instance and policy/relationship/config/revocation watermarks",
       "authorization": "verified bearer principal derives tenant, human, host, and policy server-side; request contains audience only",
       "compatibility": "additive versioned catalogue; consumers pin a compatible digest",
       "deprecation": "no implementation or consumer yet; deprecate only after compatible migration evidence",

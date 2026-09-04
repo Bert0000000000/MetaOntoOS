@@ -339,11 +339,11 @@ def seed_control_plane_authority(
     from mate_kernel.control_plane.contracts import (
         BootstrapSubject,
         EffectiveContext,
-        UserContextProjection,
+        BoundUserContextProjection,
     )
 
     projection_expires_at = datetime.now(UTC) + timedelta(days=1)
-    projection = UserContextProjection.issue(
+    projection = BoundUserContextProjection.issue(
         BootstrapSubject(
             tenant_id=str(principal.tenant_id),
             human_id=str(principal.human_id),
@@ -353,6 +353,9 @@ def seed_control_plane_authority(
         ),
         EffectiveContext(display_name="Runtime test human"),
         projection_expires_at,
+        relationship_watermark=principal.relationship_watermark,
+        config_watermark="config-1",
+        revocation_watermark=principal.revocation_watermark,
     )
     relationship_id = uuid4()
     relationship_payload = {

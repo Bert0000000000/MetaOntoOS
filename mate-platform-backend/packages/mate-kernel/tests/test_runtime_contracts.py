@@ -37,7 +37,7 @@ from mate_kernel.control_plane.contracts import (
     EffectiveContext,
 )
 from mate_kernel.control_plane.contracts import (
-    UserContextProjection as ControlPlaneUserContextProjection,
+    BoundUserContextProjection as ControlPlaneUserContextProjection,
 )
 from mate_kernel.runtime.contracts import (
     ALL_EVENT_TYPES,
@@ -817,6 +817,9 @@ def test_host_runtime_projection_accepts_control_plane_user_context_unchanged() 
             preference={"format": "markdown"},
         ),
         expires_at=expires_at,
+        relationship_watermark="relationships-2",
+        config_watermark="config-4",
+        revocation_watermark="revocations-3",
     )
     capability_catalog = CapabilityCatalog.issue(
         tenant_id="tenant-a",

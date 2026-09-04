@@ -42,7 +42,7 @@ from mate_kernel.artifact.contracts import (
     freeze_json_object,
 )
 from mate_kernel.control_plane.contracts import (
-    UserContextProjection as ControlPlaneUserContextProjection,
+    BoundUserContextProjection as ControlPlaneUserContextProjection,
 )
 
 HostId: TypeAlias = Literal["codex", "claude-code", "deepseek-harness", "hermes"]

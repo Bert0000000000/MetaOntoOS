@@ -8,7 +8,7 @@ import hmac
 import json
 import re
 from datetime import UTC, datetime
-from typing import Annotated, Any, Generic, Literal, Mapping, Self, TypeAlias, TypeVar
+from typing import Annotated, Any, Generic, Literal, Mapping, NoReturn, Self, TypeAlias, TypeVar
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt, field_validator, model_validator
@@ -39,7 +39,7 @@ class FrozenJsonDict(dict[str, object]):
         dict.__init__(self, values)
 
     @staticmethod
-    def _immutable(*_args: object, **_kwargs: object) -> None:
+    def _immutable(*_args: object, **_kwargs: object) -> NoReturn:
         raise TypeError("projection data is immutable")
 
     __setitem__ = _immutable
@@ -186,7 +186,7 @@ class UserContextProjection(_ImmutableContract):
             tenant_id=subject.tenant_id,
             human_id=subject.human_id,
             display_name=effective.display_name,
-            preferences=effective.allowed_preferences(),
+            preferences=FrozenJsonDict(effective.allowed_preferences()),
             audience=subject.audience,
             expires_at=normalized_expiry,
             digest=canonical_digest(payload),
@@ -202,6 +202,77 @@ class UserContextProjection(_ImmutableContract):
             "expires_at": self.expires_at.isoformat().replace("+00:00", "Z"),
             "schema_version": self.schema_version,
         }
+
+
+class BoundUserContextProjection(_ImmutableContract):
+    """Current host context. Legacy 1.0 remains readable only as historical data."""
+
+    schema_version: Literal["1.1"] = "1.1"
+    tenant_id: NonEmptyString
+    human_id: NonEmptyString
+    display_name: NonEmptyString
+    preferences: FrozenJsonDict = Field(default_factory=lambda: FrozenJsonDict({}))
+    audience: Audience
+    host_instance_id: NonEmptyString
+    policy_watermark: NonEmptyString
+    relationship_watermark: NonEmptyString
+    config_watermark: NonEmptyString
+    revocation_watermark: NonEmptyString
+    expires_at: datetime
+    digest: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
+
+    @field_validator("expires_at")
+    @classmethod
+    def _utc_expiry(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("expires_at must include a timezone")
+        return value.astimezone(UTC)
+
+    @field_validator("preferences", mode="before")
+    @classmethod
+    def _preferences(cls, value: object) -> FrozenJsonDict:
+        frozen = _freeze_json_value(value)
+        if not isinstance(frozen, FrozenJsonDict):
+            raise ValueError("preferences must be a JSON object")
+        return frozen
+
+    def payload(self) -> dict[str, JsonValue]:
+        return {
+            "schema_version": self.schema_version,
+            "tenant_id": self.tenant_id,
+            "human_id": self.human_id,
+            "display_name": self.display_name,
+            "preferences": _thaw_json_value(self.preferences),
+            "audience": self.audience,
+            "host_instance_id": self.host_instance_id,
+            "policy_watermark": self.policy_watermark,
+            "relationship_watermark": self.relationship_watermark,
+            "config_watermark": self.config_watermark,
+            "revocation_watermark": self.revocation_watermark,
+            "expires_at": self.expires_at.isoformat().replace("+00:00", "Z"),
+        }
+
+    @model_validator(mode="after")
+    def _integrity(self) -> Self:
+        if not hmac.compare_digest(self.digest, canonical_digest(self.payload())):
+            raise ValueError("projection digest does not match bound public payload")
+        return self
+
+    @classmethod
+    def issue(
+        cls, subject: BootstrapSubject, effective: EffectiveContext, expires_at: datetime,
+        *, relationship_watermark: str, config_watermark: str, revocation_watermark: str,
+    ) -> Self:
+        legacy = UserContextProjection.issue(subject, effective, expires_at)
+        payload = {
+            **legacy.payload(), "schema_version": "1.1",
+            "host_instance_id": subject.host_instance_id,
+            "policy_watermark": subject.policy_watermark,
+            "relationship_watermark": relationship_watermark,
+            "config_watermark": config_watermark,
+            "revocation_watermark": revocation_watermark,
+        }
+        return cls.model_validate({**payload, "digest": canonical_digest(payload)})
 
 
 class ImpactReportChanged(ValueError):

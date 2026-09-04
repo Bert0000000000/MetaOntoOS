@@ -632,7 +632,7 @@
         "type": "object", "additionalProperties": false,
         "required": ["user_context", "employee_projection", "capability_catalog", "availability"],
         "properties": {
-          "user_context": {"$ref": "./control-plane.yaml#/components/schemas/UserContextProjection"},
+          "user_context": {"$ref": "./control-plane.yaml#/components/schemas/BoundUserContextProjection"},
           "employee_projection": {"$ref": "#/components/schemas/EmployeeProjection"},
           "capability_catalog": {"$ref": "#/components/schemas/CapabilityCatalog"},
           "availability": {"type": "array", "items": {"$ref": "#/components/schemas/CapabilityAvailabilityProjection"}}

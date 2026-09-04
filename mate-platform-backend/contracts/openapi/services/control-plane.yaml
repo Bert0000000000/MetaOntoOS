@@ -16,7 +16,7 @@
           "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BootstrapRequest"}}}
         },
         "responses": {
-          "200": {"description": "Projection issued", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UserContextProjection"}}}},
+          "200": {"description": "Projection issued", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BoundUserContextProjection"}}}},
           "401": {"$ref": "#/components/responses/Unauthorized"},
           "403": {"$ref": "#/components/responses/Forbidden"},
           "422": {"$ref": "#/components/responses/InvalidRequest"}
@@ -87,6 +87,26 @@
           "audience": {"type": "string", "enum": ["codex", "claude-code", "deepseek-harness", "hermes"]},
           "expires_at": {"type": "string", "format": "date-time"},
           "schema_version": {"const": "1.0"},
+          "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+        }
+      },
+      "BoundUserContextProjection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "human_id", "display_name", "preferences", "audience", "host_instance_id", "policy_watermark", "relationship_watermark", "config_watermark", "revocation_watermark", "expires_at", "schema_version", "digest"],
+        "properties": {
+          "tenant_id": {"type": "string", "minLength": 1},
+          "human_id": {"type": "string", "minLength": 1},
+          "display_name": {"type": "string", "minLength": 1},
+          "preferences": {"type": "object", "additionalProperties": true},
+          "audience": {"type": "string", "enum": ["codex", "claude-code", "deepseek-harness", "hermes"]},
+          "host_instance_id": {"type": "string", "minLength": 1},
+          "policy_watermark": {"type": "string", "minLength": 1},
+          "relationship_watermark": {"type": "string", "minLength": 1},
+          "config_watermark": {"type": "string", "minLength": 1},
+          "revocation_watermark": {"type": "string", "minLength": 1},
+          "expires_at": {"type": "string", "format": "date-time"},
+          "schema_version": {"const": "1.1"},
           "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
         }
       },

@@ -6,11 +6,11 @@ import hashlib
 import hmac
 import json
 from dataclasses import dataclass
-from typing import Literal, Mapping, Protocol
+from typing import Annotated, Literal, Mapping, Protocol
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from mate_kernel.control_plane.contracts import LifecycleCommand, ResourceRef
 
@@ -21,6 +21,15 @@ class ControlPlanePayload(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     schema_version: Literal["1.0"] = "1.0"
+
+
+class VersionedReference(BaseModel):
+    """A proposal pins an existing immutable fact, never a caller-owned scope."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    resource_id: UUID
+    version: Annotated[int, Field(gt=0)]
+    digest: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
 
 
 class UserProfilePayload(ControlPlanePayload):
@@ -73,6 +82,17 @@ class PositionGroupPayload(ControlPlanePayload):
 class DynamicRolePayload(ControlPlanePayload):
     display_name: str | None = None
     description: str | None = None
+
+
+class RoleProposalPayload(BaseModel):
+    """Versioned API proposal; persistence promotion needs current authorization."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    schema_version: Literal["1.1"] = "1.1"
+    display_name: str | None = None
+    description: str | None = None
+    permission_refs: tuple[VersionedReference, ...] = ()
+    inherited_role_refs: tuple[VersionedReference, ...] = ()
 
 
 class PermissionDefinitionPayload(ControlPlanePayload):
