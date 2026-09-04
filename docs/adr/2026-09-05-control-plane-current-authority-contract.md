@@ -69,6 +69,13 @@ Task 3 rulings; it does not imply implementation or deployed evidence.
 
 ## Compatibility and verification
 
+The bounded 3A contract/identity-adapter implementation is independently reviewed
+clean at source `9bd6002` (initial implementation `355fb29`). The final affected
+suite passed 240 tests with zero skips using disposable PostgreSQL 16.15, including
+the real employee-assignment consumer of the bound projection. Malformed
+certificate confirmations and historical-projection rejection have regression
+coverage. These results do not verify the later owner/API/provider obligations.
+
 The current Control Plane and Runtime OpenAPI references point to 1.1. Legacy
 schema and type names stay present, but are not advertised as current successful
 bootstrap output. Kernel tests exercise Digest tampering and legacy rejection;

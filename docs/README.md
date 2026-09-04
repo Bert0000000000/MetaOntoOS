@@ -18,7 +18,7 @@
 
 - [AssemblyReceipt terminal-evidence contract decision](adr/2026-09-05-assembly-receipt-terminal-evidence.md) — Runtime Task 1/2 contract correction locally verified and independently reviewed at `3259178`; deployment evidence remains pending.
 
-- [Control plane](superpowers/plans/2026-09-01-metaplatform-control-plane-v1.md) — Task 3 is decomposed into work packages 3A–3D and remains in progress; this is the same authoritative plan.
+- [Control plane](superpowers/plans/2026-09-01-metaplatform-control-plane-v1.md) — Task 3 remains in progress: 3A reviewed complete at `9bd6002` (240 affected checks passed, zero skips); 3B–3D and real-provider integration remain open.
 - [Runtime, employees and hosts](superpowers/plans/2026-09-01-metaplatform-runtime-employee-host-v1.md)
 - [Artifacts, applications and output](superpowers/plans/2026-09-01-metaplatform-artifact-application-output-v1.md)
 - [Ontology, skills and MCP](superpowers/plans/2026-09-01-metaplatform-ontology-skill-mcp-v1.md)
