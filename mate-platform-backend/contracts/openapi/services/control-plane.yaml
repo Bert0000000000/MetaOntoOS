@@ -1,0 +1,111 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MetaPlatform Control Plane V1 Contract Catalogue",
+    "version": "1.0.0",
+    "description": "Versioned interface catalogue only; this document does not claim an implemented service."
+  },
+  "paths": {
+    "/api/v1/control/bootstrap": {
+      "post": {
+        "operationId": "bootstrapUserContext",
+        "summary": "Issue a minimum audience-bound user context projection",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BootstrapRequest"}}}
+        },
+        "responses": {
+          "200": {"description": "Projection issued", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UserContextProjection"}}}},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "422": {"$ref": "#/components/responses/InvalidRequest"}
+        }
+      }
+    },
+    "/api/v1/control/resources/{resourceId}/lifecycle-commands": {
+      "post": {
+        "operationId": "submitControlPlaneLifecycleCommand",
+        "summary": "Submit a version-checked lifecycle command",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"name": "resourceId", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/LifecycleCommand"}}}
+        },
+        "responses": {
+          "202": {"description": "Command accepted for governed processing"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "409": {"$ref": "#/components/responses/Conflict"},
+          "412": {"$ref": "#/components/responses/PreconditionFailed"},
+          "422": {"$ref": "#/components/responses/InvalidRequest"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"}},
+    "responses": {
+      "Unauthorized": {"description": "Authenticated principal is required"},
+      "Forbidden": {"description": "Policy denied the requested operation"},
+      "Conflict": {"description": "Version or idempotency conflict"},
+      "PreconditionFailed": {"description": "Immutable impact report changed"},
+      "InvalidRequest": {"description": "Contract validation failed"}
+    },
+    "schemas": {
+      "BootstrapSubject": {
+        "x-metaplatform-trust-boundary": "server-derived",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "human_id", "host_instance_id", "audience", "policy_watermark"],
+        "properties": {
+          "tenant_id": {"type": "string", "minLength": 1},
+          "human_id": {"type": "string", "minLength": 1},
+          "host_instance_id": {"type": "string", "minLength": 1},
+          "audience": {"type": "string", "enum": ["codex", "claude-code", "deepseek-harness", "hermes"]},
+          "policy_watermark": {"type": "string", "minLength": 1}
+        }
+      },
+      "BootstrapRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["audience"],
+        "properties": {
+          "audience": {"type": "string", "enum": ["codex", "claude-code", "deepseek-harness", "hermes"]}
+        }
+      },
+      "UserContextProjection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "human_id", "display_name", "preferences", "audience", "expires_at", "schema_version", "digest"],
+        "properties": {
+          "tenant_id": {"type": "string"},
+          "human_id": {"type": "string"},
+          "display_name": {"type": "string"},
+          "preferences": {"type": "object", "additionalProperties": true},
+          "audience": {"type": "string", "enum": ["codex", "claude-code", "deepseek-harness", "hermes"]},
+          "expires_at": {"type": "string", "format": "date-time"},
+          "schema_version": {"const": "1.0"},
+          "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+        }
+      },
+      "LifecycleCommand": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["resource_id", "expected_version", "action"],
+        "properties": {
+          "resource_id": {"type": "string", "format": "uuid"},
+          "expected_version": {"type": "integer", "minimum": 1},
+          "action": {"type": "string", "enum": ["publish", "retire", "revoke", "archive"]},
+          "impact_digest": {"type": ["string", "null"]}
+        }
+      },
+      "ControlPlaneEvent": {
+        "oneOf": [
+          {"$ref": "https://metaplatform.example/contracts/events/control-plane.v1.schema.json"}
+        ]
+      }
+    }
+  }
+}
