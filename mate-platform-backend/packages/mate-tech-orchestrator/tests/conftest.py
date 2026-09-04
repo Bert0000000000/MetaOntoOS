@@ -10,10 +10,11 @@ from uuid import UUID, uuid4
 
 import pytest
 import sqlalchemy as sa
-from alembic import command
 from alembic.config import Config
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.engine import make_url
+
+from alembic import command
 
 BACKEND_ROOT = Path(__file__).resolve().parents[3]
 PROJECT_ROOT = BACKEND_ROOT.parent
@@ -31,6 +32,10 @@ TENANT_B = UUID("20000000-0000-0000-0000-000000000001")
 HUMAN_B = UUID("20000000-0000-0000-0000-000000000002")
 EMPLOYEE_B = UUID("20000000-0000-0000-0000-000000000003")
 DISABLED_HUMAN_A = UUID("10000000-0000-0000-0000-000000000004")
+HUMAN_A_ALT = UUID("10000000-0000-0000-0000-000000000005")
+EMPLOYEE_A_ALT = UUID("10000000-0000-0000-0000-000000000006")
+HUMAN_A_ALT_2 = UUID("10000000-0000-0000-0000-000000000007")
+EMPLOYEE_A_ALT_2 = UUID("10000000-0000-0000-0000-000000000008")
 AUTH_ISSUER = "https://auth.metaplatform.test"
 AUTH_AUDIENCE = "metaplatform-runtime"
 AUTH_KEY = b"runtime-task-2-verification-key!!"
@@ -99,6 +104,10 @@ def _seed_foundation(engine: Engine) -> None:
                     (:human_a, :tenant_a, 'human', 'runtime-human-a', true),
                     (:employee_a, :tenant_a, 'employee', 'runtime-employee-a', true),
                     (:disabled_human_a, :tenant_a, 'human', 'runtime-disabled-human-a', false),
+                    (:human_a_alt, :tenant_a, 'human', 'runtime-human-a-alt', true),
+                    (:employee_a_alt, :tenant_a, 'employee', 'runtime-employee-a-alt', true),
+                    (:human_a_alt_2, :tenant_a, 'human', 'runtime-human-a-alt-2', true),
+                    (:employee_a_alt_2, :tenant_a, 'employee', 'runtime-employee-a-alt-2', true),
                     (:human_b, :tenant_b, 'human', 'runtime-human-b', true),
                     (:employee_b, :tenant_b, 'employee', 'runtime-employee-b', true)
                 ON CONFLICT (subject_id) DO UPDATE SET is_enabled = EXCLUDED.is_enabled
@@ -109,6 +118,10 @@ def _seed_foundation(engine: Engine) -> None:
                 "human_a": HUMAN_A,
                 "employee_a": EMPLOYEE_A,
                 "disabled_human_a": DISABLED_HUMAN_A,
+                "human_a_alt": HUMAN_A_ALT,
+                "employee_a_alt": EMPLOYEE_A_ALT,
+                "human_a_alt_2": HUMAN_A_ALT_2,
+                "employee_a_alt_2": EMPLOYEE_A_ALT_2,
                 "tenant_b": TENANT_B,
                 "human_b": HUMAN_B,
                 "employee_b": EMPLOYEE_B,
@@ -319,16 +332,27 @@ def employee_authority(live_engine: Engine) -> dict[str, object]:
             policy_watermark="11",
             relationship_watermark="12",
             revocation_watermark="13",
+            granted_scopes=frozenset({"orders.read", "orders.write"}),
             idempotency_key=f"assignment-{suffix}",
+            principal=principal,
+        )
+        policy_binding = employees.bind_policy(
+            binding_key=f"policy-binding-{suffix}",
+            employee_instance_id=instance.id,
+            policy_version_digest=DIGESTS["model"],
+            allowed_scopes=frozenset({"orders.read", "reports.create"}),
+            idempotency_key=f"policy-binding-{suffix}",
             principal=principal,
         )
 
     return {
+        "employee_suffix": suffix,
         "definition": definition,
         "package": package,
         "version": version,
         "instance": instance,
         "assignment": assignment,
+        "policy_binding": policy_binding,
     }
 
 
@@ -346,10 +370,11 @@ def seeded_authority(
     version = employee_authority["version"]
     instance = employee_authority["instance"]
     assignment = employee_authority["assignment"]
+    policy_binding = employee_authority["policy_binding"]
     with live_engine.begin() as connection:
         principal = verified_principal(connection)
         suffix = uuid4().hex
-        runtime = RuntimeService(RuntimeRepository(connection))
+        runtime = RuntimeService(RuntimeRepository(connection), principal=principal)
         session = runtime.create_business_session(
             session_key=f"session-{suffix}",
             user_context_projection_digest="b" * 64,
@@ -359,6 +384,7 @@ def seeded_authority(
         item = runtime.create_work_item(
             business_session_id=session.id,
             work_item_key=f"work-{suffix}",
+            assigned_employee_instance_id=instance.id,
             scopes=frozenset({"orders.read", "orders.write", "reports.create"}),
             budget=100,
             deadline=now + timedelta(hours=2),
@@ -400,14 +426,15 @@ def seeded_authority(
             host_session_id=host.id,
             expected_epoch=0,
             ttl=timedelta(minutes=30),
-            principal=principal,
         )
     return {
+        "employee_suffix": employee_authority["employee_suffix"],
         "definition": definition,
         "package": package,
         "version": version,
         "instance": instance,
         "assignment": assignment,
+        "policy_binding": policy_binding,
         "session": session,
         "item": item,
         "run": run,

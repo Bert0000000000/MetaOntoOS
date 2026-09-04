@@ -90,6 +90,106 @@ def test_assignment_references_exact_employee_version_digest(
     assert assignment.authorization_digest == DIGESTS["authorization"]
 
 
+def test_employee_instance_and_assignment_same_key_replay_original_fact(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    from mate_platform.employee_control.repository import EmployeeControlRepository
+
+    version = seeded_authority["version"]
+    existing_instance = seeded_authority["instance"]
+    existing_assignment = seeded_authority["assignment"]
+    employee_suffix = seeded_authority["employee_suffix"]
+    with live_engine.begin() as connection:
+        principal = verified_principal(connection)
+        repository = EmployeeControlRepository(connection)
+        instance_key = f"instance-{employee_suffix}"
+        instance_a = repository.create_instance(
+            employee_id=existing_instance.employee_id,
+            employee_subject_id=EMPLOYEE_A,
+            employee_version_id=version.id,
+            employee_version_digest=version.digest,
+            idempotency_key=instance_key,
+            principal=principal,
+        )
+        instance_b = repository.create_instance(
+            employee_id=instance_a.employee_id,
+            employee_subject_id=EMPLOYEE_A,
+            employee_version_id=version.id,
+            employee_version_digest=version.digest,
+            idempotency_key=instance_key,
+            principal=principal,
+        )
+        assignment_key = f"assignment-{employee_suffix}"
+        assignment_a = repository.assign(
+            assignment_key=assignment_key,
+            employee_instance_id=existing_assignment.employee_instance_id,
+            human_subject_id=HUMAN_A,
+            authorization_digest=principal.authorization_digest,
+            policy_watermark=principal.policy_watermark,
+            relationship_watermark=principal.relationship_watermark,
+            revocation_watermark=principal.revocation_watermark,
+            granted_scopes=existing_assignment.granted_scopes,
+            idempotency_key=assignment_key,
+            principal=principal,
+        )
+        assignment_b = repository.assign(
+            assignment_key=assignment_key,
+            employee_instance_id=existing_assignment.employee_instance_id,
+            human_subject_id=HUMAN_A,
+            authorization_digest=principal.authorization_digest,
+            policy_watermark=principal.policy_watermark,
+            relationship_watermark=principal.relationship_watermark,
+            revocation_watermark=principal.revocation_watermark,
+            granted_scopes=existing_assignment.granted_scopes,
+            idempotency_key=assignment_key,
+            principal=principal,
+        )
+
+    assert instance_b.id == instance_a.id
+    assert assignment_b.id == assignment_a.id
+
+
+def test_publish_replays_only_the_original_publish_key(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    from mate_platform.employee_control.repository import (
+        EmployeeControlRepository,
+        PublishedVersionImmutable,
+    )
+
+    original = seeded_authority["version"]
+    with live_engine.begin() as connection:
+        principal = verified_principal(connection)
+        repository = EmployeeControlRepository(connection)
+        draft = repository.revise_policy(
+            published_version_id=original.id,
+            model_policy_digest="c" * 64,
+            idempotency_key=f"publish-replay-draft-{uuid4().hex}",
+            principal=principal,
+        )
+        publish_key = f"publish-replay-{uuid4().hex}"
+        published = repository.publish(
+            version_id=draft.id,
+            expected_state_version=0,
+            idempotency_key=publish_key,
+            principal=principal,
+        )
+        replay = repository.publish(
+            version_id=draft.id,
+            expected_state_version=0,
+            idempotency_key=publish_key,
+            principal=principal,
+        )
+        assert replay.digest == published.digest
+        with pytest.raises(PublishedVersionImmutable):
+            repository.publish(
+                version_id=draft.id,
+                expected_state_version=0,
+                idempotency_key=f"different-publish-{uuid4().hex}",
+                principal=principal,
+            )
+
+
 def test_database_trigger_rejects_direct_mutation_of_published_version(
     live_engine: Engine, seeded_authority: dict[str, object]
 ) -> None:

@@ -72,6 +72,7 @@ class EmployeeAssignmentRecord:
     policy_watermark: str
     relationship_watermark: str
     revocation_watermark: str
+    granted_scopes: frozenset[str]
     state: str
     state_version: int
     expires_at: datetime | None
@@ -97,6 +98,10 @@ class EmployeeAssemblyPlanRecord:
     plan_key: str
     state: str
     state_version: int
+    run_id: UUID
+    action_plan_digest: str
+    assignment_digest: str
+    resource_policy_digest: str
     employee_id: str
     employee_version_id: UUID
     employee_version_digest: str
@@ -112,6 +117,19 @@ class EmployeeAssemblyPlanRecord:
     plan_scopes: frozenset[str]
     budget: Decimal
     expires_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class EmployeePolicyBindingRecord:
+    id: UUID
+    tenant_id: UUID
+    binding_key: str
+    employee_instance_id: UUID
+    policy_version_digest: str
+    binding_digest: str
+    allowed_scopes: frozenset[str]
+    state: str
+    state_version: int
 
 
 @dataclass(frozen=True, slots=True)

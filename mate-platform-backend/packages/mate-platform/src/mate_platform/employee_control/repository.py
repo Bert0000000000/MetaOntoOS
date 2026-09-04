@@ -15,6 +15,7 @@ from mate_tech_orchestrator.repositories.sql_models import (
     EmployeeDefinitionRecord,
     EmployeeInstanceRecord,
     EmployeePackageRecord,
+    EmployeePolicyBindingRecord,
     EmployeeVersionRecord,
 )
 from mate_tech_orchestrator.repositories.sql_store import PostgreSQLAuthorityStore
@@ -30,6 +31,10 @@ class EmployeeLifecycleConflict(RuntimeError):
 
 class PublishedVersionImmutable(EmployeeLifecycleConflict):
     """A published employee version can only be superseded by a new version."""
+
+
+class EmployeeIdempotencyConflict(EmployeeLifecycleConflict):
+    """An employee mutation key was replayed with different content."""
 
 
 def _mapping(result: Any) -> Mapping[str, Any] | None:
@@ -105,9 +110,24 @@ def _assignment(row: Mapping[str, Any]) -> EmployeeAssignmentRecord:
         policy_watermark=str(row["policy_watermark"]),
         relationship_watermark=str(row["relationship_watermark"]),
         revocation_watermark=str(row["revocation_watermark"]),
+        granted_scopes=frozenset(str(value) for value in row["granted_scopes"]),
         state=str(row["state"]),
         state_version=int(row["state_version"]),
         expires_at=expires_at if isinstance(expires_at, datetime) else None,
+    )
+
+
+def _policy_binding(row: Mapping[str, Any]) -> EmployeePolicyBindingRecord:
+    return EmployeePolicyBindingRecord(
+        id=UUID(str(row["id"])),
+        tenant_id=UUID(str(row["tenant_id"])),
+        binding_key=str(row["binding_key"]),
+        employee_instance_id=UUID(str(row["employee_instance_id"])),
+        policy_version_digest=str(row["policy_version_digest"]),
+        binding_digest=str(row["binding_digest"]),
+        allowed_scopes=frozenset(str(value) for value in row["allowed_scopes"]),
+        state=str(row["state"]),
+        state_version=int(row["state_version"]),
     )
 
 
@@ -144,6 +164,13 @@ class EmployeeControlRepository(PostgreSQLAuthorityStore):
                 )
             )
             if existing is not None:
+                if (str(existing["definition_key"]), str(existing["name"])) != (
+                    definition_key,
+                    name,
+                ):
+                    raise EmployeeIdempotencyConflict(
+                        "employee definition key has different content"
+                    )
                 return _definition(existing)
             identifier = uuid4()
             digest = canonical_content_digest(
@@ -195,7 +222,8 @@ class EmployeeControlRepository(PostgreSQLAuthorityStore):
             existing = _mapping(
                 self.session.execute(
                     sa.text(
-                        "SELECT id, tenant_id, employee_definition_id, package_key, digest, state "
+                        "SELECT id, tenant_id, employee_definition_id, package_key, digest, state, "
+                        "manifest_digest, signature_ref, sbom_digest, license_id "
                         "FROM employee_packages WHERE tenant_id = :tenant_id "
                         "AND idempotency_operation = 'register' AND idempotency_key = :key"
                     ),
@@ -203,6 +231,26 @@ class EmployeeControlRepository(PostgreSQLAuthorityStore):
                 )
             )
             if existing is not None:
+                if (
+                    UUID(str(existing["employee_definition_id"])),
+                    str(existing["package_key"]),
+                    str(existing["digest"]),
+                    str(existing["manifest_digest"]),
+                    str(existing["signature_ref"]),
+                    str(existing["sbom_digest"]),
+                    str(existing["license_id"]),
+                ) != (
+                    employee_definition_id,
+                    package_key,
+                    digest,
+                    manifest_digest,
+                    signature_ref,
+                    sbom_digest,
+                    license_id,
+                ):
+                    raise EmployeeIdempotencyConflict(
+                        "employee package key has different content"
+                    )
                 return _package(existing)
             row = _mapping(
                 self.session.execute(
@@ -283,6 +331,10 @@ class EmployeeControlRepository(PostgreSQLAuthorityStore):
                 )
             )
             if existing is not None:
+                if str(existing["digest"]) != digest:
+                    raise EmployeeIdempotencyConflict(
+                        "employee version key has different content"
+                    )
                 return _version(existing)
             row = _mapping(
                 self.session.execute(
@@ -327,7 +379,7 @@ class EmployeeControlRepository(PostgreSQLAuthorityStore):
             row = _mapping(
                 self.session.execute(
                     sa.text(
-                        f"SELECT {_VERSION_COLUMNS} FROM employee_versions "
+                        f"SELECT {_VERSION_COLUMNS}, publish_idempotency_key FROM employee_versions "
                         "WHERE tenant_id = :tenant_id AND id = :id"
                     ),
                     {"tenant_id": actor.tenant_id, "id": version_id},
@@ -350,7 +402,7 @@ class EmployeeControlRepository(PostgreSQLAuthorityStore):
             current = _mapping(
                 self.session.execute(
                     sa.text(
-                        f"SELECT {_VERSION_COLUMNS} FROM employee_versions "
+                        f"SELECT {_VERSION_COLUMNS}, publish_idempotency_key FROM employee_versions "
                         "WHERE tenant_id = :tenant_id AND id = :id"
                     ),
                     {"tenant_id": actor.tenant_id, "id": version_id},
@@ -359,7 +411,10 @@ class EmployeeControlRepository(PostgreSQLAuthorityStore):
             if current is None:
                 raise EmployeeResourceNotFound("employee version is not visible")
             if current["state"] == "PUBLISHED":
-                if current["state_version"] == expected_state_version + 1:
+                if (
+                    current["state_version"] == expected_state_version + 1
+                    and current["publish_idempotency_key"] == idempotency_key
+                ):
                     return _version(current)
                 raise PublishedVersionImmutable(
                     "published employee version is immutable"
@@ -373,7 +428,7 @@ class EmployeeControlRepository(PostgreSQLAuthorityStore):
                 self.session.execute(
                     sa.text(
                         "UPDATE employee_versions SET state = 'PUBLISHED', state_version = state_version + 1, "
-                        "idempotency_operation = 'publish', idempotency_key = :idempotency_key, "
+                        "publish_idempotency_key = :idempotency_key, "
                         "updated_by = :actor WHERE tenant_id = :tenant_id AND id = :id "
                         "AND state = 'DRAFT' AND state_version = :expected "
                         f"RETURNING {_VERSION_COLUMNS}"
@@ -409,6 +464,29 @@ class EmployeeControlRepository(PostgreSQLAuthorityStore):
         if not changes or not set(changes) <= allowed:
             raise ValueError("only draft policy digest fields may be changed")
         with self.transaction(principal) as actor:
+            self.lock_idempotency(actor.tenant_id, "update-version", idempotency_key)
+            replay = _mapping(
+                self.session.execute(
+                    sa.text(
+                        f"SELECT {_VERSION_COLUMNS} FROM employee_versions "
+                        "WHERE tenant_id = :tenant_id AND idempotency_operation = 'update' "
+                        "AND idempotency_key = :key"
+                    ),
+                    {"tenant_id": actor.tenant_id, "key": idempotency_key},
+                )
+            )
+            if replay is not None:
+                if (
+                    UUID(str(replay["id"])) != version_id
+                    or int(replay["state_version"]) != expected_state_version + 1
+                    or any(
+                        str(replay[name]) != value for name, value in changes.items()
+                    )
+                ):
+                    raise EmployeeIdempotencyConflict(
+                        "employee version update key has different content"
+                    )
+                return _version(replay)
             current = _mapping(
                 self.session.execute(
                     sa.text(
@@ -491,9 +569,25 @@ class EmployeeControlRepository(PostgreSQLAuthorityStore):
             raise EmployeeLifecycleConflict(
                 "policy revision requires a published version"
             )
+        with self.transaction(principal) as actor:
+            self.lock_idempotency(
+                actor.tenant_id,
+                "employee-version-number",
+                published.employee_definition_id,
+            )
+            next_version = self.session.execute(
+                sa.text(
+                    "SELECT COALESCE(max(version_number), 0) + 1 FROM employee_versions "
+                    "WHERE tenant_id = :tenant_id AND employee_definition_id = :definition_id"
+                ),
+                {
+                    "tenant_id": actor.tenant_id,
+                    "definition_id": published.employee_definition_id,
+                },
+            ).scalar_one()  # type: ignore[attr-defined]
         return self.create_version(
             definition_id=published.employee_definition_id,
-            version_number=published.version_number + 1,
+            version_number=int(next_version),
             capabilities=published.capabilities,
             package_digest=published.package_digest,
             model_policy_digest=model_policy_digest,
@@ -536,6 +630,33 @@ class EmployeeControlRepository(PostgreSQLAuthorityStore):
                     "employee version digest is not the current published fact"
                 )
             self.lock_idempotency(actor.tenant_id, "employee-instance", idempotency_key)
+            existing = _mapping(
+                self.session.execute(
+                    sa.text(
+                        "SELECT id, tenant_id, employee_id, employee_subject_id, employee_version_id, "
+                        "employee_version_digest, state, state_version FROM employee_instances "
+                        "WHERE tenant_id = :tenant_id AND idempotency_operation = 'create' "
+                        "AND idempotency_key = :key"
+                    ),
+                    {"tenant_id": actor.tenant_id, "key": idempotency_key},
+                )
+            )
+            if existing is not None:
+                if (
+                    str(existing["employee_id"]),
+                    UUID(str(existing["employee_subject_id"])),
+                    UUID(str(existing["employee_version_id"])),
+                    str(existing["employee_version_digest"]),
+                ) != (
+                    employee_id,
+                    employee_subject_id,
+                    employee_version_id,
+                    employee_version_digest,
+                ):
+                    raise EmployeeIdempotencyConflict(
+                        "employee instance key has different content"
+                    )
+                return _instance(existing)
             identifier = uuid4()
             digest = canonical_content_digest(
                 "employee-instance",
@@ -587,10 +708,13 @@ class EmployeeControlRepository(PostgreSQLAuthorityStore):
         policy_watermark: str,
         relationship_watermark: str,
         revocation_watermark: str,
+        granted_scopes: frozenset[str],
         idempotency_key: str,
         principal: object,
         expires_at: datetime | None = None,
     ) -> EmployeeAssignmentRecord:
+        if not granted_scopes:
+            raise ValueError("assignment grants must be non-empty")
         with self.transaction(principal) as actor:
             if (
                 human_subject_id != actor.human_id
@@ -602,6 +726,47 @@ class EmployeeControlRepository(PostgreSQLAuthorityStore):
                 raise ValueError(
                     "assignment authority must match the current dual subject"
                 )
+            self.lock_idempotency(
+                actor.tenant_id, "employee-assignment", idempotency_key
+            )
+            existing = _mapping(
+                self.session.execute(
+                    sa.text(
+                        "SELECT id, tenant_id, assignment_key, employee_instance_id, human_subject_id, "
+                        "digest, authorization_digest, policy_watermark, relationship_watermark, "
+                        "revocation_watermark, granted_scopes, state, state_version, expires_at "
+                        "FROM employee_assignments WHERE tenant_id = :tenant_id "
+                        "AND idempotency_operation = 'create' AND idempotency_key = :key"
+                    ),
+                    {"tenant_id": actor.tenant_id, "key": idempotency_key},
+                )
+            )
+            if existing is not None:
+                if (
+                    str(existing["assignment_key"]),
+                    UUID(str(existing["employee_instance_id"])),
+                    UUID(str(existing["human_subject_id"])),
+                    str(existing["authorization_digest"]),
+                    str(existing["policy_watermark"]),
+                    str(existing["relationship_watermark"]),
+                    str(existing["revocation_watermark"]),
+                    frozenset(str(value) for value in existing["granted_scopes"]),
+                    existing.get("expires_at"),
+                ) != (
+                    assignment_key,
+                    employee_instance_id,
+                    human_subject_id,
+                    authorization_digest,
+                    policy_watermark,
+                    relationship_watermark,
+                    revocation_watermark,
+                    granted_scopes,
+                    expires_at,
+                ):
+                    raise EmployeeIdempotencyConflict(
+                        "employee assignment key has different content"
+                    )
+                return _assignment(existing)
             identifier = uuid4()
             digest = canonical_content_digest(
                 "employee-assignment",
@@ -615,6 +780,7 @@ class EmployeeControlRepository(PostgreSQLAuthorityStore):
                     "policy_watermark": policy_watermark,
                     "relationship_watermark": relationship_watermark,
                     "revocation_watermark": revocation_watermark,
+                    "granted_scopes": sorted(granted_scopes),
                     "expires_at": expires_at,
                 },
             )
@@ -624,14 +790,15 @@ class EmployeeControlRepository(PostgreSQLAuthorityStore):
                         "INSERT INTO employee_assignments "
                         "(id, tenant_id, natural_key, assignment_key, employee_instance_id, human_subject_id, "
                         "digest, authorization_digest, policy_watermark, relationship_watermark, "
-                        "revocation_watermark, state, state_version, expires_at, idempotency_operation, "
+                        "revocation_watermark, granted_scopes, state, state_version, expires_at, idempotency_operation, "
                         "idempotency_key, fact_digest, created_by, updated_by) VALUES "
                         "(:id, :tenant_id, :natural_key, :assignment_key, :instance_id, :human_id, :digest, "
                         ":authorization_digest, :policy_watermark, :relationship_watermark, :revocation_watermark, "
+                        "CAST(:granted_scopes AS jsonb), "
                         "'ACTIVE', 0, :expires_at, 'create', :idempotency_key, :digest, :actor, :actor) "
                         "RETURNING id, tenant_id, assignment_key, employee_instance_id, human_subject_id, "
                         "digest, authorization_digest, policy_watermark, relationship_watermark, "
-                        "revocation_watermark, state, state_version, expires_at"
+                        "revocation_watermark, granted_scopes, state, state_version, expires_at"
                     ),
                     {
                         "id": identifier,
@@ -645,6 +812,7 @@ class EmployeeControlRepository(PostgreSQLAuthorityStore):
                         "policy_watermark": policy_watermark,
                         "relationship_watermark": relationship_watermark,
                         "revocation_watermark": revocation_watermark,
+                        "granted_scopes": json.dumps(sorted(granted_scopes)),
                         "expires_at": expires_at,
                         "idempotency_key": idempotency_key,
                         "actor": actor.human_id,
@@ -664,7 +832,7 @@ class EmployeeControlRepository(PostgreSQLAuthorityStore):
                     sa.text(
                         "SELECT id, tenant_id, assignment_key, employee_instance_id, human_subject_id, "
                         "digest, authorization_digest, policy_watermark, relationship_watermark, "
-                        "revocation_watermark, state, state_version, expires_at "
+                        "revocation_watermark, granted_scopes, state, state_version, expires_at "
                         "FROM employee_assignments WHERE tenant_id = :tenant_id AND id = :id"
                     ),
                     {"tenant_id": actor.tenant_id, "id": assignment_id},
@@ -674,9 +842,114 @@ class EmployeeControlRepository(PostgreSQLAuthorityStore):
                 raise EmployeeResourceNotFound("employee assignment is not visible")
             return _assignment(row)
 
+    def bind_policy(
+        self,
+        *,
+        binding_key: str,
+        employee_instance_id: UUID,
+        policy_version_digest: str,
+        allowed_scopes: frozenset[str],
+        idempotency_key: str,
+        principal: object,
+    ) -> EmployeePolicyBindingRecord:
+        if not allowed_scopes:
+            raise ValueError("policy binding scopes must be non-empty")
+        with self.transaction(principal) as actor:
+            owned_instance = _mapping(
+                self.session.execute(
+                    sa.text(
+                        "SELECT id FROM employee_instances WHERE tenant_id = :tenant_id "
+                        "AND id = :instance_id AND employee_subject_id = :employee_id "
+                        "AND state = 'ACTIVE'"
+                    ),
+                    {
+                        "tenant_id": actor.tenant_id,
+                        "instance_id": employee_instance_id,
+                        "employee_id": actor.employee_id,
+                    },
+                )
+            )
+            if owned_instance is None:
+                raise EmployeeResourceNotFound(
+                    "policy binding employee instance is not owned by the current subject"
+                )
+            self.lock_idempotency(
+                actor.tenant_id, "employee-policy-binding", idempotency_key
+            )
+            existing = _mapping(
+                self.session.execute(
+                    sa.text(
+                        "SELECT id, tenant_id, binding_key, employee_instance_id, policy_version_digest, "
+                        "binding_digest, allowed_scopes, state, state_version FROM employee_policy_bindings "
+                        "WHERE tenant_id = :tenant_id AND idempotency_operation = 'bind' AND idempotency_key = :key"
+                    ),
+                    {"tenant_id": actor.tenant_id, "key": idempotency_key},
+                )
+            )
+            if existing is not None:
+                if (
+                    str(existing["binding_key"]),
+                    UUID(str(existing["employee_instance_id"])),
+                    str(existing["policy_version_digest"]),
+                    frozenset(str(value) for value in existing["allowed_scopes"]),
+                ) != (
+                    binding_key,
+                    employee_instance_id,
+                    policy_version_digest,
+                    allowed_scopes,
+                ):
+                    raise EmployeeIdempotencyConflict(
+                        "employee policy binding key has different content"
+                    )
+                return _policy_binding(existing)
+            identifier = uuid4()
+            digest = canonical_content_digest(
+                "employee-policy-binding",
+                "1.0",
+                {
+                    "id": str(identifier),
+                    "binding_key": binding_key,
+                    "employee_instance_id": str(employee_instance_id),
+                    "policy_version_digest": policy_version_digest,
+                    "allowed_scopes": sorted(allowed_scopes),
+                },
+            )
+            row = _mapping(
+                self.session.execute(
+                    sa.text(
+                        "INSERT INTO employee_policy_bindings "
+                        "(id, tenant_id, natural_key, binding_key, employee_instance_id, policy_version_digest, "
+                        "binding_digest, allowed_scopes, state, state_version, idempotency_operation, "
+                        "idempotency_key, fact_digest, created_by, updated_by) VALUES "
+                        "(:id, :tenant_id, :natural_key, :binding_key, :instance_id, :policy_digest, "
+                        ":digest, CAST(:scopes AS jsonb), 'ACTIVE', 0, 'bind', :key, :digest, :actor, :actor) "
+                        "RETURNING id, tenant_id, binding_key, employee_instance_id, policy_version_digest, "
+                        "binding_digest, allowed_scopes, state, state_version"
+                    ),
+                    {
+                        "id": identifier,
+                        "tenant_id": actor.tenant_id,
+                        "natural_key": binding_key,
+                        "binding_key": binding_key,
+                        "instance_id": employee_instance_id,
+                        "policy_digest": policy_version_digest,
+                        "digest": digest,
+                        "scopes": json.dumps(sorted(allowed_scopes)),
+                        "key": idempotency_key,
+                        "actor": actor.human_id,
+                    },
+                )
+            )
+            if row is None:
+                raise EmployeeResourceNotFound(
+                    "employee policy binding was not persisted"
+                )
+            return _policy_binding(row)
+
 
 __all__ = [
     "EmployeeControlRepository",
+    "EmployeeIdempotencyConflict",
     "EmployeeLifecycleConflict",
     "EmployeeResourceNotFound",
     "PublishedVersionImmutable",

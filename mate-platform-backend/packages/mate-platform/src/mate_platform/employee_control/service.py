@@ -42,3 +42,6 @@ class EmployeeControlService:
 
     def get_assignment(self, assignment_id: object, principal: object) -> object:
         return self._repository.get_assignment(assignment_id, principal)  # type: ignore[arg-type]
+
+    def bind_policy(self, **values: object) -> object:
+        return self._repository.bind_policy(**values)  # type: ignore[arg-type]

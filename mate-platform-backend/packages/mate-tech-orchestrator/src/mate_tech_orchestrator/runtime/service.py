@@ -2,26 +2,167 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+from typing import Any, cast
+from uuid import UUID
+
+from mate_kernel.runtime.contracts import (
+    AssemblyReceipt,
+    DelegationRequest,
+    DualSubject,
+    EmployeeAssemblyPlan,
+    EmployeeRun,
+    EphemeralEmployeeInstance,
+    HostCapabilityContract,
+    LeaseToken,
+    RunCheckpoint,
+    RuntimeCommand,
+    SubRun,
+)
+
+from mate_tech_orchestrator.employees.assembly import EmployeeAssemblyService
+from mate_tech_orchestrator.repositories.sql_store import (
+    RuntimeRepositoryAuthorityError,
+    require_verified_principal,
+)
+
 from .repository import RuntimeRepository
 
 
 class RuntimeService:
-    def __init__(self, repository: RuntimeRepository) -> None:
+    """Concrete RuntimeAuthority bound to one server-verified dual subject."""
+
+    def __init__(
+        self,
+        repository: RuntimeRepository,
+        *,
+        principal: object,
+        assembly: EmployeeAssemblyService | None = None,
+    ) -> None:
         if not isinstance(repository, RuntimeRepository):
             raise TypeError("RuntimeService requires the PostgreSQL Runtime repository")
         self._repository = repository
+        self._principal = require_verified_principal(principal)
+        self._assembly = assembly
+
+    def _owned_values(self, values: dict[str, object]) -> dict[str, Any]:
+        supplied = values.pop("principal", self._principal)
+        if supplied is not self._principal:
+            raise RuntimeRepositoryAuthorityError(
+                "RuntimeService operations use their bound verified principal"
+            )
+        values["principal"] = self._principal
+        return cast(dict[str, Any], values)
+
+    def _assert_contract(self, principal: DualSubject) -> None:
+        if principal != self._principal.as_contract():
+            raise RuntimeRepositoryAuthorityError(
+                "RuntimeAuthority subject differs from its server-verified principal"
+            )
 
     def create_business_session(self, **values: object) -> object:
-        return self._repository.create_business_session(**values)  # type: ignore[arg-type]
+        return self._repository.create_business_session(  # type: ignore[arg-type]
+            **self._owned_values(values)
+        )
 
     def create_work_item(self, **values: object) -> object:
-        return self._repository.create_work_item(**values)  # type: ignore[arg-type]
+        return self._repository.create_work_item(  # type: ignore[arg-type]
+            **self._owned_values(values)
+        )
 
     def create_run(self, **values: object) -> object:
-        return self._repository.create_run(**values)  # type: ignore[arg-type]
+        return self._repository.create_run(  # type: ignore[arg-type]
+            **self._owned_values(values)
+        )
 
     def open_host_session(self, **values: object) -> object:
-        return self._repository.open_host_session(**values)  # type: ignore[arg-type]
+        return self._repository.open_host_session(  # type: ignore[arg-type]
+            **self._owned_values(values)
+        )
 
-    def acquire_lease(self, **values: object) -> object:
-        return self._repository.acquire_lease(**values)  # type: ignore[arg-type]
+    def revoke_host_session(self, **values: object) -> object:
+        return self._repository.revoke_host_session(  # type: ignore[arg-type]
+            **self._owned_values(values)
+        )
+
+    def transition_run(
+        self,
+        run_id: UUID,
+        expected_state_version: int,
+        command: RuntimeCommand,
+        principal: DualSubject,
+    ) -> EmployeeRun:
+        self._assert_contract(principal)
+        return self._repository.transition_run(
+            run_id, expected_state_version, command, self._principal
+        )
+
+    def acquire_lease(
+        self,
+        run_id: UUID,
+        host_session_id: UUID,
+        expected_epoch: int,
+        ttl: timedelta,
+    ) -> LeaseToken:
+        return self._repository.acquire_lease(
+            run_id, host_session_id, expected_epoch, ttl, self._principal
+        )
+
+    def assert_current_lease(self, token: LeaseToken) -> None:
+        self._repository.assert_current_lease(token, self._principal)
+
+    def create_subrun(
+        self,
+        parent: EmployeeRun,
+        request: DelegationRequest,
+        principal: DualSubject,
+    ) -> SubRun:
+        self._assert_contract(principal)
+        return self._repository.create_subrun(parent, request, self._principal)
+
+    def assemble_employee(
+        self,
+        plan: EmployeeAssemblyPlan,
+        run: EmployeeRun,
+        principal: DualSubject,
+    ) -> tuple[EphemeralEmployeeInstance, AssemblyReceipt]:
+        self._assert_contract(principal)
+        if self._assembly is None:
+            raise RuntimeError("RuntimeService assembly authority is not configured")
+        return self._assembly.assemble(
+            plan_id=plan.id,
+            run_id=run.id,
+            idempotency_key=f"authority:{run.id}:{plan.id}",
+            principal=self._principal,
+        )
+
+    def put_checkpoint(
+        self,
+        checkpoint: RunCheckpoint,
+        *,
+        lease: LeaseToken,
+        idempotency_key: str,
+    ) -> RunCheckpoint:
+        return self._repository.put_checkpoint(
+            checkpoint,
+            lease=lease,
+            idempotency_key=idempotency_key,
+            principal=self._principal,
+        )
+
+    def put_host_capability_contract(
+        self,
+        contract: HostCapabilityContract,
+        *,
+        contract_digest: str,
+        idempotency_key: str,
+    ) -> str:
+        return self._repository.put_host_capability_contract(
+            contract,
+            contract_digest=contract_digest,
+            idempotency_key=idempotency_key,
+            principal=self._principal,
+        )
+
+
+__all__ = ["RuntimeService"]

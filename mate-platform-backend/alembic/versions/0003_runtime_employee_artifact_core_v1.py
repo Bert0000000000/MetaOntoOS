@@ -8,8 +8,9 @@ Owner: STORY-1.2-01
 from __future__ import annotations
 
 import sqlalchemy as sa
-from alembic import op
 from sqlalchemy.dialects import postgresql
+
+from alembic import op
 
 revision = "0003_runtime_employee_artifact_core_v1"
 down_revision = "0002_control_plane_v1"
@@ -56,6 +57,7 @@ IMMUTABLE_TABLES = (
     "approval_records",
     "decision_records",
     "execution_receipts",
+    "employee_assembly_plans",
     "assembly_receipts",
     "host_capability_contracts",
     "runtime_outbox",
@@ -212,6 +214,7 @@ def _create_authority_tables() -> None:
         sa.Column("version_number", sa.Integer(), nullable=False),
         sa.Column("state", sa.Text(), nullable=False),
         sa.Column("state_version", sa.Integer(), nullable=False, server_default="0"),
+        sa.Column("publish_idempotency_key", sa.Text(), nullable=True),
         _digest("digest"),
         _digest("package_digest"),
         _json("capabilities", default="'[]'::jsonb"),
@@ -304,6 +307,7 @@ def _create_authority_tables() -> None:
         sa.Column("policy_watermark", sa.Text(), nullable=False),
         sa.Column("relationship_watermark", sa.Text(), nullable=False),
         sa.Column("revocation_watermark", sa.Text(), nullable=False),
+        _json("granted_scopes", default="'[]'::jsonb"),
         sa.Column("state", sa.Text(), nullable=False),
         sa.Column("state_version", sa.Integer(), nullable=False, server_default="0"),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=True),
@@ -331,6 +335,10 @@ def _create_authority_tables() -> None:
             "state IN ('ACTIVE', 'SUSPENDED', 'REVOKED', 'EXPIRED')",
             name="employee_assignments_state_valid",
         ),
+        sa.CheckConstraint(
+            "jsonb_typeof(granted_scopes) = 'array' AND jsonb_array_length(granted_scopes) > 0",
+            name="employee_assignments_granted_scopes_non_empty",
+        ),
     )
     _create_table(
         "employee_teams",
@@ -350,6 +358,8 @@ def _create_authority_tables() -> None:
         sa.Column("binding_key", sa.Text(), nullable=False),
         _uuid("employee_instance_id"),
         _digest("policy_version_digest"),
+        _digest("binding_digest"),
+        _json("allowed_scopes", default="'[]'::jsonb"),
         sa.Column("state", sa.Text(), nullable=False),
         sa.Column("state_version", sa.Integer(), nullable=False, server_default="0"),
         sa.ForeignKeyConstraint(
@@ -360,6 +370,28 @@ def _create_authority_tables() -> None:
         sa.UniqueConstraint(
             "tenant_id", "binding_key", name="employee_policy_bindings_key_uq"
         ),
+        sa.UniqueConstraint(
+            "tenant_id", "binding_digest", name="employee_policy_bindings_digest_uq"
+        ),
+        sa.CheckConstraint(
+            "binding_digest = fact_digest",
+            name="employee_policy_bindings_fact_digest_match",
+        ),
+        sa.CheckConstraint(
+            "state IN ('ACTIVE', 'REVOKED', 'EXPIRED')",
+            name="employee_policy_bindings_state_valid",
+        ),
+        sa.CheckConstraint(
+            "jsonb_typeof(allowed_scopes) = 'array' AND jsonb_array_length(allowed_scopes) > 0",
+            name="employee_policy_bindings_allowed_scopes_non_empty",
+        ),
+    )
+    op.create_index(
+        "employee_policy_bindings_one_active_uq",
+        "employee_policy_bindings",
+        ["tenant_id", "employee_instance_id"],
+        unique=True,
+        postgresql_where=sa.text("state = 'ACTIVE'"),
     )
 
     _create_table(
@@ -535,6 +567,12 @@ def _create_authority_tables() -> None:
     _create_table(
         "host_sessions",
         _uuid("business_session_id"),
+        _uuid("human_subject_id"),
+        _uuid("employee_subject_id"),
+        _digest("authorization_digest"),
+        sa.Column("policy_watermark", sa.Text(), nullable=False),
+        sa.Column("relationship_watermark", sa.Text(), nullable=False),
+        sa.Column("revocation_watermark", sa.Text(), nullable=False),
         sa.Column("host_session_key", sa.Text(), nullable=False),
         sa.Column("host", sa.Text(), nullable=False),
         sa.Column("host_version", sa.Text(), nullable=False),
@@ -544,9 +582,18 @@ def _create_authority_tables() -> None:
         sa.Column("opened_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("revoked_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("revoke_idempotency_key", sa.Text(), nullable=True),
         sa.ForeignKeyConstraint(
             ["tenant_id", "business_session_id"],
             ["business_sessions.tenant_id", "business_sessions.id"],
+            ondelete="RESTRICT",
+        ),
+        sa.ForeignKeyConstraint(
+            ["human_subject_id"], ["platform_subjects.subject_id"], ondelete="RESTRICT"
+        ),
+        sa.ForeignKeyConstraint(
+            ["employee_subject_id"],
+            ["platform_subjects.subject_id"],
             ondelete="RESTRICT",
         ),
         sa.UniqueConstraint(
@@ -820,6 +867,7 @@ def _create_authority_tables() -> None:
         _digest("action_plan_digest"),
         _digest("approval_digest", nullable=True),
         _digest("execution_receipt_digest", nullable=True),
+        _digest("executor_outcome_digest"),
         sa.Column("lease_epoch", sa.BigInteger(), nullable=False),
         sa.Column("state", sa.Text(), nullable=False),
         sa.Column("state_version", sa.Integer(), nullable=False, server_default="0"),
@@ -858,6 +906,10 @@ def _create_authority_tables() -> None:
 
     _create_table(
         "employee_assembly_plans",
+        _uuid("run_id"),
+        _digest("action_plan_digest"),
+        _digest("assignment_digest"),
+        _digest("resource_policy_digest"),
         sa.Column("plan_key", sa.Text(), nullable=False),
         sa.Column("state", sa.Text(), nullable=False),
         sa.Column("state_version", sa.Integer(), nullable=False, server_default="0"),
@@ -876,6 +928,29 @@ def _create_authority_tables() -> None:
         _json("plan_scopes", default="'[]'::jsonb"),
         sa.Column("budget", sa.Numeric(20, 6), nullable=False),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
+        sa.ForeignKeyConstraint(
+            ["tenant_id", "run_id"],
+            ["employee_runs.tenant_id", "employee_runs.id"],
+            ondelete="RESTRICT",
+        ),
+        sa.ForeignKeyConstraint(
+            ["tenant_id", "action_plan_digest"],
+            ["action_plans.tenant_id", "action_plans.digest"],
+            ondelete="RESTRICT",
+        ),
+        sa.ForeignKeyConstraint(
+            ["tenant_id", "assignment_digest"],
+            ["employee_assignments.tenant_id", "employee_assignments.digest"],
+            ondelete="RESTRICT",
+        ),
+        sa.ForeignKeyConstraint(
+            ["tenant_id", "resource_policy_digest"],
+            [
+                "employee_policy_bindings.tenant_id",
+                "employee_policy_bindings.binding_digest",
+            ],
+            ondelete="RESTRICT",
+        ),
         sa.ForeignKeyConstraint(
             ["tenant_id", "employee_version_id", "employee_version_digest"],
             [
@@ -1373,6 +1448,8 @@ def _install_security() -> None:
                   AND session.state = 'OPEN'
                   AND work.state IN ('OPEN', 'IN_PROGRESS')
                   AND work.scopes @> NEW.scopes
+                  AND version.capabilities @> NEW.scopes
+                  AND work.assigned_employee_instance_id = NEW.employee_instance_id
                   AND work.budget >= NEW.budget
                   AND work.deadline >= NEW.deadline
                   AND instance.employee_subject_id = NEW.employee_subject_id
@@ -1406,23 +1483,263 @@ def _install_security() -> None:
         BEGIN
             IF NOT EXISTS (
                 SELECT 1
-                FROM public.employee_versions AS version
+                FROM public.employee_runs AS run
+                JOIN public.employee_versions AS version
+                  ON version.tenant_id = run.tenant_id
+                 AND version.id = NEW.employee_version_id
+                 AND version.digest = NEW.employee_version_digest
+                JOIN public.employee_assignments AS assignment
+                  ON assignment.tenant_id = run.tenant_id
+                 AND assignment.digest = NEW.assignment_digest
+                 AND assignment.id = run.assignment_id
+                JOIN public.employee_policy_bindings AS binding
+                  ON binding.tenant_id = run.tenant_id
+                 AND binding.employee_instance_id = run.employee_instance_id
+                 AND binding.binding_digest = NEW.resource_policy_digest
+                JOIN public.action_plans AS action
+                  ON action.tenant_id = run.tenant_id
+                 AND action.digest = NEW.action_plan_digest
                 JOIN public.approval_records AS approval
-                  ON approval.tenant_id = version.tenant_id
+                  ON approval.tenant_id = run.tenant_id
                  AND approval.digest = NEW.approval_digest
-                WHERE version.tenant_id = NEW.tenant_id
-                  AND version.id = NEW.employee_version_id
-                  AND version.digest = NEW.employee_version_digest
+                 AND approval.action_plan_digest = action.digest
+                WHERE run.tenant_id = NEW.tenant_id
+                  AND run.id = NEW.run_id
+                  AND run.employee_version_id = version.id
+                  AND run.employee_version_digest = version.digest
+                  AND run.assignment_digest = assignment.digest
+                  AND run.human_subject_id = public.runtime_current_principal()
+                  AND run.authorization_digest = NEW.authorization_digest
                   AND version.state = 'PUBLISHED'
                   AND version.capability_catalog_digest = NEW.capability_catalog_digest
                   AND version.model_policy_digest = NEW.model_policy_digest
                   AND version.memory_policy_digest = NEW.memory_policy_digest
+                  AND version.capabilities = NEW.employee_capabilities
+                  AND assignment.state = 'ACTIVE'
+                  AND (assignment.expires_at IS NULL
+                       OR assignment.expires_at > timezone('utc', now()))
+                  AND assignment.granted_scopes = NEW.human_grants
+                  AND binding.state = 'ACTIVE'
+                  AND binding.policy_version_digest = run.model_policy_digest
+                  AND binding.allowed_scopes = NEW.resource_policy_scopes
+                  AND action.run_id = run.id
+                  AND action.action_version_digest = run.employee_version_digest
+                  AND action.evidence_digest = run.ontology_digest
+                  AND action.data_snapshot_digest = run.configuration_digest
+                  AND approval.parameter_digest = action.parameter_digest
+                  AND approval.evidence_digest = action.evidence_digest
+                  AND approval.data_snapshot_digest = action.data_snapshot_digest
+                  AND approval.policy_version_digest = run.model_policy_digest
                   AND approval.approved_by = public.runtime_current_principal()
                   AND approval.allowed_uses > 0
                   AND approval.expires_at > timezone('utc', now())
                   AND NEW.expires_at <= approval.expires_at
+                  AND action.expires_at >= NEW.expires_at
+                  AND action.parameters->>'operation' = 'assemble-employee'
+                  AND action.parameters->>'plan_key' = NEW.plan_key
+                  AND action.parameters->>'state' = NEW.state
+                  AND (action.parameters->>'run_id')::uuid = NEW.run_id
+                  AND action.parameters->>'employee_id' = NEW.employee_id
+                  AND (action.parameters->>'employee_version_id')::uuid = NEW.employee_version_id
+                  AND action.parameters->>'employee_version_digest' = NEW.employee_version_digest
+                  AND action.parameters->>'capability_catalog_digest' = NEW.capability_catalog_digest
+                  AND action.parameters->>'knowledge_snapshot_digest' = NEW.knowledge_snapshot_digest
+                  AND action.parameters->>'model_policy_digest' = NEW.model_policy_digest
+                  AND action.parameters->>'memory_policy_digest' = NEW.memory_policy_digest
+                  AND action.parameters->>'authorization_digest' = NEW.authorization_digest
+                  AND action.parameters->>'policy_watermark' = run.policy_watermark
+                  AND action.parameters->>'relationship_watermark' = run.relationship_watermark
+                  AND action.parameters->>'revocation_watermark' = run.revocation_watermark
+                  AND action.parameters->>'assignment_digest' = NEW.assignment_digest
+                  AND action.parameters->>'resource_policy_digest' = NEW.resource_policy_digest
+                  AND action.parameters->'human_grants' = NEW.human_grants
+                  AND action.parameters->'employee_capabilities' = NEW.employee_capabilities
+                  AND action.parameters->'resource_policy_scopes' = NEW.resource_policy_scopes
+                  AND action.parameters->'plan_scopes' = NEW.plan_scopes
+                  AND action.parameters->'run_scopes' = run.scopes
+                  AND (action.parameters->>'budget')::numeric = NEW.budget
+                  AND (action.parameters->>'run_deadline')::timestamptz = run.deadline
+                  AND (action.parameters->>'expires_at')::timestamptz = NEW.expires_at
             ) THEN
                 RAISE EXCEPTION 'EmployeeAssemblyPlan requires current immutable version and approval dependencies';
+            END IF;
+            RETURN NEW;
+        END;
+        $$ LANGUAGE plpgsql SECURITY DEFINER
+        SET search_path = pg_catalog, public;
+        """
+    )
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION public.validate_approval_dependencies()
+        RETURNS trigger AS $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM public.action_plans AS action
+                JOIN public.employee_runs AS run
+                  ON run.tenant_id = action.tenant_id AND run.id = action.run_id
+                WHERE action.tenant_id = NEW.tenant_id
+                  AND action.digest = NEW.action_plan_digest
+                  AND action.parameter_digest = NEW.parameter_digest
+                  AND action.evidence_digest = NEW.evidence_digest
+                  AND action.data_snapshot_digest = NEW.data_snapshot_digest
+                  AND run.model_policy_digest = NEW.policy_version_digest
+                  AND run.human_subject_id = NEW.approved_by
+                  AND action.expires_at >= NEW.expires_at
+                  AND NEW.expires_at > timezone('utc', now())
+            ) THEN
+                RAISE EXCEPTION 'Approval dependencies must exactly match its ActionPlan and Run';
+            END IF;
+            RETURN NEW;
+        END;
+        $$ LANGUAGE plpgsql SECURITY DEFINER
+        SET search_path = pg_catalog, public;
+        """
+    )
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION public.validate_host_session_authority()
+        RETURNS trigger AS $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM public.business_sessions AS session
+                JOIN public.employee_instances AS instance
+                  ON instance.tenant_id = session.tenant_id
+                 AND instance.employee_subject_id = NEW.employee_subject_id
+                 AND instance.state = 'ACTIVE'
+                JOIN public.employee_assignments AS assignment
+                  ON assignment.tenant_id = instance.tenant_id
+                 AND assignment.employee_instance_id = instance.id
+                 AND assignment.human_subject_id = NEW.human_subject_id
+                 AND assignment.state = 'ACTIVE'
+                WHERE session.tenant_id = NEW.tenant_id
+                  AND session.id = NEW.business_session_id
+                  AND session.state = 'OPEN'
+                  AND session.created_by_human_id = NEW.human_subject_id
+                  AND session.authorization_digest = NEW.authorization_digest
+                  AND session.policy_watermark = NEW.policy_watermark
+                  AND session.relationship_watermark = NEW.relationship_watermark
+                  AND session.revocation_watermark = NEW.revocation_watermark
+                  AND assignment.authorization_digest = NEW.authorization_digest
+                  AND assignment.policy_watermark = NEW.policy_watermark
+                  AND assignment.relationship_watermark = NEW.relationship_watermark
+                  AND assignment.revocation_watermark = NEW.revocation_watermark
+                  AND (assignment.expires_at IS NULL
+                       OR assignment.expires_at > timezone('utc', now()))
+            ) THEN
+                RAISE EXCEPTION 'HostSession authority must match its owning BusinessSession and assignment';
+            END IF;
+            RETURN NEW;
+        END;
+        $$ LANGUAGE plpgsql SECURITY DEFINER
+        SET search_path = pg_catalog, public;
+        """
+    )
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION public.validate_execution_lease_authority()
+        RETURNS trigger AS $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM public.employee_runs AS run
+                JOIN public.host_sessions AS host
+                  ON host.tenant_id = run.tenant_id
+                 AND host.id = NEW.host_session_id
+                 AND host.business_session_id = run.business_session_id
+                WHERE run.tenant_id = NEW.tenant_id
+                  AND run.id = NEW.run_id
+                  AND run.human_subject_id = host.human_subject_id
+                  AND run.employee_subject_id = host.employee_subject_id
+                  AND run.authorization_digest = host.authorization_digest
+                  AND run.policy_watermark = host.policy_watermark
+                  AND run.relationship_watermark = host.relationship_watermark
+                  AND run.revocation_watermark = host.revocation_watermark
+                  AND NEW.created_by = run.human_subject_id
+                  AND host.state = 'ACTIVE' AND host.revoked_at IS NULL
+                  AND host.expires_at > timezone('utc', now())
+            ) THEN
+                RAISE EXCEPTION 'ExecutionLease authority must match its Run and HostSession';
+            END IF;
+            RETURN NEW;
+        END;
+        $$ LANGUAGE plpgsql SECURITY DEFINER
+        SET search_path = pg_catalog, public;
+        """
+    )
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION public.validate_execution_receipt_authority()
+        RETURNS trigger AS $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM public.side_effect_ledger AS ledger
+                JOIN public.employee_runs AS run
+                  ON run.tenant_id = ledger.tenant_id AND run.id = ledger.run_id
+                JOIN public.execution_leases AS lease
+                  ON lease.tenant_id = run.tenant_id
+                 AND lease.run_id = run.id AND lease.epoch = ledger.lease_epoch
+                WHERE ledger.tenant_id = NEW.tenant_id
+                  AND ledger.action_plan_digest = NEW.action_plan_digest
+                  AND ledger.approval_digest = NEW.approval_digest
+                  AND ledger.idempotency_key = NEW.idempotency_key
+                  AND ledger.state = 'PENDING'
+                  AND ledger.execution_receipt_digest IS NULL
+                  AND run.lease_epoch = ledger.lease_epoch
+                  AND run.human_subject_id = NEW.created_by
+                  AND lease.revoked_at IS NULL
+                  AND lease.expires_at > timezone('utc', now())
+            ) THEN
+                RAISE EXCEPTION 'ExecutionReceipt requires a pending fenced side effect transition';
+            END IF;
+            RETURN NEW;
+        END;
+        $$ LANGUAGE plpgsql SECURITY DEFINER
+        SET search_path = pg_catalog, public;
+        """
+    )
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION public.validate_side_effect_ledger()
+        RETURNS trigger AS $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM public.employee_runs AS run
+                JOIN public.execution_leases AS lease
+                  ON lease.tenant_id = run.tenant_id
+                 AND lease.run_id = run.id AND lease.epoch = NEW.lease_epoch
+                JOIN public.action_plans AS action
+                  ON action.tenant_id = run.tenant_id
+                 AND action.run_id = run.id AND action.digest = NEW.action_plan_digest
+                JOIN public.approval_records AS approval
+                  ON approval.tenant_id = run.tenant_id
+                 AND approval.digest = NEW.approval_digest
+                 AND approval.action_plan_digest = action.digest
+                 AND approval.parameter_digest = action.parameter_digest
+                 AND approval.evidence_digest = action.evidence_digest
+                 AND approval.data_snapshot_digest = action.data_snapshot_digest
+                 AND approval.policy_version_digest = run.model_policy_digest
+                LEFT JOIN public.execution_receipts AS receipt
+                  ON receipt.tenant_id = run.tenant_id
+                 AND receipt.digest = NEW.execution_receipt_digest
+                WHERE run.tenant_id = NEW.tenant_id
+                  AND run.id = NEW.run_id
+                  AND run.lease_epoch = NEW.lease_epoch
+                  AND run.human_subject_id = NEW.created_by
+                  AND lease.revoked_at IS NULL
+                  AND lease.expires_at > timezone('utc', now())
+                  AND approval.approved_by = run.human_subject_id
+                  AND approval.expires_at > timezone('utc', now())
+                  AND action.expires_at > timezone('utc', now())
+                  AND (
+                    (NEW.state = 'PENDING' AND NEW.execution_receipt_digest IS NULL)
+                    OR
+                    (NEW.state <> 'PENDING'
+                     AND receipt.action_plan_digest = action.digest
+                     AND receipt.approval_digest = approval.digest
+                     AND receipt.status = NEW.state)
+                  )
+            ) THEN
+                RAISE EXCEPTION 'side effect transition requires a current Lease and exact action/approval/receipt';
             END IF;
             RETURN NEW;
         END;
@@ -1439,13 +1756,17 @@ def _install_security() -> None:
             SELECT * INTO parent_row FROM public.employee_runs
             WHERE tenant_id = NEW.tenant_id AND id = NEW.parent_run_id;
             IF NOT FOUND
+               OR parent_row.human_subject_id <> public.runtime_current_principal()
+               OR parent_row.state IN ('FAILED', 'SUCCEEDED', 'CANCELLED')
+               OR parent_row.deadline <= timezone('utc', now())
                OR NEW.root_run_id <> COALESCE(parent_row.root_run_id, parent_row.id)
                OR NOT parent_row.scopes @> NEW.scopes
                OR NEW.budget > parent_row.budget
                OR NEW.deadline > parent_row.deadline
                OR NEW.delegation_depth <> parent_row.delegation_depth + 1
                OR NEW.delegation_depth > parent_row.max_delegation_depth
-               OR jsonb_array_length(NEW.delegation_chain) <> parent_row.delegation_depth + 1
+               OR NEW.delegation_chain <> parent_row.delegation_chain
+                    || jsonb_build_array(parent_row.employee_subject_id::text)
                OR NEW.delegation_chain ? NEW.employee_id THEN
                 RAISE EXCEPTION 'SubRun authority, depth, budget, deadline, or cycle is invalid';
             END IF;
@@ -1541,6 +1862,41 @@ def _install_security() -> None:
     )
     op.execute(
         """
+        CREATE TRIGGER ac_approval_records_dependencies
+        BEFORE INSERT ON approval_records
+        FOR EACH ROW EXECUTE FUNCTION public.validate_approval_dependencies();
+        """
+    )
+    op.execute(
+        """
+        CREATE TRIGGER ac_host_sessions_authority
+        BEFORE INSERT OR UPDATE ON host_sessions
+        FOR EACH ROW EXECUTE FUNCTION public.validate_host_session_authority();
+        """
+    )
+    op.execute(
+        """
+        CREATE TRIGGER ac_execution_leases_authority
+        BEFORE INSERT OR UPDATE ON execution_leases
+        FOR EACH ROW EXECUTE FUNCTION public.validate_execution_lease_authority();
+        """
+    )
+    op.execute(
+        """
+        CREATE TRIGGER ac_execution_receipts_authority
+        BEFORE INSERT ON execution_receipts
+        FOR EACH ROW EXECUTE FUNCTION public.validate_execution_receipt_authority();
+        """
+    )
+    op.execute(
+        """
+        CREATE TRIGGER ac_side_effect_ledger_dependencies
+        BEFORE INSERT OR UPDATE ON side_effect_ledger
+        FOR EACH ROW EXECUTE FUNCTION public.validate_side_effect_ledger();
+        """
+    )
+    op.execute(
+        """
         CREATE TRIGGER aa_sub_runs_narrowing
         BEFORE INSERT ON sub_runs
         FOR EACH ROW EXECUTE FUNCTION public.validate_subrun_narrowing();
@@ -1582,6 +1938,11 @@ def downgrade() -> None:
     for table_name in reversed(RUNTIME_TABLES):
         op.drop_table(table_name)
     op.execute("DROP FUNCTION IF EXISTS public.validate_subrun_narrowing();")
+    op.execute("DROP FUNCTION IF EXISTS public.validate_side_effect_ledger();")
+    op.execute("DROP FUNCTION IF EXISTS public.validate_execution_receipt_authority();")
+    op.execute("DROP FUNCTION IF EXISTS public.validate_execution_lease_authority();")
+    op.execute("DROP FUNCTION IF EXISTS public.validate_host_session_authority();")
+    op.execute("DROP FUNCTION IF EXISTS public.validate_approval_dependencies();")
     op.execute("DROP FUNCTION IF EXISTS public.validate_employee_assembly_plan();")
     op.execute("DROP FUNCTION IF EXISTS public.validate_employee_run_dependencies();")
     op.execute(
