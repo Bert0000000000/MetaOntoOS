@@ -137,10 +137,11 @@ git commit -m "feat(control): define versioned control-plane contracts"
 - Create: `mate-platform-backend/services/control-plane/src/mate_control_plane/domain/control_plane.py`
 - Create: `mate-platform-backend/services/control-plane/tests/test_control_plane_rls.py`
 - Create: `mate-platform-backend/packages/mate-tech-db/tests/test_db_migrations.py`
+- Modify: `acceptance/release/v1/migration-chain.yaml`
 
 **Interfaces:**
 - Produces: `ControlPlaneRepository.create_draft(resource: DraftResource, actor: Principal) -> VersionedResource`, `publish(command: LifecycleCommand, actor: Principal) -> VersionedResource`, and `impact(resource: ResourceRef, actor: Principal) -> ImpactReport`.
-- Produces tables `user_preferences`, `preference_candidates`, `saved_views`, `organization_units`, `dynamic_roles`, `permission_definitions`, `relationship_tuples`, `policy_versions`, `sod_rules`, `delegation_grants`, `service_principals`, `access_review_campaigns`, `tenant_configs`, `config_releases`, `feature_flags`, `quotas`, `notification_channels`, `retention_policies`, `control_plane_outbox`.
+- Produces tables `user_profiles`, `user_preferences`, `preference_candidates`, `saved_views`, `identity_links`, `organization_units`, `dynamic_roles`, `permission_definitions`, `relationship_tuples`, `policy_versions`, `sod_rules`, `delegation_grants`, `service_principals`, `access_review_campaigns`, `tenant_domains`, `tenant_configs`, `config_releases`, `feature_flags`, `quotas`, `dictionaries`, `notification_channels`, `retention_policies`, `control_plane_outbox`.
 - Consumes: `app.tenant_id`, `app.principal_id`, and `app.correlation_id` set with `SET LOCAL` for every transaction.
 
 - [ ] **Step 1: Write failing migration/RLS tests**
@@ -156,7 +157,7 @@ def test_tenant_b_cannot_select_or_confirm_tenant_a_role(db: Session) -> None:
 def test_downgrade_preserves_platform_foundation(alembic_runner: AlembicRunner) -> None:
     alembic_runner.upgrade("0002_control_plane_v1")
     alembic_runner.downgrade("0001_platform_foundation")
-    assert alembic_runner.table_exists("tenant_registry")
+    assert alembic_runner.table_exists("platform_tenants")
     assert not alembic_runner.table_exists("dynamic_roles")
 ```
 
@@ -168,7 +169,7 @@ Expected: FAIL because revision `0002_control_plane_v1` and repositories are abs
 
 - [ ] **Step 3: Implement expand-only migration, repositories and RLS**
 
-Create every table with `tenant_id`, `id`, `version`, `status`, `created_at`, `created_by`, `updated_at`, `updated_by`, `digest`, and append-only audit/outbox references. Add `UNIQUE (tenant_id, id)`, resource-specific natural-key uniqueness, FKs to immutable version records, and RLS policies using `current_setting('app.tenant_id', true)`. Use an AFTER INSERT/UPDATE trigger only to append audit/outbox facts; never mutate a published version. Use `down_revision = "0001_platform_foundation"` from the canonical migration chain and a bounded downgrade that removes only this revision's objects.
+Create every table with `tenant_id`, `id`, `version`, `status`, `created_at`, `created_by`, `updated_at`, `updated_by`, `digest`, and append-only audit/outbox references. `user_profiles` and `identity_links` bind only to an existing `platform_subjects` human subject; `tenant_domains` binds only to an existing `platform_tenants` tenant. Add `UNIQUE (tenant_id, id)`, resource-specific natural-key uniqueness, FKs to immutable version records, and RLS policies using `current_setting('app.tenant_id', true)`. Use an AFTER INSERT/UPDATE trigger only to append audit/outbox facts; never mutate a published version. Use `down_revision = "0001_platform_foundation"` from the canonical migration chain and a bounded downgrade that removes only this revision's objects. Update that revision's `owned_objects` to name every table created by this task; do not claim the foundation-owned tenant root, audit, outbox or shared tenant column.
 
 - [ ] **Step 4: Verify migration, pooling cleanup and no runtime DDL**
 
@@ -181,7 +182,7 @@ Expected: tests PASS; source scan returns no production runtime DDL or in-memory
 - [ ] **Step 5: Commit storage authority**
 
 ```bash
-git add mate-platform-backend/alembic/versions/0002_control_plane_v1.py mate-platform-backend/alembic/env.py mate-platform-backend/services/control-plane/src/mate_control_plane/domain/control_plane.py mate-platform-backend/services/control-plane/tests/test_control_plane_rls.py mate-platform-backend/packages/mate-tech-db/tests/test_db_migrations.py
+git add mate-platform-backend/alembic/versions/0002_control_plane_v1.py mate-platform-backend/alembic/env.py mate-platform-backend/services/control-plane/src/mate_control_plane/domain/control_plane.py mate-platform-backend/services/control-plane/tests/test_control_plane_rls.py mate-platform-backend/packages/mate-tech-db/tests/test_db_migrations.py acceptance/release/v1/migration-chain.yaml
 git commit -m "feat(control): add tenant-isolated lifecycle storage"
 ```
 
