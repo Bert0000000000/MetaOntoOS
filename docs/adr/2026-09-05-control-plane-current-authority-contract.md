@@ -148,6 +148,18 @@ the real employee-assignment consumer of the bound projection. Malformed
 certificate confirmations and historical-projection rejection have regression
 coverage. These results do not verify the later owner/API/provider obligations.
 
+The bounded 3B.1 proposal/provider implementation is independently reviewed clean
+at `ba4768a`, after `ca6240e` and `49d93c8`. Reported disposable PostgreSQL and real
+OpenFGA/OPA boundary checks passed 356 tests; existing Runtime compatibility checks
+passed 105 tests, both with zero skips. Review's malformed-model canonicalization
+finding was fixed with four raw-HTTP RED cases and a 26-test GREEN authorization
+run, followed by clean independent scoped re-review. These counts cover the
+adapter/proposal boundary and existing consumer compatibility, not the unfinished
+repository producer. Later source integration must recheck current facts and the
+earliest source/connector/session expiry before using any evaluation; its snapshot
+expiry alone is not the complete authorization lifetime. Signed production bundle
+provenance, deployed TLS and topology Gates remain separate obligations.
+
 The current Control Plane and Runtime OpenAPI references point to 1.1. Legacy
 schema and type names stay present, but are not advertised as current successful
 bootstrap output. Kernel tests exercise Digest tampering and legacy rejection;
