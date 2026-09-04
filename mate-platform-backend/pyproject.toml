@@ -19,7 +19,13 @@ test = [
 ]
 
 [tool.setuptools]
-packages = ["mate_tech_db", "mate_kernel", "mate_kernel.control_plane"]
+packages = [
+    "mate_tech_db",
+    "mate_kernel",
+    "mate_kernel.artifact",
+    "mate_kernel.control_plane",
+    "mate_kernel.runtime",
+]
 
 [tool.setuptools.package-dir]
 mate_tech_db = "packages/mate-tech-db/src/mate_tech_db"
