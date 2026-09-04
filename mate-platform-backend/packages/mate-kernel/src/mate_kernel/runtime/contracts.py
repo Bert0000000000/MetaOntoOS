@@ -19,6 +19,7 @@ from typing import (
     Self,
     TypeAlias,
     TypeVar,
+    cast,
     runtime_checkable,
 )
 from uuid import UUID, uuid4
@@ -45,9 +46,7 @@ HostId: TypeAlias = Literal["codex", "claude-code", "deepseek-harness", "hermes"
 SupportState: TypeAlias = Literal["SUPPORTED", "NOT_SUPPORTED", "NOT_IN_RUNTIME"]
 RunState: TypeAlias = Literal[
     "PENDING",
-    "QUEUED",
     "RUNNING",
-    "PAUSED",
     "WAITING",
     "FAILED",
     "SUCCEEDED",
@@ -84,7 +83,28 @@ ALL_EVENT_TYPES: tuple[EventType, ...] = (
     *EMPLOYEE_EVENT_TYPES,
     *HOST_EVENT_TYPES,
 )
+RUN_STATES: tuple[RunState, ...] = (
+    "PENDING",
+    "RUNNING",
+    "WAITING",
+    "FAILED",
+    "SUCCEEDED",
+    "CANCELLED",
+)
 TERMINAL_RUN_STATES: frozenset[RunState] = frozenset({"SUCCEEDED", "CANCELLED"})
+LEGAL_RUN_STATE_EDGES: frozenset[tuple[RunState, RunState]] = frozenset(
+    {
+        ("PENDING", "RUNNING"),
+        ("RUNNING", "WAITING"),
+        ("WAITING", "RUNNING"),
+        ("RUNNING", "SUCCEEDED"),
+        ("RUNNING", "FAILED"),
+        ("PENDING", "CANCELLED"),
+        ("RUNNING", "CANCELLED"),
+        ("WAITING", "CANCELLED"),
+        ("FAILED", "PENDING"),
+    }
+)
 
 
 def _utc_datetime(value: datetime, *, field_name: str) -> datetime:
@@ -216,19 +236,20 @@ class EmployeeRun(ImmutableContract):
         return self
 
 
-_LEGAL_TRANSITIONS: Mapping[RuntimeCommandKind, Mapping[RunState, RunState]] = {
-    "pause": {"RUNNING": "PAUSED"},
-    "resume": {"PAUSED": "RUNNING", "WAITING": "RUNNING"},
-    "retry": {"FAILED": "RUNNING"},
-    "cancel": {
-        "PENDING": "CANCELLED",
-        "QUEUED": "CANCELLED",
-        "RUNNING": "CANCELLED",
-        "PAUSED": "CANCELLED",
-        "WAITING": "CANCELLED",
-        "FAILED": "CANCELLED",
-    },
+_COMMAND_TARGETS: Mapping[RuntimeCommandKind, RunState] = {
+    "pause": "WAITING",
+    "resume": "RUNNING",
+    "retry": "PENDING",
+    "cancel": "CANCELLED",
 }
+
+
+def validate_run_state_transition(source: RunState, target: RunState) -> RunState:
+    """Return the target only when the exact product lifecycle permits the edge."""
+
+    if (source, target) not in LEGAL_RUN_STATE_EDGES:
+        raise InvalidRunTransition(f"Run transition {source} -> {target} is not legal")
+    return target
 
 
 def _assert_principal_matches_run(run: EmployeeRun, principal: DualSubject) -> None:
@@ -272,20 +293,29 @@ def apply_runtime_command(
         raise StateVersionConflict("expected state version is stale")
     if command.lease_epoch != run.lease_epoch:
         raise StaleLease("command lease epoch is stale")
-    if run.state in TERMINAL_RUN_STATES:
-        raise InvalidRunTransition("terminal Runs cannot transition")
-    next_state = _LEGAL_TRANSITIONS[command.kind].get(run.state)
-    if next_state is None:
-        raise InvalidRunTransition(f"{command.kind} is not legal from {run.state}")
+    next_state = validate_run_state_transition(
+        run.state, _COMMAND_TARGETS[command.kind]
+    )
     values = run.model_dump()
     values.update(state=next_state, state_version=run.state_version + 1)
     return EmployeeRun.model_validate(values)
 
 
+class HostSessionRequest(ImmutableContract):
+    """Untrusted host metadata; ownership and authorization are server-derived."""
+
+    business_session_id: UUID
+    host: HostId
+    host_version: NonEmptyString
+    connector_instance_id: UUID
+
+
 class HostSession(ImmutableContract):
-    """A host association, intentionally excluding tenant and authorization facts."""
+    """A tenant-owned Runtime association to one cross-host BusinessSession."""
 
     id: UUID
+    tenant_id: NonEmptyString
+    business_session_id: UUID
     host: HostId
     host_version: NonEmptyString
     connector_instance_id: UUID
@@ -393,6 +423,13 @@ def create_subrun(
     """Validate a narrowed delegation and return its immutable candidate fact."""
 
     _assert_principal_matches_run(parent, principal)
+    now = datetime.now(UTC)
+    if parent.state in TERMINAL_RUN_STATES or parent.state == "FAILED":
+        raise InvalidRunTransition("SubRun delegation requires an active parent Run")
+    if parent.deadline <= now:
+        raise InvalidRunTransition(
+            "SubRun delegation requires a parent before its deadline"
+        )
     if not request.scopes.issubset(parent.scopes):
         raise DelegationEscalation("SubRun scopes must be a subset of parent scopes")
     if request.budget > parent.budget:
@@ -822,27 +859,19 @@ class HostCapabilityContract(ImmutableContract):
     host_version: NonEmptyString
     connector_version: NonEmptyString
     transport: Literal["streamable-http"]
-    capabilities: FrozenJsonDict
+    capabilities: dict[str, SupportState] = Field(min_length=1)
 
-    @field_validator("capabilities", mode="before")
+    @field_validator("capabilities", mode="after")
     @classmethod
-    def _freeze_capabilities(cls, value: object) -> FrozenJsonDict:
-        capabilities = freeze_json_object(value)
-        if not capabilities:
-            raise ValueError("capabilities must not be empty")
-        allowed: tuple[SupportState, ...] = (
-            "SUPPORTED",
-            "NOT_SUPPORTED",
-            "NOT_IN_RUNTIME",
+    def _freeze_capabilities(
+        cls, value: dict[str, SupportState]
+    ) -> dict[str, SupportState]:
+        if not all(key.strip() for key in value):
+            raise ValueError("capability IDs must be non-empty")
+        return cast(
+            dict[str, SupportState],
+            FrozenJsonDict(cast(Mapping[str, object], value)),
         )
-        if not all(
-            isinstance(key, str) and key.strip() and state in allowed
-            for key, state in capabilities.items()
-        ):
-            raise ValueError(
-                "capabilities must map non-empty IDs to SupportState values"
-            )
-        return capabilities
 
 
 DataT = TypeVar("DataT")

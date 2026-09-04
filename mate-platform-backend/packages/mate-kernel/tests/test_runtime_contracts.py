@@ -9,6 +9,7 @@ import subprocess
 import sys
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from itertools import product
 from pathlib import Path
 from uuid import uuid4
 
@@ -33,6 +34,8 @@ from mate_kernel.artifact.contracts import (
 )
 from mate_kernel.runtime.contracts import (
     ALL_EVENT_TYPES,
+    LEGAL_RUN_STATE_EDGES,
+    RUN_STATES,
     AuthorityContextMismatch,
     CapabilityAvailabilityProjection,
     CapabilityCatalog,
@@ -46,6 +49,7 @@ from mate_kernel.runtime.contracts import (
     EphemeralEmployeeInstance,
     HostCapabilityContract,
     HostSession,
+    HostSessionRequest,
     InvalidRunTransition,
     LeaseExpired,
     LeaseToken,
@@ -57,6 +61,7 @@ from mate_kernel.runtime.contracts import (
     apply_runtime_command,
     assemble_employee,
     create_subrun,
+    validate_run_state_transition,
 )
 
 DIGEST_A = "a" * 64
@@ -150,7 +155,7 @@ def _schema_event_data(event_type: str) -> dict[str, object]:
     if event_type == "runtime.run.changed.v1":
         return {
             "run_id": str(uuid4()),
-            "state": "PAUSED",
+            "state": "WAITING",
             "state_version": 5,
             "employee_version_digest": DIGEST_A,
             "authorization_digest": DIGEST_B,
@@ -249,6 +254,57 @@ def test_stale_lease_and_state_version_cannot_transition_run() -> None:
         )
 
 
+def test_product_run_lifecycle_accepts_only_the_exact_declared_edges() -> None:
+    """Every state pair must be decided by the product lifecycle, not host commands."""
+    expected = frozenset(
+        {
+            ("PENDING", "RUNNING"),
+            ("RUNNING", "WAITING"),
+            ("WAITING", "RUNNING"),
+            ("RUNNING", "SUCCEEDED"),
+            ("RUNNING", "FAILED"),
+            ("PENDING", "CANCELLED"),
+            ("RUNNING", "CANCELLED"),
+            ("WAITING", "CANCELLED"),
+            ("FAILED", "PENDING"),
+        }
+    )
+    assert LEGAL_RUN_STATE_EDGES == expected
+    for source, target in product(RUN_STATES, repeat=2):
+        if (source, target) in expected:
+            assert validate_run_state_transition(source, target) == target
+        else:
+            with pytest.raises(InvalidRunTransition):
+                validate_run_state_transition(source, target)
+
+
+@pytest.mark.parametrize(
+    ("source", "command_kind", "target"),
+    [
+        ("RUNNING", "pause", "WAITING"),
+        ("WAITING", "resume", "RUNNING"),
+        ("FAILED", "retry", "PENDING"),
+        ("PENDING", "cancel", "CANCELLED"),
+        ("RUNNING", "cancel", "CANCELLED"),
+        ("WAITING", "cancel", "CANCELLED"),
+    ],
+)
+def test_host_runtime_commands_follow_product_lifecycle(
+    source: str, command_kind: str, target: str
+) -> None:
+    run = _run(state=source, state_version=4, lease_epoch=4)
+    transitioned = apply_runtime_command(
+        run,
+        4,
+        RuntimeCommand(
+            kind=command_kind, idempotency_key=f"{command_kind}-1", lease_epoch=4
+        ),
+        _principal(),
+    )
+    assert transitioned.state == target
+    assert transitioned.state_version == 5
+
+
 def test_legal_run_transition_increments_version_without_rewriting_dependencies() -> (
     None
 ):
@@ -261,7 +317,7 @@ def test_legal_run_transition_increments_version_without_rewriting_dependencies(
         _principal(),
     )
 
-    assert transitioned.state == "PAUSED"
+    assert transitioned.state == "WAITING"
     assert transitioned.state_version == 5
     assert transitioned.employee_version_digest == run.employee_version_digest
     assert transitioned.authorization_digest == run.authorization_digest
@@ -271,7 +327,9 @@ def test_legal_run_transition_increments_version_without_rewriting_dependencies(
         apply_runtime_command(
             transitioned,
             5,
-            RuntimeCommand(kind="retry", idempotency_key="retry-paused", lease_epoch=4),
+            RuntimeCommand(
+                kind="retry", idempotency_key="retry-waiting", lease_epoch=4
+            ),
             _principal(),
         )
 
@@ -291,8 +349,10 @@ def test_terminal_run_cannot_be_reopened(terminal_state: str) -> None:
         )
 
 
-def test_runtime_commands_and_host_sessions_reject_supplied_authority() -> None:
-    """A host must not attach tenant, subject, authorization, policy, or run state facts."""
+def test_host_session_request_excludes_authority_but_runtime_fact_retains_ownership() -> (
+    None
+):
+    """Untrusted host metadata and the tenant-owned Runtime fact are distinct."""
     forbidden_overrides = (
         {"tenant_id": "tenant-b"},
         {"human_id": "human-b"},
@@ -310,15 +370,39 @@ def test_runtime_commands_and_host_sessions_reject_supplied_authority() -> None:
                 **override,
             )
 
+    request = HostSessionRequest(
+        business_session_id=uuid4(),
+        host="codex",
+        host_version="1.2.3",
+        connector_instance_id=uuid4(),
+    )
+    for override in forbidden_overrides:
+        with pytest.raises(ValidationError):
+            HostSessionRequest(**(request.model_dump() | override))
+
+    session = HostSession(
+        id=uuid4(),
+        tenant_id="tenant-a",
+        business_session_id=request.business_session_id,
+        host=request.host,
+        host_version=request.host_version,
+        connector_instance_id=request.connector_instance_id,
+        opened_at=datetime.now(UTC),
+        expires_at=datetime.now(UTC) + timedelta(minutes=15),
+    )
+    assert session.tenant_id == "tenant-a"
+    assert session.business_session_id == request.business_session_id
     with pytest.raises(ValidationError):
         HostSession(
             id=uuid4(),
+            tenant_id="tenant-a",
+            business_session_id=request.business_session_id,
             host="codex",
             host_version="1.2.3",
             connector_instance_id=uuid4(),
             opened_at=datetime.now(UTC),
             expires_at=datetime.now(UTC) + timedelta(minutes=15),
-            tenant_id="tenant-a",
+            human_id="host-supplied-human",
         )
 
 
@@ -408,6 +492,35 @@ def test_subrun_rejects_cycles_depth_overflow_and_wrong_principal() -> None:
             DelegationRequest(employee_id="employee-b", **common),
             _principal(tenant_id="tenant-b"),
         )
+
+
+@pytest.mark.parametrize("ended_state", ["FAILED", "SUCCEEDED", "CANCELLED"])
+def test_subrun_rejects_parent_after_authority_has_ended(ended_state: str) -> None:
+    parent = _run(state=ended_state)
+    request = DelegationRequest(
+        employee_id="employee-b",
+        employee_version_digest=DIGEST_B,
+        scopes=frozenset({"orders.read"}),
+        budget=Decimal(10),
+        deadline=parent.deadline,
+        idempotency_key="ended-parent",
+    )
+    with pytest.raises(InvalidRunTransition):
+        create_subrun(parent, request, _principal())
+
+
+def test_subrun_rejects_parent_after_deadline() -> None:
+    parent = _run(deadline=datetime.now(UTC) - timedelta(seconds=1))
+    request = DelegationRequest(
+        employee_id="employee-b",
+        employee_version_digest=DIGEST_B,
+        scopes=frozenset({"orders.read"}),
+        budget=Decimal(10),
+        deadline=parent.deadline,
+        idempotency_key="expired-parent",
+    )
+    with pytest.raises(InvalidRunTransition):
+        create_subrun(parent, request, _principal())
 
 
 def test_ephemeral_employee_receipt_has_fixed_dependencies_and_bounded_expiry() -> None:
@@ -515,6 +628,15 @@ def test_host_contract_accepts_only_canonical_persisted_ids_and_freezes_capabili
             transport="streamable-http",
             capabilities={"mcp": "SUPPORTED"},
         )
+
+    schema = HostCapabilityContract.model_json_schema()["properties"]["capabilities"]
+    assert schema["type"] == "object"
+    assert schema["minProperties"] == 1
+    assert set(schema["additionalProperties"]["enum"]) == {
+        "SUPPORTED",
+        "NOT_SUPPORTED",
+        "NOT_IN_RUNTIME",
+    }
 
 
 def test_hosts_receive_only_digest_bound_employee_and_capability_projections() -> None:
@@ -766,6 +888,10 @@ def test_published_event_schemas_match_the_exact_catalog_and_reject_unknown_type
         assert {
             entry["properties"]["type"]["const"] for entry in schema["oneOf"]
         } == event_types
+        if filename == "runtime.v1.schema.json":
+            assert set(
+                schema["$defs"]["RunChangedData"]["properties"]["state"]["enum"]
+            ) == set(RUN_STATES)
 
         for event_type in event_types:
             data = _schema_event_data(event_type)

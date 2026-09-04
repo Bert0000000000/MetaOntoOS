@@ -4,6 +4,8 @@ from .contracts import (
     ALL_EVENT_TYPES,
     EMPLOYEE_EVENT_TYPES,
     HOST_EVENT_TYPES,
+    LEGAL_RUN_STATE_EDGES,
+    RUN_STATES,
     RUNTIME_EVENT_TYPES,
     TERMINAL_RUN_STATES,
     AssemblyReceipt,
@@ -24,6 +26,7 @@ from .contracts import (
     HostCapabilityContract,
     HostId,
     HostSession,
+    HostSessionRequest,
     InvalidRunTransition,
     LeaseExpired,
     LeaseToken,
@@ -40,13 +43,16 @@ from .contracts import (
     apply_runtime_command,
     assemble_employee,
     create_subrun,
+    validate_run_state_transition,
 )
 
 __all__ = [
     "ALL_EVENT_TYPES",
     "EMPLOYEE_EVENT_TYPES",
     "HOST_EVENT_TYPES",
+    "LEGAL_RUN_STATE_EDGES",
     "RUNTIME_EVENT_TYPES",
+    "RUN_STATES",
     "TERMINAL_RUN_STATES",
     "AssemblyReceipt",
     "AuthorityContextMismatch",
@@ -66,6 +72,7 @@ __all__ = [
     "HostCapabilityContract",
     "HostId",
     "HostSession",
+    "HostSessionRequest",
     "InvalidRunTransition",
     "LeaseExpired",
     "LeaseToken",
@@ -82,4 +89,5 @@ __all__ = [
     "apply_runtime_command",
     "assemble_employee",
     "create_subrun",
+    "validate_run_state_transition",
 ]

@@ -48,7 +48,7 @@
       "required": ["run_id", "state", "state_version", "employee_version_digest", "authorization_digest"],
       "properties": {
         "run_id": {"type": "string", "format": "uuid"},
-        "state": {"type": "string", "enum": ["PENDING", "QUEUED", "RUNNING", "PAUSED", "WAITING", "FAILED", "SUCCEEDED", "CANCELLED"]},
+        "state": {"type": "string", "enum": ["PENDING", "RUNNING", "WAITING", "FAILED", "SUCCEEDED", "CANCELLED"]},
         "state_version": {"type": "integer", "minimum": 0},
         "employee_version_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
         "authorization_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}

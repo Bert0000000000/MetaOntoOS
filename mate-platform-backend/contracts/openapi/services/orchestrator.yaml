@@ -12,8 +12,8 @@
         "summary": "Create a cross-host business session",
         "security": [{"bearerAuth": []}],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
-        "requestBody": {"$ref": "#/components/requestBodies/GenericMutation"},
-        "responses": {"201": {"$ref": "#/components/responses/AcceptedFact"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "requestBody": {"$ref": "#/components/requestBodies/CreateBusinessSession"},
+        "responses": {"201": {"$ref": "#/components/responses/BusinessSession"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/runtime/work-items": {
@@ -22,8 +22,8 @@
         "summary": "Create a work item in a business session",
         "security": [{"bearerAuth": []}],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
-        "requestBody": {"$ref": "#/components/requestBodies/GenericMutation"},
-        "responses": {"201": {"$ref": "#/components/responses/AcceptedFact"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "requestBody": {"$ref": "#/components/requestBodies/CreateWorkItem"},
+        "responses": {"201": {"$ref": "#/components/responses/WorkItem"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/runtime/runs": {
@@ -92,7 +92,7 @@
         "security": [{"bearerAuth": []}],
         "parameters": [{"$ref": "#/components/parameters/RunId"}, {"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DelegationRequest"}}}},
-        "responses": {"201": {"$ref": "#/components/responses/AcceptedFact"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "responses": {"201": {"$ref": "#/components/responses/SubRun"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/runtime/host-sessions": {
@@ -102,7 +102,7 @@
         "security": [{"bearerAuth": []}],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostSessionRequest"}}}},
-        "responses": {"201": {"$ref": "#/components/responses/AcceptedFact"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "responses": {"201": {"$ref": "#/components/responses/HostSession"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/runtime/runs/{run_id}/lease": {
@@ -112,7 +112,7 @@
         "security": [{"bearerAuth": []}],
         "parameters": [{"$ref": "#/components/parameters/RunId"}, {"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AcquireLeaseRequest"}}}},
-        "responses": {"201": {"$ref": "#/components/responses/AcceptedFact"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "responses": {"201": {"$ref": "#/components/responses/LeaseToken"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/runtime/runs/{run_id}/checkpoints": {
@@ -121,8 +121,8 @@
         "summary": "Append a non-secret Run checkpoint reference",
         "security": [{"bearerAuth": []}],
         "parameters": [{"$ref": "#/components/parameters/RunId"}, {"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
-        "requestBody": {"$ref": "#/components/requestBodies/GenericMutation"},
-        "responses": {"201": {"$ref": "#/components/responses/AcceptedFact"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "requestBody": {"$ref": "#/components/requestBodies/AppendCheckpoint"},
+        "responses": {"201": {"$ref": "#/components/responses/RunCheckpoint"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/runtime/runs/{run_id}/availability": {
@@ -140,7 +140,7 @@
         "summary": "Read fixed minimum projections for one host session",
         "security": [{"bearerAuth": []}],
         "parameters": [{"$ref": "#/components/parameters/HostSessionId"}],
-        "responses": {"200": {"$ref": "#/components/responses/AcceptedFact"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "responses": {"200": {"$ref": "#/components/responses/HostRuntimeProjection"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/runtime/assembly-plans": {
@@ -149,8 +149,8 @@
         "summary": "Create an employee assembly plan candidate",
         "security": [{"bearerAuth": []}],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
-        "requestBody": {"$ref": "#/components/requestBodies/GenericMutation"},
-        "responses": {"201": {"$ref": "#/components/responses/AcceptedFact"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "requestBody": {"$ref": "#/components/requestBodies/CreateEmployeeAssemblyPlan"},
+        "responses": {"201": {"$ref": "#/components/responses/EmployeeAssemblyPlan"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/runtime/ephemeral-employees": {
@@ -158,7 +158,7 @@
         "operationId": "listEphemeralEmployeeInstances",
         "summary": "List re-authorized ephemeral employee facts",
         "security": [{"bearerAuth": []}],
-        "responses": {"200": {"$ref": "#/components/responses/AcceptedFact"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "responses": {"200": {"$ref": "#/components/responses/EphemeralEmployeeInstanceList"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/runtime/assembly-receipts": {
@@ -166,7 +166,7 @@
         "operationId": "listEmployeeAssemblyReceipts",
         "summary": "List append-only assembly receipts",
         "security": [{"bearerAuth": []}],
-        "responses": {"200": {"$ref": "#/components/responses/AcceptedFact"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "responses": {"200": {"$ref": "#/components/responses/AssemblyReceiptList"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/employees": {
@@ -175,8 +175,8 @@
         "summary": "Create an employee definition draft",
         "security": [{"bearerAuth": []}],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
-        "requestBody": {"$ref": "#/components/requestBodies/GenericMutation"},
-        "responses": {"201": {"$ref": "#/components/responses/AcceptedFact"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "requestBody": {"$ref": "#/components/requestBodies/CreateEmployeeDefinition"},
+        "responses": {"201": {"$ref": "#/components/responses/EmployeeDefinition"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/employees/{employee_id}/versions": {
@@ -185,8 +185,8 @@
         "summary": "Create a fixed employee version",
         "security": [{"bearerAuth": []}],
         "parameters": [{"$ref": "#/components/parameters/EmployeeId"}, {"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
-        "requestBody": {"$ref": "#/components/requestBodies/GenericMutation"},
-        "responses": {"201": {"$ref": "#/components/responses/AcceptedFact"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "requestBody": {"$ref": "#/components/requestBodies/CreateEmployeeVersion"},
+        "responses": {"201": {"$ref": "#/components/responses/EmployeeVersion"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/employees/packages": {
@@ -195,8 +195,8 @@
         "summary": "Publish a signed immutable employee package reference",
         "security": [{"bearerAuth": []}],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
-        "requestBody": {"$ref": "#/components/requestBodies/GenericMutation"},
-        "responses": {"201": {"$ref": "#/components/responses/AcceptedFact"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "requestBody": {"$ref": "#/components/requestBodies/PublishEmployeePackage"},
+        "responses": {"201": {"$ref": "#/components/responses/EmployeePackage"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/employees/instances": {
@@ -205,8 +205,8 @@
         "summary": "Create a tenant employee instance",
         "security": [{"bearerAuth": []}],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
-        "requestBody": {"$ref": "#/components/requestBodies/GenericMutation"},
-        "responses": {"201": {"$ref": "#/components/responses/AcceptedFact"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "requestBody": {"$ref": "#/components/requestBodies/CreateEmployeeInstance"},
+        "responses": {"201": {"$ref": "#/components/responses/EmployeeInstance"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/employees/assignments": {
@@ -215,8 +215,8 @@
         "summary": "Create a scoped employee assignment",
         "security": [{"bearerAuth": []}],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
-        "requestBody": {"$ref": "#/components/requestBodies/GenericMutation"},
-        "responses": {"201": {"$ref": "#/components/responses/AcceptedFact"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "requestBody": {"$ref": "#/components/requestBodies/CreateEmployeeAssignment"},
+        "responses": {"201": {"$ref": "#/components/responses/EmployeeAssignment"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/employees/teams": {
@@ -225,8 +225,8 @@
         "summary": "Create an employee team definition",
         "security": [{"bearerAuth": []}],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
-        "requestBody": {"$ref": "#/components/requestBodies/GenericMutation"},
-        "responses": {"201": {"$ref": "#/components/responses/AcceptedFact"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "requestBody": {"$ref": "#/components/requestBodies/CreateEmployeeTeam"},
+        "responses": {"201": {"$ref": "#/components/responses/EmployeeTeam"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/employees/projections": {
@@ -234,7 +234,7 @@
         "operationId": "listEmployeeProjections",
         "summary": "List minimum audience-bound employee projections",
         "security": [{"bearerAuth": []}],
-        "responses": {"200": {"$ref": "#/components/responses/AcceptedFact"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "responses": {"200": {"$ref": "#/components/responses/EmployeeProjectionList"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/hosts": {
@@ -242,7 +242,7 @@
         "operationId": "listCanonicalHosts",
         "summary": "List canonical persisted host types",
         "security": [{"bearerAuth": []}],
-        "responses": {"200": {"$ref": "#/components/responses/AcceptedFact"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "responses": {"200": {"$ref": "#/components/responses/HostTypeList"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/hosts/contracts": {
@@ -250,7 +250,7 @@
         "operationId": "listHostCapabilityContracts",
         "summary": "List version-pinned host capability contracts",
         "security": [{"bearerAuth": []}],
-        "responses": {"200": {"$ref": "#/components/responses/AcceptedFact"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "responses": {"200": {"$ref": "#/components/responses/HostCapabilityContractList"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/hosts/connectors": {
@@ -258,7 +258,7 @@
         "operationId": "listHostConnectorDefinitions",
         "summary": "List stable connector definitions",
         "security": [{"bearerAuth": []}],
-        "responses": {"200": {"$ref": "#/components/responses/AcceptedFact"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "responses": {"200": {"$ref": "#/components/responses/HostConnectorDefinitionList"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/hosts/connector-instances": {
@@ -267,8 +267,8 @@
         "summary": "Register a verified connector instance",
         "security": [{"bearerAuth": []}],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
-        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostSessionRequest"}}}},
-        "responses": {"201": {"$ref": "#/components/responses/AcceptedFact"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "requestBody": {"$ref": "#/components/requestBodies/RegisterHostConnectorInstance"},
+        "responses": {"201": {"$ref": "#/components/responses/HostConnectorInstance"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     }
   },
@@ -285,12 +285,42 @@
     },
     "requestBodies": {
       "RuntimeCommand": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RuntimeCommandRequest"}}}},
-      "GenericMutation": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/GenericMutationRequest"}}}}
+      "CreateBusinessSession": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateBusinessSessionRequest"}}}},
+      "CreateWorkItem": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateWorkItemRequest"}}}},
+      "AppendCheckpoint": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AppendCheckpointRequest"}}}},
+      "CreateEmployeeAssemblyPlan": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateEmployeeAssemblyPlanRequest"}}}},
+      "CreateEmployeeDefinition": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateEmployeeDefinitionRequest"}}}},
+      "CreateEmployeeVersion": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateEmployeeVersionRequest"}}}},
+      "PublishEmployeePackage": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PublishEmployeePackageRequest"}}}},
+      "CreateEmployeeInstance": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateEmployeeInstanceRequest"}}}},
+      "CreateEmployeeAssignment": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateEmployeeAssignmentRequest"}}}},
+      "CreateEmployeeTeam": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateEmployeeTeamRequest"}}}},
+      "RegisterHostConnectorInstance": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RegisterHostConnectorInstanceRequest"}}}}
     },
     "responses": {
-      "AcceptedFact": {"description": "Governed immutable fact", "content": {"application/json": {"schema": {"type": "object", "additionalProperties": true}}}},
+      "BusinessSession": {"description": "Tenant-owned cross-host business session", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BusinessSession"}}}},
+      "WorkItem": {"description": "Tenant-owned work item", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkItem"}}}},
       "EmployeeRun": {"description": "Fixed-dependency Employee Run", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmployeeRun"}}}},
+      "SubRun": {"description": "Authority-narrowed delegated Run", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SubRun"}}}},
+      "HostSession": {"description": "Tenant-owned Runtime host session", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostSession"}}}},
+      "LeaseToken": {"description": "Current lease fencing fact", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/LeaseToken"}}}},
+      "RunCheckpoint": {"description": "Immutable Run checkpoint reference", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RunCheckpoint"}}}},
       "AvailabilityProjection": {"description": "User-readable capability availability", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CapabilityAvailabilityProjection"}}}},
+      "HostRuntimeProjection": {"description": "Fixed projection bundle for one host session", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostRuntimeProjection"}}}},
+      "EmployeeAssemblyPlan": {"description": "Governed employee assembly plan", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmployeeAssemblyPlan"}}}},
+      "EphemeralEmployeeInstanceList": {"description": "Ephemeral employee facts", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EphemeralEmployeeInstanceList"}}}},
+      "AssemblyReceiptList": {"description": "Append-only assembly receipts", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AssemblyReceiptList"}}}},
+      "EmployeeDefinition": {"description": "Employee definition draft", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmployeeDefinition"}}}},
+      "EmployeeVersion": {"description": "Immutable employee version", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmployeeVersion"}}}},
+      "EmployeePackage": {"description": "Signed employee package reference", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmployeePackage"}}}},
+      "EmployeeInstance": {"description": "Tenant employee instance", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmployeeInstance"}}}},
+      "EmployeeAssignment": {"description": "Scoped employee assignment", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmployeeAssignment"}}}},
+      "EmployeeTeam": {"description": "Employee team definition", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmployeeTeam"}}}},
+      "EmployeeProjectionList": {"description": "Audience-bound employee projections", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmployeeProjectionList"}}}},
+      "HostTypeList": {"description": "Canonical host identifiers", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostTypeList"}}}},
+      "HostCapabilityContractList": {"description": "Pinned host capability contracts", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostCapabilityContractList"}}}},
+      "HostConnectorDefinitionList": {"description": "Stable host connector definitions", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostConnectorDefinitionList"}}}},
+      "HostConnectorInstance": {"description": "Verified host connector instance", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostConnectorInstance"}}}},
       "Unauthorized": {"description": "Verified dual-subject context is required", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}, "example": {"code": "AUTH_CONTEXT_REQUIRED", "message": "verified context required"}}}},
       "Forbidden": {"description": "Current policy denied the operation", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}, "example": {"code": "FORBIDDEN", "message": "operation denied"}}}},
       "NotFound": {"description": "Authorized resource not found", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}, "example": {"code": "NOT_FOUND", "message": "resource not found"}}}},
@@ -301,6 +331,12 @@
     },
     "schemas": {
       "Digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+      "Uuid": {"type": "string", "format": "uuid"},
+      "NonEmptyString": {"type": "string", "minLength": 1},
+      "HostId": {"type": "string", "enum": ["codex", "claude-code", "deepseek-harness", "hermes"]},
+      "RunState": {"type": "string", "enum": ["PENDING", "RUNNING", "WAITING", "FAILED", "SUCCEEDED", "CANCELLED"]},
+      "SupportState": {"type": "string", "enum": ["SUPPORTED", "NOT_SUPPORTED", "NOT_IN_RUNTIME"]},
+      "ScopeSet": {"type": "array", "items": {"$ref": "#/components/schemas/NonEmptyString"}, "uniqueItems": true, "minItems": 1},
       "RuntimeCommandRequest": {
         "x-metaplatform-trust-boundary": "untrusted lease claim; server checks the current Runtime lease",
         "type": "object",
@@ -309,27 +345,62 @@
         "properties": {"lease_epoch": {"type": "integer", "minimum": 1}}
       },
       "HostSessionRequest": {
-        "x-metaplatform-trust-boundary": "host metadata only; identity and authorization are server-derived",
+        "x-metaplatform-trust-boundary": "business-session reference and host metadata only; tenant, identity and authorization are server-derived",
         "type": "object",
         "additionalProperties": false,
-        "required": ["host", "host_version", "connector_instance_id"],
+        "required": ["business_session_id", "host", "host_version", "connector_instance_id"],
         "properties": {
-          "host": {"type": "string", "enum": ["codex", "claude-code", "deepseek-harness", "hermes"]},
-          "host_version": {"type": "string", "minLength": 1},
-          "connector_instance_id": {"type": "string", "format": "uuid"}
+          "business_session_id": {"$ref": "#/components/schemas/Uuid"},
+          "host": {"$ref": "#/components/schemas/HostId"},
+          "host_version": {"$ref": "#/components/schemas/NonEmptyString"},
+          "connector_instance_id": {"$ref": "#/components/schemas/Uuid"}
         }
       },
-      "ProjectionRequest": {
+      "CreateBusinessSessionRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["audience"],
-        "properties": {"audience": {"type": "string", "enum": ["codex", "claude-code", "deepseek-harness", "hermes"]}}
+        "required": ["title", "goal_artifact_digest"],
+        "properties": {
+          "title": {"$ref": "#/components/schemas/NonEmptyString"},
+          "goal_artifact_digest": {"$ref": "#/components/schemas/Digest"}
+        }
       },
-      "GenericMutationRequest": {
+      "CreateWorkItemRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["payload"],
-        "properties": {"payload": {"type": "object", "additionalProperties": true}}
+        "required": ["business_session_id", "input_artifact_digest", "deadline"],
+        "properties": {
+          "business_session_id": {"$ref": "#/components/schemas/Uuid"},
+          "input_artifact_digest": {"$ref": "#/components/schemas/Digest"},
+          "deadline": {"type": "string", "format": "date-time"}
+        }
+      },
+      "BusinessSession": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "tenant_id", "created_by_human_id", "state", "state_version", "created_at"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/Uuid"},
+          "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"},
+          "created_by_human_id": {"$ref": "#/components/schemas/NonEmptyString"},
+          "state": {"type": "string", "enum": ["OPEN", "CLOSED", "ARCHIVED"]},
+          "state_version": {"type": "integer", "minimum": 0},
+          "created_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "WorkItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "tenant_id", "business_session_id", "state", "state_version", "assigned_employee_id", "deadline"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/Uuid"},
+          "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"},
+          "business_session_id": {"$ref": "#/components/schemas/Uuid"},
+          "state": {"type": "string", "enum": ["OPEN", "IN_PROGRESS", "BLOCKED", "CANCELLED", "CLOSED", "ARCHIVED"]},
+          "state_version": {"type": "integer", "minimum": 0},
+          "assigned_employee_id": {"type": ["string", "null"], "minLength": 1},
+          "deadline": {"type": ["string", "null"], "format": "date-time"}
+        }
       },
       "CreateRunRequest": {
         "x-metaplatform-trust-boundary": "references only; the server fixes tenant, subjects, dependencies, authorization, watermarks, and initial state",
@@ -368,17 +439,184 @@
       "EmployeeRun": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "state", "state_version", "lease_epoch", "employee_version_digest", "authorization_digest", "configuration_digest", "deadline"],
+        "required": ["id", "tenant_id", "business_session_id", "work_item_id", "human_id", "employee_id", "employee_version_digest", "assignment_digest", "ontology_digest", "model_policy_digest", "knowledge_policy_digest", "memory_policy_digest", "capability_catalog_digest", "authorization_digest", "configuration_digest", "policy_watermark", "relationship_watermark", "revocation_watermark", "state", "state_version", "lease_epoch", "scopes", "budget", "deadline", "delegation_chain", "delegation_depth", "max_delegation_depth", "root_run_id"],
         "properties": {
-          "id": {"type": "string", "format": "uuid"},
-          "state": {"type": "string", "enum": ["PENDING", "QUEUED", "RUNNING", "PAUSED", "WAITING", "FAILED", "SUCCEEDED", "CANCELLED"]},
-          "state_version": {"type": "integer", "minimum": 0},
-          "lease_epoch": {"type": "integer", "minimum": 0},
+          "id": {"$ref": "#/components/schemas/Uuid"},
+          "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"},
+          "business_session_id": {"$ref": "#/components/schemas/Uuid"},
+          "work_item_id": {"$ref": "#/components/schemas/Uuid"},
+          "human_id": {"$ref": "#/components/schemas/NonEmptyString"},
+          "employee_id": {"$ref": "#/components/schemas/NonEmptyString"},
           "employee_version_digest": {"$ref": "#/components/schemas/Digest"},
+          "assignment_digest": {"$ref": "#/components/schemas/Digest"},
+          "ontology_digest": {"$ref": "#/components/schemas/Digest"},
+          "model_policy_digest": {"$ref": "#/components/schemas/Digest"},
+          "knowledge_policy_digest": {"$ref": "#/components/schemas/Digest"},
+          "memory_policy_digest": {"$ref": "#/components/schemas/Digest"},
+          "capability_catalog_digest": {"$ref": "#/components/schemas/Digest"},
           "authorization_digest": {"$ref": "#/components/schemas/Digest"},
           "configuration_digest": {"$ref": "#/components/schemas/Digest"},
-          "deadline": {"type": "string", "format": "date-time"}
+          "policy_watermark": {"$ref": "#/components/schemas/NonEmptyString"},
+          "relationship_watermark": {"$ref": "#/components/schemas/NonEmptyString"},
+          "revocation_watermark": {"$ref": "#/components/schemas/NonEmptyString"},
+          "state": {"$ref": "#/components/schemas/RunState"},
+          "state_version": {"type": "integer", "minimum": 0},
+          "lease_epoch": {"type": "integer", "minimum": 0},
+          "scopes": {"$ref": "#/components/schemas/ScopeSet"},
+          "budget": {"type": "number", "exclusiveMinimum": 0},
+          "deadline": {"type": "string", "format": "date-time"},
+          "delegation_chain": {"type": "array", "items": {"$ref": "#/components/schemas/NonEmptyString"}},
+          "delegation_depth": {"type": "integer", "minimum": 0},
+          "max_delegation_depth": {"type": "integer", "minimum": 0},
+          "root_run_id": {"oneOf": [{"$ref": "#/components/schemas/Uuid"}, {"type": "null"}]}
         }
+      },
+      "SubRun": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "tenant_id", "root_run_id", "parent_run_id", "employee_id", "employee_version_digest", "scopes", "budget", "deadline", "delegation_chain", "delegation_depth", "idempotency_key"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/Uuid"}, "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"}, "root_run_id": {"$ref": "#/components/schemas/Uuid"}, "parent_run_id": {"$ref": "#/components/schemas/Uuid"}, "employee_id": {"$ref": "#/components/schemas/NonEmptyString"}, "employee_version_digest": {"$ref": "#/components/schemas/Digest"}, "scopes": {"$ref": "#/components/schemas/ScopeSet"}, "budget": {"type": "number", "exclusiveMinimum": 0}, "deadline": {"type": "string", "format": "date-time"}, "delegation_chain": {"type": "array", "items": {"$ref": "#/components/schemas/NonEmptyString"}}, "delegation_depth": {"type": "integer", "minimum": 1}, "idempotency_key": {"$ref": "#/components/schemas/NonEmptyString"}
+        }
+      },
+      "HostSession": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "tenant_id", "business_session_id", "host", "host_version", "connector_instance_id", "opened_at", "expires_at"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/Uuid"}, "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"}, "business_session_id": {"$ref": "#/components/schemas/Uuid"}, "host": {"$ref": "#/components/schemas/HostId"}, "host_version": {"$ref": "#/components/schemas/NonEmptyString"}, "connector_instance_id": {"$ref": "#/components/schemas/Uuid"}, "opened_at": {"type": "string", "format": "date-time"}, "expires_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "LeaseToken": {
+        "type": "object", "additionalProperties": false,
+        "required": ["lease_id", "run_id", "host_session_id", "epoch", "issued_at", "expires_at"],
+        "properties": {
+          "lease_id": {"$ref": "#/components/schemas/Uuid"}, "run_id": {"$ref": "#/components/schemas/Uuid"}, "host_session_id": {"$ref": "#/components/schemas/Uuid"}, "epoch": {"type": "integer", "minimum": 1}, "issued_at": {"type": "string", "format": "date-time"}, "expires_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "AppendCheckpointRequest": {
+        "type": "object", "additionalProperties": false,
+        "required": ["state_ref", "state_digest", "employee_version_digest", "authorization_digest"],
+        "properties": {
+          "state_ref": {"$ref": "#/components/schemas/NonEmptyString"}, "state_digest": {"$ref": "#/components/schemas/Digest"}, "employee_version_digest": {"$ref": "#/components/schemas/Digest"}, "authorization_digest": {"$ref": "#/components/schemas/Digest"}
+        }
+      },
+      "RunCheckpoint": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "tenant_id", "run_id", "sequence", "state_ref", "state_digest", "employee_version_digest", "authorization_digest", "created_at"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/Uuid"}, "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"}, "run_id": {"$ref": "#/components/schemas/Uuid"}, "sequence": {"type": "integer", "minimum": 1}, "state_ref": {"$ref": "#/components/schemas/NonEmptyString"}, "state_digest": {"$ref": "#/components/schemas/Digest"}, "employee_version_digest": {"$ref": "#/components/schemas/Digest"}, "authorization_digest": {"$ref": "#/components/schemas/Digest"}, "created_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "CreateEmployeeAssemblyPlanRequest": {
+        "x-metaplatform-trust-boundary": "candidate references and requested reductions only; tenant, state and authorization are server-derived",
+        "type": "object", "additionalProperties": false,
+        "required": ["run_id", "employee_projection_digest", "capability_catalog_digest", "knowledge_snapshot_digest", "model_policy_digest", "memory_policy_digest", "approval_digest", "scopes", "budget", "expires_at"],
+        "properties": {
+          "run_id": {"$ref": "#/components/schemas/Uuid"}, "employee_projection_digest": {"$ref": "#/components/schemas/Digest"}, "capability_catalog_digest": {"$ref": "#/components/schemas/Digest"}, "knowledge_snapshot_digest": {"$ref": "#/components/schemas/Digest"}, "model_policy_digest": {"$ref": "#/components/schemas/Digest"}, "memory_policy_digest": {"$ref": "#/components/schemas/Digest"}, "approval_digest": {"$ref": "#/components/schemas/Digest"}, "scopes": {"$ref": "#/components/schemas/ScopeSet"}, "budget": {"type": "number", "exclusiveMinimum": 0}, "expires_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "EmployeeAssemblyPlan": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "tenant_id", "state", "employee_id", "employee_version_digest", "capability_catalog_digest", "knowledge_snapshot_digest", "model_policy_digest", "memory_policy_digest", "authorization_digest", "approval_digest", "scopes", "budget", "expires_at"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/Uuid"}, "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"}, "state": {"type": "string", "enum": ["DRAFT", "APPROVED", "REVOKED", "EXPIRED"]}, "employee_id": {"$ref": "#/components/schemas/NonEmptyString"}, "employee_version_digest": {"$ref": "#/components/schemas/Digest"}, "capability_catalog_digest": {"$ref": "#/components/schemas/Digest"}, "knowledge_snapshot_digest": {"$ref": "#/components/schemas/Digest"}, "model_policy_digest": {"$ref": "#/components/schemas/Digest"}, "memory_policy_digest": {"$ref": "#/components/schemas/Digest"}, "authorization_digest": {"$ref": "#/components/schemas/Digest"}, "approval_digest": {"$ref": "#/components/schemas/Digest"}, "scopes": {"$ref": "#/components/schemas/ScopeSet"}, "budget": {"type": "number", "exclusiveMinimum": 0}, "expires_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "EphemeralEmployeeInstance": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "tenant_id", "run_id", "assembly_plan_id", "employee_id", "employee_version_digest", "capability_catalog_digest", "knowledge_snapshot_digest", "model_policy_digest", "memory_policy_digest", "authorization_digest", "scopes", "budget", "state", "created_at", "expires_at"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/Uuid"}, "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"}, "run_id": {"$ref": "#/components/schemas/Uuid"}, "assembly_plan_id": {"$ref": "#/components/schemas/Uuid"}, "employee_id": {"$ref": "#/components/schemas/NonEmptyString"}, "employee_version_digest": {"$ref": "#/components/schemas/Digest"}, "capability_catalog_digest": {"$ref": "#/components/schemas/Digest"}, "knowledge_snapshot_digest": {"$ref": "#/components/schemas/Digest"}, "model_policy_digest": {"$ref": "#/components/schemas/Digest"}, "memory_policy_digest": {"$ref": "#/components/schemas/Digest"}, "authorization_digest": {"$ref": "#/components/schemas/Digest"}, "scopes": {"$ref": "#/components/schemas/ScopeSet"}, "budget": {"type": "number", "exclusiveMinimum": 0}, "state": {"const": "ACTIVE"}, "created_at": {"type": "string", "format": "date-time"}, "expires_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "EphemeralEmployeeInstanceList": {"type": "array", "items": {"$ref": "#/components/schemas/EphemeralEmployeeInstance"}},
+      "AssemblyReceipt": {
+        "type": "object", "additionalProperties": false,
+        "required": ["schema_version", "digest", "kind", "id", "tenant_id", "run_id", "assembly_plan_id", "employee_instance_id", "employee_version_digest", "capability_catalog_digest", "knowledge_snapshot_digest", "model_policy_digest", "memory_policy_digest", "authorization_digest", "approval_digest", "created_at", "expires_at"],
+        "properties": {
+          "schema_version": {"const": "1.0"}, "digest": {"$ref": "#/components/schemas/Digest"}, "kind": {"const": "ASSEMBLY_RECEIPT"}, "id": {"$ref": "#/components/schemas/Uuid"}, "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"}, "run_id": {"$ref": "#/components/schemas/Uuid"}, "assembly_plan_id": {"$ref": "#/components/schemas/Uuid"}, "employee_instance_id": {"$ref": "#/components/schemas/Uuid"}, "employee_version_digest": {"$ref": "#/components/schemas/Digest"}, "capability_catalog_digest": {"$ref": "#/components/schemas/Digest"}, "knowledge_snapshot_digest": {"$ref": "#/components/schemas/Digest"}, "model_policy_digest": {"$ref": "#/components/schemas/Digest"}, "memory_policy_digest": {"$ref": "#/components/schemas/Digest"}, "authorization_digest": {"$ref": "#/components/schemas/Digest"}, "approval_digest": {"$ref": "#/components/schemas/Digest"}, "created_at": {"type": "string", "format": "date-time"}, "expires_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "AssemblyReceiptList": {"type": "array", "items": {"$ref": "#/components/schemas/AssemblyReceipt"}},
+      "CreateEmployeeDefinitionRequest": {
+        "type": "object", "additionalProperties": false,
+        "required": ["display_name", "responsibility_statement"],
+        "properties": {"display_name": {"$ref": "#/components/schemas/NonEmptyString"}, "responsibility_statement": {"$ref": "#/components/schemas/NonEmptyString"}}
+      },
+      "EmployeeDefinition": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "tenant_id", "display_name", "responsibility_statement", "state", "state_version", "created_at"],
+        "properties": {"id": {"$ref": "#/components/schemas/Uuid"}, "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"}, "display_name": {"$ref": "#/components/schemas/NonEmptyString"}, "responsibility_statement": {"$ref": "#/components/schemas/NonEmptyString"}, "state": {"type": "string", "enum": ["DRAFT", "ACTIVE", "RETIRED", "ARCHIVED"]}, "state_version": {"type": "integer", "minimum": 0}, "created_at": {"type": "string", "format": "date-time"}}
+      },
+      "CreateEmployeeVersionRequest": {
+        "type": "object", "additionalProperties": false,
+        "required": ["version", "responsibility_digest", "capability_catalog_digest", "model_policy_digest", "knowledge_policy_digest", "memory_policy_digest", "output_profile_digest", "approval_policy_digest"],
+        "properties": {"version": {"$ref": "#/components/schemas/NonEmptyString"}, "responsibility_digest": {"$ref": "#/components/schemas/Digest"}, "capability_catalog_digest": {"$ref": "#/components/schemas/Digest"}, "model_policy_digest": {"$ref": "#/components/schemas/Digest"}, "knowledge_policy_digest": {"$ref": "#/components/schemas/Digest"}, "memory_policy_digest": {"$ref": "#/components/schemas/Digest"}, "output_profile_digest": {"$ref": "#/components/schemas/Digest"}, "approval_policy_digest": {"$ref": "#/components/schemas/Digest"}}
+      },
+      "EmployeeVersion": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "tenant_id", "employee_id", "version", "digest", "responsibility_digest", "capability_catalog_digest", "model_policy_digest", "knowledge_policy_digest", "memory_policy_digest", "output_profile_digest", "approval_policy_digest", "state", "created_at"],
+        "properties": {"id": {"$ref": "#/components/schemas/Uuid"}, "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"}, "employee_id": {"$ref": "#/components/schemas/NonEmptyString"}, "version": {"$ref": "#/components/schemas/NonEmptyString"}, "digest": {"$ref": "#/components/schemas/Digest"}, "responsibility_digest": {"$ref": "#/components/schemas/Digest"}, "capability_catalog_digest": {"$ref": "#/components/schemas/Digest"}, "model_policy_digest": {"$ref": "#/components/schemas/Digest"}, "knowledge_policy_digest": {"$ref": "#/components/schemas/Digest"}, "memory_policy_digest": {"$ref": "#/components/schemas/Digest"}, "output_profile_digest": {"$ref": "#/components/schemas/Digest"}, "approval_policy_digest": {"$ref": "#/components/schemas/Digest"}, "state": {"type": "string", "enum": ["DRAFT", "PUBLISHED", "REVOKED", "ARCHIVED"]}, "created_at": {"type": "string", "format": "date-time"}}
+      },
+      "PublishEmployeePackageRequest": {
+        "type": "object", "additionalProperties": false,
+        "required": ["employee_version_digest", "artifact_digest", "signature_digest"],
+        "properties": {"employee_version_digest": {"$ref": "#/components/schemas/Digest"}, "artifact_digest": {"$ref": "#/components/schemas/Digest"}, "signature_digest": {"$ref": "#/components/schemas/Digest"}}
+      },
+      "EmployeePackage": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "tenant_id", "employee_version_digest", "artifact_digest", "signature_digest", "state", "published_at"],
+        "properties": {"id": {"$ref": "#/components/schemas/Uuid"}, "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"}, "employee_version_digest": {"$ref": "#/components/schemas/Digest"}, "artifact_digest": {"$ref": "#/components/schemas/Digest"}, "signature_digest": {"$ref": "#/components/schemas/Digest"}, "state": {"type": "string", "enum": ["PUBLISHED", "REVOKED", "ARCHIVED"]}, "published_at": {"type": "string", "format": "date-time"}}
+      },
+      "CreateEmployeeInstanceRequest": {
+        "type": "object", "additionalProperties": false,
+        "required": ["employee_version_digest", "display_name"],
+        "properties": {"employee_version_digest": {"$ref": "#/components/schemas/Digest"}, "display_name": {"$ref": "#/components/schemas/NonEmptyString"}}
+      },
+      "EmployeeInstance": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "tenant_id", "employee_id", "employee_version_digest", "display_name", "state", "state_version", "created_at"],
+        "properties": {"id": {"$ref": "#/components/schemas/Uuid"}, "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"}, "employee_id": {"$ref": "#/components/schemas/NonEmptyString"}, "employee_version_digest": {"$ref": "#/components/schemas/Digest"}, "display_name": {"$ref": "#/components/schemas/NonEmptyString"}, "state": {"type": "string", "enum": ["ACTIVE", "SUSPENDED", "REVOKED", "ARCHIVED"]}, "state_version": {"type": "integer", "minimum": 0}, "created_at": {"type": "string", "format": "date-time"}}
+      },
+      "CreateEmployeeAssignmentRequest": {
+        "type": "object", "additionalProperties": false,
+        "required": ["employee_instance_id", "assignee_subject_id", "scopes", "expires_at"],
+        "properties": {"employee_instance_id": {"$ref": "#/components/schemas/Uuid"}, "assignee_subject_id": {"$ref": "#/components/schemas/Uuid"}, "scopes": {"$ref": "#/components/schemas/ScopeSet"}, "expires_at": {"type": "string", "format": "date-time"}}
+      },
+      "EmployeeAssignment": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "tenant_id", "employee_instance_id", "assignee_subject_id", "scopes", "authorization_digest", "state", "created_at", "expires_at"],
+        "properties": {"id": {"$ref": "#/components/schemas/Uuid"}, "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"}, "employee_instance_id": {"$ref": "#/components/schemas/Uuid"}, "assignee_subject_id": {"$ref": "#/components/schemas/Uuid"}, "scopes": {"$ref": "#/components/schemas/ScopeSet"}, "authorization_digest": {"$ref": "#/components/schemas/Digest"}, "state": {"type": "string", "enum": ["ACTIVE", "REVOKED", "EXPIRED"]}, "created_at": {"type": "string", "format": "date-time"}, "expires_at": {"type": "string", "format": "date-time"}}
+      },
+      "CreateEmployeeTeamRequest": {
+        "type": "object", "additionalProperties": false,
+        "required": ["display_name", "member_instance_ids", "orchestration_policy_digest"],
+        "properties": {"display_name": {"$ref": "#/components/schemas/NonEmptyString"}, "member_instance_ids": {"type": "array", "items": {"$ref": "#/components/schemas/Uuid"}, "uniqueItems": true, "minItems": 1}, "orchestration_policy_digest": {"$ref": "#/components/schemas/Digest"}}
+      },
+      "EmployeeTeam": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "tenant_id", "display_name", "member_instance_ids", "orchestration_policy_digest", "state", "created_at"],
+        "properties": {"id": {"$ref": "#/components/schemas/Uuid"}, "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"}, "display_name": {"$ref": "#/components/schemas/NonEmptyString"}, "member_instance_ids": {"type": "array", "items": {"$ref": "#/components/schemas/Uuid"}, "uniqueItems": true, "minItems": 1}, "orchestration_policy_digest": {"$ref": "#/components/schemas/Digest"}, "state": {"type": "string", "enum": ["ACTIVE", "RETIRED", "ARCHIVED"]}, "created_at": {"type": "string", "format": "date-time"}}
+      },
+      "UserContextProjection": {
+        "type": "object", "additionalProperties": false,
+        "required": ["schema_version", "tenant_id", "human_id", "policy_watermark", "relationship_watermark", "revocation_watermark", "audience", "expires_at", "digest"],
+        "properties": {"schema_version": {"const": "1.0"}, "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"}, "human_id": {"$ref": "#/components/schemas/NonEmptyString"}, "policy_watermark": {"$ref": "#/components/schemas/NonEmptyString"}, "relationship_watermark": {"$ref": "#/components/schemas/NonEmptyString"}, "revocation_watermark": {"$ref": "#/components/schemas/NonEmptyString"}, "audience": {"$ref": "#/components/schemas/HostId"}, "expires_at": {"type": "string", "format": "date-time"}, "digest": {"$ref": "#/components/schemas/Digest"}}
+      },
+      "EmployeeProjection": {
+        "type": "object", "additionalProperties": false,
+        "required": ["schema_version", "tenant_id", "employee_id", "employee_version_digest", "package_digest", "policy_digest", "knowledge_scope_digest", "allowed_catalog_ids", "audience", "expires_at", "digest"],
+        "properties": {"schema_version": {"const": "1.0"}, "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"}, "employee_id": {"$ref": "#/components/schemas/NonEmptyString"}, "employee_version_digest": {"$ref": "#/components/schemas/Digest"}, "package_digest": {"$ref": "#/components/schemas/Digest"}, "policy_digest": {"$ref": "#/components/schemas/Digest"}, "knowledge_scope_digest": {"$ref": "#/components/schemas/Digest"}, "allowed_catalog_ids": {"type": "array", "items": {"$ref": "#/components/schemas/NonEmptyString"}, "uniqueItems": true}, "audience": {"$ref": "#/components/schemas/HostId"}, "expires_at": {"type": "string", "format": "date-time"}, "digest": {"$ref": "#/components/schemas/Digest"}}
+      },
+      "EmployeeProjectionList": {"type": "array", "items": {"$ref": "#/components/schemas/EmployeeProjection"}},
+      "CapabilityDescriptor": {
+        "type": "object", "additionalProperties": false,
+        "required": ["capability_id", "display_name", "description", "invocation_kind", "input_schema_digest", "output_schema_digest"],
+        "properties": {"capability_id": {"$ref": "#/components/schemas/NonEmptyString"}, "display_name": {"$ref": "#/components/schemas/NonEmptyString"}, "description": {"$ref": "#/components/schemas/NonEmptyString"}, "invocation_kind": {"type": "string", "enum": ["MCP", "A2A", "READ_ONLY"]}, "input_schema_digest": {"$ref": "#/components/schemas/Digest"}, "output_schema_digest": {"$ref": "#/components/schemas/Digest"}}
+      },
+      "CapabilityCatalog": {
+        "type": "object", "additionalProperties": false,
+        "required": ["schema_version", "tenant_id", "catalog_id", "employee_version_digest", "capabilities", "source_watermark", "audience", "expires_at", "digest"],
+        "properties": {"schema_version": {"const": "1.0"}, "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"}, "catalog_id": {"$ref": "#/components/schemas/NonEmptyString"}, "employee_version_digest": {"$ref": "#/components/schemas/Digest"}, "capabilities": {"type": "array", "items": {"$ref": "#/components/schemas/CapabilityDescriptor"}, "minItems": 1}, "source_watermark": {"$ref": "#/components/schemas/NonEmptyString"}, "audience": {"$ref": "#/components/schemas/HostId"}, "expires_at": {"type": "string", "format": "date-time"}, "digest": {"$ref": "#/components/schemas/Digest"}}
       },
       "CapabilityAvailabilityProjection": {
         "type": "object",
@@ -395,17 +633,46 @@
           "digest": {"$ref": "#/components/schemas/Digest"}
         }
       },
+      "HostRuntimeProjection": {
+        "type": "object", "additionalProperties": false,
+        "required": ["user_context", "employee_projection", "capability_catalog", "availability"],
+        "properties": {
+          "user_context": {"$ref": "#/components/schemas/UserContextProjection"},
+          "employee_projection": {"$ref": "#/components/schemas/EmployeeProjection"},
+          "capability_catalog": {"$ref": "#/components/schemas/CapabilityCatalog"},
+          "availability": {"type": "array", "items": {"$ref": "#/components/schemas/CapabilityAvailabilityProjection"}}
+        }
+      },
+      "HostTypeList": {"type": "array", "items": {"$ref": "#/components/schemas/HostId"}, "uniqueItems": true},
       "HostCapabilityContract": {
         "type": "object",
         "additionalProperties": false,
         "required": ["host", "host_version", "connector_version", "transport", "capabilities"],
         "properties": {
-          "host": {"type": "string", "enum": ["codex", "claude-code", "deepseek-harness", "hermes"]},
-          "host_version": {"type": "string", "minLength": 1},
-          "connector_version": {"type": "string", "minLength": 1},
+          "host": {"$ref": "#/components/schemas/HostId"},
+          "host_version": {"$ref": "#/components/schemas/NonEmptyString"},
+          "connector_version": {"$ref": "#/components/schemas/NonEmptyString"},
           "transport": {"const": "streamable-http"},
-          "capabilities": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "enum": ["SUPPORTED", "NOT_SUPPORTED", "NOT_IN_RUNTIME"]}}
+          "capabilities": {"type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/components/schemas/SupportState"}}
         }
+      },
+      "HostCapabilityContractList": {"type": "array", "items": {"$ref": "#/components/schemas/HostCapabilityContract"}},
+      "HostConnectorDefinition": {
+        "type": "object", "additionalProperties": false,
+        "required": ["host", "connector_version", "transport", "contract_digest"],
+        "properties": {"host": {"$ref": "#/components/schemas/HostId"}, "connector_version": {"$ref": "#/components/schemas/NonEmptyString"}, "transport": {"const": "streamable-http"}, "contract_digest": {"$ref": "#/components/schemas/Digest"}}
+      },
+      "HostConnectorDefinitionList": {"type": "array", "items": {"$ref": "#/components/schemas/HostConnectorDefinition"}},
+      "RegisterHostConnectorInstanceRequest": {
+        "x-metaplatform-trust-boundary": "host and connector metadata only; tenant and authorization are server-derived",
+        "type": "object", "additionalProperties": false,
+        "required": ["host", "host_version", "connector_version"],
+        "properties": {"host": {"$ref": "#/components/schemas/HostId"}, "host_version": {"$ref": "#/components/schemas/NonEmptyString"}, "connector_version": {"$ref": "#/components/schemas/NonEmptyString"}}
+      },
+      "HostConnectorInstance": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "tenant_id", "host", "host_version", "connector_version", "state", "last_seen_at"],
+        "properties": {"id": {"$ref": "#/components/schemas/Uuid"}, "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"}, "host": {"$ref": "#/components/schemas/HostId"}, "host_version": {"$ref": "#/components/schemas/NonEmptyString"}, "connector_version": {"$ref": "#/components/schemas/NonEmptyString"}, "state": {"type": "string", "enum": ["ACTIVE", "DISCONNECTED", "REVOKED"]}, "last_seen_at": {"type": "string", "format": "date-time"}}
       },
       "ErrorResponse": {
         "type": "object",

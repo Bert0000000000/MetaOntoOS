@@ -51,10 +51,89 @@ FORBIDDEN_AUTHORITY_FIELDS = {
     "revocation_watermark",
     "state",
 }
+OPERATION_SCHEMAS: dict[str, tuple[str | None, str]] = {
+    "createBusinessSession": ("CreateBusinessSessionRequest", "BusinessSession"),
+    "createWorkItem": ("CreateWorkItemRequest", "WorkItem"),
+    "createEmployeeRun": ("CreateRunRequest", "EmployeeRun"),
+    "getEmployeeRun": (None, "EmployeeRun"),
+    "pauseEmployeeRun": ("RuntimeCommandRequest", "EmployeeRun"),
+    "resumeEmployeeRun": ("RuntimeCommandRequest", "EmployeeRun"),
+    "cancelEmployeeRun": ("RuntimeCommandRequest", "EmployeeRun"),
+    "retryEmployeeRun": ("RuntimeCommandRequest", "EmployeeRun"),
+    "createDelegatedSubRun": ("DelegationRequest", "SubRun"),
+    "createHostSession": ("HostSessionRequest", "HostSession"),
+    "acquireExecutionLease": ("AcquireLeaseRequest", "LeaseToken"),
+    "appendRunCheckpoint": ("AppendCheckpointRequest", "RunCheckpoint"),
+    "getRunCapabilityAvailability": (None, "CapabilityAvailabilityProjection"),
+    "getHostRuntimeProjection": (None, "HostRuntimeProjection"),
+    "createEmployeeAssemblyPlan": (
+        "CreateEmployeeAssemblyPlanRequest",
+        "EmployeeAssemblyPlan",
+    ),
+    "listEphemeralEmployeeInstances": (None, "EphemeralEmployeeInstanceList"),
+    "listEmployeeAssemblyReceipts": (None, "AssemblyReceiptList"),
+    "createEmployeeDefinition": (
+        "CreateEmployeeDefinitionRequest",
+        "EmployeeDefinition",
+    ),
+    "createEmployeeVersion": ("CreateEmployeeVersionRequest", "EmployeeVersion"),
+    "publishEmployeePackage": ("PublishEmployeePackageRequest", "EmployeePackage"),
+    "createEmployeeInstance": ("CreateEmployeeInstanceRequest", "EmployeeInstance"),
+    "createEmployeeAssignment": (
+        "CreateEmployeeAssignmentRequest",
+        "EmployeeAssignment",
+    ),
+    "createEmployeeTeam": ("CreateEmployeeTeamRequest", "EmployeeTeam"),
+    "listEmployeeProjections": (None, "EmployeeProjectionList"),
+    "listCanonicalHosts": (None, "HostTypeList"),
+    "listHostCapabilityContracts": (None, "HostCapabilityContractList"),
+    "listHostConnectorDefinitions": (None, "HostConnectorDefinitionList"),
+    "registerHostConnectorInstance": (
+        "RegisterHostConnectorInstanceRequest",
+        "HostConnectorInstance",
+    ),
+}
 
 
 def _load_catalogue(name: str) -> dict[str, object]:
     return json.loads((SERVICES_ROOT / name).read_text(encoding="utf-8"))
+
+
+def _request_schema_ref(
+    document: dict[str, object], request_body: dict[str, object]
+) -> str:
+    if "$ref" in request_body:
+        component = request_body["$ref"].rsplit("/", maxsplit=1)[-1]
+        request_body = document["components"]["requestBodies"][component]
+    return request_body["content"]["application/json"]["schema"]["$ref"]
+
+
+def _response_schema_ref(
+    document: dict[str, object], response: dict[str, object]
+) -> str:
+    if "$ref" in response:
+        component = response["$ref"].rsplit("/", maxsplit=1)[-1]
+        response = document["components"]["responses"][component]
+    return response["content"]["application/json"]["schema"]["$ref"]
+
+
+def _resolve_local_ref(document: dict[str, object], reference: str) -> object:
+    value: object = document
+    for segment in reference.removeprefix("#/").split("/"):
+        assert isinstance(value, dict)
+        value = value[segment.replace("~1", "/").replace("~0", "~")]
+    return value
+
+
+def _all_local_refs(value: object) -> list[str]:
+    if isinstance(value, dict):
+        refs = [value["$ref"]] if str(value.get("$ref", "")).startswith("#/") else []
+        return refs + [
+            ref for child in value.values() for ref in _all_local_refs(child)
+        ]
+    if isinstance(value, list):
+        return [ref for child in value for ref in _all_local_refs(child)]
+    return []
 
 
 def test_every_service_catalogue_is_json_compatible_openapi_31_with_unique_operations() -> (
@@ -82,6 +161,14 @@ def test_orchestrator_catalogue_covers_runtime_employee_and_host_matrix() -> Non
         document["info"]["title"]
         == "MetaPlatform Runtime Employee Host V1 Contract Catalogue"
     )
+    assert set(document["components"]["schemas"]["RunState"]["enum"]) == {
+        "PENDING",
+        "RUNNING",
+        "WAITING",
+        "FAILED",
+        "SUCCEEDED",
+        "CANCELLED",
+    }
 
 
 def test_orchestrator_operations_fail_closed_with_version_idempotency_and_typed_errors() -> (
@@ -115,6 +202,56 @@ def test_orchestrator_operations_fail_closed_with_version_idempotency_and_typed_
     )
 
 
+def test_every_operation_binds_its_precise_request_and_success_response_schema() -> (
+    None
+):
+    """Generic payloads cannot serve as authoritative contracts for advertised routes."""
+    document = _load_catalogue("orchestrator.yaml")
+    schemas = document["components"]["schemas"]
+    assert "GenericMutationRequest" not in schemas
+    assert "AcceptedFact" not in document["components"]["responses"]
+
+    seen: set[str] = set()
+    for path_item in document["paths"].values():
+        for method, operation in path_item.items():
+            if method not in {"get", "post", "put", "patch", "delete"}:
+                continue
+            operation_id = operation["operationId"]
+            expected_request, expected_response = OPERATION_SCHEMAS[operation_id]
+            seen.add(operation_id)
+
+            if expected_request is None:
+                assert "requestBody" not in operation
+            else:
+                request_ref = _request_schema_ref(document, operation["requestBody"])
+                assert request_ref == f"#/components/schemas/{expected_request}"
+                request_schema = schemas[expected_request]
+                assert request_schema["type"] == "object"
+                assert request_schema["additionalProperties"] is False
+
+            success_responses = [
+                response
+                for status, response in operation["responses"].items()
+                if status.startswith("2")
+            ]
+            assert len(success_responses) == 1
+            response_ref = _response_schema_ref(document, success_responses[0])
+            assert response_ref == f"#/components/schemas/{expected_response}"
+            response_schema = schemas[expected_response]
+            assert response_schema["type"] in {"object", "array"}
+            if response_schema["type"] == "object":
+                assert response_schema["additionalProperties"] is False
+
+    assert seen == set(OPERATION_SCHEMAS)
+    for request_schema, response_schema in OPERATION_SCHEMAS.values():
+        if request_schema is not None:
+            assert request_schema in schemas
+        assert response_schema in schemas
+
+    for reference in _all_local_refs(document):
+        assert _resolve_local_ref(document, reference) is not None
+
+
 def test_host_facing_requests_cannot_supply_runtime_or_authorization_authority() -> (
     None
 ):
@@ -124,17 +261,23 @@ def test_host_facing_requests_cannot_supply_runtime_or_authorization_authority()
     for schema_name in (
         "RuntimeCommandRequest",
         "HostSessionRequest",
-        "ProjectionRequest",
+        "RegisterHostConnectorInstanceRequest",
     ):
         properties = set(schemas[schema_name].get("properties", {}))
         assert properties.isdisjoint(FORBIDDEN_AUTHORITY_FIELDS)
-    assert set(schemas["HostCapabilityContract"]["properties"]["host"]["enum"]) == {
+    assert "tenant_id" not in schemas["HostSessionRequest"]["properties"]
+    assert {"tenant_id", "business_session_id"}.issubset(
+        schemas["HostSession"]["properties"]
+    )
+    assert set(schemas["HostId"]["enum"]) == {
         "codex",
         "claude-code",
         "deepseek-harness",
         "hermes",
     }
     assert "dsh" not in json.dumps(schemas["HostCapabilityContract"])
+    contract_items = schemas["HostCapabilityContractList"]["items"]
+    assert contract_items["$ref"] == "#/components/schemas/HostCapabilityContract"
 
 
 def test_orchestrator_catalogue_references_all_versioned_event_schemas() -> None:
