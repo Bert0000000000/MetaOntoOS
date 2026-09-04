@@ -74,6 +74,14 @@ def _provision_roles(engine: Engine) -> None:
                     CREATE ROLE metaplatform_runtime_app
                         NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
                 END IF;
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'metaplatform_runtime_executor') THEN
+                    CREATE ROLE metaplatform_runtime_executor
+                        NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+                END IF;
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'metaplatform_runtime_maintenance') THEN
+                    CREATE ROLE metaplatform_runtime_maintenance
+                        NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+                END IF;
             END;
             $$;
             """
@@ -265,6 +273,18 @@ def verified_principal(connection: sa.Connection, **overrides: object) -> object
     )
 
 
+def set_runtime_context(connection: sa.Connection, principal: object) -> None:
+    for setting, value in (
+        ("app.tenant_id", principal.tenant_id),
+        ("app.principal_id", principal.human_id),
+        ("app.correlation_id", principal.correlation_id),
+    ):
+        connection.execute(
+            sa.text("SELECT set_config(:setting, :value, true)"),
+            {"setting": setting, "value": str(value)},
+        )
+
+
 def seed_control_plane_authority(
     connection: sa.Connection,
     *,
@@ -330,6 +350,7 @@ def seed_control_plane_authority(
             sa.text("SELECT set_config(:setting, :value, true)"),
             {"setting": setting, "value": str(value)},
         )
+    connection.exec_driver_sql("SET LOCAL ROLE metaplatform_control_plane_app")
     common = {
         "tenant_id": principal.tenant_id,
         "actor": principal.human_id,
@@ -382,6 +403,7 @@ def seed_control_plane_authority(
             "payload": json.dumps(policy_payload),
         },
     )
+    connection.exec_driver_sql("RESET ROLE")
     return {
         "projection": projection,
         "delegation_grant_id": grant_id,

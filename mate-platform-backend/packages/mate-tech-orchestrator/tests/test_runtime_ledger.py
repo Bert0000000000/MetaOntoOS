@@ -22,6 +22,7 @@ from conftest import (
     TENANT_A,
     TENANT_B,
     seed_control_plane_authority,
+    set_runtime_context,
     verified_principal,
 )
 from sqlalchemy import Engine
@@ -492,7 +493,7 @@ def test_direct_application_role_cannot_mutate_another_subject_host_session(
 ) -> None:
     host = seeded_authority["host"]
     with (
-        pytest.raises(sa.exc.DBAPIError, match="host session.*current principal"),
+        pytest.raises(sa.exc.DBAPIError, match="permission denied"),
         live_engine.begin() as connection,
     ):
         other = verified_principal(
@@ -520,6 +521,51 @@ def test_direct_application_role_cannot_mutate_another_subject_host_session(
             ),
             {"actor": other.human_id, "tenant_id": other.tenant_id, "id": host.id},
         )
+
+
+def test_runtime_application_role_cannot_write_control_plane_authority(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    policy = seeded_authority["control_plane"]["policy_fact_id"]
+    with (
+        pytest.raises(sa.exc.DBAPIError, match="permission denied"),
+        live_engine.begin() as connection,
+    ):
+        principal = verified_principal(connection)
+        connection.exec_driver_sql("SET LOCAL ROLE metaplatform_runtime_app")
+        connection.execute(
+            sa.text(
+                "UPDATE policy_versions SET payload = payload "
+                "WHERE tenant_id = :tenant_id AND id = :id AND status = 'PUBLISHED'"
+            ),
+            {"tenant_id": principal.tenant_id, "id": policy},
+        )
+
+
+def test_executor_and_maintenance_functions_have_disjoint_database_roles(
+    live_engine: Engine,
+) -> None:
+    with live_engine.begin() as connection:
+        privileges = connection.execute(
+            sa.text(
+                "SELECT "
+                "has_function_privilege('metaplatform_runtime_app', "
+                "'public.runtime_record_executor_outcome(uuid,text,uuid,uuid,uuid,uuid,bigint,uuid,text,text,timestamptz,text,text,text)', "
+                "'EXECUTE'), "
+                "has_function_privilege('metaplatform_runtime_executor', "
+                "'public.runtime_record_executor_outcome(uuid,text,uuid,uuid,uuid,uuid,bigint,uuid,text,text,timestamptz,text,text,text)', "
+                "'EXECUTE'), "
+                "has_function_privilege('metaplatform_runtime_app', "
+                "'public.runtime_maintenance_fence_host_session(uuid)', 'EXECUTE'), "
+                "has_function_privilege('metaplatform_runtime_maintenance', "
+                "'public.runtime_maintenance_fence_host_session(uuid)', 'EXECUTE'), "
+                "has_function_privilege('metaplatform_runtime_app', "
+                "'public.runtime_maintenance_cleanup_run(uuid)', 'EXECUTE'), "
+                "has_function_privilege('metaplatform_runtime_maintenance', "
+                "'public.runtime_maintenance_cleanup_run(uuid)', 'EXECUTE')"
+            )
+        ).one()
+        assert privileges == (False, True, False, True, False, True)
 
 
 def test_runtime_service_implements_authority_port_and_owned_persistence(
@@ -660,6 +706,160 @@ def test_watermark_advance_rejects_checkpoint_and_host_capability_replay(
                     idempotency_key=f"stale-contract-{uuid4().hex}",
                     principal=advanced,
                 )
+        finally:
+            transaction.rollback()
+
+
+@pytest.mark.parametrize(
+    ("session_update", "expected"),
+    [
+        ("state = 'CLOSED', state_version = state_version + 1", "closed"),
+        ("policy_watermark = 'stale-session-watermark'", "stale"),
+    ],
+)
+def test_business_session_authority_rejects_checkpoint_and_host_capability(
+    live_engine: Engine,
+    seeded_authority: dict[str, object],
+    session_update: str,
+    expected: str,
+) -> None:
+    del expected
+    from mate_kernel.artifact.contracts import canonical_content_digest
+    from mate_kernel.runtime.contracts import (
+        HostCapabilityContract,
+        RunCheckpoint,
+        StaleLease,
+    )
+    from mate_tech_orchestrator.repositories.sql_store import (
+        RuntimeRepositoryAuthorityError,
+    )
+    from mate_tech_orchestrator.runtime.repository import RuntimeRepository
+
+    run = seeded_authority["run"]
+    with live_engine.connect() as connection:
+        transaction = connection.begin()
+        try:
+            principal = verified_principal(connection)
+            set_runtime_context(connection, principal)
+            connection.execute(
+                sa.text(
+                    f"UPDATE business_sessions SET {session_update}, updated_by = :actor "
+                    "WHERE tenant_id = :tenant_id AND id = :id"
+                ),
+                {
+                    "actor": principal.human_id,
+                    "tenant_id": principal.tenant_id,
+                    "id": seeded_authority["session"].id,
+                },
+            )
+            repository = RuntimeRepository(connection)
+            checkpoint = RunCheckpoint(
+                id=uuid4(),
+                tenant_id=run.tenant_id,
+                run_id=run.id,
+                sequence=819,
+                state_ref="s3://runtime/checkpoint/session-authority",
+                state_digest="a" * 64,
+                employee_version_digest=run.employee_version_digest,
+                authorization_digest=run.authorization_digest,
+                created_at=seeded_authority["now"],
+            )
+            with pytest.raises(StaleLease):
+                repository.put_checkpoint(
+                    checkpoint,
+                    lease=seeded_authority["lease"],
+                    idempotency_key=f"session-checkpoint-{uuid4().hex}",
+                    principal=principal,
+                )
+            contract = HostCapabilityContract(
+                host="codex",
+                host_version="2026.09",
+                connector_version=f"session-{uuid4().hex}",
+                transport="streamable-http",
+                capabilities={"runtime.transition": "SUPPORTED"},
+            )
+            digest = canonical_content_digest(
+                "host-capability-contract", "1.0", contract.model_dump(mode="json")
+            )
+            with pytest.raises(RuntimeRepositoryAuthorityError):
+                repository.put_host_capability_contract(
+                    contract,
+                    host_session_id=seeded_authority["host"].id,
+                    contract_digest=digest,
+                    idempotency_key=f"session-contract-{uuid4().hex}",
+                    principal=principal,
+                )
+        finally:
+            transaction.rollback()
+
+
+def test_terminal_maintenance_fences_host_and_lease_after_authority_revocation(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    from mate_tech_orchestrator.runtime.repository import RuntimeMaintenanceRepository
+
+    with live_engine.connect() as connection:
+        transaction = connection.begin()
+        try:
+            principal = verified_principal(connection)
+            set_runtime_context(connection, principal)
+            connection.execute(
+                sa.text(
+                    "UPDATE employee_assignments SET state = 'REVOKED', "
+                    "state_version = state_version + 1, updated_by = :actor "
+                    "WHERE tenant_id = :tenant_id AND id = :id"
+                ),
+                {
+                    "actor": principal.human_id,
+                    "tenant_id": principal.tenant_id,
+                    "id": seeded_authority["assignment"].id,
+                },
+            )
+            connection.execute(
+                sa.text(
+                    "UPDATE business_sessions SET state = 'CLOSED', "
+                    "state_version = state_version + 1, updated_by = :actor "
+                    "WHERE tenant_id = :tenant_id AND id = :id"
+                ),
+                {
+                    "actor": principal.human_id,
+                    "tenant_id": principal.tenant_id,
+                    "id": seeded_authority["session"].id,
+                },
+            )
+            with (
+                pytest.raises(sa.exc.DBAPIError, match="permission denied"),
+                connection.begin_nested(),
+            ):
+                connection.exec_driver_sql("SET LOCAL ROLE metaplatform_runtime_app")
+                connection.execute(
+                    sa.text(
+                        "UPDATE host_sessions SET state = 'REVOKED', "
+                        "state_version = state_version + 1, revoked_at = CURRENT_TIMESTAMP, "
+                        "updated_by = :actor WHERE tenant_id = :tenant_id AND id = :id"
+                    ),
+                    {
+                        "actor": principal.human_id,
+                        "tenant_id": principal.tenant_id,
+                        "id": seeded_authority["host"].id,
+                    },
+                )
+            RuntimeMaintenanceRepository(connection).fence_host_session(
+                host_session_id=seeded_authority["host"].id
+            )
+            host_state, lease_revoked_at, lease_epoch = connection.execute(
+                sa.text(
+                    "SELECT host.state, lease.revoked_at, run.lease_epoch "
+                    "FROM host_sessions host JOIN execution_leases lease "
+                    "ON lease.tenant_id = host.tenant_id AND lease.host_session_id = host.id "
+                    "JOIN employee_runs run ON run.tenant_id = lease.tenant_id "
+                    "AND run.id = lease.run_id WHERE host.id = :id"
+                ),
+                {"id": seeded_authority["host"].id},
+            ).one()
+            assert host_state == "REVOKED"
+            assert lease_revoked_at is not None
+            assert lease_epoch == seeded_authority["lease"].epoch + 1
         finally:
             transaction.rollback()
 
@@ -1098,7 +1298,10 @@ def test_success_receipt_requires_fenced_side_effect_transition_and_replays(
         ExecutorOutcomeAssertionValidator,
         RuntimeRepositoryAuthorityError,
     )
-    from mate_tech_orchestrator.runtime.repository import ArtifactCoreRepository
+    from mate_tech_orchestrator.runtime.repository import (
+        ArtifactCoreRepository,
+        ExecutorOutcomeRepository,
+    )
 
     run = seeded_authority["run"]
     lease = seeded_authority["lease"]
@@ -1169,6 +1372,29 @@ def test_success_receipt_requires_fenced_side_effect_transition_and_replays(
     assert reservations[0].id == reservations[1].id
     assert sum(reservation.acquired for reservation in reservations) == 1
     reservation = reservations[0]
+    with live_engine.connect() as connection:
+        transaction = connection.begin()
+        try:
+            with pytest.raises(sa.exc.DBAPIError, match="permission denied"):
+                principal = verified_principal(connection)
+                connection.exec_driver_sql("SET LOCAL ROLE metaplatform_runtime_app")
+                connection.execute(
+                    sa.text(
+                        "UPDATE side_effect_ledger SET state = 'OUTCOME_RECORDED', "
+                        "state_version = 1, executor_outcome_digest = :digest, "
+                        "outcome_status = 'SUCCEEDED', effect_reference = 'forged', "
+                        "outcome_occurred_at = CURRENT_TIMESTAMP, updated_by = :actor "
+                        "WHERE tenant_id = :tenant_id AND id = :id"
+                    ),
+                    {
+                        "digest": "c" * 64,
+                        "actor": principal.human_id,
+                        "tenant_id": principal.tenant_id,
+                        "id": reservation.id,
+                    },
+                )
+        finally:
+            transaction.rollback()
     outcome_time = datetime.now(UTC)
 
     outcome_payload = {
@@ -1220,10 +1446,37 @@ def test_success_receipt_requires_fenced_side_effect_transition_and_replays(
     outcome = validator.validate(assertion)
     with live_engine.begin() as connection:
         principal = verified_principal(connection)
-        recorded = ArtifactCoreRepository(connection).record_executor_outcome(
-            outcome=outcome, principal=principal
-        )
+        recorded = ExecutorOutcomeRepository(connection).record(outcome=outcome)
     assert recorded.state == "OUTCOME_RECORDED"
+    with live_engine.connect() as connection:
+        transaction = connection.begin()
+        try:
+            with pytest.raises(sa.exc.DBAPIError, match="permission denied"):
+                principal = verified_principal(connection)
+                connection.exec_driver_sql("SET LOCAL ROLE metaplatform_runtime_app")
+                connection.execute(
+                    sa.text(
+                        "INSERT INTO execution_receipts "
+                        "(id, tenant_id, natural_key, digest, action_plan_digest, approval_digest, "
+                        "status, effect_reference, occurred_at, idempotency_operation, idempotency_key, "
+                        "fact_digest, created_at, created_by, updated_by) VALUES "
+                        "(:id, :tenant_id, :key, :digest, :action, :approval, 'SUCCEEDED', "
+                        ":effect, :occurred_at, 'effect', :key, :digest, CURRENT_TIMESTAMP, :actor, :actor)"
+                    ),
+                    {
+                        "id": uuid4(),
+                        "tenant_id": principal.tenant_id,
+                        "key": reservation.idempotency_key,
+                        "digest": "d" * 64,
+                        "action": reservation.action_plan_digest,
+                        "approval": reservation.approval_digest,
+                        "effect": outcome.effect_reference,
+                        "occurred_at": outcome.occurred_at,
+                        "actor": principal.human_id,
+                    },
+                )
+        finally:
+            transaction.rollback()
     with live_engine.begin() as connection:
         principal = verified_principal(connection)
         first = ArtifactCoreRepository(connection).complete_execution(

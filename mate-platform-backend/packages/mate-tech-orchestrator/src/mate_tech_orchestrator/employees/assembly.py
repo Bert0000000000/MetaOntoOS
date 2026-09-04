@@ -25,7 +25,6 @@ from mate_tech_orchestrator.repositories.sql_models import (
 )
 from mate_tech_orchestrator.repositories.sql_store import PostgreSQLAuthorityStore
 from mate_tech_orchestrator.runtime.repository import (
-    _RUN_COLUMNS,
     RuntimeIdempotencyConflict,
     _run,
 )
@@ -180,7 +179,9 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                         "ON action.tenant_id = approval.tenant_id "
                         "AND action.digest = approval.action_plan_digest "
                         "JOIN employee_runs run ON run.tenant_id = action.tenant_id "
-                        "AND run.id = action.run_id JOIN employee_versions version "
+                        "AND run.id = action.run_id JOIN business_sessions session "
+                        "ON session.tenant_id = run.tenant_id AND session.id = run.business_session_id "
+                        "JOIN employee_versions version "
                         "ON version.tenant_id = run.tenant_id AND version.id = run.employee_version_id "
                         "AND version.digest = run.employee_version_digest "
                         "JOIN employee_assignments assignment ON assignment.tenant_id = run.tenant_id "
@@ -203,6 +204,12 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                         "AND run.policy_watermark = :policy_watermark "
                         "AND run.relationship_watermark = :relationship_watermark "
                         "AND run.revocation_watermark = :revocation_watermark "
+                        "AND session.state = 'OPEN' AND session.created_by_human_id = :human_id "
+                        "AND session.user_context_projection_digest = assignment.user_context_projection_digest "
+                        "AND session.authorization_digest = :authorization_digest "
+                        "AND session.policy_watermark = :policy_watermark "
+                        "AND session.relationship_watermark = :relationship_watermark "
+                        "AND session.revocation_watermark = :revocation_watermark "
                         "AND version.state = 'PUBLISHED' AND assignment.state = 'ACTIVE' "
                         "AND (assignment.expires_at IS NULL OR assignment.expires_at > timezone('utc', now())) "
                         "AND public.runtime_assignment_authority_current(assignment.id) "
@@ -454,14 +461,36 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
             run_row = _mapping(
                 self.session.execute(
                     sa.text(
-                        f"SELECT {_RUN_COLUMNS} FROM employee_runs "
-                        "WHERE tenant_id = :tenant_id AND id = :id"
+                        "SELECT run.* FROM employee_runs run "
+                        "JOIN business_sessions session ON session.tenant_id = run.tenant_id "
+                        "AND session.id = run.business_session_id "
+                        "JOIN employee_assignments assignment ON assignment.tenant_id = run.tenant_id "
+                        "AND assignment.id = run.assignment_id AND assignment.digest = run.assignment_digest "
+                        "WHERE run.tenant_id = :tenant_id AND run.id = :id "
+                        "AND session.state = 'OPEN' AND session.created_by_human_id = :human_id "
+                        "AND session.user_context_projection_digest = assignment.user_context_projection_digest "
+                        "AND session.authorization_digest = :authorization_digest "
+                        "AND session.policy_watermark = :policy_watermark "
+                        "AND session.relationship_watermark = :relationship_watermark "
+                        "AND session.revocation_watermark = :revocation_watermark"
                     ),
-                    {"tenant_id": actor.tenant_id, "id": run_id},
+                    {
+                        "tenant_id": actor.tenant_id,
+                        "id": run_id,
+                        "human_id": actor.human_id,
+                        "authorization_digest": actor.authorization_digest,
+                        "policy_watermark": actor.policy_watermark,
+                        "relationship_watermark": actor.relationship_watermark,
+                        "revocation_watermark": actor.revocation_watermark,
+                    },
                 )
             )
-            if plan_row is None or run_row is None:
+            if plan_row is None:
                 raise EmployeeAssemblyNotFound("assembly plan or Run is not visible")
+            if run_row is None:
+                raise EphemeralEmployeeUnavailable(
+                    "historical assembly replay cannot reconstruct an active contract"
+                )
             plan = _plan(plan_row)
             run = _run(run_row)
             if plan.run_id != run_id:
@@ -483,6 +512,9 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                         "(e.state = 'ACTIVE' AND e.revoked_at IS NULL "
                         "AND e.expires_at > clock_timestamp() AND EXISTS ("
                         "SELECT 1 FROM employee_runs current_run "
+                        "JOIN business_sessions current_session "
+                        "ON current_session.tenant_id = current_run.tenant_id "
+                        "AND current_session.id = current_run.business_session_id "
                         "JOIN employee_assignments current_assignment "
                         "ON current_assignment.tenant_id = current_run.tenant_id "
                         "AND current_assignment.id = current_run.assignment_id "
@@ -500,6 +532,13 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                         "AND current_run.policy_watermark = :policy_watermark "
                         "AND current_run.relationship_watermark = :relationship_watermark "
                         "AND current_run.revocation_watermark = :revocation_watermark "
+                        "AND current_session.state = 'OPEN' "
+                        "AND current_session.created_by_human_id = :human_id "
+                        "AND current_session.user_context_projection_digest = current_assignment.user_context_projection_digest "
+                        "AND current_session.authorization_digest = :authorization_digest "
+                        "AND current_session.policy_watermark = :policy_watermark "
+                        "AND current_session.relationship_watermark = :relationship_watermark "
+                        "AND current_session.revocation_watermark = :revocation_watermark "
                         "AND current_run.state NOT IN ('FAILED', 'SUCCEEDED', 'CANCELLED') "
                         "AND current_run.deadline > CURRENT_TIMESTAMP "
                         "AND public.runtime_assignment_authority_current(current_assignment.id) "
@@ -557,7 +596,9 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                         "ON action.tenant_id = approval.tenant_id "
                         "AND action.digest = approval.action_plan_digest "
                         "JOIN employee_runs run ON run.tenant_id = action.tenant_id "
-                        "AND run.id = action.run_id JOIN employee_versions version "
+                        "AND run.id = action.run_id JOIN business_sessions session "
+                        "ON session.tenant_id = run.tenant_id AND session.id = run.business_session_id "
+                        "JOIN employee_versions version "
                         "ON version.tenant_id = run.tenant_id AND version.id = run.employee_version_id "
                         "AND version.digest = run.employee_version_digest "
                         "JOIN employee_assignments assignment ON assignment.tenant_id = run.tenant_id "
@@ -581,6 +622,12 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                         "AND run.policy_watermark = :policy_watermark "
                         "AND run.relationship_watermark = :relationship_watermark "
                         "AND run.revocation_watermark = :revocation_watermark "
+                        "AND session.state = 'OPEN' AND session.created_by_human_id = :human_id "
+                        "AND session.user_context_projection_digest = assignment.user_context_projection_digest "
+                        "AND session.authorization_digest = :authorization_digest "
+                        "AND session.policy_watermark = :policy_watermark "
+                        "AND session.relationship_watermark = :relationship_watermark "
+                        "AND session.revocation_watermark = :revocation_watermark "
                         "AND run.state NOT IN ('FAILED', 'SUCCEEDED', 'CANCELLED') "
                         "AND run.deadline > timezone('utc', now()) "
                         "AND version.state = 'PUBLISHED' AND version.digest = :version_digest "
@@ -811,6 +858,8 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                         "e.created_at, e.expires_at "
                         "FROM ephemeral_employee_instances e JOIN employee_runs run "
                         "ON run.tenant_id = e.tenant_id AND run.id = e.run_id "
+                        "JOIN business_sessions session ON session.tenant_id = run.tenant_id "
+                        "AND session.id = run.business_session_id "
                         "JOIN execution_leases lease ON lease.tenant_id = run.tenant_id "
                         "AND lease.run_id = run.id JOIN host_sessions host "
                         "ON host.tenant_id = lease.tenant_id AND host.id = lease.host_session_id "
@@ -827,6 +876,12 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                         "AND run.policy_watermark = :policy_watermark "
                         "AND run.relationship_watermark = :relationship_watermark "
                         "AND run.revocation_watermark = :revocation_watermark "
+                        "AND session.state = 'OPEN' AND session.created_by_human_id = :human_id "
+                        "AND session.user_context_projection_digest = assignment.user_context_projection_digest "
+                        "AND session.authorization_digest = :authorization_digest "
+                        "AND session.policy_watermark = :policy_watermark "
+                        "AND session.relationship_watermark = :relationship_watermark "
+                        "AND session.revocation_watermark = :revocation_watermark "
                         "AND run.state NOT IN ('FAILED', 'SUCCEEDED', 'CANCELLED') "
                         "AND run.deadline > CURRENT_TIMESTAMP "
                         "AND lease.id = :lease_id AND lease.host_session_id = :host_id "
@@ -881,6 +936,8 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                 self.session.execute(
                     sa.text(
                         "SELECT run.id, clock_timestamp() AS database_now FROM employee_runs run "
+                        "JOIN business_sessions session ON session.tenant_id = run.tenant_id "
+                        "AND session.id = run.business_session_id "
                         "JOIN execution_leases lease ON lease.tenant_id = run.tenant_id "
                         "AND lease.run_id = run.id JOIN host_sessions host "
                         "ON host.tenant_id = lease.tenant_id AND host.id = lease.host_session_id "
@@ -896,6 +953,12 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                         "AND run.policy_watermark = :policy_watermark "
                         "AND run.relationship_watermark = :relationship_watermark "
                         "AND run.revocation_watermark = :revocation_watermark "
+                        "AND session.state = 'OPEN' AND session.created_by_human_id = :human_id "
+                        "AND session.user_context_projection_digest = assignment.user_context_projection_digest "
+                        "AND session.authorization_digest = :authorization_digest "
+                        "AND session.policy_watermark = :policy_watermark "
+                        "AND session.relationship_watermark = :relationship_watermark "
+                        "AND session.revocation_watermark = :revocation_watermark "
                         "AND run.state NOT IN ('FAILED', 'SUCCEEDED', 'CANCELLED') "
                         "AND run.deadline > CURRENT_TIMESTAMP "
                         "AND lease.id = :lease_id AND lease.host_session_id = :host_id "
@@ -933,103 +996,55 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                 raise EphemeralEmployeeUnavailable(
                     "cleanup authority does not own the requested Run"
                 )
-            database_now = authority["database_now"]
-            rows = (
+            values = (
                 self.session.execute(
                     sa.text(
-                        "SELECT e.id, e.run_id, e.assembly_plan_id, e.employee_version_digest, "
-                        "e.capability_catalog_digest, e.knowledge_snapshot_digest, e.model_policy_digest, "
-                        "e.memory_policy_digest, e.authorization_digest, e.expires_at, p.approval_digest "
-                        "FROM ephemeral_employee_instances e JOIN employee_assembly_plans p "
-                        "ON p.tenant_id = e.tenant_id AND p.id = e.assembly_plan_id "
-                        "WHERE e.tenant_id = :tenant_id AND e.run_id = :run_id "
-                        "AND e.state = 'ACTIVE' AND e.expires_at <= clock_timestamp() "
-                        "FOR UPDATE OF e"
+                        "SELECT cleanup FROM public.runtime_cleanup_expired_run("
+                        ":run_id, :lease_id, :host_id, :epoch) AS cleanup"
                     ),
-                    {"tenant_id": actor.tenant_id, "run_id": run_id},
+                    {
+                        "run_id": run_id,
+                        "lease_id": lease.lease_id,
+                        "host_id": lease.host_session_id,
+                        "epoch": lease.epoch,
+                    },
                 )
-                .mappings()
+                .scalars()
                 .all()
             )  # type: ignore[attr-defined]
-            for row in rows:
-                instance_id = UUID(str(row["id"]))
-                receipt_id = uuid4()
-                receipt_digest = canonical_content_digest(
-                    "employee-assembly-cleanup-receipt",
-                    "1.0",
-                    {
-                        "id": str(receipt_id),
-                        "instance_id": str(instance_id),
-                        "run_id": str(row["run_id"]),
-                        "plan_id": str(row["assembly_plan_id"]),
-                        "receipt_kind": "CLEANED",
-                        "cleaned_at": database_now,
-                    },
-                )
-                self.session.execute(
-                    sa.text(
-                        "UPDATE ephemeral_employee_instances SET state = 'CLEANED', "
-                        "state_version = state_version + 1, revoked_at = :at, updated_by = :actor "
-                        "WHERE tenant_id = :tenant_id AND id = :id AND state = 'ACTIVE'"
-                    ),
-                    {
-                        "at": database_now,
-                        "actor": actor.human_id,
-                        "tenant_id": actor.tenant_id,
-                        "id": instance_id,
-                    },
-                )
-                self.session.execute(
-                    sa.text(
-                        "INSERT INTO assembly_receipts "
-                        "(id, tenant_id, natural_key, run_id, assembly_plan_id, employee_instance_id, receipt_kind, "
-                        "digest, employee_version_digest, capability_catalog_digest, knowledge_snapshot_digest, "
-                        "model_policy_digest, memory_policy_digest, authorization_digest, approval_digest, expires_at, "
-                        "idempotency_operation, idempotency_key, fact_digest, created_at, created_by, updated_by) "
-                        "VALUES (:id, :tenant_id, :natural_key, :run_id, :plan_id, :instance_id, 'CLEANED', "
-                        ":digest, :version_digest, :catalog_digest, :knowledge_digest, :model_digest, :memory_digest, "
-                        ":authorization_digest, :approval_digest, :expires_at, 'cleanup', :key, :digest, :created_at, "
-                        ":actor, :actor)"
-                    ),
-                    {
-                        "id": receipt_id,
-                        "tenant_id": actor.tenant_id,
-                        "natural_key": f"{instance_id}:CLEANED",
-                        "run_id": row["run_id"],
-                        "plan_id": row["assembly_plan_id"],
-                        "instance_id": instance_id,
-                        "digest": receipt_digest,
-                        "version_digest": row["employee_version_digest"],
-                        "catalog_digest": row["capability_catalog_digest"],
-                        "knowledge_digest": row["knowledge_snapshot_digest"],
-                        "model_digest": row["model_policy_digest"],
-                        "memory_digest": row["memory_policy_digest"],
-                        "authorization_digest": row["authorization_digest"],
-                        "approval_digest": row["approval_digest"],
-                        "expires_at": row["expires_at"],
-                        "key": f"cleanup:{instance_id}",
-                        "created_at": database_now,
-                        "actor": actor.human_id,
-                    },
-                )
+            for value in values:
+                if not isinstance(value, Mapping):
+                    raise EphemeralEmployeeUnavailable(
+                        "cleanup receipt disappeared after terminal transition"
+                    )
+                created_at = value["created_at"]
+                expires_at = value["expires_at"]
+                if isinstance(created_at, str):
+                    created_at = datetime.fromisoformat(created_at).astimezone(UTC)
+                if isinstance(expires_at, str):
+                    expires_at = datetime.fromisoformat(expires_at).astimezone(UTC)
                 results.append(
                     PersistedAssemblyReceipt(
-                        id=receipt_id,
-                        tenant_id=actor.tenant_id,
-                        run_id=UUID(str(row["run_id"])),
-                        assembly_plan_id=UUID(str(row["assembly_plan_id"])),
-                        employee_instance_id=instance_id,
+                        id=UUID(str(value["id"])),
+                        tenant_id=UUID(str(value["tenant_id"])),
+                        run_id=UUID(str(value["run_id"])),
+                        assembly_plan_id=UUID(str(value["assembly_plan_id"])),
+                        employee_instance_id=UUID(str(value["employee_instance_id"])),
                         receipt_kind="CLEANED",
-                        digest=receipt_digest,
-                        employee_version_digest=str(row["employee_version_digest"]),
-                        capability_catalog_digest=str(row["capability_catalog_digest"]),
-                        knowledge_snapshot_digest=str(row["knowledge_snapshot_digest"]),
-                        model_policy_digest=str(row["model_policy_digest"]),
-                        memory_policy_digest=str(row["memory_policy_digest"]),
-                        authorization_digest=str(row["authorization_digest"]),
-                        approval_digest=str(row["approval_digest"]),
-                        created_at=database_now.astimezone(UTC),
-                        expires_at=row["expires_at"],
+                        digest=str(value["digest"]),
+                        employee_version_digest=str(value["employee_version_digest"]),
+                        capability_catalog_digest=str(
+                            value["capability_catalog_digest"]
+                        ),
+                        knowledge_snapshot_digest=str(
+                            value["knowledge_snapshot_digest"]
+                        ),
+                        model_policy_digest=str(value["model_policy_digest"]),
+                        memory_policy_digest=str(value["memory_policy_digest"]),
+                        authorization_digest=str(value["authorization_digest"]),
+                        approval_digest=str(value["approval_digest"]),
+                        created_at=created_at,
+                        expires_at=expires_at,
                     )
                 )
         return tuple(results)

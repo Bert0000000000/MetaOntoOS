@@ -6,7 +6,7 @@ from uuid import uuid4
 
 import pytest
 import sqlalchemy as sa
-from conftest import DIGESTS, EMPLOYEE_A, verified_principal
+from conftest import DIGESTS, EMPLOYEE_A, set_runtime_context, verified_principal
 from sqlalchemy import Engine
 
 
@@ -338,6 +338,7 @@ def test_watermark_advance_fails_closed_for_ephemeral_read_and_cleanup(
                 idempotency_key=assembly_key,
                 principal=principal,
             )
+            set_runtime_context(connection, principal)
             connection.execute(
                 sa.text(
                     "UPDATE policy_watermarks SET watermark_value = 14 "
@@ -365,6 +366,147 @@ def test_watermark_advance_fails_closed_for_ephemeral_read_and_cleanup(
                     idempotency_key=assembly_key,
                     principal=advanced,
                 )
+        finally:
+            transaction.rollback()
+
+
+@pytest.mark.parametrize(
+    "session_update",
+    [
+        "state = 'CLOSED', state_version = state_version + 1",
+        "relationship_watermark = 'stale-session-watermark'",
+    ],
+)
+def test_business_session_authority_fails_closed_for_ephemeral_access(
+    live_engine: Engine,
+    seeded_authority: dict[str, object],
+    session_update: str,
+) -> None:
+    from mate_tech_orchestrator.employees.assembly import (
+        EmployeeAssemblyService,
+        EphemeralEmployeeUnavailable,
+    )
+
+    with live_engine.connect() as connection:
+        transaction = connection.begin()
+        try:
+            principal = verified_principal(connection)
+            service = EmployeeAssemblyService(connection)
+            plan = _create_plan(connection, seeded_authority)
+            assembly_key = f"session-authority-assembly-{uuid4().hex}"
+            instance, _ = service.assemble(
+                plan_id=plan.id,
+                run_id=seeded_authority["run"].id,
+                idempotency_key=assembly_key,
+                principal=principal,
+            )
+            set_runtime_context(connection, principal)
+            connection.execute(
+                sa.text(
+                    f"UPDATE business_sessions SET {session_update}, updated_by = :actor "
+                    "WHERE tenant_id = :tenant_id AND id = :id"
+                ),
+                {
+                    "actor": principal.human_id,
+                    "tenant_id": principal.tenant_id,
+                    "id": seeded_authority["session"].id,
+                },
+            )
+            with pytest.raises(EphemeralEmployeeUnavailable):
+                service.get_active_instance(
+                    instance.id,
+                    lease=seeded_authority["lease"],
+                    principal=principal,
+                )
+            with pytest.raises(EphemeralEmployeeUnavailable):
+                service.cleanup_expired(
+                    run_id=seeded_authority["run"].id,
+                    lease=seeded_authority["lease"],
+                    principal=principal,
+                )
+            with pytest.raises(EphemeralEmployeeUnavailable, match="historical"):
+                service.assemble(
+                    plan_id=plan.id,
+                    run_id=seeded_authority["run"].id,
+                    idempotency_key=assembly_key,
+                    principal=principal,
+                )
+        finally:
+            transaction.rollback()
+
+
+def test_terminal_maintenance_cleans_ephemeral_at_run_deadline(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    from mate_tech_orchestrator.employees.assembly import (
+        EmployeeAssemblyService,
+        EphemeralEmployeeUnavailable,
+    )
+    from mate_tech_orchestrator.runtime.repository import RuntimeMaintenanceRepository
+
+    with live_engine.connect() as connection:
+        transaction = connection.begin()
+        try:
+            principal = verified_principal(connection)
+            service = EmployeeAssemblyService(connection)
+            plan = _create_plan(connection, seeded_authority)
+            instance, _ = service.assemble(
+                plan_id=plan.id,
+                run_id=seeded_authority["run"].id,
+                idempotency_key=f"deadline-assembly-{uuid4().hex}",
+                principal=principal,
+            )
+            set_runtime_context(connection, principal)
+            connection.execute(
+                sa.text(
+                    "UPDATE employee_runs SET deadline = CURRENT_TIMESTAMP - interval '1 second', "
+                    "updated_by = :actor WHERE tenant_id = :tenant_id AND id = :id"
+                ),
+                {
+                    "actor": principal.human_id,
+                    "tenant_id": principal.tenant_id,
+                    "id": seeded_authority["run"].id,
+                },
+            )
+            with pytest.raises(EphemeralEmployeeUnavailable):
+                service.cleanup_expired(
+                    run_id=seeded_authority["run"].id,
+                    lease=seeded_authority["lease"],
+                    principal=principal,
+                )
+            with (
+                pytest.raises(sa.exc.DBAPIError, match="permission denied"),
+                connection.begin_nested(),
+            ):
+                set_runtime_context(connection, principal)
+                connection.exec_driver_sql("SET LOCAL ROLE metaplatform_runtime_app")
+                connection.execute(
+                    sa.text(
+                        "UPDATE ephemeral_employee_instances SET state = 'CLEANED', "
+                        "state_version = state_version + 1, revoked_at = CURRENT_TIMESTAMP, "
+                        "updated_by = :actor WHERE tenant_id = :tenant_id AND id = :id"
+                    ),
+                    {
+                        "actor": principal.human_id,
+                        "tenant_id": principal.tenant_id,
+                        "id": instance.id,
+                    },
+                )
+            receipts = RuntimeMaintenanceRepository(connection).cleanup_run(
+                run_id=seeded_authority["run"].id
+            )
+            assert any(
+                receipt.employee_instance_id == instance.id for receipt in receipts
+            )
+            assert (
+                connection.execute(
+                    sa.text(
+                        "SELECT state FROM ephemeral_employee_instances WHERE id = :id"
+                    ),
+                    {"id": instance.id},
+                ).scalar_one()
+                == "CLEANED"
+            )
         finally:
             transaction.rollback()
 
