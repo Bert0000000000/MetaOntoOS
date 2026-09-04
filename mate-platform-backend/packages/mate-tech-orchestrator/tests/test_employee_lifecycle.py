@@ -8,6 +8,120 @@ from conftest import DIGESTS, EMPLOYEE_A, HUMAN_A, TENANT_A, verified_principal
 from sqlalchemy import Engine
 
 
+def test_draft_version_updates_are_append_only_and_old_keys_replay_original_facts(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    from mate_platform.employee_control.repository import EmployeeControlRepository
+
+    definition = seeded_authority["definition"]
+    package = seeded_authority["package"]
+    with live_engine.begin() as connection:
+        principal = verified_principal(connection)
+        repository = EmployeeControlRepository(connection)
+        suffix = uuid4().hex
+        version_number = int(
+            connection.scalar(
+                sa.text(
+                    "SELECT COALESCE(max(version_number), 0) + 1 "
+                    "FROM employee_versions WHERE tenant_id = :tenant_id "
+                    "AND employee_definition_id = :definition_id"
+                ),
+                {"tenant_id": TENANT_A, "definition_id": definition.id},
+            )
+        )
+        created = repository.create_version(
+            definition_id=definition.id,
+            version_number=version_number,
+            capabilities=frozenset({"orders.read"}),
+            package_digest=package.digest,
+            model_policy_digest="a" * 64,
+            knowledge_policy_digest="b" * 64,
+            memory_policy_digest="c" * 64,
+            capability_catalog_digest="d" * 64,
+            idempotency_key=f"append-create-{suffix}",
+            principal=principal,
+        )
+        update_a_key = f"append-update-a-{suffix}"
+        updated_a = repository.update_version(
+            version_id=created.id,
+            expected_state_version=0,
+            changes={"model_policy_digest": "e" * 64},
+            idempotency_key=update_a_key,
+            principal=principal,
+        )
+
+        assert updated_a.id != created.id
+        assert updated_a.previous_version_id == created.id
+        assert repository.get_version(created.id, principal).digest == created.digest
+
+        update_b_key = f"append-update-b-{suffix}"
+        updated_b = repository.update_version(
+            version_id=updated_a.id,
+            expected_state_version=0,
+            changes={"knowledge_policy_digest": "f" * 64},
+            idempotency_key=update_b_key,
+            principal=principal,
+        )
+        replayed_create = repository.create_version(
+            definition_id=definition.id,
+            version_number=version_number,
+            capabilities=frozenset({"orders.read"}),
+            package_digest=package.digest,
+            model_policy_digest="a" * 64,
+            knowledge_policy_digest="b" * 64,
+            memory_policy_digest="c" * 64,
+            capability_catalog_digest="d" * 64,
+            idempotency_key=f"append-create-{suffix}",
+            principal=principal,
+        )
+        replayed_a = repository.update_version(
+            version_id=created.id,
+            expected_state_version=0,
+            changes={"model_policy_digest": "e" * 64},
+            idempotency_key=update_a_key,
+            principal=principal,
+        )
+
+    assert updated_b.previous_version_id == updated_a.id
+    assert replayed_create.id == created.id
+    assert replayed_create.digest == created.digest
+    assert replayed_a.id == updated_a.id
+    assert replayed_a.digest == updated_a.digest
+
+
+def test_assignment_and_policy_binding_do_not_accept_caller_authored_authority(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    from mate_platform.employee_control.repository import EmployeeControlRepository
+
+    instance = seeded_authority["instance"]
+    with live_engine.begin() as connection:
+        principal = verified_principal(connection)
+        repository = EmployeeControlRepository(connection)
+        with pytest.raises(TypeError):
+            repository.assign(
+                assignment_key=f"forged-assignment-{uuid4().hex}",
+                employee_instance_id=instance.id,
+                human_subject_id=HUMAN_A,
+                authorization_digest=principal.authorization_digest,
+                policy_watermark=principal.policy_watermark,
+                relationship_watermark=principal.relationship_watermark,
+                revocation_watermark=principal.revocation_watermark,
+                granted_scopes=frozenset({"admin.everything"}),
+                idempotency_key=f"forged-assignment-key-{uuid4().hex}",
+                principal=principal,
+            )
+        with pytest.raises(TypeError):
+            repository.bind_policy(
+                binding_key=f"forged-policy-{uuid4().hex}",
+                employee_instance_id=instance.id,
+                policy_version_digest="f" * 64,
+                allowed_scopes=frozenset({"admin.everything"}),
+                idempotency_key=f"forged-policy-key-{uuid4().hex}",
+                principal=principal,
+            )
+
+
 def test_published_employee_version_is_immutable_and_old_run_keeps_digest(
     live_engine: Engine, seeded_authority: dict[str, object]
 ) -> None:
@@ -55,7 +169,8 @@ def test_policy_change_creates_new_draft_version_without_mutating_published_vers
         unchanged = employees.get_version(original.id, principal)
 
     assert successor.id != original.id
-    assert successor.version_number == original.version_number + 1
+    assert successor.version_number > original.version_number
+    assert successor.previous_version_id == original.id
     assert successor.state == "DRAFT"
     assert successor.model_policy_digest == "e" * 64
     assert unchanged.digest == original.digest
@@ -98,6 +213,7 @@ def test_employee_instance_and_assignment_same_key_replay_original_fact(
     version = seeded_authority["version"]
     existing_instance = seeded_authority["instance"]
     existing_assignment = seeded_authority["assignment"]
+    control_plane = seeded_authority["control_plane"]
     employee_suffix = seeded_authority["employee_suffix"]
     with live_engine.begin() as connection:
         principal = verified_principal(connection)
@@ -123,24 +239,22 @@ def test_employee_instance_and_assignment_same_key_replay_original_fact(
         assignment_a = repository.assign(
             assignment_key=assignment_key,
             employee_instance_id=existing_assignment.employee_instance_id,
-            human_subject_id=HUMAN_A,
-            authorization_digest=principal.authorization_digest,
-            policy_watermark=principal.policy_watermark,
-            relationship_watermark=principal.relationship_watermark,
-            revocation_watermark=principal.revocation_watermark,
-            granted_scopes=existing_assignment.granted_scopes,
+            user_context_projection=control_plane["projection"],
+            delegation_grant_id=control_plane["delegation_grant_id"],
+            delegation_grant_digest=control_plane["delegation_grant_digest"],
+            relationship_fact_id=control_plane["relationship_fact_id"],
+            relationship_fact_digest=control_plane["relationship_fact_digest"],
             idempotency_key=assignment_key,
             principal=principal,
         )
         assignment_b = repository.assign(
             assignment_key=assignment_key,
             employee_instance_id=existing_assignment.employee_instance_id,
-            human_subject_id=HUMAN_A,
-            authorization_digest=principal.authorization_digest,
-            policy_watermark=principal.policy_watermark,
-            relationship_watermark=principal.relationship_watermark,
-            revocation_watermark=principal.revocation_watermark,
-            granted_scopes=existing_assignment.granted_scopes,
+            user_context_projection=control_plane["projection"],
+            delegation_grant_id=control_plane["delegation_grant_id"],
+            delegation_grant_digest=control_plane["delegation_grant_digest"],
+            relationship_fact_id=control_plane["relationship_fact_id"],
+            relationship_fact_digest=control_plane["relationship_fact_digest"],
             idempotency_key=assignment_key,
             principal=principal,
         )
@@ -210,6 +324,67 @@ def test_database_trigger_rejects_direct_mutation_of_published_version(
                 "updated_by = :actor WHERE id = :id"
             ),
             {"digest": "f" * 64, "actor": HUMAN_A, "id": version.id},
+        )
+
+
+def test_database_trigger_requires_draft_version_changes_to_be_append_only(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    from mate_platform.employee_control.repository import EmployeeControlRepository
+
+    definition = seeded_authority["definition"]
+    package = seeded_authority["package"]
+    with live_engine.begin() as connection:
+        principal = verified_principal(connection)
+        version_number = int(
+            connection.scalar(
+                sa.text(
+                    "SELECT COALESCE(max(version_number), 0) + 1 "
+                    "FROM employee_versions WHERE tenant_id = :tenant_id "
+                    "AND employee_definition_id = :definition_id"
+                ),
+                {"tenant_id": TENANT_A, "definition_id": definition.id},
+            )
+        )
+        draft = EmployeeControlRepository(connection).create_version(
+            definition_id=definition.id,
+            version_number=version_number,
+            capabilities=frozenset({"orders.read"}),
+            package_digest=package.digest,
+            model_policy_digest="a" * 64,
+            knowledge_policy_digest="b" * 64,
+            memory_policy_digest="c" * 64,
+            capability_catalog_digest="d" * 64,
+            idempotency_key=f"draft-direct-create-{uuid4().hex}",
+            principal=principal,
+        )
+
+    with (
+        pytest.raises(sa.exc.DBAPIError, match="append-only"),
+        live_engine.begin() as connection,
+    ):
+        connection.exec_driver_sql(f"SET LOCAL app.tenant_id = '{TENANT_A}'")
+        connection.exec_driver_sql(f"SET LOCAL app.principal_id = '{HUMAN_A}'")
+        connection.exec_driver_sql(f"SET LOCAL app.correlation_id = '{uuid4()}'")
+        connection.exec_driver_sql("SET LOCAL ROLE metaplatform_runtime_app")
+        connection.execute(
+            sa.text(
+                "UPDATE employee_versions SET model_policy_digest = :digest, "
+                "updated_by = :actor WHERE id = :id"
+            ),
+            {"digest": "f" * 64, "actor": HUMAN_A, "id": draft.id},
+        )
+
+    with (
+        pytest.raises(sa.exc.DBAPIError, match="permission denied"),
+        live_engine.begin() as connection,
+    ):
+        connection.exec_driver_sql(f"SET LOCAL app.tenant_id = '{TENANT_A}'")
+        connection.exec_driver_sql(f"SET LOCAL app.principal_id = '{HUMAN_A}'")
+        connection.exec_driver_sql(f"SET LOCAL app.correlation_id = '{uuid4()}'")
+        connection.exec_driver_sql("SET LOCAL ROLE metaplatform_runtime_app")
+        connection.execute(
+            sa.text("DELETE FROM employee_versions WHERE id = :id"), {"id": draft.id}
         )
 
 

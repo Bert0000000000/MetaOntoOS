@@ -16,6 +16,7 @@ from mate_kernel.runtime.contracts import (
     DelegationEscalation,
     EmployeeAssemblyPlan,
     EphemeralEmployeeInstance,
+    LeaseToken,
 )
 
 from mate_tech_orchestrator.repositories.sql_models import (
@@ -186,6 +187,8 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                         "AND assignment.id = run.assignment_id AND assignment.digest = run.assignment_digest "
                         "JOIN employee_policy_bindings binding ON binding.tenant_id = run.tenant_id "
                         "AND binding.employee_instance_id = run.employee_instance_id "
+                        "AND binding.assignment_id = assignment.id "
+                        "AND binding.assignment_digest = assignment.digest "
                         "AND binding.policy_version_digest = run.model_policy_digest "
                         "WHERE approval.tenant_id = :tenant_id AND approval.digest = :approval_digest "
                         "AND approval.approved_by = :human_id AND approval.allowed_uses > 0 "
@@ -197,9 +200,14 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                         "AND action.expires_at > timezone('utc', now()) "
                         "AND run.human_subject_id = :human_id AND run.employee_subject_id = :employee_id "
                         "AND run.authorization_digest = :authorization_digest "
+                        "AND run.policy_watermark = :policy_watermark "
+                        "AND run.relationship_watermark = :relationship_watermark "
+                        "AND run.revocation_watermark = :revocation_watermark "
                         "AND version.state = 'PUBLISHED' AND assignment.state = 'ACTIVE' "
                         "AND (assignment.expires_at IS NULL OR assignment.expires_at > timezone('utc', now())) "
-                        "AND binding.state = 'ACTIVE'"
+                        "AND public.runtime_assignment_authority_current(assignment.id) "
+                        "AND binding.state = 'ACTIVE' AND binding.expires_at > timezone('utc', now()) "
+                        "AND public.runtime_policy_binding_authority_current(binding.id)"
                     ),
                     {
                         "tenant_id": actor.tenant_id,
@@ -207,6 +215,9 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                         "human_id": actor.human_id,
                         "employee_id": actor.employee_id,
                         "authorization_digest": actor.authorization_digest,
+                        "policy_watermark": actor.policy_watermark,
+                        "relationship_watermark": actor.relationship_watermark,
+                        "revocation_watermark": actor.revocation_watermark,
                     },
                 )
             )
@@ -470,7 +481,30 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                         "e.model_policy_digest, e.memory_policy_digest, e.authorization_digest, e.scopes, "
                         "e.budget, e.created_at, e.expires_at, e.state AS instance_state, e.revoked_at, "
                         "(e.state = 'ACTIVE' AND e.revoked_at IS NULL "
-                        "AND e.expires_at > clock_timestamp()) AS is_current, r.id AS receipt_id, "
+                        "AND e.expires_at > clock_timestamp() AND EXISTS ("
+                        "SELECT 1 FROM employee_runs current_run "
+                        "JOIN employee_assignments current_assignment "
+                        "ON current_assignment.tenant_id = current_run.tenant_id "
+                        "AND current_assignment.id = current_run.assignment_id "
+                        "AND current_assignment.digest = current_run.assignment_digest "
+                        "JOIN employee_policy_bindings current_binding "
+                        "ON current_binding.tenant_id = current_run.tenant_id "
+                        "AND current_binding.employee_instance_id = current_run.employee_instance_id "
+                        "AND current_binding.assignment_id = current_assignment.id "
+                        "AND current_binding.assignment_digest = current_assignment.digest "
+                        "AND current_binding.policy_version_digest = current_run.model_policy_digest "
+                        "WHERE current_run.id = e.run_id "
+                        "AND current_run.human_subject_id = :human_id "
+                        "AND current_run.employee_subject_id = :employee_id "
+                        "AND current_run.authorization_digest = :authorization_digest "
+                        "AND current_run.policy_watermark = :policy_watermark "
+                        "AND current_run.relationship_watermark = :relationship_watermark "
+                        "AND current_run.revocation_watermark = :revocation_watermark "
+                        "AND current_run.state NOT IN ('FAILED', 'SUCCEEDED', 'CANCELLED') "
+                        "AND current_run.deadline > CURRENT_TIMESTAMP "
+                        "AND public.runtime_assignment_authority_current(current_assignment.id) "
+                        "AND public.runtime_policy_binding_authority_current(current_binding.id)"
+                        ")) AS is_current, r.id AS receipt_id, "
                         "r.run_id AS receipt_run_id, r.assembly_plan_id AS receipt_plan_id, "
                         "r.employee_instance_id, r.digest AS receipt_digest, "
                         "r.employee_version_digest AS receipt_employee_version_digest, "
@@ -486,7 +520,16 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                         "WHERE r.tenant_id = :tenant_id AND r.idempotency_operation = 'assemble' "
                         "AND r.idempotency_key = :key"
                     ),
-                    {"tenant_id": actor.tenant_id, "key": idempotency_key},
+                    {
+                        "tenant_id": actor.tenant_id,
+                        "key": idempotency_key,
+                        "human_id": actor.human_id,
+                        "employee_id": actor.employee_id,
+                        "authorization_digest": actor.authorization_digest,
+                        "policy_watermark": actor.policy_watermark,
+                        "relationship_watermark": actor.relationship_watermark,
+                        "revocation_watermark": actor.revocation_watermark,
+                    },
                 )
             )
             if replay is not None:
@@ -521,6 +564,8 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                         "AND assignment.id = run.assignment_id AND assignment.digest = run.assignment_digest "
                         "JOIN employee_policy_bindings binding ON binding.tenant_id = run.tenant_id "
                         "AND binding.employee_instance_id = run.employee_instance_id "
+                        "AND binding.assignment_id = assignment.id "
+                        "AND binding.assignment_digest = assignment.digest "
                         "AND binding.policy_version_digest = run.model_policy_digest "
                         "WHERE approval.tenant_id = :tenant_id AND approval.digest = :approval_digest "
                         "AND approval.approved_by = :human_id "
@@ -543,8 +588,11 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                         "AND assignment.state = 'ACTIVE' AND assignment.digest = :assignment_digest "
                         "AND assignment.granted_scopes = CAST(:human_grants AS jsonb) "
                         "AND (assignment.expires_at IS NULL OR assignment.expires_at > timezone('utc', now())) "
+                        "AND public.runtime_assignment_authority_current(assignment.id) "
                         "AND binding.state = 'ACTIVE' AND binding.binding_digest = :binding_digest "
-                        "AND binding.allowed_scopes = CAST(:resource_scopes AS jsonb)"
+                        "AND binding.allowed_scopes = CAST(:resource_scopes AS jsonb) "
+                        "AND binding.expires_at > timezone('utc', now()) "
+                        "AND public.runtime_policy_binding_authority_current(binding.id)"
                     ),
                     {
                         "tenant_id": actor.tenant_id,
@@ -749,6 +797,7 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
         self,
         instance_id: UUID,
         *,
+        lease: LeaseToken,
         principal: object,
     ) -> EphemeralEmployeeInstance:
         with self.transaction(principal) as actor:
@@ -762,9 +811,37 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                         "e.created_at, e.expires_at "
                         "FROM ephemeral_employee_instances e JOIN employee_runs run "
                         "ON run.tenant_id = e.tenant_id AND run.id = e.run_id "
+                        "JOIN execution_leases lease ON lease.tenant_id = run.tenant_id "
+                        "AND lease.run_id = run.id JOIN host_sessions host "
+                        "ON host.tenant_id = lease.tenant_id AND host.id = lease.host_session_id "
+                        "JOIN employee_assignments assignment ON assignment.tenant_id = run.tenant_id "
+                        "AND assignment.id = run.assignment_id AND assignment.digest = run.assignment_digest "
+                        "JOIN employee_policy_bindings binding ON binding.tenant_id = run.tenant_id "
+                        "AND binding.employee_instance_id = run.employee_instance_id "
+                        "AND binding.assignment_id = assignment.id "
+                        "AND binding.assignment_digest = assignment.digest "
+                        "AND binding.policy_version_digest = run.model_policy_digest "
                         "WHERE e.tenant_id = :tenant_id AND e.id = :id "
                         "AND run.human_subject_id = :human_id AND run.employee_subject_id = :employee_id "
                         "AND run.authorization_digest = :authorization_digest "
+                        "AND run.policy_watermark = :policy_watermark "
+                        "AND run.relationship_watermark = :relationship_watermark "
+                        "AND run.revocation_watermark = :revocation_watermark "
+                        "AND run.state NOT IN ('FAILED', 'SUCCEEDED', 'CANCELLED') "
+                        "AND run.deadline > CURRENT_TIMESTAMP "
+                        "AND lease.id = :lease_id AND lease.host_session_id = :host_id "
+                        "AND lease.epoch = :epoch AND lease.epoch = run.lease_epoch "
+                        "AND lease.issued_at = :issued_at AND lease.expires_at = :expires_at "
+                        "AND lease.revoked_at IS NULL AND lease.expires_at > CURRENT_TIMESTAMP "
+                        "AND host.human_subject_id = :human_id AND host.employee_subject_id = :employee_id "
+                        "AND host.authorization_digest = :authorization_digest "
+                        "AND host.policy_watermark = :policy_watermark "
+                        "AND host.relationship_watermark = :relationship_watermark "
+                        "AND host.revocation_watermark = :revocation_watermark "
+                        "AND host.state = 'ACTIVE' AND host.revoked_at IS NULL "
+                        "AND host.expires_at > CURRENT_TIMESTAMP "
+                        "AND public.runtime_assignment_authority_current(assignment.id) "
+                        "AND public.runtime_policy_binding_authority_current(binding.id) "
                         "AND e.state = 'ACTIVE' AND e.revoked_at IS NULL "
                         "AND e.expires_at > clock_timestamp()"
                     ),
@@ -774,6 +851,14 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                         "human_id": actor.human_id,
                         "employee_id": actor.employee_id,
                         "authorization_digest": actor.authorization_digest,
+                        "policy_watermark": actor.policy_watermark,
+                        "relationship_watermark": actor.relationship_watermark,
+                        "revocation_watermark": actor.revocation_watermark,
+                        "lease_id": lease.lease_id,
+                        "host_id": lease.host_session_id,
+                        "epoch": lease.epoch,
+                        "issued_at": lease.issued_at,
+                        "expires_at": lease.expires_at,
                     },
                 )
             )
@@ -787,6 +872,7 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
         self,
         *,
         run_id: UUID,
+        lease: LeaseToken,
         principal: object,
     ) -> tuple[PersistedAssemblyReceipt, ...]:
         results: list[PersistedAssemblyReceipt] = []
@@ -794,10 +880,37 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
             authority = _mapping(
                 self.session.execute(
                     sa.text(
-                        "SELECT id, clock_timestamp() AS database_now FROM employee_runs "
-                        "WHERE tenant_id = :tenant_id AND id = :run_id "
-                        "AND human_subject_id = :human_id AND employee_subject_id = :employee_id "
-                        "AND authorization_digest = :authorization_digest"
+                        "SELECT run.id, clock_timestamp() AS database_now FROM employee_runs run "
+                        "JOIN execution_leases lease ON lease.tenant_id = run.tenant_id "
+                        "AND lease.run_id = run.id JOIN host_sessions host "
+                        "ON host.tenant_id = lease.tenant_id AND host.id = lease.host_session_id "
+                        "JOIN employee_assignments assignment ON assignment.tenant_id = run.tenant_id "
+                        "AND assignment.id = run.assignment_id AND assignment.digest = run.assignment_digest "
+                        "JOIN employee_policy_bindings binding ON binding.tenant_id = run.tenant_id "
+                        "AND binding.employee_instance_id = run.employee_instance_id "
+                        "AND binding.assignment_id = assignment.id AND binding.assignment_digest = assignment.digest "
+                        "AND binding.policy_version_digest = run.model_policy_digest "
+                        "WHERE run.tenant_id = :tenant_id AND run.id = :run_id "
+                        "AND run.human_subject_id = :human_id AND run.employee_subject_id = :employee_id "
+                        "AND run.authorization_digest = :authorization_digest "
+                        "AND run.policy_watermark = :policy_watermark "
+                        "AND run.relationship_watermark = :relationship_watermark "
+                        "AND run.revocation_watermark = :revocation_watermark "
+                        "AND run.state NOT IN ('FAILED', 'SUCCEEDED', 'CANCELLED') "
+                        "AND run.deadline > CURRENT_TIMESTAMP "
+                        "AND lease.id = :lease_id AND lease.host_session_id = :host_id "
+                        "AND lease.epoch = :epoch AND lease.epoch = run.lease_epoch "
+                        "AND lease.issued_at = :issued_at AND lease.expires_at = :expires_at "
+                        "AND lease.revoked_at IS NULL AND lease.expires_at > CURRENT_TIMESTAMP "
+                        "AND host.human_subject_id = :human_id AND host.employee_subject_id = :employee_id "
+                        "AND host.authorization_digest = :authorization_digest "
+                        "AND host.policy_watermark = :policy_watermark "
+                        "AND host.relationship_watermark = :relationship_watermark "
+                        "AND host.revocation_watermark = :revocation_watermark "
+                        "AND host.state = 'ACTIVE' AND host.revoked_at IS NULL "
+                        "AND host.expires_at > CURRENT_TIMESTAMP "
+                        "AND public.runtime_assignment_authority_current(assignment.id) "
+                        "AND public.runtime_policy_binding_authority_current(binding.id)"
                     ),
                     {
                         "tenant_id": actor.tenant_id,
@@ -805,6 +918,14 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                         "human_id": actor.human_id,
                         "employee_id": actor.employee_id,
                         "authorization_digest": actor.authorization_digest,
+                        "policy_watermark": actor.policy_watermark,
+                        "relationship_watermark": actor.relationship_watermark,
+                        "revocation_watermark": actor.revocation_watermark,
+                        "lease_id": lease.lease_id,
+                        "host_id": lease.host_session_id,
+                        "epoch": lease.epoch,
+                        "issued_at": lease.issued_at,
+                        "expires_at": lease.expires_at,
                     },
                 )
             )

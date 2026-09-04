@@ -154,11 +154,13 @@ class RuntimeService:
         self,
         contract: HostCapabilityContract,
         *,
+        host_session_id: UUID,
         contract_digest: str,
         idempotency_key: str,
     ) -> str:
         return self._repository.put_host_capability_contract(
             contract,
+            host_session_id=host_session_id,
             contract_digest=contract_digest,
             idempotency_key=idempotency_key,
             principal=self._principal,

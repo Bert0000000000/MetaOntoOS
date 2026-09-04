@@ -7,10 +7,12 @@ import json
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Any, Protocol
+from datetime import UTC, datetime
+from typing import Any, Literal, Protocol
 from uuid import UUID
 
 import sqlalchemy as sa
+from mate_kernel.artifact.contracts import canonical_content_digest
 from mate_kernel.runtime.contracts import DualSubject
 from sqlalchemy.exc import DBAPIError
 
@@ -37,6 +39,10 @@ class RuntimePrincipalRevoked(PermissionError):
     """Either subject or a current authorization watermark is no longer valid."""
 
 
+class ExecutorOutcomeAssertionError(PermissionError):
+    """An executor outcome is forged, malformed, or outside this Runtime."""
+
+
 @dataclass(frozen=True)
 class RuntimeAuthenticationAssertion:
     issuer: str
@@ -50,6 +56,159 @@ class RuntimeAuthenticationAssertion:
     relationship_watermark: str
     revocation_watermark: str
     signature: bytes
+
+
+@dataclass(frozen=True)
+class ExecutorOutcomeAssertion:
+    issuer: str
+    audience: str
+    reservation_id: UUID
+    reservation_digest: str
+    tenant_id: UUID
+    run_id: UUID
+    lease_id: UUID
+    host_session_id: UUID
+    lease_epoch: int
+    executor_id: UUID
+    status: Literal["SUCCEEDED", "FAILED", "INDETERMINATE", "COMPENSATED"]
+    effect_reference: str
+    occurred_at: datetime
+    outcome_digest: str
+    signature: bytes
+
+
+_VALIDATED_EXECUTOR_OUTCOME_SEAL = object()
+
+
+@dataclass(frozen=True, init=False, slots=True)
+class ValidatedExecutorOutcome:
+    issuer: str
+    audience: str
+    reservation_id: UUID
+    reservation_digest: str
+    tenant_id: UUID
+    run_id: UUID
+    lease_id: UUID
+    host_session_id: UUID
+    lease_epoch: int
+    executor_id: UUID
+    status: Literal["SUCCEEDED", "FAILED", "INDETERMINATE", "COMPENSATED"]
+    effect_reference: str
+    occurred_at: datetime
+    outcome_digest: str
+    _seal: object
+
+    @classmethod
+    def _issue(cls, assertion: ExecutorOutcomeAssertion) -> ValidatedExecutorOutcome:
+        value = object.__new__(cls)
+        for name in (
+            "issuer",
+            "audience",
+            "reservation_id",
+            "reservation_digest",
+            "tenant_id",
+            "run_id",
+            "lease_id",
+            "host_session_id",
+            "lease_epoch",
+            "executor_id",
+            "status",
+            "effect_reference",
+            "occurred_at",
+            "outcome_digest",
+        ):
+            object.__setattr__(value, name, getattr(assertion, name))
+        object.__setattr__(value, "_seal", _VALIDATED_EXECUTOR_OUTCOME_SEAL)
+        return value
+
+
+def _executor_outcome_payload(assertion: ExecutorOutcomeAssertion) -> dict[str, object]:
+    return {
+        "audience": assertion.audience,
+        "issuer": assertion.issuer,
+        "reservation_id": str(assertion.reservation_id),
+        "reservation_digest": assertion.reservation_digest,
+        "tenant_id": str(assertion.tenant_id),
+        "run_id": str(assertion.run_id),
+        "lease_id": str(assertion.lease_id),
+        "host_session_id": str(assertion.host_session_id),
+        "lease_epoch": assertion.lease_epoch,
+        "executor_id": str(assertion.executor_id),
+        "status": assertion.status,
+        "effect_reference": assertion.effect_reference,
+        "occurred_at": assertion.occurred_at.astimezone(UTC)
+        .isoformat()
+        .replace("+00:00", "Z"),
+    }
+
+
+class ExecutorOutcomeAssertionValidator:
+    def __init__(
+        self,
+        *,
+        trusted_issuer: str,
+        trusted_audience: str,
+        verification_key: bytes,
+    ) -> None:
+        if not trusted_issuer or not trusted_audience:
+            raise ValueError("trusted issuer and audience are required")
+        if not isinstance(verification_key, bytes) or len(verification_key) < 32:
+            raise ValueError("verification_key must contain at least 32 bytes")
+        self._trusted_issuer = trusted_issuer
+        self._trusted_audience = trusted_audience
+        self._verification_key = verification_key
+
+    def validate(self, assertion: object) -> ValidatedExecutorOutcome:
+        if not isinstance(assertion, ExecutorOutcomeAssertion):
+            raise ExecutorOutcomeAssertionError(
+                "a signed executor outcome assertion is required"
+            )
+        if (
+            assertion.issuer != self._trusted_issuer
+            or assertion.audience != self._trusted_audience
+        ):
+            raise ExecutorOutcomeAssertionError(
+                "executor outcome issuer or audience is not trusted"
+            )
+        if assertion.lease_epoch <= 0 or not assertion.effect_reference:
+            raise ExecutorOutcomeAssertionError("executor outcome is malformed")
+        if (
+            assertion.occurred_at.tzinfo is None
+            or assertion.occurred_at.utcoffset() is None
+        ):
+            raise ExecutorOutcomeAssertionError(
+                "executor outcome occurred_at must include a timezone"
+            )
+        payload = _executor_outcome_payload(assertion)
+        expected_digest = canonical_content_digest("executor-outcome", "1.0", payload)
+        if not hmac.compare_digest(assertion.outcome_digest, expected_digest):
+            raise ExecutorOutcomeAssertionError(
+                "executor outcome digest does not match signed content"
+            )
+        signed_payload = {**payload, "outcome_digest": assertion.outcome_digest}
+        expected_signature = hmac.digest(
+            self._verification_key,
+            json.dumps(signed_payload, sort_keys=True, separators=(",", ":")).encode(
+                "utf-8"
+            ),
+            "sha256",
+        )
+        if not isinstance(assertion.signature, bytes) or not hmac.compare_digest(
+            assertion.signature, expected_signature
+        ):
+            raise ExecutorOutcomeAssertionError("executor outcome signature is invalid")
+        return ValidatedExecutorOutcome._issue(assertion)
+
+
+def require_validated_executor_outcome(outcome: object) -> ValidatedExecutorOutcome:
+    if (
+        not isinstance(outcome, ValidatedExecutorOutcome)
+        or outcome._seal is not _VALIDATED_EXECUTOR_OUTCOME_SEAL
+    ):
+        raise RuntimeRepositoryAuthorityError(
+            "a separately authenticated executor outcome is required"
+        )
+    return outcome
 
 
 _VALIDATED_CONTEXT_SEAL = object()
@@ -365,6 +524,9 @@ class RuntimeSQLStore(PostgreSQLAuthorityStore):
 
 
 __all__ = [
+    "ExecutorOutcomeAssertion",
+    "ExecutorOutcomeAssertionError",
+    "ExecutorOutcomeAssertionValidator",
     "PostgreSQLAuthorityStore",
     "RuntimeAuthenticationAssertion",
     "RuntimeAuthenticationAssertionError",
@@ -374,7 +536,9 @@ __all__ = [
     "RuntimeRepositoryAuthorityError",
     "RuntimeSQLStore",
     "SQLSession",
+    "ValidatedExecutorOutcome",
     "ValidatedRuntimeAuthenticationContext",
     "VerifiedRuntimePrincipal",
+    "require_validated_executor_outcome",
     "require_verified_principal",
 ]

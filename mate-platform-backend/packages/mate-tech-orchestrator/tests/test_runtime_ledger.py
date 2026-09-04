@@ -4,7 +4,7 @@ import importlib.util
 import json
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import uuid4
 
@@ -21,6 +21,7 @@ from conftest import (
     HUMAN_A_ALT_2,
     TENANT_A,
     TENANT_B,
+    seed_control_plane_authority,
     verified_principal,
 )
 from sqlalchemy import Engine
@@ -441,15 +442,19 @@ def test_same_tenant_other_subject_cannot_open_acquire_assert_or_revoke_host(
             idempotency_key=f"foreign-instance-{suffix}",
             principal=other,
         )
+        alternate_control = seed_control_plane_authority(
+            connection,
+            principal=other,
+            employee_instance_id=alternate_instance.id,
+        )
         employees.assign(
             assignment_key=f"foreign-assignment-{suffix}",
             employee_instance_id=alternate_instance.id,
-            human_subject_id=HUMAN_A_ALT,
-            authorization_digest=other.authorization_digest,
-            policy_watermark=other.policy_watermark,
-            relationship_watermark=other.relationship_watermark,
-            revocation_watermark=other.revocation_watermark,
-            granted_scopes=frozenset({"orders.read"}),
+            user_context_projection=alternate_control["projection"],
+            delegation_grant_id=alternate_control["delegation_grant_id"],
+            delegation_grant_digest=alternate_control["delegation_grant_digest"],
+            relationship_fact_id=alternate_control["relationship_fact_id"],
+            relationship_fact_digest=alternate_control["relationship_fact_digest"],
             idempotency_key=f"foreign-assignment-{suffix}",
             principal=other,
         )
@@ -480,6 +485,41 @@ def test_same_tenant_other_subject_cannot_open_acquire_assert_or_revoke_host(
                 idempotency_key=f"foreign-revoke-{uuid4().hex}",
                 principal=other,
             )
+
+
+def test_direct_application_role_cannot_mutate_another_subject_host_session(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    host = seeded_authority["host"]
+    with (
+        pytest.raises(sa.exc.DBAPIError, match="host session.*current principal"),
+        live_engine.begin() as connection,
+    ):
+        other = verified_principal(
+            connection, human_id=HUMAN_A_ALT, employee_id=EMPLOYEE_A_ALT
+        )
+        connection.execute(
+            sa.text("SELECT set_config('app.tenant_id', :value, true)"),
+            {"value": str(other.tenant_id)},
+        )
+        connection.execute(
+            sa.text("SELECT set_config('app.principal_id', :value, true)"),
+            {"value": str(other.human_id)},
+        )
+        connection.execute(
+            sa.text("SELECT set_config('app.correlation_id', :value, true)"),
+            {"value": str(other.correlation_id)},
+        )
+        connection.exec_driver_sql("SET LOCAL ROLE metaplatform_runtime_app")
+        connection.execute(
+            sa.text(
+                "UPDATE host_sessions SET state = 'REVOKED', "
+                "state_version = state_version + 1, revoked_at = CURRENT_TIMESTAMP, "
+                "expires_at = CURRENT_TIMESTAMP, created_by = :actor, updated_by = :actor "
+                "WHERE tenant_id = :tenant_id AND id = :id"
+            ),
+            {"actor": other.human_id, "tenant_id": other.tenant_id, "id": host.id},
+        )
 
 
 def test_runtime_service_implements_authority_port_and_owned_persistence(
@@ -538,11 +578,13 @@ def test_runtime_service_implements_authority_port_and_owned_persistence(
         contract_key = f"host-contract-{uuid4().hex}"
         persisted_contract = service.put_host_capability_contract(
             contract,
+            host_session_id=seeded_authority["host"].id,
             contract_digest=contract_digest,
             idempotency_key=contract_key,
         )
         replayed_contract = service.put_host_capability_contract(
             contract,
+            host_session_id=seeded_authority["host"].id,
             contract_digest=contract_digest,
             idempotency_key=contract_key,
         )
@@ -551,6 +593,75 @@ def test_runtime_service_implements_authority_port_and_owned_persistence(
     assert replayed_checkpoint == checkpoint
     assert persisted_contract == contract_digest
     assert replayed_contract == contract_digest
+
+
+def test_watermark_advance_rejects_checkpoint_and_host_capability_replay(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    from mate_kernel.artifact.contracts import canonical_content_digest
+    from mate_kernel.runtime.contracts import (
+        HostCapabilityContract,
+        RunCheckpoint,
+        StaleLease,
+    )
+    from mate_tech_orchestrator.repositories.sql_store import (
+        RuntimeRepositoryAuthorityError,
+    )
+    from mate_tech_orchestrator.runtime.repository import RuntimeRepository
+
+    run = seeded_authority["run"]
+    host = seeded_authority["host"]
+    now = seeded_authority["now"]
+    checkpoint = RunCheckpoint(
+        id=uuid4(),
+        tenant_id=run.tenant_id,
+        run_id=run.id,
+        sequence=818,
+        state_ref="s3://runtime/checkpoint/stale-authority",
+        state_digest="a" * 64,
+        employee_version_digest=run.employee_version_digest,
+        authorization_digest=run.authorization_digest,
+        created_at=now,
+    )
+    contract = HostCapabilityContract(
+        host="codex",
+        host_version="2026.09",
+        connector_version=f"watermark-{uuid4().hex}",
+        transport="streamable-http",
+        capabilities={"runtime.transition": "SUPPORTED"},
+    )
+    digest = canonical_content_digest(
+        "host-capability-contract", "1.0", contract.model_dump(mode="json")
+    )
+    with live_engine.connect() as connection:
+        transaction = connection.begin()
+        try:
+            connection.execute(
+                sa.text(
+                    "UPDATE policy_watermarks SET watermark_value = 14 "
+                    "WHERE tenant_id = :tenant_id AND policy_key = 'runtime.authorization'"
+                ),
+                {"tenant_id": TENANT_A},
+            )
+            advanced = verified_principal(connection, policy_watermark="14")
+            repository = RuntimeRepository(connection)
+            with pytest.raises(StaleLease):
+                repository.put_checkpoint(
+                    checkpoint,
+                    lease=seeded_authority["lease"],
+                    idempotency_key=f"stale-checkpoint-{uuid4().hex}",
+                    principal=advanced,
+                )
+            with pytest.raises(RuntimeRepositoryAuthorityError):
+                repository.put_host_capability_contract(
+                    contract,
+                    host_session_id=host.id,
+                    contract_digest=digest,
+                    idempotency_key=f"stale-contract-{uuid4().hex}",
+                    principal=advanced,
+                )
+        finally:
+            transaction.rollback()
 
 
 def test_stale_lease_and_distinct_stale_cas_are_rejected(
@@ -708,22 +819,26 @@ def test_run_rejects_employee_instance_other_than_work_item_assignment(
             idempotency_key=f"alternate-instance-{suffix}",
             principal=alternate,
         )
+        alternate_control = seed_control_plane_authority(
+            connection,
+            principal=alternate,
+            employee_instance_id=alternate_instance.id,
+        )
         alternate_assignment = employees.assign(
             assignment_key=f"alternate-assignment-{suffix}",
             employee_instance_id=alternate_instance.id,
-            human_subject_id=HUMAN_A_ALT_2,
-            authorization_digest=alternate.authorization_digest,
-            policy_watermark=alternate.policy_watermark,
-            relationship_watermark=alternate.relationship_watermark,
-            revocation_watermark=alternate.revocation_watermark,
-            granted_scopes=frozenset({"orders.read"}),
+            user_context_projection=alternate_control["projection"],
+            delegation_grant_id=alternate_control["delegation_grant_id"],
+            delegation_grant_digest=alternate_control["delegation_grant_digest"],
+            relationship_fact_id=alternate_control["relationship_fact_id"],
+            relationship_fact_digest=alternate_control["relationship_fact_digest"],
             idempotency_key=f"alternate-assignment-{suffix}",
             principal=alternate,
         )
         repository = RuntimeRepository(connection)
         session = repository.create_business_session(
             session_key=f"alternate-session-{suffix}",
-            user_context_projection_digest="b" * 64,
+            user_context_projection_digest=alternate_control["projection"].digest,
             idempotency_key=f"alternate-session-{suffix}",
             principal=alternate,
         )
@@ -971,13 +1086,16 @@ def test_action_plan_replays_same_key_and_approval_must_match_action_and_run(
 def test_success_receipt_requires_fenced_side_effect_transition_and_replays(
     live_engine: Engine, seeded_authority: dict[str, object]
 ) -> None:
+    import hmac
+
     from mate_kernel.artifact.contracts import (
         ActionPlan,
         ApprovalRecord,
-        ExecutionReceipt,
+        canonical_content_digest,
     )
-    from mate_kernel.runtime.contracts import LeaseToken, StaleLease
     from mate_tech_orchestrator.repositories.sql_store import (
+        ExecutorOutcomeAssertion,
+        ExecutorOutcomeAssertionValidator,
         RuntimeRepositoryAuthorityError,
     )
     from mate_tech_orchestrator.runtime.repository import ArtifactCoreRepository
@@ -1019,100 +1137,104 @@ def test_success_receipt_requires_fenced_side_effect_transition_and_replays(
         repository.put_approval(
             approval, idempotency_key=f"approval-{key}", principal=principal
         )
-        first = repository.record_execution_outcome(
-            run_id=run.id,
-            lease=lease,
-            action_plan_digest=action.digest,
-            approval_digest=approval.digest,
-            status="SUCCEEDED",
-            effect_reference="orders/42/confirmation",
-            occurred_at=now,
-            executor_outcome_digest="c" * 64,
-            idempotency_key=key,
-            principal=principal,
-        )
-        replay = repository.record_execution_outcome(
-            run_id=run.id,
-            lease=lease,
-            action_plan_digest=action.digest,
-            approval_digest=approval.digest,
-            status="SUCCEEDED",
-            effect_reference="orders/42/confirmation",
-            occurred_at=now,
-            executor_outcome_digest="c" * 64,
-            idempotency_key=key,
-            principal=principal,
-        )
-        assert replay.digest == first.digest
-        stale = LeaseToken(
-            lease_id=lease.lease_id,
-            run_id=lease.run_id,
-            host_session_id=lease.host_session_id,
-            epoch=lease.epoch + 1,
-            issued_at=lease.issued_at,
-            expires_at=lease.expires_at,
-        )
-        with pytest.raises(StaleLease):
+        with pytest.raises(RuntimeRepositoryAuthorityError):
             repository.record_execution_outcome(
                 run_id=run.id,
-                lease=stale,
+                lease=lease,
                 action_plan_digest=action.digest,
                 approval_digest=approval.digest,
                 status="SUCCEEDED",
-                effect_reference="orders/43/confirmation",
+                effect_reference="unverified",
                 occurred_at=now,
-                executor_outcome_digest="d" * 64,
-                idempotency_key=f"stale-{key}",
+                executor_outcome_digest="c" * 64,
+                idempotency_key=key,
                 principal=principal,
             )
-        arbitrary = ExecutionReceipt.issue(
-            tenant_id=run.tenant_id,
-            receipt_id=uuid4(),
-            action_plan_digest=action.digest,
-            approval_digest=approval.digest,
-            idempotency_key=f"arbitrary-{key}",
-            status="SUCCEEDED",
-            effect_reference="unverified",
-            occurred_at=now,
-        )
-        with pytest.raises(RuntimeRepositoryAuthorityError):
-            repository.put_execution_receipt(arbitrary, principal=principal)
-        with (
-            repository.transaction(principal),
-            pytest.raises(sa.exc.DBAPIError, match="pending fenced side effect"),
-            connection.begin_nested(),
-        ):
-            connection.execute(
-                sa.text(
-                    "INSERT INTO execution_receipts "
-                    "(id, tenant_id, natural_key, digest, action_plan_digest, approval_digest, "
-                    "status, effect_reference, occurred_at, idempotency_operation, idempotency_key, "
-                    "fact_digest, created_by, updated_by) VALUES "
-                    "(:id, :tenant_id, :natural_key, :digest, :action_digest, :approval_digest, "
-                    "'SUCCEEDED', 'unverified', :occurred_at, 'effect', :key, :digest, :actor, :actor)"
-                ),
-                {
-                    "id": arbitrary.receipt_id,
-                    "tenant_id": principal.tenant_id,
-                    "natural_key": arbitrary.idempotency_key,
-                    "digest": arbitrary.digest,
-                    "action_digest": action.digest,
-                    "approval_digest": approval.digest,
-                    "occurred_at": now,
-                    "key": arbitrary.idempotency_key,
-                    "actor": principal.human_id,
-                },
+
+    def reserve(_: int) -> object:
+        with live_engine.begin() as connection:
+            principal = verified_principal(connection)
+            return ArtifactCoreRepository(connection).reserve_execution(
+                run_id=run.id,
+                lease=lease,
+                action_plan_digest=action.digest,
+                approval_digest=approval.digest,
+                ttl=timedelta(minutes=5),
+                idempotency_key=key,
+                principal=principal,
             )
 
-        ledger = connection.execute(
-            sa.text(
-                "SELECT state, execution_receipt_digest, executor_outcome_digest "
-                "FROM side_effect_ledger WHERE tenant_id = :tenant_id "
-                "AND run_id = :run_id AND idempotency_key = :key"
-            ),
-            {"tenant_id": principal.tenant_id, "run_id": run.id, "key": key},
-        ).one()
-    assert ledger == ("SUCCEEDED", first.digest, "c" * 64)
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        reservations = list(executor.map(reserve, range(2)))
+    assert reservations[0].id == reservations[1].id
+    assert sum(reservation.acquired for reservation in reservations) == 1
+    reservation = reservations[0]
+    outcome_time = datetime.now(UTC)
+
+    outcome_payload = {
+        "audience": AUTH_AUDIENCE,
+        "issuer": AUTH_ISSUER,
+        "reservation_id": str(reservation.id),
+        "reservation_digest": reservation.reservation_digest,
+        "tenant_id": str(reservation.tenant_id),
+        "run_id": str(reservation.run_id),
+        "lease_id": str(reservation.lease_id),
+        "host_session_id": str(reservation.host_session_id),
+        "lease_epoch": reservation.lease_epoch,
+        "executor_id": str(seeded_authority["host"].connector_instance_id),
+        "status": "SUCCEEDED",
+        "effect_reference": "orders/42/confirmation",
+        "occurred_at": outcome_time.isoformat().replace("+00:00", "Z"),
+    }
+    outcome_digest = canonical_content_digest(
+        "executor-outcome", "1.0", outcome_payload
+    )
+    signature_payload = {**outcome_payload, "outcome_digest": outcome_digest}
+    signature = hmac.digest(
+        AUTH_KEY,
+        json.dumps(signature_payload, sort_keys=True, separators=(",", ":")).encode(),
+        "sha256",
+    )
+    assertion = ExecutorOutcomeAssertion(
+        issuer=AUTH_ISSUER,
+        audience=AUTH_AUDIENCE,
+        reservation_id=reservation.id,
+        reservation_digest=reservation.reservation_digest,
+        tenant_id=reservation.tenant_id,
+        run_id=reservation.run_id,
+        lease_id=reservation.lease_id,
+        host_session_id=reservation.host_session_id,
+        lease_epoch=reservation.lease_epoch,
+        executor_id=seeded_authority["host"].connector_instance_id,
+        status="SUCCEEDED",
+        effect_reference="orders/42/confirmation",
+        occurred_at=outcome_time,
+        outcome_digest=outcome_digest,
+        signature=signature,
+    )
+    validator = ExecutorOutcomeAssertionValidator(
+        trusted_issuer=AUTH_ISSUER,
+        trusted_audience=AUTH_AUDIENCE,
+        verification_key=AUTH_KEY,
+    )
+    outcome = validator.validate(assertion)
+    with live_engine.begin() as connection:
+        principal = verified_principal(connection)
+        recorded = ArtifactCoreRepository(connection).record_executor_outcome(
+            outcome=outcome, principal=principal
+        )
+    assert recorded.state == "OUTCOME_RECORDED"
+    with live_engine.begin() as connection:
+        principal = verified_principal(connection)
+        first = ArtifactCoreRepository(connection).complete_execution(
+            reservation_id=reservation.id, principal=principal
+        )
+    with live_engine.begin() as connection:
+        principal = verified_principal(connection)
+        replay = ArtifactCoreRepository(connection).complete_execution(
+            reservation_id=reservation.id, principal=principal
+        )
+    assert replay.digest == first.digest
 
     with (
         pytest.raises(sa.exc.DBAPIError, match="immutable"),

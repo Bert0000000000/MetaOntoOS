@@ -10,11 +10,10 @@ from uuid import UUID, uuid4
 
 import pytest
 import sqlalchemy as sa
+from alembic import command
 from alembic.config import Config
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.engine import make_url
-
-from alembic import command
 
 BACKEND_ROOT = Path(__file__).resolve().parents[3]
 PROJECT_ROOT = BACKEND_ROOT.parent
@@ -266,6 +265,134 @@ def verified_principal(connection: sa.Connection, **overrides: object) -> object
     )
 
 
+def seed_control_plane_authority(
+    connection: sa.Connection,
+    *,
+    principal: object,
+    employee_instance_id: UUID,
+    policy_digest: str = DIGESTS["model"],
+) -> dict[str, object]:
+    from mate_kernel.artifact.contracts import canonical_content_digest
+    from mate_kernel.control_plane.contracts import (
+        BootstrapSubject,
+        EffectiveContext,
+        UserContextProjection,
+    )
+
+    projection_expires_at = datetime.now(UTC) + timedelta(days=1)
+    projection = UserContextProjection.issue(
+        BootstrapSubject(
+            tenant_id=str(principal.tenant_id),
+            human_id=str(principal.human_id),
+            host_instance_id=f"runtime-test-{uuid4().hex}",
+            audience="codex",
+            policy_watermark=principal.policy_watermark,
+        ),
+        EffectiveContext(display_name="Runtime test human"),
+        projection_expires_at,
+    )
+    relationship_id = uuid4()
+    relationship_payload = {
+        "human_subject_id": str(principal.human_id),
+        "employee_subject_id": str(principal.employee_id),
+        "authorization_digest": principal.authorization_digest,
+        "policy_watermark": principal.policy_watermark,
+        "relationship_watermark": principal.relationship_watermark,
+        "revocation_watermark": principal.revocation_watermark,
+        "user_context_projection_digest": projection.digest,
+        "expires_at": projection_expires_at.isoformat(),
+    }
+    relationship_digest = canonical_content_digest(
+        "control-plane-relationship", "1.0", relationship_payload
+    )
+    grant_id = uuid4()
+    grant_payload = {
+        **relationship_payload,
+        "relationship_fact_digest": relationship_digest,
+        "granted_scopes": ["orders.read", "orders.write"],
+    }
+    grant_digest = canonical_content_digest(
+        "control-plane-delegation-grant", "1.0", grant_payload
+    )
+    policy_id = uuid4()
+    policy_payload = {
+        **relationship_payload,
+        "employee_instance_id": str(employee_instance_id),
+        "relationship_fact_digest": relationship_digest,
+        "allowed_scopes": ["orders.read", "reports.create"],
+    }
+    for setting, value in (
+        ("app.tenant_id", principal.tenant_id),
+        ("app.principal_id", principal.human_id),
+        ("app.correlation_id", principal.correlation_id),
+    ):
+        connection.execute(
+            sa.text("SELECT set_config(:setting, :value, true)"),
+            {"setting": setting, "value": str(value)},
+        )
+    common = {
+        "tenant_id": principal.tenant_id,
+        "actor": principal.human_id,
+    }
+    connection.execute(
+        sa.text(
+            "INSERT INTO relationship_tuples "
+            "(tenant_id, id, resource_id, version, status, created_by, updated_by, digest, "
+            "idempotency_operation, idempotency_key, natural_key, payload, tuple_key) VALUES "
+            "(:tenant_id, :id, :id, 1, 'PUBLISHED', :actor, :actor, :digest, 'publish', "
+            ":key, :key, CAST(:payload AS jsonb), :key)"
+        ),
+        {
+            **common,
+            "id": relationship_id,
+            "digest": relationship_digest,
+            "key": f"runtime-relationship-{relationship_id}",
+            "payload": json.dumps(relationship_payload),
+        },
+    )
+    connection.execute(
+        sa.text(
+            "INSERT INTO delegation_grants "
+            "(tenant_id, id, resource_id, version, status, created_by, updated_by, digest, "
+            "idempotency_operation, idempotency_key, natural_key, payload, grant_key) VALUES "
+            "(:tenant_id, :id, :id, 1, 'PUBLISHED', :actor, :actor, :digest, 'publish', "
+            ":key, :key, CAST(:payload AS jsonb), :key)"
+        ),
+        {
+            **common,
+            "id": grant_id,
+            "digest": grant_digest,
+            "key": f"runtime-grant-{grant_id}",
+            "payload": json.dumps(grant_payload),
+        },
+    )
+    connection.execute(
+        sa.text(
+            "INSERT INTO policy_versions "
+            "(tenant_id, id, resource_id, version, status, created_by, updated_by, digest, "
+            "idempotency_operation, idempotency_key, natural_key, payload, resource_kind, policy_key) VALUES "
+            "(:tenant_id, :id, :id, 1, 'PUBLISHED', :actor, :actor, :digest, 'publish', "
+            ":key, :key, CAST(:payload AS jsonb), 'PolicyDefinition', :key)"
+        ),
+        {
+            **common,
+            "id": policy_id,
+            "digest": policy_digest,
+            "key": f"runtime-policy-{policy_id}",
+            "payload": json.dumps(policy_payload),
+        },
+    )
+    return {
+        "projection": projection,
+        "delegation_grant_id": grant_id,
+        "delegation_grant_digest": grant_digest,
+        "relationship_fact_id": relationship_id,
+        "relationship_fact_digest": relationship_digest,
+        "policy_fact_id": policy_id,
+        "policy_fact_digest": policy_digest,
+    }
+
+
 @pytest.fixture
 def now() -> datetime:
     return datetime.now(UTC).replace(microsecond=0)
@@ -324,23 +451,29 @@ def employee_authority(live_engine: Engine) -> dict[str, object]:
             idempotency_key=f"instance-{suffix}",
             principal=principal,
         )
+        control_plane = seed_control_plane_authority(
+            connection,
+            principal=principal,
+            employee_instance_id=instance.id,
+        )
         assignment = employees.assign(
             assignment_key=f"assignment-{suffix}",
             employee_instance_id=instance.id,
-            human_subject_id=HUMAN_A,
-            authorization_digest=DIGESTS["authorization"],
-            policy_watermark="11",
-            relationship_watermark="12",
-            revocation_watermark="13",
-            granted_scopes=frozenset({"orders.read", "orders.write"}),
+            user_context_projection=control_plane["projection"],
+            delegation_grant_id=control_plane["delegation_grant_id"],
+            delegation_grant_digest=control_plane["delegation_grant_digest"],
+            relationship_fact_id=control_plane["relationship_fact_id"],
+            relationship_fact_digest=control_plane["relationship_fact_digest"],
             idempotency_key=f"assignment-{suffix}",
             principal=principal,
         )
         policy_binding = employees.bind_policy(
             binding_key=f"policy-binding-{suffix}",
             employee_instance_id=instance.id,
-            policy_version_digest=DIGESTS["model"],
-            allowed_scopes=frozenset({"orders.read", "reports.create"}),
+            assignment_id=assignment.id,
+            assignment_digest=assignment.digest,
+            policy_fact_id=control_plane["policy_fact_id"],
+            policy_fact_digest=control_plane["policy_fact_digest"],
             idempotency_key=f"policy-binding-{suffix}",
             principal=principal,
         )
@@ -353,6 +486,7 @@ def employee_authority(live_engine: Engine) -> dict[str, object]:
         "instance": instance,
         "assignment": assignment,
         "policy_binding": policy_binding,
+        "control_plane": control_plane,
     }
 
 
@@ -377,7 +511,9 @@ def seeded_authority(
         runtime = RuntimeService(RuntimeRepository(connection), principal=principal)
         session = runtime.create_business_session(
             session_key=f"session-{suffix}",
-            user_context_projection_digest="b" * 64,
+            user_context_projection_digest=employee_authority["control_plane"][
+                "projection"
+            ].digest,
             idempotency_key=f"session-{suffix}",
             principal=principal,
         )
@@ -435,6 +571,7 @@ def seeded_authority(
         "instance": instance,
         "assignment": assignment,
         "policy_binding": policy_binding,
+        "control_plane": employee_authority["control_plane"],
         "session": session,
         "item": item,
         "run": run,

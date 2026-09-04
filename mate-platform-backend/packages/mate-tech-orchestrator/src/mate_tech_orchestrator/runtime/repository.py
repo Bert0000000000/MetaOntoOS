@@ -36,10 +36,14 @@ from mate_kernel.runtime.contracts import (
     create_subrun as validate_subrun,
 )
 
-from mate_tech_orchestrator.repositories.sql_models import WorkItemRecord
+from mate_tech_orchestrator.repositories.sql_models import (
+    SideEffectReservationRecord,
+    WorkItemRecord,
+)
 from mate_tech_orchestrator.repositories.sql_store import (
     PostgreSQLAuthorityStore,
     RuntimeRepositoryAuthorityError,
+    require_validated_executor_outcome,
 )
 
 
@@ -111,6 +115,86 @@ def _lease(row: Mapping[str, Any]) -> LeaseToken:
         issued_at=row["issued_at"],
         expires_at=row["expires_at"],
     )
+
+
+def _side_effect_reservation(
+    row: Mapping[str, Any], *, acquired: bool = False
+) -> SideEffectReservationRecord:
+    return SideEffectReservationRecord(
+        id=UUID(str(row["id"])),
+        tenant_id=UUID(str(row["tenant_id"])),
+        run_id=UUID(str(row["run_id"])),
+        lease_id=UUID(str(row["execution_lease_id"])),
+        host_session_id=UUID(str(row["host_session_id"])),
+        lease_epoch=int(row["lease_epoch"]),
+        action_plan_digest=str(row["action_plan_digest"]),
+        approval_digest=str(row["approval_digest"]),
+        idempotency_key=str(row["idempotency_key"]),
+        reservation_digest=str(row["reservation_digest"]),
+        state=str(row["state"]),
+        state_version=int(row["state_version"]),
+        reserved_at=row["reserved_at"],
+        expires_at=row["reservation_expires_at"],
+        acquired=acquired,
+    )
+
+
+_SIDE_EFFECT_COLUMNS = (
+    "id, tenant_id, run_id, execution_lease_id, host_session_id, lease_epoch, "
+    "action_plan_digest, approval_digest, idempotency_key, reservation_digest, "
+    "state, state_version, reserved_at, reservation_expires_at, "
+    "executor_outcome_digest, outcome_status, effect_reference, outcome_occurred_at, "
+    "execution_receipt_digest"
+)
+
+_EXECUTION_AUTHORITY_SQL = (
+    "SELECT approval.allowed_uses, CURRENT_TIMESTAMP AS database_now, "
+    "LEAST(run.deadline, lease.expires_at, host.expires_at, action.expires_at, "
+    "approval.expires_at) AS authority_expires_at, host.connector_instance_id "
+    "FROM employee_runs run JOIN execution_leases lease "
+    "ON lease.tenant_id = run.tenant_id AND lease.run_id = run.id "
+    "JOIN host_sessions host ON host.tenant_id = lease.tenant_id "
+    "AND host.id = lease.host_session_id "
+    "JOIN employee_assignments assignment ON assignment.tenant_id = run.tenant_id "
+    "AND assignment.id = run.assignment_id AND assignment.digest = run.assignment_digest "
+    "JOIN employee_policy_bindings binding ON binding.tenant_id = run.tenant_id "
+    "AND binding.employee_instance_id = run.employee_instance_id "
+    "AND binding.assignment_id = assignment.id AND binding.assignment_digest = assignment.digest "
+    "AND binding.policy_version_digest = run.model_policy_digest "
+    "JOIN action_plans action ON action.tenant_id = run.tenant_id "
+    "AND action.run_id = run.id AND action.digest = :action_digest "
+    "JOIN approval_records approval ON approval.tenant_id = run.tenant_id "
+    "AND approval.digest = :approval_digest AND approval.action_plan_digest = action.digest "
+    "AND approval.parameter_digest = action.parameter_digest "
+    "AND approval.evidence_digest = action.evidence_digest "
+    "AND approval.data_snapshot_digest = action.data_snapshot_digest "
+    "AND approval.policy_version_digest = run.model_policy_digest "
+    "WHERE run.tenant_id = :tenant_id AND run.id = :run_id "
+    "AND run.human_subject_id = :human_id AND run.employee_subject_id = :employee_id "
+    "AND run.authorization_digest = :authorization_digest "
+    "AND run.policy_watermark = :policy_watermark "
+    "AND run.relationship_watermark = :relationship_watermark "
+    "AND run.revocation_watermark = :revocation_watermark "
+    "AND run.state NOT IN ('FAILED', 'SUCCEEDED', 'CANCELLED') "
+    "AND run.deadline > CURRENT_TIMESTAMP AND run.lease_epoch = :epoch "
+    "AND lease.id = :lease_id AND lease.epoch = :epoch "
+    "AND lease.host_session_id = :host_id AND lease.revoked_at IS NULL "
+    "AND lease.issued_at = :issued_at AND lease.expires_at = :expires_at "
+    "AND lease.expires_at > CURRENT_TIMESTAMP "
+    "AND host.human_subject_id = :human_id AND host.employee_subject_id = :employee_id "
+    "AND host.authorization_digest = :authorization_digest "
+    "AND host.policy_watermark = :policy_watermark "
+    "AND host.relationship_watermark = :relationship_watermark "
+    "AND host.revocation_watermark = :revocation_watermark "
+    "AND host.state = 'ACTIVE' AND host.revoked_at IS NULL "
+    "AND host.expires_at > CURRENT_TIMESTAMP "
+    "AND assignment.state = 'ACTIVE' "
+    "AND public.runtime_assignment_authority_current(assignment.id) "
+    "AND binding.state = 'ACTIVE' "
+    "AND public.runtime_policy_binding_authority_current(binding.id) "
+    "AND action.expires_at > CURRENT_TIMESTAMP "
+    "AND approval.approved_by = :human_id AND approval.expires_at > CURRENT_TIMESTAMP"
+)
 
 
 def _run(row: Mapping[str, Any]) -> EmployeeRun:
@@ -429,7 +513,13 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                         "AND a.relationship_watermark = :relationship_watermark "
                         "AND a.revocation_watermark = :revocation_watermark "
                         "AND (a.expires_at IS NULL OR a.expires_at > timezone('utc', now())) "
+                        "AND public.runtime_assignment_authority_current(a.id) "
                         "AND s.id = :session_id AND s.created_by_human_id = :human_id "
+                        "AND s.user_context_projection_digest = a.user_context_projection_digest "
+                        "AND s.authorization_digest = :authorization_digest "
+                        "AND s.policy_watermark = :policy_watermark "
+                        "AND s.relationship_watermark = :relationship_watermark "
+                        "AND s.revocation_watermark = :revocation_watermark "
                         "AND s.state = 'OPEN' AND w.state IN ('OPEN', 'IN_PROGRESS') "
                         "AND w.assigned_employee_instance_id = i.id "
                         "AND w.scopes @> CAST(:scopes AS jsonb) AND w.budget >= :budget "
@@ -634,6 +724,7 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                         "AND a.employee_instance_id = i.id AND a.human_subject_id = :human_id "
                         "AND a.state = 'ACTIVE' WHERE s.tenant_id = :tenant_id AND s.id = :session_id "
                         "AND s.created_by_human_id = :human_id AND s.authorization_digest = :authorization_digest "
+                        "AND s.user_context_projection_digest = a.user_context_projection_digest "
                         "AND s.policy_watermark = :policy_watermark "
                         "AND s.relationship_watermark = :relationship_watermark "
                         "AND s.revocation_watermark = :revocation_watermark AND s.state = 'OPEN' "
@@ -641,7 +732,8 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                         "AND a.policy_watermark = :policy_watermark "
                         "AND a.relationship_watermark = :relationship_watermark "
                         "AND a.revocation_watermark = :revocation_watermark "
-                        "AND (a.expires_at IS NULL OR a.expires_at > timezone('utc', now())) LIMIT 1"
+                        "AND (a.expires_at IS NULL OR a.expires_at > timezone('utc', now())) "
+                        "AND public.runtime_assignment_authority_current(a.id) LIMIT 1"
                     ),
                     {
                         "tenant_id": actor.tenant_id,
@@ -1336,9 +1428,67 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
             if (
                 checkpoint.tenant_id != str(actor.tenant_id)
                 or checkpoint.run_id != lease.run_id
+                or checkpoint.authorization_digest != actor.authorization_digest
             ):
                 raise RuntimeRepositoryAuthorityError(
                     "checkpoint authority does not match the current Run"
+                )
+            authority = _mapping(
+                self.session.execute(
+                    sa.text(
+                        "SELECT r.id FROM employee_runs r JOIN execution_leases l "
+                        "ON l.tenant_id = r.tenant_id AND l.run_id = r.id "
+                        "JOIN host_sessions h ON h.tenant_id = l.tenant_id AND h.id = l.host_session_id "
+                        "JOIN employee_assignments a ON a.tenant_id = r.tenant_id "
+                        "AND a.id = r.assignment_id AND a.digest = r.assignment_digest "
+                        "JOIN employee_policy_bindings b ON b.tenant_id = r.tenant_id "
+                        "AND b.employee_instance_id = r.employee_instance_id "
+                        "AND b.assignment_id = a.id AND b.assignment_digest = a.digest "
+                        "AND b.policy_version_digest = r.model_policy_digest "
+                        "WHERE r.tenant_id = :tenant_id AND r.id = :run_id "
+                        "AND r.human_subject_id = :human_id AND r.employee_subject_id = :employee_id "
+                        "AND r.authorization_digest = :authorization_digest "
+                        "AND r.policy_watermark = :policy_watermark "
+                        "AND r.relationship_watermark = :relationship_watermark "
+                        "AND r.revocation_watermark = :revocation_watermark "
+                        "AND r.employee_version_digest = :version_digest "
+                        "AND r.state NOT IN ('FAILED', 'SUCCEEDED', 'CANCELLED') "
+                        "AND r.deadline > CURRENT_TIMESTAMP "
+                        "AND l.id = :lease_id AND l.epoch = r.lease_epoch AND l.epoch = :epoch "
+                        "AND l.host_session_id = :host_id AND l.issued_at = :issued_at "
+                        "AND l.expires_at = :expires_at AND l.revoked_at IS NULL "
+                        "AND l.expires_at > CURRENT_TIMESTAMP "
+                        "AND h.human_subject_id = :human_id AND h.employee_subject_id = :employee_id "
+                        "AND h.authorization_digest = :authorization_digest "
+                        "AND h.policy_watermark = :policy_watermark "
+                        "AND h.relationship_watermark = :relationship_watermark "
+                        "AND h.revocation_watermark = :revocation_watermark "
+                        "AND h.state = 'ACTIVE' AND h.revoked_at IS NULL "
+                        "AND h.expires_at > CURRENT_TIMESTAMP "
+                        "AND public.runtime_assignment_authority_current(a.id) "
+                        "AND public.runtime_policy_binding_authority_current(b.id)"
+                    ),
+                    {
+                        "tenant_id": actor.tenant_id,
+                        "run_id": checkpoint.run_id,
+                        "human_id": actor.human_id,
+                        "employee_id": actor.employee_id,
+                        "authorization_digest": actor.authorization_digest,
+                        "policy_watermark": actor.policy_watermark,
+                        "relationship_watermark": actor.relationship_watermark,
+                        "revocation_watermark": actor.revocation_watermark,
+                        "version_digest": checkpoint.employee_version_digest,
+                        "lease_id": lease.lease_id,
+                        "epoch": lease.epoch,
+                        "host_id": lease.host_session_id,
+                        "issued_at": lease.issued_at,
+                        "expires_at": lease.expires_at,
+                    },
+                )
+            )
+            if authority is None:
+                raise StaleLease(
+                    "checkpoint requires current Run, Lease, HostSession, assignment, and policy"
                 )
             self.lock_idempotency(actor.tenant_id, "checkpoint", idempotency_key)
             existing = _mapping(
@@ -1369,46 +1519,18 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                         "checkpoint key has different content"
                     )
                 return replay
-            authority = _mapping(
-                self.session.execute(
-                    sa.text(
-                        "SELECT r.id FROM employee_runs r JOIN execution_leases l "
-                        "ON l.tenant_id = r.tenant_id AND l.run_id = r.id "
-                        "JOIN host_sessions h ON h.tenant_id = l.tenant_id AND h.id = l.host_session_id "
-                        "WHERE r.tenant_id = :tenant_id AND r.id = :run_id "
-                        "AND r.human_subject_id = :human_id AND r.employee_subject_id = :employee_id "
-                        "AND r.authorization_digest = :authorization_digest "
-                        "AND r.employee_version_digest = :version_digest "
-                        "AND l.id = :lease_id AND l.epoch = r.lease_epoch AND l.epoch = :epoch "
-                        "AND l.revoked_at IS NULL AND l.expires_at > timezone('utc', now()) "
-                        "AND h.human_subject_id = :human_id AND h.employee_subject_id = :employee_id "
-                        "AND h.state = 'ACTIVE' AND h.revoked_at IS NULL "
-                        "AND h.expires_at > timezone('utc', now())"
-                    ),
-                    {
-                        "tenant_id": actor.tenant_id,
-                        "run_id": checkpoint.run_id,
-                        "human_id": actor.human_id,
-                        "employee_id": actor.employee_id,
-                        "authorization_digest": checkpoint.authorization_digest,
-                        "version_digest": checkpoint.employee_version_digest,
-                        "lease_id": lease.lease_id,
-                        "epoch": lease.epoch,
-                    },
-                )
-            )
-            if authority is None:
-                raise StaleLease("checkpoint requires the current owned Lease")
             digest = canonical_content_digest(
                 "run-checkpoint", "1.0", checkpoint.model_dump(mode="json")
             )
             self.session.execute(
                 sa.text(
                     "INSERT INTO checkpoints "
-                    "(id, tenant_id, natural_key, run_id, sequence, state_ref, state_digest, "
+                    "(id, tenant_id, natural_key, run_id, execution_lease_id, host_session_id, "
+                    "lease_epoch, sequence, state_ref, state_digest, "
                     "employee_version_digest, authorization_digest, idempotency_operation, "
                     "idempotency_key, fact_digest, created_at, created_by, updated_by) VALUES "
-                    "(:id, :tenant_id, :natural_key, :run_id, :sequence, :state_ref, :state_digest, "
+                    "(:id, :tenant_id, :natural_key, :run_id, :lease_id, :host_id, :epoch, "
+                    ":sequence, :state_ref, :state_digest, "
                     ":version_digest, :authorization_digest, 'checkpoint', :key, :digest, "
                     ":created_at, :actor, :actor)"
                 ),
@@ -1417,6 +1539,9 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                     "tenant_id": actor.tenant_id,
                     "natural_key": f"{checkpoint.run_id}:{checkpoint.sequence}",
                     "run_id": checkpoint.run_id,
+                    "lease_id": lease.lease_id,
+                    "host_id": lease.host_session_id,
+                    "epoch": lease.epoch,
                     "sequence": checkpoint.sequence,
                     "state_ref": checkpoint.state_ref,
                     "state_digest": checkpoint.state_digest,
@@ -1434,6 +1559,7 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
         self,
         contract: HostCapabilityContract,
         *,
+        host_session_id: UUID,
         contract_digest: str,
         idempotency_key: str,
         principal: object,
@@ -1446,6 +1572,52 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                 "HostCapabilityContract digest does not match canonical content"
             )
         with self.transaction(principal) as actor:
+            authority = _mapping(
+                self.session.execute(
+                    sa.text(
+                        "SELECT host.id, host.connector_instance_id FROM host_sessions host "
+                        "JOIN business_sessions session ON session.tenant_id = host.tenant_id "
+                        "AND session.id = host.business_session_id "
+                        "JOIN employee_instances instance ON instance.tenant_id = host.tenant_id "
+                        "AND instance.employee_subject_id = host.employee_subject_id "
+                        "JOIN employee_assignments assignment ON assignment.tenant_id = instance.tenant_id "
+                        "AND assignment.employee_instance_id = instance.id "
+                        "AND assignment.human_subject_id = host.human_subject_id "
+                        "JOIN employee_policy_bindings binding ON binding.tenant_id = assignment.tenant_id "
+                        "AND binding.employee_instance_id = instance.id "
+                        "AND binding.assignment_id = assignment.id "
+                        "AND binding.assignment_digest = assignment.digest "
+                        "WHERE host.tenant_id = :tenant_id AND host.id = :host_id "
+                        "AND host.human_subject_id = :human_id AND host.employee_subject_id = :employee_id "
+                        "AND host.authorization_digest = :authorization_digest "
+                        "AND host.policy_watermark = :policy_watermark "
+                        "AND host.relationship_watermark = :relationship_watermark "
+                        "AND host.revocation_watermark = :revocation_watermark "
+                        "AND host.host = :host AND host.host_version = :host_version "
+                        "AND host.state = 'ACTIVE' AND host.revoked_at IS NULL "
+                        "AND host.expires_at > CURRENT_TIMESTAMP AND session.state = 'OPEN' "
+                        "AND instance.state = 'ACTIVE' "
+                        "AND public.runtime_assignment_authority_current(assignment.id) "
+                        "AND public.runtime_policy_binding_authority_current(binding.id)"
+                    ),
+                    {
+                        "tenant_id": actor.tenant_id,
+                        "host_id": host_session_id,
+                        "human_id": actor.human_id,
+                        "employee_id": actor.employee_id,
+                        "authorization_digest": actor.authorization_digest,
+                        "policy_watermark": actor.policy_watermark,
+                        "relationship_watermark": actor.relationship_watermark,
+                        "revocation_watermark": actor.revocation_watermark,
+                        "host": contract.host,
+                        "host_version": contract.host_version,
+                    },
+                )
+            )
+            if authority is None:
+                raise RuntimeRepositoryAuthorityError(
+                    "host capability contract requires an exact current HostSession and authority"
+                )
             self.lock_idempotency(
                 actor.tenant_id, "host-capability-contract", idempotency_key
             )
@@ -1464,47 +1636,26 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                         "host capability key has different content"
                     )
                 return contract_digest
-            authority = _mapping(
-                self.session.execute(
-                    sa.text(
-                        "SELECT id FROM host_sessions WHERE tenant_id = :tenant_id "
-                        "AND human_subject_id = :human_id AND employee_subject_id = :employee_id "
-                        "AND authorization_digest = :authorization_digest "
-                        "AND host = :host AND host_version = :host_version "
-                        "AND state = 'ACTIVE' AND revoked_at IS NULL "
-                        "AND expires_at > timezone('utc', now()) LIMIT 1"
-                    ),
-                    {
-                        "tenant_id": actor.tenant_id,
-                        "human_id": actor.human_id,
-                        "employee_id": actor.employee_id,
-                        "authorization_digest": actor.authorization_digest,
-                        "host": contract.host,
-                        "host_version": contract.host_version,
-                    },
-                )
-            )
-            if authority is None:
-                raise RuntimeRepositoryAuthorityError(
-                    "host capability contract requires an owned active HostSession"
-                )
             captured_at = self.session.execute(
                 sa.text("SELECT CURRENT_TIMESTAMP")
             ).scalar_one()  # type: ignore[attr-defined]
             self.session.execute(
                 sa.text(
                     "INSERT INTO host_capability_contracts "
-                    "(id, tenant_id, natural_key, host, host_version, connector_version, transport, "
+                    "(id, tenant_id, natural_key, host_session_id, connector_instance_id, "
+                    "host, host_version, connector_version, transport, "
                     "capabilities, digest, captured_at, idempotency_operation, idempotency_key, "
                     "fact_digest, created_at, created_by, updated_by) VALUES "
-                    "(:id, :tenant_id, :natural_key, :host, :host_version, :connector_version, "
+                    "(:id, :tenant_id, :natural_key, :host_id, :connector_id, :host, :host_version, :connector_version, "
                     ":transport, CAST(:capabilities AS jsonb), :digest, :captured_at, 'capture', "
                     ":key, :digest, :captured_at, :actor, :actor)"
                 ),
                 {
                     "id": uuid4(),
                     "tenant_id": actor.tenant_id,
-                    "natural_key": f"{contract.host}:{contract.host_version}:{contract.connector_version}",
+                    "natural_key": f"{host_session_id}:{contract.connector_version}",
+                    "host_id": host_session_id,
+                    "connector_id": authority["connector_instance_id"],
                     "host": contract.host,
                     "host_version": contract.host_version,
                     "connector_version": contract.connector_version,
@@ -1835,23 +1986,82 @@ class ArtifactCoreRepository(PostgreSQLAuthorityStore):
         idempotency_key: str,
         principal: object,
     ) -> ExecutionReceipt:
-        if status not in {"SUCCEEDED", "FAILED", "INDETERMINATE", "COMPENSATED"}:
-            raise ValueError("execution outcome status is invalid")
+        del (
+            run_id,
+            lease,
+            action_plan_digest,
+            approval_digest,
+            status,
+            effect_reference,
+            occurred_at,
+            executor_outcome_digest,
+            idempotency_key,
+            principal,
+        )
+        raise RuntimeRepositoryAuthorityError(
+            "raw executor outcomes are not accepted; reserve, authenticate, and complete"
+        )
+
+    def _execution_authority(
+        self,
+        *,
+        actor: Any,
+        run_id: UUID,
+        lease: LeaseToken,
+        action_plan_digest: str,
+        approval_digest: str,
+    ) -> Mapping[str, Any] | None:
+        return _mapping(
+            self.session.execute(
+                sa.text(_EXECUTION_AUTHORITY_SQL),
+                {
+                    "tenant_id": actor.tenant_id,
+                    "run_id": run_id,
+                    "human_id": actor.human_id,
+                    "employee_id": actor.employee_id,
+                    "authorization_digest": actor.authorization_digest,
+                    "policy_watermark": actor.policy_watermark,
+                    "relationship_watermark": actor.relationship_watermark,
+                    "revocation_watermark": actor.revocation_watermark,
+                    "epoch": lease.epoch,
+                    "lease_id": lease.lease_id,
+                    "host_id": lease.host_session_id,
+                    "issued_at": lease.issued_at,
+                    "expires_at": lease.expires_at,
+                    "action_digest": action_plan_digest,
+                    "approval_digest": approval_digest,
+                },
+            )
+        )
+
+    def reserve_execution(
+        self,
+        *,
+        run_id: UUID,
+        lease: LeaseToken,
+        action_plan_digest: str,
+        approval_digest: str,
+        ttl: timedelta,
+        idempotency_key: str,
+        principal: object,
+    ) -> SideEffectReservationRecord:
+        if ttl.total_seconds() <= 0:
+            raise ValueError("side-effect reservation ttl must be positive")
+        if lease.run_id != run_id:
+            raise StaleLease("side-effect reservation Lease is for another Run")
         with self.transaction(principal) as actor:
             self.lock_idempotency(
                 actor.tenant_id, "side-effect", run_id, idempotency_key
             )
-            replay = _mapping(
+            self.lock_idempotency(
+                actor.tenant_id, "side-effect-approval-use", approval_digest
+            )
+            existing = _mapping(
                 self.session.execute(
                     sa.text(
-                        "SELECT receipt.id, receipt.digest, receipt.action_plan_digest, "
-                        "receipt.approval_digest, receipt.idempotency_key, receipt.status, "
-                        "receipt.effect_reference, receipt.occurred_at, ledger.executor_outcome_digest "
-                        "FROM side_effect_ledger ledger JOIN execution_receipts receipt "
-                        "ON receipt.tenant_id = ledger.tenant_id "
-                        "AND receipt.digest = ledger.execution_receipt_digest "
-                        "WHERE ledger.tenant_id = :tenant_id AND ledger.run_id = :run_id "
-                        "AND ledger.idempotency_key = :key"
+                        f"SELECT {_SIDE_EFFECT_COLUMNS} FROM side_effect_ledger "
+                        "WHERE tenant_id = :tenant_id AND run_id = :run_id "
+                        "AND idempotency_key = :key"
                     ),
                     {
                         "tenant_id": actor.tenant_id,
@@ -1860,148 +2070,310 @@ class ArtifactCoreRepository(PostgreSQLAuthorityStore):
                     },
                 )
             )
-            if replay is not None:
+            if existing is not None:
+                replay = _side_effect_reservation(existing)
                 if (
-                    str(replay["action_plan_digest"]),
-                    str(replay["approval_digest"]),
-                    str(replay["status"]),
-                    str(replay["effect_reference"]),
-                    replay["occurred_at"],
-                    str(replay["executor_outcome_digest"]),
+                    replay.lease_id,
+                    replay.host_session_id,
+                    replay.lease_epoch,
+                    replay.action_plan_digest,
+                    replay.approval_digest,
                 ) != (
+                    lease.lease_id,
+                    lease.host_session_id,
+                    lease.epoch,
                     action_plan_digest,
                     approval_digest,
-                    status,
-                    effect_reference,
-                    occurred_at,
-                    executor_outcome_digest,
                 ):
                     raise RuntimeIdempotencyConflict(
-                        "side-effect key has different outcome content"
+                        "side-effect reservation key has different dependencies"
                     )
-                return ExecutionReceipt(
-                    tenant_id=str(actor.tenant_id),
-                    receipt_id=UUID(str(replay["id"])),
-                    action_plan_digest=str(replay["action_plan_digest"]),
-                    approval_digest=str(replay["approval_digest"]),
-                    idempotency_key=str(replay["idempotency_key"]),
-                    status=replay["status"],
-                    effect_reference=str(replay["effect_reference"]),
-                    occurred_at=replay["occurred_at"],
-                    digest=str(replay["digest"]),
-                )
-            if lease.run_id != run_id:
-                raise StaleLease("execution outcome Lease is for another Run")
-            self.lock_idempotency(actor.tenant_id, "approval-use", approval_digest)
-            dependencies = _mapping(
-                self.session.execute(
-                    sa.text(
-                        "SELECT approval.allowed_uses FROM employee_runs run "
-                        "JOIN execution_leases lease ON lease.tenant_id = run.tenant_id "
-                        "AND lease.run_id = run.id AND lease.id = :lease_id "
-                        "JOIN host_sessions host ON host.tenant_id = lease.tenant_id "
-                        "AND host.id = lease.host_session_id "
-                        "JOIN action_plans action ON action.tenant_id = run.tenant_id "
-                        "AND action.run_id = run.id AND action.digest = :action_digest "
-                        "JOIN approval_records approval ON approval.tenant_id = run.tenant_id "
-                        "AND approval.digest = :approval_digest "
-                        "AND approval.action_plan_digest = action.digest "
-                        "AND approval.parameter_digest = action.parameter_digest "
-                        "AND approval.evidence_digest = action.evidence_digest "
-                        "AND approval.data_snapshot_digest = action.data_snapshot_digest "
-                        "AND approval.policy_version_digest = run.model_policy_digest "
-                        "WHERE run.tenant_id = :tenant_id AND run.id = :run_id "
-                        "AND run.human_subject_id = :human_id AND run.employee_subject_id = :employee_id "
-                        "AND run.authorization_digest = :authorization_digest "
-                        "AND run.lease_epoch = :epoch AND lease.epoch = :epoch "
-                        "AND lease.host_session_id = :host_id AND lease.revoked_at IS NULL "
-                        "AND lease.issued_at = :issued_at AND lease.expires_at = :expires_at "
-                        "AND lease.expires_at > timezone('utc', now()) "
-                        "AND host.human_subject_id = :human_id AND host.employee_subject_id = :employee_id "
-                        "AND host.state = 'ACTIVE' AND host.revoked_at IS NULL "
-                        "AND host.expires_at > timezone('utc', now()) "
-                        "AND action.expires_at > timezone('utc', now()) "
-                        "AND approval.approved_by = :human_id "
-                        "AND approval.expires_at > timezone('utc', now())"
-                    ),
-                    {
-                        "lease_id": lease.lease_id,
-                        "action_digest": action_plan_digest,
-                        "approval_digest": approval_digest,
-                        "tenant_id": actor.tenant_id,
-                        "run_id": run_id,
-                        "human_id": actor.human_id,
-                        "employee_id": actor.employee_id,
-                        "authorization_digest": actor.authorization_digest,
-                        "epoch": lease.epoch,
-                        "host_id": lease.host_session_id,
-                        "issued_at": lease.issued_at,
-                        "expires_at": lease.expires_at,
-                    },
-                )
+                return replay
+            authority = self._execution_authority(
+                actor=actor,
+                run_id=run_id,
+                lease=lease,
+                action_plan_digest=action_plan_digest,
+                approval_digest=approval_digest,
             )
-            if dependencies is None:
+            if authority is None:
                 raise StaleLease(
-                    "execution outcome requires current Lease and exact ActionPlan/Approval"
+                    "side-effect reservation requires current Lease, Run, assignment, policy, and approval"
                 )
             used = self.session.execute(
                 sa.text(
                     "SELECT count(*) FROM side_effect_ledger WHERE tenant_id = :tenant_id "
-                    "AND approval_digest = :approval_digest AND state = 'SUCCEEDED'"
+                    "AND approval_digest = :approval_digest"
                 ),
                 {
                     "tenant_id": actor.tenant_id,
                     "approval_digest": approval_digest,
                 },
             ).scalar_one()  # type: ignore[attr-defined]
-            if status == "SUCCEEDED" and int(used) >= int(dependencies["allowed_uses"]):
+            if int(used) >= int(authority["allowed_uses"]):
                 raise ArtifactDependencyMismatch("Approval allowed uses are exhausted")
-            ledger_id = uuid4()
-            ledger_digest = canonical_content_digest(
-                "side-effect-ledger",
+            reserved_at = authority["database_now"]
+            expires_at = min(reserved_at + ttl, authority["authority_expires_at"])
+            identifier = uuid4()
+            reservation_digest = canonical_content_digest(
+                "side-effect-reservation",
                 "1.0",
                 {
-                    "id": str(ledger_id),
+                    "id": str(identifier),
+                    "tenant_id": str(actor.tenant_id),
                     "run_id": str(run_id),
+                    "lease_id": str(lease.lease_id),
+                    "host_session_id": str(lease.host_session_id),
+                    "lease_epoch": lease.epoch,
                     "action_plan_digest": action_plan_digest,
                     "approval_digest": approval_digest,
-                    "lease_epoch": lease.epoch,
-                    "executor_outcome_digest": executor_outcome_digest,
                     "idempotency_key": idempotency_key,
+                    "reserved_at": reserved_at,
+                    "expires_at": expires_at,
                 },
             )
-            self.session.execute(
+            row = _mapping(
+                self.session.execute(
+                    sa.text(
+                        "INSERT INTO side_effect_ledger "
+                        "(id, tenant_id, natural_key, run_id, execution_lease_id, host_session_id, "
+                        "action_plan_digest, approval_digest, reservation_digest, lease_epoch, state, "
+                        "state_version, reserved_at, reservation_expires_at, idempotency_operation, "
+                        "idempotency_key, fact_digest, created_at, created_by, updated_by) VALUES "
+                        "(:id, :tenant_id, :natural_key, :run_id, :lease_id, :host_id, "
+                        ":action_digest, :approval_digest, :reservation_digest, :epoch, 'RESERVED', 0, "
+                        ":reserved_at, :expires_at, 'reserve', :key, :reservation_digest, "
+                        ":reserved_at, :actor, :actor) "
+                        f"RETURNING {_SIDE_EFFECT_COLUMNS}"
+                    ),
+                    {
+                        "id": identifier,
+                        "tenant_id": actor.tenant_id,
+                        "natural_key": f"{run_id}:{idempotency_key}",
+                        "run_id": run_id,
+                        "lease_id": lease.lease_id,
+                        "host_id": lease.host_session_id,
+                        "action_digest": action_plan_digest,
+                        "approval_digest": approval_digest,
+                        "reservation_digest": reservation_digest,
+                        "epoch": lease.epoch,
+                        "reserved_at": reserved_at,
+                        "expires_at": expires_at,
+                        "key": idempotency_key,
+                        "actor": actor.human_id,
+                    },
+                )
+            )
+            if row is None:
+                raise RuntimeResourceNotFound(
+                    "side-effect reservation was not persisted"
+                )
+            return _side_effect_reservation(row, acquired=True)
+
+    def record_executor_outcome(
+        self, *, outcome: object, principal: object
+    ) -> SideEffectReservationRecord:
+        verified = require_validated_executor_outcome(outcome)
+        with self.transaction(principal) as actor:
+            self.lock_idempotency(
+                actor.tenant_id, "side-effect-reservation", verified.reservation_id
+            )
+            row = _mapping(
+                self.session.execute(
+                    sa.text(
+                        f"SELECT ledger.{_SIDE_EFFECT_COLUMNS.replace(', ', ', ledger.')}, "
+                        "lease.issued_at AS lease_issued_at, lease.expires_at AS lease_expires_at, "
+                        "host.connector_instance_id FROM side_effect_ledger ledger "
+                        "JOIN execution_leases lease ON lease.tenant_id = ledger.tenant_id "
+                        "AND lease.id = ledger.execution_lease_id "
+                        "JOIN host_sessions host ON host.tenant_id = ledger.tenant_id "
+                        "AND host.id = ledger.host_session_id "
+                        "WHERE ledger.tenant_id = :tenant_id AND ledger.id = :id"
+                    ),
+                    {"tenant_id": actor.tenant_id, "id": verified.reservation_id},
+                )
+            )
+            if row is None:
+                raise RuntimeResourceNotFound("side-effect reservation is not visible")
+            reservation = _side_effect_reservation(row)
+            expected = (
+                reservation.tenant_id,
+                reservation.run_id,
+                reservation.lease_id,
+                reservation.host_session_id,
+                reservation.lease_epoch,
+                reservation.reservation_digest,
+                UUID(str(row["connector_instance_id"])),
+            )
+            actual = (
+                verified.tenant_id,
+                verified.run_id,
+                verified.lease_id,
+                verified.host_session_id,
+                verified.lease_epoch,
+                verified.reservation_digest,
+                verified.executor_id,
+            )
+            if expected != actual:
+                raise RuntimeRepositoryAuthorityError(
+                    "executor outcome does not match its fenced reservation"
+                )
+            if reservation.state != "RESERVED":
+                if (
+                    str(row["executor_outcome_digest"]),
+                    str(row["outcome_status"]),
+                    str(row["effect_reference"]),
+                    row["outcome_occurred_at"],
+                ) != (
+                    verified.outcome_digest,
+                    verified.status,
+                    verified.effect_reference,
+                    verified.occurred_at,
+                ):
+                    raise RuntimeIdempotencyConflict(
+                        "reservation already has a different executor outcome"
+                    )
+                return reservation
+            lease = LeaseToken(
+                lease_id=reservation.lease_id,
+                run_id=reservation.run_id,
+                host_session_id=reservation.host_session_id,
+                epoch=reservation.lease_epoch,
+                issued_at=row["lease_issued_at"],
+                expires_at=row["lease_expires_at"],
+            )
+            authority = self._execution_authority(
+                actor=actor,
+                run_id=reservation.run_id,
+                lease=lease,
+                action_plan_digest=reservation.action_plan_digest,
+                approval_digest=reservation.approval_digest,
+            )
+            if (
+                authority is None
+                or reservation.expires_at <= authority["database_now"]
+                or verified.occurred_at < reservation.reserved_at
+                or verified.occurred_at
+                > authority["database_now"] + timedelta(minutes=5)
+            ):
+                raise StaleLease(
+                    "executor outcome requires a current unexpired reservation and Lease"
+                )
+            updated = self.session.execute(
                 sa.text(
-                    "INSERT INTO side_effect_ledger "
-                    "(id, tenant_id, natural_key, run_id, action_plan_digest, approval_digest, "
-                    "executor_outcome_digest, lease_epoch, state, state_version, "
-                    "idempotency_operation, idempotency_key, fact_digest, created_by, updated_by) VALUES "
-                    "(:id, :tenant_id, :natural_key, :run_id, :action_digest, :approval_digest, "
-                    ":outcome_digest, :epoch, 'PENDING', 0, 'effect', :key, :digest, :actor, :actor)"
+                    "UPDATE side_effect_ledger SET state = 'OUTCOME_RECORDED', "
+                    "state_version = state_version + 1, executor_outcome_digest = :outcome_digest, "
+                    "outcome_status = :status, effect_reference = :effect_reference, "
+                    "outcome_occurred_at = :occurred_at, updated_by = :actor "
+                    "WHERE tenant_id = :tenant_id AND id = :id AND state = 'RESERVED' "
+                    "AND state_version = 0"
                 ),
                 {
-                    "id": ledger_id,
-                    "tenant_id": actor.tenant_id,
-                    "natural_key": f"{run_id}:{idempotency_key}",
-                    "run_id": run_id,
-                    "action_digest": action_plan_digest,
-                    "approval_digest": approval_digest,
-                    "outcome_digest": executor_outcome_digest,
-                    "epoch": lease.epoch,
-                    "key": idempotency_key,
-                    "digest": ledger_digest,
+                    "outcome_digest": verified.outcome_digest,
+                    "status": verified.status,
+                    "effect_reference": verified.effect_reference,
+                    "occurred_at": verified.occurred_at,
                     "actor": actor.human_id,
+                    "tenant_id": actor.tenant_id,
+                    "id": reservation.id,
                 },
             )
+            if updated.rowcount != 1:  # type: ignore[attr-defined]
+                raise StateVersionConflict("executor outcome CAS failed")
+            current = _mapping(
+                self.session.execute(
+                    sa.text(
+                        f"SELECT {_SIDE_EFFECT_COLUMNS} FROM side_effect_ledger "
+                        "WHERE tenant_id = :tenant_id AND id = :id"
+                    ),
+                    {"tenant_id": actor.tenant_id, "id": reservation.id},
+                )
+            )
+            if current is None:
+                raise RuntimeResourceNotFound("recorded executor outcome disappeared")
+            return _side_effect_reservation(current)
+
+    def complete_execution(
+        self, *, reservation_id: UUID, principal: object
+    ) -> ExecutionReceipt:
+        with self.transaction(principal) as actor:
+            self.lock_idempotency(
+                actor.tenant_id, "side-effect-reservation", reservation_id
+            )
+            row = _mapping(
+                self.session.execute(
+                    sa.text(
+                        f"SELECT ledger.{_SIDE_EFFECT_COLUMNS.replace(', ', ', ledger.')}, "
+                        "lease.issued_at AS lease_issued_at, lease.expires_at AS lease_expires_at, "
+                        "receipt.id AS receipt_id, receipt.digest AS receipt_digest, "
+                        "receipt.status AS receipt_status, receipt.effect_reference AS receipt_effect_reference, "
+                        "receipt.occurred_at AS receipt_occurred_at "
+                        "FROM side_effect_ledger ledger "
+                        "JOIN execution_leases lease ON lease.tenant_id = ledger.tenant_id "
+                        "AND lease.id = ledger.execution_lease_id "
+                        "LEFT JOIN execution_receipts receipt ON receipt.tenant_id = ledger.tenant_id "
+                        "AND receipt.digest = ledger.execution_receipt_digest "
+                        "WHERE ledger.tenant_id = :tenant_id AND ledger.id = :id"
+                    ),
+                    {"tenant_id": actor.tenant_id, "id": reservation_id},
+                )
+            )
+            if row is None:
+                raise RuntimeResourceNotFound("side-effect reservation is not visible")
+            reservation = _side_effect_reservation(row)
+            if reservation.state in {
+                "SUCCEEDED",
+                "FAILED",
+                "INDETERMINATE",
+                "COMPENSATED",
+            }:
+                if row.get("receipt_id") is None:
+                    raise ArtifactDependencyMismatch(
+                        "completed side effect has no immutable receipt"
+                    )
+                return ExecutionReceipt(
+                    tenant_id=str(actor.tenant_id),
+                    receipt_id=UUID(str(row["receipt_id"])),
+                    action_plan_digest=reservation.action_plan_digest,
+                    approval_digest=reservation.approval_digest,
+                    idempotency_key=reservation.idempotency_key,
+                    status=row["receipt_status"],
+                    effect_reference=str(row["receipt_effect_reference"]),
+                    occurred_at=row["receipt_occurred_at"],
+                    digest=str(row["receipt_digest"]),
+                )
+            if reservation.state != "OUTCOME_RECORDED":
+                raise ArtifactDependencyMismatch(
+                    "side-effect completion requires an authenticated executor outcome"
+                )
+            lease = LeaseToken(
+                lease_id=reservation.lease_id,
+                run_id=reservation.run_id,
+                host_session_id=reservation.host_session_id,
+                epoch=reservation.lease_epoch,
+                issued_at=row["lease_issued_at"],
+                expires_at=row["lease_expires_at"],
+            )
+            authority = self._execution_authority(
+                actor=actor,
+                run_id=reservation.run_id,
+                lease=lease,
+                action_plan_digest=reservation.action_plan_digest,
+                approval_digest=reservation.approval_digest,
+            )
+            if authority is None or reservation.expires_at <= authority["database_now"]:
+                raise StaleLease(
+                    "receipt completion requires current Run, Lease, assignment, policy, and watermarks"
+                )
             receipt = ExecutionReceipt.issue(
                 tenant_id=str(actor.tenant_id),
                 receipt_id=uuid4(),
-                action_plan_digest=action_plan_digest,
-                approval_digest=approval_digest,
-                idempotency_key=idempotency_key,
-                status=status,  # type: ignore[arg-type]
-                effect_reference=effect_reference,
-                occurred_at=occurred_at,
+                action_plan_digest=reservation.action_plan_digest,
+                approval_digest=reservation.approval_digest,
+                idempotency_key=reservation.idempotency_key,
+                status=row["outcome_status"],  # type: ignore[arg-type]
+                effect_reference=str(row["effect_reference"]),
+                occurred_at=row["outcome_occurred_at"],
             )
             self.session.execute(
                 sa.text(
@@ -2010,39 +2382,39 @@ class ArtifactCoreRepository(PostgreSQLAuthorityStore):
                     "effect_reference, occurred_at, idempotency_operation, idempotency_key, fact_digest, "
                     "created_at, created_by, updated_by) VALUES "
                     "(:id, :tenant_id, :natural_key, :digest, :plan_digest, :approval_digest, :status, "
-                    ":effect_reference, :occurred_at, 'effect', :key, :digest, :occurred_at, :actor, :actor)"
+                    ":effect_reference, :occurred_at, 'effect', :key, :digest, CURRENT_TIMESTAMP, :actor, :actor)"
                 ),
                 {
                     "id": receipt.receipt_id,
                     "tenant_id": actor.tenant_id,
-                    "natural_key": idempotency_key,
+                    "natural_key": reservation.idempotency_key,
                     "digest": receipt.digest,
-                    "plan_digest": action_plan_digest,
-                    "approval_digest": approval_digest,
-                    "status": status,
-                    "effect_reference": effect_reference,
-                    "occurred_at": occurred_at,
-                    "key": idempotency_key,
+                    "plan_digest": reservation.action_plan_digest,
+                    "approval_digest": reservation.approval_digest,
+                    "status": receipt.status,
+                    "effect_reference": receipt.effect_reference,
+                    "occurred_at": receipt.occurred_at,
+                    "key": reservation.idempotency_key,
                     "actor": actor.human_id,
                 },
             )
             updated = self.session.execute(
                 sa.text(
-                    "UPDATE side_effect_ledger SET state = :state, state_version = 1, "
+                    "UPDATE side_effect_ledger SET state = :state, state_version = state_version + 1, "
                     "execution_receipt_digest = :receipt_digest, updated_by = :actor "
-                    "WHERE tenant_id = :tenant_id AND id = :id AND state = 'PENDING' "
-                    "AND state_version = 0"
+                    "WHERE tenant_id = :tenant_id AND id = :id AND state = 'OUTCOME_RECORDED' "
+                    "AND state_version = 1"
                 ),
                 {
-                    "state": status,
+                    "state": receipt.status,
                     "receipt_digest": receipt.digest,
                     "actor": actor.human_id,
                     "tenant_id": actor.tenant_id,
-                    "id": ledger_id,
+                    "id": reservation.id,
                 },
             )
             if updated.rowcount != 1:  # type: ignore[attr-defined]
-                raise StateVersionConflict("side-effect ledger CAS failed")
+                raise StateVersionConflict("side-effect completion CAS failed")
             return receipt
 
 

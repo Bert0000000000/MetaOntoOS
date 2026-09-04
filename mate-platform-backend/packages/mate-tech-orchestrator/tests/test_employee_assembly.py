@@ -261,10 +261,16 @@ def test_expired_ephemeral_instance_is_cleaned_with_append_only_receipt(
         principal = verified_principal(connection)
         service = EmployeeAssemblyService(connection)
         receipts = service.cleanup_expired(
-            run_id=seeded_authority["run"].id, principal=principal
+            run_id=seeded_authority["run"].id,
+            lease=seeded_authority["lease"],
+            principal=principal,
         )
         with pytest.raises(EphemeralEmployeeUnavailable):
-            service.get_active_instance(instance.id, principal=principal)
+            service.get_active_instance(
+                instance.id,
+                lease=seeded_authority["lease"],
+                principal=principal,
+            )
         with pytest.raises(EphemeralEmployeeUnavailable, match="historical"):
             service.assemble(
                 plan_id=plan.id,
@@ -298,13 +304,69 @@ def test_caller_time_cannot_override_ephemeral_availability_or_cleanup(
         with pytest.raises(TypeError):
             service.get_active_instance(
                 instance.id,
+                lease=seeded_authority["lease"],
                 at=instance.created_at - timedelta(days=1),
                 principal=principal,
             )
         with pytest.raises(TypeError):
             service.cleanup_expired(
-                at=instance.expires_at + timedelta(days=1), principal=principal
+                run_id=seeded_authority["run"].id,
+                lease=seeded_authority["lease"],
+                at=instance.expires_at + timedelta(days=1),
+                principal=principal,
             )
+
+
+def test_watermark_advance_fails_closed_for_ephemeral_read_and_cleanup(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    from mate_tech_orchestrator.employees.assembly import (
+        EmployeeAssemblyService,
+        EphemeralEmployeeUnavailable,
+    )
+
+    with live_engine.connect() as connection:
+        transaction = connection.begin()
+        try:
+            principal = verified_principal(connection)
+            service = EmployeeAssemblyService(connection)
+            plan = _create_plan(connection, seeded_authority)
+            assembly_key = f"watermark-assembly-{uuid4().hex}"
+            instance, _ = service.assemble(
+                plan_id=plan.id,
+                run_id=seeded_authority["run"].id,
+                idempotency_key=assembly_key,
+                principal=principal,
+            )
+            connection.execute(
+                sa.text(
+                    "UPDATE policy_watermarks SET watermark_value = 14 "
+                    "WHERE tenant_id = :tenant_id AND policy_key = 'runtime.authorization'"
+                ),
+                {"tenant_id": principal.tenant_id},
+            )
+            advanced = verified_principal(connection, policy_watermark="14")
+            with pytest.raises(EphemeralEmployeeUnavailable):
+                service.get_active_instance(
+                    instance.id,
+                    lease=seeded_authority["lease"],
+                    principal=advanced,
+                )
+            with pytest.raises(EphemeralEmployeeUnavailable):
+                service.cleanup_expired(
+                    run_id=seeded_authority["run"].id,
+                    lease=seeded_authority["lease"],
+                    principal=advanced,
+                )
+            with pytest.raises(EphemeralEmployeeUnavailable, match="historical"):
+                service.assemble(
+                    plan_id=plan.id,
+                    run_id=seeded_authority["run"].id,
+                    idempotency_key=assembly_key,
+                    principal=advanced,
+                )
+        finally:
+            transaction.rollback()
 
 
 def test_approved_assembly_plan_content_cannot_be_updated(

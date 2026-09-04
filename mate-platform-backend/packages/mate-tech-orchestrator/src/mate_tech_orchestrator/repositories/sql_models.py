@@ -68,6 +68,12 @@ class EmployeeAssignmentRecord:
     employee_instance_id: UUID
     human_subject_id: UUID
     digest: str
+    user_context_projection_digest: str
+    projection_expires_at: datetime
+    delegation_grant_id: UUID
+    delegation_grant_digest: str
+    relationship_fact_id: UUID
+    relationship_fact_digest: str
     authorization_digest: str
     policy_watermark: str
     relationship_watermark: str
@@ -125,11 +131,16 @@ class EmployeePolicyBindingRecord:
     tenant_id: UUID
     binding_key: str
     employee_instance_id: UUID
+    assignment_id: UUID
+    assignment_digest: str
+    policy_fact_id: UUID
+    policy_fact_digest: str
     policy_version_digest: str
     binding_digest: str
     allowed_scopes: frozenset[str]
     state: str
     state_version: int
+    expires_at: datetime
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,6 +161,25 @@ class PersistedAssemblyReceipt:
     approval_digest: str
     created_at: datetime
     expires_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class SideEffectReservationRecord:
+    id: UUID
+    tenant_id: UUID
+    run_id: UUID
+    lease_id: UUID
+    host_session_id: UUID
+    lease_epoch: int
+    action_plan_digest: str
+    approval_digest: str
+    idempotency_key: str
+    reservation_digest: str
+    state: str
+    state_version: int
+    reserved_at: datetime
+    expires_at: datetime
+    acquired: bool
 
 
 RUNTIME_AUTHORITY_TABLES = frozenset(
