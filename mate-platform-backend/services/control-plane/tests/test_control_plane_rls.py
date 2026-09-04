@@ -133,6 +133,15 @@ def test_principal_rejects_a_malformed_tenant_before_it_can_reach_a_uuid_cast() 
         Principal(tenant_id="tenant-b", principal_id=uuid4(), correlation_id=uuid4())  # type: ignore[arg-type]
 
 
+def test_draft_resource_rejects_runtime_and_authority_payload_fields() -> None:
+    """A generic JSON payload must not become a backdoor for Runtime or token authority."""
+    with pytest.raises(ValueError, match="forbidden payload field"):
+        DraftResource(
+            resource_type="my_work_view_state", resource_id=uuid4(), natural_key="mine",
+            payload={"run_id": "r-1"}, idempotency_key="work-view-1",
+        )
+
+
 def test_publish_creates_a_new_immutable_version_in_the_referenced_resource_table() -> None:
     """Hard-coding roles would publish the wrong lifecycle resource and violate its table ownership."""
     tenant_id = uuid4()

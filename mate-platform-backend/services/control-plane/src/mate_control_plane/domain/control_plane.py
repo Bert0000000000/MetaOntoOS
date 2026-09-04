@@ -59,6 +59,13 @@ class DraftResource:
     payload: Mapping[str, object]
     idempotency_key: str
 
+    def __post_init__(self) -> None:
+        forbidden = {"run", "run_id", "lease", "lease_id", "artifact", "artifact_id", "approval", "token", "access_token", "employee_assignment"}
+        if forbidden.intersection(self.payload):
+            raise ValueError("forbidden payload field")
+        if not self.idempotency_key:
+            raise ValueError("idempotency_key is required")
+
 
 @dataclass(frozen=True)
 class ResourceRef:
