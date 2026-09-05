@@ -1,5 +1,6 @@
 """Repository lifecycle mechanics against disposable PostgreSQL, under the app role."""
 
+import base64
 import json
 import sys
 import time
@@ -1065,3 +1066,35 @@ def test_repeatable_read_cannot_retain_enabled_actor_after_committed_disable(
                 {"actor": actor.principal_id},
             )
         engine.dispose()
+
+
+@pytest.mark.parametrize("after", [1, {}, [], None, True, 1.2, ""])
+def test_malformed_decoded_cursor_rejects_before_pagination_sql(live_engine, after):
+    with live_engine.begin() as con:
+        _set_runtime_role(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        raw = {
+            "tenant": str(actor.tenant_id),
+            "type": "dynamic_roles",
+            "status": None,
+            "limit": 50,
+            "v": 1,
+            "after": after,
+        }
+        cursor = base64.urlsafe_b64encode(json.dumps(raw).encode()).decode()
+        statements = []
+
+        def record_sql(
+            _connection, _cursor, statement, _parameters, _context, _executemany
+        ):
+            statements.append(statement)
+
+        sa.event.listen(con, "before_cursor_execute", record_sql)
+        try:
+            with pytest.raises(ValueError, match="invalid or mismatched cursor"):
+                repo.list_resources("dynamic_roles", actor, cursor=cursor)
+            assert not any(
+                "SELECT DISTINCT ON" in statement for statement in statements
+            )
+        finally:
+            sa.event.remove(con, "before_cursor_execute", record_sql)

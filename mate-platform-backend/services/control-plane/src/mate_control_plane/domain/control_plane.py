@@ -899,7 +899,10 @@ class ControlPlaneRepository:
                 )
                 if not isinstance(decoded, dict) or set(decoded) != {*binding, "after"}:
                     raise ValueError("invalid cursor")
-                after = UUID(decoded.pop("after"))
+                after_value = decoded.pop("after")
+                if not isinstance(after_value, str):
+                    raise TypeError("cursor after must be a UUID string")
+                after = UUID(after_value)
                 if decoded != binding:
                     raise ValueError("cursor query binding mismatch")
             except (ValueError, TypeError, binascii.Error, UnicodeDecodeError) as error:
