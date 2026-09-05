@@ -920,8 +920,16 @@ def test_repeatable_read_snapshot_cannot_bypass_committed_dependency_change(
         ) as stale:
             transaction = stale.begin()
             _set_runtime_role(stale)
-            actor, repo = _verify(stale), cp.ControlPlaneRepository(stale)
-            repo.set_transaction_context(actor)
+            repo = cp.ControlPlaneRepository(stale)
+            for key, value in (
+                ("tenant_id", actor.tenant_id),
+                ("principal_id", actor.principal_id),
+                ("correlation_id", actor.correlation_id),
+            ):
+                stale.execute(
+                    sa.text("SELECT set_config(:key,:value,true)"),
+                    {"key": "app." + key, "value": str(value)},
+                )
             # Establish the snapshot before another owner commits a new reverse dependency.
             assert (
                 stale.execute(
@@ -992,4 +1000,68 @@ def test_repeatable_read_snapshot_cannot_bypass_committed_dependency_change(
                 == 2
             )
     finally:
+        engine.dispose()
+
+
+@pytest.mark.parametrize("path", ["get", "history", "list", "verify"])
+def test_repeatable_read_cannot_retain_enabled_actor_after_committed_disable(
+    live_engine, path
+):
+    target = draft()
+    with live_engine.begin() as con:
+        _set_runtime_role(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        repo.create_draft(target, actor)
+    engine = sa.create_engine(live_engine.url, pool_size=2)
+    try:
+        with engine.connect().execution_options(
+            isolation_level="REPEATABLE READ"
+        ) as stale:
+            transaction = stale.begin()
+            _set_runtime_role(stale)
+            repo = cp.ControlPlaneRepository(stale)
+            for key, value in (
+                ("tenant_id", actor.tenant_id),
+                ("principal_id", actor.principal_id),
+                ("correlation_id", actor.correlation_id),
+            ):
+                stale.execute(
+                    sa.text("SELECT set_config(:key,:value,true)"),
+                    {"key": "app." + key, "value": str(value)},
+                )
+            assert (
+                stale.execute(
+                    sa.text("SELECT version FROM dynamic_roles WHERE resource_id=:id"),
+                    {"id": target.resource.resource_id},
+                ).scalar_one()
+                == 1
+            )
+            with engine.begin() as writer:
+                writer.execute(
+                    sa.text(
+                        "UPDATE platform_subjects SET is_enabled=false WHERE subject_id=:actor"
+                    ),
+                    {"actor": actor.principal_id},
+                )
+            try:
+                with pytest.raises(RuntimeError, match="READ COMMITTED") as caught:
+                    if path == "get":
+                        repo.get(target.resource, actor)
+                    elif path == "history":
+                        repo.get(target.resource, actor, version=1)
+                    elif path == "list":
+                        repo.list_resources("dynamic_roles", actor)
+                    else:
+                        _verify(stale)
+                assert caught.value.code == "UNSUPPORTED_TRANSACTION_ISOLATION"
+            finally:
+                transaction.rollback()
+    finally:
+        with engine.begin() as writer:
+            writer.execute(
+                sa.text(
+                    "UPDATE platform_subjects SET is_enabled=true WHERE subject_id=:actor"
+                ),
+                {"actor": actor.principal_id},
+            )
         engine.dispose()

@@ -190,7 +190,8 @@ def _verified_actor(tenant_id: UUID, *, principal_id: UUID | None = None) -> obj
     actor = _principal_verifier(session).verify(
         _authentication_assertion(tenant_id=tenant_id, principal_id=principal_id)
     )
-    assert "public.verify_control_plane_principal" in session.statements[0]
+    assert "transaction_isolation" in session.statements[0]
+    assert "public.verify_control_plane_principal" in session.statements[1]
     assert all("SET LOCAL" not in statement for statement in session.statements)
     return actor
 
@@ -241,7 +242,8 @@ def test_verifier_accepts_only_audience_and_issuer_validated_server_assertions()
 
     assert actor.tenant_id == tenant_id
     assert actor.principal_id == principal_id
-    assert "public.verify_control_plane_principal" in session.statements[0]
+    assert "transaction_isolation" in session.statements[0]
+    assert "public.verify_control_plane_principal" in session.statements[1]
 
     with pytest.raises(TypeError):
         verifier.verify(  # type: ignore[call-arg]
@@ -294,7 +296,8 @@ def test_verifier_resolves_an_enabled_allowed_tenant_subject_before_any_guc_writ
     )
 
     assert type(actor).__name__ == "VerifiedPrincipal"
-    assert "public.verify_control_plane_principal" in session.statements[0]
+    assert "transaction_isolation" in session.statements[0]
+    assert "public.verify_control_plane_principal" in session.statements[1]
     assert all("SET LOCAL" not in statement for statement in session.statements)
 
 
@@ -342,7 +345,8 @@ def test_repository_rechecks_a_verified_principal_before_each_guc_write() -> Non
             _resource_ref("dynamic_roles", uuid4()), actor
         )
 
-    assert "verify_control_plane_principal" in session.statements[0]
+    assert "transaction_isolation" in session.statements[0]
+    assert "verify_control_plane_principal" in session.statements[1]
     assert all("SET LOCAL" not in statement for statement in session.statements)
 
 

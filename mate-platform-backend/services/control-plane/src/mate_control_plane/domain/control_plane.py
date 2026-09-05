@@ -472,6 +472,18 @@ def _resolve_enabled_principal(
     tenant_id: UUID,
     principal_id: UUID,
 ) -> Mapping[str, object]:
+    # Every principal check (including history/list reads) needs a fresh command snapshot.
+    isolation = (
+        session.execute(
+            sa.text("SELECT current_setting('transaction_isolation') AS isolation")
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if isolation is None or isolation["isolation"] != "read committed":
+        raise TransactionIsolationError(
+            "control-plane current principal verification requires READ COMMITTED"
+        )
     row = (
         session.execute(
             sa.text(
@@ -707,17 +719,6 @@ class ControlPlaneRepository:
     def _lock_tenant(self, actor: VerifiedPrincipal) -> None:
         # Identical to 0002 append_control_plane_change BEFORE INSERT.
         # CP writes only; foundation subject/provider graph locking belongs to 3B.3.
-        isolation = (
-            self._session.execute(
-                sa.text("SELECT current_setting('transaction_isolation') AS isolation")
-            )
-            .mappings()
-            .one_or_none()
-        )
-        if isolation is None or isolation["isolation"] != "read committed":
-            raise TransactionIsolationError(
-                "control-plane mutation and impact confirmation require READ COMMITTED"
-            )
         self._lock(f"control-plane:tenant:{actor.tenant_id}")
 
     def _begin_idempotent_write(
