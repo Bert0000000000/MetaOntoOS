@@ -186,12 +186,45 @@ class PolicyVersionPayload(ControlPlanePayload):
     predecessor_ref: VersionedReference | None = None
 
 
+class HumanAssignmentTarget(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    kind: Literal["human"]
+    subject_id: UUID
+
+
+class ServiceAssignmentTarget(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    kind: Literal["service_principal"]
+    subject_id: UUID
+    service_ref: VersionedReference
+
+
+class GroupAssignmentTarget(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    kind: Literal["group", "position"]
+    group_ref: VersionedReference
+
+
+AssignmentTarget = Annotated[
+    HumanAssignmentTarget | ServiceAssignmentTarget | GroupAssignmentTarget,
+    Field(discriminator="kind"),
+]
+
+
 class RoleAssignmentPayload(ControlPlanePayload):
     note: str | None = None
+    # Legacy proposals remain parseable; current source publication requires a typed target.
     assignee_subject_id: UUID | None = None
+    assignee_target: AssignmentTarget | None = None
     role_refs: tuple[VersionedReference, ...] = ()
     permission_refs: tuple[VersionedReference, ...] = ()
     expires_at: AwareDatetime | None = None
+
+    @model_validator(mode="after")
+    def unambiguous_target(self) -> Self:
+        if self.assignee_subject_id is not None and self.assignee_target is not None:
+            raise ValueError("legacy and typed assignment targets cannot be combined")
+        return self
 
 
 class SodRulePayload(ControlPlanePayload):
@@ -210,6 +243,7 @@ class DelegationGrantPayload(ControlPlanePayload):
 
 
 class ServicePrincipalPayload(ControlPlanePayload):
+    subject_id: UUID | None = None
     display_name: str | None = None
     description: str | None = None
     purpose: Text | None = None

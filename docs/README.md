@@ -14,7 +14,7 @@
 
 ## Engineering plans
 
-- [Control Plane current authority and projection compatibility](adr/2026-09-05-control-plane-current-authority-contract.md) — includes 3B typed proposals, pinned provider contracts and 3B.2 repository lifecycle/audit/idempotency/watermark storage compatibility; current-policy, issuance/API integration and production-provider acceptance remain separate.
+- [Control Plane current authority and projection compatibility](adr/2026-09-05-control-plane-current-authority-contract.md) — includes 3B typed proposals, pinned providers, 3B.2 repository storage and the 3B.3a current-source graph/mandatory policy composition/signed-session/foundation-row-lock contract; governed publication, Approval/config/OpenBao, issuance/API integration and production acceptance remain separate.
 
 - [AssemblyReceipt terminal-evidence contract decision](adr/2026-09-05-assembly-receipt-terminal-evidence.md) — Runtime Task 1/2 contract correction locally verified and independently reviewed at `3259178`; deployment evidence remains pending.
 

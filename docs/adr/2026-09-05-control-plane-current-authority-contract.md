@@ -69,6 +69,76 @@ Task 3 rulings; it does not imply implementation or deployed evidence.
 
 ## Compatibility and verification
 
+### Task 3B.3a current-source composition
+
+`ControlPlaneRepository(session, *, policy: CurrentPolicyAuthority)` requires a
+concrete pinned `ProviderPolicyEvaluator` and immutable `(bundle_name,
+VersionedReference)` deployment pins. The explicit private
+`_for_persistence_owner(session)` factory retains storage-owner compatibility;
+it is not exported by HTTP dependencies and cannot issue current authorization.
+Storage tests explicitly use that factory. Existing get/list/create/revise/impact
+and lifecycle method signatures remain stable. Governed paths accept neither
+caller snapshots nor caller-supplied graph facts. Create requires tenant-scope
+`create` permission for the requested type; collection listing requires tenant-scope
+`list`. Existing-resource reads and impact require `read`, revision `update`, and
+terminal/publication operations their exact action. An authenticated subject is
+not a bootstrap administrator. Genesis policy facts remain deployment-owner input.
+
+Current authentication uses signed `AuthenticationAssertionV2` with schema_version
+`2.0` and aware `expires_at` in the MAC, propagated through sealed verification.
+The expiry must come from trusted identity/session verification, not a deployment
+deadline. Legacy assertion MAC bytes remain unchanged for storage compatibility;
+legacy principals without expiry cannot enter governed operations. Real identity
+adapter-to-V2 composition remains3D. V2 alone is not a Run/Lease or issuance proof.
+
+Source0002 owns `control_plane_lock_policy_sources()`: no caller arguments,
+READ COMMITTED and current-context guards, fixed safe search_path, PUBLIC revoked,
+EXECUTE only for the CP app role, and no foundation table-write grants. Locks are
+CP tenant advisory fence, existing subjects sorted by UUID FOR SHARE, three
+existing foundation runtime watermarks sorted by key FOR UPDATE, then repository
+operation and typed resource locks. All three watermark keys must already exist;
+missing keys fail closed without zero fallback or authorization-time inserts.
+Existing subject/watermark UPDATE and DELETE conflict with these row locks. New
+subject insertion cannot add a grant without a current CP assignment source under
+the tenant fence. Current Runtime consumers read these owners without taking an
+inverse foundation write order. Foundation0001 and Runtime0003 stay unchanged.
+
+The subordinate source loader selects the latest non-DRAFT version per resource
+and accepts it only when PUBLISHED. New drafts retain effective publication;
+terminal rows fence old publication. Typed immutable owner/type/version/Digest
+references produce group/position membership, role inheritance, package permission
+and assignment edges; OpenFGA determines reachability. Source role/group cycles,
+orphan/current-pin mismatch and cross-tenant references fail closed. Public typed
+assignment targets distinguish human subject, service subject plus current
+ServicePrincipal reference, and group/position reference. ServicePrincipal's
+subject_id binds an enabled same-tenant foundation `system` subject. Legacy
+subject-only proposals remain parseable but are not current base grants. Derived
+Runtime relationship/delegation/policy storage is not recycled as source grants.
+
+Permission edges bind the requested resource type/action. Resource scope pins the
+exact target version/Digest; self scope checks the target's authoritative subject
+or owner column; tenant scope rejects extra target pins. Preferences/candidates
+and Runtime materializations do not produce permission edges. The selected policy
+publication pins the actual loaded bundle revision. Repository checks every
+ProviderEvaluation field, source/model Digests, loaded bundle pins and earliest
+assignment/session expiry, reacquires current sources, and checks advancing UTC
+wall time before writes. No Python `can_act` allow substitutes for either engine.
+Exact replay reauthorizes the current actor before returning original references.
+
+Row locks order a waiting revocation after the current transaction; they do not
+claim that a later revocation cancels an earlier committed operation. Provider
+evaluation is read-only and has no lock on external engine deployment. Model and
+bundle identities bind the evaluated response; production signed-bundle/TLS and
+cross-provider deployment freshness remain deployment-Gate obligations. SQL
+transaction rollback and immutable events remain the existing foundation owner.
+
+This source slice does not finish full3B.3. Governed grant publication/no-amplification,
+SoD, delegation and access-review semantics and a CP-operation binding to the
+independent Runtime Approval owner remain3B.3b. Configuration identity/defaults,
+release/rollback and shared `mate_clients.openbao.OpenBaoClient` metadata-only
+binding remain3B.3c. Mandatory current action authorization does not substitute
+for these domain checks; protected HTTP exposure remains3D.
+
 ### Task 3B.2 persistence and lifecycle contract
 
 `domain/control_plane.py` remains the repository owner and retains caller-owned

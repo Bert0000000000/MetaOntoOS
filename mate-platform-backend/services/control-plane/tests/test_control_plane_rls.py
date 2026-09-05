@@ -326,7 +326,7 @@ def test_verified_principal_cannot_be_issued_by_a_repository_caller() -> None:
 def test_repository_rejects_an_unverified_actor_before_setting_transaction_context() -> None:
     """Duck-typed UUID claims must not reach authoritative PostgreSQL GUCs."""
     session = RecordingSession([])
-    repository = cp.ControlPlaneRepository(session)
+    repository = cp.ControlPlaneRepository._for_persistence_owner(session)
 
     with pytest.raises(TypeError, match="VerifiedPrincipal"):
         repository.impact(_resource_ref("dynamic_roles", uuid4()), object())
@@ -341,7 +341,7 @@ def test_repository_rechecks_a_verified_principal_before_each_guc_write() -> Non
     session = RecordingSession([], verification_allowed=False)
 
     with pytest.raises(cp.PrincipalVerificationError):
-        cp.ControlPlaneRepository(session).impact(
+        cp.ControlPlaneRepository._for_persistence_owner(session).impact(
             _resource_ref("dynamic_roles", uuid4()), actor
         )
 
@@ -359,7 +359,7 @@ def test_create_draft_supplies_every_non_null_natural_column(resource_type: str)
     created = _version_row(tenant_id=tenant_id, resource_id=resource_id, version=1)
     session = RecordingSession([None, created])
 
-    result = cp.ControlPlaneRepository(session).create_draft(
+    result = cp.ControlPlaneRepository._for_persistence_owner(session).create_draft(
         cp.DraftResource(
             resource=_resource_ref(resource_type, resource_id),
             natural_values=_natural_values(resource_type),
@@ -465,7 +465,7 @@ def test_create_draft_replays_the_original_result_for_the_same_operation_key() -
     actor = _verified_actor(tenant_id)
     original = _version_row(tenant_id=tenant_id, resource_id=resource_id, version=1)
     session = RecordingSession([None, original, original])
-    repository = cp.ControlPlaneRepository(session)
+    repository = cp.ControlPlaneRepository._for_persistence_owner(session)
     command = cp.DraftResource(
         resource=_resource_ref("dynamic_roles", resource_id),
         natural_values={"role_code": "approver"},
@@ -487,7 +487,7 @@ def test_publish_is_bound_to_its_typed_resource_and_rejects_other_actions() -> N
     tenant_id = uuid4()
     actor = _verified_actor(tenant_id)
     session = RecordingSession([])
-    repository = cp.ControlPlaneRepository(session)
+    repository = cp.ControlPlaneRepository._for_persistence_owner(session)
     command = kernel_contracts.LifecycleCommand(
         resource=_resource_ref("tenant_configs", uuid4()),
         expected_version=1,
@@ -521,7 +521,7 @@ def test_publish_queries_and_writes_only_the_typed_resource_table() -> None:
         ).encode("utf-8")
     ).hexdigest()
 
-    result = cp.ControlPlaneRepository(session).publish(
+    result = cp.ControlPlaneRepository._for_persistence_owner(session).publish(
         kernel_contracts.LifecycleCommand(
             resource=_resource_ref("tenant_configs", resource_id),
             expected_version=1,
@@ -562,7 +562,7 @@ def test_publish_rejects_every_non_draft_source_with_a_typed_conflict(
     session = RecordingSession([None, current])
 
     with pytest.raises(cp.LifecycleConflict) as raised:
-        cp.ControlPlaneRepository(session).publish(
+        cp.ControlPlaneRepository._for_persistence_owner(session).publish(
             kernel_contracts.LifecycleCommand(
                 resource=_resource_ref("dynamic_roles", resource_id),
                 expected_version=2,
@@ -589,7 +589,7 @@ def test_revise_creates_the_next_draft_with_an_immutable_predecessor() -> None:
     revised = _version_row(tenant_id=tenant_id, resource_id=resource_id, version=3)
     session = RecordingSession([None, current, revised])
 
-    result = cp.ControlPlaneRepository(session).revise(
+    result = cp.ControlPlaneRepository._for_persistence_owner(session).revise(
         cp.RevisionCommand(
             resource=_resource_ref("dynamic_roles", resource_id),
             expected_version=2,
@@ -616,7 +616,7 @@ def test_impact_uses_the_latest_version_of_only_the_typed_resource() -> None:
     current = _version_row(tenant_id=tenant_id, resource_id=resource_id, version=4)
     session = RecordingSession([current])
 
-    report = cp.ControlPlaneRepository(session).impact(
+    report = cp.ControlPlaneRepository._for_persistence_owner(session).impact(
         _resource_ref("tenant_configs", resource_id), actor
     )
 
@@ -633,7 +633,7 @@ def test_every_control_plane_resource_sets_fresh_context_for_each_pooled_borrowe
     tenant_a = uuid4()
     tenant_b = uuid4()
     session = RecordingSession([None, None])
-    repository = cp.ControlPlaneRepository(session)
+    repository = cp.ControlPlaneRepository._for_persistence_owner(session)
 
     with pytest.raises(cp.NotFound):
         repository.impact(_resource_ref(resource_type, uuid4()), _verified_actor(tenant_a))

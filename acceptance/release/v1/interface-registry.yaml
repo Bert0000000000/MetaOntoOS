@@ -649,7 +649,7 @@
       ],
       "schema_version": "OpenAPI 3.1.0 control-plane v1",
       "digest_strategy": "OpenAPI catalogue digest; SHA-256 target/version/state and current forward/reverse dependency impact digest; canonical actor-bound request digest for exact idempotency",
-      "authorization": "internal repository requires current verified enabled principal and RLS; current policy graph/issuance/API integration remains pending 3B.3-3D",
+      "authorization": "governed repository requires signed V2 current session expiry, enabled principal, RLS, mandatory pinned OpenFGA/OPA composition and repository-acquired current source graph under tenant/subject/watermark locks; explicit private storage-owner factory is not an HTTP authority; domain publication/Approval/config semantics remain 3B.3b-3B.3c and issuance/API integration remains 3B.4/3D",
       "compatibility": "additive versioned catalogue; consumers pin a compatible digest",
       "deprecation": "no implementation or consumer yet; deprecate only after compatible migration evidence",
       "contract_test": "mate-platform-backend/services/control-plane/tests/test_control_plane_repository.py",

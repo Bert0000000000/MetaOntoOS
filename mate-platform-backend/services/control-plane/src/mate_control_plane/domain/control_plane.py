@@ -9,8 +9,9 @@ import hmac
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Protocol
-from uuid import UUID, uuid4
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Protocol
+from uuid import UUID, uuid4, uuid5
 
 import sqlalchemy as sa
 from mate_control_plane.domain.payloads import (
@@ -56,6 +57,9 @@ from mate_kernel.control_plane.contracts import (
     ResourceRef,
 )
 from pydantic import BaseModel, TypeAdapter
+
+if TYPE_CHECKING:
+    from mate_control_plane.services.policy_sources import CurrentPolicyAuthority
 
 __all__ = [
     "PAYLOAD_MODELS",
@@ -335,6 +339,14 @@ class AuthenticationAssertion:
     signature: bytes
 
 
+@dataclass(frozen=True, slots=True)
+class AuthenticationAssertionV2(AuthenticationAssertion):
+    """Signed current request assertion; expiry must originate from verified identity."""
+
+    expires_at: datetime
+    schema_version: str = "2.0"
+
+
 _AUTHENTICATION_CONTEXT_SEAL = object()
 
 
@@ -345,6 +357,7 @@ class ValidatedAuthenticationContext:
     tenant_id: UUID
     principal_id: UUID
     correlation_id: UUID
+    expires_at: datetime | None
     _seal: object
 
     @classmethod
@@ -357,13 +370,21 @@ class ValidatedAuthenticationContext:
         object.__setattr__(context, "tenant_id", assertion.tenant_id)
         object.__setattr__(context, "principal_id", assertion.principal_id)
         object.__setattr__(context, "correlation_id", assertion.correlation_id)
+        object.__setattr__(context, "expires_at", (
+            assertion.expires_at if isinstance(assertion, AuthenticationAssertionV2) else None
+        ))
         object.__setattr__(context, "_seal", _AUTHENTICATION_CONTEXT_SEAL)
         return context
 
 
 def _authentication_assertion_message(assertion: AuthenticationAssertion) -> bytes:
+    lifetime = {}
+    if isinstance(assertion, AuthenticationAssertionV2):
+        lifetime = {"schema_version": assertion.schema_version,
+                    "expires_at": assertion.expires_at.isoformat()}
     return json.dumps(
         {
+            **lifetime,
             "audience": assertion.audience,
             "correlation_id": str(assertion.correlation_id),
             "issuer": assertion.issuer,
@@ -423,6 +444,13 @@ class AuthenticationAssertionValidator:
             raise AuthenticationAssertionError(
                 "authentication assertion proof is malformed"
             )
+        if isinstance(assertion, AuthenticationAssertionV2) and (
+            assertion.schema_version != "2.0"
+            or not isinstance(assertion.expires_at, datetime)
+            or assertion.expires_at.utcoffset() is None
+            or assertion.expires_at <= datetime.now(UTC)
+        ):
+            raise AuthenticationAssertionError("current authentication lifetime is invalid")
         expected = hmac.digest(
             self._verification_key,
             _authentication_assertion_message(assertion),
@@ -446,6 +474,7 @@ class VerifiedPrincipal:
     principal_id: UUID
     correlation_id: UUID
     subject_type: str
+    expires_at: datetime | None
     _seal: object
 
     @classmethod
@@ -456,12 +485,14 @@ class VerifiedPrincipal:
         principal_id: UUID,
         correlation_id: UUID,
         subject_type: str,
+        expires_at: datetime | None = None,
     ) -> VerifiedPrincipal:
         principal = object.__new__(cls)
         object.__setattr__(principal, "tenant_id", tenant_id)
         object.__setattr__(principal, "principal_id", principal_id)
         object.__setattr__(principal, "correlation_id", correlation_id)
         object.__setattr__(principal, "subject_type", subject_type)
+        object.__setattr__(principal, "expires_at", expires_at)
         object.__setattr__(principal, "_seal", _VERIFICATION_SEAL)
         return principal
 
@@ -540,6 +571,7 @@ class PrincipalVerifier:
             principal_id=UUID(str(row["principal_id"])),
             correlation_id=context.correlation_id,
             subject_type=str(row["subject_type"]),
+            expires_at=context.expires_at,
         )
 
 
@@ -654,11 +686,77 @@ def _resource_mapping(resource: ResourceRef) -> ResourceMapping:
         raise ValueError("unsupported control-plane resource type") from error
 
 
+_PERSISTENCE_OWNER_SEAL = object()
+
+
 class ControlPlaneRepository:
     """Use a caller-owned SQLAlchemy transaction; this class never creates schema."""
 
-    def __init__(self, session: SessionLike) -> None:
+    _ownership: object
+    _authorization_deadline: datetime
+
+    def __init__(self, session: SessionLike, *, policy: CurrentPolicyAuthority) -> None:
+        from mate_control_plane.services.policy_sources import CurrentPolicyAuthority
+        if type(policy) is not CurrentPolicyAuthority:
+            raise TypeError("repository requires trusted current policy composition")
         self._session = session
+        self._policy = policy
+
+    @classmethod
+    def _for_persistence_owner(cls, session: SessionLike) -> ControlPlaneRepository:
+        """Private storage-owner composition, not exported by API dependencies.
+
+        Existing migration/Runtime storage consumers have their independent authority
+        boundaries. This factory does not issue public authorization or accept a flag.
+        """
+        result = object.__new__(cls)
+        result._session = session
+        result._ownership = _PERSISTENCE_OWNER_SEAL
+        return result
+
+    def _authorize(
+        self, actor: VerifiedPrincipal, resource: ResourceRef, action: str,
+        *, collection: bool = False,
+    ) -> None:
+        if getattr(self, "_ownership", None) is _PERSISTENCE_OWNER_SEAL:
+            return  # Only the explicit private storage-owner factory constructs this shape.
+        from mate_control_plane.services.policy_sources import _PolicySourceLoader
+        from mate_control_plane.services.security import ControlPlaneError
+
+        if actor.expires_at is None or actor.expires_at <= datetime.now(UTC):
+            raise ControlPlaneError(403, "POLICY_DENIED")
+        self._lock_tenant(actor)
+        self.set_transaction_context(actor)
+        mapping = _resource_mapping(resource)
+        try:
+            row = self._latest(mapping, resource.resource_id, actor)
+        except NotFound:
+            row = None
+        reference = VersionedReference(
+            resource_id=resource.resource_id, version=int(str(row["version"])) if row else 1,
+            digest=str(row["digest"]) if row else _digest(resource.model_dump(mode="json")),
+        )
+        owner_value = None if row is None else row.get("subject_id", row.get("owner_subject_id"))
+        owner = UUID(str(owner_value)) if owner_value is not None else None
+        loader = _PolicySourceLoader(self._session, self._policy)
+        source = loader.acquire(actor, reference, resource.resource_type, action,
+                                owner_subject_id=owner, collection=collection)
+        result = self._policy.evaluator.evaluate(source)
+        loader.validate_evaluation(source, result)
+        # Reacquisition catches own-transaction changes as well as malformed adapter bindings.
+        refreshed = loader.acquire(actor, reference, resource.resource_type, action,
+                                   owner_subject_id=owner, collection=collection)
+        if refreshed != source:
+            raise ControlPlaneError(403, "POLICY_DENIED")
+        self.set_transaction_context(actor)
+        self._authorization_deadline = source.expires_at
+
+    def _check_authorization_lifetime(self) -> None:
+        if getattr(self, "_ownership", None) is _PERSISTENCE_OWNER_SEAL:
+            return
+        from mate_control_plane.services.security import ControlPlaneError
+        if self._authorization_deadline <= datetime.now(UTC):
+            raise ControlPlaneError(403, "POLICY_DENIED")
 
     @staticmethod
     def _verified(actor: object) -> VerifiedPrincipal:
@@ -731,6 +829,8 @@ class ControlPlaneRepository:
     ) -> VersionedResource | None:
         # A tenant fence also serializes natural-key ownership and reverse-reference phantoms.
         self._lock_tenant(actor)
+        self._authorize(actor, resource, {"create_draft": "create", "revise": "update"}.get(operation, operation),
+                        collection=operation == "create_draft")
         self._lock(
             f"control-plane:operation:{actor.tenant_id}:{operation}:{idempotency_key}"
         )
@@ -837,6 +937,7 @@ class ControlPlaneRepository:
             )
         verified = self._verified(actor)
         self.set_transaction_context(verified)
+        self._authorize(verified, resource, "read")
         predicate = " AND version = :version" if version is not None else ""
         if effective:
             predicate = " AND status <> 'DRAFT'"
@@ -857,6 +958,7 @@ class ControlPlaneRepository:
         )
         if row is None or (effective and row["status"] != "PUBLISHED"):
             raise NotFound("resource is not visible to the current tenant")
+        self._check_authorization_lifetime()
         return self._versioned(row, resource.resource_type)
 
     def list_resources(
@@ -882,6 +984,9 @@ class ControlPlaneRepository:
             raise ValueError("unsupported lifecycle status")
         verified = self._verified(actor)
         self.set_transaction_context(verified)
+        self._authorize(verified, ResourceRef(resource_type=resource_type,
+            resource_id=uuid5(verified.tenant_id, "control-plane:collection:" + resource_type)),
+            "list", collection=True)
         binding = {
             "tenant": str(verified.tenant_id),
             "type": resource_type,
@@ -935,6 +1040,7 @@ class ControlPlaneRepository:
                     {**binding, "after": str(items[-1].resource_id)}, sort_keys=True
                 ).encode()
             ).decode()
+        self._check_authorization_lifetime()
         return ResourcePage(items=items, next_cursor=next_cursor)
 
     def create_draft(self, resource: DraftResource, actor: object) -> VersionedResource:
@@ -990,6 +1096,7 @@ class ControlPlaneRepository:
                 "payload": _payload_values(resource.payload),
             }
         )
+        self._check_authorization_lifetime()
         row = (
             self._session.execute(
                 sa.text(
@@ -1164,6 +1271,7 @@ class ControlPlaneRepository:
         self.set_transaction_context(verified)
         self._lock_tenant(verified)
         self.set_transaction_context(verified)
+        self._authorize(verified, resource, "read")
         return self._impact(
             resource, verified, self._latest(mapping, resource.resource_id, verified)
         )
@@ -1184,6 +1292,7 @@ class ControlPlaneRepository:
         columns = ", ".join(name for name, _ in mapping.natural_columns)
         payload_sql = "payload" if payload is None else "CAST(:payload AS jsonb)"
         digest_sql = "digest" if payload is None else ":digest"
+        self._check_authorization_lifetime()
         row = (
             self._session.execute(
                 sa.text(

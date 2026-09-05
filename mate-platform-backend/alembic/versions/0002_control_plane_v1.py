@@ -352,6 +352,42 @@ def upgrade() -> None:
         f"GRANT EXECUTE ON FUNCTION public.verify_control_plane_principal(uuid, uuid) TO {RUNTIME_ROLE};"
     )
 
+    op.execute("""
+        CREATE FUNCTION public.control_plane_lock_policy_sources()
+        RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+        SET search_path = pg_catalog, public AS $$
+        DECLARE tenant uuid; subjects jsonb; watermarks jsonb;
+        BEGIN
+            IF current_setting('transaction_isolation') <> 'read committed' THEN
+                RAISE EXCEPTION 'current policy requires READ COMMITTED' USING ERRCODE='25000';
+            END IF;
+            IF NOT public.control_plane_context_authorized() THEN
+                RAISE EXCEPTION 'current policy context denied' USING ERRCODE='42501';
+            END IF;
+            tenant := public.control_plane_current_tenant();
+            PERFORM pg_advisory_xact_lock(hashtextextended('control-plane:tenant:' || tenant::text, 0));
+            PERFORM 1 FROM public.platform_subjects s WHERE s.tenant_id=tenant
+                ORDER BY s.subject_id FOR SHARE;
+            PERFORM 1 FROM public.policy_watermarks w WHERE w.tenant_id=tenant
+                AND w.policy_key IN ('runtime.authorization','runtime.relationship','runtime.revocation')
+                ORDER BY w.policy_key FOR UPDATE;
+            SELECT jsonb_object_agg(w.policy_key, w.watermark_value) INTO watermarks
+                FROM public.policy_watermarks w WHERE w.tenant_id=tenant
+                AND w.policy_key IN ('runtime.authorization','runtime.relationship','runtime.revocation');
+            IF watermarks IS NULL OR NOT watermarks ?& ARRAY[
+                'runtime.authorization','runtime.relationship','runtime.revocation']
+                OR NOT public.control_plane_context_authorized() THEN
+                RAISE EXCEPTION 'current policy source unavailable' USING ERRCODE='42501';
+            END IF;
+            SELECT jsonb_agg(jsonb_build_object('subject_id',s.subject_id,
+                'subject_type',s.subject_type,'is_enabled',s.is_enabled) ORDER BY s.subject_id)
+                INTO subjects FROM public.platform_subjects s WHERE s.tenant_id=tenant;
+            RETURN jsonb_build_object('subjects',subjects,'watermarks',watermarks);
+        END $$;
+        REVOKE ALL ON FUNCTION public.control_plane_lock_policy_sources() FROM PUBLIC;
+    """)
+    op.execute(f"GRANT EXECUTE ON FUNCTION public.control_plane_lock_policy_sources() TO {RUNTIME_ROLE};")
+
     op.execute(
         """
         CREATE OR REPLACE FUNCTION require_control_plane_human_subject()
@@ -755,6 +791,7 @@ def downgrade() -> None:
     op.execute("DROP FUNCTION IF EXISTS reject_published_control_plane_mutation();")
     op.execute("DROP FUNCTION IF EXISTS require_control_plane_human_subject();")
     op.execute("DROP FUNCTION IF EXISTS public.verify_control_plane_principal(uuid, uuid);")
+    op.execute("DROP FUNCTION IF EXISTS public.control_plane_lock_policy_sources();")
     op.execute("DROP FUNCTION IF EXISTS public.control_plane_context_authorized();")
     op.execute("DROP FUNCTION IF EXISTS public.control_plane_current_correlation();")
     op.execute("DROP FUNCTION IF EXISTS public.control_plane_current_principal();")

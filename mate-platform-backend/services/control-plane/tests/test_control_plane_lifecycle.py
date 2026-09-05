@@ -113,3 +113,36 @@ def test_preferences_cannot_hide_policy_overrides_in_freeform_values() -> None:
         cp.UserPreferencePayload.model_validate({"language": "en", "policy": {"approval": False}})
     with pytest.raises(ValidationError):
         cp.UserPreferencePayload.model_validate({"verbosity": "skip-approval"})
+
+
+@pytest.mark.parametrize("target", [
+    {"kind": "human", "subject_id": SUBJECT},
+    {"kind": "service_principal", "subject_id": SUBJECT, "service_ref": REF},
+    {"kind": "group", "group_ref": REF},
+    {"kind": "position", "group_ref": REF},
+])
+def test_role_assignment_preserves_explicit_target_kind(target: dict[str, object]) -> None:
+    proposal = cp.RoleAssignmentPayload.model_validate_json(json.dumps({
+        "assignee_target": target, "role_refs": [REF], "expires_at": EXPIRY,
+    }))
+    assert proposal.model_dump(mode="json")["assignee_target"] == target
+
+
+@pytest.mark.parametrize("target", [
+    {"kind": "human", "group_ref": REF},
+    {"kind": "group", "subject_id": SUBJECT},
+    {"kind": "position", "group_ref": {"resource_id": SUBJECT}},
+    {"kind": "service_principal", "subject_id": SUBJECT},
+    {"kind": "human", "subject_id": SUBJECT, "tenant_id": SUBJECT},
+])
+def test_assignment_target_cannot_confuse_group_and_principal(target: dict[str, object]) -> None:
+    with pytest.raises(ValidationError):
+        cp.RoleAssignmentPayload.model_validate_json(json.dumps({"assignee_target": target}))
+
+
+def test_assignment_rejects_ambiguous_legacy_and_typed_targets() -> None:
+    with pytest.raises(ValidationError):
+        cp.RoleAssignmentPayload.model_validate_json(json.dumps({
+            "assignee_subject_id": SUBJECT,
+            "assignee_target": {"kind": "group", "group_ref": REF},
+        }))

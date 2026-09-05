@@ -324,7 +324,7 @@ def _create(
     idempotency_key: str,
 ) -> object:
     resource_id = uuid4()
-    return cp.ControlPlaneRepository(connection).create_draft(
+    return cp.ControlPlaneRepository._for_persistence_owner(connection).create_draft(
         cp.DraftResource(
             resource=_ref(resource_type, resource_id),
             natural_values=_natural_values(resource_type),
@@ -433,7 +433,7 @@ def test_live_verified_actor_and_idempotency_replay_return_the_original_result(
             with pytest.raises(cp.PrincipalVerificationError):
                 verifier.verify(_assertion(tenant_id=tenant_id, principal_id=principal_id))
 
-        repository = cp.ControlPlaneRepository(connection)
+        repository = cp.ControlPlaneRepository._for_persistence_owner(connection)
         request = cp.DraftResource(
             resource=_ref("dynamic_roles", resource_id),
             natural_values={"role_code": f"replay-role-{uuid4().hex}"},
@@ -508,7 +508,7 @@ def test_live_repository_rejects_an_actor_disabled_after_verification(live_engin
         with live_engine.begin() as connection:
             _set_runtime_role(connection)
             with pytest.raises(cp.PrincipalVerificationError):
-                cp.ControlPlaneRepository(connection).impact(
+                cp.ControlPlaneRepository._for_persistence_owner(connection).impact(
                     _ref("dynamic_roles", uuid4()), actor
                 )
             assert connection.execute(
@@ -528,7 +528,7 @@ def test_live_publish_and_revise_replay_their_original_version_chain(live_engine
     with live_engine.begin() as connection:
         _set_runtime_role(connection)
         actor = _verify(connection)
-        repository = cp.ControlPlaneRepository(connection)
+        repository = cp.ControlPlaneRepository._for_persistence_owner(connection)
         created = repository.create_draft(
             cp.DraftResource(
                 resource=_ref("dynamic_roles", resource_id),
@@ -616,7 +616,7 @@ def test_live_publish_rejects_every_non_draft_source_status(
         )
         _set_runtime_role(connection)
         actor = _verify(connection)
-        repository = cp.ControlPlaneRepository(connection)
+        repository = cp.ControlPlaneRepository._for_persistence_owner(connection)
         report = repository.impact(_ref("dynamic_roles", resource_id), actor)
 
         with pytest.raises(cp.LifecycleConflict) as raised:
@@ -664,7 +664,7 @@ def test_live_combined_lifecycle_discriminators_reject_unknown_kinds(
         _set_runtime_role(connection)
         actor = _verify(connection)
         with pytest.raises(ValueError, match="resource_kind"):
-            cp.ControlPlaneRepository(connection).create_draft(
+            cp.ControlPlaneRepository._for_persistence_owner(connection).create_draft(
                 cp.DraftResource(
                     resource=_ref(table_name, uuid4()),
                     natural_values={
@@ -693,7 +693,7 @@ def test_live_rls_denies_cross_tenant_reads_and_typed_publish(live_engine: Engin
     with live_engine.begin() as connection:
         _set_runtime_role(connection)
         actor_b = _verify(connection, tenant_id=TENANT_B, principal_id=ACTOR_B)
-        repository = cp.ControlPlaneRepository(connection)
+        repository = cp.ControlPlaneRepository._for_persistence_owner(connection)
         with pytest.raises(cp.NotFound):
             repository.impact(_ref("dynamic_roles", created.resource_id), actor_b)
         with pytest.raises(cp.NotFound):

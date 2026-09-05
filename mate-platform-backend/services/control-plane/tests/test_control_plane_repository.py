@@ -64,7 +64,7 @@ def test_effective_publication_survives_draft_then_terminal_fences_history(
 ):
     with live_engine.begin() as con:
         _set_runtime_role(con)
-        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
         cmd = draft()
         first = repo.create_draft(cmd, actor)
         assert getattr(first, "audit_event_id", None) is not None
@@ -100,7 +100,7 @@ def test_effective_publication_survives_draft_then_terminal_fences_history(
 def test_latest_cas_rejects_stale_publish_even_when_expected_draft_exists(live_engine):
     with live_engine.begin() as con:
         _set_runtime_role(con)
-        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
         cmd = draft()
         repo.create_draft(cmd, actor)
         old = lifecycle(repo, actor, cmd.resource, 1)
@@ -116,7 +116,7 @@ def test_latest_cas_rejects_stale_publish_even_when_expected_draft_exists(live_e
 def test_replay_binds_body_resource_and_actor_and_keeps_original_ids(live_engine):
     with live_engine.begin() as con:
         _set_runtime_role(con)
-        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
         cmd = draft()
         original = repo.create_draft(cmd, actor)
         repo.publish(lifecycle(repo, actor, cmd.resource, 1), actor)
@@ -153,7 +153,7 @@ def test_replay_binds_body_resource_and_actor_and_keeps_original_ids(live_engine
 def test_current_list_cursor_and_history_remain_tenant_bound(live_engine):
     with live_engine.begin() as con:
         _set_runtime_role(con)
-        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
         refs = []
         for number in [11, 12, 13]:
             cmd = draft("feature_flags", resource_id=UUID(int=number))
@@ -189,7 +189,7 @@ def test_current_list_cursor_and_history_remain_tenant_bound(live_engine):
 def test_impact_tracks_forward_and_reverse_dependency_changes(live_engine):
     with live_engine.begin() as con:
         _set_runtime_role(con)
-        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
         permission = draft("permission_definitions")
         p = repo.create_draft(permission, actor)
         role = draft(
@@ -263,7 +263,7 @@ def test_effective_watermarks_audit_and_outbox_rollback_and_replay(
         before = watermarks(con)
         events = con.execute(sa.text("SELECT count(*) FROM audit_events")).scalar_one()
         _set_runtime_role(con)
-        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
         cmd = draft(kind)
         repo.create_draft(cmd, actor)
         con.exec_driver_sql("RESET ROLE")
@@ -311,7 +311,7 @@ def test_cross_type_uuid_collisions_have_distinct_events_and_ambiguous_pins_deny
 ):
     with live_engine.begin() as con:
         _set_runtime_role(con)
-        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
         shared = uuid4()
         first = repo.create_draft(draft(resource_id=shared), actor)
         second = repo.create_draft(
@@ -364,7 +364,7 @@ def test_cross_type_uuid_collisions_have_distinct_events_and_ambiguous_pins_deny
 def test_invalid_reads_pages_and_missing_resources_fail_closed(live_engine):
     with live_engine.begin() as con:
         _set_runtime_role(con)
-        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
         cmd = draft()
         repo.create_draft(cmd, actor)
         assert isinstance(repo.get(cmd.resource, actor).payload, cp.DynamicRolePayload)
@@ -404,7 +404,7 @@ def test_invalid_reads_pages_and_missing_resources_fail_closed(live_engine):
 def test_latest_status_filter_never_lists_older_published_row(live_engine):
     with live_engine.begin() as con:
         _set_runtime_role(con)
-        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
         cmd = draft("notification_templates")
         repo.create_draft(cmd, actor)
         repo.publish(lifecycle(repo, actor, cmd.resource, 1), actor)
@@ -425,7 +425,7 @@ def test_latest_status_filter_never_lists_older_published_row(live_engine):
 def test_terminal_state_and_invalid_action_never_revive_publication(live_engine):
     with live_engine.begin() as con:
         _set_runtime_role(con)
-        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
         cmd = draft()
         repo.create_draft(cmd, actor)
         repo.publish(lifecycle(repo, actor, cmd.resource, 1), actor)
@@ -449,7 +449,7 @@ def test_revise_replay_retains_old_result_after_progress_and_rejects_changes(
 ):
     with live_engine.begin() as con:
         _set_runtime_role(con)
-        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
         cmd = draft()
         repo.create_draft(cmd, actor)
         revision = cp.RevisionCommand(
@@ -478,7 +478,7 @@ def test_revise_replay_retains_old_result_after_progress_and_rejects_changes(
 
 def test_every_version_is_immutable_and_failed_insert_leaves_no_events(live_engine):
     with live_engine.begin() as con:
-        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
         cmd = draft()
         first = repo.create_draft(cmd, actor)
         for mutation in [
@@ -520,7 +520,7 @@ def test_concurrent_writes_are_serialized_without_duplicate_versions_or_events(
     cmd = draft()
     with live_engine.begin() as con:
         _set_runtime_role(con)
-        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
         if operation != "create":
             repo.create_draft(cmd, actor)
         if operation == "publish":
@@ -531,7 +531,7 @@ def test_concurrent_writes_are_serialized_without_duplicate_versions_or_events(
     def write():
         with engine.begin() as con:
             _set_runtime_role(con)
-            actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+            actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
             barrier.wait(timeout=5)
             try:
                 if operation == "create":
@@ -591,7 +591,7 @@ def test_direct_insert_fences_impact_transition_and_rollback_releases_lock(live_
     cmd = draft()
     with live_engine.begin() as con:
         _set_runtime_role(con)
-        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
         first = repo.create_draft(cmd, actor)
         publish = lifecycle(repo, actor, cmd.resource, 1)
     engine = sa.create_engine(live_engine.url, pool_size=3)
@@ -600,14 +600,14 @@ def test_direct_insert_fences_impact_transition_and_rollback_releases_lock(live_
     def confirmed_write():
         with engine.begin() as con:
             _set_runtime_role(con)
-            actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+            actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
             started.put(con.exec_driver_sql("SELECT pg_backend_pid()").scalar_one())
             return repo.publish(publish, actor)
 
     try:
         with engine.connect() as direct:
             tx = direct.begin()
-            actor, repo = _verify(direct), cp.ControlPlaneRepository(direct)
+            actor, repo = _verify(direct), cp.ControlPlaneRepository._for_persistence_owner(direct)
             repo.set_transaction_context(actor)
             # Deliberately direct owner SQL: no repository write locks were requested.
             direct.execute(
@@ -651,7 +651,7 @@ def test_direct_insert_fences_impact_transition_and_rollback_releases_lock(live_
                     future.result(timeout=5)
         with engine.begin() as con:
             _set_runtime_role(con)
-            actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+            actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
             assert repo.get(cmd.resource, actor).version == 1
             assert (
                 repo.publish(lifecycle(repo, actor, cmd.resource, 1), actor).version
@@ -737,7 +737,7 @@ def test_derived_storage_variants_preserve_watermarks_but_terminal_revocation_ad
         payload = derived_payload(con)
         before = watermarks(con)
         _set_runtime_role(con)
-        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
         repo.set_transaction_context(actor)
         relation = raw_version(con, actor, "relationship_tuples", payload)
         raw_version(
@@ -797,7 +797,7 @@ def test_malformed_reserved_runtime_fields_fail_closed_in_actual_sql(
     with live_engine.begin() as con:
         payload = derived_payload(con)
         _set_runtime_role(con)
-        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
         repo.set_transaction_context(actor)
         kind = "relationship_tuples"
         if change == "partial":
@@ -836,7 +836,7 @@ def test_raw_ordinary_facts_advance_watermarks_and_reserved_fields_are_not_publi
     with live_engine.begin() as con:
         before = watermarks(con)
         _set_runtime_role(con)
-        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
         repo.set_transaction_context(actor)
         raw_version(
             con,
@@ -861,7 +861,7 @@ def test_null_legacy_request_digest_cannot_replay_and_disabled_actor_cannot_retr
 ):
     with live_engine.begin() as con:
         _set_runtime_role(con)
-        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
         repo.set_transaction_context(actor)
         legacy = raw_version(con, actor, "dynamic_roles", {"schema_version": "1.0"})
         row = (
@@ -911,7 +911,7 @@ def test_repeatable_read_snapshot_cannot_bypass_committed_dependency_change(
     target = draft()
     with live_engine.begin() as con:
         _set_runtime_role(con)
-        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
         original = repo.create_draft(target, actor)
         confirmation = lifecycle(repo, actor, target.resource, 1)
     engine = sa.create_engine(live_engine.url, pool_size=2)
@@ -921,7 +921,7 @@ def test_repeatable_read_snapshot_cannot_bypass_committed_dependency_change(
         ) as stale:
             transaction = stale.begin()
             _set_runtime_role(stale)
-            repo = cp.ControlPlaneRepository(stale)
+            repo = cp.ControlPlaneRepository._for_persistence_owner(stale)
             for key, value in (
                 ("tenant_id", actor.tenant_id),
                 ("principal_id", actor.principal_id),
@@ -943,7 +943,7 @@ def test_repeatable_read_snapshot_cannot_bypass_committed_dependency_change(
                 _set_runtime_role(writer)
                 writer_actor, writer_repo = (
                     _verify(writer),
-                    cp.ControlPlaneRepository(writer),
+                    cp.ControlPlaneRepository._for_persistence_owner(writer),
                 )
                 writer_repo.create_draft(
                     draft(
@@ -983,7 +983,7 @@ def test_repeatable_read_snapshot_cannot_bypass_committed_dependency_change(
                 transaction.rollback()
         with engine.begin() as fresh:
             _set_runtime_role(fresh)
-            actor, repo = _verify(fresh), cp.ControlPlaneRepository(fresh)
+            actor, repo = _verify(fresh), cp.ControlPlaneRepository._for_persistence_owner(fresh)
             assert repo.get(target.resource, actor).version == 1
             assert (
                 fresh.execute(
@@ -1011,7 +1011,7 @@ def test_repeatable_read_cannot_retain_enabled_actor_after_committed_disable(
     target = draft()
     with live_engine.begin() as con:
         _set_runtime_role(con)
-        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
         repo.create_draft(target, actor)
     engine = sa.create_engine(live_engine.url, pool_size=2)
     try:
@@ -1020,7 +1020,7 @@ def test_repeatable_read_cannot_retain_enabled_actor_after_committed_disable(
         ) as stale:
             transaction = stale.begin()
             _set_runtime_role(stale)
-            repo = cp.ControlPlaneRepository(stale)
+            repo = cp.ControlPlaneRepository._for_persistence_owner(stale)
             for key, value in (
                 ("tenant_id", actor.tenant_id),
                 ("principal_id", actor.principal_id),
@@ -1072,7 +1072,7 @@ def test_repeatable_read_cannot_retain_enabled_actor_after_committed_disable(
 def test_malformed_decoded_cursor_rejects_before_pagination_sql(live_engine, after):
     with live_engine.begin() as con:
         _set_runtime_role(con)
-        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository._for_persistence_owner(con)
         raw = {
             "tenant": str(actor.tenant_id),
             "type": "dynamic_roles",
