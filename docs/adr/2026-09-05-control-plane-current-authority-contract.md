@@ -163,6 +163,17 @@ Public proposal schemas reject the reserved variants; no route or materializatio
 API is added by3B.2. The later producer must consume this classification without
 introducing a second watermark increment or its own Runtime authority store.
 
+The bounded3B.2 repository package is independently reviewed clean at `fc54142`
+(original base `31a1b1a`; preceding source commits `89d3259`, `d1a14f6`, `fdb1118`).
+Actual PostgreSQL Control/migration350 and unchanged Runtime105 checks passed with
+zero skips before the final cursor correction. That isolated correction reproduced
+five malformed-type failures, then passed48 repository checks and final8 cursor
+checks, zero skips, with scoped Ruff/Mypy and independent re-review finding no new
+Critical/Important/Minor defects. Current authentication stays before cursor parsing;
+invalid decoded values normalize before pagination SQL. This is bounded source
+evidence, not current-policy/issuance integration, provider deployment, durability,
+dual-topology recovery or Feature/Sprint/PI acceptance.
+
 ### Task 3B provider evaluation contract
 
 The `domain.payloads` owner retains the existing `domain.control_plane` imports.
