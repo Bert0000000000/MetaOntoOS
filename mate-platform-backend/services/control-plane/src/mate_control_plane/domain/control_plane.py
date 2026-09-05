@@ -99,6 +99,7 @@ __all__ = [
     "TenantConfigPayload",
     "TenantDomainPayload",
     "ThemeLocalePayload",
+    "TransactionIsolationError",
     "UserConsentPayload",
     "UserPreferencePayload",
     "UserProfilePayload",
@@ -275,6 +276,10 @@ class NotFound(LookupError):
 
 class VersionMismatch(RuntimeError):
     code = "VERSION_MISMATCH"
+
+
+class TransactionIsolationError(RuntimeError):
+    code = "UNSUPPORTED_TRANSACTION_ISOLATION"
 
 
 class IdempotencyConflict(RuntimeError):
@@ -702,6 +707,17 @@ class ControlPlaneRepository:
     def _lock_tenant(self, actor: VerifiedPrincipal) -> None:
         # Identical to 0002 append_control_plane_change BEFORE INSERT.
         # CP writes only; foundation subject/provider graph locking belongs to 3B.3.
+        isolation = (
+            self._session.execute(
+                sa.text("SELECT current_setting('transaction_isolation') AS isolation")
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if isolation is None or isolation["isolation"] != "read committed":
+            raise TransactionIsolationError(
+                "control-plane mutation and impact confirmation require READ COMMITTED"
+            )
         self._lock(f"control-plane:tenant:{actor.tenant_id}")
 
     def _begin_idempotent_write(

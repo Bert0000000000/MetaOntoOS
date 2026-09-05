@@ -171,6 +171,8 @@ class RecordingSession:
             )
         if rendered.startswith("SET LOCAL") or "pg_advisory_xact_lock" in rendered:
             return _Result(None)
+        if "current_setting('transaction_isolation')" in rendered:
+            return _Result({"isolation": "read committed"})
         if rendered.startswith(("SELECT id FROM", "SELECT '")):
             return _Result(None)  # no existing natural owner or dependencies in these boundary cases
         row = next(self._rows)

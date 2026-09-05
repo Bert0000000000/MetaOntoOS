@@ -94,7 +94,19 @@ resource using `pg_advisory_xact_lock(hashtextextended(key, 0))`; keys are respe
 `control-plane:tenant:{tenant}`, `control-plane:operation:{tenant}:{operation}:{key}`,
 and `control-plane:resource:{tenant}:{table}:{resource_id}`. Source0002's BEFORE INSERT
 audit trigger also takes the identical tenant lock for direct owner SQL. Impact
-confirmation thus sees a stable CP dependency set under READ COMMITTED. Same-tenant
+confirmation thus sees a stable CP dependency set under READ COMMITTED. The repository
+checks `transaction_isolation` before locking for writes/impact and raises typed
+`TransactionIsolationError` (`UNSUPPORTED_TRANSACTION_ISOLATION`) for every other
+isolation level. The source0002 BEFORE INSERT owner guard independently rejects
+unsupported isolation with SQLSTATE25000 before locking or allocating events.
+It never changes the caller's isolation level. Plain historical/current reads may
+use caller-selected snapshots; they do not authorize a mutation. PostgreSQL16
+[isolation semantics](https://www.postgresql.org/docs/16/transaction-iso.html)
+retain an established REPEATABLE READ snapshot after an advisory lock, so merely
+documenting the assumption cannot secure impact confirmation. Actual PostgreSQL
+tests establish such a snapshot, commit a competing dependency change and verify
+both repository and direct SQL paths reject it; fresh READ COMMITTED confirmation
+remains supported. Same-tenant
 write throughput is intentionally serialized for this bounded first release.
 This fence does not lock foundation subjects or external policy sources; 3B.3 must
 lock and recheck those owners separately before exposure.

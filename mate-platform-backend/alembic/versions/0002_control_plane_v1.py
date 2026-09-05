@@ -601,6 +601,10 @@ def upgrade() -> None:
             context_correlation uuid;
         BEGIN
             -- Shared with ControlPlaneRepository; also fences permitted direct SQL INSERTs.
+            IF current_setting('transaction_isolation') <> 'read committed' THEN
+                RAISE EXCEPTION 'control-plane INSERT requires READ COMMITTED'
+                    USING ERRCODE = '25000';
+            END IF;
             PERFORM pg_advisory_xact_lock(hashtextextended(
                 'control-plane:tenant:' || NEW.tenant_id::text, 0));
             context_principal := public.control_plane_current_principal();

@@ -278,6 +278,7 @@ def test_effective_watermarks_audit_and_outbox_rollback_and_replay(
                 == events + 2
             )
             savepoint.rollback()
+
         con.exec_driver_sql("RESET ROLE")
         assert watermarks(con) == before
         assert (
@@ -900,3 +901,95 @@ def test_null_legacy_request_digest_cannot_replay_and_disabled_actor_cannot_retr
             with pytest.raises(cp.PrincipalVerificationError):
                 repo.create_draft(cmd, actor)
             savepoint.rollback()
+
+
+@pytest.mark.parametrize("path", ["repository", "direct_sql"])
+def test_repeatable_read_snapshot_cannot_bypass_committed_dependency_change(
+    live_engine, path
+):
+    target = draft()
+    with live_engine.begin() as con:
+        _set_runtime_role(con)
+        actor, repo = _verify(con), cp.ControlPlaneRepository(con)
+        original = repo.create_draft(target, actor)
+        confirmation = lifecycle(repo, actor, target.resource, 1)
+    engine = sa.create_engine(live_engine.url, pool_size=2)
+    try:
+        with engine.connect().execution_options(
+            isolation_level="REPEATABLE READ"
+        ) as stale:
+            transaction = stale.begin()
+            _set_runtime_role(stale)
+            actor, repo = _verify(stale), cp.ControlPlaneRepository(stale)
+            repo.set_transaction_context(actor)
+            # Establish the snapshot before another owner commits a new reverse dependency.
+            assert (
+                stale.execute(
+                    sa.text("SELECT version FROM dynamic_roles WHERE id=:id"),
+                    {"id": original.id},
+                ).scalar_one()
+                == 1
+            )
+            with engine.begin() as writer:
+                _set_runtime_role(writer)
+                writer_actor, writer_repo = (
+                    _verify(writer),
+                    cp.ControlPlaneRepository(writer),
+                )
+                writer_repo.create_draft(
+                    draft(
+                        "saved_views",
+                        cp.SavedViewPayload(
+                            target_refs=(
+                                cp.VersionedReference(
+                                    resource_id=original.resource_id,
+                                    version=original.version,
+                                    digest=original.digest,
+                                ),
+                            )
+                        ),
+                    ),
+                    writer_actor,
+                )
+            try:
+                if path == "repository":
+                    with pytest.raises(RuntimeError, match="READ COMMITTED") as caught:
+                        repo.publish(confirmation, actor)
+                    assert caught.value.code == "UNSUPPORTED_TRANSACTION_ISOLATION"
+                else:
+                    with pytest.raises(
+                        sa.exc.DBAPIError, match="READ COMMITTED"
+                    ) as caught:
+                        raw_version(
+                            stale,
+                            actor,
+                            "dynamic_roles",
+                            {"schema_version": "1.0"},
+                            resource_id=original.resource_id,
+                            version=2,
+                            previous=original.id,
+                        )
+                    assert caught.value.orig.sqlstate == "25000"
+            finally:
+                transaction.rollback()
+        with engine.begin() as fresh:
+            _set_runtime_role(fresh)
+            actor, repo = _verify(fresh), cp.ControlPlaneRepository(fresh)
+            assert repo.get(target.resource, actor).version == 1
+            assert (
+                fresh.execute(
+                    sa.text(
+                        "SELECT count(*) FROM control_plane_outbox WHERE resource_id=:id"
+                    ),
+                    {"id": original.resource_id},
+                ).scalar_one()
+                == 1
+            )
+            with pytest.raises(ImpactReportChanged):
+                repo.publish(confirmation, actor)
+            assert (
+                repo.publish(lifecycle(repo, actor, target.resource, 1), actor).version
+                == 2
+            )
+    finally:
+        engine.dispose()
