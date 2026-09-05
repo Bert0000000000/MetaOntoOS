@@ -14,7 +14,7 @@
 
 ## Engineering plans
 
-- [Control Plane current authority and projection compatibility](adr/2026-09-05-control-plane-current-authority-contract.md) — includes 3B typed proposal ownership and pinned OpenFGA/OPA evaluation contracts; transaction/API integration and production-provider acceptance remain separate.
+- [Control Plane current authority and projection compatibility](adr/2026-09-05-control-plane-current-authority-contract.md) — includes 3B typed proposals, pinned provider contracts and 3B.2 repository lifecycle/audit/idempotency/watermark storage compatibility; current-policy, issuance/API integration and production-provider acceptance remain separate.
 
 - [AssemblyReceipt terminal-evidence contract decision](adr/2026-09-05-assembly-receipt-terminal-evidence.md) — Runtime Task 1/2 contract correction locally verified and independently reviewed at `3259178`; deployment evidence remains pending.
 

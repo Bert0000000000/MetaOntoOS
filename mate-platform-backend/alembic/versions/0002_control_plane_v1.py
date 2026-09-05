@@ -6,10 +6,13 @@ Revises: 0001_platform_foundation
 
 from __future__ import annotations
 
+from typing import Any
+from uuid import UUID
+
 import sqlalchemy as sa
-from alembic import op
 from sqlalchemy.dialects import postgresql
 
+from alembic import op
 
 revision = "0002_control_plane_v1"
 down_revision = "0001_platform_foundation"
@@ -106,12 +109,12 @@ _RESOURCE_KIND_VALUES: dict[str, tuple[str, str]] = {
 }
 
 
-def _uuid_column(name: str, *, nullable: bool = False) -> sa.Column[object]:
+def _uuid_column(name: str, *, nullable: bool = False) -> sa.Column[UUID]:
     return sa.Column(name, postgresql.UUID(as_uuid=True), nullable=nullable)
 
 
-def _common_columns(table_name: str) -> list[sa.Column[object]]:
-    columns = [
+def _common_columns(table_name: str) -> list[sa.Column[Any]]:
+    columns: list[sa.Column[Any]] = [
         _uuid_column("tenant_id"),
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True, server_default=sa.text("gen_random_uuid()")),
         _uuid_column("resource_id"),
@@ -127,6 +130,8 @@ def _common_columns(table_name: str) -> list[sa.Column[object]]:
         _uuid_column("previous_version_id", nullable=True),
         sa.Column("idempotency_operation", sa.Text(), nullable=False),
         sa.Column("idempotency_key", sa.Text(), nullable=False),
+        # Null only for existing owner SQL contracts. Never authoritative for replay.
+        sa.Column("request_digest", sa.Text(), nullable=True),
         sa.Column("natural_key", sa.Text(), nullable=False),
     ]
     if table_name != "control_plane_outbox":
@@ -134,7 +139,7 @@ def _common_columns(table_name: str) -> list[sa.Column[object]]:
     return columns
 
 
-def _natural_column(name: str, kind: str) -> sa.Column[object]:
+def _natural_column(name: str, kind: str) -> sa.Column[Any]:
     if kind == "uuid":
         return _uuid_column(name)
     if kind == "json":
@@ -183,11 +188,13 @@ def _create_versioned_table(table_name: str) -> None:
             "idempotency_key",
             name=f"{table_name}_tenant_idempotency_uq",
         ),
-        sa.UniqueConstraint("tenant_id", "resource_id", "version", name=f"{table_name}_resource_version_uq"),
+        (sa.UniqueConstraint("tenant_id", "event_key", name="control_plane_outbox_source_version_uq")
+         if table_name == "control_plane_outbox" else
+         sa.UniqueConstraint("tenant_id", "resource_id", "version", name=f"{table_name}_resource_version_uq")),
         sa.UniqueConstraint("tenant_id", *natural_names, "version", name=f"{table_name}_natural_version_uq"),
         sa.CheckConstraint("version > 0", name=f"{table_name}_version_positive"),
         sa.CheckConstraint(
-            "idempotency_operation IN ('create_draft', 'publish', 'revise')",
+            "idempotency_operation IN ('create_draft', 'publish', 'revise', 'retire', 'revoke', 'archive')",
             name=f"{table_name}_idempotency_operation_valid",
         ),
         sa.CheckConstraint(
@@ -195,6 +202,8 @@ def _create_versioned_table(table_name: str) -> None:
             name=f"{table_name}_status_valid",
         ),
         sa.CheckConstraint("digest ~ '^[a-f0-9]{64}$'", name=f"{table_name}_digest_sha256"),
+        sa.CheckConstraint("request_digest IS NULL OR request_digest ~ '^[a-f0-9]{64}$'",
+                           name=f"{table_name}_request_digest_sha256"),
     )
 
 
@@ -364,13 +373,174 @@ def upgrade() -> None:
     )
     op.execute(
         """
+        CREATE FUNCTION control_plane_is_derived_storage_variant(
+            owner_table text, tenant uuid, lifecycle_status text, body jsonb, predecessor uuid
+        ) RETURNS boolean AS $$
+        DECLARE
+            common_keys text[] := ARRAY['human_subject_id', 'employee_subject_id',
+                'authorization_digest', 'policy_watermark', 'relationship_watermark',
+                'revocation_watermark', 'user_context_projection_digest', 'expires_at'];
+            reserved_keys text[] := ARRAY['human_subject_id', 'employee_subject_id',
+                'authorization_digest', 'policy_watermark', 'relationship_watermark',
+                'revocation_watermark', 'user_context_projection_digest',
+                'relationship_fact_digest', 'granted_scopes', 'allowed_scopes',
+                'employee_instance_id', 'executor_outcome_issuer', 'executor_outcome_audience'];
+            expected_keys text[];
+            field text;
+            scope_key text;
+            uuid_pattern text := '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
+            prior_payload jsonb;
+            relation_count integer;
+            expiry timestamptz;
+        BEGIN
+            -- This is storage classification, never proof of issuance or permission.
+            IF NOT body ?| reserved_keys THEN RETURN false; END IF;
+            IF owner_table NOT IN ('relationship_tuples', 'delegation_grants', 'policy_versions')
+                OR jsonb_typeof(body) <> 'object' THEN
+                RAISE EXCEPTION 'invalid derived storage owner or payload';
+            END IF;
+            expected_keys := common_keys;
+            IF owner_table = 'delegation_grants' THEN
+                expected_keys := expected_keys || ARRAY['relationship_fact_digest', 'granted_scopes'];
+                scope_key := 'granted_scopes';
+            ELSIF owner_table = 'policy_versions' THEN
+                expected_keys := expected_keys || ARRAY['relationship_fact_digest', 'allowed_scopes',
+                    'employee_instance_id', 'executor_outcome_issuer', 'executor_outcome_audience'];
+                scope_key := 'allowed_scopes';
+            END IF;
+            IF NOT body ?& expected_keys OR body - expected_keys <> '{}'::jsonb THEN
+                RAISE EXCEPTION 'invalid derived storage key set';
+            END IF;
+            FOREACH field IN ARRAY expected_keys LOOP
+                IF field IS DISTINCT FROM scope_key AND
+                    (jsonb_typeof(body->field) <> 'string' OR length(body->>field) = 0) THEN
+                    RAISE EXCEPTION 'invalid derived storage field type';
+                END IF;
+                IF field LIKE '%digest' AND (body->>field) !~ '^[a-f0-9]{64}$' THEN
+                    RAISE EXCEPTION 'invalid derived storage digest';
+                END IF;
+            END LOOP;
+            IF (body->>'human_subject_id') !~ uuid_pattern
+                OR (body->>'employee_subject_id') !~ uuid_pattern
+                OR (owner_table = 'policy_versions' AND (body->>'employee_instance_id') !~ uuid_pattern) THEN
+                RAISE EXCEPTION 'invalid derived storage subject UUID';
+            END IF;
+            IF scope_key IS NOT NULL THEN
+                IF jsonb_typeof(body->scope_key) <> 'array' OR jsonb_array_length(body->scope_key) = 0 THEN
+                    RAISE EXCEPTION 'invalid derived storage scopes';
+                END IF;
+                IF EXISTS (SELECT 1 FROM jsonb_array_elements(body->scope_key) s(value)
+                           WHERE jsonb_typeof(value) <> 'string' OR length(btrim(value#>>'{}')) = 0)
+                    OR (SELECT count(*) <> count(DISTINCT value) FROM jsonb_array_elements(body->scope_key) s(value)) THEN
+                    RAISE EXCEPTION 'invalid derived storage scope values';
+                END IF;
+            END IF;
+            -- Expired or stale authority must still be revocable by append-only transition.
+            IF lifecycle_status IN ('REVOKED', 'RETIRED', 'ARCHIVED') THEN
+                EXECUTE format('SELECT payload FROM public.%I WHERE tenant_id=$1 AND id=$2', owner_table)
+                    INTO prior_payload USING tenant, predecessor;
+                IF prior_payload IS DISTINCT FROM body THEN
+                    RAISE EXCEPTION 'invalid derived storage terminal predecessor';
+                END IF;
+                RETURN false;
+            END IF;
+            IF lifecycle_status <> 'PUBLISHED' THEN
+                RAISE EXCEPTION 'invalid derived storage lifecycle';
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM public.platform_subjects WHERE tenant_id=tenant
+                AND subject_id=(body->>'human_subject_id')::uuid AND subject_type='human' AND is_enabled)
+                OR NOT EXISTS (SELECT 1 FROM public.platform_subjects WHERE tenant_id=tenant
+                AND subject_id=(body->>'employee_subject_id')::uuid AND subject_type='employee' AND is_enabled)
+                OR (body->>'human_subject_id')::uuid <> public.control_plane_current_principal() THEN
+                RAISE EXCEPTION 'invalid derived storage enabled subject binding';
+            END IF;
+            IF (SELECT watermark_value::text FROM public.policy_watermarks
+                WHERE tenant_id=tenant AND policy_key='runtime.authorization') IS DISTINCT FROM body->>'policy_watermark'
+                OR (SELECT watermark_value::text FROM public.policy_watermarks
+                WHERE tenant_id=tenant AND policy_key='runtime.relationship') IS DISTINCT FROM body->>'relationship_watermark'
+                OR (SELECT watermark_value::text FROM public.policy_watermarks
+                WHERE tenant_id=tenant AND policy_key='runtime.revocation') IS DISTINCT FROM body->>'revocation_watermark' THEN
+                RAISE EXCEPTION 'stale derived storage watermarks';
+            END IF;
+            BEGIN
+                expiry := (body->>'expires_at')::timestamptz;
+            EXCEPTION WHEN invalid_datetime_format OR datetime_field_overflow THEN
+                RAISE EXCEPTION 'invalid derived storage expiry';
+            END;
+            IF NOT isfinite(expiry) OR expiry <= clock_timestamp()
+                OR (body->>'expires_at') !~ '(Z|[+-][0-9]{2}:[0-9]{2})$' THEN
+                RAISE EXCEPTION 'expired or unbound derived storage lifetime';
+            END IF;
+            IF scope_key IS NOT NULL THEN
+                SELECT count(*) INTO relation_count FROM public.relationship_tuples r
+                WHERE r.tenant_id=tenant AND r.status='PUBLISHED'
+                  AND r.digest=body->>'relationship_fact_digest'
+                  AND r.payload ?& common_keys
+                  AND r.payload - 'expires_at' =
+                      (SELECT jsonb_object_agg(k, body->k) FROM unnest(common_keys) k WHERE k <> 'expires_at')
+                  AND (r.payload->>'expires_at')::timestamptz >= expiry
+                  AND NOT EXISTS (SELECT 1 FROM public.relationship_tuples newer
+                      WHERE newer.tenant_id=r.tenant_id AND newer.resource_id=r.resource_id
+                        AND newer.version>r.version AND newer.status<>'DRAFT');
+                IF relation_count <> 1 THEN
+                    RAISE EXCEPTION 'missing or ambiguous current derived storage relationship';
+                END IF;
+            END IF;
+            RETURN true;
+        END;
+        $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public;
+        REVOKE ALL ON FUNCTION control_plane_is_derived_storage_variant(text,uuid,text,jsonb,uuid) FROM PUBLIC;
+        """
+    )
+    op.execute(
+        """
         CREATE OR REPLACE FUNCTION advance_control_plane_projection_watermark()
         RETURNS trigger AS $$
+        DECLARE
+            previous_effective_status text;
+            keys text[] := ARRAY[]::text[];
+            watermark_key text;
         BEGIN
-            INSERT INTO policy_watermarks (tenant_id, policy_key, watermark_value)
-            VALUES (NEW.tenant_id, 'control_plane.projection_revocations', 1)
-            ON CONFLICT (tenant_id, policy_key)
-            DO UPDATE SET watermark_value = policy_watermarks.watermark_value + 1;
+            IF public.control_plane_is_derived_storage_variant(
+                TG_TABLE_NAME, NEW.tenant_id, NEW.status, NEW.payload, NEW.previous_version_id
+            ) THEN RETURN NEW; END IF;
+            IF NEW.status = 'DRAFT' THEN RETURN NEW; END IF;
+            EXECUTE format(
+                'SELECT status FROM public.%I WHERE tenant_id = $1 AND resource_id = $2 '
+                'AND version < $3 AND status <> ''DRAFT'' ORDER BY version DESC LIMIT 1',
+                TG_TABLE_NAME)
+                INTO previous_effective_status USING NEW.tenant_id, NEW.resource_id, NEW.version;
+            -- A terminal successor fences the last non-draft fact, including across drafts.
+            IF NEW.status <> 'PUBLISHED' AND previous_effective_status IS DISTINCT FROM 'PUBLISHED'
+                THEN RETURN NEW; END IF;
+            IF TG_TABLE_NAME IN ('identity_links', 'organization_units', 'positions_groups',
+                'dynamic_roles', 'permission_definitions', 'permission_packages', 'relationship_tuples',
+                'policy_versions', 'role_assignments', 'sod_rules', 'delegation_grants',
+                'service_principals', 'access_review_campaigns') THEN
+                keys := array_append(keys, 'runtime.authorization');
+            END IF;
+            IF TG_TABLE_NAME IN ('organization_units', 'positions_groups', 'relationship_tuples',
+                'role_assignments', 'delegation_grants') THEN
+                keys := array_append(keys, 'runtime.relationship');
+            END IF;
+            IF TG_TABLE_NAME IN ('tenant_domains', 'config_schemas', 'tenant_configs', 'config_releases',
+                'feature_flags', 'quotas', 'dictionaries', 'notification_channels',
+                'notification_templates', 'themes_locales', 'retention_policies') THEN
+                keys := array_append(keys, 'control_plane.config');
+            END IF;
+            IF TG_TABLE_NAME = 'projection_revocations' THEN
+                keys := array_append(keys, 'control_plane.projection_revocations');
+                keys := array_append(keys, 'runtime.revocation');
+            ELSIF (NEW.status IN ('REVOKED', 'RETIRED', 'ARCHIVED'))
+                  AND (TG_TABLE_NAME = 'user_consents' OR 'runtime.authorization' = ANY(keys)) THEN
+                keys := array_append(keys, 'runtime.revocation');
+            END IF;
+            FOREACH watermark_key IN ARRAY keys LOOP
+                INSERT INTO policy_watermarks (tenant_id, policy_key, watermark_value)
+                VALUES (NEW.tenant_id, watermark_key, 1)
+                ON CONFLICT (tenant_id, policy_key)
+                DO UPDATE SET watermark_value = policy_watermarks.watermark_value + 1;
+            END LOOP;
             RETURN NEW;
         END;
         $$ LANGUAGE plpgsql SECURITY DEFINER
@@ -415,10 +585,7 @@ def upgrade() -> None:
         CREATE OR REPLACE FUNCTION reject_published_control_plane_mutation()
         RETURNS trigger AS $$
         BEGIN
-            IF OLD.status = 'PUBLISHED' THEN
-                RAISE EXCEPTION 'published control-plane versions are immutable';
-            END IF;
-            RETURN NEW;
+            RAISE EXCEPTION 'control-plane versions are immutable';
         END;
         $$ LANGUAGE plpgsql;
         """
@@ -433,6 +600,9 @@ def upgrade() -> None:
             context_principal uuid;
             context_correlation uuid;
         BEGIN
+            -- Shared with ControlPlaneRepository; also fences permitted direct SQL INSERTs.
+            PERFORM pg_advisory_xact_lock(hashtextextended(
+                'control-plane:tenant:' || NEW.tenant_id::text, 0));
             context_principal := public.control_plane_current_principal();
             context_correlation := public.control_plane_current_correlation();
             IF context_principal IS NULL
@@ -467,7 +637,7 @@ def upgrade() -> None:
             INSERT INTO control_plane_outbox (
                 tenant_id, resource_id, version, status, created_by, updated_by, digest,
                 audit_event_id, outbox_event_id, event_key, natural_key,
-                idempotency_operation, idempotency_key
+                idempotency_operation, idempotency_key, request_digest
             ) VALUES (
                 NEW.tenant_id, NEW.resource_id, NEW.version, 'REFERENCED',
                 context_principal,
@@ -475,8 +645,10 @@ def upgrade() -> None:
                 NEW.digest, recorded_audit_id, recorded_outbox_id,
                 TG_TABLE_NAME || ':' || NEW.id::text,
                 TG_TABLE_NAME || ':' || NEW.id::text,
-                NEW.idempotency_operation, NEW.idempotency_key
+                NEW.idempotency_operation, NEW.idempotency_key, NEW.request_digest
             );
+            NEW.audit_event_id := recorded_audit_id;
+            NEW.outbox_event_id := recorded_outbox_id;
             RETURN NEW;
         END;
         $$ LANGUAGE plpgsql SECURITY DEFINER
@@ -532,20 +704,19 @@ def upgrade() -> None:
         FOR EACH ROW EXECUTE FUNCTION reject_control_plane_outbox_mutation();
         """
     )
-    op.execute(
-        """
-        CREATE TRIGGER projection_revocations_advance_watermark
-        AFTER INSERT OR UPDATE ON projection_revocations
-        FOR EACH ROW EXECUTE FUNCTION advance_control_plane_projection_watermark();
-        """
-    )
-
     for table_name in CONTROL_PLANE_TABLES:
         if table_name != "control_plane_outbox":
             op.execute(
                 f"""
+                CREATE TRIGGER {table_name}_advance_watermark
+                AFTER INSERT ON {table_name}
+                FOR EACH ROW EXECUTE FUNCTION advance_control_plane_projection_watermark();
+                """
+            )
+            op.execute(
+                f"""
                 CREATE TRIGGER {table_name}_append_change
-                AFTER INSERT OR UPDATE ON {table_name}
+                BEFORE INSERT ON {table_name}
                 FOR EACH ROW EXECUTE FUNCTION append_control_plane_change();
                 """
             )
@@ -563,6 +734,7 @@ def downgrade() -> None:
     op.execute("DROP TRIGGER IF EXISTS projection_revocations_advance_watermark ON projection_revocations;")
     op.execute("DROP TRIGGER IF EXISTS control_plane_outbox_immutable_reference ON control_plane_outbox;")
     for table_name in reversed(CONTROL_PLANE_TABLES):
+        op.execute(f"DROP TRIGGER IF EXISTS {table_name}_advance_watermark ON {table_name};")
         op.execute(f"DROP TRIGGER IF EXISTS {table_name}_append_change ON {table_name};")
         op.execute(f"DROP TRIGGER IF EXISTS {table_name}_published_guard ON {table_name};")
         op.execute(f"DROP TRIGGER IF EXISTS {table_name}_enabled_subject_guard ON {table_name};")
@@ -575,6 +747,7 @@ def downgrade() -> None:
     op.execute("DROP FUNCTION IF EXISTS require_control_plane_enabled_subject();")
     op.execute("DROP FUNCTION IF EXISTS reject_control_plane_outbox_mutation();")
     op.execute("DROP FUNCTION IF EXISTS advance_control_plane_projection_watermark();")
+    op.execute("DROP FUNCTION IF EXISTS control_plane_is_derived_storage_variant(text,uuid,text,jsonb,uuid);")
     op.execute("DROP FUNCTION IF EXISTS reject_published_control_plane_mutation();")
     op.execute("DROP FUNCTION IF EXISTS require_control_plane_human_subject();")
     op.execute("DROP FUNCTION IF EXISTS public.verify_control_plane_principal(uuid, uuid);")

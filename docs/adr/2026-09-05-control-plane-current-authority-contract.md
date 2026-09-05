@@ -69,6 +69,84 @@ Task 3 rulings; it does not imply implementation or deployed evidence.
 
 ## Compatibility and verification
 
+### Task 3B.2 persistence and lifecycle contract
+
+`domain/control_plane.py` remains the repository owner and retains caller-owned
+transactions. The added `get(ResourceRef, actor, *, version=None, effective=False)`
+returns immutable history, latest, or latest non-DRAFT PUBLISHED content. A newer
+draft preserves publication; a later terminal fact fences fallback. `list_resources`
+returns frozen `ResourcePage(items, next_cursor)`, latest versions ordered by UUID,
+with fixed status filters and a query/type/tenant/limit-bound data cursor. Every
+request rechecks the enabled principal and applies RLS. Cursors confer no authority.
+`VersionedResource` adds persisted audit/outbox references and typed public payload
+access; trusted Runtime payloads retain their separate consumer schema.
+
+`publish` accepts latest DRAFT only; `revise` appends DRAFT from DRAFT/PUBLISHED;
+`retire` and `revoke` accept DRAFT/PUBLISHED; `archive` also accepts RETIRED/REVOKED.
+All terminal operations require current impact confirmation. Version mismatches
+are typed `VERSION_MISMATCH`, and operation/key reuse with different resource,
+canonical body or authenticated actor is `IDEMPOTENCY_CONFLICT`. Exact replay
+returns the original immutable version/audit/outbox even after later progress.
+Correlation changes on transport retry do not alter command identity.
+
+Every repository write locks, in order, the tenant, operation/key, and typed
+resource using `pg_advisory_xact_lock(hashtextextended(key, 0))`; keys are respectively
+`control-plane:tenant:{tenant}`, `control-plane:operation:{tenant}:{operation}:{key}`,
+and `control-plane:resource:{tenant}:{table}:{resource_id}`. Source0002's BEFORE INSERT
+audit trigger also takes the identical tenant lock for direct owner SQL. Impact
+confirmation thus sees a stable CP dependency set under READ COMMITTED. Same-tenant
+write throughput is intentionally serialized for this bounded first release.
+This fence does not lock foundation subjects or external policy sources; 3B.3 must
+lock and recheck those owners separately before exposure.
+
+Impact includes typed target version/state/Digest, schema-declared immutable
+reference pins plus their current/effective state, and actual latest/effective
+reverse dependents under RLS. Missing or ambiguous untyped pins fail closed.
+Deterministic sorting feeds the dependency Digest; semantic SoD/legal-hold and
+permission-reference kind rules remain 3B.3.
+
+Source0002 retains32 tables and forced RLS/NOLOGIN roles. The BEFORE INSERT trigger
+allocates actual foundation audit/outbox facts and sets NEW's references, without
+updating an immutable version or establishing a dispatcher. All resource versions
+are append-only. Nullable `request_digest` preserves prior direct-owner SQL; null
+never permits successful replay.31 resource tables retain tenant/resource/version
+uniqueness. The CP reference table instead has unique tenant/event_key (table and
+source-version row ID); it cannot impose cross-type UUID uniqueness. Existing
+tenant/operation/key and natural constraints remain. Upgrade/down/replay must pass
+through0003;0004 remains reserved. These are source amendments, not deployed upgrades.
+
+Foundation `policy_watermarks` remains the sole owner. Drafts never advance it;
+publication and terminal removal of a prior effective publication advance once:
+
+| Resource tables | Watermark keys |
+| --- | --- |
+| identity_links, organization_units, positions_groups, dynamic_roles, permission_definitions, permission_packages, relationship_tuples, policy_versions, role_assignments, sod_rules, delegation_grants, service_principals, access_review_campaigns | runtime.authorization |
+| organization_units, positions_groups, relationship_tuples, role_assignments, delegation_grants | runtime.relationship (in addition to authorization) |
+| tenant_domains, config_schemas, tenant_configs, config_releases, feature_flags, quotas, dictionaries, notification_channels, notification_templates, themes_locales, retention_policies | control_plane.config |
+| projection_revocations | runtime.revocation and historical control_plane.projection_revocations |
+| terminal removal of effective authorization rows above, or user_consents | runtime.revocation (in addition to other mapped keys) |
+| other M01 facts; draft writes; repeated terminal state without prior effective publication | none |
+
+Rollback and exact replay advance nothing. A narrow dependency of3B.4 is pulled
+forward: `control_plane_is_derived_storage_variant` classifies the existing Runtime
+relationship/delegation/policy storage variants so projecting already-effective
+grants does not invalidate its own watermarks. It validates exact existing key/type
+sets, enabled same-tenant human/employee, current matching foundation watermarks,
+lowercase SHA256 Digest formats, finite unexpired timezone-bound lifetime and
+nonempty typed scopes. Grant/policy variants must reference one actual current
+published relationship with matching bound fields and sufficient expiry. Reserved
+fields in malformed/partial shapes reject insertion; null request_digest and raw
+SQL do not exempt ordinary facts. Append-only terminal transitions still advance
+mapped watermarks and may revoke expired snapshots.
+
+This classifier is storage compatibility, not issuance or permission proof.
+Authorization/projection/policy Digests refer to external owners; SQL does not
+pretend to recompute them. Existing Runtime cryptographic checks and3B.4's trusted
+producer must bind provenance, actual grants, connector/session and current policy.
+Public proposal schemas reject the reserved variants; no route or materialization
+API is added by3B.2. The later producer must consume this classification without
+introducing a second watermark increment or its own Runtime authority store.
+
 ### Task 3B provider evaluation contract
 
 The `domain.payloads` owner retains the existing `domain.control_plane` imports.

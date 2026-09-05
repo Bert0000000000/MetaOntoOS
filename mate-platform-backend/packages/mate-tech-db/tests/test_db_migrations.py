@@ -15,7 +15,6 @@ from typing import Any
 
 import sqlalchemy as sa
 
-
 BACKEND_ROOT = Path(__file__).resolve().parents[3]
 PROJECT_ROOT = BACKEND_ROOT.parent
 REVISION_PATH = BACKEND_ROOT / "alembic" / "versions" / "0002_control_plane_v1.py"
@@ -207,7 +206,7 @@ def _constraint_columns(call: _Call, constraint_type: type[sa.ColumnCollectionCo
     return {
         argument.name: tuple(
             value if isinstance(value, str) else value.name
-            for value in argument._pending_colargs  # noqa: SLF001 - Alembic call recorder has no bound Table
+            for value in argument._pending_colargs
         )
         for argument in call.args
         if isinstance(argument, constraint_type)
@@ -261,11 +260,13 @@ def test_upgrade_declares_exact_natural_uniqueness_idempotency_and_predecessor_c
             "idempotency_operation",
             "idempotency_key",
         )
-        assert uniques[f"{table_name}_resource_version_uq"] == (
-            "tenant_id",
-            "resource_id",
-            "version",
-        )
+        if table_name == "control_plane_outbox":
+            assert uniques["control_plane_outbox_source_version_uq"] == ("tenant_id", "event_key")
+            assert "control_plane_outbox_resource_version_uq" not in uniques
+        else:
+            assert uniques[f"{table_name}_resource_version_uq"] == (
+                "tenant_id", "resource_id", "version",
+            )
         assert uniques[f"{table_name}_natural_version_uq"] == (
             "tenant_id",
             *natural_columns,
@@ -370,7 +371,7 @@ def test_upgrade_binds_human_identity_rows_and_tenant_domains_to_foundation_root
     assert "tenant_registry" not in source
 
 
-def test_upgrade_enables_rls_with_only_the_canonical_tenant_guc_and_appends_facts_after_writes() -> None:
+def test_upgrade_enables_rls_with_only_the_canonical_tenant_guc_and_links_facts_atomically() -> None:
     """Changing the policy GUC or using a mutating audit trigger would break tenant isolation."""
     sql = _sql(_trace("upgrade"))
 
@@ -381,7 +382,8 @@ def test_upgrade_enables_rls_with_only_the_canonical_tenant_guc_and_appends_fact
     assert "current_setting('app.tenant_id', true)" in sql
     assert "nullif" in sql
     assert "app.current_tenant_id" not in sql
-    assert "after insert or update" in sql
+    assert "before insert" in sql  # assigns NEW audit/outbox references before persistence
+    assert "after insert" in sql  # effective watermark advancement
     assert "append_control_plane_change" in sql
     assert "before update or delete" in sql
     assert "reject_published_control_plane_mutation" in sql

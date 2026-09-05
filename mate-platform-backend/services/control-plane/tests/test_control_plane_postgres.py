@@ -17,19 +17,18 @@ from uuid import UUID, uuid4
 
 import pytest
 import sqlalchemy as sa
-from alembic import command
 from alembic.config import Config
 from sqlalchemy import Engine, create_engine, inspect
 from sqlalchemy.engine import make_url
 
+from alembic import command
 
 BACKEND_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(BACKEND_ROOT / "services" / "control-plane" / "src"))
 sys.path.insert(0, str(BACKEND_ROOT / "packages" / "mate-kernel" / "src"))
 
-from mate_control_plane.domain import control_plane as cp  # noqa: E402
-from mate_kernel.control_plane import contracts as kernel_contracts  # noqa: E402
-
+from mate_control_plane.domain import control_plane as cp
+from mate_kernel.control_plane import contracts as kernel_contracts
 
 TENANT_A = UUID("00000000-0000-0000-0000-0000000000a1")
 ACTOR_A = UUID("00000000-0000-0000-0000-0000000000a2")
@@ -443,18 +442,26 @@ def test_live_verified_actor_and_idempotency_replay_return_the_original_result(
         )
         original = repository.create_draft(request, actor)
         replay = repository.create_draft(request, actor)
-        cross_type_replay = repository.create_draft(
-            cp.DraftResource(
-                resource=_ref("tenant_configs", uuid4()),
-                natural_values={"config_key": f"other-{uuid4().hex}"},
-                payload=cp.TenantConfigPayload(display_name="Must not write"),
-                idempotency_key=idempotency_key,
-            ),
-            actor,
-        )
+        with pytest.raises(cp.IdempotencyConflict) as conflict:
+            repository.create_draft(
+                cp.DraftResource(
+                    resource=_ref("tenant_configs", uuid4()),
+                    natural_values={"config_key": f"other-{uuid4().hex}"},
+                    payload=cp.TenantConfigPayload(display_name="Must not write"),
+                    idempotency_key=idempotency_key,
+                ),
+                actor,
+            )
 
         assert replay == original
-        assert cross_type_replay == original
+        assert str(original.id) not in str(conflict.value)
+        assert conflict.value.code == "IDEMPOTENCY_CONFLICT"
+        assert connection.execute(sa.text(
+            "SELECT count(*) FROM tenant_configs WHERE idempotency_operation='create_draft' "
+            "AND idempotency_key=:key"), {"key":idempotency_key}).scalar_one() == 0
+        assert connection.execute(sa.text(
+            "SELECT count(*) FROM control_plane_outbox WHERE idempotency_operation='create_draft' "
+            "AND idempotency_key=:key"), {"key":idempotency_key}).scalar_one() == 1
         assert connection.execute(
             sa.text(
                 """
@@ -778,23 +785,35 @@ def test_live_write_triggers_reject_invalid_or_impersonated_principal_context_fo
         (str(ACTOR_A), ACTOR_A_ALT),
     )
     for principal_context, row_actor in cases:
-        with pytest.raises(
-            sa.exc.DBAPIError,
-            match="control-plane writers must be the current enabled tenant subject",
+        snapshot_sql = sa.text(
+            f"SELECT (SELECT count(*) FROM {table_name}), (SELECT count(*) FROM audit_events), "
+            "(SELECT count(*) FROM outbox_events), (SELECT count(*) FROM control_plane_outbox), "
+            "(SELECT coalesce(jsonb_object_agg(tenant_id::text || ':' || policy_key, watermark_value), '{}'::jsonb) "
+            "FROM policy_watermarks)"
+        )
+        with live_engine.begin() as observer:
+            before = observer.execute(snapshot_sql).one()
+        with (
+            pytest.raises(
+                sa.exc.DBAPIError,
+                match="control-plane (writers must be the current enabled tenant subject|change context is invalid)",
+            ),
+            live_engine.begin() as connection,
         ):
-            with live_engine.begin() as connection:
-                connection.exec_driver_sql(f"SET LOCAL app.tenant_id = '{TENANT_A}'")
-                connection.execute(
-                    sa.text("SELECT set_config('app.principal_id', :value, true)"),
-                    {"value": principal_context},
-                )
-                connection.exec_driver_sql(f"SET LOCAL app.correlation_id = '{uuid4()}'")
-                _raw_insert_resource(
-                    connection,
-                    resource_type=table_name,
-                    tenant_id=TENANT_A,
-                    row_actor=row_actor,
-                )
+            connection.exec_driver_sql(f"SET LOCAL app.tenant_id = '{TENANT_A}'")
+            connection.execute(
+                sa.text("SELECT set_config('app.principal_id', :value, true)"),
+                {"value": principal_context},
+            )
+            connection.exec_driver_sql(f"SET LOCAL app.correlation_id = '{uuid4()}'")
+            _raw_insert_resource(
+                connection,
+                resource_type=table_name,
+                tenant_id=TENANT_A,
+                row_actor=row_actor,
+            )
+        with live_engine.begin() as observer:
+            assert observer.execute(snapshot_sql).one() == before
 
 
 def test_live_pooled_borrower_does_not_inherit_transaction_context(live_engine: Engine) -> None:

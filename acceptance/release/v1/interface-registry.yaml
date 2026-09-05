@@ -643,16 +643,16 @@
     {
       "id": "IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND",
       "surface": "REST",
-      "provider": "control-plane contract catalogue (source-only; no service implementation)",
+      "provider": "control-plane contract catalogue and internal ControlPlaneRepository lifecycle persistence (source-only; HTTP exposure pending Task 3D)",
       "consumers": [
         "future authorized lifecycle-command client"
       ],
       "schema_version": "OpenAPI 3.1.0 control-plane v1",
-      "digest_strategy": "OpenAPI catalogue content digest and SHA-256 immutable impact digest",
-      "authorization": "future endpoint requires verified tenant and subject authorization; no authorization runtime is implemented",
+      "digest_strategy": "OpenAPI catalogue digest; SHA-256 target/version/state and current forward/reverse dependency impact digest; canonical actor-bound request digest for exact idempotency",
+      "authorization": "internal repository requires current verified enabled principal and RLS; current policy graph/issuance/API integration remains pending 3B.3-3D",
       "compatibility": "additive versioned catalogue; consumers pin a compatible digest",
       "deprecation": "no implementation or consumer yet; deprecate only after compatible migration evidence",
-      "contract_test": "mate-platform-backend/packages/mate-kernel/tests/test_control_plane_contracts.py",
+      "contract_test": "mate-platform-backend/services/control-plane/tests/test_control_plane_repository.py",
       "e2e": "NOT_IMPLEMENTED — Task 1 source-only catalogue",
       "rollback": "restore previous compatible catalogue; no runtime side effect"
     },

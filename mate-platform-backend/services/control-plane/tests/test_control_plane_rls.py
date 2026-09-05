@@ -6,21 +6,19 @@ import hashlib
 import hmac
 import json
 import sys
+from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import Path
-from typing import Mapping
 from uuid import UUID, uuid4
 
 import pytest
-
 
 BACKEND_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(BACKEND_ROOT / "services" / "control-plane" / "src"))
 sys.path.insert(0, str(BACKEND_ROOT / "packages" / "mate-kernel" / "src"))
 
-from mate_control_plane.domain import control_plane as cp  # noqa: E402
-from mate_kernel.control_plane import contracts as kernel_contracts  # noqa: E402
-
+from mate_control_plane.domain import control_plane as cp
+from mate_kernel.control_plane import contracts as kernel_contracts
 
 EXPECTED_NATURAL_COLUMNS: dict[str, tuple[str, ...]] = {
     "user_profiles": ("subject_id", "profile_key"),
@@ -133,11 +131,14 @@ class _Result:
     def __init__(self, row: Mapping[str, object] | None) -> None:
         self._row = row
 
-    def mappings(self) -> "_Result":
+    def mappings(self) -> _Result:
         return self
 
     def one_or_none(self) -> Mapping[str, object] | None:
         return self._row
+
+    def all(self) -> list[Mapping[str, object]]:
+        return [] if self._row is None else [self._row]
 
 
 class RecordingSession:
@@ -170,7 +171,15 @@ class RecordingSession:
             )
         if rendered.startswith("SET LOCAL") or "pg_advisory_xact_lock" in rendered:
             return _Result(None)
-        return _Result(next(self._rows))
+        if rendered.startswith(("SELECT id FROM", "SELECT '")):
+            return _Result(None)  # no existing natural owner or dependencies in these boundary cases
+        row = next(self._rows)
+        if row is not None and rendered.startswith("INSERT INTO"):
+            # Mirror columns persisted by the real INSERT/trigger for subsequent replay.
+            row.update({"request_digest": self.parameters[-1]["request_digest"],
+                        "created_by": self.parameters[-1]["principal_id"],
+                        "resource_type": rendered.split()[2]})
+        return _Result(row)
 
 
 def _verified_actor(tenant_id: UUID, *, principal_id: UUID | None = None) -> object:
@@ -207,6 +216,9 @@ def _version_row(
         "status": status,
         "digest": "a" * 64,
         "natural_key": "approver",
+        "audit_event_id": uuid4(),
+        "outbox_event_id": uuid4(),
+        "payload": {"schema_version": "1.0"},
     }
 
 
@@ -461,7 +473,7 @@ def test_create_draft_replays_the_original_result_for_the_same_operation_key() -
     assert replay == first
     inserts = [statement for statement in session.statements if statement.startswith("INSERT INTO dynamic_roles")]
     assert len(inserts) == 1
-    assert sum("pg_advisory_xact_lock" in statement for statement in session.statements) == 2
+    assert sum("pg_advisory_xact_lock" in statement for statement in session.statements) == 6
 
 
 def test_publish_is_bound_to_its_typed_resource_and_rejects_other_actions() -> None:
@@ -495,7 +507,9 @@ def test_publish_queries_and_writes_only_the_typed_resource_table() -> None:
     session = RecordingSession([None, current, published])
     impact_digest = hashlib.sha256(
         json.dumps(
-            {"resource_id": str(resource_id), "version": 1, "digest": "a" * 64},
+            {"resource_type": "tenant_configs", "resource_id": str(resource_id), "version": 1,
+             "status": "DRAFT", "digest": "a" * 64,
+             "dependency_digest": hashlib.sha256(b'{"forward":[],"reverse":[]}').hexdigest()},
             sort_keys=True,
             separators=(",", ":"),
         ).encode("utf-8")
@@ -584,7 +598,7 @@ def test_revise_creates_the_next_draft_with_an_immutable_predecessor() -> None:
     statement = session.statements[-1]
     assert "previous_version_id" in statement
     assert "version + 1" in statement
-    assert "'DRAFT'" in statement
+    assert session.parameters[-1]["status"] == "DRAFT"
     assert session.parameters[-1]["idempotency_operation"] == "revise"
 
 
@@ -601,8 +615,8 @@ def test_impact_uses_the_latest_version_of_only_the_typed_resource() -> None:
     )
 
     assert report.resource.resource_type == "tenant_configs"
-    assert "ORDER BY version DESC LIMIT 1" in session.statements[-1]
-    assert "FROM tenant_configs" in session.statements[-1]
+    assert any("ORDER BY version DESC LIMIT 1" in statement and "FROM tenant_configs" in statement
+               for statement in session.statements)
 
 
 @pytest.mark.parametrize("resource_type", sorted(EXPECTED_NATURAL_COLUMNS))
@@ -621,5 +635,5 @@ def test_every_control_plane_resource_sets_fresh_context_for_each_pooled_borrowe
         repository.impact(_resource_ref(resource_type, uuid4()), _verified_actor(tenant_b))
 
     set_statements = [statement for statement in session.statements if statement.startswith("SET LOCAL")]
-    assert len(set_statements) == 6
+    assert len(set_statements) == 12  # fresh verification before and after lock acquisition
     assert "app.current_tenant_id" not in " ".join(set_statements)
