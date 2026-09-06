@@ -28,6 +28,16 @@ These are Proposed contract decisions pending fresh independent review, not
 implemented interfaces or resolved runtime acceptance. Reader, producer and
 0003b remain BLOCKED; the historical absence findings below still describe code.
 
+Review I1 correction: PolicyVersion2.0 has no Evidence/link payload member.
+The prerequisite specification defines immutable PolicyTestAttestationLink1.0
+under the Runtime/Artifact owner: tested D1 -> issued POLICY_TEST E1 -> owner L1
+-> new publication command -> separate operation Evidence/Approval -> actual P1.
+No D1/E1 backpatch, Digest exclusion or self-reference is allowed. Publication
+validates L1 against exact D1/profile/current source pins and P1's unchanged
+payload. The new link wire shape is a schema definition, not an Artifact variant.
+Link lifecycle, current replay/revocation, exact owner grants and required
+positive/denial vectors remain Proposed/BLOCKED pending scoped rereview.
+
 On 2026-09-07 the controller selected planned
 `0003b_control_approval_owner_v1`, down_revision
 `0003a_control_seam_canonical_v1`, owner STORY-1.2-01 with Runtime/Artifact and
@@ -341,6 +351,12 @@ Feature Done or Gate result is implied.
 
 Additive0003b installs new append-only `policy_evaluation_evidence`,
 `approval_requests`, `approval_votes`, `approval_revocations`. They use existing
+Runtime/Artifact authority; the prerequisite contract additionally adds
+`policy_test_attestation_links`, its immutable link/query owner functions and
+the exact CP version composite-reference constraint in this same planned0003b.
+No PolicyVersion row is backpatched with a link/Evidence digest. Link insertion
+requires already-issued POLICY_TEST Evidence; existing link rows prevent
+populated downgrade. The four earlier tables use existing
 Runtime common UUID/tenant/natural-key/idempotency/audit/outbox columns and exact
 typed schema fields above, plus `digest=fact_digest` and JSONB `payload` whose
 canonical projection must equal those fields. Every reference is a composite

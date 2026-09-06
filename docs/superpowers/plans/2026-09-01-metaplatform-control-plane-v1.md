@@ -35,6 +35,12 @@ Requirement/interface mapping; do not treat contract RED as owner acceptance.
 0003b remains source-free/BLOCKED. Its populated downgrade refuses atomically;
 maintenance-only empty down/replay retains app-denial ACLs and cannot be released.
 
+Review I1 adds the prerequisite contract's acyclic D1/E1/L1 publication chain:
+no policy payload Evidence/link member; an immutable owner link is supplied in
+the later publication command, with separate operation Evidence and current
+source checks. Implement only after scoped rereview and real owner RED/positive
+coverage; no candidate backpatch or changed Digest exclusions are authorized.
+
 - `HumanUser` identity facts originate from Supabase Auth in connected deployments; Keycloak is a trust broker/runtime-token issuer, not a second user authority.
 - Every REST route, MCP tool/resource, CloudEvent, UI route and host projection listed below is a release Requirement; it must have schema, authorization, audit, contract test, E2E and rollback evidence.
 - PostgreSQL with RLS is the authoritative store for control-plane domain facts. OpenFGA relation tuples and OPA bundles are derived authorization inputs with version/watermark evidence; frontend hiding is never authorization.

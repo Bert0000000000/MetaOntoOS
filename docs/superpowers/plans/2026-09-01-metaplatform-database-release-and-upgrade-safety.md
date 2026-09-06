@@ -47,6 +47,9 @@
 原始源码、领域权威和历史 Digest。计划中的 0003b 负责 owner 增量；降级 0004 到 0003b 只移除订单对象；
 降级 0003a 到 0003 则先停用其消费者，再按反向依赖删除七个 helper。
 0003b 的 producer/Artifact 读取与降级契约由 [Proposed prerequisite contract](../specs/2026-09-07-control-policy-producer-contract.md) 定义：有事实/活动消费者时原子拒绝降级，运行回退保留 0003b Schema/拒绝边界；仅空库维护态可降到 0003a，保留签名 release manifest 登记的 app-denial ACL，禁止中间态发布。独立审查、真实 PG 回退/重放与实现仍 BLOCKED，不创建空迁移。
+I1 契约纠正将 policy_test_attestation_links、受限 link/query 函数和 CP version
+复合引用约束纳入同一计划中的 0003b。关联在 Evidence 后创建，不回填 PolicyVersion；
+任何关联事实存在时保留 populated downgrade refusal。源码仍不存在。
 规划链共 16 项，已实现源码目前仅到 0003a；0003b 及 0004–0014 的源码缺口仍由
 完整 source validator 明确拒绝，文档/局部兼容通过不等于完整迁移链或部署完成。
 

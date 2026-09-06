@@ -546,6 +546,316 @@
           }
         }
       }
+    },
+    "PolicyTestProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidate_document",
+        "input_schema",
+        "candidate_bundle",
+        "approved_test_set",
+        "simulation_inputs",
+        "selection_policy_ref",
+        "evaluation_policy_ref",
+        "runner_profile_digest",
+        "predecessor_profile_digest",
+        "digest"
+      ],
+      "properties": {
+        "candidate_document": {
+          "$ref": "#/$defs/ArtifactSelector"
+        },
+        "input_schema": {
+          "$ref": "#/$defs/ArtifactSelector"
+        },
+        "candidate_bundle": {
+          "$ref": "#/$defs/ArtifactSelector"
+        },
+        "approved_test_set": {
+          "$ref": "#/$defs/ArtifactSelector"
+        },
+        "simulation_inputs": {
+          "$ref": "#/$defs/ArtifactSelector"
+        },
+        "selection_policy_ref": {
+          "$ref": "#/$defs/CpRef"
+        },
+        "evaluation_policy_ref": {
+          "$ref": "#/$defs/CpRef"
+        },
+        "runner_profile_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "predecessor_profile_digest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "digest": {
+          "$ref": "#/$defs/Digest"
+        }
+      }
+    },
+    "PolicyVersionPayload2": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "display_name",
+        "document_digest",
+        "entrypoint",
+        "input_schema_ref",
+        "test_evidence_refs",
+        "predecessor_ref",
+        "test_profile"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "2.0"
+        },
+        "display_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "document_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "entrypoint": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_]+(?:/[a-zA-Z0-9_]+)*$"
+        },
+        "input_schema_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CpRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "test_evidence_refs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/CpRef"
+          }
+        },
+        "predecessor_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CpRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "test_profile": {
+          "$ref": "#/$defs/PolicyTestProfile"
+        }
+      }
+    },
+    "PolicyTestAttestationLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "kind",
+        "digest",
+        "link_id",
+        "tenant_id",
+        "purpose",
+        "policy_version_digest",
+        "candidate_payload_digest",
+        "profile_digest",
+        "evidence_digest",
+        "source_digest",
+        "attestation_source_digest",
+        "candidate_document_digest",
+        "input_schema_digest",
+        "candidate_bundle_digest",
+        "test_set_digest",
+        "simulation_input_set_digest",
+        "repository_impact_digest",
+        "simulation_impact_digest",
+        "producer_implementation_digest",
+        "authenticated_context_digest",
+        "command_digest",
+        "candidate_ref",
+        "profile_ref",
+        "selection_policy_ref",
+        "evaluation_policy_ref",
+        "issuer_id",
+        "producer_id",
+        "idempotency_key",
+        "authenticated_human_id",
+        "authenticated_employee_id",
+        "actor_run_id",
+        "actor_lease_id",
+        "actor_host_session_id",
+        "actor_lease_epoch",
+        "policy_watermark",
+        "relationship_watermark",
+        "revocation_watermark",
+        "authentication_expires_at",
+        "issued_at",
+        "expires_at"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "kind": {
+          "const": "POLICY_TEST_ATTESTATION_LINK"
+        },
+        "digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "link_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "tenant_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "purpose": {
+          "const": "POLICY_TEST"
+        },
+        "policy_version_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "candidate_payload_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "profile_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "evidence_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "source_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "attestation_source_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "candidate_document_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "input_schema_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "candidate_bundle_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "test_set_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "simulation_input_set_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "repository_impact_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "simulation_impact_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "producer_implementation_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "authenticated_context_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "command_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "candidate_ref": {
+          "$ref": "#/$defs/CpRef"
+        },
+        "profile_ref": {
+          "$ref": "#/$defs/CpRef"
+        },
+        "selection_policy_ref": {
+          "$ref": "#/$defs/CpRef"
+        },
+        "evaluation_policy_ref": {
+          "$ref": "#/$defs/CpRef"
+        },
+        "issuer_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "producer_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "authenticated_human_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "authenticated_employee_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "actor_run_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "actor_lease_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "actor_host_session_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "actor_lease_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "policy_watermark": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "relationship_watermark": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "revocation_watermark": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "authentication_expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        }
+      }
     }
   }
 }

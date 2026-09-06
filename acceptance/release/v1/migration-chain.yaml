@@ -170,11 +170,14 @@
         "function:runtime_lock_control_authority_rows",
         "function:runtime_lock_control_evidence_context",
         "function:runtime_control_approval_consumption",
-        "function:runtime_lock_policy_artifact_context"
+        "function:runtime_lock_policy_artifact_context",
+        "table:policy_test_attestation_links",
+        "function:runtime_link_policy_test_attestation",
+        "function:runtime_get_policy_test_attestation_link"
       ],
-      "rollback": "PLANNED per docs/superpowers/specs/2026-09-07-control-policy-producer-contract.md: populated/active/dependent downgrade refuses atomically with head/facts/ACL unchanged; operational rollback retains 0003b guards; empty maintenance-only downgrade retains all31 app INSERT denials in signed release manifest; no intermediate release or restored legacy app write authority",
+      "rollback": "PLANNED per docs/superpowers/specs/2026-09-07-control-policy-producer-contract.md: populated/active/dependent downgrade refuses atomically with head/facts/ACL unchanged; operational rollback retains 0003b guards; empty maintenance-only downgrade retains all31 app INSERT denials in signed release manifest; no intermediate release or restored legacy app write authority; immutable attestation link rows count as committed seam facts and force populated refusal",
       "replay": "PLANNED empty maintenance down/replay reconciles retained denial ACLs and exact owner grants; populated downgrade refusal preserves head and immutable facts; real PostgreSQL and dual-topology evidence pending, no source exists",
-      "compatibility": "PLANNED additive owner extension per docs/superpowers/specs/2026-09-07-control-policy-producer-contract.md; new explicit policy payload/actor/source contracts preserve 0002/0003/0003a and legacy bytes; no new test-set table; authorized reader and producer remain absent/BLOCKED pending contract review",
+      "compatibility": "PLANNED additive owner extension per docs/superpowers/specs/2026-09-07-control-policy-producer-contract.md; new explicit policy payload/actor/source contracts preserve 0002/0003/0003a and legacy bytes; no new test-set table; authorized reader and producer remain absent/BLOCKED pending contract review; I1 acyclic PolicyTestAttestationLink1.0 is outside PolicyVersion payload; planned0003b owns link/query functions and policy_versions composite reference unique constraint, no legacy row/source rewrite",
       "evidence_slots": [
         "Cloud",
         "Connected Private",

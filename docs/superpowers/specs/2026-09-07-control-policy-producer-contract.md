@@ -26,6 +26,10 @@ Proposed Python symbols are `domain.payloads.PolicyVersionPayload2`,
 `services.authorization.PolicyAuthorityEvaluation1` in mate_control_plane;
 `repositories.sql_store.PolicyActorAssertion1` and
 `runtime.artifact_reader.read_policy_artifact` in mate_tech_orchestrator.
+The link schema symbol is
+`mate_kernel.artifact.control_approval_contracts.PolicyTestAttestationLink1`;
+the Runtime owner entrypoint is
+`mate_tech_orchestrator.runtime.control_approvals.link_policy_test_attestation`.
 Version suffixes are explicit; old classes are not renamed. These named symbols
 are the source-absence RED targets, not claims that they exist.
 M03 work remains STORY-1.3-01; this bounded dependency is pulled forward for CP
@@ -182,10 +186,15 @@ version may be evaluated only after its complete profile is validated. Existing
 current meaning; they cannot issue new POLICY_TEST evidence through defaults.
 The preserved document_digest must equal the candidate bundle's manifest_revision
 (a lowercase SHA256 pin); candidate_document.artifact_digest separately pins the
-Rego source Artifact. These meanings cannot be interchanged. A new nullable draft
-`policy_test_evidence_digest` references the Runtime issuer's actual Evidence;
-publish requires the nonnull current-purpose matching owner fact. The legacy
-test_evidence_refs remain CP references and cannot satisfy it. profile_digest
+Rego source Artifact. These meanings cannot be interchanged. PolicyVersion2.0
+contains **no Evidence or attestation-link reference**, including no nullable
+`policy_test_evidence_digest`. Those fields are forbidden in its canonical
+payload, rather than excluded from an existing Digest calculation. The closed
+candidate/profile wire shapes are the schema file's `$defs/PolicyVersionPayload2`
+and `$defs/PolicyTestProfile`; they are not Artifact content variants. All
+legacy nullable fields remain explicit null where unused. The legacy
+test_evidence_refs remain CP references and cannot satisfy publication attestation.
+Publication consumes the separate immutable owner link specified below. profile_digest
 binds the candidate's complete test_profile, whereas profile_ref identifies the
 independent governing publication that authorizes its selection.
 
@@ -354,6 +363,151 @@ Same idempotency key + different actor/candidate/profile/purpose is conflict;
 exact replay returns prior references only after current reauthorization and
 deadline checks, and never extends validity or creates a second Evidence.
 
+### Acyclic policy publication attestation link
+
+`PolicyTestAttestationLink1.0` is an immutable Runtime/Artifact owner fact, not
+PolicyVersion payload or an Artifact tag. Its domain is
+`policy-test-attestation-link`; schema_version and digest are the only excluded
+Digest fields, as in the parent ADR. Its closed wire schema is
+`2026-09-07-control-policy-content.schema.json#/$defs/PolicyTestAttestationLink`.
+It is deliberately not a branch of that file's Artifact-content oneOf: an
+ordinary put_artifact cannot create a link by selecting its kind.
+
+Required fields are `schema_version="1.0", kind="POLICY_TEST_ATTESTATION_LINK",
+digest, link_id, tenant_id, purpose="POLICY_TEST", policy_version_digest,
+candidate_ref, candidate_payload_digest, profile_ref, profile_digest,
+selection_policy_ref, evaluation_policy_ref, evidence_digest, source_digest,
+attestation_source_digest, candidate_document_digest, input_schema_digest,
+candidate_bundle_digest, test_set_digest, simulation_input_set_digest,
+repository_impact_digest, simulation_impact_digest, issuer_id, producer_id,
+producer_implementation_digest, authenticated_context_digest,
+authenticated_human_id, authenticated_employee_id, actor_run_id, actor_lease_id,
+actor_lease_epoch, actor_host_session_id, authentication_expires_at,
+policy_watermark, relationship_watermark, revocation_watermark,
+issued_at, expires_at, idempotency_key, command_digest`.
+All fields are nonnull. candidate_ref/profile_ref/selection_policy_ref/
+evaluation_policy_ref use the exact CP reference shape. `policy_version_digest`
+equals candidate_ref.digest; profile_ref equals selection_policy_ref.
+The owner copies all pins, issuer/producer provenance and actor bindings from the
+persisted independently issued POLICY_TEST Evidence and its verified immutable
+source/candidate records, never from submitted link payload. It checks their
+agreement rather than choosing one conflicting value. `issued_at` is owner time;
+expires_at is no later than Evidence, signed authentication, Run/Lease/session,
+current governing source/profile and issuer-capability deadlines. Digest validity
+does not establish issuer identity or grant permission.
+
+Only proposed `runtime_link_policy_test_attestation(evidence_digest text,
+idempotency_key text)` may persist the link. It is an approval-owner SECURITY
+DEFINER with the parent ADR safe settings; EXECUTE only for the independently
+authenticated attestor service, no app/PUBLIC/storage/reader grant. The trusted
+transport first authenticates the current acting dual subjects and Runtime
+context; the owner locks and rechecks them, the persisted Evidence and current
+CP/profile sources in the existing fence order. It accepts no candidate body,
+source digest, risk, result or arbitrary link JSON. It rejects missing, failed,
+expired, wrong-purpose, wrong-issuer or mismatched Evidence before insertion.
+`command_digest` is computed by the owner over the exact evidence selector,
+tenant and authenticated actor/Runtime context in domain
+`policy-test-attestation-link-command`; the idempotency key is not authority.
+
+The sequence is explicitly acyclic:
+
+1. Persist immutable D1, the exact policy candidate and profile, with no Evidence
+   or link member. Record D1's CP row Digest and payload Digest separately.
+2. Test D1 and independently issue E1 for its exact candidate/test request.
+   POLICY_TEST command_digest/binding_digest refer to this test/candidate
+   operation, not a future link-bearing publication command. POLICY_TEST is
+   never OPERATION or APPROVAL_EXECUTION Evidence.
+3. After E1 exists, create L1 referencing D1/E1. D1 and E1 are neither rewritten
+   nor rehashed. Their schemas cannot contain L1 or a future publication Digest.
+4. Form proposed `PolicyPublicationCommand2.0`, a separate command envelope
+   `{schema_version:"2.0", command:<existing LifecycleCommand>,
+   policy_test_attestation_link_digest:<L1.digest>}`. Existing LifecycleCommand
+   bytes are unchanged. The new envelope's operation command Digest binds all
+   its fields through control-seam-json-1/domain policy-publication-command.
+   The owner recomputes it; it is not a field of PolicyVersion2.0.
+5. Current OPERATION/APPROVAL_EXECUTION Evidence and required Approval authorize
+   this new publication command and exact D1/L1 references. The protected owner
+   then publishes D1's unchanged payload through the existing append-only CP
+   lifecycle, with an actual effect/use/Receipt. Its new PUBLISHED row P1 may
+   have a different CP version/status Digest; L1 remains evidence for the exact
+   tested D1 predecessor. No test claims to have evaluated P1's future row Digest.
+
+No E1/L1 Digest is fed backward into D1. No L1/P1 Digest is fed into E1. The
+publication operation's new Evidence binds L1 forward; equality of its command
+Digest with E1's test-request command Digest is neither required nor permitted
+as a substitute for purpose-specific validation. The full old candidate and
+new publication operation bindings remain verified in their respective phases.
+
+Publication accepts exactly one explicit L1 selector; it never chooses latest
+link, another version's Evidence or a fallback after rejection. Under current
+fences it checks tenant, exact D1 resource/version/row Digest and candidate payload
+Digest, current DRAFT predecessor, governing profile/policy versions, all content
+pins, both impact meanings, issuer identity/implementation, actor context,
+Evidence purpose/full passing test and simulation results, current watermarks
+and advancing expiry. D1's payload bytes must equal P1's payload bytes; changed
+document/schema/bundle/profile/body creates D2 and requires new testing/link.
+Current operation Evidence separately authorizes all publication effects. Existing
+owner-finalization expiry and post-effect expected watermark-delta rules apply;
+the publication's own known delta does not pretend L1 was issued at a later
+watermark. Audit retains L1/E1/D1 references with the command and actual effect
+references; those audit references do not independently authorize anything.
+
+Planned0003b adds `policy_test_attestation_links` under the Runtime/Artifact
+approval owner, with FORCE RLS, immutable payload projection and append guards
+rejecting UPDATE/DELETE even from the owner. Common id equals link_id. Composite
+tenant/reference FKs use RESTRICT: evidence -> policy_evaluation_evidence;
+candidate/profile/selection/evaluation refs -> policy_versions. Additive0003b
+may add the needed `(tenant_id,resource_id,version,digest)` unique constraint to
+policy_versions; it does not edit existing version rows or source0002.
+The new table has unique `(tenant_id,digest)`,
+`(tenant_id,policy_version_digest,profile_digest,purpose,evidence_digest)` and
+`(tenant_id,idempotency_key)` constraints. The approval owner alone INSERTs;
+attestor and CP publication consumers use a restricted owner query projection,
+not raw table SELECT/INSERT. The exact query entrypoint is
+`runtime_get_policy_test_attestation_link(link_digest text)`, approval-owner
+SECURITY DEFINER with the parent safe settings, EXECUTE only for the attestor
+and control database executor. It derives current authenticated context from
+the verified service entry and fences it before returning the exact projection;
+no app/PUBLIC/storage/reader EXECUTE and no arbitrary JSON/SQL inputs.
+It reuses existing immutable audit/outbox owners;
+there is no second Evidence, Approval or execution authority and no link Receipt.
+
+Exact replay of link creation reauthenticates, rechecks current pins/deadlines
+and returns the same immutable link without audit duplication or expiry extension.
+Same key with different Evidence, candidate, profile, purpose or actor/Runtime
+context returns IDEMPOTENCY_CONFLICT; it cannot repoint the old link. An exact
+semantic duplicate under another key may return that same current link after
+rechecks, never insert a duplicate. Fresh E2 requires a new key/link and does not
+supersede or mutate L1. A publication replay likewise reauthorizes the recorded
+exact link and the original actual effect; it never republishes or substitutes
+E2. An expired/revoked link yields failure even if its historical effect remains.
+For an exact successful publication replay, the owner validates the recorded
+D1 -> P1 predecessor/payload/effect graph rather than requiring historical D1
+to be the current DRAFT again. Fresh authorization uses current sources, and
+only the originally recorded publication's expected own watermark delta is
+reconciled. Any additional source change/revocation, invalid issuer or expired
+deadline fails closed. This replay exception never authorizes a new transition
+or another candidate and never modifies L1.
+
+Link invalidation is derived from current referenced owner facts: identity/
+producer-key revocation, source/watermark/profile retirement or replacement,
+candidate progress, or expiry prevents new use. Existing terminal publication
+and exact-replay rules distinguish a historical successful effect from permission
+to execute again. This bounded interface has no mutable link status and no direct
+per-link revoke/update/delete command; such calls reject. If independently
+revocable individual links are later required, an append-only revocation contract
+needs a separate reviewed extension; ordinary Artifact withdrawal cannot revoke
+or approve this owner fact. Link rows count as committed seam facts, so their
+presence forces the existing populated0003b downgrade refusal.
+
+Required real owner acceptance: D1 -> actual tests -> E1 -> owner L1 -> authorized
+P1 publication succeeds while D1 bytes/Digest and E1 remain identical. Then deny
+missing/forged/cross-tenant L1, link-before-Evidence, old-link-after-D2, changed
+profile/body pins, wrong purpose/issuer, stale/revoked/expired source, duplicate
+conflicting key, UPDATE/DELETE/backpatch and altered replay. These checks must
+execute actual issuers/owners under constrained logins; schema/absence probes
+below do not prove them.
+
 Errors are closed codes: AUTHENTICATION_INVALID, AUTHENTICATION_EXPIRED,
 AUTHORIZATION_DENIED, RUNTIME_CONTEXT_STALE, SOURCE_WATERMARK_STALE,
 ARTIFACT_NOT_AVAILABLE, ARTIFACT_PIN_MISMATCH, CONTENT_SCHEMA_INVALID,
@@ -361,7 +515,8 @@ TEST_PROFILE_UNAVAILABLE, TEST_SELECTION_DENIED, TEST_SET_EMPTY,
 PROVIDER_UNAVAILABLE, PROVIDER_OUTPUT_INVALID, PROVIDER_PIN_MISMATCH,
 RUNNER_UNAVAILABLE, RUNNER_LIMIT_EXCEEDED, POLICY_COMPILE_FAILED,
 POLICY_TEST_FAILED, SIMULATION_FAILED, PRODUCER_IDENTITY_INVALID,
-EVIDENCE_EXPIRED, IDEMPOTENCY_CONFLICT. Errors expose only code, correlation id
+EVIDENCE_EXPIRED, IDEMPOTENCY_CONFLICT, ATTESTATION_LINK_INVALID,
+ATTESTATION_LINK_NOT_AVAILABLE, IMMUTABLE_MUTATION_DENIED. Errors expose only code, correlation id
 and retryability; no content, tokens or cross-tenant existence. Unavailable/stale
 results disable this protected capability. Runtime may show read-only availability
 but cannot issue evidence or execute a mutation via downgrade.
@@ -380,7 +535,11 @@ may implement these additions; down_revision is `0003a_control_seam_canonical_v1
 No source file is added here. All existing 0001/0002/0003/0003a source and legacy
 bytes remain unchanged. New policy profile is an explicit payload version in
 existing policy_versions; test/simulation content remains existing artifacts.
-0003b owns its reader/fence grants, new helper and the already planned seam
+0003b additionally owns policy_test_attestation_links and its narrowly granted
+runtime_link_policy_test_attestation/runtime_get_policy_test_attestation_link
+owner functions plus the policy_versions
+composite reference unique constraint. Link rows are committed seam facts and
+prevent populated downgrade. 0003b owns its reader/fence grants, new helper and the already planned seam
 tables/columns/constraints. 0004 follows 0003b; there is one head, no side branch.
 
 Select a refusal-based fail-closed downgrade, superseding the earlier unresolved

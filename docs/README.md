@@ -14,6 +14,11 @@
 
 ## Engineering plans
 
+The policy producer contract's I1 correction separates immutable
+PolicyTestAttestationLink1.0 from PolicyVersion payload, with create-after-Evidence
+and current publication/replay validation. Its schema/RED vectors do not implement
+the owner; scoped independent rereview is pending and the package stays BLOCKED.
+
 - [Policy producer prerequisite contract](superpowers/specs/2026-09-07-control-policy-producer-contract.md) — Proposed / BLOCKED reader, signed actor expiry, governed PolicyVersion2.0 test profile and simulation, independent pinned provider/runner/issuer, and fail-closed 0003b rollback contract. Docs/RED only; no new producer or migration source, no Feature/Gate promotion.
 
 - [Control approval owner seam proposal](adr/2026-09-06-control-approval-owner-seam.md) — proposed Request/Vote/Evidence/Approval2.0 and same-transaction database-effect Receipt contract for Task3B.3b. The bounded canonical compatibility dependency introduces explicit control-seam-json-1, lossless binding string transport and additive 0003a pure SQL adapters while preserving 0003/legacy Digest bytes; its local PostgreSQL compatibility checks do not implement the owner. Full Runtime context, R0 prohibition, restricted locks, owner-finalization expiry and structural commit constraints still apply. Fresh PostgreSQL probes still reproduce all34 provenance RED cases; provider-output probes also lack risk/reviewer/POLICY_TEST facts. Planned 0003b follows 0003a and owns the future seam increment; no 0003b source exists. Authorized Artifact reading and fail-closed additive downgrade remain blocked owner contracts. Review and full implementation remain pending. No Feature or Gate completion is claimed.

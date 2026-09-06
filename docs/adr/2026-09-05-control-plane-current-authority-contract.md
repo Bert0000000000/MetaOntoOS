@@ -98,6 +98,14 @@ ordinary allow or Artifact persistence. It also selects refusal of populated
 review, all new producer/reader implementation and real owner tests remain
 BLOCKED; no accepted legacy bytes or delivered authorization behavior changes.
 
+Review I1 resolves the proposed publication cycle through a separate immutable
+Runtime-owned PolicyTestAttestationLink1.0. Candidate payloads contain no Evidence
+or link field. POLICY_TEST Evidence precedes the link; a later link-bearing
+publication command gets its own operation Evidence and current owner validation.
+The existing CP publish transition retains the exact tested candidate payload;
+its new publication row is not claimed to have been tested before it existed.
+This remains a docs/RED correction pending rereview, with no source changes.
+
 The existing repository remains the sole CP transaction owner. Its publication
 path asks the subordinate `domain/governance.py` resolver for direct and transitive
 permission questions after current operation authorization, version and impact
