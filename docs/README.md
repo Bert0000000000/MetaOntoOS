@@ -22,6 +22,8 @@ the owner; the corrected Proposed/BLOCKED package awaits fresh independent rerev
 
 - The bounded owner prerequisites now have two reviewed increments: `31b45c9` adds the fenced `mate_clients.seaweedfs` client boundary (43 focused tests, no provider or Gate claim), and `67df86d` adds STORY-6.2-01 SeaweedFS/Artifact Object API admission profiles (36 Helm/schema checks, immutable `NOT_IN_RUNTIME` ConfigMaps only). Real SeaweedFS/Object API workloads, Artifact lifecycle authority, recovery/rollback, and production `object-storage` Gate evidence remain `NOT_EXERCISED`; these increments do not close 3B.3b.
 
+- `c2db980` adds the reviewed pure metadata codec for closed content descriptors/references (64 focused tests); it preserves legacy Envelope bytes and does not implement the general policy-content JCS encoder, Artifact owner, database bindings or storage authority.
+
 The policy producer contract's I1 correction separates immutable
 PolicyTestAttestationLink1.0 from PolicyVersion payload, with create-after-Evidence
 and current publication/replay validation. Its schema/RED vectors do not implement
