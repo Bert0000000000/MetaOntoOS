@@ -24,6 +24,8 @@ the owner; the corrected Proposed/BLOCKED package awaits fresh independent rerev
 
 - `c2db980` adds the reviewed pure metadata codec for closed content descriptors/references (64 focused tests); it preserves legacy Envelope bytes and does not implement the general policy-content JCS encoder, Artifact owner, database bindings or storage authority.
 
+- `e767642` adds the reviewed access-review campaign publication prerequisite: declaration completeness, current enabled human reviewers, exact current published assignment pins, and final due-time fencing. It does not implement review outcomes, nonresponse execution, retention/legal-hold deletion, Approval/Evidence/Receipt, or SQL provenance.
+
 The policy producer contract's I1 correction separates immutable
 PolicyTestAttestationLink1.0 from PolicyVersion payload, with create-after-Evidence
 and current publication/replay validation. Its schema/RED vectors do not implement
