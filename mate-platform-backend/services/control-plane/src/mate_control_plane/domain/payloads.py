@@ -218,6 +218,7 @@ class RoleAssignmentPayload(ControlPlanePayload):
     assignee_target: AssignmentTarget | None = None
     role_refs: tuple[VersionedReference, ...] = ()
     permission_refs: tuple[VersionedReference, ...] = ()
+    delegable_permission_refs: tuple[VersionedReference, ...] = ()
     expires_at: AwareDatetime | None = None
 
     @model_validator(mode="after")

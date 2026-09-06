@@ -1379,6 +1379,19 @@ class ControlPlaneRepository:
             command.impact_digest, report.digest
         ):
             raise ImpactReportChanged("lifecycle confirmation is stale")
+        if action == "publish" and getattr(self, "_ownership", None) is not _PERSISTENCE_OWNER_SEAL:
+            from mate_control_plane.domain.governance import PublicationGovernance
+
+            payload = self._versioned(current, command.resource.resource_type).payload
+            deadline = self._authorization_deadline
+            questions = PublicationGovernance(
+                self._session, verified.tenant_id, command.resource.resource_type, command.resource.resource_id,
+            ).grant_questions(payload)
+            for reference, row in questions:
+                resource = ResourceRef(resource_type="permission_definitions", resource_id=reference.resource_id)
+                self._authorize(verified, resource, "delegate", selected_row=row)
+                deadline = min(deadline, self._authorization_deadline)
+            self._authorization_deadline = deadline
         return self._append(
             command.resource,
             command.expected_version,

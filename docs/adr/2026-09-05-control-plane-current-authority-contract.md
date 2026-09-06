@@ -69,6 +69,52 @@ Task 3 rulings; it does not imply implementation or deployed evidence.
 
 ## Compatibility and verification
 
+### Task 3B.3b initial publication checkpoint (implementation in progress)
+
+The existing repository remains the sole CP transaction owner. Its publication
+path asks the subordinate `domain/governance.py` resolver for direct and transitive
+permission questions after current operation authorization, version and impact
+checks. Permission packages, inherited roles and assignment roles resolve exact
+currently PUBLISHED type/version/Digest facts. A candidate role cannot inherit
+its own resource identity through a historical effective version. Publication
+rejects incomplete PermissionDefinition, RoleAssignment and ServicePrincipal
+assertions; ServicePrincipal subject_id must resolve to a currently enabled
+same-tenant foundation system subject.
+
+`RoleAssignmentPayload.delegable_permission_refs` is an additive proposal field;
+missing historical values mean no delegation permission. A current published
+assignment can designate only permissions it actually holds directly or through
+current role/package inheritance. Ordinary permission possession never implicitly
+permits delegation. For each proposed grant the repository evaluates a distinct
+`delegate` question on the exact permission definition through its current source
+loader and both pinned OpenFGA/OPA providers. The source graph includes only
+explicit delegable edges for this question. Structural traversal may reject but
+cannot produce a provider allow. The final deadline is the minimum of publication
+and all delegation-question deadlines. No historical payload or Digest is rewritten.
+
+This is the initial exact-permission publication slice for
+REQ-M12-DYNAMICROLE, REQ-M12-PERMISSIONPACKAGE, REQ-M12-ROLEASSIGNMENT,
+REQ-M12-PERMISSIONDEFINITION and REQ-M12-SERVICEPRINCIPAL lifecycle records,
+consumed by IF-REST-M12-LIFECYCLE and
+IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND. Tests are in
+`services/control-plane/tests/test_control_plane_governance.py` plus unchanged
+source/provider/Runtime/migration consumers. The private persistence-owner factory
+remains storage compatibility, never governed application authority.
+
+Full3B.3b remains open: scope narrowing and complete group/assignment semantics,
+SoD at all required lifecycle points and policy-bound exceptions, delegation
+lifecycle, review retain/adjust/revoke and nonresponse, retention/consent,
+policy test/simulation Evidence and rollback, and actual Approval/Usage/Receipt
+producer integration are not established by this initial checkpoint.
+The shared source0002/0003 correction must explicitly separate app and
+RLS-preserving privileged storage roles, use independent pre-transaction provider
+attestation with exact locked revalidation, and use a restricted same-transaction
+database-executor function to derive a real CP effect Receipt. Cardinality and
+distinct reviewers follow current server policy: R2 confirmation, R3 independent
+or double approval, R4 prohibited. Exact shared schema/function/grant contracts
+must be recorded and reviewed before those source migrations change. No deployment,
+Sprint, Feature or Gate completion is implied.
+
 ### Task 3B.3a current-source composition
 
 `ControlPlaneRepository(session, *, policy: CurrentPolicyAuthority)` requires a

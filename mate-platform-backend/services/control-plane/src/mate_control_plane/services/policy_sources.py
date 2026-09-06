@@ -149,6 +149,7 @@ class _PolicySourceLoader:
 
         group_links: dict[UUID, tuple[UUID, ...]] = {}
         role_links: dict[UUID, tuple[UUID, ...]] = {}
+        role_permissions: dict[UUID, tuple[VersionedReference, ...]] = {}
         for identifier, row in rows["positions_groups"].items():
             group: PositionGroupPayload = payload("positions_groups", row)
             group_links[identifier] = tuple(r.resource_id for r in group.parent_refs)
@@ -173,6 +174,7 @@ class _PolicySourceLoader:
             for permission_ref in permission_refs:
                 resolve("permission_definitions", permission_ref)
                 edge(row, node("role", identifier, "member"), "grantee", node("permission", permission_ref.resource_id))
+            role_permissions[identifier] = tuple(permission_refs)
 
         def acyclic(links: dict[UUID, tuple[UUID, ...]]) -> None:
             visited: set[UUID] = set()
@@ -197,6 +199,7 @@ class _PolicySourceLoader:
 
         acyclic(group_links)
         acyclic(role_links)
+        delegation_question = action == "delegate" and resource_type == "permission_definitions"
         for row in rows["role_assignments"].values():
             assignment: RoleAssignmentPayload = payload("role_assignments", row)
             if assignment.expires_at is None or assignment.expires_at <= now:
@@ -222,6 +225,27 @@ class _PolicySourceLoader:
             else:
                 # Legacy/derived subject-only variants are not independent base grants.
                 continue
+            if delegation_question:
+                # Explicit published delegation is distinct from ordinary possession.
+                # Ordinary role possession alone never creates a delegation edge.
+                owned_permissions = list(assignment.permission_refs)
+                pending_roles = list(assignment.role_refs)
+                visited_roles: set[UUID] = set()
+                while pending_roles:
+                    role_ref = pending_roles.pop()
+                    role_row = resolve("dynamic_roles", role_ref)
+                    if role_ref.resource_id in visited_roles:
+                        continue
+                    visited_roles.add(role_ref.resource_id)
+                    owned_permissions.extend(role_permissions[role_ref.resource_id])
+                    role_payload: DynamicRolePayload = payload("dynamic_roles", role_row)
+                    pending_roles.extend(role_payload.inherited_role_refs)
+                for permission_ref in assignment.delegable_permission_refs:
+                    if permission_ref not in owned_permissions:
+                        raise _deny()
+                    resolve("permission_definitions", permission_ref)
+                    edge(row, assignee, "grantee", node("permission", permission_ref.resource_id), assignment.expires_at)
+                continue
             for role_ref in assignment.role_refs:
                 resolve("dynamic_roles", role_ref)
                 edge(row, assignee, "member", node("role", role_ref.resource_id), assignment.expires_at)
@@ -231,6 +255,11 @@ class _PolicySourceLoader:
 
         for identifier, row in rows["permission_definitions"].items():
             permission: PermissionDefinitionPayload = payload("permission_definitions", row)
+            if delegation_question:
+                if ref(row) == resource_ref:
+                    edge(row, node("permission", identifier, "grantee"), "can_act",
+                         node("control_resource", resource_ref.resource_id))
+                continue
             if permission.target_resource_type != resource_type or permission.action != action:
                 continue
             applies = False
