@@ -333,25 +333,84 @@
           "const": "artifact-content-reference-1"
         },
         "contents": {
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 2,
-          "items": {
-            "$ref": "#/$defs/ContentDescriptor"
-          },
-          "contains": {
-            "type": "object",
-            "properties": {
-              "slot": {
-                "const": "PRIMARY"
-              }
+          "oneOf": [
+            {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 1,
+              "prefixItems": [
+                {
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/ContentDescriptor"
+                    },
+                    {
+                      "properties": {
+                        "slot": {
+                          "const": "PRIMARY"
+                        },
+                        "content_kind": {
+                          "enum": [
+                            "POLICY_DOCUMENT",
+                            "POLICY_INPUT_SCHEMA",
+                            "POLICY_TEST_SET",
+                            "POLICY_SIMULATION_INPUTS",
+                            "POLICY_CASE_INPUT",
+                            "POLICY_CASE_EXPECTED",
+                            "POLICY_SIMULATION_RESULT",
+                            "POLICY_RUN_RESULT"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              ],
+              "items": false
             },
-            "required": [
-              "slot"
-            ]
-          },
-          "minContains": 1,
-          "maxContains": 1
+            {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "prefixItems": [
+                {
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/ContentDescriptor"
+                    },
+                    {
+                      "properties": {
+                        "slot": {
+                          "const": "BUNDLE_ARCHIVE"
+                        },
+                        "content_kind": {
+                          "const": "POLICY_BUNDLE_ARCHIVE"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/ContentDescriptor"
+                    },
+                    {
+                      "properties": {
+                        "slot": {
+                          "const": "PRIMARY"
+                        },
+                        "content_kind": {
+                          "const": "POLICY_BUNDLE"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ],
+              "items": false
+            }
+          ]
         }
       }
     }

@@ -14,6 +14,10 @@
 
 ## Engineering plans
 
+Artifact content contract round1 fixes the exact M03/M12/Control command Interface
+annotations and closed ordered bundle-slot Schema. Schema checks do not implement
+the owner; the corrected Proposed/BLOCKED package awaits fresh independent rereview.
+
 - [Artifact content owner prerequisite](superpowers/specs/2026-09-07-artifact-content-owner-contract.md) — Proposed / BLOCKED docs/schema/RED correction: PostgreSQL bindings and lifecycle, SeaweedFS exact policy bytes, null-preserving encoding and unchanged legacy Envelope descriptors; exact planned0003b owner/grants/rollback. Independent review and implementation acceptance remain pending.
 
 The policy producer contract's I1 correction separates immutable

@@ -12,6 +12,8 @@
 
 ## Global Constraints
 
+- Artifact content contract round1 corrects exact M03/M12/Control command Interface annotations and machine-enforced ordered bundle pairing. No new interface, owner/DB guard weakening or implementation; Proposed/BLOCKED pending fresh rereview.
+
 - [Artifact content owner contract](../specs/2026-09-07-artifact-content-owner-contract.md) is Proposed / BLOCKED docs/schema/RED only: PostgreSQL metadata/lifecycle + SeaweedFS null-preserving policy bytes, descriptor-only unchanged Envelope1.0, exact bundle binding/authorized reads and storage maintenance. The same Runtime/Artifact owner and planned0003b own bindings/events/state/jobs and narrowly scoped functions/grants; no source0005 or CP duplicate. Populated downgrade refuses including content jobs/blobs and deployment roles; empty maintenance requires storage inventory and retained CP denial ACLs. No migration source, implementation, Sprint/PI/Goal/Gate promotion or deployment is authorized by this note.
 
 

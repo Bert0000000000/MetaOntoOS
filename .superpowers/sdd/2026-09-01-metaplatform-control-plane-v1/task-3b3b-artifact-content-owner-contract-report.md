@@ -29,7 +29,12 @@ review has reviewed this correction or that a producer/content owner is delivere
   ACLs and requires signed storage quiescence. No migration file is added.
 - Synchronized architecture §11, parent ADR, producer spec/content schema,
   docs index, Control/Runtime/Artifact/database plans, 10 existing Requirement
-  annotations, 3 existing Interface annotations, migration and ownership registry.
+  annotations, migration and ownership registry. Correction from round1 review:
+  BASE24a405b actually modified5 Interface records because the Digest annotations
+  landed on unintended M01/M04 records; the original claim of3 was inaccurate.
+  Round1 restores those two Digest fields and annotates the intended M03/M12
+  fields. Final content scope is exactly3 existing records: M03, M12 and the
+  Control lifecycle command, with no new Interface ID.
   No Requirement IDs, routes, Sprint assignments or Gate/Goal/PI states changed.
 
 ## Fresh local evidence
@@ -88,7 +93,8 @@ schema null/collision behavior, exact bundle selector/slot resolution, lifecycle
 authority and read/issuer races, storage job fencing/repair/delete/hold behavior,
 exact planned0003b roles/functions/grants and populated/empty rollback semantics.
 Confirm schema GREEN/source-absence RED are not live owner acceptance. Prior
-producer I1 acyclic attestation acceptance remains intact. No independent review
-of this new contract package has run yet; arrange a fresh review before any
+producer I1 acyclic attestation acceptance remains intact. The initial independent
+review returned C0/I1/M1 at24a405b; the round1 fix report records the corrections
+and requests a fresh independent rereview before any
 implementation. Real constrained-owner/SeaweedFS positive and negative/race tests,
 producer/issuer and dual-topology recovery/rollback remain NOT_EXERCISED.

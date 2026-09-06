@@ -16,6 +16,12 @@ demonstrates the app/storage provenance gap, not the complete new contract.
 
 ## Additive owner location and blocked producer dependency
 
+Artifact content round1 binds its schema/Digest annotation to exactly M03, M12
+and the Control lifecycle command; no new public interface or M01/M04 content
+authority. Its closed Envelope descriptor Schema now enforces the single PRIMARY
+or sorted archive/POLICY_BUNDLE pair. Owner/DB authorization guards remain intact;
+independent rereview and implementation remain pending, Proposed/BLOCKED.
+
 The [Artifact content owner contract](../superpowers/specs/2026-09-07-artifact-content-owner-contract.md)
 is a Proposed/BLOCKED correction to the independently confirmed content blocker:
 SeaweedFS stores null-preserving policy-content-json-1 bytes, unchanged legacy

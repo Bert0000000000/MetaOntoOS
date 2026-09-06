@@ -142,3 +142,82 @@ def test_schema_null_constant_fixture_has_required_semantics() -> None:
     assert validator.is_valid({"value": None})
     assert not validator.is_valid({})
     assert not validator.is_valid({"value": "unexpected"})
+
+
+def slot_descriptors() -> dict[str, dict]:
+    primary = descriptor(b"null")
+    bundle = {**primary, "content_kind": "POLICY_BUNDLE"}
+    archive = {
+        **primary,
+        "slot": "BUNDLE_ARCHIVE",
+        "content_kind": "POLICY_BUNDLE_ARCHIVE",
+        "encoding_profile": "opaque-bytes-1",
+        "media_type": "application/vnd.opa.bundle",
+    }
+    return {
+        "ordinary": primary,
+        "bundle": bundle,
+        "archive": archive,
+        "wrong-primary": {**primary, "content_kind": "POLICY_BUNDLE_ARCHIVE"},
+        "wrong-archive": {**archive, "content_kind": "POLICY_BUNDLE"},
+    }
+
+
+@pytest.mark.parametrize(
+    ("slots", "expected"),
+    [
+        (["ordinary"], True),
+        (["archive", "bundle"], True),
+        (["archive", "ordinary"], False),
+        (["bundle", "archive"], False),
+        (["bundle"], False),
+        (["archive"], False),
+        (["ordinary", "ordinary"], False),
+        (["archive", "archive", "bundle"], False),
+        (["wrong-primary"], False),
+        (["wrong-archive", "bundle"], False),
+    ],
+    ids=[
+        "single-primary",
+        "sorted-bundle-pair",
+        "archive-with-nonbundle",
+        "unsorted-pair",
+        "bundle-without-archive",
+        "archive-without-primary",
+        "duplicate-primary",
+        "duplicate-archive",
+        "archive-kind-on-primary",
+        "bundle-kind-on-archive",
+    ],
+)
+def test_closed_slot_pairing_and_order(slots: list[str], expected: bool) -> None:
+    values = slot_descriptors()
+    payload = {
+        "content_profile": "artifact-content-reference-1",
+        "contents": [values[s] for s in slots],
+    }
+    validator = Draft202012Validator(
+        {"$defs": SCHEMA["$defs"], "$ref": "#/$defs/EnvelopePayload"}
+    )
+    assert validator.is_valid(payload) is expected
+
+
+def test_content_registry_annotations_bind_exact_interface_ids() -> None:
+    registry = json.loads(
+        (ROOT / "acceptance/release/v1/interface-registry.yaml").read_text(
+            encoding="utf-8"
+        )
+    )
+    interfaces = registry["interfaces"]
+    expected = {
+        "IF-REST-M03-LIFECYCLE",
+        "IF-REST-M12-LIFECYCLE",
+        "IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND",
+    }
+    for key, marker in {
+        "digest_strategy": "ArtifactContentBinding1.0",
+        "compatibility": "ArtifactContentBinding1.0",
+        "contract_test": "artifact_content_owner_contract_checks.py",
+        "e2e": "PostgreSQL/SeaweedFS",
+    }.items():
+        assert {entry["id"] for entry in interfaces if marker in entry[key]} == expected

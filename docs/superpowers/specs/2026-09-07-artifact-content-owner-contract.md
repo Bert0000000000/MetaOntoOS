@@ -15,6 +15,10 @@ of Control Task3B.3b. IF-REST-M03-LIFECYCLE remains the public selector surface;
 IF-REST-M12-LIFECYCLE and IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND consume verified
 content through the producer. There is no new REST/MCP/A2A route, CloudEvent,
 UI or Host Surface. Those consumers receive references/availability only.
+Exactly three existing Interface records carry this content schema/Digest
+annotation: IF-REST-M03-LIFECYCLE, IF-REST-M12-LIFECYCLE and
+IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND. No interface is added; M01/M04 do not
+receive this content-specific annotation. Existing producer annotations remain.
 UPDATE means an append-only successor or lifecycle event, never byte replacement.
 Planned0003b STORY-1.2-01 owns these additions; source0003 remains artifacts owner.
 Source0005 must consume these facts, not create competing content/lifecycle tables.
@@ -59,8 +63,13 @@ For new policy content only, ArtifactEnvelope1.0.payload is
 `{content_profile:"artifact-content-reference-1", contents:[ContentDescriptor1...]}`.
 Each descriptor has exactly `slot,content_kind,encoding_profile,content_bytes_digest,
 content_schema_digest,content_length,media_type`; no null or raw content fields.
-contents is sorted by slot, unique, has exactly one PRIMARY and only POLICY_BUNDLE
-may additionally have exactly one BUNDLE_ARCHIVE. The descriptor and kind are
+contents has a closed schema oneOf: one PRIMARY whose kind is a non-bundle policy
+JSON kind, or exactly [BUNDLE_ARCHIVE, PRIMARY] in ascending ASCII slot order,
+with kinds [POLICY_BUNDLE_ARCHIVE, POLICY_BUNDLE]. A POLICY_BUNDLE requires that
+archive; duplicate slots, reverse order, archive with another PRIMARY kind and
+archive alone all reject. PRIMARY descriptors never carry POLICY_BUNDLE_ARCHIVE;
+BUNDLE_ARCHIVE descriptors carry only that archive kind with opaque-bytes-1.
+These machine constraints supplement the unchanged owner/DB guards. The descriptor and kind are
 owner verified, never authority because of a caller tag. The legacy Envelope
 Digest algorithm and schema remain unchanged; it hashes these nonnull metadata
 pins, not policy JSON. Its existing tenant/run/session/work-item metadata stays.
