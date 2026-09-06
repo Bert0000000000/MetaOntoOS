@@ -11,6 +11,7 @@ import json
 import os
 import re
 import uuid
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -20,7 +21,7 @@ from sqlalchemy.engine import make_url
 
 
 @pytest.fixture(scope="module")
-def admin() -> Engine:
+def admin() -> Iterator[Engine]:
     suffix = os.environ["METAPLATFORM_0003B_RED_SUFFIX"]
     assert re.fullmatch(r"[a-f0-9]{32}", suffix)
     url = make_url(os.environ["METAPLATFORM_0003B_RED_DATABASE_URL"])
