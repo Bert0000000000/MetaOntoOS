@@ -48,6 +48,8 @@ the owner; the corrected Proposed/BLOCKED package awaits fresh independent rerev
 
 - `8391f9f` adds the reviewed pure policy-content validation boundary. It composes the pinned decoder with the null-preserving encoder and rejects non-canonical bytes, duplicate keys, BOM/invalid UTF-8, unsafe values and remote schema references; bundle archives remain opaque bytes with bounded size. Focused validator/reader tests are 73 passed and Kernel is 284 passed; Ruff, strict Mypy and diff checks are clean. It performs no owner, authorization, SQL, SeaweedFS, persistence, issuer or Receipt work; the real Artifact owner and Gate evidence remain `NOT_EXERCISED`, so 3B.3b remains Proposed/BLOCKED.
 
+- `f2dda33` plus fix `0c762c2` adds the reviewed Runtime Artifact content boundary. It requires an injected owner, validates every policy slot with the pinned canonical validator, keeps bundle archives opaque, and enforces `POLICY_BUNDLE.blob_digest == BUNDLE_ARCHIVE.content_bytes_digest`; missing owner and cross-pin mismatches fail closed. The boundary tests are 5 passed and the Orchestrator suite is 97 passed with 99 existing skips; the fix was independently re-reviewed C/I/M 0/0/0. It still does not implement SQL ownership, SeaweedFS, lifecycle persistence, issuer or Receipt behavior, so 3B.3b remains Proposed/BLOCKED.
+
 The policy producer contract's I1 correction separates immutable
 PolicyTestAttestationLink1.0 from PolicyVersion payload, with create-after-Evidence
 and current publication/replay validation. The pure producer prerequisite shapes
