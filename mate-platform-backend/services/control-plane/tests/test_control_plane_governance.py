@@ -1,6 +1,8 @@
 """Governed publication must reject authority amplification before any effect."""
 
+import hmac
 import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
@@ -9,6 +11,7 @@ import sqlalchemy as sa
 from test_control_plane_policy_sources import (
     ControlPlaneError,
     cp,
+    current_assertion,
     pin,
     seed_graph,
 )
@@ -18,8 +21,9 @@ from test_control_plane_policy_sources import (
 from test_control_plane_policy_sources import (
     real_evaluator as real_evaluator,  # noqa: PLC0414
 )
-from test_control_plane_postgres import TENANT_A, _set_runtime_role
+from test_control_plane_postgres import ACTOR_A_ALT, TENANT_A, _set_runtime_role
 from test_control_plane_repository import draft, lifecycle
+from test_control_plane_rls import AUTH_VERIFICATION_KEY, _principal_verifier
 
 
 def _effect_counts(con, kind):
@@ -179,4 +183,108 @@ def test_service_publication_requires_current_same_tenant_system_subject(
         with pytest.raises(ControlPlaneError):
             _governed(con, real_evaluator[0], policy).publish(command, actor)
         assert _effect_counts(con, "service_principals") == before
+        transaction.rollback()
+
+
+def _candidate_delegation_fixture(con, *, through="direct"):
+    storage, owner, actor, target, policy, publisher_assignment, *_ = seed_graph(
+        con, target_kind="role_assignments",
+    )
+
+    def publish(kind, payload):
+        item = draft(kind, payload)
+        storage.create_draft(item, owner)
+        return storage.publish(lifecycle(storage, owner, item.resource, 1), owner)
+
+    permission = publish("permission_definitions", cp.PermissionDefinitionPayload(
+        target_resource_type="dynamic_roles", action="read", scope_kind="tenant", risk="R0",
+    ))
+    ref = pin(permission)
+    expiry = datetime.now(UTC) + timedelta(seconds=50)
+    # Both real actors can publish assignments and explicitly delegate P. Q below
+    # is never held by the candidate, regardless of the initiating actor's rights.
+    for human in (actor.principal_id, ACTOR_A_ALT):
+        publish("role_assignments", cp.RoleAssignmentPayload.model_validate_json(json.dumps({
+            "assignee_target": {"kind": "human", "subject_id": str(human)},
+            "role_refs": publisher_assignment.payload.model_dump(mode="json")["role_refs"],
+            "permission_refs": [ref.model_dump(mode="json")],
+            "delegable_permission_refs": [ref.model_dump(mode="json")],
+            "expires_at": expiry.isoformat(),
+        })))
+    fields = {"permission_refs": [ref.model_dump(mode="json")]}
+    if through != "direct":
+        if through == "package":
+            package = publish("permission_packages", cp.PermissionPackagePayload(permission_refs=(ref,)))
+            base = publish("dynamic_roles", cp.DynamicRolePayload(package_refs=(pin(package),)))
+        else:
+            base = publish("dynamic_roles", cp.DynamicRolePayload(permission_refs=(ref,)))
+        inherited = publish("dynamic_roles", cp.DynamicRolePayload(inherited_role_refs=(pin(base),)))
+        fields = {"role_refs": [pin(inherited).model_dump(mode="json")]}
+    candidate_values = {
+        "assignee_target": {"kind": "human", "subject_id": str(actor.principal_id)},
+        "expires_at": expiry.isoformat(), **fields,
+    }
+    assertion = replace(current_assertion(), tenant_id=TENANT_A, principal_id=ACTOR_A_ALT)
+    assertion = replace(assertion, signature=hmac.digest(
+        AUTH_VERIFICATION_KEY, cp._authentication_assertion_message(assertion), "sha256",
+    ))
+    other_actor = _principal_verifier(con).verify(assertion)
+    return storage, owner, actor, other_actor, target, policy, ref, candidate_values, publish
+
+
+@pytest.mark.parametrize("invalid", ["unheld", "wrong_owner", "stale", "terminal"])
+def test_candidate_assignment_rejects_invalid_delegable_subset_without_poisoning_sources(
+    live_engine, real_evaluator, invalid,
+):
+    with live_engine.connect() as con, con.begin() as transaction:
+        storage, owner, actor, other_actor, target, policy, held, values, publish = _candidate_delegation_fixture(con)
+        if invalid == "wrong_owner":
+            other = publish("permission_packages", cp.PermissionPackagePayload(permission_refs=(held,)))
+        else:
+            other = publish("permission_definitions", cp.PermissionDefinitionPayload(
+                target_resource_type="dynamic_roles", action="archive", scope_kind="tenant", risk="R0",
+            ))
+        unheld = pin(other)
+        other_resource = cp.ResourceRef(resource_type=other.resource_type, resource_id=other.resource_id)
+        if invalid == "stale":
+            storage.revise(cp.RevisionCommand(other_resource, other.version,
+                cp.PermissionDefinitionPayload(target_resource_type="dynamic_roles", action="archive",
+                    scope_kind="tenant", risk="R0", description="new current version"), uuid4().hex), owner)
+            storage.publish(lifecycle(storage, owner, other_resource, other.version + 1), owner)
+        elif invalid == "terminal":
+            storage.retire(lifecycle(storage, owner, other_resource, other.version, action="retire"), owner)
+        candidate = cp.RoleAssignmentPayload.model_validate_json(json.dumps({
+            **values, "delegable_permission_refs": [unheld.model_dump(mode="json")],
+        }))
+        storage.revise(cp.RevisionCommand(target.resource, 1, candidate, uuid4().hex), owner)
+        command = lifecycle(storage, owner, target.resource, 2)
+        repo = _governed(con, real_evaluator[0], policy)
+        before = _effect_counts(con, "role_assignments")
+        with pytest.raises(ControlPlaneError):
+            repo.publish(command, actor)
+        assert _effect_counts(con, "role_assignments") == before
+        # A different valid actor can still publish a real grant in this tenant:
+        # rejection did not admit a source that poisons later delegate questions.
+        valid = draft("role_assignments", cp.RoleAssignmentPayload.model_validate_json(json.dumps({
+            **values, "delegable_permission_refs": [held.model_dump(mode="json")],
+        })))
+        storage.create_draft(valid, owner)
+        result = repo.publish(lifecycle(storage, owner, valid.resource, 1), other_actor)
+        assert result.status == "PUBLISHED"
+        transaction.rollback()
+
+
+@pytest.mark.parametrize("through", ["direct", "inherited", "package"])
+def test_candidate_assignment_accepts_exact_current_delegable_subset(live_engine, real_evaluator, through):
+    with live_engine.connect() as con, con.begin() as transaction:
+        storage, owner, actor, _, target, policy, held, values, _ = _candidate_delegation_fixture(con, through=through)
+        payload = cp.RoleAssignmentPayload.model_validate_json(json.dumps({
+            **values, "delegable_permission_refs": [held.model_dump(mode="json")],
+        }))
+        storage.revise(cp.RevisionCommand(target.resource, 1, payload, uuid4().hex), owner)
+        repo = _governed(con, real_evaluator[0], policy)
+        command = lifecycle(storage, owner, target.resource, 2)
+        published = repo.publish(command, actor)
+        assert published.status == "PUBLISHED"
+        assert repo.publish(command, actor) == published
         transaction.rollback()

@@ -118,4 +118,10 @@ class PublicationGovernance:
                 seen.add(key)
                 row = self._resolve(kind, reference)
                 pending.append(PAYLOAD_MODELS[kind].model_validate_json(json.dumps(row["payload"])))
+        if isinstance(payload, RoleAssignmentPayload):
+            for reference in payload.delegable_permission_refs:
+                self._resolve("permission_definitions", reference)
+                held = permissions.get(reference.resource_id)
+                if held is None or held[0] != reference:
+                    raise ControlPlaneError(403, "POLICY_DENIED")
         return tuple(permissions[key] for key in sorted(permissions, key=str))
