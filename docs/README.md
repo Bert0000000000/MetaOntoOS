@@ -38,6 +38,12 @@ the owner; the corrected Proposed/BLOCKED package awaits fresh independent rerev
 
 - `0ff9b26` plus fix `c282f15` adds the reviewed closed `PolicyActorAssertion1` signed-payload shape in the Runtime repository boundary. It reuses the existing Runtime policy reference/purpose types, enforces the fixed Artifact-owner audience, strict UUID/Digest/counter bounds, UTC deadlines, future expiry capped by authentication expiry, and rejects zero identifiers. Focused tests are 17 passed; the Orchestrator suite is 86 passed with 99 existing skips; Ruff and strict Mypy are clean. The review fix specifically closed non-UTC offsets and nested zero UUIDs. This remains shape validation only: signature/key/transport proof, owner authorization, Artifact reads, persistence, migrations and Gate evidence are `NOT_EXERCISED`; 3B.3b remains Proposed/BLOCKED.
 
+- `a2eace0` adds the reviewed pure `PolicyRunnerProfile1` deployment-profile contract: pinned engine/runner/validator/capability Digests, nonempty entrypoint/version, positive safe integer limits, and fixed `DENY` network / `READ_ONLY` filesystem. Focused tests are 14 passed; Control Plane is 353 passed with 295 existing provider/live skips; Ruff and strict Mypy are clean. No runner, capability loader, FGA/OPA, Artifact, issuer, database, migration or Gate behavior is implemented.
+
+- `aa07d56` adds the reviewed closed `PolicyTestAttestationLink1` value contract with all 43 required fields, cross-reference pin equality, strict Digest/UUID/counter/UTC/deadline validation, and no owner or persistence behavior. Focused tests are 110 passed; Kernel is 261 passed; Ruff and strict Mypy are clean. It does not create links, Evidence, Receipts, SQL or migrations.
+
+- `a1f82ba` adds the reviewed Runtime `link_policy_test_attestation` boundary. It accepts only `{evidence_digest, idempotency_key}`, requires an injected owner adapter, and fails closed with `APPROVAL_OWNER_UNAVAILABLE` when the planned owner is absent. Focused tests are 6 passed; Orchestrator is 92 passed with 99 existing skips; Ruff and strict Mypy are clean. No fake link/Receipt, in-memory authority, SQL, REST or persistence was added.
+
 The policy producer contract's I1 correction separates immutable
 PolicyTestAttestationLink1.0 from PolicyVersion payload, with create-after-Evidence
 and current publication/replay validation. Its schema/RED vectors do not implement
