@@ -142,6 +142,40 @@ def test_pinned_validator_keeps_bundle_archive_opaque() -> None:
     )
 
 
+def test_pinned_validator_rejects_bundle_manifest_archive_digest_mismatch() -> None:
+    from mate_tech_orchestrator.runtime.artifact_content import (
+        PinnedPolicyContentValidator1,
+    )
+
+    raw = b"not-json\x00archive"
+    material = _material(raw, kind="POLICY_BUNDLE_ARCHIVE", profile="opaque-bytes-1")
+    primary = material.contents[1]
+    document = {
+        "schema_version": "1.0",
+        "kind": "POLICY_BUNDLE",
+        "tenant_id": str(U),
+        "media_type": "application/vnd.opa.bundle",
+        "blob_digest": DIGEST,
+        "manifest_revision": DIGEST,
+        "entrypoint": "example/allow",
+        "document_digest": DIGEST,
+        "input_schema_digest": DIGEST,
+    }
+    bad_manifest = canonical_policy_content_bytes(document)
+    bad_primary = StoredPolicyContent1(
+        primary.descriptor,
+        bad_manifest,
+        primary.schema_bytes,
+        primary.media_type,
+    )
+    bad_material = OwnerArtifactMaterial1(
+        material.envelope,
+        (material.contents[0], bad_primary),
+    )
+    with pytest.raises(PolicyContentError, match="policy content rejected") as caught:
+        asyncio.run(PinnedPolicyContentValidator1().validate(bad_material))
+    assert caught.value.code == "BUNDLE_ARCHIVE_PIN_MISMATCH"
+
 def test_read_boundary_fails_closed_without_real_owner() -> None:
     from mate_tech_orchestrator.runtime.artifact_content import (
         ArtifactContentOwnerUnavailable,
