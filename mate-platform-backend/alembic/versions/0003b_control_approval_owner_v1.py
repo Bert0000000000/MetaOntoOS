@@ -346,7 +346,8 @@ def _create_content_tables() -> None:
           created_at timestamptz NOT NULL DEFAULT timezone('utc', now()), updated_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
           PRIMARY KEY (tenant_id, job_id), UNIQUE (tenant_id, idempotency_key),
           FOREIGN KEY (tenant_id, binding_digest) REFERENCES public.artifact_content_bindings(tenant_id, artifact_digest) ON DELETE RESTRICT,
-          CHECK ((operation IN ('STAGE','DELETE_ORPHAN') AND binding_digest IS NULL) OR (operation IN ('REPAIR','DELETE') AND binding_digest IS NOT NULL))
+          CHECK ((operation IN ('STAGE','DELETE_ORPHAN') AND binding_digest IS NULL) OR (operation IN ('REPAIR','DELETE') AND binding_digest IS NOT NULL)),
+          CHECK (expires_at > created_at)
         );
         """
     )
@@ -575,22 +576,12 @@ def _create_guards_and_functions() -> None:
         ALTER FUNCTION public.runtime_claim_artifact_storage_job(uuid,bigint) OWNER TO metaplatform_artifact_content_owner;
         CREATE FUNCTION public.runtime_complete_artifact_storage_job(job_id uuid, worker_epoch bigint, observation jsonb) RETURNS jsonb
         LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public SET row_security=on AS $$
-        DECLARE result jsonb;
         BEGIN
           IF NOT pg_has_role(session_user, 'metaplatform_artifact_storage_worker', 'member') OR job_id IS NULL OR worker_epoch < 0
              OR jsonb_typeof(observation) IS DISTINCT FROM 'object' OR NOT (observation ? 'storage_generation') THEN
             RAISE EXCEPTION 'authenticated storage observation required';
           END IF;
-          UPDATE public.artifact_content_storage_jobs j
-             SET state='VERIFIED', storage_generation=observation->>'storage_generation', storage_etag=observation->>'storage_etag',
-                 updated_at=timezone('utc',now()), version=j.version + 1
-           WHERE j.job_id=runtime_complete_artifact_storage_job.job_id AND j.worker_lease_epoch=worker_epoch
-             AND j.state='CLAIMED' AND j.expires_at>timezone('utc',now())
-             AND observation->>'content_bytes_digest'=j.content_bytes_digest
-             AND (observation->>'content_length')::bigint=j.content_length
-          RETURNING to_jsonb(j) INTO result;
-          IF result IS NULL THEN RAISE EXCEPTION 'STORAGE_JOB_OBSERVATION_CONFLICT'; END IF;
-          RETURN result;
+          RAISE EXCEPTION 'STORAGE_PROVIDER_NOT_WIRED';
         END $$;
         ALTER FUNCTION public.runtime_complete_artifact_storage_job(uuid,bigint,jsonb) OWNER TO metaplatform_artifact_content_owner;
         CREATE FUNCTION public.runtime_issue_policy_evidence(evidence_payload jsonb) RETURNS jsonb
