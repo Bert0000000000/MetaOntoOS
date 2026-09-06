@@ -18,7 +18,7 @@ Artifact content contract round1 fixes the exact M03/M12/Control command Interfa
 annotations and closed ordered bundle-slot Schema. Schema checks do not implement
 the owner; the corrected Proposed/BLOCKED package awaits fresh independent rereview.
 
-- [Artifact content owner prerequisite](superpowers/specs/2026-09-07-artifact-content-owner-contract.md) — Proposed / BLOCKED docs/schema/RED correction: PostgreSQL bindings and lifecycle, SeaweedFS exact policy bytes, null-preserving encoding and unchanged legacy Envelope descriptors; exact planned0003b owner/grants/rollback. Independent review and implementation acceptance remain pending.
+- [Artifact content owner prerequisite](superpowers/specs/2026-09-07-artifact-content-owner-contract.md) — Proposed / BLOCKED docs/schema/RED correction: PostgreSQL bindings and lifecycle, SeaweedFS exact policy bytes, null-preserving encoding and unchanged legacy Envelope descriptors; exact planned0003b owner/grants/rollback. Independent review is complete; implementation acceptance remains pending because the legacy Envelope path still fails the five null-preserving owner RED cases.
 
 - The bounded owner prerequisites now have two reviewed increments: `31b45c9` adds the fenced `mate_clients.seaweedfs` client boundary (43 focused tests, no provider or Gate claim), and `67df86d` adds STORY-6.2-01 SeaweedFS/Artifact Object API admission profiles (36 Helm/schema checks, immutable `NOT_IN_RUNTIME` ConfigMaps only). Real SeaweedFS/Object API workloads, Artifact lifecycle authority, recovery/rollback, and production `object-storage` Gate evidence remain `NOT_EXERCISED`; these increments do not close 3B.3b.
 
@@ -46,10 +46,12 @@ the owner; the corrected Proposed/BLOCKED package awaits fresh independent rerev
 
 The policy producer contract's I1 correction separates immutable
 PolicyTestAttestationLink1.0 from PolicyVersion payload, with create-after-Evidence
-and current publication/replay validation. Its schema/RED vectors do not implement
-the owner; scoped independent rereview is pending and the package stays BLOCKED.
+and current publication/replay validation. The pure producer prerequisite shapes
+and fail-closed owner boundary are now implemented and independently reviewed;
+real Artifact reading, pinned evaluation/issuer, persistence and publication
+owner behavior remain blocked, so the package stays Proposed/BLOCKED.
 
-- [Policy producer prerequisite contract](superpowers/specs/2026-09-07-control-policy-producer-contract.md) — Proposed / BLOCKED reader, signed actor expiry, governed PolicyVersion2.0 test profile and simulation, independent pinned provider/runner/issuer, and fail-closed 0003b rollback contract. Docs/RED only; no new producer or migration source, no Feature/Gate promotion.
+- [Policy producer prerequisite contract](superpowers/specs/2026-09-07-control-policy-producer-contract.md) — Proposed / BLOCKED reader, signed actor expiry, governed PolicyVersion2.0 test profile and simulation, independent pinned provider/runner/issuer, and fail-closed 0003b rollback contract. The reviewed pure shapes are implemented at `7a45e10`, `60b3669`, `0ff9b26`/`c282f15`, `a2eace0`, `aa07d56` and `a1f82ba`; real owner/issuer/provider execution and migration remain unimplemented, with no Feature/Gate promotion.
 
 - [Control approval owner seam proposal](adr/2026-09-06-control-approval-owner-seam.md) — proposed Request/Vote/Evidence/Approval2.0 and same-transaction database-effect Receipt contract for Task3B.3b. The bounded canonical compatibility dependency introduces explicit control-seam-json-1, lossless binding string transport and additive 0003a pure SQL adapters while preserving 0003/legacy Digest bytes; its local PostgreSQL compatibility checks do not implement the owner. Full Runtime context, R0 prohibition, restricted locks, owner-finalization expiry and structural commit constraints still apply. Fresh PostgreSQL probes still reproduce all34 provenance RED cases; provider-output probes also lack risk/reviewer/POLICY_TEST facts. Planned 0003b follows 0003a and owns the future seam increment; no 0003b source exists. Authorized Artifact reading and fail-closed additive downgrade remain blocked owner contracts. Review and full implementation remain pending. No Feature or Gate completion is claimed.
 
