@@ -186,6 +186,100 @@ class PolicyVersionPayload(ControlPlanePayload):
     predecessor_ref: VersionedReference | None = None
 
 
+PolicyContractUuid = Annotated[
+    str, Field(pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+]
+PolicyContractVersion = Annotated[int, Field(ge=1, le=9007199254740991)]
+PolicyContractText = Annotated[str, Field(min_length=1)]
+
+
+class PolicyContractReference1(BaseModel):
+    """Wire reference with the policy-content schema's exact scalar bounds."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    resource_id: PolicyContractUuid
+    version: PolicyContractVersion
+    digest: Digest
+
+
+class PolicyArtifactSelector1(BaseModel):
+    """Closed selector for one owner-bound policy content artifact."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    tenant_id: PolicyContractUuid
+    artifact_digest: Digest
+    artifact_schema_version: PolicyContractText
+    content_kind: Literal[
+        "POLICY_DOCUMENT",
+        "POLICY_INPUT_SCHEMA",
+        "POLICY_BUNDLE",
+        "POLICY_TEST_SET",
+        "POLICY_SIMULATION_INPUTS",
+        "POLICY_CASE_INPUT",
+        "POLICY_CASE_EXPECTED",
+        "POLICY_SIMULATION_RESULT",
+        "POLICY_RUN_RESULT",
+    ]
+    content_bytes_digest: Digest
+    content_schema_digest: Digest
+
+
+class PolicyTestProfile1(BaseModel):
+    """Exact test/simulation corpus selected for one policy candidate."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    candidate_document: PolicyArtifactSelector1
+    input_schema: PolicyArtifactSelector1
+    candidate_bundle: PolicyArtifactSelector1
+    approved_test_set: PolicyArtifactSelector1
+    simulation_inputs: PolicyArtifactSelector1
+    selection_policy_ref: PolicyContractReference1
+    evaluation_policy_ref: PolicyContractReference1
+    runner_profile_digest: Digest
+    predecessor_profile_digest: Digest | None
+    digest: Digest
+
+    @model_validator(mode="after")
+    def same_tenant_selectors(self) -> Self:
+        tenant_ids = {
+            selector.tenant_id
+            for selector in (
+                self.candidate_document,
+                self.input_schema,
+                self.candidate_bundle,
+                self.approved_test_set,
+                self.simulation_inputs,
+            )
+        }
+        if len(tenant_ids) != 1:
+            raise ValueError("policy profile selectors must share one tenant")
+        return self
+
+
+class PolicyVersionPayload2(BaseModel):
+    """Version-2 policy payload with a separate test profile."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    schema_version: Literal["2.0"]
+    display_name: str | None
+    document_digest: Digest
+    entrypoint: Annotated[str, Field(pattern=r"^[a-zA-Z0-9_]+(?:/[a-zA-Z0-9_]+)*$")]
+    input_schema_ref: PolicyContractReference1 | None
+    test_evidence_refs: tuple[PolicyContractReference1, ...]
+    predecessor_ref: PolicyContractReference1 | None
+    test_profile: PolicyTestProfile1
+
+    @model_validator(mode="after")
+    def unique_evidence_refs(self) -> Self:
+        identities = tuple(
+            (item.resource_id, item.version, item.digest)
+            for item in self.test_evidence_refs
+        )
+        if len(identities) != len(set(identities)):
+            raise ValueError("duplicate policy evidence reference")
+        return self
+
+
 class HumanAssignmentTarget(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
     kind: Literal["human"]

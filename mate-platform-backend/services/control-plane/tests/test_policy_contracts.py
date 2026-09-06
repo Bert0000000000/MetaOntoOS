@@ -12,7 +12,7 @@ from pydantic import ValidationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from mate_control_plane.services.policy_contracts import (  # noqa: I001
+from mate_control_plane.domain.payloads import (  # noqa: I001
     PolicyArtifactSelector1,
     PolicyTestProfile1,
     PolicyVersionPayload2,
@@ -105,6 +105,25 @@ def test_version_rejects_duplicate_reference_and_wrong_wire_types() -> None:
     payload["test_evidence_refs"] = [reference(), reference()]
     with pytest.raises(ValidationError):
         PolicyVersionPayload2.model_validate(payload)
+
+
+def test_wire_reference_and_selector_use_exact_schema_scalar_bounds() -> None:
+    payload = version_payload()
+    payload["test_profile"] = {
+        **profile_payload(),
+        "candidate_document": {
+            **selector(),
+            "tenant_id": "{00000000-0000-0000-0000-000000000001}",
+        },
+    }
+    with pytest.raises(ValidationError):
+        PolicyVersionPayload2.model_validate_json(json.dumps(payload))
+    payload = version_payload()
+    payload["test_evidence_refs"] = [
+        {**reference(), "version": 9007199254740992}
+    ]
+    with pytest.raises(ValidationError):
+        PolicyVersionPayload2.model_validate_json(json.dumps(payload))
     payload = version_payload()
     payload["schema_version"] = 2
     with pytest.raises(ValidationError):
