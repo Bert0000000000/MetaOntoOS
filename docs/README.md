@@ -28,6 +28,8 @@ the owner; the corrected Proposed/BLOCKED package awaits fresh independent rerev
 
 - `a40d914` adds the reviewed Runtime/Artifact authorized-reader boundary (63 focused reader tests; 127 with metadata codec). It requires injected verified owner context and content validation, performs exact selector/pin checks and a final owner fence, and never supplies a default authority. Real signature verification, database owner/lifecycle, SeaweedFS, schema/archive validation, recovery and E2E remain `NOT_EXERCISED`.
 
+- `36ee7e7` plus fix `e4eb6d6` adds the reviewed pure `policy-content-json-1` decoder. It validates the nine closed policy document kinds against the repository-pinned schema, preserves explicit nulls, rejects duplicate keys/BOM/invalid UTF-8/surrogates/non-finite or unsafe integers/trailing bytes, and enforces 8 MiB/64-level limits; focused tests are 28 passed and the kernel suite is 151 passed, with Ruff and strict Mypy clean. The codec deliberately does not claim RFC8785/JCS and does not implement Artifact owner, authorization, storage, DB/migration, digest binding, REST or Gate evidence; those remain `NOT_EXERCISED` and 3B.3b remains Proposed/BLOCKED.
+
 The policy producer contract's I1 correction separates immutable
 PolicyTestAttestationLink1.0 from PolicyVersion payload, with create-after-Evidence
 and current publication/replay validation. Its schema/RED vectors do not implement
