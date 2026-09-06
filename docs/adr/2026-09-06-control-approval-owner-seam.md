@@ -11,8 +11,58 @@ This proposal refines the accepted Task 3B.3b composition ruling. It does not
 enable protected APIs, rewrite existing migration sources, or declare the owner implemented.
 The new producer is a dependency of the existing governed lifecycle, not a new
 approval authority in Control Plane. Resolve review findings here before editing
-source revisions 0002/0003. The current 34-case disposable PostgreSQL RED probe
+the additive owner revision. The current 34-case disposable PostgreSQL RED probe
 demonstrates the app/storage provenance gap, not the complete new contract.
+
+## Additive owner location and blocked producer dependency
+
+On 2026-09-07 the controller selected planned
+`0003b_control_approval_owner_v1`, down_revision
+`0003a_control_seam_canonical_v1`, owner STORY-1.2-01 with Runtime/Artifact and
+Control Plane DRIs. The chain is 0003 -> 0003a -> planned 0003b -> planned 0004;
+all later revision IDs remain unchanged. No 0003b source exists at this
+checkpoint. The existing 0002/0003/0003a sources and legacy kernel bytes remain
+unchanged. 0003a retains only its seven pure helpers. All proposed seam tables,
+new columns on CP/Runtime tables, owner functions, grants, trigger extensions,
+cross-owner FKs and commit constraints in this ADR belong to additive 0003b.
+References below to source0002/source0003 identify their existing domain owners
+and integration targets; they no longer instruct editing those source files.
+This supersedes the earlier source-amendment implementation location, without
+moving Approval, consumption, Receipt or CP domain authority.
+
+Implementation is blocked on a concrete independent policy producer seam:
+
+- `services/authorization.py` currently produces only current-source/model/bundle
+  authorization bindings. Real pinned FGA/OPA evaluation supplies no server-owned
+  `risk`, `risk_basis_digest`, `reviewer_rule` or `policy_test` result. Its ordinary
+  allow cannot be issued as the Evidence specified below.
+- The policy-test content loader previously described as an existing authorized
+  Artifact read contract does not exist in the inspected Runtime owner.
+  `ArtifactCoreRepository.put_artifact` persists Run-bound payloads; it exposes no
+  authorized read-by-Digest loader. The attestor explicitly has no direct
+  `artifacts` content SELECT grant. No caller-supplied content or administrative
+  SELECT substitutes for the missing owner path.
+- The bounded producer must first define and implement the authorized Artifact
+  selector/read interface, exact candidate/schema/bundle/test-set/simulation
+  payload schemas, current-policy-authorized nonempty test-set selection and an
+  isolated pinned OPA runner. Then its actual results and risk/reviewer evaluation
+  can be persisted by the independent evidence issuer. Public test flags,
+  ordinary Artifacts and caller risk/allow are insufficient.
+
+The fresh provider-output RED probe demonstrates missing inputs to that producer;
+it does not execute an absent POLICY_TEST runner or prove a candidate failed its
+tests. Full Evidence issuance and the owner transaction matrix remain unexercised.
+
+Additive downgrade must remain fail closed. Removing 0003b producers must never
+restore source0002's generic app INSERT authority or route new variants through
+legacy 0003 handlers. A signed downgrade must stop consumers, refuse destructive
+removal of committed seam facts, and preserve app denial until a reviewed
+compatible owner is installed. Exact ownership/lifetime of the retained denial
+guard and grants, restoration of legacy function definitions, and replay with
+existing facts must be resolved with real PostgreSQL tests before writing 0003b.
+The former source0003-to-source0002 destructive test downgrade prescription
+does not define an executable 0003b rollback. No empty migration, grants-only
+intermediate release or claimed rollback success is supplied by this checkpoint.
 
 ## Requirement and consumer boundary
 
@@ -73,7 +123,7 @@ The existing ActionPlan parameters are exactly
 `{"operation":"control-plane-governed","canonical_profile":"control-seam-json-1","binding_json":<canonical public binding JSON string>}`.
 `parameter_digest` is still the ActionPlan1.0 action-parameters Digest. A payload
 tag does not opt into a SQL authority variant: only a persisted request issued
-by the owner against this exact ActionPlan can produce Approval2.0. Source0003
+by the owner against this exact ActionPlan can produce Approval2.0. Additive0003b
 validates the binding, ActionPlan and current Run dependencies. Every CP mutation,
 including preauthorized R1, requires this binding, current Run/Lease/epoch,
 idempotency key and both human/employee subjects. R1 requires no new human
@@ -254,8 +304,9 @@ These pure invoker helpers have PUBLIC EXECUTE revoked and grant no authority.
 They are installed by the additive revision `0003a_control_seam_canonical_v1`,
 down_revision `0003_runtime_employee_artifact_core_v1`, owner STORY-1.2-01 with
 Runtime/Artifact DRI. The controller selected this explicit intermediate ID
-because `0004_order_insight_action_v1` is already assigned: the registry inserts
-0003a and changes only that planned 0004 predecessor; all later IDs stay intact.
+because `0004_order_insight_action_v1` is already assigned. The compatibility
+checkpoint inserted 0003a; the later planned owner decision above now places
+0003b between 0003a and 0004. All later IDs stay intact.
 This supersedes the earlier source-amendment proposal **for these seven pure
 helpers only**. Source0003 and its downgrade remain byte-identical. Downgrade
 0003a drops only its helpers in reverse dependency order; consumers must stop
@@ -274,7 +325,7 @@ Feature Done or Gate result is implied.
 
 ## SQL owners, roles and restricted function contract
 
-Source0003 owns new append-only `policy_evaluation_evidence`,
+Additive0003b installs new append-only `policy_evaluation_evidence`,
 `approval_requests`, `approval_votes`, `approval_revocations`. They use existing
 Runtime common UUID/tenant/natural-key/idempotency/audit/outbox columns and exact
 typed schema fields above, plus `digest=fact_digest` and JSONB `payload` whose
@@ -291,7 +342,7 @@ Evidence may reference a request except in request-creation purpose; no circular
 request-creation Digest is permitted. Append guards deny UPDATE/DELETE, including
 the owner functions; mutable request/usage replicas are prohibited.
 
-Source0003 extends `approval_records` with `contract_version` (default1.0),
+Additive0003b extends existing `approval_records` with `contract_version` (default1.0),
 nullable request/binding/policy-evidence Digests, reviewer UUID array and vote
 Digest array. Version1 requires nonnull approved_by, null new fields, and all
 existing same-human triggers. Version2 requires null approved_by, every new
@@ -301,7 +352,7 @@ reserve_execution and ordinary completion explicitly require version1; they
 cannot choose version2 from parameters. Existing reads parse by stored version,
 never by caller payload tags. No old Digest or fact is rewritten.
 
-Source0003 extends `side_effect_ledger` with `execution_kind` default
+Additive0003b extends existing `side_effect_ledger` with `execution_kind` default
 EXTERNAL_EXECUTOR and nullable `control_binding_digest`,
 `decision_evidence_digest`, `control_effect_digest`, `control_effect_payload`,
 `control_transaction_id xid8`, `authority_deadline timestamptz`,
@@ -321,7 +372,7 @@ Unique `(tenant_id,approval_digest)` is a partial unique index for
 CONTROL_DATABASE with nonnull approval_digest (allowed_uses is exactly1), in addition to existing
 ledger idempotency. No CONTROL_DATABASE reservation can survive its transaction.
 
-Source0002 extends all 31 resource version tables and `control_plane_outbox`
+Additive0003b extends all 31 existing CP resource version tables and `control_plane_outbox`
 with nullable `decision_evidence_digest`, `control_binding_digest`,
 `control_reservation_id`. Nulls exist only for immutable historical rows and
 explicit privileged storage writes. Every app mutation at R1/R2/R3 requires all
@@ -329,8 +380,8 @@ three fields and exact current Runtime execution context; only the requirement
 for a human Approval differs. R0/R4 are rejected before reservation/append. The
 audit/outbox trigger copies exact table/id/version/Digest/command/evidence/
 binding/reservation refs into foundation payloads and CP outbox references.
-Source0002 owns these columns and CP append/fence semantics; source0003 installs
-their cross-owner FKs, validation hooks and commit constraints.
+The CP domain owner retains append/fence semantics. Additive0003b owns the new
+columns, cross-owner FKs, validation hooks and commit constraints.
 
 All roles below are NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT
 NOREPLICATION NOBYPASSRLS. Deployment provisions them; migrations check attributes
@@ -372,8 +423,9 @@ source0002 `RESOURCE_TABLES`, `control_plane_outbox`, `platform_tenants`,
 The database executor additionally reads `side_effect_ledger`,
 `execution_receipts`, `audit_events`, `outbox_events`. The attestor has no reads
 of raw Artifact contents, arbitrary business tables, secrets, or executor
-credentials; its policy-test content loader is the existing authorized Artifact
-read contract, with exact declared non-secret input Digests.
+credentials; its policy-test content loader requires the missing authorized
+Artifact read contract identified above, with exact declared non-secret input
+Digests. That owner interface is a prerequisite, not an existing capability.
 App reads of the four new request/vote/revocation/evidence tables are provided by
 RLS-preserving owner query projections; app gets no direct table SELECT or write.
 
@@ -447,7 +499,7 @@ remain unimplemented. The existing ordinary executor grants stay unchanged.
 PostgreSQL row-locking SELECT requires UPDATE privilege on at least one column,
 including FOR SHARE. Granting only SELECT cannot execute the prescribed fence.
 ([PostgreSQL16 SELECT privileges](https://www.postgresql.org/docs/16/sql-select.html))
-Source0002 retains the accepted `control_plane_lock_policy_sources()` signature
+Additive0003b retains the accepted source0002 `control_plane_lock_policy_sources()` signature
 and tenant -> subjects FOR SHARE -> three watermarks FOR UPDATE order. Its
 explicit definer becomes `metaplatform_control_fence_owner`, with
 `SELECT ON platform_subjects, policy_watermarks`,
@@ -461,7 +513,7 @@ EXECUTE is granted to the existing CP app and to
 There is no direct helper grant to the attestor: its evidence-issuance function
 executes as the approval owner and calls this helper before persisting evidence.
 
-Source0003 adds `runtime_lock_control_authority_rows(evidence_digest text,
+Additive0003b adds `runtime_lock_control_authority_rows(evidence_digest text,
 request_digest text, approval_digest text, reservation_id uuid) RETURNS jsonb`,
 also SECURITY DEFINER owned by the fence owner, safe search_path and row_security
 on, PUBLIC revoked, EXECUTE only for approval owner/database executor. Selectors
@@ -478,7 +530,7 @@ selectors. Neither helper grants authority merely because a row exists. Their
 callers must take the foundation fence and CP operation/resource/request/use
 advisory locks first; the helper never reacquires foundation locks afterward.
 
-The fence owner's exact source0003 grants are SELECT plus UPDATE(id) on
+The fence owner's exact additive0003b grants are SELECT plus UPDATE(id) on
 `business_sessions`, `employee_assignments`, `employee_policy_bindings`,
 `employee_runs`, `host_sessions`, `execution_leases`, `approval_requests`,
 `approval_records`, `approval_votes`, `approval_revocations`, `side_effect_ledger`;
@@ -494,7 +546,7 @@ apps/attestor/mutation owners receive helper EXECUTE, not those column privilege
 Existing key immutability/FK/append guards remain enforced; no helper can disable
 triggers. FORCE RLS and explicit tenant predicates apply to every selected row.
 
-Source0003 additionally provides
+Additive0003b additionally provides
 `runtime_control_approval_consumption(request_digest text) RETURNS jsonb`,
 fence-owner SECURITY DEFINER with the same safe settings, PUBLIC revoked,
 EXECUTE only for approval owner/database executor. It uses the SELECT grants
@@ -515,13 +567,14 @@ selectors fail; no SET ROLE reaches the fence owner; same-request consumed-state
 revocation sees the authoritative ledger; immutable keys and tenant RLS remain
 enforced. No positive test may run these calls under a superuser substitute.
 
-Source0003 downgrade revokes/drops its three helper EXECUTE grants/functions
-before removing their referenced Runtime tables and releases only its own
-column/read grants to the fence owner. Source0002's foundation helper and its
-existing CP-app EXECUTE remain; they cannot issue missing Evidence or execute a
-mutation. Source0002 downgrade removes that helper and its foundation read/key
-column grants. Neither downgrade grants app membership or foundation UPDATE;
-the deployment-owned NOLOGIN role itself is not dropped or repurposed.
+The planned 0003b downgrade must release only its own Runtime helper grants and
+restore the previous legacy function definitions without restoring unsafe app
+mutation authority. Existing source0002 foundation-helper ownership and original
+grants must be explicitly reconciled with any retained denial guard. The exact
+guard lifetime is the open downgrade prerequisite above, not an implemented
+rollback. No downgrade may grant app membership, broad foundation UPDATE or
+repurpose the deployment-owned NOLOGIN roles. Legacy source0002/source0003
+downgrade source files remain unchanged.
 
 Exact proposed SQL signatures, all returning the immutable JSONB owner result:
 
@@ -546,7 +599,7 @@ Exact proposed SQL signatures, all returning the immutable JSONB owner result:
   The persisted decision requires null approval_digest for R1 and matching
   Approval2.0 for R2/R3; all require the same complete Runtime binding. R0/R4 deny.
 - `control_plane_write_attested_operation(operation_evidence_digest text,
-  command jsonb, idempotency_key text)`: database-executor definer, source0002;
+  command jsonb, idempotency_key text)`: database-executor definer, additive0003b (CP owner);
   EXECUTE CP app only for server-derived R1. It rejects R0/R2/R3/R4 and delegates
   to `runtime_execute_control_operation` with null approval_digest. It requires
   nonnull employee/Run/Lease/epoch/ActionPlan/binding and uses the same reservation,
@@ -554,15 +607,15 @@ Exact proposed SQL signatures, all returning the immutable JSONB owner result:
   approval/effect claims; missing source0003 producer fails closed.
 - `control_plane_append_governed_version(command jsonb,
   decision_evidence_digest text, control_reservation_id uuid)`: database-executor
-  definer, source0002; no app/PUBLIC EXECUTE; called only by the fixed owner
+  definer, additive0003b (CP owner); no app/PUBLIC EXECUTE; called only by the fixed owner
   entrypoints, with SQL-recomputed CAS/impact/body/effect validation.
 - `runtime_finalize_control_effect(reservation_id uuid)`: database-executor
-  definer, source0003; no app/PUBLIC EXECUTE; derives effect and emits Receipt.
+  definer, additive0003b (Runtime owner); no app/PUBLIC EXECUTE; derives effect and emits Receipt.
 - `runtime_validate_control_decision(evidence_digest text, command jsonb,
   reservation_id uuid)`: database-executor definer, source0003; no app/PUBLIC
-  EXECUTE, called by source0002 writer. It returns the exact independently
+  EXECUTE, called by the CP writer. It returns the exact independently
   issued current decision projection after all locked rechecks, never a
-  caller-supplied allow. Source0002 resolves this fixed qualified signature
+  caller-supplied allow. The CP writer resolves this fixed qualified signature
   before calling it and raises SQLSTATE 55000 if absent.
 
 Every internal append entry validates a persisted exact reservation and current
@@ -640,7 +693,7 @@ all later function-return or transaction-commit work finishes before expiry.
 
 Constraint triggers `runtime_control_effect_commit_guard` on ledger and Receipt
 and `{table}_control_effect_commit_guard` on all 31 CP tables are DEFERRABLE
-INITIALLY DEFERRED, source0003-owned. They re-read current rows (not an earlier
+INITIALLY DEFERRED, additive0003b-owned. They re-read current rows (not an earlier
 trigger NEW image), require exactly one bound CP version/audit/outbox/terminal
 ledger/Receipt for each reservation, compare every effect field and canonical
 Digest, enforce the same transaction ID, expected deltas and the owner-produced
@@ -673,14 +726,14 @@ rebind an old Approval to a new effect. Changed actor/body/key bindings conflict
 Revocation and consumption use the same request/use locks: one winner, no double
 consume; revocation after committed execution cannot erase the Receipt.
 
-Source0002-only installs app INSERT revocation and writer guards that reject when
-the exact source0003 validator is absent. That fail-closed migration state is
-not a delivered always-deny feature. Storage fixtures explicitly enter the
-storage role with task-owned admin credentials and preserve FORCE RLS. Source0003
-downgrade first removes app EXECUTE entrypoints, cross-owner triggers/FKs, then
-its owned tables/functions; source0002 guards remain and never restore app raw
-INSERT. Existing source-only downgrade remains destructive only in disposable
-tests; no live migration is authorized. Upgrade/down/replay through 0001/0002/0003
+The unchanged source0002-only state still has the recorded app INSERT provenance
+gap. Planned 0003b must revoke that authority and install the attested writer;
+its downgrade must preserve denial when the producer is absent, under the
+unresolved retained-guard contract above. No source0002-only failure closure is
+claimed from this additive plan. Storage fixtures will explicitly enter the
+storage role with task-owned admin credentials and preserve FORCE RLS.
+Destructive source-only downgrade remains confined to disposable tests; no live
+migration is authorized. Upgrade/down/replay through 0001/0002/0003/0003a/0003b
 must preserve one head and legacy data compatibility. Reapplying changed source
 to an already deployed Digest is prohibited. Deployment role/login secret
 references and implementation pins come from signed release configuration;

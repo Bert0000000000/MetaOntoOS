@@ -15,11 +15,15 @@
 Task3B.3b canonical compatibility uses the [seam ADR's explicit profile decision](../../adr/2026-09-06-control-approval-owner-seam.md#canonical-compatibility-decision-bounded-source-adapter-pending-review),
 REQ-M03 approval/evidence and the existing M01/M12/M13 lifecycle consumers.
 `0003a_control_seam_canonical_v1` is the additive pure-helper dependency between
-0003 and the already allocated planned 0004; 0003 source and legacy Digests stay
+0003 and planned owner revision `0003b_control_approval_owner_v1`, which precedes
+the already allocated planned 0004; 0003 source and legacy Digests stay
 unchanged. Python/SQL content, required-wire-field, ActionPlan transport and
 Receipt1.0 vectors live in `test_control_seam_canonical.py`. Upgrade/down/replay
 checks are local compatibility evidence only; complete Approval/Evidence/Receipt
 producers and protected lifecycle integration remain Task3B.3b pending work.
+The owner revision remains source-free: its independent risk/reviewer/POLICY_TEST
+producer, authorized Artifact content loader and fail-closed downgrade contract
+are blocked dependencies recorded in the same ADR. No empty migration is allowed.
 
 - `HumanUser` identity facts originate from Supabase Auth in connected deployments; Keycloak is a trust broker/runtime-token issuer, not a second user authority.
 - Every REST route, MCP tool/resource, CloudEvent, UI route and host projection listed below is a release Requirement; it must have schema, authorization, audit, contract test, E2E and rollback evidence.

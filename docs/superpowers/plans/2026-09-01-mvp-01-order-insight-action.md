@@ -26,7 +26,7 @@
 
 - `mate-platform-backend/packages/mate-kernel/src/mate_kernel/employee/contracts.py`: Employee/Session/Run/Lease 的稳定 Pydantic 契约。
 - `mate-platform-backend/packages/mate-kernel/src/mate_kernel/artifact/contracts.py`: 四类不可变 Artifact 契约和 Digest 计算。
-- `mate-platform-backend/alembic/versions/0004_order_insight_action_v1.py`: 订单、订单证据、行动请求和订单副作用事实的唯一生产迁移，down_revision 为 `0003a_control_seam_canonical_v1`；Runtime/Artifact 领域权威仍由 0003 提供，0003a 仅提供纯兼容 helper。
+- `mate-platform-backend/alembic/versions/0004_order_insight_action_v1.py`: 订单、订单证据、行动请求和订单副作用事实的唯一生产迁移，down_revision 为 `0003b_control_approval_owner_v1`；Runtime/Artifact 领域权威仍由 0003 提供，0003a 仅提供纯兼容 helper。
 - `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/runtime/repository.py`: CAS、Lease 和副作用台账。
 - `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/order_review/artifacts.py`: EvidenceBundle 到权威对象链的映射。
 - `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/tools/employee_runtime.py`: `employee.bootstrap`、`employee.resume`、订单查询和确认元工具。
@@ -144,11 +144,11 @@ Expected: FAIL because the greenfield order repository and revision do not exist
 
 - [ ] **Step 3: Implement upgrade and downgrade with constraints**
 
-The migration references immutable EmployeeVersion, Assignment, Run and Artifact Digests from revision 0003 and creates only the order-owned tables. Its immediate predecessor is the additive pure-helper revision 0003a; it must not create a sibling head from 0003. Add tenant RLS, source-system provenance, unique `(tenant_id, source_system, source_order_id, source_version)` snapshots and unique `(tenant_id, run_id, idempotency_key)` action effects. Business order data remains in its source system or governed federation; the platform stores only the approved snapshot/evidence/effect facts needed for the Run. Bounded downgrade targets 0003a, removing only revision 0004 objects and leaving shared Runtime/Artifact facts and canonical helpers intact.
+The migration references immutable EmployeeVersion, Assignment, Run and Artifact Digests from revision 0003 and creates only the order-owned tables. Its immediate predecessor is planned additive owner revision 0003b (which follows pure-helper revision 0003a); it must not create a sibling head from 0003. Add tenant RLS, source-system provenance, unique `(tenant_id, source_system, source_order_id, source_version)` snapshots and unique `(tenant_id, run_id, idempotency_key)` action effects. Business order data remains in its source system or governed federation; the platform stores only the approved snapshot/evidence/effect facts needed for the Run. Bounded downgrade targets 0003b, removing only revision 0004 objects and leaving shared Runtime/Artifact facts and canonical helpers plus approval owner facts intact.
 
 ```python
 revision = "0004_order_insight_action_v1"
-down_revision = "0003a_control_seam_canonical_v1"
+down_revision = "0003b_control_approval_owner_v1"
 op.create_unique_constraint(
     "uq_order_snapshot_source_version",
     "order_source_snapshots",
@@ -162,7 +162,7 @@ The compose file pins PostgreSQL 17 by image digest, defines the `meta` user/dat
 
 Run: `pwsh -File scripts/test-mvp-postgres.ps1 -Suite schema`
 
-Expected: upgrade succeeds twice only when the second run is a no-op; `alembic downgrade 0003a_control_seam_canonical_v1` followed by `upgrade 0004_order_insight_action_v1` succeeds for the bounded order migration replay, preserving 0003 facts and 0003a helpers; Runtime/Artifact contracts and order PostgreSQL tests run with zero skip. The order service cannot mutate employee, Run, Lease, Approval or Artifact authority rows.
+Expected: upgrade succeeds twice only when the second run is a no-op; `alembic downgrade 0003b_control_approval_owner_v1` followed by `upgrade 0004_order_insight_action_v1` succeeds for the bounded order migration replay, preserving 0003 facts, 0003a helpers and 0003b owner facts; Runtime/Artifact contracts and order PostgreSQL tests run with zero skip. The order service cannot mutate employee, Run, Lease, Approval or Artifact authority rows.
 
 Expected: one published EmployeeVersion can be instantiated and assigned; a second mutation of that version is rejected; importing the same external employee reference twice produces one idempotent subject-link row; DW write attempts are rejected.
 

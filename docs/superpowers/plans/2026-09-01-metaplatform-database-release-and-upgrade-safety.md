@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- 迁移链固定为：`0001_platform_foundation → 0002_control_plane_v1 → 0003_runtime_employee_artifact_core_v1 → 0003a_control_seam_canonical_v1 → 0004_order_insight_action_v1 → 0005_application_output_v1 → 0006_skill_mcp_catalog_v1 → 0007_contract_review_v1 → 0008_action_workflow_data_knowledge_v1 → 0009_ontology_factory_v1 → 0010_ontology_quality_evolution_v1 → 0011_ontology_operations_v1 → 0012_event_inbox_dlq_v1 → 0013_memory_operations_v1 → 0014_deployment_operations_v1`。
+- 迁移链固定为：`0001_platform_foundation → 0002_control_plane_v1 → 0003_runtime_employee_artifact_core_v1 → 0003a_control_seam_canonical_v1 → 0003b_control_approval_owner_v1 → 0004_order_insight_action_v1 → 0005_application_output_v1 → 0006_skill_mcp_catalog_v1 → 0007_contract_review_v1 → 0008_action_workflow_data_knowledge_v1 → 0009_ontology_factory_v1 → 0010_ontology_quality_evolution_v1 → 0011_ontology_operations_v1 → 0012_event_inbox_dlq_v1 → 0013_memory_operations_v1 → 0014_deployment_operations_v1`。
 - 不允许第二 Alembic Head、未知 `down_revision`、跨 PI 倒序、重复表/列 owner、运行时 `create_all`、应用账号 DDL 或手工生产 SQL。
 - `0001_platform_foundation` 建立 Tenant、Human/Service/Runtime Subject 映射、策略水位、审计/Outbox 基础和迁移回执；它不建立另一套 Human 身份权威。
 - Supabase refresh token 只存在于受治理身份边界；Runtime Token 由 Keycloak Token Exchange 签发，只携带短期、受众受限、可撤销的双主体运行声明。
@@ -29,7 +29,8 @@
 | 0002_control_plane_v1 | PI-1 | User Context、授权分配、Employee/Skill/MCP 控制面元数据 | 0001_platform_foundation |
 | 0003_runtime_employee_artifact_core_v1 | PI-1 | Employee/Run/Lease/Session 与 Artifact 核心 | 0002_control_plane_v1 |
 | 0003a_control_seam_canonical_v1 | PI-1 | Runtime/Artifact DRI 的七个纯 canonical/transport invoker helper；无表、授权事实或 mutation grants | 0003_runtime_employee_artifact_core_v1 |
-| 0004_order_insight_action_v1 | PI-1 | 订单洞察、证据、建议、确认与执行台账 | 0003a_control_seam_canonical_v1 |
+| 0003b_control_approval_owner_v1 | PI-1 | 计划中的独立 Evidence/Approval owner、CP 扩展及 effect/use/Receipt 原子边界；未实现，见 ADR blocker | 0003a_control_seam_canonical_v1 |
+| 0004_order_insight_action_v1 | PI-1 | 订单洞察、证据、建议、确认与执行台账 | 0003b_control_approval_owner_v1 |
 | 0005_application_output_v1 | PI-2 | 应用、页面、输出模板与 Representation | 0004_order_insight_action_v1 |
 | 0006_skill_mcp_catalog_v1 | PI-2 | Skill/Capability 与 MCP Catalog | 0005_application_output_v1 |
 | 0007_contract_review_v1 | PI-3 | 合同版本、审查运行、发现项与报告引用 | 0006_skill_mcp_catalog_v1 |
@@ -43,9 +44,10 @@
 
 `0003a` 是 [Control seam ADR](../../adr/2026-09-06-control-approval-owner-seam.md#canonical-compatibility-decision-bounded-source-adapter-pending-review)
 定义的 additive compatibility dependency，owner=STORY-1.2-01；保留 0003
-原始源码、领域权威和历史 Digest。降级 0004 到 0003a 只移除订单对象；
+原始源码、领域权威和历史 Digest。计划中的 0003b 负责 owner 增量；降级 0004 到 0003b 只移除订单对象；
 降级 0003a 到 0003 则先停用其消费者，再按反向依赖删除七个 helper。
-规划链共 15 项，已实现源码目前仅到 0003a；0004–0014 的源码缺口仍由
+0003b 的 producer/Artifact 读取和保留拒绝边界的降级契约尚未闭合，不创建空迁移。
+规划链共 16 项，已实现源码目前仅到 0003a；0003b 及 0004–0014 的源码缺口仍由
 完整 source validator 明确拒绝，文档/局部兼容通过不等于完整迁移链或部署完成。
 
 ### Task 1: 固化迁移链契约与 `0001` 平台基础

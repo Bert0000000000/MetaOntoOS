@@ -187,7 +187,8 @@ $chain = @(
     @{ Revision = "0002_control_plane_v1"; Down = "0001_platform_foundation" },
     @{ Revision = "0003_runtime_employee_artifact_core_v1"; Down = "0002_control_plane_v1" },
     @{ Revision = "0003a_control_seam_canonical_v1"; Down = "0003_runtime_employee_artifact_core_v1" },
-    @{ Revision = "0004_order_insight_action_v1"; Down = "0003a_control_seam_canonical_v1" },
+    @{ Revision = "0003b_control_approval_owner_v1"; Down = "0003a_control_seam_canonical_v1" },
+    @{ Revision = "0004_order_insight_action_v1"; Down = "0003b_control_approval_owner_v1" },
     @{ Revision = "0005_application_output_v1"; Down = "0004_order_insight_action_v1" },
     @{ Revision = "0006_skill_mcp_catalog_v1"; Down = "0005_application_output_v1" },
     @{ Revision = "0007_contract_review_v1"; Down = "0006_skill_mcp_catalog_v1" },
@@ -210,9 +211,9 @@ foreach ($entry in $chain) {
         Add-Failure "CANONICAL_REVISION_UNREFERENCED: $($entry.Revision)"
     }
 }
-$canonicalTableRows = [regex]::Matches($databasePlan, '(?m)^\|\s*(?:00(?:0[1-9]|1[0-4])_[a-z0-9_]+|0003a_control_seam_canonical_v1)\s*\|').Count
-if ($canonicalTableRows -ne 15) {
-    Add-Failure "CANONICAL_REVISION_COUNT_INVALID: expected=15 actual=$canonicalTableRows"
+$canonicalTableRows = [regex]::Matches($databasePlan, '(?m)^\|\s*(?:00(?:0[1-9]|1[0-4])_[a-z0-9_]+|0003a_control_seam_canonical_v1|0003b_control_approval_owner_v1)\s*\|').Count
+if ($canonicalTableRows -ne 16) {
+    Add-Failure "CANONICAL_REVISION_COUNT_INVALID: expected=16 actual=$canonicalTableRows"
 }
 
 $productSpec = Read-FileOrEmpty "docs/superpowers/specs/2026-09-01-metaplatform-product-modules-design.md"

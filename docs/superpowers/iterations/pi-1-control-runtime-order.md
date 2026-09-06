@@ -50,7 +50,8 @@
 - 0002_control_plane_v1；down_revision=0001_platform_foundation；owner=STORY-1.2-01。
 - 0003_runtime_employee_artifact_core_v1；down_revision=0002_control_plane_v1；owner=STORY-1.2-01。
 - 0003a_control_seam_canonical_v1；down_revision=0003_runtime_employee_artifact_core_v1；owner=STORY-1.2-01；七个纯兼容 helper，无领域表或 mutation grants。
-- 0004_order_insight_action_v1；down_revision=0003a_control_seam_canonical_v1；owner=STORY-1.2-01；订单回退/重放以 0003a 为边界。
+- 0003b_control_approval_owner_v1；down_revision=0003a_control_seam_canonical_v1；owner=STORY-1.2-01；计划中的 approval owner 增量，独立 producer/Artifact 读取及降级拒绝边界未闭合，尚无源码。
+- 0004_order_insight_action_v1；down_revision=0003b_control_approval_owner_v1；owner=STORY-1.2-01；订单回退/重放以 0003b 为边界。
 
 ## Gates
 

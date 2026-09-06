@@ -82,7 +82,11 @@ and dual-subject fencing for R1 without fabricating Approval, and name restricte
 foundation/Runtime locking and ledger-consumption query helpers. It defines
 advancing expiry at the protected owner finalization transition; structural
 deferred constraints do not promise a later COMMIT-time clock check. These
-corrections await scoped re-review and do not change the existing3B.3a source.
+corrections do not change the existing3B.3a source. The 2026-09-07 implementation
+checkpoint assigns the new owner increment to planned
+`0003b_control_approval_owner_v1` after 0003a; no source exists. Independent
+risk/reviewer/POLICY_TEST output, the authorized Artifact read loader and exact
+fail-closed additive downgrade remain blocked dependencies in that proposal.
 
 The existing repository remains the sole CP transaction owner. Its publication
 path asks the subordinate `domain/governance.py` resolver for direct and transitive
@@ -133,13 +137,14 @@ SoD at all required lifecycle points and policy-bound exceptions, delegation
 lifecycle, review retain/adjust/revoke and nonresponse, retention/consent,
 policy test/simulation Evidence and rollback, and actual Approval/Usage/Receipt
 producer integration are not established by this initial checkpoint.
-The shared source0002/0003 correction must explicitly separate app and
+The planned additive 0003b extension of existing source0002/0003 domains must explicitly separate app and
 RLS-preserving privileged storage roles, use independent pre-transaction provider
 attestation with exact locked revalidation, and use a restricted same-transaction
 database-executor function to derive a real CP effect Receipt. Cardinality and
 distinct reviewers follow current server policy: R2 confirmation, R3 independent
 or double approval, R4 prohibited. Exact shared schema/function/grant contracts
-must be recorded and reviewed before those source migrations change. No deployment,
+must be recorded and reviewed before the new migration is implemented; existing
+source0002/source0003 files remain unchanged. No deployment,
 Sprint, Feature or Gate completion is implied.
 
 ### Task 3B.3a current-source composition

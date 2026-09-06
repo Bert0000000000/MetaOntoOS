@@ -147,8 +147,42 @@
       ]
     },
     {
-      "revision": "0004_order_insight_action_v1",
+      "revision": "0003b_control_approval_owner_v1",
       "down_revision": "0003a_control_seam_canonical_v1",
+      "owner_story": "STORY-1.2-01",
+      "pi": "PI-1",
+      "introduced_pi": "PI-1",
+      "feature_activation_pi": "PI-1",
+      "owned_objects": [
+        "table:policy_evaluation_evidence",
+        "table:approval_requests",
+        "table:approval_votes",
+        "table:approval_revocations",
+        "function:runtime_issue_policy_evidence",
+        "function:runtime_create_control_approval_request",
+        "function:runtime_vote_control_approval",
+        "function:runtime_revoke_control_approval",
+        "function:runtime_execute_control_operation",
+        "function:control_plane_write_attested_operation",
+        "function:control_plane_append_governed_version",
+        "function:runtime_finalize_control_effect",
+        "function:runtime_validate_control_decision",
+        "function:runtime_lock_control_authority_rows",
+        "function:runtime_lock_control_evidence_context",
+        "function:runtime_control_approval_consumption"
+      ],
+      "rollback": "PLANNED, not implemented: stop consumers; refuse destructive removal of committed seam facts; removing producers must retain app denial and never restore raw CP INSERT; exact retained-guard ownership and replay await resolved owner contract and PostgreSQL evidence",
+      "replay": "PLANNED 0003a to 0003b to 0003a to 0003b with legacy byte preservation, fail-closed app writes and existing-fact reconciliation; no source or executed rollback evidence exists",
+      "compatibility": "planned additive owner extension under ADR 2026-09-06; 0002/0003/0003a source bytes and legacy kernel remain unchanged; independent policy risk/reviewer/POLICY_TEST producer and authorized Artifact loader are missing; no empty migration or mutation grants supplied",
+      "evidence_slots": [
+        "Cloud",
+        "Connected Private",
+        "Disconnected Cell"
+      ]
+    },
+    {
+      "revision": "0004_order_insight_action_v1",
+      "down_revision": "0003b_control_approval_owner_v1",
       "owner_story": "STORY-1.2-01",
       "pi": "PI-1",
       "introduced_pi": "PI-1",
