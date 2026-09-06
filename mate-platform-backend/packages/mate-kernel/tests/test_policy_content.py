@@ -202,6 +202,13 @@ def test_size_is_bounded_before_json_parse() -> None:
     assert caught.value.code == "CONTENT_TOO_LARGE"
 
 
+def test_oversized_integer_is_a_sanitized_unsafe_integer_error() -> None:
+    with pytest.raises(PolicyContentError) as caught:
+        decode_policy_content(b'{"x":' + b"9" * 5000 + b"}")
+    assert caught.value.code == "UNSAFE_INTEGER"
+    assert str(caught.value) == "policy content rejected"
+
+
 def test_canonicalization_is_explicitly_not_claimed() -> None:
     result = decode_policy_content(wire(valid_documents()[0]))
     with pytest.raises(PolicyContentError) as caught:

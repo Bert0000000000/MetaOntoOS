@@ -77,7 +77,10 @@ def _duplicate_key_pairs(pairs: list[tuple[str, object]]) -> dict[str, object]:
 
 
 def _safe_integer(value: str) -> int:
-    parsed = int(value)
+    try:
+        parsed = int(value)
+    except ValueError:
+        _reject("UNSAFE_INTEGER")
     if abs(parsed) > MAX_SAFE_INTEGER:
         _reject("UNSAFE_INTEGER")
     return parsed
