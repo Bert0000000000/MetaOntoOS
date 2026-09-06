@@ -6,7 +6,10 @@ $ErrorActionPreference = 'Stop'
 $taskTestPath = if ($Test -eq 'rollback') {
     '.superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/owner_0003b_rollback_red.py'
 } else {
-    '.superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/owner_0003b_live_red.py'
+    @(
+        '.superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/owner_0003b_live_red.py',
+        '.superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/owner_0003b_stage_positive.py'
+    )
 }
 $taskSuffix = [guid]::NewGuid().ToString('N')
 $taskContainer = 'metaplatform-0003b-live-red-' + $taskSuffix
