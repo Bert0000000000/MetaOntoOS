@@ -14,7 +14,7 @@
 
 ## Engineering plans
 
-- [Control Plane current authority and projection compatibility](adr/2026-09-05-control-plane-current-authority-contract.md) — includes reviewed 3B.3a current-source authorization and the in-progress 3B.3b initial exact-permission publication/delegation-question contract. Full governed lifecycle, independent Approval/Evidence/Receipt producers, config/OpenBao, issuance/API integration and production acceptance remain open; the initial publication checkpoint is not 3B.3b completion.
+- [Control Plane current authority and projection compatibility](adr/2026-09-05-control-plane-current-authority-contract.md) — includes reviewed 3B.3a current-source authorization and the in-progress 3B.3b initial exact-permission publication/delegation-question contract at `db3472e` after its subset fix review. Full governed lifecycle, independent Approval/Evidence/Receipt producers, config/OpenBao, issuance/API integration and production acceptance remain open; the initial publication checkpoint is not 3B.3b completion.
 
 - [AssemblyReceipt terminal-evidence contract decision](adr/2026-09-05-assembly-receipt-terminal-evidence.md) — Runtime Task 1/2 contract correction locally verified and independently reviewed at `3259178`; deployment evidence remains pending.
 

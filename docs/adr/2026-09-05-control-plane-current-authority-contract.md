@@ -69,7 +69,7 @@ Task 3 rulings; it does not imply implementation or deployed evidence.
 
 ## Compatibility and verification
 
-### Task 3B.3b initial publication checkpoint (implementation in progress)
+### Task 3B.3b initial publication checkpoint (implementation in progress; subset fix reviewed at `db3472e`)
 
 The existing repository remains the sole CP transaction owner. Its publication
 path asks the subordinate `domain/governance.py` resolver for direct and transitive
@@ -91,6 +91,20 @@ loader and both pinned OpenFGA/OPA providers. The source graph includes only
 explicit delegable edges for this question. Structural traversal may reject but
 cannot produce a provider allow. The final deadline is the minimum of publication
 and all delegation-question deadlines. No historical payload or Digest is rewritten.
+
+The initial checkpoint was implemented at `384a032`; independent review found
+that candidate `delegable_permission_refs` were not being checked against the
+candidate's held direct/transitive permission set. Fix `db3472e` performs exact
+current owner/version/Digest resolution and subset validation before provider
+questions and append. Four actual-PG negative cases (unheld, wrong owner, stale,
+terminal) and direct/inherited/package positives now pass in the governance
+suite; denied attempts preserve version/audit/outbox/watermark state and a
+subsequent valid actor can publish. The fix re-review found no remaining
+Critical/Important/Minor findings. Fresh post-fix evidence recorded 22 governance,
+463 Control and 105 Runtime checks passed with zero skips; one transient OpenFGA
+fixture setup timeout (459 passed plus 4 setup errors) was diagnosed and a
+sequential retry passed all 463 without a source or timeout workaround. The
+underlying timing cause remains unproven and is not treated as a code failure.
 
 This is the initial exact-permission publication slice for
 REQ-M12-DYNAMICROLE, REQ-M12-PERMISSIONPACKAGE, REQ-M12-ROLEASSIGNMENT,
