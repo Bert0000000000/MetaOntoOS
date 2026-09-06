@@ -1,9 +1,11 @@
 """Immutable Artifact content *metadata* codecs, without owner authority.
 
-Only the closed ASCII string/integer descriptor and reference shapes are encoded.
-This is not a general RFC8785/policy-content-json-1 encoder or content validator.
-An encoding_profile value is a metadata pin, never proof that bytes follow it.
-Storage, lifecycle, binding, schema validation and authorization remain separate.
+The closed ASCII string/integer descriptor and reference shapes remain separate
+from the pure null-preserving ``policy-content-json-1`` encoder below.  The
+encoder produces deterministic bytes but is not a schema validator or owner
+authority; an encoding_profile value is a metadata pin, never proof that bytes
+follow it. Storage, lifecycle, binding, schema validation and authorization
+remain separate.
 Legacy ArtifactEnvelope and its canonicalization are deliberately not imported.
 """
 
