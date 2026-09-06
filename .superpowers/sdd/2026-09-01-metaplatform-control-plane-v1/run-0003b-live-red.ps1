@@ -1,5 +1,13 @@
-param()
+param(
+    [ValidateSet('owner', 'rollback')]
+    [string]$Test = 'owner'
+)
 $ErrorActionPreference = 'Stop'
+$taskTestPath = if ($Test -eq 'rollback') {
+    '.superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/owner_0003b_rollback_red.py'
+} else {
+    '.superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/owner_0003b_live_red.py'
+}
 $taskSuffix = [guid]::NewGuid().ToString('N')
 $taskContainer = 'metaplatform-0003b-live-red-' + $taskSuffix
 $taskDatabase = 'metaplatform_0003b_red_' + $taskSuffix
@@ -37,7 +45,8 @@ try {
     $env:METAPLATFORM_0003B_RED_SUFFIX = $taskSuffix
     Write-Output "Task PostgreSQL: name=$taskContainer id=$taskContainerId listener=$taskPort image=$taskImage"
     Write-Output "Retained outputs: $taskTemp"
-    & mate-platform-backend/.venv/Scripts/python.exe -m pytest .superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/owner_0003b_live_red.py -q --tb=short --basetemp (Join-Path $taskTemp 'pytest') --junitxml (Join-Path $taskTemp 'results.xml') 2>&1 | Tee-Object -FilePath (Join-Path $taskTemp 'pytest-output.txt')
+    Write-Output "Test packet: $taskTestPath"
+    & mate-platform-backend/.venv/Scripts/python.exe -m pytest $taskTestPath -q --tb=short --basetemp (Join-Path $taskTemp 'pytest') --junitxml (Join-Path $taskTemp 'results.xml') 2>&1 | Tee-Object -FilePath (Join-Path $taskTemp 'pytest-output.txt')
     $taskResult = $LASTEXITCODE
 } finally {
     $env:METAPLATFORM_0003B_RED_DATABASE_URL = $taskOldUrl
