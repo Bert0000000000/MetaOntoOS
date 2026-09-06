@@ -8,13 +8,19 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Literal, Protocol
+from typing import Annotated, Any, Literal, Protocol, Self
 from uuid import UUID
 
 import sqlalchemy as sa
 from mate_kernel.artifact.contracts import canonical_content_digest
 from mate_kernel.runtime.contracts import DualSubject
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.exc import DBAPIError
+
+from mate_tech_orchestrator.runtime.artifact_reader import (
+    PolicyReadPurpose,
+    PolicyReference1,
+)
 
 
 class SQLSession(Protocol):
@@ -41,6 +47,81 @@ class RuntimePrincipalRevoked(PermissionError):
 
 class ExecutorOutcomeAssertionError(PermissionError):
     """An executor outcome is forged, malformed, or outside this Runtime."""
+
+
+type _ActorDigest = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
+type _ActorIdentifier = Annotated[UUID, Field(strict=True)]
+type _ActorCounter = Annotated[int, Field(ge=0, le=2**53 - 1)]
+type _ActorPositiveCounter = Annotated[int, Field(ge=1, le=2**53 - 1)]
+type _ActorText = Annotated[str, Field(min_length=1, max_length=1024)]
+
+
+class PolicyActorAssertion1(BaseModel):
+    """Closed, time-bounded policy actor assertion payload.
+
+    This is only the signed-payload shape. It does not verify a signature,
+    establish authority, bind transport, read Artifact content, or persist a
+    fact. ``PolicyReference1`` and ``PolicyReadPurpose`` are the existing
+    Runtime contract types for the exact CP reference and purpose vocabulary.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    issuer_id: _ActorText
+    key_id: _ActorText
+    audience: Literal["artifact-owner"]
+    service_instance_id: _ActorText
+    transport_binding_digest: _ActorDigest
+    tenant_id: _ActorIdentifier
+    human_subject_id: _ActorIdentifier
+    employee_subject_id: _ActorIdentifier
+    correlation_id: _ActorIdentifier
+    run_id: _ActorIdentifier
+    lease_id: _ActorIdentifier
+    lease_epoch: _ActorPositiveCounter
+    host_id: _ActorIdentifier
+    host_session_id: _ActorIdentifier
+    assignment_digest: _ActorDigest
+    runtime_policy_digest: _ActorDigest
+    authorization_digest: _ActorDigest
+    source_digest: _ActorDigest
+    policy_watermark: _ActorCounter
+    relationship_watermark: _ActorCounter
+    revocation_watermark: _ActorCounter
+    candidate_ref: PolicyReference1
+    profile_ref: PolicyReference1
+    selector_digest: _ActorDigest
+    purpose: PolicyReadPurpose
+    issued_at: AwareDatetime
+    not_before: AwareDatetime
+    authentication_expires_at: AwareDatetime
+    expires_at: AwareDatetime
+    nonce: _ActorText
+
+    @model_validator(mode="after")
+    def validate_deadline(self) -> Self:
+        if not (
+            self.issued_at
+            <= self.not_before
+            < self.expires_at
+            <= self.authentication_expires_at
+        ):
+            raise ValueError("invalid policy actor assertion deadline order")
+        if self.expires_at <= datetime.now(UTC):
+            raise ValueError("policy actor assertion must not be expired")
+        for identifier in (
+            self.tenant_id,
+            self.human_subject_id,
+            self.employee_subject_id,
+            self.correlation_id,
+            self.run_id,
+            self.lease_id,
+            self.host_id,
+            self.host_session_id,
+        ):
+            if identifier.int == 0:
+                raise ValueError("policy actor assertion contains zero identifier")
+        return self
 
 
 @dataclass(frozen=True)
@@ -365,7 +446,7 @@ class VerifiedRuntimePrincipal:
 
 
 def _one_mapping(result: Any) -> Mapping[str, Any] | None:
-    return result.mappings().one_or_none()  # type: ignore[attr-defined,no-any-return]
+    return result.mappings().one_or_none()  # type: ignore[no-any-return]
 
 
 def _resolve_current_dual_subject(
