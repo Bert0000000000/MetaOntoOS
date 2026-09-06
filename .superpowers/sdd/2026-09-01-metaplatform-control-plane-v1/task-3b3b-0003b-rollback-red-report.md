@@ -12,7 +12,7 @@ exact-container cleanup. It does not use an ambient database, modify
 0001/0002/0003/0003a, create a migration, insert a fabricated seam fact, or
 pretend that deleting the disposable container is rollback evidence.
 
-The suite asserts three boundaries:
+The suite asserts four boundaries:
 
 1. The 0003b source and target head must exist; absent source/head is an
    explicit RED (`ROLLBACK_RED_SOURCE_ABSENT` / `ROLLBACK_RED_HEAD_ABSENT`),
@@ -24,6 +24,10 @@ The suite asserts three boundaries:
 3. An empty disposable maintenance down followed by replay must retain the
    31 CP app INSERT denials and restore the single 0003b head without restoring
    generic app INSERT authority.
+4. An empty database without signed quiescence, storage inventory, release
+   manifest, or maintenance attestation must still refuse downgrade and leave
+   head and ACLs unchanged. The test supplies none of those proofs and does
+   not fabricate a signature or GUC.
 
 The populated case does not mint owner data. A future implementation must
 exercise the real owner/provider path for committed seam facts in addition to
@@ -35,16 +39,17 @@ this active-consumer fence case.
 pwsh -NoProfile -File .superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/run-0003b-live-red.ps1 -Test rollback
 ```
 
-Latest disposable run: **1 passed, 2 failed, 0 errors, 0 skips**.
+Latest disposable run: **3 passed, 1 failed, 0 errors, 0 skips**.
 
-The source/head prerequisite passed against the concurrently present 0003b
-source. Both rollback cases remained RED:
+The source/head prerequisite, populated refusal, and empty down/replay ACL
+preservation passed against the current migration. The missing-attestation
+case remains RED:
 
-- populated downgrade failed with a PostgreSQL dependency error while trying
-  to drop `runtime_guard_artifact_content_projection()` before its deferred
-  trigger, not with the required explicit populated/active refusal;
-- empty maintenance downgrade failed on the same dependent trigger function,
-  so head/ACL replay preservation could not be accepted.
+- `alembic downgrade` succeeded on an empty disposable database without any
+  signed maintenance proof (`DID NOT RAISE`), demonstrating that the current
+  migration has no required maintenance-attestation/storage-inventory fence.
+  The test cleanup replayed the disposable database to 0003b only to isolate
+  the remaining suite; that replay is not acceptance evidence.
 
 This is a real migration defect signal, not a test fixture skip. The migration
 source is outside this test packet and is intentionally not changed here.

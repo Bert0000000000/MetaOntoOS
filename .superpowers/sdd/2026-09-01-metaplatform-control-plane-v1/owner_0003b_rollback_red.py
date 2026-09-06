@@ -182,6 +182,38 @@ def test_populated_downgrade_refuses_atomically(database: Engine) -> None:
             con.exec_driver_sql(f"DROP ROLE IF EXISTS {probe}")
 
 
+def test_empty_downgrade_without_maintenance_attestation_refuses_atomically(database: Engine) -> None:
+    """An empty DB still needs signed maintenance proof before destructive down."""
+    _require_target(database)
+    before_head = _head(database)
+    before_acl = _cp_insert_privileges(database)
+    assert len(before_acl) == 31, "ROLLBACK_RED_CP_ALLOWLIST_SIZE_CHANGED"
+    assert not any(before_acl.values()), "ROLLBACK_RED_CP_INSERT_DENIALS_NOT_INSTALLED_BEFORE_ATTESTATION_CHECK"
+
+    # Deliberately provide no signed quiescence, storage inventory, release
+    # manifest, GUC, or environment assertion.  The migration must fail closed
+    # rather than interpreting an empty catalog as authorization to downgrade.
+    try:
+        with pytest.raises(Exception) as refusal:
+            command.downgrade(_config(database.url), BASE)
+        message = str(refusal.value).lower()
+        assert any(
+            token in message for token in ("maintenance", "attest", "signature", "quiesc", "manifest", "refus")
+        ), (
+            "ROLLBACK_RED_MISSING_MAINTENANCE_FENCE: downgrade failed without an explicit "
+            f"maintenance-attestation refusal; actual={message!r}"
+        )
+        assert _head(database) == before_head == TARGET, "ROLLBACK_RED_HEAD_MUTATED_WITHOUT_ATTESTATION"
+        assert _cp_insert_privileges(database) == before_acl, (
+            "ROLLBACK_RED_CP_INSERT_ACL_MUTATED_WITHOUT_ATTESTATION"
+        )
+    finally:
+        # Keep the shared module fixture at 0003b for the replay case.  This is
+        # cleanup only; it is never treated as evidence of a valid rollback.
+        if _head(database) == BASE:
+            command.upgrade(_config(database.url), TARGET)
+
+
 def test_empty_maintenance_downgrade_and_replay_retain_31_cp_denials(database: Engine) -> None:
     """An empty maintenance down/replay must never restore generic CP INSERT."""
     _require_target(database)
