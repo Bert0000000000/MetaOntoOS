@@ -6,7 +6,7 @@ verification, transport, persistence, or artifact reads.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from uuid import UUID
 
 import pytest
@@ -121,3 +121,27 @@ def test_policy_actor_assertion_rejects_invalid_deadline(
 def test_policy_actor_assertion_rejects_zero_identifiers() -> None:
     with pytest.raises(ValidationError):
         PolicyActorAssertion1.model_validate({**_payload(), "run_id": UUID(int=0)})
+
+
+def test_policy_actor_assertion_rejects_non_utc_aware_timestamps() -> None:
+    non_utc = timezone(timedelta(hours=8))
+    with pytest.raises(ValidationError):
+        PolicyActorAssertion1.model_validate(
+            {
+                **_payload(),
+                "issued_at": NOW.astimezone(non_utc),
+            }
+        )
+
+
+@pytest.mark.parametrize("field", ["candidate_ref", "profile_ref"])
+def test_policy_actor_assertion_rejects_zero_reference_identifier(
+    field: str,
+) -> None:
+    with pytest.raises(ValidationError):
+        PolicyActorAssertion1.model_validate(
+            {
+                **_payload(),
+                field: {"resource_id": UUID(int=0), "version": 1, "digest": DIGEST},
+            }
+        )

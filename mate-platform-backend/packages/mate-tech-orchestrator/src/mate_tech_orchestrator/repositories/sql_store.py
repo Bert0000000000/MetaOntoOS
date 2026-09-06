@@ -7,7 +7,7 @@ import json
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal, Protocol, Self
 from uuid import UUID
 
@@ -100,6 +100,17 @@ class PolicyActorAssertion1(BaseModel):
 
     @model_validator(mode="after")
     def validate_deadline(self) -> Self:
+        timestamps = (
+            self.issued_at,
+            self.not_before,
+            self.authentication_expires_at,
+            self.expires_at,
+        )
+        if any(
+            timestamp.tzinfo is None or timestamp.utcoffset() != timedelta(0)
+            for timestamp in timestamps
+        ):
+            raise ValueError("policy actor assertion timestamps must be UTC")
         if not (
             self.issued_at
             <= self.not_before
@@ -118,6 +129,8 @@ class PolicyActorAssertion1(BaseModel):
             self.lease_id,
             self.host_id,
             self.host_session_id,
+            self.candidate_ref.resource_id,
+            self.profile_ref.resource_id,
         ):
             if identifier.int == 0:
                 raise ValueError("policy actor assertion contains zero identifier")
