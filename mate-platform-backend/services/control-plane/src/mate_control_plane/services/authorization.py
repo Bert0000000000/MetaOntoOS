@@ -10,14 +10,26 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import UTC, datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
 import httpx
-from mate_control_plane.domain.payloads import VersionedReference
+from mate_control_plane.domain.payloads import (
+    Digest,
+    PolicyArtifactSelector1,
+    PolicyContractReference1,
+    VersionedReference,
+)
 from mate_control_plane.services.security import ControlPlaneError
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    model_validator,
+)
 
 
 def _direct_type(
@@ -141,6 +153,43 @@ class PolicySourceSnapshot(_SourceModel):
 
     def source_digest(self) -> str:
         return _digest(self.model_dump(mode="json"))
+
+
+class PolicyAttestationSourceSnapshot1(_SourceModel):
+    """Closed owner-selected policy source snapshot for test attestation."""
+
+    base_source_digest: Digest
+    candidate_ref: PolicyContractReference1
+    profile_ref: PolicyContractReference1
+    profile_digest: Digest
+    selection_policy_ref: PolicyContractReference1
+    evaluation_policy_ref: PolicyContractReference1
+    candidate_document: PolicyArtifactSelector1
+    input_schema: PolicyArtifactSelector1
+    candidate_bundle: PolicyArtifactSelector1
+    approved_test_set: PolicyArtifactSelector1
+    simulation_inputs: PolicyArtifactSelector1
+    runner_profile_digest: Digest
+    authenticated_context_digest: Digest
+    expires_at: AwareDatetime
+    digest: Digest
+
+    @model_validator(mode="after")
+    def validate_selection_and_deadline(self) -> Self:
+        selectors = (
+            self.candidate_document,
+            self.input_schema,
+            self.candidate_bundle,
+            self.approved_test_set,
+            self.simulation_inputs,
+        )
+        if len({selector.tenant_id for selector in selectors}) != 1:
+            raise ValueError("policy attestation selectors must share one tenant")
+        if self.profile_ref != self.selection_policy_ref:
+            raise ValueError("profile_ref must equal selection_policy_ref")
+        if self.expires_at <= datetime.now(UTC):
+            raise ValueError("policy attestation snapshot must not be expired")
+        return self
 
 
 class ProviderEvaluation(_SourceModel):
