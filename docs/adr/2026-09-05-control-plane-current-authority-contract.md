@@ -464,3 +464,39 @@ alone do not prove those API or live-provider Gates.
 Rollback restores a compatible consumer/provider pair. It cannot enable legacy
 unbound projections for current protected actions. No production service,
 database, identity or tenant is changed by this ADR.
+
+### Task 3B.3b access-review campaign publication prerequisite (2026-09-07)
+
+The existing `AccessReviewCampaignPayload1.0` declaration now has subordinate
+repository publication validation. Drafts retain their existing incomplete shape.
+Publishing requires nonempty, distinct reviewer subject IDs, nonempty immutable
+assignment references and a future `due_at`. Reviewers must resolve to currently
+enabled human subjects in the same tenant; assignment references must resolve in
+the `role_assignments` owner to their exact currently PUBLISHED version/Digest.
+A newer draft does not displace that publication. Expired assignment access may
+still be reviewed; checking its reference does not revive or extend its authority.
+
+The helper uses the existing tenant/subject/watermark fences and requires the
+ordinary repository OpenFGA/OPA action authorization. The campaign due time also
+bounds the final pre-append authorization check. A successful publication appends
+one immutable version/audit/outbox and the existing authorization watermark
+increment; it does not mutate assignments or issue a review outcome. Exact replay
+reauthorizes the actor and returns the original publication without new effects.
+It does not republish an overdue campaign. Existing schema/Digest bytes and source
+migrations remain unchanged.
+
+This prerequisite contributes to `REQ-M12-ACCESSREVIEWCAMPAIGN-CREATE/UPDATE` under
+STORY-1.1-02 and the existing `IF-REST-M12-LIFECYCLE` and
+`IF-REST-CONTROL-PLANE-LIFECYCLE-COMMAND` consumers. It does not establish reviewer
+eligibility or SoD, retain/adjust/revoke outcomes, nonresponse scheduling/escalation,
+or a protected API. Those require the independent policy/Approval/Evidence/Receipt
+seam. Ordinary ProviderEvaluation has no reviewer/risk output. SQL provenance
+hardening remains part of planned 0003b, not this Python repository check.
+
+Retention/legal-hold remains separate unfinished scope: `minimum_days` is currently
+only a typed proposal value, `legal_hold_refs` has no implemented authoritative
+hold lifecycle/content reader, and CP archive is an immutable lifecycle version,
+not physical deletion. Implementing retention by refusing authorized revocation
+would preserve unsafe access and is prohibited. Actual immutable evidence retention
+and deletion propagation must compose the M03 Artifact/Retention/LegalHold owner
+with the M13 future-policy authority; no second hold store or caller flag is added.

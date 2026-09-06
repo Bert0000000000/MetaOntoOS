@@ -14,6 +14,7 @@ from uuid import UUID
 import sqlalchemy as sa
 from mate_control_plane.domain.payloads import (
     PAYLOAD_MODELS,
+    AccessReviewCampaignPayload,
     ControlPlanePayload,
     DynamicRolePayload,
     PermissionDefinitionPayload,
@@ -42,6 +43,11 @@ def publication_grant_questions(payload: ControlPlanePayload) -> tuple[Versioned
         raise ControlPlaneError(403, "POLICY_DENIED")
     if isinstance(payload, ServicePrincipalPayload) and (
             payload.subject_id is None or payload.purpose is None or payload.environment is None):
+        raise ControlPlaneError(403, "POLICY_DENIED")
+    if isinstance(payload, AccessReviewCampaignPayload) and (
+            not payload.reviewer_subject_ids or not payload.assignment_refs
+            or len(set(payload.reviewer_subject_ids)) != len(payload.reviewer_subject_ids)
+            or payload.due_at is None or payload.due_at <= datetime.now(UTC)):
         raise ControlPlaneError(403, "POLICY_DENIED")
     if isinstance(payload, (DynamicRolePayload, PermissionPackagePayload,
                             RoleAssignmentPayload, ServicePrincipalPayload)):
@@ -76,7 +82,7 @@ class PublicationGovernance:
             raise ControlPlaneError(403, "POLICY_DENIED")
 
     def _resolve(self, kind: str, reference: VersionedReference) -> Mapping[str, object]:
-        if kind not in {"dynamic_roles", "permission_packages", "permission_definitions"}:
+        if kind not in {"dynamic_roles", "permission_packages", "permission_definitions", "role_assignments"}:
             raise ControlPlaneError(403, "POLICY_DENIED")
         row = self._session.execute(sa.text(
             f"SELECT * FROM {kind} WHERE tenant_id=:tenant "
@@ -86,6 +92,28 @@ class PublicationGovernance:
             raise ControlPlaneError(403, "POLICY_DENIED")
         current_permission_reference(row, reference)
         return row
+
+    def review_campaign_deadline(self, payload: ControlPlanePayload) -> datetime | None:
+        """Check a declaration's current sources; this does not authorize review outcomes."""
+        if not isinstance(payload, AccessReviewCampaignPayload):
+            return None
+        publication_grant_questions(payload)
+        locked = self._session.execute(sa.text(
+            "SELECT public.control_plane_lock_policy_sources() AS facts"
+        )).mappings().one_or_none()
+        if locked is None or not isinstance(locked["facts"], dict):
+            raise ControlPlaneError(403, "POLICY_DENIED")
+        reviewers = {
+            subject["subject_id"] for subject in locked["facts"]["subjects"]
+            if subject["subject_type"] == "human" and subject["is_enabled"]
+        }
+        if any(str(subject_id) not in reviewers for subject_id in payload.reviewer_subject_ids):
+            raise ControlPlaneError(403, "POLICY_DENIED")
+        for reference in payload.assignment_refs:
+            # Expired grants may be reviewed. Require the current immutable assignment,
+            # not a still-effective access edge; a newer draft preserves its publication.
+            self._resolve("role_assignments", reference)
+        return payload.due_at
 
     def grant_questions(
         self, payload: ControlPlanePayload,

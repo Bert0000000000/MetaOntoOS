@@ -1384,9 +1384,13 @@ class ControlPlaneRepository:
 
             payload = self._versioned(current, command.resource.resource_type).payload
             deadline = self._authorization_deadline
-            questions = PublicationGovernance(
+            governance = PublicationGovernance(
                 self._session, verified.tenant_id, command.resource.resource_type, command.resource.resource_id,
-            ).grant_questions(payload)
+            )
+            questions = governance.grant_questions(payload)
+            review_deadline = governance.review_campaign_deadline(payload)
+            if review_deadline is not None:
+                deadline = min(deadline, review_deadline)
             for reference, row in questions:
                 resource = ResourceRef(resource_type="permission_definitions", resource_id=reference.resource_id)
                 self._authorize(verified, resource, "delegate", selected_row=row)
