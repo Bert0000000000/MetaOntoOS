@@ -61,6 +61,23 @@ def test_attestation_evaluation_delegates_only_closed_command_to_owner() -> None
     assert result is sentinel
     assert len(seen) == 1
     assert seen[0].__class__.__name__ == "PolicyAttestationEvaluationCommand1"
+    assert seen[0].purpose == "POLICY_TEST"
+    assert seen[0].idempotency_key == "test-key"
     assert not hasattr(seen[0], "allow")
     assert not hasattr(seen[0], "source_digest")
 
+
+def test_attestation_owner_error_is_not_converted_to_success() -> None:
+    from mate_control_plane.services.policy_attestation_boundary import (
+        evaluate_policy_attestation,
+    )
+
+    class Owner:
+        async def evaluate_policy_attestation(self, command: object) -> object:
+            del command
+            raise RuntimeError("owner failure")
+
+    with pytest.raises(RuntimeError, match="owner failure"):
+        asyncio.run(
+            evaluate_policy_attestation("POLICY_TEST", "test-key", owner=Owner())
+        )
