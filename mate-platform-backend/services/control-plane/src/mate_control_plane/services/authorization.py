@@ -77,6 +77,7 @@ def _digest(value: object) -> str:
 
 
 MODEL_DIGEST = _digest(CONTROL_AUTHORIZATION_MODEL)
+MAX_CONTEXTUAL_FACTS = 100
 
 
 def _model_content(value: Any) -> Any:
@@ -230,7 +231,7 @@ class ProviderPolicyEvaluator:
             raise ControlPlaneError(403, "POLICY_DENIED") from None
         if (
             not source.facts
-            or len(source.facts) > 100
+            or len(source.facts) > MAX_CONTEXTUAL_FACTS
             or not source.policy_bundle_revisions
             or source.expires_at <= now
         ):

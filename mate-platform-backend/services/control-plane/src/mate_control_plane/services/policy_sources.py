@@ -7,6 +7,7 @@ source and scope bindings; OpenFGA evaluates reachability and OPA applies policy
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -29,6 +30,7 @@ from mate_control_plane.domain.payloads import (
     VersionedReference,
 )
 from mate_control_plane.services.authorization import (
+    MAX_CONTEXTUAL_FACTS,
     MODEL_DIGEST,
     GraphNode,
     PolicySourceSnapshot,
@@ -175,20 +177,23 @@ class _PolicySourceLoader:
         def acyclic(links: dict[UUID, tuple[UUID, ...]]) -> None:
             visited: set[UUID] = set()
             active: set[UUID] = set()
-
-            def visit(identifier: UUID) -> None:
-                if identifier in active:
-                    raise _deny()
-                if identifier in visited:
-                    return
-                active.add(identifier)
-                for parent in links[identifier]:
-                    visit(parent)
-                active.remove(identifier)
-                visited.add(identifier)
-
-            for identifier in links:
-                visit(identifier)
+            for start, start_parents in links.items():
+                if start in visited:
+                    continue
+                active.add(start)
+                stack: list[tuple[UUID, Iterator[UUID]]] = [(start, iter(start_parents))]
+                while stack:
+                    identifier, parents = stack[-1]
+                    parent = next(parents, None)
+                    if parent is None:
+                        active.remove(identifier)
+                        visited.add(identifier)
+                        stack.pop()
+                    elif parent in active:
+                        raise _deny()
+                    elif parent not in visited:
+                        active.add(parent)
+                        stack.append((parent, iter(links[parent])))
 
         acyclic(group_links)
         acyclic(role_links)
@@ -238,6 +243,10 @@ class _PolicySourceLoader:
             if applies:
                 edge(row, node("permission", identifier, "grantee"), "can_act",
                      node("control_resource", resource_ref.resource_id))
+        if len(facts) > MAX_CONTEXTUAL_FACTS:
+            # Preserve the provider's exact contextual-tuple bound; never truncate
+            # an oversized graph into an allowing subset or send it to a provider.
+            raise _deny()
         return PolicySourceSnapshot(
             tenant_id=actor.tenant_id, principal_id=actor.principal_id,
             resource_ref=resource_ref, resource_type=resource_type, action=action,

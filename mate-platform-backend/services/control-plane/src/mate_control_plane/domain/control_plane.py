@@ -716,7 +716,7 @@ class ControlPlaneRepository:
 
     def _authorize(
         self, actor: VerifiedPrincipal, resource: ResourceRef, action: str,
-        *, collection: bool = False,
+        *, collection: bool = False, selected_row: Mapping[str, object] | None = None,
     ) -> None:
         if getattr(self, "_ownership", None) is _PERSISTENCE_OWNER_SEAL:
             return  # Only the explicit private storage-owner factory constructs this shape.
@@ -728,10 +728,12 @@ class ControlPlaneRepository:
         self._lock_tenant(actor)
         self.set_transaction_context(actor)
         mapping = _resource_mapping(resource)
-        try:
-            row = self._latest(mapping, resource.resource_id, actor)
-        except NotFound:
-            row = None
+        row = selected_row
+        if row is None:
+            try:
+                row = self._latest(mapping, resource.resource_id, actor)
+            except NotFound:
+                row = None
         reference = VersionedReference(
             resource_id=resource.resource_id, version=int(str(row["version"])) if row else 1,
             digest=str(row["digest"]) if row else _digest(resource.model_dump(mode="json")),
@@ -869,7 +871,9 @@ class ControlPlaneRepository:
             raise IdempotencyConflict(
                 "idempotency identity is already bound to another request"
             )
-        return self._versioned(row, resource.resource_type)
+        result = self._versioned(row, resource.resource_type)
+        self._check_authorization_lifetime()
+        return result
 
     @staticmethod
     def _request_digest(
@@ -937,7 +941,10 @@ class ControlPlaneRepository:
             )
         verified = self._verified(actor)
         self.set_transaction_context(verified)
-        self._authorize(verified, resource, "read")
+        # Read selection and policy must bind the same immutable row. In particular,
+        # a newer DRAFT is not the target of an effective-publication/history read.
+        self._lock_tenant(verified)
+        self.set_transaction_context(verified)
         predicate = " AND version = :version" if version is not None else ""
         if effective:
             predicate = " AND status <> 'DRAFT'"
@@ -958,6 +965,7 @@ class ControlPlaneRepository:
         )
         if row is None or (effective and row["status"] != "PUBLISHED"):
             raise NotFound("resource is not visible to the current tenant")
+        self._authorize(verified, resource, "read", selected_row=row)
         self._check_authorization_lifetime()
         return self._versioned(row, resource.resource_type)
 
@@ -1272,9 +1280,11 @@ class ControlPlaneRepository:
         self._lock_tenant(verified)
         self.set_transaction_context(verified)
         self._authorize(verified, resource, "read")
-        return self._impact(
+        report = self._impact(
             resource, verified, self._latest(mapping, resource.resource_id, verified)
         )
+        self._check_authorization_lifetime()
+        return report
 
     def _append(
         self,

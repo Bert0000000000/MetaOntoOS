@@ -84,7 +84,9 @@ def pin(row):
     return cp.VersionedReference(resource_id=row.resource_id, version=row.version, digest=row.digest)
 
 
-def seed_graph(con, *, kind="group", action="publish", scope="tenant", target_type="feature_flags"):
+def seed_graph(con, *, kind="group", action="publish", scope="tenant", target_type=None,
+               target_kind="feature_flags", target_owner=None, history=False,
+               permission_version=None, policy_digest="c" * 64):
     """Explicit deployment-owner seed. No reusable authorization issued by this fixture."""
     # Genesis values only; never reset existing watermarks after real grant mutations.
     con.execute(sa.text("INSERT INTO policy_watermarks(tenant_id,policy_key,watermark_value) "
@@ -107,12 +109,17 @@ def seed_graph(con, *, kind="group", action="publish", scope="tenant", target_ty
         return repo.publish(lifecycle(repo, actor, command.resource, 1), actor)
 
     policy = publish("policy_versions", cp.PolicyVersionPayload(
-        document_digest="c" * 64, entrypoint="control_plane/decision"))
-    target = draft("feature_flags")
+        document_digest=policy_digest, entrypoint="control_plane/decision"))
+    target = draft(target_kind)
+    if target_owner is not None:
+        target = replace(target, natural_values={**target.natural_values, "subject_id": target_owner})
     repo.create_draft(target, actor)
+    if history:
+        repo.publish(lifecycle(repo, actor, target.resource, 1), actor)
+        repo.revise(cp.RevisionCommand(target.resource, 2, target.payload, uuid4().hex), actor)
     permission = publish("permission_definitions", cp.PermissionDefinitionPayload(
-        target_resource_type=target_type, action=action, scope_kind=scope,
-        target_refs=() if scope != "resource" else (pin(repo.get(target.resource, actor)),),
+        target_resource_type=target_type or target_kind, action=action, scope_kind=scope,
+        target_refs=() if scope != "resource" else (pin(repo.get(target.resource, actor, version=permission_version)),),
         risk="R0"))
     package = publish("permission_packages", cp.PermissionPackagePayload(permission_refs=(pin(permission),)))
     parent_role = publish("dynamic_roles", cp.DynamicRolePayload(package_refs=(pin(package),)))
