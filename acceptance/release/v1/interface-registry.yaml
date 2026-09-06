@@ -70,15 +70,16 @@
     {
       "id": "IF-REST-M03-LIFECYCLE",
       "surface": "REST",
-      "provider": "module-M03-service",
+      "provider": "module-M03-service; pending internal Runtime/Artifact CP approval owner dependency specified in docs/adr/2026-09-06-control-approval-owner-seam.md (Proposed, not implemented)",
       "consumers": [
         "module-M03-ui",
-        "authorized-hosts"
+        "authorized-hosts",
+        "ControlPlaneRepository governed lifecycle (pending owner dependency; docs/adr/2026-09-06-control-approval-owner-seam.md)"
       ],
       "schema_version": "v1",
       "digest_strategy": "OpenAPI content digest",
-      "authorization": "tenant, human subject, employee subject, OpenFGA, OPA, RLS",
-      "compatibility": "additive then deprecate",
+      "authorization": "tenant, human subject, employee subject, OpenFGA, OPA, RLS; pending CP dependency requires independent persisted policy Evidence, Request/Vote/cardinality provenance and same-transaction existing-ledger use plus real Receipt per docs/adr/2026-09-06-control-approval-owner-seam.md",
+      "compatibility": "additive then deprecate; proposal preserves ActionPlan1.0, ApprovalRecord1.0 same-human and ordinary executor/Receipt consumers; typed Approval2.0 cannot be selected by a payload tag",
       "deprecation": "two compatible releases and consumer evidence",
       "contract_test": "contract/m03",
       "e2e": "e2e/m03",
@@ -649,7 +650,7 @@
       ],
       "schema_version": "OpenAPI 3.1.0 control-plane v1",
       "digest_strategy": "OpenAPI catalogue digest; SHA-256 target/version/state and current forward/reverse dependency impact digest; canonical actor-bound request digest for exact idempotency",
-      "authorization": "governed repository requires signed V2 current session expiry, enabled principal, RLS, mandatory pinned OpenFGA/OPA composition and repository-acquired current source graph under tenant/subject/watermark locks; initial3B.3b publication resolves transitive exact permission refs and requires explicit current delegable sources evaluated by both providers; explicit private storage-owner factory is not an HTTP authority; full domain lifecycle/Approval/Evidence/Receipt/config semantics remain3B.3b-3B.3c and issuance/API integration remains3B.4/3D",
+      "authorization": "governed repository requires signed V2 current session expiry, enabled principal, RLS, mandatory pinned OpenFGA/OPA composition and repository-acquired current source graph under tenant/subject/watermark locks; initial3B.3b publication resolves transitive exact permission refs and requires explicit current delegable sources evaluated by both providers; explicit private storage-owner factory is not SQL or HTTP authority; exact pending Runtime/Artifact Request/Vote/Evidence/Approval2.0 and CP database-effect Receipt dependency is Proposed in docs/adr/2026-09-06-control-approval-owner-seam.md, with app INSERT/privileged storage separation and pre-attestation then caller fences; source0002/0003 producer implementation remains open; full domain lifecycle/config semantics remain3B.3b-3B.3c and issuance/API integration remains3B.4/3D",
       "compatibility": "additive versioned catalogue; consumers pin a compatible digest",
       "deprecation": "no implementation or consumer yet; deprecate only after compatible migration evidence",
       "contract_test": "mate-platform-backend/services/control-plane/tests/test_control_plane_repository.py",

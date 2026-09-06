@@ -202,6 +202,16 @@ git commit -m "feat(control): add tenant-isolated lifecycle storage"
 
 ### Task 3: Implement authorization, tenant configuration, projection and event APIs
 
+**3B.3b shared-owner dependency checkpoint (2026-09-06):**
+[Exact approval owner seam proposal](../../adr/2026-09-06-control-approval-owner-seam.md)
+defines the pending Runtime/Artifact Evidence, Request/Vote/Approval2.0,
+existing-ledger usage and same-transaction actual-effect Receipt dependency.
+Disposable PostgreSQL reproduced34 missing app/provenance denials; this is RED,
+not a passing implementation. Review and implement this contract before changing
+source0002/0003 or exposing governed R2/R3 lifecycle operations. R4 stays
+prohibited. The private storage factory is not SQL authority. The complete
+Task3B.3b lifecycle, integrated review and production acceptance remain open.
+
 **Execution decomposition (2026-09-05):** Task 3 remains one delivery obligation. Execute the following independently testable work packages sequentially with a fresh implementer and scoped review per package, then review the integrated Task 3 range. A package passing does not complete Task 3, a Sprint or a PI. The source-only authority/compatibility decisions are recorded in `docs/adr/2026-09-05-control-plane-current-authority-contract.md`.
 
 | Package | Owned changes and interfaces | Required evidence before moving on |

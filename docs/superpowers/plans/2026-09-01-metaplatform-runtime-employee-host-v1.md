@@ -12,6 +12,8 @@
 
 ## Global Constraints
 
+- The [Control approval owner seam proposal](../../adr/2026-09-06-control-approval-owner-seam.md) is the pending Task3B.3b dependency for Runtime-owned Request/Vote/Approval2.0, current reviewer authorization, existing-ledger consumption and actual CP database-effect Receipt. It preserves legacy Approval1.0 same-human and ordinary executor consumers. New typed owner functions, roles, commit constraints and lock-order tests require review before source0003 changes; contract/RED evidence is not implementation or full M03 acceptance.
+
 - Employee Runtime is the sole product authority for Session, WorkItem, Run, SubRun, HostSession, Lease, checkpoint, command and `CapabilityAvailabilityProjection`; a host, LangGraph, A2A peer or Temporal workflow is never a second Run authority.
 - This product plan is the primary implementation and migration owner for `employee_definitions`, `employee_versions`, `employee_instances`, `employee_assignments`, `business_sessions`, `work_items`, `employee_runs`, `host_sessions`, `execution_leases`, `checkpoints`, `runtime_commands` and immutable Artifact core. MVP1 consumes these contracts and owns only order-specific tables and operations.
 - The control plane is the authority for user/tenant/policy facts; Artifact/Approval owns immutable conclusions and effects; this plan consumes their fixed Digests and does not create mutable substitutes.

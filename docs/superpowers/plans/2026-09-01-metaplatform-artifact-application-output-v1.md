@@ -12,6 +12,8 @@
 
 ## Global Constraints
 
+- Task3B.3b has a pending bounded dependency in the existing Runtime/Artifact owner: [Control approval owner seam proposal](../../adr/2026-09-06-control-approval-owner-seam.md). Independent PolicyEvaluationEvidence and policy-test/simulation evidence, immutable Request/Vote/Revocation, explicit Approval2.0 cardinality and real database-effect Receipt must precede CP governed execution. Existing Artifact persistence is not Evidence issuance. Source0003 owns the proposed facts and existing approval_records/side_effect_ledger/execution_receipts; no new store in CP or source0005 is authorized. The proposal and actual-PG RED checkpoint do not complete the M03 SPRINT-1.3 workflow, any Feature or Gate.
+
 - 产物中心是 ArtifactEnvelope、ArtifactRepresentation、ApprovalRecord、ExecutionReceipt 的唯一事实源；已封存对象不可修改或物理删除。
 - 应用中心拥有 Schema、Template、OutputProfile、Application、Package、Installation 生命周期；引用对象的权威永远留在原中心。
 - Artifact 生命周期为 created → sealed → retained|withdrawn；Schema/Template 为 draft → in_review → published → deprecated → archived；Application 为 draft → validated → published → deprecated → archived；Installation 为 installed → upgrading → active|rollback_required → rolled_back|suspended → retired。

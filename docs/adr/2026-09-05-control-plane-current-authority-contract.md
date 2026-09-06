@@ -71,6 +71,13 @@ Task 3 rulings; it does not imply implementation or deployed evidence.
 
 ### Task 3B.3b initial publication checkpoint (implementation in progress; subset fix reviewed at `db3472e`)
 
+The next [exact approval owner seam proposal](2026-09-06-control-approval-owner-seam.md)
+records versioned fields, independent Evidence provenance, R2/R3 reviewer
+cardinality, R4 denial, explicit storage/attestor/owner grants and the atomic
+CP effect/Usage/Receipt boundary. It is a contract/RED checkpoint awaiting review
+and implementation; source0002/0003 remain unchanged. It does not supersede the
+accepted legacy1.0 compatibility or the completion limits below.
+
 The existing repository remains the sole CP transaction owner. Its publication
 path asks the subordinate `domain/governance.py` resolver for direct and transitive
 permission questions after current operation authorization, version and impact
