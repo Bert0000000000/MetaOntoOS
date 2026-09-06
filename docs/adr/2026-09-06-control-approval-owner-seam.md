@@ -73,9 +73,12 @@ The existing ActionPlan parameters are exactly
 `parameter_digest` is still the ActionPlan1.0 action-parameters Digest. A payload
 tag does not opt into a SQL authority variant: only a persisted request issued
 by the owner against this exact ActionPlan can produce Approval2.0. Source0003
-validates the binding, ActionPlan and current Run dependencies. The bounded CP
-R2/R3 variant requires Run/Lease and both subjects. Non-Run R0/R1 writes use the
-separate decision-only writer below; they cannot pretend to be approved execution.
+validates the binding, ActionPlan and current Run dependencies. Every CP mutation,
+including preauthorized R1, requires this binding, current Run/Lease/epoch,
+idempotency key and both human/employee subjects. R1 requires no new human
+Approval; that does not remove Runtime fencing. R0 is query/analysis/report and
+cannot enter either mutation writer. No general non-Run administrative exception
+is introduced. R2/R3 additionally require the persisted Approval2.0 path.
 
 `PolicyEvaluationEvidence1.0` (`kind=POLICY_EVALUATION_EVIDENCE`, domain
 `policy-evaluation-evidence`) common fields:
@@ -84,10 +87,10 @@ separate decision-only writer below; they cannot pretend to be approved executio
   `consumer_login`, `correlation_id`, `evaluated_at`, `expires_at`;
 - `purpose` in OPERATION/APPROVAL_REQUEST/APPROVAL_VOTE/APPROVAL_REVOKE/
   APPROVAL_EXECUTION/POLICY_TEST; `authenticated_human_id`,
-  `authenticated_employee_id` (nullable only for a human review or R0/R1 action),
-  `authentication_expires_at`;
-- `command_digest`, `binding_digest` (nullable only for non-Run OPERATION or
-  POLICY_TEST), `request_digest` (nullable only before request creation),
+  `authenticated_employee_id`, `actor_run_id`, `actor_lease_id`,
+  `actor_lease_epoch`, `actor_host_session_id`, `authentication_expires_at`;
+- `command_digest`, `binding_digest`, `request_digest` (nullable only before
+  request creation or for R1, which has no ApprovalRequest),
   `source_digest`, the three watermark values above,
   `policy_publication_id`, `policy_publication_digest`, `fga_model_digest`,
   `fga_result_digest`, `opa_bundle_pins` as sorted `{name,revision}` pairs,
@@ -109,8 +112,20 @@ source-graph, risk or reviewer-set assertions. `consumer_login` comes from the
 verified service transport and deployment mapping, not a submitted login string.
 `producer_id` and implementation pin come from the constrained producer identity
 and deployment configuration. A Digest proves integrity, not that a service ran.
+All persisted evidence and mutating request/vote/revocation entrypoints carry
+nonnull acting dual-subject and Runtime context. The actor context is distinct
+from the target CP binding: for execution it must equal the initiating binding;
+for a review it is the reviewer's own authorized human/employee Run/Lease, while
+the immutable request still references the initiator's target binding. Evidence
+issuance locks and verifies both applicable contexts before persistence. POLICY_TEST
+likewise uses its authorized producer Run/Lease and bound candidate operation;
+the producer never invents a user Approval. A pure R0 read may return an ephemeral
+evaluation without these persisted mutation objects, but that response cannot
+authorize a write or be converted into persisted Evidence by the app.
 
-R0/R1 has mode NONE/count0; R2 CONFIRM/count1 allows the current user or business
+R0/R1 has mode NONE/count0; R0 is rejected by mutation entrypoints, while R1
+requires current preauthorization, reversibility and the complete Runtime
+execution binding. R2 CONFIRM/count1 allows the current user or business
 owner only when the actual policy permits; R3 INDEPENDENT/count1 excludes the
 initiator and every additional current policy conflict, or DOUBLE/count2 requires
 two distinct currently authorized humans with those exclusions. R4 always denies
@@ -170,7 +185,8 @@ overwrite the legacy meaning of `policy_version_digest`.
 every field from actual owner rows; caller references are selectors only.
 
 The real Receipt remains `ExecutionReceipt1.0`: status SUCCEEDED, exact existing
-ActionPlan/Approval/key, occurred_at from the effect; effect_reference is
+ActionPlan/key and required Approval2.0 for R2/R3 (approval_digest is null only
+for server-derived R1), occurred_at from the effect; effect_reference is
 `control-plane-effect:sha256:<ControlDatabaseEffect digest>`. Its only producer
 is the same-transaction database executor. It creates a fresh receipt_id per
 approved executed effect. An aborted transaction produces no committed Receipt.
@@ -208,20 +224,29 @@ never by caller payload tags. No old Digest or fact is rewritten.
 Source0003 extends `side_effect_ledger` with `execution_kind` default
 EXTERNAL_EXECUTOR and nullable `control_binding_digest`,
 `decision_evidence_digest`, `control_effect_digest`, `control_effect_payload`,
-`control_transaction_id xid8`. Existing phase shape remains intact for EXTERNAL.
-CONTROL_DATABASE requires Approval2.0 and moves RESERVED -> CP_COMMITTED only
+`control_transaction_id xid8`, `authority_deadline timestamptz`,
+`finalized_at timestamptz`. Existing phase shape remains intact for EXTERNAL.
+CONTROL_DATABASE authority_deadline is derived at reservation from the bound
+authority minimum and cannot be extended; finalized_at is null in RESERVED and
+nonnull only in CP_COMMITTED. Finalization revalidates that same minimum and
+denies any mismatch rather than replacing an expired deadline.
+CONTROL_DATABASE requires complete Runtime execution binding for R1/R2/R3,
+requires Approval2.0 for R2/R3, and requires null approval_digest for R1. R0/R4
+cannot reserve or execute. It moves RESERVED -> CP_COMMITTED only
 through the restricted database executor. RESERVED has no effect/Receipt;
 CP_COMMITTED has exact effect and real Receipt, fixed database executor identity,
-but no external outcome fields. Count all reservations in the existing
-approval-use count. Unique `(tenant_id,approval_digest)` is a partial unique
-index for CONTROL_DATABASE (allowed_uses is exactly1), in addition to existing
+but no external outcome fields. Count all approval-bound reservations in the
+existing approval-use count; an R1 reservation has no Approval use to count.
+Unique `(tenant_id,approval_digest)` is a partial unique index for
+CONTROL_DATABASE with nonnull approval_digest (allowed_uses is exactly1), in addition to existing
 ledger idempotency. No CONTROL_DATABASE reservation can survive its transaction.
 
 Source0002 extends all 31 resource version tables and `control_plane_outbox`
 with nullable `decision_evidence_digest`, `control_binding_digest`,
 `control_reservation_id`. Nulls exist only for immutable historical rows and
-explicit privileged storage writes. App writes require owner-issued decision
-evidence; R2/R3 require all three, and R0/R1 forbid reservation/binding. The
+explicit privileged storage writes. Every app mutation at R1/R2/R3 requires all
+three fields and exact current Runtime execution context; only the requirement
+for a human Approval differs. R0/R4 are rejected before reservation/append. The
 audit/outbox trigger copies exact table/id/version/Digest/command/evidence/
 binding/reservation refs into foundation payloads and CP outbox references.
 Source0002 owns these columns and CP append/fence semantics; source0003 installs
@@ -240,9 +265,10 @@ PUBLIC EXECUTE revoked, no user SQL/identifier interpolation, no SET ROLE inside
 | Role | Exact authority |
 | --- | --- |
 | `metaplatform_control_plane_storage` | SELECT/INSERT on the existing 31 CP resources, SELECT CP outbox; existing tenant/current-principal RLS, immutable/audit/watermark triggers; no Runtime write or producer EXECUTE. The Python private factory does not assume it. |
-| `metaplatform_policy_attestor` | SELECT current CP/foundation source views and request/vote/ActionPlan references required to evaluate; EXECUTE only `runtime_issue_policy_evidence(jsonb)`; no table INSERT/UPDATE, CP mutation, Approval or Receipt write. |
-| `metaplatform_control_approval_owner` | Definer-only SELECT dependencies; INSERT evidence/request/vote/revocation/Approval2.0 and their existing audit/outbox path; no CP resource or ledger/Receipt write. No LOGIN and no membership grants. |
-| `metaplatform_control_database_executor` | Definer-only SELECT exact source/Runtime dependencies; INSERT CP rows and ledger/Receipt, UPDATE only owned CONTROL_DATABASE ledger transition; existing audit/outbox path; no human Approval/evidence issue or general maintenance. No LOGIN or membership grants. |
+| `metaplatform_policy_attestor` | SELECT current CP/foundation source views and request/vote/ActionPlan references required to evaluate; EXECUTE only `runtime_issue_policy_evidence(jsonb)` and the common read/context/canonical helpers below; no direct lock-helper grant, table INSERT/UPDATE, CP mutation, Approval or Receipt write. |
+| `metaplatform_control_approval_owner` | Definer-only SELECT dependencies; INSERT evidence/request/vote/revocation/Approval2.0 and their existing audit/outbox path; EXECUTE the exact foundation fence, Runtime row-fence and consumed-state helpers below; no CP resource or ledger/Receipt write. No LOGIN and no membership grants. |
+| `metaplatform_control_database_executor` | Definer-only SELECT exact source/Runtime dependencies; INSERT CP rows and ledger/Receipt, UPDATE only owned CONTROL_DATABASE ledger transition; EXECUTE the exact foundation/Runtime row-fence and consumed-state helpers below; existing audit/outbox path; no human Approval/evidence issue or general maintenance. No LOGIN or membership grants. |
+| `metaplatform_control_fence_owner` | Definer-only owner of the named locking/consumption-read helpers; exact SELECT and immutable-key column UPDATE grants below solely to permit row locking. Functions contain no UPDATE/INSERT/DELETE or arbitrary SQL. No LOGIN, membership, general-purpose function, app table grant or bypass of RLS. |
 | CP app | Retains existing RLS reads, loses all 31 direct INSERT grants; EXECUTE only named caller functions below, no privileged storage exemption. |
 | Runtime app/external executor | Existing1.0 grants/consumers retained; no new owner memberships, evidence issue or raw version2/CONTROL_DATABASE writes. |
 
@@ -272,7 +298,9 @@ App reads of the four new request/vote/revocation/evidence tables are provided b
 RLS-preserving owner query projections; app gets no direct table SELECT or write.
 
 The grant registry must list each of those names explicitly, even when generated
-from source0002's frozen table list. Helpers granted to those roles are exactly
+from source0002's frozen table list. Common context/canonical helper grants for
+those roles are exactly the following list; additional role-specific locking and
+consumption-query EXECUTE grants are enumerated in the next subsection:
 `control_plane_current_tenant()`, `control_plane_current_principal()`,
 `control_plane_current_correlation()`, `control_plane_context_authorized()`,
 `runtime_current_tenant()`, `runtime_current_principal()`,
@@ -282,9 +310,91 @@ from source0002's frozen table list. Helpers granted to those roles are exactly
 (executor only). Existing trigger-owner functions retain their own grants for
 foundation audit/outbox INSERT, CP/runtime_outbox INSERT and mapped watermark
 UPDATE; those table privileges are not granted to the attestor or generic app.
-The new definer roles receive only their row-table INSERT/UPDATE allowances
-above and execute the trigger path normally; no direct audit/outbox fabrication
-or broad foundation UPDATE grant is added.
+The new mutation definer roles receive only their row-table INSERT/UPDATE
+allowances above and execute the trigger path normally; no direct audit/outbox
+fabrication or broad foundation UPDATE grant is added. They acquire row locks
+through the following exact helper boundary, not through SELECT-only grants.
+
+### Exact row-lock and consumed-state permissions
+
+PostgreSQL row-locking SELECT requires UPDATE privilege on at least one column,
+including FOR SHARE. Granting only SELECT cannot execute the prescribed fence.
+([PostgreSQL16 SELECT privileges](https://www.postgresql.org/docs/16/sql-select.html))
+Source0002 retains the accepted `control_plane_lock_policy_sources()` signature
+and tenant -> subjects FOR SHARE -> three watermarks FOR UPDATE order. Its
+explicit definer becomes `metaplatform_control_fence_owner`, with
+`SELECT ON platform_subjects, policy_watermarks`,
+`UPDATE(subject_id) ON platform_subjects` and
+`UPDATE(policy_key) ON policy_watermarks`, plus EXECUTE on
+`control_plane_current_tenant()` and `control_plane_context_authorized()`.
+It retains the READ COMMITTED/current-tenant/current-subject checks and missing
+watermark denial, and adds `SET row_security=on` alongside the safe search_path.
+EXECUTE is granted to the existing CP app and to
+`metaplatform_control_approval_owner` and `metaplatform_control_database_executor`.
+There is no direct helper grant to the attestor: its evidence-issuance function
+executes as the approval owner and calls this helper before persisting evidence.
+
+Source0003 adds `runtime_lock_control_authority_rows(evidence_digest text,
+request_digest text, approval_digest text, reservation_id uuid) RETURNS jsonb`,
+also SECURITY DEFINER owned by the fence owner, safe search_path and row_security
+on, PUBLIC revoked, EXECUTE only for approval owner/database executor. Selectors
+are nullable only where the named lifecycle stage has no such row; they never
+select arbitrary tables or a caller-supplied row-ID list. The helper derives
+the acting and target Run contexts from persisted evidence/ActionPlan/request,
+checks tenant and current subjects, and locks only the resulting exact rows
+in the Runtime order below, sorting both actor/target row sets within each type.
+Before evidence exists, `runtime_issue_policy_evidence` uses its validated payload
+to call the companion `runtime_lock_control_evidence_context(actor_run_id uuid,
+actor_lease_id uuid, target_action_plan_digest text) RETURNS jsonb`; this helper
+has identical owner/grants and derives the remaining rows from those tenant-bound
+selectors. Neither helper grants authority merely because a row exists. Their
+callers must take the foundation fence and CP operation/resource/request/use
+advisory locks first; the helper never reacquires foundation locks afterward.
+
+The fence owner's exact source0003 grants are SELECT plus UPDATE(id) on
+`business_sessions`, `employee_assignments`, `employee_policy_bindings`,
+`employee_runs`, `host_sessions`, `execution_leases`, `approval_requests`,
+`approval_records`, `approval_votes`, `approval_revocations`, `side_effect_ledger`;
+SELECT only on `action_plans` and `policy_evaluation_evidence` for immutable
+reference resolution. It receives EXECUTE on the existing CP/Runtime
+current-tenant/current-principal/current-correlation/context-authorized helpers
+already enumerated above. These are column-scoped UPDATE privileges on stable
+identity keys, never UPDATE of state, subject enablement, watermark values or
+ledger usage. The helper bodies have fixed SELECT ... FOR SHARE/FOR UPDATE only;
+they expose no UPDATE statement, SQL fragment or definer-role assumption to
+callers. No login or role membership can reach the fence owner's column grants;
+apps/attestor/mutation owners receive helper EXECUTE, not those column privileges.
+Existing key immutability/FK/append guards remain enforced; no helper can disable
+triggers. FORCE RLS and explicit tenant predicates apply to every selected row.
+
+Source0003 additionally provides
+`runtime_control_approval_consumption(request_digest text) RETURNS jsonb`,
+fence-owner SECURITY DEFINER with the same safe settings, PUBLIC revoked,
+EXECUTE only for approval owner/database executor. It uses the SELECT grants
+above to resolve request -> Approval2.0 and count matching rows in the existing
+side_effect_ledger, returning exactly `{approval_digest,reserved_uses,
+committed_uses}`; null approval_digest and zero counts mean no aggregate exists.
+The caller must already hold the shared request/approval-use locks. Any reserved
+or terminal row blocks unused-authorization revocation; a committed use is never
+erased. No query result is persisted as a second count or accepted from the app.
+The approval owner thus has an explicit consumed-state read path without direct
+ledger SELECT/UPDATE. The grant catalogue and required SQL tests must enumerate
+all three Runtime helper signatures and the foundation helper grants.
+
+Required privilege tests use real constrained logins and every named definer:
+fence acquisition succeeds under its declared grants; app/attestor raw UPDATE
+of foundation keys/values and Runtime IDs/state fails; cross-tenant helper
+selectors fail; no SET ROLE reaches the fence owner; same-request consumed-state
+revocation sees the authoritative ledger; immutable keys and tenant RLS remain
+enforced. No positive test may run these calls under a superuser substitute.
+
+Source0003 downgrade revokes/drops its three helper EXECUTE grants/functions
+before removing their referenced Runtime tables and releases only its own
+column/read grants to the fence owner. Source0002's foundation helper and its
+existing CP-app EXECUTE remain; they cannot issue missing Evidence or execute a
+mutation. Source0002 downgrade removes that helper and its foundation read/key
+column grants. Neither downgrade grants app membership or foundation UPDATE;
+the deployment-owned NOLOGIN role itself is not dropped or repurposed.
 
 Exact proposed SQL signatures, all returning the immutable JSONB owner result:
 
@@ -306,10 +416,15 @@ Exact proposed SQL signatures, all returning the immutable JSONB owner result:
   approval_digest text, command jsonb, idempotency_key text)`: database-executor
   definer; EXECUTE CP app. It alone reserves, invokes CP writer and finalizes
   Receipt in the caller transaction; no exposed reservation or terminal setter.
+  The persisted decision requires null approval_digest for R1 and matching
+  Approval2.0 for R2/R3; all require the same complete Runtime binding. R0/R4 deny.
 - `control_plane_write_attested_operation(operation_evidence_digest text,
   command jsonb, idempotency_key text)`: database-executor definer, source0002;
-  EXECUTE CP app only for server-derived R0/R1. It rejects R2/R3/R4, delegates
-  source0003 evidence validation, and cannot accept approval/effect claims.
+  EXECUTE CP app only for server-derived R1. It rejects R0/R2/R3/R4 and delegates
+  to `runtime_execute_control_operation` with null approval_digest. It requires
+  nonnull employee/Run/Lease/epoch/ActionPlan/binding and uses the same reservation,
+  actual effect and Receipt path. It cannot append on evidence alone or accept
+  approval/effect claims; missing source0003 producer fails closed.
 - `control_plane_append_governed_version(command jsonb,
   decision_evidence_digest text, control_reservation_id uuid)`: database-executor
   definer, source0002; no app/PUBLIC EXECUTE; called only by the fixed owner
@@ -323,8 +438,8 @@ Exact proposed SQL signatures, all returning the immutable JSONB owner result:
   caller-supplied allow. Source0002 resolves this fixed qualified signature
   before calling it and raises SQLSTATE 55000 if absent.
 
-Every internal append entry validates a persisted exact reservation or R0/R1
-decision; function EXECUTE is not enough to choose risk. `runtime_execute...`
+Every internal append entry validates a persisted exact reservation and current
+Runtime binding; function EXECUTE is not enough to choose risk. `runtime_execute...`
 rejects different transaction IDs, forged evidence, wrong command/actor, R4,
 cross-variant approvals and wrong target. Existing trigger names
 `validate_approval_dependencies`, `validate_side_effect_ledger` and
@@ -368,7 +483,9 @@ legacy concurrent maintenance tests remain required before claiming this safe.
 
 Under those locks revalidate exact current subjects, session expiry, target,
 command, impact, policy pin, graph Digest, watermarks, Run/Lease/epoch/assignment,
-request/votes/current reviewer evidence and no revocation. Record
+the applicable request/votes/current reviewer evidence and no revocation (R2/R3).
+R1 rechecks the same Runtime/subject/Lease context and its current reversible
+preauthorization, with no fabricated Approval/request/vote. Record
 `pg_current_xact_id()` in the reservation; reserve count in existing ledger,
 append the CP effect with linked audit/outbox, derive effect, emit Receipt and
 finalize CP_COMMITTED. Expected post-watermarks are computed from the actual
@@ -379,15 +496,39 @@ an explicit aggregate plan extension; they cannot reuse this single-effect
 Approval to update additional resources. Source/authority rows remain fenced;
 no resetting watermark or generic stale-principal exemption is allowed.
 
+The protected deadline is the owner finalization transition, not the later
+caller COMMIT. `runtime_finalize_control_effect` derives/validates the actual
+effect, creates its Receipt, and samples advancing `clock_timestamp()` for the
+terminal ledger CAS while all prescribed locks remain held. Its non-deferrable
+function-body check requires that sampled time be strictly before the minimum
+current subject authentication, evidence, binding, Run, Lease, reservation and
+applicable Approval/vote deadlines. The same CAS stores `finalized_at` equal to
+that sample and the derived immutable `authority_deadline`, then CP_COMMITTED.
+Failure raises and rolls back effect/use/Receipt together. No app, payload,
+GUC, external executor or constraint timing command can set finalized_at,
+extend authority_deadline, skip this check or write a terminal row directly.
+Finalizing after expiry always denies even if constraint triggers fired earlier.
+The timestamp is the protected transition instant; it is not a promise that
+all later function-return or transaction-commit work finishes before expiry.
+
 Constraint triggers `runtime_control_effect_commit_guard` on ledger and Receipt
 and `{table}_control_effect_commit_guard` on all 31 CP tables are DEFERRABLE
 INITIALLY DEFERRED, source0003-owned. They re-read current rows (not an earlier
 trigger NEW image), require exactly one bound CP version/audit/outbox/terminal
 ledger/Receipt for each reservation, compare every effect field and canonical
-Digest, enforce the same transaction ID, expected deltas and final advancing
-`clock_timestamp()` expiry. Missing reserved half, effect without use, wrong
-Receipt or extra effects abort COMMIT. Explicit SET CONSTRAINTS ALL IMMEDIATE
-must also reject an incomplete graph. Full rollback removes CP effect, use,
+Digest, enforce the same transaction ID, expected deltas and the owner-produced
+`finalized_at < authority_deadline` binding. These constraints enforce structural
+atomicity, not a fresh wall-clock COMMIT deadline. Missing reserved half, effect
+without use, absent finalization, wrong Receipt or extra effects abort COMMIT.
+Explicit SET CONSTRAINTS ALL IMMEDIATE must also reject an incomplete graph.
+Forcing constraints IMMEDIATE can run queued checks early; PostgreSQL does not
+rerun them at a later COMMIT without a new triggering write.
+([PostgreSQL16 SET CONSTRAINTS](https://www.postgresql.org/docs/16/sql-set-constraints.html))
+This proposal therefore explicitly replaces its original COMMIT-time expiry
+promise with the finalization-time boundary, subject to scoped contract review.
+An effect finalized in time may commit after expiry while its locks remain held;
+that commit does not authorize another effect or renew any authority.
+Full rollback removes CP effect, use,
 Receipt, audit/outbox and watermark increments together; pre-issued evidence and
 human Approval remain as unconsumed immutable facts.
 
@@ -463,7 +604,11 @@ source permits them. Tests live in the task packet as `approval_seam_red.py`
 and `run-approval-seam-red.ps1`, deliberately outside default collection until
 the owner implementation is ready. They contain no skip/xfail/fake-success path.
 
-Implementation must add actual owner-produced positive R2 self/business-owner,
+Implementation must first prove actual R1 preauthorized reversible execution with
+nonnull human/employee Run/Lease/epoch binding, no Approval and exactly one actual
+Receipt. R0 mutation, omitted/forged R1 context, revoked employee, replaced Lease,
+stale epoch and changed-key replay must deny even with otherwise valid persisted
+R1 policy evidence. Then add actual owner-produced positive R2 self/business-owner,
 R3 independent and two-distinct approvals before any success claim. Required
 negatives: rejected votes, wrong reviewer/exclusion/cardinality, R4, body/impact/
 policy/source changes, expired/revoked approval, duplicate/revocation races,
@@ -476,3 +621,17 @@ each privileged role still fails tenant RLS. Run actual pinned FGA/OPA, unchange
 Control and Runtime consumers, Ruff/Mypy and migration replay with no required
 live skips. A contract plus RED is a handoff checkpoint, not the implemented seam
 or full3B.3b completion.
+
+The required timing matrix includes the review's missing complete-graph case:
+finish owner finalization before the deadline -> SET CONSTRAINTS ALL IMMEDIATE
+on the complete effect/use/Receipt graph -> advance past the deadline without
+further writes -> COMMIT. This is a RED counterexample to the old COMMIT-time
+expiry promise; under the revised boundary a valid in-time finalization may
+commit, and the test must assert its stored finalized_at/deadline and unchanged
+single use/Receipt. Separately delay the protected owner transition until after
+expiry (including when constraints were already forced IMMEDIATE): finalization
+must reject and rollback all effects. An incomplete or merely reserved graph
+cannot become valid by forcing constraints early or by supplying a timestamp.
+Both real-PostgreSQL cases are required in the producer package; they have not
+been executed by this documentation-only revision and are not included in the
+existing34 provenance RED results.

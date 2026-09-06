@@ -211,6 +211,12 @@ not a passing implementation. Review and implement this contract before changing
 source0002/0003 or exposing governed R2/R3 lifecycle operations. R4 stays
 prohibited. The private storage factory is not SQL authority. The complete
 Task3B.3b lifecycle, integrated review and production acceptance remain open.
+The proposed review correction prohibits R0 mutation and requires full Runtime
+Run/Lease/epoch/dual-subject binding for R1 without a new human Approval. Implement
+the named restricted locking/consumption-read helpers and verify protected
+finalization-time expiry independently of structural deferred constraints,
+including complete graph -> IMMEDIATE -> expiry -> COMMIT. No COMMIT-time clock
+guarantee or new producer test result is inferred from the34 provenance RED cases.
 
 **Execution decomposition (2026-09-05):** Task 3 remains one delivery obligation. Execute the following independently testable work packages sequentially with a fresh implementer and scoped review per package, then review the integrated Task 3 range. A package passing does not complete Task 3, a Sprint or a PI. The source-only authority/compatibility decisions are recorded in `docs/adr/2026-09-05-control-plane-current-authority-contract.md`.
 

@@ -14,7 +14,7 @@
 
 ## Engineering plans
 
-- [Control approval owner seam proposal](adr/2026-09-06-control-approval-owner-seam.md) — exact proposed Request/Vote/Evidence/Approval2.0 and same-transaction database-effect Receipt contract for Task3B.3b. Current disposable PostgreSQL probes reproduce34 app/provenance denials that are missing; producer implementation and contract review remain pending. No migration, Feature or Gate completion is claimed.
+- [Control approval owner seam proposal](adr/2026-09-06-control-approval-owner-seam.md) — proposed Request/Vote/Evidence/Approval2.0 and same-transaction database-effect Receipt contract for Task3B.3b. Review corrections require full Runtime context for R1 mutations, prohibit R0 mutations, name restricted lock/usage-query grants, and distinguish owner-finalization expiry from structural commit constraints. The34 recorded PostgreSQL provenance RED cases are unchanged; re-review and implementation remain pending. No migration, Feature or Gate completion is claimed.
 
 - [Control Plane current authority and projection compatibility](adr/2026-09-05-control-plane-current-authority-contract.md) — includes reviewed 3B.3a current-source authorization and the in-progress 3B.3b initial exact-permission publication/delegation-question contract at `db3472e` after its subset fix review. Full governed lifecycle, independent Approval/Evidence/Receipt producers, config/OpenBao, issuance/API integration and production acceptance remain open; the initial publication checkpoint is not 3B.3b completion.
 

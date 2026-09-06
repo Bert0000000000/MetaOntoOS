@@ -77,6 +77,12 @@ cardinality, R4 denial, explicit storage/attestor/owner grants and the atomic
 CP effect/Usage/Receipt boundary. It is a contract/RED checkpoint awaiting review
 and implementation; source0002/0003 remain unchanged. It does not supersede the
 accepted legacy1.0 compatibility or the completion limits below.
+Its proposed review corrections prohibit R0 mutations, retain Run/Lease/epoch
+and dual-subject fencing for R1 without fabricating Approval, and name restricted
+foundation/Runtime locking and ledger-consumption query helpers. It defines
+advancing expiry at the protected owner finalization transition; structural
+deferred constraints do not promise a later COMMIT-time clock check. These
+corrections await scoped re-review and do not change the existing3B.3a source.
 
 The existing repository remains the sole CP transaction owner. Its publication
 path asks the subordinate `domain/governance.py` resolver for direct and transitive
