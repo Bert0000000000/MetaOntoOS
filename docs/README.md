@@ -18,7 +18,7 @@ Artifact content contract round1 fixes the exact M03/M12/Control command Interfa
 annotations and closed ordered bundle-slot Schema. Schema checks do not implement
 the owner; the corrected Proposed/BLOCKED package awaits fresh independent rereview.
 
-- [Artifact content owner prerequisite](superpowers/specs/2026-09-07-artifact-content-owner-contract.md) — Proposed / BLOCKED docs/schema/RED correction: PostgreSQL bindings and lifecycle, SeaweedFS exact policy bytes, null-preserving encoding and unchanged legacy Envelope descriptors; exact planned0003b owner/grants/rollback. Independent review is complete; implementation acceptance remains pending because the legacy Envelope path still fails the five null-preserving owner RED cases.
+- [Artifact content owner prerequisite](superpowers/specs/2026-09-07-artifact-content-owner-contract.md) — Proposed / BLOCKED docs/schema/RED correction: PostgreSQL bindings and lifecycle, SeaweedFS exact policy bytes, null-preserving encoding and unchanged legacy Envelope descriptors; exact planned0003b owner/grants/rollback. The pure null-preserving encoder is now implemented and independently reviewed; implementation acceptance remains pending because the legacy Envelope path still fails the five null-preserving owner RED cases.
 
 - The bounded owner prerequisites now have two reviewed increments: `31b45c9` adds the fenced `mate_clients.seaweedfs` client boundary (43 focused tests, no provider or Gate claim), and `67df86d` adds STORY-6.2-01 SeaweedFS/Artifact Object API admission profiles (36 Helm/schema checks, immutable `NOT_IN_RUNTIME` ConfigMaps only). Real SeaweedFS/Object API workloads, Artifact lifecycle authority, recovery/rollback, and production `object-storage` Gate evidence remain `NOT_EXERCISED`; these increments do not close 3B.3b.
 
@@ -43,6 +43,8 @@ the owner; the corrected Proposed/BLOCKED package awaits fresh independent rerev
 - `aa07d56` adds the reviewed closed `PolicyTestAttestationLink1` value contract with all 43 required fields, cross-reference pin equality, strict Digest/UUID/counter/UTC/deadline validation, and no owner or persistence behavior. Focused tests are 110 passed; Kernel is 261 passed; Ruff and strict Mypy are clean. It does not create links, Evidence, Receipts, SQL or migrations.
 
 - `a1f82ba` adds the reviewed Runtime `link_policy_test_attestation` boundary. It accepts only `{evidence_digest, idempotency_key}`, requires an injected owner adapter, and fails closed with `APPROVAL_OWNER_UNAVAILABLE` when the planned owner is absent. Focused tests are 6 passed; Orchestrator is 92 passed with 99 existing skips; Ruff and strict Mypy are clean. No fake link/Receipt, in-memory authority, SQL, REST or persistence was added.
+
+- `4928aa6` adds the reviewed pure `canonical_policy_content_bytes` encoder for `policy-content-json-1`: it preserves explicit JSON nulls, uses UTF-16 JCS key ordering and deterministic UTF-8 output, applies number/size/depth limits, and rejects unsafe or implicit values. Focused tests are 13 passed and the Kernel suite is 274 passed; Ruff, strict Mypy and diff checks are clean. Legacy `canonical_json_bytes`/`ArtifactEnvelope` bytes are unchanged; schema ownership, Artifact persistence, SeaweedFS, authorization, migration, lifecycle, recovery and Gate evidence remain `NOT_EXERCISED`, so 3B.3b remains Proposed/BLOCKED.
 
 The policy producer contract's I1 correction separates immutable
 PolicyTestAttestationLink1.0 from PolicyVersion payload, with create-after-Evidence
