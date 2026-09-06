@@ -1,0 +1,153 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Object authority admission profile (configuration only)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "image",
+    "provider",
+    "metadataAuthority",
+    "topology",
+    "tenantId",
+    "classification",
+    "bucket",
+    "prefix",
+    "identities",
+    "retention",
+    "supabaseStorageEnabled",
+    "content"
+  ],
+  "properties": {
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "digest"
+      ],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "pattern": "^[a-z0-9.-]+(:[0-9]+)?(/[a-z0-9._-]+)+$"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    "provider": {
+      "const": "SeaweedFS"
+    },
+    "metadataAuthority": {
+      "const": "PostgreSQL"
+    },
+    "topology": {
+      "enum": [
+        "cloud",
+        "connected-private"
+      ]
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "classification": {
+      "enum": [
+        "public",
+        "internal",
+        "confidential",
+        "restricted"
+      ]
+    },
+    "bucket": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 63,
+      "pattern": "^[a-z0-9][a-z0-9-]*[a-z0-9]$"
+    },
+    "prefix": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^([a-z0-9_-]+/)+$"
+    },
+    "identities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reader",
+        "writer",
+        "maintenance"
+      ],
+      "properties": {
+        "reader": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9-]*[a-z0-9]$"
+        },
+        "writer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9-]*[a-z0-9]$"
+        },
+        "maintenance": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9-]*[a-z0-9]$"
+        }
+      }
+    },
+    "retention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "auditMode",
+        "artifactMode",
+        "adminBypass"
+      ],
+      "properties": {
+        "auditMode": {
+          "const": "COMPLIANCE"
+        },
+        "artifactMode": {
+          "const": "GOVERNANCE"
+        },
+        "adminBypass": {
+          "const": false
+        }
+      }
+    },
+    "supabaseStorageEnabled": {
+      "const": false
+    },
+    "content": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maxJsonBytes",
+        "maxArchiveBytes",
+        "maxDepth"
+      ],
+      "properties": {
+        "maxJsonBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8388608
+        },
+        "maxArchiveBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 67108864
+        },
+        "maxDepth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        }
+      }
+    }
+  }
+}

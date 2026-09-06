@@ -1,0 +1,8 @@
+{{- $ids := .Values.identities -}}
+{{- if or (eq $ids.reader $ids.writer) (eq $ids.reader $ids.maintenance) (eq $ids.writer $ids.maintenance) -}}
+{{- fail "reader, writer and maintenance identities must be distinct" -}}
+{{- end -}}
+{{- $profile := dict "profileVersion" "object-authority-admission-1" "binaryAuthority" .Values.provider "metadataAuthority" .Values.metadataAuthority "topology" .Values.topology "tenantId" .Values.tenantId "classification" .Values.classification "bucket" .Values.bucket "prefix" .Values.prefix "image" (printf "%s@%s" .Values.image.repository .Values.image.digest) "identities" $ids "retention" .Values.retention "supabaseStorageEnabled" .Values.supabaseStorageEnabled "content" .Values.content -}}
+{{- $name := printf "%s-%s-profile" .Release.Name .Chart.Name | trunc 63 | trimSuffix "-" -}}
+{{- $annotations := dict "metaplatform.io/owner-story" "STORY-6.2-01" "metaplatform.io/capability-status" "NOT_IN_RUNTIME" "metaplatform.io/purpose" "configuration-admission-only" -}}
+{{- dict "apiVersion" "v1" "kind" "ConfigMap" "metadata" (dict "name" $name "namespace" .Release.Namespace "annotations" $annotations) "immutable" true "data" (dict "object-profile.json" ($profile | toJson)) | toPrettyJson }}
