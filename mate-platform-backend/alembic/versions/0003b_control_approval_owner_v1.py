@@ -89,7 +89,7 @@ def _additive_columns() -> None:
             f"ALTER TABLE public.{table} ADD COLUMN IF NOT EXISTS decision_evidence_digest text;"
             f" ALTER TABLE public.{table} ADD COLUMN IF NOT EXISTS control_binding_digest text;"
             f" ALTER TABLE public.{table} ADD COLUMN IF NOT EXISTS control_reservation_id uuid;"
-            
+
         )
 
     _sql(
@@ -284,7 +284,7 @@ def _create_policy_tables() -> None:
         _sql(
             f"CREATE POLICY {table}_tenant_isolation ON public.{table} USING ("
             "current_setting('metaplatform.tenant_id', true) IS NOT NULL AND tenant_id = current_setting('metaplatform.tenant_id', true)::uuid);"
-            
+
         )
 
 
@@ -368,7 +368,7 @@ def _create_content_tables() -> None:
             f"CREATE POLICY {table}_tenant_isolation ON public.{table} USING ("
             "current_setting('metaplatform.tenant_id', true) IS NOT NULL AND "
             "tenant_id = current_setting('metaplatform.tenant_id', true)::uuid);"
-            
+
         )
 
 
