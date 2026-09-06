@@ -19,6 +19,7 @@ from mate_control_plane.domain.payloads import (
     Digest,
     PolicyArtifactSelector1,
     PolicyContractReference1,
+    PolicyContractUuid,
     VersionedReference,
 )
 from mate_control_plane.services.security import ControlPlaneError
@@ -189,6 +190,201 @@ class PolicyAttestationSourceSnapshot1(_SourceModel):
             raise ValueError("profile_ref must equal selection_policy_ref")
         if self.expires_at <= datetime.now(UTC):
             raise ValueError("policy attestation snapshot must not be expired")
+        return self
+
+
+_BoundedNonNegativeInt = Annotated[int, Field(ge=0, le=9007199254740991)]
+_NonEmptyText = Annotated[str, Field(min_length=1)]
+
+
+def _validate_sorted_unique(values: tuple[str, ...], label: str) -> None:
+    if len(values) != len(set(values)) or values != tuple(sorted(values)):
+        raise ValueError(f"{label} must be sorted and unique")
+
+
+def _validate_utc(value: datetime, label: str) -> None:
+    if value.utcoffset() != datetime.now(UTC).utcoffset():
+        raise ValueError(f"{label} must be UTC")
+
+
+class OpaBundlePin1(_SourceModel):
+    name: _NonEmptyText
+    revision: _NonEmptyText
+
+
+class ReviewerRule1(_SourceModel):
+    mode: Literal["NONE", "CONFIRM", "INDEPENDENT", "DOUBLE"]
+    required_approvals: Literal[0, 1, 2]
+    eligible_reviewer_ids: tuple[PolicyContractUuid, ...]
+    excluded_subject_ids: tuple[PolicyContractUuid, ...]
+    sod_rule_refs: tuple[PolicyContractReference1, ...]
+    target_subject_ids: tuple[PolicyContractUuid, ...]
+    creator_subject_ids: tuple[PolicyContractUuid, ...]
+
+    @model_validator(mode="after")
+    def validate_sets_and_cardinality(self) -> Self:
+        for label, values in (
+            ("eligible_reviewer_ids", self.eligible_reviewer_ids),
+            ("excluded_subject_ids", self.excluded_subject_ids),
+            ("target_subject_ids", self.target_subject_ids),
+            ("creator_subject_ids", self.creator_subject_ids),
+        ):
+            _validate_sorted_unique(values, label)
+        sod_keys = tuple(
+            (item.resource_id, item.version, item.digest) for item in self.sod_rule_refs
+        )
+        if len(sod_keys) != len(set(sod_keys)) or sod_keys != tuple(sorted(sod_keys)):
+            raise ValueError("sod_rule_refs must be sorted and unique")
+        expected = {"NONE": 0, "CONFIRM": 1, "INDEPENDENT": 1, "DOUBLE": 2}[self.mode]
+        if self.required_approvals != expected:
+            raise ValueError("reviewer mode and required approvals do not agree")
+        return self
+
+
+class ReviewerEvaluation1(_SourceModel):
+    reviewer_id: PolicyContractUuid
+    vote_digest: Digest
+    source_digest: Digest
+    fga_result_digest: Digest
+    opa_result_digest: Digest
+    expires_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def utc_expiry(self) -> Self:
+        _validate_utc(self.expires_at, "reviewer_evaluation.expires_at")
+        return self
+
+
+class PolicyTestCaseResult1(_SourceModel):
+    case_id: _NonEmptyText
+    input_digest: Digest
+    expected_digest: Digest
+    actual_digest: Digest
+    passed: bool
+
+
+class PolicyTest1(_SourceModel):
+    candidate_document_digest: Digest
+    input_schema_digest: Digest
+    candidate_bundle_digest: Digest
+    test_set_digest: Digest
+    engine_image_digest: Digest
+    engine_version: _NonEmptyText
+    entrypoint: _NonEmptyText
+    case_results: tuple[PolicyTestCaseResult1, ...]
+    case_count: Annotated[int, Field(gt=0, le=9007199254740991)]
+    passed_count: _BoundedNonNegativeInt
+    failed_count: _BoundedNonNegativeInt
+    simulation_input_set_digest: Digest
+    simulation_result_digest: Digest
+    repository_impact_digest: Digest
+    simulation_impact_digest: Digest
+    profile_digest: Digest
+    attestation_source_digest: Digest
+    governing_policy_digest: Digest
+    runner_profile_digest: Digest
+    runner_implementation_digest: Digest
+    baseline_bundle_digest: Digest
+    simulation_case_count: Annotated[int, Field(gt=0, le=9007199254740991)]
+    simulation_passed: bool
+    started_at: AwareDatetime
+    finished_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def validate_results(self) -> Self:
+        case_ids = tuple(item.case_id for item in self.case_results)
+        _validate_sorted_unique(case_ids, "case_results.case_id")
+        if len(self.case_results) != self.case_count:
+            raise ValueError("case_results must cover case_count exactly")
+        if self.passed_count + self.failed_count != self.case_count:
+            raise ValueError("passed_count plus failed_count must equal case_count")
+        if self.passed_count != sum(item.passed for item in self.case_results):
+            raise ValueError("passed_count must equal passed case results")
+        if self.failed_count != sum(not item.passed for item in self.case_results):
+            raise ValueError("failed_count must equal failed case results")
+        _validate_utc(self.started_at, "policy_test.started_at")
+        _validate_utc(self.finished_at, "policy_test.finished_at")
+        if self.finished_at < self.started_at:
+            raise ValueError("policy_test.finished_at must not precede started_at")
+        return self
+
+
+class PolicyAuthorityEvaluation1(_SourceModel):
+    """Closed attestor output; it is not an issuer or persistence authority."""
+
+    schema_version: Literal["1.0"]
+    kind: Literal["POLICY_EVALUATION_EVIDENCE"]
+    evidence_id: PolicyContractUuid
+    tenant_id: PolicyContractUuid
+    producer_id: PolicyContractUuid
+    producer_implementation_digest: Digest
+    consumer_login: _NonEmptyText
+    correlation_id: PolicyContractUuid
+    evaluated_at: AwareDatetime
+    expires_at: AwareDatetime
+    purpose: Literal[
+        "OPERATION",
+        "APPROVAL_REQUEST",
+        "APPROVAL_VOTE",
+        "APPROVAL_REVOKE",
+        "APPROVAL_EXECUTION",
+        "POLICY_TEST",
+    ]
+    authenticated_human_id: PolicyContractUuid
+    authenticated_employee_id: PolicyContractUuid
+    actor_run_id: PolicyContractUuid
+    actor_lease_id: PolicyContractUuid
+    actor_lease_epoch: _BoundedNonNegativeInt
+    actor_host_session_id: PolicyContractUuid
+    authentication_expires_at: AwareDatetime
+    command_digest: Digest
+    binding_digest: Digest
+    request_digest: Digest | None
+    source_digest: Digest
+    policy_watermark: _BoundedNonNegativeInt
+    relationship_watermark: _BoundedNonNegativeInt
+    revocation_watermark: _BoundedNonNegativeInt
+    policy_publication_id: PolicyContractUuid
+    policy_publication_digest: Digest
+    fga_model_digest: Digest
+    fga_result_digest: Digest
+    opa_bundle_pins: tuple[OpaBundlePin1, ...]
+    opa_input_digest: Digest
+    opa_result_digest: Digest
+    allow: bool
+    deny: bool
+    risk: Literal["R0", "R1", "R2", "R3", "R4"]
+    risk_basis_digest: Digest
+    risk_lowering_evidence_digest: Digest | None
+    reviewer_rule: ReviewerRule1
+    reviewer_evaluations: tuple[ReviewerEvaluation1, ...]
+    policy_test: PolicyTest1 | None
+    digest: Digest
+
+    @model_validator(mode="after")
+    def validate_closed_output(self) -> Self:
+        for label, value in (
+            ("evaluated_at", self.evaluated_at),
+            ("expires_at", self.expires_at),
+            ("authentication_expires_at", self.authentication_expires_at),
+        ):
+            _validate_utc(value, label)
+        now = datetime.now(UTC)
+        if self.expires_at <= now:
+            raise ValueError("expires_at must be in the future")
+        if self.expires_at <= self.evaluated_at:
+            raise ValueError("expires_at must be after evaluated_at")
+        if self.expires_at > self.authentication_expires_at:
+            raise ValueError("expires_at must not exceed authentication_expires_at")
+        pin_keys = tuple((item.name, item.revision) for item in self.opa_bundle_pins)
+        if len(pin_keys) != len(set(pin_keys)) or pin_keys != tuple(sorted(pin_keys)):
+            raise ValueError("opa_bundle_pins must be sorted and unique")
+        reviewer_ids = tuple(item.reviewer_id for item in self.reviewer_evaluations)
+        _validate_sorted_unique(reviewer_ids, "reviewer_evaluations.reviewer_id")
+        if self.purpose == "POLICY_TEST" and self.policy_test is None:
+            raise ValueError("POLICY_TEST requires policy_test")
+        if self.purpose != "POLICY_TEST" and self.policy_test is not None:
+            raise ValueError("policy_test is only valid for POLICY_TEST")
         return self
 
 
