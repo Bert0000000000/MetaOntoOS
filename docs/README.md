@@ -26,6 +26,8 @@ the owner; the corrected Proposed/BLOCKED package awaits fresh independent rerev
 
 - `e767642` adds the reviewed access-review campaign publication prerequisite: declaration completeness, current enabled human reviewers, exact current published assignment pins, and final due-time fencing. It does not implement review outcomes, nonresponse execution, retention/legal-hold deletion, Approval/Evidence/Receipt, or SQL provenance.
 
+- `a40d914` adds the reviewed Runtime/Artifact authorized-reader boundary (63 focused reader tests; 127 with metadata codec). It requires injected verified owner context and content validation, performs exact selector/pin checks and a final owner fence, and never supplies a default authority. Real signature verification, database owner/lifecycle, SeaweedFS, schema/archive validation, recovery and E2E remain `NOT_EXERCISED`.
+
 The policy producer contract's I1 correction separates immutable
 PolicyTestAttestationLink1.0 from PolicyVersion payload, with create-after-Evidence
 and current publication/replay validation. Its schema/RED vectors do not implement
