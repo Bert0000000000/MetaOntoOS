@@ -12,9 +12,11 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import math
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import NoReturn, cast
 
 _DESCRIPTOR_FIELDS = frozenset(
@@ -46,6 +48,9 @@ _JSON_LIMIT = 8 * 1024 * 1024
 _ARCHIVE_LIMIT = 64 * 1024 * 1024
 # Both closed shapes are < 1 KiB; reject unbounded input before JSON parsing.
 _METADATA_LIMIT = 4096
+_POLICY_CONTENT_LIMIT = 8 * 1024 * 1024
+_POLICY_CONTENT_DEPTH = 64
+_MAX_SAFE_INTEGER = 9_007_199_254_740_991
 
 
 def _closed_mapping(value: object, fields: frozenset[str]) -> dict[str, object]:
@@ -102,6 +107,104 @@ def _encode(value: dict[str, object]) -> bytes:
         ensure_ascii=True,
         allow_nan=False,
     ).encode("ascii")
+
+
+def _policy_utf16_key(value: str) -> bytes:
+    return value.encode("utf-16-be")
+
+
+def _policy_validate_text(value: str) -> str:
+    if any(0xD800 <= ord(character) <= 0xDFFF for character in value):
+        raise ValueError("policy content rejects lone surrogates")
+    return value
+
+
+def _policy_freeze(value: object, depth: int = 1) -> object:
+    if depth > _POLICY_CONTENT_DEPTH:
+        raise ValueError("policy content exceeds maximum nesting depth")
+    if value is None or type(value) is bool:
+        return value
+    if type(value) is int:
+        if abs(value) > _MAX_SAFE_INTEGER:
+            raise ValueError("policy content rejects unsafe integers")
+        return value
+    if type(value) is float:
+        if not math.isfinite(value):
+            raise ValueError("policy content rejects non-finite numbers")
+        return value
+    if type(value) is str:
+        return _policy_validate_text(value)
+    if isinstance(value, Mapping):
+        result: dict[str, object] = {}
+        for key, item in value.items():
+            if type(key) is not str:
+                raise ValueError("policy content requires string object keys")
+            result[_policy_validate_text(key)] = _policy_freeze(item, depth + 1)
+        return result
+    if isinstance(value, (list, tuple)):
+        return tuple(_policy_freeze(item, depth + 1) for item in value)
+    raise ValueError("policy content rejects implicit type conversion")
+
+
+def _policy_encode(value: object) -> str:
+    if isinstance(value, dict):
+        members = (
+            f"{json.dumps(key, ensure_ascii=False, allow_nan=False)}:"
+            f"{_policy_encode(value[key])}"
+            for key in sorted(value, key=_policy_utf16_key)
+        )
+        return "{" + ",".join(members) + "}"
+    if isinstance(value, tuple):
+        return "[" + ",".join(_policy_encode(item) for item in value) + "]"
+    if value is None:
+        return "null"
+    if value is True:
+        return "true"
+    if value is False:
+        return "false"
+    if type(value) is int:
+        return str(value)
+    if type(value) is float:
+        return _policy_encode_number(value)
+    if type(value) is str:
+        return json.dumps(value, ensure_ascii=False, allow_nan=False)
+    raise TypeError("unexpected policy content value")
+
+
+def _policy_encode_number(value: float) -> str:
+    if not math.isfinite(value):
+        raise ValueError("policy content rejects non-finite numbers")
+    if value == 0:
+        return "0"
+    representation = repr(value).lower()
+    absolute = abs(value)
+    if 1e-6 <= absolute < 1e21:
+        fixed = format(Decimal(representation), "f")
+        if "." in fixed:
+            fixed = fixed.rstrip("0").rstrip(".")
+        return fixed
+    mantissa, separator, exponent = representation.partition("e")
+    if not separator:
+        return mantissa.rstrip("0").rstrip(".")
+    mantissa = mantissa.removesuffix(".0")
+    exponent_value = int(exponent)
+    exponent_text = f"+{exponent_value}" if exponent_value >= 0 else str(exponent_value)
+    return f"{mantissa}e{exponent_text}"
+
+
+def canonical_policy_content_bytes(value: object) -> bytes:
+    """Encode strict null-preserving ``policy-content-json-1`` bytes.
+
+    This pure encoder deliberately does not validate a policy kind/schema or
+    establish Artifact ownership.  It only produces deterministic UTF-8 bytes
+    with RFC 8785 key ordering while preserving every explicit JSON null.
+    """
+
+    encoded = _policy_encode(_policy_freeze(value))
+    result = encoded.encode("utf-8")
+    if len(result) > _POLICY_CONTENT_LIMIT:
+        raise ValueError("policy content exceeds maximum byte size")
+    return result
 
 
 @dataclass(frozen=True, slots=True)
@@ -273,4 +376,8 @@ class ArtifactContentReference1:
         return reference
 
 
-__all__ = ["ArtifactContentReference1", "ContentDescriptor1"]
+__all__ = [
+    "ArtifactContentReference1",
+    "ContentDescriptor1",
+    "canonical_policy_content_bytes",
+]
