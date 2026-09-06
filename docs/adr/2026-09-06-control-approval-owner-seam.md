@@ -1,13 +1,14 @@
 # ADR proposal: Control approval, independent Evidence and database-effect Receipt
 
-- Status: Proposed exact owner contract; implementation and independent review pending
+- Status: Proposed exact owner contract; bounded canonical adapters implemented locally, full owner implementation and independent review pending
 - Date: 2026-09-06
 - Owners: Runtime/Artifact DRI, Control Plane DRI, database release DRI
 - Parent: [Accepted current-authority contract](2026-09-05-control-plane-current-authority-contract.md)
 - Baseline inspected: `b346fb8`, following reviewed publication fix `db3472e`
+- Canonical compatibility baseline: `16bb239`; additive 0003a source decision on 2026-09-07
 
 This proposal refines the accepted Task 3B.3b composition ruling. It does not
-enable protected APIs, change migration sources, or declare the owner implemented.
+enable protected APIs, rewrite existing migration sources, or declare the owner implemented.
 The new producer is a dependency of the existing governed lifecycle, not a new
 approval authority in Control Plane. Resolve review findings here before editing
 source revisions 0002/0003. The current 34-case disposable PostgreSQL RED probe
@@ -43,9 +44,9 @@ carry `schema_version`, `kind`, `digest`. UUIDs are lowercase canonical UUID
 strings; Digests are lowercase 64-hex SHA-256; integers are nonnegative, bounded
 by 2^53-1, excluding booleans; times are aware UTC, serialized by the existing
 kernel timestamp convention (six fractional digits when nonzero). Digests use
-`canonical_content_digest(object_type, schema_version, payload)` and exclude
-only `schema_version` and `digest` from payload, as existing DigestBoundContract
-does. Set-valued arrays are sorted, unique and nonempty where specified. Empty
+the explicit `control-seam-json-1` profile described below and exclude
+only `schema_version` and `digest` from payload. Legacy DigestBoundContract is
+not the new record base. Set-valued arrays are sorted, unique and nonempty where specified. Empty
 and absent are different; nullable fields appear explicitly as null. New
 SQL-canonicalized payloads contain only fixed ASCII keys, strings, booleans,
 bounded integers, nulls and arrays of those fixed objects. Candidate JSON/Rego
@@ -69,7 +70,7 @@ must cover timestamps, Unicode string escaping and integer boundaries before use
 - `created_at`, `expires_at`.
 
 The existing ActionPlan parameters are exactly
-`{"operation":"control-plane-governed","binding":<binding public payload>}`.
+`{"operation":"control-plane-governed","canonical_profile":"control-seam-json-1","binding_json":<canonical public binding JSON string>}`.
 `parameter_digest` is still the ActionPlan1.0 action-parameters Digest. A payload
 tag does not opt into a SQL authority variant: only a persisted request issued
 by the owner against this exact ActionPlan can produce Approval2.0. Source0003
@@ -191,6 +192,85 @@ for server-derived R1), occurred_at from the effect; effect_reference is
 is the same-transaction database executor. It creates a fresh receipt_id per
 approved executed effect. An aborted transaction produces no committed Receipt.
 No fake external outcome is passed to `runtime_record_executor_outcome`.
+
+## Canonical compatibility decision (bounded source adapter, pending review)
+
+The existing kernel `canonical_json_bytes`, `canonical_content_digest`,
+`FrozenJsonDict`, ActionPlan1.0 and ExecutionReceipt1.0 retain object-null
+omission and every existing Digest byte. Existing SQL `runtime_canonical_json`,
+`runtime_content_digest` and `runtime_execution_receipt_digest` retain their
+null-preserving behavior, including historically incompatible null-Approval
+vectors. No historical fact is rehashed or accepted under a replacement Digest.
+
+New seam records use profile `control-seam-json-1`: every nullable wire member
+is required and explicitly null; object keys are ASCII identifiers; strings
+exclude U+0000 and lone surrogates; numbers are nonnegative integers at most
+9007199254740991, excluding booleans as integer fields. Arrays preserve order
+and null elements. Fractional numbers and Python float/Decimal values are outside
+this profile; JSONB has already normalized exponent syntax, so generic helpers
+constrain its parsed numeric value and canonical output, not the original token.
+Canonical encoding is compact UTF-8, sorted ASCII keys, unescaped Unicode string
+content and JSON control-character escaping. The hash preimage is exactly
+`UTF8("metaplatform:control-seam-json-1:" + object_type + ":" + schema_version)
+|| 0x00 || canonical_payload_bytes`. This is a new profile domain; it is never
+interchangeable with the legacy Digest domain. Python `control_seam_canonical`
+and SQL `runtime_control_seam_json_v1` / `runtime_control_seam_digest_v1` implement
+that restricted representation. Generic canonical helpers establish content
+integrity only; each record owner must enforce its exact shape and lifecycle.
+
+For ControlOperationBinding1.0 the adapters validate every declared public field,
+reject unknown/missing fields before hashing, require canonical UUID/Digest/time
+strings and integer types, and validate operation, the 31-resource allowlist,
+predecessor nullability and creation/expiry ordering. No nullable member is
+defaulted or reconstructed. Null impact is representable; the operation owner
+must separately verify whether the operation actually requires impact. A valid
+Digest or valid shape does not establish identity, authorization or provenance.
+
+The ActionPlan1.0 transport above contains the complete public binding as a
+canonical JSON **string**. Python `binding_parameters` / `binding_from_parameters`
+and SQL `runtime_control_binding_parameters_v1` /
+`runtime_control_binding_from_parameters_v1` validate shape, profile, canonical
+string equality and binding Digest. Duplicate JSON keys, alternate escaping,
+extra whitespace and missing explicit null members are rejected. ActionPlan's
+existing parameter and plan Digests cover the exact string using their unchanged
+legacy domain. Old object-embedded parameters are not reinterpreted as this
+profile; issuing a new seam plan is required. A profile tag selects serialization
+only and cannot select Approval2.0 or any privileged execution path.
+
+The future CONTROL_DATABASE Receipt producer uses the new pure SQL helper
+`runtime_control_receipt_digest_v1(public_receipt jsonb)`. It requires the exact
+ExecutionReceipt1.0 wire fields, including explicit nullable `approval_digest`,
+validates scalar shapes and version/kind/status, and removes only
+schema_version/digest and a null approval_digest from the hash projection. It
+then uses the unchanged legacy `execution-receipt:1.0` domain, reproducing the
+existing Python ExecutionReceipt1.0 Digest for both R1 and approved controls.
+Its input digest is a required well-formed placeholder; the returned computed
+Digest is compared by consumers. It does not validate provenance or write a
+Receipt. Ordinary Receipt producers/validators remain unchanged; the future
+CONTROL_DATABASE validator must explicitly use this helper and compare the
+result, never accept either hash opportunistically for a legacy row.
+
+These pure invoker helpers have PUBLIC EXECUTE revoked and grant no authority.
+They are installed by the additive revision `0003a_control_seam_canonical_v1`,
+down_revision `0003_runtime_employee_artifact_core_v1`, owner STORY-1.2-01 with
+Runtime/Artifact DRI. The controller selected this explicit intermediate ID
+because `0004_order_insight_action_v1` is already assigned: the registry inserts
+0003a and changes only that planned 0004 predecessor; all later IDs stay intact.
+This supersedes the earlier source-amendment proposal **for these seven pure
+helpers only**. Source0003 and its downgrade remain byte-identical. Downgrade
+0003a drops only its helpers in reverse dependency order; consumers must stop
+using the profile first. Replay upgrades 0003→0003a, downgrades to 0003 and
+upgrades again, comparing unchanged legacy helper definitions and vectors.
+Cloud/Connected Private/Disconnected evidence slots stay unexercised; disposable
+PostgreSQL evidence is local compatibility only. No target environment is
+migrated by this source change. The helpers do not install tables or mutate
+rows. They are a bounded
+compatibility dependency for the existing REQ-M03 approval/evidence and M01/M12/M13
+consumers; approval owner, provenance, ledger/finalization and rollout remain
+pending. Tests are `services/control-plane/tests/test_control_seam_canonical.py`;
+actual disposable PostgreSQL vectors cover null/non-null, ActionPlan roundtrip,
+required-field rejection and legacy Receipt hashes. No deployed compatibility,
+Feature Done or Gate result is implied.
 
 ## SQL owners, roles and restricted function contract
 

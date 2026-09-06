@@ -684,8 +684,8 @@ function Test-ReleasePlan {
     }
 
     $migrationRecords = @($migrationDocument.migrations)
-    if ($migrationRecords.Count -ne 14) {
-        Add-ValidationFailure "MIGRATION_CHAIN_INVALID" "expected=14 actual=$($migrationRecords.Count)"
+    if ($migrationRecords.Count -ne 15) {
+        Add-ValidationFailure "MIGRATION_CHAIN_INVALID" "expected=15 actual=$($migrationRecords.Count)"
     }
     else {
         for ($migrationIndex = 0; $migrationIndex -lt $migrationRecords.Count; $migrationIndex++) {
@@ -694,8 +694,8 @@ function Test-ReleasePlan {
                 Add-ValidationFailure "MIGRATION_CHAIN_INVALID" "$($migrationRecords[$migrationIndex].revision):expected=$expectedParent actual=$($migrationRecords[$migrationIndex].down_revision)"
             }
         }
-        if ($migrationRecords[0].revision -ne "0001_platform_foundation" -or $migrationRecords[13].revision -ne "0014_deployment_operations_v1") {
-            Add-ValidationFailure "MIGRATION_CHAIN_INVALID" "start=$($migrationRecords[0].revision) head=$($migrationRecords[13].revision)"
+        if ($migrationRecords[0].revision -ne "0001_platform_foundation" -or $migrationRecords[-1].revision -ne "0014_deployment_operations_v1" -or $migrationRecords[3].revision -ne "0003a_control_seam_canonical_v1") {
+            Add-ValidationFailure "MIGRATION_CHAIN_INVALID" "start=$($migrationRecords[0].revision) head=$($migrationRecords[-1].revision) canonical_adapter=$($migrationRecords[3].revision)"
         }
     }
 

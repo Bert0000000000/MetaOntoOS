@@ -122,8 +122,33 @@
       ]
     },
     {
-      "revision": "0004_order_insight_action_v1",
+      "revision": "0003a_control_seam_canonical_v1",
       "down_revision": "0003_runtime_employee_artifact_core_v1",
+      "owner_story": "STORY-1.2-01",
+      "pi": "PI-1",
+      "introduced_pi": "PI-1",
+      "feature_activation_pi": "PI-1",
+      "owned_objects": [
+        "function:runtime_control_seam_json_v1",
+        "function:runtime_control_seam_digest_v1",
+        "function:runtime_control_require_shape_v1",
+        "function:runtime_control_validate_binding_v1",
+        "function:runtime_control_binding_parameters_v1",
+        "function:runtime_control_binding_from_parameters_v1",
+        "function:runtime_control_receipt_digest_v1"
+      ],
+      "rollback": "signed downgrade drops only seven pure invoker helpers in reverse dependency order; stop seam consumers first; historical rows and 0003 source remain unchanged",
+      "replay": "upgrade 0003 to 0003a, downgrade to 0003, upgrade again; compare legacy helper definitions and canonical vectors in disposable PostgreSQL",
+      "compatibility": "explicit control-seam-json-1 domain and binding string transport; new Receipt helper reproduces legacy Python ExecutionReceipt1.0; ordinary SQL helpers unchanged; ADR 2026-09-06 canonical compatibility decision",
+      "evidence_slots": [
+        "Cloud",
+        "Connected Private",
+        "Disconnected Cell"
+      ]
+    },
+    {
+      "revision": "0004_order_insight_action_v1",
+      "down_revision": "0003a_control_seam_canonical_v1",
       "owner_story": "STORY-1.2-01",
       "pi": "PI-1",
       "introduced_pi": "PI-1",
