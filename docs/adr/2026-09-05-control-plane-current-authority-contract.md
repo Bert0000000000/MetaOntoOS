@@ -122,8 +122,30 @@ and Runtime materializations do not produce permission edges. The selected polic
 publication pins the actual loaded bundle revision. Repository checks every
 ProviderEvaluation field, source/model Digests, loaded bundle pins and earliest
 assignment/session expiry, reacquires current sources, and checks advancing UTC
-wall time before writes. No Python `can_act` allow substitutes for either engine.
-Exact replay reauthorizes the current actor before returning original references.
+wall time before writes and protected returns, including public impact and exact
+replay. No Python `can_act` allow substitutes for either engine. Exact replay
+reauthorizes the current actor and checks the final deadline before returning
+original references without producing another version, audit entry or event.
+
+`get` selects its actual latest/history/effective immutable row under the tenant
+fence, then binds both source acquisition and reacquisition to that exact row's
+version, Digest and owner. Permission for a newer version cannot authorize an
+older version; a newer DRAFT cannot redirect an effective-publication read's
+authorization target. Missing and cross-tenant targets remain indistinguishable.
+Group/role cycle detection is iterative. Oversized source facts fail closed using
+the same 100-tuple ceiling as the provider, never by truncating into an allow.
+Expired assignments contribute no active edges; an independent valid assignment
+may still authorize within its own current scope and expiry.
+
+Bounded 3B.3a review closed at `27b23f6` on 2026-09-06 after fixing exact-version
+binding, impact/replay expiry and deep-graph failure handling and adding the
+missing current-source test matrix. Fresh actual PG/OpenFGA/OPA focused checks
+passed66, full Control/migration checks passed463 and unchanged Runtime checks
+passed105, zero skips/warnings. Independent scoped re-review found no remaining
+Critical/Important/Minor issues. Historical fix-round RED counts were recovered
+from the original worker's report, not raw logs; fresh GREEN does not reconstruct
+that missing historical evidence. These tests do not prove deployed durability,
+real external identity composition or production acceptance.
 
 Row locks order a waiting revocation after the current transaction; they do not
 claim that a later revocation cancels an earlier committed operation. Provider
