@@ -25,6 +25,16 @@ The owner revision remains source-free: its independent risk/reviewer/POLICY_TES
 producer, authorized Artifact content loader and fail-closed downgrade contract
 are blocked dependencies recorded in the same ADR. No empty migration is allowed.
 
+The [producer prerequisite contract](../specs/2026-09-07-control-policy-producer-contract.md)
+is the Proposed contract resolution package for that dependency: explicit
+PolicyVersionPayload2.0/profile, PolicyAttestationSourceSnapshot1.0,
+independent risk/reviewer output, complete pinned tests/simulation and issuer.
+Ordinary ProviderEvaluation stays unchanged. First review this contract and
+ignored policy_producer_contract_red.py, then implement under the existing
+Requirement/interface mapping; do not treat contract RED as owner acceptance.
+0003b remains source-free/BLOCKED. Its populated downgrade refuses atomically;
+maintenance-only empty down/replay retains app-denial ACLs and cannot be released.
+
 - `HumanUser` identity facts originate from Supabase Auth in connected deployments; Keycloak is a trust broker/runtime-token issuer, not a second user authority.
 - Every REST route, MCP tool/resource, CloudEvent, UI route and host projection listed below is a release Requirement; it must have schema, authorization, audit, contract test, E2E and rollback evidence.
 - PostgreSQL with RLS is the authoritative store for control-plane domain facts. OpenFGA relation tuples and OPA bundles are derived authorization inputs with version/watermark evidence; frontend hiding is never authorization.

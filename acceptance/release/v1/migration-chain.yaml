@@ -169,11 +169,12 @@
         "function:runtime_validate_control_decision",
         "function:runtime_lock_control_authority_rows",
         "function:runtime_lock_control_evidence_context",
-        "function:runtime_control_approval_consumption"
+        "function:runtime_control_approval_consumption",
+        "function:runtime_lock_policy_artifact_context"
       ],
-      "rollback": "PLANNED, not implemented: stop consumers; refuse destructive removal of committed seam facts; removing producers must retain app denial and never restore raw CP INSERT; exact retained-guard ownership and replay await resolved owner contract and PostgreSQL evidence",
-      "replay": "PLANNED 0003a to 0003b to 0003a to 0003b with legacy byte preservation, fail-closed app writes and existing-fact reconciliation; no source or executed rollback evidence exists",
-      "compatibility": "planned additive owner extension under ADR 2026-09-06; 0002/0003/0003a source bytes and legacy kernel remain unchanged; independent policy risk/reviewer/POLICY_TEST producer and authorized Artifact loader are missing; no empty migration or mutation grants supplied",
+      "rollback": "PLANNED per docs/superpowers/specs/2026-09-07-control-policy-producer-contract.md: populated/active/dependent downgrade refuses atomically with head/facts/ACL unchanged; operational rollback retains 0003b guards; empty maintenance-only downgrade retains all31 app INSERT denials in signed release manifest; no intermediate release or restored legacy app write authority",
+      "replay": "PLANNED empty maintenance down/replay reconciles retained denial ACLs and exact owner grants; populated downgrade refusal preserves head and immutable facts; real PostgreSQL and dual-topology evidence pending, no source exists",
+      "compatibility": "PLANNED additive owner extension per docs/superpowers/specs/2026-09-07-control-policy-producer-contract.md; new explicit policy payload/actor/source contracts preserve 0002/0003/0003a and legacy bytes; no new test-set table; authorized reader and producer remain absent/BLOCKED pending contract review",
       "evidence_slots": [
         "Cloud",
         "Connected Private",

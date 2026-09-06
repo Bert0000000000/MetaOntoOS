@@ -16,6 +16,18 @@ demonstrates the app/storage provenance gap, not the complete new contract.
 
 ## Additive owner location and blocked producer dependency
 
+The [2026-09-07 prerequisite contract](../superpowers/specs/2026-09-07-control-policy-producer-contract.md)
+now selects an authenticated Artifact owner transport and separate restricted
+read pool, signed actor expiry, explicit PolicyVersion2.0 test profile and
+attestation snapshot, isolated pinned runner and independent issuer. Its
+refusal-based populated downgrade and maintenance-only retained-denial ACL
+contract supersede the unresolved rollback sketches below. Its explicit
+repository_impact_digest/simulation_impact_digest replace policy_test's ambiguous
+impact_digest before implementation; ControlOperationBinding is unchanged.
+These are Proposed contract decisions pending fresh independent review, not
+implemented interfaces or resolved runtime acceptance. Reader, producer and
+0003b remain BLOCKED; the historical absence findings below still describe code.
+
 On 2026-09-07 the controller selected planned
 `0003b_control_approval_owner_v1`, down_revision
 `0003a_control_seam_canonical_v1`, owner STORY-1.2-01 with Runtime/Artifact and
@@ -57,9 +69,11 @@ Additive downgrade must remain fail closed. Removing 0003b producers must never
 restore source0002's generic app INSERT authority or route new variants through
 legacy 0003 handlers. A signed downgrade must stop consumers, refuse destructive
 removal of committed seam facts, and preserve app denial until a reviewed
-compatible owner is installed. Exact ownership/lifetime of the retained denial
-guard and grants, restoration of legacy function definitions, and replay with
-existing facts must be resolved with real PostgreSQL tests before writing 0003b.
+compatible owner is installed. The prerequisite specification assigns retained
+denial to 0003b during operational rollback, refuses populated schema downgrade,
+and permits only empty maintenance downgrade with denial ACLs recorded by the
+signed release manifest. That Proposed choice still needs independent review and
+real PostgreSQL tests before writing 0003b.
 The former source0003-to-source0002 destructive test downgrade prescription
 does not define an executable 0003b rollback. No empty migration, grants-only
 intermediate release or claimed rollback success is supplied by this checkpoint.
@@ -397,6 +411,7 @@ PUBLIC EXECUTE revoked, no user SQL/identifier interpolation, no SET ROLE inside
 | --- | --- |
 | `metaplatform_control_plane_storage` | SELECT/INSERT on the existing 31 CP resources, SELECT CP outbox; existing tenant/current-principal RLS, immutable/audit/watermark triggers; no Runtime write or producer EXECUTE. The Python private factory does not assume it. |
 | `metaplatform_policy_attestor` | SELECT current CP/foundation source views and request/vote/ActionPlan references required to evaluate; EXECUTE only `runtime_issue_policy_evidence(jsonb)` and the common read/context/canonical helpers below; no direct lock-helper grant, table INSERT/UPDATE, CP mutation, Approval or Receipt write. |
+| `metaplatform_artifact_policy_reader` | Separate authenticated Artifact owner service pool only; exact SELECT/context-helper/fence grants in the prerequisite contract; FORCE RLS, no runtime_app or attestor membership, no write or Evidence authority. |
 | `metaplatform_control_approval_owner` | Definer-only SELECT dependencies; INSERT evidence/request/vote/revocation/Approval2.0 and their existing audit/outbox path; EXECUTE the exact foundation fence, Runtime row-fence and consumed-state helpers below; no CP resource or ledger/Receipt write. No LOGIN and no membership grants. |
 | `metaplatform_control_database_executor` | Definer-only SELECT exact source/Runtime dependencies; INSERT CP rows and ledger/Receipt, UPDATE only owned CONTROL_DATABASE ledger transition; EXECUTE the exact foundation/Runtime row-fence and consumed-state helpers below; existing audit/outbox path; no human Approval/evidence issue or general maintenance. No LOGIN or membership grants. |
 | `metaplatform_control_fence_owner` | Definer-only owner of the named locking/consumption-read helpers; exact SELECT and immutable-key column UPDATE grants below solely to permit row locking. Functions contain no UPDATE/INSERT/DELETE or arbitrary SQL. No LOGIN, membership, general-purpose function, app table grant or bypass of RLS. |
@@ -423,9 +438,9 @@ source0002 `RESOURCE_TABLES`, `control_plane_outbox`, `platform_tenants`,
 The database executor additionally reads `side_effect_ledger`,
 `execution_receipts`, `audit_events`, `outbox_events`. The attestor has no reads
 of raw Artifact contents, arbitrary business tables, secrets, or executor
-credentials; its policy-test content loader requires the missing authorized
-Artifact read contract identified above, with exact declared non-secret input
-Digests. That owner interface is a prerequisite, not an existing capability.
+credentials; its policy-test content loader uses the separately authenticated
+Artifact reader contract in the prerequisite specification, with exact declared
+non-secret input Digests. That interface remains unimplemented/BLOCKED.
 App reads of the four new request/vote/revocation/evidence tables are provided by
 RLS-preserving owner query projections; app gets no direct table SELECT or write.
 
@@ -570,9 +585,11 @@ enforced. No positive test may run these calls under a superuser substitute.
 The planned 0003b downgrade must release only its own Runtime helper grants and
 restore the previous legacy function definitions without restoring unsafe app
 mutation authority. Existing source0002 foundation-helper ownership and original
-grants must be explicitly reconciled with any retained denial guard. The exact
-guard lifetime is the open downgrade prerequisite above, not an implemented
-rollback. No downgrade may grant app membership, broad foundation UPDATE or
+grants must be explicitly reconciled with retained denial. Populated downgrade
+refuses before releasing any grant; operational rollback retains 0003b ownership,
+while empty maintenance downgrade retains manifest-owned denial ACLs as defined
+in the prerequisite specification. This is not implemented rollback evidence.
+No downgrade may grant app membership, broad foundation UPDATE or
 repurpose the deployment-owned NOLOGIN roles. Legacy source0002/source0003
 downgrade source files remain unchanged.
 
@@ -729,7 +746,7 @@ consume; revocation after committed execution cannot erase the Receipt.
 The unchanged source0002-only state still has the recorded app INSERT provenance
 gap. Planned 0003b must revoke that authority and install the attested writer;
 its downgrade must preserve denial when the producer is absent, under the
-unresolved retained-guard contract above. No source0002-only failure closure is
+Proposed refusal/maintenance-only ACL contract above. No source0002-only failure closure is
 claimed from this additive plan. Storage fixtures will explicitly enter the
 storage role with task-owned admin credentials and preserve FORCE RLS.
 Destructive source-only downgrade remains confined to disposable tests; no live
@@ -758,7 +775,13 @@ POLICY_TEST evidence requires `policy_test` fields:
 `entrypoint`, `case_results` sorted `{case_id,input_digest,expected_digest,
 actual_digest,passed}`, `case_count`, `passed_count`, `failed_count`,
 `simulation_input_set_digest`, `simulation_result_digest`,
-`impact_digest`, `started_at`, `finished_at`. The independent producer fetches
+`repository_impact_digest`, `simulation_impact_digest`, `profile_digest`,
+`attestation_source_digest`, `governing_policy_digest`, `runner_profile_digest`,
+`runner_implementation_digest`, `baseline_bundle_digest`,
+`simulation_case_count`, `simulation_passed`, `started_at`, `finished_at`.
+The prerequisite specification defines the explicit separate impact meanings
+and full-corpus invariants; this refines an unimplemented proposal and changes
+no legacy bytes. The independent producer fetches
 exact immutable candidate/schema/test artifacts, validates input schema, creates
 an isolated pinned OPA evaluation, runs a nonempty approved test set and
 simulation, and captures actual loaded manifest/input/result Digests. It accepts

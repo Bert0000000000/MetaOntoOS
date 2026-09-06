@@ -88,6 +88,16 @@ checkpoint assigns the new owner increment to planned
 risk/reviewer/POLICY_TEST output, the authorized Artifact read loader and exact
 fail-closed additive downgrade remain blocked dependencies in that proposal.
 
+The [producer prerequisite contract](../superpowers/specs/2026-09-07-control-policy-producer-contract.md)
+defines Proposed PolicyVersionPayload2.0 and PolicyAttestationSourceSnapshot1.0
+beside unchanged ordinary payload/snapshot/provider contracts. It binds
+independently governed test/simulation selectors, authenticated Artifact reads,
+signed actor expiry and independent risk/reviewer/runner results; it is not
+ordinary allow or Artifact persistence. It also selects refusal of populated
+0003b downgrade and a maintenance-only retained-denial ACL contract. Independent
+review, all new producer/reader implementation and real owner tests remain
+BLOCKED; no accepted legacy bytes or delivered authorization behavior changes.
+
 The existing repository remains the sole CP transaction owner. Its publication
 path asks the subordinate `domain/governance.py` resolver for direct and transitive
 permission questions after current operation authorization, version and impact
