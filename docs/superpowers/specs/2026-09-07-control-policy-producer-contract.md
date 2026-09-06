@@ -44,11 +44,15 @@ All records below are closed shapes: required fields cannot be omitted, nullable
 fields are explicit null, unknown fields reject, identifiers and bounded integers
 follow the ADR. New metadata Digests use `control-seam-json-1` with the named
 domain, excluding schema_version and digest exactly as in that ADR. Artifact
-content continues to use the existing ArtifactEnvelope Digest domain; raw bytes
-use SHA256 separately. A bytes digest, Artifact envelope digest, CP version
+content uses the explicitly null-preserving `policy-content-json-1` profile and
+SeaweedFS bytes under the [Artifact content owner contract](2026-09-07-artifact-content-owner-contract.md).
+Only its nonnull descriptor is sealed through the unchanged ArtifactEnvelope1.0
+Digest domain; raw bytes use SHA256 separately. A bytes digest, binding digest,
+Artifact envelope digest, CP version
 digest, schema digest and source snapshot digest are distinct and never aliases.
-Arbitrary JSON input/expected/output is stored inside Artifact content; new seam
-records reference its verified bytes/envelope digests, not SQL jsonb serialization.
+Arbitrary JSON input/expected/output is stored as SeaweedFS content, never direct
+Envelope payload or JSONB; new seam records reference verified bytes/envelope
+digests, not SQL jsonb serialization. Legacy Artifact bytes are never rewritten.
 
 `ArtifactSelector1.0`: `{tenant_id, artifact_digest, artifact_schema_version,
 content_kind, content_bytes_digest, content_schema_digest}`. All are required.
@@ -73,7 +77,9 @@ context: VerifiedPolicyActor1) -> AuthorizedArtifactContent1`.
 The attestor calls a private deployment-authenticated transport adapter for this
 interface. There is no public method accepting `VerifiedPolicyActor1` JSON as
 proof. Purposes are TEST_DOCUMENT/TEST_SCHEMA/TEST_BUNDLE/TEST_CASE/
-TEST_EXPECTED/SIMULATION_INPUT. Each purpose maps to an exact selector already
+TEST_EXPECTED/SIMULATION_INPUT/TEST_BUNDLE_ARCHIVE. The last purpose resolves only
+the selected bundle's owner-bound BUNDLE_ARCHIVE slot through read_policy_bundle;
+it cannot select a caller locator. Each purpose maps to an exact selector already
 selected by the CP source owner for one candidate and test profile. No caller
 corpus, selector union, subset, purpose downgrade or general Artifact download.
 
@@ -134,7 +140,11 @@ verification; it restores role/context on all exits and discards a poisoned
 connection. No switch to runtime_app. All referenced tables retain FORCE RLS;
 the reader installs verified tenant/dual-subject query context itself.
 
-Exact SELECT allowlist: `artifacts`, `platform_tenants`, `platform_subjects`,
+Exact additive content SELECT allowlist: `artifact_content_bindings`,
+`artifact_content_lifecycle_events`, `artifact_content_lifecycle_state`; no jobs.
+These remain the same Artifact owner, implemented only by planned0003b. Add
+EXECUTE on `runtime_get_artifact_content_binding(text,text)` only, as defined in
+the content owner contract. The existing base SELECT allowlist is `artifacts`, `platform_tenants`, `platform_subjects`,
 `policy_watermarks`, `employee_runs`, `business_sessions`, `employee_assignments`,
 `employee_policy_bindings`, `host_sessions`, `execution_leases`. CP source/profile
 selection uses its existing source owner adapter inside this same database
@@ -237,7 +247,9 @@ look up an Artifact. Cross-owner availability and withdrawal are rechecked.
 
 ## Policy test and simulation content
 
-These are immutable Artifact payload schemas, not new tables or public resources.
+These are immutable decoded SeaweedFS content schemas, not direct legacy
+ArtifactEnvelope payloads or new public resources. The content owner contract
+defines explicit descriptor/binding tables, encoding and bundle archive retrieval.
 The [closed content JSON Schema](2026-09-07-control-policy-content.schema.json)
 defines their wire shapes. Authorization, current publication, same-tenant pins,
 unique/sorted case IDs, schema references and Digest recomputation are additional
@@ -534,7 +546,12 @@ Only future file `mate-platform-backend/alembic/versions/0003b_control_approval_
 may implement these additions; down_revision is `0003a_control_seam_canonical_v1`.
 No source file is added here. All existing 0001/0002/0003/0003a source and legacy
 bytes remain unchanged. New policy profile is an explicit payload version in
-existing policy_versions; test/simulation content remains existing artifacts.
+existing policy_versions; existing artifacts seals content descriptors while
+SeaweedFS holds exact test/simulation bytes. Planned0003b additionally owns the
+content contract's bindings/events/state/jobs, constraints/guards/functions/roles
+and exact grants; source0005 creates no second store. Any content row/job/blob,
+active worker/login or unresolved orphan also forces populated downgrade refusal;
+empty maintenance requires verified storage quiescence and inventory.
 0003b additionally owns policy_test_attestation_links and its narrowly granted
 runtime_link_policy_test_attestation/runtime_get_policy_test_attestation_link
 owner functions plus the policy_versions

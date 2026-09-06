@@ -19,6 +19,38 @@
   ],
   "ownership": [
     {
+      "kind": "table",
+      "name": "artifact_content_bindings",
+      "operation": "Create",
+      "owner_story": "STORY-1.2-01",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-metaplatform-control-plane-v1.md"
+    },
+    {
+      "kind": "table",
+      "name": "artifact_content_lifecycle_events",
+      "operation": "Create",
+      "owner_story": "STORY-1.2-01",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-metaplatform-control-plane-v1.md"
+    },
+    {
+      "kind": "table",
+      "name": "artifact_content_lifecycle_state",
+      "operation": "Create",
+      "owner_story": "STORY-1.2-01",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-metaplatform-control-plane-v1.md"
+    },
+    {
+      "kind": "table",
+      "name": "artifact_content_storage_jobs",
+      "operation": "Create",
+      "owner_story": "STORY-1.2-01",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-metaplatform-control-plane-v1.md"
+    },
+    {
       "kind": "path",
       "name": "scripts/verify-release-traceability.py",
       "operation": "Create",

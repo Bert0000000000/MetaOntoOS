@@ -14,6 +14,8 @@
 
 ## Engineering plans
 
+- [Artifact content owner prerequisite](superpowers/specs/2026-09-07-artifact-content-owner-contract.md) — Proposed / BLOCKED docs/schema/RED correction: PostgreSQL bindings and lifecycle, SeaweedFS exact policy bytes, null-preserving encoding and unchanged legacy Envelope descriptors; exact planned0003b owner/grants/rollback. Independent review and implementation acceptance remain pending.
+
 The policy producer contract's I1 correction separates immutable
 PolicyTestAttestationLink1.0 from PolicyVersion payload, with create-after-Evidence
 and current publication/replay validation. Its schema/RED vectors do not implement

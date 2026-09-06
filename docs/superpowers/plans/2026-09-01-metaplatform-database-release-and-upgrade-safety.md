@@ -12,6 +12,9 @@
 
 ## Global Constraints
 
+- [Artifact content owner contract](../specs/2026-09-07-artifact-content-owner-contract.md) is Proposed / BLOCKED docs/schema/RED only: PostgreSQL metadata/lifecycle + SeaweedFS null-preserving policy bytes, descriptor-only unchanged Envelope1.0, exact bundle binding/authorized reads and storage maintenance. The same Runtime/Artifact owner and planned0003b own bindings/events/state/jobs and narrowly scoped functions/grants; no source0005 or CP duplicate. Populated downgrade refuses including content jobs/blobs and deployment roles; empty maintenance requires storage inventory and retained CP denial ACLs. No migration source, implementation, Sprint/PI/Goal/Gate promotion or deployment is authorized by this note.
+
+
 - 迁移链固定为：`0001_platform_foundation → 0002_control_plane_v1 → 0003_runtime_employee_artifact_core_v1 → 0003a_control_seam_canonical_v1 → 0003b_control_approval_owner_v1 → 0004_order_insight_action_v1 → 0005_application_output_v1 → 0006_skill_mcp_catalog_v1 → 0007_contract_review_v1 → 0008_action_workflow_data_knowledge_v1 → 0009_ontology_factory_v1 → 0010_ontology_quality_evolution_v1 → 0011_ontology_operations_v1 → 0012_event_inbox_dlq_v1 → 0013_memory_operations_v1 → 0014_deployment_operations_v1`。
 - 不允许第二 Alembic Head、未知 `down_revision`、跨 PI 倒序、重复表/列 owner、运行时 `create_all`、应用账号 DDL 或手工生产 SQL。
 - `0001_platform_foundation` 建立 Tenant、Human/Service/Runtime Subject 映射、策略水位、审计/Outbox 基础和迁移回执；它不建立另一套 Human 身份权威。

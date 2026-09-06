@@ -12,6 +12,9 @@
 
 ## Global Constraints
 
+- [Artifact content owner contract](../specs/2026-09-07-artifact-content-owner-contract.md) is Proposed / BLOCKED docs/schema/RED only: PostgreSQL metadata/lifecycle + SeaweedFS null-preserving policy bytes, descriptor-only unchanged Envelope1.0, exact bundle binding/authorized reads and storage maintenance. The same Runtime/Artifact owner and planned0003b own bindings/events/state/jobs and narrowly scoped functions/grants; no source0005 or CP duplicate. Populated downgrade refuses including content jobs/blobs and deployment roles; empty maintenance requires storage inventory and retained CP denial ACLs. No migration source, implementation, Sprint/PI/Goal/Gate promotion or deployment is authorized by this note.
+
+
 - I1 correction in the [producer prerequisite](../specs/2026-09-07-control-policy-producer-contract.md): Runtime/Artifact owns immutable PolicyTestAttestationLink1.0 after independently issued Evidence; link create/query, current fences, idempotency/conflict/replay and invalidation remain Proposed/BLOCKED. Planned0003b owns the link table/functions; no PolicyVersion or legacy object backpatch and no evaluation/link Receipt.
 
 - [Producer prerequisite contract](../specs/2026-09-07-control-policy-producer-contract.md) defines the Proposed separate Artifact reader pool/transport, PolicyActorAssertion1.0 signed expiry, runtime_lock_policy_artifact_context fence and unchanged legacy assertion bytes. Source/profile and Runtime locks share one transaction. Reader/issuer and 0003b remain BLOCKED; review and real constrained-login tests must precede implementation. Populated downgrade refuses; maintenance-only empty rollback retains CP denial ACLs without an intermediate release.

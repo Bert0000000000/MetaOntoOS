@@ -1,7 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:metaplatform:proposed:control-policy-content:1.0",
-  "title": "Proposed policy test content wire shapes; no authorization or implementation evidence",
+  "title": "Proposed decoded SeaweedFS policy content wire shapes; never direct legacy Envelope payload",
+  "$comment": "Stored as policy-content-json-1 exact bytes under 2026-09-07-artifact-content-owner-contract.md; preserves explicit null. Envelope contains descriptor only; binding schema is separate. No authorization or implementation evidence.",
   "oneOf": [
     {
       "$ref": "#/$defs/PolicyDocument"

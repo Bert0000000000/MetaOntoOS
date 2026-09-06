@@ -582,6 +582,8 @@ ApprovalRecord 的规范化载荷和 Digest 永不修改，`allowed_uses` 是其
 
 PostgreSQL Artifact Schema 是 Artifact 元数据、版本、权限、保留和法律冻结的唯一权威；SeaweedFS 是二进制对象权威。Supabase Storage 若通过准入，只作为 SeaweedFS 的受治理 API/签名 URL facade，不另存一份对象元数据权威；未通过时禁用。桶、租户密钥和对象前缀按租户与数据分类隔离；跨宿主下载使用短期、audience 限定的签名 URL，并在服务端重新授权。
 
+Proposed/BLOCKED 的 [Artifact 内容 owner 契约](2026-09-07-artifact-content-owner-contract.md)将此边界具体化：策略 JSON 以显式保留 null 的 `policy-content-json-1` 作为 SeaweedFS 二进制内容，原始字节 SHA256 与旧 Envelope 元数据 Digest 分开。旧 ArtifactEnvelope1.0 与本节既有对象 null 预规范化不变；新 Envelope 仅承载非空内容描述符，不能直接放策略 JSON。ArtifactContentBinding1.0、生命周期和受限存储操作归同一 PostgreSQL Artifact owner，planned0003b 增量持有。此条仅登记待评审契约，不表示已经实现或调整旧字节。
+
 ## 12. MetaPortal 与前端标准
 
 MetaPortal 是非聊天型管理与业务工作台，负责：

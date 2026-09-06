@@ -2836,7 +2836,7 @@
       "object": "ArtifactEnvelope",
       "operation": "CREATE",
       "source_rule": "Run 或受权服务创建",
-      "governance_rule": "使用规范化 JSON Digest；记录员工、Run、本体、数据和证据上下文",
+      "governance_rule": "使用规范化 JSON Digest；记录员工、Run、本体、数据和证据上下文; Proposed/BLOCKED ArtifactContentBinding1.0 and policy-content-json-1 per docs/superpowers/specs/2026-09-07-artifact-content-owner-contract.md: PostgreSQL binding/lifecycle authority, SeaweedFS exact bytes, descriptor-only unchanged Envelope; planned0003b content owner tables/functions/grants; contract RED only, real owner/rollback acceptance pending",
       "surfaces": [
         "REST",
         "UI"
@@ -2871,7 +2871,7 @@
       "object": "ArtifactEnvelope",
       "operation": "READ",
       "source_rule": "按权限查询结构化内容、版本和关系",
-      "governance_rule": "使用规范化 JSON Digest；记录员工、Run、本体、数据和证据上下文; Proposed producer/reader/test-profile contract: docs/superpowers/specs/2026-09-07-control-policy-producer-contract.md; docs/RED only, implementation BLOCKED; contract probe .superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/policy_producer_contract_red.py; I1: immutable PolicyTestAttestationLink1.0 created after Evidence, no candidate payload backpatch; publish validates exact candidate/profile/current source and separate operation Evidence; link conflicts/replay/revocation remain Proposed",
+      "governance_rule": "使用规范化 JSON Digest；记录员工、Run、本体、数据和证据上下文; Proposed producer/reader/test-profile contract: docs/superpowers/specs/2026-09-07-control-policy-producer-contract.md; docs/RED only, implementation BLOCKED; contract probe .superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/policy_producer_contract_red.py; I1: immutable PolicyTestAttestationLink1.0 created after Evidence, no candidate payload backpatch; publish validates exact candidate/profile/current source and separate operation Evidence; link conflicts/replay/revocation remain Proposed; Proposed/BLOCKED ArtifactContentBinding1.0 and policy-content-json-1 per docs/superpowers/specs/2026-09-07-artifact-content-owner-contract.md: PostgreSQL binding/lifecycle authority, SeaweedFS exact bytes, descriptor-only unchanged Envelope; planned0003b content owner tables/functions/grants; contract RED only, real owner/rollback acceptance pending",
       "surfaces": [
         "REST",
         "UI"
@@ -2906,7 +2906,7 @@
       "object": "ArtifactEnvelope",
       "operation": "UPDATE",
       "source_rule": "不原地修改；更正产生新 Digest",
-      "governance_rule": "使用规范化 JSON Digest；记录员工、Run、本体、数据和证据上下文",
+      "governance_rule": "使用规范化 JSON Digest；记录员工、Run、本体、数据和证据上下文; Proposed/BLOCKED ArtifactContentBinding1.0 and policy-content-json-1 per docs/superpowers/specs/2026-09-07-artifact-content-owner-contract.md: PostgreSQL binding/lifecycle authority, SeaweedFS exact bytes, descriptor-only unchanged Envelope; planned0003b content owner tables/functions/grants; contract RED only, real owner/rollback acceptance pending",
       "surfaces": [
         "REST",
         "UI"
@@ -2941,7 +2941,7 @@
       "object": "ArtifactEnvelope",
       "operation": "RETIRE",
       "source_rule": "法律冻结、按策略封存或合规删除",
-      "governance_rule": "使用规范化 JSON Digest；记录员工、Run、本体、数据和证据上下文",
+      "governance_rule": "使用规范化 JSON Digest；记录员工、Run、本体、数据和证据上下文; Proposed/BLOCKED ArtifactContentBinding1.0 and policy-content-json-1 per docs/superpowers/specs/2026-09-07-artifact-content-owner-contract.md: PostgreSQL binding/lifecycle authority, SeaweedFS exact bytes, descriptor-only unchanged Envelope; planned0003b content owner tables/functions/grants; contract RED only, real owner/rollback acceptance pending",
       "surfaces": [
         "REST",
         "UI"
@@ -2976,7 +2976,7 @@
       "object": "EvidenceBundle",
       "operation": "CREATE",
       "source_rule": "从数据、知识、本体、模型和授权证据创建",
-      "governance_rule": "证据缺失或 Digest 不匹配时阻断正式结论和动作; Proposed producer/reader/test-profile contract: docs/superpowers/specs/2026-09-07-control-policy-producer-contract.md; docs/RED only, implementation BLOCKED; contract probe .superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/policy_producer_contract_red.py; I1: immutable PolicyTestAttestationLink1.0 created after Evidence, no candidate payload backpatch; publish validates exact candidate/profile/current source and separate operation Evidence; link conflicts/replay/revocation remain Proposed",
+      "governance_rule": "证据缺失或 Digest 不匹配时阻断正式结论和动作; Proposed producer/reader/test-profile contract: docs/superpowers/specs/2026-09-07-control-policy-producer-contract.md; docs/RED only, implementation BLOCKED; contract probe .superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/policy_producer_contract_red.py; I1: immutable PolicyTestAttestationLink1.0 created after Evidence, no candidate payload backpatch; publish validates exact candidate/profile/current source and separate operation Evidence; link conflicts/replay/revocation remain Proposed; Proposed/BLOCKED ArtifactContentBinding1.0 and policy-content-json-1 per docs/superpowers/specs/2026-09-07-artifact-content-owner-contract.md: PostgreSQL binding/lifecycle authority, SeaweedFS exact bytes, descriptor-only unchanged Envelope; planned0003b content owner tables/functions/grants; contract RED only, real owner/rollback acceptance pending",
       "surfaces": [
         "REST",
         "UI"
@@ -3011,7 +3011,7 @@
       "object": "EvidenceBundle",
       "operation": "READ",
       "source_rule": "查询来源、快照、跨度、版本和完整性",
-      "governance_rule": "证据缺失或 Digest 不匹配时阻断正式结论和动作; Proposed producer/reader/test-profile contract: docs/superpowers/specs/2026-09-07-control-policy-producer-contract.md; docs/RED only, implementation BLOCKED; contract probe .superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/policy_producer_contract_red.py; I1: immutable PolicyTestAttestationLink1.0 created after Evidence, no candidate payload backpatch; publish validates exact candidate/profile/current source and separate operation Evidence; link conflicts/replay/revocation remain Proposed",
+      "governance_rule": "证据缺失或 Digest 不匹配时阻断正式结论和动作; Proposed producer/reader/test-profile contract: docs/superpowers/specs/2026-09-07-control-policy-producer-contract.md; docs/RED only, implementation BLOCKED; contract probe .superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/policy_producer_contract_red.py; I1: immutable PolicyTestAttestationLink1.0 created after Evidence, no candidate payload backpatch; publish validates exact candidate/profile/current source and separate operation Evidence; link conflicts/replay/revocation remain Proposed; Proposed/BLOCKED ArtifactContentBinding1.0 and policy-content-json-1 per docs/superpowers/specs/2026-09-07-artifact-content-owner-contract.md: PostgreSQL binding/lifecycle authority, SeaweedFS exact bytes, descriptor-only unchanged Envelope; planned0003b content owner tables/functions/grants; contract RED only, real owner/rollback acceptance pending",
       "surfaces": [
         "REST",
         "UI"
@@ -19219,7 +19219,7 @@
       "object": "PolicyDefinition/Version",
       "operation": "CREATE",
       "source_rule": "新建 OPA/业务策略和版本",
-      "governance_rule": "策略发布需测试、模拟、影响分析和回滚；deny 优先于 allow; Proposed producer/reader/test-profile contract: docs/superpowers/specs/2026-09-07-control-policy-producer-contract.md; docs/RED only, implementation BLOCKED; contract probe .superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/policy_producer_contract_red.py; I1: immutable PolicyTestAttestationLink1.0 created after Evidence, no candidate payload backpatch; publish validates exact candidate/profile/current source and separate operation Evidence; link conflicts/replay/revocation remain Proposed",
+      "governance_rule": "策略发布需测试、模拟、影响分析和回滚；deny 优先于 allow; Proposed producer/reader/test-profile contract: docs/superpowers/specs/2026-09-07-control-policy-producer-contract.md; docs/RED only, implementation BLOCKED; contract probe .superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/policy_producer_contract_red.py; I1: immutable PolicyTestAttestationLink1.0 created after Evidence, no candidate payload backpatch; publish validates exact candidate/profile/current source and separate operation Evidence; link conflicts/replay/revocation remain Proposed; Proposed/BLOCKED ArtifactContentBinding1.0 and policy-content-json-1 per docs/superpowers/specs/2026-09-07-artifact-content-owner-contract.md: PostgreSQL binding/lifecycle authority, SeaweedFS exact bytes, descriptor-only unchanged Envelope; planned0003b content owner tables/functions/grants; contract RED only, real owner/rollback acceptance pending",
       "surfaces": [
         "REST",
         "UI"
@@ -19254,7 +19254,7 @@
       "object": "PolicyDefinition/Version",
       "operation": "READ",
       "source_rule": "查询适用资源、输入、决定、解释和测试",
-      "governance_rule": "策略发布需测试、模拟、影响分析和回滚；deny 优先于 allow; Proposed producer/reader/test-profile contract: docs/superpowers/specs/2026-09-07-control-policy-producer-contract.md; docs/RED only, implementation BLOCKED; contract probe .superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/policy_producer_contract_red.py; I1: immutable PolicyTestAttestationLink1.0 created after Evidence, no candidate payload backpatch; publish validates exact candidate/profile/current source and separate operation Evidence; link conflicts/replay/revocation remain Proposed",
+      "governance_rule": "策略发布需测试、模拟、影响分析和回滚；deny 优先于 allow; Proposed producer/reader/test-profile contract: docs/superpowers/specs/2026-09-07-control-policy-producer-contract.md; docs/RED only, implementation BLOCKED; contract probe .superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/policy_producer_contract_red.py; I1: immutable PolicyTestAttestationLink1.0 created after Evidence, no candidate payload backpatch; publish validates exact candidate/profile/current source and separate operation Evidence; link conflicts/replay/revocation remain Proposed; Proposed/BLOCKED ArtifactContentBinding1.0 and policy-content-json-1 per docs/superpowers/specs/2026-09-07-artifact-content-owner-contract.md: PostgreSQL binding/lifecycle authority, SeaweedFS exact bytes, descriptor-only unchanged Envelope; planned0003b content owner tables/functions/grants; contract RED only, real owner/rollback acceptance pending",
       "surfaces": [
         "REST",
         "UI"
@@ -19289,7 +19289,7 @@
       "object": "PolicyDefinition/Version",
       "operation": "UPDATE",
       "source_rule": "修改草稿",
-      "governance_rule": "策略发布需测试、模拟、影响分析和回滚；deny 优先于 allow; Proposed producer/reader/test-profile contract: docs/superpowers/specs/2026-09-07-control-policy-producer-contract.md; docs/RED only, implementation BLOCKED; contract probe .superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/policy_producer_contract_red.py; I1: immutable PolicyTestAttestationLink1.0 created after Evidence, no candidate payload backpatch; publish validates exact candidate/profile/current source and separate operation Evidence; link conflicts/replay/revocation remain Proposed",
+      "governance_rule": "策略发布需测试、模拟、影响分析和回滚；deny 优先于 allow; Proposed producer/reader/test-profile contract: docs/superpowers/specs/2026-09-07-control-policy-producer-contract.md; docs/RED only, implementation BLOCKED; contract probe .superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/policy_producer_contract_red.py; I1: immutable PolicyTestAttestationLink1.0 created after Evidence, no candidate payload backpatch; publish validates exact candidate/profile/current source and separate operation Evidence; link conflicts/replay/revocation remain Proposed; Proposed/BLOCKED ArtifactContentBinding1.0 and policy-content-json-1 per docs/superpowers/specs/2026-09-07-artifact-content-owner-contract.md: PostgreSQL binding/lifecycle authority, SeaweedFS exact bytes, descriptor-only unchanged Envelope; planned0003b content owner tables/functions/grants; contract RED only, real owner/rollback acceptance pending",
       "surfaces": [
         "REST",
         "UI",
@@ -19327,7 +19327,7 @@
       "object": "PolicyDefinition/Version",
       "operation": "RETIRE",
       "source_rule": "停用、回滚、归档",
-      "governance_rule": "策略发布需测试、模拟、影响分析和回滚；deny 优先于 allow; Proposed producer/reader/test-profile contract: docs/superpowers/specs/2026-09-07-control-policy-producer-contract.md; docs/RED only, implementation BLOCKED; contract probe .superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/policy_producer_contract_red.py; I1: immutable PolicyTestAttestationLink1.0 created after Evidence, no candidate payload backpatch; publish validates exact candidate/profile/current source and separate operation Evidence; link conflicts/replay/revocation remain Proposed",
+      "governance_rule": "策略发布需测试、模拟、影响分析和回滚；deny 优先于 allow; Proposed producer/reader/test-profile contract: docs/superpowers/specs/2026-09-07-control-policy-producer-contract.md; docs/RED only, implementation BLOCKED; contract probe .superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/policy_producer_contract_red.py; I1: immutable PolicyTestAttestationLink1.0 created after Evidence, no candidate payload backpatch; publish validates exact candidate/profile/current source and separate operation Evidence; link conflicts/replay/revocation remain Proposed; Proposed/BLOCKED ArtifactContentBinding1.0 and policy-content-json-1 per docs/superpowers/specs/2026-09-07-artifact-content-owner-contract.md: PostgreSQL binding/lifecycle authority, SeaweedFS exact bytes, descriptor-only unchanged Envelope; planned0003b content owner tables/functions/grants; contract RED only, real owner/rollback acceptance pending",
       "surfaces": [
         "REST",
         "UI"

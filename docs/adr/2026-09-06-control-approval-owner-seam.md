@@ -16,6 +16,15 @@ demonstrates the app/storage provenance gap, not the complete new contract.
 
 ## Additive owner location and blocked producer dependency
 
+The [Artifact content owner contract](../superpowers/specs/2026-09-07-artifact-content-owner-contract.md)
+is a Proposed/BLOCKED correction to the independently confirmed content blocker:
+SeaweedFS stores null-preserving policy-content-json-1 bytes, unchanged legacy
+Envelope1.0 seals only metadata descriptors, and ArtifactContentBinding1.0 binds
+exact generation/bytes to the Envelope without a Digest cycle. PostgreSQL owns
+bindings, retention/withdrawal and storage jobs. Its exact0003b functions, grants,
+denial guards and populated/empty-maintenance rollback refine this ADR's reader
+dependency. No production source, migration or owner acceptance is supplied.
+
 The [2026-09-07 prerequisite contract](../superpowers/specs/2026-09-07-control-policy-producer-contract.md)
 now selects an authenticated Artifact owner transport and separate restricted
 read pool, signed actor expiry, explicit PolicyVersion2.0 test profile and

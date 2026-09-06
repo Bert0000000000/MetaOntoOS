@@ -12,6 +12,9 @@
 
 ## Global Constraints
 
+- [Artifact content owner contract](../specs/2026-09-07-artifact-content-owner-contract.md) is Proposed / BLOCKED docs/schema/RED only: PostgreSQL metadata/lifecycle + SeaweedFS null-preserving policy bytes, descriptor-only unchanged Envelope1.0, exact bundle binding/authorized reads and storage maintenance. The same Runtime/Artifact owner and planned0003b own bindings/events/state/jobs and narrowly scoped functions/grants; no source0005 or CP duplicate. Populated downgrade refuses including content jobs/blobs and deployment roles; empty maintenance requires storage inventory and retained CP denial ACLs. No migration source, implementation, Sprint/PI/Goal/Gate promotion or deployment is authorized by this note.
+
+
 - I1 correction in the [producer prerequisite](../specs/2026-09-07-control-policy-producer-contract.md): PolicyTestAttestationLink1.0 is an independent immutable owner fact, not Artifact content or PolicyVersion payload. Only the issuer owner links persisted POLICY_TEST Evidence to the exact tested candidate/profile. Publication uses a later command and separate operation Evidence; no backpatch, mutable link or ordinary put_artifact issuance. Schema/RED only; rereview/implementation remain pending.
 
 - [Producer prerequisite contract](../specs/2026-09-07-control-policy-producer-contract.md) defines Proposed purpose-bound Artifact selectors and authenticated owner reads, immutable governed test/simulation content, independent Evidence issuance and typed failures. The attestor has no raw Artifact SELECT or runtime_app membership; ordinary put_artifact never proves evaluation. New reader/producer contracts and fail-closed 0003b rollback await independent review/implementation. Existing Artifact bytes, M03 Sprint and Gate states remain unchanged.
