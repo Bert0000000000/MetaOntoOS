@@ -46,6 +46,8 @@ the owner; the corrected Proposed/BLOCKED package awaits fresh independent rerev
 
 - `4928aa6` adds the reviewed pure `canonical_policy_content_bytes` encoder for `policy-content-json-1`: it preserves explicit JSON nulls, uses UTF-16 JCS key ordering and deterministic UTF-8 output, applies number/size/depth limits, and rejects unsafe or implicit values. Focused tests are 13 passed and the Kernel suite is 274 passed; Ruff, strict Mypy and diff checks are clean. Legacy `canonical_json_bytes`/`ArtifactEnvelope` bytes are unchanged; schema ownership, Artifact persistence, SeaweedFS, authorization, migration, lifecycle, recovery and Gate evidence remain `NOT_EXERCISED`, so 3B.3b remains Proposed/BLOCKED.
 
+- `8391f9f` adds the reviewed pure policy-content validation boundary. It composes the pinned decoder with the null-preserving encoder and rejects non-canonical bytes, duplicate keys, BOM/invalid UTF-8, unsafe values and remote schema references; bundle archives remain opaque bytes with bounded size. Focused validator/reader tests are 73 passed and Kernel is 284 passed; Ruff, strict Mypy and diff checks are clean. It performs no owner, authorization, SQL, SeaweedFS, persistence, issuer or Receipt work; the real Artifact owner and Gate evidence remain `NOT_EXERCISED`, so 3B.3b remains Proposed/BLOCKED.
+
 The policy producer contract's I1 correction separates immutable
 PolicyTestAttestationLink1.0 from PolicyVersion payload, with create-after-Evidence
 and current publication/replay validation. The pure producer prerequisite shapes
