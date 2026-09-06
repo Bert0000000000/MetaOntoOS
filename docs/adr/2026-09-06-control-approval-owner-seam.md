@@ -379,8 +379,9 @@ RLS-preserving owner query projections; app gets no direct table SELECT or write
 
 The grant registry must list each of those names explicitly, even when generated
 from source0002's frozen table list. Common context/canonical helper grants for
-those roles are exactly the following list; additional role-specific locking and
-consumption-query EXECUTE grants are enumerated in the next subsection:
+those roles are exactly the following legacy list plus the explicitly proposed
+0003a matrix below; additional role-specific locking and consumption-query
+EXECUTE grants are enumerated in the subsequent subsection:
 `control_plane_current_tenant()`, `control_plane_current_principal()`,
 `control_plane_current_correlation()`, `control_plane_context_authorized()`,
 `runtime_current_tenant()`, `runtime_current_principal()`,
@@ -394,6 +395,52 @@ The new mutation definer roles receive only their row-table INSERT/UPDATE
 allowances above and execute the trigger path normally; no direct audit/outbox
 fabrication or broad foundation UPDATE grant is added. They acquire row locks
 through the following exact helper boundary, not through SELECT-only grants.
+
+### Exact 0003a pure-helper permissions and future dependencies
+
+The additive migration currently installs all seven signatures below as pure
+SECURITY INVOKER functions with PUBLIC EXECUTE revoked. It installs **no** grants
+to mutation roles, the CP app, attestor, storage/fence roles or ordinary external
+executor. Its constrained test login receives test-only grants; that test is not
+evidence that these future mutation-role grants have been provisioned.
+
+For future owner integration, this Proposed matrix is the exact additional
+EXECUTE set. `Approval owner` means `metaplatform_control_approval_owner` and
+`Database executor` means `metaplatform_control_database_executor`.
+
+| Qualified function signature | Approval owner | Database executor |
+| --- | --- | --- |
+| `public.runtime_control_seam_json_v1(jsonb)` | proposed EXECUTE | proposed EXECUTE |
+| `public.runtime_control_seam_digest_v1(text,text,jsonb)` | proposed EXECUTE | proposed EXECUTE |
+| `public.runtime_control_require_shape_v1(jsonb,jsonb)` | proposed EXECUTE | proposed EXECUTE |
+| `public.runtime_control_validate_binding_v1(jsonb)` | proposed EXECUTE | proposed EXECUTE |
+| `public.runtime_control_binding_parameters_v1(jsonb)` | proposed EXECUTE | proposed EXECUTE |
+| `public.runtime_control_binding_from_parameters_v1(jsonb)` | proposed EXECUTE | proposed EXECUTE |
+| `public.runtime_control_receipt_digest_v1(jsonb)` | none | proposed EXECUTE |
+
+Binding encode/decode entrypoints call `runtime_control_validate_binding_v1`;
+validation calls `runtime_control_require_shape_v1` and
+`runtime_control_seam_digest_v1`; both require `runtime_control_seam_json_v1`
+(including its self-recursive calls). Shape validation also requires existing
+`public.runtime_canonical_timestamp(timestamptz)`. Profile hashing requires
+existing pgcrypto `public.digest(bytea,text)` EXECUTE. The database executor's
+new Receipt helper calls shape validation and existing
+`public.runtime_content_digest(text,text,jsonb)`, which calls existing
+`public.runtime_canonical_json(jsonb)` and pgcrypto `public.digest(bytea,text)`.
+The existing common-helper grants above and the existing pgcrypto execution
+dependency must be present for the same effective invoker roles; granting only
+a new top-level entrypoint is insufficient. No SECURITY DEFINER conversion,
+PUBLIC grant or privilege inheritance is introduced to hide a missing dependency.
+
+Future integration must provision precisely this matrix and its named legacy
+dependencies, then run binding encode/decode, required-field/Digest rejection
+and R1/approved Receipt vectors with the real constrained effective owner roles.
+It must also demonstrate denial for generic app/attestor/ordinary external
+executor and denial of Receipt-helper EXECUTE for the approval owner. Full
+producer authorization/provenance tests remain separate requirements. These
+future grants confer only pure content-computation capability, never approval,
+policy, execution or table-write authority; their deployment and owner integration
+remain unimplemented. The existing ordinary executor grants stay unchanged.
 
 ### Exact row-lock and consumed-state permissions
 

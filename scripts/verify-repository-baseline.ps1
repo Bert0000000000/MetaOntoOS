@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param()
+param([switch]$NoWriteReceipt)
 
 $ErrorActionPreference = "Stop"
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
@@ -186,7 +186,8 @@ $chain = @(
     @{ Revision = "0001_platform_foundation"; Down = "base" },
     @{ Revision = "0002_control_plane_v1"; Down = "0001_platform_foundation" },
     @{ Revision = "0003_runtime_employee_artifact_core_v1"; Down = "0002_control_plane_v1" },
-    @{ Revision = "0004_order_insight_action_v1"; Down = "0003_runtime_employee_artifact_core_v1" },
+    @{ Revision = "0003a_control_seam_canonical_v1"; Down = "0003_runtime_employee_artifact_core_v1" },
+    @{ Revision = "0004_order_insight_action_v1"; Down = "0003a_control_seam_canonical_v1" },
     @{ Revision = "0005_application_output_v1"; Down = "0004_order_insight_action_v1" },
     @{ Revision = "0006_skill_mcp_catalog_v1"; Down = "0005_application_output_v1" },
     @{ Revision = "0007_contract_review_v1"; Down = "0006_skill_mcp_catalog_v1" },
@@ -209,9 +210,9 @@ foreach ($entry in $chain) {
         Add-Failure "CANONICAL_REVISION_UNREFERENCED: $($entry.Revision)"
     }
 }
-$canonicalTableRows = [regex]::Matches($databasePlan, '(?m)^\|\s*00(?:0[1-9]|1[0-4])_[a-z0-9_]+\s*\|').Count
-if ($canonicalTableRows -ne 14) {
-    Add-Failure "CANONICAL_REVISION_COUNT_INVALID: expected=14 actual=$canonicalTableRows"
+$canonicalTableRows = [regex]::Matches($databasePlan, '(?m)^\|\s*(?:00(?:0[1-9]|1[0-4])_[a-z0-9_]+|0003a_control_seam_canonical_v1)\s*\|').Count
+if ($canonicalTableRows -ne 15) {
+    Add-Failure "CANONICAL_REVISION_COUNT_INVALID: expected=15 actual=$canonicalTableRows"
 }
 
 $productSpec = Read-FileOrEmpty "docs/superpowers/specs/2026-09-01-metaplatform-product-modules-design.md"
@@ -305,7 +306,9 @@ finally {
 }
 
 $receiptDirectory = Join-Path $projectRoot "acceptance"
-New-Item -ItemType Directory -Path $receiptDirectory -Force | Out-Null
+if (-not $NoWriteReceipt) {
+    New-Item -ItemType Directory -Path $receiptDirectory -Force | Out-Null
+}
 $receiptPath = Join-Path $receiptDirectory "repository-baseline.json"
 $receipt = [ordered]@{
     schemaVersion = "1.0"
@@ -320,7 +323,9 @@ $receipt = [ordered]@{
     status = if ($failures.Count -eq 0) { "PASSED" } else { "FAILED" }
     failures = @($failures)
 }
-$receipt | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $receiptPath -Encoding utf8
+if (-not $NoWriteReceipt) {
+    $receipt | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $receiptPath -Encoding utf8
+}
 
 if ($failures.Count -gt 0) {
     Write-Host "Repository baseline verification FAILED ($($failures.Count) issue(s)):"
@@ -335,4 +340,9 @@ Write-Host " - imported authority documents: $($importedDocuments.Count)"
 Write-Host " - product modules: $moduleHeadingCount"
 Write-Host " - planned sprints: $sprintCount"
 Write-Host " - migration chain: 0001_platform_foundation -> 0014_deployment_operations_v1"
-Write-Host " - receipt: acceptance/repository-baseline.json"
+if ($NoWriteReceipt) {
+    Write-Host " - receipt: not written (-NoWriteReceipt)"
+}
+else {
+    Write-Host " - receipt: acceptance/repository-baseline.json"
+}

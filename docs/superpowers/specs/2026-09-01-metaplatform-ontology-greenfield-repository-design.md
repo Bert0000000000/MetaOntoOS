@@ -54,6 +54,7 @@
 | `0001_platform_foundation` | PI-0 | PostgreSQL 扩展、Schema、租户/RLS、迁移元数据与安全基础 |
 | `0002_control_plane_v1` | PI-1 | 个人、组织、身份策略与租户配置控制面 |
 | `0003_runtime_employee_artifact_core_v1` | PI-1 | Session/Run/Lease、数字员工与不可变 Artifact 核心 |
+| `0003a_control_seam_canonical_v1` | PI-1 | 七个纯 canonical/transport invoker helper；不改变 0003 领域权威或历史 Digest |
 | `0004_order_insight_action_v1` | PI-1 | 订单洞察与受控行动业务对象 |
 | `0005_application_output_v1` | PI-2 | 应用包、输出模板、表示与安装状态 |
 | `0006_skill_mcp_catalog_v1` | PI-2 | Skill/Capability 与 MCP Catalog/Binding |
@@ -66,7 +67,14 @@
 | `0013_memory_operations_v1` | PI-5 | 记忆候选、评审、提升、冲突、撤销与删除 |
 | `0014_deployment_operations_v1` | PI-6 | 环境、发布、运维、恢复与 GA 证据元数据 |
 
-每个 revision 只有一个 owner，必须声明 `down_revision`、Owned Tables/Columns、升级、回退、重放和双拓扑证据。生产 Schema 只能由签名、最小权限的 Alembic Job 修改。
+每个 revision 只有一个 owner，必须声明 `down_revision`、Owned Tables/Columns/Functions、升级、回退、重放和双拓扑证据。生产 Schema 只能由签名、最小权限的 Alembic Job 修改。
+
+当前规划链共 15 项：0003a 的 down_revision 为 0003，已分配的 0004 的
+down_revision 为 0003a，后续 ID 不变。该中间 revision 的 owner 为
+STORY-1.2-01 / Runtime/Artifact DRI，契约见
+[Control seam ADR](../../adr/2026-09-06-control-approval-owner-seam.md#canonical-compatibility-decision-bounded-source-adapter-pending-review)。
+实际源码目前仅到 0003a；完整 source validator 仍拒绝未来 0004–0014 的源码
+缺口。0003a 纯 helper 的局部验证不构成完整 Approval seam 或部署完成证据。
 
 ## 6. Agent 核心规则
 
