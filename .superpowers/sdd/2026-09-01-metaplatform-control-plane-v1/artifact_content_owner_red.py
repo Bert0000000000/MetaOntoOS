@@ -23,8 +23,9 @@ def test_real_owner_required_before_vector_can_be_exercised(vector: dict) -> Non
     pytest.fail("REAL_STORAGE_OWNER_VECTOR_NOT_WIRED: presence is not acceptance")
 
 
-def test_null_preserving_encoder_contract_is_absent() -> None:
-    assert (
-        importlib.util.find_spec("mate_kernel.artifact.content_contracts") is not None
-    ), "POLICY_CONTENT_JSON_1_ENCODER_ABSENT; legacy encoder must not be rewritten"
-    pytest.fail("REAL_ENCODER_VECTORS_NOT_WIRED: presence is not acceptance")
+def test_null_preserving_encoder_is_pure_not_owner_acceptance() -> None:
+    module = importlib.import_module("mate_kernel.artifact.content_contracts")
+    assert callable(getattr(module, "canonical_policy_content_bytes", None)), (
+        "POLICY_CONTENT_JSON_1_ENCODER_ABSENT; legacy encoder must not be rewritten"
+    )
+    pytest.fail("REAL_ENCODER_VECTORS_NOT_WIRED: pure codec presence is not owner acceptance")
