@@ -30,6 +30,8 @@ the owner; the corrected Proposed/BLOCKED package awaits fresh independent rerev
 
 - `36ee7e7` plus fix `e4eb6d6` adds the reviewed pure `policy-content-json-1` decoder. It validates the nine closed policy document kinds against the repository-pinned schema, preserves explicit nulls, rejects duplicate keys/BOM/invalid UTF-8/surrogates/non-finite or unsafe integers/trailing bytes, and enforces 8 MiB/64-level limits; focused tests are 28 passed and the kernel suite is 151 passed, with Ruff and strict Mypy clean. The codec deliberately does not claim RFC8785/JCS and does not implement Artifact owner, authorization, storage, DB/migration, digest binding, REST or Gate evidence; those remain `NOT_EXERCISED` and 3B.3b remains Proposed/BLOCKED.
 
+- `1c3f123` plus fix `33bbc66` adds the reviewed closed `PolicyVersion2.0`/`PolicyTestProfile1` wire contracts in the authoritative Control Plane payload module. It preserves legacy `PolicyVersionPayload`, requires the five same-tenant Artifact selectors and explicit nullable fields, rejects unknown Evidence/link members, and enforces lowercase UUID and safe-integer reference bounds. Focused tests are 9 passed; the Control Plane suite is 310 passed with 295 existing provider/live skips. This is shape validation only: real source selection, Artifact owner reads, independent FGA/OPA evaluation, Evidence/attestation-link issuance, 0003b persistence, replay/recovery and Gate evidence remain `NOT_EXERCISED`; 3B.3b remains Proposed/BLOCKED.
+
 The policy producer contract's I1 correction separates immutable
 PolicyTestAttestationLink1.0 from PolicyVersion payload, with create-after-Evidence
 and current publication/replay validation. Its schema/RED vectors do not implement
