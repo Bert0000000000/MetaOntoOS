@@ -232,8 +232,31 @@ git commit -m "feat(order): prepare runtime-fenced order work"
 
 ### Task 4: 落实订单双主体授权和策略水位
 
-**Files:**
+**Current bounded slice (4A):** Only the pure source contract in
+`mate_platform.authz.employee` and its focused tests are implemented here.  It
+accepts already-verified inputs and authorizes only a fully matched R1
+human/employee/tenant/Run/Lease (ID, epoch and expiry)/assignment (ID and
+Digest)/server-owned action-scope/watermark intersection.  R2, R3, R4, missing
+or stale watermarks, unknown actions, unsupported resource types, malformed
+Lease epochs/assignment Digests and every fact mismatch deny closed.  The
+decision ID is deterministic and input-bound, but is not an Approval, Receipt,
+Runtime token, or provider attestation.  OpenFGA/OPA clients, Keycloak/runtime
+token route, database/RLS, policy bundles, Helm, order routes and all
+provider/live matrix evidence remain **NOT_EXERCISED** for later slices.
+
+Focused source-only evidence:
+
+```powershell
+mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/packages/mate-platform/tests/test_employee_authorization.py -q
+```
+
+**Files (4A only):**
 - Create: `mate-platform-backend/packages/mate-platform/src/mate_platform/authz/employee.py`
+- Create: `mate-platform-backend/packages/mate-platform/src/mate_platform/authz/__init__.py`
+- Modify: `mate-platform-backend/pyproject.toml` (package registration)
+- Test: `mate-platform-backend/packages/mate-platform/tests/test_employee_authorization.py`
+
+**Deferred provider/live follow-on (not part of 4A):**
 - Create: `mate-platform-backend/packages/mate-clients/src/mate_clients/openfga.py`
 - Create: `mate-platform-backend/packages/mate-clients/src/mate_clients/opa.py`
 - Create: `mate-platform-backend/services/auth-service/src/mate_auth_service/runtime_token.py`
@@ -252,44 +275,41 @@ git commit -m "feat(order): prepare runtime-fenced order work"
 - Create: `infra/policy/opa/order/action_test.rego`
 - Create: `infra/policy/opa/bundle-manifest.json`
 - Create: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/api/order_review.py`
-- Test: `mate-platform-backend/packages/mate-platform/tests/test_employee_authorization.py`
 - Test: `mate-platform-backend/tests/security/test_order_policy_matrix.py`
 - Test: `mate-platform-backend/tests/security/test_runtime_token_claims.py`
 - Test: `mate-platform-backend/tests/security/test_order_rls_pooling.py`
 
-**Interfaces:**
-- Consumes: current verified Keycloak human login, WorkItem/Run/Lease from Tasks 1-3, OpenFGA relationship checks, OPA context policy, PostgreSQL RLS, and the already completed/committed Production Convergence Task 1 toolchain/evidence infrastructure (`scripts/run-plan-tool.ps1` plus `acceptance/toolchain.lock.yaml`). It does not require any component production Gate to be PASSED.
-- Produces: `authorize_employee_action(auth: EmployeeAuthContext, resource: ResourceRef, action: str, risk: RiskContext) -> AuthorizationDecision` with decision ID, policy/assignment/revocation watermarks and deny reasons.
+**Interfaces (4A):**
+- Consumes: typed, already-verified human/employee/Runtime/resource facts only; it has no Keycloak, OpenFGA, OPA, PostgreSQL, Runtime-token or network provider.
+- Produces: `authorize_employee_action(auth: EmployeeAuthContext, resource: ResourceRef, action: str, risk: RiskContext) -> AuthorizationDecision` with deterministic decision ID, presented assignment Digest, policy/relationship/revocation watermarks and deny reasons.
 
-- [ ] **Step 1: Write intersection and stale-watermark tests**
+- [x] **Step 1: Write and run 4A intersection/currentness tests**
 
 ```python
-async def test_employee_cannot_borrow_authorizer_scope(authorizer):
-    decision = await authorizer.check(
+def test_employee_cannot_borrow_human_scope():
+    decision = authorize_employee_action(
         auth=auth(human={"order:write"}, employee={"order:read"}),
-        resource=order("o-1"), action="follow_up_payment", risk=risk("R2"),
+        resource=order("o-1"), action="follow_up_payment", risk=risk("R1"),
     )
     assert decision.allowed is False
     assert decision.reason == "EMPLOYEE_SCOPE_MISSING"
 
-async def test_r2_fails_closed_when_revocation_watermark_is_stale(authorizer):
-    decision = await authorizer.check(auth=auth(revocation_watermark=7), resource=order("o-1"), action="follow_up_payment", risk=risk("R2", required_watermark=8))
+def test_stale_revocation_watermark_fails_closed():
+    decision = authorize_employee_action(auth=auth(revocation_watermark="7"), resource=order("o-1"), action="follow_up_payment", risk=risk("R1", revocation_watermark="8"))
     assert decision.allowed is False
     assert decision.reason == "REVOCATION_WATERMARK_STALE"
 
-def test_current_keycloak_path_issues_full_runtime_claim_contract(runtime_token):
-    claims = verify(runtime_token)
-    assert required_runtime_claims() <= claims.keys()
-    assert claims["aud"] == "order-mcp"
 ```
 
-- [ ] **Step 2: Run authorization tests and verify clients/policy are absent**
+- [x] **Step 2: Implement and verify the 4A source-only contract**
 
-Run: `mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/packages/mate-platform/tests/test_employee_authorization.py mate-platform-backend/tests/security/test_order_policy_matrix.py mate-platform-backend/tests/security/test_runtime_token_claims.py -q`
+Run: `mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/packages/mate-platform/tests/test_employee_authorization.py -q`
 
-Expected: FAIL with missing authorization module and clients.
+Expected: PASS for current R1 intersections and fail-closed scope, tenant,
+subject, Run, Lease ID/epoch/expiry, assignment ID/Digest, watermark, action,
+and R2-R4 cases.  Provider/live tests are deferred and **NOT_EXERCISED**.
 
-- [ ] **Step 3: Implement the minimum order authorization model**
+- [ ] **Deferred Step 3: Implement provider-backed order authorization**
 
 The current Keycloak compatibility path first verifies the human login token, then issues a short audience-limited Runtime Token containing every Architecture §7.1 claim; Supabase is not required for this contract. Derive human, employee, authorizer, tenant, WorkItem, Run, Lease, policy and assignment only from that verified token context. OpenFGA decides stable relations from the versioned order model and tenant-owned tuples; the signed OPA bundle calculates server-owned risk and context policy; RLS protects the final row. Each transaction executes `SET LOCAL app.tenant_id` and subject settings before queries; pooled-connection tests prove the next borrower cannot inherit them. Every order inspect/propose/confirm/reject route calls `authorize_employee_action` before repository access, and confirm/reject recheck immediately before side effects. The service returns one decision record and never retries an explicit deny. Cache only signed policies within their watermarks and TTL; R1-R4 fail closed after expiry.
 

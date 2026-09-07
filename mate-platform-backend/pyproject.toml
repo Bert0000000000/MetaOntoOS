@@ -32,6 +32,7 @@ packages = [
     "mate_kernel.control_plane",
     "mate_kernel.runtime",
     "mate_platform",
+    "mate_platform.authz",
     "mate_platform.employee_control",
     "mate_tech_orchestrator",
     "mate_tech_orchestrator.employees",
