@@ -45,4 +45,3 @@ __all__ = [
     "load_oci_reference",
     "require_resolved_digest",
 ]
-
