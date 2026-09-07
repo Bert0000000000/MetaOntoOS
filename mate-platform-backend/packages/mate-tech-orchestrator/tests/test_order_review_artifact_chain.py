@@ -264,6 +264,36 @@ def test_runtime_receipt_must_reference_approved_plan_and_approval() -> None:
         chain.assert_receipt_matches(plan=plan, approval=approval, receipt=forged)
 
 
+def test_runtime_receipt_rejects_approval_bound_to_a_different_plan() -> None:
+    chain, _, plan, _ = _chain()
+    foreign_approval = ApprovalRecord.issue(
+        tenant_id=plan.tenant_id,
+        approval_id=uuid4(),
+        action_plan_digest="c" * 64,
+        parameter_digest=plan.parameter_digest,
+        evidence_digest=plan.evidence_digest,
+        data_snapshot_digest=plan.data_snapshot_digest,
+        policy_version_digest=POLICY,
+        approved_by="10000000-0000-0000-0000-000000000002",
+        allowed_uses=1,
+        expires_at=NOW + timedelta(minutes=30),
+        created_at=NOW,
+    )
+    receipt = ExecutionReceipt.issue(
+        tenant_id=plan.tenant_id,
+        receipt_id=uuid4(),
+        action_plan_digest=plan.digest,
+        approval_digest=foreign_approval.digest,
+        idempotency_key="follow-up-foreign-plan",
+        status="SUCCEEDED",
+        effect_reference="order-follow-up:case-foreign-plan",
+        occurred_at=NOW,
+    )
+
+    with pytest.raises(DigestMismatch):
+        chain.assert_receipt_matches(plan=plan, approval=foreign_approval, receipt=receipt)
+
+
 def test_cross_tenant_approval_and_receipt_are_rejected() -> None:
     chain, _, plan, approval = _chain()
     foreign_approval = ApprovalRecord.issue(

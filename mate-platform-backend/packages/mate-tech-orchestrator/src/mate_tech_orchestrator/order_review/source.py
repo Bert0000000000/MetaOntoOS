@@ -9,7 +9,6 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import cast
 from uuid import UUID
 
 from mate_kernel.artifact.contracts import (
@@ -59,9 +58,8 @@ class OrderSnapshot:
         }
 
     def digest(self) -> str:
-        return cast(
-            str,
-            canonical_content_digest("order-snapshot", "1.0", self.canonical_payload()),
+        return canonical_content_digest(
+            "order-snapshot", "1.0", self.canonical_payload()
         )
 
 

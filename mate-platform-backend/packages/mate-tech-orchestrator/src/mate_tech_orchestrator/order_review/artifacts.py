@@ -152,6 +152,7 @@ class OrderArtifactChain:
     ) -> None:
         """Verify a Runtime-owned receipt remains bound to the approved chain."""
 
+        self.assert_approval_matches(plan=plan, approval=approval)
         if (
             receipt.tenant_id != plan.tenant_id
             or approval.tenant_id != plan.tenant_id
