@@ -373,22 +373,28 @@ def test_empty_maintenance_downgrade_and_replay_retain_31_cp_denials(database: E
                 },
             ).scalar_one()
         assert attestation_id is not None
-        with verifier.begin() as con, pytest.raises(Exception, match="payload digest mismatch"):
-            con.execute(
-                sa.text(
-                    "SELECT public.runtime_record_maintenance_rollback_attestation("
-                    "CAST(:payload AS jsonb), :payload_canonical, :payload_digest, :signature_digest, :key_id, :issuer, :verified_at)"
-                ),
-                {
-                    "payload": attestation_json,
-                    "payload_canonical": attestation_json,
-                    "payload_digest": "0" * 64,
-                    "signature_digest": verified.signature_digest,
-                    "key_id": key_id,
-                    "issuer": issuer,
-                    "verified_at": issued_at + timedelta(seconds=1),
-                },
-            )
+        with verifier.connect() as con:
+            con.exec_driver_sql("SET ROLE metaplatform_control_database_executor")
+            try:
+                with pytest.raises(Exception, match="payload digest mismatch"):
+                    con.execute(
+                        sa.text(
+                            "SELECT public.runtime_record_maintenance_rollback_attestation("
+                            "CAST(:payload AS jsonb), :payload_canonical, :payload_digest, :signature_digest, :key_id, :issuer, :verified_at)"
+                        ),
+                        {
+                            "payload": attestation_json,
+                            "payload_canonical": attestation_json,
+                            "payload_digest": "0" * 64,
+                            "signature_digest": verified.signature_digest,
+                            "key_id": key_id,
+                            "issuer": issuer,
+                            "verified_at": issued_at + timedelta(seconds=1),
+                        },
+                    )
+            finally:
+                con.rollback()
+                con.exec_driver_sql("RESET ROLE")
         with verifier.begin() as con:
             con.exec_driver_sql("SET ROLE metaplatform_control_database_executor")
             con.exec_driver_sql("SELECT public.runtime_assert_maintenance_rollback_attestation()")

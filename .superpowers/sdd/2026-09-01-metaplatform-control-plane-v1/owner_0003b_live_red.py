@@ -198,6 +198,29 @@ def test_maintenance_rollback_attestation_is_deployment_owned(database: Engine) 
         assert con.exec_driver_sql(
             "SELECT to_regprocedure('public.runtime_assert_maintenance_rollback_attestation()') IS NOT NULL"
         ).scalar_one()
+        projection_state = con.execute(sa.text(
+            "SELECT c.relrowsecurity, c.relforcerowsecurity, r.rolname "
+            "FROM pg_class c JOIN pg_roles r ON r.oid=c.relowner "
+            "WHERE c.oid='public.maintenance_rollback_attestations'::regclass"
+        )).one()
+        assert tuple(projection_state) == (True, True, "metaplatform_control_fence_owner")
+        assert con.execute(sa.text(
+            "SELECT count(*) FROM pg_policies "
+            "WHERE schemaname='public' AND tablename='maintenance_rollback_attestations' "
+            "AND policyname='maintenance_rollback_attestations_fence_only'"
+        )).scalar_one() == 1
+        for procedure in (
+            "public.runtime_current_maintenance_acl_digest()",
+            "public.runtime_record_maintenance_rollback_attestation(jsonb,text,text,text,text,text,timestamptz)",
+            "public.runtime_assert_maintenance_rollback_attestation()",
+        ):
+            proc_state = con.execute(sa.text(
+                "SELECT p.prosecdef, p.proconfig::text "
+                "FROM pg_proc p WHERE p.oid=to_regprocedure(:procedure)"
+            ), {"procedure": procedure}).one()
+            assert proc_state[0] is True
+            assert "search_path=pg_catalog, public" in (proc_state[1] or "")
+            assert "row_security=on" in (proc_state[1] or "") or procedure.endswith("acl_digest()")
         assert not con.execute(
             sa.text(
                 "SELECT has_table_privilege(:role, 'public.maintenance_rollback_attestations', 'INSERT')"
@@ -210,6 +233,12 @@ def test_maintenance_rollback_attestation_is_deployment_owned(database: Engine) 
             ),
             {"role": CP_ROLE},
         ).scalar_one()
+        assert con.execute(
+            sa.text(
+                "SELECT has_function_privilege(:role, 'public.runtime_assert_maintenance_rollback_attestation()', 'EXECUTE')"
+            ),
+            {"role": CP_ROLE},
+        ).scalar_one() is False
 
 
 @pytest.mark.parametrize("table", TABLES)
