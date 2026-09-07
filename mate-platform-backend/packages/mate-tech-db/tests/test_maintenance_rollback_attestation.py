@@ -16,6 +16,8 @@ from mate_tech_db.maintenance_rollback import (
 
 SOURCE = "0003b_control_approval_owner_v1"
 TARGET = "0003a_control_seam_canonical_v1"
+SOURCE_0017 = "0017_runtime_work_item_priority_dependency_v1"
+TARGET_0017 = "0016_control_plane_outbox_retry_v1"
 NOW = datetime(2026, 9, 7, 12, 0, tzinfo=UTC)
 
 
@@ -167,3 +169,32 @@ def test_expired_attestation_and_wrong_revision_are_rejected() -> None:
 def test_verified_result_cannot_be_fabricated() -> None:
     with pytest.raises(TypeError):
         VerifiedMaintenanceRollbackAttestation1()
+
+
+def test_0017_revision_pair_is_valid_but_cross_revision_pairs_are_rejected() -> None:
+    private_key = Ed25519PrivateKey.generate()
+    payload = _payload().model_dump()
+    payload["source_revision"] = SOURCE_0017
+    payload["target_revision"] = TARGET_0017
+    encoded = MaintenanceRollbackAttestation1.model_validate(payload)
+    signature = private_key.sign(encoded.canonical_bytes)
+
+    verified = verify_maintenance_rollback_attestation(
+        encoded,
+        signature,
+        private_key.public_key(),
+        now=NOW + timedelta(seconds=1),
+        database_identity=encoded.database_identity,
+        source_revision=SOURCE_0017,
+        target_revision=TARGET_0017,
+        topology=encoded.topology,
+        environment=encoded.environment,
+        issuer_id=encoded.issuer_id,
+        signing_key_id=encoded.signing_key_id,
+    )
+
+    assert verified.payload.source_revision == SOURCE_0017
+    with pytest.raises(ValueError, match="revision pair"):
+        MaintenanceRollbackAttestation1.model_validate(
+            {**payload, "target_revision": TARGET}
+        )

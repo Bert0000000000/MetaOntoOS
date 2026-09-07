@@ -34,8 +34,14 @@ class _Closed(BaseModel):
 class MaintenanceRollbackAttestation1(_Closed):
     schema_version: Literal["1.0"] = "1.0"
     kind: Literal["MAINTENANCE_ROLLBACK_ATTESTATION"] = "MAINTENANCE_ROLLBACK_ATTESTATION"
-    source_revision: Literal["0003b_control_approval_owner_v1"]
-    target_revision: Literal["0003a_control_seam_canonical_v1"]
+    source_revision: Literal[
+        "0003b_control_approval_owner_v1",
+        "0017_runtime_work_item_priority_dependency_v1",
+    ]
+    target_revision: Literal[
+        "0003a_control_seam_canonical_v1",
+        "0016_control_plane_outbox_retry_v1",
+    ]
     database_identity: Text
     topology: Text
     environment: Text
@@ -53,6 +59,17 @@ class MaintenanceRollbackAttestation1(_Closed):
 
     @model_validator(mode="after")
     def _valid_deadline(self) -> MaintenanceRollbackAttestation1:
+        if (self.source_revision, self.target_revision) not in {
+            (
+                "0003b_control_approval_owner_v1",
+                "0003a_control_seam_canonical_v1",
+            ),
+            (
+                "0017_runtime_work_item_priority_dependency_v1",
+                "0016_control_plane_outbox_retry_v1",
+            ),
+        }:
+            raise ValueError("maintenance rollback revision pair is invalid")
         if any(
             value.tzinfo is None or value.utcoffset() is None
             for value in (self.issued_at, self.expires_at)

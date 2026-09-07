@@ -4,8 +4,21 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
+import re
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+
+import pytest
+import sqlalchemy as sa
+from alembic import command
+from alembic.config import Config
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from mate_tech_db.maintenance_rollback import verify_maintenance_rollback_attestation
+from sqlalchemy import Engine
+from sqlalchemy.engine import make_url
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 PROJECT_ROOT = BACKEND_ROOT.parent
@@ -16,6 +29,27 @@ REVISION_PATH = (
     / "0017_runtime_work_item_priority_dependency_v1.py"
 )
 CHAIN_PATH = PROJECT_ROOT / "acceptance" / "release" / "v1" / "migration-chain.yaml"
+SOURCE_REVISION = "0017_runtime_work_item_priority_dependency_v1"
+TARGET_REVISION = "0016_control_plane_outbox_retry_v1"
+LIVE_DATABASE_ENV = "METAPLATFORM_0017_ROLLBACK_DATABASE_URL"
+DEPLOYMENT_ROLES = (
+    "metaplatform_control_plane_app",
+    "metaplatform_runtime_app",
+    "metaplatform_runtime_executor",
+    "metaplatform_runtime_maintenance",
+    "metaplatform_artifact_content_owner",
+    "metaplatform_artifact_content_writer",
+    "metaplatform_artifact_storage_worker",
+    "metaplatform_artifact_policy_reader",
+    "metaplatform_control_approval_owner",
+    "metaplatform_control_fence_owner",
+    "metaplatform_control_plane_storage",
+    "metaplatform_control_database_executor",
+    "metaplatform_policy_attestor",
+    "metaplatform_control_plane_projection_owner",
+    "metaplatform_order_insight_app",
+    "metaplatform_order_public_probe",
+)
 
 
 class _Recorder:
@@ -61,6 +95,66 @@ def _trace(method: str) -> _Recorder:
     finally:
         module.op = original_op
     return recorder
+
+
+def _config(url: sa.engine.URL) -> Config:
+    config = Config(str(BACKEND_ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(BACKEND_ROOT / "alembic"))
+    config.set_main_option("sqlalchemy.url", url.render_as_string(hide_password=False))
+    config.set_main_option("path_separator", "os")
+    return config
+
+
+@pytest.fixture(scope="module")
+def rollback_database() -> Iterator[Engine]:
+    raw_url = os.getenv(LIVE_DATABASE_ENV)
+    if raw_url is None:
+        pytest.skip(f"{LIVE_DATABASE_ENV} not provided")
+    url = make_url(raw_url)
+    assert url.host == "127.0.0.1" and url.port and url.port != 5432
+    assert url.database is not None and re.fullmatch(
+        r"metaplatform_0017_rollback_[a-f0-9]{8}", url.database
+    )
+    assert url.username == "postgres"
+    engine = sa.create_engine(url, pool_size=1, max_overflow=0)
+    try:
+        with engine.begin() as connection:
+            for role in DEPLOYMENT_ROLES:
+                if not connection.execute(
+                    sa.text("SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname=:role)"),
+                    {"role": role},
+                ).scalar_one():
+                    connection.exec_driver_sql(
+                        f"CREATE ROLE {role} NOLOGIN NOSUPERUSER NOCREATEDB "
+                        "NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS"
+                    )
+        command.upgrade(_config(url), SOURCE_REVISION)
+        yield engine
+    finally:
+        engine.dispose()
+
+
+def _head(database: Engine) -> str:
+    with database.connect() as connection:
+        return str(
+            connection.exec_driver_sql(
+                "SELECT version_num FROM public.alembic_version"
+            ).scalar_one()
+        )
+
+
+def _ensure_source_head(database: Engine) -> None:
+    if _head(database) != SOURCE_REVISION:
+        command.upgrade(_config(database.url), SOURCE_REVISION)
+
+
+def _object_exists(database: Engine, name: str) -> bool:
+    with database.connect() as connection:
+        return bool(
+            connection.execute(
+                sa.text("SELECT to_regclass(:name) IS NOT NULL"), {"name": name}
+            ).scalar_one()
+        )
 
 
 def test_revision_is_single_head_after_0016() -> None:
@@ -148,6 +242,199 @@ def test_downgrade_is_quiescence_fenced_and_removes_only_0017_objects() -> None:
     assert "drop type if exists public.work_item_priority" in sql
     assert "drop table if exists business_sessions" not in sql
     assert "drop table if exists work_items" not in sql
+    assert sql.index(
+        "select public.runtime_assert_maintenance_rollback_attestation"
+    ) < sql.index("drop table if exists public.work_item_dependencies")
+
+
+def test_empty_downgrade_without_valid_attestation_refuses_before_drop(
+    rollback_database: Engine,
+) -> None:
+    """An empty 0017 ledger is not itself authorization for destructive down."""
+    _ensure_source_head(rollback_database)
+    assert _object_exists(rollback_database, "public.work_item_dependencies")
+
+    with pytest.raises(Exception, match="attestation"):
+        command.downgrade(_config(rollback_database.url), TARGET_REVISION)
+
+    assert _head(rollback_database) == SOURCE_REVISION
+    assert _object_exists(rollback_database, "public.work_item_dependencies")
+
+
+def test_empty_downgrade_accepts_only_current_signed_0017_attestation(
+    rollback_database: Engine,
+) -> None:
+    """The deployment verifier and database seam jointly authorize 0017 down."""
+    _ensure_source_head(rollback_database)
+    verifier_role = "metaplatform_0017_rollback_verifier"
+    verifier_password = "0017-disposable-verifier-only"
+    with rollback_database.begin() as connection:
+        connection.exec_driver_sql(f"DROP ROLE IF EXISTS {verifier_role}")
+        connection.exec_driver_sql(
+            f"CREATE ROLE {verifier_role} LOGIN PASSWORD '{verifier_password}' "
+            "NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS"
+        )
+        connection.exec_driver_sql(
+            f"GRANT metaplatform_control_database_executor TO {verifier_role}"
+        )
+    verifier = sa.create_engine(
+        rollback_database.url.set(username=verifier_role, password=verifier_password),
+        pool_size=1,
+        max_overflow=0,
+    )
+    private_key = Ed25519PrivateKey.generate()
+    issuer = "deployment-rollback-verifier"
+    key_id = "rollback-key-2026-09"
+    issued_at = datetime.now(UTC) - timedelta(seconds=1)
+    expires_at = issued_at + timedelta(minutes=5)
+    try:
+        with verifier.connect() as connection:
+            connection.exec_driver_sql("SET ROLE metaplatform_control_database_executor")
+            function_acl = connection.exec_driver_sql(
+                "SELECT pg_get_userbyid(p.proowner), "
+                "EXISTS (SELECT 1 FROM aclexplode(COALESCE("
+                "p.proacl, acldefault('f', p.proowner))) acl "
+                "WHERE acl.grantee=0 AND acl.privilege_type='EXECUTE'), "
+                "has_function_privilege('metaplatform_control_database_executor', "
+                "p.oid, 'EXECUTE') FROM pg_proc p WHERE p.oid = "
+                "to_regprocedure('public.runtime_assert_maintenance_rollback_attestation(text,text)')"
+            ).one()
+            assert function_acl == (
+                "metaplatform_control_fence_owner",
+                False,
+                True,
+            )
+            acl_digest = str(
+                connection.exec_driver_sql(
+                    "SELECT public.runtime_current_maintenance_acl_digest()"
+                ).scalar_one()
+            )
+        payload = {
+            "schema_version": "1.0",
+            "kind": "MAINTENANCE_ROLLBACK_ATTESTATION",
+            "source_revision": SOURCE_REVISION,
+            "target_revision": TARGET_REVISION,
+            "database_identity": str(rollback_database.url.database),
+            "topology": "connected-private",
+            "environment": "disposable",
+            "manifest_digest": "a" * 64,
+            "migration_receipt_digest": "b" * 64,
+            "quiescence_digest": "c" * 64,
+            "storage_inventory_digest": "d" * 64,
+            "backup_reconciliation_digest": "e" * 64,
+            "retained_acl_digest": acl_digest,
+            "issuer_id": issuer,
+            "signing_key_id": key_id,
+            "nonce": "nonce-0017-valid",
+            "issued_at": issued_at.isoformat().replace("+00:00", "Z"),
+            "expires_at": expires_at.isoformat().replace("+00:00", "Z"),
+        }
+        canonical = json.dumps(
+            payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        )
+        signature = private_key.sign(canonical.encode("utf-8"))
+        verified = verify_maintenance_rollback_attestation(
+            payload,
+            signature,
+            private_key.public_key(),
+            now=issued_at + timedelta(milliseconds=100),
+            database_identity=str(rollback_database.url.database),
+            source_revision=SOURCE_REVISION,
+            target_revision=TARGET_REVISION,
+            topology="connected-private",
+            environment="disposable",
+            issuer_id=issuer,
+            signing_key_id=key_id,
+        )
+        with verifier.begin() as connection:
+            connection.exec_driver_sql("SET ROLE metaplatform_control_database_executor")
+            attestation_id = connection.execute(
+                sa.text(
+                    "SELECT public.runtime_record_maintenance_rollback_attestation("
+                    "CAST(:payload AS jsonb), :canonical, :payload_digest, "
+                    ":signature_digest, :key_id, :issuer, :verified_at, "
+                    ":source_revision, :target_revision)"
+                ),
+                {
+                    "payload": canonical,
+                    "canonical": canonical,
+                    "payload_digest": verified.payload_digest,
+                    "signature_digest": verified.signature_digest,
+                    "key_id": key_id,
+                    "issuer": issuer,
+                    "verified_at": issued_at + timedelta(milliseconds=100),
+                    "source_revision": SOURCE_REVISION,
+                    "target_revision": TARGET_REVISION,
+                },
+            ).scalar_one()
+            assert attestation_id is not None
+            connection.execute(
+                sa.text(
+                    "SELECT public.runtime_assert_maintenance_rollback_attestation("
+                    ":source_revision, :target_revision)"
+                ),
+                {
+                    "source_revision": SOURCE_REVISION,
+                    "target_revision": TARGET_REVISION,
+                },
+            )
+
+        with rollback_database.begin() as connection:
+            connection.exec_driver_sql(
+                "GRANT INSERT ON TABLE public.user_profiles "
+                "TO metaplatform_control_plane_app"
+            )
+        try:
+            with verifier.connect() as connection:
+                connection.exec_driver_sql(
+                    "SET ROLE metaplatform_control_database_executor"
+                )
+                with pytest.raises(Exception, match="attestation"):
+                    connection.execute(
+                        sa.text(
+                            "SELECT public.runtime_assert_maintenance_rollback_attestation("
+                            ":source_revision, :target_revision)"
+                        ),
+                        {
+                            "source_revision": SOURCE_REVISION,
+                            "target_revision": TARGET_REVISION,
+                        },
+                    )
+        finally:
+            with rollback_database.begin() as connection:
+                connection.exec_driver_sql(
+                    "REVOKE INSERT ON TABLE public.user_profiles "
+                    "FROM metaplatform_control_plane_app"
+                )
+
+        command.downgrade(_config(rollback_database.url), TARGET_REVISION)
+        assert _head(rollback_database) == TARGET_REVISION
+        assert not _object_exists(
+            rollback_database, "public.work_item_dependencies"
+        )
+        with rollback_database.connect() as connection:
+            stored_pair = connection.execute(
+                sa.text(
+                    "SELECT source_revision, target_revision "
+                    "FROM public.maintenance_rollback_attestations "
+                    "WHERE attestation_id=:attestation_id"
+                ),
+                {"attestation_id": attestation_id},
+            ).one()
+            assert stored_pair == (SOURCE_REVISION, TARGET_REVISION)
+            assert connection.exec_driver_sql(
+                "SELECT to_regprocedure("
+                "'public.runtime_assert_maintenance_rollback_attestation(text,text)') "
+                "IS NULL"
+            ).scalar_one()
+            with pytest.raises(Exception, match="0003b rollback requires"):
+                connection.exec_driver_sql(
+                    "SELECT public.runtime_assert_maintenance_rollback_attestation()"
+                )
+    finally:
+        verifier.dispose()
+        with rollback_database.begin() as connection:
+            connection.exec_driver_sql(f"DROP ROLE IF EXISTS {verifier_role}")
 
 
 def test_replay_is_idempotent_and_does_not_use_runtime_ddl_or_memory_authority() -> None:
@@ -155,5 +442,5 @@ def test_replay_is_idempotent_and_does_not_use_runtime_ddl_or_memory_authority()
     sql = _trace("upgrade").sql
     assert "if not exists" in sql
     assert "create_all" not in source
-    assert "insert into" not in source
+    assert "insert into public.work_item_dependencies" not in source
     assert "in-memory" not in source

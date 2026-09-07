@@ -21,10 +21,231 @@ depends_on = None
 
 _PRIORITY_TYPE = "work_item_priority"
 _DEPENDENCY_TABLE = "work_item_dependencies"
+_FENCE_OWNER = "metaplatform_control_fence_owner"
+_DEPLOYMENT_EXECUTOR = "metaplatform_control_database_executor"
+
+
+def _extend_maintenance_rollback_attestation() -> None:
+    """Add the exact 0017 rollback pair without changing the 0003b seam."""
+
+    op.execute(
+        f"""
+        ALTER TABLE public.maintenance_rollback_attestations
+          DROP CONSTRAINT IF EXISTS maintenance_rollback_attestations_source_revision_check;
+        ALTER TABLE public.maintenance_rollback_attestations
+          DROP CONSTRAINT IF EXISTS maintenance_rollback_attestations_target_revision_check;
+        ALTER TABLE public.maintenance_rollback_attestations
+          DROP CONSTRAINT IF EXISTS maintenance_rollback_attestations_revision_pair_check;
+        ALTER TABLE public.maintenance_rollback_attestations
+          ADD CONSTRAINT maintenance_rollback_attestations_revision_pair_check
+          CHECK (
+            (source_revision='0003b_control_approval_owner_v1'
+             AND target_revision='0003a_control_seam_canonical_v1')
+            OR
+            (source_revision='{revision}' AND target_revision='{down_revision}')
+          );
+        COMMENT ON CONSTRAINT maintenance_rollback_attestations_revision_pair_check
+          ON public.maintenance_rollback_attestations IS
+          'Exact immutable rollback pairs retained for 0003b and 0017 maintenance evidence.';
+
+        CREATE OR REPLACE FUNCTION public.runtime_record_maintenance_rollback_attestation(
+            requested_payload jsonb,
+            requested_payload_canonical text,
+            requested_payload_digest text,
+            requested_signature_digest text,
+            requested_signing_key_id text,
+            requested_issuer_id text,
+            requested_verified_at timestamptz,
+            expected_source_revision text,
+            expected_target_revision text
+        ) RETURNS uuid
+        LANGUAGE plpgsql SECURITY DEFINER
+        SET search_path = pg_catalog, public SET row_security=on AS $$
+        DECLARE
+          expected_keys text[] := ARRAY[
+            'schema_version','kind','source_revision','target_revision','database_identity',
+            'topology','environment','manifest_digest','migration_receipt_digest','quiescence_digest',
+            'storage_inventory_digest','backup_reconciliation_digest','retained_acl_digest','issuer_id',
+            'signing_key_id','nonce','issued_at','expires_at'
+          ];
+          computed_payload_digest text;
+          current_head text;
+          existing_id uuid;
+          existing_digest text;
+        BEGIN
+          IF current_user <> '{_FENCE_OWNER}'
+             OR NOT EXISTS (
+               SELECT 1 FROM pg_roles r
+                WHERE r.rolname=session_user AND r.rolcanlogin
+                  AND NOT r.rolsuper AND NOT r.rolbypassrls
+             )
+             OR NOT pg_has_role(session_user, '{_DEPLOYMENT_EXECUTOR}', 'member')
+             OR EXISTS (
+               SELECT 1
+                 FROM pg_auth_members m
+                 JOIN pg_roles member ON member.oid=m.member
+                 JOIN pg_roles granted ON granted.oid=m.roleid
+                WHERE member.rolname=session_user
+                  AND granted.rolname IN ('metaplatform_artifact_content_owner',
+                    'metaplatform_artifact_content_writer',
+                    'metaplatform_artifact_storage_worker',
+                    'metaplatform_artifact_policy_reader',
+                    'metaplatform_control_approval_owner', '{_FENCE_OWNER}')
+             ) THEN
+            RAISE EXCEPTION 'deployment verifier session denied';
+          END IF;
+          IF expected_source_revision <> '{revision}'
+             OR expected_target_revision <> '{down_revision}'
+             OR jsonb_typeof(requested_payload) IS DISTINCT FROM 'object'
+             OR requested_payload_canonical IS NULL
+             OR requested_payload_canonical::jsonb IS DISTINCT FROM requested_payload
+             OR (SELECT count(*) FROM jsonb_object_keys(requested_payload)) <> 18
+             OR NOT (requested_payload ?& expected_keys)
+             OR requested_payload_digest !~ '^[a-f0-9]{{64}}$'
+             OR requested_signature_digest !~ '^[a-f0-9]{{64}}$'
+             OR requested_signing_key_id <> requested_payload->>'signing_key_id'
+             OR requested_issuer_id <> requested_payload->>'issuer_id'
+             OR requested_payload->>'schema_version' <> '1.0'
+             OR requested_payload->>'kind' <> 'MAINTENANCE_ROLLBACK_ATTESTATION'
+             OR requested_payload->>'source_revision' <> expected_source_revision
+             OR requested_payload->>'target_revision' <> expected_target_revision
+             OR requested_payload->>'database_identity' <> current_database()
+             OR requested_payload->>'manifest_digest' !~ '^[a-f0-9]{{64}}$'
+             OR requested_payload->>'migration_receipt_digest' !~ '^[a-f0-9]{{64}}$'
+             OR requested_payload->>'quiescence_digest' !~ '^[a-f0-9]{{64}}$'
+             OR requested_payload->>'storage_inventory_digest' !~ '^[a-f0-9]{{64}}$'
+             OR requested_payload->>'backup_reconciliation_digest' !~ '^[a-f0-9]{{64}}$'
+             OR requested_payload->>'retained_acl_digest' !~ '^[a-f0-9]{{64}}$'
+             OR requested_payload->>'issuer_id' = ''
+             OR requested_payload->>'signing_key_id' = ''
+             OR requested_payload->>'nonce' = '' THEN
+            RAISE EXCEPTION 'deployment rollback attestation payload invalid';
+          END IF;
+          computed_payload_digest := encode(
+            digest(convert_to(requested_payload_canonical, 'utf8'), 'sha256'), 'hex'
+          );
+          IF computed_payload_digest <> requested_payload_digest THEN
+            RAISE EXCEPTION 'deployment rollback payload digest mismatch';
+          END IF;
+          IF requested_payload->>'issued_at' IS NULL
+             OR requested_payload->>'expires_at' IS NULL
+             OR (requested_payload->>'expires_at')::timestamptz
+                  <= (requested_payload->>'issued_at')::timestamptz
+             OR (requested_payload->>'issued_at')::timestamptz > clock_timestamp()
+             OR (requested_payload->>'expires_at')::timestamptz <= clock_timestamp()
+             OR requested_verified_at IS NULL
+             OR requested_verified_at < (requested_payload->>'issued_at')::timestamptz
+             OR requested_verified_at > (requested_payload->>'expires_at')::timestamptz THEN
+            RAISE EXCEPTION 'deployment rollback attestation deadline invalid';
+          END IF;
+          SELECT version_num INTO current_head FROM public.alembic_version;
+          IF current_head <> expected_source_revision THEN
+            RAISE EXCEPTION 'deployment rollback source head mismatch';
+          END IF;
+          IF requested_payload->>'retained_acl_digest'
+             <> public.runtime_current_maintenance_acl_digest() THEN
+            RAISE EXCEPTION 'deployment rollback retained ACL digest mismatch';
+          END IF;
+          SELECT attestation_id, a.payload_digest
+            INTO existing_id, existing_digest
+            FROM public.maintenance_rollback_attestations a
+           WHERE a.database_identity=requested_payload->>'database_identity'
+             AND a.nonce=requested_payload->>'nonce'
+           FOR UPDATE;
+          IF existing_id IS NOT NULL THEN
+            IF existing_digest <> computed_payload_digest THEN
+              RAISE EXCEPTION 'deployment rollback nonce reuse';
+            END IF;
+            RETURN existing_id;
+          END IF;
+          INSERT INTO public.maintenance_rollback_attestations
+            (payload, payload_digest, signature_digest, signing_key_id, issuer_id,
+             source_revision, target_revision, database_identity, topology,
+             environment, manifest_digest, migration_receipt_digest,
+             quiescence_digest, storage_inventory_digest,
+             backup_reconciliation_digest, retained_acl_digest, nonce,
+             issued_at, expires_at, verified_by, verified_at)
+          VALUES
+            (requested_payload, computed_payload_digest, requested_signature_digest,
+             requested_signing_key_id, requested_issuer_id,
+             requested_payload->>'source_revision', requested_payload->>'target_revision',
+             requested_payload->>'database_identity', requested_payload->>'topology',
+             requested_payload->>'environment', requested_payload->>'manifest_digest',
+             requested_payload->>'migration_receipt_digest',
+             requested_payload->>'quiescence_digest',
+             requested_payload->>'storage_inventory_digest',
+             requested_payload->>'backup_reconciliation_digest',
+             requested_payload->>'retained_acl_digest', requested_payload->>'nonce',
+             (requested_payload->>'issued_at')::timestamptz,
+             (requested_payload->>'expires_at')::timestamptz, session_user,
+             requested_verified_at)
+          RETURNING attestation_id INTO existing_id;
+          RETURN existing_id;
+        END $$;
+        ALTER FUNCTION public.runtime_record_maintenance_rollback_attestation(
+          jsonb,text,text,text,text,text,timestamptz,text,text
+        ) OWNER TO {_FENCE_OWNER};
+        REVOKE ALL ON FUNCTION public.runtime_record_maintenance_rollback_attestation(
+          jsonb,text,text,text,text,text,timestamptz,text,text
+        ) FROM PUBLIC;
+        GRANT EXECUTE ON FUNCTION public.runtime_record_maintenance_rollback_attestation(
+          jsonb,text,text,text,text,text,timestamptz,text,text
+        ) TO {_DEPLOYMENT_EXECUTOR};
+
+        CREATE OR REPLACE FUNCTION public.runtime_assert_maintenance_rollback_attestation(
+          expected_source_revision text,
+          expected_target_revision text
+        ) RETURNS void
+        LANGUAGE plpgsql SECURITY DEFINER
+        SET search_path = pg_catalog, public SET row_security=on AS $$
+        DECLARE current_head text;
+        BEGIN
+          IF current_user <> '{_FENCE_OWNER}'
+             OR NOT EXISTS (
+               SELECT 1 FROM pg_roles r
+                WHERE r.rolname=session_user AND r.rolcanlogin
+                  AND (r.rolsuper OR pg_has_role(
+                    session_user, '{_DEPLOYMENT_EXECUTOR}', 'member'
+                  ))
+             ) THEN
+            RAISE EXCEPTION 'deployment migration session denied';
+          END IF;
+          IF expected_source_revision <> '{revision}'
+             OR expected_target_revision <> '{down_revision}' THEN
+            RAISE EXCEPTION '0017 rollback attestation revision pair invalid';
+          END IF;
+          SELECT version_num INTO current_head FROM public.alembic_version;
+          IF NOT EXISTS (
+            SELECT 1 FROM public.maintenance_rollback_attestations a
+             WHERE a.schema_version='1.0'
+               AND a.kind='MAINTENANCE_ROLLBACK_ATTESTATION'
+               AND a.source_revision=expected_source_revision
+               AND a.target_revision=expected_target_revision
+               AND a.database_identity=current_database()
+               AND a.expires_at > clock_timestamp()
+               AND a.retained_acl_digest=
+                   public.runtime_current_maintenance_acl_digest()
+               AND current_head=a.source_revision
+          ) THEN
+            RAISE EXCEPTION
+              '0017 rollback requires deployment-signed maintenance attestation for the current database, head, revision pair, expiry, and retained ACL';
+          END IF;
+        END
+        $$;
+        ALTER FUNCTION public.runtime_assert_maintenance_rollback_attestation(text,text)
+          OWNER TO {_FENCE_OWNER};
+        REVOKE ALL ON FUNCTION public.runtime_assert_maintenance_rollback_attestation(text,text)
+          FROM PUBLIC;
+        GRANT EXECUTE ON FUNCTION public.runtime_assert_maintenance_rollback_attestation(text,text)
+          TO {_DEPLOYMENT_EXECUTOR};
+        """
+    )
 
 
 def upgrade() -> None:
     """Install the WorkItem priority and same-session dependency authority."""
+
+    _extend_maintenance_rollback_attestation()
 
     # Owner: this migration owns the enum and priority column only.  The DO
     # guard makes a deployment retry safe without changing migration 0003.
@@ -256,6 +477,14 @@ def downgrade() -> None:
               '0017 downgrade refused: signed Runtime quiescence required before dropping priority/dependency facts';
           END IF;
         END $$;
+        SELECT public.runtime_assert_maintenance_rollback_attestation(
+          '0017_runtime_work_item_priority_dependency_v1',
+          '0016_control_plane_outbox_retry_v1'
+        );
+        DROP FUNCTION public.runtime_assert_maintenance_rollback_attestation(text,text);
+        DROP FUNCTION public.runtime_record_maintenance_rollback_attestation(
+          jsonb,text,text,text,text,text,timestamptz,text,text
+        );
         DROP TRIGGER IF EXISTS zz_work_item_dependencies_immutable
           ON public.work_item_dependencies;
         DROP TRIGGER IF EXISTS aa_work_item_dependencies_authority
