@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import shutil
 import subprocess
-import sys
 import tomllib
 from pathlib import Path
 from zipfile import ZipFile
@@ -21,7 +20,9 @@ def order_wheel(tmp_path: Path) -> Path:
     config = tomllib.loads(config_path.read_text(encoding="utf-8"))
     shutil.copy2(config_path, project / "pyproject.toml")
     shutil.copy2(backend / "build_support.py", project / "build_support.py")
-    schema = Path("docs/superpowers/specs/2026-09-07-control-policy-content.schema.json")
+    schema = Path(
+        "docs/superpowers/specs/2026-09-07-control-policy-content.schema.json"
+    )
     (project.parent / schema).parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(backend.parent / schema, project.parent / schema)
     source_paths = set(config["tool"]["setuptools"]["package-dir"].values())
@@ -48,9 +49,24 @@ def order_wheel(tmp_path: Path) -> Path:
 
 
 def _probe(wheel: Path, working_directory: Path) -> subprocess.CompletedProcess[str]:
+    backend = Path(__file__).resolve().parents[2]
+    config = tomllib.loads((backend / "pyproject.toml").read_text(encoding="utf-8"))
+    # The invoking pytest may use an unsupported system interpreter. Build a
+    # dependency-only environment using the package's declared Python contract.
+    command = [
+        "uv",
+        "run",
+        "--isolated",
+        "--no-project",
+        "--python",
+        config["project"]["requires-python"],
+    ]
+    for dependency in config["project"]["dependencies"]:
+        command.extend(["--with", dependency])
     return subprocess.run(
         [
-            sys.executable,
+            *command,
+            "python",
             "-I",
             "-c",
             """
@@ -87,11 +103,13 @@ for name, module in tuple(sys.modules.items()):
         capture_output=True,
         text=True,
         check=False,
-        timeout=30,
+        timeout=120,
     )
 
 
-def test_wheel_contains_importable_order_service(order_wheel: Path, tmp_path: Path) -> None:
+def test_wheel_contains_importable_order_service(
+    order_wheel: Path, tmp_path: Path
+) -> None:
     probe = _probe(order_wheel, tmp_path)
     assert probe.returncode == 0, probe.stdout + probe.stderr
 
@@ -105,5 +123,7 @@ def test_wheel_probe_rejects_missing_internal_dependency(
             if not member.filename.startswith("mate_kernel/"):
                 stripped.writestr(member, original.read(member))
     probe = _probe(incomplete, tmp_path)
-    assert probe.returncode != 0, "wheel probe borrowed mate_kernel from outside the wheel"
+    assert probe.returncode != 0, (
+        "wheel probe borrowed mate_kernel from outside the wheel"
+    )
     assert "mate_kernel" in probe.stderr
