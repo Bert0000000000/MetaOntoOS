@@ -33,6 +33,30 @@ LEASE_DEFAULT_TTL_SECONDS: Final = 180
 LEASE_TTL_MIN_SECONDS: Final = 1
 LEASE_TTL_MAX_SECONDS: Final = 3600
 IDEMPOTENCY_HEADER: Final = "Idempotency-Key"
+CHECKPOINT_SENSITIVE_FIELDS: Final = {"access_token", "bearer_token", "refresh_token", "token"}
+M02_ROOT: Final = "/api/v1/m02"
+M02_CREATE_PROTECTED_FIELDS: Final = {
+    "collection",
+    "created_at",
+    "id",
+    "lease_epoch",
+    "lease_expires_at",
+    "recovered_at",
+    "recovery_status",
+    "replay_count",
+    "replay_status",
+    "retired_at",
+    "updated_at",
+    "version",
+}
+M02_UPDATE_PROTECTED_FIELDS: Final = {
+    "recovered_at",
+    "recovery_status",
+    "replay_count",
+    "replay_status",
+    "retired_at",
+    "version",
+}
 SERVER_CONTROLLED_FIELDS: Final = {
     "id",
     "tenant",
@@ -46,6 +70,11 @@ SERVER_CONTROLLED_FIELDS: Final = {
     "created_at",
     "updated_at",
     "lease_expires_at",
+    "recovered_at",
+    "recovery_status",
+    "replay_count",
+    "retired_at",
+    "version",
 }
 
 
@@ -290,6 +319,18 @@ def _normalize_payload_signature(payload: dict[str, object]) -> str:
     return json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
+def _normalize_update_signature(payload: dict[str, object]) -> str:
+    """Exclude the transport-level CAS hint from replay identity.
+
+    Clients may re-read a record before replaying the same idempotency key;
+    the expected version then differs even though the requested mutation is
+    the same. The server still validates CAS on the first execution.
+    """
+    comparable = dict(payload)
+    comparable.pop("expected_version", None)
+    return _normalize_payload_signature(comparable)
+
+
 def _parse_tenant_payload(payload: dict[str, object], tenant_id: str) -> tuple[dict[str, object], str]:
     """
     Enforce tenant binding on writes.
@@ -468,6 +509,7 @@ class _InMemoryStore:
         self._data: dict[str, dict[str, dict[str, dict[str, object]]]] = {}
         self._create_idempotency_index: dict[tuple[str, str, str, str], dict[str, object]] = {}
         self._update_idempotency_index: dict[tuple[str, str, str, str, str], dict[str, object]] = {}
+        self._retire_idempotency_index: dict[tuple[str, str, str, str, str], str] = {}
 
     def get_module(self, module_root: str, collection: str) -> dict[str, dict[str, object]]:
         self._data.setdefault(module_root, {})
@@ -480,6 +522,10 @@ class _InMemoryStore:
                 record
                 for record in self.get_module(module_root, collection).values()
                 if str(record.get("tenant_id", "")) == tenant_id
+                and not (
+                    module_root == M02_ROOT
+                    and str(record.get("status", "created")) not in {"created", "active"}
+                )
             ]
 
     def create(
@@ -491,11 +537,21 @@ class _InMemoryStore:
         idempotency_key: str | None = None,
     ) -> tuple[dict[str, object], bool]:
         with self._lock:
+            normalized_idempotency = idempotency_key.strip() if isinstance(idempotency_key, str) else None
+            if module_root == M02_ROOT and not normalized_idempotency:
+                raise ValueError("IDEMPOTENCY_KEY_REQUIRED")
             payload, tenant_value = _parse_tenant_payload(payload, tenant_id)
+            if module_root == M02_ROOT:
+                protected = M02_CREATE_PROTECTED_FIELDS.intersection(payload)
+                invalid_status = payload.get("status") not in {None, "created"}
+                if protected or invalid_status:
+                    raise ValueError("SERVER_CONTROLLED_FIELD")
             payload = _filter_client_payload(payload)
+            payload.pop("status", None)
+            if collection == "runcheckpoint" and CHECKPOINT_SENSITIVE_FIELDS.intersection(payload):
+                raise ValueError("SENSITIVE_STATE_FORBIDDEN")
             if collection in LEASE_ENDPOINTS and "expected_lease_epoch" in payload:
                 raise ValueError("LEASE_EPOCH_NOT_ALLOWED_ON_CREATE")
-            normalized_idempotency = idempotency_key.strip() if isinstance(idempotency_key, str) else None
             if normalized_idempotency:
                 cache_key = (module_root, collection, tenant_value, normalized_idempotency)
                 cached = self._create_idempotency_index.get(cache_key)
@@ -507,8 +563,21 @@ class _InMemoryStore:
                         raise ValueError("IDEMPOTENCY_KEY_MISMATCH")
 
             lease_ttl = None
+            lease_epoch = 1
             if collection in LEASE_ENDPOINTS:
                 lease_ttl = _normalize_lease_ttl(payload)
+                recovery_of = payload.get("recovery_of")
+                if recovery_of is not None:
+                    previous = self.get_module(module_root, collection).get(str(recovery_of))
+                    if previous is None or str(previous.get("tenant_id", "")) != tenant_value:
+                        raise ValueError("LEASE_RECOVERY_NOT_FOUND")
+                    if not self._is_lease_expired(previous):
+                        raise ValueError("LEASE_RECOVERY_NOT_ALLOWED")
+                    if payload.get("run_id") is not None and previous.get("run_id") != payload.get("run_id"):
+                        raise ValueError("LEASE_RECOVERY_RUN_MISMATCH")
+                    if previous.get("recovery_status") == "recovered":
+                        raise ValueError("LEASE_RECOVERY_NOT_ALLOWED")
+                    lease_epoch = int(previous.get("lease_epoch", 1)) + 1
 
             object_id = str(uuid4())
             now = datetime.now(UTC)
@@ -516,10 +585,11 @@ class _InMemoryStore:
                 "id": object_id,
                 "collection": collection,
                 "status": "created",
-                "lease_epoch": 1,
+                "lease_epoch": lease_epoch,
                 "tenant_id": tenant_value,
                 "created_at": _to_utc_iso(now),
                 "updated_at": _to_utc_iso(now),
+                "version": 1,
                 **payload,
             }
             if normalized_idempotency:
@@ -530,6 +600,11 @@ class _InMemoryStore:
             if collection in LEASE_ENDPOINTS:
                 self._set_lease_fields(record, lease_ttl, now)
             self.get_module(module_root, collection)[object_id] = record
+            if collection in LEASE_ENDPOINTS and payload.get("recovery_of") is not None:
+                previous = self.get_module(module_root, collection).get(str(payload["recovery_of"]))
+                if previous is not None:
+                    previous["recovery_status"] = "recovered"
+                    previous["recovered_at"] = _to_utc_iso(now)
             return record, False
 
     def read(self, module_root: str, collection: str, object_id: str, tenant_id: str) -> dict[str, object] | None:
@@ -549,23 +624,33 @@ class _InMemoryStore:
         idempotency_key: str | None = None,
     ) -> tuple[dict[str, object] | None, bool]:
         with self._lock:
+            normalized_idempotency = idempotency_key.strip() if isinstance(idempotency_key, str) else None
+            if module_root == M02_ROOT and not normalized_idempotency:
+                raise ValueError("IDEMPOTENCY_KEY_REQUIRED")
             module = self.get_module(module_root, collection)
             record = module.get(object_id)
             if record is None:
                 return None, False
 
             payload, _ = _parse_tenant_payload(payload, tenant_id)
+            if module_root == M02_ROOT and M02_UPDATE_PROTECTED_FIELDS.intersection(payload):
+                raise ValueError("SERVER_CONTROLLED_FIELD")
             payload = _filter_client_payload(payload)
             if not self._validate_tenant(tenant_id, record):
                 return None, False
+            if collection == "runcheckpoint":
+                raise ValueError("IMMUTABLE_CHECKPOINT")
 
-            normalized_idempotency = idempotency_key.strip() if isinstance(idempotency_key, str) else None
+            if collection == "inboxoutboxdlqview" and not normalized_idempotency and "action" in payload:
+                raise ValueError("IDEMPOTENCY_KEY_REQUIRED")
+            if collection == "inboxoutboxdlqview" and "action" not in payload:
+                raise ValueError("DLQ_ACTION_REQUIRED")
+            request_signature = _normalize_update_signature(payload)
             if normalized_idempotency:
                 update_key = (module_root, collection, tenant_id, object_id, normalized_idempotency)
-                signature = _normalize_payload_signature(payload)
                 cached_update = self._update_idempotency_index.get(update_key)
                 if cached_update is not None:
-                    if cached_update.get("payload_signature") == signature:
+                    if cached_update.get("payload_signature") == request_signature:
                         return record, True
                     raise ValueError("IDEMPOTENCY_KEY_MISMATCH")
 
@@ -574,14 +659,32 @@ class _InMemoryStore:
                     raise ValueError("LEASE_EPOCH_REQUIRED")
                 if str(payload["expected_lease_epoch"]) != str(record.get("lease_epoch")):
                     raise ValueError("LEASE_EPOCH_MISMATCH")
-                if self._is_lease_expired(record):
-                    raise ValueError("LEASE_EXPIRED")
+
+            if collection in LEASE_ENDPOINTS and self._is_lease_expired(record):
+                raise ValueError("LEASE_EXPIRED")
+
+            if (
+                module_root == M02_ROOT
+                and collection not in LEASE_ENDPOINTS
+                and collection not in {"runcheckpoint", "inboxoutboxdlqview"}
+            ):
+                expected_version = payload.get("expected_version")
+                if expected_version is None:
+                    raise ValueError("EXPECTED_VERSION_REQUIRED")
+                if str(expected_version) != str(record.get("version", 1)):
+                    raise ValueError("EXPECTED_VERSION_MISMATCH")
 
             next_status = payload.get("status")
             if next_status is not None:
                 current = str(record.get("status", "created"))
                 if str(next_status) not in ALLOWED_TRANSITIONS.get(current, {str(next_status)}):
                     raise ValueError(f"INVALID_STATUS_TRANSITION:{current}->{next_status}")
+
+            if collection == "inboxoutboxdlqview" and "action" in payload:
+                self._apply_dlq_action(module_root, record, payload, tenant_id)
+                payload.pop("action", None)
+                payload.pop("lease_id", None)
+                payload.pop("expected_lease_epoch", None)
 
             lease_ttl = None
             if collection in LEASE_ENDPOINTS:
@@ -590,32 +693,101 @@ class _InMemoryStore:
             update_payload = dict(payload)
             if collection in LEASE_ENDPOINTS:
                 update_payload.pop("expected_lease_epoch", None)
+            update_payload.pop("expected_version", None)
             record.update(update_payload)
             record["lease_epoch"] = int(record.get("lease_epoch", 1))
             if collection in LEASE_ENDPOINTS:
                 record["lease_epoch"] = int(record.get("lease_epoch", 1)) + 1
                 self._set_lease_fields(record, lease_ttl, datetime.now(UTC))
+            record["version"] = int(record.get("version", 1)) + 1
             record["updated_at"] = _to_utc_iso()
             if normalized_idempotency:
                 update_key = (module_root, collection, tenant_id, object_id, normalized_idempotency)
                 self._update_idempotency_index[update_key] = {
                     "object_id": object_id,
-                    "payload_signature": _normalize_payload_signature(payload),
+                    "payload_signature": request_signature,
                     "updated_at": _to_utc_iso(),
                 }
             return record, False
 
-    def retire(self, module_root: str, collection: str, object_id: str, tenant_id: str) -> dict[str, object] | None:
+    def _apply_dlq_action(
+        self,
+        module_root: str,
+        record: dict[str, object],
+        payload: dict[str, object],
+        tenant_id: str,
+    ) -> None:
+        action = str(payload.get("action", ""))
+        if action == "ack":
+            if record.get("replay_status") != "replayed":
+                raise ValueError("DLQ_NOT_REPLAYED")
+            self._assert_dlq_lease(module_root, record, payload, tenant_id)
+            record["replay_status"] = "acknowledged"
+            return
+        if action != "replay":
+            raise ValueError("INVALID_DLQ_ACTION")
+
+        self._assert_dlq_lease(module_root, record, payload, tenant_id)
+        if record.get("replay_status") == "acknowledged":
+            raise ValueError("DLQ_ALREADY_ACKNOWLEDGED")
+        if record.get("replay_status") == "replayed":
+            raise ValueError("DLQ_ALREADY_REPLAYED")
+        record["replay_status"] = "replayed"
+        record["replay_count"] = int(record.get("replay_count", 0)) + 1
+
+    def _assert_dlq_lease(
+        self,
+        module_root: str,
+        record: dict[str, object],
+        payload: dict[str, object],
+        tenant_id: str,
+    ) -> None:
+        lease_id = payload.get("lease_id")
+        expected_epoch = payload.get("expected_lease_epoch")
+        if not lease_id or expected_epoch is None:
+            raise ValueError("LEASE_REQUIRED")
+        lease = self.get_module(module_root, "executionlease").get(str(lease_id))
+        if lease is None or str(lease.get("tenant_id", "")) != tenant_id:
+            raise ValueError("LEASE_REQUIRED")
+        if str(lease.get("lease_epoch")) != str(expected_epoch):
+            raise ValueError("LEASE_EPOCH_MISMATCH")
+        if self._is_lease_expired(lease):
+            raise ValueError("LEASE_EXPIRED")
+        if record.get("run_id") is not None and lease.get("run_id") != record.get("run_id"):
+            raise ValueError("RUN_MISMATCH")
+
+    def retire(
+        self,
+        module_root: str,
+        collection: str,
+        object_id: str,
+        tenant_id: str,
+        idempotency_key: str | None = None,
+    ) -> dict[str, object] | None:
         with self._lock:
+            normalized_idempotency = idempotency_key.strip() if isinstance(idempotency_key, str) else None
+            if module_root == M02_ROOT and not normalized_idempotency:
+                raise ValueError("IDEMPOTENCY_KEY_REQUIRED")
             module = self.get_module(module_root, collection)
             record = module.get(object_id)
             if not self._validate_tenant(tenant_id, record):
                 return None
-            record = module.pop(object_id, None)
-            if record is None:
-                return None
+            if collection == "runcheckpoint":
+                raise ValueError("IMMUTABLE_CHECKPOINT")
+            if normalized_idempotency:
+                key = (module_root, collection, tenant_id, object_id, normalized_idempotency)
+                if key in self._retire_idempotency_index:
+                    return record
+            if module_root != M02_ROOT:
+                # Control-plane collections retain their historical hard-delete
+                # contract. Runtime records are archived below for audit/recovery.
+                return module.pop(object_id)
             record["status"] = "retired"
+            record["retired_at"] = _to_utc_iso()
+            record["version"] = int(record.get("version", 1)) + 1
             record["updated_at"] = _to_utc_iso()
+            if normalized_idempotency:
+                self._retire_idempotency_index[(module_root, collection, tenant_id, object_id, normalized_idempotency)] = object_id
             return record
 
     def _validate_tenant(self, tenant_id: str, record: dict[str, object] | None) -> bool:
@@ -626,11 +798,13 @@ class _InMemoryStore:
     def _is_lease_expired(self, record: dict[str, object]) -> bool:
         expires_at = record.get("lease_expires_at")
         if not isinstance(expires_at, str):
-            return False
+            raise ValueError("LEASE_EXPIRY_INVALID")  # noqa: TRY004 -- HTTP dispatch maps ValueError to 409
         try:
             expires = datetime.fromisoformat(expires_at)
-        except ValueError:
-            return False
+        except ValueError as exc:
+            raise ValueError("LEASE_EXPIRY_INVALID") from exc
+        if expires.tzinfo is None or expires.utcoffset() is None:
+            raise ValueError("LEASE_EXPIRY_INVALID")
         return expires <= datetime.now(UTC)
 
     def _set_lease_fields(self, record: dict[str, object], ttl_seconds: int, now: datetime) -> None:
@@ -812,6 +986,17 @@ class Sprint11Handler(BaseHTTPRequestHandler):
                 if message == "TENANT_SCOPE_MISMATCH":
                     self._write(403, {"error_code": "TENANT_SCOPE_MISMATCH", "detail": message})
                     return True
+                if message in {
+                    "IDEMPOTENCY_KEY_MISMATCH",
+                    "LEASE_RECOVERY_NOT_ALLOWED",
+                    "LEASE_RECOVERY_RUN_MISMATCH",
+                    "LEASE_EXPIRY_INVALID",
+                }:
+                    self._write(409, {"error_code": message, "detail": message})
+                    return True
+                if message == "LEASE_RECOVERY_NOT_FOUND":
+                    self._write(404, {"error_code": message, "detail": message})
+                    return True
                 self._write(400, {"error_code": message, "detail": "invalid payload"})
                 return True
             self._write(200 if idempotent else 201, record)
@@ -822,7 +1007,24 @@ class Sprint11Handler(BaseHTTPRequestHandler):
                 self._method_not_allowed(("GET", "POST"))
                 return True
             if method == "DELETE":
-                record = STATE.retire(module_root, collection, object_id, tenant_id)
+                try:
+                    record = STATE.retire(
+                        module_root,
+                        collection,
+                        object_id,
+                        tenant_id,
+                        idempotency_key=idempotency_key,
+                    )
+                except ValueError as exc:
+                    message = str(exc)
+                    if message == "IMMUTABLE_CHECKPOINT":
+                        self._write(409, {"error_code": message, "detail": message})
+                        return True
+                    if message == "IDEMPOTENCY_KEY_REQUIRED":
+                        self._write(400, {"error_code": message, "detail": message})
+                        return True
+                    self._write(400, {"error_code": message, "detail": "invalid payload"})
+                    return True
                 if record is not None:
                     self._write(200, {"status": "retired", "id": object_id, "collection": collection})
                     return True
@@ -841,6 +1043,25 @@ class Sprint11Handler(BaseHTTPRequestHandler):
                 )
             except ValueError as exc:
                 message = str(exc)
+                if message in {
+                    "IMMUTABLE_CHECKPOINT",
+                    "LEASE_REQUIRED",
+                    "RUN_MISMATCH",
+                    "DLQ_NOT_REPLAYED",
+                    "DLQ_ALREADY_REPLAYED",
+                    "DLQ_ALREADY_ACKNOWLEDGED",
+                    "INVALID_DLQ_ACTION",
+                    "DLQ_ACTION_REQUIRED",
+                    "EXPECTED_VERSION_REQUIRED",
+                    "EXPECTED_VERSION_MISMATCH",
+                    "SERVER_CONTROLLED_FIELD",
+                    "LEASE_EXPIRY_INVALID",
+                }:
+                    self._write(409, {"error_code": message, "detail": message})
+                    return True
+                if message == "IDEMPOTENCY_KEY_REQUIRED":
+                    self._write(400, {"error_code": message, "detail": message})
+                    return True
                 if message == "LEASE_EPOCH_MISMATCH":
                     self._write(409, {"error_code": "LEASE_EPOCH_MISMATCH", "detail": message})
                     return True

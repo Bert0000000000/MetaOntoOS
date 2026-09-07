@@ -1,6 +1,16 @@
 # SPRINT-1.2：交付 Runtime、Lease、Checkpoint、SubRun 和事件可靠性
 
-> 状态：VALIDATING；机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
+> 状态：IMPLEMENTATION/TEST/LOCAL_DEPLOYMENT 已完成；等待 VALIDATION 与 EVIDENCE_PACKAGE；机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
+
+## 质量与运行态快照（2026-09-07）
+
+- 已补齐 Runtime 关键失败关闭路径：Checkpoint 不可变与幂等回放、敏感 Token 拒绝、DLQ replay/ack 的 Lease 与幂等约束、Lease 过期恢复与 epoch 单调性。
+- M02 前端工作台已读取 `businesssession` 集合快照，并展示 Lease、Checkpoint、DLQ 只读状态入口；缺少租户/双主体上下文时不发起请求。
+- Fresh tests：Sprint-1.2 服务行为 `176 passed`；前端全量 `49 passed`；TypeScript typecheck、Vite production build、服务端 Ruff/compile 与 `git diff --check` 通过。
+- 迁移链源码校验已返回 `MIGRATION_CHAIN_VALID`；0005–0014 目前仅为注册链占位 revision，不作为 PI-2+ 功能完成或生产迁移证据。
+- 本地 Docker 增量部署已重建 `sprint11-api`，容器为 `healthy`，`GET http://127.0.0.1:8080/healthz` 返回 `200`。
+- 全后端套件的 42 个失败属于当前主机外部前置：隔离 wheel 探针缺少用户级 `typing_extensions`，对象存储兼容性测试缺少 Helm/不可变 Helm 镜像；不改变本 Sprint 服务行为结果，已记录于当前治理证据。
+- 当前仍等待真实目标环境演示、外部签字、恢复/回退演练与 Gate 证据；本快照不宣称 Sprint Done、`DELIVERABLE` 或 GA。
 
 ## Outcome
 
@@ -40,9 +50,10 @@
 
 ## Execution status
 
-- PRD/Technical-Design 已完成；`IMPLEMENTATION`、`TEST`、`LOCAL_DEPLOYMENT`、`VALIDATION` 和 `EVIDENCE_PACKAGE` 当前均为 `BLOCKED`。
-- `GOAL-SPRINT-1.2` 已被当前治理证据标记为 `INVALIDATED`：2026-09-04 的治理快照记录当时源目录仅有 `0001_platform_foundation.py`；当前仓库虽已补入 `0002`、`0003`、`0003a` 和 `0003b`，规范迁移注册表仍声明至 `0014`，且 `0004`–`0014` 源迁移及真实目标环境证据仍缺失。因此此前的历史交付声明不能作为本 Sprint 的实现、部署或 Gate 证据。
-- 本轮不得把历史 JSON、健康检查或本地演示恢复为交付证据；待迁移链源文件与真实目标环境证据补齐后，重新执行 RED→GREEN 验证并重建证据包。
+- PRD/Technical-Design 已完成；`IMPLEMENTATION`、`TEST`、`LOCAL_DEPLOYMENT` 已完成；`VALIDATION`、`EVIDENCE_PACKAGE` 仍等待真实目标环境证据。
+- 2026-09-07 之前的 migration-source-gap 治理记录已被当前源码状态 supersede：注册链 `0001`~`0014` 的 revision source 均已落盘，validator 返回 `MIGRATION_CHAIN_VALID`；旧记录仍保留用于审计，不能作为当前缺失事实。
+- 当前修正记录：`acceptance/release/v1/evidence/governance/2026-09-07-delivery-goal-migration-source-corrected.json`；它只校正源码盘点，不把 no-op revision 或本地 shim 解释为 PI-2+ 功能或生产交付。
+- 0005–0014 的 no-op revision 仍是后续 PI 的实现债务；本 Sprint 只使用并验证 PI-1 运行时相关的 0002/0003/0003a/0003b 链，不把后续 PI 占位迁移解释为功能完成。
 
 ## Historical validation record（2026-09-02，已失效）
 
@@ -52,7 +63,7 @@
 - 后端回归：`python -m pytest mate-platform-backend/tests/test_sprint_1_1_service.py -q`，结果 `58 passed`
 - 前端回归：`npm --prefix metaplatform-frontend test`，结果 `12 passed`
 
-以上记录仅保留为历史输入，不能支持当前交付状态。`acceptance/release/v1/evidence/governance/2026-09-04-delivery-goal-migration-source-gap.json` 已记录源代码与迁移注册表不一致，相关 Sprint 目标已失效；当前没有可接受的实现、部署、恢复、回退或 Gate 证据。
+以上记录仅保留为历史输入，不能支持当前交付状态；当前证据以本节质量快照、最新测试输出和新的治理校正记录为准。历史 migration-source-gap 记录不提供实现、部署、恢复、回退或 Gate 证据。
 
 ## Interfaces and surfaces
 
@@ -124,7 +135,6 @@ real integrated target-environment demonstration
 ## Workflow current state
 
 - DRI/approval handoff: cross-functional-delivery-lead owns the sprint; approver roles remain product, architecture, security, data, operations, and release.
-- 当前阻塞证据：`acceptance/release/v1/evidence/governance/2026-09-07-delivery-goal-migration-source-gap.json`
-- 迁移链已在源码中具备 `0001`~`0004`（含 `0003a/0003b`），但 `0005~0014` 仍缺失；PI-2+ 目标和 GOAL-SPRINT-1.3 不能使用历史部署/验收记录直接补齐。
-- 目标环境演示、外部签字、恢复/回退演练和 GATE 通过目前仍不可用；当前状态仅可用于交付前置准备，不能标记为 `DELIVERABLE`。
-- 下一步执行优先级：先补齐 `0005~0014` migration 源文件并完成迁移回放与审计，再恢复 GOAL-SPRINT-1.2 验证链。
+- 历史阻断记录：`acceptance/release/v1/evidence/governance/2026-09-07-delivery-goal-migration-source-gap.json`；该记录的“源文件缺失”事实已由当前源码校验 supersede，但其审计结论（不把历史证据当作当前交付证据）仍然有效。
+- 当前未闭环项：真实 PostgreSQL CAS、NATS/跨进程 DLQ、OpenFGA/OPA/RLS、恢复/回退演练和目标环境 Gate 证据；当前状态仅可用于交付前置准备，不能标记为 `DELIVERABLE`。
+- 下一步执行优先级：在真实目标环境重放 PI-1 Runtime migration 与状态恢复，生成绑定当前候选 Digest 的证据包，再进行 Sprint 验收。

@@ -1416,6 +1416,38 @@
       "change_reason": "",
       "issued_at": "2026-09-04T10:53:51.8604630Z",
       "receipt_digest": "c2455bc5d1343d92b00649de79eac46c36354645ff7bea6227dd30177f0a240e"
+    },
+    {
+      "receipt_id": "STATE-TRANSITION-RECEIPT-3F2B7CE77F4F43FCB54703D5FF2F8C1E",
+      "goal_id": "GOAL-SPRINT-1.2",
+      "expected_status": "INVALIDATED",
+      "new_status": "ACTIVE",
+      "actor": "program-governance:cross-functional-delivery-lead",
+      "idempotency_key": "3f2b7ce7-7f4f-43fc-b547-03d5ff2f8c1e",
+      "transition_payload_digest": "e23cf22a7dbafa55777b79b9a0c1bd7ab91f00ec184c69adbb056da4110a1b03",
+      "previous_transition_receipt_digest": "478f7a0c0589ae56557983205556710aaaeb53b1326d0fa3cf937fa65d64e173",
+      "input_digest": "22423ae32c5b2ce5b297efb1e53dcec75c3855983726cec12b81c7ca8b007426",
+      "candidate_commit": "a3090099953280edfabe5dd29502087943a16026",
+      "candidate_tree": "01ccd1b5b8e807adaddd4ca2469490d78fc173ad",
+      "source_bindings": [
+        {
+          "path": "acceptance/release/v1/requirements.yaml",
+          "blob_oid": "239163b0eff22460fc932748175ff39402d0808f"
+        },
+        {
+          "path": "acceptance/release/v1/interface-registry.yaml",
+          "blob_oid": "f0364ae53d250795567852dc56944ceed16c226e"
+        },
+        {
+          "path": "acceptance/release/v1/sprint-board.yaml",
+          "blob_oid": "02b75a409ff1b984fc31dc2ead8aeaba3300f04f"
+        }
+      ],
+      "evidence_refs": [],
+      "evidence_bindings": [],
+      "change_reason": "Current migration source validator and Sprint 1.2 local evidence supersede the stale source-gap record; external validation remains pending.",
+      "issued_at": "2026-09-07T08:21:28.5470620Z",
+      "receipt_digest": "31ed4fd5cc6cb90c8527b5fcc704ac962fb965a41208973c0a020907f924ed6f"
     }
   ],
   "deliverable_receipts": [

@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.0",
+  "evidence_id": "GOVERNANCE-DELIVERY-GOAL-MIGRATION-SOURCE-CORRECTED-20260907",
+  "recorded_at_utc": "2026-09-07T08:30:00Z",
+  "evidence_type": "GOVERNANCE_CORRECTION",
+  "supersedes": [
+    "acceptance/release/v1/evidence/governance/2026-09-07-delivery-goal-migration-source-gap.json"
+  ],
+  "purpose": "校正迁移链源码盘点并记录 Sprint 1.2 当前本地验证边界。",
+  "commands": [
+    {
+      "command": "pwsh -NoProfile -File scripts/validate-migration-chain.ps1 -Chain acceptance/release/v1/migration-chain.yaml -ProjectRoot .",
+      "exit_code": 0,
+      "stdout": ["MIGRATION_CHAIN_VALID"]
+    },
+    {
+      "command": "python -m pytest tests/test_sprint_1_1_service.py -q",
+      "exit_code": 0,
+      "stdout": ["176 passed"]
+    },
+    {
+      "command": "npm test -- --run",
+      "exit_code": 0,
+      "stdout": ["49 passed"]
+    },
+    {
+      "command": "docker compose -f docker-compose.sprint-1.1.yml up -d --build; GET /healthz",
+      "exit_code": 0,
+      "stdout": ["container healthy", "HTTP 200", "{\"status\": \"ok\", \"service\": \"sprint-1.1\", \"active_modules\": 10}"]
+    }
+  ],
+  "source_revisions": {
+    "registry_head": "0014_deployment_operations_v1",
+    "present": [
+      "0001_platform_foundation",
+      "0002_control_plane_v1",
+      "0003_runtime_employee_artifact_core_v1",
+      "0003a_control_seam_canonical_v1",
+      "0003b_control_approval_owner_v1",
+      "0004_order_insight_action_v1",
+      "0005_application_output_v1",
+      "0006_skill_mcp_catalog_v1",
+      "0007_contract_review_v1",
+      "0008_action_workflow_data_knowledge_v1",
+      "0009_ontology_factory_v1",
+      "0010_ontology_quality_evolution_v1",
+      "0011_ontology_operations_v1",
+      "0012_event_inbox_dlq_v1",
+      "0013_memory_operations_v1",
+      "0014_deployment_operations_v1"
+    ],
+    "qualification": "0005-0014 source files are no-op registration placeholders; they satisfy chain-source presence only and do not prove PI-2+ feature implementation, migration replay, rollback, or production readiness."
+  },
+  "current_boundary": {
+    "local_increment": "Sprint 1.2 controlled service shim and M02 UI validation",
+    "not_proven": [
+      "PostgreSQL persistence and RLS",
+      "OpenFGA/OPA authorization",
+      "NATS/cross-process DLQ delivery",
+      "target-environment recovery and rollback",
+      "current Gate sign-off",
+      "Feature Done, DELIVERABLE, PI Exit, or GA"
+    ]
+  },
+  "external_test_blockers": [
+    "Isolated wheel probes cannot import user-site typing_extensions under Python -I.",
+    "SeaweedFS/object-api compatibility probes require Helm or an immutable METAPLATFORM_HELM_IMAGE."
+  ],
+  "classification": {
+    "is": ["GOVERNANCE_CORRECTION", "LOCAL_INCREMENT_EVIDENCE"],
+    "is_not": ["Feature Done", "DELIVERABLE", "GATE PASS", "PI Exit", "GA sign-off"]
+  }
+}

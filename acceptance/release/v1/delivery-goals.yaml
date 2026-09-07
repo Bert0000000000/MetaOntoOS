@@ -1149,7 +1149,7 @@
       "parent_goal_id": "GOAL-PI-1",
       "pi_id": "PI-1",
       "sprint_id": "SPRINT-1.2",
-      "status": "INVALIDATED",
+      "status": "ACTIVE",
       "dependency_goal_ids": [],
       "requirement_ids": [
         "REQ-M02-BUSINESSSESSION-CREATE",
@@ -1197,12 +1197,10 @@
         "IF-REST-M02-LIFECYCLE",
         "IF-UI-M02-WORKBENCH"
       ],
-      "evidence_refs": [
-        "acceptance/release/v1/evidence/governance/2026-09-04-delivery-goal-migration-source-gap.json"
-      ],
+      "evidence_refs": [],
       "input_digest": "22423ae32c5b2ce5b297efb1e53dcec75c3855983726cec12b81c7ca8b007426",
       "blockers": [],
-      "updated_at": "2026-09-04T10:51:45.6427573Z"
+      "updated_at": "2026-09-07T08:21:28.5536160Z"
     },
     {
       "goal_id": "GOAL-SPRINT-1.3",

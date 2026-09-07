@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 
 import { App } from "./app";
+import { M02Workspace } from "./m02/M02Workspace";
 
 const mockFetch = vi.spyOn(globalThis, "fetch");
 const WINDOW_CONTEXT = globalThis as typeof globalThis & {
@@ -797,22 +798,130 @@ describe("App routing", () => {
     expect(await screen.findByText("已联调: m09 (orchestration)")).toBeTruthy();
   });
 
-  it("renders M02 workspace page on /m02 and shows successful API probe", async () => {
+  it("renders the controlled M02 runtime workbench with collection and state entries", async () => {
     WINDOW_CONTEXT.__M02_SUBJECT_CONTEXT__ = {
       tenantId: "tenant-1",
       humanSubject: "human-1",
       employeeSubject: "employee-1",
     };
     window.history.replaceState({}, "", "/m02");
-    mockFetchJson(200, { module: "m02", scope: "runtime" });
+    const script: Array<{ status: number; payload: Record<string, unknown> }> = [
+      { status: 200, payload: { module: "m02", scope: "runtime" } },
+      { status: 200, payload: { module: "m02", collection: "businesssession", count: 0, items: [] } },
+    ];
+    let callIndex = 0;
+    mockFetch.mockImplementation(async () => {
+      const entry = script[callIndex++];
+      return {
+        ok: entry.status >= 200 && entry.status < 300,
+        status: entry.status,
+        json: async () => entry.payload,
+      } as Response;
+    });
     render(<App />);
     expect(screen.getByRole("status", { name: "当前渲染状态：初始化中" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "M02 运行时状态", level: 3 })).toBeTruthy();
     expect(screen.getByText("API: /api/v1/m02")).toBeTruthy();
     expect(await screen.findByText("已联调: m02 (runtime)")).toBeTruthy();
+    expect(screen.getByText("集合: businesssession")).toBeTruthy();
+    expect(await screen.findByText("集合对象数：0")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 4, name: "运行态状态入口" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Lease（executionlease）" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Checkpoint（runcheckpoint）" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "DLQ（inboxoutboxdlqview）" })).toBeTruthy();
     expect(await screen.findByRole("status", { name: "当前渲染状态：暂无任务" })).toBeTruthy();
-    expect(mockFetch).toHaveBeenCalled();
-    expect(mockFetch.mock.calls[0][0]).toBe("/api/v1/m02");
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(mockFetch.mock.calls[0]?.[0]).toBe("/api/v1/m02");
+    expect(mockFetch.mock.calls[1]?.[0]).toBe("/api/v1/m02/businesssession");
+    expect(mockFetch.mock.calls[1]?.[1]?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("does not start the collection probe when the root probe is aborted on unmount", async () => {
+    WINDOW_CONTEXT.__M02_SUBJECT_CONTEXT__ = {
+      tenantId: "tenant-1",
+      humanSubject: "human-1",
+      employeeSubject: "employee-1",
+    };
+    window.history.replaceState({}, "", "/m02");
+    let resolveRoot!: (response: Response) => void;
+    const rootResponse = new Promise<Response>((resolve) => {
+      resolveRoot = resolve;
+    });
+    const signals: AbortSignal[] = [];
+    mockFetch.mockImplementation(async (_input, init) => {
+      signals.push(init?.signal as AbortSignal);
+      return rootResponse;
+    });
+
+    const { unmount } = render(<App />);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(signals[0]?.aborted).toBe(true);
+
+    await act(async () => {
+      resolveRoot({
+        ok: true,
+        status: 200,
+        json: async () => ({ module: "m02", scope: "runtime" }),
+      } as Response);
+      await Promise.resolve();
+    });
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not publish an EMPTY state when the collection probe is aborted on unmount", async () => {
+    WINDOW_CONTEXT.__M02_SUBJECT_CONTEXT__ = {
+      tenantId: "tenant-1",
+      humanSubject: "human-1",
+      employeeSubject: "employee-1",
+    };
+    let resolveCollection!: (response: Response) => void;
+    const collectionResponse = new Promise<Response>((resolve) => {
+      resolveCollection = resolve;
+    });
+    const signals: AbortSignal[] = [];
+    mockFetch.mockImplementation(async (_input, init) => {
+      signals.push(init?.signal as AbortSignal);
+      if (signals.length === 1) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ module: "m02", scope: "runtime" }),
+        } as Response;
+      }
+      return collectionResponse;
+    });
+    const onWorkspaceStateChange = vi.fn();
+
+    const { unmount } = render(
+      <M02Workspace
+        apiPath="/api/v1/m02"
+        workspaceName="M02 运行时状态"
+        onWorkspaceStateChange={onWorkspaceStateChange}
+      />,
+    );
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    unmount();
+    expect(signals[1]?.aborted).toBe(true);
+
+    await act(async () => {
+      resolveCollection({
+        ok: true,
+        status: 200,
+        json: async () => ({ module: "m02", collection: "businesssession", count: 0 }),
+      } as Response);
+      await Promise.resolve();
+    });
+
+    expect(onWorkspaceStateChange).not.toHaveBeenCalledWith(
+      "EMPTY",
+      expect.stringContaining("模块联通成功"),
+    );
   });
 
   it("shows unauthorized status for API 401 responses", async () => {
@@ -853,18 +962,32 @@ describe("App routing", () => {
     expect(await screen.findByRole("status", { name: "当前渲染状态：系统异常" })).toBeTruthy();
   });
 
-  it("renders M02 workspace page on /m02/ and shows successful API probe", async () => {
+  it("resolves trailing slash route /m02/ for the runtime workbench", async () => {
     WINDOW_CONTEXT.__M02_SUBJECT_CONTEXT__ = {
       tenantId: "tenant-1",
       humanSubject: "human-1",
       employeeSubject: "employee-1",
     };
     window.history.replaceState({}, "", "/m02/");
-    mockFetchJson(200, { module: "m02", scope: "runtime" });
+    const script: Array<{ status: number; payload: Record<string, unknown> }> = [
+      { status: 200, payload: { module: "m02", scope: "runtime" } },
+      { status: 200, payload: { count: 0, items: [] } },
+    ];
+    let callIndex = 0;
+    mockFetch.mockImplementation(async () => {
+      const entry = script[callIndex++];
+      return {
+        ok: entry.status >= 200 && entry.status < 300,
+        status: entry.status,
+        json: async () => entry.payload,
+      } as Response;
+    });
     render(<App />);
     expect(screen.getByRole("heading", { name: "M02 运行时状态", level: 3 })).toBeTruthy();
     expect(screen.getByText("API: /api/v1/m02")).toBeTruthy();
     expect(await screen.findByText("已联调: m02 (runtime)")).toBeTruthy();
+    expect(screen.getByText("集合: businesssession")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Checkpoint（runcheckpoint）" })).toBeTruthy();
   });
 
   it("fails closed before probing M01 when tenant and dual-subject context is missing", async () => {
