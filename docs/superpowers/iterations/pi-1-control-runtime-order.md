@@ -72,6 +72,7 @@
 
 - 交付租户身份权限、Employee Runtime、Artifact 核心和 MVP1 的当前 Gate、真实演示、恢复、回退和批准齐全。
 - 无静默 Carryover；未完成 Requirement 必须显式重排并完成变更审查。
+- 交付前置需先闭合 `acceptance/release/v1/evidence/governance/2026-09-07-delivery-goal-migration-source-gap.json` 中登记的源码缺口；否则历史演示与验收不能复用为本 PI 交付状态。
 
 ## DRI roles
 

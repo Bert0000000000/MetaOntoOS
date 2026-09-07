@@ -124,4 +124,7 @@ real integrated target-environment demonstration
 ## Workflow current state
 
 - DRI/approval handoff: cross-functional-delivery-lead owns the sprint; approver roles remain product, architecture, security, data, operations, and release.
-- Blocked evidence: 迁移链源文件补齐、目标环境演示、外部签字、恢复/回退演练和 Gate 通过目前均不可用；当前状态仅可用于交付前置准备，不能标记为 `DELIVERABLE`。
+- 当前阻塞证据：`acceptance/release/v1/evidence/governance/2026-09-07-delivery-goal-migration-source-gap.json`
+- 迁移链已在源码中具备 `0001`~`0004`（含 `0003a/0003b`），但 `0005~0014` 仍缺失；PI-2+ 目标和 GOAL-SPRINT-1.3 不能使用历史部署/验收记录直接补齐。
+- 目标环境演示、外部签字、恢复/回退演练和 GATE 通过目前仍不可用；当前状态仅可用于交付前置准备，不能标记为 `DELIVERABLE`。
+- 下一步执行优先级：先补齐 `0005~0014` migration 源文件并完成迁移回放与审计，再恢复 GOAL-SPRINT-1.2 验证链。
