@@ -15,6 +15,7 @@ from mate_kernel.runtime.contracts import (
     LeaseToken,
     RunCheckpoint,
     RuntimeCommand,
+    SubRun,
 )
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -470,6 +471,35 @@ def build_runtime_router(
     ) -> list[dict[str, object]]:
         service = runtime_or_unavailable()
         results = service.list_checkpoints(run_id, principal)  # type: ignore[attr-defined]
+        return [_dump_result(result) for result in results]
+
+    @router.get(
+        "/runs/{run_id}/subruns/{subrun_id}",
+        response_model=SubRun,
+        operation_id="getRunSubRun",
+    )
+    def get_subrun(
+        run_id: UUID,
+        subrun_id: UUID,
+        principal=Depends(principal_dependency),  # noqa: B008
+    ) -> dict[str, object]:
+        service = runtime_or_unavailable()
+        result = service.get_subrun(  # type: ignore[attr-defined]
+            run_id, subrun_id, principal
+        )
+        return _dump_result(result)
+
+    @router.get(
+        "/runs/{run_id}/subruns",
+        response_model=list[SubRun],
+        operation_id="listRunSubRuns",
+    )
+    def list_subruns(
+        run_id: UUID,
+        principal=Depends(principal_dependency),  # noqa: B008
+    ) -> list[dict[str, object]]:
+        service = runtime_or_unavailable()
+        results = service.list_subruns(run_id, principal)  # type: ignore[attr-defined]
         return [_dump_result(result) for result in results]
 
     @router.get("/runs/{run_id}", operation_id="getEmployeeRun")

@@ -38,6 +38,8 @@ AUTHORITATIVE_OPERATION_IDS = {
     "appendRunCheckpoint",
     "getRunCheckpoint",
     "listRunCheckpoints",
+    "getRunSubRun",
+    "listRunSubRuns",
     "pauseEmployeeRun",
     "resumeEmployeeRun",
     "cancelEmployeeRun",

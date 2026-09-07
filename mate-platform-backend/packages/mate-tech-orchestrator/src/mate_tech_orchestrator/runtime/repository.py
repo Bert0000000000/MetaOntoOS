@@ -133,6 +133,23 @@ def _checkpoint(row: Mapping[str, Any]) -> RunCheckpoint:
     )
 
 
+def _subrun(row: Mapping[str, Any]) -> SubRun:
+    return SubRun(
+        id=UUID(str(row["id"])),
+        tenant_id=str(row["tenant_id"]),
+        root_run_id=UUID(str(row["root_run_id"])),
+        parent_run_id=UUID(str(row["parent_run_id"])),
+        employee_id=str(row["employee_id"]),
+        employee_version_digest=str(row["employee_version_digest"]),
+        scopes=frozenset(str(value) for value in row["scopes"]),
+        budget=Decimal(str(row["budget"])),
+        deadline=row["deadline"],
+        delegation_chain=tuple(str(value) for value in row["delegation_chain"]),
+        delegation_depth=int(row["delegation_depth"]),
+        idempotency_key=str(row["idempotency_key"]),
+    )
+
+
 def _side_effect_reservation(
     row: Mapping[str, Any], *, acquired: bool = False
 ) -> SideEffectReservationRecord:
@@ -1289,6 +1306,83 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
             if not rows:
                 raise RuntimeResourceNotFound("employee run is not visible")
             return tuple(_checkpoint(row) for row in rows if row["id"] is not None)
+
+    def get_subrun(self, run_id: UUID, subrun_id: UUID, principal: object) -> SubRun:
+        """Read one immutable SubRun through its re-authorized parent Run."""
+
+        with self.transaction(principal) as actor:
+            row = _mapping(
+                self.session.execute(
+                    sa.text(
+                        "SELECT subrun.id, subrun.tenant_id, subrun.root_run_id, "
+                        "subrun.parent_run_id, subrun.employee_id, "
+                        "subrun.employee_version_digest, subrun.scopes, subrun.budget, "
+                        "subrun.deadline, subrun.delegation_chain, subrun.delegation_depth, "
+                        "subrun.idempotency_key FROM sub_runs AS subrun "
+                        "JOIN employee_runs AS run ON run.tenant_id = subrun.tenant_id "
+                        "AND run.id = subrun.parent_run_id "
+                        "WHERE subrun.tenant_id = :tenant_id "
+                        "AND subrun.parent_run_id = :run_id AND subrun.id = :subrun_id "
+                        "AND run.human_subject_id = :human_id "
+                        "AND run.employee_subject_id = :employee_id "
+                        "AND run.authorization_digest = :authorization_digest "
+                        "AND run.policy_watermark = :policy_watermark "
+                        "AND run.relationship_watermark = :relationship_watermark "
+                        "AND run.revocation_watermark = :revocation_watermark"
+                    ),
+                    {
+                        "tenant_id": actor.tenant_id,
+                        "run_id": run_id,
+                        "subrun_id": subrun_id,
+                        "human_id": actor.human_id,
+                        "employee_id": actor.employee_id,
+                        "authorization_digest": actor.authorization_digest,
+                        "policy_watermark": actor.policy_watermark,
+                        "relationship_watermark": actor.relationship_watermark,
+                        "revocation_watermark": actor.revocation_watermark,
+                    },
+                )
+            )
+            if row is None:
+                raise RuntimeResourceNotFound("subrun is not visible")
+            return _subrun(row)
+
+    def list_subruns(self, run_id: UUID, principal: object) -> tuple[SubRun, ...]:
+        """List immutable SubRuns after the parent Run authority is rechecked."""
+
+        with self.transaction(principal) as actor:
+            rows = self.session.execute(
+                sa.text(
+                    "SELECT subrun.id, subrun.tenant_id, subrun.root_run_id, "
+                    "subrun.parent_run_id, subrun.employee_id, "
+                    "subrun.employee_version_digest, subrun.scopes, subrun.budget, "
+                    "subrun.deadline, subrun.delegation_chain, subrun.delegation_depth, "
+                    "subrun.idempotency_key FROM employee_runs AS run "
+                    "LEFT JOIN sub_runs AS subrun ON subrun.tenant_id = run.tenant_id "
+                    "AND subrun.parent_run_id = run.id "
+                    "WHERE run.tenant_id = :tenant_id AND run.id = :run_id "
+                    "AND run.human_subject_id = :human_id "
+                    "AND run.employee_subject_id = :employee_id "
+                    "AND run.authorization_digest = :authorization_digest "
+                    "AND run.policy_watermark = :policy_watermark "
+                    "AND run.relationship_watermark = :relationship_watermark "
+                    "AND run.revocation_watermark = :revocation_watermark "
+                    "ORDER BY subrun.delegation_depth ASC, subrun.created_at ASC, subrun.id ASC"
+                ),
+                {
+                    "tenant_id": actor.tenant_id,
+                    "run_id": run_id,
+                    "human_id": actor.human_id,
+                    "employee_id": actor.employee_id,
+                    "authorization_digest": actor.authorization_digest,
+                    "policy_watermark": actor.policy_watermark,
+                    "relationship_watermark": actor.relationship_watermark,
+                    "revocation_watermark": actor.revocation_watermark,
+                },
+            ).mappings().all()
+            if not rows:
+                raise RuntimeResourceNotFound("employee run is not visible")
+            return tuple(_subrun(row) for row in rows if row["id"] is not None)
 
     def acquire_lease(
         self,

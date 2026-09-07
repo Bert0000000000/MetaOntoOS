@@ -141,6 +141,30 @@ class RuntimeService:
             self._assert_contract(principal)  # type: ignore[arg-type]
         return self._repository.list_checkpoints(run_id, self._principal)
 
+    def get_subrun(self, run_id: UUID, subrun_id: UUID, principal: object) -> SubRun:
+        """Read one immutable SubRun through the bound Runtime authority."""
+
+        if isinstance(principal, VerifiedRuntimePrincipal):
+            if principal is not self._principal:
+                raise RuntimeRepositoryAuthorityError(
+                    "RuntimeAuthority subject differs from its server-verified principal"
+                )
+        else:
+            self._assert_contract(principal)  # type: ignore[arg-type]
+        return self._repository.get_subrun(run_id, subrun_id, self._principal)
+
+    def list_subruns(self, run_id: UUID, principal: object) -> tuple[SubRun, ...]:
+        """List immutable SubRuns through the bound Runtime authority."""
+
+        if isinstance(principal, VerifiedRuntimePrincipal):
+            if principal is not self._principal:
+                raise RuntimeRepositoryAuthorityError(
+                    "RuntimeAuthority subject differs from its server-verified principal"
+                )
+        else:
+            self._assert_contract(principal)  # type: ignore[arg-type]
+        return self._repository.list_subruns(run_id, self._principal)
+
     def get_runtime_command(
         self,
         run_id: UUID,

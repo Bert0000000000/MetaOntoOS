@@ -299,6 +299,20 @@ class DatabaseRuntimeService:
         with self.engine.begin() as connection:
             return RuntimeRepository(connection).list_checkpoints(run_id, principal)
 
+    def get_subrun(
+        self, run_id: UUID, subrun_id: UUID, principal: VerifiedRuntimePrincipal
+    ) -> Any:
+        with self.engine.begin() as connection:
+            return RuntimeRepository(connection).get_subrun(
+                run_id, subrun_id, principal
+            )
+
+    def list_subruns(
+        self, run_id: UUID, principal: VerifiedRuntimePrincipal
+    ) -> tuple[Any, ...]:
+        with self.engine.begin() as connection:
+            return RuntimeRepository(connection).list_subruns(run_id, principal)
+
     def acquire_lease(
         self,
         run_id: UUID,

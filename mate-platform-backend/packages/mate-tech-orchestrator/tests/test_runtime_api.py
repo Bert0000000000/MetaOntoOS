@@ -10,6 +10,7 @@ from mate_kernel.runtime.contracts import (
     EmployeeRun,
     LeaseToken,
     RunCheckpoint,
+    SubRun,
 )
 from mate_tech_orchestrator.api.app import create_app
 from mate_tech_orchestrator.repositories.sql_models import WorkItemRecord
@@ -115,6 +116,20 @@ class RuntimeApiStub:
             authorization_digest="a" * 64,
             created_at=NOW,
         )
+        self.subrun = SubRun(
+            id=uuid4(),
+            tenant_id=str(TENANT),
+            root_run_id=self.run.id,
+            parent_run_id=self.run.id,
+            employee_id="delegated-employee",
+            employee_version_digest="b" * 64,
+            scopes=frozenset({"orders.read"}),
+            budget=Decimal(5),
+            deadline=NOW + timedelta(minutes=5),
+            delegation_chain=(str(EMPLOYEE),),
+            delegation_depth=1,
+            idempotency_key="delegate-read-1",
+        )
 
     def create_business_session(self, **values: object) -> BusinessSession:
         self._record("create_business_session", values)
@@ -196,6 +211,21 @@ class RuntimeApiStub:
         assert principal is self.principal
         assert run_id == self.run.id
         return (self.checkpoint,)
+
+    def get_subrun(
+        self, run_id: UUID, subrun_id: UUID, principal: object
+    ) -> SubRun:
+        assert principal is self.principal
+        assert run_id == self.run.id
+        assert subrun_id == self.subrun.id
+        return self.subrun
+
+    def list_subruns(
+        self, run_id: UUID, principal: object
+    ) -> tuple[SubRun, ...]:
+        assert principal is self.principal
+        assert run_id == self.run.id
+        return (self.subrun,)
 
     def _record(self, name: str, values: dict[str, object]) -> None:
         assert values["principal"] is self.principal
@@ -417,3 +447,30 @@ def test_checkpoint_read_routes_return_immutable_references_only() -> None:
     assert paths["/api/v1/runtime/runs/{run_id}/checkpoints"]["get"][
         "operationId"
     ] == "listRunCheckpoints"
+
+
+def test_subrun_read_routes_return_only_immutable_delegation_facts() -> None:
+    """SubRun readers expose only the existing immutable delegation contract."""
+
+    client, runtime = _app()
+
+    single = client.get(
+        f"/api/v1/runtime/runs/{runtime.run.id}/subruns/{runtime.subrun.id}"
+    )
+    assert single.status_code == 200
+    assert single.json() == runtime.subrun.model_dump(mode="json")
+    assert set(single.json()) == set(type(runtime.subrun).model_fields)
+    assert "status" not in single.json()
+    assert "state_bytes" not in single.json()
+
+    collection = client.get(f"/api/v1/runtime/runs/{runtime.run.id}/subruns")
+    assert collection.status_code == 200
+    assert collection.json() == [single.json()]
+
+    paths = client.app.openapi()["paths"]
+    assert paths["/api/v1/runtime/runs/{run_id}/subruns/{subrun_id}"]["get"][
+        "operationId"
+    ] == "getRunSubRun"
+    assert paths["/api/v1/runtime/runs/{run_id}/subruns"]["get"][
+        "operationId"
+    ] == "listRunSubRuns"

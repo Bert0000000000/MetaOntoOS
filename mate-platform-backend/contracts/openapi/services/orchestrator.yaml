@@ -98,6 +98,13 @@
       }
     },
     "/api/v1/runtime/runs/{run_id}/subruns": {
+      "get": {
+        "operationId": "listRunSubRuns",
+        "summary": "List immutable delegated SubRuns for a re-authorized Run",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"$ref": "#/components/parameters/RunId"}],
+        "responses": {"200": {"$ref": "#/components/responses/SubRunList"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+      },
       "post": {
         "operationId": "createDelegatedSubRun",
         "summary": "Create an authority-narrowed SubRun",
@@ -105,6 +112,15 @@
         "parameters": [{"$ref": "#/components/parameters/RunId"}, {"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DelegationRequest"}}}},
         "responses": {"201": {"$ref": "#/components/responses/SubRun"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+      }
+    },
+    "/api/v1/runtime/runs/{run_id}/subruns/{subrun_id}": {
+      "get": {
+        "operationId": "getRunSubRun",
+        "summary": "Read one immutable delegated SubRun through its parent Run",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"$ref": "#/components/parameters/RunId"}, {"$ref": "#/components/parameters/SubRunId"}],
+        "responses": {"200": {"$ref": "#/components/responses/SubRun"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/runtime/host-sessions": {
@@ -340,6 +356,7 @@
     },
     "parameters": {
       "RunId": {"name": "run_id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+      "SubRunId": {"name": "subrun_id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
       "HostSessionId": {"name": "host_session_id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
       "EmployeeId": {"name": "employee_id", "in": "path", "required": true, "schema": {"type": "string", "minLength": 1}},
       "IfMatch": {"name": "If-Match", "in": "header", "required": true, "description": "Expected current state version; use * only for an explicitly create-only collection operation.", "schema": {"type": "string", "minLength": 1}},
@@ -365,6 +382,7 @@
       "EmployeeRun": {"description": "Fixed-dependency Employee Run", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmployeeRun"}}}},
       "RuntimeCommand": {"description": "Immutable Runtime command fact", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RuntimeCommand"}}}},
       "SubRun": {"description": "Authority-narrowed delegated Run", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SubRun"}}}},
+      "SubRunList": {"description": "Immutable delegated SubRun facts", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SubRunList"}}}},
       "HostSession": {"description": "Tenant-owned Runtime host session", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostSession"}}}},
       "LeaseToken": {"description": "Current lease fencing fact", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/LeaseToken"}}}},
       "LeaseTokenList": {"description": "Immutable execution lease history", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/LeaseTokenList"}}}},
@@ -563,6 +581,9 @@
         "properties": {
           "id": {"$ref": "#/components/schemas/Uuid"}, "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"}, "root_run_id": {"$ref": "#/components/schemas/Uuid"}, "parent_run_id": {"$ref": "#/components/schemas/Uuid"}, "employee_id": {"$ref": "#/components/schemas/NonEmptyString"}, "employee_version_digest": {"$ref": "#/components/schemas/Digest"}, "scopes": {"$ref": "#/components/schemas/ScopeSet"}, "budget": {"type": "number", "exclusiveMinimum": 0}, "deadline": {"type": "string", "format": "date-time"}, "delegation_chain": {"type": "array", "items": {"$ref": "#/components/schemas/NonEmptyString"}}, "delegation_depth": {"type": "integer", "minimum": 1}, "idempotency_key": {"$ref": "#/components/schemas/NonEmptyString"}
         }
+      },
+      "SubRunList": {
+        "type": "array", "items": {"$ref": "#/components/schemas/SubRun"}
       },
       "HostSession": {
         "type": "object", "additionalProperties": false,
