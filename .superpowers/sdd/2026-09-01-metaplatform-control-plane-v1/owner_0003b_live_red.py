@@ -8,9 +8,9 @@ REQ-M03-ARTIFACTENVELOPE-READ; IF-REST-M03-LIFECYCLE; STORY-1.2-01.
 
 from __future__ import annotations
 
+import json
 import os
 import re
-import json
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
@@ -227,15 +227,24 @@ def _seed_reader_binding(database: Engine) -> tuple[str, str, str]:
                    employee_version_digest, assignment_id, assignment_digest, ontology_digest,
                    model_policy_digest, knowledge_policy_digest, memory_policy_digest,
                    capability_catalog_digest, authorization_digest, configuration_digest,
-                   policy_watermark, relationship_watermark, revocation_watermark, state,
+                   policy_watermark, relationship_watermark, revocation_watermark, state, lease_epoch,
                    scopes, budget, deadline)
                 VALUES (:tenant, :run_id, 'reader-run', 'TEST', 'reader-run', :digest,
                         :human, :human, 'reader-run', :human, :employee,
                         :session_id, :work_item_id, :instance_id, :version_id,
                         :digest, :assignment_id, :digest, :digest, :digest, :digest,
                         :digest, :digest, :digest, :digest,
-                        'p', 'r', 'v', 'RUNNING', '["read"]'::jsonb, 1, :deadline)
+                        'p', 'r', 'v', 'RUNNING', 1, '["read"]'::jsonb, 1, :deadline)
             """), {"tenant": tenant, "run_id": run_id, "digest": digest, "human": human, "employee": employee, "session_id": uuid.uuid5(tenant, "session"), "work_item_id": uuid.uuid5(tenant, "work-item"), "instance_id": uuid.uuid5(tenant, "instance"), "version_id": uuid.uuid5(tenant, "version"), "assignment_id": uuid.uuid5(tenant, "assignment"), "deadline": now + timedelta(minutes=5)})
+            con.execute(sa.text("""
+                INSERT INTO execution_leases
+                  (tenant_id, id, natural_key, idempotency_operation, idempotency_key, fact_digest,
+                   created_by, updated_by, run_id, host_session_id, epoch, issued_at, expires_at)
+                VALUES (:tenant, :lease_id, 'reader-lease', 'TEST', 'reader-lease', :digest,
+                        :human, :human, :run_id, :host_session, 1, :issued_at, :expires_at)
+            """), {"tenant": tenant, "lease_id": uuid.uuid5(tenant, "lease"), "digest": digest,
+                   "human": human, "run_id": run_id, "host_session": uuid.uuid5(tenant, "host"),
+                   "issued_at": now, "expires_at": now + timedelta(minutes=5)})
             artifact_id = uuid.uuid5(tenant, "artifact")
             con.execute(sa.text("""
                 INSERT INTO artifacts
@@ -256,7 +265,7 @@ def _seed_reader_binding(database: Engine) -> tuple[str, str, str]:
                    authenticated_context_digest, policy_digest, command_digest, idempotency_key)
                 VALUES (:tenant, :artifact_id, :digest, 'PRIMARY', :digest, :digest, 7,
                         'application/json', '1', 'policy', :locator, 'g1', 'e1', :retention, false,
-                        :human, :employee, :run_id, :lease_id, 0, :host_session,
+                        :human, :employee, :run_id, :lease_id, 1, :host_session,
                         :digest, :digest, :digest, :idempotency)
             """), {"tenant": tenant, "artifact_id": artifact_id, "digest": digest, "locator": f"reader/{tenant}/one", "retention": now + timedelta(minutes=5), "human": human, "employee": employee, "run_id": run_id, "lease_id": uuid.uuid5(tenant, "lease"), "host_session": uuid.uuid5(tenant, "host"), "idempotency": f"binding-{tenant}"})
             event_digest = ("c" if tenant == tenant_a else "d") * 64
@@ -267,7 +276,7 @@ def _seed_reader_binding(database: Engine) -> tuple[str, str, str]:
                    lease_epoch, authenticated_context_digest, policy_digest, command_digest,
                    idempotency_key, digest)
                 VALUES (:tenant, :digest, 1, 0, 'SEALED', :retention, false, 'SEALED', :human,
-                        :employee, :run_id, :lease_id, 0, :digest, :digest, :digest, :idempotency, :event_digest)
+                        :employee, :run_id, :lease_id, 1, :digest, :digest, :digest, :idempotency, :event_digest)
             """), {"tenant": tenant, "digest": digest, "retention": now + timedelta(minutes=5), "human": human, "employee": employee, "run_id": run_id, "lease_id": uuid.uuid5(tenant, "lease"), "idempotency": f"event-{tenant}", "event_digest": event_digest})
             # The migration's deferred projection guard is covered by the
             # owner catalog tests; bypass it here only to isolate reader
@@ -348,9 +357,23 @@ def test_transition_retained_is_a_real_owner_cas_fact(database: Engine) -> None:
         )
         con.exec_driver_sql(f"GRANT metaplatform_artifact_content_writer TO {login}")
         row = con.execute(sa.text(
-            "SELECT human_subject_id, employee_subject_id, run_id, lease_id "
-            "FROM artifact_content_bindings WHERE tenant_id=:tenant AND artifact_digest=:digest"
+            "SELECT b.human_subject_id, b.employee_subject_id, b.run_id, b.lease_id, b.lease_epoch, "
+            "r.lease_epoch AS run_epoch, l.epoch AS lease_epoch_fact, l.expires_at "
+            "FROM artifact_content_bindings b "
+            "JOIN employee_runs r ON r.tenant_id=b.tenant_id AND r.id=b.run_id "
+            "JOIN execution_leases l ON l.tenant_id=b.tenant_id AND l.id=b.lease_id "
+            "WHERE b.tenant_id=:tenant AND b.artifact_digest=:digest"
         ), {"tenant": tenant, "digest": digest}).one()
+        assert row.lease_epoch == row.run_epoch == row.lease_epoch_fact == 1
+        assert row.expires_at > datetime.now(UTC)
+        # The reader cases intentionally mutate this shared disposable fixture;
+        # restore the sealed/version-1 projection before the owner transition.
+        con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
+        con.execute(sa.text(
+            "UPDATE artifact_content_lifecycle_state "
+            "SET version=1, read_state='SEALED', retention_until=:retention, legal_hold=false "
+            "WHERE tenant_id=:tenant AND binding_digest=:digest"
+        ), {"tenant": tenant, "digest": digest, "retention": datetime.now(UTC) + timedelta(minutes=10)})
     writer = sa.create_engine(database.url.set(username=login), pool_size=1, max_overflow=0)
     input_payload = {
         "tenant_id": tenant,
@@ -359,8 +382,10 @@ def test_transition_retained_is_a_real_owner_cas_fact(database: Engine) -> None:
         "employee_subject_id": str(row.employee_subject_id),
         "run_id": str(row.run_id),
         "lease_id": str(row.lease_id),
-        "lease_epoch": 0,
+        "lease_epoch": 1,
         "authenticated_context_digest": "f" * 64,
+        "policy_digest": "d" * 64,
+        "command_digest": "e" * 64,
         "retention_until": "2099-01-01T00:00:00+00:00",
         "legal_hold": False,
     }
@@ -369,11 +394,43 @@ def test_transition_retained_is_a_real_owner_cas_fact(database: Engine) -> None:
             con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
             con.exec_driver_sql(f"SET LOCAL app.principal_id = '{row.human_subject_id}'")
             con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_content_writer")
+            with pytest.raises(sa.exc.DBAPIError, match="authenticated lifecycle context required"):
+                con.execute(sa.text(
+                    "SELECT public.runtime_transition_artifact_content(:selector, 1, 'RETAINED', CAST(:input AS jsonb), :command)"
+                ), {"selector": digest, "input": json.dumps(input_payload), "command": "e" * 64}).scalar_one()
+        with writer.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
+            con.exec_driver_sql(f"SET LOCAL app.principal_id = '{row.human_subject_id}'")
+            con.exec_driver_sql(f"SET LOCAL app.correlation_id = '{uuid.uuid4()}'")
+            con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_content_writer")
             result = con.execute(sa.text(
                 "SELECT public.runtime_transition_artifact_content(:selector, 1, 'RETAINED', CAST(:input AS jsonb), :command)"
             ), {"selector": digest, "input": json.dumps(input_payload), "command": "e" * 64}).scalar_one()
             assert result["state"] == "RETAINED"
             assert result["version"] == 2
+        with writer.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
+            con.exec_driver_sql(f"SET LOCAL app.principal_id = '{row.human_subject_id}'")
+            con.exec_driver_sql(f"SET LOCAL app.correlation_id = '{uuid.uuid4()}'")
+            con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_content_writer")
+            retry = con.execute(sa.text(
+                "SELECT public.runtime_transition_artifact_content(:selector, 1, 'RETAINED', CAST(:input AS jsonb), :command)"
+            ), {"selector": digest, "input": json.dumps(input_payload), "command": "e" * 64}).scalar_one()
+            assert retry == result
+        with writer.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
+            con.exec_driver_sql(f"SET LOCAL app.principal_id = '{row.human_subject_id}'")
+            con.exec_driver_sql(f"SET LOCAL app.correlation_id = '{uuid.uuid4()}'")
+            con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_content_writer")
+            with pytest.raises(sa.exc.DBAPIError, match="fenced lifecycle command required"):
+                con.execute(sa.text(
+                    "SELECT public.runtime_transition_artifact_content(:selector, 2, 'WITHDRAWN', CAST(:input AS jsonb), :command)"
+                ), {"selector": digest, "input": json.dumps(input_payload), "command": "e" * 64}).scalar_one()
+        with database.connect() as con:
+            assert con.execute(sa.text(
+                "SELECT count(*) FROM artifact_content_lifecycle_events "
+                "WHERE tenant_id=:tenant AND binding_digest=:digest AND event_type='RETAINED'"
+            ), {"tenant": tenant, "digest": digest}).scalar_one() == 1
     finally:
         writer.dispose()
 

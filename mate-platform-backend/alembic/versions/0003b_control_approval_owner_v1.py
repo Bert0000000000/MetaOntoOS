@@ -578,13 +578,160 @@ def _create_guards_and_functions() -> None:
         ALTER FUNCTION public.runtime_seal_policy_content(uuid,jsonb) OWNER TO metaplatform_artifact_content_owner;
         CREATE FUNCTION public.runtime_transition_artifact_content(selector text, expected_state_version bigint, event_type text, input jsonb, command_digest text) RETURNS jsonb
         LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public SET row_security=on AS $$
+        DECLARE v_tenant_id uuid;
+        DECLARE v_current_version bigint;
+        DECLARE v_current_event_digest text;
+        DECLARE v_current_state text;
+        DECLARE v_current_retention timestamptz;
+        DECLARE v_current_hold boolean;
+        DECLARE v_binding_human uuid;
+        DECLARE v_binding_employee uuid;
+        DECLARE v_binding_run uuid;
+        DECLARE v_binding_lease uuid;
+        DECLARE v_binding_epoch bigint;
+        DECLARE v_requested_retention timestamptz;
+        DECLARE v_requested_hold boolean;
+        DECLARE v_requested_idempotency text;
+        DECLARE v_requested_human uuid;
+        DECLARE v_requested_employee uuid;
+        DECLARE v_requested_run uuid;
+        DECLARE v_requested_lease uuid;
+        DECLARE v_requested_epoch bigint;
+        DECLARE v_requested_context_digest text;
+        DECLARE v_requested_policy_digest text;
+        DECLARE v_event_digest text;
+        DECLARE v_event_payload jsonb;
+        DECLARE v_event_occurred_at timestamptz;
+        DECLARE v_existing_version bigint;
+        DECLARE v_existing_digest text;
+        DECLARE v_existing_command_digest text;
+        DECLARE v_existing_event_type text;
         BEGIN
-          IF NOT pg_has_role(session_user, 'metaplatform_artifact_content_writer', 'member') OR selector='' OR expected_state_version < 0
-             OR event_type NOT IN ('RETAINED','RETENTION_EXTENDED','HOLD_PLACED','HOLD_RELEASED','WITHDRAWN','PURGED')
-             OR jsonb_typeof(input) IS DISTINCT FROM 'object' OR command_digest !~ '^[a-f0-9]{64}$' THEN
+          IF NOT pg_has_role(session_user, 'metaplatform_artifact_content_writer', 'member')
+             OR selector !~ '^[a-f0-9]{64}$' OR expected_state_version < 0
+             OR event_type <> 'RETAINED' OR jsonb_typeof(input) IS DISTINCT FROM 'object'
+             OR command_digest !~ '^[a-f0-9]{64}$'
+             OR NOT (input ? 'tenant_id' AND input ? 'idempotency_key'
+                     AND input ? 'human_subject_id' AND input ? 'employee_subject_id'
+                     AND input ? 'run_id' AND input ? 'lease_id' AND input ? 'lease_epoch'
+                     AND input ? 'authenticated_context_digest' AND input ? 'policy_digest'
+                     AND input ? 'command_digest' AND input ? 'retention_until'
+                     AND input ? 'legal_hold') THEN
             RAISE EXCEPTION 'fenced lifecycle command required';
           END IF;
-          RAISE EXCEPTION 'CONTENT_LIFECYCLE_PROVIDER_NOT_WIRED';
+          v_tenant_id := NULLIF(current_setting('app.tenant_id', true), '')::uuid;
+          IF v_tenant_id IS NULL OR input->>'tenant_id' <> v_tenant_id::text
+             OR NOT public.runtime_context_authorized()
+             OR input->>'command_digest' <> command_digest
+             OR input->>'idempotency_key' = '' OR length(input->>'idempotency_key') > 512
+             OR input->>'authenticated_context_digest' !~ '^[a-f0-9]{64}$'
+             OR input->>'policy_digest' !~ '^[a-f0-9]{64}$'
+             OR jsonb_typeof(input->'legal_hold') IS DISTINCT FROM 'boolean'
+             OR input->>'retention_until' IS NULL THEN
+            RAISE EXCEPTION 'authenticated lifecycle context required';
+          END IF;
+          v_requested_human := (input->>'human_subject_id')::uuid;
+          v_requested_employee := (input->>'employee_subject_id')::uuid;
+          v_requested_run := (input->>'run_id')::uuid;
+          v_requested_lease := (input->>'lease_id')::uuid;
+          v_requested_epoch := (input->>'lease_epoch')::bigint;
+          v_requested_context_digest := input->>'authenticated_context_digest';
+          v_requested_policy_digest := input->>'policy_digest';
+          v_requested_idempotency := input->>'idempotency_key';
+          v_requested_retention := (input->>'retention_until')::timestamptz;
+          v_requested_hold := (input->>'legal_hold')::boolean;
+          IF v_requested_retention <= clock_timestamp() OR v_requested_epoch <= 0
+             OR NULLIF(current_setting('app.principal_id', true), '')::uuid IS DISTINCT FROM v_requested_human
+             OR NOT EXISTS (
+                 SELECT 1 FROM public.platform_subjects s
+                  WHERE s.tenant_id=v_tenant_id AND s.subject_id=v_requested_human
+                    AND s.subject_type='human' AND s.is_enabled
+             ) OR NOT EXISTS (
+                 SELECT 1 FROM public.platform_subjects s
+                  WHERE s.tenant_id=v_tenant_id AND s.subject_id=v_requested_employee
+                    AND s.subject_type='employee' AND s.is_enabled
+             ) THEN
+            RAISE EXCEPTION 'current dual subject context required';
+          END IF;
+          SELECT s.version, s.event_digest, s.read_state, s.retention_until, s.legal_hold,
+                 b.human_subject_id, b.employee_subject_id, b.run_id, b.lease_id, b.lease_epoch
+            INTO v_current_version, v_current_event_digest, v_current_state, v_current_retention, v_current_hold,
+                 v_binding_human, v_binding_employee, v_binding_run, v_binding_lease, v_binding_epoch
+            FROM public.artifact_content_lifecycle_state s
+            JOIN public.artifact_content_bindings b
+              ON b.tenant_id=s.tenant_id AND b.artifact_digest=s.binding_digest
+           WHERE s.tenant_id=v_tenant_id AND s.binding_digest=selector
+           FOR UPDATE OF s;
+          IF NOT FOUND THEN RAISE EXCEPTION 'ARTIFACT_NOT_AVAILABLE'; END IF;
+          IF v_binding_human IS DISTINCT FROM v_requested_human OR v_binding_employee IS DISTINCT FROM v_requested_employee
+             OR v_binding_run IS DISTINCT FROM v_requested_run OR v_binding_lease IS DISTINCT FROM v_requested_lease
+             OR v_binding_epoch IS DISTINCT FROM v_requested_epoch THEN
+            RAISE EXCEPTION 'lifecycle binding context mismatch';
+          END IF;
+          IF NOT EXISTS (
+              SELECT 1 FROM public.employee_runs r
+               WHERE r.tenant_id=v_tenant_id AND r.id=v_requested_run
+                 AND r.human_subject_id=v_requested_human AND r.employee_subject_id=v_requested_employee
+                 AND r.lease_epoch=v_requested_epoch
+          ) OR NOT EXISTS (
+              SELECT 1 FROM public.execution_leases l
+               WHERE l.tenant_id=v_tenant_id AND l.id=v_requested_lease AND l.run_id=v_requested_run
+                 AND l.epoch=v_requested_epoch AND l.revoked_at IS NULL AND l.expires_at > clock_timestamp()
+          ) THEN
+            RAISE EXCEPTION 'current Run Lease epoch required';
+          END IF;
+          SELECT e.version, e.digest, e.command_digest, e.event_type
+            INTO v_existing_version, v_existing_digest, v_existing_command_digest, v_existing_event_type
+           FROM public.artifact_content_lifecycle_events e
+           WHERE e.tenant_id=v_tenant_id AND e.binding_digest=selector
+             AND e.idempotency_key=v_requested_idempotency
+           ;
+          IF FOUND THEN
+            IF v_existing_command_digest IS DISTINCT FROM command_digest OR v_existing_event_type IS DISTINCT FROM 'RETAINED' THEN
+              RAISE EXCEPTION 'IDEMPOTENCY_CONFLICT';
+            END IF;
+            IF v_existing_version = v_current_version AND v_current_state='RETAINED' THEN
+              RETURN jsonb_build_object('state', v_current_state, 'version', v_current_version, 'digest', v_current_event_digest);
+            END IF;
+            RAISE EXCEPTION 'IDEMPOTENCY_CONFLICT';
+          END IF;
+          IF v_current_state <> 'SEALED' OR v_current_version <> expected_state_version
+             OR v_current_retention <= clock_timestamp()
+             OR v_requested_retention < v_current_retention OR v_requested_hold IS DISTINCT FROM v_current_hold THEN
+            RAISE EXCEPTION 'lifecycle CAS or retention constraint failed';
+          END IF;
+          v_event_occurred_at := clock_timestamp();
+          v_event_payload := jsonb_build_object(
+            'tenant_id', v_tenant_id::text, 'binding_digest', selector,
+            'version', v_current_version + 1, 'previous_version', v_current_version,
+            'event_type', 'RETAINED', 'retention_until', v_requested_retention,
+            'legal_hold', v_requested_hold, 'read_state', 'RETAINED',
+            'occurred_at', v_event_occurred_at, 'human_subject_id', v_requested_human,
+            'employee_subject_id', v_requested_employee, 'run_id', v_requested_run,
+            'lease_id', v_requested_lease, 'lease_epoch', v_requested_epoch,
+            'authenticated_context_digest', v_requested_context_digest,
+            'policy_digest', v_requested_policy_digest, 'approval_digest', input->'approval_digest',
+            'command_digest', command_digest, 'idempotency_key', v_requested_idempotency
+          );
+          v_event_digest := public.runtime_control_seam_digest_v1('artifact-content-lifecycle', '1.0', v_event_payload);
+          INSERT INTO public.artifact_content_lifecycle_events
+            (tenant_id, binding_digest, version, previous_version, event_type, retention_until,
+             legal_hold, read_state, occurred_at, human_subject_id, employee_subject_id, run_id,
+             lease_id, lease_epoch, authenticated_context_digest, policy_digest, approval_digest,
+             command_digest, idempotency_key, digest)
+          VALUES
+            (v_tenant_id, selector, v_current_version + 1, v_current_version, 'RETAINED', v_requested_retention,
+             v_requested_hold, 'RETAINED', v_event_occurred_at, v_requested_human, v_requested_employee, v_requested_run,
+             v_requested_lease, v_requested_epoch, v_requested_context_digest, v_requested_policy_digest,
+             NULLIF(input->>'approval_digest',''), command_digest, v_requested_idempotency, v_event_digest);
+          UPDATE public.artifact_content_lifecycle_state
+             SET version=v_current_version + 1, event_digest=v_event_digest,
+                 read_state='RETAINED', retention_until=v_requested_retention, legal_hold=v_requested_hold
+           WHERE artifact_content_lifecycle_state.tenant_id=v_tenant_id
+             AND artifact_content_lifecycle_state.binding_digest=selector
+             AND artifact_content_lifecycle_state.version=expected_state_version;
+          IF NOT FOUND THEN RAISE EXCEPTION 'lifecycle CAS or retention constraint failed'; END IF;
+          RETURN jsonb_build_object('state', 'RETAINED', 'version', v_current_version + 1, 'digest', v_event_digest);
         END $$;
         ALTER FUNCTION public.runtime_transition_artifact_content(text,bigint,text,jsonb,text) OWNER TO metaplatform_artifact_content_owner;
         CREATE FUNCTION public.runtime_get_artifact_content_binding(selector text, purpose text) RETURNS jsonb
@@ -872,7 +1019,12 @@ def _install_triggers_and_acl() -> None:
         REVOKE ALL ON TABLE public.artifact_content_bindings, public.artifact_content_lifecycle_events, public.artifact_content_lifecycle_state, public.artifact_content_storage_jobs, public.policy_test_attestation_links, public.maintenance_rollback_attestations FROM PUBLIC, {APP_ROLE}, metaplatform_policy_attestor, {DEPLOYMENT_EXECUTOR};
         GRANT SELECT, INSERT ON TABLE public.artifact_content_bindings TO {CONTENT_OWNER};
         GRANT SELECT, INSERT, UPDATE ON TABLE public.artifact_content_lifecycle_state, public.artifact_content_storage_jobs TO {CONTENT_OWNER};
-        GRANT SELECT ON TABLE public.artifact_content_lifecycle_events, public.artifact_content_lifecycle_state TO {CONTENT_OWNER};
+        GRANT SELECT, INSERT ON TABLE public.artifact_content_lifecycle_events TO {CONTENT_OWNER};
+        GRANT SELECT ON TABLE public.artifact_content_lifecycle_state TO {CONTENT_OWNER};
+        GRANT SELECT ON TABLE public.platform_subjects, public.employee_runs, public.execution_leases TO {CONTENT_OWNER};
+        GRANT EXECUTE ON FUNCTION public.runtime_current_tenant(), public.runtime_current_principal(), public.runtime_current_correlation(), public.runtime_context_authorized() TO {CONTENT_OWNER};
+        GRANT EXECUTE ON FUNCTION public.runtime_control_seam_digest_v1(text,text,jsonb) TO {CONTENT_OWNER};
+        GRANT EXECUTE ON FUNCTION public.runtime_control_seam_json_v1(jsonb) TO {CONTENT_OWNER};
         GRANT SELECT ON TABLE public.artifact_content_bindings, public.artifact_content_lifecycle_events, public.artifact_content_lifecycle_state TO {POLICY_READER};
         GRANT SELECT, INSERT ON TABLE public.policy_evaluation_evidence, public.approval_requests, public.approval_votes, public.approval_revocations, public.policy_test_attestation_links TO {APPROVAL_OWNER};
         REVOKE ALL ON FUNCTION public.runtime_stage_policy_content(jsonb), public.runtime_seal_policy_content(uuid,jsonb), public.runtime_transition_artifact_content(text,bigint,text,jsonb,text), public.runtime_get_artifact_content_binding(text,text), public.runtime_request_artifact_storage_job(text,text,text), public.runtime_claim_artifact_storage_job(uuid,bigint), public.runtime_complete_artifact_storage_job(uuid,bigint,jsonb), public.runtime_issue_policy_evidence(jsonb), public.runtime_link_policy_test_attestation(text,text), public.runtime_lock_policy_artifact_context(jsonb), public.runtime_lock_artifact_content_context(jsonb), public.runtime_current_maintenance_acl_digest(), public.runtime_record_maintenance_rollback_attestation(jsonb,text,text,text,text,text,timestamptz) FROM PUBLIC;
