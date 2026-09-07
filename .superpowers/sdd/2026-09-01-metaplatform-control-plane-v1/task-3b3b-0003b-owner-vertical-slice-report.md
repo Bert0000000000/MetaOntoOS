@@ -18,7 +18,7 @@ the pinned local PostgreSQL 16 image on a loopback dynamic port. The owner
 catalog suite plus the bounded stage→claim slice ran as:
 
 ```text
-70 passed, 0 errors, 0 skips
+71 passed, 0 errors, 0 skips
 ```
 
 The stage path writes and replays a real storage-job row and the worker claim
@@ -31,27 +31,32 @@ claimed rather than becoming a fake VERIFIED result.
 
 `e421416` adds the rollback RED for missing signed maintenance quiescence,
 storage inventory and release-manifest proof. The migration now fails closed
-before destructive teardown until a deployment-owned verifier is wired.
+before destructive teardown until a deployment-owned attestation is verified;
+the bounded verifier/projection path is now wired for disposable evidence.
 Current disposable rollback results are:
 
 ```text
-5 passed, 1 skipped
+6 passed, 0 skipped
 ```
 
 The empty no-attestation case and forged GUC/environment attempts pass their
-refusal assertions. The down/replay success case is explicitly skipped as
-`NOT_EXERCISED`; no GUC, environment variable, empty catalog, or direct JSON
-row is accepted as a signed fence.
-The deployment-owned verifier and its binding to storage inventory, backup
-reconciliation, retained ACL digest, current head, expiry and nonce remain a
-real blocker.
+refusal assertions. The verifier-backed empty down/replay path now passes with
+the deployment login revoked before teardown; no GUC, environment variable,
+empty catalog, or direct JSON row is accepted as a signed fence. The disposable
+verifier binds the canonical payload, current head, retained ACL digest
+(including column-level INSERT ACL), expiry and nonce through an immutable
+projection; mismatched payload digests are rejected and the fence-owner
+assertion is exercised through the restricted deployment session.
+Production Cosign/SLSA trust-root wiring, real SeaweedFS/backup inventory and
+the remaining producer/effect/Receipt boundaries remain open; the disposable
+signer is not production or GA evidence.
 
 SeaweedFS upload/read-back/ETag and recovery, seal→binding→lifecycle event/state,
 Run/Lease/host/dual-subject authorization, independent policy producer and
 Evidence/Approval issuance, CP database effect/Receipt, populated fact refusal,
-signed empty rollback, two-topology E2E and GA evidence remain unimplemented or
+two-topology E2E and GA evidence remain unimplemented or
 `NOT_EXERCISED`. Independent review of `e96afaf` found no critical,
-implementation or documentation issue in the new fail-closed boundary
-(`C=0/I=0/M=0` for the commit); the overall slice remains Not accepted with
-one integration blocker until the deployment verifier and provider boundaries
-are closed.
+implementation or documentation issue in the earlier fail-closed boundary
+(`C=0/I=0/M=0` for that commit). The new verifier/projection evidence remains
+bounded disposable work; production trust-root, provider and effect/Receipt
+boundaries are still open, so the slice remains Not accepted.

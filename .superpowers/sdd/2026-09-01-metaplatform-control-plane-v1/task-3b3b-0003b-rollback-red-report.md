@@ -39,24 +39,28 @@ this active-consumer fence case.
 pwsh -NoProfile -File .superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/run-0003b-live-red.ps1 -Test rollback
 ```
 
-Latest disposable run: **5 passed, 0 failed, 0 errors, 1 skipped**.
+Latest disposable run: **6 passed, 0 failed, 0 errors, 0 skipped**.
 
 The source/head prerequisite, populated refusal, missing-attestation refusal,
-and forged GUC/environment attempts passed against the current migration. The
-empty down/replay case is explicitly `NOT_EXERCISED` because no deployment-
-owned verifier is wired:
+forged GUC/environment attempts, and verifier-backed empty down/replay passed
+against the current migration:
 
-- `alembic downgrade` now refuses before dropping any object unless a future
-  deployment-owned verifier is connected. The migration deliberately does not
-  accept a GUC, Alembic x-argument, environment variable, empty catalog, or
-  direct JSON row as signed maintenance proof.
-- Down/replay success remains `NOT_EXERCISED` until that verifier binds current
-  database identity, head, storage inventory, backup reconciliation, retained
-  ACL digest, expiry and nonce. No rollback success is claimed.
+- `alembic downgrade` refuses before dropping any object without a verified
+  projection. The migration deliberately does not accept a GUC, Alembic
+  x-argument, environment variable, empty catalog, or direct JSON row as
+  signed maintenance proof.
+- The disposable verifier signs a canonical payload, binds database identity,
+  current head, retained ACL digest (including table and column-level INSERT
+  ACL), expiry and nonce, writes through the restricted database-executor role,
+  rejects a mismatched payload digest, and then loses its login before
+  down/replay. The fence-owner SECURITY DEFINER assertion is also exercised
+  through that restricted session. All 31 CP INSERT denials remain unchanged.
+- The disposable storage/backup digests are test fixtures. Production Cosign/
+  SLSA trust-root wiring, live SeaweedFS inventory, backup reconciliation and
+  dual-topology evidence remain `NOT_EXERCISED`; this is not a GA/PI close.
 
-The fail-closed refusal is a migration safety correction, not a successful
-rollback. The verifier-backed down/replay path remains outside this test
-packet until its deployment authority and signed evidence contract are wired.
+The verifier-backed path is bounded disposable evidence, not a production
+release or GA acceptance record.
 
 Ruff passes for the migration and Python test. The runner leaves only its exact temporary
 test output under the system temp directory and removes the task-created

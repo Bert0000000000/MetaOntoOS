@@ -187,6 +187,31 @@ def test_migration_records_expected_head(database: Engine) -> None:
         assert con.exec_driver_sql("SELECT version_num FROM alembic_version").scalars().all() == [TARGET]
 
 
+def test_maintenance_rollback_attestation_is_deployment_owned(database: Engine) -> None:
+    with database.connect() as con:
+        assert con.exec_driver_sql(
+            "SELECT to_regclass('public.maintenance_rollback_attestations') IS NOT NULL"
+        ).scalar_one()
+        assert con.exec_driver_sql(
+            "SELECT to_regprocedure('public.runtime_record_maintenance_rollback_attestation(jsonb,text,text,text,text,text,timestamptz)') IS NOT NULL"
+        ).scalar_one()
+        assert con.exec_driver_sql(
+            "SELECT to_regprocedure('public.runtime_assert_maintenance_rollback_attestation()') IS NOT NULL"
+        ).scalar_one()
+        assert not con.execute(
+            sa.text(
+                "SELECT has_table_privilege(:role, 'public.maintenance_rollback_attestations', 'INSERT')"
+            ),
+            {"role": CP_ROLE},
+        ).scalar_one()
+        assert not con.execute(
+            sa.text(
+                "SELECT has_function_privilege(:role, 'public.runtime_record_maintenance_rollback_attestation(jsonb,text,text,text,text,text,timestamptz)', 'EXECUTE')"
+            ),
+            {"role": CP_ROLE},
+        ).scalar_one()
+
+
 @pytest.mark.parametrize("table", TABLES)
 def test_owner_tables_have_force_rls_and_an_installed_policy(database: Engine, table: str) -> None:
     with database.connect() as con:

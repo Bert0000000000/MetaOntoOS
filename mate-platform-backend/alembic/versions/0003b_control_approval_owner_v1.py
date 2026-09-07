@@ -27,6 +27,7 @@ STORAGE_WORKER = "metaplatform_artifact_storage_worker"
 POLICY_READER = "metaplatform_artifact_policy_reader"
 APPROVAL_OWNER = "metaplatform_control_approval_owner"
 FENCE_OWNER = "metaplatform_control_fence_owner"
+DEPLOYMENT_EXECUTOR = "metaplatform_control_database_executor"
 
 CP_RESOURCE_TABLES = (
     "user_profiles", "user_preferences", "preference_candidates", "user_consents",
@@ -407,6 +408,56 @@ def _create_link_table() -> None:
     )
 
 
+def _create_maintenance_attestation_table() -> None:
+    """Store only the externally verified, immutable rollback projection."""
+    _sql(
+        f"""
+        CREATE TABLE public.maintenance_rollback_attestations (
+          attestation_id uuid NOT NULL DEFAULT gen_random_uuid(),
+          schema_version text NOT NULL DEFAULT '1.0',
+          kind text NOT NULL DEFAULT 'MAINTENANCE_ROLLBACK_ATTESTATION',
+          payload jsonb NOT NULL,
+          payload_digest text NOT NULL CHECK (payload_digest ~ '^[a-f0-9]{{64}}$'),
+          signature_digest text NOT NULL CHECK (signature_digest ~ '^[a-f0-9]{{64}}$'),
+          signing_key_id text NOT NULL,
+          issuer_id text NOT NULL,
+          source_revision text NOT NULL,
+          target_revision text NOT NULL,
+          database_identity text NOT NULL,
+          topology text NOT NULL,
+          environment text NOT NULL,
+          manifest_digest text NOT NULL CHECK (manifest_digest ~ '^[a-f0-9]{{64}}$'),
+          migration_receipt_digest text NOT NULL CHECK (migration_receipt_digest ~ '^[a-f0-9]{{64}}$'),
+          quiescence_digest text NOT NULL CHECK (quiescence_digest ~ '^[a-f0-9]{{64}}$'),
+          storage_inventory_digest text NOT NULL CHECK (storage_inventory_digest ~ '^[a-f0-9]{{64}}$'),
+          backup_reconciliation_digest text NOT NULL CHECK (backup_reconciliation_digest ~ '^[a-f0-9]{{64}}$'),
+          retained_acl_digest text NOT NULL CHECK (retained_acl_digest ~ '^[a-f0-9]{{64}}$'),
+          nonce text NOT NULL,
+          issued_at timestamptz NOT NULL,
+          expires_at timestamptz NOT NULL,
+          verified_by text NOT NULL,
+          verified_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
+          PRIMARY KEY (attestation_id),
+          UNIQUE (payload_digest),
+          UNIQUE (database_identity, nonce),
+          CHECK (schema_version='1.0' AND kind='MAINTENANCE_ROLLBACK_ATTESTATION'),
+          CHECK (source_revision='0003b_control_approval_owner_v1'),
+          CHECK (target_revision='0003a_control_seam_canonical_v1'),
+          CHECK (database_identity <> '' AND topology <> '' AND environment <> ''),
+          CHECK (issuer_id <> '' AND signing_key_id <> '' AND nonce <> ''),
+          CHECK (expires_at > issued_at AND verified_at >= issued_at AND verified_at <= expires_at)
+        );
+        ALTER TABLE public.maintenance_rollback_attestations OWNER TO {FENCE_OWNER};
+        ALTER TABLE public.maintenance_rollback_attestations ENABLE ROW LEVEL SECURITY;
+        ALTER TABLE public.maintenance_rollback_attestations FORCE ROW LEVEL SECURITY;
+        CREATE POLICY maintenance_rollback_attestations_fence_only
+          ON public.maintenance_rollback_attestations
+          USING (current_user = 'metaplatform_control_fence_owner')
+          WITH CHECK (current_user = 'metaplatform_control_fence_owner');
+        """
+    )
+
+
 def _create_guards_and_functions() -> None:
     # Immutable table guards and the deferred projection guard are actual
     # database constraints.  They do not manufacture Evidence, Approval or a
@@ -416,7 +467,7 @@ def _create_guards_and_functions() -> None:
         CREATE FUNCTION public.runtime_guard_artifact_content() RETURNS trigger
         LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public SET row_security=on AS $$
         BEGIN
-          IF TG_OP IN ('UPDATE','DELETE') AND TG_TABLE_NAME IN ('artifact_content_bindings','artifact_content_lifecycle_events','policy_test_attestation_links') THEN
+          IF TG_OP IN ('UPDATE','DELETE') AND TG_TABLE_NAME IN ('artifact_content_bindings','artifact_content_lifecycle_events','policy_test_attestation_links','maintenance_rollback_attestations') THEN
             RAISE EXCEPTION 'immutable owner content fact';
           END IF;
           IF TG_TABLE_NAME='artifacts' AND TG_OP='INSERT' AND NEW.artifact_type IN
@@ -605,6 +656,196 @@ def _create_guards_and_functions() -> None:
         ALTER FUNCTION public.runtime_link_policy_test_attestation(text,text) OWNER TO metaplatform_control_approval_owner;
         """
     )
+    _sql(
+        f"""
+        CREATE FUNCTION public.runtime_current_maintenance_acl_digest() RETURNS text
+        LANGUAGE sql STABLE SECURITY DEFINER
+        SET search_path = pg_catalog, public AS $$
+          WITH names(table_name) AS (VALUES
+            ('user_profiles'::text), ('user_preferences'), ('preference_candidates'), ('user_consents'),
+            ('projection_revocations'), ('saved_views'), ('my_work_view_state'), ('identity_links'),
+            ('organization_units'), ('positions_groups'), ('dynamic_roles'), ('permission_definitions'),
+            ('permission_packages'), ('relationship_tuples'), ('policy_versions'), ('role_assignments'),
+            ('sod_rules'), ('delegation_grants'), ('service_principals'), ('access_review_campaigns'),
+            ('tenant_domains'), ('config_schemas'), ('tenant_configs'), ('config_releases'), ('feature_flags'),
+            ('quotas'), ('dictionaries'), ('notification_channels'), ('notification_templates'),
+            ('themes_locales'), ('retention_policies')
+          ), facts AS (
+            SELECT names.table_name,
+                   has_table_privilege('{APP_ROLE}', 'public.' || names.table_name, 'INSERT') AS effective_insert,
+                   COALESCE(cls.relacl::text, '') AS direct_acl,
+                   COALESCE((
+                     SELECT string_agg(
+                       att.attname || '|' || has_column_privilege(
+                         '{APP_ROLE}', 'public.' || names.table_name, att.attname, 'INSERT'
+                       )::text || '|' || COALESCE(att.attacl::text, ''),
+                       E'\\n' ORDER BY att.attnum
+                     )
+                       FROM pg_attribute att
+                      WHERE att.attrelid=cls.oid AND att.attnum > 0 AND NOT att.attisdropped
+                   ), '') AS column_acl
+              FROM names
+              JOIN pg_class cls ON cls.relname=names.table_name
+              JOIN pg_namespace nsp ON nsp.oid=cls.relnamespace AND nsp.nspname='public'
+          )
+          SELECT encode(digest(COALESCE(string_agg(
+            table_name || '|' || effective_insert::text || '|' || direct_acl || '|' || column_acl,
+            E'\\n' ORDER BY table_name), ''), 'sha256'), 'hex')
+            FROM facts;
+        $$;
+        ALTER FUNCTION public.runtime_current_maintenance_acl_digest() OWNER TO {FENCE_OWNER};
+        REVOKE ALL ON FUNCTION public.runtime_current_maintenance_acl_digest() FROM PUBLIC;
+
+        CREATE FUNCTION public.runtime_record_maintenance_rollback_attestation(
+            requested_payload jsonb,
+            requested_payload_canonical text,
+            requested_payload_digest text,
+            requested_signature_digest text,
+            requested_signing_key_id text,
+            requested_issuer_id text,
+            requested_verified_at timestamptz
+        ) RETURNS uuid
+        LANGUAGE plpgsql SECURITY DEFINER
+        SET search_path = pg_catalog, public SET row_security=on AS $$
+        DECLARE
+          expected_keys text[] := ARRAY[
+            'schema_version','kind','source_revision','target_revision','database_identity',
+            'topology','environment','manifest_digest','migration_receipt_digest','quiescence_digest',
+            'storage_inventory_digest','backup_reconciliation_digest','retained_acl_digest','issuer_id',
+            'signing_key_id','nonce','issued_at','expires_at'
+          ];
+          payload_digest text;
+          current_head text;
+          existing_id uuid;
+          existing_digest text;
+        BEGIN
+          IF current_user <> '{FENCE_OWNER}'
+             OR NOT EXISTS (
+               SELECT 1 FROM pg_roles r
+                WHERE r.rolname=session_user AND r.rolcanlogin
+                  AND NOT r.rolsuper AND NOT r.rolbypassrls
+             )
+             OR NOT pg_has_role(session_user, '{DEPLOYMENT_EXECUTOR}', 'member')
+             OR EXISTS (
+               SELECT 1
+                 FROM pg_auth_members m
+                 JOIN pg_roles member ON member.oid=m.member
+                 JOIN pg_roles granted ON granted.oid=m.roleid
+                WHERE member.rolname=session_user
+                  AND granted.rolname IN ('{CONTENT_OWNER}','{CONTENT_WRITER}','{STORAGE_WORKER}',
+                    '{POLICY_READER}','{APPROVAL_OWNER}','{FENCE_OWNER}')
+             ) THEN
+            RAISE EXCEPTION 'deployment verifier session denied';
+          END IF;
+          IF jsonb_typeof(requested_payload) IS DISTINCT FROM 'object'
+             OR requested_payload_canonical IS NULL
+             OR requested_payload_canonical::jsonb IS DISTINCT FROM requested_payload
+             OR (SELECT count(*) FROM jsonb_object_keys(requested_payload)) <> 18
+             OR NOT (requested_payload ?& expected_keys)
+             OR requested_payload_digest !~ '^[a-f0-9]{{64}}$'
+             OR requested_signature_digest !~ '^[a-f0-9]{{64}}$'
+             OR requested_signing_key_id <> requested_payload->>'signing_key_id'
+             OR requested_issuer_id <> requested_payload->>'issuer_id'
+             OR requested_payload->>'schema_version' <> '1.0'
+             OR requested_payload->>'kind' <> 'MAINTENANCE_ROLLBACK_ATTESTATION'
+             OR requested_payload->>'source_revision' <> '0003b_control_approval_owner_v1'
+             OR requested_payload->>'target_revision' <> '0003a_control_seam_canonical_v1'
+             OR requested_payload->>'database_identity' <> current_database()
+             OR requested_payload->>'manifest_digest' !~ '^[a-f0-9]{{64}}$'
+             OR requested_payload->>'migration_receipt_digest' !~ '^[a-f0-9]{{64}}$'
+             OR requested_payload->>'quiescence_digest' !~ '^[a-f0-9]{{64}}$'
+             OR requested_payload->>'storage_inventory_digest' !~ '^[a-f0-9]{{64}}$'
+             OR requested_payload->>'backup_reconciliation_digest' !~ '^[a-f0-9]{{64}}$'
+             OR requested_payload->>'retained_acl_digest' !~ '^[a-f0-9]{{64}}$'
+             OR requested_payload->>'issuer_id' = '' OR requested_payload->>'signing_key_id' = ''
+             OR requested_payload->>'nonce' = '' THEN
+            RAISE EXCEPTION 'deployment rollback attestation payload invalid';
+          END IF;
+          payload_digest := encode(digest(convert_to(requested_payload_canonical, 'utf8'), 'sha256'), 'hex');
+          IF payload_digest <> requested_payload_digest THEN
+            RAISE EXCEPTION 'deployment rollback payload digest mismatch';
+          END IF;
+          IF requested_payload->>'issued_at' IS NULL OR requested_payload->>'expires_at' IS NULL
+             OR (requested_payload->>'expires_at')::timestamptz <= (requested_payload->>'issued_at')::timestamptz
+             OR (requested_payload->>'issued_at')::timestamptz > clock_timestamp()
+             OR (requested_payload->>'expires_at')::timestamptz <= clock_timestamp()
+             OR requested_verified_at IS NULL
+             OR requested_verified_at < (requested_payload->>'issued_at')::timestamptz
+             OR requested_verified_at > (requested_payload->>'expires_at')::timestamptz THEN
+            RAISE EXCEPTION 'deployment rollback attestation deadline invalid';
+          END IF;
+          SELECT version_num INTO current_head FROM public.alembic_version;
+          IF current_head <> requested_payload->>'source_revision' THEN
+            RAISE EXCEPTION 'deployment rollback source head mismatch';
+          END IF;
+          IF requested_payload->>'retained_acl_digest' <> public.runtime_current_maintenance_acl_digest() THEN
+            RAISE EXCEPTION 'deployment rollback retained ACL digest mismatch';
+          END IF;
+          SELECT attestation_id, maintenance_rollback_attestations.payload_digest
+            INTO existing_id, existing_digest
+            FROM public.maintenance_rollback_attestations
+           WHERE database_identity=requested_payload->>'database_identity'
+             AND nonce=requested_payload->>'nonce'
+           FOR UPDATE;
+          IF existing_id IS NOT NULL THEN
+            IF existing_digest <> payload_digest THEN RAISE EXCEPTION 'deployment rollback nonce reuse'; END IF;
+            RETURN existing_id;
+          END IF;
+          INSERT INTO public.maintenance_rollback_attestations
+            (payload, payload_digest, signature_digest, signing_key_id, issuer_id, source_revision, target_revision,
+             database_identity, topology, environment, manifest_digest, migration_receipt_digest, quiescence_digest,
+             storage_inventory_digest, backup_reconciliation_digest, retained_acl_digest, nonce, issued_at, expires_at,
+             verified_by, verified_at)
+          VALUES
+            (requested_payload, payload_digest, requested_signature_digest, requested_signing_key_id,
+             requested_issuer_id, requested_payload->>'source_revision', requested_payload->>'target_revision',
+             requested_payload->>'database_identity', requested_payload->>'topology', requested_payload->>'environment',
+             requested_payload->>'manifest_digest', requested_payload->>'migration_receipt_digest',
+             requested_payload->>'quiescence_digest', requested_payload->>'storage_inventory_digest',
+             requested_payload->>'backup_reconciliation_digest', requested_payload->>'retained_acl_digest',
+             requested_payload->>'nonce', (requested_payload->>'issued_at')::timestamptz,
+             (requested_payload->>'expires_at')::timestamptz, session_user, requested_verified_at)
+          RETURNING attestation_id INTO existing_id;
+          RETURN existing_id;
+        END $$;
+        ALTER FUNCTION public.runtime_record_maintenance_rollback_attestation(jsonb,text,text,text,text,text,timestamptz)
+          OWNER TO {FENCE_OWNER};
+        REVOKE ALL ON FUNCTION public.runtime_record_maintenance_rollback_attestation(jsonb,text,text,text,text,text,timestamptz) FROM PUBLIC;
+
+        CREATE FUNCTION public.runtime_assert_maintenance_rollback_attestation() RETURNS void
+        LANGUAGE plpgsql SECURITY DEFINER
+        SET search_path = pg_catalog, public SET row_security=on AS $$
+        DECLARE current_head text;
+        BEGIN
+          IF current_user <> '{FENCE_OWNER}'
+             OR NOT EXISTS (
+               SELECT 1 FROM pg_roles r
+                WHERE r.rolname=session_user AND r.rolcanlogin
+                  AND (r.rolsuper OR pg_has_role(session_user, '{DEPLOYMENT_EXECUTOR}', 'member'))
+             ) THEN
+            RAISE EXCEPTION 'deployment migration session denied';
+          END IF;
+          SELECT version_num INTO current_head FROM public.alembic_version;
+          IF NOT EXISTS (
+            SELECT 1 FROM public.maintenance_rollback_attestations a
+             WHERE a.schema_version='1.0'
+               AND a.kind='MAINTENANCE_ROLLBACK_ATTESTATION'
+               AND a.source_revision='0003b_control_approval_owner_v1'
+               AND a.target_revision='0003a_control_seam_canonical_v1'
+               AND a.database_identity=current_database()
+               AND a.expires_at > clock_timestamp()
+               AND a.retained_acl_digest=public.runtime_current_maintenance_acl_digest()
+               AND current_head=a.source_revision
+          ) THEN
+            RAISE EXCEPTION
+              '0003b rollback requires deployment-signed maintenance attestation, storage inventory, and release manifest verifier';
+          END IF;
+        END
+        $$;
+        ALTER FUNCTION public.runtime_assert_maintenance_rollback_attestation() OWNER TO {FENCE_OWNER};
+        REVOKE ALL ON FUNCTION public.runtime_assert_maintenance_rollback_attestation() FROM PUBLIC;
+        """
+    )
 
 
 def _install_triggers_and_acl() -> None:
@@ -618,17 +859,22 @@ def _install_triggers_and_acl() -> None:
           FOR EACH ROW EXECUTE FUNCTION public.runtime_guard_artifact_content();
         CREATE TRIGGER policy_test_attestation_link_immutable BEFORE UPDATE OR DELETE ON public.policy_test_attestation_links
           FOR EACH ROW EXECUTE FUNCTION public.runtime_guard_artifact_content();
-        REVOKE ALL ON TABLE public.artifact_content_bindings, public.artifact_content_lifecycle_events, public.artifact_content_lifecycle_state, public.artifact_content_storage_jobs, public.policy_test_attestation_links FROM PUBLIC, {APP_ROLE}, metaplatform_policy_attestor;
+        CREATE TRIGGER maintenance_rollback_attestation_immutable BEFORE UPDATE OR DELETE ON public.maintenance_rollback_attestations
+          FOR EACH ROW EXECUTE FUNCTION public.runtime_guard_artifact_content();
+        REVOKE ALL ON TABLE public.artifact_content_bindings, public.artifact_content_lifecycle_events, public.artifact_content_lifecycle_state, public.artifact_content_storage_jobs, public.policy_test_attestation_links, public.maintenance_rollback_attestations FROM PUBLIC, {APP_ROLE}, metaplatform_policy_attestor, {DEPLOYMENT_EXECUTOR};
         GRANT SELECT, INSERT ON TABLE public.artifact_content_bindings TO {CONTENT_OWNER};
         GRANT SELECT, INSERT, UPDATE ON TABLE public.artifact_content_lifecycle_state, public.artifact_content_storage_jobs TO {CONTENT_OWNER};
         GRANT SELECT ON TABLE public.artifact_content_bindings, public.artifact_content_lifecycle_events, public.artifact_content_lifecycle_state TO {POLICY_READER};
         GRANT SELECT, INSERT ON TABLE public.policy_evaluation_evidence, public.approval_requests, public.approval_votes, public.approval_revocations, public.policy_test_attestation_links TO {APPROVAL_OWNER};
-        REVOKE ALL ON FUNCTION public.runtime_stage_policy_content(jsonb), public.runtime_seal_policy_content(uuid,jsonb), public.runtime_transition_artifact_content(text,bigint,text,jsonb,text), public.runtime_get_artifact_content_binding(text,text), public.runtime_request_artifact_storage_job(text,text,text), public.runtime_claim_artifact_storage_job(uuid,bigint), public.runtime_complete_artifact_storage_job(uuid,bigint,jsonb), public.runtime_issue_policy_evidence(jsonb), public.runtime_link_policy_test_attestation(text,text), public.runtime_lock_policy_artifact_context(jsonb), public.runtime_lock_artifact_content_context(jsonb) FROM PUBLIC;
+        REVOKE ALL ON FUNCTION public.runtime_stage_policy_content(jsonb), public.runtime_seal_policy_content(uuid,jsonb), public.runtime_transition_artifact_content(text,bigint,text,jsonb,text), public.runtime_get_artifact_content_binding(text,text), public.runtime_request_artifact_storage_job(text,text,text), public.runtime_claim_artifact_storage_job(uuid,bigint), public.runtime_complete_artifact_storage_job(uuid,bigint,jsonb), public.runtime_issue_policy_evidence(jsonb), public.runtime_link_policy_test_attestation(text,text), public.runtime_lock_policy_artifact_context(jsonb), public.runtime_lock_artifact_content_context(jsonb), public.runtime_current_maintenance_acl_digest(), public.runtime_record_maintenance_rollback_attestation(jsonb,text,text,text,text,text,timestamptz) FROM PUBLIC;
         GRANT EXECUTE ON FUNCTION public.runtime_stage_policy_content(jsonb), public.runtime_seal_policy_content(uuid,jsonb), public.runtime_transition_artifact_content(text,bigint,text,jsonb,text), public.runtime_get_artifact_content_binding(text,text), public.runtime_request_artifact_storage_job(text,text,text) TO {CONTENT_WRITER};
         GRANT EXECUTE ON FUNCTION public.runtime_claim_artifact_storage_job(uuid,bigint), public.runtime_complete_artifact_storage_job(uuid,bigint,jsonb) TO {STORAGE_WORKER};
         GRANT EXECUTE ON FUNCTION public.runtime_issue_policy_evidence(jsonb), public.runtime_link_policy_test_attestation(text,text) TO {APPROVAL_OWNER};
         GRANT EXECUTE ON FUNCTION public.runtime_get_artifact_content_binding(text,text) TO {POLICY_READER};
         GRANT EXECUTE ON FUNCTION public.runtime_lock_policy_artifact_context(jsonb), public.runtime_lock_artifact_content_context(jsonb) TO {FENCE_OWNER};
+        GRANT EXECUTE ON FUNCTION public.runtime_current_maintenance_acl_digest(), public.runtime_record_maintenance_rollback_attestation(jsonb,text,text,text,text,text,timestamptz) TO {DEPLOYMENT_EXECUTOR};
+        GRANT EXECUTE ON FUNCTION public.runtime_assert_maintenance_rollback_attestation() TO {DEPLOYMENT_EXECUTOR};
+        GRANT SELECT ON TABLE public.alembic_version TO {FENCE_OWNER};
         """
     )
     # Retain the all-31 application INSERT denial.  This is an explicit list,
@@ -643,6 +889,7 @@ def upgrade() -> None:
     _create_policy_tables()
     _create_content_tables()
     _create_link_table()
+    _create_maintenance_attestation_table()
     _create_guards_and_functions()
     _install_triggers_and_acl()
 
@@ -667,26 +914,26 @@ def downgrade() -> None:
                           'metaplatform_artifact_content_writer',
                           'metaplatform_artifact_storage_worker',
                           'metaplatform_artifact_policy_reader',
-                          'metaplatform_control_approval_owner')
+                          'metaplatform_control_approval_owner',
+                          'metaplatform_policy_attestor',
+                          'metaplatform_control_database_executor',
+                          'metaplatform_control_fence_owner')
                           AND member.rolcanlogin) THEN
             RAISE EXCEPTION '0003b populated/active owner seam refuses downgrade';
           END IF;
         END $$;
         """
     )
-    _sql(
-        """
-        DO $$ BEGIN
-          RAISE EXCEPTION
-            '0003b rollback requires deployment-signed maintenance attestation, storage inventory, and release manifest verifier';
-        END $$;
-        """
-    )
+    # The projection is FORCE RLS and is never read directly by the migration
+    # session.  The fence-owner SECURITY DEFINER helper is the sole controlled
+    # read path and also validates the migration session identity.
+    _sql("SELECT public.runtime_assert_maintenance_rollback_attestation();")
     _sql("DROP TRIGGER IF EXISTS artifact_reserved_content_guard ON public.artifacts;")
     _sql("DROP TRIGGER IF EXISTS artifact_content_projection_guard ON public.artifact_content_lifecycle_state;")
     _sql("DROP TRIGGER IF EXISTS artifact_content_binding_immutable ON public.artifact_content_bindings;")
     _sql("DROP TRIGGER IF EXISTS artifact_content_event_immutable ON public.artifact_content_lifecycle_events;")
     _sql("DROP TRIGGER IF EXISTS policy_test_attestation_link_immutable ON public.policy_test_attestation_links;")
+    _sql("DROP TRIGGER IF EXISTS maintenance_rollback_attestation_immutable ON public.maintenance_rollback_attestations;")
     for name, signature in (
         ("runtime_stage_policy_content", "jsonb"), ("runtime_seal_policy_content", "uuid,jsonb"),
         ("runtime_transition_artifact_content", "text,bigint,text,jsonb,text"), ("runtime_get_artifact_content_binding", "text,text"),
@@ -695,11 +942,16 @@ def downgrade() -> None:
         ("runtime_link_policy_test_attestation", "text,text"), ("runtime_lock_policy_artifact_context", "jsonb"),
         ("runtime_lock_artifact_content_context", "jsonb"), ("runtime_guard_artifact_content", ""),
         ("runtime_guard_artifact_content_projection", ""),
+        ("runtime_current_maintenance_acl_digest", ""),
+        ("runtime_assert_maintenance_rollback_attestation", ""),
+        ("runtime_record_maintenance_rollback_attestation", "jsonb,text,text,text,text,text,timestamptz"),
     ):
         _sql(f"DROP FUNCTION public.{name}({signature});")
     for table in reversed(CONTENT_TABLES):
         _sql(f"DROP TABLE public.{table};")
     _sql("DROP TABLE public.policy_test_attestation_links;")
+    _sql("DROP TABLE public.maintenance_rollback_attestations;")
+    _sql(f"REVOKE SELECT ON TABLE public.alembic_version FROM {FENCE_OWNER};")
     for table in ("approval_revocations", "approval_votes", "approval_requests", "policy_evaluation_evidence"):
         _sql(f"DROP TABLE public.{table};")
     for table in CP_RESOURCE_TABLES + ("control_plane_outbox",):

@@ -15,9 +15,11 @@ implemented.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -25,6 +27,8 @@ import sqlalchemy as sa
 from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from mate_tech_db.maintenance_rollback import verify_maintenance_rollback_attestation
 from owner_0003b_live_red import CP_ROLE, CP_TABLES, TABLES
 from sqlalchemy import Engine
 from sqlalchemy.engine import make_url
@@ -286,20 +290,120 @@ def test_forged_environment_attestation_does_not_authorize_empty_downgrade(datab
 
 
 def test_empty_maintenance_downgrade_and_replay_retain_31_cp_denials(database: Engine) -> None:
-    """An empty maintenance down/replay stays NOT_EXERCISED without a verifier."""
+    """A verified deployment attestation permits only empty down/replay."""
     _require_target(database)
-    with database.connect() as con:
-        verifier = con.exec_driver_sql(
-            "SELECT to_regprocedure('public.runtime_verify_maintenance_rollback(jsonb,text)')"
-        ).scalar_one()
-    if verifier is None:
-        pytest.skip(
-            "NOT_EXERCISED: deployment-owned signed maintenance verifier is not wired; "
-            "fail-closed refusal is the only safe path"
-        )
     before_acl = _cp_insert_privileges(database)
     assert len(before_acl) == 31, "ROLLBACK_RED_CP_ALLOWLIST_SIZE_CHANGED"
     assert not any(before_acl.values()), "ROLLBACK_RED_CP_INSERT_DENIALS_NOT_INSTALLED_BEFORE_DOWN"
+
+    suffix = os.environ["METAPLATFORM_0003B_RED_SUFFIX"]
+    verifier_role = "rollback_verifier_" + suffix
+    with database.begin() as con:
+        con.exec_driver_sql(
+            f"CREATE ROLE {verifier_role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE "
+            "NOINHERIT NOREPLICATION NOBYPASSRLS"
+        )
+        con.exec_driver_sql(
+            f"GRANT metaplatform_control_database_executor TO {verifier_role}"
+        )
+    verifier = sa.create_engine(database.url.set(username=verifier_role), pool_size=1, max_overflow=0)
+    private_key = Ed25519PrivateKey.generate()
+    issuer = "deployment-rollback-verifier"
+    key_id = "rollback-key-2026-09"
+    issued_at = datetime.now(UTC) - timedelta(seconds=1)
+    expires_at = issued_at + timedelta(minutes=5)
+    try:
+        with verifier.connect() as con:
+            assert con.exec_driver_sql("SELECT session_user").scalar_one() == verifier_role
+            con.exec_driver_sql("SET ROLE metaplatform_control_database_executor")
+            acl_digest = str(con.exec_driver_sql(
+                "SELECT public.runtime_current_maintenance_acl_digest()"
+            ).scalar_one())
+        payload = {
+            "schema_version": "1.0",
+            "kind": "MAINTENANCE_ROLLBACK_ATTESTATION",
+            "source_revision": TARGET,
+            "target_revision": BASE,
+            "database_identity": str(database.url.database),
+            "topology": "connected-private",
+            "environment": "disposable",
+            "manifest_digest": "a" * 64,
+            "migration_receipt_digest": "b" * 64,
+            "quiescence_digest": "c" * 64,
+            "storage_inventory_digest": "d" * 64,
+            "backup_reconciliation_digest": "e" * 64,
+            "retained_acl_digest": acl_digest,
+            "issuer_id": issuer,
+            "signing_key_id": key_id,
+            "nonce": "nonce-0003b-" + suffix,
+            "issued_at": issued_at.isoformat().replace("+00:00", "Z"),
+            "expires_at": expires_at.isoformat().replace("+00:00", "Z"),
+        }
+        attestation_json = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        signature = private_key.sign(attestation_json.encode("utf-8"))
+        verified = verify_maintenance_rollback_attestation(
+            payload,
+            signature,
+            private_key.public_key(),
+            now=issued_at + timedelta(seconds=1),
+            database_identity=str(database.url.database),
+            source_revision=TARGET,
+            target_revision=BASE,
+            topology="connected-private",
+            environment="disposable",
+            issuer_id=issuer,
+            signing_key_id=key_id,
+        )
+        attestation_id = None
+        with verifier.begin() as con:
+            con.exec_driver_sql("SET ROLE metaplatform_control_database_executor")
+            attestation_id = con.execute(
+                sa.text(
+                    "SELECT public.runtime_record_maintenance_rollback_attestation("
+                    "CAST(:payload AS jsonb), :payload_canonical, :payload_digest, :signature_digest, :key_id, :issuer, :verified_at)"
+                ),
+                {
+                    "payload": attestation_json,
+                    "payload_canonical": attestation_json,
+                    "payload_digest": verified.payload_digest,
+                    "signature_digest": verified.signature_digest,
+                    "key_id": key_id,
+                    "issuer": issuer,
+                    "verified_at": issued_at + timedelta(seconds=1),
+                },
+            ).scalar_one()
+        assert attestation_id is not None
+        with verifier.begin() as con, pytest.raises(Exception, match="payload digest mismatch"):
+            con.execute(
+                sa.text(
+                    "SELECT public.runtime_record_maintenance_rollback_attestation("
+                    "CAST(:payload AS jsonb), :payload_canonical, :payload_digest, :signature_digest, :key_id, :issuer, :verified_at)"
+                ),
+                {
+                    "payload": attestation_json,
+                    "payload_canonical": attestation_json,
+                    "payload_digest": "0" * 64,
+                    "signature_digest": verified.signature_digest,
+                    "key_id": key_id,
+                    "issuer": issuer,
+                    "verified_at": issued_at + timedelta(seconds=1),
+                },
+            )
+        with verifier.begin() as con:
+            con.exec_driver_sql("SET ROLE metaplatform_control_database_executor")
+            con.exec_driver_sql("SELECT public.runtime_assert_maintenance_rollback_attestation()")
+        with database.connect() as con:
+            assert con.execute(
+                sa.text(
+                    "SELECT payload_digest FROM public.maintenance_rollback_attestations "
+                    "WHERE attestation_id=:attestation_id"
+                ),
+                {"attestation_id": attestation_id},
+            ).scalar_one() == verified.payload_digest
+    finally:
+        verifier.dispose()
+        with database.begin() as con:
+            con.exec_driver_sql(f"DROP ROLE IF EXISTS {verifier_role}")
 
     command.downgrade(_config(database.url), BASE)
     assert _head(database) == BASE, "ROLLBACK_RED_EMPTY_DOWN_HEAD_MISMATCH"
