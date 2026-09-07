@@ -129,6 +129,14 @@ def test_upgrade_rejects_duplicate_self_cross_tenant_cross_session_and_cycles() 
     assert "work item dependency ownership mismatch" in sql
 
 
+def test_upgrade_rejects_creator_from_a_different_tenant() -> None:
+    sql = _trace("upgrade").sql
+    assert "work item dependency creator ownership mismatch" in sql
+    assert "from public.platform_subjects" in sql
+    assert "creator.tenant_id = new.tenant_id" in sql
+    assert "creator.subject_id = new.created_by" in sql
+
+
 def test_downgrade_is_quiescence_fenced_and_removes_only_0017_objects() -> None:
     trace = _trace("downgrade")
     sql = trace.sql

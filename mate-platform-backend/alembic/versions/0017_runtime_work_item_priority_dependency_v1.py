@@ -129,6 +129,15 @@ def upgrade() -> None:
           END IF;
           IF NOT EXISTS (
             SELECT 1
+              FROM public.platform_subjects creator
+             WHERE creator.tenant_id = NEW.tenant_id
+               AND creator.subject_id = NEW.created_by
+          ) THEN
+            RAISE EXCEPTION 'work item dependency creator ownership mismatch'
+              USING ERRCODE = '23503';
+          END IF;
+          IF NOT EXISTS (
+            SELECT 1
               FROM public.work_items source_item
               JOIN public.work_items prerequisite_item
                 ON prerequisite_item.tenant_id = source_item.tenant_id
