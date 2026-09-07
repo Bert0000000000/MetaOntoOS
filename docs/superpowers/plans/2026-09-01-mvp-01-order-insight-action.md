@@ -215,6 +215,16 @@ Call the Runtime service only through the six mapped APIs; do not issue SQL agai
 
 This is not action execution.  External Provider dispatch, Approval consumption, side-effect reservation/finalization, `INDETERMINATE` reconciliation and Receipt production remain blocked on the shared owner seam.
 
+Current execution dependency audit: reservation and completion are implemented
+by `ArtifactCoreRepository`, not `RuntimeRepository` or `RuntimeService`.
+The legacy reservation path uses advisory locks and ledger counts for Approval
+usage; it does not implement the planned `approval_usage_state` and append-only
+`approval_consumption` chain. The 0004 order role has SELECT only on its five
+fact tables and no fenced writer. Complete the shared Artifact storage/seal,
+independent policy Evidence, Approval producer/consumption and authenticated
+executor boundaries before wiring the business write. Calling the legacy
+reservation methods alone cannot satisfy `execute_once` or the MVP outcome.
+
 - [ ] **Step 4: Run focused unit and isolated Runtime checks separately**
 
 Focused unit run: `mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/services/order-insight/tests/test_runtime_adapter_postgres.py -q`
@@ -222,6 +232,16 @@ Focused unit run: `mate-platform-backend/.venv/Scripts/python.exe -m pytest mate
 Isolated Runtime runner: `pwsh -File scripts/test-mvp-postgres.ps1 -Suite runtime`
 
 Expected: PASS with no skipped focused unit test; the isolated runner adds the real RuntimeService/RuntimeRepository principal-boundary rejection on disposable PostgreSQL and performs exact cleanup.  Positive prepare/replay against fully seeded Runtime authority is explicitly `NOT_EXERCISED` in this bounded slice; it does not claim action concurrency, side-effect idempotency or business E2E evidence.  Do not run the live order repository test directly without its `ORDER_INSIGHT_POSTGRES_URL` environment.  A later action-execution slice requires real PostgreSQL concurrency and shared owner evidence before it can activate.
+
+Current readiness probe supersedes the earlier eight-test green-only result:
+`-Suite runtime` now reports **8 passed / 1 failed / 0 skips**. The new positive
+prepare/replay test runs the current 0001–0004 chain and stops while the legacy
+employee-authority fixture tries to INSERT `relationship_tuples` as the Control
+Plane application role. The 0003b owner migration correctly denies that write.
+No role grant, administrator bypass, older migration target or xfail is used.
+The required governed Control Plane producer must replace that prerequisite
+path before prepare/replay can be exercised; the downstream assertions remain
+unverified. The disposable runner verified cleanup after the failure.
 
 - [ ] **Step 5: Commit the bounded Runtime consumer adapter**
 
@@ -470,7 +490,7 @@ async def test_single_use_approval_has_one_concurrent_winner(order_service):
 
 Run: `mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/packages/mate-tech-orchestrator/tests/test_order_review_artifact_chain.py -q`
 
-Result: `11 passed`.  This result covers only the pure 5A boundary; provider,
+Result: `12 passed`.  This result covers only the pure 5A boundary; provider,
 persistence and live execution remain `NOT_EXERCISED`.
 
 - [ ] **Step 3: Implement the deferred provider-backed canonical evidence and Artifact chain**
