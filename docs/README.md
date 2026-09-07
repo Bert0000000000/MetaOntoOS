@@ -126,11 +126,11 @@ owner behavior remain blocked, so the package stays Proposed/BLOCKED.
   they do not broaden validation or suppress checks globally. Affected package
   regression: 499 passed, 99 existing database skips; service regression: 77
   passed. These checks do not replace required live delivery evidence.
-- Migration status is scoped in the database release plan: source files exist
-  through 0004 (PI-1 head), while the full-release source check still rejects the
-  missing 0005–0014 files. That full-release failure alone is not PI-1 migration
-  execution evidence; historical goal invalidation stays unchanged pending new
-  acceptance evidence.
+- Migration status is scoped in the database release plan: source revisions
+  0001–0014 are present and the current validator reports
+  `MIGRATION_CHAIN_VALID`. This is source-chain validation only; it is not PI-1
+  migration execution or Feature Done evidence, and it does not change the
+  requirement for current acceptance evidence.
 
 - [MVP1 order insight and action](superpowers/plans/2026-09-01-mvp-01-order-insight-action.md)
 - [MVP2 contract review](superpowers/plans/2026-09-01-mvp-02-contract-review.md)

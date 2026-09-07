@@ -9,6 +9,13 @@
 - 验证：`pytest mate-platform-backend/tests/test_sprint_1_1_service.py`（17/17）；`npm test`（10/10）
 - 本地部署：`docker-compose -f docker-compose.sprint-1.1.yml up -d`（健康检查通过）
 
+## 质量修复快照（2026-09-07）
+
+- 已修复：迁移 DDL scanner 误报与隔离 wheel probe 修复。
+- Fresh tests：migration + wheel 36 passed；service 62 passed；frontend 43 passed。
+- 规划与交付校验：release plan、sprint gate、delivery validators 均通过；Docker health 返回 HTTP 200。
+- 当前状态仍为等待 `VALIDATION` / `EVIDENCE_PACKAGE`；本快照不宣称 Sprint Done、`DELIVERABLE` 或 GA。
+
 ## Outcome
 
 交付租户、组织身份权限、配置和控制面
