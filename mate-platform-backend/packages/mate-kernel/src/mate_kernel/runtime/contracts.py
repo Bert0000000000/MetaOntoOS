@@ -72,6 +72,7 @@ EmployeeEventType: TypeAlias = Literal[  # noqa: UP040 -- preserve existing inli
 ]
 HostEventType: TypeAlias = Literal["host.capability.changed.v1"]  # noqa: UP040 -- preserve existing inline schema
 EventType: TypeAlias = RuntimeEventType | EmployeeEventType | HostEventType  # noqa: UP040 -- preserve existing inline schema
+WorkItemPriority: TypeAlias = Literal["LOW", "NORMAL", "HIGH", "URGENT"]  # noqa: UP040 -- preserve inline schema
 
 RUNTIME_EVENT_TYPES: tuple[RuntimeEventType, ...] = (
     "runtime.run.changed.v1",
@@ -173,6 +174,28 @@ class BusinessSession(ImmutableContract):
         return _utc_datetime(value, field_name="created_at")
 
 
+class WorkItemDependency(ImmutableContract):
+    """Tenant and BusinessSession-bound prerequisite fact visible on a WorkItem."""
+
+    id: UUID
+    tenant_id: NonEmptyString
+    business_session_id: UUID
+    work_item_id: UUID
+    depends_on_work_item_id: UUID
+    state: Literal[
+        "OPEN",
+        "IN_PROGRESS",
+        "BLOCKED",
+        "COMPLETED",
+        "CANCELLED",
+        "FAILED",
+        "CLOSED",
+        "ARCHIVED",
+    ]
+    satisfied: bool
+    fact_digest: Digest
+
+
 class WorkItem(ImmutableContract):
     id: UUID
     tenant_id: NonEmptyString
@@ -181,11 +204,33 @@ class WorkItem(ImmutableContract):
     state_version: NonNegativeInt
     assigned_employee_id: NonEmptyString | None = None
     deadline: datetime | None = None
+    priority: WorkItemPriority = "NORMAL"
+    dependencies: tuple[WorkItemDependency, ...] = ()
 
     @field_validator("deadline")
     @classmethod
     def _normalize_deadline(cls, value: datetime | None) -> datetime | None:
         return None if value is None else _utc_datetime(value, field_name="deadline")
+
+    @model_validator(mode="after")
+    def _validate_dependencies(self) -> Self:
+        seen: set[UUID] = set()
+        for dependency in self.dependencies:
+            if dependency.business_session_id != self.business_session_id:
+                raise ValueError("WorkItem dependency must belong to its BusinessSession")
+            if dependency.work_item_id != self.id:
+                raise ValueError("WorkItem dependency must belong to its WorkItem")
+            if dependency.depends_on_work_item_id == self.id:
+                raise ValueError("WorkItem cannot depend on itself")
+            if dependency.depends_on_work_item_id in seen:
+                raise ValueError("duplicate WorkItem dependency")
+            seen.add(dependency.depends_on_work_item_id)
+        ordered = tuple(
+            sorted(self.dependencies, key=lambda dependency: str(dependency.depends_on_work_item_id))
+        )
+        if ordered != self.dependencies:
+            object.__setattr__(self, "dependencies", ordered)
+        return self
 
 
 class RuntimeCommand(ImmutableContract):

@@ -8,6 +8,8 @@ from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
+from mate_kernel.runtime.contracts import WorkItemDependency, WorkItemPriority
+
 
 @dataclass(frozen=True, slots=True)
 class EmployeeDefinitionRecord:
@@ -95,6 +97,25 @@ class WorkItemRecord:
     scopes: frozenset[str]
     budget: Decimal
     deadline: datetime
+    priority: WorkItemPriority = "NORMAL"
+    dependencies: tuple[WorkItemDependency, ...] = ()
+    fact_digest: str | None = None
+
+    def model_dump(self, *, mode: str = "python", **_: object) -> dict[str, object]:
+        """Keep the pre-Task-3 REST projection stable while storage evolves."""
+
+        del mode
+        return {
+            "id": self.id,
+            "tenant_id": self.tenant_id,
+            "business_session_id": self.business_session_id,
+            "state": self.state,
+            "state_version": self.state_version,
+            "assigned_employee_instance_id": self.assigned_employee_instance_id,
+            "scopes": self.scopes,
+            "budget": self.budget,
+            "deadline": self.deadline,
+        }
 
 
 @dataclass(frozen=True, slots=True)

@@ -71,6 +71,11 @@ class RuntimeService:
             **self._owned_values(values)
         )
 
+    def update_work_item(self, **values: object) -> object:
+        return self._repository.update_work_item(  # type: ignore[arg-type]
+            **self._owned_values(values)
+        )
+
     def get_work_item(
         self, work_item_id: UUID, principal: object | None = None
     ) -> object:
