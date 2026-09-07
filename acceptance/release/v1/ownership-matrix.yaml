@@ -20,6 +20,38 @@
   "ownership": [
     {
       "kind": "path",
+      "name": "docs/superpowers/specs/2026-09-07-seaweedfs-provider-probe-report.md",
+      "operation": "Create",
+      "owner_story": "STORY-6.2-01",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-platform-production-convergence-gates.md"
+    },
+    {
+      "kind": "path",
+      "name": "docs/superpowers/specs/2026-09-07-deployment-genesis-baseline-design.md",
+      "operation": "Create",
+      "owner_story": "STORY-1.2-01",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-metaplatform-control-plane-v1.md"
+    },
+    {
+      "kind": "path",
+      "name": "scripts/test-seaweedfs-provider.ps1",
+      "operation": "Create",
+      "owner_story": "STORY-6.2-01",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-platform-production-convergence-gates.md"
+    },
+    {
+      "kind": "path",
+      "name": "mate-platform-backend/tests/compatibility/seaweedfs_live_probe.py",
+      "operation": "Create",
+      "owner_story": "STORY-6.2-01",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-platform-production-convergence-gates.md"
+    },
+    {
+      "kind": "path",
       "name": "mate-platform-backend/build_support.py",
       "operation": "Create",
       "owner_story": "STORY-1.2-01",

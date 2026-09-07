@@ -12,6 +12,10 @@
 
 ## Global Constraints
 
+- [2026-09-07 provider 实测](../specs/2026-09-07-seaweedfs-provider-probe-report.md)：SeaweedFS 4.34 锁定候选为 6 passed / 2 failed / 0 skipped。旧版本条件读取和删除后的条件 HEAD 返回 412，故不满足现有 transport 契约；保持 Gate 未推广，不通过移除 If-Match 或把 412 解释为不存在来绕过。
+
+- STORY-6.2-01 的真实 provider 前置探针位于 `mate-platform-backend/tests/compatibility/seaweedfs_live_probe.py`，入口为 `scripts/test-seaweedfs-provider.ps1`。它使用精确镜像 Digest、隔离依赖和短期凭据，在临时 loopback Docker 环境检查实际版本及条件操作；不创建 Artifact owner、Approval 或 Receipt，不更新生产 Gate。失败必须保持可见，不能把 HTTP doubles 的通过替代真实 provider 结果。
+
 - Gate 结果只能是 `PASSED`、`FAILED` 或 `NOT_EXERCISED`，不能把未测试能力记为通过。
 - 非 Gate 的产品能力状态使用独立 `capability_status`：`SUPPORTED`、`NOT_SUPPORTED` 或 `NOT_IN_RUNTIME`；它不能写入或替代 Gate `status`。
 - 每个 Gate 固定上游 version/commit、container Digest、配置 Digest、SBOM、许可证、测试环境、Git SHA 和 checked_at。

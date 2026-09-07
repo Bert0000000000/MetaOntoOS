@@ -12,6 +12,8 @@
 
 ## Global Constraints
 
+- STORY-1.2-01 initialization dependency: the [deployment genesis proposal](../specs/2026-09-07-deployment-genesis-baseline-design.md) records the missing signed baseline contract. Independent review confirms that initial policy content plus the first employee/assignment/HostSession/Run/Lease still require an explicit governed creation order and ADR. It is not an installer or a passed acceptance; do not restore legacy app INSERT grants or suppress the positive order Runtime readiness failure.
+
 - Policy codec distribution prerequisite (STORY-1.2-01): the build-owned
   `mate-platform-backend/build_support.py` copies the sole maintained
   `docs/superpowers/specs/2026-09-07-control-policy-content.schema.json` into

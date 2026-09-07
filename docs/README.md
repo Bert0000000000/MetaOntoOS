@@ -14,6 +14,10 @@
 
 ## Engineering plans
 
+- [Real SeaweedFS provider probe](superpowers/specs/2026-09-07-seaweedfs-provider-probe-report.md) — pinned 4.34 disposable Docker verification: 6 passed / 2 failed / 0 skipped, independently reproduced. Exact old-version GET and deleted-version HEAD return HTTP 412 with original If-Match although unconditioned version access is correct. The client contract is unchanged; this candidate is not admitted and production Gate status is unchanged.
+
+- [Deployment genesis baseline proposal](superpowers/specs/2026-09-07-deployment-genesis-baseline-design.md) — independently reviewed as a Proposed gap record, not an executable installer. Initial policy content and the first employee/assignment/HostSession/Run/Lease form an unresolved authority dependency. Exact owner operations, migration and machine contracts require an explicit ADR; the order Runtime readiness RED remains visible.
+
 - Policy content validation now works from a built wheel as well as a source
   checkout. `build_support.py` copies the single maintained policy Schema into
   the wheel and source distribution; package-resource loading enforces the same
