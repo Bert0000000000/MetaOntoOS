@@ -395,7 +395,7 @@ and failure boundary; they do not prove PostgreSQL RLS, an acceptance
 datasource, or live source freshness.
 
 Local database validation now runs the actual adapter against disposable
-PostgreSQL through a restricted LOGIN and the order application role. Eight
+PostgreSQL through a restricted LOGIN and the order application role. Ten
 integration cases cover latest snapshot selection, stale version/watermark,
 missing or mismatched tenant/subject context, and transaction-local context
 cleanup on reuse of the same pooled connection. The trusted transaction
@@ -408,21 +408,37 @@ interface or any source/Runtime write authority.
 
 Run: `pwsh -NoProfile -File scripts/test-mvp-postgres.ps1 -Suite order`
 
-Result: `12 passed`, zero skips (8 source integration + 4 repository tests).
+Result: `14 passed`, zero skips (10 source integration + 4 repository tests).
 The runner also passed empty 0004 downgrade/replay and refused populated
 downgrade, then verified cleanup of its isolated container, network and volume.
 This is local database evidence only; dual-topology and business E2E remain open.
 
+The latest observation must be unambiguous: when different versions share both
+latest timestamps, `AmbiguousOrderSource` rejects either selector. A window
+count detects this in the same tenant/order-scoped SELECT. PostgreSQL RED
+reproduced two failures (old selector accepted, new selector reported stale);
+both now fail closed. No arbitrary UUID or caller-selected version establishes
+source freshness.
+
 **Files (5B):**
 - Create: `mate-platform-backend/services/order-insight/src/mate_order_insight/source.py`
+- Create: `mate-platform-backend/services/order-insight/src/mate_order_insight/__init__.py`
+- Modify: `mate-platform-backend/pyproject.toml`
 - Test: `mate-platform-backend/services/order-insight/tests/test_order_source_adapter.py`
 - Test: `mate-platform-backend/services/order-insight/tests/test_order_source_postgres.py`
+- Test: `mate-platform-backend/tests/architecture/test_order_distribution.py`
+
+Distribution regression: a wheel built from an isolated source copy must import
+the four order service modules without adding source directories. This test
+first failed with `ModuleNotFoundError: mate_order_insight`; registering the
+package and adding its initializer makes the built-wheel import pass. Building
+the wheel does not activate the service or prove its provider integration.
 
 - [x] **Step 3A: Write and run the 5B source adapter tests**
 
 Run: `mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/services/order-insight/tests/test_order_source_adapter.py -q`
 
-Result: `9 passed`.  The tests use an injected connection fake and do not
+Result: `15 passed`.  The tests use an injected connection fake and do not
 claim a real acceptance source.
 
 - [x] **Step 3B: Implement the 5B read-only source boundary**

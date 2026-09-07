@@ -92,10 +92,22 @@ owner behavior remain blocked, so the package stays Proposed/BLOCKED.
   `017e9c5` and `b41ec0a`; Task 8A–8D focused regression is 67 passed.
   Current source/test paths are registered under STORY-1.3-02 in the ownership
   matrix. Provider authorization, real business-source E2E and PI exit remain open.
-  The order PostgreSQL runner now executes 12 passing real database tests,
-  including 8 source-adapter cases covering restricted-role reads, stale
+  The order PostgreSQL runner now executes 14 passing real database tests,
+  including 10 source-adapter cases covering restricted-role reads, stale
   selectors, RLS and connection-pool context cleanup. Source data and trusted
   context remain synthetic fixtures; dual-topology acceptance is pending.
+  The backend wheel now includes `mate_order_insight`; a distribution test
+  builds an isolated wheel and imports its source, repository, Runtime adapter
+  and evidence modules from the wheel, closing the source-path-only test gap.
+  Equal latest observation timestamps now fail closed as ambiguous, backed by
+  two PostgreSQL regressions; source contract tests are 15 passed.
+
+- Backend static checks pass from the backend working directory. Mechanical
+  import/UTC cleanup preserves HTTP/Pydantic error behavior. Local lint exceptions
+  retain existing inline JSON Schema and invariant shared generic parameters;
+  they do not broaden validation or suppress checks globally. Affected package
+  regression: 499 passed, 99 existing database skips; service regression: 77
+  passed. These checks do not replace required live delivery evidence.
 - Migration status is scoped in the database release plan: source files exist
   through 0004 (PI-1 head), while the full-release source check still rejects the
   missing 0005–0014 files. That full-release failure alone is not PI-1 migration

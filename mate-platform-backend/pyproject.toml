@@ -45,6 +45,7 @@ packages = [
     "mate_control_plane",
     "mate_control_plane.domain",
     "mate_control_plane.services",
+    "mate_order_insight",
 ]
 
 [tool.setuptools.package-dir]
@@ -55,6 +56,7 @@ mate_platform = "packages/mate-platform/src/mate_platform"
 mate_tech_mcp = "packages/mate-tech-mcp/src/mate_tech_mcp"
 mate_tech_orchestrator = "packages/mate-tech-orchestrator/src/mate_tech_orchestrator"
 mate_control_plane = "services/control-plane/src/mate_control_plane"
+mate_order_insight = "services/order-insight/src/mate_order_insight"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
