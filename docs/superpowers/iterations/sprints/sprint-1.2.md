@@ -1,11 +1,13 @@
 # SPRINT-1.2：交付 Runtime、Lease、Checkpoint、SubRun 和事件可靠性
 
-> 状态：Runtime/Employee/Artifact 持久化、Employee lifecycle REST vertical slice、Control Plane immutable projection owner、PostgreSQL ProjectionSource、持久 Inbox/Outbox/DLQ/replay worker、Delegation REST vertical slice 与 M02 authoritative Runtime projection client 已实现并通过本地测试；独立 disposable profile 已完成 owner snapshot HTTP E2E，独立 NATS JetStream 已完成受控跨进程 E2E。正式目标环境、业务验收、VALIDATION 与 EVIDENCE_PACKAGE 仍阻断。机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
+> 状态：Runtime/Employee/Artifact 持久化、Employee lifecycle REST vertical slice、Control Plane immutable projection owner、PostgreSQL ProjectionSource、持久 Inbox/Outbox/DLQ/replay worker、Delegation REST vertical slice、M02 authoritative Runtime projection client，以及本轮 HostSession/Lease/RuntimeCommand/DLQ 权威读取面已实现并通过本地测试；独立 disposable profile 已完成 owner snapshot HTTP E2E，独立 NATS JetStream 已完成受控跨进程 E2E。正式目标环境、业务验收、VALIDATION 与 EVIDENCE_PACKAGE 仍阻断。机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
 
-## 质量与运行态快照（2026-09-07）
+## 质量与运行态快照（2026-09-08）
 
 - 已补齐 Runtime 关键失败关闭路径：Checkpoint 不可变与幂等回放、敏感 Token 拒绝、DLQ replay/ack 的 Lease 与幂等约束、Lease 过期恢复与 epoch 单调性。
 - M02 前端工作台已迁移到 authoritative Runtime typed client，读取 `HostRuntimeProjection`（`/api/v1/runtime/projections/{host_session_id}`）并展示能力可用性与恢复状态；缺少租户/双主体上下文或 HostSession 引用时不发起请求，旧 `/api/v1/m02` 集合 shim 不再作为 UI provider。
+- 本轮 M02 权威读取增量已落地：`GET /api/v1/runtime/runs/{run_id}/lease`、`GET /api/v1/runtime/runs/{run_id}/leases`、`GET /api/v1/runtime/runs/{run_id}/commands/{idempotency_key}` 与 `GET /api/v1/runtime/dlq`。四条路径均从 PostgreSQL Runtime authority 读取，并在查询内重验 tenant、human/employee 双主体及授权/策略/关系/撤销水位；DLQ 只返回绑定 Run 的脱敏事实，孤儿或不可见事件 fail-closed。
+- 本轮定向证据：Runtime/DLQ/Lease/Command 路由契约与 API 测试 `13 passed`；OpenAPI 与 Runtime ledger `14 passed, 30 skipped`；Runtime service tests `14 passed`；Ruff、compileall 与 `git diff --check` 通过。新增测试使用真实 PostgreSQL 集成路径时，未设置 `METAPLATFORM_TEST_DATABASE_URL` 的环境按既有规则跳过，不伪造为通过。
 - Fresh tests：后端相关套件 `1016 passed, 398 skipped`（排除需要外部 order-insight PostgreSQL 的 live suite）；Runtime API、M02 route contract 与 Runtime server 定向测试 `16 passed`；前端全量 `58 passed`；TypeScript typecheck、Vite production build、服务端 Ruff/compile 与 `git diff --check` 通过。
 - GitHub Actions 主分支最近连续 Run `34112176231`、`34113584798`、`34114302850` 已在干净环境通过对应提交的 Python/Node、迁移、Runtime API、治理门禁和前端验证。
 - 迁移链源码校验已返回 `MIGRATION_CHAIN_VALID`；0012 已落地事件可靠性表与数据库守卫，0015 已落地 Control Plane projection owner snapshot，0016 已补齐 Control Plane outbox retry-safe trigger 与幂等重试路径；其余未实现的后续 PI revision 仍不作为功能完成或生产迁移证据。
@@ -57,7 +59,7 @@
 
 ## Execution status
 
-- PRD/Technical-Design、Implementation、Test 和 Local Deployment 已完成受控增量验证；Runtime/Employee/Artifact 持久化、真实 PostgreSQL Runtime lifecycle REST、PostgreSQL ProjectionSource、immutable owner snapshot producer、持久事件可靠性 schema/worker、disposable Runtime API 与 authoritative M02 Runtime projection UI 均已落地。历史 8080 M02 受控内存 shim 不再作为 Runtime provider 证据；完整业务范围、正式目标环境和恢复/回退证据尚未完成，因此 `VALIDATION` 与 `EVIDENCE_PACKAGE` 保持阻断。
+- PRD/Technical-Design、Implementation、Test 和 Local Deployment 已完成受控增量验证；Runtime/Employee/Artifact 持久化、真实 PostgreSQL Runtime lifecycle REST、PostgreSQL ProjectionSource、immutable owner snapshot producer、持久事件可靠性 schema/worker、disposable Runtime API、authoritative M02 Runtime projection UI，以及 HostSession/Lease/RuntimeCommand/DLQ 权威读取面均已落地。历史 8080 M02 受控内存 shim 不再作为 Runtime provider 证据；BusinessSession/WorkItem/EmployeeRun/SubRun/HostSession/Lease/Checkpoint/RuntimeCommand 的完整 CRUD/生命周期、完整业务范围、正式目标环境和恢复/回退证据尚未完成，因此 `VALIDATION` 与 `EVIDENCE_PACKAGE` 保持阻断。
 - 2026-09-07 之前的 migration-source-gap 治理记录已被当前源码状态 supersede：注册链 `0001`~`0014` 的 revision source 均已落盘，validator 返回 `MIGRATION_CHAIN_VALID`；旧记录仍保留用于审计，不能作为当前缺失事实。
 - 当前修正记录：`acceptance/release/v1/evidence/governance/2026-09-07-delivery-goal-migration-source-corrected.json`；它只校正源码盘点，不把 no-op revision 或本地 shim 解释为 PI-2+ 功能或生产交付。
 - 0005–0011、0013–0014 的 no-op revision 仍是后续 PI 的实现债务；0012 的事件可靠性迁移和 0015 的 projection owner 迁移已具备源码、回滚/重放约束与测试证据，但不替代后续 PI 的业务功能交付。

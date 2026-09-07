@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, status
 from fastapi.encoders import jsonable_encoder
 from mate_kernel.runtime.contracts import (
     DelegationRequest,
@@ -92,6 +92,57 @@ class CheckpointCreateRequest(BaseModel):
     state_digest: str = Field(min_length=64, max_length=64)
     employee_version_digest: str = Field(min_length=64, max_length=64)
     authorization_digest: str = Field(min_length=64, max_length=64)
+
+
+class DeadLetterQueueEntry(BaseModel):
+    """Typed redacted DLQ fact; payload and diagnostics never contain secrets."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    dlq_event_id: UUID
+    tenant_id: UUID
+    inbox_event_id: UUID
+    event_id: UUID
+    event_type: str = Field(min_length=1)
+    run_id: UUID
+    causation_id: UUID | None = None
+    correlation_id: UUID | None = None
+    lease_id: UUID | None = None
+    lease_epoch: int | None = Field(default=None, ge=1)
+    stream: str = Field(min_length=1)
+    stream_sequence: int = Field(ge=1)
+    redacted_payload: dict[str, object]
+    failure_code: str = Field(min_length=1)
+    diagnostic_metadata: dict[str, object]
+    attempt_count: int = Field(ge=1)
+    status: Literal["PENDING", "REPLAY_REQUESTED", "REPLAYED", "ACKNOWLEDGED"]
+    replay_count: int = Field(ge=0)
+    last_replay_id: UUID | None = None
+    created_at: datetime
+    replayed_at: datetime | None = None
+    acknowledged_at: datetime | None = None
+
+
+class RuntimeCommandEntry(BaseModel):
+    """Typed immutable command fact returned by the Runtime read surface."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID
+    tenant_id: UUID
+    run_id: UUID
+    kind: Literal["pause", "resume", "cancel", "retry"]
+    expected_state_version: int = Field(ge=0)
+    result_state_version: int = Field(ge=1)
+    result_state: Literal[
+        "PENDING", "RUNNING", "WAITING", "FAILED", "SUCCEEDED", "CANCELLED"
+    ]
+    lease_epoch: int = Field(ge=1)
+    command_digest: str = Field(min_length=64, max_length=64)
+    idempotency_key: str = Field(min_length=1, max_length=256)
+    executor_human_id: UUID
+    executor_employee_id: UUID
+    created_at: datetime
 
 
 def _dump_result(result: object) -> dict[str, object]:
@@ -269,6 +320,32 @@ def build_runtime_router(
         )
         return _dump_result(result)
 
+    @router.get(
+        "/runs/{run_id}/lease",
+        response_model=LeaseToken,
+        operation_id="getExecutionLease",
+    )
+    def get_lease(
+        run_id: UUID,
+        principal=Depends(principal_dependency),  # noqa: B008
+    ) -> dict[str, object]:
+        service = runtime_or_unavailable()
+        result = service.get_lease(run_id, principal)  # type: ignore[attr-defined]
+        return _dump_result(result)
+
+    @router.get(
+        "/runs/{run_id}/leases",
+        response_model=list[LeaseToken],
+        operation_id="listExecutionLeaseHistory",
+    )
+    def list_leases(
+        run_id: UUID,
+        principal=Depends(principal_dependency),  # noqa: B008
+    ) -> list[dict[str, object]]:
+        service = runtime_or_unavailable()
+        results = service.list_leases(run_id, principal)  # type: ignore[attr-defined]
+        return [_dump_result(result) for result in results]
+
     @router.post(
         "/runs/{run_id}/lease",
         status_code=status.HTTP_201_CREATED,
@@ -371,6 +448,37 @@ def build_runtime_router(
         result = service.get_run(run_id, principal)  # type: ignore[attr-defined]
         return _dump_result(result)
 
+    @router.get(
+        "/runs/{run_id}/commands/{idempotency_key}",
+        response_model=RuntimeCommandEntry,
+        operation_id="getRuntimeCommand",
+    )
+    def get_runtime_command(
+        run_id: UUID,
+        idempotency_key: Annotated[str, Path(min_length=1, max_length=256)],
+        principal=Depends(principal_dependency),  # noqa: B008
+    ) -> dict[str, object]:
+        service = runtime_or_unavailable()
+        result = service.get_runtime_command(
+            run_id, idempotency_key, principal  # type: ignore[attr-defined]
+        )
+        return _dump_result(result)
+
+    @router.get(
+        "/dlq",
+        response_model=list[DeadLetterQueueEntry],
+        operation_id="listRuntimeDeadLetterQueue",
+    )
+    def list_dead_letter_queue(
+        limit: Annotated[int, Query(ge=1, le=100)] = 100,
+        principal=Depends(principal_dependency),  # noqa: B008
+    ) -> list[dict[str, object]]:
+        service = runtime_or_unavailable()
+        result = service.list_dead_letter_queue(  # type: ignore[attr-defined]
+            principal=principal, limit=limit
+        )
+        return [_dump_result(item) for item in result]
+
     @router.get("/runs/{run_id}/availability", operation_id="getRunCapabilityAvailability")
     def get_availability(
         run_id: UUID, principal=Depends(principal_dependency)  # noqa: B008
@@ -448,9 +556,11 @@ def build_runtime_router(
 __all__ = [
     "BusinessSessionCreateRequest",
     "CheckpointCreateRequest",
+    "DeadLetterQueueEntry",
     "EmployeeRunCreateRequest",
     "HostSessionCreateRequest",
     "LeaseCreateRequest",
+    "RuntimeCommandEntry",
     "RuntimeUnavailable",
     "WorkItemCreateRequest",
     "build_runtime_router",

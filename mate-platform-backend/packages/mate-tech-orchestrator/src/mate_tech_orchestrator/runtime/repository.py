@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -251,6 +252,104 @@ _RUN_COLUMNS = (
     "state_version, lease_epoch, scopes, budget, deadline, delegation_chain, "
     "delegation_depth, max_delegation_depth, root_run_id"
 )
+
+
+@dataclass(frozen=True, slots=True)
+class DeadLetterQueueRecord:
+    """Redacted DLQ fact visible only through current Runtime authority."""
+
+    dlq_event_id: UUID
+    tenant_id: UUID
+    inbox_event_id: UUID
+    event_id: UUID
+    event_type: str
+    run_id: UUID
+    causation_id: UUID | None
+    correlation_id: UUID | None
+    lease_id: UUID | None
+    lease_epoch: int | None
+    stream: str
+    stream_sequence: int
+    redacted_payload: Mapping[str, object]
+    failure_code: str
+    diagnostic_metadata: Mapping[str, object]
+    attempt_count: int
+    status: str
+    replay_count: int
+    last_replay_id: UUID | None
+    created_at: datetime
+    replayed_at: datetime | None
+    acknowledged_at: datetime | None
+
+
+@dataclass(frozen=True, slots=True)
+class RuntimeCommandRecord:
+    """Immutable command fact exposed after the Run dual-subject fence."""
+
+    id: UUID
+    tenant_id: UUID
+    run_id: UUID
+    kind: str
+    expected_state_version: int
+    result_state_version: int
+    result_state: str
+    lease_epoch: int
+    command_digest: str
+    idempotency_key: str
+    executor_human_id: UUID
+    executor_employee_id: UUID
+    created_at: datetime
+
+
+def _runtime_command_record(row: Mapping[str, Any]) -> RuntimeCommandRecord:
+    return RuntimeCommandRecord(
+        id=UUID(str(row["id"])),
+        tenant_id=UUID(str(row["tenant_id"])),
+        run_id=UUID(str(row["run_id"])),
+        kind=str(row["kind"]),
+        expected_state_version=int(row["expected_state_version"]),
+        result_state_version=int(row["result_state_version"]),
+        result_state=str(row["result_state"]),
+        lease_epoch=int(row["lease_epoch"]),
+        command_digest=str(row["command_digest"]),
+        idempotency_key=str(row["idempotency_key"]),
+        executor_human_id=UUID(str(row["executor_human_id"])),
+        executor_employee_id=UUID(str(row["executor_employee_id"])),
+        created_at=row["created_at"],
+    )
+
+
+def _dead_letter_queue_record(row: Mapping[str, Any]) -> DeadLetterQueueRecord:
+    return DeadLetterQueueRecord(
+        dlq_event_id=UUID(str(row["dlq_event_id"])),
+        tenant_id=UUID(str(row["tenant_id"])),
+        inbox_event_id=UUID(str(row["inbox_event_id"])),
+        event_id=UUID(str(row["event_id"])),
+        event_type=str(row["event_type"]),
+        run_id=UUID(str(row["run_id"])),
+        causation_id=None
+        if row["causation_id"] is None
+        else UUID(str(row["causation_id"])),
+        correlation_id=None
+        if row["correlation_id"] is None
+        else UUID(str(row["correlation_id"])),
+        lease_id=None if row["lease_id"] is None else UUID(str(row["lease_id"])),
+        lease_epoch=None if row["lease_epoch"] is None else int(row["lease_epoch"]),
+        stream=str(row["stream"]),
+        stream_sequence=int(row["stream_sequence"]),
+        redacted_payload=dict(row["redacted_payload"] or {}),
+        failure_code=str(row["failure_code"]),
+        diagnostic_metadata=dict(row["diagnostic_metadata"] or {}),
+        attempt_count=int(row["attempt_count"]),
+        status=str(row["status"]),
+        replay_count=int(row["replay_count"]),
+        last_replay_id=None
+        if row["last_replay_id"] is None
+        else UUID(str(row["last_replay_id"])),
+        created_at=row["created_at"],
+        replayed_at=row["replayed_at"],
+        acknowledged_at=row["acknowledged_at"],
+    )
 
 
 class RuntimeRepository(PostgreSQLAuthorityStore):
@@ -710,6 +809,101 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                 raise RuntimeResourceNotFound("employee run is not visible")
             return _run(row)
 
+    def get_runtime_command(
+        self, run_id: UUID, idempotency_key: str, principal: object
+    ) -> RuntimeCommandRecord:
+        """Read one immutable command under the owning Run's dual-subject fence."""
+
+        with self.transaction(principal) as actor:
+            row = _mapping(
+                self.session.execute(
+                    sa.text(
+                        "SELECT command.id, command.tenant_id, command.run_id, "
+                        "command.kind, command.expected_state_version, "
+                        "command.result_state_version, command.result_state, "
+                        "command.lease_epoch, command.command_digest, "
+                        "command.idempotency_key, command.created_by AS executor_human_id, "
+                        "run.employee_subject_id AS executor_employee_id, command.created_at "
+                        "FROM runtime_commands AS command "
+                        "JOIN employee_runs AS run ON run.tenant_id = command.tenant_id "
+                        "AND run.id = command.run_id "
+                        "WHERE command.tenant_id = :tenant_id "
+                        "AND command.run_id = :run_id "
+                        "AND command.idempotency_key = :idempotency_key "
+                        "AND run.human_subject_id = :human_id "
+                        "AND run.employee_subject_id = :employee_id "
+                        "AND run.authorization_digest = :authorization_digest "
+                        "AND run.policy_watermark = :policy_watermark "
+                        "AND run.relationship_watermark = :relationship_watermark "
+                        "AND run.revocation_watermark = :revocation_watermark"
+                    ),
+                    {
+                        "tenant_id": actor.tenant_id,
+                        "run_id": run_id,
+                        "idempotency_key": idempotency_key,
+                        "human_id": actor.human_id,
+                        "employee_id": actor.employee_id,
+                        "authorization_digest": actor.authorization_digest,
+                        "policy_watermark": actor.policy_watermark,
+                        "relationship_watermark": actor.relationship_watermark,
+                        "revocation_watermark": actor.revocation_watermark,
+                    },
+                )
+            )
+            if row is None:
+                raise RuntimeResourceNotFound("runtime command is not visible")
+            return _runtime_command_record(row)
+
+    def list_dead_letter_queue(
+        self, *, principal: object, limit: int = 100
+    ) -> tuple[DeadLetterQueueRecord, ...]:
+        """Read redacted DLQ facts through the current Run dual-subject fence.
+
+        DLQ rows do not carry human/employee subjects themselves.  The inner
+        joins to the Inbox's Run and the current Runtime dependency digests
+        make the Run the authorization owner; orphaned or non-Run events are
+        intentionally invisible rather than falling back to tenant-only reads.
+        """
+
+        if not 1 <= limit <= 100:
+            raise ValueError("DLQ limit must be between 1 and 100")
+        with self.transaction(principal) as actor:
+            rows = self.session.execute(
+                sa.text(
+                    "SELECT dlq.dlq_event_id, dlq.tenant_id, dlq.inbox_event_id, "
+                    "dlq.event_id, dlq.event_type, inbox.run_id, inbox.causation_id, "
+                    "inbox.correlation_id, inbox.lease_id, inbox.lease_epoch, "
+                    "inbox.stream, inbox.stream_sequence, dlq.redacted_payload, "
+                    "dlq.failure_code, dlq.diagnostic_metadata, dlq.attempt_count, "
+                    "dlq.status, dlq.replay_count, dlq.last_replay_id, dlq.created_at, "
+                    "dlq.replayed_at, dlq.acknowledged_at "
+                    "FROM event_dead_letter_queue AS dlq "
+                    "JOIN event_inbox AS inbox ON inbox.tenant_id = dlq.tenant_id "
+                    "AND inbox.inbox_event_id = dlq.inbox_event_id "
+                    "JOIN employee_runs AS run ON run.tenant_id = inbox.tenant_id "
+                    "AND run.id = inbox.run_id "
+                    "WHERE dlq.tenant_id = :tenant_id "
+                    "AND run.human_subject_id = :human_id "
+                    "AND run.employee_subject_id = :employee_id "
+                    "AND run.authorization_digest = :authorization_digest "
+                    "AND run.policy_watermark = :policy_watermark "
+                    "AND run.relationship_watermark = :relationship_watermark "
+                    "AND run.revocation_watermark = :revocation_watermark "
+                    "ORDER BY dlq.created_at DESC, dlq.dlq_event_id DESC LIMIT :limit"
+                ),
+                {
+                    "tenant_id": actor.tenant_id,
+                    "human_id": actor.human_id,
+                    "employee_id": actor.employee_id,
+                    "authorization_digest": actor.authorization_digest,
+                    "policy_watermark": actor.policy_watermark,
+                    "relationship_watermark": actor.relationship_watermark,
+                    "revocation_watermark": actor.revocation_watermark,
+                    "limit": limit,
+                },
+            ).mappings().all()
+            return tuple(_dead_letter_queue_record(row) for row in rows)
+
     def open_host_session(
         self,
         *,
@@ -886,6 +1080,122 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
             if row is None:
                 raise RuntimeResourceNotFound("host session is not visible")
             return _host_session(row)
+
+    def get_lease(self, run_id: UUID, principal: object) -> LeaseToken:
+        """Read the current lease only through the Run's dual-subject authority."""
+
+        with self.transaction(principal) as actor:
+            row = _mapping(
+                self.session.execute(
+                    sa.text(
+                        "SELECT lease.id, lease.run_id, lease.host_session_id, lease.epoch, "
+                        "lease.issued_at, lease.expires_at "
+                        "FROM execution_leases AS lease "
+                        "JOIN employee_runs AS run ON run.tenant_id = lease.tenant_id "
+                        "AND run.id = lease.run_id "
+                        "JOIN host_sessions AS host ON host.tenant_id = lease.tenant_id "
+                        "AND host.id = lease.host_session_id "
+                        "JOIN business_sessions AS session ON session.tenant_id = run.tenant_id "
+                        "AND session.id = run.business_session_id "
+                        "JOIN employee_assignments AS assignment ON assignment.tenant_id = run.tenant_id "
+                        "AND assignment.id = run.assignment_id "
+                        "AND assignment.digest = run.assignment_digest "
+                        "WHERE lease.tenant_id = :tenant_id AND lease.run_id = :run_id "
+                        "AND lease.revoked_at IS NULL AND lease.epoch = run.lease_epoch "
+                        "AND run.human_subject_id = :human_id "
+                        "AND run.employee_subject_id = :employee_id "
+                        "AND run.authorization_digest = :authorization_digest "
+                        "AND run.policy_watermark = :policy_watermark "
+                        "AND run.relationship_watermark = :relationship_watermark "
+                        "AND run.revocation_watermark = :revocation_watermark "
+                        "AND host.human_subject_id = :human_id "
+                        "AND host.employee_subject_id = :employee_id "
+                        "AND host.authorization_digest = :authorization_digest "
+                        "AND host.policy_watermark = :policy_watermark "
+                        "AND host.relationship_watermark = :relationship_watermark "
+                        "AND host.revocation_watermark = :revocation_watermark "
+                        "AND session.state = 'OPEN' "
+                        "AND session.created_by_human_id = :human_id "
+                        "AND session.user_context_projection_digest = assignment.user_context_projection_digest "
+                        "AND session.authorization_digest = :authorization_digest "
+                        "AND session.policy_watermark = :policy_watermark "
+                        "AND session.relationship_watermark = :relationship_watermark "
+                        "AND session.revocation_watermark = :revocation_watermark "
+                        "AND public.runtime_assignment_authority_current(assignment.id)"
+                    ),
+                    {
+                        "tenant_id": actor.tenant_id,
+                        "run_id": run_id,
+                        "human_id": actor.human_id,
+                        "employee_id": actor.employee_id,
+                        "authorization_digest": actor.authorization_digest,
+                        "policy_watermark": actor.policy_watermark,
+                        "relationship_watermark": actor.relationship_watermark,
+                        "revocation_watermark": actor.revocation_watermark,
+                    },
+                )
+            )
+            if row is None:
+                raise RuntimeResourceNotFound("execution lease is not visible")
+            return _lease(row)
+
+    def list_leases(
+        self, run_id: UUID, principal: object
+    ) -> tuple[LeaseToken, ...]:
+        """Read immutable lease history under the same current authority fence."""
+
+        with self.transaction(principal) as actor:
+            rows = self.session.execute(
+                sa.text(
+                    "SELECT lease.id, lease.run_id, lease.host_session_id, lease.epoch, "
+                    "lease.issued_at, lease.expires_at "
+                    "FROM execution_leases AS lease "
+                    "JOIN employee_runs AS run ON run.tenant_id = lease.tenant_id "
+                    "AND run.id = lease.run_id "
+                    "JOIN host_sessions AS host ON host.tenant_id = lease.tenant_id "
+                    "AND host.id = lease.host_session_id "
+                    "JOIN business_sessions AS session ON session.tenant_id = run.tenant_id "
+                    "AND session.id = run.business_session_id "
+                    "JOIN employee_assignments AS assignment ON assignment.tenant_id = run.tenant_id "
+                    "AND assignment.id = run.assignment_id "
+                    "AND assignment.digest = run.assignment_digest "
+                    "WHERE lease.tenant_id = :tenant_id AND lease.run_id = :run_id "
+                    "AND run.human_subject_id = :human_id "
+                    "AND run.employee_subject_id = :employee_id "
+                    "AND run.authorization_digest = :authorization_digest "
+                    "AND run.policy_watermark = :policy_watermark "
+                    "AND run.relationship_watermark = :relationship_watermark "
+                    "AND run.revocation_watermark = :revocation_watermark "
+                    "AND host.human_subject_id = :human_id "
+                    "AND host.employee_subject_id = :employee_id "
+                    "AND host.authorization_digest = :authorization_digest "
+                    "AND host.policy_watermark = :policy_watermark "
+                    "AND host.relationship_watermark = :relationship_watermark "
+                    "AND host.revocation_watermark = :revocation_watermark "
+                    "AND session.state = 'OPEN' "
+                    "AND session.created_by_human_id = :human_id "
+                    "AND session.user_context_projection_digest = assignment.user_context_projection_digest "
+                    "AND session.authorization_digest = :authorization_digest "
+                    "AND session.policy_watermark = :policy_watermark "
+                    "AND session.relationship_watermark = :relationship_watermark "
+                    "AND session.revocation_watermark = :revocation_watermark "
+                    "AND public.runtime_assignment_authority_current(assignment.id) "
+                    "ORDER BY lease.epoch ASC"
+                ),
+                {
+                    "tenant_id": actor.tenant_id,
+                    "run_id": run_id,
+                    "human_id": actor.human_id,
+                    "employee_id": actor.employee_id,
+                    "authorization_digest": actor.authorization_digest,
+                    "policy_watermark": actor.policy_watermark,
+                    "relationship_watermark": actor.relationship_watermark,
+                    "revocation_watermark": actor.revocation_watermark,
+                },
+            ).mappings().all()
+            if not rows:
+                raise RuntimeResourceNotFound("execution lease history is not visible")
+            return tuple(_lease(row) for row in rows)
 
     def acquire_lease(
         self,
@@ -2426,8 +2736,10 @@ class RuntimeMaintenanceRepository:
 __all__ = [
     "ArtifactCoreRepository",
     "ArtifactDependencyMismatch",
+    "DeadLetterQueueRecord",
     "ExecutorOutcomeRepository",
     "HostSessionRevoked",
+    "RuntimeCommandRecord",
     "RuntimeIdempotencyConflict",
     "RuntimeMaintenanceRepository",
     "RuntimeRepository",

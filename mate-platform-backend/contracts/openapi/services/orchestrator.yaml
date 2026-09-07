@@ -45,6 +45,18 @@
         "responses": {"200": {"$ref": "#/components/responses/EmployeeRun"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
+    "/api/v1/runtime/runs/{run_id}/commands/{idempotency_key}": {
+      "get": {
+        "operationId": "getRuntimeCommand",
+        "summary": "Read one immutable RuntimeCommand by its idempotency key",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/RunId"},
+          {"name": "idempotency_key", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/NonEmptyString"}}
+        ],
+        "responses": {"200": {"$ref": "#/components/responses/RuntimeCommand"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+      }
+    },
     "/api/v1/runtime/runs/{run_id}:pause": {
       "post": {
         "operationId": "pauseEmployeeRun",
@@ -115,6 +127,13 @@
       }
     },
     "/api/v1/runtime/runs/{run_id}/lease": {
+      "get": {
+        "operationId": "getExecutionLease",
+        "summary": "Read the current tenant-bound execution lease",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"$ref": "#/components/parameters/RunId"}],
+        "responses": {"200": {"$ref": "#/components/responses/LeaseToken"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+      },
       "post": {
         "operationId": "acquireExecutionLease",
         "summary": "Acquire a monotonically fenced execution lease",
@@ -122,6 +141,15 @@
         "parameters": [{"$ref": "#/components/parameters/RunId"}, {"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AcquireLeaseRequest"}}}},
         "responses": {"201": {"$ref": "#/components/responses/LeaseToken"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+      }
+    },
+    "/api/v1/runtime/runs/{run_id}/leases": {
+      "get": {
+        "operationId": "listExecutionLeaseHistory",
+        "summary": "Read immutable execution lease history for a Run",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"$ref": "#/components/parameters/RunId"}],
+        "responses": {"200": {"$ref": "#/components/responses/LeaseTokenList"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/runtime/runs/{run_id}/checkpoints": {
@@ -150,6 +178,15 @@
         "security": [{"bearerAuth": []}],
         "parameters": [{"$ref": "#/components/parameters/HostSessionId"}],
         "responses": {"200": {"$ref": "#/components/responses/HostRuntimeProjection"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+      }
+    },
+    "/api/v1/runtime/dlq": {
+      "get": {
+        "operationId": "listRuntimeDeadLetterQueue",
+        "summary": "List redacted DLQ facts re-authorized through the current Run dual subject",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"name": "limit", "in": "query", "required": false, "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100}}],
+        "responses": {"200": {"$ref": "#/components/responses/DeadLetterQueueEntryList"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/runtime/assembly-plans": {
@@ -310,12 +347,15 @@
       "BusinessSession": {"description": "Tenant-owned cross-host business session", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BusinessSession"}}}},
       "WorkItem": {"description": "Tenant-owned work item", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkItem"}}}},
       "EmployeeRun": {"description": "Fixed-dependency Employee Run", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmployeeRun"}}}},
+      "RuntimeCommand": {"description": "Immutable Runtime command fact", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RuntimeCommand"}}}},
       "SubRun": {"description": "Authority-narrowed delegated Run", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SubRun"}}}},
       "HostSession": {"description": "Tenant-owned Runtime host session", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostSession"}}}},
       "LeaseToken": {"description": "Current lease fencing fact", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/LeaseToken"}}}},
+      "LeaseTokenList": {"description": "Immutable execution lease history", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/LeaseTokenList"}}}},
       "RunCheckpoint": {"description": "Immutable Run checkpoint reference", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RunCheckpoint"}}}},
       "AvailabilityProjection": {"description": "User-readable capability availability", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CapabilityAvailabilityProjection"}}}},
       "HostRuntimeProjection": {"description": "Fixed projection bundle for one host session", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostRuntimeProjection"}}}},
+      "DeadLetterQueueEntryList": {"description": "Redacted tenant-bound DLQ facts", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DeadLetterQueueEntryList"}}}},
       "EmployeeAssemblyPlan": {"description": "Governed employee assembly plan", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmployeeAssemblyPlan"}}}},
       "EphemeralEmployeeInstanceList": {"description": "Ephemeral employee facts", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EphemeralEmployeeInstanceList"}}}},
       "AssemblyReceiptList": {"description": "Append-only assembly receipts", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AssemblyReceiptList"}}}},
@@ -352,6 +392,26 @@
         "additionalProperties": false,
         "required": ["lease_epoch"],
         "properties": {"lease_epoch": {"type": "integer", "minimum": 1}}
+      },
+      "RuntimeCommand": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "tenant_id", "run_id", "kind", "expected_state_version", "result_state_version", "result_state", "lease_epoch", "command_digest", "idempotency_key", "executor_human_id", "executor_employee_id", "created_at"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/Uuid"},
+          "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"},
+          "run_id": {"$ref": "#/components/schemas/Uuid"},
+          "kind": {"type": "string", "enum": ["pause", "resume", "cancel", "retry"]},
+          "expected_state_version": {"type": "integer", "minimum": 0},
+          "result_state_version": {"type": "integer", "minimum": 1},
+          "result_state": {"$ref": "#/components/schemas/RunState"},
+          "lease_epoch": {"type": "integer", "minimum": 1},
+          "command_digest": {"$ref": "#/components/schemas/Digest"},
+          "idempotency_key": {"$ref": "#/components/schemas/NonEmptyString"},
+          "executor_human_id": {"$ref": "#/components/schemas/Uuid"},
+          "executor_employee_id": {"$ref": "#/components/schemas/Uuid"},
+          "created_at": {"type": "string", "format": "date-time"}
+        }
       },
       "HostSessionRequest": {
         "x-metaplatform-trust-boundary": "business-session reference and host metadata only; tenant, identity and authorization are server-derived",
@@ -501,6 +561,9 @@
           "lease_id": {"$ref": "#/components/schemas/Uuid"}, "run_id": {"$ref": "#/components/schemas/Uuid"}, "host_session_id": {"$ref": "#/components/schemas/Uuid"}, "epoch": {"type": "integer", "minimum": 1}, "issued_at": {"type": "string", "format": "date-time"}, "expires_at": {"type": "string", "format": "date-time"}
         }
       },
+      "LeaseTokenList": {
+        "type": "array", "items": {"$ref": "#/components/schemas/LeaseToken"}
+      },
       "AppendCheckpointRequest": {
         "type": "object", "additionalProperties": false,
         "required": ["state_ref", "state_digest", "employee_version_digest", "authorization_digest"],
@@ -515,6 +578,14 @@
           "id": {"$ref": "#/components/schemas/Uuid"}, "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"}, "run_id": {"$ref": "#/components/schemas/Uuid"}, "sequence": {"type": "integer", "minimum": 1}, "state_ref": {"$ref": "#/components/schemas/NonEmptyString"}, "state_digest": {"$ref": "#/components/schemas/Digest"}, "employee_version_digest": {"$ref": "#/components/schemas/Digest"}, "authorization_digest": {"$ref": "#/components/schemas/Digest"}, "created_at": {"type": "string", "format": "date-time"}
         }
       },
+      "DeadLetterQueueEntry": {
+        "type": "object", "additionalProperties": false,
+        "required": ["dlq_event_id", "tenant_id", "inbox_event_id", "event_id", "event_type", "run_id", "stream", "stream_sequence", "redacted_payload", "failure_code", "diagnostic_metadata", "attempt_count", "status", "replay_count", "created_at"],
+        "properties": {
+          "dlq_event_id": {"$ref": "#/components/schemas/Uuid"}, "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"}, "inbox_event_id": {"$ref": "#/components/schemas/Uuid"}, "event_id": {"$ref": "#/components/schemas/Uuid"}, "event_type": {"$ref": "#/components/schemas/NonEmptyString"}, "run_id": {"$ref": "#/components/schemas/Uuid"}, "causation_id": {"oneOf": [{"$ref": "#/components/schemas/Uuid"}, {"type": "null"}]}, "correlation_id": {"oneOf": [{"$ref": "#/components/schemas/Uuid"}, {"type": "null"}]}, "lease_id": {"oneOf": [{"$ref": "#/components/schemas/Uuid"}, {"type": "null"}]}, "lease_epoch": {"type": ["integer", "null"], "minimum": 1}, "stream": {"$ref": "#/components/schemas/NonEmptyString"}, "stream_sequence": {"type": "integer", "minimum": 1}, "redacted_payload": {"type": "object", "additionalProperties": true}, "failure_code": {"$ref": "#/components/schemas/NonEmptyString"}, "diagnostic_metadata": {"type": "object", "additionalProperties": true}, "attempt_count": {"type": "integer", "minimum": 1}, "status": {"type": "string", "enum": ["PENDING", "REPLAY_REQUESTED", "REPLAYED", "ACKNOWLEDGED"]}, "replay_count": {"type": "integer", "minimum": 0}, "last_replay_id": {"oneOf": [{"$ref": "#/components/schemas/Uuid"}, {"type": "null"}]}, "created_at": {"type": "string", "format": "date-time"}, "replayed_at": {"oneOf": [{"type": "string", "format": "date-time"}, {"type": "null"}]}, "acknowledged_at": {"oneOf": [{"type": "string", "format": "date-time"}, {"type": "null"}]}
+        }
+      },
+      "DeadLetterQueueEntryList": {"type": "array", "items": {"$ref": "#/components/schemas/DeadLetterQueueEntry"}},
       "CreateEmployeeAssemblyPlanRequest": {
         "x-metaplatform-trust-boundary": "candidate references and requested reductions only; tenant, state and authorization are server-derived",
         "type": "object", "additionalProperties": false,

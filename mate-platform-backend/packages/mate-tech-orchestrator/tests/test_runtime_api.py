@@ -5,7 +5,7 @@ from decimal import Decimal
 from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
-from mate_kernel.runtime.contracts import BusinessSession, EmployeeRun
+from mate_kernel.runtime.contracts import BusinessSession, EmployeeRun, LeaseToken
 from mate_tech_orchestrator.api.app import create_app
 from mate_tech_orchestrator.repositories.sql_models import WorkItemRecord
 from mate_tech_orchestrator.repositories.sql_store import (
@@ -89,6 +89,14 @@ class RuntimeApiStub:
             budget=Decimal(10),
             deadline=NOW + timedelta(minutes=10),
         )
+        self.lease = LeaseToken(
+            lease_id=uuid4(),
+            run_id=self.run.id,
+            host_session_id=uuid4(),
+            epoch=1,
+            issued_at=NOW,
+            expires_at=NOW + timedelta(minutes=30),
+        )
 
     def create_business_session(self, **values: object) -> BusinessSession:
         self._record("create_business_session", values)
@@ -123,6 +131,38 @@ class RuntimeApiStub:
         assert principal is self.principal
         assert run_id == self.run.id
         return self.run
+
+    def get_runtime_command(
+        self, run_id: UUID, idempotency_key: str, principal: object
+    ) -> dict[str, object]:
+        assert principal is self.principal
+        assert run_id == self.run.id
+        assert idempotency_key == "pause-1"
+        return {
+            "id": str(uuid4()),
+            "tenant_id": str(TENANT),
+            "run_id": str(self.run.id),
+            "kind": "pause",
+            "expected_state_version": 0,
+            "result_state_version": 1,
+            "result_state": "WAITING",
+            "lease_epoch": 1,
+            "command_digest": "c" * 64,
+            "idempotency_key": idempotency_key,
+            "executor_human_id": str(HUMAN),
+            "executor_employee_id": str(EMPLOYEE),
+            "created_at": NOW.isoformat(),
+        }
+
+    def get_lease(self, run_id: UUID, principal: object) -> LeaseToken:
+        assert principal is self.principal
+        assert run_id == self.run.id
+        return self.lease
+
+    def list_leases(self, run_id: UUID, principal: object) -> tuple[LeaseToken, ...]:
+        assert principal is self.principal
+        assert run_id == self.run.id
+        return (self.lease,)
 
     def _record(self, name: str, values: dict[str, object]) -> None:
         assert values["principal"] is self.principal
@@ -220,6 +260,33 @@ def test_employee_run_create_and_read_use_runtime_authority() -> None:
     assert loaded.json()["id"] == str(runtime.run.id)
 
 
+def test_runtime_command_read_reauthorizes_and_returns_executor_and_status() -> None:
+    client, runtime = _app()
+
+    response = client.get(
+        f"/api/v1/runtime/runs/{runtime.run.id}/commands/pause-1"
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["run_id"] == str(runtime.run.id)
+    assert payload["idempotency_key"] == "pause-1"
+    assert payload["result_state"] == "WAITING"
+    assert payload["executor_human_id"] == str(HUMAN)
+    assert payload["executor_employee_id"] == str(EMPLOYEE)
+
+
+def test_runtime_command_read_requires_verified_principal() -> None:
+    app = create_app(projection_source=ProjectionSource(), runtime_service=object())
+
+    response = TestClient(app).get(
+        f"/api/v1/runtime/runs/{uuid4()}/commands/pause-1"
+    )
+
+    assert response.status_code == 401
+    assert response.json()["code"] == "AUTH_CONTEXT_REQUIRED"
+
+
 def test_runtime_create_fails_closed_without_verified_principal() -> None:
     app = create_app(projection_source=ProjectionSource(), runtime_service=object())
     response = TestClient(app).post(
@@ -250,4 +317,27 @@ def test_runtime_create_routes_match_catalogue_operation_ids() -> None:
     )
     assert paths["/api/v1/runtime/runs/{run_id}"]["get"]["operationId"] == (
         "getEmployeeRun"
+    )
+    assert paths["/api/v1/runtime/runs/{run_id}/commands/{idempotency_key}"]["get"][
+        "operationId"
+    ] == "getRuntimeCommand"
+
+
+def test_execution_lease_read_routes_delegate_tenant_bound_authority() -> None:
+    client, runtime = _app()
+
+    current = client.get(f"/api/v1/runtime/runs/{runtime.run.id}/lease")
+    assert current.status_code == 200
+    assert current.json()["lease_id"] == str(runtime.lease.lease_id)
+
+    history = client.get(f"/api/v1/runtime/runs/{runtime.run.id}/leases")
+    assert history.status_code == 200
+    assert history.json() == [current.json()]
+
+    paths = client.app.openapi()["paths"]
+    assert paths["/api/v1/runtime/runs/{run_id}/lease"]["get"]["operationId"] == (
+        "getExecutionLease"
+    )
+    assert paths["/api/v1/runtime/runs/{run_id}/leases"]["get"]["operationId"] == (
+        "listExecutionLeaseHistory"
     )

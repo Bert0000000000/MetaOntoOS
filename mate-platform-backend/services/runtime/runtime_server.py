@@ -273,6 +273,18 @@ class DatabaseRuntimeService:
                 host_session_id, principal
             )
 
+    def get_lease(
+        self, run_id: UUID, principal: VerifiedRuntimePrincipal
+    ) -> Any:
+        with self.engine.begin() as connection:
+            return RuntimeRepository(connection).get_lease(run_id, principal)
+
+    def list_leases(
+        self, run_id: UUID, principal: VerifiedRuntimePrincipal
+    ) -> tuple[Any, ...]:
+        with self.engine.begin() as connection:
+            return RuntimeRepository(connection).list_leases(run_id, principal)
+
     def acquire_lease(
         self,
         run_id: UUID,
@@ -337,6 +349,32 @@ class DatabaseRuntimeService:
     def get_run(self, run_id: UUID, principal: VerifiedRuntimePrincipal) -> Any:
         with self.engine.begin() as connection:
             return RuntimeRepository(connection).get_run(run_id, principal)
+
+    def get_runtime_command(
+        self,
+        run_id: UUID,
+        idempotency_key: str,
+        principal: VerifiedRuntimePrincipal,
+    ) -> Any:
+        with self.engine.begin() as connection:
+            return RuntimeRepository(connection).get_runtime_command(
+                run_id, idempotency_key, principal
+            )
+
+    def list_dead_letter_queue(
+        self, *, principal: VerifiedRuntimePrincipal, limit: int = 100
+    ) -> Any:
+        try:
+            with self.engine.begin() as connection:
+                return RuntimeRepository(connection).list_dead_letter_queue(
+                    principal=principal, limit=limit
+                )
+        except SQLAlchemyError as error:
+            # A missing migration, denied relation, or broken authority must
+            # remain fail-closed and never be presented as an empty DLQ.
+            from mate_tech_orchestrator.api.runtime import RuntimeUnavailable
+
+            raise RuntimeUnavailable("DLQ authority is unavailable") from error
 
     def transition_run(
         self,

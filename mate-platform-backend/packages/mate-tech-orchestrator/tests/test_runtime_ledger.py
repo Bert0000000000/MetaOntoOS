@@ -491,6 +491,71 @@ def test_same_tenant_other_subject_cannot_open_acquire_assert_or_revoke_host(
             )
 
 
+def test_execution_lease_read_returns_current_and_history_with_dual_subject_fencing(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    from mate_tech_orchestrator.runtime.repository import (
+        RuntimeRepository,
+        RuntimeResourceNotFound,
+    )
+
+    run = seeded_authority["run"]
+    lease = seeded_authority["lease"]
+    with live_engine.begin() as connection:
+        principal = verified_principal(connection)
+        repository = RuntimeRepository(connection)
+
+        current = repository.get_lease(run.id, principal)
+        history = repository.list_leases(run.id, principal)
+
+        assert current == lease
+        assert history == (lease,)
+
+        other = verified_principal(
+            connection, human_id=HUMAN_A_ALT, employee_id=EMPLOYEE_A_ALT
+        )
+        with pytest.raises(RuntimeResourceNotFound):
+            repository.get_lease(run.id, other)
+
+
+def test_runtime_command_read_returns_immutable_fact_with_dual_subject_fencing(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    from mate_kernel.runtime.contracts import RuntimeCommand
+    from mate_tech_orchestrator.runtime.repository import (
+        RuntimeRepository,
+        RuntimeResourceNotFound,
+    )
+
+    run = seeded_authority["run"]
+    lease = seeded_authority["lease"]
+    key = f"read-command-{uuid4().hex}"
+    with live_engine.begin() as connection:
+        principal = verified_principal(connection)
+        repository = RuntimeRepository(connection)
+        repository.transition_run(
+            run_id=run.id,
+            expected_state_version=0,
+            command=RuntimeCommand(
+                kind="cancel", idempotency_key=key, lease_epoch=lease.epoch
+            ),
+            principal=principal,
+        )
+
+        command = repository.get_runtime_command(run.id, key, principal)
+        assert command.run_id == run.id
+        assert command.idempotency_key == key
+        assert command.result_state == "CANCELLED"
+        assert command.executor_human_id == principal.human_id
+        assert command.executor_employee_id == principal.employee_id
+
+        other = verified_principal(
+            connection, human_id=HUMAN_A_ALT, employee_id=EMPLOYEE_A_ALT
+        )
+        with pytest.raises(RuntimeResourceNotFound):
+            repository.get_runtime_command(run.id, key, other)
+
+
 def test_direct_application_role_cannot_mutate_another_subject_host_session(
     live_engine: Engine, seeded_authority: dict[str, object]
 ) -> None:

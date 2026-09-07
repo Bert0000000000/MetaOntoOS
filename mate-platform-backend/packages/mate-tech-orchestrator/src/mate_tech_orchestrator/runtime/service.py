@@ -83,6 +83,55 @@ class RuntimeService:
             self._assert_contract(principal)
         return self._repository.get_run(run_id, self._principal)
 
+    def get_lease(
+        self, run_id: UUID, principal: DualSubject | None = None
+    ) -> LeaseToken:
+        """Read the current lease through the bound Runtime authority."""
+
+        if principal is not None:
+            if isinstance(principal, VerifiedRuntimePrincipal):
+                if principal is not self._principal:
+                    raise RuntimeRepositoryAuthorityError(
+                        "RuntimeAuthority subject differs from its server-verified principal"
+                    )
+            else:
+                self._assert_contract(principal)
+        return self._repository.get_lease(run_id, self._principal)
+
+    def list_leases(
+        self, run_id: UUID, principal: DualSubject | None = None
+    ) -> tuple[LeaseToken, ...]:
+        """Read immutable lease history through the bound Runtime authority."""
+
+        if principal is not None:
+            if isinstance(principal, VerifiedRuntimePrincipal):
+                if principal is not self._principal:
+                    raise RuntimeRepositoryAuthorityError(
+                        "RuntimeAuthority subject differs from its server-verified principal"
+                    )
+            else:
+                self._assert_contract(principal)
+        return self._repository.list_leases(run_id, self._principal)
+
+    def get_runtime_command(
+        self,
+        run_id: UUID,
+        idempotency_key: str,
+        principal: object,
+    ) -> object:
+        """Read an immutable command through the same bound dual subject."""
+
+        if isinstance(principal, VerifiedRuntimePrincipal):
+            if principal is not self._principal:
+                raise RuntimeRepositoryAuthorityError(
+                    "RuntimeAuthority subject differs from its server-verified principal"
+                )
+        else:
+            self._assert_contract(principal)  # type: ignore[arg-type]
+        return self._repository.get_runtime_command(
+            run_id, idempotency_key, self._principal
+        )
+
     def open_host_session(self, **values: object) -> object:
         return self._repository.open_host_session(  # type: ignore[arg-type]
             **self._owned_values(values)

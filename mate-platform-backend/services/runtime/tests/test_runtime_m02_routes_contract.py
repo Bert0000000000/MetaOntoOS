@@ -32,6 +32,8 @@ CATALOGUE_PATH = (
 
 AUTHORITATIVE_OPERATION_IDS = {
     "createHostSession",
+    "getExecutionLease",
+    "listExecutionLeaseHistory",
     "acquireExecutionLease",
     "appendRunCheckpoint",
     "pauseEmployeeRun",
@@ -40,6 +42,8 @@ AUTHORITATIVE_OPERATION_IDS = {
     "retryEmployeeRun",
     "getRunCapabilityAvailability",
     "getHostRuntimeProjection",
+    "listRuntimeDeadLetterQueue",
+    "getRuntimeCommand",
 }
 
 
