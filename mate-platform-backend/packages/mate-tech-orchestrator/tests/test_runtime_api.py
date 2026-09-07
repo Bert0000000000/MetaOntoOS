@@ -130,6 +130,17 @@ class RuntimeApiStub:
             delegation_depth=1,
             idempotency_key="delegate-read-1",
         )
+        self.work_item = WorkItemRecord(
+            id=WORK_ITEM,
+            tenant_id=TENANT,
+            business_session_id=SESSION,
+            state="OPEN",
+            state_version=3,
+            assigned_employee_instance_id=EMPLOYEE_INSTANCE,
+            scopes=frozenset({"orders.read"}),
+            budget=Decimal(10),
+            deadline=NOW + timedelta(minutes=5),
+        )
 
     def create_business_session(self, **values: object) -> BusinessSession:
         self._record("create_business_session", values)
@@ -164,6 +175,11 @@ class RuntimeApiStub:
         assert principal is self.principal
         assert run_id == self.run.id
         return self.run
+
+    def get_work_item(self, work_item_id: UUID, principal: object) -> WorkItemRecord:
+        assert principal is self.principal
+        assert work_item_id == self.work_item.id
+        return self.work_item
 
     def get_runtime_command(
         self, run_id: UUID, idempotency_key: str, principal: object
@@ -288,6 +304,35 @@ def test_work_item_create_binds_session_and_idempotency_key() -> None:
     assert runtime.calls[0][1]["business_session_id"] == SESSION
 
 
+def test_work_item_read_returns_only_persisted_ledger_fields() -> None:
+    """Removing the read route or adding invented fields must break this API contract."""
+
+    client, runtime = _app()
+
+    response = client.get(f"/api/v1/runtime/work-items/{runtime.work_item.id}")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload == {
+        "id": str(WORK_ITEM),
+        "tenant_id": str(TENANT),
+        "business_session_id": str(SESSION),
+        "state": "OPEN",
+        "state_version": 3,
+        "assigned_employee_instance_id": str(EMPLOYEE_INSTANCE),
+        "scopes": ["orders.read"],
+        "budget": "10",
+        "deadline": (NOW + timedelta(minutes=5)).isoformat().replace("+00:00", "Z"),
+    }
+    assert "priority" not in payload
+    assert "dependencies" not in payload
+
+    paths = client.app.openapi()["paths"]
+    assert paths["/api/v1/runtime/work-items/{work_item_id}"]["get"][
+        "operationId"
+    ] == "getWorkItem"
+
+
 def test_employee_run_create_and_read_use_runtime_authority() -> None:
     client, runtime = _app()
     body = {
@@ -366,6 +411,34 @@ def test_runtime_service_forwards_dlq_read_through_bound_principal() -> None:
         "redacted-entry",
     )
     assert calls == [(actor, 7)]
+
+
+def test_runtime_service_forwards_work_item_read_through_bound_principal() -> None:
+    """Changing the facade to trust a caller-supplied principal must fail here."""
+
+    actor = _principal()
+    repository = object.__new__(RuntimeRepository)
+    calls: list[tuple[UUID, object]] = []
+
+    def read_work_item(work_item_id: UUID, principal: object) -> WorkItemRecord:
+        calls.append((work_item_id, principal))
+        return WorkItemRecord(
+            id=work_item_id,
+            tenant_id=TENANT,
+            business_session_id=SESSION,
+            state="OPEN",
+            state_version=0,
+            assigned_employee_instance_id=None,
+            scopes=frozenset({"orders.read"}),
+            budget=Decimal(1),
+            deadline=NOW,
+        )
+
+    repository.get_work_item = read_work_item  # type: ignore[method-assign]
+    service = RuntimeService(repository, principal=actor)
+
+    assert service.get_work_item(WORK_ITEM, actor.as_contract()).id == WORK_ITEM
+    assert calls == [(WORK_ITEM, actor)]
 
 
 def test_runtime_create_fails_closed_without_verified_principal() -> None:

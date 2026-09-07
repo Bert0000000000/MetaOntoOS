@@ -599,6 +599,64 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                 raise RuntimeResourceNotFound("work item was not persisted")
             return _work_item(row)
 
+    def get_work_item(self, work_item_id: UUID, principal: object) -> WorkItemRecord:
+        """Read a WorkItem only through its current owning BusinessSession."""
+
+        with self.transaction(principal) as actor:
+            row = _mapping(
+                self.session.execute(
+                    sa.text(
+                        "SELECT item.id, item.tenant_id, item.business_session_id, "
+                        "item.assigned_employee_instance_id, item.state, "
+                        "item.state_version, item.deadline, item.scopes, item.budget "
+                        "FROM work_items AS item "
+                        "JOIN business_sessions AS session "
+                        "ON session.tenant_id = item.tenant_id "
+                        "AND session.id = item.business_session_id "
+                        "JOIN employee_instances AS instance "
+                        "ON instance.tenant_id = session.tenant_id "
+                        "AND instance.employee_subject_id = :employee_id "
+                        "AND instance.state = 'ACTIVE' "
+                        "JOIN employee_assignments AS assignment "
+                        "ON assignment.tenant_id = instance.tenant_id "
+                        "AND assignment.employee_instance_id = instance.id "
+                        "AND assignment.human_subject_id = :human_id "
+                        "AND assignment.state = 'ACTIVE' "
+                        "WHERE item.tenant_id = :tenant_id AND item.id = :work_item_id "
+                        "AND session.created_by_human_id = :human_id "
+                        "AND session.authorization_digest = :authorization_digest "
+                        "AND session.policy_watermark = :policy_watermark "
+                        "AND session.relationship_watermark = :relationship_watermark "
+                        "AND session.revocation_watermark = :revocation_watermark "
+                        "AND session.user_context_projection_digest = "
+                        "assignment.user_context_projection_digest "
+                        "AND session.state = 'OPEN' "
+                        "AND assignment.authorization_digest = :authorization_digest "
+                        "AND assignment.policy_watermark = :policy_watermark "
+                        "AND assignment.relationship_watermark = :relationship_watermark "
+                        "AND assignment.revocation_watermark = :revocation_watermark "
+                        "AND (assignment.expires_at IS NULL "
+                        "OR assignment.expires_at > CURRENT_TIMESTAMP) "
+                        "AND public.runtime_assignment_authority_current(assignment.id) "
+                        "AND (item.assigned_employee_instance_id IS NULL "
+                        "OR item.assigned_employee_instance_id = instance.id)"
+                    ),
+                    {
+                        "tenant_id": actor.tenant_id,
+                        "work_item_id": work_item_id,
+                        "human_id": actor.human_id,
+                        "employee_id": actor.employee_id,
+                        "authorization_digest": actor.authorization_digest,
+                        "policy_watermark": actor.policy_watermark,
+                        "relationship_watermark": actor.relationship_watermark,
+                        "revocation_watermark": actor.revocation_watermark,
+                    },
+                )
+            )
+            if row is None:
+                raise RuntimeResourceNotFound("work item is not visible")
+            return _work_item(row)
+
     def create_run(
         self,
         *,

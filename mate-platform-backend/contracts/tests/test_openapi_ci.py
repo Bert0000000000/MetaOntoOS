@@ -11,6 +11,7 @@ SERVICES_ROOT = CONTRACTS_ROOT / "openapi" / "services"
 EXPECTED_ORCHESTRATOR_PATHS = {
     "/api/v1/runtime/sessions",
     "/api/v1/runtime/work-items",
+    "/api/v1/runtime/work-items/{work_item_id}",
     "/api/v1/runtime/runs",
     "/api/v1/runtime/runs/{run_id}",
     "/api/v1/runtime/runs/{run_id}/commands/{idempotency_key}",
@@ -60,6 +61,7 @@ FORBIDDEN_AUTHORITY_FIELDS = {
 OPERATION_SCHEMAS: dict[str, tuple[str | None, str]] = {
     "createBusinessSession": ("CreateBusinessSessionRequest", "BusinessSession"),
     "createWorkItem": ("CreateWorkItemRequest", "WorkItem"),
+    "getWorkItem": (None, "WorkItemRead"),
     "createEmployeeRun": ("CreateRunRequest", "EmployeeRun"),
     "getEmployeeRun": (None, "EmployeeRun"),
     "getRuntimeCommand": (None, "RuntimeCommand"),

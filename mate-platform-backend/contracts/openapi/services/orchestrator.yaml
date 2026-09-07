@@ -26,6 +26,15 @@
         "responses": {"201": {"$ref": "#/components/responses/WorkItem"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
+    "/api/v1/runtime/work-items/{work_item_id}": {
+      "get": {
+        "operationId": "getWorkItem",
+        "summary": "Read a re-authorized persisted WorkItem ledger fact",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"$ref": "#/components/parameters/WorkItemId"}],
+        "responses": {"200": {"$ref": "#/components/responses/WorkItemRead"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+      }
+    },
     "/api/v1/runtime/runs": {
       "post": {
         "operationId": "createEmployeeRun",
@@ -356,6 +365,7 @@
     },
     "parameters": {
       "RunId": {"name": "run_id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+      "WorkItemId": {"name": "work_item_id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
       "SubRunId": {"name": "subrun_id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
       "HostSessionId": {"name": "host_session_id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
       "EmployeeId": {"name": "employee_id", "in": "path", "required": true, "schema": {"type": "string", "minLength": 1}},
@@ -379,6 +389,7 @@
     "responses": {
       "BusinessSession": {"description": "Tenant-owned cross-host business session", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BusinessSession"}}}},
       "WorkItem": {"description": "Tenant-owned work item", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkItem"}}}},
+      "WorkItemRead": {"description": "Re-authorized persisted WorkItem ledger fact", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkItemRead"}}}},
       "EmployeeRun": {"description": "Fixed-dependency Employee Run", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmployeeRun"}}}},
       "RuntimeCommand": {"description": "Immutable Runtime command fact", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RuntimeCommand"}}}},
       "SubRun": {"description": "Authority-narrowed delegated Run", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SubRun"}}}},
@@ -505,6 +516,22 @@
           "assigned_employee_id": {"type": ["string", "null"], "minLength": 1},
           "deadline": {"type": ["string", "null"], "format": "date-time"}
         }
+      },
+      "WorkItemRead": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "tenant_id", "business_session_id", "state", "state_version", "assigned_employee_instance_id", "scopes", "budget", "deadline"],
+          "properties": {
+            "id": {"$ref": "#/components/schemas/Uuid"},
+            "tenant_id": {"$ref": "#/components/schemas/Uuid"},
+            "business_session_id": {"$ref": "#/components/schemas/Uuid"},
+            "state": {"type": "string", "enum": ["OPEN", "IN_PROGRESS", "BLOCKED", "CANCELLED", "CLOSED", "ARCHIVED"]},
+            "state_version": {"type": "integer", "minimum": 0},
+            "assigned_employee_instance_id": {"type": ["string", "null"], "format": "uuid"},
+            "scopes": {"type": "array", "items": {"$ref": "#/components/schemas/NonEmptyString"}, "uniqueItems": true, "minItems": 1},
+            "budget": {"type": "number", "exclusiveMinimum": 0},
+            "deadline": {"type": "string", "format": "date-time"}
+          }
       },
       "CreateRunRequest": {
         "x-metaplatform-trust-boundary": "references only; the server fixes tenant, subjects, dependencies, authorization, watermarks, and initial state",

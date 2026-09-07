@@ -243,6 +243,12 @@ class DatabaseRuntimeService:
                 assigned_employee_instance_id=assigned_employee_instance_id,
             )
 
+    def get_work_item(
+        self, work_item_id: UUID, principal: VerifiedRuntimePrincipal
+    ) -> Any:
+        with self.engine.begin() as connection:
+            return RuntimeRepository(connection).get_work_item(work_item_id, principal)
+
     def create_run(self, *, principal: VerifiedRuntimePrincipal, **values: Any) -> Any:
         with self.engine.begin() as connection:
             return RuntimeRepository(connection).create_run(

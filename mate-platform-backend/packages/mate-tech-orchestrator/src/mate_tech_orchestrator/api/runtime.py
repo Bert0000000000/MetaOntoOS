@@ -47,6 +47,24 @@ class WorkItemCreateRequest(BaseModel):
     assigned_employee_instance_id: UUID | None = None
 
 
+class WorkItemRead(BaseModel):
+    """The complete persisted WorkItem ledger read contract for Sprint 1.2."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID
+    tenant_id: UUID
+    business_session_id: UUID
+    state: Literal[
+        "OPEN", "IN_PROGRESS", "BLOCKED", "CANCELLED", "CLOSED", "ARCHIVED"
+    ]
+    state_version: int = Field(ge=0)
+    assigned_employee_instance_id: UUID | None = None
+    scopes: frozenset[str] = Field(min_length=1)
+    budget: Decimal = Field(gt=0)
+    deadline: datetime
+
+
 class EmployeeRunCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -260,6 +278,19 @@ def build_runtime_router(
             assigned_employee_instance_id=request.assigned_employee_instance_id,
             principal=principal,
         )
+        return _dump_result(result)
+
+    @router.get(
+        "/work-items/{work_item_id}",
+        response_model=WorkItemRead,
+        operation_id="getWorkItem",
+    )
+    def get_work_item(
+        work_item_id: UUID,
+        principal=Depends(principal_dependency),  # noqa: B008
+    ) -> dict[str, object]:
+        service = runtime_or_unavailable()
+        result = service.get_work_item(work_item_id, principal)  # type: ignore[attr-defined]
         return _dump_result(result)
 
     @router.post(

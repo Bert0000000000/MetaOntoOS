@@ -8,6 +8,7 @@ import pytest
 import sqlalchemy as sa
 from conftest import (
     EMPLOYEE_B,
+    HUMAN_A_ALT,
     HUMAN_B,
     TENANT_A,
     TENANT_B,
@@ -91,7 +92,10 @@ def test_cross_tenant_read_is_empty_even_when_resource_id_is_known(
 def test_host_session_read_reauthorizes_tenant_and_dual_subject(
     live_engine: Engine, seeded_authority: dict[str, object]
 ) -> None:
-    from mate_tech_orchestrator.runtime.repository import RuntimeRepository
+    from mate_tech_orchestrator.runtime.repository import (
+        RuntimeRepository,
+        RuntimeResourceNotFound,
+    )
 
     host = seeded_authority["host"]
     with live_engine.begin() as connection:
@@ -108,6 +112,69 @@ def test_host_session_read_reauthorizes_tenant_and_dual_subject(
         )
         with pytest.raises(RuntimeResourceNotFound):
             RuntimeRepository(connection).get_host_session(host.id, principal_b)
+
+
+@pytest.mark.parametrize(
+    ("column", "value"),
+    (
+        ("created_by_human_id", HUMAN_A_ALT),
+        ("authorization_digest", "f" * 64),
+        ("policy_watermark", "policy-stale"),
+        ("relationship_watermark", "relationship-stale"),
+        ("revocation_watermark", "revocation-stale"),
+        ("state", "CLOSED"),
+        ("state", "ARCHIVED"),
+    ),
+)
+def test_work_item_read_fails_closed_when_owning_session_visibility_changes(
+    live_engine: Engine,
+    seeded_authority: dict[str, object],
+    column: str,
+    value: object,
+) -> None:
+    """A WorkItem has no independent visibility authority outside its session."""
+
+    from mate_tech_orchestrator.runtime.repository import (
+        RuntimeRepository,
+        RuntimeResourceNotFound,
+    )
+
+    item = seeded_authority["item"]
+    session = seeded_authority["session"]
+    with live_engine.connect() as connection:
+        transaction = connection.begin()
+        try:
+            principal = verified_principal(connection)
+            assert RuntimeRepository(connection).get_work_item(item.id, principal).id == item.id
+            connection.execute(
+                sa.text(f"UPDATE business_sessions SET {column} = :value WHERE id = :id"),
+                {"value": value, "id": session.id},
+            )
+            with pytest.raises(RuntimeResourceNotFound):
+                RuntimeRepository(connection).get_work_item(item.id, principal)
+        finally:
+            transaction.rollback()
+
+
+def test_work_item_read_hides_known_identifier_from_another_tenant(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    """Cross-tenant callers receive the same absent result as an unknown WorkItem."""
+
+    from mate_tech_orchestrator.runtime.repository import (
+        RuntimeRepository,
+        RuntimeResourceNotFound,
+    )
+
+    with live_engine.begin() as connection:
+        principal_b = verified_principal(
+            connection,
+            tenant_id=TENANT_B,
+            human_id=HUMAN_B,
+            employee_id=EMPLOYEE_B,
+        )
+        with pytest.raises(RuntimeResourceNotFound):
+            RuntimeRepository(connection).get_work_item(seeded_authority["item"].id, principal_b)
 
 
 def test_transaction_context_is_cleared_for_the_next_pooled_borrower(

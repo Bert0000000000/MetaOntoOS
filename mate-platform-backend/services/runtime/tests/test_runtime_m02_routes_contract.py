@@ -31,6 +31,7 @@ CATALOGUE_PATH = (
 )
 
 AUTHORITATIVE_OPERATION_IDS = {
+    "getWorkItem",
     "createHostSession",
     "getExecutionLease",
     "listExecutionLeaseHistory",
@@ -143,10 +144,37 @@ def test_runtime_app_route_contract_cannot_pass_with_only_sprint_1_1_shim() -> N
         if path.startswith("/api/v1/runtime/")
         and path
         in {
+            "/api/v1/runtime/work-items/{work_item_id}",
             "/api/v1/runtime/host-sessions",
             "/api/v1/runtime/runs/{run_id}/lease",
             "/api/v1/runtime/runs/{run_id}/checkpoints",
             "/api/v1/runtime/projections/{host_session_id}",
         }
     }
-    assert len(authoritative_runtime_paths) == 4
+    assert len(authoritative_runtime_paths) == 5
+
+
+def test_work_item_read_catalogue_and_runtime_openapi_share_the_persisted_contract() -> None:
+    """Priority/dependencies are not ledger fields and must not be advertised."""
+
+    document = _catalogue()
+    runtime_schema = _runtime_app_paths()["/api/v1/runtime/work-items/{work_item_id}"][
+        "get"
+    ]["responses"]["200"]["content"]["application/json"]["schema"]
+
+    assert document["paths"]["/api/v1/runtime/work-items/{work_item_id}"]["get"][
+        "operationId"
+    ] == "getWorkItem"
+    assert runtime_schema["$ref"] == "#/components/schemas/WorkItemRead"
+    fields = set(document["components"]["schemas"]["WorkItemRead"]["properties"])
+    assert fields == {
+        "id",
+        "tenant_id",
+        "business_session_id",
+        "state",
+        "state_version",
+        "assigned_employee_instance_id",
+        "scopes",
+        "budget",
+        "deadline",
+    }

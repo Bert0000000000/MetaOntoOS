@@ -71,6 +71,15 @@ class RuntimeService:
             **self._owned_values(values)
         )
 
+    def get_work_item(
+        self, work_item_id: UUID, principal: DualSubject | None = None
+    ) -> object:
+        """Read a re-authorized WorkItem through the bound Runtime authority."""
+
+        if principal is not None:
+            self._assert_contract(principal)
+        return self._repository.get_work_item(work_item_id, self._principal)
+
     def create_run(self, **values: object) -> object:
         return self._repository.create_run(  # type: ignore[arg-type]
             **self._owned_values(values)
