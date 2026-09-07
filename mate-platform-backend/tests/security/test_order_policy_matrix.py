@@ -22,7 +22,6 @@ from mate_platform.authz.employee import (
     authorize_employee_action,
 )
 
-
 TENANT = UUID("00000000-0000-0000-0000-000000000501")
 HUMAN = UUID("00000000-0000-0000-0000-000000000502")
 EMPLOYEE = UUID("00000000-0000-0000-0000-000000000503")
