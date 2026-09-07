@@ -39,22 +39,26 @@ this active-consumer fence case.
 pwsh -NoProfile -File .superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/run-0003b-live-red.ps1 -Test rollback
 ```
 
-Latest disposable run: **3 passed, 1 failed, 0 errors, 0 skips**.
+Latest disposable run: **5 passed, 0 failed, 0 errors, 1 skipped**.
 
-The source/head prerequisite, populated refusal, and empty down/replay ACL
-preservation passed against the current migration. The missing-attestation
-case remains RED:
+The source/head prerequisite, populated refusal, missing-attestation refusal,
+and forged GUC/environment attempts passed against the current migration. The
+empty down/replay case is explicitly `NOT_EXERCISED` because no deployment-
+owned verifier is wired:
 
-- `alembic downgrade` succeeded on an empty disposable database without any
-  signed maintenance proof (`DID NOT RAISE`), demonstrating that the current
-  migration has no required maintenance-attestation/storage-inventory fence.
-  The test cleanup replayed the disposable database to 0003b only to isolate
-  the remaining suite; that replay is not acceptance evidence.
+- `alembic downgrade` now refuses before dropping any object unless a future
+  deployment-owned verifier is connected. The migration deliberately does not
+  accept a GUC, Alembic x-argument, environment variable, empty catalog, or
+  direct JSON row as signed maintenance proof.
+- Down/replay success remains `NOT_EXERCISED` until that verifier binds current
+  database identity, head, storage inventory, backup reconciliation, retained
+  ACL digest, expiry and nonce. No rollback success is claimed.
 
-This is a real migration defect signal, not a test fixture skip. The migration
-source is outside this test packet and is intentionally not changed here.
+The fail-closed refusal is a migration safety correction, not a successful
+rollback. The verifier-backed down/replay path remains outside this test
+packet until its deployment authority and signed evidence contract are wired.
 
-Ruff passes for the new Python test. The runner leaves only its exact temporary
+Ruff passes for the migration and Python test. The runner leaves only its exact temporary
 test output under the system temp directory and removes the task-created
 container and anonymous volumes. Existing services, databases, source
 migrations and user WIP are not touched.

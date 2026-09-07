@@ -30,15 +30,21 @@ claimed rather than becoming a fake VERIFIED result.
 ## Rollback evidence and open blockers
 
 `e421416` adds the rollback RED for missing signed maintenance quiescence,
-storage inventory and release-manifest proof. Current disposable rollback
-results are:
+storage inventory and release-manifest proof. The migration now fails closed
+before destructive teardown until a deployment-owned verifier is wired.
+Current disposable rollback results are:
 
 ```text
-3 passed, 1 failed
+5 passed, 1 skipped
 ```
 
-The one expected failure is `DID NOT RAISE`: an empty downgrade still succeeds
-without the required signed maintenance fence. This remains a real blocker.
+The empty no-attestation case and forged GUC/environment attempts pass their
+refusal assertions. The down/replay success case is explicitly skipped as
+`NOT_EXERCISED`; no GUC, environment variable, empty catalog, or direct JSON
+row is accepted as a signed fence.
+The deployment-owned verifier and its binding to storage inventory, backup
+reconciliation, retained ACL digest, current head, expiry and nonce remain a
+real blocker.
 
 SeaweedFS upload/read-back/ETag and recovery, seal→binding→lifecycle event/state,
 Run/Lease/host/dual-subject authorization, independent policy producer and

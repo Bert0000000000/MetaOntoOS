@@ -649,8 +649,10 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     # A populated seam is never destructively downgraded.  This is the
-    # required fail-closed behavior; an empty maintenance teardown will be
-    # implemented only with a signed quiescence/inventory proof.
+    # required fail-closed behavior.  The empty maintenance teardown is also
+    # refused until a deployment-owned verifier is wired.  A GUC, Alembic
+    # x-argument, or an empty catalog is not an attestation and must never
+    # authorize destructive schema work.
     _sql(
         """
         DO $$ BEGIN
@@ -669,6 +671,14 @@ def downgrade() -> None:
                           AND member.rolcanlogin) THEN
             RAISE EXCEPTION '0003b populated/active owner seam refuses downgrade';
           END IF;
+        END $$;
+        """
+    )
+    _sql(
+        """
+        DO $$ BEGIN
+          RAISE EXCEPTION
+            '0003b rollback requires deployment-signed maintenance attestation, storage inventory, and release manifest verifier';
         END $$;
         """
     )

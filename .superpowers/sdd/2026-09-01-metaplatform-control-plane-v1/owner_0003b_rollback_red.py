@@ -147,6 +147,24 @@ def _head(database: Engine) -> str:
         return str(con.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one())
 
 
+def _set_forged_rollback_guc(database: Engine) -> None:
+    """Install only a disposable forged setting; it is never an authority."""
+    database_name = database.url.database
+    assert database_name is not None and re.fullmatch(r"[a-z0-9_]+", database_name)
+    with database.begin() as con:
+        con.exec_driver_sql(
+            f"ALTER DATABASE {database_name} SET metaplatform.rollback_attestation "
+            "= 'forged-signed-maintenance-attestation-v1'"
+        )
+
+
+def _reset_forged_rollback_guc(database: Engine) -> None:
+    database_name = database.url.database
+    assert database_name is not None and re.fullmatch(r"[a-z0-9_]+", database_name)
+    with database.begin() as con:
+        con.exec_driver_sql(f"ALTER DATABASE {database_name} RESET metaplatform.rollback_attestation")
+
+
 def test_0003b_source_and_target_head_are_explicit_prerequisites(database: Engine) -> None:
     """A missing source/head must fail RED, never become an empty success."""
     _require_target(database)
@@ -214,9 +232,71 @@ def test_empty_downgrade_without_maintenance_attestation_refuses_atomically(data
             command.upgrade(_config(database.url), TARGET)
 
 
-def test_empty_maintenance_downgrade_and_replay_retain_31_cp_denials(database: Engine) -> None:
-    """An empty maintenance down/replay must never restore generic CP INSERT."""
+def test_forged_rollback_guc_does_not_authorize_empty_downgrade(database: Engine) -> None:
+    """A session/database GUC is not deployment-signed rollback authority."""
     _require_target(database)
+    before_head = _head(database)
+    before_acl = _cp_insert_privileges(database)
+    assert len(before_acl) == 31, "ROLLBACK_RED_CP_ALLOWLIST_SIZE_CHANGED"
+    assert not any(before_acl.values()), "ROLLBACK_RED_CP_INSERT_DENIALS_NOT_INSTALLED_BEFORE_FORGED_GUC"
+
+    _set_forged_rollback_guc(database)
+    try:
+        with pytest.raises(Exception) as refusal:
+            command.downgrade(_config(database.url), BASE)
+        message = str(refusal.value).lower()
+        assert any(token in message for token in ("maintenance", "attest", "signature", "quiesc", "manifest", "refus")), (
+            "ROLLBACK_RED_FORGED_GUC_WRONG_FAILURE: downgrade failed without an explicit "
+            f"maintenance-attestation refusal; actual={message!r}"
+        )
+    finally:
+        _reset_forged_rollback_guc(database)
+
+    assert _head(database) == before_head == TARGET, "ROLLBACK_RED_HEAD_MUTATED_WITH_FORGED_GUC"
+    assert _cp_insert_privileges(database) == before_acl, "ROLLBACK_RED_CP_INSERT_ACL_MUTATED_WITH_FORGED_GUC"
+
+
+def test_forged_environment_attestation_does_not_authorize_empty_downgrade(database: Engine) -> None:
+    """A process environment assertion is not deployment-signed rollback authority."""
+    _require_target(database)
+    before_head = _head(database)
+    before_acl = _cp_insert_privileges(database)
+    assert len(before_acl) == 31, "ROLLBACK_RED_CP_ALLOWLIST_SIZE_CHANGED"
+    assert not any(before_acl.values()), "ROLLBACK_RED_CP_INSERT_DENIALS_NOT_INSTALLED_BEFORE_FORGED_ENV"
+
+    env_name = "METAPLATFORM_0003B_SIGNED_MAINTENANCE_ATTESTATION"
+    old_value = os.environ.get(env_name)
+    os.environ[env_name] = "forged-signed-maintenance-attestation-v1"
+    try:
+        with pytest.raises(Exception) as refusal:
+            command.downgrade(_config(database.url), BASE)
+        message = str(refusal.value).lower()
+        assert any(token in message for token in ("maintenance", "attest", "signature", "quiesc", "manifest", "refus")), (
+            "ROLLBACK_RED_FORGED_ENV_WRONG_FAILURE: downgrade failed without an explicit "
+            f"maintenance-attestation refusal; actual={message!r}"
+        )
+    finally:
+        if old_value is None:
+            os.environ.pop(env_name, None)
+        else:
+            os.environ[env_name] = old_value
+
+    assert _head(database) == before_head == TARGET, "ROLLBACK_RED_HEAD_MUTATED_WITH_FORGED_ENV"
+    assert _cp_insert_privileges(database) == before_acl, "ROLLBACK_RED_CP_INSERT_ACL_MUTATED_WITH_FORGED_ENV"
+
+
+def test_empty_maintenance_downgrade_and_replay_retain_31_cp_denials(database: Engine) -> None:
+    """An empty maintenance down/replay stays NOT_EXERCISED without a verifier."""
+    _require_target(database)
+    with database.connect() as con:
+        verifier = con.exec_driver_sql(
+            "SELECT to_regprocedure('public.runtime_verify_maintenance_rollback(jsonb,text)')"
+        ).scalar_one()
+    if verifier is None:
+        pytest.skip(
+            "NOT_EXERCISED: deployment-owned signed maintenance verifier is not wired; "
+            "fail-closed refusal is the only safe path"
+        )
     before_acl = _cp_insert_privileges(database)
     assert len(before_acl) == 31, "ROLLBACK_RED_CP_ALLOWLIST_SIZE_CHANGED"
     assert not any(before_acl.values()), "ROLLBACK_RED_CP_INSERT_DENIALS_NOT_INSTALLED_BEFORE_DOWN"
