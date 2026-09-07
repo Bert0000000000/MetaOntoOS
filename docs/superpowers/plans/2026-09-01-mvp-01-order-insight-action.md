@@ -755,6 +755,33 @@ those provider and live acceptance paths remain `NOT_EXERCISED`.
 source boundary. OCI/ORAS, Cosign, Rekor, signature revocation, publisher,
 host adapters, and production gate remain `NOT_EXERCISED`.
 
+#### Current bounded slice (8C): source-only host connector request boundary
+
+8C adds only the immutable bootstrap/resume request envelope and its
+fail-closed validation against already-issued Runtime facts. The validator
+binds HostId, EmployeePackage Digest, HostCapabilityEvidence Digest,
+BusinessSession, WorkItem, EmployeeRun, HostSession, Lease ID/epoch and the
+audience-bound EmployeeProjection. It rejects unsupported or
+`NOT_EXERCISED` host evidence, stale or expired leases, mismatched package or
+evidence Digests, tenant/runtime identity drift, inactive Runtime facts, and
+requests that switch hosts without a matching HostSession. It returns the
+validated immutable request only; it does not call a host, exchange a token,
+open a session, write a database row, or emit a success receipt.
+
+**Files (8C only):**
+- Create: `mate-platform-backend/packages/mate-clients/src/mate_clients/host_connector.py`
+- Create: `mate-platform-backend/packages/mate-clients/tests/test_host_connector.py`
+
+**Interfaces (8C only):**
+- `HostBootstrapRequestV1` and `HostResumeRequestV1`
+- `validate_host_connector_request(request, *, business_session, work_item, run, host_session, lease, employee_projection, evidence, at) -> HostConnectorRequestV1`
+
+**Evidence (8C):** 9 focused tests, strict Ruff, and strict Mypy for the
+source boundary. Codex/DSH/Claude/Hermes provider adapters, live capability
+negotiation, Runtime/MCP/API integration, token exchange, persistence, RLS,
+cross-host handoff, Docker, and production acceptance remain
+`NOT_EXERCISED`.
+
 **Files:**
 - Create: `mate-platform-backend/packages/mate-kernel/src/mate_kernel/employee/package.py`
 - Create: `mate-platform-backend/packages/mate-clients/src/mate_clients/host_connector.py`
