@@ -153,3 +153,10 @@ real integrated target-environment demonstration
 - 历史阻断记录：`acceptance/release/v1/evidence/governance/2026-09-07-delivery-goal-migration-source-gap.json`；该记录的“源文件缺失”事实已由当前源码校验 supersede，但其审计结论（不把历史证据当作当前交付证据）仍然有效。
 - 当前未闭环项：正式目标环境的 Keycloak/Runtime assertion、正式目标环境 NATS 身份/ACL 与跨服务 Inbox/DLQ、OpenFGA/OPA/RLS 全链路、四宿主 live Gate、恢复/回退演练和目标环境 Gate 证据；当前状态仅可用于交付前置准备，不能标记为 `DELIVERABLE`。
 - 下一步执行优先级：在真实目标环境重放 PI-1 Runtime migration 与状态恢复，生成绑定当前候选 Digest 的证据包，再进行 Sprint 验收。
+
+## Incremental delivery: REQ-M02-WORKITEM-UPDATE
+
+- Contract frozen in ADR `2026-09-08-runtime-work-item-priority-dependency.md`: PATCH edits only `scopes`, `budget`, `assigned_employee_instance_id`, `deadline`, and `priority`; identity and dependency edges remain immutable.
+- Runtime now enforces tri-state PATCH semantics, dual-subject/tenant fences, OPEN-without-Run lifecycle, CAS/idempotency, commit-time deadline/no-Run predicates, Digest recomputation and typed invalid-update responses. REST/OpenAPI/frontend contracts are synchronized.
+- Evidence: backend focused `34 passed, 3 skipped`; frontend M02 `11 passed`; OpenAPI/runtime route contracts `12 passed`; release-plan and repository-baseline validators passed. Live PostgreSQL, recovery/rollback observation, audit/outbox assertions and formal target Gates remain `NOT_EXERCISED`.
+- This is an incremental implementation slice only. `REQ-M02-WORKITEM-UPDATE` and Sprint 1.2 remain formally open until the required real business E2E, security, audit, observability, recovery, rollback and current Gate evidence is available.
