@@ -580,7 +580,36 @@ git commit -m "feat(mcp): expose order employee runtime tools"
 
 ### Task 7: 交付 Artifact 查看、人工确认和真实订单 E2E
 
-**Files:**
+#### Current bounded slice (7A)
+
+The current increment implements only a source-only React renderer for an
+`ArtifactEnvelopeProjection`.  It renders server-provided report evidence and
+ActionPlan parameters, checks typed digest shape and immutable report → plan →
+approval links, and keeps confirmation disabled unless the supplied
+authorization context is authorized, R1, and backed by a current Lease.  The
+component never creates `follow_up_payment`, ActionPlans, approvals, receipts,
+or API requests; confirmation only delegates to a caller callback after the
+checks pass.  RFC8785 + SHA-256 recomputation, receipt-chain rendering,
+provider/API/MCP integration, and real-source E2E remain `NOT_EXERCISED`.
+
+**Files (7A only):**
+- Create: `metaplatform-frontend/apps/web/src/artifacts/ArtifactEnvelopeRenderer.tsx`
+- Test: `metaplatform-frontend/apps/web/src/artifacts/ArtifactEnvelopeRenderer.test.tsx`
+
+**Interfaces (7A):**
+- Consumes: typed `ArtifactEnvelopeProjection` and a caller-supplied,
+  runtime-bound confirmation context.
+- Produces: read-only report/plan/approval projection and a gated confirmation
+  callback; no side effects or authoritative Artifact mutation.
+
+**Evidence (7A):**
+- Focused component tests cover link mismatch, absent/expired approval,
+  malformed/expired Lease, unauthorized/non-R1 context, and callback gating.
+- Frontend typecheck and the existing frontend test suite must pass.
+- Full Task 7 files below are deferred; MVP1/Sprint/production completion is
+  not claimed by 7A.
+
+**Deferred full Task 7 files:**
 - Create: `metaplatform-frontend/packages/shared/src/renderers/ArtifactEnvelopeRenderer.tsx`
 - Create: `metaplatform-frontend/packages/shared/src/renderers/ArtifactEnvelopeRenderer.test.tsx`
 - Create: `metaplatform-frontend/packages/shared/src/index.ts`
@@ -598,9 +627,12 @@ git commit -m "feat(mcp): expose order employee runtime tools"
 - Create: `acceptance/e2e/mvp1-environment.lock.yaml`
 - Create: `acceptance/mvp-01-order-insight-action.md`
 
-**Interfaces:**
+**Deferred full Task 7 interfaces:**
 - Consumes: Task 5 object chain and Task 6 API/MCP contract.
 - Produces: report/evidence/plan/approval/receipt UI and a real-source acceptance record.
+
+The following steps describe the deferred full Task 7 implementation and are
+not satisfied by 7A.
 
 - [ ] **Step 1: Establish a non-vacuous shared-package test runner**
 
