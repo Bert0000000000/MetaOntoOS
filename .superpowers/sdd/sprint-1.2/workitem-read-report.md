@@ -48,6 +48,20 @@ tests were explicitly skipped rather than simulated. Ruff passed for all
 changed Python files, `compileall` passed for the Runtime source and service,
 and `git diff --check` passed.
 
+## Review correction
+
+Review correction I1 makes `RuntimeService.get_work_item` accept the exact
+same sealed `VerifiedRuntimePrincipal` that the REST route supplies. A distinct
+sealed principal is rejected by identity, while a `DualSubject` still requires
+an exact value match. The focused RED recorded the former implementation
+rejecting the bound sealed principal; the corrected facade test passes.
+
+Review correction I2 adds a live fence for a current, same-tenant, same-human
+principal with only the employee subject changed. It must not read the known
+WorkItem. This mutation specifically protects
+`employee_instances.employee_subject_id = :employee_id`; removing that
+predicate makes the work item visible through the other active instance.
+
 ## Requirement status and next slice
 
 `REQ-M02-WORKITEM-READ` remains incomplete. Its product contract requires

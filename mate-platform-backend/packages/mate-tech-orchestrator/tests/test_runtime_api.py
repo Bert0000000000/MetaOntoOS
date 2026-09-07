@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 from mate_kernel.runtime.contracts import (
     BusinessSession,
@@ -15,6 +16,7 @@ from mate_kernel.runtime.contracts import (
 from mate_tech_orchestrator.api.app import create_app
 from mate_tech_orchestrator.repositories.sql_models import WorkItemRecord
 from mate_tech_orchestrator.repositories.sql_store import (
+    RuntimeRepositoryAuthorityError,
     ValidatedRuntimeAuthenticationContext,
     VerifiedRuntimePrincipal,
 )
@@ -414,7 +416,7 @@ def test_runtime_service_forwards_dlq_read_through_bound_principal() -> None:
 
 
 def test_runtime_service_forwards_work_item_read_through_bound_principal() -> None:
-    """Changing the facade to trust a caller-supplied principal must fail here."""
+    """Only the exact sealed actor or its matching contract may read a WorkItem."""
 
     actor = _principal()
     repository = object.__new__(RuntimeRepository)
@@ -437,8 +439,11 @@ def test_runtime_service_forwards_work_item_read_through_bound_principal() -> No
     repository.get_work_item = read_work_item  # type: ignore[method-assign]
     service = RuntimeService(repository, principal=actor)
 
+    assert service.get_work_item(WORK_ITEM, actor).id == WORK_ITEM
     assert service.get_work_item(WORK_ITEM, actor.as_contract()).id == WORK_ITEM
-    assert calls == [(WORK_ITEM, actor)]
+    with pytest.raises(RuntimeRepositoryAuthorityError):
+        service.get_work_item(WORK_ITEM, _principal())
+    assert calls == [(WORK_ITEM, actor), (WORK_ITEM, actor)]
 
 
 def test_runtime_create_fails_closed_without_verified_principal() -> None:

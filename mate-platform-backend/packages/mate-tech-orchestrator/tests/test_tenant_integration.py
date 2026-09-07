@@ -7,6 +7,7 @@ from uuid import uuid4
 import pytest
 import sqlalchemy as sa
 from conftest import (
+    EMPLOYEE_A_ALT,
     EMPLOYEE_B,
     HUMAN_A_ALT,
     HUMAN_B,
@@ -175,6 +176,24 @@ def test_work_item_read_hides_known_identifier_from_another_tenant(
         )
         with pytest.raises(RuntimeResourceNotFound):
             RuntimeRepository(connection).get_work_item(seeded_authority["item"].id, principal_b)
+
+
+def test_work_item_read_hides_known_identifier_from_wrong_same_tenant_employee(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    """A current but unrelated employee subject cannot read another employee's item."""
+
+    from mate_tech_orchestrator.runtime.repository import (
+        RuntimeRepository,
+        RuntimeResourceNotFound,
+    )
+
+    with live_engine.begin() as connection:
+        wrong_employee = verified_principal(connection, employee_id=EMPLOYEE_A_ALT)
+        with pytest.raises(RuntimeResourceNotFound):
+            RuntimeRepository(connection).get_work_item(
+                seeded_authority["item"].id, wrong_employee
+            )
 
 
 def test_transaction_context_is_cleared_for_the_next_pooled_borrower(
