@@ -16,6 +16,7 @@
 - MCP connector 已形成稳定的 `platform.bootstrap`、`platform.resume_task`、`platform.get_task_status` 与 `platform.get_artifact_link` facade；工具 schema 不暴露 tenant/主体/lease/token，缺失或不匹配上下文 fail-closed。四宿主声明与独立 Gate runner 已建立，但四个 host 当前均为 `NOT_EXERCISED`。
 - Runtime 已接入显式 Control Plane owner-adapter seam：没有 owner factory 时返回 `PROJECTION_AUTHORITY_UNAVAILABLE`，不会从 Runtime ledger 伪造 UserContext/CapabilityCatalog；NATS/JetStream adapter、0012 持久 Inbox/Outbox/DLQ/replay schema、租户游标与 worker 已通过单元/集成测试，并已取得独立 NATS 受控跨进程证据。
 - 当前仍等待 Keycloak/Runtime assertion 在正式目标环境的接入、正式目标环境 NATS 身份/ACL 与跨服务 Inbox/DLQ、完整业务 E2E、OpenFGA/OPA/RLS 全链路、四宿主 live Gate、真实目标环境演示、外部签字、恢复/回退演练与 Gate 证据；本快照不宣称 Sprint Done、`DELIVERABLE` 或 GA。
+- 机器化 Workflow 已同步为 `IMPLEMENTATION=COMPLETED`、`TEST=COMPLETED`、`LOCAL_DEPLOYMENT=COMPLETED`；现有 `sprint-evidence-manifests.yaml` 仍绑定旧候选和旧证据，因此 `VALIDATION`、`EVIDENCE_PACKAGE` 明确保持 `BLOCKED`，旧 manifest 不作为当前候选证据复用。
 
 ## Outcome
 
@@ -55,7 +56,7 @@
 
 ## Execution status
 
-- PRD/Technical-Design 已完成；Runtime/Employee/Artifact 持久化、Employee lifecycle REST、PostgreSQL ProjectionSource、immutable owner snapshot producer、持久事件可靠性 schema/worker 与 disposable Runtime API 已完成受控增量验证；当前 8080 仍是 M02 受控内存 shim，完整业务 E2E、目标环境和恢复/回退证据尚未完成，因此 `IMPLEMENTATION`、`TEST`、`LOCAL_DEPLOYMENT` 仍不推进为 `VALIDATION` 或 `EVIDENCE_PACKAGE`。
+- PRD/Technical-Design、Implementation、Test 和 Local Deployment 已完成受控增量验证；Runtime/Employee/Artifact 持久化、Employee lifecycle REST、PostgreSQL ProjectionSource、immutable owner snapshot producer、持久事件可靠性 schema/worker 与 disposable Runtime API 均已落地。当前 8080 仍是 M02 受控内存 shim，完整业务 E2E、正式目标环境和恢复/回退证据尚未完成，因此 `VALIDATION` 与 `EVIDENCE_PACKAGE` 保持阻断。
 - 2026-09-07 之前的 migration-source-gap 治理记录已被当前源码状态 supersede：注册链 `0001`~`0014` 的 revision source 均已落盘，validator 返回 `MIGRATION_CHAIN_VALID`；旧记录仍保留用于审计，不能作为当前缺失事实。
 - 当前修正记录：`acceptance/release/v1/evidence/governance/2026-09-07-delivery-goal-migration-source-corrected.json`；它只校正源码盘点，不把 no-op revision 或本地 shim 解释为 PI-2+ 功能或生产交付。
 - 0005–0011、0013–0014 的 no-op revision 仍是后续 PI 的实现债务；0012 的事件可靠性迁移和 0015 的 projection owner 迁移已具备源码、回滚/重放约束与测试证据，但不替代后续 PI 的业务功能交付。

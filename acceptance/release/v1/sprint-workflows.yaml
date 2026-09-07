@@ -82,9 +82,9 @@
       "stages": {
         "PRD": "COMPLETED",
         "TECHNICAL_DESIGN": "COMPLETED",
-        "IMPLEMENTATION": "ACTIVE",
-        "TEST": "ACTIVE",
-        "LOCAL_DEPLOYMENT": "BLOCKED",
+        "IMPLEMENTATION": "COMPLETED",
+        "TEST": "COMPLETED",
+        "LOCAL_DEPLOYMENT": "COMPLETED",
         "VALIDATION": "BLOCKED",
         "EVIDENCE_PACKAGE": "BLOCKED"
       },
