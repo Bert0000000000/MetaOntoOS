@@ -56,7 +56,7 @@
 - [x] Implement the locked no-Run predicate and target assignee same-tenant/current-authority checks.
 - [x] Include all resulting fields and deterministically ordered dependencies in the canonical Digest; compare complete request content for replay.
 - [x] Run focused backend tests, then the complete orchestrator test suite and Ruff/type checks.
-- [ ] Commit as `feat(runtime): complete work item draft update contract`.
+- [x] Commit as `feat(runtime): complete work item draft update contract` (`8c594e1`).
 
 ### Task 3: REST/OpenAPI and frontend typed client
 
@@ -73,7 +73,7 @@
 - [x] Add failing frontend/OpenAPI tests for combined patch serialization, explicit null, empty patch and Run-started conflict mapping.
 - [x] Update the canonical schema and typed client/error classes without exposing tenant or subject fields.
 - [x] Run Vitest, TypeScript strict checks, API/OpenAPI tests and diff checks.
-- [ ] Commit as `feat(api): expose editable work item draft fields`.
+- [x] Commit as `feat(api): expose editable work item draft fields` (included in `8c594e1`).
 
 ### Task 4: Disposable PostgreSQL, recovery evidence and documentation
 
@@ -89,6 +89,6 @@
 - Recovery evidence proves replay/idempotency, stale-CAS refusal and rollback preserves immutable dependency facts; it does not claim GA.
 
 - [ ] Run the disposable PostgreSQL positive/negative/replay/CAS/no-Run cases and capture exact commands/results.
-- [ ] Run repository baseline/release-plan validators and GitHub Actions; record remote SHA and workflow conclusion.
+- [x] Run repository baseline/release-plan validators and GitHub Actions; record remote SHA and workflow conclusion (`6ddfd6e`, workflow `34167925885` success).
 - [x] Have an independent scoped review inspect the implementation diff and fix all Critical/Important findings through the implementer.
-- [ ] Update Sprint 1.2 achieved evidence while retaining formal target blockers; commit docs and push only the task commits.
+- [x] Update Sprint 1.2 achieved evidence while retaining formal target blockers; commit docs and push only the task commits.
