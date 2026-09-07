@@ -1,9 +1,4 @@
-"""HTTP probe for the disposable Runtime profile.
-
-The probe distinguishes a working Runtime ledger path from the explicitly
-unconfigured Control Plane owner adapter.  A missing owner is reported as a
-fail-closed configuration boundary, never as a successful projection.
-"""
+"""HTTP acceptance probe for the disposable Runtime/Control Plane profile."""
 
 from __future__ import annotations
 
@@ -82,12 +77,18 @@ def main() -> int:
         assert signed.json()["code"] == "NOT_FOUND", signed.text
         print("signed_runtime_read=PASS path=postgresql_ledger status=404_not_found")
 
+        host_session_id = os.environ.get("SPRINT12_RUNTIME_HOST_SESSION_ID", "").strip()
+        if not host_session_id:
+            raise RuntimeError("SPRINT12_RUNTIME_HOST_SESSION_ID must be supplied by the disposable seed")
         projection = client.get(
-            f"/api/v1/runtime/projections/{uuid4()}", headers=_signed_headers(key)
+            f"/api/v1/runtime/projections/{host_session_id}", headers=_signed_headers(key)
         )
-        assert projection.status_code == 503, projection.text
-        assert projection.json()["code"] == "PROJECTION_AUTHORITY_UNAVAILABLE", projection.text
-        print("projection=EXPECTED_BLOCKED code=PROJECTION_AUTHORITY_UNAVAILABLE owner_adapter_not_configured")
+        assert projection.status_code == 200, projection.text
+        projection_body = projection.json()
+        assert projection_body["user_context"]["tenant_id"] == str(TENANT)
+        assert projection_body["employee_projection"]["employee_version_digest"]
+        assert projection_body["capability_catalog"]["audience"] == "codex"
+        print("projection=PASS status=200 owner_snapshot=immutable_control_plane")
     return 0
 
 

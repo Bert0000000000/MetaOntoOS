@@ -684,8 +684,19 @@ function Test-ReleasePlan {
     }
 
     $migrationRecords = @($migrationDocument.migrations)
-    if ($migrationRecords.Count -ne 16) {
-        Add-ValidationFailure "MIGRATION_CHAIN_INVALID" "expected=16 actual=$($migrationRecords.Count)"
+    $registeredHead = if ($migrationDocument.PSObject.Properties.Name -contains "single_head" -and
+        -not [string]::IsNullOrWhiteSpace([string]$migrationDocument.single_head)) {
+        [string]$migrationDocument.single_head
+    }
+    else {
+        # Backward-compatible fixtures predating the explicit single_head field
+        # retain the frozen 0014 chain shape; the repository authority declares
+        # its current head explicitly and therefore validates the 0015 extension.
+        "0014_deployment_operations_v1"
+    }
+    $expectedMigrationCount = if ($registeredHead -eq "0015_control_plane_projection_owner_v1") { 17 } else { 16 }
+    if ($migrationRecords.Count -ne $expectedMigrationCount) {
+        Add-ValidationFailure "MIGRATION_CHAIN_INVALID" "expected=$expectedMigrationCount actual=$($migrationRecords.Count)"
     }
     else {
         for ($migrationIndex = 0; $migrationIndex -lt $migrationRecords.Count; $migrationIndex++) {
@@ -694,7 +705,7 @@ function Test-ReleasePlan {
                 Add-ValidationFailure "MIGRATION_CHAIN_INVALID" "$($migrationRecords[$migrationIndex].revision):expected=$expectedParent actual=$($migrationRecords[$migrationIndex].down_revision)"
             }
         }
-        if ($migrationRecords[0].revision -ne "0001_platform_foundation" -or $migrationRecords[-1].revision -ne "0014_deployment_operations_v1" -or $migrationRecords[3].revision -ne "0003a_control_seam_canonical_v1" -or $migrationRecords[4].revision -ne "0003b_control_approval_owner_v1") {
+        if ($migrationRecords[0].revision -ne "0001_platform_foundation" -or $migrationRecords[-1].revision -ne $registeredHead -or $migrationRecords[3].revision -ne "0003a_control_seam_canonical_v1" -or $migrationRecords[4].revision -ne "0003b_control_approval_owner_v1") {
             Add-ValidationFailure "MIGRATION_CHAIN_INVALID" "start=$($migrationRecords[0].revision) head=$($migrationRecords[-1].revision) canonical_adapter=$($migrationRecords[3].revision) approval_owner=$($migrationRecords[4].revision)"
         }
     }

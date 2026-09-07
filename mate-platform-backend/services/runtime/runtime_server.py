@@ -21,6 +21,9 @@ from uuid import UUID
 import sqlalchemy as sa
 from fastapi import HTTPException, Request, status
 from fastapi.responses import JSONResponse
+from mate_platform.employee_control.projection_owner import (
+    PostgresControlPlaneProjectionReader,
+)
 from mate_tech_orchestrator.api.app import create_app
 from mate_tech_orchestrator.api.employees import PostgresEmployeeService
 from mate_tech_orchestrator.repositories.sql_store import (
@@ -115,8 +118,7 @@ def parse_runtime_assertion(
 
 def _read_headers(request: Request) -> RuntimeAssertionHeaders:
     values = {
-        field: request.headers.get(header)
-        for field, header in _HEADER_NAMES.items()
+        field: request.headers.get(header) for field, header in _HEADER_NAMES.items()
     }
     try:
         return RuntimeAssertionHeaders.model_validate(values, strict=False)
@@ -214,7 +216,9 @@ class DatabaseRuntimeService:
         self, parent: Any, request: Any, principal: VerifiedRuntimePrincipal
     ) -> Any:
         with self.engine.begin() as connection:
-            return RuntimeRepository(connection).create_subrun(parent, request, principal)
+            return RuntimeRepository(connection).create_subrun(
+                parent, request, principal
+            )
 
 
 def _health(engine: Engine) -> dict[str, str]:
@@ -240,14 +244,23 @@ def create_runtime_app(
     verification_key: bytes,
     control_plane_reader_factory: Callable[[], ControlPlaneProjectionReader]
     | None = None,
+    control_plane_owner_engine: Engine | None = None,
 ):
     if not hasattr(engine, "connect"):
         raise TypeError("engine must provide a SQLAlchemy-compatible connect()")
     if len(verification_key) < 32:
         raise ValueError("verification_key must contain at least 32 bytes")
+    if control_plane_reader_factory is None and control_plane_owner_engine is not None:
+        control_plane_reader_factory = lambda: PostgresControlPlaneProjectionReader(
+            control_plane_owner_engine
+        )
 
-    trusted_issuer = os.environ.get("METAPLATFORM_RUNTIME_ISSUER", "https://auth.metaplatform.test")
-    trusted_audience = os.environ.get("METAPLATFORM_RUNTIME_AUDIENCE", "metaplatform-runtime")
+    trusted_issuer = os.environ.get(
+        "METAPLATFORM_RUNTIME_ISSUER", "https://auth.metaplatform.test"
+    )
+    trusted_audience = os.environ.get(
+        "METAPLATFORM_RUNTIME_AUDIENCE", "metaplatform-runtime"
+    )
     validator = RuntimeAuthenticationAssertionValidator(
         trusted_issuer=trusted_issuer,
         trusted_audience=trusted_audience,
@@ -257,7 +270,9 @@ def create_runtime_app(
     def principal_provider(request: Request) -> VerifiedRuntimePrincipal:
         headers = _read_headers(request)
         try:
-            assertion = parse_runtime_assertion(headers, verification_key=verification_key)
+            assertion = parse_runtime_assertion(
+                headers, verification_key=verification_key
+            )
             with engine.connect() as connection:
                 return RuntimePrincipalVerifier(connection, validator).verify(assertion)
         except ValueError as error:
@@ -268,17 +283,26 @@ def create_runtime_app(
         except RuntimePrincipalRevoked as error:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail={"code": "AUTH_CONTEXT_REVOKED", "message": "Runtime authority revoked"},
+                detail={
+                    "code": "AUTH_CONTEXT_REVOKED",
+                    "message": "Runtime authority revoked",
+                },
             ) from error
         except RuntimeAuthenticationAssertionError as error:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail={"code": "AUTH_CONTEXT_INVALID", "message": "Runtime assertion rejected"},
+                detail={
+                    "code": "AUTH_CONTEXT_INVALID",
+                    "message": "Runtime assertion rejected",
+                },
             ) from error
         except SQLAlchemyError as error:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail={"code": "RUNTIME_UNAVAILABLE", "message": "Runtime authority is unavailable"},
+                detail={
+                    "code": "RUNTIME_UNAVAILABLE",
+                    "message": "Runtime authority is unavailable",
+                },
             ) from error
 
     app = create_app(
@@ -297,7 +321,10 @@ def create_runtime_app(
         except SQLAlchemyError:
             return JSONResponse(
                 status_code=503,
-                content={"code": "DATABASE_UNAVAILABLE", "message": "database is unavailable"},
+                content={
+                    "code": "DATABASE_UNAVAILABLE",
+                    "message": "database is unavailable",
+                },
             )  # type: ignore[return-value]
         except RuntimeError as error:
             return JSONResponse(
@@ -319,9 +346,20 @@ def main() -> None:
     import uvicorn
 
     database_url = _required_env("METAPLATFORM_RUNTIME_DATABASE_URL")
+    control_plane_database_url = _required_env(
+        "METAPLATFORM_CONTROL_PLANE_DATABASE_URL"
+    )
     key = _required_env("METAPLATFORM_RUNTIME_ASSERTION_KEY").encode("utf-8")
-    app = create_runtime_app(engine=create_engine(database_url, pool_pre_ping=True), verification_key=key)
-    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", "8080")), log_level="info")
+    runtime_engine = create_engine(database_url, pool_pre_ping=True)
+    control_plane_engine = create_engine(control_plane_database_url, pool_pre_ping=True)
+    app = create_runtime_app(
+        engine=runtime_engine,
+        verification_key=key,
+        control_plane_owner_engine=control_plane_engine,
+    )
+    uvicorn.run(
+        app, host="0.0.0.0", port=int(os.environ.get("PORT", "8080")), log_level="info"
+    )
 
 
 __all__ = [

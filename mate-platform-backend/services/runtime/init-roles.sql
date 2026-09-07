@@ -18,7 +18,8 @@ DECLARE
     'metaplatform_control_plane_storage',
     'metaplatform_control_database_executor',
     'metaplatform_policy_attestor',
-    'metaplatform_order_insight_app'
+    'metaplatform_order_insight_app',
+    'metaplatform_control_plane_projection_owner'
   ];
 BEGIN
   FOREACH role_name IN ARRAY owner_roles LOOP

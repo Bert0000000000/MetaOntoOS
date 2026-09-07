@@ -9,6 +9,7 @@ services:
       POSTGRES_USER: meta
       POSTGRES_PASSWORD: ${SPRINT12_DB_ADMIN_PASSWORD:?SPRINT12_DB_ADMIN_PASSWORD must be injected for the disposable profile}
       SPRINT12_RUNTIME_DB_PASSWORD: ${SPRINT12_RUNTIME_DB_PASSWORD:?SPRINT12_RUNTIME_DB_PASSWORD must be injected for the disposable profile}
+      SPRINT12_CONTROL_PLANE_PROJECTION_PASSWORD: ${SPRINT12_CONTROL_PLANE_PROJECTION_PASSWORD:?SPRINT12_CONTROL_PLANE_PROJECTION_PASSWORD must be injected for the disposable profile}
     ports:
       - "127.0.0.1:${SPRINT12_RUNTIME_DB_PORT:-55433}:5432"
     volumes:
@@ -41,6 +42,7 @@ services:
       dockerfile: mate-platform-backend/services/runtime/Dockerfile
     environment:
       METAPLATFORM_RUNTIME_DATABASE_URL: postgresql+psycopg://runtime_api:${SPRINT12_RUNTIME_DB_PASSWORD:?SPRINT12_RUNTIME_DB_PASSWORD must be injected for the disposable profile}@runtime-db:5432/metaplatform_runtime
+      METAPLATFORM_CONTROL_PLANE_DATABASE_URL: postgresql+psycopg://projection_owner_api:${SPRINT12_CONTROL_PLANE_PROJECTION_PASSWORD:?SPRINT12_CONTROL_PLANE_PROJECTION_PASSWORD must be injected for the disposable profile}@runtime-db:5432/metaplatform_runtime
       METAPLATFORM_RUNTIME_ASSERTION_KEY: ${SPRINT12_RUNTIME_ASSERTION_KEY:?SPRINT12_RUNTIME_ASSERTION_KEY must be injected for the disposable profile}
       METAPLATFORM_RUNTIME_ISSUER: https://auth.metaplatform.test
       METAPLATFORM_RUNTIME_AUDIENCE: metaplatform-runtime
@@ -64,6 +66,7 @@ services:
       dockerfile: mate-platform-backend/services/runtime/Dockerfile
     environment:
       METAPLATFORM_RUNTIME_DATABASE_URL: postgresql+psycopg://meta:${SPRINT12_DB_ADMIN_PASSWORD:?SPRINT12_DB_ADMIN_PASSWORD must be injected for the disposable profile}@runtime-db:5432/metaplatform_runtime
+      SPRINT12_RUNTIME_ASSERTION_KEY: ${SPRINT12_RUNTIME_ASSERTION_KEY:?SPRINT12_RUNTIME_ASSERTION_KEY must be injected for the disposable profile}
     depends_on:
       runtime-migrate:
         condition: service_completed_successfully

@@ -19,6 +19,9 @@ from mate_kernel.runtime.contracts import (
     EmployeeProjection,
     HostRuntimeProjection,
 )
+from mate_platform.employee_control.projection_owner import (
+    ControlPlaneProjectionOwnerUnavailable,
+)
 
 from mate_tech_orchestrator.repositories.sql_store import (
     PostgreSQLAuthorityStore,
@@ -307,7 +310,9 @@ def _all_mappings(result: Any) -> tuple[Mapping[str, object], ...]:
 def _required(row: Mapping[str, object], key: str) -> object:
     value = row.get(key)
     if value is None:
-        raise ProjectionAuthorityUnavailable(f"authoritative projection field {key} is missing")
+        raise ProjectionAuthorityUnavailable(
+            f"authoritative projection field {key} is missing"
+        )
     return value
 
 
@@ -318,20 +323,26 @@ def _uuid(row: Mapping[str, object], key: str):
     try:
         return value if isinstance(value, UUID) else UUID(str(value))
     except (TypeError, ValueError) as error:
-        raise ProjectionAuthorityUnavailable(f"authoritative projection field {key} is invalid") from error
+        raise ProjectionAuthorityUnavailable(
+            f"authoritative projection field {key} is invalid"
+        ) from error
 
 
 def _text(row: Mapping[str, object], key: str) -> str:
     value = _required(row, key)
     if not isinstance(value, str) or not value.strip():
-        raise ProjectionAuthorityUnavailable(f"authoritative projection field {key} is invalid")
+        raise ProjectionAuthorityUnavailable(
+            f"authoritative projection field {key} is invalid"
+        )
     return value
 
 
 def _future_expiry(row: Mapping[str, object], key: str) -> datetime:
     value = _required(row, key)
     if not isinstance(value, datetime) or value.tzinfo is None:
-        raise ProjectionAuthorityUnavailable(f"authoritative projection field {key} is invalid")
+        raise ProjectionAuthorityUnavailable(
+            f"authoritative projection field {key} is invalid"
+        )
     expiry = value.astimezone(UTC)
     if expiry <= datetime.now(UTC):
         raise ProjectionStale(f"authoritative projection field {key} has expired")
@@ -339,7 +350,11 @@ def _future_expiry(row: Mapping[str, object], key: str) -> datetime:
 
 
 def _source_watermark(row: Mapping[str, object]) -> str:
-    policy_key = "policy_watermark" if row.get("policy_watermark") is not None else "host_policy_watermark"
+    policy_key = (
+        "policy_watermark"
+        if row.get("policy_watermark") is not None
+        else "host_policy_watermark"
+    )
     relationship_key = (
         "relationship_watermark"
         if row.get("relationship_watermark") is not None
@@ -370,7 +385,9 @@ class PostgresProjectionSource:
     forbidden from selecting Control Plane tables.
     """
 
-    def __init__(self, session: object, control_plane_reader: object | None = None) -> None:
+    def __init__(
+        self, session: object, control_plane_reader: object | None = None
+    ) -> None:
         if not hasattr(session, "execute") or not hasattr(session, "exec_driver_sql"):
             raise TypeError("PostgresProjectionSource requires a PostgreSQL session")
         if not hasattr(control_plane_reader, "get_user_context") or not hasattr(
@@ -381,7 +398,9 @@ class PostgresProjectionSource:
         self._reader = control_plane_reader
 
     @staticmethod
-    def _parameters(principal: VerifiedRuntimePrincipal, **extra: object) -> dict[str, object]:
+    def _parameters(
+        principal: VerifiedRuntimePrincipal, **extra: object
+    ) -> dict[str, object]:
         return {
             "tenant_id": principal.tenant_id,
             "human_id": principal.human_id,
@@ -394,7 +413,9 @@ class PostgresProjectionSource:
         }
 
     @staticmethod
-    def _assert_row(row: Mapping[str, object], principal: VerifiedRuntimePrincipal) -> None:
+    def _assert_row(
+        row: Mapping[str, object], principal: VerifiedRuntimePrincipal
+    ) -> None:
         for key, expected in (
             ("tenant_id", principal.tenant_id),
             ("human_subject_id", principal.human_id),
@@ -415,7 +436,9 @@ class PostgresProjectionSource:
             if _text(row, key) != expected:
                 raise ProjectionStale("projection authorization watermark is stale")
 
-    def _fetch_host(self, host_session_id: Any, actor: VerifiedRuntimePrincipal) -> Mapping[str, object]:
+    def _fetch_host(
+        self, host_session_id: Any, actor: VerifiedRuntimePrincipal
+    ) -> Mapping[str, object]:
         with self._store.transaction(actor):
             row = _mapping(
                 self._store.session.execute(
@@ -435,14 +458,23 @@ class PostgresProjectionSource:
         catalog: CapabilityCatalog | None = None,
     ) -> EmployeeProjection:
         if catalog is None:
-            catalog = self._reader.get_capability_catalog(row=row, principal=actor)
+            try:
+                catalog = self._reader.get_capability_catalog(row=row, principal=actor)
+            except ControlPlaneProjectionOwnerUnavailable as error:
+                raise ProjectionAuthorityUnavailable(str(error)) from error
         if not isinstance(catalog, CapabilityCatalog):
-            raise ProjectionAuthorityUnavailable("Control Plane returned an invalid CapabilityCatalog")
+            raise ProjectionAuthorityUnavailable(
+                "Control Plane returned an invalid CapabilityCatalog"
+            )
         audience = _text(row, "host")
         if catalog.tenant_id != str(actor.tenant_id) or catalog.audience != audience:
-            raise ProjectionNotFound("capability catalog is not bound to this tenant or host")
+            raise ProjectionNotFound(
+                "capability catalog is not bound to this tenant or host"
+            )
         if catalog.employee_version_digest != _text(row, "employee_version_digest"):
-            raise ProjectionStale("capability catalog is not bound to the current employee version")
+            raise ProjectionStale(
+                "capability catalog is not bound to the current employee version"
+            )
         expiry = min(
             _future_expiry(row, "host_expires_at"),
             _future_expiry(row, "projection_expires_at"),
@@ -466,26 +498,36 @@ class PostgresProjectionSource:
         )
 
     @staticmethod
-    def _availability(row: Mapping[str, object]) -> tuple[CapabilityAvailabilityProjection, ...]:
+    def _availability(
+        row: Mapping[str, object],
+    ) -> tuple[CapabilityAvailabilityProjection, ...]:
         capabilities = row.get("host_capabilities")
         if not isinstance(capabilities, Mapping) or not capabilities:
-            raise ProjectionAuthorityUnavailable("host capability contract has no capabilities")
+            raise ProjectionAuthorityUnavailable(
+                "host capability contract has no capabilities"
+            )
         source_watermark = _source_watermark(row)
         values: list[CapabilityAvailabilityProjection] = []
-        for capability_id, support in sorted(capabilities.items(), key=lambda item: str(item[0])):
+        for capability_id, support in sorted(
+            capabilities.items(), key=lambda item: str(item[0])
+        ):
             status = {
                 "SUPPORTED": "AVAILABLE",
                 "NOT_SUPPORTED": "UNAVAILABLE",
                 "NOT_IN_RUNTIME": "UNAVAILABLE",
             }.get(str(support))
             if status is None:
-                raise ProjectionAuthorityUnavailable("host capability contract has an invalid support state")
+                raise ProjectionAuthorityUnavailable(
+                    "host capability contract has an invalid support state"
+                )
             values.append(
                 CapabilityAvailabilityProjection.issue(
                     status=status,  # type: ignore[arg-type]
                     capability_id=str(capability_id),
                     message="能力可用" if status == "AVAILABLE" else "能力当前不可用",
-                    next_step="继续执行" if status == "AVAILABLE" else "等待能力恢复后重试",
+                    next_step="继续执行"
+                    if status == "AVAILABLE"
+                    else "等待能力恢复后重试",
                     source_watermark=source_watermark,
                 )
             )
@@ -496,12 +538,20 @@ class PostgresProjectionSource:
     ) -> HostRuntimeProjection:
         actor = require_verified_principal(principal)
         row = self._fetch_host(host_session_id, actor)
-        user_context = self._reader.get_user_context(row=row, principal=actor)
+        try:
+            user_context = self._reader.get_user_context(row=row, principal=actor)
+            catalog = self._reader.get_capability_catalog(row=row, principal=actor)
+        except ControlPlaneProjectionOwnerUnavailable as error:
+            raise ProjectionAuthorityUnavailable(str(error)) from error
         from mate_kernel.control_plane.contracts import BoundUserContextProjection
 
         if not isinstance(user_context, BoundUserContextProjection):
-            raise ProjectionAuthorityUnavailable("Control Plane returned an invalid UserContextProjection")
-        if user_context.tenant_id != str(actor.tenant_id) or user_context.human_id != str(actor.human_id):
+            raise ProjectionAuthorityUnavailable(
+                "Control Plane returned an invalid UserContextProjection"
+            )
+        if user_context.tenant_id != str(
+            actor.tenant_id
+        ) or user_context.human_id != str(actor.human_id):
             raise ProjectionNotFound("user context is not bound to this subject")
         if user_context.audience != _text(row, "host"):
             raise ProjectionNotFound("user context is not bound to this host")
@@ -513,9 +563,10 @@ class PostgresProjectionSource:
             raise ProjectionStale("user context authorization watermark is stale")
         if user_context.expires_at <= datetime.now(UTC):
             raise ProjectionStale("user context projection has expired")
-        catalog = self._reader.get_capability_catalog(row=row, principal=actor)
         if not isinstance(catalog, CapabilityCatalog):
-            raise ProjectionAuthorityUnavailable("Control Plane returned an invalid CapabilityCatalog")
+            raise ProjectionAuthorityUnavailable(
+                "Control Plane returned an invalid CapabilityCatalog"
+            )
         employee = self._employee(row, actor, catalog)
         return HostRuntimeProjection(
             user_context=user_context,
@@ -562,6 +613,7 @@ class PostgresProjectionSource:
         if not rows:
             raise ProjectionNotFound("employee projections are not visible")
         return tuple(self._employee(row, actor) for row in rows)
+
 
 __all__ = [
     "ControlPlaneProjectionReader",
