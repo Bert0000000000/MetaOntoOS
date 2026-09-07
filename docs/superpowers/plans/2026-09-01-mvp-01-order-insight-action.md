@@ -782,6 +782,33 @@ negotiation, Runtime/MCP/API integration, token exchange, persistence, RLS,
 cross-host handoff, Docker, and production acceptance remain
 `NOT_EXERCISED`.
 
+#### Current bounded slice (8D): source-only OCI/Cosign fact adapters
+
+8D adds only digest-pinned OCI reference parsing and pure validation of
+already-returned Cosign verification facts against the package trust policy.
+It rejects tag-only references, resolved Digest drift, unverified/revoked
+status, untrusted identity/issuer/root, and missing required Rekor evidence.
+No registry, network, Cosign executable, Rekor service, signature provider,
+publisher, or package installation is called; provider/live acceptance remains
+`NOT_EXERCISED`.
+
+**Files (8D only):**
+- Create: `mate-platform-backend/packages/mate-clients/src/mate_clients/marketplace/oci.py`
+- Create: `mate-platform-backend/packages/mate-clients/src/mate_clients/marketplace/cosign.py`
+- Create: `mate-platform-backend/packages/mate-clients/src/mate_clients/marketplace/__init__.py`
+- Create: `mate-platform-backend/packages/mate-clients/tests/test_marketplace_adapters.py`
+- Modify: `mate-platform-backend/pyproject.toml`
+
+**Interfaces (8D only):**
+- `load_oci_reference(mapping) -> OCIReferenceV1`
+- `require_resolved_digest(reference, resolved_digest) -> Digest`
+- `load_cosign_verification_facts(mapping) -> PackageSignatureEvidenceV1`
+- `validate_cosign_verification_facts(reference, policy, facts) -> PackageSignatureEvidenceV1`
+
+**Evidence (8D):** 9 focused tests, strict Ruff, and strict Mypy. Real OCI,
+Cosign, Rekor, revocation, publisher, host adapters, and production Gate
+remain `NOT_EXERCISED`.
+
 **Files:**
 - Create: `mate-platform-backend/packages/mate-kernel/src/mate_kernel/employee/package.py`
 - Create: `mate-platform-backend/packages/mate-clients/src/mate_clients/host_connector.py`
