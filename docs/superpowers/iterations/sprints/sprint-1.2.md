@@ -1,12 +1,12 @@
 # SPRINT-1.2：交付 Runtime、Lease、Checkpoint、SubRun 和事件可靠性
 
-> 状态：Runtime/Employee/Artifact 持久化、Employee lifecycle REST vertical slice、Control Plane immutable projection owner、PostgreSQL ProjectionSource、持久 Inbox/Outbox/DLQ/replay worker、Delegation REST vertical slice 与 M02 typed client 已实现并通过本地测试；独立 disposable profile 已完成 owner snapshot HTTP E2E。正式目标环境、真实 NATS/跨进程拓扑、业务验收、VALIDATION 与 EVIDENCE_PACKAGE 仍阻断。机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
+> 状态：Runtime/Employee/Artifact 持久化、Employee lifecycle REST vertical slice、Control Plane immutable projection owner、PostgreSQL ProjectionSource、持久 Inbox/Outbox/DLQ/replay worker、Delegation REST vertical slice 与 M02 typed client 已实现并通过本地测试；独立 disposable profile 已完成 owner snapshot HTTP E2E，独立 NATS JetStream 已完成受控跨进程 E2E。正式目标环境、业务验收、VALIDATION 与 EVIDENCE_PACKAGE 仍阻断。机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
 
 ## 质量与运行态快照（2026-09-07）
 
 - 已补齐 Runtime 关键失败关闭路径：Checkpoint 不可变与幂等回放、敏感 Token 拒绝、DLQ replay/ack 的 Lease 与幂等约束、Lease 过期恢复与 epoch 单调性。
 - M02 前端工作台已通过 typed client 读取 `businesssession` 集合快照，并展示 Task、EmployeeRun、BusinessSession、Lease、Checkpoint、DLQ 只读状态入口；缺少租户/双主体上下文时不发起请求。
-- Fresh tests：后端组合套件 `278 passed, 104 skipped`；前端全量 `57 passed`；TypeScript typecheck、Vite production build、服务端 Ruff/compile 与 `git diff --check` 通过。
+- Fresh tests：后端组合套件 `281 passed, 104 skipped`；前端全量 `57 passed`；TypeScript typecheck、Vite production build、服务端 Ruff/compile 与 `git diff --check` 通过。
 - GitHub Actions 主分支最近连续 Run `34112176231`、`34113584798`、`34114302850` 已在干净环境通过对应提交的 Python/Node、迁移、Runtime API、治理门禁和前端验证。
 - 迁移链源码校验已返回 `MIGRATION_CHAIN_VALID`；0012 已落地事件可靠性表与数据库守卫，0015 已落地 Control Plane projection owner snapshot；其余未实现的后续 PI revision 仍不作为功能完成或生产迁移证据。
 - 独立 disposable PostgreSQL（`metaplatform_runtime_task2_*`）已执行 Runtime/Employee/Artifact package live suite：`208 passed`；覆盖 0003/0003a/0003b 迁移、RLS/CAS/Lease、不可变 Artifact、动态 Assembly、维护清理和签名回滚拒绝/恢复路径。该数据库仅为测试证据，不是当前 Docker 服务的生产运行态。
@@ -14,8 +14,8 @@
 - 独立 `metaplatform-sprint12-verify2` disposable profile 已在 `127.0.0.1:18085`/`127.0.0.1:55436` 启动并通过 HTTP E2E：健康检查、未签名请求拒绝、签名 Runtime ledger 读路径、Control Plane immutable owner snapshot Projection `200` 均已验证；同时确认数据库存在 5 张 event reliability 表并升级到 `0015_control_plane_projection_owner_v1`。该 profile 的密码和 assertion key 只允许运行时注入。
 - 独立 NATS JetStream（`nats:2.10-alpine@sha256:b83efabe3e7def1e0a4a31ec6e078999bb17c80363f881df35edc70fcb6bb927`，仅绑定 `127.0.0.1:4223`）已执行 `scripts/run-sprint12-nats-worker-e2e.py`：发布 sequence `1`、重复发布返回同一 sequence 且 `duplicate=true`，独立 worker 进程处理一次并提交 cursor `[1]`。这是本地受控跨进程证据；正式目标环境的 NATS 身份、ACL、跨服务 PostgreSQL Inbox/DLQ 和恢复 Gate 仍未通过。
 - MCP connector 已形成稳定的 `platform.bootstrap`、`platform.resume_task`、`platform.get_task_status` 与 `platform.get_artifact_link` facade；工具 schema 不暴露 tenant/主体/lease/token，缺失或不匹配上下文 fail-closed。四宿主声明与独立 Gate runner 已建立，但四个 host 当前均为 `NOT_EXERCISED`。
-- Runtime 已接入显式 Control Plane owner-adapter seam：没有 owner factory 时返回 `PROJECTION_AUTHORITY_UNAVAILABLE`，不会从 Runtime ledger 伪造 UserContext/CapabilityCatalog；NATS/JetStream adapter、0012 持久 Inbox/Outbox/DLQ/replay schema、租户游标与 worker 已通过单元/集成测试，仍需真实 NATS 目标拓扑证据。
-- 当前仍等待 Keycloak/Runtime assertion 在正式目标环境的接入、真实 NATS/跨进程拓扑、完整业务 E2E、OpenFGA/OPA/RLS 全链路、四宿主 live Gate、真实目标环境演示、外部签字、恢复/回退演练与 Gate 证据；本快照不宣称 Sprint Done、`DELIVERABLE` 或 GA。
+- Runtime 已接入显式 Control Plane owner-adapter seam：没有 owner factory 时返回 `PROJECTION_AUTHORITY_UNAVAILABLE`，不会从 Runtime ledger 伪造 UserContext/CapabilityCatalog；NATS/JetStream adapter、0012 持久 Inbox/Outbox/DLQ/replay schema、租户游标与 worker 已通过单元/集成测试，并已取得独立 NATS 受控跨进程证据。
+- 当前仍等待 Keycloak/Runtime assertion 在正式目标环境的接入、正式目标环境 NATS 身份/ACL 与跨服务 Inbox/DLQ、完整业务 E2E、OpenFGA/OPA/RLS 全链路、四宿主 live Gate、真实目标环境演示、外部签字、恢复/回退演练与 Gate 证据；本快照不宣称 Sprint Done、`DELIVERABLE` 或 GA。
 
 ## Outcome
 
