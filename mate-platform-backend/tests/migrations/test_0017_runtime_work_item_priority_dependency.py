@@ -14,12 +14,13 @@ from typing import Any
 
 import pytest
 import sqlalchemy as sa
-from alembic import command
 from alembic.config import Config
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from mate_tech_db.maintenance_rollback import verify_maintenance_rollback_attestation
 from sqlalchemy import Engine
 from sqlalchemy.engine import make_url
+
+from alembic import command
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 PROJECT_ROOT = BACKEND_ROOT.parent
@@ -158,14 +159,17 @@ def _object_exists(database: Engine, name: str) -> bool:
         )
 
 
-def test_revision_is_single_head_after_0016() -> None:
+def test_revision_remains_registered_after_0016() -> None:
     module = _module()
     assert module.revision == "0017_runtime_work_item_priority_dependency_v1"
     assert module.down_revision == "0016_control_plane_outbox_retry_v1"
     chain = json.loads(CHAIN_PATH.read_text(encoding="utf-8"))
-    assert chain["single_head"] == module.revision
     entry = next(item for item in chain["migrations"] if item["revision"] == module.revision)
     assert entry["down_revision"] == module.down_revision
+    assert any(
+        item["down_revision"] == module.revision
+        for item in chain["migrations"]
+    )
     assert "table:work_item_dependencies" in entry["owned_objects"]
     assert "column:work_items.priority" in entry["owned_objects"]
     assert {

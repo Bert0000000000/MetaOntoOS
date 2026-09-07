@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "single_head": "0017_runtime_work_item_priority_dependency_v1",
+  "single_head": "0018_runtime_work_item_lifecycle_v1",
   "migrations": [
     {
       "revision": "0001_platform_foundation",
@@ -466,6 +466,30 @@
       "rollback": "one-time signed Runtime quiescence is required; downgrade refuses populated WorkItem/dependency facts, atomically consumes one exact current attestation into self-contained immutable execution evidence, removes 0017 Runtime objects and overloads, and never blocks 0003b from dropping its attestation projection",
       "replay": "idempotent CREATE/ALTER guards and deterministic priority backfill; dependency rows start empty; the unique consumed payload Digest survives attestation projection teardown/recreation and requires a new signed nonce for another downgrade",
       "compatibility": "additive priority enum and normalized same-tenant, same-BusinessSession prerequisite facts; 0003 remains WorkItem authority; the receipt table, payload-Digest uniqueness constraint and receipt guard are cross-version retained audit authority with no foreign-key ownership of the 0003b attestation table",
+      "evidence_slots": [
+        "Cloud",
+        "Connected Private",
+        "Disconnected Cell"
+      ]
+    },
+    {
+      "revision": "0018_runtime_work_item_lifecycle_v1",
+      "down_revision": "0017_runtime_work_item_priority_dependency_v1",
+      "owner_story": "STORY-1.2-01",
+      "pi": "PI-1",
+      "introduced_pi": "PI-1",
+      "feature_activation_pi": "PI-1",
+      "owned_objects": [
+        "table:work_item_lifecycle_commands",
+        "index:work_item_lifecycle_commands_work_item_idx",
+        "function:runtime_validate_work_item_lifecycle_command",
+        "function:reject_work_item_lifecycle_command_mutation",
+        "constraint:work_item_lifecycle_commands_idempotency_uq",
+        "constraint:work_item_lifecycle_commands_command_digest_uq"
+      ],
+      "rollback": "signed Runtime quiescence is required; downgrade refuses populated immutable command facts and removes only 0018 triggers, policy, functions, index and table",
+      "replay": "idempotent CREATE/ALTER guards preserve the tenant/work-item/idempotency and tenant/command-Digest uniqueness facts; retries reconcile the immutable result fact",
+      "compatibility": "additive append-only command ledger; 0003 remains WorkItem state authority and 0017 dependency facts remain untouched",
       "evidence_slots": [
         "Cloud",
         "Connected Private",
