@@ -4,7 +4,7 @@
 
 **Goal:** Extend the authoritative Runtime WorkItem contract with stable priority and same-session dependency facts so `REQ-M02-WORKITEM-READ` can be implemented without creating a second authority.
 
-**Architecture:** Append migration `0017_runtime_work_item_priority_dependency_v1` after `0016`; keep PostgreSQL Runtime Ledger authoritative, use a normalized dependency edge table, and enforce tenant, BusinessSession, dual-subject, watermark, CAS, idempotency and cycle fences in the existing repository/service path. Update typed REST/OpenAPI and UI provider contracts from the same schema.
+**Architecture:** Append migration `0017_runtime_work_item_priority_dependency_v1` after `0016`; keep PostgreSQL Runtime Ledger authoritative, use a normalized immutable dependency edge table, and enforce tenant, BusinessSession, dual-subject, watermark, CAS, idempotency and cycle fences in the existing repository/service path. This slice creates and reads dependency facts; dependency-set replacement/removal is explicitly deferred to a separate versioned-relation ADR. Update typed REST/OpenAPI and UI provider contracts from the same schema.
 
 **Tech Stack:** PostgreSQL/Alembic, Python 3.12, SQLAlchemy, FastAPI/Pydantic, canonical OpenAPI YAML, pytest, Ruff, existing Runtime contract and migration validators.
 
@@ -17,6 +17,7 @@
 - Dependencies are same-tenant, same-BusinessSession prerequisite edges; self-edges, duplicate edges and transitive cycles are rejected.
 - Inaccessible dependency facts fail closed and never disclose resource existence.
 - Mutations require current human/employee authorization, watermarks, expected `state_version` and idempotency; no runtime DDL or in-memory authority.
+- Dependency edges are immutable in this slice; UPDATE changes priority/approved draft fields only and cannot replace or remove dependency edges.
 - Existing user WIP and runtime services are preserved.
 
 ---
@@ -46,11 +47,11 @@
 
 **Interfaces:**
 - Consumes: Task 1 schema and existing `VerifiedRuntimePrincipal`/dual-subject fence.
-- Produces: typed `priority` and deterministically ordered dependency records; CREATE/READ/UPDATE methods with CAS and idempotent replay.
+- Produces: typed `priority` and deterministically ordered dependency records; CREATE/READ dependency facts plus UPDATE priority with CAS and idempotent replay.
 
 - [ ] Add failing unit and repository tests for default/invalid priority, visible dependencies, dependency fail-closed, cycle rejection, stale watermarks, CAS mismatch and replay.
 - [ ] Run those tests to confirm the new fields and methods are absent.
-- [ ] Implement the smallest repository/service changes; keep all authorization predicates in the SQL authority query and recompute fact Digests on dependency changes.
+- [ ] Implement the smallest repository/service changes; keep all authorization predicates in the SQL authority query, recompute fact Digests on supported priority updates, and reject dependency replacement/removal as an explicit unsupported mutation.
 - [ ] Run focused Runtime, tenant and migration suites; live PostgreSQL cases must be explicit skips when `METAPLATFORM_TEST_DATABASE_URL` is absent.
 - [ ] Commit with `feat(runtime): enforce work item priority dependency lifecycle`.
 
@@ -86,4 +87,3 @@
 - [ ] Run GitHub Actions and record the successful run ID against the documentation commit.
 - [ ] Update Sprint 1.2 only to the achieved status; explicitly retain any NOT_EXERCISED or formal-target blockers.
 - [ ] Commit docs and push `main`; verify local/remote SHA and preserve the four pre-existing user paths.
-

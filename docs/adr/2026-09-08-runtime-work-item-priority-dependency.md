@@ -27,7 +27,7 @@ The relation is constrained as follows:
 - a WorkItem cannot depend on itself;
 - `(tenant_id, work_item_id, depends_on_work_item_id)` is unique;
 - dependency insertion rejects a transitive cycle in the same transaction;
-- edges are append-only facts for a WorkItem version; changing dependencies creates a new state version and audit event rather than mutating a published/started fact;
+- edges are append-only facts for a WorkItem version. This slice supports dependency creation and read only; replacing or removing a dependency set requires a separate versioned-relation ADR and is not accepted by the current UPDATE contract;
 - a dependency is satisfied only when the referenced WorkItem is `COMPLETED`; `OPEN`, `IN_PROGRESS`, `CANCELLED`, `FAILED`, `CLOSED` and `ARCHIVED` are not satisfied.
 
 The Runtime must not reveal the existence of an inaccessible dependency. If any edge or referenced WorkItem fails the current tenant, human/employee, BusinessSession, authorization, policy, relationship or revocation fence, the whole WorkItem read fails closed.
@@ -36,7 +36,7 @@ The Runtime must not reveal the existence of an inaccessible dependency. If any 
 
 - CREATE accepts optional `priority` (default `NORMAL`) and dependency IDs. It validates all dependency edges before the WorkItem fact is committed.
 - READ returns the server-owned priority and deterministically ordered dependency summaries/IDs.
-- UPDATE may change priority and dependencies only while the WorkItem is an editable draft (`OPEN`) and requires expected `state_version`, idempotency key, current dual-subject authorization and all current watermarks. Updates recompute the WorkItem fact Digest and append audit/outbox facts in the same transaction.
+- UPDATE may change priority and the already-supported draft fields only while the WorkItem is an editable draft (`OPEN`) and requires expected `state_version`, idempotency key, current dual-subject authorization and all current watermarks. Updates recompute the WorkItem fact Digest and append audit/outbox facts in the same transaction. Dependency edges are not replaced or removed by this slice because the 0017 edge facts are immutable.
 - A WorkItem with an unsatisfied dependency cannot start a Run; the action fails closed with a typed dependency-unmet result and a recovery path. READ remains available when the dependency is visible and current.
 - Dependency edges never grant access and never bypass Run/Lease reauthorization.
 
@@ -55,5 +55,4 @@ The Runtime typed contract, canonical OpenAPI, Interface Registry and tests are 
 
 ## Consequences
 
-This decision makes the missing WorkItem fields implementable and testable, but it does not complete the broader Sprint 1.2 goal. The implementation still needs migration evidence, REST/OpenAPI/UI contracts, tenant and dual-subject tests, cycle and CAS tests, idempotency replay, recovery/rollback evidence, and current Gate evidence before `REQ-M02-WORKITEM-READ` or Sprint 1.2 can be marked complete.
-
+This decision makes the missing WorkItem fields implementable and testable, but it does not complete the broader Sprint 1.2 goal. Dependency-set replacement/removal remains an explicit follow-up design item, not an implicit technical debt item. The implementation still needs migration evidence, REST/OpenAPI/UI contracts, tenant and dual-subject tests, cycle and CAS tests, idempotency replay, recovery/rollback evidence, and current Gate evidence before `REQ-M02-WORKITEM-READ` or Sprint 1.2 can be marked complete.
