@@ -205,7 +205,6 @@ def _seed_reader_binding(database: Engine) -> tuple[str, str, str]:
             run_id = uuid.uuid5(tenant, "run")
             digest = ("a" if tenant == tenant_a else "b") * 64
             con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
-            con.exec_driver_sql(f"SET LOCAL metaplatform.tenant_id = '{tenant}'")
             con.exec_driver_sql(f"SET LOCAL app.principal_id = '{human}'")
             con.exec_driver_sql(f"SET LOCAL app.correlation_id = '{uuid.uuid5(tenant, 'correlation')}'")
             for policy_key in ("runtime.authorization", "runtime.relationship", "runtime.revocation"):
@@ -242,7 +241,6 @@ def _seed_reader_binding(database: Engine) -> tuple[str, str, str]:
                         'POLICY_DOCUMENT', :digest, :digest, :digest, '{}'::jsonb)
             """), {"tenant": tenant, "id": artifact_id, "digest": digest, "human": human, "run_id": run_id, "session_id": uuid.uuid5(tenant, "session"), "work_item_id": uuid.uuid5(tenant, "work-item")})
             con.exec_driver_sql("SET LOCAL session_replication_role = origin")
-            binding_digest = digest
             con.execute(sa.text("""
                 INSERT INTO artifact_content_bindings
                   (tenant_id, artifact_id, artifact_digest, slot, content_bytes_digest, content_schema_digest,
@@ -281,7 +279,8 @@ def _seed_reader_binding(database: Engine) -> tuple[str, str, str]:
 def test_policy_reader_returns_only_current_readable_lifecycle_and_hides_other_tenants(database: Engine) -> None:
     tenant_a, digest_a, _ = _seed_reader_binding(database)
     with database.begin() as con:
-        con.exec_driver_sql(f"SET LOCAL metaplatform.tenant_id = '{tenant_a}'")
+        con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant_a}'")
+        con.exec_driver_sql("SET LOCAL metaplatform.tenant_id = '00000000-0000-0000-0000-0000000000b1'")
         con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_content_owner")
         assert con.execute(sa.text("SELECT count(*) FROM artifact_content_lifecycle_events WHERE binding_digest=:digest"), {"digest": digest_a}).scalar_one() == 1
     suffix = os.environ["METAPLATFORM_0003B_RED_SUFFIX"]
@@ -292,20 +291,33 @@ def test_policy_reader_returns_only_current_readable_lifecycle_and_hides_other_t
     reader = sa.create_engine(database.url.set(username=login), pool_size=1, max_overflow=0)
     try:
         with reader.begin() as con:
-            con.exec_driver_sql(f"SET LOCAL metaplatform.tenant_id = '{tenant_a}'")
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant_a}'")
             con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_policy_reader")
             value = con.execute(sa.text("SELECT public.runtime_get_artifact_content_binding(:digest, 'PRIMARY')"), {"digest": digest_a}).scalar_one()
             assert value["artifact_digest"] == digest_a
-        with database.begin() as con:
-            con.exec_driver_sql(f"SET LOCAL metaplatform.tenant_id = '{tenant_a}'")
-            con.execute(sa.text("UPDATE artifact_content_lifecycle_state SET read_state='WITHDRAWN' WHERE tenant_id=:tenant AND binding_digest=:digest"), {"tenant": tenant_a, "digest": digest_a})
         with reader.begin() as con:
             con.exec_driver_sql(f"SET LOCAL metaplatform.tenant_id = '{tenant_a}'")
             con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_policy_reader")
             with pytest.raises(sa.exc.DBAPIError, match="ARTIFACT_NOT_AVAILABLE"):
                 con.execute(sa.text("SELECT public.runtime_get_artifact_content_binding(:digest, 'PRIMARY')"), {"digest": digest_a}).scalar_one()
+        with database.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant_a}'")
+            con.execute(sa.text("UPDATE artifact_content_lifecycle_state SET read_state='WITHDRAWN' WHERE tenant_id=:tenant AND binding_digest=:digest"), {"tenant": tenant_a, "digest": digest_a})
         with reader.begin() as con:
-            con.exec_driver_sql(f"SET LOCAL metaplatform.tenant_id = '{tenant_a}'")
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant_a}'")
+            con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_policy_reader")
+            with pytest.raises(sa.exc.DBAPIError, match="ARTIFACT_NOT_AVAILABLE"):
+                con.execute(sa.text("SELECT public.runtime_get_artifact_content_binding(:digest, 'PRIMARY')"), {"digest": digest_a}).scalar_one()
+        with database.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant_a}'")
+            con.execute(sa.text("UPDATE artifact_content_lifecycle_state SET read_state='RETAINED', retention_until=timezone('utc', now()) - interval '1 second' WHERE tenant_id=:tenant AND binding_digest=:digest"), {"tenant": tenant_a, "digest": digest_a})
+        with reader.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant_a}'")
+            con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_policy_reader")
+            with pytest.raises(sa.exc.DBAPIError, match="ARTIFACT_NOT_AVAILABLE"):
+                con.execute(sa.text("SELECT public.runtime_get_artifact_content_binding(:digest, 'PRIMARY')"), {"digest": digest_a}).scalar_one()
+        with reader.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant_a}'")
             con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_policy_reader")
             with pytest.raises(sa.exc.DBAPIError, match="ARTIFACT_NOT_AVAILABLE"):
                 con.execute(sa.text("SELECT public.runtime_get_artifact_content_binding(:digest, 'PRIMARY')"), {"digest": "b" * 64}).scalar_one()

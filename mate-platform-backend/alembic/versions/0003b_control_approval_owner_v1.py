@@ -284,7 +284,7 @@ def _create_policy_tables() -> None:
         _sql(f"ALTER TABLE public.{table} ENABLE ROW LEVEL SECURITY; ALTER TABLE public.{table} FORCE ROW LEVEL SECURITY;")
         _sql(
             f"CREATE POLICY {table}_tenant_isolation ON public.{table} USING ("
-            "current_setting('metaplatform.tenant_id', true) IS NOT NULL AND tenant_id = current_setting('metaplatform.tenant_id', true)::uuid);"
+            "NULLIF(current_setting('app.tenant_id', true), '') IS NOT NULL AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);"
 
         )
 
@@ -368,8 +368,8 @@ def _create_content_tables() -> None:
     for table in CONTENT_TABLES:
         _sql(
             f"CREATE POLICY {table}_tenant_isolation ON public.{table} USING ("
-            "current_setting('metaplatform.tenant_id', true) IS NOT NULL AND "
-            "tenant_id = current_setting('metaplatform.tenant_id', true)::uuid);"
+            "NULLIF(current_setting('app.tenant_id', true), '') IS NOT NULL AND "
+            "tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);"
 
         )
 
@@ -403,7 +403,7 @@ def _create_link_table() -> None:
         ALTER TABLE public.policy_test_attestation_links ENABLE ROW LEVEL SECURITY;
         ALTER TABLE public.policy_test_attestation_links FORCE ROW LEVEL SECURITY;
         CREATE POLICY policy_test_attestation_links_tenant_isolation ON public.policy_test_attestation_links USING (
-          current_setting('metaplatform.tenant_id', true) IS NOT NULL AND tenant_id=current_setting('metaplatform.tenant_id', true)::uuid);
+          NULLIF(current_setting('app.tenant_id', true), '') IS NOT NULL AND tenant_id=NULLIF(current_setting('app.tenant_id', true), '')::uuid);
         """
     )
 
@@ -543,7 +543,7 @@ def _create_guards_and_functions() -> None:
              OR (input->>'content_length')::numeric > 9007199254740991
              OR (input->>'content_length')::numeric < 0
              OR (input->>'expires_at')::timestamptz <= timezone('utc', now())
-             OR current_setting('metaplatform.tenant_id', true) IS DISTINCT FROM input->>'tenant_id' THEN
+             OR NULLIF(current_setting('app.tenant_id', true), '') IS DISTINCT FROM input->>'tenant_id' THEN
             RAISE EXCEPTION 'authenticated stage command required';
           END IF;
           SELECT to_jsonb(j) INTO result FROM public.artifact_content_storage_jobs j
@@ -600,7 +600,7 @@ def _create_guards_and_functions() -> None:
             JOIN public.artifact_content_lifecycle_state s
               ON s.tenant_id = b.tenant_id
              AND s.binding_digest = b.artifact_digest
-           WHERE b.tenant_id = current_setting('metaplatform.tenant_id', true)::uuid
+           WHERE b.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
              AND b.artifact_digest = selector
              AND b.slot = purpose
              AND s.read_state IN ('SEALED', 'RETAINED')

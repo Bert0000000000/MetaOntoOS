@@ -67,7 +67,7 @@ def test_stage_claim_and_provider_gate_use_authoritative_job_row(admin: Engine) 
         "idempotency_key": "stage-one",
     }
     with writer.begin() as con:
-        con.exec_driver_sql(f"SET LOCAL metaplatform.tenant_id = '{tenant}'")
+        con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
         con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_content_writer")
         staged = con.execute(
             sa.text("SELECT public.runtime_stage_policy_content(CAST(:payload AS jsonb))"),
@@ -83,14 +83,14 @@ def test_stage_claim_and_provider_gate_use_authoritative_job_row(admin: Engine) 
 
     job_id = staged["job_id"]
     with worker.begin() as con:
-        con.exec_driver_sql(f"SET LOCAL metaplatform.tenant_id = '{tenant}'")
+        con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
         con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_storage_worker")
         claimed = con.execute(
             sa.text("SELECT public.runtime_claim_artifact_storage_job(CAST(:job_id AS uuid), 0)"),
             {"job_id": job_id},
         ).scalar_one()
     with worker.begin() as con:
-        con.exec_driver_sql(f"SET LOCAL metaplatform.tenant_id = '{tenant}'")
+        con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
         con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_storage_worker")
         with pytest.raises(sa.exc.DBAPIError, match="STORAGE_PROVIDER_NOT_WIRED"):
             con.execute(
