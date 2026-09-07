@@ -21,7 +21,7 @@
         "operationId": "createWorkItem",
         "summary": "Create a work item in a business session",
         "security": [{"bearerAuth": []}],
-        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "parameters": [{"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"$ref": "#/components/requestBodies/CreateWorkItem"},
         "responses": {"201": {"$ref": "#/components/responses/WorkItemRead"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
@@ -396,7 +396,6 @@
     },
     "responses": {
       "BusinessSession": {"description": "Tenant-owned cross-host business session", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BusinessSession"}}}},
-        "WorkItem": {"description": "Tenant-owned work item", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkItemRead"}}}},
       "WorkItemRead": {"description": "Re-authorized persisted WorkItem ledger fact", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkItemRead"}}}},
       "EmployeeRun": {"description": "Fixed-dependency Employee Run", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmployeeRun"}}}},
       "RuntimeCommand": {"description": "Immutable Runtime command fact", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RuntimeCommand"}}}},

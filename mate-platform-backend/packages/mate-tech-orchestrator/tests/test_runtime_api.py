@@ -334,7 +334,7 @@ def test_work_item_create_exposes_priority_and_dependencies_without_subject_fiel
             "priority": "URGENT",
             "dependency_ids": [str(WORK_ITEM)],
         },
-        headers={"Idempotency-Key": "work-create-1"},
+        headers={"If-Match": "*", "Idempotency-Key": "work-create-1"},
     )
     assert response.status_code == 201
     assert response.json()["id"] == str(WORK_ITEM)
@@ -346,11 +346,34 @@ def test_work_item_create_exposes_priority_and_dependencies_without_subject_fiel
     assert "employee_id" not in response.request.content.decode()
 
 
+def test_work_item_create_requires_create_precondition_header() -> None:
+    client, runtime = _app()
+    response = client.post(
+        "/api/v1/runtime/work-items",
+        json={
+            "business_session_id": str(SESSION),
+            "work_item_key": "work-1",
+            "scopes": ["orders.read"],
+            "budget": 10,
+            "deadline": (NOW + timedelta(minutes=5)).isoformat(),
+            "idempotency_key": "work-create-1",
+        },
+        headers={"Idempotency-Key": "work-create-1"},
+    )
+    assert response.status_code == 412
+    assert response.json()["code"] == "EXPECTED_VERSION_REQUIRED"
+    assert runtime.calls == []
+
+
 def test_work_item_create_openapi_declares_the_typed_work_item_read_response() -> None:
     client, _runtime = _app()
 
     operation = client.app.openapi()["paths"]["/api/v1/runtime/work-items"]["post"]
 
+    assert {parameter["name"] for parameter in operation["parameters"]} == {
+        "If-Match",
+        "Idempotency-Key",
+    }
     assert operation["responses"]["201"]["content"]["application/json"]["schema"] == {
         "$ref": "#/components/schemas/WorkItemRead"
     }

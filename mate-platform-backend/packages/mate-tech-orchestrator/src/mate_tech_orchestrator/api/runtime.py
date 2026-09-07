@@ -276,8 +276,10 @@ def build_runtime_router(
     def create_work_item(
         request: WorkItemCreateRequest,
         principal=Depends(principal_dependency),  # noqa: B008
+        if_match: Annotated[str | None, Header(alias="If-Match")] = None,
         idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
     ) -> dict[str, object]:
+        _if_match_create(if_match)
         _idempotency_key(idempotency_key, request.idempotency_key)
         service = runtime_or_unavailable()
         result = service.create_work_item(  # type: ignore[attr-defined]

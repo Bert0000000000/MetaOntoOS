@@ -60,8 +60,9 @@ FORBIDDEN_AUTHORITY_FIELDS = {
 }
 OPERATION_SCHEMAS: dict[str, tuple[str | None, str]] = {
     "createBusinessSession": ("CreateBusinessSessionRequest", "BusinessSession"),
-    "createWorkItem": ("CreateWorkItemRequest", "WorkItem"),
+    "createWorkItem": ("CreateWorkItemRequest", "WorkItemRead"),
     "getWorkItem": (None, "WorkItemRead"),
+    "updateWorkItem": ("UpdateWorkItemRequest", "WorkItemRead"),
     "createEmployeeRun": ("CreateRunRequest", "EmployeeRun"),
     "getEmployeeRun": (None, "EmployeeRun"),
     "getRuntimeCommand": (None, "RuntimeCommand"),
@@ -236,6 +237,7 @@ def test_every_operation_binds_its_precise_request_and_success_response_schema()
     schemas = document["components"]["schemas"]
     assert "GenericMutationRequest" not in schemas
     assert "AcceptedFact" not in document["components"]["responses"]
+    assert "WorkItem" not in document["components"]["responses"]
 
     seen: set[str] = set()
     for path_item in document["paths"].values():

@@ -62,7 +62,7 @@ export type WorkItemMutationOptions = {
 };
 
 export type WorkItemCreateOptions = {
-  ifMatch?: string | number;
+  ifMatch: "*";
   signal?: AbortSignal;
 };
 
@@ -174,6 +174,27 @@ function isOneOf<T extends string>(value: unknown, values: readonly T[]): value 
   return typeof value === "string" && values.includes(value as T);
 }
 
+function isDigest(value: unknown): value is string {
+  return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+}
+
+function decodeWorkItemDependency(value: unknown): WorkItemDependency {
+  if (
+    !isRecord(value) ||
+    typeof value.id !== "string" ||
+    typeof value.tenant_id !== "string" ||
+    typeof value.business_session_id !== "string" ||
+    typeof value.work_item_id !== "string" ||
+    typeof value.depends_on_work_item_id !== "string" ||
+    !isOneOf(value.state, WORK_ITEM_STATES) ||
+    typeof value.satisfied !== "boolean" ||
+    !isDigest(value.fact_digest)
+  ) {
+    throw invalidRuntimeResponse("Runtime WorkItem dependency is invalid");
+  }
+  return value as WorkItemDependency;
+}
+
 function decodeWorkItem(value: unknown): WorkItemRead {
   if (
     !isRecord(value) ||
@@ -189,7 +210,15 @@ function decodeWorkItem(value: unknown): WorkItemRead {
     (typeof value.budget !== "string" && typeof value.budget !== "number") ||
     typeof value.deadline !== "string" ||
     !isOneOf(value.priority, WORK_ITEM_PRIORITIES) ||
-    !Array.isArray(value.dependencies)
+    !Array.isArray(value.dependencies) ||
+    !value.dependencies.every((dependency) => {
+      try {
+        decodeWorkItemDependency(dependency);
+        return true;
+      } catch {
+        return false;
+      }
+    })
   ) {
     throw invalidRuntimeResponse("Runtime WorkItem response is invalid");
   }
@@ -229,15 +258,13 @@ export class M02RuntimeClient {
 
   createWorkItem(
     request: WorkItemCreateRequest,
-    options: WorkItemCreateOptions = {},
+    options: WorkItemCreateOptions,
   ): Promise<WorkItemRead> {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       "Idempotency-Key": request.idempotency_key,
     };
-    if (options.ifMatch !== undefined) {
-      headers["If-Match"] = String(options.ifMatch);
-    }
+    headers["If-Match"] = options.ifMatch;
     return this.request(
       `${this.basePath}/work-items`,
       options.signal,

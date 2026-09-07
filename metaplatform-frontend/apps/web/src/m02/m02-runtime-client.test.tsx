@@ -268,4 +268,42 @@ describe("M02RuntimeClient", () => {
       ),
     ).rejects.toBeInstanceOf(WorkItemDependenciesImmutableError);
   });
+
+  it("fails closed when a WorkItem dependency has an invalid state or digest", async () => {
+    const fetcher = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        id: "work-item-1",
+        tenant_id: "tenant-1",
+        business_session_id: "session-1",
+        state: "OPEN",
+        state_version: 0,
+        assigned_employee_instance_id: null,
+        scopes: ["orders.read"],
+        budget: "10",
+        deadline: "2026-09-08T12:00:00Z",
+        priority: "NORMAL",
+        dependencies: [
+          {
+            id: "dependency-1",
+            tenant_id: "tenant-1",
+            business_session_id: "session-1",
+            work_item_id: "work-item-1",
+            depends_on_work_item_id: "dependency-2",
+            state: "UNKNOWN",
+            satisfied: true,
+            fact_digest: "not-a-digest",
+          },
+        ],
+      }),
+    } as Response);
+    const client = new M02RuntimeClient("/api/v1/runtime", headers, fetcher);
+
+    await expect(client.getWorkItem("work-item-1")).rejects.toMatchObject({
+      name: "M02ApiError",
+      status: 502,
+      errorCode: "INVALID_RUNTIME_RESPONSE",
+    } satisfies Partial<M02ApiError>);
+  });
 });
