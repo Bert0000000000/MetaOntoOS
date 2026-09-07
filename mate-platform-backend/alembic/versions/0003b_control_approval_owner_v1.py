@@ -636,7 +636,7 @@ def _create_guards_and_functions() -> None:
           END IF;
           IF NOT pg_has_role(session_user, 'metaplatform_artifact_content_writer', 'member')
              OR selector !~ '^[a-f0-9]{64}$' OR expected_state_version < 0
-             OR event_type <> 'RETAINED' OR jsonb_typeof(input) IS DISTINCT FROM 'object'
+             OR event_type NOT IN ('RETAINED', 'WITHDRAWN') OR jsonb_typeof(input) IS DISTINCT FROM 'object'
              OR command_digest !~ '^[a-f0-9]{64}$'
              OR NOT (input ? 'tenant_id' AND input ? 'idempotency_key'
                      AND input ? 'human_subject_id' AND input ? 'employee_subject_id'
@@ -704,7 +704,7 @@ def _create_guards_and_functions() -> None:
           IF command_digest <> v_expected_command_digest THEN
             RAISE EXCEPTION 'lifecycle command digest mismatch';
           END IF;
-          IF v_requested_retention <= clock_timestamp() OR v_requested_epoch <= 0
+          IF (event_type = 'RETAINED' AND v_requested_retention <= clock_timestamp()) OR v_requested_epoch <= 0
              OR NULLIF(current_setting('app.principal_id', true), '')::uuid IS DISTINCT FROM v_requested_human
              OR NOT EXISTS (
                  SELECT 1 FROM public.platform_subjects s
@@ -777,25 +777,28 @@ def _create_guards_and_functions() -> None:
              AND e.idempotency_key=v_requested_idempotency
            ;
           IF FOUND THEN
-            IF v_existing_command_digest IS DISTINCT FROM command_digest OR v_existing_event_type IS DISTINCT FROM 'RETAINED' THEN
+            IF v_existing_command_digest IS DISTINCT FROM command_digest OR v_existing_event_type IS DISTINCT FROM event_type THEN
               RAISE EXCEPTION 'IDEMPOTENCY_CONFLICT';
             END IF;
-            IF v_existing_version = v_current_version AND v_current_state='RETAINED' THEN
+            IF v_existing_version = v_current_version AND v_current_state=event_type THEN
               RETURN jsonb_build_object('state', v_current_state, 'version', v_current_version, 'digest', v_current_event_digest);
             END IF;
             RAISE EXCEPTION 'IDEMPOTENCY_CONFLICT';
           END IF;
-          IF v_current_state <> 'SEALED' OR v_current_version <> expected_state_version
-             OR v_current_retention <= clock_timestamp()
-             OR v_requested_retention < v_current_retention OR v_requested_hold IS DISTINCT FROM v_current_hold THEN
+          IF v_current_version <> expected_state_version
+             OR (event_type = 'RETAINED' AND (v_current_state <> 'SEALED' OR v_current_retention <= clock_timestamp()))
+             OR (event_type = 'WITHDRAWN' AND v_current_state IN ('WITHDRAWN', 'PURGED'))
+             OR v_requested_retention < v_current_retention
+             OR (event_type = 'WITHDRAWN' AND v_requested_retention IS DISTINCT FROM v_current_retention)
+             OR v_requested_hold IS DISTINCT FROM v_current_hold THEN
             RAISE EXCEPTION 'lifecycle CAS or retention constraint failed';
           END IF;
           v_event_occurred_at := clock_timestamp();
           v_event_payload := jsonb_build_object(
             'tenant_id', v_tenant_id::text, 'binding_digest', selector,
             'version', v_current_version + 1, 'previous_version', v_current_version,
-            'event_type', 'RETAINED', 'retention_until', v_requested_retention,
-            'legal_hold', v_requested_hold, 'read_state', 'RETAINED',
+            'event_type', event_type, 'retention_until', v_requested_retention,
+            'legal_hold', v_requested_hold, 'read_state', event_type,
             'occurred_at', v_event_occurred_at, 'human_subject_id', v_requested_human,
             'employee_subject_id', v_requested_employee, 'run_id', v_requested_run,
             'lease_id', v_requested_lease, 'lease_epoch', v_requested_epoch,
@@ -810,18 +813,18 @@ def _create_guards_and_functions() -> None:
              lease_id, lease_epoch, authenticated_context_digest, policy_digest, approval_digest,
              command_digest, idempotency_key, digest)
           VALUES
-            (v_tenant_id, selector, v_current_version + 1, v_current_version, 'RETAINED', v_requested_retention,
-             v_requested_hold, 'RETAINED', v_event_occurred_at, v_requested_human, v_requested_employee, v_requested_run,
+            (v_tenant_id, selector, v_current_version + 1, v_current_version, event_type, v_requested_retention,
+             v_requested_hold, event_type, v_event_occurred_at, v_requested_human, v_requested_employee, v_requested_run,
              v_requested_lease, v_requested_epoch, v_requested_context_digest, v_requested_policy_digest,
              NULLIF(input->>'approval_digest',''), command_digest, v_requested_idempotency, v_event_digest);
           UPDATE public.artifact_content_lifecycle_state
              SET version=v_current_version + 1, event_digest=v_event_digest,
-                 read_state='RETAINED', retention_until=v_requested_retention, legal_hold=v_requested_hold
+                 read_state=event_type, retention_until=v_requested_retention, legal_hold=v_requested_hold
            WHERE artifact_content_lifecycle_state.tenant_id=v_tenant_id
              AND artifact_content_lifecycle_state.binding_digest=selector
              AND artifact_content_lifecycle_state.version=expected_state_version;
           IF NOT FOUND THEN RAISE EXCEPTION 'lifecycle CAS or retention constraint failed'; END IF;
-          RETURN jsonb_build_object('state', 'RETAINED', 'version', v_current_version + 1, 'digest', v_event_digest);
+          RETURN jsonb_build_object('state', event_type, 'version', v_current_version + 1, 'digest', v_event_digest);
         END $$;
         ALTER FUNCTION public.runtime_transition_artifact_content(text,bigint,text,jsonb,text) OWNER TO metaplatform_artifact_content_owner;
         CREATE FUNCTION public.runtime_get_artifact_content_binding(selector text, purpose text) RETURNS jsonb

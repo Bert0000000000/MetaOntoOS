@@ -599,15 +599,55 @@ def test_transition_retained_is_a_real_owner_cas_fact(database: Engine) -> None:
             con.exec_driver_sql(f"SET LOCAL app.principal_id = '{row.human_subject_id}'")
             con.exec_driver_sql(f"SET LOCAL app.correlation_id = '{uuid.uuid4()}'")
             con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_content_writer")
-            with pytest.raises(sa.exc.DBAPIError, match="fenced lifecycle command required"):
+            withdrawn_input = dict(input_payload)
+            withdrawn_input["idempotency_key"] = "transition-withdraw-once"
+            withdrawn_command = dict(retained_command)
+            withdrawn_command["event_type"] = "WITHDRAWN"
+            withdrawn_command["expected_state_version"] = 2
+            withdrawn_digest = digest_for(withdrawn_command)
+            withdrawn_input["command_digest"] = withdrawn_digest
+            withdrawn_result = con.execute(sa.text(
+                "SELECT public.runtime_transition_artifact_content(:selector, 2, 'WITHDRAWN', CAST(:input AS jsonb), :command)"
+            ), {"selector": digest, "input": json.dumps(withdrawn_input), "command": withdrawn_digest}).scalar_one()
+            assert withdrawn_result["state"] == "WITHDRAWN"
+            assert withdrawn_result["version"] == 3
+            withdrawn_retry = con.execute(sa.text(
+                "SELECT public.runtime_transition_artifact_content(:selector, 2, 'WITHDRAWN', CAST(:input AS jsonb), :command)"
+            ), {"selector": digest, "input": json.dumps(withdrawn_input), "command": withdrawn_digest}).scalar_one()
+            assert withdrawn_retry == withdrawn_result
+        with writer.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
+            con.exec_driver_sql(f"SET LOCAL app.principal_id = '{row.human_subject_id}'")
+            con.exec_driver_sql(f"SET LOCAL app.correlation_id = '{uuid.uuid4()}'")
+            con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_content_writer")
+            with pytest.raises(sa.exc.DBAPIError, match="ARTIFACT_NOT_AVAILABLE"):
                 con.execute(sa.text(
-                    "SELECT public.runtime_transition_artifact_content(:selector, 2, 'WITHDRAWN', CAST(:input AS jsonb), :command)"
-                ), {"selector": digest, "input": json.dumps(input_payload), "command": command_digest}).scalar_one()
+                    "SELECT public.runtime_get_artifact_content_binding(:selector, 'PRIMARY')"
+                ), {"selector": digest}).scalar_one()
+        terminal_conflict_input = dict(withdrawn_input)
+        terminal_conflict_input["idempotency_key"] = "transition-withdraw-again"
+        terminal_conflict_command = dict(withdrawn_command)
+        terminal_conflict_command["expected_state_version"] = 3
+        terminal_conflict_digest = digest_for(terminal_conflict_command)
+        terminal_conflict_input["command_digest"] = terminal_conflict_digest
+        with writer.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
+            con.exec_driver_sql(f"SET LOCAL app.principal_id = '{row.human_subject_id}'")
+            con.exec_driver_sql(f"SET LOCAL app.correlation_id = '{uuid.uuid4()}'")
+            con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_content_writer")
+            with pytest.raises(sa.exc.DBAPIError, match="lifecycle CAS or retention constraint failed"):
+                con.execute(sa.text(
+                    "SELECT public.runtime_transition_artifact_content(:selector, 3, 'WITHDRAWN', CAST(:input AS jsonb), :command)"
+                ), {"selector": digest, "input": json.dumps(terminal_conflict_input), "command": terminal_conflict_digest}).scalar_one()
         with database.connect() as con:
             assert con.execute(sa.text(
                 "SELECT count(*) FROM artifact_content_lifecycle_events "
-                "WHERE tenant_id=:tenant AND binding_digest=:digest AND event_type='RETAINED'"
-            ), {"tenant": tenant, "digest": digest}).scalar_one() == 1
+                "WHERE tenant_id=:tenant AND binding_digest=:digest AND event_type IN ('RETAINED', 'WITHDRAWN')"
+            ), {"tenant": tenant, "digest": digest}).scalar_one() == 2
+            assert con.execute(sa.text(
+                "SELECT version, read_state, retention_until, legal_hold FROM artifact_content_lifecycle_state "
+                "WHERE tenant_id=:tenant AND binding_digest=:digest"
+            ), {"tenant": tenant, "digest": digest}).one().read_state == "WITHDRAWN"
     finally:
         writer.dispose()
 
