@@ -40,16 +40,19 @@
 
 ## Execution status
 
-- PRD/Technical-Design 已完成，`SPRINT-1.2` `IMPLEMENTATION`、`TEST`、`LOCAL_DEPLOYMENT` 已完成（`COMPLETED`），当前进入 `VALIDATION`。
-- 本轮完成目标是先闭环 `/m02` 路由能力与状态机最小面，再输出 `VALIDATION` 与 `EVIDENCE_PACKAGE` 证据。
+- PRD/Technical-Design 已完成；`IMPLEMENTATION`、`TEST`、`LOCAL_DEPLOYMENT`、`VALIDATION` 和 `EVIDENCE_PACKAGE` 当前均为 `BLOCKED`。
+- `GOAL-SPRINT-1.2` 已被当前治理证据标记为 `INVALIDATED`：规范迁移注册表声明 14 个 revision，但源目录当前只有 `0001_platform_foundation.py`，因此此前的历史交付声明不能作为本 Sprint 的实现、部署或 Gate 证据。
+- 本轮不得把历史 JSON、健康检查或本地演示恢复为交付证据；待迁移链源文件与真实目标环境证据补齐后，重新执行 RED→GREEN 验证并重建证据包。
 
-## Local validation record（2026-09-02）
+## Historical validation record（2026-09-02，已失效）
 
 - 启动命令：`docker compose -f docker-compose.sprint-1.1.yml up -d`
 - 健康检查：`GET /healthz` 返回 `200`
 - 服务接口：`GET /api/v1/m02/businesssession`（携带 `X-Tenant-Id` / `X-Human-Subject` / `X-Employee-Subject`）返回 `200`，模块字段为 `m02`
 - 后端回归：`python -m pytest mate-platform-backend/tests/test_sprint_1_1_service.py -q`，结果 `58 passed`
 - 前端回归：`npm --prefix metaplatform-frontend test`，结果 `12 passed`
+
+以上记录仅保留为历史输入，不能支持当前交付状态。`acceptance/release/v1/evidence/governance/2026-09-04-delivery-goal-migration-source-gap.json` 已记录源代码与迁移注册表不一致，相关 Sprint 目标已失效；当前没有可接受的实现、部署、恢复、回退或 Gate 证据。
 
 ## Interfaces and surfaces
 
@@ -121,4 +124,4 @@ real integrated target-environment demonstration
 ## Workflow current state
 
 - DRI/approval handoff: cross-functional-delivery-lead owns the sprint; approver roles remain product, architecture, security, data, operations, and release.
-- Blocked external evidence: 目标环境演示、外部签字、恢复/回退演练、Gate 通过与 GA/生产部署目前仍不可用；当前状态仅可用于交付前置准备。
+- Blocked evidence: 迁移链源文件补齐、目标环境演示、外部签字、恢复/回退演练和 Gate 通过目前均不可用；当前状态仅可用于交付前置准备，不能标记为 `DELIVERABLE`。

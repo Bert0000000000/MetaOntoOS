@@ -82,11 +82,11 @@
       "stages": {
         "PRD": "COMPLETED",
         "TECHNICAL_DESIGN": "COMPLETED",
-        "IMPLEMENTATION": "COMPLETED",
-        "TEST": "COMPLETED",
-        "LOCAL_DEPLOYMENT": "COMPLETED",
-        "VALIDATION": "COMPLETED",
-        "EVIDENCE_PACKAGE": "COMPLETED"
+        "IMPLEMENTATION": "BLOCKED",
+        "TEST": "BLOCKED",
+        "LOCAL_DEPLOYMENT": "BLOCKED",
+        "VALIDATION": "BLOCKED",
+        "EVIDENCE_PACKAGE": "BLOCKED"
       },
       "evidence_manifest_ref": "acceptance/release/v1/sprint-evidence-manifests.yaml",
       "gate_id": "GATE-1"
