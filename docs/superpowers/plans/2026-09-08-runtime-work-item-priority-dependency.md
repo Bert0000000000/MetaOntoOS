@@ -82,8 +82,8 @@
 - Consumes: Tasks 1–3 commits and their test outputs.
 - Produces: digest-bound evidence that distinguishes local/disposable/live-target status and keeps `VALIDATION`/`EVIDENCE_PACKAGE` blocked until formal gates pass.
 
-- [ ] Record implementation, contract, integration, security, audit, observability, recovery and rollback evidence with exact commands and results.
-- [x] Run the independent scoped review; fix every Critical/Important finding before documentation.
+- [x] Record implementation, contract, integration, security, audit, observability, recovery and rollback evidence with exact commands and results; bounded local evidence is recorded in `.superpowers/sdd/sprint-1.2/rollback-attestation-report.md`.
+- [x] Run the independent scoped review; fix every Critical/Important finding before documentation (`7f35cb1` → `6e8bb2f` → `c7fd7e7`, final scoped review APPROVE).
 - [ ] Run GitHub Actions and record the successful run ID against the documentation commit.
-- [ ] Update Sprint 1.2 only to the achieved status; explicitly retain any NOT_EXERCISED or formal-target blockers.
+- [x] Update Sprint 1.2 only to the achieved status; explicitly retain any NOT_EXERCISED or formal-target blockers.
 - [ ] Commit docs and push `main`; verify local/remote SHA and preserve the four pre-existing user paths.
