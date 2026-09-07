@@ -418,6 +418,100 @@ def test_work_item_and_host_open_same_key_replay_original_fact(
     assert host_a.id == host_b.id
 
 
+def test_work_item_create_replay_reads_the_existing_work_item_fact(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    """The create idempotency lookup must query the work_items relation."""
+
+    from mate_tech_orchestrator.runtime.repository import RuntimeRepository
+
+    session = seeded_authority["session"]
+    now = seeded_authority["now"]
+    with live_engine.begin() as connection:
+        principal = verified_principal(connection)
+        repository = RuntimeRepository(connection)
+        work_key = f"replay-existing-{uuid4().hex}"
+        first = repository.create_work_item(
+            business_session_id=session.id,
+            work_item_key=work_key,
+            scopes=frozenset({"orders.read"}),
+            budget=5,
+            deadline=now + timedelta(minutes=10),
+            idempotency_key=work_key,
+            principal=principal,
+        )
+        replay = repository.create_work_item(
+            business_session_id=session.id,
+            work_item_key=work_key,
+            scopes=frozenset({"orders.read"}),
+            budget=5,
+            deadline=now + timedelta(minutes=10),
+            idempotency_key=work_key,
+            principal=principal,
+        )
+
+    assert replay.id == first.id
+
+
+def test_work_item_create_replay_canonicalizes_dependency_order(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    """Equivalent dependency sets replay the same immutable create fact."""
+
+    from mate_tech_orchestrator.runtime.repository import RuntimeRepository
+
+    session = seeded_authority["session"]
+    now = seeded_authority["now"]
+    with live_engine.begin() as connection:
+        principal = verified_principal(connection)
+        repository = RuntimeRepository(connection)
+        prerequisite_a = repository.create_work_item(
+            business_session_id=session.id,
+            work_item_key=f"dependency-a-{uuid4().hex}",
+            scopes=frozenset({"orders.read"}),
+            budget=5,
+            deadline=now + timedelta(minutes=10),
+            idempotency_key=f"dependency-a-{uuid4().hex}",
+            principal=principal,
+        )
+        prerequisite_b = repository.create_work_item(
+            business_session_id=session.id,
+            work_item_key=f"dependency-b-{uuid4().hex}",
+            scopes=frozenset({"orders.read"}),
+            budget=5,
+            deadline=now + timedelta(minutes=10),
+            idempotency_key=f"dependency-b-{uuid4().hex}",
+            principal=principal,
+        )
+        dependency_ids = tuple(
+            sorted((prerequisite_a.id, prerequisite_b.id), key=str)
+        )
+        work_key = f"replay-dependency-order-{uuid4().hex}"
+        first = repository.create_work_item(
+            business_session_id=session.id,
+            work_item_key=work_key,
+            scopes=frozenset({"orders.read"}),
+            budget=5,
+            deadline=now + timedelta(minutes=10),
+            idempotency_key=work_key,
+            principal=principal,
+            dependency_ids=tuple(reversed(dependency_ids)),
+        )
+        replay = repository.create_work_item(
+            business_session_id=session.id,
+            work_item_key=work_key,
+            scopes=frozenset({"orders.read"}),
+            budget=5,
+            deadline=now + timedelta(minutes=10),
+            idempotency_key=work_key,
+            principal=principal,
+            dependency_ids=dependency_ids,
+        )
+
+    assert replay.id == first.id
+    assert tuple(dep.depends_on_work_item_id for dep in replay.dependencies) == dependency_ids
+
+
 def test_same_tenant_other_subject_cannot_open_acquire_assert_or_revoke_host(
     live_engine: Engine, seeded_authority: dict[str, object]
 ) -> None:

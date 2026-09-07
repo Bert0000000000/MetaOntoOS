@@ -521,6 +521,10 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
         dependency_ids = tuple(dependency_ids)
         if len(set(dependency_ids)) != len(dependency_ids):
             raise ValueError("work item dependency IDs must be unique")
+        # The dependency set is unordered at the API boundary.  Canonicalize
+        # it only after rejecting duplicates so idempotency and fact Digests
+        # do not depend on caller ordering.
+        dependency_ids = tuple(sorted(dependency_ids, key=str))
         with self.transaction(principal) as actor:
             self.lock_idempotency(actor.tenant_id, "work-item", idempotency_key)
             owner = _mapping(
@@ -602,6 +606,7 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                     sa.text(
                         "SELECT id, tenant_id, business_session_id, assigned_employee_instance_id, "
                         "state, state_version, deadline, scopes, budget, work_item_key, priority, fact_digest "
+                        "FROM work_items "
                         "WHERE tenant_id = :tenant_id AND idempotency_operation = 'create' "
                         "AND idempotency_key = :key"
                     ),
