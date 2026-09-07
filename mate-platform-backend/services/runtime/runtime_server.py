@@ -265,6 +265,14 @@ class DatabaseRuntimeService:
                 principal=principal, ttl=ttl, **values
             )
 
+    def get_host_session(
+        self, host_session_id: UUID, principal: VerifiedRuntimePrincipal
+    ) -> Any:
+        with self.engine.begin() as connection:
+            return RuntimeRepository(connection).get_host_session(
+                host_session_id, principal
+            )
+
     def acquire_lease(
         self,
         run_id: UUID,

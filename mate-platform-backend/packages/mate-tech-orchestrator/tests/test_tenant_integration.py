@@ -88,6 +88,28 @@ def test_cross_tenant_read_is_empty_even_when_resource_id_is_known(
             RuntimeRepository(connection).get_run(run.id, principal_b)
 
 
+def test_host_session_read_reauthorizes_tenant_and_dual_subject(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    from mate_tech_orchestrator.runtime.repository import RuntimeRepository
+
+    host = seeded_authority["host"]
+    with live_engine.begin() as connection:
+        principal = verified_principal(connection)
+        visible = RuntimeRepository(connection).get_host_session(host.id, principal)
+        assert visible.id == host.id
+        assert visible.business_session_id == seeded_authority["session"].id
+
+        principal_b = verified_principal(
+            connection,
+            tenant_id=TENANT_B,
+            human_id=HUMAN_B,
+            employee_id=EMPLOYEE_B,
+        )
+        with pytest.raises(RuntimeResourceNotFound):
+            RuntimeRepository(connection).get_host_session(host.id, principal_b)
+
+
 def test_transaction_context_is_cleared_for_the_next_pooled_borrower(
     live_engine: Engine, seeded_authority: dict[str, object]
 ) -> None:

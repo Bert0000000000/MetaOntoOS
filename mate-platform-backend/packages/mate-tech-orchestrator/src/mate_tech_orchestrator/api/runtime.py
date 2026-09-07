@@ -9,7 +9,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from fastapi.encoders import jsonable_encoder
-from mate_kernel.runtime.contracts import DelegationRequest, LeaseToken, RuntimeCommand
+from mate_kernel.runtime.contracts import (
+    DelegationRequest,
+    HostSession,
+    LeaseToken,
+    RuntimeCommand,
+)
 from pydantic import BaseModel, ConfigDict, Field
 
 from mate_tech_orchestrator.runtime.delegation import DelegationService
@@ -223,6 +228,19 @@ def build_runtime_router(
         )
         return _dump_result(result)
 
+    @router.get(
+        "/host-sessions/{host_session_id}",
+        response_model=HostSession,
+        operation_id="getHostSession",
+    )
+    def get_host_session(
+        host_session_id: UUID,
+        principal=Depends(principal_dependency),  # noqa: B008
+    ) -> dict[str, object]:
+        service = runtime_or_unavailable()
+        result = service.get_host_session(host_session_id, principal)  # type: ignore[attr-defined]
+        return _dump_result(result)
+
     @router.post(
         "/host-sessions",
         status_code=status.HTTP_201_CREATED,
@@ -404,7 +422,11 @@ def build_runtime_router(
             status_code=status.HTTP_200_OK,
         )
 
-    @router.post("/runs/{run_id}/subruns", status_code=status.HTTP_201_CREATED)
+    @router.post(
+        "/runs/{run_id}/subruns",
+        status_code=status.HTTP_201_CREATED,
+        operation_id="createDelegatedSubRun",
+    )
     def create_subrun(
         run_id: UUID,
         request: DelegationRequest,

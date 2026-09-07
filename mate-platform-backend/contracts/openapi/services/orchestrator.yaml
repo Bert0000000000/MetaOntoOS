@@ -105,6 +105,15 @@
         "responses": {"201": {"$ref": "#/components/responses/HostSession"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
+    "/api/v1/runtime/host-sessions/{host_session_id}": {
+      "get": {
+        "operationId": "getHostSession",
+        "summary": "Read one tenant-bound HostSession fact",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"$ref": "#/components/parameters/HostSessionId"}],
+        "responses": {"200": {"$ref": "#/components/responses/HostSession"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+      }
+    },
     "/api/v1/runtime/runs/{run_id}/lease": {
       "post": {
         "operationId": "acquireExecutionLease",

@@ -855,6 +855,38 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                 raise RuntimeResourceNotFound("host session was not persisted")
             return _host_session(row)
 
+    def get_host_session(self, host_session_id: UUID, principal: object) -> HostSession:
+        """Read one HostSession after tenant and dual-subject re-authorization."""
+
+        with self.transaction(principal) as actor:
+            row = _mapping(
+                self.session.execute(
+                    sa.text(
+                        "SELECT id, tenant_id, business_session_id, host, host_version, "
+                        "connector_instance_id, opened_at, expires_at "
+                        "FROM host_sessions WHERE tenant_id = :tenant_id AND id = :id "
+                        "AND human_subject_id = :human_id AND employee_subject_id = :employee_id "
+                        "AND authorization_digest = :authorization_digest "
+                        "AND policy_watermark = :policy_watermark "
+                        "AND relationship_watermark = :relationship_watermark "
+                        "AND revocation_watermark = :revocation_watermark"
+                    ),
+                    {
+                        "tenant_id": actor.tenant_id,
+                        "id": host_session_id,
+                        "human_id": actor.human_id,
+                        "employee_id": actor.employee_id,
+                        "authorization_digest": actor.authorization_digest,
+                        "policy_watermark": actor.policy_watermark,
+                        "relationship_watermark": actor.relationship_watermark,
+                        "revocation_watermark": actor.revocation_watermark,
+                    },
+                )
+            )
+            if row is None:
+                raise RuntimeResourceNotFound("host session is not visible")
+            return _host_session(row)
+
     def acquire_lease(
         self,
         run_id: UUID,
