@@ -6,12 +6,12 @@
 
 - 已补齐 Runtime 关键失败关闭路径：Checkpoint 不可变与幂等回放、敏感 Token 拒绝、DLQ replay/ack 的 Lease 与幂等约束、Lease 过期恢复与 epoch 单调性。
 - M02 前端工作台已通过 typed client 读取 `businesssession` 集合快照，并展示 Task、EmployeeRun、BusinessSession、Lease、Checkpoint、DLQ 只读状态入口；缺少租户/双主体上下文时不发起请求。
-- Fresh tests：后端组合套件 `281 passed, 104 skipped`；前端全量 `57 passed`；TypeScript typecheck、Vite production build、服务端 Ruff/compile 与 `git diff --check` 通过。
+- Fresh tests：后端组合套件 `284 passed, 104 skipped`；前端全量 `57 passed`；TypeScript typecheck、Vite production build、服务端 Ruff/compile 与 `git diff --check` 通过。
 - GitHub Actions 主分支最近连续 Run `34112176231`、`34113584798`、`34114302850` 已在干净环境通过对应提交的 Python/Node、迁移、Runtime API、治理门禁和前端验证。
-- 迁移链源码校验已返回 `MIGRATION_CHAIN_VALID`；0012 已落地事件可靠性表与数据库守卫，0015 已落地 Control Plane projection owner snapshot；其余未实现的后续 PI revision 仍不作为功能完成或生产迁移证据。
+- 迁移链源码校验已返回 `MIGRATION_CHAIN_VALID`；0012 已落地事件可靠性表与数据库守卫，0015 已落地 Control Plane projection owner snapshot，0016 已补齐 Control Plane outbox retry-safe trigger 与幂等重试路径；其余未实现的后续 PI revision 仍不作为功能完成或生产迁移证据。
 - 独立 disposable PostgreSQL（`metaplatform_runtime_task2_*`）已执行 Runtime/Employee/Artifact package live suite：`208 passed`；覆盖 0003/0003a/0003b 迁移、RLS/CAS/Lease、不可变 Artifact、动态 Assembly、维护清理和签名回滚拒绝/恢复路径。该数据库仅为测试证据，不是当前 Docker 服务的生产运行态。
 - 本地 Docker 增量部署已重建 `sprint11-api`，容器为 `healthy`，`GET http://127.0.0.1:8080/healthz` 返回 `200`。
-- 独立 `metaplatform-sprint12-verify2` disposable profile 曾在 `127.0.0.1:18085`/`127.0.0.1:55436` 以旧镜像完成历史 HTTP E2E，并确认数据库存在 5 张 event reliability 表、升级到 `0015_control_plane_projection_owner_v1`；该 profile 当前不可作为 HEAD `c49c48f` 的业务验收证据，需在 Docker Desktop 恢复后用当前 HEAD 重建并重跑。该 profile 的密码和 assertion key 只允许运行时注入。
+- 独立 `metaplatform-sprint12-verify3` disposable profile 已用当前 HEAD 镜像在 `127.0.0.1:18086`/`127.0.0.1:55437` 完成增量部署：迁移链到 `0016_control_plane_outbox_retry_v1`，seed 返回 Run/HostSession，`GET /healthz`、未签名 401、签名不存在 Run 404、Control Plane owner snapshot projection 200 全部通过；这是本地 disposable HTTP E2E 证据，不替代正式目标环境业务验收。该 profile 的密码和 assertion key 只允许运行时注入。
 - 独立 NATS JetStream（`nats:2.10-alpine@sha256:b83efabe3e7def1e0a4a31ec6e078999bb17c80363f881df35edc70fcb6bb927`，仅绑定 `127.0.0.1:4223`）已执行 `scripts/run-sprint12-nats-worker-e2e.py`：发布 sequence `1`、重复发布返回同一 sequence 且 `duplicate=true`，独立 worker 进程处理一次并提交 cursor `[1]`。这是本地受控跨进程证据；正式目标环境的 NATS 身份、ACL、跨服务 PostgreSQL Inbox/DLQ 和恢复 Gate 仍未通过。
 - MCP connector 已形成稳定的 `platform.bootstrap`、`platform.resume_task`、`platform.get_task_status` 与 `platform.get_artifact_link` facade；工具 schema 不暴露 tenant/主体/lease/token，缺失或不匹配上下文 fail-closed。四宿主声明与独立 Gate runner 已建立，但四个 host 当前均为 `NOT_EXERCISED`。
 - Runtime 已接入显式 Control Plane owner-adapter seam：没有 owner factory 时返回 `PROJECTION_AUTHORITY_UNAVAILABLE`，不会从 Runtime ledger 伪造 UserContext/CapabilityCatalog；NATS/JetStream adapter、0012 持久 Inbox/Outbox/DLQ/replay schema、租户游标与 worker 已通过单元/集成测试，并已取得独立 NATS 受控跨进程证据。
@@ -59,6 +59,7 @@
 - 2026-09-07 之前的 migration-source-gap 治理记录已被当前源码状态 supersede：注册链 `0001`~`0014` 的 revision source 均已落盘，validator 返回 `MIGRATION_CHAIN_VALID`；旧记录仍保留用于审计，不能作为当前缺失事实。
 - 当前修正记录：`acceptance/release/v1/evidence/governance/2026-09-07-delivery-goal-migration-source-corrected.json`；它只校正源码盘点，不把 no-op revision 或本地 shim 解释为 PI-2+ 功能或生产交付。
 - 0005–0011、0013–0014 的 no-op revision 仍是后续 PI 的实现债务；0012 的事件可靠性迁移和 0015 的 projection owner 迁移已具备源码、回滚/重放约束与测试证据，但不替代后续 PI 的业务功能交付。
+- 本轮缺陷闭环：首次重跑 seed 暴露 PostgreSQL BEFORE INSERT outbox trigger 与 `ON CONFLICT DO NOTHING` 的冲突，已通过 0016 retry-safe trigger、函数级既有 outbox 引用复用和 seed Run/HostSession 幂等 guard 修复；验证套件 `284 passed, 104 skipped`，未留下已知的本轮技术债务。
 
 ## Historical validation record（2026-09-02，已失效）
 

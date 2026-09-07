@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "single_head": "0015_control_plane_projection_owner_v1",
+  "single_head": "0016_control_plane_outbox_retry_v1",
   "migrations": [
     {
       "revision": "0001_platform_foundation",
@@ -416,6 +416,25 @@
       "rollback": "signed downgrade refuses when immutable snapshots are populated; empty-table downgrade removes trigger, policy, function and table only",
       "replay": "idempotent owner insert keyed by tenant and idempotency_key; current watermark and digest reconciliation before Runtime consumption",
       "compatibility": "additive append-only owner boundary; BoundUserContextProjection and CapabilityCatalog payloads remain canonical kernel contracts; Runtime ledger remains 0003 authority",
+      "evidence_slots": [
+        "Cloud",
+        "Connected Private",
+        "Disconnected Cell"
+      ]
+    },
+    {
+      "revision": "0016_control_plane_outbox_retry_v1",
+      "down_revision": "0015_control_plane_projection_owner_v1",
+      "owner_story": "STORY-1.2-01",
+      "pi": "PI-1",
+      "introduced_pi": "PI-1",
+      "feature_activation_pi": "PI-1",
+      "owned_objects": [
+        "function:append_control_plane_change"
+      ],
+      "rollback": "signed downgrade restores the pre-0016 trigger body and refuses silent event loss",
+      "replay": "idempotent retry reuses the existing audit and outbox references before ON CONFLICT resolution",
+      "compatibility": "trigger-only correction; Control Plane resource contracts and immutable event references remain unchanged",
       "evidence_slots": [
         "Cloud",
         "Connected Private",

@@ -691,10 +691,14 @@ function Test-ReleasePlan {
     else {
         # Backward-compatible fixtures predating the explicit single_head field
         # retain the frozen 0014 chain shape; the repository authority declares
-        # its current head explicitly and therefore validates the 0015 extension.
+        # its current head explicitly and therefore validates the current chain extension.
         "0014_deployment_operations_v1"
     }
-    $expectedMigrationCount = if ($registeredHead -eq "0015_control_plane_projection_owner_v1") { 17 } else { 16 }
+    $expectedMigrationCount = switch ($registeredHead) {
+        "0016_control_plane_outbox_retry_v1" { 18; break }
+        "0015_control_plane_projection_owner_v1" { 17; break }
+        default { 16 }
+    }
     if ($migrationRecords.Count -ne $expectedMigrationCount) {
         Add-ValidationFailure "MIGRATION_CHAIN_INVALID" "expected=$expectedMigrationCount actual=$($migrationRecords.Count)"
     }

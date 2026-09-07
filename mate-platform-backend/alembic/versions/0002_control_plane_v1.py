@@ -10,9 +10,8 @@ from typing import Any
 from uuid import UUID
 
 import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
-
 from alembic import op
+from sqlalchemy.dialects import postgresql
 
 revision = "0002_control_plane_v1"
 down_revision = "0001_platform_foundation"
@@ -649,6 +648,24 @@ def upgrade() -> None:
                OR context_correlation IS NULL
                OR NOT public.control_plane_context_authorized() THEN
                 RAISE EXCEPTION 'control-plane change context is invalid';
+            END IF;
+            -- A retry can execute this BEFORE trigger even when the owning
+            -- INSERT later resolves with ON CONFLICT DO NOTHING.  Reuse the
+            -- immutable references already attached to the first write so
+            -- the retry never attempts a second audit/outbox append.
+            SELECT existing.audit_event_id, existing.outbox_event_id
+              INTO recorded_audit_id, recorded_outbox_id
+              FROM control_plane_outbox AS existing
+             WHERE existing.tenant_id = NEW.tenant_id
+               AND existing.resource_id = NEW.resource_id
+               AND existing.idempotency_operation = NEW.idempotency_operation
+               AND existing.idempotency_key = NEW.idempotency_key
+             ORDER BY existing.created_at DESC
+             LIMIT 1;
+            IF FOUND THEN
+                NEW.audit_event_id := recorded_audit_id;
+                NEW.outbox_event_id := recorded_outbox_id;
+                RETURN NEW;
             END IF;
             INSERT INTO audit_events (tenant_id, event_type, subject_id, subject_type, payload)
             VALUES (

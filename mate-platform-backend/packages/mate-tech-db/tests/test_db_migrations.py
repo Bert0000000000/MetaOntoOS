@@ -418,6 +418,18 @@ def test_append_trigger_supplies_the_reference_schema_and_global_operation_dedup
     assert "control-plane:' || new.idempotency_operation || ':' || new.idempotency_key" in sql
 
 
+def test_append_trigger_reuses_existing_references_before_retrying_outbox() -> None:
+    """A retry must not append a second audit/outbox event before ON CONFLICT can run."""
+    sql = _sql(_trace("upgrade"))
+
+    assert "from control_plane_outbox" in sql
+    assert "new.idempotency_operation" in sql
+    assert "new.idempotency_key" in sql
+    assert "if found then" in sql
+    assert "new.audit_event_id := recorded_audit_id" in sql
+    assert "new.outbox_event_id := recorded_outbox_id" in sql
+
+
 def test_alembic_environment_uses_disposable_connections_and_one_transaction_per_migration() -> None:
     """Reusing an Alembic connection or merging migration transactions risks leaking database context."""
     source = ALEMBIC_ENV_PATH.read_text(encoding="utf-8")

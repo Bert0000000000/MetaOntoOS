@@ -278,6 +278,48 @@ def _snapshot(
         )
 
 
+def _existing_seed_runtime(
+    connection: sa.Connection, *, suffix: str
+) -> tuple[UUID, UUID] | None:
+    """Return the existing disposable Run/Host pair for an idempotent seed retry.
+
+    Control Plane grants bind the projection digest and expiry used by the
+    first seed.  Rebuilding a fresh projection on retry would therefore be a
+    different authority fact, even when every idempotency key is unchanged.
+    The disposable seed is allowed to reuse the already persisted pair; a
+    fresh database still follows the complete creation path below.
+    """
+
+    row = (
+        connection.execute(
+            sa.text(
+                "SELECT run.id AS run_id, host.id AS host_session_id "
+                "FROM employee_runs AS run "
+                "JOIN business_sessions AS session "
+                "  ON session.tenant_id = run.tenant_id "
+                " AND session.id = run.business_session_id "
+                "JOIN host_sessions AS host "
+                "  ON host.tenant_id = session.tenant_id "
+                " AND host.business_session_id = session.id "
+                " AND host.host_session_key = :host_key "
+                "WHERE run.tenant_id = :tenant_id "
+                "  AND run.run_key = :run_key "
+                "ORDER BY run.created_at DESC LIMIT 1"
+            ),
+            {
+                "tenant_id": TENANT,
+                "run_key": f"run-{suffix}",
+                "host_key": f"host-{suffix}",
+            },
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if row is None:
+        return None
+    return UUID(str(row["run_id"])), UUID(str(row["host_session_id"]))
+
+
 def main() -> None:
     database_url = os.environ.get("METAPLATFORM_RUNTIME_DATABASE_URL", "").strip()
     if not database_url:
@@ -289,6 +331,12 @@ def main() -> None:
         principal = _principal(connection, key)
         employee = EmployeeControlService(EmployeeControlRepository(connection))
         suffix = "sprint12-disposable"
+        existing = _existing_seed_runtime(connection, suffix=suffix)
+        if existing is not None:
+            run_id, host_session_id = existing
+            print(json.dumps({"run_id": str(run_id), "host_session_id": str(host_session_id)}))
+            engine.dispose()
+            return
         definition = employee.create_definition(
             definition_key=f"employee-{suffix}",
             name="Sprint 1.2 Disposable Employee",
