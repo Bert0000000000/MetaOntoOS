@@ -21,9 +21,9 @@
         "operationId": "createWorkItem",
         "summary": "Create a work item in a business session",
         "security": [{"bearerAuth": []}],
-        "parameters": [{"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"$ref": "#/components/requestBodies/CreateWorkItem"},
-        "responses": {"201": {"$ref": "#/components/responses/WorkItem"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+        "responses": {"201": {"$ref": "#/components/responses/WorkItemRead"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/runtime/work-items/{work_item_id}": {
@@ -32,6 +32,14 @@
         "summary": "Read a re-authorized persisted WorkItem ledger fact",
         "security": [{"bearerAuth": []}],
         "parameters": [{"$ref": "#/components/parameters/WorkItemId"}],
+        "responses": {"200": {"$ref": "#/components/responses/WorkItemRead"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+      },
+      "patch": {
+        "operationId": "updateWorkItem",
+        "summary": "Update editable WorkItem priority with CAS and idempotency",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"$ref": "#/components/parameters/WorkItemId"}, {"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UpdateWorkItemRequest"}}}},
         "responses": {"200": {"$ref": "#/components/responses/WorkItemRead"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
@@ -388,7 +396,7 @@
     },
     "responses": {
       "BusinessSession": {"description": "Tenant-owned cross-host business session", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BusinessSession"}}}},
-      "WorkItem": {"description": "Tenant-owned work item", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkItem"}}}},
+        "WorkItem": {"description": "Tenant-owned work item", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkItemRead"}}}},
       "WorkItemRead": {"description": "Re-authorized persisted WorkItem ledger fact", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkItemRead"}}}},
       "EmployeeRun": {"description": "Fixed-dependency Employee Run", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmployeeRun"}}}},
       "RuntimeCommand": {"description": "Immutable Runtime command fact", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RuntimeCommand"}}}},
@@ -481,15 +489,32 @@
         }
       },
       "CreateWorkItemRequest": {
+        "x-metaplatform-trust-boundary": "business-session reference and work metadata only; tenant, human and employee authority are server-derived",
         "type": "object",
         "additionalProperties": false,
-        "required": ["business_session_id", "input_artifact_digest", "deadline"],
+        "required": ["business_session_id", "work_item_key", "scopes", "budget", "deadline", "idempotency_key"],
         "properties": {
           "business_session_id": {"$ref": "#/components/schemas/Uuid"},
-          "input_artifact_digest": {"$ref": "#/components/schemas/Digest"},
-          "deadline": {"type": "string", "format": "date-time"}
+          "work_item_key": {"$ref": "#/components/schemas/NonEmptyString"},
+          "scopes": {"$ref": "#/components/schemas/ScopeSet"},
+          "budget": {"type": "number", "exclusiveMinimum": 0},
+          "deadline": {"type": "string", "format": "date-time"},
+          "idempotency_key": {"$ref": "#/components/schemas/NonEmptyString"},
+          "priority": {"$ref": "#/components/schemas/WorkItemPriority"},
+          "dependency_ids": {"type": "array", "items": {"$ref": "#/components/schemas/Uuid"}, "uniqueItems": true}
         }
       },
+      "UpdateWorkItemRequest": {
+        "x-metaplatform-trust-boundary": "priority-only draft update; dependency edges are immutable in this contract",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["priority"],
+        "properties": {
+          "priority": {"$ref": "#/components/schemas/WorkItemPriority"},
+          "dependency_ids": {"type": "array", "items": {"$ref": "#/components/schemas/Uuid"}, "uniqueItems": true, "description": "Rejected with WORK_ITEM_DEPENDENCIES_IMMUTABLE when supplied."}
+        }
+      },
+      "WorkItemPriority": {"type": "string", "enum": ["LOW", "NORMAL", "HIGH", "URGENT"]},
       "BusinessSession": {
         "type": "object",
         "additionalProperties": false,
@@ -503,35 +528,38 @@
           "created_at": {"type": "string", "format": "date-time"}
         }
       },
-      "WorkItem": {
+      "WorkItemRead": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "tenant_id", "business_session_id", "state", "state_version", "assigned_employee_id", "deadline"],
+        "required": ["id", "tenant_id", "business_session_id", "state", "state_version", "assigned_employee_instance_id", "scopes", "budget", "deadline", "priority", "dependencies"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/Uuid"},
+          "tenant_id": {"$ref": "#/components/schemas/Uuid"},
+          "business_session_id": {"$ref": "#/components/schemas/Uuid"},
+          "state": {"type": "string", "enum": ["OPEN", "IN_PROGRESS", "BLOCKED", "CANCELLED", "CLOSED", "ARCHIVED"]},
+          "state_version": {"type": "integer", "minimum": 0},
+          "assigned_employee_instance_id": {"type": ["string", "null"], "format": "uuid"},
+          "scopes": {"type": "array", "items": {"$ref": "#/components/schemas/NonEmptyString"}, "uniqueItems": true, "minItems": 1},
+          "budget": {"type": "number", "exclusiveMinimum": 0},
+          "deadline": {"type": "string", "format": "date-time"},
+          "priority": {"$ref": "#/components/schemas/WorkItemPriority"},
+          "dependencies": {"type": "array", "items": {"$ref": "#/components/schemas/WorkItemDependency"}}
+        }
+      },
+      "WorkItemDependency": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "tenant_id", "business_session_id", "work_item_id", "depends_on_work_item_id", "state", "satisfied", "fact_digest"],
         "properties": {
           "id": {"$ref": "#/components/schemas/Uuid"},
           "tenant_id": {"$ref": "#/components/schemas/NonEmptyString"},
           "business_session_id": {"$ref": "#/components/schemas/Uuid"},
+          "work_item_id": {"$ref": "#/components/schemas/Uuid"},
+          "depends_on_work_item_id": {"$ref": "#/components/schemas/Uuid"},
           "state": {"type": "string", "enum": ["OPEN", "IN_PROGRESS", "BLOCKED", "CANCELLED", "CLOSED", "ARCHIVED"]},
-          "state_version": {"type": "integer", "minimum": 0},
-          "assigned_employee_id": {"type": ["string", "null"], "minLength": 1},
-          "deadline": {"type": ["string", "null"], "format": "date-time"}
+          "satisfied": {"type": "boolean"},
+          "fact_digest": {"$ref": "#/components/schemas/Digest"}
         }
-      },
-      "WorkItemRead": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["id", "tenant_id", "business_session_id", "state", "state_version", "assigned_employee_instance_id", "scopes", "budget", "deadline"],
-          "properties": {
-            "id": {"$ref": "#/components/schemas/Uuid"},
-            "tenant_id": {"$ref": "#/components/schemas/Uuid"},
-            "business_session_id": {"$ref": "#/components/schemas/Uuid"},
-            "state": {"type": "string", "enum": ["OPEN", "IN_PROGRESS", "BLOCKED", "CANCELLED", "CLOSED", "ARCHIVED"]},
-            "state_version": {"type": "integer", "minimum": 0},
-            "assigned_employee_instance_id": {"type": ["string", "null"], "format": "uuid"},
-            "scopes": {"type": "array", "items": {"$ref": "#/components/schemas/NonEmptyString"}, "uniqueItems": true, "minItems": 1},
-            "budget": {"type": "number", "exclusiveMinimum": 0},
-            "deadline": {"type": "string", "format": "date-time"}
-          }
       },
       "CreateRunRequest": {
         "x-metaplatform-trust-boundary": "references only; the server fixes tenant, subjects, dependencies, authorization, watermarks, and initial state",

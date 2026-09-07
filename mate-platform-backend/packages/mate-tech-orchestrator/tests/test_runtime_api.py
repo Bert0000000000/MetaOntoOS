@@ -12,6 +12,7 @@ from mate_kernel.runtime.contracts import (
     LeaseToken,
     RunCheckpoint,
     SubRun,
+    WorkItemDependency,
 )
 from mate_tech_orchestrator.api.app import create_app
 from mate_tech_orchestrator.repositories.sql_models import WorkItemRecord
@@ -142,6 +143,19 @@ class RuntimeApiStub:
             scopes=frozenset({"orders.read"}),
             budget=Decimal(10),
             deadline=NOW + timedelta(minutes=5),
+            priority="HIGH",
+            dependencies=(
+                WorkItemDependency(
+                    id=UUID("10000000-0000-0000-0000-000000000010"),
+                    tenant_id=str(TENANT),
+                    business_session_id=SESSION,
+                    work_item_id=WORK_ITEM,
+                    depends_on_work_item_id=UUID("10000000-0000-0000-0000-000000000011"),
+                    state="CLOSED",
+                    satisfied=True,
+                    fact_digest="e" * 64,
+                ),
+            ),
         )
 
     def create_business_session(self, **values: object) -> BusinessSession:
@@ -167,6 +181,25 @@ class RuntimeApiStub:
             scopes=frozenset(values["scopes"]),  # type: ignore[arg-type]
             budget=Decimal(str(values["budget"])),
             deadline=values["deadline"],  # type: ignore[arg-type]
+            priority=values["priority"],  # type: ignore[arg-type]
+            dependencies=(),
+        )
+
+    def update_work_item(self, **values: object) -> WorkItemRecord:
+        self._record("update_work_item", values)
+        return WorkItemRecord(
+            id=self.work_item.id,
+            tenant_id=self.work_item.tenant_id,
+            business_session_id=self.work_item.business_session_id,
+            state=self.work_item.state,
+            state_version=self.work_item.state_version + 1,
+            assigned_employee_instance_id=self.work_item.assigned_employee_instance_id,
+            scopes=self.work_item.scopes,
+            budget=self.work_item.budget,
+            deadline=self.work_item.deadline,
+            priority=values["priority"],  # type: ignore[arg-type]
+            dependencies=self.work_item.dependencies,
+            fact_digest=self.work_item.fact_digest,
         )
 
     def create_run(self, **values: object) -> EmployeeRun:
@@ -287,7 +320,7 @@ def test_business_session_create_requires_header_and_delegates_authority() -> No
     assert runtime.calls[0][0] == "create_business_session"
 
 
-def test_work_item_create_binds_session_and_idempotency_key() -> None:
+def test_work_item_create_exposes_priority_and_dependencies_without_subject_fields() -> None:
     client, runtime = _app()
     response = client.post(
         "/api/v1/runtime/work-items",
@@ -298,12 +331,19 @@ def test_work_item_create_binds_session_and_idempotency_key() -> None:
             "budget": 10,
             "deadline": (NOW + timedelta(minutes=5)).isoformat(),
             "idempotency_key": "work-create-1",
+            "priority": "URGENT",
+            "dependency_ids": [str(WORK_ITEM)],
         },
         headers={"Idempotency-Key": "work-create-1"},
     )
     assert response.status_code == 201
     assert response.json()["id"] == str(WORK_ITEM)
     assert runtime.calls[0][1]["business_session_id"] == SESSION
+    assert runtime.calls[0][1]["priority"] == "URGENT"
+    assert runtime.calls[0][1]["dependency_ids"] == (WORK_ITEM,)
+    assert "tenant_id" not in response.request.content.decode()
+    assert "human_id" not in response.request.content.decode()
+    assert "employee_id" not in response.request.content.decode()
 
 
 def test_work_item_read_returns_only_persisted_ledger_fields() -> None:
@@ -325,14 +365,51 @@ def test_work_item_read_returns_only_persisted_ledger_fields() -> None:
         "scopes": ["orders.read"],
         "budget": "10",
         "deadline": (NOW + timedelta(minutes=5)).isoformat().replace("+00:00", "Z"),
+        "priority": "HIGH",
+        "dependencies": [
+            {
+                "id": "10000000-0000-0000-0000-000000000010",
+                "tenant_id": str(TENANT),
+                "business_session_id": str(SESSION),
+                "work_item_id": str(WORK_ITEM),
+                "depends_on_work_item_id": "10000000-0000-0000-0000-000000000011",
+                "state": "CLOSED",
+                "satisfied": True,
+                "fact_digest": "e" * 64,
+            }
+        ],
     }
-    assert "priority" not in payload
-    assert "dependencies" not in payload
 
     paths = client.app.openapi()["paths"]
     assert paths["/api/v1/runtime/work-items/{work_item_id}"]["get"][
         "operationId"
     ] == "getWorkItem"
+
+
+def test_work_item_priority_update_requires_cas_and_idempotency_headers() -> None:
+    client, runtime = _app()
+    response = client.patch(
+        f"/api/v1/runtime/work-items/{WORK_ITEM}",
+        json={"priority": "LOW"},
+        headers={"If-Match": '"3"', "Idempotency-Key": "work-update-1"},
+    )
+    assert response.status_code == 200
+    assert response.json()["priority"] == "LOW"
+    assert runtime.calls[0][0] == "update_work_item"
+    assert runtime.calls[0][1]["expected_state_version"] == 3
+    assert runtime.calls[0][1]["idempotency_key"] == "work-update-1"
+
+
+def test_work_item_priority_update_rejects_dependency_replacement_with_typed_error() -> None:
+    client, runtime = _app()
+    response = client.patch(
+        f"/api/v1/runtime/work-items/{WORK_ITEM}",
+        json={"priority": "LOW", "dependency_ids": [str(uuid4())]},
+        headers={"If-Match": "3", "Idempotency-Key": "work-update-2"},
+    )
+    assert response.status_code == 409
+    assert response.json()["code"] == "WORK_ITEM_DEPENDENCIES_IMMUTABLE"
+    assert runtime.calls == []
 
 
 def test_employee_run_create_and_read_use_runtime_authority() -> None:
@@ -471,6 +548,9 @@ def test_runtime_create_routes_match_catalogue_operation_ids() -> None:
     assert paths["/api/v1/runtime/work-items"]["post"]["operationId"] == (
         "createWorkItem"
     )
+    assert paths["/api/v1/runtime/work-items/{work_item_id}"]["patch"][
+        "operationId"
+    ] == "updateWorkItem"
     assert paths["/api/v1/runtime/runs"]["post"]["operationId"] == (
         "createEmployeeRun"
     )

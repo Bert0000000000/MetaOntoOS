@@ -102,8 +102,6 @@ class WorkItemRecord:
     fact_digest: str | None = None
 
     def model_dump(self, *, mode: str = "python", **_: object) -> dict[str, object]:
-        """Keep the pre-Task-3 REST projection stable while storage evolves."""
-
         del mode
         return {
             "id": self.id,
@@ -115,6 +113,8 @@ class WorkItemRecord:
             "scopes": self.scopes,
             "budget": self.budget,
             "deadline": self.deadline,
+            "priority": self.priority,
+            "dependencies": self.dependencies,
         }
 
 

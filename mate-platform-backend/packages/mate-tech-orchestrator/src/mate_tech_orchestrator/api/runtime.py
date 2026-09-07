@@ -16,6 +16,7 @@ from mate_kernel.runtime.contracts import (
     RunCheckpoint,
     RuntimeCommand,
     SubRun,
+    WorkItemDependency,
 )
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -44,7 +45,15 @@ class WorkItemCreateRequest(BaseModel):
     budget: Decimal = Field(gt=0)
     deadline: datetime
     idempotency_key: str = Field(min_length=1, max_length=256)
-    assigned_employee_instance_id: UUID | None = None
+    priority: Literal["LOW", "NORMAL", "HIGH", "URGENT"] = "NORMAL"
+    dependency_ids: tuple[UUID, ...] = ()
+
+
+class WorkItemUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    priority: Literal["LOW", "NORMAL", "HIGH", "URGENT"]
+    dependency_ids: tuple[UUID, ...] | None = None
 
 
 class WorkItemRead(BaseModel):
@@ -63,6 +72,8 @@ class WorkItemRead(BaseModel):
     scopes: frozenset[str] = Field(min_length=1)
     budget: Decimal = Field(gt=0)
     deadline: datetime
+    priority: Literal["LOW", "NORMAL", "HIGH", "URGENT"]
+    dependencies: tuple[WorkItemDependency, ...]
 
 
 class EmployeeRunCreateRequest(BaseModel):
@@ -275,7 +286,8 @@ def build_runtime_router(
             budget=request.budget,
             deadline=request.deadline,
             idempotency_key=request.idempotency_key,
-            assigned_employee_instance_id=request.assigned_employee_instance_id,
+            priority=request.priority,
+            dependency_ids=request.dependency_ids,
             principal=principal,
         )
         return _dump_result(result)
@@ -291,6 +303,42 @@ def build_runtime_router(
     ) -> dict[str, object]:
         service = runtime_or_unavailable()
         result = service.get_work_item(work_item_id, principal)  # type: ignore[attr-defined]
+        return _dump_result(result)
+
+    @router.patch(
+        "/work-items/{work_item_id}",
+        response_model=WorkItemRead,
+        operation_id="updateWorkItem",
+    )
+    def update_work_item(
+        work_item_id: UUID,
+        request: WorkItemUpdateRequest,
+        principal=Depends(principal_dependency),  # noqa: B008
+        if_match: Annotated[str | None, Header(alias="If-Match")] = None,
+        idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+    ) -> dict[str, object]:
+        expected_version = _if_match_version(if_match)
+        if not idempotency_key:
+            raise HTTPException(
+                status_code=status.HTTP_412_PRECONDITION_FAILED,
+                detail={"code": "IDEMPOTENCY_KEY_REQUIRED", "message": "Idempotency-Key is required"},
+            )
+        if request.dependency_ids is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "code": "WORK_ITEM_DEPENDENCIES_IMMUTABLE",
+                    "message": "dependency replacement/removal is not supported",
+                },
+            )
+        service = runtime_or_unavailable()
+        result = service.update_work_item(  # type: ignore[attr-defined]
+            work_item_id=work_item_id,
+            expected_state_version=expected_version,
+            priority=request.priority,
+            idempotency_key=idempotency_key,
+            principal=principal,
+        )
         return _dump_result(result)
 
     @router.post(
@@ -654,5 +702,7 @@ __all__ = [
     "RuntimeCommandEntry",
     "RuntimeUnavailable",
     "WorkItemCreateRequest",
+    "WorkItemRead",
+    "WorkItemUpdateRequest",
     "build_runtime_router",
 ]

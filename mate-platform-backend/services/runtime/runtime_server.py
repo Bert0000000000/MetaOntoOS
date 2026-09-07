@@ -23,7 +23,7 @@ from uuid import UUID, uuid4
 import sqlalchemy as sa
 from fastapi import HTTPException, Request, status
 from fastapi.responses import JSONResponse
-from mate_kernel.runtime.contracts import LeaseToken, RunCheckpoint
+from mate_kernel.runtime.contracts import LeaseToken, RunCheckpoint, WorkItemPriority
 from mate_platform.employee_control.projection_owner import (
     PostgresControlPlaneProjectionReader,
 )
@@ -230,6 +230,8 @@ class DatabaseRuntimeService:
         idempotency_key: str,
         principal: VerifiedRuntimePrincipal,
         assigned_employee_instance_id: UUID | None = None,
+        priority: WorkItemPriority = "NORMAL",
+        dependency_ids: tuple[UUID, ...] = (),
     ) -> Any:
         with self.engine.begin() as connection:
             return RuntimeRepository(connection).create_work_item(
@@ -241,6 +243,28 @@ class DatabaseRuntimeService:
                 idempotency_key=idempotency_key,
                 principal=principal,
                 assigned_employee_instance_id=assigned_employee_instance_id,
+                priority=priority,
+                dependency_ids=dependency_ids,
+            )
+
+    def update_work_item(
+        self,
+        *,
+        work_item_id: UUID,
+        expected_state_version: int,
+        priority: WorkItemPriority,
+        idempotency_key: str,
+        principal: VerifiedRuntimePrincipal,
+        dependency_ids: tuple[UUID, ...] | None = None,
+    ) -> Any:
+        with self.engine.begin() as connection:
+            return RuntimeRepository(connection).update_work_item(
+                work_item_id=work_item_id,
+                expected_state_version=expected_state_version,
+                priority=priority,
+                idempotency_key=idempotency_key,
+                principal=principal,
+                dependency_ids=dependency_ids,
             )
 
     def get_work_item(

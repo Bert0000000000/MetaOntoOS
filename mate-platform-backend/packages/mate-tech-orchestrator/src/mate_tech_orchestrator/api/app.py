@@ -31,6 +31,7 @@ from mate_tech_orchestrator.runtime.projections import (
 from mate_tech_orchestrator.runtime.repository import (
     ArtifactDependencyMismatch,
     RuntimeIdempotencyConflict,
+    UnsupportedWorkItemMutation,
 )
 
 
@@ -149,6 +150,18 @@ def create_app(
             content={
                 "code": "RUNTIME_DEPENDENCY_MISMATCH",
                 "message": "Runtime dependencies are not current and exact",
+            },
+        )
+
+    @app.exception_handler(UnsupportedWorkItemMutation)
+    async def unsupported_work_item_mutation_handler(
+        _request: Request, _error: UnsupportedWorkItemMutation
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=409,
+            content={
+                "code": "WORK_ITEM_DEPENDENCIES_IMMUTABLE",
+                "message": "dependency replacement/removal is not supported",
             },
         )
 

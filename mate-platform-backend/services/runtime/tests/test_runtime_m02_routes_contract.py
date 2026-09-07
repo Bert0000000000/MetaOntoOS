@@ -154,8 +154,8 @@ def test_runtime_app_route_contract_cannot_pass_with_only_sprint_1_1_shim() -> N
     assert len(authoritative_runtime_paths) == 5
 
 
-def test_work_item_read_catalogue_and_runtime_openapi_share_the_persisted_contract() -> None:
-    """Priority/dependencies are not ledger fields and must not be advertised."""
+def test_work_item_catalogue_and_runtime_openapi_share_priority_dependency_contract() -> None:
+    """Runtime and the canonical catalogue expose the same WorkItem contract."""
 
     document = _catalogue()
     runtime_schema = _runtime_app_paths()["/api/v1/runtime/work-items/{work_item_id}"][
@@ -165,6 +165,9 @@ def test_work_item_read_catalogue_and_runtime_openapi_share_the_persisted_contra
     assert document["paths"]["/api/v1/runtime/work-items/{work_item_id}"]["get"][
         "operationId"
     ] == "getWorkItem"
+    assert document["paths"]["/api/v1/runtime/work-items/{work_item_id}"]["patch"][
+        "operationId"
+    ] == "updateWorkItem"
     assert runtime_schema["$ref"] == "#/components/schemas/WorkItemRead"
     fields = set(document["components"]["schemas"]["WorkItemRead"]["properties"])
     assert fields == {
@@ -177,4 +180,17 @@ def test_work_item_read_catalogue_and_runtime_openapi_share_the_persisted_contra
         "scopes",
         "budget",
         "deadline",
+        "priority",
+        "dependencies",
     }
+    create_fields = document["components"]["schemas"]["CreateWorkItemRequest"]["properties"]
+    assert "input_artifact_digest" not in create_fields
+    assert "tenant_id" not in create_fields
+    assert "human_id" not in create_fields
+    assert "employee_id" not in create_fields
+    assert document["components"]["schemas"]["WorkItemPriority"]["enum"] == [
+        "LOW",
+        "NORMAL",
+        "HIGH",
+        "URGENT",
+    ]
