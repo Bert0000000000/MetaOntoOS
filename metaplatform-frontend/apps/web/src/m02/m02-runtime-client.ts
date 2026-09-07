@@ -51,7 +51,11 @@ export type WorkItemCreateRequest = {
 };
 
 export type WorkItemUpdateRequest = {
-  priority: WorkItemPriority;
+  scopes?: readonly string[];
+  budget?: string | number;
+  assigned_employee_instance_id?: string | null;
+  deadline?: string;
+  priority?: WorkItemPriority;
   dependency_ids?: readonly string[];
 };
 

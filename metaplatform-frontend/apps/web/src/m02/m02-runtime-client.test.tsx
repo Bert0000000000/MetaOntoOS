@@ -221,7 +221,15 @@ describe("M02RuntimeClient", () => {
       priority: "HIGH",
       dependencies: [],
     } satisfies WorkItemRead;
-    const updated = { ...workItem, state_version: 4, priority: "LOW" as const };
+    const updated = {
+      ...workItem,
+      state_version: 4,
+      priority: "LOW" as const,
+      scopes: ["orders.read", "orders.write"],
+      budget: "12.50",
+      assigned_employee_instance_id: "employee-2",
+      deadline: "2026-09-09T12:00:00Z",
+    };
     const fetcher = vi
       .fn()
       .mockResolvedValueOnce({ ok: true, status: 200, json: async () => workItem } as Response)
@@ -232,7 +240,13 @@ describe("M02RuntimeClient", () => {
     await expect(
       client.updateWorkItem(
         "work-item-1",
-        { priority: "LOW" },
+        {
+          priority: "LOW",
+          scopes: ["orders.read", "orders.write"],
+          budget: "12.50",
+          assigned_employee_instance_id: "employee-2",
+          deadline: "2026-09-09T12:00:00Z",
+        },
         { ifMatch: 3, idempotencyKey: "work-update-1" },
       ),
     ).resolves.toEqual(updated);
@@ -244,7 +258,13 @@ describe("M02RuntimeClient", () => {
         "If-Match": '"3"',
         "Idempotency-Key": "work-update-1",
       },
-      body: JSON.stringify({ priority: "LOW" }),
+      body: JSON.stringify({
+        priority: "LOW",
+        scopes: ["orders.read", "orders.write"],
+        budget: "12.50",
+        assigned_employee_instance_id: "employee-2",
+        deadline: "2026-09-09T12:00:00Z",
+      }),
       signal: undefined,
     });
   });

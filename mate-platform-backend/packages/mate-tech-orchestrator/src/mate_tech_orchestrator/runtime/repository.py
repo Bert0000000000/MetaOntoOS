@@ -28,6 +28,7 @@ from mate_kernel.runtime.contracts import (
     LeaseToken,
     RunCheckpoint,
     RuntimeCommand,
+    RuntimeContractError,
     StaleLease,
     StateVersionConflict,
     SubRun,
@@ -69,6 +70,15 @@ class ArtifactDependencyMismatch(ValueError):
 
 class UnsupportedWorkItemMutation(ValueError):
     """A WorkItem mutation is outside the immutable dependency slice."""
+
+
+class InvalidWorkItemUpdate(RuntimeContractError):
+    """A WorkItem draft update fails a field or lifecycle invariant."""
+
+    code = "INVALID_WORK_ITEM_UPDATE"
+
+
+_UNSET = object()
 
 
 def _mapping(result: Any) -> Mapping[str, Any] | None:
@@ -889,15 +899,37 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
         *,
         work_item_id: UUID,
         expected_state_version: int,
-        priority: WorkItemPriority,
+        priority: WorkItemPriority | object = _UNSET,
+        scopes: frozenset[str] | object = _UNSET,
+        budget: Decimal | object = _UNSET,
+        assigned_employee_instance_id: UUID | None | object = _UNSET,
+        deadline: datetime | object = _UNSET,
         idempotency_key: str,
         principal: object,
         dependency_ids: tuple[UUID, ...] | None = None,
     ) -> WorkItemRecord:
-        """Update only the editable WorkItem priority in this immutable-edge slice."""
+        """Update an unstarted editable WorkItem draft with CAS and replay fencing."""
 
-        if priority not in {"LOW", "NORMAL", "HIGH", "URGENT"}:
-            raise ValueError("work item priority must be LOW, NORMAL, HIGH, or URGENT")
+        if all(value is _UNSET for value in (priority, scopes, budget, assigned_employee_instance_id, deadline)):
+            raise InvalidWorkItemUpdate("at least one editable WorkItem field is required")
+        if priority is not _UNSET and (priority is None or priority not in {"LOW", "NORMAL", "HIGH", "URGENT"}):
+            raise InvalidWorkItemUpdate("work item priority must be LOW, NORMAL, HIGH, or URGENT")
+        if scopes is not _UNSET and (scopes is None or not scopes or any(not str(value).strip() for value in scopes)):
+            raise InvalidWorkItemUpdate("work item scopes must be non-empty")
+        if budget is not _UNSET:
+            if budget is None:
+                raise InvalidWorkItemUpdate("work item budget must be positive")
+            try:
+                if Decimal(str(budget)) <= 0:
+                    raise InvalidWorkItemUpdate("work item budget must be positive")
+            except (ArithmeticError, ValueError) as error:
+                raise InvalidWorkItemUpdate("work item budget must be a positive decimal") from error
+        if deadline is not _UNSET:
+            if deadline is None or not isinstance(deadline, datetime) or deadline.tzinfo is None or deadline.utcoffset() is None:
+                raise InvalidWorkItemUpdate("work item deadline must be timezone-aware UTC")
+            deadline = deadline.astimezone(UTC)
+            if deadline <= datetime.now(UTC):
+                raise InvalidWorkItemUpdate("work item deadline must be in the future")
         if dependency_ids is not None:
             raise UnsupportedWorkItemMutation(
                 "dependency replacement/removal requires a versioned relation ADR"
@@ -932,7 +964,8 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                         "AND assignment.revocation_watermark = :revocation_watermark "
                         "AND (assignment.expires_at IS NULL OR assignment.expires_at > CURRENT_TIMESTAMP) "
                         "AND public.runtime_assignment_authority_current(assignment.id) "
-                        "AND (item.assigned_employee_instance_id IS NULL OR item.assigned_employee_instance_id = instance.id) "
+                        "AND (:assignment_change OR item.assigned_employee_instance_id IS NULL "
+                        "OR item.assigned_employee_instance_id = instance.id) "
                         "FOR UPDATE"
                     ),
                     {
@@ -944,13 +977,34 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                         "policy_watermark": actor.policy_watermark,
                         "relationship_watermark": actor.relationship_watermark,
                         "revocation_watermark": actor.revocation_watermark,
+                        "assignment_change": assigned_employee_instance_id is not _UNSET,
                     },
                 )
             )
             if row is None:
                 raise RuntimeResourceNotFound("work item is not visible")
             if row["idempotency_operation"] == "update" and row["idempotency_key"] == idempotency_key:
-                if row["priority"] != priority:
+                requested_values = {
+                    "priority": priority,
+                    "scopes": scopes,
+                    "budget": budget,
+                    "assigned_employee_instance_id": assigned_employee_instance_id,
+                    "deadline": deadline,
+                }
+                current_values = {
+                    "priority": row["priority"],
+                    "scopes": frozenset(str(value) for value in row["scopes"]),
+                    "budget": Decimal(str(row["budget"])),
+                    "assigned_employee_instance_id": row["assigned_employee_instance_id"],
+                    "deadline": row["deadline"].astimezone(UTC),
+                }
+                if any(
+                    requested is not _UNSET
+                    and (requested if key != "assigned_employee_instance_id" else (None if requested is None else str(requested)))
+                    != (current if key != "assigned_employee_instance_id" else (None if current is None else str(current)))
+                    for key, requested in requested_values.items()
+                    for current in [current_values[key]]
+                ):
                     raise RuntimeIdempotencyConflict("work item update key has different content")
                 return _work_item(
                     {
@@ -958,10 +1012,62 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                         "dependencies": self._load_work_item_dependencies(actor, work_item_id),
                     }
                 )
+            if _mapping(
+                self.session.execute(
+                    sa.text(
+                        "SELECT 1 FROM employee_runs AS existing_run "
+                        "WHERE existing_run.tenant_id = :tenant_id "
+                        "AND existing_run.work_item_id = :work_item_id LIMIT 1"
+                    ),
+                    {"tenant_id": actor.tenant_id, "work_item_id": work_item_id},
+                )
+            ) is not None:
+                raise InvalidWorkItemUpdate("WorkItem cannot be edited after a Run exists")
             if row["state"] != "OPEN":
                 raise RuntimeRepositoryAuthorityError("only OPEN WorkItems may be updated")
             if int(row["state_version"]) != expected_state_version:
                 raise StateVersionConflict("expected WorkItem state version is stale")
+            next_priority = row["priority"] if priority is _UNSET else priority
+            next_scopes = frozenset(str(value) for value in row["scopes"]) if scopes is _UNSET else frozenset(str(value) for value in scopes)
+            next_budget = Decimal(str(row["budget"])) if budget is _UNSET else Decimal(str(budget))
+            next_assignee = row["assigned_employee_instance_id"] if assigned_employee_instance_id is _UNSET else assigned_employee_instance_id
+            next_deadline = row["deadline"].astimezone(UTC) if deadline is _UNSET else deadline
+            if next_deadline <= datetime.now(UTC):
+                raise InvalidWorkItemUpdate("work item deadline must be in the future")
+            if next_deadline <= datetime.now(UTC):
+                raise InvalidWorkItemUpdate("work item deadline must be in the future")
+            if assigned_employee_instance_id is not _UNSET and assigned_employee_instance_id is not None:
+                target = _mapping(
+                    self.session.execute(
+                        sa.text(
+                            "SELECT instance.id FROM employee_instances AS instance "
+                            "JOIN employee_assignments AS target_assignment "
+                            "ON target_assignment.tenant_id = instance.tenant_id "
+                            "AND target_assignment.employee_instance_id = instance.id "
+                            "AND target_assignment.human_subject_id = :human_id "
+                            "AND target_assignment.state = 'ACTIVE' "
+                            "AND target_assignment.authorization_digest = :authorization_digest "
+                            "AND target_assignment.policy_watermark = :policy_watermark "
+                            "AND target_assignment.relationship_watermark = :relationship_watermark "
+                            "AND target_assignment.revocation_watermark = :revocation_watermark "
+                            "AND (target_assignment.expires_at IS NULL OR target_assignment.expires_at > CURRENT_TIMESTAMP) "
+                            "AND public.runtime_assignment_authority_current(target_assignment.id) "
+                            "WHERE instance.tenant_id = :tenant_id AND instance.id = :assignee "
+                            "AND instance.state = 'ACTIVE'"
+                        ),
+                        {
+                            "tenant_id": actor.tenant_id,
+                            "assignee": assigned_employee_instance_id,
+                            "human_id": actor.human_id,
+                            "authorization_digest": actor.authorization_digest,
+                            "policy_watermark": actor.policy_watermark,
+                            "relationship_watermark": actor.relationship_watermark,
+                            "revocation_watermark": actor.revocation_watermark,
+                        },
+                    )
+                )
+                if target is None:
+                    raise RuntimeRepositoryAuthorityError("target assignee is not currently authorized")
             dependency_ids_for_digest = tuple(
                 str(dep.depends_on_work_item_id)
                 for dep in self._load_work_item_dependencies(actor, work_item_id)
@@ -973,31 +1079,39 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                     "id": str(work_item_id),
                     "business_session_id": str(row["business_session_id"]),
                     "work_item_key": str(row["work_item_key"]),
-                    "scopes": sorted(str(value) for value in row["scopes"]),
-                    "budget": str(row["budget"]),
-                    "deadline": row["deadline"],
-                    "assigned_employee_instance_id": (
-                        None
-                        if row["assigned_employee_instance_id"] is None
-                        else str(row["assigned_employee_instance_id"])
-                    ),
-                    "priority": priority,
+                    "scopes": sorted(next_scopes),
+                    "budget": str(next_budget),
+                    "deadline": next_deadline,
+                    "assigned_employee_instance_id": None if next_assignee is None else str(next_assignee),
+                    "priority": next_priority,
                     "dependencies": dependency_ids_for_digest,
                 },
             )
             updated = _mapping(
                 self.session.execute(
                     sa.text(
-                        "UPDATE work_items SET priority = :priority, state_version = state_version + 1, "
+                        "UPDATE work_items SET scopes = :scopes, budget = :budget, "
+                        "assigned_employee_instance_id = :assigned_employee_instance_id, deadline = :deadline, "
+                        "priority = :priority, state_version = state_version + 1, "
                         "idempotency_operation = 'update', idempotency_key = :idempotency_key, "
                         "fact_digest = :fact_digest, updated_by = :updated_by, updated_at = timezone('utc', now()) "
                         "WHERE tenant_id = :tenant_id AND id = :work_item_id "
                         "AND state = 'OPEN' AND state_version = :expected_state_version "
+                        "AND deadline > timezone('utc', now()) "
+                        "AND NOT EXISTS ("
+                        "SELECT 1 FROM employee_runs AS existing_run "
+                        "WHERE existing_run.tenant_id = work_items.tenant_id "
+                        "AND existing_run.work_item_id = work_items.id"
+                        ") "
                         "RETURNING id, tenant_id, business_session_id, assigned_employee_instance_id, "
                         "state, state_version, deadline, scopes, budget, priority, fact_digest"
                     ),
                     {
-                        "priority": priority,
+                        "scopes": list(next_scopes),
+                        "budget": next_budget,
+                        "assigned_employee_instance_id": next_assignee,
+                        "deadline": next_deadline,
+                        "priority": next_priority,
                         "idempotency_key": idempotency_key,
                         "fact_digest": digest,
                         "updated_by": actor.human_id,
@@ -1008,6 +1122,26 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                 )
             )
             if updated is None:
+                current = _mapping(
+                    self.session.execute(
+                        sa.text(
+                            "SELECT item.state, item.state_version, item.deadline, "
+                            "EXISTS (SELECT 1 FROM employee_runs AS existing_run "
+                            "WHERE existing_run.tenant_id = item.tenant_id "
+                            "AND existing_run.work_item_id = item.id) AS has_run "
+                            "FROM work_items AS item "
+                            "WHERE item.tenant_id = :tenant_id AND item.id = :work_item_id"
+                        ),
+                        {
+                            "tenant_id": actor.tenant_id,
+                            "work_item_id": work_item_id,
+                        },
+                    )
+                )
+                if current is not None and bool(current["has_run"]):
+                    raise InvalidWorkItemUpdate("WorkItem cannot be edited after a Run exists")
+                if current is not None and current["deadline"].astimezone(UTC) <= datetime.now(UTC):
+                    raise InvalidWorkItemUpdate("work item deadline must be in the future")
                 raise StateVersionConflict("expected WorkItem state version is stale")
             return _work_item(
                 {

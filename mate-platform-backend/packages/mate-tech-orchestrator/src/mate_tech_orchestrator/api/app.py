@@ -30,6 +30,7 @@ from mate_tech_orchestrator.runtime.projections import (
 )
 from mate_tech_orchestrator.runtime.repository import (
     ArtifactDependencyMismatch,
+    InvalidWorkItemUpdate,
     RuntimeIdempotencyConflict,
     UnsupportedWorkItemMutation,
 )
@@ -163,6 +164,15 @@ def create_app(
                 "code": "WORK_ITEM_DEPENDENCIES_IMMUTABLE",
                 "message": "dependency replacement/removal is not supported",
             },
+        )
+
+    @app.exception_handler(InvalidWorkItemUpdate)
+    async def invalid_work_item_update_handler(
+        _request: Request, error: InvalidWorkItemUpdate
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=422,
+            content={"code": "INVALID_WORK_ITEM_UPDATE", "message": str(error)},
         )
 
     @app.exception_handler(RuntimeContractError)

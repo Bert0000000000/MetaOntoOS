@@ -193,11 +193,14 @@ class RuntimeApiStub:
             business_session_id=self.work_item.business_session_id,
             state=self.work_item.state,
             state_version=self.work_item.state_version + 1,
-            assigned_employee_instance_id=self.work_item.assigned_employee_instance_id,
-            scopes=self.work_item.scopes,
-            budget=self.work_item.budget,
-            deadline=self.work_item.deadline,
-            priority=values["priority"],  # type: ignore[arg-type]
+            assigned_employee_instance_id=values.get(
+                "assigned_employee_instance_id",
+                self.work_item.assigned_employee_instance_id,
+            ),  # type: ignore[arg-type]
+            scopes=frozenset(values.get("scopes", self.work_item.scopes)),  # type: ignore[arg-type]
+            budget=Decimal(str(values.get("budget", self.work_item.budget))),
+            deadline=values.get("deadline", self.work_item.deadline),  # type: ignore[arg-type]
+            priority=values.get("priority", self.work_item.priority),  # type: ignore[arg-type]
             dependencies=self.work_item.dependencies,
             fact_digest=self.work_item.fact_digest,
         )
@@ -431,6 +434,116 @@ def test_work_item_priority_update_requires_cas_and_idempotency_headers() -> Non
     assert runtime.calls[0][0] == "update_work_item"
     assert runtime.calls[0][1]["expected_state_version"] == 3
     assert runtime.calls[0][1]["idempotency_key"] == "work-update-1"
+
+
+def test_work_item_draft_update_accepts_editable_fields_and_preserves_tri_state() -> None:
+    client, runtime = _app()
+    assignee = uuid4()
+    response = client.patch(
+        f"/api/v1/runtime/work-items/{WORK_ITEM}",
+        json={
+            "scopes": ["orders.read", "orders.write"],
+            "budget": "12.50",
+            "assigned_employee_instance_id": str(assignee),
+            "deadline": "2026-09-09T12:00:00Z",
+            "priority": "URGENT",
+        },
+        headers={"If-Match": '"3"', "Idempotency-Key": "work-update-draft-1"},
+    )
+    assert response.status_code == 200
+    assert runtime.calls[0][1]["scopes"] == frozenset({"orders.read", "orders.write"})
+    assert runtime.calls[0][1]["budget"] == 12.5
+    assert runtime.calls[0][1]["assigned_employee_instance_id"] == assignee
+    assert runtime.calls[0][1]["deadline"].isoformat() == "2026-09-09T12:00:00+00:00"
+    assert runtime.calls[0][1]["priority"] == "URGENT"
+    assert response.json()["assigned_employee_instance_id"] == str(assignee)
+    assert set(response.json()["scopes"]) == {"orders.read", "orders.write"}
+    assert response.json()["budget"] == "12.50"
+    assert response.json()["deadline"] == "2026-09-09T12:00:00Z"
+
+
+def test_work_item_draft_update_rejects_empty_patch() -> None:
+    client, runtime = _app()
+    response = client.patch(
+        f"/api/v1/runtime/work-items/{WORK_ITEM}",
+        json={},
+        headers={"If-Match": '"3"', "Idempotency-Key": "work-update-draft-empty"},
+    )
+    assert response.status_code == 422
+    assert "at least one editable workitem field" in response.text.lower()
+    assert runtime.calls == []
+
+
+def test_work_item_draft_update_preserves_omitted_fields() -> None:
+    client, runtime = _app()
+    response = client.patch(
+        f"/api/v1/runtime/work-items/{WORK_ITEM}",
+        json={"budget": "12.50"},
+        headers={"If-Match": '"3"', "Idempotency-Key": "work-update-budget-1"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["budget"] == "12.50"
+    assert response.json()["assigned_employee_instance_id"] == str(EMPLOYEE_INSTANCE)
+    assert response.json()["priority"] == "HIGH"
+    command = runtime.calls[0][1]
+    assert "assigned_employee_instance_id" not in command
+    assert "scopes" not in command
+    assert "deadline" not in command
+    assert "priority" not in command
+
+
+def test_work_item_draft_update_explicit_null_unassigns() -> None:
+    client, runtime = _app()
+    response = client.patch(
+        f"/api/v1/runtime/work-items/{WORK_ITEM}",
+        json={"assigned_employee_instance_id": None},
+        headers={"If-Match": '"3"', "Idempotency-Key": "work-unassign-1"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["assigned_employee_instance_id"] is None
+    assert runtime.calls[0][1]["assigned_employee_instance_id"] is None
+
+
+@pytest.mark.parametrize("field", ["priority", "budget"])
+def test_work_item_draft_update_rejects_explicit_null_for_non_nullable_fields(
+    field: str,
+) -> None:
+    client, runtime = _app()
+    response = client.patch(
+        f"/api/v1/runtime/work-items/{WORK_ITEM}",
+        json={field: None},
+        headers={"If-Match": '"3"', "Idempotency-Key": f"work-null-{field}"},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "INVALID_WORK_ITEM_UPDATE"
+    assert runtime.calls == []
+
+
+def test_work_item_draft_update_rejects_unknown_fields() -> None:
+    client, runtime = _app()
+    response = client.patch(
+        f"/api/v1/runtime/work-items/{WORK_ITEM}",
+        json={"work_item_key": "forged"},
+        headers={"If-Match": '"3"', "Idempotency-Key": "work-update-unknown-1"},
+    )
+
+    assert response.status_code == 422
+    assert runtime.calls == []
+
+
+def test_work_item_draft_update_preserves_explicit_null_assignment() -> None:
+    client, runtime = _app()
+    response = client.patch(
+        f"/api/v1/runtime/work-items/{WORK_ITEM}",
+        json={"assigned_employee_instance_id": None},
+        headers={"If-Match": '"3"', "Idempotency-Key": "work-update-unassign"},
+    )
+    assert response.status_code == 200
+    assert "assigned_employee_instance_id" in runtime.calls[0][1]
+    assert runtime.calls[0][1]["assigned_employee_instance_id"] is None
 
 
 def test_work_item_priority_update_rejects_dependency_replacement_with_typed_error() -> None:

@@ -18,10 +18,11 @@ from mate_kernel.runtime.contracts import (
     SubRun,
     WorkItemDependency,
 )
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from mate_tech_orchestrator.runtime.delegation import DelegationService
 from mate_tech_orchestrator.runtime.projections import ProjectionService
+from mate_tech_orchestrator.runtime.repository import InvalidWorkItemUpdate
 
 
 class RuntimeUnavailable(RuntimeError):
@@ -52,8 +53,20 @@ class WorkItemCreateRequest(BaseModel):
 class WorkItemUpdateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    priority: Literal["LOW", "NORMAL", "HIGH", "URGENT"]
+    scopes: frozenset[str] | None = Field(default=None, min_length=1)
+    budget: Decimal | None = Field(default=None, gt=0)
+    assigned_employee_instance_id: UUID | None = None
+    deadline: datetime | None = None
+    priority: Literal["LOW", "NORMAL", "HIGH", "URGENT"] | None = None
     dependency_ids: tuple[UUID, ...] | None = None
+
+    @model_validator(mode="after")
+    def require_editable_field(self) -> WorkItemUpdateRequest:
+        if not self.model_fields_set.intersection(
+            {"scopes", "budget", "assigned_employee_instance_id", "deadline", "priority"}
+        ) and "dependency_ids" not in self.model_fields_set:
+            raise ValueError("at least one editable WorkItem field is required")
+        return self
 
 
 class WorkItemRead(BaseModel):
@@ -335,12 +348,22 @@ def build_runtime_router(
                 },
             )
         service = runtime_or_unavailable()
+        if "priority" in request.model_fields_set and request.priority is None:
+            raise InvalidWorkItemUpdate("work item priority cannot be null")
+        if "budget" in request.model_fields_set and request.budget is None:
+            raise InvalidWorkItemUpdate("work item budget cannot be null")
+        patch = request.model_dump(
+            exclude={"dependency_ids"},
+            exclude_unset=True,
+        )
+        if "scopes" in patch and patch["scopes"] is not None:
+            patch["scopes"] = frozenset(patch["scopes"])
         result = service.update_work_item(  # type: ignore[attr-defined]
             work_item_id=work_item_id,
             expected_state_version=expected_version,
-            priority=request.priority,
             idempotency_key=idempotency_key,
             principal=principal,
+            **patch,
         )
         return _dump_result(result)
 

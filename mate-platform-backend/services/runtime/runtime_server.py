@@ -41,7 +41,7 @@ from mate_tech_orchestrator.runtime.projections import (
     ControlPlaneProjectionReader,
     PostgresProjectionSource,
 )
-from mate_tech_orchestrator.runtime.repository import RuntimeRepository
+from mate_tech_orchestrator.runtime.repository import _UNSET, RuntimeRepository
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.exc import SQLAlchemyError
@@ -252,7 +252,11 @@ class DatabaseRuntimeService:
         *,
         work_item_id: UUID,
         expected_state_version: int,
-        priority: WorkItemPriority,
+        priority: WorkItemPriority | object = _UNSET,
+        scopes: frozenset[str] | object = _UNSET,
+        budget: Decimal | object = _UNSET,
+        assigned_employee_instance_id: UUID | None | object = _UNSET,
+        deadline: datetime | object = _UNSET,
         idempotency_key: str,
         principal: VerifiedRuntimePrincipal,
         dependency_ids: tuple[UUID, ...] | None = None,
@@ -262,6 +266,10 @@ class DatabaseRuntimeService:
                 work_item_id=work_item_id,
                 expected_state_version=expected_state_version,
                 priority=priority,
+                scopes=scopes,
+                budget=budget,
+                assigned_employee_instance_id=assigned_employee_instance_id,
+                deadline=deadline,
                 idempotency_key=idempotency_key,
                 principal=principal,
                 dependency_ids=dependency_ids,

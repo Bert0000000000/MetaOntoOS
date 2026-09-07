@@ -496,7 +496,7 @@
           "business_session_id": {"$ref": "#/components/schemas/Uuid"},
           "work_item_key": {"$ref": "#/components/schemas/NonEmptyString"},
           "scopes": {"$ref": "#/components/schemas/ScopeSet"},
-          "budget": {"type": "number", "exclusiveMinimum": 0},
+          "budget": {"oneOf": [{"type": "number", "exclusiveMinimum": 0}, {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$"}], "description": "Positive decimal budget; JSON number or canonical decimal string."},
           "deadline": {"type": "string", "format": "date-time"},
           "idempotency_key": {"$ref": "#/components/schemas/NonEmptyString"},
           "priority": {"$ref": "#/components/schemas/WorkItemPriority"},
@@ -504,11 +504,14 @@
         }
       },
       "UpdateWorkItemRequest": {
-        "x-metaplatform-trust-boundary": "priority-only draft update; dependency edges are immutable in this contract",
+        "x-metaplatform-trust-boundary": "editable OPEN draft with no EmployeeRun; dependency edges and identity are immutable",
         "type": "object",
         "additionalProperties": false,
-        "required": ["priority"],
         "properties": {
+          "scopes": {"type": "array", "items": {"$ref": "#/components/schemas/NonEmptyString"}, "uniqueItems": true, "minItems": 1},
+          "budget": {"type": "number", "exclusiveMinimum": 0},
+          "assigned_employee_instance_id": {"type": ["string", "null"], "format": "uuid"},
+          "deadline": {"type": "string", "format": "date-time"},
           "priority": {"$ref": "#/components/schemas/WorkItemPriority"},
           "dependency_ids": {"type": "array", "items": {"$ref": "#/components/schemas/Uuid"}, "uniqueItems": true, "description": "Rejected with WORK_ITEM_DEPENDENCIES_IMMUTABLE when supplied."}
         }
