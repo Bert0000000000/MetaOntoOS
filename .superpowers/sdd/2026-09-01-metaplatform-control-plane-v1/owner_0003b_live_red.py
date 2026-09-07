@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import re
+import json
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
@@ -195,6 +196,11 @@ def _seed_reader_binding(database: Engine) -> tuple[str, str, str]:
     tenant_b = uuid.UUID("00000000-0000-0000-0000-0000000000b1")
     now = datetime.now(UTC)
     with database.begin() as con:
+        if con.execute(sa.text(
+            "SELECT EXISTS (SELECT 1 FROM artifact_content_bindings "
+            "WHERE tenant_id=:tenant AND artifact_digest=:digest)"
+        ), {"tenant": tenant_a, "digest": "a" * 64}).scalar_one():
+            return str(tenant_a), "a" * 64, "c" * 64
         for tenant, code in ((tenant_a, "reader-a"), (tenant_b, "reader-b")):
             con.execute(sa.text("INSERT INTO platform_tenants (tenant_id, tenant_code, tenant_name) VALUES (:tenant, :code, :name)"), {"tenant": tenant, "code": code, "name": code})
             for kind, locator in (("human", f"{code}-human"), ("employee", f"{code}-employee")):
@@ -328,6 +334,48 @@ def test_policy_reader_returns_only_current_readable_lifecycle_and_hides_other_t
                 con.execute(sa.text("SELECT * FROM public.artifact_content_storage_jobs")).all()
     finally:
         reader.dispose()
+
+
+def test_transition_retained_is_a_real_owner_cas_fact(database: Engine) -> None:
+    """RED: the current 0003b provider gate cannot create lifecycle facts."""
+    tenant, digest, _ = _seed_reader_binding(database)
+    suffix = os.environ["METAPLATFORM_0003B_RED_SUFFIX"]
+    login = "content_writer_transition_" + suffix
+    with database.begin() as con:
+        con.exec_driver_sql(
+            f"CREATE ROLE {login} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE "
+            "NOINHERIT NOREPLICATION NOBYPASSRLS"
+        )
+        con.exec_driver_sql(f"GRANT metaplatform_artifact_content_writer TO {login}")
+        row = con.execute(sa.text(
+            "SELECT human_subject_id, employee_subject_id, run_id, lease_id "
+            "FROM artifact_content_bindings WHERE tenant_id=:tenant AND artifact_digest=:digest"
+        ), {"tenant": tenant, "digest": digest}).one()
+    writer = sa.create_engine(database.url.set(username=login), pool_size=1, max_overflow=0)
+    input_payload = {
+        "tenant_id": tenant,
+        "idempotency_key": "transition-retain-once",
+        "human_subject_id": str(row.human_subject_id),
+        "employee_subject_id": str(row.employee_subject_id),
+        "run_id": str(row.run_id),
+        "lease_id": str(row.lease_id),
+        "lease_epoch": 0,
+        "authenticated_context_digest": "f" * 64,
+        "retention_until": "2099-01-01T00:00:00+00:00",
+        "legal_hold": False,
+    }
+    try:
+        with writer.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
+            con.exec_driver_sql(f"SET LOCAL app.principal_id = '{row.human_subject_id}'")
+            con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_content_writer")
+            result = con.execute(sa.text(
+                "SELECT public.runtime_transition_artifact_content(:selector, 1, 'RETAINED', CAST(:input AS jsonb), :command)"
+            ), {"selector": digest, "input": json.dumps(input_payload), "command": "e" * 64}).scalar_one()
+            assert result["state"] == "RETAINED"
+            assert result["version"] == 2
+    finally:
+        writer.dispose()
 
 
 def test_maintenance_rollback_attestation_is_deployment_owned(database: Engine) -> None:
