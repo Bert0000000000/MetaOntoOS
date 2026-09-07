@@ -180,70 +180,54 @@ git commit -m "feat(order): add order insight and action schema"
 **Files:**
 - Create: `mate-platform-backend/services/order-insight/src/mate_order_insight/runtime_adapter.py`
 - Test: `mate-platform-backend/services/order-insight/tests/test_runtime_adapter_postgres.py`
+- Test: `mate-platform-backend/services/order-insight/tests/test_runtime_adapter_live.py`
 
 **Interfaces:**
-- Consumes: Runtime plan-owned `create_business_session`, `create_work_item`, `attach_host_session`, `transition_run`, `assert_current_lease` and `execute_once` interfaces.
-- Produces: `OrderRuntimeAdapter.prepare(run: RunContext, order_ref: str) -> OrderWorkContext` and `execute_confirmed_action(context: OrderWorkContext, approval: ApprovalRecord, key: SideEffectKey) -> ExecutionReceipt`.
+- Consumes: the current RuntimeService `create_business_session`, `create_work_item`, `create_run`, `open_host_session`, `acquire_lease` and `assert_current_lease` APIs.  `RunContext` maps to the Runtime-issued BusinessSession/WorkItem/EmployeeRun/HostSession/Lease facts; `attach_host_session` maps to `open_host_session`.
+- Produces in this bounded slice only: `OrderRuntimeAdapter.prepare(context: OrderWorkContext) -> OrderWorkContext`, carrying the Runtime-issued IDs and current Lease.  It does not produce `execute_confirmed_action`, an Approval consumption, a side-effect ledger fact or an ExecutionReceipt.
 
-- [ ] **Step 1: Write PostgreSQL concurrency tests**
+- [ ] **Step 1: Write prepare-only Runtime adapter tests**
 
 ```python
-async def test_only_one_transition_wins(runtime_repo):
-    results = await asyncio.gather(
-        runtime_repo.transition_run(RUN, 3, approve_command()),
-        runtime_repo.transition_run(RUN, 3, reject_command()),
-        return_exceptions=True,
-    )
-    assert sum(isinstance(x, EmployeeRun) for x in results) == 1
-    assert sum(isinstance(x, StateVersionConflict) for x in results) == 1
-    assert await runtime_repo.command_count(run_id=RUN) == 1
+def test_prepare_creates_runtime_facts_and_validates_the_new_lease(runtime):
+    prepared = OrderRuntimeAdapter(runtime).prepare(order_context())
+    assert prepared.lease is not None
+    assert runtime.calls == [
+        "create_business_session", "create_work_item", "create_run",
+        "open_host_session", "acquire_lease", "assert_current_lease",
+    ]
 
-async def test_duplicate_runtime_command_does_not_advance_twice(runtime_repo):
-    first = await runtime_repo.transition_run(RUN, 3, approve_command(idempotency_key="approve-1"))
-    second = await runtime_repo.transition_run(RUN, first.state_version, approve_command(idempotency_key="approve-1"))
-    assert second == first
-    assert await runtime_repo.command_count(run_id=RUN) == 1
-
-async def test_old_lease_is_rejected_before_operation(runtime_repo):
-    called = False
-    async def operation():
-        nonlocal called
-        called = True
-    with pytest.raises(StaleLease):
-        await runtime_repo.execute_once(old_key(), operation)
-    assert called is False
-
-async def test_new_host_session_atomically_fences_old(runtime_repo):
-    first = await runtime_repo.attach_host_session(SESSION, host="codex")
-    second = await runtime_repo.attach_host_session(SESSION, host="deepseek-harness")
-    assert second.lease.lease_epoch == first.lease.lease_epoch + 1
-    with pytest.raises(StaleLease):
-        await runtime_repo.assert_current_lease(first.lease)
+def test_prepare_rejects_blank_order_ref_before_runtime_calls(runtime):
+    with pytest.raises(ValueError):
+        OrderRuntimeAdapter(runtime).prepare(order_context(order_ref=" "))
+    assert runtime.calls == []
 ```
 
-- [ ] **Step 2: Run against PostgreSQL and verify failures**
+- [ ] **Step 2: Run the focused prepare tests and verify the adapter is absent**
 
-Run: `pwsh -File scripts/test-mvp-postgres.ps1 -Suite runtime`
+Run: `mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/services/order-insight/tests/test_runtime_adapter_postgres.py -q`
 
 Expected: FAIL because the order Runtime adapter does not exist.
 
-- [ ] **Step 3: Implement the order adapter over transaction-scoped Runtime CAS and fencing**
+- [ ] **Step 3: Implement the prepare-only order adapter over Runtime fencing**
 
-Call the Runtime service for CAS, HostSession fencing, checkpoint and `execute_once`; do not issue SQL against Runtime-owned tables from the order service. The adapter binds order snapshot/evidence Digests to the WorkItem and passes the Runtime-issued Lease and one-use Approval into the order-owned action handler. Duplicate or stale commands return the Runtime result/error without creating a second order effect.
+Call the Runtime service only through the six mapped APIs; do not issue SQL against Runtime-owned tables from the order service.  The adapter requires the typed `RuntimeService`, derives a bounded idempotency key from tenant, human/employee subject, correlation, authorization Digest, all three authorization watermarks, user-context projection Digest and order reference, validates the complete returned Runtime object graph, then immediately revalidates the Lease.  A blank reference, invalid service, mixed Runtime graph or lease assertion failure is fail-closed.
 
-External Providers must accept the same idempotency key or provide a status lookup. A timeout after dispatch sets the ledger to `INDETERMINATE`; reconciliation resolves it to `SUCCEEDED` or `FAILED`, and automatic retry is prohibited while indeterminate.
+This is not action execution.  External Provider dispatch, Approval consumption, side-effect reservation/finalization, `INDETERMINATE` reconciliation and Receipt production remain blocked on the shared owner seam.
 
-- [ ] **Step 4: Run concurrency and existing order tests**
+- [ ] **Step 4: Run focused unit and isolated Runtime checks separately**
 
-Run: `pwsh -File scripts/test-mvp-postgres.ps1 -Suite runtime`
+Focused unit run: `mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/services/order-insight/tests/test_runtime_adapter_postgres.py -q`
 
-Expected: PASS with PostgreSQL concurrency tests executed and zero skipped required-live tests; cleanup occurs in `finally` even when pytest fails.
+Isolated Runtime runner: `pwsh -File scripts/test-mvp-postgres.ps1 -Suite runtime`
 
-- [ ] **Step 5: Commit the runtime authority**
+Expected: PASS with no skipped focused unit test; the isolated runner adds the real RuntimeService/RuntimeRepository principal-boundary rejection on disposable PostgreSQL and performs exact cleanup.  Positive prepare/replay against fully seeded Runtime authority is explicitly `NOT_EXERCISED` in this bounded slice; it does not claim action concurrency, side-effect idempotency or business E2E evidence.  Do not run the live order repository test directly without its `ORDER_INSIGHT_POSTGRES_URL` environment.  A later action-execution slice requires real PostgreSQL concurrency and shared owner evidence before it can activate.
+
+- [ ] **Step 5: Commit the bounded Runtime consumer adapter**
 
 ```bash
-git add mate-platform-backend/services/order-insight/src/mate_order_insight/runtime_adapter.py mate-platform-backend/services/order-insight/tests/test_runtime_adapter_postgres.py
-git commit -m "feat(order): bind actions to runtime fencing"
+git add mate-platform-backend/services/order-insight/src/mate_order_insight/runtime_adapter.py mate-platform-backend/services/order-insight/tests/test_runtime_adapter_postgres.py mate-platform-backend/services/order-insight/tests/test_runtime_adapter_live.py scripts/test-mvp-postgres.ps1 docs/superpowers/plans/2026-09-01-mvp-01-order-insight-action.md
+git commit -m "feat(order): prepare runtime-fenced order work"
 ```
 
 ### Task 4: 落实订单双主体授权和策略水位

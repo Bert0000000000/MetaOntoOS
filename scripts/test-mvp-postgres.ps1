@@ -23,7 +23,10 @@ $suiteTests = @{
         'mate-platform-backend/tests/architecture/test_order_review_schema_authority.py',
         'mate-platform-backend/services/order-insight/tests/test_order_repository_postgres.py'
     )
-    'runtime' = @('mate-platform-backend/services/order-insight/tests/test_runtime_adapter_postgres.py')
+    'runtime' = @(
+        'mate-platform-backend/services/order-insight/tests/test_runtime_adapter_postgres.py',
+        'mate-platform-backend/services/order-insight/tests/test_runtime_adapter_live.py'
+    )
     'authorization' = @('mate-platform-backend/tests/security/test_order_policy_matrix.py')
     'order' = @('mate-platform-backend/services/order-insight/tests/test_order_repository_postgres.py')
     'ontology-factory' = @('mate-platform-backend/tests/ontology_factory')
@@ -133,16 +136,18 @@ try {
     $junit = Get-Content -Raw (Join-Path $taskOutput "$Suite-junit.xml")
     if ($junit -match 'skipped="[1-9]') { throw "required live $Suite suite reported skips" }
 
-    Push-Location $backendRoot
-    try {
-        $nonEmptyDowngradeOutput = (& .\.venv\Scripts\alembic.exe -c $taskAlembicIni downgrade 0003b_control_approval_owner_v1 2>&1 | Out-String)
-        $nonEmptyDowngradeExit = $LASTEXITCODE
-        if ($nonEmptyDowngradeExit -eq 0) { throw 'Alembic downgraded non-empty order facts' }
-        if ($nonEmptyDowngradeOutput -notmatch 'order facts prevent destructive downgrade') {
-            throw 'Alembic non-empty downgrade did not fail with the required destructive-downgrade guard'
+    if ($Suite -in @('schema', 'order')) {
+        Push-Location $backendRoot
+        try {
+            $nonEmptyDowngradeOutput = (& .\.venv\Scripts\alembic.exe -c $taskAlembicIni downgrade 0003b_control_approval_owner_v1 2>&1 | Out-String)
+            $nonEmptyDowngradeExit = $LASTEXITCODE
+            if ($nonEmptyDowngradeExit -eq 0) { throw 'Alembic downgraded non-empty order facts' }
+            if ($nonEmptyDowngradeOutput -notmatch 'order facts prevent destructive downgrade') {
+                throw 'Alembic non-empty downgrade did not fail with the required destructive-downgrade guard'
+            }
+        } finally {
+            Pop-Location
         }
-    } finally {
-        Pop-Location
     }
 } finally {
     $env:DATABASE_URL = $oldDatabaseUrl
