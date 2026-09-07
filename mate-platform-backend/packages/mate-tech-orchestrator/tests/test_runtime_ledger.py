@@ -518,6 +518,87 @@ def test_execution_lease_read_returns_current_and_history_with_dual_subject_fenc
             repository.get_lease(run.id, other)
 
 
+@pytest.mark.parametrize(
+    ("mismatch", "overrides", "watermark_key"),
+    [
+        ("tenant", {"tenant_id": TENANT_B, "human_id": HUMAN_B, "employee_id": EMPLOYEE_B}, None),
+        ("human subject", {"human_id": HUMAN_A_ALT}, None),
+        ("employee subject", {"employee_id": EMPLOYEE_A_ALT}, None),
+        ("authorization digest", {"authorization_digest": "f" * 64}, None),
+        ("policy watermark", {"policy_watermark": "14"}, "runtime.authorization"),
+        (
+            "relationship watermark",
+            {"relationship_watermark": "14"},
+            "runtime.relationship",
+        ),
+        (
+            "revocation watermark",
+            {"revocation_watermark": "14"},
+            "runtime.revocation",
+        ),
+    ],
+)
+def test_checkpoint_reads_fail_closed_for_each_run_authority_mismatch(
+    live_engine: Engine,
+    seeded_authority: dict[str, object],
+    mismatch: str,
+    overrides: dict[str, object],
+    watermark_key: str | None,
+) -> None:
+    """Both checkpoint readers must hide facts when any Run authority pin differs."""
+
+    from mate_kernel.runtime.contracts import RunCheckpoint
+    from mate_tech_orchestrator.runtime.repository import (
+        RuntimeRepository,
+        RuntimeResourceNotFound,
+    )
+
+    run = seeded_authority["run"]
+    lease = seeded_authority["lease"]
+    with live_engine.connect() as connection:
+        transaction = connection.begin()
+        try:
+            principal = verified_principal(connection)
+            repository = RuntimeRepository(connection)
+
+            assert repository.list_checkpoints(run.id, principal) == ()
+            checkpoint = RunCheckpoint(
+                id=uuid4(),
+                tenant_id=run.tenant_id,
+                run_id=run.id,
+                sequence=1,
+                state_ref=f"s3://runtime/checkpoint/read-{uuid4().hex}",
+                state_digest="a" * 64,
+                employee_version_digest=run.employee_version_digest,
+                authorization_digest=run.authorization_digest,
+                created_at=seeded_authority["now"],
+            )
+            repository.put_checkpoint(
+                checkpoint,
+                lease=lease,
+                idempotency_key=f"checkpoint-read-{uuid4().hex}",
+                principal=principal,
+            )
+            assert repository.get_checkpoint(run.id, checkpoint.sequence, principal) == checkpoint
+            assert repository.list_checkpoints(run.id, principal) == (checkpoint,)
+            if watermark_key is not None:
+                connection.execute(
+                    sa.text(
+                        "UPDATE policy_watermarks SET watermark_value = 14 "
+                        "WHERE tenant_id = :tenant_id AND policy_key = :policy_key"
+                    ),
+                    {"tenant_id": TENANT_A, "policy_key": watermark_key},
+                )
+            mismatched_principal = verified_principal(connection, **overrides)
+
+            with pytest.raises(RuntimeResourceNotFound, match="not visible"):
+                repository.get_checkpoint(run.id, checkpoint.sequence, mismatched_principal)
+            with pytest.raises(RuntimeResourceNotFound, match="not visible"):
+                repository.list_checkpoints(run.id, mismatched_principal)
+        finally:
+            transaction.rollback()
+
+
 def test_runtime_command_read_returns_immutable_fact_with_dual_subject_fencing(
     live_engine: Engine, seeded_authority: dict[str, object]
 ) -> None:
