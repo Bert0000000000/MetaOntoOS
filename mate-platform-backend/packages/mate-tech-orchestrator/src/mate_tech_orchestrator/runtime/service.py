@@ -132,6 +132,22 @@ class RuntimeService:
             run_id, idempotency_key, self._principal
         )
 
+    def list_dead_letter_queue(
+        self, *, principal: object, limit: int = 100
+    ) -> tuple[object, ...]:
+        """Read redacted DLQ facts through the bound Runtime authority."""
+
+        if isinstance(principal, VerifiedRuntimePrincipal):
+            if principal is not self._principal:
+                raise RuntimeRepositoryAuthorityError(
+                    "RuntimeAuthority subject differs from its server-verified principal"
+                )
+        else:
+            self._assert_contract(principal)  # type: ignore[arg-type]
+        return self._repository.list_dead_letter_queue(
+            principal=self._principal, limit=limit
+        )
+
     def open_host_session(self, **values: object) -> object:
         return self._repository.open_host_session(  # type: ignore[arg-type]
             **self._owned_values(values)

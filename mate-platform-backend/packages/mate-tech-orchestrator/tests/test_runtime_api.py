@@ -12,6 +12,8 @@ from mate_tech_orchestrator.repositories.sql_store import (
     ValidatedRuntimeAuthenticationContext,
     VerifiedRuntimePrincipal,
 )
+from mate_tech_orchestrator.runtime.repository import RuntimeRepository
+from mate_tech_orchestrator.runtime.service import RuntimeService
 
 TENANT = UUID("10000000-0000-0000-0000-000000000001")
 HUMAN = UUID("10000000-0000-0000-0000-000000000002")
@@ -285,6 +287,24 @@ def test_runtime_command_read_requires_verified_principal() -> None:
 
     assert response.status_code == 401
     assert response.json()["code"] == "AUTH_CONTEXT_REQUIRED"
+
+
+def test_runtime_service_forwards_dlq_read_through_bound_principal() -> None:
+    actor = _principal()
+    repository = object.__new__(RuntimeRepository)
+    calls: list[tuple[object, int]] = []
+
+    def read_dlq(*, principal: object, limit: int) -> tuple[str, ...]:
+        calls.append((principal, limit))
+        return ("redacted-entry",)
+
+    repository.list_dead_letter_queue = read_dlq  # type: ignore[method-assign]
+    service = RuntimeService(repository, principal=actor)
+
+    assert service.list_dead_letter_queue(principal=actor, limit=7) == (
+        "redacted-entry",
+    )
+    assert calls == [(actor, 7)]
 
 
 def test_runtime_create_fails_closed_without_verified_principal() -> None:
