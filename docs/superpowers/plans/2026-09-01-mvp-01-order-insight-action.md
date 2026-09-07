@@ -125,7 +125,7 @@ git commit -m "test(order): bind order payloads to runtime artifact contracts"
 **Interfaces:**
 - Consumes: Task 1 UUID and Digest fields.
 - Consumes: revision `0003_runtime_employee_artifact_core_v1` and its employee, Runtime, Artifact, approval-consumption and side-effect authorities.
-- Produces: order tables `orders`, `order_snapshots`, `order_evidence_links`, `order_action_requests` and `order_action_effects`; the order service never re-owns shared Runtime or Artifact tables.
+- Produces: order tables `orders`, `order_source_snapshots`, `order_evidence_links`, `order_action_requests` and `order_action_effects`; `orders` is an external order reference projection only, and the order service never re-owns shared Runtime or Artifact tables.
 
 - [ ] **Step 1: Write the migration authority test**
 
@@ -158,7 +158,7 @@ op.create_unique_constraint(
 
 - [ ] **Step 4: Remove runtime DDL and validate on a fresh PostgreSQL database**
 
-The compose file pins PostgreSQL 17 by image digest, defines the `meta` user/database, healthcheck and a named volume used only by this test project. It must bind only `127.0.0.1:55432` and must not reference any developer database volume. `test-mvp-postgres.ps1` owns the complete live-suite lifecycle: it creates a unique compose project, starts PostgreSQL, sets `DATABASE_URL` and `ORDER_INSIGHT_POSTGRES_URL` in the same process, applies Alembic from the backend directory, runs only the named allowlisted suite, emits JUnit XML, rejects any skipped required-live test, and removes the named project/volume in `finally`. It accepts `schema`, `runtime`, `authorization`, `order`, `ontology-factory`, `events` and `drift` suites; it never points at a developer database.
+The compose file pins PostgreSQL 17 by image digest, defines the `meta` user/database, healthcheck and a named volume used only by this test project. It binds only `127.0.0.1:${MVP_POSTGRES_BIND_PORT:-55432}`; the runner selects an unused loopback port for every invocation and never references a developer database volume. `test-mvp-postgres.ps1` owns the complete live-suite lifecycle: it creates a unique compose project, starts PostgreSQL, sets `DATABASE_URL` and `ORDER_INSIGHT_POSTGRES_URL` in the same process, applies Alembic from the backend directory, runs only the named allowlisted suite, emits and checks JUnit XML, rejects any skipped required-live test, and verifies removal of its exact project containers, network, volume and temporary output directory in `finally`. It accepts `schema`, `runtime`, `authorization`, `order`, `ontology-factory`, `events` and `drift` suites; it never points at a developer database.
 
 Run: `pwsh -File scripts/test-mvp-postgres.ps1 -Suite schema`
 

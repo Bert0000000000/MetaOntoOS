@@ -201,11 +201,18 @@
     {
       "revision": "0004_order_insight_action_v1",
       "down_revision": "0003b_control_approval_owner_v1",
-      "owner_story": "STORY-1.2-01",
+      "owner_story": "STORY-1.3-02",
       "pi": "PI-1",
       "introduced_pi": "PI-1",
       "feature_activation_pi": "PI-1",
-      "owned_objects": [],
+      "owned_objects": [
+        "table:orders",
+        "table:order_source_snapshots",
+        "table:order_evidence_links",
+        "table:order_action_requests",
+        "table:order_action_effects",
+        "function:order_reject_fact_mutation"
+      ],
       "rollback": "signed downgrade or compensating migration",
       "replay": "idempotent with reconciliation",
       "compatibility": "expand-migrate-contract",

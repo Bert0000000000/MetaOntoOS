@@ -1,15 +1,15 @@
 # SPRINT-1.3：交付 Artifact、审批、回执和 MVP1
 
-> 状态：DELIVERABLE；机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
+> 状态：BLOCKED（GOAL-SPRINT-1.3 已 INVALIDATED）；机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
 
 ## 1.3 迭代交付闭环
 
 - PRD：已完成（`docs/superpowers/workflows/sprint-1.3/prd.md`）
 - 技术设计：已完成（`docs/superpowers/workflows/sprint-1.3/technical-design.md`）
-- 实现：已完成（1.3 交付目标 `GOAL-SPRINT-1.3` 已具备 deliverable 证据）
-- 测试：已完成（本地单元/合同/集成/部署/观察性/安全/审计/E2E）
-- 本地部署：已完成（docker compose sprint-1.1 + 服务健康检查）
-- 验证：已完成（`delivery-workflows` 与文档状态一致）
+- 实现：阻断（当前仅完成 0004 的 inactive schema-only 增量；订单契约、Runtime/Approval owner、0005–0014 迁移及真实 E2E 尚未完成）
+- 测试：阻断（0004 隔离 PostgreSQL schema suite 已通过，但不构成 Sprint/MVP1 验收）
+- 本地部署：阻断（完整 Sprint 依赖链尚未可部署）
+- 验证：阻断（`GOAL-SPRINT-1.3` 为 INVALIDATED，当前没有 deliverable 证据）
 
 ## Outcome
 
@@ -67,6 +67,7 @@
 ## Implementation
 
 - 按 Adopt → Configure → Extend → Build 实现最小通过变更，并固定接口、制品、策略和数据水位。
+- `0004_order_insight_action_v1` 是 STORY-1.3-02 的 MVP1 订单事实 Schema；其 predecessor 为 `0003b_control_approval_owner_v1`，但不改变 Runtime、Artifact、Approval、Receipt 或 side-effect ledger 的权威。
 - 副作用前重新授权，携带 Run、Lease epoch、幂等键和 Approval；AI 仅产出候选或受约束计划。
 
 ## Contract, integration, and E2E
