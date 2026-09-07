@@ -27,6 +27,7 @@ const WINDOW_CONTEXT = globalThis as typeof globalThis & {
     tenantId?: string;
     humanSubject?: string;
     employeeSubject?: string;
+    hostSessionId?: string;
   };
   __M03_SUBJECT_CONTEXT__?: {
     tenantId?: string;
@@ -798,122 +799,92 @@ describe("App routing", () => {
     expect(await screen.findByText("已联调: m09 (orchestration)")).toBeTruthy();
   });
 
-  it("renders the controlled M02 runtime workbench with collection and state entries", async () => {
+  it("renders the controlled M02 runtime workbench from the authoritative host projection", async () => {
     WINDOW_CONTEXT.__M02_SUBJECT_CONTEXT__ = {
       tenantId: "tenant-1",
       humanSubject: "human-1",
       employeeSubject: "employee-1",
+      hostSessionId: "host-session-1",
     };
     window.history.replaceState({}, "", "/m02");
-    const script: Array<{ status: number; payload: Record<string, unknown> }> = [
-      { status: 200, payload: { module: "m02", scope: "runtime" } },
-      { status: 200, payload: { module: "m02", collection: "businesssession", count: 0, items: [] } },
-    ];
-    let callIndex = 0;
-    mockFetch.mockImplementation(async () => {
-      const entry = script[callIndex++];
-      return {
-        ok: entry.status >= 200 && entry.status < 300,
-        status: entry.status,
-        json: async () => entry.payload,
-      } as Response;
-    });
+    mockFetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        user_context: { tenant_id: "tenant-1", human_id: "human-1" },
+        employee_projection: { tenant_id: "tenant-1", employee_id: "employee-1" },
+        capability_catalog: { tenant_id: "tenant-1", catalog_id: "catalog-1" },
+        availability: [],
+      }),
+    } as Response);
     render(<App />);
     expect(screen.getByRole("status", { name: "当前渲染状态：初始化中" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "M02 运行时状态", level: 3 })).toBeTruthy();
-    expect(screen.getByText("API: /api/v1/m02")).toBeTruthy();
-    expect(await screen.findByText("已联调: m02 (runtime)")).toBeTruthy();
-    expect(screen.getByText("集合: businesssession")).toBeTruthy();
-    expect(await screen.findByText("集合对象数：0")).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 4, name: "运行态状态入口" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Lease（executionlease）" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Checkpoint（runcheckpoint）" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "DLQ（inboxoutboxdlqview）" })).toBeTruthy();
-    expect(await screen.findByRole("status", { name: "当前渲染状态：暂无任务" })).toBeTruthy();
-    expect(mockFetch).toHaveBeenCalledTimes(2);
-    expect(mockFetch.mock.calls[0]?.[0]).toBe("/api/v1/m02");
-    expect(mockFetch.mock.calls[1]?.[0]).toBe("/api/v1/m02/businesssession");
-    expect(mockFetch.mock.calls[1]?.[1]?.signal).toBeInstanceOf(AbortSignal);
+    expect(screen.getByText("API: /api/v1/runtime/projections/host-session-1")).toBeTruthy();
+    expect(
+      await screen.findByRole("status", {
+        name: "API 探针：模块联通成功：M02 Runtime（host-session-1）",
+      }),
+    ).toBeTruthy();
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockFetch.mock.calls[0]?.[0]).toBe(
+      "/api/v1/runtime/projections/host-session-1",
+    );
   });
 
-  it("does not start the collection probe when the root probe is aborted on unmount", async () => {
+  it("does not start an authoritative probe when the host session reference is missing", async () => {
     WINDOW_CONTEXT.__M02_SUBJECT_CONTEXT__ = {
       tenantId: "tenant-1",
       humanSubject: "human-1",
       employeeSubject: "employee-1",
     };
     window.history.replaceState({}, "", "/m02");
-    let resolveRoot!: (response: Response) => void;
-    const rootResponse = new Promise<Response>((resolve) => {
-      resolveRoot = resolve;
-    });
-    const signals: AbortSignal[] = [];
-    mockFetch.mockImplementation(async (_input, init) => {
-      signals.push(init?.signal as AbortSignal);
-      return rootResponse;
-    });
-
-    const { unmount } = render(<App />);
-    expect(mockFetch).toHaveBeenCalledTimes(1);
-    unmount();
-    expect(signals[0]?.aborted).toBe(true);
-
-    await act(async () => {
-      resolveRoot({
-        ok: true,
-        status: 200,
-        json: async () => ({ module: "m02", scope: "runtime" }),
-      } as Response);
-      await Promise.resolve();
-    });
-
-    expect(mockFetch).toHaveBeenCalledTimes(1);
+    render(<App />);
+    expect(
+      await screen.findByText("未配置 M02 Runtime 宿主会话引用，请设置 VITE_M02_HOST_SESSION_ID。"),
+    ).toBeTruthy();
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 
-  it("does not publish an EMPTY state when the collection probe is aborted on unmount", async () => {
+  it("aborts an in-flight authoritative projection probe on unmount", async () => {
     WINDOW_CONTEXT.__M02_SUBJECT_CONTEXT__ = {
       tenantId: "tenant-1",
       humanSubject: "human-1",
       employeeSubject: "employee-1",
+      hostSessionId: "host-session-1",
     };
-    let resolveCollection!: (response: Response) => void;
-    const collectionResponse = new Promise<Response>((resolve) => {
-      resolveCollection = resolve;
+    let resolveProjection!: (response: Response) => void;
+    const projectionResponse = new Promise<Response>((resolve) => {
+      resolveProjection = resolve;
     });
     const signals: AbortSignal[] = [];
     mockFetch.mockImplementation(async (_input, init) => {
       signals.push(init?.signal as AbortSignal);
-      if (signals.length === 1) {
-        return {
-          ok: true,
-          status: 200,
-          json: async () => ({ module: "m02", scope: "runtime" }),
-        } as Response;
-      }
-      return collectionResponse;
+      return projectionResponse;
     });
     const onWorkspaceStateChange = vi.fn();
 
     const { unmount } = render(
       <M02Workspace
-        apiPath="/api/v1/m02"
+        apiPath="/api/v1/runtime"
         workspaceName="M02 运行时状态"
         onWorkspaceStateChange={onWorkspaceStateChange}
       />,
     );
-    await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
     unmount();
-    expect(signals[1]?.aborted).toBe(true);
+    expect(signals[0]?.aborted).toBe(true);
 
     await act(async () => {
-      resolveCollection({
+      resolveProjection({
         ok: true,
         status: 200,
-        json: async () => ({ module: "m02", collection: "businesssession", count: 0 }),
+        json: async () => ({
+          user_context: { tenant_id: "tenant-1", human_id: "human-1" },
+          employee_projection: { tenant_id: "tenant-1", employee_id: "employee-1" },
+          capability_catalog: { tenant_id: "tenant-1", catalog_id: "catalog-1" },
+          availability: [],
+        }),
       } as Response);
       await Promise.resolve();
     });
@@ -929,6 +900,7 @@ describe("App routing", () => {
       tenantId: "tenant-1",
       humanSubject: "human-1",
       employeeSubject: "employee-1",
+      hostSessionId: "host-session-1",
     };
     window.history.replaceState({}, "", "/m02");
     mockFetchJson(401, {});
@@ -941,6 +913,7 @@ describe("App routing", () => {
       tenantId: "tenant-1",
       humanSubject: "human-1",
       employeeSubject: "employee-1",
+      hostSessionId: "host-session-1",
     };
     window.history.replaceState({}, "", "/m02");
     mockFetchJson(500, {});
@@ -954,6 +927,7 @@ describe("App routing", () => {
       tenantId: "tenant-1",
       humanSubject: "human-1",
       employeeSubject: "employee-1",
+      hostSessionId: "host-session-1",
     };
     window.history.replaceState({}, "", "/m02");
     mockRejectedFetch(new Error("offline"));
@@ -967,27 +941,27 @@ describe("App routing", () => {
       tenantId: "tenant-1",
       humanSubject: "human-1",
       employeeSubject: "employee-1",
+      hostSessionId: "host-session-1",
     };
     window.history.replaceState({}, "", "/m02/");
-    const script: Array<{ status: number; payload: Record<string, unknown> }> = [
-      { status: 200, payload: { module: "m02", scope: "runtime" } },
-      { status: 200, payload: { count: 0, items: [] } },
-    ];
-    let callIndex = 0;
-    mockFetch.mockImplementation(async () => {
-      const entry = script[callIndex++];
-      return {
-        ok: entry.status >= 200 && entry.status < 300,
-        status: entry.status,
-        json: async () => entry.payload,
-      } as Response;
-    });
+    mockFetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        user_context: { tenant_id: "tenant-1", human_id: "human-1" },
+        employee_projection: { tenant_id: "tenant-1", employee_id: "employee-1" },
+        capability_catalog: { tenant_id: "tenant-1", catalog_id: "catalog-1" },
+        availability: [],
+      }),
+    } as Response);
     render(<App />);
     expect(screen.getByRole("heading", { name: "M02 运行时状态", level: 3 })).toBeTruthy();
-    expect(screen.getByText("API: /api/v1/m02")).toBeTruthy();
-    expect(await screen.findByText("已联调: m02 (runtime)")).toBeTruthy();
-    expect(screen.getByText("集合: businesssession")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Checkpoint（runcheckpoint）" })).toBeTruthy();
+    expect(screen.getByText("API: /api/v1/runtime/projections/host-session-1")).toBeTruthy();
+    expect(
+      await screen.findByRole("status", {
+        name: "API 探针：模块联通成功：M02 Runtime（host-session-1）",
+      }),
+    ).toBeTruthy();
   });
 
   it("fails closed before probing M01 when tenant and dual-subject context is missing", async () => {

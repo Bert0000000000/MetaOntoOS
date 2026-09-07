@@ -25,7 +25,7 @@ const WORKSPACES: readonly SprintWorkspace[] = [
   { code: "m01", name: "M01 身份与用户画像", apiPath: "/api/v1/m01" },
   { code: "m12", name: "M12 组织与授权", apiPath: "/api/v1/m12" },
   { code: "m13", name: "M13 租户与配置", apiPath: "/api/v1/m13" },
-  { code: "m02", name: "M02 运行时状态", apiPath: "/api/v1/m02" },
+  { code: "m02", name: "M02 运行时状态", apiPath: "/api/v1/runtime" },
   { code: "m03", name: "M03 Artifact 与审批", apiPath: "/api/v1/m03" },
   { code: "m04", name: "M04 应用与输出", apiPath: "/api/v1/m04" },
   { code: "m07", name: "M07 技能与能力", apiPath: "/api/v1/m07" },

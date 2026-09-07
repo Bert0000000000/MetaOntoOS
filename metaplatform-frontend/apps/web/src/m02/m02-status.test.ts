@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   createM02Headers,
   renderErrorFromResponse,
+  resolveM02HostSessionId,
   resolveM02Subjects,
   type M02SubjectContext,
 } from "./m02-status";
@@ -12,6 +13,7 @@ type WindowWithM02 = typeof globalThis & {
     tenantId?: string;
     humanSubject?: string;
     employeeSubject?: string;
+    hostSessionId?: string;
   };
 };
 
@@ -52,6 +54,18 @@ describe("m02-status utils", () => {
     });
   });
 
+  it("resolves the host session reference from window context", () => {
+    WINDOW_CONTEXT.__M02_SUBJECT_CONTEXT__ = {
+      hostSessionId: "host-session-window",
+    };
+
+    expect(resolveM02HostSessionId()).toBe("host-session-window");
+  });
+
+  it("returns no host session reference when runtime context is missing", () => {
+    expect(resolveM02HostSessionId()).toBeNull();
+  });
+
   it("returns null when M02 identity context is missing", () => {
     expect(resolveM02Subjects()).toBeNull();
   });
@@ -67,7 +81,7 @@ describe("m02-status utils", () => {
     });
     expect(renderErrorFromResponse(404)).toEqual({
       state: "ERROR",
-      message: "服务不可达或模块未发布（/api/v1/m02 未能正确响应）。",
+      message: "服务不可达或 Runtime 投影未能正确响应。",
     });
     expect(renderErrorFromResponse(409)).toEqual({
       state: "DEGRADED",

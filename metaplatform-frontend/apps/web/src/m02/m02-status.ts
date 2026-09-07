@@ -9,6 +9,7 @@ type M02RuntimeWindow = Window & {
     tenantId?: string;
     humanSubject?: string;
     employeeSubject?: string;
+    hostSessionId?: string;
   };
 };
 
@@ -40,6 +41,18 @@ export function resolveM02Subjects(): M02SubjectContext | null {
   return null;
 }
 
+export function resolveM02HostSessionId(): string | null {
+  const env = import.meta.env as { VITE_M02_HOST_SESSION_ID?: string };
+  const fromEnv = (env.VITE_M02_HOST_SESSION_ID || "").trim();
+  if (fromEnv) {
+    return fromEnv;
+  }
+
+  const windowContext = (globalThis as unknown as M02RuntimeWindow).__M02_SUBJECT_CONTEXT__;
+  const fromWindow = (windowContext?.hostSessionId || "").trim();
+  return fromWindow || null;
+}
+
 export function renderErrorFromResponse(status: number): {
   state: "ERROR" | "DEGRADED";
   message: string;
@@ -59,7 +72,7 @@ export function renderErrorFromResponse(status: number): {
   if (status === 404) {
     return {
       state: "ERROR",
-      message: "服务不可达或模块未发布（/api/v1/m02 未能正确响应）。",
+      message: "服务不可达或 Runtime 投影未能正确响应。",
     };
   }
   if (status === 409 || status === 410 || status === 500) {

@@ -1,30 +1,7 @@
-export const M02_RUNTIME_COLLECTIONS = [
-  "businesssession",
-  "workitem",
-  "employeerun",
-  "subrun",
-  "hostsession",
-  "executionlease",
-  "runcheckpoint",
-  "runtimecommand",
-  "capabilityavailabilityprojection",
-  "inboxoutboxdlqview",
-] as const;
-
-export type RuntimeCollection = (typeof M02_RUNTIME_COLLECTIONS)[number];
-
 export type RuntimeRecord = {
   id?: string;
   status?: string;
   tenant_id?: string;
-  [key: string]: unknown;
-};
-
-export type RuntimeProjection = {
-  module: "m02" | string;
-  scope: "runtime" | string;
-  tenant_id?: string;
-  availability?: RuntimeAvailability[];
   [key: string]: unknown;
 };
 
@@ -37,13 +14,13 @@ export type RuntimeAvailability = {
   source_watermark: string;
 };
 
-export type RuntimeCollectionSnapshot<T extends RuntimeRecord = RuntimeRecord> = {
-  module: "m02" | string;
-  collection: RuntimeCollection;
-  items: T[];
-  count: number;
-  scope: "runtime" | string;
-  timestamp: string;
+/** The authoritative HostRuntimeProjection contract returned by Runtime. */
+export type RuntimeProjection = {
+  user_context: Record<string, unknown>;
+  employee_projection: Record<string, unknown>;
+  capability_catalog: Record<string, unknown>;
+  availability: RuntimeAvailability[];
+  [key: string]: unknown;
 };
 
 export class M02ApiError extends Error {
@@ -68,49 +45,47 @@ function invalidRuntimeResponse(detail: string): M02ApiError {
   return new M02ApiError(502, "INVALID_RUNTIME_RESPONSE", detail);
 }
 
-function decodeProjection(value: unknown): RuntimeProjection {
-  if (!isRecord(value) || typeof value.module !== "string" || !value.module.trim()) {
-    throw invalidRuntimeResponse("Runtime projection is missing its module identifier");
+function decodeAvailability(value: unknown): RuntimeAvailability {
+  if (
+    !isRecord(value) ||
+    typeof value.status !== "string" ||
+    typeof value.capability_id !== "string" ||
+    typeof value.message !== "string" ||
+    typeof value.next_step !== "string" ||
+    typeof value.source_watermark !== "string" ||
+    (value.recovery_notification_ref !== undefined &&
+      value.recovery_notification_ref !== null &&
+      typeof value.recovery_notification_ref !== "string")
+  ) {
+    throw invalidRuntimeResponse("Runtime availability projection is invalid");
   }
-  if (typeof value.scope !== "string" || !value.scope.trim()) {
-    throw invalidRuntimeResponse("Runtime projection is missing its scope identifier");
-  }
-  if (value.availability !== undefined) {
-    if (
-      !Array.isArray(value.availability) ||
-      !value.availability.every(
-        (entry) =>
-          isRecord(entry) &&
-          typeof entry.status === "string" &&
-          typeof entry.capability_id === "string" &&
-          typeof entry.message === "string" &&
-          typeof entry.next_step === "string" &&
-          typeof entry.source_watermark === "string" &&
-          (entry.recovery_notification_ref === undefined ||
-            entry.recovery_notification_ref === null ||
-            typeof entry.recovery_notification_ref === "string"),
-      )
-    ) {
-      throw invalidRuntimeResponse("Runtime projection contains invalid availability state");
-    }
-  }
-  return value as RuntimeProjection;
+  return value as RuntimeAvailability;
 }
 
-function decodeCollectionSnapshot(
-  value: unknown,
-  collection: RuntimeCollection,
-): RuntimeCollectionSnapshot {
-  if (!isRecord(value) || !Array.isArray(value.items)) {
-    throw invalidRuntimeResponse(`Runtime collection ${collection} is missing items`);
+function decodeProjection(value: unknown): RuntimeProjection {
+  if (
+    !isRecord(value) ||
+    !isRecord(value.user_context) ||
+    !isRecord(value.employee_projection) ||
+    !isRecord(value.capability_catalog) ||
+    !Array.isArray(value.availability)
+  ) {
+    throw invalidRuntimeResponse("Runtime projection is missing authoritative fields");
   }
-  if (!Number.isInteger(value.count) || Number(value.count) < 0) {
-    throw invalidRuntimeResponse(`Runtime collection ${collection} has an invalid count`);
+  return {
+    ...value,
+    user_context: value.user_context,
+    employee_projection: value.employee_projection,
+    capability_catalog: value.capability_catalog,
+    availability: value.availability.map(decodeAvailability),
+  } as RuntimeProjection;
+}
+
+function decodeRecord(value: unknown, detail: string): RuntimeRecord {
+  if (!isRecord(value)) {
+    throw invalidRuntimeResponse(detail);
   }
-  if (!value.items.every((item) => isRecord(item))) {
-    throw invalidRuntimeResponse(`Runtime collection ${collection} contains an invalid item`);
-  }
-  return value as RuntimeCollectionSnapshot;
+  return value;
 }
 
 export class M02RuntimeClient {
@@ -120,18 +95,27 @@ export class M02RuntimeClient {
     private readonly fetcher: JsonFetcher = globalThis.fetch.bind(globalThis),
   ) {}
 
-  getProjection(signal?: AbortSignal): Promise<RuntimeProjection> {
-    return this.request(this.basePath, signal, decodeProjection);
+  getProjection(hostSessionId: string, signal?: AbortSignal): Promise<RuntimeProjection> {
+    return this.request(
+      `${this.basePath}/projections/${encodeURIComponent(hostSessionId)}`,
+      signal,
+      decodeProjection,
+    );
   }
 
-  listCollection<T extends RuntimeRecord = RuntimeRecord>(
-    collection: RuntimeCollection,
-    signal?: AbortSignal,
-  ): Promise<RuntimeCollectionSnapshot<T>> {
+  getRun(runId: string, signal?: AbortSignal): Promise<RuntimeRecord> {
     return this.request(
-      `${this.basePath}/${collection}`,
+      `${this.basePath}/runs/${encodeURIComponent(runId)}`,
       signal,
-      (value) => decodeCollectionSnapshot(value, collection) as RuntimeCollectionSnapshot<T>,
+      (value) => decodeRecord(value, "Runtime run response is invalid"),
+    );
+  }
+
+  getRunAvailability(runId: string, signal?: AbortSignal): Promise<RuntimeAvailability> {
+    return this.request(
+      `${this.basePath}/runs/${encodeURIComponent(runId)}/availability`,
+      signal,
+      decodeAvailability,
     );
   }
 
