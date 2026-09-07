@@ -9,7 +9,7 @@
 - 本轮 M02 权威读取增量已落地：`GET /api/v1/runtime/runs/{run_id}/lease`、`GET /api/v1/runtime/runs/{run_id}/leases`、`GET /api/v1/runtime/runs/{run_id}/commands/{idempotency_key}` 与 `GET /api/v1/runtime/dlq`。四条路径均从 PostgreSQL Runtime authority 读取，并在查询内重验 tenant、human/employee 双主体及授权/策略/关系/撤销水位；DLQ 只返回绑定 Run 的脱敏事实，孤儿或不可见事件 fail-closed。
 - 本轮定向证据：Runtime/DLQ/Lease/Command 路由契约与 API 测试 `13 passed`；OpenAPI 与 Runtime ledger `14 passed, 30 skipped`；Runtime service tests `14 passed`；Ruff、compileall 与 `git diff --check` 通过。新增测试使用真实 PostgreSQL 集成路径时，未设置 `METAPLATFORM_TEST_DATABASE_URL` 的环境按既有规则跳过，不伪造为通过。
 - Fresh tests：后端相关套件 `1016 passed, 398 skipped`（排除需要外部 order-insight PostgreSQL 的 live suite）；Runtime API、M02 route contract 与 Runtime server 定向测试 `16 passed`；前端全量 `58 passed`；TypeScript typecheck、Vite production build、服务端 Ruff/compile 与 `git diff --check` 通过。
-- GitHub Actions 主分支最近连续 Run `34112176231`、`34113584798`、`34114302850` 已在干净环境通过对应提交的 Python/Node、迁移、Runtime API、治理门禁和前端验证。
+- GitHub Actions 主分支最近连续 Run `34112176231`、`34113584798`、`34114302850`、`34144377251` 已在干净环境通过对应提交的 Python/Node、迁移、Runtime API、治理门禁和前端验证；其中 `34144377251` 对应本轮 `2dd7c4f`。
 - 迁移链源码校验已返回 `MIGRATION_CHAIN_VALID`；0012 已落地事件可靠性表与数据库守卫，0015 已落地 Control Plane projection owner snapshot，0016 已补齐 Control Plane outbox retry-safe trigger 与幂等重试路径；其余未实现的后续 PI revision 仍不作为功能完成或生产迁移证据。
 - 独立 disposable PostgreSQL（`metaplatform_runtime_task2_*`）已执行 Runtime/Employee/Artifact package live suite：`208 passed`；覆盖 0003/0003a/0003b 迁移、RLS/CAS/Lease、不可变 Artifact、动态 Assembly、维护清理和签名回滚拒绝/恢复路径。该数据库仅为测试证据，不是当前 Docker 服务的生产运行态。
 - 本地 Docker 增量部署已重建 `sprint11-api`，容器为 `healthy`，`GET http://127.0.0.1:8080/healthz` 返回 `200`。
