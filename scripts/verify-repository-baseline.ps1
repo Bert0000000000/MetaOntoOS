@@ -99,15 +99,21 @@ $forbiddenRuntimeDirectories = @(
     "metaplatform-frontend",
     "vendor"
 )
-foreach ($relativePath in $forbiddenRuntimeDirectories) {
-    if (Test-Path -LiteralPath (Join-Path $projectRoot $relativePath)) {
-        Add-Failure "SOURCE_RUNTIME_DIRECTORY_PRESENT: $relativePath"
+# The greenfield baseline gate applies before the frozen release registries
+# activate implementation work. Once the active release board exists, source
+# directories are expected and are validated by the sprint/feature gates.
+$activeReleaseBoard = Join-Path $projectRoot "acceptance/release/v1/sprint-board.yaml"
+if (-not (Test-Path -LiteralPath $activeReleaseBoard -PathType Leaf)) {
+    foreach ($relativePath in $forbiddenRuntimeDirectories) {
+        if (Test-Path -LiteralPath (Join-Path $projectRoot $relativePath)) {
+            Add-Failure "SOURCE_RUNTIME_DIRECTORY_PRESENT: $relativePath"
+        }
     }
 }
 
 $infraRoot = Join-Path $projectRoot "infra"
 $allowedDeclarationOnlyInfraFiles = @("infra/compose/unified-deploy.contract.yaml")
-if (Test-Path -LiteralPath $infraRoot -PathType Container) {
+if ((Test-Path -LiteralPath $infraRoot -PathType Container) -and (-not (Test-Path -LiteralPath $activeReleaseBoard -PathType Leaf))) {
     foreach ($infraFile in @(Get-ChildItem -LiteralPath $infraRoot -File -Recurse)) {
         $relativePath = [System.IO.Path]::GetRelativePath($projectRoot, $infraFile.FullName).Replace("\", "/")
         if ($allowedDeclarationOnlyInfraFiles -cnotcontains $relativePath) {
