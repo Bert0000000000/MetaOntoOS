@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://metaplatform.example/schemas/host-capability-evidence-v1.schema.json",
+  "title": "Host capability evidence v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "host", "host_version", "connector_version", "captured_at", "configuration_digest", "capabilities", "known_limitations", "digest"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "host": {"enum": ["codex", "claude-code", "deepseek-harness", "hermes"]},
+    "host_version": {"type": "string", "minLength": 1},
+    "connector_version": {"type": "string", "minLength": 1},
+    "captured_at": {"type": "string", "format": "date-time"},
+    "configuration_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "capabilities": {
+      "type": "object",
+      "minProperties": 1,
+      "required": ["skills", "mcp", "tool_refresh", "oauth_or_headers", "structured_content", "artifact_link", "mcp_apps", "resume"],
+      "propertyNames": {"enum": ["skills", "mcp", "tool_refresh", "oauth_or_headers", "structured_content", "artifact_link", "mcp_apps", "resume"]},
+      "additionalProperties": {"enum": ["verified", "unsupported", "not_exercised"]}
+    },
+    "known_limitations": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  }
+}

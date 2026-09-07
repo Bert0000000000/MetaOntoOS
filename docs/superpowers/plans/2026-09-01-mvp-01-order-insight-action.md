@@ -694,6 +694,43 @@ git commit -m "feat(order): deliver auditable insight and action MVP"
 
 ### Task 8: 建立 MVP1 生产准入与第二宿主架构门
 
+#### Current bounded slice (8A): declarative package policy and capability evidence
+
+8A is a source-only contract boundary. It validates a declarative
+EmployeePackage v1 and digest-bound host capability evidence before any future
+OCI/Cosign or host adapter can consume them. It does not install packages,
+probe a host, call OCI/ORAS, verify Cosign, exchange tokens, or perform a
+cross-host handoff. Provider, live host, Runtime, MCP, RLS, and production-gate
+evidence remain `NOT_EXERCISED`; the full Task 8, MVP1, and Sprint remain
+incomplete.
+
+The validator rejects install hooks, executable/script/binary entries, path
+traversal, floating or tag-based dependencies, and entry capabilities absent
+from the package declaration. Capability evidence accepts only the canonical
+host IDs and the statuses `verified`, `unsupported`, and `not_exercised`; each
+record is bound to a canonical SHA-256 content Digest. `not_exercised` evidence
+must carry a limitation. This is policy validation only and is not evidence
+that any host capability is live. The JSON Schemas constrain shape and Digest
+format only; they do not prove canonical Digest recomputation, signatures,
+trust roots, revocation, host build identity, or capability negotiation.
+
+**Files (8A only):**
+- Create: `mate-platform-backend/packages/mate-kernel/src/mate_kernel/employee/__init__.py`
+- Create: `mate-platform-backend/packages/mate-kernel/src/mate_kernel/employee/package.py`
+- Create: `mate-platform-backend/packages/mate-kernel/tests/test_employee_package.py`
+- Modify: `mate-platform-backend/pyproject.toml`
+- Create: `mate-platform-backend/contracts/jsonschema/employee-package-v1.schema.json`
+- Create: `mate-platform-backend/contracts/jsonschema/host-capability-evidence-v1.schema.json`
+
+**Interfaces (8A only):**
+- `validate_employee_package(mapping) -> EmployeePackageV1`
+- `load_capability_evidence(mapping) -> HostCapabilityEvidenceV1`
+
+**Evidence (8A):** 32 focused tests, strict Ruff, and strict Mypy for the
+source boundary. OCI/ORAS, Cosign, signature/revocation trust, package
+publisher, host adapters, live host handoff, and real acceptance source are
+deferred and must not be represented as passing.
+
 **Files:**
 - Create: `mate-platform-backend/packages/mate-kernel/src/mate_kernel/employee/package.py`
 - Create: `mate-platform-backend/packages/mate-clients/src/mate_clients/host_connector.py`
