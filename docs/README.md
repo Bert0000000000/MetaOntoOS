@@ -14,6 +14,14 @@
 
 ## Engineering plans
 
+- Policy content validation now works from a built wheel as well as a source
+  checkout. `build_support.py` copies the single maintained policy Schema into
+  the wheel and source distribution; package-resource loading enforces the same
+  SHA256 pin. Distribution tests cover direct wheel and sdist-to-wheel builds,
+  exact Schema bytes, missing/tampered resources, and rejection of wheels missing
+  internal dependencies without borrowing editable source packages. This does
+  not implement the Artifact/Approval owner or its providers.
+
 Artifact content contract round1 fixes the exact M03/M12/Control command Interface
 annotations and closed ordered bundle-slot Schema. Schema checks do not implement
 the owner; the corrected Proposed/BLOCKED package awaits fresh independent rereview.
@@ -86,6 +94,12 @@ owner behavior remain blocked, so the package stays Proposed/BLOCKED.
 - [GA release and cutover](superpowers/plans/2026-09-01-metaplatform-ga-release-and-cutover.md)
 
 ## Business validation plans
+
+- The current order Runtime readiness suite reports 8 passed / 1 failed, zero
+  skips. Positive prepare/replay stops at the legacy Control Plane fixture's
+  denied relationship-tuple INSERT under 0003b. Its downstream assertions remain
+  unverified. The shared governed producer is required; details and the retained
+  RED test are linked from MVP1 Task 3.
 
 - MVP1 Task 5B now has the PostgreSQL source projection adapter (`fe84f79`).
   The receipt/approval binding and host/package trust corrections are recorded at

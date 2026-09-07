@@ -58,5 +58,9 @@ mate_tech_orchestrator = "packages/mate-tech-orchestrator/src/mate_tech_orchestr
 mate_control_plane = "services/control-plane/src/mate_control_plane"
 mate_order_insight = "services/order-insight/src/mate_order_insight"
 
+[tool.setuptools.cmdclass]
+build_py = "build_support.BuildPy"
+sdist = "build_support.Sdist"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -12,6 +12,18 @@
 
 ## Global Constraints
 
+- Policy codec distribution prerequisite (STORY-1.2-01): the build-owned
+  `mate-platform-backend/build_support.py` copies the sole maintained
+  `docs/superpowers/specs/2026-09-07-control-policy-content.schema.json` into
+  wheel package resources and the sdist staging tree. The codec uses the same
+  SHA256 pin in source and distributed execution; no second Schema authority is
+  committed. `mate-platform-backend/tests/architecture/test_policy_distribution.py`
+  verifies direct wheel and sdist-to-wheel decoding, exact resource bytes and
+  missing/tampered resource rejection. Distribution and codec regression is
+  36 passed including the order wheel isolation tests. This is packaging
+  readiness only; signed owner, storage, Evidence/Approval and production
+  acceptance remain open.
+
 - Artifact content contract round1 corrects exact M03/M12/Control command Interface annotations and machine-enforced ordered bundle pairing. No new interface, owner/DB guard weakening or implementation; Proposed/BLOCKED pending fresh rereview.
 
 - [Artifact content owner contract](../specs/2026-09-07-artifact-content-owner-contract.md) is Proposed / BLOCKED docs/schema/RED only: PostgreSQL metadata/lifecycle + SeaweedFS null-preserving policy bytes, descriptor-only unchanged Envelope1.0, exact bundle binding/authorized reads and storage maintenance. The same Runtime/Artifact owner and planned0003b own bindings/events/state/jobs and narrowly scoped functions/grants; no source0005 or CP duplicate. Populated downgrade refuses including content jobs/blobs and deployment roles; empty maintenance requires storage inventory and retained CP denial ACLs. No migration source, implementation, Sprint/PI/Goal/Gate promotion or deployment is authorized by this note.

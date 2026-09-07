@@ -14,6 +14,7 @@ import json
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from importlib.resources import files
 from pathlib import Path
 from types import MappingProxyType
 from typing import NoReturn, cast
@@ -151,15 +152,17 @@ def _check_tree(value: object) -> None:
 
 
 def _schema_path() -> Path:
-    # Source-tree execution is intentional: the schema is a repository-owned
-    # contract and is never fetched from a URL or discovered dynamically.
+    # Editable/source execution reads the sole maintained contract directly.
     return Path(__file__).resolve().parents[6] / _SCHEMA_RELATIVE_PATH
 
 
 def _load_validator() -> Draft202012Validator:
     try:
-        schema_bytes = _schema_path().read_bytes()
-    except OSError:
+        resource = files("mate_kernel.artifact").joinpath(_SCHEMA_RELATIVE_PATH.name)
+        schema_bytes = (
+            resource.read_bytes() if resource.is_file() else _schema_path().read_bytes()
+        )
+    except (OSError, IndexError):
         _reject("SCHEMA_UNAVAILABLE")
     if hashlib.sha256(schema_bytes).hexdigest() != SCHEMA_SHA256:
         _reject("SCHEMA_PIN_MISMATCH")
