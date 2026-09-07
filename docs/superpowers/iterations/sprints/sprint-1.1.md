@@ -11,8 +11,8 @@
 
 ## 质量修复快照（2026-09-07）
 
-- 已修复：迁移 DDL scanner 误报与隔离 wheel probe 修复。
-- Fresh tests：migration + wheel 36 passed；service 62 passed；frontend 43 passed。
+- 已修复：迁移 DDL scanner 误报与隔离 wheel probe 修复；并补齐 M01（8）、M12（14）、M13（12）全部注册生命周期集合的服务端路由与前端工作台。
+- Fresh tests：migration + wheel 36 passed；service 164 passed；frontend 47 passed；TypeScript typecheck 与 Vite production build 通过。
 - 规划与交付校验：release plan、sprint gate、delivery validators 均通过；Docker health 返回 HTTP 200。
 - 当前状态仍为等待 `VALIDATION` / `EVIDENCE_PACKAGE`；本快照不宣称 Sprint Done、`DELIVERABLE` 或 GA。
 

@@ -134,6 +134,49 @@ RUNTIME_COLLECTIONS: Final = {
     "inboxoutboxdlqview",
 }
 
+M01_COLLECTIONS: Final = {
+    "myworkview",
+    "preferencecandidate",
+    "savedviewfavorite",
+    "userconsentrecord",
+    "usercontextprojection",
+    "useremployeerelationship",
+    "userpreferenceset",
+    "userprofile",
+}
+
+M12_COLLECTIONS: Final = {
+    "accessreviewcampaign",
+    "delegationgrant",
+    "dynamicrole",
+    "humanuser",
+    "identitylinksession",
+    "organizationunit",
+    "permissiondefinition",
+    "permissionpackage",
+    "policydefinitionversion",
+    "positiongroup",
+    "relationshiptuple",
+    "roleassignment",
+    "serviceprincipal",
+    "sodrule",
+}
+
+M13_COLLECTIONS: Final = {
+    "configrelease",
+    "configschema",
+    "configvalueoverride",
+    "dictionarytaxonomy",
+    "featureflag",
+    "notificationchannelwebhook",
+    "notificationtemplate",
+    "quotabudget",
+    "retentiondataresidencypolicy",
+    "tenant",
+    "tenantdomainbrand",
+    "themelocale",
+}
+
 ARTIFACT_COLLECTIONS: Final = {
     "artifacttypeschema",
     "artifactenvelope",
@@ -694,6 +737,9 @@ class Sprint11Handler(BaseHTTPRequestHandler):
             return True
 
         if module_root not in {
+            "/api/v1/m01",
+            "/api/v1/m12",
+            "/api/v1/m13",
             "/api/v1/m02",
             "/api/v1/m03",
             "/api/v1/m04",
@@ -706,7 +752,13 @@ class Sprint11Handler(BaseHTTPRequestHandler):
             return True
 
         collection = _normalize_collection(path_parts[3])
-        if module_root == "/api/v1/m02":
+        if module_root == "/api/v1/m01":
+            allowed_collections = M01_COLLECTIONS
+        elif module_root == "/api/v1/m12":
+            allowed_collections = M12_COLLECTIONS
+        elif module_root == "/api/v1/m13":
+            allowed_collections = M13_COLLECTIONS
+        elif module_root == "/api/v1/m02":
             allowed_collections = RUNTIME_COLLECTIONS
         elif module_root == "/api/v1/m03":
             allowed_collections = ARTIFACT_COLLECTIONS

@@ -279,6 +279,156 @@ def test_m03_collection_requires_valid_collection_name() -> None:
         assert payload["error_code"] == "UNKNOWN_COLLECTION"
 
 
+CONTROL_PLANE_COLLECTIONS = (
+    ("/api/v1/m01", "myworkview"),
+    ("/api/v1/m01", "preferencecandidate"),
+    ("/api/v1/m01", "savedviewfavorite"),
+    ("/api/v1/m01", "userconsentrecord"),
+    ("/api/v1/m01", "usercontextprojection"),
+    ("/api/v1/m01", "useremployeerelationship"),
+    ("/api/v1/m01", "userpreferenceset"),
+    ("/api/v1/m01", "userprofile"),
+    ("/api/v1/m12", "accessreviewcampaign"),
+    ("/api/v1/m12", "delegationgrant"),
+    ("/api/v1/m12", "dynamicrole"),
+    ("/api/v1/m12", "humanuser"),
+    ("/api/v1/m12", "identitylinksession"),
+    ("/api/v1/m12", "organizationunit"),
+    ("/api/v1/m12", "permissiondefinition"),
+    ("/api/v1/m12", "permissionpackage"),
+    ("/api/v1/m12", "policydefinitionversion"),
+    ("/api/v1/m12", "positiongroup"),
+    ("/api/v1/m12", "relationshiptuple"),
+    ("/api/v1/m12", "roleassignment"),
+    ("/api/v1/m12", "serviceprincipal"),
+    ("/api/v1/m12", "sodrule"),
+    ("/api/v1/m13", "configrelease"),
+    ("/api/v1/m13", "configschema"),
+    ("/api/v1/m13", "configvalueoverride"),
+    ("/api/v1/m13", "dictionarytaxonomy"),
+    ("/api/v1/m13", "featureflag"),
+    ("/api/v1/m13", "notificationchannelwebhook"),
+    ("/api/v1/m13", "notificationtemplate"),
+    ("/api/v1/m13", "quotabudget"),
+    ("/api/v1/m13", "retentiondataresidencypolicy"),
+    ("/api/v1/m13", "tenant"),
+    ("/api/v1/m13", "tenantdomainbrand"),
+    ("/api/v1/m13", "themelocale"),
+)
+
+
+@pytest.mark.parametrize("module_root, collection", CONTROL_PLANE_COLLECTIONS)
+def test_m01_m12_m13_all_collections_support_lifecycle(module_root: str, collection: str) -> None:
+    with _run_service() as (host, port):
+        headers = _full_headers()
+        base = f"http://{host}:{port}{module_root}/{collection}"
+
+        create_status, created = _request_with_status(
+            base,
+            method="POST",
+            headers=headers,
+            payload={"tenant": "tenant-1", "status": "created", "name": f"{collection}-ci"},
+        )
+        assert create_status == 201
+        object_id = str(created["id"])
+        assert created["collection"] == collection
+
+        listed = _request_json(base, headers=headers)
+        assert listed["module"] == module_root.rsplit("/", 1)[-1]
+        assert listed["count"] == 1
+
+        read = _request_json(f"{base}/{object_id}", headers=headers)
+        assert read["id"] == object_id
+        assert read["tenant_id"] == "tenant-1"
+        assert read["status"] == "created"
+
+        update_status, updated = _request_with_status(
+            f"{base}/{object_id}",
+            method="PUT",
+            headers=headers,
+            payload={"status": "active", "title": "updated"},
+        )
+        assert update_status == 200
+        assert updated["status"] == "active"
+        assert updated["title"] == "updated"
+
+        retire_status, retired = _request_with_status(
+            f"{base}/{object_id}",
+            method="DELETE",
+            headers=headers,
+        )
+        assert retire_status == 200
+        assert retired["status"] == "retired"
+
+        status_code, payload = _read_http_error(f"{base}/{object_id}", headers=headers)
+        assert status_code == 404
+        assert payload["error_code"] == "NOT_FOUND"
+
+
+@pytest.mark.parametrize("module_root, collection", CONTROL_PLANE_COLLECTIONS)
+def test_m01_m12_m13_collections_are_tenant_isolated(module_root: str, collection: str) -> None:
+    with _run_service() as (host, port):
+        headers_one = _full_headers()
+        headers_two = {
+            "X-Tenant-Id": "tenant-2",
+            "X-Human-Subject": "human-2",
+            "X-Employee-Subject": "employee-2",
+        }
+        base = f"http://{host}:{port}{module_root}/{collection}"
+
+        create_status, created = _request_with_status(
+            base,
+            method="POST",
+            headers=headers_one,
+            payload={"tenant": "tenant-1", "status": "created"},
+        )
+        assert create_status == 201
+        object_id = str(created["id"])
+
+        listed = _request_json(base, headers=headers_two)
+        assert listed["count"] == 0
+
+        status_code, payload = _read_http_error(f"{base}/{object_id}", headers=headers_two)
+        assert status_code == 404
+        assert payload["error_code"] == "NOT_FOUND"
+
+        status_code, payload = _read_http_error(
+            f"{base}/{object_id}",
+            method="PUT",
+            headers=headers_two,
+            payload={"status": "active"},
+        )
+        assert status_code == 404
+        assert payload["error_code"] == "NOT_FOUND"
+
+        status_code, payload = _read_http_error(
+            f"{base}/{object_id}",
+            method="DELETE",
+            headers=headers_two,
+        )
+        assert status_code == 404
+        assert payload["error_code"] == "NOT_FOUND"
+
+
+@pytest.mark.parametrize("module_root, collection", CONTROL_PLANE_COLLECTIONS)
+def test_m01_m12_m13_collections_require_authorized_subjects(module_root: str, collection: str) -> None:
+    with _run_service() as (host, port):
+        base = f"http://{host}:{port}{module_root}/{collection}"
+
+        status_code, payload = _read_http_error(base)
+        assert status_code == 401
+        assert payload["error_code"] == "AUTHORIZED_SUBJECT_MISSING"
+
+        denied_headers = {
+            "X-Tenant-Id": "tenant-1",
+            "X-Human-Subject": "human-9",
+            "X-Employee-Subject": "employee-1",
+        }
+        status_code, payload = _read_http_error(base, headers=denied_headers)
+        assert status_code == 403
+        assert payload["error_code"] == "POLICY_DENIED"
+
+
 M02_COLLECTIONS = (
     "businesssession",
     "workitem",

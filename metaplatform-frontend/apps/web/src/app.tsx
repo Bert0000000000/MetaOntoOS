@@ -8,6 +8,9 @@ import { M08Workspace } from "./m08/M08Workspace";
 import { M07Workspace } from "./m07/M07Workspace";
 import { M09Workspace } from "./m09/M09Workspace";
 import { M10Workspace } from "./m10/M10Workspace";
+import { M01Workspace } from "./m01/M01Workspace";
+import { M12Workspace } from "./m12/M12Workspace";
+import { M13Workspace } from "./m13/M13Workspace";
 import type { RenderingState } from "./foundation/rendering-state";
 
 type SprintWorkspace = {
@@ -149,6 +152,33 @@ function WorkspacePage({
   workspace: SprintWorkspace;
   onShellStateChange: (state: RenderingState, message: string) => void;
 }) {
+  if (workspace.code === "m01") {
+    return (
+      <M01Workspace
+        apiPath={workspace.apiPath}
+        workspaceName={workspace.name}
+        onWorkspaceStateChange={onShellStateChange}
+      />
+    );
+  }
+  if (workspace.code === "m12") {
+    return (
+      <M12Workspace
+        apiPath={workspace.apiPath}
+        workspaceName={workspace.name}
+        onWorkspaceStateChange={onShellStateChange}
+      />
+    );
+  }
+  if (workspace.code === "m13") {
+    return (
+      <M13Workspace
+        apiPath={workspace.apiPath}
+        workspaceName={workspace.name}
+        onWorkspaceStateChange={onShellStateChange}
+      />
+    );
+  }
   if (workspace.code === "m02") {
     return (
       <M02Workspace

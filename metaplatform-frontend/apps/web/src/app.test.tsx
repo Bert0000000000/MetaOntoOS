@@ -7,6 +7,21 @@ import { App } from "./app";
 
 const mockFetch = vi.spyOn(globalThis, "fetch");
 const WINDOW_CONTEXT = globalThis as typeof globalThis & {
+  __M01_SUBJECT_CONTEXT__?: {
+    tenantId?: string;
+    humanSubject?: string;
+    employeeSubject?: string;
+  };
+  __M12_SUBJECT_CONTEXT__?: {
+    tenantId?: string;
+    humanSubject?: string;
+    employeeSubject?: string;
+  };
+  __M13_SUBJECT_CONTEXT__?: {
+    tenantId?: string;
+    humanSubject?: string;
+    employeeSubject?: string;
+  };
   __M02_SUBJECT_CONTEXT__?: {
     tenantId?: string;
     humanSubject?: string;
@@ -46,6 +61,14 @@ const WINDOW_CONTEXT = globalThis as typeof globalThis & {
 
 function configureM03Subjects() {
   WINDOW_CONTEXT.__M03_SUBJECT_CONTEXT__ = {
+    tenantId: "tenant-1",
+    humanSubject: "human-1",
+    employeeSubject: "employee-1",
+  };
+}
+
+function configureLifecycleSubjects(moduleCode: "M01" | "M12" | "M13") {
+  WINDOW_CONTEXT[`__${moduleCode}_SUBJECT_CONTEXT__`] = {
     tenantId: "tenant-1",
     humanSubject: "human-1",
     employeeSubject: "employee-1",
@@ -102,6 +125,9 @@ function mockRejectedFetch(error: unknown) {
 afterEach(() => {
   cleanup();
   mockFetch.mockReset();
+  delete WINDOW_CONTEXT.__M01_SUBJECT_CONTEXT__;
+  delete WINDOW_CONTEXT.__M12_SUBJECT_CONTEXT__;
+  delete WINDOW_CONTEXT.__M13_SUBJECT_CONTEXT__;
   delete WINDOW_CONTEXT.__M02_SUBJECT_CONTEXT__;
   delete WINDOW_CONTEXT.__M03_SUBJECT_CONTEXT__;
   delete WINDOW_CONTEXT.__M04_SUBJECT_CONTEXT__;
@@ -471,17 +497,84 @@ describe("App routing", () => {
     expect(await screen.findByText("已联调: m08 (mcp)")).toBeTruthy();
   });
 
-  it("renders M12 workspace page on /m12 and shows successful API probe", async () => {
-    window.history.replaceState({}, "", "/m12");
-    mockFetchJson(200, { module: "m12", scope: "control" });
+  it("renders M01 lifecycle workspace with its collection and create action", async () => {
+    window.history.replaceState({}, "", "/m01");
+    configureLifecycleSubjects("M01");
+    const script: Array<{ status: number; payload: Record<string, unknown> }> = [
+      { status: 200, payload: { module: "m01", scope: "identity" } },
+      { status: 200, payload: { count: 0, items: [] } },
+    ];
+    let callIndex = 0;
+    mockFetch.mockImplementation(async () => {
+      const entry = script[callIndex++];
+      return {
+        ok: entry.status >= 200 && entry.status < 300,
+        status: entry.status,
+        json: async () => entry.payload,
+      } as Response;
+    });
+
     render(<App />);
-    expect(screen.getByRole("status", { name: "当前渲染状态：初始化中" })).toBeTruthy();
-    expect(screen.getByText("M12 组织与授权")).toBeTruthy();
-    expect(screen.getByText("API: /api/v1/m12")).toBeTruthy();
+
+    expect(screen.getByRole("heading", { level: 3, name: "M01 身份与用户画像" })).toBeTruthy();
+    expect(await screen.findByText("已联调: m01 (identity)")).toBeTruthy();
+    expect(screen.getByText("集合: userprofile")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "创建用户画像" })).toBeTruthy();
+    expect(mockFetch.mock.calls[0]?.[0]).toBe("/api/v1/m01");
+    expect(mockFetch.mock.calls[1]?.[0]).toBe("/api/v1/m01/userprofile");
+  });
+
+  it("renders M12 lifecycle workspace with its collection and create action", async () => {
+    window.history.replaceState({}, "", "/m12");
+    configureLifecycleSubjects("M12");
+    const script: Array<{ status: number; payload: Record<string, unknown> }> = [
+      { status: 200, payload: { module: "m12", scope: "control" } },
+      { status: 200, payload: { count: 0, items: [] } },
+    ];
+    let callIndex = 0;
+    mockFetch.mockImplementation(async () => {
+      const entry = script[callIndex++];
+      return {
+        ok: entry.status >= 200 && entry.status < 300,
+        status: entry.status,
+        json: async () => entry.payload,
+      } as Response;
+    });
+
+    render(<App />);
+    expect(screen.getByRole("heading", { level: 3, name: "M12 组织与授权" })).toBeTruthy();
     expect(await screen.findByText("已联调: m12 (control)")).toBeTruthy();
-    expect(await screen.findByRole("status", { name: "当前渲染状态：暂无任务" })).toBeTruthy();
-    expect(mockFetch).toHaveBeenCalled();
-    expect(mockFetch.mock.calls[0][0]).toBe("/api/v1/m12");
+    expect(screen.getByText("集合: humanuser")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "创建用户" })).toBeTruthy();
+    expect(mockFetch.mock.calls[0]?.[0]).toBe("/api/v1/m12");
+    expect(mockFetch.mock.calls[1]?.[0]).toBe("/api/v1/m12/humanuser");
+  });
+
+  it("renders M13 lifecycle workspace with its collection and create action", async () => {
+    window.history.replaceState({}, "", "/m13");
+    configureLifecycleSubjects("M13");
+    const script: Array<{ status: number; payload: Record<string, unknown> }> = [
+      { status: 200, payload: { module: "m13", scope: "tenant" } },
+      { status: 200, payload: { count: 0, items: [] } },
+    ];
+    let callIndex = 0;
+    mockFetch.mockImplementation(async () => {
+      const entry = script[callIndex++];
+      return {
+        ok: entry.status >= 200 && entry.status < 300,
+        status: entry.status,
+        json: async () => entry.payload,
+      } as Response;
+    });
+
+    render(<App />);
+
+    expect(screen.getByRole("heading", { level: 3, name: "M13 租户与配置" })).toBeTruthy();
+    expect(await screen.findByText("已联调: m13 (tenant)")).toBeTruthy();
+    expect(screen.getByText("集合: tenant")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "创建租户" })).toBeTruthy();
+    expect(mockFetch.mock.calls[0]?.[0]).toBe("/api/v1/m13");
+    expect(mockFetch.mock.calls[1]?.[0]).toBe("/api/v1/m13/tenant");
   });
 
   it("renders M03 workspace page on /m03 and shows specialized governance scope", async () => {
@@ -774,12 +867,31 @@ describe("App routing", () => {
     expect(await screen.findByText("已联调: m02 (runtime)")).toBeTruthy();
   });
 
-  it("resolves trailing slash route /m01/ to module M01", async () => {
+  it("fails closed before probing M01 when tenant and dual-subject context is missing", async () => {
     window.history.replaceState({}, "", "/m01/");
-    mockFetchJson(200, { module: "m01", scope: "control" });
     render(<App />);
-    expect(screen.getByText("M01 身份与用户画像")).toBeTruthy();
-    expect(await screen.findByText("已联调: m01 (control)")).toBeTruthy();
+    expect(
+      await screen.findByText("未配置 M01 联调身份上下文，请设置 VITE_M01_* 环境变量。"),
+    ).toBeTruthy();
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("fails closed before probing M12 when tenant and dual-subject context is missing", async () => {
+    window.history.replaceState({}, "", "/m12");
+    render(<App />);
+    expect(
+      await screen.findByText("未配置 M12 联调身份上下文，请设置 VITE_M12_* 环境变量。"),
+    ).toBeTruthy();
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("fails closed before probing M13 when tenant and dual-subject context is missing", async () => {
+    window.history.replaceState({}, "", "/m13");
+    render(<App />);
+    expect(
+      await screen.findByText("未配置 M13 联调身份上下文，请设置 VITE_M13_* 环境变量。"),
+    ).toBeTruthy();
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 
   it("falls back to workspace list for unknown route", () => {
