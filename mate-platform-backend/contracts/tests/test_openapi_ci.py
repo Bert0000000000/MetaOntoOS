@@ -24,6 +24,7 @@ EXPECTED_ORCHESTRATOR_PATHS = {
     "/api/v1/runtime/runs/{run_id}/lease",
     "/api/v1/runtime/runs/{run_id}/leases",
     "/api/v1/runtime/runs/{run_id}/checkpoints",
+    "/api/v1/runtime/runs/{run_id}/checkpoints/{sequence}",
     "/api/v1/runtime/runs/{run_id}/availability",
     "/api/v1/runtime/projections/{host_session_id}",
     "/api/v1/runtime/assembly-plans",
@@ -72,6 +73,8 @@ OPERATION_SCHEMAS: dict[str, tuple[str | None, str]] = {
     "getExecutionLease": (None, "LeaseToken"),
     "listExecutionLeaseHistory": (None, "LeaseTokenList"),
     "appendRunCheckpoint": ("AppendCheckpointRequest", "RunCheckpoint"),
+    "getRunCheckpoint": (None, "RunCheckpoint"),
+    "listRunCheckpoints": (None, "RunCheckpointList"),
     "getRunCapabilityAvailability": (None, "CapabilityAvailabilityProjection"),
     "getHostRuntimeProjection": (None, "HostRuntimeProjection"),
     "createEmployeeAssemblyPlan": (
