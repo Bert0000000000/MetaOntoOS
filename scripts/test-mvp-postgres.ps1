@@ -16,6 +16,7 @@ $oldDatabaseUrl = $env:DATABASE_URL
 $oldOrderUrl = $env:ORDER_INSIGHT_POSTGRES_URL
 $oldBindPort = $env:MVP_POSTGRES_BIND_PORT
 $oldPassword = $env:MVP_POSTGRES_PASSWORD
+$oldSourceIsolation = $env:ORDER_SOURCE_ISOLATED_TEST
 $taskStarted = $false
 
 $suiteTests = @{
@@ -28,7 +29,10 @@ $suiteTests = @{
         'mate-platform-backend/services/order-insight/tests/test_runtime_adapter_live.py'
     )
     'authorization' = @('mate-platform-backend/tests/security/test_order_policy_matrix.py')
-    'order' = @('mate-platform-backend/services/order-insight/tests/test_order_repository_postgres.py')
+    'order' = @(
+        'mate-platform-backend/services/order-insight/tests/test_order_repository_postgres.py',
+        'mate-platform-backend/services/order-insight/tests/test_order_source_postgres.py'
+    )
     'ontology-factory' = @('mate-platform-backend/tests/ontology_factory')
     'events' = @('mate-platform-backend/tests/events')
     'drift' = @('mate-platform-backend/tests/migrations/test_canonical_migration_chain.py')
@@ -97,6 +101,7 @@ try {
     $databaseUrl = "postgresql+psycopg://meta:$($env:MVP_POSTGRES_PASSWORD)@127.0.0.1:$taskPort/meta"
     $env:DATABASE_URL = $databaseUrl
     $env:ORDER_INSIGHT_POSTGRES_URL = $databaseUrl
+    $env:ORDER_SOURCE_ISOLATED_TEST = $taskProject
     $taskAlembicIni = Join-Path $taskOutput 'alembic.ini'
     $alembicConfig = [System.IO.File]::ReadAllText((Join-Path $backendRoot 'alembic.ini'))
     $scriptLocationTemplate = 'script_location = %(here)s/alembic'
@@ -154,6 +159,7 @@ try {
     $env:ORDER_INSIGHT_POSTGRES_URL = $oldOrderUrl
     $env:MVP_POSTGRES_BIND_PORT = $oldBindPort
     $env:MVP_POSTGRES_PASSWORD = $oldPassword
+    $env:ORDER_SOURCE_ISOLATED_TEST = $oldSourceIsolation
     $cleanupFailure = $null
     if ($taskStarted) {
         try {

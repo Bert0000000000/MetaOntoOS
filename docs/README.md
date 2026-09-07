@@ -87,6 +87,21 @@ owner behavior remain blocked, so the package stays Proposed/BLOCKED.
 
 ## Business validation plans
 
+- MVP1 Task 5B now has the PostgreSQL source projection adapter (`fe84f79`).
+  The receipt/approval binding and host/package trust corrections are recorded at
+  `017e9c5` and `b41ec0a`; Task 8A–8D focused regression is 67 passed.
+  Current source/test paths are registered under STORY-1.3-02 in the ownership
+  matrix. Provider authorization, real business-source E2E and PI exit remain open.
+  The order PostgreSQL runner now executes 12 passing real database tests,
+  including 8 source-adapter cases covering restricted-role reads, stale
+  selectors, RLS and connection-pool context cleanup. Source data and trusted
+  context remain synthetic fixtures; dual-topology acceptance is pending.
+- Migration status is scoped in the database release plan: source files exist
+  through 0004 (PI-1 head), while the full-release source check still rejects the
+  missing 0005–0014 files. That full-release failure alone is not PI-1 migration
+  execution evidence; historical goal invalidation stays unchanged pending new
+  acceptance evidence.
+
 - [MVP1 order insight and action](superpowers/plans/2026-09-01-mvp-01-order-insight-action.md)
 - [MVP2 contract review](superpowers/plans/2026-09-01-mvp-02-contract-review.md)
 - [MVP3 ontology factory](superpowers/plans/2026-09-01-mvp-03-ontology-factory.md)

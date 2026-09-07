@@ -394,9 +394,29 @@ This is a source-only contract slice.  Injected connection fakes prove the SQL
 and failure boundary; they do not prove PostgreSQL RLS, an acceptance
 datasource, or live source freshness.
 
+Local database validation now runs the actual adapter against disposable
+PostgreSQL through a restricted LOGIN and the order application role. Eight
+integration cases cover latest snapshot selection, stale version/watermark,
+missing or mismatched tenant/subject context, and transaction-local context
+cleanup on reuse of the same pooled connection. The trusted transaction
+context and source reference records are test fixtures; production identity
+verification and a real business acceptance datasource remain NOT_EXERCISED.
+
+Requirement: `REQ-MVP-1-OUTCOME`; owner: `STORY-1.3-02`. This consumes the
+existing `PostgresOrderSource.load_order` boundary without adding a public
+interface or any source/Runtime write authority.
+
+Run: `pwsh -NoProfile -File scripts/test-mvp-postgres.ps1 -Suite order`
+
+Result: `12 passed`, zero skips (8 source integration + 4 repository tests).
+The runner also passed empty 0004 downgrade/replay and refused populated
+downgrade, then verified cleanup of its isolated container, network and volume.
+This is local database evidence only; dual-topology and business E2E remain open.
+
 **Files (5B):**
 - Create: `mate-platform-backend/services/order-insight/src/mate_order_insight/source.py`
 - Test: `mate-platform-backend/services/order-insight/tests/test_order_source_adapter.py`
+- Test: `mate-platform-backend/services/order-insight/tests/test_order_source_postgres.py`
 
 - [x] **Step 3A: Write and run the 5B source adapter tests**
 
@@ -759,7 +779,7 @@ trust roots, revocation, host build identity, or capability negotiation.
 - `validate_employee_package(mapping) -> EmployeePackageV1`
 - `load_capability_evidence(mapping) -> HostCapabilityEvidenceV1`
 
-**Evidence (8A):** 32 focused tests, strict Ruff, and strict Mypy for the
+**Evidence (8A):** 36 focused tests, strict Ruff, and strict Mypy for the
 source boundary. OCI/ORAS, Cosign, signature/revocation trust, package
 publisher, host adapters, live host handoff, and real acceptance source are
 deferred and must not be represented as passing.
@@ -767,7 +787,7 @@ deferred and must not be represented as passing.
 #### Current bounded slice (8B): source-only package trust admission
 
 8B records the immutable trust facts that a future OCI/Cosign adapter must
-provide: a digest-pinned repository policy, signer identity/issuer, trusted
+provide: a Digest-bound repository-path policy, signer identity/issuer, trusted
 root Digest, signature status, and optional Rekor bundle Digest. The pure
 admission function rejects unsigned, revoked, not-exercised, mismatched,
 untrusted, and tag-only inputs. It does not contact a registry, invoke
@@ -809,7 +829,7 @@ open a session, write a database row, or emit a success receipt.
 - `HostBootstrapRequestV1` and `HostResumeRequestV1`
 - `validate_host_connector_request(request, *, business_session, work_item, run, host_session, lease, employee_projection, evidence, at) -> HostConnectorRequestV1`
 
-**Evidence (8C):** 9 focused tests, strict Ruff, and strict Mypy for the
+**Evidence (8C):** 10 focused tests, strict Ruff, and strict Mypy for the
 source boundary. Codex/DSH/Claude/Hermes provider adapters, live capability
 negotiation, Runtime/MCP/API integration, token exchange, persistence, RLS,
 cross-host handoff, Docker, and production acceptance remain
@@ -838,7 +858,7 @@ publisher, or package installation is called; provider/live acceptance remains
 - `load_cosign_verification_facts(mapping) -> PackageSignatureEvidenceV1`
 - `validate_cosign_verification_facts(reference, policy, facts) -> PackageSignatureEvidenceV1`
 
-**Evidence (8D):** 9 focused tests, strict Ruff, and strict Mypy. Real OCI,
+**Evidence (8D):** 13 focused tests, strict Ruff, and strict Mypy. Real OCI,
 Cosign, Rekor, revocation, publisher, host adapters, and production Gate
 remain `NOT_EXERCISED`.
 

@@ -19,6 +19,94 @@
   ],
   "ownership": [
     {
+      "kind": "path",
+      "name": "mate-platform-backend/services/order-insight/src/mate_order_insight/source.py",
+      "operation": "Create",
+      "owner_story": "STORY-1.3-02",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-mvp-01-order-insight-action.md"
+    },
+    {
+      "kind": "path",
+      "name": "mate-platform-backend/services/order-insight/tests/test_order_source_adapter.py",
+      "operation": "Create",
+      "owner_story": "STORY-1.3-02",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-mvp-01-order-insight-action.md"
+    },
+    {
+      "kind": "path",
+      "name": "mate-platform-backend/services/order-insight/tests/test_order_source_postgres.py",
+      "operation": "Create",
+      "owner_story": "STORY-1.3-02",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-mvp-01-order-insight-action.md"
+    },
+    {
+      "kind": "path",
+      "name": "mate-platform-backend/packages/mate-kernel/src/mate_kernel/employee/trust.py",
+      "operation": "Create",
+      "owner_story": "STORY-1.3-02",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-mvp-01-order-insight-action.md"
+    },
+    {
+      "kind": "path",
+      "name": "mate-platform-backend/packages/mate-kernel/src/mate_kernel/employee/__init__.py",
+      "operation": "Create",
+      "owner_story": "STORY-1.3-02",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-mvp-01-order-insight-action.md"
+    },
+    {
+      "kind": "path",
+      "name": "mate-platform-backend/packages/mate-clients/src/mate_clients/marketplace/__init__.py",
+      "operation": "Create",
+      "owner_story": "STORY-1.3-02",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-mvp-01-order-insight-action.md"
+    },
+    {
+      "kind": "path",
+      "name": "mate-platform-backend/packages/mate-kernel/tests/test_employee_package.py",
+      "operation": "Create",
+      "owner_story": "STORY-1.3-02",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-mvp-01-order-insight-action.md"
+    },
+    {
+      "kind": "path",
+      "name": "mate-platform-backend/packages/mate-kernel/tests/test_employee_package_trust.py",
+      "operation": "Create",
+      "owner_story": "STORY-1.3-02",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-mvp-01-order-insight-action.md"
+    },
+    {
+      "kind": "path",
+      "name": "mate-platform-backend/packages/mate-clients/tests/test_host_connector.py",
+      "operation": "Create",
+      "owner_story": "STORY-1.3-02",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-mvp-01-order-insight-action.md"
+    },
+    {
+      "kind": "path",
+      "name": "mate-platform-backend/packages/mate-clients/tests/test_marketplace_adapters.py",
+      "operation": "Create",
+      "owner_story": "STORY-1.3-02",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-mvp-01-order-insight-action.md"
+    },
+    {
+      "kind": "path",
+      "name": "mate-platform-backend/contracts/jsonschema/host-capability-evidence-v1.schema.json",
+      "operation": "Create",
+      "owner_story": "STORY-1.3-02",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-mvp-01-order-insight-action.md"
+    },
+    {
       "kind": "table",
       "name": "artifact_content_bindings",
       "operation": "Create",
