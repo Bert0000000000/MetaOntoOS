@@ -16,6 +16,7 @@ dependencies = [
     "uvicorn>=0.30,<1",
     "jsonschema>=4.23,<5",
     "cryptography>=43,<46",
+    "nats-py>=2.10,<3",
 ]
 
 [dependency-groups]

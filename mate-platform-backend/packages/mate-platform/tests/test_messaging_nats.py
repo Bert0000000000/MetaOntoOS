@@ -25,6 +25,7 @@ from mate_platform.messaging.nats import (
     DurablePublishAck,
     NatsDelivery,
     NatsEventDeliveryGuard,
+    NatsPyJetStreamPublisher,
     OutboxEvent,
     OutboxLease,
     OutboxPublishRejected,
@@ -101,10 +102,60 @@ def test_dispatch_requires_a_durable_jetstream_ack_before_store_acknowledgement(
         "x-metaplatform-tenant-id": str(TENANT),
         "x-metaplatform-event-id": str(EVENT),
         "x-metaplatform-dedupe-key": "runtime:employee_runs:event-1",
+        "Nats-Msg-Id": "runtime:employee_runs:event-1",
         "x-metaplatform-lease-id": str(LEASE),
         "x-metaplatform-lease-epoch": "7",
     }
     assert store.acked == [(EVENT, LEASE, publisher.ack)]
+
+
+def test_nats_py_publisher_maps_real_puback_and_sets_jetstream_dedupe_header() -> None:
+    """The pinned nats-py boundary must expose our durable ack contract."""
+
+    class PubAck:
+        stream = "runtime-events"
+        seq = 19
+        duplicate = False
+
+    class JetStream:
+        async def publish(self, subject, payload, *, timeout, stream, headers):
+            assert subject == "runtime.authority.changed.v1"
+            assert payload == b"{}"
+            assert timeout == 1.5
+            assert stream == "runtime-events"
+            assert headers["Nats-Msg-Id"] == "runtime:employee_runs:event-1"
+            return PubAck()
+
+    class Client:
+        async def connect(self, *, servers, name):
+            assert servers == ["nats://127.0.0.1:4222"]
+            assert name == "runtime-outbox"
+
+        def jetstream(self):
+            return JetStream()
+
+        async def drain(self):
+            return None
+
+    publisher = NatsPyJetStreamPublisher(
+        servers=["nats://127.0.0.1:4222"],
+        stream="runtime-events",
+        timeout=1.5,
+        name="runtime-outbox",
+        client_factory=Client,
+    )
+    try:
+        ack = publisher.publish_with_ack(
+            "runtime.authority.changed.v1",
+            b"{}",
+            headers={"x-metaplatform-dedupe-key": "runtime:employee_runs:event-1"},
+        )
+    finally:
+        publisher.close()
+
+    assert ack == DurablePublishAck(
+        stream="runtime-events", sequence=19, duplicate=False
+    )
 
 
 def test_dispatch_accepts_broker_duplicate_as_replay_but_acknowledges_once() -> None:

@@ -109,7 +109,7 @@ def build_runtime_router(
                 run_id,
                 expected_version,
                 command,
-                principal.as_contract(),
+                principal,
             )
             return result.model_dump(mode="json")
 

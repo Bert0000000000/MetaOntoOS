@@ -54,7 +54,12 @@ def _headers() -> RuntimeAssertionHeaders:
 
 
 def test_runtime_assertion_is_closed_and_hmac_verified() -> None:
-    assertion = parse_runtime_assertion(_headers(), verification_key=AUTH_KEY)
+    assertion = parse_runtime_assertion(
+        _headers(),
+        verification_key=AUTH_KEY,
+        trusted_issuer=ISSUER,
+        trusted_audience=AUDIENCE,
+    )
 
     assert assertion.tenant_id == TENANT
     assert assertion.audience == AUDIENCE
@@ -64,7 +69,40 @@ def test_runtime_assertion_rejects_forged_signature() -> None:
     headers = _headers().model_copy(update={"signature": base64.b64encode(b"forged").decode()})
 
     with pytest.raises(ValueError, match="invalid Runtime assertion"):
-        parse_runtime_assertion(headers, verification_key=AUTH_KEY)
+        parse_runtime_assertion(
+            headers,
+            verification_key=AUTH_KEY,
+            trusted_issuer=ISSUER,
+            trusted_audience=AUDIENCE,
+        )
+
+
+def test_runtime_assertion_rejects_trusted_boundary_mismatch_before_database_access() -> None:
+    values = _headers().model_dump()
+    values["issuer"] = "https://attacker.invalid"
+    message_values = {
+        **values,
+        "tenant_id": str(values["tenant_id"]),
+        "human_id": str(values["human_id"]),
+        "employee_id": str(values["employee_id"]),
+        "correlation_id": str(values["correlation_id"]),
+    }
+    values["signature"] = base64.b64encode(
+        hmac.digest(
+            AUTH_KEY,
+            json.dumps(message_values, sort_keys=True, separators=(",", ":")).encode(),
+            "sha256",
+        )
+    ).decode()
+    headers = RuntimeAssertionHeaders.model_validate(values)
+
+    with pytest.raises(ValueError, match="invalid Runtime assertion"):
+        parse_runtime_assertion(
+            headers,
+            verification_key=AUTH_KEY,
+            trusted_issuer=ISSUER,
+            trusted_audience=AUDIENCE,
+        )
 
 
 def test_runtime_app_exposes_database_health_and_requires_runtime_assertion() -> None:

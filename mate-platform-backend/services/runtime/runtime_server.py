@@ -96,7 +96,11 @@ def _assertion_from_headers(
 
 
 def parse_runtime_assertion(
-    headers: RuntimeAssertionHeaders, *, verification_key: bytes
+    headers: RuntimeAssertionHeaders,
+    *,
+    verification_key: bytes,
+    trusted_issuer: str,
+    trusted_audience: str,
 ) -> RuntimeAuthenticationAssertion:
     """Decode and verify the transport assertion before database access."""
 
@@ -107,8 +111,8 @@ def parse_runtime_assertion(
     assertion = _assertion_from_headers(headers, signature=signature)
     try:
         RuntimeAuthenticationAssertionValidator(
-            trusted_issuer=headers.issuer,
-            trusted_audience=headers.audience,
+            trusted_issuer=trusted_issuer,
+            trusted_audience=trusted_audience,
             verification_key=verification_key,
         ).validate(assertion)
     except RuntimeAuthenticationAssertionError as error:
@@ -271,7 +275,10 @@ def create_runtime_app(
         headers = _read_headers(request)
         try:
             assertion = parse_runtime_assertion(
-                headers, verification_key=verification_key
+                headers,
+                verification_key=verification_key,
+                trusted_issuer=trusted_issuer,
+                trusted_audience=trusted_audience,
             )
             with engine.connect() as connection:
                 return RuntimePrincipalVerifier(connection, validator).verify(assertion)

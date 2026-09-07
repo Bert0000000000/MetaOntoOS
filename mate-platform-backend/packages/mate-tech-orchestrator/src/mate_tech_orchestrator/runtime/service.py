@@ -23,6 +23,7 @@ from mate_kernel.runtime.contracts import (
 from mate_tech_orchestrator.employees.assembly import EmployeeAssemblyService
 from mate_tech_orchestrator.repositories.sql_store import (
     RuntimeRepositoryAuthorityError,
+    VerifiedRuntimePrincipal,
     require_verified_principal,
 )
 
@@ -97,9 +98,15 @@ class RuntimeService:
         run_id: UUID,
         expected_state_version: int,
         command: RuntimeCommand,
-        principal: DualSubject,
+        principal: object,
     ) -> EmployeeRun:
-        self._assert_contract(principal)
+        if isinstance(principal, VerifiedRuntimePrincipal):
+            if principal is not self._principal:
+                raise RuntimeRepositoryAuthorityError(
+                    "RuntimeAuthority subject differs from its server-verified principal"
+                )
+        else:
+            self._assert_contract(principal)  # type: ignore[arg-type]
         return self._repository.transition_run(
             run_id, expected_state_version, command, self._principal
         )

@@ -16,9 +16,12 @@ to an SQL transaction that owns ``outbox_events.status``.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import asyncio
+import threading
+from collections.abc import Mapping, Sequence
+from concurrent.futures import Future
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Protocol, Self
 from uuid import UUID
 
 
@@ -116,6 +119,150 @@ class JetStreamPublisher(Protocol):
         """Publish and wait for the server's durable acknowledgement."""
 
 
+class NatsPyJetStreamPublisher:
+    """Synchronous durable publisher backed by the pinned ``nats-py`` client.
+
+    The Runtime outbox worker is intentionally synchronous because it owns a
+    PostgreSQL transaction around claim and acknowledgement.  ``nats-py`` is
+    asynchronous, so this adapter owns one private event loop and keeps the
+    NATS connection alive on a dedicated thread.  A publish returns only after
+    JetStream has returned ``PubAck``; no local queue or success state is
+    introduced.
+    """
+
+    def __init__(
+        self,
+        *,
+        servers: Sequence[str] | str,
+        stream: str,
+        timeout: float = 5.0,
+        name: str = "metaplatform-runtime-outbox",
+        client_factory: object | None = None,
+    ) -> None:
+        if isinstance(servers, str):
+            servers = [servers]
+        self._servers = tuple(server for server in servers if server.strip())
+        if not self._servers:
+            raise ValueError("at least one NATS server is required")
+        if not stream.strip():
+            raise ValueError("JetStream stream is required")
+        if timeout <= 0:
+            raise ValueError("NATS publish timeout must be positive")
+        self._stream = stream
+        self._timeout = timeout
+        self._name = name
+        self._client_factory = client_factory or _load_nats_client
+        self._loop = asyncio.new_event_loop()
+        self._thread = threading.Thread(
+            target=self._run_loop,
+            name="metaplatform-nats-publisher",
+            daemon=True,
+        )
+        self._closed = False
+        self._thread.start()
+        try:
+            self._submit(self._connect())
+        except Exception:
+            self.close()
+            raise
+
+    def _run_loop(self) -> None:
+        asyncio.set_event_loop(self._loop)
+        self._loop.run_forever()
+
+    async def _connect(self) -> None:
+        client = self._client_factory()
+        await client.connect(servers=list(self._servers), name=self._name)
+        self._client = client
+        self._jetstream = client.jetstream()
+
+    def _submit(self, coroutine: object) -> object:
+        if self._closed:
+            raise OutboxPublishRejected("NATS publisher is closed")
+        future: Future[object] = asyncio.run_coroutine_threadsafe(
+            coroutine, self._loop
+        )
+        try:
+            return future.result(timeout=self._timeout + 1.0)
+        except Exception as error:
+            raise OutboxPublishRejected("NATS JetStream operation failed") from error
+
+    async def _publish(
+        self, subject: str, payload: bytes, headers: Mapping[str, str]
+    ) -> DurablePublishAck:
+        publish_headers = dict(headers)
+        dedupe_key = publish_headers.get("x-metaplatform-dedupe-key")
+        event_id = publish_headers.get("x-metaplatform-event-id")
+        if "Nats-Msg-Id" not in publish_headers:
+            if not dedupe_key and not event_id:
+                raise OutboxPublishRejected("NATS dedupe identity is required")
+            publish_headers["Nats-Msg-Id"] = dedupe_key or event_id or ""
+        raw_ack = await self._jetstream.publish(
+            subject,
+            payload,
+            timeout=self._timeout,
+            stream=self._stream,
+            headers=publish_headers,
+        )
+        stream = str(getattr(raw_ack, "stream", ""))
+        sequence = int(getattr(raw_ack, "seq", 0))
+        if not stream or sequence <= 0:
+            raise OutboxPublishRejected("NATS JetStream returned an invalid PubAck")
+        return DurablePublishAck(
+            stream=stream,
+            sequence=sequence,
+            duplicate=bool(getattr(raw_ack, "duplicate", False)),
+        )
+
+    def publish_with_ack(
+        self, subject: str, payload: bytes, *, headers: Mapping[str, str]
+    ) -> DurablePublishAck:
+        """Publish to the configured stream and wait for a real ``PubAck``."""
+
+        if not subject.strip() or not payload:
+            raise OutboxPublishRejected("NATS subject and payload are required")
+        try:
+            return self._submit(self._publish(subject, payload, headers))  # type: ignore[return-value]
+        except OutboxPublishRejected:
+            raise
+        except Exception as error:
+            raise OutboxPublishRejected("NATS durable publish failed") from error
+
+    async def _drain(self) -> None:
+        client = getattr(self, "_client", None)
+        if client is not None:
+            await client.drain()
+
+    def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        future = asyncio.run_coroutine_threadsafe(self._drain(), self._loop)
+        try:
+            future.result(timeout=self._timeout + 1.0)
+        except TimeoutError:
+            future.cancel()
+        self._loop.call_soon_threadsafe(self._loop.stop)
+        self._thread.join(timeout=self._timeout + 1.0)
+        self._loop.close()
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+
+def _load_nats_client() -> object:
+    try:
+        from nats.aio.client import Client
+    except ImportError as error:
+        raise OutboxPublishRejected(
+            "nats-py is required for the JetStream publisher"
+        ) from error
+    return Client()
+
+
 class DurableOutboxStore(Protocol):
     """PostgreSQL-backed acknowledgement seam.
 
@@ -155,6 +302,7 @@ class PostgresOutboxNatsAdapter:
             "x-metaplatform-tenant-id": str(event.tenant_id),
             "x-metaplatform-event-id": str(event.event_id),
             "x-metaplatform-dedupe-key": event.dedupe_key,
+            "Nats-Msg-Id": event.dedupe_key,
             "x-metaplatform-lease-id": str(lease.lease_id),
             "x-metaplatform-lease-epoch": str(lease.epoch),
         }
@@ -219,6 +367,7 @@ __all__ = [
     "JetStreamPublisher",
     "NatsDelivery",
     "NatsEventDeliveryGuard",
+    "NatsPyJetStreamPublisher",
     "OutOfOrderDelivery",
     "OutboxEvent",
     "OutboxLease",

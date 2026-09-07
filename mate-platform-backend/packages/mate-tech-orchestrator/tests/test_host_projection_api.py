@@ -272,6 +272,13 @@ class RuntimeStub:
             idempotency_key=request.idempotency_key,
         )
 
+    def transition_run(self, run_id, expected_state_version, command, principal):
+        assert principal is self.principal
+        assert run_id == self.run.id
+        assert expected_state_version == self.run.state_version
+        assert command.kind == "resume"
+        return self.run
+
 
 def test_delegation_requires_idempotency_and_delegates_to_runtime_authority() -> None:
     actor = _principal()
@@ -301,3 +308,19 @@ def test_delegation_requires_idempotency_and_delegates_to_runtime_authority() ->
     )
     assert created.status_code == 201
     assert runtime.calls == [(runtime.run.id, "delegate-1")]
+
+
+def test_transition_route_preserves_sealed_principal_for_runtime_authority() -> None:
+    actor = _principal()
+    runtime = RuntimeStub(actor)
+    app = create_app(
+        projection_source=ProjectionSource(), runtime_service=runtime, principal=actor
+    )
+    client = TestClient(app)
+    response = client.post(
+        f"/api/v1/runtime/runs/{runtime.run.id}:resume",
+        json={"kind": "resume", "idempotency_key": "resume-1", "lease_epoch": 2},
+        headers={"If-Match": str(runtime.run.state_version), "Idempotency-Key": "resume-1"},
+    )
+
+    assert response.status_code == 200
