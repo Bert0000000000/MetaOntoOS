@@ -45,9 +45,10 @@ from mate_kernel.control_plane.contracts import (
     BoundUserContextProjection as ControlPlaneUserContextProjection,
 )
 
-HostId: TypeAlias = Literal["codex", "claude-code", "deepseek-harness", "hermes"]
-SupportState: TypeAlias = Literal["SUPPORTED", "NOT_SUPPORTED", "NOT_IN_RUNTIME"]
-RunState: TypeAlias = Literal[
+# Preserve inline Pydantic JSON Schema; PEP 695 aliases introduce $defs/$ref.
+HostId: TypeAlias = Literal["codex", "claude-code", "deepseek-harness", "hermes"]  # noqa: UP040 -- preserve existing inline schema
+SupportState: TypeAlias = Literal["SUPPORTED", "NOT_SUPPORTED", "NOT_IN_RUNTIME"]  # noqa: UP040 -- preserve existing inline schema
+RunState: TypeAlias = Literal[  # noqa: UP040 -- preserve existing inline schema
     "PENDING",
     "RUNNING",
     "WAITING",
@@ -55,22 +56,22 @@ RunState: TypeAlias = Literal[
     "SUCCEEDED",
     "CANCELLED",
 ]
-RuntimeCommandKind: TypeAlias = Literal["pause", "resume", "cancel", "retry"]
-AvailabilityState: TypeAlias = Literal[
+RuntimeCommandKind: TypeAlias = Literal["pause", "resume", "cancel", "retry"]  # noqa: UP040 -- preserve existing inline schema
+AvailabilityState: TypeAlias = Literal[  # noqa: UP040 -- preserve existing inline schema
     "AVAILABLE",
     "READ_ONLY",
     "WAITING_RECOVERY",
     "ACTIONS_PAUSED",
     "UNAVAILABLE",
 ]
-RuntimeEventType: TypeAlias = Literal[
+RuntimeEventType: TypeAlias = Literal[  # noqa: UP040 -- preserve existing inline schema
     "runtime.run.changed.v1", "runtime.availability.changed.v1"
 ]
-EmployeeEventType: TypeAlias = Literal[
+EmployeeEventType: TypeAlias = Literal[  # noqa: UP040 -- preserve existing inline schema
     "employee.release.changed.v1", "employee.assembly.changed.v1"
 ]
-HostEventType: TypeAlias = Literal["host.capability.changed.v1"]
-EventType: TypeAlias = RuntimeEventType | EmployeeEventType | HostEventType
+HostEventType: TypeAlias = Literal["host.capability.changed.v1"]  # noqa: UP040 -- preserve existing inline schema
+EventType: TypeAlias = RuntimeEventType | EmployeeEventType | HostEventType  # noqa: UP040 -- preserve existing inline schema
 
 RUNTIME_EVENT_TYPES: tuple[RuntimeEventType, ...] = (
     "runtime.run.changed.v1",
@@ -894,7 +895,8 @@ class HostCapabilityContract(ImmutableContract):
 DataT = TypeVar("DataT")
 
 
-class RuntimeEvent(ImmutableContract, Generic[DataT]):
+# Keep the shared invariant TypeVar; PEP 695 creates a new inferred-variance parameter.
+class RuntimeEvent(ImmutableContract, Generic[DataT]):  # noqa: UP046 -- preserve runtime generic parameter identity
     """Digest-checked CloudEvent shared by Runtime, employee, and host domains."""
 
     id: UUID

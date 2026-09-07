@@ -14,14 +14,13 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-
 PACKAGE_SOURCE = Path(__file__).resolve().parents[1] / "src"
 sys.path.insert(0, str(PACKAGE_SOURCE))
 
-from mate_kernel.control_plane.contracts import (  # noqa: E402
+from mate_kernel.control_plane.contracts import (
+    EVENT_TYPES,
     BootstrapSubject,
     ControlPlaneEvent,
-    EVENT_TYPES,
     EffectiveContext,
     ImpactReportChanged,
     LifecycleCommand,

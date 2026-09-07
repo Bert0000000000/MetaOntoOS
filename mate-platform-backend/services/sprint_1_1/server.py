@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
-from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import re
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Lock
 from typing import Final
 from urllib.parse import urlparse
@@ -236,7 +236,7 @@ ALLOWED_TRANSITIONS: Final = {
 
 
 def _to_utc_iso(now: datetime | None = None) -> str:
-    current = now or datetime.now(timezone.utc)
+    current = now or datetime.now(UTC)
     return current.isoformat()
 
 
@@ -276,7 +276,7 @@ def _normalize_lease_ttl(payload: dict[str, object], *, fallback_ttl: int | str 
         ttl_source = fallback_ttl if fallback_ttl is not None else LEASE_DEFAULT_TTL_SECONDS
 
     if not isinstance(ttl_source, int | str):
-        raise ValueError("INVALID_LEASE_TTL")
+        raise ValueError("INVALID_LEASE_TTL")  # noqa: TRY004 -- HTTP dispatch maps ValueError to 400
 
     try:
         ttl_value = int(ttl_source)
@@ -468,7 +468,7 @@ class _InMemoryStore:
                 lease_ttl = _normalize_lease_ttl(payload)
 
             object_id = str(uuid4())
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             record: dict[str, object] = {
                 "id": object_id,
                 "collection": collection,
@@ -551,7 +551,7 @@ class _InMemoryStore:
             record["lease_epoch"] = int(record.get("lease_epoch", 1))
             if collection in LEASE_ENDPOINTS:
                 record["lease_epoch"] = int(record.get("lease_epoch", 1)) + 1
-                self._set_lease_fields(record, lease_ttl, datetime.now(timezone.utc))
+                self._set_lease_fields(record, lease_ttl, datetime.now(UTC))
             record["updated_at"] = _to_utc_iso()
             if normalized_idempotency:
                 update_key = (module_root, collection, tenant_id, object_id, normalized_idempotency)
@@ -588,7 +588,7 @@ class _InMemoryStore:
             expires = datetime.fromisoformat(expires_at)
         except ValueError:
             return False
-        return expires <= datetime.now(timezone.utc)
+        return expires <= datetime.now(UTC)
 
     def _set_lease_fields(self, record: dict[str, object], ttl_seconds: int, now: datetime) -> None:
         record["lease_ttl_seconds"] = ttl_seconds
@@ -642,7 +642,7 @@ class Sprint11Handler(BaseHTTPRequestHandler):
         except json.JSONDecodeError as exc:
             raise ValueError("INVALID_JSON") from exc
         if not isinstance(payload, dict):
-            raise ValueError("INVALID_PAYLOAD")
+            raise ValueError("INVALID_PAYLOAD")  # noqa: TRY004 -- HTTP dispatch maps ValueError to 400
         return payload
 
     def _dispatch_known_path(self, path: str, method: str) -> bool:
@@ -737,7 +737,7 @@ class Sprint11Handler(BaseHTTPRequestHandler):
                         "items": items,
                         "count": len(items),
                         "scope": MODULES[module_root].scope,
-                        "timestamp": datetime.now(timezone.utc).isoformat(),
+                        "timestamp": datetime.now(UTC).isoformat(),
                     },
                 )
                 return True
@@ -818,42 +818,42 @@ class Sprint11Handler(BaseHTTPRequestHandler):
         self._method_not_allowed(allowed_methods)
         return True
 
-    def do_POST(self) -> None:  # noqa: N802
+    def do_POST(self) -> None:
         parsed_path = urlparse(self.path)
         path = _normalize_path(parsed_path.path or "/")
         if self._dispatch_known_path(path, "POST"):
             return
         self._write(404, {"error_code": "NOT_FOUND", "detail": f"path not found: {path}"})
 
-    def do_GET(self) -> None:  # noqa: N802
+    def do_GET(self) -> None:
         parsed_path = urlparse(self.path)
         path = _normalize_path(parsed_path.path or "/")
         if self._dispatch_known_path(path, "GET"):
             return
         self._write(404, {"error_code": "NOT_FOUND", "detail": f"path not found: {path}"})
 
-    def do_PUT(self) -> None:  # noqa: N802
+    def do_PUT(self) -> None:
         parsed_path = urlparse(self.path)
         path = _normalize_path(parsed_path.path or "/")
         if self._dispatch_known_path(path, "PUT"):
             return
         self._write(404, {"error_code": "NOT_FOUND", "detail": f"path not found: {path}"})
 
-    def do_DELETE(self) -> None:  # noqa: N802
+    def do_DELETE(self) -> None:
         parsed_path = urlparse(self.path)
         path = _normalize_path(parsed_path.path or "/")
         if self._dispatch_known_path(path, "DELETE"):
             return
         self._write(404, {"error_code": "NOT_FOUND", "detail": f"path not found: {path}"})
 
-    def do_PATCH(self) -> None:  # noqa: N802
+    def do_PATCH(self) -> None:
         parsed_path = urlparse(self.path)
         path = _normalize_path(parsed_path.path or "/")
         if self._dispatch_known_path(path, "PATCH"):
             return
         self._write(404, {"error_code": "NOT_FOUND", "detail": f"path not found: {path}"})
 
-    def do_OPTIONS(self) -> None:  # noqa: N802
+    def do_OPTIONS(self) -> None:
         parsed_path = urlparse(self.path)
         path = _normalize_path(parsed_path.path or "/")
         if path == "/healthz":

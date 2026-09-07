@@ -7,21 +7,38 @@ import hashlib
 import hmac
 import json
 import re
+from collections.abc import Mapping
 from datetime import UTC, datetime
-from typing import Annotated, Any, Generic, Literal, Mapping, NoReturn, Self, TypeAlias, TypeVar
+from typing import (
+    Annotated,
+    Any,
+    Generic,
+    Literal,
+    NoReturn,
+    Self,
+    TypeAlias,
+    TypeVar,
+)
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, PositiveInt, field_validator, model_validator
-
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    PositiveInt,
+    field_validator,
+    model_validator,
+)
 
 type JsonValue = str | int | float | bool | None | list[JsonValue] | dict[str, JsonValue]
-Audience: TypeAlias = Literal["codex", "claude-code", "deepseek-harness", "hermes"]
-EventType: TypeAlias = Literal[
+# Preserve inline Pydantic JSON Schema; PEP 695 aliases introduce $defs/$ref.
+Audience: TypeAlias = Literal["codex", "claude-code", "deepseek-harness", "hermes"]  # noqa: UP040 -- preserve existing inline schema
+EventType: TypeAlias = Literal[  # noqa: UP040 -- preserve existing inline schema
     "control.user-context.changed.v1",
     "control.authorization.changed.v1",
     "control.tenant-config.changed.v1",
 ]
-LifecycleAction: TypeAlias = Literal["publish", "retire", "revoke", "archive"]
+LifecycleAction: TypeAlias = Literal["publish", "retire", "revoke", "archive"]  # noqa: UP040 -- preserve existing inline schema
 NonEmptyString = Annotated[str, Field(min_length=1)]
 
 EVENT_TYPES: tuple[EventType, ...] = (
@@ -154,11 +171,11 @@ class UserContextProjection(_ImmutableContract):
     def _freeze_preferences(cls, value: object) -> FrozenJsonDict:
         frozen = _freeze_json_value(value)
         if not isinstance(frozen, FrozenJsonDict):
-            raise ValueError("preferences must be a JSON object")
+            raise ValueError("preferences must be a JSON object")  # noqa: TRY004 -- Pydantic wraps ValueError, not TypeError
         return frozen
 
     @model_validator(mode="after")
-    def _validate_digest(self) -> "UserContextProjection":
+    def _validate_digest(self) -> UserContextProjection:
         if not hmac.compare_digest(self.digest, canonical_digest(self.payload())):
             raise ValueError("projection digest does not match public payload")
         return self
@@ -169,7 +186,7 @@ class UserContextProjection(_ImmutableContract):
         subject: BootstrapSubject,
         effective: EffectiveContext,
         expires_at: datetime,
-    ) -> "UserContextProjection":
+    ) -> UserContextProjection:
         if expires_at.tzinfo is None or expires_at.utcoffset() is None:
             raise ValueError("expires_at must include a timezone")
         normalized_expiry = expires_at.astimezone(UTC)
@@ -233,7 +250,7 @@ class BoundUserContextProjection(_ImmutableContract):
     def _preferences(cls, value: object) -> FrozenJsonDict:
         frozen = _freeze_json_value(value)
         if not isinstance(frozen, FrozenJsonDict):
-            raise ValueError("preferences must be a JSON object")
+            raise ValueError("preferences must be a JSON object")  # noqa: TRY004 -- Pydantic wraps ValueError, not TypeError
         return frozen
 
     def payload(self) -> dict[str, JsonValue]:
@@ -305,7 +322,8 @@ class LifecycleCommand(_ImmutableContract):
 DataT = TypeVar("DataT")
 
 
-class ControlPlaneEvent(_ImmutableContract, Generic[DataT]):
+# Keep the shared invariant TypeVar; PEP 695 creates a new inferred-variance parameter.
+class ControlPlaneEvent(_ImmutableContract, Generic[DataT]):  # noqa: UP046 -- preserve runtime generic parameter identity
     """CloudEvent envelope for the bounded v1 control-plane event catalog."""
 
     id: UUID
@@ -325,11 +343,11 @@ class ControlPlaneEvent(_ImmutableContract, Generic[DataT]):
     def _freeze_event_data(cls, value: object) -> FrozenJsonDict:
         frozen = _freeze_json_value(value)
         if not isinstance(frozen, FrozenJsonDict):
-            raise ValueError("event data must be a JSON object")
+            raise ValueError("event data must be a JSON object")  # noqa: TRY004 -- Pydantic wraps ValueError, not TypeError
         return frozen
 
     @model_validator(mode="after")
-    def _validate_event_integrity(self) -> "ControlPlaneEvent[DataT]":
+    def _validate_event_integrity(self) -> ControlPlaneEvent[DataT]:
         expected_prefix = f"{self.tenant_id}:"
         if (
             not self.aggregate_id.startswith(expected_prefix)

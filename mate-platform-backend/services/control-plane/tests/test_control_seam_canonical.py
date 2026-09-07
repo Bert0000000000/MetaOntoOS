@@ -12,7 +12,6 @@ from uuid import UUID, uuid4
 
 import pytest
 import sqlalchemy as sa
-from alembic import command
 from mate_kernel.artifact.contracts import (
     ActionPlan,
     ExecutionReceipt,
@@ -21,6 +20,8 @@ from mate_kernel.artifact.contracts import (
 from sqlalchemy import Engine
 from test_control_plane_postgres import _alembic_config
 from test_control_plane_postgres import live_engine as live_engine  # noqa: PLC0414
+
+from alembic import command
 
 
 def adapter() -> ModuleType:

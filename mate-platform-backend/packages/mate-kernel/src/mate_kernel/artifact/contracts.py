@@ -45,8 +45,9 @@ type JsonScalar = str | int | float | Decimal | bool | None
 type JsonValue = (
     JsonScalar | list[JsonValue] | tuple[JsonValue, ...] | dict[str, JsonValue]
 )
-Digest: TypeAlias = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
-NonEmptyString: TypeAlias = Annotated[
+# Preserve inline Pydantic JSON Schema; PEP 695 aliases introduce $defs/$ref.
+Digest: TypeAlias = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]  # noqa: UP040 -- preserve existing inline schema
+NonEmptyString: TypeAlias = Annotated[  # noqa: UP040 -- preserve existing inline schema
     str, StringConstraints(strip_whitespace=True, min_length=1)
 ]
 
@@ -244,7 +245,8 @@ class ImmutableContract(BaseModel):
 SchemaVersionT = TypeVar("SchemaVersionT", bound=str)
 
 
-class DigestBoundContract(ImmutableContract, ABC, Generic[SchemaVersionT]):
+# Keep the shared invariant TypeVar; PEP 695 creates a new inferred-variance parameter.
+class DigestBoundContract(ImmutableContract, ABC, Generic[SchemaVersionT]):  # noqa: UP046 -- preserve runtime generic parameter identity
     schema_version: SchemaVersionT = cast(SchemaVersionT, "1.0")
     digest: Digest
 

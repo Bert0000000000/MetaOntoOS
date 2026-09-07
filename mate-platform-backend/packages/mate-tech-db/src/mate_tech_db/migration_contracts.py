@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-
 FOUNDATION_REVISION = "0001_platform_foundation"
 FOUNDATION_DOWN_REVISION = "base"
 FOUNDATION_OBJECTS = (

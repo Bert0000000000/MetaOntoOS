@@ -338,8 +338,8 @@ def seed_control_plane_authority(
     from mate_kernel.artifact.contracts import canonical_content_digest
     from mate_kernel.control_plane.contracts import (
         BootstrapSubject,
-        EffectiveContext,
         BoundUserContextProjection,
+        EffectiveContext,
     )
 
     projection_expires_at = datetime.now(UTC) + timedelta(days=1)
