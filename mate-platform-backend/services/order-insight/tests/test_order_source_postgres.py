@@ -68,7 +68,7 @@ class SourceDatabase:
 
 
 @pytest.fixture
-def source_db() -> Iterator[SourceDatabase]:
+def source_db(request: pytest.FixtureRequest) -> Iterator[SourceDatabase]:
     marker = os.environ.get("ORDER_SOURCE_ISOLATED_TEST", "")
     assert marker.startswith("metaplatform-mvp-postgres-"), (
         "use the disposable MVP runner"
@@ -139,7 +139,11 @@ def source_db() -> Iterator[SourceDatabase]:
                             "version": str(version),
                             "watermark": f"orders:{version}",
                             "digest": str(version) * 64,
-                            "captured": CAPTURED - timedelta(minutes=7 - version),
+                            "captured": (
+                                CAPTURED
+                                if getattr(request, "param", False)
+                                else CAPTURED - timedelta(minutes=7 - version)
+                            ),
                         },
                     )
         engine = sa.create_engine(
@@ -233,6 +237,16 @@ def test_stale_binding_cannot_select_an_older_snapshot(
     source_db.authorize(source_db.tenant_a, source_db.human_a)
     with pytest.raises(StaleOrderSource):
         source_db.load(source_db.tenant_a, version, watermark)
+
+
+@pytest.mark.parametrize("source_db", [True], indirect=True)
+@pytest.mark.parametrize("version", ["6", "7"])
+def test_equal_latest_timestamps_fail_closed_for_either_version(
+    source_db: SourceDatabase, version: str
+) -> None:
+    source_db.authorize(source_db.tenant_a, source_db.human_a)
+    with pytest.raises(ValueError, match="ambiguous"):
+        source_db.load(source_db.tenant_a, version, f"orders:{version}")
 
 
 @pytest.mark.parametrize(

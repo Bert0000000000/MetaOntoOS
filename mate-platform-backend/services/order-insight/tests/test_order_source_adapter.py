@@ -61,6 +61,7 @@ def _row(*, tenant_id: UUID = TENANT_A, source_version: str = "7", source_waterm
         "physical_query_digest": _digest("3"),
         "snapshot_fact_digest": _digest("4"),
         "captured_at": CAPTURED,
+        "latest_candidate_count": 1,
     }
 
 
@@ -194,3 +195,16 @@ def test_source_adapter_is_read_only_and_does_not_own_runtime_or_artifact() -> N
     assert "DELETE FROM" not in upper
     assert "ARTIFACT" not in upper
     assert "RUNTIME" not in upper
+
+
+@pytest.mark.parametrize("candidate_count", [2, 0, -1, True, "1", None])
+def test_source_rejects_ambiguous_or_invalid_candidate_count(candidate_count: object) -> None:
+    row = _row()
+    row["latest_candidate_count"] = candidate_count
+    with pytest.raises(ValueError):
+        PostgresOrderSource(_Engine(row)).load_order(
+            tenant_id=TENANT_A,
+            order_id=ORDER_ID,
+            source_version="7",
+            source_watermark="orders:7",
+        )

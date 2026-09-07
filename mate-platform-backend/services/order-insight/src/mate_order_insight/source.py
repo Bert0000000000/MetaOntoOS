@@ -36,7 +36,10 @@ _ORDER_SOURCE_SQL = text(
       s.logical_query_digest AS logical_query_digest,
       s.physical_query_digest AS physical_query_digest,
       s.captured_at AS captured_at,
-      s.fact_digest AS snapshot_fact_digest
+      s.fact_digest AS snapshot_fact_digest,
+      count(*) OVER (
+        PARTITION BY s.captured_at, s.created_at
+      ) AS latest_candidate_count
     FROM public.orders AS o
     INNER JOIN public.order_source_snapshots AS s
       ON s.tenant_id = o.tenant_id
@@ -82,6 +85,10 @@ class CrossTenantSource(PermissionError):
 
 class StaleOrderSource(ValueError):
     """The requested source version or watermark is no longer current."""
+
+
+class AmbiguousOrderSource(ValueError):
+    """Multiple snapshots share the newest source observation timestamps."""
 
 
 def _non_empty_binding(value: str, field_name: str) -> str:
@@ -176,6 +183,12 @@ class PostgresOrderSource:
         if returned_order != order_id:
             raise SourceNotFound("order source projection was not found")
 
+        candidate_count = _required(row, "latest_candidate_count")
+        if type(candidate_count) is not int or candidate_count < 1:
+            raise ValueError("source row has invalid latest_candidate_count")
+        if candidate_count > 1:
+            raise AmbiguousOrderSource("latest order source projection is ambiguous")
+
         actual_version = _row_text(row, "source_version")
         actual_watermark = _row_text(row, "source_watermark")
         if actual_version != expected_version or actual_watermark != expected_watermark:
@@ -213,6 +226,7 @@ class PostgresOrderSource:
 
 
 __all__ = [
+    "AmbiguousOrderSource",
     "CrossTenantSource",
     "PostgresOrderSource",
     "SourceNotFound",
