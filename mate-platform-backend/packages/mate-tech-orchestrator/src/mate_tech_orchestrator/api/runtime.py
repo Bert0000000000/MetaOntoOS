@@ -13,6 +13,7 @@ from mate_kernel.runtime.contracts import (
     DelegationRequest,
     HostSession,
     LeaseToken,
+    RunCheckpoint,
     RuntimeCommand,
 )
 from pydantic import BaseModel, ConfigDict, Field
@@ -441,6 +442,35 @@ def build_runtime_router(
             principal=principal,
         )
         return _dump_result(result)
+
+    @router.get(
+        "/runs/{run_id}/checkpoints/{sequence}",
+        response_model=RunCheckpoint,
+        operation_id="getRunCheckpoint",
+    )
+    def get_checkpoint(
+        run_id: UUID,
+        sequence: Annotated[int, Path(ge=1)],
+        principal=Depends(principal_dependency),  # noqa: B008
+    ) -> dict[str, object]:
+        service = runtime_or_unavailable()
+        result = service.get_checkpoint(  # type: ignore[attr-defined]
+            run_id, sequence, principal
+        )
+        return _dump_result(result)
+
+    @router.get(
+        "/runs/{run_id}/checkpoints",
+        response_model=list[RunCheckpoint],
+        operation_id="listRunCheckpoints",
+    )
+    def list_checkpoints(
+        run_id: UUID,
+        principal=Depends(principal_dependency),  # noqa: B008
+    ) -> list[dict[str, object]]:
+        service = runtime_or_unavailable()
+        results = service.list_checkpoints(run_id, principal)  # type: ignore[attr-defined]
+        return [_dump_result(result) for result in results]
 
     @router.get("/runs/{run_id}", operation_id="getEmployeeRun")
     def get_run(run_id: UUID, principal=Depends(principal_dependency)) -> dict[str, object]:  # noqa: B008

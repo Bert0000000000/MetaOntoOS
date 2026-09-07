@@ -119,6 +119,20 @@ def _lease(row: Mapping[str, Any]) -> LeaseToken:
     )
 
 
+def _checkpoint(row: Mapping[str, Any]) -> RunCheckpoint:
+    return RunCheckpoint(
+        id=UUID(str(row["id"])),
+        tenant_id=str(row["tenant_id"]),
+        run_id=UUID(str(row["run_id"])),
+        sequence=int(row["sequence"]),
+        state_ref=str(row["state_ref"]),
+        state_digest=str(row["state_digest"]),
+        employee_version_digest=str(row["employee_version_digest"]),
+        authorization_digest=str(row["authorization_digest"]),
+        created_at=row["created_at"],
+    )
+
+
 def _side_effect_reservation(
     row: Mapping[str, Any], *, acquired: bool = False
 ) -> SideEffectReservationRecord:
@@ -1196,6 +1210,85 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
             if not rows:
                 raise RuntimeResourceNotFound("execution lease history is not visible")
             return tuple(_lease(row) for row in rows)
+
+    def get_checkpoint(
+        self, run_id: UUID, sequence: int, principal: object
+    ) -> RunCheckpoint:
+        """Read one immutable checkpoint through the owning Run authority."""
+
+        with self.transaction(principal) as actor:
+            row = _mapping(
+                self.session.execute(
+                    sa.text(
+                        "SELECT checkpoint.id, checkpoint.tenant_id, checkpoint.run_id, "
+                        "checkpoint.sequence, checkpoint.state_ref, checkpoint.state_digest, "
+                        "checkpoint.employee_version_digest, checkpoint.authorization_digest, "
+                        "checkpoint.created_at FROM checkpoints AS checkpoint "
+                        "JOIN employee_runs AS run ON run.tenant_id = checkpoint.tenant_id "
+                        "AND run.id = checkpoint.run_id "
+                        "WHERE checkpoint.tenant_id = :tenant_id "
+                        "AND checkpoint.run_id = :run_id AND checkpoint.sequence = :sequence "
+                        "AND run.human_subject_id = :human_id "
+                        "AND run.employee_subject_id = :employee_id "
+                        "AND run.authorization_digest = :authorization_digest "
+                        "AND run.policy_watermark = :policy_watermark "
+                        "AND run.relationship_watermark = :relationship_watermark "
+                        "AND run.revocation_watermark = :revocation_watermark"
+                    ),
+                    {
+                        "tenant_id": actor.tenant_id,
+                        "run_id": run_id,
+                        "sequence": sequence,
+                        "human_id": actor.human_id,
+                        "employee_id": actor.employee_id,
+                        "authorization_digest": actor.authorization_digest,
+                        "policy_watermark": actor.policy_watermark,
+                        "relationship_watermark": actor.relationship_watermark,
+                        "revocation_watermark": actor.revocation_watermark,
+                    },
+                )
+            )
+            if row is None:
+                raise RuntimeResourceNotFound("run checkpoint is not visible")
+            return _checkpoint(row)
+
+    def list_checkpoints(
+        self, run_id: UUID, principal: object
+    ) -> tuple[RunCheckpoint, ...]:
+        """List immutable checkpoint references after Run visibility is rechecked."""
+
+        with self.transaction(principal) as actor:
+            rows = self.session.execute(
+                sa.text(
+                    "SELECT checkpoint.id, checkpoint.tenant_id, checkpoint.run_id, "
+                    "checkpoint.sequence, checkpoint.state_ref, checkpoint.state_digest, "
+                    "checkpoint.employee_version_digest, checkpoint.authorization_digest, "
+                    "checkpoint.created_at FROM employee_runs AS run "
+                    "LEFT JOIN checkpoints AS checkpoint ON checkpoint.tenant_id = run.tenant_id "
+                    "AND checkpoint.run_id = run.id "
+                    "WHERE run.tenant_id = :tenant_id AND run.id = :run_id "
+                    "AND run.human_subject_id = :human_id "
+                    "AND run.employee_subject_id = :employee_id "
+                    "AND run.authorization_digest = :authorization_digest "
+                    "AND run.policy_watermark = :policy_watermark "
+                    "AND run.relationship_watermark = :relationship_watermark "
+                    "AND run.revocation_watermark = :revocation_watermark "
+                    "ORDER BY checkpoint.sequence ASC"
+                ),
+                {
+                    "tenant_id": actor.tenant_id,
+                    "run_id": run_id,
+                    "human_id": actor.human_id,
+                    "employee_id": actor.employee_id,
+                    "authorization_digest": actor.authorization_digest,
+                    "policy_watermark": actor.policy_watermark,
+                    "relationship_watermark": actor.relationship_watermark,
+                    "revocation_watermark": actor.revocation_watermark,
+                },
+            ).mappings().all()
+            if not rows:
+                raise RuntimeResourceNotFound("employee run is not visible")
+            return tuple(_checkpoint(row) for row in rows if row["id"] is not None)
 
     def acquire_lease(
         self,

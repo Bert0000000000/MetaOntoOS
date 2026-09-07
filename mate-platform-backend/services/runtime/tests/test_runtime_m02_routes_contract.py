@@ -36,6 +36,8 @@ AUTHORITATIVE_OPERATION_IDS = {
     "listExecutionLeaseHistory",
     "acquireExecutionLease",
     "appendRunCheckpoint",
+    "getRunCheckpoint",
+    "listRunCheckpoints",
     "pauseEmployeeRun",
     "resumeEmployeeRun",
     "cancelEmployeeRun",

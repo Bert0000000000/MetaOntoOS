@@ -153,6 +153,13 @@
       }
     },
     "/api/v1/runtime/runs/{run_id}/checkpoints": {
+      "get": {
+        "operationId": "listRunCheckpoints",
+        "summary": "List immutable Run checkpoint references",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"$ref": "#/components/parameters/RunId"}],
+        "responses": {"200": {"$ref": "#/components/responses/RunCheckpointList"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+      },
       "post": {
         "operationId": "appendRunCheckpoint",
         "summary": "Append a non-secret Run checkpoint reference",
@@ -160,6 +167,15 @@
         "parameters": [{"$ref": "#/components/parameters/RunId"}, {"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"$ref": "#/components/requestBodies/AppendCheckpoint"},
         "responses": {"201": {"$ref": "#/components/responses/RunCheckpoint"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+      }
+    },
+    "/api/v1/runtime/runs/{run_id}/checkpoints/{sequence}": {
+      "get": {
+        "operationId": "getRunCheckpoint",
+        "summary": "Read one immutable Run checkpoint reference",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"$ref": "#/components/parameters/RunId"}, {"name": "sequence", "in": "path", "required": true, "schema": {"type": "integer", "minimum": 1}}],
+        "responses": {"200": {"$ref": "#/components/responses/RunCheckpoint"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
     "/api/v1/runtime/runs/{run_id}/availability": {
@@ -353,6 +369,7 @@
       "LeaseToken": {"description": "Current lease fencing fact", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/LeaseToken"}}}},
       "LeaseTokenList": {"description": "Immutable execution lease history", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/LeaseTokenList"}}}},
       "RunCheckpoint": {"description": "Immutable Run checkpoint reference", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RunCheckpoint"}}}},
+      "RunCheckpointList": {"description": "Immutable Run checkpoint references", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RunCheckpointList"}}}},
       "AvailabilityProjection": {"description": "User-readable capability availability", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CapabilityAvailabilityProjection"}}}},
       "HostRuntimeProjection": {"description": "Fixed projection bundle for one host session", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostRuntimeProjection"}}}},
       "DeadLetterQueueEntryList": {"description": "Redacted tenant-bound DLQ facts", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DeadLetterQueueEntryList"}}}},
@@ -563,6 +580,9 @@
       },
       "LeaseTokenList": {
         "type": "array", "items": {"$ref": "#/components/schemas/LeaseToken"}
+      },
+      "RunCheckpointList": {
+        "type": "array", "items": {"$ref": "#/components/schemas/RunCheckpoint"}
       },
       "AppendCheckpointRequest": {
         "type": "object", "additionalProperties": false,

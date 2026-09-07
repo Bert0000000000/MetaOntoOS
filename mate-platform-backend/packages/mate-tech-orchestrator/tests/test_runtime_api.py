@@ -5,7 +5,12 @@ from decimal import Decimal
 from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
-from mate_kernel.runtime.contracts import BusinessSession, EmployeeRun, LeaseToken
+from mate_kernel.runtime.contracts import (
+    BusinessSession,
+    EmployeeRun,
+    LeaseToken,
+    RunCheckpoint,
+)
 from mate_tech_orchestrator.api.app import create_app
 from mate_tech_orchestrator.repositories.sql_models import WorkItemRecord
 from mate_tech_orchestrator.repositories.sql_store import (
@@ -99,6 +104,17 @@ class RuntimeApiStub:
             issued_at=NOW,
             expires_at=NOW + timedelta(minutes=30),
         )
+        self.checkpoint = RunCheckpoint(
+            id=uuid4(),
+            tenant_id=str(TENANT),
+            run_id=self.run.id,
+            sequence=1,
+            state_ref="artifact://checkpoint-1",
+            state_digest="d" * 64,
+            employee_version_digest="b" * 64,
+            authorization_digest="a" * 64,
+            created_at=NOW,
+        )
 
     def create_business_session(self, **values: object) -> BusinessSession:
         self._record("create_business_session", values)
@@ -165,6 +181,21 @@ class RuntimeApiStub:
         assert principal is self.principal
         assert run_id == self.run.id
         return (self.lease,)
+
+    def get_checkpoint(
+        self, run_id: UUID, sequence: int, principal: object
+    ) -> RunCheckpoint:
+        assert principal is self.principal
+        assert run_id == self.run.id
+        assert sequence == 1
+        return self.checkpoint
+
+    def list_checkpoints(
+        self, run_id: UUID, principal: object
+    ) -> tuple[RunCheckpoint, ...]:
+        assert principal is self.principal
+        assert run_id == self.run.id
+        return (self.checkpoint,)
 
     def _record(self, name: str, values: dict[str, object]) -> None:
         assert values["principal"] is self.principal
@@ -361,3 +392,28 @@ def test_execution_lease_read_routes_delegate_tenant_bound_authority() -> None:
     assert paths["/api/v1/runtime/runs/{run_id}/leases"]["get"]["operationId"] == (
         "listExecutionLeaseHistory"
     )
+
+
+def test_checkpoint_read_routes_return_immutable_references_only() -> None:
+    """Checkpoint readers must expose typed references, never state bytes."""
+
+    client, runtime = _app()
+
+    single = client.get(
+        f"/api/v1/runtime/runs/{runtime.run.id}/checkpoints/1"
+    )
+    assert single.status_code == 200
+    assert single.json() == runtime.checkpoint.model_dump(mode="json")
+    assert "state_bytes" not in single.json()
+
+    collection = client.get(f"/api/v1/runtime/runs/{runtime.run.id}/checkpoints")
+    assert collection.status_code == 200
+    assert collection.json() == [single.json()]
+
+    paths = client.app.openapi()["paths"]
+    assert paths["/api/v1/runtime/runs/{run_id}/checkpoints/{sequence}"]["get"][
+        "operationId"
+    ] == "getRunCheckpoint"
+    assert paths["/api/v1/runtime/runs/{run_id}/checkpoints"]["get"][
+        "operationId"
+    ] == "listRunCheckpoints"

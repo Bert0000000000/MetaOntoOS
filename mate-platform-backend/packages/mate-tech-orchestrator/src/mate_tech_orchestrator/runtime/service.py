@@ -113,6 +113,34 @@ class RuntimeService:
                 self._assert_contract(principal)
         return self._repository.list_leases(run_id, self._principal)
 
+    def get_checkpoint(
+        self, run_id: UUID, sequence: int, principal: object
+    ) -> RunCheckpoint:
+        """Read one immutable checkpoint through the bound Runtime authority."""
+
+        if isinstance(principal, VerifiedRuntimePrincipal):
+            if principal is not self._principal:
+                raise RuntimeRepositoryAuthorityError(
+                    "RuntimeAuthority subject differs from its server-verified principal"
+                )
+        else:
+            self._assert_contract(principal)  # type: ignore[arg-type]
+        return self._repository.get_checkpoint(run_id, sequence, self._principal)
+
+    def list_checkpoints(
+        self, run_id: UUID, principal: object
+    ) -> tuple[RunCheckpoint, ...]:
+        """List immutable checkpoint references through the bound authority."""
+
+        if isinstance(principal, VerifiedRuntimePrincipal):
+            if principal is not self._principal:
+                raise RuntimeRepositoryAuthorityError(
+                    "RuntimeAuthority subject differs from its server-verified principal"
+                )
+        else:
+            self._assert_contract(principal)  # type: ignore[arg-type]
+        return self._repository.list_checkpoints(run_id, self._principal)
+
     def get_runtime_command(
         self,
         run_id: UUID,

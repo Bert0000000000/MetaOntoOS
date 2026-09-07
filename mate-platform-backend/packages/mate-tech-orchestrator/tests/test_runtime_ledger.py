@@ -805,6 +805,28 @@ def test_runtime_service_implements_authority_port_and_owned_persistence(
         replayed_checkpoint = service.put_checkpoint(
             checkpoint, lease=lease, idempotency_key=checkpoint_key
         )
+        second_checkpoint = RunCheckpoint(
+            id=uuid4(),
+            tenant_id=run.tenant_id,
+            run_id=run.id,
+            sequence=2,
+            state_ref="s3://runtime/checkpoint/2",
+            state_digest="b" * 64,
+            employee_version_digest=run.employee_version_digest,
+            authorization_digest=run.authorization_digest,
+            created_at=now,
+        )
+        persisted_second_checkpoint = service.put_checkpoint(
+            second_checkpoint,
+            lease=lease,
+            idempotency_key=f"checkpoint-{uuid4().hex}",
+        )
+        assert service.get_checkpoint(run.id, 1, principal) == checkpoint
+        assert service.get_checkpoint(run.id, 2, principal) == second_checkpoint
+        assert service.list_checkpoints(run.id, principal) == (
+            checkpoint,
+            second_checkpoint,
+        )
         contract = HostCapabilityContract(
             host="codex",
             host_version="2026.09",
@@ -831,6 +853,7 @@ def test_runtime_service_implements_authority_port_and_owned_persistence(
 
     assert persisted_checkpoint.id == checkpoint.id
     assert replayed_checkpoint == checkpoint
+    assert persisted_second_checkpoint == second_checkpoint
     assert persisted_contract == contract_digest
     assert replayed_contract == contract_digest
 

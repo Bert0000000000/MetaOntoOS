@@ -285,6 +285,20 @@ class DatabaseRuntimeService:
         with self.engine.begin() as connection:
             return RuntimeRepository(connection).list_leases(run_id, principal)
 
+    def get_checkpoint(
+        self, run_id: UUID, sequence: int, principal: VerifiedRuntimePrincipal
+    ) -> Any:
+        with self.engine.begin() as connection:
+            return RuntimeRepository(connection).get_checkpoint(
+                run_id, sequence, principal
+            )
+
+    def list_checkpoints(
+        self, run_id: UUID, principal: VerifiedRuntimePrincipal
+    ) -> tuple[Any, ...]:
+        with self.engine.begin() as connection:
+            return RuntimeRepository(connection).list_checkpoints(run_id, principal)
+
     def acquire_lease(
         self,
         run_id: UUID,
