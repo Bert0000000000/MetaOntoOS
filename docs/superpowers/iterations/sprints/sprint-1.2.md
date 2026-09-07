@@ -41,7 +41,7 @@
 ## Execution status
 
 - PRD/Technical-Design 已完成；`IMPLEMENTATION`、`TEST`、`LOCAL_DEPLOYMENT`、`VALIDATION` 和 `EVIDENCE_PACKAGE` 当前均为 `BLOCKED`。
-- `GOAL-SPRINT-1.2` 已被当前治理证据标记为 `INVALIDATED`：规范迁移注册表声明 14 个 revision，但源目录当前只有 `0001_platform_foundation.py`，因此此前的历史交付声明不能作为本 Sprint 的实现、部署或 Gate 证据。
+- `GOAL-SPRINT-1.2` 已被当前治理证据标记为 `INVALIDATED`：2026-09-04 的治理快照记录当时源目录仅有 `0001_platform_foundation.py`；当前仓库虽已补入 `0002`、`0003`、`0003a` 和 `0003b`，规范迁移注册表仍声明至 `0014`，且 `0004`–`0014` 源迁移及真实目标环境证据仍缺失。因此此前的历史交付声明不能作为本 Sprint 的实现、部署或 Gate 证据。
 - 本轮不得把历史 JSON、健康检查或本地演示恢复为交付证据；待迁移链源文件与真实目标环境证据补齐后，重新执行 RED→GREEN 验证并重建证据包。
 
 ## Historical validation record（2026-09-02，已失效）
