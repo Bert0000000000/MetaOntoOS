@@ -68,12 +68,13 @@ function New-UnifiedDeployCandidate {
     $approvals = foreach ($role in $Roles) {
         [ordered]@{ role = $role; approval_ref = "APPROVAL-$role" }
     }
+    $migrationRegistry = Get-Content -LiteralPath (Join-Path $releaseRoot "migration-chain.yaml") -Raw | ConvertFrom-Json
     return [ordered]@{
         candidate_id = "UNIFIED-DEPLOY-CANDIDATE-TEST"
         goal_id = "GOAL-UNIFIED-DEPLOY"
         candidate_commit = ("0" * 40)
         image_digests = [ordered]@{ platform = "sha256:$('0' * 64)" }
-        schema_head = "0014_deployment_operations_v1"
+        schema_head = $migrationRegistry.single_head
         interface_digests = [ordered]@{ "IF-REST-CORE" = ("0" * 64) }
         config_digests = [ordered]@{ platform = ("0" * 64) }
         compose_digest = ("0" * 64)
@@ -507,7 +508,7 @@ function New-UnifiedDeployCandidateProjectFixture {
         status = "FINAL"
         candidate_commit = $candidateCommit
         image_digests = [ordered]@{ platform = "sha256:$('b' * 64)" }
-        schema_head = "0014_deployment_operations_v1"
+        schema_head = (Get-Content -LiteralPath (Join-Path $root "acceptance/release/v1/migration-chain.yaml") -Raw | ConvertFrom-Json).single_head
         schema_digest = $schemaBinding.content_digest
         interface_digests = [ordered]@{ "acceptance/release/v1/interface-registry.yaml" = $interfaceBinding.content_digest }
         config_digests = [ordered]@{ "config/platform.json" = $configBinding.content_digest }
