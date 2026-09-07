@@ -64,19 +64,13 @@ function Test-RuntimeDdlProhibition {
     if (-not (Test-Path -LiteralPath $backendRoot -PathType Container)) {
         return $false
     }
-    foreach ($source in Get-ChildItem -LiteralPath $backendRoot -Recurse -File -Filter "*.py") {
-        if ($source.FullName -match '[\\/]alembic[\\/]' -or $source.FullName -match '[\\/]tests[\\/]') {
-            continue
-        }
-        $content = Get-Content -LiteralPath $source.FullName -Raw
-        if ($content -match '(?i)(?:metadata\s*\.\s*)?create_all\s*\(' -or
-            $content -match '(?is)\b(?:execute|exec_driver_sql)\s*\(\s*(?:text\s*\(\s*)?["'']\s*(?:create|alter|drop|truncate)\s+(?:table|schema|index|database|type)\b' -or
-            $content -match '(?is)\btext\s*\(\s*(?!["''])' -or
-            $content -match '(?is)\b(?:execute|exec_driver_sql)\s*\(\s*(?!["'']|text\s*\(\s*["''])') {
-            return $true
-        }
+    # Parse Python without importing it: ordinary DML and SQLAlchemy expressions
+    # are not DDL, and comments/dependency implementations are not invocations.
+    & python (Join-Path $PSScriptRoot "lib/runtime_ddl_scan.py") $backendRoot
+    if ($LASTEXITCODE -notin @(0, 1)) {
+        throw "MIGRATION_CHAIN_RUNTIME_DDL_SCAN_FAILED"
     }
-    return $false
+    return $LASTEXITCODE -eq 1
 }
 
 function Validate-MigrationChain {
