@@ -50,6 +50,8 @@ SeaweedFS upload/read-back/ETag and recovery, seal→binding→lifecycle event/s
 Run/Lease/host/dual-subject authorization, independent policy producer and
 Evidence/Approval issuance, CP database effect/Receipt, populated fact refusal,
 signed empty rollback, two-topology E2E and GA evidence remain unimplemented or
-`NOT_EXERCISED`. Independent review found no critical/correctness issue in the
-catalog boundary, but marked the slice Not accepted (`C=0/I=2/M=1`) until those
-fail-closed/provider boundaries are closed.
+`NOT_EXERCISED`. Independent review of `e96afaf` found no critical,
+implementation or documentation issue in the new fail-closed boundary
+(`C=0/I=0/M=0` for the commit); the overall slice remains Not accepted with
+one integration blocker until the deployment verifier and provider boundaries
+are closed.
