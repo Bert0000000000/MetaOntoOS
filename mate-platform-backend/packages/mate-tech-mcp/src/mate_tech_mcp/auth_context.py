@@ -16,7 +16,8 @@ from typing import Literal
 from uuid import UUID
 
 type ContextStage = Literal["human_login", "runtime_token"]
-type Audience = Literal["order-mcp"]
+type Audience = Literal["order-mcp", "codex", "claude-code", "deepseek-harness", "hermes"]
+_VALID_AUDIENCES = frozenset({"order-mcp", "codex", "claude-code", "deepseek-harness", "hermes"})
 
 _BOOTSTRAP_TOOLS = frozenset({"employee.bootstrap"})
 _RUNTIME_TOOLS = frozenset(
@@ -190,7 +191,7 @@ class BootstrapCallContext:
             "POLICY_WATERMARK_MISSING",
             "POLICY_WATERMARK_INVALID",
         )
-        if claims.audience != "order-mcp":
+        if claims.audience not in _VALID_AUDIENCES:
             raise ContextContractError("AUDIENCE_MISMATCH")
         return cls(
             tenant_id=tenant_id,
@@ -273,7 +274,7 @@ class RuntimeToolCallContext:
             raise ContextContractError("RUNTIME_EXPIRY_INVALID")
         if lease_expires_at.tzinfo is None or lease_expires_at.utcoffset() is None:
             raise ContextContractError("LEASE_EXPIRY_INVALID")
-        if claims.audience != "order-mcp":
+        if claims.audience not in _VALID_AUDIENCES:
             raise ContextContractError("AUDIENCE_MISMATCH")
         lease_epoch = claims.lease_epoch
         if type(lease_epoch) is not int or lease_epoch <= 0:

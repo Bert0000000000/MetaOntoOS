@@ -1,6 +1,13 @@
-import { type ReactElement, useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { M02ApiError, M02RuntimeClient, M02_RUNTIME_COLLECTIONS } from "./m02-runtime-client";
+import {
+  M02ApiError,
+  M02RuntimeClient,
+  M02_RUNTIME_COLLECTIONS,
+  type RuntimeAvailability,
+  type RuntimeCollection,
+  type RuntimeRecord,
+} from "./m02-runtime-client";
 import { createM02Headers, resolveM02Subjects, renderErrorFromResponse } from "./m02-status";
 import type { RenderingState } from "../foundation/rendering-state";
 
@@ -9,6 +16,13 @@ type M02WorkspaceDisplay = {
   statusText: string;
   module: string | null;
   scope: string | null;
+};
+
+type M02CollectionDisplay = {
+  collection: RuntimeCollection;
+  state: RenderingState;
+  statusText: string;
+  items: RuntimeRecord[];
 };
 
 type M02WorkspaceProps = {
@@ -41,6 +55,9 @@ export function M02Workspace({
     scope: null,
   });
   const [collectionSize, setCollectionSize] = useState(0);
+  const [collectionDisplay, setCollectionDisplay] = useState<M02CollectionDisplay | null>(null);
+  const [availability, setAvailability] = useState<RuntimeAvailability[]>([]);
+  const collectionAbortRef = useRef<AbortController | null>(null);
 
   const subjects = useMemo(() => resolveM02Subjects(), []);
   const client = useMemo(
@@ -60,6 +77,57 @@ export function M02Workspace({
     [onWorkspaceStateChange],
   );
 
+  const loadCollection = useCallback(
+    async (collection: RuntimeCollection) => {
+      if (!client) {
+        return;
+      }
+      collectionAbortRef.current?.abort();
+      const abortController = new AbortController();
+      collectionAbortRef.current = abortController;
+      setCollectionDisplay({
+        collection,
+        state: "LOADING",
+        statusText: `正在读取集合：${collection}`,
+        items: [],
+      });
+      setWorkspaceState("LOADING", `正在读取集合：${collection}`);
+      try {
+        const payload = await client.listCollection(collection, abortController.signal);
+        if (abortController.signal.aborted) {
+          return;
+        }
+        setCollectionSize(payload.count);
+        setCollectionDisplay({
+          collection,
+          state: "EMPTY",
+          statusText: `已读取集合：${collection}（${payload.count} 项）`,
+          items: payload.items,
+        });
+        setWorkspaceState("EMPTY", `已读取集合：${collection}（${payload.count} 项）`);
+      } catch (error) {
+        if (
+          abortController.signal.aborted ||
+          (error instanceof DOMException && error.name === "AbortError")
+        ) {
+          return;
+        }
+        const result =
+          error instanceof M02ApiError
+            ? renderErrorFromResponse(error.status)
+            : { state: "ERROR" as const, message: "服务不可用（网络异常）：请检查网络。" };
+        setCollectionDisplay({
+          collection,
+          state: result.state,
+          statusText: result.message,
+          items: [],
+        });
+        setWorkspaceState(result.state, result.message);
+      }
+    },
+    [client, setWorkspaceState],
+  );
+
   useEffect(() => {
     if (!client) {
       const message = "未配置 M02 联调身份上下文，请设置 VITE_M02_* 环境变量。";
@@ -77,6 +145,7 @@ export function M02Workspace({
         }
         const module = payload.module ?? "m02";
         const scope = payload.scope ?? "runtime";
+        setAvailability(payload.availability ?? []);
         const collectionPayload = await client.listCollection("businesssession", abortController.signal);
         if (abortController.signal.aborted) {
           return;
@@ -105,7 +174,10 @@ export function M02Workspace({
       }
     })();
 
-    return () => abortController.abort();
+    return () => {
+      abortController.abort();
+      collectionAbortRef.current?.abort();
+    };
   }, [client, setWorkspaceState]);
 
   const renderingLabel =
@@ -134,12 +206,53 @@ export function M02Workspace({
       <p>集合: businesssession</p>
       <p>支持集合：{M02_RUNTIME_COLLECTIONS.join("、")}</p>
       <p aria-label="集合规模">集合对象数：{collectionSize}</p>
+      {availability.length > 0 ? (
+        <section aria-label="能力可用性与恢复">
+          <h4>能力可用性与恢复</h4>
+          <ul>
+            {availability.map((entry) => (
+              <li key={entry.capability_id}>
+                {entry.capability_id}：{entry.status}；{entry.message}；下一步：{entry.next_step}
+                {entry.recovery_notification_ref
+                  ? `；恢复通知：${entry.recovery_notification_ref}`
+                  : ""}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {collectionDisplay ? (
+        <section aria-label={`集合详情：${collectionDisplay.collection}`}>
+          <p
+            role="status"
+            aria-label={`集合状态：${collectionDisplay.statusText}`}
+          >
+            {collectionDisplay.statusText}
+          </p>
+          {collectionDisplay.state === "EMPTY" ? (
+            <ul aria-label={`集合对象：${collectionDisplay.collection}`}>
+              {collectionDisplay.items.map((item, index) => (
+                <li key={item.id ?? `${collectionDisplay.collection}-${index}`}>
+                  {item.id ?? "未命名对象"}
+                  {item.status ? `（${item.status}）` : ""}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+      ) : null}
       <nav aria-label="任务与员工状态入口">
         <h4>任务与员工状态入口</h4>
         <ul>
           {RUNTIME_WORKBENCH_ENTRIES.map((entry) => (
             <li key={entry.collection}>
-              <a href={`${apiPath}/${entry.collection}`}>
+              <a
+                href={`${apiPath}/${entry.collection}`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  void loadCollection(entry.collection);
+                }}
+              >
                 {entry.label}（{entry.collection}）
               </a>
             </li>
@@ -151,7 +264,13 @@ export function M02Workspace({
         <ul>
           {RUNTIME_STATUS_ENTRIES.map((entry) => (
             <li key={entry.collection}>
-              <a href={`${apiPath}/${entry.collection}`}>
+              <a
+                href={`${apiPath}/${entry.collection}`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  void loadCollection(entry.collection);
+                }}
+              >
                 {entry.label}（{entry.collection}）
               </a>
             </li>

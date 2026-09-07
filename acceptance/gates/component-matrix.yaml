@@ -6,6 +6,34 @@
       "owner_story": "STORY-0.1-01",
       "gate_ids": ["GATE-0"],
       "required_evidence_classes": ["UNIT", "CONTRACT", "INTEGRATION", "E2E", "SECURITY", "AUDIT", "OBSERVABILITY", "RECOVERY", "ROLLBACK"]
+    },
+    {
+      "component_id": "HOST-CAPABILITY-CODEX",
+      "owner_story": "STORY-1.2-05",
+      "gate_ids": ["GATE-HOST-CODEX"],
+      "contract_ref": "acceptance/hosts/v1/codex.yaml",
+      "required_evidence_classes": ["UNIT", "CONTRACT", "INTEGRATION", "E2E", "SECURITY", "AUDIT", "OBSERVABILITY", "RECOVERY", "ROLLBACK"]
+    },
+    {
+      "component_id": "HOST-CAPABILITY-CLAUDE-CODE",
+      "owner_story": "STORY-1.2-05",
+      "gate_ids": ["GATE-HOST-CLAUDE-CODE"],
+      "contract_ref": "acceptance/hosts/v1/claude-code.yaml",
+      "required_evidence_classes": ["UNIT", "CONTRACT", "INTEGRATION", "E2E", "SECURITY", "AUDIT", "OBSERVABILITY", "RECOVERY", "ROLLBACK"]
+    },
+    {
+      "component_id": "HOST-CAPABILITY-DEEPSEEK-HARNESS",
+      "owner_story": "STORY-1.2-05",
+      "gate_ids": ["GATE-HOST-DEEPSEEK-HARNESS"],
+      "contract_ref": "acceptance/hosts/v1/deepseek-harness.yaml",
+      "required_evidence_classes": ["UNIT", "CONTRACT", "INTEGRATION", "E2E", "SECURITY", "AUDIT", "OBSERVABILITY", "RECOVERY", "ROLLBACK"]
+    },
+    {
+      "component_id": "HOST-CAPABILITY-HERMES",
+      "owner_story": "STORY-1.2-05",
+      "gate_ids": ["GATE-HOST-HERMES"],
+      "contract_ref": "acceptance/hosts/v1/hermes.yaml",
+      "required_evidence_classes": ["UNIT", "CONTRACT", "INTEGRATION", "E2E", "SECURITY", "AUDIT", "OBSERVABILITY", "RECOVERY", "ROLLBACK"]
     }
   ]
 }

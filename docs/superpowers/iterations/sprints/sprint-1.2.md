@@ -6,14 +6,15 @@
 
 - 已补齐 Runtime 关键失败关闭路径：Checkpoint 不可变与幂等回放、敏感 Token 拒绝、DLQ replay/ack 的 Lease 与幂等约束、Lease 过期恢复与 epoch 单调性。
 - M02 前端工作台已通过 typed client 读取 `businesssession` 集合快照，并展示 Task、EmployeeRun、BusinessSession、Lease、Checkpoint、DLQ 只读状态入口；缺少租户/双主体上下文时不发起请求。
-- Fresh tests：Runtime/Employee API 与 disposable Runtime package `120 passed, 103 skipped`；前端全量 `52 passed`；TypeScript typecheck、Vite production build、服务端 Ruff/compile 与 `git diff --check` 通过。
+- Fresh tests：Runtime/Employee API 与 disposable Runtime package `120 passed, 103 skipped`；MCP connector package `36 passed`；前端全量 `57 passed`；TypeScript typecheck、Vite production build、服务端 Ruff/compile 与 `git diff --check` 通过。
 - GitHub Actions 主分支 Run `34109404627` 已在干净环境通过 Python/Node 依赖安装、迁移、Runtime API、治理门禁、前端 test/typecheck/build 全量验证。
 - 迁移链源码校验已返回 `MIGRATION_CHAIN_VALID`；0005–0014 目前仅为注册链占位 revision，不作为 PI-2+ 功能完成或生产迁移证据。
 - 独立 disposable PostgreSQL（`metaplatform_runtime_task2_*`）已执行 Runtime/Employee/Artifact package live suite：`208 passed`；覆盖 0003/0003a/0003b 迁移、RLS/CAS/Lease、不可变 Artifact、动态 Assembly、维护清理和签名回滚拒绝/恢复路径。该数据库仅为测试证据，不是当前 Docker 服务的生产运行态。
 - 本地 Docker 增量部署已重建 `sprint11-api`，容器为 `healthy`，`GET http://127.0.0.1:8080/healthz` 返回 `200`。
 - 独立 `sprint12-runtime` disposable profile 已在 `127.0.0.1:18082`/`127.0.0.1:55433` 启动并通过 HTTP E2E：健康检查、未签名请求拒绝、签名 Runtime ledger 读路径、Projection 缺失时的 fail-closed `PROJECTION_NOT_FOUND` 均已验证；该 profile 的密码和 assertion key 只允许运行时注入。
+- MCP connector 已形成稳定的 `platform.bootstrap`、`platform.resume_task`、`platform.get_task_status` 与 `platform.get_artifact_link` facade；工具 schema 不暴露 tenant/主体/lease/token，缺失或不匹配上下文 fail-closed。四宿主声明与独立 Gate runner 已建立，但四个 host 当前均为 `NOT_EXERCISED`。
 - 全后端套件的 42 个失败属于当前主机外部前置：隔离 wheel 探针缺少用户级 `typing_extensions`，对象存储兼容性测试缺少 Helm/不可变 Helm 镜像；不改变本 Sprint 服务行为结果，已记录于当前治理证据。
-- 当前仍等待真实 Projection producer/Control Plane owner adapter、Keycloak/Runtime assertion 在正式目标环境的接入、NATS/跨进程 DLQ、完整业务 E2E、真实目标环境演示、外部签字、恢复/回退演练与 Gate 证据；本快照不宣称 Sprint Done、`DELIVERABLE` 或 GA。
+- 当前仍等待真实 Projection producer/Control Plane owner adapter、Keycloak/Runtime assertion 在正式目标环境的接入、NATS/跨进程 DLQ、完整业务 E2E、四宿主 live Gate、真实目标环境演示、外部签字、恢复/回退演练与 Gate 证据；本快照不宣称 Sprint Done、`DELIVERABLE` 或 GA。
 
 ## Outcome
 
@@ -139,5 +140,5 @@ real integrated target-environment demonstration
 
 - DRI/approval handoff: cross-functional-delivery-lead owns the sprint; approver roles remain product, architecture, security, data, operations, and release.
 - 历史阻断记录：`acceptance/release/v1/evidence/governance/2026-09-07-delivery-goal-migration-source-gap.json`；该记录的“源文件缺失”事实已由当前源码校验 supersede，但其审计结论（不把历史证据当作当前交付证据）仍然有效。
-- 当前未闭环项：Projection producer/Control Plane owner adapter、正式目标环境的 Keycloak/Runtime assertion、NATS/跨进程 DLQ、OpenFGA/OPA/RLS 全链路、恢复/回退演练和目标环境 Gate 证据；当前状态仅可用于交付前置准备，不能标记为 `DELIVERABLE`。
+- 当前未闭环项：Projection producer/Control Plane owner adapter、正式目标环境的 Keycloak/Runtime assertion、NATS/跨进程 DLQ、OpenFGA/OPA/RLS 全链路、四宿主 live Gate、恢复/回退演练和目标环境 Gate 证据；当前状态仅可用于交付前置准备，不能标记为 `DELIVERABLE`。
 - 下一步执行优先级：在真实目标环境重放 PI-1 Runtime migration 与状态恢复，生成绑定当前候选 Digest 的证据包，再进行 Sprint 验收。

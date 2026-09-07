@@ -71,4 +71,77 @@ describe("M02RuntimeClient", () => {
       errorCode: "POLICY_DENIED",
     } satisfies Partial<M02ApiError>);
   });
+
+  it("preserves the Runtime API code and message error shape", async () => {
+    const fetcher = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 503,
+      json: async () => ({ code: "RUNTIME_UNAVAILABLE", message: "projection producer unavailable" }),
+    } as Response);
+    const client = new M02RuntimeClient("/api/v1/m02", headers, fetcher);
+
+    await expect(client.getProjection()).rejects.toMatchObject({
+      name: "M02ApiError",
+      status: 503,
+      errorCode: "RUNTIME_UNAVAILABLE",
+      detail: "projection producer unavailable",
+    } satisfies Partial<M02ApiError>);
+  });
+
+  it("fails closed when a successful projection response is not a runtime projection", async () => {
+    const fetcher = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ message: "not a projection" }),
+    } as Response);
+    const client = new M02RuntimeClient("/api/v1/m02", headers, fetcher);
+
+    await expect(client.getProjection()).rejects.toMatchObject({
+      name: "M02ApiError",
+      status: 502,
+      errorCode: "INVALID_RUNTIME_RESPONSE",
+    } satisfies Partial<M02ApiError>);
+  });
+
+  it("fails closed when a collection response omits its typed items and count", async () => {
+    const fetcher = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ module: "m02", collection: "workitem" }),
+    } as Response);
+    const client = new M02RuntimeClient("/api/v1/m02", headers, fetcher);
+
+    await expect(client.listCollection("workitem")).rejects.toMatchObject({
+      name: "M02ApiError",
+      status: 502,
+      errorCode: "INVALID_RUNTIME_RESPONSE",
+    } satisfies Partial<M02ApiError>);
+  });
+
+  it("keeps recovery references from the authoritative availability projection", async () => {
+    const projection = {
+      module: "m02",
+      scope: "runtime",
+      availability: [
+        {
+          status: "WAITING_RECOVERY",
+          capability_id: "runtime.resume",
+          message: "Lease recovery is in progress",
+          next_step: "Retry after the recovery notification",
+          recovery_notification_ref: "notification:runtime-lease-1",
+          source_watermark: "runtime:42",
+        },
+      ],
+    };
+    const fetcher = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => projection,
+    } as Response);
+    const client = new M02RuntimeClient("/api/v1/m02", headers, fetcher);
+
+    await expect(client.getProjection()).resolves.toMatchObject({
+      availability: [{ recovery_notification_ref: "notification:runtime-lease-1" }],
+    });
+  });
 });

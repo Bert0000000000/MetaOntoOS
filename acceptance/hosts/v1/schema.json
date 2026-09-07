@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MetaPlatform HostCapabilityContract acceptance declaration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "host",
+    "host_version",
+    "connector_version",
+    "connector_digest",
+    "transport",
+    "configuration_surface",
+    "capabilities",
+    "scenarios",
+    "gate_id",
+    "status",
+    "known_limitations"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "host": { "enum": ["codex", "claude-code", "deepseek-harness", "hermes"] },
+    "host_version": { "type": ["string", "null"], "minLength": 1 },
+    "connector_version": { "type": ["string", "null"], "minLength": 1 },
+    "connector_digest": {
+      "type": ["string", "null"],
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "transport": { "const": "streamable-http" },
+    "configuration_surface": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "reference"],
+      "properties": {
+        "status": { "enum": ["EXERCISED", "NOT_EXERCISED"] },
+        "reference": { "type": ["string", "null"], "minLength": 1 }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "projection",
+        "catalog",
+        "bootstrap",
+        "resume",
+        "artifact_link",
+        "subagent",
+        "streaming",
+        "mcp_apps",
+        "availability_fallback"
+      ],
+      "properties": {
+        "projection": { "$ref": "#/$defs/capabilityStatus" },
+        "catalog": { "$ref": "#/$defs/capabilityStatus" },
+        "bootstrap": { "$ref": "#/$defs/capabilityStatus" },
+        "resume": { "$ref": "#/$defs/capabilityStatus" },
+        "artifact_link": { "$ref": "#/$defs/capabilityStatus" },
+        "subagent": { "$ref": "#/$defs/capabilityStatus" },
+        "streaming": { "$ref": "#/$defs/capabilityStatus" },
+        "mcp_apps": { "$ref": "#/$defs/capabilityStatus" },
+        "availability_fallback": { "$ref": "#/$defs/capabilityStatus" }
+      }
+    },
+    "scenarios": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bootstrap",
+        "catalog_visibility",
+        "task_resume",
+        "artifact_link_read",
+        "revoked_projection_rejection",
+        "availability_fallback"
+      ],
+      "properties": {
+        "bootstrap": { "$ref": "#/$defs/scenarioStatus" },
+        "catalog_visibility": { "$ref": "#/$defs/scenarioStatus" },
+        "task_resume": { "$ref": "#/$defs/scenarioStatus" },
+        "artifact_link_read": { "$ref": "#/$defs/scenarioStatus" },
+        "revoked_projection_rejection": { "$ref": "#/$defs/scenarioStatus" },
+        "availability_fallback": { "$ref": "#/$defs/scenarioStatus" }
+      }
+    },
+    "gate_id": { "type": "string", "pattern": "^GATE-HOST-[A-Z0-9-]+$" },
+    "status": { "enum": ["NOT_EXERCISED", "FAILED", "PASSED"] },
+    "known_limitations": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  },
+  "$defs": {
+    "capabilityStatus": { "enum": ["SUPPORTED", "NOT_SUPPORTED", "NOT_IN_RUNTIME", "NOT_EXERCISED"] },
+    "scenarioStatus": { "enum": ["NOT_EXERCISED", "FAILED", "PASSED"] }
+  }
+}

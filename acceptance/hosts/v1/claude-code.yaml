@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0",
+  "host": "claude-code",
+  "host_version": null,
+  "connector_version": null,
+  "connector_digest": null,
+  "transport": "streamable-http",
+  "configuration_surface": { "status": "NOT_EXERCISED", "reference": null },
+  "capabilities": {
+    "projection": "NOT_EXERCISED",
+    "catalog": "NOT_EXERCISED",
+    "bootstrap": "NOT_EXERCISED",
+    "resume": "NOT_EXERCISED",
+    "artifact_link": "NOT_EXERCISED",
+    "subagent": "NOT_EXERCISED",
+    "streaming": "NOT_EXERCISED",
+    "mcp_apps": "NOT_EXERCISED",
+    "availability_fallback": "NOT_EXERCISED"
+  },
+  "scenarios": {
+    "bootstrap": "NOT_EXERCISED",
+    "catalog_visibility": "NOT_EXERCISED",
+    "task_resume": "NOT_EXERCISED",
+    "artifact_link_read": "NOT_EXERCISED",
+    "revoked_projection_rejection": "NOT_EXERCISED",
+    "availability_fallback": "NOT_EXERCISED"
+  },
+  "gate_id": "GATE-HOST-CLAUDE-CODE",
+  "status": "NOT_EXERCISED",
+  "known_limitations": [
+    "The Claude Code documented noninteractive configuration surface has not been exercised in this environment.",
+    "No host or connector version/digest is admitted until a live job records it."
+  ]
+}
