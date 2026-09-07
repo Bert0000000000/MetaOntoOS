@@ -1,8 +1,8 @@
 """HTTP probe for the disposable Runtime profile.
 
-The probe distinguishes a working Runtime ledger path from the intentionally
-blocked projection producer.  A ``PROJECTION_NOT_FOUND`` response is reported
-as an expected fail-closed boundary, never as a successful projection.
+The probe distinguishes a working Runtime ledger path from the explicitly
+unconfigured Control Plane owner adapter.  A missing owner is reported as a
+fail-closed configuration boundary, never as a successful projection.
 """
 
 from __future__ import annotations
@@ -85,9 +85,9 @@ def main() -> int:
         projection = client.get(
             f"/api/v1/runtime/projections/{uuid4()}", headers=_signed_headers(key)
         )
-        assert projection.status_code == 404, projection.text
-        assert projection.json()["code"] == "PROJECTION_NOT_FOUND", projection.text
-        print("projection=EXPECTED_BLOCKED code=PROJECTION_NOT_FOUND producer_not_wired")
+        assert projection.status_code == 503, projection.text
+        assert projection.json()["code"] == "PROJECTION_AUTHORITY_UNAVAILABLE", projection.text
+        print("projection=EXPECTED_BLOCKED code=PROJECTION_AUTHORITY_UNAVAILABLE owner_adapter_not_configured")
     return 0
 
 

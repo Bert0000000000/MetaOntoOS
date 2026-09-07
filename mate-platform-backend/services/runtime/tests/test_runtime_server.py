@@ -12,7 +12,9 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from mate_tech_orchestrator.runtime.projections import ProjectionAuthorityUnavailable
 from runtime_server import (
+    DatabaseProjectionSource,
     RuntimeAssertionHeaders,
     create_runtime_app,
     parse_runtime_assertion,
@@ -95,3 +97,30 @@ def test_runtime_app_exposes_database_health_and_requires_runtime_assertion() ->
     response = client.get(f"/api/v1/runtime/projections/{uuid4()}")
     assert response.status_code == 401
     assert response.json()["code"] == "AUTH_CONTEXT_REQUIRED"
+
+
+def test_database_projection_source_requires_explicit_control_plane_owner_adapter() -> None:
+    class Connection:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+        def execute(self, *_args, **_kwargs):
+            raise AssertionError("Runtime must not query ledger without an owner adapter")
+
+        def exec_driver_sql(self, *_args, **_kwargs):
+            raise AssertionError("Runtime must not query ledger without an owner adapter")
+
+    class Engine:
+        def begin(self):
+            return Connection()
+
+    source = DatabaseProjectionSource(Engine())
+
+    with pytest.raises(
+        ProjectionAuthorityUnavailable,
+        match="Control Plane projection owner adapter is not configured",
+    ):
+        source.get_host_runtime_projection(uuid4(), object())

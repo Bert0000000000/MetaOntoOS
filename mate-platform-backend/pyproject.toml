@@ -38,6 +38,7 @@ packages = [
     "mate_platform",
     "mate_platform.authz",
     "mate_platform.employee_control",
+    "mate_platform.messaging",
     "mate_tech_mcp",
     "mate_tech_orchestrator",
     "mate_tech_orchestrator.api",

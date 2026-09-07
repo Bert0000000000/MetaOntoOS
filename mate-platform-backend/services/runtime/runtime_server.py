@@ -3,8 +3,10 @@
 This process is intentionally separate from the Sprint 1.1 M02 shim.  It has
 no in-memory fallback: the API is bound to PostgreSQL, and every request that
 crosses the Runtime boundary must carry a server-verifiable Runtime
-assertion.  The projection producer is still an explicit dependency; until it
-is wired, projection reads fail closed with ``PROJECTION_NOT_FOUND``.
+assertion.  Projection reads are composed by the Runtime source from current
+Runtime facts and an explicit Control Plane owner adapter.  The owner adapter
+is deliberately injected per request; Runtime never selects Control Plane
+tables through its own database session.
 """
 
 from __future__ import annotations
@@ -12,6 +14,7 @@ from __future__ import annotations
 import base64
 import binascii
 import os
+from collections.abc import Callable
 from typing import Any
 from uuid import UUID
 
@@ -29,7 +32,8 @@ from mate_tech_orchestrator.repositories.sql_store import (
     VerifiedRuntimePrincipal,
 )
 from mate_tech_orchestrator.runtime.projections import (
-    ProjectionNotFound,
+    ControlPlaneProjectionReader,
+    PostgresProjectionSource,
 )
 from mate_tech_orchestrator.runtime.repository import RuntimeRepository
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -127,34 +131,61 @@ def _read_headers(request: Request) -> RuntimeAssertionHeaders:
 
 
 class DatabaseProjectionSource:
-    """Explicit projection boundary for the disposable Runtime service.
+    """Bind the Runtime projection source to a Control Plane owner adapter.
 
-    The database schema is real, but no projection producer is inferred from
-    ledger rows.  Returning a fabricated projection would violate the Runtime
-    authority boundary, so all reads fail closed until the Control Plane
-    projection producer is delivered.
+    ``PostgresProjectionSource`` owns the Runtime-side SQL and watermark
+    fencing.  The Control Plane side is a separate, explicit dependency.  A
+    factory is used instead of retaining a SQL connection so each request has
+    an independent transaction and deployments can provide a distinct
+    owner-role connection pool.  Omitting the factory is a safe configuration
+    error: projection reads fail closed rather than fabricating a context or
+    catalog from ledger rows.
     """
 
-    def __init__(self, engine: Engine) -> None:
+    def __init__(
+        self,
+        engine: Engine,
+        control_plane_reader_factory: Callable[[], ControlPlaneProjectionReader]
+        | None = None,
+    ) -> None:
         self.engine = engine
+        self._control_plane_reader_factory = control_plane_reader_factory
+
+    def _source(self, connection: object) -> PostgresProjectionSource:
+        factory = self._control_plane_reader_factory
+        if factory is None:
+            from mate_tech_orchestrator.runtime.projections import (
+                ProjectionAuthorityUnavailable,
+            )
+
+            raise ProjectionAuthorityUnavailable(
+                "Control Plane projection owner adapter is not configured"
+            )
+        # The zero-argument factory is intentional: an implementation must
+        # obtain an owner-role connection/client itself and cannot accidentally
+        # read Control Plane tables through the Runtime transaction.
+        reader = factory()
+        return PostgresProjectionSource(connection, reader)
 
     def get_host_runtime_projection(
         self, host_session_id: UUID, principal: VerifiedRuntimePrincipal
     ) -> Any:
-        del host_session_id, principal
-        raise ProjectionNotFound("Runtime projection producer is not wired")
+        with self.engine.begin() as connection:
+            return self._source(connection).get_host_runtime_projection(
+                host_session_id, principal
+            )
 
     def get_run_availability(
         self, run_id: UUID, principal: VerifiedRuntimePrincipal
     ) -> tuple[Any, ...]:
-        del run_id, principal
-        raise ProjectionNotFound("Runtime availability producer is not wired")
+        with self.engine.begin() as connection:
+            return self._source(connection).get_run_availability(run_id, principal)
 
     def list_employee_projections(
         self, principal: VerifiedRuntimePrincipal
     ) -> tuple[Any, ...]:
-        del principal
-        return ()
+        with self.engine.begin() as connection:
+            return self._source(connection).list_employee_projections(principal)
 
 
 class DatabaseRuntimeService:
@@ -204,7 +235,11 @@ def _health(engine: Engine) -> dict[str, str]:
 
 
 def create_runtime_app(
-    *, engine: Engine, verification_key: bytes
+    *,
+    engine: Engine,
+    verification_key: bytes,
+    control_plane_reader_factory: Callable[[], ControlPlaneProjectionReader]
+    | None = None,
 ):
     if not hasattr(engine, "connect"):
         raise TypeError("engine must provide a SQLAlchemy-compatible connect()")
@@ -247,7 +282,9 @@ def create_runtime_app(
             ) from error
 
     app = create_app(
-        projection_source=DatabaseProjectionSource(engine),
+        projection_source=DatabaseProjectionSource(
+            engine, control_plane_reader_factory=control_plane_reader_factory
+        ),
         runtime_service=DatabaseRuntimeService(engine),
         employee_service=PostgresEmployeeService(engine),
         principal_provider=principal_provider,
