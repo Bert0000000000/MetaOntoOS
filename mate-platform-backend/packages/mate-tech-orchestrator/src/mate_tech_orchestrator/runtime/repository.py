@@ -790,7 +790,7 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
             sa.text(
                 "SELECT dependency.id, dependency.tenant_id, dependency.business_session_id, "
                 "dependency.work_item_id, dependency.depends_on_work_item_id, "
-                "prerequisite.state, (prerequisite.state = 'COMPLETED') AS satisfied, "
+      "prerequisite.state, (prerequisite.state = 'CLOSED') AS satisfied, "
                 "dependency.fact_digest "
                 "FROM work_item_dependencies AS dependency "
                 "JOIN work_items AS prerequisite "

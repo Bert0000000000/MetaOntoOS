@@ -28,7 +28,7 @@ The relation is constrained as follows:
 - `(tenant_id, work_item_id, depends_on_work_item_id)` is unique;
 - dependency insertion rejects a transitive cycle in the same transaction;
 - edges are append-only facts for a WorkItem version. This slice supports dependency creation and read only; replacing or removing a dependency set requires a separate versioned-relation ADR and is not accepted by the current UPDATE contract;
-- a dependency is satisfied only when the referenced WorkItem is `COMPLETED`; `OPEN`, `IN_PROGRESS`, `CANCELLED`, `FAILED`, `CLOSED` and `ARCHIVED` are not satisfied.
+- a dependency is satisfied only when the referenced WorkItem is `CLOSED` (the existing 0003 terminal success state); `OPEN`, `IN_PROGRESS`, `BLOCKED`, `CANCELLED` and `ARCHIVED` are not satisfied. This slice does not extend the existing WorkItem state enum.
 
 The Runtime must not reveal the existence of an inaccessible dependency. If any edge or referenced WorkItem fails the current tenant, human/employee, BusinessSession, authorization, policy, relationship or revocation fence, the whole WorkItem read fails closed.
 

@@ -186,9 +186,7 @@ class WorkItemDependency(ImmutableContract):
         "OPEN",
         "IN_PROGRESS",
         "BLOCKED",
-        "COMPLETED",
         "CANCELLED",
-        "FAILED",
         "CLOSED",
         "ARCHIVED",
     ]
