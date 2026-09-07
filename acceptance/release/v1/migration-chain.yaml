@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "single_head": "0016_control_plane_outbox_retry_v1",
+  "single_head": "0017_runtime_work_item_priority_dependency_v1",
   "migrations": [
     {
       "revision": "0001_platform_foundation",
@@ -435,6 +435,30 @@
       "rollback": "signed downgrade restores the pre-0016 trigger body and refuses silent event loss",
       "replay": "idempotent retry reuses the existing audit and outbox references before ON CONFLICT resolution",
       "compatibility": "trigger-only correction; Control Plane resource contracts and immutable event references remain unchanged",
+      "evidence_slots": [
+        "Cloud",
+        "Connected Private",
+        "Disconnected Cell"
+      ]
+    },
+    {
+      "revision": "0017_runtime_work_item_priority_dependency_v1",
+      "down_revision": "0016_control_plane_outbox_retry_v1",
+      "owner_story": "STORY-1.2-01",
+      "pi": "PI-1",
+      "introduced_pi": "PI-1",
+      "feature_activation_pi": "PI-1",
+      "owned_objects": [
+        "type:work_item_priority",
+        "column:work_items.priority",
+        "table:work_item_dependencies",
+        "index:work_item_dependencies_prerequisite_idx",
+        "function:runtime_validate_work_item_dependency",
+        "function:reject_work_item_dependency_mutation"
+      ],
+      "rollback": "signed Runtime quiescence is required; downgrade refuses while WorkItem or dependency facts exist and removes only 0017-owned objects",
+      "replay": "idempotent CREATE/ALTER guards and deterministic priority backfill; dependency rows start empty",
+      "compatibility": "additive priority enum and normalized same-tenant, same-BusinessSession prerequisite facts; 0003 remains WorkItem authority",
       "evidence_slots": [
         "Cloud",
         "Connected Private",

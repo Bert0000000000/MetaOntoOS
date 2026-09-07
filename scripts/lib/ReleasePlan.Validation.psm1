@@ -695,6 +695,7 @@ function Test-ReleasePlan {
         "0014_deployment_operations_v1"
     }
     $expectedMigrationCount = switch ($registeredHead) {
+        "0017_runtime_work_item_priority_dependency_v1" { 19; break }
         "0016_control_plane_outbox_retry_v1" { 18; break }
         "0015_control_plane_projection_owner_v1" { 17; break }
         default { 16 }
