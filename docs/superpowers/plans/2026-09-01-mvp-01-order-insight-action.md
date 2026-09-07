@@ -437,12 +437,38 @@ git commit -m "feat(order): bind approval to immutable action plan"
 
 ### Task 6: 暴露稳定的数字员工 MCP 元工具和订单工具
 
-**Files:**
+#### Current bounded slice: 6A source-only request-context contract
+
+Task 6A only establishes the typed boundary consumed by a future verified
+authentication adapter. It provides `VerifiedClaims`, `RequestContext`,
+`BootstrapCallContext`, `RuntimeToolCallContext`, tool-stage dispatch, and
+fail-closed request-argument binding. Runtime authority is represented by
+`authorization_digest`, `assignment_digest`, the three watermarks, Run/WorkItem
+and Lease IDs/epoch, and `lease_expires_at`; ordinary policy/assignment version
+strings are not used as authority. Direct factory construction is a typed
+verifier boundary and does not claim that JWTs have been parsed or verified.
+
+The 6A evidence is limited to focused source tests, Ruff, and strict Mypy.
+JWT/provider verification, Runtime Token exchange/grants, ContextVar or ASGI
+middleware, streamable HTTP/stdio transport, MCP server/tools/resources,
+OpenAPI routes, RLS, live provider checks, and real MCP/E2E remain
+`NOT_EXERCISED`; Task 6 and MVP1 remain incomplete and blocked.
+
+6A files: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/` and
+`mate-platform-backend/packages/mate-tech-mcp/tests/test_auth_context_contract.py`,
+with the root backend package registration in `mate-platform-backend/pyproject.toml`.
+
+**Files (6A only):**
+- Create: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/__init__.py`
+- Create: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/auth_context.py`
+- Test: `mate-platform-backend/packages/mate-tech-mcp/tests/test_auth_context_contract.py`
+- Modify: `mate-platform-backend/pyproject.toml`
+
+**Deferred files (full Task 6; NOT_EXERCISED):**
 - Create: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/tools/employee_runtime.py`
 - Create: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/tools/order_insight.py`
 - Create: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/resources/artifact.py`
 - Create: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/api/artifact_routes.py`
-- Create: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/auth_context.py`
 - Create: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/main.py`
 - Create: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/server.py`
 - Create: `mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/api/origin_routes.py`
@@ -457,11 +483,26 @@ git commit -m "feat(order): bind approval to immutable action plan"
 - Test: `mate-platform-backend/packages/mate-tech-mcp/tests/test_resource_auth_context.py`
 - Test: `mate-platform-backend/contracts/tests/test_order_runtime_contract.py`
 
-**Interfaces:**
+**Interfaces (6A only):**
+- Produces typed `BootstrapCallContext`, `RuntimeToolCallContext`, tool-stage
+  dispatch, and fail-closed argument binding for future adapters.
+
+**Deferred interfaces (full Task 6; NOT_EXERCISED):**
 - Consumes: runtime, authorization and order APIs from Tasks 3-5 plus verified JWT claims.
 - Produces: `BootstrapCallContext`, `RuntimeToolCallContext`, `MCPServer.call_tool(name, arguments, context: BootstrapCallContext | RuntimeToolCallContext)` and MCP tools `employee.bootstrap`, `employee.resume`, `order.inspect`, `order.propose_follow_up`, `order.confirm_action`; each returns `structuredContent` and an Artifact resource link.
 
-- [ ] **Step 1: Write a confused-deputy test**
+- [x] **Step 1 (6A): Write and run source-only confused-deputy/context tests**
+
+Run: `mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/packages/mate-tech-mcp/tests/test_auth_context_contract.py -q`
+
+Result: `24 passed`; tests cover stage separation, identity binding, host/audience,
+Run/WorkItem/Lease fencing, digest/expiry validation, malformed claim types
+including non-integer lease epochs, and forbidden caller input.
+
+The live MCP examples below are deferred until verified JWT/provider and transport
+adapters exist.
+
+- [ ] **Deferred Step 1 (full Task 6): Write a live MCP confused-deputy test**
 
 ```python
 async def test_request_body_cannot_replace_employee_claim(mcp_client):
@@ -506,15 +547,16 @@ async def test_two_tenants_never_share_streamable_context(streamable_client):
     assert right.structuredContent["tenant_id"] == "tenant-b"
 ```
 
-- [ ] **Step 2: Run MCP and contract tests and verify the tools are absent**
+- [x] **Step 2 (6A): Run source-only contract tests and verify static boundaries**
 
-Run: `mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/packages/mate-platform/tests/test_runtime_request_context.py mate-platform-backend/packages/mate-tech-mcp/tests/test_employee_runtime_tools.py mate-platform-backend/packages/mate-tech-mcp/tests/test_streamable_auth_context.py mate-platform-backend/packages/mate-tech-mcp/tests/test_resource_auth_context.py mate-platform-backend/contracts/tests/test_order_runtime_contract.py -q`
+Run: `mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/packages/mate-tech-mcp/tests/test_auth_context_contract.py -q`
 
-Expected: FAIL with missing tool/contract.
+Expected/actual: focused 6A tests pass; live MCP/tool/transport contracts remain
+`NOT_EXERCISED` and are not represented as passing.
 
-- [ ] **Step 3: Implement thin tools without duplicating business rules**
+- [ ] **Deferred Step 3 (full Task 6): Implement thin tools without duplicating business rules**
 
-Extend `VerifiedClaims` and `RequestContext` so verified human-login claims and the runtime claims `human_subject`, `employee_principal`, `authorizing_principal`, `business_session_id`, `work_item_id`, `run_id`, `lease_id`, `lease_epoch`, `policy_version`, `assignment_version` and `revocation_watermark` are retained without inventing missing values. `AuthMiddleware` validates the presented token and stores the typed result only in `request.state.ctx`; handlers do not depend on a second, nonexistent raw-claims state object. `BootstrapCallContext.from_request_context(...)` accepts only the verified human-login stage and cannot carry Run/Lease authority; `RuntimeToolCallContext.from_request_context(...)` requires every runtime claim for protected tools. Neither can be constructed from request arguments. `employee.bootstrap` validates requested employee/objective and Connector host proof server-side, creates BusinessSession/WorkItem/Run/Lease, and returns only a non-sensitive `bootstrap_id` plus projection Digests in model-visible output. The one-use exchange grant stays server-side, has `jti`/short TTL, and is bound to tenant/human/employee/Run/Lease/host/audience. The Connector exchanges it over a model-invisible control channel while presenting the original human session, PKCE and DPoP or mTLS; only the resulting Runtime Token can call `employee.resume` and order tools. Tests scan tool output/logs for grant/token leakage and cover replay, expiry, wrong host and wrong audience.
+Extend `VerifiedClaims` and `RequestContext` so verified human-login claims and the runtime claims `human_subject`, `employee_principal`, `authorizing_principal`, `business_session_id`, `work_item_id`, `run_id`, `lease_id`, `lease_epoch`, `authorization_digest`, `assignment_digest`, `revocation_watermark` and `lease_expires_at` are retained without inventing missing values. `AuthMiddleware` validates the presented token and stores the typed result only in `request.state.ctx`; handlers do not depend on a second, nonexistent raw-claims state object. `BootstrapCallContext.from_request_context(...)` accepts only the verified human-login stage and cannot carry Run/Lease authority; `RuntimeToolCallContext.from_request_context(...)` requires every runtime claim for protected tools. Neither can be constructed from request arguments. `employee.bootstrap` validates requested employee/objective and Connector host proof server-side, creates BusinessSession/WorkItem/Run/Lease, and returns only a non-sensitive `bootstrap_id` plus projection Digests in model-visible output. The one-use exchange grant stays server-side, has `jti`/short TTL, and is bound to tenant/human/employee/Run/Lease/host/audience. The Connector exchanges it over a model-invisible control channel while presenting the original human session, PKCE and DPoP or mTLS; only the resulting Runtime Token can call `employee.resume` and order tools. Tests scan tool output/logs for grant/token leakage and cover replay, expiry, wrong host and wrong audience.
 
 Register both tool builders and the Artifact resource in `main.py`. Change REST origin routes and streamable HTTP transport to pass the verified request context into `MCPServer.call_tool` and `read_resource`; dispatch validates that `employee.bootstrap` received `BootstrapCallContext` and every other employee/order tool or Artifact Resource received `RuntimeToolCallContext`. Remove fixed/default tenant and client-declared `__caller__` as authorization facts. Wrap the mounted Streamable HTTP ASGI application with an authentication-context middleware that derives the appropriate context from `scope["state"]["ctx"]`, sets a request-scoped `ContextVar`, and always resets its token in `finally`; the FastMCP tool/resource adapters must resolve that mandatory context for every call without changing the SDK's `(name, arguments)` override signature. Dynamic registry, federation and Artifact resource reads use the same tenant-bound runtime context. Tests run concurrent requests for two tenants, force one handler exception, then call without credentials and prove there is no ContextVar leakage; missing scope state returns `AUTH_CONTEXT_REQUIRED`. Stdio has no human request identity, so protected employee tools are disabled there unless the transport is configured with an explicit service-principal credential; it must never fall back to a default tenant. Parse tenant, human/employee/authorizer, Run and policy only from the correct verified context, then forward commands to the orchestrator API. Return JSON `structuredContent`, a short Markdown summary and `artifact://{tenant}/{object_type}/{digest}` resource link; the HTTPS route reauthorizes the caller and emits a short-lived audience-limited signed object URL. Use one stable MCP server configuration for the first supported host rather than installing one plugin per employee.
 
@@ -523,13 +565,13 @@ context = context_for_tool(name, request.state.ctx)
 result = await request.app.state.mcp_server.call_tool(name, body.arguments, context=context)
 ```
 
-- [ ] **Step 4: Run MCP, OpenAPI and gateway compatibility tests**
+- [ ] **Deferred Step 4 (full Task 6): Run MCP, OpenAPI and gateway compatibility tests**
 
 Run: `mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/packages/mate-platform/tests/test_runtime_request_context.py mate-platform-backend/packages/mate-tech-mcp/tests/test_employee_runtime_tools.py mate-platform-backend/packages/mate-tech-mcp/tests/test_streamable_auth_context.py mate-platform-backend/packages/mate-tech-mcp/tests/test_resource_auth_context.py mate-platform-backend/contracts/tests/test_order_runtime_contract.py mate-platform-backend/contracts/tests/test_openapi_ci.py -q`
 
 Expected: PASS; an unauthorized employee and stale Lease both fail before the order mutation.
 
-- [ ] **Step 5: Commit the first host-facing surface**
+- [ ] **Deferred Step 5 (full Task 6): Commit the first host-facing surface**
 
 ```bash
 git add mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/tools/employee_runtime.py mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/tools/order_insight.py mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/resources/artifact.py mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/api/artifact_routes.py mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/auth_context.py mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/main.py mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/server.py mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/api/origin_routes.py mate-platform-backend/packages/mate-tech-mcp/src/mate_tech_mcp/protocol/streamable.py mate-platform-backend/packages/mate-platform/src/mate_platform/auth/verifier.py mate-platform-backend/packages/mate-platform/src/mate_platform/auth/middleware.py mate-platform-backend/packages/mate-platform/src/mate_platform/tenancy/context.py mate-platform-backend/contracts/openapi/services/orchestrator.yaml mate-platform-backend/packages/mate-platform/tests/test_runtime_request_context.py mate-platform-backend/packages/mate-tech-mcp/tests/test_employee_runtime_tools.py mate-platform-backend/packages/mate-tech-mcp/tests/test_streamable_auth_context.py mate-platform-backend/packages/mate-tech-mcp/tests/test_resource_auth_context.py mate-platform-backend/contracts/tests/test_order_runtime_contract.py
