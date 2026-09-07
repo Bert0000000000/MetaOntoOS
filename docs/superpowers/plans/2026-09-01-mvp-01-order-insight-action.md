@@ -345,21 +345,40 @@ git commit -m "feat(authz): enforce dual-principal order policy"
 
 ### Task 5: 把订单证据、计划、审批和回执拆成不可变对象链
 
-**Files:**
+#### Current bounded slice (5A)
+
+The current increment implements only the pure, fail-closed composition boundary
+for `OrderSnapshot`/`OrderEvidence` → `ReportArtifact` → `ActionPlan` →
+`ApprovalRecord`, plus verification that a Runtime-owned `ExecutionReceipt`
+references the exact approved plan and approval.  The values are immutable and
+digest-bound; a caller cannot replace the report-bound snapshot digest or
+approval evidence links.  No PostgreSQL source adapter, business API adapter,
+Artifact/Approval persistence, provider execution, `execute_once`, RLS, or live
+order E2E is implemented by this slice.  Those surfaces remain
+`NOT_EXERCISED`; Task 5, MVP1, and Sprint completion are not claimed.
+
+**Files (5A only):**
 - Create: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/order_review/artifacts.py`
 - Create: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/order_review/source.py`
-- Create: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/order_review/source_config.py`
-- Create: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/api/schemas.py`
-- Create: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/repositories/order_review.py`
-- Modify: `mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/api/order_review.py`
 - Test: `mate-platform-backend/packages/mate-tech-orchestrator/tests/test_order_review_artifact_chain.py`
-- Test: `mate-platform-backend/packages/mate-tech-orchestrator/tests/test_order_source_adapter.py`
 
-**Interfaces:**
-- Consumes: Task 1 Artifact contracts and Task 3 runtime service.
-- Produces: `OrderSource.load_order(tenant_id, order_id) -> OrderSnapshot`; `build_order_report(snapshot, evidence, run_context) -> ReportArtifact`; `propose_follow_up(report_digest, order_version) -> ActionPlan`; `approve_action(plan_digest, evidence_digest, approver) -> ApprovalRecord`; `execute_approved_action(...) -> ExecutionReceipt`.
+Deferred provider/persistence files (not implemented by 5A):
+`order_review/source_config.py`, `api/schemas.py`,
+`repositories/order_review.py`, `api/order_review.py`, and
+`tests/test_order_source_adapter.py`.
 
-- [ ] **Step 1: Write a TOCTOU regression test**
+**Interfaces (5A):**
+- Consumes: typed `OrderSnapshot`/`OrderEvidence`, Task 1 immutable Artifact
+  contracts and Task 3 Runtime-owned receipt references.
+- Produces: pure `build_report(...) -> ReportArtifact`,
+  `propose_follow_up(...) -> ActionPlan`, `approve_action(...) -> ApprovalRecord`,
+  `assert_approval_matches(...)` and `assert_receipt_matches(...)` boundaries.
+
+Deferred provider interfaces: `OrderSource.load_order(...)`,
+`execute_approved_action(...) -> ExecutionReceipt`, API schemas and repository
+persistence.  These remain `NOT_EXERCISED`.
+
+- [x] **Step 1: Write 5A immutable-chain and TOCTOU regression tests**
 
 ```python
 def test_approval_cannot_execute_modified_plan(order_service):
@@ -378,13 +397,17 @@ async def test_single_use_approval_has_one_concurrent_winner(order_service):
     assert sum(isinstance(x, ApprovalAlreadyConsumed) for x in results) == 1
 ```
 
-- [ ] **Step 2: Run the focused test and confirm execution still accepts mutable proposal state**
+- [x] **Step 2: Run the focused 5A tests**
 
 Run: `mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/packages/mate-tech-orchestrator/tests/test_order_review_artifact_chain.py -q`
 
-Expected: FAIL before the immutable chain is implemented.
+Result: `11 passed`.  This result covers only the pure 5A boundary; provider,
+persistence and live execution remain `NOT_EXERCISED`.
 
-- [ ] **Step 3: Implement the canonical evidence and Artifact chain**
+- [ ] **Step 3: Implement the deferred provider-backed canonical evidence and Artifact chain**
+
+Deferred until the order source owner, persistence owner and Runtime execution
+boundary are available.  Do not infer completion from 5A.
 
 Implement a configured `PostgresOrderSource`/business API adapter that reads the real acceptance datasource and returns source watermark plus row version; the test-only order creation endpoint is not an acceptance source. Map `OrderEvidenceSnapshot` source anchors into `ReportArtifact.evidence_refs`; generate the initial `follow_up_payment` from an explicit versioned rule `overdue-payment-v1`, not from the UI. Bind approval to plan/evidence/policy Digests. ApprovalRecord is never updated. Execute only through Task 3 `execute_once`; in that transaction lock `approval_usage_state`, validate its count against the immutable ApprovalRecord `allowed_uses`, append one unique `approval_consumption`, increment usage and persist a receipt containing order before/after versions and follow-up case ID.
 
@@ -398,13 +421,14 @@ await tx.approval_usage.increment(approval.digest)
 await tx.receipts.insert(receipt)
 ```
 
-- [ ] **Step 4: Run API, repository and artifact tests**
+- [ ] **Step 4 (Deferred): Run API, repository and artifact provider tests**
 
 Run: `pwsh -File scripts/test-mvp-postgres.ps1 -Suite order`
 
-Expected: PASS with zero skipped required-live tests; historical EvidenceBundle reads still work, modified plans fail, and cleanup occurs in `finally`.
+Deferred: requires the configured source/persistence/API owner and a live
+acceptance datasource.  `NOT_EXERCISED` in 5A.
 
-- [ ] **Step 5: Commit the immutable order chain**
+- [ ] **Step 5 (Deferred): Commit the provider-backed immutable order chain**
 
 ```bash
 git add mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/order_review/artifacts.py mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/order_review/source.py mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/order_review/source_config.py mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/api/schemas.py mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/repositories/order_review.py mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/api/order_review.py mate-platform-backend/packages/mate-tech-orchestrator/tests/test_order_review_artifact_chain.py mate-platform-backend/packages/mate-tech-orchestrator/tests/test_order_source_adapter.py

@@ -36,6 +36,7 @@ packages = [
     "mate_platform.employee_control",
     "mate_tech_orchestrator",
     "mate_tech_orchestrator.employees",
+    "mate_tech_orchestrator.order_review",
     "mate_tech_orchestrator.repositories",
     "mate_tech_orchestrator.runtime",
     "mate_control_plane",
