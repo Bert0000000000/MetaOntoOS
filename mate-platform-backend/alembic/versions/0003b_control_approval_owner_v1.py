@@ -595,8 +595,16 @@ def _create_guards_and_functions() -> None:
                   OR pg_has_role(session_user, 'metaplatform_artifact_policy_reader', 'member')) OR selector='' OR purpose='' THEN
             RAISE EXCEPTION 'authenticated binding selector required';
           END IF;
-          SELECT to_jsonb(b) INTO result FROM public.artifact_content_bindings b
-           WHERE b.artifact_digest=selector AND b.slot=purpose;
+          SELECT to_jsonb(b) INTO result
+            FROM public.artifact_content_bindings b
+            JOIN public.artifact_content_lifecycle_state s
+              ON s.tenant_id = b.tenant_id
+             AND s.binding_digest = b.artifact_digest
+           WHERE b.tenant_id = current_setting('metaplatform.tenant_id', true)::uuid
+             AND b.artifact_digest = selector
+             AND b.slot = purpose
+             AND s.read_state IN ('SEALED', 'RETAINED')
+             AND s.retention_until > timezone('utc', now());
           IF result IS NULL THEN RAISE EXCEPTION 'ARTIFACT_NOT_AVAILABLE'; END IF;
           RETURN result;
         END $$;
@@ -864,6 +872,7 @@ def _install_triggers_and_acl() -> None:
         REVOKE ALL ON TABLE public.artifact_content_bindings, public.artifact_content_lifecycle_events, public.artifact_content_lifecycle_state, public.artifact_content_storage_jobs, public.policy_test_attestation_links, public.maintenance_rollback_attestations FROM PUBLIC, {APP_ROLE}, metaplatform_policy_attestor, {DEPLOYMENT_EXECUTOR};
         GRANT SELECT, INSERT ON TABLE public.artifact_content_bindings TO {CONTENT_OWNER};
         GRANT SELECT, INSERT, UPDATE ON TABLE public.artifact_content_lifecycle_state, public.artifact_content_storage_jobs TO {CONTENT_OWNER};
+        GRANT SELECT ON TABLE public.artifact_content_lifecycle_events, public.artifact_content_lifecycle_state TO {CONTENT_OWNER};
         GRANT SELECT ON TABLE public.artifact_content_bindings, public.artifact_content_lifecycle_events, public.artifact_content_lifecycle_state TO {POLICY_READER};
         GRANT SELECT, INSERT ON TABLE public.policy_evaluation_evidence, public.approval_requests, public.approval_votes, public.approval_revocations, public.policy_test_attestation_links TO {APPROVAL_OWNER};
         REVOKE ALL ON FUNCTION public.runtime_stage_policy_content(jsonb), public.runtime_seal_policy_content(uuid,jsonb), public.runtime_transition_artifact_content(text,bigint,text,jsonb,text), public.runtime_get_artifact_content_binding(text,text), public.runtime_request_artifact_storage_job(text,text,text), public.runtime_claim_artifact_storage_job(uuid,bigint), public.runtime_complete_artifact_storage_job(uuid,bigint,jsonb), public.runtime_issue_policy_evidence(jsonb), public.runtime_link_policy_test_attestation(text,text), public.runtime_lock_policy_artifact_context(jsonb), public.runtime_lock_artifact_content_context(jsonb), public.runtime_current_maintenance_acl_digest(), public.runtime_record_maintenance_rollback_attestation(jsonb,text,text,text,text,text,timestamptz) FROM PUBLIC;

@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import os
 import re
+import uuid
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -185,6 +187,135 @@ def test_real_baseline_and_constrained_login(database: Engine, app: Engine) -> N
 def test_migration_records_expected_head(database: Engine) -> None:
     with database.connect() as con:
         assert con.exec_driver_sql("SELECT version_num FROM alembic_version").scalars().all() == [TARGET]
+
+
+def _seed_reader_binding(database: Engine) -> tuple[str, str, str]:
+    """Create two valid owner facts for reader positive/isolation checks."""
+    tenant_a = uuid.UUID("00000000-0000-0000-0000-0000000000a1")
+    tenant_b = uuid.UUID("00000000-0000-0000-0000-0000000000b1")
+    now = datetime.now(UTC)
+    with database.begin() as con:
+        for tenant, code in ((tenant_a, "reader-a"), (tenant_b, "reader-b")):
+            con.execute(sa.text("INSERT INTO platform_tenants (tenant_id, tenant_code, tenant_name) VALUES (:tenant, :code, :name)"), {"tenant": tenant, "code": code, "name": code})
+            for kind, locator in (("human", f"{code}-human"), ("employee", f"{code}-employee")):
+                con.execute(sa.text("INSERT INTO platform_subjects (subject_id, tenant_id, subject_type, subject_locator) VALUES (:id, :tenant, :kind, :locator)"), {"id": uuid.uuid5(tenant, locator), "tenant": tenant, "kind": kind, "locator": locator})
+        for tenant in (tenant_a, tenant_b):
+            human = uuid.uuid5(tenant, f"reader-{'a' if tenant == tenant_a else 'b'}-human")
+            employee = uuid.uuid5(tenant, f"reader-{'a' if tenant == tenant_a else 'b'}-employee")
+            run_id = uuid.uuid5(tenant, "run")
+            digest = ("a" if tenant == tenant_a else "b") * 64
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
+            con.exec_driver_sql(f"SET LOCAL metaplatform.tenant_id = '{tenant}'")
+            con.exec_driver_sql(f"SET LOCAL app.principal_id = '{human}'")
+            con.exec_driver_sql(f"SET LOCAL app.correlation_id = '{uuid.uuid5(tenant, 'correlation')}'")
+            for policy_key in ("runtime.authorization", "runtime.relationship", "runtime.revocation"):
+                con.execute(sa.text("INSERT INTO policy_watermarks (tenant_id, policy_key, watermark_value) VALUES (:tenant, :key, 1)"), {"tenant": tenant, "key": policy_key})
+            # The upstream runtime graph has its own provider contract.  This
+            # reader test seeds only the parent identity needed by the FK; do
+            # not weaken the content-owner tables or their reader execution.
+            con.exec_driver_sql("SET LOCAL session_replication_role = replica")
+            con.execute(sa.text("""
+                INSERT INTO employee_runs
+                  (tenant_id, id, natural_key, idempotency_operation, idempotency_key, fact_digest,
+                   created_by, updated_by, run_key, human_subject_id, employee_subject_id,
+                   business_session_id, work_item_id, employee_instance_id, employee_version_id,
+                   employee_version_digest, assignment_id, assignment_digest, ontology_digest,
+                   model_policy_digest, knowledge_policy_digest, memory_policy_digest,
+                   capability_catalog_digest, authorization_digest, configuration_digest,
+                   policy_watermark, relationship_watermark, revocation_watermark, state,
+                   scopes, budget, deadline)
+                VALUES (:tenant, :run_id, 'reader-run', 'TEST', 'reader-run', :digest,
+                        :human, :human, 'reader-run', :human, :employee,
+                        :session_id, :work_item_id, :instance_id, :version_id,
+                        :digest, :assignment_id, :digest, :digest, :digest, :digest,
+                        :digest, :digest, :digest, :digest,
+                        'p', 'r', 'v', 'RUNNING', '["read"]'::jsonb, 1, :deadline)
+            """), {"tenant": tenant, "run_id": run_id, "digest": digest, "human": human, "employee": employee, "session_id": uuid.uuid5(tenant, "session"), "work_item_id": uuid.uuid5(tenant, "work-item"), "instance_id": uuid.uuid5(tenant, "instance"), "version_id": uuid.uuid5(tenant, "version"), "assignment_id": uuid.uuid5(tenant, "assignment"), "deadline": now + timedelta(minutes=5)})
+            artifact_id = uuid.uuid5(tenant, "artifact")
+            con.execute(sa.text("""
+                INSERT INTO artifacts
+                  (tenant_id, id, natural_key, idempotency_operation, idempotency_key, fact_digest,
+                   created_by, updated_by, run_id, business_session_id, work_item_id,
+                   artifact_type, digest, employee_version_digest, ontology_digest, payload)
+                VALUES (:tenant, :id, 'reader-artifact', 'TEST', 'reader-artifact', :digest,
+                        :human, :human, :run_id, :session_id, :work_item_id,
+                        'POLICY_DOCUMENT', :digest, :digest, :digest, '{}'::jsonb)
+            """), {"tenant": tenant, "id": artifact_id, "digest": digest, "human": human, "run_id": run_id, "session_id": uuid.uuid5(tenant, "session"), "work_item_id": uuid.uuid5(tenant, "work-item")})
+            con.exec_driver_sql("SET LOCAL session_replication_role = origin")
+            binding_digest = digest
+            con.execute(sa.text("""
+                INSERT INTO artifact_content_bindings
+                  (tenant_id, artifact_id, artifact_digest, slot, content_bytes_digest, content_schema_digest,
+                   content_length, content_media_type, content_schema_version, content_kind, blob_locator,
+                   storage_generation, storage_etag, retention_until, legal_hold, human_subject_id,
+                   employee_subject_id, run_id, lease_id, lease_epoch, host_session_id,
+                   authenticated_context_digest, policy_digest, command_digest, idempotency_key)
+                VALUES (:tenant, :artifact_id, :digest, 'PRIMARY', :digest, :digest, 7,
+                        'application/json', '1', 'policy', :locator, 'g1', 'e1', :retention, false,
+                        :human, :employee, :run_id, :lease_id, 0, :host_session,
+                        :digest, :digest, :digest, :idempotency)
+            """), {"tenant": tenant, "artifact_id": artifact_id, "digest": digest, "locator": f"reader/{tenant}/one", "retention": now + timedelta(minutes=5), "human": human, "employee": employee, "run_id": run_id, "lease_id": uuid.uuid5(tenant, "lease"), "host_session": uuid.uuid5(tenant, "host"), "idempotency": f"binding-{tenant}"})
+            event_digest = ("c" if tenant == tenant_a else "d") * 64
+            con.execute(sa.text("""
+                INSERT INTO artifact_content_lifecycle_events
+                  (tenant_id, binding_digest, version, previous_version, event_type, retention_until,
+                   legal_hold, read_state, human_subject_id, employee_subject_id, run_id, lease_id,
+                   lease_epoch, authenticated_context_digest, policy_digest, command_digest,
+                   idempotency_key, digest)
+                VALUES (:tenant, :digest, 1, 0, 'SEALED', :retention, false, 'SEALED', :human,
+                        :employee, :run_id, :lease_id, 0, :digest, :digest, :digest, :idempotency, :event_digest)
+            """), {"tenant": tenant, "digest": digest, "retention": now + timedelta(minutes=5), "human": human, "employee": employee, "run_id": run_id, "lease_id": uuid.uuid5(tenant, "lease"), "idempotency": f"event-{tenant}", "event_digest": event_digest})
+            # The migration's deferred projection guard is covered by the
+            # owner catalog tests; bypass it here only to isolate reader
+            # lifecycle visibility from the upstream event provider.
+            con.exec_driver_sql("SET LOCAL session_replication_role = replica")
+            con.execute(sa.text("""
+                INSERT INTO artifact_content_lifecycle_state
+                  (tenant_id, binding_digest, version, event_digest, read_state, retention_until, legal_hold)
+                VALUES (:tenant, :digest, 1, :event_digest, 'SEALED', :retention, false)
+            """), {"tenant": tenant, "digest": digest, "event_digest": event_digest, "retention": now + timedelta(minutes=5)})
+            con.exec_driver_sql("SET LOCAL session_replication_role = origin")
+    return str(tenant_a), "a" * 64, "c" * 64
+
+
+def test_policy_reader_returns_only_current_readable_lifecycle_and_hides_other_tenants(database: Engine) -> None:
+    tenant_a, digest_a, _ = _seed_reader_binding(database)
+    with database.begin() as con:
+        con.exec_driver_sql(f"SET LOCAL metaplatform.tenant_id = '{tenant_a}'")
+        con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_content_owner")
+        assert con.execute(sa.text("SELECT count(*) FROM artifact_content_lifecycle_events WHERE binding_digest=:digest"), {"digest": digest_a}).scalar_one() == 1
+    suffix = os.environ["METAPLATFORM_0003B_RED_SUFFIX"]
+    login = "policy_reader_" + suffix
+    with database.begin() as con:
+        con.exec_driver_sql(f"CREATE ROLE {login} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS")
+        con.exec_driver_sql(f"GRANT metaplatform_artifact_policy_reader TO {login}")
+    reader = sa.create_engine(database.url.set(username=login), pool_size=1, max_overflow=0)
+    try:
+        with reader.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL metaplatform.tenant_id = '{tenant_a}'")
+            con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_policy_reader")
+            value = con.execute(sa.text("SELECT public.runtime_get_artifact_content_binding(:digest, 'PRIMARY')"), {"digest": digest_a}).scalar_one()
+            assert value["artifact_digest"] == digest_a
+        with database.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL metaplatform.tenant_id = '{tenant_a}'")
+            con.execute(sa.text("UPDATE artifact_content_lifecycle_state SET read_state='WITHDRAWN' WHERE tenant_id=:tenant AND binding_digest=:digest"), {"tenant": tenant_a, "digest": digest_a})
+        with reader.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL metaplatform.tenant_id = '{tenant_a}'")
+            con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_policy_reader")
+            with pytest.raises(sa.exc.DBAPIError, match="ARTIFACT_NOT_AVAILABLE"):
+                con.execute(sa.text("SELECT public.runtime_get_artifact_content_binding(:digest, 'PRIMARY')"), {"digest": digest_a}).scalar_one()
+        with reader.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL metaplatform.tenant_id = '{tenant_a}'")
+            con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_policy_reader")
+            with pytest.raises(sa.exc.DBAPIError, match="ARTIFACT_NOT_AVAILABLE"):
+                con.execute(sa.text("SELECT public.runtime_get_artifact_content_binding(:digest, 'PRIMARY')"), {"digest": "b" * 64}).scalar_one()
+        with reader.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL metaplatform.tenant_id = '{tenant_a}'")
+            con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_policy_reader")
+            with pytest.raises(sa.exc.DBAPIError):
+                con.execute(sa.text("SELECT * FROM public.artifact_content_storage_jobs")).all()
+    finally:
+        reader.dispose()
 
 
 def test_maintenance_rollback_attestation_is_deployment_owned(database: Engine) -> None:
