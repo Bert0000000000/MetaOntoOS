@@ -75,6 +75,13 @@ class RuntimeService:
             **self._owned_values(values)
         )
 
+    def get_run(self, run_id: UUID, principal: DualSubject | None = None) -> EmployeeRun:
+        """Read a re-authorized Run through the bound Runtime authority."""
+
+        if principal is not None:
+            self._assert_contract(principal)
+        return self._repository.get_run(run_id, self._principal)
+
     def open_host_session(self, **values: object) -> object:
         return self._repository.open_host_session(  # type: ignore[arg-type]
             **self._owned_values(values)
