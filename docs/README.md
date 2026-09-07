@@ -5,14 +5,17 @@
 1. [Greenfield repository design](superpowers/specs/2026-09-01-metaplatform-ontology-greenfield-repository-design.md)
 2. [Target platform architecture](superpowers/specs/2026-08-31-federated-digital-employee-platform-design.md)
 3. [Product module design](superpowers/specs/2026-09-01-metaplatform-product-modules-design.md)
-4. [Intelligent orchestration ADR](adr/2026-09-01-intelligent-orchestration-engine.md)
-5. [Tenant transaction context ADR](adr/2026-09-04-tenant-transaction-guc-normalization.md)
-6. [Agile delivery operating model](superpowers/specs/2026-09-01-metaplatform-agile-delivery-operating-model.md)
-7. [Complete agile delivery plan](superpowers/plans/2026-09-01-metaplatform-agile-program-delivery.md)
-8. [First-release closure plan](superpowers/plans/2026-09-01-metaplatform-first-release-closure.md)
-9. [Production convergence Gates](superpowers/plans/2026-09-01-platform-production-convergence-gates.md)
+4. [Runtime WorkItem priority and dependency authority ADR](adr/2026-09-08-runtime-work-item-priority-dependency.md)
+5. [Intelligent orchestration ADR](adr/2026-09-01-intelligent-orchestration-engine.md)
+6. [Tenant transaction context ADR](adr/2026-09-04-tenant-transaction-guc-normalization.md)
+7. [Agile delivery operating model](superpowers/specs/2026-09-01-metaplatform-agile-delivery-operating-model.md)
+8. [Complete agile delivery plan](superpowers/plans/2026-09-01-metaplatform-agile-program-delivery.md)
+9. [First-release closure plan](superpowers/plans/2026-09-01-metaplatform-first-release-closure.md)
+10. [Production convergence Gates](superpowers/plans/2026-09-01-platform-production-convergence-gates.md)
 
 ## Engineering plans
+
+- [Runtime WorkItem priority/dependency plan](superpowers/plans/2026-09-08-runtime-work-item-priority-dependency.md) — accepted Sprint 1.2 contract and TDD sequence for the missing WorkItem fields; it does not claim implementation or Sprint completion.
 
 - [Real SeaweedFS provider probe](superpowers/specs/2026-09-07-seaweedfs-provider-probe-report.md) — pinned 4.34 disposable Docker verification: 6 passed / 2 failed / 0 skipped, independently reproduced. Exact old-version GET and deleted-version HEAD return HTTP 412 with original If-Match although unconditioned version access is correct. The client contract is unchanged; this candidate is not admitted and production Gate status is unchanged.
 

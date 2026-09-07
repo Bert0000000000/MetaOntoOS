@@ -1,0 +1,59 @@
+# ADR: Runtime WorkItem priority and dependency authority
+
+- Status: Accepted
+- Date: 2026-09-08
+- Scope: PI-1 / SPRINT-1.2 / `REQ-M02-WORKITEM-CREATE`, `REQ-M02-WORKITEM-READ`, `REQ-M02-WORKITEM-UPDATE`
+- Owners: Runtime domain lead, data platform lead
+
+## Context
+
+The product requirement requires WorkItem reads to expose负责人、状态、优先级、期限和依赖, and requires draft updates to support priority. The current greenfield Runtime authority stores only the existing Ledger fields in migration `0003_runtime_employee_artifact_core_v1`; it has no authoritative priority type or dependency relation. Adding fields without defining their lifecycle would create an interface that cannot be safely authorized, replayed, or rolled back.
+
+This ADR closes that semantic gap without rewriting migration `0003` or creating a second WorkItem authority.
+
+## Decision
+
+### Priority
+
+`work_items.priority` is a server-owned PostgreSQL enum represented at API boundaries as the exact uppercase strings `LOW`, `NORMAL`, `HIGH`, and `URGENT`. `NORMAL` is the default for existing and newly created WorkItems. Ordering is `LOW < NORMAL < HIGH < URGENT`; clients must not submit numeric ranks or tenant-defined values. Adding a value requires a new versioned contract and additive migration; removing or renaming a value is a breaking change.
+
+### Dependencies
+
+Dependencies are authoritative rows in `work_item_dependencies`, not a JSON array copied into a WorkItem. Each row contains `tenant_id`, `business_session_id`, `work_item_id`, `depends_on_work_item_id`, creation actor and timestamps, and the immutable audit/fact Digest reference required by the Runtime ledger.
+
+The relation is constrained as follows:
+
+- both WorkItems must belong to the same tenant and the same open BusinessSession;
+- a WorkItem cannot depend on itself;
+- `(tenant_id, work_item_id, depends_on_work_item_id)` is unique;
+- dependency insertion rejects a transitive cycle in the same transaction;
+- edges are append-only facts for a WorkItem version; changing dependencies creates a new state version and audit event rather than mutating a published/started fact;
+- a dependency is satisfied only when the referenced WorkItem is `COMPLETED`; `OPEN`, `IN_PROGRESS`, `CANCELLED`, `FAILED`, `CLOSED` and `ARCHIVED` are not satisfied.
+
+The Runtime must not reveal the existence of an inaccessible dependency. If any edge or referenced WorkItem fails the current tenant, human/employee, BusinessSession, authorization, policy, relationship or revocation fence, the whole WorkItem read fails closed.
+
+### Lifecycle and authority
+
+- CREATE accepts optional `priority` (default `NORMAL`) and dependency IDs. It validates all dependency edges before the WorkItem fact is committed.
+- READ returns the server-owned priority and deterministically ordered dependency summaries/IDs.
+- UPDATE may change priority and dependencies only while the WorkItem is an editable draft (`OPEN`) and requires expected `state_version`, idempotency key, current dual-subject authorization and all current watermarks. Updates recompute the WorkItem fact Digest and append audit/outbox facts in the same transaction.
+- A WorkItem with an unsatisfied dependency cannot start a Run; the action fails closed with a typed dependency-unmet result and a recovery path. READ remains available when the dependency is visible and current.
+- Dependency edges never grant access and never bypass Run/Lease reauthorization.
+
+### Migration and compatibility
+
+The implementation uses a new single-head migration `0017_runtime_work_item_priority_dependency_v1` after the current `0016_control_plane_outbox_retry_v1`. Migration `0003` remains unchanged. Upgrade is additive and backfills `NORMAL` for existing rows; dependency rows start empty. Downgrade removes only the 0017-owned objects after a signed quiescence check and never changes immutable historical facts. Replay is idempotent and preserves the same WorkItem and edge Digests.
+
+The Runtime typed contract, canonical OpenAPI, Interface Registry and tests are updated together. The stale static `CreateWorkItemRequest` definition must not be used as an authority; it is corrected or explicitly retired in the same change.
+
+## Alternatives rejected
+
+- JSONB dependency lists: rejected because they cannot enforce tenant/session ownership, uniqueness, or cycle checks transactionally.
+- Numeric or tenant-configurable priority: rejected because ordering and compatibility would not be stable across projections and replays.
+- Cross-session dependencies: rejected for this slice because the current WorkItem authority and visibility fence are BusinessSession-scoped; a future cross-session relation requires a separate Requirement and ADR.
+- In-place mutation of dependency facts: rejected because Runtime facts and audit references must remain replayable and immutable.
+
+## Consequences
+
+This decision makes the missing WorkItem fields implementable and testable, but it does not complete the broader Sprint 1.2 goal. The implementation still needs migration evidence, REST/OpenAPI/UI contracts, tenant and dual-subject tests, cycle and CAS tests, idempotency replay, recovery/rollback evidence, and current Gate evidence before `REQ-M02-WORKITEM-READ` or Sprint 1.2 can be marked complete.
+
