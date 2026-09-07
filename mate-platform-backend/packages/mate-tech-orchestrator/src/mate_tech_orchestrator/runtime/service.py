@@ -21,6 +21,10 @@ from mate_kernel.runtime.contracts import (
 )
 
 from mate_tech_orchestrator.employees.assembly import EmployeeAssemblyService
+from mate_tech_orchestrator.repositories.sql_models import (
+    WorkItemImpactReport,
+    WorkItemRecord,
+)
 from mate_tech_orchestrator.repositories.sql_store import (
     RuntimeRepositoryAuthorityError,
     VerifiedRuntimePrincipal,
@@ -90,6 +94,28 @@ class RuntimeService:
             else:
                 self._assert_contract(principal)  # type: ignore[arg-type]
         return self._repository.get_work_item(work_item_id, self._principal)
+
+    def get_work_item_impact(
+        self, work_item_id: UUID, principal: object | None = None
+    ) -> WorkItemImpactReport:
+        """Return the current, re-authorized WorkItem impact projection."""
+
+        if principal is not None:
+            if isinstance(principal, VerifiedRuntimePrincipal):
+                if principal is not self._principal:
+                    raise RuntimeRepositoryAuthorityError(
+                        "RuntimeAuthority subject differs from its server-verified principal"
+                    )
+            else:
+                self._assert_contract(principal)  # type: ignore[arg-type]
+        return self._repository.get_work_item_impact(work_item_id, self._principal)
+
+    def retire_work_item(self, **values: object) -> WorkItemRecord:
+        """Apply a bounded WorkItem lifecycle command through the bound authority."""
+
+        return self._repository.retire_work_item(  # type: ignore[arg-type]
+            **self._owned_values(values)
+        )
 
     def create_run(self, **values: object) -> object:
         return self._repository.create_run(  # type: ignore[arg-type]

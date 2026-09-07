@@ -119,6 +119,25 @@ class WorkItemRecord:
 
 
 @dataclass(frozen=True, slots=True)
+class WorkItemImpactReport:
+    """Immutable, tenant/session-bound WorkItem retire confirmation projection."""
+
+    work_item_id: UUID
+    tenant_id: UUID
+    business_session_id: UUID
+    state: str
+    state_version: int
+    fact_digest: str | None
+    active_run_count: int
+    dependency_digests: tuple[str, ...]
+    reverse_dependency_digests: tuple[str, ...]
+    blockers: tuple[str, ...]
+    retention_implications: tuple[str, ...]
+    recovery_implications: tuple[str, ...]
+    impact_report_digest: str
+
+
+@dataclass(frozen=True, slots=True)
 class EmployeeAssemblyPlanRecord:
     id: UUID
     tenant_id: UUID

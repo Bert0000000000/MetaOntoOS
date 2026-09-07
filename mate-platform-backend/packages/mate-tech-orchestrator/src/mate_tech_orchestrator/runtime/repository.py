@@ -43,6 +43,7 @@ from mate_kernel.runtime.contracts import (
 from mate_tech_orchestrator.repositories.sql_models import (
     PersistedAssemblyReceipt,
     SideEffectReservationRecord,
+    WorkItemImpactReport,
     WorkItemRecord,
 )
 from mate_tech_orchestrator.repositories.sql_store import (
@@ -112,6 +113,56 @@ def _work_item(row: Mapping[str, Any]) -> WorkItemRecord:
         priority=str(row.get("priority") or "NORMAL"),  # type: ignore[arg-type]
         dependencies=dependencies,
         fact_digest=row.get("fact_digest"),
+    )
+
+
+def _work_item_impact_report(row: Mapping[str, Any]) -> WorkItemImpactReport:
+    """Materialize the closed impact projection and bind it to a canonical digest."""
+
+    dependency_digests = tuple(
+        sorted(str(value) for value in (row.get("dependency_digests") or ()))
+    )
+    reverse_dependency_digests = tuple(
+        sorted(str(value) for value in (row.get("reverse_dependency_digests") or ()))
+    )
+    active_run_count = int(row.get("active_run_count") or 0)
+    blockers = tuple(str(value) for value in (row.get("blockers") or ()))
+    retention_implications = tuple(
+        str(value) for value in (row.get("retention_implications") or ())
+    )
+    recovery_implications = tuple(
+        str(value) for value in (row.get("recovery_implications") or ())
+    )
+    payload = {
+        "work_item_id": str(row["id"]),
+        "tenant_id": str(row["tenant_id"]),
+        "business_session_id": str(row["business_session_id"]),
+        "state": str(row["state"]),
+        "state_version": int(row["state_version"]),
+        "fact_digest": row.get("fact_digest"),
+        "active_run_count": active_run_count,
+        "dependency_digests": dependency_digests,
+        "reverse_dependency_digests": reverse_dependency_digests,
+        "blockers": blockers,
+        "retention_implications": retention_implications,
+        "recovery_implications": recovery_implications,
+    }
+    return WorkItemImpactReport(
+        work_item_id=UUID(str(row["id"])),
+        tenant_id=UUID(str(row["tenant_id"])),
+        business_session_id=UUID(str(row["business_session_id"])),
+        state=str(row["state"]),
+        state_version=int(row["state_version"]),
+        fact_digest=None if row.get("fact_digest") is None else str(row["fact_digest"]),
+        active_run_count=active_run_count,
+        dependency_digests=dependency_digests,
+        reverse_dependency_digests=reverse_dependency_digests,
+        blockers=blockers,
+        retention_implications=retention_implications,
+        recovery_implications=recovery_implications,
+        impact_report_digest=canonical_content_digest(
+            "work-item-impact-report", "1.0", payload
+        ),
     )
 
 
@@ -721,6 +772,111 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                 }
             )
 
+    def get_work_item_impact(
+        self, work_item_id: UUID, principal: object
+    ) -> WorkItemImpactReport:
+        """Build the tenant/session-fenced ImpactReport projection in one read lock."""
+
+        with self.transaction(principal) as actor:
+            row = _mapping(
+                self.session.execute(
+                    sa.text(
+                        "SELECT item.id, item.tenant_id, item.business_session_id, "
+                        "item.state, item.state_version, item.fact_digest, "
+                        "item.assigned_employee_instance_id, item.scopes, item.budget, "
+                        "item.deadline, item.priority, "
+                        "(SELECT count(*) FROM employee_runs active_run "
+                        "WHERE active_run.tenant_id = item.tenant_id "
+                        "AND active_run.work_item_id = item.id "
+                        "AND active_run.state NOT IN ('FAILED', 'SUCCEEDED', 'CANCELLED')) "
+                        "AS active_run_count, "
+                        "COALESCE((SELECT array_agg(edge.fact_digest ORDER BY edge.depends_on_work_item_id) "
+                        "FROM work_item_dependencies edge WHERE edge.tenant_id = item.tenant_id "
+                        "AND edge.business_session_id = item.business_session_id "
+                        "AND edge.work_item_id = item.id), ARRAY[]::text[]) AS dependency_digests, "
+                        "COALESCE((SELECT array_agg(edge.fact_digest ORDER BY edge.work_item_id) "
+                        "FROM work_item_dependencies edge WHERE edge.tenant_id = item.tenant_id "
+                        "AND edge.business_session_id = item.business_session_id "
+                        "AND edge.depends_on_work_item_id = item.id), ARRAY[]::text[]) "
+                        "AS reverse_dependency_digests, "
+                        "ARRAY_REMOVE(ARRAY["
+                        "CASE WHEN EXISTS (SELECT 1 FROM employee_runs active_run "
+                        "WHERE active_run.tenant_id = item.tenant_id AND active_run.work_item_id = item.id "
+                        "AND active_run.state NOT IN ('FAILED', 'SUCCEEDED', 'CANCELLED')) "
+                        "OR EXISTS (SELECT 1 FROM execution_leases active_lease "
+                        "JOIN employee_runs leased_run ON leased_run.tenant_id = active_lease.tenant_id "
+                        "AND leased_run.id = active_lease.run_id "
+                        "WHERE active_lease.tenant_id = item.tenant_id AND leased_run.work_item_id = item.id "
+                        "AND active_lease.revoked_at IS NULL AND active_lease.expires_at > CURRENT_TIMESTAMP "
+                        "AND leased_run.state NOT IN ('FAILED', 'SUCCEEDED', 'CANCELLED')) "
+                        "THEN 'ACTIVE_RUN' END, "
+                        "CASE WHEN EXISTS (SELECT 1 FROM work_item_dependencies edge "
+                        "JOIN work_items prerequisite ON prerequisite.tenant_id = edge.tenant_id "
+                        "AND prerequisite.business_session_id = edge.business_session_id "
+                        "AND prerequisite.id = edge.depends_on_work_item_id "
+                        "WHERE edge.tenant_id = item.tenant_id AND edge.business_session_id = item.business_session_id "
+                        "AND edge.work_item_id = item.id AND prerequisite.state <> 'CLOSED') "
+                        "THEN 'UNSATISFIED_DEPENDENCY' END], NULL) AS blockers, "
+                        "ARRAY['WORK_ITEM_FACT_RETAINED']::text[] AS retention_implications, "
+                        "ARRAY['REPLAY_FROM_LIFECYCLE_COMMAND_LEDGER']::text[] AS recovery_implications "
+                        "FROM work_items AS item "
+                        "JOIN business_sessions AS session ON session.tenant_id = item.tenant_id "
+                        "AND session.id = item.business_session_id "
+                        "JOIN employee_instances AS instance ON instance.tenant_id = session.tenant_id "
+                        "AND instance.employee_subject_id = :employee_id AND instance.state = 'ACTIVE' "
+                        "JOIN employee_assignments AS assignment ON assignment.tenant_id = instance.tenant_id "
+                        "AND assignment.employee_instance_id = instance.id "
+                        "AND assignment.human_subject_id = :human_id AND assignment.state = 'ACTIVE' "
+                        "WHERE item.tenant_id = :tenant_id AND item.id = :work_item_id "
+                        "AND session.created_by_human_id = :human_id AND session.state = 'OPEN' "
+                        "AND session.authorization_digest = :authorization_digest "
+                        "AND session.policy_watermark = :policy_watermark "
+                        "AND session.relationship_watermark = :relationship_watermark "
+                        "AND session.revocation_watermark = :revocation_watermark "
+                        "AND session.user_context_projection_digest = assignment.user_context_projection_digest "
+                        "AND assignment.authorization_digest = :authorization_digest "
+                        "AND assignment.policy_watermark = :policy_watermark "
+                        "AND assignment.relationship_watermark = :relationship_watermark "
+                        "AND assignment.revocation_watermark = :revocation_watermark "
+                        "AND (assignment.expires_at IS NULL OR assignment.expires_at > CURRENT_TIMESTAMP) "
+                        "AND public.runtime_assignment_authority_current(assignment.id) "
+                        "AND (item.assigned_employee_instance_id IS NULL OR item.assigned_employee_instance_id = instance.id) "
+                        "FOR UPDATE OF item, session, instance, assignment"
+                    ),
+                    {
+                        "tenant_id": actor.tenant_id,
+                        "work_item_id": work_item_id,
+                        "employee_id": actor.employee_id,
+                        "human_id": actor.human_id,
+                        "authorization_digest": actor.authorization_digest,
+                        "policy_watermark": actor.policy_watermark,
+                        "relationship_watermark": actor.relationship_watermark,
+                        "revocation_watermark": actor.revocation_watermark,
+                    },
+                )
+            )
+            if row is None:
+                raise RuntimeResourceNotFound("work item is not visible")
+            dependencies = self._load_work_item_dependencies(actor, work_item_id)
+            row = {
+                **row,
+                "dependency_digests": [dependency.fact_digest for dependency in dependencies],
+                "reverse_dependency_digests": list(
+                    self._load_visible_reverse_dependency_digests(actor, work_item_id)
+                ),
+                "blockers": [
+                    "ACTIVE_RUN"
+                    for _ in range(1)
+                    if any(value == "ACTIVE_RUN" for value in (row.get("blockers") or ()))
+                ]
+                + [
+                    "UNSATISFIED_DEPENDENCY"
+                    for _ in range(1)
+                    if any(not dependency.satisfied for dependency in dependencies)
+                ],
+            }
+            return _work_item_impact_report(row)
+
     def get_work_item(self, work_item_id: UUID, principal: object) -> WorkItemRecord:
         """Read a WorkItem only through its current owning BusinessSession."""
 
@@ -783,6 +939,326 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                 {
                     **row,
                     "dependencies": self._load_work_item_dependencies(actor, work_item),
+                }
+            )
+
+    def retire_work_item(
+        self,
+        *,
+        action: str,
+        work_item_id: UUID,
+        expected_state_version: int,
+        impact_report_digest: str,
+        idempotency_key: str,
+        principal: object,
+    ) -> WorkItemRecord:
+        """Apply a locked, append-only WorkItem lifecycle command."""
+
+        if action not in {"cancel", "close", "archive"}:
+            raise ValueError("unsupported WorkItem retire action")
+        if expected_state_version < 0:
+            raise ValueError("expected WorkItem state version must be non-negative")
+        with self.transaction(principal) as actor:
+            self.lock_idempotency(
+                actor.tenant_id, "work-item-retire", work_item_id, idempotency_key
+            )
+            existing_command = _mapping(
+                self.session.execute(
+                    sa.text(
+                        "SELECT command_digest, action, expected_state, expected_state_version, "
+                        "result_state, result_state_version, impact_report_digest, "
+                        "human_subject_id, employee_subject_id, policy_watermark, "
+                        "relationship_watermark, revocation_watermark, result_fact_digest "
+                        "FROM work_item_lifecycle_commands "
+                        "WHERE tenant_id = :tenant_id AND work_item_id = :work_item_id "
+                        "AND idempotency_key = :idempotency_key"
+                    ),
+                    {
+                        "tenant_id": actor.tenant_id,
+                        "work_item_id": work_item_id,
+                        "idempotency_key": idempotency_key,
+                    },
+                )
+            )
+            command_payload = {
+                "tenant_id": str(actor.tenant_id),
+                "work_item_id": str(work_item_id),
+                "action": action,
+                "expected_state_version": expected_state_version,
+                "impact_report_digest": impact_report_digest,
+                "human_subject_id": str(actor.human_id),
+                "employee_subject_id": str(actor.employee_id),
+                "policy_watermark": actor.policy_watermark,
+                "relationship_watermark": actor.relationship_watermark,
+                "revocation_watermark": actor.revocation_watermark,
+                "idempotency_key": idempotency_key,
+            }
+            command_digest = canonical_content_digest(
+                "work-item-lifecycle-command", "1.0", command_payload
+            )
+            if existing_command is not None:
+                if str(existing_command["command_digest"]) != command_digest:
+                    raise RuntimeIdempotencyConflict(
+                        "WorkItem lifecycle idempotency key has different content"
+                    )
+                replay_authority = _mapping(
+                    self.session.execute(
+                        sa.text(
+                            "SELECT item.id FROM work_items AS item "
+                            "JOIN business_sessions AS session "
+                            "ON session.tenant_id = item.tenant_id AND session.id = item.business_session_id "
+                            "JOIN employee_instances AS instance "
+                            "ON instance.tenant_id = session.tenant_id "
+                            "AND instance.employee_subject_id = :employee_id AND instance.state = 'ACTIVE' "
+                            "JOIN employee_assignments AS assignment "
+                            "ON assignment.tenant_id = instance.tenant_id "
+                            "AND assignment.employee_instance_id = instance.id "
+                            "AND assignment.human_subject_id = :human_id AND assignment.state = 'ACTIVE' "
+                            "WHERE item.tenant_id = :tenant_id AND item.id = :work_item_id "
+                            "AND session.created_by_human_id = :human_id AND session.state = 'OPEN' "
+                            "AND session.authorization_digest = :authorization_digest "
+                            "AND session.policy_watermark = :policy_watermark "
+                            "AND session.relationship_watermark = :relationship_watermark "
+                            "AND session.revocation_watermark = :revocation_watermark "
+                            "AND session.user_context_projection_digest = assignment.user_context_projection_digest "
+                            "AND assignment.authorization_digest = :authorization_digest "
+                            "AND assignment.policy_watermark = :policy_watermark "
+                            "AND assignment.relationship_watermark = :relationship_watermark "
+                            "AND assignment.revocation_watermark = :revocation_watermark "
+                            "AND (assignment.expires_at IS NULL OR assignment.expires_at > CURRENT_TIMESTAMP) "
+                            "AND public.runtime_assignment_authority_current(assignment.id) "
+                            "AND (item.assigned_employee_instance_id IS NULL OR item.assigned_employee_instance_id = instance.id) "
+                            "FOR UPDATE OF item, session, instance, assignment"
+                        ),
+                        {
+                            "tenant_id": actor.tenant_id,
+                            "work_item_id": work_item_id,
+                            "employee_id": actor.employee_id,
+                            "human_id": actor.human_id,
+                            "authorization_digest": actor.authorization_digest,
+                            "policy_watermark": actor.policy_watermark,
+                            "relationship_watermark": actor.relationship_watermark,
+                            "revocation_watermark": actor.revocation_watermark,
+                        },
+                    )
+                )
+                if replay_authority is None:
+                    raise RuntimeRepositoryAuthorityError(
+                        "WorkItem lifecycle replay is not authorized by the current session and assignment"
+                    )
+                current = _mapping(
+                    self.session.execute(
+                        sa.text(
+                            "SELECT id, tenant_id, business_session_id, assigned_employee_instance_id, "
+                            "state, state_version, deadline, scopes, budget, priority, fact_digest "
+                            "FROM work_items WHERE tenant_id = :tenant_id AND id = :work_item_id"
+                        ),
+                        {
+                            "tenant_id": actor.tenant_id,
+                            "work_item_id": work_item_id,
+                        },
+                    )
+                )
+                if current is None:
+                    raise RuntimeResourceNotFound("WorkItem lifecycle result is unavailable")
+                return _work_item(
+                    {
+                        **current,
+                        "state": existing_command["result_state"],
+                        "state_version": existing_command["result_state_version"],
+                        "fact_digest": existing_command["result_fact_digest"],
+                        "dependencies": self._load_work_item_dependencies(
+                            actor, work_item_id
+                        ),
+                    }
+                )
+
+            # The WorkItem row is the sole state authority.  It is locked before
+            # the ImpactReport is recomputed; no cached projection can authorize it.
+            row = _mapping(
+                self.session.execute(
+                    sa.text(
+                        "SELECT item.id, item.tenant_id, item.business_session_id, item.assigned_employee_instance_id, "
+                        "item.state, item.state_version, item.deadline, item.scopes, item.budget, item.priority, item.fact_digest "
+                        "FROM work_items AS item JOIN business_sessions AS session "
+                        "ON session.tenant_id = item.tenant_id AND session.id = item.business_session_id "
+                        "JOIN employee_instances AS instance ON instance.tenant_id = session.tenant_id "
+                        "AND instance.employee_subject_id = :employee_id AND instance.state = 'ACTIVE' "
+                        "JOIN employee_assignments AS assignment ON assignment.tenant_id = instance.tenant_id "
+                        "AND assignment.employee_instance_id = instance.id AND assignment.human_subject_id = :human_id "
+                        "AND assignment.state = 'ACTIVE' "
+                        "WHERE item.tenant_id = :tenant_id AND item.id = :work_item_id "
+                        "AND session.created_by_human_id = :human_id AND session.state = 'OPEN' "
+                        "AND session.authorization_digest = :authorization_digest "
+                        "AND session.policy_watermark = :policy_watermark "
+                        "AND session.relationship_watermark = :relationship_watermark "
+                        "AND session.revocation_watermark = :revocation_watermark "
+                        "AND session.user_context_projection_digest = assignment.user_context_projection_digest "
+                        "AND assignment.authorization_digest = :authorization_digest "
+                        "AND assignment.policy_watermark = :policy_watermark "
+                        "AND assignment.relationship_watermark = :relationship_watermark "
+                        "AND assignment.revocation_watermark = :revocation_watermark "
+                        "AND (assignment.expires_at IS NULL OR assignment.expires_at > CURRENT_TIMESTAMP) "
+                        "AND public.runtime_assignment_authority_current(assignment.id) "
+                        "AND (item.assigned_employee_instance_id IS NULL OR item.assigned_employee_instance_id = instance.id) "
+                        "FOR UPDATE OF item, session, instance, assignment"
+                    ),
+                    {
+                        "tenant_id": actor.tenant_id,
+                        "work_item_id": work_item_id,
+                        "employee_id": actor.employee_id,
+                        "human_id": actor.human_id,
+                        "authorization_digest": actor.authorization_digest,
+                        "policy_watermark": actor.policy_watermark,
+                        "relationship_watermark": actor.relationship_watermark,
+                        "revocation_watermark": actor.revocation_watermark,
+                    },
+                )
+            )
+            if row is None:
+                raise RuntimeRepositoryAuthorityError(
+                    "WorkItem is not owned by the current tenant/session/dual subject"
+                )
+            self._lock_work_item_prerequisites(
+                actor,
+                business_session_id=UUID(str(row["business_session_id"])),
+                work_item_id=work_item_id,
+            )
+            report_row = dict(row)
+            active_run_rows = self.session.execute(
+                sa.text(
+                    "SELECT run.id FROM employee_runs AS run "
+                    "WHERE run.tenant_id = :tenant_id AND run.work_item_id = :work_item_id "
+                    "AND run.state NOT IN ('FAILED', 'SUCCEEDED', 'CANCELLED') "
+                    "FOR UPDATE OF run"
+                ),
+                {"tenant_id": actor.tenant_id, "work_item_id": work_item_id},
+            ).all()
+            active_lease_rows = self.session.execute(
+                sa.text(
+                    "SELECT execution_leases.id FROM execution_leases "
+                    "JOIN employee_runs leased_run ON leased_run.tenant_id = execution_leases.tenant_id "
+                    "AND leased_run.id = execution_leases.run_id "
+                    "WHERE execution_leases.tenant_id = :tenant_id "
+                    "AND leased_run.work_item_id = :work_item_id "
+                    "AND leased_run.state NOT IN ('FAILED', 'SUCCEEDED', 'CANCELLED') "
+                    "AND execution_leases.revoked_at IS NULL "
+                    "AND execution_leases.expires_at > CURRENT_TIMESTAMP "
+                    "FOR UPDATE OF execution_leases"
+                ),
+                {"tenant_id": actor.tenant_id, "work_item_id": work_item_id},
+            ).all()
+            active_runs = len(active_run_rows)
+            active_leases = len(active_lease_rows)
+            report_row["active_run_count"] = active_runs
+            dependencies = self._load_work_item_dependencies(actor, work_item_id)
+            report_row["dependency_digests"] = [
+                dependency.fact_digest for dependency in dependencies
+            ]
+            report_row["reverse_dependency_digests"] = list(
+                self._load_visible_reverse_dependency_digests(actor, work_item_id)
+            )
+            report_row["blockers"] = []
+            if active_runs > 0 or active_leases > 0:
+                report_row["blockers"].append("ACTIVE_RUN")
+            if any(not dependency.satisfied for dependency in dependencies):
+                report_row["blockers"].append("UNSATISFIED_DEPENDENCY")
+            report_row["retention_implications"] = ["WORK_ITEM_FACT_RETAINED"]
+            report_row["recovery_implications"] = [
+                "REPLAY_FROM_LIFECYCLE_COMMAND_LEDGER"
+            ]
+            report = _work_item_impact_report(report_row)
+            if report.impact_report_digest != impact_report_digest:
+                raise RuntimeContractError("WORK_ITEM_IMPACT_REPORT_STALE")
+            if int(row["state_version"]) != expected_state_version:
+                raise StateVersionConflict("expected WorkItem state version is stale")
+            expected_state = str(row["state"])
+            result_state: str
+            if action == "cancel":
+                if expected_state not in {"OPEN", "BLOCKED"}:
+                    raise RuntimeContractError("WORK_ITEM_ACTIVE_RUN" if active_runs or active_leases else "WORK_ITEM_STATE_INVALID")
+                if active_runs or active_leases:
+                    raise RuntimeContractError("WORK_ITEM_ACTIVE_RUN")
+                result_state = "CANCELLED"
+            elif action == "close":
+                if expected_state not in {"OPEN", "BLOCKED"}:
+                    raise RuntimeContractError("WORK_ITEM_STATE_INVALID")
+                if active_runs or active_leases:
+                    raise RuntimeContractError("WORK_ITEM_ACTIVE_RUN")
+                if "UNSATISFIED_DEPENDENCY" in report.blockers:
+                    raise RuntimeContractError("WORK_ITEM_DEPENDENCY_UNMET")
+                result_state = "CLOSED"
+            else:
+                if expected_state not in {"CANCELLED", "CLOSED"}:
+                    raise RuntimeContractError("WORK_ITEM_STATE_INVALID")
+                if active_runs or active_leases or report.blockers:
+                    raise RuntimeContractError("WORK_ITEM_ACTIVE_RUN" if active_runs or active_leases else "WORK_ITEM_DEPENDENCY_UNMET")
+                result_state = "ARCHIVED"
+            result_version = expected_state_version + 1
+            result_fact_digest = canonical_content_digest(
+                "work-item-lifecycle-result", "1.0", {**command_payload, "result_state": result_state, "result_state_version": result_version}
+            )
+            updated = _mapping(
+                self.session.execute(
+                    sa.text(
+                        "UPDATE work_items SET state = :result_state, state_version = state_version + 1, "
+                        "idempotency_operation = 'retire', idempotency_key = :idempotency_key, "
+                        "fact_digest = :result_fact_digest, updated_by = :updated_by, updated_at = timezone('utc', now()) "
+                        "WHERE tenant_id = :tenant_id AND id = :work_item_id "
+                        "AND state = :expected_state AND state_version = :expected_state_version "
+                        "RETURNING id, tenant_id, business_session_id, assigned_employee_instance_id, state, state_version, "
+                        "deadline, scopes, budget, priority, fact_digest"
+                    ),
+                    {
+                        "result_state": result_state,
+                        "idempotency_key": idempotency_key,
+                        "result_fact_digest": result_fact_digest,
+                        "updated_by": actor.human_id,
+                        "tenant_id": actor.tenant_id,
+                        "work_item_id": work_item_id,
+                        "expected_state": expected_state,
+                        "expected_state_version": expected_state_version,
+                    },
+                )
+            )
+            if updated is None:
+                raise StateVersionConflict("expected WorkItem state version is stale")
+            self.session.execute(
+                sa.text(
+                    "INSERT INTO work_item_lifecycle_commands "
+                    "(tenant_id, business_session_id, work_item_id, action, command_digest, idempotency_key, "
+                    "expected_state, expected_state_version, result_state, result_state_version, impact_report_digest, "
+                    "human_subject_id, employee_subject_id, policy_watermark, relationship_watermark, revocation_watermark, result_fact_digest) "
+                    "VALUES (:tenant_id, :session_id, :work_item_id, :action, :command_digest, :idempotency_key, "
+                    ":expected_state, :expected_state_version, :result_state, :result_state_version, :impact_report_digest, "
+                    ":human_id, :employee_id, :policy_watermark, :relationship_watermark, :revocation_watermark, :result_fact_digest)"
+                ),
+                {
+                    "tenant_id": actor.tenant_id,
+                    "session_id": row["business_session_id"],
+                    "work_item_id": work_item_id,
+                    "action": action,
+                    "command_digest": command_digest,
+                    "idempotency_key": idempotency_key,
+                    "expected_state": expected_state,
+                    "expected_state_version": expected_state_version,
+                    "result_state": result_state,
+                    "result_state_version": result_version,
+                    "impact_report_digest": impact_report_digest,
+                    "human_id": actor.human_id,
+                    "employee_id": actor.employee_id,
+                    "policy_watermark": actor.policy_watermark,
+                    "relationship_watermark": actor.relationship_watermark,
+                    "revocation_watermark": actor.revocation_watermark,
+                    "result_fact_digest": result_fact_digest,
+                },
+            )
+            if updated is None:
+                raise RuntimeResourceNotFound("WorkItem retire result was not persisted")
+            return _work_item(
+                {
+                    **updated,
+                    "dependencies": self._load_work_item_dependencies(actor, work_item_id),
                 }
             )
 
@@ -857,6 +1333,96 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
         if len(rows) != total:
             raise RuntimeResourceNotFound("work item dependency is not visible")
         return tuple(_work_item_dependency(row) for row in rows)
+
+    def _load_visible_reverse_dependency_digests(
+        self, actor: object, work_item_id: UUID
+    ) -> tuple[str, ...]:
+        """Read reverse edges only when every dependent WorkItem is visible."""
+
+        total = int(
+            self.session.execute(
+                sa.text(
+                    "SELECT count(*) FROM work_item_dependencies "
+                    "WHERE tenant_id = :tenant_id AND depends_on_work_item_id = :work_item_id"
+                ),
+                {"tenant_id": actor.tenant_id, "work_item_id": work_item_id},
+            ).scalar_one()
+        )
+        rows = self.session.execute(
+            sa.text(
+                "SELECT dependency.fact_digest "
+                "FROM work_item_dependencies AS dependency "
+                "JOIN work_items AS dependent "
+                "ON dependent.tenant_id = dependency.tenant_id "
+                "AND dependent.business_session_id = dependency.business_session_id "
+                "AND dependent.id = dependency.work_item_id "
+                "JOIN business_sessions AS dependency_session "
+                "ON dependency_session.tenant_id = dependency.tenant_id "
+                "AND dependency_session.id = dependency.business_session_id "
+                "JOIN employee_instances AS instance "
+                "ON instance.tenant_id = dependency_session.tenant_id "
+                "AND instance.employee_subject_id = :employee_id AND instance.state = 'ACTIVE' "
+                "JOIN employee_assignments AS assignment "
+                "ON assignment.tenant_id = instance.tenant_id "
+                "AND assignment.employee_instance_id = instance.id "
+                "AND assignment.human_subject_id = :human_id AND assignment.state = 'ACTIVE' "
+                "WHERE dependency.tenant_id = :tenant_id "
+                "AND dependency.depends_on_work_item_id = :work_item_id "
+                "AND dependency_session.created_by_human_id = :human_id "
+                "AND dependency_session.state = 'OPEN' "
+                "AND dependency_session.authorization_digest = :authorization_digest "
+                "AND dependency_session.policy_watermark = :policy_watermark "
+                "AND dependency_session.relationship_watermark = :relationship_watermark "
+                "AND dependency_session.revocation_watermark = :revocation_watermark "
+                "AND dependency_session.user_context_projection_digest = assignment.user_context_projection_digest "
+                "AND assignment.authorization_digest = :authorization_digest "
+                "AND assignment.policy_watermark = :policy_watermark "
+                "AND assignment.relationship_watermark = :relationship_watermark "
+                "AND assignment.revocation_watermark = :revocation_watermark "
+                "AND (assignment.expires_at IS NULL OR assignment.expires_at > CURRENT_TIMESTAMP) "
+                "AND public.runtime_assignment_authority_current(assignment.id) "
+                "AND (dependent.assigned_employee_instance_id IS NULL "
+                "OR dependent.assigned_employee_instance_id = instance.id) "
+                "ORDER BY dependency.work_item_id"
+            ),
+            {
+                "tenant_id": actor.tenant_id,
+                "work_item_id": work_item_id,
+                "human_id": actor.human_id,
+                "employee_id": actor.employee_id,
+                "authorization_digest": actor.authorization_digest,
+                "policy_watermark": actor.policy_watermark,
+                "relationship_watermark": actor.relationship_watermark,
+                "revocation_watermark": actor.revocation_watermark,
+            },
+        ).scalars().all()
+        if len(rows) != total:
+            raise RuntimeResourceNotFound("reverse WorkItem dependency is not visible")
+        return tuple(str(value) for value in rows)
+
+    def _lock_work_item_prerequisites(
+        self, actor: object, *, business_session_id: UUID, work_item_id: UUID
+    ) -> None:
+        """Serialize prerequisite state with Run creation and retire commands."""
+
+        self.session.execute(
+            sa.text(
+                "SELECT prerequisite.id FROM work_item_dependencies dependency "
+                "JOIN work_items prerequisite "
+                "ON prerequisite.tenant_id = dependency.tenant_id "
+                "AND prerequisite.business_session_id = dependency.business_session_id "
+                "AND prerequisite.id = dependency.depends_on_work_item_id "
+                "WHERE dependency.tenant_id = :tenant_id "
+                "AND dependency.business_session_id = :business_session_id "
+                "AND dependency.work_item_id = :work_item_id "
+                "FOR UPDATE OF prerequisite"
+            ),
+            {
+                "tenant_id": actor.tenant_id,
+                "business_session_id": business_session_id,
+                "work_item_id": work_item_id,
+            },
+        ).all()
 
     def _insert_work_item_dependencies(
         self,
@@ -1174,6 +1740,11 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
         if not scopes or Decimal(str(budget)) <= 0:
             raise ValueError("Run scope and budget must be non-empty/positive")
         with self.transaction(principal) as actor:
+            self._lock_work_item_prerequisites(
+                actor,
+                business_session_id=business_session_id,
+                work_item_id=work_item_id,
+            )
             dependencies = _mapping(
                 self.session.execute(
                     sa.text(
@@ -1210,6 +1781,17 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                         "AND s.relationship_watermark = :relationship_watermark "
                         "AND s.revocation_watermark = :revocation_watermark "
                         "AND s.state = 'OPEN' AND w.state IN ('OPEN', 'IN_PROGRESS') "
+                        "AND NOT EXISTS ("
+                        "SELECT 1 FROM work_item_dependencies dependency "
+                        "JOIN work_items prerequisite "
+                        "ON prerequisite.tenant_id = dependency.tenant_id "
+                        "AND prerequisite.business_session_id = dependency.business_session_id "
+                        "AND prerequisite.id = dependency.depends_on_work_item_id "
+                        "WHERE dependency.tenant_id = w.tenant_id "
+                        "AND dependency.business_session_id = w.business_session_id "
+                        "AND dependency.work_item_id = w.id "
+                        "AND prerequisite.state <> 'CLOSED'"
+                        ") "
                         "AND w.assigned_employee_instance_id = i.id "
                         "AND w.scopes @> CAST(:scopes AS jsonb) AND w.budget >= :budget "
                         "AND w.deadline >= :deadline"
@@ -1240,6 +1822,25 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                 )
             )
             if dependencies is None:
+                unmet_dependency = self.session.execute(
+                    sa.text(
+                        "SELECT 1 FROM work_item_dependencies dependency "
+                        "JOIN work_items prerequisite ON prerequisite.tenant_id = dependency.tenant_id "
+                        "AND prerequisite.business_session_id = dependency.business_session_id "
+                        "AND prerequisite.id = dependency.depends_on_work_item_id "
+                        "WHERE dependency.tenant_id = :tenant_id "
+                        "AND dependency.business_session_id = :session_id "
+                        "AND dependency.work_item_id = :work_item_id "
+                        "AND prerequisite.state <> 'CLOSED' LIMIT 1"
+                    ),
+                    {
+                        "tenant_id": actor.tenant_id,
+                        "session_id": business_session_id,
+                        "work_item_id": work_item_id,
+                    },
+                ).first()
+                if unmet_dependency is not None:
+                    raise RuntimeContractError("WORK_ITEM_DEPENDENCY_UNMET")
                 raise ArtifactDependencyMismatch(
                     "Run WorkItem assigned instance, employee version capability, or assignment dependency is not current and exact"
                 )

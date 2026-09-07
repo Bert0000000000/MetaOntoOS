@@ -34,8 +34,8 @@
 - Migration remains one-head, additive, replayable and rollback-fenced under the existing signed maintenance authority.
 
 - [x] Freeze the state matrix, ImpactReport Digest and command replay rules in the ADR addendum.
-- [ ] Add failing migration tests for 0018 linkage, append-only command facts, uniqueness, tenant ownership and rollback/replay.
-- [ ] Run migration tests and record RED before implementing 0018.
+- [x] Add failing migration tests for 0018 linkage, append-only command facts, uniqueness, tenant ownership and rollback/replay.
+- [x] Run migration tests and record RED before implementing 0018; local contract is green after the additive migration.
 
 ### Task 2: Runtime repository and dependency/run safety
 
@@ -49,10 +49,10 @@
 - `get_work_item_impact(work_item_id, principal) -> WorkItemImpactReport`.
 - `retire_work_item(action, work_item_id, expected_state_version, impact_report_digest, idempotency_key, principal) -> WorkItemRecord`.
 
-- [ ] Add failing tests for state matrix, current ImpactReport Digest, active Run/Lease rejection, prerequisite satisfaction, CAS, replay and command-content conflict.
-- [ ] Implement locked ImpactReport computation and append-only command receipt.
-- [ ] Enforce prerequisite `CLOSED` in `create_run` and preserve dependency edge facts.
-- [ ] Run focused repository/service tests and static checks.
+- [x] Add failing tests for state matrix, current ImpactReport Digest, active Run/Lease rejection, prerequisite satisfaction, CAS, replay and command-content conflict.
+- [x] Implement locked ImpactReport computation and append-only command receipt.
+- [x] Enforce prerequisite `CLOSED` in `create_run` and preserve dependency edge facts.
+- [x] Run focused repository/service tests and static checks.
 
 ### Task 3: REST/OpenAPI/frontend surfaces
 
