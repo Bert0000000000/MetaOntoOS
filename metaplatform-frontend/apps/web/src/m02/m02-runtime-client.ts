@@ -5,6 +5,67 @@ export type RuntimeRecord = {
   [key: string]: unknown;
 };
 
+export type WorkItemPriority = "LOW" | "NORMAL" | "HIGH" | "URGENT";
+export type WorkItemState =
+  | "OPEN"
+  | "IN_PROGRESS"
+  | "BLOCKED"
+  | "CANCELLED"
+  | "CLOSED"
+  | "ARCHIVED";
+
+export type WorkItemDependency = {
+  id: string;
+  tenant_id: string;
+  business_session_id: string;
+  work_item_id: string;
+  depends_on_work_item_id: string;
+  state: WorkItemState;
+  satisfied: boolean;
+  fact_digest: string;
+};
+
+export type WorkItemRead = {
+  id: string;
+  tenant_id: string;
+  business_session_id: string;
+  state: WorkItemState;
+  state_version: number;
+  assigned_employee_instance_id: string | null;
+  scopes: string[];
+  budget: string | number;
+  deadline: string;
+  priority: WorkItemPriority;
+  dependencies: WorkItemDependency[];
+};
+
+export type WorkItemCreateRequest = {
+  business_session_id: string;
+  work_item_key: string;
+  scopes: readonly string[];
+  budget: string | number;
+  deadline: string;
+  idempotency_key: string;
+  priority?: WorkItemPriority;
+  dependency_ids?: readonly string[];
+};
+
+export type WorkItemUpdateRequest = {
+  priority: WorkItemPriority;
+  dependency_ids?: readonly string[];
+};
+
+export type WorkItemMutationOptions = {
+  ifMatch: string | number;
+  idempotencyKey: string;
+  signal?: AbortSignal;
+};
+
+export type WorkItemCreateOptions = {
+  ifMatch?: string | number;
+  signal?: AbortSignal;
+};
+
 export type RuntimeAvailability = {
   status: "AVAILABLE" | "READ_ONLY" | "WAITING_RECOVERY" | "ACTIONS_PAUSED" | "UNAVAILABLE" | string;
   capability_id: string;
@@ -32,6 +93,12 @@ export class M02ApiError extends Error {
     readonly detail: string | undefined,
   ) {
     super(detail ?? `M02 API request failed with status ${status}`);
+  }
+}
+
+export class WorkItemDependenciesImmutableError extends M02ApiError {
+  constructor(status: number, detail?: string) {
+    super(status, "WORK_ITEM_DEPENDENCIES_IMMUTABLE", detail);
   }
 }
 
@@ -88,6 +155,47 @@ function decodeRecord(value: unknown, detail: string): RuntimeRecord {
   return value;
 }
 
+const WORK_ITEM_STATES: readonly WorkItemState[] = [
+  "OPEN",
+  "IN_PROGRESS",
+  "BLOCKED",
+  "CANCELLED",
+  "CLOSED",
+  "ARCHIVED",
+];
+const WORK_ITEM_PRIORITIES: readonly WorkItemPriority[] = [
+  "LOW",
+  "NORMAL",
+  "HIGH",
+  "URGENT",
+];
+
+function isOneOf<T extends string>(value: unknown, values: readonly T[]): value is T {
+  return typeof value === "string" && values.includes(value as T);
+}
+
+function decodeWorkItem(value: unknown): WorkItemRead {
+  if (
+    !isRecord(value) ||
+    typeof value.id !== "string" ||
+    typeof value.tenant_id !== "string" ||
+    typeof value.business_session_id !== "string" ||
+    !isOneOf(value.state, WORK_ITEM_STATES) ||
+    typeof value.state_version !== "number" ||
+    (value.assigned_employee_instance_id !== null &&
+      typeof value.assigned_employee_instance_id !== "string") ||
+    !Array.isArray(value.scopes) ||
+    !value.scopes.every((scope) => typeof scope === "string") ||
+    (typeof value.budget !== "string" && typeof value.budget !== "number") ||
+    typeof value.deadline !== "string" ||
+    !isOneOf(value.priority, WORK_ITEM_PRIORITIES) ||
+    !Array.isArray(value.dependencies)
+  ) {
+    throw invalidRuntimeResponse("Runtime WorkItem response is invalid");
+  }
+  return value as WorkItemRead;
+}
+
 export class M02RuntimeClient {
   constructor(
     private readonly basePath: string,
@@ -119,12 +227,70 @@ export class M02RuntimeClient {
     );
   }
 
+  createWorkItem(
+    request: WorkItemCreateRequest,
+    options: WorkItemCreateOptions = {},
+  ): Promise<WorkItemRead> {
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      "Idempotency-Key": request.idempotency_key,
+    };
+    if (options.ifMatch !== undefined) {
+      headers["If-Match"] = String(options.ifMatch);
+    }
+    return this.request(
+      `${this.basePath}/work-items`,
+      options.signal,
+      decodeWorkItem,
+      { method: "POST", headers, body: JSON.stringify(request) },
+    );
+  }
+
+  getWorkItem(workItemId: string, signal?: AbortSignal): Promise<WorkItemRead> {
+    return this.request(
+      `${this.basePath}/work-items/${encodeURIComponent(workItemId)}`,
+      signal,
+      decodeWorkItem,
+    );
+  }
+
+  updateWorkItem(
+    workItemId: string,
+    request: WorkItemUpdateRequest,
+    options: WorkItemMutationOptions,
+  ): Promise<WorkItemRead> {
+    const ifMatch =
+      typeof options.ifMatch === "number" ? `"${options.ifMatch}"` : options.ifMatch;
+    return this.request(
+      `${this.basePath}/work-items/${encodeURIComponent(workItemId)}`,
+      options.signal,
+      decodeWorkItem,
+      {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "If-Match": ifMatch,
+          "Idempotency-Key": options.idempotencyKey,
+        },
+        body: JSON.stringify(request),
+      },
+    );
+  }
+
   private async request<T>(
     url: string,
     signal: AbortSignal | undefined,
     decode: (value: unknown) => T,
+    init: RequestInit = {},
   ): Promise<T> {
-    const response = await this.fetcher(url, { headers: this.headers, signal });
+    const response = await this.fetcher(url, {
+      ...init,
+      headers: {
+        ...this.headers,
+        ...(init.headers as Record<string, string> | undefined),
+      },
+      signal,
+    });
     if (!response.ok) {
       let payload: {
         error_code?: string;
@@ -137,11 +303,15 @@ export class M02RuntimeClient {
       } catch {
         // Preserve the status-based failure mapping when an upstream body is absent or invalid.
       }
-      throw new M02ApiError(
+      const error = new M02ApiError(
         response.status,
         payload.error_code ?? payload.code,
         payload.detail ?? payload.message,
       );
+      if (error.errorCode === "WORK_ITEM_DEPENDENCIES_IMMUTABLE") {
+        throw new WorkItemDependenciesImmutableError(error.status, error.detail);
+      }
+      throw error;
     }
     let payload: unknown;
     try {

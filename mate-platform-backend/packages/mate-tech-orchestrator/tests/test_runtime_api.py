@@ -346,6 +346,16 @@ def test_work_item_create_exposes_priority_and_dependencies_without_subject_fiel
     assert "employee_id" not in response.request.content.decode()
 
 
+def test_work_item_create_openapi_declares_the_typed_work_item_read_response() -> None:
+    client, _runtime = _app()
+
+    operation = client.app.openapi()["paths"]["/api/v1/runtime/work-items"]["post"]
+
+    assert operation["responses"]["201"]["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/WorkItemRead"
+    }
+
+
 def test_work_item_read_returns_only_persisted_ledger_fields() -> None:
     """Removing the read route or adding invented fields must break this API contract."""
 

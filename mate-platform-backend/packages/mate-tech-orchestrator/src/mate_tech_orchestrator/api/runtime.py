@@ -270,6 +270,7 @@ def build_runtime_router(
     @router.post(
         "/work-items",
         status_code=status.HTTP_201_CREATED,
+        response_model=WorkItemRead,
         operation_id="createWorkItem",
     )
     def create_work_item(

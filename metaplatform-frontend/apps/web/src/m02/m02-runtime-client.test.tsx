@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   M02ApiError,
   M02RuntimeClient,
+  WorkItemDependenciesImmutableError,
+  type WorkItemRead,
   type RuntimeProjection,
 } from "./m02-runtime-client";
 
@@ -141,5 +143,129 @@ describe("M02RuntimeClient", () => {
     await expect(client.getProjection("host-session-1")).resolves.toMatchObject({
       availability: [{ recovery_notification_ref: "notification:runtime-lease-1" }],
     });
+  });
+
+  it("creates a typed WorkItem with authority headers outside the request body", async () => {
+    const workItem: WorkItemRead = {
+      id: "work-item-1",
+      tenant_id: "tenant-1",
+      business_session_id: "session-1",
+      state: "OPEN",
+      state_version: 0,
+      assigned_employee_instance_id: null,
+      scopes: ["orders.read"],
+      budget: "10",
+      deadline: "2026-09-08T12:00:00Z",
+      priority: "URGENT",
+      dependencies: [],
+    };
+    const fetcher = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => workItem,
+    } as Response);
+    const client = new M02RuntimeClient("/api/v1/runtime", headers, fetcher);
+
+    await expect(
+      client.createWorkItem(
+        {
+          business_session_id: "session-1",
+          work_item_key: "work-1",
+          scopes: ["orders.read"],
+          budget: "10",
+          deadline: "2026-09-08T12:00:00Z",
+          idempotency_key: "work-create-1",
+          priority: "URGENT",
+          dependency_ids: ["dependency-1"],
+        },
+        { ifMatch: "*" },
+      ),
+    ).resolves.toEqual(workItem);
+
+    expect(fetcher).toHaveBeenCalledWith("/api/v1/runtime/work-items", {
+      method: "POST",
+      headers: {
+        ...headers,
+        "Content-Type": "application/json",
+        "If-Match": "*",
+        "Idempotency-Key": "work-create-1",
+      },
+      body: JSON.stringify({
+        business_session_id: "session-1",
+        work_item_key: "work-1",
+        scopes: ["orders.read"],
+        budget: "10",
+        deadline: "2026-09-08T12:00:00Z",
+        idempotency_key: "work-create-1",
+        priority: "URGENT",
+        dependency_ids: ["dependency-1"],
+      }),
+      signal: undefined,
+    });
+    expect(fetcher.mock.calls[0]?.[1]?.body).not.toContain("tenant_id");
+    expect(fetcher.mock.calls[0]?.[1]?.body).not.toContain("human_id");
+    expect(fetcher.mock.calls[0]?.[1]?.body).not.toContain("employee_id");
+  });
+
+  it("reads and updates a typed WorkItem with CAS and idempotency headers", async () => {
+    const workItem = {
+      id: "work-item-1",
+      tenant_id: "tenant-1",
+      business_session_id: "session-1",
+      state: "OPEN",
+      state_version: 3,
+      assigned_employee_instance_id: null,
+      scopes: ["orders.read"],
+      budget: "10",
+      deadline: "2026-09-08T12:00:00Z",
+      priority: "HIGH",
+      dependencies: [],
+    } satisfies WorkItemRead;
+    const updated = { ...workItem, state_version: 4, priority: "LOW" as const };
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => workItem } as Response)
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => updated } as Response);
+    const client = new M02RuntimeClient("/api/v1/runtime", headers, fetcher);
+
+    await expect(client.getWorkItem("work-item-1")).resolves.toEqual(workItem);
+    await expect(
+      client.updateWorkItem(
+        "work-item-1",
+        { priority: "LOW" },
+        { ifMatch: 3, idempotencyKey: "work-update-1" },
+      ),
+    ).resolves.toEqual(updated);
+    expect(fetcher).toHaveBeenNthCalledWith(2, "/api/v1/runtime/work-items/work-item-1", {
+      method: "PATCH",
+      headers: {
+        ...headers,
+        "Content-Type": "application/json",
+        "If-Match": '"3"',
+        "Idempotency-Key": "work-update-1",
+      },
+      body: JSON.stringify({ priority: "LOW" }),
+      signal: undefined,
+    });
+  });
+
+  it("exposes the immutable dependency mutation as a typed error", async () => {
+    const fetcher = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 409,
+      json: async () => ({
+        code: "WORK_ITEM_DEPENDENCIES_IMMUTABLE",
+        message: "dependency replacement/removal is not supported",
+      }),
+    } as Response);
+    const client = new M02RuntimeClient("/api/v1/runtime", headers, fetcher);
+
+    await expect(
+      client.updateWorkItem(
+        "work-item-1",
+        { priority: "LOW", dependency_ids: ["dependency-2"] },
+        { ifMatch: 3, idempotencyKey: "work-update-2" },
+      ),
+    ).rejects.toBeInstanceOf(WorkItemDependenciesImmutableError);
   });
 });
