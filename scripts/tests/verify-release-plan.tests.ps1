@@ -168,9 +168,14 @@ function New-ValidFixture {
         )
     })
 
-    $migrationRecords = for ($index = 1; $index -le 14; $index++) {
-        $revision = if ($index -eq 1) { "0001_platform_foundation" } else { "{0:D4}_fixture" -f $index }
-        $downRevision = if ($index -eq 1) { "base" } elseif ($index -eq 2) { "0001_platform_foundation" } else { "{0:D4}_fixture" -f ($index - 1) }
+    # The additive seam/approval revisions precede 0004 in the single chain.
+    $migrationRevisions = @(
+        "0001_platform_foundation", "0002_fixture", "0003_fixture",
+        "0003a_control_seam_canonical_v1", "0003b_control_approval_owner_v1"
+    ) + @(4..13 | ForEach-Object { "{0:D4}_fixture" -f $_ }) + @("0014_deployment_operations_v1")
+    $migrationRecords = for ($index = 1; $index -le $migrationRevisions.Count; $index++) {
+        $revision = $migrationRevisions[$index - 1]
+        $downRevision = if ($index -eq 1) { "base" } else { $migrationRevisions[$index - 2] }
         [ordered]@{
             revision = $revision
             down_revision = $downRevision
@@ -185,9 +190,6 @@ function New-ValidFixture {
             evidence_slots = @("Cloud", "Connected Private", "Disconnected Cell")
         }
     }
-    $migrationRecords[13].revision = "0014_deployment_operations_v1"
-    $migrationRecords[12].revision = "0013_fixture"
-    $migrationRecords[13].down_revision = "0013_fixture"
     Write-JsonFile (Join-Path $releaseRoot "migration-chain.yaml") ([ordered]@{ schema_version = "1.0"; migrations = @($migrationRecords) })
 
     $pis = 0..6 | ForEach-Object { [ordered]@{ id = "PI-$_"; document = "docs/superpowers/iterations/pi-$_.md"; sprint_ids = @("SPRINT-$_.1", "SPRINT-$_.2", "SPRINT-$_.3") } }
@@ -1067,12 +1069,35 @@ Assert-HasFailure -Name "Sprint missing requirement back-reference" -Expected "S
     $target.requirement_ids = @($target.requirement_ids | Select-Object -Skip 1)
     Write-JsonFile $path $value
 }
-Assert-HasFailure -Name "broken migration chain" -Expected "MIGRATION_CHAIN_INVALID" -Mutate {
-    param($root)
-    $path = Join-Path $root "acceptance/release/v1/migration-chain.yaml"
-    $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
-    $value.migrations[5].down_revision = "0001_wrong_parent"
-    Write-JsonFile $path $value
+foreach ($parentIndex in 0..15) {
+    Assert-HasFailure -Name "broken migration parent at index $parentIndex" -Expected "MIGRATION_CHAIN_INVALID" -Mutate {
+        param($root)
+        $path = Join-Path $root "acceptance/release/v1/migration-chain.yaml"
+        $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+        $value.migrations[$parentIndex].down_revision = "0001_wrong_parent"
+        Write-JsonFile $path $value
+    }
+}
+foreach ($additiveIndex in @(3, 4)) {
+    Assert-HasFailure -Name "missing additive migration at index $additiveIndex" -Expected "MIGRATION_CHAIN_INVALID" -Mutate {
+        param($root)
+        $path = Join-Path $root "acceptance/release/v1/migration-chain.yaml"
+        $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+        # Relink the successor so the count check, not a broken edge, rejects it.
+        $value.migrations[$additiveIndex + 1].down_revision = $value.migrations[$additiveIndex].down_revision
+        $removedRevision = $value.migrations[$additiveIndex].revision
+        $value.migrations = @($value.migrations | Where-Object revision -ne $removedRevision)
+        Write-JsonFile $path $value
+    }
+    Assert-HasFailure -Name "wrong additive migration identity at index $additiveIndex" -Expected "MIGRATION_CHAIN_INVALID" -Mutate {
+        param($root)
+        $path = Join-Path $root "acceptance/release/v1/migration-chain.yaml"
+        $value = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+        # Preserve count and parent continuity to exercise required revision identity.
+        $value.migrations[$additiveIndex].revision = "0003_wrong_additive"
+        $value.migrations[$additiveIndex + 1].down_revision = "0003_wrong_additive"
+        Write-JsonFile $path $value
+    }
 }
 Assert-HasFailure -Name "product operation uncovered" -Expected "PRODUCT_OPERATION_UNCOVERED" -Mutate {
     param($root)
