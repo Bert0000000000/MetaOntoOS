@@ -21,6 +21,27 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 type Digest = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
 type Text = Annotated[str, Field(min_length=1, max_length=256)]
+type RollbackSourceRevision = Literal[
+    "0003b_control_approval_owner_v1",
+    "0017_runtime_work_item_priority_dependency_v1",
+]
+type RollbackTargetRevision = Literal[
+    "0003a_control_seam_canonical_v1",
+    "0016_control_plane_outbox_retry_v1",
+]
+
+_ROLLBACK_REVISION_PAIRS = frozenset(
+    {
+        (
+            "0003b_control_approval_owner_v1",
+            "0003a_control_seam_canonical_v1",
+        ),
+        (
+            "0017_runtime_work_item_priority_dependency_v1",
+            "0016_control_plane_outbox_retry_v1",
+        ),
+    }
+)
 
 
 class MaintenanceRollbackVerificationError(ValueError):
@@ -34,14 +55,8 @@ class _Closed(BaseModel):
 class MaintenanceRollbackAttestation1(_Closed):
     schema_version: Literal["1.0"] = "1.0"
     kind: Literal["MAINTENANCE_ROLLBACK_ATTESTATION"] = "MAINTENANCE_ROLLBACK_ATTESTATION"
-    source_revision: Literal[
-        "0003b_control_approval_owner_v1",
-        "0017_runtime_work_item_priority_dependency_v1",
-    ]
-    target_revision: Literal[
-        "0003a_control_seam_canonical_v1",
-        "0016_control_plane_outbox_retry_v1",
-    ]
+    source_revision: RollbackSourceRevision
+    target_revision: RollbackTargetRevision
     database_identity: Text
     topology: Text
     environment: Text
@@ -59,16 +74,7 @@ class MaintenanceRollbackAttestation1(_Closed):
 
     @model_validator(mode="after")
     def _valid_deadline(self) -> MaintenanceRollbackAttestation1:
-        if (self.source_revision, self.target_revision) not in {
-            (
-                "0003b_control_approval_owner_v1",
-                "0003a_control_seam_canonical_v1",
-            ),
-            (
-                "0017_runtime_work_item_priority_dependency_v1",
-                "0016_control_plane_outbox_retry_v1",
-            ),
-        }:
+        if (self.source_revision, self.target_revision) not in _ROLLBACK_REVISION_PAIRS:
             raise ValueError("maintenance rollback revision pair is invalid")
         if any(
             value.tzinfo is None or value.utcoffset() is None
@@ -114,6 +120,12 @@ class MaintenanceRollbackVerifier:
     public_key: Ed25519PublicKey
     issuer_id: str
     signing_key_id: str
+    source_revision: RollbackSourceRevision = "0003b_control_approval_owner_v1"
+    target_revision: RollbackTargetRevision = "0003a_control_seam_canonical_v1"
+
+    def __post_init__(self) -> None:
+        if (self.source_revision, self.target_revision) not in _ROLLBACK_REVISION_PAIRS:
+            raise ValueError("maintenance rollback revision pair is invalid")
 
     def verify(
         self,
@@ -131,8 +143,8 @@ class MaintenanceRollbackVerifier:
             self.public_key,
             now=now,
             database_identity=database_identity,
-            source_revision="0003b_control_approval_owner_v1",
-            target_revision="0003a_control_seam_canonical_v1",
+            source_revision=self.source_revision,
+            target_revision=self.target_revision,
             topology=topology,
             environment=environment,
             issuer_id=self.issuer_id,

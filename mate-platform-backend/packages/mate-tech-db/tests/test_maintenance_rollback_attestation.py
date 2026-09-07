@@ -198,3 +198,37 @@ def test_0017_revision_pair_is_valid_but_cross_revision_pairs_are_rejected() -> 
         MaintenanceRollbackAttestation1.model_validate(
             {**payload, "target_revision": TARGET}
         )
+
+
+def test_configured_verifier_can_pin_the_closed_0017_revision_pair() -> None:
+    private_key = Ed25519PrivateKey.generate()
+    payload_data = _payload().model_dump()
+    payload_data["source_revision"] = SOURCE_0017
+    payload_data["target_revision"] = TARGET_0017
+    payload = MaintenanceRollbackAttestation1.model_validate(payload_data)
+    verifier = MaintenanceRollbackVerifier(
+        public_key=private_key.public_key(),
+        issuer_id=payload.issuer_id,
+        signing_key_id=payload.signing_key_id,
+        source_revision=SOURCE_0017,
+        target_revision=TARGET_0017,
+    )
+
+    verified = verifier.verify(
+        payload,
+        private_key.sign(payload.canonical_bytes),
+        now=NOW + timedelta(seconds=1),
+        database_identity=payload.database_identity,
+        topology=payload.topology,
+        environment=payload.environment,
+    )
+
+    assert verified.payload.source_revision == SOURCE_0017
+    with pytest.raises(ValueError, match="revision pair"):
+        MaintenanceRollbackVerifier(
+            public_key=private_key.public_key(),
+            issuer_id=payload.issuer_id,
+            signing_key_id=payload.signing_key_id,
+            source_revision=SOURCE_0017,
+            target_revision=TARGET,
+        )

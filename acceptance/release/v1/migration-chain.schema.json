@@ -31,7 +31,7 @@
           "owned_objects": {
             "type": "array",
             "uniqueItems": true,
-            "items": { "type": "string", "pattern": "^(table|column|function|index|type):[a-z0-9_.]+$" }
+            "items": { "type": "string", "pattern": "^(table|column|constraint|function|index|type):[a-z0-9_.]+$" }
           },
           "rollback": { "type": "string", "minLength": 1 },
           "replay": { "type": "string", "minLength": 1 },

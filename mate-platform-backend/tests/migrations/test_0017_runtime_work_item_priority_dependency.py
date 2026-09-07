@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import os
@@ -167,6 +168,17 @@ def test_revision_is_single_head_after_0016() -> None:
     assert entry["down_revision"] == module.down_revision
     assert "table:work_item_dependencies" in entry["owned_objects"]
     assert "column:work_items.priority" in entry["owned_objects"]
+    assert {
+        "constraint:maintenance_rollback_attestations_revision_pair_check",
+        "table:maintenance_rollback_attestation_receipts",
+        "function:runtime_guard_maintenance_rollback_receipt",
+        "function:runtime_record_maintenance_rollback_attestation",
+        "function:runtime_assert_maintenance_rollback_attestation",
+        "function:runtime_consume_maintenance_rollback_attestation",
+    } <= set(entry["owned_objects"])
+    assert "one-time" in entry["rollback"]
+    assert "consumed" in entry["replay"]
+    assert "cross-version retained audit authority" in entry["compatibility"]
 
 
 def test_upgrade_adds_normal_priority_without_rewriting_0003() -> None:
@@ -231,7 +243,7 @@ def test_upgrade_rejects_creator_from_a_different_tenant() -> None:
     assert "creator.subject_id = new.created_by" in sql
 
 
-def test_downgrade_is_quiescence_fenced_and_removes_only_0017_objects() -> None:
+def test_downgrade_is_quiescence_fenced_and_removes_only_0017_runtime_objects() -> None:
     trace = _trace("downgrade")
     sql = trace.sql
     assert "0017 downgrade refused" in sql
@@ -242,8 +254,9 @@ def test_downgrade_is_quiescence_fenced_and_removes_only_0017_objects() -> None:
     assert "drop type if exists public.work_item_priority" in sql
     assert "drop table if exists business_sessions" not in sql
     assert "drop table if exists work_items" not in sql
+    assert "drop table public.maintenance_rollback_attestation_receipts" not in sql
     assert sql.index(
-        "select public.runtime_assert_maintenance_rollback_attestation"
+        "select public.runtime_consume_maintenance_rollback_attestation"
     ) < sql.index("drop table if exists public.work_item_dependencies")
 
 
@@ -346,6 +359,100 @@ def test_empty_downgrade_accepts_only_current_signed_0017_attestation(
             issuer_id=issuer,
             signing_key_id=key_id,
         )
+
+        wrong_database_payload = {
+            **payload,
+            "database_identity": "not-the-current-database",
+            "nonce": "nonce-0017-wrong-database",
+        }
+        wrong_database_canonical = json.dumps(
+            wrong_database_payload,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        wrong_database_signature = private_key.sign(
+            wrong_database_canonical.encode("utf-8")
+        )
+        wrong_database_verified = verify_maintenance_rollback_attestation(
+            wrong_database_payload,
+            wrong_database_signature,
+            private_key.public_key(),
+            now=issued_at + timedelta(milliseconds=100),
+            database_identity="not-the-current-database",
+            source_revision=SOURCE_REVISION,
+            target_revision=TARGET_REVISION,
+            topology="connected-private",
+            environment="disposable",
+            issuer_id=issuer,
+            signing_key_id=key_id,
+        )
+        with verifier.connect() as connection:
+            connection.exec_driver_sql("SET ROLE metaplatform_control_database_executor")
+            with pytest.raises(Exception, match="payload invalid"):
+                connection.execute(
+                    sa.text(
+                        "SELECT public.runtime_record_maintenance_rollback_attestation("
+                        "CAST(:payload AS jsonb), :canonical, :payload_digest, "
+                        ":signature_digest, :key_id, :issuer, :verified_at, "
+                        ":source_revision, :target_revision)"
+                    ),
+                    {
+                        "payload": wrong_database_canonical,
+                        "canonical": wrong_database_canonical,
+                        "payload_digest": wrong_database_verified.payload_digest,
+                        "signature_digest": wrong_database_verified.signature_digest,
+                        "key_id": key_id,
+                        "issuer": issuer,
+                        "verified_at": issued_at + timedelta(milliseconds=100),
+                        "source_revision": SOURCE_REVISION,
+                        "target_revision": TARGET_REVISION,
+                    },
+                )
+
+        expired_issued_at = issued_at - timedelta(minutes=10)
+        expired_payload = {
+            **payload,
+            "nonce": "nonce-0017-expired",
+            "issued_at": expired_issued_at.isoformat().replace("+00:00", "Z"),
+            "expires_at": (expired_issued_at + timedelta(minutes=1))
+            .isoformat()
+            .replace("+00:00", "Z"),
+        }
+        expired_canonical = json.dumps(
+            expired_payload,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        expired_signature = private_key.sign(expired_canonical.encode("utf-8"))
+        with verifier.connect() as connection:
+            connection.exec_driver_sql("SET ROLE metaplatform_control_database_executor")
+            with pytest.raises(Exception, match="deadline invalid"):
+                connection.execute(
+                    sa.text(
+                        "SELECT public.runtime_record_maintenance_rollback_attestation("
+                        "CAST(:payload AS jsonb), :canonical, :payload_digest, "
+                        ":signature_digest, :key_id, :issuer, :verified_at, "
+                        ":source_revision, :target_revision)"
+                    ),
+                    {
+                        "payload": expired_canonical,
+                        "canonical": expired_canonical,
+                        "payload_digest": hashlib.sha256(
+                            expired_canonical.encode("utf-8")
+                        ).hexdigest(),
+                        "signature_digest": hashlib.sha256(
+                            expired_signature
+                        ).hexdigest(),
+                        "key_id": key_id,
+                        "issuer": issuer,
+                        "verified_at": expired_issued_at
+                        + timedelta(milliseconds=100),
+                        "source_revision": SOURCE_REVISION,
+                        "target_revision": TARGET_REVISION,
+                    },
+                )
         with verifier.begin() as connection:
             connection.exec_driver_sql("SET ROLE metaplatform_control_database_executor")
             attestation_id = connection.execute(
@@ -378,6 +485,34 @@ def test_empty_downgrade_accepts_only_current_signed_0017_attestation(
                     "target_revision": TARGET_REVISION,
                 },
             )
+
+        with rollback_database.begin() as connection:
+            connection.exec_driver_sql(
+                "UPDATE public.alembic_version SET version_num = "
+                "'0016_control_plane_outbox_retry_v1'"
+            )
+        try:
+            with verifier.connect() as connection:
+                connection.exec_driver_sql(
+                    "SET ROLE metaplatform_control_database_executor"
+                )
+                with pytest.raises(Exception, match="attestation"):
+                    connection.execute(
+                        sa.text(
+                            "SELECT public.runtime_assert_maintenance_rollback_attestation("
+                            ":source_revision, :target_revision)"
+                        ),
+                        {
+                            "source_revision": SOURCE_REVISION,
+                            "target_revision": TARGET_REVISION,
+                        },
+                    )
+        finally:
+            with rollback_database.begin() as connection:
+                connection.exec_driver_sql(
+                    "UPDATE public.alembic_version SET version_num = "
+                    "'0017_runtime_work_item_priority_dependency_v1'"
+                )
 
         with rollback_database.begin() as connection:
             connection.exec_driver_sql(
@@ -422,6 +557,39 @@ def test_empty_downgrade_accepts_only_current_signed_0017_attestation(
                 {"attestation_id": attestation_id},
             ).one()
             assert stored_pair == (SOURCE_REVISION, TARGET_REVISION)
+            receipt = connection.execute(
+                sa.text(
+                    "SELECT attestation_id, source_revision, target_revision "
+                    "FROM public.maintenance_rollback_attestation_receipts "
+                    "WHERE attestation_id=:attestation_id"
+                ),
+                {"attestation_id": attestation_id},
+            ).one()
+            assert receipt == (
+                attestation_id,
+                SOURCE_REVISION,
+                TARGET_REVISION,
+            )
+            constraints = {
+                row[0]: row[1]
+                for row in connection.exec_driver_sql(
+                    "SELECT conname, pg_get_constraintdef(oid) "
+                    "FROM pg_constraint WHERE conrelid = "
+                    "'public.maintenance_rollback_attestations'::regclass"
+                )
+            }
+            assert (
+                "maintenance_rollback_attestations_revision_pair_check"
+                in constraints
+            )
+            assert (
+                "maintenance_rollback_attestations_source_revision_check"
+                not in constraints
+            )
+            assert (
+                "maintenance_rollback_attestations_target_revision_check"
+                not in constraints
+            )
             assert connection.exec_driver_sql(
                 "SELECT to_regprocedure("
                 "'public.runtime_assert_maintenance_rollback_attestation(text,text)') "
@@ -431,6 +599,90 @@ def test_empty_downgrade_accepts_only_current_signed_0017_attestation(
                 connection.exec_driver_sql(
                     "SELECT public.runtime_assert_maintenance_rollback_attestation()"
                 )
+
+        with rollback_database.connect() as connection:
+            with pytest.raises(Exception, match="receipts are immutable"):
+                connection.execute(
+                    sa.text(
+                        "UPDATE public.maintenance_rollback_attestation_receipts "
+                        "SET consumed_by='forged' WHERE attestation_id=:attestation_id"
+                    ),
+                    {"attestation_id": attestation_id},
+                )
+            connection.rollback()
+
+        command.upgrade(_config(rollback_database.url), SOURCE_REVISION)
+        with verifier.begin() as connection:
+            connection.exec_driver_sql("SET ROLE metaplatform_control_database_executor")
+            replayed_id = connection.execute(
+                sa.text(
+                    "SELECT public.runtime_record_maintenance_rollback_attestation("
+                    "CAST(:payload AS jsonb), :canonical, :payload_digest, "
+                    ":signature_digest, :key_id, :issuer, :verified_at, "
+                    ":source_revision, :target_revision)"
+                ),
+                {
+                    "payload": canonical,
+                    "canonical": canonical,
+                    "payload_digest": verified.payload_digest,
+                    "signature_digest": verified.signature_digest,
+                    "key_id": key_id,
+                    "issuer": issuer,
+                    "verified_at": issued_at + timedelta(milliseconds=100),
+                    "source_revision": SOURCE_REVISION,
+                    "target_revision": TARGET_REVISION,
+                },
+            ).scalar_one()
+            assert replayed_id == attestation_id
+
+        changed_payload = {**payload, "manifest_digest": "9" * 64}
+        changed_canonical = json.dumps(
+            changed_payload,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        changed_signature = private_key.sign(changed_canonical.encode("utf-8"))
+        changed_verified = verify_maintenance_rollback_attestation(
+            changed_payload,
+            changed_signature,
+            private_key.public_key(),
+            now=issued_at + timedelta(milliseconds=100),
+            database_identity=str(rollback_database.url.database),
+            source_revision=SOURCE_REVISION,
+            target_revision=TARGET_REVISION,
+            topology="connected-private",
+            environment="disposable",
+            issuer_id=issuer,
+            signing_key_id=key_id,
+        )
+        with verifier.connect() as connection:
+            connection.exec_driver_sql("SET ROLE metaplatform_control_database_executor")
+            with pytest.raises(Exception, match="nonce reuse"):
+                connection.execute(
+                    sa.text(
+                        "SELECT public.runtime_record_maintenance_rollback_attestation("
+                        "CAST(:payload AS jsonb), :canonical, :payload_digest, "
+                        ":signature_digest, :key_id, :issuer, :verified_at, "
+                        ":source_revision, :target_revision)"
+                    ),
+                    {
+                        "payload": changed_canonical,
+                        "canonical": changed_canonical,
+                        "payload_digest": changed_verified.payload_digest,
+                        "signature_digest": changed_verified.signature_digest,
+                        "key_id": key_id,
+                        "issuer": issuer,
+                        "verified_at": issued_at + timedelta(milliseconds=100),
+                        "source_revision": SOURCE_REVISION,
+                        "target_revision": TARGET_REVISION,
+                    },
+                )
+
+        with pytest.raises(Exception, match="attestation"):
+            command.downgrade(_config(rollback_database.url), TARGET_REVISION)
+        assert _head(rollback_database) == SOURCE_REVISION
+        assert _object_exists(rollback_database, "public.work_item_dependencies")
     finally:
         verifier.dispose()
         with rollback_database.begin() as connection:

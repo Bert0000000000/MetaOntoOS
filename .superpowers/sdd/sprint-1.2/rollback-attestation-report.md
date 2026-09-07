@@ -2,7 +2,7 @@
 
 Date: 2026-09-08
 
-Status: implemented and verified in a task-scoped disposable PostgreSQL 17
+Status: fix round 1 implemented and verified in a task-scoped disposable PostgreSQL 17
 database. This is bounded local evidence, not `platform-ga`, cloud
 preproduction, or connected-private preproduction acceptance.
 
@@ -111,3 +111,93 @@ PIs/Sprints.
 - The populated-table behavior was preserved byte-for-byte in the downgrade
   guard and remains covered by the migration contract test; this bounded run
   focused on the previously missing empty-table attestation path.
+
+## Fix round 1: independent review corrections
+
+The independent review found that the first implementation left the 0017
+attestation reusable after 0016-to-0017 replay, retained an unregistered
+cross-version constraint, and left the configured verifier fixed to 0003b.
+The accepted authority ruling is to retain the signed attestation and a new
+immutable consumption receipt as shared maintenance audit history. They are
+not 0016 Runtime business objects and are never deleted or rewritten merely to
+make the post-downgrade catalog byte-identical to a database that never ran
+0017.
+
+### Round 1 RED
+
+Tests were added before the round 1 production change.
+
+```powershell
+mate-platform-backend\.venv\Scripts\python.exe -m pytest mate-platform-backend\packages\mate-tech-db\tests\test_maintenance_rollback_attestation.py::test_configured_verifier_can_pin_the_closed_0017_revision_pair -q --tb=short
+mate-platform-backend\.venv\Scripts\python.exe -m pytest mate-platform-backend\tests\migrations\test_0017_runtime_work_item_priority_dependency.py::test_revision_is_single_head_after_0016 -q --tb=short
+```
+
+Both exited 1. The verifier failed with `unexpected keyword argument
+'source_revision'`; the registry test reported the missing retained
+constraint, receipt table and record/assert/consume/guard functions.
+
+The task-scoped PostgreSQL 17 runner then executed:
+
+```powershell
+mate-platform-backend\.venv\Scripts\python.exe -m pytest mate-platform-backend\tests\migrations\test_0017_runtime_work_item_priority_dependency.py::test_empty_downgrade_accepts_only_current_signed_0017_attestation -q --tb=short
+```
+
+Result: exit 1. The first missing implementation fact was
+`UndefinedTable: relation public.maintenance_rollback_attestation_receipts
+does not exist`; the test also already required same-attestation replay
+refusal, nonce replay/mutation behavior, wrong database/head/expiry rejection,
+retained constraint registration and an immutable receipt.
+
+### Round 1 implementation
+
+- `MaintenanceRollbackVerifier` now has a closed, validated source/target pair
+  configuration. Its backwards-compatible default remains 0003b-to-0003a;
+  production callers can explicitly pin 0017-to-0016, and mixed pairs fail at
+  construction.
+- 0017 creates `maintenance_rollback_attestation_receipts` as FORCE-RLS,
+  fence-owner, append-only audit authority. Each attestation has at most one
+  receipt, and the receipt binds the attestation and signature Digests,
+  database, source/target, retained ACL Digest, transaction, consuming session
+  and execution Digest.
+- `runtime_consume_maintenance_rollback_attestation(text,text)` takes a
+  database/revision-scoped transaction advisory lock, reuses the existing
+  assertion checks, selects only an unconsumed current attestation and appends
+  the receipt atomically. The downgrade consumes before its first DROP.
+- The signed attestation, exact revision-pair constraint, receipt table and
+  receipt immutability guard persist across downgrade and replay. Runtime
+  overloads and WorkItem objects are removed. Replay can re-record the same
+  nonce idempotently, but the retained receipt prevents it from authorizing a
+  second downgrade; a newly signed nonce is required.
+- The migration registry and schema now enumerate the constraint, retained
+  receipt authority and overloads, and state the rollback, replay and
+  cross-version compatibility semantics. The accepted WorkItem ADR records the
+  same authority boundary.
+
+### Round 1 GREEN
+
+The same disposable PostgreSQL runner executed the full 0017 migration test:
+
+```powershell
+mate-platform-backend\.venv\Scripts\python.exe -m pytest mate-platform-backend\tests\migrations\test_0017_runtime_work_item_priority_dependency.py -q -rA --tb=short
+```
+
+Result: exit 0, `9 passed in 5.00s`. The run executed the one-time consumption,
+0016 target Runtime-object removal, retained constraint/receipt assertions,
+0017 replay and second-downgrade refusal. It also executed idempotent same-nonce
+recording, changed-payload nonce reuse rejection, wrong database, wrong current
+head, expired projection, retained ACL drift and missing-attestation negative
+paths.
+
+The final focused regression command covered the 0017 migration, attestation
+helper, database migrations and canonical chain: `64 passed, 2 skipped in
+19.83s`. The two environment-gated live tests were both exercised separately
+by the disposable PostgreSQL run above. Targeted Ruff reported `All checks
+passed!`; `compileall` reported `COMPILEALL_VALID`; and
+`scripts/verify-release-plan.ps1` reported `RELEASE_PLAN_VALIDATION_PASS`.
+The optional extended `scripts/tests/verify-release-plan.tests.ps1` harness
+was stopped after more than 60 seconds of repeated line-ending warnings, so it
+is not reported as passing.
+
+The retained audit extension is deliberate and registry-authorized. Formal
+cloud/connected-private/disconnected-cell release and recovery evidence remain
+`NOT_EXERCISED`; disposable signing and digest fixtures remain non-production.

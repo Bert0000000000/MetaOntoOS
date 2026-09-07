@@ -242,10 +242,145 @@ def _extend_maintenance_rollback_attestation() -> None:
     )
 
 
+def _install_maintenance_rollback_receipts() -> None:
+    """Retain immutable one-time execution receipts across 0017 replay."""
+
+    op.execute(
+        f"""
+        CREATE TABLE IF NOT EXISTS public.maintenance_rollback_attestation_receipts (
+          receipt_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          attestation_id uuid NOT NULL UNIQUE
+            REFERENCES public.maintenance_rollback_attestations(attestation_id)
+            ON DELETE RESTRICT,
+          source_revision text NOT NULL,
+          target_revision text NOT NULL,
+          database_identity text NOT NULL,
+          attestation_payload_digest text NOT NULL
+            CHECK (attestation_payload_digest ~ '^[a-f0-9]{{64}}$'),
+          attestation_signature_digest text NOT NULL
+            CHECK (attestation_signature_digest ~ '^[a-f0-9]{{64}}$'),
+          retained_acl_digest text NOT NULL
+            CHECK (retained_acl_digest ~ '^[a-f0-9]{{64}}$'),
+          execution_binding_digest text NOT NULL UNIQUE
+            CHECK (execution_binding_digest ~ '^[a-f0-9]{{64}}$'),
+          consumed_by text NOT NULL,
+          consumption_txid bigint NOT NULL,
+          consumed_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+          CHECK (source_revision='{revision}' AND target_revision='{down_revision}'),
+          CHECK (database_identity <> '' AND consumed_by <> '')
+        );
+        ALTER TABLE public.maintenance_rollback_attestation_receipts
+          OWNER TO {_FENCE_OWNER};
+        ALTER TABLE public.maintenance_rollback_attestation_receipts
+          ENABLE ROW LEVEL SECURITY;
+        ALTER TABLE public.maintenance_rollback_attestation_receipts
+          FORCE ROW LEVEL SECURITY;
+        DROP POLICY IF EXISTS maintenance_rollback_attestation_receipts_fence_only
+          ON public.maintenance_rollback_attestation_receipts;
+        CREATE POLICY maintenance_rollback_attestation_receipts_fence_only
+          ON public.maintenance_rollback_attestation_receipts
+          USING (current_user = '{_FENCE_OWNER}')
+          WITH CHECK (current_user = '{_FENCE_OWNER}');
+
+        CREATE OR REPLACE FUNCTION public.runtime_guard_maintenance_rollback_receipt()
+        RETURNS trigger
+        LANGUAGE plpgsql SECURITY DEFINER
+        SET search_path = pg_catalog, public SET row_security=on AS $$
+        BEGIN
+          RAISE EXCEPTION 'maintenance rollback consumption receipts are immutable';
+        END
+        $$;
+        ALTER FUNCTION public.runtime_guard_maintenance_rollback_receipt()
+          OWNER TO {_FENCE_OWNER};
+        REVOKE ALL ON FUNCTION public.runtime_guard_maintenance_rollback_receipt()
+          FROM PUBLIC;
+        DROP TRIGGER IF EXISTS maintenance_rollback_attestation_receipt_immutable
+          ON public.maintenance_rollback_attestation_receipts;
+        CREATE TRIGGER maintenance_rollback_attestation_receipt_immutable
+          BEFORE UPDATE OR DELETE
+          ON public.maintenance_rollback_attestation_receipts
+          FOR EACH ROW
+          EXECUTE FUNCTION public.runtime_guard_maintenance_rollback_receipt();
+        REVOKE ALL ON TABLE public.maintenance_rollback_attestation_receipts
+          FROM PUBLIC, {_DEPLOYMENT_EXECUTOR}, metaplatform_control_plane_app,
+            metaplatform_runtime_app;
+
+        CREATE OR REPLACE FUNCTION public.runtime_consume_maintenance_rollback_attestation(
+          expected_source_revision text,
+          expected_target_revision text
+        ) RETURNS uuid
+        LANGUAGE plpgsql SECURITY DEFINER
+        SET search_path = pg_catalog, public SET row_security=on AS $$
+        DECLARE
+          selected_attestation public.maintenance_rollback_attestations%ROWTYPE;
+          new_receipt_id uuid;
+          binding_digest text;
+        BEGIN
+          PERFORM public.runtime_assert_maintenance_rollback_attestation(
+            expected_source_revision, expected_target_revision
+          );
+          PERFORM pg_advisory_xact_lock(hashtextextended(
+            'maintenance-rollback-consume:' || current_database() || ':' ||
+            expected_source_revision || ':' || expected_target_revision, 0
+          ));
+          SELECT a.* INTO selected_attestation
+            FROM public.maintenance_rollback_attestations a
+           WHERE a.source_revision=expected_source_revision
+             AND a.target_revision=expected_target_revision
+             AND a.database_identity=current_database()
+             AND a.expires_at > clock_timestamp()
+             AND a.retained_acl_digest=
+                 public.runtime_current_maintenance_acl_digest()
+             AND NOT EXISTS (
+               SELECT 1
+                 FROM public.maintenance_rollback_attestation_receipts receipt
+                WHERE receipt.attestation_id=a.attestation_id
+             )
+           ORDER BY a.verified_at, a.attestation_id
+           LIMIT 1
+           FOR UPDATE OF a;
+          IF NOT FOUND THEN
+            RAISE EXCEPTION
+              '0017 rollback attestation already consumed or unavailable for this execution';
+          END IF;
+          binding_digest := encode(digest(convert_to(
+            selected_attestation.attestation_id::text || '|' ||
+            selected_attestation.payload_digest || '|' ||
+            selected_attestation.signature_digest || '|' || current_database() || '|' ||
+            expected_source_revision || '|' || expected_target_revision || '|' ||
+            txid_current()::text || '|' || clock_timestamp()::text,
+            'utf8'), 'sha256'), 'hex');
+          INSERT INTO public.maintenance_rollback_attestation_receipts
+            (attestation_id, source_revision, target_revision, database_identity,
+             attestation_payload_digest, attestation_signature_digest,
+             retained_acl_digest, execution_binding_digest, consumed_by,
+             consumption_txid)
+          VALUES
+            (selected_attestation.attestation_id, expected_source_revision,
+             expected_target_revision, current_database(),
+             selected_attestation.payload_digest,
+             selected_attestation.signature_digest,
+             selected_attestation.retained_acl_digest, binding_digest,
+             session_user, txid_current())
+          RETURNING receipt_id INTO new_receipt_id;
+          RETURN new_receipt_id;
+        END
+        $$;
+        ALTER FUNCTION public.runtime_consume_maintenance_rollback_attestation(text,text)
+          OWNER TO {_FENCE_OWNER};
+        REVOKE ALL ON FUNCTION public.runtime_consume_maintenance_rollback_attestation(text,text)
+          FROM PUBLIC;
+        GRANT EXECUTE ON FUNCTION public.runtime_consume_maintenance_rollback_attestation(text,text)
+          TO {_DEPLOYMENT_EXECUTOR};
+        """
+    )
+
+
 def upgrade() -> None:
     """Install the WorkItem priority and same-session dependency authority."""
 
     _extend_maintenance_rollback_attestation()
+    _install_maintenance_rollback_receipts()
 
     # Owner: this migration owns the enum and priority column only.  The DO
     # guard makes a deployment retry safe without changing migration 0003.
@@ -477,10 +612,11 @@ def downgrade() -> None:
               '0017 downgrade refused: signed Runtime quiescence required before dropping priority/dependency facts';
           END IF;
         END $$;
-        SELECT public.runtime_assert_maintenance_rollback_attestation(
+        SELECT public.runtime_consume_maintenance_rollback_attestation(
           '0017_runtime_work_item_priority_dependency_v1',
           '0016_control_plane_outbox_retry_v1'
         );
+        DROP FUNCTION public.runtime_consume_maintenance_rollback_attestation(text,text);
         DROP FUNCTION public.runtime_assert_maintenance_rollback_attestation(text,text);
         DROP FUNCTION public.runtime_record_maintenance_rollback_attestation(
           jsonb,text,text,text,text,text,timestamptz,text,text
