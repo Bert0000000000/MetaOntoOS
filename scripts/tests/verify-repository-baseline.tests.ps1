@@ -35,7 +35,24 @@ try {
     }
     Copy-Item -LiteralPath (Join-Path $projectRoot "docs") -Destination (Join-Path $fixtureRoot "docs") -Recurse
     Copy-Item -LiteralPath (Join-Path $projectRoot "scripts") -Destination (Join-Path $fixtureRoot "scripts") -Recurse
-    Copy-Item -LiteralPath (Join-Path $projectRoot "infra") -Destination (Join-Path $fixtureRoot "infra") -Recurse
+    # docs/README.md retains links to the two historical control-plane reports;
+    # include those evidence targets so the fixture exercises link validation
+    # instead of failing because the fixture omitted referenced documents.
+    $fixtureSddRoot = Join-Path $fixtureRoot ".superpowers/sdd/2026-09-01-metaplatform-control-plane-v1"
+    New-Item -ItemType Directory -Path $fixtureSddRoot -Force | Out-Null
+    foreach ($reportName in @(
+        "task-3b3b-0003b-live-red-report.md",
+        "task-3b3b-0003b-owner-vertical-slice-report.md"
+    )) {
+        Copy-Item -LiteralPath (Join-Path $projectRoot ".superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/$reportName") -Destination (Join-Path $fixtureSddRoot $reportName)
+    }
+    # The fixture represents the pre-implementation greenfield baseline. Keep
+    # only the declaration-only deployment contract; active Helm/Compose
+    # implementation files belong to the release-board phase and are tested by
+    # the sprint gates instead.
+    $fixtureInfraCompose = Join-Path $fixtureRoot "infra/compose"
+    New-Item -ItemType Directory -Path $fixtureInfraCompose -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $projectRoot "infra/compose/unified-deploy.contract.yaml") -Destination (Join-Path $fixtureInfraCompose "unified-deploy.contract.yaml")
 
     & git -C $fixtureRoot init --quiet
     & git -C $fixtureRoot config user.name "Baseline Test"
