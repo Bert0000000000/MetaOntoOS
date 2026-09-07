@@ -1,5 +1,6 @@
 import { type ReactElement, useCallback, useEffect, useMemo, useState } from "react";
 
+import { M02ApiError, M02RuntimeClient, M02_RUNTIME_COLLECTIONS } from "./m02-runtime-client";
 import { createM02Headers, resolveM02Subjects, renderErrorFromResponse } from "./m02-status";
 import type { RenderingState } from "../foundation/rendering-state";
 
@@ -16,23 +17,16 @@ type M02WorkspaceProps = {
   onWorkspaceStateChange: (state: RenderingState, message: string) => void;
 };
 
-const RUNTIME_COLLECTIONS = [
-  "businesssession",
-  "workitem",
-  "employeerun",
-  "subrun",
-  "hostsession",
-  "executionlease",
-  "runcheckpoint",
-  "runtimecommand",
-  "capabilityavailabilityprojection",
-  "inboxoutboxdlqview",
-] as const;
-
 const RUNTIME_STATUS_ENTRIES = [
   { label: "Lease", collection: "executionlease" },
   { label: "Checkpoint", collection: "runcheckpoint" },
   { label: "DLQ", collection: "inboxoutboxdlqview" },
+] as const;
+
+const RUNTIME_WORKBENCH_ENTRIES = [
+  { label: "任务", collection: "workitem" },
+  { label: "员工运行", collection: "employeerun" },
+  { label: "会话", collection: "businesssession" },
 ] as const;
 
 export function M02Workspace({
@@ -49,6 +43,10 @@ export function M02Workspace({
   const [collectionSize, setCollectionSize] = useState(0);
 
   const subjects = useMemo(() => resolveM02Subjects(), []);
+  const client = useMemo(
+    () => (subjects ? new M02RuntimeClient(apiPath, createM02Headers(subjects)) : null),
+    [apiPath, subjects],
+  );
 
   const setWorkspaceState = useCallback(
     (state: RenderingState, statusText: string) => {
@@ -63,7 +61,7 @@ export function M02Workspace({
   );
 
   useEffect(() => {
-    if (!subjects) {
+    if (!client) {
       const message = "未配置 M02 联调身份上下文，请设置 VITE_M02_* 环境变量。";
       setWorkspaceState("ERROR", message);
       return;
@@ -71,47 +69,19 @@ export function M02Workspace({
 
     const abortController = new AbortController();
     setWorkspaceState("LOADING", "模块控制面探针执行中");
-    const headers = createM02Headers(subjects);
-
     void (async () => {
       try {
-        const response = await fetch(apiPath, {
-          signal: abortController.signal,
-          headers,
-        });
-        if (abortController.signal.aborted) {
-          return;
-        }
-        if (!response.ok) {
-          const result = renderErrorFromResponse(response.status);
-          setWorkspaceState(result.state, result.message);
-          return;
-        }
-
-        const payload = (await response.json()) as { module?: string; scope?: string };
+        const payload = await client.getProjection(abortController.signal);
         if (abortController.signal.aborted) {
           return;
         }
         const module = payload.module ?? "m02";
         const scope = payload.scope ?? "runtime";
-        const collectionResponse = await fetch(`${apiPath}/businesssession`, {
-          signal: abortController.signal,
-          headers,
-        });
+        const collectionPayload = await client.listCollection("businesssession", abortController.signal);
         if (abortController.signal.aborted) {
           return;
         }
-        if (!collectionResponse.ok) {
-          const result = renderErrorFromResponse(collectionResponse.status);
-          setWorkspaceState(result.state, result.message);
-          return;
-        }
-
-        const collectionPayload = (await collectionResponse.json()) as { count?: number };
-        if (abortController.signal.aborted) {
-          return;
-        }
-        setCollectionSize(typeof collectionPayload.count === "number" ? collectionPayload.count : 0);
+        setCollectionSize(collectionPayload.count);
         setDisplay({
           state: "EMPTY",
           statusText: `模块联通成功：${module}（${scope}）`,
@@ -126,12 +96,17 @@ export function M02Workspace({
         ) {
           return;
         }
+        if (error instanceof M02ApiError) {
+          const result = renderErrorFromResponse(error.status);
+          setWorkspaceState(result.state, result.message);
+          return;
+        }
         setWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
       }
     })();
 
     return () => abortController.abort();
-  }, [apiPath, subjects, setWorkspaceState]);
+  }, [client, setWorkspaceState]);
 
   const renderingLabel =
     display.state === "LOADING"
@@ -157,8 +132,20 @@ export function M02Workspace({
       {display.module ? <p aria-label="模块属性">模块：{display.module}</p> : null}
       {display.scope ? <p aria-label="作用域属性">作用域：{display.scope}</p> : null}
       <p>集合: businesssession</p>
-      <p>支持集合：{RUNTIME_COLLECTIONS.join("、")}</p>
+      <p>支持集合：{M02_RUNTIME_COLLECTIONS.join("、")}</p>
       <p aria-label="集合规模">集合对象数：{collectionSize}</p>
+      <nav aria-label="任务与员工状态入口">
+        <h4>任务与员工状态入口</h4>
+        <ul>
+          {RUNTIME_WORKBENCH_ENTRIES.map((entry) => (
+            <li key={entry.collection}>
+              <a href={`${apiPath}/${entry.collection}`}>
+                {entry.label}（{entry.collection}）
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
       <nav aria-label="运行态状态入口">
         <h4>运行态状态入口</h4>
         <ul>

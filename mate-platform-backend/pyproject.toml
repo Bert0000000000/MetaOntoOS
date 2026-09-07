@@ -8,6 +8,7 @@ version = "0.0.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.14,<2",
+    "fastapi>=0.115,<1",
     "pydantic>=2.9,<3",
     "SQLAlchemy>=2.0,<3",
     "psycopg[binary]>=3.2,<4",
@@ -38,6 +39,7 @@ packages = [
     "mate_platform.employee_control",
     "mate_tech_mcp",
     "mate_tech_orchestrator",
+    "mate_tech_orchestrator.api",
     "mate_tech_orchestrator.employees",
     "mate_tech_orchestrator.order_review",
     "mate_tech_orchestrator.repositories",
