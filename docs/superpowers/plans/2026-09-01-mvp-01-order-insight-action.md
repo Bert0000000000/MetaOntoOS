@@ -731,6 +731,30 @@ source boundary. OCI/ORAS, Cosign, signature/revocation trust, package
 publisher, host adapters, live host handoff, and real acceptance source are
 deferred and must not be represented as passing.
 
+#### Current bounded slice (8B): source-only package trust admission
+
+8B records the immutable trust facts that a future OCI/Cosign adapter must
+provide: a digest-pinned repository policy, signer identity/issuer, trusted
+root Digest, signature status, and optional Rekor bundle Digest. The pure
+admission function rejects unsigned, revoked, not-exercised, mismatched,
+untrusted, and tag-only inputs. It does not contact a registry, invoke
+Cosign, validate Rekor, resolve a trust root, or publish/install a package;
+those provider and live acceptance paths remain `NOT_EXERCISED`.
+
+**Files (8B only):**
+- Create: `mate-platform-backend/packages/mate-kernel/src/mate_kernel/employee/trust.py`
+- Create: `mate-platform-backend/packages/mate-kernel/tests/test_employee_package_trust.py`
+- Modify: `mate-platform-backend/packages/mate-kernel/src/mate_kernel/employee/__init__.py`
+
+**Interfaces (8B only):**
+- `load_package_trust_policy(mapping) -> PackageTrustPolicyV1`
+- `load_package_signature_evidence(mapping) -> PackageSignatureEvidenceV1`
+- `admit_employee_package(package, policy, evidence) -> PackageAdmissionDecision`
+
+**Evidence (8B):** 8 focused tests, strict Ruff, and strict Mypy for the
+source boundary. OCI/ORAS, Cosign, Rekor, signature revocation, publisher,
+host adapters, and production gate remain `NOT_EXERCISED`.
+
 **Files:**
 - Create: `mate-platform-backend/packages/mate-kernel/src/mate_kernel/employee/package.py`
 - Create: `mate-platform-backend/packages/mate-clients/src/mate_clients/host_connector.py`
