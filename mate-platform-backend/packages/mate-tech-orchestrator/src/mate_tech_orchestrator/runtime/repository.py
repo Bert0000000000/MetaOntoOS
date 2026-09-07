@@ -1034,8 +1034,6 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
             next_deadline = row["deadline"].astimezone(UTC) if deadline is _UNSET else deadline
             if next_deadline <= datetime.now(UTC):
                 raise InvalidWorkItemUpdate("work item deadline must be in the future")
-            if next_deadline <= datetime.now(UTC):
-                raise InvalidWorkItemUpdate("work item deadline must be in the future")
             if assigned_employee_instance_id is not _UNSET and assigned_employee_instance_id is not None:
                 target = _mapping(
                     self.session.execute(
@@ -1097,7 +1095,7 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                         "fact_digest = :fact_digest, updated_by = :updated_by, updated_at = timezone('utc', now()) "
                         "WHERE tenant_id = :tenant_id AND id = :work_item_id "
                         "AND state = 'OPEN' AND state_version = :expected_state_version "
-                        "AND deadline > timezone('utc', now()) "
+                        "AND :deadline > timezone('utc', now()) "
                         "AND NOT EXISTS ("
                         "SELECT 1 FROM employee_runs AS existing_run "
                         "WHERE existing_run.tenant_id = work_items.tenant_id "

@@ -23,7 +23,7 @@ The accepted ADR now freezes the editable PATCH set as `scopes`, `budget`, `assi
 
 ## Review closure
 
-An independent review found Important issues in the first implementation: Run visibility/error mapping and update race fencing, explicit null handling, and commit-time deadline enforcement. The implementation was amended to use typed `INVALID_WORK_ITEM_UPDATE`, transactional deadline/no-Run predicates, and OpenAPI Decimal string/number parity. Focused tests and Ruff were rerun after the fixes.
+An independent review found Important issues in the first implementation: Run visibility/error mapping and update race fencing, explicit null handling, and commit-time deadline enforcement. The implementation was amended to use typed `INVALID_WORK_ITEM_UPDATE`, transactional deadline/no-Run predicates, and OpenAPI Decimal string/number parity. A scoped re-review then found the SQL predicate referenced the old deadline column and the update schema still had a number-only budget; both were corrected to `:deadline > timezone('utc', now())` and the canonical number/string schema. Focused tests and Ruff were rerun after the fixes.
 
 ## Remaining blockers
 

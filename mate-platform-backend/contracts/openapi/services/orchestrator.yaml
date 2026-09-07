@@ -509,7 +509,7 @@
         "additionalProperties": false,
         "properties": {
           "scopes": {"type": "array", "items": {"$ref": "#/components/schemas/NonEmptyString"}, "uniqueItems": true, "minItems": 1},
-          "budget": {"type": "number", "exclusiveMinimum": 0},
+          "budget": {"oneOf": [{"type": "number", "exclusiveMinimum": 0}, {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$"}], "description": "Positive decimal budget; JSON number or canonical decimal string."},
           "assigned_employee_instance_id": {"type": ["string", "null"], "format": "uuid"},
           "deadline": {"type": "string", "format": "date-time"},
           "priority": {"$ref": "#/components/schemas/WorkItemPriority"},
