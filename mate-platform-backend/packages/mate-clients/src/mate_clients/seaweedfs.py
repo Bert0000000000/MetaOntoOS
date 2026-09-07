@@ -14,10 +14,13 @@ import hashlib
 import math
 import re
 from collections.abc import AsyncIterable, AsyncIterator
-from contextlib import AbstractAsyncContextManager, AsyncExitStack
+from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass
 from typing import Literal, Protocol
+from urllib.parse import quote
 from uuid import UUID
+
+import httpx
 
 
 class ObjectStoreError(Exception):
@@ -133,6 +136,238 @@ class ObjectTransport(Protocol):
     async def delete(self, version: ObjectVersion) -> None: ...
 
     async def exists(self, version: ObjectVersion) -> bool: ...
+
+
+class S3RequestSigner(Protocol):
+    """Deployment-owned signer; credentials never belong to this client."""
+
+    def __call__(self, request: httpx.Request) -> httpx.Request: ...
+
+
+class S3ObjectTransport:
+    """Version-pinned S3 transport for a SeaweedFS S3 endpoint.
+
+    The adapter deliberately does not implement or retain credentials. A
+    deployment supplies an independently configured request signer (normally
+    AWS SigV4) and must prove SeaweedFS versioning plus conditional
+    If-None-Match/If-Match semantics in its target Gate. Every read, HEAD and
+    delete addresses an explicit ``versionId``; a missing or ``null`` version
+    is rejected rather than silently falling back to the latest object.
+    """
+
+    def __init__(
+        self,
+        *,
+        endpoint: str,
+        bucket: str,
+        client: httpx.AsyncClient | None = None,
+        request_signer: S3RequestSigner | None = None,
+    ) -> None:
+        parsed = httpx.URL(endpoint)
+        if (
+            parsed.scheme not in {"http", "https"}
+            or parsed.query
+            or parsed.fragment
+            or not parsed.host
+        ):
+            raise ValueError("endpoint must be an absolute HTTP URL without query")
+        if not re.fullmatch(r"[a-z0-9][a-z0-9.-]{1,62}", bucket):
+            raise ValueError("invalid bucket")
+        self._endpoint = parsed
+        self._bucket = bucket
+        self._client = client or httpx.AsyncClient()
+        self._owns_client = client is None
+        self._signer = request_signer
+
+    def _url(self, key: ObjectKey, generation: str | None = None) -> httpx.URL:
+        prefix = self._endpoint.path.rstrip("/")
+        path = f"{prefix}/{quote(self._bucket, safe='')}/{quote(key.path, safe='/')}"
+        url = self._endpoint.copy_with(path=path)
+        if generation is not None:
+            url = url.copy_with(query=f"versionId={quote(generation, safe='')}".encode())
+        return url
+
+    def _request(
+        self,
+        method: str,
+        url: httpx.URL,
+        *,
+        headers: dict[str, str] | None = None,
+        content: bytes | None = None,
+    ) -> httpx.Request:
+        try:
+            request = httpx.Request(method, url, headers=headers, content=content)
+            if self._signer is not None:
+                request = self._signer(request)
+            if not isinstance(request, httpx.Request):
+                raise TypeError("request signer returned an invalid request")
+            return request
+        except Exception:  # noqa: BLE001 -- never expose signer details
+            raise ObjectNotAvailable() from None
+
+    async def _send(self, request: httpx.Request, *, stream: bool) -> httpx.Response:
+        try:
+            return await self._client.send(request, stream=stream)
+        except Exception:  # noqa: BLE001 -- sanitize transport failures
+            raise ObjectNotAvailable() from None
+
+    @staticmethod
+    def _status(response: httpx.Response, *, conflict: bool = False) -> None:
+        if 200 <= response.status_code < 300:
+            return
+        if conflict and response.status_code in {409, 412}:
+            raise ObjectConflict()
+        raise ObjectNotAvailable()
+
+    @staticmethod
+    def _response_generation(response: httpx.Response) -> tuple[str, str]:
+        generation = response.headers.get("x-amz-version-id")
+        etag = response.headers.get("etag")
+        if not generation or generation == "null" or not etag:
+            raise ObjectNotAvailable()
+        return generation, etag
+
+    @classmethod
+    def _observed_version(
+        cls, expected: ObjectVersion, response: httpx.Response
+    ) -> ObjectVersion:
+        generation, etag = cls._response_generation(response)
+        length_header = response.headers.get("content-length")
+        media_type = response.headers.get("content-type")
+        if length_header is None or media_type is None:
+            raise ObjectNotAvailable()
+        try:
+            length = int(length_header)
+            observed = ObjectVersion(
+                expected.key,
+                generation,
+                etag,
+                length,
+                media_type,
+                expected.sha256,
+            )
+        except (TypeError, ValueError):
+            raise ObjectNotAvailable() from None
+        if (
+            observed.generation != expected.generation
+            or observed.etag != expected.etag
+            or observed.length != expected.length
+            or observed.media_type != expected.media_type
+        ):
+            raise ObjectPinMismatch()
+        return observed
+
+    async def _head(self, version: ObjectVersion) -> ObjectVersion:
+        response = await self._send(
+            self._request(
+                "HEAD",
+                self._url(version.key, version.generation),
+                headers={"If-Match": version.etag},
+            ),
+            stream=False,
+        )
+        try:
+            self._status(response)
+            return self._observed_version(version, response)
+        finally:
+            await response.aclose()
+
+    async def create(
+        self, key: ObjectKey, body: bytes, media_type: str
+    ) -> ObjectVersion:
+        if not isinstance(body, bytes) or not isinstance(media_type, str) or not media_type:
+            raise ValueError("invalid object body")
+        digest = hashlib.sha256(body).hexdigest()
+        response = await self._send(
+            self._request(
+                "PUT",
+                self._url(key),
+                headers={
+                    "Content-Type": media_type,
+                    "Content-Length": str(len(body)),
+                    "If-None-Match": "*",
+                },
+                content=body,
+            ),
+            stream=False,
+        )
+        try:
+            self._status(response, conflict=True)
+            generation, etag = self._response_generation(response)
+        finally:
+            await response.aclose()
+        # PUT responses do not reliably carry object length/content type. A
+        # versioned HEAD is required before the caller can bind the object.
+        seed = ObjectVersion(key, generation, etag, len(body), media_type, digest)
+        return await self._head(seed)
+
+    @classmethod
+    def _not_found(cls, response: httpx.Response) -> bool:
+        return response.status_code in {404, 410}
+
+    @staticmethod
+    def _versioned_headers(version: ObjectVersion) -> dict[str, str]:
+        return {"If-Match": version.etag}
+
+    def read(
+        self, version: ObjectVersion
+    ) -> AbstractAsyncContextManager[tuple[ObjectVersion, AsyncIterable[bytes]]]:
+        @asynccontextmanager
+        async def _read() -> AsyncIterator[tuple[ObjectVersion, AsyncIterable[bytes]]]:
+            response = await self._send(
+                self._request(
+                    "GET",
+                    self._url(version.key, version.generation),
+                    headers=self._versioned_headers(version),
+                ),
+                stream=True,
+            )
+            try:
+                self._status(response)
+                observed = self._observed_version(version, response)
+                yield observed, response.aiter_bytes()
+            finally:
+                await response.aclose()
+
+        return _read()
+
+    async def delete(self, version: ObjectVersion) -> None:
+        response = await self._send(
+            self._request(
+                "DELETE",
+                self._url(version.key, version.generation),
+                headers=self._versioned_headers(version),
+            ),
+            stream=False,
+        )
+        try:
+            self._status(response, conflict=True)
+        finally:
+            await response.aclose()
+
+    async def exists(self, version: ObjectVersion) -> bool:
+        response = await self._send(
+            self._request(
+                "HEAD",
+                self._url(version.key, version.generation),
+                headers=self._versioned_headers(version),
+            ),
+            stream=False,
+        )
+        try:
+            if self._not_found(response):
+                return False
+            self._status(response)
+            self._observed_version(version, response)
+            return True
+        finally:
+            await response.aclose()
+
+    async def aclose(self) -> None:
+        """Close only a client owned by this adapter."""
+
+        if self._owns_client:
+            await self._client.aclose()
 
 
 class OwnerCheck(Protocol):
