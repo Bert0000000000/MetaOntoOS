@@ -249,9 +249,7 @@ def _install_maintenance_rollback_receipts() -> None:
         f"""
         CREATE TABLE IF NOT EXISTS public.maintenance_rollback_attestation_receipts (
           receipt_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-          attestation_id uuid NOT NULL UNIQUE
-            REFERENCES public.maintenance_rollback_attestations(attestation_id)
-            ON DELETE RESTRICT,
+          attestation_id uuid NOT NULL UNIQUE,
           source_revision text NOT NULL,
           target_revision text NOT NULL,
           database_identity text NOT NULL,
@@ -266,9 +264,30 @@ def _install_maintenance_rollback_receipts() -> None:
           consumed_by text NOT NULL,
           consumption_txid bigint NOT NULL,
           consumed_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+          CONSTRAINT maintenance_rollback_attestation_receipts_payload_digest_uq
+            UNIQUE (attestation_payload_digest),
           CHECK (source_revision='{revision}' AND target_revision='{down_revision}'),
           CHECK (database_identity <> '' AND consumed_by <> '')
         );
+        ALTER TABLE public.maintenance_rollback_attestation_receipts
+          DROP CONSTRAINT IF EXISTS
+            maintenance_rollback_attestation_receipts_attestation_id_fkey;
+        DO $$ BEGIN
+          IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint
+             WHERE conrelid=
+               'public.maintenance_rollback_attestation_receipts'::regclass
+               AND conname=
+                 'maintenance_rollback_attestation_receipts_payload_digest_uq'
+          ) THEN
+            ALTER TABLE public.maintenance_rollback_attestation_receipts
+              ADD CONSTRAINT
+                maintenance_rollback_attestation_receipts_payload_digest_uq
+              UNIQUE (attestation_payload_digest);
+          END IF;
+        END $$;
+        COMMENT ON TABLE public.maintenance_rollback_attestation_receipts IS
+          'Self-contained immutable rollback consumption evidence; no parent-table lifecycle dependency.';
         ALTER TABLE public.maintenance_rollback_attestation_receipts
           OWNER TO {_FENCE_OWNER};
         ALTER TABLE public.maintenance_rollback_attestation_receipts
@@ -334,7 +353,7 @@ def _install_maintenance_rollback_receipts() -> None:
              AND NOT EXISTS (
                SELECT 1
                  FROM public.maintenance_rollback_attestation_receipts receipt
-                WHERE receipt.attestation_id=a.attestation_id
+                WHERE receipt.attestation_payload_digest=a.payload_digest
              )
            ORDER BY a.verified_at, a.attestation_id
            LIMIT 1

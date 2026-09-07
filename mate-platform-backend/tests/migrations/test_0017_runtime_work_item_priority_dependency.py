@@ -170,6 +170,7 @@ def test_revision_is_single_head_after_0016() -> None:
     assert "column:work_items.priority" in entry["owned_objects"]
     assert {
         "constraint:maintenance_rollback_attestations_revision_pair_check",
+        "constraint:maintenance_rollback_attestation_receipts_payload_digest_uq",
         "table:maintenance_rollback_attestation_receipts",
         "function:runtime_guard_maintenance_rollback_receipt",
         "function:runtime_record_maintenance_rollback_attestation",
@@ -189,6 +190,24 @@ def test_upgrade_adds_normal_priority_without_rewriting_0003() -> None:
     assert "add column if not exists priority" in trace.sql
     assert "'normal'" in trace.sql
     assert "alter column priority set default 'normal'" in trace.sql
+
+
+def test_retained_receipt_does_not_own_the_attestation_table_lifecycle() -> None:
+    sql = " ".join(_trace("upgrade").sql.split())
+    receipt_ddl = sql.split(
+        "create table if not exists public.maintenance_rollback_attestation_receipts",
+        1,
+    )[1].split("alter table public.maintenance_rollback_attestation_receipts", 1)[0]
+    assert "references public.maintenance_rollback_attestations" not in receipt_ddl
+    assert (
+        "drop constraint if exists "
+        "maintenance_rollback_attestation_receipts_attestation_id_fkey"
+    ) in sql
+    assert (
+        "constraint maintenance_rollback_attestation_receipts_payload_digest_uq "
+        "unique (attestation_payload_digest)"
+    ) in sql
+    assert "receipt.attestation_payload_digest=a.payload_digest" in sql
 
 
 def test_upgrade_creates_tenant_and_session_owned_dependency_edges() -> None:
@@ -610,6 +629,33 @@ def test_empty_downgrade_accepts_only_current_signed_0017_attestation(
                     {"attestation_id": attestation_id},
                 )
             connection.rollback()
+
+        # 0003b owns and eventually drops the attestation table.  The retained
+        # 0017 receipt must remain readable without blocking that deeper
+        # downgrade.  Roll the DDL back so this test can continue to exercise
+        # 0017 replay against the same audit history.
+        with rollback_database.connect() as connection:
+            transaction = connection.begin()
+            try:
+                assert connection.exec_driver_sql(
+                    "SELECT count(*) FROM pg_constraint "
+                    "WHERE conrelid="
+                    "'public.maintenance_rollback_attestation_receipts'::regclass "
+                    "AND contype='f'"
+                ).scalar_one() == 0
+                connection.exec_driver_sql(
+                    "DROP TABLE public.maintenance_rollback_attestations"
+                )
+                assert connection.execute(
+                    sa.text(
+                        "SELECT count(*) FROM "
+                        "public.maintenance_rollback_attestation_receipts "
+                        "WHERE attestation_id=:attestation_id"
+                    ),
+                    {"attestation_id": attestation_id},
+                ).scalar_one() == 1
+            finally:
+                transaction.rollback()
 
         command.upgrade(_config(rollback_database.url), SOURCE_REVISION)
         with verifier.begin() as connection:

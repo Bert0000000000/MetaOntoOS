@@ -2,7 +2,7 @@
 
 Date: 2026-09-08
 
-Status: fix round 1 implemented and verified in a task-scoped disposable PostgreSQL 17
+Status: fix round 2 implemented and verified in a task-scoped disposable PostgreSQL 17
 database. This is bounded local evidence, not `platform-ga`, cloud
 preproduction, or connected-private preproduction acceptance.
 
@@ -201,3 +201,47 @@ is not reported as passing.
 The retained audit extension is deliberate and registry-authorized. Formal
 cloud/connected-private/disconnected-cell release and recovery evidence remain
 `NOT_EXERCISED`; disposable signing and digest fixtures remain non-production.
+
+## Fix round 2: deeper rollback compatibility
+
+The retained receipt initially referenced the 0003b-owned
+`maintenance_rollback_attestations` table with an `ON DELETE RESTRICT` foreign
+key. Consequently, a consumed 0017 receipt would block the unchanged 0003b
+downgrade when it dropped that table.
+
+### Round 2 RED
+
+Before changing the receipt DDL, the new lifecycle contract ran as:
+
+```powershell
+mate-platform-backend\.venv\Scripts\python.exe -m pytest mate-platform-backend\tests\migrations\test_0017_runtime_work_item_priority_dependency.py::test_retained_receipt_does_not_own_the_attestation_table_lifecycle -q --tb=short
+```
+
+Result: exit 1. It found `REFERENCES
+public.maintenance_rollback_attestations(attestation_id) ON DELETE RESTRICT` in
+the receipt definition. A second RED after removing only that FK required the
+missing unique consumed-payload binding, proving that a rebuilt attestation
+projection could not rely on a regenerated UUID for replay prevention.
+
+### Round 2 implementation and GREEN
+
+The receipt now stores the attestation UUID as evidence without a foreign key,
+and upgrade defensively drops the former generated FK constraint on replay.
+Its payload Digest is a named unique constraint and the consume selector tests
+that Digest, rather than only the projection row UUID, against prior receipts.
+The existing payload/signature, database, revision-pair, ACL, consumer,
+transaction and execution bindings and the immutable receipt guard remain.
+
+The focused lifecycle contract passed after the change. A task-scoped
+PostgreSQL 17 run then executed the complete signed 0017 lifecycle test:
+
+```powershell
+mate-platform-backend\.venv\Scripts\python.exe -m pytest mate-platform-backend\tests\migrations\test_0017_runtime_work_item_priority_dependency.py::test_empty_downgrade_accepts_only_current_signed_0017_attestation -q --tb=short
+```
+
+Result: exit 0, `1 passed in 4.12s`. At the 0016 state it verified that the
+receipt had no foreign-key constraint, actually dropped the 0003b-owned
+attestation table inside a PostgreSQL transaction, read the self-contained
+receipt after the DROP, rolled the DDL back, and completed the existing 0017
+replay and second-consumption refusal checks. The full signed 0003b-to-0003a
+Alembic downgrade was not executed; the exact blocking catalog operation was.
