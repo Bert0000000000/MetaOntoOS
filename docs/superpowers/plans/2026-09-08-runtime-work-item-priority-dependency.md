@@ -84,6 +84,6 @@
 
 - [x] Record implementation, contract, integration, security, audit, observability, recovery and rollback evidence with exact commands and results; bounded local evidence is recorded in `.superpowers/sdd/sprint-1.2/rollback-attestation-report.md`.
 - [x] Run the independent scoped review; fix every Critical/Important finding before documentation (`7f35cb1` → `6e8bb2f` → `c7fd7e7`, final scoped review APPROVE).
-- [ ] Run GitHub Actions and record the successful run ID against the documentation commit.
+- [x] Run GitHub Actions and record successful run `34164754473` against documentation commit `a23f647`.
 - [x] Update Sprint 1.2 only to the achieved status; explicitly retain any NOT_EXERCISED or formal-target blockers.
-- [ ] Commit docs and push `main`; verify local/remote SHA and preserve the four pre-existing user paths.
+- [x] Commit docs and push `main`; verify local/remote SHA and preserve the four pre-existing user paths.
