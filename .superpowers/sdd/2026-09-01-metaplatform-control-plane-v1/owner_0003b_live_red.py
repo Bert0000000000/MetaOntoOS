@@ -245,6 +245,21 @@ def _seed_reader_binding(database: Engine) -> tuple[str, str, str]:
             """), {"tenant": tenant, "lease_id": uuid.uuid5(tenant, "lease"), "digest": digest,
                    "human": human, "run_id": run_id, "host_session": uuid.uuid5(tenant, "host"),
                    "issued_at": now, "expires_at": now + timedelta(minutes=5)})
+            con.execute(sa.text("""
+                INSERT INTO host_sessions
+                  (tenant_id, id, natural_key, idempotency_operation, idempotency_key, fact_digest,
+                   created_by, updated_by, business_session_id, human_subject_id, employee_subject_id,
+                   authorization_digest, policy_watermark, relationship_watermark, revocation_watermark,
+                   host_session_key, host, host_version, connector_instance_id, state, state_version,
+                   opened_at, expires_at)
+                VALUES (:tenant, :host_session, 'reader-host', 'TEST', 'reader-host', :digest,
+                        :human, :human, :business_session, :human, :employee, :digest,
+                        'p', 'r', 'v', 'reader-host-key', 'codex', '1', :connector,
+                        'ACTIVE', 0, :opened_at, :expires_at)
+            """), {"tenant": tenant, "host_session": uuid.uuid5(tenant, "host"), "digest": digest,
+                   "human": human, "employee": employee, "business_session": uuid.uuid5(tenant, "session"),
+                   "connector": uuid.uuid5(tenant, "connector"), "opened_at": now,
+                   "expires_at": now + timedelta(minutes=5)})
             artifact_id = uuid.uuid5(tenant, "artifact")
             con.execute(sa.text("""
                 INSERT INTO artifacts
@@ -358,6 +373,9 @@ def test_transition_retained_is_a_real_owner_cas_fact(database: Engine) -> None:
         con.exec_driver_sql(f"GRANT metaplatform_artifact_content_writer TO {login}")
         row = con.execute(sa.text(
             "SELECT b.human_subject_id, b.employee_subject_id, b.run_id, b.lease_id, b.lease_epoch, "
+            "b.host_session_id, b.content_bytes_digest, b.content_schema_digest, b.content_length, "
+            "b.content_media_type, b.content_schema_version, b.content_kind, b.blob_locator, "
+            "b.storage_generation, b.storage_etag, "
             "r.lease_epoch AS run_epoch, l.epoch AS lease_epoch_fact, l.expires_at "
             "FROM artifact_content_bindings b "
             "JOIN employee_runs r ON r.tenant_id=b.tenant_id AND r.id=b.run_id "
@@ -383,12 +401,58 @@ def test_transition_retained_is_a_real_owner_cas_fact(database: Engine) -> None:
         "run_id": str(row.run_id),
         "lease_id": str(row.lease_id),
         "lease_epoch": 1,
+        "host_session_id": str(row.host_session_id),
+        "content_bytes_digest": row.content_bytes_digest,
+        "content_schema_digest": row.content_schema_digest,
+        "content_length": row.content_length,
+        "content_media_type": row.content_media_type,
+        "content_schema_version": row.content_schema_version,
+        "content_kind": row.content_kind,
+        "blob_locator": row.blob_locator,
+        "storage_generation": row.storage_generation,
+        "storage_etag": row.storage_etag,
         "authenticated_context_digest": "f" * 64,
         "policy_digest": "d" * 64,
-        "command_digest": "e" * 64,
+        "approval_digest": None,
         "retention_until": "2099-01-01T00:00:00+00:00",
         "legal_hold": False,
     }
+    command_payload = {
+        "operation": "transition_artifact_content",
+        "tenant_id": tenant,
+        "selector": digest,
+        "expected_state_version": 1,
+        "event_type": "RETAINED",
+        "retention_until": input_payload["retention_until"],
+        "legal_hold": False,
+        "human_subject_id": input_payload["human_subject_id"],
+        "employee_subject_id": input_payload["employee_subject_id"],
+        "run_id": input_payload["run_id"],
+        "lease_id": input_payload["lease_id"],
+        "lease_epoch": 1,
+        "host_session_id": input_payload["host_session_id"],
+        "authenticated_context_digest": input_payload["authenticated_context_digest"],
+        "policy_digest": input_payload["policy_digest"],
+        "approval_digest": None,
+        "content_bytes_digest": input_payload["content_bytes_digest"],
+        "content_schema_digest": input_payload["content_schema_digest"],
+        "content_length": input_payload["content_length"],
+        "content_media_type": input_payload["content_media_type"],
+        "content_schema_version": input_payload["content_schema_version"],
+        "content_kind": input_payload["content_kind"],
+        "blob_locator": input_payload["blob_locator"],
+        "storage_generation": input_payload["storage_generation"],
+        "storage_etag": input_payload["storage_etag"],
+    }
+    def digest_for(payload: dict[str, object]) -> str:
+        with database.connect() as con:
+            return str(con.execute(sa.text(
+                "SELECT public.runtime_control_seam_digest_v1("
+                "'artifact-content-command', '1.0', CAST(:payload AS jsonb))"
+            ), {"payload": json.dumps(payload)}).scalar_one())
+
+    input_payload["command_digest"] = digest_for(command_payload)
+    command_digest = input_payload["command_digest"]
     try:
         with writer.begin() as con:
             con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
@@ -397,7 +461,54 @@ def test_transition_retained_is_a_real_owner_cas_fact(database: Engine) -> None:
             with pytest.raises(sa.exc.DBAPIError, match="authenticated lifecycle context required"):
                 con.execute(sa.text(
                     "SELECT public.runtime_transition_artifact_content(:selector, 1, 'RETAINED', CAST(:input AS jsonb), :command)"
-                ), {"selector": digest, "input": json.dumps(input_payload), "command": "e" * 64}).scalar_one()
+                ), {"selector": digest, "input": json.dumps(input_payload), "command": command_digest}).scalar_one()
+        with writer.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
+            con.exec_driver_sql(f"SET LOCAL app.principal_id = '{row.human_subject_id}'")
+            con.exec_driver_sql(f"SET LOCAL app.correlation_id = '{uuid.uuid4()}'")
+            con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_content_writer")
+            wrong_digest_input = dict(input_payload)
+            wrong_digest_input["idempotency_key"] = "transition-wrong-digest"
+            wrong_digest_input["command_digest"] = "e" * 64
+            with pytest.raises(sa.exc.DBAPIError, match="lifecycle command digest mismatch"):
+                con.execute(sa.text(
+                    "SELECT public.runtime_transition_artifact_content(:selector, 1, 'RETAINED', CAST(:input AS jsonb), :command)"
+                ), {"selector": digest, "input": json.dumps(wrong_digest_input), "command": "e" * 64}).scalar_one()
+        with writer.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
+            con.exec_driver_sql(f"SET LOCAL app.principal_id = '{row.human_subject_id}'")
+            con.exec_driver_sql(f"SET LOCAL app.correlation_id = '{uuid.uuid4()}'")
+            con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_content_writer")
+            unknown_field_input = dict(input_payload)
+            unknown_field_input["idempotency_key"] = "transition-unknown-field"
+            unknown_field_input["unexpected"] = "reject-me"
+            with pytest.raises(sa.exc.DBAPIError, match="unknown lifecycle command field"):
+                con.execute(sa.text(
+                    "SELECT public.runtime_transition_artifact_content(:selector, 1, 'RETAINED', CAST(:input AS jsonb), :command)"
+                ), {"selector": digest, "input": json.dumps(unknown_field_input), "command": command_digest}).scalar_one()
+        with database.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
+            con.execute(sa.text(
+                "UPDATE artifact_content_lifecycle_state SET retention_until=timezone('utc', now()) - interval '1 second' "
+                "WHERE tenant_id=:tenant AND binding_digest=:digest"
+            ), {"tenant": tenant, "digest": digest})
+        with writer.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
+            con.exec_driver_sql(f"SET LOCAL app.principal_id = '{row.human_subject_id}'")
+            con.exec_driver_sql(f"SET LOCAL app.correlation_id = '{uuid.uuid4()}'")
+            con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_content_writer")
+            expired_input = dict(input_payload)
+            expired_input["idempotency_key"] = "transition-expired-sealed"
+            with pytest.raises(sa.exc.DBAPIError, match="lifecycle CAS or retention constraint failed"):
+                con.execute(sa.text(
+                    "SELECT public.runtime_transition_artifact_content(:selector, 1, 'RETAINED', CAST(:input AS jsonb), :command)"
+                ), {"selector": digest, "input": json.dumps(expired_input), "command": command_digest}).scalar_one()
+        with database.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
+            con.execute(sa.text(
+                "UPDATE artifact_content_lifecycle_state SET retention_until=timezone('utc', now()) + interval '10 minutes' "
+                "WHERE tenant_id=:tenant AND binding_digest=:digest"
+            ), {"tenant": tenant, "digest": digest})
         with writer.begin() as con:
             con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
             con.exec_driver_sql(f"SET LOCAL app.principal_id = '{row.human_subject_id}'")
@@ -405,7 +516,7 @@ def test_transition_retained_is_a_real_owner_cas_fact(database: Engine) -> None:
             con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_content_writer")
             result = con.execute(sa.text(
                 "SELECT public.runtime_transition_artifact_content(:selector, 1, 'RETAINED', CAST(:input AS jsonb), :command)"
-            ), {"selector": digest, "input": json.dumps(input_payload), "command": "e" * 64}).scalar_one()
+            ), {"selector": digest, "input": json.dumps(input_payload), "command": command_digest}).scalar_one()
             assert result["state"] == "RETAINED"
             assert result["version"] == 2
         with writer.begin() as con:
@@ -415,8 +526,74 @@ def test_transition_retained_is_a_real_owner_cas_fact(database: Engine) -> None:
             con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_content_writer")
             retry = con.execute(sa.text(
                 "SELECT public.runtime_transition_artifact_content(:selector, 1, 'RETAINED', CAST(:input AS jsonb), :command)"
-            ), {"selector": digest, "input": json.dumps(input_payload), "command": "e" * 64}).scalar_one()
+            ), {"selector": digest, "input": json.dumps(input_payload), "command": command_digest}).scalar_one()
             assert retry == result
+        with writer.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
+            con.exec_driver_sql(f"SET LOCAL app.principal_id = '{row.human_subject_id}'")
+            con.exec_driver_sql(f"SET LOCAL app.correlation_id = '{uuid.uuid4()}'")
+            con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_content_writer")
+            bad_host_input = dict(input_payload)
+            bad_host_input["idempotency_key"] = "transition-wrong-host"
+            bad_host_input["host_session_id"] = str(uuid.uuid5(uuid.UUID(tenant), "other-host"))
+            bad_host_command = dict(command_payload)
+            bad_host_command["expected_state_version"] = 2
+            bad_host_command["host_session_id"] = bad_host_input["host_session_id"]
+            bad_host_input["command_digest"] = digest_for(bad_host_command)
+            with pytest.raises(sa.exc.DBAPIError, match="lifecycle binding context mismatch|current HostSession"):
+                con.execute(sa.text(
+                    "SELECT public.runtime_transition_artifact_content(:selector, 2, 'RETAINED', CAST(:input AS jsonb), :command)"
+                ), {"selector": digest, "input": json.dumps(bad_host_input), "command": bad_host_input["command_digest"]}).scalar_one()
+        retained_command = dict(command_payload)
+        retained_command["expected_state_version"] = 2
+        retained_digest = digest_for(retained_command)
+        with database.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
+            con.exec_driver_sql("SET LOCAL session_replication_role = replica")
+            con.execute(sa.text(
+                "UPDATE host_sessions SET state='REVOKED', revoked_at=clock_timestamp() "
+                "WHERE tenant_id=:tenant AND id=:host"
+            ), {"tenant": tenant, "host": row.host_session_id})
+        with writer.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
+            con.exec_driver_sql(f"SET LOCAL app.principal_id = '{row.human_subject_id}'")
+            con.exec_driver_sql(f"SET LOCAL app.correlation_id = '{uuid.uuid4()}'")
+            con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_content_writer")
+            revoked_input = dict(input_payload)
+            revoked_input["idempotency_key"] = "transition-revoked-host"
+            revoked_input["command_digest"] = retained_digest
+            with pytest.raises(sa.exc.DBAPIError, match="current HostSession"):
+                con.execute(sa.text(
+                    "SELECT public.runtime_transition_artifact_content(:selector, 2, 'RETAINED', CAST(:input AS jsonb), :command)"
+                ), {"selector": digest, "input": json.dumps(revoked_input), "command": retained_digest}).scalar_one()
+        with database.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
+            con.exec_driver_sql("SET LOCAL session_replication_role = replica")
+            con.execute(sa.text(
+                "UPDATE host_sessions SET state='ACTIVE', revoked_at=NULL, opened_at=clock_timestamp() - interval '2 seconds', "
+                "expires_at=clock_timestamp() - interval '1 second' "
+                "WHERE tenant_id=:tenant AND id=:host"
+            ), {"tenant": tenant, "host": row.host_session_id})
+        with writer.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
+            con.exec_driver_sql(f"SET LOCAL app.principal_id = '{row.human_subject_id}'")
+            con.exec_driver_sql(f"SET LOCAL app.correlation_id = '{uuid.uuid4()}'")
+            con.exec_driver_sql("SET LOCAL ROLE metaplatform_artifact_content_writer")
+            expired_host_input = dict(input_payload)
+            expired_host_input["idempotency_key"] = "transition-expired-host"
+            expired_host_input["command_digest"] = retained_digest
+            with pytest.raises(sa.exc.DBAPIError, match="current HostSession"):
+                con.execute(sa.text(
+                    "SELECT public.runtime_transition_artifact_content(:selector, 2, 'RETAINED', CAST(:input AS jsonb), :command)"
+                ), {"selector": digest, "input": json.dumps(expired_host_input), "command": retained_digest}).scalar_one()
+        with database.begin() as con:
+            con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
+            con.exec_driver_sql("SET LOCAL session_replication_role = replica")
+            con.execute(sa.text(
+                "UPDATE host_sessions SET state='ACTIVE', opened_at=clock_timestamp(), "
+                "expires_at=clock_timestamp() + interval '10 minutes' "
+                "WHERE tenant_id=:tenant AND id=:host"
+            ), {"tenant": tenant, "host": row.host_session_id})
         with writer.begin() as con:
             con.exec_driver_sql(f"SET LOCAL app.tenant_id = '{tenant}'")
             con.exec_driver_sql(f"SET LOCAL app.principal_id = '{row.human_subject_id}'")
@@ -425,7 +602,7 @@ def test_transition_retained_is_a_real_owner_cas_fact(database: Engine) -> None:
             with pytest.raises(sa.exc.DBAPIError, match="fenced lifecycle command required"):
                 con.execute(sa.text(
                     "SELECT public.runtime_transition_artifact_content(:selector, 2, 'WITHDRAWN', CAST(:input AS jsonb), :command)"
-                ), {"selector": digest, "input": json.dumps(input_payload), "command": "e" * 64}).scalar_one()
+                ), {"selector": digest, "input": json.dumps(input_payload), "command": command_digest}).scalar_one()
         with database.connect() as con:
             assert con.execute(sa.text(
                 "SELECT count(*) FROM artifact_content_lifecycle_events "

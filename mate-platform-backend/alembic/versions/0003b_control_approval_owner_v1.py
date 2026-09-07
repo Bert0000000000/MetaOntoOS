@@ -589,6 +589,16 @@ def _create_guards_and_functions() -> None:
         DECLARE v_binding_run uuid;
         DECLARE v_binding_lease uuid;
         DECLARE v_binding_epoch bigint;
+        DECLARE v_binding_host uuid;
+        DECLARE v_binding_bytes_digest text;
+        DECLARE v_binding_schema_digest text;
+        DECLARE v_binding_length bigint;
+        DECLARE v_binding_media_type text;
+        DECLARE v_binding_schema_version text;
+        DECLARE v_binding_kind text;
+        DECLARE v_binding_locator text;
+        DECLARE v_binding_generation text;
+        DECLARE v_binding_etag text;
         DECLARE v_requested_retention timestamptz;
         DECLARE v_requested_hold boolean;
         DECLARE v_requested_idempotency text;
@@ -597,6 +607,7 @@ def _create_guards_and_functions() -> None:
         DECLARE v_requested_run uuid;
         DECLARE v_requested_lease uuid;
         DECLARE v_requested_epoch bigint;
+        DECLARE v_requested_host uuid;
         DECLARE v_requested_context_digest text;
         DECLARE v_requested_policy_digest text;
         DECLARE v_event_digest text;
@@ -606,7 +617,23 @@ def _create_guards_and_functions() -> None:
         DECLARE v_existing_digest text;
         DECLARE v_existing_command_digest text;
         DECLARE v_existing_event_type text;
+        DECLARE v_command_payload jsonb;
+        DECLARE v_expected_command_digest text;
         BEGIN
+          IF jsonb_typeof(input) = 'object' AND EXISTS (
+              SELECT 1 FROM jsonb_object_keys(input) AS field(key)
+               WHERE field.key NOT IN (
+                 'tenant_id', 'idempotency_key', 'human_subject_id', 'employee_subject_id',
+                 'run_id', 'lease_id', 'lease_epoch', 'host_session_id',
+                 'authenticated_context_digest', 'policy_digest', 'command_digest',
+                 'retention_until', 'legal_hold', 'approval_digest',
+                 'content_bytes_digest', 'content_schema_digest', 'content_length',
+                 'content_media_type', 'content_schema_version', 'content_kind',
+                 'blob_locator', 'storage_generation', 'storage_etag'
+               )
+          ) THEN
+            RAISE EXCEPTION 'unknown lifecycle command field';
+          END IF;
           IF NOT pg_has_role(session_user, 'metaplatform_artifact_content_writer', 'member')
              OR selector !~ '^[a-f0-9]{64}$' OR expected_state_version < 0
              OR event_type <> 'RETAINED' OR jsonb_typeof(input) IS DISTINCT FROM 'object'
@@ -616,17 +643,28 @@ def _create_guards_and_functions() -> None:
                      AND input ? 'run_id' AND input ? 'lease_id' AND input ? 'lease_epoch'
                      AND input ? 'authenticated_context_digest' AND input ? 'policy_digest'
                      AND input ? 'command_digest' AND input ? 'retention_until'
-                     AND input ? 'legal_hold') THEN
+                     AND input ? 'legal_hold' AND input ? 'host_session_id'
+                     AND input ? 'content_bytes_digest' AND input ? 'content_schema_digest'
+                     AND input ? 'content_length' AND input ? 'content_media_type'
+                     AND input ? 'content_schema_version' AND input ? 'content_kind'
+                     AND input ? 'blob_locator' AND input ? 'storage_generation'
+                     AND input ? 'storage_etag')
+             THEN
             RAISE EXCEPTION 'fenced lifecycle command required';
           END IF;
           v_tenant_id := NULLIF(current_setting('app.tenant_id', true), '')::uuid;
           IF v_tenant_id IS NULL OR input->>'tenant_id' <> v_tenant_id::text
              OR NOT public.runtime_context_authorized()
              OR input->>'command_digest' <> command_digest
+             OR input->>'command_digest' !~ '^[a-f0-9]{64}$'
              OR input->>'idempotency_key' = '' OR length(input->>'idempotency_key') > 512
              OR input->>'authenticated_context_digest' !~ '^[a-f0-9]{64}$'
              OR input->>'policy_digest' !~ '^[a-f0-9]{64}$'
              OR jsonb_typeof(input->'legal_hold') IS DISTINCT FROM 'boolean'
+             OR jsonb_typeof(input->'content_length') IS DISTINCT FROM 'number'
+             OR (input->>'content_length')::numeric < 0
+             OR (input->>'approval_digest') IS NOT NULL
+                AND input->>'approval_digest' !~ '^[a-f0-9]{64}$'
              OR input->>'retention_until' IS NULL THEN
             RAISE EXCEPTION 'authenticated lifecycle context required';
           END IF;
@@ -635,11 +673,37 @@ def _create_guards_and_functions() -> None:
           v_requested_run := (input->>'run_id')::uuid;
           v_requested_lease := (input->>'lease_id')::uuid;
           v_requested_epoch := (input->>'lease_epoch')::bigint;
+          v_requested_host := (input->>'host_session_id')::uuid;
           v_requested_context_digest := input->>'authenticated_context_digest';
           v_requested_policy_digest := input->>'policy_digest';
           v_requested_idempotency := input->>'idempotency_key';
           v_requested_retention := (input->>'retention_until')::timestamptz;
           v_requested_hold := (input->>'legal_hold')::boolean;
+          v_command_payload := jsonb_build_object(
+            'operation', 'transition_artifact_content', 'tenant_id', v_tenant_id::text,
+            'selector', selector, 'expected_state_version', expected_state_version,
+            'event_type', event_type, 'retention_until', input->>'retention_until',
+            'legal_hold', v_requested_hold, 'human_subject_id', v_requested_human,
+            'employee_subject_id', v_requested_employee, 'run_id', v_requested_run,
+            'lease_id', v_requested_lease, 'lease_epoch', v_requested_epoch,
+            'host_session_id', v_requested_host,
+            'authenticated_context_digest', v_requested_context_digest,
+            'policy_digest', v_requested_policy_digest,
+            'approval_digest', input->'approval_digest',
+            'content_bytes_digest', input->>'content_bytes_digest',
+            'content_schema_digest', input->>'content_schema_digest',
+            'content_length', (input->>'content_length')::bigint,
+            'content_media_type', input->>'content_media_type',
+            'content_schema_version', input->>'content_schema_version',
+            'content_kind', input->>'content_kind', 'blob_locator', input->>'blob_locator',
+            'storage_generation', input->>'storage_generation', 'storage_etag', input->>'storage_etag'
+          );
+          v_expected_command_digest := public.runtime_control_seam_digest_v1(
+            'artifact-content-command', '1.0', v_command_payload
+          );
+          IF command_digest <> v_expected_command_digest THEN
+            RAISE EXCEPTION 'lifecycle command digest mismatch';
+          END IF;
           IF v_requested_retention <= clock_timestamp() OR v_requested_epoch <= 0
              OR NULLIF(current_setting('app.principal_id', true), '')::uuid IS DISTINCT FROM v_requested_human
              OR NOT EXISTS (
@@ -654,9 +718,15 @@ def _create_guards_and_functions() -> None:
             RAISE EXCEPTION 'current dual subject context required';
           END IF;
           SELECT s.version, s.event_digest, s.read_state, s.retention_until, s.legal_hold,
-                 b.human_subject_id, b.employee_subject_id, b.run_id, b.lease_id, b.lease_epoch
+                 b.human_subject_id, b.employee_subject_id, b.run_id, b.lease_id, b.lease_epoch,
+                 b.host_session_id, b.content_bytes_digest, b.content_schema_digest, b.content_length,
+                 b.content_media_type, b.content_schema_version, b.content_kind, b.blob_locator,
+                 b.storage_generation, b.storage_etag
             INTO v_current_version, v_current_event_digest, v_current_state, v_current_retention, v_current_hold,
-                 v_binding_human, v_binding_employee, v_binding_run, v_binding_lease, v_binding_epoch
+                 v_binding_human, v_binding_employee, v_binding_run, v_binding_lease, v_binding_epoch,
+                 v_binding_host, v_binding_bytes_digest, v_binding_schema_digest, v_binding_length,
+                 v_binding_media_type, v_binding_schema_version, v_binding_kind, v_binding_locator,
+                 v_binding_generation, v_binding_etag
             FROM public.artifact_content_lifecycle_state s
             JOIN public.artifact_content_bindings b
               ON b.tenant_id=s.tenant_id AND b.artifact_digest=s.binding_digest
@@ -665,7 +735,16 @@ def _create_guards_and_functions() -> None:
           IF NOT FOUND THEN RAISE EXCEPTION 'ARTIFACT_NOT_AVAILABLE'; END IF;
           IF v_binding_human IS DISTINCT FROM v_requested_human OR v_binding_employee IS DISTINCT FROM v_requested_employee
              OR v_binding_run IS DISTINCT FROM v_requested_run OR v_binding_lease IS DISTINCT FROM v_requested_lease
-             OR v_binding_epoch IS DISTINCT FROM v_requested_epoch THEN
+             OR v_binding_epoch IS DISTINCT FROM v_requested_epoch OR v_binding_host IS DISTINCT FROM v_requested_host
+             OR input->>'content_bytes_digest' IS DISTINCT FROM v_binding_bytes_digest
+             OR input->>'content_schema_digest' IS DISTINCT FROM v_binding_schema_digest
+             OR (input->>'content_length')::bigint IS DISTINCT FROM v_binding_length
+             OR input->>'content_media_type' IS DISTINCT FROM v_binding_media_type
+             OR input->>'content_schema_version' IS DISTINCT FROM v_binding_schema_version
+             OR input->>'content_kind' IS DISTINCT FROM v_binding_kind
+             OR input->>'blob_locator' IS DISTINCT FROM v_binding_locator
+             OR input->>'storage_generation' IS DISTINCT FROM v_binding_generation
+             OR input->>'storage_etag' IS DISTINCT FROM v_binding_etag THEN
             RAISE EXCEPTION 'lifecycle binding context mismatch';
           END IF;
           IF NOT EXISTS (
@@ -673,12 +752,23 @@ def _create_guards_and_functions() -> None:
                WHERE r.tenant_id=v_tenant_id AND r.id=v_requested_run
                  AND r.human_subject_id=v_requested_human AND r.employee_subject_id=v_requested_employee
                  AND r.lease_epoch=v_requested_epoch
+                 AND r.state IN ('PENDING', 'RUNNING', 'WAITING')
+                 AND r.deadline > clock_timestamp()
           ) OR NOT EXISTS (
               SELECT 1 FROM public.execution_leases l
                WHERE l.tenant_id=v_tenant_id AND l.id=v_requested_lease AND l.run_id=v_requested_run
-                 AND l.epoch=v_requested_epoch AND l.revoked_at IS NULL AND l.expires_at > clock_timestamp()
+                 AND l.epoch=v_requested_epoch AND l.host_session_id=v_requested_host
+                 AND l.revoked_at IS NULL AND l.expires_at > clock_timestamp()
+          ) OR NOT EXISTS (
+              SELECT 1 FROM public.host_sessions h
+               JOIN public.employee_runs r
+                 ON r.tenant_id=v_tenant_id AND r.id=v_requested_run
+                AND r.business_session_id=h.business_session_id
+               WHERE h.tenant_id=v_tenant_id AND h.id=v_requested_host
+                 AND h.human_subject_id=v_requested_human AND h.employee_subject_id=v_requested_employee
+                 AND h.state='ACTIVE' AND h.revoked_at IS NULL AND h.expires_at > clock_timestamp()
           ) THEN
-            RAISE EXCEPTION 'current Run Lease epoch required';
+            RAISE EXCEPTION 'current HostSession/Run/Lease context required';
           END IF;
           SELECT e.version, e.digest, e.command_digest, e.event_type
             INTO v_existing_version, v_existing_digest, v_existing_command_digest, v_existing_event_type
@@ -1021,7 +1111,7 @@ def _install_triggers_and_acl() -> None:
         GRANT SELECT, INSERT, UPDATE ON TABLE public.artifact_content_lifecycle_state, public.artifact_content_storage_jobs TO {CONTENT_OWNER};
         GRANT SELECT, INSERT ON TABLE public.artifact_content_lifecycle_events TO {CONTENT_OWNER};
         GRANT SELECT ON TABLE public.artifact_content_lifecycle_state TO {CONTENT_OWNER};
-        GRANT SELECT ON TABLE public.platform_subjects, public.employee_runs, public.execution_leases TO {CONTENT_OWNER};
+        GRANT SELECT ON TABLE public.platform_subjects, public.employee_runs, public.execution_leases, public.host_sessions TO {CONTENT_OWNER};
         GRANT EXECUTE ON FUNCTION public.runtime_current_tenant(), public.runtime_current_principal(), public.runtime_current_correlation(), public.runtime_context_authorized() TO {CONTENT_OWNER};
         GRANT EXECUTE ON FUNCTION public.runtime_control_seam_digest_v1(text,text,jsonb) TO {CONTENT_OWNER};
         GRANT EXECUTE ON FUNCTION public.runtime_control_seam_json_v1(jsonb) TO {CONTENT_OWNER};
