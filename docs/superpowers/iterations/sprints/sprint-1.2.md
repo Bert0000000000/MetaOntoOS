@@ -141,5 +141,5 @@ real integrated target-environment demonstration
 
 - DRI/approval handoff: cross-functional-delivery-lead owns the sprint; approver roles remain product, architecture, security, data, operations, and release.
 - 历史阻断记录：`acceptance/release/v1/evidence/governance/2026-09-07-delivery-goal-migration-source-gap.json`；该记录的“源文件缺失”事实已由当前源码校验 supersede，但其审计结论（不把历史证据当作当前交付证据）仍然有效。
-- 当前未闭环项：正式目标环境的 Keycloak/Runtime assertion、真实 NATS/跨进程拓扑、OpenFGA/OPA/RLS 全链路、四宿主 live Gate、恢复/回退演练和目标环境 Gate 证据；当前状态仅可用于交付前置准备，不能标记为 `DELIVERABLE`。
+- 当前未闭环项：正式目标环境的 Keycloak/Runtime assertion、正式目标环境 NATS 身份/ACL 与跨服务 Inbox/DLQ、OpenFGA/OPA/RLS 全链路、四宿主 live Gate、恢复/回退演练和目标环境 Gate 证据；当前状态仅可用于交付前置准备，不能标记为 `DELIVERABLE`。
 - 下一步执行优先级：在真实目标环境重放 PI-1 Runtime migration 与状态恢复，生成绑定当前候选 Digest 的证据包，再进行 Sprint 验收。
