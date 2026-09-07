@@ -4,7 +4,16 @@ from uuid import uuid4
 
 import pytest
 import sqlalchemy as sa
-from conftest import DIGESTS, EMPLOYEE_A, HUMAN_A, TENANT_A, verified_principal
+from conftest import (
+    DIGESTS,
+    EMPLOYEE_A,
+    EMPLOYEE_B,
+    HUMAN_A,
+    HUMAN_B,
+    TENANT_A,
+    TENANT_B,
+    verified_principal,
+)
 from sqlalchemy import Engine
 
 
@@ -57,6 +66,63 @@ def test_current_assignment_accepts_bound_context_and_rejects_legacy_context(
                 relationship_fact_digest=control_plane["relationship_fact_digest"],
                 idempotency_key="legacy-rejected",
                 principal=principal,
+            )
+
+
+def test_employee_definition_write_is_tenant_bound_and_emits_committed_outbox_event(
+    live_engine: Engine,
+) -> None:
+    """The SQL trigger is the event producer; API code never fakes an event."""
+    from mate_platform.employee_control.repository import EmployeeControlRepository
+
+    definition_key = f"api-outbox-{uuid4().hex}"
+    with live_engine.begin() as connection:
+        principal = verified_principal(connection)
+        definition = EmployeeControlRepository(connection).create_definition(
+            definition_key=definition_key,
+            name="API outbox employee",
+            idempotency_key=f"api-outbox-create-{uuid4().hex}",
+            principal=principal,
+        )
+        event = connection.execute(
+            sa.text(
+                "SELECT runtime_event.tenant_id, runtime_event.resource_table, "
+                "runtime_event.resource_id, outbox.event_type, "
+                "outbox.payload->>'correlation_id' AS correlation_id "
+                "FROM runtime_outbox runtime_event "
+                "JOIN outbox_events outbox ON outbox.outbox_event_id = runtime_event.outbox_event_id "
+                "WHERE runtime_event.tenant_id = :tenant_id "
+                "AND runtime_event.resource_table = 'employee_definitions' "
+                "AND runtime_event.resource_id = :resource_id"
+            ),
+            {"tenant_id": TENANT_A, "resource_id": definition.id},
+        ).mappings().one()
+
+    assert event["tenant_id"] == TENANT_A
+    assert event["resource_table"] == "employee_definitions"
+    assert event["resource_id"] == definition.id
+    assert event["event_type"] == "employee.authority.changed.v1"
+    assert event["correlation_id"] == str(principal.correlation_id)
+
+
+def test_employee_version_cannot_be_read_through_another_tenant(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    from mate_platform.employee_control.repository import (
+        EmployeeControlRepository,
+        EmployeeResourceNotFound,
+    )
+
+    with live_engine.begin() as connection:
+        principal_b = verified_principal(
+            connection,
+            tenant_id=TENANT_B,
+            human_id=HUMAN_B,
+            employee_id=EMPLOYEE_B,
+        )
+        with pytest.raises(EmployeeResourceNotFound):
+            EmployeeControlRepository(connection).get_version(
+                seeded_authority["version"].id, principal_b
             )
 
 

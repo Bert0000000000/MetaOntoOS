@@ -1,18 +1,19 @@
 # SPRINT-1.2：交付 Runtime、Lease、Checkpoint、SubRun 和事件可靠性
 
-> 状态：Runtime/Employee/Artifact 持久化与 PostgreSQL live tests 已完成；Runtime/Employee Projection、Delegation REST vertical slice 与 M02 typed client 已实现并通过本地/CI 测试；真实 PostgreSQL ProjectionSource、认证中间件、业务 E2E、VALIDATION 与 EVIDENCE_PACKAGE 仍阻断。机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
+> 状态：Runtime/Employee/Artifact 持久化、Employee lifecycle REST vertical slice、PostgreSQL ProjectionSource、Delegation REST vertical slice 与 M02 typed client 已实现并通过本地/CI 测试；Runtime assertion middleware 已接入独立 disposable profile，真实 Projection producer、跨进程事件/DLQ、业务目标环境 E2E、VALIDATION 与 EVIDENCE_PACKAGE 仍阻断。机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
 
 ## 质量与运行态快照（2026-09-07）
 
 - 已补齐 Runtime 关键失败关闭路径：Checkpoint 不可变与幂等回放、敏感 Token 拒绝、DLQ replay/ack 的 Lease 与幂等约束、Lease 过期恢复与 epoch 单调性。
 - M02 前端工作台已通过 typed client 读取 `businesssession` 集合快照，并展示 Task、EmployeeRun、BusinessSession、Lease、Checkpoint、DLQ 只读状态入口；缺少租户/双主体上下文时不发起请求。
-- Fresh tests：Sprint-1.2 服务行为 `176 passed`；Runtime/Employee API package `113 passed, 99 skipped`；前端全量 `52 passed`；TypeScript typecheck、Vite production build、服务端 Ruff/compile 与 `git diff --check` 通过。
-- GitHub Actions 主分支 Run `34108744148` 已在干净环境通过 Python/Node 依赖安装、迁移、Runtime API、治理门禁、前端 test/typecheck/build 全量验证。
+- Fresh tests：Runtime/Employee API 与 disposable Runtime package `120 passed, 103 skipped`；前端全量 `52 passed`；TypeScript typecheck、Vite production build、服务端 Ruff/compile 与 `git diff --check` 通过。
+- GitHub Actions 主分支 Run `34109404627` 已在干净环境通过 Python/Node 依赖安装、迁移、Runtime API、治理门禁、前端 test/typecheck/build 全量验证。
 - 迁移链源码校验已返回 `MIGRATION_CHAIN_VALID`；0005–0014 目前仅为注册链占位 revision，不作为 PI-2+ 功能完成或生产迁移证据。
 - 独立 disposable PostgreSQL（`metaplatform_runtime_task2_*`）已执行 Runtime/Employee/Artifact package live suite：`208 passed`；覆盖 0003/0003a/0003b 迁移、RLS/CAS/Lease、不可变 Artifact、动态 Assembly、维护清理和签名回滚拒绝/恢复路径。该数据库仅为测试证据，不是当前 Docker 服务的生产运行态。
 - 本地 Docker 增量部署已重建 `sprint11-api`，容器为 `healthy`，`GET http://127.0.0.1:8080/healthz` 返回 `200`。
+- 独立 `sprint12-runtime` disposable profile 已在 `127.0.0.1:18082`/`127.0.0.1:55433` 启动并通过 HTTP E2E：健康检查、未签名请求拒绝、签名 Runtime ledger 读路径、Projection 缺失时的 fail-closed `PROJECTION_NOT_FOUND` 均已验证；该 profile 的密码和 assertion key 只允许运行时注入。
 - 全后端套件的 42 个失败属于当前主机外部前置：隔离 wheel 探针缺少用户级 `typing_extensions`，对象存储兼容性测试缺少 Helm/不可变 Helm 镜像；不改变本 Sprint 服务行为结果，已记录于当前治理证据。
-- 当前仍等待真实 PostgreSQL ProjectionSource、Keycloak/Runtime assertion middleware、Employee lifecycle 写接口、NATS/跨进程 DLQ、真实目标环境演示、外部签字、恢复/回退演练与 Gate 证据；本快照不宣称 Sprint Done、`DELIVERABLE` 或 GA。
+- 当前仍等待真实 Projection producer/Control Plane owner adapter、Keycloak/Runtime assertion 在正式目标环境的接入、NATS/跨进程 DLQ、完整业务 E2E、真实目标环境演示、外部签字、恢复/回退演练与 Gate 证据；本快照不宣称 Sprint Done、`DELIVERABLE` 或 GA。
 
 ## Outcome
 
@@ -52,7 +53,7 @@
 
 ## Execution status
 
-- PRD/Technical-Design 已完成；Runtime/Employee/Artifact 持久化实现与 PostgreSQL live tests 已完成；当前 8080 仍是 M02 受控内存 shim，Runtime API/Projection 和真实业务 E2E 尚未完成，因此 `IMPLEMENTATION`、`TEST`、`LOCAL_DEPLOYMENT` 只能视为受控增量，不推进 `VALIDATION` 或 `EVIDENCE_PACKAGE`。
+- PRD/Technical-Design 已完成；Runtime/Employee/Artifact 持久化、Employee lifecycle REST、PostgreSQL ProjectionSource 与 disposable Runtime API 已完成受控增量验证；当前 8080 仍是 M02 受控内存 shim，Projection producer、完整业务 E2E、目标环境和恢复/回退证据尚未完成，因此 `IMPLEMENTATION`、`TEST`、`LOCAL_DEPLOYMENT` 仍不推进为 `VALIDATION` 或 `EVIDENCE_PACKAGE`。
 - 2026-09-07 之前的 migration-source-gap 治理记录已被当前源码状态 supersede：注册链 `0001`~`0014` 的 revision source 均已落盘，validator 返回 `MIGRATION_CHAIN_VALID`；旧记录仍保留用于审计，不能作为当前缺失事实。
 - 当前修正记录：`acceptance/release/v1/evidence/governance/2026-09-07-delivery-goal-migration-source-corrected.json`；它只校正源码盘点，不把 no-op revision 或本地 shim 解释为 PI-2+ 功能或生产交付。
 - 0005–0014 的 no-op revision 仍是后续 PI 的实现债务；本 Sprint 只使用并验证 PI-1 运行时相关的 0002/0003/0003a/0003b 链，不把后续 PI 占位迁移解释为功能完成。
@@ -138,5 +139,5 @@ real integrated target-environment demonstration
 
 - DRI/approval handoff: cross-functional-delivery-lead owns the sprint; approver roles remain product, architecture, security, data, operations, and release.
 - 历史阻断记录：`acceptance/release/v1/evidence/governance/2026-09-07-delivery-goal-migration-source-gap.json`；该记录的“源文件缺失”事实已由当前源码校验 supersede，但其审计结论（不把历史证据当作当前交付证据）仍然有效。
-- 当前未闭环项：真实 PostgreSQL ProjectionSource 与 CAS API 接入、Keycloak/Runtime assertion middleware、NATS/跨进程 DLQ、OpenFGA/OPA/RLS、恢复/回退演练和目标环境 Gate 证据；当前状态仅可用于交付前置准备，不能标记为 `DELIVERABLE`。
+- 当前未闭环项：Projection producer/Control Plane owner adapter、正式目标环境的 Keycloak/Runtime assertion、NATS/跨进程 DLQ、OpenFGA/OPA/RLS 全链路、恢复/回退演练和目标环境 Gate 证据；当前状态仅可用于交付前置准备，不能标记为 `DELIVERABLE`。
 - 下一步执行优先级：在真实目标环境重放 PI-1 Runtime migration 与状态恢复，生成绑定当前候选 Digest 的证据包，再进行 Sprint 验收。

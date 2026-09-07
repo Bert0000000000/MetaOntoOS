@@ -1,0 +1,95 @@
+"""HTTP probe for the disposable Runtime profile.
+
+The probe distinguishes a working Runtime ledger path from the intentionally
+blocked projection producer.  A ``PROJECTION_NOT_FOUND`` response is reported
+as an expected fail-closed boundary, never as a successful projection.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import hmac
+import json
+import os
+import sys
+from uuid import UUID, uuid4
+
+import httpx
+
+TENANT = UUID("10000000-0000-0000-0000-000000000001")
+HUMAN = UUID("10000000-0000-0000-0000-000000000002")
+EMPLOYEE = UUID("10000000-0000-0000-0000-000000000003")
+ISSUER = "https://auth.metaplatform.test"
+AUDIENCE = "metaplatform-runtime"
+
+
+def _signed_headers(key: bytes) -> dict[str, str]:
+    values = {
+        "audience": AUDIENCE,
+        "authorization_digest": "1" * 64,
+        "correlation_id": str(uuid4()),
+        "employee_id": str(EMPLOYEE),
+        "human_id": str(HUMAN),
+        "issuer": ISSUER,
+        "policy_watermark": "11",
+        "relationship_watermark": "12",
+        "revocation_watermark": "13",
+        "tenant_id": str(TENANT),
+    }
+    message = json.dumps(values, sort_keys=True, separators=(",", ":")).encode()
+    signature = base64.b64encode(hmac.digest(key, message, hashlib.sha256)).decode()
+    return {
+        "X-Meta-Runtime-Issuer": values["issuer"],
+        "X-Meta-Runtime-Audience": values["audience"],
+        "X-Meta-Runtime-Tenant-Id": values["tenant_id"],
+        "X-Meta-Runtime-Human-Id": values["human_id"],
+        "X-Meta-Runtime-Employee-Id": values["employee_id"],
+        "X-Meta-Runtime-Correlation-Id": values["correlation_id"],
+        "X-Meta-Runtime-Authorization-Digest": values["authorization_digest"],
+        "X-Meta-Runtime-Policy-Watermark": values["policy_watermark"],
+        "X-Meta-Runtime-Relationship-Watermark": values["relationship_watermark"],
+        "X-Meta-Runtime-Revocation-Watermark": values["revocation_watermark"],
+        "X-Meta-Runtime-Signature": signature,
+    }
+
+
+def main() -> int:
+    base_url = os.environ.get("SPRINT12_RUNTIME_BASE_URL", "http://127.0.0.1:18082").rstrip("/")
+    key = os.environ.get("SPRINT12_RUNTIME_ASSERTION_KEY", "").encode()
+    if len(key) < 32:
+        raise RuntimeError("SPRINT12_RUNTIME_ASSERTION_KEY must be injected and contain 32 bytes")
+
+    with httpx.Client(base_url=base_url, timeout=5.0) as client:
+        health = client.get("/healthz")
+        health.raise_for_status()
+        body = health.json()
+        assert body == {
+            "status": "ok",
+            "service": "runtime-api",
+            "database": "ok",
+            "runtime_schema": "ready",
+        }, body
+        print("health=PASS database=ok runtime_schema=ready")
+
+        unsigned = client.get(f"/api/v1/runtime/runs/{uuid4()}")
+        assert unsigned.status_code == 401, unsigned.text
+        assert unsigned.json()["code"] == "AUTH_CONTEXT_REQUIRED", unsigned.text
+        print("unauthenticated_runtime_read=PASS status=401")
+
+        signed = client.get(f"/api/v1/runtime/runs/{uuid4()}", headers=_signed_headers(key))
+        assert signed.status_code == 404, signed.text
+        assert signed.json()["code"] == "NOT_FOUND", signed.text
+        print("signed_runtime_read=PASS path=postgresql_ledger status=404_not_found")
+
+        projection = client.get(
+            f"/api/v1/runtime/projections/{uuid4()}", headers=_signed_headers(key)
+        )
+        assert projection.status_code == 404, projection.text
+        assert projection.json()["code"] == "PROJECTION_NOT_FOUND", projection.text
+        print("projection=EXPECTED_BLOCKED code=PROJECTION_NOT_FOUND producer_not_wired")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

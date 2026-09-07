@@ -1,0 +1,300 @@
+"""Disposable-profile entry point for the PostgreSQL-backed Runtime API.
+
+This process is intentionally separate from the Sprint 1.1 M02 shim.  It has
+no in-memory fallback: the API is bound to PostgreSQL, and every request that
+crosses the Runtime boundary must carry a server-verifiable Runtime
+assertion.  The projection producer is still an explicit dependency; until it
+is wired, projection reads fail closed with ``PROJECTION_NOT_FOUND``.
+"""
+
+from __future__ import annotations
+
+import base64
+import binascii
+import os
+from typing import Any
+from uuid import UUID
+
+import sqlalchemy as sa
+from fastapi import HTTPException, Request, status
+from fastapi.responses import JSONResponse
+from mate_tech_orchestrator.api.app import create_app
+from mate_tech_orchestrator.api.employees import PostgresEmployeeService
+from mate_tech_orchestrator.repositories.sql_store import (
+    RuntimeAuthenticationAssertion,
+    RuntimeAuthenticationAssertionError,
+    RuntimeAuthenticationAssertionValidator,
+    RuntimePrincipalRevoked,
+    RuntimePrincipalVerifier,
+    VerifiedRuntimePrincipal,
+)
+from mate_tech_orchestrator.runtime.projections import (
+    ProjectionNotFound,
+)
+from mate_tech_orchestrator.runtime.repository import RuntimeRepository
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from sqlalchemy import Engine, create_engine
+from sqlalchemy.exc import SQLAlchemyError
+
+
+class RuntimeAssertionHeaders(BaseModel):
+    """Closed transport shape for the signed Runtime assertion."""
+
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+
+    issuer: str = Field(min_length=1, max_length=256)
+    audience: str = Field(min_length=1, max_length=256)
+    tenant_id: UUID
+    human_id: UUID
+    employee_id: UUID
+    correlation_id: UUID
+    authorization_digest: str = Field(pattern=r"^[a-f0-9]{64}$")
+    policy_watermark: str = Field(min_length=1, max_length=128)
+    relationship_watermark: str = Field(min_length=1, max_length=128)
+    revocation_watermark: str = Field(min_length=1, max_length=128)
+    signature: str = Field(min_length=1, max_length=512)
+
+
+_HEADER_NAMES: dict[str, str] = {
+    "issuer": "X-Meta-Runtime-Issuer",
+    "audience": "X-Meta-Runtime-Audience",
+    "tenant_id": "X-Meta-Runtime-Tenant-Id",
+    "human_id": "X-Meta-Runtime-Human-Id",
+    "employee_id": "X-Meta-Runtime-Employee-Id",
+    "correlation_id": "X-Meta-Runtime-Correlation-Id",
+    "authorization_digest": "X-Meta-Runtime-Authorization-Digest",
+    "policy_watermark": "X-Meta-Runtime-Policy-Watermark",
+    "relationship_watermark": "X-Meta-Runtime-Relationship-Watermark",
+    "revocation_watermark": "X-Meta-Runtime-Revocation-Watermark",
+    "signature": "X-Meta-Runtime-Signature",
+}
+
+
+def _assertion_from_headers(
+    headers: RuntimeAssertionHeaders, *, signature: bytes
+) -> RuntimeAuthenticationAssertion:
+    return RuntimeAuthenticationAssertion(
+        issuer=headers.issuer,
+        audience=headers.audience,
+        tenant_id=headers.tenant_id,
+        human_id=headers.human_id,
+        employee_id=headers.employee_id,
+        correlation_id=headers.correlation_id,
+        authorization_digest=headers.authorization_digest,
+        policy_watermark=headers.policy_watermark,
+        relationship_watermark=headers.relationship_watermark,
+        revocation_watermark=headers.revocation_watermark,
+        signature=signature,
+    )
+
+
+def parse_runtime_assertion(
+    headers: RuntimeAssertionHeaders, *, verification_key: bytes
+) -> RuntimeAuthenticationAssertion:
+    """Decode and verify the transport assertion before database access."""
+
+    try:
+        signature = base64.b64decode(headers.signature.encode("ascii"), validate=True)
+    except (UnicodeEncodeError, binascii.Error) as error:
+        raise ValueError("invalid Runtime assertion signature encoding") from error
+    assertion = _assertion_from_headers(headers, signature=signature)
+    try:
+        RuntimeAuthenticationAssertionValidator(
+            trusted_issuer=headers.issuer,
+            trusted_audience=headers.audience,
+            verification_key=verification_key,
+        ).validate(assertion)
+    except RuntimeAuthenticationAssertionError as error:
+        raise ValueError("invalid Runtime assertion") from error
+    return assertion
+
+
+def _read_headers(request: Request) -> RuntimeAssertionHeaders:
+    values = {
+        field: request.headers.get(header)
+        for field, header in _HEADER_NAMES.items()
+    }
+    try:
+        return RuntimeAssertionHeaders.model_validate(values, strict=False)
+    except ValidationError as error:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={
+                "code": "AUTH_CONTEXT_REQUIRED",
+                "message": "a complete signed Runtime assertion is required",
+            },
+        ) from error
+
+
+class DatabaseProjectionSource:
+    """Explicit projection boundary for the disposable Runtime service.
+
+    The database schema is real, but no projection producer is inferred from
+    ledger rows.  Returning a fabricated projection would violate the Runtime
+    authority boundary, so all reads fail closed until the Control Plane
+    projection producer is delivered.
+    """
+
+    def __init__(self, engine: Engine) -> None:
+        self.engine = engine
+
+    def get_host_runtime_projection(
+        self, host_session_id: UUID, principal: VerifiedRuntimePrincipal
+    ) -> Any:
+        del host_session_id, principal
+        raise ProjectionNotFound("Runtime projection producer is not wired")
+
+    def get_run_availability(
+        self, run_id: UUID, principal: VerifiedRuntimePrincipal
+    ) -> tuple[Any, ...]:
+        del run_id, principal
+        raise ProjectionNotFound("Runtime availability producer is not wired")
+
+    def list_employee_projections(
+        self, principal: VerifiedRuntimePrincipal
+    ) -> tuple[Any, ...]:
+        del principal
+        return ()
+
+
+class DatabaseRuntimeService:
+    """Request-safe facade that creates one transaction per Runtime command."""
+
+    def __init__(self, engine: Engine) -> None:
+        self.engine = engine
+
+    def get_run(self, run_id: UUID, principal: VerifiedRuntimePrincipal) -> Any:
+        with self.engine.begin() as connection:
+            return RuntimeRepository(connection).get_run(run_id, principal)
+
+    def transition_run(
+        self,
+        run_id: UUID,
+        expected_state_version: int,
+        command: Any,
+        principal: VerifiedRuntimePrincipal,
+    ) -> Any:
+        with self.engine.begin() as connection:
+            return RuntimeRepository(connection).transition_run(
+                run_id, expected_state_version, command, principal
+            )
+
+    def create_subrun(
+        self, parent: Any, request: Any, principal: VerifiedRuntimePrincipal
+    ) -> Any:
+        with self.engine.begin() as connection:
+            return RuntimeRepository(connection).create_subrun(parent, request, principal)
+
+
+def _health(engine: Engine) -> dict[str, str]:
+    with engine.connect() as connection:
+        ready = bool(
+            connection.execute(
+                sa.text("SELECT to_regclass('public.employee_runs') IS NOT NULL")
+            ).scalar_one()
+        )
+    if not ready:
+        raise RuntimeError("Runtime schema is not migrated")
+    return {
+        "status": "ok",
+        "service": "runtime-api",
+        "database": "ok",
+        "runtime_schema": "ready",
+    }
+
+
+def create_runtime_app(
+    *, engine: Engine, verification_key: bytes
+):
+    if not hasattr(engine, "connect"):
+        raise TypeError("engine must provide a SQLAlchemy-compatible connect()")
+    if len(verification_key) < 32:
+        raise ValueError("verification_key must contain at least 32 bytes")
+
+    trusted_issuer = os.environ.get("METAPLATFORM_RUNTIME_ISSUER", "https://auth.metaplatform.test")
+    trusted_audience = os.environ.get("METAPLATFORM_RUNTIME_AUDIENCE", "metaplatform-runtime")
+    validator = RuntimeAuthenticationAssertionValidator(
+        trusted_issuer=trusted_issuer,
+        trusted_audience=trusted_audience,
+        verification_key=verification_key,
+    )
+
+    def principal_provider(request: Request) -> VerifiedRuntimePrincipal:
+        headers = _read_headers(request)
+        try:
+            assertion = parse_runtime_assertion(headers, verification_key=verification_key)
+            with engine.connect() as connection:
+                return RuntimePrincipalVerifier(connection, validator).verify(assertion)
+        except ValueError as error:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={"code": "AUTH_CONTEXT_INVALID", "message": str(error)},
+            ) from error
+        except RuntimePrincipalRevoked as error:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"code": "AUTH_CONTEXT_REVOKED", "message": "Runtime authority revoked"},
+            ) from error
+        except RuntimeAuthenticationAssertionError as error:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={"code": "AUTH_CONTEXT_INVALID", "message": "Runtime assertion rejected"},
+            ) from error
+        except SQLAlchemyError as error:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={"code": "RUNTIME_UNAVAILABLE", "message": "Runtime authority is unavailable"},
+            ) from error
+
+    app = create_app(
+        projection_source=DatabaseProjectionSource(engine),
+        runtime_service=DatabaseRuntimeService(engine),
+        employee_service=PostgresEmployeeService(engine),
+        principal_provider=principal_provider,
+    )
+
+    @app.get("/healthz", include_in_schema=False)
+    def healthz() -> dict[str, str]:
+        try:
+            return _health(engine)
+        except SQLAlchemyError:
+            return JSONResponse(
+                status_code=503,
+                content={"code": "DATABASE_UNAVAILABLE", "message": "database is unavailable"},
+            )  # type: ignore[return-value]
+        except RuntimeError as error:
+            return JSONResponse(
+                status_code=503,
+                content={"code": "RUNTIME_SCHEMA_NOT_READY", "message": str(error)},
+            )  # type: ignore[return-value]
+
+    return app
+
+
+def _required_env(name: str) -> str:
+    value = os.environ.get(name, "").strip()
+    if not value:
+        raise RuntimeError(f"{name} is required")
+    return value
+
+
+def main() -> None:
+    import uvicorn
+
+    database_url = _required_env("METAPLATFORM_RUNTIME_DATABASE_URL")
+    key = _required_env("METAPLATFORM_RUNTIME_ASSERTION_KEY").encode("utf-8")
+    app = create_runtime_app(engine=create_engine(database_url, pool_pre_ping=True), verification_key=key)
+    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", "8080")), log_level="info")
+
+
+__all__ = [
+    "DatabaseProjectionSource",
+    "DatabaseRuntimeService",
+    "RuntimeAssertionHeaders",
+    "create_runtime_app",
+    "parse_runtime_assertion",
+]
+
+
+if __name__ == "__main__":
+    main()

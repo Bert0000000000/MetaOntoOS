@@ -8,8 +8,15 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from mate_kernel.runtime.contracts import RuntimeContractError
+from mate_platform.employee_control.repository import (
+    EmployeeIdempotencyConflict,
+    EmployeeLifecycleConflict,
+)
 
-from mate_tech_orchestrator.api.employees import build_employee_router
+from mate_tech_orchestrator.api.employees import (
+    EmployeeAuthorityUnavailable,
+    build_employee_router,
+)
 from mate_tech_orchestrator.api.runtime import RuntimeUnavailable, build_runtime_router
 from mate_tech_orchestrator.repositories.sql_store import (
     RuntimeRepositoryAuthorityError,
@@ -17,6 +24,7 @@ from mate_tech_orchestrator.repositories.sql_store import (
     require_verified_principal,
 )
 from mate_tech_orchestrator.runtime.projections import (
+    ProjectionAuthorityUnavailable,
     ProjectionError,
     ProjectionService,
 )
@@ -34,6 +42,7 @@ def create_app(
     *,
     projection_source: object,
     runtime_service: object | None = None,
+    employee_service: object | None = None,
     principal: object | None = None,
     principal_provider: Callable[[Request], object] | None = None,
 ) -> FastAPI:
@@ -73,7 +82,9 @@ def create_app(
     )
     app.include_router(
         build_employee_router(
-            principal_dependency=dependency, projection_service=projection_service
+            principal_dependency=dependency,
+            projection_service=projection_service,
+            employee_service=employee_service,
         )
     )
 
@@ -84,6 +95,15 @@ def create_app(
         status_code = 409 if error.code == "PROJECTION_STALE" else 404
         return JSONResponse(
             status_code=status_code,
+            content={"code": error.code, "message": str(error)},
+        )
+
+    @app.exception_handler(ProjectionAuthorityUnavailable)
+    async def projection_authority_unavailable_handler(
+        _request: Request, error: ProjectionAuthorityUnavailable
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=503,
             content={"code": error.code, "message": str(error)},
         )
 
@@ -133,6 +153,42 @@ def create_app(
         return JSONResponse(
             status_code=503,
             content={"code": "RUNTIME_UNAVAILABLE", "message": "Runtime authority is unavailable"},
+        )
+
+    @app.exception_handler(EmployeeAuthorityUnavailable)
+    async def employee_unavailable_handler(
+        _request: Request, _error: EmployeeAuthorityUnavailable
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "code": "EMPLOYEE_AUTHORITY_UNAVAILABLE",
+                "message": "Employee Control authority is unavailable",
+            },
+        )
+
+    @app.exception_handler(EmployeeIdempotencyConflict)
+    async def employee_idempotency_error_handler(
+        _request: Request, _error: EmployeeIdempotencyConflict
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=409,
+            content={
+                "code": "IDEMPOTENCY_CONFLICT",
+                "message": "idempotency key content differs",
+            },
+        )
+
+    @app.exception_handler(EmployeeLifecycleConflict)
+    async def employee_lifecycle_error_handler(
+        _request: Request, _error: EmployeeLifecycleConflict
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=409,
+            content={
+                "code": "STATE_VERSION_CONFLICT",
+                "message": "employee lifecycle state is stale or immutable",
+            },
         )
 
     @app.exception_handler(LookupError)

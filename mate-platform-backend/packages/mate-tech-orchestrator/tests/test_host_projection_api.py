@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 from mate_kernel.control_plane.contracts import (
     BootstrapSubject,
@@ -24,6 +25,7 @@ from mate_tech_orchestrator.repositories.sql_store import (
     ValidatedRuntimeAuthenticationContext,
     VerifiedRuntimePrincipal,
 )
+from mate_tech_orchestrator.runtime.projections import PostgresProjectionSource
 
 TENANT = UUID("10000000-0000-0000-0000-000000000001")
 HUMAN = UUID("10000000-0000-0000-0000-000000000002")
@@ -169,6 +171,50 @@ def test_projection_requires_server_verified_principal() -> None:
     response = TestClient(app).get(f"/api/v1/runtime/projections/{HOST}")
     assert response.status_code == 401
     assert response.json()["code"] == "AUTH_CONTEXT_REQUIRED"
+
+
+class _ControlPlaneProjectionReader:
+    def __init__(self, projection: HostRuntimeProjection) -> None:
+        self.projection = projection
+
+    def get_user_context(self, **_values: object):
+        return self.projection.user_context
+
+    def get_capability_catalog(self, **_values: object):
+        return self.projection.capability_catalog
+
+
+class _Result:
+    def __init__(self, row: dict[str, object] | None) -> None:
+        self._row = row
+
+    def mappings(self):
+        return self
+
+    def one_or_none(self):
+        return self._row
+
+    def all(self):
+        return [self._row] if self._row is not None else []
+
+
+class _Connection:
+    def __init__(self, row: dict[str, object]) -> None:
+        self.row = row
+        self.statements: list[str] = []
+
+    def execute(self, statement, _parameters=None):
+        self.statements.append(getattr(statement, "text", str(statement)))
+        return _Result(self.row)
+
+    def exec_driver_sql(self, statement: str):
+        self.statements.append(statement)
+        return _Result(self.row)
+
+
+def test_postgres_projection_source_requires_explicit_control_plane_owner() -> None:
+    with pytest.raises(TypeError, match="Control Plane projection reader"):
+        PostgresProjectionSource(_Connection({}))
 
 
 class RuntimeStub:
