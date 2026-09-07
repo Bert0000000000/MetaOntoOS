@@ -48,6 +48,22 @@ The implementation uses a new single-head migration `0017_runtime_work_item_prio
 
 The Runtime typed contract, canonical OpenAPI, Interface Registry and tests are updated together. The stale static `CreateWorkItemRequest` definition must not be used as an authority; it is corrected or explicitly retired in the same change.
 
+## WorkItem retire addendum (2026-09-08)
+
+The `REQ-M02-WORKITEM-RETIRE` lifecycle is a separate command contract; it is not an implicit extension of PATCH. The Runtime exposes an immutable, tenant-scoped WorkItem ImpactReport projection and requires its current Digest on every retire command. The report includes the WorkItem identity, current state/version/fact Digest, active Run count, dependency and reverse-dependency Digests, blockers and retention/recovery implications. A changed dependency or state invalidates the confirmation.
+
+The command surfaces are `POST /work-items/{id}:cancel`, `POST /work-items/{id}:close`, and `POST /work-items/{id}:archive`. Each requires `If-Match` and `Idempotency-Key`; the JSON body contains only `impact_report_digest` (archive additionally requires the same field, not a caller-supplied state). The command ledger is append-only and records command Digest, expected/result versions, result state, ImpactReport Digest, actor/watermarks and immutable result fact Digest, so replay remains correct after later lifecycle commands.
+
+The bounded state matrix is:
+
+- `cancel`: `OPEN` or `BLOCKED` → `CANCELLED`; no active EmployeeRun is permitted. `IN_PROGRESS` with an active Run fails closed with `WORK_ITEM_ACTIVE_RUN` and must be cancelled through the Run/Lease command path; `CANCELLED` is an idempotent replay only.
+- `close`: `OPEN` or `BLOCKED` → `CLOSED`; no EmployeeRun exists and every visible prerequisite is `CLOSED`. `IN_PROGRESS`, `CANCELLED` and `ARCHIVED` reject the command.
+- `archive`: `CLOSED` or `CANCELLED` → `ARCHIVED`; no active Run, current ImpactReport Digest and no unresolved blocker. `ARCHIVED` is terminal and cannot be reopened.
+
+All commands re-authorize the current tenant, BusinessSession, human/employee subjects and policy/relationship/revocation watermarks, lock the WorkItem, compare the expected version and recompute the ImpactReport inside the same transaction before changing state. Triggers continue to append audit and outbox facts. Cancel/archive transitions do not rewrite dependency edges; dependents observe the prerequisite's non-`CLOSED` state and cannot create a Run until all prerequisites are satisfied. `create_run` must enforce this invariant, not only the read projection.
+
+The addendum requires an additive lifecycle-command migration and synchronized REST/OpenAPI/frontend contracts. It does not claim WorkItem retire completion until real PostgreSQL, active-Run/Lease, dependency, ImpactReport staleness, replay, audit/outbox, recovery and rollback evidence are current.
+
 ## Alternatives rejected
 
 - JSONB dependency lists: rejected because they cannot enforce tenant/session ownership, uniqueness, or cycle checks transactionally.
