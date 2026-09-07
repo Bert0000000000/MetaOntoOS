@@ -15,7 +15,7 @@
 
 ## Engineering plans
 
-- [Runtime WorkItem priority/dependency plan](superpowers/plans/2026-09-08-runtime-work-item-priority-dependency.md) — accepted Sprint 1.2 contract and TDD sequence for the missing WorkItem fields; it does not claim implementation or Sprint completion.
+- [Runtime WorkItem priority/dependency plan](superpowers/plans/2026-09-08-runtime-work-item-priority-dependency.md) — accepted Sprint 1.2 contract and TDD sequence for the missing WorkItem fields; implementation evidence is recorded in the Sprint 1.2 delivery ledger and does not claim formal Sprint completion.
 
 - [Real SeaweedFS provider probe](superpowers/specs/2026-09-07-seaweedfs-provider-probe-report.md) — pinned 4.34 disposable Docker verification: 6 passed / 2 failed / 0 skipped, independently reproduced. Exact old-version GET and deleted-version HEAD return HTTP 412 with original If-Match although unconditioned version access is correct. The client contract is unchanged; this candidate is not admitted and production Gate status is unchanged.
 

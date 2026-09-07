@@ -33,11 +33,11 @@
 - Consumes: migration `0016_control_plane_outbox_retry_v1` and `work_items` primary/tenant/session keys.
 - Produces: `work_items.priority` with default `NORMAL`; `work_item_dependencies` with tenant/session composite ownership, uniqueness, self-edge guard and a transaction-safe cycle check.
 
-- [ ] Write failing migration tests for head linkage, default backfill, duplicate/self/cross-tenant/cross-session rejection, cycle rejection, down/replay and clean ownership.
-- [ ] Run the focused migration tests and confirm they fail because revision `0017` and its objects do not exist.
-- [ ] Implement additive upgrade/down/replay with explicit owner comments and no changes to `0003`.
-- [ ] Run migration tests, SQL lint/compile checks and the repository baseline validator.
-- [ ] Commit only migration and its tests with `feat(db): add work item priority dependency authority`.
+- [x] Write failing migration tests for head linkage, default backfill, duplicate/self/cross-tenant/cross-session rejection, cycle rejection, down/replay and clean ownership.
+- [x] Run the focused migration tests and confirm they fail because revision `0017` and its objects do not exist.
+- [x] Implement additive upgrade/down/replay with explicit owner comments and no changes to `0003`.
+- [x] Run migration tests, SQL lint/compile checks and the repository baseline validator.
+- [x] Commit only migration and its tests with `feat(db): add work item priority dependency authority` (`ba059f8`).
 
 ### Task 2: Kernel and repository contracts
 
@@ -49,11 +49,11 @@
 - Consumes: Task 1 schema and existing `VerifiedRuntimePrincipal`/dual-subject fence.
 - Produces: typed `priority` and deterministically ordered dependency records; CREATE/READ dependency facts plus UPDATE priority with CAS and idempotent replay.
 
-- [ ] Add failing unit and repository tests for default/invalid priority, visible dependencies, dependency fail-closed, cycle rejection, stale watermarks, CAS mismatch and replay.
-- [ ] Run those tests to confirm the new fields and methods are absent.
-- [ ] Implement the smallest repository/service changes; keep all authorization predicates in the SQL authority query, recompute fact Digests on supported priority updates, and reject dependency replacement/removal as an explicit unsupported mutation.
-- [ ] Run focused Runtime, tenant and migration suites; live PostgreSQL cases must be explicit skips when `METAPLATFORM_TEST_DATABASE_URL` is absent.
-- [ ] Commit with `feat(runtime): enforce work item priority dependency lifecycle`.
+- [x] Add failing unit and repository tests for default/invalid priority, visible dependencies, dependency fail-closed, cycle rejection, stale watermarks, CAS mismatch and replay.
+- [x] Run those tests to confirm the new fields and methods are absent.
+- [x] Implement the smallest repository/service changes; keep all authorization predicates in the SQL authority query, recompute fact Digests on supported priority updates, and reject dependency replacement/removal as an explicit unsupported mutation.
+- [x] Run focused Runtime, tenant and migration suites; live PostgreSQL cases are explicit skips when `METAPLATFORM_TEST_DATABASE_URL` is absent.
+- [x] Commit with `feat(runtime): enforce work item priority dependency lifecycle` (`ab3d272`), then close replay/state issues in `ebccbdb` and `da1ec15`.
 
 ### Task 3: REST/OpenAPI/UI contracts
 
@@ -65,11 +65,11 @@
 - Consumes: Task 2 `WorkItemRecord` and dependency summary types.
 - Produces: `getWorkItem` and mutation schemas exposing priority/dependencies without tenant or subject fields in request bodies.
 
-- [ ] Add failing route/schema tests for default priority, deterministic dependency ordering, typed invalid-priority and dependency-unmet responses, and stale `If-Match`/idempotency behavior.
-- [ ] Run API/OpenAPI/frontend tests to confirm the schema mismatch is detected.
-- [ ] Implement route and typed client changes; retire or correct the stale static create schema in the same patch.
-- [ ] Run backend focused tests, frontend tests, TypeScript typecheck, OpenAPI contract validator and `git diff --check`.
-- [ ] Commit with `feat(api): expose work item priority dependencies`.
+- [x] Add failing route/schema tests for default priority, deterministic dependency ordering, typed invalid-priority and dependency-unmet responses, and stale `If-Match`/idempotency behavior.
+- [x] Run API/OpenAPI/frontend tests to confirm the schema mismatch is detected.
+- [x] Implement route and typed client changes; retire or correct the stale static create schema in the same patch.
+- [x] Run backend focused tests, frontend tests, TypeScript typecheck, OpenAPI contract validator and `git diff --check`.
+- [x] Commit with `feat(api): expose work item priority dependencies` (`df83e74`), then close response/header/type-safety findings in `d4625d0` and `0603634`.
 
 ### Task 4: Recovery, rollback and evidence
 
@@ -83,7 +83,7 @@
 - Produces: digest-bound evidence that distinguishes local/disposable/live-target status and keeps `VALIDATION`/`EVIDENCE_PACKAGE` blocked until formal gates pass.
 
 - [ ] Record implementation, contract, integration, security, audit, observability, recovery and rollback evidence with exact commands and results.
-- [ ] Run the independent scoped review; fix every Critical/Important finding before documentation.
+- [x] Run the independent scoped review; fix every Critical/Important finding before documentation.
 - [ ] Run GitHub Actions and record the successful run ID against the documentation commit.
 - [ ] Update Sprint 1.2 only to the achieved status; explicitly retain any NOT_EXERCISED or formal-target blockers.
 - [ ] Commit docs and push `main`; verify local/remote SHA and preserve the four pre-existing user paths.
