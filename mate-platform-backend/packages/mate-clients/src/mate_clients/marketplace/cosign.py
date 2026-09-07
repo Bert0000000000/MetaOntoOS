@@ -30,6 +30,8 @@ def validate_cosign_verification_facts(
 ) -> PackageSignatureEvidenceV1:
     if facts.status != "verified":
         raise SupplyChainBoundaryViolation("SIGNATURE_NOT_VERIFIED")
+    if reference.repository != policy.repository:
+        raise SupplyChainBoundaryViolation("REPOSITORY_NOT_ALLOWED")
     if facts.package_digest != reference.digest:
         raise SupplyChainBoundaryViolation("DIGEST_MISMATCH")
     if facts.issuer not in policy.allowed_issuers:

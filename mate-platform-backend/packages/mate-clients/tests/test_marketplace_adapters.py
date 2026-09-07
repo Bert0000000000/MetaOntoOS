@@ -84,6 +84,19 @@ def test_oci_reference_rejects_tag_only_input() -> None:
         )
 
 
+@pytest.mark.parametrize(
+    "repository",
+    [
+        "registry.example/order-collector:latest",
+        "registry.example/order-collector@sha256:" + PACKAGE_DIGEST,
+        "registry.example/order-collector//nested",
+    ],
+)
+def test_oci_reference_rejects_non_immutable_repository_path(repository: str) -> None:
+    with pytest.raises(SupplyChainBoundaryViolation, match="REPOSITORY_PATH_INVALID"):
+        load_oci_reference({"repository": repository, "digest": PACKAGE_DIGEST})
+
+
 def test_oci_resolution_rejects_digest_drift() -> None:
     reference = OCIReferenceV1(
         repository="registry.example/order-collector", digest=PACKAGE_DIGEST
@@ -123,6 +136,18 @@ def test_cosign_facts_bind_reference_and_policy() -> None:
     )
 
     assert result.signature_digest == SIGNATURE_DIGEST
+
+
+def test_cosign_facts_require_policy_repository_binding() -> None:
+    reference = load_oci_reference(
+        {"repository": "registry.example/other-package", "digest": PACKAGE_DIGEST}
+    )
+    with pytest.raises(SupplyChainBoundaryViolation, match="REPOSITORY_NOT_ALLOWED"):
+        validate_cosign_verification_facts(
+            reference,
+            _policy(),
+            load_cosign_verification_facts(_facts()),
+        )
 
 
 def test_cosign_facts_reject_untrusted_identity() -> None:

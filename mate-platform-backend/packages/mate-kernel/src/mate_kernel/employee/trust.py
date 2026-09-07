@@ -21,6 +21,24 @@ from mate_kernel.artifact.contracts import (
 from mate_kernel.employee.package import EmployeePackageV1
 
 
+def validate_immutable_repository_path(value: str) -> str:
+    """Accept a repository path, never a tag or digest reference."""
+
+    if (
+        "@" in value
+        or "\\" in value
+        or any(character.isspace() for character in value)
+    ):
+        raise ValueError("REPOSITORY_PATH_INVALID")
+    parts = value.split("/")
+    if (
+        any(part in {"", ".", ".."} for part in parts)
+        or ":" in parts[-1]
+    ):
+        raise ValueError("REPOSITORY_PATH_INVALID")
+    return value
+
+
 class PackageAdmissionViolation(ValueError):
     """A package failed immutable trust admission policy."""
 
@@ -35,6 +53,11 @@ class PackageTrustPolicyV1(DigestBoundContract[Literal["1.0"]]):
     trusted_root_digests: tuple[Digest, ...] = Field(min_length=1)
     require_rekor: bool = True
     digest: Digest
+
+    @field_validator("repository")
+    @classmethod
+    def _validate_repository(cls, value: str) -> str:
+        return validate_immutable_repository_path(value)
 
     @model_validator(mode="before")
     @classmethod
@@ -157,4 +180,5 @@ __all__ = [
     "admit_employee_package",
     "load_package_signature_evidence",
     "load_package_trust_policy",
+    "validate_immutable_repository_path",
 ]

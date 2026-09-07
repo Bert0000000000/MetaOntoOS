@@ -55,6 +55,7 @@ def _evidence(*, host: str = "codex", statuses: str = "verified") -> HostCapabil
         ),
     }
     return HostCapabilityEvidenceV1(
+        schema_version="1.0",
         **payload,
         digest=canonical_content_digest(
             HostCapabilityEvidenceV1.digest_object_type,
@@ -240,6 +241,19 @@ def test_connector_rejects_cross_tenant_or_runtime_identity_mismatch() -> None:
     facts = _facts()
     with pytest.raises(HostConnectorBoundaryViolation, match="RUNTIME_FACT_MISMATCH"):
         _validate(_request(facts, work_item_id=uuid4()), facts)
+
+
+def test_connector_requires_exact_lease_id_and_host_version_binding() -> None:
+    facts = _facts()
+    with pytest.raises(HostConnectorBoundaryViolation, match="RUNTIME_FACT_MISMATCH"):
+        _validate(_request(facts, lease_id=uuid4()), facts)
+
+    host_session = facts["host_session"]
+    facts["host_session"] = HostSession(
+        **(host_session.model_dump() | {"host_version": "codex-9.9.9"})
+    )
+    with pytest.raises(HostConnectorBoundaryViolation, match="HOST_VERSION_MISMATCH"):
+        _validate(_request(facts), facts)
 
 
 def test_connector_request_rejects_authority_injection_and_naive_time() -> None:

@@ -125,12 +125,12 @@ class EmployeePackageV1(DigestBoundContract[Literal["1.0"]]):
 
     digest_object_type = "employee-package"
 
-    schema_version: Literal["1.0"] = "1.0"
+    schema_version: Literal["1.0"]
     package_key: NonEmptyString
     version: NonEmptyString
     digest: Digest
     entries: tuple[PackageEntry, ...] = Field(min_length=1)
-    dependencies: tuple[PackageDependency, ...] = ()
+    dependencies: tuple[PackageDependency, ...]
     capabilities: PackageCapabilities
 
     def digest_payload(self) -> dict[str, object]:
@@ -168,14 +168,14 @@ class HostCapabilityEvidenceV1(DigestBoundContract[Literal["1.0"]]):
 
     digest_object_type = "host-capability-evidence"
 
-    schema_version: Literal["1.0"] = "1.0"
+    schema_version: Literal["1.0"]
     host: HostId
     host_version: NonEmptyString
     connector_version: NonEmptyString
     captured_at: datetime
     configuration_digest: Digest
     capabilities: dict[NonEmptyString, CapabilityStatus] = Field(min_length=1)
-    known_limitations: tuple[NonEmptyString, ...] = ()
+    known_limitations: tuple[NonEmptyString, ...]
     digest: Digest
 
     @field_validator("captured_at")

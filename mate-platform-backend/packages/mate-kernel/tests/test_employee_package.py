@@ -206,6 +206,23 @@ def test_employee_package_json_schema_rejects_non_normalized_path(path: str) -> 
     )
 
 
+@pytest.mark.parametrize("field", ["schema_version", "dependencies"])
+def test_employee_package_python_matches_schema_required_fields(field: str) -> None:
+    schema_path = (
+        Path(__file__).resolve().parents[3]
+        / "contracts"
+        / "jsonschema"
+        / "employee-package-v1.schema.json"
+    )
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    raw = _package()
+    raw.pop(field)
+
+    with pytest.raises(PackagePolicyViolation, match="PACKAGE_SCHEMA_INVALID"):
+        validate_employee_package(raw)
+    assert not Draft202012Validator(schema).is_valid(raw)
+
+
 def test_capability_evidence_accepts_only_canonical_statuses() -> None:
     evidence = load_capability_evidence(_evidence())
 
@@ -263,4 +280,33 @@ def test_capability_evidence_json_schema_requires_the_complete_host_matrix() -> 
     del capabilities["resume"]
     raw["capabilities"] = capabilities
 
+    assert not Draft202012Validator(schema).is_valid(raw)
+
+
+@pytest.mark.parametrize("field", ["schema_version", "known_limitations"])
+def test_capability_evidence_python_matches_schema_required_fields(field: str) -> None:
+    schema_path = (
+        Path(__file__).resolve().parents[3]
+        / "contracts"
+        / "jsonschema"
+        / "host-capability-evidence-v1.schema.json"
+    )
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    raw = _evidence(
+        capabilities={
+            "skills": "verified",
+            "mcp": "verified",
+            "tool_refresh": "verified",
+            "oauth_or_headers": "verified",
+            "structured_content": "verified",
+            "artifact_link": "verified",
+            "mcp_apps": "verified",
+            "resume": "verified",
+        },
+        known_limitations=[],
+    )
+    raw.pop(field)
+
+    with pytest.raises(CapabilityEvidenceViolation, match="EVIDENCE_SCHEMA_INVALID"):
+        load_capability_evidence(raw)
     assert not Draft202012Validator(schema).is_valid(raw)

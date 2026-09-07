@@ -106,6 +106,8 @@ def _validate_common_facts(
 
     if request.host != host_session.host or request.host != evidence.host:
         _reject("HOST_MISMATCH", "request host is not the declared Runtime host")
+    if evidence.host_version != host_session.host_version:
+        _reject("HOST_VERSION_MISMATCH")
     if employee_projection.audience != request.host:
         _reject("HOST_MISMATCH", "projection audience is not the request host")
 
@@ -136,6 +138,8 @@ def _validate_common_facts(
         _reject("RUNTIME_FACT_MISMATCH", "WorkItem does not match the Run")
     if not _same(request.run_id, run.id) or not _same(lease.run_id, run.id):
         _reject("RUNTIME_FACT_MISMATCH", "Lease does not belong to the Run")
+    if not _same(request.lease_id, lease.lease_id):
+        _reject("RUNTIME_FACT_MISMATCH", "Lease does not match the request")
     if not _same(request.host_session_id, host_session.id) or not _same(
         lease.host_session_id, host_session.id
     ):

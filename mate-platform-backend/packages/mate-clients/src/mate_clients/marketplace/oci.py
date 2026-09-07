@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from mate_kernel.artifact.contracts import Digest, ImmutableContract, NonEmptyString
-from pydantic import ValidationError
+from mate_kernel.employee.trust import validate_immutable_repository_path
+from pydantic import ValidationError, field_validator
 
 
 class SupplyChainBoundaryViolation(ValueError):
@@ -23,13 +24,21 @@ class OCIReferenceV1(ImmutableContract):
     repository: NonEmptyString
     digest: Digest
 
+    @field_validator("repository")
+    @classmethod
+    def _validate_repository(cls, value: str) -> str:
+        return validate_immutable_repository_path(value)
+
 
 def load_oci_reference(value: object) -> OCIReferenceV1:
     try:
         return OCIReferenceV1.model_validate(value)
     except ValidationError as exc:
         detail = str(exc.errors()[0].get("msg", "invalid OCI reference"))
-        code = "DIGEST_REQUIRED" if isinstance(value, Mapping) and "digest" not in value else "OCI_REFERENCE_INVALID"
+        if "REPOSITORY_PATH_INVALID" in detail:
+            code = "REPOSITORY_PATH_INVALID"
+        else:
+            code = "DIGEST_REQUIRED" if isinstance(value, Mapping) and "digest" not in value else "OCI_REFERENCE_INVALID"
         raise SupplyChainBoundaryViolation(code, detail) from exc
 
 
