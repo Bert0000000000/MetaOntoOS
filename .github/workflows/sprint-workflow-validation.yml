@@ -13,14 +13,16 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
       - name: Install Python dependencies
-        run: python -m pip install pytest
+        run: python -m pip install -e mate-platform-backend pytest
       - name: Validate workflow contracts
         shell: pwsh
         run: |
           python -m pytest mate-platform-backend/tests/migrations/test_canonical_migration_chain.py -q
           python -m pytest mate-platform-backend/tests/migrations/test_0001_platform_foundation.py -q
+          python -m pytest mate-platform-backend/packages/mate-tech-orchestrator/tests -q
+          python -m pytest mate-platform-backend/tests/test_sprint_1_1_service.py -q
           ./scripts/tests/verify-release-plan.tests.ps1
           ./scripts/tests/verify-delivery-goals.tests.ps1
           ./scripts/tests/verify-sprint-gates.tests.ps1

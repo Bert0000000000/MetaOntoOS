@@ -773,9 +773,10 @@ def test_terminal_maintenance_cleans_every_ended_normal_authority_path(
                 )
             elif ended_authority == "revoked_projection":
                 revocation_id = uuid4()
-                connection.exec_driver_sql(
-                    "SET LOCAL ROLE metaplatform_control_plane_app"
-                )
+                # 0003b intentionally denies application-role INSERT on
+                # control-plane resources. Seed this revocation fact from
+                # the database-owner bootstrap connection; constrained
+                # role behavior is covered by the negative ACL tests.
                 connection.execute(
                     sa.text(
                         "INSERT INTO projection_revocations "

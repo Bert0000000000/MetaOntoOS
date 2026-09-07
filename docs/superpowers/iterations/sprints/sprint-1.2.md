@@ -1,6 +1,6 @@
 # SPRINT-1.2：交付 Runtime、Lease、Checkpoint、SubRun 和事件可靠性
 
-> 状态：IMPLEMENTATION/TEST/LOCAL_DEPLOYMENT 已完成；等待 VALIDATION 与 EVIDENCE_PACKAGE；机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
+> 状态：Runtime/Employee/Artifact 持久化与 PostgreSQL live tests 已完成；受控 M02 本地增量可运行；Runtime API/Projection、真实业务 E2E、VALIDATION 与 EVIDENCE_PACKAGE 仍阻断。机器 Board、Requirement 和 Interface Registry 是精确追踪权威。
 
 ## 质量与运行态快照（2026-09-07）
 
@@ -8,9 +8,10 @@
 - M02 前端工作台已读取 `businesssession` 集合快照，并展示 Lease、Checkpoint、DLQ 只读状态入口；缺少租户/双主体上下文时不发起请求。
 - Fresh tests：Sprint-1.2 服务行为 `176 passed`；前端全量 `49 passed`；TypeScript typecheck、Vite production build、服务端 Ruff/compile 与 `git diff --check` 通过。
 - 迁移链源码校验已返回 `MIGRATION_CHAIN_VALID`；0005–0014 目前仅为注册链占位 revision，不作为 PI-2+ 功能完成或生产迁移证据。
+- 独立 disposable PostgreSQL（`metaplatform_runtime_task2_*`）已执行 Runtime/Employee/Artifact package live suite：`208 passed`；覆盖 0003/0003a/0003b 迁移、RLS/CAS/Lease、不可变 Artifact、动态 Assembly、维护清理和签名回滚拒绝/恢复路径。该数据库仅为测试证据，不是当前 Docker 服务的生产运行态。
 - 本地 Docker 增量部署已重建 `sprint11-api`，容器为 `healthy`，`GET http://127.0.0.1:8080/healthz` 返回 `200`。
 - 全后端套件的 42 个失败属于当前主机外部前置：隔离 wheel 探针缺少用户级 `typing_extensions`，对象存储兼容性测试缺少 Helm/不可变 Helm 镜像；不改变本 Sprint 服务行为结果，已记录于当前治理证据。
-- 当前仍等待真实目标环境演示、外部签字、恢复/回退演练与 Gate 证据；本快照不宣称 Sprint Done、`DELIVERABLE` 或 GA。
+- 当前仍等待 Runtime API/Projection、真实目标环境演示、外部签字、恢复/回退演练与 Gate 证据；本快照不宣称 Sprint Done、`DELIVERABLE` 或 GA。
 
 ## Outcome
 
@@ -50,7 +51,7 @@
 
 ## Execution status
 
-- PRD/Technical-Design 已完成；`IMPLEMENTATION`、`TEST`、`LOCAL_DEPLOYMENT` 已完成；`VALIDATION`、`EVIDENCE_PACKAGE` 仍等待真实目标环境证据。
+- PRD/Technical-Design 已完成；Runtime/Employee/Artifact 持久化实现与 PostgreSQL live tests 已完成；当前 8080 仍是 M02 受控内存 shim，Runtime API/Projection 和真实业务 E2E 尚未完成，因此 `IMPLEMENTATION`、`TEST`、`LOCAL_DEPLOYMENT` 只能视为受控增量，不推进 `VALIDATION` 或 `EVIDENCE_PACKAGE`。
 - 2026-09-07 之前的 migration-source-gap 治理记录已被当前源码状态 supersede：注册链 `0001`~`0014` 的 revision source 均已落盘，validator 返回 `MIGRATION_CHAIN_VALID`；旧记录仍保留用于审计，不能作为当前缺失事实。
 - 当前修正记录：`acceptance/release/v1/evidence/governance/2026-09-07-delivery-goal-migration-source-corrected.json`；它只校正源码盘点，不把 no-op revision 或本地 shim 解释为 PI-2+ 功能或生产交付。
 - 0005–0014 的 no-op revision 仍是后续 PI 的实现债务；本 Sprint 只使用并验证 PI-1 运行时相关的 0002/0003/0003a/0003b 链，不把后续 PI 占位迁移解释为功能完成。

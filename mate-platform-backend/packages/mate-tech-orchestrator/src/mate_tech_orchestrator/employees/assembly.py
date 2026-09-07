@@ -46,6 +46,11 @@ def _scope_set(value: Any) -> frozenset[str]:
     return frozenset(str(item) for item in value)  # type: ignore[union-attr]
 
 
+def _utc_iso(value: datetime) -> str:
+    """Normalize equivalent timezone representations before digest binding."""
+    return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
 _PLAN_COLUMNS = (
     "id, tenant_id, plan_key, state, state_version, run_id, action_plan_digest, "
     "assignment_digest, resource_policy_digest, employee_id, employee_version_id, "
@@ -300,12 +305,20 @@ class EmployeeAssemblyService(PostgreSQLAuthorityStore):
                 "plan_scopes": sorted(plan_scopes),
                 "run_scopes": sorted(_scope_set(authority["run_scopes"])),
                 "budget": str(budget),
-                "run_deadline": authority["run_deadline"]
-                .isoformat()
-                .replace("+00:00", "Z"),
-                "expires_at": expires_at.isoformat().replace("+00:00", "Z"),
+                "run_deadline": _utc_iso(authority["run_deadline"]),
+                "expires_at": _utc_iso(expires_at),
             }
-            if derived != claimed or dict(parameters) != expected_parameters:
+            normalized_parameters = dict(parameters)
+            for timestamp_key in ("run_deadline", "expires_at"):
+                try:
+                    normalized_parameters[timestamp_key] = _utc_iso(
+                        datetime.fromisoformat(str(normalized_parameters[timestamp_key]))
+                    )
+                except (KeyError, TypeError, ValueError) as error:
+                    raise DelegationEscalation(
+                        f"approved assembly {timestamp_key} is malformed"
+                    ) from error
+            if derived != claimed or normalized_parameters != expected_parameters:
                 raise DelegationEscalation(
                     "caller assembly claims do not match authoritative approved inputs"
                 )

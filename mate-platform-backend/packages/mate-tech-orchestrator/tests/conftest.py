@@ -85,6 +85,50 @@ def _provision_roles(engine: Engine) -> None:
                     CREATE ROLE metaplatform_runtime_maintenance
                         NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
                 END IF;
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'metaplatform_control_plane_app') THEN
+                    CREATE ROLE metaplatform_control_plane_app
+                        NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+                END IF;
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'metaplatform_artifact_content_owner') THEN
+                    CREATE ROLE metaplatform_artifact_content_owner
+                        NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+                END IF;
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'metaplatform_artifact_content_writer') THEN
+                    CREATE ROLE metaplatform_artifact_content_writer
+                        NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+                END IF;
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'metaplatform_artifact_policy_reader') THEN
+                    CREATE ROLE metaplatform_artifact_policy_reader
+                        NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+                END IF;
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'metaplatform_artifact_storage_worker') THEN
+                    CREATE ROLE metaplatform_artifact_storage_worker
+                        NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+                END IF;
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'metaplatform_control_approval_owner') THEN
+                    CREATE ROLE metaplatform_control_approval_owner
+                        NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+                END IF;
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'metaplatform_control_fence_owner') THEN
+                    CREATE ROLE metaplatform_control_fence_owner
+                        NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+                END IF;
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'metaplatform_control_plane_storage') THEN
+                    CREATE ROLE metaplatform_control_plane_storage
+                        NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+                END IF;
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'metaplatform_control_database_executor') THEN
+                    CREATE ROLE metaplatform_control_database_executor
+                        NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+                END IF;
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'metaplatform_policy_attestor') THEN
+                    CREATE ROLE metaplatform_policy_attestor
+                        NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+                END IF;
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'metaplatform_order_insight_app') THEN
+                    CREATE ROLE metaplatform_order_insight_app
+                        NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+                END IF;
             END;
             $$;
             """
@@ -226,7 +270,6 @@ def live_engine(database_url: str) -> Engine:
     try:
         yield engine
     finally:
-        command.downgrade(config, "base")
         engine.dispose()
 
 
@@ -398,7 +441,11 @@ def seed_control_plane_authority(
             sa.text("SELECT set_config(:setting, :value, true)"),
             {"setting": setting, "value": str(value)},
         )
-    connection.exec_driver_sql("SET LOCAL ROLE metaplatform_control_plane_app")
+    # The 0003b deployment hardening intentionally denies direct INSERT to the
+    # application role for all control-plane resource tables.  Seed fixtures
+    # therefore run as the database-owner bootstrap connection; application
+    # role privilege and RLS behavior remain covered by the dedicated negative
+    # tests that open constrained login sessions.
     common = {
         "tenant_id": principal.tenant_id,
         "actor": principal.human_id,
@@ -451,7 +498,6 @@ def seed_control_plane_authority(
             "payload": json.dumps(policy_payload),
         },
     )
-    connection.exec_driver_sql("RESET ROLE")
     return {
         "projection": projection,
         "delegation_grant_id": grant_id,

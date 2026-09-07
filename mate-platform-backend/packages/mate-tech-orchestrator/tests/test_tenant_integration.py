@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -12,7 +14,10 @@ from conftest import (
     _alembic_config,
     verified_principal,
 )
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from mate_tech_db.maintenance_rollback import verify_maintenance_rollback_attestation
 from sqlalchemy import Engine, inspect
+from sqlalchemy.engine import make_url
 from test_runtime_ledger import EXPECTED_TABLES
 
 from alembic import command
@@ -163,11 +168,114 @@ def test_watermark_advance_revokes_previously_verified_dual_subject(
             )
 
 
+def _record_disposable_maintenance_attestation(
+    engine: Engine, database_url: str
+) -> None:
+    """Exercise real verifier/SQL with disposable inventory fixtures, not Gate evidence."""
+    source = "0003b_control_approval_owner_v1"
+    target = "0003a_control_seam_canonical_v1"
+    login = "tenant_rollback_" + uuid4().hex
+    password = uuid4().hex
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            f"CREATE ROLE {login} LOGIN PASSWORD '{password}' NOSUPERUSER "
+            "NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS"
+        )
+        connection.exec_driver_sql(
+            f"GRANT metaplatform_control_database_executor TO {login}"
+        )
+    verifier = sa.create_engine(
+        make_url(database_url).set(username=login, password=password)
+    )
+    private_key = Ed25519PrivateKey.generate()
+    now = datetime.now(UTC)
+    issuer, key_id = "disposable-tenant-rollback", "ephemeral-ed25519"
+    try:
+        with verifier.begin() as connection:
+            assert (
+                connection.exec_driver_sql("SELECT session_user").scalar_one() == login
+            )
+            connection.exec_driver_sql(
+                "SET LOCAL ROLE metaplatform_control_database_executor"
+            )
+            acl_digest = connection.exec_driver_sql(
+                "SELECT public.runtime_current_maintenance_acl_digest()"
+            ).scalar_one()
+        payload = {
+            "schema_version": "1.0",
+            "kind": "MAINTENANCE_ROLLBACK_ATTESTATION",
+            "source_revision": source,
+            "target_revision": target,
+            "database_identity": str(engine.url.database),
+            "topology": "connected-private",
+            "environment": "disposable",
+            # Synthetic empty-provider/backup facts for database compatibility only.
+            "manifest_digest": "a" * 64,
+            "migration_receipt_digest": "b" * 64,
+            "quiescence_digest": "c" * 64,
+            "storage_inventory_digest": "d" * 64,
+            "backup_reconciliation_digest": "e" * 64,
+            "retained_acl_digest": acl_digest,
+            "issuer_id": issuer,
+            "signing_key_id": key_id,
+            "nonce": uuid4().hex,
+            "issued_at": (now - timedelta(seconds=1))
+            .isoformat()
+            .replace("+00:00", "Z"),
+            "expires_at": (now + timedelta(minutes=5))
+            .isoformat()
+            .replace("+00:00", "Z"),
+        }
+        canonical = json.dumps(
+            payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        )
+        verified = verify_maintenance_rollback_attestation(
+            payload,
+            private_key.sign(canonical.encode()),
+            private_key.public_key(),
+            now=now,
+            database_identity=str(engine.url.database),
+            source_revision=source,
+            target_revision=target,
+            topology="connected-private",
+            environment="disposable",
+            issuer_id=issuer,
+            signing_key_id=key_id,
+        )
+        with verifier.begin() as connection:
+            connection.exec_driver_sql(
+                "SET LOCAL ROLE metaplatform_control_database_executor"
+            )
+            attestation_id = connection.execute(
+                sa.text(
+                    "SELECT public.runtime_record_maintenance_rollback_attestation("
+                    "CAST(:payload AS jsonb), :canonical, :digest, :signature, :key, :issuer, :now)"
+                ),
+                {
+                    "payload": canonical,
+                    "canonical": canonical,
+                    "digest": verified.payload_digest,
+                    "signature": verified.signature_digest,
+                    "key": key_id,
+                    "issuer": issuer,
+                    "now": now,
+                },
+            ).scalar_one()
+            assert attestation_id is not None
+    finally:
+        verifier.dispose()
+        with engine.begin() as connection:
+            connection.exec_driver_sql(f"DROP ROLE {login}")
+
+
 def test_upgrade_downgrade_replay_preserves_prior_roots_and_shared_facts(
     live_engine: Engine, database_url: str
 ) -> None:
     config = _alembic_config(database_url)
     with live_engine.begin() as connection:
+        original_head = connection.exec_driver_sql(
+            "SELECT version_num FROM alembic_version"
+        ).scalar_one()
         root_counts = {
             table: connection.execute(
                 sa.text(f"SELECT count(*) FROM {table}")
@@ -179,23 +287,61 @@ def test_upgrade_downgrade_replay_preserves_prior_roots_and_shared_facts(
                 "outbox_events",
             )
         }
-    command.downgrade(config, "0002_control_plane_v1")
+    try:
+        # Alembic may commit earlier revision steps before a later guard fails.
+        # Test refusal at its exact 0003b edge, then restore the full entry head.
+        command.downgrade(config, "0003b_control_approval_owner_v1")
+        with pytest.raises(
+            sa.exc.DBAPIError, match="deployment-signed maintenance attestation"
+        ):
+            command.downgrade(config, "0002_control_plane_v1")
+        with live_engine.begin() as connection:
+            assert (
+                connection.exec_driver_sql(
+                    "SELECT version_num FROM alembic_version"
+                ).scalar_one()
+                == "0003b_control_approval_owner_v1"
+            )
+            for table, count in root_counts.items():
+                assert (
+                    connection.exec_driver_sql(
+                        f"SELECT count(*) FROM {table}"
+                    ).scalar_one()
+                    == count
+                )
+        # The attestation is bound specifically to the 0003b -> 0003a edge.
+        _record_disposable_maintenance_attestation(live_engine, database_url)
+        command.downgrade(config, "0002_control_plane_v1")
+        with live_engine.begin() as connection:
+            assert (
+                connection.exec_driver_sql(
+                    "SELECT version_num FROM alembic_version"
+                ).scalar_one()
+                == "0002_control_plane_v1"
+            )
+            names = set(inspect(connection).get_table_names())
+            assert EXPECTED_TABLES.isdisjoint(names)
+            assert set(root_counts) <= names
+            for table, count in root_counts.items():
+                assert (
+                    connection.exec_driver_sql(
+                        f"SELECT count(*) FROM {table}"
+                    ).scalar_one()
+                    == count
+                )
+    finally:
+        # Session-scoped fixtures must be restored to their actual entry revision.
+        command.upgrade(config, original_head)
     with live_engine.begin() as connection:
-        names = set(inspect(connection).get_table_names())
-        assert EXPECTED_TABLES.isdisjoint(names)
-        assert {
-            "platform_tenants",
-            "platform_subjects",
-            "audit_events",
-            "outbox_events",
-        } <= names
+        assert (
+            connection.exec_driver_sql(
+                "SELECT version_num FROM alembic_version"
+            ).scalar_one()
+            == original_head
+        )
+        assert set(inspect(connection).get_table_names()) >= EXPECTED_TABLES
         for table, count in root_counts.items():
             assert (
-                connection.execute(
-                    sa.text(f"SELECT count(*) FROM {table}")
-                ).scalar_one()
+                connection.exec_driver_sql(f"SELECT count(*) FROM {table}").scalar_one()
                 == count
             )
-    command.upgrade(config, "0003_runtime_employee_artifact_core_v1")
-    with live_engine.begin() as connection:
-        assert set(inspect(connection).get_table_names()) >= EXPECTED_TABLES
