@@ -59,14 +59,39 @@ def test_subrun_reads_keep_visible_empty_collection_and_stable_immutable_order(
                 _request(run, employee_id="delegated-reader-one", key="subrun-read-1"),
                 principal,
             )
-            second = repository.create_subrun(
+            repository.create_subrun(
                 parent,
                 _request(run, employee_id="delegated-reader-two", key="subrun-read-2"),
                 principal,
             )
 
             assert repository.get_subrun(run.id, first.id, principal) == first
-            assert repository.list_subruns(run.id, principal) == (first, second)
+            expected_order = tuple(
+                (
+                    int(row["delegation_depth"]),
+                    row["created_at"],
+                    str(row["id"]),
+                )
+                for row in connection.execute(
+                    sa.text(
+                        "SELECT id, delegation_depth, created_at FROM sub_runs "
+                        "WHERE tenant_id = :tenant_id AND parent_run_id = :run_id "
+                        "ORDER BY delegation_depth ASC, created_at ASC, id ASC"
+                    ),
+                    {"tenant_id": run.tenant_id, "run_id": run.id},
+                ).mappings()
+            )
+            sort_key_by_id = {
+                item_id: (depth, created_at, item_id)
+                for depth, created_at, item_id in expected_order
+            }
+            first_read = repository.list_subruns(run.id, principal)
+            second_read = repository.list_subruns(run.id, principal)
+
+            assert tuple(sort_key_by_id[str(subrun.id)] for subrun in first_read) == (
+                expected_order
+            )
+            assert second_read == first_read
         finally:
             transaction.rollback()
 
