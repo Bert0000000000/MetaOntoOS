@@ -28,7 +28,10 @@ from mate_tech_orchestrator.runtime.projections import (
     ProjectionError,
     ProjectionService,
 )
-from mate_tech_orchestrator.runtime.repository import RuntimeIdempotencyConflict
+from mate_tech_orchestrator.runtime.repository import (
+    ArtifactDependencyMismatch,
+    RuntimeIdempotencyConflict,
+)
 
 
 def _missing_principal() -> VerifiedRuntimePrincipal:
@@ -135,6 +138,18 @@ def create_app(
         return JSONResponse(
             status_code=409,
             content={"code": "IDEMPOTENCY_CONFLICT", "message": "idempotency key content differs"},
+        )
+
+    @app.exception_handler(ArtifactDependencyMismatch)
+    async def artifact_dependency_mismatch_handler(
+        _request: Request, _error: ArtifactDependencyMismatch
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=409,
+            content={
+                "code": "RUNTIME_DEPENDENCY_MISMATCH",
+                "message": "Runtime dependencies are not current and exact",
+            },
         )
 
     @app.exception_handler(RuntimeContractError)

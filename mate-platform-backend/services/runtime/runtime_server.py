@@ -15,12 +15,15 @@ import base64
 import binascii
 import os
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import sqlalchemy as sa
 from fastapi import HTTPException, Request, status
 from fastapi.responses import JSONResponse
+from mate_kernel.runtime.contracts import LeaseToken, RunCheckpoint
 from mate_platform.employee_control.projection_owner import (
     PostgresControlPlaneProjectionReader,
 )
@@ -199,6 +202,129 @@ class DatabaseRuntimeService:
 
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
+
+    def create_business_session(
+        self,
+        *,
+        session_key: str,
+        user_context_projection_digest: str,
+        idempotency_key: str,
+        principal: VerifiedRuntimePrincipal,
+    ) -> Any:
+        with self.engine.begin() as connection:
+            return RuntimeRepository(connection).create_business_session(
+                session_key=session_key,
+                user_context_projection_digest=user_context_projection_digest,
+                idempotency_key=idempotency_key,
+                principal=principal,
+            )
+
+    def create_work_item(
+        self,
+        *,
+        business_session_id: UUID,
+        work_item_key: str,
+        scopes: frozenset[str],
+        budget: Decimal | int,
+        deadline: datetime,
+        idempotency_key: str,
+        principal: VerifiedRuntimePrincipal,
+        assigned_employee_instance_id: UUID | None = None,
+    ) -> Any:
+        with self.engine.begin() as connection:
+            return RuntimeRepository(connection).create_work_item(
+                business_session_id=business_session_id,
+                work_item_key=work_item_key,
+                scopes=scopes,
+                budget=budget,
+                deadline=deadline,
+                idempotency_key=idempotency_key,
+                principal=principal,
+                assigned_employee_instance_id=assigned_employee_instance_id,
+            )
+
+    def create_run(self, *, principal: VerifiedRuntimePrincipal, **values: Any) -> Any:
+        with self.engine.begin() as connection:
+            return RuntimeRepository(connection).create_run(
+                principal=principal,
+                **values,
+            )
+
+    def open_host_session(
+        self, *, principal: VerifiedRuntimePrincipal, **values: Any
+    ) -> Any:
+        with self.engine.begin() as connection:
+            ttl = timedelta(
+                seconds=int(
+                    os.environ.get(
+                        "METAPLATFORM_RUNTIME_HOST_SESSION_TTL_SECONDS", "3600"
+                    )
+                )
+            )
+            return RuntimeRepository(connection).open_host_session(
+                principal=principal, ttl=ttl, **values
+            )
+
+    def acquire_lease(
+        self,
+        run_id: UUID,
+        host_session_id: UUID,
+        expected_epoch: int,
+        ttl_seconds: int,
+        principal: VerifiedRuntimePrincipal,
+    ) -> Any:
+        with self.engine.begin() as connection:
+            return RuntimeRepository(connection).acquire_lease(
+                run_id,
+                host_session_id,
+                expected_epoch,
+                timedelta(seconds=ttl_seconds),
+                principal,
+            )
+
+    def append_checkpoint(
+        self,
+        *,
+        run_id: UUID,
+        state_ref: str,
+        state_digest: str,
+        employee_version_digest: str,
+        authorization_digest: str,
+        lease: LeaseToken,
+        idempotency_key: str,
+        principal: VerifiedRuntimePrincipal,
+    ) -> Any:
+        with self.engine.begin() as connection:
+            repository = RuntimeRepository(connection)
+            # Runtime roles are NOINHERIT; all ledger reads must run inside
+            # the repository's verified SET LOCAL ROLE/context boundary.
+            with repository.transaction(principal):
+                sequence = int(
+                    connection.execute(
+                        sa.text(
+                            "SELECT COALESCE(MAX(sequence), 0) + 1 FROM checkpoints "
+                            "WHERE tenant_id = :tenant_id AND run_id = :run_id"
+                        ),
+                        {"tenant_id": principal.tenant_id, "run_id": run_id},
+                    ).scalar_one()
+                )
+            checkpoint = RunCheckpoint(
+                id=uuid4(),
+                tenant_id=str(principal.tenant_id),
+                run_id=run_id,
+                sequence=sequence,
+                state_ref=state_ref,
+                state_digest=state_digest,
+                employee_version_digest=employee_version_digest,
+                authorization_digest=authorization_digest,
+                created_at=datetime.now(UTC),
+            )
+            return repository.put_checkpoint(
+                checkpoint,
+                lease=lease,
+                idempotency_key=idempotency_key,
+                principal=principal,
+            )
 
     def get_run(self, run_id: UUID, principal: VerifiedRuntimePrincipal) -> Any:
         with self.engine.begin() as connection:
