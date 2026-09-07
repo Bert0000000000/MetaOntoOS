@@ -29,7 +29,9 @@ claimed rather than becoming a fake VERIFIED result.
 
 ## Rollback evidence and open blockers
 
-`e421416` adds the rollback RED for missing signed maintenance quiescence,
+`e421416` adds the rollback RED for missing signed maintenance quiescence, and
+`93cf623` adds the externally verified canonical-attestation fence, column-aware
+ACL digest, and restricted migration assertion path.
 storage inventory and release-manifest proof. The migration now fails closed
 before destructive teardown until a deployment-owned attestation is verified;
 the bounded verifier/projection path is now wired for disposable evidence.
