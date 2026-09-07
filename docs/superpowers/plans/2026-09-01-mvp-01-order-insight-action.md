@@ -378,6 +378,39 @@ Deferred provider interfaces: `OrderSource.load_order(...)`,
 `execute_approved_action(...) -> ExecutionReceipt`, API schemas and repository
 persistence.  These remain `NOT_EXERCISED`.
 
+#### Current bounded slice (5B): read-only PostgreSQL source boundary
+
+The current increment adds only a source-owner adapter at
+`services/order-insight/src/mate_order_insight/source.py`.  `PostgresOrderSource`
+reads the immutable `orders` plus `order_source_snapshots` projection through a
+fixed, parameterized `SELECT`, scopes the query by tenant and order UUID, and
+returns the existing pure `OrderSnapshot` value.  The requested source version
+and watermark must match the newest returned source row exactly; missing rows,
+cross-tenant rows, blank bindings, malformed versions, and changed (stale)
+source bindings fail closed.  The adapter has no DML path and does not own
+Runtime, Artifact, approval, persistence, or business-source writes.
+
+This is a source-only contract slice.  Injected connection fakes prove the SQL
+and failure boundary; they do not prove PostgreSQL RLS, an acceptance
+datasource, or live source freshness.
+
+**Files (5B):**
+- Create: `mate-platform-backend/services/order-insight/src/mate_order_insight/source.py`
+- Test: `mate-platform-backend/services/order-insight/tests/test_order_source_adapter.py`
+
+- [x] **Step 3A: Write and run the 5B source adapter tests**
+
+Run: `mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/services/order-insight/tests/test_order_source_adapter.py -q`
+
+Result: `9 passed`.  The tests use an injected connection fake and do not
+claim a real acceptance source.
+
+- [x] **Step 3B: Implement the 5B read-only source boundary**
+
+The implementation is intentionally bounded to source snapshot loading.  The
+remaining provider-backed evidence persistence, API, approval consumption,
+Runtime execution, and real-source E2E stay deferred below.
+
 - [x] **Step 1: Write 5A immutable-chain and TOCTOU regression tests**
 
 ```python
