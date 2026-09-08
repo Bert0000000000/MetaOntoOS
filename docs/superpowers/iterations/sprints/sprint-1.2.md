@@ -160,3 +160,10 @@ real integrated target-environment demonstration
 - Runtime now enforces tri-state PATCH semantics, dual-subject/tenant fences, OPEN-without-Run lifecycle, CAS/idempotency, commit-time deadline/no-Run predicates, Digest recomputation and typed invalid-update responses. REST/OpenAPI/frontend contracts are synchronized.
 - Evidence: backend focused `34 passed, 3 skipped`; frontend M02 `11 passed`; OpenAPI/runtime route contracts `12 passed`; release-plan and repository-baseline validators passed. Live PostgreSQL, recovery/rollback observation, audit/outbox assertions and formal target Gates remain `NOT_EXERCISED`.
 - This is an incremental implementation slice only. `REQ-M02-WORKITEM-UPDATE` and Sprint 1.2 remain formally open until the required real business E2E, security, audit, observability, recovery, rollback and current Gate evidence is available.
+
+## Incremental delivery: REQ-M02-WORKITEM-RETIRE
+
+- Contract frozen in ADR `2026-09-08-runtime-work-item-priority-dependency.md`: every cancel/close/archive command carries the current immutable ImpactReport Digest, `If-Match`, and `Idempotency-Key`; lifecycle state is server-derived and dependency edges remain immutable.
+- Task 1 added migration `0018_runtime_work_item_lifecycle_v1`; Task 2 added locked ImpactReport computation, active Run/Lease and prerequisite fencing, CAS transitions, append-only lifecycle command replay and typed conflict codes; Task 3 synchronized REST/OpenAPI/frontend surfaces.
+- TDD evidence: RED `14 failed, 28 passed`; current backend API/route contracts `42 passed`, Runtime regression `69 passed, 42 skipped`, frontend `63 passed`; TypeScript, Ruff, OpenAPI parse and diff checks passed.
+- This is an incremental implementation slice only. Disposable PostgreSQL migration/lifecycle/recovery/rollback, audit/outbox exactly-once, formal target security and current Gate evidence remain `NOT_EXERCISED`; `REQ-M02-WORKITEM-RETIRE` and Sprint 1.2 remain formally open.

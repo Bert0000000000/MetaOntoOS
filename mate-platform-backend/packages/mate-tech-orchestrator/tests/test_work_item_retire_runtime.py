@@ -23,6 +23,7 @@ from mate_tech_orchestrator.repositories.sql_store import (
 from mate_tech_orchestrator.runtime.repository import (
     RuntimeIdempotencyConflict,
     RuntimeRepository,
+    WorkItemLifecycleConflict,
 )
 from mate_tech_orchestrator.runtime.service import RuntimeService
 
@@ -128,6 +129,14 @@ def test_runtime_service_forwards_retire_cas_impact_and_idempotency_contract(
             "principal": actor,
         }
     ]
+
+
+def test_work_item_lifecycle_conflict_preserves_stable_error_code() -> None:
+    error = WorkItemLifecycleConflict("WORK_ITEM_ACTIVE_RUN")
+
+    assert isinstance(error, RuntimeContractError)
+    assert error.code == "WORK_ITEM_ACTIVE_RUN"
+    assert str(error) == "WORK_ITEM_ACTIVE_RUN"
 
 
 def test_runtime_service_rejects_foreign_dual_subject_for_impact_and_retire() -> None:

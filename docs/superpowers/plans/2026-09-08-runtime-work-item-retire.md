@@ -68,9 +68,9 @@
 - `POST /work-items/{id}:cancel|close|archive` returns `WorkItemRead`; body never contains tenant/subject/state.
 - Typed errors include stale ImpactReport, active Run, unsatisfied dependency, invalid transition and CAS conflict.
 
-- [ ] Add failing API/OpenAPI/frontend tests for headers, typed action paths, stale impact and error decoding.
-- [ ] Implement routes/client methods and canonical schemas.
-- [ ] Run backend contract tests, Vitest, TypeScript and OpenAPI validators.
+- [x] Add failing API/OpenAPI/frontend tests for headers, typed action paths, stale impact and error decoding.
+- [x] Implement routes/client methods and canonical schemas.
+- [x] Run backend contract tests, Vitest, TypeScript and OpenAPI validators.
 
 ### Task 4: Real PostgreSQL, recovery and evidence
 

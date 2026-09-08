@@ -43,6 +43,45 @@
         "responses": {"200": {"$ref": "#/components/responses/WorkItemRead"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
       }
     },
+    "/api/v1/runtime/work-items/{work_item_id}/impact": {
+      "get": {
+        "operationId": "getWorkItemImpactReport",
+        "summary": "Read the current immutable WorkItem impact report",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"$ref": "#/components/parameters/WorkItemId"}],
+        "responses": {"200": {"$ref": "#/components/responses/WorkItemImpactReport"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+      }
+    },
+    "/api/v1/runtime/work-items/{work_item_id}:cancel": {
+      "post": {
+        "operationId": "cancelWorkItem",
+        "summary": "Cancel a WorkItem using a current impact report",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"$ref": "#/components/parameters/WorkItemId"}, {"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkItemRetireRequest"}}}},
+        "responses": {"200": {"$ref": "#/components/responses/WorkItemRead"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+      }
+    },
+    "/api/v1/runtime/work-items/{work_item_id}:close": {
+      "post": {
+        "operationId": "closeWorkItem",
+        "summary": "Close a WorkItem using a current impact report",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"$ref": "#/components/parameters/WorkItemId"}, {"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkItemRetireRequest"}}}},
+        "responses": {"200": {"$ref": "#/components/responses/WorkItemRead"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+      }
+    },
+    "/api/v1/runtime/work-items/{work_item_id}:archive": {
+      "post": {
+        "operationId": "archiveWorkItem",
+        "summary": "Archive a WorkItem using a current impact report",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"$ref": "#/components/parameters/WorkItemId"}, {"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkItemRetireRequest"}}}},
+        "responses": {"200": {"$ref": "#/components/responses/WorkItemRead"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "422": {"$ref": "#/components/responses/InvalidRequest"}, "503": {"$ref": "#/components/responses/CapabilityUnavailable"}}
+      }
+    },
     "/api/v1/runtime/runs": {
       "post": {
         "operationId": "createEmployeeRun",
@@ -397,6 +436,7 @@
     "responses": {
       "BusinessSession": {"description": "Tenant-owned cross-host business session", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BusinessSession"}}}},
       "WorkItemRead": {"description": "Re-authorized persisted WorkItem ledger fact", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkItemRead"}}}},
+      "WorkItemImpactReport": {"description": "Immutable, re-authorized WorkItem impact report", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkItemImpactReport"}}}},
       "EmployeeRun": {"description": "Fixed-dependency Employee Run", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmployeeRun"}}}},
       "RuntimeCommand": {"description": "Immutable Runtime command fact", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RuntimeCommand"}}}},
       "SubRun": {"description": "Authority-narrowed delegated Run", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SubRun"}}}},
@@ -516,7 +556,34 @@
           "dependency_ids": {"type": "array", "items": {"$ref": "#/components/schemas/Uuid"}, "uniqueItems": true, "description": "Rejected with WORK_ITEM_DEPENDENCIES_IMMUTABLE when supplied."}
         }
       },
+      "WorkItemRetireRequest": {
+        "x-metaplatform-trust-boundary": "immutable impact report digest only; lifecycle state and authority are server-derived",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["impact_report_digest"],
+        "properties": {"impact_report_digest": {"$ref": "#/components/schemas/Digest"}}
+      },
       "WorkItemPriority": {"type": "string", "enum": ["LOW", "NORMAL", "HIGH", "URGENT"]},
+      "WorkItemImpactReport": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["work_item_id", "tenant_id", "business_session_id", "state", "state_version", "active_run_count", "dependency_digests", "reverse_dependency_digests", "blockers", "retention_implications", "recovery_implications", "impact_report_digest"],
+        "properties": {
+          "work_item_id": {"$ref": "#/components/schemas/Uuid"},
+          "tenant_id": {"$ref": "#/components/schemas/Uuid"},
+          "business_session_id": {"$ref": "#/components/schemas/Uuid"},
+          "state": {"type": "string", "enum": ["OPEN", "IN_PROGRESS", "BLOCKED", "CANCELLED", "CLOSED", "ARCHIVED"]},
+          "state_version": {"type": "integer", "minimum": 0},
+          "fact_digest": {"oneOf": [{"$ref": "#/components/schemas/Digest"}, {"type": "null"}]},
+          "active_run_count": {"type": "integer", "minimum": 0},
+          "dependency_digests": {"type": "array", "items": {"$ref": "#/components/schemas/Digest"}},
+          "reverse_dependency_digests": {"type": "array", "items": {"$ref": "#/components/schemas/Digest"}},
+          "blockers": {"type": "array", "items": {"$ref": "#/components/schemas/NonEmptyString"}},
+          "retention_implications": {"type": "array", "items": {"$ref": "#/components/schemas/NonEmptyString"}},
+          "recovery_implications": {"type": "array", "items": {"$ref": "#/components/schemas/NonEmptyString"}},
+          "impact_report_digest": {"$ref": "#/components/schemas/Digest"}
+        }
+      },
       "BusinessSession": {
         "type": "object",
         "additionalProperties": false,

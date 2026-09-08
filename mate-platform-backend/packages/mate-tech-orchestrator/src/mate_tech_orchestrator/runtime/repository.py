@@ -79,6 +79,14 @@ class InvalidWorkItemUpdate(RuntimeContractError):
     code = "INVALID_WORK_ITEM_UPDATE"
 
 
+class WorkItemLifecycleConflict(RuntimeContractError):
+    """Stable typed conflict returned by a WorkItem lifecycle command."""
+
+    def __init__(self, code: str) -> None:
+        self.code = code
+        super().__init__(code)
+
+
 _UNSET = object()
 
 
@@ -1169,30 +1177,30 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
             ]
             report = _work_item_impact_report(report_row)
             if report.impact_report_digest != impact_report_digest:
-                raise RuntimeContractError("WORK_ITEM_IMPACT_REPORT_STALE")
+                raise WorkItemLifecycleConflict("WORK_ITEM_IMPACT_REPORT_STALE")
             if int(row["state_version"]) != expected_state_version:
                 raise StateVersionConflict("expected WorkItem state version is stale")
             expected_state = str(row["state"])
             result_state: str
             if action == "cancel":
                 if expected_state not in {"OPEN", "BLOCKED"}:
-                    raise RuntimeContractError("WORK_ITEM_ACTIVE_RUN" if active_runs or active_leases else "WORK_ITEM_STATE_INVALID")
+                    raise WorkItemLifecycleConflict("WORK_ITEM_ACTIVE_RUN" if active_runs or active_leases else "WORK_ITEM_STATE_INVALID")
                 if active_runs or active_leases:
-                    raise RuntimeContractError("WORK_ITEM_ACTIVE_RUN")
+                    raise WorkItemLifecycleConflict("WORK_ITEM_ACTIVE_RUN")
                 result_state = "CANCELLED"
             elif action == "close":
                 if expected_state not in {"OPEN", "BLOCKED"}:
-                    raise RuntimeContractError("WORK_ITEM_STATE_INVALID")
+                    raise WorkItemLifecycleConflict("WORK_ITEM_STATE_INVALID")
                 if active_runs or active_leases:
-                    raise RuntimeContractError("WORK_ITEM_ACTIVE_RUN")
+                    raise WorkItemLifecycleConflict("WORK_ITEM_ACTIVE_RUN")
                 if "UNSATISFIED_DEPENDENCY" in report.blockers:
-                    raise RuntimeContractError("WORK_ITEM_DEPENDENCY_UNMET")
+                    raise WorkItemLifecycleConflict("WORK_ITEM_DEPENDENCY_UNMET")
                 result_state = "CLOSED"
             else:
                 if expected_state not in {"CANCELLED", "CLOSED"}:
-                    raise RuntimeContractError("WORK_ITEM_STATE_INVALID")
+                    raise WorkItemLifecycleConflict("WORK_ITEM_STATE_INVALID")
                 if active_runs or active_leases or report.blockers:
-                    raise RuntimeContractError("WORK_ITEM_ACTIVE_RUN" if active_runs or active_leases else "WORK_ITEM_DEPENDENCY_UNMET")
+                    raise WorkItemLifecycleConflict("WORK_ITEM_ACTIVE_RUN" if active_runs or active_leases else "WORK_ITEM_DEPENDENCY_UNMET")
                 result_state = "ARCHIVED"
             result_version = expected_state_version + 1
             result_fact_digest = canonical_content_digest(
@@ -1840,7 +1848,7 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                     },
                 ).first()
                 if unmet_dependency is not None:
-                    raise RuntimeContractError("WORK_ITEM_DEPENDENCY_UNMET")
+                    raise WorkItemLifecycleConflict("WORK_ITEM_DEPENDENCY_UNMET")
                 raise ArtifactDependencyMismatch(
                     "Run WorkItem assigned instance, employee version capability, or assignment dependency is not current and exact"
                 )

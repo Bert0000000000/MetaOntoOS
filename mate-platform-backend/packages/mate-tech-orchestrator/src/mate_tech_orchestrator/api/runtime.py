@@ -89,6 +89,36 @@ class WorkItemRead(BaseModel):
     dependencies: tuple[WorkItemDependency, ...]
 
 
+class WorkItemImpactReport(BaseModel):
+    """Immutable, re-authorized impact projection required by retire commands."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    work_item_id: UUID
+    tenant_id: UUID
+    business_session_id: UUID
+    state: Literal[
+        "OPEN", "IN_PROGRESS", "BLOCKED", "CANCELLED", "CLOSED", "ARCHIVED"
+    ]
+    state_version: int = Field(ge=0)
+    fact_digest: str | None = Field(default=None, min_length=64, max_length=64)
+    active_run_count: int = Field(ge=0)
+    dependency_digests: tuple[str, ...]
+    reverse_dependency_digests: tuple[str, ...]
+    blockers: tuple[str, ...]
+    retention_implications: tuple[str, ...]
+    recovery_implications: tuple[str, ...]
+    impact_report_digest: str = Field(min_length=64, max_length=64)
+
+
+class WorkItemRetireRequest(BaseModel):
+    """The digest is the only client-supplied retire fact."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    impact_report_digest: str = Field(min_length=64, max_length=64)
+
+
 class EmployeeRunCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -320,6 +350,97 @@ def build_runtime_router(
         service = runtime_or_unavailable()
         result = service.get_work_item(work_item_id, principal)  # type: ignore[attr-defined]
         return _dump_result(result)
+
+    @router.get(
+        "/work-items/{work_item_id}/impact",
+        response_model=WorkItemImpactReport,
+        operation_id="getWorkItemImpactReport",
+    )
+    def get_work_item_impact(
+        work_item_id: UUID,
+        principal=Depends(principal_dependency),  # noqa: B008
+    ) -> dict[str, object]:
+        service = runtime_or_unavailable()
+        result = service.get_work_item_impact(  # type: ignore[attr-defined]
+            work_item_id, principal
+        )
+        return _dump_result(result)
+
+    def _retire_work_item(
+        action: Literal["cancel", "close", "archive"],
+        work_item_id: UUID,
+        request: WorkItemRetireRequest,
+        principal: object,
+        if_match: str | None,
+        idempotency_key: str | None,
+    ) -> dict[str, object]:
+        expected_version = _if_match_version(if_match)
+        if not idempotency_key:
+            raise HTTPException(
+                status_code=status.HTTP_412_PRECONDITION_FAILED,
+                detail={
+                    "code": "IDEMPOTENCY_KEY_REQUIRED",
+                    "message": "Idempotency-Key is required",
+                },
+            )
+        service = runtime_or_unavailable()
+        result = service.retire_work_item(  # type: ignore[attr-defined]
+            action=action,
+            work_item_id=work_item_id,
+            expected_state_version=expected_version,
+            impact_report_digest=request.impact_report_digest,
+            idempotency_key=idempotency_key,
+            principal=principal,
+        )
+        return _dump_result(result)
+
+    @router.post(
+        "/work-items/{work_item_id}:cancel",
+        response_model=WorkItemRead,
+        operation_id="cancelWorkItem",
+    )
+    def cancel_work_item(
+        work_item_id: UUID,
+        request: WorkItemRetireRequest,
+        principal=Depends(principal_dependency),  # noqa: B008
+        if_match: Annotated[str | None, Header(alias="If-Match")] = None,
+        idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+    ) -> dict[str, object]:
+        return _retire_work_item(
+            "cancel", work_item_id, request, principal, if_match, idempotency_key
+        )
+
+    @router.post(
+        "/work-items/{work_item_id}:close",
+        response_model=WorkItemRead,
+        operation_id="closeWorkItem",
+    )
+    def close_work_item(
+        work_item_id: UUID,
+        request: WorkItemRetireRequest,
+        principal=Depends(principal_dependency),  # noqa: B008
+        if_match: Annotated[str | None, Header(alias="If-Match")] = None,
+        idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+    ) -> dict[str, object]:
+        return _retire_work_item(
+            "close", work_item_id, request, principal, if_match, idempotency_key
+        )
+
+    @router.post(
+        "/work-items/{work_item_id}:archive",
+        response_model=WorkItemRead,
+        operation_id="archiveWorkItem",
+    )
+    def archive_work_item(
+        work_item_id: UUID,
+        request: WorkItemRetireRequest,
+        principal=Depends(principal_dependency),  # noqa: B008
+        if_match: Annotated[str | None, Header(alias="If-Match")] = None,
+        idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+    ) -> dict[str, object]:
+        return _retire_work_item(
+            "archive", work_item_id, request, principal, if_match, idempotency_key
+        )
 
     @router.patch(
         "/work-items/{work_item_id}",
@@ -728,7 +849,9 @@ __all__ = [
     "RuntimeCommandEntry",
     "RuntimeUnavailable",
     "WorkItemCreateRequest",
+    "WorkItemImpactReport",
     "WorkItemRead",
+    "WorkItemRetireRequest",
     "WorkItemUpdateRequest",
     "build_runtime_router",
 ]

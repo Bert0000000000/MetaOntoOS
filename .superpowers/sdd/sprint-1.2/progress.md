@@ -47,3 +47,10 @@ Task 3: WorkItem READ foundation complete (commits 7b8b357 + 19b27da; independen
 - Focused verification: backend `34 passed, 3 skipped`; frontend `11 passed`; TypeScript and Ruff passed. Full package collection is blocked by missing local `jsonschema`/`mate_tech_db`; live PostgreSQL remains NOT_EXERCISED because `METAPLATFORM_TEST_DATABASE_URL` is unset.
 - Independent review fix round: Important findings addressed; remaining formal target, recovery/rollback, audit/outbox and GA evidence blockers are retained in `workitem-update-report.md`.
 - Scoped re-review found two Important issues (old-column deadline predicate and update OpenAPI budget parity); both were fixed. Final focused verification `46 passed, 3 skipped`, Ruff passed, and the scoped review is clean for the bounded code slice. Live PostgreSQL and formal target evidence remain NOT_EXERCISED.
+
+## WorkItem retire incremental slice
+
+- Task 1 migration and Task 2 Runtime authority are complete in commits `74c41ce` and `857df30`; both preserve the formal Sprint/Gate boundary. Task 2 review closed all Critical/Important findings, including dependency visibility fail-closed, prerequisite lock ordering and replay reauthorization.
+- Task 3 REST/OpenAPI/frontend is complete as a bounded source slice. TDD RED was `14 failed, 28 passed`; implementation adds the typed ImpactReport GET, cancel/close/archive command routes, digest-only request schema, stable RuntimeContractError mapping and typed frontend methods. Task 3 report: `workitem-retire-task3-report.md`.
+- Current Task 3 verification: backend API/route contracts `42 passed`; combined Runtime regression `69 passed, 42 skipped`; frontend `63 passed`; TypeScript typecheck, OpenAPI parse, Ruff and `git diff --check` passed.
+- Task 4 remains open: disposable PostgreSQL migration/lifecycle/recovery/rollback, audit/outbox exactly-once, independent review/evidence package and formal cloud/connected-private/disconnected-cell Gate evidence. `METAPLATFORM_TEST_DATABASE_URL` is not configured; no Feature Done or Sprint/Gate claim is made.

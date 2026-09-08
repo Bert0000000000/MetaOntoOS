@@ -11,11 +11,15 @@ from mate_kernel.runtime.contracts import (
     EmployeeRun,
     LeaseToken,
     RunCheckpoint,
+    RuntimeContractError,
     SubRun,
     WorkItemDependency,
 )
 from mate_tech_orchestrator.api.app import create_app
-from mate_tech_orchestrator.repositories.sql_models import WorkItemRecord
+from mate_tech_orchestrator.repositories.sql_models import (
+    WorkItemImpactReport,
+    WorkItemRecord,
+)
 from mate_tech_orchestrator.repositories.sql_store import (
     RuntimeRepositoryAuthorityError,
     ValidatedRuntimeAuthenticationContext,
@@ -157,6 +161,22 @@ class RuntimeApiStub:
                 ),
             ),
         )
+        self.impact_report = WorkItemImpactReport(
+            work_item_id=WORK_ITEM,
+            tenant_id=TENANT,
+            business_session_id=SESSION,
+            state="OPEN",
+            state_version=3,
+            fact_digest="f" * 64,
+            active_run_count=0,
+            dependency_digests=("e" * 64,),
+            reverse_dependency_digests=(),
+            blockers=(),
+            retention_implications=("WORK_ITEM_FACT_RETAINED",),
+            recovery_implications=("REPLAY_FROM_LIFECYCLE_COMMAND_LEDGER",),
+            impact_report_digest="a" * 64,
+        )
+        self.retire_error_code: str | None = None
 
     def create_business_session(self, **values: object) -> BusinessSession:
         self._record("create_business_session", values)
@@ -218,6 +238,43 @@ class RuntimeApiStub:
         assert principal is self.principal
         assert work_item_id == self.work_item.id
         return self.work_item
+
+    def get_work_item_impact(
+        self, work_item_id: UUID, principal: object
+    ) -> WorkItemImpactReport:
+        assert principal is self.principal
+        assert work_item_id == self.work_item.id
+        return self.impact_report
+
+    def retire_work_item(self, **values: object) -> WorkItemRecord:
+        self._record("retire_work_item", values)
+        if self.retire_error_code is not None:
+            error_type = type(
+                "TypedWorkItemRetireError",
+                (RuntimeContractError,),
+                {"code": self.retire_error_code},
+            )
+            raise error_type(self.retire_error_code)
+        action = values["action"]
+        result_state = {
+            "cancel": "CANCELLED",
+            "close": "CLOSED",
+            "archive": "ARCHIVED",
+        }[action]
+        return WorkItemRecord(
+            id=self.work_item.id,
+            tenant_id=self.work_item.tenant_id,
+            business_session_id=self.work_item.business_session_id,
+            state=result_state,
+            state_version=self.work_item.state_version + 1,
+            assigned_employee_instance_id=self.work_item.assigned_employee_instance_id,
+            scopes=self.work_item.scopes,
+            budget=self.work_item.budget,
+            deadline=self.work_item.deadline,
+            priority=self.work_item.priority,
+            dependencies=self.work_item.dependencies,
+            fact_digest="r" * 64,
+        )
 
     def get_runtime_command(
         self, run_id: UUID, idempotency_key: str, principal: object
@@ -420,6 +477,151 @@ def test_work_item_read_returns_only_persisted_ledger_fields() -> None:
     assert paths["/api/v1/runtime/work-items/{work_item_id}"]["get"][
         "operationId"
     ] == "getWorkItem"
+
+
+def test_work_item_impact_report_is_typed_and_reauthorized() -> None:
+    client, runtime = _app()
+
+    response = client.get(
+        f"/api/v1/runtime/work-items/{runtime.work_item.id}/impact"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "work_item_id": str(WORK_ITEM),
+        "tenant_id": str(TENANT),
+        "business_session_id": str(SESSION),
+        "state": "OPEN",
+        "state_version": 3,
+        "fact_digest": "f" * 64,
+        "active_run_count": 0,
+        "dependency_digests": ["e" * 64],
+        "reverse_dependency_digests": [],
+        "blockers": [],
+        "retention_implications": ["WORK_ITEM_FACT_RETAINED"],
+        "recovery_implications": ["REPLAY_FROM_LIFECYCLE_COMMAND_LEDGER"],
+        "impact_report_digest": "a" * 64,
+    }
+    assert response.json().keys() == {
+        "work_item_id",
+        "tenant_id",
+        "business_session_id",
+        "state",
+        "state_version",
+        "fact_digest",
+        "active_run_count",
+        "dependency_digests",
+        "reverse_dependency_digests",
+        "blockers",
+        "retention_implications",
+        "recovery_implications",
+        "impact_report_digest",
+    }
+    impact_operation = client.app.openapi()["paths"][
+        "/api/v1/runtime/work-items/{work_item_id}/impact"
+    ]["get"]
+    assert impact_operation["operationId"] == "getWorkItemImpactReport"
+
+
+@pytest.mark.parametrize(
+    ("action", "result_state"),
+    [("cancel", "CANCELLED"), ("close", "CLOSED"), ("archive", "ARCHIVED")],
+)
+def test_work_item_retire_commands_require_exact_headers_and_digest_only_body(
+    action: str, result_state: str
+) -> None:
+    client, runtime = _app()
+    report_digest = runtime.impact_report.impact_report_digest
+
+    response = client.post(
+        f"/api/v1/runtime/work-items/{WORK_ITEM}:{action}",
+        json={"impact_report_digest": report_digest},
+        headers={"If-Match": '"3"', "Idempotency-Key": f"retire-{action}-1"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["state"] == result_state
+    assert response.json()["state_version"] == 4
+    call = runtime.calls[0]
+    assert call[0] == "retire_work_item"
+    assert call[1] == {
+        "action": action,
+        "work_item_id": WORK_ITEM,
+        "expected_state_version": 3,
+        "impact_report_digest": report_digest,
+        "idempotency_key": f"retire-{action}-1",
+        "principal": runtime.principal,
+    }
+    operation = client.app.openapi()[
+        "paths"
+    ][f"/api/v1/runtime/work-items/{{work_item_id}}:{action}"]["post"]
+    assert operation["responses"]["200"]["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/WorkItemRead"
+    }
+    assert "state" not in response.request.content.decode()
+    assert "idempotency_key" not in response.request.content.decode()
+
+
+def test_work_item_retire_command_rejects_state_in_digest_only_body() -> None:
+    client, runtime = _app()
+
+    response = client.post(
+        f"/api/v1/runtime/work-items/{WORK_ITEM}:cancel",
+        json={
+            "impact_report_digest": runtime.impact_report.impact_report_digest,
+            "state": "CANCELLED",
+        },
+        headers={"If-Match": '"3"', "Idempotency-Key": "retire-cancel-unknown"},
+    )
+
+    assert response.status_code == 422
+    assert runtime.calls == []
+
+
+@pytest.mark.parametrize(
+    "error_code",
+    [
+        "WORK_ITEM_IMPACT_REPORT_STALE",
+        "WORK_ITEM_ACTIVE_RUN",
+        "WORK_ITEM_DEPENDENCY_UNMET",
+        "WORK_ITEM_STATE_INVALID",
+        "STATE_VERSION_CONFLICT",
+    ],
+)
+def test_work_item_retire_command_returns_typed_conflict_error(error_code: str) -> None:
+    client, runtime = _app()
+    runtime.retire_error_code = error_code
+
+    response = client.post(
+        f"/api/v1/runtime/work-items/{WORK_ITEM}:close",
+        json={"impact_report_digest": runtime.impact_report.impact_report_digest},
+        headers={"If-Match": '"3"', "Idempotency-Key": "retire-close-error"},
+    )
+
+    assert response.status_code == 409
+    assert response.json() == {"code": error_code, "message": error_code}
+
+
+@pytest.mark.parametrize(
+    ("headers", "code"),
+    [
+        ({"Idempotency-Key": "retire-header-1"}, "EXPECTED_VERSION_REQUIRED"),
+        ({"If-Match": '"3"'}, "IDEMPOTENCY_KEY_REQUIRED"),
+    ],
+)
+def test_work_item_retire_command_requires_if_match_and_idempotency_headers(
+    headers: dict[str, str], code: str
+) -> None:
+    client, runtime = _app()
+    response = client.post(
+        f"/api/v1/runtime/work-items/{WORK_ITEM}:cancel",
+        json={"impact_report_digest": runtime.impact_report.impact_report_digest},
+        headers=headers,
+    )
+
+    assert response.status_code == 412
+    assert response.json()["code"] == code
+    assert runtime.calls == []
 
 
 def test_work_item_priority_update_requires_cas_and_idempotency_headers() -> None:

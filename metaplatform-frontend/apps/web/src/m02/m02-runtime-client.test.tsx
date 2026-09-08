@@ -5,6 +5,7 @@ import {
   M02RuntimeClient,
   WorkItemDependenciesImmutableError,
   type WorkItemRead,
+  type WorkItemImpactReport,
   type RuntimeProjection,
 } from "./m02-runtime-client";
 
@@ -287,6 +288,68 @@ describe("M02RuntimeClient", () => {
         { ifMatch: 3, idempotencyKey: "work-update-2" },
       ),
     ).rejects.toBeInstanceOf(WorkItemDependenciesImmutableError);
+  });
+
+  it("reads an immutable WorkItem impact report and retires with digest-only body", async () => {
+    const report: WorkItemImpactReport = {
+      work_item_id: "work-item-1",
+      tenant_id: "tenant-1",
+      business_session_id: "session-1",
+      state: "OPEN",
+      state_version: 3,
+      fact_digest: "a".repeat(64),
+      active_run_count: 0,
+      dependency_digests: ["b".repeat(64)],
+      reverse_dependency_digests: [],
+      blockers: [],
+      retention_implications: ["WORK_ITEM_FACT_RETAINED"],
+      recovery_implications: ["REPLAY_FROM_LIFECYCLE_COMMAND_LEDGER"],
+      impact_report_digest: "c".repeat(64),
+    };
+    const closed: WorkItemRead = {
+      id: "work-item-1",
+      tenant_id: "tenant-1",
+      business_session_id: "session-1",
+      state: "CLOSED",
+      state_version: 4,
+      assigned_employee_instance_id: null,
+      scopes: ["orders.read"],
+      budget: "10",
+      deadline: "2026-09-08T12:00:00Z",
+      priority: "HIGH",
+      dependencies: [],
+    };
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => report } as Response)
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => closed } as Response);
+    const client = new M02RuntimeClient("/api/v1/runtime", headers, fetcher);
+
+    await expect(client.getWorkItemImpact("work-item-1")).resolves.toEqual(report);
+    await expect(
+      client.retireWorkItem(
+        "work-item-1",
+        "close",
+        { impact_report_digest: report.impact_report_digest },
+        { ifMatch: 3, idempotencyKey: "retire-close-1" },
+      ),
+    ).resolves.toEqual(closed);
+    expect(fetcher).toHaveBeenNthCalledWith(1, "/api/v1/runtime/work-items/work-item-1/impact", {
+      headers,
+      signal: undefined,
+    });
+    expect(fetcher).toHaveBeenNthCalledWith(2, "/api/v1/runtime/work-items/work-item-1:close", {
+      method: "POST",
+      headers: {
+        ...headers,
+        "Content-Type": "application/json",
+        "If-Match": '"3"',
+        "Idempotency-Key": "retire-close-1",
+      },
+      body: JSON.stringify({ impact_report_digest: report.impact_report_digest }),
+      signal: undefined,
+    });
+    expect(fetcher.mock.calls[1]?.[1]?.body).not.toContain("state");
   });
 
   it("fails closed when a WorkItem dependency has an invalid state or digest", async () => {

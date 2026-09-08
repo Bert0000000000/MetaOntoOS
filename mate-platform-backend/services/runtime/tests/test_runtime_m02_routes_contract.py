@@ -31,7 +31,11 @@ CATALOGUE_PATH = (
 )
 
 AUTHORITATIVE_OPERATION_IDS = {
+    "archiveWorkItem",
+    "cancelWorkItem",
+    "closeWorkItem",
     "getWorkItem",
+    "getWorkItemImpactReport",
     "createHostSession",
     "getExecutionLease",
     "listExecutionLeaseHistory",
@@ -194,3 +198,45 @@ def test_work_item_catalogue_and_runtime_openapi_share_priority_dependency_contr
         "HIGH",
         "URGENT",
     ]
+
+
+def test_work_item_retire_catalogue_declares_impact_and_lifecycle_commands() -> None:
+    document = _catalogue()
+    paths = document["paths"]
+
+    impact = paths["/api/v1/runtime/work-items/{work_item_id}/impact"]["get"]
+    assert impact["operationId"] == "getWorkItemImpactReport"
+    assert impact["responses"]["200"] == {
+        "$ref": "#/components/responses/WorkItemImpactReport"
+    }
+
+    for action, operation_id in (
+        ("cancel", "cancelWorkItem"),
+        ("close", "closeWorkItem"),
+        ("archive", "archiveWorkItem"),
+    ):
+        operation = paths[f"/api/v1/runtime/work-items/{{work_item_id}}:{action}"][
+            "post"
+        ]
+        assert operation["operationId"] == operation_id
+        assert operation["parameters"] == [
+            {"$ref": "#/components/parameters/WorkItemId"},
+            {"$ref": "#/components/parameters/IfMatch"},
+            {"$ref": "#/components/parameters/IdempotencyKey"},
+        ]
+        assert operation["requestBody"] == {
+            "required": True,
+            "content": {
+                "application/json": {
+                    "schema": {"$ref": "#/components/schemas/WorkItemRetireRequest"}
+                }
+            },
+        }
+        assert operation["responses"]["200"] == {
+            "$ref": "#/components/responses/WorkItemRead"
+        }
+
+    retire_schema = document["components"]["schemas"]["WorkItemRetireRequest"]
+    assert retire_schema["additionalProperties"] is False
+    assert retire_schema["required"] == ["impact_report_digest"]
+    assert set(retire_schema["properties"]) == {"impact_report_digest"}

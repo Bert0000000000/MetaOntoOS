@@ -59,6 +59,28 @@ export type WorkItemUpdateRequest = {
   dependency_ids?: readonly string[];
 };
 
+export type WorkItemImpactReport = {
+  work_item_id: string;
+  tenant_id: string;
+  business_session_id: string;
+  state: WorkItemState;
+  state_version: number;
+  fact_digest: string | null;
+  active_run_count: number;
+  dependency_digests: string[];
+  reverse_dependency_digests: string[];
+  blockers: string[];
+  retention_implications: string[];
+  recovery_implications: string[];
+  impact_report_digest: string;
+};
+
+export type WorkItemRetireAction = "cancel" | "close" | "archive";
+
+export type WorkItemRetireRequest = {
+  impact_report_digest: string;
+};
+
 export type WorkItemMutationOptions = {
   ifMatch: string | number;
   idempotencyKey: string;
@@ -229,6 +251,33 @@ function decodeWorkItem(value: unknown): WorkItemRead {
   return value as WorkItemRead;
 }
 
+function decodeWorkItemImpactReport(value: unknown): WorkItemImpactReport {
+  if (
+    !isRecord(value) ||
+    typeof value.work_item_id !== "string" ||
+    typeof value.tenant_id !== "string" ||
+    typeof value.business_session_id !== "string" ||
+    !isOneOf(value.state, WORK_ITEM_STATES) ||
+    typeof value.state_version !== "number" ||
+    (value.fact_digest !== null && !isDigest(value.fact_digest)) ||
+    typeof value.active_run_count !== "number" ||
+    !Array.isArray(value.dependency_digests) ||
+    !value.dependency_digests.every(isDigest) ||
+    !Array.isArray(value.reverse_dependency_digests) ||
+    !value.reverse_dependency_digests.every(isDigest) ||
+    !Array.isArray(value.blockers) ||
+    !value.blockers.every((item) => typeof item === "string") ||
+    !Array.isArray(value.retention_implications) ||
+    !value.retention_implications.every((item) => typeof item === "string") ||
+    !Array.isArray(value.recovery_implications) ||
+    !value.recovery_implications.every((item) => typeof item === "string") ||
+    !isDigest(value.impact_report_digest)
+  ) {
+    throw invalidRuntimeResponse("Runtime WorkItem impact report is invalid");
+  }
+  return value as WorkItemImpactReport;
+}
+
 export class M02RuntimeClient {
   constructor(
     private readonly basePath: string,
@@ -282,6 +331,41 @@ export class M02RuntimeClient {
       `${this.basePath}/work-items/${encodeURIComponent(workItemId)}`,
       signal,
       decodeWorkItem,
+    );
+  }
+
+  getWorkItemImpact(
+    workItemId: string,
+    signal?: AbortSignal,
+  ): Promise<WorkItemImpactReport> {
+    return this.request(
+      `${this.basePath}/work-items/${encodeURIComponent(workItemId)}/impact`,
+      signal,
+      decodeWorkItemImpactReport,
+    );
+  }
+
+  retireWorkItem(
+    workItemId: string,
+    action: WorkItemRetireAction,
+    request: WorkItemRetireRequest,
+    options: WorkItemMutationOptions,
+  ): Promise<WorkItemRead> {
+    const ifMatch =
+      typeof options.ifMatch === "number" ? `"${options.ifMatch}"` : options.ifMatch;
+    return this.request(
+      `${this.basePath}/work-items/${encodeURIComponent(workItemId)}:${action}`,
+      options.signal,
+      decodeWorkItem,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "If-Match": ifMatch,
+          "Idempotency-Key": options.idempotencyKey,
+        },
+        body: JSON.stringify(request),
+      },
     );
   }
 
