@@ -153,19 +153,20 @@ export function M03Workspace({
     [onWorkspaceStateChange],
   );
 
-  const syncCollection = useCallback(async () => {
+  const syncCollection = useCallback(async (): Promise<boolean> => {
     if (!requestHeaders) {
-      return;
+      return false;
     }
     const listResponse = await fetch(`${apiPath}/${activeCollection}`, { headers: requestHeaders });
     if (!listResponse.ok) {
       const error = renderError(listResponse.status);
       updateWorkspaceState(error.state, error.message);
-      return;
+      return false;
     }
     const payload = (await listResponse.json()) as { count?: number };
     const count = typeof payload.count === "number" ? payload.count : 0;
     setCollectionSize(count);
+    return true;
   }, [activeCollection, apiPath, requestHeaders, updateWorkspaceState]);
 
   const syncRoot = useCallback(async () => {
@@ -227,9 +228,12 @@ export function M03Workspace({
       }
       const payload = (await response.json()) as { id?: string };
       setCreatedObjectId(payload.id ?? null);
-      await syncCollection();
-      updateWorkspaceState("EMPTY", `已提交一条 ${collectionLabel(activeCollection)} 入库。`);
+      const collectionSynced = await syncCollection();
       setDisplay((previous) => ({ ...previous, createdCount: previous.createdCount + 1 }));
+      if (!collectionSynced) {
+        return;
+      }
+      updateWorkspaceState("EMPTY", `已提交一条 ${collectionLabel(activeCollection)} 入库。`);
     } catch {
       updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
     }
@@ -251,7 +255,9 @@ export function M03Workspace({
         updateWorkspaceState(error.state, error.message);
         return;
       }
-      await syncCollection();
+      if (!(await syncCollection())) {
+        return;
+      }
       updateWorkspaceState("EMPTY", "已将对象状态变为 active。");
     } catch {
       updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
@@ -274,7 +280,9 @@ export function M03Workspace({
         return;
       }
       setCreatedObjectId(null);
-      await syncCollection();
+      if (!(await syncCollection())) {
+        return;
+      }
       updateWorkspaceState("EMPTY", "已退役最近对象。");
     } catch {
       updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");

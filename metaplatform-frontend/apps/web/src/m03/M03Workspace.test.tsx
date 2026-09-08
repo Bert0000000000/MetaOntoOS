@@ -96,4 +96,53 @@ describe("M03Workspace lifecycle collections", () => {
 
     await waitFor(() => expect(screen.getByText("集合对象数：4")).toBeTruthy());
   });
+
+  it("does not replace a failed post-write collection refresh with a success state", async () => {
+    windowContext.__M03_SUBJECT_CONTEXT__ = {
+      tenantId: "tenant-1",
+      humanSubject: "human-1",
+      employeeSubject: "employee-1",
+    };
+    let callIndex = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+      callIndex += 1;
+      if (callIndex === 3) {
+        return {
+          ok: true,
+          status: 201,
+          json: async () => ({ id: "artifact-001" }),
+        } as Response;
+      }
+      if (callIndex === 4) {
+        return {
+          ok: false,
+          status: 500,
+          json: async () => ({ error_code: "SERVICE_UNAVAILABLE" }),
+        } as Response;
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ module: "m03", scope: "governance", count: 0 }),
+      } as Response;
+    });
+
+    render(
+      <M03Workspace
+        apiPath="/api/v1/m03"
+        workspaceName="M03 Artifact 与审批"
+        onWorkspaceStateChange={vi.fn()}
+      />,
+    );
+
+    await screen.findByText("已联调: m03 (governance)");
+    fireEvent.click(screen.getByRole("button", { name: "创建 artifacttypeschema" }));
+
+    expect(
+      await screen.findByRole("status", {
+        name: "API 探针：服务异常（500）：请稍后重试。",
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByText("已提交一条 Artifact Schema 入库。")).toBeNull();
+  });
 });
