@@ -17,11 +17,11 @@ services:
       - ./mate-platform-backend/services/runtime/init-roles.sql:/docker-entrypoint-initdb.d/10-runtime-roles.sql:ro
       - ./mate-platform-backend/services/runtime/init-roles.sh:/docker-entrypoint-initdb.d/09-runtime-roles.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U meta -d metaplatform_runtime"]
+      test: ["CMD-SHELL", "pg_isready -U meta -d metaplatform_runtime && psql -v ON_ERROR_STOP=1 -U meta -d metaplatform_runtime -Atqc \"SELECT COUNT(*) = 2 FROM pg_roles WHERE rolname IN ('runtime_api', 'projection_owner_api') AND rolcanlogin\""]
       interval: 2s
-      timeout: 2s
-      retries: 30
-      start_period: 5s
+      timeout: 5s
+      retries: 90
+      start_period: 10s
 
   runtime-migrate:
     profiles: [sprint12-runtime]
