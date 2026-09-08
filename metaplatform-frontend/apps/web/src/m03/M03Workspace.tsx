@@ -1,4 +1,4 @@
-import { type ReactElement, useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { RenderingState } from "../foundation/rendering-state";
 
@@ -129,6 +129,8 @@ export function M03Workspace({
   const [createdObjectId, setCreatedObjectId] = useState<string | null>(null);
   const [collectionSize, setCollectionSize] = useState(0);
   const [renderingLabel, setRenderingLabel] = useState("初始化中");
+  const activeCollectionRef = useRef(activeCollection);
+  const collectionSyncSequence = useRef(0);
   const subjects = useMemo(() => resolveM03Subjects(), []);
   const requestHeaders = useMemo(() => (subjects ? createM03Headers(subjects) : null), [subjects]);
 
@@ -157,7 +159,15 @@ export function M03Workspace({
     if (!requestHeaders) {
       return false;
     }
+    const collectionAtRequest = activeCollection;
+    const requestSequence = ++collectionSyncSequence.current;
     const listResponse = await fetch(`${apiPath}/${activeCollection}`, { headers: requestHeaders });
+    if (
+      requestSequence !== collectionSyncSequence.current ||
+      collectionAtRequest !== activeCollectionRef.current
+    ) {
+      return false;
+    }
     if (!listResponse.ok) {
       const error = renderError(listResponse.status);
       updateWorkspaceState(error.state, error.message);
@@ -227,8 +237,14 @@ export function M03Workspace({
         return;
       }
       const payload = (await response.json()) as { id?: string };
+      if (activeCollection !== activeCollectionRef.current) {
+        return;
+      }
       setCreatedObjectId(payload.id ?? null);
       const collectionSynced = await syncCollection();
+      if (activeCollection !== activeCollectionRef.current) {
+        return;
+      }
       setDisplay((previous) => ({ ...previous, createdCount: previous.createdCount + 1 }));
       if (!collectionSynced) {
         return;
@@ -255,7 +271,13 @@ export function M03Workspace({
         updateWorkspaceState(error.state, error.message);
         return;
       }
+      if (activeCollection !== activeCollectionRef.current) {
+        return;
+      }
       if (!(await syncCollection())) {
+        return;
+      }
+      if (activeCollection !== activeCollectionRef.current) {
         return;
       }
       updateWorkspaceState("EMPTY", "已将对象状态变为 active。");
@@ -279,8 +301,14 @@ export function M03Workspace({
         updateWorkspaceState(error.state, error.message);
         return;
       }
+      if (activeCollection !== activeCollectionRef.current) {
+        return;
+      }
       setCreatedObjectId(null);
       if (!(await syncCollection())) {
+        return;
+      }
+      if (activeCollection !== activeCollectionRef.current) {
         return;
       }
       updateWorkspaceState("EMPTY", "已退役最近对象。");
@@ -298,6 +326,7 @@ export function M03Workspace({
         id="m03-collection"
         value={activeCollection}
         onChange={(event) => {
+          activeCollectionRef.current = event.target.value;
           setCreatedObjectId(null);
           setActiveCollection(event.target.value);
         }}

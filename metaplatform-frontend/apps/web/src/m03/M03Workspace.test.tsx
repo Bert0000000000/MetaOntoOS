@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { M03Workspace } from "./M03Workspace";
@@ -95,6 +95,62 @@ describe("M03Workspace lifecycle collections", () => {
     fireEvent.change(collectionSelect, { target: { value: "approvalrequest" } });
 
     await waitFor(() => expect(screen.getByText("集合对象数：4")).toBeTruthy());
+  });
+
+  it("does not let a stale collection response overwrite the selected collection", async () => {
+    windowContext.__M03_SUBJECT_CONTEXT__ = {
+      tenantId: "tenant-1",
+      humanSubject: "human-1",
+      employeeSubject: "employee-1",
+    };
+    let resolveArtifactList: ((response: Response) => void) | undefined;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const path = String(input);
+      if (path.endsWith("/artifacttypeschema")) {
+        return await new Promise<Response>((resolve) => {
+          resolveArtifactList = resolve;
+        });
+      }
+      if (path.endsWith("/approvalrequest")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ count: 4 }),
+        } as Response;
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ module: "m03", scope: "governance" }),
+      } as Response;
+    });
+
+    render(
+      <M03Workspace
+        apiPath="/api/v1/m03"
+        workspaceName="M03 Artifact 与审批"
+        onWorkspaceStateChange={vi.fn()}
+      />,
+    );
+
+    const collectionSelect = await screen.findByRole("combobox", {
+      name: "M03 生命周期对象",
+    });
+    await waitFor(() => expect(resolveArtifactList).toEqual(expect.any(Function)));
+    fireEvent.change(collectionSelect, { target: { value: "approvalrequest" } });
+    await waitFor(() => expect(screen.getByText("集合对象数：4")).toBeTruthy());
+
+    await act(async () => {
+      resolveArtifactList?.({
+        ok: true,
+        status: 200,
+        json: async () => ({ count: 1 }),
+      } as Response);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText("集合对象数：4")).toBeTruthy();
   });
 
   it("does not replace a failed post-write collection refresh with a success state", async () => {
