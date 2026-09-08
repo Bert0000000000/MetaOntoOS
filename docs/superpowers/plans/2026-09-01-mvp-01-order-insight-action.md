@@ -189,10 +189,10 @@ git commit -m "feat(order): add order insight and action schema"
 - Test: `mate-platform-backend/services/order-insight/tests/test_runtime_adapter_live.py`
 
 **Interfaces:**
-- Consumes: the current RuntimeService `create_business_session`, `create_work_item`, `create_run`, `open_host_session`, `acquire_lease` and `assert_current_lease` APIs.  `RunContext` maps to the Runtime-issued BusinessSession/WorkItem/EmployeeRun/HostSession/Lease facts; `attach_host_session` maps to `open_host_session`.
+- Consumes: the current RuntimeService `create_business_session`, `create_work_item`, `create_run`, `open_host_session`, `get_lease`, `acquire_lease` and `assert_current_lease` APIs.  `RunContext` maps to the Runtime-issued BusinessSession/WorkItem/EmployeeRun/HostSession/Lease facts; `attach_host_session` maps to `open_host_session`.
 - Produces in this bounded slice only: `OrderRuntimeAdapter.prepare(context: OrderWorkContext) -> OrderWorkContext`, carrying the Runtime-issued IDs and current Lease.  It does not produce `execute_confirmed_action`, an Approval consumption, a side-effect ledger fact or an ExecutionReceipt.
 
-- [ ] **Step 1: Write prepare-only Runtime adapter tests**
+- [x] **Step 1: Write prepare-only Runtime adapter tests**
 
 ```python
 def test_prepare_creates_runtime_facts_and_validates_the_new_lease(runtime):
@@ -200,7 +200,7 @@ def test_prepare_creates_runtime_facts_and_validates_the_new_lease(runtime):
     assert prepared.lease is not None
     assert runtime.calls == [
         "create_business_session", "create_work_item", "create_run",
-        "open_host_session", "acquire_lease", "assert_current_lease",
+        "open_host_session", "get_lease", "acquire_lease", "assert_current_lease",
     ]
 
 def test_prepare_rejects_blank_order_ref_before_runtime_calls(runtime):
@@ -209,15 +209,15 @@ def test_prepare_rejects_blank_order_ref_before_runtime_calls(runtime):
     assert runtime.calls == []
 ```
 
-- [ ] **Step 2: Run the focused prepare tests and verify the adapter is absent**
+- [x] **Step 2: Run the focused prepare tests and verify the adapter is absent**
 
-Run: `mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/services/order-insight/tests/test_runtime_adapter_postgres.py -q`
+Run (historical RED): `mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/services/order-insight/tests/test_runtime_adapter_postgres.py -q`
 
-Expected: FAIL because the order Runtime adapter does not exist.
+Expected at the RED stage: FAIL because the order Runtime adapter does not exist; the current implementation rerun is recorded below.
 
-- [ ] **Step 3: Implement the prepare-only order adapter over Runtime fencing**
+- [x] **Step 3: Implement the prepare-only order adapter over Runtime fencing**
 
-Call the Runtime service only through the six mapped APIs; do not issue SQL against Runtime-owned tables from the order service.  The adapter requires the typed `RuntimeService`, derives a bounded idempotency key from tenant, human/employee subject, correlation, authorization Digest, all three authorization watermarks, user-context projection Digest and order reference, validates the complete returned Runtime object graph, then immediately revalidates the Lease.  A blank reference, invalid service, mixed Runtime graph or lease assertion failure is fail-closed.
+Call the Runtime service only through the seven mapped APIs; do not issue SQL against Runtime-owned tables from the order service.  The adapter requires the typed `RuntimeService`, derives a bounded idempotency key from tenant, human/employee subject, correlation, authorization Digest, all three authorization watermarks, user-context projection Digest and order reference, validates the complete returned Runtime object graph, then immediately revalidates the Lease.  A blank reference, invalid service, mixed Runtime graph or lease assertion failure is fail-closed.
 
 This is not action execution.  External Provider dispatch, Approval consumption, side-effect reservation/finalization, `INDETERMINATE` reconciliation and Receipt production remain blocked on the shared owner seam.
 
@@ -231,25 +231,24 @@ independent policy Evidence, Approval producer/consumption and authenticated
 executor boundaries before wiring the business write. Calling the legacy
 reservation methods alone cannot satisfy `execute_once` or the MVP outcome.
 
-- [ ] **Step 4: Run focused unit and isolated Runtime checks separately**
+- [x] **Step 4: Run focused unit and isolated Runtime checks separately**
 
 Focused unit run: `mate-platform-backend/.venv/Scripts/python.exe -m pytest mate-platform-backend/services/order-insight/tests/test_runtime_adapter_postgres.py -q`
 
 Isolated Runtime runner: `pwsh -File scripts/test-mvp-postgres.ps1 -Suite runtime`
 
-Expected: PASS with no skipped focused unit test; the isolated runner adds the real RuntimeService/RuntimeRepository principal-boundary rejection on disposable PostgreSQL and performs exact cleanup.  Positive prepare/replay against fully seeded Runtime authority is explicitly `NOT_EXERCISED` in this bounded slice; it does not claim action concurrency, side-effect idempotency or business E2E evidence.  Do not run the live order repository test directly without its `ORDER_INSIGHT_POSTGRES_URL` environment.  A later action-execution slice requires real PostgreSQL concurrency and shared owner evidence before it can activate.
+Expected: PASS with no skipped focused unit test; the isolated runner adds the real RuntimeService/RuntimeRepository principal-boundary rejection on disposable PostgreSQL and performs exact cleanup.  The current run records **10 passed / 0 failed / 0 skips** and proves identical prepare replay reuses the active Lease/epoch.  It does not claim action concurrency, side-effect idempotency or business E2E evidence.  Do not run the live order repository test directly without its `ORDER_INSIGHT_POSTGRES_URL` environment.  A later action-execution slice requires real PostgreSQL concurrency and shared owner evidence before it can activate.
 
-Current readiness probe supersedes the earlier eight-test green-only result:
-`-Suite runtime` now reports **8 passed / 1 failed / 0 skips**. The new positive
-prepare/replay test runs the current 0001–0004 chain and stops while the legacy
-employee-authority fixture tries to INSERT `relationship_tuples` as the Control
-Plane application role. The 0003b owner migration correctly denies that write.
-No role grant, administrator bypass, older migration target or xfail is used.
-The required governed Control Plane producer must replace that prerequisite
-path before prepare/replay can be exercised; the downstream assertions remain
-unverified. The disposable runner verified cleanup after the failure.
+- Current readiness evidence supersedes the earlier 8-pass/1-fail observation:
+  `-Suite runtime` records **10 passed / 0 failed / 0 skips** against the current
+  migration head, while `-Suite schema` and `-Suite order` record 13 and 14
+  passed.  The runner provisions the projection-owner role, seeds only ephemeral
+  paired 0018/0017 quiescence attestations for the guarded rollback path, and
+  verifies exact cleanup.  The positive prepare/replay path is now exercised, but
+  provider authorization, Approval/Evidence/Receipt owner integration, action
+  concurrency, side-effect idempotency and business E2E remain unverified.
 
-- [ ] **Step 5: Commit the bounded Runtime consumer adapter**
+- [x] **Step 5: Commit the bounded Runtime consumer adapter**
 
 ```bash
 git add mate-platform-backend/services/order-insight/src/mate_order_insight/runtime_adapter.py mate-platform-backend/services/order-insight/tests/test_runtime_adapter_postgres.py mate-platform-backend/services/order-insight/tests/test_runtime_adapter_live.py scripts/test-mvp-postgres.ps1 docs/superpowers/plans/2026-09-01-mvp-01-order-insight-action.md
