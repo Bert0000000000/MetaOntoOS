@@ -60,3 +60,16 @@ Task 3: WorkItem READ foundation complete (commits 7b8b357 + 19b27da; independen
 - `7c250b7` fixed the disposable Runtime database health gate: readiness now requires the target database plus both injected login roles, with a bounded five-minute retry window. `301af65` added bounded polling for `runtime-api` health before invoking the HTTP E2E, keeping readiness failures inside exact cleanup scope.
 - Focused architecture checks after both fixes: `6 passed`; Compose config validation and PowerShell parse passed. In a fixed disposable project, DB became `healthy`, migration and seed exited `0`, API became `healthy`, and `e2e_http.py` passed `health=PASS`, unauthenticated `401`, signed missing-run `404`, and projection `200`; all containers, volume and network were then removed.
 - A full `run-sprint12-runtime-e2e.ps1 -Cleanup` invocation reached the corrected DB/seed/API stages but the host BuildKit export stalled before container creation; it is not acceptance evidence. The runner remains fail-closed and cleanup-safe, and Sprint 1.2 formal target, recovery/rollback, security and Gate evidence remain open.
+
+## Runtime runner observability recheck (2026-09-08)
+
+- The runner's health polling is bounded, but `docker compose ... up -d --build`
+  and the Python HTTP E2E are synchronous calls without build/command timeouts
+  or automatic `ps`/service-log capture on failure. A BuildKit export stall can
+  therefore outlive the health timeout and provide no bounded diagnostic result.
+- No timeout/termination patch was applied in this slice: safely adding one
+  requires an explicit policy for terminating only the exact disposable Docker
+  CLI/BuildKit process and for bounding the diagnostic commands themselves.
+  Changing that lifecycle without the policy could leave a build process or
+  disposable resources behind. This remains a separate runner-observability
+  task; it does not convert the prior stalled run into acceptance evidence.
