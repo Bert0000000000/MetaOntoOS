@@ -33,6 +33,7 @@ def _reset_service_state() -> Generator[None, None, None]:
     STATE._data.clear()
     STATE._create_idempotency_index.clear()
     STATE._update_idempotency_index.clear()
+    STATE._retire_idempotency_index.clear()
     yield
 
 
@@ -251,6 +252,135 @@ def test_m03_create_is_idempotent_with_header() -> None:
 
         list_payload = _request_json(collection_url, headers=_full_headers())
         assert list_payload["count"] == 1
+
+
+@pytest.mark.parametrize("collection", M03_ARTIFACT_COLLECTIONS)
+def test_m03_retire_replays_same_result_after_first_success(collection: str) -> None:
+    """A retried retire must not turn a completed mutation into NOT_FOUND."""
+    with _run_service() as (host, port):
+        collection_url = f"http://{host}:{port}{API_ROOT}/{collection}"
+        _, created = _request_with_status(
+            collection_url,
+            method="POST",
+            headers=_full_headers(),
+            payload={"tenant": "tenant-1", "status": "created", "title": "retire-replay"},
+        )
+        object_id = str(created["id"])
+        retire_headers = {**_full_headers(), "Idempotency-Key": f"retire-replay-{collection}"}
+
+        first_status, first = _request_with_status(
+            f"{collection_url}/{object_id}",
+            method="DELETE",
+            headers=retire_headers,
+        )
+        assert first_status == 200
+
+        second_request = urllib.request.Request(
+            f"{collection_url}/{object_id}",
+            headers=retire_headers,
+            method="DELETE",
+        )
+        with urllib.request.urlopen(second_request) as response:
+            second_status = response.status
+            second = json.loads(response.read().decode("utf-8"))
+
+        assert second_status == 200
+        assert second == first
+
+
+@pytest.mark.parametrize("scope", ("different-key", "different-tenant"))
+def test_m03_retire_tombstone_does_not_cross_idempotency_scope(scope: str) -> None:
+    """A retire tombstone is bound to both its key and tenant context."""
+    with _run_service() as (host, port):
+        collection_url = f"http://{host}:{port}{API_ROOT}/approvalrequest"
+        _, created = _request_with_status(
+            collection_url,
+            method="POST",
+            headers=_full_headers(),
+            payload={"tenant": "tenant-1", "status": "created", "title": "retire-scope"},
+        )
+        object_id = str(created["id"])
+        primary_headers = {**_full_headers(), "Idempotency-Key": "retire-scope-primary"}
+        _request_with_status(
+            f"{collection_url}/{object_id}",
+            method="DELETE",
+            headers=primary_headers,
+        )
+
+        replay_headers = (
+            {**_full_headers(), "Idempotency-Key": "retire-scope-other"}
+            if scope == "different-key"
+            else {
+                "X-Tenant-Id": "tenant-2",
+                "X-Human-Subject": "human-2",
+                "X-Employee-Subject": "employee-2",
+                "Idempotency-Key": "retire-scope-primary",
+            }
+        )
+        status_code, payload = _read_http_error(
+            f"{collection_url}/{object_id}",
+            headers=replay_headers,
+            method="DELETE",
+        )
+
+        assert status_code == 404
+        assert payload["error_code"] == "NOT_FOUND"
+
+
+def test_m03_retire_replay_uses_snapshot_not_mutable_record_reference() -> None:
+    """A caller cannot mutate the stored retire outcome through a replay result."""
+    created, _ = STATE.create(
+        "/api/v1/m03",
+        "approvalrequest",
+        {"tenant": "tenant-1", "title": "snapshot", "metadata": {"source": "test"}},
+        "tenant-1",
+    )
+    object_id = str(created["id"])
+
+    first = STATE.retire(
+        "/api/v1/m03",
+        "approvalrequest",
+        object_id,
+        "tenant-1",
+        idempotency_key="retire-snapshot",
+    )
+    assert first is not None
+    first["metadata"] = {"source": "mutated"}
+
+    replay = STATE.retire(
+        "/api/v1/m03",
+        "approvalrequest",
+        object_id,
+        "tenant-1",
+        idempotency_key="retire-snapshot",
+    )
+    assert replay is not None
+    assert replay["metadata"] == {"source": "test"}
+
+
+def test_m03_retire_without_idempotency_key_keeps_existing_behavior() -> None:
+    """M03's bounded service does not make a key mandatory for retire."""
+    with _run_service() as (host, port):
+        collection_url = f"http://{host}:{port}{API_ROOT}/approvalrequest"
+        _, created = _request_with_status(
+            collection_url,
+            method="POST",
+            headers=_full_headers(),
+            payload={"tenant": "tenant-1", "status": "created", "title": "no-key"},
+        )
+
+        status_code, payload = _request_with_status(
+            f"{collection_url}/{created['id']}",
+            method="DELETE",
+            headers=_full_headers(),
+        )
+
+        assert status_code == 200
+        assert payload == {
+            "status": "retired",
+            "id": created["id"],
+            "collection": "approvalrequest",
+        }
 
 
 @pytest.mark.parametrize("method", ("POST", "PUT"))

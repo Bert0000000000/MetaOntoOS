@@ -69,6 +69,12 @@ TDD RED 暴露 `put_approval()` 的依赖查询只校验 human subject、未校�
 
 该切片仅收口空请求体输入边界；服务端仍是本地 in-memory review/smoke surface，不等同于持久化 Artifact owner、双主体授权、真实业务 E2E、恢复/回退、Docker Runtime 或 Sprint Gate 完成。服务实现与测试路径沿用 ownership matrix 中 STORY-1.3-01 的既有 owner 登记。
 
+### M03 retire idempotent replay fence（2026-09-08）
+
+TDD RED 证明 M03 所有 11 个已注册生命周期集合第一次 DELETE 成功后，使用同一 `Idempotency-Key` 重试会错误返回 `404 / NOT_FOUND`；这会把已完成的退役误报为失败。共享 `retire()` 路径现在为 M03 硬删除结果保存租户、集合、对象和 key 绑定的成功 tombstone，同 key 重放返回原退役结果；不同 key 或不同租户仍返回 `404 / NOT_FOUND`。真实 HTTP 回归覆盖 11 个集合与 key/租户隔离，M03 32/32、M02 focused 56/56，联合 M01/M02/M03 208/208，Ruff 与目标服务/测试 Mypy 通过。
+
+该切片只修复已登记 `IF-REST-M03-LIFECYCLE` 的 in-memory retire 重放边界，不改变控制面硬删除 smoke 语义，也不实现 Proposed/BLOCKED Artifact content owner、真实持久化、OpenFGA/OPA/RLS、业务 E2E、恢复/回退、Docker Runtime 或 Sprint Gate。
+
 ## Outcome
 
 交付 Artifact、审批、回执和 MVP1

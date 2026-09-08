@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from copy import deepcopy
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -519,7 +520,9 @@ class _InMemoryStore:
         self._data: dict[str, dict[str, dict[str, dict[str, object]]]] = {}
         self._create_idempotency_index: dict[tuple[str, str, str, str], dict[str, object]] = {}
         self._update_idempotency_index: dict[tuple[str, str, str, str, str], dict[str, object]] = {}
-        self._retire_idempotency_index: dict[tuple[str, str, str, str, str], str] = {}
+        self._retire_idempotency_index: dict[
+            tuple[str, str, str, str, str], dict[str, object]
+        ] = {}
 
     def get_module(self, module_root: str, collection: str) -> dict[str, dict[str, object]]:
         self._data.setdefault(module_root, {})
@@ -781,25 +784,35 @@ class _InMemoryStore:
                 raise ValueError("IDEMPOTENCY_KEY_REQUIRED")
             module = self.get_module(module_root, collection)
             record = module.get(object_id)
+            if normalized_idempotency:
+                key = (module_root, collection, tenant_id, object_id, normalized_idempotency)
+                cached_record = self._retire_idempotency_index.get(key)
+                if (
+                    collection != "runcheckpoint"
+                    and cached_record is not None
+                    and cached_record.get("id") == object_id
+                ):
+                    return deepcopy(cached_record)
             if not self._validate_tenant(tenant_id, record):
                 return None
             record = cast(dict[str, object], record)
             if collection == "runcheckpoint":
                 raise ValueError("IMMUTABLE_CHECKPOINT")
-            if normalized_idempotency:
-                key = (module_root, collection, tenant_id, object_id, normalized_idempotency)
-                if key in self._retire_idempotency_index:
-                    return record
             if module_root != M02_ROOT:
                 # Control-plane collections retain their historical hard-delete
                 # contract. Runtime records are archived below for audit/recovery.
-                return module.pop(object_id)
+                retired = module.pop(object_id)
+                if normalized_idempotency:
+                    self._retire_idempotency_index[key] = deepcopy(retired)
+                return retired
             record["status"] = "retired"
             record["retired_at"] = _to_utc_iso()
             record["version"] = _stored_int(record.get("version", 1)) + 1
             record["updated_at"] = _to_utc_iso()
             if normalized_idempotency:
-                self._retire_idempotency_index[(module_root, collection, tenant_id, object_id, normalized_idempotency)] = object_id
+                self._retire_idempotency_index[
+                    (module_root, collection, tenant_id, object_id, normalized_idempotency)
+                ] = deepcopy(record)
             return record
 
     def _validate_tenant(self, tenant_id: str, record: dict[str, object] | None) -> bool:
