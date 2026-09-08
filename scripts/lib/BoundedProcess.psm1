@@ -1,6 +1,38 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
+if (-not ("MetaPlatform.BoundedStreamReader" -as [type])) {
+    Add-Type -TypeDefinition @"
+using System;
+using System.IO;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace MetaPlatform {
+    public static class BoundedStreamReader {
+        public static async Task<string> ReadAsync(StreamReader reader, int maxChars) {
+            var buffer = new char[8192];
+            var output = new StringBuilder(Math.Min(maxChars, buffer.Length));
+            var truncated = false;
+            int read;
+            while ((read = await reader.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false)) > 0) {
+                var remaining = maxChars - output.Length;
+                if (remaining > 0) {
+                    var count = Math.Min(read, remaining);
+                    output.Append(buffer, 0, count);
+                    if (count < read) truncated = true;
+                } else {
+                    truncated = true;
+                }
+            }
+            if (truncated) output.Append("\n<output truncated>");
+            return output.ToString();
+        }
+    }
+}
+"@
+}
+
 function Invoke-Taskkill {
     [CmdletBinding()]
     param(
@@ -13,8 +45,6 @@ function Invoke-Taskkill {
     $killerInfo.FileName = "taskkill.exe"
     $killerInfo.UseShellExecute = $false
     $killerInfo.CreateNoWindow = $true
-    $killerInfo.RedirectStandardOutput = $true
-    $killerInfo.RedirectStandardError = $true
     $killerInfo.ArgumentList.Add("/PID")
     $killerInfo.ArgumentList.Add([string]$ProcessId)
     if ($Tree) { $killerInfo.ArgumentList.Add("/T") }
@@ -46,6 +76,8 @@ function Invoke-BoundedProcess {
         [Parameter(Mandatory)]
         [ValidateRange(1, 86400)]
         [int] $TimeoutSeconds,
+        [ValidateRange(1024, 16777216)]
+        [int] $MaxOutputChars = 1048576,
         [string] $WorkingDirectory
     )
 
@@ -69,8 +101,8 @@ function Invoke-BoundedProcess {
             throw "Unable to start process '$FilePath'"
         }
 
-        $stdoutTask = $process.StandardOutput.ReadToEndAsync()
-        $stderrTask = $process.StandardError.ReadToEndAsync()
+        $stdoutTask = [MetaPlatform.BoundedStreamReader]::ReadAsync($process.StandardOutput, $MaxOutputChars)
+        $stderrTask = [MetaPlatform.BoundedStreamReader]::ReadAsync($process.StandardError, $MaxOutputChars)
         if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
             $killError = $null
             $terminationWaitMs = 5000
@@ -96,7 +128,9 @@ function Invoke-BoundedProcess {
             }
             $stdout = if ($stdoutTask.Wait(1000)) { $stdoutTask.GetAwaiter().GetResult() } else { "<stdout unavailable after timeout>" }
             $stderr = if ($stderrTask.Wait(1000)) { $stderrTask.GetAwaiter().GetResult() } else { "<stderr unavailable after timeout>" }
-            $detail = if ([string]::IsNullOrWhiteSpace($stderr)) { $stdout.Trim() } else { $stderr.Trim() }
+            $stdoutDetail = if ($stdout.StartsWith("<stdout unavailable")) { "" } else { $stdout.Trim() }
+            $stderrDetail = if ($stderr.StartsWith("<stderr unavailable")) { "" } else { $stderr.Trim() }
+            $detail = if ([string]::IsNullOrWhiteSpace($stderrDetail)) { $stdoutDetail } elseif ([string]::IsNullOrWhiteSpace($stdoutDetail)) { $stderrDetail } else { "$stderrDetail`n$stdoutDetail" }
             if ($detail.Length -gt 500) { $detail = $detail.Substring(0, 500) }
             $suffix = if ([string]::IsNullOrWhiteSpace($detail)) { "" } else { ": $detail" }
             throw "Process '$FilePath' timed out after $TimeoutSeconds seconds$suffix"

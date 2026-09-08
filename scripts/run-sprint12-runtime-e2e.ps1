@@ -57,9 +57,12 @@ function Wait-ComposeServiceHealthy {
 
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     do {
+        $remainingSeconds = ($deadline - (Get-Date)).TotalSeconds
+        if ($remainingSeconds -le 0) { break }
+        $callTimeoutSeconds = [Math]::Max(1, [Math]::Min($CommandTimeoutSeconds, [int][Math]::Ceiling($remainingSeconds)))
         $inspectResult = Invoke-BoundedProcess -FilePath "docker" -ArgumentList @(
             "compose", "-p", $project, "-f", $compose, "--profile", "sprint12-runtime", "ps", "-q", $Service
-        ) -TimeoutSeconds $CommandTimeoutSeconds
+        ) -TimeoutSeconds $callTimeoutSeconds
         if ($inspectResult.ExitCode -ne 0) { throw "unable to inspect disposable Runtime service $Service" }
 
         $containerId = @($inspectResult.StdOut -split "`r?`n" |
@@ -67,9 +70,12 @@ function Wait-ComposeServiceHealthy {
             Select-Object -First 1)
         $containerId = ([string]$containerId).Trim()
         if ($containerId) {
+            $remainingSeconds = ($deadline - (Get-Date)).TotalSeconds
+            if ($remainingSeconds -le 0) { break }
+            $callTimeoutSeconds = [Math]::Max(1, [Math]::Min($CommandTimeoutSeconds, [int][Math]::Ceiling($remainingSeconds)))
             $healthResult = Invoke-BoundedProcess -FilePath "docker" -ArgumentList @(
                 "inspect", "--format", "{{.State.Health.Status}}", $containerId
-            ) -TimeoutSeconds $CommandTimeoutSeconds
+            ) -TimeoutSeconds $callTimeoutSeconds
             if ($healthResult.ExitCode -ne 0) { throw "unable to inspect disposable Runtime health for $Service" }
 
             $status = $healthResult.StdOut.Trim()
