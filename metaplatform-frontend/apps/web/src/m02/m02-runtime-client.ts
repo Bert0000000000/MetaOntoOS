@@ -204,6 +204,10 @@ function isDigest(value: unknown): value is string {
   return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 }
 
+function isNonNegativeSafeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
 function decodeWorkItemDependency(value: unknown): WorkItemDependency {
   if (
     !isRecord(value) ||
@@ -228,7 +232,7 @@ function decodeWorkItem(value: unknown): WorkItemRead {
     typeof value.tenant_id !== "string" ||
     typeof value.business_session_id !== "string" ||
     !isOneOf(value.state, WORK_ITEM_STATES) ||
-    typeof value.state_version !== "number" ||
+    !isNonNegativeSafeInteger(value.state_version) ||
     (value.assigned_employee_instance_id !== null &&
       typeof value.assigned_employee_instance_id !== "string") ||
     !Array.isArray(value.scopes) ||
@@ -258,11 +262,9 @@ function decodeWorkItemImpactReport(value: unknown): WorkItemImpactReport {
     typeof value.tenant_id !== "string" ||
     typeof value.business_session_id !== "string" ||
     !isOneOf(value.state, WORK_ITEM_STATES) ||
-    typeof value.state_version !== "number" ||
+    !isNonNegativeSafeInteger(value.state_version) ||
     (value.fact_digest !== null && !isDigest(value.fact_digest)) ||
-    typeof value.active_run_count !== "number" ||
-    !Number.isSafeInteger(value.active_run_count) ||
-    value.active_run_count < 0 ||
+    !isNonNegativeSafeInteger(value.active_run_count) ||
     !Array.isArray(value.dependency_digests) ||
     !value.dependency_digests.every(isDigest) ||
     !Array.isArray(value.reverse_dependency_digests) ||
