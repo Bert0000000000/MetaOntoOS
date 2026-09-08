@@ -130,6 +130,7 @@ export function M03Workspace({
   const [collectionSize, setCollectionSize] = useState(0);
   const [renderingLabel, setRenderingLabel] = useState("初始化中");
   const activeCollectionRef = useRef(activeCollection);
+  const rootSyncSequence = useRef(0);
   const collectionSyncSequence = useRef(0);
   const subjects = useMemo(() => resolveM03Subjects(), []);
   const requestHeaders = useMemo(() => (subjects ? createM03Headers(subjects) : null), [subjects]);
@@ -174,6 +175,12 @@ export function M03Workspace({
       return false;
     }
     const payload = (await listResponse.json()) as { count?: number };
+    if (
+      requestSequence !== collectionSyncSequence.current ||
+      collectionAtRequest !== activeCollectionRef.current
+    ) {
+      return false;
+    }
     const count = typeof payload.count === "number" ? payload.count : 0;
     setCollectionSize(count);
     return true;
@@ -187,14 +194,21 @@ export function M03Workspace({
       );
       return;
     }
+    const requestSequence = ++rootSyncSequence.current;
     try {
       const response = await fetch(apiPath, { headers: requestHeaders });
+      if (requestSequence !== rootSyncSequence.current) {
+        return;
+      }
       if (!response.ok) {
         const error = renderError(response.status);
         updateWorkspaceState(error.state, error.message);
         return;
       }
       const payload = (await response.json()) as { module?: string; scope?: string };
+      if (requestSequence !== rootSyncSequence.current) {
+        return;
+      }
       const nextModule = payload.module ?? "m03";
       const nextScope = payload.scope ?? "governance";
       updateWorkspaceState("EMPTY", `模块联通成功：${nextModule}（${nextScope}）`);
@@ -207,7 +221,9 @@ export function M03Workspace({
       }));
       await syncCollection();
     } catch {
-      updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
+      if (requestSequence === rootSyncSequence.current) {
+        updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
+      }
     }
   }, [apiPath, requestHeaders, syncCollection, updateWorkspaceState]);
 

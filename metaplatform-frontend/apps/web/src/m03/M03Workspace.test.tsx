@@ -153,6 +153,124 @@ describe("M03Workspace lifecycle collections", () => {
     expect(screen.getByText("集合对象数：4")).toBeTruthy();
   });
 
+  it("does not let an older root refresh overwrite a newer module probe", async () => {
+    windowContext.__M03_SUBJECT_CONTEXT__ = {
+      tenantId: "tenant-1",
+      humanSubject: "human-1",
+      employeeSubject: "employee-1",
+    };
+    const rootResolvers: Array<(response: Response) => void> = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      if (String(input) === "/api/v1/m03") {
+        return await new Promise<Response>((resolve) => rootResolvers.push(resolve));
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ count: 0 }),
+      } as Response;
+    });
+
+    render(
+      <M03Workspace
+        apiPath="/api/v1/m03"
+        workspaceName="M03 Artifact 与审批"
+        onWorkspaceStateChange={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(rootResolvers).toHaveLength(1));
+    fireEvent.click(screen.getByRole("button", { name: "刷新联通与集合" }));
+    await waitFor(() => expect(rootResolvers).toHaveLength(2));
+
+    await act(async () => {
+      rootResolvers[1]?.({
+        ok: true,
+        status: 200,
+        json: async () => ({ module: "m03-new", scope: "governance-new" }),
+      } as Response);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(await screen.findByText("已联调: m03-new (governance-new)")).toBeTruthy();
+
+    await act(async () => {
+      rootResolvers[0]?.({
+        ok: true,
+        status: 200,
+        json: async () => ({ module: "m03-old", scope: "governance-old" }),
+      } as Response);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(screen.getByText("已联调: m03-new (governance-new)")).toBeTruthy();
+    expect(screen.queryByText("已联调: m03-old (governance-old)")).toBeNull();
+  });
+
+  it("does not let a stale collection body overwrite the selected collection count", async () => {
+    windowContext.__M03_SUBJECT_CONTEXT__ = {
+      tenantId: "tenant-1",
+      humanSubject: "human-1",
+      employeeSubject: "employee-1",
+    };
+    let resolveArtifactBody: ((payload: Record<string, unknown>) => void) | undefined;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const path = String(input);
+      if (path === "/api/v1/m03") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ module: "m03", scope: "governance" }),
+        } as Response;
+      }
+      if (path.endsWith("/artifacttypeschema")) {
+        return {
+          ok: true,
+          status: 200,
+          json: () =>
+            new Promise<Record<string, unknown>>((resolve) => {
+              resolveArtifactBody = resolve;
+            }),
+        } as Response;
+      }
+      if (path.endsWith("/approvalrequest")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ count: 4 }),
+        } as Response;
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ count: 0 }),
+      } as Response;
+    });
+
+    render(
+      <M03Workspace
+        apiPath="/api/v1/m03"
+        workspaceName="M03 Artifact 与审批"
+        onWorkspaceStateChange={vi.fn()}
+      />,
+    );
+
+    const collectionSelect = await screen.findByRole("combobox", {
+      name: "M03 生命周期对象",
+    });
+    await waitFor(() => expect(resolveArtifactBody).toEqual(expect.any(Function)));
+    fireEvent.change(collectionSelect, { target: { value: "approvalrequest" } });
+    await waitFor(() => expect(screen.getByText("集合对象数：4")).toBeTruthy());
+
+    await act(async () => {
+      resolveArtifactBody?.({ count: 1 });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText("集合对象数：4")).toBeTruthy();
+  });
+
   it("does not replace a failed post-write collection refresh with a success state", async () => {
     windowContext.__M03_SUBJECT_CONTEXT__ = {
       tenantId: "tenant-1",
