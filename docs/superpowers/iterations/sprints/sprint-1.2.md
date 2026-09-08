@@ -32,6 +32,12 @@
 - `services/runtime/e2e_http.py` 对该预览执行结果为：`health=PASS`、未签名读取 `401`、签名未知 Run `404`、Control Plane owner snapshot projection `200`。
 - 该预览用于本地查看和增量联调；镜像是缓存的既有 Runtime 构建，不是本次 M03 提交的完整重建。它不改变 `GOAL-SPRINT-1.2` 的 `VALIDATION`/`EVIDENCE_PACKAGE` 阻断状态，也不构成正式目标环境、Sprint Gate 或 GA 证据。
 
+### M02 Lease update idempotency fence（2026-09-08）
+
+- TDD RED 复现同一 Lease `PUT` 幂等键在后续 epoch 推进或租约过期后仍返回旧快照，可能绕过当前 Lease 围栏。
+- 共享 `update()` 现在在重放快照前重新校验当前对象存在、tenant、Lease epoch 与过期状态；不满足时分别 fail-closed 为 `404`、`LEASE_EPOCH_MISMATCH` 或 `LEASE_EXPIRED`。M02 Lease 定向回归 2 passed，M03 回归 37 passed，Ruff 与目标 Mypy 通过。
+- 该修复只收口当前 in-memory review/smoke surface 的幂等重放边界，不替代 Runtime PostgreSQL owner、双主体授权、目标环境 E2E、恢复/回退或 Gate 验收。
+
 ## Outcome
 
 交付 Runtime、Lease、Checkpoint、SubRun 和事件可靠性
