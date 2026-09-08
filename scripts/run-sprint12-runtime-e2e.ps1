@@ -6,7 +6,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 $compose = Join-Path $PSScriptRoot "..\docker-compose.sprint-1.2-runtime.yml"
-$project = "metaplatform-ontology-sprint12-runtime"
+$taskSuffix = [guid]::NewGuid().ToString('N')
+$project = "metaplatform-ontology-sprint12-runtime-$taskSuffix"
 
 foreach ($name in @(
     "SPRINT12_DB_ADMIN_PASSWORD",
@@ -19,10 +20,10 @@ foreach ($name in @(
     }
 }
 
-docker compose -p $project -f $compose --profile sprint12-runtime up -d --build
-if ($LASTEXITCODE -ne 0) { throw "disposable Runtime compose failed to start" }
-
 try {
+    docker compose -p $project -f $compose --profile sprint12-runtime up -d --build
+    if ($LASTEXITCODE -ne 0) { throw "disposable Runtime compose failed to start" }
+
     $seedLog = docker compose -p $project -f $compose --profile sprint12-runtime logs --no-color --no-log-prefix runtime-seed 2>&1
     $seedRecord = $seedLog | Where-Object { $_ -match '\{"run_id"' } | Select-Object -Last 1
     if (-not $seedRecord) { throw "runtime-seed did not emit its authoritative host/run record" }
@@ -37,6 +38,6 @@ try {
 }
 finally {
     if ($Cleanup) {
-        docker compose -p $project -f $compose --profile sprint12-runtime down
+        docker compose -p $project -f $compose --profile sprint12-runtime down --volumes --remove-orphans
     }
 }
