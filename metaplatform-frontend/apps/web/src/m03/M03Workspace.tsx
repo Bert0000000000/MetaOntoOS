@@ -195,6 +195,7 @@ export function M03Workspace({
         return false;
       }
       if (typeof payload.count !== "number" || !Number.isSafeInteger(payload.count) || payload.count < 0) {
+        setCollectionSize(null);
         throw new Error("invalid M03 collection count");
       }
       const count = payload.count;
