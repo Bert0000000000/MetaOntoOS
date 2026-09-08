@@ -34,6 +34,18 @@ The disposable database was queried after the run: the lifecycle command had
 matched the report used for the command. The paired WorkItem outbox/audit rows
 were present and distinct for the create and cancel state changes.
 
+A second isolated database also completed the additive migration lifecycle:
+
+```text
+upgrade head  -> 0018_runtime_work_item_lifecycle_v1
+downgrade     -> 0017_runtime_work_item_priority_dependency_v1
+upgrade head  -> 0018_runtime_work_item_lifecycle_v1
+```
+
+All three Alembic operations completed successfully with an empty lifecycle
+ledger. This is migration replay evidence only; it does not satisfy the
+signed production rollback, backup/PITR or target-environment recovery Gate.
+
 ## Defect fixed during live verification
 
 The first live run exposed two real issues. WorkItem PATCH sent a Python list
@@ -46,8 +58,8 @@ regression passed after both fixes.
 
 ## Remaining acceptance boundary
 
-Migration downgrade/replay, recovery/rollback drills, concurrent retire/lease
-race evidence, cloud/connected-private/disconnected-cell validation, formal
-target security and current Gate evidence remain open. This snapshot is
-incremental PostgreSQL evidence only; it is not Feature Done, Sprint Done,
-`DELIVERABLE` or `platform-ga=PASSED`.
+Recovery/rollback drills, concurrent retire/lease race evidence,
+cloud/connected-private/disconnected-cell validation, formal target security
+and current Gate evidence remain open. This snapshot is incremental PostgreSQL
+evidence only; it is not Feature Done, Sprint Done, `DELIVERABLE` or
+`platform-ga=PASSED`.
