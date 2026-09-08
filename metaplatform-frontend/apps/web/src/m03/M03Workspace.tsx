@@ -156,7 +156,7 @@ export function M03Workspace({
     [onWorkspaceStateChange],
   );
 
-  const syncCollection = useCallback(async (): Promise<boolean> => {
+  const syncCollection = useCallback(async (generation: number): Promise<boolean> => {
     if (!requestHeaders) {
       return false;
     }
@@ -164,6 +164,7 @@ export function M03Workspace({
     const requestSequence = ++collectionSyncSequence.current;
     const listResponse = await fetch(`${apiPath}/${activeCollection}`, { headers: requestHeaders });
     if (
+      generation !== rootSyncSequence.current ||
       requestSequence !== collectionSyncSequence.current ||
       collectionAtRequest !== activeCollectionRef.current
     ) {
@@ -176,6 +177,7 @@ export function M03Workspace({
     }
     const payload = (await listResponse.json()) as { count?: number };
     if (
+      generation !== rootSyncSequence.current ||
       requestSequence !== collectionSyncSequence.current ||
       collectionAtRequest !== activeCollectionRef.current
     ) {
@@ -219,7 +221,7 @@ export function M03Workspace({
         state: "EMPTY",
         statusText: `模块联通成功：${nextModule}（${nextScope}）`,
       }));
-      await syncCollection();
+      await syncCollection(requestSequence);
     } catch {
       if (requestSequence === rootSyncSequence.current) {
         updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
@@ -238,6 +240,7 @@ export function M03Workspace({
       return;
     }
     try {
+      const generation = rootSyncSequence.current;
       const response = await fetch(`${apiPath}/${activeCollection}`, {
         method: "POST",
         headers: createMutationHeaders(requestHeaders, true),
@@ -253,12 +256,18 @@ export function M03Workspace({
         return;
       }
       const payload = (await response.json()) as { id?: string };
-      if (activeCollection !== activeCollectionRef.current) {
+      if (
+        generation !== rootSyncSequence.current ||
+        activeCollection !== activeCollectionRef.current
+      ) {
         return;
       }
       setCreatedObjectId(payload.id ?? null);
-      const collectionSynced = await syncCollection();
-      if (activeCollection !== activeCollectionRef.current) {
+      const collectionSynced = await syncCollection(generation);
+      if (
+        generation !== rootSyncSequence.current ||
+        activeCollection !== activeCollectionRef.current
+      ) {
         return;
       }
       setDisplay((previous) => ({ ...previous, createdCount: previous.createdCount + 1 }));
@@ -277,6 +286,7 @@ export function M03Workspace({
       return;
     }
     try {
+      const generation = rootSyncSequence.current;
       const response = await fetch(`${apiPath}/${activeCollection}/${createdObjectId}`, {
         method: "PUT",
         headers: createMutationHeaders(requestHeaders, true),
@@ -287,13 +297,19 @@ export function M03Workspace({
         updateWorkspaceState(error.state, error.message);
         return;
       }
-      if (activeCollection !== activeCollectionRef.current) {
+      if (
+        generation !== rootSyncSequence.current ||
+        activeCollection !== activeCollectionRef.current
+      ) {
         return;
       }
-      if (!(await syncCollection())) {
+      if (!(await syncCollection(generation))) {
         return;
       }
-      if (activeCollection !== activeCollectionRef.current) {
+      if (
+        generation !== rootSyncSequence.current ||
+        activeCollection !== activeCollectionRef.current
+      ) {
         return;
       }
       updateWorkspaceState("EMPTY", "已将对象状态变为 active。");
@@ -308,6 +324,7 @@ export function M03Workspace({
       return;
     }
     try {
+      const generation = rootSyncSequence.current;
       const response = await fetch(`${apiPath}/${activeCollection}/${createdObjectId}`, {
         method: "DELETE",
         headers: createMutationHeaders(requestHeaders),
@@ -317,14 +334,20 @@ export function M03Workspace({
         updateWorkspaceState(error.state, error.message);
         return;
       }
-      if (activeCollection !== activeCollectionRef.current) {
+      if (
+        generation !== rootSyncSequence.current ||
+        activeCollection !== activeCollectionRef.current
+      ) {
         return;
       }
       setCreatedObjectId(null);
-      if (!(await syncCollection())) {
+      if (!(await syncCollection(generation))) {
         return;
       }
-      if (activeCollection !== activeCollectionRef.current) {
+      if (
+        generation !== rootSyncSequence.current ||
+        activeCollection !== activeCollectionRef.current
+      ) {
         return;
       }
       updateWorkspaceState("EMPTY", "已退役最近对象。");

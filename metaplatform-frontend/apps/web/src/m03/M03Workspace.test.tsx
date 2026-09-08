@@ -271,6 +271,81 @@ describe("M03Workspace lifecycle collections", () => {
     expect(screen.getByText("集合对象数：4")).toBeTruthy();
   });
 
+  it("does not let an old collection failure overwrite a newer root probe state", async () => {
+    windowContext.__M03_SUBJECT_CONTEXT__ = {
+      tenantId: "tenant-1",
+      humanSubject: "human-1",
+      employeeSubject: "employee-1",
+    };
+    let rootProbeCount = 0;
+    let resolveOldCollection: ((response: Response) => void) | undefined;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const path = String(input);
+      if (path === "/api/v1/m03") {
+        rootProbeCount += 1;
+        if (rootProbeCount === 2) {
+          return {
+            ok: false,
+            status: 500,
+            json: async () => ({ error_code: "SERVICE_UNAVAILABLE" }),
+          } as Response;
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ module: "m03", scope: "governance" }),
+        } as Response;
+      }
+      if (path.endsWith("/artifacttypeschema")) {
+        return await new Promise<Response>((resolve) => {
+          resolveOldCollection = resolve;
+        });
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ count: 0 }),
+      } as Response;
+    });
+
+    render(
+      <M03Workspace
+        apiPath="/api/v1/m03"
+        workspaceName="M03 Artifact 与审批"
+        onWorkspaceStateChange={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(resolveOldCollection).toEqual(expect.any(Function)));
+    fireEvent.click(screen.getByRole("button", { name: "刷新联通与集合" }));
+    expect(
+      await screen.findByRole("status", {
+        name: "API 探针：服务异常（500）：请稍后重试。",
+      }),
+    ).toBeTruthy();
+
+    await act(async () => {
+      resolveOldCollection?.({
+        ok: false,
+        status: 401,
+        json: async () => ({ error_code: "UNAUTHORIZED" }),
+      } as Response);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(
+      screen.getByRole("status", {
+        name: "API 探针：服务异常（500）：请稍后重试。",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("status", {
+        name: "API 探针：未授权（401）：请检查 human 与 employee 身份上下文。",
+      }),
+    ).toBeNull();
+  });
+
   it("does not replace a failed post-write collection refresh with a success state", async () => {
     windowContext.__M03_SUBJECT_CONTEXT__ = {
       tenantId: "tenant-1",
