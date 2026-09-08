@@ -133,10 +133,11 @@ owner behavior remain blocked, so the package stays Proposed/BLOCKED.
   regression: 499 passed, 99 existing database skips; service regression: 77
   passed. These checks do not replace required live delivery evidence.
 - Migration status is scoped in the database release plan: source revisions
-  0001–0014 are present and the current validator reports
-  `MIGRATION_CHAIN_VALID`. This is source-chain validation only; it is not PI-1
-  migration execution or Feature Done evidence, and it does not change the
-  requirement for current acceptance evidence.
+  0001–0018 are present and `0018_runtime_work_item_lifecycle_v1` is the
+  registered single head; `validate-migration-chain.ps1` and
+  `verify-release-plan.ps1` both pass. This is registry/source-chain validation
+  only; it is not PI-1 migration execution or Feature Done evidence, and it does
+  not change the requirement for current acceptance evidence.
 
 - [MVP1 order insight and action](superpowers/plans/2026-09-01-mvp-01-order-insight-action.md)
 - [MVP2 contract review](superpowers/plans/2026-09-01-mvp-02-contract-review.md)

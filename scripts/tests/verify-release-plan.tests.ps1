@@ -1147,6 +1147,11 @@ $currentDraftCodes = @($currentDraftFreeze.Failures | ForEach-Object Code)
 if ($currentDraftCodes -contains "FREEZE_SUPERSESSION_INVALID") {
     throw "ASSERTION_FAILED: repository's registered historical FROZEN record must remain valid while the superseding candidate is DRAFT"
 }
+$currentMigrationChain = Get-Content -LiteralPath (Join-Path $projectRoot "acceptance/release/v1/migration-chain.yaml") -Raw | ConvertFrom-Json
+if ($currentMigrationChain.single_head -eq "0018_runtime_work_item_lifecycle_v1" -and
+    $currentDraftCodes -contains "MIGRATION_CHAIN_INVALID") {
+    throw "ASSERTION_FAILED: current 0018 migration head must be accepted by the release-plan validator"
+}
 $script:assertions++
 
 function Assert-SprintWorkflowClosureFailure {
