@@ -75,6 +75,12 @@ TDD RED 证明 M03 所有 11 个已注册生命周期集合第一次 DELETE 成�
 
 该切片只修复已登记 `IF-REST-M03-LIFECYCLE` 的 in-memory retire 重放边界，不改变控制面硬删除 smoke 语义，也不实现 Proposed/BLOCKED Artifact content owner、真实持久化、OpenFGA/OPA/RLS、业务 E2E、恢复/回退、Docker Runtime 或 Sprint Gate。
 
+### M03 create idempotent snapshot fence（2026-09-08）
+
+TDD RED 复现 M03 `approvalrecord` 使用同一 create `Idempotency-Key` 时，先 PUT 更新或 DELETE 硬删除，再次 POST 会分别返回已变更记录或生成新 ID。共享 `create()` 现在保存 tenant/key/payload 绑定的深拷贝首次响应快照；同 key 重放始终返回首次结果，同 key 不同 payload 返回 `409 / IDEMPOTENCY_KEY_MISMATCH`，不同 tenant 不命中。真实 HTTP 回归新增 2 个测试；M03/M02 服务回归 212/212，Ruff 与目标服务/测试 Mypy 通过。
+
+该切片仅修复已登记 `IF-REST-M03-LIFECYCLE` 的 in-memory create 重放边界，不改变 M01/M02 路由或既有租约语义，也不实现 Proposed/BLOCKED Artifact content owner、真实持久化、业务 E2E、恢复/回退、Docker Runtime 或 Sprint Gate。
+
 ## Outcome
 
 交付 Artifact、审批、回执和 MVP1

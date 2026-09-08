@@ -568,12 +568,15 @@ class _InMemoryStore:
             if normalized_idempotency:
                 cache_key = (module_root, collection, tenant_value, normalized_idempotency)
                 cached = self._create_idempotency_index.get(cache_key)
-                if cached is not None:
-                    cached_record = self.get_module(module_root, collection).get(str(cached.get("object_id", "")))
-                    if cached_record is not None and str(cached_record.get("tenant_id", "")) == tenant_value:
-                        if cached.get("payload_signature") == _normalize_payload_signature(payload):
-                            return cached_record, True
-                        raise ValueError("IDEMPOTENCY_KEY_MISMATCH")
+                if (
+                    cached is not None
+                    and str(cached.get("tenant_id", "")) == tenant_value
+                ):
+                    if cached.get("payload_signature") == _normalize_payload_signature(payload):
+                        snapshot = cached.get("record_snapshot")
+                        if isinstance(snapshot, dict):
+                            return deepcopy(snapshot), True
+                    raise ValueError("IDEMPOTENCY_KEY_MISMATCH")
 
             lease_ttl = None
             lease_epoch = 1
@@ -605,14 +608,16 @@ class _InMemoryStore:
                 "version": 1,
                 **payload,
             }
-            if normalized_idempotency:
-                self._create_idempotency_index[(module_root, collection, tenant_value, normalized_idempotency)] = {
-                    "object_id": object_id,
-                    "payload_signature": _normalize_payload_signature(payload),
-                }
             if collection in LEASE_ENDPOINTS:
                 self._set_lease_fields(record, cast(int, lease_ttl), now)
             self.get_module(module_root, collection)[object_id] = record
+            if normalized_idempotency:
+                self._create_idempotency_index[(module_root, collection, tenant_value, normalized_idempotency)] = {
+                    "object_id": object_id,
+                    "tenant_id": tenant_value,
+                    "payload_signature": _normalize_payload_signature(payload),
+                    "record_snapshot": deepcopy(record),
+                }
             if collection in LEASE_ENDPOINTS and payload.get("recovery_of") is not None:
                 previous = self.get_module(module_root, collection).get(str(payload["recovery_of"]))
                 if previous is not None:

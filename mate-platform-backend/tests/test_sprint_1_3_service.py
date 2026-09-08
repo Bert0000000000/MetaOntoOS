@@ -254,6 +254,84 @@ def test_m03_create_is_idempotent_with_header() -> None:
         assert list_payload["count"] == 1
 
 
+def test_m03_create_idempotency_replays_original_snapshot_after_update_and_delete() -> None:
+    """A create key must replay its first result even after later lifecycle changes."""
+    with _run_service() as (host, port):
+        collection_url = f"http://{host}:{port}{API_ROOT}/approvalrecord"
+        create_headers = {**_full_headers(), "Idempotency-Key": "create-snapshot"}
+        original_payload: dict[str, object] = {
+            "tenant": "tenant-1", "status": "created", "title": "original"
+        }
+
+        first_status, first = _request_with_status(
+            collection_url, method="POST", headers=create_headers, payload=original_payload
+        )
+        object_id = str(first["id"])
+        assert first_status == 201
+
+        update_status, updated = _request_with_status(
+            f"{collection_url}/{object_id}",
+            method="PUT",
+            headers={**_full_headers(), "Idempotency-Key": "update-after-create"},
+            payload={"title": "changed"},
+        )
+        assert update_status == 200
+        assert updated["title"] == "changed"
+
+        replay_status, replay_after_update = _request_with_status(
+            collection_url, method="POST", headers=create_headers, payload=original_payload
+        )
+        assert replay_status == 200
+        assert replay_after_update == first
+
+        delete_status, _ = _request_with_status(
+            f"{collection_url}/{object_id}",
+            method="DELETE",
+            headers={**_full_headers(), "Idempotency-Key": "delete-after-create"},
+        )
+        assert delete_status == 200
+
+        replay_status, replay_after_delete = _request_with_status(
+            collection_url, method="POST", headers=create_headers, payload=original_payload
+        )
+        assert replay_status == 200
+        assert replay_after_delete == first
+
+
+def test_m03_create_idempotency_key_mismatch_and_tenant_scope_fail_closed() -> None:
+    with _run_service() as (host, port):
+        collection_url = f"http://{host}:{port}{API_ROOT}/approvalrecord"
+        create_headers = {**_full_headers(), "Idempotency-Key": "create-scope"}
+        original_payload: dict[str, object] = {
+            "tenant": "tenant-1", "status": "created", "title": "original"
+        }
+        _request_with_status(collection_url, method="POST", headers=create_headers, payload=original_payload)
+
+        status_code, payload = _read_http_error(
+            collection_url,
+            method="POST",
+            headers=create_headers,
+            payload={"tenant": "tenant-1", "status": "created", "title": "different"},
+        )
+        assert status_code == 409
+        assert payload["error_code"] == "IDEMPOTENCY_KEY_MISMATCH"
+
+        other_tenant_headers = {
+            "X-Tenant-Id": "tenant-2",
+            "X-Human-Subject": "human-2",
+            "X-Employee-Subject": "employee-2",
+            "Idempotency-Key": "create-scope",
+        }
+        status_code, created = _request_with_status(
+            collection_url,
+            method="POST",
+            headers=other_tenant_headers,
+            payload={"tenant": "tenant-2", "status": "created", "title": "other-tenant"},
+        )
+        assert status_code == 201
+        assert created["tenant_id"] == "tenant-2"
+
+
 @pytest.mark.parametrize("collection", M03_ARTIFACT_COLLECTIONS)
 def test_m03_retire_replays_same_result_after_first_success(collection: str) -> None:
     """A retried retire must not turn a completed mutation into NOT_FOUND."""
