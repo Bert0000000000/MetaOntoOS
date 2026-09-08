@@ -41,6 +41,10 @@ TDD RED 暴露 `put_approval()` 的依赖查询只校验 human subject、未校�
 
 同一边界的幂等重放也已补充当前 Run 的双主体重验：不同 employee 重放既有 Approval 幂等键时会拒绝，不再在依赖校验前直接返回记录。该回归同样等待专用 PostgreSQL acceptance 环境。
 
+### Executor outcome context cleanup regression（2026-09-08）
+
+新增窄边界回归测试，验证 Executor outcome 写入失败时会清理 transaction-local role 与 Runtime identity GUC；该测试锁定现有失败关闭实现，不代表真实 executor 数据库角色、Receipt 持久化或目标环境验收已完成。
+
 ## Outcome
 
 交付 Artifact、审批、回执和 MVP1
