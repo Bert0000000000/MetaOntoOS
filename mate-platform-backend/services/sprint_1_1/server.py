@@ -667,6 +667,13 @@ class _InMemoryStore:
                     if cached_update.get("payload_signature") == request_signature:
                         snapshot = cached_update.get("record_snapshot")
                         if isinstance(snapshot, dict):
+                            if collection in LEASE_ENDPOINTS:
+                                if record is None or not self._validate_tenant(tenant_id, record):
+                                    return None, False
+                                if str(snapshot.get("lease_epoch")) != str(record.get("lease_epoch")):
+                                    raise ValueError("LEASE_EPOCH_MISMATCH")
+                                if self._is_lease_expired(record):
+                                    raise ValueError("LEASE_EXPIRED")
                             return deepcopy(snapshot), True
                     raise ValueError("IDEMPOTENCY_KEY_MISMATCH")
 

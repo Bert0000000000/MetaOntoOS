@@ -1476,3 +1476,39 @@ def test_m02_lease_idempotent_update_replays_without_epoch_drift() -> None:
         assert replay_status == 200
         assert replay_update["lease_epoch"] == 2
         assert replay_update["status"] == "active"
+
+
+def test_m02_lease_update_replay_rechecks_current_epoch_and_expiry() -> None:
+    with _run_service() as (host, port):
+        base = f"http://{host}:{port}/api/v1/m02/executionlease"
+        _, created = _request_with_status(
+            base,
+            method="POST",
+            headers=_full_headers(),
+            payload={"tenant": "tenant-1", "status": "created", "lease_ttl_seconds": 30},
+        )
+        object_id = created["id"]
+        first_headers = {**_full_headers(), "Idempotency-Key": "lease-replay-fence"}
+        first_payload = {"status": "active", "expected_lease_epoch": created["lease_epoch"]}
+        _request_with_status(f"{base}/{object_id}", method="PUT", headers=first_headers, payload=first_payload)
+
+        _request_with_status(
+            f"{base}/{object_id}",
+            method="PUT",
+            headers={**_full_headers(), "Idempotency-Key": "lease-epoch-advance"},
+            payload={"status": "completed", "expected_lease_epoch": 2},
+        )
+        status_code, payload = _read_http_error(
+            f"{base}/{object_id}", method="PUT", headers=first_headers, payload=first_payload
+        )
+        assert status_code == 409
+        assert payload["error_code"] == "LEASE_EPOCH_MISMATCH"
+
+        record = STATE.get_module("/api/v1/m02", "executionlease")[str(object_id)]
+        record["lease_epoch"] = first_payload["expected_lease_epoch"] + 1
+        record["lease_expires_at"] = "2000-01-01T00:00:00+00:00"
+        status_code, payload = _read_http_error(
+            f"{base}/{object_id}", method="PUT", headers=first_headers, payload=first_payload
+        )
+        assert status_code == 410
+        assert payload["error_code"] == "LEASE_EXPIRED"
