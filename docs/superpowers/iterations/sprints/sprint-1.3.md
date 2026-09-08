@@ -49,6 +49,12 @@ TDD RED 暴露 `put_approval()` 的依赖查询只校验 human subject、未校�
 
 修正 `test_policy_actor_assertion` 的固定测试窗口，使纯契约测试在完整套件延迟后仍保持有效期；该修正只消除测试时间漂移，不改变 Runtime assertion 的生产过期校验。
 
+### M03 malformed request error fence（2026-09-08）
+
+修复 M03 共享 HTTP 解析路径：非法 UTF-8 与 JSON 解码失败统一返回结构化 `400 / INVALID_JSON`，不再把底层 `UnicodeDecodeError` 文本泄漏到客户端。真实 HTTP 回归覆盖 POST 与 PUT，验证状态码、错误码和脱敏详情；M03 定向测试为 17/17，M01/M03 回归为 193/193，Ruff 通过。
+
+该切片只收口请求解析错误边界；当前服务仍是本地 in-memory review/smoke surface，不等同于持久化 Artifact owner、OpenFGA/OPA/RLS、真实业务 E2E、恢复/回退、Docker Runtime 或 Sprint Gate 完成。
+
 ## Outcome
 
 交付 Artifact、审批、回执和 MVP1
