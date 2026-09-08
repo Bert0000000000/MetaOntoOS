@@ -18,6 +18,7 @@ from conftest import (
     EMPLOYEE_A_ALT,
     EMPLOYEE_A_ALT_2,
     EMPLOYEE_B,
+    HUMAN_A,
     HUMAN_A_ALT,
     HUMAN_A_ALT_2,
     HUMAN_B,
@@ -1923,6 +1924,70 @@ def test_action_plan_replays_same_key_and_approval_must_match_action_and_run(
             approved, idempotency_key=approval_key, principal=principal
         )
         assert replayed_approval.digest == first_approval.digest
+
+
+def test_approval_rejects_same_human_with_a_different_employee_subject(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    """An approval must remain bound to the Run's dual-subject employee."""
+
+    from mate_kernel.artifact.contracts import ActionPlan, ApprovalRecord
+    from mate_tech_orchestrator.runtime.repository import (
+        ArtifactCoreRepository,
+        ArtifactDependencyMismatch,
+    )
+
+    run = seeded_authority["run"]
+    now = seeded_authority["now"]
+    action = ActionPlan.issue(
+        tenant_id=run.tenant_id,
+        action_plan_id=uuid4(),
+        run_id=run.id,
+        action_version_digest=run.employee_version_digest,
+        parameters={"operation": "dual-subject-bound"},
+        evidence_digest=run.ontology_digest,
+        data_snapshot_digest=run.configuration_digest,
+        expires_at=now + timedelta(minutes=30),
+        created_at=now,
+    )
+    approval = ApprovalRecord.issue(
+        tenant_id=run.tenant_id,
+        approval_id=uuid4(),
+        action_plan_digest=action.digest,
+        parameter_digest=action.parameter_digest,
+        evidence_digest=action.evidence_digest,
+        data_snapshot_digest=action.data_snapshot_digest,
+        policy_version_digest=run.model_policy_digest,
+        approved_by=run.human_id,
+        allowed_uses=1,
+        expires_at=now + timedelta(minutes=20),
+        created_at=now,
+    )
+
+    with live_engine.begin() as connection:
+        original = verified_principal(connection)
+        repository = ArtifactCoreRepository(connection)
+        repository.put_action_plan(
+            action,
+            idempotency_key=f"dual-subject-action-{uuid4().hex}",
+            principal=original,
+        )
+
+    with live_engine.begin() as connection:
+        different_employee = verified_principal(
+            connection,
+            human_id=HUMAN_A,
+            employee_id=EMPLOYEE_A_ALT,
+        )
+        with pytest.raises(
+            ArtifactDependencyMismatch,
+            match="Approval.*ActionPlan|employee subject",
+        ):
+            ArtifactCoreRepository(connection).put_approval(
+                approval,
+                idempotency_key=f"dual-subject-approval-{uuid4().hex}",
+                principal=different_employee,
+            )
 
 
 def test_success_receipt_requires_fenced_side_effect_transition_and_replays(

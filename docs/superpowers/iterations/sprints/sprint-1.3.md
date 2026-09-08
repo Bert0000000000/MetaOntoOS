@@ -35,6 +35,10 @@ SeaweedFS 4.45 已按 immutable index Digest
 
 该变更只关闭 Decision 写入的证据绑定缺口，不代替 Artifact owner、Evidence 生命周期、Approval/Receipt、双主体 Runtime 授权、目标环境 E2E、恢复/回退或 Gate。
 
+### Approval dual-subject reauthorization（2026-09-08）
+
+TDD RED 暴露 `put_approval()` 的依赖查询只校验 human subject、未校验当前 employee subject 的越权路径；实现已将 `run.employee_subject_id = :employee_id` 纳入同一租户事务的重新授权条件。新增回归场景覆盖同一 human 搭配不同 employee 的拒绝路径。由于本机未提供专用 disposable PostgreSQL 验收连接，live 场景当前为 skipped，尚未宣称 GREEN 或 Gate 证据。
+
 ## Outcome
 
 交付 Artifact、审批、回执和 MVP1

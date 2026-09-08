@@ -3544,6 +3544,7 @@ class ArtifactCoreRepository(PostgreSQLAuthorityStore):
                         "AND action.data_snapshot_digest = :data_digest "
                         "AND run.model_policy_digest = :policy_digest "
                         "AND run.human_subject_id = :human_id "
+                        "AND run.employee_subject_id = :employee_id "
                         "AND action.expires_at >= :approval_expiry "
                         "AND :approval_expiry > timezone('utc', now())"
                     ),
@@ -3555,6 +3556,7 @@ class ArtifactCoreRepository(PostgreSQLAuthorityStore):
                         "data_digest": approval.data_snapshot_digest,
                         "policy_digest": approval.policy_version_digest,
                         "human_id": actor.human_id,
+                        "employee_id": actor.employee_id,
                         "approval_expiry": approval.expires_at,
                     },
                 )
