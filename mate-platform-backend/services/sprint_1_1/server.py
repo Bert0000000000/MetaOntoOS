@@ -647,15 +647,11 @@ class _InMemoryStore:
                 raise ValueError("IDEMPOTENCY_KEY_REQUIRED")
             module = self.get_module(module_root, collection)
             record = module.get(object_id)
-            if record is None:
-                return None, False
 
             payload, _ = _parse_tenant_payload(payload, tenant_id)
             if module_root == M02_ROOT and M02_UPDATE_PROTECTED_FIELDS.intersection(payload):
                 raise ValueError("SERVER_CONTROLLED_FIELD")
             payload = _filter_client_payload(payload)
-            if not self._validate_tenant(tenant_id, record):
-                return None, False
             if collection == "runcheckpoint":
                 raise ValueError("IMMUTABLE_CHECKPOINT")
 
@@ -669,8 +665,15 @@ class _InMemoryStore:
                 cached_update = self._update_idempotency_index.get(update_key)
                 if cached_update is not None:
                     if cached_update.get("payload_signature") == request_signature:
-                        return record, True
+                        snapshot = cached_update.get("record_snapshot")
+                        if isinstance(snapshot, dict):
+                            return deepcopy(snapshot), True
                     raise ValueError("IDEMPOTENCY_KEY_MISMATCH")
+
+            if not self._validate_tenant(tenant_id, record):
+                return None, False
+            if record is None:
+                return None, False
 
             if collection in LEASE_ENDPOINTS:
                 if "expected_lease_epoch" not in payload:
@@ -726,6 +729,7 @@ class _InMemoryStore:
                     "object_id": object_id,
                     "payload_signature": request_signature,
                     "updated_at": _to_utc_iso(),
+                    "record_snapshot": deepcopy(record),
                 }
             return record, False
 

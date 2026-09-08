@@ -81,6 +81,12 @@ TDD RED 复现 M03 `approvalrecord` 使用同一 create `Idempotency-Key` 时，
 
 该切片仅修复已登记 `IF-REST-M03-LIFECYCLE` 的 in-memory create 重放边界，不改变 M01/M02 路由或既有租约语义，也不实现 Proposed/BLOCKED Artifact content owner、真实持久化、业务 E2E、恢复/回退、Docker Runtime 或 Sprint Gate。
 
+### M03 update idempotent snapshot fence（2026-09-08）
+
+TDD RED 复现 M03 `approvalrecord` 使用同一 PUT `Idempotency-Key` 时，后续 PUT 会使重放返回最新记录；硬删除后重放则错误返回 `404 / NOT_FOUND`。共享 `update()` 现在保存首次成功响应的深拷贝快照，并在租户/key/payload 匹配时优先重放该快照；同 key 不同 payload 仍失败关闭，不同租户不命中。真实 HTTP 回归新增 1 个测试；M03/M02 服务回归 213/213，Ruff 与目标服务/测试 Mypy 通过。
+
+该切片仅修复已登记 `IF-REST-M03-LIFECYCLE` 的 in-memory update 重放边界，不改变 M01/M02 路由或既有租约语义，也不实现 Proposed/BLOCKED Artifact content owner、真实持久化、业务 E2E、恢复/回退、Docker Runtime 或 Sprint Gate。
+
 ## Outcome
 
 交付 Artifact、审批、回执和 MVP1
@@ -193,4 +199,5 @@ real integrated target-environment demonstration
 - 当前治理校正证据：`acceptance/release/v1/evidence/governance/2026-09-07-delivery-goal-migration-source-corrected.json`；原 source-gap 记录已被 supersede。
 - 迁移链源码当前已登记到 `0018_runtime_work_item_lifecycle_v1` 并保持单 head；但 `0005~0014` 的占位源码只证明链源存在，不证明 PI-2+ 功能、回退、目标环境或生产就绪，因此 GOAL-SPRINT-1.3 仍为 INVALIDATED，历史交付结论不能直接复用。
 - 目标环境演示、外部签字、恢复/回退演练、Gate 通过与 GA/生产部署目前仍不可用；当前状态仅可用于交付前置准备。
+- 当前受控前端增量：M03 工作台对集合计数响应执行非负安全整数校验；缺失、负数或非有限值进入错误态且不显示伪造的 0 计数。定向 UI 回归为 15 passed；该增量不改变 GOAL-SPRINT-1.3 的 INVALIDATED 状态，也不替代 Artifact/Approval owner/provider、真实 E2E 或双拓扑证据。
 - 下一步执行优先级：继续完成 M03 Artifact/Approval/Evidence/Receipt owner 与 provider 约束，补齐真实业务 E2E、双拓扑 recovery/rollback evidence，再按治理流程重建 GOAL-SPRINT-1.3 的可验收证据链。

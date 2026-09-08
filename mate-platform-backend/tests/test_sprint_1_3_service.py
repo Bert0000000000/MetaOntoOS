@@ -332,6 +332,62 @@ def test_m03_create_idempotency_key_mismatch_and_tenant_scope_fail_closed() -> N
         assert created["tenant_id"] == "tenant-2"
 
 
+def test_m03_update_idempotency_replays_original_snapshot_after_later_mutation_and_delete() -> None:
+    """A PUT key must replay its first result after later lifecycle changes."""
+    with _run_service() as (host, port):
+        collection_url = f"http://{host}:{port}{API_ROOT}/approvalrecord"
+        _, created = _request_with_status(
+            collection_url,
+            method="POST",
+            headers=_full_headers(),
+            payload={"tenant": "tenant-1", "status": "created", "title": "original"},
+        )
+        object_id = str(created["id"])
+        update_headers = {**_full_headers(), "Idempotency-Key": "update-snapshot"}
+
+        first_status, first = _request_with_status(
+            f"{collection_url}/{object_id}",
+            method="PUT",
+            headers=update_headers,
+            payload={"title": "first-update"},
+        )
+        assert first_status == 200
+
+        later_status, later = _request_with_status(
+            f"{collection_url}/{object_id}",
+            method="PUT",
+            headers={**_full_headers(), "Idempotency-Key": "later-update"},
+            payload={"title": "later-update"},
+        )
+        assert later_status == 200
+        assert later["title"] == "later-update"
+
+        replay_status, replay_after_update = _request_with_status(
+            f"{collection_url}/{object_id}",
+            method="PUT",
+            headers=update_headers,
+            payload={"title": "first-update"},
+        )
+        assert replay_status == 200
+        assert replay_after_update == first
+
+        delete_status, _ = _request_with_status(
+            f"{collection_url}/{object_id}",
+            method="DELETE",
+            headers={**_full_headers(), "Idempotency-Key": "delete-after-update"},
+        )
+        assert delete_status == 200
+
+        replay_status, replay_after_delete = _request_with_status(
+            f"{collection_url}/{object_id}",
+            method="PUT",
+            headers=update_headers,
+            payload={"title": "first-update"},
+        )
+        assert replay_status == 200
+        assert replay_after_delete == first
+
+
 @pytest.mark.parametrize("collection", M03_ARTIFACT_COLLECTIONS)
 def test_m03_retire_replays_same_result_after_first_success(collection: str) -> None:
     """A retried retire must not turn a completed mutation into NOT_FOUND."""
