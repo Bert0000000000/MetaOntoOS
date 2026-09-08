@@ -352,6 +352,38 @@ describe("M02RuntimeClient", () => {
     expect(fetcher.mock.calls[1]?.[1]?.body).not.toContain("state");
   });
 
+  it.each([-1, Number.NaN, Number.POSITIVE_INFINITY, 1.5])(
+    "fails closed for an invalid active run count in an impact report (%s)",
+    async (activeRunCount) => {
+      const fetcher = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          work_item_id: "work-item-1",
+          tenant_id: "tenant-1",
+          business_session_id: "session-1",
+          state: "OPEN",
+          state_version: 3,
+          fact_digest: "a".repeat(64),
+          active_run_count: activeRunCount,
+          dependency_digests: [],
+          reverse_dependency_digests: [],
+          blockers: [],
+          retention_implications: [],
+          recovery_implications: [],
+          impact_report_digest: "b".repeat(64),
+        }),
+      } as Response);
+      const client = new M02RuntimeClient("/api/v1/runtime", headers, fetcher);
+
+      await expect(client.getWorkItemImpact("work-item-1")).rejects.toMatchObject({
+        name: "M02ApiError",
+        status: 502,
+        errorCode: "INVALID_RUNTIME_RESPONSE",
+      } satisfies Partial<M02ApiError>);
+    },
+  );
+
   it("fails closed when a WorkItem dependency has an invalid state or digest", async () => {
     const fetcher = vi.fn().mockResolvedValue({
       ok: true,

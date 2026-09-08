@@ -261,6 +261,8 @@ function decodeWorkItemImpactReport(value: unknown): WorkItemImpactReport {
     typeof value.state_version !== "number" ||
     (value.fact_digest !== null && !isDigest(value.fact_digest)) ||
     typeof value.active_run_count !== "number" ||
+    !Number.isSafeInteger(value.active_run_count) ||
+    value.active_run_count < 0 ||
     !Array.isArray(value.dependency_digests) ||
     !value.dependency_digests.every(isDigest) ||
     !Array.isArray(value.reverse_dependency_digests) ||
