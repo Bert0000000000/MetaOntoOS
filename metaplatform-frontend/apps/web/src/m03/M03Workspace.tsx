@@ -127,7 +127,7 @@ export function M03Workspace({
   });
   const [activeCollection, setActiveCollection] = useState(SELECTED_COLLECTION);
   const [createdObjectId, setCreatedObjectId] = useState<string | null>(null);
-  const [collectionSize, setCollectionSize] = useState(0);
+  const [collectionSize, setCollectionSize] = useState<number | null>(null);
   const [renderingLabel, setRenderingLabel] = useState("初始化中");
   const activeCollectionRef = useRef(activeCollection);
   const rootSyncSequence = useRef(0);
@@ -194,7 +194,10 @@ export function M03Workspace({
       ) {
         return false;
       }
-      const count = typeof payload.count === "number" ? payload.count : 0;
+      if (typeof payload.count !== "number" || !Number.isSafeInteger(payload.count) || payload.count < 0) {
+        throw new Error("invalid M03 collection count");
+      }
+      const count = payload.count;
       setCollectionSize(count);
       return true;
     },
@@ -429,7 +432,7 @@ export function M03Workspace({
           : display.statusText}
       </p>
       <p>渲染态：{renderingLabel}</p>
-      <p aria-label="集合规模">集合对象数：{collectionSize}</p>
+      {collectionSize !== null ? <p aria-label="集合规模">集合对象数：{collectionSize}</p> : null}
       {display.module ? (
         <>
           <p>模块：{display.module}</p>

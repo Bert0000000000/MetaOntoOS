@@ -97,6 +97,45 @@ describe("M03Workspace lifecycle collections", () => {
     await waitFor(() => expect(screen.getByText("集合对象数：4")).toBeTruthy());
   });
 
+  it.each([
+    ["missing count", {}],
+    ["negative count", { count: -1 }],
+    ["non-finite count", { count: Number.NaN }],
+  ])("rejects a %s collection count instead of reporting a successful empty collection", async (_case, payload) => {
+    windowContext.__M03_SUBJECT_CONTEXT__ = {
+      tenantId: "tenant-1",
+      humanSubject: "human-1",
+      employeeSubject: "employee-1",
+    };
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      if (String(input) === "/api/v1/m03") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ module: "m03", scope: "governance" }),
+        } as Response;
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => payload,
+      } as Response;
+    });
+
+    render(
+      <M03Workspace
+        apiPath="/api/v1/m03"
+        workspaceName="M03 Artifact 与审批"
+        onWorkspaceStateChange={vi.fn()}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole("status", { name: "API 探针：服务不可用（网络异常）：请检查网络。" })).toBeTruthy(),
+    );
+    expect(screen.queryByText("集合对象数：0")).toBeNull();
+  });
+
   it("does not let a stale collection response overwrite the selected collection", async () => {
     windowContext.__M03_SUBJECT_CONTEXT__ = {
       tenantId: "tenant-1",
