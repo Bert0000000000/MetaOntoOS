@@ -5,7 +5,7 @@ services:
     profiles: [sprint12-runtime]
     image: postgres:17@sha256:67f41722b7a8cbdb868a44a4995c846eddfdc2973bccb291ce937dce88ad5675
     environment:
-      POSTGRES_DB: metaplatform_runtime
+      POSTGRES_DB: ${SPRINT12_RUNTIME_DB_NAME:-metaplatform_runtime}
       POSTGRES_USER: meta
       POSTGRES_PASSWORD: ${SPRINT12_DB_ADMIN_PASSWORD:?SPRINT12_DB_ADMIN_PASSWORD must be injected for the disposable profile}
       SPRINT12_RUNTIME_DB_PASSWORD: ${SPRINT12_RUNTIME_DB_PASSWORD:?SPRINT12_RUNTIME_DB_PASSWORD must be injected for the disposable profile}
@@ -17,7 +17,7 @@ services:
       - ./mate-platform-backend/services/runtime/init-roles.sql:/docker-entrypoint-initdb.d/10-runtime-roles.sql:ro
       - ./mate-platform-backend/services/runtime/init-roles.sh:/docker-entrypoint-initdb.d/09-runtime-roles.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U meta -d metaplatform_runtime && psql -v ON_ERROR_STOP=1 -U meta -d metaplatform_runtime -Atqc \"SELECT COUNT(*) = 2 FROM pg_roles WHERE rolname IN ('runtime_api', 'projection_owner_api') AND rolcanlogin\""]
+      test: ["CMD-SHELL", "pg_isready -U meta -d ${SPRINT12_RUNTIME_DB_NAME:-metaplatform_runtime} && psql -v ON_ERROR_STOP=1 -U meta -d ${SPRINT12_RUNTIME_DB_NAME:-metaplatform_runtime} -Atqc \"SELECT COUNT(*) = 2 FROM pg_roles WHERE rolname IN ('runtime_api', 'projection_owner_api') AND rolcanlogin\""]
       interval: 2s
       timeout: 5s
       retries: 90
@@ -35,7 +35,7 @@ services:
     profiles: [sprint12-runtime]
     image: metaplatform-ontology-sprint12-runtime:local
     environment:
-      METAPLATFORM_RUNTIME_DATABASE_URL: postgresql+psycopg://meta:${SPRINT12_DB_ADMIN_PASSWORD:?SPRINT12_DB_ADMIN_PASSWORD must be injected for the disposable profile}@runtime-db:5432/metaplatform_runtime
+      METAPLATFORM_RUNTIME_DATABASE_URL: postgresql+psycopg://meta:${SPRINT12_DB_ADMIN_PASSWORD:?SPRINT12_DB_ADMIN_PASSWORD must be injected for the disposable profile}@runtime-db:5432/${SPRINT12_RUNTIME_DB_NAME:-metaplatform_runtime}
     depends_on:
       runtime-db:
         condition: service_healthy
@@ -47,8 +47,8 @@ services:
     profiles: [sprint12-runtime]
     image: metaplatform-ontology-sprint12-runtime:local
     environment:
-      METAPLATFORM_RUNTIME_DATABASE_URL: postgresql+psycopg://runtime_api:${SPRINT12_RUNTIME_DB_PASSWORD:?SPRINT12_RUNTIME_DB_PASSWORD must be injected for the disposable profile}@runtime-db:5432/metaplatform_runtime
-      METAPLATFORM_CONTROL_PLANE_DATABASE_URL: postgresql+psycopg://projection_owner_api:${SPRINT12_CONTROL_PLANE_PROJECTION_PASSWORD:?SPRINT12_CONTROL_PLANE_PROJECTION_PASSWORD must be injected for the disposable profile}@runtime-db:5432/metaplatform_runtime
+      METAPLATFORM_RUNTIME_DATABASE_URL: postgresql+psycopg://runtime_api:${SPRINT12_RUNTIME_DB_PASSWORD:?SPRINT12_RUNTIME_DB_PASSWORD must be injected for the disposable profile}@runtime-db:5432/${SPRINT12_RUNTIME_DB_NAME:-metaplatform_runtime}
+      METAPLATFORM_CONTROL_PLANE_DATABASE_URL: postgresql+psycopg://projection_owner_api:${SPRINT12_CONTROL_PLANE_PROJECTION_PASSWORD:?SPRINT12_CONTROL_PLANE_PROJECTION_PASSWORD must be injected for the disposable profile}@runtime-db:5432/${SPRINT12_RUNTIME_DB_NAME:-metaplatform_runtime}
       METAPLATFORM_RUNTIME_ASSERTION_KEY: ${SPRINT12_RUNTIME_ASSERTION_KEY:?SPRINT12_RUNTIME_ASSERTION_KEY must be injected for the disposable profile}
       METAPLATFORM_RUNTIME_ISSUER: https://auth.metaplatform.test
       METAPLATFORM_RUNTIME_AUDIENCE: metaplatform-runtime
@@ -69,7 +69,7 @@ services:
     profiles: [sprint12-runtime]
     image: metaplatform-ontology-sprint12-runtime:local
     environment:
-      METAPLATFORM_RUNTIME_DATABASE_URL: postgresql+psycopg://meta:${SPRINT12_DB_ADMIN_PASSWORD:?SPRINT12_DB_ADMIN_PASSWORD must be injected for the disposable profile}@runtime-db:5432/metaplatform_runtime
+      METAPLATFORM_RUNTIME_DATABASE_URL: postgresql+psycopg://meta:${SPRINT12_DB_ADMIN_PASSWORD:?SPRINT12_DB_ADMIN_PASSWORD must be injected for the disposable profile}@runtime-db:5432/${SPRINT12_RUNTIME_DB_NAME:-metaplatform_runtime}
       SPRINT12_RUNTIME_ASSERTION_KEY: ${SPRINT12_RUNTIME_ASSERTION_KEY:?SPRINT12_RUNTIME_ASSERTION_KEY must be injected for the disposable profile}
     depends_on:
       runtime-migrate:

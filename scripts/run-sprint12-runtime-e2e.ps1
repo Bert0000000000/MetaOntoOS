@@ -6,6 +6,7 @@ param(
     [int]$RuntimeApiPort = 18082,
     [ValidateRange(1024, 65535)]
     [int]$RuntimeDbPort = 55433,
+    [string]$RuntimeDatabaseName = "metaplatform_runtime",
     [ValidateRange(30, 3600)]
     [int]$ComposeTimeoutSeconds = 900,
     [ValidateRange(5, 600)]
@@ -26,6 +27,10 @@ Import-Module (Join-Path $PSScriptRoot "lib\BoundedProcess.psm1") -Force
 # ports that do not overlap an already-running preview profile.
 $env:SPRINT12_RUNTIME_API_PORT = [string]$RuntimeApiPort
 $env:SPRINT12_RUNTIME_DB_PORT = [string]$RuntimeDbPort
+if ($RuntimeDatabaseName -notmatch '^[a-z][a-z0-9_]{0,62}$') {
+    throw "RuntimeDatabaseName must be a lowercase PostgreSQL identifier (letters, digits, underscore; max 63 characters)."
+}
+$env:SPRINT12_RUNTIME_DB_NAME = $RuntimeDatabaseName
 
 function Invoke-CheckedCommand {
     [CmdletBinding()]

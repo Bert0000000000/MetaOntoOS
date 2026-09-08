@@ -201,3 +201,9 @@ real integrated target-environment demonstration
 - TDD/static evidence: `scripts/tests/run-sprint12-runtime-e2e.tests.ps1` passed 9 assertions; PowerShell parsing and the bounded-process suite passed. The generated Compose project name and volume cleanup scope remain unchanged.
 - This is runner ergonomics and isolation only; it does not prove a new Runtime deployment, PostgreSQL owner acceptance, business E2E, recovery/rollback or Gate completion. Existing preview services were not restarted or modified.
 - The runner contract test is now executed by `.github/workflows/sprint-workflow-validation.yml`; a self-registration assertion keeps local and CI coverage aligned without launching Docker during contract validation.
+
+## Incremental delivery: disposable Runtime database-name isolation
+
+- The disposable Compose profile accepts `SPRINT12_RUNTIME_DB_NAME` through the runner's `-RuntimeDatabaseName` parameter; the default remains `metaplatform_runtime`.
+- The selected database name is shared by PostgreSQL initialization, health checks, migration, Runtime API, and seed URLs. Runner input is restricted to a lowercase PostgreSQL identifier (maximum 63 characters), rejecting URL, whitespace, and shell-like characters before Docker starts.
+- This is runner isolation support for future live WorkItem/Runtime PostgreSQL evidence only. No database was started in this change; generated project and volume cleanup scope remains unchanged, and existing preview services are not modified.
