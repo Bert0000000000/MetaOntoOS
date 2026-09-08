@@ -1,0 +1,47 @@
+# M03 frontend lifecycle-collection slice
+
+Date: 2026-09-08. Commit: `bef73c5` (`feat(frontend): expose m03 lifecycle collections`).
+Status: bounded UI slice verified; this report does not claim Feature Done,
+Sprint completion, deployment acceptance, or Gate/GA completion.
+
+## Delivered boundary
+
+`M03Workspace` now exposes the eleven registered M03 lifecycle collections in
+the workbench selector:
+
+`artifacttypeschema`, `artifactenvelope`, `evidencebundle`, `reportartifact`,
+`actionplan`, `approvalrequest`, `approvalrecord`, `decisionrecord`,
+`executionreceipt`, `artifactrepresentation`, and `retentionlegalhold`.
+
+The slice adds a focused UI contract test for the complete collection list. It
+does not add a backend owner, persistence, authorization provider, or a
+business E2E path. The existing fail-closed behavior remains authoritative:
+without all three M03 subject values (tenant, human subject, employee subject),
+the API probe reports missing context and mutation/refresh controls remain
+disabled; no successful state is fabricated.
+
+## Verification evidence
+
+Executed from the repository root:
+
+```text
+npm test --prefix metaplatform-frontend
+6 test files passed; 64 tests passed; 0 failed
+npm run typecheck --prefix metaplatform-frontend
+passed
+npm run build --prefix metaplatform-frontend
+passed (Vite 6.4.3; 42 modules transformed)
+```
+
+The local Vite preview for this repository responded `HTTP 200` on
+`http://127.0.0.1:9210/m03` on 2026-09-08. This preview is a review surface only;
+it is not target-environment or production evidence. Port `9200` is an older
+workspace and is not evidence for this repository.
+
+## Remaining boundary
+
+The eleven collection options do not prove that their REST lifecycle
+interfaces, Artifact owner, Approval/Evidence/Receipt producers, dual-subject
+authorization, storage provider, recovery/rollback, or business E2E are
+implemented. Sprint 1.3 remains `BLOCKED` / `GOAL-SPRINT-1.3 INVALIDATED` until
+those required evidence classes are current.
