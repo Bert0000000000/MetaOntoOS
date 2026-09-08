@@ -3532,6 +3532,30 @@ class ArtifactCoreRepository(PostgreSQLAuthorityStore):
                     raise RuntimeIdempotencyConflict(
                         "Approval key has different immutable content"
                     )
+                binding = _mapping(
+                    self.session.execute(
+                        sa.text(
+                            "SELECT run.human_subject_id, run.employee_subject_id "
+                            "FROM approval_records existing "
+                            "JOIN action_plans action ON action.tenant_id = existing.tenant_id "
+                            "AND action.digest = existing.action_plan_digest "
+                            "JOIN employee_runs run ON run.tenant_id = action.tenant_id "
+                            "AND run.id = action.run_id "
+                            "WHERE existing.tenant_id = :tenant_id "
+                            "AND existing.digest = :digest"
+                        ),
+                        {
+                            "tenant_id": actor.tenant_id,
+                            "digest": approval.digest,
+                        },
+                    )
+                )
+                if binding is None or str(binding["human_subject_id"]) != str(
+                    actor.human_id
+                ) or str(binding["employee_subject_id"]) != str(actor.employee_id):
+                    raise ArtifactDependencyMismatch(
+                        "Approval replay is not bound to the current dual subject"
+                    )
                 return approval
             dependency = _mapping(
                 self.session.execute(

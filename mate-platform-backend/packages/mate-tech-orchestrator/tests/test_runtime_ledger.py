@@ -1990,6 +1990,72 @@ def test_approval_rejects_same_human_with_a_different_employee_subject(
             )
 
 
+def test_approval_replay_rechecks_the_current_employee_subject(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    """Idempotent Approval replay cannot bypass the dual-subject fence."""
+
+    from mate_kernel.artifact.contracts import ActionPlan, ApprovalRecord
+    from mate_tech_orchestrator.runtime.repository import (
+        ArtifactCoreRepository,
+        ArtifactDependencyMismatch,
+    )
+
+    run = seeded_authority["run"]
+    now = seeded_authority["now"]
+    action = ActionPlan.issue(
+        tenant_id=run.tenant_id,
+        action_plan_id=uuid4(),
+        run_id=run.id,
+        action_version_digest=run.employee_version_digest,
+        parameters={"operation": "dual-subject-replay"},
+        evidence_digest=run.ontology_digest,
+        data_snapshot_digest=run.configuration_digest,
+        expires_at=now + timedelta(minutes=30),
+        created_at=now,
+    )
+    approval = ApprovalRecord.issue(
+        tenant_id=run.tenant_id,
+        approval_id=uuid4(),
+        action_plan_digest=action.digest,
+        parameter_digest=action.parameter_digest,
+        evidence_digest=action.evidence_digest,
+        data_snapshot_digest=action.data_snapshot_digest,
+        policy_version_digest=run.model_policy_digest,
+        approved_by=run.human_id,
+        allowed_uses=1,
+        expires_at=now + timedelta(minutes=20),
+        created_at=now,
+    )
+    key = f"dual-subject-replay-{uuid4().hex}"
+
+    with live_engine.begin() as connection:
+        original = verified_principal(connection)
+        repository = ArtifactCoreRepository(connection)
+        repository.put_action_plan(
+            action,
+            idempotency_key=f"dual-subject-replay-action-{uuid4().hex}",
+            principal=original,
+        )
+        repository.put_approval(approval, idempotency_key=key, principal=original)
+
+    with live_engine.begin() as connection:
+        different_employee = verified_principal(
+            connection,
+            human_id=HUMAN_A,
+            employee_id=EMPLOYEE_A_ALT,
+        )
+        with pytest.raises(
+            ArtifactDependencyMismatch,
+            match="Approval replay.*dual subject",
+        ):
+            ArtifactCoreRepository(connection).put_approval(
+                approval,
+                idempotency_key=key,
+                principal=different_employee,
+            )
+
+
 def test_success_receipt_requires_fenced_side_effect_transition_and_replays(
     live_engine: Engine, database_url: str, seeded_authority: dict[str, object]
 ) -> None:

@@ -39,6 +39,8 @@ SeaweedFS 4.45 已按 immutable index Digest
 
 TDD RED 暴露 `put_approval()` 的依赖查询只校验 human subject、未校验当前 employee subject 的越权路径；实现已将 `run.employee_subject_id = :employee_id` 纳入同一租户事务的重新授权条件。新增回归场景覆盖同一 human 搭配不同 employee 的拒绝路径。由于本机未提供专用 disposable PostgreSQL 验收连接，live 场景当前为 skipped，尚未宣称 GREEN 或 Gate 证据。
 
+同一边界的幂等重放也已补充当前 Run 的双主体重验：不同 employee 重放既有 Approval 幂等键时会拒绝，不再在依赖校验前直接返回记录。该回归同样等待专用 PostgreSQL acceptance 环境。
+
 ## Outcome
 
 交付 Artifact、审批、回执和 MVP1
