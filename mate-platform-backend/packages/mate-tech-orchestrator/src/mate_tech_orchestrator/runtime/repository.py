@@ -4008,30 +4008,9 @@ class ExecutorOutcomeRepository:
     def __init__(self, session: Any) -> None:
         self.session = session
 
-    def record(self, *, outcome: object) -> SideEffectReservationRecord:
-        verified = require_validated_executor_outcome(outcome)
-        self.session.exec_driver_sql("SET LOCAL ROLE metaplatform_runtime_executor")
-        row = self.session.execute(
-            sa.text(
-                "SELECT public.runtime_record_executor_outcome("
-                ":reservation_id, :reservation_digest, :tenant_id, :run_id, :lease_id, "
-                ":host_id, :epoch, :status, :effect_reference, :occurred_at, "
-                ":outcome_digest)"
-            ),
-            {
-                "reservation_id": verified.reservation_id,
-                "reservation_digest": verified.reservation_digest,
-                "tenant_id": verified.tenant_id,
-                "run_id": verified.run_id,
-                "lease_id": verified.lease_id,
-                "host_id": verified.host_session_id,
-                "epoch": verified.lease_epoch,
-                "status": verified.status,
-                "effect_reference": verified.effect_reference,
-                "occurred_at": verified.occurred_at,
-                "outcome_digest": verified.outcome_digest,
-            },
-        ).scalar_one()  # type: ignore[attr-defined]
+    def _clear_executor_context(self) -> None:
+        """Clear the transaction-local executor role and Runtime identity."""
+
         self.session.exec_driver_sql("RESET ROLE")
         for setting in (
             "app.correlation_id",
@@ -4042,14 +4021,54 @@ class ExecutorOutcomeRepository:
                 sa.text("SELECT set_config(:setting, '', true)"),
                 {"setting": setting},
             )
-        if not isinstance(row, Mapping):
-            raise RuntimeResourceNotFound("recorded executor outcome disappeared")
-        decoded = dict(row)
-        for key in ("reserved_at", "reservation_expires_at"):
-            value = decoded[key]
-            if isinstance(value, str):
-                decoded[key] = datetime.fromisoformat(value)
-        return _side_effect_reservation(decoded)
+
+    def record(self, *, outcome: object) -> SideEffectReservationRecord:
+        verified = require_validated_executor_outcome(outcome)
+        self.session.exec_driver_sql("SET LOCAL ROLE metaplatform_runtime_executor")
+        try:
+            row = self.session.execute(
+                sa.text(
+                    "SELECT public.runtime_record_executor_outcome("
+                    ":reservation_id, :reservation_digest, :tenant_id, :run_id, :lease_id, "
+                    ":host_id, :epoch, :status, :effect_reference, :occurred_at, "
+                    ":outcome_digest)"
+                ),
+                {
+                    "reservation_id": verified.reservation_id,
+                    "reservation_digest": verified.reservation_digest,
+                    "tenant_id": verified.tenant_id,
+                    "run_id": verified.run_id,
+                    "lease_id": verified.lease_id,
+                    "host_id": verified.host_session_id,
+                    "epoch": verified.lease_epoch,
+                    "status": verified.status,
+                    "effect_reference": verified.effect_reference,
+                    "occurred_at": verified.occurred_at,
+                    "outcome_digest": verified.outcome_digest,
+                },
+            ).scalar_one()  # type: ignore[attr-defined]
+            if not isinstance(row, Mapping):
+                raise RuntimeResourceNotFound("recorded executor outcome disappeared")
+            decoded = dict(row)
+            for key in ("reserved_at", "reservation_expires_at"):
+                value = decoded[key]
+                if isinstance(value, str):
+                    decoded[key] = datetime.fromisoformat(value)
+            result = _side_effect_reservation(decoded)
+        except BaseException as error:
+            # A failed PostgreSQL statement aborts the transaction, so cleanup
+            # may itself fail. Preserve the original database/authority error;
+            # the transaction owner must roll back the aborted transaction.
+            try:
+                self._clear_executor_context()
+            except Exception as cleanup_error:  # noqa: BLE001 -- preserve the original authority error
+                error.add_note(
+                    f"executor context cleanup deferred to transaction rollback: {cleanup_error}"
+                )
+            raise
+        else:
+            self._clear_executor_context()
+            return result
 
 
 class RuntimeMaintenanceRepository:
