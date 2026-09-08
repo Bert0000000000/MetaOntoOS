@@ -39,6 +39,8 @@ def test_runtime_services_share_one_built_image() -> None:
     # image.  Building the Dockerfile independently for each service creates
     # concurrent BuildKit exports and can stall a disposable launch on a
     # resource-constrained developer host.
-    assert source.count("image: metaplatform-ontology-sprint12-runtime:local") == 3
+    assert source.count("image: metaplatform-ontology-sprint12-runtime:local") == 4
     assert source.count("dockerfile: mate-platform-backend/services/runtime/Dockerfile") == 1
     assert source.count("    build:\n") == 1
+    assert "runtime-image:" in source
+    assert "runtime-image:\n        condition: service_completed_successfully" in source

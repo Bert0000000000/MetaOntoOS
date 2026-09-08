@@ -23,6 +23,14 @@ services:
       retries: 90
       start_period: 10s
 
+  runtime-image:
+    profiles: [sprint12-runtime]
+    image: metaplatform-ontology-sprint12-runtime:local
+    build:
+      context: .
+      dockerfile: mate-platform-backend/services/runtime/Dockerfile
+    command: ["true"]
+
   runtime-migrate:
     profiles: [sprint12-runtime]
     image: metaplatform-ontology-sprint12-runtime:local
@@ -31,14 +39,13 @@ services:
     depends_on:
       runtime-db:
         condition: service_healthy
+      runtime-image:
+        condition: service_completed_successfully
     command: ["python", "services/runtime/migrate.py"]
 
   runtime-api:
     profiles: [sprint12-runtime]
     image: metaplatform-ontology-sprint12-runtime:local
-    build:
-      context: .
-      dockerfile: mate-platform-backend/services/runtime/Dockerfile
     environment:
       METAPLATFORM_RUNTIME_DATABASE_URL: postgresql+psycopg://runtime_api:${SPRINT12_RUNTIME_DB_PASSWORD:?SPRINT12_RUNTIME_DB_PASSWORD must be injected for the disposable profile}@runtime-db:5432/metaplatform_runtime
       METAPLATFORM_CONTROL_PLANE_DATABASE_URL: postgresql+psycopg://projection_owner_api:${SPRINT12_CONTROL_PLANE_PROJECTION_PASSWORD:?SPRINT12_CONTROL_PLANE_PROJECTION_PASSWORD must be injected for the disposable profile}@runtime-db:5432/metaplatform_runtime
