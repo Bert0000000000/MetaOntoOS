@@ -6993,6 +6993,22 @@
       "owner_story": "STORY-1.2-01",
       "predecessor_story": null,
       "source_plan": "docs/superpowers/plans/2026-09-01-metaplatform-runtime-employee-host-v1.md"
+    },
+    {
+      "kind": "path",
+      "name": ".dockerignore",
+      "operation": "Create",
+      "owner_story": "STORY-1.2-01",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-metaplatform-runtime-employee-host-v1.md"
+    },
+    {
+      "kind": "path",
+      "name": "mate-platform-backend/services/runtime/Dockerfile",
+      "operation": "Create",
+      "owner_story": "STORY-1.2-01",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-metaplatform-runtime-employee-host-v1.md"
     }
   ]
 }

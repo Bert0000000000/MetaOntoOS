@@ -44,3 +44,19 @@ def test_runtime_services_share_one_built_image() -> None:
     assert source.count("    build:\n") == 1
     assert "runtime-image:" in source
     assert "runtime-image:\n        condition: service_completed_successfully" in source
+
+
+def test_runtime_image_build_has_bounded_dependency_install() -> None:
+    dockerfile = (PROJECT_ROOT / "mate-platform-backend/services/runtime/Dockerfile").read_text(
+        encoding="utf-8"
+    )
+
+    assert "--default-timeout=30" in dockerfile
+    assert "--retries=2" in dockerfile
+
+
+def test_runtime_build_context_excludes_non_runtime_artifacts() -> None:
+    dockerignore = (PROJECT_ROOT / ".dockerignore").read_text(encoding="utf-8")
+
+    for entry in (".git", ".superpowers", "metaplatform-frontend/dist", "**/__pycache__"):
+        assert entry in dockerignore

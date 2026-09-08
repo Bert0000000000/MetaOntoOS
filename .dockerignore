@@ -1,4 +1,5 @@
 .git
+.superpowers
 .worktrees
 **/.venv
 **/__pycache__
@@ -7,4 +8,5 @@
 **/.ruff_cache
 **/node_modules
 **/*.log
+metaplatform-frontend/dist
 acceptance/repository-baseline.json
