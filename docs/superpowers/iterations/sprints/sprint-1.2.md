@@ -180,3 +180,10 @@ real integrated target-environment demonstration
 - TDD evidence: RED `14 failed, 28 passed`; current backend API/route contracts `42 passed`, Runtime regression `69 passed, 42 skipped`, frontend `63 passed`; TypeScript, Ruff, OpenAPI parse and diff checks passed.
 - This is an incremental implementation slice only. Disposable PostgreSQL migration/lifecycle/recovery/rollback, audit/outbox exactly-once, formal target security and current Gate evidence remain `NOT_EXERCISED`; `REQ-M02-WORKITEM-RETIRE` and Sprint 1.2 remain formally open.
 - Isolated PostgreSQL follow-up: migration upgrade, populated-ledger refusal, signed-attestation downgrade/re-upgrade, live cancel/archive/replay/stale-Digest, active-Run and residual-Lease rejection, unmet-dependency rejection, forged ledger INSERT rejection and two-connection concurrent cancel tests passed (`64 passed` across Runtime ledger, priority/dependency and WorkItem retire live/recovery suites). The evidence snapshot records exactly three WorkItem audit/outbox pairs and closes the JSONB typing, unauthorized lease lock, residual Lease and weak ledger-trigger authority defects. Formal target security, backup/PITR, cloud/connected-private/disconnected-cell and current Gate evidence remain open.
+
+## Incremental delivery: M02 ImpactReport response fence
+
+- TDD RED reproduced the M02 frontend Runtime client accepting invalid `active_run_count` values (`-1`, `NaN`, `Infinity`, and fractional numbers) from the ImpactReport response.
+- `decodeWorkItemImpactReport` now requires a non-negative safe integer and maps invalid provider responses to `502 / INVALID_RUNTIME_RESPONSE`; no mutation or fallback count is produced.
+- Verification: M02 focused client tests `16 passed`, full frontend suite `94 passed`, TypeScript typecheck and Vite production build passed. Independent review found C/I/M `0/0/0`.
+- This is a bounded consumer decode fence only; Runtime WorkItem owner, persistence, dual-subject authorization, live PostgreSQL, recovery/rollback and current Gate evidence remain `NOT_EXERCISED`. `REQ-M02-WORKITEM-READ` and Sprint 1.2 remain formally open.
