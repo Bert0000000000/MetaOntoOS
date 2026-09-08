@@ -53,6 +53,15 @@ Production Cosign/SLSA trust-root wiring, real SeaweedFS/backup inventory and
 the remaining producer/effect/Receipt boundaries remain open; the disposable
 signer is not production or GA evidence.
 
+### Provider compatibility follow-up (2026-09-08)
+
+The exact SeaweedFS 4.45 index candidate is now pinned by the repository probe
+runner and passed all eight real loopback compatibility cases, including the
+previously failing named-generation conditional GET and deleted-generation
+conditional HEAD. This removes the provider semantic blocker only; it does not
+wire the authenticated Artifact owner, storage-job fence, seal/lifecycle,
+backup inventory or production object-storage Gate.
+
 SeaweedFS upload/read-back/ETag and recovery, seal→binding→lifecycle event/state,
 Run/Lease/host/dual-subject authorization, independent policy producer and
 Evidence/Approval issuance, CP database effect/Receipt, populated fact refusal,
