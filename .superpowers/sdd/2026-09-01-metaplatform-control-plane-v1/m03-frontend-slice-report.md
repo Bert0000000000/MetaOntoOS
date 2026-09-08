@@ -1,6 +1,6 @@
 # M03 frontend lifecycle-collection slice
 
-Date: 2026-09-08. Commit: `bef73c5` (`feat(frontend): expose m03 lifecycle collections`).
+Date: 2026-09-08. Commits: `bef73c5` (`feat(frontend): expose m03 lifecycle collections`), `3ed0600` (`test(frontend): cover m03 collection switching`).
 Status: bounded UI slice verified; this report does not claim Feature Done,
 Sprint completion, deployment acceptance, or Gate/GA completion.
 
@@ -26,7 +26,7 @@ Executed from the repository root:
 
 ```text
 npm test --prefix metaplatform-frontend
-6 test files passed; 64 tests passed; 0 failed
+6 test files passed; 65 tests passed; 0 failed
 npm run typecheck --prefix metaplatform-frontend
 passed
 npm run build --prefix metaplatform-frontend
