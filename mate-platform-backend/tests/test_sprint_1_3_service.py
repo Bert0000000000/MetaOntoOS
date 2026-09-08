@@ -7,7 +7,7 @@ import sys
 import threading
 import urllib.error
 import urllib.request
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
@@ -29,7 +29,7 @@ STATE = MODULE.STATE
 
 
 @pytest.fixture(autouse=True)
-def _reset_service_state() -> None:
+def _reset_service_state() -> Generator[None, None, None]:
     STATE._data.clear()
     STATE._create_idempotency_index.clear()
     STATE._update_idempotency_index.clear()
@@ -45,7 +45,7 @@ def _full_headers() -> dict[str, str]:
 
 
 @contextmanager
-def _run_service() -> Iterator[tuple[str, int]]:
+def _run_service() -> Generator[tuple[str, int], None, None]:
     server = create_server(host="127.0.0.1", port=0)
     host, port = server.server_address
     thread = threading.Thread(target=server.serve_forever, daemon=True)
