@@ -71,3 +71,25 @@ implementation or documentation issue in the earlier fail-closed boundary
 (`C=0/I=0/M=0` for that commit). The new verifier/projection evidence remains
 bounded disposable work; production trust-root, provider and effect/Receipt
 boundaries are still open, so the slice remains Not accepted.
+
+### Runtime context recheck (2026-09-09)
+
+The current owner entrypoints still cannot be wired safely from the available
+Runtime contract. `runtime_request_artifact_storage_job(operation, locator,
+idempotency_key)` does not carry the trusted `tenant_id`, `run_id`, `lease_id`,
+`lease_epoch`, dual subjects, authenticated-context digest or command digest
+required by `artifact_content_storage_jobs`. Likewise,
+`runtime_complete_artifact_storage_job(job_id, worker_epoch, observation)`
+accepts an observation that cannot establish identity, lease authority or a
+provider success fact. The existing `RuntimeAuthenticationAssertion` covers
+tenant/subjects/correlation/watermarks but not Run, Lease or HostSession;
+`runtime_context_authorized()` remains a GUC/enabled-human predicate, not a
+signed owner context. The existing positive stage→claim fixture uses random
+Run/Lease/subject UUIDs and therefore is not trusted-context evidence.
+
+No production code or RED fixture was added for this recheck. The minimum next
+slice is a registered Runtime-issued, transport-bound context contract that the
+owner revalidates against current Run/Lease/HostSession and both subjects,
+followed by real SeaweedFS generation/ETag read-back and CAS completion tests.
+Until that contract and its authority seed exist, request/claim/complete must
+remain fail-closed and Sprint 1.3 remains blocked.
