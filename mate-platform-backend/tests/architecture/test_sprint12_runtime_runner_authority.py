@@ -38,3 +38,16 @@ def test_runtime_runner_keeps_api_readiness_failure_inside_cleanup_scope() -> No
     cleanup_scope = source.index("finally {")
     assert wait_call > source.index("try {")
     assert cleanup_scope > wait_call
+
+
+def test_runtime_runner_builds_local_image_before_compose_start() -> None:
+    source = RUNNER.read_text(encoding="utf-8")
+
+    # Image-only Compose services must not ask a registry for the disposable
+    # local tag before the image build has completed.  The runner owns one
+    # explicit build, then starts the dependency graph without another build
+    # or pull phase.
+    assert '"build", "--file"' in source
+    assert '$runtimeImage = "metaplatform-ontology-sprint12-runtime:local"' in source
+    assert '"--tag", $runtimeImage' in source
+    assert '"up", "-d", "--no-build"' in source

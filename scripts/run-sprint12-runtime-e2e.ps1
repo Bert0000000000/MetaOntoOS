@@ -10,6 +10,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 $compose = Join-Path $PSScriptRoot "..\docker-compose.sprint-1.2-runtime.yml"
+$runtimeImage = "metaplatform-ontology-sprint12-runtime:local"
+$runtimeDockerfile = Join-Path $PSScriptRoot "..\mate-platform-backend\services\runtime\Dockerfile"
+$runtimeBuildContext = Join-Path $PSScriptRoot ".."
 $taskSuffix = [guid]::NewGuid().ToString('N')
 $project = "metaplatform-ontology-sprint12-runtime-$taskSuffix"
 $mainFailure = $null
@@ -90,8 +93,12 @@ function Wait-ComposeServiceHealthy {
 }
 
 try {
+    Invoke-CheckedCommand -Label "disposable Runtime image build" -FilePath "docker" -ArgumentList @(
+        "build", "--file", $runtimeDockerfile, "--tag", $runtimeImage, $runtimeBuildContext
+    ) -TimeoutSeconds $ComposeTimeoutSeconds | Out-Null
+
     $composeArgs = @(
-        "compose", "-p", $project, "-f", $compose, "--profile", "sprint12-runtime", "up", "-d", "--build"
+        "compose", "-p", $project, "-f", $compose, "--profile", "sprint12-runtime", "up", "-d", "--no-build", "--pull", "never"
     )
     Invoke-CheckedCommand -Label "disposable Runtime compose" -FilePath "docker" -ArgumentList $composeArgs -TimeoutSeconds $ComposeTimeoutSeconds | Out-Null
 
