@@ -47,6 +47,13 @@ CONTENT_TABLES = (
     "artifact_content_storage_jobs",
 )
 
+APPROVAL_FACT_TABLES = (
+    "policy_evaluation_evidence",
+    "approval_requests",
+    "approval_votes",
+    "approval_revocations",
+)
+
 
 def _sql(statement: str) -> None:
     op.execute(statement)
@@ -280,7 +287,7 @@ def _create_policy_tables() -> None:
           FOREIGN KEY (tenant_id, request_digest) REFERENCES public.approval_requests(tenant_id, fact_digest) ON DELETE RESTRICT;
         """
     )
-    for table in ("policy_evaluation_evidence", "approval_requests", "approval_votes", "approval_revocations"):
+    for table in APPROVAL_FACT_TABLES:
         _sql(f"ALTER TABLE public.{table} ENABLE ROW LEVEL SECURITY; ALTER TABLE public.{table} FORCE ROW LEVEL SECURITY;")
         _sql(
             f"CREATE POLICY {table}_tenant_isolation ON public.{table} USING ("
@@ -480,6 +487,18 @@ def _create_guards_and_functions() -> None:
         END $$;
         ALTER FUNCTION public.runtime_guard_artifact_content() OWNER TO metaplatform_artifact_content_owner;
         REVOKE ALL ON FUNCTION public.runtime_guard_artifact_content() FROM PUBLIC;
+
+        CREATE FUNCTION public.runtime_guard_control_approval_fact() RETURNS trigger
+        LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public SET row_security=on AS $$
+        BEGIN
+          IF TG_OP NOT IN ('UPDATE','DELETE')
+             OR TG_TABLE_NAME NOT IN ('policy_evaluation_evidence','approval_requests','approval_votes','approval_revocations') THEN
+            RAISE EXCEPTION 'approval immutable guard invoked outside its closed table/event set';
+          END IF;
+          RAISE EXCEPTION 'immutable control approval fact';
+        END $$;
+        ALTER FUNCTION public.runtime_guard_control_approval_fact() OWNER TO metaplatform_control_approval_owner;
+        REVOKE ALL ON FUNCTION public.runtime_guard_control_approval_fact() FROM PUBLIC;
 
         CREATE FUNCTION public.runtime_guard_artifact_content_projection() RETURNS trigger
         LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public SET row_security=on AS $$
@@ -1097,6 +1116,12 @@ def _create_guards_and_functions() -> None:
 
 
 def _install_triggers_and_acl() -> None:
+    for table in APPROVAL_FACT_TABLES:
+        _sql(
+            f"CREATE TRIGGER {table}_immutable BEFORE UPDATE OR DELETE "
+            f"ON public.{table} FOR EACH ROW "
+            "EXECUTE FUNCTION public.runtime_guard_control_approval_fact();"
+        )
     _sql(
         f"""
         CREATE TRIGGER artifact_reserved_content_guard BEFORE INSERT ON public.artifacts
@@ -1188,6 +1213,8 @@ def downgrade() -> None:
     _sql("DROP TRIGGER IF EXISTS artifact_content_event_immutable ON public.artifact_content_lifecycle_events;")
     _sql("DROP TRIGGER IF EXISTS policy_test_attestation_link_immutable ON public.policy_test_attestation_links;")
     _sql("DROP TRIGGER IF EXISTS maintenance_rollback_attestation_immutable ON public.maintenance_rollback_attestations;")
+    for table in APPROVAL_FACT_TABLES:
+        _sql(f"DROP TRIGGER IF EXISTS {table}_immutable ON public.{table};")
     for name, signature in (
         ("runtime_stage_policy_content", "jsonb"), ("runtime_seal_policy_content", "uuid,jsonb"),
         ("runtime_transition_artifact_content", "text,bigint,text,jsonb,text"), ("runtime_get_artifact_content_binding", "text,text"),
@@ -1195,6 +1222,7 @@ def downgrade() -> None:
         ("runtime_complete_artifact_storage_job", "uuid,bigint,jsonb"), ("runtime_issue_policy_evidence", "jsonb"),
         ("runtime_link_policy_test_attestation", "text,text"), ("runtime_lock_policy_artifact_context", "jsonb"),
         ("runtime_lock_artifact_content_context", "jsonb"), ("runtime_guard_artifact_content", ""),
+        ("runtime_guard_control_approval_fact", ""),
         ("runtime_guard_artifact_content_projection", ""),
         ("runtime_current_maintenance_acl_digest", ""),
         ("runtime_assert_maintenance_rollback_attestation", ""),
@@ -1206,7 +1234,7 @@ def downgrade() -> None:
     _sql("DROP TABLE public.policy_test_attestation_links;")
     _sql("DROP TABLE public.maintenance_rollback_attestations;")
     _sql(f"REVOKE SELECT ON TABLE public.alembic_version FROM {FENCE_OWNER};")
-    for table in ("approval_revocations", "approval_votes", "approval_requests", "policy_evaluation_evidence"):
+    for table in reversed(APPROVAL_FACT_TABLES):
         _sql(f"DROP TABLE public.{table};")
     for table in CP_RESOURCE_TABLES + ("control_plane_outbox",):
         _sql(f"ALTER TABLE public.{table} DROP COLUMN IF EXISTS decision_evidence_digest;")

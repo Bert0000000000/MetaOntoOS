@@ -30,6 +30,12 @@ TARGET = "0003b_control_approval_owner_v1"
 CP_ROLE = "metaplatform_control_plane_app"
 CONTENT_OWNER = "metaplatform_artifact_content_owner"
 APPROVAL_OWNER = "metaplatform_control_approval_owner"
+APPROVAL_FACT_TABLES = (
+    "policy_evaluation_evidence",
+    "approval_requests",
+    "approval_votes",
+    "approval_revocations",
+)
 TABLES = (
     "policy_evaluation_evidence", "approval_requests", "approval_votes",
     "approval_revocations", "policy_test_attestation_links",
@@ -57,6 +63,7 @@ HELPERS = {
     "runtime_complete_artifact_storage_job(uuid,bigint,jsonb)": CONTENT_OWNER,
     "runtime_guard_artifact_content()": CONTENT_OWNER,
     "runtime_guard_artifact_content_projection()": CONTENT_OWNER,
+    "runtime_guard_control_approval_fact()": APPROVAL_OWNER,
     "runtime_issue_policy_evidence(jsonb)": APPROVAL_OWNER,
     "runtime_link_policy_test_attestation(text,text)": APPROVAL_OWNER,
     "runtime_lock_policy_artifact_context(jsonb)": "metaplatform_control_fence_owner",
@@ -304,6 +311,144 @@ def _seed_reader_binding(database: Engine) -> tuple[str, str, str]:
             """), {"tenant": tenant, "digest": digest, "event_digest": event_digest, "retention": now + timedelta(minutes=5)})
             con.exec_driver_sql("SET LOCAL session_replication_role = origin")
     return str(tenant_a), "a" * 64, "c" * 64
+
+
+def _seed_policy_evaluation_evidence(database: Engine) -> tuple[str, uuid.UUID]:
+    tenant_value, _, _ = _seed_reader_binding(database)
+    tenant = uuid.UUID(tenant_value)
+    evidence_id = uuid.uuid5(tenant, "immutable-policy-evidence")
+    human = uuid.uuid5(tenant, "reader-a-human")
+    employee = uuid.uuid5(tenant, "reader-a-employee")
+    now = datetime.now(UTC)
+    with database.begin() as con:
+        con.execute(
+            sa.text(
+                """
+                INSERT INTO public.policy_evaluation_evidence
+                  (tenant_id, id, natural_key, idempotency_operation, idempotency_key,
+                   fact_digest, created_by, updated_by, evidence_id, producer_id,
+                   producer_implementation_digest, consumer_login, correlation_id,
+                   evaluated_at, expires_at, purpose, authenticated_human_id,
+                   authenticated_employee_id, actor_run_id, actor_lease_id,
+                   actor_lease_epoch, actor_host_session_id, authentication_expires_at,
+                   command_digest, source_digest, policy_watermark,
+                   relationship_watermark, revocation_watermark, allow, deny, risk,
+                   risk_basis_digest, reviewer_rule, payload)
+                VALUES
+                  (:tenant, :evidence_id, 'immutable-policy-evidence', 'TEST',
+                   'immutable-policy-evidence', :fact_digest, :human, :human,
+                   :evidence_id, 'disposable-policy-producer', :producer_digest,
+                   'disposable-approval-owner', :correlation_id, :evaluated_at,
+                   :expires_at, 'OPERATION', :human, :employee, :run_id, :lease_id,
+                   1, :host_session_id, :expires_at, :command_digest, :source_digest,
+                   'p', 'r', 'v', true, false, 'R1', :risk_basis_digest,
+                   CAST(:reviewer_rule AS jsonb), '{}'::jsonb)
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {
+                "tenant": tenant,
+                "evidence_id": evidence_id,
+                "fact_digest": "e" * 64,
+                "human": human,
+                "employee": employee,
+                "producer_digest": "b" * 64,
+                "correlation_id": uuid.uuid5(tenant, "immutable-evidence-correlation"),
+                "evaluated_at": now,
+                "expires_at": now + timedelta(minutes=5),
+                "run_id": uuid.uuid5(tenant, "run"),
+                "lease_id": uuid.uuid5(tenant, "lease"),
+                "host_session_id": uuid.uuid5(tenant, "host"),
+                "command_digest": "c" * 64,
+                "source_digest": "d" * 64,
+                "risk_basis_digest": "f" * 64,
+                "reviewer_rule": json.dumps(
+                    {
+                        "mode": "NONE",
+                        "required_approvals": 0,
+                        "eligible_reviewer_ids": [],
+                        "excluded_subject_ids": [],
+                        "sod_rule_refs": [],
+                        "target_subject_ids": [],
+                        "creator_subject_ids": [],
+                    }
+                ),
+            },
+        )
+    return tenant_value, evidence_id
+
+
+@pytest.mark.parametrize("table", APPROVAL_FACT_TABLES)
+def test_approval_fact_tables_have_approval_owned_immutable_guard(
+    database: Engine, table: str,
+) -> None:
+    """Break caught: an approval-owner fact table accepts UPDATE or DELETE."""
+    with database.connect() as con:
+        oid = _table(con, table)
+        rows = con.execute(
+            sa.text(
+                "SELECT p.proname, owner.rolname, p.prosecdef, p.proconfig, "
+                "t.tgenabled, t.tgtype "
+                "FROM pg_trigger t "
+                "JOIN pg_proc p ON p.oid=t.tgfoid "
+                "JOIN pg_roles owner ON owner.oid=p.proowner "
+                "WHERE t.tgrelid=:oid AND NOT t.tgisinternal "
+                "AND p.proname='runtime_guard_control_approval_fact'"
+            ),
+            {"oid": oid},
+        ).all()
+        assert len(rows) == 1, f"APPROVAL_IMMUTABLE_GUARD_MISSING: {table}"
+        row = rows[0]
+        assert row.proname == "runtime_guard_control_approval_fact"
+        assert row.rolname == APPROVAL_OWNER and row.prosecdef
+        settings = {value.replace(" ", "") for value in (row.proconfig or [])}
+        assert {"search_path=pg_catalog,public", "row_security=on"} <= settings
+        assert row.tgenabled != "D"
+        assert row.tgtype & 1 and row.tgtype & 2
+        assert row.tgtype & 8 and row.tgtype & 16
+
+
+def test_policy_evaluation_evidence_rejects_update_and_delete(
+    database: Engine,
+) -> None:
+    """Break caught: immutable evidence can be rewritten or erased by maintenance SQL."""
+    tenant, evidence_id = _seed_policy_evaluation_evidence(database)
+    statements = (
+        (
+            "UPDATE public.policy_evaluation_evidence "
+            "SET payload=CAST(:changed_payload AS jsonb) "
+            "WHERE tenant_id=:tenant AND id=:evidence_id"
+        ),
+        (
+            "DELETE FROM public.policy_evaluation_evidence "
+            "WHERE tenant_id=:tenant AND id=:evidence_id"
+        ),
+    )
+    for statement in statements:
+        with database.connect() as con:
+            transaction = con.begin()
+            try:
+                with pytest.raises(sa.exc.DBAPIError, match="immutable control approval fact"):
+                    con.execute(
+                        sa.text(statement),
+                        {
+                            "tenant": tenant,
+                            "evidence_id": evidence_id,
+                            "changed_payload": '{"changed":true}',
+                        },
+                    )
+            finally:
+                transaction.rollback()
+    with database.connect() as con:
+        row = con.execute(
+            sa.text(
+                "SELECT fact_digest, payload FROM public.policy_evaluation_evidence "
+                "WHERE tenant_id=:tenant AND id=:evidence_id"
+            ),
+            {"tenant": tenant, "evidence_id": evidence_id},
+        ).one()
+        assert row.fact_digest == "e" * 64
+        assert row.payload == {}
 
 
 def test_policy_reader_returns_only_current_readable_lifecycle_and_hides_other_tenants(database: Engine) -> None:
