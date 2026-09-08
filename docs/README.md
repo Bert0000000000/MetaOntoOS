@@ -102,11 +102,14 @@ owner behavior remain blocked, so the package stays Proposed/BLOCKED.
 
 ## Business validation plans
 
-- The current order Runtime readiness suite reports 8 passed / 1 failed, zero
-  skips. Positive prepare/replay stops at the legacy Control Plane fixture's
-  denied relationship-tuple INSERT under 0003b. Its downstream assertions remain
-  unverified. The shared governed producer is required; details and the retained
-  RED test are linked from MVP1 Task 3.
+- The current order Runtime readiness suite records 10 passed / 0 failed / 0
+  skips against the disposable PostgreSQL current migration head. The bounded
+  runner now provisions the projection owner and exercises paired 0018/0017
+  quiescence-attested rollback/replay. `OrderRuntimeAdapter.prepare()` reuses an
+  active Lease on identical replay rather than advancing the Run epoch. This is
+  local bounded evidence only; provider authorization, approval/evidence/receipt
+  owner integration, real source-system E2E, dual-topology recovery and Gate
+  acceptance remain open.
 
 - MVP1 Task 5B now has the PostgreSQL source projection adapter (`fe84f79`).
   The receipt/approval binding and host/package trust corrections are recorded at

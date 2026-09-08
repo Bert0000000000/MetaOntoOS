@@ -75,7 +75,8 @@ def test_mvp_postgres_runner_passes_its_isolated_url_to_alembic() -> None:
     source = MVP_POSTGRES_RUNNER.read_text(encoding="utf-8")
 
     assert "$taskAlembicIni" in source
-    assert "-c $taskAlembicIni upgrade 0004_order_insight_action_v1" in source
+    assert "$migrationTarget = 'head'" in source
+    assert "-c $taskAlembicIni upgrade $migrationTarget" in source
     assert "if ($LASTEXITCODE -eq 0)" in source
 
 

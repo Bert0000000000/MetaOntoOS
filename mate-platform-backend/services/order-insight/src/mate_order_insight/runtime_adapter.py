@@ -21,6 +21,7 @@ from mate_kernel.runtime.contracts import (
     LeaseToken,
 )
 from mate_tech_orchestrator.repositories.sql_store import VerifiedRuntimePrincipal
+from mate_tech_orchestrator.runtime.repository import RuntimeResourceNotFound
 from mate_tech_orchestrator.runtime.service import RuntimeService
 
 
@@ -194,12 +195,20 @@ class OrderRuntimeAdapter:
                 principal=context.principal,
             ),
         )
-        lease = self._runtime.acquire_lease(
-            run.id,
-            host_session.id,
-            run.lease_epoch,
-            context.lease_ttl,
-        )
+        try:
+            lease = self._runtime.get_lease(run.id)
+        except RuntimeResourceNotFound:
+            lease = self._runtime.acquire_lease(
+                run.id,
+                host_session.id,
+                run.lease_epoch,
+                context.lease_ttl,
+            )
+        else:
+            if lease.host_session_id != host_session.id:
+                raise RuntimeError(
+                    "Runtime replay lease belongs to a different HostSession"
+                )
         self._assert_runtime_graph(context, session, work_item, run, host_session, lease)
         self._runtime.assert_current_lease(lease)
         return replace(

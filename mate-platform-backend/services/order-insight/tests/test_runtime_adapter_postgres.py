@@ -43,6 +43,7 @@ from mate_tech_orchestrator.repositories.sql_store import (
     ValidatedRuntimeAuthenticationContext,
     VerifiedRuntimePrincipal,
 )
+from mate_tech_orchestrator.runtime.repository import RuntimeResourceNotFound
 from mate_tech_orchestrator.runtime.service import RuntimeService
 
 TENANT = UUID("00000000-0000-0000-0000-000000000101")
@@ -113,6 +114,7 @@ class _RuntimeService(RuntimeService):
     fail_lease_assertion: bool = False
     calls: list[str] = field(default_factory=list)
     received: dict[str, dict[str, object]] = field(default_factory=dict)
+    current_lease: LeaseToken | None = None
 
     def _record(self, name: str, values: dict[str, object]) -> None:
         self.calls.append(name)
@@ -195,7 +197,7 @@ class _RuntimeService(RuntimeService):
             "expected_epoch": expected_epoch,
             "ttl": ttl,
         }
-        return LeaseToken(
+        self.current_lease = LeaseToken(
             lease_id=LEASE,
             run_id=RUN,
             host_session_id=HOST_SESSION,
@@ -203,6 +205,13 @@ class _RuntimeService(RuntimeService):
             issued_at=NOW,
             expires_at=NOW + timedelta(minutes=15),
         )
+        return self.current_lease
+
+    def get_lease(self, run_id: UUID, principal: object | None = None) -> LeaseToken:
+        self.calls.append("get_lease")
+        if self.current_lease is None:
+            raise RuntimeResourceNotFound("execution lease is not visible")
+        return self.current_lease
 
     def assert_current_lease(self, token: LeaseToken) -> None:
         self.calls.append("assert_current_lease")
@@ -261,6 +270,7 @@ def test_prepare_creates_runtime_facts_and_validates_the_new_lease() -> None:
         "create_work_item",
         "create_run",
         "open_host_session",
+        "get_lease",
         "acquire_lease",
         "assert_current_lease",
     ]
@@ -282,6 +292,19 @@ def test_prepare_rejects_blank_order_reference_before_runtime_calls() -> None:
         OrderRuntimeAdapter(runtime).prepare(_context(order_ref="  "))
 
     assert runtime.calls == []
+
+
+def test_prepare_replay_reuses_the_current_lease_without_advancing_epoch() -> None:
+    runtime = _RuntimeService()
+    adapter = OrderRuntimeAdapter(runtime)
+    context = _context()
+
+    first = adapter.prepare(context)
+    replay = adapter.prepare(context)
+
+    assert replay == first
+    assert runtime.calls.count("acquire_lease") == 1
+    assert runtime.calls.count("get_lease") == 2
 
 
 def test_adapter_rejects_a_service_without_the_runtime_prepare_api() -> None:

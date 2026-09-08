@@ -6,8 +6,8 @@
 
 - PRD：已完成（`docs/superpowers/workflows/sprint-1.3/prd.md`）
 - 技术设计：已完成（`docs/superpowers/workflows/sprint-1.3/technical-design.md`）
-- 实现：阻断（当前仅完成 0004 的 inactive schema-only 增量；订单契约、Runtime/Approval owner、0005–0014 迁移及真实 E2E 尚未完成）
-- 测试：阻断（0004 隔离 PostgreSQL schema suite 已通过，但不构成 Sprint/MVP1 验收）
+- 实现：阻断（已完成 0004 inactive schema、当前 head 迁移回放、订单 Runtime prepare/replay 的 Lease 幂等修复；M03 Artifact/Approval owner、Receipt、provider 和真实业务 E2E 尚未完成）
+- 测试：阻断（disposable PostgreSQL schema 13 passed、order 14 passed、runtime 10 passed；这些是 bounded increment，不构成 Sprint/MVP1 验收）
 - 本地部署：阻断（完整 Sprint 依赖链尚未可部署）
 - 验证：阻断（`GOAL-SPRINT-1.3` 为 INVALIDATED，当前没有 deliverable 证据）
 
@@ -120,7 +120,7 @@ real integrated target-environment demonstration
 ## Workflow current state
 
 - DRI/approval handoff: cross-functional-delivery-lead owns the sprint; approver roles remain product, architecture, security, data, operations, and release.
-- 当前阻塞证据：`acceptance/release/v1/evidence/governance/2026-09-07-delivery-goal-migration-source-gap.json`
-- 迁移链源文件与注册表当前仍未闭合（源码停留在 `0004_order_insight_action_v1`，缺口延续至 `0005~0014`），因此 GOAL-SPRINT-1.3 与后续 PI-2+ 的历史交付结论不能直接复用。
+- 当前治理校正证据：`acceptance/release/v1/evidence/governance/2026-09-07-delivery-goal-migration-source-corrected.json`；原 source-gap 记录已被 supersede。
+- 迁移链源码当前已登记到 `0018_runtime_work_item_lifecycle_v1` 并保持单 head；但 `0005~0014` 的占位源码只证明链源存在，不证明 PI-2+ 功能、回退、目标环境或生产就绪，因此 GOAL-SPRINT-1.3 仍为 INVALIDATED，历史交付结论不能直接复用。
 - 目标环境演示、外部签字、恢复/回退演练、Gate 通过与 GA/生产部署目前仍不可用；当前状态仅可用于交付前置准备。
-- 下一步执行优先级：补齐 `0005~0014` migration 源、补齐对应运行时验收 evidence，并恢复 GOAL-SPRINT-1.3 的真实演示与回退链条。
+- 下一步执行优先级：继续完成 M03 Artifact/Approval/Evidence/Receipt owner 与 provider 约束，补齐真实业务 E2E、双拓扑 recovery/rollback evidence，再按治理流程重建 GOAL-SPRINT-1.3 的可验收证据链。

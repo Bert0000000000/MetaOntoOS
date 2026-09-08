@@ -20,6 +20,12 @@
 - 生产路径不得调用 `create_all()`；schema 只由 Alembic 管理。
 - Supabase Auth 是人类身份权威，Keycloak 只签发受约束 Runtime Token；MVP 不建立备用身份路径。
 
+## Current bounded workflow increment
+
+- The disposable MVP PostgreSQL runner now replays the current Alembic `head`, provisions the projection-owner role, and seeds only ephemeral paired quiescence attestations needed to exercise the guarded 0018/0017 rollback path. Its schema/order/runtime suites currently record 13/14/10 passed with zero skips; task-local containers, volumes, and networks are removed after each run.
+- `OrderRuntimeAdapter.prepare()` now reads the current Runtime Lease before acquiring one, so an identical preparation replay reuses the active Lease/epoch instead of advancing the Run epoch. Focused adapter coverage is 8 passed, including a replay regression.
+- This increment closes runner authority and prepare replay behavior only. Provider authorization, approval/evidence/receipt owner integration, real source-system E2E, recovery/rollback target evidence, and PI/Gate acceptance remain open; no Feature Done or deployment claim is made.
+
 ---
 
 ## File Structure
