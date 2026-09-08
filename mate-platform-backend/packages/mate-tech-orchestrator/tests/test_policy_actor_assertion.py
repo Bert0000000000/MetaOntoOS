@@ -14,7 +14,9 @@ from mate_tech_orchestrator.repositories.sql_store import PolicyActorAssertion1
 from mate_tech_orchestrator.runtime.artifact_reader import PolicyReadPurpose
 from pydantic import ValidationError
 
-NOW = datetime.now(UTC).replace(microsecond=0) + timedelta(minutes=1)
+# Keep the fixture valid even when the full suite spends several minutes
+# collecting unrelated integration tests before reaching this pure contract.
+NOW = datetime.now(UTC).replace(microsecond=0) + timedelta(days=1)
 TENANT = UUID("10000000-0000-0000-0000-000000000001")
 HUMAN = UUID("10000000-0000-0000-0000-000000000002")
 EMPLOYEE = UUID("10000000-0000-0000-0000-000000000003")

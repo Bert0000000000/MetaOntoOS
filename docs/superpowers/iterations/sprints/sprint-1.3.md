@@ -45,6 +45,10 @@ TDD RED 暴露 `put_approval()` 的依赖查询只校验 human subject、未校�
 
 新增窄边界回归测试，验证 Executor outcome 写入失败时会清理 transaction-local role 与 Runtime identity GUC；该测试锁定现有失败关闭实现，不代表真实 executor 数据库角色、Receipt 持久化或目标环境验收已完成。
 
+### Contract-test clock stability（2026-09-08）
+
+修正 `test_policy_actor_assertion` 的固定测试窗口，使纯契约测试在完整套件延迟后仍保持有效期；该修正只消除测试时间漂移，不改变 Runtime assertion 的生产过期校验。
+
 ## Outcome
 
 交付 Artifact、审批、回执和 MVP1
