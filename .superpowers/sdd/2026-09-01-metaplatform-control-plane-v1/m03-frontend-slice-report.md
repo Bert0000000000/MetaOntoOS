@@ -1,6 +1,6 @@
 # M03 frontend lifecycle-collection slice
 
-Date: 2026-09-08. Commits: `bef73c5` (`feat(frontend): expose m03 lifecycle collections`), `3ed0600` (`test(frontend): cover m03 collection switching`), `1160aea` (`fix(frontend): preserve m03 refresh failures`).
+Date: 2026-09-08. Commits: `bef73c5` (`feat(frontend): expose m03 lifecycle collections`), `3ed0600` (`test(frontend): cover m03 collection switching`), `1160aea` (`fix(frontend): preserve m03 refresh failures`), `633fcd9` (`fix(frontend): fence stale m03 collection responses`).
 Status: bounded UI slice verified; this report does not claim Feature Done,
 Sprint completion, deployment acceptance, or Gate/GA completion.
 
@@ -14,7 +14,8 @@ the workbench selector:
 `executionreceipt`, `artifactrepresentation`, and `retentionlegalhold`.
 
 The slice adds focused UI contract tests for the complete collection list,
-collection switching, and post-write refresh failure preservation. It
+collection switching, post-write refresh failure preservation, and stale
+collection-response fencing. It
 does not add a backend owner, persistence, authorization provider, or a
 business E2E path. The existing fail-closed behavior remains authoritative:
 without all three M03 subject values (tenant, human subject, employee subject),
@@ -27,7 +28,7 @@ Executed from the repository root:
 
 ```text
 npm test --prefix metaplatform-frontend
-6 test files passed; 66 tests passed; 0 failed
+6 test files passed; 67 tests passed; 0 failed
 npm run typecheck --prefix metaplatform-frontend
 passed
 npm run build --prefix metaplatform-frontend
