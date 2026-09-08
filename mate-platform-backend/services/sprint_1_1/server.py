@@ -856,7 +856,7 @@ class Sprint11Handler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length)
         try:
             payload = json.loads(raw.decode("utf-8"))
-        except json.JSONDecodeError as exc:
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ValueError("INVALID_JSON") from exc
         if not isinstance(payload, dict):
             raise ValueError("INVALID_PAYLOAD")  # noqa: TRY004 -- HTTP dispatch maps ValueError to 400

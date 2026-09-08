@@ -7,13 +7,11 @@ import sys
 import threading
 import urllib.error
 import urllib.request
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
-from typing import ContextManager
 
 import pytest
-
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 MODULE_PATH = PROJECT_ROOT / "mate-platform-backend" / "services" / "sprint_1_1" / "server.py"
@@ -46,7 +44,7 @@ def _full_headers() -> dict[str, str]:
 
 
 @contextmanager
-def _run_service() -> ContextManager[tuple[str, int]]:
+def _run_service() -> AbstractContextManager[tuple[str, int]]:
     server = create_server(host="127.0.0.1", port=0)
     host, port = server.server_address
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -252,4 +250,22 @@ def test_m03_create_is_idempotent_with_header() -> None:
 
         list_payload = _request_json(collection_url, headers=_full_headers())
         assert list_payload["count"] == 1
+
+
+def test_m03_create_rejects_invalid_utf8_with_structured_error() -> None:
+    """Malformed UTF-8 is a client error, not a dropped HTTP connection."""
+    with _run_service() as (host, port):
+        request = urllib.request.Request(
+            f"http://{host}:{port}{API_ROOT}/artifactenvelope",
+            headers={**_full_headers(), "Content-Type": "application/json"},
+            method="POST",
+            data=b"\xff",
+        )
+
+        with pytest.raises(urllib.error.HTTPError) as caught:
+            urllib.request.urlopen(request)
+
+        assert caught.value.code == 400
+        payload = json.loads(caught.value.read().decode("utf-8"))
+        assert payload["error_code"] == "INVALID_JSON"
 
