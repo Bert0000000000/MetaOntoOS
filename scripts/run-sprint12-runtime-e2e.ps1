@@ -20,6 +20,36 @@ foreach ($name in @(
     }
 }
 
+function Wait-ComposeServiceHealthy {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Service,
+        [int]$TimeoutSeconds = 180
+    )
+
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    do {
+        $containerId = docker compose -p $project -f $compose --profile sprint12-runtime ps -q $Service 2>$null |
+            Select-Object -First 1
+        if ($LASTEXITCODE -ne 0) { throw "unable to inspect disposable Runtime service $Service" }
+
+        $containerId = ([string]$containerId).Trim()
+        if ($containerId) {
+            $status = docker inspect --format '{{.State.Health.Status}}' $containerId 2>$null
+            if ($LASTEXITCODE -ne 0) { throw "unable to inspect disposable Runtime health for $Service" }
+
+            $status = ([string]$status).Trim()
+            if ($status -eq 'healthy') { return }
+            if ($status -eq 'unhealthy') { throw "disposable Runtime service $Service became unhealthy" }
+        }
+
+        Start-Sleep -Seconds 2
+    } while ((Get-Date) -lt $deadline)
+
+    throw "disposable Runtime service $Service did not become healthy within $TimeoutSeconds seconds"
+}
+
 try {
     docker compose -p $project -f $compose --profile sprint12-runtime up -d --build
     if ($LASTEXITCODE -ne 0) { throw "disposable Runtime compose failed to start" }
@@ -31,6 +61,7 @@ try {
     if (-not $seed.host_session_id) { throw "runtime-seed record has no host_session_id" }
     $env:SPRINT12_RUNTIME_HOST_SESSION_ID = [string]$seed.host_session_id
     $env:SPRINT12_RUNTIME_BASE_URL = "http://127.0.0.1:18082"
+    Wait-ComposeServiceHealthy -Service 'runtime-api'
     $python = Join-Path $PSScriptRoot "..\mate-platform-backend\.venv\Scripts\python.exe"
     & $python (Join-Path $PSScriptRoot "..\mate-platform-backend\services\runtime\e2e_http.py")
     if ($LASTEXITCODE -ne 0) { throw "Runtime HTTP E2E failed" }
