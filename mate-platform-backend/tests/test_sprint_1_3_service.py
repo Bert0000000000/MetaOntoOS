@@ -245,6 +245,21 @@ def test_m03_rejects_conflicting_tenant_payload_aliases() -> None:
         assert payload["error_code"] == "TENANT_SCOPE_MISMATCH"
 
 
+@pytest.mark.parametrize("status", ("active", "completed", "retired"))
+def test_m03_create_rejects_non_initial_status(status: str) -> None:
+    with _run_service() as (host, port):
+        collection_url = f"http://{host}:{port}{API_ROOT}/approvalrecord"
+        status_code, payload = _read_http_error(
+            collection_url,
+            method="POST",
+            headers=_full_headers(),
+            payload={"tenant": "tenant-1", "status": status, "title": "invalid-initial-status"},
+        )
+        assert status_code == 400
+        assert payload["error_code"] == "SERVER_CONTROLLED_FIELD"
+        assert _request_json(collection_url, headers=_full_headers())["count"] == 0
+
+
 def test_m03_create_is_idempotent_with_header() -> None:
     with _run_service() as (host, port):
         headers = {**_full_headers(), "Idempotency-Key": "sprint-1-3-approvalrecord-idempotent"}

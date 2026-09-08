@@ -93,6 +93,12 @@ TDD RED 复现 M03 写入同时携带冲突的 `tenant` 与 `tenant_id` 时，�
 
 该切片仅修复已登记 `IF-REST-M03-LIFECYCLE` 的 in-memory tenant binding 边界，不实现 Proposed/BLOCKED Artifact content owner、真实持久化、业务 E2E、恢复/回退、Docker Runtime 或 Sprint Gate。
 
+### M03 create initial-status fence（2026-09-08）
+
+TDD RED 复现 M03 CREATE 携带 `status=active/completed/retired` 时服务静默丢弃客户端状态并创建 `created` 记录。M03 CREATE 现在仅接受缺省或显式 `created`，其他初始状态统一返回 `400 / SERVER_CONTROLLED_FIELD`，且不新增记录；M01/M02 既有语义未改变。真实 HTTP 回归新增 3 个参数化案例；M03/M02 服务回归分别为 `41/177 passed`。
+
+该切片仅修复已登记 `IF-REST-M03-LIFECYCLE` 的 in-memory 初始状态输入边界，不实现 Proposed/BLOCKED Artifact content owner、真实持久化、业务 E2E、恢复/回退、Docker Runtime 或 Sprint Gate。
+
 ## Outcome
 
 交付 Artifact、审批、回执和 MVP1

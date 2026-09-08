@@ -561,6 +561,8 @@ class _InMemoryStore:
                 invalid_status = payload.get("status") not in {None, "created"}
                 if protected or invalid_status:
                     raise ValueError("SERVER_CONTROLLED_FIELD")
+            if module_root == "/api/v1/m03" and payload.get("status") not in {None, "created"}:
+                raise ValueError("SERVER_CONTROLLED_FIELD")
             payload = _filter_client_payload(payload)
             payload.pop("status", None)
             if collection == "runcheckpoint" and CHECKPOINT_SENSITIVE_FIELDS.intersection(payload):
