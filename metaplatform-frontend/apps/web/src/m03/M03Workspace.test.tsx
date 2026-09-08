@@ -394,4 +394,70 @@ describe("M03Workspace lifecycle collections", () => {
     ).toBeTruthy();
     expect(screen.queryByText("已提交一条 Artifact Schema 入库。")).toBeNull();
   });
+
+  it("does not let a stale create failure overwrite a newer root probe state", async () => {
+    windowContext.__M03_SUBJECT_CONTEXT__ = {
+      tenantId: "tenant-1",
+      humanSubject: "human-1",
+      employeeSubject: "employee-1",
+    };
+    let rootProbeCount = 0;
+    let resolveCreate: ((response: Response) => void) | undefined;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const path = String(input);
+      if (path === "/api/v1/m03") {
+        rootProbeCount += 1;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            module: rootProbeCount === 1 ? "m03-old" : "m03-new",
+            scope: rootProbeCount === 1 ? "governance-old" : "governance-new",
+          }),
+        } as Response;
+      }
+      if (init?.method === "POST") {
+        return await new Promise<Response>((resolve) => {
+          resolveCreate = resolve;
+        });
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ count: 0 }),
+      } as Response;
+    });
+
+    render(
+      <M03Workspace
+        apiPath="/api/v1/m03"
+        workspaceName="M03 Artifact 与审批"
+        onWorkspaceStateChange={vi.fn()}
+      />,
+    );
+
+    await screen.findByText("已联调: m03-old (governance-old)");
+    fireEvent.click(screen.getByRole("button", { name: "创建 artifacttypeschema" }));
+    await waitFor(() => expect(resolveCreate).toEqual(expect.any(Function)));
+
+    fireEvent.click(screen.getByRole("button", { name: "刷新联通与集合" }));
+    expect(await screen.findByText("已联调: m03-new (governance-new)")).toBeTruthy();
+
+    await act(async () => {
+      resolveCreate?.({
+        ok: false,
+        status: 401,
+        json: async () => ({ error_code: "UNAUTHORIZED" }),
+      } as Response);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText("已联调: m03-new (governance-new)")).toBeTruthy();
+    expect(
+      screen.queryByRole("status", {
+        name: "API 探针：未授权（401）：请检查 human 与 employee 身份上下文。",
+      }),
+    ).toBeNull();
+  });
 });

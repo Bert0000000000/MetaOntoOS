@@ -134,6 +134,12 @@ export function M03Workspace({
   const collectionSyncSequence = useRef(0);
   const subjects = useMemo(() => resolveM03Subjects(), []);
   const requestHeaders = useMemo(() => (subjects ? createM03Headers(subjects) : null), [subjects]);
+  const isCurrentMutation = useCallback(
+    (generation: number, collectionAtRequest: string) =>
+      generation === rootSyncSequence.current &&
+      collectionAtRequest === activeCollectionRef.current,
+    [],
+  );
 
   const updateWorkspaceState = useCallback(
     (nextState: RenderingState, statusText: string) => {
@@ -239,122 +245,146 @@ export function M03Workspace({
       updateWorkspaceState("ERROR", "未配置 M03 联调身份上下文，请设置 VITE_M03_* 环境变量。");
       return;
     }
+    const generation = rootSyncSequence.current;
+    const collectionAtRequest = activeCollection;
     try {
-      const generation = rootSyncSequence.current;
-      const response = await fetch(`${apiPath}/${activeCollection}`, {
+      const response = await fetch(`${apiPath}/${collectionAtRequest}`, {
         method: "POST",
         headers: createMutationHeaders(requestHeaders, true),
         body: JSON.stringify({
           tenant: subjects.tenantId,
           status: "created",
-          name: `${activeCollection}-template`,
+          name: `${collectionAtRequest}-template`,
         }),
       });
+      if (!isCurrentMutation(generation, collectionAtRequest)) {
+        return;
+      }
       if (!response.ok) {
         const error = renderError(response.status);
         updateWorkspaceState(error.state, error.message);
         return;
       }
       const payload = (await response.json()) as { id?: string };
-      if (
-        generation !== rootSyncSequence.current ||
-        activeCollection !== activeCollectionRef.current
-      ) {
+      if (!isCurrentMutation(generation, collectionAtRequest)) {
         return;
       }
       setCreatedObjectId(payload.id ?? null);
       const collectionSynced = await syncCollection(generation);
-      if (
-        generation !== rootSyncSequence.current ||
-        activeCollection !== activeCollectionRef.current
-      ) {
+      if (!isCurrentMutation(generation, collectionAtRequest)) {
         return;
       }
       setDisplay((previous) => ({ ...previous, createdCount: previous.createdCount + 1 }));
       if (!collectionSynced) {
         return;
       }
-      updateWorkspaceState("EMPTY", `已提交一条 ${collectionLabel(activeCollection)} 入库。`);
+      updateWorkspaceState("EMPTY", `已提交一条 ${collectionLabel(collectionAtRequest)} 入库。`);
     } catch {
-      updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
+      if (isCurrentMutation(generation, collectionAtRequest)) {
+        updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
+      }
     }
-  }, [activeCollection, apiPath, requestHeaders, subjects, syncCollection, updateWorkspaceState]);
+  }, [
+    activeCollection,
+    apiPath,
+    isCurrentMutation,
+    requestHeaders,
+    subjects,
+    syncCollection,
+    updateWorkspaceState,
+  ]);
 
   const markActive = useCallback(async () => {
     if (!requestHeaders || !createdObjectId) {
       updateWorkspaceState("DEGRADED", "尚未有可更新对象，请先创建再变更。");
       return;
     }
+    const generation = rootSyncSequence.current;
+    const collectionAtRequest = activeCollection;
     try {
-      const generation = rootSyncSequence.current;
-      const response = await fetch(`${apiPath}/${activeCollection}/${createdObjectId}`, {
+      const response = await fetch(`${apiPath}/${collectionAtRequest}/${createdObjectId}`, {
         method: "PUT",
         headers: createMutationHeaders(requestHeaders, true),
         body: JSON.stringify({ status: "active" }),
       });
+      if (!isCurrentMutation(generation, collectionAtRequest)) {
+        return;
+      }
       if (!response.ok) {
         const error = renderError(response.status);
         updateWorkspaceState(error.state, error.message);
         return;
       }
-      if (
-        generation !== rootSyncSequence.current ||
-        activeCollection !== activeCollectionRef.current
-      ) {
+      if (!isCurrentMutation(generation, collectionAtRequest)) {
         return;
       }
       if (!(await syncCollection(generation))) {
         return;
       }
-      if (
-        generation !== rootSyncSequence.current ||
-        activeCollection !== activeCollectionRef.current
-      ) {
+      if (!isCurrentMutation(generation, collectionAtRequest)) {
         return;
       }
       updateWorkspaceState("EMPTY", "已将对象状态变为 active。");
     } catch {
-      updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
+      if (isCurrentMutation(generation, collectionAtRequest)) {
+        updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
+      }
     }
-  }, [activeCollection, apiPath, createdObjectId, requestHeaders, syncCollection, updateWorkspaceState]);
+  }, [
+    activeCollection,
+    apiPath,
+    createdObjectId,
+    isCurrentMutation,
+    requestHeaders,
+    syncCollection,
+    updateWorkspaceState,
+  ]);
 
   const retireItem = useCallback(async () => {
     if (!requestHeaders || !createdObjectId) {
       updateWorkspaceState("DEGRADED", "尚未有可退役对象，请先创建再退役。");
       return;
     }
+    const generation = rootSyncSequence.current;
+    const collectionAtRequest = activeCollection;
     try {
-      const generation = rootSyncSequence.current;
-      const response = await fetch(`${apiPath}/${activeCollection}/${createdObjectId}`, {
+      const response = await fetch(`${apiPath}/${collectionAtRequest}/${createdObjectId}`, {
         method: "DELETE",
         headers: createMutationHeaders(requestHeaders),
       });
+      if (!isCurrentMutation(generation, collectionAtRequest)) {
+        return;
+      }
       if (!response.ok) {
         const error = renderError(response.status);
         updateWorkspaceState(error.state, error.message);
         return;
       }
-      if (
-        generation !== rootSyncSequence.current ||
-        activeCollection !== activeCollectionRef.current
-      ) {
+      if (!isCurrentMutation(generation, collectionAtRequest)) {
         return;
       }
       setCreatedObjectId(null);
       if (!(await syncCollection(generation))) {
         return;
       }
-      if (
-        generation !== rootSyncSequence.current ||
-        activeCollection !== activeCollectionRef.current
-      ) {
+      if (!isCurrentMutation(generation, collectionAtRequest)) {
         return;
       }
       updateWorkspaceState("EMPTY", "已退役最近对象。");
     } catch {
-      updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
+      if (isCurrentMutation(generation, collectionAtRequest)) {
+        updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
+      }
     }
-  }, [activeCollection, apiPath, createdObjectId, requestHeaders, syncCollection, updateWorkspaceState]);
+  }, [
+    activeCollection,
+    apiPath,
+    createdObjectId,
+    isCurrentMutation,
+    requestHeaders,
+    syncCollection,
+    updateWorkspaceState,
+  ]);
 
   return (
     <div>
