@@ -30,3 +30,15 @@ def test_runtime_db_healthcheck_tolerates_disposable_build_load() -> None:
     # does not make a valid disposable database permanently unhealthy.
     assert "retries: 90" in source
     assert "start_period: 10s" in source
+
+
+def test_runtime_services_share_one_built_image() -> None:
+    source = COMPOSE.read_text(encoding="utf-8")
+
+    # The migration, seed and API processes are the same packaged Runtime
+    # image.  Building the Dockerfile independently for each service creates
+    # concurrent BuildKit exports and can stall a disposable launch on a
+    # resource-constrained developer host.
+    assert source.count("image: metaplatform-ontology-sprint12-runtime:local") == 3
+    assert source.count("dockerfile: mate-platform-backend/services/runtime/Dockerfile") == 1
+    assert source.count("    build:\n") == 1

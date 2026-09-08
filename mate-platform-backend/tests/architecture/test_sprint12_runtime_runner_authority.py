@@ -19,14 +19,14 @@ def test_runtime_runner_cleans_profile_resources_on_startup_failure() -> None:
     source = RUNNER.read_text(encoding="utf-8")
 
     assert "try {" in source
-    assert "--profile sprint12-runtime down --volumes --remove-orphans" in source
+    assert '"--profile", "sprint12-runtime", "down", "--volumes", "--remove-orphans"' in source
 
 
 def test_runtime_runner_waits_for_api_health_before_http_e2e() -> None:
     source = RUNNER.read_text(encoding="utf-8")
 
     assert "function Wait-ComposeServiceHealthy" in source
-    assert "docker inspect --format '{{.State.Health.Status}}'" in source
+    assert '"inspect", "--format", "{{.State.Health.Status}}"' in source
     assert "$status -eq 'healthy'" in source
     assert "Wait-ComposeServiceHealthy -Service 'runtime-api'" in source
 

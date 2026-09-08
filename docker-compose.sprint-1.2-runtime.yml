@@ -25,9 +25,7 @@ services:
 
   runtime-migrate:
     profiles: [sprint12-runtime]
-    build:
-      context: .
-      dockerfile: mate-platform-backend/services/runtime/Dockerfile
+    image: metaplatform-ontology-sprint12-runtime:local
     environment:
       METAPLATFORM_RUNTIME_DATABASE_URL: postgresql+psycopg://meta:${SPRINT12_DB_ADMIN_PASSWORD:?SPRINT12_DB_ADMIN_PASSWORD must be injected for the disposable profile}@runtime-db:5432/metaplatform_runtime
     depends_on:
@@ -37,6 +35,7 @@ services:
 
   runtime-api:
     profiles: [sprint12-runtime]
+    image: metaplatform-ontology-sprint12-runtime:local
     build:
       context: .
       dockerfile: mate-platform-backend/services/runtime/Dockerfile
@@ -61,9 +60,7 @@ services:
 
   runtime-seed:
     profiles: [sprint12-runtime]
-    build:
-      context: .
-      dockerfile: mate-platform-backend/services/runtime/Dockerfile
+    image: metaplatform-ontology-sprint12-runtime:local
     environment:
       METAPLATFORM_RUNTIME_DATABASE_URL: postgresql+psycopg://meta:${SPRINT12_DB_ADMIN_PASSWORD:?SPRINT12_DB_ADMIN_PASSWORD must be injected for the disposable profile}@runtime-db:5432/metaplatform_runtime
       SPRINT12_RUNTIME_ASSERTION_KEY: ${SPRINT12_RUNTIME_ASSERTION_KEY:?SPRINT12_RUNTIME_ASSERTION_KEY must be injected for the disposable profile}
