@@ -55,6 +55,8 @@ TDD RED 暴露 `put_approval()` 的依赖查询只校验 human subject、未校�
 
 该切片只收口请求解析错误边界；当前服务仍是本地 in-memory review/smoke surface，不等同于持久化 Artifact owner、OpenFGA/OPA/RLS、真实业务 E2E、恢复/回退、Docker Runtime 或 Sprint Gate 完成。
 
+该切片随后完成类型质量收口：服务端内存记录计数与测试 fixtures 的生成器类型均已显式标注，`mypy` 对服务端与 M03 测试文件通过，M02/M03 回归为 193/193。类型修复不改变运行时路由、状态转换或授权边界。
+
 ## Outcome
 
 交付 Artifact、审批、回执和 MVP1
