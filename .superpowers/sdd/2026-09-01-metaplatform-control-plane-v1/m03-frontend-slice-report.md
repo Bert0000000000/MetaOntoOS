@@ -1,6 +1,6 @@
 # M03 frontend lifecycle-collection slice
 
-Date: 2026-09-08. Commits: `bef73c5` (`feat(frontend): expose m03 lifecycle collections`), `3ed0600` (`test(frontend): cover m03 collection switching`), `1160aea` (`fix(frontend): preserve m03 refresh failures`), `633fcd9` (`fix(frontend): fence stale m03 collection responses`), `93666c8` (`fix(frontend): fence lifecycle workspace refreshes`), `b8084fc` (`fix(frontend): fence m03 lifecycle responses`), `56c28c2` (`fix(frontend): bind m03 collection refresh generation`), `ab4fa49` (`fix(frontend): fence stale m03 mutation failures`).
+Date: 2026-09-08. Commits: `bef73c5` (`feat(frontend): expose m03 lifecycle collections`), `3ed0600` (`test(frontend): cover m03 collection switching`), `1160aea` (`fix(frontend): preserve m03 refresh failures`), `633fcd9` (`fix(frontend): fence stale m03 collection responses`), `93666c8` (`fix(frontend): fence lifecycle workspace refreshes`), `b8084fc` (`fix(frontend): fence m03 lifecycle responses`), `56c28c2` (`fix(frontend): bind m03 collection refresh generation`), `ab4fa49` (`fix(frontend): fence stale m03 mutation failures`), `b1865b4` (`fix(frontend): fence concurrent and unmounted requests`).
 Status: bounded UI slice verified; this report does not claim Feature Done,
 Sprint completion, deployment acceptance, or Gate/GA completion.
 
@@ -19,7 +19,9 @@ collection/root-response fencing. The shared `LifecycleWorkspace` and the
 specialized `M03Workspace` now reject stale probe/mutation/response-body
 responses before they can overwrite the active rendering state; M03 collection
 and mutation refreshes are also bound to the root probe generation, including
-non-2xx and network-error paths. It
+non-2xx and network-error paths. M03 mutations additionally have their own
+sequence token, and the shared workspace invalidates in-flight work on
+unmount. It
 does not add a backend owner, persistence, authorization provider, or a
 business E2E path. The existing fail-closed behavior remains authoritative:
 without all three M03 subject values (tenant, human subject, employee subject),
@@ -32,7 +34,7 @@ Executed from the repository root:
 
 ```text
 npm test --prefix metaplatform-frontend
-7 test files passed; 73 tests passed; 0 failed
+7 test files passed; 76 tests passed; 0 failed
 npm run typecheck --prefix metaplatform-frontend
 passed
 npm run build --prefix metaplatform-frontend
