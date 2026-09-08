@@ -198,5 +198,6 @@ real integrated target-environment demonstration
 ## Incremental delivery: disposable Runtime runner port isolation
 
 - The Sprint-1.2 disposable Runtime runner now accepts optional `-RuntimeApiPort` and `-RuntimeDbPort` parameters (defaults remain `18082` and `55433`). Compose port overrides and the HTTP E2E base URL are bound to the selected API port.
-- TDD/static evidence: `scripts/tests/run-sprint12-runtime-e2e.tests.ps1` passed 8 assertions; PowerShell parsing and the bounded-process suite passed. The generated Compose project name and volume cleanup scope remain unchanged.
+- TDD/static evidence: `scripts/tests/run-sprint12-runtime-e2e.tests.ps1` passed 9 assertions; PowerShell parsing and the bounded-process suite passed. The generated Compose project name and volume cleanup scope remain unchanged.
 - This is runner ergonomics and isolation only; it does not prove a new Runtime deployment, PostgreSQL owner acceptance, business E2E, recovery/rollback or Gate completion. Existing preview services were not restarted or modified.
+- The runner contract test is now executed by `.github/workflows/sprint-workflow-validation.yml`; a self-registration assertion keeps local and CI coverage aligned without launching Docker during contract validation.
