@@ -1,4 +1,4 @@
-import { type ReactElement, useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { RenderingState } from "../foundation/rendering-state";
 
@@ -82,6 +82,7 @@ export function LifecycleWorkspace({
     scope: null,
   });
   const [collectionSize, setCollectionSize] = useState(0);
+  const syncSequence = useRef(0);
   const subjectHeaders = useMemo(() => (subjects ? createSubjectHeaders(subjects) : null), [subjects]);
 
   const updateWorkspaceState = useCallback(
@@ -92,18 +93,25 @@ export function LifecycleWorkspace({
     [onWorkspaceStateChange],
   );
 
-  const syncCollection = useCallback(async () => {
+  const syncCollection = useCallback(async (sequence: number): Promise<boolean> => {
     if (!subjectHeaders) {
-      return;
+      return false;
     }
     const response = await fetch(`${apiPath}/${primaryCollection}`, { headers: subjectHeaders });
+    if (sequence !== syncSequence.current) {
+      return false;
+    }
     if (!response.ok) {
       const error = renderError(response.status);
       updateWorkspaceState(error.state, error.message);
-      return;
+      return false;
     }
     const payload = (await response.json()) as { count?: number };
+    if (sequence !== syncSequence.current) {
+      return false;
+    }
     setCollectionSize(typeof payload.count === "number" ? payload.count : 0);
+    return true;
   }, [apiPath, primaryCollection, subjectHeaders, updateWorkspaceState]);
 
   const syncRoot = useCallback(async () => {
@@ -111,22 +119,31 @@ export function LifecycleWorkspace({
       updateWorkspaceState("ERROR", missingContextMessage);
       return;
     }
+    const sequence = ++syncSequence.current;
     try {
       const response = await fetch(apiPath, { headers: subjectHeaders });
+      if (sequence !== syncSequence.current) {
+        return;
+      }
       if (!response.ok) {
         const error = renderError(response.status);
         updateWorkspaceState(error.state, error.message);
         return;
       }
       const payload = (await response.json()) as { module?: string; scope?: string };
+      if (sequence !== syncSequence.current) {
+        return;
+      }
       const module = payload.module ?? moduleCode.toLowerCase();
       const scope = payload.scope ?? defaultScope;
       const statusText = `模块联通成功：${module}（${scope}）`;
       setDisplay({ state: "EMPTY", statusText, module, scope });
       onWorkspaceStateChange("EMPTY", statusText);
-      await syncCollection();
+      await syncCollection(sequence);
     } catch {
-      updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
+      if (sequence === syncSequence.current) {
+        updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
+      }
     }
   }, [
     apiPath,
@@ -148,6 +165,7 @@ export function LifecycleWorkspace({
       updateWorkspaceState("ERROR", missingContextMessage);
       return;
     }
+    const sequence = ++syncSequence.current;
     try {
       const response = await fetch(`${apiPath}/${primaryCollection}`, {
         method: "POST",
@@ -158,16 +176,24 @@ export function LifecycleWorkspace({
           name: `${primaryCollection}-template`,
         }),
       });
+      if (sequence !== syncSequence.current) {
+        return;
+      }
       if (!response.ok) {
         const error = renderError(response.status);
         updateWorkspaceState(error.state, error.message);
         return;
       }
       await response.json();
-      await syncCollection();
+      const collectionSynced = await syncCollection(sequence);
+      if (!collectionSynced) {
+        return;
+      }
       updateWorkspaceState("EMPTY", `已创建${entityLabel}。`);
     } catch {
-      updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
+      if (sequence === syncSequence.current) {
+        updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
+      }
     }
   }, [
     apiPath,
@@ -217,4 +243,3 @@ export function LifecycleWorkspace({
     </div>
   );
 }
-
