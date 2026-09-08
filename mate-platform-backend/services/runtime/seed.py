@@ -280,7 +280,7 @@ def _snapshot(
 
 def _existing_seed_runtime(
     connection: sa.Connection, *, suffix: str
-) -> tuple[UUID, UUID] | None:
+) -> tuple[UUID, UUID, UUID] | None:
     """Return the existing disposable Run/Host pair for an idempotent seed retry.
 
     Control Plane grants bind the projection digest and expiry used by the
@@ -293,7 +293,8 @@ def _existing_seed_runtime(
     row = (
         connection.execute(
             sa.text(
-                "SELECT run.id AS run_id, host.id AS host_session_id "
+                "SELECT run.id AS run_id, run.work_item_id AS work_item_id, "
+                "host.id AS host_session_id "
                 "FROM employee_runs AS run "
                 "JOIN business_sessions AS session "
                 "  ON session.tenant_id = run.tenant_id "
@@ -317,7 +318,11 @@ def _existing_seed_runtime(
     )
     if row is None:
         return None
-    return UUID(str(row["run_id"])), UUID(str(row["host_session_id"]))
+    return (
+        UUID(str(row["run_id"])),
+        UUID(str(row["host_session_id"])),
+        UUID(str(row["work_item_id"])),
+    )
 
 
 def main() -> None:
@@ -333,8 +338,16 @@ def main() -> None:
         suffix = "sprint12-disposable"
         existing = _existing_seed_runtime(connection, suffix=suffix)
         if existing is not None:
-            run_id, host_session_id = existing
-            print(json.dumps({"run_id": str(run_id), "host_session_id": str(host_session_id)}))
+            run_id, host_session_id, work_item_id = existing
+            print(
+                json.dumps(
+                    {
+                        "run_id": str(run_id),
+                        "host_session_id": str(host_session_id),
+                        "work_item_id": str(work_item_id),
+                    }
+                )
+            )
             engine.dispose()
             return
         definition = employee.create_definition(
@@ -498,7 +511,15 @@ def main() -> None:
         )
         _set_context(connection, principal)
         _snapshot(connection, principal, host.id, version.digest, context, catalog)
-        print(json.dumps({"run_id": str(run.id), "host_session_id": str(host.id)}))
+        print(
+            json.dumps(
+                {
+                    "run_id": str(run.id),
+                    "host_session_id": str(host.id),
+                    "work_item_id": str(item.id),
+                }
+            )
+        )
     engine.dispose()
 
 

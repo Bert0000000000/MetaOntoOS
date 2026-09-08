@@ -207,3 +207,9 @@ real integrated target-environment demonstration
 - The disposable Compose profile accepts `SPRINT12_RUNTIME_DB_NAME` through the runner's `-RuntimeDatabaseName` parameter; the default remains `metaplatform_runtime`.
 - The selected database name is shared by PostgreSQL initialization, health checks, migration, Runtime API, and seed URLs. Runner input is restricted to a lowercase PostgreSQL identifier (maximum 63 characters), rejecting URL, whitespace, and shell-like characters before Docker starts.
 - This is runner isolation support for future live WorkItem/Runtime PostgreSQL evidence only. No database was started in this change; generated project and volume cleanup scope remains unchanged, and existing preview services are not modified.
+
+## Incremental delivery: disposable WorkItem READ probe
+
+- The disposable seed now emits the existing `run_id` and `host_session_id` plus the created `work_item_id`, including on idempotent seed replay; the runner injects that identity into the HTTP probe.
+- The probe now exercises the registered `GET /api/v1/runtime/work-items/{work_item_id}` path with signed Runtime headers, checking tenant binding, `OPEN` state, non-negative `state_version`, `NORMAL` priority, and dependency shape. It also checks unknown WorkItem `404` and cross-tenant fail-closed `401/403/404`.
+- Focused probe/seed/HostSession tests pass `6`; Runtime runner authority remains `5` passed. This is disposable HTTP evidence only and does not replace formal PostgreSQL, owner, recovery/rollback or Gate acceptance.

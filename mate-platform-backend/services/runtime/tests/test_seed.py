@@ -33,13 +33,15 @@ class _Connection:
 def test_existing_seed_runtime_returns_persisted_run_and_host_pair() -> None:
     run_id = UUID("10000000-0000-0000-0000-000000000201")
     host_id = UUID("10000000-0000-0000-0000-000000000202")
+    work_item_id = UUID("10000000-0000-0000-0000-000000000203")
     connection = _Connection(
-        {"run_id": run_id, "host_session_id": host_id}
+        {"run_id": run_id, "host_session_id": host_id, "work_item_id": work_item_id}
     )
 
     assert _existing_seed_runtime(connection, suffix="sprint12-disposable") == (
         run_id,
         host_id,
+        work_item_id,
     )
     assert connection.parameters == {
         "tenant_id": UUID("10000000-0000-0000-0000-000000000001"),

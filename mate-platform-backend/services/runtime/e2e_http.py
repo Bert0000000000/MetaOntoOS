@@ -19,7 +19,7 @@ ISSUER = "https://auth.metaplatform.test"
 AUDIENCE = "metaplatform-runtime"
 
 
-def _signed_headers(key: bytes) -> dict[str, str]:
+def _signed_headers(key: bytes, tenant_id: UUID = TENANT) -> dict[str, str]:
     values = {
         "audience": AUDIENCE,
         "authorization_digest": "1" * 64,
@@ -30,7 +30,7 @@ def _signed_headers(key: bytes) -> dict[str, str]:
         "policy_watermark": "11",
         "relationship_watermark": "12",
         "revocation_watermark": "13",
-        "tenant_id": str(TENANT),
+        "tenant_id": str(tenant_id),
     }
     message = json.dumps(values, sort_keys=True, separators=(",", ":")).encode()
     signature = base64.b64encode(hmac.digest(key, message, hashlib.sha256)).decode()
@@ -76,6 +76,37 @@ def main() -> int:
         assert signed.status_code == 404, signed.text
         assert signed.json()["code"] == "NOT_FOUND", signed.text
         print("signed_runtime_read=PASS path=postgresql_ledger status=404_not_found")
+
+        work_item_id = os.environ.get("SPRINT12_RUNTIME_WORK_ITEM_ID", "").strip()
+        if not work_item_id:
+            raise RuntimeError("SPRINT12_RUNTIME_WORK_ITEM_ID must be supplied by the disposable seed")
+        work_item = client.get(
+            f"/api/v1/runtime/work-items/{work_item_id}", headers=_signed_headers(key)
+        )
+        assert work_item.status_code == 200, work_item.text
+        work_item_body = work_item.json()
+        assert work_item_body["id"] == work_item_id
+        assert work_item_body["tenant_id"] == str(TENANT)
+        assert work_item_body["state"] == "OPEN"
+        assert type(work_item_body["state_version"]) is int
+        assert work_item_body["state_version"] >= 0
+        assert work_item_body["priority"] == "NORMAL"
+        assert isinstance(work_item_body["dependencies"], list)
+        print("work_item_read=PASS status=200 tenant=bound state=OPEN")
+
+        unknown_work_item = client.get(
+            f"/api/v1/runtime/work-items/{uuid4()}", headers=_signed_headers(key)
+        )
+        assert unknown_work_item.status_code == 404, unknown_work_item.text
+        assert unknown_work_item.json()["code"] == "NOT_FOUND", unknown_work_item.text
+        print("unknown_work_item_read=PASS status=404")
+
+        cross_tenant = client.get(
+            f"/api/v1/runtime/work-items/{work_item_id}",
+            headers=_signed_headers(key, UUID("20000000-0000-0000-0000-000000000001")),
+        )
+        assert cross_tenant.status_code in {401, 403, 404}, cross_tenant.text
+        print(f"cross_tenant_work_item_read=PASS status={cross_tenant.status_code}")
 
         host_session_id = os.environ.get("SPRINT12_RUNTIME_HOST_SESSION_ID", "").strip()
         if not host_session_id:

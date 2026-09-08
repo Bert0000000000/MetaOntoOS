@@ -124,7 +124,9 @@ try {
     if (-not $seedRecord) { throw "runtime-seed did not emit its authoritative host/run record" }
     $seed = $seedRecord | ConvertFrom-Json
     if (-not $seed.host_session_id) { throw "runtime-seed record has no host_session_id" }
+    if (-not $seed.work_item_id) { throw "runtime-seed record has no work_item_id" }
     $env:SPRINT12_RUNTIME_HOST_SESSION_ID = [string]$seed.host_session_id
+    $env:SPRINT12_RUNTIME_WORK_ITEM_ID = [string]$seed.work_item_id
     $env:SPRINT12_RUNTIME_BASE_URL = "http://127.0.0.1:$RuntimeApiPort"
     Wait-ComposeServiceHealthy -Service 'runtime-api'
     $python = Join-Path $PSScriptRoot "..\mate-platform-backend\.venv\Scripts\python.exe"
