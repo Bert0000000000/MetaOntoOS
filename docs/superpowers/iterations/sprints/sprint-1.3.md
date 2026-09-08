@@ -19,7 +19,7 @@ SeaweedFS 4.45 已按 immutable index Digest
 
 ### M03 前端 UI 增量（2026-09-08）
 
-`bef73c5` 为 `IF-UI-M03-WORKBENCH` 增加完整的 11 个 M03 生命周期集合选择器；`3ed0600` 增加集合切换计数刷新测试，`1160aea` 修复 POST 后集合刷新失败被成功提示覆盖的错误态竞态，`633fcd9` 修复旧集合迟到响应覆盖当前集合计数的竞态。`93666c8` 将同样的错误态保护和请求序列 fence 推广到 M01/M04/M07/M08/M09/M10/M12/M13 共用的 `LifecycleWorkspace`，并新增旧 root 探针响应回归测试。前端验证为 69 tests passed、TypeScript typecheck passed、Vite build passed；本地预览 `http://127.0.0.1:9210/m03` 返回 HTTP 200。无 M03 tenant/human/employee 联调上下文时，页面保持错误态且创建、状态变更、退役和刷新按钮禁用，未伪造成功结果。
+`bef73c5` 为 `IF-UI-M03-WORKBENCH` 增加完整的 11 个 M03 生命周期集合选择器；`3ed0600` 增加集合切换计数刷新测试，`1160aea` 修复 POST 后集合刷新失败被成功提示覆盖的错误态竞态，`633fcd9` 修复旧集合迟到响应覆盖当前集合计数的竞态。`93666c8` 将同样的错误态保护和请求序列 fence 推广到 M01/M04/M07/M08/M09/M10/M12/M13 共用的 `LifecycleWorkspace`，并新增旧 root 探针响应回归测试。`b8084fc` 为 M03 专用工作台补齐 root 探针和集合响应体二次 fence，防止旧响应在新选择或新探针之后覆盖当前状态。前端验证为 71 tests passed、TypeScript typecheck passed、Vite build passed；本地预览 `http://127.0.0.1:9210/m03` 返回 HTTP 200。无 M03 tenant/human/employee 联调上下文时，页面保持错误态且创建、状态变更、退役和刷新按钮禁用，未伪造成功结果。
 
 该项是 UI review surface 的 bounded slice，不代表 REST 生命周期、Artifact owner、双主体授权、业务 E2E、目标环境部署、Sprint Gate 或 GA 已完成。详细证据见 `.superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/m03-frontend-slice-report.md`。
 
