@@ -538,4 +538,151 @@ describe("M03Workspace lifecycle collections", () => {
       }),
     ).toBeNull();
   });
+
+  it("ignores a late root response after the workspace is unmounted", async () => {
+    windowContext.__M03_SUBJECT_CONTEXT__ = {
+      tenantId: "tenant-1",
+      humanSubject: "human-1",
+      employeeSubject: "employee-1",
+    };
+    let resolveRoot: ((response: Response) => void) | undefined;
+    const onWorkspaceStateChange = vi.fn();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      if (String(input) === "/api/v1/m03") {
+        return await new Promise<Response>((resolve) => {
+          resolveRoot = resolve;
+        });
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ count: 0 }),
+      } as Response;
+    });
+
+    const view = render(
+      <M03Workspace
+        apiPath="/api/v1/m03"
+        workspaceName="M03 Artifact 与审批"
+        onWorkspaceStateChange={onWorkspaceStateChange}
+      />,
+    );
+
+    await waitFor(() => expect(resolveRoot).toEqual(expect.any(Function)));
+    onWorkspaceStateChange.mockClear();
+    view.unmount();
+
+    await act(async () => {
+      resolveRoot?.({
+        ok: true,
+        status: 200,
+        json: async () => ({ module: "m03-late", scope: "governance" }),
+      } as Response);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(onWorkspaceStateChange).not.toHaveBeenCalled();
+  });
+
+  it("ignores a late collection response after the workspace is unmounted", async () => {
+    windowContext.__M03_SUBJECT_CONTEXT__ = {
+      tenantId: "tenant-1",
+      humanSubject: "human-1",
+      employeeSubject: "employee-1",
+    };
+    let resolveCollection: ((response: Response) => void) | undefined;
+    const onWorkspaceStateChange = vi.fn();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      if (String(input) === "/api/v1/m03") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ module: "m03", scope: "governance" }),
+        } as Response;
+      }
+      return await new Promise<Response>((resolve) => {
+        resolveCollection = resolve;
+      });
+    });
+
+    const view = render(
+      <M03Workspace
+        apiPath="/api/v1/m03"
+        workspaceName="M03 Artifact 与审批"
+        onWorkspaceStateChange={onWorkspaceStateChange}
+      />,
+    );
+
+    await waitFor(() => expect(resolveCollection).toEqual(expect.any(Function)));
+    onWorkspaceStateChange.mockClear();
+    view.unmount();
+
+    await act(async () => {
+      resolveCollection?.({
+        ok: false,
+        status: 401,
+        json: async () => ({ error_code: "UNAUTHORIZED" }),
+      } as Response);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(onWorkspaceStateChange).not.toHaveBeenCalled();
+  });
+
+  it("ignores a late mutation response after the workspace is unmounted", async () => {
+    windowContext.__M03_SUBJECT_CONTEXT__ = {
+      tenantId: "tenant-1",
+      humanSubject: "human-1",
+      employeeSubject: "employee-1",
+    };
+    let resolveCreate: ((response: Response) => void) | undefined;
+    const onWorkspaceStateChange = vi.fn();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      if (String(input) === "/api/v1/m03") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ module: "m03", scope: "governance" }),
+        } as Response;
+      }
+      if (init?.method === "POST") {
+        return await new Promise<Response>((resolve) => {
+          resolveCreate = resolve;
+        });
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ count: 0 }),
+      } as Response;
+    });
+
+    const view = render(
+      <M03Workspace
+        apiPath="/api/v1/m03"
+        workspaceName="M03 Artifact 与审批"
+        onWorkspaceStateChange={onWorkspaceStateChange}
+      />,
+    );
+
+    await screen.findByText("已联调: m03 (governance)");
+    fireEvent.click(screen.getByRole("button", { name: "创建 artifacttypeschema" }));
+    await waitFor(() => expect(resolveCreate).toEqual(expect.any(Function)));
+    onWorkspaceStateChange.mockClear();
+    view.unmount();
+
+    await act(async () => {
+      resolveCreate?.({
+        ok: false,
+        status: 401,
+        json: async () => ({ error_code: "UNAUTHORIZED" }),
+      } as Response);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(onWorkspaceStateChange).not.toHaveBeenCalled();
+  });
 });

@@ -245,6 +245,11 @@ export function M03Workspace({
   useEffect(() => {
     updateWorkspaceState("LOADING", "模块控制面探针执行中");
     void syncRoot();
+    return () => {
+      rootSyncSequence.current += 1;
+      collectionSyncSequence.current += 1;
+      mutationSequence.current += 1;
+    };
   }, [syncRoot, updateWorkspaceState]);
 
   const createItem = useCallback(async () => {
