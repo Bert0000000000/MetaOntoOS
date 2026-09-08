@@ -35,8 +35,22 @@ const ARTIFACT_COLLECTIONS = [
   "artifactenvelope",
   "evidencebundle",
   "reportartifact",
+  "actionplan",
+  "approvalrequest",
+  "approvalrecord",
+  "decisionrecord",
+  "executionreceipt",
+  "artifactrepresentation",
+  "retentionlegalhold",
 ];
 const SELECTED_COLLECTION = "artifacttypeschema";
+const COLLECTION_LABELS: Record<string, string> = {
+  artifacttypeschema: "Artifact Schema",
+};
+
+function collectionLabel(collection: string): string {
+  return COLLECTION_LABELS[collection] ?? collection;
+}
 
 function resolveM03Subjects(): M03SubjectContext | null {
   const env = import.meta.env as {
@@ -111,7 +125,7 @@ export function M03Workspace({
     scope: null,
     createdCount: 0,
   });
-  const [activeCollection] = useState(SELECTED_COLLECTION);
+  const [activeCollection, setActiveCollection] = useState(SELECTED_COLLECTION);
   const [createdObjectId, setCreatedObjectId] = useState<string | null>(null);
   const [collectionSize, setCollectionSize] = useState(0);
   const [renderingLabel, setRenderingLabel] = useState("初始化中");
@@ -214,7 +228,7 @@ export function M03Workspace({
       const payload = (await response.json()) as { id?: string };
       setCreatedObjectId(payload.id ?? null);
       await syncCollection();
-      updateWorkspaceState("EMPTY", "已提交一条 Artifact Schema 入库。");
+      updateWorkspaceState("EMPTY", `已提交一条 ${collectionLabel(activeCollection)} 入库。`);
       setDisplay((previous) => ({ ...previous, createdCount: previous.createdCount + 1 }));
     } catch {
       updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
@@ -271,6 +285,21 @@ export function M03Workspace({
     <div>
       <h3>{workspaceName}</h3>
       <p>API: {apiPath}</p>
+      <label htmlFor="m03-collection">M03 生命周期对象</label>
+      <select
+        id="m03-collection"
+        value={activeCollection}
+        onChange={(event) => {
+          setCreatedObjectId(null);
+          setActiveCollection(event.target.value);
+        }}
+      >
+        {ARTIFACT_COLLECTIONS.map((collection) => (
+          <option key={collection} value={collection}>
+            {collection}
+          </option>
+        ))}
+      </select>
       <p>集合: {activeCollection}</p>
       <p>支持集合：{ARTIFACT_COLLECTIONS.join("、")}</p>
       <p role="status" aria-label={`API 探针：${display.statusText}`}>
