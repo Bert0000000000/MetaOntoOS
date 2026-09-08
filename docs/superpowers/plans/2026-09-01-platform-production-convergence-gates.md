@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- [2026-09-07 provider 实测](../specs/2026-09-07-seaweedfs-provider-probe-report.md)：SeaweedFS 4.34 锁定候选为 6 passed / 2 failed / 0 skipped。旧版本条件读取和删除后的条件 HEAD 返回 412，故不满足现有 transport 契约；保持 Gate 未推广，不通过移除 If-Match 或把 412 解释为不存在来绕过。
+- [2026-09-07 provider 实测](../specs/2026-09-07-seaweedfs-provider-probe-report.md)：4.34 锁定候选曾为 6 passed / 2 failed / 0 skipped，旧版本条件读取和删除后的条件 HEAD 返回 412；保持 Gate 未推广，不通过移除 If-Match 或把 412 解释为不存在来绕过。2026-09-08 已验证上游修复版本 4.45（锁定 index Digest `sha256:fc9f76fa993ad69966ffeb2f65d0318fcae39c6f8e20cf68ef7b3a5cb97769e5`）为 8 passed；这只解除 provider compatibility 前置阻断，Artifact owner、生命周期、双主体授权、恢复和生产 Gate 仍未完成。
 
 - STORY-6.2-01 的真实 provider 前置探针位于 `mate-platform-backend/tests/compatibility/seaweedfs_live_probe.py`，入口为 `scripts/test-seaweedfs-provider.ps1`。它使用精确镜像 Digest、隔离依赖和短期凭据，在临时 loopback Docker 环境检查实际版本及条件操作；不创建 Artifact owner、Approval 或 Receipt，不更新生产 Gate。失败必须保持可见，不能把 HTTP doubles 的通过替代真实 provider 结果。
 
@@ -152,6 +152,8 @@ git commit -m "feat(identity): broker supabase users into runtime tokens"
 ```
 
 ### Task 3: 准入 LiteLLM Model/MCP/A2A 开源路径
+
+OpenAI provider work must apply the [2026-09-08 model guidance mapping](../../guides/openai-model-guidance.md): verify Responses tool calling, model-specific parameter rejection, tenant/region routing, output validation and recovery against the pinned gateway. The mapping links existing Requirement/Interface consumers; register the exact internal provider contract before implementation. Async tools, WebSocket steering and dynamic reasoning remain unadmitted until independently exercised. This documentation update does not select a production model or advance this Gate.
 
 **Files:**
 - Create: `infra/helm/charts/litellm/Chart.yaml`

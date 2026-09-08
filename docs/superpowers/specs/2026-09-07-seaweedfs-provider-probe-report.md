@@ -1,19 +1,21 @@
 # Disposable SeaweedFS provider compatibility probe
 
-Date: 2026-09-07. Status: **FAILED provider compatibility candidate**.
-This is reproducible local provider evidence, not Artifact owner implementation,
+Date: 2026-09-08 follow-up (historical baseline 2026-09-07). Status: **4.45
+provider compatibility PASSED; 4.34 historical candidate FAILED**. This is
+reproducible local provider evidence, not Artifact owner implementation,
 production component admission, an `object-storage` Gate, or Feature Done.
 
 ## Reproduction and provenance
 
 Run `pwsh -NoProfile -File scripts/test-seaweedfs-provider.ps1` from this repository.
-It pulls the exact image below and uses `uv run --isolated --no-project` with
+It pulls the current exact image pin below and uses `uv run --isolated --no-project` with
 Python 3.12, pytest 8.4.2, httpx 0.28.1 and botocore 1.40.18. Project dependency
 resolution and the user's `uv.lock` are not used. The explicit test path is
 `mate-platform-backend/tests/compatibility/seaweedfs_live_probe.py`; its filename
 does not trigger ordinary suite collection or implicit Docker startup.
 
-- Candidate: `chrislusf/seaweedfs:4.34`.
+- Current candidate: `chrislusf/seaweedfs:4.45`; see the follow-up result below.
+- Historical candidate: `chrislusf/seaweedfs:4.34`.
 - Registry index pinned by `docker buildx imagetools inspect`:
   `sha256:6620371e8af8282056685c652d4637265698c9e2c2d59f9594e6ac333ad6c634`.
 - Registry-reported linux/amd64 manifest:
@@ -99,11 +101,30 @@ The first setup was corrected for S3 listen address; a second setup's two-volume
 limit exhausted bucket collections and was corrected before the reported full
 run. Neither setup failure is counted as a provider semantic result.
 
-The probe does not validate production trust roots, signatures/SBOM, separate
+The historical 4.34 probe did not validate production trust roots, signatures/SBOM, separate
 reader/writer/maintenance identities, tenant or copy-source isolation, encryption,
 multipart/range/presigning, legal hold, COMPLIANCE/GOVERNANCE retention, recovery,
 rollback, cloud/private topology, Artifact owner, or Object API. The image cannot
-be admitted under the current object transport contract on these results.
-Next work is a narrowly scoped investigation/fixed candidate for conditional
-version behavior, followed by the unchanged failing probes and remaining Gate
-requirements. Production Gate state remains unchanged.
+be admitted under the current object transport contract on those historical
+results. The 4.45 follow-up below resolves the two conditional-version failures;
+the remaining owner, lifecycle and Gate requirements are unchanged.
+
+## Follow-up candidate: SeaweedFS 4.45 (2026-09-08)
+
+The upstream fix for named-version conditional reads is included in 4.45
+([commit `d8a189f`](https://github.com/seaweedfs/seaweedfs/commit/d8a189f07f9d6c11fef5f12131355d6cff740806)). The immutable registry index is
+`sha256:fc9f76fa993ad69966ffeb2f65d0318fcae39c6f8e20cf68ef7b3a5cb97769e5`;
+the linux/amd64 manifest is
+`sha256:0a94aac557ead0a6b3350df86b2d4fea0a5793590e1fbf5f35d41cac0dc22b40`.
+
+The same isolated probe and dependency set was rerun through the repository
+runner with the 4.45 index pin. It returned **8 passed in 56.58 s**. Both
+previously failing cases now pass: exact old-generation GET with its ETag after
+a newer write, and exact deleted-generation HEAD with its ETag. The runner and
+probe are now pinned to this candidate and a static consistency test guards the
+two pins.
+
+This is provider compatibility evidence only. It does not create an Artifact
+owner, seal/lifecycle provider, policy producer, Evidence/attestation link,
+Approval/Receipt, target-environment recovery evidence or a production Gate
+pass; those requirements remain open.

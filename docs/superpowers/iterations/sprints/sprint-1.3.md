@@ -11,6 +11,12 @@
 - 本地部署：阻断（完整 Sprint 依赖链尚未可部署）
 - 验证：阻断（`GOAL-SPRINT-1.3` 为 INVALIDATED，当前没有 deliverable 证据）
 
+### Provider 前置更新（2026-09-08）
+
+SeaweedFS 4.45 已按 immutable index Digest
+`sha256:fc9f76fa993ad69966ffeb2f65d0318fcae39c6f8e20cf68ef7b3a5cb97769e5`
+完成真实 loopback probe，8 项全部通过；原 4.34 的两个条件版本失败已由上游修复。该结果只解除 provider compatibility 前置阻断，尚未交付 Artifact owner、seal/lifecycle、Policy/Evidence、Approval/Receipt、双拓扑恢复或 Sprint Gate，因此 Sprint 状态保持 BLOCKED。
+
 ## Outcome
 
 交付 Artifact、审批、回执和 MVP1

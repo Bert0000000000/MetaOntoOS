@@ -2,10 +2,10 @@
 
 Run scripts/test-seaweedfs-provider.ps1. No Artifact owner, Gate or Receipt is
 created. Credentials exist only inside this process and its disposable config.
-The selected 4.34 image includes GHSA-56wq-x3wv-3ff4's published fix; this is a
-compatibility candidate, not production image admission.
-Security fix: https://github.com/seaweedfs/seaweedfs/security/advisories/GHSA-56wq-x3wv-3ff4
-Registry pin observed with: docker buildx imagetools inspect chrislusf/seaweedfs:4.34
+The selected 4.45 image includes the named-version conditional-read fix; this is
+a compatibility candidate, not production image admission.
+Upstream fix: https://github.com/seaweedfs/seaweedfs/commit/d8a189f07f9d6c11fef5f12131355d6cff740806
+Registry pin observed with: docker buildx imagetools inspect chrislusf/seaweedfs:4.45
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ from mate_clients.seaweedfs import (
     S3ObjectTransport,
 )
 
-IMAGE = "chrislusf/seaweedfs@sha256:6620371e8af8282056685c652d4637265698c9e2c2d59f9594e6ac333ad6c634"
+IMAGE = "chrislusf/seaweedfs@sha256:fc9f76fa993ad69966ffeb2f65d0318fcae39c6f8e20cf68ef7b3a5cb97769e5"
 LABEL = "metaplatform.disposable-seaweedfs-probe"
 BODY = b'{"probe":"real-seaweedfs","explicit_null":null}'
 
