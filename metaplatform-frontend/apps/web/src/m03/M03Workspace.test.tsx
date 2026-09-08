@@ -217,6 +217,51 @@ describe("M03Workspace lifecycle collections", () => {
     expect(screen.queryByText(/已联调:/)).toBeNull();
   });
 
+  it("rejects a successful create response without an object id", async () => {
+    windowContext.__M03_SUBJECT_CONTEXT__ = {
+      tenantId: "tenant-1",
+      humanSubject: "human-1",
+      employeeSubject: "employee-1",
+    };
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_input, init) => {
+      if (init?.method === "POST") {
+        return {
+          ok: true,
+          status: 201,
+          json: async () => ({}),
+        } as Response;
+      }
+      if (String(_input) === "/api/v1/m03") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ module: "m03", scope: "governance" }),
+        } as Response;
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ count: 0 }),
+      } as Response;
+    });
+
+    render(
+      <M03Workspace
+        apiPath="/api/v1/m03"
+        workspaceName="M03 Artifact 与审批"
+        onWorkspaceStateChange={vi.fn()}
+      />,
+    );
+
+    await screen.findByText("已联调: m03 (governance)");
+    fireEvent.click(screen.getByRole("button", { name: "创建 artifacttypeschema" }));
+    await waitFor(() =>
+      expect(screen.getByRole("status", { name: "API 探针：服务不可用（网络异常）：请检查网络。" })).toBeTruthy(),
+    );
+    expect(screen.queryByText("已提交一条 Artifact Schema 入库。")).toBeNull();
+    expect(screen.getByLabelText("已提交计数")).toHaveProperty("textContent", "已提交计数：0");
+  });
+
   it("does not let a stale collection response overwrite the selected collection", async () => {
     windowContext.__M03_SUBJECT_CONTEXT__ = {
       tenantId: "tenant-1",

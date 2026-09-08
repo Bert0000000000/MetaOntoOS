@@ -295,6 +295,9 @@ export function M03Workspace({
       if (!isCurrentMutation(generation, collectionAtRequest, mutationToken)) {
         return;
       }
+      if (typeof payload.id !== "string" || payload.id.trim() === "") {
+        throw new Error("invalid M03 create response");
+      }
       setCreatedObjectId(payload.id ?? null);
       const collectionSynced = await syncCollection(generation, mutationToken);
       if (!isCurrentMutation(generation, collectionAtRequest, mutationToken)) {

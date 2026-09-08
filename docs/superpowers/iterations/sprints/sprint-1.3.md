@@ -199,5 +199,5 @@ real integrated target-environment demonstration
 - 当前治理校正证据：`acceptance/release/v1/evidence/governance/2026-09-07-delivery-goal-migration-source-corrected.json`；原 source-gap 记录已被 supersede。
 - 迁移链源码当前已登记到 `0018_runtime_work_item_lifecycle_v1` 并保持单 head；但 `0005~0014` 的占位源码只证明链源存在，不证明 PI-2+ 功能、回退、目标环境或生产就绪，因此 GOAL-SPRINT-1.3 仍为 INVALIDATED，历史交付结论不能直接复用。
 - 目标环境演示、外部签字、恢复/回退演练、Gate 通过与 GA/生产部署目前仍不可用；当前状态仅可用于交付前置准备。
-- 当前受控前端增量：M03 工作台对集合计数响应执行非负安全整数校验；缺失、负数、非有限值或小数进入错误态且不显示伪造的 0 计数，刷新失败会清除旧计数；root probe 也拒绝缺失、空值或非字符串 module/scope。全前端回归为 7 files/89 passed；该增量不改变 GOAL-SPRINT-1.3 的 INVALIDATED 状态，也不替代 Artifact/Approval owner/provider、真实 E2E 或双拓扑证据。
+- 当前受控前端增量：M03 工作台对集合计数响应执行非负安全整数校验；缺失、负数、非有限值或小数进入错误态且不显示伪造的 0 计数，刷新失败会清除旧计数；root probe 也拒绝缺失、空值或非字符串 module/scope；创建响应缺少非空对象 ID 时拒绝报告成功。全前端回归为 7 files/90 passed；该增量不改变 GOAL-SPRINT-1.3 的 INVALIDATED 状态，也不替代 Artifact/Approval owner/provider、真实 E2E 或双拓扑证据。
 - 下一步执行优先级：继续完成 M03 Artifact/Approval/Evidence/Receipt owner 与 provider 约束，补齐真实业务 E2E、双拓扑 recovery/rollback evidence，再按治理流程重建 GOAL-SPRINT-1.3 的可验收证据链。
