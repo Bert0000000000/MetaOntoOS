@@ -177,6 +177,46 @@ describe("M03Workspace lifecycle collections", () => {
     expect(screen.queryByText("集合对象数：4")).toBeNull();
   });
 
+  it.each([
+    ["missing module", { scope: "governance" }],
+    ["missing scope", { module: "m03" }],
+    ["non-string module", { module: 3, scope: "governance" }],
+    ["empty scope", { module: "m03", scope: "" }],
+  ])("rejects a %s root probe response instead of reporting successful module connectivity", async (_case, payload) => {
+    windowContext.__M03_SUBJECT_CONTEXT__ = {
+      tenantId: "tenant-1",
+      humanSubject: "human-1",
+      employeeSubject: "employee-1",
+    };
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      if (String(input) === "/api/v1/m03") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => payload,
+        } as Response;
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ count: 0 }),
+      } as Response;
+    });
+
+    render(
+      <M03Workspace
+        apiPath="/api/v1/m03"
+        workspaceName="M03 Artifact 与审批"
+        onWorkspaceStateChange={vi.fn()}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole("status", { name: "API 探针：服务不可用（网络异常）：请检查网络。" })).toBeTruthy(),
+    );
+    expect(screen.queryByText(/已联调:/)).toBeNull();
+  });
+
   it("does not let a stale collection response overwrite the selected collection", async () => {
     windowContext.__M03_SUBJECT_CONTEXT__ = {
       tenantId: "tenant-1",

@@ -228,8 +228,17 @@ export function M03Workspace({
       if (requestSequence !== rootSyncSequence.current) {
         return;
       }
-      const nextModule = payload.module ?? "m03";
-      const nextScope = payload.scope ?? "governance";
+      if (
+        typeof payload.module !== "string" ||
+        payload.module.trim() === "" ||
+        typeof payload.scope !== "string" ||
+        payload.scope.trim() === ""
+      ) {
+        setCollectionSize(null);
+        throw new Error("invalid M03 root probe response");
+      }
+      const nextModule = payload.module;
+      const nextScope = payload.scope;
       updateWorkspaceState("EMPTY", `模块联通成功：${nextModule}（${nextScope}）`);
       setDisplay((previous) => ({
         ...previous,
