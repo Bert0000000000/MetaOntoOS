@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Lock
-from typing import Final
+from typing import Final, cast
 from urllib.parse import urlparse
 from uuid import uuid4
 
@@ -372,6 +372,16 @@ def _normalize_lease_ttl(payload: dict[str, object], *, fallback_ttl: int | str 
     return ttl_value
 
 
+def _stored_int(value: object) -> int:
+    """Convert an integer field retained in the in-memory record store.
+
+    Records are assembled from JSON-compatible values, while the store-owned
+    counters are integers. Narrowing the JSON union here keeps the mutation
+    paths typed without weakening the record representation to ``Any``.
+    """
+    return int(cast(int | float | str | bytes | bytearray, value))
+
+
 def _json_response(payload: dict[str, object], status: int = 200) -> tuple[bytes, str]:
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     return body, f"{status}"
@@ -474,7 +484,7 @@ def _normalize_collection(value: str) -> str:
 
 def _payload(module_root: str, details: bool = False) -> dict[str, object]:
     projection = MODULES[module_root]
-    base = {
+    base: dict[str, object] = {
         "module": projection.module_id,
         "module_name": projection.module_name,
         "scope": projection.scope,
@@ -577,7 +587,7 @@ class _InMemoryStore:
                         raise ValueError("LEASE_RECOVERY_RUN_MISMATCH")
                     if previous.get("recovery_status") == "recovered":
                         raise ValueError("LEASE_RECOVERY_NOT_ALLOWED")
-                    lease_epoch = int(previous.get("lease_epoch", 1)) + 1
+                    lease_epoch = _stored_int(previous.get("lease_epoch", 1)) + 1
 
             object_id = str(uuid4())
             now = datetime.now(UTC)
@@ -598,7 +608,7 @@ class _InMemoryStore:
                     "payload_signature": _normalize_payload_signature(payload),
                 }
             if collection in LEASE_ENDPOINTS:
-                self._set_lease_fields(record, lease_ttl, now)
+                self._set_lease_fields(record, cast(int, lease_ttl), now)
             self.get_module(module_root, collection)[object_id] = record
             if collection in LEASE_ENDPOINTS and payload.get("recovery_of") is not None:
                 previous = self.get_module(module_root, collection).get(str(payload["recovery_of"]))
@@ -688,18 +698,19 @@ class _InMemoryStore:
 
             lease_ttl = None
             if collection in LEASE_ENDPOINTS:
-                lease_ttl = _normalize_lease_ttl(payload, fallback_ttl=record.get("lease_ttl_seconds"))
+                fallback_ttl = cast(int | str | None, record.get("lease_ttl_seconds"))
+                lease_ttl = _normalize_lease_ttl(payload, fallback_ttl=fallback_ttl)
 
             update_payload = dict(payload)
             if collection in LEASE_ENDPOINTS:
                 update_payload.pop("expected_lease_epoch", None)
             update_payload.pop("expected_version", None)
             record.update(update_payload)
-            record["lease_epoch"] = int(record.get("lease_epoch", 1))
+            record["lease_epoch"] = _stored_int(record.get("lease_epoch", 1))
             if collection in LEASE_ENDPOINTS:
-                record["lease_epoch"] = int(record.get("lease_epoch", 1)) + 1
-                self._set_lease_fields(record, lease_ttl, datetime.now(UTC))
-            record["version"] = int(record.get("version", 1)) + 1
+                record["lease_epoch"] = _stored_int(record.get("lease_epoch", 1)) + 1
+                self._set_lease_fields(record, cast(int, lease_ttl), datetime.now(UTC))
+            record["version"] = _stored_int(record.get("version", 1)) + 1
             record["updated_at"] = _to_utc_iso()
             if normalized_idempotency:
                 update_key = (module_root, collection, tenant_id, object_id, normalized_idempotency)
@@ -733,7 +744,7 @@ class _InMemoryStore:
         if record.get("replay_status") == "replayed":
             raise ValueError("DLQ_ALREADY_REPLAYED")
         record["replay_status"] = "replayed"
-        record["replay_count"] = int(record.get("replay_count", 0)) + 1
+        record["replay_count"] = _stored_int(record.get("replay_count", 0)) + 1
 
     def _assert_dlq_lease(
         self,
@@ -772,6 +783,7 @@ class _InMemoryStore:
             record = module.get(object_id)
             if not self._validate_tenant(tenant_id, record):
                 return None
+            record = cast(dict[str, object], record)
             if collection == "runcheckpoint":
                 raise ValueError("IMMUTABLE_CHECKPOINT")
             if normalized_idempotency:
@@ -784,7 +796,7 @@ class _InMemoryStore:
                 return module.pop(object_id)
             record["status"] = "retired"
             record["retired_at"] = _to_utc_iso()
-            record["version"] = int(record.get("version", 1)) + 1
+            record["version"] = _stored_int(record.get("version", 1)) + 1
             record["updated_at"] = _to_utc_iso()
             if normalized_idempotency:
                 self._retire_idempotency_index[(module_root, collection, tenant_id, object_id, normalized_idempotency)] = object_id
