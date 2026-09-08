@@ -23,6 +23,18 @@ SeaweedFS 4.45 已按 immutable index Digest
 
 该项是 UI review surface 的 bounded slice，不代表 REST 生命周期、Artifact owner、双主体授权、业务 E2E、目标环境部署、Sprint Gate 或 GA 已完成。详细证据见 `.superpowers/sdd/2026-09-01-metaplatform-control-plane-v1/m03-frontend-slice-report.md`。
 
+### Runtime↔Artifact owner split（2026-09-08）
+
+新增 `mate_tech_orchestrator.runtime.owner_split` 作为纯组合边界：Runtime issuer、transport verifier 和 Artifact owner 均为独立注入端口；请求只携带 Artifact selector、purpose 与幂等键，不接受调用方 authority claims。TDD 定向测试 4/4 通过，Runtime/Artifact 回归 72/72 通过，Ruff 与该切片 Mypy 通过。
+
+该切片只固定调用顺序和失败关闭语义，不提供默认 issuer、签名密钥、持久化或公共路由；真实 Runtime issuer、deployment-owned verifier、Artifact owner、PostgreSQL/transport E2E、replay/revocation/recovery 和 Gate 证据仍未完成，不能解释为 Sprint、Goal 或 Feature Done。
+
+### Decision→Artifact evidence binding（2026-09-08）
+
+`ArtifactCoreRepository.put_decision()` 现在在当前租户事务内重新读取不可变 Artifact，并要求 Decision 的 `evidence_digests` 是该 Artifact 已绑定证据的子集；Artifact 不可见或证据未绑定时拒绝写入。新增真实 PostgreSQL 集成 RED/GREEN 测试，当前本机因未提供 `METAPLATFORM_TEST_DATABASE_URL` 而为 `1 skipped`，因此尚未形成 live acceptance 证据；现有 Runtime ledger 回归为 6 passed、40 skipped。
+
+该变更只关闭 Decision 写入的证据绑定缺口，不代替 Artifact owner、Evidence 生命周期、Approval/Receipt、双主体 Runtime 授权、目标环境 E2E、恢复/回退或 Gate。
+
 ## Outcome
 
 交付 Artifact、审批、回执和 MVP1

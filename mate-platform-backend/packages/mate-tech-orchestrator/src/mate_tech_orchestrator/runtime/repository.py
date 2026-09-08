@@ -3618,6 +3618,32 @@ class ArtifactCoreRepository(PostgreSQLAuthorityStore):
                         "Decision key has different immutable content"
                     )
                 return decision
+            artifact = _mapping(
+                self.session.execute(
+                    sa.text(
+                        "SELECT evidence_digests FROM artifacts "
+                        "WHERE tenant_id = :tenant_id AND digest = :artifact_digest"
+                    ),
+                    {
+                        "tenant_id": actor.tenant_id,
+                        "artifact_digest": decision.artifact_digest,
+                    },
+                )
+            )
+            if artifact is None:
+                raise ArtifactDependencyMismatch(
+                    "Decision Artifact is not visible to the current tenant"
+                )
+            artifact_evidence = {
+                str(value) for value in (artifact["evidence_digests"] or ())
+            }
+            if any(
+                evidence_digest not in artifact_evidence
+                for evidence_digest in decision.evidence_digests
+            ):
+                raise ArtifactDependencyMismatch(
+                    "Decision evidence is not bound to Artifact"
+                )
             self.session.execute(
                 sa.text(
                     "INSERT INTO decision_records "

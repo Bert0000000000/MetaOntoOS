@@ -7009,6 +7009,22 @@
       "owner_story": "STORY-1.2-01",
       "predecessor_story": null,
       "source_plan": "docs/superpowers/plans/2026-09-01-metaplatform-runtime-employee-host-v1.md"
+    },
+    {
+      "kind": "path",
+      "name": "mate-platform-backend/packages/mate-tech-orchestrator/src/mate_tech_orchestrator/runtime/owner_split.py",
+      "operation": "Create",
+      "owner_story": "STORY-1.2-01",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-metaplatform-runtime-employee-host-v1.md"
+    },
+    {
+      "kind": "path",
+      "name": "mate-platform-backend/packages/mate-tech-orchestrator/tests/test_runtime_artifact_owner_split.py",
+      "operation": "Create",
+      "owner_story": "STORY-1.2-01",
+      "predecessor_story": null,
+      "source_plan": "docs/superpowers/plans/2026-09-01-metaplatform-runtime-employee-host-v1.md"
     }
   ]
 }

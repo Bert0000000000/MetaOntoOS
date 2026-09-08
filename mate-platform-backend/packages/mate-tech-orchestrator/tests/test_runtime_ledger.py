@@ -1794,6 +1794,62 @@ def test_artifact_dependencies_are_digest_bound_and_rows_are_immutable(
         )
 
 
+def test_decision_owner_rejects_evidence_not_bound_to_artifact(
+    live_engine: Engine, seeded_authority: dict[str, object]
+) -> None:
+    """A DecisionRecord cannot point at evidence absent from its Artifact."""
+
+    from mate_kernel.artifact.contracts import ArtifactEnvelope, DecisionRecord
+    from mate_tech_orchestrator.runtime.repository import (
+        ArtifactCoreRepository,
+        ArtifactDependencyMismatch,
+    )
+
+    run = seeded_authority["run"]
+    session = seeded_authority["session"]
+    item = seeded_authority["item"]
+    now = seeded_authority["now"]
+    artifact = ArtifactEnvelope.issue(
+        tenant_id=str(TENANT_A),
+        artifact_id=uuid4(),
+        run_id=run.id,
+        business_session_id=session.id,
+        work_item_id=item.id,
+        employee_version_digest=run.employee_version_digest,
+        ontology_digest=run.ontology_digest,
+        payload={"result": "decision-evidence-bound"},
+        evidence_digests=("c" * 64,),
+        created_at=now,
+    )
+    decision = DecisionRecord.issue(
+        tenant_id=run.tenant_id,
+        decision_id=uuid4(),
+        artifact_digest=artifact.digest,
+        decision="ACCEPTED",
+        decided_by=run.human_id,
+        evidence_digests=("d" * 64,),
+        created_at=now,
+    )
+
+    with live_engine.begin() as connection:
+        principal = verified_principal(connection)
+        repository = ArtifactCoreRepository(connection)
+        repository.put_artifact(
+            artifact,
+            idempotency_key=f"artifact-{artifact.artifact_id}",
+            principal=principal,
+        )
+        with pytest.raises(
+            ArtifactDependencyMismatch,
+            match="Decision evidence is not bound to Artifact",
+        ):
+            repository.put_decision(
+                decision,
+                idempotency_key=f"decision-{decision.decision_id}",
+                principal=principal,
+            )
+
+
 def test_action_plan_replays_same_key_and_approval_must_match_action_and_run(
     live_engine: Engine, seeded_authority: dict[str, object]
 ) -> None:
