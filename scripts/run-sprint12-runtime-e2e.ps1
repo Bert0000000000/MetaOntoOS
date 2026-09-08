@@ -1,13 +1,40 @@
 [CmdletBinding()]
 param(
     [switch]$Cleanup,
-    [switch]$RequireProjection
+    [switch]$RequireProjection,
+    [ValidateRange(30, 3600)]
+    [int]$ComposeTimeoutSeconds = 900,
+    [ValidateRange(5, 600)]
+    [int]$CommandTimeoutSeconds = 60
 )
 
 $ErrorActionPreference = "Stop"
 $compose = Join-Path $PSScriptRoot "..\docker-compose.sprint-1.2-runtime.yml"
 $taskSuffix = [guid]::NewGuid().ToString('N')
 $project = "metaplatform-ontology-sprint12-runtime-$taskSuffix"
+$mainFailure = $null
+Import-Module (Join-Path $PSScriptRoot "lib\BoundedProcess.psm1") -Force
+
+function Invoke-CheckedCommand {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Label,
+        [Parameter(Mandatory)]
+        [string]$FilePath,
+        [string[]]$ArgumentList = @(),
+        [Parameter(Mandatory)]
+        [int]$TimeoutSeconds
+    )
+
+    $result = Invoke-BoundedProcess -FilePath $FilePath -ArgumentList $ArgumentList -TimeoutSeconds $TimeoutSeconds
+    if (-not [string]::IsNullOrWhiteSpace($result.StdOut)) { Write-Host $result.StdOut.TrimEnd() }
+    if (-not [string]::IsNullOrWhiteSpace($result.StdErr)) { Write-Host $result.StdErr.TrimEnd() }
+    if ($result.ExitCode -ne 0) {
+        throw "$Label failed with exit code $($result.ExitCode)"
+    }
+    return $result
+}
 
 foreach ($name in @(
     "SPRINT12_DB_ADMIN_PASSWORD",
@@ -30,16 +57,22 @@ function Wait-ComposeServiceHealthy {
 
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     do {
-        $containerId = docker compose -p $project -f $compose --profile sprint12-runtime ps -q $Service 2>$null |
-            Select-Object -First 1
-        if ($LASTEXITCODE -ne 0) { throw "unable to inspect disposable Runtime service $Service" }
+        $inspectResult = Invoke-BoundedProcess -FilePath "docker" -ArgumentList @(
+            "compose", "-p", $project, "-f", $compose, "--profile", "sprint12-runtime", "ps", "-q", $Service
+        ) -TimeoutSeconds $CommandTimeoutSeconds
+        if ($inspectResult.ExitCode -ne 0) { throw "unable to inspect disposable Runtime service $Service" }
 
+        $containerId = @($inspectResult.StdOut -split "`r?`n" |
+            Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
+            Select-Object -First 1)
         $containerId = ([string]$containerId).Trim()
         if ($containerId) {
-            $status = docker inspect --format '{{.State.Health.Status}}' $containerId 2>$null
-            if ($LASTEXITCODE -ne 0) { throw "unable to inspect disposable Runtime health for $Service" }
+            $healthResult = Invoke-BoundedProcess -FilePath "docker" -ArgumentList @(
+                "inspect", "--format", "{{.State.Health.Status}}", $containerId
+            ) -TimeoutSeconds $CommandTimeoutSeconds
+            if ($healthResult.ExitCode -ne 0) { throw "unable to inspect disposable Runtime health for $Service" }
 
-            $status = ([string]$status).Trim()
+            $status = $healthResult.StdOut.Trim()
             if ($status -eq 'healthy') { return }
             if ($status -eq 'unhealthy') { throw "disposable Runtime service $Service became unhealthy" }
         }
@@ -51,10 +84,15 @@ function Wait-ComposeServiceHealthy {
 }
 
 try {
-    docker compose -p $project -f $compose --profile sprint12-runtime up -d --build
-    if ($LASTEXITCODE -ne 0) { throw "disposable Runtime compose failed to start" }
+    $composeArgs = @(
+        "compose", "-p", $project, "-f", $compose, "--profile", "sprint12-runtime", "up", "-d", "--build"
+    )
+    Invoke-CheckedCommand -Label "disposable Runtime compose" -FilePath "docker" -ArgumentList $composeArgs -TimeoutSeconds $ComposeTimeoutSeconds | Out-Null
 
-    $seedLog = docker compose -p $project -f $compose --profile sprint12-runtime logs --no-color --no-log-prefix runtime-seed 2>&1
+    $seedLogResult = Invoke-CheckedCommand -Label "runtime-seed logs" -FilePath "docker" -ArgumentList @(
+        "compose", "-p", $project, "-f", $compose, "--profile", "sprint12-runtime", "logs", "--no-color", "--no-log-prefix", "runtime-seed"
+    ) -TimeoutSeconds $CommandTimeoutSeconds
+    $seedLog = @($seedLogResult.StdOut -split "`r?`n") + @($seedLogResult.StdErr -split "`r?`n")
     $seedRecord = $seedLog | Where-Object { $_ -match '\{"run_id"' } | Select-Object -Last 1
     if (-not $seedRecord) { throw "runtime-seed did not emit its authoritative host/run record" }
     $seed = $seedRecord | ConvertFrom-Json
@@ -63,12 +101,38 @@ try {
     $env:SPRINT12_RUNTIME_BASE_URL = "http://127.0.0.1:18082"
     Wait-ComposeServiceHealthy -Service 'runtime-api'
     $python = Join-Path $PSScriptRoot "..\mate-platform-backend\.venv\Scripts\python.exe"
-    & $python (Join-Path $PSScriptRoot "..\mate-platform-backend\services\runtime\e2e_http.py")
-    if ($LASTEXITCODE -ne 0) { throw "Runtime HTTP E2E failed" }
+    Invoke-CheckedCommand -Label "Runtime HTTP E2E" -FilePath $python -ArgumentList @(
+        (Join-Path $PSScriptRoot "..\mate-platform-backend\services\runtime\e2e_http.py")
+    ) -TimeoutSeconds $CommandTimeoutSeconds | Out-Null
     if ($RequireProjection) { Write-Host "projection owner snapshot acceptance required and passed" }
+}
+catch {
+    $mainFailure = $_
+    Write-Host "Runtime E2E failed; collecting bounded disposable diagnostics."
+    try {
+        $psResult = Invoke-BoundedProcess -FilePath "docker" -ArgumentList @(
+            "compose", "-p", $project, "-f", $compose, "--profile", "sprint12-runtime", "ps", "-a"
+        ) -TimeoutSeconds $CommandTimeoutSeconds
+        if (-not [string]::IsNullOrWhiteSpace($psResult.StdOut)) { Write-Host $psResult.StdOut.TrimEnd() }
+        if (-not [string]::IsNullOrWhiteSpace($psResult.StdErr)) { Write-Host $psResult.StdErr.TrimEnd() }
+    }
+    catch { Write-Host "diagnostic ps collection failed: $($_.Exception.Message)" }
+    try {
+        $logsResult = Invoke-BoundedProcess -FilePath "docker" -ArgumentList @(
+            "compose", "-p", $project, "-f", $compose, "--profile", "sprint12-runtime", "logs", "--no-color", "--no-log-prefix", "--tail", "200"
+        ) -TimeoutSeconds $CommandTimeoutSeconds
+        if (-not [string]::IsNullOrWhiteSpace($logsResult.StdOut)) { Write-Host $logsResult.StdOut.TrimEnd() }
+        if (-not [string]::IsNullOrWhiteSpace($logsResult.StdErr)) { Write-Host $logsResult.StdErr.TrimEnd() }
+    }
+    catch { Write-Host "diagnostic logs collection failed: $($_.Exception.Message)" }
+    throw
 }
 finally {
     if ($Cleanup) {
-        docker compose -p $project -f $compose --profile sprint12-runtime down --volumes --remove-orphans
+        Invoke-BoundedCleanup -PrimaryFailure:($null -ne $mainFailure) -CleanupCommand {
+            Invoke-CheckedCommand -Label "disposable Runtime cleanup" -FilePath "docker" -ArgumentList @(
+                "compose", "-p", $project, "-f", $compose, "--profile", "sprint12-runtime", "down", "--volumes", "--remove-orphans"
+            ) -TimeoutSeconds $CommandTimeoutSeconds | Out-Null
+        }
     }
 }

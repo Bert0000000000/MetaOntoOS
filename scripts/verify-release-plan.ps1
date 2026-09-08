@@ -58,6 +58,7 @@ else {
         "scripts/tests/verify-sprint-gates.tests.ps1",
         "scripts/tests/verify-release-schemas.tests.ps1",
         "scripts/tests/verify-repository-baseline.tests.ps1",
+        "scripts/tests/bounded-process.tests.ps1",
         "scripts/verify-release-plan.ps1",
         "scripts/verify-delivery-goals.ps1",
         "scripts/verify-sprint-gates.ps1",
