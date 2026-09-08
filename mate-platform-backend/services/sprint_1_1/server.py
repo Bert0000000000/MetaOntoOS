@@ -864,7 +864,7 @@ class Sprint11Handler(BaseHTTPRequestHandler):
         except ValueError:
             raise ValueError("INVALID_CONTENT_LENGTH")
         if length <= 0:
-            return {}
+            raise ValueError("INVALID_PAYLOAD")
         raw = self.rfile.read(length)
         try:
             payload = json.loads(raw.decode("utf-8"))

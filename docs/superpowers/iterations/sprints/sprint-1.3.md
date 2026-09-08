@@ -57,6 +57,18 @@ TDD RED 暴露 `put_approval()` 的依赖查询只校验 human subject、未校�
 
 该切片随后完成类型质量收口：服务端内存记录计数与测试 fixtures 的生成器类型均已显式标注，`mypy` 对服务端与 M03 测试文件通过，M02/M03 回归为 193/193。类型修复不改变运行时路由、状态转换或授权边界。
 
+### M03 empty-body rejection fence（2026-09-08）
+
+修复 M03 共享 JSON 解析路径：缺少或长度为零的请求体现在统一返回 `400 / INVALID_PAYLOAD`，不会被解释为空对象并创建默认记录。真实 HTTP 回归覆盖 POST 与 PUT，并验证失败后集合计数保持不变；M03 定向测试 19/19、M02 回归 56/56，Ruff 与 mypy 通过。
+
+该切片只收口本地 in-memory review/smoke service 的输入边界，不改变持久化 Artifact owner、OpenFGA/OPA/RLS、真实业务 E2E、恢复/回退、Docker Runtime 或 Sprint Gate 状态。
+
+### M03 empty request-body fence（2026-09-08）
+
+修复 M03 共享 HTTP 解析路径：`Content-Length: 0` 不再被解释为合法的空 JSON 对象，POST/PUT 空请求体统一返回 `400 / INVALID_PAYLOAD`，并验证不会新增记录或改变既有集合计数。显式的合法 JSON 对象 `{}` 仍走原有解析语义。真实 HTTP 回归为 M03 19/19、M01/M02 服务回归 176/176，Ruff 与目标服务/测试文件 Mypy 通过。
+
+该切片仅收口空请求体输入边界；服务端仍是本地 in-memory review/smoke surface，不等同于持久化 Artifact owner、双主体授权、真实业务 E2E、恢复/回退、Docker Runtime 或 Sprint Gate 完成。服务实现与测试路径沿用 ownership matrix 中 STORY-1.3-01 的既有 owner 登记。
+
 ## Outcome
 
 交付 Artifact、审批、回执和 MVP1

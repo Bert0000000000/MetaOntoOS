@@ -282,3 +282,33 @@ def test_m03_mutations_reject_invalid_utf8_without_leaking_decode_error(method: 
         assert payload["error_code"] == "INVALID_JSON"
         assert "UnicodeDecodeError" not in str(payload["detail"])
 
+
+@pytest.mark.parametrize("method", ("POST", "PUT"))
+def test_m03_mutations_reject_empty_body_without_changing_collection(method: str) -> None:
+    """An absent JSON document must not be interpreted as an empty object."""
+    with _run_service() as (host, port):
+        headers = {**_full_headers(), "Content-Type": "application/json", "Content-Length": "0"}
+        collection_url = f"http://{host}:{port}{API_ROOT}/artifactenvelope"
+        request_url = collection_url
+        expected_count = 0
+        if method == "PUT":
+            _, created = _request_with_status(
+                collection_url,
+                method="POST",
+                headers=_full_headers(),
+                payload={"tenant": "tenant-1", "status": "created", "title": "empty-body-regression"},
+            )
+            request_url = f"{collection_url}/{created['id']}"
+            expected_count = 1
+
+        request = urllib.request.Request(request_url, headers=headers, method=method, data=b"")
+        with pytest.raises(urllib.error.HTTPError) as caught:
+            urllib.request.urlopen(request)
+
+        assert caught.value.code == 400
+        payload = json.loads(caught.value.read().decode("utf-8"))
+        assert payload["error_code"] == "INVALID_PAYLOAD"
+
+        collection = _request_json(collection_url, headers=_full_headers())
+        assert collection["count"] == expected_count
+
