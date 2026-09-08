@@ -1151,8 +1151,7 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                     "AND leased_run.work_item_id = :work_item_id "
                     "AND leased_run.state NOT IN ('FAILED', 'SUCCEEDED', 'CANCELLED') "
                     "AND execution_leases.revoked_at IS NULL "
-                    "AND execution_leases.expires_at > CURRENT_TIMESTAMP "
-                    "FOR UPDATE OF execution_leases"
+                        "AND execution_leases.expires_at > CURRENT_TIMESTAMP"
                 ),
                 {"tenant_id": actor.tenant_id, "work_item_id": work_item_id},
             ).all()
@@ -1662,7 +1661,7 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
             updated = _mapping(
                 self.session.execute(
                     sa.text(
-                        "UPDATE work_items SET scopes = :scopes, budget = :budget, "
+                        "UPDATE work_items SET scopes = CAST(:scopes AS jsonb), budget = :budget, "
                         "assigned_employee_instance_id = :assigned_employee_instance_id, deadline = :deadline, "
                         "priority = :priority, state_version = state_version + 1, "
                         "idempotency_operation = 'update', idempotency_key = :idempotency_key, "
@@ -1679,7 +1678,7 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                         "state, state_version, deadline, scopes, budget, priority, fact_digest"
                     ),
                     {
-                        "scopes": list(next_scopes),
+                        "scopes": json.dumps(sorted(next_scopes)),
                         "budget": next_budget,
                         "assigned_employee_instance_id": next_assignee,
                         "deadline": next_deadline,
