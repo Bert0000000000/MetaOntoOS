@@ -336,6 +336,8 @@ def _parse_tenant_payload(payload: dict[str, object], tenant_id: str) -> tuple[d
     """
     Enforce tenant binding on writes.
     """
+    if "tenant" in payload and "tenant_id" in payload and str(payload["tenant"]) != str(payload["tenant_id"]):
+        raise ValueError("TENANT_SCOPE_MISMATCH")
     tenant_candidate = payload.get("tenant_id", payload.get("tenant", tenant_id))
     if tenant_candidate is None:
         candidate_payload = dict(payload)

@@ -87,6 +87,12 @@ TDD RED 复现 M03 `approvalrecord` 使用同一 PUT `Idempotency-Key` 时，后
 
 该切片仅修复已登记 `IF-REST-M03-LIFECYCLE` 的 in-memory update 重放边界，不改变 M01/M02 路由或既有租约语义，也不实现 Proposed/BLOCKED Artifact content owner、真实持久化、业务 E2E、恢复/回退、Docker Runtime 或 Sprint Gate。
 
+### M03 tenant alias binding fence（2026-09-08）
+
+TDD RED 复现 M03 写入同时携带冲突的 `tenant` 与 `tenant_id` 时，服务优先采用 `tenant_id` 并静默忽略另一个租户声明。共享 tenant payload 解析现在拒绝冲突别名并返回 `403 / TENANT_SCOPE_MISMATCH`；一致别名及既有跨租户隔离语义保持不变。真实 HTTP 回归新增 1 个测试；M03 `38 passed`、M02 `177 passed`，Ruff 与目标服务/测试 Mypy 通过。
+
+该切片仅修复已登记 `IF-REST-M03-LIFECYCLE` 的 in-memory tenant binding 边界，不实现 Proposed/BLOCKED Artifact content owner、真实持久化、业务 E2E、恢复/回退、Docker Runtime 或 Sprint Gate。
+
 ## Outcome
 
 交付 Artifact、审批、回执和 MVP1

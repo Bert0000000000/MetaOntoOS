@@ -227,6 +227,24 @@ def test_m03_tenant_isolation_for_sensitive_objects() -> None:
         assert payload["error_code"] == "NOT_FOUND"
 
 
+def test_m03_rejects_conflicting_tenant_payload_aliases() -> None:
+    with _run_service() as (host, port):
+        collection_url = f"http://{host}:{port}{API_ROOT}/approvalrecord"
+        status_code, payload = _read_http_error(
+            collection_url,
+            method="POST",
+            headers=_full_headers(),
+            payload={
+                "tenant": "tenant-2",
+                "tenant_id": "tenant-1",
+                "status": "created",
+                "title": "conflicting-tenant-aliases",
+            },
+        )
+        assert status_code == 403
+        assert payload["error_code"] == "TENANT_SCOPE_MISMATCH"
+
+
 def test_m03_create_is_idempotent_with_header() -> None:
     with _run_service() as (host, port):
         headers = {**_full_headers(), "Idempotency-Key": "sprint-1-3-approvalrecord-idempotent"}
