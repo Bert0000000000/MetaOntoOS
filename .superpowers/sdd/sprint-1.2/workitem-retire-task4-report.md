@@ -18,7 +18,7 @@ python -m pytest \
   packages/mate-tech-orchestrator/tests/test_runtime_ledger.py \
   packages/mate-tech-orchestrator/tests/test_work_item_priority_dependency_runtime.py \
   packages/mate-tech-orchestrator/tests/test_work_item_retire_live.py -q
-59 passed
+60 passed
 ```
 
 The new live acceptance tests exercised:
@@ -28,6 +28,9 @@ The new live acceptance tests exercised:
 - immutable lifecycle command fact with result state/version;
 - trigger-produced `audit_events` and `runtime_outbox` references for the
   WorkItem create/update lifecycle (one row per state-changing fact).
+- archive after cancel using a fresh ImpactReport Digest;
+- active Run rejection for close;
+- unmet prerequisite rejection for close.
 
 The disposable database was queried after the run: the lifecycle command had
 `result_state=CANCELLED`, `result_state_version=1`, and its ImpactReport Digest
@@ -58,7 +61,7 @@ regression passed after both fixes.
 
 ## Remaining acceptance boundary
 
-Recovery/rollback drills, concurrent retire/lease race evidence,
+Recovery/rollback drills, explicit concurrent retire/lease race evidence,
 cloud/connected-private/disconnected-cell validation, formal target security
 and current Gate evidence remain open. This snapshot is incremental PostgreSQL
 evidence only; it is not Feature Done, Sprint Done, `DELIVERABLE` or
