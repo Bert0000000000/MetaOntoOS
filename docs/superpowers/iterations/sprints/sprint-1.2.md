@@ -194,3 +194,9 @@ real integrated target-environment demonstration
 - The typed decoder now shares the non-negative safe-integer guard with ImpactReport and maps invalid provider responses to `502 / INVALID_RUNTIME_RESPONSE`; no UI state or mutation is advanced from an invalid response.
 - Verification: M02 focused client tests `20 passed`, full frontend suite `98 passed`, TypeScript typecheck and Vite production build passed. Independent review found C/I/M `0/0/0`.
 - This is a bounded consumer decode fence only; WorkItem owner, persistence, dual-subject authorization, live PostgreSQL, recovery/rollback and current Gate evidence remain `NOT_EXERCISED`. Sprint 1.2 remains formally open.
+
+## Incremental delivery: disposable Runtime runner port isolation
+
+- The Sprint-1.2 disposable Runtime runner now accepts optional `-RuntimeApiPort` and `-RuntimeDbPort` parameters (defaults remain `18082` and `55433`). Compose port overrides and the HTTP E2E base URL are bound to the selected API port.
+- TDD/static evidence: `scripts/tests/run-sprint12-runtime-e2e.tests.ps1` passed 8 assertions; PowerShell parsing and the bounded-process suite passed. The generated Compose project name and volume cleanup scope remain unchanged.
+- This is runner ergonomics and isolation only; it does not prove a new Runtime deployment, PostgreSQL owner acceptance, business E2E, recovery/rollback or Gate completion. Existing preview services were not restarted or modified.

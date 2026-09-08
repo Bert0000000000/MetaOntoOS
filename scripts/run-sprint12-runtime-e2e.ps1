@@ -2,6 +2,10 @@
 param(
     [switch]$Cleanup,
     [switch]$RequireProjection,
+    [ValidateRange(1024, 65535)]
+    [int]$RuntimeApiPort = 18082,
+    [ValidateRange(1024, 65535)]
+    [int]$RuntimeDbPort = 55433,
     [ValidateRange(30, 3600)]
     [int]$ComposeTimeoutSeconds = 900,
     [ValidateRange(5, 600)]
@@ -17,6 +21,11 @@ $taskSuffix = [guid]::NewGuid().ToString('N')
 $project = "metaplatform-ontology-sprint12-runtime-$taskSuffix"
 $mainFailure = $null
 Import-Module (Join-Path $PSScriptRoot "lib\BoundedProcess.psm1") -Force
+
+# Keep the disposable Compose project self-contained and let callers select
+# ports that do not overlap an already-running preview profile.
+$env:SPRINT12_RUNTIME_API_PORT = [string]$RuntimeApiPort
+$env:SPRINT12_RUNTIME_DB_PORT = [string]$RuntimeDbPort
 
 function Invoke-CheckedCommand {
     [CmdletBinding()]
@@ -111,7 +120,7 @@ try {
     $seed = $seedRecord | ConvertFrom-Json
     if (-not $seed.host_session_id) { throw "runtime-seed record has no host_session_id" }
     $env:SPRINT12_RUNTIME_HOST_SESSION_ID = [string]$seed.host_session_id
-    $env:SPRINT12_RUNTIME_BASE_URL = "http://127.0.0.1:18082"
+    $env:SPRINT12_RUNTIME_BASE_URL = "http://127.0.0.1:$RuntimeApiPort"
     Wait-ComposeServiceHealthy -Service 'runtime-api'
     $python = Join-Path $PSScriptRoot "..\mate-platform-backend\.venv\Scripts\python.exe"
     Invoke-CheckedCommand -Label "Runtime HTTP E2E" -FilePath $python -ArgumentList @(
