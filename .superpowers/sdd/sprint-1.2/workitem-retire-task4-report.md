@@ -17,8 +17,9 @@ production database or running service was changed.
 python -m pytest \
   packages/mate-tech-orchestrator/tests/test_runtime_ledger.py \
   packages/mate-tech-orchestrator/tests/test_work_item_priority_dependency_runtime.py \
-  packages/mate-tech-orchestrator/tests/test_work_item_retire_live.py -q
-60 passed
+  packages/mate-tech-orchestrator/tests/test_work_item_retire_live.py \
+  packages/mate-tech-orchestrator/tests/test_work_item_retire_recovery_live.py -q
+64 passed
 ```
 
 The new live acceptance tests exercised:
@@ -31,13 +32,17 @@ The new live acceptance tests exercised:
 - archive after cancel using a fresh ImpactReport Digest;
 - active Run rejection for close;
 - unmet prerequisite rejection for close.
+- residual active Lease rejection after its Run is terminal;
+- direct runtime-role INSERT with a forged employee subject rejection;
+- two-connection concurrent cancel with exactly one commit and one fail-closed result.
 
 The disposable database was queried after the run: the lifecycle command had
 `result_state=CANCELLED`, `result_state_version=1`, and its ImpactReport Digest
 matched the report used for the command. The paired WorkItem outbox/audit rows
 were present and distinct for the create and cancel state changes.
 
-A second isolated database also completed the additive migration lifecycle:
+A second isolated database also completed the additive migration lifecycle and
+the signed rollback boundary:
 
 ```text
 upgrade head  -> 0018_runtime_work_item_lifecycle_v1
@@ -45,24 +50,28 @@ downgrade     -> 0017_runtime_work_item_priority_dependency_v1
 upgrade head  -> 0018_runtime_work_item_lifecycle_v1
 ```
 
-All three Alembic operations completed successfully with an empty lifecycle
-ledger. This is migration replay evidence only; it does not satisfy the
-signed production rollback, backup/PITR or target-environment recovery Gate.
+The populated-ledger downgrade first refused without changing the Alembic head
+or command fact. After the fact was truncated only in the disposable database,
+the signed 0018→0017 attestation was registered and consumed, the empty
+downgrade/re-upgrade completed, and the pre-existing CANCELLED WorkItem was
+archived after replay. The test also joined the three WorkItem state-change
+facts to exactly three distinct audit/outbox pairs. This is bounded local
+evidence; it does not satisfy signed production rollback, backup/PITR or
+target-environment recovery Gate evidence.
 
 ## Defect fixed during live verification
 
-The first live run exposed two real issues. WorkItem PATCH sent a Python list
-to a PostgreSQL `jsonb` column under the psycopg2 driver, and the retire query
-attempted a row lock on `execution_leases` even though the Runtime role
-intentionally has no UPDATE privilege there. The implementation now casts the
-JSON payload explicitly and relies on the already locked WorkItem/active Run
-fence while reading active leases without requesting an UPDATE lock. The live
-regression passed after both fixes.
+The live runs exposed and closed four issues: WorkItem PATCH sent a Python list
+to PostgreSQL `jsonb`; retire attempted an unauthorized `execution_leases` row
+lock; residual leases were hidden when their Run was terminal; and the 0018
+ledger trigger did not fully revalidate the current dual subject, assignment
+and watermarks. The implementation now casts JSON explicitly, reads leases
+without requesting UPDATE privilege, treats unrevoked leases as blockers, and
+uses a dedicated signed 0018 rollback seam plus current authority checks.
 
 ## Remaining acceptance boundary
 
-Recovery/rollback drills, explicit concurrent retire/lease race evidence,
-cloud/connected-private/disconnected-cell validation, formal target security
-and current Gate evidence remain open. This snapshot is incremental PostgreSQL
-evidence only; it is not Feature Done, Sprint Done, `DELIVERABLE` or
-`platform-ga=PASSED`.
+Cloud/connected-private/disconnected-cell validation, formal target security,
+backup/PITR observation and current Gate evidence remain open. This snapshot is
+incremental disposable-PostgreSQL evidence only; it is not Feature Done, Sprint
+Done, `DELIVERABLE` or `platform-ga=PASSED`.

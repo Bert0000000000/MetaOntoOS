@@ -816,7 +816,7 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                         "AND leased_run.id = active_lease.run_id "
                         "WHERE active_lease.tenant_id = item.tenant_id AND leased_run.work_item_id = item.id "
                         "AND active_lease.revoked_at IS NULL AND active_lease.expires_at > CURRENT_TIMESTAMP "
-                        "AND leased_run.state NOT IN ('FAILED', 'SUCCEEDED', 'CANCELLED')) "
+                        ") "
                         "THEN 'ACTIVE_RUN' END, "
                         "CASE WHEN EXISTS (SELECT 1 FROM work_item_dependencies edge "
                         "JOIN work_items prerequisite ON prerequisite.tenant_id = edge.tenant_id "
@@ -1146,11 +1146,10 @@ class RuntimeRepository(PostgreSQLAuthorityStore):
                 sa.text(
                     "SELECT execution_leases.id FROM execution_leases "
                     "JOIN employee_runs leased_run ON leased_run.tenant_id = execution_leases.tenant_id "
-                    "AND leased_run.id = execution_leases.run_id "
-                    "WHERE execution_leases.tenant_id = :tenant_id "
-                    "AND leased_run.work_item_id = :work_item_id "
-                    "AND leased_run.state NOT IN ('FAILED', 'SUCCEEDED', 'CANCELLED') "
-                    "AND execution_leases.revoked_at IS NULL "
+                        "AND leased_run.id = execution_leases.run_id "
+                        "WHERE execution_leases.tenant_id = :tenant_id "
+                        "AND leased_run.work_item_id = :work_item_id "
+                        "AND execution_leases.revoked_at IS NULL "
                         "AND execution_leases.expires_at > CURRENT_TIMESTAMP"
                 ),
                 {"tenant_id": actor.tenant_id, "work_item_id": work_item_id},

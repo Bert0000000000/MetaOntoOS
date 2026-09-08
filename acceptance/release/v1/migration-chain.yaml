@@ -481,13 +481,18 @@
       "feature_activation_pi": "PI-1",
       "owned_objects": [
         "table:work_item_lifecycle_commands",
+        "table:work_item_lifecycle_rollback_attestations",
+        "table:work_item_lifecycle_rollback_receipts",
         "index:work_item_lifecycle_commands_work_item_idx",
         "function:runtime_validate_work_item_lifecycle_command",
         "function:reject_work_item_lifecycle_command_mutation",
+        "function:runtime_record_work_item_lifecycle_rollback_attestation",
+        "function:runtime_assert_work_item_lifecycle_rollback_attestation",
+        "function:runtime_consume_work_item_lifecycle_rollback_attestation",
         "constraint:work_item_lifecycle_commands_idempotency_uq",
         "constraint:work_item_lifecycle_commands_command_digest_uq"
       ],
-      "rollback": "signed Runtime quiescence is required; downgrade refuses populated immutable command facts and removes only 0018 triggers, policy, functions, index and table",
+      "rollback": "signed Runtime quiescence is required; downgrade refuses populated immutable command facts, consumes a dedicated 0018 rollback receipt, restores the unchanged 0017 maintenance seam, and removes only 0018 command objects",
       "replay": "idempotent CREATE/ALTER guards preserve the tenant/work-item/idempotency and tenant/command-Digest uniqueness facts; retries reconcile the immutable result fact",
       "compatibility": "additive append-only command ledger; 0003 remains WorkItem state authority and 0017 dependency facts remain untouched",
       "evidence_slots": [

@@ -133,6 +133,18 @@ def test_0018_binds_command_and_actor_to_the_same_tenant_work_item_session() -> 
     assert "ownership" in text or "tenant" in text
 
 
+def test_0018_insert_guard_revalidates_current_dual_subject_and_watermarks() -> None:
+    text = _trace_text(_upgrade_trace())
+
+    assert "verify_runtime_dual_subject" in text
+    assert "new.human_subject_id is distinct from public.runtime_current_principal()" in text
+    assert "employee_assignments" in text
+    assert "runtime_assignment_authority_current" in text
+    assert "assignment.policy_watermark = new.policy_watermark" in text
+    assert "assignment.relationship_watermark = new.relationship_watermark" in text
+    assert "assignment.revocation_watermark = new.revocation_watermark" in text
+
+
 def test_0018_enforces_idempotency_uniqueness_and_command_content_replay() -> None:
     text = _trace_text(_upgrade_trace())
 
@@ -173,6 +185,24 @@ def test_0018_downgrade_is_fenced_and_does_not_mutate_0017_facts() -> None:
     assert "drop table if exists public.work_item_dependencies" not in text
     assert "drop column if exists priority" not in text
     assert "if exists (select 1 from public.work_item_lifecycle_commands" in text
+
+
+def test_0018_rollback_uses_a_dedicated_archive_and_preserves_0017_seam() -> None:
+    upgrade_text = _trace_text(_upgrade_trace())
+    downgrade_text = _trace_text(_downgrade_trace())
+
+    assert "runtime_record_work_item_lifecycle_rollback_attestation" in upgrade_text
+    assert "runtime_assert_work_item_lifecycle_rollback_attestation" in upgrade_text
+    assert "runtime_consume_work_item_lifecycle_rollback_attestation" in upgrade_text
+    assert "work_item_lifecycle_rollback_attestations" in upgrade_text
+    assert "work_item_lifecycle_rollback_receipts" in upgrade_text
+    assert "alter table public.maintenance_rollback_attestations" not in upgrade_text
+    assert "alter table public.maintenance_rollback_attestation_receipts" not in upgrade_text
+    assert "0018_runtime_work_item_lifecycle_v1" in upgrade_text
+    assert "0017_runtime_work_item_priority_dependency_v1" in upgrade_text
+    assert "runtime_consume_work_item_lifecycle_rollback_attestation" in downgrade_text
+    assert "0018 rollback requires deployment-signed maintenance attestation" in upgrade_text
+    assert "drop function if exists public.runtime_consume_work_item_lifecycle_rollback_attestation" in downgrade_text
 
 
 def test_0018_chain_entry_records_replay_and_rollback_contract() -> None:
