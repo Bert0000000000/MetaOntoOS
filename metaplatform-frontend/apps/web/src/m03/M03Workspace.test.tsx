@@ -460,4 +460,82 @@ describe("M03Workspace lifecycle collections", () => {
       }),
     ).toBeNull();
   });
+
+  it("does not let an older create failure overwrite a newer create success", async () => {
+    windowContext.__M03_SUBJECT_CONTEXT__ = {
+      tenantId: "tenant-1",
+      humanSubject: "human-1",
+      employeeSubject: "employee-1",
+    };
+    const createResolvers: Array<(response: Response) => void> = [];
+    let collectionRefreshCount = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const path = String(input);
+      if (path === "/api/v1/m03") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ module: "m03", scope: "governance" }),
+        } as Response;
+      }
+      if (init?.method === "POST") {
+        return await new Promise<Response>((resolve) => createResolvers.push(resolve));
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ count: collectionRefreshCount++ }),
+      } as Response;
+    });
+
+    render(
+      <M03Workspace
+        apiPath="/api/v1/m03"
+        workspaceName="M03 Artifact 与审批"
+        onWorkspaceStateChange={vi.fn()}
+      />,
+    );
+
+    await screen.findByText("已联调: m03 (governance)");
+    const createButton = screen.getByRole("button", { name: "创建 artifacttypeschema" });
+    fireEvent.click(createButton);
+    fireEvent.click(createButton);
+    await waitFor(() => expect(createResolvers).toHaveLength(2));
+
+    await act(async () => {
+      createResolvers[1]?.({
+        ok: true,
+        status: 201,
+        json: async () => ({ id: "artifact-new" }),
+      } as Response);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(
+      await screen.findByRole("status", {
+        name: "API 探针：已提交一条 Artifact Schema 入库。",
+      }),
+    ).toBeTruthy();
+
+    await act(async () => {
+      createResolvers[0]?.({
+        ok: false,
+        status: 401,
+        json: async () => ({ error_code: "UNAUTHORIZED" }),
+      } as Response);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(
+      screen.getByRole("status", {
+        name: "API 探针：已提交一条 Artifact Schema 入库。",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("status", {
+        name: "API 探针：未授权（401）：请检查 human 与 employee 身份上下文。",
+      }),
+    ).toBeNull();
+  });
 });

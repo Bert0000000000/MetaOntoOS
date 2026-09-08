@@ -132,12 +132,14 @@ export function M03Workspace({
   const activeCollectionRef = useRef(activeCollection);
   const rootSyncSequence = useRef(0);
   const collectionSyncSequence = useRef(0);
+  const mutationSequence = useRef(0);
   const subjects = useMemo(() => resolveM03Subjects(), []);
   const requestHeaders = useMemo(() => (subjects ? createM03Headers(subjects) : null), [subjects]);
   const isCurrentMutation = useCallback(
-    (generation: number, collectionAtRequest: string) =>
+    (generation: number, collectionAtRequest: string, mutationToken: number) =>
       generation === rootSyncSequence.current &&
-      collectionAtRequest === activeCollectionRef.current,
+      collectionAtRequest === activeCollectionRef.current &&
+      mutationToken === mutationSequence.current,
     [],
   );
 
@@ -162,37 +164,42 @@ export function M03Workspace({
     [onWorkspaceStateChange],
   );
 
-  const syncCollection = useCallback(async (generation: number): Promise<boolean> => {
-    if (!requestHeaders) {
-      return false;
-    }
-    const collectionAtRequest = activeCollection;
-    const requestSequence = ++collectionSyncSequence.current;
-    const listResponse = await fetch(`${apiPath}/${activeCollection}`, { headers: requestHeaders });
-    if (
-      generation !== rootSyncSequence.current ||
-      requestSequence !== collectionSyncSequence.current ||
-      collectionAtRequest !== activeCollectionRef.current
-    ) {
-      return false;
-    }
-    if (!listResponse.ok) {
-      const error = renderError(listResponse.status);
-      updateWorkspaceState(error.state, error.message);
-      return false;
-    }
-    const payload = (await listResponse.json()) as { count?: number };
-    if (
-      generation !== rootSyncSequence.current ||
-      requestSequence !== collectionSyncSequence.current ||
-      collectionAtRequest !== activeCollectionRef.current
-    ) {
-      return false;
-    }
-    const count = typeof payload.count === "number" ? payload.count : 0;
-    setCollectionSize(count);
-    return true;
-  }, [activeCollection, apiPath, requestHeaders, updateWorkspaceState]);
+  const syncCollection = useCallback(
+    async (generation: number, mutationToken?: number): Promise<boolean> => {
+      if (!requestHeaders) {
+        return false;
+      }
+      const collectionAtRequest = activeCollection;
+      const requestSequence = ++collectionSyncSequence.current;
+      const listResponse = await fetch(`${apiPath}/${activeCollection}`, { headers: requestHeaders });
+      if (
+        generation !== rootSyncSequence.current ||
+        requestSequence !== collectionSyncSequence.current ||
+        collectionAtRequest !== activeCollectionRef.current ||
+        (mutationToken !== undefined && mutationToken !== mutationSequence.current)
+      ) {
+        return false;
+      }
+      if (!listResponse.ok) {
+        const error = renderError(listResponse.status);
+        updateWorkspaceState(error.state, error.message);
+        return false;
+      }
+      const payload = (await listResponse.json()) as { count?: number };
+      if (
+        generation !== rootSyncSequence.current ||
+        requestSequence !== collectionSyncSequence.current ||
+        collectionAtRequest !== activeCollectionRef.current ||
+        (mutationToken !== undefined && mutationToken !== mutationSequence.current)
+      ) {
+        return false;
+      }
+      const count = typeof payload.count === "number" ? payload.count : 0;
+      setCollectionSize(count);
+      return true;
+    },
+    [activeCollection, apiPath, requestHeaders, updateWorkspaceState],
+  );
 
   const syncRoot = useCallback(async () => {
     if (!requestHeaders) {
@@ -247,6 +254,7 @@ export function M03Workspace({
     }
     const generation = rootSyncSequence.current;
     const collectionAtRequest = activeCollection;
+    const mutationToken = ++mutationSequence.current;
     try {
       const response = await fetch(`${apiPath}/${collectionAtRequest}`, {
         method: "POST",
@@ -257,7 +265,7 @@ export function M03Workspace({
           name: `${collectionAtRequest}-template`,
         }),
       });
-      if (!isCurrentMutation(generation, collectionAtRequest)) {
+      if (!isCurrentMutation(generation, collectionAtRequest, mutationToken)) {
         return;
       }
       if (!response.ok) {
@@ -266,12 +274,12 @@ export function M03Workspace({
         return;
       }
       const payload = (await response.json()) as { id?: string };
-      if (!isCurrentMutation(generation, collectionAtRequest)) {
+      if (!isCurrentMutation(generation, collectionAtRequest, mutationToken)) {
         return;
       }
       setCreatedObjectId(payload.id ?? null);
-      const collectionSynced = await syncCollection(generation);
-      if (!isCurrentMutation(generation, collectionAtRequest)) {
+      const collectionSynced = await syncCollection(generation, mutationToken);
+      if (!isCurrentMutation(generation, collectionAtRequest, mutationToken)) {
         return;
       }
       setDisplay((previous) => ({ ...previous, createdCount: previous.createdCount + 1 }));
@@ -280,7 +288,7 @@ export function M03Workspace({
       }
       updateWorkspaceState("EMPTY", `已提交一条 ${collectionLabel(collectionAtRequest)} 入库。`);
     } catch {
-      if (isCurrentMutation(generation, collectionAtRequest)) {
+      if (isCurrentMutation(generation, collectionAtRequest, mutationToken)) {
         updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
       }
     }
@@ -301,13 +309,14 @@ export function M03Workspace({
     }
     const generation = rootSyncSequence.current;
     const collectionAtRequest = activeCollection;
+    const mutationToken = ++mutationSequence.current;
     try {
       const response = await fetch(`${apiPath}/${collectionAtRequest}/${createdObjectId}`, {
         method: "PUT",
         headers: createMutationHeaders(requestHeaders, true),
         body: JSON.stringify({ status: "active" }),
       });
-      if (!isCurrentMutation(generation, collectionAtRequest)) {
+      if (!isCurrentMutation(generation, collectionAtRequest, mutationToken)) {
         return;
       }
       if (!response.ok) {
@@ -315,18 +324,18 @@ export function M03Workspace({
         updateWorkspaceState(error.state, error.message);
         return;
       }
-      if (!isCurrentMutation(generation, collectionAtRequest)) {
+      if (!isCurrentMutation(generation, collectionAtRequest, mutationToken)) {
         return;
       }
-      if (!(await syncCollection(generation))) {
+      if (!(await syncCollection(generation, mutationToken))) {
         return;
       }
-      if (!isCurrentMutation(generation, collectionAtRequest)) {
+      if (!isCurrentMutation(generation, collectionAtRequest, mutationToken)) {
         return;
       }
       updateWorkspaceState("EMPTY", "已将对象状态变为 active。");
     } catch {
-      if (isCurrentMutation(generation, collectionAtRequest)) {
+      if (isCurrentMutation(generation, collectionAtRequest, mutationToken)) {
         updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
       }
     }
@@ -347,12 +356,13 @@ export function M03Workspace({
     }
     const generation = rootSyncSequence.current;
     const collectionAtRequest = activeCollection;
+    const mutationToken = ++mutationSequence.current;
     try {
       const response = await fetch(`${apiPath}/${collectionAtRequest}/${createdObjectId}`, {
         method: "DELETE",
         headers: createMutationHeaders(requestHeaders),
       });
-      if (!isCurrentMutation(generation, collectionAtRequest)) {
+      if (!isCurrentMutation(generation, collectionAtRequest, mutationToken)) {
         return;
       }
       if (!response.ok) {
@@ -360,19 +370,19 @@ export function M03Workspace({
         updateWorkspaceState(error.state, error.message);
         return;
       }
-      if (!isCurrentMutation(generation, collectionAtRequest)) {
+      if (!isCurrentMutation(generation, collectionAtRequest, mutationToken)) {
         return;
       }
       setCreatedObjectId(null);
-      if (!(await syncCollection(generation))) {
+      if (!(await syncCollection(generation, mutationToken))) {
         return;
       }
-      if (!isCurrentMutation(generation, collectionAtRequest)) {
+      if (!isCurrentMutation(generation, collectionAtRequest, mutationToken)) {
         return;
       }
       updateWorkspaceState("EMPTY", "已退役最近对象。");
     } catch {
-      if (isCurrentMutation(generation, collectionAtRequest)) {
+      if (isCurrentMutation(generation, collectionAtRequest, mutationToken)) {
         updateWorkspaceState("ERROR", "服务不可用（网络异常）：请检查网络。");
       }
     }

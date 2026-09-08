@@ -102,4 +102,81 @@ describe("LifecycleWorkspace mutation state", () => {
     expect(screen.getByText("已联调: m01-new (identity-new)")).toBeTruthy();
     expect(screen.queryByText("已联调: m01-old (identity-old)")).toBeNull();
   });
+
+  it("does not publish a late root response after the workspace unmounts", async () => {
+    let resolveRoot: ((value: Response) => void) | undefined;
+    const onWorkspaceStateChange = vi.fn();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+      return new Promise<Response>((resolve) => {
+        resolveRoot = resolve;
+      });
+    });
+
+    const view = render(
+      <LifecycleWorkspace
+        apiPath="/api/v1/m01"
+        workspaceName="M01 身份与用户画像"
+        moduleCode="M01"
+        defaultScope="identity"
+        primaryCollection="userprofile"
+        supportedCollections={["userprofile"]}
+        entityLabel="用户画像"
+        subjects={subjects}
+        missingContextMessage="缺少身份上下文"
+        onWorkspaceStateChange={onWorkspaceStateChange}
+      />,
+    );
+
+    await waitFor(() => expect(resolveRoot).toBeTypeOf("function"));
+    view.unmount();
+
+    await act(async () => {
+      resolveRoot?.(response(200, { module: "m01-late", scope: "identity-late" }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(onWorkspaceStateChange).not.toHaveBeenCalled();
+  });
+
+  it("does not publish a late collection failure after the workspace unmounts", async () => {
+    let resolveCollection: ((value: Response) => void) | undefined;
+    const onWorkspaceStateChange = vi.fn();
+    let callIndex = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+      callIndex += 1;
+      if (callIndex === 1) return response(200, { module: "m01", scope: "identity" });
+      return new Promise<Response>((resolve) => {
+        resolveCollection = resolve;
+      });
+    });
+
+    const view = render(
+      <LifecycleWorkspace
+        apiPath="/api/v1/m01"
+        workspaceName="M01 身份与用户画像"
+        moduleCode="M01"
+        defaultScope="identity"
+        primaryCollection="userprofile"
+        supportedCollections={["userprofile"]}
+        entityLabel="用户画像"
+        subjects={subjects}
+        missingContextMessage="缺少身份上下文"
+        onWorkspaceStateChange={onWorkspaceStateChange}
+      />,
+    );
+
+    await waitFor(() => expect(resolveCollection).toBeTypeOf("function"));
+    expect(onWorkspaceStateChange).toHaveBeenCalledWith("EMPTY", "模块联通成功：m01（identity）");
+    onWorkspaceStateChange.mockClear();
+    view.unmount();
+
+    await act(async () => {
+      resolveCollection?.(response(500, { error_code: "SERVICE_UNAVAILABLE" }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(onWorkspaceStateChange).not.toHaveBeenCalled();
+  });
 });

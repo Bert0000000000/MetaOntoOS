@@ -158,6 +158,9 @@ export function LifecycleWorkspace({
 
   useEffect(() => {
     void syncRoot();
+    return () => {
+      syncSequence.current += 1;
+    };
   }, [syncRoot]);
 
   const createItem = useCallback(async () => {
