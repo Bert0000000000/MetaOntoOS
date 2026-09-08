@@ -26,6 +26,12 @@
 - 当前仍等待 Keycloak/Runtime assertion 在正式目标环境的接入、正式目标环境 NATS 身份/ACL 与跨服务 Inbox/DLQ、完整业务 E2E、OpenFGA/OPA/RLS 全链路、四宿主 live Gate、真实目标环境演示、外部签字、恢复/回退演练与 Gate 证据；本快照不宣称 Sprint Done、`DELIVERABLE` 或 GA。
 - 机器化 Workflow 已同步为 `IMPLEMENTATION=COMPLETED`、`TEST=COMPLETED`、`LOCAL_DEPLOYMENT=COMPLETED`；现有 `sprint-evidence-manifests.yaml` 仍绑定旧候选和旧证据，因此 `VALIDATION`、`EVIDENCE_PACKAGE` 明确保持 `BLOCKED`，旧 manifest 不作为当前候选证据复用。
 
+### Disposable Runtime preview refresh（2026-09-08）
+
+- 独立预览项目 `metaplatform-ontology-sprint12-preview` 使用已存在的本地 Runtime 镜像，在 `127.0.0.1:55433` 启动 PostgreSQL，并在 `127.0.0.1:18082` 启动 Runtime API；迁移和 seed 容器均以退出码 0 完成，API 与数据库 health 均为 healthy。
+- `services/runtime/e2e_http.py` 对该预览执行结果为：`health=PASS`、未签名读取 `401`、签名未知 Run `404`、Control Plane owner snapshot projection `200`。
+- 该预览用于本地查看和增量联调；镜像是缓存的既有 Runtime 构建，不是本次 M03 提交的完整重建。它不改变 `GOAL-SPRINT-1.2` 的 `VALIDATION`/`EVIDENCE_PACKAGE` 阻断状态，也不构成正式目标环境、Sprint Gate 或 GA 证据。
+
 ## Outcome
 
 交付 Runtime、Lease、Checkpoint、SubRun 和事件可靠性
