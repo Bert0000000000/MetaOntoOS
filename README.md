@@ -20,6 +20,9 @@ MetaOntoOS 于 2026-10-13 重新启动，当前处于产品目标与架构梳理
 - DeepSeek Harness（dsh）是平台使用的工具。
 - 先梳理通用平台能力和整体架构，暂不以某个业务场景作为设计起点。
 - 独立建设 MetaOntoOS 平台，dsh 作为智能体工具层接入，见 [ADR 0001](docs/adr/0001-independent-platform-and-dsh.md)。
+- 面向企业独立部署，每个企业拥有自己的平台实例，见 [ADR 0002](docs/adr/0002-enterprise-independent-deployment.md)。
+- 模型推理同时支持外部模型 API 与企业内部推理服务，按企业实例配置选择。
+- 平台同时支持经授权的业务动作执行，形成分析、决策与执行闭环，见 [ADR 0003](docs/adr/0003-authorized-business-actions.md)。
 
 平台功能边界、dsh 的具体版本与接入方式，以及各组件的职责和接口将在架构梳理中确认。
 
@@ -37,4 +40,6 @@ MetaOntoOS 于 2026-10-13 重新启动，当前处于产品目标与架构梳理
 - [文档索引](docs/README.md)
 - [平台架构讨论稿](docs/architecture/overview.md)
 - [已确认的平台与 dsh 关系](docs/adr/0001-independent-platform-and-dsh.md)
+- [已确认的独立部署与模型推理方向](docs/adr/0002-enterprise-independent-deployment.md)
+- [已确认的业务动作执行范围](docs/adr/0003-authorized-business-actions.md)
 - [DeepSeek Harness 接入研究与平台能力讨论](docs/research/2026-10-13-deepseek-harness/index.html)
