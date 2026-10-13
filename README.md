@@ -1,45 +1,32 @@
 # MetaOntoOS
 
-MetaOntoOS 于 2026-10-13 重新启动，当前处于产品目标与架构梳理阶段。
+MetaOntoOS 于 2026-10-13 重新启动，当前处于需求重新梳理阶段。
 
-## 已确认
+## 本轮用户已确认的方向
 
-- 项目名称与产品名称：**MetaOntoOS**。
-- 代码、文档和本地 Git 历史从新的基线开始。
-- 新架构依据本轮确认的需求设计，历史方案和技术选型不默认沿用。
+- 项目名称与产品名称：MetaOntoOS。
+- 以本体为核心，以 DeepSeek Harness（dsh）为工具，通过数据集成为企业打造一个硅基大脑，提供强有力的分析和决策平台。
+- 本体的核心作用：描述业务。
+- 业务描述的来源：业务人员的知识与现有企业系统、数据相结合。
+- 先打造平台，暂不以具体业务场景作为设计起点。
+- 独立 MetaOntoOS 平台，dsh 作为智能体工具层。
+- 企业独立部署。
+- 同时支持外部模型 API 与企业内部模型推理，按企业配置选择。
+- 同时支持经授权的业务动作执行。
 
-## 产品定位
+## 设计依据
 
-以本体为核心，以 DeepSeek Harness（dsh）为工具，通过数据集成为企业打造一个硅基大脑，提供强有力的分析和决策平台。
+新设计以本轮用户确认的需求为输入。此前提出的模块划分、分层、流程图、组件职责和实现建议已撤回。
 
-已确认的方向：
+模块数量与边界、领域模型、运行职责、接口、部署布局和技术选型需要依据新需求重新推导。历史项目设计及本轮已撤回的建议不作为新设计依据。
 
-- 面向企业的分析与决策需求。
-- 本体是平台的核心。
-- 数据集成连接企业业务事实。
-- DeepSeek Harness（dsh）是平台使用的工具。
-- 先梳理通用平台能力和整体架构，暂不以某个业务场景作为设计起点。
-- 独立建设 MetaOntoOS 平台，dsh 作为智能体工具层接入，见 [ADR 0001](docs/adr/0001-independent-platform-and-dsh.md)。
-- 面向企业独立部署，每个企业拥有自己的平台实例，见 [ADR 0002](docs/adr/0002-enterprise-independent-deployment.md)。
-- 模型推理同时支持外部模型 API 与企业内部推理服务，按企业实例配置选择。
-- 平台同时支持经授权的业务动作执行，形成分析、决策与执行闭环，见 [ADR 0003](docs/adr/0003-authorized-business-actions.md)。
+当前尚未实现产品功能。
 
-平台功能边界、dsh 的具体版本与接入方式，以及各组件的职责和接口将在架构梳理中确认。
+## 资料
 
-## 接下来梳理
-
-1. 平台能力边界与使用方式。
-2. 本体、数据集成、分析决策与 dsh 的职责分工。
-3. 领域模型、接口、数据流、权限与部署要求。
-4. 技术选型、架构决策、实施顺序与平台验收标准。
-
-除已确认的 dsh 工具方向外，具体技术栈和系统架构尚未确定，产品功能尚未实现。
-
-## 文档
-
+- [本轮已确认需求与设计状态](docs/architecture/overview.md)
 - [文档索引](docs/README.md)
-- [平台架构讨论稿](docs/architecture/overview.md)
-- [已确认的平台与 dsh 关系](docs/adr/0001-independent-platform-and-dsh.md)
-- [已确认的独立部署与模型推理方向](docs/adr/0002-enterprise-independent-deployment.md)
-- [已确认的业务动作执行范围](docs/adr/0003-authorized-business-actions.md)
-- [DeepSeek Harness 接入研究与平台能力讨论](docs/research/2026-10-13-deepseek-harness/index.html)
+- [用户确认的平台与 dsh 关系](docs/adr/0001-independent-platform-and-dsh.md)
+- [用户确认的部署与模型方向](docs/adr/0002-enterprise-independent-deployment.md)
+- [用户确认的业务动作能力](docs/adr/0003-authorized-business-actions.md)
+- [DeepSeek Harness 官方源码核验](docs/research/2026-10-13-deepseek-harness/index.html)
