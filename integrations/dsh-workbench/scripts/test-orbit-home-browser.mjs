@@ -25,7 +25,8 @@ async function home(){await page.getByTestId('metaontoos-home').click();await or
 async function save(state){await(await frame()).evaluate(value=>localStorage.setItem('metaontoos-ontology-workbench-v2',JSON.stringify(value)),state);}
 try {
   await page.goto(runtime.entryUrl,{waitUntil:'networkidle'});
-  const preview=page.getByRole('button',{name:'进入本地预览',exact:true});if(await preview.isVisible())await preview.click();
+  // The fresh fixture must enter preview; configuration and React can finish after navigation.
+  await page.getByRole('button',{name:'进入本地预览',exact:true}).click();
   await page.locator('.moo-auth-layer').waitFor({state:'hidden'});
   await dismissNativeSetup(page);
   await page.getByTestId('platform-home').waitFor();
