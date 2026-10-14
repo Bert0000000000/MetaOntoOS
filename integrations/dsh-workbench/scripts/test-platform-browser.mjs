@@ -56,27 +56,28 @@ try {
     await page.getByRole('button', { name: '进入本地预览', exact: true }).click();
     await onboarding();
     await page.getByTestId('platform-home').waitFor();
-    await page.getByRole('heading', { name: 'MetaOntoOS 平台工作台' }).waitFor();
+    await page.frameLocator('[data-testid="platform-home-orbit"]').locator('#stat-objects').waitFor();
     await noOverflow('.moo-home');
     await page.screenshot({ path: resolve(output, 'home-desktop.png') });
   });
-  await check('刷新恢复预览，五中心卡片打开现有主页面', async () => {
+  await check('刷新恢复星图首页，五中心侧栏打开现有主页面', async () => {
     await page.reload();
     await page.getByTestId('platform-home').waitFor();
     await onboarding();
     for (const [id, name] of [['ONTO','本体中心'],['DATA','数据中心'],['AI','AI 中心'],['APP','应用中心'],['SHARED','共享配置']]) {
-      await page.getByRole('button', { name: `进入${name}`, exact: true }).click();
+      await page.getByTestId(`metaontoos-center-${id}`).click();
       await page.locator(`[data-metaontoos-main="${id}"]`).waitFor();
       await page.locator(`iframe[title="${name} · MetaOntoOS"]`).waitFor();
       await page.getByTestId('metaontoos-home').click();
       await page.getByTestId('platform-home').waitFor();
     }
   });
-  await check('首页对话入口回到官方界面', async () => {
-    await page.getByRole('button', { name: '开始对话', exact: true }).click();
-    await page.getByTestId('platform-home').waitFor({ state: 'hidden' });
-    assert.ok(await page.locator('[contenteditable="true"], textarea').count() > 0);
+  await check('官方侧栏可新建对话并返回星图首页', async () => {
+    await page.getByRole('button', { name: '新建会话', exact: true }).first().click();
+    await page.locator('[data-conversation-content] [contenteditable="true"]').waitFor();
+    assert.equal(await page.locator('[data-conversation-content]').count(), 1);
     await page.getByTestId('metaontoos-home').click();
+    await page.frameLocator('[data-testid="platform-home-orbit"]').locator('#stat-objects').waitFor();
   });
   await check('390px登录和首页不溢出，账户退出清除预览恢复', async () => {
     await page.setViewportSize({ width: 390, height: 844 });

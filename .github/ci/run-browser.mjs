@@ -2,8 +2,9 @@ import { spawn } from 'node:child_process';
 import { mkdir, readFile, readdir, copyFile, writeFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { resolve, relative, extname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
+import { verifyActiveSnapshot } from '../../integrations/dsh-workbench/src/snapshot.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const suite = process.argv[2];
@@ -54,8 +55,8 @@ const results = [];
 let serviceLog = '';
 const redact = text => text.replace(/([?&](?:token|secret|key|password|auth)[^=\s]*=)[^&\s"'<>]+/gi, '$1[REDACTED]');
 
-function start(args, cwd = root, service = false) {
-  const child = spawn(process.execPath, args, { cwd, env, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'] });
+function start(args, cwd = root, service = false, extraEnv = {}) {
+  const child = spawn(process.execPath, args, { cwd, env: { ...env, ...extraEnv }, detached: process.platform !== 'win32', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   let buffered = '';
   const log = data => {
     buffered += data.toString();
@@ -135,7 +136,15 @@ try {
   if (suite === 'platform') {
     await assertFree(3101);
     await assertFree(5174);
-    services.push(start(['scripts/start.mjs', '--platform', '--client-only'], resolve(root, 'integrations/dsh-workbench'), true));
+    const integration = resolve(root, 'integrations/dsh-workbench');
+    const home = resolve(integration, '.local/platform/home');
+    const documents = resolve(home, 'documents');
+    const snapshot = await verifyActiveSnapshot({ localRoot: resolve(integration, '.local') });
+    await mkdir(documents, { recursive: true });
+    const patch = resolve(integration, '.local/platform/ci.patch.yml');
+    const host = pathToFileURL(resolve(integration, '.local/platform/plugin/host.mjs')).href;
+    await writeFile(patch, `- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- id: api-workspace-controller\n  config:\n    documentsDirectory: ${JSON.stringify(documents)}\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(host)}\n`);
+    services.push(start([resolve(integration, '.local/node_modules/@deepseek-ai/dsh/lib/bin.js'), '--profile', 'web', '--patch', patch, '--host', '127.0.0.1', '--port', '3101', '--no-open'], root, true, { DSH_HOME: home, METAONTOOS_PLATFORM_INSTANCE: 'true', METAONTOOS_PROTOTYPE_DIGEST: snapshot.digest }));
     services.push(start([resolve(root, 'frontend/node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', '5174', '--strictPort'], resolve(root, 'frontend/apps/website'), true));
     await waitForServices();
     console.log('Isolated official dsh and Vite services are ready.');

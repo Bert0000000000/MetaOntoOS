@@ -127,8 +127,8 @@ async function main() {
     await page.locator('#shared-content [data-act="select"][data-id="user-lin"]').waitFor();
     assert.match(await content(page.locator('.shared-page-footer')), /均为模拟/);
     await page.locator('.brand').click(); await page.locator('#object-search').waitFor();
-    await page.locator('#center-nav [data-center="DATA"]').click();assert.match(new URL(page.url()).pathname,/data-center\.html$/);assert.equal(await content(page.locator('#page-title')),'数据资产');assert.ok(await page.locator('#workbench-content .asset-item').count()>0);await page.locator('.brand').click();await page.locator('#object-search').waitFor();
-    await page.locator('#center-nav [data-center="APP"]').click();assert.match(new URL(page.url()).pathname,/application-center\.html$/);assert.equal(await content(page.locator('.app-page-header h1')),'业务应用目录');assert.ok(await page.locator('[data-app-card]').count()>0);await page.locator('.brand').click();await page.locator('#object-search').waitFor();
+    await page.locator('#center-nav [data-center="DATA"]').click();assert.match(new URL(page.url()).pathname,/data-center\.html$/);assert.equal(await content(page.locator('#page-title')),'数据资产');await page.locator('#workbench-content .asset-item').first().waitFor();assert.ok(await page.locator('#workbench-content .asset-item').count()>0);await page.locator('.brand').click();await page.locator('#object-search').waitFor();
+    await page.locator('#center-nav [data-center="APP"]').click();assert.match(new URL(page.url()).pathname,/application-center\.html$/);assert.equal(await content(page.locator('.app-page-header h1')),'业务应用目录');await page.locator('[data-app-card]').first().waitFor();assert.ok(await page.locator('[data-app-card]').count()>0);await page.locator('.brand').click();await page.locator('#object-search').waitFor();
   });
 
   await check('object and property CRUD preserves model history and synchronizes graph nodes', async page => {

@@ -136,6 +136,7 @@ jobs:
           npm ci --prefix integrations/dsh-workbench --ignore-scripts --no-audit --no-fund
           npm run build --prefix frontend
           npm run setup --prefix integrations/dsh-workbench
+          npm run build:platform --prefix integrations/dsh-workbench
       - name: Install Chromium and its system dependencies
         working-directory: .github/ci
         run: npm exec -- playwright install --with-deps chromium
@@ -165,7 +166,7 @@ jobs:
           node --input-type=module -e '
             const jobs = JSON.parse(process.env.CI_NEEDS);
             for (const [name, job] of Object.entries(jobs)) {
-              console.log(`${name}: ${job.result}`);
+              console.log(name + ": " + job.result);
               if (job.result !== "success") process.exitCode = 1;
             }
           '

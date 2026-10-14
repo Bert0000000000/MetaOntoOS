@@ -40,6 +40,6 @@ node .github/ci/run-browser.mjs prototype-data-shared
 node .github/ci/run-browser.mjs platform
 ```
 
-`platform` 需先完成上述源码构建，且 3101、5174 端口空闲。入口遇到端口占用直接失败，保留现有服务；结束时只关闭本次创建的进程。建议在独立工作树运行，报告仍会写入各测试原有的 `verification/` 目录。Linux 首次安装 Chromium 时用 `playwright install --with-deps chromium`。
+`platform` 需先完成上述源码构建，且 3101、5174 端口空闲。入口遇到端口占用直接失败，保留现有服务；结束时只关闭本次创建的进程。默认工作区的 Documents 目录通过官方 `api-workspace-controller.documentsDirectory` 配置指向本次 dsh home 内，不依赖 runner 的桌面 Documents 设置。建议在独立工作树运行，报告仍会写入各测试原有的 `verification/` 目录。Linux 首次安装 Chromium 时用 `playwright install --with-deps chromium`。
 
 这些检查证明前端与明确的协议 fixture 能运行；企业认证、真实模型和业务后端接入仍需各自的验收证据。

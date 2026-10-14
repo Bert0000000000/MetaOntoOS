@@ -170,7 +170,7 @@ async function main() {
   });
   await check('natural language release notes and exception forms retain dirty content on reload',async page=>{
     for(const [action,selector,value] of [['natural','#natural-input','未保存的自然语言意图'],['release','#release-note','未保存的发布说明'],['exception','#exception-note','未保存的例外核对']]){
-      await go(page);if(action==='exception'){await page.locator('.object-tabs [data-tab="data"]').click();await page.locator('[data-action="exception"]').first().click();}else await page.locator('#main-content [data-action="'+action+'"]').first().click();
+      await go(page);if(action==='exception'){await page.locator('.object-tabs [data-tab="data"]').click();await page.locator('#main-content [data-action="entity-view"][data-view="detail"]').click();await page.locator('[data-action="exception"]').first().click();}else await page.locator('#main-content [data-action="'+action+'"]').first().click();
       await page.locator(selector).fill(value);assert.equal(await page.evaluate(()=>window.MetaOntoOSEmbed.hasUnsavedChanges()),true);page.once('dialog',dialog=>dialog.accept());await page.reload();await page.locator(selector).waitFor();assert.equal(await page.locator(selector).inputValue(),value);assert.equal(await page.evaluate(()=>window.MetaOntoOSEmbed.hasUnsavedChanges()),true);
       await page.locator('#drawer-close').click();await page.locator('#confirm-dialog [data-choice="discard"]').click();assert.equal(await page.evaluate(()=>window.MetaOntoOSEmbed.hasUnsavedChanges()),false);
     }
