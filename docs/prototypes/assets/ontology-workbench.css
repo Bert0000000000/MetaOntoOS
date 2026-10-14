@@ -28,7 +28,7 @@
 .object-rail-heading .input { min-height: 32px; padding: 6px 9px; font-size: 11px; }
 .object-rail-heading .search-field .input { padding-left: 29px; }
 .object-rail-heading .search-field svg { top: 9px; left: 9px; width: 13px; height: 13px; }
-.object-list { display: grid; gap: 4px; max-height: 580px; margin: 0; padding: 8px; overflow-y: auto; list-style: none; scrollbar-width: thin; }
+.object-list { position: relative; isolation: isolate; display: grid; align-content: start; gap: 8px; max-height: clamp(160px, calc(100dvh - 310px), 440px); margin: 0; padding: 8px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; list-style: none; scrollbar-width: thin; }
 .object-item {
   display: flex;
   align-items: flex-start;
@@ -57,37 +57,23 @@
 .object-rail > .inline-create { width: calc(100% - 24px); margin: 4px 12px 12px; }
 
 /* This tree organizes object types; relationship meaning remains in the model. */
-.object-tree-row { position: relative; display: flex; align-items: stretch; gap: 4px; min-width: 0; padding-left: calc(var(--tree-depth, 0) * 22px); }
-.tree-guide, .tree-child-stem { position: absolute; z-index: 0; width: 22px; color: #a3a8bc; pointer-events: none; }
-.tree-guide { top: 0; bottom: 0; left: calc(var(--guide-level, 0) * 22px + 12px); }
-.tree-guide::before { position: absolute; top: -4px; bottom: -4px; left: 0; border-left: 2px solid currentColor; content: ''; }
-.tree-guide.branch::after { position: absolute; top: 50%; left: 0; width: 22px; border-top: 2px solid currentColor; content: ''; }
-.tree-guide.last::before { bottom: 50%; }
-.tree-child-stem { top: 50%; bottom: -4px; left: calc(var(--tree-depth, 0) * 22px + 12px); border-left: 2px solid currentColor; }
-.tree-guide.on-selected-path, .tree-child-stem.on-selected-path { color: #8a79df; }
-.object-tree-toggle { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; align-self: center; flex: 0 0 24px; width: 24px; height: 28px; padding: 0; border: 1px solid #c9cedd; border-radius: 5px; color: #67718d; background: #f5f6fb; font-size: 15px; line-height: 1; }
-.object-tree-toggle:hover:not(:disabled) { border-color: #a69adc; color: var(--accent); background: #efedf8; }
-.object-tree-toggle:disabled { opacity: 1; cursor: default; }
-.object-tree-toggle { min-height: 28px; }
-.object-tree-row.ancestor-of-selection .object-tree-toggle { border-color: #b6a9eb; color: var(--accent); background: #f4f1fd; }
-.object-tree-leaf { position: relative; z-index: 1; align-self: center; flex: 0 0 24px; width: 24px; height: 28px; border: 1px solid #c9cedd; border-radius: 5px; color: #67718d; background: #f5f6fb; }
-.object-tree-leaf::after { position: absolute; top: 50%; left: 50%; width: 8px; height: 0; border: 0; border-top: 2px solid currentColor; border-radius: 0; background: none; content: ''; transform: translate(-50%, -50%); }
-.object-tree-row[aria-selected="true"] > .object-tree-leaf, .object-tree-row[aria-selected="true"] > .object-tree-toggle { border-color: #b6a9eb; color: var(--accent); background: #f4f1fd; }
-.object-tree-leaf.root-leaf::after { display: block; }
-.object-tree-row > .object-item { position: relative; z-index: 1; flex: 1; width: 0; min-width: 0; gap: 7px; padding: 10px 8px; background: var(--surface); }
-.object-tree-row > .object-item:hover { background: var(--surface-hover); }
-.object-tree-row > .object-item.active { border-color: #bfb3ed; background: #f2f0fd; box-shadow: inset 3px 0 var(--accent); }
-.object-tree-row .object-item-icon { width: 25px; height: 25px; font-size: 0; }
-.object-tree-row .object-item-icon svg { display: none; }
-.object-tree-row .object-item-icon::before { content: '◇'; font-size: 12px; }
-.object-item-copy { display: block; flex: 1; min-width: 0; }
-.object-tree-title { display: block; font-size: 12px; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
-.object-tree-row .object-item-meta { min-width: 0; }
-.hierarchy-details { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; margin-top: 5px; }
-.hierarchy-tag { display: inline-flex; align-items: center; max-width: 100%; padding: 1px 5px; border: 1px solid #d8ddeb; border-radius: 4px; color: #626e88; background: #f5f7fc; font-size: 10px; font-weight: 400; line-height: 1.7; overflow-wrap: anywhere; }
-.hierarchy-tag.child { border-color: #ddd6f1; color: #7761aa; background: #f7f4fd; }
-.object-item.active .hierarchy-tag { border-color: #cfc3ed; color: #7453af; background: #faf8ff; }
-.object-child-count { color: #68738c; font-size: 10px; line-height: 1.7; }
+.object-tree-row { position: relative; min-width: 0; padding-left: min(calc(var(--tree-depth, 0) * 16px), 64px); }
+.object-tree-connectors { position: absolute; top: 0; left: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.object-tree-connectors path { fill: none; stroke: #d9ddea; stroke-width: 1; stroke-linejoin: round; }
+.object-tree-connectors .on-selected-path { stroke: #b7a8df; }
+.object-tree-card { display: flex; align-items: center; width: 100%; min-width: 0; height: 38px; border: 1px solid #e2e6ef; border-radius: 6px; background: var(--surface); }
+.object-tree-card:hover { border-color: #d3d8e5; background: var(--surface-hover); }
+.object-tree-card.active { border-color: #c6baec; background: #f2f0fd; }
+.object-tree-card:focus-within { outline: 2px solid #c6baec; outline-offset: 1px; }
+.object-tree-card > .object-item { display: flex; align-items: center; flex: 1; gap: 8px; width: 0; min-width: 0; min-height: 36px; height: 36px; padding: 5px 9px; border: 0; border-radius: 5px; background: transparent; }
+.object-tree-card > .object-item:hover, .object-tree-card > .object-item.active { background: transparent; }
+.object-tree-title { display: block; flex: 1; min-width: 0; overflow: hidden; font-size: 12px; font-weight: 500; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.object-tree-level { flex-shrink: 0; color: #9199ac; font-size: 10px; line-height: 20px; white-space: nowrap; }
+.object-tree-card.active .object-tree-level { color: #9481bc; }
+.object-tree-toggle { display: flex; align-items: center; justify-content: center; flex: 0 0 28px; width: 28px; height: 28px; min-height: 28px; margin-right: 4px; padding: 0; border: 0; border-radius: 4px; color: #9299ac; background: transparent; font-size: 14px; line-height: 1; }
+.object-tree-toggle:hover:not(:disabled) { color: var(--accent); background: #efedf8; }
+.object-tree-toggle:disabled { opacity: .5; cursor: default; }
+.object-tree-row.ancestor-of-selection .object-tree-toggle, .object-tree-card.active .object-tree-toggle { color: #947cbe; }
 .hierarchy-hint { margin: 0; padding: 8px 13px 3px; color: #939bad; font-size: 9px; line-height: 1.7; }
 
 /* Object details, with all modeling activities available in the same context. */
@@ -446,7 +432,6 @@ button.flow-step:hover { border-color: #b9b0e8; background: #fdfcff; }
 @media (min-width: 1700px) {
   .workbench-grid { grid-template-columns: 252px minmax(0, 1fr) 296px; gap: 18px; }
   .workbench-grid:not(:has(> .context-panel)) { grid-template-columns: 252px minmax(0, 1fr); }
-  .object-list { max-height: 670px; }
   .object-heading { padding: 25px 27px 21px; }
   .object-tabs { padding-right: 27px; padding-left: 27px; }
   .object-panel { padding: 27px; }
@@ -520,9 +505,8 @@ button.flow-step:hover { border-color: #b9b0e8; background: #fdfcff; }
   .object-list { display: flex; gap: 6px; max-height: none; padding: 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
   .object-list > li { min-width: 148px; flex: 0 0 148px; }
   .object-list > .object-item { flex: 0 0 148px; }
-  .object-list:has(.object-tree-row) { display: grid; gap: 3px; max-height: 290px; overflow-x: hidden; overflow-y: auto; }
+  .object-list:has(.object-tree-row) { display: grid; gap: 8px; max-height: clamp(144px, 32dvh, 280px); overflow-x: hidden; overflow-y: auto; }
   .object-list > .object-tree-row { min-width: 0; flex: none; width: 100%; }
-  .object-tree-row > .object-item { flex: 1; width: 0; min-height: 52px; padding: 9px 10px; }
   .object-item { align-items: center; width: 100%; min-height: 58px; padding: 10px 9px; }
   .object-item-icon { width: 26px; height: 26px; margin: 0; font-size: 12px; }
   .object-item-meta strong { font-size: 10px; }

@@ -3,7 +3,7 @@
   const M=window.OntologyState,S=window.SemanticState,F=window.OntologyForms,I=window.OntologyInspection,R=window.ApplicationFlowReference,C=window.OntologyObjectCreation;
   const E=window.OntologyEntityList;
   const mainEntityList={objectId:'',search:'',input:'',page:1,size:'auto',capacity:5,view:'list'};
-  let entityListResize=null,mainEntityListResize=null;
+  let entityListResize=null,mainEntityListResize=null,objectTreeResize=null;
   const $=id=>document.getElementById(id);
   const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const storageKey='metaontoos-ontology-workbench-v2';
@@ -50,6 +50,8 @@
   }
   function reviewPanel(){return `<details class="review-panel" id="review-panel" ${ui.reviewOpen?'open':''}><summary>原型评审与状态演示</summary><div class="status-controls"><label>模拟身份<select class="select" id="demo-role"><option value="editor" ${ui.role==='editor'?'selected':''}>可维护与发布</option><option value="no-publish" ${ui.role==='no-publish'?'selected':''}>可维护，无发布权限</option><option value="viewer" ${ui.role==='viewer'?'selected':''}>只读</option></select></label><label>页面情境<select class="select" id="demo-scenario"><option value="normal" ${ui.scenario==='normal'?'selected':''}>正常数据</option><option value="empty" ${ui.scenario==='empty'?'selected':''}>空状态</option><option value="error" ${ui.scenario==='error'?'selected':''}>加载失败</option></select></label><label>来源情境（模拟）<select class="select" id="demo-source"><option value="normal" ${ui.sourceMode==='normal'?'selected':''}>来源可用</option><option value="unavailable" ${ui.sourceMode==='unavailable'?'selected':''}>权威来源不可用</option><option value="all-unavailable" ${ui.sourceMode==='all-unavailable'?'selected':''}>全部来源不可用</option></select></label><label><input id="save-failure" type="checkbox" ${ui.saveFailure?'checked':''}>模拟保存失败</label>${button('重置示例','reset','','small')}${button('导出模型示例','export','','small')}</div><p class="footer-note">功能清单用于覆盖核对，页面按同一业务对象组织。数据、调用、授权与发布都是模拟。<a href="ontology/workbench-coverage.md" target="_blank" rel="noopener">查看45项功能覆盖</a></p></details>`;}
   function render(){
+    const objectScroll=$('object-list')?.scrollTop||0;
+    objectTreeResize?.disconnect();objectTreeResize=null;
     mainEntityListResize?.disconnect();mainEntityListResize=null;
     renderNavigation();
     if(routeError){$('main-content').innerHTML=`<section id="embed-route-error" class="panel embed-route-error" role="alert"><h1>无法打开请求的页面</h1><p>${e(routeError)}</p>${button('返回本体对象目录','home','','primary')}</section>`;return;}
@@ -71,27 +73,43 @@
     $('graph-search')?.addEventListener('input',event=>{const value=event.target.value;ui.graphFilter=value;render();$('graph-search').focus();$('graph-search').setSelectionRange(value.length,value.length);});$('semantic-search')?.addEventListener('input',event=>{const value=event.target.value.toLowerCase();document.querySelectorAll('[data-semantic-search]').forEach(row=>row.hidden=!row.dataset.semanticSearch.includes(value));});
     document.querySelectorAll('.graph-node,.graph-edge,.flow-node,.lineage-node').forEach(node=>node.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();node.dispatchEvent(new MouseEvent('click',{bubbles:true}));}}));
     if(ui.tab==='data')bindEntityOverview();
+    bindObjectTree(objectScroll,true);
   }
   function objectList(){
-    const tree=M.objectHierarchy(store),query=ui.search.trim().toLowerCase(),matches=new Set();
-    if(query)for(const node of tree){const item=w().objects.find(o=>o.id===node.id);if((item.name+' '+item.key).toLowerCase().includes(query))node.path.forEach(id=>matches.add(id));}
-    const visible=tree.filter(node=>query?matches.has(node.id):!node.path.slice(0,-1).some(id=>ui.collapsedObjects.has(id))),visibleIds=new Set(visible.map(node=>node.id));
-    const lastSibling=new Map(),selectedPath=tree.find(node=>node.id===ui.objectId)?.path||[];
-    visible.forEach(node=>lastSibling.set(node.parentId||'',node.id));
-    return visible.map(node=>{
-      const item=w().objects.find(o=>o.id===node.id),hasChildren=node.children.length>0,expanded=query||!ui.collapsedObjects.has(node.id);
+    const tree=M.objectHierarchy(store),objects=new Map(w().objects.map(item=>[item.id,item])),query=ui.search.trim().toLowerCase(),matches=new Set();
+    if(query)for(const node of tree){const item=objects.get(node.id);if((item.name+' '+item.key).toLowerCase().includes(query))node.path.forEach(id=>matches.add(id));}
+    const visible=tree.filter(node=>query?matches.has(node.id):!node.path.slice(0,-1).some(id=>ui.collapsedObjects.has(id)));
+    const selectedPath=tree.find(node=>node.id===ui.objectId)?.path||[];
+    const rows=visible.map(node=>{
+      const item=objects.get(node.id),hasChildren=node.children.length>0,expanded=!!query||!ui.collapsedObjects.has(node.id),selected=ui.objectId===node.id;
       const organization=node.parentId?'上级：'+objectName(node.parentId):'根对象',ancestor=selectedPath.includes(node.id)&&ui.objectId!==node.id;
-      const guides=node.path.slice(0,-1).map((parentId,level)=>{
-        const branchId=node.path[level+1],last=lastSibling.get(parentId)===branchId,nearest=level===node.depth-1;
-        if(!nearest&&last)return '';
-        return `<span class="tree-guide ${nearest?'branch':''} ${nearest&&last?'last':''} ${selectedPath.includes(branchId)?'on-selected-path':''}" style="--guide-level:${level}" aria-hidden="true"></span>`;
-      }).join('');
-      const stem=expanded&&node.children.some(id=>visibleIds.has(id))?`<span class="tree-child-stem ${ancestor?'on-selected-path':''}" aria-hidden="true"></span>`:'';
-      const icon=hasChildren?'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6V4.5h5l2 2h8v9h-15V6Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>':'◇';
-      return `<div class="object-tree-row ${ancestor?'ancestor-of-selection':''}" style="--tree-depth:${node.depth}" role="treeitem" aria-label="${e(item.name+'，'+organization+(hasChildren?'，'+node.children.length+' 个子对象':''))}" aria-level="${node.depth+1}" aria-selected="${ui.objectId===node.id}" ${hasChildren?'aria-expanded="'+!!expanded+'"':''} data-testid="tree-${e(node.id)}">${guides}${stem}${hasChildren?button(expanded?'▾':'▸','toggle-object-branch',`data-id="${e(node.id)}" aria-label="${expanded?'收起':'展开'}${e(item.name)}的子对象" ${query?'disabled':''}`,'object-tree-toggle'):`<span class="object-tree-leaf ${node.parentId?'':'root-leaf'}" aria-hidden="true"></span>`}<button class="object-item ${ui.objectId===node.id?'active':''}" data-action="select-object" data-id="${e(node.id)}"><span class="object-item-icon" aria-hidden="true">${icon}</span><span class="object-item-copy"><strong class="object-tree-title">${e(item.name)}</strong><small class="object-item-meta">${e(item.key)} · ${item.properties.length} 个属性</small><span class="hierarchy-details"><small class="hierarchy-tag ${node.parentId?'child':'root'}">${e(organization)}</small>${hasChildren?`<small class="object-child-count" title="直属子对象数量">${node.children.length} 个子对象</small>`:''}</span></span></button></div>`;
-    }).join('')||'<p class="empty-inline">没有找到对象</p>';
+      const path=node.path.map(id=>objects.get(id)?.name||'未关联对象').join(' › ');
+      return `<div class="object-tree-row ${ancestor?'ancestor-of-selection':''}" style="--tree-depth:${node.depth}" role="treeitem" aria-label="${e(item.name+'，'+(node.depth+1)+'级，'+organization+(hasChildren?'，'+node.children.length+' 个子对象':''))}" aria-level="${node.depth+1}" aria-selected="${selected}" ${hasChildren?'aria-expanded="'+expanded+'"':''} data-object-id="${e(node.id)}" data-parent-id="${e(node.parentId||'')}" data-testid="tree-${e(node.id)}"><div class="object-tree-card ${selected?'active':''}"><button class="object-item ${selected?'active':''}" data-action="select-object" data-id="${e(node.id)}" title="${e(path)}"><strong class="object-tree-title">${e(item.name)}</strong><small class="object-tree-level">${node.depth+1}级</small></button>${hasChildren?button(expanded?'▾':'▸','toggle-object-branch',`data-id="${e(node.id)}" aria-label="${expanded?'收起':'展开'}${e(item.name)}的子对象" ${query?'disabled':''}`,'object-tree-toggle'):''}</div></div>`;
+    }).join('');
+    return rows?'<svg class="object-tree-connectors" aria-hidden="true" focusable="false"></svg>'+rows:'<p class="empty-inline">没有找到对象</p>';
   }
-  function renderObjectList(){$('object-list').innerHTML=objectList();}
+  // Measure card borders so connectors also follow bounded indentation at deep levels.
+  function drawObjectTree(){
+    const list=$('object-list'),svg=list?.querySelector('.object-tree-connectors');if(!svg)return;
+    const origin=list.getBoundingClientRect(),rows=[...list.querySelectorAll('.object-tree-row')];
+    const cards=new Map(rows.map(row=>{const rect=row.querySelector('.object-tree-card').getBoundingClientRect();return [row.dataset.objectId,{row,left:rect.left-origin.left+list.scrollLeft,top:rect.top-origin.top+list.scrollTop,bottom:rect.bottom-origin.top+list.scrollTop,height:rect.height}];}));
+    const height=Math.max(list.clientHeight,(cards.get(rows.at(-1)?.dataset.objectId)?.bottom||0)+parseFloat(getComputedStyle(list).paddingBottom));
+    svg.setAttribute('width',list.clientWidth);svg.setAttribute('height',height);
+    svg.innerHTML=rows.map(row=>{
+      const parent=cards.get(row.dataset.parentId),child=cards.get(row.dataset.objectId);if(!parent)return '';
+      const start=parent.left+8,gutter=Math.min(start,child.left-8),middle=child.top+child.height/2;
+      const selected=row.classList.contains('ancestor-of-selection')||row.getAttribute('aria-selected')==='true';
+      return `<path class="${selected?'on-selected-path':''}" d="M ${start} ${parent.bottom} V ${parent.bottom+4} H ${gutter} V ${middle} H ${child.left}"/>`;
+    }).join('');
+  }
+  function bindObjectTree(scrollTop=0,revealSelection=false){
+    objectTreeResize?.disconnect();objectTreeResize=null;
+    const list=$('object-list');if(!list)return;
+    list.scrollTop=scrollTop;
+    if(revealSelection){const selected=list.querySelector('[aria-selected="true"]');if(selected){const top=selected.offsetTop,bottom=top+selected.offsetHeight;if(top<list.scrollTop)list.scrollTop=top;else if(bottom>list.scrollTop+list.clientHeight)list.scrollTop=bottom-list.clientHeight;}}
+    drawObjectTree();objectTreeResize=new ResizeObserver(drawObjectTree);objectTreeResize.observe(list);
+  }
+  function renderObjectList(){const list=$('object-list'),scrollTop=list.scrollTop;list.innerHTML=objectList();bindObjectTree(scrollTop);}
   function expandObjectAncestors(id){const node=M.objectHierarchy(store).find(node=>node.id===id);node?.path.forEach(parentId=>ui.collapsedObjects.delete(parentId));}
   function entityCount(o){
     const summary=M.entitySummary(store,o.id),known=summary.count!==null,partial=summary.status==='partial';
