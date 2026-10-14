@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
+import { dismissNativeSetup } from '../../integrations/dsh-workbench/scripts/browser-support.mjs';
 const require = createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE || 'C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
 const { chromium } = require('playwright');
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -22,11 +23,7 @@ async function overflow() {
   assert.ok(dimensions.scroll <= dimensions.viewport + 1, JSON.stringify(dimensions));
 }
 async function onboarding() {
-  for (let index = 0; index < 3; index++) {
-    const button = page.getByRole('button', { name: /^(继续|稍后配置)$/ }).first();
-    try { await button.waitFor({ state: 'visible', timeout: 3000 }); } catch { break; }
-    await button.click();
-  }
+  await dismissNativeSetup(page);
 }
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'zh-CN', timezoneId: 'Asia/Shanghai' });

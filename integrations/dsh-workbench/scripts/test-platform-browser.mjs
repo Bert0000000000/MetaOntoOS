@@ -3,6 +3,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { dismissNativeSetup } from './browser-support.mjs';
 
 // Use the connected/bundled browser runtime without changing a shared browser or downloading one.
 const require = createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE || 'C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
@@ -28,11 +29,7 @@ async function open(context) {
 }
 async function onboarding() {
   await page.locator('.moo-auth-layer').waitFor({ state: 'hidden' });
-  for (let index = 0; index < 3; index++) {
-    const button = page.getByRole('button', { name: /^(继续|稍后配置)$/ }).first();
-    try { await button.waitFor({ state: 'visible', timeout: 3000 }); } catch { break; }
-    await button.click();
-  }
+  await dismissNativeSetup(page);
 }
 async function noOverflow(selector) {
   const result = await page.locator(selector).evaluate(node => ({ width: node.clientWidth, scroll: node.scrollWidth }));

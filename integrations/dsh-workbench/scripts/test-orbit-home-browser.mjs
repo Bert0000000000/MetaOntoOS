@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
+import { dismissNativeSetup } from './browser-support.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const runtime=JSON.parse(await readFile(resolve(root,'.local/platform/runtime.json'),'utf8'));
 const require=createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE || 'C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
@@ -26,7 +27,7 @@ try {
   await page.goto(runtime.entryUrl,{waitUntil:'networkidle'});
   const preview=page.getByRole('button',{name:'进入本地预览',exact:true});if(await preview.isVisible())await preview.click();
   await page.locator('.moo-auth-layer').waitFor({state:'hidden'});
-  for(let i=0;i<3;i++){const button=page.getByRole('button',{name:/^(继续|稍后配置)$/}).first();try{await button.waitFor({state:'visible',timeout:900});}catch{break;}await button.click();}
+  await dismissNativeSetup(page);
   await page.getByTestId('platform-home').waitFor();
   await check('真实3101首页加载本体中心的全部3个初始对象、2条关系和9个属性',async()=>{
     await orbit().locator('#stat-objects').filter({hasText:'3'}).waitFor();
@@ -72,6 +73,7 @@ try {
     assert.equal(await orbit().locator('#ontology-search').inputValue(),'首页测试订单');
     assert.equal(await orbit().locator('#orbit-app').getAttribute('data-mode'),'3d');
     await page.unroute('**/metaontoos/assets/ontology-state.js');
+    await dismissNativeSetup(page);
   });
   await page.waitForTimeout(650);await page.screenshot({path:resolve(out,'desktop-model.png'),fullPage:true});
   await check('详情管理入口进入本体中心，首页与中心读取同一保存',async()=>{

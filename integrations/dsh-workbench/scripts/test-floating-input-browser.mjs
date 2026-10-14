@@ -67,8 +67,9 @@ async function singleComposer() {
     // Native narrow mode unmounts the sidebar tree; read its roster again once
     // the desktop sidebar is present rather than treating no rendered rows as
     // removed sessions.
-    if (await page.locator('[data-row-key^="session:"]').count()) {
-      assert.deepEqual(await page.locator('[data-row-key^="session:"]').evaluateAll(nodes => nodes.map(node => node.dataset.rowKey).sort()), roster);
+    const renderedRoster = await page.locator('[data-row-key^="session:"]').evaluateAll(nodes => nodes.map(node => node.dataset.rowKey).sort());
+    if (renderedRoster.length) {
+      assert.deepEqual(renderedRoster, roster);
     }
   }
 }
