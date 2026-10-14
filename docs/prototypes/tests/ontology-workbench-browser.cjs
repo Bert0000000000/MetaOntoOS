@@ -120,8 +120,13 @@ async function main() {
       await tab(page, name); assert.match(await content(page.locator('.object-heading')), /业务伙伴/); assert.equal(await page.locator('.object-tab[aria-selected="true"]').getAttribute('data-tab'), name);
     }
     await page.locator('#object-search').fill('不存在的对象'); assert.match(await content(page.locator('#object-list')), /没有找到对象/); await page.locator('#object-search').fill('');
-    for (const center of ['AI', 'SHARED']) { await page.locator(`#center-nav [data-center="${center}"]`).click(); assert.match(await content(page.locator('#main-content')), /原型未开始/); }
-    await page.locator('.brand').click(); assert.ok(await page.locator('#object-search').isVisible());
+    await page.locator('#center-nav [data-center="AI"]').click(); assert.match(await content(page.locator('#main-content')), /原型未开始/);
+    await page.locator('#center-nav [data-center="SHARED"]').click();
+    assert.match(new URL(page.url()).pathname, /shared-center\.html$/);
+    assert.equal(await content(page.locator('#shared-title')), '成员与身份');
+    await page.locator('#shared-content [data-act="select"][data-id="user-lin"]').waitFor();
+    assert.match(await content(page.locator('.shared-page-footer')), /均为模拟/);
+    await page.locator('.brand').click(); await page.locator('#object-search').waitFor();
     await page.locator('#center-nav [data-center="DATA"]').click();assert.match(new URL(page.url()).pathname,/data-center\.html$/);assert.equal(await content(page.locator('#page-title')),'数据资产');assert.ok(await page.locator('#workbench-content .asset-item').count()>0);await page.locator('.brand').click();await page.locator('#object-search').waitFor();
     await page.locator('#center-nav [data-center="APP"]').click();assert.match(new URL(page.url()).pathname,/application-center\.html$/);assert.equal(await content(page.locator('.app-page-header h1')),'业务应用目录');assert.ok(await page.locator('[data-app-card]').count()>0);await page.locator('.brand').click();await page.locator('#object-search').waitFor();
   });
