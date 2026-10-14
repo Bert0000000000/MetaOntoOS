@@ -1,20 +1,51 @@
-# MetaPlatform-Ontology
+# MetaOntoOS
 
-MetaPlatform-Ontology is the greenfield implementation repository for MetaPlatform: a governed digital-employee and ontology platform whose external AI hosts consume platform-managed identity, employee, capability, service, memory and Artifact projections.
+MetaOntoOS 于 2026-10-13 重新启动，当前处于需求重新梳理阶段。
 
-## Start here
+## 本轮用户已确认的方向
 
-1. All Agent workers read [`AGENTS.md`](AGENTS.md).
-2. Architecture, product and delivery authority is indexed in [`docs/README.md`](docs/README.md).
-3. The repository migration design is [`docs/superpowers/specs/2026-09-01-metaplatform-ontology-greenfield-repository-design.md`](docs/superpowers/specs/2026-09-01-metaplatform-ontology-greenfield-repository-design.md).
-4. The complete delivery sequence is [`docs/superpowers/plans/2026-09-01-metaplatform-agile-program-delivery.md`](docs/superpowers/plans/2026-09-01-metaplatform-agile-program-delivery.md).
+- 项目名称与产品名称：MetaOntoOS。
+- 以本体为核心，以 DeepSeek Harness（dsh）为工具，通过数据集成为企业打造一个硅基大脑，提供强有力的分析和决策平台。
+- 本体的核心作用：描述业务。
+- 业务描述的来源：业务人员的知识与现有企业系统、数据相结合。
+- 数据接入同时支持同步副本和使用时查询原系统，按数据源配置。
+- 同时对接现有系统，并支持企业直接在平台创建和维护业务记录。
+- 同一真实业务对象的多系统记录统一识别和查看，保留各项信息的来源与写入位置。
+- 多来源属性不一致时，由企业配置权威来源和业务规则，保留冲突并核对例外。
+- 业务描述的创建与维护方式：自然语言与可视化建模结合。
+- 本体中的业务定义、流程和规则修改后，先保存草稿，经核对后发布，并明确生效范围。
+- 已开始的业务任务保持启动时的流程版本；需要更新时明确迁移并核对影响。
+- 可视化业务描述同时包含业务的构成与关联，以及业务运转流程。
+- 可视化流程同时用于描述、分析和驱动执行，包括业务任务与经授权的动作。
+- 先打造平台，暂不以具体业务场景作为设计起点。
+- 独立 MetaOntoOS 平台，dsh 作为智能体工具层。
+- AgentTeam 指多 Agent 团队协作能力，具体框架后续评估。
+- AI 中心的范围补充知识库、SKILL 技能库、方法库与评测。
+- 本体中心的范围补充语义库。
+- 企业独立部署。
+- 同时支持外部模型 API 与企业内部模型推理，按企业配置选择。
+- 同时支持经授权的业务动作执行。
+- 执行授权按企业配置，支持预授权自动执行和执行前人工确认。
 
-## Current status
+## 设计依据
 
-The initial repository baseline contains approved specifications, ADRs, implementation plans and governance only. Product code and production readiness must be delivered through PI-0 to PI-6. The only production launch decision is current target-environment `platform-ga=PASSED`.
+新设计以本轮用户确认的需求为输入。本轮模块关系图和具体方案作为讨论草案维护。
 
-## Baseline verification
+模块数量与边界、领域模型、运行职责、接口、部署布局和技术选型需要依据新需求重新推导。历史项目设计及本轮已撤回的建议不作为新设计依据。
 
-```powershell
-pwsh -File scripts/verify-repository-baseline.ps1
-```
+当前尚未实现产品功能。
+
+## 资料
+
+- [本轮已确认需求与设计状态](docs/architecture/overview.md)
+- [四个业务中心与共享配置中心评估](docs/discussions/2026-10-14-centers-architecture.md)
+- [业务描述、模块关系与执行讨论](docs/discussions/2026-10-14-business-description.md)
+- [文档索引](docs/README.md)
+- [用户确认的平台与 dsh 关系](docs/adr/0001-independent-platform-and-dsh.md)
+- [用户确认的部署与模型方向](docs/adr/0002-enterprise-independent-deployment.md)
+- [用户确认的流程与业务动作能力](docs/adr/0003-authorized-business-actions.md)
+- [用户确认的数据接入方式](docs/adr/0004-configurable-data-access.md)
+- [用户确认的业务记录与统一对象呈现](docs/adr/0005-business-record-scope.md)
+- [用户确认的多来源取值与冲突处理](docs/adr/0006-configurable-value-resolution.md)
+- [用户确认的业务模型发布与任务流程版本](docs/adr/0007-business-model-publication.md)
+- [DeepSeek Harness 官方源码核验](docs/research/2026-10-13-deepseek-harness/index.html)

@@ -1,5 +1,0 @@
-apiVersion: v2
-name: seaweedfs
-version: 0.1.0
-type: application
-description: Configuration admission profile only; no storage or API workload.

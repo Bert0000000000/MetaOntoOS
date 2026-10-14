@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MetaOntoOS · DeepSeek Harness 官方源码核验</title>
+<style>
+body{margin:0;background:#f2f5f8;color:#182638;font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1060px;margin:36px auto;padding:36px;background:white;border-radius:16px}h1{font-size:30px;line-height:1.3}h2{font-size:22px;margin-top:30px}p{margin:12px 0}.meta{color:#536477;font-size:14px}.callout{padding:16px 20px;background:#eaf3ff;border-left:4px solid #285ea8}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;vertical-align:top;border-bottom:1px solid #dae2eb;padding:10px}th{background:#f0f4f8}code{font-size:13px;overflow-wrap:anywhere}a{color:#285ea8}.table-wrap{overflow-x:auto}.status{display:inline-block;padding:3px 10px;background:#fff3d7;color:#70520c;border-radius:6px}footer{margin-top:30px;color:#536477;font-size:13px}@media(max-width:700px){main{margin:12px;padding:20px}h1{font-size:25px}th,td{padding:8px}}
+</style>
+</head>
+<body><main>
+<p class="meta">MetaOntoOS · 2026-10-13 · 上游工具源码核验记录</p>
+<h1>DeepSeek Harness 官方源码核验</h1>
+<p><span class="status">上游工具研究记录</span></p>
+<p class="callout">本页此前包含的 MetaOntoOS 模块划分和架构建议已撤回。这里保留 DeepSeek Harness 的官方源码事实，供后续独立评估工具能力。平台需求与设计状态见 <a href="../../architecture/overview.md">本轮需求基础</a>。</p>
+
+<h2>1. 官方仓库核验</h2>
+<div class="table-wrap"><table><thead><tr><th>⭐ Stars</th><th>🍴 Forks</th><th>📅 Last push</th><th>💻 Language</th><th>License</th><th>研究用途</th></tr></thead><tbody><tr><td>248,833</td><td>29,922</td><td>2026-10-09</td><td>TypeScript</td><td>MIT，已读取原始 LICENSE</td><td>核验上游工具能力</td></tr></tbody></table></div>
+<p class="meta">统计来自 GitHub API 的本次快照。源码固定在 <code>d743267388641bc76f17c45ce8b4c231aed1d32c</code>，不表示已确定生产采用版本。根 package.json 版本为 <code>0.2.1-alpha.2</code>，它是仓库根版本。</p>
+<p>官方 README 将项目标记为开发者预览，并说明可能发生兼容性破坏。后续接入应固定版本并验证接口兼容。<a href="https://github.com/deepseek-ai/deepseek-harness/blob/d743267388641bc76f17c45ce8b4c231aed1d32c/README.md">官方 README</a></p>
+<p>许可证核验：原始文件为 MIT；分发时需保留其版权和许可声明。第三方依赖的声明另见 THIRD_PARTY_NOTICES.md。<a href="https://github.com/deepseek-ai/deepseek-harness/blob/d743267388641bc76f17c45ce8b4c231aed1d32c/LICENSE">原始 LICENSE</a> · <a href="https://github.com/deepseek-ai/deepseek-harness/blob/d743267388641bc76f17c45ce8b4c231aed1d32c/THIRD_PARTY_NOTICES.md">依赖声明</a></p>
+
+<h2>2. 上游工具的源码事实</h2>
+<div class="table-wrap"><table><thead><tr><th>上游源码路径</th><th>源码中确认的职责</th></tr></thead><tbody>
+<tr><td><code>apps/cli/src/bin.ts</code></td><td>CLI 分发 profile、plugin 和配置查询；应用由 profile 启动。</td></tr>
+<tr><td><code>packages/core/agent-loop/src/index.ts</code></td><td>智能体循环、输入队列及运行生命周期。</td></tr>
+<tr><td><code>packages/core/tools/src/index.ts</code></td><td>工具登记及执行前、执行中、执行后的管线。</td></tr>
+<tr><td><code>packages/mcp/mcp-client/src/index.ts</code></td><td>连接外部 MCP 服务；支持 stdio 与 Streamable HTTP 配置。</td></tr>
+<tr><td><code>packages/sdk/server/src/server.ts</code></td><td>SDK JSON-RPC 服务，传递会话事件、状态与部分子智能体事件。</td></tr>
+</tbody></table></div>
+<p>官方架构使用 Cordis 组合插件。模型、工具、会话和智能体循环均可通过组合配置扩展。Node 应用通过 dsh profile 启动，SDK 路线也遵循该入口。<a href="https://github.com/deepseek-ai/deepseek-harness/blob/d743267388641bc76f17c45ce8b4c231aed1d32c/docs/architecture.md">架构文档</a> · <a href="https://github.com/deepseek-ai/deepseek-harness/blob/d743267388641bc76f17c45ce8b4c231aed1d32c/docs/subsystems/mcp.md">MCP 文档</a></p>
+
+<footer>本页保存上游工具核验记录，本地 sources 目录保留原始证据。MetaOntoOS 的功能和模块将从本轮用户需求重新推导。</footer>
+</main></body></html>
