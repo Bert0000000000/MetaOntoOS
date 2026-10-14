@@ -3,7 +3,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const http=require('node:http');
 const crypto=require('node:crypto');
-const {chromium}=require('C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const {chromium}=require('./browser-runtime.cjs');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'verification','shared');
 const files=['shared-center.html','assets/shared-state.js','assets/shared-dsh.js','assets/shared-dsh-views.js','assets/shared-views.js','assets/shared-center.js','assets/shared-center.css','assets/ontology-workbench.js','assets/application-center.js','data-center.html','tests/shared-browser.cjs','tests/shared-dsh.test.cjs','../../integrations/dsh-workbench/src/framework/theme.ts','../../integrations/dsh-workbench/src/framework/theme.css'];
 const report={label:'共享配置首版 · 身份、授权、凭据与公共参数',generatedAt:new Date().toISOString(),checks:[],pageErrors:[],consoleErrors:[],resourceErrors:[],externalRequests:[],limitations:['全部身份、授权、凭据与配置均为前端示例。','公共审计工作台及公共运维不在首版范围。','不证明真实提供者接入或用户最终确认。']};

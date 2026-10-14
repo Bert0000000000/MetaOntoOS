@@ -4,7 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const http = require('node:http');
 const { createHash } = require('node:crypto');
-const { chromium } = require('C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const { chromium } = require('./browser-runtime.cjs');
 const sourceRoot = path.resolve(__dirname, '..');
 if(process.env.PROTOTYPE_ROOT&&!path.isAbsolute(process.env.PROTOTYPE_ROOT))throw new Error('PROTOTYPE_ROOT must be an absolute path');
 const root = process.env.PROTOTYPE_ROOT ? path.resolve(process.env.PROTOTYPE_ROOT) : sourceRoot;

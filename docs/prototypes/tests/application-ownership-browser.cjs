@@ -4,7 +4,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const http=require('node:http');
 const {createHash}=require('node:crypto');
-const {chromium}=require('C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const {chromium}=require('./browser-runtime.cjs');
 const root=path.resolve(__dirname,'..'),output=path.join(root,'verification','application-ownership');
 const key='metaontoos-application-center-v1',ontologyKey='metaontoos-ontology-workbench-v2';
 const desktop={width:1536,height:1080},mobile={width:390,height:844};

@@ -3,7 +3,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const http = require('node:http');
 const {createHash} = require('node:crypto');
-const {chromium} = require('C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const {chromium} = require('./browser-runtime.cjs');
 const root = path.resolve(__dirname, '..'), output = path.join(root, 'verification', 'application-api');
 const storageKey = 'metaontoos-application-center-v1';
 const report = {label: '应用详情对外 API 设计与本地模拟', generatedAt: new Date().toISOString(), checks: [], consoleErrors: [], pageErrors: [], resourceErrors: [], requestFailures: [], externalRequests: [], limitations: ['每项在独立浏览器 context 操作；主路径通过实际配置、发布及调用界面完成。', '第二应用以隔离 fixture 创建；最终应用切换及拒绝路径通过实际界面完成。', '无 HTTP API 后端、真实令牌、企业权限、业务提供者、持久化服务或部署验收。']};
