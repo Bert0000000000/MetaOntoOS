@@ -1,0 +1,65 @@
+{
+  "generatedAt": "2026-10-14T15:59:29.330Z",
+  "origin": "http://127.0.0.1:3101",
+  "clientSha256": "c20af5365a055f13ef186ada02e3509754699374a62515f524ff8c728b9127fe",
+  "servedClientMatches": true,
+  "checks": [
+    {
+      "name": "首页输入区悬浮在主区内，侧栏保持整页高度",
+      "status": "passed"
+    },
+    {
+      "name": "五中心主区内保持单个官方输入区和当前草稿",
+      "status": "failed",
+      "error": "locator.waitFor: Timeout 12000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"metaontoos-module-main\"] iframe').contentFrame().locator('#main-content') to be visible\u001b[22m\n"
+    }
+  ],
+  "pageErrors": [],
+  "resourceErrors": [
+    {
+      "path": "/metaontoos/ai-center.html",
+      "status": 404
+    }
+  ],
+  "promptRequests": [],
+  "limitations": [
+    "独立浏览器上下文，不操作用户当前页面；不发送模型消息或执行模块业务写入。",
+    "使用本地预览身份，未验证企业 Supabase 身份。"
+  ],
+  "desktop": {
+    "main": {
+      "left": 280,
+      "top": 0,
+      "right": 1680,
+      "bottom": 1050,
+      "width": 1400,
+      "height": 1050
+    },
+    "sidebar": {
+      "left": 0,
+      "top": 0,
+      "right": 280,
+      "bottom": 1050,
+      "width": 280,
+      "height": 1050
+    },
+    "dock": {
+      "left": 580,
+      "top": 920,
+      "right": 1380,
+      "bottom": 1026,
+      "width": 800,
+      "height": 106
+    },
+    "shellBottom": {
+      "left": 0,
+      "top": 1050,
+      "right": 1680,
+      "bottom": 1050,
+      "width": 1680,
+      "height": 0
+    }
+  },
+  "ok": false,
+  "error": "locator.waitFor: Timeout 12000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"metaontoos-module-main\"] iframe').contentFrame().locator('#main-content') to be visible\u001b[22m\n"
+}

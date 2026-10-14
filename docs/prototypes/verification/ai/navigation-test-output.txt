@@ -1,0 +1,11 @@
+✔ each center opens a same-origin credential-free prototype page and rejects arbitrary navigation (0.7902ms)
+✔ client navigation uses pages available in its immutable prototype snapshot (0.1225ms)
+✔ form recovery owners remain stable per session and tab without sharing another iframe buffer (0.2227ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 76.4617

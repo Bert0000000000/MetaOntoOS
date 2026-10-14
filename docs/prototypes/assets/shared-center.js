@@ -1,6 +1,8 @@
 (() => {
   'use strict';
   const S=window.SharedState,V=window.SharedViews,embed=window.DshEmbed,KEY='metaontoos-shared-center-v1';
+  const aiLink=document.querySelector('.center-nav a[href="index.html#AI"]');
+  if(aiLink)aiLink.href=embed?.enabled?embed.urlFor('ai-center.html','AI','AI-05').href:'ai-center.html';
   const $=id=>document.getElementById(id), copy=v=>JSON.parse(JSON.stringify(v));
   const modulePages={'SHARED-01':'members','SHARED-02':'roles','SHARED-03':'policies','SHARED-04':'credentials','SHARED-05':'settings'};
   const collections={member:'users',group:'groups',actor:'actors',role:'roles',policy:'policies',credential:'credentials'};

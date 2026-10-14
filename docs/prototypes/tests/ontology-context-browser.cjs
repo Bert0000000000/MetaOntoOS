@@ -285,8 +285,8 @@ async function verifyCases() {
     }
     await panel(page); await page.locator('#demo-role').selectOption('viewer'); assert.equal(await action(page, 'create-child').isDisabled(), true);
     await action(page, 'lineage-open').click(); assert.equal(await page.locator('#drawer .lineage-node').count(), 3); await close(page);
-    await page.locator('#center-nav [data-center="AI"]').click(); assert.match(await content(page.locator('#main-content')), /原型未开始/); await noOverflow(page);
-    await page.locator('#center-nav [data-center="SHARED"]').click(); await page.locator('#shared-title').waitFor(); assert.match(await content(page.locator('#shared-title')), /成员与身份/); assert.match(await content(page.locator('#main-content')), /本地交互原型/); await noOverflow(page);
+    await page.locator('#center-nav [data-center="AI"]').click(); await page.locator('#ai-title').waitFor(); assert.match(new URL(page.url()).pathname, /ai-center\.html$/); assert.match(await content(page.locator('.ai-page-footer')), /本地交互原型/); await noOverflow(page);
+    await page.getByRole('link',{name:'共享配置',exact:true}).click(); await page.locator('#shared-title').waitFor(); assert.match(await content(page.locator('#shared-title')), /成员与身份/); assert.match(await content(page.locator('#main-content')), /本地交互原型/); await noOverflow(page);
     await page.locator('.brand').click(); await page.locator('#object-search').waitFor({state:'visible'}); assert.equal(await page.locator('#object-search').isVisible(), true); await noOverflow(page);
   });
   await check('entity drawer opens at two thirds width and all close paths retain object tab and focus', async page => {

@@ -10,10 +10,14 @@ export const snapshot = process.argv.includes('--client-only')
 // Validate navigation against the exact immutable pages the Host will serve.
 const catalogSource = await readFile(resolve(snapshot.root, 'assets/module-catalog.js'), 'utf8');
 const catalog = JSON.parse(catalogSource.slice(catalogSource.indexOf('window.ModuleCatalog = ') + 'window.ModuleCatalog = '.length).trim().replace(/;\s*$/, ''));
-const { centers } = await import('../src/navigation.mjs');
+const { centers, prototypeUrl } = await import('../src/navigation.mjs');
+const prototypeFiles = snapshot.manifest.files.filter(file => file.path.endsWith('.html')).map(file => file.path);
 for (const center of centers) {
   const entry = catalog.find(item => item.id === center.id);
-  if (!entry || (center.id !== 'ONTO' && !entry.modules.some(module => module.id === center.page))) throw new Error(`ModuleCatalog no longer supplies ${center.id}/${center.page}`);
+  const target = new URL(prototypeUrl(center.id, prototypeFiles), 'http://snapshot.local');
+  const page = target.searchParams.get('page');
+  if (!prototypeFiles.includes(target.pathname.slice('/metaontoos/'.length))) throw new Error(`Prototype snapshot no longer supplies ${center.id}'s page`);
+  if (!entry || (center.id !== 'ONTO' && !entry.modules.some(module => module.id === page))) throw new Error(`ModuleCatalog no longer supplies ${center.id}/${page}`);
 }
 const platformInstance = process.argv.includes('--platform');
 const bundleRoot = resolve(root, platformInstance ? '.local/platform/plugin' : 'lib');
@@ -28,5 +32,5 @@ const rawSource = { name: 'metaontoos-first-party-source', setup(builder) {
   builder.onResolve({ filter: /\?source$/ }, args => ({ path: resolve(args.resolveDir, args.path.slice(0, -7)), namespace: 'metaontoos-source' }));
   builder.onLoad({ filter: /.*/, namespace: 'metaontoos-source' }, async args => ({ contents: `export default ${JSON.stringify(await readFile(args.path, 'utf8'))};`, loader: 'js' }));
 } };
-await build({ entryPoints: [resolve(root, platformInstance ? 'src/client.tsx' : 'src/client.mjs')], outfile: resolve(bundleRoot, 'client.js'), bundle: true, platform: 'browser', format: 'cjs', external: ['react'], loader: { '.css': 'text' }, plugins: [rawSource], nodePaths: [resolve(root, 'node_modules'), resolve(root, '.local/node_modules')], banner: { js: `window.__ModuleLoader__.load({id:${JSON.stringify(clientId)},factory:(require)=>{const module={exports:{}};const exports=module.exports;` }, footer: { js: 'return module.exports;}});' }, legalComments: 'none' });
+await build({ entryPoints: [resolve(root, platformInstance ? 'src/client.tsx' : 'src/client.mjs')], outfile: resolve(bundleRoot, 'client.js'), bundle: true, platform: 'browser', format: 'cjs', external: ['react'], loader: { '.css': 'text' }, plugins: [rawSource], define: { __METAONTOOS_PROTOTYPE_FILES__: JSON.stringify(prototypeFiles) }, nodePaths: [resolve(root, 'node_modules'), resolve(root, '.local/node_modules')], banner: { js: `window.__ModuleLoader__.load({id:${JSON.stringify(clientId)},factory:(require)=>{const module={exports:{}};const exports=module.exports;` }, footer: { js: 'return module.exports;}});' }, legalComments: 'none' });
 console.log(`MetaOntoOS client built; verified prototype snapshot ${snapshot.digest} (${snapshot.manifest.files.length} files).`);

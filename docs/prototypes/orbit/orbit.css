@@ -47,6 +47,10 @@ a { color: inherit; text-decoration: none; }
 .icon-control { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--muted); font-size: 18px; }
 .icon-control:hover { color: var(--ink); border-color: var(--accent); }
 .stage-shell { width: 100%; height: 100%; position: relative; overflow: hidden; background: var(--canvas); }
+html[data-metaontoos-platform-orbit="true"] .stage-shell { height: calc(100% - var(--metaontoos-composer-clearance, 0px)); }
+html[data-metaontoos-platform-orbit="true"] .search-wrap { bottom: calc(32px + var(--metaontoos-composer-clearance, 0px)); }
+html[data-metaontoos-platform-orbit="true"] .bottom-note { bottom: calc(18px + var(--metaontoos-composer-clearance, 0px)); }
+.graph-notice { position: absolute; z-index: 15; top: 45%; left: 50%; transform: translate(-50%, -50%); width: min(80%, 430px); text-align: center; color: var(--muted); font-size: 13px; }
 .graph-stage { position: relative; height: 100%; width: 100%; min-height: 350px; overflow: hidden; background: radial-gradient(ellipse at 49% 45%, #6075a510, transparent 62%), var(--canvas); transition: width .6s cubic-bezier(.22,1,.36,1); }
 .drawer-open .graph-stage { width: calc(100% - var(--drawer-width)); }
 [data-mode="2d"] .graph-stage { background: radial-gradient(ellipse at 36% 37%, #b6cfff25, transparent 48%), radial-gradient(ellipse at 64% 53%, #c6e6d02a, transparent 45%), radial-gradient(#809eab30 .65px, transparent .8px), var(--canvas); background-size: auto, auto, 20px 20px, auto; }

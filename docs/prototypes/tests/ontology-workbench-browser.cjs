@@ -120,7 +120,9 @@ async function main() {
       await tab(page, name); assert.match(await content(page.locator('.object-heading')), /业务伙伴/); assert.equal(await page.locator('.object-tab[aria-selected="true"]').getAttribute('data-tab'), name);
     }
     await page.locator('#object-search').fill('不存在的对象'); assert.match(await content(page.locator('#object-list')), /没有找到对象/); await page.locator('#object-search').fill('');
-    await page.locator('#center-nav [data-center="AI"]').click(); assert.match(await content(page.locator('#main-content')), /原型未开始/);
+    await page.locator('#center-nav [data-center="AI"]').click();
+    assert.match(new URL(page.url()).pathname, /ai-center\.html$/); await page.locator('#ai-content').waitFor();
+    await page.locator('.brand').click(); await page.locator('#object-search').waitFor();
     await page.locator('#center-nav [data-center="SHARED"]').click();
     assert.match(new URL(page.url()).pathname, /shared-center\.html$/);
     assert.equal(await content(page.locator('#shared-title')), '成员与身份');

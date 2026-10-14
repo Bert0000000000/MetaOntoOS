@@ -1,0 +1,220 @@
+{
+  "label": "MetaOntoOS 数据资产工作台浏览器验收",
+  "generatedAt": "2026-10-14T16:31:42.315Z",
+  "filter": null,
+  "checks": [
+    {
+      "id": "D00",
+      "name": "data page and asset-centered navigation exist",
+      "functions": [],
+      "status": "passed",
+      "durationMs": 672
+    },
+    {
+      "id": "D01",
+      "name": "source and asset CRUD connection checks discovery dependencies and source stop",
+      "functions": [
+        "DATA-01.01",
+        "DATA-01.02",
+        "DATA-01.03",
+        "DATA-01.04"
+      ],
+      "status": "passed",
+      "durationMs": 2430
+    },
+    {
+      "id": "D02",
+      "name": "technical mappings format unit conversion explicit application failure and structure impact",
+      "functions": [
+        "DATA-02.01",
+        "DATA-02.02",
+        "DATA-02.03",
+        "DATA-02.04"
+      ],
+      "status": "passed",
+      "durationMs": 2069
+    },
+    {
+      "id": "D03",
+      "name": "sync checkpoints pause failure recovery deduplication and frozen config versions",
+      "functions": [
+        "DATA-03.01",
+        "DATA-03.02",
+        "DATA-03.03",
+        "DATA-03.04"
+      ],
+      "status": "passed",
+      "durationMs": 1780
+    },
+    {
+      "id": "D04",
+      "name": "authorized query pagination full filtered aggregation published metrics and explicit gaps",
+      "functions": [
+        "DATA-04.01",
+        "DATA-04.02",
+        "DATA-04.03",
+        "DATA-04.04"
+      ],
+      "status": "passed",
+      "durationMs": 1691
+    },
+    {
+      "id": "D05",
+      "name": "application-coordinated platform CRUD links imports exports and version rejection",
+      "functions": [
+        "DATA-05.01",
+        "DATA-05.02",
+        "DATA-05.03",
+        "DATA-05.04",
+        "DATA-05.05"
+      ],
+      "status": "passed",
+      "durationMs": 4078
+    },
+    {
+      "id": "D06",
+      "name": "simulated document upload rejection duplicate version scope source status and AI input",
+      "functions": [
+        "DATA-06.01",
+        "DATA-06.02",
+        "DATA-06.03",
+        "DATA-06.04"
+      ],
+      "status": "passed",
+      "durationMs": 2362
+    },
+    {
+      "id": "D07",
+      "name": "four technical quality classes raw evidence explanations and consumer facts",
+      "functions": [
+        "DATA-07.01",
+        "DATA-07.02",
+        "DATA-07.03",
+        "DATA-07.04"
+      ],
+      "status": "passed",
+      "durationMs": 1399
+    },
+    {
+      "id": "D08",
+      "name": "source capability contracts coordinated inputs partial unknown readback and idempotency",
+      "functions": [
+        "DATA-08.01",
+        "DATA-08.02",
+        "DATA-08.03",
+        "DATA-08.04",
+        "DATA-08.05"
+      ],
+      "status": "passed",
+      "durationMs": 5898
+    },
+    {
+      "id": "D09",
+      "name": "job schedules limits alerts evidence and cross-center event trace",
+      "functions": [
+        "DATA-09.01",
+        "DATA-09.02",
+        "DATA-09.03",
+        "DATA-09.04"
+      ],
+      "status": "passed",
+      "durationMs": 2561
+    },
+    {
+      "id": "D10-state",
+      "name": "refresh read-only save failure unsaved keyboard empty error and reset isolation",
+      "functions": [],
+      "status": "passed",
+      "durationMs": 2006
+    },
+    {
+      "id": "D10-desktop",
+      "name": "desktop contexts and asset tabs remain connected without page overflow",
+      "functions": [],
+      "status": "passed",
+      "durationMs": 1239
+    },
+    {
+      "id": "D10-mobile",
+      "name": "390px navigation tabs forms and evidence stay inside the viewport",
+      "functions": [],
+      "status": "passed",
+      "durationMs": 1814
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "externalRequests": [],
+  "resourceErrors": [],
+  "limitations": [
+    "记录、授权、连接、配置生效和实施回执均为静态前端示例。",
+    "本报告只证明实测的原型路径，不证明真实提供者接入、业务操作或用户确认。"
+  ],
+  "sourceBefore": {
+    "data-center.html": "377f71b88c407cdc257e300834f7483d8d6d4ef1085b88d56a9525557c9e9794",
+    "assets/data-state.js": "40a6dba0eb41bb44825e3d725ea3e24480a3b4b5ef74f9aecc20344a08b6756c",
+    "assets/data-workbench.js": "4758ceb945f7fbd71a55c8114629639343741bdfb06422bbd454d69831e86b33",
+    "assets/data-workbench.css": "7c6a5950049f398ff13e4a2ae4b6d9e94e9372c4f8ed37a3528388b5803cc3bf",
+    "assets/prototype.css": "5280c7607fa1093791573a3ffd24e69f478b7ffefc8ff21929bf91f13a7cd708",
+    "assets/module-catalog.js": "a55d7b058f2564ed6f1b73f9d5a19d267f7550d307dd5cf5c9089132e2fd68d4",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "assets/dsh-embed.css": "638bbc15708b08f7fc7373715748a7732c7d5106399f13ab7f0a69ad4f69383f",
+    "tests/data-workbench-browser.cjs": "f915eb89e37ea14c22502cf83fd59cf1620d2cdcccb3b68b582e739bd8f0ab06"
+  },
+  "sourceAfter": {
+    "data-center.html": "377f71b88c407cdc257e300834f7483d8d6d4ef1085b88d56a9525557c9e9794",
+    "assets/data-state.js": "40a6dba0eb41bb44825e3d725ea3e24480a3b4b5ef74f9aecc20344a08b6756c",
+    "assets/data-workbench.js": "4758ceb945f7fbd71a55c8114629639343741bdfb06422bbd454d69831e86b33",
+    "assets/data-workbench.css": "7c6a5950049f398ff13e4a2ae4b6d9e94e9372c4f8ed37a3528388b5803cc3bf",
+    "assets/prototype.css": "5280c7607fa1093791573a3ffd24e69f478b7ffefc8ff21929bf91f13a7cd708",
+    "assets/module-catalog.js": "a55d7b058f2564ed6f1b73f9d5a19d267f7550d307dd5cf5c9089132e2fd68d4",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "assets/dsh-embed.css": "638bbc15708b08f7fc7373715748a7732c7d5106399f13ab7f0a69ad4f69383f",
+    "tests/data-workbench-browser.cjs": "f915eb89e37ea14c22502cf83fd59cf1620d2cdcccb3b68b582e739bd8f0ab06"
+  },
+  "sourceChanged": false,
+  "passed": 13,
+  "failed": 0,
+  "coveredFunctions": [
+    "DATA-01.01",
+    "DATA-01.02",
+    "DATA-01.03",
+    "DATA-01.04",
+    "DATA-02.01",
+    "DATA-02.02",
+    "DATA-02.03",
+    "DATA-02.04",
+    "DATA-03.01",
+    "DATA-03.02",
+    "DATA-03.03",
+    "DATA-03.04",
+    "DATA-04.01",
+    "DATA-04.02",
+    "DATA-04.03",
+    "DATA-04.04",
+    "DATA-05.01",
+    "DATA-05.02",
+    "DATA-05.03",
+    "DATA-05.04",
+    "DATA-05.05",
+    "DATA-06.01",
+    "DATA-06.02",
+    "DATA-06.03",
+    "DATA-06.04",
+    "DATA-07.01",
+    "DATA-07.02",
+    "DATA-07.03",
+    "DATA-07.04",
+    "DATA-08.01",
+    "DATA-08.02",
+    "DATA-08.03",
+    "DATA-08.04",
+    "DATA-08.05",
+    "DATA-09.01",
+    "DATA-09.02",
+    "DATA-09.03",
+    "DATA-09.04"
+  ],
+  "fullCoverage": true,
+  "ok": true
+}

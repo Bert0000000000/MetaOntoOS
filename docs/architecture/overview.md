@@ -93,3 +93,5 @@
 [DeepSeek Harness 源码核验](../research/2026-10-13-deepseek-harness/index.html)记录上游工具的实际能力。MetaOntoOS 的模块划分需要从自身需求推导。
 
 [dsh AgentTeam 源码评估](../research/2026-10-14-dsh-agentteam/README.md)确认上游已有实验性 Agent Teams 实现，建议优先验证其协作接入。该建议尚未确认为框架采用决策，也不表示已完成平台接入。
+
+2026-10-15，[AI 中心交互原型](../prototypes/ai-center.html)已按用户批准的资源主线完成，包含数字员工配置、团队逐成员读取与 SKILL 装载预览、任务和评测。[49 项范围映射](../prototypes/ai/coverage.md)及[实际验证](../prototypes/verification/ai/README.md)记录前端模拟结果；不新增团队框架、资源发布制度、授权细则或真实 dsh 接入的架构确认。

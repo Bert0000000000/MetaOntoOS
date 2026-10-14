@@ -1,0 +1,105 @@
+{
+  "label": "本体实体属性列、记录行与分页概览",
+  "generatedAt": "2026-10-14T16:32:31.257Z",
+  "checks": [
+    {
+      "name": "P01 property columns entity rows and first middle last pages preserve source and model",
+      "status": "passed",
+      "durationMs": 1853
+    },
+    {
+      "name": "P02 search covers all pages resets page and page size with empty recovery",
+      "status": "passed",
+      "durationMs": 1797
+    },
+    {
+      "name": "P03 row details retain raw sources contracts and return to unchanged pagination",
+      "status": "passed",
+      "durationMs": 1910
+    },
+    {
+      "name": "P04 object tab and drawer queries are independent while detail uses released properties",
+      "status": "passed",
+      "durationMs": 1810
+    },
+    {
+      "name": "P05 zero unpublished no bindings and unavailable states distinguish unknown quantity",
+      "status": "passed",
+      "durationMs": 2996
+    },
+    {
+      "name": "P06 partial authority remains unknown in cells and retains available source rows",
+      "status": "passed",
+      "durationMs": 1514
+    },
+    {
+      "name": "P07 values preserve zero false null and escape source text",
+      "status": "passed",
+      "durationMs": 1185
+    },
+    {
+      "name": "P08 mobile and shorter screens fit automatic rows pagination and many attribute columns",
+      "status": "passed",
+      "durationMs": 1292
+    },
+    {
+      "name": "P09 readonly embedded list pagination are view state with normal close and focus return",
+      "status": "passed",
+      "durationMs": 2113
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "resourceErrors": [],
+  "externalRequests": [],
+  "limitations": [
+    "使用隔离的模拟来源记录验证分页，没有连接真实企业系统。",
+    "默认自动按抽屉可用高度决定每页条数，手动选择更多行时表格内部可滚动。"
+  ],
+  "sourceBefore": {
+    "index.html": "242f788b8e9e9b4b9fe6aaa9a6d5ce82f9e2222e6f5987784fc742187fcadec5",
+    "assets/module-catalog.js": "a55d7b058f2564ed6f1b73f9d5a19d267f7550d307dd5cf5c9089132e2fd68d4",
+    "assets/prototype.css": "5280c7607fa1093791573a3ffd24e69f478b7ffefc8ff21929bf91f13a7cd708",
+    "assets/ontology-workbench.css": "d6b8360957b115fb5073ab5aaf1e68d21abecd307d20529fd4ea2c8cbf6904c6",
+    "assets/ontology-workbench.js": "d28842a2c7765e743dd19b0b382181d2edec94a4b95d2d1f7ed2517ada415507",
+    "assets/ontology-state.js": "f289ca4e1831e1fdb347153f81fe608a261ef6c93ecc6349ae3441c39d068f7a",
+    "assets/semantic-state.js": "3f49eb087efafdb73bce1f2008e545b816e7e0fb1236c7616357baedca7adb4f",
+    "assets/application-state.js": "338d16fe9cf3b5b4a0bb3a20e54d105f4f8bfe26f4ad654a80ad67fdadbdc01f",
+    "assets/application-flow-reference.js": "c6ee85209d3464f2503bb70b34f343d456465646698ae1521040939929e53786",
+    "assets/ontology-forms.js": "26f011ac1003d0ced493ed6cce724efdefd3fb7ebd11f6f0bf695e9e384def6f",
+    "assets/ontology-inspection.js": "03a71d45eda60a5ebc19ac03c8ab565c5dc97fdc6bf61c37f14210f9ad0898c1",
+    "assets/ontology-object-drafts.js": "d796a70f4abd78ccddbbeecc1b4046fd66ecd6349ccfc159147e35c9218281d1",
+    "assets/ontology-object-creation.js": "7f5d2f36d14ec7b367e74e1e627be15fd48dd49d73ff1a854590161e8b0b18a3",
+    "assets/ontology-object-creation.css": "327ff3616e2976ef372ea08b8f8301bdfddbab4264ff168f8aa8532eef3d378e",
+    "assets/ontology-entity-list.js": "7daa5980917a0dbb2f6c2c1d621e576ab83c8bab94b6de3a0a88802144ed8e58",
+    "assets/ontology-entity-list.css": "ed27babdcb540feba122233aad7d08aa6d65b9a77c735daffe6b954bd01b3ead",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "assets/dsh-embed.css": "638bbc15708b08f7fc7373715748a7732c7d5106399f13ab7f0a69ad4f69383f",
+    "tests/ontology-entity-list-browser.cjs": "a03f79b16e8914dc6caf67ca3eb958e3c577f8bdc8f45776402d635563439e2f"
+  },
+  "sourceAfter": {
+    "index.html": "242f788b8e9e9b4b9fe6aaa9a6d5ce82f9e2222e6f5987784fc742187fcadec5",
+    "assets/module-catalog.js": "a55d7b058f2564ed6f1b73f9d5a19d267f7550d307dd5cf5c9089132e2fd68d4",
+    "assets/prototype.css": "5280c7607fa1093791573a3ffd24e69f478b7ffefc8ff21929bf91f13a7cd708",
+    "assets/ontology-workbench.css": "d6b8360957b115fb5073ab5aaf1e68d21abecd307d20529fd4ea2c8cbf6904c6",
+    "assets/ontology-workbench.js": "d28842a2c7765e743dd19b0b382181d2edec94a4b95d2d1f7ed2517ada415507",
+    "assets/ontology-state.js": "f289ca4e1831e1fdb347153f81fe608a261ef6c93ecc6349ae3441c39d068f7a",
+    "assets/semantic-state.js": "3f49eb087efafdb73bce1f2008e545b816e7e0fb1236c7616357baedca7adb4f",
+    "assets/application-state.js": "338d16fe9cf3b5b4a0bb3a20e54d105f4f8bfe26f4ad654a80ad67fdadbdc01f",
+    "assets/application-flow-reference.js": "c6ee85209d3464f2503bb70b34f343d456465646698ae1521040939929e53786",
+    "assets/ontology-forms.js": "26f011ac1003d0ced493ed6cce724efdefd3fb7ebd11f6f0bf695e9e384def6f",
+    "assets/ontology-inspection.js": "03a71d45eda60a5ebc19ac03c8ab565c5dc97fdc6bf61c37f14210f9ad0898c1",
+    "assets/ontology-object-drafts.js": "d796a70f4abd78ccddbbeecc1b4046fd66ecd6349ccfc159147e35c9218281d1",
+    "assets/ontology-object-creation.js": "7f5d2f36d14ec7b367e74e1e627be15fd48dd49d73ff1a854590161e8b0b18a3",
+    "assets/ontology-object-creation.css": "327ff3616e2976ef372ea08b8f8301bdfddbab4264ff168f8aa8532eef3d378e",
+    "assets/ontology-entity-list.js": "7daa5980917a0dbb2f6c2c1d621e576ab83c8bab94b6de3a0a88802144ed8e58",
+    "assets/ontology-entity-list.css": "ed27babdcb540feba122233aad7d08aa6d65b9a77c735daffe6b954bd01b3ead",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "assets/dsh-embed.css": "638bbc15708b08f7fc7373715748a7732c7d5106399f13ab7f0a69ad4f69383f",
+    "tests/ontology-entity-list-browser.cjs": "a03f79b16e8914dc6caf67ca3eb958e3c577f8bdc8f45776402d635563439e2f"
+  },
+  "sourceChanged": false,
+  "passed": 9,
+  "failed": 0,
+  "ok": true
+}

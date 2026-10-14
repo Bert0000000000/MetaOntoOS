@@ -85,11 +85,12 @@ async function main() {
       assert.ok((await text(page.locator('#main-content'))).includes(label));
     }
   });
-  await check('other centers open only catalog modules with honest prototype status', async page => {
+  await check('AI and shared deep links open their current workbenches with prototype labels', async page => {
     await go(page, 'embed=dsh&center=AI&page=AI-09');
-    assert.match(await text(page.locator('#main-content')), /原型未开始/);
-    assert.ok((await text(page.locator('#main-content'))).includes('MCP 服务与工具目录'));
-    assert.equal(await page.locator('#module-nav [aria-current="page"]').getAttribute('data-module'), 'AI-09');
+    assert.match(new URL(page.url()).pathname, /ai-center\.html$/);
+    assert.ok(await page.locator('#ai-content').isVisible());
+    assert.equal(new URL(page.url()).searchParams.get('page'), 'AI-09');
+    assert.ok(await page.locator('#embed-notice').isVisible());
     await go(page, 'embed=dsh&center=SHARED&page=SHARED-01');
     assert.match(new URL(page.url()).pathname, /shared-center\.html$/);
     assert.equal(new URL(page.url()).searchParams.get('page'), 'SHARED-01');

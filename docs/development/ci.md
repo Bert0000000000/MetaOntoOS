@@ -6,10 +6,10 @@
 
 - actionlint 校验工作流语法、表达式和 shell 命令。
 - 官网、dsh 插件及原型的全部 Node 测试，官网与正式工作台的类型检查，以及官网、旧工作台和正式工作台构建。
-- 本体、应用、数据及共享配置三个原型浏览器套件，覆盖当前独立原型的回归脚本。
+- 本体、应用、数据及共享配置、AI 四个原型浏览器套件，覆盖当前独立原型的回归脚本。
 - 独立官方 dsh + Vite 实例上的官网登记、登录入口、星图首页、五中心导航、悬浮输入、动效及移动布局回归。
 
-当前纳入 13 个独立原型浏览器脚本与 6 个官网/工作台脚本。旧的 `test-dashboard-browser.mjs` 和 `test-icons-browser.mjs` 仍依赖已替换的指标卡首页，不列入当前星图首页的 CI 验收。
+当前纳入 15 个独立原型浏览器脚本与 8 个官网/工作台脚本，包括 AI 配置、损坏数据恢复和星图状态读回。旧的 `test-dashboard-browser.mjs` 和 `test-icons-browser.mjs` 仍依赖已替换的指标卡首页，不列入当前星图首页的 CI 验收。
 
 统一检查名 `CI` 在所有任务成功后通过。任务失败、取消或跳过都会使该检查失败。分支保护可将其设为必需检查；能否启用保护取决于仓库套餐。
 
@@ -37,6 +37,7 @@ cd ../..
 node .github/ci/run-browser.mjs prototype-ontology
 node .github/ci/run-browser.mjs prototype-application
 node .github/ci/run-browser.mjs prototype-data-shared
+node .github/ci/run-browser.mjs prototype-ai
 node .github/ci/run-browser.mjs platform
 ```
 

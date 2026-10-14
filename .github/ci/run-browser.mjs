@@ -28,10 +28,16 @@ const suites = {
     'docs/prototypes/tests/shared-browser.cjs',
     'docs/prototypes/tests/dsh-embed-browser.cjs',
   ],
+  'prototype-ai': [
+    'docs/prototypes/tests/ai-browser.cjs',
+    'docs/prototypes/tests/ai-corrupt-storage-browser.cjs',
+  ],
   platform: [
     'frontend/tests/website-browser.mjs',
     'integrations/dsh-workbench/scripts/test-platform-browser.mjs',
     'integrations/dsh-workbench/scripts/test-floating-input-browser.mjs',
+    'integrations/dsh-workbench/scripts/test-orbit-home-browser.mjs',
+    'integrations/dsh-workbench/scripts/test-orbit-state-browser.mjs',
     'frontend/tests/motion-browser.mjs',
     'frontend/tests/motion-preference-browser.mjs',
     'frontend/tests/login-background-browser.mjs',
