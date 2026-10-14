@@ -1,0 +1,207 @@
+{
+  "label": "本体父子组织、关系上下游与实体数据计数验收",
+  "generatedAt": "2026-10-14T16:32:31.091Z",
+  "checks": [
+    {
+      "name": "default organization tree and selected object path expose parent child structure",
+      "status": "passed",
+      "durationMs": 733
+    },
+    {
+      "name": "create child organizes without copying parent properties actions or semantic links",
+      "status": "passed",
+      "durationMs": 1162
+    },
+    {
+      "name": "parent changes rebuild tree and root path while excluding self and descendants",
+      "status": "passed",
+      "durationMs": 1753
+    },
+    {
+      "name": "defensive cyclic parent validation refuses a manipulated parent selection without writing model",
+      "status": "passed",
+      "durationMs": 1054
+    },
+    {
+      "name": "parent deletion blocks child dependency and permits explicit child then parent deletion",
+      "status": "passed",
+      "durationMs": 2179
+    },
+    {
+      "name": "collapse search ancestor reveal and lineage selection expand the same object branch",
+      "status": "passed",
+      "durationMs": 699
+    },
+    {
+      "name": "transitive upstream downstream nodes mouse keyboard and expanded graph update one object context",
+      "status": "passed",
+      "durationMs": 886
+    },
+    {
+      "name": "relation direction endpoint and deletion synchronize lineage independently from organizational parent",
+      "status": "passed",
+      "durationMs": 1616
+    },
+    {
+      "name": "three source records deduplicate to one entity and parent excludes child totals",
+      "status": "passed",
+      "durationMs": 806
+    },
+    {
+      "name": "known zero missing published definition and missing binding have different result states",
+      "status": "passed",
+      "durationMs": 2705
+    },
+    {
+      "name": "latest published bindings control entity scope and new release does not accumulate historical totals",
+      "status": "passed",
+      "durationMs": 1785
+    },
+    {
+      "name": "nonempty source rows without identity remain unknown while a partial identity gap marks known totals incomplete",
+      "status": "passed",
+      "durationMs": 2285
+    },
+    {
+      "name": "partial and all unavailable sources distinguish incomplete known count from unknown and persist after refresh",
+      "status": "passed",
+      "durationMs": 1637
+    },
+    {
+      "name": "property CRUD on child updates only child while parent and published snapshot remain unchanged",
+      "status": "passed",
+      "durationMs": 2625
+    },
+    {
+      "name": "untouched root parent and child editors close cleanly while changed parent requires explicit discard",
+      "status": "passed",
+      "durationMs": 1247
+    },
+    {
+      "name": "five center navigation object tabs and read only child action remain coherent",
+      "status": "passed",
+      "durationMs": 1801
+    },
+    {
+      "name": "entity drawer opens at two thirds width and all close paths retain object tab and focus",
+      "status": "passed",
+      "durationMs": 2719
+    },
+    {
+      "name": "entity drawer query consumer and copy stay isolated from background data preview",
+      "status": "passed",
+      "durationMs": 1655
+    },
+    {
+      "name": "entity drawer follows selected object after closing and switching context",
+      "status": "passed",
+      "durationMs": 1622
+    },
+    {
+      "name": "entity drawer distinguishes zero unpublished unbound and unavailable example data",
+      "status": "passed",
+      "durationMs": 4118
+    },
+    {
+      "name": "entity drawer mobile is full width viewable in read only and restores background scroll",
+      "status": "passed",
+      "durationMs": 1141
+    },
+    {
+      "name": "entity drawer tablet keeps two thirds width and data within its scroll area",
+      "status": "passed",
+      "durationMs": 891
+    },
+    {
+      "name": "entity drawer embedded queries are view state while definition edits retain unsaved protection",
+      "status": "passed",
+      "durationMs": 1478
+    },
+    {
+      "name": "mobile tree context selection expanded lineage and parent editor remain within viewport",
+      "status": "passed",
+      "durationMs": 1732
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "resourceErrors": [],
+  "externalRequests": [],
+  "limitations": [
+    "父子层级表达对象组织，本轮不包含属性或动作继承。",
+    "实体数据计数使用已发布模型绑定的固定模拟来源，并依据统一记录标识去重；没有访问真实企业系统。",
+    "零记录、缺失统一标识、无发布模型、无绑定及发布绑定范围采用隔离的固定模拟存储场景，之后通过实际页面读取、核对及发布验证。",
+    "模拟来源可用性持久化检查为保存定义后刷新，没有要求纯切换来源情境立即持久化。"
+  ],
+  "sourceBefore": {
+    "index.html": "242f788b8e9e9b4b9fe6aaa9a6d5ce82f9e2222e6f5987784fc742187fcadec5",
+    "assets/module-catalog.js": "a55d7b058f2564ed6f1b73f9d5a19d267f7550d307dd5cf5c9089132e2fd68d4",
+    "assets/semantic-state.js": "3f49eb087efafdb73bce1f2008e545b816e7e0fb1236c7616357baedca7adb4f",
+    "assets/application-state.js": "338d16fe9cf3b5b4a0bb3a20e54d105f4f8bfe26f4ad654a80ad67fdadbdc01f",
+    "assets/application-flow-reference.js": "c6ee85209d3464f2503bb70b34f343d456465646698ae1521040939929e53786",
+    "assets/ontology-state.js": "f289ca4e1831e1fdb347153f81fe608a261ef6c93ecc6349ae3441c39d068f7a",
+    "assets/ontology-forms.js": "26f011ac1003d0ced493ed6cce724efdefd3fb7ebd11f6f0bf695e9e384def6f",
+    "assets/ontology-inspection.js": "03a71d45eda60a5ebc19ac03c8ab565c5dc97fdc6bf61c37f14210f9ad0898c1",
+    "assets/ontology-workbench.js": "d28842a2c7765e743dd19b0b382181d2edec94a4b95d2d1f7ed2517ada415507",
+    "assets/prototype.css": "5280c7607fa1093791573a3ffd24e69f478b7ffefc8ff21929bf91f13a7cd708",
+    "assets/ontology-workbench.css": "d6b8360957b115fb5073ab5aaf1e68d21abecd307d20529fd4ea2c8cbf6904c6",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "assets/dsh-embed.css": "638bbc15708b08f7fc7373715748a7732c7d5106399f13ab7f0a69ad4f69383f",
+    "assets/ontology-object-drafts.js": "d796a70f4abd78ccddbbeecc1b4046fd66ecd6349ccfc159147e35c9218281d1",
+    "assets/ontology-object-creation.js": "7f5d2f36d14ec7b367e74e1e627be15fd48dd49d73ff1a854590161e8b0b18a3",
+    "assets/ontology-object-creation.css": "327ff3616e2976ef372ea08b8f8301bdfddbab4264ff168f8aa8532eef3d378e",
+    "assets/ontology-entity-list.js": "7daa5980917a0dbb2f6c2c1d621e576ab83c8bab94b6de3a0a88802144ed8e58",
+    "assets/ontology-entity-list.css": "ed27babdcb540feba122233aad7d08aa6d65b9a77c735daffe6b954bd01b3ead",
+    "tests/ontology-context-browser.cjs": "9e70a9d2d9e7c74bd83c9f9892b4fcd9ddaa3b06d068816de019d36c5d34d914"
+  },
+  "historicalEvidenceBefore": {
+    "verification/workbench/report.json": "7dadccc3875835fb95f112ca57b790812559f722c05666333699acc602956899",
+    "verification/workbench/desktop.png": "d932f9dc06224ad2bc36a7e8009b45079443a0e41dfca0f8fb3b4776888f752b",
+    "verification/workbench/graph.png": "0983c45859937bf66bd9fba756a741482f0a6a8da7ab22c0266ef019da71aed1",
+    "verification/workbench/mobile.png": "98032a0205769945665b4fff68bf6c8c1aace7f6b59705d82a378744c8b8d705",
+    "verification/workbench/action-contract.png": "102deb246950fa8d53454d630ea4e9e77f1103c731cbe59eea693a2585117360",
+    "verification/workbench/migration.png": "36fb4aa7c070dcf36e34cb556226389b9be81fe12abd54b6d2f27a40a68f3257",
+    "verification/workbench/round-34/report.json": "3f1ef10318d5cfd2a6ac42385c6a5d401f4f515e3f7559520e7b416621fbc4d8",
+    "verification/workbench/round-34/desktop.png": "c9379cc50f4219cfbd047a50154423d85e06c46c5a615f46c8f02f8033fee389",
+    "verification/workbench/round-34/graph.png": "77c8f8000c57ddd2fa96df205482c941129974af5e0d40431857cff91e385460",
+    "verification/workbench/round-34/mobile.png": "89262b55ab790cfb9cb2b9cfa26a3222c3f8ffb546418986be4a291ea5dc5947"
+  },
+  "sourceAfter": {
+    "index.html": "242f788b8e9e9b4b9fe6aaa9a6d5ce82f9e2222e6f5987784fc742187fcadec5",
+    "assets/module-catalog.js": "a55d7b058f2564ed6f1b73f9d5a19d267f7550d307dd5cf5c9089132e2fd68d4",
+    "assets/semantic-state.js": "3f49eb087efafdb73bce1f2008e545b816e7e0fb1236c7616357baedca7adb4f",
+    "assets/application-state.js": "338d16fe9cf3b5b4a0bb3a20e54d105f4f8bfe26f4ad654a80ad67fdadbdc01f",
+    "assets/application-flow-reference.js": "c6ee85209d3464f2503bb70b34f343d456465646698ae1521040939929e53786",
+    "assets/ontology-state.js": "f289ca4e1831e1fdb347153f81fe608a261ef6c93ecc6349ae3441c39d068f7a",
+    "assets/ontology-forms.js": "26f011ac1003d0ced493ed6cce724efdefd3fb7ebd11f6f0bf695e9e384def6f",
+    "assets/ontology-inspection.js": "03a71d45eda60a5ebc19ac03c8ab565c5dc97fdc6bf61c37f14210f9ad0898c1",
+    "assets/ontology-workbench.js": "d28842a2c7765e743dd19b0b382181d2edec94a4b95d2d1f7ed2517ada415507",
+    "assets/prototype.css": "5280c7607fa1093791573a3ffd24e69f478b7ffefc8ff21929bf91f13a7cd708",
+    "assets/ontology-workbench.css": "d6b8360957b115fb5073ab5aaf1e68d21abecd307d20529fd4ea2c8cbf6904c6",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "assets/dsh-embed.css": "638bbc15708b08f7fc7373715748a7732c7d5106399f13ab7f0a69ad4f69383f",
+    "assets/ontology-object-drafts.js": "d796a70f4abd78ccddbbeecc1b4046fd66ecd6349ccfc159147e35c9218281d1",
+    "assets/ontology-object-creation.js": "7f5d2f36d14ec7b367e74e1e627be15fd48dd49d73ff1a854590161e8b0b18a3",
+    "assets/ontology-object-creation.css": "327ff3616e2976ef372ea08b8f8301bdfddbab4264ff168f8aa8532eef3d378e",
+    "assets/ontology-entity-list.js": "7daa5980917a0dbb2f6c2c1d621e576ab83c8bab94b6de3a0a88802144ed8e58",
+    "assets/ontology-entity-list.css": "ed27babdcb540feba122233aad7d08aa6d65b9a77c735daffe6b954bd01b3ead",
+    "tests/ontology-context-browser.cjs": "9e70a9d2d9e7c74bd83c9f9892b4fcd9ddaa3b06d068816de019d36c5d34d914"
+  },
+  "sourceChanged": false,
+  "historicalEvidenceAfter": {
+    "verification/workbench/report.json": "7dadccc3875835fb95f112ca57b790812559f722c05666333699acc602956899",
+    "verification/workbench/desktop.png": "d932f9dc06224ad2bc36a7e8009b45079443a0e41dfca0f8fb3b4776888f752b",
+    "verification/workbench/graph.png": "0983c45859937bf66bd9fba756a741482f0a6a8da7ab22c0266ef019da71aed1",
+    "verification/workbench/mobile.png": "98032a0205769945665b4fff68bf6c8c1aace7f6b59705d82a378744c8b8d705",
+    "verification/workbench/action-contract.png": "102deb246950fa8d53454d630ea4e9e77f1103c731cbe59eea693a2585117360",
+    "verification/workbench/migration.png": "36fb4aa7c070dcf36e34cb556226389b9be81fe12abd54b6d2f27a40a68f3257",
+    "verification/workbench/round-34/report.json": "3f1ef10318d5cfd2a6ac42385c6a5d401f4f515e3f7559520e7b416621fbc4d8",
+    "verification/workbench/round-34/desktop.png": "c9379cc50f4219cfbd047a50154423d85e06c46c5a615f46c8f02f8033fee389",
+    "verification/workbench/round-34/graph.png": "77c8f8000c57ddd2fa96df205482c941129974af5e0d40431857cff91e385460",
+    "verification/workbench/round-34/mobile.png": "89262b55ab790cfb9cb2b9cfa26a3222c3f8ffb546418986be4a291ea5dc5947"
+  },
+  "historicalEvidenceChanged": false,
+  "passed": 24,
+  "failed": 0,
+  "ok": true
+}

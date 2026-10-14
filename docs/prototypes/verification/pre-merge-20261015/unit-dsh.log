@@ -1,0 +1,50 @@
+
+> @metaontoos/dsh-workbench@0.1.0 test
+> node --test test/*.test.mjs
+
+✔ missing credentials expose preview only when explicitly enabled (1.2511ms)
+✔ configured hosted projects normalize the URL and never permit preview (1.0557ms)
+✔ partial configuration cannot silently fall back to preview (0.2787ms)
+✔ rejects server secret keys, service-role JWTs and malformed public keys (0.5946ms)
+✔ rejects insecure hosted URLs and embedded credentials while permitting local HTTP auth (0.3088ms)
+✔ preview survives a same-tab refresh and sign out clears its restoration state (0.3897ms)
+✔ an old preview marker cannot bypass a subsequently configured identity service (0.4085ms)
+✔ storage failures stay signed out instead of inventing a persisted preview identity (0.4909ms)
+✔ authentication errors are translated without echoing provider details or credentials (0.4488ms)
+✔ absence of an existing session is separated from a failed restore request (0.3157ms)
+✔ a fresh browser counts the same examples as the three center pages (6.0595ms)
+✔ saved working definitions take precedence over seed data and published snapshots (1.0798ms)
+✔ data metrics use the data center envelope and application dashboards are counted once per page (0.9125ms)
+✔ valid empty collections display zero instead of the initial examples (0.938ms)
+✔ malformed saved content stays unavailable without hiding healthy centers (1.446ms)
+✔ unreadable storage and missing model files never invent zero or example counts (0.2719ms)
+✔ refresh reads the latest saved state without modifying browser data (1.417ms)
+✔ resource totals follow application directories and omit soft-deleted flows and forms (0.6068ms)
+✔ each center opens a same-origin credential-free prototype page and rejects arbitrary navigation (1.8505ms)
+✔ client navigation uses pages available in its immutable prototype snapshot (0.4226ms)
+✔ form recovery owners remain stable per session and tab without sharing another iframe buffer (0.7272ms)
+✔ home reads all current ontology objects and their own attributes, not the fixed effect examples (2.466ms)
+✔ a fresh browser uses the same center seed without writing it (0.5976ms)
+✔ an empty saved model stays empty instead of falling back to sample objects (1.2369ms)
+✔ broken saved data and denied storage remain unavailable (0.4748ms)
+✔ cyclic or missing parent references cannot create an infinite hierarchy (1.499ms)
+✔ duplicate ids and broken relationship endpoints are unavailable (1.6151ms)
+✔ working copy is used rather than a previous release (0.9897ms)
+✔ serialization retains names while preventing closing script markup (0.9685ms)
+✔ public auth configuration rejects privileged credentials and invalid URLs (2.7152ms)
+✔ configuration retains official host admission and never serves mutations (0.6658ms)
+✔ no session requires an explicit creation and creates no model turn (104.0892ms)
+✔ published prototype snapshots preserve earlier bytes and include traceable hashes without credentials or dependencies (109.9728ms)
+✔ capture refuses directory junctions instead of copying files outside the prototype source root (4.7878ms)
+✔ a source changing during capture fails explicitly and preserves the previous active snapshot (89.8806ms)
+✔ prototype files require admission and cannot escape their configured root (56.2914ms)
+✔ anonymous website serves only verified build assets and SPA routes (19.1127ms)
+✔ local preview entrance requires same-origin POST and explicit loopback preview mode (0.6003ms)
+ℹ tests 38
+ℹ suites 0
+ℹ pass 38
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 412.623

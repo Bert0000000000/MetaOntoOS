@@ -1,0 +1,506 @@
+{
+  "label": "应用资源归属纠正后的应用中心浏览器回归",
+  "generatedAt": "2026-10-14T16:27:52.107Z",
+  "selection": {
+    "mode": "full"
+  },
+  "totalChecks": 37,
+  "filteredOut": 0,
+  "checks": [
+    {
+      "name": "initial rendered directory and explicit simulation scope",
+      "functions": [],
+      "status": "passed",
+      "durationMs": 784
+    },
+    {
+      "name": "route reconnaissance preserves current application context",
+      "functions": [],
+      "status": "passed",
+      "durationMs": 1623
+    },
+    {
+      "name": "create application validates unique identity and draft edit persists without publication",
+      "functions": [
+        "APP-01.01",
+        "APP-08.01"
+      ],
+      "status": "passed",
+      "durationMs": 1507
+    },
+    {
+      "name": "published ontology snapshot references exclude unreleased working definitions",
+      "functions": [
+        "APP-01.02",
+        "APP-01.04"
+      ],
+      "status": "passed",
+      "durationMs": 777
+    },
+    {
+      "name": "page creation editing component ordering removal and runtime preview use one draft",
+      "functions": [
+        "APP-02.01",
+        "APP-02.03",
+        "APP-08.01"
+      ],
+      "status": "passed",
+      "durationMs": 1232
+    },
+    {
+      "name": "incomplete application publication is blocked with actionable configuration errors",
+      "functions": [
+        "APP-08.02",
+        "APP-08.03"
+      ],
+      "status": "passed",
+      "durationMs": 1086
+    },
+    {
+      "name": "publish compare disable and rollback preserve existing tasks and business records",
+      "functions": [
+        "APP-08.02",
+        "APP-08.03",
+        "APP-08.04",
+        "APP-07.01"
+      ],
+      "status": "passed",
+      "durationMs": 1263
+    },
+    {
+      "name": "object source differences and exception opinion preserve source facts and adopted value",
+      "functions": [
+        "APP-03.01",
+        "APP-03.02",
+        "APP-03.04"
+      ],
+      "status": "passed",
+      "durationMs": 862
+    },
+    {
+      "name": "manual record update waits for confirmation then applies successful business result",
+      "functions": [
+        "APP-03.03",
+        "APP-06.01",
+        "APP-06.02",
+        "APP-06.03",
+        "APP-06.04"
+      ],
+      "status": "passed",
+      "durationMs": 1387
+    },
+    {
+      "name": "preauthorized record creation uses same coordinator and applies exactly one record",
+      "functions": [
+        "APP-03.03",
+        "APP-06.01",
+        "APP-06.03",
+        "APP-06.04"
+      ],
+      "status": "passed",
+      "durationMs": 1094
+    },
+    {
+      "name": "failed business action records receipt without changing source or platform facts",
+      "functions": [
+        "APP-06.04",
+        "APP-06.05",
+        "APP-03.04"
+      ],
+      "status": "passed",
+      "durationMs": 1197
+    },
+    {
+      "name": "partial action preserves uncertainty and offers no unsupported successful readback",
+      "functions": [
+        "APP-06.04",
+        "APP-06.05"
+      ],
+      "status": "passed",
+      "durationMs": 1117
+    },
+    {
+      "name": "unknown action readback confirms success without a second execution",
+      "functions": [
+        "APP-06.05",
+        "APP-03.04"
+      ],
+      "status": "passed",
+      "durationMs": 1237
+    },
+    {
+      "name": "unknown action readback confirms no implementation and leaves facts unchanged",
+      "functions": [
+        "APP-06.05"
+      ],
+      "status": "passed",
+      "durationMs": 1213
+    },
+    {
+      "name": "AI analysis and simulation preserve facts and candidate action uses unified coordinator",
+      "functions": [
+        "APP-04.02",
+        "APP-04.03",
+        "APP-04.04",
+        "APP-04.05",
+        "APP-06.01"
+      ],
+      "status": "passed",
+      "durationMs": 1395
+    },
+    {
+      "name": "AI candidate creates linked business task with locked starting flow and no business completion",
+      "functions": [
+        "APP-04.05",
+        "APP-05.01",
+        "APP-05.03"
+      ],
+      "status": "passed",
+      "durationMs": 962
+    },
+    {
+      "name": "intelligent task completion and acceptance do not automatically complete business task",
+      "functions": [
+        "APP-05.02",
+        "APP-05.03",
+        "APP-05.05"
+      ],
+      "status": "passed",
+      "durationMs": 990
+    },
+    {
+      "name": "flow action success supplies actual result evidence for business task progression",
+      "functions": [
+        "APP-05.02",
+        "APP-05.05",
+        "APP-06.01",
+        "APP-06.04"
+      ],
+      "status": "passed",
+      "durationMs": 1457
+    },
+    {
+      "name": "new task records starting flow and input while application publication keeps its flow locked",
+      "functions": [
+        "APP-05.01",
+        "APP-07.01"
+      ],
+      "status": "passed",
+      "durationMs": 1220
+    },
+    {
+      "name": "business task timeout and cancellation preserve history and cannot advance as completed",
+      "functions": [
+        "APP-05.04"
+      ],
+      "status": "passed",
+      "durationMs": 1126
+    },
+    {
+      "name": "migration requires explicit position and valid published target before changing starting version",
+      "functions": [
+        "APP-07.02",
+        "APP-07.03",
+        "APP-07.05"
+      ],
+      "status": "passed",
+      "durationMs": 992
+    },
+    {
+      "name": "failed migration retains original flow step facts and action history",
+      "functions": [
+        "APP-07.04",
+        "APP-07.05"
+      ],
+      "status": "passed",
+      "durationMs": 1057
+    },
+    {
+      "name": "explicit successful migration preserves prior actions and records new step transition",
+      "functions": [
+        "APP-07.02",
+        "APP-07.03",
+        "APP-07.04"
+      ],
+      "status": "passed",
+      "durationMs": 1652
+    },
+    {
+      "name": "collaboration records task context and routes local feedback to professional centers",
+      "functions": [
+        "APP-09.01",
+        "APP-09.02",
+        "APP-09.04"
+      ],
+      "status": "passed",
+      "durationMs": 1745
+    },
+    {
+      "name": "read only identity disables authoring runtime writes and preserves allowed viewing",
+      "functions": [
+        "APP-02.04",
+        "APP-06.02"
+      ],
+      "status": "passed",
+      "durationMs": 1000
+    },
+    {
+      "name": "unavailable source capability blocks analysis and execution while preserving stored facts",
+      "functions": [
+        "APP-04.02",
+        "APP-06.02"
+      ],
+      "status": "passed",
+      "durationMs": 1058
+    },
+    {
+      "name": "cross center viewing returns to application and refresh retains isolated local draft",
+      "functions": [
+        "APP-01.02",
+        "APP-08.01"
+      ],
+      "status": "passed",
+      "durationMs": 2525
+    },
+    {
+      "name": "dialog keyboard traps focus and dirty escape respects discard choice",
+      "functions": [
+        "APP-02.02"
+      ],
+      "status": "passed",
+      "durationMs": 734
+    },
+    {
+      "name": "mobile work themes and action dialog stay inside viewport with keyboard accessible controls",
+      "functions": [],
+      "status": "passed",
+      "durationMs": 1950
+    },
+    {
+      "name": "empty and load failure contexts show recovery without deleting saved application records",
+      "functions": [],
+      "status": "passed",
+      "durationMs": 769
+    },
+    {
+      "name": "dsh embed maps all nine application module routes to continuous work themes",
+      "functions": [],
+      "status": "passed",
+      "durationMs": 5730
+    },
+    {
+      "name": "dsh duplicate invalid queries show route errors and dirty guard protects unsaved edit",
+      "functions": [],
+      "status": "passed",
+      "durationMs": 5160
+    },
+    {
+      "name": "published field types render input controls and valid platform create passes through coordinator",
+      "functions": [
+        "APP-02.02",
+        "APP-03.03",
+        "APP-06.03"
+      ],
+      "status": "passed",
+      "durationMs": 1303
+    },
+    {
+      "name": "AI candidate business task uses active published flow snapshot instead of obsolete draft flow",
+      "functions": [
+        "APP-04.05",
+        "APP-05.01",
+        "APP-07.01"
+      ],
+      "status": "passed",
+      "durationMs": 1542
+    },
+    {
+      "name": "analysis candidates and preview action task counts stay scoped to selected application",
+      "functions": [
+        "APP-01.03",
+        "APP-04.05",
+        "APP-08.01"
+      ],
+      "status": "passed",
+      "durationMs": 2959
+    },
+    {
+      "name": "analysis evidence freezes published references and AI across draft edits and refresh",
+      "functions": [
+        "APP-04.04",
+        "APP-08.01"
+      ],
+      "status": "passed",
+      "durationMs": 2338
+    },
+    {
+      "name": "ended task disables workflow action and submission rejects stale ended task association",
+      "functions": [
+        "APP-05.04",
+        "APP-06.01"
+      ],
+      "status": "passed",
+      "durationMs": 1151
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "resourceErrors": [],
+  "requestFailures": [],
+  "externalRequests": [],
+  "limitations": [
+    "每项使用独立浏览器 context 和初始本地示例，不依赖其他用例的状态。",
+    "所有数据、身份、权限、AI、发布与执行均为模拟；浏览器验收不代表真实服务接入、用户确认或 40/40 功能覆盖。",
+    "保留原 37 项路径意义；目录改为先选应用，工作主题扩展至 12 个（含应用详情 API），APP-02 嵌入入口改为表单管理，APP-05 改为应用内流程设计，APP-07 保留任务迁移。",
+    "已发布快照排除草稿的场景使用隔离 localStorage 本体 fixture，仅增加未发布 working 标记，通过实际引用选择界面验证，不修改发布快照。",
+    "生效流程 v2 与第二应用场景使用隔离 localStorage fixture，构造真实的应用内流程/表单 ID、已发布版本与应用发布快照；最终任务启动及应用隔离均由实际 UI 核验。",
+    "filtered 模式只证明选中的检查，filteredOut 不是通过或已验证。",
+    "checks.functions 是路径关联编号，不代表对应功能全部要求均已核验。"
+  ],
+  "sourceBefore": {
+    "application-center.html": "1bd5c08bb8ef23d088140ec6b078c2a1424f9fb925b8ee0d908e54602f645e0b",
+    "assets/application-center.js": "edb666eae14801df6fccbce8f5af143db2b836fa69ae0b21a6fadf7d0d1b468f",
+    "assets/application-center.css": "d97152aeaffa1ebd3b4bc518c4646ae2ddb25e594113aaa53907027f9e14b12c",
+    "assets/application-state.js": "338d16fe9cf3b5b4a0bb3a20e54d105f4f8bfe26f4ad654a80ad67fdadbdc01f",
+    "assets/application-resource-views.js": "9ebcbe442153c03441c41771b5c40891afa7fc9136366c6c8336b89752c7d4ba",
+    "assets/application-flow-reference.js": "c6ee85209d3464f2503bb70b34f343d456465646698ae1521040939929e53786",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "assets/dsh-embed.css": "638bbc15708b08f7fc7373715748a7732c7d5106399f13ab7f0a69ad4f69383f",
+    "assets/module-catalog.js": "a55d7b058f2564ed6f1b73f9d5a19d267f7550d307dd5cf5c9089132e2fd68d4",
+    "assets/ontology-state.js": "f289ca4e1831e1fdb347153f81fe608a261ef6c93ecc6349ae3441c39d068f7a",
+    "assets/semantic-state.js": "3f49eb087efafdb73bce1f2008e545b816e7e0fb1236c7616357baedca7adb4f",
+    "assets/prototype.css": "5280c7607fa1093791573a3ffd24e69f478b7ffefc8ff21929bf91f13a7cd708",
+    "index.html": "242f788b8e9e9b4b9fe6aaa9a6d5ce82f9e2222e6f5987784fc742187fcadec5",
+    "assets/ontology-workbench.js": "d28842a2c7765e743dd19b0b382181d2edec94a4b95d2d1f7ed2517ada415507",
+    "assets/ontology-forms.js": "26f011ac1003d0ced493ed6cce724efdefd3fb7ebd11f6f0bf695e9e384def6f",
+    "assets/ontology-inspection.js": "03a71d45eda60a5ebc19ac03c8ab565c5dc97fdc6bf61c37f14210f9ad0898c1",
+    "assets/ontology-workbench.css": "d6b8360957b115fb5073ab5aaf1e68d21abecd307d20529fd4ea2c8cbf6904c6",
+    "assets/application-api.js": "f4f09a81df844bfda5304bd872ef71e28a2c250ac3eba8efff36c888346d5414",
+    "assets/application-api-views.js": "4e4c8fdb2ad50dc177b35b199740c6476cc80b030d108f5f3b7c8c4cd997077f",
+    "assets/application-api.css": "60ff8a8c9af69808945a2793d6c82f63fc403b003ef932305585d47b5dea3abe"
+  },
+  "keyboardTrace": [
+    {
+      "tag": "INPUT",
+      "name": "key",
+      "id": "",
+      "inside": true,
+      "documentFocused": true,
+      "dialogOpen": true
+    },
+    {
+      "tag": "INPUT",
+      "name": "audience",
+      "id": "",
+      "inside": true,
+      "documentFocused": true,
+      "dialogOpen": true
+    },
+    {
+      "tag": "INPUT",
+      "name": "ai",
+      "id": "",
+      "inside": true,
+      "documentFocused": true,
+      "dialogOpen": true
+    },
+    {
+      "tag": "TEXTAREA",
+      "name": "purpose",
+      "id": "",
+      "inside": true,
+      "documentFocused": true,
+      "dialogOpen": true
+    },
+    {
+      "tag": "BUTTON",
+      "name": null,
+      "id": "",
+      "inside": true,
+      "documentFocused": true,
+      "dialogOpen": true
+    },
+    {
+      "tag": "BUTTON",
+      "name": null,
+      "id": "",
+      "inside": true,
+      "documentFocused": true,
+      "dialogOpen": true
+    },
+    {
+      "tag": "BUTTON",
+      "name": null,
+      "id": "",
+      "inside": true,
+      "documentFocused": true,
+      "dialogOpen": true
+    },
+    {
+      "tag": "INPUT",
+      "name": "name",
+      "id": "",
+      "inside": true,
+      "documentFocused": true,
+      "dialogOpen": true
+    },
+    {
+      "tag": "INPUT",
+      "name": "key",
+      "id": "",
+      "inside": true,
+      "documentFocused": true,
+      "dialogOpen": true
+    },
+    {
+      "tag": "INPUT",
+      "name": "audience",
+      "id": "",
+      "inside": true,
+      "documentFocused": true,
+      "dialogOpen": true
+    },
+    {
+      "tag": "INPUT",
+      "name": "ai",
+      "id": "",
+      "inside": true,
+      "documentFocused": true,
+      "dialogOpen": true
+    },
+    {
+      "tag": "TEXTAREA",
+      "name": "purpose",
+      "id": "",
+      "inside": true,
+      "documentFocused": true,
+      "dialogOpen": true
+    }
+  ],
+  "sourceAfter": {
+    "application-center.html": "1bd5c08bb8ef23d088140ec6b078c2a1424f9fb925b8ee0d908e54602f645e0b",
+    "assets/application-center.js": "edb666eae14801df6fccbce8f5af143db2b836fa69ae0b21a6fadf7d0d1b468f",
+    "assets/application-center.css": "d97152aeaffa1ebd3b4bc518c4646ae2ddb25e594113aaa53907027f9e14b12c",
+    "assets/application-state.js": "338d16fe9cf3b5b4a0bb3a20e54d105f4f8bfe26f4ad654a80ad67fdadbdc01f",
+    "assets/application-resource-views.js": "9ebcbe442153c03441c41771b5c40891afa7fc9136366c6c8336b89752c7d4ba",
+    "assets/application-flow-reference.js": "c6ee85209d3464f2503bb70b34f343d456465646698ae1521040939929e53786",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "assets/dsh-embed.css": "638bbc15708b08f7fc7373715748a7732c7d5106399f13ab7f0a69ad4f69383f",
+    "assets/module-catalog.js": "a55d7b058f2564ed6f1b73f9d5a19d267f7550d307dd5cf5c9089132e2fd68d4",
+    "assets/ontology-state.js": "f289ca4e1831e1fdb347153f81fe608a261ef6c93ecc6349ae3441c39d068f7a",
+    "assets/semantic-state.js": "3f49eb087efafdb73bce1f2008e545b816e7e0fb1236c7616357baedca7adb4f",
+    "assets/prototype.css": "5280c7607fa1093791573a3ffd24e69f478b7ffefc8ff21929bf91f13a7cd708",
+    "index.html": "242f788b8e9e9b4b9fe6aaa9a6d5ce82f9e2222e6f5987784fc742187fcadec5",
+    "assets/ontology-workbench.js": "d28842a2c7765e743dd19b0b382181d2edec94a4b95d2d1f7ed2517ada415507",
+    "assets/ontology-forms.js": "26f011ac1003d0ced493ed6cce724efdefd3fb7ebd11f6f0bf695e9e384def6f",
+    "assets/ontology-inspection.js": "03a71d45eda60a5ebc19ac03c8ab565c5dc97fdc6bf61c37f14210f9ad0898c1",
+    "assets/ontology-workbench.css": "d6b8360957b115fb5073ab5aaf1e68d21abecd307d20529fd4ea2c8cbf6904c6",
+    "assets/application-api.js": "f4f09a81df844bfda5304bd872ef71e28a2c250ac3eba8efff36c888346d5414",
+    "assets/application-api-views.js": "4e4c8fdb2ad50dc177b35b199740c6476cc80b030d108f5f3b7c8c4cd997077f",
+    "assets/application-api.css": "60ff8a8c9af69808945a2793d6c82f63fc403b003ef932305585d47b5dea3abe"
+  },
+  "sourceChanged": false,
+  "passed": 37,
+  "failed": 0,
+  "ok": true
+}

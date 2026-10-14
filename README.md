@@ -39,6 +39,8 @@ MetaOntoOS 于 2026-10-13 重新启动，当前处于需求重新梳理阶段。
 
 当前提供前端原型与本地官方 dsh 工作台接入；企业身份、真实模型与业务服务仍需单独接入和验收，原型中的示例数据与模拟操作不代表正式产品能力。
 
+[AI 中心交互原型](docs/prototypes/ai-center.html)已按智能资源主线完成，包含数字员工配置、团队读取与装载预览、智能任务和评测；[49 项范围核验与验证记录](docs/prototypes/verification/ai/README.md)说明当前结果及前端模拟边界。
+
 ## 本地工作台
 
 [官方 dsh 工作台运行说明](integrations/dsh-workbench/README.md) · [最新布局验收](docs/prototypes/verification/dsh-page-layout/README.md) · [布局实施记录](docs/superpowers/plans/2026-10-14-dsh-module-main-and-chat-dock.md)。通过独立插件与独立本地 home 运行，保留原有 dsh 配置与会话。模块占主区域，右侧对话可收起为底部快捷输入。

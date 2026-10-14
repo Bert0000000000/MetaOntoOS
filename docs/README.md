@@ -11,7 +11,7 @@
 - [前端原型推进方案](prototypes/README.md)：按用户反馈撤回本体逐模块页面导航，整合[对象主线的本体工作台](prototypes/index.html)；[45 个功能点覆盖方案](prototypes/ontology/workbench-coverage.md)已核验，整合原型已展示待反馈；见 [本轮交互验证](prototypes/verification/context-hierarchy/README.md)。首轮语义库 4/4 结果保留为历史证据；[原型状态台账](prototypes/status.md)与架构共识分别记录。
 - [本体工作台原型界面纠正](discussions/2026-10-14-ontology-workbench-prototype.md)：记录用户要求的内容整合与完整定义管理，以及本轮对象主线的连贯工作区方案，11 个领域模块与实际页面导航不一一对应；具体布局为模拟建议。
 - [数据中心原型设计](superpowers/specs/2026-10-14-data-center-design.md)：用户已确认数据资产主线并按方案制作；[可交互数据工作台](prototypes/data-center.html)包含五个入口、六个资产页签，[38 个功能点映射](prototypes/data/workbench-coverage.md)已核验；35项状态测试、13组浏览器验收及独立复跑通过，见[验证与截图](prototypes/verification/data/README.md)。
-- [AI 中心原型设计](prototypes/ai/design.md)：用户已选择智能资源主线；包含资源目录、数字员工与团队、智能任务和评测，并追加[数字员工配置及 dsh 读取要求](adr/0016-ai-center-digital-employee-source.md)。[49 项设计映射](prototypes/ai/coverage.md)包含配置读取与 SKILL 装载预览路径；方案待确认制作，交互原型尚未制作、未核验。
+- [AI 中心交互原型](prototypes/ai-center.html)：用户确认按智能资源主线完成制作，包含资源目录、数字员工与团队、智能任务、评测及 dsh 配置读取 / SKILL 装载预览。[设计](prototypes/ai/design.md)、[49 项功能映射](prototypes/ai/coverage.md)及[验证与截图](prototypes/verification/ai/README.md)记录已完成的前端原型范围；107 项状态 / 集成、26 组 AI 浏览器、5 组相关回归与 3 项导航检查通过。配置消费和业务服务仍为模拟，页面待反馈。
 - [4 中心 + 1 共享功能架构 · v0.1](architecture/functional-architecture-v0.1.md)：按本次用户要求逐层展开 47 个模块、200 个功能点，明确主责、输入输出、15 组边界与 12 项协作契约；细化方案仍待共识。
 - [渐进式 HTML 阅读器](architecture/functional-architecture-v0.1.html)：可从中心下钻到功能点，搜索编号，核对协作链并记录本地意见；本地笔记不代表文档已确认。
 - [本轮已确认需求与设计状态](architecture/overview.md)：仅记录本轮用户输入和当前未确定事项。

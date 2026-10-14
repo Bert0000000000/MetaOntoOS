@@ -1,0 +1,59 @@
+{
+  "at": "2026-10-14T16:08:17.916Z",
+  "scope": "Isolated browser and temporary local server; no user browser or shared services",
+  "checks": [
+    {
+      "name": "absent storage uses the initial sample without writing it",
+      "ok": true
+    },
+    {
+      "name": "corrupt storage remains visible and read only: \"\"",
+      "ok": true
+    },
+    {
+      "name": "corrupt storage remains visible and read only: \"{broken\"",
+      "ok": true
+    },
+    {
+      "name": "a valid empty model remains empty",
+      "ok": true
+    },
+    {
+      "name": "embedded AI work topics remain directly available at 1440px",
+      "ok": false,
+      "error": "Missing embedded topic: 智能资源\n\nfalse !== true\n"
+    },
+    {
+      "name": "embedded AI work topics remain directly available at 390px",
+      "ok": false,
+      "error": "Missing embedded topic: 智能资源\n\nfalse !== true\n"
+    }
+  ],
+  "pageErrors": [],
+  "externalRequests": [],
+  "sourceBefore": {
+    "ai-center.html": "9eef80ba520cd8b957f3ce943893ee1cf59ad5443fbbaf7322f61933fee05aa2",
+    "assets/ai-runtime.js": "fba81b9cae8d9386269c218cf844176127819473433f295c390dfe41d40b668f",
+    "assets/ai-state.js": "74c20b398f7281cade96195a9820292657c83c68d5d2ee1eca5cbd72dc481ac3",
+    "assets/ai-center.js": "3b8e5accc5cec77ab2d4587c428ca3f4d140beb79c266c0c1481080dd1f50fdf",
+    "assets/ai-views.js": "8296e979f617b26b5669ef9bc5c123b59400f735945ce0a752bd7fe0bc41d0c7",
+    "assets/ai-resource-views.js": "e565056eb15becf98d294bd2997f7612c595521910f03d56e5bdd7f29ab0ff20",
+    "assets/ai-runtime-views.js": "aaa99310226ac0fb110a99da2351c38fa36813cefa958e8e79885aa01dd8455e",
+    "assets/ai-center.css": "44c09d4855f816a97bcfdc07753fce9b37f0499596de67a7b2b9dda8efe6f177",
+    "tests/ai-corrupt-storage-browser.cjs": "5a5770648a193df91a8beb640e5d0dbd32b2e99006d98e557795c98ac7211c51"
+  },
+  "sourceAfter": {
+    "ai-center.html": "9eef80ba520cd8b957f3ce943893ee1cf59ad5443fbbaf7322f61933fee05aa2",
+    "assets/ai-runtime.js": "fba81b9cae8d9386269c218cf844176127819473433f295c390dfe41d40b668f",
+    "assets/ai-state.js": "74c20b398f7281cade96195a9820292657c83c68d5d2ee1eca5cbd72dc481ac3",
+    "assets/ai-center.js": "3b8e5accc5cec77ab2d4587c428ca3f4d140beb79c266c0c1481080dd1f50fdf",
+    "assets/ai-views.js": "8296e979f617b26b5669ef9bc5c123b59400f735945ce0a752bd7fe0bc41d0c7",
+    "assets/ai-resource-views.js": "e565056eb15becf98d294bd2997f7612c595521910f03d56e5bdd7f29ab0ff20",
+    "assets/ai-runtime-views.js": "aaa99310226ac0fb110a99da2351c38fa36813cefa958e8e79885aa01dd8455e",
+    "assets/ai-center.css": "44c09d4855f816a97bcfdc07753fce9b37f0499596de67a7b2b9dda8efe6f177",
+    "tests/ai-corrupt-storage-browser.cjs": "5a5770648a193df91a8beb640e5d0dbd32b2e99006d98e557795c98ac7211c51"
+  },
+  "sourceStable": true,
+  "passed": 4,
+  "failed": 2
+}

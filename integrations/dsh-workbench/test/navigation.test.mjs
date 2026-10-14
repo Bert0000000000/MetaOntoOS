@@ -6,10 +6,16 @@ test('each center opens a same-origin credential-free prototype page and rejects
   assert.equal(typeof implementation.prototypeUrl, 'function', 'center navigation is missing');
   assert.equal(implementation.prototypeUrl('ONTO'), '/metaontoos/index.html?embed=dsh&center=ONTO&page=objects');
   assert.equal(implementation.prototypeUrl('DATA'), '/metaontoos/index.html?embed=dsh&center=DATA&page=DATA-01');
-  assert.equal(implementation.prototypeUrl('AI'), '/metaontoos/index.html?embed=dsh&center=AI&page=AI-01');
+  assert.equal(implementation.prototypeUrl('AI'), '/metaontoos/ai-center.html?embed=dsh&center=AI&page=AI-05');
   assert.equal(implementation.prototypeUrl('APP'), '/metaontoos/index.html?embed=dsh&center=APP&page=APP-01');
   assert.equal(implementation.prototypeUrl('SHARED'), '/metaontoos/index.html?embed=dsh&center=SHARED&page=SHARED-01');
   assert.throws(() => implementation.prototypeUrl('https://other.test/?token=secret'));
+});
+
+test('client navigation uses pages available in its immutable prototype snapshot', () => {
+  assert.equal(implementation.prototypeUrl('AI', ['index.html']), '/metaontoos/index.html?embed=dsh&center=AI&page=AI-01');
+  assert.equal(implementation.prototypeUrl('AI', ['index.html', 'ai-center.html']), '/metaontoos/ai-center.html?embed=dsh&center=AI&page=AI-05');
+  assert.equal(implementation.prototypeUrl('ONTO', ['index.html']), '/metaontoos/index.html?embed=dsh&center=ONTO&page=objects');
 });
 
 test('form recovery owners remain stable per session and tab without sharing another iframe buffer', () => {

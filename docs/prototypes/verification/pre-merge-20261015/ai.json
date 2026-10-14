@@ -1,0 +1,198 @@
+{
+  "label": "AI 中心资源、数字员工及 dsh 读取装载原型",
+  "generatedAt": "2026-10-14T16:27:52.176Z",
+  "checks": [
+    {
+      "id": "P01",
+      "title": "资源目录八类与数字员工记录一致",
+      "status": "passed"
+    },
+    {
+      "id": "P02",
+      "title": "知识资料修订、索引、检索出处与语义差异",
+      "status": "passed"
+    },
+    {
+      "id": "P03",
+      "title": "方法步骤、出处和技能实现关联可维护",
+      "status": "passed"
+    },
+    {
+      "id": "P04",
+      "title": "SKILL 包、输入输出、依赖与装载试用",
+      "status": "passed"
+    },
+    {
+      "id": "P05",
+      "title": "模型配置草稿、超时重试和受约束备用",
+      "status": "passed"
+    },
+    {
+      "id": "P06",
+      "title": "MCP 工具发现、契约读取及业务写委托分离",
+      "status": "passed"
+    },
+    {
+      "id": "P07",
+      "title": "外部 Agent 服务委托、消息与取消记录",
+      "status": "passed"
+    },
+    {
+      "id": "P08",
+      "title": "dsh 适配版本、约束上下文和宿主关联",
+      "status": "passed"
+    },
+    {
+      "id": "P09",
+      "title": "数字员工双入口同一配置、发布版本与依赖删除保护",
+      "status": "passed"
+    },
+    {
+      "id": "P10",
+      "title": "团队成员与依赖配置、发布和逐成员装载记录",
+      "status": "passed"
+    },
+    {
+      "id": "P11",
+      "title": "团队智能任务、依赖领取、产出核对与业务状态分离",
+      "status": "passed"
+    },
+    {
+      "id": "P12",
+      "title": "评测集维护、待核对样本与实际版本差异比较",
+      "status": "passed"
+    },
+    {
+      "id": "P13",
+      "title": "390px 与短屏编辑、键盘保护和刷新读回",
+      "status": "passed"
+    },
+    {
+      "id": "P14",
+      "title": "配置来源失败刷新恢复及逐成员读取、发现、装载采用",
+      "status": "passed"
+    },
+    {
+      "id": "E01",
+      "title": "新资源标识校验、发布前启用阻断及启停删除",
+      "status": "passed"
+    },
+    {
+      "id": "E02",
+      "title": "实际存储写入失败保留输入且不产生成功状态",
+      "status": "passed"
+    },
+    {
+      "id": "E03",
+      "title": "多标签并行修改阻止覆盖并保留输入重新核对",
+      "status": "passed"
+    },
+    {
+      "id": "E04",
+      "title": "损坏状态显式恢复只影响 AI 示例",
+      "status": "passed"
+    },
+    {
+      "id": "E05",
+      "title": "只读、空目录和加载重试保留既有配置",
+      "status": "passed"
+    },
+    {
+      "id": "E06",
+      "title": "MCP 已发布版本试用采用自己的工具契约",
+      "status": "passed"
+    },
+    {
+      "id": "E07",
+      "title": "独立索引序号与过期资料维护",
+      "status": "passed"
+    },
+    {
+      "id": "E08",
+      "title": "任务等待、消息、中断恢复、失败与新尝试记录",
+      "status": "passed"
+    },
+    {
+      "id": "E09",
+      "title": "所有 AI 嵌入入口、旧路由迁移与跨中心拒绝",
+      "status": "passed"
+    },
+    {
+      "id": "E10",
+      "title": "团队缺失必要数组显示损坏恢复且不崩溃",
+      "status": "passed"
+    },
+    {
+      "id": "E11",
+      "title": "嵌入刷新保留动态行及未保存引用选择",
+      "status": "passed"
+    },
+    {
+      "id": "E12",
+      "title": "其他四中心入口能进入 AI 资源原型",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "resourceErrors": [],
+  "externalRequests": [],
+  "limitations": [
+    "资源维护、模型、知识检索、团队协作、dsh 读取及 SKILL 装载均为独立前端模拟。",
+    "不证明实际 dsh 配置消费、企业身份授权、协议兼容或正式业务集成。"
+  ],
+  "filesBefore": {
+    "ai-center.html": "3802141299fc872904199cc05e2d7334d1377d80e3af0fe7595c1188dba6f1db",
+    "assets/ai-state.js": "0b9742d135ffac8556bdcf79c059e1087944b8a6e5cf366e5395018dfdd9e4cd",
+    "assets/ai-runtime.js": "bd592048fdbad21524f66311158005dfb3da3a940d7a85d52f9e09d96e4e38c1",
+    "assets/ai-center.js": "c6c1e5c51f94b50060e7325b1eefa9d77f3905edc9bda6c9e129c27c1007b814",
+    "assets/ai-views.js": "9294108cc8770f939bd03852d43a15918864e16e5af676dd95c753b20674db5c",
+    "assets/ai-resource-views.js": "f49a5e9e85c64267e3986e30a27f05664d587b9467f1f9718f61b75ef29bd099",
+    "assets/ai-runtime-views.js": "9c7da20cb785023b3b9d921ed664848989e9d5d56c99f4b29ede2059d0ab749f",
+    "assets/ai-center.css": "bf767f0dcc7175e53b3c6ea1fc467e50b4ad4cb4fb1f0945b6e849c7e603f8aa",
+    "assets/prototype.css": "5280c7607fa1093791573a3ffd24e69f478b7ffefc8ff21929bf91f13a7cd708",
+    "assets/module-catalog.js": "a55d7b058f2564ed6f1b73f9d5a19d267f7550d307dd5cf5c9089132e2fd68d4",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "assets/dsh-embed.css": "638bbc15708b08f7fc7373715748a7732c7d5106399f13ab7f0a69ad4f69383f",
+    "assets/ontology-workbench.js": "d28842a2c7765e743dd19b0b382181d2edec94a4b95d2d1f7ed2517ada415507",
+    "assets/data-workbench.js": "4758ceb945f7fbd71a55c8114629639343741bdfb06422bbd454d69831e86b33",
+    "assets/application-center.js": "edb666eae14801df6fccbce8f5af143db2b836fa69ae0b21a6fadf7d0d1b468f",
+    "assets/shared-center.js": "93d46c052ee8d333b9c2025e3af2bba41480094df72dc7ec99bd589f77b8e05b",
+    "index.html": "242f788b8e9e9b4b9fe6aaa9a6d5ce82f9e2222e6f5987784fc742187fcadec5",
+    "data-center.html": "377f71b88c407cdc257e300834f7483d8d6d4ef1085b88d56a9525557c9e9794",
+    "application-center.html": "1bd5c08bb8ef23d088140ec6b078c2a1424f9fb925b8ee0d908e54602f645e0b",
+    "shared-center.html": "4f77025b520e453f659e7aa69794e5d9d7e415096e788930099d9b8d719874ef",
+    "tests/ai-browser.cjs": "b822d453e563a2fdafb02b7dbc1e9f803db2bbde3630c68a9e29709ed518d998"
+  },
+  "filesAfter": {
+    "ai-center.html": "3802141299fc872904199cc05e2d7334d1377d80e3af0fe7595c1188dba6f1db",
+    "assets/ai-state.js": "0b9742d135ffac8556bdcf79c059e1087944b8a6e5cf366e5395018dfdd9e4cd",
+    "assets/ai-runtime.js": "bd592048fdbad21524f66311158005dfb3da3a940d7a85d52f9e09d96e4e38c1",
+    "assets/ai-center.js": "c6c1e5c51f94b50060e7325b1eefa9d77f3905edc9bda6c9e129c27c1007b814",
+    "assets/ai-views.js": "9294108cc8770f939bd03852d43a15918864e16e5af676dd95c753b20674db5c",
+    "assets/ai-resource-views.js": "f49a5e9e85c64267e3986e30a27f05664d587b9467f1f9718f61b75ef29bd099",
+    "assets/ai-runtime-views.js": "9c7da20cb785023b3b9d921ed664848989e9d5d56c99f4b29ede2059d0ab749f",
+    "assets/ai-center.css": "bf767f0dcc7175e53b3c6ea1fc467e50b4ad4cb4fb1f0945b6e849c7e603f8aa",
+    "assets/prototype.css": "5280c7607fa1093791573a3ffd24e69f478b7ffefc8ff21929bf91f13a7cd708",
+    "assets/module-catalog.js": "a55d7b058f2564ed6f1b73f9d5a19d267f7550d307dd5cf5c9089132e2fd68d4",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "assets/dsh-embed.css": "638bbc15708b08f7fc7373715748a7732c7d5106399f13ab7f0a69ad4f69383f",
+    "assets/ontology-workbench.js": "d28842a2c7765e743dd19b0b382181d2edec94a4b95d2d1f7ed2517ada415507",
+    "assets/data-workbench.js": "4758ceb945f7fbd71a55c8114629639343741bdfb06422bbd454d69831e86b33",
+    "assets/application-center.js": "edb666eae14801df6fccbce8f5af143db2b836fa69ae0b21a6fadf7d0d1b468f",
+    "assets/shared-center.js": "93d46c052ee8d333b9c2025e3af2bba41480094df72dc7ec99bd589f77b8e05b",
+    "index.html": "242f788b8e9e9b4b9fe6aaa9a6d5ce82f9e2222e6f5987784fc742187fcadec5",
+    "data-center.html": "377f71b88c407cdc257e300834f7483d8d6d4ef1085b88d56a9525557c9e9794",
+    "application-center.html": "1bd5c08bb8ef23d088140ec6b078c2a1424f9fb925b8ee0d908e54602f645e0b",
+    "shared-center.html": "4f77025b520e453f659e7aa69794e5d9d7e415096e788930099d9b8d719874ef",
+    "tests/ai-browser.cjs": "b822d453e563a2fdafb02b7dbc1e9f803db2bbde3630c68a9e29709ed518d998"
+  },
+  "sourceStable": true,
+  "summary": {
+    "passed": 26,
+    "failed": 0,
+    "errors": 0,
+    "externalRequests": 0,
+    "sourceStable": true
+  }
+}

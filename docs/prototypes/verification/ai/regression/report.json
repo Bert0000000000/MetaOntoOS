@@ -1,0 +1,66 @@
+{
+  "generatedAt": "2026-10-14T16:13:40.920Z",
+  "checks": [
+    {
+      "name": "standalone keeps the existing five-center shell",
+      "status": "passed",
+      "durationMs": 609
+    },
+    {
+      "name": "embedded ontology hides duplicate branding and keeps editable themes",
+      "status": "passed",
+      "durationMs": 1123
+    },
+    {
+      "name": "AI and shared deep links open their current workbenches with prototype labels",
+      "status": "passed",
+      "durationMs": 1308
+    },
+    {
+      "name": "application routes reuse the existing app prototype and preserve an unsaved form through reload",
+      "status": "passed",
+      "durationMs": 6149
+    },
+    {
+      "name": "data routes reuse the asset workbench and recover an unsaved source form",
+      "status": "passed",
+      "durationMs": 6028
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "externalRequests": [],
+  "resourceErrors": [],
+  "limitations": [
+    "本次验证原型嵌入路由、编辑和本地草稿，不验证企业身份、真实模型调用或业务服务。"
+  ],
+  "execution": {
+    "runnerPath": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\prototypes\\tests\\dsh-embed-browser.cjs",
+    "runnerSha256": "4e5707a3de5056e5bd7eeafb9ceb9bbb33003dd821a079b5bd11626613d394c2",
+    "prototypeRoot": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\prototypes"
+  },
+  "sourceBefore": {
+    "index.html": "0a82c871b6d55df69db47a59a080a35521f82f9b540c2d60efdff8a8395a4b0e",
+    "assets/ontology-workbench.js": "a6b5d302ef4fbf5056956b8ec68f12ebd1c2ac29a978c7f66d381376d48728a5",
+    "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "application-center.html": "11f39dc2e8f1648a4b0adff24f7a855f4401aa693add4b83cf6c005c11b889f5",
+    "assets/application-center.js": "a3e3f4a3a796308b703743dbf33cb0602cde409c8e46585748b3c7ee7786ab9f",
+    "data-center.html": "9acf39354c1daf11bb52e097f04404c4820b713d16562f60c9ea088968ae5ff6",
+    "assets/data-workbench.js": "6ecfd0237345c544b7a434e7074d7592b39d3e5f575e0ef857d690a159d6acf5",
+    "tests/dsh-embed-browser.cjs": "4e5707a3de5056e5bd7eeafb9ceb9bbb33003dd821a079b5bd11626613d394c2"
+  },
+  "sourceAfter": {
+    "index.html": "0a82c871b6d55df69db47a59a080a35521f82f9b540c2d60efdff8a8395a4b0e",
+    "assets/ontology-workbench.js": "a6b5d302ef4fbf5056956b8ec68f12ebd1c2ac29a978c7f66d381376d48728a5",
+    "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "application-center.html": "11f39dc2e8f1648a4b0adff24f7a855f4401aa693add4b83cf6c005c11b889f5",
+    "assets/application-center.js": "a3e3f4a3a796308b703743dbf33cb0602cde409c8e46585748b3c7ee7786ab9f",
+    "data-center.html": "9acf39354c1daf11bb52e097f04404c4820b713d16562f60c9ea088968ae5ff6",
+    "assets/data-workbench.js": "6ecfd0237345c544b7a434e7074d7592b39d3e5f575e0ef857d690a159d6acf5",
+    "tests/dsh-embed-browser.cjs": "4e5707a3de5056e5bd7eeafb9ceb9bbb33003dd821a079b5bd11626613d394c2"
+  },
+  "sourceChanged": false,
+  "passed": true
+}

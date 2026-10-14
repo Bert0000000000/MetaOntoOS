@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-14T14:21:15.820Z",
+  "generatedAt": "2026-10-14T16:15:35.782Z",
   "origin": "http://127.0.0.1:3101",
   "version": "0.2.1-alpha.2",
   "prototypeDigest": "dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a",
@@ -13,11 +13,11 @@
       "status": "passed"
     },
     {
-      "name": "刷新恢复预览，五中心卡片打开现有主页面",
+      "name": "刷新恢复星图首页，五中心侧栏打开现有主页面",
       "status": "passed"
     },
     {
-      "name": "首页对话入口回到官方界面",
+      "name": "首页可使用官方会话入口和对话输入",
       "status": "passed"
     },
     {

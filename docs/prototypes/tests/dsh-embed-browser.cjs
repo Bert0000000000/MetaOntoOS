@@ -85,13 +85,16 @@ async function main() {
       assert.ok((await text(page.locator('#main-content'))).includes(label));
     }
   });
-  await check('other centers open only catalog modules with honest prototype status', async page => {
-    for (const [center, module, label] of [['AI','AI-09','MCP 服务与工具目录'],['SHARED','SHARED-01','用户、用户组与身份接入']]) {
-      await go(page, 'embed=dsh&center=' + center + '&page=' + module);
-      assert.match(await text(page.locator('#main-content')), /原型未开始/);
-      assert.ok((await text(page.locator('#main-content'))).includes(label));
-      assert.equal(await page.locator('#module-nav [aria-current="page"]').getAttribute('data-module'), module);
-    }
+  await check('AI and shared deep links open their current workbenches with prototype labels', async page => {
+    await go(page, 'embed=dsh&center=AI&page=AI-09');
+    assert.match(new URL(page.url()).pathname, /ai-center\.html$/);
+    assert.ok(await page.locator('#ai-content').isVisible());
+    assert.equal(new URL(page.url()).searchParams.get('page'), 'AI-09');
+    assert.ok(await page.locator('#embed-notice').isVisible());
+    await go(page, 'embed=dsh&center=SHARED&page=SHARED-01');
+    assert.match(new URL(page.url()).pathname, /shared-center\.html$/);
+    assert.equal(await text(page.locator('#shared-title')), '成员与身份');
+    assert.ok(await page.locator('#embed-notice').isVisible());
     await page.screenshot({ path: path.join(output, 'embedded-shared.png'), fullPage: true });
   });
   await check('application routes reuse the existing app prototype and preserve an unsaved form through reload', async page => {
@@ -164,7 +167,7 @@ async function main() {
   });
   await check('natural language release notes and exception forms retain dirty content on reload',async page=>{
     for(const [action,selector,value] of [['natural','#natural-input','未保存的自然语言意图'],['release','#release-note','未保存的发布说明'],['exception','#exception-note','未保存的例外核对']]){
-      await go(page);if(action==='exception'){await page.locator('.object-tabs [data-tab="data"]').click();await page.locator('[data-action="exception"]').first().click();}else await page.locator('#main-content [data-action="'+action+'"]').first().click();
+      await go(page);if(action==='exception'){await page.locator('.object-tabs [data-tab="data"]').click();await page.locator('[data-action="entity-view"][data-view="detail"]').click();await page.locator('[data-action="exception"]').first().click();}else await page.locator('#main-content [data-action="'+action+'"]').first().click();
       await page.locator(selector).fill(value);assert.equal(await page.evaluate(()=>window.MetaOntoOSEmbed.hasUnsavedChanges()),true);page.once('dialog',dialog=>dialog.accept());await page.reload();await page.locator(selector).waitFor();assert.equal(await page.locator(selector).inputValue(),value);assert.equal(await page.evaluate(()=>window.MetaOntoOSEmbed.hasUnsavedChanges()),true);
       await page.locator('#drawer-close').click();await page.locator('#confirm-dialog [data-choice="discard"]').click();assert.equal(await page.evaluate(()=>window.MetaOntoOSEmbed.hasUnsavedChanges()),false);
     }

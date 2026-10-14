@@ -54,20 +54,25 @@
     department:[['部门编码','department_code','文本'],['职责范围','responsibility','文本']],
     team:[['团队编码','team_code','文本'],['协作目标','goal','文本']]
   };
-  const objects = definitions.map(([id,name,parentId,description],index) => ({
+  const sampleObjects = definitions.map(([id,name,parentId,description],index) => ({
     id, key:id, name, parentId, description, index,
+    lifecycle:['active','inactive'],
     properties:[['统一标识','id','文本'],['名称','name','文本'],['状态','status','枚举'],...(extraProperties[id] || [])].map(([name,key,type],i) => ({id:key,name,key,type,required:i<2,identifier:i===0})),
   }));
+  const input=window.MetaOntoOSOrbitInput;
+  const modelReady=!input||input.status==='ready';
+  const objects=input?(Array.isArray(input.objects)?input.objects:[]):sampleObjects;
   const byId = new Map(objects.map(object => [object.id,object]));
   const children = id => objects.filter(object => object.parentId===id);
   const roots = objects.filter(object => !object.parentId);
   const hierarchy = objects.filter(object => object.parentId).map(object => ({a:object.parentId,b:object.id,type:'hierarchy'}));
-  const relations = [
+  const sampleRelations = [
     ['customer','sales_order','发起'],['supplier','purchase_order','承接'],['sales_order','product','交付'],
     ['purchase_order','material','采购'],['production_equipment','material','使用'],['employee','task','执行'],
     ['project','task','安排'],['company','contract','签订'],['invoice','sales_order','结算'],
     ['department','employee','任职'],['team','project','协作'],['document','contract','记载']
   ].map(([a,b,name]) => ({a,b,name,type:'relation'}));
+  const relations=input?(Array.isArray(input.relations)?input.relations:[]):sampleRelations;
   const links = [...hierarchy,...relations];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const ui = {mode:reduced.matches?'2d':'3d',selected:null,drawer:false,tab:'children',property:null,query:'',hover:null,paused:reduced.matches,reduceMotion:reduced.matches,zoom:1,yaw:.38,pitch:.2,time:0,panX:0,panY:0};
@@ -81,11 +86,24 @@
   }
   function rootOf(id) { return pathTo(id)[0]; }
   function status(message) { $('status-message').textContent = message; }
-  $('stat-objects').textContent = objects.length;
-  $('stat-relations').textContent = relations.length;
-  $('stat-properties').textContent = objects.reduce((sum,object) => sum+object.properties.length,0);
-  $('hierarchy-count').textContent = hierarchy.length;
-  $('relation-count').textContent = relations.length;
+  function publishState() {
+    // A transient empty loading/error view cannot invalidate a ready-model selection.
+    if(!window.MetaOntoOSOrbitBridge||!modelReady)return;
+    window.parent.postMessage({type:'metaontoos:orbit-state',state:{mode:ui.mode,selected:ui.selected,drawer:ui.drawer,tab:ui.tab,property:ui.property,query:ui.query,zoom:ui.zoom,yaw:ui.yaw,pitch:ui.pitch}},window.MetaOntoOSOrbitBridge);
+  }
+  $('stat-objects').textContent = modelReady?objects.length:'—';
+  $('stat-relations').textContent = modelReady?relations.length:'—';
+  $('stat-properties').textContent = modelReady?objects.reduce((sum,object) => sum+object.properties.length,0):'—';
+  $('hierarchy-count').textContent = modelReady?hierarchy.length:'—';
+  $('relation-count').textContent = modelReady?relations.length:'—';
+  $('graph-notice').hidden=modelReady&&objects.length>0;
+  $('graph-notice').textContent=input?.message||(!objects.length?'尚无本体对象':'');
+  if(input)$('orbit-app').querySelector('.bottom-note span').textContent=!modelReady?'本体模型尚未加载':input.source==='saved'?'当前本体模型 · 本地原型数据':'本体中心初始示例';
+  const manage=$('insight-drawer').querySelector('a');
+  if(window.MetaOntoOSOrbitBridge){
+    manage.textContent='进入本体中心 ↗';
+    manage.addEventListener('click',event=>{event.preventDefault();publishState();window.parent.postMessage({type:'metaontoos:orbit-manage',objectId:ui.selected},window.MetaOntoOSOrbitBridge);});
+  }
 
   for (const object of objects) {
     const node = document.createElement('button');
@@ -136,7 +154,7 @@
       $('selection-caption').innerHTML = `${escape(selected.description)}<span>${branch.length?branch.length+' 个直属下级':'末级本体'} · ${selected.properties.length} 个自身属性</span>`;
       $('branch-caption').textContent = branch.length ? `下级本体 · ${branch.length} 个` : `本体属性 · ${selected.properties.length} 个`;
       $('drawer-title').textContent = selected.name;
-      $('drawer-summary').innerHTML = `<span class="drawer-code">${escape(selected.key)}</span><p class="drawer-description">${escape(selected.description)}</p><div class="definition-tags"><span>${branch.length?'含下级本体':'末级本体'}</span><span>${selected.parentId?'上级：'+escape(byId.get(selected.parentId).name):'根对象'}</span><span>active</span><span>inactive</span></div>`;
+      $('drawer-summary').innerHTML = `<span class="drawer-code">${escape(selected.key)}</span><p class="drawer-description">${escape(selected.description)}</p><div class="definition-tags"><span>${branch.length?'含下级本体':'末级本体'}</span><span>${selected.parentId?'上级：'+escape(byId.get(selected.parentId).name):'根对象'}</span>${(selected.lifecycle||[]).map(state=>'<span>'+escape(state)+'</span>').join('')}</div>`;
       renderDrawer();
     }
     $('property-layer').innerHTML = '';
@@ -150,14 +168,16 @@
       node.addEventListener('click',() => {
         ui.property=property.id; ui.tab='properties'; setDrawer(true); renderDrawer();
         $('property-layer').querySelectorAll('button').forEach(item=>item.classList.toggle('is-active',item.dataset.property===property.id));
-        const row=$('drawer-body').querySelector(`[data-attribute="${property.id}"]`);
+        const row=$('drawer-body').querySelector(`[data-attribute="${CSS.escape(property.id)}"]`);
         row?.scrollIntoView({block:'nearest',behavior:ui.reduceMotion?'instant':'smooth'});
         status(`查看${selected.name}的${property.name}属性定义`);
+        publishState();
       });
       $('property-layer').append(node);
       propPositions.set(property.id,{...anchor(),vx:0,vy:0,opacity:0,element:node,index});
     });
     requestFrame();
+    publishState();
   }
 
   function renderDrawer() {
@@ -190,12 +210,14 @@
     $('insight-drawer').setAttribute('aria-hidden',String(!ui.drawer));
     stage.inert=ui.drawer&&innerWidth<=760;
     requestFrame();
+    publishState();
   }
   function overview() {
     ui.selected=null;ui.drawer=false;ui.property=null;ui.hover=null;ui.panX=0;ui.panY=0;
     renderState();updateHash();status('已返回全部本体总览');
   }
   function updateHash() {
+    if(window.MetaOntoOSOrbitBridge){publishState();return;}
     const hash = new URLSearchParams({view:ui.mode});
     if (ui.selected) hash.set('object',ui.selected);
     history.replaceState(null,'','#'+hash);
@@ -208,7 +230,7 @@
   }
   $('view-toggle').addEventListener('click',()=>setMode(ui.mode==='3d'?'2d':'3d'));
   $('drawer-close').addEventListener('click',()=>{setDrawer(false);nodeElements.get(ui.selected)?.focus({preventScroll:true});});
-  function zoom(delta) { ui.zoom=clamp(Math.round((ui.zoom+delta)*100)/100,.65,1.45);requestFrame(); }
+  function zoom(delta) { ui.zoom=clamp(Math.round((ui.zoom+delta)*100)/100,.65,1.45);requestFrame();publishState(); }
   canvas.addEventListener('wheel',event=>{event.preventDefault();if(!ui.selected)zoom(event.deltaY<0?.06:-.06);},{passive:false});
   canvas.addEventListener('pointerdown',event=>{if(ui.selected)return;drag={x:event.clientX,y:event.clientY};canvas.setPointerCapture(event.pointerId);canvas.style.cursor='grabbing';});
   canvas.addEventListener('pointermove',event=>{
@@ -217,7 +239,7 @@
     else {ui.panX=clamp(ui.panX+dx,-width*.3,width*.3);ui.panY=clamp(ui.panY+dy,-height*.3,height*.3);}
     drag={x:event.clientX,y:event.clientY};requestFrame();
   });
-  const releasePointer=()=>{drag=null;canvas.style.cursor='grab';};
+  const releasePointer=()=>{drag=null;canvas.style.cursor='grab';publishState();};
   canvas.addEventListener('pointerup',releasePointer);canvas.addEventListener('pointercancel',releasePointer);
   canvas.style.cursor='grab';
 
@@ -230,6 +252,7 @@
     panel.innerHTML=ui.query?`<span class="search-summary">${searchMatches.length?'找到 '+searchMatches.length+' 个本体':'没有匹配的本体'}</span>`+searchMatches.map((object,index)=>`<button type="button" class="search-option" role="option" id="orbit-search-${index}" aria-selected="false" data-result="${escape(object.id)}"><span><strong>${escape(object.name)}</strong><small>${escape(pathTo(object.id).map(item=>item.name).join(' / '))}</small></span><span>${escape(object.key)}</span></button>`).join(''):'';
     panel.querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>selectObject(button.dataset.result)));
     requestFrame();
+    publishState();
   }
   $('ontology-search').addEventListener('input',search);
   $('ontology-search').addEventListener('focus',()=>{if(ui.query)search();});
@@ -288,7 +311,7 @@
     return {x:Math.cos(angle)*r,y,z:Math.sin(angle)*r};
   }
   function flatTarget(object) {
-    const root=rootOf(object.id),group=roots.findIndex(item=>item.id===root.id),angle=-Math.PI*.75+group*Math.PI*.5;
+    const root=rootOf(object.id),group=roots.findIndex(item=>item.id===root.id),angle=-Math.PI*.75+group*tau/Math.max(1,roots.length);
     const r=radius(),cx=width*.5+ui.panX,cy=height*.5+ui.panY;
     if(!object.parentId)return {x:cx+Math.cos(angle)*r*.48,y:cy+Math.sin(angle)*r*.48,z:.2,scale:1};
     const groupObjects=objects.filter(item=>item.parentId&&rootOf(item.id).id===root.id),index=groupObjects.findIndex(item=>item.id===object.id);
@@ -410,7 +433,7 @@
       for(let i=0;i<75;i++){const x=((Math.sin(i*73.21)+1)*.5)*width,y=((Math.sin(i*47.38+4)+1)*.5)*height;ctx.fillStyle=`rgba(206,221,245,${.1+.14*(.5+.5*Math.sin(ui.time*.7+i))})`;ctx.fillRect(x,y,i%11?1:1.6,i%11?1:1.6);}
     }
     if(!ui.selected){
-      sphereMesh(ui.reduceMotion?1:clamp((now-startTime)/1500,0,1));
+      if(objects.length)sphereMesh(ui.reduceMotion?1:clamp((now-startTime)/1500,0,1));
       links.forEach((link,index)=>{
         const a=positions.get(link.a),b=positions.get(link.b);
         const focused=ui.hover&&(link.a===ui.hover||link.b===ui.hover),alpha=Math.min(a.opacity,b.opacity)*(focused?.95:link.type==='relation'?.53:.32);
@@ -438,5 +461,14 @@
   if(['2d','3d'].includes(initial.get('view')))ui.mode=initial.get('view');
   if(initial.get('view')==='3d'){ui.reduceMotion=false;ui.paused=false;}
   if(byId.has(initial.get('object'))){ui.selected=initial.get('object');ui.tab=children(ui.selected).length?'children':'properties';ui.drawer=true;}
+  const restored=window.MetaOntoOSOrbitInitial;
+  if(restored&&typeof restored==='object'){
+    if(['2d','3d'].includes(restored.mode)){ui.mode=restored.mode;ui.reduceMotion=ui.mode==='2d'&&reduced.matches;ui.paused=ui.reduceMotion;}
+    if(byId.has(restored.selected)){ui.selected=restored.selected;ui.drawer=!!restored.drawer;ui.tab=children(ui.selected).length&&restored.tab==='children'?'children':'properties';ui.property=byId.get(ui.selected).properties.some(property=>property.id===restored.property)?restored.property:null;selectionTime=performance.now();}
+    ui.zoom=Number.isFinite(restored.zoom)?clamp(restored.zoom,.65,1.45):1;
+    ui.yaw=Number.isFinite(restored.yaw)?restored.yaw:ui.yaw;ui.pitch=Number.isFinite(restored.pitch)?clamp(restored.pitch,-1.2,1.2):ui.pitch;
+    $('ontology-search').value=typeof restored.query==='string'?restored.query.slice(0,500):'';
+    if($('ontology-search').value){search();$('search-results').hidden=true;$('ontology-search').setAttribute('aria-expanded','false');}
+  }
   dimensions();renderState();
 })();

@@ -139,7 +139,8 @@
     const a=asset();
     if(action==='dialog-close')return closeModal();if(action==='discard-cancel'){pendingNavigation=null;return $('#discard-dialog').close();}if(action==='discard-confirm')return closeModal(true);
     if(action==='scene-normal'){ui.scene='normal';persist();render();return;}if(action==='catalog-back'){ui.mobileDetail=false;persist();render();return;}
-    if(action==='ai-scope'||action==='shared-scope'){open(action==='ai-scope'?'AI 中心 · 当前范围':'共享配置 · 当前范围',`<div class="hint">${action==='ai-scope'?'本次只提供原文、源版本和访问范围的可追溯资料输入，不生成索引和检索结果。':'本次可查看数据运行事件；公共运维汇聚和共享配置能力尚未制作。'}</div>${btn('返回数据中心','dialog-close')}`);return;}
+    if(action==='ai-scope'){window.location.href=embedded?embed.urlFor('ai-center.html','AI','AI-05').href:'ai-center.html';return;}
+    if(action==='shared-scope'){open('共享配置 · 当前范围',`<div class="hint">本次可查看数据运行事件；公共运维汇聚和共享配置能力尚未制作。</div>${btn('返回数据中心','dialog-close')}`);return;}
     if(action==='source-new'||action==='source-edit')return sourceForm(id);if(action==='asset-new'||action==='asset-edit')return assetForm(id);if(action==='source-delete')return deletion('sources',id,'source-delete');if(action==='asset-delete')return deletion('assets',id,'asset-delete');
     if(action==='source-toggle'){const s=state.sources.find(s=>s.id===id);return run('source-status',{id,status:s.status==='disabled'?'available':'disabled'});}
     if(action==='source-assets'){ui.nav='assets';ui.assetId=state.assets.find(a=>a.sourceId===id)?.id||ui.assetId;ui.mobileDetail=false;persist();render();return;}

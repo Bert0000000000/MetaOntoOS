@@ -56,25 +56,24 @@ try {
     await page.getByRole('button', { name: '进入本地预览', exact: true }).click();
     await onboarding();
     await page.getByTestId('platform-home').waitFor();
-    await page.getByRole('heading', { name: 'MetaOntoOS 平台工作台' }).waitFor();
+    await page.frameLocator('[data-testid="platform-home-orbit"]').locator('#stat-objects').waitFor();
     await noOverflow('.moo-home');
     await page.screenshot({ path: resolve(output, 'home-desktop.png') });
   });
-  await check('刷新恢复预览，五中心卡片打开现有主页面', async () => {
+  await check('刷新恢复星图首页，五中心侧栏打开现有主页面', async () => {
     await page.reload();
     await page.getByTestId('platform-home').waitFor();
     await onboarding();
     for (const [id, name] of [['ONTO','本体中心'],['DATA','数据中心'],['AI','AI 中心'],['APP','应用中心'],['SHARED','共享配置']]) {
-      await page.getByRole('button', { name: `进入${name}`, exact: true }).click();
+      await page.getByTestId(`metaontoos-center-${id}`).click();
       await page.locator(`[data-metaontoos-main="${id}"]`).waitFor();
       await page.locator(`iframe[title="${name} · MetaOntoOS"]`).waitFor();
       await page.getByTestId('metaontoos-home').click();
       await page.getByTestId('platform-home').waitFor();
     }
   });
-  await check('首页对话入口回到官方界面', async () => {
-    await page.getByRole('button', { name: '开始对话', exact: true }).click();
-    await page.getByTestId('platform-home').waitFor({ state: 'hidden' });
+  await check('首页可使用官方会话入口和对话输入', async () => {
+    await page.getByRole('button', { name: '新建会话', exact: true }).first().click();
     assert.ok(await page.locator('[contenteditable="true"], textarea').count() > 0);
     await page.getByTestId('metaontoos-home').click();
   });

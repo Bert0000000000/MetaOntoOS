@@ -1,0 +1,50 @@
+{
+  "at": "2026-10-14T15:59:50.486Z",
+  "scope": "Isolated browser and temporary local server; no user browser or shared services",
+  "checks": [
+    {
+      "name": "absent storage uses the initial sample without writing it",
+      "ok": true
+    },
+    {
+      "name": "corrupt storage remains visible and read only: \"\"",
+      "ok": false,
+      "error": "The input did not match the regular expression /本地示例读取失败/. Input:\n\n'10\\n' +\n  '智能资源\\n' +\n  '10\\n' +\n  '可引用资源\\n' +\n  '2\\n' +\n  '数字员工\\n' +\n  '0\\n' +\n  '试用与调用记录\\n' +\n  '资源目录\\n' +\n  '10 项资源\\n' +\n  '全部类型\\n' +\n  '知识库\\n' +\n  'SKILL\\n' +\n  '方法\\n' +\n  '模型服务\\n' +\n  'MCP 服务\\n' +\n  'Agent 服务\\n' +\n  'dsh 适配\\n' +\n  '数字员工\\n' +\n  '全部状态\\n' +\n  '可用\\n' +\n  '已停用\\n' +\n  '草稿\\n' +\n  '智能资源\\t类型 / 版本\\t可用性\\t使用者\\n' +\n  '\\n' +\n  '知\\n' +\n  '客户核对知识库\\n' +\n  'knowledge-handbook\\n' +\n  '\\t知识库\\n' +\n  'v1\\n' +\n  '\\t可用\\n' +\n  '可用\\n' +\n  '\\t4\\n' +\n  '配置与运行引用\\n' +\n  '\\n' +\n  '\\n' +\n  '法\\n' +\n  '资料与语义比较方法\\n' +\n  'method-compare\\n' +\n  '\\t方法\\n' +\n  'v1\\n' +\n  '\\t可用\\n' +\n  '可用\\n' +\n  '\\t3\\n' +\n  '配置与运行引用\\n' +\n  '\\n' +\n  '\\n' +\n  '技\\n' +\n  '客户依据整理 SKILL\\n' +\n  'skill-evidence\\n' +\n  '\\tSKILL\\n' +\n  'v1\\n' +\n  '\\t可用\\n' +\n  '可用\\n' +\n  '\\t3\\n' +\n  '配置与运行引用\\n' +\n  '\\n' +\n  '\\n' +\n  '模\\n' +\n  '外部模型服务\\n' +\n  'model-external\\n' +\n  '\\t模型服务\\n' +\n  'v1\\n' +\n  '\\t可用\\n' +\n  '可用\\n' +\n  '\\t2\\n' +\n  '配置与运行引用\\n' +\n  '\\n' +\n  '\\n' +\n  '模\\n' +\n  '内部模型服务\\n' +\n  'model-internal\\n' +\n  '\\t模型服务\\n' +\n  'v1\\n' +\n  '\\t可用\\n' +\n  '可用\\n' +\n  '\\t2\\n' +\n  '配置与运行引用\\n' +\n  '\\n' +\n  '\\n' +\n  '工\\n' +\n  '业务 MCP 服务\\n' +\n  'mcp-business\\n' +\n  '\\tMCP 服务\\n' +\n  'v1\\n' +\n  '\\t可用\\n' +\n  '可用\\n' +\n  '\\t3\\n' +\n  '配置与运行引用\\n' +\n  '第 1 / 2 页\\n' +\n  '上一页\\n' +\n  '下一页\\n' +\n  '知识库可用可引用 v1\\n' +\n  '客户核对知识库\\n' +\n  '\\n' +\n  '保留客户核对资料、来源及已发布语义差异。\\n' +\n  '\\n' +\n  '编辑配置\\n' +\n  '核对并发布\\n' +\n  '检索试用\\n' +\n  '概览\\n' +\n  '资料与索引\\n' +\n  '检索\\n' +\n  '业务语义\\n' +\n  '引用关系\\n' +\n  '版本\\n' +\n  '记录\\n' +\n  '资料目录\\n' +\n  '核对说明、模板\\n' +\n  '标签\\n' +\n  '业务核对\\n' +\n  '访问范围\\n' +\n  'business\\n' +\n  '资料概况\\n' +\n  '\\n' +\n  '2 份资料 · 2 份资料可检索\\n' +\n  '\\n' +\n  '管理资料检索试用\\n' +\n  '停用资源\\n' +\n  '删除资源\\n' +\n  '查看引用依据'\n"
+    },
+    {
+      "name": "corrupt storage remains visible and read only: \"{broken\"",
+      "ok": true
+    },
+    {
+      "name": "a valid empty model remains empty",
+      "ok": true
+    }
+  ],
+  "pageErrors": [],
+  "externalRequests": [],
+  "sourceBefore": {
+    "ai-center.html": "9eef80ba520cd8b957f3ce943893ee1cf59ad5443fbbaf7322f61933fee05aa2",
+    "assets/ai-runtime.js": "ea3554d7d7fcba33e5c1edb9aeceebabd36c2e15562a44d791f830cb2667c012",
+    "assets/ai-state.js": "409eaebe14284bf3ba8282cf5bc7dc5ea6ae459d42286351efb367ac2ffaa50b",
+    "assets/ai-center.js": "d590fc7d0636dd713b534d1e355d41047fb3ef6b7272dcd344822b7c9e4dfd40",
+    "assets/ai-views.js": "8296e979f617b26b5669ef9bc5c123b59400f735945ce0a752bd7fe0bc41d0c7",
+    "assets/ai-resource-views.js": "e565056eb15becf98d294bd2997f7612c595521910f03d56e5bdd7f29ab0ff20",
+    "assets/ai-runtime-views.js": "aaa99310226ac0fb110a99da2351c38fa36813cefa958e8e79885aa01dd8455e",
+    "assets/ai-center.css": "44c09d4855f816a97bcfdc07753fce9b37f0499596de67a7b2b9dda8efe6f177",
+    "tests/ai-corrupt-storage-browser.cjs": "b5c33f78d249e062a78706d1a0749ae550cecc2f68679e927c13dead599fa406"
+  },
+  "sourceAfter": {
+    "ai-center.html": "9eef80ba520cd8b957f3ce943893ee1cf59ad5443fbbaf7322f61933fee05aa2",
+    "assets/ai-runtime.js": "ea3554d7d7fcba33e5c1edb9aeceebabd36c2e15562a44d791f830cb2667c012",
+    "assets/ai-state.js": "409eaebe14284bf3ba8282cf5bc7dc5ea6ae459d42286351efb367ac2ffaa50b",
+    "assets/ai-center.js": "d590fc7d0636dd713b534d1e355d41047fb3ef6b7272dcd344822b7c9e4dfd40",
+    "assets/ai-views.js": "8296e979f617b26b5669ef9bc5c123b59400f735945ce0a752bd7fe0bc41d0c7",
+    "assets/ai-resource-views.js": "e565056eb15becf98d294bd2997f7612c595521910f03d56e5bdd7f29ab0ff20",
+    "assets/ai-runtime-views.js": "aaa99310226ac0fb110a99da2351c38fa36813cefa958e8e79885aa01dd8455e",
+    "assets/ai-center.css": "44c09d4855f816a97bcfdc07753fce9b37f0499596de67a7b2b9dda8efe6f177",
+    "tests/ai-corrupt-storage-browser.cjs": "b5c33f78d249e062a78706d1a0749ae550cecc2f68679e927c13dead599fa406"
+  },
+  "sourceStable": true,
+  "passed": 3,
+  "failed": 1
+}

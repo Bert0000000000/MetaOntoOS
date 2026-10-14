@@ -1,0 +1,28 @@
+{
+  "at": "2026-10-14T15:33:26.614Z",
+  "scope": "Actual OrbitHome component, isolated virtual origin, no shared services or business calls",
+  "passed": 1,
+  "failed": 3,
+  "checks": [
+    {
+      "name": "five independent roots remain individually clickable in 2D",
+      "ok": false,
+      "error": "Covered node: {\"id\":\"root-0\",\"x\":614.7825317382812,\"y\":394.7825012207031,\"hit\":\"root-4\"}\n\n'root-4' !== 'root-0'\n"
+    },
+    {
+      "name": "initial loading preserves a saved selection until the delayed model is ready",
+      "ok": false,
+      "error": "locator.waitFor: Timeout 10000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"platform-home-orbit\"]').contentFrame().locator('.selected-node[data-object=\"root-0\"]') to be visible\u001b[22m\n"
+    },
+    {
+      "name": "temporarily unavailable model preserves selection through recovery",
+      "ok": false,
+      "error": "Expected values to be strictly equal:\n\nnull !== 'root-0'\n"
+    },
+    {
+      "name": "a valid empty model clears a selection without restoring a deleted object",
+      "ok": true
+    }
+  ],
+  "errors": []
+}

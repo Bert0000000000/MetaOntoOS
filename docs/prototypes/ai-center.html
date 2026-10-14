@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light"><title>AI 中心 · MetaOntoOS 原型</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/prototype.css"><link rel="stylesheet" href="assets/ai-center.css"><link rel="stylesheet" href="assets/dsh-embed.css">
+  <script defer src="assets/module-catalog.js"></script><script defer src="assets/dsh-embed.js"></script>
+  <script defer src="assets/ai-runtime.js"></script><script defer src="assets/ai-state.js"></script><script defer src="assets/ai-views.js"></script><script defer src="assets/ai-resource-views.js"></script><script defer src="assets/ai-runtime-views.js"></script><script defer src="assets/ai-center.js"></script>
+</head>
+<body class="ai-prototype">
+  <a class="skip-link" href="#main-content">跳到工作区</a>
+  <header class="app-header"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">M</span><span><strong class="brand-name">MetaOntoOS</strong><span class="brand-caption">企业的业务语言与智能协作</span></span></a><nav class="center-nav" aria-label="五中心导航"><a class="center-button" href="index.html">本体中心</a><a class="center-button" href="data-center.html">数据中心</a><a class="center-button active" aria-current="page" href="ai-center.html">AI 中心</a><a class="center-button" href="application-center.html">应用中心</a><a class="center-button" href="shared-center.html">共享配置</a></nav><div class="header-tools"><span class="mode-badge">原型 · 示例数据</span></div></header>
+  <div class="ai-layout">
+    <aside class="ai-sidebar"><div class="ai-sidebar-heading"><span class="ai-emblem" aria-hidden="true">✦</span><div><strong>AI 中心</strong><small>智能资源与数字员工</small></div></div><nav id="ai-nav" aria-label="AI 工作主题"></nav><div class="ai-sidebar-footer"><strong>从资源到协作产出</strong><p>明确能力、配置、采用版本及结果依据。</p><span class="badge draft">本地交互原型</span></div></aside>
+    <main id="main-content" tabindex="-1"><div class="ai-heading"><div><p class="eyebrow" id="ai-breadcrumb">AI 中心 / 智能资源</p><h1 id="ai-title">智能资源</h1><p id="ai-description"></p></div><div id="ai-actions" class="ai-actions"></div></div>
+      <details class="ai-demo"><summary>原型评审情境 <span>身份、异常与恢复</span></summary><div><label>维护身份<select id="demo-role"><option value="admin">资源管理员</option><option value="viewer">只读体验者</option></select></label><label>页面情境<select id="demo-scene"><option value="normal">正常示例</option><option value="empty">空目录</option><option value="error">加载失败</option><option value="saveFailure">保存失败</option><option value="applyFailure">配置未应用</option><option value="sourceUnavailable">来源不可用</option><option value="denied">无访问权限</option><option value="incompatible">能力包不兼容</option><option value="modelTimeout">模型超时与备用</option><option value="loadFailure">技能内容装载失败</option><option value="partial">部分成员失败</option><option value="cancelUnknown">取消结果未知</option></select></label><button class="button" data-act="reset">恢复 AI 示例</button><small>仅影响 AI 中心本地示例。模型、工具及装载均为模拟。</small></div></details>
+      <div id="ai-feedback" role="status" aria-live="polite" hidden></div><div id="ai-content"></div>
+      <footer class="ai-page-footer">本地交互原型 · 不连接真实模型、MCP 或外部 Agent，不执行能力包代码。跨中心依据为固定示例；智能结果与业务执行状态分别保留。</footer>
+    </main>
+  </div>
+  <dialog id="ai-dialog" class="ai-dialog" aria-labelledby="ai-dialog-title"><header><div><p class="eyebrow">AI 中心</p><h2 id="ai-dialog-title"></h2></div><button class="button quiet" data-act="close" aria-label="关闭面板">✕</button></header><div id="ai-dialog-body"></div><div id="ai-dialog-error" role="alert" hidden></div></dialog>
+  <dialog id="ai-discard" class="ai-discard" aria-labelledby="ai-discard-title"><h2 id="ai-discard-title">保留当前编辑？</h2><p>修改尚未保存。可以继续编辑，或放弃本次修改。</p><div class="ai-actions"><button class="button" data-act="keep-editing">继续编辑</button><button class="button danger" data-act="discard">放弃修改</button></div></dialog>
+</body>
+</html>

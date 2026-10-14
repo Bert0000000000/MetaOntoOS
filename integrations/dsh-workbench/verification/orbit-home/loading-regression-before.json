@@ -1,0 +1,39 @@
+{
+  "at": "2026-10-14T15:51:39.545Z",
+  "origin": "http://127.0.0.1:3101",
+  "pid": 4420,
+  "prototypeDigest": "dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a",
+  "clientSha256": "49d04b36a805528d521c118534481df701fcf7d4752c8d07b23ab5e7ab25efe1",
+  "checks": [
+    {
+      "name": "真实3101首页加载本体中心的全部3个初始对象、2条关系和9个属性",
+      "ok": true
+    },
+    {
+      "name": "跨文档保存的模型更新到首页，未采用固定24对象示例",
+      "ok": true
+    },
+    {
+      "name": "按当前模型搜索、下钻和父级直接返回",
+      "ok": true
+    },
+    {
+      "name": "首页2D/3D开关保留选中的模型路径",
+      "ok": true
+    },
+    {
+      "name": "保存更新保留选择、搜索和视图状态",
+      "ok": true
+    },
+    {
+      "name": "模型脚本慢加载时刷新仍保留对象、搜索和视图",
+      "ok": false,
+      "error": "Expected values to be strictly equal:\n\n'' !== '首页测试订单'\n"
+    }
+  ],
+  "errors": [],
+  "resourceErrors": [],
+  "source": "isolated browser; local prototype models; no business or LLM calls",
+  "passed": 5,
+  "failed": 1
+}
