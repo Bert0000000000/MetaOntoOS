@@ -102,12 +102,13 @@ async function waitForServices() {
       if (child.startError || child.exitCode !== null || child.signalCode !== null) throw new Error('A CI service exited before readiness.');
     }
     try {
-      const receipt = JSON.parse(await readFile(resolve(root, 'integrations/dsh-workbench/.local/platform/runtime.json'), 'utf8'));
+      const receiptPath = resolve(root, 'integrations/dsh-workbench/.local/platform/runtime.json');
+      const receipt = JSON.parse(await readFile(receiptPath, 'utf8'));
       const responses = await Promise.all([
         fetch('http://127.0.0.1:3101/website/', { signal: AbortSignal.timeout(1000) }),
         fetch('http://127.0.0.1:5174/website/', { signal: AbortSignal.timeout(1000) }),
       ]);
-      if (receipt.origin === env.METAONTOOS_WEBSITE_ORIGIN && responses.every(response => response.ok)) return;
+      if ((await stat(receiptPath)).mtimeMs >= started && receipt.origin === env.METAONTOOS_WEBSITE_ORIGIN && responses.every(response => response.ok)) return;
     } catch { /* Retry only while our own processes are alive. */ }
     await delay(500);
   }
@@ -143,7 +144,7 @@ try {
     await mkdir(documents, { recursive: true });
     const patch = resolve(integration, '.local/platform/ci.patch.yml');
     const host = pathToFileURL(resolve(integration, '.local/platform/plugin/host.mjs')).href;
-    await writeFile(patch, `- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- id: api-workspace-controller\n  config:\n    documentsDirectory: ${JSON.stringify(documents)}\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(host)}\n`);
+    await writeFile(patch, `- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- id: workspace-controller\n  config:\n    documentsDirectory: ${JSON.stringify(documents)}\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(host)}\n`);
     services.push(start([resolve(integration, '.local/node_modules/@deepseek-ai/dsh/lib/bin.js'), '--profile', 'web', '--patch', patch, '--host', '127.0.0.1', '--port', '3101', '--no-open'], root, true, { DSH_HOME: home, METAONTOOS_PLATFORM_INSTANCE: 'true', METAONTOOS_PROTOTYPE_DIGEST: snapshot.digest }));
     services.push(start([resolve(root, 'frontend/node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', '5174', '--strictPort'], resolve(root, 'frontend/apps/website'), true));
     await waitForServices();
