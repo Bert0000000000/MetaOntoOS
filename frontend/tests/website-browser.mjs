@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
+import { dismissNativeSetup } from '../../integrations/dsh-workbench/scripts/browser-support.mjs';
 const require = createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE || 'C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
 const { chromium } = require('playwright');
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -22,11 +23,7 @@ async function overflow() {
   assert.ok(dimensions.scroll <= dimensions.viewport + 1, JSON.stringify(dimensions));
 }
 async function onboarding() {
-  for (let index = 0; index < 3; index++) {
-    const button = page.getByRole('button', { name: /^(继续|稍后配置)$/ }).first();
-    try { await button.waitFor({ state: 'visible', timeout: 3000 }); } catch { break; }
-    await button.click();
-  }
+  await dismissNativeSetup(page);
 }
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'zh-CN', timezoneId: 'Asia/Shanghai' });
@@ -127,11 +124,11 @@ try {
     await page.getByRole('button',{name:'登录并进入工作台',exact:true}).click();
     await page.getByTestId('platform-home').waitFor();await onboarding();
     assert.equal(new URL(page.url()).pathname,'/');assert.equal(new URL(page.url()).search,'');assert.equal(new URL(page.url()).hash,'');
-    await page.getByRole('heading',{name:'MetaOntoOS 平台工作台'}).waitFor();
+    await page.frameLocator('[data-testid="platform-home-orbit"]').locator('#stat-objects').waitFor();
     await page.screenshot({path:resolve(output,'workbench-home.png')});
   });
   await check('平台中心、返回官网与退出返回正式登录均可用', async () => {
-    await page.getByRole('button',{name:'进入本体中心',exact:true}).click();
+    await page.getByTestId('metaontoos-center-ONTO').click();
     await page.locator('[data-metaontoos-main="ONTO"]').waitFor();
     await page.getByTestId('metaontoos-home').click();
     await page.getByRole('link',{name:'返回官网',exact:true}).click();

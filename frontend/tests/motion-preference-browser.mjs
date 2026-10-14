@@ -67,9 +67,14 @@ try {
   await check('390px首屏播放按钮可见且不会造成溢出', async () => {
     await page.goto(`${origin}/website/`); await page.setViewportSize({ width: 390, height: 844 });
     assert.equal(await page.getByRole('button', { name: '暂停特效', exact: true }).isVisible(), true);
-    const widths = await page.evaluate(() => ({ viewport: innerWidth, content: document.documentElement.scrollWidth }));
-    assert.ok(widths.content <= widths.viewport + 1, JSON.stringify(widths));
     await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('.hero h1')).opacity) > .99);
+    const widths = await page.evaluate(() => ({ viewport: innerWidth, content: document.documentElement.scrollWidth }));
+    if (widths.content > widths.viewport + 1) {
+      report.mobileOverflow = await page.evaluate(() => [...document.querySelectorAll('body *')].map(node => ({ node, box: node.getBoundingClientRect() })).filter(({ box }) => box.right > innerWidth + 1).slice(0, 20).map(({ node, box }) => ({ tag: node.tagName, className: typeof node.className === 'string' ? node.className : node.className.baseVal, right: box.right, width: box.width })));
+      console.error(JSON.stringify({ widths, elements: report.mobileOverflow }));
+      await page.screenshot({ path: resolve(output, 'motion-preference-mobile-failure.png') });
+    }
+    assert.ok(widths.content <= widths.viewport + 1, JSON.stringify(widths));
     await page.screenshot({ path: resolve(output, 'motion-control-mobile.png') });
   });
   assert.deepEqual(report.pageErrors, []);

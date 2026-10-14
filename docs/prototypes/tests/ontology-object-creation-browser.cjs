@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),{createHash}=require('node:crypto');
-const {chromium}=require('C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const {chromium}=require('./browser-runtime.cjs');
 const root=path.resolve(__dirname,'..'),output=path.join(root,'verification/object-creation');
 const modelKey='metaontoos-ontology-workbench-v2',draftKey='metaontoos-ontology-object-drafts-v1';
 const files=['index.html','assets/prototype.css','assets/ontology-workbench.css','assets/ontology-object-creation.css','assets/dsh-embed.css','assets/module-catalog.js','assets/semantic-state.js','assets/application-state.js','assets/application-flow-reference.js','assets/ontology-state.js','assets/ontology-forms.js','assets/ontology-inspection.js','assets/ontology-workbench.js','assets/ontology-object-drafts.js','assets/ontology-object-creation.js','assets/dsh-embed.js','tests/ontology-object-creation-browser.cjs'];

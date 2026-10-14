@@ -4,7 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const http = require('node:http');
 const {createHash} = require('node:crypto');
-const {chromium} = require('C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const {chromium} = require('./browser-runtime.cjs');
 const root = path.resolve(__dirname, '..'), output = path.join(root, 'verification/application-ownership/edge');
 const appKey = 'metaontoos-application-center-v1', ontologyKey = 'metaontoos-ontology-workbench-v2';
 const assets = ['application-center.html','index.html','assets/application-center.js','assets/application-resource-views.js','assets/application-state.js','assets/application-flow-reference.js','assets/ontology-state.js','assets/ontology-workbench.js','assets/ontology-forms.js','assets/ontology-inspection.js','assets/semantic-state.js','assets/module-catalog.js','assets/dsh-embed.js','assets/dsh-embed.css','assets/prototype.css','assets/application-center.css','assets/ontology-workbench.css'];

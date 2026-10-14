@@ -3,6 +3,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { dismissNativeSetup } from './browser-support.mjs';
 
 // Use the connected/bundled browser runtime without changing a shared browser or downloading one.
 const require = createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE || 'C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
@@ -28,11 +29,7 @@ async function open(context) {
 }
 async function onboarding() {
   await page.locator('.moo-auth-layer').waitFor({ state: 'hidden' });
-  for (let index = 0; index < 3; index++) {
-    const button = page.getByRole('button', { name: /^(继续|稍后配置)$/ }).first();
-    try { await button.waitFor({ state: 'visible', timeout: 3000 }); } catch { break; }
-    await button.click();
-  }
+  await dismissNativeSetup(page);
 }
 async function noOverflow(selector) {
   const result = await page.locator(selector).evaluate(node => ({ width: node.clientWidth, scroll: node.scrollWidth }));
@@ -72,10 +69,12 @@ try {
       await page.getByTestId('platform-home').waitFor();
     }
   });
-  await check('首页可使用官方会话入口和对话输入', async () => {
+  await check('官方侧栏可新建对话并返回星图首页', async () => {
     await page.getByRole('button', { name: '新建会话', exact: true }).first().click();
-    assert.ok(await page.locator('[contenteditable="true"], textarea').count() > 0);
+    await page.locator('[data-conversation-content] [contenteditable="true"]').waitFor();
+    assert.equal(await page.locator('[data-conversation-content]').count(), 1);
     await page.getByTestId('metaontoos-home').click();
+    await page.frameLocator('[data-testid="platform-home-orbit"]').locator('#stat-objects').waitFor();
   });
   await check('390px登录和首页不溢出，账户退出清除预览恢复', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
