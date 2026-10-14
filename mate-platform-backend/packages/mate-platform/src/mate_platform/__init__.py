@@ -1,1 +1,0 @@
-"""MetaPlatform product-domain services."""

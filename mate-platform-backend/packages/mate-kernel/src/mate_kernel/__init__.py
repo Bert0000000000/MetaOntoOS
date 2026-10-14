@@ -1,1 +1,0 @@
-"""Shared MetaPlatform kernel contracts."""

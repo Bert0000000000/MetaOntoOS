@@ -1,1 +1,0 @@
-"""Governed dynamic employee assembly."""

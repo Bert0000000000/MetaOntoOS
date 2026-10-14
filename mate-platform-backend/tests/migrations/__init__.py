@@ -1,2 +1,0 @@
-"""Migration test package."""
-
