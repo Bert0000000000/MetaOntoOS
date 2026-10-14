@@ -154,11 +154,11 @@ test('unreferenced objects and properties can be removed after save', async () =
   assert.equal((await service.save(second.model, second.revision)).revision, 3);
 });
 
-test('invalid legacy data does not overwrite current state during import', async () => {
+test('initialized frontend state is retained even when legacy data is corrupt', async () => {
   const store = storage({ [legacyKey]: '{broken' }), service = createOntologyService(store);
   const snapshot = await service.save(createOntologySeed(), 0);
   const before = store.data.get(ONTOLOGY_STORAGE_KEY);
-  await assert.rejects(service.importPrototype(snapshot.revision), /格式|读取/);
+  await assert.rejects(service.importPrototype(snapshot.revision), /已有|首次|初始化/);
   assert.equal(store.data.get(ONTOLOGY_STORAGE_KEY), before);
 });
 
@@ -253,4 +253,48 @@ test('readonly dashboard helper preserves empty models and rejects malformed nes
   snapshot.model.working.objects = [null];
   store.data.set(ONTOLOGY_STORAGE_KEY, JSON.stringify(snapshot));
   assert.throws(() => readOntologyFrontendModel(store), /无效/);
+});
+
+test('legacy migration rejects every existing new-key envelope including revision zero', async () => {
+  const old = createOntologySeed();
+  old.releases[0].version = 'legacy-history';
+  for (const revision of [0, 4]) {
+    const model = createOntologySeed();
+    model.working.objects[0].name = '正式用户编辑';
+    const encoded = JSON.stringify({ schemaVersion: 1, revision, updatedAt: '2026-10-15T00:00:00.000Z', source: 'local', model });
+    const store = storage({ [ONTOLOGY_STORAGE_KEY]: encoded, [legacyKey]: JSON.stringify(old) });
+    await assert.rejects(createOntologyService(store).importPrototype(revision), /已有|首次|初始化/);
+    assert.equal(store.data.get(ONTOLOGY_STORAGE_KEY), encoded);
+  }
+});
+
+test('property ID lists in every typed collection protect prior dependencies during same-save deletion', async () => {
+  for (const collection of ['actions', 'flows', 'bindings', 'rules', 'identityRules', 'valueRules']) {
+    const model = createOntologySeed(), store = storage(), service = createOntologyService(store);
+    model.working.objects[0].properties.push({ id: 'extra-property', name: '额外属性', key: 'extra', type: 'string', origin: 'platform', required: false, description: '' });
+    const reference = model.working[collection][0];
+    reference.propertyIds = [...(reference.propertyIds || []), 'extra-property'];
+    const baseline = await service.save(model, 0);
+    const next = copy(baseline.model);
+    next.working[collection][0].propertyIds = next.working[collection][0].propertyIds.filter(id => id !== 'extra-property');
+    next.working.objects[0].properties = next.working.objects[0].properties.filter(prop => prop.id !== 'extra-property');
+    assert.deepEqual(validateOntologyModel(next), []);
+    assert.ok(propertyDependencies(baseline.model, 'partner', 'extra-property').length, collection);
+    await assert.rejects(service.save(next, baseline.revision), /依赖/, collection);
+    assert.equal((await service.load()).revision, baseline.revision);
+  }
+});
+
+test('business types, origins and keys reject padded noncanonical codes', () => {
+  for (const mutate of [
+    m => { m.working.objects[0].properties[1].type = ' enum '; delete m.working.objects[0].properties[1].enumSemanticId; delete m.working.objects[0].properties[1].enumSemanticIdVersion; },
+    m => m.working.objects[0].properties[0].type = ' string ',
+    m => m.working.objects[0].properties[0].origin = ' source ',
+    m => m.working.objects[0].key = ' partner ',
+    m => m.working.objects[0].properties[0].key = ' name ',
+    m => m.working.actions[0].key = ' maintain_partner ',
+  ]) {
+    const model = createOntologySeed(); mutate(model);
+    assert.ok(validateOntologyModel(model).length, 'padded code must fail');
+  }
 });

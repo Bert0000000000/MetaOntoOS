@@ -36,6 +36,7 @@ export function validateOntologyModel(model: OntologyModel): string[] {
     const seen = new Set<string>();
     for (const item of items) {
       const value = text(item[key]);
+      if (key === 'key' && item[key] !== undefined && (typeof item[key] !== 'string' || item[key] !== value)) fail(`${path} / ${label(item)}`, '业务编码格式无效，不能包含首尾空白。');
       if (!value && required) fail(`${path} / ${label(item)}`, `请填写${key}。`);
       if (value && seen.has(value)) fail(path, `${key}重复：${value}。`);
       if (value) seen.add(value);
@@ -108,8 +109,8 @@ export function validateOntologyModel(model: OntologyModel): string[] {
       for (const prop of properties) {
         const propContext = `${context} / ${label(prop)}`;
         if (!text(prop.name)) fail(propContext, '请填写属性名称。');
-        if (!['string', 'number', 'boolean', 'date', 'enum', 'reference'].includes(text(prop.type))) fail(propContext, '属性业务类型无效。');
-        if (!['source', 'platform', 'derived'].includes(text(prop.origin))) fail(propContext, '属性来源类型无效。');
+        if (typeof prop.type !== 'string' || !['string', 'number', 'boolean', 'date', 'enum', 'reference'].includes(prop.type)) fail(propContext, '属性业务类型无效。');
+        if (typeof prop.origin !== 'string' || !['source', 'platform', 'derived'].includes(prop.origin)) fail(propContext, '属性来源类型无效。');
         if (prop.type === 'enum' && (!text(prop.enumSemanticId) || !text(prop.enumSemanticIdVersion))) fail(propContext, '枚举属性需要固定的 enum 语义版本。');
         if (typeof prop.required !== 'boolean' || typeof prop.description !== 'string') fail(propContext, '必填条件或说明格式无效。');
         for (const key of ['example', 'expression', 'formula', 'examples']) if (prop[key] !== undefined && typeof prop[key] !== 'string') fail(propContext, `${key}格式无效。`);
@@ -206,6 +207,12 @@ export function propertyDependencies(model: OntologyModel, objectId: string, pro
   const object = model.working.objects.find(object => object.id === objectId);
   const prop = object?.properties.find(prop => prop.id === propertyId);
   if (prop && object?.identifier === prop.key) dependencies.push(`对象“${object.name}”的业务标识引用该属性。`);
+  // propertyIds is validated on every typed collection, so deletion checks must
+  // consume every matching prior reference rather than a subset of UI forms.
+  const names = { objects: '对象', relations: '关系', actions: '动作', flows: '流程', bindings: '绑定', rules: '业务规则', identityRules: '识别规则', valueRules: '取值规则' };
+  for (const key of collections) for (const item of model.working[key]) {
+    if (item.objectId === objectId && list(item.propertyIds).includes(propertyId)) dependencies.push(`${names[key]}“${label(item)}”依赖该属性。`);
+  }
   for (const other of object?.properties || []) if (list(other.inputPropertyIds).includes(propertyId)) dependencies.push(`推导属性“${other.name}”依赖该属性。`);
   for (const item of model.working.bindings) if (item.objectId === objectId && records(item.mappings).some(mapping => mapping.propertyId === propertyId)) dependencies.push(`来源绑定“${label(item)}”引用该属性。`);
   for (const item of model.working.actions) if (item.objectId === objectId && records(item.parameters).some(parameter => parameter.propertyId === propertyId)) dependencies.push(`动作“${label(item)}”的参数引用该属性。`);
@@ -261,6 +268,9 @@ export function readOntologyFrontendModel(storage: Pick<Storage, 'getItem'>): On
 
 /** Storage has no atomic cross-document transaction; commit contains no asynchronous gap. */
 export function createOntologyService(storage: Pick<Storage, 'getItem' | 'setItem'>): OntologyService {
+  const assertImportAvailable = () => {
+    if (storage.getItem(ONTOLOGY_STORAGE_KEY) !== null) throw new Error('已有正式前端模型，旧原型导入仅允许首次初始化。');
+  };
   const read = (): OntologySnapshot => {
     return readStoredSnapshot(storage) ?? { schemaVersion: 1, revision: 0, updatedAt: '2026-10-14T01:00:00.000Z', source: 'seed', model: createOntologySeed() };
   };
@@ -276,6 +286,7 @@ export function createOntologyService(storage: Pick<Storage, 'getItem' | 'setIte
     abort(signal);
     // Re-read immediately before writing, so stale calls never commit over an observed revision.
     if (read().revision !== current.revision) throw new Error('修订冲突：其他页面已保存，请重新读取最新模型后核对。');
+    if (source === 'imported') assertImportAvailable();
     abort(signal);
     storage.setItem(ONTOLOGY_STORAGE_KEY, encoded);
     if (storage.getItem(ONTOLOGY_STORAGE_KEY) !== encoded) throw new Error('存储写入后读回不一致，无法确认保存成功。');
@@ -291,6 +302,7 @@ export function createOntologyService(storage: Pick<Storage, 'getItem' | 'setIte
     },
     async importPrototype(expectedRevision, signal) {
       await Promise.resolve(); abort(signal);
+      assertImportAvailable();
       const raw = storage.getItem(LEGACY_KEY);
       if (raw === null) throw new Error('没有可导入的旧原型模型。');
       const model = parse(raw, '旧原型存储') as OntologyModel;
