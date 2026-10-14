@@ -66,3 +66,5 @@
 [平台与 dsh 关系](../adr/0001-independent-platform-and-dsh.md)、[部署与模型方向](../adr/0002-enterprise-independent-deployment.md)、[流程与动作执行能力](../adr/0003-authorized-business-actions.md)、[数据接入方式](../adr/0004-configurable-data-access.md)、[业务记录范围](../adr/0005-business-record-scope.md)、[多来源取值与冲突处理](../adr/0006-configurable-value-resolution.md)和[业务模型修改生效方式](../adr/0007-business-model-publication.md)仅记录本轮用户明确选择。
 
 [DeepSeek Harness 源码核验](../research/2026-10-13-deepseek-harness/index.html)记录上游工具的实际能力。MetaOntoOS 的模块划分需要从自身需求推导。
+
+[dsh AgentTeam 源码评估](../research/2026-10-14-dsh-agentteam/README.md)确认上游已有实验性 Agent Teams 实现，建议优先验证其协作接入。该建议尚未确认为框架采用决策，也不表示已完成平台接入。

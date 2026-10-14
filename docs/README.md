@@ -13,3 +13,4 @@
 - [用户确认的多来源取值与冲突处理](adr/0006-configurable-value-resolution.md)：仅记录企业配置权威来源和业务规则、保留冲突并核对例外的选择。
 - [用户确认的业务模型发布与任务流程版本](adr/0007-business-model-publication.md)：仅记录草稿核对后发布、明确生效范围，以及已开始任务保持流程版本和明确迁移的选择。
 - [DeepSeek Harness 官方源码核验](research/2026-10-13-deepseek-harness/index.html)：保留上游工具事实，供后续独立评估其接入能力。
+- [dsh 作为 AgentTeam 协作基础的源码评估](research/2026-10-14-dsh-agentteam/README.md)：核验原生实验性 Agent Teams、当前限制与平台接入建议，尚未运行接入验证或确认采用。
