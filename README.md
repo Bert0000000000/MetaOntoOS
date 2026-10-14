@@ -19,6 +19,7 @@ MetaOntoOS 于 2026-10-13 重新启动，当前处于需求重新梳理阶段。
 - 可视化流程同时用于描述、分析和驱动执行，包括业务任务与经授权的动作。
 - 先打造平台，暂不以具体业务场景作为设计起点。
 - 独立 MetaOntoOS 平台，dsh 作为智能体工具层。
+- AgentTeam 指多 Agent 团队协作能力，具体框架后续评估。
 - 企业独立部署。
 - 同时支持外部模型 API 与企业内部模型推理，按企业配置选择。
 - 同时支持经授权的业务动作执行。
@@ -35,6 +36,7 @@ MetaOntoOS 于 2026-10-13 重新启动，当前处于需求重新梳理阶段。
 ## 资料
 
 - [本轮已确认需求与设计状态](docs/architecture/overview.md)
+- [四个业务中心与共享配置中心评估](docs/discussions/2026-10-14-centers-architecture.md)
 - [业务描述、模块关系与执行讨论](docs/discussions/2026-10-14-business-description.md)
 - [文档索引](docs/README.md)
 - [用户确认的平台与 dsh 关系](docs/adr/0001-independent-platform-and-dsh.md)
