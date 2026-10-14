@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "title": "官方 dsh 集成的独立修复复测记录",
+  "recordedAt": "2026-10-14T07:00:58.238Z",
+  "reviewer": "integration_review",
+  "officialRuntime": {
+    "origin": "http://127.0.0.1:3099",
+    "package": "@deepseek-ai/dsh",
+    "version": "0.2.1-alpha.2",
+    "pid": 99860,
+    "prototypeRoot": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\integrations\\dsh-workbench\\.local\\prototypes\\dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a",
+    "prototypeDigest": "dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a",
+    "prototypeManifest": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\integrations\\dsh-workbench\\.local\\prototypes\\dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a.manifest.json"
+  },
+  "method": {
+    "browser": "Playwright Chromium, headless",
+    "isolation": "每项使用新的浏览器上下文，先通过官方本地浏览器访问入口建立认证，再访问实际宿主的 /metaontoos/ 页面。未使用用户既有浏览器配置或草稿。",
+    "concurrencyHarness": "在同一个顶层页面同时挂载两个同源 iframe，名称采用 metaontoos:<session>:<tab> 格式，模拟官方多个会话保留的模块页面。APP 的冲突复测还包含 iframe 重载后再保存。",
+    "testedContent": "本次九项全部重新连接上述官方运行时完成；被测静态文件来自 prototypeRoot 的固定快照，不以持续变化的 docs/prototypes 源文件作为被测版本。",
+    "sourceChanges": false,
+    "additionalTestsAtRecordTime": false
+  },
+  "sourceVerification": {
+    "algorithm": "SHA-256",
+    "beforeAfterEqualForEveryTestGroup": true,
+    "snapshotFilesMatchTestedHashesAtRecordTime": true,
+    "filePathsRelativeTo": "officialRuntime.prototypeRoot",
+    "files": {
+      "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+      "assets/ontology-state.js": "38cae2c8cc3cff2453d744f9616136d93cba5fb62d4d3eabfc24a88e44d53fc1",
+      "assets/ontology-workbench.js": "5c19760797ff2b43a041254ab9f4a666958fae1905fe85e83605358a5f48fe19",
+      "assets/application-state.js": "d80efbdbfc6e06c64422cafec68714a25a8e827a70894f18a66648e9fe000e2e",
+      "assets/application-center.js": "f32d19ff02e74ea42069bb0f8b17e84d2a875248e29fc69997e3459f4353d37d"
+    },
+    "note": "本次九项已针对最终固定快照重新执行。三组复测分别在运行前后读取各自依赖的快照脚本 SHA-256，均一致；文件表为三组的五个行为脚本合集。不读取浮动源文件作为被测版本。"
+  },
+  "snapshotBoundaryReview": {
+    "method": "只读审查 integrations/dsh-workbench/src/snapshot.mjs、host.mjs 与 static.mjs；未扩大九项行为复测或修改源码。",
+    "sourceLinks": "inventory 对源根和每个条目使用 lstat，拒绝 symlink/junction；复制前核对 realpath 在源根内；源前后清单与复制后 stage 哈希相符才发布。没有跟随源外链接的复制分支。",
+    "activePointer": "仅接受 64 位小写十六进制 digest；从包内 .local/prototypes 派生 root 与 manifest 路径；active、manifest、snapshot 根均拒绝链接，实际路径须在规定目录内，指针路径须与派生值完全相等。",
+    "runtimeIntegrity": "host 激活前验证完整快照清单与摘要，并把清单哈希交给静态处理器；每次响应只允许清单内路径且核对读取字节 SHA-256，内容变化时返回 409。",
+    "remainingConfirmedFindings": []
+  },
+  "checks": [
+    {
+      "id": "ONTO-1",
+      "name": "干净页面同步与不同对象修改保留",
+      "status": "passed",
+      "steps": "先加载 A/B 两个本体 iframe；A 保存 partner.description；B 打开伙伴编辑框读到 A 新值，再只修改 resource.description 并保存。",
+      "observed": "持久化草稿同时保留 A 的伙伴修改与 B 的资源修改。"
+    },
+    {
+      "id": "ONTO-2",
+      "name": "过期脏表单保存被阻止且输入保留",
+      "status": "passed",
+      "steps": "B 先输入未保存的资源说明；A 保存伙伴说明；B 收到其他工作台已更新提示后点击保存。",
+      "observed": "B 编辑框与输入原样保留，B 的过期输入没有写入持久化草稿，A 已保存值保持。"
+    },
+    {
+      "id": "ONTO-3",
+      "name": "同顶层双 owner 的恢复缓冲互不覆盖",
+      "status": "passed",
+      "steps": "A 输入未保存说明；B 仅打开干净编辑框，检查 A 缓冲仍在；B 再输入不同说明；移除并以原名称重建两个 iframe。",
+      "observed": "干净 B 没有删除 A 缓冲；两个 owner 分别存有缓冲，重建后各自恢复自己的输入。"
+    },
+    {
+      "id": "FORM-1",
+      "name": "自然语言建模输入保护与恢复",
+      "status": "passed",
+      "steps": "填写 natural-input，查询未保存状态，刷新后核对输入，再明确放弃。",
+      "observed": "输入后与恢复后的未保存状态均为 true；刷新恢复同值；明确放弃后为 false。"
+    },
+    {
+      "id": "FORM-2",
+      "name": "发布说明输入保护与恢复",
+      "status": "passed",
+      "steps": "填写 release-note，查询未保存状态，刷新后核对输入，再明确放弃。",
+      "observed": "输入后与恢复后的未保存状态均为 true；刷新恢复同值；明确放弃后为 false。"
+    },
+    {
+      "id": "FORM-3",
+      "name": "例外核对输入保护与恢复",
+      "status": "passed",
+      "steps": "从对象数据预览打开例外核对，填写 exception-note，查询未保存状态，刷新后核对输入，再明确放弃。",
+      "observed": "输入后与恢复后的未保存状态均为 true；刷新恢复同值；明确放弃后为 false。"
+    },
+    {
+      "id": "APP-1",
+      "name": "应用干净页面同步与不同字段修改保留",
+      "status": "passed",
+      "steps": "先加载 A/B 两个应用 iframe；A 保存应用用途；B 页面显示新用途，再只修改目标用户并保存。",
+      "observed": "应用草稿同时保留 A 的用途修改与 B 的目标用户修改。"
+    },
+    {
+      "id": "APP-2",
+      "name": "应用过期脏表单保存与重载后保存均被阻止",
+      "status": "passed",
+      "steps": "B 先输入未保存用途；A 保存目标用户；B 点击保存，再重载 B iframe 并再次点击保存。",
+      "observed": "两次均未覆盖 A 的新草稿；B 的未保存用途在冲突后与重载后仍保留，冲突仍有效。"
+    },
+    {
+      "id": "APP-3",
+      "name": "应用双 owner 的缓冲独立恢复",
+      "status": "passed",
+      "steps": "A 输入未保存用途；B 打开干净表单后再输入另一用途；检查分开的恢复缓冲；移除并以原名称重建两个 iframe。",
+      "observed": "B 的干净表单没有删除 A 缓冲；重建后 A/B 各自恢复自己的用途输入。"
+    }
+  ],
+  "originalFindings": [
+    {
+      "id": "P1-stale-draft-overwrite",
+      "status": "fixed-and-independently-verified",
+      "verifiedBy": [
+        "ONTO-1",
+        "ONTO-2",
+        "APP-1",
+        "APP-2"
+      ],
+      "boundary": "干净页面读取新草稿；已有输入的过期表单明确阻止保存并保留输入，需处理冲突后重新编辑，不声称自动合并。"
+    },
+    {
+      "id": "P2-non-editor-form-loss",
+      "status": "fixed-and-independently-verified",
+      "verifiedBy": [
+        "FORM-1",
+        "FORM-2",
+        "FORM-3"
+      ],
+      "boundary": "独立复测覆盖自然语言意图、发布说明和例外核对输入的未保存识别、刷新恢复与明确放弃。"
+    },
+    {
+      "id": "P2-shared-buffer-collision",
+      "status": "fixed-and-independently-verified",
+      "verifiedBy": [
+        "ONTO-3",
+        "APP-3"
+      ],
+      "boundary": "同一顶层页面内，使用稳定且不同的 session/tab owner 的 iframe 分开恢复表单。业务已保存草稿仍按中心共享。"
+    }
+  ],
+  "result": {
+    "passed": 9,
+    "failed": 0,
+    "remainingConfirmedFindings": []
+  },
+  "scopeLimitations": [
+    "本记录验证实际官方宿主提供的模块页面与多 iframe 生命周期复现；官方导航、页签关闭、全屏、会话切换的整体浏览器验收由同目录的主验收记录提供。",
+    "使用本地官方浏览器访问机制，不验证企业身份登录、用户隔离、真实模型调用或业务后端。",
+    "所有编辑均为隔离浏览器上下文中的本地原型示例；本记录不证明业务服务持久化或真实业务动作完成。"
+  ]
+}

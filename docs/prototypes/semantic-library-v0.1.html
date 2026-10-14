@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>语义库 · MetaOntoOS 前端原型</title>
+  <link rel="stylesheet" href="assets/prototype.css">
+  <script defer src="assets/module-catalog.js"></script>
+  <script defer src="assets/semantic-state.js"></script>
+  <script defer src="assets/prototype.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到工作区</a>
+  <header class="app-header">
+    <a class="brand" href="#ONTO/ONTO-01" aria-label="MetaOntoOS 本体中心">
+      <span class="brand-mark" aria-hidden="true">M</span>
+      <span><strong class="brand-name">MetaOntoOS</strong><span class="brand-caption">企业的业务语言与智能协作</span></span>
+    </a>
+    <nav id="center-nav" class="center-nav" aria-label="五中心导航"></nav>
+    <div class="header-tools"><span class="workspace-badge">示例工作区</span><span class="mode-badge">原型 · 示例数据</span></div>
+  </header>
+  <div class="app-layout">
+    <aside class="sidebar" aria-label="模块导航">
+      <div id="sidebar-heading" class="sidebar-heading"></div>
+      <nav id="module-nav" aria-label="当前中心模块"></nav>
+      <div class="sidebar-footer"><span class="badge neutral">逐模块评审</span><p>当前提供语义库原型。其他模块可查看范围。</p><div class="progress-track"><span style="width:2.13%"></span></div><small>首个模块 · 等待你的反馈</small></div>
+    </aside>
+    <main id="main-content" class="main-content" tabindex="-1"></main>
+  </div>
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden>
+    <section id="drawer" class="drawer wide" role="dialog" aria-modal="true" aria-labelledby="drawer-title" tabindex="-1">
+      <header class="drawer-header"><div><span id="drawer-eyebrow" class="eyebrow">语义条目</span><h2 id="drawer-title"></h2></div><button class="button quiet" id="drawer-close" aria-label="关闭详情">✕</button></header>
+      <div id="drawer-body" class="drawer-body"></div>
+      <footer id="drawer-footer" class="drawer-footer"></footer>
+    </section>
+  </div>
+  <dialog id="confirm-dialog" class="panel confirm-dialog" aria-labelledby="confirm-title"><h2 id="confirm-title"></h2><p id="confirm-text"></p><div class="form-actions" id="confirm-actions"></div></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

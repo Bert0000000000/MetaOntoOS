@@ -1,0 +1,647 @@
+{
+  "title": "应用中心 · MetaOntoOS 前端原型",
+  "text": "跳到工作区\nM\nMetaOntoOS\n企业的业务语言与智能协作\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置中心\n示例工作区\n原型 · 示例数据\nAPPLICATION CENTER\n应用中心\n⊞\n业务应用目录\n先选择或创建业务应用\n流程、表单和本体关联在应用内管理。\n设计方案 · 待反馈\n\n把业务定义、数据与智能能力，组合成企业可用的应用。\n\n本地原型 · 操作均为模拟\n应用中心\nAPPLICATION CENTER\n业务应用目录\n\n先创建或选择业务应用，再在应用内管理流程、表单与本体关联。\n\n创建应用\nFROM BUSINESS LANGUAGE TO DAILY WORK\n以业务应用为核心，组织完整业务内容\n\n在应用内创建流程与表单，关联共享本体、业务数据和智能能力。流程具有独立 ID，可由本体编排选择引用。\n\n进入示例工作台\n了解设计路径\n业务应用\n应用内容\n流程 · 表单 · 本体关联\n独立流程 ID\n表单资源\n共享本体\n全部应用\n1\n当前浏览器的应用示例\n已发布\n1\n应用配置与本体分别发布\n运行中任务\n1\n保持启动时流程版本\n需要处理\n0\n确认、结果核对与例外\n全部应用\n本地示例\n⊞\n已发布\n业务协作工作台\n\n协作处理业务伙伴资料核对与日常业务任务\n\n1 个流程\n1 个表单\n2 个页面\n业务人员与负责人\nv1.0\n进入应用 →\n＋\n新的业务空间\n从业务定义开始\n\n先创建业务应用，再创建应用内流程、表单和页面，并关联共享本体。\n\n应用草稿\n创建应用\n原型评审与情境演示",
+  "controls": [
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "route": "catalog",
+      "name": null,
+      "text": "⊞业务应用目录",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "action": "create-app",
+      "name": null,
+      "text": "创建应用",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "action": "open-app",
+      "name": null,
+      "text": "进入示例工作台",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "action": "design-guide",
+      "name": null,
+      "text": "了解设计路径",
+      "disabled": false
+    },
+    {
+      "tag": "INPUT",
+      "id": "application-search",
+      "name": null,
+      "text": "",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "action": "open-app",
+      "name": null,
+      "text": "进入应用 →",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "action": "create-app",
+      "name": null,
+      "text": "创建应用",
+      "disabled": false
+    },
+    {
+      "tag": "SELECT",
+      "id": "demo-role",
+      "name": null,
+      "text": "应用维护与执行只读使用者",
+      "disabled": false
+    },
+    {
+      "tag": "SELECT",
+      "id": "demo-scenario",
+      "name": null,
+      "text": "正常数据无业务记录加载失败",
+      "disabled": false
+    },
+    {
+      "tag": "SELECT",
+      "id": "demo-provider",
+      "name": null,
+      "text": "可用不可用",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "action": "reset",
+      "name": null,
+      "text": "重置应用示例",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "action": "export",
+      "name": null,
+      "text": "导出应用示例",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "action": "close",
+      "name": null,
+      "text": "✕",
+      "disabled": false
+    }
+  ],
+  "demo": {
+    "schemaVersion": 1,
+    "apps": [
+      {
+        "id": "operations",
+        "name": "业务协作工作台",
+        "key": "operations",
+        "audience": "业务人员与负责人",
+        "purpose": "协作处理业务伙伴资料核对与日常业务任务",
+        "status": "published",
+        "draft": {
+          "name": "业务协作工作台",
+          "purpose": "协作处理业务伙伴资料核对与日常业务任务",
+          "audience": "业务人员与负责人",
+          "ai": "分析助手",
+          "refs": [
+            {
+              "kind": "object",
+              "id": "partner",
+              "name": "业务伙伴",
+              "version": "1.0",
+              "status": "published",
+              "scope": "示例企业业务范围"
+            },
+            {
+              "kind": "relation",
+              "id": "partner-work",
+              "name": "业务伙伴参与业务事项",
+              "version": "1.0",
+              "status": "published",
+              "scope": "示例企业业务范围"
+            },
+            {
+              "kind": "metric",
+              "id": "active-count",
+              "name": "有效业务对象数",
+              "version": "1.0",
+              "status": "published",
+              "scope": "示例企业业务范围"
+            },
+            {
+              "kind": "action",
+              "id": "maintain-partner",
+              "name": "维护业务伙伴基本信息",
+              "version": "1.0",
+              "status": "published",
+              "scope": "示例企业业务范围"
+            },
+            {
+              "kind": "flow",
+              "id": "FLOW-000001",
+              "flowId": "FLOW-000001",
+              "appId": "operations",
+              "name": "业务伙伴信息核对流程",
+              "version": "1.0",
+              "status": "published",
+              "scope": "示例企业业务范围"
+            }
+          ],
+          "pages": [
+            {
+              "id": "overview",
+              "name": "业务概览",
+              "type": "dashboard",
+              "components": [
+                "指标卡",
+                "对象列表",
+                "智能建议"
+              ]
+            },
+            {
+              "id": "records",
+              "name": "对象工作台",
+              "type": "records",
+              "components": [
+                "对象列表",
+                "记录详情",
+                "业务动作"
+              ]
+            }
+          ],
+          "flowRefs": [
+            {
+              "flowId": "FLOW-000001",
+              "version": "1.0"
+            }
+          ],
+          "formRefs": [
+            {
+              "formId": "FORM-000001",
+              "version": "1.0"
+            }
+          ]
+        },
+        "releases": [
+          {
+            "version": "1.0",
+            "scope": "示例企业业务范围",
+            "snapshot": {
+              "name": "业务协作工作台",
+              "purpose": "协作处理业务伙伴资料核对与日常业务任务",
+              "audience": "业务人员与负责人",
+              "ai": "分析助手",
+              "refs": [
+                {
+                  "kind": "object",
+                  "id": "partner",
+                  "name": "业务伙伴",
+                  "version": "1.0",
+                  "status": "published",
+                  "scope": "示例企业业务范围"
+                },
+                {
+                  "kind": "relation",
+                  "id": "partner-work",
+                  "name": "业务伙伴参与业务事项",
+                  "version": "1.0",
+                  "status": "published",
+                  "scope": "示例企业业务范围"
+                },
+                {
+                  "kind": "metric",
+                  "id": "active-count",
+                  "name": "有效业务对象数",
+                  "version": "1.0",
+                  "status": "published",
+                  "scope": "示例企业业务范围"
+                },
+                {
+                  "kind": "action",
+                  "id": "maintain-partner",
+                  "name": "维护业务伙伴基本信息",
+                  "version": "1.0",
+                  "status": "published",
+                  "scope": "示例企业业务范围"
+                },
+                {
+                  "kind": "flow",
+                  "id": "FLOW-000001",
+                  "flowId": "FLOW-000001",
+                  "appId": "operations",
+                  "name": "业务伙伴信息核对流程",
+                  "version": "1.0",
+                  "status": "published",
+                  "scope": "示例企业业务范围"
+                }
+              ],
+              "pages": [
+                {
+                  "id": "overview",
+                  "name": "业务概览",
+                  "type": "dashboard",
+                  "components": [
+                    "指标卡",
+                    "对象列表",
+                    "智能建议"
+                  ]
+                },
+                {
+                  "id": "records",
+                  "name": "对象工作台",
+                  "type": "records",
+                  "components": [
+                    "对象列表",
+                    "记录详情",
+                    "业务动作"
+                  ]
+                }
+              ],
+              "flowRefs": [
+                {
+                  "flowId": "FLOW-000001",
+                  "version": "1.0"
+                }
+              ],
+              "formRefs": [
+                {
+                  "formId": "FORM-000001",
+                  "version": "1.0"
+                }
+              ]
+            },
+            "time": "2026-10-14T07:36:10.194Z"
+          }
+        ],
+        "activeVersion": "1.0"
+      }
+    ],
+    "records": [
+      {
+        "id": "partner-1",
+        "name": "业务伙伴 A",
+        "status": "active",
+        "amount": 12,
+        "sources": [
+          {
+            "name": "示例 A 系统",
+            "value": 12,
+            "time": "2026-10-13 09:30",
+            "target": "示例 A 系统允许的维护能力"
+          },
+          {
+            "name": "示例 B 系统",
+            "value": 13,
+            "time": "2026-10-14 10:00",
+            "target": "示例 B 系统只读记录"
+          }
+        ],
+        "adoptedSource": "示例 A 系统",
+        "target": "示例 A 系统允许的维护能力"
+      },
+      {
+        "id": "partner-2",
+        "name": "业务伙伴 B",
+        "status": "inactive",
+        "amount": 8,
+        "sources": [
+          {
+            "name": "示例 A 系统",
+            "value": 8,
+            "time": "2026-10-13 09:30",
+            "target": "示例 A 系统允许的维护能力"
+          },
+          {
+            "name": "示例 B 系统",
+            "value": 9,
+            "time": "2026-10-14 10:00",
+            "target": "示例 B 系统只读记录"
+          }
+        ],
+        "adoptedSource": "示例 A 系统",
+        "target": "示例 A 系统允许的维护能力"
+      },
+      {
+        "id": "partner-3",
+        "name": "业务伙伴 C",
+        "status": "active",
+        "amount": 16,
+        "sources": [
+          {
+            "name": "示例 A 系统",
+            "value": 16,
+            "time": "2026-10-13 09:30",
+            "target": "示例 A 系统允许的维护能力"
+          },
+          {
+            "name": "示例 B 系统",
+            "value": 16,
+            "time": "2026-10-14 10:00",
+            "target": "示例 B 系统只读记录"
+          }
+        ],
+        "adoptedSource": "示例 A 系统",
+        "target": "示例 A 系统允许的维护能力"
+      }
+    ],
+    "actions": [],
+    "tasks": [
+      {
+        "id": "task-1",
+        "appId": "operations",
+        "flowId": "FLOW-000001",
+        "name": "业务伙伴资料核对",
+        "recordId": "partner-1",
+        "input": "核对来源与维护信息",
+        "flowVersion": "1.0",
+        "step": "人工核对",
+        "status": "进行中",
+        "history": []
+      }
+    ],
+    "feedback": [],
+    "forms": [
+      {
+        "id": "FORM-000001",
+        "appId": "operations",
+        "key": "partner-details",
+        "name": "业务伙伴资料表单",
+        "status": "published",
+        "draft": {
+          "name": "业务伙伴资料表单",
+          "key": "partner-details",
+          "description": "关联共享业务伙伴定义",
+          "objectRef": {
+            "kind": "object",
+            "id": "partner",
+            "name": "业务伙伴",
+            "version": "1.0",
+            "status": "published",
+            "scope": "示例企业业务范围"
+          },
+          "fields": [
+            {
+              "propertyId": "name",
+              "name": "业务名称",
+              "type": "string",
+              "required": true
+            }
+          ]
+        },
+        "versions": [
+          {
+            "version": "1.0",
+            "snapshot": {
+              "name": "业务伙伴资料表单",
+              "key": "partner-details",
+              "description": "关联共享业务伙伴定义",
+              "objectRef": {
+                "kind": "object",
+                "id": "partner",
+                "name": "业务伙伴",
+                "version": "1.0",
+                "status": "published",
+                "scope": "示例企业业务范围"
+              },
+              "fields": [
+                {
+                  "propertyId": "name",
+                  "name": "业务名称",
+                  "type": "string",
+                  "required": true
+                }
+              ]
+            },
+            "scope": "示例企业业务范围",
+            "time": "2026-10-14T07:36:10.194Z"
+          }
+        ],
+        "history": []
+      }
+    ],
+    "flows": [
+      {
+        "id": "FLOW-000001",
+        "appId": "operations",
+        "key": "partner-maintenance",
+        "name": "业务伙伴信息核对流程",
+        "status": "published",
+        "draft": {
+          "name": "业务伙伴信息核对流程",
+          "key": "partner-maintenance",
+          "description": "应用内业务伙伴资料核对流程",
+          "goal": "核对业务资料",
+          "objectRefs": [
+            {
+              "kind": "object",
+              "id": "partner",
+              "name": "业务伙伴",
+              "version": "1.0",
+              "status": "published",
+              "scope": "示例企业业务范围"
+            }
+          ],
+          "formId": "FORM-000001",
+          "steps": [
+            {
+              "formId": "",
+              "actionId": "",
+              "condition": "",
+              "id": "start",
+              "name": "开始",
+              "kind": "start"
+            },
+            {
+              "formId": "FORM-000001",
+              "actionId": "",
+              "condition": "",
+              "id": "review",
+              "name": "人工核对",
+              "kind": "form"
+            },
+            {
+              "formId": "",
+              "actionId": "",
+              "condition": "",
+              "id": "confirm",
+              "name": "业务确认",
+              "kind": "action"
+            },
+            {
+              "formId": "",
+              "actionId": "",
+              "condition": "",
+              "id": "result",
+              "name": "执行核对",
+              "kind": "action"
+            },
+            {
+              "formId": "",
+              "actionId": "",
+              "condition": "",
+              "id": "end",
+              "name": "完成",
+              "kind": "end"
+            }
+          ]
+        },
+        "versions": [
+          {
+            "version": "1.0",
+            "snapshot": {
+              "name": "业务伙伴信息核对流程",
+              "key": "partner-maintenance",
+              "description": "应用内业务伙伴资料核对流程",
+              "goal": "核对业务资料",
+              "objectRefs": [
+                {
+                  "kind": "object",
+                  "id": "partner",
+                  "name": "业务伙伴",
+                  "version": "1.0",
+                  "status": "published",
+                  "scope": "示例企业业务范围"
+                }
+              ],
+              "formId": "FORM-000001",
+              "steps": [
+                {
+                  "formId": "",
+                  "actionId": "",
+                  "condition": "",
+                  "id": "start",
+                  "name": "开始",
+                  "kind": "start"
+                },
+                {
+                  "formId": "FORM-000001",
+                  "actionId": "",
+                  "condition": "",
+                  "id": "review",
+                  "name": "人工核对",
+                  "kind": "form"
+                },
+                {
+                  "formId": "",
+                  "actionId": "",
+                  "condition": "",
+                  "id": "confirm",
+                  "name": "业务确认",
+                  "kind": "action"
+                },
+                {
+                  "formId": "",
+                  "actionId": "",
+                  "condition": "",
+                  "id": "result",
+                  "name": "执行核对",
+                  "kind": "action"
+                },
+                {
+                  "formId": "",
+                  "actionId": "",
+                  "condition": "",
+                  "id": "end",
+                  "name": "完成",
+                  "kind": "end"
+                }
+              ]
+            },
+            "scope": "示例企业业务范围",
+            "time": "2026-10-14T07:36:10.194Z",
+            "simulated": true
+          },
+          {
+            "version": "2.0",
+            "snapshot": {
+              "name": "业务伙伴信息核对流程",
+              "key": "partner-maintenance",
+              "description": "应用内业务伙伴资料核对流程",
+              "goal": "核对业务资料",
+              "objectRefs": [
+                {
+                  "kind": "object",
+                  "id": "partner",
+                  "name": "业务伙伴",
+                  "version": "1.0",
+                  "status": "published",
+                  "scope": "示例企业业务范围"
+                }
+              ],
+              "formId": "FORM-000001",
+              "steps": [
+                {
+                  "formId": "",
+                  "actionId": "",
+                  "condition": "",
+                  "id": "start",
+                  "name": "开始",
+                  "kind": "start"
+                },
+                {
+                  "formId": "FORM-000001",
+                  "actionId": "",
+                  "condition": "",
+                  "id": "review",
+                  "name": "人工核对",
+                  "kind": "form"
+                },
+                {
+                  "id": "source-check",
+                  "name": "来源差异核对",
+                  "kind": "action",
+                  "formId": "",
+                  "actionId": "",
+                  "condition": "保留来源差异依据"
+                },
+                {
+                  "formId": "",
+                  "actionId": "",
+                  "condition": "",
+                  "id": "confirm",
+                  "name": "业务确认",
+                  "kind": "action"
+                },
+                {
+                  "formId": "",
+                  "actionId": "",
+                  "condition": "",
+                  "id": "result",
+                  "name": "执行核对",
+                  "kind": "action"
+                },
+                {
+                  "formId": "",
+                  "actionId": "",
+                  "condition": "",
+                  "id": "end",
+                  "name": "完成",
+                  "kind": "end"
+                }
+              ]
+            },
+            "scope": "示例企业业务范围",
+            "time": "2026-10-14T07:36:10.194Z",
+            "simulated": true
+          }
+        ],
+        "history": []
+      }
+    ]
+  }
+}

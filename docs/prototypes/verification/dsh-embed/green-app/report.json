@@ -1,0 +1,108 @@
+{
+  "generatedAt": "2026-10-14T06:20:19.243Z",
+  "checks": [
+    {
+      "name": "standalone keeps the existing five-center shell",
+      "status": "passed",
+      "durationMs": 570
+    },
+    {
+      "name": "embedded ontology hides duplicate branding and keeps editable themes",
+      "status": "passed",
+      "durationMs": 950
+    },
+    {
+      "name": "all six ontology deep links show the requested theme",
+      "status": "passed",
+      "durationMs": 3296
+    },
+    {
+      "name": "other centers open only catalog modules with honest prototype status",
+      "status": "passed",
+      "durationMs": 1153
+    },
+    {
+      "name": "application routes reuse the existing app prototype and preserve an unsaved form through reload",
+      "status": "passed",
+      "durationMs": 5943
+    },
+    {
+      "name": "unknown or executable deep links fail visibly without rendering success",
+      "status": "passed",
+      "durationMs": 4495
+    },
+    {
+      "name": "object deep links select existing records and reject unknown identifiers",
+      "status": "passed",
+      "durationMs": 1095
+    },
+    {
+      "name": "same-origin parent can detect dirty editors and iframe removal restores only the form buffer",
+      "status": "passed",
+      "durationMs": 468
+    },
+    {
+      "name": "saved model drafts survive reload and distinct iframe or conversation lifetimes",
+      "status": "passed",
+      "durationMs": 2166
+    },
+    {
+      "name": "theme navigation preserves existing unsaved save cancel and discard decisions",
+      "status": "passed",
+      "durationMs": 1117
+    },
+    {
+      "name": "narrow embedded pages and editor contain horizontal overflow",
+      "status": "passed",
+      "durationMs": 4680
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [
+    {
+      "name": "saved model drafts survive reload and distinct iframe or conversation lifetimes",
+      "message": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "name": "saved model drafts survive reload and distinct iframe or conversation lifetimes",
+      "message": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "name": "narrow embedded pages and editor contain horizontal overflow",
+      "message": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "name": "narrow embedded pages and editor contain horizontal overflow",
+      "message": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    }
+  ],
+  "externalRequests": [],
+  "resourceErrors": [
+    {
+      "name": "narrow embedded pages and editor contain horizontal overflow",
+      "status": 404,
+      "url": "http://127.0.0.1:53843/metaontoos/assets/data-state.js"
+    },
+    {
+      "name": "narrow embedded pages and editor contain horizontal overflow",
+      "status": 404,
+      "url": "http://127.0.0.1:53843/metaontoos/assets/data-workbench.js"
+    }
+  ],
+  "limitations": [
+    "本次验证原型嵌入路由、编辑和本地草稿，不验证企业身份、真实模型调用或业务服务。"
+  ],
+  "sourceBefore": {
+    "index.html": "d421af9642345df4af860d248ef1c8925499ba7c7978aff80e5428ee72605f69",
+    "assets/ontology-workbench.js": "b5fea7ad1c43d911738acc37ad47aecd2651e8ed4ce46b232ccff0bcbd4c9c96",
+    "assets/dsh-embed.css": "51fa86800305e57178dffa51614cfef7113aeed35fdd6dfb2d0399326d97a4a1",
+    "tests/dsh-embed-browser.cjs": "dc8cf1eda7120bae60b0811429712c7f4be4fcfe6ca107d5f0a5262345e5b935"
+  },
+  "sourceAfter": {
+    "index.html": "d421af9642345df4af860d248ef1c8925499ba7c7978aff80e5428ee72605f69",
+    "assets/ontology-workbench.js": "b5fea7ad1c43d911738acc37ad47aecd2651e8ed4ce46b232ccff0bcbd4c9c96",
+    "assets/dsh-embed.css": "51fa86800305e57178dffa51614cfef7113aeed35fdd6dfb2d0399326d97a4a1",
+    "tests/dsh-embed-browser.cjs": "dc8cf1eda7120bae60b0811429712c7f4be4fcfe6ca107d5f0a5262345e5b935"
+  },
+  "passed": false
+}

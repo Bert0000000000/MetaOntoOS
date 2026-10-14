@@ -1,0 +1,20 @@
+✔ incomplete creation is saved separately without adding an object or changing published model and facts (4.4458ms)
+✔ partially filled basic information stays resumable after serialization (0.621ms)
+✔ missing or duplicate identifiers block next step while preserving typed content in draft (0.7645ms)
+✔ future steps and early completion cannot bypass the four step process (0.4699ms)
+✔ selected organization and identity survive backward navigation and reload (0.5519ms)
+✔ deleted parents and missing identity block advance without promoting draft (0.3961ms)
+✔ lifecycle duplicates and unavailable semantic versions remain draft with specific validation (0.5537ms)
+✔ review produces a creation payload with explicit semantic pins and no inherited definitions (0.9943ms)
+✔ completion cannot archive an unsubmitted draft or a different object (0.6796ms)
+✔ record revisions prevent stale saves and preserve other drafts (0.5249ms)
+✔ moving a draft out of inbox retains fields and can be restored (0.4649ms)
+✔ read only role cannot save advance complete or remove creation drafts (0.6145ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 93.0318

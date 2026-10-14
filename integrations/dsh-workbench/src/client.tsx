@@ -1,0 +1,91 @@
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { Context } from '@deepseek-ai/cordis';
+import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client';
+import type {} from '@deepseek-ai/dsh-client-ui-layout/client';
+import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client';
+import type {} from '@deepseek-ai/dsh-client-ui-renderer/client';
+import { apply as applyWorkbench, inject as workbenchInject } from './client.mjs';
+import { AuthGate } from './framework/AuthGate';
+import type { PlatformConfig, PlatformIdentity } from './framework/auth';
+import { HomePage } from './framework/HomePage';
+import { useLoginBarrier } from './framework/use-login-barrier';
+import frameworkStyles from './framework/login.css';
+import homeStyles from './framework/home.css';
+import { registerPlatformTheme } from './framework/theme';
+import { PlatformIcon } from './icons.mjs';
+
+export const inject = [...workbenchInject, 'theme'];
+const HOME = 'metaontoos-home' as MainPanelId;
+
+export function apply(ctx: Context) {
+  registerPlatformTheme(ctx);
+  applyWorkbench(ctx);
+  const style = document.createElement('style');
+  style.dataset.metaontoosFramework = 'true';
+  style.textContent = frameworkStyles + '\n' + homeStyles;
+  ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
+
+  let identity: PlatformIdentity | null = null;
+  let signOut: () => Promise<void> = async () => {};
+  const listeners = new Set<() => void>();
+  const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
+  const useIdentity = () => useSyncExternalStore(subscribe, () => identity);
+  const updateIdentity = (next: PlatformIdentity | null) => {
+    if (identity?.label === next?.label && identity?.isPreview === next?.isPreview) return;
+    identity = next;
+    for (const listener of listeners) listener();
+  };
+  function IdentityBridge({ user, exit }: { user: PlatformIdentity; exit: () => Promise<void> }) {
+    useEffect(() => {
+      signOut = exit;
+      updateIdentity(user);
+      return () => { updateIdentity(null); };
+    }, [user.label, user.isPreview, exit]);
+    useEffect(() => { ctx.layout.selectPanel(HOME); }, [user.label, user.isPreview]);
+    return null;
+  }
+  function LoginLayer() {
+    const barrierRef = useRef<HTMLDialogElement>(null);
+    const currentIdentity = useIdentity();
+    const [config, setConfig] = useState<PlatformConfig | null>(null);
+    const [error, setError] = useState(false);
+    const [attempt, retry] = useState(0);
+    useLoginBarrier(barrierRef, !currentIdentity);
+    useEffect(() => {
+      const abort = new AbortController();
+      setError(false);
+      fetch('/metaontoos-platform/config', { credentials: 'same-origin', signal: abort.signal })
+        .then(response => { if (!response.ok) throw new Error('Configuration unavailable'); return response.json(); })
+        .then((value: PlatformConfig) => setConfig(value))
+        .catch(() => { if (!abort.signal.aborted) setError(true); });
+      return () => abort.abort();
+    }, [attempt]);
+    return <dialog ref={barrierRef} tabIndex={-1} className="moo-auth-layer" aria-label="平台登录与配置" onCancel={event => event.preventDefault()}>
+      {!config ? <div tabIndex={-1} className="mp-login mp-login--loading" role="dialog" aria-modal="true" aria-label="平台登录">
+      <div className="moo-config-loading"><strong>MetaOntoOS</strong><p role="status">{error ? '无法加载平台配置，请重试。' : '正在准备工作台…'}</p>{error && <button type="button" onClick={() => retry(attempt + 1)}>重新加载</button>}</div>
+      </div> : <AuthGate config={config}>{(user, exit) => <IdentityBridge user={user} exit={exit} />}</AuthGate>}
+    </dialog>;
+  }
+  function PlatformHome() {
+    const user = useIdentity();
+    if (!user) return <div aria-busy="true" />;
+    return <HomePage identityLabel={user?.label || '正在准备…'} isPreview={user?.isPreview ?? false}
+      onOpenCenter={id => ctx.layout.selectPanel(`metaontoos-center-${id}` as MainPanelId)}
+      onOpenConversation={() => ctx.layout.selectPanel(null)} onSignOut={() => { void signOut(); }} />;
+  }
+  function Account({ wide }: { wide: boolean }) {
+    const user = useIdentity();
+    if (!user) return null;
+    return <button type="button" onClick={() => ctx.layout.selectPanel(HOME)} title={user.label} aria-label="返回平台首页与账户"
+      style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, background: 'transparent', border: 0, color: 'inherit', cursor: 'pointer', padding: 7, font: 'inherit', overflow: 'hidden' }}>
+      <PlatformIcon name="user" size={18} />{wide && <span style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{user.isPreview ? '本地预览' : user.label}</span>}
+    </button>;
+  }
+  ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: HOME }, PlatformHome)));
+  ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({ name: 'shell.overlay', id: 'metaontoos-auth', order: 1000 }, LoginLayer)));
+  ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: HOME, label: '平台首页', order: -60 }, () => <span data-testid={HOME} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 18, height: 18 }}><PlatformIcon name="home" size={18} /></span>)));
+  ctx.effect(() => ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({ name: 'sidebar.brand.name', priority: -10 }, () => <span>MetaOntoOS</span>)));
+  ctx.effect(() => ctx.slots.inject('sidebar.brand.mark', () => ctx.slots.register({ name: 'sidebar.brand.mark', priority: -10 }, ({ size }) => <span style={{ fontSize: size, fontWeight: 700 }}>M</span>)));
+  ctx.effect(() => ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({ name: 'sidebar.footer.action', id: 'metaontoos-account', order: -20 }, Account)));
+  ctx.effect(() => ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({ name: 'sidebar.footer.action', id: 'metaontoos-website', order: -19 }, ({ wide }) => <a href="/website/" aria-label="返回官网" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 7, font: 'inherit', color: 'inherit', textDecoration: 'none' }}><PlatformIcon name="external" size={18} />{wide && <span>返回官网</span>}</a>)));
+}

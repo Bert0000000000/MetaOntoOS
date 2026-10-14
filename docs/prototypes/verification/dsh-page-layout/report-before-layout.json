@@ -1,0 +1,114 @@
+{
+  "label": "官方 dsh 页面主区与可收起对话浏览器验收",
+  "checks": [
+    {
+      "name": "five center entries open each matching module as the main page",
+      "status": "failed",
+      "durationMs": 7097,
+      "error": "locator.waitFor: Timeout 7000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('metaontoos-module-main') to be visible\u001b[22m\n"
+    },
+    {
+      "name": "expanded conversation occupies the far-right column beside a larger module",
+      "status": "failed",
+      "durationMs": 7051,
+      "error": "locator.waitFor: Timeout 7000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('metaontoos-module-main') to be visible\u001b[22m\n"
+    },
+    {
+      "name": "compact mode leaves one official quick composer below the module and preserves its draft",
+      "status": "failed",
+      "durationMs": 7043,
+      "error": "locator.waitFor: Timeout 7000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('metaontoos-module-main') to be visible\u001b[22m\n"
+    },
+    {
+      "name": "center and official global-panel navigation retain the session and shared draft",
+      "status": "failed",
+      "durationMs": 1,
+      "error": "previous check must capture a real session"
+    },
+    {
+      "name": "selecting the original native conversation restores its main window with the same draft",
+      "status": "failed",
+      "durationMs": 3,
+      "error": "The expression evaluated to a falsy value:\n\n  assert.ok(sessionId)\n"
+    },
+    {
+      "name": "narrow layouts keep modules and compact input within the viewport",
+      "status": "failed",
+      "durationMs": 7013,
+      "error": "locator.click: Timeout 7000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('metaontoos-center-ONTO')\u001b[22m\n\u001b[2m    - locator resolved to <span data-testid=\"metaontoos-center-ONTO\">◇</span>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <iframe title=\"本体中心 · MetaOntoOS\" referrerpolicy=\"same-origin\" src=\"/metaontoos/index.html?embed=dsh&center=ONTO&page=objects\" name=\"metaontoos:session-44607143-c454-4514-a330-a87775e792df:tab2\"></iframe> from <div data-rightbar-col=\"true\" class=\"pI_x6G_rightbarCol\">…</div> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is visible, enabled and stable\u001b[22m\n\u001b[2m    - scrolling into view if needed\u001b[22m\n\u001b[2m    - done scrolling\u001b[22m\n\u001b[2m    - <iframe title=\"本体中心 · MetaOntoOS\" referrerpolicy=\"same-origin\" src=\"/metaontoos/index.html?embed=dsh&center=ONTO&page=objects\" name=\"metaontoos:session-44607143-c454-4514-a330-a87775e792df:tab2\"></iframe> from <div data-rightbar-col=\"true\" class=\"pI_x6G_rightbarCol\">…</div> subtree intercepts pointer events\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 100ms\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is not stable\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 100ms\u001b[22m\n\u001b[2m    13 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - <iframe title=\"本体中心 · MetaOntoOS\" referrerpolicy=\"same-origin\" src=\"/metaontoos/index.html?embed=dsh&center=ONTO&page=objects\" name=\"metaontoos:session-44607143-c454-4514-a330-a87775e792df:tab2\"></iframe> from <div data-rightbar-col=\"true\" class=\"pI_x6G_rightbarCol\">…</div> subtree intercepts pointer events\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n"
+    },
+    {
+      "name": "actual official page has no unexpected runtime/resource errors or credential leaks",
+      "status": "passed",
+      "durationMs": 1
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "resourceErrors": [],
+  "externalRequests": [],
+  "credentialLeaks": [],
+  "promptRequests": [],
+  "limitations": [
+    "独立浏览器上下文，只访问本地官方宿主，不操作用户当前浏览器。",
+    "不发送模型消息，不执行原型中的业务写入。",
+    "草稿仅写入测试浏览器，结束前恢复原内容；不导出访问凭据或浏览器状态。"
+  ],
+  "generatedAt": "2026-10-14T07:22:49.037Z",
+  "runtime": {
+    "origin": "http://127.0.0.1:3099",
+    "version": "0.2.1-alpha.2",
+    "prototypeDigest": "dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a",
+    "prototypeRoot": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\integrations\\dsh-workbench\\.local\\prototypes\\dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a"
+  },
+  "sourceStart": {
+    "package.json": "fa42665c6e8d37623776efb2c3b8cbb5b835ffd0578460b11091bbd6cfa8b34b",
+    "package-lock.json": "b5d1c0142e588c64498f326208730e4113d0ce6496426e200b8df1c52466a0ed",
+    "lib/client.js": "075b9e308eba723d803973a4b2741d1f7926c276c8c311341ffcb172bb88ea8c",
+    "src/client.mjs": "bd148a6c56662a9df9827453ff62c71d84649574a49dd9832a2a2d4a1f54a148",
+    "src/host.mjs": "7e11c23ffa426592d1c19eff9ad2e50bb78a7764dc20f3584dc674ceb236a01b",
+    "src/navigation.mjs": "e0460e5b4dfa466c27779c69df18b44a2f3d668a2b6fc533e2d73ea6267987ab",
+    "src/open-center.mjs": "1c06d794aff4d2e19603cc6fbb74f0d22764a9732427bcd2aae314fcaebf08f4",
+    "src/snapshot.mjs": "7366921c45b4be12346fe3b63a2c72505f8e9b022d9b57b28f4bf889faada6d3",
+    "src/static.mjs": "0bf0857d63945fc31a6acbfdf6893881df45baeb44e53693ac5d54fa7d236b5e",
+    "scripts/build.mjs": "251547dab94624106c7aff3f7112d75a59acef27fb40eddac8665690cba38637",
+    "scripts/setup.mjs": "930d71e7deccf7ca40b32493651b9645d7417dee45baef32575d8f0a61d7ba05",
+    "scripts/smoke.mjs": "4b24f8e66b60d98171b5b725659887df01f6536265945067aed850632aae8477",
+    "scripts/start.mjs": "59fdade954c730f92f00a33c9cc978180c8f071907ef38fada9136aa8db132a5",
+    "prototype/index.html": "1a4ba9a14fb1451b4bd02af8e133ace697f44c04ca8ead3b0e6bc13364884afd",
+    "prototype/application-center.html": "23c9abecafffb6718ead79dbeff98c63bfba2da17665a25dd2669a7b37408fd1",
+    "prototype/data-center.html": "50f382fdd2fadb6f75e3b6d9eed6e8fdd2fd7d37f855cf1613f72db597ed8ac6",
+    "prototype/assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "prototype/assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "prototype/assets/ontology-workbench.js": "5c19760797ff2b43a041254ab9f4a666958fae1905fe85e83605358a5f48fe19",
+    "prototype/assets/application-center.js": "f32d19ff02e74ea42069bb0f8b17e84d2a875248e29fc69997e3459f4353d37d",
+    "prototype/assets/data-workbench.js": "19f865b4aa34de20139544766356e504c1f22003d2b440202c2f5419c724395a",
+    "acceptanceScript": "312ac9e371dc63546fc650d28cb0cf6460b1d02f23cfe99aca7ef2e6a5b24d65"
+  },
+  "sourceEnd": {
+    "package.json": "fa42665c6e8d37623776efb2c3b8cbb5b835ffd0578460b11091bbd6cfa8b34b",
+    "package-lock.json": "b5d1c0142e588c64498f326208730e4113d0ce6496426e200b8df1c52466a0ed",
+    "lib/client.js": "075b9e308eba723d803973a4b2741d1f7926c276c8c311341ffcb172bb88ea8c",
+    "src/client.mjs": "bd148a6c56662a9df9827453ff62c71d84649574a49dd9832a2a2d4a1f54a148",
+    "src/host.mjs": "7e11c23ffa426592d1c19eff9ad2e50bb78a7764dc20f3584dc674ceb236a01b",
+    "src/navigation.mjs": "e0460e5b4dfa466c27779c69df18b44a2f3d668a2b6fc533e2d73ea6267987ab",
+    "src/open-center.mjs": "1c06d794aff4d2e19603cc6fbb74f0d22764a9732427bcd2aae314fcaebf08f4",
+    "src/snapshot.mjs": "7366921c45b4be12346fe3b63a2c72505f8e9b022d9b57b28f4bf889faada6d3",
+    "src/static.mjs": "0bf0857d63945fc31a6acbfdf6893881df45baeb44e53693ac5d54fa7d236b5e",
+    "scripts/build.mjs": "251547dab94624106c7aff3f7112d75a59acef27fb40eddac8665690cba38637",
+    "scripts/setup.mjs": "930d71e7deccf7ca40b32493651b9645d7417dee45baef32575d8f0a61d7ba05",
+    "scripts/smoke.mjs": "4b24f8e66b60d98171b5b725659887df01f6536265945067aed850632aae8477",
+    "scripts/start.mjs": "59fdade954c730f92f00a33c9cc978180c8f071907ef38fada9136aa8db132a5",
+    "prototype/index.html": "1a4ba9a14fb1451b4bd02af8e133ace697f44c04ca8ead3b0e6bc13364884afd",
+    "prototype/application-center.html": "23c9abecafffb6718ead79dbeff98c63bfba2da17665a25dd2669a7b37408fd1",
+    "prototype/data-center.html": "50f382fdd2fadb6f75e3b6d9eed6e8fdd2fd7d37f855cf1613f72db597ed8ac6",
+    "prototype/assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "prototype/assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "prototype/assets/ontology-workbench.js": "5c19760797ff2b43a041254ab9f4a666958fae1905fe85e83605358a5f48fe19",
+    "prototype/assets/application-center.js": "f32d19ff02e74ea42069bb0f8b17e84d2a875248e29fc69997e3459f4353d37d",
+    "prototype/assets/data-workbench.js": "19f865b4aa34de20139544766356e504c1f22003d2b440202c2f5419c724395a",
+    "acceptanceScript": "312ac9e371dc63546fc650d28cb0cf6460b1d02f23cfe99aca7ef2e6a5b24d65"
+  },
+  "sourceChanged": false,
+  "ok": false
+}

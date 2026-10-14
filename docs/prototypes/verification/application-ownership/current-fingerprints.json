@@ -1,0 +1,56 @@
+{
+  "checkedAt": "2026-10-14T07:39:48.811Z",
+  "reports": [
+    {
+      "dir": "docs/prototypes/verification/application-ownership",
+      "generatedAt": "2026-10-14T07:29:12.690Z",
+      "passed": 13,
+      "failed": 0,
+      "sourceChanged": false,
+      "errors": {
+        "console": 0,
+        "page": 0,
+        "resource": 0,
+        "request": 0,
+        "external": 0
+      },
+      "assetCount": 17,
+      "allMatch": true,
+      "mismatches": []
+    },
+    {
+      "dir": "docs/prototypes/verification/application-ownership/regression",
+      "generatedAt": "2026-10-14T07:36:09.225Z",
+      "passed": 37,
+      "failed": 0,
+      "sourceChanged": false,
+      "errors": {
+        "console": 0,
+        "page": 0,
+        "resource": 0,
+        "request": 0,
+        "external": 0
+      },
+      "assetCount": 17,
+      "allMatch": true,
+      "mismatches": []
+    },
+    {
+      "dir": "docs/prototypes/verification/application-ownership/edge",
+      "generatedAt": "2026-10-14T07:33:50.422Z",
+      "passed": 4,
+      "failed": 0,
+      "sourceChanged": false,
+      "errors": {
+        "console": 0,
+        "page": 0,
+        "resource": 0,
+        "request": 0,
+        "external": 0
+      },
+      "assetCount": 17,
+      "allMatch": true,
+      "mismatches": []
+    }
+  ]
+}

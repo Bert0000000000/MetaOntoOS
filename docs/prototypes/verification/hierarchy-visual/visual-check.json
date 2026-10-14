@@ -1,0 +1,82 @@
+{
+  "label": "对象目录层级视觉补充检查",
+  "generatedAt": "2026-10-14T06:26:49.273Z",
+  "checks": [
+    {
+      "name": "1776px 业务事项父子组织标识与连接线",
+      "widths": {
+        "viewport": 1776,
+        "document": 1776
+      },
+      "status": "passed"
+    },
+    {
+      "name": "页面创建三级对象及同级分支，层级与选中路径一致",
+      "widths": {
+        "viewport": 1776,
+        "document": 1776
+      },
+      "status": "passed"
+    },
+    {
+      "name": "1024px 三级目录与页面无横向溢出",
+      "widths": {
+        "viewport": 1024,
+        "document": 1024
+      },
+      "status": "passed"
+    },
+    {
+      "name": "768px 三级目录与页面无横向溢出",
+      "widths": {
+        "viewport": 768,
+        "document": 768
+      },
+      "status": "passed"
+    },
+    {
+      "name": "390px 三级目录与页面无横向溢出",
+      "widths": {
+        "viewport": 390,
+        "document": 390
+      },
+      "status": "passed"
+    }
+  ],
+  "errors": [],
+  "externalRequests": [],
+  "screenshots": [
+    "desktop.png",
+    "hierarchy.png",
+    "multilevel.png",
+    "multilevel-mobile.png"
+  ],
+  "note": "浏览器使用隔离的示例存储。三级及同级分支通过页面创建；未改变用户浏览器示例或实际企业记录。",
+  "supersedes": "visual-check-initial.json",
+  "sourceBefore": {
+    "index.html": "d421af9642345df4af860d248ef1c8925499ba7c7978aff80e5428ee72605f69",
+    "assets/module-catalog.js": "b03548f50a2de36d9fc8710cf73868c7cfb73ee3c21d67918779d7161df5ae12",
+    "assets/semantic-state.js": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+    "assets/ontology-state.js": "8a4b3c6d7630033eb1b08f8e381b9b5511d1345054da6f77941260f3495abe18",
+    "assets/ontology-forms.js": "a4151506e61c9ee0ac826efb407d407e5354838aa60cee4933ae19b5ccab2e07",
+    "assets/ontology-inspection.js": "98c1cd35320b425aa687d375dc969b0dde9b2024f325912c01b682c8ac2f9d22",
+    "assets/ontology-workbench.js": "379b771f8b62d7d0e6f7491ba66c877ac2689e65f49acee737e6021bad564d73",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "assets/ontology-workbench.css": "a08c0adb354bf2d6ab050209e8899f2f3b78aa83a37dfbdc328ada57302ef815",
+    "tests/ontology-context-browser.cjs": "bb195f0a47e5444a652a23132526cab2afca8a3fdbe0754807d8294c6ad38ca9"
+  },
+  "sourceAfter": {
+    "index.html": "d421af9642345df4af860d248ef1c8925499ba7c7978aff80e5428ee72605f69",
+    "assets/module-catalog.js": "b03548f50a2de36d9fc8710cf73868c7cfb73ee3c21d67918779d7161df5ae12",
+    "assets/semantic-state.js": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+    "assets/ontology-state.js": "8a4b3c6d7630033eb1b08f8e381b9b5511d1345054da6f77941260f3495abe18",
+    "assets/ontology-forms.js": "a4151506e61c9ee0ac826efb407d407e5354838aa60cee4933ae19b5ccab2e07",
+    "assets/ontology-inspection.js": "98c1cd35320b425aa687d375dc969b0dde9b2024f325912c01b682c8ac2f9d22",
+    "assets/ontology-workbench.js": "379b771f8b62d7d0e6f7491ba66c877ac2689e65f49acee737e6021bad564d73",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "assets/ontology-workbench.css": "a08c0adb354bf2d6ab050209e8899f2f3b78aa83a37dfbdc328ada57302ef815",
+    "tests/ontology-context-browser.cjs": "bb195f0a47e5444a652a23132526cab2afca8a3fdbe0754807d8294c6ad38ca9"
+  },
+  "sourceChanged": false,
+  "ok": true
+}

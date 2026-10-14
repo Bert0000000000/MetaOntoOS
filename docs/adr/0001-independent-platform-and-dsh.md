@@ -8,6 +8,8 @@
 
 独立建设 MetaOntoOS 平台，DeepSeek Harness（dsh）作为智能体工具层。
 
+2026-10-14 用户进一步确认以 dsh 为登录后主界面，在其右侧展示四中心与共享配置的模块页面，使用独立扩展跟进官方更新。见 [ADR 0013](0013-dsh-primary-workbench.md)。业务平台独立与 dsh 承载主界面可以同时成立。
+
 ## AgentTeam 用语说明
 
 用户于 2026-10-14 澄清：AgentTeam 指多 Agent 团队协作能力，具体框架后续评估。该澄清用于理解 AI 能力范围，中心结构与实现仍在讨论。

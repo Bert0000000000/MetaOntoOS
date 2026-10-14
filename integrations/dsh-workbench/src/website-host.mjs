@@ -1,0 +1,66 @@
+import { readdir, realpath, readFile, lstat } from 'node:fs/promises';
+import { resolve, relative, isAbsolute, sep, extname } from 'node:path';
+import { createHash } from 'node:crypto';
+
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
+const inside = (base, file) => { const part = relative(base, file); return part !== '..' && !part.startsWith(`..${sep}`) && !isAbsolute(part); };
+const digest = body => createHash('sha256').update(body).digest('hex');
+
+export async function createWebsiteHandler({ root, authorize }) {
+  const base = await realpath(root);
+  const files = new Map();
+  async function collect(directory) {
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      const file = resolve(directory, entry.name);
+      if ((await lstat(file)).isSymbolicLink()) throw new Error('Website build must not contain links.');
+      if (entry.isDirectory()) await collect(file);
+      else if (entry.isFile() && mime[extname(file)]) files.set(relative(base, file).split(sep).join('/'), digest(await readFile(file)));
+    }
+  }
+  await collect(base);
+  if (!files.has('index.html')) throw new Error('Build frontend/apps/website before starting the platform.');
+  return async (req, res) => {
+    const finish = (status, body = '') => { res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(req.method === 'HEAD' ? undefined : body); };
+    // Public marketing content does not need operator credentials; hostile Host/Origin still fails.
+    const rejection = authorize(req);
+    if (rejection !== undefined && rejection !== 401) return finish(rejection);
+    if (!['GET', 'HEAD'].includes(req.method)) return finish(405);
+    let path;
+    try { path = decodeURIComponent((req.url || '').split('?')[0]); } catch { return finish(400); }
+    if (path.includes('\\') || path.includes('\0') || path.split('/').some(part => part === '..' || part === '.')) return finish(400);
+    if (path !== '/website' && !path.startsWith('/website/')) return finish(404);
+    const part = ['/website', '/website/', '/website/login', '/website/login/'].includes(path) ? 'index.html' : path.slice('/website/'.length);
+    if (!files.has(part)) return finish(404);
+    try {
+      const file = await realpath(resolve(base, part)); if (!inside(base, file)) return finish(403);
+      const body = await readFile(file);
+      if (digest(body) !== files.get(part)) return finish(409, 'Website build changed; restart its owned platform instance.');
+      res.writeHead(200, { 'Content-Type': mime[extname(file)], 'Content-Length': body.length, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Content-Security-Policy': "frame-ancestors 'self'" });
+      res.end(req.method === 'HEAD' ? undefined : body);
+    } catch { return finish(404); }
+  };
+}
+
+/** Local development handoff only. This is never an enterprise login or an API grant. */
+export function createPreviewEntryHandler({ origin, config, platformInstance, authorize, authenticatedUrl }) {
+  return async (req, res) => {
+    const finish = (status, text) => { res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(text); };
+    if (req.method !== 'POST') return finish(405, 'Use the website login button.');
+    const rejection = authorize(req);
+    if ((rejection !== undefined && rejection !== 401) || req.headers.origin !== origin || !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket?.localAddress)) return finish(403, 'Same-origin local access is required.');
+    if (!platformInstance || !config.allowPreview || config.supabaseUrl) return finish(409, 'Local front-end experience is disabled. Use the configured identity entry.');
+    // One explicit, empty POST bridges the user's local operator browser via the official exchange.
+    // No email/password or business authorization is accepted from the request.
+    res.writeHead(303, { Location: authenticatedUrl(`${origin}/#metaontoos-frontend-preview`), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+    res.end();
+  };
+}
+
+export async function registerWebsiteHost(ctx, { packageRoot, config }) {
+  const authorize = req => ctx.connection.requestRejection(req);
+  const handler = await createWebsiteHandler({ root: resolve(packageRoot, '../../frontend/apps/website/dist'), authorize });
+  ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/website', handler }));
+  const origin = `http://127.0.0.1:${ctx.webServer.port}`;
+  const entry = createPreviewEntryHandler({ origin, config, platformInstance: true, authorize, authenticatedUrl: url => ctx.connection.authenticatedUrl(url) });
+  ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/metaontoos-platform/preview-entry', handler: entry }));
+}

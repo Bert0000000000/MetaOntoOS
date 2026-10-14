@@ -1,0 +1,59 @@
+/* React website palette, projected through the native dsh theme service. */
+body {
+  --moo-color-canvas: var(--dsw-alias-bg-module-platform, #f6f7f9);
+  --moo-color-shell: var(--dsw-alias-bg-base, #fff);
+  --moo-color-surface: var(--dsw-alias-bg-layer-1, #fff);
+  --moo-color-surface-soft: var(--dsw-alias-interactive-bg-hover-solid, #f6f7f9);
+  --moo-color-hover: var(--dsw-alias-interactive-bg-hover-solid, #f6f7f9);
+  --moo-color-text: var(--dsw-alias-label-primary, #23272f);
+  --moo-color-text-secondary: var(--dsw-alias-label-secondary, #404756);
+  --moo-color-muted: var(--dsw-alias-label-tertiary, #5e687e);
+  --moo-color-dim: var(--dsw-alias-label-caption, #78839b);
+  --moo-color-border: var(--dsw-alias-border-l2, #ebecf0);
+  --moo-color-border-strong: var(--dsw-alias-border-l4, #bcc1cd);
+  --moo-color-accent: var(--dsw-alias-state-business-primary, #087ea4);
+  --moo-color-accent-hover: var(--dsw-alias-button-primary-hover, #045975);
+  --moo-color-accent-soft: var(--dsw-alias-state-business-tertiary, #e6f7ff);
+  --moo-color-accent-line: color-mix(in srgb, var(--moo-color-accent) 28%, var(--moo-color-surface));
+  --moo-color-on-accent: var(--dsw-alias-label-primary-foreground, #fff);
+  --moo-color-success: var(--dsw-alias-state-success-primary, #2b6e62);
+  --moo-color-success-soft: color-mix(in srgb, var(--moo-color-success) 10%, var(--moo-color-surface));
+  --moo-color-warning: var(--dsw-alias-state-warn-primary, #b65700);
+  --moo-color-warning-soft: color-mix(in srgb, var(--moo-color-warning) 10%, var(--moo-color-surface));
+  --moo-color-danger: var(--dsw-alias-state-error-primary, #a6423a);
+  --moo-color-danger-soft: color-mix(in srgb, var(--moo-color-danger) 10%, var(--moo-color-surface));
+  --moo-color-mask: var(--dsw-alias-bg-mask-1, #0000003d);
+  --moo-color-story: #23272f;
+  --moo-color-story-text: #f6f7f9;
+  --moo-color-story-muted: #99a1b3;
+  --moo-color-story-dim: #78839b;
+}
+
+body .moo-home__header { background: var(--moo-color-surface); }
+body .moo-home__center-open, body .moo-home__text-link { color: var(--moo-color-accent); }
+body .moo-home__theme:hover, body .moo-home__center:hover { border-color: var(--moo-color-accent-line); }
+body .moo-home__center-symbol { color: var(--moo-color-accent); background: var(--moo-color-accent-soft); }
+body .moo-home__account-panel { box-shadow: 0 10px 30px color-mix(in srgb, var(--moo-color-mask) 30%, transparent); }
+body .mp-login { background: var(--moo-color-surface); color: var(--moo-color-text); color-scheme: inherit; }
+body .moo-auth-layer::backdrop { background: var(--moo-color-surface); }
+body .mp-login-story { background: var(--moo-color-story); color: var(--moo-color-story-text); }
+body .mp-login-eyebrow, body .mp-login-story-note, body .mp-login-principles { color: var(--moo-color-story-muted); }
+body .mp-login-network, body .mp-login-story-footer { color: var(--moo-color-story-dim); }
+body .mp-login-principles span+span::before { background: var(--moo-color-story-dim); }
+body :is(.mp-login h2,.mp-login-label,.mp-login-mobile-brand,.moo-config-loading strong) { color: var(--moo-color-text); }
+body :is(.mp-login-description,.mp-login-section-label,.mp-login-preview p,.mp-login-session-note,.mp-login-footer,.mp-login-divider,.moo-config-loading) { color: var(--moo-color-muted); }
+body .mp-login-config { border-color: var(--moo-color-border); background: var(--moo-color-surface-soft); color: var(--moo-color-muted); }
+body .mp-login-config strong { color: var(--moo-color-text-secondary); }
+body .mp-login input { border-color: var(--moo-color-border-strong); background: var(--moo-color-surface); color: var(--moo-color-text); }
+body .mp-login input::placeholder { color: var(--moo-color-dim); }
+body .mp-login input:focus { border-color: var(--moo-color-accent); box-shadow: 0 0 0 3px var(--moo-color-accent-soft); }
+body .mp-login input:disabled { background: var(--moo-color-surface-soft); color: var(--moo-color-dim); }
+body .mp-login button:focus-visible { outline-color: var(--moo-color-accent); }
+body .mp-login-password button { color: var(--moo-color-muted); }
+body .mp-login-error { color: var(--moo-color-danger); background: var(--moo-color-danger-soft); }
+body .mp-login-submit { background: var(--moo-color-accent); border-color: var(--moo-color-accent); color: var(--moo-color-on-accent); }
+body .mp-login-submit:hover:not(:disabled) { background: var(--moo-color-accent-hover); }
+body .mp-login-submit:disabled { background: var(--moo-color-surface-soft); border-color: var(--moo-color-border); color: var(--moo-color-dim); }
+body .mp-login-preview-button { background: var(--moo-color-surface); border-color: var(--moo-color-border-strong); color: var(--moo-color-accent); }
+body .mp-login-preview-button:hover:not(:disabled) { background: var(--moo-color-accent-soft); border-color: var(--moo-color-accent-line); }
+body .mp-login-divider::before, body .mp-login-divider::after { background: var(--moo-color-border); }

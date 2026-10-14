@@ -1,0 +1,68 @@
+{
+  "label": "MetaOntoOS 一体本体工作台浏览器验收",
+  "generatedAt": "2026-10-14T06:46:16.111Z",
+  "checks": [
+    {
+      "name": "untouched definition editors close without a false unsaved warning",
+      "status": "passed",
+      "durationMs": 1485
+    },
+    {
+      "name": "data preview retains raw sources and published query meaning despite draft edits",
+      "status": "passed",
+      "durationMs": 1578
+    },
+    {
+      "name": "unavailable authority keeps raw values and three consumer contracts stay identical",
+      "status": "passed",
+      "durationMs": 952
+    },
+    {
+      "name": "record lookup distinguishes query absence from independent instance samples and identity grouping",
+      "status": "passed",
+      "durationMs": 1263
+    },
+    {
+      "name": "desktop object workbench graph screenshots and keyboard modal focus",
+      "status": "passed",
+      "durationMs": 990
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "externalRequests": [],
+  "resourceErrors": [],
+  "limitations": [
+    "全部定义、数据、查询、授权与发布为本地模拟；没有验证真实企业记录读写或外部能力执行。",
+    "组合交互路径通过不等于 45 个架构功能已获用户确认。",
+    "测试不触发外部系统请求、应用业务写或真实模型部署。"
+  ],
+  "sourceBefore": {
+    "index.html": "d421af9642345df4af860d248ef1c8925499ba7c7978aff80e5428ee72605f69",
+    "assets/module-catalog.js": "b03548f50a2de36d9fc8710cf73868c7cfb73ee3c21d67918779d7161df5ae12",
+    "assets/semantic-state.js": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+    "assets/ontology-state.js": "8a4b3c6d7630033eb1b08f8e381b9b5511d1345054da6f77941260f3495abe18",
+    "assets/ontology-forms.js": "a4151506e61c9ee0ac826efb407d407e5354838aa60cee4933ae19b5ccab2e07",
+    "assets/ontology-inspection.js": "03a71d45eda60a5ebc19ac03c8ab565c5dc97fdc6bf61c37f14210f9ad0898c1",
+    "assets/ontology-workbench.js": "18ed80946bc096c1724e5da783a04d8e696e5bfcae718ac1f8139d2357a3a1c0",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "assets/ontology-workbench.css": "c54ec5bf24f6db09e87727042712cb3988daf50079d96d5b132bbd16030c2a9a",
+    "tests/ontology-workbench-browser.cjs": "4de967bf5de4397e432386edca20f3634ac6d76bf8e6198123abcf102d0743ab"
+  },
+  "sourceAfter": {
+    "index.html": "d421af9642345df4af860d248ef1c8925499ba7c7978aff80e5428ee72605f69",
+    "assets/module-catalog.js": "b03548f50a2de36d9fc8710cf73868c7cfb73ee3c21d67918779d7161df5ae12",
+    "assets/semantic-state.js": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+    "assets/ontology-state.js": "8a4b3c6d7630033eb1b08f8e381b9b5511d1345054da6f77941260f3495abe18",
+    "assets/ontology-forms.js": "a4151506e61c9ee0ac826efb407d407e5354838aa60cee4933ae19b5ccab2e07",
+    "assets/ontology-inspection.js": "03a71d45eda60a5ebc19ac03c8ab565c5dc97fdc6bf61c37f14210f9ad0898c1",
+    "assets/ontology-workbench.js": "18ed80946bc096c1724e5da783a04d8e696e5bfcae718ac1f8139d2357a3a1c0",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "assets/ontology-workbench.css": "c54ec5bf24f6db09e87727042712cb3988daf50079d96d5b132bbd16030c2a9a",
+    "tests/ontology-workbench-browser.cjs": "4de967bf5de4397e432386edca20f3634ac6d76bf8e6198123abcf102d0743ab"
+  },
+  "sourceChanged": false,
+  "passed": 5,
+  "failed": 0,
+  "ok": true
+}

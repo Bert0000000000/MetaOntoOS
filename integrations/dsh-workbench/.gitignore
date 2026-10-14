@@ -1,0 +1,6 @@
+# Independent home, credentials, runtime receipt, logs, dependencies and browser state.
+.local/
+node_modules/
+lib/client.js
+*.log
+verification/platform-frontend/failure-*.png

@@ -1,0 +1,195 @@
+{
+  "label": "MetaOntoOS 数据资产工作台浏览器验收",
+  "generatedAt": "2026-10-14T06:28:33.009Z",
+  "filter": null,
+  "checks": [
+    {
+      "id": "D00",
+      "name": "data page and asset-centered navigation exist",
+      "functions": [],
+      "status": "passed",
+      "durationMs": 617
+    },
+    {
+      "id": "D01",
+      "name": "source and asset CRUD connection checks discovery dependencies and source stop",
+      "functions": [
+        "DATA-01.01",
+        "DATA-01.02",
+        "DATA-01.03",
+        "DATA-01.04"
+      ],
+      "status": "failed",
+      "durationMs": 881,
+      "error": "The input did not match the regular expression /凭据/. Input:\n\n'已记录模拟检查失败，来源不可用'\n"
+    },
+    {
+      "id": "D02",
+      "name": "technical mappings format unit conversion explicit application failure and structure impact",
+      "functions": [
+        "DATA-02.01",
+        "DATA-02.02",
+        "DATA-02.03",
+        "DATA-02.04"
+      ],
+      "status": "failed",
+      "durationMs": 6210,
+      "error": "locator.click: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.demo-panel').locator('summary')\u001b[22m\n\u001b[2m    - locator resolved to <summary>…</summary>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <dialog open=\"\" id=\"workbench-dialog\" aria-labelledby=\"dialog-title\">…</dialog> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <dialog open=\"\" id=\"workbench-dialog\" aria-labelledby=\"dialog-title\">…</dialog> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    9 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <dialog open=\"\" id=\"workbench-dialog\" aria-labelledby=\"dialog-title\">…</dialog> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 500ms\u001b[22m\n"
+    },
+    {
+      "id": "D03",
+      "name": "sync checkpoints pause failure recovery deduplication and frozen config versions",
+      "functions": [
+        "DATA-03.01",
+        "DATA-03.02",
+        "DATA-03.03",
+        "DATA-03.04"
+      ],
+      "status": "failed",
+      "durationMs": 972,
+      "error": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'running'\n- 'failed'\n"
+    },
+    {
+      "id": "D04",
+      "name": "authorized query pagination full filtered aggregation published metrics and explicit gaps",
+      "functions": [
+        "DATA-04.01",
+        "DATA-04.02",
+        "DATA-04.03",
+        "DATA-04.04"
+      ],
+      "status": "failed",
+      "durationMs": 5710,
+      "error": "locator.selectOption: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#query-form [name=\"metric\"]')\u001b[22m\n\u001b[2m    - locator resolved to <select name=\"metric\">…</select>\u001b[22m\n\u001b[2m  - attempting select option action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible and enabled\u001b[22m\n\u001b[2m      - did not find some options\u001b[22m\n\u001b[2m    - retrying select option action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible and enabled\u001b[22m\n\u001b[2m      - did not find some options\u001b[22m\n\u001b[2m    - retrying select option action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    10 × waiting for element to be visible and enabled\u001b[22m\n\u001b[2m       - did not find some options\u001b[22m\n\u001b[2m     - retrying select option action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n"
+    },
+    {
+      "id": "D05",
+      "name": "application-coordinated platform CRUD links imports exports and version rejection",
+      "functions": [
+        "DATA-05.01",
+        "DATA-05.02",
+        "DATA-05.03",
+        "DATA-05.04",
+        "DATA-05.05"
+      ],
+      "status": "passed",
+      "durationMs": 4028
+    },
+    {
+      "id": "D06",
+      "name": "simulated document upload rejection duplicate version scope source status and AI input",
+      "functions": [
+        "DATA-06.01",
+        "DATA-06.02",
+        "DATA-06.03",
+        "DATA-06.04"
+      ],
+      "status": "failed",
+      "durationMs": 6460,
+      "error": "locator.selectOption: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#workbench-form [name=\"scope\"]')\u001b[22m\n\u001b[2m    - locator resolved to <select name=\"scope\">…</select>\u001b[22m\n\u001b[2m  - attempting select option action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible and enabled\u001b[22m\n\u001b[2m      - did not find some options\u001b[22m\n\u001b[2m    - retrying select option action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible and enabled\u001b[22m\n\u001b[2m      - did not find some options\u001b[22m\n\u001b[2m    - retrying select option action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    10 × waiting for element to be visible and enabled\u001b[22m\n\u001b[2m       - did not find some options\u001b[22m\n\u001b[2m     - retrying select option action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n"
+    },
+    {
+      "id": "D07",
+      "name": "four technical quality classes raw evidence explanations and consumer facts",
+      "functions": [
+        "DATA-07.01",
+        "DATA-07.02",
+        "DATA-07.03",
+        "DATA-07.04"
+      ],
+      "status": "passed",
+      "durationMs": 1363
+    },
+    {
+      "id": "D08",
+      "name": "source capability contracts coordinated inputs partial unknown readback and idempotency",
+      "functions": [
+        "DATA-08.01",
+        "DATA-08.02",
+        "DATA-08.03",
+        "DATA-08.04",
+        "DATA-08.05"
+      ],
+      "status": "failed",
+      "durationMs": 6091,
+      "error": "locator.selectOption: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#workbench-form [name=\"targetId\"]')\u001b[22m\n\u001b[2m    - locator resolved to <select name=\"targetId\">…</select>\u001b[22m\n\u001b[2m  - attempting select option action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible and enabled\u001b[22m\n\u001b[2m      - did not find some options\u001b[22m\n\u001b[2m    - retrying select option action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible and enabled\u001b[22m\n\u001b[2m      - did not find some options\u001b[22m\n\u001b[2m    - retrying select option action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    10 × waiting for element to be visible and enabled\u001b[22m\n\u001b[2m       - did not find some options\u001b[22m\n\u001b[2m     - retrying select option action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n"
+    },
+    {
+      "id": "D09",
+      "name": "job schedules limits alerts evidence and cross-center event trace",
+      "functions": [
+        "DATA-09.01",
+        "DATA-09.02",
+        "DATA-09.03",
+        "DATA-09.04"
+      ],
+      "status": "passed",
+      "durationMs": 1631
+    },
+    {
+      "id": "D10-state",
+      "name": "refresh read-only save failure unsaved keyboard empty error and reset isolation",
+      "functions": [],
+      "status": "passed",
+      "durationMs": 1973
+    },
+    {
+      "id": "D10-desktop",
+      "name": "desktop contexts and asset tabs remain connected without page overflow",
+      "functions": [],
+      "status": "passed",
+      "durationMs": 1175
+    },
+    {
+      "id": "D10-mobile",
+      "name": "390px navigation tabs forms and evidence stay inside the viewport",
+      "functions": [],
+      "status": "passed",
+      "durationMs": 1146
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "externalRequests": [],
+  "resourceErrors": [],
+  "limitations": [
+    "记录、授权、连接、配置生效和实施回执均为静态前端示例。",
+    "本报告只证明实测的原型路径，不证明真实提供者接入、业务操作或用户确认。"
+  ],
+  "sourceBefore": {
+    "data-center.html": "50f382fdd2fadb6f75e3b6d9eed6e8fdd2fd7d37f855cf1613f72db597ed8ac6",
+    "assets/data-state.js": "4cc2d135d9d19e5593ed4cad6890681a0586825c1ba30e08d74f497320979f17",
+    "assets/data-workbench.js": "108aab88ad2ea159918ec5ceb36cb670a3c5b9c5e9c3b95ad70eb636c8838e1d",
+    "assets/data-workbench.css": "05114135fe10a925c8b71e6de97d0c9f8204e0d6f267cc8368f4337d1f34554e",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "tests/data-workbench-browser.cjs": "3b2b23d25e0e39fc3a73f67e47ae90030854bd1341f970b75c5d7d4df0f129c0"
+  },
+  "sourceAfter": {
+    "data-center.html": "50f382fdd2fadb6f75e3b6d9eed6e8fdd2fd7d37f855cf1613f72db597ed8ac6",
+    "assets/data-state.js": "4cc2d135d9d19e5593ed4cad6890681a0586825c1ba30e08d74f497320979f17",
+    "assets/data-workbench.js": "c2acef64c52487e3bb82567c44534e31ea4da5df1bbccac5e83eb011dcc2e240",
+    "assets/data-workbench.css": "05114135fe10a925c8b71e6de97d0c9f8204e0d6f267cc8368f4337d1f34554e",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "tests/data-workbench-browser.cjs": "3b2b23d25e0e39fc3a73f67e47ae90030854bd1341f970b75c5d7d4df0f129c0"
+  },
+  "sourceChanged": true,
+  "passed": 7,
+  "failed": 6,
+  "coveredFunctions": [
+    "DATA-05.01",
+    "DATA-05.02",
+    "DATA-05.03",
+    "DATA-05.04",
+    "DATA-05.05",
+    "DATA-07.01",
+    "DATA-07.02",
+    "DATA-07.03",
+    "DATA-07.04",
+    "DATA-09.01",
+    "DATA-09.02",
+    "DATA-09.03",
+    "DATA-09.04"
+  ],
+  "fullCoverage": false,
+  "ok": false
+}

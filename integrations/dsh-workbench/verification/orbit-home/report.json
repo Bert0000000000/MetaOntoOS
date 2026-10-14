@@ -1,0 +1,66 @@
+{
+  "at": "2026-10-14T16:14:42.021Z",
+  "origin": "http://127.0.0.1:3101",
+  "pid": 4420,
+  "prototypeDigest": "dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a",
+  "clientSha256": "0c3d286a15a7c5060af164355d03408e1b0beaaa7d7966a51a040ea9af17e435",
+  "checks": [
+    {
+      "name": "真实3101首页加载本体中心的全部3个初始对象、2条关系和9个属性",
+      "ok": true
+    },
+    {
+      "name": "跨文档保存的模型更新到首页，未采用固定24对象示例",
+      "ok": true
+    },
+    {
+      "name": "按当前模型搜索、下钻和父级直接返回",
+      "ok": true
+    },
+    {
+      "name": "首页2D/3D开关保留选中的模型路径",
+      "ok": true
+    },
+    {
+      "name": "保存更新保留选择、搜索和视图状态",
+      "ok": true
+    },
+    {
+      "name": "模型脚本慢加载时刷新仍保留对象、搜索和视图",
+      "ok": true
+    },
+    {
+      "name": "详情管理入口进入本体中心，首页与中心读取同一保存",
+      "ok": true
+    },
+    {
+      "name": "官方对话输入与搜索框保持可见且不重叠",
+      "ok": true
+    },
+    {
+      "name": "有效空模型显示0，删除选中对象后返回总览",
+      "ok": true
+    },
+    {
+      "name": "损坏保存显示暂无数据，恢复后正常读取",
+      "ok": true
+    },
+    {
+      "name": "包含标记的名称按文本显示，不执行HTML",
+      "ok": true
+    },
+    {
+      "name": "手机首页搜索、统计与抽屉仍可用，无横向溢出",
+      "ok": true
+    },
+    {
+      "name": "账户入口、既有中心导航及服务快照保持可用",
+      "ok": true
+    }
+  ],
+  "errors": [],
+  "resourceErrors": [],
+  "source": "isolated browser; local prototype models; no business or LLM calls",
+  "passed": 13,
+  "failed": 0
+}

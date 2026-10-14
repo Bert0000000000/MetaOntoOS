@@ -1,0 +1,153 @@
+{
+  "label": "共享配置首版 · 身份、授权、凭据与公共参数",
+  "generatedAt": "2026-10-14T15:00:56.841Z",
+  "checks": [
+    {
+      "id": "B01",
+      "name": "成员、组与管理影响，刷新读回",
+      "status": "passed"
+    },
+    {
+      "id": "B02",
+      "name": "身份接入草稿、生效和模拟会话失效",
+      "status": "passed"
+    },
+    {
+      "id": "B03",
+      "name": "角色草稿、分配、字段记录范围与撤销",
+      "status": "passed"
+    },
+    {
+      "id": "B04",
+      "name": "执行主体、委托人交集与资源访问分开呈现",
+      "status": "passed"
+    },
+    {
+      "id": "B05",
+      "name": "自动条件、人工确认与策略停用",
+      "status": "passed"
+    },
+    {
+      "id": "B06",
+      "name": "凭据范围、轮换、依赖与责任中心核对",
+      "status": "passed"
+    },
+    {
+      "id": "B07",
+      "name": "公共参数草稿、应用、覆盖来源与刷新",
+      "status": "passed"
+    },
+    {
+      "id": "B08",
+      "name": "保存与应用失败保留输入及旧生效值",
+      "status": "passed"
+    },
+    {
+      "id": "B09",
+      "name": "只读情境与空目录、加载失败恢复",
+      "status": "passed"
+    },
+    {
+      "id": "B10",
+      "name": "未保存关闭与键盘取消保留编辑选择",
+      "status": "passed"
+    },
+    {
+      "id": "B11",
+      "name": "多标签页冲突阻止旧表单覆盖并保留输入",
+      "status": "passed"
+    },
+    {
+      "id": "B12",
+      "name": "390px 导航、列表与全宽表单",
+      "status": "passed"
+    },
+    {
+      "id": "B13",
+      "name": "五中心入口与 dsh 嵌入、待后续和无效路由",
+      "status": "passed"
+    },
+    {
+      "id": "B14",
+      "name": "实际存储写入失败与损坏数据恢复",
+      "status": "passed"
+    },
+    {
+      "id": "B15",
+      "name": "执行身份管理、删除依赖与凭据失效",
+      "status": "passed"
+    },
+    {
+      "id": "B16",
+      "name": "宿主实际主题适配样式（模拟注入）",
+      "status": "passed"
+    },
+    {
+      "id": "B17",
+      "name": "dsh 开关草稿、生效、运行时边界与刷新",
+      "status": "passed"
+    },
+    {
+      "id": "B18",
+      "name": "团队与直接委派入口关联影响及功能试算",
+      "status": "passed"
+    },
+    {
+      "id": "B19",
+      "name": "dsh 保存失败、应用失败与只读控制",
+      "status": "passed"
+    },
+    {
+      "id": "B20",
+      "name": "dsh 跨标签页冲突重读保留无关开关",
+      "status": "passed"
+    },
+    {
+      "id": "B21",
+      "name": "旧示例增量兼容、390px 开关与嵌入工作主题",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "resourceErrors": [],
+  "externalRequests": [],
+  "limitations": [
+    "全部身份、授权、凭据与配置均为前端示例。",
+    "公共审计工作台及公共运维不在首版范围。",
+    "不证明真实提供者接入或用户最终确认。"
+  ],
+  "filesBefore": {
+    "shared-center.html": "e94163fd3233eb76ee05e96c0b8ade6ffeaf0812154b661b43319af7be9c34f4",
+    "assets/shared-state.js": "a49d262675fcef42d2242089d5fae8285949ad09b16a309d658ebc7e6e1bcc0b",
+    "assets/shared-dsh.js": "b6573135111ba7560bcc95f217c6d1c819da53b052863252f1ed1402001d2043",
+    "assets/shared-dsh-views.js": "40608bde7d588cc17c6f605d68ca7076d884b511530e4edef80e65322a64d68c",
+    "assets/shared-views.js": "daee812a7b52c320d36e4fa1917b91ba7e92bfdf1bb24284f018b0ae94111cfa",
+    "assets/shared-center.js": "81bed73e4d5bbcd34a6efccf974891a31b44dadd1e83ae5e785dae06bba2f855",
+    "assets/shared-center.css": "885eb5b953cee9cf0cf3727128e3f659f7a0cf7669445d675106422251d91d40",
+    "assets/ontology-workbench.js": "1b7f06d77f2a9526af890e3056cd5f2965d080467bdbf6963d7a01ca20162e55",
+    "assets/application-center.js": "5312f1d3a28c3eafe6807d87887ba01511eabfedcdf142d46bd221c3dc870ec6",
+    "data-center.html": "9acf39354c1daf11bb52e097f04404c4820b713d16562f60c9ea088968ae5ff6",
+    "tests/shared-browser.cjs": "2574ace05e7584d5eac5186d97948fdc90ff2182a331b8397100bcb49b45729e",
+    "tests/shared-dsh.test.cjs": "e7abe569e5eb747bc7a590830bca7cd365eedd37713cfb6935f68bed659700ab",
+    "../../integrations/dsh-workbench/src/framework/theme.ts": "6faaa68b8fc976039cd1b88a861c5b3da87569a675489623028d6730e569dae1",
+    "../../integrations/dsh-workbench/src/framework/theme.css": "1005d3f7b7f4460737c8864632e7fae875769ec7a6a2c3764bdd33ca4479efe8"
+  },
+  "filesAfter": {
+    "shared-center.html": "e94163fd3233eb76ee05e96c0b8ade6ffeaf0812154b661b43319af7be9c34f4",
+    "assets/shared-state.js": "a49d262675fcef42d2242089d5fae8285949ad09b16a309d658ebc7e6e1bcc0b",
+    "assets/shared-dsh.js": "b6573135111ba7560bcc95f217c6d1c819da53b052863252f1ed1402001d2043",
+    "assets/shared-dsh-views.js": "40608bde7d588cc17c6f605d68ca7076d884b511530e4edef80e65322a64d68c",
+    "assets/shared-views.js": "daee812a7b52c320d36e4fa1917b91ba7e92bfdf1bb24284f018b0ae94111cfa",
+    "assets/shared-center.js": "81bed73e4d5bbcd34a6efccf974891a31b44dadd1e83ae5e785dae06bba2f855",
+    "assets/shared-center.css": "885eb5b953cee9cf0cf3727128e3f659f7a0cf7669445d675106422251d91d40",
+    "assets/ontology-workbench.js": "1b7f06d77f2a9526af890e3056cd5f2965d080467bdbf6963d7a01ca20162e55",
+    "assets/application-center.js": "5312f1d3a28c3eafe6807d87887ba01511eabfedcdf142d46bd221c3dc870ec6",
+    "data-center.html": "9acf39354c1daf11bb52e097f04404c4820b713d16562f60c9ea088968ae5ff6",
+    "tests/shared-browser.cjs": "2574ace05e7584d5eac5186d97948fdc90ff2182a331b8397100bcb49b45729e",
+    "tests/shared-dsh.test.cjs": "e7abe569e5eb747bc7a590830bca7cd365eedd37713cfb6935f68bed659700ab",
+    "../../integrations/dsh-workbench/src/framework/theme.ts": "6faaa68b8fc976039cd1b88a861c5b3da87569a675489623028d6730e569dae1",
+    "../../integrations/dsh-workbench/src/framework/theme.css": "1005d3f7b7f4460737c8864632e7fae875769ec7a6a2c3764bdd33ca4479efe8"
+  },
+  "sourceStable": true
+}

@@ -1,0 +1,175 @@
+{
+  "generatedAt": "2026-10-14T10:03:30.832Z",
+  "origin": "http://127.0.0.1:5174",
+  "checks": [
+    {
+      "name": "登录动效从页顶覆盖到页底，实际连续绘制且不遮挡登录按钮",
+      "status": "passed"
+    },
+    {
+      "name": "1280px与用户2017x1870窗口保持完整背景与左右分层",
+      "status": "passed"
+    },
+    {
+      "name": "390px和768px保留背景，卡片与导航可以正常操作",
+      "status": "passed"
+    },
+    {
+      "name": "减少动态效果时保留大背景与登录入口，画面保持静止",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "geometry": [
+    {
+      "viewport": 1440,
+      "scrollWidth": 1440,
+      "page": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 1000,
+        "top": 0,
+        "right": 1440,
+        "bottom": 1000,
+        "left": 0
+      },
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 1000,
+        "top": 0,
+        "right": 1440,
+        "bottom": 1000,
+        "left": 0
+      },
+      "buttonReceivesInput": true
+    },
+    {
+      "viewport": 1280,
+      "scrollWidth": 1280,
+      "page": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 924.9375,
+        "top": 0,
+        "right": 1280,
+        "bottom": 924.9375,
+        "left": 0
+      },
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 924.9375,
+        "top": 0,
+        "right": 1280,
+        "bottom": 924.9375,
+        "left": 0
+      },
+      "buttonReceivesInput": true
+    },
+    {
+      "viewport": 2017,
+      "scrollWidth": 2017,
+      "page": {
+        "x": 0,
+        "y": 0,
+        "width": 2017,
+        "height": 1870,
+        "top": 0,
+        "right": 2017,
+        "bottom": 1870,
+        "left": 0
+      },
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 2017,
+        "height": 1870,
+        "top": 0,
+        "right": 2017,
+        "bottom": 1870,
+        "left": 0
+      },
+      "buttonReceivesInput": true
+    },
+    {
+      "viewport": 390,
+      "scrollWidth": 390,
+      "page": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "canvas": {
+        "x": -78,
+        "y": 0,
+        "width": 546,
+        "height": 844,
+        "top": 0,
+        "right": 468,
+        "bottom": 844,
+        "left": -78
+      },
+      "buttonReceivesInput": true
+    },
+    {
+      "viewport": 768,
+      "scrollWidth": 768,
+      "page": {
+        "x": 0,
+        "y": 0,
+        "width": 768,
+        "height": 908.9375,
+        "top": 0,
+        "right": 768,
+        "bottom": 908.9375,
+        "left": 0
+      },
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 768,
+        "height": 908.9375,
+        "top": 0,
+        "right": 768,
+        "bottom": 908.9375,
+        "left": 0
+      },
+      "buttonReceivesInput": true
+    },
+    {
+      "viewport": 1440,
+      "scrollWidth": 1440,
+      "page": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 1000,
+        "top": 0,
+        "right": 1440,
+        "bottom": 1000,
+        "left": 0
+      },
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 1000,
+        "top": 0,
+        "right": 1440,
+        "bottom": 1000,
+        "left": 0
+      },
+      "buttonReceivesInput": true
+    }
+  ]
+}

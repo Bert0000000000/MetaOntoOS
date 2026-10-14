@@ -1,0 +1,108 @@
+{
+  "label": "官方 dsh 主工作台实际浏览器接入验收",
+  "checks": [
+    {
+      "name": "official cookie admission protects module pages and credentials leave the address",
+      "status": "passed",
+      "durationMs": 1718
+    },
+    {
+      "name": "all five official shell entries open usable right-side module tabs",
+      "status": "passed",
+      "durationMs": 644
+    },
+    {
+      "name": "saved ontology drafts survive center switching and a full official shell reload",
+      "status": "passed",
+      "durationMs": 1528
+    },
+    {
+      "name": "unsaved fields survive tab switching and explicit close preserves the editor",
+      "status": "passed",
+      "durationMs": 733
+    },
+    {
+      "name": "official global panel offers an explicit session handoff and opens the selected center",
+      "status": "passed",
+      "durationMs": 1488
+    },
+    {
+      "name": "normal and fullscreen official right panels keep the same module and fit narrow screens",
+      "status": "passed",
+      "durationMs": 727
+    },
+    {
+      "name": "authenticated raw traversal and a directory junction cannot escape the prototype root",
+      "status": "passed",
+      "durationMs": 7
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "expectedDiagnostics": [
+    "官方关闭守卫拒绝移除未保存表单"
+  ],
+  "resourceErrors": [],
+  "externalRequests": [],
+  "credentialLeaks": [],
+  "limitations": [
+    "使用隔离的本地官方 dsh 访问会话，不是企业账号登录验收。",
+    "模块内容为原型示例，未发送模型消息或执行真实业务操作。",
+    "官方页签关闭守卫通过抛出异常拒绝关闭，官方会记录预期诊断；与未捕获页面异常分别统计。"
+  ],
+  "generatedAt": "2026-10-14T07:01:07.096Z",
+  "runtime": {
+    "origin": "http://127.0.0.1:3099",
+    "version": "0.2.1-alpha.2",
+    "prototypeRoot": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\integrations\\dsh-workbench\\.local\\prototypes\\dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a",
+    "prototypeDigest": "dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a"
+  },
+  "sourceStart": {
+    "package.json": "fa42665c6e8d37623776efb2c3b8cbb5b835ffd0578460b11091bbd6cfa8b34b",
+    "package-lock.json": "b5d1c0142e588c64498f326208730e4113d0ce6496426e200b8df1c52466a0ed",
+    "lib/client.js": "cd99f1f18dd61f401f85b895974e7c5ea6c3dbd437fefa764ae9653284504b55",
+    "src/client.mjs": "2d4cd8e6c8c95897ccbea9220521ba2c1098340e940286bbaeeb3978237c9d21",
+    "src/host.mjs": "7e11c23ffa426592d1c19eff9ad2e50bb78a7764dc20f3584dc674ceb236a01b",
+    "src/navigation.mjs": "e0460e5b4dfa466c27779c69df18b44a2f3d668a2b6fc533e2d73ea6267987ab",
+    "src/open-center.mjs": "609066ceb6aaa3811596800d620593ab750d7527a5ed5fc4b627853f3b0118ea",
+    "src/snapshot.mjs": "7366921c45b4be12346fe3b63a2c72505f8e9b022d9b57b28f4bf889faada6d3",
+    "src/static.mjs": "0bf0857d63945fc31a6acbfdf6893881df45baeb44e53693ac5d54fa7d236b5e",
+    "scripts/build.mjs": "8ee1a52680487a076c6ad9a50da2d0c097c373ac070a4ff32ad3b578c0084f55",
+    "scripts/setup.mjs": "930d71e7deccf7ca40b32493651b9645d7417dee45baef32575d8f0a61d7ba05",
+    "scripts/smoke.mjs": "4b24f8e66b60d98171b5b725659887df01f6536265945067aed850632aae8477",
+    "scripts/start.mjs": "59fdade954c730f92f00a33c9cc978180c8f071907ef38fada9136aa8db132a5",
+    "prototype/index.html": "1a4ba9a14fb1451b4bd02af8e133ace697f44c04ca8ead3b0e6bc13364884afd",
+    "prototype/application-center.html": "23c9abecafffb6718ead79dbeff98c63bfba2da17665a25dd2669a7b37408fd1",
+    "prototype/data-center.html": "50f382fdd2fadb6f75e3b6d9eed6e8fdd2fd7d37f855cf1613f72db597ed8ac6",
+    "prototype/assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "prototype/assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "prototype/assets/ontology-workbench.js": "5c19760797ff2b43a041254ab9f4a666958fae1905fe85e83605358a5f48fe19",
+    "prototype/assets/application-center.js": "f32d19ff02e74ea42069bb0f8b17e84d2a875248e29fc69997e3459f4353d37d",
+    "prototype/assets/data-workbench.js": "19f865b4aa34de20139544766356e504c1f22003d2b440202c2f5419c724395a"
+  },
+  "sourceEnd": {
+    "package.json": "fa42665c6e8d37623776efb2c3b8cbb5b835ffd0578460b11091bbd6cfa8b34b",
+    "package-lock.json": "b5d1c0142e588c64498f326208730e4113d0ce6496426e200b8df1c52466a0ed",
+    "lib/client.js": "cd99f1f18dd61f401f85b895974e7c5ea6c3dbd437fefa764ae9653284504b55",
+    "src/client.mjs": "2d4cd8e6c8c95897ccbea9220521ba2c1098340e940286bbaeeb3978237c9d21",
+    "src/host.mjs": "7e11c23ffa426592d1c19eff9ad2e50bb78a7764dc20f3584dc674ceb236a01b",
+    "src/navigation.mjs": "e0460e5b4dfa466c27779c69df18b44a2f3d668a2b6fc533e2d73ea6267987ab",
+    "src/open-center.mjs": "609066ceb6aaa3811596800d620593ab750d7527a5ed5fc4b627853f3b0118ea",
+    "src/snapshot.mjs": "7366921c45b4be12346fe3b63a2c72505f8e9b022d9b57b28f4bf889faada6d3",
+    "src/static.mjs": "0bf0857d63945fc31a6acbfdf6893881df45baeb44e53693ac5d54fa7d236b5e",
+    "scripts/build.mjs": "8ee1a52680487a076c6ad9a50da2d0c097c373ac070a4ff32ad3b578c0084f55",
+    "scripts/setup.mjs": "930d71e7deccf7ca40b32493651b9645d7417dee45baef32575d8f0a61d7ba05",
+    "scripts/smoke.mjs": "4b24f8e66b60d98171b5b725659887df01f6536265945067aed850632aae8477",
+    "scripts/start.mjs": "59fdade954c730f92f00a33c9cc978180c8f071907ef38fada9136aa8db132a5",
+    "prototype/index.html": "1a4ba9a14fb1451b4bd02af8e133ace697f44c04ca8ead3b0e6bc13364884afd",
+    "prototype/application-center.html": "23c9abecafffb6718ead79dbeff98c63bfba2da17665a25dd2669a7b37408fd1",
+    "prototype/data-center.html": "50f382fdd2fadb6f75e3b6d9eed6e8fdd2fd7d37f855cf1613f72db597ed8ac6",
+    "prototype/assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "prototype/assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "prototype/assets/ontology-workbench.js": "5c19760797ff2b43a041254ab9f4a666958fae1905fe85e83605358a5f48fe19",
+    "prototype/assets/application-center.js": "f32d19ff02e74ea42069bb0f8b17e84d2a875248e29fc69997e3459f4353d37d",
+    "prototype/assets/data-workbench.js": "19f865b4aa34de20139544766356e504c1f22003d2b440202c2f5419c724395a"
+  },
+  "sourceChanged": false,
+  "ok": true
+}

@@ -1,0 +1,23 @@
+{
+  "generatedAt": "2026-10-14T09:23:00.419Z",
+  "origin": "http://127.0.0.1:3101",
+  "checks": [
+    {
+      "name": "减少动态效果下默认静止，但首屏允许显式播放",
+      "status": "passed"
+    },
+    {
+      "name": "显式播放同时恢复 SVG 光流，刷新后保留选择",
+      "status": "passed"
+    },
+    {
+      "name": "可暂停，也可恢复跟随系统；登录页遵循同一选择",
+      "status": "passed"
+    },
+    {
+      "name": "390px首屏播放按钮可见且不会造成溢出",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": []
+}

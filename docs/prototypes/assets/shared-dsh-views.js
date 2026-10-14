@@ -1,0 +1,21 @@
+(() => {
+  'use strict';
+  const D=window.SharedDsh;
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const value=enabled=>`<span class="dsh-value ${enabled?'on':'off'}">${enabled?'开启':'关闭'}</span>`;
+  const note=text=>`<div class="shared-hint">${esc(text)}</div>`;
+  function differences(changes){return changes.length?`<div class="shared-table-wrap"><table class="shared-table dsh-change-table"><thead><tr><th>功能</th><th>原值</th><th>将采用</th><th>作用与影响</th></tr></thead><tbody>${changes.map(c=>`<tr><td>${esc(c.name)}</td><td>${value(c.before)}</td><td>${value(c.after)}</td><td>${esc(c.impact)}</td></tr>`).join('')}</tbody></table></div>`:note('当前没有需要生效的差异。');}
+  function render(s,ui){const c=s.dsh,changes=D.diff(c),features=D.catalog.filter(f=>!ui.search||(f.name+' '+f.description+' '+f.group).toLowerCase().includes(ui.search.toLowerCase()));
+    const groups=[...new Set(features.map(f=>f.group))];
+    return `<section class="shared-panel dsh-feature-overview"><div><h2>平台 dsh 能力</h2><p>统一设置工作台提供哪些功能，资源配置在 AI 中心维护。</p></div><div class="dsh-version"><span>dsh ${D.version} · 已核验包版本</span><strong>模拟配置 v${c.version}</strong><span>运行时：未对接</span></div></section>
+      <div class="shared-hint accent dsh-scope-note">此页为本地配置原型。草稿需核对后模拟生效；功能使用继续检查身份、资源授权与必要的执行确认。</div>
+      <div class="dsh-filter"><label class="shared-search"><input id="shared-search" aria-label="搜索 dsh 功能" type="search" placeholder="搜索功能名称或用途" value="${esc(ui.search)}"></label><span>${features.length} 项功能 · ${changes.length} 项待生效变更</span></div>
+      ${groups.length?groups.map(group=>`<section class="shared-panel dsh-feature-group"><header><h2>${esc(group)}</h2><small>草稿开关 → 核对并生效</small></header><div class="dsh-column-head" aria-hidden="true"><span>功能及作用</span><span>草稿开关</span><span>模拟生效值</span></div>${features.filter(f=>f.group===group).map(f=>`<div class="dsh-feature-row" data-feature="${f.id}"><div><h3>${esc(f.name)}${f.experimental?'<span class="shared-chip">实验性</span>':''}${c.draft[f.id]!==c.effective[f.id]?'<span class="shared-chip">待生效</span>':''}</h3><p>${esc(f.description)}</p><details><summary>作用范围与依赖</summary><p>${esc(f.impact)}</p>${f.prerequisite?`<p>配置依赖：${esc(f.prerequisite)}</p><a href="index.html#AI">查看 AI 中心配置范围</a>`:''}</details></div><button type="button" role="switch" class="dsh-switch" aria-label="${esc(f.name)}草稿开关" aria-checked="${c.draft[f.id]}" data-act="dsh-toggle" data-id="${f.id}"${ui.role==='viewer'?' disabled':''}><span class="dsh-switch-track"><span></span></span><span>${c.draft[f.id]?'开启':'关闭'}</span></button><div class="dsh-effective"><small>模拟生效</small>${value(c.effective[f.id])}</div></div>`).join('')}</section>`).join(''):note('没有匹配的 dsh 功能，请调整搜索。')}
+      <section class="shared-panel dsh-feature-foot"><h2>生效范围</h2><p>平台实例级设置示例，记录草稿、版本和管理变更。运行中的会话、成员、任务及命令进程在所属页面核对。</p><p>模型、MCP 服务、Agent 与团队资源属于 AI 中心；凭据材料与授权继续使用共享配置。宿主配置下发、插件重载和运行时读回待对接。</p></section>`;
+  }
+  function proposal(config,id,enabled){const p=D.propose(config.draft,id,enabled);if(!p.ok)return note(p.reason);return note('保存本次功能草稿。下面包含所选开关及其关联变化，当前生效版本保持原样。')+differences(p.changes);}
+  function apply(config){return note('适用于共享工作台实例（示例）。核对后生成新模拟配置版本，宿主运行时仍显示未对接。')+differences(D.diff(config));}
+  function form(){return {title:'dsh 功能开关试算',html:`${note('使用当前模拟生效版本检查开关与授权条件；不调用真实 dsh 工具。')}<form id="shared-form"><div class="shared-form-grid"><label class="shared-field"><span>检查功能</span><select name="featureId">${D.catalog.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join('')}</select></label><label class="shared-field"><span>示例授权条件</span><select name="authorized"><option value="allowed">当前身份与资源已获授权</option><option value="denied">当前身份或资源未获授权</option></select></label></div><div class="shared-form-footer"><button type="button" class="button" data-act="close">关闭</button><button class="button primary" type="submit">检查模拟入口</button></div></form><div id="simulation-result" aria-live="polite"></div>`};}
+  function result(r){return `<div class="shared-result ${r.allowed?'allow':'deny'}"><h3>${r.allowed?'模拟入口可提供':'模拟入口拒绝'}</h3><p>${esc(r.reason)}</p>${r.version?`<p>采用模拟配置 v${r.version} · 运行时未对接</p>`:''}</div>`;}
+  window.SharedDshViews=Object.freeze({render,proposal,apply,form,result});
+})();

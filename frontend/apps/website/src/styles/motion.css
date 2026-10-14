@@ -1,0 +1,117 @@
+/* Continuous effects share the section's visibility state. */
+.site { --ambient-play: paused; --scroll-progress: 0; --hero-shift: 0px; }
+.site[data-animated="true"] [data-motion-section].motion-in-view { --ambient-play: running; }
+.site[data-page-visible="false"] [data-motion-section] { --ambient-play: paused !important; }
+
+.scroll-progress { position: fixed; inset: 0 0 auto; height: 2px; z-index: 50; pointer-events: none; }
+.scroll-progress span { display: block; height: 100%; background: linear-gradient(90deg, #818b99, #e4ecf8); transform: scaleX(var(--scroll-progress)); transform-origin: left; box-shadow: 0 0 10px #d5e0f64a; }
+.site[data-animated="true"] .hero-visual { transform: translate3d(0, calc(var(--hero-shift) * -1), 0); }
+.hero-grid { overflow: hidden; }
+.hero-grid::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 42%; background: linear-gradient(90deg, transparent, #e1ebff0b, transparent); animation: grid-sweep 13s linear infinite; }
+.hero-aura { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 76% 48%, #c8d6ef0b, transparent 55%); animation: aura-breathe 7s ease-in-out infinite; }
+.site[data-animated="true"] .hero-entry { animation: content-enter .9s cubic-bezier(.2, .65, .3, 1) both; }
+.hero h1.hero-entry { animation-delay: .12s; }
+.hero-description.hero-entry { animation-delay: .24s; }
+.hero-actions.hero-entry { animation-delay: .36s; }
+.hero-meta.hero-entry { animation-delay: .48s; }
+.hero h1 span { background-size: 220% 100%; animation: title-light 9s ease-in-out infinite; }
+.site .live-dot.ambient-motion { animation: signal-breathe 3.5s ease-in-out infinite; }
+.hero-eyebrow { flex-wrap: wrap; row-gap: 12px; }
+.hero-motion-control { display: inline-flex; align-items: center; gap: 7px; margin-left: 16px; padding: 6px 11px; border: 1px solid #b8c7db45; border-radius: 30px; background: #d4e3ff08; color: #c9d4e5; font: 11px/1.3 var(--font); letter-spacing: 0; pointer-events: auto; transition: background .2s, border-color .2s; }
+.hero-motion-control:hover { background: #d4e3ff17; border-color: #c9d7ed85; }
+.hero-motion-control[aria-pressed="true"] { color: #a2acbc; }
+.footer-bottom > div { flex-wrap: wrap; }
+.orb-label i { position: relative; overflow: hidden; }
+.orb-label i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, #d9e5fa, transparent); animation: label-signal 4.5s ease-in-out infinite; animation-play-state: var(--ambient-play); }
+.orb-label-bottom i::after { animation-delay: -2s; }
+.hero-bottom svg { animation: scroll-invite 2.8s ease-in-out infinite; }
+.hero-actions .button svg, .nav-login svg, .footer-top > a:last-child svg { transition: transform .25s ease; }
+.hero-actions .button:hover svg, .nav-login:hover svg, .footer-top > a:last-child:hover svg { transform: translateX(4px); }
+.desktop-nav a { position: relative; }
+.desktop-nav a::after { content: ""; position: absolute; bottom: -9px; left: 0; right: 0; height: 1px; background: #c3cedf; transform: scaleX(0); transform-origin: left; transition: transform .3s ease; }
+.desktop-nav a:hover::after, .desktop-nav a:focus-visible::after { transform: scaleX(1); }
+
+/* Content enters once; ongoing diagrams pause outside the viewport. */
+.site[data-animated="true"] .section.is-visible .motion-step,
+.site[data-animated="true"] .contact-section.is-visible .lead-panel { animation: content-enter .85s cubic-bezier(.2, .65, .3, 1) both; }
+.platform-intro > .motion-step:nth-child(2) { animation-delay: .12s !important; }
+.platform-principles > .motion-step:nth-child(1) { animation-delay: .18s !important; }
+.platform-principles > .motion-step:nth-child(2) { animation-delay: .28s !important; }
+.platform-principles > .motion-step:nth-child(3) { animation-delay: .38s !important; }
+.problem-explorer.motion-step, .architecture-shell.motion-step { animation-delay: .18s !important; }
+.contact-section .lead-panel { animation-delay: .16s !important; }
+
+.semantic-map::before { display: none; }
+.semantic-streams { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; pointer-events: none; }
+.semantic-trace { stroke: #c9d7ec24; stroke-width: 1; }
+.semantic-flow { stroke: #e2ecfa; stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 8 92; animation: context-flow 3.8s linear infinite; opacity: .8; }
+.semantic-flow:nth-of-type(3n + 1) { animation-delay: -1.3s; }
+.semantic-flow:nth-of-type(3n + 2) { animation-delay: -2.6s; }
+.semantic-center { isolation: isolate; background: radial-gradient(ellipse at center, #1b2029, #0c0f14 70%); box-shadow: 0 0 45px #d4e3fc08; }
+.semantic-center::after { content: ""; position: absolute; inset: -1px; border: 1px solid #dce8fa5c; border-radius: 50%; animation: semantic-pulse 4s ease-out infinite; pointer-events: none; }
+.semantic-orbit { animation-duration: 16s; }
+.semantic-orbit::after { content: ""; position: absolute; right: 15%; bottom: 15%; height: 3px; width: 3px; border-radius: 50%; background: #d5deed; box-shadow: 0 0 12px #dce8ff; }
+.problem-flow { stroke: #e0eafb; stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 12 88; animation: context-flow 3s linear infinite; opacity: .85; }
+.problem-flow:nth-child(3) { animation-delay: -1s; }
+.problem-flow:nth-child(4) { animation-delay: -2s; }
+.problem-core { animation: core-breathe 4s ease-in-out infinite; }
+.problem-choice > svg { transition: opacity .25s, transform .25s; }
+.problem-choice:hover > svg { transform: translateX(5px); }
+
+.architecture-traces span { position: relative; width: 1px; }
+.architecture-traces span::after { content: ""; position: absolute; left: -2px; top: 0; width: 3px; height: 13px; background: linear-gradient(transparent, #e3edff, transparent); opacity: 0; }
+.architecture-traces span.active::after { animation: architecture-signal 2.2s ease-in-out infinite; }
+.architecture-center { transition: transform .35s ease, border-color .25s, background .25s, box-shadow .35s; }
+.architecture-center.selected { box-shadow: inset 0 0 25px #e0eaff06, 0 0 25px #dce6fb08; }
+.architecture-center.selected .architecture-indicator { animation: signal-breathe 2.8s ease-in-out infinite; }
+.architecture-explainer { animation: answer-in .4s ease-out; }
+
+/* Pointer lighting is delegated and only active for a fine pointer. */
+.site [data-spotlight] { position: relative; isolation: isolate; }
+.site [data-spotlight]::before { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none; background: radial-gradient(230px circle at var(--pointer-x, 50%) var(--pointer-y, 50%), #e0eaff13, transparent 75%); opacity: 0; transition: opacity .35s ease; }
+.site[data-animated="true"] [data-spotlight][data-pointer-active="true"]::before { opacity: 1; }
+.platform-principles [data-spotlight]::before { inset: -14px; border-radius: 8px; }
+@media (hover: hover) and (pointer: fine) {
+  .site[data-animated="true"] .architecture-center[data-pointer-active="true"] { transform: perspective(650px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translateY(-3px); border-color: #c6d2e18a; }
+}
+@media (max-width: 800px) {
+  .site[data-animated="true"] .hero-visual { transform: none; }
+  .hero-grid::after { animation-duration: 18s; }
+  .semantic-flow { stroke-width: 1.25; }
+}
+
+/* Keep this after animation shorthands, which reset animation-play-state. */
+.site [data-motion-section] .ambient-motion,
+.site [data-motion-section] .ambient-motion::before,
+.site [data-motion-section] .ambient-motion::after { animation-play-state: var(--ambient-play, paused); }
+
+/* A single switch stops every animation, including SVG and pseudo elements. */
+.site[data-animated="false"] *,
+.site[data-animated="false"] *::before,
+.site[data-animated="false"] *::after { animation: none !important; }
+.site[data-animated="false"] [data-reveal] { opacity: 1; transform: none; transition: none; }
+.site[data-animated="false"] .semantic-flow,
+.site[data-animated="false"] .problem-flow { opacity: 0; }
+.site[data-animated="false"] .semantic-center::after,
+.site[data-animated="false"] .architecture-traces span::after,
+.site[data-animated="false"] .hero-grid::after { display: none; }
+.site[data-page-visible="false"] *,
+.site[data-page-visible="false"] *::before,
+.site[data-page-visible="false"] *::after { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) {
+  .site:not([data-motion-preference="on"]) *,
+  .site:not([data-motion-preference="on"]) *::before,
+  .site:not([data-motion-preference="on"]) *::after { animation: none !important; }
+}
+
+@keyframes content-enter { from { opacity: 0; transform: translate3d(0, 22px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes grid-sweep { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(360%) skewX(-18deg); } }
+@keyframes aura-breathe { 0%, 100% { opacity: .5; transform: scale(.98); } 50% { opacity: 1; transform: scale(1.03); } }
+@keyframes title-light { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes signal-breathe { 0%, 100% { opacity: .5; box-shadow: 0 0 6px #dce8ff44; } 50% { opacity: 1; box-shadow: 0 0 16px #dce8ff99; } }
+@keyframes label-signal { 0%, 15% { transform: translateX(-100%); } 65%, 100% { transform: translateX(100%); } }
+@keyframes scroll-invite { 0%, 100% { transform: translateY(0); opacity: .55; } 50% { transform: translateY(6px); opacity: 1; } }
+@keyframes context-flow { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes semantic-pulse { 0% { opacity: .5; transform: scale(1); } 90%, 100% { opacity: 0; transform: scale(1.22); } }
+@keyframes core-breathe { 0%, 100% { box-shadow: 0 0 10px #d5e3ff00; } 50% { box-shadow: 0 0 22px #d5e3ff12; } }
+@keyframes architecture-signal { 0% { transform: translateY(-8px); opacity: 0; } 25%, 65% { opacity: .9; } 100% { transform: translateY(28px); opacity: 0; } }

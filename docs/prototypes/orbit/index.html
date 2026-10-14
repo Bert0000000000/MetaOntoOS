@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>MetaOntoOS · 本体星图效果稿</title>
+  <link rel="stylesheet" href="orbit.css">
+  <script src="orbit.js" defer></script>
+</head>
+<body>
+<div id="orbit-app" data-mode="3d">
+  <main class="explorer" aria-label="本体星图探索">
+      <div class="model-stats" aria-label="全模型示例统计">
+        <div><strong id="stat-objects">—</strong><span>本体对象</span></div>
+        <div><strong id="stat-relations">—</strong><span>业务关系</span></div>
+        <div><strong id="stat-properties">—</strong><span>本体属性</span></div>
+      </div>
+    <button type="button" id="view-toggle" class="view-toggle" aria-label="切换到2D视图" aria-pressed="true"><span id="view-symbol" aria-hidden="true">◉</span><span id="view-name">3D</span><span class="toggle-divider" aria-hidden="true"></span><span id="next-view">切换 2D</span></button>
+    <div class="stage-shell" id="stage-shell">
+      <section id="graph-stage" class="graph-stage" aria-label="本体可交互关系图">
+        <canvas id="network-canvas" aria-hidden="true"></canvas>
+        <div id="graph-notice" class="graph-notice" role="status" hidden></div>
+        <div class="stage-topline">
+          <nav id="graph-breadcrumb" aria-label="本体层级路径"></nav>
+        </div>
+        <div id="node-layer" class="node-layer"></div>
+        <div id="property-layer" class="node-layer"></div>
+        <div id="selection-caption" class="selection-caption" hidden></div>
+        <div id="branch-caption" class="branch-caption" hidden></div>
+        <div class="stage-footer">
+          <div class="graph-legend"><span><i class="hierarchy-swatch"></i>父子组织 <b id="hierarchy-count"></b></span><span><i class="relation-swatch"></i>业务关系 <b id="relation-count"></b></span></div>
+          <span id="interaction-hint">拖动旋转 · 滚轮缩放 · 点击对象展开</span>
+        </div>
+      </section>
+      <aside id="insight-drawer" class="insight-drawer" aria-label="本体详情清单" aria-hidden="true" inert>
+        <div class="drawer-heading"><div><span class="section-label">当前本体</span><h2 id="drawer-title"></h2></div><button type="button" id="drawer-close" class="icon-control" aria-label="关闭清单">×</button></div>
+        <div id="drawer-summary" class="drawer-summary"></div>
+        <div id="drawer-tabs" class="drawer-tabs" role="tablist" aria-label="本体清单类别"></div>
+        <div id="drawer-body" class="drawer-body"></div>
+        <div class="drawer-footer"><span>示例模型 · 父子组织</span><a href="../index.html#ONTO/ONTO-01">进入对象管理 <span aria-hidden="true">↗</span></a></div>
+      </aside>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input id="ontology-search" type="search" placeholder="搜索本体名称、标识…" autocomplete="off" aria-label="搜索本体" aria-controls="search-results" aria-expanded="false" role="combobox">
+      <kbd aria-hidden="true">/</kbd>
+      <div id="search-results" class="search-results" role="listbox" aria-label="搜索结果" hidden></div>
+    </div>
+    <div class="bottom-note"><span><i></i>示例模型 · 模拟交互</span></div>
+    <div id="status-message" class="screen-reader" role="status" aria-live="polite"></div>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "origin": "http://127.0.0.1:3101",
+  "ok": true,
+  "passed": 5,
+  "checks": [
+    {
+      "name": "3101 root parents and leaves have identical control dimensions glyph and level offsets",
+      "ok": true
+    },
+    {
+      "name": "3101 collapse and expand keep actual child organization",
+      "ok": true
+    },
+    {
+      "name": "3101 search retains matching ancestor path",
+      "ok": true
+    },
+    {
+      "name": "3101 nested parents sibling leaves and terminal nodes align after module reload",
+      "ok": true
+    },
+    {
+      "name": "3101 mobile multilevel tree has no horizontal page overflow",
+      "ok": true
+    }
+  ],
+  "pageErrors": 0,
+  "externalRequests": 0,
+  "prototypeDigest": "dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a",
+  "serverPidUnchanged": true,
+  "immutablePrototypeUnmodified": true,
+  "sourceSha256": "8004adf99e0aad6774f24a9eb9c5287bb45ef4e7d7a00926701217b11e512fc1",
+  "cssSha256": "6cf220e7b4f6ddcf46025aaaeac0754bd5743bb1c0cd4755c020c009073dd92e",
+  "clientSha256": "a7af7694c4e49b0260a592d011854bbdfe968de7ae52cae639dbfa97ce34d693"
+}

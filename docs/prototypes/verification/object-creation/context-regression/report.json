@@ -1,0 +1,113 @@
+{
+  "label": "本体父子组织、关系上下游与实体数据计数验收",
+  "generatedAt": "2026-10-14T08:03:35.004Z",
+  "checks": [
+    {
+      "name": "create child organizes without copying parent properties actions or semantic links",
+      "status": "passed",
+      "durationMs": 1187
+    },
+    {
+      "name": "parent deletion blocks child dependency and permits explicit child then parent deletion",
+      "status": "passed",
+      "durationMs": 2236
+    },
+    {
+      "name": "property CRUD on child updates only child while parent and published snapshot remain unchanged",
+      "status": "passed",
+      "durationMs": 2585
+    },
+    {
+      "name": "untouched root parent and child editors close cleanly while changed parent requires explicit discard",
+      "status": "passed",
+      "durationMs": 1456
+    },
+    {
+      "name": "entity drawer opens at two thirds width and all close paths retain object tab and focus",
+      "status": "passed",
+      "durationMs": 2832
+    },
+    {
+      "name": "mobile tree context selection expanded lineage and parent editor remain within viewport",
+      "status": "passed",
+      "durationMs": 1730
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "resourceErrors": [],
+  "externalRequests": [],
+  "limitations": [
+    "父子层级表达对象组织，本轮不包含属性或动作继承。",
+    "实体数据计数使用已发布模型绑定的固定模拟来源，并依据统一记录标识去重；没有访问真实企业系统。",
+    "零记录、缺失统一标识、无发布模型、无绑定及发布绑定范围采用隔离的固定模拟存储场景，之后通过实际页面读取、核对及发布验证。",
+    "模拟来源可用性持久化检查为保存定义后刷新，没有要求纯切换来源情境立即持久化。"
+  ],
+  "sourceBefore": {
+    "index.html": "27df6ef371ad3466923ff1713c2bf42b4945c5ff98ddd2fc5619095cd7a69da8",
+    "assets/module-catalog.js": "5213adcd4769e05142ccefbcf1c98a6bdb045bbbc0e1ea322d7cb6ea9fee7d20",
+    "assets/semantic-state.js": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+    "assets/application-state.js": "d80efbdbfc6e06c64422cafec68714a25a8e827a70894f18a66648e9fe000e2e",
+    "assets/application-flow-reference.js": "5868c54412df81e2be85467ef639afead9bb09f227f37223b9c67e9853aa1ceb",
+    "assets/ontology-state.js": "38cae2c8cc3cff2453d744f9616136d93cba5fb62d4d3eabfc24a88e44d53fc1",
+    "assets/ontology-forms.js": "26f011ac1003d0ced493ed6cce724efdefd3fb7ebd11f6f0bf695e9e384def6f",
+    "assets/ontology-inspection.js": "03a71d45eda60a5ebc19ac03c8ab565c5dc97fdc6bf61c37f14210f9ad0898c1",
+    "assets/ontology-workbench.js": "67dce653e780dd2b59658a0f89e441418460c8e4e1c38da18e69ea7fd0ba5544",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "assets/ontology-workbench.css": "c54ec5bf24f6db09e87727042712cb3988daf50079d96d5b132bbd16030c2a9a",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "assets/ontology-object-drafts.js": "382653ccb6648c05dd0dda7de937cfba20632fd6ba1d699d3b97c6041088caf6",
+    "assets/ontology-object-creation.js": "afef01436af1123af4e911ef53e3696e0c66cb11c06cc3259c0c96df3b1ece0e",
+    "assets/ontology-object-creation.css": "ec90d8fd60591ccc785d9fbed885028ac563750793ddfd056de388d2b26b8087",
+    "tests/ontology-context-browser.cjs": "5d26c87c4c0c97b97819fee6e02599e8a5b8b659b596a0cc3de6e45128e7739d"
+  },
+  "historicalEvidenceBefore": {
+    "verification/workbench/report.json": "b483f6caf65335dc10b8c2f196f6b2f5f3155d2bba7f06b51b10d4a530ecb7a7",
+    "verification/workbench/desktop.png": "d932f9dc06224ad2bc36a7e8009b45079443a0e41dfca0f8fb3b4776888f752b",
+    "verification/workbench/graph.png": "0983c45859937bf66bd9fba756a741482f0a6a8da7ab22c0266ef019da71aed1",
+    "verification/workbench/mobile.png": "98032a0205769945665b4fff68bf6c8c1aace7f6b59705d82a378744c8b8d705",
+    "verification/workbench/action-contract.png": "102deb246950fa8d53454d630ea4e9e77f1103c731cbe59eea693a2585117360",
+    "verification/workbench/migration.png": "36fb4aa7c070dcf36e34cb556226389b9be81fe12abd54b6d2f27a40a68f3257",
+    "verification/workbench/round-34/report.json": "77e6beed2c3206047f8a4b8ba5257595bfee9f178423f85b1ccecf151ef9a410",
+    "verification/workbench/round-34/desktop.png": "c9379cc50f4219cfbd047a50154423d85e06c46c5a615f46c8f02f8033fee389",
+    "verification/workbench/round-34/graph.png": "77c8f8000c57ddd2fa96df205482c941129974af5e0d40431857cff91e385460",
+    "verification/workbench/round-34/mobile.png": "89262b55ab790cfb9cb2b9cfa26a3222c3f8ffb546418986be4a291ea5dc5947"
+  },
+  "sourceAfter": {
+    "index.html": "27df6ef371ad3466923ff1713c2bf42b4945c5ff98ddd2fc5619095cd7a69da8",
+    "assets/module-catalog.js": "5213adcd4769e05142ccefbcf1c98a6bdb045bbbc0e1ea322d7cb6ea9fee7d20",
+    "assets/semantic-state.js": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+    "assets/application-state.js": "d80efbdbfc6e06c64422cafec68714a25a8e827a70894f18a66648e9fe000e2e",
+    "assets/application-flow-reference.js": "5868c54412df81e2be85467ef639afead9bb09f227f37223b9c67e9853aa1ceb",
+    "assets/ontology-state.js": "38cae2c8cc3cff2453d744f9616136d93cba5fb62d4d3eabfc24a88e44d53fc1",
+    "assets/ontology-forms.js": "26f011ac1003d0ced493ed6cce724efdefd3fb7ebd11f6f0bf695e9e384def6f",
+    "assets/ontology-inspection.js": "03a71d45eda60a5ebc19ac03c8ab565c5dc97fdc6bf61c37f14210f9ad0898c1",
+    "assets/ontology-workbench.js": "67dce653e780dd2b59658a0f89e441418460c8e4e1c38da18e69ea7fd0ba5544",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "assets/ontology-workbench.css": "c54ec5bf24f6db09e87727042712cb3988daf50079d96d5b132bbd16030c2a9a",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "assets/ontology-object-drafts.js": "382653ccb6648c05dd0dda7de937cfba20632fd6ba1d699d3b97c6041088caf6",
+    "assets/ontology-object-creation.js": "afef01436af1123af4e911ef53e3696e0c66cb11c06cc3259c0c96df3b1ece0e",
+    "assets/ontology-object-creation.css": "ec90d8fd60591ccc785d9fbed885028ac563750793ddfd056de388d2b26b8087",
+    "tests/ontology-context-browser.cjs": "5d26c87c4c0c97b97819fee6e02599e8a5b8b659b596a0cc3de6e45128e7739d"
+  },
+  "sourceChanged": false,
+  "historicalEvidenceAfter": {
+    "verification/workbench/report.json": "b483f6caf65335dc10b8c2f196f6b2f5f3155d2bba7f06b51b10d4a530ecb7a7",
+    "verification/workbench/desktop.png": "d932f9dc06224ad2bc36a7e8009b45079443a0e41dfca0f8fb3b4776888f752b",
+    "verification/workbench/graph.png": "0983c45859937bf66bd9fba756a741482f0a6a8da7ab22c0266ef019da71aed1",
+    "verification/workbench/mobile.png": "98032a0205769945665b4fff68bf6c8c1aace7f6b59705d82a378744c8b8d705",
+    "verification/workbench/action-contract.png": "102deb246950fa8d53454d630ea4e9e77f1103c731cbe59eea693a2585117360",
+    "verification/workbench/migration.png": "36fb4aa7c070dcf36e34cb556226389b9be81fe12abd54b6d2f27a40a68f3257",
+    "verification/workbench/round-34/report.json": "77e6beed2c3206047f8a4b8ba5257595bfee9f178423f85b1ccecf151ef9a410",
+    "verification/workbench/round-34/desktop.png": "c9379cc50f4219cfbd047a50154423d85e06c46c5a615f46c8f02f8033fee389",
+    "verification/workbench/round-34/graph.png": "77c8f8000c57ddd2fa96df205482c941129974af5e0d40431857cff91e385460",
+    "verification/workbench/round-34/mobile.png": "89262b55ab790cfb9cb2b9cfa26a3222c3f8ffb546418986be4a291ea5dc5947"
+  },
+  "historicalEvidenceChanged": false,
+  "passed": 6,
+  "failed": 0,
+  "ok": true
+}

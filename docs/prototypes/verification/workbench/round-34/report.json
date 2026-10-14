@@ -1,0 +1,188 @@
+{
+  "label": "MetaOntoOS 一体本体工作台浏览器验收",
+  "generatedAt": "2026-10-14T05:04:42.374Z",
+  "checks": [
+    {
+      "name": "five centers, six ontology pages and same-object tabs stay connected",
+      "status": "passed",
+      "durationMs": 1196
+    },
+    {
+      "name": "object and property CRUD preserves model history and synchronizes graph nodes",
+      "status": "passed",
+      "durationMs": 2431
+    },
+    {
+      "name": "existing property edits preserve seeded type and linked semantic versions",
+      "status": "passed",
+      "durationMs": 1013
+    },
+    {
+      "name": "untouched definition editors close without a false unsaved warning",
+      "status": "passed",
+      "durationMs": 1483
+    },
+    {
+      "name": "relations CRUD synchronizes graph edges and supports keyboard selection",
+      "status": "passed",
+      "durationMs": 1595
+    },
+    {
+      "name": "graph search and selected property labels follow edits from object details",
+      "status": "passed",
+      "durationMs": 1156
+    },
+    {
+      "name": "action parameters and flow steps support create edit reorder delete with shared references",
+      "status": "passed",
+      "durationMs": 3404
+    },
+    {
+      "name": "flow graph connections follow next-step references and nodes open editing",
+      "status": "passed",
+      "durationMs": 1428
+    },
+    {
+      "name": "source binding mapping CRUD keeps actual source records unchanged",
+      "status": "passed",
+      "durationMs": 1684
+    },
+    {
+      "name": "binding owner and source selectors update property and entity choices",
+      "status": "passed",
+      "durationMs": 1109
+    },
+    {
+      "name": "value source ordering persists after reopening its editor",
+      "status": "passed",
+      "durationMs": 1526
+    },
+    {
+      "name": "rule identity and value definitions support CRUD within the current object",
+      "status": "passed",
+      "durationMs": 3274
+    },
+    {
+      "name": "rule conflicts and dependency cycles block release then clear after user correction",
+      "status": "passed",
+      "durationMs": 4095
+    },
+    {
+      "name": "object semantic independent publication and explicit reference update remain separate",
+      "status": "passed",
+      "durationMs": 2668
+    },
+    {
+      "name": "new semantic CRUD and specialized meaning editors remain linked to object workbench",
+      "status": "passed",
+      "durationMs": 3147
+    },
+    {
+      "name": "six semantic editors preserve independent history and validate specialized settings",
+      "status": "passed",
+      "durationMs": 5159
+    },
+    {
+      "name": "semantic source and all three mapping types support editing and release blocking",
+      "status": "passed",
+      "durationMs": 2300
+    },
+    {
+      "name": "data preview retains raw sources and published query meaning despite draft edits",
+      "status": "passed",
+      "durationMs": 1464
+    },
+    {
+      "name": "unavailable authority keeps raw values and three consumer contracts stay identical",
+      "status": "passed",
+      "durationMs": 993
+    },
+    {
+      "name": "record lookup distinguishes query absence from independent instance samples and identity grouping",
+      "status": "passed",
+      "durationMs": 1238
+    },
+    {
+      "name": "model check publish comparison and restore preserve prior snapshots and source facts",
+      "status": "passed",
+      "durationMs": 1965
+    },
+    {
+      "name": "release arrangement is checked before publication and retirement records only impacts",
+      "status": "passed",
+      "durationMs": 2127
+    },
+    {
+      "name": "changed release notes invalidate the previous model check",
+      "status": "passed",
+      "durationMs": 1145
+    },
+    {
+      "name": "model comparison displays deep property changes with concrete before and after values",
+      "status": "passed",
+      "durationMs": 1060
+    },
+    {
+      "name": "model comparison detects action parameter order without field edits",
+      "status": "passed",
+      "durationMs": 2225
+    },
+    {
+      "name": "definition deletion reports object action and source binding dependencies",
+      "status": "passed",
+      "durationMs": 1919
+    },
+    {
+      "name": "referenced property deletion retains property and gives dependency evidence",
+      "status": "passed",
+      "durationMs": 704
+    },
+    {
+      "name": "all four natural language candidate kinds require explicit apply or reject before draft change",
+      "status": "passed",
+      "durationMs": 1604
+    },
+    {
+      "name": "viewer and no-publish roles prevent edits or publication while retaining browsing",
+      "status": "passed",
+      "durationMs": 1547
+    },
+    {
+      "name": "empty loading failure and simulated save failure remain recoverable",
+      "status": "passed",
+      "durationMs": 1129
+    },
+    {
+      "name": "unsaved editor exit supports continue discard save and subsequent navigation",
+      "status": "passed",
+      "durationMs": 1848
+    },
+    {
+      "name": "local refresh retains edits and storage failure warns without overwriting old prototype state",
+      "status": "passed",
+      "durationMs": 1956
+    },
+    {
+      "name": "desktop object workbench graph screenshots and keyboard modal focus",
+      "status": "passed",
+      "durationMs": 944
+    },
+    {
+      "name": "mobile pages object tabs and nested definition forms have no page overflow",
+      "status": "passed",
+      "durationMs": 1508
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "externalRequests": [],
+  "resourceErrors": [],
+  "limitations": [
+    "全部定义、数据、查询、授权与发布为本地模拟；没有验证真实企业记录读写或外部能力执行。",
+    "组合交互路径通过不等于 45 个架构功能已获用户确认。",
+    "测试不触发外部系统请求、应用业务写或真实模型部署。"
+  ],
+  "passed": 34,
+  "failed": 0,
+  "ok": true
+}

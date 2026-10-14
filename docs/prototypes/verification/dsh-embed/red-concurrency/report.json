@@ -1,0 +1,47 @@
+{
+  "generatedAt": "2026-10-14T06:27:29.664Z",
+  "checks": [
+    {
+      "name": "concurrent ontology iframes synchronize clean views and block stale dirty saves without replacing input",
+      "status": "failed",
+      "error": "locator.waitFor: Timeout 3500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#frame-b').contentFrame().locator('.object-heading').filter({ hasText: 'A首次保存并同步' }) to be visible\u001b[22m\n"
+    },
+    {
+      "name": "same-parent ontology buffers are owned by each iframe and clean frames cannot erase another editor",
+      "status": "failed",
+      "error": "Expected values to be strictly equal:\n\n'B专属表单' !== 'A专属表单'\n"
+    },
+    {
+      "name": "concurrent application pages refresh clean state and preserve conflicting editor input",
+      "status": "failed",
+      "error": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#main-content').filter({ hasText: 'APP A首次同步' }) to be visible\u001b[22m\n"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "externalRequests": [],
+  "resourceErrors": [],
+  "limitations": [
+    "本次验证原型嵌入路由、编辑和本地草稿，不验证企业身份、真实模型调用或业务服务。"
+  ],
+  "sourceBefore": {
+    "index.html": "d421af9642345df4af860d248ef1c8925499ba7c7978aff80e5428ee72605f69",
+    "assets/ontology-workbench.js": "379b771f8b62d7d0e6f7491ba66c877ac2689e65f49acee737e6021bad564d73",
+    "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "assets/dsh-embed.js": "63a95e2c23e0584797a8a00a54b8b9b063c6592a3b113c68446eb9f578a7eac9",
+    "application-center.html": "34740b5a4b50516f6a3bff7d961a5415f7d6cbd17d3eb9b4bac718bfae0ccae0",
+    "assets/application-center.js": "208baf8573a845ad44dd86141386d7b51525021a77528751a661a6503a33b8c3",
+    "tests/dsh-embed-browser.cjs": "f84d20169777660b85af24810d2ae79efbf5663282ccadc1dfd98864f3941ebc"
+  },
+  "sourceAfter": {
+    "index.html": "d421af9642345df4af860d248ef1c8925499ba7c7978aff80e5428ee72605f69",
+    "assets/ontology-workbench.js": "379b771f8b62d7d0e6f7491ba66c877ac2689e65f49acee737e6021bad564d73",
+    "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "assets/dsh-embed.js": "63a95e2c23e0584797a8a00a54b8b9b063c6592a3b113c68446eb9f578a7eac9",
+    "application-center.html": "34740b5a4b50516f6a3bff7d961a5415f7d6cbd17d3eb9b4bac718bfae0ccae0",
+    "assets/application-center.js": "208baf8573a845ad44dd86141386d7b51525021a77528751a661a6503a33b8c3",
+    "tests/dsh-embed-browser.cjs": "f84d20169777660b85af24810d2ae79efbf5663282ccadc1dfd98864f3941ebc"
+  },
+  "sourceChanged": false,
+  "passed": false
+}

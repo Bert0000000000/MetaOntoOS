@@ -1,0 +1,269 @@
+{
+  "generatedAt": "2026-10-14T14:05:46.102Z",
+  "origin": "http://127.0.0.1:3102",
+  "checks": [
+    {
+      "name": "平台认证层沿用共享表面、强调色与文本颜色",
+      "status": "passed"
+    },
+    {
+      "name": "light 首页按钮、统计卡、资源链接使用相同强调色",
+      "status": "passed"
+    },
+    {
+      "name": "light 五个中心同步背景、文本、按钮和状态色",
+      "status": "passed"
+    },
+    {
+      "name": "light 编辑抽屉和表单采用统一表面，关闭后恢复页面",
+      "status": "passed"
+    },
+    {
+      "name": "dark 首页按钮、统计卡、资源链接使用相同强调色",
+      "status": "passed"
+    },
+    {
+      "name": "dark 五个中心同步背景、文本、按钮和状态色",
+      "status": "passed"
+    },
+    {
+      "name": "dark 编辑抽屉和表单采用统一表面，关闭后恢复页面",
+      "status": "passed"
+    },
+    {
+      "name": "390px首页与模块主题正常，宽度不溢出",
+      "status": "passed"
+    }
+  ],
+  "palettes": [
+    {
+      "scheme": "light",
+      "home": {
+        "primary": {
+          "bg": "rgb(8, 126, 164)",
+          "text": "rgb(255, 255, 255)"
+        },
+        "metric": {
+          "bg": "rgb(8, 126, 164)",
+          "text": "rgb(255, 255, 255)"
+        },
+        "link": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "text": "rgb(8, 126, 164)"
+        },
+        "canvas": {
+          "bg": "rgb(246, 247, 249)",
+          "text": "rgb(35, 39, 47)"
+        },
+        "surface": {
+          "bg": "rgb(255, 255, 255)",
+          "text": "rgb(35, 39, 47)"
+        },
+        "sheetCount": 1
+      },
+      "centers": [
+        {
+          "id": "ONTO",
+          "marker": "light",
+          "bodyBg": "rgb(246, 247, 249)",
+          "bodyText": "rgb(35, 39, 47)",
+          "accent": "rgb(8, 126, 164)",
+          "success": "rgb(43, 110, 98)",
+          "warning": "rgb(182, 87, 0)",
+          "danger": "rgb(166, 66, 58)",
+          "sheetCount": 1,
+          "button": {
+            "bg": "rgb(8, 126, 164)",
+            "text": "rgb(255, 255, 255)"
+          }
+        },
+        {
+          "id": "DATA",
+          "marker": "light",
+          "bodyBg": "rgb(246, 247, 249)",
+          "bodyText": "rgb(35, 39, 47)",
+          "accent": "rgb(8, 126, 164)",
+          "success": "rgb(43, 110, 98)",
+          "warning": "rgb(182, 87, 0)",
+          "danger": "rgb(166, 66, 58)",
+          "sheetCount": 1,
+          "button": {
+            "bg": "rgb(8, 126, 164)",
+            "text": "rgb(255, 255, 255)"
+          }
+        },
+        {
+          "id": "AI",
+          "marker": "light",
+          "bodyBg": "rgb(246, 247, 249)",
+          "bodyText": "rgb(35, 39, 47)",
+          "accent": "rgb(8, 126, 164)",
+          "success": "rgb(43, 110, 98)",
+          "warning": "rgb(182, 87, 0)",
+          "danger": "rgb(166, 66, 58)",
+          "sheetCount": 1,
+          "button": {
+            "bg": "rgb(8, 126, 164)",
+            "text": "rgb(255, 255, 255)"
+          }
+        },
+        {
+          "id": "APP",
+          "marker": "light",
+          "bodyBg": "rgb(246, 247, 249)",
+          "bodyText": "rgb(35, 39, 47)",
+          "accent": "rgb(8, 126, 164)",
+          "success": "rgb(43, 110, 98)",
+          "warning": "rgb(182, 87, 0)",
+          "danger": "rgb(166, 66, 58)",
+          "sheetCount": 1,
+          "button": {
+            "bg": "rgb(8, 126, 164)",
+            "text": "rgb(255, 255, 255)"
+          }
+        },
+        {
+          "id": "SHARED",
+          "marker": "light",
+          "bodyBg": "rgb(246, 247, 249)",
+          "bodyText": "rgb(35, 39, 47)",
+          "accent": "rgb(8, 126, 164)",
+          "success": "rgb(43, 110, 98)",
+          "warning": "rgb(182, 87, 0)",
+          "danger": "rgb(166, 66, 58)",
+          "sheetCount": 1,
+          "button": {
+            "bg": "rgb(8, 126, 164)",
+            "text": "rgb(255, 255, 255)"
+          }
+        }
+      ]
+    },
+    {
+      "scheme": "dark",
+      "home": {
+        "primary": {
+          "bg": "rgb(88, 196, 220)",
+          "text": "rgb(35, 39, 47)"
+        },
+        "metric": {
+          "bg": "rgb(88, 196, 220)",
+          "text": "rgb(35, 39, 47)"
+        },
+        "link": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "text": "rgb(88, 196, 220)"
+        },
+        "canvas": {
+          "bg": "rgb(35, 39, 47)",
+          "text": "rgb(246, 247, 249)"
+        },
+        "surface": {
+          "bg": "rgb(52, 58, 70)",
+          "text": "rgb(246, 247, 249)"
+        },
+        "sheetCount": 1
+      },
+      "centers": [
+        {
+          "id": "ONTO",
+          "marker": "dark",
+          "bodyBg": "rgb(35, 39, 47)",
+          "bodyText": "rgb(246, 247, 249)",
+          "accent": "rgb(88, 196, 220)",
+          "success": "rgb(127, 204, 191)",
+          "warning": "rgb(250, 189, 98)",
+          "danger": "rgb(208, 125, 119)",
+          "sheetCount": 1,
+          "button": {
+            "bg": "rgb(88, 196, 220)",
+            "text": "rgb(35, 39, 47)"
+          }
+        },
+        {
+          "id": "DATA",
+          "marker": "dark",
+          "bodyBg": "rgb(35, 39, 47)",
+          "bodyText": "rgb(246, 247, 249)",
+          "accent": "rgb(88, 196, 220)",
+          "success": "rgb(127, 204, 191)",
+          "warning": "rgb(250, 189, 98)",
+          "danger": "rgb(208, 125, 119)",
+          "sheetCount": 1,
+          "button": {
+            "bg": "rgb(88, 196, 220)",
+            "text": "rgb(35, 39, 47)"
+          }
+        },
+        {
+          "id": "AI",
+          "marker": "dark",
+          "bodyBg": "rgb(35, 39, 47)",
+          "bodyText": "rgb(246, 247, 249)",
+          "accent": "rgb(88, 196, 220)",
+          "success": "rgb(127, 204, 191)",
+          "warning": "rgb(250, 189, 98)",
+          "danger": "rgb(208, 125, 119)",
+          "sheetCount": 1,
+          "button": {
+            "bg": "rgb(88, 196, 220)",
+            "text": "rgb(35, 39, 47)"
+          }
+        },
+        {
+          "id": "APP",
+          "marker": "dark",
+          "bodyBg": "rgb(35, 39, 47)",
+          "bodyText": "rgb(246, 247, 249)",
+          "accent": "rgb(88, 196, 220)",
+          "success": "rgb(127, 204, 191)",
+          "warning": "rgb(250, 189, 98)",
+          "danger": "rgb(208, 125, 119)",
+          "sheetCount": 1,
+          "button": {
+            "bg": "rgb(88, 196, 220)",
+            "text": "rgb(35, 39, 47)"
+          }
+        },
+        {
+          "id": "SHARED",
+          "marker": "dark",
+          "bodyBg": "rgb(35, 39, 47)",
+          "bodyText": "rgb(246, 247, 249)",
+          "accent": "rgb(88, 196, 220)",
+          "success": "rgb(127, 204, 191)",
+          "warning": "rgb(250, 189, 98)",
+          "danger": "rgb(208, 125, 119)",
+          "sheetCount": 1,
+          "button": {
+            "bg": "rgb(88, 196, 220)",
+            "text": "rgb(35, 39, 47)"
+          }
+        }
+      ]
+    }
+  ],
+  "pageErrors": [],
+  "servedClientMatches": true,
+  "limitations": [
+    "隔离浏览器；不改宿主外观偏好，不执行业务保存或发送模型消息。"
+  ],
+  "lastCenter": {
+    "scheme": "dark",
+    "id": "SHARED",
+    "state": {
+      "marker": "dark",
+      "bodyBg": "rgb(35, 39, 47)",
+      "bodyText": "rgb(246, 247, 249)",
+      "accent": "rgb(88, 196, 220)",
+      "success": "rgb(127, 204, 191)",
+      "warning": "rgb(250, 189, 98)",
+      "danger": "rgb(208, 125, 119)",
+      "sheetCount": 1,
+      "button": {
+        "bg": "rgb(88, 196, 220)",
+        "text": "rgb(35, 39, 47)"
+      }
+    }
+  }
+}

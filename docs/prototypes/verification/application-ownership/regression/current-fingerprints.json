@@ -1,0 +1,110 @@
+{
+  "verifiedAt": "2026-10-14T07:37:21.5590761Z",
+  "fileCount": 17,
+  "allMatch": true,
+  "sourceChanged": false,
+  "comparisons": [
+    {
+      "file": "application-center.html",
+      "reportHash": "c74734678738e9dec8a5bf68e44068b384a5822fc2be1cad2ad78136665739f7",
+      "currentHash": "c74734678738e9dec8a5bf68e44068b384a5822fc2be1cad2ad78136665739f7",
+      "matches": true
+    },
+    {
+      "file": "assets/application-center.js",
+      "reportHash": "9aeeaf99275fe03d06b2895debcacfd85e5bbe37508fe09793614d6bcb9b9539",
+      "currentHash": "9aeeaf99275fe03d06b2895debcacfd85e5bbe37508fe09793614d6bcb9b9539",
+      "matches": true
+    },
+    {
+      "file": "assets/application-center.css",
+      "reportHash": "b211c479e2d6a7a66d3cea2b9fa60c5610feb356b13ef94d02ef81547d6a548f",
+      "currentHash": "b211c479e2d6a7a66d3cea2b9fa60c5610feb356b13ef94d02ef81547d6a548f",
+      "matches": true
+    },
+    {
+      "file": "assets/application-state.js",
+      "reportHash": "d80efbdbfc6e06c64422cafec68714a25a8e827a70894f18a66648e9fe000e2e",
+      "currentHash": "d80efbdbfc6e06c64422cafec68714a25a8e827a70894f18a66648e9fe000e2e",
+      "matches": true
+    },
+    {
+      "file": "assets/application-resource-views.js",
+      "reportHash": "9ebcbe442153c03441c41771b5c40891afa7fc9136366c6c8336b89752c7d4ba",
+      "currentHash": "9ebcbe442153c03441c41771b5c40891afa7fc9136366c6c8336b89752c7d4ba",
+      "matches": true
+    },
+    {
+      "file": "assets/application-flow-reference.js",
+      "reportHash": "5868c54412df81e2be85467ef639afead9bb09f227f37223b9c67e9853aa1ceb",
+      "currentHash": "5868c54412df81e2be85467ef639afead9bb09f227f37223b9c67e9853aa1ceb",
+      "matches": true
+    },
+    {
+      "file": "assets/dsh-embed.js",
+      "reportHash": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+      "currentHash": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+      "matches": true
+    },
+    {
+      "file": "assets/dsh-embed.css",
+      "reportHash": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+      "currentHash": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+      "matches": true
+    },
+    {
+      "file": "assets/module-catalog.js",
+      "reportHash": "735d2d6fe7c318c74343dc1f6f518fa992c2133e7aaa8609f12a9cf435fbad2d",
+      "currentHash": "735d2d6fe7c318c74343dc1f6f518fa992c2133e7aaa8609f12a9cf435fbad2d",
+      "matches": true
+    },
+    {
+      "file": "assets/ontology-state.js",
+      "reportHash": "38cae2c8cc3cff2453d744f9616136d93cba5fb62d4d3eabfc24a88e44d53fc1",
+      "currentHash": "38cae2c8cc3cff2453d744f9616136d93cba5fb62d4d3eabfc24a88e44d53fc1",
+      "matches": true
+    },
+    {
+      "file": "assets/semantic-state.js",
+      "reportHash": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+      "currentHash": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+      "matches": true
+    },
+    {
+      "file": "assets/prototype.css",
+      "reportHash": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+      "currentHash": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+      "matches": true
+    },
+    {
+      "file": "index.html",
+      "reportHash": "27df6ef371ad3466923ff1713c2bf42b4945c5ff98ddd2fc5619095cd7a69da8",
+      "currentHash": "27df6ef371ad3466923ff1713c2bf42b4945c5ff98ddd2fc5619095cd7a69da8",
+      "matches": true
+    },
+    {
+      "file": "assets/ontology-workbench.js",
+      "reportHash": "67dce653e780dd2b59658a0f89e441418460c8e4e1c38da18e69ea7fd0ba5544",
+      "currentHash": "67dce653e780dd2b59658a0f89e441418460c8e4e1c38da18e69ea7fd0ba5544",
+      "matches": true
+    },
+    {
+      "file": "assets/ontology-forms.js",
+      "reportHash": "26f011ac1003d0ced493ed6cce724efdefd3fb7ebd11f6f0bf695e9e384def6f",
+      "currentHash": "26f011ac1003d0ced493ed6cce724efdefd3fb7ebd11f6f0bf695e9e384def6f",
+      "matches": true
+    },
+    {
+      "file": "assets/ontology-inspection.js",
+      "reportHash": "03a71d45eda60a5ebc19ac03c8ab565c5dc97fdc6bf61c37f14210f9ad0898c1",
+      "currentHash": "03a71d45eda60a5ebc19ac03c8ab565c5dc97fdc6bf61c37f14210f9ad0898c1",
+      "matches": true
+    },
+    {
+      "file": "assets/ontology-workbench.css",
+      "reportHash": "c54ec5bf24f6db09e87727042712cb3988daf50079d96d5b132bbd16030c2a9a",
+      "currentHash": "c54ec5bf24f6db09e87727042712cb3988daf50079d96d5b132bbd16030c2a9a",
+      "matches": true
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+✔ D01 capability defaults are illustrative and do not invent a connected runtime (1.712ms)
+✔ D02 feature switch saves a draft and application preserves old version without acknowledging runtime (2.0821ms)
+✔ D03 Team profile replaces direct delegation tools while keeping distinct toggles (0.4231ms)
+✔ D04 Goal continuation and persistent jobs are independently configurable (0.5182ms)
+✔ D05 unknown keys and nonboolean changes cannot become configuration (2.5253ms)
+✔ D06 feature availability does not grant authority and unsaved drafts do not affect checks (0.4933ms)
+✔ D07 feature edits and failed application preserve other centre settings and permission policies (0.6718ms)
+✔ D08 old saved prototype migrates additively and feature proposals preserve unrelated saved draft changes (0.4647ms)
+✔ S01 group membership changes current access and deletion cannot leave dangling references (5.3545ms)
+✔ S02 identity settings draft cannot silently invalidate effective sessions (1.2645ms)
+✔ S03 stopped members lose access and the last administrator stays protected (1.2098ms)
+✔ S04 delegated Agent access is the intersection of active execution and human subjects (0.4857ms)
+✔ S05 role drafts do not grant access, application grants it and revocation removes it (1.199ms)
+✔ S06 default deny, explicit deny, record range and field restrictions are distinguishable (0.8248ms)
+✔ S07 business writes require a current execution policy, auto conditions otherwise require application confirmation (0.5543ms)
+✔ S08 empty confirmation groups cannot grant a confirmation path (0.5174ms)
+✔ S09 disabling policy revokes previous requirements and preserves version history and change records (0.5105ms)
+✔ S10 credential material is never accepted into the persisted simulation (0.728ms)
+✔ S11 credential availability does not override subject resource restrictions or access authorization (0.277ms)
+✔ S12 referenced credentials block deletion, rotation keeps references and changes need explicit acknowledgement (1.3484ms)
+✔ S13 public parameter draft has no effect until application and invalid limits cannot be applied (0.5486ms)
+✔ S14 centre overrides preserve value provenance and global changes do not rewrite professional settings (0.3314ms)
+✔ S15 save and apply failures are atomic for every configurable object (0.5839ms)
+✔ S16 viewer cannot mutate and malformed scopes cannot silently grant access (0.8623ms)
+✔ S17 changing one resource grant preserves the role other resource grants (0.3238ms)
+✔ S18 Agent own-record limits are evaluated for the delegated human and cannot expand them (0.1873ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 118.6637

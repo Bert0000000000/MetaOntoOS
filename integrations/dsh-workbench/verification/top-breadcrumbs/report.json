@@ -1,0 +1,153 @@
+{
+  "generatedAt": "2026-10-14T12:49:34.221Z",
+  "origin": "http://127.0.0.1:3101",
+  "checks": [
+    {
+      "name": "五个中心只在顶部导航显示各自面包屑",
+      "status": "passed"
+    },
+    {
+      "name": "数据中心内部切换页面后，顶部路径同步更新",
+      "status": "passed"
+    },
+    {
+      "name": "应用目录进入应用后，顶部路径随内容替换更新",
+      "status": "passed"
+    },
+    {
+      "name": "窄屏顶部导航保留路径并且不产生横向溢出",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "centers": [
+    {
+      "center": "ONTO",
+      "parts": [
+        "本体中心",
+        "企业业务本体"
+      ],
+      "source": "本体中心 / 企业业务本体",
+      "sourceDisplay": "none",
+      "current": "page",
+      "headerBottom": 54,
+      "frameTop": 54,
+      "headerRight": 1680,
+      "navRight": 1656,
+      "viewport": 1680,
+      "overflow": false
+    },
+    {
+      "center": "DATA",
+      "parts": [
+        "数据中心",
+        "数据源"
+      ],
+      "source": "数据中心 / 数据源",
+      "sourceDisplay": "none",
+      "current": "page",
+      "headerBottom": 58,
+      "frameTop": 58,
+      "headerRight": 1680,
+      "navRight": 1558,
+      "viewport": 1680,
+      "overflow": false
+    },
+    {
+      "center": "AI",
+      "parts": [
+        "MetaOntoOS",
+        "AI 中心"
+      ],
+      "source": "MetaOntoOS / AI 中心",
+      "sourceDisplay": "none",
+      "current": "page",
+      "headerBottom": 58,
+      "frameTop": 58,
+      "headerRight": 1680,
+      "navRight": 1558,
+      "viewport": 1680,
+      "overflow": false
+    },
+    {
+      "center": "APP",
+      "parts": [
+        "应用中心",
+        "业务协作工作台"
+      ],
+      "source": "应用中心 / 业务协作工作台",
+      "sourceDisplay": "none",
+      "current": "page",
+      "headerBottom": 58,
+      "frameTop": 58,
+      "headerRight": 1680,
+      "navRight": 1558,
+      "viewport": 1680,
+      "overflow": false
+    },
+    {
+      "center": "SHARED",
+      "parts": [
+        "MetaOntoOS",
+        "共享配置中心"
+      ],
+      "source": "MetaOntoOS / 共享配置中心",
+      "sourceDisplay": "none",
+      "current": "page",
+      "headerBottom": 58,
+      "frameTop": 58,
+      "headerRight": 1680,
+      "navRight": 1558,
+      "viewport": 1680,
+      "overflow": false
+    }
+  ],
+  "dataNavigation": {
+    "center": "DATA",
+    "parts": [
+      "数据中心",
+      "查询与计算"
+    ],
+    "source": "数据中心 / 查询与计算",
+    "sourceDisplay": "none",
+    "current": "page",
+    "headerBottom": 58,
+    "frameTop": 58,
+    "headerRight": 1680,
+    "navRight": 1558,
+    "viewport": 1680,
+    "overflow": false
+  },
+  "appNavigation": {
+    "center": "APP",
+    "parts": [
+      "应用中心",
+      "业务协作工作台"
+    ],
+    "source": "应用中心 / 业务协作工作台",
+    "sourceDisplay": "none",
+    "current": "page",
+    "headerBottom": 58,
+    "frameTop": 58,
+    "headerRight": 1680,
+    "navRight": 1558,
+    "viewport": 1680,
+    "overflow": false
+  },
+  "mobile": {
+    "center": "DATA",
+    "parts": [
+      "数据中心",
+      "查询与计算"
+    ],
+    "source": "数据中心 / 查询与计算",
+    "sourceDisplay": "none",
+    "current": "page",
+    "headerBottom": 56,
+    "frameTop": 56,
+    "headerRight": 390,
+    "navRight": 286,
+    "viewport": 390,
+    "overflow": false
+  }
+}
