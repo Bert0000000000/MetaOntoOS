@@ -86,12 +86,18 @@ async function main() {
     }
   });
   await check('other centers open only catalog modules with honest prototype status', async page => {
-    for (const [center, module, label] of [['AI','AI-09','MCP 服务与工具目录'],['SHARED','SHARED-01','用户、用户组与身份接入']]) {
-      await go(page, 'embed=dsh&center=' + center + '&page=' + module);
-      assert.match(await text(page.locator('#main-content')), /原型未开始/);
-      assert.ok((await text(page.locator('#main-content'))).includes(label));
-      assert.equal(await page.locator('#module-nav [aria-current="page"]').getAttribute('data-module'), module);
-    }
+    await go(page, 'embed=dsh&center=AI&page=AI-09');
+    assert.match(await text(page.locator('#main-content')), /原型未开始/);
+    assert.ok((await text(page.locator('#main-content'))).includes('MCP 服务与工具目录'));
+    assert.equal(await page.locator('#module-nav [aria-current="page"]').getAttribute('data-module'), 'AI-09');
+    await go(page, 'embed=dsh&center=SHARED&page=SHARED-01');
+    assert.match(new URL(page.url()).pathname, /shared-center\.html$/);
+    assert.equal(new URL(page.url()).searchParams.get('page'), 'SHARED-01');
+    assert.equal(await text(page.locator('#shared-title')), '成员与身份');
+    await page.locator('#shared-content [data-act="select"][data-id="user-lin"]').waitFor();
+    assert.equal(await page.locator('.brand').isVisible(), false);
+    assert.ok(await page.locator('#embed-notice').isVisible());
+    assert.match(await text(page.locator('.shared-page-footer')), /均为模拟/);
     await page.screenshot({ path: path.join(output, 'embedded-shared.png'), fullPage: true });
   });
   await check('application routes reuse the existing app prototype and preserve an unsaved form through reload', async page => {
