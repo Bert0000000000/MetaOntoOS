@@ -1,0 +1,108 @@
+{
+  "label": "官方 dsh 主工作台实际浏览器接入验收",
+  "checks": [
+    {
+      "name": "official cookie admission protects module pages and credentials leave the address",
+      "status": "passed",
+      "durationMs": 2770
+    },
+    {
+      "name": "all five official shell entries open usable right-side module tabs",
+      "status": "passed",
+      "durationMs": 1829
+    },
+    {
+      "name": "saved ontology drafts survive center switching and a full official shell reload",
+      "status": "passed",
+      "durationMs": 2566
+    },
+    {
+      "name": "unsaved fields survive tab switching and explicit close preserves the editor",
+      "status": "failed",
+      "durationMs": 960,
+      "error": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'metaontoos:session-ade819e3-cf1f-439b-ad23-ebe4b6eb3a19:tab2'\n- 'metaontoos:session-00fa4a8b-6fa5-4a63-b1f5-330c3f76236b:tab2'\n"
+    },
+    {
+      "name": "official global panel offers an explicit session handoff and opens the selected center",
+      "status": "failed",
+      "durationMs": 968,
+      "error": "The input did not match the regular expression /尚未保存的工作区编辑/. Input:\n\n'本体中心 / 企业业务本体\\n' +\n  'ONTOLOGY WORKBENCH\\n' +\n  '本体工作台\\n' +\n  '\\n' +\n  '从业务对象出发，定义含义、结构、业务运转与数据对应。\\n' +\n  '\\n' +\n  '已发布 1.0\\n' +\n  '存在模型修改\\n' +\n  '自然语言建模\\n' +\n  '核对与发布\\n' +\n  '本体对象 3\\n' +\n  '＋ 创建\\n' +\n  '搜索对象\\n' +\n  '\\n' +\n  '父子组织层级\\n' +\n  '\\n' +\n  '◇\\n' +\n  '右侧集成验收伙伴\\n' +\n  'partner · 3 个属性\\n' +\n  '根对象\\n' +\n  '▾\\n' +\n  '业务事项\\n' +\n  'work_item · 3 个属性\\n' +\n  '根对象\\n' +\n  '1 个子对象\\n' +\n  '◇\\n' +\n  '业务资源\\n' +\n  'resource · 3 个属性\\n' +\n  '上级：业务事项\\n' +\n  'OBJECT DEFINITION\\n' +\n  '右侧集成验收伙伴\\n' +\n  '\\n' +\n  '中性的跨行业业务描述示例，不限定首个业务场景。\\n' +\n  '\\n' +\n  'partner\\n' +\n  '身份：跨来源统一业务标识；格式与匹配机制继续讨论\\n' +\n  'active\\n' +\n  'inactive\\n' +\n  '\\n' +\n  '组织路径：右侧集成验收伙伴\\n' +\n  '\\n' +\n  '创建子对象\\n' +\n  '修改对象\\n' +\n  '删除对象\\n' +\n  '实体数据\\n' +\n  '1\\n' +\n  '条\\n' +\n  '已发布示例实体\\n' +\n  '\\n' +\n  '示例实体按统一标识去重；仅统计当前对象。\\n' +\n  '\\n' +\n  '模型 v1.0 · 来源 3/3 可用 · 按示例统一标识去重\\n' +\n  '查看实体示例\\n' +\n  '概览\\n' +\n  '属性\\n' +\n  '关联语义\\n' +\n  '关系\\n' +\n  '动作与编排\\n' +\n  '数据源绑定\\n' +\n  '规则与取值\\n' +\n  '数据预览\\n' +\n  '版本\\n' +\n  '3\\n' +\n  '属性 →\\n' +\n  '1\\n' +\n  '关系 →\\n' +\n  '1\\n' +\n  '动作 →\\n' +\n  '3\\n' +\n  '来源绑定 →\\n' +\n  '对象的业务含义\\n' +\n  '\\n' +\n  '中性的跨行业业务描述示例，不限定首个业务场景。\\n' +\n  '\\n' +\n  '关联语义\\n' +\n  '业务伙伴\\n' +\n  '引用 v1.0\\n' +\n  '维护关联语义\\n' +\n  '业务运转与数据对应\\n' +\n  '\\n' +\n  '维护业务伙伴基本信息；1 个编排。\\n' +\n  '\\n' +\n  '示例 A 系统、示例 B 系统、平台内示例记录。\\n' +\n  '\\n' +\n  '这些内容都属于“右侧集成验收伙伴”的模型定义，可在上方标签中维护。\\n' +\n  '\\n' +\n  '创建关联定义\\n' +\n  '模型上下文\\n' +\n  '企业业务本体\\n' +\n  '\\n' +\n  '同一模型草稿：3 个对象 · 2 个关系\\n' +\n  '\\n' +\n  '右侧集成验收伙伴 · 上下游链路\\n' +\n  '\\n' +\n  '按当前模型的业务关系显示，箭头表示定义方向。\\n' +\n  '\\n' +\n  '右侧集成验收伙伴\\n' +\n  '当前对象\\n' +\n  '业务事项\\n' +\n  '下游对象\\n' +\n  '业务资源\\n' +\n  '下游对象\\n' +\n  '上游 0\\n' +\n  '当前对象\\n' +\n  '下游 2\\n' +\n  '业务伙伴参与业务事项\\n' +\n  '右侧集成验收伙伴 → 业务事项\\n' +\n  '业务事项使用业务资源\\n' +\n  '业务事项 → 业务资源\\n' +\n  '展开完整关系链路\\n' +\n  '在本体图谱中查看\\n' +\n  '版本与影响\\n' +\n  '\\n' +\n  '已发布 v1.0。上下游图使用当前草稿；实体数量按已发布定义统计。\\n' +\n  '\\n' +\n  '查看模型版本\\n' +\n  '原型评审与状态演示'\n"
+    },
+    {
+      "name": "normal and fullscreen official right panels keep the same module and fit narrow screens",
+      "status": "passed",
+      "durationMs": 977
+    },
+    {
+      "name": "authenticated raw traversal and a directory junction cannot escape the prototype root",
+      "status": "passed",
+      "durationMs": 5
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "expectedDiagnostics": [],
+  "resourceErrors": [],
+  "externalRequests": [],
+  "credentialLeaks": [],
+  "limitations": [
+    "使用隔离的本地官方 dsh 访问会话，不是企业账号登录验收。",
+    "模块内容为原型示例，未发送模型消息或执行真实业务操作。",
+    "官方页签关闭守卫通过抛出异常拒绝关闭，官方会记录预期诊断；与未捕获页面异常分别统计。"
+  ],
+  "generatedAt": "2026-10-14T07:11:53.405Z",
+  "runtime": {
+    "origin": "http://127.0.0.1:3099",
+    "version": "0.2.1-alpha.2",
+    "prototypeRoot": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\integrations\\dsh-workbench\\.local\\prototypes\\dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a",
+    "prototypeDigest": "dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a"
+  },
+  "sourceStart": {
+    "package.json": "fa42665c6e8d37623776efb2c3b8cbb5b835ffd0578460b11091bbd6cfa8b34b",
+    "package-lock.json": "b5d1c0142e588c64498f326208730e4113d0ce6496426e200b8df1c52466a0ed",
+    "lib/client.js": "73ed67e353c643db237cb51f541dab345fdf367dbed2e7d965cf7cc0abe8e84c",
+    "src/client.mjs": "9d3891b05ffd9a4f62587649ffc0d44bbfa212126d81a4f7b22eb51f942f564c",
+    "src/host.mjs": "7e11c23ffa426592d1c19eff9ad2e50bb78a7764dc20f3584dc674ceb236a01b",
+    "src/navigation.mjs": "e0460e5b4dfa466c27779c69df18b44a2f3d668a2b6fc533e2d73ea6267987ab",
+    "src/open-center.mjs": "609066ceb6aaa3811596800d620593ab750d7527a5ed5fc4b627853f3b0118ea",
+    "src/snapshot.mjs": "7366921c45b4be12346fe3b63a2c72505f8e9b022d9b57b28f4bf889faada6d3",
+    "src/static.mjs": "0bf0857d63945fc31a6acbfdf6893881df45baeb44e53693ac5d54fa7d236b5e",
+    "scripts/build.mjs": "251547dab94624106c7aff3f7112d75a59acef27fb40eddac8665690cba38637",
+    "scripts/setup.mjs": "930d71e7deccf7ca40b32493651b9645d7417dee45baef32575d8f0a61d7ba05",
+    "scripts/smoke.mjs": "4b24f8e66b60d98171b5b725659887df01f6536265945067aed850632aae8477",
+    "scripts/start.mjs": "59fdade954c730f92f00a33c9cc978180c8f071907ef38fada9136aa8db132a5",
+    "prototype/index.html": "1a4ba9a14fb1451b4bd02af8e133ace697f44c04ca8ead3b0e6bc13364884afd",
+    "prototype/application-center.html": "23c9abecafffb6718ead79dbeff98c63bfba2da17665a25dd2669a7b37408fd1",
+    "prototype/data-center.html": "50f382fdd2fadb6f75e3b6d9eed6e8fdd2fd7d37f855cf1613f72db597ed8ac6",
+    "prototype/assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "prototype/assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "prototype/assets/ontology-workbench.js": "5c19760797ff2b43a041254ab9f4a666958fae1905fe85e83605358a5f48fe19",
+    "prototype/assets/application-center.js": "f32d19ff02e74ea42069bb0f8b17e84d2a875248e29fc69997e3459f4353d37d",
+    "prototype/assets/data-workbench.js": "19f865b4aa34de20139544766356e504c1f22003d2b440202c2f5419c724395a"
+  },
+  "sourceEnd": {
+    "package.json": "fa42665c6e8d37623776efb2c3b8cbb5b835ffd0578460b11091bbd6cfa8b34b",
+    "package-lock.json": "b5d1c0142e588c64498f326208730e4113d0ce6496426e200b8df1c52466a0ed",
+    "lib/client.js": "73ed67e353c643db237cb51f541dab345fdf367dbed2e7d965cf7cc0abe8e84c",
+    "src/client.mjs": "9d3891b05ffd9a4f62587649ffc0d44bbfa212126d81a4f7b22eb51f942f564c",
+    "src/host.mjs": "7e11c23ffa426592d1c19eff9ad2e50bb78a7764dc20f3584dc674ceb236a01b",
+    "src/navigation.mjs": "e0460e5b4dfa466c27779c69df18b44a2f3d668a2b6fc533e2d73ea6267987ab",
+    "src/open-center.mjs": "609066ceb6aaa3811596800d620593ab750d7527a5ed5fc4b627853f3b0118ea",
+    "src/snapshot.mjs": "7366921c45b4be12346fe3b63a2c72505f8e9b022d9b57b28f4bf889faada6d3",
+    "src/static.mjs": "0bf0857d63945fc31a6acbfdf6893881df45baeb44e53693ac5d54fa7d236b5e",
+    "scripts/build.mjs": "251547dab94624106c7aff3f7112d75a59acef27fb40eddac8665690cba38637",
+    "scripts/setup.mjs": "930d71e7deccf7ca40b32493651b9645d7417dee45baef32575d8f0a61d7ba05",
+    "scripts/smoke.mjs": "4b24f8e66b60d98171b5b725659887df01f6536265945067aed850632aae8477",
+    "scripts/start.mjs": "59fdade954c730f92f00a33c9cc978180c8f071907ef38fada9136aa8db132a5",
+    "prototype/index.html": "1a4ba9a14fb1451b4bd02af8e133ace697f44c04ca8ead3b0e6bc13364884afd",
+    "prototype/application-center.html": "23c9abecafffb6718ead79dbeff98c63bfba2da17665a25dd2669a7b37408fd1",
+    "prototype/data-center.html": "50f382fdd2fadb6f75e3b6d9eed6e8fdd2fd7d37f855cf1613f72db597ed8ac6",
+    "prototype/assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "prototype/assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "prototype/assets/ontology-workbench.js": "5c19760797ff2b43a041254ab9f4a666958fae1905fe85e83605358a5f48fe19",
+    "prototype/assets/application-center.js": "f32d19ff02e74ea42069bb0f8b17e84d2a875248e29fc69997e3459f4353d37d",
+    "prototype/assets/data-workbench.js": "19f865b4aa34de20139544766356e504c1f22003d2b440202c2f5419c724395a"
+  },
+  "sourceChanged": false,
+  "ok": false
+}

@@ -1,0 +1,108 @@
+{
+  "label": "本体对象全屏四步创建与创建草稿箱",
+  "generatedAt": "2026-10-14T08:09:44.246Z",
+  "checks": [
+    {
+      "name": "full screen four steps autosave unfinished creation and resume after reload",
+      "status": "passed"
+    },
+    {
+      "name": "four step completion creates one organized model draft with fixed semantic references",
+      "status": "passed"
+    },
+    {
+      "name": "required fields duplicates and backward edits block completion but remain saved drafts",
+      "status": "passed"
+    },
+    {
+      "name": "draft inbox supports multiple drafts search removal and recovery",
+      "status": "passed"
+    },
+    {
+      "name": "storage failure retains current input and closes only after a successful draft save",
+      "status": "passed"
+    },
+    {
+      "name": "model save failure keeps fourth step creation draft and retries without duplicate objects",
+      "status": "passed"
+    },
+    {
+      "name": "model changes during creation require review and preserve other workspace edits",
+      "status": "passed"
+    },
+    {
+      "name": "concurrent draft edits preserve latest saved input and allow an independent copy",
+      "status": "passed"
+    },
+    {
+      "name": "read only users can view existing creation drafts without modifying them",
+      "status": "passed"
+    },
+    {
+      "name": "unavailable semantic pins remain explicit until user removes the invalid reference",
+      "status": "passed"
+    },
+    {
+      "name": "unreadable draft storage reports failure and preserves the original stored content",
+      "status": "passed"
+    },
+    {
+      "name": "mobile full screen wizard maintains focus steps scrolling and resumable child organization",
+      "status": "passed"
+    },
+    {
+      "name": "embedded creation drafts are saved view state and recover after frame reload",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "resourceErrors": [],
+  "externalRequests": [],
+  "limitations": [
+    "数据、角色与发布均为本地原型模拟。",
+    "创建草稿独立存储，完成创建后仅加入模型草稿；没有写入企业记录或发布模型。"
+  ],
+  "sourceBefore": {
+    "index.html": "27df6ef371ad3466923ff1713c2bf42b4945c5ff98ddd2fc5619095cd7a69da8",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "assets/ontology-workbench.css": "c54ec5bf24f6db09e87727042712cb3988daf50079d96d5b132bbd16030c2a9a",
+    "assets/ontology-object-creation.css": "ec90d8fd60591ccc785d9fbed885028ac563750793ddfd056de388d2b26b8087",
+    "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "assets/module-catalog.js": "5213adcd4769e05142ccefbcf1c98a6bdb045bbbc0e1ea322d7cb6ea9fee7d20",
+    "assets/semantic-state.js": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+    "assets/application-state.js": "d80efbdbfc6e06c64422cafec68714a25a8e827a70894f18a66648e9fe000e2e",
+    "assets/application-flow-reference.js": "5868c54412df81e2be85467ef639afead9bb09f227f37223b9c67e9853aa1ceb",
+    "assets/ontology-state.js": "38cae2c8cc3cff2453d744f9616136d93cba5fb62d4d3eabfc24a88e44d53fc1",
+    "assets/ontology-forms.js": "26f011ac1003d0ced493ed6cce724efdefd3fb7ebd11f6f0bf695e9e384def6f",
+    "assets/ontology-inspection.js": "03a71d45eda60a5ebc19ac03c8ab565c5dc97fdc6bf61c37f14210f9ad0898c1",
+    "assets/ontology-workbench.js": "67dce653e780dd2b59658a0f89e441418460c8e4e1c38da18e69ea7fd0ba5544",
+    "assets/ontology-object-drafts.js": "382653ccb6648c05dd0dda7de937cfba20632fd6ba1d699d3b97c6041088caf6",
+    "assets/ontology-object-creation.js": "afef01436af1123af4e911ef53e3696e0c66cb11c06cc3259c0c96df3b1ece0e",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "tests/ontology-object-creation-browser.cjs": "6fc74287ff7dc3317fbc6c48c571b780d7ff8a440371ad9f54485da458ef3052"
+  },
+  "sourceAfter": {
+    "index.html": "27df6ef371ad3466923ff1713c2bf42b4945c5ff98ddd2fc5619095cd7a69da8",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "assets/ontology-workbench.css": "c54ec5bf24f6db09e87727042712cb3988daf50079d96d5b132bbd16030c2a9a",
+    "assets/ontology-object-creation.css": "ec90d8fd60591ccc785d9fbed885028ac563750793ddfd056de388d2b26b8087",
+    "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "assets/module-catalog.js": "5213adcd4769e05142ccefbcf1c98a6bdb045bbbc0e1ea322d7cb6ea9fee7d20",
+    "assets/semantic-state.js": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+    "assets/application-state.js": "d80efbdbfc6e06c64422cafec68714a25a8e827a70894f18a66648e9fe000e2e",
+    "assets/application-flow-reference.js": "5868c54412df81e2be85467ef639afead9bb09f227f37223b9c67e9853aa1ceb",
+    "assets/ontology-state.js": "38cae2c8cc3cff2453d744f9616136d93cba5fb62d4d3eabfc24a88e44d53fc1",
+    "assets/ontology-forms.js": "26f011ac1003d0ced493ed6cce724efdefd3fb7ebd11f6f0bf695e9e384def6f",
+    "assets/ontology-inspection.js": "03a71d45eda60a5ebc19ac03c8ab565c5dc97fdc6bf61c37f14210f9ad0898c1",
+    "assets/ontology-workbench.js": "67dce653e780dd2b59658a0f89e441418460c8e4e1c38da18e69ea7fd0ba5544",
+    "assets/ontology-object-drafts.js": "382653ccb6648c05dd0dda7de937cfba20632fd6ba1d699d3b97c6041088caf6",
+    "assets/ontology-object-creation.js": "afef01436af1123af4e911ef53e3696e0c66cb11c06cc3259c0c96df3b1ece0e",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "tests/ontology-object-creation-browser.cjs": "6fc74287ff7dc3317fbc6c48c571b780d7ff8a440371ad9f54485da458ef3052"
+  },
+  "sourceChanged": false,
+  "passed": 13,
+  "failed": 0,
+  "ok": true
+}

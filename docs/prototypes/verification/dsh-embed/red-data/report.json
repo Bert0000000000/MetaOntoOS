@@ -1,0 +1,37 @@
+{
+  "generatedAt": "2026-10-14T06:24:23.362Z",
+  "checks": [
+    {
+      "name": "data routes reuse the asset workbench and recover an unsaved source form",
+      "status": "failed",
+      "error": "The input did not match the regular expression /data-center\\.html$/. Input:\n\n'/metaontoos/index.html'\n"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "externalRequests": [],
+  "resourceErrors": [],
+  "limitations": [
+    "本次验证原型嵌入路由、编辑和本地草稿，不验证企业身份、真实模型调用或业务服务。"
+  ],
+  "sourceBefore": {
+    "index.html": "d421af9642345df4af860d248ef1c8925499ba7c7978aff80e5428ee72605f69",
+    "assets/ontology-workbench.js": "379b771f8b62d7d0e6f7491ba66c877ac2689e65f49acee737e6021bad564d73",
+    "assets/dsh-embed.css": "51fa86800305e57178dffa51614cfef7113aeed35fdd6dfb2d0399326d97a4a1",
+    "assets/dsh-embed.js": "1ddae6df68c57e561dda75c87547b5c1a47206d09a581e4c40aaffbadac42144",
+    "application-center.html": "34740b5a4b50516f6a3bff7d961a5415f7d6cbd17d3eb9b4bac718bfae0ccae0",
+    "assets/application-center.js": "4056825eed81b88ba48dd6a56045d3ef4d5c78121671d6bae3c62ee7db683775",
+    "tests/dsh-embed-browser.cjs": "6fc036e1484777b5a357b2e625ab6958cfdceba6a94355de9610f2c91881955f"
+  },
+  "sourceAfter": {
+    "index.html": "d421af9642345df4af860d248ef1c8925499ba7c7978aff80e5428ee72605f69",
+    "assets/ontology-workbench.js": "379b771f8b62d7d0e6f7491ba66c877ac2689e65f49acee737e6021bad564d73",
+    "assets/dsh-embed.css": "51fa86800305e57178dffa51614cfef7113aeed35fdd6dfb2d0399326d97a4a1",
+    "assets/dsh-embed.js": "1ddae6df68c57e561dda75c87547b5c1a47206d09a581e4c40aaffbadac42144",
+    "application-center.html": "34740b5a4b50516f6a3bff7d961a5415f7d6cbd17d3eb9b4bac718bfae0ccae0",
+    "assets/application-center.js": "4056825eed81b88ba48dd6a56045d3ef4d5c78121671d6bae3c62ee7db683775",
+    "tests/dsh-embed-browser.cjs": "6fc036e1484777b5a357b2e625ab6958cfdceba6a94355de9610f2c91881955f"
+  },
+  "sourceChanged": false,
+  "passed": false
+}

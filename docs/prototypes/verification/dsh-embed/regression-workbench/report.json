@@ -1,0 +1,243 @@
+{
+  "label": "MetaOntoOS 一体本体工作台浏览器验收",
+  "generatedAt": "2026-10-14T06:21:32.641Z",
+  "checks": [
+    {
+      "name": "five centers, six ontology pages and same-object tabs stay connected",
+      "status": "passed",
+      "durationMs": 1150
+    },
+    {
+      "name": "object and property CRUD preserves model history and synchronizes graph nodes",
+      "status": "passed",
+      "durationMs": 2418
+    },
+    {
+      "name": "existing property edits preserve seeded type and linked semantic versions",
+      "status": "passed",
+      "durationMs": 945
+    },
+    {
+      "name": "untouched definition editors close without a false unsaved warning",
+      "status": "passed",
+      "durationMs": 1432
+    },
+    {
+      "name": "relations CRUD synchronizes graph edges and supports keyboard selection",
+      "status": "passed",
+      "durationMs": 1594
+    },
+    {
+      "name": "graph search and selected property labels follow edits from object details",
+      "status": "passed",
+      "durationMs": 1172
+    },
+    {
+      "name": "action parameters and flow steps support create edit reorder delete with shared references",
+      "status": "passed",
+      "durationMs": 3572
+    },
+    {
+      "name": "action parameter constraints and seven result meanings are explanatory only",
+      "status": "passed",
+      "durationMs": 1219
+    },
+    {
+      "name": "flow graph connections follow next-step references and nodes open editing",
+      "status": "passed",
+      "durationMs": 1503
+    },
+    {
+      "name": "source binding mapping CRUD keeps actual source records unchanged",
+      "status": "passed",
+      "durationMs": 1671
+    },
+    {
+      "name": "binding owner and source selectors update property and entity choices",
+      "status": "passed",
+      "durationMs": 1086
+    },
+    {
+      "name": "value source ordering persists after reopening its editor",
+      "status": "passed",
+      "durationMs": 1520
+    },
+    {
+      "name": "rule identity and value definitions support CRUD within the current object",
+      "status": "passed",
+      "durationMs": 3421
+    },
+    {
+      "name": "rule conflicts and dependency cycles block release then clear after user correction",
+      "status": "passed",
+      "durationMs": 3844
+    },
+    {
+      "name": "object semantic independent publication and explicit reference update remain separate",
+      "status": "passed",
+      "durationMs": 2659
+    },
+    {
+      "name": "new semantic CRUD and specialized meaning editors remain linked to object workbench",
+      "status": "passed",
+      "durationMs": 3085
+    },
+    {
+      "name": "six semantic editors preserve independent history and validate specialized settings",
+      "status": "passed",
+      "durationMs": 5159
+    },
+    {
+      "name": "semantic source and all three mapping types support editing and release blocking",
+      "status": "passed",
+      "durationMs": 2287
+    },
+    {
+      "name": "data preview retains raw sources and published query meaning despite draft edits",
+      "status": "passed",
+      "durationMs": 1547
+    },
+    {
+      "name": "exception revisions retain value evidence history and restore unavailable source scenario",
+      "status": "passed",
+      "durationMs": 2131
+    },
+    {
+      "name": "unavailable authority keeps raw values and three consumer contracts stay identical",
+      "status": "passed",
+      "durationMs": 1324
+    },
+    {
+      "name": "record lookup distinguishes query absence from independent instance samples and identity grouping",
+      "status": "passed",
+      "durationMs": 1374
+    },
+    {
+      "name": "model check publish comparison and restore preserve prior snapshots and source facts",
+      "status": "passed",
+      "durationMs": 1998
+    },
+    {
+      "name": "release arrangement is checked before publication and retirement records only impacts",
+      "status": "passed",
+      "durationMs": 2263
+    },
+    {
+      "name": "release basis changes invalidate review before the changed basis is published",
+      "status": "passed",
+      "durationMs": 1614
+    },
+    {
+      "name": "blank release note basis or arrangement blocks checking until each field is restored",
+      "status": "passed",
+      "durationMs": 1823
+    },
+    {
+      "name": "retirement impact links actual sample records analyses and tasks to their proper historical versions",
+      "status": "passed",
+      "durationMs": 3521
+    },
+    {
+      "name": "changed release notes invalidate the previous model check",
+      "status": "passed",
+      "durationMs": 1306
+    },
+    {
+      "name": "model comparison displays deep property changes with concrete before and after values",
+      "status": "passed",
+      "durationMs": 1193
+    },
+    {
+      "name": "model comparison detects action parameter order without field edits",
+      "status": "passed",
+      "durationMs": 2428
+    },
+    {
+      "name": "definition deletion reports object action and source binding dependencies",
+      "status": "passed",
+      "durationMs": 2441
+    },
+    {
+      "name": "referenced property deletion retains property and gives dependency evidence",
+      "status": "passed",
+      "durationMs": 831
+    },
+    {
+      "name": "all four natural language candidate kinds require explicit apply or reject before draft change",
+      "status": "passed",
+      "durationMs": 1835
+    },
+    {
+      "name": "candidate failure resource context and editable clarification remain separate from model application",
+      "status": "passed",
+      "durationMs": 1437
+    },
+    {
+      "name": "viewer and no-publish roles prevent edits or publication while retaining browsing",
+      "status": "passed",
+      "durationMs": 1338
+    },
+    {
+      "name": "empty loading failure and simulated save failure remain recoverable",
+      "status": "passed",
+      "durationMs": 1178
+    },
+    {
+      "name": "unsaved editor exit supports continue discard save and subsequent navigation",
+      "status": "passed",
+      "durationMs": 1971
+    },
+    {
+      "name": "local refresh retains edits and storage failure warns without overwriting old prototype state",
+      "status": "passed",
+      "durationMs": 1849
+    },
+    {
+      "name": "desktop object workbench graph screenshots and keyboard modal focus",
+      "status": "passed",
+      "durationMs": 1026
+    },
+    {
+      "name": "mobile pages object tabs and nested definition forms have no page overflow",
+      "status": "passed",
+      "durationMs": 2232
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "externalRequests": [],
+  "resourceErrors": [],
+  "limitations": [
+    "全部定义、数据、查询、授权与发布为本地模拟；没有验证真实企业记录读写或外部能力执行。",
+    "组合交互路径通过不等于 45 个架构功能已获用户确认。",
+    "测试不触发外部系统请求、应用业务写或真实模型部署。"
+  ],
+  "sourceBefore": {
+    "index.html": "d421af9642345df4af860d248ef1c8925499ba7c7978aff80e5428ee72605f69",
+    "assets/module-catalog.js": "b03548f50a2de36d9fc8710cf73868c7cfb73ee3c21d67918779d7161df5ae12",
+    "assets/semantic-state.js": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+    "assets/ontology-state.js": "8a4b3c6d7630033eb1b08f8e381b9b5511d1345054da6f77941260f3495abe18",
+    "assets/ontology-forms.js": "a4151506e61c9ee0ac826efb407d407e5354838aa60cee4933ae19b5ccab2e07",
+    "assets/ontology-inspection.js": "98c1cd35320b425aa687d375dc969b0dde9b2024f325912c01b682c8ac2f9d22",
+    "assets/ontology-workbench.js": "b5fea7ad1c43d911738acc37ad47aecd2651e8ed4ce46b232ccff0bcbd4c9c96",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "assets/ontology-workbench.css": "fa88591b49b2c8000d8095fe110ab296c9d0f0c733fbd45896b29779bace5e19",
+    "tests/ontology-workbench-browser.cjs": "e92c7c640c64fa06bec45155f276df89f823c7d742d8c937a27c2fdd7c210706"
+  },
+  "sourceAfter": {
+    "index.html": "d421af9642345df4af860d248ef1c8925499ba7c7978aff80e5428ee72605f69",
+    "assets/module-catalog.js": "b03548f50a2de36d9fc8710cf73868c7cfb73ee3c21d67918779d7161df5ae12",
+    "assets/semantic-state.js": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+    "assets/ontology-state.js": "8a4b3c6d7630033eb1b08f8e381b9b5511d1345054da6f77941260f3495abe18",
+    "assets/ontology-forms.js": "a4151506e61c9ee0ac826efb407d407e5354838aa60cee4933ae19b5ccab2e07",
+    "assets/ontology-inspection.js": "98c1cd35320b425aa687d375dc969b0dde9b2024f325912c01b682c8ac2f9d22",
+    "assets/ontology-workbench.js": "6a451f6f98635b119d8f26709714fc0acd402c350e0f4924bde6a10302bd1f9a",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "assets/ontology-workbench.css": "a08c0adb354bf2d6ab050209e8899f2f3b78aa83a37dfbdc328ada57302ef815",
+    "tests/ontology-workbench-browser.cjs": "e92c7c640c64fa06bec45155f276df89f823c7d742d8c937a27c2fdd7c210706"
+  },
+  "sourceChanged": true,
+  "passed": 40,
+  "failed": 0,
+  "ok": false
+}

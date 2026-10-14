@@ -1,0 +1,516 @@
+{
+  "flows": {
+    "heading": "流程设计",
+    "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n流程设计\n\n在当前业务应用内创建流程，管理独立 ID、表单与共享本体关联。\n\n本体关联\n创建流程\n先有业务应用，再创建流程。流程属于当前应用；独立 ID 跨页面、改名和发布保持一致。本体编排通过 ID 与版本引用。\n当前应用的流程\n流程\t独立流程 ID\t关联表单 / 本体\t最新发布版本\t操作\n业务伙伴信息核对流程\npartner-maintenance · 所属应用：业务协作工作台\n\tFLOW-000001\t业务伙伴资料表单\n业务伙伴\n\tv2.0\t编辑发布删除\n业务伙伴信息核对流程 · 草稿预览 FLOW-000001\n查看 / 关联本体\n编辑流程\n所属业务应用\n业务协作工作台 · operations\n流程目标\n核对业务资料\n共享本体关联\n业务伙伴 · v1.0\n表单\n业务伙伴资料表单\n1. 开始\n开始\n2. 人工核对\n填写表单\n3. 业务确认\n业务动作\n4. 执行核对\n业务动作\n5. 完成\n结束\n发布流程保存独立版本，再加入应用草稿。应用发布与本体编排引用分别核对，不创建第二份流程定义。\n原型评审与情境演示",
+    "buttons": [
+      {
+        "do": "goto",
+        "text": "本体关联"
+      },
+      {
+        "do": "flow-new",
+        "text": "创建流程"
+      },
+      {
+        "do": "flow-select",
+        "id": "FLOW-000001",
+        "text": "业务伙伴信息核对流程"
+      },
+      {
+        "do": "flow-edit",
+        "id": "FLOW-000001",
+        "text": "编辑"
+      },
+      {
+        "do": "flow-publish",
+        "id": "FLOW-000001",
+        "text": "发布"
+      },
+      {
+        "do": "flow-delete",
+        "id": "FLOW-000001",
+        "text": "删除"
+      },
+      {
+        "do": "goto",
+        "text": "查看 / 关联本体"
+      },
+      {
+        "do": "flow-edit",
+        "id": "FLOW-000001",
+        "text": "编辑流程"
+      },
+      {
+        "do": "reset",
+        "text": "重置应用示例"
+      },
+      {
+        "do": "export",
+        "text": "导出应用示例"
+      }
+    ],
+    "form": {
+      "title": "编辑应用流程",
+      "submit": "save-flow",
+      "fields": [
+        {
+          "name": "name",
+          "type": "text",
+          "value": "业务伙伴信息核对流程"
+        },
+        {
+          "name": "key",
+          "type": "text",
+          "value": "partner-maintenance"
+        },
+        {
+          "name": "goal",
+          "type": "text",
+          "value": "核对业务资料"
+        },
+        {
+          "name": "formId",
+          "type": "select-one",
+          "value": "FORM-000001",
+          "options": [
+            {
+              "value": "",
+              "text": "不使用表单"
+            },
+            {
+              "value": "FORM-000001",
+              "text": "业务伙伴资料表单 · FORM-000001"
+            }
+          ]
+        },
+        {
+          "name": "description",
+          "type": "textarea",
+          "value": "应用内业务伙伴资料核对流程"
+        },
+        {
+          "name": "objectRef",
+          "type": "checkbox",
+          "value": "partner"
+        },
+        {
+          "name": "steps.0.name",
+          "type": "text",
+          "value": "开始"
+        },
+        {
+          "name": "steps.0.kind",
+          "type": "select-one",
+          "value": "start",
+          "options": [
+            {
+              "value": "start",
+              "text": "开始"
+            },
+            {
+              "value": "form",
+              "text": "填写关联表单"
+            },
+            {
+              "value": "action",
+              "text": "业务动作"
+            },
+            {
+              "value": "end",
+              "text": "结束"
+            }
+          ]
+        },
+        {
+          "name": "steps.0.actionId",
+          "type": "select-one",
+          "value": "",
+          "options": [
+            {
+              "value": "",
+              "text": "未选择"
+            },
+            {
+              "value": "maintain-partner",
+              "text": "维护业务伙伴基本信息"
+            }
+          ]
+        },
+        {
+          "name": "steps.0.condition",
+          "type": "text",
+          "value": ""
+        },
+        {
+          "name": "steps.1.name",
+          "type": "text",
+          "value": "人工核对"
+        },
+        {
+          "name": "steps.1.kind",
+          "type": "select-one",
+          "value": "form",
+          "options": [
+            {
+              "value": "start",
+              "text": "开始"
+            },
+            {
+              "value": "form",
+              "text": "填写关联表单"
+            },
+            {
+              "value": "action",
+              "text": "业务动作"
+            },
+            {
+              "value": "end",
+              "text": "结束"
+            }
+          ]
+        },
+        {
+          "name": "steps.1.actionId",
+          "type": "select-one",
+          "value": "",
+          "options": [
+            {
+              "value": "",
+              "text": "未选择"
+            },
+            {
+              "value": "maintain-partner",
+              "text": "维护业务伙伴基本信息"
+            }
+          ]
+        },
+        {
+          "name": "steps.1.condition",
+          "type": "text",
+          "value": ""
+        },
+        {
+          "name": "steps.2.name",
+          "type": "text",
+          "value": "业务确认"
+        },
+        {
+          "name": "steps.2.kind",
+          "type": "select-one",
+          "value": "action",
+          "options": [
+            {
+              "value": "start",
+              "text": "开始"
+            },
+            {
+              "value": "form",
+              "text": "填写关联表单"
+            },
+            {
+              "value": "action",
+              "text": "业务动作"
+            },
+            {
+              "value": "end",
+              "text": "结束"
+            }
+          ]
+        },
+        {
+          "name": "steps.2.actionId",
+          "type": "select-one",
+          "value": "",
+          "options": [
+            {
+              "value": "",
+              "text": "未选择"
+            },
+            {
+              "value": "maintain-partner",
+              "text": "维护业务伙伴基本信息"
+            }
+          ]
+        },
+        {
+          "name": "steps.2.condition",
+          "type": "text",
+          "value": ""
+        },
+        {
+          "name": "steps.3.name",
+          "type": "text",
+          "value": "执行核对"
+        },
+        {
+          "name": "steps.3.kind",
+          "type": "select-one",
+          "value": "action",
+          "options": [
+            {
+              "value": "start",
+              "text": "开始"
+            },
+            {
+              "value": "form",
+              "text": "填写关联表单"
+            },
+            {
+              "value": "action",
+              "text": "业务动作"
+            },
+            {
+              "value": "end",
+              "text": "结束"
+            }
+          ]
+        },
+        {
+          "name": "steps.3.actionId",
+          "type": "select-one",
+          "value": "",
+          "options": [
+            {
+              "value": "",
+              "text": "未选择"
+            },
+            {
+              "value": "maintain-partner",
+              "text": "维护业务伙伴基本信息"
+            }
+          ]
+        },
+        {
+          "name": "steps.3.condition",
+          "type": "text",
+          "value": ""
+        },
+        {
+          "name": "steps.4.name",
+          "type": "text",
+          "value": "完成"
+        },
+        {
+          "name": "steps.4.kind",
+          "type": "select-one",
+          "value": "end",
+          "options": [
+            {
+              "value": "start",
+              "text": "开始"
+            },
+            {
+              "value": "form",
+              "text": "填写关联表单"
+            },
+            {
+              "value": "action",
+              "text": "业务动作"
+            },
+            {
+              "value": "end",
+              "text": "结束"
+            }
+          ]
+        },
+        {
+          "name": "steps.4.actionId",
+          "type": "select-one",
+          "value": "",
+          "options": [
+            {
+              "value": "",
+              "text": "未选择"
+            },
+            {
+              "value": "maintain-partner",
+              "text": "维护业务伙伴基本信息"
+            }
+          ]
+        },
+        {
+          "name": "steps.4.condition",
+          "type": "text",
+          "value": ""
+        }
+      ]
+    },
+    "publication": {
+      "title": "发布应用流程",
+      "fields": [
+        {
+          "name": "scope",
+          "type": "text",
+          "value": "业务人员与负责人"
+        }
+      ]
+    }
+  },
+  "forms": {
+    "heading": "表单管理",
+    "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n表单管理\n\n表单属于当前应用；流程与页面可以选用同一份表单资源。\n\n本体关联\n创建表单\n表单由当前业务应用管理，字段引用共享本体属性。流程和页面可以选用同一个表单 ID。\n当前应用的表单\n业务伙伴资料表单\nFORM-000001 · partner-details · 业务伙伴\nv1.0\n编辑\n发布\n删除\n表单预览 · 业务伙伴资料表单\n独立表单 ID\nFORM-000001\n共享本体\n业务伙伴 · v1.0\n业务名称 *\n\n预览不提交业务记录。业务提交仍采用统一动作协调，字段含义由共享本体维护。\n\n原型评审与情境演示",
+    "buttons": [
+      {
+        "do": "goto",
+        "text": "本体关联"
+      },
+      {
+        "do": "form-new",
+        "text": "创建表单"
+      },
+      {
+        "do": "form-select",
+        "id": "FORM-000001",
+        "text": "业务伙伴资料表单"
+      },
+      {
+        "do": "form-edit",
+        "id": "FORM-000001",
+        "text": "编辑"
+      },
+      {
+        "do": "form-publish",
+        "id": "FORM-000001",
+        "text": "发布"
+      },
+      {
+        "do": "form-delete",
+        "id": "FORM-000001",
+        "text": "删除"
+      },
+      {
+        "do": "reset",
+        "text": "重置应用示例"
+      },
+      {
+        "do": "export",
+        "text": "导出应用示例"
+      }
+    ],
+    "form": {
+      "title": "编辑应用表单",
+      "submit": "save-form",
+      "fields": [
+        {
+          "name": "name",
+          "type": "text",
+          "value": "业务伙伴资料表单"
+        },
+        {
+          "name": "key",
+          "type": "text",
+          "value": "partner-details"
+        },
+        {
+          "name": "description",
+          "type": "textarea",
+          "value": "关联共享业务伙伴定义"
+        },
+        {
+          "name": "objectId",
+          "type": "select-one",
+          "value": "partner",
+          "options": [
+            {
+              "value": "",
+              "text": "请选择已关联的业务对象"
+            },
+            {
+              "value": "partner",
+              "text": "业务伙伴 · v1.0"
+            }
+          ]
+        },
+        {
+          "name": "propertyId",
+          "type": "checkbox",
+          "value": "partner-name"
+        },
+        {
+          "name": "propertyId",
+          "type": "checkbox",
+          "value": "partner-status"
+        },
+        {
+          "name": "propertyId",
+          "type": "checkbox",
+          "value": "partner-quantity"
+        }
+      ]
+    },
+    "publication": {
+      "title": "发布应用表单",
+      "fields": [
+        {
+          "name": "scope",
+          "type": "text",
+          "value": "业务人员与负责人"
+        }
+      ]
+    }
+  },
+  "ontology": {
+    "heading": "本体关联",
+    "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n本体关联\n\n在应用内选择共享本体对象、关系、指标和动作；正式定义继续由本体中心维护。\n\n选择共享本体\n当前应用采用的共享定义\n业务伙伴\nobject · partner · v1.0\n共享本体 · 已发布\n业务伙伴参与业务事项\nrelation · partner-work · v1.0\n共享本体 · 已发布\n有效业务对象数\nmetric · active-count · v1.0\n共享本体 · 已发布\n维护业务伙伴基本信息\naction · maintain-partner · v1.0\n共享本体 · 已发布\n应用流程关联到本体\n业务伙伴信息核对流程\nFLOW-000001 · 业务伙伴\n进入流程关联\n应用保存的是共享本体关联与应用资源。两个入口使用同一份定义，不复制或改写共享本体。\n原型评审与情境演示",
+    "buttons": [
+      {
+        "do": "references",
+        "text": "选择共享本体"
+      },
+      {
+        "do": "flow-select",
+        "id": "FLOW-000001",
+        "text": "进入流程关联"
+      },
+      {
+        "do": "reset",
+        "text": "重置应用示例"
+      },
+      {
+        "do": "export",
+        "text": "导出应用示例"
+      }
+    ],
+    "form": {
+      "title": "选择已发布业务引用",
+      "submit": "save-refs",
+      "fields": [
+        {
+          "name": "ref",
+          "type": "checkbox",
+          "value": "object:partner"
+        },
+        {
+          "name": "ref",
+          "type": "checkbox",
+          "value": "object:work-item"
+        },
+        {
+          "name": "ref",
+          "type": "checkbox",
+          "value": "object:resource"
+        },
+        {
+          "name": "ref",
+          "type": "checkbox",
+          "value": "relation:partner-work"
+        },
+        {
+          "name": "ref",
+          "type": "checkbox",
+          "value": "relation:work-resource"
+        },
+        {
+          "name": "ref",
+          "type": "checkbox",
+          "value": "action:maintain-partner"
+        },
+        {
+          "name": "ref",
+          "type": "checkbox",
+          "value": "metric:active-count"
+        }
+      ]
+    }
+  }
+}

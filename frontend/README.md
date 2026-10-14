@@ -1,0 +1,96 @@
+# MetaOntoOS 正式前端
+
+正式工程起点为 React + TypeScript + Vite 官网与登录。平台主页面继续继承官方 dsh 独立插件，不另写仿聊天界面；Supabase 后端按用户要求等待环境。
+
+## 目录与职责
+
+```text
+frontend/
+├─ package.json                  npm workspace 与统一命令
+├─ package-lock.json             精确依赖锁定
+├─ tsconfig.base.json            共享严格类型设置
+├─ apps/website/
+│  ├─ index.html                 页面元数据与入口
+│  ├─ public/                    本地品牌图标
+│  ├─ dev/                       有来源校验的本地工作台代理
+│  ├─ vite.config.ts             开发热更新、/website/ 构建基路径
+│  └─ src/
+│     ├─ app/                    路由与应用入口
+│     ├─ components/             品牌、图标、动效设置与原创空间粒子视觉
+│     ├─ features/marketing/     官网介绍、问题探索与交互架构
+│     ├─ features/auth/          登录页面与前端体验入口
+│     ├─ features/leads/         意向登记表单、本地仓储与校验
+│     ├─ services/               平台入口适配，后续服务接入边界
+│     └─ styles/                 设计变量、基础、官网与登录样式
+├─ tests/                        校验、代理与真实浏览器验收
+└─ verification/                 本轮截图与验收报告
+```
+
+dsh 适配在 `../integrations/dsh-workbench/`，该插件复用宿主 React 与现有 esbuild。正式模块页面后续按中心增量迁移；当前中心内容仍为已有模块原型。
+
+正式首页及后续中心页面按[正式业务前端技术方案](../docs/architecture/frontend-technology.md)推进：React + TypeScript、dsh 官方基础组件与主题、统一数据接口和可替换 Mock 实现。目标业务包为 `packages/workbench/`，当前尚未创建；先完成首页工程及交互，再逐中心迁移与后端对接。
+
+## 开发与生产预览
+
+在本目录运行：
+
+```powershell
+npm ci --ignore-scripts --no-audit --no-fund
+npm run dev
+```
+
+开发入口：[http://127.0.0.1:5174/website/](http://127.0.0.1:5174/website/)，支持保存文件后热更新。官网与登录可独立设计。登录进入官方工作台时，还需运行下述本地 dsh 平台实例。
+
+先在前端目录构建：
+
+```powershell
+npm run build
+npm test
+```
+
+再在 `../integrations/dsh-workbench/` 运行 `npm run start:platform`。首次环境安装遵循该包 [FRONTEND.md](../integrations/dsh-workbench/FRONTEND.md)，已有环境保留原 `.local` 依赖与工作区即可。
+
+生产构建的本地访问路径为：
+
+- [官网](http://127.0.0.1:3101/website/)
+- [登录](http://127.0.0.1:3101/website/login)
+- 官方平台：首页通过登录按钮进入；按钮完成本机官方 cookie 交换，不需要手动复制认证 URL。
+
+构建产物 `apps/website/dist/` 独立于源码。平台实例启动时记录允许托管文件的哈希，拒绝越界与修改后的产物。更新生产构建后需重启**自己的 3101 平台实例**加载新清单；开发热更新用 5174 即可。原 3099 布局工作台继续保留。
+
+## 页面与状态
+
+官网采用黑、白、银灰设计，包括平台定位、客户问题、平台架构、联系方式和意向登记。原创 Canvas 空间粒子球体、轨道、关系图与滚动呈现提供视觉动效；支持暂停、系统减少动态效果、离屏与后台停止绘制。没有远程字体、跟踪、虚构客户或成效统计。
+
+官网动效增强：粒子球包含沿网络移动的信号、轨道光迹、扫描纬线与鼠标惯性；平台和方案图显示方向光流；架构选择同步切换连接脉冲，鼠标悬停提供局部光照与轻微倾斜。章节分层进入，顶部显示阅读进度。动效由独立 `styles/motion.css` 与 `useWebsiteMotion` 管理，离屏图形暂停，触屏减少粒子与绘制分辨率。页脚“暂停动效”统一关闭 Canvas、SVG 与装饰动画，系统减少动态效果设置自动生效。
+
+动效默认跟随浏览器设置。启用了“减少动态效果”时，首屏“播放特效”仍可显式开启 Canvas、SVG 与 CSS 动画，无需更改系统设置。手动播放或暂停仅保存在此浏览器的动效偏好中，刷新以及进入登录页后沿用；页脚“跟随系统”可恢复默认。首屏和页脚控制都反映实际播放状态。
+
+登录页使用独立的全页背景层：放大的粒子球、光流、轨道和空间网格贯穿左侧，文案叠在背景上方。右侧取消外层卡片边框、底板、模糊和阴影，让文字、输入框与按钮悬浮在背景中；输入框各自保留轻薄玻璃表面，文字对比度同步提高。手机布局保留同一悬浮效果，画布随页面高度调整，不遮挡表单或导航。背景绘制的像素倍率上限为1.25，继续遵循既有动效偏好及后台暂停。
+
+登录页背景进一步强化了浮动粒子、节点光晕、信号拖尾和轨道亮点，保留黑白银灰视觉。左侧中文文案优先使用系统黑体 `SimHei`，桌面主标题最大60px、字重800，副文案18px并加粗；窄屏按宽度缩小标题，保持完整两行内容。无需下载字体，缺少黑体的设备沿用中文无衬线字体回退。
+
+用户确认官方联系方式“待公布”。意向登记仅在同意后保存当前浏览器一条记录，可刷新读回、修改、导出和删除；不会发送团队。界面和导出副本均明确此边界。
+
+本轮登录为明确的本地前端体验，不采集真实账号密码，不验证企业身份。入口只在独立 loopback 平台实例、无 Supabase 配置且允许 preview 时启用，要求同源 POST。开发代理保留非本页 Origin；其他本地端口也被拒绝。配置 Supabase 后本地入口关闭，正式认证与业务授权按既有接入边界继续实施。平台退出会回到官网的正式登录设计。
+
+## 检查
+
+```powershell
+npm run typecheck
+npm test
+npm run test:browser
+npm run test:motion
+npm run test:motion-preference
+npm run test:login-background
+```
+
+`test:browser` 检查 3101 的实际生产构建，同时核对 5174 的代理来源拒绝，因此需先启动这两个自己的实例。默认使用本机 Codex 配置的 Playwright；可设置 `METAONTOOS_PLAYWRIGHT_PACKAGE` 为另一个已安装 Playwright 的 package.json。检查仅使用虚构登记资料，不保存浏览器 cookie 或输出访问凭据。
+
+`test:motion` 对实际图像帧、关系图流动、离屏冻结、架构悬停/选择、暂停/恢复、减少动态效果以及 390/768 触屏布局作浏览器检查。可通过 `METAONTOOS_WEBSITE_ORIGIN` 指向 5174 开发页面或 3101 生产预览。
+
+`test:motion-preference` 复现减少动态效果下的实际问题，并验证显式播放同时恢复 Canvas/CSS/SVG、刷新保留选择、暂停与恢复跟随系统、登录页沿用以及390px首屏入口。
+
+`test:login-background` 验证登录背景覆盖范围、真实连续绘制、登录按钮接收点击、1440/1280/2017宽桌面与390/768布局，以及减少动态效果时的静态背景。
+
+结果与截图见 [verification/README.md](verification/README.md)。锁定 React `18.3.1`、TypeScript `5.9.3`、Vite `6.4.3`，不改变官方 dsh `0.2.1-alpha.2`。

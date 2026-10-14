@@ -1,0 +1,52 @@
+{
+  "generatedAt": "2026-10-14T06:31:39.479Z",
+  "checks": [
+    {
+      "name": "concurrent ontology iframes synchronize clean views and block stale dirty saves without replacing input",
+      "status": "failed",
+      "error": "locator.click: Timeout 3500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#frame-b').contentFrame().locator('#save-definition')\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"button\" id=\"save-definition\" class=\"button primary\" data-action=\"save-definition\">保存草稿</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is not stable\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is visible, enabled and stable\u001b[22m\n\u001b[2m    - scrolling into view if needed\u001b[22m\n\u001b[2m    - done scrolling\u001b[22m\n\u001b[2m    - element is outside of the viewport\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - element is outside of the viewport\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    6 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - element is outside of the viewport\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 500ms\u001b[22m\n"
+    },
+    {
+      "name": "same-parent ontology buffers are owned by each iframe and clean frames cannot erase another editor",
+      "status": "passed",
+      "durationMs": 433
+    },
+    {
+      "name": "natural language release notes and exception forms retain dirty content on reload",
+      "status": "passed",
+      "durationMs": 2863
+    },
+    {
+      "name": "concurrent application pages refresh clean state and preserve conflicting editor input",
+      "status": "passed",
+      "durationMs": 1641
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "externalRequests": [],
+  "resourceErrors": [],
+  "limitations": [
+    "本次验证原型嵌入路由、编辑和本地草稿，不验证企业身份、真实模型调用或业务服务。"
+  ],
+  "sourceBefore": {
+    "index.html": "d421af9642345df4af860d248ef1c8925499ba7c7978aff80e5428ee72605f69",
+    "assets/ontology-workbench.js": "d4c3e543851b1ba86f16e1ea0dc6c771fe40ed88f9fec0f2512ff05a6603a1a7",
+    "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "assets/dsh-embed.js": "52042007d18c54944f25e0a7565f149d5093836b2948b1d2793bf8e8e23a0156",
+    "application-center.html": "34740b5a4b50516f6a3bff7d961a5415f7d6cbd17d3eb9b4bac718bfae0ccae0",
+    "assets/application-center.js": "4fea70be326f84425e98513de4a8cba281769bc16b5c5d8569cc7ed0af39299d",
+    "tests/dsh-embed-browser.cjs": "b32b36fd32d097be71e346c31048b77f55d70f7978a442fd565f07a9d25d66ab"
+  },
+  "sourceAfter": {
+    "index.html": "d421af9642345df4af860d248ef1c8925499ba7c7978aff80e5428ee72605f69",
+    "assets/ontology-workbench.js": "d4c3e543851b1ba86f16e1ea0dc6c771fe40ed88f9fec0f2512ff05a6603a1a7",
+    "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "assets/dsh-embed.js": "52042007d18c54944f25e0a7565f149d5093836b2948b1d2793bf8e8e23a0156",
+    "application-center.html": "34740b5a4b50516f6a3bff7d961a5415f7d6cbd17d3eb9b4bac718bfae0ccae0",
+    "assets/application-center.js": "4fea70be326f84425e98513de4a8cba281769bc16b5c5d8569cc7ed0af39299d",
+    "tests/dsh-embed-browser.cjs": "b32b36fd32d097be71e346c31048b77f55d70f7978a442fd565f07a9d25d66ab"
+  },
+  "sourceChanged": false,
+  "passed": false
+}

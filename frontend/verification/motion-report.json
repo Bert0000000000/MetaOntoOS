@@ -1,0 +1,33 @@
+{
+  "generatedAt": "2026-10-14T09:21:22.499Z",
+  "origin": "http://127.0.0.1:3101",
+  "label": "官网动效实际帧与交互验收",
+  "checks": [
+    {
+      "name": "粒子、轨道和扫描实际连续绘制，桌面布局正常",
+      "status": "passed"
+    },
+    {
+      "name": "关系光流向前传递，离屏球体停止绘制，阅读进度随滚动更新",
+      "status": "passed"
+    },
+    {
+      "name": "架构悬停有空间反馈，选择中心切换传递路径，离屏关系图冻结",
+      "status": "passed"
+    },
+    {
+      "name": "暂停停止 Canvas、SVG 和装饰动画，重新开启恢复实际帧",
+      "status": "passed"
+    },
+    {
+      "name": "系统减少动态效果自动关闭动画，全部内容和入口仍可见",
+      "status": "passed"
+    },
+    {
+      "name": "触屏保留光流与粒子，390/768布局正常且不触发鼠标倾斜",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "externalRequests": []
+}

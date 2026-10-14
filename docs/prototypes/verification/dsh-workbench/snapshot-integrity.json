@@ -1,0 +1,9 @@
+{
+  "verifiedAt": "2026-10-14T07:02:29.700Z",
+  "ok": true,
+  "version": "0.2.1-alpha.2",
+  "digest": "dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a",
+  "fileCount": 259,
+  "runtimeMatchesActive": true,
+  "manifestMatchesRuntime": true
+}

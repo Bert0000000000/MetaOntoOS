@@ -1,0 +1,17 @@
+{
+  "generatedAt": "2026-10-14T14:06:42.453Z",
+  "origin": "http://127.0.0.1:3101",
+  "prototypeDigest": "dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a",
+  "clientSha256": "d94bca33eba48fbd5a494b977534070e0e71138ba91578c4f6ed0aa166768918",
+  "checks": [
+    {
+      "name": "首页和五中心侧栏使用实际绘制的 SVG 图标",
+      "status": "failed",
+      "error": "Expected one SVG icon at this entry\n\n0 !== 1\n"
+    }
+  ],
+  "pageErrors": [],
+  "limitations": [
+    "隔离浏览器上下文；不发送模型消息或保存业务修改。"
+  ]
+}

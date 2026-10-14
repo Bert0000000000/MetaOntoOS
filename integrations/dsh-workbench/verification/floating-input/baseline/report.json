@@ -1,0 +1,22 @@
+{
+  "generatedAt": "2026-10-14T10:19:40.857Z",
+  "origin": "http://127.0.0.1:3101",
+  "clientSha256": "042a036625c3c102c12eec688fec82a3c89c62a828e6dba4f6ab10c61bf08d81",
+  "servedClientMatches": true,
+  "checks": [
+    {
+      "name": "首页输入区悬浮在主区内，侧栏保持整页高度",
+      "status": "failed",
+      "error": "page.waitForFunction: Timeout 2200ms exceeded."
+    }
+  ],
+  "pageErrors": [],
+  "resourceErrors": [],
+  "promptRequests": [],
+  "limitations": [
+    "独立浏览器上下文，不操作用户当前页面；不发送模型消息或执行模块业务写入。",
+    "使用本地预览身份，未验证企业 Supabase 身份。"
+  ],
+  "ok": false,
+  "error": "page.waitForFunction: Timeout 2200ms exceeded."
+}

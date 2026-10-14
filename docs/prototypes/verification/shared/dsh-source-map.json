@@ -1,0 +1,245 @@
+{
+  "checkedDate": "2026-10-14",
+  "runtimeVersion": "0.2.1-alpha.2",
+  "mappingStatus": "product-control-proposal",
+  "features": [
+    {
+      "id": "plan",
+      "name": "规划模式",
+      "packages": [
+        "dsh-plan-mode"
+      ],
+      "entryIds": [
+        "plan-mode"
+      ]
+    },
+    {
+      "id": "goal",
+      "name": "Goal 持续目标",
+      "packages": [
+        "dsh-goal",
+        "dsh-goal-round-driver",
+        "dsh-tool-goal"
+      ],
+      "entryIds": [
+        "goal",
+        "goal-round-driver",
+        "tool-goal",
+        "command-goal"
+      ]
+    },
+    {
+      "id": "subagents",
+      "name": "直接子 Agent 委派",
+      "packages": [
+        "dsh-subagent",
+        "dsh-tool-subagent",
+        "dsh-tool-subagent-control"
+      ],
+      "entryIds": [
+        "tool-subagent",
+        "tool-subagent-fork",
+        "tool-subagent-control",
+        "tool-subagent-list-agents"
+      ]
+    },
+    {
+      "id": "agentTeams",
+      "name": "AgentTeam 团队协作",
+      "packages": [
+        "dsh-experimental-agent-team-profile",
+        "dsh-experimental-agent-team",
+        "dsh-experimental-tool-agent-team"
+      ],
+      "entryIds": [
+        "agent-team",
+        "tool-agent-team",
+        "ui-agent-team"
+      ]
+    },
+    {
+      "id": "mcp",
+      "name": "MCP 服务与工具",
+      "packages": [
+        "dsh-mcp-client",
+        "dsh-mcp-resources"
+      ],
+      "entryIds": [
+        "mcp-resources"
+      ]
+    },
+    {
+      "id": "webSearch",
+      "name": "联网搜索",
+      "packages": [
+        "dsh-web-search-deepseek",
+        "dsh-tool-web"
+      ],
+      "entryIds": [
+        "web-search-deepseek",
+        "tool-web"
+      ]
+    },
+    {
+      "id": "webFetch",
+      "name": "网页抓取",
+      "packages": [
+        "dsh-web-fetch-http",
+        "dsh-tool-web"
+      ],
+      "entryIds": [
+        "web-fetch-http",
+        "tool-web"
+      ]
+    },
+    {
+      "id": "fileEditing",
+      "name": "工作区文件编辑",
+      "packages": [
+        "dsh-tool-fs",
+        "dsh-fs-sandbox"
+      ],
+      "entryIds": [
+        "tool-fs"
+      ]
+    },
+    {
+      "id": "shell",
+      "name": "命令执行",
+      "packages": [
+        "dsh-tool-bash",
+        "dsh-tool-pwsh"
+      ],
+      "entryIds": [
+        "tool-bash",
+        "tool-pwsh"
+      ]
+    },
+    {
+      "id": "backgroundJobs",
+      "name": "后台任务",
+      "packages": [
+        "dsh-jobs-local",
+        "dsh-tool-jobs"
+      ],
+      "entryIds": [
+        "jobs",
+        "tool-jobs"
+      ]
+    },
+    {
+      "id": "sessionLog",
+      "name": "官方模型会话日志上传",
+      "packages": [
+        "dsh-session-log-deepseek",
+        "dsh-client-ui-settings-session-log"
+      ],
+      "entryIds": [
+        "session-log-deepseek"
+      ]
+    }
+  ],
+  "packages": {
+    "dsh": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-base": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-plan-mode": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-goal": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-goal-round-driver": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-tool-goal": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-subagent": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-tool-subagent": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-tool-subagent-control": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-experimental-agent-team-profile": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-experimental-agent-team": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-experimental-tool-agent-team": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-mcp-client": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-mcp-resources": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-web-search-deepseek": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-tool-web": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-web-fetch-http": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-tool-fs": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-fs-sandbox": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-tool-bash": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-tool-pwsh": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-jobs-local": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-tool-jobs": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-session-log-deepseek": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    },
+    "dsh-client-ui-settings-session-log": {
+      "present": true,
+      "version": "0.2.1-alpha.2"
+    }
+  },
+  "scope": "Installed package and bundled profile verification only; no active home or runtime configuration was read or changed."
+}

@@ -1,0 +1,54 @@
+{
+  "name": "@metaontoos/dsh-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MetaOntoOS prototype pages in the official DeepSeek Harness workbench",
+  "main": "./src/host.mjs",
+  "exports": {
+    ".": "./src/host.mjs",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-theme",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "setup": "node scripts/setup.mjs",
+    "build": "node scripts/build.mjs",
+    "build:platform": "node scripts/build.mjs --platform --client-only",
+    "typecheck": "node node_modules/typescript/lib/tsc.js --noEmit",
+    "test:browser": "node scripts/test-platform-browser.mjs",
+    "test:dashboard": "node scripts/test-dashboard-browser.mjs",
+    "test:icons": "node scripts/test-icons-browser.mjs",
+    "test:floating-input": "node scripts/test-floating-input-browser.mjs",
+    "start": "node scripts/start.mjs",
+    "start:platform": "node scripts/start.mjs --platform --client-only",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh": "0.2.1-alpha.2",
+    "@supabase/supabase-js": "2.117.3",
+    "esbuild": "0.25.12"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.1",
+    "typescript": "5.9.3"
+  }
+}

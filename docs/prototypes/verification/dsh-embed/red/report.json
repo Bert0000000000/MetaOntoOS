@@ -1,0 +1,70 @@
+{
+  "generatedAt": "2026-10-14T06:12:39.049Z",
+  "checks": [
+    {
+      "name": "standalone keeps the existing five-center shell",
+      "status": "passed",
+      "durationMs": 574
+    },
+    {
+      "name": "embedded ontology hides duplicate branding and keeps editable themes",
+      "status": "failed",
+      "error": "Expected values to be strictly equal:\n\ntrue !== false\n"
+    },
+    {
+      "name": "all six ontology deep links show the requested theme",
+      "status": "failed",
+      "error": "Expected values to be strictly equal:\n\n'objects' !== 'graph'\n"
+    },
+    {
+      "name": "other centers open only catalog modules with honest prototype status",
+      "status": "failed",
+      "error": "The input did not match the regular expression /原型未开始/. Input:\n\n'本体中心 / 企业业务本体ONTOLOGY WORKBENCH本体工作台从业务对象出发，定义含义、结构、业务运转与数据对应。已发布 1.0模型草稿与发布一致自然语言建模核对与发布本体对象 3＋ 创建搜索对象父子组织层级◇业务伙伴partner · 3 个属性▾◇业务事项work_item · 3 个属性◇业务资源resource · 3 个属性子对象OBJECT DEFINITION业务伙伴中性的跨行业业务描述示例，不限定首个业务场景。partner身份：跨来源统一业务标识；格式与匹配机制继续讨论active / inactive组织路径：业务伙伴创建子对象修改对象删除对象实体数据1条已发布示例实体示例实体按统一标识去重；仅统计当前对象。模型 v1.0 · 来源 3/3 可用 · 按示例统一标识去重查看实体示例概览属性关联语义关系动作与编排数据源绑定规则与取值数据预览版本3属性 →1关系 →1动作 →3来源绑定 →对象的业务含义中性的跨行业业务描述示例，不限定首个业务场景。关联语义业务伙伴引用 v1.0维护关联语义业务运转与数据对应维护业务伙伴基本信息；1 个编排。示例 A 系统、示例 B 系统、平台内示例记录。这些内容都属于“业务伙伴”的模型定义，可在上方标签中维护。创建关联定义模型上下文企业业务本体同一模型草稿：3 个对象 · 2 个关系业务伙伴 · 上下游链路按当前模型的业务关系显示，箭头表示定义方向。业务伙伴参与业务事项：业务伙伴 → 业务事项业务事项使用业务资源：业务事项 → 业务资源业务伙伴当前对象业务伙伴 · 当前对象业务事项下游对象业务事项 · 下游对象业务资源下游对象业务资源 · 下游对象上游 0当前对象下游 2业务伙伴参与业务事项业务伙伴 → 业务事项业务事项使用业务资源业务事项 → 业务资源展开完整关系链路在本体图谱中查看版本与影响已发布 v1.0。上下游图使用当前草稿；实体数量按已发布定义统计。查看模型版本原型评审与状态演示模拟身份可维护与发布可维护，无发布权限只读页面情境正常数据空状态加载失败来源情境（模拟）来源可用权威来源不可用全部来源不可用模拟保存失败重置示例导出模型示例功能清单用于覆盖核对，页面按同一业务对象组织。数据、调用、授权与发布都是模拟。查看45项功能覆盖'\n"
+    },
+    {
+      "name": "unknown or executable deep links fail visibly without rendering success",
+      "status": "failed",
+      "error": "The expression evaluated to a falsy value:\n\n  assert.ok(await page.locator('#embed-route-error').isVisible())\n"
+    },
+    {
+      "name": "object deep links select existing records and reject unknown identifiers",
+      "status": "failed",
+      "error": "The input did not match the regular expression /资源/. Input:\n\n'OBJECT DEFINITION业务伙伴中性的跨行业业务描述示例，不限定首个业务场景。partner身份：跨来源统一业务标识；格式与匹配机制继续讨论active / inactive组织路径：业务伙伴创建子对象修改对象删除对象'\n"
+    },
+    {
+      "name": "saved model drafts survive reload and distinct iframe or conversation lifetimes",
+      "status": "passed",
+      "durationMs": 2151
+    },
+    {
+      "name": "theme navigation preserves existing unsaved save cancel and discard decisions",
+      "status": "failed",
+      "error": "Expected values to be strictly equal:\n\n'objects' !== 'graph'\n"
+    },
+    {
+      "name": "narrow embedded pages and editor contain horizontal overflow",
+      "status": "passed",
+      "durationMs": 4624
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "externalRequests": [],
+  "resourceErrors": [],
+  "limitations": [
+    "本次验证原型嵌入路由、编辑和本地草稿，不验证企业身份、真实模型调用或业务服务。"
+  ],
+  "sourceBefore": {
+    "index.html": "f10a5b9e35c71a59a05da3d5c6f803222bdbdea68123de609c9aa8ac6929d722",
+    "assets/ontology-workbench.js": "f582fe583ba8ba48ba8c3d74922e68ab3ced0f7bb93a46ee374a03bf75a35489",
+    "assets/dsh-embed.css": "absent",
+    "tests/dsh-embed-browser.cjs": "75669290c7abdbc4c6194cde8ebb216ee597e4ee783b528027ed17805e244b58"
+  },
+  "sourceAfter": {
+    "index.html": "f10a5b9e35c71a59a05da3d5c6f803222bdbdea68123de609c9aa8ac6929d722",
+    "assets/ontology-workbench.js": "f582fe583ba8ba48ba8c3d74922e68ab3ced0f7bb93a46ee374a03bf75a35489",
+    "assets/dsh-embed.css": "absent",
+    "tests/dsh-embed-browser.cjs": "75669290c7abdbc4c6194cde8ebb216ee597e4ee783b528027ed17805e244b58"
+  },
+  "passed": false
+}

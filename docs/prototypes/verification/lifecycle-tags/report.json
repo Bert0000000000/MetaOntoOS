@@ -1,0 +1,82 @@
+{
+  "label": "对象头部生命周期标签界面核对",
+  "generatedAt": "2026-10-14T06:32:18.794Z",
+  "checks": [
+    {
+      "name": "desktop：三个对象均显示独立标签、标签边界与页面宽度正常",
+      "status": "passed",
+      "viewport": {
+        "width": 1776,
+        "height": 1240
+      },
+      "layout": {
+        "display": "flex",
+        "wrap": "wrap",
+        "bounds": [
+          {
+            "left": 895.53125,
+            "right": 938,
+            "background": "rgb(245, 241, 252)"
+          },
+          {
+            "left": 943,
+            "right": 993.90625,
+            "background": "rgb(245, 241, 252)"
+          }
+        ],
+        "viewport": 1776,
+        "document": 1776
+      }
+    },
+    {
+      "name": "mobile：三个对象均显示独立标签、标签边界与页面宽度正常",
+      "status": "passed",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "layout": {
+        "display": "flex",
+        "wrap": "wrap",
+        "bounds": [
+          {
+            "left": 31,
+            "right": 73.46875,
+            "background": "rgb(245, 241, 252)"
+          },
+          {
+            "left": 78.46875,
+            "right": 129.375,
+            "background": "rgb(245, 241, 252)"
+          }
+        ],
+        "viewport": 390,
+        "document": 390
+      }
+    }
+  ],
+  "errors": [],
+  "externalRequests": [],
+  "screenshots": [
+    "desktop-heading.png",
+    "desktop-context.png",
+    "mobile-heading.png",
+    "mobile-context.png"
+  ],
+  "sourceBefore": {
+    "index.html": "d421af9642345df4af860d248ef1c8925499ba7c7978aff80e5428ee72605f69",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "assets/ontology-workbench.css": "647989536d071ddc7e10f692f711bc12d21aeea441612787b365ab8fb203a760",
+    "assets/ontology-workbench.js": "d4c3e543851b1ba86f16e1ea0dc6c771fe40ed88f9fec0f2512ff05a6603a1a7",
+    "assets/ontology-state.js": "8a4b3c6d7630033eb1b08f8e381b9b5511d1345054da6f77941260f3495abe18"
+  },
+  "sourceAfter": {
+    "index.html": "d421af9642345df4af860d248ef1c8925499ba7c7978aff80e5428ee72605f69",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "assets/ontology-workbench.css": "647989536d071ddc7e10f692f711bc12d21aeea441612787b365ab8fb203a760",
+    "assets/ontology-workbench.js": "d4c3e543851b1ba86f16e1ea0dc6c771fe40ed88f9fec0f2512ff05a6603a1a7",
+    "assets/ontology-state.js": "8a4b3c6d7630033eb1b08f8e381b9b5511d1345054da6f77941260f3495abe18"
+  },
+  "sourceChanged": false,
+  "ok": true
+}

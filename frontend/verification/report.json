@@ -1,0 +1,51 @@
+{
+  "generatedAt": "2026-10-14T09:40:42.491Z",
+  "origin": "http://127.0.0.1:3101",
+  "label": "正式官网 / 登录 / 官方 dsh 前端流程",
+  "checks": [
+    {
+      "name": "匿名官网可访问，官方工作台保持本地 admission",
+      "status": "passed"
+    },
+    {
+      "name": "官网完整内容与桌面黑色视觉",
+      "status": "passed"
+    },
+    {
+      "name": "客户问题与架构中心交互展示职责",
+      "status": "passed"
+    },
+    {
+      "name": "意向登记先校验，未经同意不保存，错误联系方式有反馈",
+      "status": "passed"
+    },
+    {
+      "name": "本地登记保存、刷新读回、导出、修改与删除",
+      "status": "passed"
+    },
+    {
+      "name": "隐私说明与暂停动效可用",
+      "status": "passed"
+    },
+    {
+      "name": "390和768布局、移动导航及减少动态效果",
+      "status": "passed"
+    },
+    {
+      "name": "官网登录页面同品牌设计，点击登录进入官方平台主页面",
+      "status": "passed"
+    },
+    {
+      "name": "平台中心、返回官网与退出返回正式登录均可用",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "externalRequests": [],
+  "limitations": [
+    "使用本地前端体验，企业认证与意向登记后端未配置。",
+    "登记只保存当前浏览器；导出内容使用虚构测试数据。",
+    "官方 dsh 不发送模型消息或真实业务写操作。"
+  ],
+  "websiteHtmlSha256": "e398eb38fdef4f12d279d7e3298e63781276a2ff776c93005f0630fd3e763a16"
+}

@@ -1,0 +1,51 @@
+[
+  {
+    "report": "verification/application-api/report.json",
+    "verifiedAt": "2026-10-14T08:03:41.962Z",
+    "assetCount": 15,
+    "sources": {
+      "application-center.html": "11f39dc2e8f1648a4b0adff24f7a855f4401aa693add4b83cf6c005c11b889f5",
+      "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+      "assets/application-center.css": "b211c479e2d6a7a66d3cea2b9fa60c5610feb356b13ef94d02ef81547d6a548f",
+      "assets/application-api.css": "eb1f44d24916cc1084a43b10f32f871df4622cde7ffdca72578134f744054b99",
+      "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+      "assets/module-catalog.js": "5213adcd4769e05142ccefbcf1c98a6bdb045bbbc0e1ea322d7cb6ea9fee7d20",
+      "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+      "assets/semantic-state.js": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+      "assets/application-state.js": "d80efbdbfc6e06c64422cafec68714a25a8e827a70894f18a66648e9fe000e2e",
+      "assets/application-api.js": "6e7462b4ad11528d0cf4c231c84cd8a5c8456dbeb188fe07f8205f5b3442cf76",
+      "assets/application-api-views.js": "9e06f24aaa8897898b6c8fa63617192b8b11e4de2214d5497bfdd4eca1e2581d",
+      "assets/application-flow-reference.js": "5868c54412df81e2be85467ef639afead9bb09f227f37223b9c67e9853aa1ceb",
+      "assets/ontology-state.js": "38cae2c8cc3cff2453d744f9616136d93cba5fb62d4d3eabfc24a88e44d53fc1",
+      "assets/application-resource-views.js": "9ebcbe442153c03441c41771b5c40891afa7fc9136366c6c8336b89752c7d4ba",
+      "assets/application-center.js": "e63225e580a73dd30d21cc33b5e7f3a82fd3d654ff7321b086f091f38419d307"
+    }
+  },
+  {
+    "report": "verification/application-api/regression/report.json",
+    "verifiedAt": "2026-10-14T08:03:42.038Z",
+    "assetCount": 20,
+    "sources": {
+      "application-center.html": "11f39dc2e8f1648a4b0adff24f7a855f4401aa693add4b83cf6c005c11b889f5",
+      "assets/application-center.js": "e63225e580a73dd30d21cc33b5e7f3a82fd3d654ff7321b086f091f38419d307",
+      "assets/application-center.css": "b211c479e2d6a7a66d3cea2b9fa60c5610feb356b13ef94d02ef81547d6a548f",
+      "assets/application-state.js": "d80efbdbfc6e06c64422cafec68714a25a8e827a70894f18a66648e9fe000e2e",
+      "assets/application-resource-views.js": "9ebcbe442153c03441c41771b5c40891afa7fc9136366c6c8336b89752c7d4ba",
+      "assets/application-flow-reference.js": "5868c54412df81e2be85467ef639afead9bb09f227f37223b9c67e9853aa1ceb",
+      "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+      "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+      "assets/module-catalog.js": "5213adcd4769e05142ccefbcf1c98a6bdb045bbbc0e1ea322d7cb6ea9fee7d20",
+      "assets/ontology-state.js": "38cae2c8cc3cff2453d744f9616136d93cba5fb62d4d3eabfc24a88e44d53fc1",
+      "assets/semantic-state.js": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+      "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+      "index.html": "27df6ef371ad3466923ff1713c2bf42b4945c5ff98ddd2fc5619095cd7a69da8",
+      "assets/ontology-workbench.js": "67dce653e780dd2b59658a0f89e441418460c8e4e1c38da18e69ea7fd0ba5544",
+      "assets/ontology-forms.js": "26f011ac1003d0ced493ed6cce724efdefd3fb7ebd11f6f0bf695e9e384def6f",
+      "assets/ontology-inspection.js": "03a71d45eda60a5ebc19ac03c8ab565c5dc97fdc6bf61c37f14210f9ad0898c1",
+      "assets/ontology-workbench.css": "c54ec5bf24f6db09e87727042712cb3988daf50079d96d5b132bbd16030c2a9a",
+      "assets/application-api.js": "6e7462b4ad11528d0cf4c231c84cd8a5c8456dbeb188fe07f8205f5b3442cf76",
+      "assets/application-api-views.js": "9e06f24aaa8897898b6c8fa63617192b8b11e4de2214d5497bfdd4eca1e2581d",
+      "assets/application-api.css": "eb1f44d24916cc1084a43b10f32f871df4622cde7ffdca72578134f744054b99"
+    }
+  }
+]

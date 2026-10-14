@@ -1,0 +1,17 @@
+/* Same-origin dsh content keeps its prototype notice and work navigation. */
+html.dsh-embed { --header-height: 42px; min-width: 0; }
+.dsh-embed .app-header { display: none; }
+.embed-notice { position: sticky; z-index: 20; top: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 42px; padding: 8px 20px; border-bottom: 1px solid var(--accent-line); color: var(--muted); background: #f7f6ff; font-size: 10px; }
+.embed-notice strong { color: var(--accent); font-size: 11px; font-weight: 650; }
+.dsh-embed .app-layout, .dsh-embed .main-content, .dsh-embed .sidebar { min-width: 0; }
+.dsh-embed .data-layout { min-width: 0; min-height: calc(100vh - 42px); }
+.dsh-embed .embed-route-error { padding: 24px; overflow-wrap: anywhere; }
+.dsh-embed .embed-route-error h1 { margin: 0 0 10px; font-size: 22px; }
+@media (max-width: 760px) {
+  .dsh-embed .embed-notice { position: relative; padding: 9px 14px; }
+  .dsh-embed .app-layout { min-height: calc(100vh - 42px); }
+}
+@media (max-width: 359px) {
+  .dsh-embed .main-content { padding: 14px 10px; }
+  .dsh-embed .sidebar { padding-right: 10px; padding-left: 10px; }
+}

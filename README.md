@@ -19,8 +19,10 @@ MetaOntoOS 于 2026-10-13 重新启动，当前处于需求重新梳理阶段。
 - 可视化流程同时用于描述、分析和驱动执行，包括业务任务与经授权的动作。
 - 先打造平台，暂不以具体业务场景作为设计起点。
 - 独立 MetaOntoOS 平台，dsh 作为智能体工具层。
+- 登录后的主界面采用 dsh 工作台；点击四中心或共享配置后直接显示模块主页面，对话位于最右侧，收起后底部保留快捷输入，使用独立插件跟进官方升级。
 - AgentTeam 指多 Agent 团队协作能力，具体框架后续评估。
 - AI 中心的范围补充知识库、SKILL 技能库、方法库与评测。
+- AI 中心管理数字员工 Agent 与配置，dsh 启用 AgentTeam 后从此处读取相关配置与 SKILL 等资源，见 [ADR 0016](docs/adr/0016-ai-center-digital-employee-source.md)。
 - 本体中心的范围补充语义库。
 - 企业独立部署。
 - 同时支持外部模型 API 与企业内部模型推理，按企业配置选择。
@@ -29,19 +31,31 @@ MetaOntoOS 于 2026-10-13 重新启动，当前处于需求重新梳理阶段。
 
 ## 设计依据
 
+正式前端已启动：React + TypeScript 官网与登录工程见 [frontend/README.md](frontend/README.md)，包含黑色科技视觉、平台介绍/问题/架构/联系与本地意向登记。官网登录接续真实 dsh 主工作台；企业认证与登记后端待 Supabase 环境接入。
+
 新设计以本轮用户确认的需求为输入。本轮模块关系图和具体方案作为讨论草案维护。
 
-模块数量与边界、领域模型、运行职责、接口、部署布局和技术选型需要依据新需求重新推导。历史项目设计及本轮已撤回的建议不作为新设计依据。
+模块数量与边界、领域模型、运行职责、接口和部署布局需要依据新需求继续推导。技术方向已整理为[技术栈基线 v0.1](docs/architecture/technology-stack.md)，具体兼容版本与实施配置后续验证并锁定。历史项目设计及本轮已撤回的建议不作为新设计依据。
 
-当前尚未实现产品功能。
+当前提供前端原型与本地官方 dsh 工作台接入；企业身份、真实模型与业务服务仍需单独接入和验收，原型中的示例数据与模拟操作不代表正式产品能力。
+
+## 本地工作台
+
+[官方 dsh 工作台运行说明](integrations/dsh-workbench/README.md) · [最新布局验收](docs/prototypes/verification/dsh-page-layout/README.md) · [布局实施记录](docs/superpowers/plans/2026-10-14-dsh-module-main-and-chat-dock.md)。通过独立插件与独立本地 home 运行，保留原有 dsh 配置与会话。模块占主区域，右侧对话可收起为底部快捷输入。
 
 ## 资料
 
+- [应用内流程、表单与共享本体关联](docs/adr/0014-application-owned-flows-and-forms.md)：业务应用为容器，应用流程使用独立 ID，并可被本体语义编排引用。
+
+- [技术栈基线 v0.1](docs/architecture/technology-stack.md)：React + TypeScript、dsh 独立插件、NestJS + Fastify、Drizzle 与自托管 Supabase；明确当前实施状态和按需扩展范围。
+- [4 中心 + 1 共享功能架构 · v0.1 讨论稿](docs/architecture/functional-architecture-v0.1.md)：47 个模块、200 个功能点，包含模块边界、协作契约与逐轮共识议题。
+- [渐进式 HTML 架构阅读器](docs/architecture/functional-architecture-v0.1.html)：总览、完整功能、边界对照、协作链与本地讨论笔记。
 - [本轮已确认需求与设计状态](docs/architecture/overview.md)
 - [四个业务中心与共享配置中心评估](docs/discussions/2026-10-14-centers-architecture.md)
 - [业务描述、模块关系与执行讨论](docs/discussions/2026-10-14-business-description.md)
 - [文档索引](docs/README.md)
 - [用户确认的平台与 dsh 关系](docs/adr/0001-independent-platform-and-dsh.md)
+- [用户确认的 dsh 主工作台与对话辅助栏](docs/adr/0013-dsh-primary-workbench.md)
 - [用户确认的部署与模型方向](docs/adr/0002-enterprise-independent-deployment.md)
 - [用户确认的流程与业务动作能力](docs/adr/0003-authorized-business-actions.md)
 - [用户确认的数据接入方式](docs/adr/0004-configurable-data-access.md)

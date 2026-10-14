@@ -1,0 +1,158 @@
+{
+  "label": "应用详情对外 API 设计与本地模拟",
+  "generatedAt": "2026-10-14T08:03:41.962Z",
+  "checks": [
+    {
+      "name": "application detail opens its API page and configuration is effective only after publication",
+      "status": "passed",
+      "durationMs": 2575,
+      "evidence": {
+        "applicationVersion": "2.0",
+        "flowId": "FLOW-000001",
+        "flowVersion": "1.0",
+        "exportedPaths": [
+          "/api/v1/applications/operations",
+          "/api/v1/applications/operations/forms/{formId}",
+          "/api/v1/applications/operations/flows/{flowId}",
+          "/api/v1/applications/operations/flows/{flowId}/runs",
+          "/api/v1/applications/operations/runs/{runId}"
+        ]
+      }
+    },
+    {
+      "name": "starting reading and repeating a flow request keeps one task and does not execute business writes",
+      "status": "passed",
+      "durationMs": 2355,
+      "evidence": {
+        "first": {
+          "simulated": true,
+          "applicationVersion": "2.0",
+          "data": {
+            "applicationId": "operations",
+            "runId": "task-2",
+            "name": "外部启动的业务核对",
+            "flowId": "FLOW-000001",
+            "flowVersion": "1.0",
+            "recordId": "partner-1",
+            "status": "进行中",
+            "step": "人工核对"
+          }
+        },
+        "read": {
+          "simulated": true,
+          "applicationVersion": "2.0",
+          "data": {
+            "applicationId": "operations",
+            "runId": "task-2",
+            "name": "外部启动的业务核对",
+            "flowId": "FLOW-000001",
+            "flowVersion": "1.0",
+            "recordId": "partner-1",
+            "status": "进行中",
+            "step": "人工核对"
+          }
+        }
+      }
+    },
+    {
+      "name": "application scope and simulated read permission reject external task starts",
+      "status": "passed",
+      "durationMs": 2002,
+      "evidence": {
+        "rejectedTasks": 1
+      }
+    },
+    {
+      "name": "switching applications changes API ownership and never carries another application response or configuration",
+      "status": "passed",
+      "durationMs": 3339,
+      "evidence": {
+        "secondRefusal": "API_UNAVAILABLE"
+      }
+    },
+    {
+      "name": "embedded API configuration restores its unsaved input and stays inside the owning application after refresh",
+      "status": "passed",
+      "durationMs": 3001,
+      "evidence": {
+        "url": "http://127.0.0.1:54128/application-center.html?embed=dsh&center=APP&page=APP-01"
+      }
+    },
+    {
+      "name": "API documentation and simulated calls work on a 390 pixel viewport without page overflow",
+      "status": "passed",
+      "durationMs": 1771,
+      "evidence": {
+        "width": {
+          "viewport": 390,
+          "scroll": 390
+        }
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "resourceErrors": [],
+  "requestFailures": [],
+  "externalRequests": [],
+  "limitations": [
+    "每项在独立浏览器 context 操作；主路径通过实际配置、发布及调用界面完成。",
+    "第二应用以隔离 fixture 创建；最终应用切换及拒绝路径通过实际界面完成。",
+    "无 HTTP API 后端、真实令牌、企业权限、业务提供者、持久化服务或部署验收。"
+  ],
+  "sourceFiles": [
+    "application-center.html",
+    "assets/prototype.css",
+    "assets/application-center.css",
+    "assets/application-api.css",
+    "assets/dsh-embed.css",
+    "assets/module-catalog.js",
+    "assets/dsh-embed.js",
+    "assets/semantic-state.js",
+    "assets/application-state.js",
+    "assets/application-api.js",
+    "assets/application-api-views.js",
+    "assets/application-flow-reference.js",
+    "assets/ontology-state.js",
+    "assets/application-resource-views.js",
+    "assets/application-center.js"
+  ],
+  "sourceBefore": {
+    "application-center.html": "11f39dc2e8f1648a4b0adff24f7a855f4401aa693add4b83cf6c005c11b889f5",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "assets/application-center.css": "b211c479e2d6a7a66d3cea2b9fa60c5610feb356b13ef94d02ef81547d6a548f",
+    "assets/application-api.css": "eb1f44d24916cc1084a43b10f32f871df4622cde7ffdca72578134f744054b99",
+    "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "assets/module-catalog.js": "5213adcd4769e05142ccefbcf1c98a6bdb045bbbc0e1ea322d7cb6ea9fee7d20",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "assets/semantic-state.js": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+    "assets/application-state.js": "d80efbdbfc6e06c64422cafec68714a25a8e827a70894f18a66648e9fe000e2e",
+    "assets/application-api.js": "6e7462b4ad11528d0cf4c231c84cd8a5c8456dbeb188fe07f8205f5b3442cf76",
+    "assets/application-api-views.js": "9e06f24aaa8897898b6c8fa63617192b8b11e4de2214d5497bfdd4eca1e2581d",
+    "assets/application-flow-reference.js": "5868c54412df81e2be85467ef639afead9bb09f227f37223b9c67e9853aa1ceb",
+    "assets/ontology-state.js": "38cae2c8cc3cff2453d744f9616136d93cba5fb62d4d3eabfc24a88e44d53fc1",
+    "assets/application-resource-views.js": "9ebcbe442153c03441c41771b5c40891afa7fc9136366c6c8336b89752c7d4ba",
+    "assets/application-center.js": "e63225e580a73dd30d21cc33b5e7f3a82fd3d654ff7321b086f091f38419d307"
+  },
+  "sourceAfter": {
+    "application-center.html": "11f39dc2e8f1648a4b0adff24f7a855f4401aa693add4b83cf6c005c11b889f5",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "assets/application-center.css": "b211c479e2d6a7a66d3cea2b9fa60c5610feb356b13ef94d02ef81547d6a548f",
+    "assets/application-api.css": "eb1f44d24916cc1084a43b10f32f871df4622cde7ffdca72578134f744054b99",
+    "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "assets/module-catalog.js": "5213adcd4769e05142ccefbcf1c98a6bdb045bbbc0e1ea322d7cb6ea9fee7d20",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "assets/semantic-state.js": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+    "assets/application-state.js": "d80efbdbfc6e06c64422cafec68714a25a8e827a70894f18a66648e9fe000e2e",
+    "assets/application-api.js": "6e7462b4ad11528d0cf4c231c84cd8a5c8456dbeb188fe07f8205f5b3442cf76",
+    "assets/application-api-views.js": "9e06f24aaa8897898b6c8fa63617192b8b11e4de2214d5497bfdd4eca1e2581d",
+    "assets/application-flow-reference.js": "5868c54412df81e2be85467ef639afead9bb09f227f37223b9c67e9853aa1ceb",
+    "assets/ontology-state.js": "38cae2c8cc3cff2453d744f9616136d93cba5fb62d4d3eabfc24a88e44d53fc1",
+    "assets/application-resource-views.js": "9ebcbe442153c03441c41771b5c40891afa7fc9136366c6c8336b89752c7d4ba",
+    "assets/application-center.js": "e63225e580a73dd30d21cc33b5e7f3a82fd3d654ff7321b086f091f38419d307"
+  },
+  "sourceChanged": false,
+  "passed": 6,
+  "failed": 0,
+  "ok": true
+}

@@ -1,0 +1,1018 @@
+{
+  "overview": {
+    "title": "应用概览",
+    "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n应用概览\n\n围绕当前业务应用组织流程、表单、页面与本体关联。\n\n运行预览\n对外 API\n修改应用\n配置页面\n2\n页面配置不改变业务定义\n业务引用\n5\n固定已发布定义及版本\n智能能力\n1\n通过 AI 中心模拟委托\n当前发布\nv1.0\n示例企业业务范围\n应用信息\n应用名称\n业务协作工作台\n应用标识\noperations\n用途\n协作处理业务伙伴资料核对与日常业务任务\n目标用户\n业务人员与负责人\n智能资源\n分析助手\n应用内容\n流程设计 · 表单管理 · 本体关联 · 页面与运行\n流程与表单归当前应用管理；本体定义由共享本体中心统一维护。应用通过关联使用相同的定义 ID 与版本。\n业务协作路径\n\n设计页面与已发布依赖\n\n查看对象与来源，分析业务问题\n\n发起任务或明确业务动作\n\n核对权限、必要确认与实际结果\n\n查看任务与待办\n应用内的共享本体关联\n选择与核对引用\n业务伙伴\n业务对象 · v1.0 · 示例企业业务范围\n已发布定义\n业务伙伴参与业务事项\n对象关系 · v1.0 · 示例企业业务范围\n已发布定义\n有效业务对象数\n分析指标 · v1.0 · 示例企业业务范围\n已发布定义\n维护业务伙伴基本信息\n业务动作 · v1.0 · 示例企业业务范围\n已发布定义\n本页显示应用草稿。引用更新须保存草稿并核对后发布；运行任务继续保留各自的启动版本。\n原型评审与情境演示",
+    "controls": [
+      {
+        "tag": "BUTTON",
+        "action": "preview",
+        "type": "button",
+        "text": "运行预览",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "goto",
+        "type": "button",
+        "text": "对外 API",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "edit-app",
+        "type": "button",
+        "text": "修改应用",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "goto",
+        "type": "button",
+        "text": "查看任务与待办",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "references",
+        "type": "button",
+        "text": "选择与核对引用",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "应用维护与执行只读使用者",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "正常数据无业务记录加载失败",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "可用不可用",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "reset",
+        "type": "button",
+        "text": "重置应用示例",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "export",
+        "type": "button",
+        "text": "导出应用示例",
+        "disabled": false
+      }
+    ]
+  },
+  "flows": {
+    "title": "流程设计",
+    "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n流程设计\n\n在当前业务应用内创建流程，管理独立 ID、表单与共享本体关联。\n\n本体关联\n创建流程\n先有业务应用，再创建流程。流程属于当前应用；独立 ID 跨页面、改名和发布保持一致。本体编排通过 ID 与版本引用。\n当前应用的流程\n流程\t独立流程 ID\t关联表单 / 本体\t最新发布版本\t操作\n业务伙伴信息核对流程\npartner-maintenance · 所属应用：业务协作工作台\n\tFLOW-000001\t业务伙伴资料表单\n业务伙伴\n\tv2.0\t编辑发布删除\n业务伙伴信息核对流程 · 草稿预览 FLOW-000001\n查看 / 关联本体\n编辑流程\n所属业务应用\n业务协作工作台 · operations\n流程目标\n核对业务资料\n共享本体关联\n业务伙伴 · v1.0\n表单\n业务伙伴资料表单\n1. 开始\n开始\n2. 人工核对\n填写表单\n3. 业务确认\n业务动作\n4. 执行核对\n业务动作\n5. 完成\n结束\n发布流程保存独立版本，再加入应用草稿。应用发布与本体编排引用分别核对，不创建第二份流程定义。\n原型评审与情境演示",
+    "controls": [
+      {
+        "tag": "BUTTON",
+        "action": "goto",
+        "type": "button",
+        "text": "本体关联",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "flow-new",
+        "type": "button",
+        "text": "创建流程",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "flow-select",
+        "id": "FLOW-000001",
+        "type": null,
+        "text": "业务伙伴信息核对流程",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "flow-edit",
+        "id": "FLOW-000001",
+        "type": "button",
+        "text": "编辑",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "flow-publish",
+        "id": "FLOW-000001",
+        "type": "button",
+        "text": "发布",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "flow-delete",
+        "id": "FLOW-000001",
+        "type": "button",
+        "text": "删除",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "goto",
+        "type": "button",
+        "text": "查看 / 关联本体",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "flow-edit",
+        "id": "FLOW-000001",
+        "type": "button",
+        "text": "编辑流程",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "应用维护与执行只读使用者",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "正常数据无业务记录加载失败",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "可用不可用",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "reset",
+        "type": "button",
+        "text": "重置应用示例",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "export",
+        "type": "button",
+        "text": "导出应用示例",
+        "disabled": false
+      }
+    ]
+  },
+  "forms": {
+    "title": "表单管理",
+    "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n表单管理\n\n表单属于当前应用；流程与页面可以选用同一份表单资源。\n\n本体关联\n创建表单\n表单由当前业务应用管理，字段引用共享本体属性。流程和页面可以选用同一个表单 ID。\n当前应用的表单\n业务伙伴资料表单\nFORM-000001 · partner-details · 业务伙伴\nv1.0\n编辑\n发布\n删除\n表单预览 · 业务伙伴资料表单\n独立表单 ID\nFORM-000001\n共享本体\n业务伙伴 · v1.0\n业务名称 *\n\n预览不提交业务记录。业务提交仍采用统一动作协调，字段含义由共享本体维护。\n\n原型评审与情境演示",
+    "controls": [
+      {
+        "tag": "BUTTON",
+        "action": "goto",
+        "type": "button",
+        "text": "本体关联",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "form-new",
+        "type": "button",
+        "text": "创建表单",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "form-select",
+        "id": "FORM-000001",
+        "type": null,
+        "text": "业务伙伴资料表单",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "form-edit",
+        "id": "FORM-000001",
+        "type": "button",
+        "text": "编辑",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "form-publish",
+        "id": "FORM-000001",
+        "type": "button",
+        "text": "发布",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "form-delete",
+        "id": "FORM-000001",
+        "type": "button",
+        "text": "删除",
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": null,
+        "text": "",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "应用维护与执行只读使用者",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "正常数据无业务记录加载失败",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "可用不可用",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "reset",
+        "type": "button",
+        "text": "重置应用示例",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "export",
+        "type": "button",
+        "text": "导出应用示例",
+        "disabled": false
+      }
+    ]
+  },
+  "ontology": {
+    "title": "本体关联",
+    "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n本体关联\n\n在应用内选择共享本体对象、关系、指标和动作；正式定义继续由本体中心维护。\n\n选择共享本体\n当前应用采用的共享定义\n业务伙伴\nobject · partner · v1.0\n共享本体 · 已发布\n业务伙伴参与业务事项\nrelation · partner-work · v1.0\n共享本体 · 已发布\n有效业务对象数\nmetric · active-count · v1.0\n共享本体 · 已发布\n维护业务伙伴基本信息\naction · maintain-partner · v1.0\n共享本体 · 已发布\n应用流程关联到本体\n业务伙伴信息核对流程\nFLOW-000001 · 业务伙伴\n进入流程关联\n应用保存的是共享本体关联与应用资源。两个入口使用同一份定义，不复制或改写共享本体。\n原型评审与情境演示",
+    "controls": [
+      {
+        "tag": "BUTTON",
+        "action": "references",
+        "type": "button",
+        "text": "选择共享本体",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "flow-select",
+        "id": "FLOW-000001",
+        "type": "button",
+        "text": "进入流程关联",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "应用维护与执行只读使用者",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "正常数据无业务记录加载失败",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "可用不可用",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "reset",
+        "type": "button",
+        "text": "重置应用示例",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "export",
+        "type": "button",
+        "text": "导出应用示例",
+        "disabled": false
+      }
+    ]
+  },
+  "designer": {
+    "title": "页面设计",
+    "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n页面设计\n\n围绕业务对象配置页面，保持字段、动作与本体引用一致。\n\n运行预览\n新增页面\n应用导航\n业务概览对象工作台\n页面画布 · 草稿预览\n桌面布局\n业务概览\n指标卡\n↑移除\n业务对象\n3\n当前示例范围\n待核对\n0\n动作协调\n任务\n1\n业务流程\n对象列表\n↑移除\n业务伙伴 A\nactive\n业务伙伴 B\ninactive\n智能建议\n↑移除\n\n基于业务口径与来源事实形成行动候选，经核对后进入业务动作。\n\n页面配置\n名称\n业务概览\n类型\ndashboard\n字段来源\n已发布本体对象\n修改页面删除页面\n业务组件\n+ 指标卡+ 对象列表+ 记录详情+ 关联对象+ 表单+ 业务动作+ 智能建议\n\n组件绑定现有业务定义。只读身份预览隐藏维护操作，动作实施仍需核对权限。\n\n字段与控件\n原型评审与情境演示",
+    "controls": [
+      {
+        "tag": "BUTTON",
+        "action": "preview",
+        "type": "button",
+        "text": "运行预览",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "page-new",
+        "type": "button",
+        "text": "新增页面",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "page-select",
+        "id": "overview",
+        "type": "button",
+        "text": "业务概览",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "page-select",
+        "id": "records",
+        "type": "button",
+        "text": "对象工作台",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "component-up",
+        "index": "0",
+        "type": "button",
+        "text": "↑",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "component-remove",
+        "index": "0",
+        "type": "button",
+        "text": "移除",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "component-up",
+        "index": "1",
+        "type": "button",
+        "text": "↑",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "component-remove",
+        "index": "1",
+        "type": "button",
+        "text": "移除",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "component-up",
+        "index": "2",
+        "type": "button",
+        "text": "↑",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "component-remove",
+        "index": "2",
+        "type": "button",
+        "text": "移除",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "page-edit",
+        "type": "button",
+        "text": "修改页面",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "page-delete",
+        "type": "button",
+        "text": "删除页面",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "component-add",
+        "name": "指标卡",
+        "type": "button",
+        "text": "+ 指标卡",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "component-add",
+        "name": "对象列表",
+        "type": "button",
+        "text": "+ 对象列表",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "component-add",
+        "name": "记录详情",
+        "type": "button",
+        "text": "+ 记录详情",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "component-add",
+        "name": "关联对象",
+        "type": "button",
+        "text": "+ 关联对象",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "component-add",
+        "name": "表单",
+        "type": "button",
+        "text": "+ 表单",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "component-add",
+        "name": "业务动作",
+        "type": "button",
+        "text": "+ 业务动作",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "component-add",
+        "name": "智能建议",
+        "type": "button",
+        "text": "+ 智能建议",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "fields",
+        "type": "button",
+        "text": "字段与控件",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "应用维护与执行只读使用者",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "正常数据无业务记录加载失败",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "可用不可用",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "reset",
+        "type": "button",
+        "text": "重置应用示例",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "export",
+        "type": "button",
+        "text": "导出应用示例",
+        "disabled": false
+      }
+    ]
+  },
+  "records": {
+    "title": "业务工作台",
+    "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n业务工作台\n\n统一查看对象、来源差异和采用值，从明确的维护位置发起业务操作。\n\n新建平台记录\n业务伙伴 · 已发布引用\n来源 A + 平台记录\n统一业务对象\n对象 / 统一标识\t采用值与状态\t来源信息\t维护位置\t操作\n业务伙伴 A\npartner-1\n\t有效\n权威来源：示例 A 系统\n\t2 个来源\n示例获取 · 来源可用\n\t示例 A 系统允许的维护能力\n取值不自动改变写入位置\n\t查看维护\n业务伙伴 B\npartner-2\n\t待核对\n权威来源：示例 A 系统\n\t2 个来源\n示例获取 · 来源可用\n\t示例 A 系统允许的维护能力\n取值不自动改变写入位置\n\t查看维护\n业务伙伴 C\npartner-3\n\t有效\n权威来源：示例 A 系统\n\t2 个来源\n示例获取 · 来源可用\n\t示例 A 系统允许的维护能力\n取值不自动改变写入位置\n\t查看维护\n来源例外核对与本次执行确认分别记录。所有业务写入口均进入应用统一动作协调。\n原型评审与情境演示",
+    "controls": [
+      {
+        "tag": "BUTTON",
+        "action": "record-new",
+        "type": "button",
+        "text": "新建平台记录",
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": null,
+        "text": "",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "record-detail",
+        "id": "partner-1",
+        "type": null,
+        "text": "业务伙伴 A",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "record-detail",
+        "id": "partner-1",
+        "type": "button",
+        "text": "查看",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "new-action",
+        "type": "button",
+        "text": "维护",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "record-detail",
+        "id": "partner-2",
+        "type": null,
+        "text": "业务伙伴 B",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "record-detail",
+        "id": "partner-2",
+        "type": "button",
+        "text": "查看",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "new-action",
+        "type": "button",
+        "text": "维护",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "record-detail",
+        "id": "partner-3",
+        "type": null,
+        "text": "业务伙伴 C",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "record-detail",
+        "id": "partner-3",
+        "type": "button",
+        "text": "查看",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "new-action",
+        "type": "button",
+        "text": "维护",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "应用维护与执行只读使用者",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "正常数据无业务记录加载失败",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "可用不可用",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "reset",
+        "type": "button",
+        "text": "重置应用示例",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "export",
+        "type": "button",
+        "text": "导出应用示例",
+        "disabled": false
+      }
+    ]
+  },
+  "analysis": {
+    "title": "分析与决策",
+    "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n分析与决策\n\n让结论保留业务口径和来源依据，让建议成为可核对的行动。\n\n委托智能分析\n数据范围：当前应用的业务伙伴示例 · 来源 A 与平台记录 · 计算发生于本次页面读取。\n统一业务对象\n3\n统一标识去重后的示例\n有效对象\n2\n按已发布生命周期口径\n来源差异\n2\n保留原值与核对记录\n业务任务\n1\n关联当前应用\n对象状态分布\n有效 2\n待核对 1\n全部 3\n\n本体提供指标含义，数据能力提供模拟计算结果。图表显示当前示例分布。\n\n智能解释与行动候选\n查看分析依据\n\n提出业务问题，委托 AI 使用限定对象范围与已发布口径提供解释、比较或推演。\n\n智能结论与企业业务事实分别记录。\n\n原型评审与情境演示",
+    "controls": [
+      {
+        "tag": "BUTTON",
+        "action": "analyze",
+        "type": "button",
+        "text": "委托智能分析",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "analysis-evidence",
+        "type": "button",
+        "text": "查看分析依据",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "应用维护与执行只读使用者",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "正常数据无业务记录加载失败",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "可用不可用",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "reset",
+        "type": "button",
+        "text": "重置应用示例",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "export",
+        "type": "button",
+        "text": "导出应用示例",
+        "disabled": false
+      }
+    ]
+  },
+  "tasks": {
+    "title": "流程任务",
+    "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n流程任务\n\n跟踪业务步骤与待办，关联智能任务，并保留启动时的流程版本。\n\n启动业务任务\n已有任务保持所属应用流程的启动版本。迁移只能选用该流程真实存在的已发布版本，并明确核对衔接位置。\n业务任务与待办\n业务伙伴资料核对\ntask-1 · 业务伙伴 A · 流程 v1.0\n进行中\n人工核对\n处理任务\n原型评审与情境演示",
+    "controls": [
+      {
+        "tag": "BUTTON",
+        "action": "task-new",
+        "type": "button",
+        "text": "启动业务任务",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "task-detail",
+        "id": "task-1",
+        "type": null,
+        "text": "业务伙伴资料核对",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "task-detail",
+        "id": "task-1",
+        "type": "button",
+        "text": "处理任务",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "应用维护与执行只读使用者",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "正常数据无业务记录加载失败",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "可用不可用",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "reset",
+        "type": "button",
+        "text": "重置应用示例",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "export",
+        "type": "button",
+        "text": "导出应用示例",
+        "disabled": false
+      }
+    ]
+  },
+  "actions": {
+    "title": "动作与确认",
+    "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n动作与确认\n\n统一组织人员、流程与 AI 发起的业务写动作，记录确认、实施与结果。\n\n发起业务动作\n动作执行记录\n动作 / 业务对象\t发起方\t维护位置\t确认方式\t业务结果\t\n还没有业务动作\n\n从对象工作台、智能建议或流程任务发起，使用同一协调面板。\n\n结果不明时先查询核对实施结果；部分成功展示各维护位置回执。重试与补偿条件为待讨论规则。\n原型评审与情境演示",
+    "controls": [
+      {
+        "tag": "BUTTON",
+        "action": "new-action",
+        "type": "button",
+        "text": "发起业务动作",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "应用维护与执行只读使用者",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "正常数据无业务记录加载失败",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "可用不可用",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "reset",
+        "type": "button",
+        "text": "重置应用示例",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "export",
+        "type": "button",
+        "text": "导出应用示例",
+        "disabled": false
+      }
+    ]
+  },
+  "api": {
+    "title": "对外 API",
+    "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n对外 API\n\n在当前应用内管理开放接口，供外部系统查询应用资源和发起流程任务。\n\n下载接口文档\n配置开放接口\n应用标识\noperations\n接口与资源均属于此应用\n生效应用版本\nv1.0\n对外调用采用此发布快照\n接口状态\n未启用\n当前浏览器内的配置模拟\n已开放接口\n0 / 5\n按应用发布配置生效\nAPPLICATION API\n接口根地址\nhttps://api.example.com/api/v1/applications/operations\n\n地址为部署示例。此原型的调用在当前浏览器内模拟。\n\n应用级授权\nAuthorization: Bearer <APPLICATION_ACCESS_TOKEN>\n\n凭证绑定应用和接口权限；调用其他应用会被拒绝。真实凭证签发将在服务接入时确定。\n\n接口目录\n5 个接口\nGET\n查询应用信息\n/\n未开放\nGET\n查询表单定义\n/forms/{formId}\n未开放\nGET\n查询流程定义\n/flows/{flowId}\n未开放\nPOST\n启动流程任务\n/flows/{flowId}/runs\n未开放\nGET\n查询任务结果\n/runs/{runId}\n未开放\n查询应用信息\n当前版本未开放\n\n读取生效应用信息、共享本体关联及采用的资源版本。\n\nGET\n/api/v1/applications/operations\n需要权限\napp:read\n版本采用\n应用生效版本固定引用的资源版本；已开始任务保留启动版本。\n模拟调用身份\n当前应用 · 按权限调用\n当前应用 · 只读凭证\n未提供凭证\n其他应用的凭证\n使用示例数据，保存在当前浏览器。\n模拟调用\n调用示例\n复制调用示例\ncurl --request GET 'https://api.example.com/api/v1/applications/operations' \\\n  --header 'Authorization: Bearer <APPLICATION_ACCESS_TOKEN>'\n模拟响应\n\n执行模拟调用后，在这里查看状态与返回内容。\n\n启动接口返回 202 表示已创建流程任务。任务完成、执行确认和业务实际完成会分别核对；相同请求标识与参数再次提交会返回原任务。接口配置、授权及响应均为本地原型模拟。\n原型评审与情境演示",
+    "controls": [
+      {
+        "tag": "BUTTON",
+        "action": "api-export",
+        "type": "button",
+        "text": "下载接口文档",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "api-config",
+        "type": "button",
+        "text": "配置开放接口",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "api-select",
+        "id": "app.read",
+        "type": null,
+        "text": "GET查询应用信息/未开放",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "api-select",
+        "id": "form.read",
+        "type": null,
+        "text": "GET查询表单定义/forms/{formId}未开放",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "api-select",
+        "id": "flow.read",
+        "type": null,
+        "text": "GET查询流程定义/flows/{flowId}未开放",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "api-select",
+        "id": "run.start",
+        "type": null,
+        "text": "POST启动流程任务/flows/{flowId}/runs未开放",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "api-select",
+        "id": "run.read",
+        "type": null,
+        "text": "GET查询任务结果/runs/{runId}未开放",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "当前应用 · 按权限调用当前应用 · 只读凭证未提供凭证其他应用的凭证",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "api-copy-curl",
+        "type": "button",
+        "text": "复制调用示例",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "应用维护与执行只读使用者",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "正常数据无业务记录加载失败",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "可用不可用",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "reset",
+        "type": "button",
+        "text": "重置应用示例",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "export",
+        "type": "button",
+        "text": "导出应用示例",
+        "disabled": false
+      }
+    ]
+  },
+  "releases": {
+    "title": "版本与发布",
+    "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n版本与发布\n\n核对应用配置、业务依赖和使用范围，让应用以明确版本投入使用。\n\n核对应用草稿\n发布应用\n当前草稿核对\n业务引用\n所有引用须指向可用的已发布版本。\n通过\n应用页面\n至少配置一个业务页面。\n通过\n业务动作入口\n业务写动作需要应用统一组织的入口。\n通过\n应用内流程\n固定引用必须属于当前应用，资源与所选已发布版本需要可用。\n通过\n应用内表单\n固定引用必须属于当前应用，资源与所选已发布版本需要可用。\n通过\n发布与运行边界\n\n应用配置与本体定义分别发布。应用采用明确引用，不改变本体发布记录。\n\n应用回退或停用不会撤销已经发生的业务操作，也不会自动回退、结束或迁移业务任务。\n\n生效安排、发布参与者与任务兼容机制为原型建议，等待进一步反馈。\n应用发布历史\n停用应用\n应用 v1.0\n示例企业业务范围 · 2026/10/14 16:03:43 · 2 个页面\n当前生效\n比较配置\n原型评审与情境演示",
+    "controls": [
+      {
+        "tag": "BUTTON",
+        "action": "release-check",
+        "type": "button",
+        "text": "核对应用草稿",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "release-form",
+        "type": "button",
+        "text": "发布应用",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "disable-app",
+        "type": "button",
+        "text": "停用应用",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "release-compare",
+        "type": "button",
+        "text": "比较配置",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "应用维护与执行只读使用者",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "正常数据无业务记录加载失败",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "可用不可用",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "reset",
+        "type": "button",
+        "text": "重置应用示例",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "export",
+        "type": "button",
+        "text": "导出应用示例",
+        "disabled": false
+      }
+    ]
+  },
+  "collaboration": {
+    "title": "协作记录",
+    "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n协作记录\n\n围绕业务任务补充信息、核对结果，并将问题反馈给相应中心。\n\n添加协作记录\n协作与反馈\n暂无协作记录\n\n记录讨论、补充材料、结果核对意见，或反馈定义和来源问题。\n\n待处理事项\n业务任务\n查看当前步骤、智能委托与运行版本。\n查看\n业务动作与例外\n人工确认、部分成功与结果不明核对。\n查看\n反馈仅保存在浏览器；本轮没有连接外部通知或消息渠道。\n原型评审与情境演示",
+    "controls": [
+      {
+        "tag": "BUTTON",
+        "action": "feedback-new",
+        "type": "button",
+        "text": "添加协作记录",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "goto",
+        "type": "button",
+        "text": "查看",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "goto",
+        "type": "button",
+        "text": "查看",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "应用维护与执行只读使用者",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "正常数据无业务记录加载失败",
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "text": "可用不可用",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "reset",
+        "type": "button",
+        "text": "重置应用示例",
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "action": "export",
+        "type": "button",
+        "text": "导出应用示例",
+        "disabled": false
+      }
+    ]
+  }
+}

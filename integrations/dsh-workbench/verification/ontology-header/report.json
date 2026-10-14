@@ -1,0 +1,16 @@
+{
+  "origin": "http://127.0.0.1:3101",
+  "ok": true,
+  "checks": {
+    "ontologyHeaderReturnButtons": 0,
+    "ontologyFrameVisible": true,
+    "otherCenterReturnButtons": 1,
+    "serverPidUnchanged": true,
+    "prototypeSnapshotUnchanged": true,
+    "pageErrors": 0,
+    "externalRequests": 0
+  },
+  "sourceSha256": "6b144ce8ba9405a0d2e063bb4278a884629a172fed4a3507262431a760ffea0d",
+  "servedClientSha256": "9367b6837176c9b7ed8d61ab9863ed1035c5f4c190f7af2b51f69c683f13dd16",
+  "parallelRebuildRechecked": true
+}

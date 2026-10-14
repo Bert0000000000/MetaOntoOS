@@ -1,0 +1,44 @@
+{
+  "generatedAt": "2026-10-14T14:24:45.707Z",
+  "origin": "http://127.0.0.1:3101",
+  "prototypeDigest": "dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a",
+  "clientSha256": "f4e428a60681591ce1efb555ba18cb2d7b034a53613b2b886fc5c37ba237fec4",
+  "servedClientMatches": true,
+  "checks": [
+    {
+      "name": "首页和五中心侧栏使用实际绘制的 SVG 图标",
+      "status": "passed"
+    },
+    {
+      "name": "首页指标和五中心卡片沿用同一套图标，数量卡仍可跳转",
+      "status": "passed"
+    },
+    {
+      "name": "本体目录与模块导航显示矢量图标，重新渲染后保留",
+      "status": "passed"
+    },
+    {
+      "name": "明暗主题中图标继承当前颜色并保持可见",
+      "status": "passed"
+    },
+    {
+      "name": "侧栏收起后的图标仍清晰可点，五中心导航保持可用",
+      "status": "passed"
+    },
+    {
+      "name": "390px 首页不溢出，中心图标与标题完整显示",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "settingsWrites": [],
+  "limitations": [
+    "隔离浏览器上下文；不发送模型消息或保存业务修改。",
+    "明暗主题使用只读 settings.describe 协议 fixture 将浏览器偏好设为 system，不改宿主保存的外观配置。"
+  ],
+  "themePreferenceReadFixture": {
+    "namespace": "ui-theme",
+    "hostPreference": "light",
+    "browserPreference": "system"
+  }
+}

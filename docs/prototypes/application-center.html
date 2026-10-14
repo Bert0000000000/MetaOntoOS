@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>应用中心 · MetaOntoOS 前端原型</title>
+  <link rel="stylesheet" href="assets/prototype.css">
+  <link rel="stylesheet" href="assets/application-center.css">
+  <link rel="stylesheet" href="assets/application-api.css">
+  <link rel="stylesheet" href="assets/dsh-embed.css">
+  <script defer src="assets/module-catalog.js"></script>
+  <script defer src="assets/dsh-embed.js"></script>
+  <script defer src="assets/semantic-state.js"></script>
+  <script defer src="assets/application-state.js"></script>
+  <script defer src="assets/application-api.js"></script>
+  <script defer src="assets/application-api-views.js"></script>
+  <script defer src="assets/application-flow-reference.js"></script>
+  <script defer src="assets/ontology-state.js"></script>
+  <script defer src="assets/application-resource-views.js"></script>
+  <script defer src="assets/application-center.js"></script>
+</head>
+<body class="application-prototype">
+  <a class="skip-link" href="#main-content">跳到工作区</a>
+  <header class="app-header">
+    <a class="brand" href="index.html" aria-label="MetaOntoOS 本体中心"><span class="brand-mark" aria-hidden="true">M</span><span><strong class="brand-name">MetaOntoOS</strong><span class="brand-caption">企业的业务语言与智能协作</span></span></a>
+    <nav id="center-nav" class="center-nav" aria-label="五中心导航"></nav>
+    <div class="header-tools"><span class="workspace-badge">示例工作区</span><span class="mode-badge">原型 · 示例数据</span></div>
+  </header>
+  <div class="app-layout">
+    <aside class="sidebar" aria-label="应用工作导航">
+      <div class="sidebar-heading"><span class="eyebrow">APPLICATION CENTER</span><strong>应用中心</strong></div>
+      <nav id="module-nav" aria-label="当前应用工作主题"></nav>
+      <div class="sidebar-footer"><span class="badge draft">设计方案 · 待反馈</span><p>把业务定义、数据与智能能力，组合成企业可用的应用。</p><small>本地原型 · 操作均为模拟</small></div>
+    </aside>
+    <main id="main-content" class="main-content" tabindex="-1"></main>
+  </div>
+  <dialog id="app-dialog" class="app-dialog" aria-labelledby="app-dialog-title"><header class="app-dialog-header"><div><span class="eyebrow" id="app-dialog-caption">当前应用</span><h2 id="app-dialog-title"></h2></div><button type="button" class="button quiet" data-do="close" aria-label="关闭面板">✕</button></header><div id="app-dialog-body"></div></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

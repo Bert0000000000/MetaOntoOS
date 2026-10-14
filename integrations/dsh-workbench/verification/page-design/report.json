@@ -1,0 +1,3542 @@
+{
+  "generatedAt": "2026-10-14T14:28:46.417Z",
+  "origin": "http://127.0.0.1:3102",
+  "pages": [
+    {
+      "scheme": "light",
+      "center": "ONTO",
+      "name": "对象目录",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "object-content",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [
+        {
+          "class": "hierarchy-hint",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        },
+        {
+          "class": "object-child-count",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        },
+        {
+          "class": "object-hierarchy-path",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        }
+      ],
+      "selectedLeaf": "rgb(230, 247, 255)",
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "ONTO",
+      "name": "本体图谱",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button primary small",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "ONTO",
+      "name": "语义与口径",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "ONTO",
+      "name": "动作与编排",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "ONTO",
+      "name": "数据源绑定",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "ONTO",
+      "name": "版本与发布",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "ONTO",
+      "name": "概览",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "object-content",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [
+        {
+          "class": "hierarchy-hint",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        },
+        {
+          "class": "object-child-count",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        },
+        {
+          "class": "object-hierarchy-path",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        }
+      ],
+      "selectedLeaf": "rgb(230, 247, 255)",
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "ONTO",
+      "name": "属性",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "object-content",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [
+        {
+          "class": "hierarchy-hint",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        },
+        {
+          "class": "object-child-count",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        },
+        {
+          "class": "object-hierarchy-path",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        }
+      ],
+      "selectedLeaf": "rgb(230, 247, 255)",
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "ONTO",
+      "name": "关联语义",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "object-content",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [
+        {
+          "class": "hierarchy-hint",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        },
+        {
+          "class": "object-child-count",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        },
+        {
+          "class": "object-hierarchy-path",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        }
+      ],
+      "selectedLeaf": "rgb(230, 247, 255)",
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "ONTO",
+      "name": "关系",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "object-content",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [
+        {
+          "class": "hierarchy-hint",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        },
+        {
+          "class": "object-child-count",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        },
+        {
+          "class": "object-hierarchy-path",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        }
+      ],
+      "selectedLeaf": "rgb(230, 247, 255)",
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "ONTO",
+      "name": "动作与编排",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "object-content",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [
+        {
+          "class": "hierarchy-hint",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        },
+        {
+          "class": "object-child-count",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        },
+        {
+          "class": "object-hierarchy-path",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        }
+      ],
+      "selectedLeaf": "rgb(230, 247, 255)",
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "ONTO",
+      "name": "数据源绑定",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "object-content",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [
+        {
+          "class": "hierarchy-hint",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        },
+        {
+          "class": "object-child-count",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        },
+        {
+          "class": "object-hierarchy-path",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        }
+      ],
+      "selectedLeaf": "rgb(230, 247, 255)",
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "ONTO",
+      "name": "规则与取值",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "object-content",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [
+        {
+          "class": "hierarchy-hint",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        },
+        {
+          "class": "object-child-count",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        },
+        {
+          "class": "object-hierarchy-path",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        }
+      ],
+      "selectedLeaf": "rgb(230, 247, 255)",
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "ONTO",
+      "name": "数据预览",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "object-content",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [
+        {
+          "class": "hierarchy-hint",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        },
+        {
+          "class": "object-child-count",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        },
+        {
+          "class": "object-hierarchy-path",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        }
+      ],
+      "selectedLeaf": "rgb(230, 247, 255)",
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "ONTO",
+      "name": "版本",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "object-content",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [
+        {
+          "class": "hierarchy-hint",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        },
+        {
+          "class": "object-child-count",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        },
+        {
+          "class": "object-hierarchy-path",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(94, 104, 126)"
+        }
+      ],
+      "selectedLeaf": "rgb(230, 247, 255)",
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "ONTO",
+      "name": "图谱悬停",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button primary small",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "DATA",
+      "name": "▦数据资产",
+      "heading": "数据资产",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card asset-catalog",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "data-card asset-workspace",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "DATA",
+      "name": "◉数据源",
+      "heading": "数据源",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card source-card",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "data-card source-card",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "data-card source-card",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "data-card source-card",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "DATA",
+      "name": "⌕查询与计算",
+      "heading": "查询与计算",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "DATA",
+      "name": "↻作业与质量",
+      "heading": "作业与质量",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "data-card",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "DATA",
+      "name": "⇄存取与操作",
+      "heading": "存取与操作",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "data-card",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "DATA",
+      "name": "概览",
+      "heading": "数据资产",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card asset-catalog",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "data-card asset-workspace",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "DATA",
+      "name": "结构与映射",
+      "heading": "数据资产",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card asset-catalog",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "data-card asset-workspace",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "DATA",
+      "name": "获取与同步",
+      "heading": "数据资产",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card asset-catalog",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "data-card asset-workspace",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "DATA",
+      "name": "数据预览",
+      "heading": "数据资产",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card asset-catalog",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "data-card asset-workspace",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "DATA",
+      "name": "质量与来源",
+      "heading": "数据资产",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card asset-catalog",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "data-card asset-workspace",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "DATA",
+      "name": "消费者与影响",
+      "heading": "数据资产",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card asset-catalog",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "data-card asset-workspace",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "APP",
+      "name": "◈应用概览",
+      "heading": "应用概览",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-panel",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "app-panel",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "app-panel",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "APP",
+      "name": "↳流程设计",
+      "heading": "流程设计",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-panel",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "app-panel",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "APP",
+      "name": "▤表单管理",
+      "heading": "表单管理",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-panel",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "app-panel",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "APP",
+      "name": "⌘本体关联",
+      "heading": "本体关联",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-panel",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "app-panel",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "APP",
+      "name": "▧页面设计",
+      "heading": "页面设计",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "APP",
+      "name": "⊡业务工作台",
+      "heading": "业务工作台",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-panel",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "APP",
+      "name": "◷分析与决策",
+      "heading": "分析与决策",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-panel",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "app-panel",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "APP",
+      "name": "▷流程任务",
+      "heading": "流程任务",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-panel",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "APP",
+      "name": "✓动作与确认",
+      "heading": "动作与确认",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-panel",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "APP",
+      "name": "↗版本与发布",
+      "heading": "版本与发布",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-panel",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "app-panel",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "app-panel",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "APP",
+      "name": "☷协作记录",
+      "heading": "协作记录",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-panel",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "app-panel",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "APP",
+      "name": "应用目录",
+      "heading": "业务应用目录",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-card",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "app-card",
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "APP",
+      "name": "页面设计",
+      "heading": "页面设计",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "AI",
+      "name": "模型服务",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "AI",
+      "name": "dsh 工具层接入",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "AI",
+      "name": "Agent 管理",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "AI",
+      "name": "AgentTeam 协作",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "AI",
+      "name": "知识库",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "AI",
+      "name": "SKILL 技能库",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "AI",
+      "name": "方法库",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "AI",
+      "name": "智能能力评测",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "AI",
+      "name": "MCP 服务与工具目录",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "AI",
+      "name": "A2A 与 Agent 服务接入",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "AI",
+      "name": "智能任务与运行管理",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "SHARED",
+      "name": "用户、用户组与身份接入",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "SHARED",
+      "name": "角色与资源授权",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "SHARED",
+      "name": "执行授权与确认策略",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "SHARED",
+      "name": "凭据与安全配置引用",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "SHARED",
+      "name": "公共系统参数",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "SHARED",
+      "name": "管理审计与关联查询",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "SHARED",
+      "name": "独立部署与公共运维",
+      "sheets": 1,
+      "accent": "#087ea4",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(8, 126, 164)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "ONTO",
+      "name": "对象目录",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "object-content",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [
+        {
+          "class": "hierarchy-hint",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        },
+        {
+          "class": "object-child-count",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        },
+        {
+          "class": "object-hierarchy-path",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        }
+      ],
+      "selectedLeaf": "rgba(88, 175, 223, 0.1)",
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "ONTO",
+      "name": "本体图谱",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button primary small",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "ONTO",
+      "name": "语义与口径",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "ONTO",
+      "name": "动作与编排",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "ONTO",
+      "name": "数据源绑定",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "ONTO",
+      "name": "版本与发布",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "ONTO",
+      "name": "概览",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "object-content",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [
+        {
+          "class": "hierarchy-hint",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        },
+        {
+          "class": "object-child-count",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        },
+        {
+          "class": "object-hierarchy-path",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        }
+      ],
+      "selectedLeaf": "rgba(88, 175, 223, 0.1)",
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "ONTO",
+      "name": "属性",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "object-content",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [
+        {
+          "class": "hierarchy-hint",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        },
+        {
+          "class": "object-child-count",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        },
+        {
+          "class": "object-hierarchy-path",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        }
+      ],
+      "selectedLeaf": "rgba(88, 175, 223, 0.1)",
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "ONTO",
+      "name": "关联语义",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "object-content",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [
+        {
+          "class": "hierarchy-hint",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        },
+        {
+          "class": "object-child-count",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        },
+        {
+          "class": "object-hierarchy-path",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        }
+      ],
+      "selectedLeaf": "rgba(88, 175, 223, 0.1)",
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "ONTO",
+      "name": "关系",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "object-content",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [
+        {
+          "class": "hierarchy-hint",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        },
+        {
+          "class": "object-child-count",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        },
+        {
+          "class": "object-hierarchy-path",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        }
+      ],
+      "selectedLeaf": "rgba(88, 175, 223, 0.1)",
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "ONTO",
+      "name": "动作与编排",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "object-content",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [
+        {
+          "class": "hierarchy-hint",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        },
+        {
+          "class": "object-child-count",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        },
+        {
+          "class": "object-hierarchy-path",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        }
+      ],
+      "selectedLeaf": "rgba(88, 175, 223, 0.1)",
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "ONTO",
+      "name": "数据源绑定",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "object-content",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [
+        {
+          "class": "hierarchy-hint",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        },
+        {
+          "class": "object-child-count",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        },
+        {
+          "class": "object-hierarchy-path",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        }
+      ],
+      "selectedLeaf": "rgba(88, 175, 223, 0.1)",
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "ONTO",
+      "name": "规则与取值",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "object-content",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [
+        {
+          "class": "hierarchy-hint",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        },
+        {
+          "class": "object-child-count",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        },
+        {
+          "class": "object-hierarchy-path",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        }
+      ],
+      "selectedLeaf": "rgba(88, 175, 223, 0.1)",
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "ONTO",
+      "name": "数据预览",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "object-content",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [
+        {
+          "class": "hierarchy-hint",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        },
+        {
+          "class": "object-child-count",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        },
+        {
+          "class": "object-hierarchy-path",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        }
+      ],
+      "selectedLeaf": "rgba(88, 175, 223, 0.1)",
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "ONTO",
+      "name": "版本",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "object-content",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [
+        {
+          "class": "hierarchy-hint",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        },
+        {
+          "class": "object-child-count",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        },
+        {
+          "class": "object-hierarchy-path",
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(153, 161, 179)"
+        }
+      ],
+      "selectedLeaf": "rgba(88, 175, 223, 0.1)",
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "ONTO",
+      "name": "图谱悬停",
+      "heading": "本体工作台",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button small primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button primary small",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "DATA",
+      "name": "▦数据资产",
+      "heading": "数据资产",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card asset-catalog",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "data-card asset-workspace",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "DATA",
+      "name": "◉数据源",
+      "heading": "数据源",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card source-card",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "data-card source-card",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "data-card source-card",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "data-card source-card",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "DATA",
+      "name": "⌕查询与计算",
+      "heading": "查询与计算",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "DATA",
+      "name": "↻作业与质量",
+      "heading": "作业与质量",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "data-card",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "DATA",
+      "name": "⇄存取与操作",
+      "heading": "存取与操作",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "data-card",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "DATA",
+      "name": "概览",
+      "heading": "数据资产",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card asset-catalog",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "data-card asset-workspace",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "DATA",
+      "name": "结构与映射",
+      "heading": "数据资产",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card asset-catalog",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "data-card asset-workspace",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "DATA",
+      "name": "获取与同步",
+      "heading": "数据资产",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card asset-catalog",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "data-card asset-workspace",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "DATA",
+      "name": "数据预览",
+      "heading": "数据资产",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card asset-catalog",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "data-card asset-workspace",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "DATA",
+      "name": "质量与来源",
+      "heading": "数据资产",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card asset-catalog",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "data-card asset-workspace",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "DATA",
+      "name": "消费者与影响",
+      "heading": "数据资产",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "data-card asset-catalog",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "data-card asset-workspace",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "APP",
+      "name": "◈应用概览",
+      "heading": "应用概览",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-panel",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "app-panel",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "app-panel",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "APP",
+      "name": "↳流程设计",
+      "heading": "流程设计",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-panel",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "app-panel",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "APP",
+      "name": "▤表单管理",
+      "heading": "表单管理",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-panel",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "app-panel",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "APP",
+      "name": "⌘本体关联",
+      "heading": "本体关联",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-panel",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "app-panel",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "APP",
+      "name": "▧页面设计",
+      "heading": "页面设计",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "APP",
+      "name": "⊡业务工作台",
+      "heading": "业务工作台",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-panel",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "APP",
+      "name": "◷分析与决策",
+      "heading": "分析与决策",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-panel",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "app-panel",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "APP",
+      "name": "▷流程任务",
+      "heading": "流程任务",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-panel",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "APP",
+      "name": "✓动作与确认",
+      "heading": "动作与确认",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-panel",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "APP",
+      "name": "↗版本与发布",
+      "heading": "版本与发布",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-panel",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "app-panel",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "app-panel",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "APP",
+      "name": "☷协作记录",
+      "heading": "协作记录",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-panel",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "app-panel",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "APP",
+      "name": "应用目录",
+      "heading": "业务应用目录",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        },
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [
+        {
+          "class": "app-card",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        },
+        {
+          "class": "app-card",
+          "bg": "rgb(52, 58, 70)",
+          "color": "rgb(246, 247, 249)"
+        }
+      ],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "APP",
+      "name": "页面设计",
+      "heading": "页面设计",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "AI",
+      "name": "模型服务",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "AI",
+      "name": "dsh 工具层接入",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "AI",
+      "name": "Agent 管理",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "AI",
+      "name": "AgentTeam 协作",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "AI",
+      "name": "知识库",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "AI",
+      "name": "SKILL 技能库",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "AI",
+      "name": "方法库",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "AI",
+      "name": "智能能力评测",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "AI",
+      "name": "MCP 服务与工具目录",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "AI",
+      "name": "A2A 与 Agent 服务接入",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "AI",
+      "name": "智能任务与运行管理",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "SHARED",
+      "name": "用户、用户组与身份接入",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "SHARED",
+      "name": "角色与资源授权",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "SHARED",
+      "name": "执行授权与确认策略",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "SHARED",
+      "name": "凭据与安全配置引用",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "SHARED",
+      "name": "公共系统参数",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "SHARED",
+      "name": "管理审计与关联查询",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "SHARED",
+      "name": "独立部署与公共运维",
+      "sheets": 1,
+      "accent": "#58c4dc",
+      "primaries": [
+        {
+          "class": "button primary",
+          "bg": "rgb(88, 196, 220)",
+          "color": "rgb(35, 39, 47)"
+        }
+      ],
+      "surfaces": [],
+      "hints": [],
+      "selectedLeaf": null,
+      "status": "passed"
+    }
+  ],
+  "dialogs": [
+    {
+      "scheme": "light",
+      "center": "DATA",
+      "bg": "rgb(255, 255, 255)",
+      "color": "rgb(35, 39, 47)",
+      "fieldBg": "rgb(255, 255, 255)",
+      "status": "passed"
+    },
+    {
+      "scheme": "light",
+      "center": "APP",
+      "bg": "rgb(255, 255, 255)",
+      "color": "rgb(35, 39, 47)",
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "DATA",
+      "bg": "rgb(52, 58, 70)",
+      "color": "rgb(246, 247, 249)",
+      "fieldBg": "rgb(52, 58, 70)",
+      "status": "passed"
+    },
+    {
+      "scheme": "dark",
+      "center": "APP",
+      "bg": "rgb(52, 58, 70)",
+      "color": "rgb(246, 247, 249)",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "servedClientMatches": true
+}

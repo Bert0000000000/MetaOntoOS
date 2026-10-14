@@ -1,0 +1,116 @@
+{
+  "generatedAt": "2026-10-14T06:35:15.030Z",
+  "checks": [
+    {
+      "name": "standalone keeps the existing five-center shell",
+      "status": "passed",
+      "durationMs": 564
+    },
+    {
+      "name": "embedded ontology hides duplicate branding and keeps editable themes",
+      "status": "passed",
+      "durationMs": 938
+    },
+    {
+      "name": "all six ontology deep links show the requested theme",
+      "status": "passed",
+      "durationMs": 3273
+    },
+    {
+      "name": "other centers open only catalog modules with honest prototype status",
+      "status": "passed",
+      "durationMs": 1126
+    },
+    {
+      "name": "application routes reuse the existing app prototype and preserve an unsaved form through reload",
+      "status": "passed",
+      "durationMs": 5904
+    },
+    {
+      "name": "data routes reuse the asset workbench and recover an unsaved source form",
+      "status": "passed",
+      "durationMs": 5814
+    },
+    {
+      "name": "unknown or executable deep links fail visibly without rendering success",
+      "status": "passed",
+      "durationMs": 4449
+    },
+    {
+      "name": "object deep links select existing records and reject unknown identifiers",
+      "status": "passed",
+      "durationMs": 1100
+    },
+    {
+      "name": "same-origin parent can detect dirty editors and iframe removal restores only the form buffer",
+      "status": "passed",
+      "durationMs": 572
+    },
+    {
+      "name": "concurrent ontology iframes synchronize clean views and block stale dirty saves without replacing input",
+      "status": "passed",
+      "durationMs": 981
+    },
+    {
+      "name": "same-parent ontology buffers are owned by each iframe and clean frames cannot erase another editor",
+      "status": "passed",
+      "durationMs": 854
+    },
+    {
+      "name": "natural language release notes and exception forms retain dirty content on reload",
+      "status": "passed",
+      "durationMs": 2671
+    },
+    {
+      "name": "concurrent application pages refresh clean state and preserve conflicting editor input",
+      "status": "passed",
+      "durationMs": 1618
+    },
+    {
+      "name": "saved model drafts survive reload and distinct iframe or conversation lifetimes",
+      "status": "passed",
+      "durationMs": 2118
+    },
+    {
+      "name": "theme navigation preserves existing unsaved save cancel and discard decisions",
+      "status": "passed",
+      "durationMs": 1164
+    },
+    {
+      "name": "narrow embedded pages and editor contain horizontal overflow",
+      "status": "passed",
+      "durationMs": 4676
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "externalRequests": [],
+  "resourceErrors": [],
+  "limitations": [
+    "本次验证原型嵌入路由、编辑和本地草稿，不验证企业身份、真实模型调用或业务服务。"
+  ],
+  "sourceBefore": {
+    "index.html": "d421af9642345df4af860d248ef1c8925499ba7c7978aff80e5428ee72605f69",
+    "assets/ontology-workbench.js": "96ecb553bbbdf6de33a9a1367a19164e8f84882d63a87bb324a6aea4e498bf33",
+    "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "assets/dsh-embed.js": "a5f2c295e2d474c37b9b4abaf0152f74b4ca161f54e271d0c6fec4a4b9756be6",
+    "application-center.html": "34740b5a4b50516f6a3bff7d961a5415f7d6cbd17d3eb9b4bac718bfae0ccae0",
+    "assets/application-center.js": "999ed0d5cfe02ca609dfbb5058bddf334b91f9841e10f7dfbd9f394138c9acb1",
+    "data-center.html": "50f382fdd2fadb6f75e3b6d9eed6e8fdd2fd7d37f855cf1613f72db597ed8ac6",
+    "assets/data-workbench.js": "9273cb9c159a70620663cc5549d92aaaac84ac4e6ab4416bbb874b4dcc10fa5a",
+    "tests/dsh-embed-browser.cjs": "3295f6ae08c3c4aa7a59325830e9a2afbbb1201df4078e949c3c208cee628817"
+  },
+  "sourceAfter": {
+    "index.html": "d421af9642345df4af860d248ef1c8925499ba7c7978aff80e5428ee72605f69",
+    "assets/ontology-workbench.js": "96ecb553bbbdf6de33a9a1367a19164e8f84882d63a87bb324a6aea4e498bf33",
+    "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "assets/dsh-embed.js": "a5f2c295e2d474c37b9b4abaf0152f74b4ca161f54e271d0c6fec4a4b9756be6",
+    "application-center.html": "34740b5a4b50516f6a3bff7d961a5415f7d6cbd17d3eb9b4bac718bfae0ccae0",
+    "assets/application-center.js": "999ed0d5cfe02ca609dfbb5058bddf334b91f9841e10f7dfbd9f394138c9acb1",
+    "data-center.html": "50f382fdd2fadb6f75e3b6d9eed6e8fdd2fd7d37f855cf1613f72db597ed8ac6",
+    "assets/data-workbench.js": "9273cb9c159a70620663cc5549d92aaaac84ac4e6ab4416bbb874b4dcc10fa5a",
+    "tests/dsh-embed-browser.cjs": "3295f6ae08c3c4aa7a59325830e9a2afbbb1201df4078e949c3c208cee628817"
+  },
+  "sourceChanged": false,
+  "passed": true
+}

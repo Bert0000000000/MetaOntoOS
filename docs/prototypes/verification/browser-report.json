@@ -1,0 +1,127 @@
+{
+  "label": "MetaOntoOS ONTO-01 示例前端原型验收",
+  "generatedAt": "2026-10-14T04:13:54.882Z",
+  "checks": [
+    {
+      "name": "five centers and all 47 module routes are navigable",
+      "status": "passed",
+      "durationMs": 2408
+    },
+    {
+      "name": "synonym search, missing results and category/status filters",
+      "status": "passed",
+      "durationMs": 660
+    },
+    {
+      "name": "draft refresh persistence and independent publication preserve other entries and history",
+      "status": "passed",
+      "durationMs": 2439
+    },
+    {
+      "name": "all six semantic types support editing and specialized previews",
+      "status": "passed",
+      "durationMs": 4179
+    },
+    {
+      "name": "new semantic draft gathers fields across all editor tabs",
+      "status": "passed",
+      "durationMs": 1094
+    },
+    {
+      "name": "missing definition, duplicate key and duplicate synonym show actionable errors",
+      "status": "passed",
+      "durationMs": 1047
+    },
+    {
+      "name": "specialized validation blocks unit symbol",
+      "status": "passed",
+      "durationMs": 1038
+    },
+    {
+      "name": "specialized validation blocks duplicate enum values",
+      "status": "passed",
+      "durationMs": 1025
+    },
+    {
+      "name": "specialized validation blocks invalid time boundary",
+      "status": "passed",
+      "durationMs": 1059
+    },
+    {
+      "name": "specialized validation blocks incomplete metric population",
+      "status": "passed",
+      "durationMs": 1051
+    },
+    {
+      "name": "three mapping source types support maintenance, add/remove and unresolved blocking",
+      "status": "passed",
+      "durationMs": 1387
+    },
+    {
+      "name": "unavailable mapping source blocks publication",
+      "status": "passed",
+      "durationMs": 1175
+    },
+    {
+      "name": "source unavailable state is visible and blocks publication",
+      "status": "passed",
+      "durationMs": 1329
+    },
+    {
+      "name": "empty, load error with retry, and denied viewing states recover",
+      "status": "passed",
+      "durationMs": 751
+    },
+    {
+      "name": "viewer is read only and no-publish identity can review without publishing",
+      "status": "passed",
+      "durationMs": 1531
+    },
+    {
+      "name": "simulated save failure does not write draft or change published version",
+      "status": "passed",
+      "durationMs": 1047
+    },
+    {
+      "name": "unsaved exit supports continue, discard and save-and-leave",
+      "status": "passed",
+      "durationMs": 1707
+    },
+    {
+      "name": "discarded editor can navigate centers and reopen entries without stale form",
+      "status": "passed",
+      "durationMs": 1157
+    },
+    {
+      "name": "preview follows selected published draft and historical snapshots",
+      "status": "passed",
+      "durationMs": 2114
+    },
+    {
+      "name": "version comparison includes semantic key kind and examples",
+      "status": "passed",
+      "durationMs": 1073
+    },
+    {
+      "name": "local storage write failure remains visible after save",
+      "status": "passed",
+      "durationMs": 994
+    },
+    {
+      "name": "desktop layout, dialog keyboard focus and screenshot",
+      "status": "passed",
+      "durationMs": 763
+    },
+    {
+      "name": "mobile layout and drawer have no horizontal page overflow",
+      "status": "passed",
+      "durationMs": 1009
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "externalRequests": [],
+  "passed": 23,
+  "failed": 0,
+  "ok": true
+}

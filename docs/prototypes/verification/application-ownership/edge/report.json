@@ -1,0 +1,5838 @@
+{
+  "label": "应用资源归属与历史边界独立浏览器验收",
+  "generatedAt": "2026-10-14T07:33:50.422Z",
+  "checks": [
+    {
+      "name": "historical shared object properties survive real form and flow edits",
+      "status": "passed",
+      "durationMs": 1927,
+      "evidence": {
+        "initialDom": {
+          "url": "http://127.0.0.1:52809/application-center.html",
+          "heading": "业务应用目录",
+          "text": "应用中心\nAPPLICATION CENTER\n业务应用目录\n\n先创建或选择业务应用，再在应用内管理流程、表单与本体关联。\n\n创建应用\nFROM BUSINESS LANGUAGE TO DAILY WORK\n以业务应用为核心，组织完整业务内容\n\n在应用内创建流程与表单，关联共享本体、业务数据和智能能力。流程具有独立 ID，可由本体编排选择引用。\n\n进入示例工作台\n了解设计路径\n业务应用\n应用内容\n流程 · 表单 · 本体关联\n独立流程 ID\n表单资源\n共享本体\n全部应用\n1\n当前浏览器的应用示例\n已发布\n1\n应用配置与本体分别发布\n运行中任务\n1\n保持启动时流程版本\n需要处理\n0\n确认、结果核对与例外\n全部应用\n本地示例\n⊞\n已发布\n业务协作工作台\n\n协作处理业务伙伴资料核对与日常业务任务\n\n1 个流程\n1 个表单\n2 个页面\n业务人员与负责人\nv1.0\n进入应用 →\n＋\n新的业务空间\n从业务定义开始\n\n先创建业务应用，再创建应用内流程、表单和页面，并关联共享本体。\n\n应用草稿\n创建应用\n原型评审与情境演示",
+          "dialog": null,
+          "controls": [
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "跳到工作区"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "MMetaOntoOS企业的业务语言与智能协作"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "本体中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "数据中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "AI 中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "应用中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "共享配置中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⊞业务应用目录"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "create-app",
+              "value": "",
+              "text": "创建应用"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "open-app",
+              "value": "",
+              "text": "进入示例工作台"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "design-guide",
+              "value": "",
+              "text": "了解设计路径"
+            },
+            {
+              "tag": "INPUT",
+              "id": "application-search",
+              "name": "",
+              "value": "",
+              "text": ""
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "open-app",
+              "value": "",
+              "text": "进入应用 →"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "create-app",
+              "value": "",
+              "text": "创建应用"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-role",
+              "name": "",
+              "value": "editor",
+              "text": "应用维护与执行只读使用者"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-scenario",
+              "name": "",
+              "value": "normal",
+              "text": "正常数据无业务记录加载失败"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-provider",
+              "name": "",
+              "value": "available",
+              "text": "可用不可用"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "reset",
+              "value": "",
+              "text": "重置应用示例"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "export",
+              "value": "",
+              "text": "导出应用示例"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "设计说明"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "40 项功能范围"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "close",
+              "value": "",
+              "text": "✕"
+            }
+          ]
+        },
+        "fixture": {
+          "oldField": {
+            "propertyId": "partner-name",
+            "name": "名称",
+            "type": "string",
+            "required": true
+          },
+          "oldObject": {
+            "kind": "object",
+            "id": "partner",
+            "name": "业务伙伴",
+            "version": "1.0",
+            "status": "published",
+            "scope": "示例企业业务范围"
+          },
+          "flowRefs": [
+            {
+              "kind": "object",
+              "id": "partner",
+              "name": "业务伙伴",
+              "version": "1.0",
+              "status": "published",
+              "scope": "示例企业业务范围"
+            }
+          ]
+        },
+        "formDom": {
+          "url": "http://127.0.0.1:52809/application-center.html#operations/forms",
+          "heading": "表单管理",
+          "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n表单管理\n\n表单属于当前应用；流程与页面可以选用同一份表单资源。\n\n本体关联\n创建表单\n表单由当前业务应用管理，字段引用共享本体属性。流程和页面可以选用同一个表单 ID。\n当前应用的表单\n业务伙伴资料表单\nFORM-000001 · partner-details · 业务伙伴\nv1.0\n编辑\n发布\n删除\n表单预览 · 业务伙伴资料表单\n独立表单 ID\nFORM-000001\n共享本体\n业务伙伴 · v1.0\n名称 *\n\n预览不提交业务记录。业务提交仍采用统一动作协调，字段含义由共享本体维护。\n\n原型评审与情境演示",
+          "dialog": "表单 ID：FORM-000001 · 所属当前应用。\n表单名称\n应用内表单编码\n表单说明\n关联共享本体对象\n请选择已关联的业务对象\n业务伙伴 · v1.0\n表单字段\n\n选择对象属性作为表单字段；业务含义与数据类型沿用共享本体。\n\n 名称 · string · 必填\n 业务状态 · enum · 必填\n 业务数量 · number\n取消\n保存表单草稿",
+          "controls": [
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "跳到工作区"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "MMetaOntoOS企业的业务语言与智能协作"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "本体中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "数据中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "AI 中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "应用中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "共享配置中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⊞应用目录"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "◈应用概览"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "↳流程设计"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "▤表单管理"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⌘本体关联"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "▧页面设计"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⊡业务工作台"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "◷分析与决策"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "▷流程任务"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "✓动作与确认"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "↗版本与发布"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "☷协作记录"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "goto",
+              "value": "",
+              "text": "本体关联"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "form-new",
+              "value": "",
+              "text": "创建表单"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "form-select",
+              "value": "",
+              "text": "业务伙伴资料表单"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "form-edit",
+              "value": "",
+              "text": "编辑"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "form-publish",
+              "value": "",
+              "text": "发布"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "form-delete",
+              "value": "",
+              "text": "删除"
+            },
+            {
+              "tag": "INPUT",
+              "id": "",
+              "name": "preview-partner-name",
+              "value": "",
+              "text": ""
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-role",
+              "name": "",
+              "value": "editor",
+              "text": "应用维护与执行只读使用者"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-scenario",
+              "name": "",
+              "value": "normal",
+              "text": "正常数据无业务记录加载失败"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-provider",
+              "name": "",
+              "value": "available",
+              "text": "可用不可用"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "reset",
+              "value": "",
+              "text": "重置应用示例"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "export",
+              "value": "",
+              "text": "导出应用示例"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "设计说明"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "40 项功能范围"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "close",
+              "value": "",
+              "text": "✕"
+            },
+            {
+              "tag": "INPUT",
+              "id": "",
+              "name": "name",
+              "value": "业务伙伴资料表单",
+              "text": ""
+            },
+            {
+              "tag": "INPUT",
+              "id": "",
+              "name": "key",
+              "value": "partner-details",
+              "text": ""
+            },
+            {
+              "tag": "TEXTAREA",
+              "id": "",
+              "name": "description",
+              "value": "关联共享业务伙伴定义",
+              "text": "关联共享业务伙伴定义"
+            },
+            {
+              "tag": "SELECT",
+              "id": "",
+              "name": "objectId",
+              "value": "partner",
+              "text": "请选择已关联的业务对象业务伙伴 · v1.0"
+            },
+            {
+              "tag": "INPUT",
+              "id": "",
+              "name": "propertyId",
+              "value": "partner-name",
+              "text": ""
+            },
+            {
+              "tag": "INPUT",
+              "id": "",
+              "name": "propertyId",
+              "value": "partner-status",
+              "text": ""
+            },
+            {
+              "tag": "INPUT",
+              "id": "",
+              "name": "propertyId",
+              "value": "partner-quantity",
+              "text": ""
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "close",
+              "value": "",
+              "text": "取消"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "保存表单草稿"
+            }
+          ]
+        },
+        "flowDom": {
+          "url": "http://127.0.0.1:52809/application-center.html#operations/flows",
+          "heading": "流程设计",
+          "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n流程设计\n\n在当前业务应用内创建流程，管理独立 ID、表单与共享本体关联。\n\n本体关联\n创建流程\n先有业务应用，再创建流程。流程属于当前应用；独立 ID 跨页面、改名和发布保持一致。本体编排通过 ID 与版本引用。\n当前应用的流程\n流程\t独立流程 ID\t关联表单 / 本体\t最新发布版本\t操作\n业务伙伴信息核对流程\npartner-maintenance · 所属应用：业务协作工作台\n\tFLOW-000001\t历史对象表单改名\n业务伙伴\n\tv2.0\t编辑发布删除\n业务伙伴信息核对流程 · 草稿预览 FLOW-000001\n查看 / 关联本体\n编辑流程\n所属业务应用\n业务协作工作台 · operations\n流程目标\n核对业务资料\n共享本体关联\n业务伙伴 · v1.0\n表单\n历史对象表单改名\n1. 开始\n开始\n2. 人工核对\n填写表单\n3. 业务确认\n业务动作\n4. 执行核对\n业务动作\n5. 完成\n结束\n发布流程保存独立版本，再加入应用草稿。应用发布与本体编排引用分别核对，不创建第二份流程定义。\n原型评审与情境演示",
+          "dialog": "流程 ID：FLOW-000001 · 所属应用固定，编辑不会改变 ID。\n流程名称\n应用内流程编码\n业务目标\n关联本应用表单\n不使用表单\n历史对象表单改名 · FORM-000001\n流程说明\n关联共享本体对象\n 业务伙伴 · v1.0\n流程步骤\n添加步骤\n步骤 1\n移除步骤\n步骤名称\n步骤类型\n开始\n填写关联表单\n业务动作\n结束\n引用共享业务动作\n未选择\n维护业务伙伴基本信息\n步骤条件 / 说明\n步骤 2\n移除步骤\n步骤名称\n步骤类型\n开始\n填写关联表单\n业务动作\n结束\n引用共享业务动作\n未选择\n维护业务伙伴基本信息\n步骤条件 / 说明\n步骤 3\n移除步骤\n步骤名称\n步骤类型\n开始\n填写关联表单\n业务动作\n结束\n引用共享业务动作\n未选择\n维护业务伙伴基本信息\n步骤条件 / 说明\n步骤 4\n移除步骤\n步骤名称\n步骤类型\n开始\n填写关联表单\n业务动作\n结束\n引用共享业务动作\n未选择\n维护业务伙伴基本信息\n步骤条件 / 说明\n步骤 5\n移除步骤\n步骤名称\n步骤类型\n开始\n填写关联表单\n业务动作\n结束\n引用共享业务动作\n未选择\n维护业务伙伴基本信息\n步骤条件 / 说明\n取消\n保存流程草稿",
+          "controls": [
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "跳到工作区"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "MMetaOntoOS企业的业务语言与智能协作"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "本体中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "数据中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "AI 中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "应用中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "共享配置中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⊞应用目录"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "◈应用概览"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "↳流程设计"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "▤表单管理"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⌘本体关联"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "▧页面设计"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⊡业务工作台"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "◷分析与决策"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "▷流程任务"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "✓动作与确认"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "↗版本与发布"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "☷协作记录"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "goto",
+              "value": "",
+              "text": "本体关联"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-new",
+              "value": "",
+              "text": "创建流程"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-select",
+              "value": "",
+              "text": "业务伙伴信息核对流程"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-edit",
+              "value": "",
+              "text": "编辑"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-publish",
+              "value": "",
+              "text": "发布"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-delete",
+              "value": "",
+              "text": "删除"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "goto",
+              "value": "",
+              "text": "查看 / 关联本体"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-edit",
+              "value": "",
+              "text": "编辑流程"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-role",
+              "name": "",
+              "value": "editor",
+              "text": "应用维护与执行只读使用者"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-scenario",
+              "name": "",
+              "value": "normal",
+              "text": "正常数据无业务记录加载失败"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-provider",
+              "name": "",
+              "value": "available",
+              "text": "可用不可用"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "reset",
+              "value": "",
+              "text": "重置应用示例"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "export",
+              "value": "",
+              "text": "导出应用示例"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "设计说明"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "40 项功能范围"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "close",
+              "value": "",
+              "text": "✕"
+            },
+            {
+              "tag": "INPUT",
+              "id": "",
+              "name": "name",
+              "value": "业务伙伴信息核对流程",
+              "text": ""
+            },
+            {
+              "tag": "INPUT",
+              "id": "",
+              "name": "key",
+              "value": "partner-maintenance",
+              "text": ""
+            },
+            {
+              "tag": "INPUT",
+              "id": "",
+              "name": "goal",
+              "value": "核对业务资料",
+              "text": ""
+            },
+            {
+              "tag": "SELECT",
+              "id": "",
+              "name": "formId",
+              "value": "FORM-000001",
+              "text": "不使用表单历史对象表单改名 · FORM-000001"
+            },
+            {
+              "tag": "TEXTAREA",
+              "id": "",
+              "name": "description",
+              "value": "应用内业务伙伴资料核对流程",
+              "text": "应用内业务伙伴资料核对流程"
+            },
+            {
+              "tag": "INPUT",
+              "id": "",
+              "name": "objectRef",
+              "value": "partner",
+              "text": ""
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-step-add",
+              "value": "",
+              "text": "添加步骤"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-step-remove",
+              "value": "",
+              "text": "移除步骤"
+            },
+            {
+              "tag": "INPUT",
+              "id": "",
+              "name": "steps.0.name",
+              "value": "开始",
+              "text": ""
+            },
+            {
+              "tag": "SELECT",
+              "id": "",
+              "name": "steps.0.kind",
+              "value": "start",
+              "text": "开始填写关联表单业务动作结束"
+            },
+            {
+              "tag": "SELECT",
+              "id": "",
+              "name": "steps.0.actionId",
+              "value": "",
+              "text": "未选择维护业务伙伴基本信息"
+            },
+            {
+              "tag": "INPUT",
+              "id": "",
+              "name": "steps.0.condition",
+              "value": "",
+              "text": ""
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-step-remove",
+              "value": "",
+              "text": "移除步骤"
+            },
+            {
+              "tag": "INPUT",
+              "id": "",
+              "name": "steps.1.name",
+              "value": "人工核对",
+              "text": ""
+            },
+            {
+              "tag": "SELECT",
+              "id": "",
+              "name": "steps.1.kind",
+              "value": "form",
+              "text": "开始填写关联表单业务动作结束"
+            },
+            {
+              "tag": "SELECT",
+              "id": "",
+              "name": "steps.1.actionId",
+              "value": "",
+              "text": "未选择维护业务伙伴基本信息"
+            },
+            {
+              "tag": "INPUT",
+              "id": "",
+              "name": "steps.1.condition",
+              "value": "",
+              "text": ""
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-step-remove",
+              "value": "",
+              "text": "移除步骤"
+            },
+            {
+              "tag": "INPUT",
+              "id": "",
+              "name": "steps.2.name",
+              "value": "业务确认",
+              "text": ""
+            },
+            {
+              "tag": "SELECT",
+              "id": "",
+              "name": "steps.2.kind",
+              "value": "action",
+              "text": "开始填写关联表单业务动作结束"
+            },
+            {
+              "tag": "SELECT",
+              "id": "",
+              "name": "steps.2.actionId",
+              "value": "",
+              "text": "未选择维护业务伙伴基本信息"
+            },
+            {
+              "tag": "INPUT",
+              "id": "",
+              "name": "steps.2.condition",
+              "value": "",
+              "text": ""
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-step-remove",
+              "value": "",
+              "text": "移除步骤"
+            },
+            {
+              "tag": "INPUT",
+              "id": "",
+              "name": "steps.3.name",
+              "value": "执行核对",
+              "text": ""
+            },
+            {
+              "tag": "SELECT",
+              "id": "",
+              "name": "steps.3.kind",
+              "value": "action",
+              "text": "开始填写关联表单业务动作结束"
+            },
+            {
+              "tag": "SELECT",
+              "id": "",
+              "name": "steps.3.actionId",
+              "value": "",
+              "text": "未选择维护业务伙伴基本信息"
+            },
+            {
+              "tag": "INPUT",
+              "id": "",
+              "name": "steps.3.condition",
+              "value": "",
+              "text": ""
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-step-remove",
+              "value": "",
+              "text": "移除步骤"
+            },
+            {
+              "tag": "INPUT",
+              "id": "",
+              "name": "steps.4.name",
+              "value": "完成",
+              "text": ""
+            },
+            {
+              "tag": "SELECT",
+              "id": "",
+              "name": "steps.4.kind",
+              "value": "end",
+              "text": "开始填写关联表单业务动作结束"
+            },
+            {
+              "tag": "SELECT",
+              "id": "",
+              "name": "steps.4.actionId",
+              "value": "",
+              "text": "未选择维护业务伙伴基本信息"
+            },
+            {
+              "tag": "INPUT",
+              "id": "",
+              "name": "steps.4.condition",
+              "value": "",
+              "text": ""
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "close",
+              "value": "",
+              "text": "取消"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "保存流程草稿"
+            }
+          ]
+        },
+        "saved": {
+          "form": {
+            "name": "历史对象表单改名",
+            "key": "partner-details",
+            "description": "关联共享业务伙伴定义",
+            "objectRef": {
+              "id": "partner",
+              "name": "业务伙伴",
+              "version": "1.0",
+              "status": "published"
+            },
+            "fields": [
+              {
+                "propertyId": "partner-name",
+                "name": "名称",
+                "type": "string",
+                "required": true
+              }
+            ]
+          },
+          "flow": {
+            "name": "历史对象流程改名",
+            "key": "partner-maintenance",
+            "description": "应用内业务伙伴资料核对流程",
+            "goal": "核对业务资料",
+            "objectRefs": [
+              {
+                "id": "partner",
+                "kind": "object",
+                "name": "业务伙伴",
+                "version": "1.0",
+                "status": "published",
+                "scope": "示例企业业务范围"
+              }
+            ],
+            "formId": "FORM-000001",
+            "steps": [
+              {
+                "id": "start",
+                "name": "开始",
+                "kind": "start",
+                "formId": "",
+                "actionId": "",
+                "condition": ""
+              },
+              {
+                "id": "review",
+                "name": "人工核对",
+                "kind": "form",
+                "formId": "FORM-000001",
+                "actionId": "",
+                "condition": ""
+              },
+              {
+                "id": "confirm",
+                "name": "业务确认",
+                "kind": "action",
+                "formId": "",
+                "actionId": "",
+                "condition": ""
+              },
+              {
+                "id": "result",
+                "name": "执行核对",
+                "kind": "action",
+                "formId": "",
+                "actionId": "",
+                "condition": ""
+              },
+              {
+                "id": "end",
+                "name": "完成",
+                "kind": "end",
+                "formId": "",
+                "actionId": "",
+                "condition": ""
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "embedded new and edited flow buffers restore step structure identity and dirty input without saving",
+      "status": "passed",
+      "durationMs": 2876,
+      "evidence": {
+        "initialDom": {
+          "url": "http://127.0.0.1:52809/application-center.html",
+          "heading": "业务应用目录",
+          "text": "应用中心\nAPPLICATION CENTER\n业务应用目录\n\n先创建或选择业务应用，再在应用内管理流程、表单与本体关联。\n\n创建应用\nFROM BUSINESS LANGUAGE TO DAILY WORK\n以业务应用为核心，组织完整业务内容\n\n在应用内创建流程与表单，关联共享本体、业务数据和智能能力。流程具有独立 ID，可由本体编排选择引用。\n\n进入示例工作台\n了解设计路径\n业务应用\n应用内容\n流程 · 表单 · 本体关联\n独立流程 ID\n表单资源\n共享本体\n全部应用\n1\n当前浏览器的应用示例\n已发布\n1\n应用配置与本体分别发布\n运行中任务\n1\n保持启动时流程版本\n需要处理\n0\n确认、结果核对与例外\n全部应用\n本地示例\n⊞\n已发布\n业务协作工作台\n\n协作处理业务伙伴资料核对与日常业务任务\n\n1 个流程\n1 个表单\n2 个页面\n业务人员与负责人\nv1.0\n进入应用 →\n＋\n新的业务空间\n从业务定义开始\n\n先创建业务应用，再创建应用内流程、表单和页面，并关联共享本体。\n\n应用草稿\n创建应用\n原型评审与情境演示",
+          "dialog": null,
+          "controls": [
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "跳到工作区"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "MMetaOntoOS企业的业务语言与智能协作"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "本体中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "数据中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "AI 中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "应用中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "共享配置中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⊞业务应用目录"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "create-app",
+              "value": "",
+              "text": "创建应用"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "open-app",
+              "value": "",
+              "text": "进入示例工作台"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "design-guide",
+              "value": "",
+              "text": "了解设计路径"
+            },
+            {
+              "tag": "INPUT",
+              "id": "application-search",
+              "name": "",
+              "value": "",
+              "text": ""
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "open-app",
+              "value": "",
+              "text": "进入应用 →"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "create-app",
+              "value": "",
+              "text": "创建应用"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-role",
+              "name": "",
+              "value": "editor",
+              "text": "应用维护与执行只读使用者"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-scenario",
+              "name": "",
+              "value": "normal",
+              "text": "正常数据无业务记录加载失败"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-provider",
+              "name": "",
+              "value": "available",
+              "text": "可用不可用"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "reset",
+              "value": "",
+              "text": "重置应用示例"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "export",
+              "value": "",
+              "text": "导出应用示例"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "设计说明"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "40 项功能范围"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "close",
+              "value": "",
+              "text": "✕"
+            }
+          ]
+        },
+        "embeddedDom": {
+          "url": "http://127.0.0.1:52809/application-center.html?embed=dsh&center=APP&page=APP-05",
+          "heading": "流程设计",
+          "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n流程设计\n\n在当前业务应用内创建流程，管理独立 ID、表单与共享本体关联。\n\n本体关联\n创建流程\n先有业务应用，再创建流程。流程属于当前应用；独立 ID 跨页面、改名和发布保持一致。本体编排通过 ID 与版本引用。\n当前应用的流程\n流程\t独立流程 ID\t关联表单 / 本体\t最新发布版本\t操作\n业务伙伴信息核对流程\npartner-maintenance · 所属应用：业务协作工作台\n\tFLOW-000001\t业务伙伴资料表单\n业务伙伴\n\tv2.0\t编辑发布删除\n业务伙伴信息核对流程 · 草稿预览 FLOW-000001\n查看 / 关联本体\n编辑流程\n所属业务应用\n业务协作工作台 · operations\n流程目标\n核对业务资料\n共享本体关联\n业务伙伴 · v1.0\n表单\n业务伙伴资料表单\n1. 开始\n开始\n2. 人工核对\n填写表单\n3. 业务确认\n业务动作\n4. 执行核对\n业务动作\n5. 完成\n结束\n发布流程保存独立版本，再加入应用草稿。应用发布与本体编排引用分别核对，不创建第二份流程定义。\n原型评审与情境演示",
+          "dialog": null,
+          "controls": [
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "跳到工作区"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "MMetaOntoOS企业的业务语言与智能协作"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "本体中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "数据中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "AI 中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "应用中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "共享配置中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⊞应用目录"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "◈应用概览"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "↳流程设计"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "▤表单管理"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⌘本体关联"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "▧页面设计"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⊡业务工作台"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "◷分析与决策"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "▷流程任务"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "✓动作与确认"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "↗版本与发布"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "☷协作记录"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "goto",
+              "value": "",
+              "text": "本体关联"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-new",
+              "value": "",
+              "text": "创建流程"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-select",
+              "value": "",
+              "text": "业务伙伴信息核对流程"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-edit",
+              "value": "",
+              "text": "编辑"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-publish",
+              "value": "",
+              "text": "发布"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-delete",
+              "value": "",
+              "text": "删除"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "goto",
+              "value": "",
+              "text": "查看 / 关联本体"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-edit",
+              "value": "",
+              "text": "编辑流程"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-role",
+              "name": "",
+              "value": "editor",
+              "text": "应用维护与执行只读使用者"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-scenario",
+              "name": "",
+              "value": "normal",
+              "text": "正常数据无业务记录加载失败"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-provider",
+              "name": "",
+              "value": "available",
+              "text": "可用不可用"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "reset",
+              "value": "",
+              "text": "重置应用示例"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "export",
+              "value": "",
+              "text": "导出应用示例"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "设计说明"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "40 项功能范围"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "close",
+              "value": "",
+              "text": "✕"
+            }
+          ]
+        },
+        "modes": [
+          {
+            "mode": "new",
+            "before": {
+              "url": "http://127.0.0.1:52809/application-center.html?embed=dsh&center=APP&page=APP-05",
+              "heading": "流程设计",
+              "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n流程设计\n\n在当前业务应用内创建流程，管理独立 ID、表单与共享本体关联。\n\n本体关联\n创建流程\n先有业务应用，再创建流程。流程属于当前应用；独立 ID 跨页面、改名和发布保持一致。本体编排通过 ID 与版本引用。\n当前应用的流程\n流程\t独立流程 ID\t关联表单 / 本体\t最新发布版本\t操作\n业务伙伴信息核对流程\npartner-maintenance · 所属应用：业务协作工作台\n\tFLOW-000001\t业务伙伴资料表单\n业务伙伴\n\tv2.0\t编辑发布删除\n业务伙伴信息核对流程 · 草稿预览 FLOW-000001\n查看 / 关联本体\n编辑流程\n所属业务应用\n业务协作工作台 · operations\n流程目标\n核对业务资料\n共享本体关联\n业务伙伴 · v1.0\n表单\n业务伙伴资料表单\n1. 开始\n开始\n2. 人工核对\n填写表单\n3. 业务确认\n业务动作\n4. 执行核对\n业务动作\n5. 完成\n结束\n发布流程保存独立版本，再加入应用草稿。应用发布与本体编排引用分别核对，不创建第二份流程定义。\n原型评审与情境演示",
+              "dialog": "保存时生成独立流程 ID；归属当前应用。\n流程名称\n应用内流程编码\n业务目标\n关联本应用表单\n不使用表单\n业务伙伴资料表单 · FORM-000001\n流程说明\n关联共享本体对象\n 业务伙伴 · v1.0\n流程步骤\n添加步骤\n步骤 1\n移除步骤\n步骤名称\n步骤类型\n开始\n填写关联表单\n业务动作\n结束\n引用共享业务动作\n未选择\n维护业务伙伴基本信息\n步骤条件 / 说明\n步骤 2\n移除步骤\n步骤名称\n步骤类型\n开始\n填写关联表单\n业务动作\n结束\n引用共享业务动作\n未选择\n维护业务伙伴基本信息\n步骤条件 / 说明\n取消\n保存流程草稿",
+              "controls": [
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "跳到工作区"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "MMetaOntoOS企业的业务语言与智能协作"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "本体中心"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "数据中心"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "AI 中心"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "应用中心"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "共享配置中心"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "⊞应用目录"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "◈应用概览"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "↳流程设计"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "▤表单管理"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "⌘本体关联"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "▧页面设计"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "⊡业务工作台"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "◷分析与决策"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "▷流程任务"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "✓动作与确认"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "↗版本与发布"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "☷协作记录"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "goto",
+                  "value": "",
+                  "text": "本体关联"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-new",
+                  "value": "",
+                  "text": "创建流程"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-select",
+                  "value": "",
+                  "text": "业务伙伴信息核对流程"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-edit",
+                  "value": "",
+                  "text": "编辑"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-publish",
+                  "value": "",
+                  "text": "发布"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-delete",
+                  "value": "",
+                  "text": "删除"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "goto",
+                  "value": "",
+                  "text": "查看 / 关联本体"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-edit",
+                  "value": "",
+                  "text": "编辑流程"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "demo-role",
+                  "name": "",
+                  "value": "editor",
+                  "text": "应用维护与执行只读使用者"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "demo-scenario",
+                  "name": "",
+                  "value": "normal",
+                  "text": "正常数据无业务记录加载失败"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "demo-provider",
+                  "name": "",
+                  "value": "available",
+                  "text": "可用不可用"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "reset",
+                  "value": "",
+                  "text": "重置应用示例"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "export",
+                  "value": "",
+                  "text": "导出应用示例"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "设计说明"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "40 项功能范围"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "close",
+                  "value": "",
+                  "text": "✕"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "name",
+                  "value": "",
+                  "text": ""
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "key",
+                  "value": "",
+                  "text": ""
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "goal",
+                  "value": "",
+                  "text": ""
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "formId",
+                  "value": "",
+                  "text": "不使用表单业务伙伴资料表单 · FORM-000001"
+                },
+                {
+                  "tag": "TEXTAREA",
+                  "id": "",
+                  "name": "description",
+                  "value": "",
+                  "text": ""
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "objectRef",
+                  "value": "partner",
+                  "text": ""
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-step-add",
+                  "value": "",
+                  "text": "添加步骤"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-step-remove",
+                  "value": "",
+                  "text": "移除步骤"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.0.name",
+                  "value": "开始",
+                  "text": ""
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.0.kind",
+                  "value": "start",
+                  "text": "开始填写关联表单业务动作结束"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.0.actionId",
+                  "value": "",
+                  "text": "未选择维护业务伙伴基本信息"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.0.condition",
+                  "value": "",
+                  "text": ""
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-step-remove",
+                  "value": "",
+                  "text": "移除步骤"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.1.name",
+                  "value": "结束",
+                  "text": ""
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.1.kind",
+                  "value": "end",
+                  "text": "开始填写关联表单业务动作结束"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.1.actionId",
+                  "value": "",
+                  "text": "未选择维护业务伙伴基本信息"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.1.condition",
+                  "value": "",
+                  "text": ""
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "close",
+                  "value": "",
+                  "text": "取消"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "保存流程草稿"
+                }
+              ]
+            },
+            "restored": {
+              "url": "http://127.0.0.1:52809/application-center.html?embed=dsh&center=APP&page=APP-05",
+              "heading": "流程设计",
+              "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n流程设计\n\n在当前业务应用内创建流程，管理独立 ID、表单与共享本体关联。\n\n本体关联\n创建流程\n先有业务应用，再创建流程。流程属于当前应用；独立 ID 跨页面、改名和发布保持一致。本体编排通过 ID 与版本引用。\n当前应用的流程\n流程\t独立流程 ID\t关联表单 / 本体\t最新发布版本\t操作\n业务伙伴信息核对流程\npartner-maintenance · 所属应用：业务协作工作台\n\tFLOW-000001\t业务伙伴资料表单\n业务伙伴\n\tv2.0\t编辑发布删除\n业务伙伴信息核对流程 · 草稿预览 FLOW-000001\n查看 / 关联本体\n编辑流程\n所属业务应用\n业务协作工作台 · operations\n流程目标\n核对业务资料\n共享本体关联\n业务伙伴 · v1.0\n表单\n业务伙伴资料表单\n1. 开始\n开始\n2. 人工核对\n填写表单\n3. 业务确认\n业务动作\n4. 执行核对\n业务动作\n5. 完成\n结束\n发布流程保存独立版本，再加入应用草稿。应用发布与本体编排引用分别核对，不创建第二份流程定义。\n原型评审与情境演示",
+              "dialog": "保存时生成独立流程 ID；归属当前应用。\n流程名称\n应用内流程编码\n业务目标\n关联本应用表单\n不使用表单\n业务伙伴资料表单 · FORM-000001\n流程说明\n关联共享本体对象\n 业务伙伴 · v1.0\n流程步骤\n添加步骤\n步骤 1\n移除步骤\n步骤名称\n步骤类型\n开始\n填写关联表单\n业务动作\n结束\n引用共享业务动作\n未选择\n维护业务伙伴基本信息\n步骤条件 / 说明\n步骤 2\n移除步骤\n步骤名称\n步骤类型\n开始\n填写关联表单\n业务动作\n结束\n引用共享业务动作\n未选择\n维护业务伙伴基本信息\n步骤条件 / 说明\n步骤 3\n移除步骤\n步骤名称\n步骤类型\n开始\n填写关联表单\n业务动作\n结束\n引用共享业务动作\n未选择\n维护业务伙伴基本信息\n步骤条件 / 说明\n取消\n保存流程草稿",
+              "controls": [
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "跳到工作区"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "MMetaOntoOS企业的业务语言与智能协作"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "本体中心"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "数据中心"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "AI 中心"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "应用中心"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "共享配置中心"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "⊞应用目录"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "◈应用概览"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "↳流程设计"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "▤表单管理"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "⌘本体关联"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "▧页面设计"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "⊡业务工作台"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "◷分析与决策"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "▷流程任务"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "✓动作与确认"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "↗版本与发布"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "☷协作记录"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "goto",
+                  "value": "",
+                  "text": "本体关联"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-new",
+                  "value": "",
+                  "text": "创建流程"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-select",
+                  "value": "",
+                  "text": "业务伙伴信息核对流程"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-edit",
+                  "value": "",
+                  "text": "编辑"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-publish",
+                  "value": "",
+                  "text": "发布"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-delete",
+                  "value": "",
+                  "text": "删除"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "goto",
+                  "value": "",
+                  "text": "查看 / 关联本体"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-edit",
+                  "value": "",
+                  "text": "编辑流程"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "demo-role",
+                  "name": "",
+                  "value": "editor",
+                  "text": "应用维护与执行只读使用者"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "demo-scenario",
+                  "name": "",
+                  "value": "normal",
+                  "text": "正常数据无业务记录加载失败"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "demo-provider",
+                  "name": "",
+                  "value": "available",
+                  "text": "可用不可用"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "reset",
+                  "value": "",
+                  "text": "重置应用示例"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "export",
+                  "value": "",
+                  "text": "导出应用示例"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "设计说明"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "40 项功能范围"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "close",
+                  "value": "",
+                  "text": "✕"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "name",
+                  "value": "未保存new流程",
+                  "text": ""
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "key",
+                  "value": "unsaved-new",
+                  "text": ""
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "goal",
+                  "value": "",
+                  "text": ""
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "formId",
+                  "value": "",
+                  "text": "不使用表单业务伙伴资料表单 · FORM-000001"
+                },
+                {
+                  "tag": "TEXTAREA",
+                  "id": "",
+                  "name": "description",
+                  "value": "",
+                  "text": ""
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "objectRef",
+                  "value": "partner",
+                  "text": ""
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-step-add",
+                  "value": "",
+                  "text": "添加步骤"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-step-remove",
+                  "value": "",
+                  "text": "移除步骤"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.0.name",
+                  "value": "开始",
+                  "text": ""
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.0.kind",
+                  "value": "start",
+                  "text": "开始填写关联表单业务动作结束"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.0.actionId",
+                  "value": "",
+                  "text": "未选择维护业务伙伴基本信息"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.0.condition",
+                  "value": "",
+                  "text": ""
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-step-remove",
+                  "value": "",
+                  "text": "移除步骤"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.1.name",
+                  "value": "结束",
+                  "text": ""
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.1.kind",
+                  "value": "end",
+                  "text": "开始填写关联表单业务动作结束"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.1.actionId",
+                  "value": "",
+                  "text": "未选择维护业务伙伴基本信息"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.1.condition",
+                  "value": "",
+                  "text": ""
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-step-remove",
+                  "value": "",
+                  "text": "移除步骤"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.2.name",
+                  "value": "独立来源复核 new",
+                  "text": ""
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.2.kind",
+                  "value": "action",
+                  "text": "开始填写关联表单业务动作结束"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.2.actionId",
+                  "value": "",
+                  "text": "未选择维护业务伙伴基本信息"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.2.condition",
+                  "value": "保留未保存输入 new",
+                  "text": ""
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "close",
+                  "value": "",
+                  "text": "取消"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "保存流程草稿"
+                }
+              ]
+            },
+            "steps": [
+              {
+                "id": "step-1",
+                "index": "0"
+              },
+              {
+                "id": "step-2",
+                "index": "1"
+              },
+              {
+                "id": "step-mv7sn4hh",
+                "index": "2"
+              }
+            ]
+          },
+          {
+            "mode": "edit",
+            "before": {
+              "url": "http://127.0.0.1:52809/application-center.html?embed=dsh&center=APP&page=APP-05",
+              "heading": "流程设计",
+              "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n流程设计\n\n在当前业务应用内创建流程，管理独立 ID、表单与共享本体关联。\n\n本体关联\n创建流程\n先有业务应用，再创建流程。流程属于当前应用；独立 ID 跨页面、改名和发布保持一致。本体编排通过 ID 与版本引用。\n当前应用的流程\n流程\t独立流程 ID\t关联表单 / 本体\t最新发布版本\t操作\n业务伙伴信息核对流程\npartner-maintenance · 所属应用：业务协作工作台\n\tFLOW-000001\t业务伙伴资料表单\n业务伙伴\n\tv2.0\t编辑发布删除\n业务伙伴信息核对流程 · 草稿预览 FLOW-000001\n查看 / 关联本体\n编辑流程\n所属业务应用\n业务协作工作台 · operations\n流程目标\n核对业务资料\n共享本体关联\n业务伙伴 · v1.0\n表单\n业务伙伴资料表单\n1. 开始\n开始\n2. 人工核对\n填写表单\n3. 业务确认\n业务动作\n4. 执行核对\n业务动作\n5. 完成\n结束\n发布流程保存独立版本，再加入应用草稿。应用发布与本体编排引用分别核对，不创建第二份流程定义。\n原型评审与情境演示",
+              "dialog": "流程 ID：FLOW-000001 · 所属应用固定，编辑不会改变 ID。\n流程名称\n应用内流程编码\n业务目标\n关联本应用表单\n不使用表单\n业务伙伴资料表单 · FORM-000001\n流程说明\n关联共享本体对象\n 业务伙伴 · v1.0\n流程步骤\n添加步骤\n步骤 1\n移除步骤\n步骤名称\n步骤类型\n开始\n填写关联表单\n业务动作\n结束\n引用共享业务动作\n未选择\n维护业务伙伴基本信息\n步骤条件 / 说明\n步骤 2\n移除步骤\n步骤名称\n步骤类型\n开始\n填写关联表单\n业务动作\n结束\n引用共享业务动作\n未选择\n维护业务伙伴基本信息\n步骤条件 / 说明\n步骤 3\n移除步骤\n步骤名称\n步骤类型\n开始\n填写关联表单\n业务动作\n结束\n引用共享业务动作\n未选择\n维护业务伙伴基本信息\n步骤条件 / 说明\n步骤 4\n移除步骤\n步骤名称\n步骤类型\n开始\n填写关联表单\n业务动作\n结束\n引用共享业务动作\n未选择\n维护业务伙伴基本信息\n步骤条件 / 说明\n步骤 5\n移除步骤\n步骤名称\n步骤类型\n开始\n填写关联表单\n业务动作\n结束\n引用共享业务动作\n未选择\n维护业务伙伴基本信息\n步骤条件 / 说明\n取消\n保存流程草稿",
+              "controls": [
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "跳到工作区"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "MMetaOntoOS企业的业务语言与智能协作"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "本体中心"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "数据中心"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "AI 中心"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "应用中心"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "共享配置中心"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "⊞应用目录"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "◈应用概览"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "↳流程设计"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "▤表单管理"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "⌘本体关联"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "▧页面设计"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "⊡业务工作台"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "◷分析与决策"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "▷流程任务"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "✓动作与确认"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "↗版本与发布"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "☷协作记录"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "goto",
+                  "value": "",
+                  "text": "本体关联"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-new",
+                  "value": "",
+                  "text": "创建流程"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-select",
+                  "value": "",
+                  "text": "业务伙伴信息核对流程"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-edit",
+                  "value": "",
+                  "text": "编辑"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-publish",
+                  "value": "",
+                  "text": "发布"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-delete",
+                  "value": "",
+                  "text": "删除"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "goto",
+                  "value": "",
+                  "text": "查看 / 关联本体"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-edit",
+                  "value": "",
+                  "text": "编辑流程"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "demo-role",
+                  "name": "",
+                  "value": "editor",
+                  "text": "应用维护与执行只读使用者"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "demo-scenario",
+                  "name": "",
+                  "value": "normal",
+                  "text": "正常数据无业务记录加载失败"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "demo-provider",
+                  "name": "",
+                  "value": "available",
+                  "text": "可用不可用"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "reset",
+                  "value": "",
+                  "text": "重置应用示例"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "export",
+                  "value": "",
+                  "text": "导出应用示例"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "设计说明"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "40 项功能范围"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "close",
+                  "value": "",
+                  "text": "✕"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "name",
+                  "value": "业务伙伴信息核对流程",
+                  "text": ""
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "key",
+                  "value": "partner-maintenance",
+                  "text": ""
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "goal",
+                  "value": "核对业务资料",
+                  "text": ""
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "formId",
+                  "value": "FORM-000001",
+                  "text": "不使用表单业务伙伴资料表单 · FORM-000001"
+                },
+                {
+                  "tag": "TEXTAREA",
+                  "id": "",
+                  "name": "description",
+                  "value": "应用内业务伙伴资料核对流程",
+                  "text": "应用内业务伙伴资料核对流程"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "objectRef",
+                  "value": "partner",
+                  "text": ""
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-step-add",
+                  "value": "",
+                  "text": "添加步骤"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-step-remove",
+                  "value": "",
+                  "text": "移除步骤"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.0.name",
+                  "value": "开始",
+                  "text": ""
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.0.kind",
+                  "value": "start",
+                  "text": "开始填写关联表单业务动作结束"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.0.actionId",
+                  "value": "",
+                  "text": "未选择维护业务伙伴基本信息"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.0.condition",
+                  "value": "",
+                  "text": ""
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-step-remove",
+                  "value": "",
+                  "text": "移除步骤"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.1.name",
+                  "value": "人工核对",
+                  "text": ""
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.1.kind",
+                  "value": "form",
+                  "text": "开始填写关联表单业务动作结束"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.1.actionId",
+                  "value": "",
+                  "text": "未选择维护业务伙伴基本信息"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.1.condition",
+                  "value": "",
+                  "text": ""
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-step-remove",
+                  "value": "",
+                  "text": "移除步骤"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.2.name",
+                  "value": "业务确认",
+                  "text": ""
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.2.kind",
+                  "value": "action",
+                  "text": "开始填写关联表单业务动作结束"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.2.actionId",
+                  "value": "",
+                  "text": "未选择维护业务伙伴基本信息"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.2.condition",
+                  "value": "",
+                  "text": ""
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-step-remove",
+                  "value": "",
+                  "text": "移除步骤"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.3.name",
+                  "value": "执行核对",
+                  "text": ""
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.3.kind",
+                  "value": "action",
+                  "text": "开始填写关联表单业务动作结束"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.3.actionId",
+                  "value": "",
+                  "text": "未选择维护业务伙伴基本信息"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.3.condition",
+                  "value": "",
+                  "text": ""
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-step-remove",
+                  "value": "",
+                  "text": "移除步骤"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.4.name",
+                  "value": "完成",
+                  "text": ""
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.4.kind",
+                  "value": "end",
+                  "text": "开始填写关联表单业务动作结束"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.4.actionId",
+                  "value": "",
+                  "text": "未选择维护业务伙伴基本信息"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.4.condition",
+                  "value": "",
+                  "text": ""
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "close",
+                  "value": "",
+                  "text": "取消"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "保存流程草稿"
+                }
+              ]
+            },
+            "restored": {
+              "url": "http://127.0.0.1:52809/application-center.html?embed=dsh&center=APP&page=APP-05",
+              "heading": "流程设计",
+              "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n流程设计\n\n在当前业务应用内创建流程，管理独立 ID、表单与共享本体关联。\n\n本体关联\n创建流程\n先有业务应用，再创建流程。流程属于当前应用；独立 ID 跨页面、改名和发布保持一致。本体编排通过 ID 与版本引用。\n当前应用的流程\n流程\t独立流程 ID\t关联表单 / 本体\t最新发布版本\t操作\n业务伙伴信息核对流程\npartner-maintenance · 所属应用：业务协作工作台\n\tFLOW-000001\t业务伙伴资料表单\n业务伙伴\n\tv2.0\t编辑发布删除\n业务伙伴信息核对流程 · 草稿预览 FLOW-000001\n查看 / 关联本体\n编辑流程\n所属业务应用\n业务协作工作台 · operations\n流程目标\n核对业务资料\n共享本体关联\n业务伙伴 · v1.0\n表单\n业务伙伴资料表单\n1. 开始\n开始\n2. 人工核对\n填写表单\n3. 业务确认\n业务动作\n4. 执行核对\n业务动作\n5. 完成\n结束\n发布流程保存独立版本，再加入应用草稿。应用发布与本体编排引用分别核对，不创建第二份流程定义。\n原型评审与情境演示",
+              "dialog": "流程 ID：FLOW-000001 · 所属应用固定，编辑不会改变 ID。\n流程名称\n应用内流程编码\n业务目标\n关联本应用表单\n不使用表单\n业务伙伴资料表单 · FORM-000001\n流程说明\n关联共享本体对象\n 业务伙伴 · v1.0\n流程步骤\n添加步骤\n步骤 1\n移除步骤\n步骤名称\n步骤类型\n开始\n填写关联表单\n业务动作\n结束\n引用共享业务动作\n未选择\n维护业务伙伴基本信息\n步骤条件 / 说明\n步骤 2\n移除步骤\n步骤名称\n步骤类型\n开始\n填写关联表单\n业务动作\n结束\n引用共享业务动作\n未选择\n维护业务伙伴基本信息\n步骤条件 / 说明\n步骤 3\n移除步骤\n步骤名称\n步骤类型\n开始\n填写关联表单\n业务动作\n结束\n引用共享业务动作\n未选择\n维护业务伙伴基本信息\n步骤条件 / 说明\n步骤 4\n移除步骤\n步骤名称\n步骤类型\n开始\n填写关联表单\n业务动作\n结束\n引用共享业务动作\n未选择\n维护业务伙伴基本信息\n步骤条件 / 说明\n步骤 5\n移除步骤\n步骤名称\n步骤类型\n开始\n填写关联表单\n业务动作\n结束\n引用共享业务动作\n未选择\n维护业务伙伴基本信息\n步骤条件 / 说明\n步骤 6\n移除步骤\n步骤名称\n步骤类型\n开始\n填写关联表单\n业务动作\n结束\n引用共享业务动作\n未选择\n维护业务伙伴基本信息\n步骤条件 / 说明\n取消\n保存流程草稿",
+              "controls": [
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "跳到工作区"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "MMetaOntoOS企业的业务语言与智能协作"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "本体中心"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "数据中心"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "AI 中心"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "应用中心"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "共享配置中心"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "⊞应用目录"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "◈应用概览"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "↳流程设计"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "▤表单管理"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "⌘本体关联"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "▧页面设计"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "⊡业务工作台"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "◷分析与决策"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "▷流程任务"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "✓动作与确认"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "↗版本与发布"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "☷协作记录"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "goto",
+                  "value": "",
+                  "text": "本体关联"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-new",
+                  "value": "",
+                  "text": "创建流程"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-select",
+                  "value": "",
+                  "text": "业务伙伴信息核对流程"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-edit",
+                  "value": "",
+                  "text": "编辑"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-publish",
+                  "value": "",
+                  "text": "发布"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-delete",
+                  "value": "",
+                  "text": "删除"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "goto",
+                  "value": "",
+                  "text": "查看 / 关联本体"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-edit",
+                  "value": "",
+                  "text": "编辑流程"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "demo-role",
+                  "name": "",
+                  "value": "editor",
+                  "text": "应用维护与执行只读使用者"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "demo-scenario",
+                  "name": "",
+                  "value": "normal",
+                  "text": "正常数据无业务记录加载失败"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "demo-provider",
+                  "name": "",
+                  "value": "available",
+                  "text": "可用不可用"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "reset",
+                  "value": "",
+                  "text": "重置应用示例"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "export",
+                  "value": "",
+                  "text": "导出应用示例"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "设计说明"
+                },
+                {
+                  "tag": "A",
+                  "id": "",
+                  "name": "",
+                  "text": "40 项功能范围"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "close",
+                  "value": "",
+                  "text": "✕"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "name",
+                  "value": "未保存edit流程",
+                  "text": ""
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "key",
+                  "value": "unsaved-edit",
+                  "text": ""
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "goal",
+                  "value": "核对业务资料",
+                  "text": ""
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "formId",
+                  "value": "FORM-000001",
+                  "text": "不使用表单业务伙伴资料表单 · FORM-000001"
+                },
+                {
+                  "tag": "TEXTAREA",
+                  "id": "",
+                  "name": "description",
+                  "value": "应用内业务伙伴资料核对流程",
+                  "text": "应用内业务伙伴资料核对流程"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "objectRef",
+                  "value": "partner",
+                  "text": ""
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-step-add",
+                  "value": "",
+                  "text": "添加步骤"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-step-remove",
+                  "value": "",
+                  "text": "移除步骤"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.0.name",
+                  "value": "开始",
+                  "text": ""
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.0.kind",
+                  "value": "start",
+                  "text": "开始填写关联表单业务动作结束"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.0.actionId",
+                  "value": "",
+                  "text": "未选择维护业务伙伴基本信息"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.0.condition",
+                  "value": "",
+                  "text": ""
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-step-remove",
+                  "value": "",
+                  "text": "移除步骤"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.1.name",
+                  "value": "人工核对",
+                  "text": ""
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.1.kind",
+                  "value": "form",
+                  "text": "开始填写关联表单业务动作结束"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.1.actionId",
+                  "value": "",
+                  "text": "未选择维护业务伙伴基本信息"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.1.condition",
+                  "value": "",
+                  "text": ""
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-step-remove",
+                  "value": "",
+                  "text": "移除步骤"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.2.name",
+                  "value": "业务确认",
+                  "text": ""
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.2.kind",
+                  "value": "action",
+                  "text": "开始填写关联表单业务动作结束"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.2.actionId",
+                  "value": "",
+                  "text": "未选择维护业务伙伴基本信息"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.2.condition",
+                  "value": "",
+                  "text": ""
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-step-remove",
+                  "value": "",
+                  "text": "移除步骤"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.3.name",
+                  "value": "执行核对",
+                  "text": ""
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.3.kind",
+                  "value": "action",
+                  "text": "开始填写关联表单业务动作结束"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.3.actionId",
+                  "value": "",
+                  "text": "未选择维护业务伙伴基本信息"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.3.condition",
+                  "value": "",
+                  "text": ""
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-step-remove",
+                  "value": "",
+                  "text": "移除步骤"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.4.name",
+                  "value": "完成",
+                  "text": ""
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.4.kind",
+                  "value": "end",
+                  "text": "开始填写关联表单业务动作结束"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.4.actionId",
+                  "value": "",
+                  "text": "未选择维护业务伙伴基本信息"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.4.condition",
+                  "value": "",
+                  "text": ""
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "flow-step-remove",
+                  "value": "",
+                  "text": "移除步骤"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.5.name",
+                  "value": "独立来源复核 edit",
+                  "text": ""
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.5.kind",
+                  "value": "action",
+                  "text": "开始填写关联表单业务动作结束"
+                },
+                {
+                  "tag": "SELECT",
+                  "id": "",
+                  "name": "steps.5.actionId",
+                  "value": "",
+                  "text": "未选择维护业务伙伴基本信息"
+                },
+                {
+                  "tag": "INPUT",
+                  "id": "",
+                  "name": "steps.5.condition",
+                  "value": "保留未保存输入 edit",
+                  "text": ""
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "action": "close",
+                  "value": "",
+                  "text": "取消"
+                },
+                {
+                  "tag": "BUTTON",
+                  "id": "",
+                  "name": "",
+                  "value": "",
+                  "text": "保存流程草稿"
+                }
+              ]
+            },
+            "steps": [
+              {
+                "id": "start",
+                "index": "0"
+              },
+              {
+                "id": "review",
+                "index": "1"
+              },
+              {
+                "id": "confirm",
+                "index": "2"
+              },
+              {
+                "id": "result",
+                "index": "3"
+              },
+              {
+                "id": "end",
+                "index": "4"
+              },
+              {
+                "id": "step-mv7sn53j",
+                "index": "5"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "published ontology reference blocks source flow deletion after draft unlink",
+      "status": "passed",
+      "durationMs": 2911,
+      "evidence": {
+        "initialDom": {
+          "url": "http://127.0.0.1:52809/application-center.html",
+          "heading": "业务应用目录",
+          "text": "应用中心\nAPPLICATION CENTER\n业务应用目录\n\n先创建或选择业务应用，再在应用内管理流程、表单与本体关联。\n\n创建应用\nFROM BUSINESS LANGUAGE TO DAILY WORK\n以业务应用为核心，组织完整业务内容\n\n在应用内创建流程与表单，关联共享本体、业务数据和智能能力。流程具有独立 ID，可由本体编排选择引用。\n\n进入示例工作台\n了解设计路径\n业务应用\n应用内容\n流程 · 表单 · 本体关联\n独立流程 ID\n表单资源\n共享本体\n全部应用\n1\n当前浏览器的应用示例\n已发布\n1\n应用配置与本体分别发布\n运行中任务\n1\n保持启动时流程版本\n需要处理\n0\n确认、结果核对与例外\n全部应用\n本地示例\n⊞\n已发布\n业务协作工作台\n\n协作处理业务伙伴资料核对与日常业务任务\n\n1 个流程\n1 个表单\n2 个页面\n业务人员与负责人\nv1.0\n进入应用 →\n＋\n新的业务空间\n从业务定义开始\n\n先创建业务应用，再创建应用内流程、表单和页面，并关联共享本体。\n\n应用草稿\n创建应用\n原型评审与情境演示",
+          "dialog": null,
+          "controls": [
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "跳到工作区"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "MMetaOntoOS企业的业务语言与智能协作"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "本体中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "数据中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "AI 中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "应用中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "共享配置中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⊞业务应用目录"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "create-app",
+              "value": "",
+              "text": "创建应用"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "open-app",
+              "value": "",
+              "text": "进入示例工作台"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "design-guide",
+              "value": "",
+              "text": "了解设计路径"
+            },
+            {
+              "tag": "INPUT",
+              "id": "application-search",
+              "name": "",
+              "value": "",
+              "text": ""
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "open-app",
+              "value": "",
+              "text": "进入应用 →"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "create-app",
+              "value": "",
+              "text": "创建应用"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-role",
+              "name": "",
+              "value": "editor",
+              "text": "应用维护与执行只读使用者"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-scenario",
+              "name": "",
+              "value": "normal",
+              "text": "正常数据无业务记录加载失败"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-provider",
+              "name": "",
+              "value": "available",
+              "text": "可用不可用"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "reset",
+              "value": "",
+              "text": "重置应用示例"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "export",
+              "value": "",
+              "text": "导出应用示例"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "设计说明"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "40 项功能范围"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "close",
+              "value": "",
+              "text": "✕"
+            }
+          ]
+        },
+        "fixture": {
+          "appId": "edge-source",
+          "flowId": "FLOW-000002",
+          "version": "1.0"
+        },
+        "ontologyInitial": {
+          "url": "http://127.0.0.1:52809/index.html",
+          "heading": "本体工作台",
+          "text": "本体中心 / 企业业务本体\nONTOLOGY WORKBENCH\n本体工作台\n\n从业务对象出发，定义含义、结构、业务运转与数据对应。\n\n已发布 1.0\n模型草稿与发布一致\n自然语言建模\n核对与发布\n本体对象 3\n＋ 创建\n查看草稿箱\n0\n搜索对象\n\n父子组织层级\n\n◇\n业务伙伴\npartner · 3 个属性\n根对象\n▾\n业务事项\nwork_item · 3 个属性\n根对象\n1 个子对象\n◇\n业务资源\nresource · 3 个属性\n上级：业务事项\nOBJECT DEFINITION\n业务伙伴\n\n中性的跨行业业务描述示例，不限定首个业务场景。\n\npartner\n身份：跨来源统一业务标识；格式与匹配机制继续讨论\nactive\ninactive\n\n组织路径：业务伙伴\n\n创建子对象\n修改对象\n删除对象\n实体数据\n1\n条\n已发布示例实体\n\n示例实体按统一标识去重；仅统计当前对象。\n\n模型 v1.0 · 来源 3/3 可用 · 按示例统一标识去重\n查看实体示例\n概览\n属性\n关联语义\n关系\n动作与编排\n数据源绑定\n规则与取值\n数据预览\n版本\n3\n属性 →\n1\n关系 →\n1\n动作 →\n3\n来源绑定 →\n对象的业务含义\n\n中性的跨行业业务描述示例，不限定首个业务场景。\n\n关联语义\n业务伙伴\n引用 v1.0\n维护关联语义\n业务运转与数据对应\n\n维护业务伙伴基本信息；1 个编排。\n\n示例 A 系统、示例 B 系统、平台内示例记录。\n\n这些内容都属于“业务伙伴”的模型定义，可在上方标签中维护。\n\n创建关联定义\n模型上下文\n企业业务本体\n\n同一模型草稿：3 个对象 · 2 个关系\n\n业务伙伴 · 上下游链路\n\n按当前模型的业务关系显示，箭头表示定义方向。\n\n业务伙伴\n当前对象\n业务事项\n下游对象\n业务资源\n下游对象\n上游 0\n当前对象\n下游 2\n业务伙伴参与业务事项\n业务伙伴 → 业务事项\n业务事项使用业务资源\n业务事项 → 业务资源\n展开完整关系链路\n在本体图谱中查看\n版本与影响\n\n已发布 v1.0。上下游图使用当前草稿；实体数量按已发布定义统计。\n\n查看模型版本\n原型评审与状态演示",
+          "dialog": null,
+          "controls": [
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "跳到工作区"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "\n      M\n      MetaOntoOS企业的业务语言与智能协作\n    "
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "本体中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "数据中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "AI 中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "应用中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "共享配置中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "◈对象目录"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⌘本体图谱"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "Aa语义与口径"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "↳动作与编排"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⊞数据源绑定"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "◷版本与发布"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "natural",
+              "value": "",
+              "text": "自然语言建模"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "release",
+              "value": "",
+              "text": "核对与发布"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "edit",
+              "value": "",
+              "text": "＋ 创建"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-drafts",
+              "value": "",
+              "text": "查看草稿箱 0"
+            },
+            {
+              "tag": "INPUT",
+              "id": "object-search",
+              "name": "",
+              "value": "",
+              "text": ""
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "select-object",
+              "value": "",
+              "text": "◇业务伙伴partner · 3 个属性根对象"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "toggle-object-branch",
+              "value": "",
+              "text": "▾"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "select-object",
+              "value": "",
+              "text": "业务事项work_item · 3 个属性根对象1 个子对象"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "select-object",
+              "value": "",
+              "text": "◇业务资源resource · 3 个属性上级：业务事项"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "create-child",
+              "value": "",
+              "text": "创建子对象"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "edit",
+              "value": "",
+              "text": "修改对象"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "delete",
+              "value": "",
+              "text": "删除对象"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "entity-data",
+              "value": "",
+              "text": "查看实体示例"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "概览"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "属性"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "关联语义"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "关系"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "动作与编排"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "数据源绑定"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "规则与取值"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "数据预览"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "版本"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "3属性 →"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "1关系 →"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "1动作 →"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "3来源绑定 →"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "semantic",
+              "value": "",
+              "text": "业务伙伴"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "link-semantics",
+              "value": "",
+              "text": "维护关联语义"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "创建关联定义"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "lineage-open",
+              "value": "",
+              "text": "展开完整关系链路"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "go-graph",
+              "value": "",
+              "text": "在本体图谱中查看"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "go-versions",
+              "value": "",
+              "text": "查看模型版本"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-role",
+              "name": "",
+              "value": "editor",
+              "text": "可维护与发布可维护，无发布权限只读"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-scenario",
+              "name": "",
+              "value": "normal",
+              "text": "正常数据空状态加载失败"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-source",
+              "name": "",
+              "value": "normal",
+              "text": "来源可用权威来源不可用全部来源不可用"
+            },
+            {
+              "tag": "INPUT",
+              "id": "save-failure",
+              "name": "",
+              "value": "on",
+              "text": ""
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "reset",
+              "value": "",
+              "text": "重置示例"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "export",
+              "value": "",
+              "text": "导出模型示例"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "查看45项功能覆盖"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "drawer-close",
+              "name": "",
+              "value": "",
+              "text": "✕"
+            }
+          ]
+        },
+        "referenceDom": {
+          "url": "http://127.0.0.1:52809/index.html",
+          "heading": "本体工作台",
+          "text": "本体中心 / 企业业务本体\nONTOLOGY WORKBENCH\n本体工作台\n\n从业务对象出发，定义含义、结构、业务运转与数据对应。\n\n已发布 1.0\n模型草稿与发布一致\n自然语言建模\n核对与发布\n本体对象 3\n＋ 创建\n查看草稿箱\n0\n搜索对象\n\n父子组织层级\n\n◇\n业务伙伴\npartner · 3 个属性\n根对象\n▾\n业务事项\nwork_item · 3 个属性\n根对象\n1 个子对象\n◇\n业务资源\nresource · 3 个属性\n上级：业务事项\nOBJECT DEFINITION\n业务伙伴\n\n中性的跨行业业务描述示例，不限定首个业务场景。\n\npartner\n身份：跨来源统一业务标识；格式与匹配机制继续讨论\nactive\ninactive\n\n组织路径：业务伙伴\n\n创建子对象\n修改对象\n删除对象\n实体数据\n1\n条\n已发布示例实体\n\n示例实体按统一标识去重；仅统计当前对象。\n\n模型 v1.0 · 来源 3/3 可用 · 按示例统一标识去重\n查看实体示例\n概览\n属性\n关联语义\n关系\n动作与编排\n数据源绑定\n规则与取值\n数据预览\n版本\n本体动作\n\n定义动作含义与契约。应用负责业务流程、表单和实际执行。\n\n创建本体动作\n定义\t关联与条件\t业务说明\t操作\n维护业务伙伴基本信息\nmaintain_partner\n\t业务伙伴\t只定义动作意义；此页不执行企业业务写。\t修改 删除契约与结果说明\n本体语义编排与应用流程引用\n\n本体组合业务语义，按所属应用、独立流程 ID 和发布版本引用应用内流程。\n\n引用应用流程\n在应用内创建流程\n创建本体语义编排\n业务伙伴信息核对流程\n本体语义编排\n\n人员提出明确维护需求 · 参与者 业务核对人员、被授权执行者\n\n编辑本体编排 删除本体编排\n条件分支\n核对业务条件\n业务状态有效且资料可用\n后续：引用维护动作\n动作\n引用维护动作\n维护业务伙伴基本信息\n后续：结束或等待\n结束条件：维护结果已核对\n异常路径：事实不完整、权限不足或结果未知时等待核对\n\n本体保留语义组合历史与引用关系。应用流程定义由所属应用维护；解除引用或删除本体编排仅移除本体草稿关系。\n\n模型上下文\n企业业务本体\n\n同一模型草稿：3 个对象 · 2 个关系\n\n业务伙伴 · 上下游链路\n\n按当前模型的业务关系显示，箭头表示定义方向。\n\n业务伙伴\n当前对象\n业务事项\n下游对象\n业务资源\n下游对象\n上游 0\n当前对象\n下游 2\n业务伙伴参与业务事项\n业务伙伴 → 业务事项\n业务事项使用业务资源\n业务事项 → 业务资源\n展开完整关系链路\n在本体图谱中查看\n版本与影响\n\n已发布 v1.0。上下游图使用当前草稿；实体数量按已发布定义统计。\n\n查看模型版本\n原型评审与状态演示",
+          "dialog": null,
+          "controls": [
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "跳到工作区"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "\n      M\n      MetaOntoOS企业的业务语言与智能协作\n    "
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "本体中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "数据中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "AI 中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "应用中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "共享配置中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "◈对象目录"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⌘本体图谱"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "Aa语义与口径"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "↳动作与编排"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⊞数据源绑定"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "◷版本与发布"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "natural",
+              "value": "",
+              "text": "自然语言建模"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "release",
+              "value": "",
+              "text": "核对与发布"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "edit",
+              "value": "",
+              "text": "＋ 创建"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-drafts",
+              "value": "",
+              "text": "查看草稿箱 0"
+            },
+            {
+              "tag": "INPUT",
+              "id": "object-search",
+              "name": "",
+              "value": "",
+              "text": ""
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "select-object",
+              "value": "",
+              "text": "◇业务伙伴partner · 3 个属性根对象"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "toggle-object-branch",
+              "value": "",
+              "text": "▾"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "select-object",
+              "value": "",
+              "text": "业务事项work_item · 3 个属性根对象1 个子对象"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "select-object",
+              "value": "",
+              "text": "◇业务资源resource · 3 个属性上级：业务事项"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "create-child",
+              "value": "",
+              "text": "创建子对象"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "edit",
+              "value": "",
+              "text": "修改对象"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "delete",
+              "value": "",
+              "text": "删除对象"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "entity-data",
+              "value": "",
+              "text": "查看实体示例"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "概览"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "属性"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "关联语义"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "关系"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "动作与编排"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "数据源绑定"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "规则与取值"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "数据预览"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "object-tab",
+              "value": "",
+              "text": "版本"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "edit",
+              "value": "",
+              "text": "创建本体动作"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "edit",
+              "value": "",
+              "text": "修改"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "delete",
+              "value": "",
+              "text": "删除"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "action-preview",
+              "value": "",
+              "text": "契约与结果说明"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "reference-application-flow",
+              "value": "",
+              "text": "引用应用流程"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "create-application-flow",
+              "value": "",
+              "text": "在应用内创建流程"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "edit",
+              "value": "",
+              "text": "创建本体语义编排"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "edit",
+              "value": "",
+              "text": "编辑本体编排"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "delete",
+              "value": "",
+              "text": "删除本体编排"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "lineage-open",
+              "value": "",
+              "text": "展开完整关系链路"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "go-graph",
+              "value": "",
+              "text": "在本体图谱中查看"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "go-versions",
+              "value": "",
+              "text": "查看模型版本"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-role",
+              "name": "",
+              "value": "editor",
+              "text": "可维护与发布可维护，无发布权限只读"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-scenario",
+              "name": "",
+              "value": "normal",
+              "text": "正常数据空状态加载失败"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-source",
+              "name": "",
+              "value": "normal",
+              "text": "来源可用权威来源不可用全部来源不可用"
+            },
+            {
+              "tag": "INPUT",
+              "id": "save-failure",
+              "name": "",
+              "value": "on",
+              "text": ""
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "reset",
+              "value": "",
+              "text": "重置示例"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "export",
+              "value": "",
+              "text": "导出模型示例"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "查看45项功能覆盖"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "drawer-close",
+              "name": "",
+              "value": "",
+              "text": "✕"
+            },
+            {
+              "tag": "SELECT",
+              "id": "reference-application",
+              "name": "",
+              "value": "edge-source",
+              "text": "请选择业务协作工作台 · operations边界来源应用 · edge-source"
+            },
+            {
+              "tag": "SELECT",
+              "id": "reference-flow",
+              "name": "",
+              "value": "FLOW-000002",
+              "text": "请选择边界来源核对流程 · FLOW-000002"
+            },
+            {
+              "tag": "SELECT",
+              "id": "reference-version",
+              "name": "",
+              "value": "1.0",
+              "text": "请选择v1.0 · 边界来源核对流程"
+            },
+            {
+              "tag": "SELECT",
+              "id": "reference-object",
+              "name": "",
+              "value": "partner",
+              "text": "请选择业务伙伴 · partner"
+            },
+            {
+              "tag": "SELECT",
+              "id": "reference-composition",
+              "name": "",
+              "value": "",
+              "text": "新建本体语义编排引用业务伙伴信息核对流程"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "去所属应用编辑流程"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "save-app-flow-reference",
+              "name": "",
+              "action": "save-app-flow-reference",
+              "value": "",
+              "text": "保存本体草稿引用"
+            }
+          ]
+        },
+        "publishedDom": {
+          "url": "http://127.0.0.1:52809/index.html",
+          "heading": "本体工作台",
+          "text": "本体中心 / 企业业务本体\nONTOLOGY WORKBENCH\n本体工作台\n\n从业务对象出发，定义含义、结构、业务运转与数据对应。\n\n已发布 1.1\n模型草稿与发布一致\n自然语言建模\n核对与发布\n本体动作与编排\n\n维护动作含义和业务语义组合；业务流程与表单由所属应用维护。\n\n创建本体动作\n定义\t关联与条件\t业务说明\t操作\n维护业务伙伴基本信息\nmaintain_partner\n\t业务伙伴\t只定义动作意义；此页不执行企业业务写。\t修改 删除契约与结果说明\n本体语义编排与应用流程引用\n\n选择应用内已发布流程的独立 ID 与固定版本，关联共享本体。\n\n引用应用流程\n在应用内创建流程\n创建本体语义编排\n业务伙伴信息核对流程\n本体语义编排\n\n人员提出明确维护需求 · 参与者 业务核对人员、被授权执行者\n\n编辑本体编排 删除本体编排\n条件分支\n核对业务条件\n业务状态有效且资料可用\n后续：引用维护动作\n动作\n引用维护动作\n维护业务伙伴基本信息\n后续：结束或等待\n结束条件：维护结果已核对\n异常路径：事实不完整、权限不足或结果未知时等待核对\n\n本体保留语义组合历史与引用关系。应用流程定义由所属应用维护；解除引用或删除本体编排仅移除本体草稿关系。\n\n边界来源核对流程 · 本体语义编排\n本体语义编排\n\n人员或应用按条件发起 · 参与者 业务参与者\n\n编辑本体编排 删除本体编排\n引用应用流程\n边界来源核对流程\n定义步骤\n后续：结束或等待\n边界来源核对流程\n固定已发布引用\n\n所属应用：边界来源应用 · edge-source\n\n独立流程 ID：FLOW-000002 · 固定版本 v1.0\n\n作用共享本体：业务伙伴；本体仍是共享定义。\n\n去所属应用编辑流程\n解除本体引用\n结束条件：实际业务结果经应用核对\n异常路径：条件不满足时进入核对\n\n本体保留语义组合历史与引用关系。应用流程定义由所属应用维护；解除引用或删除本体编排仅移除本体草稿关系。\n\n原型评审与状态演示",
+          "dialog": null,
+          "controls": [
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "跳到工作区"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "\n      M\n      MetaOntoOS企业的业务语言与智能协作\n    "
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "本体中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "数据中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "AI 中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "应用中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "共享配置中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "◈对象目录"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⌘本体图谱"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "Aa语义与口径"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "↳动作与编排"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⊞数据源绑定"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "◷版本与发布"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "natural",
+              "value": "",
+              "text": "自然语言建模"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "release",
+              "value": "",
+              "text": "核对与发布"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "edit",
+              "value": "",
+              "text": "创建本体动作"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "edit",
+              "value": "",
+              "text": "修改"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "delete",
+              "value": "",
+              "text": "删除"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "action-preview",
+              "value": "",
+              "text": "契约与结果说明"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "reference-application-flow",
+              "value": "",
+              "text": "引用应用流程"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "create-application-flow",
+              "value": "",
+              "text": "在应用内创建流程"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "edit",
+              "value": "",
+              "text": "创建本体语义编排"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "edit",
+              "value": "",
+              "text": "编辑本体编排"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "delete",
+              "value": "",
+              "text": "删除本体编排"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "edit",
+              "value": "",
+              "text": "编辑本体编排"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "delete",
+              "value": "",
+              "text": "删除本体编排"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "去所属应用编辑流程"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "unlink-application-flow",
+              "value": "",
+              "text": "解除本体引用"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-role",
+              "name": "",
+              "value": "editor",
+              "text": "可维护与发布可维护，无发布权限只读"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-scenario",
+              "name": "",
+              "value": "normal",
+              "text": "正常数据空状态加载失败"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-source",
+              "name": "",
+              "value": "normal",
+              "text": "来源可用权威来源不可用全部来源不可用"
+            },
+            {
+              "tag": "INPUT",
+              "id": "save-failure",
+              "name": "",
+              "value": "on",
+              "text": ""
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "reset",
+              "value": "",
+              "text": "重置示例"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "export",
+              "value": "",
+              "text": "导出模型示例"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "查看45项功能覆盖"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "drawer-close",
+              "name": "",
+              "value": "",
+              "text": "✕"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "继续"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "取消"
+            }
+          ]
+        },
+        "sourceDom": {
+          "url": "http://127.0.0.1:52809/application-center.html#edge-source/flows/FLOW-000002",
+          "heading": "流程设计",
+          "text": "应用中心 / 边界来源应用\nAPPLICATION WORKSPACE\n流程设计\n\n在当前业务应用内创建流程，管理独立 ID、表单与共享本体关联。\n\n本体关联\n创建流程\n先有业务应用，再创建流程。流程属于当前应用；独立 ID 跨页面、改名和发布保持一致。本体编排通过 ID 与版本引用。\n当前应用的流程\n流程\t独立流程 ID\t关联表单 / 本体\t最新发布版本\t操作\n边界来源核对流程\nsource-review · 所属应用：边界来源应用\n\tFLOW-000002\t未关联表单\n业务伙伴\n\tv1.0\t编辑发布删除\n边界来源核对流程 · 草稿预览 FLOW-000002\n查看 / 关联本体\n编辑流程\n所属业务应用\n边界来源应用 · edge-source\n流程目标\n资料核对\n共享本体关联\n业务伙伴 · v1.0\n表单\n未关联\n1. 开始核对\n开始\n2. 结束核对\n结束\n发布流程保存独立版本，再加入应用草稿。应用发布与本体编排引用分别核对，不创建第二份流程定义。\n原型评审与情境演示",
+          "dialog": null,
+          "controls": [
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "跳到工作区"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "MMetaOntoOS企业的业务语言与智能协作"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "本体中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "数据中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "AI 中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "应用中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "共享配置中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⊞应用目录"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "◈应用概览"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "↳流程设计"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "▤表单管理"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⌘本体关联"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "▧页面设计"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⊡业务工作台"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "◷分析与决策"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "▷流程任务"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "✓动作与确认"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "↗版本与发布"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "☷协作记录"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "goto",
+              "value": "",
+              "text": "本体关联"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-new",
+              "value": "",
+              "text": "创建流程"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-select",
+              "value": "",
+              "text": "边界来源核对流程"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-edit",
+              "value": "",
+              "text": "编辑"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-publish",
+              "value": "",
+              "text": "发布"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-delete",
+              "value": "",
+              "text": "删除"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "goto",
+              "value": "",
+              "text": "查看 / 关联本体"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-edit",
+              "value": "",
+              "text": "编辑流程"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-role",
+              "name": "",
+              "value": "editor",
+              "text": "应用维护与执行只读使用者"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-scenario",
+              "name": "",
+              "value": "normal",
+              "text": "正常数据无业务记录加载失败"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-provider",
+              "name": "",
+              "value": "available",
+              "text": "可用不可用"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "reset",
+              "value": "",
+              "text": "重置应用示例"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "export",
+              "value": "",
+              "text": "导出应用示例"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "设计说明"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "40 项功能范围"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "close",
+              "value": "",
+              "text": "✕"
+            }
+          ]
+        },
+        "afterDelete": {
+          "source": {
+            "id": "FLOW-000002",
+            "appId": "edge-source",
+            "versions": [
+              {
+                "version": "1.0",
+                "snapshot": {
+                  "name": "边界来源核对流程",
+                  "key": "source-review",
+                  "description": "独立来源资源",
+                  "goal": "资料核对",
+                  "objectRefs": [
+                    {
+                      "kind": "object",
+                      "id": "partner",
+                      "name": "业务伙伴",
+                      "version": "1.0",
+                      "status": "published",
+                      "scope": "示例企业业务范围"
+                    }
+                  ],
+                  "formId": "",
+                  "steps": [
+                    {
+                      "id": "start",
+                      "name": "开始核对",
+                      "kind": "start",
+                      "formId": "",
+                      "actionId": "",
+                      "condition": ""
+                    },
+                    {
+                      "id": "end",
+                      "name": "结束核对",
+                      "kind": "end",
+                      "formId": "",
+                      "actionId": "",
+                      "condition": ""
+                    }
+                  ]
+                },
+                "scope": "来源引用范围",
+                "time": "2026-10-14T07:33:56.060Z"
+              }
+            ],
+            "history": [
+              {
+                "event": "创建应用内资源",
+                "detail": "ID 与所属应用固定；共享本体定义继续由本体管理。",
+                "time": "2026-10-14T07:33:56.060Z",
+                "simulated": true
+              },
+              {
+                "event": "发布资源",
+                "detail": "发布 1.0；应用与本体的引用版本需要分别明确采用。",
+                "time": "2026-10-14T07:33:56.060Z",
+                "simulated": true
+              }
+            ],
+            "key": "source-review",
+            "name": "边界来源核对流程",
+            "status": "published",
+            "draft": {
+              "name": "边界来源核对流程",
+              "key": "source-review",
+              "description": "独立来源资源",
+              "goal": "资料核对",
+              "objectRefs": [
+                {
+                  "kind": "object",
+                  "id": "partner",
+                  "name": "业务伙伴",
+                  "version": "1.0",
+                  "status": "published",
+                  "scope": "示例企业业务范围"
+                }
+              ],
+              "formId": "",
+              "steps": [
+                {
+                  "id": "start",
+                  "name": "开始核对",
+                  "kind": "start",
+                  "formId": "",
+                  "actionId": "",
+                  "condition": ""
+                },
+                {
+                  "id": "end",
+                  "name": "结束核对",
+                  "kind": "end",
+                  "formId": "",
+                  "actionId": "",
+                  "condition": ""
+                }
+              ]
+            },
+            "externalReferences": [
+              "边界来源核对流程 · 本体语义编排"
+            ]
+          },
+          "toast": "资源仍被本体编排或其他外部定义引用。 解除可解除的依赖后才能软删除；已发生历史与发布快照继续保留。",
+          "ontologyReleases": 2
+        }
+      }
+    },
+    {
+      "name": "application resource isolation and embedded deep links preserve owner and resource across refresh",
+      "status": "passed",
+      "durationMs": 2876,
+      "evidence": {
+        "initialDom": {
+          "url": "http://127.0.0.1:52809/application-center.html",
+          "heading": "业务应用目录",
+          "text": "应用中心\nAPPLICATION CENTER\n业务应用目录\n\n先创建或选择业务应用，再在应用内管理流程、表单与本体关联。\n\n创建应用\nFROM BUSINESS LANGUAGE TO DAILY WORK\n以业务应用为核心，组织完整业务内容\n\n在应用内创建流程与表单，关联共享本体、业务数据和智能能力。流程具有独立 ID，可由本体编排选择引用。\n\n进入示例工作台\n了解设计路径\n业务应用\n应用内容\n流程 · 表单 · 本体关联\n独立流程 ID\n表单资源\n共享本体\n全部应用\n1\n当前浏览器的应用示例\n已发布\n1\n应用配置与本体分别发布\n运行中任务\n1\n保持启动时流程版本\n需要处理\n0\n确认、结果核对与例外\n全部应用\n本地示例\n⊞\n已发布\n业务协作工作台\n\n协作处理业务伙伴资料核对与日常业务任务\n\n1 个流程\n1 个表单\n2 个页面\n业务人员与负责人\nv1.0\n进入应用 →\n＋\n新的业务空间\n从业务定义开始\n\n先创建业务应用，再创建应用内流程、表单和页面，并关联共享本体。\n\n应用草稿\n创建应用\n原型评审与情境演示",
+          "dialog": null,
+          "controls": [
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "跳到工作区"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "MMetaOntoOS企业的业务语言与智能协作"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "本体中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "数据中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "AI 中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "应用中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "共享配置中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⊞业务应用目录"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "create-app",
+              "value": "",
+              "text": "创建应用"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "open-app",
+              "value": "",
+              "text": "进入示例工作台"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "design-guide",
+              "value": "",
+              "text": "了解设计路径"
+            },
+            {
+              "tag": "INPUT",
+              "id": "application-search",
+              "name": "",
+              "value": "",
+              "text": ""
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "open-app",
+              "value": "",
+              "text": "进入应用 →"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "create-app",
+              "value": "",
+              "text": "创建应用"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-role",
+              "name": "",
+              "value": "editor",
+              "text": "应用维护与执行只读使用者"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-scenario",
+              "name": "",
+              "value": "normal",
+              "text": "正常数据无业务记录加载失败"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-provider",
+              "name": "",
+              "value": "available",
+              "text": "可用不可用"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "reset",
+              "value": "",
+              "text": "重置应用示例"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "export",
+              "value": "",
+              "text": "导出应用示例"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "设计说明"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "40 项功能范围"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "close",
+              "value": "",
+              "text": "✕"
+            }
+          ]
+        },
+        "fixture": {
+          "appId": "edge-b",
+          "flowId": "FLOW-000002",
+          "formId": "FORM-000002"
+        },
+        "deepDom": {
+          "url": "http://127.0.0.1:52809/application-center.html?embed=dsh&center=APP&page=APP-05",
+          "heading": "流程设计",
+          "text": "应用中心 / 边界应用 B\nAPPLICATION WORKSPACE\n流程设计\n\n在当前业务应用内创建流程，管理独立 ID、表单与共享本体关联。\n\n本体关联\n创建流程\n先有业务应用，再创建流程。流程属于当前应用；独立 ID 跨页面、改名和发布保持一致。本体编排通过 ID 与版本引用。\n当前应用的流程\n流程\t独立流程 ID\t关联表单 / 本体\t最新发布版本\t操作\n仅属于 B 的流程\npartner-maintenance · 所属应用：边界应用 B\n\tFLOW-000002\t仅属于 B 的表单\n业务伙伴\n\tv2.0\t编辑发布删除\n仅属于 B 的流程 · 草稿预览 FLOW-000002\n查看 / 关联本体\n编辑流程\n所属业务应用\n边界应用 B · edge-b\n流程目标\n核对业务资料\n共享本体关联\n业务伙伴 · v1.0\n表单\n仅属于 B 的表单\n1. 开始\n开始\n2. 人工核对\n填写表单\n3. 业务确认\n业务动作\n4. 执行核对\n业务动作\n5. 完成\n结束\n发布流程保存独立版本，再加入应用草稿。应用发布与本体编排引用分别核对，不创建第二份流程定义。\n原型评审与情境演示",
+          "dialog": null,
+          "controls": [
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "跳到工作区"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "MMetaOntoOS企业的业务语言与智能协作"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "本体中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "数据中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "AI 中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "应用中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "共享配置中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⊞应用目录"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "◈应用概览"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "↳流程设计"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "▤表单管理"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⌘本体关联"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "▧页面设计"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⊡业务工作台"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "◷分析与决策"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "▷流程任务"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "✓动作与确认"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "↗版本与发布"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "☷协作记录"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "goto",
+              "value": "",
+              "text": "本体关联"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-new",
+              "value": "",
+              "text": "创建流程"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-select",
+              "value": "",
+              "text": "仅属于 B 的流程"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-edit",
+              "value": "",
+              "text": "编辑"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-publish",
+              "value": "",
+              "text": "发布"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-delete",
+              "value": "",
+              "text": "删除"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "goto",
+              "value": "",
+              "text": "查看 / 关联本体"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-edit",
+              "value": "",
+              "text": "编辑流程"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-role",
+              "name": "",
+              "value": "editor",
+              "text": "应用维护与执行只读使用者"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-scenario",
+              "name": "",
+              "value": "normal",
+              "text": "正常数据无业务记录加载失败"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-provider",
+              "name": "",
+              "value": "available",
+              "text": "可用不可用"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "reset",
+              "value": "",
+              "text": "重置应用示例"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "export",
+              "value": "",
+              "text": "导出应用示例"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "设计说明"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "40 项功能范围"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "close",
+              "value": "",
+              "text": "✕"
+            }
+          ]
+        },
+        "wrongScopeDom": {
+          "url": "http://127.0.0.1:52809/application-center.html?embed=dsh&center=APP&page=APP-05",
+          "heading": "流程设计",
+          "text": "应用中心 / 业务协作工作台\nAPPLICATION WORKSPACE\n流程设计\n\n在当前业务应用内创建流程，管理独立 ID、表单与共享本体关联。\n\n本体关联\n创建流程\n请求的流程不属于当前应用或已不可用，请从本应用的目录重新选择。\n先有业务应用，再创建流程。流程属于当前应用；独立 ID 跨页面、改名和发布保持一致。本体编排通过 ID 与版本引用。\n当前应用的流程\n流程\t独立流程 ID\t关联表单 / 本体\t最新发布版本\t操作\n业务伙伴信息核对流程\npartner-maintenance · 所属应用：业务协作工作台\n\tFLOW-000001\t业务伙伴资料表单\n业务伙伴\n\tv2.0\t编辑发布删除\n原型评审与情境演示",
+          "dialog": null,
+          "controls": [
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "跳到工作区"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "MMetaOntoOS企业的业务语言与智能协作"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "本体中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "数据中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "AI 中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "应用中心"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "共享配置中心"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⊞应用目录"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "◈应用概览"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "↳流程设计"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "▤表单管理"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⌘本体关联"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "▧页面设计"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "⊡业务工作台"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "◷分析与决策"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "▷流程任务"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "✓动作与确认"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "↗版本与发布"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "value": "",
+              "text": "☷协作记录"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "goto",
+              "value": "",
+              "text": "本体关联"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-new",
+              "value": "",
+              "text": "创建流程"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-select",
+              "value": "",
+              "text": "业务伙伴信息核对流程"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-edit",
+              "value": "",
+              "text": "编辑"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-publish",
+              "value": "",
+              "text": "发布"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "flow-delete",
+              "value": "",
+              "text": "删除"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-role",
+              "name": "",
+              "value": "editor",
+              "text": "应用维护与执行只读使用者"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-scenario",
+              "name": "",
+              "value": "normal",
+              "text": "正常数据无业务记录加载失败"
+            },
+            {
+              "tag": "SELECT",
+              "id": "demo-provider",
+              "name": "",
+              "value": "available",
+              "text": "可用不可用"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "reset",
+              "value": "",
+              "text": "重置应用示例"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "export",
+              "value": "",
+              "text": "导出应用示例"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "设计说明"
+            },
+            {
+              "tag": "A",
+              "id": "",
+              "name": "",
+              "text": "40 项功能范围"
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "name": "",
+              "action": "close",
+              "value": "",
+              "text": "✕"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "resourceErrors": [],
+  "requestFailures": [],
+  "externalRequests": [],
+  "limitations": [
+    "每项使用独立浏览器 context；历史版本及边界资源仅通过隔离 fixture 设置，最终操作通过真实 DOM 与 UI 完成。",
+    "全部行为是本地模拟；不证明后端、正式策略或表单执行引擎。",
+    "步骤 ID 由 UI 创建，验收其刷新稳定性；资源名称、编码与步骤名称通过可见表单自定义。"
+  ],
+  "sourceBefore": {
+    "application-center.html": "c74734678738e9dec8a5bf68e44068b384a5822fc2be1cad2ad78136665739f7",
+    "index.html": "27df6ef371ad3466923ff1713c2bf42b4945c5ff98ddd2fc5619095cd7a69da8",
+    "assets/application-center.js": "9aeeaf99275fe03d06b2895debcacfd85e5bbe37508fe09793614d6bcb9b9539",
+    "assets/application-resource-views.js": "9ebcbe442153c03441c41771b5c40891afa7fc9136366c6c8336b89752c7d4ba",
+    "assets/application-state.js": "d80efbdbfc6e06c64422cafec68714a25a8e827a70894f18a66648e9fe000e2e",
+    "assets/application-flow-reference.js": "5868c54412df81e2be85467ef639afead9bb09f227f37223b9c67e9853aa1ceb",
+    "assets/ontology-state.js": "38cae2c8cc3cff2453d744f9616136d93cba5fb62d4d3eabfc24a88e44d53fc1",
+    "assets/ontology-workbench.js": "67dce653e780dd2b59658a0f89e441418460c8e4e1c38da18e69ea7fd0ba5544",
+    "assets/ontology-forms.js": "26f011ac1003d0ced493ed6cce724efdefd3fb7ebd11f6f0bf695e9e384def6f",
+    "assets/ontology-inspection.js": "03a71d45eda60a5ebc19ac03c8ab565c5dc97fdc6bf61c37f14210f9ad0898c1",
+    "assets/semantic-state.js": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+    "assets/module-catalog.js": "735d2d6fe7c318c74343dc1f6f518fa992c2133e7aaa8609f12a9cf435fbad2d",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "assets/application-center.css": "b211c479e2d6a7a66d3cea2b9fa60c5610feb356b13ef94d02ef81547d6a548f",
+    "assets/ontology-workbench.css": "c54ec5bf24f6db09e87727042712cb3988daf50079d96d5b132bbd16030c2a9a"
+  },
+  "sourceAfter": {
+    "application-center.html": "c74734678738e9dec8a5bf68e44068b384a5822fc2be1cad2ad78136665739f7",
+    "index.html": "27df6ef371ad3466923ff1713c2bf42b4945c5ff98ddd2fc5619095cd7a69da8",
+    "assets/application-center.js": "9aeeaf99275fe03d06b2895debcacfd85e5bbe37508fe09793614d6bcb9b9539",
+    "assets/application-resource-views.js": "9ebcbe442153c03441c41771b5c40891afa7fc9136366c6c8336b89752c7d4ba",
+    "assets/application-state.js": "d80efbdbfc6e06c64422cafec68714a25a8e827a70894f18a66648e9fe000e2e",
+    "assets/application-flow-reference.js": "5868c54412df81e2be85467ef639afead9bb09f227f37223b9c67e9853aa1ceb",
+    "assets/ontology-state.js": "38cae2c8cc3cff2453d744f9616136d93cba5fb62d4d3eabfc24a88e44d53fc1",
+    "assets/ontology-workbench.js": "67dce653e780dd2b59658a0f89e441418460c8e4e1c38da18e69ea7fd0ba5544",
+    "assets/ontology-forms.js": "26f011ac1003d0ced493ed6cce724efdefd3fb7ebd11f6f0bf695e9e384def6f",
+    "assets/ontology-inspection.js": "03a71d45eda60a5ebc19ac03c8ab565c5dc97fdc6bf61c37f14210f9ad0898c1",
+    "assets/semantic-state.js": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+    "assets/module-catalog.js": "735d2d6fe7c318c74343dc1f6f518fa992c2133e7aaa8609f12a9cf435fbad2d",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "assets/application-center.css": "b211c479e2d6a7a66d3cea2b9fa60c5610feb356b13ef94d02ef81547d6a548f",
+    "assets/ontology-workbench.css": "c54ec5bf24f6db09e87727042712cb3988daf50079d96d5b132bbd16030c2a9a"
+  },
+  "sourceChanged": false,
+  "passed": 4,
+  "failed": 0,
+  "ok": true
+}

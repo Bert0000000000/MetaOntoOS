@@ -1,0 +1,1982 @@
+✖ the seeded application can be checked and its records have distinguishable source evidence (1.6563ms)
+✖ every initiator requires editor review and human confirmation before a manual write (0.2015ms)
+✖ preauthorized actions still require current availability and business conditions (0.1276ms)
+✖ uncertain execution blocks retries and changes facts only after successful result reconciliation (0.1818ms)
+✖ failed partial and reconciled failed outcomes retain the last confirmed facts (0.1396ms)
+✖ create and archive writes use the same authorization path and apply exactly once (0.145ms)
+✖ publish requires live references pages an action entry and an explicit scope (0.1542ms)
+✖ releases retain frozen content and rollback disable never rewrite live tasks or records (0.135ms)
+✖ AI output and acceptance do not complete a task without its successful business action (0.1534ms)
+✖ task completion rejects an action against another record or application (0.6978ms)
+✖ explicit migration checks impact and retains old version on failure and original history on success (0.1527ms)
+✖ invalid identifiers enums fields and incomplete input are rejected without writes (0.153ms)
+✖ task cancellation timeout and feedback remain local traceable outcomes (0.1031ms)
+✖ changed action parameters and changed record facts invalidate the reviewed confirmation (0.0899ms)
+✖ malformed nested input is rejected safely instead of corrupting a saved draft (0.1171ms)
+✖ uncertain result reconciliation uses the executed request instead of later edited parameters (0.0996ms)
+✖ new tasks use only the current published snapshot and rollback preserves running task versions (0.1444ms)
+✖ form and relation pages can be configured alongside a unified action entry (0.0937ms)
+✖ partial execution retains facts and requires separate outcome checks and compensation authorization (0.1062ms)
+✖ successful quantity maintenance updates only the actual target source and leaves other evidence intact (0.1412ms)
+✖ a published action page cannot authorize writes without current object and action contracts (0.1173ms)
+✖ rollback to a snapshot missing a write contract blocks an already confirmed action (0.1137ms)
+✖ task input remains traceable through AI analysis and an explicit flow migration (0.0914ms)
+✖ own flow and form resources require an existing application and retain global identities across edits (0.1649ms)
+✖ resource keys are unique within an application while global ids stay distinct across applications (0.0968ms)
+✖ shared object definitions are associated with application resources without changing their ownership (0.1284ms)
+✖ flow forms and fixed application references reject resources belonging to another application (0.1188ms)
+✖ resource publication freezes its version and does not automatically publish an application (0.1273ms)
+✖ application publication fixes resource ids and versions and later resource publishing keeps tasks pinned (0.1315ms)
+✖ task migration uses its own flow published versions and validates a real target step (0.1013ms)
+✖ soft deletion retains resources and blocks tasks ontology references and published application snapshots (0.1223ms)
+✖ upgrade projects old flow ownership while retaining app WIP releases task versions and action history (0.1563ms)
+✖ legacy flow projection is application scoped even when two apps used the same old flow id (0.1089ms)
+✖ demo exposes published definitions and four distinguishable asset kinds (1.6285ms)
+✖ source references prevent deletion and disabled sources block execution (0.1421ms)
+✖ source and asset registration discover structures without publishing models (0.1475ms)
+✖ draft save and failed application leave effective config and active snapshots intact (0.6198ms)
+✖ mapping derives converted values only after application and preserves originals (0.1724ms)
+✖ structure changes retain old evidence and invalidate stale mapping application (0.1165ms)
+✖ sync checkpoint resume updates deletes and deduplicates without replaying committed records (0.1459ms)
+✖ query aggregation covers filtered set before pagination and partial failures expose gaps (0.135ms)
+✖ viewer is immutable while no-execute may edit config but cannot execute writes (0.1324ms)
+✖ platform mutation rejects authorization version and model errors without changing facts (0.2267ms)
+✖ platform links validate targets and deletion dependencies then unlink changes readback (0.1296ms)
+✖ platform import is atomic and archive/create/delete maintain receipt provenance (0.1284ms)
+✖ unknown source execution requires readback before retries and nonidempotent repeats reject (0.1206ms)
+✖ document upload failure leaves no facts and explicit duplicate version preserves history and scope (0.122ms)
+✖ technical quality detects four classes and explanation never edits records (0.1196ms)
+✖ capability references and historical receipts guard removal while config failure is atomic (0.0936ms)
+✖ editing idle assets preserves records and configuration without requiring a job (0.0866ms)
+✖ effective configuration includes immutable mappings and seeded files respect source scope (0.0857ms)
+✖ invalid incremental start never consumes generated ids or changes state (0.1ms)
+✖ source implementation rejects missing required inputs and target outside contract scope (0.0946ms)
+✖ viewer read failures return a failure result without creating a job (0.0743ms)
+✖ asset registration respects maintenance location and source kind (0.0745ms)
+✖ filter and calculation field errors cannot become complete empty or zero results (0.0888ms)
+✖ disabled source permits saving a repair but blocks applying or running it (0.0851ms)
+✖ source structure changes cannot start stale batches and old running batch keeps structure evidence (0.1182ms)
+✖ platform business records never mutate through technical synchronization (0.0779ms)
+✖ capability input contracts normalize editor serialized fields and reject malformed schemas (0.1ms)
+✖ published metric selection determines aggregate and rejects unrelated model versions (0.0889ms)
+✖ narrowing source scope invalidates old effective read and execution authorization (0.1156ms)
+✖ new document source versions require an available readable source (0.0699ms)
+✖ query and runtime job limits are enforced with explicit gaps and alerts preserving snapshots (0.135ms)
+✖ writer credential references expose connector write support after successful checks (0.1133ms)
+✖ partial source execution requires explicit individually authorized targets and reconciliation is distinct (0.133ms)
+✖ connection check messages distinguish credential permission and connectivity failures (0.101ms)
+✖ professional source write declarations cannot override a checked read-only credential (0.1339ms)
+✖ demo exposes a valid integrated working model with pinned semantics and three objects (2.8366ms)
+✖ object hierarchy organizes three existing objects without inheriting definitions (0.2564ms)
+✖ object hierarchy rejects missing parents self parenting and ancestor cycles without mutation (0.1281ms)
+✖ child objects appear in parent deletion impacts even without business relations (0.1351ms)
+✖ legacy schema two objects without parentId remain valid independent roots (0.1096ms)
+✖ business lineage follows transitive upstream and downstream relations independently of hierarchy (0.2874ms)
+✖ business lineage handles relation cycles and bidirectional edges without duplicate or self results (0.2146ms)
+✖ entity summary deduplicates three source records into one released business entity (0.1628ms)
+✖ entity summary counts additional known identifiers once and does not accumulate child objects (0.1903ms)
+✖ partial source availability returns an explicitly partial known entity count (0.2294ms)
+✖ available sources with no fixed records yield zero instead of an unavailable count (0.1686ms)
+✖ nonempty records without any unified identifier yield unknown count rather than zero entities (0.1191ms)
+✖ mixed valid and missing identifiers preserve known counts and identify partial source coverage (0.1ms)
+✖ a binding whose identifier field is absent from the source structure cannot report an entity count (0.0871ms)
+✖ entity summary uses published bindings and distinguishes an unbound or unpublished object (0.1563ms)
+✖ object create update and delete operate on working definitions (0.1017ms)
+✖ referenced objects cannot be deleted and report concrete definitions (0.1033ms)
+✖ properties can be added edited and deleted without changing released snapshots (0.1198ms)
+✖ property removal is blocked by bindings identity and value rules (0.09ms)
+✖ public property dependencies identify the same impacts as protected property removal (0.0846ms)
+✖ action definitions referenced by process steps cannot be deleted (0.0699ms)
+✖ changing an actions object cannot retain a parameter reference from another object (0.1121ms)
+✖ relations support create update and delete of an unreferenced definition (0.1114ms)
+✖ actions support create update and delete of an unreferenced definition (0.0702ms)
+✖ flows support create update and delete of an unreferenced definition (0.0647ms)
+✖ rules support create update and delete of an unreferenced definition (0.0641ms)
+✖ identityRules support create update and delete of an unreferenced definition (0.0629ms)
+✖ valueRules support create update and delete of an unreferenced definition (0.0619ms)
+✖ bindings can be revised and removed when an alternative retains required property sources (0.0987ms)
+✖ invalid references cannot replace a valid working definition (0.0782ms)
+✖ incomplete business descriptions can be saved as drafts but block release review (0.1305ms)
+✖ an empty record reference uses the objects default fixed example (0.097ms)
+✖ neutral object examples do not claim an unrelated published semantic (0.1095ms)
+✖ duplicate property keys and missing semantic versions are rejected (0.1018ms)
+✖ source configuration is excluded from ontology CRUD (0.076ms)
+✖ semantic removal blocks object and property references and archives unused published history (0.1029ms)
+✖ semantic deletion retains meanings referenced by published snapshots after all working references are removed (0.171ms)
+✖ viewer cannot change definitions properties restore or candidate decisions (0.1037ms)
+✖ publication requires successful current review scope and change note (0.0738ms)
+✖ publishing captures isolated definitions and does not modify semantics facts or historical releases (0.1146ms)
+✖ edits or changed scope after review require a fresh review (0.0745ms)
+✖ an editor without publish permission can edit but cannot publish (0.0935ms)
+✖ restoring an older release creates a draft and preserves all history and facts (0.0873ms)
+✖ business object query uses released definitions and keeps source values and maintenance locations (0.1175ms)
+✖ unavailable authoritative source cannot silently fall back to a lower priority source (0.0926ms)
+✖ an unpublished model and an unknown record return an explicit unavailable view (0.0754ms)
+✖ AI proposal remains a candidate until explicitly applied to a working draft (0.1003ms)
+✖ natural language modeling proposes objects relations rules and flows with explicit simulation and questions (0.0885ms)
+✖ modeling candidates use the selected object as relation rule and flow context (0.1152ms)
+✖ pending candidates can be revised without applying their definition or replacing their basis (0.1985ms)
+✖ candidate revision blocks viewer and leaves rejected candidates immutable (0.1344ms)
+✖ revised candidate references are validated on explicit adoption and never auto applied (0.1259ms)
+✖ applying an AI relation candidate only creates a connected working definition (0.128ms)
+✖ applying an AI flow candidate only creates a connected working definition (0.0776ms)
+✖ rule candidates create a rule draft while rejected candidates never alter definitions (0.0996ms)
+✖ exception resolution records explanation and scope without writing source facts (0.1009ms)
+✖ exception revisions preserve prior conclusions and explain unchanged adopted values (0.1179ms)
+✖ demo contains published partner and every specialized semantic kind (1.0066ms)
+✖ valid complete concept passes validation (0.1226ms)
+✖ missing concept name cannot pass validation (0.1033ms)
+✖ missing concept key cannot pass validation (0.0894ms)
+✖ missing concept definition cannot pass validation (0.132ms)
+✖ semantic key already used by another item is rejected (0.179ms)
+✖ saving a draft preserves the published snapshot (0.2019ms)
+✖ an unreviewed draft cannot be published (0.1633ms)
+✖ independent publication changes only the selected item (0.2724ms)
+✖ published version captures a detached snapshot (0.2268ms)
+✖ saving changes after review requires another review (0.1514ms)
+✖ missing scope blocks review and publication (0.125ms)
+✖ missing source blocks review and publication (0.0934ms)
+✖ unavailable source blocks review and publication (0.0883ms)
+✖ missing change note blocks review and publication (0.0928ms)
+✖ mapping missing source version blocks review and publication (0.0778ms)
+✖ pending mapping blocks review and publication (0.1366ms)
+✖ unavailable mapping blocks review and publication (0.0907ms)
+✖ viewer cannot edit, review, publish, or create semantic entries (0.1333ms)
+✖ editor without publish permission can save and review but cannot publish (0.092ms)
+✖ creating a semantic entry begins as an unpublished draft (0.1019ms)
+✖ duplicate key cannot create a second entry (0.1016ms)
+✖ enum rejects duplicate stored values (0.1214ms)
+✖ time period rejects an end before its start (0.0978ms)
+✖ unit requires both a symbol and a business meaning (0.1199ms)
+✖ metric requires formula, grain, time scope, population, unit and input concept (0.1164ms)
+ℹ tests 151
+ℹ suites 0
+ℹ pass 0
+ℹ fail 151
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 127.2491
+
+✖ failing tests:
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:12:1
+✖ the seeded application can be checked and its records have distinguishable source evidence (1.6563ms)
+  AssertionError [ERR_ASSERTION]: Application state API is available
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:13:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.start (node:internal/test_runner/test:1242:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:24:1
+✖ every initiator requires editor review and human confirmation before a manual write (0.2015ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:26:21)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:42:1
+✖ preauthorized actions still require current availability and business conditions (0.1276ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:43:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:54:1
+✖ uncertain execution blocks retries and changes facts only after successful result reconciliation (0.1818ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:55:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:73:1
+✖ failed partial and reconciled failed outcomes retain the last confirmed facts (0.1396ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:75:21)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:83:1
+✖ create and archive writes use the same authorization path and apply exactly once (0.145ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:84:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:95:1
+✖ publish requires live references pages an action entry and an explicit scope (0.1542ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:96:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:112:1
+✖ releases retain frozen content and rollback disable never rewrite live tasks or records (0.135ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:113:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:126:1
+✖ AI output and acceptance do not complete a task without its successful business action (0.1534ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:127:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:141:1
+✖ task completion rejects an action against another record or application (0.6978ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:142:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:148:1
+✖ explicit migration checks impact and retains old version on failure and original history on success (0.1527ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:149:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:165:1
+✖ invalid identifiers enums fields and incomplete input are rejected without writes (0.153ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:166:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:181:1
+✖ task cancellation timeout and feedback remain local traceable outcomes (0.1031ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:182:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:192:1
+✖ changed action parameters and changed record facts invalidate the reviewed confirmation (0.0899ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:193:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:203:1
+✖ malformed nested input is rejected safely instead of corrupting a saved draft (0.1171ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:204:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:215:1
+✖ uncertain result reconciliation uses the executed request instead of later edited parameters (0.0996ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:216:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:223:1
+✖ new tasks use only the current published snapshot and rollback preserves running task versions (0.1444ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:224:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:240:1
+✖ form and relation pages can be configured alongside a unified action entry (0.0937ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:241:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:247:1
+✖ partial execution retains facts and requires separate outcome checks and compensation authorization (0.1062ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:248:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:258:1
+✖ successful quantity maintenance updates only the actual target source and leaves other evidence intact (0.1412ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:259:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:274:1
+✖ a published action page cannot authorize writes without current object and action contracts (0.1173ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:276:21)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:286:1
+✖ rollback to a snapshot missing a write contract blocks an already confirmed action (0.1137ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:287:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:301:1
+✖ task input remains traceable through AI analysis and an explicit flow migration (0.0914ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:302:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:315:1
+✖ own flow and form resources require an existing application and retain global identities across edits (0.1649ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:316:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:334:1
+✖ resource keys are unique within an application while global ids stay distinct across applications (0.0968ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:335:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:342:1
+✖ shared object definitions are associated with application resources without changing their ownership (0.1284ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:343:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:353:1
+✖ flow forms and fixed application references reject resources belonging to another application (0.1188ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:354:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:363:1
+✖ resource publication freezes its version and does not automatically publish an application (0.1273ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:364:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:378:1
+✖ application publication fixes resource ids and versions and later resource publishing keeps tasks pinned (0.1315ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:379:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:394:1
+✖ task migration uses its own flow published versions and validates a real target step (0.1013ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:395:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:405:1
+✖ soft deletion retains resources and blocks tasks ontology references and published application snapshots (0.1223ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:406:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:422:1
+✖ upgrade projects old flow ownership while retaining app WIP releases task versions and action history (0.1563ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:423:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:442:1
+✖ legacy flow projection is application scoped even when two apps used the same old flow id (0.1089ms)
+  TypeError: A.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\application-state.test.cjs:443:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:11:1
+✖ demo exposes published definitions and four distinguishable asset kinds (1.6285ms)
+  AssertionError [ERR_ASSERTION]: data API must exist
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:12:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.start (node:internal/test_runner/test:1242:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:18:1
+✖ source references prevent deletion and disabled sources block execution (0.1421ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:19:15)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:24:1
+✖ source and asset registration discover structures without publishing models (0.1475ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:25:15)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:30:1
+✖ draft save and failed application leave effective config and active snapshots intact (0.6198ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:31:15)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:37:1
+✖ mapping derives converted values only after application and preserves originals (0.1724ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:38:15)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:45:1
+✖ structure changes retain old evidence and invalidate stale mapping application (0.1165ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:46:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:49:1
+✖ sync checkpoint resume updates deletes and deduplicates without replaying committed records (0.1459ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:50:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:58:1
+✖ query aggregation covers filtered set before pagination and partial failures expose gaps (0.135ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:59:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:65:1
+✖ viewer is immutable while no-execute may edit config but cannot execute writes (0.1324ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:66:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:70:1
+✖ platform mutation rejects authorization version and model errors without changing facts (0.2267ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:71:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:76:1
+✖ platform links validate targets and deletion dependencies then unlink changes readback (0.1296ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:77:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:82:1
+✖ platform import is atomic and archive/create/delete maintain receipt provenance (0.1284ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:83:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:88:1
+✖ unknown source execution requires readback before retries and nonidempotent repeats reject (0.1206ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:89:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:95:1
+✖ document upload failure leaves no facts and explicit duplicate version preserves history and scope (0.122ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:96:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:102:1
+✖ technical quality detects four classes and explanation never edits records (0.1196ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:103:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:107:1
+✖ capability references and historical receipts guard removal while config failure is atomic (0.0936ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:108:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:113:1
+✖ editing idle assets preserves records and configuration without requiring a job (0.0866ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:114:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:117:1
+✖ effective configuration includes immutable mappings and seeded files respect source scope (0.0857ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:118:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:122:1
+✖ invalid incremental start never consumes generated ids or changes state (0.1ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:123:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:126:1
+✖ source implementation rejects missing required inputs and target outside contract scope (0.0946ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:127:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:132:1
+✖ viewer read failures return a failure result without creating a job (0.0743ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:133:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:136:1
+✖ asset registration respects maintenance location and source kind (0.0745ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:137:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:140:1
+✖ filter and calculation field errors cannot become complete empty or zero results (0.0888ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:141:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:145:1
+✖ disabled source permits saving a repair but blocks applying or running it (0.0851ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:146:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:150:1
+✖ source structure changes cannot start stale batches and old running batch keeps structure evidence (0.1182ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:151:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:158:1
+✖ platform business records never mutate through technical synchronization (0.0779ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:159:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:163:1
+✖ capability input contracts normalize editor serialized fields and reject malformed schemas (0.1ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:164:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:169:1
+✖ published metric selection determines aggregate and rejects unrelated model versions (0.0889ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:170:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:175:1
+✖ narrowing source scope invalidates old effective read and execution authorization (0.1156ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:176:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:183:1
+✖ new document source versions require an available readable source (0.0699ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:184:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:187:1
+✖ query and runtime job limits are enforced with explicit gaps and alerts preserving snapshots (0.135ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:188:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:194:1
+✖ writer credential references expose connector write support after successful checks (0.1133ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:195:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:201:1
+✖ partial source execution requires explicit individually authorized targets and reconciliation is distinct (0.133ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:202:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:208:1
+✖ connection check messages distinguish credential permission and connectivity failures (0.101ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:209:113)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:211:1
+✖ professional source write declarations cannot override a checked read-only credential (0.1339ms)
+  TypeError: D.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\data-state.test.cjs:212:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:12:1
+✖ demo exposes a valid integrated working model with pinned semantics and three objects (2.8366ms)
+  AssertionError [ERR_ASSERTION]: Integrated ontology state API is available
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:13:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.start (node:internal/test_runner/test:1242:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:22:1
+✖ object hierarchy organizes three existing objects without inheriting definitions (0.2564ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:23:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:36:1
+✖ object hierarchy rejects missing parents self parenting and ancestor cycles without mutation (0.1281ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:37:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:46:1
+✖ child objects appear in parent deletion impacts even without business relations (0.1351ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:47:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:57:1
+✖ legacy schema two objects without parentId remain valid independent roots (0.1096ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:58:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:64:1
+✖ business lineage follows transitive upstream and downstream relations independently of hierarchy (0.2874ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:65:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:79:1
+✖ business lineage handles relation cycles and bidirectional edges without duplicate or self results (0.2146ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:80:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:96:1
+✖ entity summary deduplicates three source records into one released business entity (0.1628ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:97:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:109:1
+✖ entity summary counts additional known identifiers once and does not accumulate child objects (0.1903ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:110:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:117:1
+✖ partial source availability returns an explicitly partial known entity count (0.2294ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:118:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:132:1
+✖ available sources with no fixed records yield zero instead of an unavailable count (0.1686ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:133:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:140:1
+✖ nonempty records without any unified identifier yield unknown count rather than zero entities (0.1191ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:141:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:151:1
+✖ mixed valid and missing identifiers preserve known counts and identify partial source coverage (0.1ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:152:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:163:1
+✖ a binding whose identifier field is absent from the source structure cannot report an entity count (0.0871ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:164:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:172:1
+✖ entity summary uses published bindings and distinguishes an unbound or unpublished object (0.1563ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:173:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:185:1
+✖ object create update and delete operate on working definitions (0.1017ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:186:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:197:1
+✖ referenced objects cannot be deleted and report concrete definitions (0.1033ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:198:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:209:1
+✖ properties can be added edited and deleted without changing released snapshots (0.1198ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:210:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:219:1
+✖ property removal is blocked by bindings identity and value rules (0.09ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:220:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:228:1
+✖ public property dependencies identify the same impacts as protected property removal (0.0846ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:229:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:238:1
+✖ action definitions referenced by process steps cannot be deleted (0.0699ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:239:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:245:1
+✖ changing an actions object cannot retain a parameter reference from another object (0.1121ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:246:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:259:3
+✖ relations support create update and delete of an unreferenced definition (0.1114ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:260:21)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:259:3
+✖ actions support create update and delete of an unreferenced definition (0.0702ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:260:21)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:259:3
+✖ flows support create update and delete of an unreferenced definition (0.0647ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:260:21)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:259:3
+✖ rules support create update and delete of an unreferenced definition (0.0641ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:260:21)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:259:3
+✖ identityRules support create update and delete of an unreferenced definition (0.0629ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:260:21)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:259:3
+✖ valueRules support create update and delete of an unreferenced definition (0.0619ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:260:21)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:271:1
+✖ bindings can be revised and removed when an alternative retains required property sources (0.0987ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:272:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:283:1
+✖ invalid references cannot replace a valid working definition (0.0782ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:284:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:289:1
+✖ incomplete business descriptions can be saved as drafts but block release review (0.1305ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:290:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:299:1
+✖ an empty record reference uses the objects default fixed example (0.097ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:300:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:305:1
+✖ neutral object examples do not claim an unrelated published semantic (0.1095ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:306:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:311:1
+✖ duplicate property keys and missing semantic versions are rejected (0.1018ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:312:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:317:1
+✖ source configuration is excluded from ontology CRUD (0.076ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:318:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:324:1
+✖ semantic removal blocks object and property references and archives unused published history (0.1029ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:325:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:337:1
+✖ semantic deletion retains meanings referenced by published snapshots after all working references are removed (0.171ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:338:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:355:1
+✖ viewer cannot change definitions properties restore or candidate decisions (0.1037ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:356:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:370:1
+✖ publication requires successful current review scope and change note (0.0738ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:371:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:378:1
+✖ publishing captures isolated definitions and does not modify semantics facts or historical releases (0.1146ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:379:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:392:1
+✖ edits or changed scope after review require a fresh review (0.0745ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:393:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:401:1
+✖ an editor without publish permission can edit but cannot publish (0.0935ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:402:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:410:1
+✖ restoring an older release creates a draft and preserves all history and facts (0.0873ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:411:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:421:1
+✖ business object query uses released definitions and keeps source values and maintenance locations (0.1175ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:422:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:436:1
+✖ unavailable authoritative source cannot silently fall back to a lower priority source (0.0926ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:437:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:449:1
+✖ an unpublished model and an unknown record return an explicit unavailable view (0.0754ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:450:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:456:1
+✖ AI proposal remains a candidate until explicitly applied to a working draft (0.1003ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:457:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:471:1
+✖ natural language modeling proposes objects relations rules and flows with explicit simulation and questions (0.0885ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:472:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:480:1
+✖ modeling candidates use the selected object as relation rule and flow context (0.1152ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:481:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:494:1
+✖ pending candidates can be revised without applying their definition or replacing their basis (0.1985ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:495:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:517:1
+✖ candidate revision blocks viewer and leaves rejected candidates immutable (0.1344ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:518:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:530:1
+✖ revised candidate references are validated on explicit adoption and never auto applied (0.1259ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:531:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:541:3
+✖ applying an AI relation candidate only creates a connected working definition (0.128ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:542:21)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:541:3
+✖ applying an AI flow candidate only creates a connected working definition (0.0776ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:542:21)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:563:1
+✖ rule candidates create a rule draft while rejected candidates never alter definitions (0.0996ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:564:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:575:1
+✖ exception resolution records explanation and scope without writing source facts (0.1009ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:576:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:588:1
+✖ exception revisions preserve prior conclusions and explain unchanged adopted values (0.1179ms)
+  TypeError: O.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\ontology-state.test.cjs:589:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:74:1
+✖ demo contains published partner and every specialized semantic kind (1.0066ms)
+  TypeError: SemanticState.createDemo is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:75:31)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.start (node:internal/test_runner/test:1242:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:87:1
+✖ valid complete concept passes validation (0.1226ms)
+  TypeError: SemanticState.validateDraft is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:88:34)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:92:3
+✖ missing concept name cannot pass validation (0.1033ms)
+  TypeError: SemanticState.validateDraft is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:93:29)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:92:3
+✖ missing concept key cannot pass validation (0.0894ms)
+  TypeError: SemanticState.validateDraft is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:93:29)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:92:3
+✖ missing concept definition cannot pass validation (0.132ms)
+  TypeError: SemanticState.validateDraft is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:93:29)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:97:1
+✖ semantic key already used by another item is rejected (0.179ms)
+  TypeError: SemanticState.validateDraft is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:99:27)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:103:1
+✖ saving a draft preserves the published snapshot (0.2019ms)
+  TypeError: SemanticState.saveDraft is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:107:32)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:113:1
+✖ an unreviewed draft cannot be published (0.1633ms)
+  TypeError: SemanticState.publishItem is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:117:31)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:121:1
+✖ independent publication changes only the selected item (0.2724ms)
+  TypeError: SemanticState.reviewItem is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:127:30)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:140:1
+✖ published version captures a detached snapshot (0.2268ms)
+  TypeError: SemanticState.saveDraft is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:143:30)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:155:1
+✖ saving changes after review requires another review (0.1514ms)
+  TypeError: SemanticState.reviewItem is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:158:30)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:176:3
+✖ missing scope blocks review and publication (0.125ms)
+  TypeError: SemanticState.reviewItem is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:180:33)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:176:3
+✖ missing source blocks review and publication (0.0934ms)
+  TypeError: SemanticState.reviewItem is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:180:33)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:176:3
+✖ unavailable source blocks review and publication (0.0883ms)
+  TypeError: SemanticState.reviewItem is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:180:33)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:176:3
+✖ missing change note blocks review and publication (0.0928ms)
+  TypeError: SemanticState.reviewItem is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:180:33)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:176:3
+✖ mapping missing source version blocks review and publication (0.0778ms)
+  TypeError: SemanticState.reviewItem is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:180:33)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:176:3
+✖ pending mapping blocks review and publication (0.1366ms)
+  TypeError: SemanticState.reviewItem is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:180:33)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:176:3
+✖ unavailable mapping blocks review and publication (0.0907ms)
+  TypeError: SemanticState.reviewItem is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:180:33)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:186:1
+✖ viewer cannot edit, review, publish, or create semantic entries (0.1333ms)
+  TypeError: SemanticState.saveDraft is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:190:31)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:197:1
+✖ editor without publish permission can save and review but cannot publish (0.092ms)
+  TypeError: SemanticState.saveDraft is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:199:30)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:206:1
+✖ creating a semantic entry begins as an unpublished draft (0.1019ms)
+  TypeError: SemanticState.createItem is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:208:32)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:217:1
+✖ duplicate key cannot create a second entry (0.1016ms)
+  TypeError: SemanticState.createItem is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:220:31)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:224:1
+✖ enum rejects duplicate stored values (0.1214ms)
+  TypeError: SemanticState.validateDraft is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:226:27)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:231:1
+✖ time period rejects an end before its start (0.0978ms)
+  TypeError: SemanticState.validateDraft is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:233:27)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:237:1
+✖ unit requires both a symbol and a business meaning (0.1199ms)
+  TypeError: SemanticState.validateDraft is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:239:29)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:244:1
+✖ metric requires formula, grain, time scope, population, unit and input concept (0.1164ms)
+  TypeError: SemanticState.validateDraft is not a function
+      at TestContext.<anonymous> (D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology\integrations\dsh-workbench\.local\prototypes\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8\tests\semantic-state.test.cjs:254:34)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)

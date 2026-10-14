@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "digest": "16ecb2311dfc19826129eb638ae99359dd1d63fdb209db417c89519b00dd0f7f",
+  "files": {
+    "client.js": "16ecb2311dfc19826129eb638ae99359dd1d63fdb209db417c89519b00dd0f7f",
+    "package.json": "cdc604e724b65a0040dcd1c45d4ce6ed09406fd53715820c9065bdd292652bdd",
+    "host.mjs": "fd7fb6d652978d5ceca4e1a92144d5f450e3115ba59b83f2db015738a03cee5a"
+  },
+  "sourceFiles": {
+    "src/client.mjs": "ccc3aeb038a6106ea3b12e6bccfba51a5000f5e61e4f1efbe3bb40acf33ca4c5",
+    "src/conversation-dock.mjs": "1bfb14b695f8bf2746debf2b4d87303e940890d1ae0f515d18ffef1144172a40",
+    "src/navigation.mjs": "e0460e5b4dfa466c27779c69df18b44a2f3d668a2b6fc533e2d73ea6267987ab"
+  },
+  "prototypeDigest": "dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a",
+  "dshVersion": "0.2.1-alpha.2",
+  "buildDigest": "9a2656bf88d1f710fd4571f7c6225237076b7e332f920e41b3b0b84643e7348e"
+}

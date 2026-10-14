@@ -1,0 +1,412 @@
+{
+  "checkedAt": "2026-10-14T07:00:45.341Z",
+  "runtimeVersion": "0.2.1-alpha.2",
+  "runtimeOrigin": "http://127.0.0.1:3099",
+  "runtimePid": 99860,
+  "oldDigest": "d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8",
+  "newDigest": "dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a",
+  "oldManifest": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\integrations\\dsh-workbench\\.local\\prototypes\\d93f299a1ddbcbb85e975b468624ef6df467d1068aa6262e3cfe2279a4f5cce8.manifest.json",
+  "newManifest": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\integrations\\dsh-workbench\\.local\\prototypes\\dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a.manifest.json",
+  "newSnapshotRoot": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\integrations\\dsh-workbench\\.local\\prototypes\\dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a",
+  "sourceRoot": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\prototypes",
+  "newCapturedAt": "2026-10-14T06:59:04.051Z",
+  "oldFileCount": 227,
+  "newFileCount": 259,
+  "previousUiBytesEquivalent": false,
+  "canReusePreviousUiRegressionByByteEquality": false,
+  "behaviorFiles": [
+    {
+      "path": "application-center.html",
+      "status": "unchanged",
+      "oldSha256": "23c9abecafffb6718ead79dbeff98c63bfba2da17665a25dd2669a7b37408fd1",
+      "newSha256": "23c9abecafffb6718ead79dbeff98c63bfba2da17665a25dd2669a7b37408fd1"
+    },
+    {
+      "path": "assets/application-center.css",
+      "status": "unchanged",
+      "oldSha256": "b211c479e2d6a7a66d3cea2b9fa60c5610feb356b13ef94d02ef81547d6a548f",
+      "newSha256": "b211c479e2d6a7a66d3cea2b9fa60c5610feb356b13ef94d02ef81547d6a548f"
+    },
+    {
+      "path": "assets/application-center.js",
+      "status": "modified",
+      "oldSha256": "999ed0d5cfe02ca609dfbb5058bddf334b91f9841e10f7dfbd9f394138c9acb1",
+      "newSha256": "f32d19ff02e74ea42069bb0f8b17e84d2a875248e29fc69997e3459f4353d37d"
+    },
+    {
+      "path": "assets/application-flow-reference.js",
+      "status": "unchanged",
+      "oldSha256": "5868c54412df81e2be85467ef639afead9bb09f227f37223b9c67e9853aa1ceb",
+      "newSha256": "5868c54412df81e2be85467ef639afead9bb09f227f37223b9c67e9853aa1ceb"
+    },
+    {
+      "path": "assets/application-resource-views.js",
+      "status": "unchanged",
+      "oldSha256": "be463bc5cdb6dfc4d57234639274af88fff1879acd9e732846685ea927895653",
+      "newSha256": "be463bc5cdb6dfc4d57234639274af88fff1879acd9e732846685ea927895653"
+    },
+    {
+      "path": "assets/application-state.js",
+      "status": "modified",
+      "oldSha256": "75aed030b809cda9fbf7bd625c8439ac4ebdd8cd4cfb3800cd46e6076fce11aa",
+      "newSha256": "d80efbdbfc6e06c64422cafec68714a25a8e827a70894f18a66648e9fe000e2e"
+    },
+    {
+      "path": "assets/data-state.js",
+      "status": "unchanged",
+      "oldSha256": "78e2cf25fc9a59f376849f5547d08328a8392271902613cea5c485318d7be6af",
+      "newSha256": "78e2cf25fc9a59f376849f5547d08328a8392271902613cea5c485318d7be6af"
+    },
+    {
+      "path": "assets/data-workbench.css",
+      "status": "unchanged",
+      "oldSha256": "d0bc67880b1336129b2ca45d447de3fe2305d8c9fa9f39debb1d805a1df9b41f",
+      "newSha256": "d0bc67880b1336129b2ca45d447de3fe2305d8c9fa9f39debb1d805a1df9b41f"
+    },
+    {
+      "path": "assets/data-workbench.js",
+      "status": "unchanged",
+      "oldSha256": "19f865b4aa34de20139544766356e504c1f22003d2b440202c2f5419c724395a",
+      "newSha256": "19f865b4aa34de20139544766356e504c1f22003d2b440202c2f5419c724395a"
+    },
+    {
+      "path": "assets/dsh-embed.css",
+      "status": "unchanged",
+      "oldSha256": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+      "newSha256": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec"
+    },
+    {
+      "path": "assets/dsh-embed.js",
+      "status": "modified",
+      "oldSha256": "a5f2c295e2d474c37b9b4abaf0152f74b4ca161f54e271d0c6fec4a4b9756be6",
+      "newSha256": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da"
+    },
+    {
+      "path": "assets/module-catalog.js",
+      "status": "unchanged",
+      "oldSha256": "b03548f50a2de36d9fc8710cf73868c7cfb73ee3c21d67918779d7161df5ae12",
+      "newSha256": "b03548f50a2de36d9fc8710cf73868c7cfb73ee3c21d67918779d7161df5ae12"
+    },
+    {
+      "path": "assets/ontology-forms.js",
+      "status": "unchanged",
+      "oldSha256": "26f011ac1003d0ced493ed6cce724efdefd3fb7ebd11f6f0bf695e9e384def6f",
+      "newSha256": "26f011ac1003d0ced493ed6cce724efdefd3fb7ebd11f6f0bf695e9e384def6f"
+    },
+    {
+      "path": "assets/ontology-inspection.js",
+      "status": "unchanged",
+      "oldSha256": "03a71d45eda60a5ebc19ac03c8ab565c5dc97fdc6bf61c37f14210f9ad0898c1",
+      "newSha256": "03a71d45eda60a5ebc19ac03c8ab565c5dc97fdc6bf61c37f14210f9ad0898c1"
+    },
+    {
+      "path": "assets/ontology-state.js",
+      "status": "modified",
+      "oldSha256": "c49c3515d68020f60b92e54cdeefeb04c747df15a77ac83df831dfa9f2bd7aac",
+      "newSha256": "38cae2c8cc3cff2453d744f9616136d93cba5fb62d4d3eabfc24a88e44d53fc1"
+    },
+    {
+      "path": "assets/ontology-workbench.css",
+      "status": "unchanged",
+      "oldSha256": "c54ec5bf24f6db09e87727042712cb3988daf50079d96d5b132bbd16030c2a9a",
+      "newSha256": "c54ec5bf24f6db09e87727042712cb3988daf50079d96d5b132bbd16030c2a9a"
+    },
+    {
+      "path": "assets/ontology-workbench.js",
+      "status": "modified",
+      "oldSha256": "5b36af86ca0793e14eaef74c1277ce994feb4b6ef0f8800e46504a7ba7695bac",
+      "newSha256": "5c19760797ff2b43a041254ab9f4a666958fae1905fe85e83605358a5f48fe19"
+    },
+    {
+      "path": "assets/prototype.css",
+      "status": "unchanged",
+      "oldSha256": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+      "newSha256": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8"
+    },
+    {
+      "path": "assets/prototype.js",
+      "status": "unchanged",
+      "oldSha256": "ce2d30445b1a360aaf3c4e4adc91e3eff3330697a2a6a6e47008950394fbbff3",
+      "newSha256": "ce2d30445b1a360aaf3c4e4adc91e3eff3330697a2a6a6e47008950394fbbff3"
+    },
+    {
+      "path": "assets/semantic-state.js",
+      "status": "unchanged",
+      "oldSha256": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+      "newSha256": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245"
+    },
+    {
+      "path": "data-center.html",
+      "status": "unchanged",
+      "oldSha256": "50f382fdd2fadb6f75e3b6d9eed6e8fdd2fd7d37f855cf1613f72db597ed8ac6",
+      "newSha256": "50f382fdd2fadb6f75e3b6d9eed6e8fdd2fd7d37f855cf1613f72db597ed8ac6"
+    },
+    {
+      "path": "index.html",
+      "status": "unchanged",
+      "oldSha256": "1a4ba9a14fb1451b4bd02af8e133ace697f44c04ca8ead3b0e6bc13364884afd",
+      "newSha256": "1a4ba9a14fb1451b4bd02af8e133ace697f44c04ca8ead3b0e6bc13364884afd"
+    },
+    {
+      "path": "semantic-library-v0.1.html",
+      "status": "unchanged",
+      "oldSha256": "ee7f56b0c32d14e962b11ffbd5260c4abcb0b71828974f09be58575beb1cc1be",
+      "newSha256": "ee7f56b0c32d14e962b11ffbd5260c4abcb0b71828974f09be58575beb1cc1be"
+    }
+  ],
+  "changedBehaviorFiles": [
+    {
+      "path": "assets/application-center.js",
+      "status": "modified",
+      "oldSha256": "999ed0d5cfe02ca609dfbb5058bddf334b91f9841e10f7dfbd9f394138c9acb1",
+      "newSha256": "f32d19ff02e74ea42069bb0f8b17e84d2a875248e29fc69997e3459f4353d37d"
+    },
+    {
+      "path": "assets/application-state.js",
+      "status": "modified",
+      "oldSha256": "75aed030b809cda9fbf7bd625c8439ac4ebdd8cd4cfb3800cd46e6076fce11aa",
+      "newSha256": "d80efbdbfc6e06c64422cafec68714a25a8e827a70894f18a66648e9fe000e2e"
+    },
+    {
+      "path": "assets/dsh-embed.js",
+      "status": "modified",
+      "oldSha256": "a5f2c295e2d474c37b9b4abaf0152f74b4ca161f54e271d0c6fec4a4b9756be6",
+      "newSha256": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da"
+    },
+    {
+      "path": "assets/ontology-state.js",
+      "status": "modified",
+      "oldSha256": "c49c3515d68020f60b92e54cdeefeb04c747df15a77ac83df831dfa9f2bd7aac",
+      "newSha256": "38cae2c8cc3cff2453d744f9616136d93cba5fb62d4d3eabfc24a88e44d53fc1"
+    },
+    {
+      "path": "assets/ontology-workbench.js",
+      "status": "modified",
+      "oldSha256": "5b36af86ca0793e14eaef74c1277ce994feb4b6ef0f8800e46504a7ba7695bac",
+      "newSha256": "5c19760797ff2b43a041254ab9f4a666958fae1905fe85e83605358a5f48fe19"
+    }
+  ],
+  "allChanges": [
+    {
+      "path": "application/design.md",
+      "kind": "modified"
+    },
+    {
+      "path": "assets/application-center.js",
+      "kind": "modified"
+    },
+    {
+      "path": "assets/application-state.js",
+      "kind": "modified"
+    },
+    {
+      "path": "assets/dsh-embed.js",
+      "kind": "modified"
+    },
+    {
+      "path": "assets/ontology-state.js",
+      "kind": "modified"
+    },
+    {
+      "path": "assets/ontology-workbench.js",
+      "kind": "modified"
+    },
+    {
+      "path": "ontology/workbench-coverage.md",
+      "kind": "modified"
+    },
+    {
+      "path": "package.json",
+      "kind": "added"
+    },
+    {
+      "path": "tests/application-flow-reference.test.cjs",
+      "kind": "modified"
+    },
+    {
+      "path": "tests/application-state.test.cjs",
+      "kind": "modified"
+    },
+    {
+      "path": "tests/dsh-official-browser.cjs",
+      "kind": "modified"
+    },
+    {
+      "path": "tests/ontology-context-browser.cjs",
+      "kind": "modified"
+    },
+    {
+      "path": "verification/application-ownership/flow-edit-initial.png",
+      "kind": "added"
+    },
+    {
+      "path": "verification/data/README.md",
+      "kind": "modified"
+    },
+    {
+      "path": "verification/dsh-snapshot-context/desktop.png",
+      "kind": "added"
+    },
+    {
+      "path": "verification/dsh-snapshot-context/lineage.png",
+      "kind": "added"
+    },
+    {
+      "path": "verification/dsh-snapshot-context/mobile.png",
+      "kind": "added"
+    },
+    {
+      "path": "verification/dsh-snapshot-context/report.json",
+      "kind": "added"
+    },
+    {
+      "path": "verification/dsh-snapshot-embed/embedded-application.png",
+      "kind": "added"
+    },
+    {
+      "path": "verification/dsh-snapshot-embed/embedded-data.png",
+      "kind": "added"
+    },
+    {
+      "path": "verification/dsh-snapshot-embed/embedded-mobile.png",
+      "kind": "added"
+    },
+    {
+      "path": "verification/dsh-snapshot-embed/embedded-objects.png",
+      "kind": "added"
+    },
+    {
+      "path": "verification/dsh-snapshot-embed/embedded-shared.png",
+      "kind": "added"
+    },
+    {
+      "path": "verification/dsh-snapshot-embed/report.json",
+      "kind": "added"
+    },
+    {
+      "path": "verification/dsh-snapshot-workbench/action-contract.png",
+      "kind": "added"
+    },
+    {
+      "path": "verification/dsh-snapshot-workbench/desktop.png",
+      "kind": "added"
+    },
+    {
+      "path": "verification/dsh-snapshot-workbench/graph.png",
+      "kind": "added"
+    },
+    {
+      "path": "verification/dsh-snapshot-workbench/migration.png",
+      "kind": "added"
+    },
+    {
+      "path": "verification/dsh-snapshot-workbench/mobile.png",
+      "kind": "added"
+    },
+    {
+      "path": "verification/dsh-snapshot-workbench/report.json",
+      "kind": "added"
+    },
+    {
+      "path": "verification/dsh-workbench/desktop.png",
+      "kind": "modified"
+    },
+    {
+      "path": "verification/dsh-workbench/report.json",
+      "kind": "modified"
+    },
+    {
+      "path": "verification/dsh-workbench/review.json",
+      "kind": "modified"
+    },
+    {
+      "path": "verification/dsh-workbench/snapshot-state-initial.log",
+      "kind": "added"
+    },
+    {
+      "path": "verification/dsh-workbench/snapshot-state.log",
+      "kind": "added"
+    },
+    {
+      "path": "verification/entity-data-drawer/README.md",
+      "kind": "modified"
+    },
+    {
+      "path": "verification/entity-data-drawer/regression/report-before-final-update.json",
+      "kind": "added"
+    },
+    {
+      "path": "verification/entity-data-drawer/regression/report-before-flow-update.json",
+      "kind": "added"
+    },
+    {
+      "path": "verification/entity-data-drawer/regression/report.json",
+      "kind": "modified"
+    },
+    {
+      "path": "verification/entity-data-drawer/report-before-final-update.json",
+      "kind": "added"
+    },
+    {
+      "path": "verification/entity-data-drawer/report-before-flow-update.json",
+      "kind": "added"
+    },
+    {
+      "path": "verification/entity-data-drawer/report-flow-update-overlap.json",
+      "kind": "added"
+    },
+    {
+      "path": "verification/entity-data-drawer/report.json",
+      "kind": "modified"
+    },
+    {
+      "path": "verification/ontology-app-flow-regression/action-contract.png",
+      "kind": "added"
+    },
+    {
+      "path": "verification/ontology-app-flow-regression/desktop.png",
+      "kind": "added"
+    },
+    {
+      "path": "verification/ontology-app-flow-regression/failure-1.png",
+      "kind": "added"
+    },
+    {
+      "path": "verification/ontology-app-flow-regression/graph.png",
+      "kind": "added"
+    },
+    {
+      "path": "verification/ontology-app-flow-regression/migration.png",
+      "kind": "added"
+    },
+    {
+      "path": "verification/ontology-app-flow-regression/mobile.png",
+      "kind": "added"
+    },
+    {
+      "path": "verification/ontology-app-flow-regression/report.json",
+      "kind": "added"
+    }
+  ],
+  "moduleTypeBoundary": "commonjs",
+  "restartAdmission": {
+    "method": "official read-only session/list",
+    "checkedAt": "2026-10-14T06:59:55.252Z",
+    "sessions": 8,
+    "running": 0
+  },
+  "preservedHome": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\integrations\\dsh-workbench\\.local\\home",
+  "packageTests": {
+    "passed": 7,
+    "failed": 0
+  },
+  "hostSmoke": {
+    "anonymousPrototype": 401,
+    "officialCookieExchange": 303,
+    "untrustedOrigin": 403,
+    "authenticatedPrototype": 200,
+    "officialBootIncludesPlugin": true,
+    "servedIndexMatchesManifest": true
+  },
+  "note": "Five JavaScript behavior files changed in concurrent source work. Old HTML/CSS bytes are identical, but UI regression evidence must not be reused solely by byte equality. No model round was started or cancelled by this operation. This report contains no access token or browser cookie."
+}

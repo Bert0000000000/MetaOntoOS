@@ -1,0 +1,112 @@
+{
+  "label": "本体父子组织、关系上下游与实体数据计数验收",
+  "generatedAt": "2026-10-14T06:56:06.914Z",
+  "checks": [
+    {
+      "name": "entity drawer opens at two thirds width and all close paths retain object tab and focus",
+      "status": "passed",
+      "durationMs": 2674
+    },
+    {
+      "name": "entity drawer query consumer and copy stay isolated from background data preview",
+      "status": "passed",
+      "durationMs": 1362
+    },
+    {
+      "name": "entity drawer follows selected object after closing and switching context",
+      "status": "passed",
+      "durationMs": 1824
+    },
+    {
+      "name": "entity drawer distinguishes zero unpublished unbound and unavailable example data",
+      "status": "passed",
+      "durationMs": 4361
+    },
+    {
+      "name": "entity drawer mobile is full width viewable in read only and restores background scroll",
+      "status": "passed",
+      "durationMs": 1099
+    },
+    {
+      "name": "entity drawer tablet keeps two thirds width and data within its scroll area",
+      "status": "passed",
+      "durationMs": 941
+    },
+    {
+      "name": "entity drawer embedded queries are view state while definition edits retain unsaved protection",
+      "status": "passed",
+      "durationMs": 1483
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "resourceErrors": [],
+  "externalRequests": [],
+  "limitations": [
+    "父子层级表达对象组织，本轮不包含属性或动作继承。",
+    "实体数据计数使用已发布模型绑定的固定模拟来源，并依据统一记录标识去重；没有访问真实企业系统。",
+    "零记录、缺失统一标识、无发布模型、无绑定及发布绑定范围采用隔离的固定模拟存储场景，之后通过实际页面读取、核对及发布验证。",
+    "模拟来源可用性持久化检查为保存定义后刷新，没有要求纯切换来源情境立即持久化。"
+  ],
+  "sourceBefore": {
+    "index.html": "1a4ba9a14fb1451b4bd02af8e133ace697f44c04ca8ead3b0e6bc13364884afd",
+    "assets/module-catalog.js": "b03548f50a2de36d9fc8710cf73868c7cfb73ee3c21d67918779d7161df5ae12",
+    "assets/semantic-state.js": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+    "assets/application-state.js": "c250d43ee913d68ebee380c2ebe8446ca98d7ad2cb38d69240fa8d9fbcfbc206",
+    "assets/application-flow-reference.js": "5868c54412df81e2be85467ef639afead9bb09f227f37223b9c67e9853aa1ceb",
+    "assets/ontology-state.js": "c49c3515d68020f60b92e54cdeefeb04c747df15a77ac83df831dfa9f2bd7aac",
+    "assets/ontology-forms.js": "26f011ac1003d0ced493ed6cce724efdefd3fb7ebd11f6f0bf695e9e384def6f",
+    "assets/ontology-inspection.js": "03a71d45eda60a5ebc19ac03c8ab565c5dc97fdc6bf61c37f14210f9ad0898c1",
+    "assets/ontology-workbench.js": "e60deded0728ccaa525a0ba16387bc720618da417c497a1d1801d10ee5f1899b",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "assets/ontology-workbench.css": "c54ec5bf24f6db09e87727042712cb3988daf50079d96d5b132bbd16030c2a9a",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "tests/ontology-context-browser.cjs": "cc85129f865e28d2d0ebe850307d64c5bc58512e2ff7216961fe854e323e08ce"
+  },
+  "historicalEvidenceBefore": {
+    "verification/workbench/report.json": "b483f6caf65335dc10b8c2f196f6b2f5f3155d2bba7f06b51b10d4a530ecb7a7",
+    "verification/workbench/desktop.png": "d932f9dc06224ad2bc36a7e8009b45079443a0e41dfca0f8fb3b4776888f752b",
+    "verification/workbench/graph.png": "0983c45859937bf66bd9fba756a741482f0a6a8da7ab22c0266ef019da71aed1",
+    "verification/workbench/mobile.png": "98032a0205769945665b4fff68bf6c8c1aace7f6b59705d82a378744c8b8d705",
+    "verification/workbench/action-contract.png": "102deb246950fa8d53454d630ea4e9e77f1103c731cbe59eea693a2585117360",
+    "verification/workbench/migration.png": "36fb4aa7c070dcf36e34cb556226389b9be81fe12abd54b6d2f27a40a68f3257",
+    "verification/workbench/round-34/report.json": "77e6beed2c3206047f8a4b8ba5257595bfee9f178423f85b1ccecf151ef9a410",
+    "verification/workbench/round-34/desktop.png": "c9379cc50f4219cfbd047a50154423d85e06c46c5a615f46c8f02f8033fee389",
+    "verification/workbench/round-34/graph.png": "77c8f8000c57ddd2fa96df205482c941129974af5e0d40431857cff91e385460",
+    "verification/workbench/round-34/mobile.png": "89262b55ab790cfb9cb2b9cfa26a3222c3f8ffb546418986be4a291ea5dc5947"
+  },
+  "sourceAfter": {
+    "index.html": "1a4ba9a14fb1451b4bd02af8e133ace697f44c04ca8ead3b0e6bc13364884afd",
+    "assets/module-catalog.js": "b03548f50a2de36d9fc8710cf73868c7cfb73ee3c21d67918779d7161df5ae12",
+    "assets/semantic-state.js": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+    "assets/application-state.js": "c250d43ee913d68ebee380c2ebe8446ca98d7ad2cb38d69240fa8d9fbcfbc206",
+    "assets/application-flow-reference.js": "5868c54412df81e2be85467ef639afead9bb09f227f37223b9c67e9853aa1ceb",
+    "assets/ontology-state.js": "c49c3515d68020f60b92e54cdeefeb04c747df15a77ac83df831dfa9f2bd7aac",
+    "assets/ontology-forms.js": "26f011ac1003d0ced493ed6cce724efdefd3fb7ebd11f6f0bf695e9e384def6f",
+    "assets/ontology-inspection.js": "03a71d45eda60a5ebc19ac03c8ab565c5dc97fdc6bf61c37f14210f9ad0898c1",
+    "assets/ontology-workbench.js": "e60deded0728ccaa525a0ba16387bc720618da417c497a1d1801d10ee5f1899b",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "assets/ontology-workbench.css": "c54ec5bf24f6db09e87727042712cb3988daf50079d96d5b132bbd16030c2a9a",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "tests/ontology-context-browser.cjs": "cc85129f865e28d2d0ebe850307d64c5bc58512e2ff7216961fe854e323e08ce"
+  },
+  "sourceChanged": false,
+  "historicalEvidenceAfter": {
+    "verification/workbench/report.json": "b483f6caf65335dc10b8c2f196f6b2f5f3155d2bba7f06b51b10d4a530ecb7a7",
+    "verification/workbench/desktop.png": "d932f9dc06224ad2bc36a7e8009b45079443a0e41dfca0f8fb3b4776888f752b",
+    "verification/workbench/graph.png": "0983c45859937bf66bd9fba756a741482f0a6a8da7ab22c0266ef019da71aed1",
+    "verification/workbench/mobile.png": "98032a0205769945665b4fff68bf6c8c1aace7f6b59705d82a378744c8b8d705",
+    "verification/workbench/action-contract.png": "102deb246950fa8d53454d630ea4e9e77f1103c731cbe59eea693a2585117360",
+    "verification/workbench/migration.png": "36fb4aa7c070dcf36e34cb556226389b9be81fe12abd54b6d2f27a40a68f3257",
+    "verification/workbench/round-34/report.json": "77e6beed2c3206047f8a4b8ba5257595bfee9f178423f85b1ccecf151ef9a410",
+    "verification/workbench/round-34/desktop.png": "c9379cc50f4219cfbd047a50154423d85e06c46c5a615f46c8f02f8033fee389",
+    "verification/workbench/round-34/graph.png": "77c8f8000c57ddd2fa96df205482c941129974af5e0d40431857cff91e385460",
+    "verification/workbench/round-34/mobile.png": "89262b55ab790cfb9cb2b9cfa26a3222c3f8ffb546418986be4a291ea5dc5947"
+  },
+  "historicalEvidenceChanged": false,
+  "passed": 7,
+  "failed": 0,
+  "ok": true
+}

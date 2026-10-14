@@ -1,0 +1,59 @@
+.mp-login{position:fixed;inset:0;z-index:100000;display:grid;grid-template-columns:minmax(360px,.95fr) minmax(460px,1.05fr);overflow:auto;background:#fff;color:#17242e;font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;font-size:14px;line-height:1.55;outline:none;color-scheme:light;pointer-events:auto}
+.moo-auth-layer{border:0;padding:0;margin:0;max-width:none;max-height:none;background:transparent;pointer-events:auto}
+.moo-auth-layer[open]{position:fixed;inset:0;width:100vw;height:100dvh;overflow:hidden}
+.moo-auth-layer::backdrop{background:#fff}
+.mp-login,.mp-login *{box-sizing:border-box}
+.mp-login button,.mp-login input{font:inherit}
+.mp-login button{cursor:pointer}
+.mp-login button:disabled{cursor:not-allowed}
+.mp-login-story{position:relative;display:flex;flex-direction:column;min-height:100%;padding:48px 60px 28px;overflow:hidden;background:#132a39;color:#f4f7f9}
+.mp-login-brand,.mp-login-mobile-brand{display:flex;align-items:center;gap:13px;font-size:23px;font-weight:650;letter-spacing:-.7px}
+.mp-login-brand svg,.mp-login-mobile-brand svg{flex:none}
+.mp-login-story-content{position:relative;z-index:1;margin-top:auto;padding-top:76px}
+.mp-login-eyebrow{margin:0 0 20px;color:#a6bccb;font-size:12px;letter-spacing:2px}
+.mp-login-story h1{margin:0;font-size:clamp(29px,2.65vw,43px);line-height:1.5;font-weight:560;letter-spacing:-1.1px}
+.mp-login-story-note{margin:22px 0 0;color:#b5c7d2;font-size:14px;line-height:1.9}
+.mp-login-network{display:block;width:min(100%,460px);align-self:center;margin:18px 0 0;color:#52748b;opacity:.75}
+.mp-login-principles{display:flex;gap:24px;margin-top:10px;color:#ccd8e0;font-size:12px}
+.mp-login-principles span+span::before{content:"";display:inline-block;width:3px;height:3px;margin-right:24px;border-radius:50%;vertical-align:middle;background:#6b889b}
+.mp-login-story-footer{margin:auto 0 0;padding-top:52px;color:#809dac;font-size:11px;letter-spacing:.3px}
+.mp-login-entry{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:100%;padding:52px 60px 22px}
+.mp-login-form-area{width:100%;max-width:370px;margin:auto 0;padding:36px 0 20px}
+.mp-login-section-label{margin-bottom:8px;color:#597181;font-size:12px;letter-spacing:1.5px}
+.mp-login h2{margin:0;color:#142d3e;font-size:30px;font-weight:600;letter-spacing:-.7px;line-height:1.4}
+.mp-login-description{margin:12px 0 29px;color:#6d7c87;font-size:13px}
+.mp-login-config{padding:13px 15px;margin:0 0 23px;border:1px solid #d9e2e9;border-radius:8px;background:#f5f8fa;color:#4f6575;font-size:12px}
+.mp-login-config strong{font-weight:600;color:#3b5263}
+.mp-login-config p{margin:5px 0 0;line-height:1.65}
+.mp-login-label{display:block;margin:0 0 8px;color:#293f4e;font-size:13px;font-weight:500}
+.mp-login input{display:block;width:100%;height:46px;padding:0 14px;border:1px solid #d8e0e6;border-radius:7px;background:#fff;color:#182c3a;outline:none;transition:border-color .15s,box-shadow .15s}
+.mp-login input::placeholder{color:#9aa8b3;font-size:13px}
+.mp-login input:focus{border-color:#507288;box-shadow:0 0 0 3px #4e718814}
+.mp-login input:disabled{background:#f7f9fa;color:#a0aab2}
+.mp-login input[name=email]{margin-bottom:19px}
+.mp-login-password{position:relative}
+.mp-login-password input{padding-right:48px}
+.mp-login-password button{position:absolute;inset:1px 1px 1px auto;display:flex;align-items:center;justify-content:center;width:43px;padding:0;border:0;border-radius:6px;background:transparent;color:#70828e}
+.mp-login-password button:disabled{color:#b2bec5}
+.mp-login button:focus-visible{outline:2px solid #3f677f;outline-offset:3px}
+.mp-login-error{margin:15px 0 0;padding:9px 12px;border-radius:6px;background:#fcf1f0;color:#a5382c;font-size:12px;line-height:1.6}
+.mp-login-submit{display:flex;align-items:center;justify-content:center;gap:15px;width:100%;height:46px;margin-top:24px;border:1px solid #183548;border-radius:7px;background:#183548;color:#fff;font-size:14px;font-weight:500;transition:background .15s}
+.mp-login-submit:hover:not(:disabled){background:#244a62}
+.mp-login-submit:disabled{border-color:#dce3e8;background:#e6ebef;color:#98a6b0}
+.mp-login-submit span{font-size:19px;line-height:1}
+.mp-login-divider{display:flex;align-items:center;gap:13px;margin:24px 0 17px;color:#98a5af;font-size:11px}
+.mp-login-divider::before,.mp-login-divider::after{content:"";flex:1;height:1px;background:#e8edf0}
+.mp-login-preview-button{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;height:43px;border:1px solid #cdd9e2;border-radius:7px;background:#fff;color:#36566c;font-size:13px;font-weight:500;transition:background .15s,border-color .15s}
+.mp-login-preview-button:hover:not(:disabled){border-color:#8da7b8;background:#f7fafb}
+.mp-login-preview p,.mp-login-session-note{margin:13px 0 0;text-align:center;color:#8b99a4;font-size:11px;line-height:1.7}
+.mp-login-footer{padding-top:24px;color:#9da9b2;font-size:11px;letter-spacing:.15px}
+.mp-login-footer span{padding:0 8px;color:#b8c2ca}
+.mp-login-mobile-brand{display:none}
+@media(min-width:1500px){.mp-login-story{padding-right:90px;padding-left:90px}.mp-login-entry{padding-right:90px;padding-left:90px}.mp-login-story-content{padding-top:90px}}
+@media(max-width:1000px){.mp-login{grid-template-columns:minmax(320px,.9fr) minmax(390px,1.1fr)}.mp-login-story{padding:38px 34px 24px}.mp-login-entry{padding:38px 36px 22px}.mp-login-story h1{font-size:29px}.mp-login-principles{gap:15px}.mp-login-principles span+span::before{margin-right:15px}}
+@media(max-width:760px){.mp-login{display:block}.mp-login-story{display:none}.mp-login-entry{min-height:100%;padding:28px 26px 24px}.mp-login-mobile-brand{display:flex;align-self:flex-start;gap:10px;font-size:20px;color:#183548}.mp-login-mobile-brand svg{width:30px;height:30px}.mp-login-form-area{max-width:390px;margin:auto 0;padding:48px 0 24px}.mp-login h2{font-size:28px}.mp-login-footer{padding-top:26px}}
+@media(max-width:360px){.mp-login-entry{padding-right:20px;padding-left:20px}.mp-login h2{font-size:26px}}
+@media(prefers-reduced-motion:reduce){.mp-login input,.mp-login button{transition:none}}
+.mp-login--loading{display:grid;grid-template-columns:1fr;place-items:center;pointer-events:auto}
+.mp-login--loading .moo-config-loading{max-width:420px;padding:32px;text-align:center;color:#526879;line-height:1.8}
+.mp-login--loading .moo-config-loading strong{display:block;margin-bottom:8px;color:#183548;font-size:18px;font-weight:600}

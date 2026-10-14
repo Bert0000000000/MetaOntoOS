@@ -1,0 +1,48 @@
+{
+  "label": "应用保存失败与恢复回归",
+  "generatedAt": "2026-10-14T14:57:29.833Z",
+  "checks": [
+    {
+      "name": "failed editing preserves the form and refresh buffer before a successful retry",
+      "status": "passed"
+    },
+    {
+      "name": "failed application creation restores its catalog buffer and retry creates exactly one application",
+      "status": "passed"
+    },
+    {
+      "name": "a failed migration receipt does not create a false concurrent-edit conflict on its retry",
+      "status": "passed"
+    },
+    {
+      "name": "an API task is never reported as accepted if saving its task fails",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "limitations": [
+    "隔离浏览器 context；仅通过页面操作与明确注入的 localStorage 写入失败核验。",
+    "页面由当前文件直接 route fulfill，无共享服务或真实业务后端调用。"
+  ],
+  "sourceBefore": {
+    "application-center.html": "11f39dc2e8f1648a4b0adff24f7a855f4401aa693add4b83cf6c005c11b889f5",
+    "assets/application-center.js": "5312f1d3a28c3eafe6807d87887ba01511eabfedcdf142d46bd221c3dc870ec6",
+    "assets/application-state.js": "d80efbdbfc6e06c64422cafec68714a25a8e827a70894f18a66648e9fe000e2e",
+    "assets/application-api.js": "6e7462b4ad11528d0cf4c231c84cd8a5c8456dbeb188fe07f8205f5b3442cf76",
+    "assets/application-api-views.js": "9e06f24aaa8897898b6c8fa63617192b8b11e4de2214d5497bfdd4eca1e2581d",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da"
+  },
+  "sourceAfter": {
+    "application-center.html": "11f39dc2e8f1648a4b0adff24f7a855f4401aa693add4b83cf6c005c11b889f5",
+    "assets/application-center.js": "5312f1d3a28c3eafe6807d87887ba01511eabfedcdf142d46bd221c3dc870ec6",
+    "assets/application-state.js": "d80efbdbfc6e06c64422cafec68714a25a8e827a70894f18a66648e9fe000e2e",
+    "assets/application-api.js": "6e7462b4ad11528d0cf4c231c84cd8a5c8456dbeb188fe07f8205f5b3442cf76",
+    "assets/application-api-views.js": "9e06f24aaa8897898b6c8fa63617192b8b11e4de2214d5497bfdd4eca1e2581d",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da"
+  },
+  "sourceChanged": false,
+  "passed": 4,
+  "failed": 0,
+  "ok": true
+}

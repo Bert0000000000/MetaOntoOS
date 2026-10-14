@@ -1,0 +1,55 @@
+{
+  "label": "MetaOntoOS 数据资产工作台浏览器验收",
+  "generatedAt": "2026-10-14T06:16:05.821Z",
+  "checks": [
+    {
+      "id": "D00",
+      "name": "data page and asset-centered navigation exist",
+      "functions": [],
+      "status": "failed",
+      "durationMs": 589,
+      "error": "Data center page must exist\n\n404 !== 200\n"
+    }
+  ],
+  "consoleErrors": [
+    {
+      "check": "D00",
+      "message": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "location": "http://127.0.0.1:50552/data-center.html"
+    }
+  ],
+  "pageErrors": [],
+  "externalRequests": [],
+  "resourceErrors": [
+    {
+      "check": "D00",
+      "status": 404,
+      "path": "/data-center.html"
+    }
+  ],
+  "limitations": [
+    "记录、授权、连接、配置生效和实施回执均为静态前端示例。",
+    "本报告只证明实测的原型路径，不证明真实提供者接入、业务操作或用户确认。"
+  ],
+  "sourceBefore": {
+    "data-center.html": null,
+    "assets/data-state.js": null,
+    "assets/data-workbench.js": null,
+    "assets/data-workbench.css": null,
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "tests/data-workbench-browser.cjs": "b5cac554cb4f979a20cb13d75c3c3cf15b08c1d1106f85b9870169d8f9aaae6a"
+  },
+  "sourceAfter": {
+    "data-center.html": null,
+    "assets/data-state.js": null,
+    "assets/data-workbench.js": null,
+    "assets/data-workbench.css": null,
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "tests/data-workbench-browser.cjs": "b5cac554cb4f979a20cb13d75c3c3cf15b08c1d1106f85b9870169d8f9aaae6a"
+  },
+  "sourceChanged": false,
+  "passed": 0,
+  "failed": 1,
+  "coveredFunctions": [],
+  "ok": false
+}

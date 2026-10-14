@@ -1,0 +1,414 @@
+{
+  "title": "应用中心 · MetaOntoOS 前端原型",
+  "text": "跳到工作区\nM\nMetaOntoOS\n企业的业务语言与智能协作\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置中心\n示例工作区\n原型 · 示例数据\nAPPLICATION CENTER\n应用中心\n⊞\n应用目录\n当前应用\n业务协作工作台\noperations · v1.0\n◈\n概览与引用\n▤\n页面设计\n⊡\n业务工作台\n◷\n分析与决策\n↳\n流程任务\n✓\n动作与确认\n↗\n版本与发布\n☷\n协作记录\n设计方案 · 待反馈\n\n把业务定义、数据与智能能力，组合成企业可用的应用。\n\n本地原型 · 操作均为模拟\n应用中心\nAPPLICATION CENTER\n应用目录\n\n从统一业务定义出发，构建团队每天使用的工作台。\n\n创建应用\nFROM BUSINESS LANGUAGE TO DAILY WORK\n让企业的业务知识，成为可用的应用\n\n引用已发布的对象、规则与流程，组合页面、数据与智能能力。每一次业务行动，都能找到依据、确认与结果。\n\n进入示例工作台\n了解设计路径\n已发布本体\n业务数据\nAI 能力\n应用设计与运行\n页面 · 业务任务 · 动作协调\n对象工作台\n分析与决策\n任务与待办\n全部应用\n1\n当前浏览器的应用示例\n已发布\n1\n应用配置与本体分别发布\n运行中任务\n1\n保持启动时流程版本\n需要处理\n0\n确认、结果核对与例外\n全部应用\n本地示例\n⊞\n已发布\n业务协作工作台\n\n协作处理业务伙伴资料核对与日常业务任务\n\n2 个页面\n5 项引用\n业务人员与负责人\nv1.0\n进入应用 →\n＋\n新的业务空间\n从业务定义开始\n\n选择现有业务对象和能力，逐步形成页面、分析与任务。应用保持一份连续的工作上下文。\n\n应用草稿\n创建应用\n原型评审与情境演示",
+  "controls": [
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "route": "catalog",
+      "name": null,
+      "text": "⊞应用目录",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "route": "overview",
+      "name": null,
+      "text": "◈概览与引用",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "route": "designer",
+      "name": null,
+      "text": "▤页面设计",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "route": "records",
+      "name": null,
+      "text": "⊡业务工作台",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "route": "analysis",
+      "name": null,
+      "text": "◷分析与决策",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "route": "tasks",
+      "name": null,
+      "text": "↳流程任务",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "route": "actions",
+      "name": null,
+      "text": "✓动作与确认",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "route": "releases",
+      "name": null,
+      "text": "↗版本与发布",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "route": "collaboration",
+      "name": null,
+      "text": "☷协作记录",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "action": "create-app",
+      "name": null,
+      "text": "创建应用",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "action": "open-app",
+      "name": null,
+      "text": "进入示例工作台",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "action": "design-guide",
+      "name": null,
+      "text": "了解设计路径",
+      "disabled": false
+    },
+    {
+      "tag": "INPUT",
+      "id": "application-search",
+      "name": null,
+      "text": "",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "action": "open-app",
+      "name": null,
+      "text": "进入应用 →",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "action": "create-app",
+      "name": null,
+      "text": "创建应用",
+      "disabled": false
+    },
+    {
+      "tag": "SELECT",
+      "id": "demo-role",
+      "name": null,
+      "text": "应用维护与执行只读使用者",
+      "disabled": false
+    },
+    {
+      "tag": "SELECT",
+      "id": "demo-scenario",
+      "name": null,
+      "text": "正常数据无业务记录加载失败",
+      "disabled": false
+    },
+    {
+      "tag": "SELECT",
+      "id": "demo-provider",
+      "name": null,
+      "text": "可用不可用",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "action": "reset",
+      "name": null,
+      "text": "重置应用示例",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "action": "export",
+      "name": null,
+      "text": "导出应用示例",
+      "disabled": false
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "action": "close",
+      "name": null,
+      "text": "✕",
+      "disabled": false
+    }
+  ],
+  "demo": {
+    "schemaVersion": 1,
+    "apps": [
+      {
+        "id": "operations",
+        "name": "业务协作工作台",
+        "key": "operations",
+        "audience": "业务人员与负责人",
+        "purpose": "协作处理业务伙伴资料核对与日常业务任务",
+        "status": "published",
+        "draft": {
+          "name": "业务协作工作台",
+          "purpose": "协作处理业务伙伴资料核对与日常业务任务",
+          "audience": "业务人员与负责人",
+          "ai": "分析助手",
+          "refs": [
+            {
+              "kind": "object",
+              "id": "partner",
+              "name": "业务伙伴",
+              "version": "1.0",
+              "status": "published",
+              "scope": "示例企业业务范围"
+            },
+            {
+              "kind": "relation",
+              "id": "partner-work",
+              "name": "业务伙伴参与业务事项",
+              "version": "1.0",
+              "status": "published",
+              "scope": "示例企业业务范围"
+            },
+            {
+              "kind": "metric",
+              "id": "active-count",
+              "name": "有效业务对象数",
+              "version": "1.0",
+              "status": "published",
+              "scope": "示例企业业务范围"
+            },
+            {
+              "kind": "action",
+              "id": "maintain-partner",
+              "name": "维护业务伙伴基本信息",
+              "version": "1.0",
+              "status": "published",
+              "scope": "示例企业业务范围"
+            },
+            {
+              "kind": "flow",
+              "id": "partner-maintenance",
+              "name": "业务伙伴信息核对流程",
+              "version": "1.0",
+              "status": "published",
+              "scope": "示例企业业务范围"
+            }
+          ],
+          "pages": [
+            {
+              "id": "overview",
+              "name": "业务概览",
+              "type": "dashboard",
+              "components": [
+                "指标卡",
+                "对象列表",
+                "智能建议"
+              ]
+            },
+            {
+              "id": "records",
+              "name": "对象工作台",
+              "type": "records",
+              "components": [
+                "对象列表",
+                "记录详情",
+                "业务动作"
+              ]
+            }
+          ]
+        },
+        "releases": [
+          {
+            "version": "1.0",
+            "scope": "示例企业业务范围",
+            "snapshot": {
+              "name": "业务协作工作台",
+              "purpose": "协作处理业务伙伴资料核对与日常业务任务",
+              "audience": "业务人员与负责人",
+              "ai": "分析助手",
+              "refs": [
+                {
+                  "kind": "object",
+                  "id": "partner",
+                  "name": "业务伙伴",
+                  "version": "1.0",
+                  "status": "published",
+                  "scope": "示例企业业务范围"
+                },
+                {
+                  "kind": "relation",
+                  "id": "partner-work",
+                  "name": "业务伙伴参与业务事项",
+                  "version": "1.0",
+                  "status": "published",
+                  "scope": "示例企业业务范围"
+                },
+                {
+                  "kind": "metric",
+                  "id": "active-count",
+                  "name": "有效业务对象数",
+                  "version": "1.0",
+                  "status": "published",
+                  "scope": "示例企业业务范围"
+                },
+                {
+                  "kind": "action",
+                  "id": "maintain-partner",
+                  "name": "维护业务伙伴基本信息",
+                  "version": "1.0",
+                  "status": "published",
+                  "scope": "示例企业业务范围"
+                },
+                {
+                  "kind": "flow",
+                  "id": "partner-maintenance",
+                  "name": "业务伙伴信息核对流程",
+                  "version": "1.0",
+                  "status": "published",
+                  "scope": "示例企业业务范围"
+                }
+              ],
+              "pages": [
+                {
+                  "id": "overview",
+                  "name": "业务概览",
+                  "type": "dashboard",
+                  "components": [
+                    "指标卡",
+                    "对象列表",
+                    "智能建议"
+                  ]
+                },
+                {
+                  "id": "records",
+                  "name": "对象工作台",
+                  "type": "records",
+                  "components": [
+                    "对象列表",
+                    "记录详情",
+                    "业务动作"
+                  ]
+                }
+              ]
+            },
+            "time": "2026-10-14T06:37:26.571Z"
+          }
+        ],
+        "activeVersion": "1.0"
+      }
+    ],
+    "records": [
+      {
+        "id": "partner-1",
+        "name": "业务伙伴 A",
+        "status": "active",
+        "amount": 12,
+        "sources": [
+          {
+            "name": "示例 A 系统",
+            "value": 12,
+            "time": "2026-10-13 09:30",
+            "target": "示例 A 系统允许的维护能力"
+          },
+          {
+            "name": "示例 B 系统",
+            "value": 13,
+            "time": "2026-10-14 10:00",
+            "target": "示例 B 系统只读记录"
+          }
+        ],
+        "adoptedSource": "示例 A 系统",
+        "target": "示例 A 系统允许的维护能力"
+      },
+      {
+        "id": "partner-2",
+        "name": "业务伙伴 B",
+        "status": "inactive",
+        "amount": 8,
+        "sources": [
+          {
+            "name": "示例 A 系统",
+            "value": 8,
+            "time": "2026-10-13 09:30",
+            "target": "示例 A 系统允许的维护能力"
+          },
+          {
+            "name": "示例 B 系统",
+            "value": 9,
+            "time": "2026-10-14 10:00",
+            "target": "示例 B 系统只读记录"
+          }
+        ],
+        "adoptedSource": "示例 A 系统",
+        "target": "示例 A 系统允许的维护能力"
+      },
+      {
+        "id": "partner-3",
+        "name": "业务伙伴 C",
+        "status": "active",
+        "amount": 16,
+        "sources": [
+          {
+            "name": "示例 A 系统",
+            "value": 16,
+            "time": "2026-10-13 09:30",
+            "target": "示例 A 系统允许的维护能力"
+          },
+          {
+            "name": "示例 B 系统",
+            "value": 16,
+            "time": "2026-10-14 10:00",
+            "target": "示例 B 系统只读记录"
+          }
+        ],
+        "adoptedSource": "示例 A 系统",
+        "target": "示例 A 系统允许的维护能力"
+      }
+    ],
+    "actions": [],
+    "tasks": [
+      {
+        "id": "task-1",
+        "appId": "operations",
+        "name": "业务伙伴资料核对",
+        "recordId": "partner-1",
+        "input": "核对来源与维护信息",
+        "flowVersion": "1.0",
+        "step": "人工核对",
+        "status": "进行中",
+        "history": []
+      }
+    ],
+    "feedback": []
+  }
+}

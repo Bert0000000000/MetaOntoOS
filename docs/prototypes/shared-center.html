@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light"><title>共享配置 · MetaOntoOS 原型</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/prototype.css"><link rel="stylesheet" href="assets/shared-center.css"><link rel="stylesheet" href="assets/dsh-embed.css">
+  <script defer src="assets/module-catalog.js"></script><script defer src="assets/dsh-embed.js"></script>
+  <script defer src="assets/shared-dsh.js"></script><script defer src="assets/shared-state.js"></script><script defer src="assets/shared-dsh-views.js"></script><script defer src="assets/shared-views.js"></script><script defer src="assets/shared-center.js"></script>
+</head>
+<body class="shared-prototype">
+  <a class="skip-link" href="#main-content">跳到工作区</a>
+  <header class="app-header"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">M</span><span><strong class="brand-name">MetaOntoOS</strong><span class="brand-caption">企业的业务语言与智能协作</span></span></a><nav class="center-nav" aria-label="五中心导航"><a class="center-button" href="index.html">本体中心</a><a class="center-button" href="data-center.html">数据中心</a><a class="center-button" href="index.html#AI">AI 中心</a><a class="center-button" href="application-center.html">应用中心</a><a class="center-button active" aria-current="page" href="shared-center.html">共享配置</a></nav><div class="header-tools"><span class="mode-badge">原型 · 示例数据</span></div></header>
+  <div class="shared-layout">
+    <aside class="shared-sidebar" aria-label="共享配置导航"><div class="shared-sidebar-heading"><span class="shared-emblem" aria-hidden="true">⚙</span><div><strong>共享配置</strong><small>身份与平台公共设置</small></div></div><nav id="shared-nav" aria-label="工作主题"></nav><div class="shared-sidebar-footer"><strong>服务四个业务中心</strong><p>公共身份、授权与配置引用。专业设置由所属中心维护。</p><span class="badge draft">首版 · 待体验反馈</span><small>公共运维暂缓</small></div></aside>
+    <main id="main-content" tabindex="-1">
+      <div class="shared-heading"><div><p id="breadcrumb" class="eyebrow">共享配置 / 成员与身份</p><h1 id="shared-title">成员与身份</h1><p id="shared-description"></p></div><div id="shared-actions" class="shared-actions"></div></div>
+      <details class="shared-demo"><summary>演示情境 <span>示例身份与异常恢复</span></summary><div><label>维护身份<select id="demo-role"><option value="admin">示例管理员</option><option value="viewer">只读体验者</option></select></label><label>页面情境<select id="demo-scene"><option value="normal">正常示例</option><option value="empty">空目录</option><option value="error">加载失败</option><option value="saveFailure">保存失败</option><option value="applyFailure">应用失败</option></select></label><button class="button" data-act="reset">重置共享示例</button><small>仅影响本共享配置示例。</small></div></details>
+      <div id="shared-feedback" role="status" aria-live="polite" hidden></div>
+      <div id="shared-content"></div>
+      <footer class="shared-page-footer">本地交互原型 · 身份、授权、凭据和配置生效均为模拟。实际访问与业务操作仍需提供者在服务端检查。</footer>
+    </main>
+  </div>
+  <dialog id="shared-dialog" class="shared-dialog" aria-labelledby="shared-dialog-title"><header><div><p class="eyebrow">共享配置 · 模拟操作</p><h2 id="shared-dialog-title"></h2></div><button class="button quiet" data-act="close" aria-label="关闭面板">✕</button></header><div id="shared-dialog-body"></div><div id="shared-dialog-error" role="alert" hidden></div></dialog>
+  <dialog id="shared-discard" class="shared-discard" aria-labelledby="shared-discard-title"><h2 id="shared-discard-title">保留当前编辑？</h2><p>修改尚未保存，放弃后可重新填写。</p><div class="shared-actions"><button class="button" data-act="keep-editing">继续编辑</button><button class="button danger" data-act="discard">放弃修改</button></div></dialog>
+</body>
+</html>

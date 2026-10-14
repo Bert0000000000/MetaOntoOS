@@ -1,0 +1,149 @@
+{
+  "label": "应用详情对外 API 设计与本地模拟",
+  "generatedAt": "2026-10-14T07:58:11.155Z",
+  "checks": [
+    {
+      "name": "application detail opens its API page and configuration is effective only after publication",
+      "status": "failed",
+      "durationMs": 989,
+      "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n... Skipped lines\n\n  {\n    scope: '示例企业业务范围',\n    snapshot: {\n      ai: '分析助手',\n      audience: '业务人员与负责人',\n...\n    },\n+   time: '2026-10-14T07:58:11.483Z',\n-   time: '2026-10-14T07:58:12.143Z',\n    version: '1.0'\n  }\n\n    at D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\prototypes\\tests\\application-api-browser.cjs:64:124\n    at async check (D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\prototypes\\tests\\application-api-browser.cjs:36:90)\n    at async cases (D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\prototypes\\tests\\application-api-browser.cjs:60:3)\n    at async D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\prototypes\\tests\\application-api-browser.cjs:121:23",
+      "url": "http://127.0.0.1:50649/application-center.html#operations/api",
+      "evidence": {}
+    },
+    {
+      "name": "starting reading and repeating a flow request keeps one task and does not execute business writes",
+      "status": "passed",
+      "durationMs": 1771,
+      "evidence": {
+        "first": {
+          "simulated": true,
+          "applicationVersion": "2.0",
+          "data": {
+            "applicationId": "operations",
+            "runId": "task-2",
+            "name": "外部启动的业务核对",
+            "flowId": "FLOW-000001",
+            "flowVersion": "1.0",
+            "recordId": "partner-1",
+            "status": "进行中",
+            "step": "人工核对"
+          }
+        },
+        "read": {
+          "simulated": true,
+          "applicationVersion": "2.0",
+          "data": {
+            "applicationId": "operations",
+            "runId": "task-2",
+            "name": "外部启动的业务核对",
+            "flowId": "FLOW-000001",
+            "flowVersion": "1.0",
+            "recordId": "partner-1",
+            "status": "进行中",
+            "step": "人工核对"
+          }
+        }
+      }
+    },
+    {
+      "name": "application scope and simulated read permission reject external task starts",
+      "status": "passed",
+      "durationMs": 1484,
+      "evidence": {
+        "rejectedTasks": 1
+      }
+    },
+    {
+      "name": "switching applications changes API ownership and never carries another application response or configuration",
+      "status": "failed",
+      "durationMs": 2364,
+      "error": "locator.click: Error: strict mode violation: locator('[data-do=\"open-app\"][data-id=\"operations\"]') resolved to 2 elements:\n    1) <button type=\"button\" data-do=\"open-app\" data-id=\"operations\" class=\"button primary\">进入示例工作台</button> aka getByRole('button', { name: '进入示例工作台' })\n    2) <button type=\"button\" data-do=\"open-app\" class=\"button small\" data-id=\"operations\">进入应用 →</button> aka getByRole('article').filter({ hasText: '⊞已发布业务协作工作台协作处理业务伙伴资料核对与日常业务任务1 个流程1 个表单2 个页面业务人员与负责人v2.0进入应用 →' }).getByRole('button')\n\nCall log:\n\u001b[2m  - waiting for locator('[data-do=\"open-app\"][data-id=\"operations\"]')\u001b[22m\n\n    at D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\prototypes\\tests\\application-api-browser.cjs:103:136\n    at async check (D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\prototypes\\tests\\application-api-browser.cjs:36:90)\n    at async cases (D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\prototypes\\tests\\application-api-browser.cjs:96:3)\n    at async D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\prototypes\\tests\\application-api-browser.cjs:121:23",
+      "url": "http://127.0.0.1:50649/application-center.html#catalog",
+      "evidence": {}
+    },
+    {
+      "name": "embedded API configuration restores its unsaved input and stays inside the owning application after refresh",
+      "status": "failed",
+      "durationMs": 1910,
+      "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n... Skipped lines\n\n  {\n    actions: [],\n    apps: [\n      {\n        activeVersion: '1.0',\n...\n            },\n+           time: '2026-10-14T07:58:20.278Z',\n-           time: '2026-10-14T07:58:19.550Z',\n            version: '1.0'\n          }\n        ],\n        status: 'published'\n      }\n...\n            },\n+           time: '2026-10-14T07:58:20.278Z',\n-           time: '2026-10-14T07:58:19.550Z',\n            version: '1.0'\n          },\n          {\n            scope: '示例企业业务范围',\n            simulated: true,\n...\n            },\n+           time: '2026-10-14T07:58:20.278Z',\n-           time: '2026-10-14T07:58:19.550Z',\n            version: '2.0'\n          }\n        ]\n      }\n    ],\n...\n            },\n+           time: '2026-10-14T07:58:20.278Z',\n-           time: '2026-10-14T07:58:19.550Z',\n            version: '1.0'\n          }\n        ]\n      }\n    ],\n\n    at D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\prototypes\\tests\\application-api-browser.cjs:109:269\n    at async check (D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\prototypes\\tests\\application-api-browser.cjs:36:90)\n    at async cases (D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\prototypes\\tests\\application-api-browser.cjs:105:3)\n    at async D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\prototypes\\tests\\application-api-browser.cjs:121:23",
+      "url": "http://127.0.0.1:50649/application-center.html?embed=dsh&center=APP&page=APP-01",
+      "evidence": {}
+    },
+    {
+      "name": "API documentation and simulated calls work on a 390 pixel viewport without page overflow",
+      "status": "passed",
+      "durationMs": 1257,
+      "evidence": {
+        "width": {
+          "viewport": 390,
+          "scroll": 390
+        }
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "resourceErrors": [],
+  "requestFailures": [],
+  "externalRequests": [],
+  "limitations": [
+    "每项在独立浏览器 context 操作；主路径通过实际配置、发布及调用界面完成。",
+    "第二应用以隔离 fixture 创建；最终应用切换及拒绝路径通过实际界面完成。",
+    "无 HTTP API 后端、真实令牌、企业权限、业务提供者、持久化服务或部署验收。"
+  ],
+  "sourceFiles": [
+    "application-center.html",
+    "assets/prototype.css",
+    "assets/application-center.css",
+    "assets/application-api.css",
+    "assets/dsh-embed.css",
+    "assets/module-catalog.js",
+    "assets/dsh-embed.js",
+    "assets/semantic-state.js",
+    "assets/application-state.js",
+    "assets/application-api.js",
+    "assets/application-api-views.js",
+    "assets/application-flow-reference.js",
+    "assets/ontology-state.js",
+    "assets/application-resource-views.js",
+    "assets/application-center.js"
+  ],
+  "sourceBefore": {
+    "application-center.html": "11f39dc2e8f1648a4b0adff24f7a855f4401aa693add4b83cf6c005c11b889f5",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "assets/application-center.css": "b211c479e2d6a7a66d3cea2b9fa60c5610feb356b13ef94d02ef81547d6a548f",
+    "assets/application-api.css": "eb1f44d24916cc1084a43b10f32f871df4622cde7ffdca72578134f744054b99",
+    "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "assets/module-catalog.js": "735d2d6fe7c318c74343dc1f6f518fa992c2133e7aaa8609f12a9cf435fbad2d",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "assets/semantic-state.js": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+    "assets/application-state.js": "d80efbdbfc6e06c64422cafec68714a25a8e827a70894f18a66648e9fe000e2e",
+    "assets/application-api.js": "6e7462b4ad11528d0cf4c231c84cd8a5c8456dbeb188fe07f8205f5b3442cf76",
+    "assets/application-api-views.js": "cd564839ebdd13850edc96f395b9f57fe06d9576a7faa2b0872bd1d8bf70a391",
+    "assets/application-flow-reference.js": "5868c54412df81e2be85467ef639afead9bb09f227f37223b9c67e9853aa1ceb",
+    "assets/ontology-state.js": "38cae2c8cc3cff2453d744f9616136d93cba5fb62d4d3eabfc24a88e44d53fc1",
+    "assets/application-resource-views.js": "9ebcbe442153c03441c41771b5c40891afa7fc9136366c6c8336b89752c7d4ba",
+    "assets/application-center.js": "ba6f076d23b131ee61c4faf635309b96dad5839cea21bb73c1433b815f111d20"
+  },
+  "sourceAfter": {
+    "application-center.html": "11f39dc2e8f1648a4b0adff24f7a855f4401aa693add4b83cf6c005c11b889f5",
+    "assets/prototype.css": "cc9e37201a5551e0cb746b6ccf943f41bb9c72188dacb315830e43960884b8a8",
+    "assets/application-center.css": "b211c479e2d6a7a66d3cea2b9fa60c5610feb356b13ef94d02ef81547d6a548f",
+    "assets/application-api.css": "eb1f44d24916cc1084a43b10f32f871df4622cde7ffdca72578134f744054b99",
+    "assets/dsh-embed.css": "461defdded58c57f8929dbf79add35a30c512d62b5c34cc1b3baffc4c85e43ec",
+    "assets/module-catalog.js": "735d2d6fe7c318c74343dc1f6f518fa992c2133e7aaa8609f12a9cf435fbad2d",
+    "assets/dsh-embed.js": "e2b551ca3867b04dc8135a24123362bd0137b6855393d90f7d0c20e7cb7e15da",
+    "assets/semantic-state.js": "8fdbd64b209487fc7058e9bb7f0c6d3cba79d87793ee1800379c98cdaa46a245",
+    "assets/application-state.js": "d80efbdbfc6e06c64422cafec68714a25a8e827a70894f18a66648e9fe000e2e",
+    "assets/application-api.js": "6e7462b4ad11528d0cf4c231c84cd8a5c8456dbeb188fe07f8205f5b3442cf76",
+    "assets/application-api-views.js": "cd564839ebdd13850edc96f395b9f57fe06d9576a7faa2b0872bd1d8bf70a391",
+    "assets/application-flow-reference.js": "5868c54412df81e2be85467ef639afead9bb09f227f37223b9c67e9853aa1ceb",
+    "assets/ontology-state.js": "38cae2c8cc3cff2453d744f9616136d93cba5fb62d4d3eabfc24a88e44d53fc1",
+    "assets/application-resource-views.js": "9ebcbe442153c03441c41771b5c40891afa7fc9136366c6c8336b89752c7d4ba",
+    "assets/application-center.js": "ba6f076d23b131ee61c4faf635309b96dad5839cea21bb73c1433b815f111d20"
+  },
+  "sourceChanged": false,
+  "passed": 3,
+  "failed": 3,
+  "ok": false
+}
