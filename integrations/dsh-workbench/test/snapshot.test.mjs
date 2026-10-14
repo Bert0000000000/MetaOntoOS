@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, writeFile, readFile, symlink, rename } from 'node:fs/promises';
+import fsPromises, { mkdir, writeFile, readFile, symlink } from 'node:fs/promises';
 import { randomUUID, createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { resolve, join } from 'node:path';
 import { createServer } from 'node:http';
-import { setTimeout as delay } from 'node:timers/promises';
+import { syncBuiltinESMExports } from 'node:module';
 import { createStaticHandler } from '../src/static.mjs';
 
 const implementation = await import('../src/snapshot.mjs').catch(() => ({}));
@@ -65,30 +65,29 @@ test('capture refuses directory junctions instead of copying files outside the p
   await assert.rejects(implementation.capturePrototypeSnapshot({ sourceRoot, localRoot }), /link|junction/i);
 });
 
-test('a source changing during capture fails explicitly and preserves the previous active snapshot', async () => {
+test('a source changing during capture fails explicitly and preserves the previous active snapshot', async context => {
   const folder = join(fixtures, randomUUID()); const sourceRoot = join(folder, 'source'); const localRoot = join(folder, 'local');
   await mkdir(join(sourceRoot, 'assets'), { recursive: true });
   for (let file = 0; file < 12; file++) await writeFile(join(sourceRoot, `assets/${file}.txt`), Buffer.alloc(65536, file));
   await writeFile(join(sourceRoot, 'index.html'), 'original stable page');
   const first = await implementation.capturePrototypeSnapshot({ sourceRoot, localRoot });
-  let keepWriting = true; let version = 0; let writerError;
-  const writer = (async () => {
-    while (keepWriting) {
-      const temporary = join(folder, `changing-${version}.html`);
-      await writeFile(temporary, `changing page ${version++}`);
-      for (let retry = 0; ; retry++) {
-        try { await rename(temporary, join(sourceRoot, 'index.html')); break; }
-        catch (error) {
-          // Windows may briefly deny replacement while the capture reads the target.
-          if (process.platform !== 'win32' || error.code !== 'EPERM' || retry >= 49) throw error;
-          await delay(1);
-        }
-      }
+  const originalRead = fsPromises.readFile;
+  const changingFile = join(sourceRoot, 'index.html');
+  let changed = false;
+  // Change the real source after inventory reads it, before the copy reads it.
+  // A free-running writer can leave both reads consistent on a faster runner.
+  context.mock.method(fsPromises, 'readFile', async (path, ...options) => {
+    const bytes = await originalRead(path, ...options);
+    if (path === changingFile && !changed) {
+      changed = true;
+      await writeFile(changingFile, 'changed between inventory and copy');
     }
-  })().catch(error => { writerError = error; });
+    return bytes;
+  });
+  syncBuiltinESMExports();
   try { await assert.rejects(implementation.capturePrototypeSnapshot({ sourceRoot, localRoot, maxAttempts: 1 }), /did not stay consistent/); }
-  finally { keepWriting = false; await writer; }
-  assert.ifError(writerError);
+  finally { context.mock.restoreAll(); syncBuiltinESMExports(); }
+  assert.equal(changed, true);
   assert.equal((await implementation.verifyActiveSnapshot({ localRoot })).digest, first.digest);
   assert.equal(await readFile(join(first.root, 'index.html'), 'utf8'), 'original stable page');
 });

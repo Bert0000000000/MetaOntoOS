@@ -4,7 +4,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const http=require('node:http');
 const {createHash}=require('node:crypto');
-const {chromium}=require('C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const {chromium}=require('./browser-runtime.cjs');
 const root=path.resolve(__dirname,'..'),output=path.join(root,'verification','application-ownership');
 const key='metaontoos-application-center-v1',ontologyKey='metaontoos-ontology-workbench-v2';
 const desktop={width:1536,height:1080},mobile={width:390,height:844};
@@ -87,7 +87,7 @@ async function cases(){
     await page.setViewportSize(mobile);await noOverflow(page);await page.screenshot({path:path.join(output,'mobile.png'),fullPage:true,animations:'disabled'});
   });
   await check('rendered application themes and real resource forms expose ownership context',async page=>{
-    await open(page);assert.match(await text(page.locator('h1')),/应用概览/);assert.equal(await page.locator('#module-nav [data-route]').count(),12);
+    await open(page);assert.match(await text(page.locator('h1')),/应用概览/);assert.equal(await page.locator('#module-nav [data-route]').count(),13);assert.equal(await page.locator('#module-nav [data-route="api"]').count(),1);
     const dom={};
     for(const route of ['flows','forms','ontology']){
       await go(page,route);await noOverflow(page);dom[route]=await page.evaluate(()=>({heading:document.querySelector('h1').textContent,text:document.querySelector('#main-content').innerText,buttons:[...document.querySelectorAll('#main-content [data-do]')].map(node=>({do:node.dataset.do,id:node.dataset.id,text:node.textContent}))}));
@@ -99,7 +99,7 @@ async function cases(){
     await fs.writeFile(path.join(output,'rendered-dom.json'),JSON.stringify(dom,null,2)+'\n');
   });
   await check('new business application associates shared ontology without creating or copying resources',async page=>{
-    const appId=await createApp(page);await share(page);const state=await stored(page),application=state.apps.find(app=>app.id===appId);assert.ok(application.draft.refs.some(ref=>ref.id==='partner'&&ref.kind==='object'));assert.equal(state.flows.filter(flow=>flow.appId===appId).length,0);assert.equal(state.forms.filter(form=>form.appId===appId).length,0);assert.equal(await page.locator('#module-nav [data-route]').count(),12);
+    const appId=await createApp(page);await share(page);const state=await stored(page),application=state.apps.find(app=>app.id===appId);assert.ok(application.draft.refs.some(ref=>ref.id==='partner'&&ref.kind==='object'));assert.equal(state.flows.filter(flow=>flow.appId===appId).length,0);assert.equal(state.forms.filter(form=>form.appId===appId).length,0);assert.equal(await page.locator('#module-nav [data-route]').count(),13);assert.equal(await page.locator('#module-nav [data-route="api"]').count(),1);
   });
   await check('owned form selects shared attributes and publishes independent version and app dependency',async page=>{
     const appId=await createApp(page);await share(page);const formId=await createForm(page,appId);const state=await stored(page),form=state.forms.find(item=>item.id===formId),application=state.apps.find(app=>app.id===appId);

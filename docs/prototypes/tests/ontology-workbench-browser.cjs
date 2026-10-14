@@ -4,7 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const http = require('node:http');
 const { createHash } = require('node:crypto');
-const { chromium } = require('C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const { chromium } = require('./browser-runtime.cjs');
 const sourceRoot = path.resolve(__dirname, '..');
 if(process.env.PROTOTYPE_ROOT&&!path.isAbsolute(process.env.PROTOTYPE_ROOT))throw new Error('PROTOTYPE_ROOT must be an absolute path');
 const root = process.env.PROTOTYPE_ROOT ? path.resolve(process.env.PROTOTYPE_ROOT) : sourceRoot;
@@ -120,10 +120,17 @@ async function main() {
       await tab(page, name); assert.match(await content(page.locator('.object-heading')), /业务伙伴/); assert.equal(await page.locator('.object-tab[aria-selected="true"]').getAttribute('data-tab'), name);
     }
     await page.locator('#object-search').fill('不存在的对象'); assert.match(await content(page.locator('#object-list')), /没有找到对象/); await page.locator('#object-search').fill('');
-    for (const center of ['AI', 'SHARED']) { await page.locator(`#center-nav [data-center="${center}"]`).click(); assert.match(await content(page.locator('#main-content')), /原型未开始/); }
-    await page.locator('.brand').click(); assert.ok(await page.locator('#object-search').isVisible());
-    await page.locator('#center-nav [data-center="DATA"]').click();assert.match(new URL(page.url()).pathname,/data-center\.html$/);assert.equal(await content(page.locator('#page-title')),'数据资产');assert.ok(await page.locator('#workbench-content .asset-item').count()>0);await page.locator('.brand').click();await page.locator('#object-search').waitFor();
-    await page.locator('#center-nav [data-center="APP"]').click();assert.match(new URL(page.url()).pathname,/application-center\.html$/);assert.equal(await content(page.locator('.app-page-header h1')),'业务应用目录');assert.ok(await page.locator('[data-app-card]').count()>0);await page.locator('.brand').click();await page.locator('#object-search').waitFor();
+    await page.locator('#center-nav [data-center="AI"]').click();
+    assert.match(new URL(page.url()).pathname, /ai-center\.html$/); await page.locator('#ai-content').waitFor();
+    await page.locator('.brand').click(); await page.locator('#object-search').waitFor();
+    await page.locator('#center-nav [data-center="SHARED"]').click();
+    assert.match(new URL(page.url()).pathname, /shared-center\.html$/);
+    assert.equal(await content(page.locator('#shared-title')), '成员与身份');
+    await page.locator('#shared-content [data-act="select"][data-id="user-lin"]').waitFor();
+    assert.match(await content(page.locator('.shared-page-footer')), /均为模拟/);
+    await page.locator('.brand').click(); await page.locator('#object-search').waitFor();
+    await page.locator('#center-nav [data-center="DATA"]').click();assert.match(new URL(page.url()).pathname,/data-center\.html$/);assert.equal(await content(page.locator('#page-title')),'数据资产');await page.locator('#workbench-content .asset-item').first().waitFor();assert.ok(await page.locator('#workbench-content .asset-item').count()>0);await page.locator('.brand').click();await page.locator('#object-search').waitFor();
+    await page.locator('#center-nav [data-center="APP"]').click();assert.match(new URL(page.url()).pathname,/application-center\.html$/);assert.equal(await content(page.locator('.app-page-header h1')),'业务应用目录');await page.locator('[data-app-card]').first().waitFor();assert.ok(await page.locator('[data-app-card]').count()>0);await page.locator('.brand').click();await page.locator('#object-search').waitFor();
   });
 
   await check('object and property CRUD preserves model history and synchronizes graph nodes', async page => {

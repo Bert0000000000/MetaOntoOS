@@ -4,7 +4,7 @@ const path = require('node:path');
 const http = require('node:http');
 const crypto = require('node:crypto');
 const AI = require('../assets/ai-state.js');
-const { chromium } = require('C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const { chromium } = require('./browser-runtime.cjs');
 const root = path.resolve(__dirname, '..'), key = 'metaontoos-ai-center-v1';
 const out = path.resolve(process.env.AI_CORRUPT_OUTPUT_DIR || path.join(root, 'verification/ai-corrupt-storage'));
 const sources = ['ai-center.html', 'assets/ai-runtime.js', 'assets/ai-state.js', 'assets/ai-center.js', 'assets/ai-views.js', 'assets/ai-resource-views.js', 'assets/ai-runtime-views.js', 'assets/ai-center.css', 'tests/ai-corrupt-storage-browser.cjs'];

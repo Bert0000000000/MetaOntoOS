@@ -4,7 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const http = require('node:http');
 const { createHash } = require('node:crypto');
-const { chromium } = require('C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const { chromium } = require('./browser-runtime.cjs');
 const sourceRoot = path.resolve(__dirname, '..');
 if(process.env.PROTOTYPE_ROOT&&!path.isAbsolute(process.env.PROTOTYPE_ROOT))throw new Error('PROTOTYPE_ROOT must be an absolute path');
 const root = process.env.PROTOTYPE_ROOT ? path.resolve(process.env.PROTOTYPE_ROOT) : sourceRoot;
@@ -93,8 +93,12 @@ async function main() {
     assert.ok(await page.locator('#embed-notice').isVisible());
     await go(page, 'embed=dsh&center=SHARED&page=SHARED-01');
     assert.match(new URL(page.url()).pathname, /shared-center\.html$/);
+    assert.equal(new URL(page.url()).searchParams.get('page'), 'SHARED-01');
     assert.equal(await text(page.locator('#shared-title')), '成员与身份');
+    await page.locator('#shared-content [data-act="select"][data-id="user-lin"]').waitFor();
+    assert.equal(await page.locator('.brand').isVisible(), false);
     assert.ok(await page.locator('#embed-notice').isVisible());
+    assert.match(await text(page.locator('.shared-page-footer')), /均为模拟/);
     await page.screenshot({ path: path.join(output, 'embedded-shared.png'), fullPage: true });
   });
   await check('application routes reuse the existing app prototype and preserve an unsaved form through reload', async page => {
@@ -167,7 +171,7 @@ async function main() {
   });
   await check('natural language release notes and exception forms retain dirty content on reload',async page=>{
     for(const [action,selector,value] of [['natural','#natural-input','未保存的自然语言意图'],['release','#release-note','未保存的发布说明'],['exception','#exception-note','未保存的例外核对']]){
-      await go(page);if(action==='exception'){await page.locator('.object-tabs [data-tab="data"]').click();await page.locator('[data-action="entity-view"][data-view="detail"]').click();await page.locator('[data-action="exception"]').first().click();}else await page.locator('#main-content [data-action="'+action+'"]').first().click();
+      await go(page);if(action==='exception'){await page.locator('.object-tabs [data-tab="data"]').click();await page.locator('#main-content [data-action="entity-view"][data-view="detail"]').click();await page.locator('[data-action="exception"]').first().click();}else await page.locator('#main-content [data-action="'+action+'"]').first().click();
       await page.locator(selector).fill(value);assert.equal(await page.evaluate(()=>window.MetaOntoOSEmbed.hasUnsavedChanges()),true);page.once('dialog',dialog=>dialog.accept());await page.reload();await page.locator(selector).waitFor();assert.equal(await page.locator(selector).inputValue(),value);assert.equal(await page.evaluate(()=>window.MetaOntoOSEmbed.hasUnsavedChanges()),true);
       await page.locator('#drawer-close').click();await page.locator('#confirm-dialog [data-choice="discard"]').click();assert.equal(await page.evaluate(()=>window.MetaOntoOSEmbed.hasUnsavedChanges()),false);
     }

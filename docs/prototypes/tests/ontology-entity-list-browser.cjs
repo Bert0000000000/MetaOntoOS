@@ -1,6 +1,6 @@
 /* Run with: node docs/prototypes/tests/ontology-entity-list-browser.cjs */
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),{createHash}=require('node:crypto');
-const {chromium}=require('C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const {chromium}=require('./browser-runtime.cjs');
 const root=path.resolve(__dirname,'..'),output=path.join(root,'verification/entity-list'),storageKey='metaontoos-ontology-workbench-v2';
 const sourceFiles=['index.html','assets/module-catalog.js','assets/prototype.css','assets/ontology-workbench.css','assets/ontology-workbench.js','assets/ontology-state.js','assets/semantic-state.js','assets/application-state.js','assets/application-flow-reference.js','assets/ontology-forms.js','assets/ontology-inspection.js','assets/ontology-object-drafts.js','assets/ontology-object-creation.js','assets/ontology-object-creation.css','assets/ontology-entity-list.js','assets/ontology-entity-list.css','assets/dsh-embed.js','assets/dsh-embed.css','tests/ontology-entity-list-browser.cjs'];
 const report={label:'本体实体属性列、记录行与分页概览',generatedAt:new Date().toISOString(),checks:[],pageErrors:[],consoleErrors:[],resourceErrors:[],externalRequests:[],limitations:['使用隔离的模拟来源记录验证分页，没有连接真实企业系统。','默认自动按抽屉可用高度决定每页条数，手动选择更多行时表格内部可滚动。']};

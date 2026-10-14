@@ -1,0 +1,179 @@
+import { spawn } from 'node:child_process';
+import { mkdir, readFile, readdir, copyFile, writeFile, stat } from 'node:fs/promises';
+import { createServer } from 'node:net';
+import { resolve, relative, extname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
+import { verifyActiveSnapshot } from '../../integrations/dsh-workbench/src/snapshot.mjs';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const suite = process.argv[2];
+const suites = {
+  'prototype-ontology': [
+    'docs/prototypes/tests/browser-check.cjs',
+    'docs/prototypes/tests/ontology-workbench-browser.cjs',
+    'docs/prototypes/tests/ontology-object-creation-browser.cjs',
+    'docs/prototypes/tests/ontology-entity-list-browser.cjs',
+    'docs/prototypes/tests/ontology-context-browser.cjs',
+  ],
+  'prototype-application': [
+    'docs/prototypes/tests/application-browser.cjs',
+    'docs/prototypes/tests/application-api-browser.cjs',
+    'docs/prototypes/tests/application-storage-browser.cjs',
+    'docs/prototypes/tests/application-ownership-browser.cjs',
+    'docs/prototypes/tests/application-ownership-edge-browser.cjs',
+  ],
+  'prototype-data-shared': [
+    'docs/prototypes/tests/data-workbench-browser.cjs',
+    'docs/prototypes/tests/shared-browser.cjs',
+    'docs/prototypes/tests/dsh-embed-browser.cjs',
+  ],
+  'prototype-ai': [
+    'docs/prototypes/tests/ai-browser.cjs',
+    'docs/prototypes/tests/ai-corrupt-storage-browser.cjs',
+  ],
+  platform: [
+    'frontend/tests/website-browser.mjs',
+    'integrations/dsh-workbench/scripts/test-platform-browser.mjs',
+    'integrations/dsh-workbench/scripts/test-floating-input-browser.mjs',
+    'integrations/dsh-workbench/scripts/test-orbit-home-browser.mjs',
+    'integrations/dsh-workbench/scripts/test-orbit-state-browser.mjs',
+    'frontend/tests/motion-browser.mjs',
+    'frontend/tests/motion-preference-browser.mjs',
+    'frontend/tests/login-background-browser.mjs',
+  ],
+};
+if (!Object.hasOwn(suites, suite)) throw new Error(`Unknown browser suite: ${suite}`);
+
+const started = Date.now();
+const output = resolve(root, '.github/ci/results', suite);
+const env = {
+  ...process.env,
+  METAONTOOS_PLAYWRIGHT_PACKAGE: resolve(root, '.github/ci/package.json'),
+  METAONTOOS_WEBSITE_ORIGIN: 'http://127.0.0.1:3101',
+  METAONTOOS_DSH_PORT: '3101',
+};
+// Local filters must not turn a complete CI suite into a partial pass.
+for (const key of Object.keys(env)) if (key.endsWith('_FILTER')) delete env[key];
+for (const key of ['METAONTOOS_SUPABASE_URL', 'METAONTOOS_SUPABASE_PUBLISHABLE_KEY']) delete env[key];
+const services = [];
+const results = [];
+let serviceLog = '';
+const redact = text => text.replace(/([?&](?:token|secret|key|password|auth)[^=\s]*=)[^&\s"'<>]+/gi, '$1[REDACTED]');
+
+function start(args, cwd = root, service = false, extraEnv = {}) {
+  const child = spawn(process.execPath, args, { cwd, env: { ...env, ...extraEnv }, detached: process.platform !== 'win32', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  let buffered = '';
+  const log = data => {
+    buffered += data.toString();
+    const lines = buffered.split('\n');
+    buffered = lines.pop();
+    for (const line of lines) {
+      const safe = redact(line) + '\n';
+      if (service) serviceLog += safe;
+      else process.stdout.write(safe);
+    }
+  };
+  child.stdout.on('data', log);
+  child.stderr.on('data', log);
+  child.on('error', error => { child.startError = error; });
+  child.on('close', () => { if (buffered) log('\n'); });
+  return child;
+}
+
+async function stop(child) {
+  if (!child.pid) return;
+  if (process.platform === 'win32') {
+    await new Promise(done => {
+      const killer = spawn('taskkill', ['/pid', String(child.pid), '/t', '/f'], { windowsHide: true, stdio: 'ignore' });
+      killer.on('error', done);
+      killer.on('close', done);
+    });
+  } else {
+    try { process.kill(-child.pid, 'SIGTERM'); } catch (error) { if (error.code !== 'ESRCH') throw error; }
+  }
+}
+
+async function assertFree(port) {
+  await new Promise((done, reject) => {
+    const probe = createServer();
+    probe.on('error', () => reject(new Error(`Port ${port} is occupied; keep the existing service and use a disposable CI checkout.`)));
+    probe.listen(port, '127.0.0.1', () => probe.close(done));
+  });
+}
+
+async function waitForServices() {
+  for (let attempt = 0; attempt < 180; attempt++) {
+    for (const child of services) {
+      if (child.startError || child.exitCode !== null || child.signalCode !== null) throw new Error('A CI service exited before readiness.');
+    }
+    try {
+      const receiptPath = resolve(root, 'integrations/dsh-workbench/.local/platform/runtime.json');
+      const receipt = JSON.parse(await readFile(receiptPath, 'utf8'));
+      const responses = await Promise.all([
+        fetch('http://127.0.0.1:3101/website/', { signal: AbortSignal.timeout(1000) }),
+        fetch('http://127.0.0.1:5174/website/', { signal: AbortSignal.timeout(1000) }),
+      ]);
+      if ((await stat(receiptPath)).mtimeMs >= started && receipt.origin === env.METAONTOOS_WEBSITE_ORIGIN && responses.every(response => response.ok)) return;
+    } catch { /* Retry only while our own processes are alive. */ }
+    await delay(500);
+  }
+  throw new Error('CI services did not become ready within 90 seconds.');
+}
+
+async function collect(folder) {
+  const entries = await readdir(folder, { withFileTypes: true }).catch(error => {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  });
+  for (const entry of entries) {
+    const source = resolve(folder, entry.name);
+    if (entry.isDirectory()) { await collect(source); continue; }
+    if (!entry.isFile() || !['.json', '.png'].includes(extname(source))) continue;
+    if ((await stat(source)).mtimeMs < started) continue;
+    const target = resolve(output, relative(root, source));
+    await mkdir(resolve(target, '..'), { recursive: true });
+    if (extname(source) === '.json') await writeFile(target, redact(await readFile(source, 'utf8')));
+    else await copyFile(source, target);
+  }
+}
+
+try {
+  await mkdir(output, { recursive: true });
+  if (suite === 'platform') {
+    await assertFree(3101);
+    await assertFree(5174);
+    const integration = resolve(root, 'integrations/dsh-workbench');
+    const home = resolve(integration, '.local/platform/home');
+    const documents = resolve(home, 'documents');
+    const snapshot = await verifyActiveSnapshot({ localRoot: resolve(integration, '.local') });
+    await mkdir(documents, { recursive: true });
+    const patch = resolve(integration, '.local/platform/ci.patch.yml');
+    const host = pathToFileURL(resolve(integration, '.local/platform/plugin/host.mjs')).href;
+    await writeFile(patch, `- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- id: workspace-controller\n  config:\n    documentsDirectory: ${JSON.stringify(documents)}\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(host)}\n`);
+    services.push(start([resolve(integration, '.local/node_modules/@deepseek-ai/dsh/lib/bin.js'), '--profile', 'web', '--patch', patch, '--host', '127.0.0.1', '--port', '3101', '--no-open'], root, true, { DSH_HOME: home, METAONTOOS_PLATFORM_INSTANCE: 'true', METAONTOOS_PROTOTYPE_DIGEST: snapshot.digest }));
+    services.push(start([resolve(root, 'frontend/node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', '5174', '--strictPort'], resolve(root, 'frontend/apps/website'), true));
+    await waitForServices();
+    console.log('Isolated official dsh and Vite services are ready.');
+  }
+  for (const script of suites[suite]) {
+    console.log(`Running ${script}`);
+    const child = start([resolve(root, script)]);
+    let timedOut = false;
+    const timeout = setTimeout(() => { timedOut = true; void stop(child); }, 240_000);
+    const code = await new Promise(done => { child.on('error', () => done(1)); child.on('close', code => done(code)); });
+    clearTimeout(timeout);
+    results.push({ script, code, timedOut });
+    if (code !== 0 || timedOut) process.exitCode = 1;
+  }
+} catch (error) {
+  process.exitCode = 1;
+  results.push({ error: redact(error.message) });
+  console.error(redact(error.message));
+} finally {
+  await Promise.all(services.map(stop));
+  for (const folder of ['frontend/verification', 'integrations/dsh-workbench/verification', 'docs/prototypes/verification']) await collect(resolve(root, folder));
+  await mkdir(output, { recursive: true });
+  await writeFile(resolve(output, 'summary.json'), JSON.stringify({ suite, startedAt: new Date(started).toISOString(), ok: process.exitCode !== 1, results }, null, 2) + '\n');
+  if (serviceLog) await writeFile(resolve(output, 'services.log'), serviceLog);
+}

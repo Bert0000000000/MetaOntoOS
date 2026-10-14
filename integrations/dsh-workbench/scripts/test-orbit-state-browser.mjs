@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { build } from 'esbuild';
 
 const root = resolve(import.meta.dirname, '..'), repository = resolve(root, '../..');
-const require = createRequire(import.meta.url);
+const require = createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE || import.meta.url);
 let chromium;
 try { ({ chromium } = require('playwright')); }
 catch { ({ chromium } = require('C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')); }

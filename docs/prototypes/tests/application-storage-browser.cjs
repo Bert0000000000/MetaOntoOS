@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
-const {chromium} = require('C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const {chromium} = require('./browser-runtime.cjs');
 const root = path.resolve(__dirname, '..'), output = path.resolve(root, process.env.APPLICATION_STORAGE_OUTPUT || 'verification/application-storage');
 const key = 'metaontoos-application-center-v1';
 const report = {label: '应用保存失败与恢复回归', generatedAt: new Date().toISOString(), checks: [], pageErrors: [], consoleErrors: [], limitations: ['隔离浏览器 context；仅通过页面操作与明确注入的 localStorage 写入失败核验。', '页面由当前文件直接 route fulfill，无共享服务或真实业务后端调用。']};

@@ -1,0 +1,172 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: 'true'
+  TZ: Asia/Shanghai
+
+jobs:
+  workflow-validation:
+    name: Workflow validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate GitHub Actions with actionlint
+        env:
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+            --output "$RUNNER_TEMP/actionlint.tar.gz"
+          printf '%s  %s\n' "$ACTIONLINT_SHA256" "$RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
+
+  source:
+    name: Source tests and builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            integrations/dsh-workbench/package-lock.json
+      - name: Install locked dependencies
+        run: |
+          npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
+          npm ci --prefix integrations/dsh-workbench --ignore-scripts --no-audit --no-fund
+      - name: Run all source tests
+        run: node --test frontend/tests/*.test.mjs integrations/dsh-workbench/test/*.test.mjs docs/prototypes/tests/*.test.cjs
+      - name: Typecheck and build the official website
+        run: npm run build --prefix frontend
+      - name: Typecheck and build both official dsh clients
+        run: |
+          npm run typecheck --prefix integrations/dsh-workbench
+          npm run setup --prefix integrations/dsh-workbench
+          npm run build:platform --prefix integrations/dsh-workbench
+      - name: Upload verified build outputs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-build
+          path: |
+            frontend/apps/website/dist/
+            integrations/dsh-workbench/lib/client.js
+            integrations/dsh-workbench/.local/platform/plugin/client.js
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  prototype-browser:
+    name: Browser (${{ matrix.suite }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [prototype-ontology, prototype-application, prototype-data-shared, prototype-ai]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: .github/ci/package-lock.json
+      - name: Install locked browser tooling
+        run: npm ci --prefix .github/ci --ignore-scripts --no-audit --no-fund
+      - name: Install Chromium and its system dependencies
+        working-directory: .github/ci
+        run: npm exec -- playwright install --with-deps chromium
+      - name: Run the complete prototype suite
+        env:
+          BROWSER_SUITE: ${{ matrix.suite }}
+        run: node .github/ci/run-browser.mjs "$BROWSER_SUITE"
+      - name: Upload fresh browser evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-${{ matrix.suite }}
+          path: .github/ci/results/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+
+  platform-browser:
+    name: Browser (website and official dsh)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            .github/ci/package-lock.json
+            frontend/package-lock.json
+            integrations/dsh-workbench/package-lock.json
+      - name: Install locked dependencies and build the isolated platform
+        run: |
+          npm ci --prefix .github/ci --ignore-scripts --no-audit --no-fund
+          npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
+          npm ci --prefix integrations/dsh-workbench --ignore-scripts --no-audit --no-fund
+          npm run build --prefix frontend
+          npm run setup --prefix integrations/dsh-workbench
+          npm run build:platform --prefix integrations/dsh-workbench
+      - name: Install Chromium and its system dependencies
+        working-directory: .github/ci
+        run: npm exec -- playwright install --with-deps chromium
+      - name: Run website, login, official dsh and responsive regressions
+        run: node .github/ci/run-browser.mjs platform
+      - name: Upload fresh browser evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-platform
+          path: .github/ci/results/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+
+  ci:
+    name: CI
+    if: always()
+    needs: [workflow-validation, source, prototype-browser, platform-browser]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every check to pass
+        env:
+          CI_NEEDS: ${{ toJSON(needs) }}
+        run: |
+          node --input-type=module -e '
+            const jobs = JSON.parse(process.env.CI_NEEDS);
+            for (const [name, job] of Object.entries(jobs)) {
+              console.log(name + ": " + job.result);
+              if (job.result !== "success") process.exitCode = 1;
+            }
+          '
