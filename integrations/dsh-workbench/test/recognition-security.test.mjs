@@ -32,6 +32,14 @@ test('terminal result needs matching completed turn and actual model identity',(
  for(const reason of ['error','aborted','max-tokens','blocked','interrupted'])assert.throws(()=>readInferenceResult(logs(reason)),new RegExp(reason));
  const partial=logs();partial[1].data.message.content[0].text='```json\n{}\n```';assert.throws(()=>readInferenceResult(partial));
 });
+
+test('completed DeepSeek JSON tolerates only the observed close-only protocol suffix',()=>{
+ const suffix='\n</｜｜DSML｜｜ parameter>\n</｜｜DSML｜｜ invoke>\n</｜｜DSML｜｜ calls>';
+ const framed=logs();framed[1].data.message.content[0].text+=suffix;assert.deepEqual(readInferenceResult(framed).candidates,[]);
+ for(const tail of ['\n{}','\nextra prose','\n<｜｜DSML｜｜ invoke name="tool">',suffix+'\nextra']){const invalid=logs();invalid[1].data.message.content[0].text+=tail;assert.throws(()=>readInferenceResult(invalid));}
+ const truncated=logs('max-tokens');truncated[1].data.message.content[0].text+=suffix;assert.throws(()=>readInferenceResult(truncated),{code:'INFERENCE_MAX_TOKENS'});
+ const oversized=logs();oversized[1].data.message.content[0].text=' '.repeat(500001)+oversized[1].data.message.content[0].text;assert.throws(()=>readInferenceResult(oversized),{code:'RESULT_LIMIT'});
+});
 test('service inference is exact POST, loopback and domain-separated bearer authenticated',async t=>{
  let calls=0;const handler=createInferenceHandler({token:'x'.repeat(40),infer:async()=>{calls++;return {candidates:[],questions:[],execution:{provider:'p',model:'m',runId:'r'}};}});
  const server=createServer(handler);server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>server.close());const url=`http://127.0.0.1:${server.address().port}/metaontoos-platform/recognition-inference`;

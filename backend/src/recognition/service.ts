@@ -50,7 +50,7 @@ export class RecognitionServiceImpl implements RecognitionService {
       const validated=validateRecognitionResult(task,result,snapshot.model);return await this.repo.settle(id,runId,validated,undefined,snapshot.model);
     }catch(error){
       // Never persist provider exception bodies, credentials, model raw output or stack traces.
-      const known=error instanceof DomainError&&['INFERENCE_UNAVAILABLE','INFERENCE_TIMEOUT','INVALID_EVIDENCE','CANDIDATE_CONFLICT','VALIDATION'].includes(error.code);
+      const known=error instanceof DomainError&&['INFERENCE_UNAVAILABLE','INFERENCE_TIMEOUT','INFERENCE_MAX_TOKENS','INVALID_EVIDENCE','CANDIDATE_CONFLICT','VALIDATION'].includes(error.code);
       const code=known?(error as DomainError).code:'INFERENCE_FAILED',message=known?(error as DomainError).message:'分析失败，原件与解析预览已保留，请重试或检查服务端模型配置。';
       return await this.repo.settle(id,runId,undefined,{code,message},snapshot.model);
     }finally{if(timeout)clearTimeout(timeout);if(abortListener)controller.signal.removeEventListener('abort',abortListener);if(this.active.get(id)===controller)this.active.delete(id);}
