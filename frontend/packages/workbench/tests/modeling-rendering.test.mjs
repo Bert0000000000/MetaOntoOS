@@ -15,7 +15,7 @@ const {EditRecoveryDialog,PreviewRecords,GlobalModelingView,DefinitionCatalog,De
 const ui={Button:({variant,size,icon,...props})=>React.createElement('button',props),Input:props=>React.createElement('input',props),Modal:({children})=>React.createElement('div',null,children)};
 const render=element=>renderToStaticMarkup(React.createElement(WorkbenchUIProvider,{value:ui},element));
 const oldObject={id:'o',name:'对象',properties:[{id:'p',name:'正式旧名称'}]},workingObject={...oldObject,properties:[{id:'p',name:'草稿新名称'},{id:'new',name:'草稿新增属性'}]};
-const snapshot={revision:5,model:{working:{objects:[workingObject]},releases:[{version:'1',publication:'formal',snapshot:{objects:[oldObject]}}]}};
+const snapshot={revision:5,model:{working:{objects:[workingObject]},releases:[{objectId:'o',version:'1',publication:'formal',snapshot:{objects:[oldObject]}}]}};
 const preview={revision:5,objectId:'o',mode:'published',modelVersion:'1',status:'available',message:'已读取',sources:[{bindingId:'b',sourceName:'登记副本',sourceEntity:'entity',status:'available',message:'来源可用',missingFields:[],rows:[{recordId:'r',values:{p:0,new:false},missingFields:[]}]}]};
 
 test('object recovery dialog separately renders my unlink and the merged candidate and asks explicit conflict confirmation',()=>{
@@ -51,7 +51,7 @@ test('preview resolves missing source fields through returned-version bindings w
   const properties=[{id:'p',name:'已映射名称'},{id:'name',name:'未映射属性'},{id:'zero',name:'零'},{id:'flag',name:'否'},{id:'nil',name:'空'}];
   const bindings=[{id:'b',objectId:'o',mappings:[{propertyId:'p',sourceField:'name'},{propertyId:'zero',sourceField:'count'},{propertyId:'flag',sourceField:'enabled'},{propertyId:'nil',sourceField:'optional'}]}];
   const trusted={objects:[{...oldObject,properties}],bindings};
-  const definitions={revision:5,model:{working:{...trusted,bindings:[{...bindings[0],mappings:[{propertyId:'p',sourceField:'different'}]}]},releases:[{version:'1',publication:'formal',snapshot:trusted}]}};
+  const definitions={revision:5,model:{working:{...trusted,bindings:[{...bindings[0],mappings:[{propertyId:'p',sourceField:'different'}]}]},releases:[{objectId:'o',version:'1',publication:'formal',snapshot:trusted}]}};
   const result={...preview,status:'missing-field',sources:[{...preview.sources[0],missingFields:['name'],rows:[{recordId:'r',values:{zero:0,flag:false,nil:null},missingFields:['name']}]}]};
   const html=render(React.createElement(PreviewRecords,{snapshot:definitions,object:workingObject,result}));
   assert.ok(html.includes('<td>字段缺失</td><td>未映射</td><td>0</td><td>false</td><td>空值</td>'));

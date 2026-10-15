@@ -2,6 +2,7 @@ import React,{useState} from 'react';
 import type { OntologyModel } from '../../contracts/ontology.ts';
 import { Field,useWorkbenchUI } from '../../ui/WorkbenchUI';
 import { records } from '../../services/modeling-helpers.ts';
+import { semanticReferenceLabel } from '../../services/object-publication.ts';
 import { semanticOptions } from './semantic-options';
 import { definitionFields,getPath,rowFields,semanticFields,setPath,typeSettingFields } from './modeling-fields';
 import type { FormRecord,ModelingField } from './modeling-fields';
@@ -32,7 +33,7 @@ export function StructuredModelingForm({collection,model,value,onChange,disabled
   return <>
     <ModelingFields fields={collection==='semantics'?semanticFields():definitionFields(collection,model,value)} value={value} onChange={onChange} disabled={disabled}/>
     {collection==='semantics'&&<><h3>类型专属口径</h3><ModelingFields fields={typeSettingFields(value.kind)} value={value} onChange={onChange} disabled={disabled}/>{['concept','term'].includes(String(value.kind))&&<p className="moo-object-muted">定义、依据与适用范围共同描述本项口径。</p>}
-    {value.kind==='metric'&&<section><h4>输入概念（固定版本）</h4><select aria-label="添加输入概念" value="" disabled={disabled} onChange={e=>{const option=options.find(o=>o.value===e.target.value),pins=records(getPath(value,'settings.inputConcepts'));if(option&&!pins.some(p=>p.semanticId===option.id&&p.version===option.version))onChange(setPath(value,'settings.inputConcepts',[...pins,{semanticId:option.id,version:option.version}]));}}><option value="">添加已发布输入概念…</option>{options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>{records(getPath(value,'settings.inputConcepts')).map((pin,i)=><p key={`${pin.semanticId}@${pin.version}`}>{model.semantics.items.find(s=>s.id===pin.semanticId)?.versions.find(v=>v.version===pin.version)?.snapshot.name as string||String(pin.semanticId)} · v{String(pin.version)} <Button type="button" size="sm" disabled={disabled} onClick={()=>onChange(setPath(value,'settings.inputConcepts',records(getPath(value,'settings.inputConcepts')).filter((_,index)=>index!==i)))}>解除输入概念</Button></p>)}</section>}</>}
+    {value.kind==='metric'&&<section><h4>输入概念</h4><p className="moo-object-muted">可关联语义草稿；随本体发布时冻结输入口径。</p><select aria-label="添加输入概念" value="" disabled={disabled} onChange={e=>{const option=options.find(o=>o.value===e.target.value),pins=records(getPath(value,'settings.inputConcepts'));if(option&&!pins.some(p=>p.semanticId===option.id&&p.version===option.version))onChange(setPath(value,'settings.inputConcepts',[...pins,{semanticId:option.id,version:option.version}]));}}><option value="">添加草稿或历史输入概念…</option>{options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>{records(getPath(value,'settings.inputConcepts')).map((pin,i)=><p key={`${pin.semanticId}@${pin.version}`}>{semanticReferenceLabel(model,String(pin.semanticId),String(pin.version))} <Button type="button" size="sm" disabled={disabled} onClick={()=>onChange(setPath(value,'settings.inputConcepts',records(getPath(value,'settings.inputConcepts')).filter((_,index)=>index!==i)))}>解除输入概念</Button></p>)}</section>}</>}
     {rowFields(collection,model,value).map(group=>{
       const rows=records(getPath(value,group.path));
       const update=(next:FormRecord[])=>onChange(setPath(value,group.path,next));

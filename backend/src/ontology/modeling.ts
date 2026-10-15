@@ -1,9 +1,11 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { OntologyModel, OntologySnapshot } from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
 import { definitionCollections,type ModelingCommand,type PublicationTarget,type PublicationCheck,type DataPreviewRequest,type DataPreviewResult,type SourcePreview } from '../../../frontend/packages/workbench/src/contracts/ontology-modeling.ts';
-import { isRecord,records,formalReleases,modelDiff,semanticConsumers,definitionDependencies,assertNoNewDeprecatedReferences } from '../../../frontend/packages/workbench/src/services/modeling-helpers.ts';
-import { validateOntologyModel,checkTransition } from '../../../frontend/packages/workbench/src/services/ontology-service.ts';
+import { isRecord,records,modelDiff,semanticConsumers,definitionDependencies,assertNoNewDeprecatedReferences } from '../../../frontend/packages/workbench/src/services/modeling-helpers.ts';
+import {DRAFT_SEMANTIC_VERSION,formalObjectReleases,objectDraftSnapshot,objectSnapshotValidationModel} from '../../../frontend/packages/workbench/src/services/object-publication.ts';
+import { validateOntologyModel,checkTransition,propertyDependencies } from '../../../frontend/packages/workbench/src/services/ontology-service.ts';
 import { DomainError,validateModel } from './domain.ts';
+import {emptyObjectSnapshot,freezeObjectSemantics,metricInputPinErrors,objectRelease,objectSemanticErrors,ownsDefinition,restoreObjectDraft} from './object-publication.ts';
 interface ModelingContext {secret:string;workspaceId:string;now?:string}
 const text=(v:unknown):v is string=>typeof v==='string'&&!!v.trim();
 function required(value:unknown,label:string):asserts value is string{if(!text(value)||value!==value.trim()) throw new DomainError(`${label}必填且不能有首尾空白。`);}
@@ -11,7 +13,9 @@ function record(value:unknown,label:string):asserts value is Record<string,unkno
 export function canonical(value:unknown):unknown {return Array.isArray(value)?value.map(canonical):isRecord(value)?Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>[k,canonical(v)])):value;}
 function token(s:OntologySnapshot,target:PublicationTarget,context:ModelingContext):string{return createHmac('sha256',context.secret).update(JSON.stringify(canonical({workspace:context.workspaceId,revision:s.revision,model:s.model,target}))).digest('hex');}
 function targetShape(value:unknown):asserts value is PublicationTarget{
-  record(value,'核对目标');if(value.kind==='semantic'){required(value.id,'语义标识');return;}if(value.kind==='restore'){required(value.version,'恢复版本');return;}if(value.kind!=='model') throw new DomainError('核对目标无效。');
+  record(value,'核对目标');
+  if(value.kind==='object'||value.kind==='restore-object'){required(value.objectId,'本体对象标识');if(value.kind==='restore-object')required(value.version,'恢复版本');return;}
+  if(value.kind==='semantic'){required(value.id,'语义标识');return;}if(value.kind==='restore'){required(value.version,'恢复版本');return;}if(value.kind!=='model')throw new DomainError('核对目标无效。');
 }
 /** Supplied lists replace membership; retained entries keep unedited extension keys. */
 function mergeExtensions(before:unknown,patch:unknown,field=''):unknown{
@@ -33,66 +37,64 @@ function semanticShape(value:Record<string,unknown>):void{
   if(value.synonyms!==undefined&&(!Array.isArray(value.synonyms)||value.synonyms.some(s=>typeof s!=='string'))) throw new DomainError('同义词格式无效。');
   if(value.source!==undefined){record(value.source,'语义依据');for(const key of ['title','version','location','excerpt']) if(typeof value.source[key]!=='string') throw new DomainError('语义依据格式无效。');if(typeof value.source.available!=='boolean') throw new DomainError('依据可用状态无效。');}
   if(value.mappings!==undefined&&(!Array.isArray(value.mappings)||value.mappings.some(m=>!isRecord(m)||typeof m.id!=='string'||typeof m.sourceTerm!=='string'))) throw new DomainError('语义来源映射格式无效。');
+  const pinErrors=metricInputPinErrors(value);if(pinErrors.length)throw new DomainError(pinErrors.join('\n'));
 }
-function semanticErrors(draft:unknown,model:OntologyModel):string[]{
-  if(!isRecord(draft)) return ['请先保存语义草稿。'];
-  const errors:string[]=[];
-  for(const key of ['name','key','definition','scope','changeNote']) if(!text(draft[key])) errors.push(`请填写语义 ${key}。`);
-  if(!['concept','term','unit','enum','time','metric'].includes(String(draft.kind))) errors.push('语义类型无效。');
-  if(draft.synonyms!==undefined&&(!Array.isArray(draft.synonyms)||draft.synonyms.some(s=>typeof s!=='string'))) errors.push('同义词格式无效。');
-  const source=draft.source;if(!isRecord(source)||['title','version','location','excerpt'].some(k=>!text(source[k]))||source.available!==true) errors.push('语义依据缺失或来源不可用。');
-  for(const mapping of records(draft.mappings)){
-    if(mapping.available===false) errors.push('语义来源映射不可用。');
-    if(mapping.sourceId&&!records(model.sources).some(s=>s.id===mapping.sourceId&&s.status==='available')) errors.push('语义来源映射的登记来源不可用。');
+function validateRestoration(before:OntologyModel,restored:OntologyModel,objectId:string):void{
+  validateModel(restored);
+  // Check current external consumers before substituting the owned draft. Merely
+  // validating restored IDs misses a property's business-key compatibility.
+  const external={...before,working:Object.fromEntries(definitionCollections.map(collection=>[collection,before.working[collection].filter(item=>!ownsDefinition(collection,item,objectId))]))} as OntologyModel;
+  const current=before.working.objects.find(object=>object.id===objectId),next=restored.working.objects.find(object=>object.id===objectId);
+  for(const property of current?.properties??[]){
+    const replacement=next?.properties.find(item=>item.id===property.id);
+    if(!replacement||replacement.key!==property.key){
+      const dependencies=propertyDependencies(external,objectId,property.id);
+      if(dependencies.length)throw new DomainError(`属性“${property.name}”仍有其他本体的当前依赖，不能删除或修改编码：\n${dependencies.join('\n')}`);
+    }
   }
-  const settings=isRecord(draft.settings)?draft.settings:{};
-  const need=(keys:string[])=>{for(const k of keys) if(!text(settings[k])) errors.push(`请填写 ${draft.kind} 口径 ${k}。`);};
-  if(draft.kind==='unit') need(['symbol','meaning']);
-  if(draft.kind==='enum'){
-    const values=records(settings.values);if(!values.length||values.some(v=>['value','name','meaning'].some(k=>!text(v[k])))) errors.push('枚举需要值、名称与含义。');
-    if(new Set(values.map(v=>v.value)).size!==values.length) errors.push('枚举值不能重复。');
+  for(const collection of definitionCollections)if(collection!=='objects')for(const item of before.working[collection])if(ownsDefinition(collection,item,objectId)&&!restored.working[collection].some(next=>next.id===item.id)){
+    const dependencies=definitionDependencies(external,collection,String(item.id));
+    if(dependencies.length)throw new DomainError(`定义“${item.name}”仍有其他本体的当前依赖：\n${dependencies.map(dependency=>`${dependency.name}：${dependency.message}`).join('\n')}`);
   }
-  if(draft.kind==='time') {need(['timezone','cycle','start','end']);if(text(settings.timezone)) try{new Intl.DateTimeFormat('en',{timeZone:settings.timezone});}catch{errors.push('时间时区无效。');}}
-  if(draft.kind==='metric'){
-    need(['formula','unit','grain','time','inclusion','exclusion']);
-    const inputs=records(settings.inputConcepts);if(!inputs.length) errors.push('指标需要固定输入概念版本。');
-    for(const input of inputs) if(!model.semantics.items.some(i=>i.id===input.semanticId&&i.deprecated!==true&&i.versions.some(v=>v.version===input.version))) errors.push('指标输入概念版本不存在或已停用。');
-  }
-  return errors;
+  // Owned consumers are replaced together. Keep the immutable-history and
+  // deprecated-pin checks without treating those replaced consumers as live.
+  checkTransition(canonical({...before,working:restored.working}) as OntologyModel,canonical(restored) as OntologyModel);
+  assertNoNewDeprecatedReferences(before,restored);
 }
 export function checkPublication(snapshot:OntologySnapshot,target:PublicationTarget,context:ModelingContext):PublicationCheck{
   targetShape(target);
   const model=snapshot.model,errors:PublicationCheck['errors']=[],warnings:PublicationCheck['warnings']=[];
   let impacts:PublicationCheck['impacts']=[],diff:PublicationCheck['diff']=[],breaking=false;
   const issue=(message:string,path='model')=>errors.push({code:'PUBLICATION_INVALID',path,message});
-  if(target.kind==='semantic'){
-    const item=model.semantics.items.find(i=>i.id===target.id);if(!item) issue('语义不存在。','semantic');
-    if(item?.deprecated===true) issue('停用语义不能发布。','semantic');
-    for(const e of semanticErrors(item?.draft,model)) issue(e,'semantic.draft');
-    const prior=item?.versions.at(-1)?.snapshot;
-    diff=modelDiff(prior,item?.draft,'semantic');impacts=semanticConsumers(model,target.id);
-    // Any change to a published business definition is conservatively reviewed as breaking.
-    breaking=!!prior&&diff.some(d=>!['semantic.changeNote','semantic.description','semantic.synonyms'].some(p=>d.path.startsWith(p)));
+  if(target.kind!=='object'&&target.kind!=='restore-object'){
+    errors.push({code:'LEGACY_PUBLICATION_DISABLED',path:'target',message:'发布与恢复须选择单个本体对象；语义仅随本体发布，原模型整体历史只读。'});
   }else{
-    for(const e of validateOntologyModel(model)) issue(e);
-    const latest=formalReleases(model).at(-1);
-    if(target.kind==='restore'){
-      const release=formalReleases(model).find(r=>r.version===target.version);
-      if(!release) issue('正式发布版本不存在；迁入模拟版本不能恢复。','release');
+    const current=objectDraftSnapshot(model,target.objectId),latest=formalObjectReleases(model,target.objectId).at(-1);
+    if(target.kind==='restore-object'){
+      const release=objectRelease(model,target.objectId,target.version);
+      if(!release||release.deleted)issue('本体对象的非删除正式版本不存在；整体或迁入历史不能恢复。','release');
       else{
-        const restored={...structuredClone(model),working:structuredClone(release.snapshot) as OntologyModel['working']};
-        diff=modelDiff(model.working,restored.working,'working');
-        try{validateModel(restored);checkTransition(canonical(model) as OntologyModel,canonical(restored) as OntologyModel);}catch(e){issue((e as Error).message,'restore');}
+        const restored=restoreObjectDraft(model,release);
+        diff=modelDiff(current,objectDraftSnapshot(restored,target.objectId),'working');
+        try{validateRestoration(model,restored,target.objectId);}catch(error){issue((error as Error).message,'restore');}
+        impacts.push({collection:'objects',id:target.objectId,name:release.objectName||target.objectId,message:'仅恢复该本体的对象、所属定义及起点关系到草稿。'});
+        breaking=diff.length>0;
       }
     }else{
-      diff=modelDiff(latest?.snapshot,model.working,'working');
-      if(!model.working.objects.length) issue('模型至少需要一个对象。');
-      for(const binding of model.working.bindings){const source=records(model.sources).find(s=>s.id===binding.sourceId);if(source?.status!=='available') issue(`绑定 ${binding.name} 的来源不可用。`,'bindings');}
+      const selected=current??emptyObjectSnapshot();
+      if(!current&&(!latest||latest.deleted))issue('本体对象草稿不存在，且没有待发布删除的正式版本。','object');
+      if(current){
+        for(const error of validateOntologyModel(objectSnapshotValidationModel(model,current)))issue(error);
+        for(const reference of current.references)if(!model.working.objects.some(object=>object.id===reference.id))issue(`所引用对象 ${reference.name} 的草稿不存在。`,'references');
+        for(const error of objectSemanticErrors(model,current))issue(error,'semantics');
+      }
+      diff=modelDiff(latest?.snapshot,selected,'working');
+      for(const binding of selected.bindings){const source=records(model.sources).find(source=>source.id===binding.sourceId);if(source?.status!=='available')issue(`绑定 ${binding.name} 的来源不可用。`,'bindings');}
       breaking=!!latest&&diff.length>0;
-      for(const item of model.working.objects) impacts.push({collection:'objects',id:item.id,name:item.name,message:'本次发布固定该对象及其语义引用。'});
-      if(model.working.valueRules.length>1) warnings.push({code:'RULE_REVIEW',path:'valueRules',message:'请人工核对多条取值规则的优先序与条件；系统不执行表达式。'});
+      impacts.push({collection:'objects',id:target.objectId,name:current?.objects[0]?.name||latest?.objectName||target.objectId,message:current?'本次发布仅固定该本体、所属定义及所引语义。':'发布该本体的删除版本；旧正式历史保留。'});
+      if(selected.valueRules.length>1) warnings.push({code:'RULE_REVIEW',path:'valueRules',message:'请人工核对多条取值规则的优先序与条件；系统不执行表达式。'});
       for(const collection of ['rules','identityRules','valueRules'] as const){
-        const rules=model.working[collection];
+        const rules=selected[collection];
         for(let i=0;i<rules.length;i++) for(let j=i+1;j<rules.length;j++){
           const a=rules[i]!,b=rules[j]!;
           const props=(r:Record<string,unknown>)=>collection==='valueRules'?[r.propertyId]:Array.isArray(r.propertyIds)?r.propertyIds:Array.isArray(r.keys)?r.keys:[];
@@ -129,10 +131,19 @@ export function applyModelingCommand(snapshot:OntologySnapshot,command:ModelingC
     }
     case 'save-semantic':{
       required(c.id,'语义标识');record(c.draft,'语义草稿');
+      let owner:OntologyModel['working']['objects'][number]|undefined;
+      if(c.objectId!==undefined){required(c.objectId,'本体对象标识');owner=model.working.objects.find(object=>object.id===c.objectId);if(!owner)throw new DomainError('本体对象草稿不存在。',404,'NOT_FOUND');}
       let item=model.semantics.items.find(i=>i.id===c.id);if(!item){item={id:c.id,versions:[],draft:null,deprecated:false};model.semantics.items.push(item);}
       // Merge hidden extension keys with the prior draft or latest fixed version.
       item.draft=mergeExtensions(isRecord(item.draft)?item.draft:item.versions.at(-1)?.snapshot??{},c.draft) as Record<string,unknown>;
       semanticShape(item.draft);
+      if(owner){
+        const matches=owner.semanticRefs.filter(reference=>reference.semanticId===c.id);
+        const pin={...(matches.find(reference=>reference.version===DRAFT_SEMANTIC_VERSION)??matches[0]??{}),semanticId:c.id,version:DRAFT_SEMANTIC_VERSION};
+        const first=owner.semanticRefs.findIndex(reference=>reference.semanticId===c.id);
+        owner.semanticRefs=owner.semanticRefs.filter(reference=>reference.semanticId!==c.id);owner.semanticRefs.splice(first<0?owner.semanticRefs.length:first,0,pin);
+        for(const property of owner.properties)for(const field of ['semanticId','unitSemanticId','enumSemanticId'])if(property[field]===c.id)property[`${field}Version`]=DRAFT_SEMANTIC_VERSION;
+      }
       break;
     }
     case 'delete-semantic':case 'set-semantic-deprecated':{
@@ -141,25 +152,20 @@ export function applyModelingCommand(snapshot:OntologySnapshot,command:ModelingC
       else if(item.versions.length) item.draft=null;else{const deps=semanticConsumers(before,c.id);if(deps.length) throw new DomainError('语义仍有依赖。');model.semantics.items=model.semantics.items.filter(i=>i.id!==c.id);}
       break;
     }
-    case 'publish-semantic':case 'publish-model':{
+    case 'publish-semantic':case 'publish-model':case 'restore-release':throw new DomainError('请按单个本体对象发布或恢复；语义仅随本体发布，旧模型整体历史只读。',422,'LEGACY_PUBLICATION_DISABLED');
+    case 'publish-object':{
+      required(c.objectId,'本体对象标识');
       required(c.version,'发布版本');required(c.scope,'生效范围');required(c.changeNote,'变更说明');
-      const target:PublicationTarget=c.type==='publish-semantic'?{kind:'semantic',id:c.id as string}:{kind:'model'};
-      reviewed(snapshot,c,target,context);
-      if(c.type==='publish-semantic'){
-        const item=model.semantics.items.find(i=>i.id===c.id)!;
-        if(item.draft?.scope!==c.scope) throw new DomainError('发布生效范围必须与已保存并核对的语义草稿范围一致；请先保存范围再重新核对。');
-        if(item.versions.some(v=>v.version===c.version)) throw new DomainError('发布版本已存在，版本必须唯一。');
-        const draft=structuredClone(item.draft) as Record<string,unknown>;
-        item.versions.push({version:c.version,snapshot:{...draft,scope:c.scope,changeNote:c.changeNote},publishedAt:now,publication:'formal'});item.draft=null;
-      }else{
-        if(model.releases.some(r=>r.version===c.version)) throw new DomainError('发布版本已存在，版本必须唯一。');
-        model.releases.push({version:c.version,snapshot:structuredClone(model.working),scope:c.scope,note:c.changeNote,publishedAt:now,publication:'formal',simulated:false});
-      }
+      reviewed(snapshot,c,{kind:'object',objectId:c.objectId},context);
+      if(model.releases.some(release=>release.objectId===c.objectId&&release.version===c.version))throw new DomainError('该本体的发布版本已存在，版本必须唯一。');
+      const owner=model.working.objects.find(object=>object.id===c.objectId),prior=formalObjectReleases(model,c.objectId).at(-1);
+      const fixed=owner?freezeObjectSemantics(model,c.objectId,c.version,now):emptyObjectSnapshot();
+      model.releases.push({objectId:c.objectId,objectName:owner?.name||prior!.objectName||c.objectId,objectKey:owner?.key||prior!.objectKey||c.objectId,version:c.version,snapshot:fixed,scope:c.scope,note:c.changeNote,publishedAt:now,publication:'formal',simulated:false,...(!owner?{deleted:true}:{})});
       validateModel(model);return model;
     }
-    case 'restore-release':{
-      required(c.version,'恢复版本');reviewed(snapshot,c,{kind:'restore',version:c.version},context);
-      model.working=structuredClone(formalReleases(model).find(r=>r.version===c.version)!.snapshot) as OntologyModel['working'];break;
+    case 'restore-object-release':{
+      required(c.objectId,'本体对象标识');required(c.version,'恢复版本');reviewed(snapshot,c,{kind:'restore-object',objectId:c.objectId,version:c.version},context);
+      const restored=restoreObjectDraft(model,objectRelease(model,c.objectId,c.version)!);validateRestoration(before,restored,c.objectId);return restored;
     }
     default:throw new DomainError('建模命令类型无效。');
   }
@@ -172,9 +178,10 @@ export function previewData(snapshot:OntologySnapshot,request:DataPreviewRequest
   if(request.mode!==undefined&&!['published','draft'].includes(request.mode)) throw new DomainError('预览模式无效。');
   if(request.version!==undefined&&!text(request.version)||request.mode==='draft'&&request.version!==undefined) throw new DomainError('预览版本无效。');
   if(request.limit!==undefined&&(!Number.isInteger(request.limit)||request.limit<1||request.limit>100)) throw new DomainError('预览数量需要在1到100之间。');
-  const mode=request.mode??'published',release=request.version?formalReleases(snapshot.model).find(r=>r.version===request.version):formalReleases(snapshot.model).at(-1);
+  const mode=request.mode??'published',releases=formalObjectReleases(snapshot.model,request.objectId),release=request.version?releases.find(release=>release.version===request.version):releases.at(-1);
   const result:DataPreviewResult={revision:snapshot.revision,mode,modelVersion:mode==='draft'?null:release?.version??null,objectId:request.objectId,status:'available',message:'只读来源副本，按来源并列展示。',sources:[]};
-  if(mode==='published'&&!release) return {...result,status:'unpublished',message:'没有指定的正式发布模型；迁入模拟版本不可用于正式查询。'};
+  if(mode==='published'&&!release) return {...result,status:'unpublished',message:'该本体没有指定的正式发布版本；整体或迁入历史不可用于正式查询。'};
+  if(mode==='published'&&release?.deleted)return {...result,status:'object-missing',message:'该本体的此正式版本已发布删除；可指定较早的正式版本读取历史。'};
   const working=mode==='draft'?snapshot.model.working:release!.snapshot as OntologyModel['working'];
   if(!working.objects.some(o=>o.id===request.objectId)) return {...result,status:'object-missing',message:'当前模型版本不包含此对象。'};
   const bindings=working.bindings.filter(b=>b.objectId===request.objectId);

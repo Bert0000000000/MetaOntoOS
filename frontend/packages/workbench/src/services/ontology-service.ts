@@ -2,6 +2,7 @@ import seed from '../mocks/ontology-seed.json' with { type: 'json' };
 import type { OntologyModel, OntologyService, OntologySnapshot } from '../contracts/ontology.ts';
 import { ontologyPropertyTypeNames } from '../contracts/ontology.ts';
 import { definitionDependencies, assertNoNewDeprecatedReferences } from './modeling-helpers.ts';
+import { DRAFT_SEMANTIC_VERSION,semanticPinsOf } from './object-publication.ts';
 export type { OntologyModel, OntologyObject, OntologyProperty, OntologyService, OntologySnapshot } from '../contracts/ontology.ts';
 export const ONTOLOGY_STORAGE_KEY = 'metaontoos-ontology-frontend-v1';
 const LEGACY_KEY = 'metaontoos-ontology-workbench-v2';
@@ -56,14 +57,15 @@ export function validateOntologyModel(model: OntologyModel): string[] {
     unique(versions, `语义 ${label(semantic)}`, 'version');
     for (const version of versions) if (!isRecord(version.snapshot)) fail(`语义 ${label(semantic)}`, '版本快照格式无效。');
   }
-  const semanticVersion = (id: unknown, version: unknown, historical: boolean) => {
-    const items = historical ? [...semantics, ...archivedSemantics] : semantics;
+  const semanticVersion = (id: unknown, version: unknown, historical: boolean, captured?: RecordValue[]) => {
+    const items = captured ?? (historical ? [...semantics, ...archivedSemantics] : semantics);
     return items.filter(item => item.id === id).flatMap(item => records(item.versions)).find(item => item.version === version);
   };
-  const checkSemantic = (id: unknown, version: unknown, path: string, historical: boolean, kind?: string) => {
-    const published = semanticVersion(id, version, historical);
-    if (!text(id) || !text(version) || !published) fail(path, '引用的语义固定版本不存在或未发布。');
-    else if (kind && record(published.snapshot).kind !== kind) fail(path, `所引版本不是${kind}语义。`);
+  const checkSemantic = (id: unknown, version: unknown, path: string, historical: boolean, kind?: string, captured?: RecordValue[]) => {
+    const draft = !historical && version === DRAFT_SEMANTIC_VERSION ? semantics.find(item=>item.id===id)?.draft : undefined;
+    const definition = isRecord(draft) ? draft : version === DRAFT_SEMANTIC_VERSION ? undefined : semanticVersion(id, version, historical, captured)?.snapshot;
+    if (!text(id) || !text(version) || !isRecord(definition)) fail(path, '引用的语义草稿或固定版本不存在；发布历史必须引用固定版本。');
+    else if (kind && definition.kind !== kind) fail(path, `所引版本不是${kind}语义。`);
   };
   const sources = root.sources === undefined ? [] : checkedRecords(root.sources, '来源目录');
   unique(sources, '来源目录', 'id');
@@ -75,7 +77,7 @@ export function validateOntologyModel(model: OntologyModel): string[] {
       if (entity.records !== undefined) checkedRecords(entity.records, `来源 ${label(source)} / 记录`);
     }
   }
-  const checkWorking = (raw: unknown, path: string, historical = false) => {
+  const checkWorking = (raw: unknown, path: string, historical = false, externalReferences: RecordValue[] = [], capturedSemantics?: RecordValue[]) => {
     if (!isRecord(raw)) { fail(path, '快照格式无效。'); return; }
     const w = Object.fromEntries(collections.map(key => [key, checkedRecords(raw[key], `${path} / ${key}`)])) as Record<typeof collections[number], RecordValue[]>;
     for (const key of collections) {
@@ -83,13 +85,15 @@ export function validateOntologyModel(model: OntologyModel): string[] {
       unique(w[key], `${path} / ${key}`, 'key', key === 'objects');
       for (const item of w[key]) if (!text(item.name)) fail(`${path} / ${key}`, '请填写定义名称。');
     }
-    const object = (id: unknown) => w.objects.find(item => item.id === id);
+    // Captured references are accepted only by the scoped historical caller below.
+    // Normal working drafts must always resolve an actual current object.
+    const object = (id: unknown) => w.objects.find(item => item.id === id) ?? externalReferences.find(item=>item.id===id);
     const property = (objectId: unknown, id: unknown) => records(object(objectId)?.properties).find(item => item.id === id);
     const propertyRef = (objectId: unknown, id: unknown, context: string) => {
       if (!text(id) || !property(objectId, id)) fail(context, '引用属性不存在或不属于当前对象。');
     };
     const definitionRef = (key: typeof collections[number], id: unknown, context: string) => {
-      if (!text(id) || !w[key].some(item => item.id === id)) fail(context, `引用的 ${key} 定义不存在。`);
+      if (!text(id) || (key==='objects' ? !object(id) : !w[key].some(item => item.id === id))) fail(context, `引用的 ${key} 定义不存在。`);
     };
     for (const item of w.objects) {
       const context = `${path} / ${label(item)}`;
@@ -105,7 +109,7 @@ export function validateOntologyModel(model: OntologyModel): string[] {
       const lifecycle = strings(item.lifecycle, `${context} / 生命周期`);
       if (new Set(lifecycle).size !== lifecycle.length) fail(context, '生命周期状态重复。');
       const refs = checkedRecords(item.semanticRefs, `${context} / 语义引用`);
-      for (const ref of refs) checkSemantic(ref.semanticId, ref.version, context, historical);
+      for (const ref of refs) checkSemantic(ref.semanticId, ref.version, context, historical,undefined,capturedSemantics);
       const properties = checkedRecords(item.properties, `${context} / 属性`);
       unique(properties, context, 'id'); unique(properties, context, 'key');
       for (const prop of properties) {
@@ -113,13 +117,13 @@ export function validateOntologyModel(model: OntologyModel): string[] {
         if (!text(prop.name)) fail(propContext, '请填写属性名称。');
         if (typeof prop.type !== 'string' || !Object.hasOwn(ontologyPropertyTypeNames, prop.type)) fail(propContext, '属性业务类型无效。');
         if (typeof prop.origin !== 'string' || !['source', 'platform', 'derived'].includes(prop.origin)) fail(propContext, '属性来源类型无效。');
-        if (prop.type === 'enum' && (!text(prop.enumSemanticId) || !text(prop.enumSemanticIdVersion))) fail(propContext, '枚举属性需要固定的 enum 语义版本。');
+        if (prop.type === 'enum' && (!text(prop.enumSemanticId) || !text(prop.enumSemanticIdVersion))) fail(propContext, '枚举属性需要引用 enum 语义。');
         if (typeof prop.required !== 'boolean' || typeof prop.description !== 'string') fail(propContext, '必填条件或说明格式无效。');
         for (const key of ['example', 'expression', 'formula', 'examples']) if (prop[key] !== undefined && typeof prop[key] !== 'string') fail(propContext, `${key}格式无效。`);
         for (const [field, kind] of [['semanticId', undefined], ['unitSemanticId', 'unit'], ['enumSemanticId', 'enum']] as const) {
           const id = prop[field], version = prop[`${field}Version`];
           if (id !== undefined && typeof id !== 'string' || version !== undefined && typeof version !== 'string') fail(propContext, '语义引用格式无效。');
-          if (text(id) || text(version)) checkSemantic(id, version, propContext, historical, kind);
+          if (text(id) || text(version)) checkSemantic(id, version, propContext, historical, kind,capturedSemantics);
         }
         for (const id of strings(prop.inputPropertyIds, propContext, false)) propertyRef(item.id, id, propContext);
         for (const field of ['referenceObjectId', 'targetObjectId']) if (prop[field]) definitionRef('objects', prop[field], propContext);
@@ -200,8 +204,45 @@ export function validateOntologyModel(model: OntologyModel): string[] {
   };
   checkWorking(root.working, '工作草稿');
   const releases = checkedRecords(root.releases, '发布历史');
-  unique(releases, '发布历史', 'version');
-  for (const release of releases) checkWorking(release.snapshot, `发布历史 v${text(release.version)}`, true);
+  const releaseIds=new Set<string>();
+  for (const release of releases) {
+    const path=`发布历史 ${text(release.objectName)||text(release.objectId)} v${text(release.version)}`;
+    const scoped=release.objectId!==undefined;
+    if(!text(release.version)||typeof release.version!=='string')fail(path,'请填写版本号。');
+    if(scoped&&(!text(release.objectId)||typeof release.objectId!=='string'))fail(path,'本体对象标识格式无效。');
+    const key=JSON.stringify([scoped?'object':'legacy',release.objectId??'',release.version]);
+    if(releaseIds.has(key))fail(path,'同一本体对象的版本号重复。');
+    releaseIds.add(key);
+    if(!scoped){checkWorking(release.snapshot,path,true);continue;}
+    for(const field of ['objectName','objectKey'])if(release[field]!==undefined&&typeof release[field]!=='string')fail(path,`${field}格式无效。`);
+    if(release.deleted!==undefined&&typeof release.deleted!=='boolean')fail(path,'删除标记格式无效。');
+    const snapshot=record(release.snapshot),owned=records(snapshot.objects);
+    const references=checkedRecords(snapshot.references,`${path} / 外部对象引用`);
+    unique(references,`${path} / 外部对象引用`,'id');
+    for(const reference of references){
+      if(Object.keys(reference).some(field=>!['id','name','key'].includes(field))||['id','name','key'].some(field=>!text(reference[field])||typeof reference[field]!=='string'))fail(path,'外部对象引用只能包含有效的 id、name 和 key。');
+      if(reference.id===release.objectId)fail(path,'外部对象引用不能包含发布对象自身。');
+    }
+    const captured=checkedRecords(record(snapshot.semantics).items,`${path} / 语义快照`);
+    unique(captured,`${path} / 语义快照`,'id');
+    for(const semantic of captured){
+      if(semantic.draft!==undefined)fail(path,'发布历史不能包含语义草稿。');
+      const versions=checkedRecords(semantic.versions,`${path} / 语义版本`);unique(versions,path,'version');
+      for(const version of versions){
+        if(!isRecord(version.snapshot)||version.version===DRAFT_SEMANTIC_VERSION)fail(path,'语义历史必须保留固定版本快照。');
+        for(const pin of semanticPinsOf(version.snapshot))checkSemantic(pin.semanticId,pin.version,path,true,undefined,captured);
+        const definition=record(version.snapshot);
+        if(definition.kind==='metric')for(const input of records(record(definition.settings).inputConcepts))if(input.semanticIdVersion!==undefined&&input.semanticIdVersion!==input.version)fail(path,'指标输入语义的版本字段不一致。');
+      }
+    }
+    if(release.deleted){
+      if(collections.some(collection=>records(snapshot[collection]).length)||references.length||captured.length)fail(path,'删除发布必须使用空的对象快照。');
+    }else{
+      if(owned.length!==1||owned[0]?.id!==release.objectId)fail(path,'对象版本必须且只能包含当前本体对象。');
+      for(const collection of collections)if(collection!=='objects')for(const item of records(snapshot[collection]))if((collection==='relations'?item.from:item.objectId)!==release.objectId)fail(path,'对象版本不能包含其他本体对象的定义。');
+    }
+    checkWorking(snapshot,path,true,references,captured);
+  }
   return [...new Set(errors)];
 }
 
@@ -215,9 +256,6 @@ export function objectDependencies(model: OntologyModel, objectId: string): stri
   const names = { relations: '关系', actions: '动作', flows: '流程', bindings: '绑定', rules: '业务规则', identityRules: '识别规则', valueRules: '取值规则' };
   for (const key of collections) if (key !== 'objects') for (const item of w[key]) {
     if ([item.objectId, item.from, item.to].includes(objectId)) dependencies.push(`${names[key]}“${label(item)}”引用该对象。`);
-  }
-  for (const release of model.releases) {
-    if (records(release.snapshot.objects).some(object => object.id === objectId)) dependencies.push(`发布历史 v${release.version} 保留该对象定义。`);
   }
   return [...new Set(dependencies)];
 }
@@ -240,7 +278,6 @@ export function propertyDependencies(model: OntologyModel, objectId: string, pro
   for (const item of model.working.rules) if (item.objectId === objectId && list(item.propertyIds).includes(propertyId)) dependencies.push(`业务规则“${label(item)}”依赖该属性。`);
   for (const item of model.working.identityRules) if (item.objectId === objectId && list(item.keys).includes(propertyId)) dependencies.push(`识别规则“${label(item)}”引用该属性。`);
   for (const item of model.working.valueRules) if (item.objectId === objectId && item.propertyId === propertyId) dependencies.push(`取值规则“${label(item)}”引用该属性。`);
-  for (const release of model.releases) if (records(release.snapshot.objects).some(object => object.id === objectId && records(object.properties).some(prop => prop.id === propertyId))) dependencies.push(`发布历史 v${release.version} 保留该属性定义。`);
   return [...new Set(dependencies)];
 }
 

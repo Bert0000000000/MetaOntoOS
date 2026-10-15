@@ -2,6 +2,8 @@ import type { OntologyModel, OntologyService, OntologySnapshot } from '../contra
 import type { DraftCompletion, ObjectCreationDraft, ObjectDraftService } from '../contracts/object-drafts.ts';
 import type { OntologyModelingService,PublicationCheck,DataPreviewResult,ModelingCommand } from '../contracts/ontology-modeling.ts';
 import { validateOntologyModel, ONTOLOGY_STORAGE_KEY } from './ontology-service.ts';
+import { definitionCollections } from '../contracts/ontology-modeling.ts';
+import { DRAFT_SEMANTIC_VERSION,formalObjectReleases } from './object-publication.ts';
 
 export interface HttpOntologyOptions {
   fetch?: typeof globalThis.fetch; baseUrl?: string;
@@ -44,7 +46,7 @@ export function createHttpOntologyServices(options: HttpOntologyOptions = {}): {
       },
       async check(target,signal) {
         const value=await request('/modeling/check','POST',{target},signal);
-        if(!validCheck(value)||JSON.stringify(value.target)!==JSON.stringify(target)) throw new Error('业务服务返回的核对结果无效。');
+        if(!validCheck(value)||!contains(value.target,target)||!contains(target,value.target)) throw new Error('业务服务返回的核对结果无效。');
         return value;
       },
       async preview(input,signal) {
@@ -96,20 +98,28 @@ function commandReadback(command:ModelingCommand,model:OntologyModel):boolean {
   switch(command.type){
     case 'save-definition':return contains(model.working[command.collection].find(d=>d.id===command.definition.id),command.definition);
     case 'delete-definition':return !model.working[command.collection].some(d=>d.id===command.id);
-    case 'save-semantic':return contains(model.semantics.items.find(i=>i.id===command.id)?.draft,command.draft);
+    case 'save-semantic':return contains(model.semantics.items.find(i=>i.id===command.id)?.draft,command.draft)&&(!command.objectId||model.working.objects.find(object=>object.id===command.objectId)?.semanticRefs.some(pin=>pin.semanticId===command.id&&pin.version===DRAFT_SEMANTIC_VERSION)===true);
     case 'delete-semantic':return !model.semantics.items.find(i=>i.id===command.id)?.draft;
     case 'set-semantic-deprecated':return model.semantics.items.find(i=>i.id===command.id)?.deprecated===command.deprecated;
-    case 'publish-semantic':return model.semantics.items.find(i=>i.id===command.id)?.versions.some(v=>v.version===command.version&&v.snapshot.scope===command.scope&&v.snapshot.changeNote===command.changeNote)===true;
-    case 'publish-model':return model.releases.some(r=>r.version===command.version&&r.publication==='formal'&&r.scope===command.scope&&r.note===command.changeNote);
-    case 'restore-release':return contains(model.working,model.releases.find(r=>r.version===command.version&&r.publication==='formal')?.snapshot);
+    case 'publish-object':return formalObjectReleases(model,command.objectId).some(r=>r.version===command.version&&r.scope===command.scope&&r.note===command.changeNote);
+    case 'restore-object-release':{
+      const release=formalObjectReleases(model,command.objectId).find(r=>r.version===command.version);
+      return Boolean(release&&!release.deleted&&definitionCollections.every(collection=>contains(model.working[collection].filter(item=>collection==='objects'?item.id===command.objectId:collection==='relations'?item.from===command.objectId:item.objectId===command.objectId),release.snapshot[collection])));
+    }
+    case 'publish-semantic':case 'publish-model':case 'restore-release':return false;
     default:return false;
   }
 }
 function validCheck(value:unknown):value is PublicationCheck {
-  if(!isRecord(value)||!isRecord(value.target)||!['semantic','model','restore'].includes(String(value.target.kind))||!Number.isSafeInteger(value.revision)||Number(value.revision)<0||typeof value.reviewToken!=='string'||!/^[a-f0-9]{64}$/.test(value.reviewToken)||typeof value.breaking!=='boolean'||typeof value.canPublish!=='boolean') return false;
+  if(!isRecord(value)||!validTarget(value.target)||!Number.isSafeInteger(value.revision)||Number(value.revision)<0||typeof value.reviewToken!=='string'||!/^[a-f0-9]{64}$/.test(value.reviewToken)||typeof value.breaking!=='boolean'||typeof value.canPublish!=='boolean') return false;
   for(const key of ['errors','warnings']) if(!Array.isArray(value[key])||value[key].some(v=>!isRecord(v)||['code','path','message'].some(k=>typeof v[k]!=='string'))) return false;
   if(!Array.isArray(value.impacts)||value.impacts.some(v=>!isRecord(v)||['collection','id','name','message'].some(k=>typeof v[k]!=='string'))||!Array.isArray(value.diff)||value.diff.some(v=>!isRecord(v)||typeof v.path!=='string')) return false;
   return value.canPublish===((value.errors as unknown[]).length===0);
+}
+function validTarget(value:unknown):boolean {
+  if(!isRecord(value))return false;
+  const nonempty=(key:string)=>typeof value[key]==='string'&&Boolean(String(value[key]).trim());
+  return value.kind==='object'?nonempty('objectId'):value.kind==='restore-object'?nonempty('objectId')&&nonempty('version'):value.kind==='semantic'?nonempty('id'):value.kind==='restore'?nonempty('version'):value.kind==='model';
 }
 function validPreview(value:unknown):value is DataPreviewResult {
   const statuses=['available','empty','unavailable','missing-field'];

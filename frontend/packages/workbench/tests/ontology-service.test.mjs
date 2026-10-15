@@ -123,13 +123,13 @@ test('semantic references require pinned versions of the correct kind', () => {
   assert.deepEqual(validateOntologyModel(model), []);
 });
 
-test('object and property dependency reports cover declared references and release history', () => {
+test('object and property dependency reports protect live references without blocking edits on immutable history', () => {
   const model = createOntologySeed();
   assert.match(objectDependencies(model, 'work-item').join('\n'), /子对象/);
   assert.match(objectDependencies(model, 'partner').join('\n'), /关系/);
-  assert.match(objectDependencies(model, 'partner').join('\n'), /发布/);
+  assert.doesNotMatch(objectDependencies(model, 'partner').join('\n'), /发布历史/);
   const deps = propertyDependencies(model, 'partner', 'partner-name').join('\n');
-  assert.match(deps, /绑定/); assert.match(deps, /识别/); assert.match(deps, /动作/); assert.match(deps, /发布/);
+  assert.match(deps, /绑定/); assert.match(deps, /识别/); assert.match(deps, /动作/); assert.doesNotMatch(deps, /发布历史/);
   model.working.objects[0].identifier = 'name';
   assert.match(propertyDependencies(model, 'partner', 'partner-name').join('\n'), /标识/);
 });
