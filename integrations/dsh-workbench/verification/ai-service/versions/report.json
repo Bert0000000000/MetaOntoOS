@@ -1,0 +1,122 @@
+{
+  "at": "2026-10-15T13:55:35.491Z",
+  "origin": "http://127.0.0.1:3143",
+  "workspaceId": "test-ai-ui-a322f705-f88c-4ed8-98d2-7e74a40d04f1",
+  "clientSha256": "27d66228a3bfa153bf296df4cc716e31c26404932d860ecd4182a1339a63ecae",
+  "checks": [
+    {
+      "name": "正式页面空目录，无匿名或跨来源写入",
+      "passed": true
+    },
+    {
+      "name": "方法目标、情形与前提经表单保存，真实数据库读回",
+      "passed": true
+    },
+    {
+      "name": "保存提交中切换中心，响应已返回时恢复不重复写入",
+      "passed": true
+    },
+    {
+      "name": "保存提交中切换中心，响应仍在途时恢复不重复写入",
+      "passed": true
+    },
+    {
+      "name": "键盘移动表单焦点、逐字输入并提交，完成后焦点返回方法标题",
+      "passed": true
+    },
+    {
+      "name": "独立浏览器与刷新从服务重新读取，无浏览器业务缓存依赖",
+      "passed": true
+    },
+    {
+      "name": "方法步骤增删排序、输入输出与判断依据经真实表单持久化",
+      "passed": true
+    },
+    {
+      "name": "重复步骤拒绝且不改修订；旧页面保存不清空新步骤和输入输出",
+      "passed": true
+    },
+    {
+      "name": "并发保存返回409，保留输入并显式核对后提交",
+      "passed": true
+    },
+    {
+      "name": "连接失败不丢输入；未保存离开需明确放弃",
+      "passed": true
+    },
+    {
+      "name": "只读能力在页面禁用且直接写入被服务拒绝，撤权立即阻断读取",
+      "passed": true
+    },
+    {
+      "name": "跨中心返回恢复未提交输入，保持原修订且不自动写入",
+      "passed": true
+    },
+    {
+      "name": "结构化案例和使用限制真实持久化，已知旧页面保存保留新增内容",
+      "passed": true
+    },
+    {
+      "name": "不完整草稿不能发布，发布与管理权限分别由页面及服务执行",
+      "passed": true
+    },
+    {
+      "name": "核对已保存草稿后发布v1，之后修改草稿不改变历史版本",
+      "passed": true
+    },
+    {
+      "name": "发布提交中切换中心，已返回时恢复只生成一个版本",
+      "passed": true
+    },
+    {
+      "name": "发布提交中切换中心，仍在途时恢复只生成一个版本",
+      "passed": true
+    },
+    {
+      "name": "停用立即阻止新保存与发布，历史仍可读，旧修订不能重新启用",
+      "passed": true
+    },
+    {
+      "name": "API进程重启后持久化读回仍一致",
+      "passed": true
+    },
+    {
+      "name": "390px深浅主题可查看和编辑，页面无横向溢出",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "modelRequests": [],
+  "servedClientMatches": true,
+  "limitations": [
+    "本组使用独立、可信宿主绑定的测试工作区；正式账号授权另由既有账号测试及固定入口验收。",
+    "当前范围为方法草稿、案例/限制、不可变发布版本与启停；模型、团队与业务写操作仍未开放。"
+  ],
+  "sourceHashes": {
+    "backend/src/ai/controller.ts": "fffa585010f6b4d1eb8c149b49960dc5046423f900cd2eab64c21132cff734e2",
+    "backend/src/ai/domain.ts": "ae71feb3e23292c6ed1b0994e9194662889ae15acd1a96878ef0746918b3644f",
+    "backend/src/ai/repository.ts": "4b16845136c79320c55290dc32bd5f14e0b0d6875509ec69c445396d1b206132",
+    "backend/src/ai/schema.ts": "e41072b67e9e8a00856c323b777a3ad2416e22fce838028c249137385cbf91ba",
+    "backend/src/app.ts": "156d0a59f9175396c8301f324170d2593d268e827302849892b5a7112a36b3f9",
+    "backend/src/shared/domain.ts": "34d0db2dc8d38ed56c21c892298e7a21d3ea90a80ddcb60f5eb33ab8b6c0a6fa",
+    "frontend/packages/workbench/src/contracts/ai.ts": "9670b9313f9d7c22cf8554dd2fdfd7f36f56bd9791fb4a141c4ba09cd88223b3",
+    "frontend/packages/workbench/src/contracts/method-config.ts": "4ee38a9133bdfcafdcf67007e8a3ba057173dd54f8b2c0d13415eb0b947b7c6c",
+    "frontend/packages/workbench/src/features/ai/AiPage.tsx": "270b6e2db0048250edc20bb033b3d7edae8b60c9fa8185efb86e7e512c8f99dd",
+    "frontend/packages/workbench/src/features/ai/MethodActions.tsx": "6ebf763675f8c5b61dbd231feb7ff0c586a7e950b5380a2029707936b0fc189d",
+    "frontend/packages/workbench/src/features/ai/MethodEditor.tsx": "1cececfb9b253126695f7fe5919220de8aa14d938d3d584f373c429523ad09f3",
+    "frontend/packages/workbench/src/features/ai/ai.css": "f6020dd89d160b0909a5081f70ed431bfb170fc212215847e2e5a905a26b98d2",
+    "frontend/packages/workbench/src/features/ai/edit-session.ts": "3c826a58fb7078aabf8f1adf0cbd6659361f5d6d10e99f3f996712d18bffff1b",
+    "frontend/packages/workbench/src/features/ai/editor-model.ts": "d249b748556cb5f1260f0a9c7889b09d7285704d90955bd2b73f449f63222631",
+    "frontend/packages/workbench/src/services/http-ai-service.ts": "6aa2b821eab93a71cf14dea1571072298ed68ed20ec48b94b68c8e7e98350971",
+    "integrations/dsh-workbench/src/ai-api-host.mjs": "94baa0bbdb14da8411658e4e9810963d0a699d169e7d28ae20c37e3b8e645e1c",
+    "integrations/dsh-workbench/src/client.tsx": "d247586492541896e05ac274c068dd2e86b7b2404ec13ce46960571dcbcff3d7",
+    "integrations/dsh-workbench/src/host.mjs": "059012fa7aa1a1cf726e31cb3c623a05e1cac1b286e5223edf8a096113ce984f"
+  },
+  "restartProof": {
+    "type": "api-restarted",
+    "beforePid": 144596,
+    "afterPid": 150316
+  },
+  "stableSource": true,
+  "finishedAt": "2026-10-15T13:56:02.077Z"
+}

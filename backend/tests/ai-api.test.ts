@@ -39,10 +39,10 @@ test('AI steps round-trip, invalid drafts leave revisions/history unchanged, and
   await admin`update metaontoos_ai.resources set draft=${admin.json(methodInput.config)} where workspace_id=${config.workspaceId} and id=${id}`;
   await admin`update metaontoos_ai.changes set snapshot=jsonb_set(snapshot,'{draft}',${admin.json(methodInput.config)}::jsonb) where workspace_id=${config.workspaceId} and resource_id=${id} and revision=0`;
   const before=(await admin`select snapshot from metaontoos_ai.changes where workspace_id=${config.workspaceId} and resource_id=${id} and revision=0`)[0]!.snapshot;
-  const old=await api('GET','/api/ai/resources/'+id);assert.deepEqual(old.json().draft,{...methodInput.config,steps:[],input:'',output:'',criteria:[]});
+  const old=await api('GET','/api/ai/resources/'+id);assert.deepEqual(old.json().draft,{...methodInput.config,steps:[],input:'',output:'',criteria:[],cases:[],restrictions:[]});
   assert.deepEqual((await api('GET','/api/ai/resources')).json().resources[0].draft.steps,[]);
   assert.deepEqual((await admin`select draft from metaontoos_ai.resources where workspace_id=${config.workspaceId} and id=${id}`)[0]!.draft,methodInput.config);
-  const complete={...methodInput.config,steps:[{id:'collect',title:'收集资料',instructions:'收集并记录出处'},{id:'compare',title:'对比资料',instructions:'按出处逐条核对'}],input:'待核对的资料',output:'差异清单及出处',criteria:['每条结论有依据']};
+  const complete={...methodInput.config,steps:[{id:'collect',title:'收集资料',instructions:'收集并记录出处'},{id:'compare',title:'对比资料',instructions:'按出处逐条核对'}],input:'待核对的资料',output:'差异清单及出处',criteria:['每条结论有依据'],cases:[],restrictions:[]};
   const completeCreated=await api('POST','/api/ai/resources',{...methodInput,key:'complete-method',config:complete});assert.equal(completeCreated.statusCode,200);assert.deepEqual(completeCreated.json().draft,complete);
   assert.deepEqual((await api('GET','/api/ai/resources/'+completeCreated.json().id)).json().draft,complete);
   const saved=await api('PUT','/api/ai/resources/'+id,{revision:0,name:'完整方法',config:complete});assert.equal(saved.statusCode,200);assert.equal(saved.json().revision,1);
@@ -55,6 +55,6 @@ test('AI steps round-trip, invalid drafts leave revisions/history unchanged, and
   const fresh=await createApp(config);try{const response=await fresh.getHttpAdapter().getInstance().inject({method:'GET',url:'/api/ai/resources/'+id,headers:{authorization:`Bearer ${config.apiToken}`}});assert.deepEqual(response.json().draft,{...complete,goal:'旧客户端的新目标'});}finally{await fresh.close();}
   assert.deepEqual((await admin`select snapshot from metaontoos_ai.changes where workspace_id=${config.workspaceId} and resource_id=${id} and revision=0`)[0]!.snapshot,before);
   assert.deepEqual((await admin`select snapshot from metaontoos_ai.changes where workspace_id=${config.workspaceId} and resource_id=${id} and revision=1`)[0]!.snapshot.draft,complete);
-  const cleared=await api('PUT','/api/ai/resources/'+id,{revision:2,name:'显式清空新字段',config:{...methodInput.config,steps:[],input:'',output:'',criteria:[]}});assert.equal(cleared.statusCode,200);assert.deepEqual(cleared.json().draft,{...methodInput.config,steps:[],input:'',output:'',criteria:[]});
+  const cleared=await api('PUT','/api/ai/resources/'+id,{revision:2,name:'显式清空新字段',config:{...methodInput.config,steps:[],input:'',output:'',criteria:[],cases:[],restrictions:[]}});assert.equal(cleared.statusCode,200);assert.deepEqual(cleared.json().draft,{...methodInput.config,steps:[],input:'',output:'',criteria:[],cases:[],restrictions:[]});
  }finally{await app.close();await shared.close();try{await admin.begin(async tx=>{await tx`delete from metaontoos_ai.changes where workspace_id=${config.workspaceId}`;await tx`delete from metaontoos_ai.resources where workspace_id=${config.workspaceId}`;await tx`delete from metaontoos_shared.history where workspace_id=${config.workspaceId}`;await tx`delete from metaontoos_shared.workspaces where id=${config.workspaceId}`;});}finally{await admin.end();}}
 });

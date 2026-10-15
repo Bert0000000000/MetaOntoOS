@@ -1,0 +1,16 @@
+{
+  "at": "2026-10-15T14:23:45.359Z",
+  "origin": "http://127.0.0.1:3143",
+  "workspaceId": "test-ai-ui-6a280784-8601-41dc-8f82-84b3577b44d2",
+  "checks": [
+    {
+      "name": "isolated real API and official dsh ready",
+      "passed": true
+    }
+  ],
+  "mode": "--browser",
+  "error": "AI browser acceptance failed.\n\n1 !== 0\n",
+  "workspaceCleaned": true,
+  "existingDataPreserved": true,
+  "finishedAt": "2026-10-15T14:24:21.810Z"
+}

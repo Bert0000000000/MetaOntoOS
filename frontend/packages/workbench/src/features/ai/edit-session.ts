@@ -1,6 +1,6 @@
 import type {AiMethodResource} from '../../contracts/ai.ts';
 import type {MethodEdit} from './editor-model.ts';
-export interface RetainedMethodEdit{resource:AiMethodResource|null;edit:MethodEdit;committed?:AiMethodResource|null;conflicted?:boolean;pending?:boolean;error?:string}
+export interface RetainedMethodEdit{resource:AiMethodResource|null;edit:MethodEdit;command?:'publish'|'status';targetStatus?:'active'|'disabled';committed?:AiMethodResource|null;conflicted?:boolean;pending?:boolean;error?:string}
 /** Input and mutation outcomes belong to the identity-bound session, independently of React mounts. */
 export function createMethodEditStore(){
  const entries=new WeakMap<object,{value:RetainedMethodEdit;pending?:Promise<AiMethodResource>}>();

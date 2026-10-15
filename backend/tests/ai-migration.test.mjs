@@ -23,7 +23,7 @@ test('AI migration binds the active config, preserves other data, and fails clos
  const rows=async id=>({workspace:await sql`select * from metaontoos_shared.workspaces where id=${id}`,history:await sql`select * from metaontoos_shared.history where workspace_id=${id} order by revision`});
  async function inventory(){
   const result=[];
-  for(const name of ['metaontoos_shared.workspaces','metaontoos_shared.history','metaontoos_shared.secrets','metaontoos_identity.accounts','metaontoos_identity.sessions','metaontoos_ai.resources','metaontoos_ai.changes']){
+  for(const name of ['metaontoos_shared.workspaces','metaontoos_shared.history','metaontoos_shared.secrets','metaontoos_identity.accounts','metaontoos_identity.sessions','metaontoos_ai.resources','metaontoos_ai.changes','metaontoos_ai.versions']){
    const column=name.endsWith('.workspaces')?'id':'workspace_id';
    result.push([name,digest(await sql`select row_to_json(t) as row from ${sql(name)} t where not ${sql(column)}=any(${ids}) order by row_to_json(t)::text`)]);
   }
@@ -59,7 +59,14 @@ test('AI migration binds the active config, preserves other data, and fails clos
    assert.deepEqual(await Promise.all(ids.slice(1).map(rows)),othersBefore);assert.deepEqual(await preserved(),privateBefore);assert.deepEqual(await inventory(),before);
    assert.deepEqual(await Promise.all([activeFile,fallbackConfigFile,adminConfigFile].map(file=>readFile(file,'utf8'))),filesBefore);
   });
-  await t.test('second execution is idempotent',async()=>{const snapshot=await rows(selected);await run();assert.deepEqual(await rows(selected),snapshot);});
+  await t.test('second execution preserves immutable version snapshots and restores only SELECT/INSERT after 0005 revoke',async()=>{
+   const id=randomUUID(),draft={description:'',goal:'历史原文',situations:['核对'],assumptions:['来源']};
+   await sql`insert into metaontoos_ai.resources(workspace_id,id,key,kind,name,revision,status,published_version,draft,created_at,updated_at,created_by,updated_by) values(${selected},${id},'migration-version','method','历史名称',1,'active',1,${sql.json(draft)},'test','test',${operator},${operator})`;
+   await sql`insert into metaontoos_ai.versions(workspace_id,resource_id,version,name,config,at,actor_id) values(${selected},${id},1,'历史名称',${sql.json(draft)},'test',${operator})`;
+   const snapshot=await rows(selected),versions=await sql`select * from metaontoos_ai.versions where workspace_id=${selected}`;await run();await run();assert.deepEqual(await rows(selected),snapshot);assert.deepEqual(await sql`select * from metaontoos_ai.versions where workspace_id=${selected}`,versions);
+   const [grants]=await sql`select has_table_privilege('metaontoos_ontology_app','metaontoos_ai.versions','SELECT') as read,has_table_privilege('metaontoos_ontology_app','metaontoos_ai.versions','INSERT') as append,has_table_privilege('metaontoos_ontology_app','metaontoos_ai.versions','UPDATE') as update,has_table_privilege('metaontoos_ontology_app','metaontoos_ai.versions','DELETE') as delete`;
+   assert.deepEqual(grants,{read:true,append:true,update:false,delete:false});
+  });
   await t.test('wrong operator, missing workspace, invalid config and target drift leave all rows unchanged',async()=>{
    for(const [patch,error] of [[{operatorId:'wrong-operator'},/AI_WORKSPACE_MISMATCH/],[{workspaceId:`test-ai-migration-${randomUUID()}`},/AI_WORKSPACE_MISSING/],[{apiToken:'invalid'},/invalid/],[{databaseUrl:source.databaseUrl.replace('/postgres','/other')},/invalid/]]){
     const snapshot=await Promise.all(ids.map(rows));await writeFile(activeFile,JSON.stringify({...config,...patch}));await assert.rejects(run(),error);assert.deepEqual(await Promise.all(ids.map(rows)),snapshot);assert.deepEqual(await inventory(),before);
@@ -90,6 +97,6 @@ test('AI migration binds the active config, preserves other data, and fails clos
   });
  }finally{
   if(originalEnv===undefined)delete process.env.METAONTOOS_API_CONFIG;else process.env.METAONTOOS_API_CONFIG=originalEnv;
-  try{await sql.begin(async tx=>{for(const id of ids){await tx`delete from metaontoos_identity.accounts where workspace_id=${id}`;await tx`delete from metaontoos_shared.secrets where workspace_id=${id}`;await tx`delete from metaontoos_shared.history where workspace_id=${id}`;await tx`delete from metaontoos_shared.workspaces where id=${id}`;}});if(before)assert.deepEqual(await inventory(),before);}finally{await sql.end();assert.equal(dirname(resolve(directory)),resolve(tmpdir()));await rm(directory,{recursive:true,force:true});}
+  try{await sql.begin(async tx=>{for(const id of ids){await tx`delete from metaontoos_ai.versions where workspace_id=${id}`;await tx`delete from metaontoos_ai.resources where workspace_id=${id}`;await tx`delete from metaontoos_identity.accounts where workspace_id=${id}`;await tx`delete from metaontoos_shared.secrets where workspace_id=${id}`;await tx`delete from metaontoos_shared.history where workspace_id=${id}`;await tx`delete from metaontoos_shared.workspaces where id=${id}`;}});if(before)assert.deepEqual(await inventory(),before);}finally{await sql.end();assert.equal(dirname(resolve(directory)),resolve(tmpdir()));await rm(directory,{recursive:true,force:true});}
  }
 });
