@@ -23,6 +23,6 @@
 
 新环境按[后端说明](../../backend/README.md)配置并迁移本体，再执行`npm run migrate:shared --prefix backend`。迁移新增独立`metaontoos_shared`schema，不轮换已有数据库角色密码。已有密文而保险库密钥缺失时，迁移拒绝生成替代密钥；私有配置应纳入部署方的安全备份。
 
-本轮使用独立3106业务服务、3107工作台和`.local/shared-platform` home，保留原3103/3104服务。写入验收使用单独`shared-acceptance-*`工作区，结束后仅清理该工作区；既有本体、共享配置、Auth和Storage数量一致。正式预览已恢复`shared-development`空工作区。
+初次隔离验收使用3106业务服务、3107工作台和`.local/shared-platform` home。随后按用户要求统一到主目录 main 的固定3103工作台、3104 API及`local-ontology`既有数据工作区；原home保留并复制到仓库外固定运行目录，详见[固定开发环境](local-environment.md)。写入验收仍使用单独`shared-acceptance-*`工作区，结束后仅清理该工作区；既有本体、共享配置、Auth和Storage数量一致。
 
 验收：后端类型通过，领域及实际HTTP15项、数据库15项、正式页面14项（包含重启和只读）、悬浮输入12组、平台入口9组通过。两轮独立评审均完成修复和复验；不确定提交及迟到试算响应另用隔离接口fixture验证。见[本轮报告与截图](../../integrations/dsh-workbench/verification/shared-service/README.md)。GitHub CI使用一次性PostgreSQL再次验证，结果以对应提交的Actions为准，不把本机证据称为云端部署验收。

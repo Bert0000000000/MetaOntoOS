@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "sourceRoot": "D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology",
+  "runtimeRoot": "D:/Hermes/Runtime/MetaOntoOS/development",
+  "host": "127.0.0.1",
+  "platformPort": 3103,
+  "apiPort": 3104,
+  "platformDirectory": ".local/development",
+  "workspaceId": "local-ontology",
+  "operatorId": "local-operator"
+}

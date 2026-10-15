@@ -45,6 +45,8 @@ MetaOntoOS 于 2026-10-13 重新启动，当前处于需求重新梳理阶段。
 
 ## 本地工作台
 
+固定开发入口为 [3103 工作台](http://127.0.0.1:3103/) 与 [3103 登录页](http://127.0.0.1:3103/website/login)，业务 API 为 3104。根目录 `npm run dev` 启动、`npm run dev:restart` 更新、`npm run dev:status` 检查；源码统一使用主目录 main，运行配置和会话固定保存在仓库外。详见[固定开发环境](docs/development/local-environment.md)。
+
 [官方 dsh 工作台运行说明](integrations/dsh-workbench/README.md) · [最新布局验收](docs/prototypes/verification/dsh-page-layout/README.md) · [布局实施记录](docs/superpowers/plans/2026-10-14-dsh-module-main-and-chat-dock.md)。通过独立插件与独立本地 home 运行，保留原有 dsh 配置与会话。模块占主区域，右侧对话可收起为底部快捷输入。
 
 ## 资料

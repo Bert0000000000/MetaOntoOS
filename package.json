@@ -1,0 +1,12 @@
+{
+  "name": "metaontoos-development",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/development.mjs start",
+    "dev:restart": "node scripts/development.mjs restart",
+    "dev:status": "node scripts/development.mjs status",
+    "dev:stop": "node scripts/development.mjs stop",
+    "dev:test": "node --test scripts/tests/*.test.mjs"
+  }
+}

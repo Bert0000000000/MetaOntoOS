@@ -32,6 +32,8 @@ dsh 适配在 `../integrations/dsh-workbench/`，该插件复用宿主 React 与
 
 ## 开发与生产预览
 
+日常完整平台入口固定为 [3103](http://127.0.0.1:3103/website/login)，在仓库根目录使用 `npm run dev`、`npm run dev:restart`、`npm run dev:status`。详见[固定开发环境](../docs/development/local-environment.md)。以下 Vite 热更新和 3101 示例用于独立设计与隔离验收。
+
 在本目录运行：
 
 ```powershell

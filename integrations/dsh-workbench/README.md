@@ -4,9 +4,9 @@
 
 ## 统一平台入口
 
-登录与平台首页已新增独立 React + TypeScript 框架，启动、认证配置与验收见 [FRONTEND.md](FRONTEND.md)。平台入口使用独立 3101 端口、home 与客户端产物，保留下述模块布局工作台。
+日常开发使用主目录 main 的固定 **3103** 入口与 **3104** API，在仓库根目录执行 `npm run dev` 或 `npm run dev:restart`，详见[固定开发环境](../../docs/development/local-environment.md)。登录与平台首页采用 React + TypeScript，认证配置与隔离验收见 [FRONTEND.md](FRONTEND.md)；该文档的 3101 是通用隔离启动默认值。
 
-本轮开发实例位于独立 ontology-object-modeling 工作区，使用3103平台、3104业务API和现有56422 Supabase PostgreSQL。先启动[业务API](../../backend/README.md)，在本包设定 `METAONTOOS_DSH_PORT=3103` 与 `METAONTOOS_WEBSITE_ORIGIN=http://127.0.0.1:3103` 后运行 `npm run start:platform`。本体使用 `/metaontoos-platform/ontology-api` 同源代理；官方认证、Origin校验与固定本地操作员授权通过后，由宿主加入私有服务凭据，浏览器不读取数据库秘密。
+原 ontology-object-modeling 工作树上的 3103/3104 实例已收敛到上述固定环境，既有本体数据和会话保留。本体使用 `/metaontoos-platform/ontology-api` 同源代理；官方认证、Origin校验与固定本地操作员授权通过后，由宿主加入私有服务凭据，浏览器不读取数据库秘密。
 
 目录和首页使用同一数据库模型。模型与创建草稿分别保存；自动保存需服务端读回一致，失败或冲突保留当前输入。草稿支持继续/移除/恢复，完成创建原子写入对象与修订且可幂等重试。实际链路及重启读回验收运行 `npm run test:ontology`，证据见 [ontology-persistence](verification/ontology-persistence/README.md)。当前为本地开发操作员，企业认证与业务实体查询仍待后续实施。
 
