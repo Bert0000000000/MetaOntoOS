@@ -12,7 +12,7 @@ import {registerDshRuntimeHost} from './dsh-runtime-host.mjs';
 import {registerRecognitionHost} from './recognition-host.mjs';
 
 export const name = 'metaontoos-workbench';
-export const inject = ['webServer', 'connection','skills','tools','agents','sessions','sessionQuery','attachments'];
+export const inject = ['webServer', 'connection','skills','tools','agents','sessions','sessionQuery','sessionPersistence','attachments'];
 
 export async function apply(ctx) {
   const packageRoot = fileURLToPath(new URL('../', import.meta.url));
