@@ -5,50 +5,54 @@ import nativeSelectStyles from '../../../../frontend/packages/workbench/src/ui/n
 import { installNativeSelectBoundary } from '../../../../frontend/packages/workbench/src/ui/native-select-boundary';
 
 const modes = (light: string, dark: string) => ({ light, dark });
-// Palette source: https://github.com/reactjs/react.dev/blob/main/colors.js
-const accent = modes('#087ea4', '#58c4dc');
-const accentHover = modes('#045975', '#abe2ed');
-const accentSoft = modes('#e6f7ff', 'rgba(88,175,223,.1)');
-const onAccent = modes('#ffffff', '#23272f');
-const wash = modes('#ffffff', '#23272f');
-const surface = modes('#ffffff', '#343a46');
-const card = modes('#f6f7f9', '#343a46');
-const border = modes('#ebecf0', '#343a46');
+// Keep the light palette; the dark palette uses warm blacks and champagne gold.
+const accent = modes('#087ea4', '#d8b871');
+const accentHover = modes('#045975', '#e6cb8d');
+const accentSoft = modes('#e6f7ff', 'rgba(216,184,113,.12)');
+const onAccent = modes('#ffffff', '#16120a');
+const wash = modes('#ffffff', '#0b0b0c');
+const surface = modes('#ffffff', '#171614');
+const card = modes('#f6f7f9', '#211f1a');
+const border = modes('#ebecf0', '#353127');
 
 // Official theme layers compose with the selected palette and remove cleanly.
 const overrides: ThemeTokenOverrides = {
   '--dsw-alias-bg-base': wash,
   '--dsw-alias-bg-layer-1': surface,
-  '--dsw-alias-bg-layer-2': surface,
-  '--dsw-alias-bg-layer-3': surface,
-  '--dsw-alias-bg-module-platform': modes('#f6f7f9', '#23272f'),
-  '--dsw-alias-bg-overlay': modes('#ebecf0', '#404756'),
+  '--dsw-alias-bg-layer-2': modes('#ffffff', '#1c1a17'),
+  '--dsw-alias-bg-layer-3': modes('#ffffff', '#25221c'),
+  '--dsw-alias-bg-module-platform': modes('#f6f7f9', '#10100f'),
+  '--dsw-alias-bg-overlay': modes('#ebecf0', '#2c2820'),
   '--dsw-alias-bg-skeleton': border,
   '--dsw-alias-bg-document-preview': card,
   '--dsw-alias-bg-multi-select': accentSoft,
-  '--dsw-alias-label-primary': modes('#23272f', '#f6f7f9'),
-  '--dsw-alias-label-secondary': modes('#404756', '#ebecf0'),
-  '--dsw-alias-label-tertiary': modes('#5e687e', '#99a1b3'),
-  '--dsw-alias-label-caption': modes('#78839b', '#99a1b3'),
-  '--dsw-alias-label-dimmed': modes('#bcc1cd', '#5e687e'),
-  '--dsw-alias-brand-primary': modes('#23272f', '#f6f7f9'),
+  '--dsw-alias-label-primary': modes('#23272f', '#f5f1e8'),
+  '--dsw-alias-label-secondary': modes('#404756', '#d1c9b9'),
+  '--dsw-alias-label-tertiary': modes('#5e687e', '#aaa293'),
+  '--dsw-alias-label-caption': modes('#78839b', '#aaa293'),
+  '--dsw-alias-label-dimmed': modes('#bcc1cd', '#7d776c'),
+  '--dsw-alias-brand-primary': modes('#23272f', '#f5f1e8'),
   '--dsw-alias-border-l1': border,
   '--dsw-alias-border-l2': border,
-  '--dsw-alias-border-l3': modes('#d0d3dc', '#404756'),
-  '--dsw-alias-border-l4': modes('#bcc1cd', '#4e5769'),
-  '--dsw-alias-interactive-bg-hover': modes('#23272f0a', '#f6f7f90a'),
+  '--dsw-alias-border-l3': modes('#d0d3dc', '#4b4436'),
+  '--dsw-alias-border-l4': modes('#bcc1cd', '#716650'),
+  '--dsw-alias-interactive-bg-hover': modes('#23272f0a', '#f5f1e80a'),
   '--dsw-alias-interactive-bg-hover-solid': card,
   '--dsw-alias-turn-trigger-bg': card,
-  '--dsw-alias-turn-trigger-bg-hover': modes('#ebecf0', '#404756'),
+  '--dsw-alias-turn-trigger-bg-hover': modes('#ebecf0', '#2c2820'),
   '--dsw-alias-button-floating-fill': surface,
-  '--dsw-alias-button-floating-hover': modes('#f6f7f9', '#404756'),
+  '--dsw-alias-button-floating-hover': modes('#f6f7f9', '#2c2820'),
   '--dsw-alias-button-elevated-fill': surface,
-  '--dsw-alias-button-primary-dimmed': modes('#ebecf0', '#404756'),
+  '--dsw-alias-button-primary-dimmed': modes('#ebecf0', '#3b3528'),
   '--dsw-specific-sidebar-fill': wash,
   '--dsw-specific-sidebar-nav-item-active': accentSoft,
   '--dsw-specific-sidebar-nav-item-hover': card,
   '--dsw-specific-input-major': surface,
   '--dsw-specific-login-input': card,
+  '--dsw-specific-menu': modes('#f8f9faf0', '#1c1a17f5'),
+  '--dsw-specific-selector': modes('#f5f6f7', '#25221c'),
+  '--dsw-specific-bubble': modes('#edf3fe', '#211f1a'),
+  '--dsw-alias-menu-group-header-fill': modes('#f8f9faf0', '#1c1a17f5'),
   '--dsw-alias-button-primary-fill': accent,
   '--dsw-alias-button-primary-hover': accentHover,
   '--dsw-alias-button-info-fill': accent,
@@ -59,17 +63,17 @@ const overrides: ThemeTokenOverrides = {
   '--dsw-alias-state-business-tertiary': accentSoft,
   '--dsw-alias-interactive-bg-active': accentSoft,
   '--dsw-alias-button-ghost-active-fill': accentSoft,
-  '--dsw-alias-button-ghost-active-hover': modes('#abe2ed', '#043849'),
+  '--dsw-alias-button-ghost-active-hover': modes('#abe2ed', '#3a3020'),
   '--dsw-specific-sidebar-nav-item-active-accent': accentSoft,
-  '--dsw-alias-interactive-bg-hover-accent': modes('#087ea414', '#58c4dc24'),
-  '--dsw-alias-label-primary-bluish': modes('#043849', '#abe2ed'),
-  '--dsw-alias-label-deep-diving': modes('#045975', '#58c4dc'),
-  '--dsw-alias-label-deep-diving-shimmer': modes('#087ea466', '#58c4dc66'),
+  '--dsw-alias-interactive-bg-hover-accent': modes('#087ea414', '#d8b87124'),
+  '--dsw-alias-label-primary-bluish': modes('#043849', '#e6cb8d'),
+  '--dsw-alias-label-deep-diving': modes('#045975', '#d8b871'),
+  '--dsw-alias-label-deep-diving-shimmer': modes('#087ea466', '#d8b87166'),
   '--dsw-alias-onboarding-accent': accent,
-  '--dsw-alias-state-success-primary': modes('#2b6e62', '#7fccbf'),
-  '--dsw-alias-state-warn-primary': modes('#b65700', '#fabd62'),
-  '--dsw-alias-state-warn-label': modes('#b65700', '#fabd62'),
-  '--dsw-alias-state-error-primary': modes('#a6423a', '#d07d77'),
+  '--dsw-alias-state-success-primary': modes('#2b6e62', '#82c8a2'),
+  '--dsw-alias-state-warn-primary': modes('#b65700', '#f0a86a'),
+  '--dsw-alias-state-warn-label': modes('#b65700', '#f0a86a'),
+  '--dsw-alias-state-error-primary': modes('#a6423a', '#ed938a'),
 };
 
 const roles = ['canvas', 'shell', 'surface', 'surface-soft', 'hover', 'text', 'text-secondary', 'muted', 'dim', 'border', 'border-strong', 'accent', 'accent-hover', 'accent-soft', 'accent-line', 'on-accent', 'success', 'success-soft', 'warning', 'warning-soft', 'danger', 'danger-soft', 'mask'];

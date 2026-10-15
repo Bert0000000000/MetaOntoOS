@@ -1,4 +1,4 @@
-/* React website palette, projected through the native dsh theme service. */
+/* Light and black-gold palettes, projected through the native dsh theme service. */
 body {
   --moo-color-canvas: var(--dsw-alias-bg-module-platform, #f6f7f9);
   --moo-color-shell: var(--dsw-alias-bg-base, #fff);
@@ -27,6 +27,13 @@ body {
   --moo-color-story-text: #f6f7f9;
   --moo-color-story-muted: #99a1b3;
   --moo-color-story-dim: #78839b;
+}
+
+body[data-ds-dark-theme] {
+  --moo-color-story: var(--moo-color-shell);
+  --moo-color-story-text: var(--moo-color-text);
+  --moo-color-story-muted: var(--moo-color-muted);
+  --moo-color-story-dim: var(--moo-color-dim);
 }
 
 body .moo-home__header { background: var(--moo-color-surface); }
