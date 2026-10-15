@@ -45,7 +45,7 @@ API 也支持私有配置的 `recognitionBridge: {origin, token}`。独立启动
 
 页面通过 `POST /api/ontology/recognition/tasks/:id/start` 启动后台分析：服务端先保存运行状态，再返回。关闭页面不会取消已接收的分析；重新打开草稿后继续查询结果。进度查询串行执行，短暂网络失败会退避重试，不会自动重新调用模型；401/403 不作为网络故障重试。启动响应丢失时先查询原任务，修订号与已有运行检查防止重复启动。原同步 `/analyze` 接口保留给原生 Agent 工具。
 
-多表分析的模型输出预算为 32,768 tokens，单次任务有 10 分钟的总时限；内部推理请求、同步工具超时和持久化运行租约使用同一策略的时限及边界余量。超时、取消或进程中断保留原件和识别草稿。策略见 `frontend/packages/workbench/src/contracts/recognition-policy.json`。
+多表分析的模型输出预算为 65,536 tokens（包括推理与候选 JSON），单次任务有 10 分钟的总时限；内部推理请求、同步工具超时和持久化运行租约使用同一策略的时限及边界余量。模型返回 `max-tokens` 时保留草稿并明确提示输出达到上限，不把截断结果作为成功候选。超时、取消或进程中断保留原件和识别草稿。策略见 `frontend/packages/workbench/src/contracts/recognition-policy.json`。
 
 ## 验证边界
 

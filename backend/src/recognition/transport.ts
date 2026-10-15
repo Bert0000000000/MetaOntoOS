@@ -13,7 +13,10 @@ export function createRecognitionAnalyzer(config:RecognitionBridgeConfig):Recogn
    const chunks:Uint8Array[]=[];let size=0;for await(const chunk of response.body??[]){size+=chunk.length;if(size>2*1024*1024){await response.body?.cancel().catch(()=>{});throw new Error('Inference response limit');}chunks.push(chunk);}
    if(!response.headers.get('content-type')?.includes('application/json'))throw new Error('Inference response format');
    const result=JSON.parse(Buffer.concat(chunks).toString('utf8'));
-   if(!response.ok)throw new DomainError('当前模型不可用或识别未完成，请检查工作台模型配置后重试。',503,typeof result.code==='string'&&/^INFERENCE_[A-Z_]+$/.test(result.code)?result.code:'INFERENCE_UNAVAILABLE');
+   if(!response.ok){
+    if(result.code==='INFERENCE_MAX_TOKENS')throw new DomainError('模型输出达到上限，完整分析结果未生成。原件与草稿已保留，请重试或缩小单次分析范围。',503,'INFERENCE_MAX_TOKENS');
+    throw new DomainError('当前模型不可用或识别未完成，请检查工作台模型配置后重试。',503,typeof result.code==='string'&&/^INFERENCE_[A-Z_]+$/.test(result.code)?result.code:'INFERENCE_UNAVAILABLE');
+   }
    if(!Array.isArray(result.candidates)||!Array.isArray(result.questions)||!result.execution||!['provider','model','runId'].every(key=>typeof result.execution[key]==='string'&&result.execution[key].length>0))throw new Error('Inference result invalid');
    return result as RecognitionAnalysisResult;
   }catch(error){if(signal.aborted)throw error;if(error instanceof DomainError)throw error;throw new DomainError('模型连接暂不可用，请检查工作台模型配置后重试。',503,'INFERENCE_UNAVAILABLE');}
