@@ -1,0 +1,6 @@
+import {pgSchema,text,uuid,bigint,jsonb,primaryKey,unique} from 'drizzle-orm/pg-core';
+import type {AiMethodResource,MethodConfig} from '../../../frontend/packages/workbench/src/contracts/ai.ts';
+export {workspaces} from '../shared/schema.ts';
+const ai=pgSchema('metaontoos_ai');
+export const resources=ai.table('resources',{workspaceId:text('workspace_id').notNull(),id:uuid('id').notNull(),key:text('key').notNull(),kind:text('kind').$type<'method'>().notNull(),name:text('name').notNull(),revision:bigint('revision',{mode:'number'}).notNull(),status:text('status').$type<'active'|'disabled'>().notNull(),publishedVersion:bigint('published_version',{mode:'number'}),draft:jsonb('draft').$type<MethodConfig>().notNull(),createdAt:text('created_at').notNull(),updatedAt:text('updated_at').notNull(),createdBy:text('created_by').notNull(),updatedBy:text('updated_by').notNull()},t=>[primaryKey({columns:[t.workspaceId,t.id]}),unique().on(t.workspaceId,t.key)]);
+export const changes=ai.table('changes',{workspaceId:text('workspace_id').notNull(),resourceId:uuid('resource_id').notNull(),revision:bigint('revision',{mode:'number'}).notNull(),at:text('at').notNull(),actorId:text('actor_id').notNull(),action:text('action').notNull(),snapshot:jsonb('snapshot').$type<AiMethodResource>().notNull()},t=>[primaryKey({columns:[t.workspaceId,t.resourceId,t.revision]})]);

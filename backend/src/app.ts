@@ -1,4 +1,6 @@
 import 'reflect-metadata';
+import {AiRepository} from './ai/repository.ts';
+import {aiController} from './ai/controller.ts';
 import {timingSafeEqual,createHash} from 'node:crypto';
 import {Body,Catch,Controller,Get,HttpCode,HttpException,Module,Param,Post,Put,Req,Res,type ArgumentsHost,type CanActivate,type ExceptionFilter,type ExecutionContext} from '@nestjs/common';
 import {NestFactory} from '@nestjs/core';
@@ -46,6 +48,8 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   });
   const shared=new SharedRepository(config),identity=config.auth?new IdentityService(config):null;
   if(identity)await shared.prepare();
+  const ai=new AiRepository(config);
+  const AiController=aiController((request:IdentityRequest)=>request.identity?ai.forActor(request.identity):ai);
   const sharedFor=(request:IdentityRequest)=>request.identity?shared.forActor(request.identity):shared;
   const ontologyFor=(request:IdentityRequest)=>request.identity?repo.forActor(request.identity):repo;
   const recognitionRuns=new Map<string,AbortController>();
@@ -114,7 +118,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   }
   @Controller()
   class HealthController { @Get('health') async health(){if(identity){await identity.publicConfig();await repo.ready();}else{await shared.authorize('ontology','read');await repo.load();}return {ready:true,scope:'local-development-workspace'};} }
-  @Module({controllers:[OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,HealthController]}) class AppModule {}
+  @Module({controllers:[AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,HealthController]}) class AppModule {}
   const app=await NestFactory.create<NestFastifyApplication>(AppModule,new FastifyAdapter({logger:false,bodyLimit:2*1024*1024}),{logger:false});
   // Only the bounded base64 upload endpoint gets a larger envelope; other routes keep 2 MiB.
   app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;method:string|string[];bodyLimit?:number})=>{if(route.url==='/api/ontology/recognition/tasks'&&route.method==='POST')route.bodyLimit=24*1024*1024;});
@@ -140,6 +144,6 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     return true;
   }};
   app.useGlobalGuards(guard);app.useGlobalFilters(new ApiErrors());
-  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await Promise.all([repo.close(),shared.close(),identity?.close()]);});
+  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await Promise.all([repo.close(),shared.close(),ai.close(),identity?.close()]);});
   await app.init();await app.getHttpAdapter().getInstance().ready();return app;
 }
