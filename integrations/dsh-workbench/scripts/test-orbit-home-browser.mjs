@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
 import { dismissNativeSetup } from './browser-support.mjs';
+import { createOntologySeed } from '../../../frontend/packages/workbench/src/services/ontology-service.ts';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const runtime=JSON.parse(await readFile(resolve(root,'.local/platform/runtime.json'),'utf8'));
 const require=createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE || 'C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
@@ -12,9 +13,15 @@ const {chromium}=require('playwright');
 const out=resolve(root,'verification/orbit-home');await mkdir(out,{recursive:true});
 const sha=buffer=>createHash('sha256').update(buffer).digest('hex');
 const client=await readFile(resolve(root,'.local/platform/plugin/client.js'),'utf8');
-const report={at:new Date().toISOString(),origin:runtime.origin,pid:runtime.pid,prototypeDigest:runtime.prototypeDigest,clientSha256:sha(client),checks:[],errors:[],resourceErrors:[],source:'isolated browser; local prototype models; no business or LLM calls'};
+const report={at:new Date().toISOString(),origin:runtime.origin,pid:runtime.pid,prototypeDigest:runtime.prototypeDigest,clientSha256:sha(client),checks:[],errors:[],resourceErrors:[],source:'isolated browser; explicit read-only HTTP model fixture for home presentation; no database mutation or LLM calls'};
 const clean=message=>String(message).split(runtime.entryUrl).join('[private entry]').replace(/([?&](?:token|secret|key|password|auth)[^=]*=)[^&\s"']+/gi,'$1[redacted]');
 const browser=await chromium.launch({headless:true}),context=await browser.newContext({viewport:{width:1440,height:1000},locale:'zh-CN',timezoneId:'Asia/Shanghai'}),page=await context.newPage();
+// The home suite varies model shapes for visualization; persistence is tested separately against PostgreSQL.
+await context.route('**/metaontoos-platform/ontology-api/model',async route=>{
+  const raw=await page.evaluate(()=>localStorage.getItem('metaontoos-ontology-workbench-v2'));
+  let value;try{value=raw===null?createOntologySeed():JSON.parse(raw);}catch{return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'本体模型暂时无法读取。'})});}
+  await route.fulfill({contentType:'application/json',body:JSON.stringify({schemaVersion:1,source:'database',revision:1,updatedAt:new Date().toISOString(),model:value})});
+});
 page.setDefaultTimeout(12000);
 page.on('pageerror',error=>report.errors.push(clean(error.message)));
 page.on('response',response=>{if(response.status()>=400)report.resourceErrors.push({path:new URL(response.url()).pathname,status:response.status()});});
@@ -22,7 +29,7 @@ const orbit=()=>page.frameLocator('[data-testid="platform-home-orbit"]');
 const frame=async()=>await(await page.locator('[data-testid="platform-home-orbit"]').elementHandle()).contentFrame();
 async function check(name,action){try{await action();report.checks.push({name,ok:true});console.log('PASS '+name);}catch(error){report.checks.push({name,ok:false,error:clean(error.message)});await page.screenshot({path:resolve(out,'failure.png'),fullPage:true}).catch(()=>{});throw error;}}
 async function home(){await page.getByTestId('metaontoos-home').click();await orbit().locator('#stat-objects').waitFor();}
-async function save(state){await(await frame()).evaluate(value=>localStorage.setItem('metaontoos-ontology-workbench-v2',JSON.stringify(value)),state);}
+async function save(state){await(await frame()).evaluate(value=>localStorage.setItem('metaontoos-ontology-workbench-v2',JSON.stringify(value)),state);await page.evaluate(()=>document.dispatchEvent(new CustomEvent('metaontoos-ontology-frontend-changed')));}
 try {
   await page.goto(runtime.entryUrl,{waitUntil:'networkidle'});
   // The fresh fixture must enter preview; configuration and React can finish after navigation.
@@ -30,7 +37,7 @@ try {
   await page.locator('.moo-auth-layer').waitFor({state:'hidden'});
   await dismissNativeSetup(page);
   await page.getByTestId('platform-home').waitFor();
-  await check('真实3101首页加载本体中心的全部3个初始对象、2条关系和9个属性',async()=>{
+  await check('隔离HTTP模型fixture展示3个初始对象、2条关系和9个属性',async()=>{
     await orbit().locator('#stat-objects').filter({hasText:'3'}).waitFor();
     assert.equal(await orbit().locator('.ontology-node').count(),3);
     assert.equal(await orbit().locator('#stat-relations').innerText(),'2');assert.equal(await orbit().locator('#stat-properties').innerText(),'9');
@@ -38,14 +45,12 @@ try {
     assert.equal(await orbit().locator('h1').count(),0);assert.equal(await orbit().locator('.explorer > button').count(),1);
   });
   await page.waitForTimeout(850);await page.screenshot({path:resolve(out,'desktop-initial.png'),fullPage:true});
-  const fixture=await page.evaluate(()=>{
-    const state=window.OntologyState.createDemo(),parent=state.working.objects.find(object=>object.key==='work_item').id;
-    const property=(id,name,type)=>({id,key:id,name,type,required:true});
-    state.working.objects.push({id:'home-order',key:'home_order',name:'首页测试订单',parentId:parent,description:'本轮隔离核验',lifecycle:['active','inactive'],properties:[property('id','标识','string')]},
-      {id:'home-sale',key:'home_sale',name:'首页测试销售订单',parentId:'home-order',description:'隔离核验末级',lifecycle:[],properties:[property('id','标识','string'),property('amount','订单金额','decimal')]},
-      {id:'home-purchase',key:'home_purchase',name:'首页测试采购订单',parentId:'home-order',description:'隔离核验末级',lifecycle:[],properties:[property('id','标识','string'),property('amount','采购金额','decimal')]});
-    state.working.relations.push({id:'home-rel',name:'参与测试订单',from:'partner',to:'home-order',direction:'forward'});return state;
-  });
+  const fixture=createOntologySeed(),parent=fixture.working.objects.find(object=>object.key==='work_item').id;
+  const property=(id,name,type)=>({id,key:id,name,type,required:true,origin:'platform',description:''});
+  fixture.working.objects.push({id:'home-order',key:'home_order',name:'首页测试订单',parentId:parent,description:'本轮隔离核验',identifier:'id',semanticRefs:[],lifecycle:['active','inactive'],properties:[property('id','标识','string')]},
+    {id:'home-sale',key:'home_sale',name:'首页测试销售订单',parentId:'home-order',description:'隔离核验末级',identifier:'id',semanticRefs:[],lifecycle:[],properties:[property('id','标识','string'),property('amount','订单金额','number')]},
+    {id:'home-purchase',key:'home_purchase',name:'首页测试采购订单',parentId:'home-order',description:'隔离核验末级',identifier:'id',semanticRefs:[],lifecycle:[],properties:[property('id','标识','string'),property('amount','采购金额','number')]});
+  fixture.working.relations.push({id:'home-rel',name:'参与测试订单',from:'partner',to:'home-order',direction:'forward'});
   await check('跨文档保存的模型更新到首页，未采用固定24对象示例',async()=>{
     await save(fixture);await orbit().locator('#stat-objects').filter({hasText:'6'}).waitFor();
     assert.equal(await orbit().locator('.ontology-node').count(),6);assert.equal(await orbit().locator('#stat-relations').innerText(),'3');assert.equal(await orbit().locator('#stat-properties').innerText(),'14');
@@ -102,14 +107,14 @@ try {
     await page.screenshot({path:resolve(out,'desktop-composer.png'),fullPage:true});
   });
   await check('有效空模型显示0，删除选中对象后返回总览',async()=>{
-    const empty=structuredClone(fixture);empty.working.objects=[];empty.working.relations=[];
+    const empty=structuredClone(fixture);for(const key of Object.keys(empty.working))empty.working[key]=[];
     await save(empty);await orbit().locator('#stat-objects').filter({hasText:'0'}).waitFor();
     assert.equal(await orbit().locator('.ontology-node').count(),0);assert.equal(await orbit().locator('#stat-properties').innerText(),'0');assert.equal(await orbit().locator('#insight-drawer').getAttribute('aria-hidden'),'true');
     assert.match(await orbit().locator('#graph-notice').innerText(),/尚无本体对象/);
   });
   await check('损坏保存显示暂无数据，恢复后正常读取',async()=>{
-    await(await frame()).evaluate(()=>localStorage.setItem('metaontoos-ontology-workbench-v2','{broken'));await orbit().locator('#stat-objects').filter({hasText:'—'}).waitFor();
-    assert.equal(await orbit().locator('.ontology-node').count(),0);assert.match(await orbit().locator('#graph-notice').innerText(),/无法读取/);
+    await(await frame()).evaluate(()=>localStorage.setItem('metaontoos-ontology-workbench-v2','{broken'));await page.evaluate(()=>document.dispatchEvent(new CustomEvent('metaontoos-ontology-frontend-changed')));await orbit().locator('#stat-objects').filter({hasText:'—'}).waitFor();
+    assert.equal(await orbit().locator('.ontology-node').count(),0);assert.match(await orbit().locator('#graph-notice').innerText(),/业务服务暂不可用/);
     await save(fixture);await orbit().locator('#stat-objects').filter({hasText:'6'}).waitFor();
   });
   await check('包含标记的名称按文本显示，不执行HTML',async()=>{
@@ -128,7 +133,8 @@ try {
     await page.setViewportSize({width:1440,height:1000});await page.locator('.moo-home__account-trigger').click();assert.equal(await page.getByRole('button',{name:'退出预览',exact:true}).count(),1);
     await page.keyboard.press('Escape');await page.getByTestId('metaontoos-center-DATA').click();await page.locator('[data-metaontoos-main="DATA"]').waitFor();await home();
     const latest=JSON.parse(await readFile(resolve(root,'.local/platform/runtime.json'),'utf8'));assert.equal(latest.pid,runtime.pid);assert.equal(latest.prototypeDigest,runtime.prototypeDigest);
-    assert.equal(sha(await readFile(resolve(root,'.local/platform/plugin/client.js'))),report.clientSha256);assert.deepEqual(report.errors,[]);assert.deepEqual(report.resourceErrors,[]);
+    assert.equal(sha(await readFile(resolve(root,'.local/platform/plugin/client.js'))),report.clientSha256);assert.deepEqual(report.errors,[]);
+    assert.ok(report.resourceErrors.every(item=>item.path==='/metaontoos-platform/ontology-api/model'&&item.status===503),'非预期资源请求失败');
   });
 } catch(error) {console.error(clean(error.message));process.exitCode=1;}
 finally{report.passed=report.checks.filter(item=>item.ok).length;report.failed=report.checks.filter(item=>!item.ok).length;await writeFile(resolve(out,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({passed:report.passed,failed:report.failed,errors:report.errors,resourceErrors:report.resourceErrors}));await browser.close();}

@@ -31,13 +31,13 @@ MetaOntoOS 于 2026-10-13 重新启动，当前处于需求重新梳理阶段。
 
 ## 设计依据
 
-正式前端已启动：React + TypeScript 官网与登录工程见 [frontend/README.md](frontend/README.md)，包含黑色科技视觉、平台介绍/问题/架构/联系与本地意向登记。官网登录接续真实 dsh 主工作台；企业认证与登记后端待 Supabase 环境接入。
+正式前端已启动：React + TypeScript 官网与登录工程见 [frontend/README.md](frontend/README.md)，包含平台介绍与本地意向登记，官网登录接续官方 dsh 主工作台。本体对象目录、四步创建及草稿箱已接入 [NestJS/Drizzle业务API](backend/README.md) 与现有 Supabase PostgreSQL；企业认证与登记后端继续按模块推进。
 
 新设计以本轮用户确认的需求为输入。本轮模块关系图和具体方案作为讨论草案维护。
 
 模块数量与边界、领域模型、运行职责、接口和部署布局需要依据新需求继续推导。技术方向已整理为[技术栈基线 v0.1](docs/architecture/technology-stack.md)，具体兼容版本与实施配置后续验证并锁定。历史项目设计及本轮已撤回的建议不作为新设计依据。
 
-当前提供前端原型与本地官方 dsh 工作台接入；企业身份、真实模型与业务服务仍需单独接入和验收，原型中的示例数据与模拟操作不代表正式产品能力。
+当前对象定义和创建草稿具有实际服务端持久化，其余中心继续提供原型；企业身份、模型调用与业务实体查询分别接入和验收。原型中的示例数据与模拟操作不代表正式产品能力，详见[本体开发记录](docs/development/2026-10-15-ontology-object-modeling.md)。
 
 [AI 中心交互原型](docs/prototypes/ai-center.html)已按智能资源主线完成，包含数字员工配置、团队读取与装载预览、智能任务和评测；[49 项范围核验与验证记录](docs/prototypes/verification/ai/README.md)说明当前结果及前端模拟边界。
 

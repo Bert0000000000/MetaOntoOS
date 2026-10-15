@@ -8,7 +8,14 @@ import { OntologyRepository } from '../src/ontology/repository.ts';
 import { emptyModel, type ObjectCreationDraft } from '../src/ontology/domain.ts';
 const config=await readConfig(),adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
 const admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}});
-const counts=async()=> (await admin`SELECT (SELECT count(*) FROM metaontoos_ontology.workspaces) as workspaces,(SELECT count(*) FROM metaontoos_ontology.drafts) as drafts,(SELECT count(*) FROM metaontoos_ontology.objects) as objects,(SELECT count(*) FROM auth.users) as auth_users,(SELECT count(*) FROM storage.objects) as storage_objects`)[0];
+const counts=async()=> {
+  const core=(await admin`SELECT (SELECT count(*) FROM metaontoos_ontology.workspaces) as workspaces,(SELECT count(*) FROM metaontoos_ontology.drafts) as drafts,(SELECT count(*) FROM metaontoos_ontology.objects) as objects`)[0];
+  const existing=(await admin`SELECT to_regclass('auth.users') as auth_users,to_regclass('storage.objects') as storage_objects`)[0];
+  // Local Supabase checks preserve these inventories; disposable CI PostgreSQL has neither service schema.
+  return {...core,
+    auth_users:existing.auth_users?(await admin`SELECT count(*) as count FROM auth.users`)[0].count:null,
+    storage_objects:existing.storage_objects?(await admin`SELECT count(*) as count FROM storage.objects`)[0].count:null};
+};
 test('real PostgreSQL persistence, CAS, transactions, immutable history and RLS',async t=>{
   const before=await counts(),scope=`test-ontology-${randomUUID()}`,otherScope=`test-ontology-${randomUUID()}`;
   const repo=new OntologyRepository({...config,workspaceId:scope}),other=new OntologyRepository({...config,workspaceId:otherScope});

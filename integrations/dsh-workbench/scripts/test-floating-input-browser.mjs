@@ -77,7 +77,7 @@ async function center(id) {
   await page.getByTestId(`metaontoos-center-${id}`).click();
   await page.locator(`[data-metaontoos-main="${id}"]`).waitFor();
   // This suite retains the immutable prototype layout regression; the native
-  // ontology canvas is covered by test-ontology-frontend-browser.mjs.
+  // ontology canvas is covered by test-ontology-persistence-browser.mjs.
   if (id === 'ONTO' && await page.getByRole('button', { name: '原型参考', exact: true }).isVisible()) await page.getByRole('button', { name: '原型参考', exact: true }).click();
   await singleComposer();
   await page.frameLocator('[data-testid="metaontoos-module-main"] iframe').locator('#main-content').waitFor();

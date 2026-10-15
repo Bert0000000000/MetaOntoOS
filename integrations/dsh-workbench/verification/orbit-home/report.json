@@ -1,12 +1,12 @@
 {
-  "at": "2026-10-15T00:17:26.193Z",
+  "at": "2026-10-15T01:41:02.080Z",
   "origin": "http://127.0.0.1:3103",
-  "pid": 70064,
+  "pid": 105440,
   "prototypeDigest": "2d577720844129d6b0bbfde9bb3aa8d611ce8444cdaaf429578eefba5c88b17a",
-  "clientSha256": "82f99b15957bfe1e527e87b529ff31e15b734ef530b2b7beeccc58ff5cc566df",
+  "clientSha256": "b983dda1fb0fc326a82443f079e542621bcba050291791782477a1d656339c22",
   "checks": [
     {
-      "name": "真实3101首页加载本体中心的全部3个初始对象、2条关系和9个属性",
+      "name": "隔离HTTP模型fixture展示3个初始对象、2条关系和9个属性",
       "ok": true
     },
     {
@@ -59,8 +59,13 @@
     }
   ],
   "errors": [],
-  "resourceErrors": [],
-  "source": "isolated browser; local prototype models; no business or LLM calls",
+  "resourceErrors": [
+    {
+      "path": "/metaontoos-platform/ontology-api/model",
+      "status": 503
+    }
+  ],
+  "source": "isolated browser; explicit read-only HTTP model fixture for home presentation; no database mutation or LLM calls",
   "passed": 13,
   "failed": 0
 }

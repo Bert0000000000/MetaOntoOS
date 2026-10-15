@@ -1,5 +1,7 @@
 # 本体对象目录与建模首版验收
 
+此目录保留先前本地Mock阶段的历史验收；后续对象目录、四步创建及草稿箱的实际Supabase验收见 [ontology-persistence](../ontology-persistence/README.md)。当前 `npm run test:ontology` 已指向新的持久化浏览器检查。
+
 日期：2026-10-15。独立工作区与本地官方 dsh 3103；正式 React 页面直接挂载，无本体主页面 iframe。版本与业务边界见 [业务前端说明](../../../../frontend/packages/workbench/README.md)。
 
 本轮报告 `report.json`：16组浏览器路径通过、0页面错误。官方 `/plugins/` 聚合响应包含本轮完整插件字节，提取该字节段后 SHA256 与构建一致；官方后续其他模块响应不替代这个已确认的结果。

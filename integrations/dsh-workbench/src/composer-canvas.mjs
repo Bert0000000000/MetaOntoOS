@@ -122,7 +122,7 @@ export function observeComposerCanvas(main, schedule) {
 
   return {
     horizontalBounds() {
-      const node = home || content || nativeScroll;
+      const node = home || content || main.querySelector('[data-metaontoos-input-bounds]') || nativeScroll;
       if (!node?.isConnected) return null;
       const box = node.getBoundingClientRect();
       const offset = documentOwner && frame ? frame.getBoundingClientRect().left : 0;

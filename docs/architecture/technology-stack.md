@@ -172,7 +172,9 @@ TypeScript 类型检查、领域测试、数据库集成测试与浏览器验收
 
 当前仓库已有官方 dsh 与模块原型的本地接入包，具体界面证据见[工作台验证记录](../prototypes/verification/dsh-workbench/README.md)。中心页面仍含示例数据与模拟操作。本文件确认技术基线，不重新证明该接入包的运行结果。
 
-NestJS、Drizzle、自托管 Supabase、企业认证及正式 React/TypeScript 业务模块尚需工程实施。现有 dsh 本地访问 cookie 不等于企业用户登录，当前浏览器草稿不等于服务端业务持久化。
+2026-10-15 用户要求前后端同时开发后，本体对象目录、四步创建和草稿箱已采用正式 React 页面、NestJS/Fastify API、Drizzle及现有 Supabase PostgreSQL。模型定义、对象镜像、创建草稿与修订历史保存在新增 `metaontoos_ontology` schema；现有 Auth、Storage及其他服务保留。详情和验收见[本体开发记录](../development/2026-10-15-ontology-object-modeling.md)。
+
+本轮业务服务绑定一个明确的本地开发操作员和工作区，官方宿主认证与同源代理保护访问，应用数据库角色受表权限和强制RLS约束。企业认证、多租户管理、业务实体查询、发布执行及dsh业务工具接入仍需分别实施；官方本地访问 cookie 不等于企业用户登录。其余原型的浏览器保存不代表服务端业务持久化。
 
 技术基线实施后的首条验收链为：
 

@@ -1,0 +1,10 @@
+{
+  "verifiedAt": "2026-10-15T00:50:56.124Z",
+  "origin": "http://127.0.0.1:3104",
+  "unauthenticatedStatus": 401,
+  "authorizedStatus": 200,
+  "source": "database",
+  "revision": 0,
+  "objectCount": 0,
+  "workspace": "local-ontology"
+}

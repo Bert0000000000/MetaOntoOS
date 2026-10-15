@@ -1,0 +1,85 @@
+{
+  "generatedAt": "2026-10-15T01:38:05.222Z",
+  "origin": "http://127.0.0.1:3103",
+  "databaseTarget": "existing local Supabase PostgreSQL",
+  "clientSha256": "b983dda1fb0fc326a82443f079e542621bcba050291791782477a1d656339c22",
+  "servedClientMatches": true,
+  "checks": [
+    {
+      "name": "正式本体直接挂载，API授权拒绝且数据库为空时无自动示例写入",
+      "status": "passed"
+    },
+    {
+      "name": "明确导入原型示例后数据库保存完整模型，目录采用原型结构",
+      "status": "passed"
+    },
+    {
+      "name": "第一步自动保存实际草稿，直接数据库读回名称标识说明",
+      "status": "passed"
+    },
+    {
+      "name": "挂载后的四步流程隔离背景并约束键盘焦点",
+      "status": "passed"
+    },
+    {
+      "name": "第二步保存层级与身份，Escape等待在途保存后进入草稿箱",
+      "status": "passed"
+    },
+    {
+      "name": "另一独立浏览器可继续数据库中的创建草稿，精确恢复第二步",
+      "status": "passed"
+    },
+    {
+      "name": "第三步保留可选固定语义版本，第四步核对全部创建内容",
+      "status": "passed"
+    },
+    {
+      "name": "完成创建原子写入目录且不继承属性，重复完成不增加对象",
+      "status": "passed"
+    },
+    {
+      "name": "对象属性保存经数据库读回，独立于创建草稿",
+      "status": "passed"
+    },
+    {
+      "name": "业务保存失败时保留输入并阻止关闭，恢复连接后继续保存",
+      "status": "passed"
+    },
+    {
+      "name": "草稿箱移除与恢复使用服务端修订，保留原草稿进度",
+      "status": "passed"
+    },
+    {
+      "name": "390px及明暗主题仍可操作，工作台保留单一官方输入",
+      "status": "passed"
+    },
+    {
+      "name": "业务服务重启后，新浏览器从数据库读回对象、属性和创建草稿",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "modelRequests": [],
+  "limitations": [
+    "使用官方 dsh 授权的本地操作员工作区，不代表企业身份和多租户登录完成。",
+    "实际定义及创建草稿通过 NestJS/Drizzle 保存到现有 Supabase PostgreSQL。",
+    "原型示例定义只在空工作区经明确导入；其他本体能力仍是原型参考。",
+    "主题核验只对 settings.describe 使用只读系统主题 fixture，不写宿主设置或发送模型消息。"
+  ],
+  "nativeComposerBounds": {
+    "definition": {
+      "left": 774,
+      "right": 1414,
+      "top": 272.296875,
+      "bottom": 1027.28125
+    },
+    "dock": {
+      "left": 798,
+      "right": 1390,
+      "top": 850,
+      "bottom": 956
+    }
+  },
+  "serviceRestartReadback": true,
+  "restartVerifiedAt": "2026-10-15T01:39:56.773Z"
+}

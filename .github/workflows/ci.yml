@@ -41,6 +41,13 @@ jobs:
     name: Source tests and builds
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: metaontoos_ci_ephemeral
+        ports: ['56422:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,10 +59,20 @@ jobs:
           cache-dependency-path: |
             frontend/package-lock.json
             integrations/dsh-workbench/package-lock.json
+            backend/package-lock.json
       - name: Install locked dependencies
         run: |
           npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
           npm ci --prefix integrations/dsh-workbench --ignore-scripts --no-audit --no-fund
+          npm ci --prefix backend --ignore-scripts --no-audit --no-fund
+      - name: Configure disposable database and verify domain persistence
+        env:
+          METAONTOOS_CI_DATABASE_URL: postgres://postgres:metaontoos_ci_ephemeral@127.0.0.1:56422/postgres
+        run: |
+          node backend/scripts/configure-ci.mjs
+          npm run typecheck --prefix backend
+          npm test --prefix backend
+          npm run test:db --prefix backend
       - name: Run all source tests
         run: node --test frontend/tests/*.test.mjs frontend/packages/workbench/tests/*.test.mjs integrations/dsh-workbench/test/*.test.mjs docs/prototypes/tests/*.test.cjs
       - name: Typecheck and build the official website
@@ -117,6 +134,13 @@ jobs:
     name: Browser (website and official dsh)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: metaontoos_ci_ephemeral
+        ports: ['56422:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -129,11 +153,16 @@ jobs:
             .github/ci/package-lock.json
             frontend/package-lock.json
             integrations/dsh-workbench/package-lock.json
+            backend/package-lock.json
       - name: Install locked dependencies and build the isolated platform
+        env:
+          METAONTOOS_CI_DATABASE_URL: postgres://postgres:metaontoos_ci_ephemeral@127.0.0.1:56422/postgres
         run: |
           npm ci --prefix .github/ci --ignore-scripts --no-audit --no-fund
           npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
           npm ci --prefix integrations/dsh-workbench --ignore-scripts --no-audit --no-fund
+          npm ci --prefix backend --ignore-scripts --no-audit --no-fund
+          node backend/scripts/configure-ci.mjs
           npm run build --prefix frontend
           npm run setup --prefix integrations/dsh-workbench
           npm run build:platform --prefix integrations/dsh-workbench

@@ -1,0 +1,7 @@
+{
+  "beforePid": 116096,
+  "scope": "owned local ontology API only; existing Supabase retained",
+  "stoppedAt": "2026-10-15T01:39:32.5634794Z",
+  "afterPid": 110792,
+  "restartedAt": "2026-10-15T01:39:50.7820970Z"
+}

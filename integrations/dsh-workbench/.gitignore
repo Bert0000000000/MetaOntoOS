@@ -5,3 +5,4 @@ lib/client.js
 *.log
 verification/platform-frontend/failure-*.png
 verification/ontology-frontend/failure-*.png
+verification/ontology-persistence/failure-*.png

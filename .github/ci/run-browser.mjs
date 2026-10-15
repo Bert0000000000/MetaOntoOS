@@ -35,7 +35,8 @@ const suites = {
   platform: [
     'frontend/tests/website-browser.mjs',
     'integrations/dsh-workbench/scripts/test-platform-browser.mjs',
-    'integrations/dsh-workbench/scripts/test-ontology-frontend-browser.mjs',
+    'integrations/dsh-workbench/scripts/test-ontology-persistence-browser.mjs',
+    'frontend/packages/workbench/tests/ontology-modal-keyboard.browser.mjs',
     'integrations/dsh-workbench/scripts/test-floating-input-browser.mjs',
     'integrations/dsh-workbench/scripts/test-orbit-home-browser.mjs',
     'integrations/dsh-workbench/scripts/test-orbit-state-browser.mjs',
@@ -58,6 +59,8 @@ const env = {
 for (const key of Object.keys(env)) if (key.endsWith('_FILTER')) delete env[key];
 for (const key of ['METAONTOOS_SUPABASE_URL', 'METAONTOOS_SUPABASE_PUBLISHABLE_KEY']) delete env[key];
 const services = [];
+let ontologyService;
+const ontologyArgs = [resolve(root, 'backend/node_modules/tsx/dist/cli.mjs'), resolve(root, 'backend/src/main.ts')];
 const results = [];
 let serviceLog = '';
 const redact = text => text.replace(/([?&](?:token|secret|key|password|auth)[^=\s]*=)[^&\s"'<>]+/gi, '$1[REDACTED]');
@@ -83,7 +86,7 @@ function start(args, cwd = root, service = false, extraEnv = {}) {
 }
 
 async function stop(child) {
-  if (!child.pid) return;
+  if (!child.pid || child.exitCode !== null || child.signalCode !== null) return;
   if (process.platform === 'win32') {
     await new Promise(done => {
       const killer = spawn('taskkill', ['/pid', String(child.pid), '/t', '/f'], { windowsHide: true, stdio: 'ignore' });
@@ -92,6 +95,13 @@ async function stop(child) {
     });
   } else {
     try { process.kill(-child.pid, 'SIGTERM'); } catch (error) { if (error.code !== 'ESRCH') throw error; }
+    const exited = () => child.exitCode !== null || child.signalCode !== null;
+    for (let attempt = 0; attempt < 50 && !exited(); attempt++) await delay(100);
+    if (!exited()) {
+      try { process.kill(-child.pid, 'SIGKILL'); } catch (error) { if (error.code !== 'ESRCH') throw error; }
+      for (let attempt = 0; attempt < 10 && !exited(); attempt++) await delay(100);
+    }
+    if (!exited()) throw new Error('Owned CI process did not stop; refuse to start a conflicting replacement.');
   }
 }
 
@@ -114,6 +124,7 @@ async function waitForServices() {
       const responses = await Promise.all([
         fetch('http://127.0.0.1:3101/website/', { signal: AbortSignal.timeout(1000) }),
         fetch('http://127.0.0.1:5174/website/', { signal: AbortSignal.timeout(1000) }),
+        fetch('http://127.0.0.1:3104/health', { signal: AbortSignal.timeout(1000) }),
       ]);
       if ((await stat(receiptPath)).mtimeMs >= started && receipt.origin === env.METAONTOOS_WEBSITE_ORIGIN && responses.every(response => response.ok)) return;
     } catch { /* Retry only while our own processes are alive. */ }
@@ -144,6 +155,9 @@ try {
   if (suite === 'platform') {
     await assertFree(3101);
     await assertFree(5174);
+    await assertFree(3104);
+    ontologyService = start(ontologyArgs, resolve(root, 'backend'), true);
+    services.push(ontologyService);
     const integration = resolve(root, 'integrations/dsh-workbench');
     const home = resolve(integration, '.local/platform/home');
     const documents = resolve(home, 'documents');
@@ -166,6 +180,21 @@ try {
     clearTimeout(timeout);
     results.push({ script, code, timedOut });
     if (code !== 0 || timedOut) process.exitCode = 1;
+    if (script.endsWith('test-ontology-persistence-browser.mjs') && code === 0 && !timedOut) {
+      const beforePid = ontologyService.pid;
+      await stop(ontologyService);
+      ontologyService = start(ontologyArgs, resolve(root, 'backend'), true);
+      services.push(ontologyService);
+      await waitForServicesAfterOntologyRestart();
+      await writeFile(resolve(root, 'integrations/dsh-workbench/verification/ontology-persistence/restart-proof.json'), JSON.stringify({ beforePid, afterPid: ontologyService.pid, scope: 'disposable CI ontology API restart', at: new Date().toISOString() }, null, 2));
+      const resumed = start([resolve(root, script), '--restart-readback']);
+      let resumedTimedOut = false;
+      const resumedTimeout = setTimeout(() => { resumedTimedOut = true; void stop(resumed); }, 240_000);
+      const resumedCode = await new Promise(done => { resumed.on('error', () => done(1)); resumed.on('close', done); });
+      clearTimeout(resumedTimeout);
+      results.push({ script: script + ' --restart-readback', code: resumedCode, timedOut: resumedTimedOut });
+      if (resumedCode !== 0 || resumedTimedOut) process.exitCode = 1;
+    }
   }
 } catch (error) {
   process.exitCode = 1;
@@ -177,4 +206,13 @@ try {
   await mkdir(output, { recursive: true });
   await writeFile(resolve(output, 'summary.json'), JSON.stringify({ suite, startedAt: new Date(started).toISOString(), ok: process.exitCode !== 1, results }, null, 2) + '\n');
   if (serviceLog) await writeFile(resolve(output, 'services.log'), serviceLog);
+}
+
+async function waitForServicesAfterOntologyRestart() {
+  for (let attempt = 0; attempt < 60; attempt++) {
+    if (ontologyService.exitCode !== null || ontologyService.signalCode !== null || ontologyService.startError) throw new Error('Owned CI ontology service failed to restart.');
+    try { if ((await fetch('http://127.0.0.1:3104/health', { signal: AbortSignal.timeout(1000) })).ok) return; } catch { /* Wait only for the owned restart. */ }
+    await delay(500);
+  }
+  throw new Error('Owned CI ontology service did not become ready after restart.');
 }

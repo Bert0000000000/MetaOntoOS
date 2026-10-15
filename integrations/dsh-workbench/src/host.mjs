@@ -5,6 +5,7 @@ import { createStaticHandler } from './static.mjs';
 import { verifyActiveSnapshot } from './snapshot.mjs';
 import { registerPlatformHost } from './platform-host.mjs';
 import { registerWebsiteHost } from './website-host.mjs';
+import { registerOntologyApiHost } from './ontology-api-host.mjs';
 
 export const name = 'metaontoos-workbench';
 export const inject = ['webServer', 'connection'];
@@ -12,7 +13,10 @@ export const inject = ['webServer', 'connection'];
 export async function apply(ctx) {
   const config = registerPlatformHost(ctx);
   const packageRoot = fileURLToPath(new URL('../', import.meta.url));
-  if (process.env.METAONTOOS_PLATFORM_INSTANCE === 'true') await registerWebsiteHost(ctx, { packageRoot, config });
+  if (process.env.METAONTOOS_PLATFORM_INSTANCE === 'true') {
+    await registerWebsiteHost(ctx, { packageRoot, config });
+    await registerOntologyApiHost(ctx, { packageRoot });
+  }
   const local = resolve(packageRoot, '.local');
   const snapshot = await verifyActiveSnapshot({ localRoot: local, expectedDigest: process.env.METAONTOOS_PROTOTYPE_DIGEST });
   const root = snapshot.root;

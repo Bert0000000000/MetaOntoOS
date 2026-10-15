@@ -37,7 +37,7 @@
     "test:home": "node scripts/test-orbit-home-browser.mjs",
     "test:icons": "node scripts/test-icons-browser.mjs",
     "test:floating-input": "node scripts/test-floating-input-browser.mjs",
-    "test:ontology": "node scripts/test-ontology-frontend-browser.mjs",
+    "test:ontology": "node scripts/test-ontology-persistence-browser.mjs",
     "start": "node scripts/start.mjs",
     "start:platform": "node scripts/start.mjs --platform --client-only",
     "smoke": "node scripts/smoke.mjs"

@@ -1,0 +1,53 @@
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+const prefix = '/metaontoos-platform/ontology-api';
+const METHODS = [
+  [/^\/model$/, ['GET','PUT']], [/^\/import$/, ['POST']], [/^\/drafts$/, ['GET','POST']],
+  [/^\/drafts\/copy$/, ['POST']], [/^\/drafts\/[A-Za-z0-9_-]+$/, ['PUT']],
+  [/^\/drafts\/[A-Za-z0-9_-]+\/(?:remove|restore|complete)$/, ['POST']],
+];
+export async function readOntologyApiConfig(packageRoot) {
+  const file = process.env.METAONTOOS_ONTOLOGY_CONFIG || resolve(packageRoot, '../../backend/.local/runtime-config.json');
+  let config;
+  try { config = JSON.parse(await readFile(file,'utf8')); } catch(error) { if(error.code==='ENOENT') return null; throw new Error('Ontology service private configuration is unreadable.'); }
+  if (!config || !Number.isInteger(config.port) || config.port < 1024 || config.port > 65535 || typeof config.apiToken !== 'string' || config.apiToken.length < 32 || config.workspaceId !== 'local-ontology' || config.operatorId !== 'local-operator') throw new Error('Ontology service private configuration does not identify this local operator workspace.');
+  return {origin:`http://127.0.0.1:${config.port}`,token:config.apiToken};
+}
+export function createOntologyApiHandler({config, authorize, origin, maxBytes = 1024*1024}) {
+  return async (req,res) => {
+    const finish = (status,message) => { res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify({message})); };
+    const rejection=authorize(req);
+    if(rejection!==undefined) return finish(rejection,'需要当前工作台的操作员访问授权。');
+    if(!config) return finish(503,'本体业务服务尚未配置，请启动本地业务后端；当前输入仍保留。');
+    const callerOrigin=typeof origin==='function'?origin():origin;
+    if(req.headers.origin && req.headers.origin!==callerOrigin || !['GET','HEAD'].includes(req.method) && req.headers.origin!==callerOrigin) return finish(403,'仅允许当前工作台的同源操作。');
+    const path=(req.url||'').slice(prefix.length);
+    if(path.includes('?') || path.includes('%') || path.includes('..') || !req.url?.startsWith(prefix)) return finish(400,'请求路径无效。');
+    const match=METHODS.find(([pattern])=>pattern.test(path));
+    if(!match) return finish(404,'本体接口不存在。');
+    if(!match[1].includes(req.method)) return finish(405,'该接口不支持此操作。');
+    let body;
+    if(req.method!=='GET') {
+      if(!String(req.headers['content-type']||'').startsWith('application/json')) return finish(415,'请使用JSON业务请求。');
+      if(Number(req.headers['content-length'])>maxBytes) return finish(413,'提交内容超过允许大小，当前输入仍保留。');
+      const parts=[];let bytes=0;
+      try { for await(const part of req) { bytes+=part.length;if(bytes>maxBytes) return finish(413,'提交内容超过允许大小，当前输入仍保留。');parts.push(part); } }
+      catch { return finish(400,'请求读取失败，当前输入仍保留。'); }
+      body=Buffer.concat(parts);
+    }
+    try {
+      const response=await fetch(config.origin+'/api/ontology'+path,{method:req.method,headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',...(body===undefined?{}:{'Content-Type':'application/json'})},body,redirect:'error',signal:AbortSignal.timeout(15000)});
+      const payload=await response.text();
+      if(!response.headers.get('content-type')?.includes('application/json') || Buffer.byteLength(payload)>maxBytes*2) return finish(502,'业务服务响应无效，请重试。');
+      JSON.parse(payload);
+      res.writeHead(response.status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(payload);
+    } catch { finish(503,'本体业务服务暂不可用，请重试；当前输入仍保留。'); }
+  };
+}
+export async function registerOntologyApiHost(ctx,{packageRoot}) {
+  const config=await readOntologyApiConfig(packageRoot);
+  const handler=createOntologyApiHandler({config,authorize:req=>ctx.connection.requestRejection(req),origin:`http://127.0.0.1:${ctx.webServer.port}`});
+  ctx.effect(()=>ctx.webServer.register({kind:'prefix',path:prefix,handler}));
+  return Boolean(config);
+}

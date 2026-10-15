@@ -1,6 +1,6 @@
 # MetaOntoOS 正式前端
 
-正式工程起点为 React + TypeScript + Vite 官网与登录。平台主页面继续继承官方 dsh 独立插件，不另写仿聊天界面；Supabase 后端按用户要求等待环境。
+正式工程起点为 React + TypeScript + Vite 官网与登录。平台主页面继承官方 dsh 独立插件；本体对象目录、四步创建及草稿箱现通过 NestJS/Drizzle 保存到现有 Supabase PostgreSQL。
 
 ## 目录与职责
 
@@ -28,7 +28,7 @@ frontend/
 
 dsh 适配在 `../integrations/dsh-workbench/`，该插件复用宿主 React 与现有 esbuild。2026-10-15 起本体对象目录与建模首版直接加载 React 业务页面；本体其余功能及其他中心继续保留原型入口。
 
-正式首页及后续中心页面按[正式业务前端技术方案](../docs/architecture/frontend-technology.md)推进：React + TypeScript、dsh 官方基础组件与主题、统一数据接口和可替换 Mock 实现。[业务包 packages/workbench](packages/workbench/README.md)已建立，首版交付对象目录、对象/属性管理与本地草稿保存。首页读取同一正式 Mock 工作副本，尚未迁移的本体内容通过原型参考访问。
+正式首页及后续中心页面按[正式业务前端技术方案](../docs/architecture/frontend-technology.md)推进。[业务包 packages/workbench](packages/workbench/README.md)交付对象目录、对象/属性管理、四步创建及独立草稿箱，正式平台采用HTTP数据接口；首页读取同一服务端模型，尚未迁移的本体内容通过原型参考访问。
 
 ## 开发与生产预览
 
@@ -48,7 +48,7 @@ npm run build
 npm test
 ```
 
-再在 `../integrations/dsh-workbench/` 运行 `npm run start:platform`。首次环境安装遵循该包 [FRONTEND.md](../integrations/dsh-workbench/FRONTEND.md)，已有环境保留原 `.local` 依赖与工作区即可。
+按 [backend/README.md](../backend/README.md)先启动本体业务API，再在 `../integrations/dsh-workbench/` 运行 `npm run start:platform`。首次环境安装遵循该包 [FRONTEND.md](../integrations/dsh-workbench/FRONTEND.md)，已有环境保留原 `.local` 依赖与工作区即可。
 
 生产构建的本地访问路径为：
 

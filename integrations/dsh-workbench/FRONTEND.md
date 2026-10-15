@@ -6,7 +6,7 @@
 
 用户已要求用本体星图替换平台首页，加载全部本体对象。首页复用 [星图效果稿](../../docs/prototypes/orbit/index.html)，画布无标题，搜索固定底部居中，右上显示本体对象、业务关系和自身属性数量；仅保留一个 2D/3D 切换开关。下钻时父级在左、当前对象居中、直属下级或自身属性在右，父级节点可直接点击返回。平台账户、五中心侧栏和官方对话输入继续可用。
 
-`ontology-orbit-model.ts` 只读本体中心当前保存的工作副本；未保存时通过现有 `/metaontoos/assets/` 路径读取与本体中心相同的模型种子。所有节点、层级、关系及统计均由该模型推导，平台首页不使用效果稿的固定 24 个对象。有效空模型显示 0，读取失败显示暂无数据；不读取实体记录，不写入本体模型或发布版本。页面区分当前本地模型与初始示例。
+2026-10-15起正式平台的 `use-ontology-orbit.ts` 通过HTTP加载本体中心同一数据库模型，`ontology-orbit-model.ts`只读推导节点、层级、关系及自身属性统计。空工作区显示0，读取失败明确不可用，不回退为示例；不读取实体记录或写入模型。固定24对象效果稿和旧浏览器模型适配仅保留在隔离原型/测试中。
 
 客户端构建会核对导航目标是否属于当前已验证快照。仅更新首页客户端时，AI 中心继续使用当前快照已有入口；完整快照包含独立 AI 页面后自动使用新入口，避免并行页面开发导致已运行版本出现 404。
 
@@ -28,7 +28,7 @@
 
 ## 安装与启动
 
-正式官网与登录现在位于 [frontend/](../../frontend/README.md)。在前端目录完成依赖安装并运行 `npm run build`，再启动本平台实例；官网地址为 `/website/`，登录为 `/website/login`。平台还提供有严格同源与 loopback 条件的本地体验跳转，配置 Supabase 后关闭。直接访问旧官方认证入口的方式仍保留。
+正式官网与登录位于 [frontend/](../../frontend/README.md)。先启动[本体业务API](../../backend/README.md)，再构建前端并启动平台；官网地址为 `/website/`，登录为 `/website/login`。平台提供有严格同源与loopback条件的本地体验跳转；配置企业身份服务后关闭。直接访问官方认证入口的方式仍保留。
 
 首次安装时先运行 `npm ci --ignore-scripts --no-audit --no-fund` 建立包根工程依赖，再运行 `npm run setup` 建立独立 dsh 运行环境。已有正在运行的 `.local` 环境时保留它，只安装包根依赖即可。
 
@@ -49,13 +49,13 @@ Start-Process -FilePath ((Get-Content -Raw .local/platform/runtime.json | Conver
 
 ## 身份接入
 
-用户确认尚无 Supabase 环境。本地登录页因此显示身份服务待配置，并提供“进入本地预览”；预览只在当前浏览器会话恢复，退出会清除该状态。
+Supabase PostgreSQL已接入本体持久化；企业用户身份适配尚未配置。当前本地登录页提供“进入本地预览”，采用受官方宿主认证保护的固定开发操作员；预览只在当前浏览器会话恢复，退出会清除该状态。
 
 接入时在启动进程配置 `METAONTOOS_SUPABASE_URL` 与 `METAONTOOS_SUPABASE_PUBLISHABLE_KEY`，仅接受公开 publishable/anon key，拒绝 secret 和 service_role。配置完整后自动禁止预览。`METAONTOOS_ALLOW_PREVIEW=false` 可关闭未配置环境的预览入口。
 
 SDK 固定为 `@supabase/supabase-js@2.117.3`，通过密码登录、`getUser()` 验证、会话变化和本地退出管理前端身份。默认使用 sessionStorage，不保存密码；退出网络失败也撤销当前页面身份并清理缓存。参考 [Supabase getUser](https://supabase.com/docs/reference/javascript/auth-getuser) 与 [会话变化回调](https://supabase.com/docs/reference/javascript/auth-onauthstatechange)。
 
-前端登录不是宿主的企业授权适配。官方本地 cookie 仍代表同一操作者；企业多用户的工作区、会话、事件和工具隔离，以及业务 API 授权，需服务端另行接入。真实 Supabase 登录未作环境验收，各中心仍使用模块原型。
+前端登录不是宿主的企业授权适配。官方本地cookie仍代表同一操作者；本体API目前受私有服务凭据、固定操作员与工作区RLS保护。企业多用户的工作区、会话、事件及工具隔离尚待接入，真实Supabase用户登录未作环境验收；其余中心仍为原型。
 
 ## 验证
 
