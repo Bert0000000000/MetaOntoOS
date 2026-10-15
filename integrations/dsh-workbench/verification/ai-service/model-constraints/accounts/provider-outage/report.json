@@ -1,0 +1,18 @@
+{
+  "at": "2026-10-15T16:19:55.920Z",
+  "origin": "http://127.0.0.1:3133",
+  "provider": "existing local Supabase Auth / GoTrue",
+  "workspace": "auth-acceptance-f419d5c7-91b5-4b3e-bfc0-a461536cdee7",
+  "checks": [],
+  "errors": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "modelRequests": [],
+  "clientSha256": "1f926fc99e7dd49b7c2887eafb33b06e9d1b6721177bbd4f598f2295f2e550ab",
+  "failedCheck": "真实GoTrue初始化仅专用验收管理员，原生门禁允许进入正式工作台",
+  "failureLocation": "=========================== logs ===========================\nwaiting for navigation until \"load\"\n============================================================\n    at C:\\Users\\houuu\\.codex\\worktrees\\ai-center-services\\MetaPlatform-Ontology\\backend\\scripts\\verify-account-browser.mjs:125:85",
+  "failure": "page.waitForURL: Timeout 15000ms exceeded.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n============================================================",
+  "cleanupFailure": "Provider request failed",
+  "finishedAt": "2026-10-15T16:20:53.515Z"
+}

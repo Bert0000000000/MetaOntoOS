@@ -1,0 +1,61 @@
+{
+  "feature": "AI-01.02",
+  "implementationRevision": "522b74974a0d8f825298b0d51881dccdcf9f4db3",
+  "fixRevisions": [
+    "af87071c5276c58801732dc20df8810ee610e4d3",
+    "cacb5363b178172cb847cd3e5389090533629ea3"
+  ],
+  "sourceRevision": "cacb5363b178172cb847cd3e5389090533629ea3",
+  "clientSha256": "1f926fc99e7dd49b7c2887eafb33b06e9d1b6721177bbd4f598f2295f2e550ab",
+  "independentReview": {
+    "critical": 0,
+    "important": 0,
+    "minor": 0,
+    "fixRounds": 2,
+    "verified": [
+      "Incremental aggregate JSON byte bound before serialization allocation",
+      "Canonical dense arrays only, rejecting sparse arrays compensated by named keys"
+    ]
+  },
+  "testsAtImplementationRevision": {
+    "backend": 110,
+    "scopedModelApiDatabase": 30,
+    "frontend": 278,
+    "host": 149,
+    "backendFrontendHostTypesAndBuilds": true
+  },
+  "testsAtFinalBackendOnlyFix": {
+    "focusedContextTests": 7,
+    "backendTypecheck": true,
+    "fullFrontendRebuildRequired": false,
+    "unchangedFrontendCarrierRechecked": true
+  },
+  "actualBrowser": {
+    "reportSourceRevision": "af87071c5276c58801732dc20df8810ee610e4d3",
+    "checksPassed": 15,
+    "servedClientMatches": true,
+    "sourceStableDuringRun": true,
+    "strictSixSchemaInventoryPreserved": true,
+    "generatedWorkspaceCleaned": true,
+    "mobile390ThemesAndLastTaskSaveAboveComposer": true,
+    "laterFixScope": "The final source-only fix rejects noncanonical schema arrays in the server helper; UI/parser/persistence paths and frontend bytes stayed unchanged. Its focused tests are separate from this browser run. Exact current-source full checks remain a GitHub CI gate."
+  },
+  "limits": [
+    "No actual model provider request, measured usage or dsh consumption is claimed",
+    "Context helper is prepared for the later execution coordinator; current registration/publication does not execute it",
+    "Real-account evidence, main exact-head CI and fixed-instance acceptance are separately recorded"
+  ],
+  "realAccounts": {
+    "sourceRevision": "cacb5363b178172cb847cd3e5389090533629ea3",
+    "checksPassed": 9,
+    "clientSha256": "1f926fc99e7dd49b7c2887eafb33b06e9d1b6721177bbd4f598f2295f2e550ab",
+    "explicitServedClientMatches": true,
+    "stableClient": true,
+    "parametersIsolationAndActualPublicationActor": true,
+    "apiRestartParameterReadback": true,
+    "qualifiedBusinessIdentityUsersStoragePreservation": true,
+    "generatedUsersCleaned": 3,
+    "generatedWorkspaceCleaned": true,
+    "configurationBootRetryUsed": false
+  }
+}

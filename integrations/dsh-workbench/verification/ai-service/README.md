@@ -1,6 +1,6 @@
 # AI 服务验收
 
-2026-10-15。当前本地验收覆盖 AI-07.01、AI-07.02、AI-07.04，以及模型登记 AI-01.01：目录、方法目标/前提、步骤、输入输出、判断依据、案例/限制、模型接入配置、不可变发布历史及启停。模型登记仅证明配置可引用；实际提供方调用、dsh 消费及团队执行仍待实现。main、CI 与固定实例的交付状态以交付记录为准。
+2026-10-16。当前本地验收覆盖 AI-07.01、AI-07.02、AI-07.04、模型登记 AI-01.01及模型约束AI-01.02：目录、方法目标/前提、步骤、输入输出、判断依据、案例/限制、模型接入/参数配置、不可变发布历史及启停。登记/参数发布仅证明配置可引用；实际提供方调用、dsh 消费及团队执行仍待实现。main、CI 与固定实例的交付状态以交付记录为准。
 
 ## 最新版本及容量验收
 
@@ -44,3 +44,13 @@
 交付前main继续推进到0aafdd3，正常合并为f3294a5并保留两次本体推理修复。25个AI来源文件摘要保持，认证路径未改；识别策略输出限制改变了完整客户端哈希。组合后后端107、前端272、宿主149及类型/构建通过；[当前模型浏览器12/12](model-registry/integrated/report.json)使用实际新客户端`f15f58ff692de8e801a9d56fdc5e89588b995932a970ae6764e6fd496f5c5737`，[严格清理/保全](model-registry/integrated/launcher.json)通过。早先方法/浮动/账号报告保留其原3d45载体，不改写为新哈希；[组合记录](model-registry/integration-validation.json)明确区分，当前完整方法/模型组合仍由推送后CI再次核验。
 
 GitHub main、对应 CI 与固定入口发布状态见交付记录，不从本地测试推定已发布。
+
+## 模型约束验收（AI-01.02）
+
+实现522b749及后端边界修复af87071/cacb536经独立复核，最终C/I/M0/0/0。完整旧七字段shape和新四字段扩展分开；旧客户端保存保留新约束，完整配置parameters:{}显式清空；旧不可变版本如实显示尚未配置执行参数。初始完整后端110/前端278/宿主149及类型/构建通过；最终后端专用JSON预算/数组修复另有聚焦7/7与类型检查。客户端始终`1f926fc99e7dd49b7c2887eafb33b06e9d1b6721177bbd4f598f2295f2e550ab`，详见[分层检查记录](model-constraints/local-validation.json)。
+
+- [浏览器15/15](model-constraints/report.json)及[严格清理/保全](model-constraints/launcher.json)覆盖表单参数/任务实际保存和SQL读回，非法输入与DeepSeek不受支持Temperature发布拒绝均不写历史，显式清空、旧客户端合并、旧版本保留、390px深浅主题及末项/保存按钮位于原生输入框上方。旧版本fixture只在新UUID验收作用域INSERT，未修改任何已有版本。该浏览器报告来源为af87071，随后只修复服务端工具schema畸形数组；未改UI/持久化路径或客户端，当前完整组合另由CI核验，未重标本地报告来源。
+- [真实GoTrue账号9/9](model-constraints/accounts/report.json)在最终cacb536后端与同一显式SHA客户端上完成：第二账号的约束输入不会被第一账号迟到响应覆盖，第一账号保存约束、第二实际发布作者和不可变版本经HTTP/SQL核对；无Shared读取权的AI只读者仅见获准引用，撤销后立即失效；API进程重启后草稿和版本参数仍读回一致。既有业务/身份/用户/Storage保全、三个临时账号及UUID作用域清理通过。沿用原先明确的提供方审计/登录时间及加密Token轮换字段例外，审计未删除。
+- [390px参数表单](model-constraints/model-constraints-mobile-light.png)、[DeepSeek发布拒绝](model-constraints/deepseek-temperature-rejected.png)均为隔离资料，真实提供方请求数为0。当前只实现参数声明和有界服务端预检helper；后续调用协调器接入、实际参数效果、用量及dsh消费仍未完成。
+- 失败证据保留：accounts/before-proxy-ready为7项完成后健康检查与受保护配置冷启动就绪的竞态；provider-outage为真实身份提供方连接中断，含清理请求失败；before-specific-navigation-ready为模型行为已核对但恢复账号时networkidle等待失败。测试现在等待实际同cookie会话/账号/受保护配置就绪，401/403仍直接失败；不等全局网络空闲。若产品配置重试按钮出现，仅可在恢复就绪后使用一次并记录次数；最终通过窗口未使用这项重试。
+- [中断后独立清理](model-constraints/accounts/after-provider-outage-cleanup.json)确认原失败UUID没有剩余提供方用户，仅删除1条该测试账号绑定及2条该测试共享记录；独立窗口49张其他表摘要不变。该恢复证明不将原失败窗口改写为通过。before-context-fix保留两次边界修复前的浏览器原始结果。

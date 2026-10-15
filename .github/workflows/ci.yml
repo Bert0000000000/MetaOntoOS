@@ -186,7 +186,7 @@ jobs:
           METAONTOOS_ACCEPTANCE_MUTATIONS: 'true'
           METAONTOOS_PLAYWRIGHT_PACKAGE: ${{ github.workspace }}/.github/ci/package.json
         run: node scripts/ai-acceptance.mjs --browser
-      - name: Verify scoped AI model registration in the official workbench
+      - name: Verify scoped AI model registration and constraints in the official workbench
         env:
           METAONTOOS_ACCEPTANCE_MUTATIONS: 'true'
           METAONTOOS_PLAYWRIGHT_PACKAGE: ${{ github.workspace }}/.github/ci/package.json
