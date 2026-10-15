@@ -12,6 +12,7 @@ import { EditRecoveryDialog } from './EditRecoveryDialog';
 import type { ObjectCreationDraft, ObjectDraftService } from '../../contracts/object-drafts.ts';
 import { ObjectCreation } from './ObjectCreation';
 import { ObjectDraftInbox } from './ObjectDraftInbox';
+import { resolveObjectSelection } from './object-selection';
 
 type Delete = { kind: 'object'; objectId: string; name: string; revision: number; dependencies: string[] } | { kind: 'property'; objectId: string; propertyId: string; name: string; revision: number; dependencies: string[] };
 const copy = <T,>(value: T): T => structuredClone(value);
@@ -49,14 +50,16 @@ export function OntologyPage({ service, draftService, sessionId = 'workspace', o
     const abort = new AbortController(); setLoading(true); setLoadError('');
     service.load(abort.signal).then(value => {
       if (abort.signal.aborted) return;
-      setSnapshot(value); select(current => value.model.working.objects.some(item => item.id === current) ? current : value.model.working.objects[0]?.id || '');
+      setSnapshot(value); select(current => resolveObjectSelection(value.model.working.objects, current));
     }).catch(error => { if (!abort.signal.aborted) { setSnapshot(null); setLoadError(errorText(error)); } }).finally(() => { if (!abort.signal.aborted) setLoading(false); });
     return () => abort.abort();
   }, [service, attempt]);
   useEffect(() => { try { window.sessionStorage.setItem(selectionKey, selectedId); } catch { /* Selection remains available in this page. */ } }, [selectionKey, selectedId]);
   useEffect(() => { const abort = new AbortController(); draftService.list(abort.signal).then(value => { if (!abort.signal.aborted) setDraftCount(value.filter(item => item.status === 'draft').length); }).catch(() => {}); return () => abort.abort(); }, [draftService, draftAttempt]);
   const objects = snapshot?.model.working.objects || [];
-  const selected = objects.find(item => item.id === selectedId);
+  // Render valid saved selection immediately, even while state follows a new snapshot.
+  const effectiveSelectedId = resolveObjectSelection(objects, selectedId);
+  const selected = objects.find(item => item.id === effectiveSelectedId);
   const options = useMemo(() => snapshot ? semanticOptions(snapshot.model) : [], [snapshot]);
   const readonly = mode === 'readonly';
   function updateEdit(next: Edit | null) {
@@ -109,7 +112,7 @@ export function OntologyPage({ service, draftService, sessionId = 'workspace', o
       const original = `${next.value.key}_copy`; let key = original, index = 1; while (keys.includes(key)) key = `${original}_${++index}`; next.value.key = key;
       if (next.kind === 'object') next.value.properties = [];
     }
-    setSnapshot(recovery.latest); updateEdit(next); setRecovery(null); setFormError('');
+    setSnapshot(recovery.latest); select(current => resolveObjectSelection(recovery.latest.model.working.objects, current)); updateEdit(next); setRecovery(null); setFormError('');
   }
   function requestDelete(property?: OntologyProperty) {
     if (!snapshot || !selected || readonly || busy) return;
@@ -148,7 +151,7 @@ export function OntologyPage({ service, draftService, sessionId = 'workspace', o
     try {
       const saved = action === 'import' ? await service.importPrototype(revision, abort.signal) : await service.save(model, revision, abort.signal);
       if (!active.current) return;
-      setSnapshot(saved); select(action === 'import' ? saved.model.working.objects[0]?.id || '' : nextId); updateEdit(null); setDeleting(null);
+      setSnapshot(saved); select(current => resolveObjectSelection(saved.model.working.objects, action === 'import' ? current : nextId)); updateEdit(null); setDeleting(null);
       setNotice(action === 'import' ? '原型工作副本已导入 Supabase，示例定义已明确标记。' : action === 'delete' ? '删除已保存至 Supabase。' : '模型草稿已保存至 Supabase，可刷新读回。');
       if (editing?.kind === 'object') setTab('overview');
       document.dispatchEvent(new CustomEvent('metaontoos-ontology-frontend-changed'));
@@ -180,7 +183,7 @@ export function OntologyPage({ service, draftService, sessionId = 'workspace', o
         </div>
         {notice && <p className="moo-object-notice" role="status">{notice}</p>}
         <div className="moo-object-workspace">
-        <aside className="moo-object-sidebar"><div className="moo-object-sidebar-heading"><h2>本体对象 <span>{objects.length}</span></h2><Button size="sm" variant="primary" onClick={() => beginObject()} disabled={readonly || loading || busy || !snapshot}>+ 创建</Button></div><Button size="sm" variant="outline" onClick={() => setInbox(true)} disabled={loading || busy || !snapshot}>查看草稿箱 <span>{draftCount}</span></Button><div className="moo-object-list-body"><Input placeholder="搜索本体对象" aria-label="搜索对象" value={query} onChange={event => setQuery(event.target.value)} /><p className="moo-object-muted">父子组织层级</p><ObjectTree objects={objects} selectedId={selectedId} query={query} onSelect={id => { select(id); setTab('overview'); }} /></div><p className="moo-object-sidebar-note">父子归属不继承属性与动作。</p></aside>
+        <aside className="moo-object-sidebar"><div className="moo-object-sidebar-heading"><h2>本体对象 <span>{objects.length}</span></h2><Button size="sm" variant="primary" onClick={() => beginObject()} disabled={readonly || loading || busy || !snapshot}>+ 创建</Button></div><Button size="sm" variant="outline" onClick={() => setInbox(true)} disabled={loading || busy || !snapshot}>查看草稿箱 <span>{draftCount}</span></Button><div className="moo-object-list-body"><Input placeholder="搜索本体对象" aria-label="搜索对象" value={query} onChange={event => setQuery(event.target.value)} /><p className="moo-object-muted">父子组织层级</p><ObjectTree objects={objects} selectedId={effectiveSelectedId} query={query} onSelect={id => { select(id); setTab('overview'); }} /></div><p className="moo-object-sidebar-note">父子归属不继承属性与动作。</p></aside>
         <div className="moo-object-definition">
         {loading ? <div className="moo-object-empty" aria-busy="true"><p>正在读取对象目录…</p></div> : loadError ? <div className="moo-object-empty"><p role="alert" className="moo-object-error">{loadError}</p><Button onClick={() => setAttempt(value => value + 1)}>重新读取</Button></div>
           : !selected ? <div className="moo-object-empty"><h1>创建第一个业务对象</h1><p>从对象的业务含义、标识与自身属性开始建立本体。</p><Button variant="primary" disabled={readonly} onClick={() => beginObject()}>创建对象</Button></div> : <>
