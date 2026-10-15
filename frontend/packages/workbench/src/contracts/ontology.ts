@@ -27,7 +27,7 @@ export interface OntologyModel {
 }
 export interface OntologySnapshot {
   schemaVersion: 1; revision: number; updatedAt: string;
-  source: 'seed' | 'local' | 'imported'; model: OntologyModel;
+  source: 'seed' | 'local' | 'imported' | 'database'; model: OntologyModel;
 }
 export interface OntologyService {
   load(signal?: AbortSignal): Promise<OntologySnapshot>;

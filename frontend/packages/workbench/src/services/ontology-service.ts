@@ -228,7 +228,7 @@ function assertModel(model: OntologyModel): void {
   const errors = validateOntologyModel(model);
   if (errors.length) throw new Error(`本体模型无效：\n${errors.join('\n')}`);
 }
-function checkTransition(before: OntologyModel, after: OntologyModel): void {
+export function checkTransition(before: OntologyModel, after: OntologyModel): void {
   if (JSON.stringify(before.releases) !== JSON.stringify(after.releases)) throw new Error('发布历史不可通过草稿保存修改或删除。');
   const publications = (model: OntologyModel) => [...model.semantics.items, ...records(model.archivedSemantics)]
     .flatMap(item => records(item.versions).map(version => [JSON.stringify([item.id, version.version]), JSON.stringify(version)] as const))
