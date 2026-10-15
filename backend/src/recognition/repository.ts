@@ -77,13 +77,18 @@ export class RecognitionRepository {
     delete task.activeRunId;task.status='cancelled';task.candidates=[];task.questions=[];delete task.error;return save(tx,scope.workspaceId,task);
   });}
   adopt(id:string,input:RecognitionAdoptionInput):Promise<RecognitionAdoptionResult>{const captured=structuredClone(input);return this.ontology.withRecognitionTransaction(async(tx,current,scope)=>{
-    keys(captured,['requestId','revision','modelRevision','selections']);text(captured.requestId,100);
+    keys(captured,['requestId','revision','modelRevision','acknowledgeModelChange','selections']);text(captured.requestId,100);
+    if(captured.acknowledgeModelChange!==undefined&&typeof captured.acknowledgeModelChange!=='boolean')throw new DomainError('模型变更核对选项格式无效。');
     const task=await taskRow(tx,scope.workspaceId,id),hash=fingerprint(captured),prior=rows<{payload_hash:string;result:RecognitionAdoptionResult}>(await tx.execute(sql`select payload_hash,result from metaontoos_ontology.recognition_adoptions where workspace_id=${scope.workspaceId} and task_id=${id} and request_id=${captured.requestId}`))[0];
     if(prior){if(prior.payload_hash!==hash)throw new DomainError('同一采纳请求标识不能用于不同内容。',409,'IDEMPOTENCY_CONFLICT');return prior.result;}
-    assertRevision(task.revision,captured.revision);assertRevision(current.revision,captured.modelRevision);assertRevision(task.targetModelRevision,captured.modelRevision);
+    assertRevision(task.revision,captured.revision);assertRevision(current.revision,captured.modelRevision);
+    if(task.targetModelRevision!==current.revision&&captured.acknowledgeModelChange!==true)throw new DomainError('本体已更新；请刷新模型并核对候选，再明确确认按最新模型采纳。',409,'MODEL_CHANGED');
     const next=adoptRecognitionCandidates(task,captured,current.model),snapshot=await this.ontology.persistRecognitionModel(tx,next.model,current);
     const result:RecognitionAdoptionResult={requestId:captured.requestId,taskId:id,candidateIds:next.adopted.map(item=>item.candidateId),snapshot,adopted:next.adopted};
     await tx.execute(sql`insert into metaontoos_ontology.recognition_adoptions(workspace_id,task_id,request_id,payload_hash,result) values(${scope.workspaceId},${id},${captured.requestId},${hash},${JSON.stringify(result)}::jsonb)`);
+    // Advance the review base after our own write so remaining candidates can be
+    // adopted in a later selection. Each run retains its original analysis base.
+    task.targetModelRevision=snapshot.revision;
     await save(tx,scope.workspaceId,task);return result;
   });}
 }

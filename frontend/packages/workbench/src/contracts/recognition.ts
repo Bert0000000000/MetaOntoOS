@@ -22,7 +22,7 @@ export interface RecognitionTask {id:string;revision:number;entry:'upload'|'conv
 export interface CreateRecognitionInput {entry:'upload'|'conversation';files:{name:string;base64:string}[]}
 export interface AnalyzeRecognitionInput {revision:number;instructions?:string}
 export interface SubmitRecognitionInput {revision:number;result:RecognitionAnalysisResult}
-export interface RecognitionAdoptionInput {requestId:string;revision:number;modelRevision:number;selections:{candidateId:string;definition?:RecognitionCandidate['definition']}[]}
+export interface RecognitionAdoptionInput {requestId:string;revision:number;modelRevision:number;acknowledgeModelChange?:boolean;selections:{candidateId:string;definition?:RecognitionCandidate['definition']}[]}
 export interface RecognitionAdoptionResult {requestId:string;taskId:string;candidateIds:string[];snapshot:OntologySnapshot;adopted:{candidateId:string;kind:RecognitionCandidate['kind'];id:string}[]}
 /** Actor/workspace are supplied by the verified transport; never caller DTO fields. */
 export interface RecognitionService {
