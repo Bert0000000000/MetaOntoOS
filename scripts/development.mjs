@@ -4,11 +4,11 @@ import {dirname,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {spawn,execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {createRequire} from 'node:module';
 import {createServer} from 'node:net';
 import {setTimeout as delay} from 'node:timers/promises';
 import {validateDevelopmentConfig,ownsDevelopmentProcess} from './development-config.mjs';
 import {withDevelopmentChildren} from './development-process.mjs';
-import {accountWebserverPatch,accountWebserverEntry} from '../integrations/dsh-workbench/src/account-webserver-patch.mjs';
 import {dshRuntimePatch} from '../integrations/dsh-workbench/src/dsh-runtime-patch.mjs';
 
 const checkout=fileURLToPath(new URL('../',import.meta.url));
@@ -34,12 +34,13 @@ async function available(port) {
 async function runNode(args,env=process.env,cwd=checkout) {
   await new Promise((accept,reject)=>{const child=spawn(process.execPath,args,{cwd,env,stdio:'inherit',windowsHide:true});child.once('error',reject);child.once('exit',code=>code===0?accept():reject(new Error(`Development build failed (${code}).`)));});
 }
-async function build() {
+async function build(prepared) {
   const npm=process.env.npm_execpath||resolve(dirname(process.execPath),'node_modules/npm/bin/npm-cli.js');
   const staging=`.local/development-build-${Date.now()}`;
   await runNode([npm,'run','typecheck','--prefix','frontend']);
   await runNode([resolve(checkout,'frontend/node_modules/vite/bin/vite.js'),'build','--outDir',resolve(integration,staging,'website')],process.env,resolve(checkout,'frontend/apps/website'));
   await runNode([resolve(integration,'scripts/build.mjs'),'--platform','--client-only'],{...process.env,METAONTOOS_PLATFORM_DIR:staging});
+  if(prepared.accountMode)await runNode([resolve(integration,'scripts/build-personal-runtime.mjs')],{...process.env,METAONTOOS_PERSONAL_CLIENT_FILE:`${staging}/plugin/client.js`},integration);
   return resolve(integration,staging);
 }
 async function waitFor(check,label,timeout=45000) {
@@ -67,7 +68,11 @@ async function preflight() {
   const secret=await readJson(privateConfig).catch(()=>{throw new Error('The fixed private API configuration is missing. Follow docs/development/local-environment.md.');});
   if(secret.port!==config.apiPort||secret.workspaceId!==config.workspaceId||secret.operatorId!==config.operatorId||!secret.vaultKey) throw new Error('Private configuration does not match the fixed environment.');
   const {readConfig}=await import(pathToFileURL(resolve(checkout,'backend/src/config.ts')));
-  await readConfig(privateConfig);
+  const verified=await readConfig(privateConfig);
+  if(secret.auth){
+    const postgres=createRequire(resolve(checkout,'backend/package.json'))('postgres'),sql=postgres(verified.databaseUrl,{max:1,onnotice:()=>{}});
+    try{const [schema]=await sql`select to_regclass('metaontoos_personal_ai.native_credentials')::text as name`;if(!schema.name)throw new Error('Personal credential schema is missing. Run npm run migrate:personal-ai --prefix backend before restarting.');}finally{await sql.end();}
+  }
   const runtime=resolve(integration,'.local/node_modules/@deepseek-ai/dsh');
   if((await readJson(resolve(runtime,'package.json'))).version!=='0.2.1-alpha.2')throw new Error('Installed dsh differs from the locked runtime.');
   const {verifyActiveSnapshot}=await import('../integrations/dsh-workbench/src/snapshot.mjs');
@@ -79,10 +84,11 @@ async function start(prepared,staging) {
   await cp(resolve(staging,'website'),resolve(checkout,'frontend/apps/website/dist'),{recursive:true});
   await cp(resolve(staging,'plugin'),resolve(integration,config.platformDirectory,'plugin'),{recursive:true});
   const {runtime,snapshot}=prepared;
-  const home=resolve(config.runtimeRoot,'dsh-home');await mkdir(home,{recursive:true});
-  const patch=resolve(config.runtimeRoot,'workbench.patch.yml');
-  const accountGuard=prepared.accountMode?accountWebserverPatch(accountWebserverEntry):'';
-  await writeFile(patch,`${accountGuard}${dshRuntimePatch()}- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(pathToFileURL(resolve(integration,config.platformDirectory,'plugin/host.mjs')).href)}\n`);
+  const home=resolve(config.runtimeRoot,'dsh-home'),patch=resolve(config.runtimeRoot,'workbench.patch.yml');
+  if(!prepared.accountMode){
+    await mkdir(home,{recursive:true});
+    await writeFile(patch,`${dshRuntimePatch()}- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(pathToFileURL(resolve(integration,config.platformDirectory,'plugin/host.mjs')).href)}\n`);
+  }
   await unlink(platformReceipt).catch(error=>{if(error.code!=='ENOENT')throw error;});
   const receipt={sourceRoot:config.sourceRoot,revision:git('rev-parse','HEAD'),startedAt:new Date().toISOString()};
   const secret=await readJson(privateConfig);
@@ -102,8 +108,10 @@ async function start(prepared,staging) {
     receipt.api=await launch('api',['--require',resolve(checkout,'backend/node_modules/tsx/dist/preflight.cjs'),'--import',pathToFileURL(resolve(checkout,'backend/node_modules/tsx/dist/loader.mjs')).href,main],resolve(checkout,'backend'),{...common,TSX_TSCONFIG_PATH:resolve(checkout,'backend/tsconfig.json')},main);
     await waitFor(async()=>{try{const response=await fetch(`http://${config.host}:${config.apiPort}/health`,{signal:AbortSignal.timeout(1500)});return response.ok&&(await response.json()).ready===true;}catch{return false;}},'Persisted API');
     if(!ownsDevelopmentProcess(receipt.api,processInfo(receipt.api.pid)))throw new Error('API process identity changed during startup.');
-    const bin=resolve(runtime,'lib/bin.js');
-    receipt.platform=await launch('platform',[bin,'--profile','web','--patch',patch,'--host',config.host,'--port',String(config.platformPort),'--no-open'],checkout,{...common,DSH_HOME:home,METAONTOOS_PLATFORM_DIR:config.platformDirectory,METAONTOOS_PLATFORM_INSTANCE:'true',METAONTOOS_PROTOTYPE_DIGEST:snapshot.digest,METAONTOOS_WEBSITE_ORIGIN:`http://${config.host}:${config.platformPort}`},bin);
+    const bin=resolve(runtime,'lib/bin.js'),personal=resolve(integration,'scripts/start-personal-runtime.mjs');
+    receipt.platform=prepared.accountMode
+      ?await launch('platform',[personal],checkout,{...common,METAONTOOS_DSH_PORT:String(config.platformPort),METAONTOOS_PERSONAL_RUNTIME_ROOT:resolve(config.runtimeRoot,'personal-dsh'),METAONTOOS_PLATFORM_DIR:config.platformDirectory},personal)
+      :await launch('platform',[bin,'--profile','web','--patch',patch,'--host',config.host,'--port',String(config.platformPort),'--no-open'],checkout,{...common,DSH_HOME:home,METAONTOOS_PLATFORM_DIR:config.platformDirectory,METAONTOOS_PLATFORM_INSTANCE:'true',METAONTOOS_PROTOTYPE_DIGEST:snapshot.digest,METAONTOOS_WEBSITE_ORIGIN:`http://${config.host}:${config.platformPort}`},bin);
     await waitFor(async()=>{try{const result=await readJson(platformReceipt);return result.pid===receipt.platform.pid&&(await fetch(`http://${config.host}:${config.platformPort}/website/`,{signal:AbortSignal.timeout(1000)})).ok;}catch{return false;}},'Workbench');
     if(!await status(receipt))throw new Error('Development process identity changed during startup.');
     await writeFile(receiptPath,JSON.stringify(receipt,null,2));
@@ -123,7 +131,7 @@ try {
       const receipt=await readReceipt();
       if(command==='stop'){await stop(receipt);console.log('Fixed development services stopped; runtime data retained.');}
       else if(command==='start'&&receipt){if(!await status(receipt))throw new Error('The recorded environment is incomplete. Run npm run dev:restart.');}
-      else {const prepared=await preflight();const staging=await build();if(command==='restart')await stop(receipt);await start(prepared,staging);}
+      else {const prepared=await preflight();const staging=await build(prepared);if(command==='restart')await stop(receipt);await start(prepared,staging);}
     }finally{await lock.close();await unlink(lockPath);}
   }
 }catch(error){console.error(error.message);process.exitCode=1;}

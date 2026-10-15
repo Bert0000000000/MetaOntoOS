@@ -15,19 +15,19 @@ export function createBindingHandler({bindings,authorize,origin,accountMode}){re
  if(String(req.headers['content-type']).split(';')[0]!=='application/json')return send(res,415,{code:'JSON_REQUIRED'});
  try{const body=await boundedJson(req,2048);if(!body||Object.keys(body).some(k=>k!=='sessionId')||typeof body.sessionId!=='string'||!body.sessionId||body.sessionId.length>256||/[\x00-\x1f]/.test(body.sessionId))throw failure('INVALID_SESSION',undefined,422);const cookie=sessionCookieHeader(req);if(accountMode&&!cookie)throw failure('BINDING_REQUIRED',undefined,401);send(res,200,await bindings.bind(body.sessionId,cookie));}catch(error){send(res,error.status??503,{code:error.code??'BINDING_UNAVAILABLE',message:'当前会话账号绑定尚未就绪，请重新打开会话并重试。'});}
 };}
-export async function registerRecognitionHost(ctx,{packageRoot,config}){
+export async function registerRecognitionHost(ctx,{packageRoot,config,publicOrigin,verifyBinding,inferenceToken,inferenceAuthorize,receiptRoot}){
  if(!config)return;
  const services=['skills','tools','agents','sessions','sessionQuery','attachments'];
  if(services.some(name=>!ctx.get(name)))throw failure('RECOGNITION_RUNTIME_UNAVAILABLE');
  const content=await readFile(resolve(packageRoot,'skills/ontology-recognition/SKILL.md'),'utf8');const skill={content,version:hash(content)};
  ctx.effect(()=>ctx.skills.register({name:'ontology-recognition',description:'Recognize reviewable ontology candidates from current conversation documents; exact-session attachment and account checks.',source:'bundled',provider:'metaontoos-recognition-v1',content,metadata:{version:skill.version},invocation:{modelInvocable:true,userInvocable:true}}));
- const bindings=createBindings(ctx,config),origin=`http://127.0.0.1:${ctx.webServer.port}`;
+ const bindings=createBindings(ctx,config,verifyBinding?{verify:verifyBinding}:undefined),origin=publicOrigin??`http://127.0.0.1:${ctx.webServer.port}`;
  ctx.effect(()=>onRecognitionRevocation(ctx.root,cookie=>bindings.revoke(cookie)));
  ctx.on('agent/disposed',({agent})=>bindings.disposeAgent(agent));ctx.on('session/disposed',session=>bindings.disposeSession(session));
  ctx.effect(()=>()=>bindings.revoke());
  ctx.effect(()=>ctx.webServer.register({kind:'exact',path:bindingPath,handler:createBindingHandler({bindings,authorize:req=>ctx.connection.requestRejection(req),origin,accountMode:config.authMode==='account'})}));
  registerRecognitionTools(ctx,{config,origin,bindings});
- const token=process.env.METAONTOOS_RECOGNITION_TOKEN;
- if(token){const expectedOrigin=process.env.METAONTOOS_RECOGNITION_ORIGIN;if(expectedOrigin!==origin||token===config.token)throw failure('INFERENCE_CONFIG');const require=createRequire(resolve(packageRoot,'.local/package.json'));const {createUserMessage}=await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-llm')).href);const infer=await createDshInference(ctx,{packageRoot,receiptRoot:resolve(packageRoot,process.env.METAONTOOS_PLATFORM_DIR||'.local/platform','recognition-receipts'),createUserMessage,skill});ctx.effect(()=>ctx.webServer.register({kind:'exact',path:inferencePath,handler:createInferenceHandler({token,infer})}));}
+ const token=inferenceToken??process.env.METAONTOOS_RECOGNITION_TOKEN;
+ if(token){const expectedOrigin=publicOrigin??process.env.METAONTOOS_RECOGNITION_ORIGIN;if(expectedOrigin!==origin||token===config.token)throw failure('INFERENCE_CONFIG');const require=createRequire(resolve(packageRoot,'.local/package.json'));const {createUserMessage}=await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-llm')).href);const infer=await createDshInference(ctx,{packageRoot,receiptRoot:receiptRoot??resolve(packageRoot,process.env.METAONTOOS_PLATFORM_DIR||'.local/platform','recognition-receipts'),createUserMessage,skill});ctx.effect(()=>ctx.webServer.register({kind:'exact',path:inferencePath,handler:createInferenceHandler({token,infer,authorize:inferenceAuthorize})}));}
  return {bindings,skillVersion:skill.version};
 }

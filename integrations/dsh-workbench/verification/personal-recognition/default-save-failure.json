@@ -1,0 +1,142 @@
+{
+  "generatedAt": "2026-10-15T16:48:38.885Z",
+  "runId": "personal-recognition-9be25b4c-266a-48dc-8fc5-a350714d189f",
+  "workspaceId": "personal-recognition-9be25b4c-266a-48dc-8fc5-a350714d189f",
+  "database": "metaontoos_personal_ai_928cde4c85",
+  "imageId": "sha256:56c711b8453b92421b89e2896fef9641aebc3d1ae4dfdfa1ef0f734d2e3b940a",
+  "scope": "Controlled HTTP Auth and model fixtures; real Nest/PostgreSQL, backend createRecognitionAnalyzer, production personal gateway, isolated native Docker technical Agent, official RPC and durable receipts. This is not business CRUD authorization or external provider proof.",
+  "completed": false,
+  "externalProviderConfirmed": false,
+  "checks": [
+    "controlled HTTP Auth creates ordinary A and B with no business roles"
+  ],
+  "executions": [],
+  "modelRequests": [],
+  "modelRejected": [],
+  "cleanup": {
+    "runtime": true,
+    "database": true,
+    "volumes": true,
+    "networks": true,
+    "stage": "complete"
+  },
+  "sourceRevision": "b9ae8380ca80848af0adb1e1264532f4279264da",
+  "runnerSha256": "d6661b6e599625fee1b0465b33d0c149cad96e0b1880cd23bcc3059c01dd82b3",
+  "ordinaryAccounts": true,
+  "businessCrudConfirmed": false,
+  "gatewayPort": 50687,
+  "catalogTimeout": {
+    "owner": "a",
+    "phase": "saved-default-recognition-primary",
+    "catalog": {
+      "default": {
+        "provider": "personal-unconfigured",
+        "model": "personal-unconfigured"
+      },
+      "routableProviders": [
+        "deepseek-official",
+        "recognition-primary",
+        "recognition-secondary"
+      ],
+      "groups": [
+        {
+          "id": "deepseek-official",
+          "name": "DeepSeek",
+          "models": [
+            {
+              "id": "deepseek-flash",
+              "name": "DeepSeek-V4.1-Flash",
+              "reasoning": {
+                "efforts": [
+                  {
+                    "id": "off",
+                    "name": "Off",
+                    "description": "Use for simple tasks that do not need reasoning."
+                  },
+                  {
+                    "id": "low",
+                    "name": "Low",
+                    "description": "Prefer for routine or latency-sensitive tasks."
+                  },
+                  {
+                    "id": "high",
+                    "name": "High",
+                    "description": "The default balance for most tasks."
+                  },
+                  {
+                    "id": "max",
+                    "name": "Max",
+                    "description": "Reserve for the hardest quality-first tasks."
+                  }
+                ],
+                "defaultEffort": "high"
+              }
+            },
+            {
+              "id": "deepseek-v4-pro",
+              "name": "DeepSeek-V4-Pro",
+              "description": "Stronger agentic coding, knowledge, and difficult reasoning; suited to complex or quality-critical tasks at higher cost.",
+              "reasoning": {
+                "efforts": [
+                  {
+                    "id": "off",
+                    "name": "Off",
+                    "description": "Use for simple tasks that do not need reasoning."
+                  },
+                  {
+                    "id": "low",
+                    "name": "Low",
+                    "description": "Prefer for routine or latency-sensitive tasks."
+                  },
+                  {
+                    "id": "high",
+                    "name": "High",
+                    "description": "The default balance for most tasks."
+                  },
+                  {
+                    "id": "max",
+                    "name": "Max",
+                    "description": "Reserve for the hardest quality-first tasks."
+                  }
+                ],
+                "defaultEffort": "high"
+              }
+            }
+          ]
+        },
+        {
+          "id": "recognition-primary",
+          "name": "recognition-primary",
+          "models": [
+            {
+              "id": "controlled-recognition-a-primary",
+              "name": "controlled-recognition-a-primary"
+            }
+          ]
+        },
+        {
+          "id": "recognition-secondary",
+          "name": "recognition-secondary",
+          "models": [
+            {
+              "id": "controlled-recognition-a-secondary",
+              "name": "controlled-recognition-a-secondary"
+            }
+          ]
+        }
+      ],
+      "failures": []
+    }
+  },
+  "failure": {
+    "check": "official native credentials and provider RPC persist distinct owner models under identical reference IDs",
+    "message": "Error: Official native model catalog did not reach expected owner state: saved-default-recognition-primary"
+  },
+  "nativeDiagnostics": [
+    {
+      "owner": "a",
+      "state": "running",
+      "errors": []
+    }
+  ]
+}

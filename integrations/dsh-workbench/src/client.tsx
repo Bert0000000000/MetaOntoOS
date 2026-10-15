@@ -6,6 +6,8 @@ import type {} from '@deepseek-ai/dsh-client-ui-layout/client';
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client';
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client';
 import type {} from '@deepseek-ai/dsh-client-ui-session/client';
+import type {} from '@deepseek-ai/dsh-client-ui-settings/client';
+import type {} from '@deepseek-ai/dsh-client-ui-settings-models/client';
 import {bindRecognitionSession,observeRecognitionNavigation} from './recognition-navigation.mjs';
 import { apply as applyWorkbench, inject as workbenchInject } from './client.mjs';
 import { AuthGate } from './framework/AuthGate';
@@ -16,6 +18,7 @@ import { useLoginBarrier } from './framework/use-login-barrier';
 import frameworkStyles from './framework/login.css';
 import homeStyles from './framework/home.css';
 import websitePanelStyles from './framework/website-panel.css';
+import personalSettingsStyles from './framework/personal-settings.css';
 import { registerPlatformTheme } from './framework/theme';
 import { PlatformIcon } from './icons.mjs';
 import { WorkbenchUIProvider } from '../../../frontend/packages/workbench/src/ui/WorkbenchUI';
@@ -41,7 +44,7 @@ export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + websitePanelStyles + '\n' + personalSettingsStyles + '\n' + ontologyStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   let identity: PlatformIdentity | null = null;
@@ -122,6 +125,10 @@ export function apply(ctx: Context) {
   function PlatformAi(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><AiPage key={platformIdentityKey(user)} service={currentServices.ai}/></WorkbenchUIProvider>;}
   function PlatformShared(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><SharedPage key={platformIdentityKey(user)} service={sharedService} authMode={accountMode?'account':undefined}/></WorkbenchUIProvider>;}
   function PlatformWebsite(){const user=useIdentity();return user?<WebsitePanel onOpenWorkbench={()=>ctx.layout.selectPanel(HOME)}/>:null;}
+  function PersonalSettingsLauncher({wide,settingsOpen,openSettings}:{wide:boolean;settingsOpen:boolean;openSettings:()=>void}) {
+    useEffect(()=>{if(window.location.hash==='#personal-settings'){openSettings();window.history.replaceState(null,'',window.location.pathname+window.location.search);}},[openSettings]);
+    return <button type="button" className="moo-sidebar-footer-action" aria-label="个人配置" aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={openSettings} style={{width:'100%',padding:'9px 12px',display:'flex',alignItems:'center',gap:10,border:0,background:'transparent',color:'inherit',cursor:'pointer'}}><PlatformIcon name="settings" size={18}/>{wide&&<span>个人配置</span>}</button>;
+  }
   applyWorkbench(ctx, { mainPages: { ONTO: PlatformOntology,SHARED:PlatformShared,AI:PlatformAi }, prototypeMode: false });
   function Account({ wide }: { wide: boolean }) {
     const user = useIdentity();
@@ -150,4 +157,9 @@ export function apply(ctx: Context) {
   ctx.effect(() => ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({ name: 'sidebar.brand.name', priority: -10 }, () => <span>MetaOntoOS</span>)));
   ctx.effect(() => ctx.slots.inject('sidebar.brand.mark', () => ctx.slots.register({ name: 'sidebar.brand.mark', priority: -10 }, ({ size }) => <span style={{ fontSize: size, fontWeight: 700 }}>M</span>)));
   ctx.effect(() => ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({ name: 'sidebar.footer.action', id: 'metaontoos-account', order: -20 }, Account)));
+  ctx.effect(() => ctx.slots.inject('settings.launcher', () => ctx.slots.register({name:'settings.launcher',priority:-10},PersonalSettingsLauncher)));
+  ctx.effect(() => ctx.slots.inject('settings.header', () => ctx.slots.register({name:'settings.header',priority:-10},()=> <span className="moo-personal-settings-title">个人配置</span>)));
+  ctx.effect(() => ctx.slots.inject('settings.action', () => ctx.slots.register({name:'settings.action',id:'open-document',order:0,priority:-10},()=>null)));
+  ctx.effect(() => ctx.slots.inject('settings.general.item', () => ctx.slots.register({name:'settings.general.item',id:'developer-tools',order:15,priority:-10},()=>null)));
+  ctx.effect(() => ctx.slots.inject('settings.models.footer', () => ctx.slots.register({name:'settings.models.footer',id:'metaontoos-personal-models',order:100},()=> <p style={{color:'var(--moo-color-muted)',fontSize:12}}>在这里配置您自己的模型提供方和 API Key。已保存的 Key 不会回显。</p>)));
 }

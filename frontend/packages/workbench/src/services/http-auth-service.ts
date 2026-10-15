@@ -71,7 +71,7 @@ export function createHttpAuthService(options: { fetch?: typeof globalThis.fetch
       if (!record(value)) throw invalidResponse();
       if (value.mode === 'preview') return { mode: 'preview' };
       if (value.mode !== 'account' || typeof value.bootstrapRequired !== 'boolean' || !text(value.bootstrapEmail)) throw invalidResponse();
-      return { mode: 'account', bootstrapRequired: value.bootstrapRequired, bootstrapEmail: value.bootstrapEmail };
+      return { mode: 'account', bootstrapRequired: value.bootstrapRequired, bootstrapEmail: value.bootstrapEmail, ...(value.personalRuntime===true?{personalRuntime:true}:{}) };
     },
     async login(input, signal) { return session(await request('/login', input, signal)); },
     async initialize(input, signal) { return session(await request('/initialize', input, signal)); },

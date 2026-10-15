@@ -60,7 +60,7 @@ export function createOfficialDshAdapter(ctx,{packageRoot}) {
     if(!configEditor||!agentPresets||!settings||!tools)throw new Error('Official configuration services are not ready.');
     return {configEditor,agentPresets,settings,tools};
   };
-  const presetEntries=editor=>editor.entries().filter(entry=>entry.options.name==='@deepseek-ai/dsh-agent-preset');
+  const presetEntries=editor=>editor.entries().filter(entry=>!entry.disabled&&entry.options.name==='@deepseek-ai/dsh-agent-preset');
   const logEntry=editor=>editor.entries().find(entry=>entry.options.name==='@deepseek-ai/dsh-session-log-deepseek');
   const assertManagedTeamTools=()=>{
     if([...ctx.loader.entries()].some(entry=>!entry.disabled&&(entry.options.name===nativeTeamToolPackage||entry.options.name===moduleUrl(nativeTeamToolPackage))))throw new Error('Global Team tools conflict with managed per-Agent tools; use the formal launcher overlay.');
@@ -136,14 +136,14 @@ export function createOfficialDshAdapter(ctx,{packageRoot}) {
   };
 }
 
-export function registerDshRuntimeHost(ctx,{packageRoot,config,intervalMs=5000}) {
+export function registerDshRuntimeHost(ctx,{packageRoot,config,intervalMs=5000,publicOrigin}) {
   const controller=createDshReconciler({load:async()=>{
     if(!config)throw new Error('The trusted platform service is unavailable.');
     const response=await fetch(config.origin+'/api/internal/dsh/config',{headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(5000)});
     if(!response.ok||!response.headers.get('content-type')?.includes('application/json'))throw new Error('Published configuration is unavailable.');
     const raw=await response.text();if(Buffer.byteLength(raw)>4096)throw new Error('Published configuration is invalid.');return JSON.parse(raw);
   },adapter:createOfficialDshAdapter(ctx,{packageRoot})});
-  const handler=createDshRuntimeHandler({authorize:req=>ctx.connection.requestRejection(req),origin:`http://127.0.0.1:${ctx.webServer.port}`,read:controller.status});
+  const handler=createDshRuntimeHandler({authorize:req=>ctx.connection.requestRejection(req),origin:publicOrigin??`http://127.0.0.1:${ctx.webServer.port}`,read:controller.status});
   ctx.effect(()=>ctx.webServer.register({kind:'prefix',path,handler}));
   ctx.effect(()=>{
     // Starting outside Host activation avoids waiting for our own Loader fiber.

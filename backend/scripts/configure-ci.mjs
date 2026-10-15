@@ -14,8 +14,10 @@ try{
   await admin.unsafe(await readFile(new URL('../migrations/0002_shared.sql',import.meta.url),'utf8'));
   await admin.unsafe(await readFile(new URL('../migrations/0003_identity.sql',import.meta.url),'utf8'));
   await admin.unsafe(await readFile(new URL('../migrations/0004_recognition.sql',import.meta.url),'utf8'));
+  await admin.unsafe(await readFile(new URL('../migrations/0005_personal_ai.sql',import.meta.url),'utf8'));
   await admin.unsafe(await readFile(new URL('../migrations/0005_ai.sql',import.meta.url),'utf8'));
   await admin.unsafe(await readFile(new URL('../migrations/0006_ai_versions.sql',import.meta.url),'utf8'));
+  await admin.unsafe(await readFile(new URL('../migrations/0007_native_credentials.sql',import.meta.url),'utf8'));
   await admin.unsafe(await readFile(new URL('../migrations/0007_ai_models.sql',import.meta.url),'utf8'));
   await admin.unsafe(await readFile(new URL('../migrations/0008_ai_model_calls.sql',import.meta.url),'utf8'));
   const appUrl=new URL(adminUrl.href);appUrl.username='metaontoos_ontology_app';appUrl.password=password;

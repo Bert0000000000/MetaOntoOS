@@ -29,7 +29,7 @@ export async function createWebsiteHandler({ root, authorize }) {
     try { path = decodeURIComponent((req.url || '').split('?')[0]); } catch { return finish(400); }
     if (path.includes('\\') || path.includes('\0') || path.split('/').some(part => part === '..' || part === '.')) return finish(400);
     if (path !== '/website' && !path.startsWith('/website/')) return finish(404);
-    const part = ['/website', '/website/', '/website/login', '/website/login/'].includes(path) ? 'index.html' : path.slice('/website/'.length);
+    const part = ['/website', '/website/', '/website/login', '/website/login/', '/website/ai-settings', '/website/ai-settings/'].includes(path) ? 'index.html' : path.slice('/website/'.length);
     if (!files.has(part)) return finish(404);
     try {
       const file = await realpath(resolve(base, part)); if (!inside(base, file)) return finish(403);

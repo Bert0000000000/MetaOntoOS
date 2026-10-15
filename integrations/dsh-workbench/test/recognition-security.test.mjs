@@ -47,6 +47,14 @@ test('service inference is exact POST, loopback and domain-separated bearer auth
  assert.equal((await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+'x'.repeat(40),'Content-Type':'application/json'},body:JSON.stringify({task:{files:[]},snapshot:{revision:1}})})).status,200);assert.equal(calls,1);
  assert.equal((await fetch(url,{headers:{Authorization:'Bearer '+'x'.repeat(40)}})).status,405);
 });
+
+test('personal inference requires both scoped bearer and explicit native transport admission',async t=>{
+ const token='personal-inference-'.repeat(4);let calls=0;
+ const handler=createInferenceHandler({token,authorize:req=>req.headers.cookie==='native=own',infer:async()=>{calls++;return {candidates:[],questions:[],execution:{provider:'own',model:'own',runId:'own'}};}});
+ const server=createServer(handler);server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>server.close());const url=`http://127.0.0.1:${server.address().port}/metaontoos-platform/recognition-inference`;
+ const call=(cookie,bearer=token)=>fetch(url,{method:'POST',headers:{Cookie:cookie,Authorization:'Bearer '+bearer,'Content-Type':'application/json'},body:JSON.stringify({task:{files:[]},snapshot:{revision:0}})});
+ assert.equal((await call('native=own')).status,200);assert.equal((await call('native=other')).status,403);assert.equal((await call('native=own','wrong')).status,401);assert.equal(calls,1);
+});
 test('account gate delegates only the exact internal inference route and binding retains account checks',async t=>{
  const disposers=[];const root={get:()=>({requestRejection:()=>401})};const ctx={root,effect:create=>{const dispose=create();disposers.push(dispose);return dispose;}};
  class Base{constructor(){this.routes=[];this.server=createServer((req,res)=>{const route=this.routes.find(r=>r.path===req.url);if(route)void route.handler(req,res);else{res.writeHead(404);res.end();}});}get host(){return '127.0.0.1';}get protocol(){return 'http:';}get port(){return this.server.address().port;}register(route){this.routes.push(route);return ()=>{};}}

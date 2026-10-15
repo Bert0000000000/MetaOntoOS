@@ -1,0 +1,40 @@
+{
+  "generatedAt": "2026-10-15T14:37:20.167Z",
+  "scope": "Controlled HTTP identity provider fixture; actual Nest API + PostgreSQL + production account/personal/website handlers",
+  "database": "metaontoos_personal_ai_928cde4c85",
+  "viewports": [
+    1440,
+    390
+  ],
+  "checks": [
+    "anonymous settings entry",
+    "member saves personal Key",
+    "reload and mobile persistence with cleared Key",
+    "cookie switch before POST cannot write A draft or Key into B",
+    "rotation omission default removal and keyless settings",
+    "conflict retains non-secret edits and clears Key without retry",
+    "uncertain committed response clears Key and requires manual readback",
+    "logout then B same provider id has independent state and A readback",
+    "stale account mutation response never paints new account",
+    "delete clears defaults and expiry clears account and form",
+    "default login and hostile return never bypass administrator native gate",
+    "native personal settings contains the AI configuration section",
+    "native settings saves and reads back the current account Key through PostgreSQL",
+    "changing native settings sections discards an unsaved Key and preserves saved configuration",
+    "native AI configuration follows light and dark themes and fits mobile"
+  ],
+  "errors": [],
+  "runtime": "not-connected",
+  "appliedRevision": null,
+  "completed": true,
+  "workspaceCleanup": true,
+  "nativeSettings": {
+    "scope": "Official dsh 0.2.1-alpha.2 + actual API/PostgreSQL, controlled identity fixture; credentialOnboarding:false in the owned fixture only",
+    "clientSha256": "6786990414e4decdf596d7d3d11244949c7d089c4ac8f53fd7c56b061dbf96f7",
+    "servedClientMatches": true,
+    "checks": 4,
+    "modelRequests": [],
+    "errors": []
+  },
+  "nativeOnly": false
+}

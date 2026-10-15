@@ -12,6 +12,9 @@ import type {FastifyReply} from 'fastify';
 import type {RuntimeConfig} from './config.ts';
 import {OntologyRepository} from './ontology/repository.ts';
 import {SharedRepository} from './shared/repository.ts';
+import {PersonalAiRepository} from './personal-ai/repository.ts';
+import {NativeCredentialRepository} from './personal-ai/native-credentials.ts';
+import {PERSONAL_AI_ACCOUNT_MATCH_HEADER,isPersonalAiAccountMatch} from '../../frontend/packages/workbench/src/contracts/personal-ai.ts';
 import {assertSharedAccess} from './shared/domain.ts';
 import {assertActorSession} from './shared/actor-session.ts';
 import {IdentityService,type VerifiedIdentity,type IdentitySession} from './identity/service.ts';
@@ -49,7 +52,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     assertActorSession(rows[0].state,scope);
     assertSharedAccess(rows[0].state,scope.principalId??scope.operatorId,'ontology',action);
   });
-  const shared=new SharedRepository(config),identity=config.auth?new IdentityService(config):null;
+  const shared=new SharedRepository(config),personalAi=new PersonalAiRepository(config),nativeCredentials=new NativeCredentialRepository(config),identity=config.auth?new IdentityService(config):null;
   if(identity)await shared.prepare();
   const ai=new AiRepository(config);
   const modelCalls=new ModelCallRepository(config),modelRuntime=new ModelCallRuntime();
@@ -60,8 +63,24 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const ontologyFor=(request:IdentityRequest)=>request.identity?repo.forActor(request.identity):repo;
   const recognitionRuns=new Map<string,AbortController>();
   const recognitionAnalyzer=options.recognitionAnalyzer??(config.recognitionBridge?createRecognitionAnalyzer(config.recognitionBridge):undefined);
-  const recognitionFor=(request:IdentityRequest)=>new RecognitionServiceImpl(new RecognitionRepository(ontologyFor(request)),recognitionAnalyzer,recognitionRuns);
+  const recognitionFor=(request:IdentityRequest)=>new RecognitionServiceImpl(new RecognitionRepository(ontologyFor(request)),request.identity&&config.recognitionBridge&&!options.recognitionAnalyzer?createRecognitionAnalyzer(config.recognitionBridge,{cookie:(request.headers.cookie??'').split(';').map(part=>part.trim()).find(part=>part.startsWith('metaontoos_session='))??'',accountId:request.identity.id}):recognitionAnalyzer,recognitionRuns);
   const requireIdentity=()=>{if(!identity)throw new DomainError('账号服务尚未配置。',503,'IDENTITY_UNAVAILABLE');return identity;};
+  const liveIdentityReadInFlight=new Map<string,Promise<VerifiedIdentity>>();
+  function resolveLiveIdentityRead(cookie:string|undefined):Promise<VerifiedIdentity>{
+    const service=requireIdentity();
+    const values=typeof cookie==='string'&&cookie.length<=8192?cookie.split(';').map(part=>part.trim()).filter(part=>part.startsWith('metaontoos_session=')):[];
+    // Invalid/duplicate cookies must pass through the normal fail-closed parser,
+    // never join an admitted request merely because one valid value is present.
+    if(values.length!==1||!/^metaontoos_session=[A-Za-z0-9_-]{43}$/.test(values[0]!))return service.resolve(cookie);
+    const key=createHash('sha256').update(values[0]!).digest('hex'),existing=liveIdentityReadInFlight.get(key);
+    if(existing)return existing;
+    // Overlapping session/native identity reads share one linearized resolve,
+    // never a completed admission. Native repository execute still locks and
+    // rechecks the current session/account/workspace, policy and expiry itself.
+    const pending=service.resolve(values[0]!);liveIdentityReadInFlight.set(key,pending);
+    const remove=()=>{liveIdentityReadInFlight.delete(key);};
+    void pending.then(remove,remove);return pending;
+  }
   const sessionResult=(result:IdentitySession,response:FastifyReply)=>{response.header('Set-Cookie',result.cookie);return {user:result.user,expiresAt:result.expiresAt};};
   const attempts=new Map<string,{count:number;until:number}>();
   function limit(kind:string,email:string) {
@@ -77,7 +96,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     @Get('config') config(){return identity?identity.publicConfig():{mode:'preview'};}
     @Post('login') @HttpCode(200) async login(@Body() input:unknown,@Res({passthrough:true}) response:FastifyReply){const b=authBody(input,['email','password']);const succeeded=limit('login',b.email!);const result=await requireIdentity().login(b as {email:string;password:string});succeeded();return sessionResult(result,response);}
     @Post('initialize') @HttpCode(200) async initialize(@Body() input:unknown,@Res({passthrough:true}) response:FastifyReply){const b=authBody(input,['email','password','bootstrapToken']);const succeeded=limit('initialize','administrator');const result=await requireIdentity().initialize(b as {email:string;password:string;bootstrapToken:string});succeeded();return sessionResult(result,response);}
-    @Get('session') async session(@Req() request:IdentityRequest){const user=await requireIdentity().resolve(request.headers.cookie);return {user:{id:user.id,email:user.email,principalId:user.principalId,label:user.label},expiresAt:user.expiresAt};}
+    @Get('session') async session(@Req() request:IdentityRequest){const user=await resolveLiveIdentityRead(request.headers.cookie);return {user:{id:user.id,email:user.email,principalId:user.principalId,label:user.label},expiresAt:user.expiresAt};}
     @Post('logout') @HttpCode(200) async logout(@Req() request:IdentityRequest,@Res({passthrough:true}) response:FastifyReply){await requireIdentity().logout(request.headers.cookie);response.header('Set-Cookie','metaontoos_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'+(config.webOrigin?.startsWith('https:')?'; Secure':''));return {ok:true};}
     @Get('accounts') async accounts(@Req() request:IdentityRequest){const service=requireIdentity();return service.listAccounts(await service.resolve(request.headers.cookie));}
     @Post('accounts') @HttpCode(200) async create(@Req() request:IdentityRequest,@Body() input:unknown){const b=authBody(input,['principalId','email','password']),service=requireIdentity(),actor=await service.resolve(request.headers.cookie),succeeded=limit('account:'+actor.id,b.email!);const account=await service.createAccount(actor,b as {principalId:string;email:string;password:string});succeeded();return account;}
@@ -85,6 +104,19 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   @Controller('api/internal/dsh')
   class DshConfigController {
     @Get('config') config(){return shared.readPublishedDshConfig();}
+  }
+  @Controller('api/personal-ai')
+  class PersonalAiController {
+    @Get('config') load(@Req() request:IdentityRequest){return personalAi.load(request.identity!);}
+    @Post('commands') @HttpCode(200) command(@Req() request:IdentityRequest,@Body() input:unknown){return personalAi.command(request.identity!,input);}
+  }
+  @Controller('api/internal/personal-runtime')
+  class NativeCredentialController {
+    @Post('credentials') @HttpCode(200) async execute(@Req() request:IdentityRequest,@Body() input:unknown,@Res() response:FastifyReply){
+      // Fastify sends returned strings as text. The private protocol includes
+      // raw JSON string values, so serialize every result with the same codec.
+      return response.type('application/json').send(JSON.stringify((await nativeCredentials.execute(request.identity!,input))??null));
+    }
   }
   @Controller('api/shared')
   class SharedController {
@@ -126,10 +158,10 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   }
   @Controller()
   class HealthController { @Get('health') async health(){if(identity){await identity.publicConfig();await repo.ready();}else{await shared.authorize('ontology','read');await repo.load();}return {ready:true,scope:'local-development-workspace'};} }
-  @Module({controllers:[AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,HealthController]}) class AppModule {}
+  @Module({controllers:[AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,NativeCredentialController,HealthController]}) class AppModule {}
   const app=await NestFactory.create<NestFastifyApplication>(AppModule,new FastifyAdapter({logger:false,bodyLimit:2*1024*1024}),{logger:false});
   // Domain-specific finite envelopes; unrelated routes retain the default 2MiB.
-  app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;method:string|string[];bodyLimit?:number})=>{if(route.url==='/api/ontology/recognition/tasks'&&route.method==='POST')route.bodyLimit=24*1024*1024;if((route.url==='/api/ai/resources'&&route.method==='POST')||(route.url==='/api/ai/resources/:id'&&route.method==='PUT'))route.bodyLimit=AI_REQUEST_BYTES;});
+  app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;method:string|string[];bodyLimit?:number})=>{if(route.url==='/api/ontology/recognition/tasks'&&route.method==='POST')route.bodyLimit=24*1024*1024;if(route.url.startsWith('/api/personal-ai/'))route.bodyLimit=256*1024;if((route.url==='/api/ai/resources'&&route.method==='POST')||(route.url==='/api/ai/resources/:id'&&route.method==='PUT'))route.bodyLimit=AI_REQUEST_BYTES;});
   const expected=createHash('sha256').update(config.apiToken).digest(),webOrigin=config.webOrigin??'http://127.0.0.1:3103';
   const guard:CanActivate={async canActivate(context:ExecutionContext){
     const request=context.switchToHttp().getRequest<IdentityRequest>();
@@ -137,8 +169,22 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     const header=request.headers.authorization;
     if(typeof header!=='string'||!header.startsWith('Bearer ')||!timingSafeEqual(createHash('sha256').update(header.slice(7)).digest(),expected))throw new DomainError('请通过已授权宿主访问本地工作区。',401,'UNAUTHORIZED');
     if(context.getClass()===DshConfigController&&request.method!=='GET')throw new DomainError('内部配置仅支持读取。',405,'METHOD_NOT_ALLOWED');
+    if(context.getClass()===NativeCredentialController){
+      requireIdentity();
+      if(request.url!=='/api/internal/personal-runtime/credentials'||Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name)))throw new DomainError('原生凭据请求不得声明身份或附加路径。');
+    }
+    if(context.getClass()===PersonalAiController){
+      requireIdentity();
+      if(request.url!=='/api/personal-ai/config'&&request.url!=='/api/personal-ai/commands'||Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name)))throw new DomainError('个人配置请求不得声明身份或附加路径。');
+      if(request.headers.origin&&request.headers.origin!==webOrigin)throw new DomainError('仅允许当前平台同源访问。',403,'FORBIDDEN');
+    }
     if(identity&&request.method!=='GET'&&request.headers.origin!==webOrigin)throw new DomainError('仅允许当前平台的同源操作。',403,'FORBIDDEN');
-    if(identity&&context.getClass()!==IdentityController&&context.getClass()!==DshConfigController)request.identity=await identity.resolve(request.headers.cookie);
+    if(identity&&context.getClass()!==IdentityController&&context.getClass()!==DshConfigController)request.identity=await(context.getClass()===NativeCredentialController?resolveLiveIdentityRead(request.headers.cookie):identity.resolve(request.headers.cookie));
+    if(context.getClass()===PersonalAiController||context.getClass()===NativeCredentialController){
+      const match=request.headers[PERSONAL_AI_ACCOUNT_MATCH_HEADER.toLowerCase()];
+      if(!isPersonalAiAccountMatch(match))throw new DomainError('个人配置需绑定当前已验证账号。');
+      if(match!==request.identity!.id)throw new DomainError('当前账号已变化，请重新登录后读取个人配置。',403,'ACCOUNT_MISMATCH');
+    }
     if(context.getClass()===OntologyController){
       // Classify the handler selected by Nest, including encoded read-only POST routes.
       const handler=context.getHandler();
@@ -152,6 +198,6 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     return true;
   }};
   app.useGlobalGuards(guard);app.useGlobalFilters(new ApiErrors());
-  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await modelRuntime.close();await Promise.all([repo.close(),shared.close(),ai.close(),modelCalls.close(),identity?.close()]);});
+  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await modelRuntime.close();await Promise.all([repo.close(),shared.close(),ai.close(),modelCalls.close(),personalAi.close(),nativeCredentials.close(),identity?.close()]);});
   await app.init();await app.getHttpAdapter().getInstance().ready();return app;
 }

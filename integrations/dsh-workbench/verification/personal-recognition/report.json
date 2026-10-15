@@ -1,0 +1,2781 @@
+{
+  "generatedAt": "2026-10-15T23:21:31.807Z",
+  "runId": "personal-recognition-9b39feac-8bc7-45b6-93d4-a4f7651b8401",
+  "workspaceId": "personal-recognition-9b39feac-8bc7-45b6-93d4-a4f7651b8401",
+  "database": "metaontoos_personal_ai_928cde4c85",
+  "imageId": "sha256:34718d6e471445cce8afc58feb52fe532fa8610c150287efc619625012c6891e",
+  "scope": "Controlled HTTP Auth and model fixtures; real Nest/PostgreSQL, backend createRecognitionAnalyzer, production personal gateway, isolated native Docker technical Agent, official RPC and durable receipts. This is not business CRUD authorization or external provider proof.",
+  "completed": true,
+  "externalProviderConfirmed": false,
+  "checks": [
+    "controlled HTTP Auth creates ordinary A and B with no business roles",
+    "official native credentials and provider RPC persist distinct owner models under identical reference IDs",
+    "published native policy has matching applied receipt, persisted preset flags and official session log readback",
+    "real backend analyzers invoke each own native default, load the skill and durably read back isolated results",
+    "changing official saved defaults makes the next backend analyzer consume each own secondary model",
+    "cold production factory restores both saved defaults and existing native session model selections",
+    "missing and provider-revoked default credentials fail closed without owner, admin or secondary fallback",
+    "absent, mismatched, invalid and expired initiating actors never reach a model"
+  ],
+  "executions": [
+    {
+      "owner": "a",
+      "channel": "recognition-primary",
+      "marker": "PERSONAL_RECOGNITION:ecf5b5c7-2e00-400f-b7cb-cb8a250e1d21",
+      "execution": {
+        "provider": "recognition-primary",
+        "model": "controlled-recognition-a-primary",
+        "runId": "ontology-recognition-abce6a77-8da1-4292-af11-21a461a54e58:1",
+        "agentId": "ontology-recognition-abce6a77-8da1-4292-af11-21a461a54e58",
+        "configVersion": "9c974366025479abf4b4aeffe791175a60bf7cf0142bbc715984f0b7e3e6d7f4",
+        "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
+        "tools": [
+          "ontology_recognition_load_skill"
+        ]
+      },
+      "answerSha256": "048cc45f336e66d10d9112ade47c03cb89fd25dcdf3a404c9c5e372705e828e0",
+      "requestReceiptSha256": "648e9c32dd12f48164fd4331fb900ff773b2192194e21da0c8cbd14d86d8670f",
+      "evidenceReceiptSha256": "f114e0aa2688014baed57987857fb0f8ea25d479ddca7f9b8cd4e5e46ec2ed3c",
+      "terminalHash": "55b1fa0ab56ea856afd22075217242d907597e8b332a24bfd881b86cecfb0945",
+      "sourceBindingHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "skillProvider": "metaontoos-recognition-v1",
+      "officialHistoryReadback": true,
+      "persistenceConsumer": "official-jsonl-read-only-reader",
+      "eventCount": 24
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-primary",
+      "marker": "PERSONAL_RECOGNITION:f9bd4cbf-a110-47c7-98fd-bf1a5b380891",
+      "execution": {
+        "provider": "recognition-primary",
+        "model": "controlled-recognition-b-primary",
+        "runId": "ontology-recognition-8bab1145-fe81-4bbd-9803-80b87e9fa4f2:1",
+        "agentId": "ontology-recognition-8bab1145-fe81-4bbd-9803-80b87e9fa4f2",
+        "configVersion": "0e46a7115a03e41c39c80d1b1c24490a1c5de7c4c7d956d928502c1453b98560",
+        "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
+        "tools": [
+          "ontology_recognition_load_skill"
+        ]
+      },
+      "answerSha256": "b8151fd3f6a23e5a223b7fe0a5fc4c53c61c75b1c80d9b1095f5ce80afbfb820",
+      "requestReceiptSha256": "9a88e6535e5750afe0d74060b2cc0ffe4bf1bd96b7956fdfbbcb93737f73f42b",
+      "evidenceReceiptSha256": "e1dbc5e79f52aa271aefd6a0c0c1bf18114b48635cbee84048d509fc1bfba9db",
+      "terminalHash": "525c75a564d3cb205a8ded196e41a17aacbbe93839cd1c9189f8c74e17b1a687",
+      "sourceBindingHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "skillProvider": "metaontoos-recognition-v1",
+      "officialHistoryReadback": true,
+      "persistenceConsumer": "official-jsonl-read-only-reader",
+      "eventCount": 24
+    },
+    {
+      "owner": "a",
+      "channel": "recognition-secondary",
+      "marker": "PERSONAL_RECOGNITION:d16c8ece-7867-429d-a47a-5bdb6cdfd9f5",
+      "execution": {
+        "provider": "recognition-secondary",
+        "model": "controlled-recognition-a-secondary",
+        "runId": "ontology-recognition-ecec8b9f-0d43-4dbb-8b38-3b687fce3e8b:1",
+        "agentId": "ontology-recognition-ecec8b9f-0d43-4dbb-8b38-3b687fce3e8b",
+        "configVersion": "63c36d09e3f49fe76eda478943fa9781be87dcfbc17275a1d95db105dd9e8684",
+        "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
+        "tools": [
+          "ontology_recognition_load_skill"
+        ]
+      },
+      "answerSha256": "9a7e8975229786df03a54af03045cb0e1ab254d4cdbb2b3c8327765b1dbc72f3",
+      "requestReceiptSha256": "de359368fd6e2182b6508bc86bad6b7fdac75f6a795e36d533091e6e8b318723",
+      "evidenceReceiptSha256": "d66c55cf3c2945f5ec59ad0956e6d968a4f48088ed5ee738e4923762404eefbe",
+      "terminalHash": "55d29c62ab1504a1f13b15f49b6dc3f29f3373f7dcfe836972e5a57998d870ea",
+      "sourceBindingHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "skillProvider": "metaontoos-recognition-v1",
+      "officialHistoryReadback": true,
+      "persistenceConsumer": "official-jsonl-read-only-reader",
+      "eventCount": 24
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-secondary",
+      "marker": "PERSONAL_RECOGNITION:957fbfe8-bd05-4220-95f1-b99a4081c487",
+      "execution": {
+        "provider": "recognition-secondary",
+        "model": "controlled-recognition-b-secondary",
+        "runId": "ontology-recognition-ac686a29-b382-41fd-986c-1c9675099f68:1",
+        "agentId": "ontology-recognition-ac686a29-b382-41fd-986c-1c9675099f68",
+        "configVersion": "19da594a6ac1403c6a4f250f90b61697e6db51bd80f04eb10d0aba3666b14657",
+        "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
+        "tools": [
+          "ontology_recognition_load_skill"
+        ]
+      },
+      "answerSha256": "b674518919c45aa9c77060cd13b6923ed4393a0623e1af7d1a9578db2a450f2a",
+      "requestReceiptSha256": "80702f0f9c78d46ed68e4ae0244a8ff3a694a6c2001e62dafda79319ea441458",
+      "evidenceReceiptSha256": "165c4b03b54ef6fc0d66bb06982b2701ddbff451fa32b95486e23e9848463ca9",
+      "terminalHash": "2c122eb0196d265bd098928f875493c42b511acd8e598b10541caf27f46d7357",
+      "sourceBindingHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "skillProvider": "metaontoos-recognition-v1",
+      "officialHistoryReadback": true,
+      "persistenceConsumer": "official-jsonl-read-only-reader",
+      "eventCount": 24
+    },
+    {
+      "owner": "a",
+      "channel": "recognition-secondary",
+      "marker": "PERSONAL_RECOGNITION:541237c5-70b5-4dab-8784-7487ed07cfac",
+      "execution": {
+        "provider": "recognition-secondary",
+        "model": "controlled-recognition-a-secondary",
+        "runId": "ontology-recognition-90997b2c-df75-4e26-a77a-f626e60e266e:1",
+        "agentId": "ontology-recognition-90997b2c-df75-4e26-a77a-f626e60e266e",
+        "configVersion": "5834cc1f60fc9d8e4ee70044f5e2a18d8b48ca59cff0540a38beefde89ad4a62",
+        "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
+        "tools": [
+          "ontology_recognition_load_skill"
+        ]
+      },
+      "answerSha256": "9a7e8975229786df03a54af03045cb0e1ab254d4cdbb2b3c8327765b1dbc72f3",
+      "requestReceiptSha256": "fc086d7e8cd8e133b5a86fbacd4d56abe46317feff8e0a4a9c16ebcefc66b5ce",
+      "evidenceReceiptSha256": "23414ce7c1301ecbc48aaa9f5845efdc72ea8a96897fd7cc9fc126eb3539fae9",
+      "terminalHash": "fcbb068f006626c4a0a9f046bffbd51cff96b476c63279e5078bb284a0c7bbc2",
+      "sourceBindingHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "skillProvider": "metaontoos-recognition-v1",
+      "officialHistoryReadback": true,
+      "persistenceConsumer": "official-jsonl-read-only-reader",
+      "eventCount": 24
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-secondary",
+      "marker": "PERSONAL_RECOGNITION:24db0723-79e1-4264-9abd-9fb704a399a1",
+      "execution": {
+        "provider": "recognition-secondary",
+        "model": "controlled-recognition-b-secondary",
+        "runId": "ontology-recognition-9a60558c-b4c5-4f70-8c48-c5c0e4a9bdb6:1",
+        "agentId": "ontology-recognition-9a60558c-b4c5-4f70-8c48-c5c0e4a9bdb6",
+        "configVersion": "df14d991975a65aeab92045557f2b6dd4a831c0e717f586436841efc3dc8321b",
+        "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
+        "tools": [
+          "ontology_recognition_load_skill"
+        ]
+      },
+      "answerSha256": "b674518919c45aa9c77060cd13b6923ed4393a0623e1af7d1a9578db2a450f2a",
+      "requestReceiptSha256": "f5e838d18561104234e5db392da25f1b8de846026428629927c42600dfe4489d",
+      "evidenceReceiptSha256": "1c967702d36e243363e38646738ac7c43c760f9da3519d32760727283aecb824",
+      "terminalHash": "c654916525a3468ac5ebb1131ce2cbff4c559c36f8b6a63ea4075379c729400d",
+      "sourceBindingHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "skillProvider": "metaontoos-recognition-v1",
+      "officialHistoryReadback": true,
+      "persistenceConsumer": "official-jsonl-read-only-reader",
+      "eventCount": 24
+    },
+    {
+      "owner": "a",
+      "channel": "recognition-primary",
+      "marker": "PERSONAL_RECOGNITION:67dfe28e-27ee-460f-a31d-8144b6b842e6",
+      "execution": {
+        "provider": "recognition-primary",
+        "model": "controlled-recognition-a-primary",
+        "runId": "ontology-recognition-6bf2e6ea-d221-471f-9cd5-8340ba12595e:1",
+        "agentId": "ontology-recognition-6bf2e6ea-d221-471f-9cd5-8340ba12595e",
+        "configVersion": "b7d11fc86c6d83b29d7e4f2f30f455b96b4bd2de65df0ca2699a1144311a3e49",
+        "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
+        "tools": [
+          "ontology_recognition_load_skill"
+        ]
+      },
+      "answerSha256": "048cc45f336e66d10d9112ade47c03cb89fd25dcdf3a404c9c5e372705e828e0",
+      "requestReceiptSha256": "e8ca4f6e13cc26ecddb5d6325a113c2fd8a9a128a17e8149e40c5ee0811f8ea6",
+      "evidenceReceiptSha256": "67c33e5c62312822077970884413889994f38054f58d94ec73d4833c918d3019",
+      "terminalHash": "a67256ff813004aba7e41caf0ecb7b00875f4e3ab2aa854479dc9ffffd04390a",
+      "sourceBindingHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "skillProvider": "metaontoos-recognition-v1",
+      "officialHistoryReadback": true,
+      "persistenceConsumer": "official-jsonl-read-only-reader",
+      "eventCount": 24
+    },
+    {
+      "owner": "a",
+      "channel": "recognition-primary",
+      "marker": "PERSONAL_RECOGNITION:763dc8d3-9c5c-43cb-9fb6-d0beec09dc40",
+      "execution": {
+        "provider": "recognition-primary",
+        "model": "controlled-recognition-a-primary",
+        "runId": "ontology-recognition-03a72ba7-46a3-4c76-9b23-ff7a6059f479:1",
+        "agentId": "ontology-recognition-03a72ba7-46a3-4c76-9b23-ff7a6059f479",
+        "configVersion": "11359d11dd0c163205d69b42de14d9246a368c4d939db1495abf393b8d9bf5ac",
+        "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
+        "tools": [
+          "ontology_recognition_load_skill"
+        ]
+      },
+      "answerSha256": "048cc45f336e66d10d9112ade47c03cb89fd25dcdf3a404c9c5e372705e828e0",
+      "requestReceiptSha256": "45b3bb19cf46f59ed3d6a7682e4877c66d54c013178cf81776e75d2414d3dbec",
+      "evidenceReceiptSha256": "816714504b79852ae51cf0f4682c9aa6dad8591ee408feaca17b0b6d429c8ea6",
+      "terminalHash": "09388b8d96e16c9845a9424054156e888b515b5ffefe232f8d50a95a777ad35a",
+      "sourceBindingHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "skillProvider": "metaontoos-recognition-v1",
+      "officialHistoryReadback": true,
+      "persistenceConsumer": "official-jsonl-read-only-reader",
+      "eventCount": 24
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-primary",
+      "marker": "PERSONAL_RECOGNITION:14807a7d-032d-479b-8117-2bb998e5abd8",
+      "execution": {
+        "provider": "recognition-primary",
+        "model": "controlled-recognition-b-primary",
+        "runId": "ontology-recognition-5465fe87-9bee-4a68-887e-d426d4f9c96b:1",
+        "agentId": "ontology-recognition-5465fe87-9bee-4a68-887e-d426d4f9c96b",
+        "configVersion": "6b2f71b968fa43855f375e865b8ea1912ca0a3d04aa590dc1daa2dd1603bef7d",
+        "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
+        "tools": [
+          "ontology_recognition_load_skill"
+        ]
+      },
+      "answerSha256": "b8151fd3f6a23e5a223b7fe0a5fc4c53c61c75b1c80d9b1095f5ce80afbfb820",
+      "requestReceiptSha256": "528dcf1c01fae900dddd0d2bdc5e889d86278eda492b275f0fb2843ca498d29b",
+      "evidenceReceiptSha256": "6f2dd35a63e128f5412a7c43dcb213cb37cd5335925567746266d8e593ff3c68",
+      "terminalHash": "ca8612d36f00c964bb29f67c399ebf91be0a38f4fdba24f7a4140ca56d8c2944",
+      "sourceBindingHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "skillProvider": "metaontoos-recognition-v1",
+      "officialHistoryReadback": true,
+      "persistenceConsumer": "official-jsonl-read-only-reader",
+      "eventCount": 24
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-primary",
+      "marker": "PERSONAL_RECOGNITION:c8443449-6f47-4b44-b425-2995a72a2d85",
+      "execution": {
+        "provider": "recognition-primary",
+        "model": "controlled-recognition-b-primary",
+        "runId": "ontology-recognition-26522fc9-363c-4df3-999f-5a6680383b05:1",
+        "agentId": "ontology-recognition-26522fc9-363c-4df3-999f-5a6680383b05",
+        "configVersion": "677f6fadf8edad15879736bd433398b7ebbff9fe36a0e8d5e48efe9f7e16a648",
+        "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
+        "tools": [
+          "ontology_recognition_load_skill"
+        ]
+      },
+      "answerSha256": "b8151fd3f6a23e5a223b7fe0a5fc4c53c61c75b1c80d9b1095f5ce80afbfb820",
+      "requestReceiptSha256": "c5ed9076c5c36821cb7ce709e7c7c7a9168762763dda9d41e8203f6a962ff45c",
+      "evidenceReceiptSha256": "9bc4548036faa094d673f1d13ed098faee4dafb8cd09ffb8e0f40d58f204e788",
+      "terminalHash": "e8773d570f5ce49a3c24779a49538386da61bb11880fc0eeab6e4875620b1ae9",
+      "sourceBindingHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "skillProvider": "metaontoos-recognition-v1",
+      "officialHistoryReadback": true,
+      "persistenceConsumer": "official-jsonl-read-only-reader",
+      "eventCount": 24
+    }
+  ],
+  "modelRequests": [
+    {
+      "owner": "a",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-a-primary",
+      "marker": "PERSONAL_RECOGNITION:ecf5b5c7-2e00-400f-b7cb-cb8a250e1d21",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user"
+      ],
+      "startedAt": 1792106558017,
+      "stage": "load-skill",
+      "callId": "call_af3f365693d440759f5dd76eb3ac8f8f",
+      "endedAt": 1792106558027
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-b-primary",
+      "marker": "PERSONAL_RECOGNITION:f9bd4cbf-a110-47c7-98fd-bf1a5b380891",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user"
+      ],
+      "startedAt": 1792106558474,
+      "stage": "load-skill",
+      "callId": "call_0774043f4fca44cbb727029e40c0fe68",
+      "endedAt": 1792106558480
+    },
+    {
+      "owner": "a",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-a-primary",
+      "marker": "PERSONAL_RECOGNITION:ecf5b5c7-2e00-400f-b7cb-cb8a250e1d21",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user",
+        "assistant",
+        "tool"
+      ],
+      "startedAt": 1792106559242,
+      "stage": "answer",
+      "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
+      "answerSha256": "048cc45f336e66d10d9112ade47c03cb89fd25dcdf3a404c9c5e372705e828e0",
+      "endedAt": 1792106559256
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-b-primary",
+      "marker": "PERSONAL_RECOGNITION:f9bd4cbf-a110-47c7-98fd-bf1a5b380891",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user",
+        "assistant",
+        "tool"
+      ],
+      "startedAt": 1792106559659,
+      "stage": "answer",
+      "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
+      "answerSha256": "b8151fd3f6a23e5a223b7fe0a5fc4c53c61c75b1c80d9b1095f5ce80afbfb820",
+      "endedAt": 1792106559666
+    },
+    {
+      "owner": "a",
+      "channel": "recognition-secondary",
+      "model": "controlled-recognition-a-secondary",
+      "marker": "PERSONAL_RECOGNITION:d16c8ece-7867-429d-a47a-5bdb6cdfd9f5",
+      "keySha256": "450bfd8086ac45b3ccfeed097fda4204e1247f435be00a7f81eaa3b06937e94d",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user"
+      ],
+      "startedAt": 1792106564652,
+      "stage": "load-skill",
+      "callId": "call_feea84b80e81464aa9514a8473a860f1",
+      "endedAt": 1792106564658
+    },
+    {
+      "owner": "a",
+      "channel": "recognition-secondary",
+      "model": "controlled-recognition-a-secondary",
+      "marker": "PERSONAL_RECOGNITION:d16c8ece-7867-429d-a47a-5bdb6cdfd9f5",
+      "keySha256": "450bfd8086ac45b3ccfeed097fda4204e1247f435be00a7f81eaa3b06937e94d",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user",
+        "assistant",
+        "tool"
+      ],
+      "startedAt": 1792106565322,
+      "stage": "answer",
+      "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
+      "answerSha256": "9a7e8975229786df03a54af03045cb0e1ab254d4cdbb2b3c8327765b1dbc72f3",
+      "endedAt": 1792106565330
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-secondary",
+      "model": "controlled-recognition-b-secondary",
+      "marker": "PERSONAL_RECOGNITION:957fbfe8-bd05-4220-95f1-b99a4081c487",
+      "keySha256": "556936db8d6c218a5579964f8c38df5db3f76f893c542a154079c8a7a0e1e84b",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user"
+      ],
+      "startedAt": 1792106569965,
+      "stage": "load-skill",
+      "callId": "call_d5f5b02a91294adf8b77ffa041a59a0d",
+      "endedAt": 1792106569972
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-secondary",
+      "model": "controlled-recognition-b-secondary",
+      "marker": "PERSONAL_RECOGNITION:957fbfe8-bd05-4220-95f1-b99a4081c487",
+      "keySha256": "556936db8d6c218a5579964f8c38df5db3f76f893c542a154079c8a7a0e1e84b",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user",
+        "assistant",
+        "tool"
+      ],
+      "startedAt": 1792106570802,
+      "stage": "answer",
+      "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
+      "answerSha256": "b674518919c45aa9c77060cd13b6923ed4393a0623e1af7d1a9578db2a450f2a",
+      "endedAt": 1792106570811
+    },
+    {
+      "owner": "a",
+      "channel": "recognition-secondary",
+      "model": "controlled-recognition-a-secondary",
+      "marker": "PERSONAL_RECOGNITION:541237c5-70b5-4dab-8784-7487ed07cfac",
+      "keySha256": "450bfd8086ac45b3ccfeed097fda4204e1247f435be00a7f81eaa3b06937e94d",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user"
+      ],
+      "startedAt": 1792106589102,
+      "stage": "load-skill",
+      "callId": "call_0988945dc3da47b08af287f84b3fd4d0",
+      "endedAt": 1792106589116
+    },
+    {
+      "owner": "a",
+      "channel": "recognition-secondary",
+      "model": "controlled-recognition-a-secondary",
+      "marker": "PERSONAL_RECOGNITION:541237c5-70b5-4dab-8784-7487ed07cfac",
+      "keySha256": "450bfd8086ac45b3ccfeed097fda4204e1247f435be00a7f81eaa3b06937e94d",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user",
+        "assistant",
+        "tool"
+      ],
+      "startedAt": 1792106589689,
+      "stage": "answer",
+      "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
+      "answerSha256": "9a7e8975229786df03a54af03045cb0e1ab254d4cdbb2b3c8327765b1dbc72f3",
+      "endedAt": 1792106589694
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-secondary",
+      "model": "controlled-recognition-b-secondary",
+      "marker": "PERSONAL_RECOGNITION:24db0723-79e1-4264-9abd-9fb704a399a1",
+      "keySha256": "556936db8d6c218a5579964f8c38df5db3f76f893c542a154079c8a7a0e1e84b",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user"
+      ],
+      "startedAt": 1792106604008,
+      "stage": "load-skill",
+      "callId": "call_1288c54a10c349db93d563a2fe184830",
+      "endedAt": 1792106604016
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-secondary",
+      "model": "controlled-recognition-b-secondary",
+      "marker": "PERSONAL_RECOGNITION:24db0723-79e1-4264-9abd-9fb704a399a1",
+      "keySha256": "556936db8d6c218a5579964f8c38df5db3f76f893c542a154079c8a7a0e1e84b",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user",
+        "assistant",
+        "tool"
+      ],
+      "startedAt": 1792106604984,
+      "stage": "answer",
+      "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
+      "answerSha256": "b674518919c45aa9c77060cd13b6923ed4393a0623e1af7d1a9578db2a450f2a",
+      "endedAt": 1792106604992
+    },
+    {
+      "owner": "a",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-a-primary",
+      "marker": "PERSONAL_RECOGNITION:67dfe28e-27ee-460f-a31d-8144b6b842e6",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user"
+      ],
+      "startedAt": 1792106611159,
+      "stage": "load-skill",
+      "callId": "call_2a81e792bbe449e6a62bab6d6798e272",
+      "endedAt": 1792106611174
+    },
+    {
+      "owner": "a",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-a-primary",
+      "marker": "PERSONAL_RECOGNITION:67dfe28e-27ee-460f-a31d-8144b6b842e6",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user",
+        "assistant",
+        "tool"
+      ],
+      "startedAt": 1792106611839,
+      "stage": "answer",
+      "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
+      "answerSha256": "048cc45f336e66d10d9112ade47c03cb89fd25dcdf3a404c9c5e372705e828e0",
+      "endedAt": 1792106611848
+    },
+    {
+      "owner": "a",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-a-primary",
+      "marker": "PERSONAL_RECOGNITION:763dc8d3-9c5c-43cb-9fb6-d0beec09dc40",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user"
+      ],
+      "startedAt": 1792106615983,
+      "stage": "load-skill",
+      "callId": "call_622cbb018fad4f2798a32ed85985bdff",
+      "endedAt": 1792106616003
+    },
+    {
+      "owner": "a",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-a-primary",
+      "marker": "PERSONAL_RECOGNITION:763dc8d3-9c5c-43cb-9fb6-d0beec09dc40",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user",
+        "assistant",
+        "tool"
+      ],
+      "startedAt": 1792106616720,
+      "stage": "answer",
+      "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
+      "answerSha256": "048cc45f336e66d10d9112ade47c03cb89fd25dcdf3a404c9c5e372705e828e0",
+      "endedAt": 1792106616737
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-b-primary",
+      "marker": "PERSONAL_RECOGNITION:14807a7d-032d-479b-8117-2bb998e5abd8",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user"
+      ],
+      "startedAt": 1792106622660,
+      "stage": "load-skill",
+      "callId": "call_ce2cbd7d1ca04dbbacaac666d4fecb09",
+      "endedAt": 1792106622669
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-b-primary",
+      "marker": "PERSONAL_RECOGNITION:14807a7d-032d-479b-8117-2bb998e5abd8",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user",
+        "assistant",
+        "tool"
+      ],
+      "startedAt": 1792106623627,
+      "stage": "answer",
+      "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
+      "answerSha256": "b8151fd3f6a23e5a223b7fe0a5fc4c53c61c75b1c80d9b1095f5ce80afbfb820",
+      "endedAt": 1792106623632
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-b-primary",
+      "marker": "PERSONAL_RECOGNITION:c8443449-6f47-4b44-b425-2995a72a2d85",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user"
+      ],
+      "startedAt": 1792106627670,
+      "stage": "load-skill",
+      "callId": "call_e3d4ee37e8cb45c7bf87de7c78401bb3",
+      "endedAt": 1792106627679
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-b-primary",
+      "marker": "PERSONAL_RECOGNITION:c8443449-6f47-4b44-b425-2995a72a2d85",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user",
+        "assistant",
+        "tool"
+      ],
+      "startedAt": 1792106628492,
+      "stage": "answer",
+      "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
+      "answerSha256": "b8151fd3f6a23e5a223b7fe0a5fc4c53c61c75b1c80d9b1095f5ce80afbfb820",
+      "endedAt": 1792106628502
+    }
+  ],
+  "modelRejected": [
+    {
+      "owner": "a",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-a-primary",
+      "marker": "PERSONAL_RECOGNITION:ef28ff85-aa0e-485c-af25-7de1500b38ce",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [],
+      "messageRoles": [
+        "system",
+        "user"
+      ],
+      "startedAt": 1792106614646,
+      "status": 401,
+      "code": "CONTROLLED_CREDENTIAL_REJECTED",
+      "stage": "rejected",
+      "endedAt": 1792106614646
+    },
+    {
+      "owner": "a",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-a-primary",
+      "marker": "PERSONAL_RECOGNITION:ef28ff85-aa0e-485c-af25-7de1500b38ce",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user"
+      ],
+      "startedAt": 1792106614647,
+      "status": 401,
+      "code": "CONTROLLED_CREDENTIAL_REJECTED",
+      "stage": "rejected",
+      "endedAt": 1792106614647
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-b-primary",
+      "marker": "PERSONAL_RECOGNITION:ab5afaea-5861-4de7-b70d-d7ed5a38a0eb",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [],
+      "messageRoles": [
+        "system",
+        "user"
+      ],
+      "startedAt": 1792106626050,
+      "status": 401,
+      "code": "CONTROLLED_CREDENTIAL_REJECTED",
+      "stage": "rejected",
+      "endedAt": 1792106626050
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-b-primary",
+      "marker": "PERSONAL_RECOGNITION:ab5afaea-5861-4de7-b70d-d7ed5a38a0eb",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user"
+      ],
+      "startedAt": 1792106626052,
+      "status": 401,
+      "code": "CONTROLLED_CREDENTIAL_REJECTED",
+      "stage": "rejected",
+      "endedAt": 1792106626052
+    }
+  ],
+  "cleanup": {
+    "runtime": true,
+    "database": true,
+    "volumes": true,
+    "networks": true,
+    "stage": "complete"
+  },
+  "sourceRevision": "a4adc47af32fca2857f0ccfbb56b202f3efe8006",
+  "runnerSha256": "e6ecd8c55587e521486063e547af6905c6471f46f4b0ef46e30b0801c8f8e82d",
+  "ordinaryAccounts": true,
+  "businessCrudConfirmed": false,
+  "gatewayPort": 52466,
+  "nativeSelections": [
+    {
+      "owner": "a",
+      "sessionId": "session-a6ea78ff-6153-4901-915c-b2b1680890df",
+      "requested": {
+        "provider": "recognition-primary",
+        "model": "controlled-recognition-a-primary"
+      },
+      "selected": {
+        "selected": {
+          "provider": "recognition-primary",
+          "model": "controlled-recognition-a-primary"
+        }
+      },
+      "modelSelection": {
+        "lastUsed": null,
+        "next": {
+          "provider": "recognition-primary",
+          "model": "controlled-recognition-a-primary"
+        }
+      },
+      "namespaces": [
+        {
+          "ns": "llm-pi-ai",
+          "revision": 2,
+          "revisionType": "number",
+          "providerIds": [
+            "recognition-primary",
+            "recognition-secondary"
+          ]
+        },
+        {
+          "ns": "llm-deepseek",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "ui-theme",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "locale",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "ui-settings-general",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "ui-conversation",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        }
+      ]
+    },
+    {
+      "owner": "b",
+      "sessionId": "session-42320570-f847-46ef-b762-e586adc49737",
+      "requested": {
+        "provider": "recognition-primary",
+        "model": "controlled-recognition-b-primary"
+      },
+      "selected": {
+        "selected": {
+          "provider": "recognition-primary",
+          "model": "controlled-recognition-b-primary"
+        }
+      },
+      "modelSelection": {
+        "lastUsed": null,
+        "next": {
+          "provider": "recognition-primary",
+          "model": "controlled-recognition-b-primary"
+        }
+      },
+      "namespaces": [
+        {
+          "ns": "llm-pi-ai",
+          "revision": 2,
+          "revisionType": "number",
+          "providerIds": [
+            "recognition-primary",
+            "recognition-secondary"
+          ]
+        },
+        {
+          "ns": "llm-deepseek",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "ui-theme",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "locale",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "ui-settings-general",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "ui-conversation",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        }
+      ]
+    },
+    {
+      "owner": "a",
+      "sessionId": "session-539a2c9b-fa90-4e40-b8cd-31265df29e41",
+      "requested": {
+        "provider": "recognition-secondary",
+        "model": "controlled-recognition-a-secondary"
+      },
+      "selected": {
+        "selected": {
+          "provider": "recognition-secondary",
+          "model": "controlled-recognition-a-secondary"
+        }
+      },
+      "modelSelection": {
+        "lastUsed": null,
+        "next": {
+          "provider": "recognition-secondary",
+          "model": "controlled-recognition-a-secondary"
+        }
+      },
+      "namespaces": [
+        {
+          "ns": "llm-pi-ai",
+          "revision": 2,
+          "revisionType": "number",
+          "providerIds": [
+            "recognition-primary",
+            "recognition-secondary"
+          ]
+        },
+        {
+          "ns": "llm-deepseek",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "ui-theme",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "locale",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "ui-settings-general",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "ui-conversation",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        }
+      ]
+    },
+    {
+      "owner": "b",
+      "sessionId": "session-66d8ceed-1c68-493b-809a-2126d2b77920",
+      "requested": {
+        "provider": "recognition-secondary",
+        "model": "controlled-recognition-b-secondary"
+      },
+      "selected": {
+        "selected": {
+          "provider": "recognition-secondary",
+          "model": "controlled-recognition-b-secondary"
+        }
+      },
+      "modelSelection": {
+        "lastUsed": null,
+        "next": {
+          "provider": "recognition-secondary",
+          "model": "controlled-recognition-b-secondary"
+        }
+      },
+      "namespaces": [
+        {
+          "ns": "llm-pi-ai",
+          "revision": 2,
+          "revisionType": "number",
+          "providerIds": [
+            "recognition-primary",
+            "recognition-secondary"
+          ]
+        },
+        {
+          "ns": "llm-deepseek",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "ui-theme",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "locale",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "ui-settings-general",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "ui-conversation",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        }
+      ]
+    },
+    {
+      "owner": "a",
+      "sessionId": "session-09b6e32d-c9ce-4f41-9272-0ded37cfa47c",
+      "requested": {
+        "provider": "recognition-primary",
+        "model": "controlled-recognition-a-primary"
+      },
+      "selected": {
+        "selected": {
+          "provider": "recognition-primary",
+          "model": "controlled-recognition-a-primary"
+        }
+      },
+      "modelSelection": {
+        "lastUsed": null,
+        "next": {
+          "provider": "recognition-primary",
+          "model": "controlled-recognition-a-primary"
+        }
+      },
+      "namespaces": [
+        {
+          "ns": "llm-pi-ai",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": [
+            "recognition-primary",
+            "recognition-secondary"
+          ]
+        },
+        {
+          "ns": "llm-deepseek",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "ui-theme",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "locale",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "ui-settings-general",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "ui-conversation",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        }
+      ]
+    },
+    {
+      "owner": "b",
+      "sessionId": "session-7ae6f6ad-556b-442b-9868-47b7f892c370",
+      "requested": {
+        "provider": "recognition-primary",
+        "model": "controlled-recognition-b-primary"
+      },
+      "selected": {
+        "selected": {
+          "provider": "recognition-primary",
+          "model": "controlled-recognition-b-primary"
+        }
+      },
+      "modelSelection": {
+        "lastUsed": null,
+        "next": {
+          "provider": "recognition-primary",
+          "model": "controlled-recognition-b-primary"
+        }
+      },
+      "namespaces": [
+        {
+          "ns": "llm-pi-ai",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": [
+            "recognition-primary",
+            "recognition-secondary"
+          ]
+        },
+        {
+          "ns": "llm-deepseek",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "ui-theme",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "locale",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "ui-settings-general",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        },
+        {
+          "ns": "ui-conversation",
+          "revision": 0,
+          "revisionType": "number",
+          "providerIds": []
+        }
+      ]
+    }
+  ],
+  "sharedProviderIds": [
+    "recognition-primary",
+    "recognition-secondary"
+  ],
+  "sharedReferenceIds": [
+    "RECOGNITION_PRIMARY_API_KEY",
+    "RECOGNITION_SECONDARY_API_KEY"
+  ],
+  "publishedPolicy": {
+    "version": 1,
+    "flags": {
+      "mcp": false,
+      "goal": true,
+      "plan": true,
+      "shell": true,
+      "webFetch": true,
+      "subagents": true,
+      "webSearch": true,
+      "agentTeams": false,
+      "sessionLog": false,
+      "fileEditing": true,
+      "backgroundJobs": true
+    }
+  },
+  "policyReadbacks": [
+    {
+      "owner": "a",
+      "phase": "active",
+      "status": "applied",
+      "publishedVersion": 1,
+      "appliedVersion": 1,
+      "flags": {
+        "plan": true,
+        "goal": true,
+        "subagents": true,
+        "agentTeams": false,
+        "mcp": false,
+        "webSearch": true,
+        "webFetch": true,
+        "fileEditing": true,
+        "shell": true,
+        "backgroundJobs": true,
+        "sessionLog": false
+      },
+      "features": [
+        {
+          "id": "plan",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的规划模式。"
+        },
+        {
+          "id": "goal",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的目标工具；保留已有目标。"
+        },
+        {
+          "id": "subagents",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的直接委派，与团队工具互斥。"
+        },
+        {
+          "id": "agentTeams",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的官方 AgentTeam 工具；保留已有团队。"
+        },
+        {
+          "id": "mcp",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "minimal"
+          ],
+          "detail": "允许不代表已连接；当前实例未配置 MCP 服务器。"
+        },
+        {
+          "id": "webSearch",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的搜索能力；仍受预设与模型配置约束。"
+        },
+        {
+          "id": "webFetch",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的网页抓取能力。"
+        },
+        {
+          "id": "fileEditing",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "禁用写入与编辑，保留文件读取；Shell 有独立开关。"
+        },
+        {
+          "id": "shell",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "minimal"
+          ],
+          "detail": "新会话的命令工具，保留原操作系统选择。"
+        },
+        {
+          "id": "backgroundJobs",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的后台模式与任务工具；保留正在运行的任务。"
+        },
+        {
+          "id": "sessionLog",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "minimal"
+          ],
+          "detail": "官方模型后续请求的会话日志上传设置。"
+        }
+      ],
+      "presets": [
+        {
+          "id": "standard",
+          "broken": false,
+          "reasonCode": null,
+          "pendingServices": [],
+          "modules": []
+        },
+        {
+          "id": "ptc",
+          "broken": false,
+          "reasonCode": null,
+          "pendingServices": [],
+          "modules": []
+        },
+        {
+          "id": "minimal",
+          "broken": false,
+          "reasonCode": null,
+          "pendingServices": [],
+          "modules": []
+        }
+      ],
+      "profile": {
+        "presets": [
+          {
+            "id": "standard",
+            "entryId": "preset-standard",
+            "hasManagedPolicy": true,
+            "policyVersion": 1,
+            "flags": {
+              "plan": true,
+              "goal": true,
+              "subagents": true,
+              "agentTeams": false,
+              "mcp": false,
+              "webSearch": true,
+              "webFetch": true,
+              "fileEditing": true,
+              "shell": true,
+              "backgroundJobs": true,
+              "sessionLog": false
+            },
+            "policyInject": [
+              "loader",
+              "agents",
+              "tools",
+              "systemPrompt"
+            ]
+          },
+          {
+            "id": "ptc",
+            "entryId": "preset-ptc",
+            "hasManagedPolicy": true,
+            "policyVersion": 1,
+            "flags": {
+              "plan": true,
+              "goal": true,
+              "subagents": true,
+              "agentTeams": false,
+              "mcp": false,
+              "webSearch": true,
+              "webFetch": true,
+              "fileEditing": true,
+              "shell": true,
+              "backgroundJobs": true,
+              "sessionLog": false
+            },
+            "policyInject": [
+              "loader",
+              "agents",
+              "tools",
+              "systemPrompt"
+            ]
+          },
+          {
+            "id": "minimal",
+            "entryId": "preset-minimal",
+            "hasManagedPolicy": true,
+            "policyVersion": 1,
+            "flags": {
+              "plan": true,
+              "goal": true,
+              "subagents": true,
+              "agentTeams": false,
+              "mcp": false,
+              "webSearch": true,
+              "webFetch": true,
+              "fileEditing": true,
+              "shell": true,
+              "backgroundJobs": true,
+              "sessionLog": false
+            },
+            "policyInject": [
+              "loader",
+              "agents",
+              "tools",
+              "systemPrompt"
+            ]
+          }
+        ],
+        "disabledPresets": [
+          "cordis"
+        ],
+        "logEnabled": false,
+        "hostInject": [
+          "loader",
+          "webServer",
+          "connection",
+          "skills",
+          "tools",
+          "agents",
+          "sessions",
+          "sessionQuery",
+          "sessionPersistence",
+          "attachments",
+          "llm",
+          "settings",
+          "credentials",
+          "configEditor",
+          "agentPresets"
+        ],
+        "entries": [
+          {
+            "id": "config-editor",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "settings",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "session-persistence-jsonl",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "tools",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "subagent-model-selection-settings",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-account",
+            "enabled": false,
+            "inject": []
+          },
+          {
+            "id": "settings-controller",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-general",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-models",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-plugin-inventory",
+            "enabled": false,
+            "inject": []
+          },
+          {
+            "id": "ui-agent-preset",
+            "enabled": false,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-session-log",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-plugins",
+            "enabled": false,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-shell",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-agent-loop",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-subagent",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-web-search",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "agent-preset-registry",
+            "enabled": true,
+            "inject": []
+          }
+        ]
+      }
+    },
+    {
+      "owner": "b",
+      "phase": "active",
+      "status": "applied",
+      "publishedVersion": 1,
+      "appliedVersion": 1,
+      "flags": {
+        "plan": true,
+        "goal": true,
+        "subagents": true,
+        "agentTeams": false,
+        "mcp": false,
+        "webSearch": true,
+        "webFetch": true,
+        "fileEditing": true,
+        "shell": true,
+        "backgroundJobs": true,
+        "sessionLog": false
+      },
+      "features": [
+        {
+          "id": "plan",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的规划模式。"
+        },
+        {
+          "id": "goal",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的目标工具；保留已有目标。"
+        },
+        {
+          "id": "subagents",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的直接委派，与团队工具互斥。"
+        },
+        {
+          "id": "agentTeams",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的官方 AgentTeam 工具；保留已有团队。"
+        },
+        {
+          "id": "mcp",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "minimal"
+          ],
+          "detail": "允许不代表已连接；当前实例未配置 MCP 服务器。"
+        },
+        {
+          "id": "webSearch",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的搜索能力；仍受预设与模型配置约束。"
+        },
+        {
+          "id": "webFetch",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的网页抓取能力。"
+        },
+        {
+          "id": "fileEditing",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "禁用写入与编辑，保留文件读取；Shell 有独立开关。"
+        },
+        {
+          "id": "shell",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "minimal"
+          ],
+          "detail": "新会话的命令工具，保留原操作系统选择。"
+        },
+        {
+          "id": "backgroundJobs",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的后台模式与任务工具；保留正在运行的任务。"
+        },
+        {
+          "id": "sessionLog",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "minimal"
+          ],
+          "detail": "官方模型后续请求的会话日志上传设置。"
+        }
+      ],
+      "presets": [
+        {
+          "id": "standard",
+          "broken": false,
+          "reasonCode": null,
+          "pendingServices": [],
+          "modules": []
+        },
+        {
+          "id": "ptc",
+          "broken": false,
+          "reasonCode": null,
+          "pendingServices": [],
+          "modules": []
+        },
+        {
+          "id": "minimal",
+          "broken": false,
+          "reasonCode": null,
+          "pendingServices": [],
+          "modules": []
+        }
+      ],
+      "profile": {
+        "presets": [
+          {
+            "id": "standard",
+            "entryId": "preset-standard",
+            "hasManagedPolicy": true,
+            "policyVersion": 1,
+            "flags": {
+              "plan": true,
+              "goal": true,
+              "subagents": true,
+              "agentTeams": false,
+              "mcp": false,
+              "webSearch": true,
+              "webFetch": true,
+              "fileEditing": true,
+              "shell": true,
+              "backgroundJobs": true,
+              "sessionLog": false
+            },
+            "policyInject": [
+              "loader",
+              "agents",
+              "tools",
+              "systemPrompt"
+            ]
+          },
+          {
+            "id": "ptc",
+            "entryId": "preset-ptc",
+            "hasManagedPolicy": true,
+            "policyVersion": 1,
+            "flags": {
+              "plan": true,
+              "goal": true,
+              "subagents": true,
+              "agentTeams": false,
+              "mcp": false,
+              "webSearch": true,
+              "webFetch": true,
+              "fileEditing": true,
+              "shell": true,
+              "backgroundJobs": true,
+              "sessionLog": false
+            },
+            "policyInject": [
+              "loader",
+              "agents",
+              "tools",
+              "systemPrompt"
+            ]
+          },
+          {
+            "id": "minimal",
+            "entryId": "preset-minimal",
+            "hasManagedPolicy": true,
+            "policyVersion": 1,
+            "flags": {
+              "plan": true,
+              "goal": true,
+              "subagents": true,
+              "agentTeams": false,
+              "mcp": false,
+              "webSearch": true,
+              "webFetch": true,
+              "fileEditing": true,
+              "shell": true,
+              "backgroundJobs": true,
+              "sessionLog": false
+            },
+            "policyInject": [
+              "loader",
+              "agents",
+              "tools",
+              "systemPrompt"
+            ]
+          }
+        ],
+        "disabledPresets": [
+          "cordis"
+        ],
+        "logEnabled": false,
+        "hostInject": [
+          "loader",
+          "webServer",
+          "connection",
+          "skills",
+          "tools",
+          "agents",
+          "sessions",
+          "sessionQuery",
+          "sessionPersistence",
+          "attachments",
+          "llm",
+          "settings",
+          "credentials",
+          "configEditor",
+          "agentPresets"
+        ],
+        "entries": [
+          {
+            "id": "config-editor",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "settings",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "session-persistence-jsonl",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "tools",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "subagent-model-selection-settings",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-account",
+            "enabled": false,
+            "inject": []
+          },
+          {
+            "id": "settings-controller",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-general",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-models",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-plugin-inventory",
+            "enabled": false,
+            "inject": []
+          },
+          {
+            "id": "ui-agent-preset",
+            "enabled": false,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-session-log",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-plugins",
+            "enabled": false,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-shell",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-agent-loop",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-subagent",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-web-search",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "agent-preset-registry",
+            "enabled": true,
+            "inject": []
+          }
+        ]
+      }
+    },
+    {
+      "owner": "a",
+      "phase": "cold",
+      "status": "applied",
+      "publishedVersion": 1,
+      "appliedVersion": 1,
+      "flags": {
+        "plan": true,
+        "goal": true,
+        "subagents": true,
+        "agentTeams": false,
+        "mcp": false,
+        "webSearch": true,
+        "webFetch": true,
+        "fileEditing": true,
+        "shell": true,
+        "backgroundJobs": true,
+        "sessionLog": false
+      },
+      "features": [
+        {
+          "id": "plan",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的规划模式。"
+        },
+        {
+          "id": "goal",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的目标工具；保留已有目标。"
+        },
+        {
+          "id": "subagents",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的直接委派，与团队工具互斥。"
+        },
+        {
+          "id": "agentTeams",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的官方 AgentTeam 工具；保留已有团队。"
+        },
+        {
+          "id": "mcp",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "minimal"
+          ],
+          "detail": "允许不代表已连接；当前实例未配置 MCP 服务器。"
+        },
+        {
+          "id": "webSearch",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的搜索能力；仍受预设与模型配置约束。"
+        },
+        {
+          "id": "webFetch",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的网页抓取能力。"
+        },
+        {
+          "id": "fileEditing",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "禁用写入与编辑，保留文件读取；Shell 有独立开关。"
+        },
+        {
+          "id": "shell",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "minimal"
+          ],
+          "detail": "新会话的命令工具，保留原操作系统选择。"
+        },
+        {
+          "id": "backgroundJobs",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的后台模式与任务工具；保留正在运行的任务。"
+        },
+        {
+          "id": "sessionLog",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "minimal"
+          ],
+          "detail": "官方模型后续请求的会话日志上传设置。"
+        }
+      ],
+      "presets": [
+        {
+          "id": "standard",
+          "broken": false,
+          "reasonCode": null,
+          "pendingServices": [],
+          "modules": []
+        },
+        {
+          "id": "ptc",
+          "broken": false,
+          "reasonCode": null,
+          "pendingServices": [],
+          "modules": []
+        },
+        {
+          "id": "minimal",
+          "broken": false,
+          "reasonCode": null,
+          "pendingServices": [],
+          "modules": []
+        }
+      ],
+      "profile": {
+        "presets": [
+          {
+            "id": "standard",
+            "entryId": "preset-standard",
+            "hasManagedPolicy": true,
+            "policyVersion": 1,
+            "flags": {
+              "plan": true,
+              "goal": true,
+              "subagents": true,
+              "agentTeams": false,
+              "mcp": false,
+              "webSearch": true,
+              "webFetch": true,
+              "fileEditing": true,
+              "shell": true,
+              "backgroundJobs": true,
+              "sessionLog": false
+            },
+            "policyInject": [
+              "loader",
+              "agents",
+              "tools",
+              "systemPrompt"
+            ]
+          },
+          {
+            "id": "ptc",
+            "entryId": "preset-ptc",
+            "hasManagedPolicy": true,
+            "policyVersion": 1,
+            "flags": {
+              "plan": true,
+              "goal": true,
+              "subagents": true,
+              "agentTeams": false,
+              "mcp": false,
+              "webSearch": true,
+              "webFetch": true,
+              "fileEditing": true,
+              "shell": true,
+              "backgroundJobs": true,
+              "sessionLog": false
+            },
+            "policyInject": [
+              "loader",
+              "agents",
+              "tools",
+              "systemPrompt"
+            ]
+          },
+          {
+            "id": "minimal",
+            "entryId": "preset-minimal",
+            "hasManagedPolicy": true,
+            "policyVersion": 1,
+            "flags": {
+              "plan": true,
+              "goal": true,
+              "subagents": true,
+              "agentTeams": false,
+              "mcp": false,
+              "webSearch": true,
+              "webFetch": true,
+              "fileEditing": true,
+              "shell": true,
+              "backgroundJobs": true,
+              "sessionLog": false
+            },
+            "policyInject": [
+              "loader",
+              "agents",
+              "tools",
+              "systemPrompt"
+            ]
+          }
+        ],
+        "disabledPresets": [
+          "cordis"
+        ],
+        "logEnabled": false,
+        "hostInject": [
+          "loader",
+          "webServer",
+          "connection",
+          "skills",
+          "tools",
+          "agents",
+          "sessions",
+          "sessionQuery",
+          "sessionPersistence",
+          "attachments",
+          "llm",
+          "settings",
+          "credentials",
+          "configEditor",
+          "agentPresets"
+        ],
+        "entries": [
+          {
+            "id": "config-editor",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "settings",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "session-persistence-jsonl",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "tools",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "subagent-model-selection-settings",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-account",
+            "enabled": false,
+            "inject": []
+          },
+          {
+            "id": "settings-controller",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-general",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-models",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-plugin-inventory",
+            "enabled": false,
+            "inject": []
+          },
+          {
+            "id": "ui-agent-preset",
+            "enabled": false,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-session-log",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-plugins",
+            "enabled": false,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-shell",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-agent-loop",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-subagent",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-web-search",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "agent-preset-registry",
+            "enabled": true,
+            "inject": []
+          }
+        ]
+      }
+    },
+    {
+      "owner": "b",
+      "phase": "cold",
+      "status": "applied",
+      "publishedVersion": 1,
+      "appliedVersion": 1,
+      "flags": {
+        "plan": true,
+        "goal": true,
+        "subagents": true,
+        "agentTeams": false,
+        "mcp": false,
+        "webSearch": true,
+        "webFetch": true,
+        "fileEditing": true,
+        "shell": true,
+        "backgroundJobs": true,
+        "sessionLog": false
+      },
+      "features": [
+        {
+          "id": "plan",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的规划模式。"
+        },
+        {
+          "id": "goal",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的目标工具；保留已有目标。"
+        },
+        {
+          "id": "subagents",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的直接委派，与团队工具互斥。"
+        },
+        {
+          "id": "agentTeams",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的官方 AgentTeam 工具；保留已有团队。"
+        },
+        {
+          "id": "mcp",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "minimal"
+          ],
+          "detail": "允许不代表已连接；当前实例未配置 MCP 服务器。"
+        },
+        {
+          "id": "webSearch",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的搜索能力；仍受预设与模型配置约束。"
+        },
+        {
+          "id": "webFetch",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的网页抓取能力。"
+        },
+        {
+          "id": "fileEditing",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "禁用写入与编辑，保留文件读取；Shell 有独立开关。"
+        },
+        {
+          "id": "shell",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "minimal"
+          ],
+          "detail": "新会话的命令工具，保留原操作系统选择。"
+        },
+        {
+          "id": "backgroundJobs",
+          "availableIn": [
+            "standard",
+            "ptc"
+          ],
+          "detail": "新会话的后台模式与任务工具；保留正在运行的任务。"
+        },
+        {
+          "id": "sessionLog",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "minimal"
+          ],
+          "detail": "官方模型后续请求的会话日志上传设置。"
+        }
+      ],
+      "presets": [
+        {
+          "id": "standard",
+          "broken": false,
+          "reasonCode": null,
+          "pendingServices": [],
+          "modules": []
+        },
+        {
+          "id": "ptc",
+          "broken": false,
+          "reasonCode": null,
+          "pendingServices": [],
+          "modules": []
+        },
+        {
+          "id": "minimal",
+          "broken": false,
+          "reasonCode": null,
+          "pendingServices": [],
+          "modules": []
+        }
+      ],
+      "profile": {
+        "presets": [
+          {
+            "id": "standard",
+            "entryId": "preset-standard",
+            "hasManagedPolicy": true,
+            "policyVersion": 1,
+            "flags": {
+              "plan": true,
+              "goal": true,
+              "subagents": true,
+              "agentTeams": false,
+              "mcp": false,
+              "webSearch": true,
+              "webFetch": true,
+              "fileEditing": true,
+              "shell": true,
+              "backgroundJobs": true,
+              "sessionLog": false
+            },
+            "policyInject": [
+              "loader",
+              "agents",
+              "tools",
+              "systemPrompt"
+            ]
+          },
+          {
+            "id": "ptc",
+            "entryId": "preset-ptc",
+            "hasManagedPolicy": true,
+            "policyVersion": 1,
+            "flags": {
+              "plan": true,
+              "goal": true,
+              "subagents": true,
+              "agentTeams": false,
+              "mcp": false,
+              "webSearch": true,
+              "webFetch": true,
+              "fileEditing": true,
+              "shell": true,
+              "backgroundJobs": true,
+              "sessionLog": false
+            },
+            "policyInject": [
+              "loader",
+              "agents",
+              "tools",
+              "systemPrompt"
+            ]
+          },
+          {
+            "id": "minimal",
+            "entryId": "preset-minimal",
+            "hasManagedPolicy": true,
+            "policyVersion": 1,
+            "flags": {
+              "plan": true,
+              "goal": true,
+              "subagents": true,
+              "agentTeams": false,
+              "mcp": false,
+              "webSearch": true,
+              "webFetch": true,
+              "fileEditing": true,
+              "shell": true,
+              "backgroundJobs": true,
+              "sessionLog": false
+            },
+            "policyInject": [
+              "loader",
+              "agents",
+              "tools",
+              "systemPrompt"
+            ]
+          }
+        ],
+        "disabledPresets": [
+          "cordis"
+        ],
+        "logEnabled": false,
+        "hostInject": [
+          "loader",
+          "webServer",
+          "connection",
+          "skills",
+          "tools",
+          "agents",
+          "sessions",
+          "sessionQuery",
+          "sessionPersistence",
+          "attachments",
+          "llm",
+          "settings",
+          "credentials",
+          "configEditor",
+          "agentPresets"
+        ],
+        "entries": [
+          {
+            "id": "config-editor",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "settings",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "session-persistence-jsonl",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "tools",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "subagent-model-selection-settings",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-account",
+            "enabled": false,
+            "inject": []
+          },
+          {
+            "id": "settings-controller",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-general",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-models",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-plugin-inventory",
+            "enabled": false,
+            "inject": []
+          },
+          {
+            "id": "ui-agent-preset",
+            "enabled": false,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-session-log",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-plugins",
+            "enabled": false,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-shell",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-agent-loop",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-subagent",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "ui-settings-web-search",
+            "enabled": true,
+            "inject": []
+          },
+          {
+            "id": "agent-preset-registry",
+            "enabled": true,
+            "inject": []
+          }
+        ]
+      }
+    }
+  ],
+  "coldDefaults": {
+    "a": {
+      "default": {
+        "provider": "recognition-secondary",
+        "model": "controlled-recognition-a-secondary"
+      },
+      "sessionId": "session-539a2c9b-fa90-4e40-b8cd-31265df29e41",
+      "modelSelection": {
+        "lastUsed": null,
+        "next": {
+          "provider": "recognition-secondary",
+          "model": "controlled-recognition-a-secondary"
+        }
+      }
+    },
+    "b": {
+      "default": {
+        "provider": "recognition-secondary",
+        "model": "controlled-recognition-b-secondary"
+      },
+      "sessionId": "session-66d8ceed-1c68-493b-809a-2126d2b77920",
+      "modelSelection": {
+        "lastUsed": null,
+        "next": {
+          "provider": "recognition-secondary",
+          "model": "controlled-recognition-b-secondary"
+        }
+      }
+    }
+  },
+  "failureCases": [
+    {
+      "owner": "a",
+      "missingMarker": "PERSONAL_RECOGNITION:cf35d153-4cd0-4225-889d-616024360d85",
+      "revokedMarker": "PERSONAL_RECOGNITION:ef28ff85-aa0e-485c-af25-7de1500b38ce",
+      "missingInvocations": 0,
+      "revokedOnlyOwnCredential": true
+    },
+    {
+      "owner": "b",
+      "missingMarker": "PERSONAL_RECOGNITION:d154ab36-079c-4796-b61e-3b334a631612",
+      "revokedMarker": "PERSONAL_RECOGNITION:ab5afaea-5861-4de7-b70d-d7ed5a38a0eb",
+      "missingInvocations": 0,
+      "revokedOnlyOwnCredential": true
+    }
+  ],
+  "invalidActorModelInvocations": 0,
+  "modelAuxiliary": [
+    {
+      "owner": "a",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-a-primary",
+      "marker": "PERSONAL_RECOGNITION:ecf5b5c7-2e00-400f-b7cb-cb8a250e1d21",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [],
+      "messageRoles": [
+        "system",
+        "user"
+      ],
+      "startedAt": 1792106558016,
+      "stage": "auxiliary-title",
+      "answerSha256": "f3cb358cfd4e9daf89fbb742fe58512e69521bca0fe5ba4f2f1031a7899e00b7",
+      "endedAt": 1792106558027
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-b-primary",
+      "marker": "PERSONAL_RECOGNITION:f9bd4cbf-a110-47c7-98fd-bf1a5b380891",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [],
+      "messageRoles": [
+        "system",
+        "user"
+      ],
+      "startedAt": 1792106558473,
+      "stage": "auxiliary-title",
+      "answerSha256": "3c328c923ba14f182398e055769fc36c34b102f222fce52dd454409b5ebc859f",
+      "endedAt": 1792106558480
+    },
+    {
+      "owner": "a",
+      "channel": "recognition-secondary",
+      "model": "controlled-recognition-a-secondary",
+      "marker": "PERSONAL_RECOGNITION:d16c8ece-7867-429d-a47a-5bdb6cdfd9f5",
+      "keySha256": "450bfd8086ac45b3ccfeed097fda4204e1247f435be00a7f81eaa3b06937e94d",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [],
+      "messageRoles": [
+        "system",
+        "user"
+      ],
+      "startedAt": 1792106564651,
+      "stage": "auxiliary-title",
+      "answerSha256": "de1e90c7ef675d240d54f5cd58fec22c7b4b21f43dddd9402442cebb07a20df3",
+      "endedAt": 1792106564657
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-secondary",
+      "model": "controlled-recognition-b-secondary",
+      "marker": "PERSONAL_RECOGNITION:957fbfe8-bd05-4220-95f1-b99a4081c487",
+      "keySha256": "556936db8d6c218a5579964f8c38df5db3f76f893c542a154079c8a7a0e1e84b",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [],
+      "messageRoles": [
+        "system",
+        "user"
+      ],
+      "startedAt": 1792106569966,
+      "stage": "auxiliary-title",
+      "answerSha256": "f964ec09ff86ffaf87a5f4554c72488cc1e7966c1d2bc05cfa171dbc1c83eae7",
+      "endedAt": 1792106569972
+    },
+    {
+      "owner": "a",
+      "channel": "recognition-secondary",
+      "model": "controlled-recognition-a-secondary",
+      "marker": "PERSONAL_RECOGNITION:541237c5-70b5-4dab-8784-7487ed07cfac",
+      "keySha256": "450bfd8086ac45b3ccfeed097fda4204e1247f435be00a7f81eaa3b06937e94d",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [],
+      "messageRoles": [
+        "system",
+        "user"
+      ],
+      "startedAt": 1792106589102,
+      "stage": "auxiliary-title",
+      "answerSha256": "de1e90c7ef675d240d54f5cd58fec22c7b4b21f43dddd9402442cebb07a20df3",
+      "endedAt": 1792106589116
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-secondary",
+      "model": "controlled-recognition-b-secondary",
+      "marker": "PERSONAL_RECOGNITION:24db0723-79e1-4264-9abd-9fb704a399a1",
+      "keySha256": "556936db8d6c218a5579964f8c38df5db3f76f893c542a154079c8a7a0e1e84b",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [],
+      "messageRoles": [
+        "system",
+        "user"
+      ],
+      "startedAt": 1792106604008,
+      "stage": "auxiliary-title",
+      "answerSha256": "f964ec09ff86ffaf87a5f4554c72488cc1e7966c1d2bc05cfa171dbc1c83eae7",
+      "endedAt": 1792106604017
+    },
+    {
+      "owner": "a",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-a-primary",
+      "marker": "PERSONAL_RECOGNITION:67dfe28e-27ee-460f-a31d-8144b6b842e6",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [],
+      "messageRoles": [
+        "system",
+        "user"
+      ],
+      "startedAt": 1792106611160,
+      "stage": "auxiliary-title",
+      "answerSha256": "f3cb358cfd4e9daf89fbb742fe58512e69521bca0fe5ba4f2f1031a7899e00b7",
+      "endedAt": 1792106611175
+    },
+    {
+      "owner": "a",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-a-primary",
+      "marker": "PERSONAL_RECOGNITION:763dc8d3-9c5c-43cb-9fb6-d0beec09dc40",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [],
+      "messageRoles": [
+        "system",
+        "user"
+      ],
+      "startedAt": 1792106615981,
+      "stage": "auxiliary-title",
+      "answerSha256": "f3cb358cfd4e9daf89fbb742fe58512e69521bca0fe5ba4f2f1031a7899e00b7",
+      "endedAt": 1792106615987
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-b-primary",
+      "marker": "PERSONAL_RECOGNITION:14807a7d-032d-479b-8117-2bb998e5abd8",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [],
+      "messageRoles": [
+        "system",
+        "user"
+      ],
+      "startedAt": 1792106622658,
+      "stage": "auxiliary-title",
+      "answerSha256": "3c328c923ba14f182398e055769fc36c34b102f222fce52dd454409b5ebc859f",
+      "endedAt": 1792106622669
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-b-primary",
+      "marker": "PERSONAL_RECOGNITION:c8443449-6f47-4b44-b425-2995a72a2d85",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [],
+      "messageRoles": [
+        "system",
+        "user"
+      ],
+      "startedAt": 1792106627672,
+      "stage": "auxiliary-title",
+      "answerSha256": "3c328c923ba14f182398e055769fc36c34b102f222fce52dd454409b5ebc859f",
+      "endedAt": 1792106627679
+    }
+  ]
+}

@@ -6,7 +6,7 @@
   "scripts": {
     "start": "tsx src/main.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test --test-concurrency=1 tests/config.test.ts tests/domain.test.ts tests/modeling.test.ts tests/api.test.ts tests/shared-domain.test.ts tests/shared-api.test.ts tests/identity-schema.test.ts tests/identity.test.ts tests/account-api.test.ts tests/account-authorization.test.ts tests/dsh-config.test.ts tests/recognition*.test.ts tests/ai-domain.test.ts tests/ai-api.test.ts tests/ai-model.test.ts tests/ai-execution-config.test.ts tests/ai-model-transport.test.ts tests/ai-model-calls.test.ts tests/ai-session-admission.test.ts",
+    "test": "tsx --test --test-concurrency=1 tests/config.test.ts tests/domain.test.ts tests/modeling.test.ts tests/api.test.ts tests/shared-domain.test.ts tests/shared-api.test.ts tests/identity-schema.test.ts tests/identity.test.ts tests/account-api.test.ts tests/account-authorization.test.ts tests/dsh-config.test.ts tests/recognition*.test.ts tests/ai-domain.test.ts tests/ai-api.test.ts tests/ai-model.test.ts tests/ai-execution-config.test.ts tests/ai-model-transport.test.ts tests/ai-model-calls.test.ts tests/ai-session-admission.test.ts tests/personal-ai*.test.ts tests/native-credentials.test.ts",
     "test:db": "tsx --test --test-concurrency=1 tests/repository.test.ts tests/modeling-repository.test.ts tests/shared-repository.test.ts tests/ai-repository.test.ts tests/ai-migration.test.mjs tests/ai-versions.test.ts tests/ai-pagination.test.ts",
     "configure:local": "node scripts/configure-local.mjs",
     "migrate:local": "node scripts/migrate-local.mjs",
@@ -14,6 +14,7 @@
     "migrate:identity": "node scripts/migrate-identity.mjs",
     "migrate:ai": "node scripts/migrate-ai.mjs",
     "migrate:recognition": "node scripts/migrate-recognition.mjs",
+    "migrate:personal-ai": "node scripts/migrate-personal-ai.mjs",
     "test:recognition": "tsx --test --test-concurrency=1 tests/recognition*.test.ts"
   },
   "dependencies": {

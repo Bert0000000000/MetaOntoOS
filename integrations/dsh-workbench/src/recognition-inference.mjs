@@ -12,15 +12,16 @@ export async function boundedJson(stream,limit,signal){
  const chunks=[];let size=0;for await(const chunk of stream??[]){signal?.throwIfAborted();size+=chunk.length;if(size>limit)throw failure('BODY_LIMIT','请求或响应超过识别上限。',413);chunks.push(chunk);}return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 export function send(res,status,value){if(res.req)closeIncompleteRequest(res.req,res);if(res.destroyed)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));}
-export function createInferenceHandler({token,infer,timeoutMs=recognitionPolicy.analysisTimeoutMs-10000}){
+export function createInferenceHandler({token,infer,timeoutMs=recognitionPolicy.analysisTimeoutMs-10000,authorize}){
  if(typeof token!=='string'||token.length<32)throw failure('INFERENCE_CONFIG');const expected=hash(token);
  return async(req,res)=>{
   const finish=(status,value)=>send(res,status,value);
   if(req.url!==inferencePath)return finish(404,{code:'NOT_FOUND'});
   if(req.method!=='POST')return finish(405,{code:'METHOD_NOT_ALLOWED'});
-  if(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress))return finish(403,{code:'LOOPBACK_REQUIRED'});
+  if(authorize){if(!authorize(req))return finish(403,{code:'TRANSPORT_REJECTED'});}
+  else if(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress))return finish(403,{code:'LOOPBACK_REQUIRED'});
   if(typeof req.headers.authorization!=='string'||!req.headers.authorization.startsWith('Bearer ')||!timingSafeEqual(Buffer.from(hash(req.headers.authorization.slice(7))),Buffer.from(expected)))return finish(401,{code:'UNAUTHORIZED'});
-  if(req.headers.origin||req.headers.cookie)return finish(403,{code:'SERVICE_ONLY'});
+  if(!authorize&&(req.headers.origin||req.headers.cookie))return finish(403,{code:'SERVICE_ONLY'});
   if(String(req.headers['content-type']).split(';')[0]!=='application/json')return finish(415,{code:'JSON_REQUIRED'});
   if(Number(req.headers['content-length'])>4*1024*1024)return finish(413,{code:'BODY_LIMIT'});
   const cancel=new AbortController(),signal=AbortSignal.any([cancel.signal,AbortSignal.timeout(timeoutMs)]);

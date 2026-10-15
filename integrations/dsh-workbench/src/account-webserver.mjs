@@ -6,7 +6,7 @@ import { checkAccountManagement } from './account-auth-host.mjs';
 import {revokeRecognition} from './recognition-revocation.mjs';
 
 const packageRoot = fileURLToPath(new URL('../', import.meta.url));
-const delegatedRoutes = new Set(['/website', '/metaontoos-platform/auth', '/metaontoos-platform/ontology-api', '/metaontoos-platform/shared-api', '/metaontoos-platform/ai-api']);
+const delegatedRoutes = new Set(['/website', '/metaontoos-platform/auth', '/metaontoos-platform/ontology-api', '/metaontoos-platform/shared-api', '/metaontoos-platform/personal-ai-api', '/metaontoos-platform/ai-api']);
 const inferenceRoute='/metaontoos-platform/recognition-inference';
 const sessionMutations = new Set(['/metaontoos-platform/auth/logout', '/metaontoos-platform/auth/login', '/metaontoos-platform/auth/initialize']);
 const permissionMutations = new Set(['/metaontoos-platform/shared-api/commands', '/metaontoos-platform/auth/accounts']);

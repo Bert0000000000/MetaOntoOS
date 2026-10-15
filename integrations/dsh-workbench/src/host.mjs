@@ -9,6 +9,7 @@ import { registerOntologyApiHost, readOntologyApiConfig } from './ontology-api-h
 import {registerAiApiHost} from './ai-api-host.mjs';
 import {registerSharedApiHost} from './shared-api-host.mjs';
 import { registerAccountAuthHost } from './account-auth-host.mjs';
+import {registerPersonalAiApiHost} from './personal-ai-api-host.mjs';
 import {registerDshRuntimeHost} from './dsh-runtime-host.mjs';
 import {registerRecognitionHost} from './recognition-host.mjs';
 
@@ -25,6 +26,7 @@ export async function apply(ctx) {
     await registerAccountAuthHost(ctx, { packageRoot, config: privateConfig });
     await registerOntologyApiHost(ctx, { packageRoot, config: privateConfig });
     await registerSharedApiHost(ctx,{packageRoot, config: privateConfig});
+    await registerPersonalAiApiHost(ctx,{packageRoot,config:privateConfig});
     await registerAiApiHost(ctx,{packageRoot, config: privateConfig});
     registerDshRuntimeHost(ctx,{packageRoot, config: privateConfig});
     await registerRecognitionHost(ctx,{packageRoot,config:privateConfig});

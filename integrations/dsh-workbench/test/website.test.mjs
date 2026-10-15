@@ -11,7 +11,7 @@ test('anonymous website serves only verified build assets and SPA routes', async
   try {
     await mkdir(join(root,'assets')); await writeFile(join(root,'index.html'),'<h1>website</h1>'); await writeFile(join(root,'assets/app.js'),'void 0'); await writeFile(join(root,'private.txt'),'private');
     const handler = await impl.createWebsiteHandler({ root, authorize: () => 401 });
-    for (const url of ['/website/','/website/login']) { const res=response(); await handler({method:'GET',url},res); assert.equal(res.status,200); assert.match(res.body.toString(),/website/); }
+    for (const url of ['/website/','/website/login','/website/ai-settings','/website/ai-settings/']) { const res=response(); await handler({method:'GET',url},res); assert.equal(res.status,200); assert.match(res.body.toString(),/website/); }
     for (const url of ['/website/private.txt','/website/../private.txt','/website/%2e%2e/private.txt','/website/not-a-page']) { const res=response(); await handler({method:'GET',url},res); assert.ok([400,404].includes(res.status)); }
     await writeFile(join(root,'assets/app.js'),'changed'); const changed=response(); await handler({method:'GET',url:'/website/assets/app.js'},changed); assert.equal(changed.status,409);
     const blocked = await impl.createWebsiteHandler({ root, authorize: () => 403 });const res=response(); await blocked({method:'GET',url:'/website/'},res);assert.equal(res.status,403);
