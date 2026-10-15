@@ -29,7 +29,7 @@ async function controlledProvider(){
   close:async()=>{await new Promise<void>((resolve,reject)=>proxy.close(error=>error?reject(error):resolve()));await provider.close();}};
 }
 
-test('native credential bursts share only in-flight cookie verification and recheck live revocation',async()=>{
+test('session and native credential reads share only in-flight cookie verification and recheck live revocation',async()=>{
  const base=await readConfig(),database=new URL(base.databaseUrl).pathname;
  assert.ok(process.env.CI==='true'||process.env.NODE_ENV==='test'&&database==='/'+process.env.METAONTOOS_TEST_DATABASE_NAME&&/^\/metaontoos_personal_ai_[a-f0-9]{10}$/.test(database),'Dedicated acceptance database required');
  const saved=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));assert.equal(new URL(saved.databaseUrl).pathname,database);
@@ -37,20 +37,24 @@ test('native credential bursts share only in-flight cookie verification and rech
  const config={...base,workspaceId:'native-burst-'+randomUUID(),webOrigin:'http://127.0.0.1:3103',auth:{url:provider.url,anonKey:'fixture-anon-key',serviceRoleKey:'fixture-service-key',bootstrapEmail:'admin@example.test',bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')}};
  const app=await createApp(config),server=app.getHttpAdapter().getInstance();let held:ReturnType<typeof provider.hold>|undefined;
  const call=(cookie:string|undefined,payload:Record<string,unknown>,match?:string,url=endpoint)=>server.inject({method:'POST',url,payload,headers:{authorization:'Bearer '+config.apiToken,origin:config.webOrigin,...(cookie?{cookie}:{}),...(match?{'x-metaontoos-account-match':match}:{})}});
+ const session=(cookie:string|undefined)=>server.inject({method:'GET',url:'/api/auth/session',headers:{authorization:'Bearer '+config.apiToken,...(cookie?{cookie}:{})}});
  try{
   const initial=await call(undefined,{email:config.auth.bootstrapEmail,password,bootstrapToken},undefined,'/api/auth/initialize');assert.equal(initial.statusCode,200);
   const cookie=String(initial.headers['set-cookie']).split(';')[0]!,id=initial.json().user.id as string,input={operation:'describe',key:'BURST_API_KEY'};
-  const burst=async(status:number)=>{
-   const before=provider.count();held=provider.hold();const first=call(cookie,input,id);await held.started;
-   const rest=Array.from({length:7},(_,i)=>call(i%2?cookie:`unrelated=fixture; ${cookie}; another=fixture`,input,id));
+  const burst=async(status:number,sessionFirst=false)=>{
+   const read=(index:number)=>{const canonical=index%2?cookie:`unrelated=fixture; ${cookie}; another=fixture`;return (index%2===0)===sessionFirst?session(canonical):call(canonical,input,id);};
+   const before=provider.count();held=provider.hold();const first=read(0);await held.started;
+   const rest=Array.from({length:7},(_,i)=>read(i+1));
    // inject schedules its request dispatch on nextTick; a check-phase barrier
    // lets every sibling enter the guard before releasing the HTTP provider.
    await nextTurn();held.release();held=undefined;const responses=await Promise.all([first,...rest]);
    assert.deepEqual(responses.map(r=>r.statusCode),Array(8).fill(status));
-   assert.equal(provider.count()-before,1,'One concurrent cookie burst must issue exactly one external verification');return responses;
+   assert.equal(provider.count()-before,1,'One mixed session/native cookie burst must issue exactly one external verification');
+   if(status===200)for(const [index,response] of responses.entries()){if((index%2===0)===sessionFirst)assert.equal(response.json().user.id,id);else assert.deepEqual(response.json(),{configured:false,writable:true});}
   };
-  const responses=await burst(200);for(const response of responses)assert.deepEqual(response.json(),{configured:false,writable:true});
+  await burst(200);await burst(200,true);
   let before=provider.count();assert.equal((await call(cookie,input,id)).statusCode,200);assert.equal(provider.count()-before,1,'Completed verification must never admit the next request from a cache');
+  before=provider.count();assert.equal((await session(cookie)).statusCode,200);assert.equal(provider.count()-before,1,'Completed session read must verify again without cached admission');
   provider.flags({rejectUser:true});await burst(401);provider.flags({rejectUser:false});
   before=provider.count();assert.equal((await call(cookie,input,id)).statusCode,200);assert.equal(provider.count()-before,1,'Rejected in-flight verification must be evicted so a new request can recover');
   provider.flags({userUnavailable:true});await burst(503);provider.flags({userUnavailable:false});
@@ -59,11 +63,16 @@ test('native credential bursts share only in-flight cookie verification and rech
   const otherCookie=String(secondLogin.headers['set-cookie']).split(';')[0]!;assert.notEqual(otherCookie,cookie);
   before=provider.count();
   held=provider.hold();const pending=call(cookie,input,id);await held.started;
-  const independent=call(otherCookie,input,id);
-  for(const invalid of [`${cookie}; ${cookie}`,cookie.replace('metaontoos_session=','metaontoos_session=bad')])assert.equal((await call(invalid,input,id)).statusCode,401,'Malformed cookies must not join a valid in-flight verification');
+  const independent=session(otherCookie);
+  for(const invalid of [undefined,`${cookie}; ${cookie}`,cookie.replace('metaontoos_session=','metaontoos_session=bad')]){
+   assert.equal((await call(invalid,input,id)).statusCode,401,'Malformed or missing cookies must not join a valid native verification');
+   assert.equal((await session(invalid)).statusCode,401,'Malformed or missing cookies must not join a valid session verification');
+  }
   const mismatch=call(cookie,input,randomUUID());await nextTurn();held.release();held=undefined;
   assert.equal((await pending).statusCode,200);assert.equal((await mismatch).statusCode,403);assert.equal((await mismatch).json().code,'ACCOUNT_MISMATCH');
   assert.equal((await independent).statusCode,200);assert.equal(provider.count()-before,2,'Distinct valid session cookies must have independent verification');
+  assert.equal((await call(otherCookie,{},undefined,'/api/auth/logout')).statusCode,200);
+  assert.equal((await session(otherCookie)).statusCode,401,'A completed session read followed by logout must not admit a later read');
   // Queue a real workspace mutation before releasing the shared guard resolve.
   // Credential transactions then wait behind revocation and must reject the
   // previously verified snapshot rather than using it as current admission.
@@ -76,6 +85,7 @@ test('native credential bursts share only in-flight cookie verification and rech
   assert.equal(queued,true,'Revocation must already be queued ahead of credential transactions');held.release();held=undefined;await mutation;
   assert.deepEqual((await Promise.all([revokedFirst,...revokedRest])).map(r=>r.statusCode),[401,401,401,401]);
   before=provider.count();assert.equal((await call(cookie,input,id)).statusCode,401);assert.equal(provider.count(),before,'A currently revoked session must fail before external verification');
+  assert.equal((await session(cookie)).statusCode,401,'A session read after committed revocation must resolve afresh and reject');
  }finally{
   held?.release();await app.close();await provider.close();
   for(const table of ['metaontoos_personal_ai.native_credentials','metaontoos_identity.sessions','metaontoos_identity.accounts','metaontoos_shared.history','metaontoos_shared.secrets'])await admin`delete from ${admin(table)} where workspace_id=${config.workspaceId}`;

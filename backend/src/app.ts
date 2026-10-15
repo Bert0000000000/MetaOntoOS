@@ -60,19 +60,20 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const recognitionAnalyzer=options.recognitionAnalyzer??(config.recognitionBridge?createRecognitionAnalyzer(config.recognitionBridge):undefined);
   const recognitionFor=(request:IdentityRequest)=>new RecognitionServiceImpl(new RecognitionRepository(ontologyFor(request)),request.identity&&config.recognitionBridge&&!options.recognitionAnalyzer?createRecognitionAnalyzer(config.recognitionBridge,{cookie:(request.headers.cookie??'').split(';').map(part=>part.trim()).find(part=>part.startsWith('metaontoos_session='))??'',accountId:request.identity.id}):recognitionAnalyzer,recognitionRuns);
   const requireIdentity=()=>{if(!identity)throw new DomainError('账号服务尚未配置。',503,'IDENTITY_UNAVAILABLE');return identity;};
-  const nativeIdentityInFlight=new Map<string,Promise<VerifiedIdentity>>();
-  function resolveNativeIdentity(cookie:string|undefined):Promise<VerifiedIdentity>{
+  const liveIdentityReadInFlight=new Map<string,Promise<VerifiedIdentity>>();
+  function resolveLiveIdentityRead(cookie:string|undefined):Promise<VerifiedIdentity>{
     const service=requireIdentity();
     const values=typeof cookie==='string'&&cookie.length<=8192?cookie.split(';').map(part=>part.trim()).filter(part=>part.startsWith('metaontoos_session=')):[];
     // Invalid/duplicate cookies must pass through the normal fail-closed parser,
     // never join an admitted request merely because one valid value is present.
     if(values.length!==1||!/^metaontoos_session=[A-Za-z0-9_-]{43}$/.test(values[0]!))return service.resolve(cookie);
-    const key=createHash('sha256').update(values[0]!).digest('hex'),existing=nativeIdentityInFlight.get(key);
+    const key=createHash('sha256').update(values[0]!).digest('hex'),existing=liveIdentityReadInFlight.get(key);
     if(existing)return existing;
-    // Only overlap is shared: each repository execute still locks and rechecks
-    // the current session/account/workspace binding, policy and expiry itself.
-    const pending=service.resolve(values[0]!);nativeIdentityInFlight.set(key,pending);
-    const remove=()=>{nativeIdentityInFlight.delete(key);};
+    // Overlapping session/native identity reads share one linearized resolve,
+    // never a completed admission. Native repository execute still locks and
+    // rechecks the current session/account/workspace, policy and expiry itself.
+    const pending=service.resolve(values[0]!);liveIdentityReadInFlight.set(key,pending);
+    const remove=()=>{liveIdentityReadInFlight.delete(key);};
     void pending.then(remove,remove);return pending;
   }
   const sessionResult=(result:IdentitySession,response:FastifyReply)=>{response.header('Set-Cookie',result.cookie);return {user:result.user,expiresAt:result.expiresAt};};
@@ -90,7 +91,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     @Get('config') config(){return identity?identity.publicConfig():{mode:'preview'};}
     @Post('login') @HttpCode(200) async login(@Body() input:unknown,@Res({passthrough:true}) response:FastifyReply){const b=authBody(input,['email','password']);const succeeded=limit('login',b.email!);const result=await requireIdentity().login(b as {email:string;password:string});succeeded();return sessionResult(result,response);}
     @Post('initialize') @HttpCode(200) async initialize(@Body() input:unknown,@Res({passthrough:true}) response:FastifyReply){const b=authBody(input,['email','password','bootstrapToken']);const succeeded=limit('initialize','administrator');const result=await requireIdentity().initialize(b as {email:string;password:string;bootstrapToken:string});succeeded();return sessionResult(result,response);}
-    @Get('session') async session(@Req() request:IdentityRequest){const user=await requireIdentity().resolve(request.headers.cookie);return {user:{id:user.id,email:user.email,principalId:user.principalId,label:user.label},expiresAt:user.expiresAt};}
+    @Get('session') async session(@Req() request:IdentityRequest){const user=await resolveLiveIdentityRead(request.headers.cookie);return {user:{id:user.id,email:user.email,principalId:user.principalId,label:user.label},expiresAt:user.expiresAt};}
     @Post('logout') @HttpCode(200) async logout(@Req() request:IdentityRequest,@Res({passthrough:true}) response:FastifyReply){await requireIdentity().logout(request.headers.cookie);response.header('Set-Cookie','metaontoos_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'+(config.webOrigin?.startsWith('https:')?'; Secure':''));return {ok:true};}
     @Get('accounts') async accounts(@Req() request:IdentityRequest){const service=requireIdentity();return service.listAccounts(await service.resolve(request.headers.cookie));}
     @Post('accounts') @HttpCode(200) async create(@Req() request:IdentityRequest,@Body() input:unknown){const b=authBody(input,['principalId','email','password']),service=requireIdentity(),actor=await service.resolve(request.headers.cookie),succeeded=limit('account:'+actor.id,b.email!);const account=await service.createAccount(actor,b as {principalId:string;email:string;password:string});succeeded();return account;}
@@ -173,7 +174,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
       if(request.headers.origin&&request.headers.origin!==webOrigin)throw new DomainError('仅允许当前平台同源访问。',403,'FORBIDDEN');
     }
     if(identity&&request.method!=='GET'&&request.headers.origin!==webOrigin)throw new DomainError('仅允许当前平台的同源操作。',403,'FORBIDDEN');
-    if(identity&&context.getClass()!==IdentityController&&context.getClass()!==DshConfigController)request.identity=await(context.getClass()===NativeCredentialController?resolveNativeIdentity(request.headers.cookie):identity.resolve(request.headers.cookie));
+    if(identity&&context.getClass()!==IdentityController&&context.getClass()!==DshConfigController)request.identity=await(context.getClass()===NativeCredentialController?resolveLiveIdentityRead(request.headers.cookie):identity.resolve(request.headers.cookie));
     if(context.getClass()===PersonalAiController||context.getClass()===NativeCredentialController){
       const match=request.headers[PERSONAL_AI_ACCOUNT_MATCH_HEADER.toLowerCase()];
       if(!isPersonalAiAccountMatch(match))throw new DomainError('个人配置需绑定当前已验证账号。');
