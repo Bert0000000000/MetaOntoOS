@@ -49,7 +49,7 @@ const check=async(name:string,run:()=>Promise<void>)=>{current=name;console.log(
 const freePort=()=>new Promise<number>((done,reject)=>{const s=createServer();s.once('error',reject);s.listen(0,'127.0.0.1',()=>{const port=(s.address() as {port:number}).port;s.close(()=>done(port));});});
 const redact=(value:unknown)=>privateValues.filter(Boolean).reduce((text,key)=>text.split(key).join('[redacted]'),String(value));
 const diagnosticRedact=(value:unknown)=>redact(value).replace(/([?&]token=)[^\s"&]+/gi,'$1[redacted]').replace(/(Bearer\s+)[^\s"',;]+/gi,'$1[redacted]').replace(/((?:dsh-auth-[^=\s]+?|metaontoos_session)=)[^\s;"']+/gi,'$1[redacted]').replace(/(METAONTOOS_[A-Z_]*(?:TOKEN|CAPABILITY|KEY)=)[^\s]+/g,'$1[redacted]').replace(/\b[A-Za-z0-9_-]{40,}\b/g,'[redacted-long-id]');
-const observeGateway=(server:any)=>server.on('request',(req:any,res:any)=>{
+const observeGateway=(server:any)=>server.prependListener('request',(req:any,res:any)=>{
  const started=Date.now(),path=new URL(req.url,'http://fixture.invalid').pathname,chunks:Buffer[]=[];let length=0,finished=false,contentType:any=null;
  const observe=(chunk:any)=>{if(res.statusCode<400||chunk===undefined||chunk===null||typeof chunk==='function'||length>=1024)return;const bytes=Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk);const part=bytes.subarray(0,1024-length);chunks.push(part);length+=part.length;};
  const originalWrite=res.write,originalEnd=res.end,originalHead=res.writeHead;
