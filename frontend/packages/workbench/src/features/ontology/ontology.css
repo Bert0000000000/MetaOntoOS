@@ -29,6 +29,7 @@
 
 /* Native object workbench follows the original directory and full canvas flows. */
 .moo-ontology{position:relative;font-size:13px;isolation:isolate}
+.moo-ontology-background{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
 .moo-ontology-business-layout{display:grid;grid-template-columns:190px minmax(0,1fr);flex:1;min-height:0}
 .moo-ontology-business-nav{padding:24px 15px;display:flex;flex-direction:column;background:var(--moo-color-surface);border-right:1px solid var(--moo-color-border);min-width:0}
 .moo-ontology-business-nav>p{display:flex;justify-content:space-between;font-size:10px;color:var(--moo-color-accent);margin:0 10px 22px}.moo-ontology-business-nav>p span{color:var(--dsw-alias-label-tertiary)}

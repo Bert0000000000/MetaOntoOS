@@ -1,17 +1,21 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import type { ObjectCreationDraft, ObjectDraftService } from '../../contracts/object-drafts.ts';
 import { OBJECT_CREATION_STEPS } from '../../contracts/object-drafts';
 import { useWorkbenchUI } from '../../ui/WorkbenchUI';
 import { inboxDrafts, changeInboxDraft } from './object-draft-inbox';
+import { useBusinessModal } from './use-business-modal';
 
-export function ObjectDraftInbox({ service, readonly, onClose, onCreate, onContinue, onChanged }: { service: ObjectDraftService; readonly: boolean; onClose: () => void; onCreate: () => void; onContinue: (draft: ObjectCreationDraft) => void; onChanged: () => void }) {
+export function ObjectDraftInbox({ service, readonly, onClose, onCreate, onContinue, onChanged, background, returnFocus }: { service: ObjectDraftService; readonly: boolean; onClose: () => void; onCreate: () => void; onContinue: (draft: ObjectCreationDraft) => void; onChanged: () => void; background: RefObject<HTMLElement>; returnFocus: HTMLElement | null }) {
   const { Button, Input } = useWorkbenchUI();
   const [drafts, setDrafts] = useState<ObjectCreationDraft[]>([]), [tab, setTab] = useState<'draft' | 'removed'>('draft'), [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true), [error, setError] = useState(''), [attempt, setAttempt] = useState(0), [busy, setBusy] = useState('');
+  const dialog = useRef<HTMLElement>(null), titleId = useId();
+  useBusinessModal(dialog, background, returnFocus, () => { if (!busy) onClose(); });
   useEffect(() => { const abort = new AbortController(); setLoading(true); setError(''); service.list(abort.signal).then(value => { if (!abort.signal.aborted) setDrafts(value); }).catch(cause => { if (!abort.signal.aborted) setError(cause instanceof Error ? cause.message : '草稿箱读取失败'); }).finally(() => { if (!abort.signal.aborted) setLoading(false); }); return () => abort.abort(); }, [service, attempt]);
   async function mutate(draft: ObjectCreationDraft) { if (busy || readonly) return; setBusy(draft.id); setError(''); try { const saved = await changeInboxDraft(service, draft, tab === 'draft' ? 'remove' : 'restore'); setDrafts(current => current.map(item => item.id === saved.id ? saved : item)); onChanged(); } catch (cause) { setError(cause instanceof Error ? cause.message : '操作未完成，请重新读取后核对。'); } finally { setBusy(''); } }
   const visible = inboxDrafts(drafts, tab, query);
-  return <section className="moo-object-fullscreen" data-testid="object-draft-inbox" aria-label="本体对象创建草稿箱"><header className="moo-flow-header"><div><p className="moo-object-eyebrow">本体中心 · 本地开发工作区</p><h1>本体对象创建草稿箱</h1><p>继续未完成的对象创建，已移除的草稿可以恢复。</p></div><Button aria-label="关闭草稿箱" disabled={Boolean(busy)} onClick={onClose}>×</Button></header>
+  return <section ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className="moo-object-fullscreen" data-testid="object-draft-inbox"><header className="moo-flow-header"><div><p className="moo-object-eyebrow">本体中心 · 本地开发工作区</p><h1 id={titleId}>本体对象创建草稿箱</h1><p>继续未完成的对象创建，已移除的草稿可以恢复。</p></div><Button aria-label="关闭草稿箱" disabled={Boolean(busy)} onClick={onClose}>×</Button></header>
     <div className="moo-flow-body moo-inbox-body"><div className="moo-inbox-toolbar"><div role="tablist" aria-label="创建草稿状态"><Button role="tab" aria-selected={tab === 'draft'} variant={tab === 'draft' ? 'primary' : 'outline'} onClick={() => setTab('draft')}>待完成 ({drafts.filter(item => item.status === 'draft').length})</Button><Button role="tab" aria-selected={tab === 'removed'} variant={tab === 'removed' ? 'primary' : 'outline'} onClick={() => setTab('removed')}>已移除 ({drafts.filter(item => item.status === 'removed').length})</Button></div><Button variant="primary" disabled={readonly || Boolean(busy) || loading} onClick={onCreate}>+ 创建本体对象</Button></div>
       <Input aria-label="搜索对象名称或标识" placeholder="搜索对象名称或标识" value={query} onChange={event => setQuery(event.target.value)} />
       {readonly && <p className="moo-object-notice">当前为只读模式，创建、继续、移除和恢复操作不可用。</p>}

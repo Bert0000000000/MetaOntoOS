@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+const runtimeRequire = createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE || 'C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
+const { chromium } = runtimeRequire('playwright');
+const integrationRequire = createRequire(new URL('../../../../integrations/dsh-workbench/package.json', import.meta.url));
+const { transform } = integrationRequire('esbuild');
+const source = await readFile(new URL('../src/features/ontology/modal-boundary.ts', import.meta.url), 'utf8');
+const script = (await transform(source, { loader: 'ts', format: 'iife', globalName: 'OntologyModalBoundary' })).code;
+test('native fullscreen boundaries contain Tab/Shift+Tab/Escape and restore launching focus/inert on cleanup', async t => {
+  const browser = await chromium.launch({ headless: true });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent('<div id="background" aria-hidden="false"><button id="launch">创建</button><button id="prototype">原型参考</button></div><section id="dialog" tabindex="-1" role="dialog" aria-modal="true"><button id="first">关闭</button><input id="name" value="未保存输入"><button id="last">保存并返回草稿箱</button><button disabled>不可用</button></section>');
+  await page.addScriptTag({ content: script });
+  await page.evaluate(() => { document.querySelector('#launch').focus(); window.closeRequests = 0; window.cleanup = OntologyModalBoundary.installModalBoundary(document.querySelector('#dialog'), document.querySelector('#background'), () => { window.closeRequests++; }, document.querySelector('#launch')); });
+  assert.equal(await page.evaluate(() => document.querySelector('#background').inert), true);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'name');
+  await page.locator('#last').focus(); await page.keyboard.press('Tab'); assert.equal(await page.evaluate(() => document.activeElement.id), 'first');
+  await page.keyboard.press('Shift+Tab'); assert.equal(await page.evaluate(() => document.activeElement.id), 'last');
+  await page.evaluate(() => document.querySelector('#prototype').focus()); assert.equal(await page.evaluate(() => document.querySelector('#dialog').contains(document.activeElement)), true);
+  await page.keyboard.press('Escape'); assert.equal(await page.evaluate(() => window.closeRequests), 1); assert.equal(await page.locator('#name').inputValue(), '未保存输入');
+  await page.evaluate(() => window.cleanup()); assert.equal(await page.evaluate(() => document.querySelector('#background').inert), false); assert.equal(await page.locator('#background').getAttribute('aria-hidden'), 'false'); assert.equal(await page.evaluate(() => document.activeElement.id), 'launch');
+});
+test('cleanup preserves an already inert background and absent aria-hidden', async t => {
+  const browser = await chromium.launch({ headless: true }); t.after(() => browser.close()); const page = await browser.newPage();
+  await page.setContent('<div id="background" inert><button id="launch">创建</button></div><section id="dialog" tabindex="-1"><input id="name"></section>'); await page.addScriptTag({ content: script });
+  await page.evaluate(() => { const cleanup = OntologyModalBoundary.installModalBoundary(document.querySelector('#dialog'), document.querySelector('#background'), () => {}, null); cleanup(); });
+  assert.equal(await page.evaluate(() => document.querySelector('#background').inert), true); assert.equal(await page.locator('#background').getAttribute('aria-hidden'), null);
+});

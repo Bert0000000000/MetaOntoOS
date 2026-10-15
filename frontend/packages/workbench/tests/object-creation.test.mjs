@@ -1,8 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DraftSaveQueue } from '../src/features/ontology/object-creation.ts';
+import { DraftSaveQueue, creationStepError } from '../src/features/ontology/object-creation.ts';
 const draft = () => ({ id: 'd1', revision: 1, status: 'draft', step: 1, maxStep: 1, createdAt: '', updatedAt: '', completionRequested: false, data: { id: 'o1', name: '', key: '', parentId: '', description: '', identifier: '', lifecycle: [], semanticRefs: [], properties: [] } });
 const pause = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };
+test('creation permits original Unicode and other nonblank object identifiers', () => {
+  for (const key of ['设备编号', 'equipment', '42-设备']) assert.equal(creationStepError({ ...draft().data, name: '设备', key }, 1), '');
+});
+test('creation rejects blank name or identifier before navigation and preserves entered values', () => {
+  const data = { ...draft().data, name: '设备', key: '   ' }; assert.match(creationStepError(data, 1), /对象标识/); assert.equal(data.key, '   ');
+  assert.match(creationStepError({ ...data, name: ' ', key: 'equipment' }, 1), /对象名称/); assert.match(creationStepError({ ...data, identifier: ' ' }, 2), /身份/);
+});
 test('navigation waits for all inputs typed while a save is in flight and uses the new server revision', async () => {
   const gate = pause(); let server = draft(); const saved = [];
   const queue = new DraftSaveQueue(server, { save: async (id, input) => { saved.push(input); if (saved.length === 1) await gate.promise; assert.equal(input.revision, server.revision); server = { ...server, data: input.data, step: input.step ?? server.step, revision: server.revision + 1 }; return server; } });
@@ -47,4 +54,19 @@ test('copy keeps inputs typed while copying and uses new object identity for the
 test('database jsonb key ordering does not invalidate an otherwise exact server readback', async () => {
   const original = draft(); const queue = new DraftSaveQueue(original, { save: async (id, input) => ({ ...original, revision: 2, data: Object.fromEntries(Object.entries(input.data).reverse()) }) });
   queue.update({ ...queue.state.data, name: 'ordered' }); await queue.flush(); assert.equal(queue.state.status, 'saved');
+});
+test('mismatching copy readback preserves the complete retained input and error buffer', async () => {
+  const queue = new DraftSaveQueue(draft(), { save: async () => draft(), copy: async input => ({ ...draft(), id: 'd2', data: { ...input, id: 'o2', name: 'lost my input' } }) });
+  queue.update({ ...queue.state.data, name: 'retained client input', semanticRefs: [{ semanticId: 's', version: '1' }] });
+  await assert.rejects(queue.copyAsNew(), /读回/); assert.equal(queue.state.status, 'error'); assert.equal(queue.state.data.name, 'retained client input'); assert.equal(queue.state.draft.id, 'd1'); assert.equal(queue.state.data.id, 'o1'); assert.match(queue.state.error, /读回/);
+});
+test('copy rejects invalid state, progress or unchanged identity without adopting or marking saved', async () => {
+  for (const override of [{ status: 'completed' }, { step: 4, maxStep: 4 }, { id: 'd1' }, { data: { ...draft().data, id: 'o1' } }]) {
+    const queue = new DraftSaveQueue(draft(), { save: async () => draft(), copy: async input => ({ ...draft(), id: 'd2', data: { ...input, id: 'o2' }, ...override }) });
+    queue.update({ ...queue.state.data, name: 'mine' }); await assert.rejects(queue.copyAsNew(), /读回/); assert.equal(queue.state.data.name, 'mine'); assert.equal(queue.state.status, 'error');
+  }
+});
+test('copy mismatch also preserves newer inputs typed while the copy response is pending', async () => {
+  const gate = pause(); const queue = new DraftSaveQueue(draft(), { save: async () => draft(), copy: async input => { await gate.promise; return { ...draft(), id: 'd2', data: { ...input, id: 'o2', description: 'wrong' } }; } });
+  queue.update({ ...queue.state.data, name: 'before' }); const copying = queue.copyAsNew(); queue.update({ ...queue.state.data, name: 'after' }); gate.resolve(); await assert.rejects(copying, /读回/); assert.equal(queue.state.data.name, 'after'); assert.equal(queue.state.data.id, 'o1'); assert.equal(queue.state.status, 'error');
 });
