@@ -9,9 +9,9 @@ import { previewEditRecovery } from '../src/features/ontology/edit-recovery.ts';
 
 const require=createRequire(import.meta.url),integrationRequire=createRequire(new URL('../../../../integrations/dsh-workbench/package.json',import.meta.url));
 const {buildSync}=integrationRequire('esbuild');
-const bundle=buildSync({stdin:{contents:`export { EditRecoveryDialog } from './features/ontology/EditRecoveryDialog.tsx';export { PreviewRecords } from './features/ontology/ModelingPreview.tsx';export { GlobalModelingView } from './features/ontology/GlobalModelingView.tsx';export { DefinitionCatalog,DefinitionObjectScope } from './features/ontology/DefinitionCatalog.tsx';export { ModelingGraph } from './features/ontology/ModelingGraph.tsx';export { WorkbenchUIProvider } from './ui/WorkbenchUI.tsx';`,resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
+const bundle=buildSync({stdin:{contents:`export { EditRecoveryDialog } from './features/ontology/EditRecoveryDialog.tsx';export { PreviewRecords } from './features/ontology/ModelingPreview.tsx';export { GlobalModelingView } from './features/ontology/GlobalModelingView.tsx';export { DefinitionCatalog,DefinitionObjectScope } from './features/ontology/DefinitionCatalog.tsx';export { ModelingGraph } from './features/ontology/ModelingGraph.tsx';export { WorkbenchUIProvider } from './ui/WorkbenchUI.tsx';export { NativeSelect } from './ui/NativeSelect.tsx';`,resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
 const compiled={exports:{}};compileFunction(bundle.outputFiles[0].text,['require','module','exports'])(require,compiled,compiled.exports);
-const {EditRecoveryDialog,PreviewRecords,GlobalModelingView,DefinitionCatalog,DefinitionObjectScope,ModelingGraph,WorkbenchUIProvider}=compiled.exports;
+const {EditRecoveryDialog,PreviewRecords,GlobalModelingView,DefinitionCatalog,DefinitionObjectScope,ModelingGraph,WorkbenchUIProvider,NativeSelect}=compiled.exports;
 const ui={Button:({variant,size,icon,...props})=>React.createElement('button',props),Input:props=>React.createElement('input',props),Modal:({children})=>React.createElement('div',null,children)};
 const render=element=>renderToStaticMarkup(React.createElement(WorkbenchUIProvider,{value:ui},element));
 const oldObject={id:'o',name:'对象',properties:[{id:'p',name:'正式旧名称'}]},workingObject={...oldObject,properties:[{id:'p',name:'草稿新名称'},{id:'new',name:'草稿新增属性'}]};
@@ -70,11 +70,11 @@ test('global action navigation reaches all three rule collections and its real s
   const all=render(React.createElement(GlobalModelingView,{view:selected,onView:view=>{selected=view;}},content));
   for(const name of ['甲业务规则','乙业务规则','甲识别规则','乙识别规则','甲取值规则','乙取值规则'])assert.ok(all.includes(name));
   const filter=DefinitionObjectScope({objects,scope,onScope:value=>{scope=value;}});
-  findElement(filter,e=>e.type==='select').props.onChange({target:{value:'b'}});
+  findElement(filter,e=>e.type===NativeSelect).props.onChange({target:{value:'b'}});
   const filtered=render(content(selected));
   for(const name of ['乙业务规则','乙识别规则','乙取值规则'])assert.ok(filtered.includes(name));
   for(const name of ['甲业务规则','甲识别规则','甲取值规则'])assert.equal(filtered.includes(name),false);
-  const reset=DefinitionObjectScope({objects,scope,onScope:value=>{scope=value;}});findElement(reset,e=>e.type==='select').props.onChange({target:{value:''}});
+  const reset=DefinitionObjectScope({objects,scope,onScope:value=>{scope=value;}});findElement(reset,e=>e.type===NativeSelect).props.onChange({target:{value:''}});
   assert.ok(render(content(selected)).includes('甲业务规则'));
 });
 test('saved graph direction renders two arrowheads for bidirectional and none for undirected relations',()=>{

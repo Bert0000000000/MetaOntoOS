@@ -1,3 +1,4 @@
+import { NativeSelect } from '../../ui/NativeSelect';
 import React, { useEffect, useRef, useState } from 'react';
 import type { AuthService, LoginAccount } from '../../contracts/auth.ts';
 import type { Principal } from '../../contracts/shared.ts';
@@ -70,7 +71,7 @@ export function LoginAccounts({ members, canManage, readonly = false, service }:
       <div className="moo-shared-content">
         <p className="moo-shared-note">为已登记的有效人员开通平台登录账号。当前原生工作台仅共享配置管理员可进入。</p>
         <form className="moo-shared-form" onSubmit={event => { void create(event); }} aria-label="创建登录账号" aria-busy={busy}>
-          <Field label="绑定人员"><select required value={principalId} onChange={event => setPrincipalId(event.target.value)} disabled={disabled}><option value="">选择已登记人员</option>{eligible.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}</select></Field>
+          <Field label="绑定人员"><NativeSelect required value={principalId} onChange={event => setPrincipalId(event.target.value)} disabled={disabled}><option value="">选择已登记人员</option>{eligible.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}</NativeSelect></Field>
           <Field label="登录邮箱"><Input name="email" type="email" autoComplete="off" inputMode="email" required value={email} onChange={event => setEmail(event.target.value)} disabled={disabled} placeholder="人员用于登录的工作邮箱" /></Field>
           <Field label="初始密码" hint="12 至 128 位，包含大小写字母、数字和符号。"><Input name="newAccountPassword" type="password" autoComplete="new-password" required minLength={12} maxLength={128} value={password} onChange={event => setPassword(event.target.value)} disabled={disabled} /></Field>
           <div style={{ gridColumn: '1 / -1' }}><Button variant="primary" type="submit" disabled={disabled || !principalId}>{busy ? '正在创建…' : '创建登录账号'}</Button></div>

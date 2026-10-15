@@ -1,6 +1,8 @@
 import type { Context } from '@deepseek-ai/cordis';
 import type { ThemeTokenOverrides } from '@deepseek-ai/dsh-client-ui-theme/client';
 import themeStyles from './theme.css';
+import nativeSelectStyles from '../../../../frontend/packages/workbench/src/ui/native-select.css';
+import { installNativeSelectBoundary } from '../../../../frontend/packages/workbench/src/ui/native-select-boundary';
 
 const modes = (light: string, dark: string) => ({ light, dark });
 // Palette source: https://github.com/reactjs/react.dev/blob/main/colors.js
@@ -138,9 +140,10 @@ const moduleStyles = `
 export function registerPlatformTheme(ctx: Context) {
   ctx.effect(() => ctx.theme.overrideTokens('@metaontoos/platform-frontend', overrides));
   ctx.effect(() => {
+    const stopNativeSelectBoundary = installNativeSelectBoundary(document);
     const style = document.createElement('style');
     style.dataset.metaontoosPlatformTheme = '';
-    style.textContent = themeStyles;
+    style.textContent = `${themeStyles}\n${nativeSelectStyles}`;
     document.head.appendChild(style);
     const frames = new Map<HTMLIFrameElement, { load: () => void; disposeDocument?: () => void; doc?: Document; style?: HTMLStyleElement }>();
     let pending = 0;
@@ -159,7 +162,9 @@ export function registerPlatformTheme(ctx: Context) {
       doc.head.appendChild(frameStyle);
       record.doc = doc;
       record.style = frameStyle;
+      const stopFrameSelectBoundary = installNativeSelectBoundary(doc);
       record.disposeDocument = () => {
+        stopFrameSelectBoundary();
         frameStyle.remove();
         if (previous === null) root.removeAttribute('data-metaontoos-theme');
         else root.setAttribute('data-metaontoos-theme', previous);
@@ -182,7 +187,7 @@ export function registerPlatformTheme(ctx: Context) {
       const parent = getComputedStyle(document.body);
       const scheme = ctx.theme.getTheme().active.colorScheme;
       const values = roles.map(role => `--moo-color-${role}:${parent.getPropertyValue(`--moo-color-${role}`).trim()};`).join('');
-      const css = `:root[data-metaontoos-theme]{color-scheme:${scheme};${values}}\n${moduleStyles}`;
+      const css = `:root[data-metaontoos-theme]{color-scheme:${scheme};${values}}\n${moduleStyles}\n${nativeSelectStyles}`;
       for (const record of frames.values()) {
         if (!record.doc || !record.style) continue;
         record.doc.documentElement.setAttribute('data-metaontoos-theme', scheme);
@@ -197,7 +202,7 @@ export function registerPlatformTheme(ctx: Context) {
     const stopTheme = ctx.on('theme/change', schedule);
     schedule();
     return () => {
-      observer.disconnect(); paletteObserver.disconnect(); stopTheme();
+      observer.disconnect(); paletteObserver.disconnect(); stopTheme(); stopNativeSelectBoundary();
       if (pending) cancelAnimationFrame(pending);
       for (const [frame, record] of frames) { frame.removeEventListener('load', record.load); record.disposeDocument?.(); }
       style.remove();
