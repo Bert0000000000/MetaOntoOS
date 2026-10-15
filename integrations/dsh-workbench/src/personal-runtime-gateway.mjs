@@ -148,7 +148,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
    }));
   }catch(error){native?.terminate();socket.end(`HTTP/1.1 ${error.status??503} Rejected\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);}
  }
- const recheck=async()=>{if(rechecking||closed)return;rechecking=true;try{await Promise.all([...channels.keys()].map(async cookie=>{try{await broker.resolve(cookie);}catch{drop(cookie);await broker.revoke(cookie);}}));}finally{rechecking=false;}};
+ const recheck=async()=>{if(rechecking||closed)return;rechecking=true;try{await Promise.all([...channels.keys()].map(async cookie=>{try{await broker.resolve(cookie);}catch(error){drop(cookie);if([401,403].includes(error.status))await broker.revoke(cookie);}}));}finally{rechecking=false;}};
  const timer=recheckMs>0?setInterval(()=>void recheck(),recheckMs):null;timer?.unref?.();
  return {handler,upgrade,revokeOwner,async close(){closed=true;clearInterval(timer);for(const cookie of [...channels.keys()])drop(cookie);for(const socket of wss.clients)socket.terminate();await pool.close();},recheck};
 }

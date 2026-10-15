@@ -42,3 +42,13 @@ test('a new grant waits for the previous account instance to finish stopping',as
  await new Promise(r=>setImmediate(r));assert.equal(admitted,false,'new grant must not race the old container stop');
  finishStop();await revoke;assert.equal((await admission).owner.accountId,'same-account');await broker.close();
 });
+
+test('temporary identity failure denies the request without deleting a grant, and concurrent checks share only in-flight verification',async t=>{
+ let outage=false,checks=0,finish;const held=new Promise(r=>{finish=r;});let hold=false;const emptied=[];
+ const broker=mod.createRuntimeBroker({config:{},origin:'http://127.0.0.1:3103',workspaceId:'workspace',verify:async()=>{checks++;if(hold)await held;if(outage)throw Object.assign(Error('unavailable'),{status:503});return {user:{id:'account-a'},expiresAt:new Date(Date.now()+60000).toISOString()};},onEmpty:owner=>emptied.push(owner.accountId)});
+ const first=await broker.resolve('metaontoos_session=a');const server=createServer(broker.handler);await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
+ outage=true;const response=await fetch('http://127.0.0.1:'+server.address().port+'/api/auth/session',{headers:{Authorization:'Bearer '+first.owner.capability}});assert.equal(response.status,503);assert.deepEqual(emptied,[]);assert.equal(broker.owners().length,1);
+ outage=false;assert.equal((await broker.resolve('metaontoos_session=a')).owner.capability,first.owner.capability);
+ hold=true;const before=checks;const pending=[broker.resolve('metaontoos_session=a'),broker.resolve('metaontoos_session=a')];await new Promise(r=>setImmediate(r));assert.equal(checks-before,1);finish();await Promise.all(pending);hold=false;
+ await broker.resolve('metaontoos_session=a');assert.equal(checks-before,2,'no cached admission after in-flight check completes');await broker.close();
+});

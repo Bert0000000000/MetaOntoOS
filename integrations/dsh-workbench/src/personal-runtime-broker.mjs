@@ -10,9 +10,9 @@ const businessPath=path=>/^\/api\/ontology\/(?:model|recognition\/tasks(?:\/[A-Z
 
 /** Trusted process only. Capabilities never select an owner supplied in a request. */
 export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=async()=>{}}){
- const entries=new Map(),capabilities=new Map(),revoked=new Set(),suspended=new Set(),epochs=new Map();let closed=false;
- verify??=async cookie=>{const result=await requestAccountApi(config,'/session',{cookie,timeoutMs:2500});if(result.status!==200)throw failure([401,403].includes(result.status)?result.status:503);return sessionProjection(result.payload);};
- async function verified(cookie){if(closed||!cookie||revoked.has(cookie)||suspended.has(cookie))throw failure();const epoch=epochs.get(cookie)??0;const value=await verify(cookie);if(closed||revoked.has(cookie)||suspended.has(cookie)||(epochs.get(cookie)??0)!==epoch||!value?.user?.id||!Number.isFinite(Date.parse(value.expiresAt))||Date.parse(value.expiresAt)<=Date.now())throw failure();return value;}
+ const entries=new Map(),capabilities=new Map(),revoked=new Set(),suspended=new Set(),epochs=new Map(),checks=new Map();let closed=false;
+ verify??=async cookie=>{const result=await requestAccountApi(config,'/session',{cookie,timeoutMs:5000});if(result.status!==200)throw failure([401,403].includes(result.status)?result.status:503);return sessionProjection(result.payload);};
+ async function verified(cookie){if(closed||!cookie||revoked.has(cookie)||suspended.has(cookie))throw failure();const epoch=epochs.get(cookie)??0;let check=checks.get(cookie);if(!check){check=Promise.resolve().then(()=>verify(cookie)).catch(error=>{throw failure([401,403].includes(error.status)?error.status:503);}).finally(()=>{if(checks.get(cookie)===check)checks.delete(cookie);});checks.set(cookie,check);}const value=await check;if(closed||revoked.has(cookie)||suspended.has(cookie)||(epochs.get(cookie)??0)!==epoch||!value?.user?.id||!Number.isFinite(Date.parse(value.expiresAt))||Date.parse(value.expiresAt)<=Date.now())throw failure();return value;}
  function entryFor(identity){let entry=entries.get(identity.user.id);if(!entry){const owner={workspaceId,accountId:identity.user.id,capability:randomBytes(32).toString('base64url')};entry={owner,grants:new Map(),empty:true};entries.set(owner.accountId,entry);capabilities.set(digest(owner.capability),entry);}return entry;}
  async function emptied(entry){if(entry.grants.size)return;if(entry.empty)return entry.stopping;entry.empty=true;const stopping=Promise.resolve().then(()=>onEmpty(entry.owner));entry.stopping=stopping;try{await stopping;}finally{if(entry.stopping===stopping)entry.stopping=undefined;}}
  async function suspend(cookie){suspended.add(cookie);epochs.set(cookie,(epochs.get(cookie)??0)+1);for(const entry of entries.values())if(entry.grants.delete(cookie))await emptied(entry);}
@@ -22,7 +22,7 @@ export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=as
   if(requested&&!entry.grants.has(requested))throw failure(403);
   for(const cookie of requested?[requested]:[...entry.grants.keys()]){
    try{const identity=await verified(cookie);if(identity.user.id!==entry.owner.accountId)throw failure(403);entry.grants.set(cookie,identity);return {cookie,identity};}
-   catch(error){entry.grants.delete(cookie);await emptied(entry);if(requested)throw error;}
+   catch(error){if(![401,403].includes(error.status))throw error;entry.grants.delete(cookie);await emptied(entry);if(requested)throw error;}
   }
   throw failure();
  }

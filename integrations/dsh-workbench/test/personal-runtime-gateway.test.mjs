@@ -43,12 +43,12 @@ test('all native HTTP traffic uses verified account instance and stale pages can
 
 test('native multiplexed streams stay with their account and logout closes only the affected grant',async t=>{
  const website=await mkdtemp(join(tmpdir(),'personal-ws-'));await writeFile(join(website,'index.html'),'<h1>Public</h1>');
- const valid=new Set(['metaontoos_session=a','metaontoos_session=b']);
+ const valid=new Set(['metaontoos_session=a','metaontoos_session=b']);let identityOutage=false;
  const backend=createServer((req,res)=>{if(req.url==='/api/auth/logout')valid.delete(req.headers.cookie);res.writeHead(200,{'Content-Type':'application/json'});res.end('{"ok":true}');});await new Promise(r=>backend.listen(0,'127.0.0.1',r));
  const native=createServer(),nativeWss=new WebSocketServer({server:native});await new Promise(r=>native.listen(0,'127.0.0.1',r));let nativeConnections=0;
  nativeWss.on('connection',(ws,req)=>{nativeConnections++;const owner=req.headers.cookie.includes('dsh-auth-private=a')?'a':'b';ws.on('message',raw=>{const frame=JSON.parse(raw.toString());if(frame.type==='open')ws.send(JSON.stringify({type:'item',streamId:frame.streamId,value:{owner}}));});});
  const server=createServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
- const verify=async cookie=>{if(!valid.has(cookie))throw Object.assign(new Error('denied'),{status:401});const id=cookie.at(-1);return {user:{id,principalId:id,email:id+'@example.test',label:id},expiresAt:new Date(Date.now()+60000).toISOString()};};
+ const verify=async cookie=>{if(identityOutage)throw Object.assign(new Error('unavailable'),{status:503});if(!valid.has(cookie))throw Object.assign(new Error('denied'),{status:401});const id=cookie.at(-1);return {user:{id,principalId:id,email:id+'@example.test',label:id},expiresAt:new Date(Date.now()+60000).toISOString()};};
  const config={origin:'http://127.0.0.1:'+backend.address().port,token:'private-transport',authMode:'account'},broker=createRuntimeBroker({config,origin,workspaceId:'workspace',verify});
  const pool={ensure:async owner=>({id:owner.accountId,origin:'http://127.0.0.1:'+native.address().port,authority:new URL(origin).host,cookie:'dsh-auth-private='+owner.accountId}),close:async()=>{},stop:async()=>{}};
  const gateway=await mod.createPersonalGateway({config,origin,workspaceId:'workspace',websiteRoot:website,pool,broker,recheckMs:0});server.on('request',gateway.handler);server.on('upgrade',gateway.upgrade);
@@ -64,5 +64,6 @@ test('native multiplexed streams stay with their account and logout closes only 
  const before=nativeConnections;await assert.rejects(connect('b','a'));assert.equal(nativeConnections,before);
  const closedB=new Promise(r=>b.once('close',r));assert.equal((await fetch(origin+'/metaontoos-platform/auth/logout',{method:'POST',headers:{Cookie:'metaontoos_session=b',Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,200);await closedB;
  assert.equal((await fetch(origin+'/api/session/list',{method:'POST',headers:{Cookie:'metaontoos_session=b',Origin:origin,'X-MetaOntoOS-Account-Match':'b','Content-Type':'application/json'},body:'{}'})).status,401);
- const again=await connect('a');again.close();
+ const again=await connect('a');const temporaryClose=new Promise(r=>again.once('close',r));identityOutage=true;await gateway.recheck();await temporaryClose;
+ identityOutage=false;const recovered=await connect('a');recovered.close();
 });
