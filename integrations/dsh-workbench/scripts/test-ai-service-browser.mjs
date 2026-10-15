@@ -18,7 +18,7 @@ const sql=createRequire(resolve(integration,'../../backend/package.json'))('post
 const client=await readFile(resolve(integration,'.local/platform/plugin/client.js'));
 async function sourceHashes(){
   const project=resolve(integration,'../..');
-  const files=['backend/src/app.ts','backend/src/shared/domain.ts','frontend/packages/workbench/src/contracts/ai.ts','frontend/packages/workbench/src/services/http-ai-service.ts','integrations/dsh-workbench/src/client.tsx','integrations/dsh-workbench/src/host.mjs','integrations/dsh-workbench/src/ai-api-host.mjs'];
+  const files=['backend/src/app.ts','backend/src/shared/domain.ts','frontend/packages/workbench/src/contracts/ai.ts','frontend/packages/workbench/src/contracts/method-config.ts','frontend/packages/workbench/src/services/http-ai-service.ts','integrations/dsh-workbench/src/client.tsx','integrations/dsh-workbench/src/host.mjs','integrations/dsh-workbench/src/ai-api-host.mjs'];
   for(const directory of ['backend/src/ai','frontend/packages/workbench/src/features/ai'])for(const entry of await readdir(resolve(project,directory),{withFileTypes:true,recursive:true}))if(entry.isFile())files.push(resolve(entry.parentPath,entry.name).slice(project.length+1).replaceAll('\\','/'));
   const result={};for(const file of files.sort())result[file]=createHash('sha256').update(await readFile(resolve(project,file))).digest('hex');return result;
 }
@@ -122,6 +122,33 @@ try{
     await page.getByText('形成带出处的差异结论',{exact:true}).waitFor();
     await page.getByLabel('搜索方法',{exact:true}).fill('不会命中的查询');await page.getByText('没有匹配的方法。',{exact:true}).waitFor();await page.getByLabel('搜索方法',{exact:true}).fill('');
   });
+  await check('方法步骤增删排序、输入输出与判断依据经真实表单持久化',async()=>{
+    await page.getByRole('button',{name:'编辑草稿',exact:true}).click();
+    await editor().getByLabel('方法输入',{exact:true}).fill('原文资料及已发布语义');
+    await editor().getByLabel('方法输出',{exact:true}).fill('差异清单及出处');
+    for(const [index,id,title,instructions] of [[1,'collect','收集依据','保留来源和原文版本'],[2,'compare','比较口径','记录有出处的差异'],[3,'discard','临时步骤','此步骤不应保存']]){
+      await editor().getByRole('button',{name:'添加步骤',exact:true}).click();
+      await editor().getByLabel('步骤标识 '+index,{exact:true}).fill(id);
+      await editor().getByLabel('步骤标题 '+index,{exact:true}).fill(title);
+      await editor().getByLabel('步骤说明 '+index,{exact:true}).fill(instructions);
+    }
+    await editor().getByRole('button',{name:'删除步骤 3',exact:true}).click();
+    await editor().getByRole('button',{name:'上移步骤 2',exact:true}).click();
+    assert.equal(await editor().getByLabel('步骤标识 1',{exact:true}).inputValue(),'compare');
+    await editor().getByRole('button',{name:'添加判断依据',exact:true}).click();
+    await editor().getByLabel('判断依据 1',{exact:true}).fill('每条结论有依据');
+    await save(name);await page.getByText('差异清单及出处',{exact:true}).waitFor();
+    const row=await dbResource();assert.deepEqual(row.draft.steps.map(x=>x.id),['compare','collect']);assert.equal(row.draft.input,'原文资料及已发布语义');assert.equal(row.draft.output,'差异清单及出处');assert.deepEqual(row.draft.criteria,['每条结论有依据']);
+    await page.screenshot({path:resolve(out,'steps-desktop.png')});
+  });
+  await check('重复步骤拒绝且不改修订；旧页面保存不清空新步骤和输入输出',async()=>{
+    const before=(await api('/resources/'+resourceId)).body;
+    const invalid=await api('/resources/'+resourceId,'PUT',{revision:before.revision,name:before.name,config:{...before.draft,steps:[before.draft.steps[0],before.draft.steps[0]]}});
+    assert.equal(invalid.status,422);assert.equal((await dbResource()).revision,String(before.revision));
+    const {description,goal,situations,assumptions}=before.draft;
+    const legacy=await api('/resources/'+resourceId,'PUT',{revision:before.revision,name:before.name,config:{description,goal,situations,assumptions}});
+    assert.equal(legacy.status,200);assert.deepEqual(legacy.body.draft,before.draft);assert.deepEqual((await dbResource()).draft,before.draft);
+  });
   await check('并发保存返回409，保留输入并显式核对后提交',async()=>{
     await page.getByRole('button',{name:'编辑草稿',exact:true}).click();name='本地核对后方法 '+suffix;await editor().getByLabel('方法名称',{exact:true}).fill(name);
     const before=(await api('/resources/'+resourceId)).body;
@@ -166,7 +193,7 @@ try{
   await check('390px深浅主题可查看和编辑，页面无横向溢出',async()=>{
     await page.setViewportSize({width:390,height:844});await select(name);
     for(const theme of ['dark','light']){await page.emulateMedia({colorScheme:theme});assert.equal(await page.getByTestId('ai-frontend').evaluate(node=>node.scrollWidth<=node.clientWidth+1),true);await page.screenshot({path:resolve(out,'mobile-'+theme+'.png')});}
-    await page.getByRole('button',{name:'编辑草稿',exact:true}).click();await editor().getByLabel('方法目标',{exact:true}).fill('移动端核对后的目标');await save(name);assert.equal((await dbResource()).draft.goal,'移动端核对后的目标');
+    await page.getByRole('button',{name:'编辑草稿',exact:true}).click();await editor().getByLabel('方法目标',{exact:true}).fill('移动端核对后的目标');await editor().getByLabel('步骤说明 1',{exact:true}).fill('移动端更新后的比较说明');await save(name);assert.equal((await dbResource()).draft.goal,'移动端核对后的目标');assert.equal((await dbResource()).draft.steps[0].instructions,'移动端更新后的比较说明');
   });
   assert.deepEqual(report.errors,[]);assert.deepEqual(report.modelRequests,[]);assert.equal(report.servedClientMatches,true,'The served official client must contain the current build bytes.');
   assert.equal(createHash('sha256').update(await readFile(resolve(integration,'.local/platform/plugin/client.js'))).digest('hex'),report.clientSha256,'The client build changed during acceptance.');

@@ -1,8 +1,8 @@
 {
-  "at": "2026-10-15T12:37:41.078Z",
+  "at": "2026-10-15T13:13:16.032Z",
   "origin": "http://127.0.0.1:3143",
-  "workspaceId": "test-ai-ui-3ceb08a2-3bc7-42f6-825d-e905d5a56ad4",
-  "clientSha256": "67f137c0e5b5eec87446bd3205a7b7801658ecb7f33a68ac8fceb075883074ec",
+  "workspaceId": "test-ai-ui-4a2369b3-5f89-4045-9895-e18ebdf3e68c",
+  "clientSha256": "2418092d387922bc2d72617589d0984e0181799d452e132a94c3ac32b73f9590",
   "checks": [
     {
       "name": "正式页面空目录，无匿名或跨来源写入",
@@ -26,6 +26,14 @@
     },
     {
       "name": "独立浏览器与刷新从服务重新读取，无浏览器业务缓存依赖",
+      "passed": true
+    },
+    {
+      "name": "方法步骤增删排序、输入输出与判断依据经真实表单持久化",
+      "passed": true
+    },
+    {
+      "name": "重复步骤拒绝且不改修订；旧页面保存不清空新步骤和输入输出",
       "passed": true
     },
     {
@@ -62,27 +70,28 @@
   ],
   "sourceHashes": {
     "backend/src/ai/controller.ts": "e9a781983fbe9686e6ef523b5641e25eda398b3720dde573e904d6b824bfce68",
-    "backend/src/ai/domain.ts": "cd5fa0860b91938dbcc0f6ec7fd37759765bdaae82a5bc2352cf443c0263c321",
-    "backend/src/ai/repository.ts": "fe6c42c133988a336c58ac52973a1ee7a5478cb3d68acc7800b86b4783aa31d5",
+    "backend/src/ai/domain.ts": "9e8b58a847985856e61c685ea061330e3cb4c0015f522c6c0a4fdeab45dc9e63",
+    "backend/src/ai/repository.ts": "f38dd168aed4bbcc06becb860e3cfb1d35f3509934bc960421ecf29485a6cdcd",
     "backend/src/ai/schema.ts": "6319022dbe458843968945d18f6f9eb5fe497019a3d0e38ec7b84c5d0453d965",
-    "backend/src/app.ts": "e60fdebf7411dac06b92c2ea02bd6c35e14358d5dfd4052f3911074e436282ae",
+    "backend/src/app.ts": "156d0a59f9175396c8301f324170d2593d268e827302849892b5a7112a36b3f9",
     "backend/src/shared/domain.ts": "34d0db2dc8d38ed56c21c892298e7a21d3ea90a80ddcb60f5eb33ab8b6c0a6fa",
-    "frontend/packages/workbench/src/contracts/ai.ts": "c5ca614b872559bb00d1029cc666a0ee8178671e643de27beb3064317f6bf1e2",
-    "frontend/packages/workbench/src/features/ai/AiPage.tsx": "26100316aeb5a19f8fe9a129bff3b67cddd0690dce31d1cbb2827a31454aed61",
-    "frontend/packages/workbench/src/features/ai/MethodEditor.tsx": "c1d8a3182bf5de9a6ef8c6cc1598f395e30e47bc03755abd7842ad53b91d63a5",
-    "frontend/packages/workbench/src/features/ai/ai.css": "f8c078515511ae15489d982b1fbddf83637a820f8a385a311812f8805b6e3cb4",
+    "frontend/packages/workbench/src/contracts/ai.ts": "7961766667f2c2e03988dff9429f05a70aa16983aacf8390872cc011a537e58b",
+    "frontend/packages/workbench/src/contracts/method-config.ts": "719a9de4f4879700654e82ab28e1d927233e3244b146f7902ff1b16f3960a94f",
+    "frontend/packages/workbench/src/features/ai/AiPage.tsx": "58263414669869d088868e5ab3cc2557c9b1034cdbb21c1d09914abe22739c48",
+    "frontend/packages/workbench/src/features/ai/MethodEditor.tsx": "de3e934f277bb009be87f8acb917fcee062451478a06f1fcedfd30c512ed85db",
+    "frontend/packages/workbench/src/features/ai/ai.css": "474ba5258376a9244cefafa16526b742260752252ac5d5e993cfef2e7fc4f20b",
     "frontend/packages/workbench/src/features/ai/edit-session.ts": "a80dd832298a73518de295dca6cfc481eedc3cbda7eb48b603f8cd7fbf98c3d8",
-    "frontend/packages/workbench/src/features/ai/editor-model.ts": "ab2723bb1269e42b87f26167f749268bc77225660e77772d9c3f9b7911b031c6",
-    "frontend/packages/workbench/src/services/http-ai-service.ts": "8d271a6d045170a51edd585155a267b93cfa5d0ba865546f764c4e1eeddbe399",
+    "frontend/packages/workbench/src/features/ai/editor-model.ts": "d870939c8cb483ae95fa5e8d3e4cd37df4feeb380bde3df05dbacf5a12c65178",
+    "frontend/packages/workbench/src/services/http-ai-service.ts": "18232dd4f58573dd0fa404f0fd454782c3d9d13fa505cf3885b1b430450b84ff",
     "integrations/dsh-workbench/src/ai-api-host.mjs": "0a15a26b1aa98695367a9972499a18c6f6081fdcf3b021d465e8e20a2b525e2f",
     "integrations/dsh-workbench/src/client.tsx": "d247586492541896e05ac274c068dd2e86b7b2404ec13ce46960571dcbcff3d7",
     "integrations/dsh-workbench/src/host.mjs": "059012fa7aa1a1cf726e31cb3c623a05e1cac1b286e5223edf8a096113ce984f"
   },
   "restartProof": {
     "type": "api-restarted",
-    "beforePid": 132920,
-    "afterPid": 146628
+    "beforePid": 124836,
+    "afterPid": 136864
   },
   "stableSource": true,
-  "finishedAt": "2026-10-15T12:38:04.682Z"
+  "finishedAt": "2026-10-15T13:13:40.970Z"
 }

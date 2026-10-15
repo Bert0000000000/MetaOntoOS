@@ -1,10 +1,12 @@
 import type {AiCatalog,AiMethodResource,AiService} from '../contracts/ai.ts';
+import {parseMethodConfig} from '../contracts/method-config.ts';
 export class AiServiceError extends Error{readonly status:number;readonly code:string;constructor(message:string,status=503,code='UNAVAILABLE'){super(message);this.name='AiServiceError';this.status=status;this.code=code;}}
 const object=(v:unknown):v is Record<string,unknown>=>Boolean(v)&&typeof v==='object'&&!Array.isArray(v);
 function record(v:unknown):v is AiMethodResource{
  const text=(x:unknown,max:number,min=1)=>typeof x==='string'&&x.trim().length>=min&&x.length<=max;
  if(!object(v)||typeof v.id!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(v.id)||typeof v.key!=='string'||!/^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(v.key)||v.kind!=='method'||!text(v.name,100)||!Number.isSafeInteger(v.revision)||Number(v.revision)<0||!['active','disabled'].includes(String(v.status))||(v.publishedVersion!==null&&(!Number.isSafeInteger(v.publishedVersion)||Number(v.publishedVersion)<1))||!object(v.draft))return false;
- const c=v.draft;return text(c.description,4000,0)&&text(c.goal,2000)&&['situations','assumptions'].every(k=>Array.isArray(c[k])&&c[k].length>=1&&c[k].length<=50&&(c[k] as unknown[]).every(x=>text(x,2000)))&&['createdAt','updatedAt'].every(k=>typeof v[k]==='string'&&Number.isFinite(Date.parse(v[k] as string)))&&['createdBy','updatedBy'].every(k=>text(v[k],100));
+ const config=parseMethodConfig(v.draft);if(!config)return false;v.draft=config;
+ return ['createdAt','updatedAt'].every(k=>typeof v[k]==='string'&&Number.isFinite(Date.parse(v[k] as string)))&&['createdBy','updatedBy'].every(k=>text(v[k],100));
 }
 export function createHttpAiService(options:{fetch?:typeof fetch}={}):AiService{
  const transport=options.fetch??globalThis.fetch.bind(globalThis),base='/metaontoos-platform/ai-api';

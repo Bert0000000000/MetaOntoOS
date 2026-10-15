@@ -12,14 +12,14 @@ import {verifyActiveSnapshot} from '../integrations/dsh-workbench/src/snapshot.m
 import {dshRuntimePatch} from '../integrations/dsh-workbench/src/dsh-runtime-patch.mjs';
 
 const mode=process.argv[2];
-if(process.argv.length!==3||!['--browser','--interactive'].includes(mode))throw Error('Choose --browser or --interactive explicitly.');
+if(process.argv.length!==3||!['--browser','--floating','--interactive'].includes(mode))throw Error('Choose --browser, --floating or --interactive explicitly.');
 const root=fileURLToPath(new URL('../',import.meta.url)),integration=resolve(root,'integrations/dsh-workbench');
 const workspaceId='test-ai-ui-'+randomUUID(),apiPort=3144,origin='http://127.0.0.1:3143';
 const scope={optIn:process.env.METAONTOOS_ACCEPTANCE_MUTATIONS==='true',workspaceId,apiPort,origin};
 assertAiAcceptanceScope(scope);
 const platformDir='.local/ai-acceptance';
 const home=resolve(integration,platformDir,workspaceId),configFile=resolve(home,'api.json'),runtimeFile=resolve(integration,platformDir,'runtime.json');
-const out=resolve(integration,'verification/ai-service/method');
+const out=process.env.METAONTOOS_AI_OUTPUT||resolve(integration,'verification/ai-service/method');
 const source=JSON.parse(await readFile(process.env.METAONTOOS_API_CONFIG||resolve(root,'backend/.local/runtime-config.json'),'utf8'));
 const adminConfig=JSON.parse(await readFile(resolve(root,'backend/.local/migration-admin.json'),'utf8'));
 assertAiDatabaseTarget({applicationUrl:source.databaseUrl,adminUrl:adminConfig.databaseUrl});
@@ -120,7 +120,9 @@ try{
   console.log('AI acceptance services ready at '+origin+'; private admission is in the ignored runtime receipt.');
   if(mode==='--interactive')await new Promise(ok=>{if(abort.signal.aborted)ok();else abort.signal.addEventListener('abort',ok,{once:true});});
   else{
-    const browser=launch([resolve(integration,'scripts/test-ai-service-browser.mjs')],root,env,true);
+    const browserScript=mode==='--floating'?'test-floating-input-browser.mjs':'test-ai-service-browser.mjs';
+    const browserEnv=mode==='--floating'?{...env,METAONTOOS_PLATFORM_DIR:'.local/platform',METAONTOOS_BROWSER_OUTPUT:out}:env;
+    const browser=launch([resolve(integration,'scripts',browserScript)],root,browserEnv,true);
     browser.on('message',async message=>{
       if(message?.type!=='restart-api')return;
       try{const previous=api.pid;await stop(api);api=launch(apiArgs,resolve(root,'backend'),env);await ready(async()=>(await fetch(`http://127.0.0.1:${apiPort}/health`,{signal:AbortSignal.timeout(1000)})).ok);if(browser.connected)browser.send({type:'api-restarted',beforePid:previous,afterPid:api.pid});}

@@ -1,0 +1,128 @@
+{
+  "generatedAt": "2026-10-15T13:27:54.230Z",
+  "origin": "http://127.0.0.1:3143",
+  "clientSha256": "2418092d387922bc2d72617589d0984e0181799d452e132a94c3ac32b73f9590",
+  "servedClientMatches": true,
+  "checks": [
+    {
+      "name": "首页输入区悬浮在主区内，侧栏保持整页高度",
+      "status": "passed"
+    },
+    {
+      "name": "五中心主区内保持单个官方输入区和当前草稿",
+      "status": "passed"
+    },
+    {
+      "name": "画布占满主区，输入沿内容列对齐，页面末尾能滚到输入框上方",
+      "status": "passed"
+    },
+    {
+      "name": "AI长方法表单使用实际整页滚动容器，桌面及390px末项保存按钮不被官方输入遮挡",
+      "status": "failed",
+      "error": "last method prerequisite and save remain above the composer"
+    }
+  ],
+  "pageErrors": [],
+  "resourceErrors": [],
+  "promptRequests": [],
+  "limitations": [
+    "独立浏览器上下文，不操作用户当前页面；不发送模型消息或执行模块业务写入。",
+    "使用本地预览身份，未验证企业 Supabase 身份。",
+    "本体画布使用独立只读HTTP fixture验证布局；不修改数据库模型。"
+  ],
+  "desktop": {
+    "main": {
+      "left": 280,
+      "top": 0,
+      "right": 1680,
+      "bottom": 1050,
+      "width": 1400,
+      "height": 1050
+    },
+    "sidebar": {
+      "left": 0,
+      "top": 0,
+      "right": 280,
+      "bottom": 1050,
+      "width": 280,
+      "height": 1050
+    },
+    "dock": {
+      "left": 580,
+      "top": 920,
+      "right": 1380,
+      "bottom": 1026,
+      "width": 800,
+      "height": 106
+    },
+    "shellBottom": {
+      "left": 0,
+      "top": 1050,
+      "right": 1680,
+      "bottom": 1050,
+      "width": 1680,
+      "height": 0
+    }
+  },
+  "canvasLayouts": [
+    {
+      "center": "ONTO",
+      "mainHeight": 1050,
+      "canvasHeight": 996,
+      "inputWidth": 800,
+      "inputHeight": 106,
+      "clearance": 154
+    },
+    {
+      "center": "DATA",
+      "mainHeight": 1050,
+      "canvasHeight": 996,
+      "inputWidth": 800,
+      "inputHeight": 106,
+      "clearance": 154
+    },
+    {
+      "center": "AI",
+      "mainHeight": 1050,
+      "canvasHeight": 1050,
+      "inputWidth": 800,
+      "inputHeight": 106,
+      "clearance": 154
+    },
+    {
+      "center": "APP",
+      "mainHeight": 1050,
+      "canvasHeight": 996,
+      "inputWidth": 800,
+      "inputHeight": 106,
+      "clearance": 154
+    },
+    {
+      "center": "SHARED",
+      "mainHeight": 1050,
+      "canvasHeight": 1050,
+      "inputWidth": 800,
+      "inputHeight": 106,
+      "clearance": 154
+    }
+  ],
+  "aiLongFormLayouts": [
+    {
+      "viewport": {
+        "width": 1680,
+        "height": 1050
+      },
+      "scroll": {
+        "height": 1050,
+        "total": 3433,
+        "overflow": "auto"
+      },
+      "canvasHeight": 1050,
+      "inputHeight": 106,
+      "saveBottom": 824.71875,
+      "inputTop": 920
+    }
+  ],
+  "ok": false,
+  "error": "last method prerequisite and save remain above the composer"
+}
