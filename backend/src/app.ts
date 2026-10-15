@@ -11,6 +11,7 @@ import type {RuntimeConfig} from './config.ts';
 import {OntologyRepository} from './ontology/repository.ts';
 import {SharedRepository} from './shared/repository.ts';
 import {PersonalAiRepository} from './personal-ai/repository.ts';
+import {NativeCredentialRepository} from './personal-ai/native-credentials.ts';
 import {PERSONAL_AI_ACCOUNT_MATCH_HEADER,isPersonalAiAccountMatch} from '../../frontend/packages/workbench/src/contracts/personal-ai.ts';
 import {assertSharedAccess} from './shared/domain.ts';
 import {assertActorSession} from './shared/actor-session.ts';
@@ -49,7 +50,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     assertActorSession(rows[0].state,scope);
     assertSharedAccess(rows[0].state,scope.principalId??scope.operatorId,'ontology',action);
   });
-  const shared=new SharedRepository(config),personalAi=new PersonalAiRepository(config),identity=config.auth?new IdentityService(config):null;
+  const shared=new SharedRepository(config),personalAi=new PersonalAiRepository(config),nativeCredentials=new NativeCredentialRepository(config),identity=config.auth?new IdentityService(config):null;
   if(identity)await shared.prepare();
   const ai=new AiRepository(config);
   const AiController=aiController((request:IdentityRequest)=>request.identity?ai.forActor(request.identity):ai);
@@ -87,6 +88,10 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   class PersonalAiController {
     @Get('config') load(@Req() request:IdentityRequest){return personalAi.load(request.identity!);}
     @Post('commands') @HttpCode(200) command(@Req() request:IdentityRequest,@Body() input:unknown){return personalAi.command(request.identity!,input);}
+  }
+  @Controller('api/internal/personal-runtime')
+  class NativeCredentialController {
+    @Post('credentials') @HttpCode(200) async execute(@Req() request:IdentityRequest,@Body() input:unknown){return (await nativeCredentials.execute(request.identity!,input))??null;}
   }
   @Controller('api/shared')
   class SharedController {
@@ -127,7 +132,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   }
   @Controller()
   class HealthController { @Get('health') async health(){if(identity){await identity.publicConfig();await repo.ready();}else{await shared.authorize('ontology','read');await repo.load();}return {ready:true,scope:'local-development-workspace'};} }
-  @Module({controllers:[AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,HealthController]}) class AppModule {}
+  @Module({controllers:[AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,NativeCredentialController,HealthController]}) class AppModule {}
   const app=await NestFactory.create<NestFastifyApplication>(AppModule,new FastifyAdapter({logger:false,bodyLimit:2*1024*1024}),{logger:false});
   // Domain-specific finite envelopes; unrelated routes retain the default 2MiB.
   app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;method:string|string[];bodyLimit?:number})=>{if(route.url==='/api/ontology/recognition/tasks'&&route.method==='POST')route.bodyLimit=24*1024*1024;if(route.url.startsWith('/api/personal-ai/'))route.bodyLimit=256*1024;if((route.url==='/api/ai/resources'&&route.method==='POST')||(route.url==='/api/ai/resources/:id'&&route.method==='PUT'))route.bodyLimit=AI_REQUEST_BYTES;});
@@ -138,6 +143,10 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     const header=request.headers.authorization;
     if(typeof header!=='string'||!header.startsWith('Bearer ')||!timingSafeEqual(createHash('sha256').update(header.slice(7)).digest(),expected))throw new DomainError('请通过已授权宿主访问本地工作区。',401,'UNAUTHORIZED');
     if(context.getClass()===DshConfigController&&request.method!=='GET')throw new DomainError('内部配置仅支持读取。',405,'METHOD_NOT_ALLOWED');
+    if(context.getClass()===NativeCredentialController){
+      requireIdentity();
+      if(request.url!=='/api/internal/personal-runtime/credentials'||Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name)))throw new DomainError('原生凭据请求不得声明身份或附加路径。');
+    }
     if(context.getClass()===PersonalAiController){
       requireIdentity();
       if(request.url!=='/api/personal-ai/config'&&request.url!=='/api/personal-ai/commands'||Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name)))throw new DomainError('个人配置请求不得声明身份或附加路径。');
@@ -145,7 +154,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     }
     if(identity&&request.method!=='GET'&&request.headers.origin!==webOrigin)throw new DomainError('仅允许当前平台的同源操作。',403,'FORBIDDEN');
     if(identity&&context.getClass()!==IdentityController&&context.getClass()!==DshConfigController)request.identity=await identity.resolve(request.headers.cookie);
-    if(context.getClass()===PersonalAiController){
+    if(context.getClass()===PersonalAiController||context.getClass()===NativeCredentialController){
       const match=request.headers[PERSONAL_AI_ACCOUNT_MATCH_HEADER.toLowerCase()];
       if(!isPersonalAiAccountMatch(match))throw new DomainError('个人配置需绑定当前已验证账号。');
       if(match!==request.identity!.id)throw new DomainError('当前账号已变化，请重新登录后读取个人配置。',403,'ACCOUNT_MISMATCH');
@@ -163,6 +172,6 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     return true;
   }};
   app.useGlobalGuards(guard);app.useGlobalFilters(new ApiErrors());
-  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await Promise.all([repo.close(),shared.close(),ai.close(),personalAi.close(),identity?.close()]);});
+  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await Promise.all([repo.close(),shared.close(),ai.close(),personalAi.close(),nativeCredentials.close(),identity?.close()]);});
   await app.init();await app.getHttpAdapter().getInstance().ready();return app;
 }
