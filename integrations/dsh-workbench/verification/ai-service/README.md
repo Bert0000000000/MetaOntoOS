@@ -35,10 +35,12 @@
 
 - [模型浏览器12/12](model-registry/report.json)覆盖DeepSeek基址/模型标识和声明能力真实保存及SQL读回、最小凭据选项、错误/跨类型写入原子拒绝、409显式比较与采纳、未保存类型切换、不可变版本/启停、在途创建、23模型分页和全目录搜索、失败类型切换重试、首屏外编辑及在途保存、独立浏览器/重载、390px主题和凭据撤销。
 - [方法回归23/23](model-registry/method-regression/report.json)和[浮动输入13/13](model-registry/floating-input/report.json)使用同一实际客户端`3d45f10c8a73d5aadc1f21eb094e628f7b87e75b99a3422d8d7ebe99e5f04862`；三组启动报告均保留严格既有行摘要检查与精确UUID清理。
-- [真实GoTrue账号9/9及保全](model-registry/accounts/before-carrier-hash-report.json)额外验证模型的旧账号迟到响应隔离、实际第二人员发布作者及SQL版本、无Shared读取权的AI只读人员仅见获准引用、撤销立即失效。首轮有实际送达完整Buffer匹配但未内嵌SHA；[载体关联复核](model-registry/accounts/carrier-association.json)将事前冻结stage及当前stage/live/platform同一SHA关联，独立复核认可。随后仅增强报告元数据的两轮仍9项行为及显式载体通过，但[最新严格保全失败](model-registry/accounts/report.json)和concurrent-recognition-report因并行主工作区识别变动保留为失败，未冒充通过。首轮保全仍按报告明确排除提供方审计/登录时间及加密会话轮换字段，审计未删除；原UUID所有14张作用域表及对应提供方账号再次只读核验均为0。
+- [真实GoTrue账号9/9及保全](model-registry/accounts/before-carrier-hash-report.json)额外验证模型的旧账号迟到响应隔离、实际第二人员发布作者及SQL版本、无Shared读取权的AI只读人员仅见获准引用、撤销立即失效。首轮有实际送达完整Buffer匹配但未内嵌SHA；[载体关联复核](model-registry/accounts/carrier-association.json)将事前冻结stage及复核时stage/live/platform同一SHA关联，独立复核认可。随后仅增强报告元数据的两轮仍9项行为及显式载体通过，但[最新严格保全失败](model-registry/accounts/report.json)和concurrent-recognition-report因并行主工作区识别变动保留为失败，未冒充通过。首轮保全仍按报告明确排除提供方审计/登录时间及加密会话轮换字段，审计未删除；原UUID所有14张作用域表及对应提供方账号再次只读核验均为0。
 - [固定工作区迁移复核](model-registry/schema-migration.json)执行受支持0005/0006/0007全链；49张表完整摘要和私有配置不变，恢复版本表强制RLS与SELECT/INSERTonly。0007初次增量DDL早于此复核，不补造初次完整摘要。
 - 历史及失败窗口保留在before-shared-editor、first-repair-attempt、pre-grant-restoration、before-recognition-merge、concurrent-primary-recognition和concurrent-session-refresh。分别区分旧构建、测试同名定位、并行迁移后的缺失权限、主工作区识别任务变动和正常提供方会话轮换。保全断言未放宽，也未回滚其他工作区记录；后续空闲窗口独立取得完整通过记录。
 
 本功能只登记/发布配置引用；凭据材料为UUID验收用临时参考令牌，没有真实提供方推理，不代表可用性、参数执行、用量或dsh消费已完成。[模型桌面](model-registry/model-saved-desktop.png)与[实际账号隔离](model-registry/accounts/model-real-account-switch.png)均为隔离验收资料。
+
+交付前main继续推进到0aafdd3，正常合并为f3294a5并保留两次本体推理修复。25个AI来源文件摘要保持，认证路径未改；识别策略输出限制改变了完整客户端哈希。组合后后端107、前端272、宿主149及类型/构建通过；[当前模型浏览器12/12](model-registry/integrated/report.json)使用实际新客户端`f15f58ff692de8e801a9d56fdc5e89588b995932a970ae6764e6fd496f5c5737`，[严格清理/保全](model-registry/integrated/launcher.json)通过。早先方法/浮动/账号报告保留其原3d45载体，不改写为新哈希；[组合记录](model-registry/integration-validation.json)明确区分，当前完整方法/模型组合仍由推送后CI再次核验。
 
 GitHub main、对应 CI 与固定入口发布状态见交付记录，不从本地测试推定已发布。
