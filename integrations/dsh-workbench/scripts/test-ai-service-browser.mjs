@@ -83,6 +83,39 @@ try{
     const row=await dbResource();assert.equal(row.name,name);assert.equal(row.draft.goal,'形成带出处的差异结论');assert.deepEqual(row.draft.assumptions,['已取得资料访问权限']);
     await page.screenshot({path:resolve(out,'saved-desktop.png')});
   });
+  for(const returnWhen of ['settled','pending'])await check(`保存提交中切换中心，${returnWhen==='settled'?'响应已返回':'响应仍在途'}时恢复不重复写入`,async()=>{
+    const pendingName='提交中恢复 '+returnWhen+' '+suffix,pendingKey='pending_'+returnWhen+'_'+suffix;
+    let release,observedResolve,observedReject,work,writes=0;
+    const gate=new Promise(ok=>{release=ok;}),observed=new Promise((ok,no)=>{observedResolve=ok;observedReject=no;});
+    const hold=route=>{
+      if(route.request().method()!=='POST')return route.continue();
+      writes++;
+      work=(async()=>{try{const response=await route.fetch();observedResolve({status:response.status(),body:await response.json()});await gate;await route.fulfill({response});}catch(error){observedReject(error);throw error;}})();
+      return work;
+    };
+    await page.route('**/ai-api/resources',hold);
+    try{
+      await page.getByRole('button',{name:'新建方法',exact:true}).click();await editor().getByLabel('方法标识',{exact:true}).fill(pendingKey);await editor().getByLabel('方法名称',{exact:true}).fill(pendingName);
+      await editor().getByLabel('方法目标',{exact:true}).fill('延迟回执核对');await editor().getByLabel('适用情形 1',{exact:true}).fill('保存时切换中心');await editor().getByLabel('假设 1',{exact:true}).fill('服务已经写入');
+      await editor().getByRole('button',{name:'保存草稿',exact:true}).click();const receipt=await observed;assert.equal(receipt.status,200);
+      await page.getByTestId('metaontoos-center-SHARED').click();await page.getByTestId('shared-frontend').waitFor();
+      if(returnWhen==='settled'){release();await work;await page.evaluate(()=>Promise.resolve());}
+      await page.getByTestId('metaontoos-center-AI').click();await page.getByTestId('ai-frontend').waitFor();
+      if(returnWhen==='pending'){
+        await editor().getByRole('button',{name:/保存|读取/}).waitFor();assert.equal(await editor().getByRole('button',{name:/保存|读取/}).isDisabled(),true,'A restored pending write must not allow a second mutation.');release();await work;
+      }
+      const heading=page.getByRole('heading',{name:pendingName,exact:true}),readback=editor().getByRole('button',{name:'重试读取已保存草稿',exact:true});
+      await Promise.race([heading.waitFor(),readback.waitFor()]);if(!await heading.isVisible()){await readback.click();await heading.waitFor();}
+      assert.equal(writes,1);assert.equal((await catalog()).resources.filter(item=>item.key===pendingKey).length,1);
+    }finally{release();if(work)await work.catch(()=>{});await page.unroute('**/ai-api/resources',hold);}
+  });
+  await check('键盘移动表单焦点、逐字输入并提交，完成后焦点返回方法标题',async()=>{
+    await select(name);await page.getByRole('button',{name:'编辑草稿',exact:true}).click();
+    await editor().getByLabel('方法标识',{exact:true}).press('Tab');const field=editor().getByLabel('方法名称',{exact:true});assert.equal(await field.evaluate(node=>document.activeElement===node),true);
+    name='键盘核对方法 '+suffix;await field.press('Control+A');await field.pressSequentially(name);assert.equal(await field.inputValue(),name);
+    const submit=editor().getByRole('button',{name:'保存草稿',exact:true});await submit.focus();await page.keyboard.press('Enter');const heading=page.getByRole('heading',{name,exact:true});await heading.waitFor();
+    assert.equal(await heading.evaluate(node=>new Promise(ok=>requestAnimationFrame(()=>ok(document.activeElement===node)))),true);assert.equal((await dbResource()).name,name);
+  });
   await check('独立浏览器与刷新从服务重新读取，无浏览器业务缓存依赖',async()=>{
     const other=await open();assert.equal((await catalog(other)).resources.find(item=>item.id===resourceId).name,name);await select(name,other);await other.close();
     await page.reload({waitUntil:'networkidle'});await dismissNativeSetup(page);await page.getByTestId('metaontoos-center-AI').click();await select(name);

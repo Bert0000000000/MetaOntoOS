@@ -1,8 +1,8 @@
 {
-  "at": "2026-10-15T12:21:40.344Z",
+  "at": "2026-10-15T12:37:41.078Z",
   "origin": "http://127.0.0.1:3143",
-  "workspaceId": "test-ai-ui-97eef5d6-557b-44da-a262-c17ae1bfda3f",
-  "clientSha256": "00f83a480eb917511ead29a17ae173717d39c1a63e95de54c1e6c6e84de5594c",
+  "workspaceId": "test-ai-ui-3ceb08a2-3bc7-42f6-825d-e905d5a56ad4",
+  "clientSha256": "67f137c0e5b5eec87446bd3205a7b7801658ecb7f33a68ac8fceb075883074ec",
   "checks": [
     {
       "name": "正式页面空目录，无匿名或跨来源写入",
@@ -10,6 +10,18 @@
     },
     {
       "name": "方法目标、情形与前提经表单保存，真实数据库读回",
+      "passed": true
+    },
+    {
+      "name": "保存提交中切换中心，响应已返回时恢复不重复写入",
+      "passed": true
+    },
+    {
+      "name": "保存提交中切换中心，响应仍在途时恢复不重复写入",
+      "passed": true
+    },
+    {
+      "name": "键盘移动表单焦点、逐字输入并提交，完成后焦点返回方法标题",
       "passed": true
     },
     {
@@ -56,10 +68,10 @@
     "backend/src/app.ts": "e60fdebf7411dac06b92c2ea02bd6c35e14358d5dfd4052f3911074e436282ae",
     "backend/src/shared/domain.ts": "34d0db2dc8d38ed56c21c892298e7a21d3ea90a80ddcb60f5eb33ab8b6c0a6fa",
     "frontend/packages/workbench/src/contracts/ai.ts": "c5ca614b872559bb00d1029cc666a0ee8178671e643de27beb3064317f6bf1e2",
-    "frontend/packages/workbench/src/features/ai/AiPage.tsx": "10a938c72ad70f2b1e15f8e7c6b52790f50311b6f2cc8b74d5a50d1452429898",
-    "frontend/packages/workbench/src/features/ai/MethodEditor.tsx": "48acb0c8c732c14b8a6d94426c485303f077adfd6506a0858675f536993375a6",
+    "frontend/packages/workbench/src/features/ai/AiPage.tsx": "26100316aeb5a19f8fe9a129bff3b67cddd0690dce31d1cbb2827a31454aed61",
+    "frontend/packages/workbench/src/features/ai/MethodEditor.tsx": "c1d8a3182bf5de9a6ef8c6cc1598f395e30e47bc03755abd7842ad53b91d63a5",
     "frontend/packages/workbench/src/features/ai/ai.css": "f8c078515511ae15489d982b1fbddf83637a820f8a385a311812f8805b6e3cb4",
-    "frontend/packages/workbench/src/features/ai/edit-session.ts": "07b45d1e1cba9e5aa676d68408accbf71cdc06514edf04e7f9b8480568902dac",
+    "frontend/packages/workbench/src/features/ai/edit-session.ts": "a80dd832298a73518de295dca6cfc481eedc3cbda7eb48b603f8cd7fbf98c3d8",
     "frontend/packages/workbench/src/features/ai/editor-model.ts": "ab2723bb1269e42b87f26167f749268bc77225660e77772d9c3f9b7911b031c6",
     "frontend/packages/workbench/src/services/http-ai-service.ts": "8d271a6d045170a51edd585155a267b93cfa5d0ba865546f764c4e1eeddbe399",
     "integrations/dsh-workbench/src/ai-api-host.mjs": "0a15a26b1aa98695367a9972499a18c6f6081fdcf3b021d465e8e20a2b525e2f",
@@ -68,9 +80,9 @@
   },
   "restartProof": {
     "type": "api-restarted",
-    "beforePid": 116084,
-    "afterPid": 146048
+    "beforePid": 132920,
+    "afterPid": 146628
   },
   "stableSource": true,
-  "finishedAt": "2026-10-15T12:22:03.283Z"
+  "finishedAt": "2026-10-15T12:38:04.682Z"
 }
