@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-10-15T17:23:25.531Z",
-  "runId": "personal-recognition-3a588a43-640e-4eed-970e-7ead60b8cf28",
-  "workspaceId": "personal-recognition-3a588a43-640e-4eed-970e-7ead60b8cf28",
+  "generatedAt": "2026-10-15T23:21:31.807Z",
+  "runId": "personal-recognition-9b39feac-8bc7-45b6-93d4-a4f7651b8401",
+  "workspaceId": "personal-recognition-9b39feac-8bc7-45b6-93d4-a4f7651b8401",
   "database": "metaontoos_personal_ai_928cde4c85",
-  "imageId": "sha256:688dc030f0ecd840c8905b651c3ecc1703a328130af9a24fe42a920ff37bee01",
+  "imageId": "sha256:34718d6e471445cce8afc58feb52fe532fa8610c150287efc619625012c6891e",
   "scope": "Controlled HTTP Auth and model fixtures; real Nest/PostgreSQL, backend createRecognitionAnalyzer, production personal gateway, isolated native Docker technical Agent, official RPC and durable receipts. This is not business CRUD authorization or external provider proof.",
   "completed": true,
   "externalProviderConfirmed": false,
@@ -19,24 +19,24 @@
   ],
   "executions": [
     {
-      "owner": "b",
+      "owner": "a",
       "channel": "recognition-primary",
-      "marker": "PERSONAL_RECOGNITION:91462711-8417-4302-8c91-37f27d2bda51",
+      "marker": "PERSONAL_RECOGNITION:ecf5b5c7-2e00-400f-b7cb-cb8a250e1d21",
       "execution": {
         "provider": "recognition-primary",
-        "model": "controlled-recognition-b-primary",
-        "runId": "ontology-recognition-04c7919a-aa2b-4865-ab6b-0e7c95e5f5b2:1",
-        "agentId": "ontology-recognition-04c7919a-aa2b-4865-ab6b-0e7c95e5f5b2",
-        "configVersion": "7247e24c17daebc8b2b103212a8ec725c8b70fe7ed5dfcbe041c3c223d3e7b7b",
+        "model": "controlled-recognition-a-primary",
+        "runId": "ontology-recognition-abce6a77-8da1-4292-af11-21a461a54e58:1",
+        "agentId": "ontology-recognition-abce6a77-8da1-4292-af11-21a461a54e58",
+        "configVersion": "9c974366025479abf4b4aeffe791175a60bf7cf0142bbc715984f0b7e3e6d7f4",
         "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
         "tools": [
           "ontology_recognition_load_skill"
         ]
       },
-      "answerSha256": "b8151fd3f6a23e5a223b7fe0a5fc4c53c61c75b1c80d9b1095f5ce80afbfb820",
-      "requestReceiptSha256": "e115113a620566968a158c45b4c9c2e21aa1c4c0009bf4becc92c23753d5da1a",
-      "evidenceReceiptSha256": "3d7c411caf96c9f1fbe189dc7f9bd878141d15e07d1eb2b42bb670a465ad14ca",
-      "terminalHash": "8018786b55055bfc648b4bbb8ca97f4ccf01d043da66a0487cfeb8f5a990c2f8",
+      "answerSha256": "048cc45f336e66d10d9112ade47c03cb89fd25dcdf3a404c9c5e372705e828e0",
+      "requestReceiptSha256": "648e9c32dd12f48164fd4331fb900ff773b2192194e21da0c8cbd14d86d8670f",
+      "evidenceReceiptSha256": "f114e0aa2688014baed57987857fb0f8ea25d479ddca7f9b8cd4e5e46ec2ed3c",
+      "terminalHash": "55b1fa0ab56ea856afd22075217242d907597e8b332a24bfd881b86cecfb0945",
       "sourceBindingHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "skillProvider": "metaontoos-recognition-v1",
       "officialHistoryReadback": true,
@@ -44,24 +44,24 @@
       "eventCount": 24
     },
     {
-      "owner": "a",
+      "owner": "b",
       "channel": "recognition-primary",
-      "marker": "PERSONAL_RECOGNITION:8225b8d6-2bd5-47b0-a645-2cd0b9ad5c02",
+      "marker": "PERSONAL_RECOGNITION:f9bd4cbf-a110-47c7-98fd-bf1a5b380891",
       "execution": {
         "provider": "recognition-primary",
-        "model": "controlled-recognition-a-primary",
-        "runId": "ontology-recognition-87f5328f-458d-46d9-a763-a1b6b3ffd738:1",
-        "agentId": "ontology-recognition-87f5328f-458d-46d9-a763-a1b6b3ffd738",
-        "configVersion": "53dc32f4186f481d42443b341ffa052722324ee526b89321806882bc36017d8a",
+        "model": "controlled-recognition-b-primary",
+        "runId": "ontology-recognition-8bab1145-fe81-4bbd-9803-80b87e9fa4f2:1",
+        "agentId": "ontology-recognition-8bab1145-fe81-4bbd-9803-80b87e9fa4f2",
+        "configVersion": "0e46a7115a03e41c39c80d1b1c24490a1c5de7c4c7d956d928502c1453b98560",
         "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
         "tools": [
           "ontology_recognition_load_skill"
         ]
       },
-      "answerSha256": "048cc45f336e66d10d9112ade47c03cb89fd25dcdf3a404c9c5e372705e828e0",
-      "requestReceiptSha256": "54bf3538f23501db8bae2d208c796d4305c12eca6cb2d1fb4f1f51916029d120",
-      "evidenceReceiptSha256": "8b7b604d7b8991216878d8bb523d94d2eff9fd65c184bc0304d4fc5314dc9a1c",
-      "terminalHash": "b2abf418104ef1a15f0502045b24ad88cc88e04be1ba184cc45837f17a4e92c7",
+      "answerSha256": "b8151fd3f6a23e5a223b7fe0a5fc4c53c61c75b1c80d9b1095f5ce80afbfb820",
+      "requestReceiptSha256": "9a88e6535e5750afe0d74060b2cc0ffe4bf1bd96b7956fdfbbcb93737f73f42b",
+      "evidenceReceiptSha256": "e1dbc5e79f52aa271aefd6a0c0c1bf18114b48635cbee84048d509fc1bfba9db",
+      "terminalHash": "525c75a564d3cb205a8ded196e41a17aacbbe93839cd1c9189f8c74e17b1a687",
       "sourceBindingHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "skillProvider": "metaontoos-recognition-v1",
       "officialHistoryReadback": true,
@@ -71,22 +71,22 @@
     {
       "owner": "a",
       "channel": "recognition-secondary",
-      "marker": "PERSONAL_RECOGNITION:5f5b2dfc-66cc-46b0-82b8-d981aeec1a0e",
+      "marker": "PERSONAL_RECOGNITION:d16c8ece-7867-429d-a47a-5bdb6cdfd9f5",
       "execution": {
         "provider": "recognition-secondary",
         "model": "controlled-recognition-a-secondary",
-        "runId": "ontology-recognition-e8b6775a-fca3-4509-a39e-460f0e37871d:1",
-        "agentId": "ontology-recognition-e8b6775a-fca3-4509-a39e-460f0e37871d",
-        "configVersion": "e60e43a5aa311c7bc4803f6bdf44dc5f35680627ff392ede3ec08cfffd86d7d2",
+        "runId": "ontology-recognition-ecec8b9f-0d43-4dbb-8b38-3b687fce3e8b:1",
+        "agentId": "ontology-recognition-ecec8b9f-0d43-4dbb-8b38-3b687fce3e8b",
+        "configVersion": "63c36d09e3f49fe76eda478943fa9781be87dcfbc17275a1d95db105dd9e8684",
         "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
         "tools": [
           "ontology_recognition_load_skill"
         ]
       },
       "answerSha256": "9a7e8975229786df03a54af03045cb0e1ab254d4cdbb2b3c8327765b1dbc72f3",
-      "requestReceiptSha256": "5688cb5745812bbbb6d9b3045fd227db2ab819afa22d37ca744b258db89bcd8f",
-      "evidenceReceiptSha256": "6dfa15b65fe957b4fb99e04c2a2100bfb55772130dc80e41e21ee8178cfe9d2c",
-      "terminalHash": "b8322f714aadb5b4693937b5bd6f9b7a0efd358fcdeeba4083e294e6e6fbe2a7",
+      "requestReceiptSha256": "de359368fd6e2182b6508bc86bad6b7fdac75f6a795e36d533091e6e8b318723",
+      "evidenceReceiptSha256": "d66c55cf3c2945f5ec59ad0956e6d968a4f48088ed5ee738e4923762404eefbe",
+      "terminalHash": "55d29c62ab1504a1f13b15f49b6dc3f29f3373f7dcfe836972e5a57998d870ea",
       "sourceBindingHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "skillProvider": "metaontoos-recognition-v1",
       "officialHistoryReadback": true,
@@ -96,22 +96,22 @@
     {
       "owner": "b",
       "channel": "recognition-secondary",
-      "marker": "PERSONAL_RECOGNITION:b5716448-861c-4294-b76d-86f6b0dcdc09",
+      "marker": "PERSONAL_RECOGNITION:957fbfe8-bd05-4220-95f1-b99a4081c487",
       "execution": {
         "provider": "recognition-secondary",
         "model": "controlled-recognition-b-secondary",
-        "runId": "ontology-recognition-28340d27-2e8b-4607-8a71-2b2eccdbd14b:1",
-        "agentId": "ontology-recognition-28340d27-2e8b-4607-8a71-2b2eccdbd14b",
-        "configVersion": "446cb21db1d33c62eac00d67849512aaba7f2e29a9b8fc40b5b1632711140b13",
+        "runId": "ontology-recognition-ac686a29-b382-41fd-986c-1c9675099f68:1",
+        "agentId": "ontology-recognition-ac686a29-b382-41fd-986c-1c9675099f68",
+        "configVersion": "19da594a6ac1403c6a4f250f90b61697e6db51bd80f04eb10d0aba3666b14657",
         "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
         "tools": [
           "ontology_recognition_load_skill"
         ]
       },
       "answerSha256": "b674518919c45aa9c77060cd13b6923ed4393a0623e1af7d1a9578db2a450f2a",
-      "requestReceiptSha256": "eff1d230336a69ac548ebf459239ccbaa2087df0ad7d15b868220bd8d9db763f",
-      "evidenceReceiptSha256": "e0e157eb6afc15ae771db27266dfd30bb9ed16b340099288d29b1aaa55541f6f",
-      "terminalHash": "5a9dc02b804ce16ab599db69339697f8ffe851f4f629a035804e01b42f3fb1d8",
+      "requestReceiptSha256": "80702f0f9c78d46ed68e4ae0244a8ff3a694a6c2001e62dafda79319ea441458",
+      "evidenceReceiptSha256": "165c4b03b54ef6fc0d66bb06982b2701ddbff451fa32b95486e23e9848463ca9",
+      "terminalHash": "2c122eb0196d265bd098928f875493c42b511acd8e598b10541caf27f46d7357",
       "sourceBindingHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "skillProvider": "metaontoos-recognition-v1",
       "officialHistoryReadback": true,
@@ -121,22 +121,22 @@
     {
       "owner": "a",
       "channel": "recognition-secondary",
-      "marker": "PERSONAL_RECOGNITION:c42dcaba-35dd-4106-a2fc-288228752055",
+      "marker": "PERSONAL_RECOGNITION:541237c5-70b5-4dab-8784-7487ed07cfac",
       "execution": {
         "provider": "recognition-secondary",
         "model": "controlled-recognition-a-secondary",
-        "runId": "ontology-recognition-10344756-0750-40cd-b8e9-8e682b1244b2:1",
-        "agentId": "ontology-recognition-10344756-0750-40cd-b8e9-8e682b1244b2",
-        "configVersion": "02b9e7f30c1b0d9a8816d0292c9eba7a0bfb88919c6641dfc01107b09919c84e",
+        "runId": "ontology-recognition-90997b2c-df75-4e26-a77a-f626e60e266e:1",
+        "agentId": "ontology-recognition-90997b2c-df75-4e26-a77a-f626e60e266e",
+        "configVersion": "5834cc1f60fc9d8e4ee70044f5e2a18d8b48ca59cff0540a38beefde89ad4a62",
         "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
         "tools": [
           "ontology_recognition_load_skill"
         ]
       },
       "answerSha256": "9a7e8975229786df03a54af03045cb0e1ab254d4cdbb2b3c8327765b1dbc72f3",
-      "requestReceiptSha256": "2e79de5690e7bcfc2b057cc8a5f8f274e05e77ee5f68c34e00ba3441df9f4cfd",
-      "evidenceReceiptSha256": "13f51dd51b1f1c09efe51b89d41eb77a5bef28f05930bf3e669ebf33e41e204d",
-      "terminalHash": "ac88dffe32b70f0a69d16bd6cfbdf5f7441527592e869a9df54f1d9caf3421dd",
+      "requestReceiptSha256": "fc086d7e8cd8e133b5a86fbacd4d56abe46317feff8e0a4a9c16ebcefc66b5ce",
+      "evidenceReceiptSha256": "23414ce7c1301ecbc48aaa9f5845efdc72ea8a96897fd7cc9fc126eb3539fae9",
+      "terminalHash": "fcbb068f006626c4a0a9f046bffbd51cff96b476c63279e5078bb284a0c7bbc2",
       "sourceBindingHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "skillProvider": "metaontoos-recognition-v1",
       "officialHistoryReadback": true,
@@ -146,22 +146,22 @@
     {
       "owner": "b",
       "channel": "recognition-secondary",
-      "marker": "PERSONAL_RECOGNITION:71d0c48e-1c75-417f-a580-f94fc0a7573b",
+      "marker": "PERSONAL_RECOGNITION:24db0723-79e1-4264-9abd-9fb704a399a1",
       "execution": {
         "provider": "recognition-secondary",
         "model": "controlled-recognition-b-secondary",
-        "runId": "ontology-recognition-e36892aa-622c-40db-a0cc-ce4f21b1e6ee:1",
-        "agentId": "ontology-recognition-e36892aa-622c-40db-a0cc-ce4f21b1e6ee",
-        "configVersion": "3dd41480055b57fb8b3fd7d9eff479d3a25bc34847b147d6b162c5ba985c30ff",
+        "runId": "ontology-recognition-9a60558c-b4c5-4f70-8c48-c5c0e4a9bdb6:1",
+        "agentId": "ontology-recognition-9a60558c-b4c5-4f70-8c48-c5c0e4a9bdb6",
+        "configVersion": "df14d991975a65aeab92045557f2b6dd4a831c0e717f586436841efc3dc8321b",
         "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
         "tools": [
           "ontology_recognition_load_skill"
         ]
       },
       "answerSha256": "b674518919c45aa9c77060cd13b6923ed4393a0623e1af7d1a9578db2a450f2a",
-      "requestReceiptSha256": "dd0009c19ba45fef096540292c3ba4ee30e248fc2fa0dfb2018f4e5c19a6519f",
-      "evidenceReceiptSha256": "d8375fead3569168fb64a5126e7b581a39f2cc3dad565b022fbff4317ebcd842",
-      "terminalHash": "352054e928abcc55c1db9b841e6829acad861169862a8b19d27f09541f944f86",
+      "requestReceiptSha256": "f5e838d18561104234e5db392da25f1b8de846026428629927c42600dfe4489d",
+      "evidenceReceiptSha256": "1c967702d36e243363e38646738ac7c43c760f9da3519d32760727283aecb824",
+      "terminalHash": "c654916525a3468ac5ebb1131ce2cbff4c559c36f8b6a63ea4075379c729400d",
       "sourceBindingHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "skillProvider": "metaontoos-recognition-v1",
       "officialHistoryReadback": true,
@@ -171,22 +171,22 @@
     {
       "owner": "a",
       "channel": "recognition-primary",
-      "marker": "PERSONAL_RECOGNITION:458e8c16-bc76-455a-a990-35d6ee880543",
+      "marker": "PERSONAL_RECOGNITION:67dfe28e-27ee-460f-a31d-8144b6b842e6",
       "execution": {
         "provider": "recognition-primary",
         "model": "controlled-recognition-a-primary",
-        "runId": "ontology-recognition-2f42bdc7-3cb5-4397-9fde-b1d27daff880:1",
-        "agentId": "ontology-recognition-2f42bdc7-3cb5-4397-9fde-b1d27daff880",
-        "configVersion": "05f12ca722f50f18929f96776ed93abbc7405b293bb4cd7f971425740ccff101",
+        "runId": "ontology-recognition-6bf2e6ea-d221-471f-9cd5-8340ba12595e:1",
+        "agentId": "ontology-recognition-6bf2e6ea-d221-471f-9cd5-8340ba12595e",
+        "configVersion": "b7d11fc86c6d83b29d7e4f2f30f455b96b4bd2de65df0ca2699a1144311a3e49",
         "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
         "tools": [
           "ontology_recognition_load_skill"
         ]
       },
       "answerSha256": "048cc45f336e66d10d9112ade47c03cb89fd25dcdf3a404c9c5e372705e828e0",
-      "requestReceiptSha256": "e65cce3e517dd888f60c84e3e4d2bf8db88847872d82072bcbfbc9d9d0bc97f6",
-      "evidenceReceiptSha256": "089cc8d24a55e1a26ff3e7a18a9d9280702b911cede11b148400bb0e24a4a996",
-      "terminalHash": "60cfa7c72b21049b8761b62d6423b9df3736856f4fc7cc162990b465b06646ea",
+      "requestReceiptSha256": "e8ca4f6e13cc26ecddb5d6325a113c2fd8a9a128a17e8149e40c5ee0811f8ea6",
+      "evidenceReceiptSha256": "67c33e5c62312822077970884413889994f38054f58d94ec73d4833c918d3019",
+      "terminalHash": "a67256ff813004aba7e41caf0ecb7b00875f4e3ab2aa854479dc9ffffd04390a",
       "sourceBindingHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "skillProvider": "metaontoos-recognition-v1",
       "officialHistoryReadback": true,
@@ -196,22 +196,22 @@
     {
       "owner": "a",
       "channel": "recognition-primary",
-      "marker": "PERSONAL_RECOGNITION:e513cfda-b55e-4702-8c52-05cea15f82e8",
+      "marker": "PERSONAL_RECOGNITION:763dc8d3-9c5c-43cb-9fb6-d0beec09dc40",
       "execution": {
         "provider": "recognition-primary",
         "model": "controlled-recognition-a-primary",
-        "runId": "ontology-recognition-b92f0558-16f9-458a-8a06-95b2465958e3:1",
-        "agentId": "ontology-recognition-b92f0558-16f9-458a-8a06-95b2465958e3",
-        "configVersion": "00d6f4659a874de27e4aaaa4527f46ed6e7138fefa2ec5427724895ad947319b",
+        "runId": "ontology-recognition-03a72ba7-46a3-4c76-9b23-ff7a6059f479:1",
+        "agentId": "ontology-recognition-03a72ba7-46a3-4c76-9b23-ff7a6059f479",
+        "configVersion": "11359d11dd0c163205d69b42de14d9246a368c4d939db1495abf393b8d9bf5ac",
         "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
         "tools": [
           "ontology_recognition_load_skill"
         ]
       },
       "answerSha256": "048cc45f336e66d10d9112ade47c03cb89fd25dcdf3a404c9c5e372705e828e0",
-      "requestReceiptSha256": "fa5907216520002c20d935206d49cf8c8c9fa4eab6cec97daf0caa2ed6f8d955",
-      "evidenceReceiptSha256": "8eb91135459daa4042f6001d34dd791fcdf345484f027dbc5a55e5ca88858252",
-      "terminalHash": "5b5b948dd2a64ea9a342cca31465a9c05daedb0fe66f17e8957a56f3ab6354d4",
+      "requestReceiptSha256": "45b3bb19cf46f59ed3d6a7682e4877c66d54c013178cf81776e75d2414d3dbec",
+      "evidenceReceiptSha256": "816714504b79852ae51cf0f4682c9aa6dad8591ee408feaca17b0b6d429c8ea6",
+      "terminalHash": "09388b8d96e16c9845a9424054156e888b515b5ffefe232f8d50a95a777ad35a",
       "sourceBindingHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "skillProvider": "metaontoos-recognition-v1",
       "officialHistoryReadback": true,
@@ -221,22 +221,22 @@
     {
       "owner": "b",
       "channel": "recognition-primary",
-      "marker": "PERSONAL_RECOGNITION:6dc55df1-a1a3-4a18-b7dd-7cdb039bcdf6",
+      "marker": "PERSONAL_RECOGNITION:14807a7d-032d-479b-8117-2bb998e5abd8",
       "execution": {
         "provider": "recognition-primary",
         "model": "controlled-recognition-b-primary",
-        "runId": "ontology-recognition-b4ead76c-cd98-4e0f-bddb-9c3bb1953a17:1",
-        "agentId": "ontology-recognition-b4ead76c-cd98-4e0f-bddb-9c3bb1953a17",
-        "configVersion": "54d0e2f9f2183ce14399bc4e1978f985fd6a6243fe0a3ca8a7c29b82efa8fea9",
+        "runId": "ontology-recognition-5465fe87-9bee-4a68-887e-d426d4f9c96b:1",
+        "agentId": "ontology-recognition-5465fe87-9bee-4a68-887e-d426d4f9c96b",
+        "configVersion": "6b2f71b968fa43855f375e865b8ea1912ca0a3d04aa590dc1daa2dd1603bef7d",
         "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
         "tools": [
           "ontology_recognition_load_skill"
         ]
       },
       "answerSha256": "b8151fd3f6a23e5a223b7fe0a5fc4c53c61c75b1c80d9b1095f5ce80afbfb820",
-      "requestReceiptSha256": "be043263550afd5c5aa99a347648fcab1937e86a920481df706311fa84b2c067",
-      "evidenceReceiptSha256": "e31ab1a7b06e6d819d29a72ec72820fce2df9cf8083ff42271d954b28fa4e271",
-      "terminalHash": "f0fc2c450d429916f1ec49b183cd7631863e601ebb017c90029a3286f359fcbc",
+      "requestReceiptSha256": "528dcf1c01fae900dddd0d2bdc5e889d86278eda492b275f0fb2843ca498d29b",
+      "evidenceReceiptSha256": "6f2dd35a63e128f5412a7c43dcb213cb37cd5335925567746266d8e593ff3c68",
+      "terminalHash": "ca8612d36f00c964bb29f67c399ebf91be0a38f4fdba24f7a4140ca56d8c2944",
       "sourceBindingHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "skillProvider": "metaontoos-recognition-v1",
       "officialHistoryReadback": true,
@@ -246,22 +246,22 @@
     {
       "owner": "b",
       "channel": "recognition-primary",
-      "marker": "PERSONAL_RECOGNITION:b43b6c1b-039f-4588-b7e1-bf5fa363cb29",
+      "marker": "PERSONAL_RECOGNITION:c8443449-6f47-4b44-b425-2995a72a2d85",
       "execution": {
         "provider": "recognition-primary",
         "model": "controlled-recognition-b-primary",
-        "runId": "ontology-recognition-8c2179e5-115d-475a-860b-9bbe087afa4f:1",
-        "agentId": "ontology-recognition-8c2179e5-115d-475a-860b-9bbe087afa4f",
-        "configVersion": "4c1768cadb8fe8a0157c927d1e7947ddff40e5c152dbfa1b7c9d29112227644e",
+        "runId": "ontology-recognition-26522fc9-363c-4df3-999f-5a6680383b05:1",
+        "agentId": "ontology-recognition-26522fc9-363c-4df3-999f-5a6680383b05",
+        "configVersion": "677f6fadf8edad15879736bd433398b7ebbff9fe36a0e8d5e48efe9f7e16a648",
         "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
         "tools": [
           "ontology_recognition_load_skill"
         ]
       },
       "answerSha256": "b8151fd3f6a23e5a223b7fe0a5fc4c53c61c75b1c80d9b1095f5ce80afbfb820",
-      "requestReceiptSha256": "039bec776ca74e114a96062cc2064fe11a0abc5cf6da2cbe10b4fb51825afcfa",
-      "evidenceReceiptSha256": "e4b1cc1ebeb7e05eff73569c66a096e6df292cd60a8da22093f10a54f2356a77",
-      "terminalHash": "fcc562750b96585c8824d2201abe0e649070739bb62ac22677f91766e387cc58",
+      "requestReceiptSha256": "c5ed9076c5c36821cb7ce709e7c7c7a9168762763dda9d41e8203f6a962ff45c",
+      "evidenceReceiptSha256": "9bc4548036faa094d673f1d13ed098faee4dafb8cd09ffb8e0f40d58f204e788",
+      "terminalHash": "e8773d570f5ce49a3c24779a49538386da61bb11880fc0eeab6e4875620b1ae9",
       "sourceBindingHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "skillProvider": "metaontoos-recognition-v1",
       "officialHistoryReadback": true,
@@ -271,11 +271,11 @@
   ],
   "modelRequests": [
     {
-      "owner": "b",
+      "owner": "a",
       "channel": "recognition-primary",
-      "model": "controlled-recognition-b-primary",
-      "marker": "PERSONAL_RECOGNITION:91462711-8417-4302-8c91-37f27d2bda51",
-      "keySha256": "d20de762460aeea3ac33b4694c7eeb8693d9516f3a66bdab9b31f3829dc06815",
+      "model": "controlled-recognition-a-primary",
+      "marker": "PERSONAL_RECOGNITION:ecf5b5c7-2e00-400f-b7cb-cb8a250e1d21",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [
@@ -286,38 +286,38 @@
         "user",
         "user"
       ],
-      "startedAt": 1792085044221,
+      "startedAt": 1792106558017,
       "stage": "load-skill",
-      "callId": "call_4b61bc17110343228c0f71903b1538c0",
-      "endedAt": 1792085044229
+      "callId": "call_af3f365693d440759f5dd76eb3ac8f8f",
+      "endedAt": 1792106558027
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-b-primary",
+      "marker": "PERSONAL_RECOGNITION:f9bd4cbf-a110-47c7-98fd-bf1a5b380891",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user"
+      ],
+      "startedAt": 1792106558474,
+      "stage": "load-skill",
+      "callId": "call_0774043f4fca44cbb727029e40c0fe68",
+      "endedAt": 1792106558480
     },
     {
       "owner": "a",
       "channel": "recognition-primary",
       "model": "controlled-recognition-a-primary",
-      "marker": "PERSONAL_RECOGNITION:8225b8d6-2bd5-47b0-a645-2cd0b9ad5c02",
-      "keySha256": "ddc21bfc39a98da9a0ff70a986c0de2f9ad047b4fdced53493c076efa043621c",
-      "path": "/v1/chat/completions",
-      "stream": true,
-      "toolNames": [
-        "ontology_recognition_load_skill"
-      ],
-      "messageRoles": [
-        "system",
-        "user",
-        "user"
-      ],
-      "startedAt": 1792085044603,
-      "stage": "load-skill",
-      "callId": "call_57c35fb27189403cb0cf864d95c8880d",
-      "endedAt": 1792085044613
-    },
-    {
-      "owner": "b",
-      "channel": "recognition-primary",
-      "model": "controlled-recognition-b-primary",
-      "marker": "PERSONAL_RECOGNITION:91462711-8417-4302-8c91-37f27d2bda51",
-      "keySha256": "d20de762460aeea3ac33b4694c7eeb8693d9516f3a66bdab9b31f3829dc06815",
+      "marker": "PERSONAL_RECOGNITION:ecf5b5c7-2e00-400f-b7cb-cb8a250e1d21",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [
@@ -330,63 +330,18 @@
         "assistant",
         "tool"
       ],
-      "startedAt": 1792085045650,
-      "stage": "answer",
-      "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
-      "answerSha256": "b8151fd3f6a23e5a223b7fe0a5fc4c53c61c75b1c80d9b1095f5ce80afbfb820",
-      "endedAt": 1792085045655
-    },
-    {
-      "owner": "a",
-      "channel": "recognition-primary",
-      "model": "controlled-recognition-a-primary",
-      "marker": "PERSONAL_RECOGNITION:8225b8d6-2bd5-47b0-a645-2cd0b9ad5c02",
-      "keySha256": "ddc21bfc39a98da9a0ff70a986c0de2f9ad047b4fdced53493c076efa043621c",
-      "path": "/v1/chat/completions",
-      "stream": true,
-      "toolNames": [
-        "ontology_recognition_load_skill"
-      ],
-      "messageRoles": [
-        "system",
-        "user",
-        "user",
-        "assistant",
-        "tool"
-      ],
-      "startedAt": 1792085046059,
+      "startedAt": 1792106559242,
       "stage": "answer",
       "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
       "answerSha256": "048cc45f336e66d10d9112ade47c03cb89fd25dcdf3a404c9c5e372705e828e0",
-      "endedAt": 1792085046068
+      "endedAt": 1792106559256
     },
     {
-      "owner": "a",
-      "channel": "recognition-secondary",
-      "model": "controlled-recognition-a-secondary",
-      "marker": "PERSONAL_RECOGNITION:5f5b2dfc-66cc-46b0-82b8-d981aeec1a0e",
-      "keySha256": "dbcf02f1cbe7caf84d9dacffd123c330f60aec4627fd0cb1af8c768ddf8c878a",
-      "path": "/v1/chat/completions",
-      "stream": true,
-      "toolNames": [
-        "ontology_recognition_load_skill"
-      ],
-      "messageRoles": [
-        "system",
-        "user",
-        "user"
-      ],
-      "startedAt": 1792085051168,
-      "stage": "load-skill",
-      "callId": "call_2594a7dfb1744a84aebb5f47527c6b13",
-      "endedAt": 1792085051178
-    },
-    {
-      "owner": "a",
-      "channel": "recognition-secondary",
-      "model": "controlled-recognition-a-secondary",
-      "marker": "PERSONAL_RECOGNITION:5f5b2dfc-66cc-46b0-82b8-d981aeec1a0e",
-      "keySha256": "dbcf02f1cbe7caf84d9dacffd123c330f60aec4627fd0cb1af8c768ddf8c878a",
+      "owner": "b",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-b-primary",
+      "marker": "PERSONAL_RECOGNITION:f9bd4cbf-a110-47c7-98fd-bf1a5b380891",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [
@@ -399,18 +354,63 @@
         "assistant",
         "tool"
       ],
-      "startedAt": 1792085052021,
+      "startedAt": 1792106559659,
+      "stage": "answer",
+      "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
+      "answerSha256": "b8151fd3f6a23e5a223b7fe0a5fc4c53c61c75b1c80d9b1095f5ce80afbfb820",
+      "endedAt": 1792106559666
+    },
+    {
+      "owner": "a",
+      "channel": "recognition-secondary",
+      "model": "controlled-recognition-a-secondary",
+      "marker": "PERSONAL_RECOGNITION:d16c8ece-7867-429d-a47a-5bdb6cdfd9f5",
+      "keySha256": "450bfd8086ac45b3ccfeed097fda4204e1247f435be00a7f81eaa3b06937e94d",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user"
+      ],
+      "startedAt": 1792106564652,
+      "stage": "load-skill",
+      "callId": "call_feea84b80e81464aa9514a8473a860f1",
+      "endedAt": 1792106564658
+    },
+    {
+      "owner": "a",
+      "channel": "recognition-secondary",
+      "model": "controlled-recognition-a-secondary",
+      "marker": "PERSONAL_RECOGNITION:d16c8ece-7867-429d-a47a-5bdb6cdfd9f5",
+      "keySha256": "450bfd8086ac45b3ccfeed097fda4204e1247f435be00a7f81eaa3b06937e94d",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user",
+        "assistant",
+        "tool"
+      ],
+      "startedAt": 1792106565322,
       "stage": "answer",
       "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
       "answerSha256": "9a7e8975229786df03a54af03045cb0e1ab254d4cdbb2b3c8327765b1dbc72f3",
-      "endedAt": 1792085052038
+      "endedAt": 1792106565330
     },
     {
       "owner": "b",
       "channel": "recognition-secondary",
       "model": "controlled-recognition-b-secondary",
-      "marker": "PERSONAL_RECOGNITION:b5716448-861c-4294-b76d-86f6b0dcdc09",
-      "keySha256": "d9852b17542d8a8ab51cf1a783a4873c69de97ae672cbe5b2a2af2e7072c02dc",
+      "marker": "PERSONAL_RECOGNITION:957fbfe8-bd05-4220-95f1-b99a4081c487",
+      "keySha256": "556936db8d6c218a5579964f8c38df5db3f76f893c542a154079c8a7a0e1e84b",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [
@@ -421,17 +421,17 @@
         "user",
         "user"
       ],
-      "startedAt": 1792085056516,
+      "startedAt": 1792106569965,
       "stage": "load-skill",
-      "callId": "call_bceaab6402bb4a8996174c39bc365c85",
-      "endedAt": 1792085056522
+      "callId": "call_d5f5b02a91294adf8b77ffa041a59a0d",
+      "endedAt": 1792106569972
     },
     {
       "owner": "b",
       "channel": "recognition-secondary",
       "model": "controlled-recognition-b-secondary",
-      "marker": "PERSONAL_RECOGNITION:b5716448-861c-4294-b76d-86f6b0dcdc09",
-      "keySha256": "d9852b17542d8a8ab51cf1a783a4873c69de97ae672cbe5b2a2af2e7072c02dc",
+      "marker": "PERSONAL_RECOGNITION:957fbfe8-bd05-4220-95f1-b99a4081c487",
+      "keySha256": "556936db8d6c218a5579964f8c38df5db3f76f893c542a154079c8a7a0e1e84b",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [
@@ -444,18 +444,18 @@
         "assistant",
         "tool"
       ],
-      "startedAt": 1792085057237,
+      "startedAt": 1792106570802,
       "stage": "answer",
       "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
       "answerSha256": "b674518919c45aa9c77060cd13b6923ed4393a0623e1af7d1a9578db2a450f2a",
-      "endedAt": 1792085057254
+      "endedAt": 1792106570811
     },
     {
       "owner": "a",
       "channel": "recognition-secondary",
       "model": "controlled-recognition-a-secondary",
-      "marker": "PERSONAL_RECOGNITION:c42dcaba-35dd-4106-a2fc-288228752055",
-      "keySha256": "dbcf02f1cbe7caf84d9dacffd123c330f60aec4627fd0cb1af8c768ddf8c878a",
+      "marker": "PERSONAL_RECOGNITION:541237c5-70b5-4dab-8784-7487ed07cfac",
+      "keySha256": "450bfd8086ac45b3ccfeed097fda4204e1247f435be00a7f81eaa3b06937e94d",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [
@@ -466,17 +466,17 @@
         "user",
         "user"
       ],
-      "startedAt": 1792085077261,
+      "startedAt": 1792106589102,
       "stage": "load-skill",
-      "callId": "call_04c1aa20f7df4792962540f6d94b9eb3",
-      "endedAt": 1792085077281
+      "callId": "call_0988945dc3da47b08af287f84b3fd4d0",
+      "endedAt": 1792106589116
     },
     {
       "owner": "a",
       "channel": "recognition-secondary",
       "model": "controlled-recognition-a-secondary",
-      "marker": "PERSONAL_RECOGNITION:c42dcaba-35dd-4106-a2fc-288228752055",
-      "keySha256": "dbcf02f1cbe7caf84d9dacffd123c330f60aec4627fd0cb1af8c768ddf8c878a",
+      "marker": "PERSONAL_RECOGNITION:541237c5-70b5-4dab-8784-7487ed07cfac",
+      "keySha256": "450bfd8086ac45b3ccfeed097fda4204e1247f435be00a7f81eaa3b06937e94d",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [
@@ -489,18 +489,18 @@
         "assistant",
         "tool"
       ],
-      "startedAt": 1792085078082,
+      "startedAt": 1792106589689,
       "stage": "answer",
       "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
       "answerSha256": "9a7e8975229786df03a54af03045cb0e1ab254d4cdbb2b3c8327765b1dbc72f3",
-      "endedAt": 1792085078091
+      "endedAt": 1792106589694
     },
     {
       "owner": "b",
       "channel": "recognition-secondary",
       "model": "controlled-recognition-b-secondary",
-      "marker": "PERSONAL_RECOGNITION:71d0c48e-1c75-417f-a580-f94fc0a7573b",
-      "keySha256": "d9852b17542d8a8ab51cf1a783a4873c69de97ae672cbe5b2a2af2e7072c02dc",
+      "marker": "PERSONAL_RECOGNITION:24db0723-79e1-4264-9abd-9fb704a399a1",
+      "keySha256": "556936db8d6c218a5579964f8c38df5db3f76f893c542a154079c8a7a0e1e84b",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [
@@ -511,17 +511,17 @@
         "user",
         "user"
       ],
-      "startedAt": 1792085093305,
+      "startedAt": 1792106604008,
       "stage": "load-skill",
-      "callId": "call_d927db18e4f64745bf9910f197207edd",
-      "endedAt": 1792085093313
+      "callId": "call_1288c54a10c349db93d563a2fe184830",
+      "endedAt": 1792106604016
     },
     {
       "owner": "b",
       "channel": "recognition-secondary",
       "model": "controlled-recognition-b-secondary",
-      "marker": "PERSONAL_RECOGNITION:71d0c48e-1c75-417f-a580-f94fc0a7573b",
-      "keySha256": "d9852b17542d8a8ab51cf1a783a4873c69de97ae672cbe5b2a2af2e7072c02dc",
+      "marker": "PERSONAL_RECOGNITION:24db0723-79e1-4264-9abd-9fb704a399a1",
+      "keySha256": "556936db8d6c218a5579964f8c38df5db3f76f893c542a154079c8a7a0e1e84b",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [
@@ -534,18 +534,18 @@
         "assistant",
         "tool"
       ],
-      "startedAt": 1792085094209,
+      "startedAt": 1792106604984,
       "stage": "answer",
       "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
       "answerSha256": "b674518919c45aa9c77060cd13b6923ed4393a0623e1af7d1a9578db2a450f2a",
-      "endedAt": 1792085094214
+      "endedAt": 1792106604992
     },
     {
       "owner": "a",
       "channel": "recognition-primary",
       "model": "controlled-recognition-a-primary",
-      "marker": "PERSONAL_RECOGNITION:458e8c16-bc76-455a-a990-35d6ee880543",
-      "keySha256": "ddc21bfc39a98da9a0ff70a986c0de2f9ad047b4fdced53493c076efa043621c",
+      "marker": "PERSONAL_RECOGNITION:67dfe28e-27ee-460f-a31d-8144b6b842e6",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [
@@ -556,17 +556,17 @@
         "user",
         "user"
       ],
-      "startedAt": 1792085101879,
+      "startedAt": 1792106611159,
       "stage": "load-skill",
-      "callId": "call_91d3133b709e4089a53cc29495ba2609",
-      "endedAt": 1792085101899
+      "callId": "call_2a81e792bbe449e6a62bab6d6798e272",
+      "endedAt": 1792106611174
     },
     {
       "owner": "a",
       "channel": "recognition-primary",
       "model": "controlled-recognition-a-primary",
-      "marker": "PERSONAL_RECOGNITION:458e8c16-bc76-455a-a990-35d6ee880543",
-      "keySha256": "ddc21bfc39a98da9a0ff70a986c0de2f9ad047b4fdced53493c076efa043621c",
+      "marker": "PERSONAL_RECOGNITION:67dfe28e-27ee-460f-a31d-8144b6b842e6",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [
@@ -579,18 +579,18 @@
         "assistant",
         "tool"
       ],
-      "startedAt": 1792085103156,
+      "startedAt": 1792106611839,
       "stage": "answer",
       "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
       "answerSha256": "048cc45f336e66d10d9112ade47c03cb89fd25dcdf3a404c9c5e372705e828e0",
-      "endedAt": 1792085103174
+      "endedAt": 1792106611848
     },
     {
       "owner": "a",
       "channel": "recognition-primary",
       "model": "controlled-recognition-a-primary",
-      "marker": "PERSONAL_RECOGNITION:e513cfda-b55e-4702-8c52-05cea15f82e8",
-      "keySha256": "ddc21bfc39a98da9a0ff70a986c0de2f9ad047b4fdced53493c076efa043621c",
+      "marker": "PERSONAL_RECOGNITION:763dc8d3-9c5c-43cb-9fb6-d0beec09dc40",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [
@@ -601,17 +601,17 @@
         "user",
         "user"
       ],
-      "startedAt": 1792085108588,
+      "startedAt": 1792106615983,
       "stage": "load-skill",
-      "callId": "call_3a7d6c8d248c4185bcc02d1d49f0dbcd",
-      "endedAt": 1792085108597
+      "callId": "call_622cbb018fad4f2798a32ed85985bdff",
+      "endedAt": 1792106616003
     },
     {
       "owner": "a",
       "channel": "recognition-primary",
       "model": "controlled-recognition-a-primary",
-      "marker": "PERSONAL_RECOGNITION:e513cfda-b55e-4702-8c52-05cea15f82e8",
-      "keySha256": "ddc21bfc39a98da9a0ff70a986c0de2f9ad047b4fdced53493c076efa043621c",
+      "marker": "PERSONAL_RECOGNITION:763dc8d3-9c5c-43cb-9fb6-d0beec09dc40",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [
@@ -624,18 +624,18 @@
         "assistant",
         "tool"
       ],
-      "startedAt": 1792085109620,
+      "startedAt": 1792106616720,
       "stage": "answer",
       "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
       "answerSha256": "048cc45f336e66d10d9112ade47c03cb89fd25dcdf3a404c9c5e372705e828e0",
-      "endedAt": 1792085109638
+      "endedAt": 1792106616737
     },
     {
       "owner": "b",
       "channel": "recognition-primary",
       "model": "controlled-recognition-b-primary",
-      "marker": "PERSONAL_RECOGNITION:6dc55df1-a1a3-4a18-b7dd-7cdb039bcdf6",
-      "keySha256": "d20de762460aeea3ac33b4694c7eeb8693d9516f3a66bdab9b31f3829dc06815",
+      "marker": "PERSONAL_RECOGNITION:14807a7d-032d-479b-8117-2bb998e5abd8",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [
@@ -646,17 +646,17 @@
         "user",
         "user"
       ],
-      "startedAt": 1792085116115,
+      "startedAt": 1792106622660,
       "stage": "load-skill",
-      "callId": "call_2a5c8522809f429cbb2e06122accb751",
-      "endedAt": 1792085116135
+      "callId": "call_ce2cbd7d1ca04dbbacaac666d4fecb09",
+      "endedAt": 1792106622669
     },
     {
       "owner": "b",
       "channel": "recognition-primary",
       "model": "controlled-recognition-b-primary",
-      "marker": "PERSONAL_RECOGNITION:6dc55df1-a1a3-4a18-b7dd-7cdb039bcdf6",
-      "keySha256": "d20de762460aeea3ac33b4694c7eeb8693d9516f3a66bdab9b31f3829dc06815",
+      "marker": "PERSONAL_RECOGNITION:14807a7d-032d-479b-8117-2bb998e5abd8",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [
@@ -669,18 +669,18 @@
         "assistant",
         "tool"
       ],
-      "startedAt": 1792085117001,
+      "startedAt": 1792106623627,
       "stage": "answer",
       "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
       "answerSha256": "b8151fd3f6a23e5a223b7fe0a5fc4c53c61c75b1c80d9b1095f5ce80afbfb820",
-      "endedAt": 1792085117007
+      "endedAt": 1792106623632
     },
     {
       "owner": "b",
       "channel": "recognition-primary",
       "model": "controlled-recognition-b-primary",
-      "marker": "PERSONAL_RECOGNITION:b43b6c1b-039f-4588-b7e1-bf5fa363cb29",
-      "keySha256": "d20de762460aeea3ac33b4694c7eeb8693d9516f3a66bdab9b31f3829dc06815",
+      "marker": "PERSONAL_RECOGNITION:c8443449-6f47-4b44-b425-2995a72a2d85",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [
@@ -691,17 +691,17 @@
         "user",
         "user"
       ],
-      "startedAt": 1792085121811,
+      "startedAt": 1792106627670,
       "stage": "load-skill",
-      "callId": "call_74a459b699f04a6a9e3754ecc24975f0",
-      "endedAt": 1792085121819
+      "callId": "call_e3d4ee37e8cb45c7bf87de7c78401bb3",
+      "endedAt": 1792106627679
     },
     {
       "owner": "b",
       "channel": "recognition-primary",
       "model": "controlled-recognition-b-primary",
-      "marker": "PERSONAL_RECOGNITION:b43b6c1b-039f-4588-b7e1-bf5fa363cb29",
-      "keySha256": "d20de762460aeea3ac33b4694c7eeb8693d9516f3a66bdab9b31f3829dc06815",
+      "marker": "PERSONAL_RECOGNITION:c8443449-6f47-4b44-b425-2995a72a2d85",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [
@@ -714,11 +714,11 @@
         "assistant",
         "tool"
       ],
-      "startedAt": 1792085122527,
+      "startedAt": 1792106628492,
       "stage": "answer",
       "skillVersion": "461ea30655d496b9c92a980e31544c06ff2cde9588d14dac80bd3d84b3631e43",
       "answerSha256": "b8151fd3f6a23e5a223b7fe0a5fc4c53c61c75b1c80d9b1095f5ce80afbfb820",
-      "endedAt": 1792085122536
+      "endedAt": 1792106628502
     }
   ],
   "modelRejected": [
@@ -726,8 +726,8 @@
       "owner": "a",
       "channel": "recognition-primary",
       "model": "controlled-recognition-a-primary",
-      "marker": "PERSONAL_RECOGNITION:16af579e-3c1e-42f5-82a0-ed4fba8a9afe",
-      "keySha256": "ddc21bfc39a98da9a0ff70a986c0de2f9ad047b4fdced53493c076efa043621c",
+      "marker": "PERSONAL_RECOGNITION:ef28ff85-aa0e-485c-af25-7de1500b38ce",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [],
@@ -735,18 +735,18 @@
         "system",
         "user"
       ],
-      "startedAt": 1792085106680,
+      "startedAt": 1792106614646,
       "status": 401,
       "code": "CONTROLLED_CREDENTIAL_REJECTED",
       "stage": "rejected",
-      "endedAt": 1792085106680
+      "endedAt": 1792106614646
     },
     {
       "owner": "a",
       "channel": "recognition-primary",
       "model": "controlled-recognition-a-primary",
-      "marker": "PERSONAL_RECOGNITION:16af579e-3c1e-42f5-82a0-ed4fba8a9afe",
-      "keySha256": "ddc21bfc39a98da9a0ff70a986c0de2f9ad047b4fdced53493c076efa043621c",
+      "marker": "PERSONAL_RECOGNITION:ef28ff85-aa0e-485c-af25-7de1500b38ce",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [
@@ -757,40 +757,18 @@
         "user",
         "user"
       ],
-      "startedAt": 1792085106686,
+      "startedAt": 1792106614647,
       "status": 401,
       "code": "CONTROLLED_CREDENTIAL_REJECTED",
       "stage": "rejected",
-      "endedAt": 1792085106686
+      "endedAt": 1792106614647
     },
     {
       "owner": "b",
       "channel": "recognition-primary",
       "model": "controlled-recognition-b-primary",
-      "marker": "PERSONAL_RECOGNITION:12eaf78f-b956-449d-98e4-4022d1793a9c",
-      "keySha256": "d20de762460aeea3ac33b4694c7eeb8693d9516f3a66bdab9b31f3829dc06815",
-      "path": "/v1/chat/completions",
-      "stream": true,
-      "toolNames": [
-        "ontology_recognition_load_skill"
-      ],
-      "messageRoles": [
-        "system",
-        "user",
-        "user"
-      ],
-      "startedAt": 1792085119858,
-      "status": 401,
-      "code": "CONTROLLED_CREDENTIAL_REJECTED",
-      "stage": "rejected",
-      "endedAt": 1792085119858
-    },
-    {
-      "owner": "b",
-      "channel": "recognition-primary",
-      "model": "controlled-recognition-b-primary",
-      "marker": "PERSONAL_RECOGNITION:12eaf78f-b956-449d-98e4-4022d1793a9c",
-      "keySha256": "d20de762460aeea3ac33b4694c7eeb8693d9516f3a66bdab9b31f3829dc06815",
+      "marker": "PERSONAL_RECOGNITION:ab5afaea-5861-4de7-b70d-d7ed5a38a0eb",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [],
@@ -798,11 +776,33 @@
         "system",
         "user"
       ],
-      "startedAt": 1792085119859,
+      "startedAt": 1792106626050,
       "status": 401,
       "code": "CONTROLLED_CREDENTIAL_REJECTED",
       "stage": "rejected",
-      "endedAt": 1792085119859
+      "endedAt": 1792106626050
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-b-primary",
+      "marker": "PERSONAL_RECOGNITION:ab5afaea-5861-4de7-b70d-d7ed5a38a0eb",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [
+        "ontology_recognition_load_skill"
+      ],
+      "messageRoles": [
+        "system",
+        "user",
+        "user"
+      ],
+      "startedAt": 1792106626052,
+      "status": 401,
+      "code": "CONTROLLED_CREDENTIAL_REJECTED",
+      "stage": "rejected",
+      "endedAt": 1792106626052
     }
   ],
   "cleanup": {
@@ -812,15 +812,15 @@
     "networks": true,
     "stage": "complete"
   },
-  "sourceRevision": "d8e512010573cde2a917e276376c841c58ec59b9",
+  "sourceRevision": "a4adc47af32fca2857f0ccfbb56b202f3efe8006",
   "runnerSha256": "e6ecd8c55587e521486063e547af6905c6471f46f4b0ef46e30b0801c8f8e82d",
   "ordinaryAccounts": true,
   "businessCrudConfirmed": false,
-  "gatewayPort": 62065,
+  "gatewayPort": 52466,
   "nativeSelections": [
     {
       "owner": "a",
-      "sessionId": "session-d73f11f9-8cd1-4f97-9844-7249d20e154b",
+      "sessionId": "session-a6ea78ff-6153-4901-915c-b2b1680890df",
       "requested": {
         "provider": "recognition-primary",
         "model": "controlled-recognition-a-primary"
@@ -882,7 +882,7 @@
     },
     {
       "owner": "b",
-      "sessionId": "session-b9fdba18-3bb3-4dbb-94a2-0197f13fb0e4",
+      "sessionId": "session-42320570-f847-46ef-b762-e586adc49737",
       "requested": {
         "provider": "recognition-primary",
         "model": "controlled-recognition-b-primary"
@@ -944,7 +944,7 @@
     },
     {
       "owner": "a",
-      "sessionId": "session-eb9d80d0-9260-4dc0-9315-345842f1f7c6",
+      "sessionId": "session-539a2c9b-fa90-4e40-b8cd-31265df29e41",
       "requested": {
         "provider": "recognition-secondary",
         "model": "controlled-recognition-a-secondary"
@@ -1006,7 +1006,7 @@
     },
     {
       "owner": "b",
-      "sessionId": "session-32466b18-90be-409d-8ff1-2da797d8fcac",
+      "sessionId": "session-66d8ceed-1c68-493b-809a-2126d2b77920",
       "requested": {
         "provider": "recognition-secondary",
         "model": "controlled-recognition-b-secondary"
@@ -1068,7 +1068,7 @@
     },
     {
       "owner": "a",
-      "sessionId": "session-809065c3-9f24-4b37-802d-1bf80de7271e",
+      "sessionId": "session-09b6e32d-c9ce-4f41-9272-0ded37cfa47c",
       "requested": {
         "provider": "recognition-primary",
         "model": "controlled-recognition-a-primary"
@@ -1130,7 +1130,7 @@
     },
     {
       "owner": "b",
-      "sessionId": "session-dfaa9357-d470-4578-89a6-2e9d492bd270",
+      "sessionId": "session-7ae6f6ad-556b-442b-9868-47b7f892c370",
       "requested": {
         "provider": "recognition-primary",
         "model": "controlled-recognition-b-primary"
@@ -2555,7 +2555,7 @@
         "provider": "recognition-secondary",
         "model": "controlled-recognition-a-secondary"
       },
-      "sessionId": "session-eb9d80d0-9260-4dc0-9315-345842f1f7c6",
+      "sessionId": "session-539a2c9b-fa90-4e40-b8cd-31265df29e41",
       "modelSelection": {
         "lastUsed": null,
         "next": {
@@ -2569,7 +2569,7 @@
         "provider": "recognition-secondary",
         "model": "controlled-recognition-b-secondary"
       },
-      "sessionId": "session-32466b18-90be-409d-8ff1-2da797d8fcac",
+      "sessionId": "session-66d8ceed-1c68-493b-809a-2126d2b77920",
       "modelSelection": {
         "lastUsed": null,
         "next": {
@@ -2582,15 +2582,15 @@
   "failureCases": [
     {
       "owner": "a",
-      "missingMarker": "PERSONAL_RECOGNITION:44a5b181-b2be-446f-95f1-5bf443dde729",
-      "revokedMarker": "PERSONAL_RECOGNITION:16af579e-3c1e-42f5-82a0-ed4fba8a9afe",
+      "missingMarker": "PERSONAL_RECOGNITION:cf35d153-4cd0-4225-889d-616024360d85",
+      "revokedMarker": "PERSONAL_RECOGNITION:ef28ff85-aa0e-485c-af25-7de1500b38ce",
       "missingInvocations": 0,
       "revokedOnlyOwnCredential": true
     },
     {
       "owner": "b",
-      "missingMarker": "PERSONAL_RECOGNITION:9ff57662-ac16-4ad4-ad56-75df00531b8b",
-      "revokedMarker": "PERSONAL_RECOGNITION:12eaf78f-b956-449d-98e4-4022d1793a9c",
+      "missingMarker": "PERSONAL_RECOGNITION:d154ab36-079c-4796-b61e-3b334a631612",
+      "revokedMarker": "PERSONAL_RECOGNITION:ab5afaea-5861-4de7-b70d-d7ed5a38a0eb",
       "missingInvocations": 0,
       "revokedOnlyOwnCredential": true
     }
@@ -2598,29 +2598,11 @@
   "invalidActorModelInvocations": 0,
   "modelAuxiliary": [
     {
-      "owner": "b",
-      "channel": "recognition-primary",
-      "model": "controlled-recognition-b-primary",
-      "marker": "PERSONAL_RECOGNITION:91462711-8417-4302-8c91-37f27d2bda51",
-      "keySha256": "d20de762460aeea3ac33b4694c7eeb8693d9516f3a66bdab9b31f3829dc06815",
-      "path": "/v1/chat/completions",
-      "stream": true,
-      "toolNames": [],
-      "messageRoles": [
-        "system",
-        "user"
-      ],
-      "startedAt": 1792085044221,
-      "stage": "auxiliary-title",
-      "answerSha256": "3c328c923ba14f182398e055769fc36c34b102f222fce52dd454409b5ebc859f",
-      "endedAt": 1792085044229
-    },
-    {
       "owner": "a",
       "channel": "recognition-primary",
       "model": "controlled-recognition-a-primary",
-      "marker": "PERSONAL_RECOGNITION:8225b8d6-2bd5-47b0-a645-2cd0b9ad5c02",
-      "keySha256": "ddc21bfc39a98da9a0ff70a986c0de2f9ad047b4fdced53493c076efa043621c",
+      "marker": "PERSONAL_RECOGNITION:ecf5b5c7-2e00-400f-b7cb-cb8a250e1d21",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [],
@@ -2628,17 +2610,35 @@
         "system",
         "user"
       ],
-      "startedAt": 1792085044602,
+      "startedAt": 1792106558016,
       "stage": "auxiliary-title",
       "answerSha256": "f3cb358cfd4e9daf89fbb742fe58512e69521bca0fe5ba4f2f1031a7899e00b7",
-      "endedAt": 1792085044613
+      "endedAt": 1792106558027
+    },
+    {
+      "owner": "b",
+      "channel": "recognition-primary",
+      "model": "controlled-recognition-b-primary",
+      "marker": "PERSONAL_RECOGNITION:f9bd4cbf-a110-47c7-98fd-bf1a5b380891",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
+      "path": "/v1/chat/completions",
+      "stream": true,
+      "toolNames": [],
+      "messageRoles": [
+        "system",
+        "user"
+      ],
+      "startedAt": 1792106558473,
+      "stage": "auxiliary-title",
+      "answerSha256": "3c328c923ba14f182398e055769fc36c34b102f222fce52dd454409b5ebc859f",
+      "endedAt": 1792106558480
     },
     {
       "owner": "a",
       "channel": "recognition-secondary",
       "model": "controlled-recognition-a-secondary",
-      "marker": "PERSONAL_RECOGNITION:5f5b2dfc-66cc-46b0-82b8-d981aeec1a0e",
-      "keySha256": "dbcf02f1cbe7caf84d9dacffd123c330f60aec4627fd0cb1af8c768ddf8c878a",
+      "marker": "PERSONAL_RECOGNITION:d16c8ece-7867-429d-a47a-5bdb6cdfd9f5",
+      "keySha256": "450bfd8086ac45b3ccfeed097fda4204e1247f435be00a7f81eaa3b06937e94d",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [],
@@ -2646,17 +2646,17 @@
         "system",
         "user"
       ],
-      "startedAt": 1792085051169,
+      "startedAt": 1792106564651,
       "stage": "auxiliary-title",
       "answerSha256": "de1e90c7ef675d240d54f5cd58fec22c7b4b21f43dddd9402442cebb07a20df3",
-      "endedAt": 1792085051178
+      "endedAt": 1792106564657
     },
     {
       "owner": "b",
       "channel": "recognition-secondary",
       "model": "controlled-recognition-b-secondary",
-      "marker": "PERSONAL_RECOGNITION:b5716448-861c-4294-b76d-86f6b0dcdc09",
-      "keySha256": "d9852b17542d8a8ab51cf1a783a4873c69de97ae672cbe5b2a2af2e7072c02dc",
+      "marker": "PERSONAL_RECOGNITION:957fbfe8-bd05-4220-95f1-b99a4081c487",
+      "keySha256": "556936db8d6c218a5579964f8c38df5db3f76f893c542a154079c8a7a0e1e84b",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [],
@@ -2664,17 +2664,17 @@
         "system",
         "user"
       ],
-      "startedAt": 1792085056515,
+      "startedAt": 1792106569966,
       "stage": "auxiliary-title",
       "answerSha256": "f964ec09ff86ffaf87a5f4554c72488cc1e7966c1d2bc05cfa171dbc1c83eae7",
-      "endedAt": 1792085056522
+      "endedAt": 1792106569972
     },
     {
       "owner": "a",
       "channel": "recognition-secondary",
       "model": "controlled-recognition-a-secondary",
-      "marker": "PERSONAL_RECOGNITION:c42dcaba-35dd-4106-a2fc-288228752055",
-      "keySha256": "dbcf02f1cbe7caf84d9dacffd123c330f60aec4627fd0cb1af8c768ddf8c878a",
+      "marker": "PERSONAL_RECOGNITION:541237c5-70b5-4dab-8784-7487ed07cfac",
+      "keySha256": "450bfd8086ac45b3ccfeed097fda4204e1247f435be00a7f81eaa3b06937e94d",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [],
@@ -2682,17 +2682,17 @@
         "system",
         "user"
       ],
-      "startedAt": 1792085077262,
+      "startedAt": 1792106589102,
       "stage": "auxiliary-title",
       "answerSha256": "de1e90c7ef675d240d54f5cd58fec22c7b4b21f43dddd9402442cebb07a20df3",
-      "endedAt": 1792085077281
+      "endedAt": 1792106589116
     },
     {
       "owner": "b",
       "channel": "recognition-secondary",
       "model": "controlled-recognition-b-secondary",
-      "marker": "PERSONAL_RECOGNITION:71d0c48e-1c75-417f-a580-f94fc0a7573b",
-      "keySha256": "d9852b17542d8a8ab51cf1a783a4873c69de97ae672cbe5b2a2af2e7072c02dc",
+      "marker": "PERSONAL_RECOGNITION:24db0723-79e1-4264-9abd-9fb704a399a1",
+      "keySha256": "556936db8d6c218a5579964f8c38df5db3f76f893c542a154079c8a7a0e1e84b",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [],
@@ -2700,17 +2700,17 @@
         "system",
         "user"
       ],
-      "startedAt": 1792085093305,
+      "startedAt": 1792106604008,
       "stage": "auxiliary-title",
       "answerSha256": "f964ec09ff86ffaf87a5f4554c72488cc1e7966c1d2bc05cfa171dbc1c83eae7",
-      "endedAt": 1792085093313
+      "endedAt": 1792106604017
     },
     {
       "owner": "a",
       "channel": "recognition-primary",
       "model": "controlled-recognition-a-primary",
-      "marker": "PERSONAL_RECOGNITION:458e8c16-bc76-455a-a990-35d6ee880543",
-      "keySha256": "ddc21bfc39a98da9a0ff70a986c0de2f9ad047b4fdced53493c076efa043621c",
+      "marker": "PERSONAL_RECOGNITION:67dfe28e-27ee-460f-a31d-8144b6b842e6",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [],
@@ -2718,17 +2718,17 @@
         "system",
         "user"
       ],
-      "startedAt": 1792085101880,
+      "startedAt": 1792106611160,
       "stage": "auxiliary-title",
       "answerSha256": "f3cb358cfd4e9daf89fbb742fe58512e69521bca0fe5ba4f2f1031a7899e00b7",
-      "endedAt": 1792085101899
+      "endedAt": 1792106611175
     },
     {
       "owner": "a",
       "channel": "recognition-primary",
       "model": "controlled-recognition-a-primary",
-      "marker": "PERSONAL_RECOGNITION:e513cfda-b55e-4702-8c52-05cea15f82e8",
-      "keySha256": "ddc21bfc39a98da9a0ff70a986c0de2f9ad047b4fdced53493c076efa043621c",
+      "marker": "PERSONAL_RECOGNITION:763dc8d3-9c5c-43cb-9fb6-d0beec09dc40",
+      "keySha256": "ef0227dc61624e42b1b8ceaa82ac5db4f33eb42edfe31b26d304fdb91c6710d7",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [],
@@ -2736,17 +2736,17 @@
         "system",
         "user"
       ],
-      "startedAt": 1792085108590,
+      "startedAt": 1792106615981,
       "stage": "auxiliary-title",
       "answerSha256": "f3cb358cfd4e9daf89fbb742fe58512e69521bca0fe5ba4f2f1031a7899e00b7",
-      "endedAt": 1792085108597
+      "endedAt": 1792106615987
     },
     {
       "owner": "b",
       "channel": "recognition-primary",
       "model": "controlled-recognition-b-primary",
-      "marker": "PERSONAL_RECOGNITION:6dc55df1-a1a3-4a18-b7dd-7cdb039bcdf6",
-      "keySha256": "d20de762460aeea3ac33b4694c7eeb8693d9516f3a66bdab9b31f3829dc06815",
+      "marker": "PERSONAL_RECOGNITION:14807a7d-032d-479b-8117-2bb998e5abd8",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [],
@@ -2754,17 +2754,17 @@
         "system",
         "user"
       ],
-      "startedAt": 1792085116115,
+      "startedAt": 1792106622658,
       "stage": "auxiliary-title",
       "answerSha256": "3c328c923ba14f182398e055769fc36c34b102f222fce52dd454409b5ebc859f",
-      "endedAt": 1792085116120
+      "endedAt": 1792106622669
     },
     {
       "owner": "b",
       "channel": "recognition-primary",
       "model": "controlled-recognition-b-primary",
-      "marker": "PERSONAL_RECOGNITION:b43b6c1b-039f-4588-b7e1-bf5fa363cb29",
-      "keySha256": "d20de762460aeea3ac33b4694c7eeb8693d9516f3a66bdab9b31f3829dc06815",
+      "marker": "PERSONAL_RECOGNITION:c8443449-6f47-4b44-b425-2995a72a2d85",
+      "keySha256": "4d667efc06aed0e4ec0a97c0fad3233be800e70025b723dbb8643c8576c902c3",
       "path": "/v1/chat/completions",
       "stream": true,
       "toolNames": [],
@@ -2772,10 +2772,10 @@
         "system",
         "user"
       ],
-      "startedAt": 1792085121809,
+      "startedAt": 1792106627672,
       "stage": "auxiliary-title",
       "answerSha256": "3c328c923ba14f182398e055769fc36c34b102f222fce52dd454409b5ebc859f",
-      "endedAt": 1792085121819
+      "endedAt": 1792106627679
     }
   ]
 }
