@@ -1,5 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+test('failed catalogue search preserves the displayed query/cursor for continuation and commits a retried search only on success',async()=>{
+ const {refreshCatalogSearch,appendCatalogPage}=await import('../src/features/ai/catalog-model.ts');
+ const first={resources:[{id:'a1'}],nextCursor:'A.signature'},second={resources:[{id:'a2'}],nextCursor:null},replacement={resources:[{id:'b1'}],nextCursor:'B.signature'};
+ let view={catalog:first,search:'A'},failB=true,release;const gate=new Promise(resolve=>release=resolve),service={list:async(_signal,query)=>{if(query.search==='B'){await gate;if(failB)throw Error('search unavailable');return replacement;}assert.equal(query.search,'A','retained cursor must use the displayed successful query');assert.equal(query.cursor,'A.signature');return second;}};
+ const commit=(catalog,search)=>{view={catalog,search};};const pending=refreshCatalogSearch(service,'B',commit);await Promise.resolve();assert.equal(view.catalog,first);assert.equal(view.search,'A');release();await assert.rejects(pending,/search unavailable/);assert.equal(view.catalog,first);assert.equal(view.search,'A');assert.equal(view.catalog.nextCursor,'A.signature');
+ const more=await service.list(undefined,{search:view.search,cursor:view.catalog.nextCursor});view={...view,catalog:appendCatalogPage(view.catalog,more)};assert.deepEqual(view.catalog.resources.map(record=>record.id),['a1','a2']);assert.equal(view.catalog.nextCursor,null);
+ failB=false;await refreshCatalogSearch(service,'B',commit);assert.equal(view.catalog,replacement);assert.equal(view.search,'B');assert.equal(view.catalog.nextCursor,'B.signature');
+});
 test('catalogue service sends explicit scoped search/continuation without auto-draining and validates page envelopes',async()=>{
  const {createHttpAiService}=await import('../src/services/http-ai-service.ts');const calls=[],service=createHttpAiService({fetch:async(url)=>{calls.push(url);return Response.json(url.includes('/versions')?{versions:[],nextCursor:null}:{resources:[],principalId:'person',canWrite:true,canPublish:true,canManage:true,nextCursor:'page.signature'});}});
  const first=await service.list(undefined,{search:'远页方法'});assert.equal(first.nextCursor,'page.signature');assert.equal(calls.length,1);await service.list(undefined,{search:'远页方法',cursor:first.nextCursor});const url=new URL(calls[1],'http://local');assert.equal(url.searchParams.get('search'),'远页方法');assert.equal(url.searchParams.get('cursor'),first.nextCursor);assert.deepEqual(await service.versions('78c6791a-8436-45ca-8043-3f177a34af20',undefined,{cursor:first.nextCursor}),{versions:[],nextCursor:null});assert.equal(calls.length,3);
