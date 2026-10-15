@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-10-15-file-assisted-ontology-recognition-design.md`.
 
-## Global constraints and implementation rulings
+## Global Constraints
 
 - Worktree: `C:/Users/houuu/.codex/worktrees/ontology-file-recognition/MetaPlatform-Ontology`, based on `3fec832`. Source checkout WIP, its home and running services are preserved.
 - Both entrances are required: creation-area “上传文档识别” alongside manual creation; Agent uses official conversation attachments and existing composer.
