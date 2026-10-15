@@ -1,0 +1,13 @@
+# dsh administrator settings
+
+The signed-in administrator must be able to see and change the official dsh configuration, including Agent presets, on port 3103. Ordinary members retain the personal Models and General settings. Reuse the pinned, unchanged official dsh 0.2.1-alpha.2 UI and APIs.
+
+The authority is the live platform authorization decision for `shared/manage`: allow, all scope, and no hidden fields. Derive `capabilities.dshAdmin` in the existing authenticated session resolution transaction. A display name, frontend flag, request header, or account identifier cannot grant administration. Unknown or malformed capabilities fail closed.
+
+Administration operates within the administrator account's existing isolated Docker runtime and volumes. It does not reveal, copy, or modify other accounts' Keys, configurations, conversations, files, or the preserved legacy shared HOME. Keys remain write-only in the browser, including for administrators; credentials/resolve remains private. Backend business authorization and mandatory published platform policy remain authoritative.
+
+Restore the official Agent preset viewer/default chooser and the official plugin administration/Creator dependencies for administrators. Agent YAML viewing is read-only in this official version; creation/editing uses the official Creator flow. Do not add a parallel custom Agent editor. Keep account-login replacement, host integrations, credential replacement, sandbox escape configuration, and incompatible development modules disabled. Administrative setting writes use explicit official namespaces/methods and keep prototype/path/size validation. Ordinary members cannot invoke administrative RPCs or streams by hiding/showing elements or forging role claims.
+
+Privilege changes must take effect for subsequent requests. Recreate the same account's runtime on privilege mode change, preserving its volumes, and close/reload older native channels/UI. Never reuse an administrator-mode instance for a demoted account. Revalidate role after awaited request bodies/runtime admission. No shared global keys or environment fallback.
+
+Acceptance uses dedicated test accounts/database and controlled providers; it includes official Agent configuration read and default write/readback, an ordinary-member denial, malformed/forged authorization denial, and demotion. Show the current signed-in administrator the official Agent tab in the real 3103 browser. Preserve all unrelated WIP/services/databases and retained private diagnostic data. Do not send external model requests without the user's own configured Key, or claim Creator generation/provider acceptance without evidence.
