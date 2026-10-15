@@ -25,10 +25,6 @@ export function personalPatch(publicOrigin){
 - id: ui-settings-models
   config:
     credentialOnboarding: false
-- id: agent-default-model
-  config:
-    provider: personal-unconfigured
-    model: personal-unconfigured
 - id: sandbox-policy
   config:
     mode: workspace-write

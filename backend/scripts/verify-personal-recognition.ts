@@ -34,11 +34,11 @@ assert.match(image,/^sha256:[a-f0-9]{64}$/,'Acceptance requires an immutable ima
 const runId='personal-recognition-'+randomUUID(),workspaceId=runId,runtimeRoot=resolve(root,'.local',runId),poolNamespace=hash(process.platform==='win32'?runtimeRoot.toLowerCase():runtimeRoot).slice(0,12);
 const password=randomUUID()+'-Fixture!',bootstrapToken=randomUUID(),inferenceToken=randomUUID()+randomUUID();
 const privateValues=[base.apiToken,base.vaultKey!,base.databaseUrl,adminUrl,new URL(base.databaseUrl).password,new URL(adminUrl).password,password,bootstrapToken,inferenceToken];
-const owners=['a','b'].map((id,index)=>({id,email:id+'@recognition.example.test',accountId:'',cookie:'',channels:['primary','secondary'].map((channel,at)=>({route:'recognition-'+channel,ref:'RECOGNITION_'+channel.toUpperCase()+'_API_KEY',key:'controlled-'+randomUUID(),model:'controlled-recognition-'+id+'-'+channel,answer:JSON.stringify({candidates:[],questions:[]},null,index*2+at)}))}));
+const owners=['a','b'].map((id,index)=>({id,email:id+'@recognition.example.test',accountId:'',cookie:'',sessionId:'',channels:['primary','secondary'].map((channel,at)=>({route:'recognition-'+channel,ref:'RECOGNITION_'+channel.toUpperCase()+'_API_KEY',key:'controlled-'+randomUUID(),model:'controlled-recognition-'+id+'-'+channel,answer:JSON.stringify({candidates:[],questions:[]},null,index*2+at)}))}));
 privateValues.push(...owners.flatMap(owner=>owner.channels.map(channel=>channel.key)));
 type Owner=typeof owners[number];type Channel=Owner['channels'][number];
 const report:any={generatedAt:new Date().toISOString(),runId,workspaceId,database,imageId:image,scope:'Controlled HTTP Auth and model fixtures; real Nest/PostgreSQL, backend createRecognitionAnalyzer, production personal gateway, isolated native Docker technical Agent, official RPC and durable receipts. This is not business CRUD authorization or external provider proof.',completed:false,externalProviderConfirmed:false,checks:[],executions:[],modelRequests:[],modelRejected:[],cleanup:{runtime:false,database:false,volumes:false,networks:false}};
-const redact=(value:unknown)=>privateValues.filter(Boolean).reduce((text,key)=>text.split(key).join('[redacted]'),String(value)).replace(/postgres(?:ql)?:\/\/[^\s"']+/gi,'[redacted-database-url]').replace(/(Bearer\s+)[^\s"',;]+/gi,'$1[redacted]').replace(/((?:metaontoos_session|dsh-auth-[^=\s]+)=)[^\s;"']+/g,'$1[redacted]').replace(/\b[A-Za-z0-9_-]{40,}\b/g,'[redacted-long-id]');
+const redact=(value:unknown):string=>privateValues.filter(Boolean).reduce((text,key)=>text.split(key).join('[redacted]'),String(value)).replace(/postgres(?:ql)?:\/\/[^\s"']+/gi,'[redacted-database-url]').replace(/(Bearer\s+)[^\s"',;]+/gi,'$1[redacted]').replace(/((?:metaontoos_session|dsh-auth-[^=\s]+)=)[^\s;"']+/g,'$1[redacted]').replace(/\b[A-Za-z0-9_-]{40,}\b/g,'[redacted-long-id]');
 const save=async()=>{await mkdir(output,{recursive:true});await writeFile(resolve(output,'report.json'),JSON.stringify(report,null,2));};
 const wait=()=>new Promise(done=>setTimeout(done,200));
 const freePort=()=>new Promise<number>((done,reject)=>{const server=createServer();server.once('error',reject);server.listen(0,'127.0.0.1',()=>{const port=(server.address() as {port:number}).port;server.close(()=>done(port));});});
@@ -70,20 +70,26 @@ try{
  });
  const proxyConfig={origin:apiOrigin,token:config.apiToken,authMode:'account'};
  const verify=async(cookie:string)=>{const result=await requestAccountApi(proxyConfig,'/session',{cookie,timeoutMs:5000});if(result.status!==200)throw Object.assign(Error('Personal account validation rejected.'),{status:[401,403].includes(result.status)?result.status:503});return sessionProjection(result.payload);};
- runtime=await startPersonalRuntime({config:proxyConfig,workspaceId,port,runtimeRoot,image,websiteRoot:resolve(root,'frontend/apps/website/dist'),inferenceToken,recheckMs:300,verify,poolFactory:(options:any)=>{const pool=createPersonalRuntimePool(options);return {...pool,async ensure(owner:any){privateValues.push(owner.capability);const instance=await pool.ensure(owner);privateValues.push(instance.cookie);bindings.set(owner.accountId,{owner,instance});return instance;}};}});
+ const start=()=>startPersonalRuntime({config:proxyConfig,workspaceId,port,runtimeRoot,image,websiteRoot:resolve(root,'frontend/apps/website/dist'),inferenceToken,recheckMs:300,verify,poolFactory:(options:any)=>{const pool=createPersonalRuntimePool(options);return {...pool,async ensure(owner:any){privateValues.push(owner.capability);const instance=await pool.ensure(owner);privateValues.push(instance.cookie);bindings.set(owner.accountId,{owner,instance});return instance;}};}});
+ runtime=await start();
  assert.equal(runtime.origin,origin);report.gatewayPort=port;
  const rpc=async(owner:Owner,method:string,args:any={})=>{
   const response=await fetch(origin+'/api/'+method,{method:'POST',headers:{Cookie:owner.cookie,Origin:origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':owner.accountId},body:JSON.stringify({type:'client-request',rpcId:randomUUID(),method,payload:{args}}),signal:AbortSignal.timeout(120000)});
   assert.equal(response.status,200,'Official RPC '+method+' HTTP');const envelope=await response.json() as any;assert.equal(envelope.result?.ok,true,'Official RPC '+method+' '+String(envelope.result?.error?.code??''));return envelope.result.value;
  };
- const catalog=async(owner:Owner,predicate:(value:any)=>boolean)=>{const deadline=Date.now()+20000;let value;do{value=await rpc(owner,'session/modelCatalog');if(predicate(value))return value;await wait();}while(Date.now()<deadline);throw Error('Official native model catalog did not reach expected owner state');};
- const select=async(owner:Owner,channel:Channel)=>{const session=await rpc(owner,'session/create',{request:{cwd:'/workspace'}});await rpc(owner,'session/selectModel',{request:{sessionId:session.sessionId,provider:channel.route,model:channel.model}});await catalog(owner,value=>value.default?.provider===channel.route&&value.default?.model===channel.model);};
+ const catalog=async(owner:Owner,phase:string,predicate:(value:any)=>boolean)=>{const deadline=Date.now()+20000;let value;do{value=await rpc(owner,'session/modelCatalog');if(predicate(value))return value;await wait();}while(Date.now()<deadline);report.catalogTimeout={owner:owner.id,phase,catalog:value};throw Error('Official native model catalog did not reach expected owner state: '+phase);};
+ const select=async(owner:Owner,channel:Channel)=>{
+  const session=await rpc(owner,'session/create',{request:{cwd:'/workspace'}}),selected=await rpc(owner,'session/selectModel',{request:{sessionId:session.sessionId,provider:channel.route,model:channel.model}}),projection=await rpc(owner,'session/projections',{request:{sessionId:session.sessionId}}),settings=await rpc(owner,'settings/describe');
+  (report.nativeSelections??=[]).push({owner:owner.id,sessionId:session.sessionId,requested:{provider:channel.route,model:channel.model},selected,modelSelection:projection.values?.modelSelection,namespaces:settings.namespaces.map((view:any)=>({ns:view.ns,revision:view.revision,revisionType:typeof view.revision,providerIds:Object.keys(view.value?.providers??{})}))});
+  assert.equal(projection.values.modelSelection.next.provider,channel.route,'Actual native session selection must match official RPC');assert.equal(projection.values.modelSelection.next.model,channel.model);owner.sessionId=session.sessionId;
+  await catalog(owner,'saved-default-'+channel.route,value=>value.default?.provider===channel.route&&value.default?.model===channel.model);
+ };
  await check('official native credentials and provider RPC persist distinct owner models under identical reference IDs',async()=>{
   for(const owner of owners){
    for(const channel of owner.channels){await rpc(owner,'credentials/set',{ref:channel.ref,value:channel.key});const description=await rpc(owner,'settings/describe'),namespace=description.namespaces.find((value:any)=>value.ns==='llm-pi-ai');assert.ok(namespace);
     await rpc(owner,'settings/mutate',{ns:'llm-pi-ai',expectedRevision:namespace.revision,ops:[{op:'set',path:['providers',channel.route],value:{displayName:channel.route,api:'openai-completions',baseURL:model.baseURL,apiKeyEnv:channel.ref,models:[{id:channel.model,name:channel.model,contextWindow:131072,maxTokens:65536,input:['text'],reasoningEfforts:false}]}}]});
    }
-   const own=await catalog(owner,value=>owner.channels.every(channel=>JSON.stringify(value).includes(channel.model)));for(const other of owners.filter(value=>value!==owner))for(const channel of other.channels)assert.ok(!JSON.stringify(own).includes(channel.model),'Foreign owner models must be absent');await select(owner,owner.channels[0]);
+   const own=await catalog(owner,'configured-models',value=>owner.channels.every(channel=>JSON.stringify(value).includes(channel.model)));for(const other of owners.filter(value=>value!==owner))for(const channel of other.channels)assert.ok(!JSON.stringify(own).includes(channel.model),'Foreign owner models must be absent');await select(owner,owner.channels[0]);
   }
   const rows=await admin!`select account_id,reference,envelope from metaontoos_personal_ai.native_credentials where workspace_id=${workspaceId} and domain='reference'`;
   for(const owner of owners)for(const channel of owner.channels){assert.ok(rows.some(row=>row.account_id===owner.accountId&&row.reference===channel.ref));assert.ok(!JSON.stringify(rows).includes(channel.key),'Native key persistence must be encrypted');}
@@ -110,6 +116,10 @@ try{
  const success=async(owner:Owner,channel:Channel)=>{const marker='PERSONAL_RECOGNITION:'+randomUUID(),result=await invoke(owner,marker);assert.deepEqual(result.candidates,[]);assert.deepEqual(result.questions,[]);await receipts(owner,result,marker,channel);};
  await check('real backend analyzers invoke each own native default, load the skill and durably read back isolated results',async()=>{await Promise.all(owners.map(owner=>success(owner,owner.channels[0])));assert.notEqual(report.executions[0].answerSha256,report.executions[1].answerSha256,'A and B raw answers have independent proof fingerprints');});
  await check('changing official saved defaults makes the next backend analyzer consume each own secondary model',async()=>{for(const owner of owners){await select(owner,owner.channels[1]);await success(owner,owner.channels[1]);}});
+ await check('cold production factory restores both saved defaults and existing native session model selections',async()=>{
+  await runtime.close();runtime=await start();report.coldDefaults={};
+  for(const owner of owners){const channel=owner.channels[1],value=await catalog(owner,'cold-saved-default',value=>value.default?.provider===channel.route&&value.default?.model===channel.model),projection=await rpc(owner,'session/projections',{request:{sessionId:owner.sessionId}});assert.equal(projection.values.modelSelection.next.provider,channel.route);assert.equal(projection.values.modelSelection.next.model,channel.model);report.coldDefaults[owner.id]={default:value.default,sessionId:owner.sessionId,modelSelection:projection.values.modelSelection};await success(owner,channel);}
+ });
  await check('missing and provider-revoked default credentials fail closed without owner, admin or secondary fallback',async()=>{
   report.failureCases=[];
   for(const owner of owners){const channel=owner.channels[0];await select(owner,channel);await rpc(owner,'credentials/unset',{ref:channel.ref});const missing='PERSONAL_RECOGNITION:'+randomUUID();await assert.rejects(invoke(owner,missing));assert.deepEqual(observed(missing),[],'Missing own key must not invoke a controlled provider');await rpc(owner,'credentials/set',{ref:channel.ref,value:channel.key});await success(owner,channel);
@@ -127,7 +137,10 @@ try{
   assert.equal(model.requests.length+model.rejected.length,before);for(const value of markers)assert.deepEqual(observed(value),[]);report.invalidActorModelInvocations=0;
  });
  report.completed=true;
-}catch(error){report.failure={check:current,message:redact(error)};process.exitCode=1;console.error('Personal recognition acceptance failed at '+current+'; sanitized report saved.');}
+}catch(error){report.failure={check:current,message:redact(error)};process.exitCode=1;console.error('Personal recognition acceptance failed at '+current+'; sanitized report saved.');
+ report.nativeDiagnostics=[];
+ for(const owner of owners){const binding=bindings.get(owner.accountId);if(!binding)continue;try{const info=JSON.parse(await dockerRun(['inspect',binding.instance.id]))[0];assert.equal(info.Config.Labels['io.metaontoos.personal-runtime.pool'],poolNamespace);const logs=await promisify(execFile)('docker',['logs','--tail','100',info.Id],{windowsHide:true,maxBuffer:2*1024*1024}).catch(error=>({stdout:error.stdout??'',stderr:error.stderr??''}));report.nativeDiagnostics.push({owner:owner.id,state:info.State.Status,errors:redact(logs.stdout+'\n'+logs.stderr).split(/\r?\n/).filter(line=>/error|warn|failed|unavailable/i.test(line)).slice(-24)});}catch(diagnostic){report.nativeDiagnostics.push({owner:owner.id,failure:redact(diagnostic)});}}
+}
 finally{
  const cleanup=async(name:string,run:()=>Promise<void>)=>{report.cleanup.stage=name;await save();try{await run();}catch(error){report.cleanup[name+'Failure']=redact(error);process.exitCode=1;}};
  await cleanup('runtime',async()=>{await runtime?.close();report.cleanup.runtime=true;});
