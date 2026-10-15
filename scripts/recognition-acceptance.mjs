@@ -81,7 +81,8 @@ try{
   api=launch(apiArgs,resolve(root,'backend'),env);
   await ready(async()=>{const result=await fetch('http://127.0.0.1:'+apiPort+'/health',{signal:AbortSignal.timeout(1000)});return result.ok&&(await result.json()).ready===true;},'API');
   const patch=resolve(home,'workbench.patch.yml');
-  await writeFile(patch,`${dshRuntimePatch()}- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- id: workspace-controller\n  config:\n    documentsDirectory: ${JSON.stringify(resolve(home,'documents'))}\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(pathToFileURL(resolve(directory,'plugin/host.mjs')).href)}\n`);
+  const auditPatch=live?`    - id: recognition-acceptance-audit\n      name: ${JSON.stringify(pathToFileURL(resolve(root,'backend/scripts/fixtures/recognition-audit.mjs')).href)}\n`:'';
+  await writeFile(patch,`${dshRuntimePatch()}- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- id: workspace-controller\n  config:\n    documentsDirectory: ${JSON.stringify(resolve(home,'documents'))}\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(pathToFileURL(resolve(directory,'plugin/host.mjs')).href)}\n${auditPatch}`);
   const dsh=launch([resolve(integration,'.local/node_modules/@deepseek-ai/dsh/lib/bin.js'),'--profile','web','--patch',patch,'--host','127.0.0.1','--port','3133','--no-open'],root,env);
   await ready(async()=>{const receipt=JSON.parse(await readFile(runtimeFile,'utf8'));return receipt.pid===dsh.pid&&(await fetch(origin+'/website/',{signal:AbortSignal.timeout(1000)})).ok;},'dsh');
   console.log('Owned recognition '+(live?'live':'fixture')+' services ready; ordinary services preserved.');

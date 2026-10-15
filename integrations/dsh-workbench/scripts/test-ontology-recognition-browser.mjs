@@ -5,6 +5,8 @@ import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {assertRecognitionAcceptanceScope} from '../../../scripts/recognition-acceptance-scope.mjs';
 import {dismissNativeSetup} from './browser-support.mjs';
+import {verifyNativeRecognition} from './recognition-native-browser.mjs';
+import {createHash} from 'node:crypto';
 const root=fileURLToPath(new URL('../',import.meta.url)),runtime=JSON.parse(await readFile(process.env.METAONTOOS_RUNTIME_FILE,'utf8')),config=JSON.parse(await readFile(process.env.METAONTOOS_API_CONFIG,'utf8')),live=process.argv.includes('--live');
 assertRecognitionAcceptanceScope({optIn:process.env.METAONTOOS_ACCEPTANCE_MUTATIONS==='true',workspaceId:config.workspaceId,apiPort:config.port,origin:runtime.origin});
 const output=process.env.METAONTOOS_RECOGNITION_OUTPUT||resolve(root,'verification/ontology-recognition');await mkdir(output,{recursive:true});
@@ -18,15 +20,37 @@ async function api(path,method='GET',body){return page.evaluate(async({path,meth
 async function getTask(id){const result=await api('/recognition/tasks/'+id);assert.equal(result.status,200);return result.body;}
 async function model(){const result=await api('/model');assert.equal(result.status,200);return result.body;}
 async function shot(name){await page.screenshot({path:resolve(output,name)});report.screenshots.push(name);}
-async function upload(name){await dialog().getByRole('button',{name:'上传新文件',exact:true}).click();await dialog().getByLabel('选择识别文件',{exact:true}).setInputFiles({name,mimeType:'text/csv',buffer:Buffer.from('设备编码,设备名称,位置编码\nD001,压缩机,L001\nD002,泵,L002\n')});const response=page.waitForResponse(r=>new URL(r.url()).pathname===prefix+'/recognition/tasks'&&r.request().method()==='POST');await dialog().getByRole('button',{name:'上传并解析',exact:true}).click();const r=await response;assert.equal(r.status(),200);const t=await r.json();await dialog().getByRole('heading',{name:'解析预览与有效范围',exact:true}).waitFor();return t;}
-async function analyze(t){await dialog().getByLabel('识别要求',{exact:true}).fill('请识别一个设备对象，仅使用普通文本属性。所有建议须附准确来源依据，不要枚举、语义引用或关系。');await dialog().getByRole('button',{name:'开始识别',exact:true}).click();await dialog().getByRole('heading',{name:'候选审核',exact:true}).waitFor({timeout:120000});return getTask(t.id);}
+async function upload(name){
+ await dialog().getByRole('button',{name:'上传新文件',exact:true}).click();
+ const input=live?{name:'devices.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:await readFile(resolve(root,'../../backend/tests/fixtures/recognition-equipment.xlsx'))}:{name,mimeType:'text/csv',buffer:Buffer.from('设备编码,设备名称,位置编码\nD001,压缩机,L001\nD002,泵,L002\n')};
+ await dialog().getByLabel('选择识别文件',{exact:true}).setInputFiles(input);
+ const response=page.waitForResponse(r=>new URL(r.url()).pathname===prefix+'/recognition/tasks'&&r.request().method()==='POST');
+ await dialog().getByRole('button',{name:'上传并解析',exact:true}).click();const r=await response;assert.equal(r.status(),200);const t=await r.json();if(live)assert.equal(t.files[0].format,'xlsx');
+ await dialog().getByRole('heading',{name:'解析预览与有效范围',exact:true}).waitFor();return t;
+}
+async function analyze(t){
+ await dialog().getByLabel('识别要求',{exact:true}).fill('请识别一个设备对象，仅使用普通文本属性。所有建议须附准确来源依据，不要枚举、语义引用或关系。');
+ const response=page.waitForResponse(r=>new URL(r.url()).pathname===prefix+'/recognition/tasks/'+t.id+'/analyze'&&r.request().method()==='POST',{timeout:110000});
+ await dialog().getByRole('button',{name:'开始识别',exact:true}).click();
+ const settled=await response;assert.equal(settled.status(),200);const task=await settled.json();
+ if(task.status!=='ready')throw Error('Recognition settled without candidates: '+JSON.stringify({status:task.status,error:task.error,runs:task.runs.map(run=>({id:run.id,status:run.status,error:run.error}))}));
+ await dialog().getByRole('heading',{name:'候选审核',exact:true}).waitFor();return getTask(t.id);
+}
 async function choose(id){await candidate(id).getByRole('checkbox').first().check();}
 async function adopt(){const [response]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/adopt')),dialog().getByRole('button',{name:/^确认采纳所选候选/}).click()]);return response;}
 try{
  await check('unadmitted browser cannot access or create recognition tasks',async()=>{const stranger=await browser.newContext();try{for(const [method,url] of [['GET',prefix+'/recognition/tasks'],['POST',prefix+'/recognition/tasks']]){const r=await stranger.request.fetch(runtime.origin+url,{method,...(method==='POST'?{data:{entry:'upload',files:[]}}:{})});assert.ok([401,403].includes(r.status()));}}finally{await stranger.close();}});await page.goto(runtime.entryUrl);await page.waitForLoadState('networkidle');const preview=page.getByRole('button',{name:'进入本地预览',exact:true});try{await preview.waitFor({timeout:5000});await preview.click();}catch{}await dismissNativeSetup(page);
  await page.getByTestId('metaontoos-center-ONTO').click();await page.getByTestId('ontology-frontend').waitFor();await page.getByRole('button',{name:'上传文档识别',exact:true}).click();await dialog().waitFor();
  let t;
- await check('actual upload and persisted parse preview; inference is explicit',async()=>{t=await upload('devices.csv');assert.equal(t.status,'parsed');assert.equal(t.candidates.length,0);assert.ok(t.files[0].tables[0].rows.length);await dialog().getByRole('columnheader',{name:'源行',exact:true}).waitFor();assert.equal((await getTask(t.id)).runs.length,0);await shot('parse-desktop.png');await dialog().getByRole('button',{name:'应用表头与范围',exact:true}).click();await dialog().getByRole('button',{name:'开始识别',exact:true}).waitFor({state:'visible'});});
+ await check('actual upload and persisted parse preview; inference is explicit',async()=>{
+  t=await upload('devices.csv');assert.equal(t.status,'parsed');assert.equal(t.candidates.length,0);assert.ok(t.files[0].tables[0].rows.length);
+  await dialog().getByRole('columnheader',{name:'源行',exact:true}).waitFor();assert.equal((await getTask(t.id)).runs.length,0);await shot('parse-desktop.png');
+  await dialog().getByLabel(/ 起始行$/).fill('2');
+  const prepared=page.waitForResponse(response=>new URL(response.url()).pathname.endsWith('/'+t.id+'/prepare'));
+  await dialog().getByRole('button',{name:'应用表头与范围',exact:true}).click();assert.equal((await prepared).status(),200);
+  assert.equal((await getTask(t.id)).selections[0].rowStart,2);
+  await dialog().getByRole('button',{name:'开始识别',exact:true}).waitFor({state:'visible'});
+ });
  await check('explicit inference and editable evidence-backed candidates',async()=>{t=await analyze(t);assert.equal(t.status,'ready');assert.ok(t.candidates.length);assert.ok(t.candidates.every(c=>c.evidence.length));await dialog().getByText(/来源依据/).first().waitFor();await dialog().getByRole('button',{name:/^审核候选/}).click();await candidate(t.candidates[0].id).scrollIntoViewIfNeeded();await shot('review-desktop.png');});
  const chosen=t.candidates.find(c=>c.kind==='object');assert.ok(chosen,'Model must return an object candidate');const edited='人工审核设备';
  await candidate(chosen.id).getByLabel('候选名称',{exact:true}).fill(edited);await choose(chosen.id);await candidate(chosen.id).locator('details').scrollIntoViewIfNeeded();await shot('review-evidence.png');await page.setViewportSize({width:390,height:844});for(const theme of ['light','dark']){await page.emulateMedia({colorScheme:theme});await candidate(chosen.id).getByLabel('候选名称',{exact:true}).scrollIntoViewIfNeeded();await shot('mobile-review-'+theme+'.png');}await page.setViewportSize({width:1440,height:1000});await page.emulateMedia({colorScheme:'light'});
@@ -38,7 +62,16 @@ try{
  }
  await check('modal focus isolation, mobile and light/dark themes',async()=>{await page.evaluate(()=>document.querySelector('.moo-ontology-background button')?.focus());await page.keyboard.press('Tab');assert.equal(await dialog().evaluate(e=>e.contains(document.activeElement)),true);assert.equal(await page.locator('.moo-ontology-background').evaluate(e=>e.inert),true);await page.getByTestId('metaontoos-chat-dock').waitFor({state:'hidden'});await page.setViewportSize({width:390,height:844});for(const theme of ['light','dark']){await page.emulateMedia({colorScheme:theme});await shot('mobile-'+theme+'.png');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}await page.setViewportSize({width:1440,height:1000});});
  await check('existing manual creation remains available and single official composer',async()=>{await dialog().getByRole('button',{name:'关闭并保留审核',exact:true}).click();await page.getByRole('button',{name:'+ 创建',exact:true}).click();const manual=page.getByTestId('object-creation');await manual.waitFor();await shot('manual-creation.png');await manual.locator('input[name=name]').fill('保留手动输入');await page.evaluate(id=>{location.hash='ontology-recognition='+id;},t.id);assert.equal(await dialog().count(),0);assert.equal(await manual.locator('input[name=name]').inputValue(),'保留手动输入');const close=manual.getByRole('button',{name:/关闭/}).first();await close.click();await page.getByTestId('object-draft-inbox').getByRole('button',{name:'关闭草稿箱',exact:true}).last().click();await page.getByRole('button',{name:'继续打开文档识别任务',exact:true}).click();await dialog().waitFor();await dialog().getByRole('button',{name:'关闭并保留审核',exact:true}).click();assert.ok(await page.locator('[data-conversation-content] [contenteditable="true"]').count()<=1);});
- const sql=createRequire(resolve(root,'../../backend/package.json'))('postgres')(config.databaseUrl,{max:1,onnotice:()=>{}});try{await sql.begin(async tx=>{await tx`select set_config('metaontoos.workspace_id',${config.workspaceId},true),set_config('metaontoos.operator_id',${config.operatorId},true)`;const rows=await tx`select payload from metaontoos_ontology.recognition_tasks where workspace_id=${config.workspaceId} and id=${t.id}`;assert.equal(rows[0].payload.candidates.length,t.candidates.length);const saved=await model(),stored=await tx`select snapshot from metaontoos_ontology.workspaces where id=${config.workspaceId}`;assert.deepEqual(stored[0].snapshot,saved);});report.checks.push('fresh API and scoped PostgreSQL model/task readback match');}finally{await sql.end();}
+ if(live)await verifyNativeRecognition({page,runtime,api,check,shot,report});
+ const sql=createRequire(resolve(root,'../../backend/package.json'))('postgres')(config.databaseUrl,{max:1,onnotice:()=>{}});try{await sql.begin(async tx=>{
+  await tx`select set_config('metaontoos.workspace_id',${config.workspaceId},true),set_config('metaontoos.operator_id',${config.operatorId},true)`;
+  for(const id of [t.id,...(report.native?[report.native.taskId]:[])]){
+   const fresh=await getTask(id),rows=await tx`select payload from metaontoos_ontology.recognition_tasks where workspace_id=${config.workspaceId} and id=${id}`;assert.deepEqual(rows[0].payload,fresh);
+   const originals=await tx`select id,sha256,original from metaontoos_ontology.recognition_attachments where workspace_id=${config.workspaceId} and task_id=${id}`;
+   for(const original of originals){assert.equal(createHash('sha256').update(original.original).digest('hex'),original.sha256);assert.equal(fresh.files.find(file=>file.id===original.id)?.sha256,original.sha256);}
+  }
+  const saved=await model(),stored=await tx`select snapshot from metaontoos_ontology.workspaces where id=${config.workspaceId}`;assert.deepEqual(stored[0].snapshot,saved);
+ });report.checks.push('fresh API and scoped PostgreSQL model/tasks/original-byte hashes match');}finally{await sql.end();}
  assert.deepEqual(report.pageErrors,[]);
 }catch(e){report.error=String(e.message).replace(/([?&](?:token|secret|key|password|auth)[^=]*=)[^&\s"']+/gi,'$1[redacted]');await shot('failure.png').catch(()=>{});console.error(report.error);process.exitCode=1;}
 finally{report.finishedAt=new Date().toISOString();await writeFile(resolve(output,'browser-report.json'),JSON.stringify(report,null,2)+'\n');await browser.close();}
