@@ -61,7 +61,7 @@ export interface PersonalAiService {
 - Create `backend/src/personal-ai/{domain,schema,repository}.ts`.
 - Create `backend/migrations/0005_personal_ai.sql` and `backend/scripts/migrate-personal-ai.mjs`.
 - Create the contract above and backend tests `personal-ai-domain.test.ts`, `personal-ai-api.test.ts`.
-- Modify `backend/src/app.ts`, `backend/package.json`, `backend/scripts/configure-ci.mjs`.
+- Modify `backend/src/app.ts`, `backend/src/config.ts`, `backend/tests/config.test.ts`, `backend/package.json`, `backend/scripts/configure-ci.mjs`.
 - Create `integrations/dsh-workbench/src/personal-ai-api-host.mjs` and `test/personal-ai-api-host.test.mjs`.
 - Modify integration `src/host.mjs`, `src/account-webserver.mjs` and build source manifests as needed.
 
@@ -96,7 +96,7 @@ const envelope = sealSecret(input.apiKey, config.vaultKey, aad);
 ```
 
 - [ ] Step 4: Add the guarded API controller and same-origin proxy. Forbid caller Authorization/identity headers, ambiguous cookies, query/encoded traversal, wrong methods and oversized bodies. Forward only the platform session cookie and service-owned transport credentials. This prefix is delegated through account-webserver so non-admin members can use their own configuration; it must never proxy native dsh or arbitrary API paths. Bound/redact upstream responses so a malformed backend cannot leak submitted or stored secrets.
-- [ ] Step 5: Add migration to disposable CI setup and npm tests; migrate only the dedicated test database locally. Run new tests, backend typecheck, existing backend account/authorization/shared tests and relevant integration proxy tests. Record exact commands/results, commit scoped files, and self-review.
+- [ ] Step 5: Support only the receipt-named disposable DB when `NODE_ENV=test` and `METAONTOOS_TEST_DATABASE_NAME` matches `metaontoos_personal_ai_[a-f0-9]{10}`, with host/port/role constraints and production `/postgres` defaults preserved; test rejection without the explicit flags. Add migration to disposable CI setup and npm tests; migrate only the dedicated test database locally. Run new tests, backend typecheck, existing backend account/authorization/shared tests and relevant integration proxy tests. Record exact commands/results, commit scoped files, and self-review.
 
 ### Task 2: Personal settings UI, account entry and browser acceptance
 
@@ -131,3 +131,4 @@ Define the fixture `transport` in its test using a recorded same-origin request,
 ## Completion and next module
 
 Both tasks require spec and code-quality review. Run one broad final branch review. Report module 1 as configuration persistence only with real database/browser evidence; do not describe user runtime isolation or provider inference as delivered. Retain the current shared administrator native gate. Show this module for user feedback before implementing the next delivery module defined in the design.
+
