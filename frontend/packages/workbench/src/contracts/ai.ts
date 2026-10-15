@@ -7,5 +7,7 @@ export interface AiSaveInput {revision:number;name:string;config:MethodConfig}
 export interface AiMethodVersion {resourceId:string;version:number;name:string;config:MethodConfig;at:string;actorId:string}
 export interface AiPublishInput {revision:number}
 export interface AiStatusInput {revision:number;status:'active'|'disabled'}
-export interface AiCatalog {resources:AiMethodResource[];principalId:string;canWrite:boolean;canPublish:boolean;canManage:boolean}
-export interface AiService {list(signal?:AbortSignal):Promise<AiCatalog>;get(id:string,signal?:AbortSignal):Promise<AiMethodResource>;create(input:AiCreateInput):Promise<AiMethodResource>;save(id:string,input:AiSaveInput):Promise<AiMethodResource>;publish(id:string,input:AiPublishInput):Promise<AiMethodResource>;setStatus(id:string,input:AiStatusInput):Promise<AiMethodResource>;versions(id:string,signal?:AbortSignal):Promise<AiMethodVersion[]>}
+export interface AiPageQuery {cursor?:string;search?:string}
+export interface AiCatalog {resources:AiMethodResource[];principalId:string;canWrite:boolean;canPublish:boolean;canManage:boolean;nextCursor:string|null}
+export interface AiVersionsPage {versions:AiMethodVersion[];nextCursor:string|null}
+export interface AiService {list(signal?:AbortSignal,query?:AiPageQuery):Promise<AiCatalog>;get(id:string,signal?:AbortSignal):Promise<AiMethodResource>;create(input:AiCreateInput):Promise<AiMethodResource>;save(id:string,input:AiSaveInput):Promise<AiMethodResource>;publish(id:string,input:AiPublishInput):Promise<AiMethodResource>;setStatus(id:string,input:AiStatusInput):Promise<AiMethodResource>;versions(id:string,signal?:AbortSignal,query?:Pick<AiPageQuery,'cursor'>):Promise<AiVersionsPage>}

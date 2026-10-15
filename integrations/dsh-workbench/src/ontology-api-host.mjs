@@ -27,22 +27,22 @@ export function sessionCookieHeader(req) {
   const matches = raw.split(';').map(part => part.trim()).filter(part => part.split('=', 1)[0] === 'metaontoos_session');
   return matches.length === 1 && /^metaontoos_session=[A-Za-z0-9_-]{1,512}$/.test(matches[0]) ? matches[0] : undefined;
 }
-export function createOntologyApiHandler({config, authorize, origin, maxBytes = 1024*1024, pathPrefix=prefix, methods=METHODS, upstreamPrefix='/api/ontology',timeoutMs=15000,analyzeTimeoutMs=105000}) {
+export function createOntologyApiHandler({config, authorize, origin, maxBytes = 1024*1024, responseBytes, queryParameters, pathPrefix=prefix, methods=METHODS, upstreamPrefix='/api/ontology',timeoutMs=15000,analyzeTimeoutMs=105000}) {
   return async (req,res) => {
-    const finish = (status,message) => { closeIncompleteRequest(req,res);if(res.destroyed)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify({message})); };
+    const finish = (status,message) => { closeIncompleteRequest(req,res);if(res.destroyed||res.writableEnded||res.headersSent)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify({message})); };
     const rejection=authorize(req);
     if(rejection!==undefined) return finish(rejection,'需要当前工作台的操作员访问授权。');
     if(!config) return finish(503,'本体业务服务尚未配置，请启动本地业务后端；当前输入仍保留。');
     const callerOrigin=typeof origin==='function'?origin():origin;
     if(req.headers.origin && req.headers.origin!==callerOrigin || !['GET','HEAD'].includes(req.method) && req.headers.origin!==callerOrigin) return finish(403,'仅允许当前工作台的同源操作。');
-    const path=(req.url||'').slice(pathPrefix.length);
-    if(path.includes('?') || path.includes('%') || path.includes('..') || !req.url?.startsWith(pathPrefix)) return finish(400,'请求路径无效。');
+    const rawPath=(req.url||'').slice(pathPrefix.length),separator=rawPath.indexOf('?'),path=separator<0?rawPath:rawPath.slice(0,separator);
+    if(path.includes('%') || path.includes('..') || !req.url?.startsWith(pathPrefix)||(separator>=0&&(!queryParameters||!queryParameters(path,new URLSearchParams(rawPath.slice(separator+1)),req.method)))) return finish(400,'请求路径无效。');
     const match=methods.find(([pattern])=>pattern.test(path));
     if(!match) return finish(404,'本体接口不存在。');
     if(!match[1].includes(req.method)) return finish(405,'该接口不支持此操作。');
     const recognition=path.startsWith('/recognition/');
     const bodyLimit=path==='/recognition/tasks'&&req.method==='POST'?24*1024*1024:recognition&&/\/(?:candidates|adopt)$/.test(path)?2*1024*1024:maxBytes;
-    const responseLimit=recognition?24*1024*1024:maxBytes*2;
+    const responseLimit=recognition?24*1024*1024:responseBytes??maxBytes*2;
     const abort=new AbortController();
     const disconnected=()=>{if(!res.writableEnded)abort.abort();};
     req.once('aborted',disconnected);res.once('close',disconnected);
@@ -56,7 +56,7 @@ export function createOntologyApiHandler({config, authorize, origin, maxBytes = 
         catch(error) { return finish(signal.aborted?503:error.status??400,'请求读取失败或超时，当前输入仍保留。'); }
       }
       const cookie=config.authMode==='account'?sessionCookieHeader(req):undefined;
-      const response=await fetch(config.origin+upstreamPrefix+path,{method:req.method,headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',...(cookie?{Cookie:cookie}:{}),...(config.authMode==='account' && !['GET','HEAD'].includes(req.method)?{Origin:callerOrigin}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},body,redirect:'error',signal});
+      const response=await fetch(config.origin+upstreamPrefix+rawPath,{method:req.method,headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',...(cookie?{Cookie:cookie}:{}),...(config.authMode==='account' && !['GET','HEAD'].includes(req.method)?{Origin:callerOrigin}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},body,redirect:'error',signal});
       const parts=[];let bytes=0;for await(const part of response.body??[]){bytes+=part.length;if(bytes>responseLimit){abort.abort();return finish(502,'业务服务响应无效，请重试。');}parts.push(part);}
       const payload=Buffer.concat(parts).toString('utf8');
       if(!response.headers.get('content-type')?.includes('application/json')) return finish(502,'业务服务响应无效，请重试。');

@@ -16,5 +16,8 @@ test('AI proxy enforces route methods, admission, origin and JSON; strips client
  for(const route of ['publish','status']){assert.equal((await fetch(base+'/resources/'+id+'/'+route,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Cookie:'metaontoos_session=business'},body:'{"revision":0}'})).status,200);assert.equal(seen.url,'/api/ai/resources/'+id+'/'+route);assert.equal((await fetch(base+'/resources/'+id+'/'+route)).status,405);}
  assert.equal((await fetch(base+'/resources/'+id+'/versions')).status,200);assert.equal(seen.url,'/api/ai/resources/'+id+'/versions');assert.equal((await fetch(base+'/resources/'+id+'/versions',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,405);
  assert.equal((await fetch(base+'/resources/'+id.replaceAll('-','a')+'/versions')).status,404);
+ assert.equal((await fetch(base+'/resources?search=allowed')).status,200);assert.equal(seen.url,'/api/ai/resources?search=allowed');
+ for(const query of ['?search=a&search=b','?cursor=a&cursor=b','?unknown=x'])assert.equal((await fetch(base+'/resources'+query)).status,400);
+ assert.equal((await fetch(base+'/resources?search=x',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,400);
  assert.equal((await fetch(base+'/teams')).status,404);
 });

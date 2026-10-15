@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import {AiRepository} from './ai/repository.ts';
+import {AI_REQUEST_BYTES} from '../../frontend/packages/workbench/src/contracts/ai-limits.ts';
 import {aiController} from './ai/controller.ts';
 import {timingSafeEqual,createHash} from 'node:crypto';
 import {Body,Catch,Controller,Get,HttpCode,HttpException,Module,Param,Post,Put,Req,Res,type ArgumentsHost,type CanActivate,type ExceptionFilter,type ExecutionContext} from '@nestjs/common';
@@ -121,8 +122,8 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   class HealthController { @Get('health') async health(){if(identity){await identity.publicConfig();await repo.ready();}else{await shared.authorize('ontology','read');await repo.load();}return {ready:true,scope:'local-development-workspace'};} }
   @Module({controllers:[AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,HealthController]}) class AppModule {}
   const app=await NestFactory.create<NestFastifyApplication>(AppModule,new FastifyAdapter({logger:false,bodyLimit:2*1024*1024}),{logger:false});
-  // Only the bounded base64 upload endpoint gets a larger envelope; other routes keep 2 MiB.
-  app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;method:string|string[];bodyLimit?:number})=>{if(route.url==='/api/ontology/recognition/tasks'&&route.method==='POST')route.bodyLimit=24*1024*1024;});
+  // Domain-specific finite envelopes; unrelated routes retain the default 2MiB.
+  app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;method:string|string[];bodyLimit?:number})=>{if(route.url==='/api/ontology/recognition/tasks'&&route.method==='POST')route.bodyLimit=24*1024*1024;if((route.url==='/api/ai/resources'&&route.method==='POST')||(route.url==='/api/ai/resources/:id'&&route.method==='PUT'))route.bodyLimit=AI_REQUEST_BYTES;});
   const expected=createHash('sha256').update(config.apiToken).digest(),webOrigin=config.webOrigin??'http://127.0.0.1:3103';
   const guard:CanActivate={async canActivate(context:ExecutionContext){
     const request=context.switchToHttp().getRequest<IdentityRequest>();
