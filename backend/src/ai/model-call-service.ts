@@ -1,0 +1,49 @@
+import {randomUUID} from 'node:crypto';
+import {setTimeout as delay} from 'node:timers/promises';
+import type {ModelCall,ModelInferenceInput} from '../../../frontend/packages/workbench/src/contracts/model-calls.ts';
+import {ModelCallRepository} from './model-call-repository.ts';
+import {parseCallInput,activeCall} from './model-call-domain.ts';
+import {invokeModel,prepareModelDestination,ProviderFailure} from './model-transport.ts';
+import type {ModelNetworkPolicy} from './model-network.ts';
+import {DomainError} from '../ontology/domain.ts';
+type Run={abort:AbortController;promise:Promise<void>};
+export class ModelCallRuntime{
+ readonly id=randomUUID();readonly runs=new Map<string,Run>();
+ async close(){for(const run of this.runs.values())run.abort.abort();await Promise.allSettled([...this.runs.values()].map(r=>r.promise));}
+}
+export class ModelCallService{
+ constructor(private repo:ModelCallRepository,private runtime:ModelCallRuntime,private policy?:ModelNetworkPolicy,private currentAdmission:()=>Promise<void>=async()=>{}){}
+ async start(id:string,kind:'check'|'inference',raw:unknown):Promise<ModelCall>{
+  await this.currentAdmission();const input=parseCallInput(raw,kind),created=await this.repo.createCall(id,kind,input,this.runtime.id);
+  if(created.created){const abort=new AbortController();const promise=this.execute(created.record,created.operation!,abort.signal).catch(async()=>{await this.repo.finish(created.record.id,this.runtime.id,'unknown','PERSISTENCE_OR_WORKER_UNKNOWN').catch(()=>{});}).finally(()=>this.runtime.runs.delete(created.record.id));this.runtime.runs.set(created.record.id,{abort,promise});}
+  return created.record;
+ }
+ get(id:string){return this.repo.getCall(id);}
+ list(id:string,query:unknown){return this.repo.listCalls(id,query);}
+ async cancel(id:string,raw:unknown){if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length)throw new DomainError('取消请求不能携带覆盖字段。');const record=await this.repo.cancel(id);this.runtime.runs.get(id)?.abort.abort();return record;}
+ private async execute(call:ModelCall,input:ModelInferenceInput,signal:AbortSignal){
+  let useBackup=false,retry=0;
+  while(!signal.aborted){
+   try{
+    await this.currentAdmission();const target=await this.repo.target(call.id,this.runtime.id,useBackup,input);if(!target)return;
+    // Resolve approved origin and pin address before reading the credential or committing the final send authorization.
+    const deadline=Date.now()+target.config.timeoutMs!,destination=await prepareModelDestination(target.config,this.policy,signal);
+    await this.currentAdmission();const attempt=await this.repo.beginAttempt(call.id,this.runtime.id,target,input);if(!attempt)return;
+    const result=await invokeModel(target.config,input.context,attempt.key,this.policy,signal,destination,deadline);
+    await this.repo.finish(call.id,this.runtime.id,'succeeded',null,result);return;
+   }catch(error){
+    const provider=error instanceof ProviderFailure?error:null,code=provider?.code??(error instanceof DomainError?error.code:'MODEL_EXECUTION_UNKNOWN');
+    // Only explicit rejection (429/503) permits retry or fallback. Timeout/connection ambiguity never replays.
+    const targetPolicy=useBackup?call.attempts.at(-1)?.snapshot.config:null;
+    const current=await this.repo.getCall(call.id).catch(()=>null);
+    if(current&&!activeCall(current.status))return;
+    const last=current?.attempts.at(-1),retries=useBackup?(last?.snapshot.config.retries??targetPolicy?.retries??0):call.snapshot.config.retries!;
+    const canRetry=Boolean(provider?.retryable)&&retry<retries;
+    const canBackup=Boolean(provider?.retryable)&&!canRetry&&!useBackup&&call.snapshot.config.allowBackup;
+    if(canRetry||canBackup){await this.repo.finish(call.id,this.runtime.id,'failed',code,undefined,false);if(canBackup){useBackup=true;retry=0;}else retry++;try{await delay(250,undefined,{signal});}catch{break;}continue;}
+    await this.repo.finish(call.id,this.runtime.id,signal.aborted?'unknown':provider?.unknown||!provider&&!(error instanceof DomainError)?'unknown':'failed',signal.aborted?'WORKER_INTERRUPTED_UNKNOWN':code);return;
+   }
+  }
+  await this.repo.finish(call.id,this.runtime.id,'unknown','WORKER_INTERRUPTED_UNKNOWN');
+ }
+}

@@ -14,6 +14,12 @@ const ui={Button:({variant,size,icon,...props})=>React.createElement('button',pr
 const render=element=>renderToStaticMarkup(React.createElement(WorkbenchUIProvider,{value:ui},element));
 const legacy={description:'旧登记',mode:'external',protocol:'openai-completions',modelId:'deepseek-flash',endpoint:'https://api.deepseek.com',credentialRef:'provider',capabilities:['text']};
 const configured={...legacy,contextLimit:8192,maxOutputTokens:1024,parameters:{temperature:0.3},taskTypes:['analysis','extraction']};
+test('model editor exposes bounded execution policy and detail offers an explicit saved snapshot check',()=>{
+ const edit=render(React.createElement(ModelEditor,{resource:null,service:{},onSaved(){},onClose(){},onDirty(){},onEdit(){}}));
+ for(const label of ['超时（毫秒）','重试次数','启用固定版本备用','备用模型资源 ID','备用发布版本'])assert.ok(edit.includes(label),label);
+ const detail=render(React.createElement(ModelDetail,{resource:{id:'test',key:'model',kind:'model',name:'模型',revision:2,status:'active',publishedVersion:1,updatedAt:'2026-10-15T00:00:00Z',draft:configured},service:{},catalog:{canWrite:true},loading:false,commandBusy:false,heading:{current:null},onEdit(){},onSaved(){},onBusy(){}}));
+ for(const label of ['ai-model-check-panel','已保存草稿','指定发布版本','发起真实检查','尚未检查'])assert.ok(detail.includes(label),label);
+});
 test('model detail renders actual declared constraints and keeps legacy execution unconfigured',()=>{
  const props={resource:{id:'test',key:'model',kind:'model',name:'模型',revision:0,status:'active',publishedVersion:null,updatedAt:'2026-10-15T00:00:00Z',draft:configured},service:{},catalog:null,loading:false,commandBusy:false,heading:{current:null},onEdit(){},onSaved(){},onBusy(){}};
  const html=render(React.createElement(ModelDetail,props));

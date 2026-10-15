@@ -2,7 +2,7 @@ import type {ModelConfig} from '../../../frontend/packages/workbench/src/contrac
 import {hasModelConstraints,parseModelConfig} from '../../../frontend/packages/workbench/src/contracts/model-config.ts';
 import {DomainError} from '../ontology/domain.ts';
 import {assertModelParametersSupported} from './domain.ts';
-type JsonValue=null|boolean|number|string|JsonValue[]|{[key:string]:JsonValue};
+import type {JsonValue} from '../../../frontend/packages/workbench/src/contracts/json.ts';
 export interface ModelContextInput {system:string;messages:readonly {role:'user'|'assistant'|'tool';content:string}[];tools:readonly {name:string;description:string;inputSchema:{[key:string]:JsonValue}}[]}
 export interface ModelContextEstimate {method:'utf8-bytes-plus-framing-v1';estimatedInputTokens:number;reservedOutputTokens:number;estimatedTotalTokens:number;contextLimit:number}
 function invalid():never{throw new DomainError('上下文预检只接受有界的实际系统说明、文本消息和 JSON 工具声明。',422,'INVALID_MODEL_CONTEXT');}

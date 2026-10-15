@@ -1,0 +1,59 @@
+import http from 'node:http';
+import https from 'node:https';
+import type {LookupFunction} from 'node:net';
+import type {ModelConfig} from '../../../frontend/packages/workbench/src/contracts/ai.ts';
+import {hasModelExecution} from '../../../frontend/packages/workbench/src/contracts/model-config.ts';
+import {preflightModelContext,type ModelContextInput} from './model-context.ts';
+import {resolveModelDestination,type ModelNetworkPolicy} from './model-network.ts';
+import {DomainError} from '../ontology/domain.ts';
+export class ProviderFailure extends Error{constructor(readonly code:string,readonly retryable=false,readonly unknown=false){super(code);}}
+export interface ModelResult {text:string;requestId:string|null;usage:{inputTokens:number;outputTokens:number}|null}
+export function modelRequestBody(config:ModelConfig,input:ModelContextInput):Record<string,unknown>{
+ preflightModelContext(config,input);if(!hasModelExecution(config))throw new DomainError('请先保存完整执行策略。',422,'MODEL_EXECUTION_NOT_CONFIGURED');
+ if(input.messages.some(m=>m.role==='tool'))throw new DomainError('当前文本调用未开放工具结果回传。',422,'UNSUPPORTED_MODEL_INPUT');
+ const tools=input.tools.map(t=>({name:t.name,description:t.description,parameters:t.inputSchema}));
+ if(tools.some(t=>!/^[-a-zA-Z0-9_]{1,128}$/.test(t.name))||new Set(tools.map(t=>t.name)).size!==tools.length)throw new DomainError('工具名无效或重复。',422,'INVALID_MODEL_CONTEXT');
+ const common={model:config.modelId,stream:false,...config.parameters};
+ return config.protocol==='openai-completions'?{...common,max_tokens:config.maxOutputTokens,messages:[...(input.system?[{role:'system',content:input.system}]:[]),...input.messages],...(tools.length?{tools:tools.map(t=>({type:'function',function:t}))}:{})}:{...common,max_output_tokens:config.maxOutputTokens,instructions:input.system,input:input.messages.map(m=>({role:m.role,content:m.content})),...(tools.length?{tools:tools.map(t=>({type:'function',...t}))}:{})};
+}
+function parseResponse(config:ModelConfig,raw:Buffer,key:string,requestId:string|null):ModelResult{
+ const object=(value:unknown):value is Record<string,unknown>=>Boolean(value)&&typeof value==='object'&&!Array.isArray(value);
+ let body:unknown;try{body=JSON.parse(raw.toString('utf8'));}catch{throw new ProviderFailure('INVALID_PROVIDER_RESPONSE');}
+ if(!object(body)||body.error)throw new ProviderFailure('INVALID_PROVIDER_RESPONSE');
+ let text:unknown;
+ if(config.protocol==='openai-completions'){const choice=Array.isArray(body.choices)?body.choices[0]:null;text=object(choice)&&object(choice.message)?choice.message.content:null;}
+ else if(body.status==='completed'&&Array.isArray(body.output)){const parts:string[]=[];for(const message of body.output){if(object(message)&&message.type==='message'&&Array.isArray(message.content))for(const item of message.content)if(object(item)&&item.type==='output_text'&&typeof item.text==='string')parts.push(item.text);}text=parts.join('');}
+ if(typeof text!=='string'||!text.trim())throw new ProviderFailure('EMPTY_PROVIDER_OUTPUT');
+ if(Buffer.byteLength(text)>65536)throw new ProviderFailure('PROVIDER_OUTPUT_TOO_LARGE');
+ const safeText=text.split(key).join('[REDACTED]');if(Buffer.byteLength(safeText)>65536)throw new ProviderFailure('PROVIDER_OUTPUT_TOO_LARGE');
+ const u=object(body.usage)?body.usage:{},inputTokens=config.protocol==='openai-completions'?u.prompt_tokens:u.input_tokens,outputTokens=config.protocol==='openai-completions'?u.completion_tokens:u.output_tokens;
+ return {text:safeText,requestId:requestId&&!requestId.includes(key)&&/^[\w.-]{1,200}$/.test(requestId)?requestId:null,usage:typeof inputTokens==='number'&&Number.isSafeInteger(inputTokens)&&inputTokens>=0&&typeof outputTokens==='number'&&Number.isSafeInteger(outputTokens)&&outputTokens>=0?{inputTokens,outputTokens}:null};
+}
+/** DNS is resolved once and the exact address is supplied to lookup. URL hostname remains the TLS SNI/verification hostname. */
+export async function prepareModelDestination(config:ModelConfig,policy:ModelNetworkPolicy|undefined,signal:AbortSignal){
+ if(signal.aborted)throw new ProviderFailure('MODEL_CANCELLED');
+ let timer:ReturnType<typeof setTimeout>|undefined,abort:()=>void=()=>{};
+ try{return await Promise.race([resolveModelDestination(config.endpoint,config.protocol,policy),new Promise<never>((_,reject)=>{abort=()=>reject(new ProviderFailure('MODEL_CANCELLED'));signal.addEventListener('abort',abort,{once:true});timer=setTimeout(()=>reject(new ProviderFailure('MODEL_DNS_TIMEOUT')),config.timeoutMs!);})]);}finally{clearTimeout(timer);signal.removeEventListener('abort',abort);}
+}
+export async function invokeModel(config:ModelConfig,input:ModelContextInput,key:string,policy:ModelNetworkPolicy|undefined,signal:AbortSignal,prepared?:Awaited<ReturnType<typeof prepareModelDestination>>,deadline=Date.now()+config.timeoutMs!):Promise<ModelResult>{
+ const body=JSON.stringify(modelRequestBody(config,input)),destination=prepared??await prepareModelDestination(config,policy,signal);
+ if(signal.aborted)throw new ProviderFailure('MODEL_CANCELLED',false,true);
+ if(Date.now()>=deadline)throw new ProviderFailure('MODEL_PRE_SEND_TIMEOUT');
+ if(!key||/[\r\n\u0000]/.test(key))throw new DomainError('凭据不能用于此协议。',422,'CREDENTIAL_UNAVAILABLE');
+ return new Promise((resolve,reject)=>{
+  let settled=false;const finish=(error?:Error,result?:ModelResult)=>{if(settled)return;settled=true;clearTimeout(timer);signal.removeEventListener('abort',abort);if(error)reject(error);else resolve(result!);};
+  const pinnedLookup:LookupFunction=(_host,options,callback)=>callback(null,options.all?[destination.address]:destination.address.address,destination.address.family);
+  const request=(destination.url.protocol==='https:'?https:http).request(destination.url,{method:'POST',agent:false,headers:{authorization:'Bearer '+key,'content-type':'application/json',accept:'application/json','content-length':Buffer.byteLength(body)},lookup:pinnedLookup},response=>{
+   const status=response.statusCode??0;
+   if(status!==200){response.resume();finish(new ProviderFailure(status>=300&&status<400?'PROVIDER_REDIRECT':status===429?'PROVIDER_RATE_LIMITED':status===503?'PROVIDER_UNAVAILABLE':status===401||status===403?'PROVIDER_AUTH_REJECTED':status===400?'PROVIDER_REQUEST_REJECTED':'PROVIDER_HTTP_ERROR',status===429||status===503));request.destroy();return;}
+   if(!/^application\/json\b/i.test(response.headers['content-type']??'')){finish(new ProviderFailure('INVALID_PROVIDER_RESPONSE'));request.destroy();return;}
+   let bytes=0;const chunks:Buffer[]=[];
+   response.on('data',(chunk:Buffer)=>{bytes+=chunk.length;if(bytes>1024*1024){finish(new ProviderFailure('PROVIDER_RESPONSE_TOO_LARGE'));request.destroy();}else chunks.push(chunk);});
+   response.on('error',()=>finish(new ProviderFailure('PROVIDER_TRANSPORT_UNKNOWN',false,true)));
+   response.on('end',()=>{try{finish(undefined,parseResponse(config,Buffer.concat(chunks),key,typeof response.headers['x-request-id']==='string'?response.headers['x-request-id']:null));}catch(e){finish(e as Error);}});
+  });
+  const abort=()=>{finish(new ProviderFailure('MODEL_CANCELLED',false,true));request.destroy();};
+  const timer=setTimeout(()=>{finish(new ProviderFailure('PROVIDER_TIMEOUT',false,true));request.destroy();},Math.max(1,deadline-Date.now()));
+  signal.addEventListener('abort',abort,{once:true});request.on('error',()=>finish(new ProviderFailure('PROVIDER_TRANSPORT_UNKNOWN',false,true)));request.end(body);
+ });
+}

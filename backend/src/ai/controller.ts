@@ -1,8 +1,14 @@
 import {Body,Controller,Get,HttpCode,Param,Post,Put,Req,Query} from '@nestjs/common';
 import {AiRepository} from './repository.ts';
+import {ModelCallService} from './model-call-service.ts';
 /** Factory binds the same verified identity resolver as the other platform controllers. */
-export function aiController(resolve:(request:any)=>AiRepository){
+export function aiController(resolve:(request:any)=>AiRepository,calls:(request:any)=>ModelCallService){
  @Controller('api/ai') class AiController{
+  @Post('resources/:id/check') @HttpCode(200) check(@Req() request:any,@Param('id') id:string,@Body() input:unknown){return calls(request).start(id,'check',input);}
+  @Post('resources/:id/calls') @HttpCode(200) infer(@Req() request:any,@Param('id') id:string,@Body() input:unknown){return calls(request).start(id,'inference',input);}
+  @Get('resources/:id/calls') calls(@Req() request:any,@Param('id') id:string,@Query() query:unknown){return calls(request).list(id,query);}
+  @Get('model-calls/:id') call(@Req() request:any,@Param('id') id:string){return calls(request).get(id);}
+  @Post('model-calls/:id/cancel') @HttpCode(200) cancel(@Req() request:any,@Param('id') id:string,@Body() input:unknown){return calls(request).cancel(id,input);}
   @Get('model-credentials') modelCredentials(@Req() request:any,@Query() query:unknown){return resolve(request).modelCredentials(query);}
   @Get('resources') list(@Req() request:any,@Query() query:unknown){return resolve(request).list(query);}
   @Get('resources/:id') get(@Req() request:any,@Param('id') id:string){return resolve(request).get(id);}

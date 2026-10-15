@@ -7,7 +7,8 @@ export interface ModelRegistrationConfig {description:string;mode:'external'|'in
 export type ModelTaskType='conversation'|'analysis'|'extraction'|'generation';
 export interface ModelConstraints {contextLimit:number;maxOutputTokens:number;parameters:{temperature?:number};taskTypes:ModelTaskType[]}
 /** Legacy registrations stay unconfigured until an explicit complete constraint save/publication. */
-export type ModelConfig=ModelRegistrationConfig&(ModelConstraints|{contextLimit?:never;maxOutputTokens?:never;parameters?:never;taskTypes?:never});
+export interface ModelExecutionPolicy {timeoutMs:number;retries:number;allowBackup:boolean;backup:{resourceId:string;version:number}|null}
+export type ModelConfig=ModelRegistrationConfig&(ModelConstraints|{contextLimit?:never;maxOutputTokens?:never;parameters?:never;taskTypes?:never})&Partial<ModelExecutionPolicy>;
 export interface AiModelResource extends Omit<AiMethodResource,'kind'|'draft'> {kind:'model';draft:ModelConfig}
 export type AiResource=AiMethodResource|AiModelResource;
 export type AiCreateInput={key:string;kind:'method';name:string;config:MethodConfig}|{key:string;kind:'model';name:string;config:ModelConfig};
@@ -21,4 +22,9 @@ export interface AiStatusInput {revision:number;status:'active'|'disabled'}
 export interface AiPageQuery {cursor?:string;search?:string;kind?:AiKind}
 export interface AiCatalog {resources:AiResource[];principalId:string;canWrite:boolean;canPublish:boolean;canManage:boolean;nextCursor:string|null}
 export interface AiVersionsPage {versions:AiVersion[];nextCursor:string|null}
-export interface AiService {list(signal?:AbortSignal,query?:AiPageQuery):Promise<AiCatalog>;get(id:string,signal?:AbortSignal):Promise<AiResource>;create(input:AiCreateInput):Promise<AiResource>;save(id:string,input:AiSaveInput):Promise<AiResource>;publish(id:string,input:AiPublishInput):Promise<AiResource>;setStatus(id:string,input:AiStatusInput):Promise<AiResource>;versions(id:string,signal?:AbortSignal,query?:Pick<AiPageQuery,'cursor'>):Promise<AiVersionsPage>;modelCredentials(signal?:AbortSignal):Promise<{credentials:AiCredentialOption[]}>}
+export interface AiService {list(signal?:AbortSignal,query?:AiPageQuery):Promise<AiCatalog>;get(id:string,signal?:AbortSignal):Promise<AiResource>;create(input:AiCreateInput):Promise<AiResource>;save(id:string,input:AiSaveInput):Promise<AiResource>;publish(id:string,input:AiPublishInput):Promise<AiResource>;setStatus(id:string,input:AiStatusInput):Promise<AiResource>;versions(id:string,signal?:AbortSignal,query?:Pick<AiPageQuery,'cursor'>):Promise<AiVersionsPage>;modelCredentials(signal?:AbortSignal):Promise<{credentials:AiCredentialOption[]}>;
+ checkModel(id:string,input:import('./model-calls.ts').ModelCheckInput):Promise<import('./model-calls.ts').ModelCall>;
+ getModelCall(id:string,signal?:AbortSignal):Promise<import('./model-calls.ts').ModelCall>;
+ cancelModelCall(id:string):Promise<import('./model-calls.ts').ModelCall>;
+ modelCalls(id:string,signal?:AbortSignal,cursor?:string):Promise<import('./model-calls.ts').ModelCallsPage>;
+}
