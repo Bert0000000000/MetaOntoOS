@@ -21,8 +21,25 @@ function parseResponse(config:ModelConfig,raw:Buffer,key:string,requestId:string
  let body:unknown;try{body=JSON.parse(raw.toString('utf8'));}catch{throw new ProviderFailure('INVALID_PROVIDER_RESPONSE');}
  if(!object(body)||body.error)throw new ProviderFailure('INVALID_PROVIDER_RESPONSE');
  let text:unknown;
- if(config.protocol==='openai-completions'){const choice=Array.isArray(body.choices)?body.choices[0]:null;text=object(choice)&&object(choice.message)?choice.message.content:null;}
- else if(body.status==='completed'&&Array.isArray(body.output)){const parts:string[]=[];for(const message of body.output){if(object(message)&&message.type==='message'&&Array.isArray(message.content))for(const item of message.content)if(object(item)&&item.type==='output_text'&&typeof item.text==='string')parts.push(item.text);}text=parts.join('');}
+ if(config.protocol==='openai-completions'){
+  const choice=Array.isArray(body.choices)?body.choices[0]:null;
+  if(!object(choice)||!object(choice.message)||choice.message.role!=='assistant')throw new ProviderFailure('INVALID_PROVIDER_RESPONSE');
+  // Text operations require a normally completed answer; partial or tool-call turns cannot replay.
+  if(choice.finish_reason!=='stop')throw new ProviderFailure('INCOMPLETE_PROVIDER_OUTPUT');
+  text=choice.message.content;
+ }else{
+  if(body.status!=='completed')throw new ProviderFailure('INCOMPLETE_PROVIDER_OUTPUT');
+  if(!Array.isArray(body.output))throw new ProviderFailure('INVALID_PROVIDER_RESPONSE');
+  const parts:string[]=[];
+  for(const message of body.output){
+   if(!object(message))throw new ProviderFailure('INVALID_PROVIDER_RESPONSE');
+   if(message.type!=='message')continue; // Reasoning items may accompany the final message.
+   if(message.role!=='assistant'||!Array.isArray(message.content))throw new ProviderFailure('INVALID_PROVIDER_RESPONSE');
+   if(message.status!=='completed')throw new ProviderFailure('INCOMPLETE_PROVIDER_OUTPUT');
+   for(const item of message.content)if(object(item)&&item.type==='output_text'&&typeof item.text==='string')parts.push(item.text);
+  }
+  text=parts.join('');
+ }
  if(typeof text!=='string'||!text.trim())throw new ProviderFailure('EMPTY_PROVIDER_OUTPUT');
  if(Buffer.byteLength(text)>65536)throw new ProviderFailure('PROVIDER_OUTPUT_TOO_LARGE');
  const safeText=text.split(key).join('[REDACTED]');if(Buffer.byteLength(safeText)>65536)throw new ProviderFailure('PROVIDER_OUTPUT_TOO_LARGE');

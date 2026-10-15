@@ -1,4 +1,4 @@
-import {and,eq,sql,asc,gt,or} from 'drizzle-orm';
+import {and,eq,sql,desc,lt,or} from 'drizzle-orm';
 import {randomUUID} from 'node:crypto';
 import type {SharedState} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 import type {ModelCall,ModelSnapshot,ModelCheckInput,ModelInferenceInput,ModelSelection,ModelCallState} from '../../../frontend/packages/workbench/src/contracts/model-calls.ts';
@@ -45,8 +45,8 @@ export class ModelCallRepository extends AiRepository{
  private async recover(tx:Tx,record:ModelCall){if(activeCall(record.status)&&Date.parse(record.leaseUntil)<=Date.now()){record.status='unknown';record.errorCode='WORKER_INTERRUPTED_UNKNOWN';record.finishedAt=new Date().toISOString();for(const a of record.attempts)if(activeCall(a.state)){a.state='unknown';a.errorCode=record.errorCode;a.finishedAt=record.finishedAt;}await this.write(tx,record);}return record;}
  getCall(id:string){return this.transaction('read',async tx=>this.recover(tx,(await this.lockedCall(tx,id)).record));}
  listCalls(id:string,input:unknown={}){return this.transaction('read',async tx=>{
-  resourceId(id);const query=pageQuery(input,true),codec=cursorCodec(this.config.apiToken,JSON.stringify(['model-calls',this.config.workspaceId,this.actor,id])),anchor=query.cursor?catalogAnchor(codec.decode(query.cursor)):null;
-  const rows=await tx.select().from(schema.modelCalls).where(and(eq(schema.modelCalls.workspaceId,this.config.workspaceId),eq(schema.modelCalls.resourceId,id),anchor?or(gt(schema.modelCalls.createdAt,anchor.at),and(eq(schema.modelCalls.createdAt,anchor.at),gt(schema.modelCalls.id,anchor.id))):undefined)).orderBy(asc(schema.modelCalls.createdAt),asc(schema.modelCalls.id)).limit(21).for('update');
+  resourceId(id);const query=pageQuery(input,true),codec=cursorCodec(this.config.apiToken,JSON.stringify(['model-calls-newest-first',this.config.workspaceId,this.actor,id])),anchor=query.cursor?catalogAnchor(codec.decode(query.cursor)):null;
+  const rows=await tx.select().from(schema.modelCalls).where(and(eq(schema.modelCalls.workspaceId,this.config.workspaceId),eq(schema.modelCalls.resourceId,id),anchor?or(lt(schema.modelCalls.createdAt,anchor.at),and(eq(schema.modelCalls.createdAt,anchor.at),lt(schema.modelCalls.id,anchor.id))):undefined)).orderBy(desc(schema.modelCalls.createdAt),desc(schema.modelCalls.id)).limit(21).for('update');
   const records:ModelCall[]=[];for(const row of rows)records.push(await this.recover(tx,row.record));const page=boundedPage(records,(calls,nextCursor)=>({calls,nextCursor}),r=>codec.encode({at:r.createdAt,id:r.id}));return {calls:page.items,nextCursor:page.nextCursor};
  });}
  async target(id:string,workerId:string,useBackup:boolean,input:ModelInferenceInput){return this.transaction('write',async(tx,state)=>{

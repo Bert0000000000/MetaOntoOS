@@ -54,7 +54,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const ai=new AiRepository(config);
   const modelCalls=new ModelCallRepository(config),modelRuntime=new ModelCallRuntime();
   const AiController=aiController((request:IdentityRequest)=>request.identity?ai.forActor(request.identity):ai,(request:IdentityRequest)=>new ModelCallService(request.identity?modelCalls.forActor(request.identity):modelCalls,modelRuntime,config.modelNetwork,async()=>{
-    if(identity){const current=await identity.resolve(request.headers.cookie);if(current.principalId!==request.identity?.principalId||current.createdAt!==request.identity?.createdAt)throw new DomainError('发起调用的账号会话已变化或失效。',401,'UNAUTHORIZED');}
+    if(identity)await identity.assertCurrentSession(request.headers.cookie,request.identity);
   }));
   const sharedFor=(request:IdentityRequest)=>request.identity?shared.forActor(request.identity):shared;
   const ontologyFor=(request:IdentityRequest)=>request.identity?repo.forActor(request.identity):repo;

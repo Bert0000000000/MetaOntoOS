@@ -20,7 +20,7 @@ export class ModelCallService{
  }
  get(id:string){return this.repo.getCall(id);}
  list(id:string,query:unknown){return this.repo.listCalls(id,query);}
- async cancel(id:string,raw:unknown){if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length)throw new DomainError('取消请求不能携带覆盖字段。');const record=await this.repo.cancel(id);this.runtime.runs.get(id)?.abort.abort();return record;}
+ async cancel(id:string,raw:unknown){if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length)throw new DomainError('取消请求不能携带覆盖字段。');const record=await this.repo.cancel(id);this.runtime.runs.get(record.id)?.abort.abort();return record;}
  private async execute(call:ModelCall,input:ModelInferenceInput,signal:AbortSignal){
   let useBackup=false,retry=0;
   while(!signal.aborted){

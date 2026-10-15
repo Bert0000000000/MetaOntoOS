@@ -11,12 +11,12 @@ import {SharedRepository} from '../src/shared/repository.ts';
 
 test('real scoped model calls persist protocol results, idempotency, cancellation, retry revocation and bounded backup',async t=>{
  assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');
- let mode='ok',received=0,release:(()=>void)|undefined,beforeReply:(()=>Promise<void>)|undefined,hookError:unknown;let fixtureKey='fixture-'+randomUUID();
+ let mode='ok',received=0,aborted=false,release:(()=>void)|undefined,beforeReply:(()=>Promise<void>)|undefined,hookError:unknown;let fixtureKey='fixture-'+randomUUID();
  const provider=createServer(async(req,res)=>{for await(const _ of req){}received++;assert.equal(req.headers.authorization,'Bearer '+fixtureKey);
   if(beforeReply){const callback=beforeReply;beforeReply=undefined;try{await callback();}catch(e){hookError=e;}}
-  if(mode==='wait'){release=()=>{if(res.writableEnded||res.destroyed)return;res.setHeader('content-type','application/json');res.end(JSON.stringify({choices:[{message:{content:'late'}}]}));};return;}
+  if(mode==='wait'){res.on('close',()=>{if(!res.writableEnded)aborted=true;});release=()=>{if(res.writableEnded||res.destroyed)return;res.setHeader('content-type','application/json');res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{role:'assistant',content:'late'}}]}));};return;}
   if(mode==='retry'){res.writeHead(503);res.end(fixtureKey);return;}
-  res.setHeader('content-type','application/json');res.end(JSON.stringify({choices:[{message:{content:'fixture actual output'}}]}));
+  res.setHeader('content-type','application/json');res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{role:'assistant',content:'fixture actual output'}}]}));
  });await new Promise<void>(r=>provider.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+(provider.address() as AddressInfo).port;
  const config={...await readConfig(),workspaceId:'test-ai-call-'+randomUUID(),modelNetwork:{allowedOrigins:[{origin,addresses:['127.0.0.1']}]}},adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
  const admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}}),shared=new SharedRepository(config),app=await createApp(config),server=app.getHttpAdapter().getInstance();
@@ -34,9 +34,9 @@ test('real scoped model calls persist protocol results, idempotency, cancellatio
   assert.equal((await api('POST','/resources/'+resource.id+'/check',{...payload,selection:{kind:'draft',revision:1}})).statusCode,409);
   mode='wait';const pending=(await api('POST','/resources/'+resource.id+'/check',{...payload,idempotencyKey:randomUUID()})).json();
   while(!release)await new Promise(r=>setTimeout(r,10));
-  const cancelled=await api('POST','/model-calls/'+pending.id+'/cancel',{});assert.equal(cancelled.statusCode,200);assert.equal(cancelled.json().status,'cancelled');release();assert.equal((await wait(pending.id)).status,'cancelled');
+  const cancelled=await api('POST','/model-calls/'+pending.id.toUpperCase()+'/cancel',{});assert.equal(cancelled.statusCode,200);assert.equal(cancelled.json().status,'cancelled');for(let i=0;i<50&&!aborted;i++)await new Promise(r=>setTimeout(r,10));assert.equal(aborted,true,'uppercase UUID cancellation aborts the actual held HTTP socket');release();assert.equal((await wait(pending.id)).status,'cancelled');
   mode='retry';const retry=(await api('POST','/resources/'+resource.id+'/check',{...payload,idempotencyKey:randomUUID()})).json();const failed=await wait(retry.id);assert.equal(failed.status,'failed');assert.equal(failed.attempts.length,2);assert.equal(failed.errorCode,'PROVIDER_UNAVAILABLE');
-  assert.equal(JSON.stringify(failed).includes(fixtureKey),false);
+  assert.equal(JSON.stringify(failed).includes(fixtureKey),false);assert.deepEqual(await wait(pending.id),cancelled.json(),'cancelled record remains byte-for-byte stable after the worker settles');
   const list=await api('GET','/resources/'+resource.id+'/calls');assert.equal(list.statusCode,200);assert.equal(list.json().calls.length,3);
   const fresh=await createApp(config);try{const read=await fresh.getHttpAdapter().getInstance().inject({method:'GET',url:'/api/ai/model-calls/'+call.id,headers:{authorization:'Bearer '+config.apiToken}});assert.deepEqual(read.json(),call);}finally{await fresh.close();}
   const create=async(patch:Record<string,unknown>={})=>{const result=await api('POST','/resources',{key:'f'+randomUUID().replaceAll('-',''),kind:'model',name:'Fixture only',config:{...draft,...patch}});assert.equal(result.statusCode,200,result.body);return result.json();};
@@ -86,8 +86,8 @@ test('real scoped model calls persist protocol results, idempotency, cancellatio
    }finally{await actorApp.close();}
   });
   await t.test('durable history pages remain bounded and cursor is bound to resource',async()=>{
-   for(let index=0;index<22;index++){const id=randomUUID(),record={...call,id};await admin`insert into metaontoos_ai.model_calls(workspace_id,id,resource_id,actor_id,idempotency_key,fingerprint,worker_id,created_at,record) values(${config.workspaceId},${id},${resource.id},${config.operatorId},${randomUUID()},'fixture',${randomUUID()},${record.createdAt},${admin.json(record)})`;}
-   const first=(await api('GET','/resources/'+resource.id+'/calls')).json();assert.equal(first.calls.length,20);assert.ok(first.nextCursor);const second=(await api('GET','/resources/'+resource.id+'/calls?cursor='+first.nextCursor)).json();assert.equal(second.calls.length,6);assert.equal(second.nextCursor,null);assert.equal(new Set([...first.calls,...second.calls].map((c:{id:string})=>c.id)).size,26);
+   let newestId='';for(let index=0;index<22;index++){const id=randomUUID(),record={...call,id,createdAt:new Date(Date.now()+index*1000).toISOString()};newestId=id;await admin`insert into metaontoos_ai.model_calls(workspace_id,id,resource_id,actor_id,idempotency_key,fingerprint,worker_id,created_at,record) values(${config.workspaceId},${id},${resource.id},${config.operatorId},${randomUUID()},'fixture',${randomUUID()},${record.createdAt},${admin.json(record)})`;}
+   const first=(await api('GET','/resources/'+resource.id+'/calls')).json();assert.equal(first.calls.length,20);assert.equal(first.calls[0].id,newestId,'first page starts with newest call, including beyond 20 records');assert.ok(first.nextCursor);const second=(await api('GET','/resources/'+resource.id+'/calls?cursor='+first.nextCursor)).json();assert.equal(second.calls.length,6);assert.equal(second.nextCursor,null);assert.equal(new Set([...first.calls,...second.calls].map((c:{id:string})=>c.id)).size,26);
    const other=await create();assert.equal((await api('GET','/resources/'+other.id+'/calls?cursor='+first.nextCursor)).json().code,'INVALID_CURSOR');
   });
   await t.test('credential revocation while provider waits prevents any following request',async()=>{

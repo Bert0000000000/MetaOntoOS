@@ -13,16 +13,23 @@ test('owned HTTP fixture receives exact protocol body and credential; invalid re
   if(mode==='retry'){res.writeHead(503);return res.end(key);}
   if(mode==='html'){res.writeHead(200,{'content-type':'text/html'});return res.end('<p>'+key+'</p>');}
   res.setHeader('content-type','application/json');
-  if(mode==='short-secret')return res.end(JSON.stringify({choices:[{message:{content:'x'.repeat(7000)}}]}));
+  if(mode==='short-secret')return res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{role:'assistant',content:'x'.repeat(7000)}}]}));
+  if(mode==='wrong-chat-role')return res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{role:'user',content:'echo'}}]}));
+  if(mode==='chat-length')return res.end(JSON.stringify({choices:[{finish_reason:'length',message:{role:'assistant',content:'partial'}}]}));
+  if(mode==='chat-no-finish')return res.end(JSON.stringify({choices:[{message:{role:'assistant',content:'partial'}}]}));
+  if(mode.startsWith('response-'))return res.end(JSON.stringify({status:mode==='response-running'?'in_progress':'completed',output:[{type:'message',role:mode==='response-user'?'user':'assistant',status:mode==='response-incomplete'?'incomplete':mode==='response-no-status'?undefined:'completed',content:[{type:'output_text',text:'partial'}]}]}));
+  if(mode==='empty-text')return res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{role:'assistant',content:''}}]}));
   if(mode==='bad')return res.end('{oops');if(mode==='empty')return res.end('{}');
-  res.end(JSON.stringify(req.url?.endsWith('responses')?{status:'completed',output:[{type:'message',content:[{type:'output_text',text:'hello '+key}]}]}:{choices:[{message:{content:'hello '+key}}]}));
+  res.end(JSON.stringify(req.url?.endsWith('responses')?{status:'completed',output:[{type:'message',role:'assistant',status:'completed',content:[{type:'output_text',text:'hello '+key}]}]}:{choices:[{finish_reason:'stop',message:{role:'assistant',content:'hello '+key}}]}));
  });await new Promise<void>(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+(server.address() as AddressInfo).port;
  const config={description:'',mode:'internal',protocol:'openai-completions',modelId:'fixture-model',endpoint:origin+'/v1',credentialRef:'fixture',capabilities:['text'],contextLimit:8192,maxOutputTokens:64,parameters:{temperature:0.4},taskTypes:['conversation'],timeoutMs:100,retries:1,allowBackup:false,backup:null} as const;
  const policy={allowedOrigins:[{origin,addresses:['127.0.0.1']}]};
  try{
   for(const protocol of ['openai-completions','openai-responses'] as const){const result=await invokeModel({...config,protocol} as never,input as never,key,policy,new AbortController().signal);assert.equal(result.text,'hello [REDACTED]');const request=seen.at(-1)!;assert.equal(request.auth,'Bearer '+key);assert.equal(request.body.model,'fixture-model');assert.equal(request.body.temperature,0.4);assert.equal(request.path,'/v1/'+(protocol==='openai-completions'?'chat/completions':'responses'));assert.equal(request.body[protocol==='openai-completions'?'max_tokens':'max_output_tokens'],64);}
-  for(const [fault,code] of [['redirect','PROVIDER_REDIRECT'],['html','INVALID_PROVIDER_RESPONSE'],['bad','INVALID_PROVIDER_RESPONSE'],['empty','EMPTY_PROVIDER_OUTPUT'],['retry','PROVIDER_UNAVAILABLE'],['timeout','PROVIDER_TIMEOUT']]){mode=fault!;await assert.rejects(invokeModel(config as never,input as never,key,policy,new AbortController().signal),(e:any)=>e.code===code&&!JSON.stringify(e).includes(key));}
+  for(const [fault,code] of [['redirect','PROVIDER_REDIRECT'],['html','INVALID_PROVIDER_RESPONSE'],['bad','INVALID_PROVIDER_RESPONSE'],['empty','INVALID_PROVIDER_RESPONSE'],['retry','PROVIDER_UNAVAILABLE'],['timeout','PROVIDER_TIMEOUT']]){mode=fault!;await assert.rejects(invokeModel(config as never,input as never,key,policy,new AbortController().signal),(e:any)=>e.code===code&&!JSON.stringify(e).includes(key));}
   assert.equal(seen.length,8,'redirect does not make a second request');
+  for(const fault of ['wrong-chat-role','chat-length','chat-no-finish','response-user','response-incomplete','response-no-status','response-running']){mode=fault;await assert.rejects(invokeModel({...config,protocol:fault.startsWith('response-')?'openai-responses':'openai-completions'} as never,input as never,key,policy,new AbortController().signal),(e:unknown)=>e instanceof Error&&'code' in e&&['INVALID_PROVIDER_RESPONSE','INCOMPLETE_PROVIDER_OUTPUT'].includes(String(e.code)),fault);}
+  mode='empty-text';await assert.rejects(invokeModel(config as never,input as never,key,policy,new AbortController().signal),(e:unknown)=>e instanceof Error&&'code' in e&&e.code==='EMPTY_PROVIDER_OUTPUT');
   mode='short-secret';await assert.rejects(invokeModel(config as never,input as never,'x',policy,new AbortController().signal),(e:unknown)=>e instanceof Error&&'code' in e&&e.code==='PROVIDER_OUTPUT_TOO_LARGE');
  }finally{server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));}
 });

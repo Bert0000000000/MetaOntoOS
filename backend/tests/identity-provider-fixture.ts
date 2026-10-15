@@ -2,6 +2,7 @@ import {createServer,type IncomingMessage,type ServerResponse} from 'node:http';
 import {randomUUID} from 'node:crypto';
 
 export async function providerFixture(){
+  let holdUser=false,userRequests=0;const heldUsers:(()=>void)[]=[];
   const users=new Map<string,{id:string;email:string;password:string}>();
   const access=new Map<string,string>(),refresh=new Map<string,string>();
   let rejectUser=false,rejectRefresh=false,rejectLogout=false,uncertainCreate=false,userUnavailable=false,refreshUnavailable=false,uncertainRefresh=false;
@@ -41,6 +42,7 @@ export async function providerFixture(){
         }
       }
       if(url.pathname==='/auth/v1/user'&&req.method==='GET'){
+        userRequests++;if(holdUser)await new Promise<void>(resolve=>heldUsers.push(resolve));
         if(userUnavailable)return json(res,{message:'provider unavailable'},503);
         const email=access.get(auth.replace(/^Bearer /,''));if(rejectUser||!email||!users.has(email))return json(res,{message:'invalid user'},401);
         const user=users.get(email)!;return json(res,{id:user.id,email:user.email,aud:'authenticated',role:'authenticated',created_at:new Date().toISOString(),app_metadata:{provider:'email'},user_metadata:{},identities:[],is_anonymous:false});
@@ -56,7 +58,7 @@ export async function providerFixture(){
   });
   await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
   const address=server.address() as {port:number};
-  return {url:`http://127.0.0.1:${address.port}`,users,access,refresh,
-    flags:(value:{rejectUser?:boolean;rejectRefresh?:boolean;rejectLogout?:boolean;uncertainCreate?:boolean;userUnavailable?:boolean;refreshUnavailable?:boolean;uncertainRefresh?:boolean})=>{if(value.rejectUser!==undefined)rejectUser=value.rejectUser;if(value.rejectRefresh!==undefined)rejectRefresh=value.rejectRefresh;if(value.rejectLogout!==undefined)rejectLogout=value.rejectLogout;if(value.uncertainCreate!==undefined)uncertainCreate=value.uncertainCreate;if(value.userUnavailable!==undefined)userUnavailable=value.userUnavailable;if(value.refreshUnavailable!==undefined)refreshUnavailable=value.refreshUnavailable;if(value.uncertainRefresh!==undefined)uncertainRefresh=value.uncertainRefresh;},
+  return {url:`http://127.0.0.1:${address.port}`,users,access,refresh,get userRequests(){return userRequests;},
+    flags:(value:{holdUser?:boolean;rejectUser?:boolean;rejectRefresh?:boolean;rejectLogout?:boolean;uncertainCreate?:boolean;userUnavailable?:boolean;refreshUnavailable?:boolean;uncertainRefresh?:boolean})=>{if(value.holdUser!==undefined){holdUser=value.holdUser;if(!holdUser)heldUsers.splice(0).forEach(release=>release());}if(value.rejectUser!==undefined)rejectUser=value.rejectUser;if(value.rejectRefresh!==undefined)rejectRefresh=value.rejectRefresh;if(value.rejectLogout!==undefined)rejectLogout=value.rejectLogout;if(value.uncertainCreate!==undefined)uncertainCreate=value.uncertainCreate;if(value.userUnavailable!==undefined)userUnavailable=value.userUnavailable;if(value.refreshUnavailable!==undefined)refreshUnavailable=value.refreshUnavailable;if(value.uncertainRefresh!==undefined)uncertainRefresh=value.uncertainRefresh;},
     close:()=>new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()))};
 }
