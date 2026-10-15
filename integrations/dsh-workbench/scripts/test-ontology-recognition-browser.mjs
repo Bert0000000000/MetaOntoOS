@@ -35,11 +35,24 @@ async function goAI(){const next=dialog().getByRole('button',{name:'下一步：
 async function analyze(t){
  await goAI();
  await dialog().getByLabel('识别要求',{exact:true}).fill('请识别一个设备对象，仅使用普通文本属性。所有建议须附准确来源依据，不要枚举、语义引用或关系。');
- const response=page.waitForResponse(r=>new URL(r.url()).pathname===prefix+'/recognition/tasks/'+t.id+'/analyze'&&r.request().method()==='POST',{timeout:110000});
+ const endpoint=prefix+'/recognition/tasks/'+t.id+'/start';
+ const response=page.waitForResponse(r=>new URL(r.url()).pathname===endpoint&&r.request().method()==='POST',{timeout:20000});
+ if(!live){
+  let progressOutages=2;
+  await page.route('**/recognition/tasks/'+t.id,route=>progressOutages-->0?route.fulfill({status:503,json:{message:'隔离验收：进度连接暂时中断'}}):route.continue());
+  await page.route('**/recognition/tasks/'+t.id+'/start',async route=>{
+   const started=await route.fetch();assert.equal(started.status(),200);
+   return route.fulfill({status:503,json:{message:'隔离验收：启动响应丢失，后台任务已接收'}});
+  });
+ }
  await dialog().getByRole('button',{name:'开始 AI 分析',exact:true}).click();
- const settled=await response;assert.equal(settled.status(),200);const task=await settled.json();
- if(task.status!=='ready')throw Error('Recognition settled without candidates: '+JSON.stringify({status:task.status,error:task.error,runs:task.runs.map(run=>({id:run.id,status:run.status,error:run.error}))}));
- await dialog().getByRole('heading',{name:'人工确认',exact:true}).waitFor();return getTask(t.id);
+ const settled=await response;assert.equal(settled.status(),live?200:503);
+ if(!live){await page.unroute('**/recognition/tasks/'+t.id+'/start');await dialog().getByText('连接暂时中断，正在自动恢复分析进度。文档与任务已保存，无需重复分析。',{exact:true}).waitFor();}
+ await dialog().getByRole('heading',{name:'人工确认',exact:true}).waitFor({timeout:620000});
+ if(!live)await page.unroute('**/recognition/tasks/'+t.id);
+ const task=await getTask(t.id);
+ assert.equal(task.status,'ready',task.error?.message);assert.equal(task.runs.length,t.runs.length+1,'a lost start response must never repeat inference');
+ return task;
 }
 async function choose(id){const resume=dialog().getByRole('button',{name:'继续处理其余候选',exact:true});if(await resume.count())await resume.click();await candidate(id).getByRole('checkbox').first().check();}
 async function adopt(){

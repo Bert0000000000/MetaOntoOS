@@ -13,6 +13,30 @@ import type {RecognitionTask,RecognitionAnalysisResult} from '../../frontend/pac
 const config=await readConfig(),adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
 const upload={entry:'upload',files:[{name:'设备.csv',base64:Buffer.from('设备,编码\n泵,A\n电机,B').toString('base64')}]};
 const candidateResult=(task:RecognitionTask):RecognitionAnalysisResult=>({candidates:[{id:'object-candidate',kind:'object',definition:{id:'new-equipment',key:'equipment',name:'设备',parentId:'',identifier:'待确认的设备身份',description:'文件推断',lifecycle:['active'],semanticRefs:[],properties:[]},evidence:[{fileId:task.files[0].id,sha256:task.files[0].sha256,location:{kind:'table',sheet:'CSV',rowStart:1,rowEnd:1,columnStart:1,columnEnd:2},quote:'设备\t编码',kind:'inference',explanation:'文件表头提示设备定义，需要业务确认。'}],rationale:'受控测试分析器结果',questions:['编码是否唯一？']}],questions:[],execution:{provider:'injected-test',model:'controlled-test',runId:randomUUID()}});
+
+test('background start returns a durable running task before inference and finishes without an open start response',async()=>{
+ const scope='test-recognition-'+randomUUID(),local={...config,workspaceId:scope},admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}}),shared=new SharedRepository(local);
+ let release!:(value:RecognitionAnalysisResult)=>void,calls=0;const pending=new Promise<RecognitionAnalysisResult>(resolve=>release=resolve);
+ const app=await createApp(local,{recognitionAnalyzer:async()=>{calls++;return pending;}}),server=app.getHttpAdapter().getInstance(),headers={authorization:'Bearer '+config.apiToken};
+ const request=(method:string,path:string,payload?:any)=>server.inject({method:method as any,url:'/api/ontology/recognition'+path,payload,headers});
+ let task:RecognitionTask|undefined;
+ try{
+  await shared.load();task=(await request('POST','/tasks',upload)).json<RecognitionTask>();
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  const response=await Promise.race([request('POST','/tasks/'+task.id+'/start',{revision:task.revision}),new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error('start must not wait for inference')),600);})]).finally(()=>clearTimeout(timer));
+  assert.equal(response.statusCode,200);const running=response.json<RecognitionTask>();assert.equal(running.status,'running');assert.equal(running.runs.length,1);assert.equal(calls,1);
+  assert.equal((await request('GET','/tasks/'+task.id)).json().status,'running');
+  assert.equal((await request('POST','/tasks/'+task.id+'/start',{revision:running.revision})).statusCode,409);
+  await admin`update metaontoos_ontology.recognition_tasks set payload=jsonb_set(payload,'{runs,0,startedAt}',to_jsonb(${new Date(Date.now()-180000).toISOString()}::text)) where workspace_id=${scope} and id=${task.id}`;
+  assert.equal((await request('GET','/tasks/'+task.id)).json().status,'running','a valid multi-sheet run must not expire at the former two-minute lease');
+  release(candidateResult(running));let finished:RecognitionTask=running;
+  for(let i=0;i<30&&finished.status==='running';i++){await new Promise(resolve=>setTimeout(resolve,20));finished=(await request('GET','/tasks/'+task.id)).json();}
+  assert.equal(finished.status,'ready');assert.equal(finished.candidates.length,1);assert.equal(finished.workflow?.step,3);assert.equal(calls,1);
+  assert.equal((await server.inject({method:'POST',url:'/api/ontology/recognition/tasks/'+task.id+'/start',payload:{revision:finished.revision}})).statusCode,401);
+ }finally{
+  if(task)release(candidateResult(task));await app.close();await shared.close();await admin.begin(async tx=>{for(const table of ['recognition_adoptions','recognition_attachments','recognition_tasks','draft_history','model_history','objects','drafts'])await tx.unsafe('delete from metaontoos_ontology.'+table+' where workspace_id=$1',[scope]);await tx`delete from metaontoos_ontology.workspaces where id=${scope}`;for(const table of ['history','secrets'])await tx.unsafe('delete from metaontoos_shared.'+table+' where workspace_id=$1',[scope]);await tx`delete from metaontoos_shared.workspaces where id=${scope}`;});await admin.end();
+ }
+});
 test('real recognition API/DB persistence, forced RLS, original readback, selective atomic adoption and idempotency',async()=>{
   const scope='test-recognition-'+randomUUID(),local={...config,workspaceId:scope},admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}}),shared=new SharedRepository(local);
   const before=createHash('sha256').update(JSON.stringify(await admin`select snapshot from metaontoos_ontology.workspaces where id='local-ontology'`)).digest('hex');

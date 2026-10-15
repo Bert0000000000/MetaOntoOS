@@ -2,6 +2,7 @@ import {createHash,randomUUID,timingSafeEqual} from 'node:crypto';
 import {mkdir,open} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {readRequestBody,closeIncompleteRequest} from './recognition-body.mjs';
+import recognitionPolicy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 export const inferencePath='/metaontoos-platform/recognition-inference';
 export const hash=value=>createHash('sha256').update(typeof value==='string'?value:JSON.stringify(value)).digest('hex');
 export function failure(code,message=code,status=503){return Object.assign(new Error(message),{code,status});}
@@ -10,7 +11,7 @@ export async function boundedJson(stream,limit,signal){
  const chunks=[];let size=0;for await(const chunk of stream??[]){signal?.throwIfAborted();size+=chunk.length;if(size>limit)throw failure('BODY_LIMIT','请求或响应超过识别上限。',413);chunks.push(chunk);}return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 export function send(res,status,value){if(res.req)closeIncompleteRequest(res.req,res);if(res.destroyed)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));}
-export function createInferenceHandler({token,infer,timeoutMs=85000}){
+export function createInferenceHandler({token,infer,timeoutMs=recognitionPolicy.analysisTimeoutMs-10000}){
  if(typeof token!=='string'||token.length<32)throw failure('INFERENCE_CONFIG');const expected=hash(token);
  return async(req,res)=>{
   const finish=(status,value)=>send(res,status,value);
@@ -51,7 +52,7 @@ export async function createDshInference(ctx,{packageRoot,receiptRoot,createUser
   try{await receipt.writeFile(JSON.stringify({id,createdAt:new Date().toISOString(),selection,skillVersion:skill.version,configVersion,input:payload}));await receipt.sync();}finally{await receipt.close();}
   let loaded=false,skillProvider;
   try{
-   handle=await ctx.agents.create({sessionId:id,agentOptions:{...selection,maxTokens:8192},signal,setup:async(agentCtx,agent)=>{
+   handle=await ctx.agents.create({sessionId:id,agentOptions:{...selection,maxTokens:recognitionPolicy.outputTokens},signal,setup:async(agentCtx,agent)=>{
     if(ctx.skills.list&&!(await ctx.skills.list({scope:agent,signal})).some(item=>item.name==='ontology-recognition'))throw failure('SKILL_NOT_DISCOVERABLE');
     agentCtx.tools.presentAs('native');
     const inherited=agentCtx.tools.schemas().map(tool=>tool.name).filter(name=>name!=='run_code');

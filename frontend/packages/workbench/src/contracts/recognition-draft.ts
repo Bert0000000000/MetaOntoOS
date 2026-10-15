@@ -1,4 +1,5 @@
 import type {RecognitionCandidate,RecognitionReviewDraft,RecognitionSelection} from './recognition.ts';
+import recognitionPolicy from './recognition-policy.json' with {type:'json'};
 const record=(v:unknown):v is Record<string,any>=>Boolean(v&&typeof v==='object'&&!Array.isArray(v));
 const text=(v:unknown):v is string=>typeof v==='string';
 const strings=(v:unknown):v is string[]=>Array.isArray(v)&&v.every(text);
@@ -15,5 +16,5 @@ export function validRecognitionReviewDraft(value:unknown,candidates:Recognition
  return Object.entries(value.edits).every(([id,d])=>{const c=candidates.find(c=>c.id===id);return c&&record(d)&&d.id===c.definition.id&&validRecognitionDefinition(c.kind,d);})&&value.selected.every(id=>Object.hasOwn(value.edits,id)&&candidates.some(c=>c.id===id));
 }
 export function validRecognitionDraftRanges(value:unknown):value is RecognitionSelection[] {
- return Array.isArray(value)&&value.length<=64&&value.every(r=>record(r)&&text(r.fileId)&&text(r.sheet)&&['headerRow','rowStart','rowEnd','columnStart','columnEnd'].every(key=>Number.isSafeInteger(r[key])&&r[key]>=0&&r[key]<=1e9));
+ return Array.isArray(value)&&value.length<=recognitionPolicy.sheets*4&&value.every(r=>record(r)&&text(r.fileId)&&text(r.sheet)&&['headerRow','rowStart','rowEnd','columnStart','columnEnd'].every(key=>Number.isSafeInteger(r[key])&&r[key]>=0&&r[key]<=1e9));
 }

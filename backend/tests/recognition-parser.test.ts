@@ -26,6 +26,27 @@ test('XLSX extraction retains original bytes, sheet and cell coordinates, full s
   const csv='id,label\n'+Array.from({length:35},(_,i)=>`${i},a`).join('\n');const table=(await parseRecognitionFiles([upload('a.csv',csv)])).files[0].tables[0];
   assert.equal(table.rowCount,36);assert.equal(table.sampledRows,20);assert.equal(table.columns[0].nonEmpty,35);assert.equal(table.columns[0].distinct,35);assert.ok(table.rows.length<table.rowCount);
 });
+
+function manySheets(count:number){
+ const parts:Record<string,string>={'xl/workbook.xml':'<workbook xmlns:r="r"><sheets>'+Array.from({length:count},(_,i)=>'<sheet name="业务表'+(i+1)+'" sheetId="'+(i+1)+'" r:id="r'+(i+1)+'"/>').join('')+'</sheets></workbook>','xl/_rels/workbook.xml.rels':'<Relationships>'+Array.from({length:count},(_,i)=>'<Relationship Id="r'+(i+1)+'" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'</Relationships>'};
+ for(let i=1;i<=count;i++)parts['xl/worksheets/sheet'+i+'.xml']='<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>编码</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>业务-'+i+'</t></is></c></row></sheetData></worksheet>';
+ return zipSync(Object.fromEntries(Object.entries(parts).map(([name,value])=>[name,strToU8(value)])));
+}
+test('25-sheet business workbook retains every sheet and its original coordinates',async()=>{
+ const bytes=manySheets(25),file=(await parseRecognitionFiles([upload('生产齐套.xlsx',bytes)])).files[0];
+ assert.equal(file.status,'parsed',file.error?.message??'');assert.equal(file.availableSheets.length,25);assert.equal(file.tables.length,25);
+ assert.equal(file.tables[24].sheet,'业务表25');assert.deepEqual(file.tables[24].rows[1],{row:2,values:['业务-25']});
+});
+test('large business tables exceed 100000 cells while keeping complete statistics and bounded samples',async()=>{
+ const csv=[Array.from({length:12},(_,i)=>'列'+i).join(','),...Array.from({length:9999},(_,r)=>Array(12).fill('记录'+r).join(','))].join('\n');
+ const file=(await parseRecognitionFiles([upload('MRP.csv',csv)])).files[0];
+ assert.equal(file.status,'parsed',file.error?.message??'');assert.equal(file.tables[0].rowCount,10000);assert.equal(file.tables[0].sampledRows,20);assert.equal(file.tables[0].columns[11].nonEmpty,9999);assert.equal(file.tables[0].columns[11].distinct,9999);
+});
+test('larger workbook support still rejects excessive worksheets and cell counts',async()=>{
+ const sheets=(await parseRecognitionFiles([upload('excessive.xlsx',manySheets(65))])).files[0];assert.equal(sheets.error?.code,'PARSE_LIMIT');
+ const csv=Array.from({length:10000},()=>Array(26).fill('x').join(',')).join('\n');
+ assert.equal((await parseRecognitionFiles([upload('excessive.csv',csv)])).files[0].error?.code,'PARSE_LIMIT');
+});
 test('CSV handles quoted UTF-8 BOM, embedded newlines and missing cells without executing formulas',async()=>{
   const {files}=await parseRecognitionFiles([upload('a.csv','\uFEFF客户,备注,数量\r\n甲,"a,b\n第二行",0\r\n乙,,=1+1')]);
   assert.equal(files[0].status,'parsed');assert.deepEqual(files[0].tables[0].rows[1],{row:2,values:['甲','a,b\n第二行','0']});assert.equal(files[0].tables[0].columns[1].nonEmpty,1);assert.equal(files[0].tables[0].rows[2].values[2],'=1+1');

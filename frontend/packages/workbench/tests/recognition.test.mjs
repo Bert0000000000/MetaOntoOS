@@ -8,6 +8,12 @@ const snapshot={schemaVersion:1,revision:2,source:'database',updatedAt:'2026-10-
 const candidate={id:'one',kind:'object',definition:{...snapshot.model.working.objects[0],id:'new-object',key:'new_key'},evidence:[],rationale:'test',questions:[]};
 const task={id:'task-one',revision:3,entry:'upload',createdAt:snapshot.updatedAt,updatedAt:snapshot.updatedAt,status:'ready',targetModelRevision:2,files:[],selections:[],runs:[{id:'initial-result',status:'succeeded',startedAt:snapshot.updatedAt,finishedAt:snapshot.updatedAt,targetModelRevision:2,provenance:'server-analyzer'}],questions:[],candidates:[candidate]};
 
+test('browser analysis starts a persisted background job rather than holding its inference response',async()=>{
+ const urls=[];const service=createHttpRecognitionService({fetch:async(url,options)=>{urls.push([url,options.method]);return new Response(JSON.stringify({...task,status:'running'}),{headers:{'Content-Type':'application/json'}});}});
+ assert.equal((await service.analyze('task-one',{revision:3})).status,'running');
+ assert.deepEqual(urls,[['/metaontoos-platform/ontology-api/recognition/tasks/task-one/start','POST']]);
+});
+
 test('server draft restores review after browser storage is lost and ignores a different result generation',()=>{
  const saved={...task,workflow:{status:'draft',step:3,instructions:'提取设备',adoptedCandidateIds:[],review:{resultGeneration:'initial-result',edits:{one:{...candidate.definition,name:'服务端草稿'}},selected:['one']}}};
  const restored=mergeReview(undefined,saved,snapshot.model);assert.equal(restored.edits.one.name,'服务端草稿');assert.deepEqual(restored.selected,['one']);
@@ -60,7 +66,8 @@ test('same result keeps edits through model refresh, partial adoption and failed
 test('HTTP uses verified same origin and exact cancellation revision; invalid and failed responses reject',async()=>{
  const calls=[];const service=createHttpRecognitionService({fetch:async(url,init)=>{calls.push({url,init});return Response.json(task);}});
  await service.cancel(task.id,3);assert.equal(calls[0].url,'/metaontoos-platform/ontology-api/recognition/tasks/task-one/cancel');assert.equal(calls[0].init.credentials,'same-origin');assert.deepEqual(JSON.parse(calls[0].init.body),{revision:3});
- await assert.rejects(createHttpRecognitionService({fetch:async()=>Response.json({id:'bad'})}).get('bad'),/无效/);
+ await assert.rejects(createHttpRecognitionService({fetch:async()=>Response.json({id:'bad'})}).get('bad'),e=>e.retryable===false&&/无效/.test(e.message));
+ await assert.rejects(service.get('another-task'),e=>e.retryable===false&&/不一致/.test(e.message));
  await assert.rejects(createHttpRecognitionService({fetch:async()=>Response.json({code:'MODEL_CHANGED',message:'模型已变更'},{status:409})}).get('a'),e=>e.status===409&&e.code==='MODEL_CHANGED');
  await assert.rejects(service.get('../arbitrary'),/标识/);
 });

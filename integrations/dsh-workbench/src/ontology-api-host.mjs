@@ -1,12 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {readRequestBody,closeIncompleteRequest} from './recognition-body.mjs';
+import recognitionPolicy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 
 const prefix = '/metaontoos-platform/ontology-api';
 const METHODS = [
   [/^\/recognition\/tasks$/, ['GET','POST']],
   [/^\/recognition\/tasks\/[A-Za-z0-9_-]{1,100}$/, ['GET']],
-  [/^\/recognition\/tasks\/[A-Za-z0-9_-]{1,100}\/(?:draft|prepare|analyze|candidates|cancel|adopt)$/, ['POST']],
+  [/^\/recognition\/tasks\/[A-Za-z0-9_-]{1,100}\/(?:draft|prepare|start|analyze|candidates|cancel|adopt)$/, ['POST']],
   [/^\/modeling\/(?:command|check|preview)$/, ['POST']],
   [/^\/model$/, ['GET','PUT']], [/^\/import$/, ['POST']], [/^\/drafts$/, ['GET','POST']],
   [/^\/drafts\/copy$/, ['POST']], [/^\/drafts\/[A-Za-z0-9_-]+$/, ['PUT']],
@@ -27,7 +28,7 @@ export function sessionCookieHeader(req) {
   const matches = raw.split(';').map(part => part.trim()).filter(part => part.split('=', 1)[0] === 'metaontoos_session');
   return matches.length === 1 && /^metaontoos_session=[A-Za-z0-9_-]{1,512}$/.test(matches[0]) ? matches[0] : undefined;
 }
-export function createOntologyApiHandler({config, authorize, origin, maxBytes = 1024*1024, pathPrefix=prefix, methods=METHODS, upstreamPrefix='/api/ontology',timeoutMs=15000,analyzeTimeoutMs=105000}) {
+export function createOntologyApiHandler({config, authorize, origin, maxBytes = 1024*1024, pathPrefix=prefix, methods=METHODS, upstreamPrefix='/api/ontology',timeoutMs=15000,analyzeTimeoutMs=recognitionPolicy.analysisTimeoutMs+15000}) {
   return async (req,res) => {
     const finish = (status,message) => { closeIncompleteRequest(req,res);if(res.destroyed)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify({message})); };
     const rejection=authorize(req);

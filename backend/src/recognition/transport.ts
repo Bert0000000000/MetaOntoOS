@@ -2,13 +2,14 @@ import type {RecognitionAnalyzer} from './service.ts';
 import {DomainError} from '../ontology/domain.ts';
 import type {RecognitionAnalysisResult} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
 import {validateRecognitionBridge,type RecognitionBridgeConfig} from './transport-config.ts';
+import policy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 export {validateRecognitionBridge,type RecognitionBridgeConfig} from './transport-config.ts';
 export function createRecognitionAnalyzer(config:RecognitionBridgeConfig):RecognitionAnalyzer{
  validateRecognitionBridge(config);
  return async(task,snapshot,signal,instructions)=>{
   const body=JSON.stringify({task:{id:task.id,revision:task.revision,files:task.files,selections:task.selections},snapshot,...(instructions===undefined?{}:{instructions})});if(Buffer.byteLength(body)>4*1024*1024)throw new DomainError('已解析内容超出识别输入上限。',413,'PROMPT_LIMIT');
   try{
-   const response=await fetch(config.origin+'/metaontoos-platform/recognition-inference',{method:'POST',headers:{Authorization:`Bearer ${config.token}`,'Content-Type':'application/json',Accept:'application/json'},body,redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(87000)])});
+   const response=await fetch(config.origin+'/metaontoos-platform/recognition-inference',{method:'POST',headers:{Authorization:`Bearer ${config.token}`,'Content-Type':'application/json',Accept:'application/json'},body,redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(policy.analysisTimeoutMs-5000)])});
    const chunks:Uint8Array[]=[];let size=0;for await(const chunk of response.body??[]){size+=chunk.length;if(size>2*1024*1024){await response.body?.cancel().catch(()=>{});throw new Error('Inference response limit');}chunks.push(chunk);}
    if(!response.headers.get('content-type')?.includes('application/json'))throw new Error('Inference response format');
    const result=JSON.parse(Buffer.concat(chunks).toString('utf8'));

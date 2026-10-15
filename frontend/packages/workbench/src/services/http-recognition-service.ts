@@ -12,7 +12,7 @@ const optional = (value: unknown, valid: (value: any) => boolean) => value === u
 const issue = (value: unknown) => record(value) && text(value.code) && text(value.message);
 const unique = (values: unknown[]) => new Set(values).size === values.length;
 const sourceId = (value: unknown): value is string => text(value) && /^[-\w]{1,100}$/.test(value);
-const fail = (label: string): never => { throw Error(`识别服务返回的${label}无效，请重新读取。`); };
+const fail = (label: string): never => { throw Object.assign(Error(`识别服务返回的${label}无效，请重新读取。`),{retryable:false}); };
 
 function includesDefinition(actual: unknown, expected: unknown): boolean {
   if (Array.isArray(expected)) return Array.isArray(actual) && expected.length === actual.length && expected.every((value, index) => includesDefinition(actual[index], value));
@@ -158,10 +158,10 @@ export function createHttpRecognitionService(options: { fetch?: typeof globalThi
   return {
     async list(signal) { const value = await request('', 'GET', undefined, signal); if (!Array.isArray(value)) fail('任务列表'); return value.map(task); },
     async create(input, signal) { return task(await request('', 'POST', input, signal)); },
-    async get(id, signal) { const value = task(await request(path(id), 'GET', undefined, signal)); if (value.id !== id) throw Error('识别任务读回不一致。'); return value; },
+    async get(id, signal) { const value = task(await request(path(id), 'GET', undefined, signal)); if (value.id !== id) throw Object.assign(Error('识别任务读回不一致。'),{retryable:false}); return value; },
     async saveDraft(id,input,signal) { return task(await request(path(id)+'/draft','POST',input,signal)); },
     async prepare(id, input, signal) { return task(await request(path(id) + '/prepare', 'POST', input, signal)); },
-    async analyze(id, input, signal) { return task(await request(path(id) + '/analyze', 'POST', input, signal)); },
+    async analyze(id, input, signal) { return task(await request(path(id) + '/start', 'POST', input, signal)); },
     async submitCandidates(id, input, signal) { return task(await request(path(id) + '/candidates', 'POST', input, signal)); },
     async cancel(id, revision, signal) { return task(await request(path(id) + '/cancel', 'POST', { revision }, signal)); },
     async adopt(id, input, signal) { return adoption(await request(path(id) + '/adopt', 'POST', input, signal), id, input); },

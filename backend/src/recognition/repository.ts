@@ -5,7 +5,8 @@ import {DomainError,assertRevision,type OntologyModel} from '../ontology/domain.
 import {validateRecognitionResult,adoptRecognitionCandidates,keys,text,fingerprint} from './domain.ts';
 import {resetRecognitionWorkflow,recognitionDraft} from './workflow.ts';
 import type {RecognitionTask,RecognitionRun,RecognitionFile,RecognitionAnalysisResult,RecognitionAdoptionInput,RecognitionAdoptionResult,RecognitionSelection,SaveRecognitionDraftInput} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
-export const recognitionAnalysisLeaseMs=120000;
+import policy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
+export const recognitionAnalysisLeaseMs=policy.analysisTimeoutMs+60000;
 const rows=<T>(value:unknown)=>value as T[];
 const now=()=>new Date().toISOString();
 function recover(task:RecognitionTask):RecognitionTask{
