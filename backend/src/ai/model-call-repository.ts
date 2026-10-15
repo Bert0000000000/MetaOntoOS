@@ -70,4 +70,3 @@ export class ModelCallRepository extends AiRepository{
  });}
  cancel(id:string){return this.transaction('write',async tx=>{const row=await this.lockedCall(tx,id),record=await this.recover(tx,row.record);if(record.actorId!==this.actor)throw new DomainError('只能取消自己发起的调用。',403,'FORBIDDEN');if(activeCall(record.status)){record.status='cancelled';record.errorCode='MODEL_CANCELLED_PROVIDER_MAY_HAVE_EXECUTED';record.finishedAt=new Date().toISOString();for(const a of record.attempts)if(activeCall(a.state)){a.state='cancelled';a.finishedAt=record.finishedAt;a.errorCode=record.errorCode;}await this.write(tx,record);}return record;});}
 }
-
