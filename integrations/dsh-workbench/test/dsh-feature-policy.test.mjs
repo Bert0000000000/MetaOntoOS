@@ -6,9 +6,10 @@ import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 
-let runtime;
+let runtime, dualInstallation = false;
 try {
   const require = createRequire(new URL('../.local/package.json', import.meta.url));
+  dualInstallation = require.resolve('@deepseek-ai/dsh-scope') !== createRequire(new URL('../package.json', import.meta.url)).resolve('@deepseek-ai/dsh-scope');
   const load = name => import(pathToFileURL(require.resolve(`@deepseek-ai/${name}`)).href);
   const modules = await Promise.all([
     'cordis', 'dsh-scope', 'dsh-agent', 'dsh-session', 'dsh-system-prompt',
@@ -82,7 +83,11 @@ async function fixture(t, { teams = true, engine = runtime, moduleRequire = crea
 
 const settleSelection = () => new Promise(setImmediate);
 
-test('policy shares the active host Loader scope when two physical dsh installations coexist', { skip: !runtime }, async t => {
+const requireDualRuntime = process.env.METAONTOOS_DSH_REQUIRE_DUAL_RUNTIME === 'true';
+test('policy shares the active host Loader scope when two physical dsh installations coexist', {
+  skip: !requireDualRuntime && (!runtime || !dualInstallation) ? 'Requires the setup-installed isolated runtime; CI enforces this after setup.' : false,
+}, async t => {
+  assert.ok(runtime, 'install the official isolated runtime before its required verification');
   const require = createRequire(new URL('../package.json', import.meta.url));
   const names = ['cordis', 'dsh-scope', 'dsh-agent', 'dsh-session', 'dsh-system-prompt',
     'dsh-tools', 'dsh-llm', 'dsh-session-projection', 'dsh-agent-loop',
