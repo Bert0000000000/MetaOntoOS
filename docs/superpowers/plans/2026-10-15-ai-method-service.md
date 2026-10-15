@@ -54,9 +54,12 @@ const created = await api('POST', '/api/ai/resources', {
 assert.equal(created.statusCode, 200);
 assert.equal(created.json().revision, 0);
 assert.equal(created.json().publishedVersion, null);
+const updated = await api('PUT', '/api/ai/resources/'+created.json().id,
+  {revision:0,name:'已更新方法',config:created.json().draft});
+assert.equal(updated.statusCode, 200);
+assert.equal(updated.json().revision, 1);
 const stale = await api('PUT', '/api/ai/resources/'+created.json().id,
   {revision: 0,name:'已过期编辑',config:created.json().draft});
-// 在第一次成功更新已递增 revision 后，旧 revision 必须失败。
 assert.equal(stale.statusCode, 409);
 ```
 
