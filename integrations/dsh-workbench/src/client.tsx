@@ -41,6 +41,9 @@ const HOME = 'metaontoos-home' as MainPanelId;
 const WEBSITE = 'metaontoos-website' as MainPanelId;
 
 export function apply(ctx: Context) {
+  // The gateway embeds this verified mode before the unchanged official loader runs.
+  // This controls presentation only; every native operation is authorized by the gateway.
+  const administration=(window as Window & {__METAONTOOS_DSH_ADMINISTRATION__?:boolean}).__METAONTOOS_DSH_ADMINISTRATION__===true;
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
@@ -160,6 +163,6 @@ export function apply(ctx: Context) {
   ctx.effect(() => ctx.slots.inject('settings.launcher', () => ctx.slots.register({name:'settings.launcher',priority:-10},PersonalSettingsLauncher)));
   ctx.effect(() => ctx.slots.inject('settings.header', () => ctx.slots.register({name:'settings.header',priority:-10},()=> <span className="moo-personal-settings-title">个人配置</span>)));
   ctx.effect(() => ctx.slots.inject('settings.action', () => ctx.slots.register({name:'settings.action',id:'open-document',order:0,priority:-10},()=>null)));
-  ctx.effect(() => ctx.slots.inject('settings.general.item', () => ctx.slots.register({name:'settings.general.item',id:'developer-tools',order:15,priority:-10},()=>null)));
+  if(!administration)ctx.effect(() => ctx.slots.inject('settings.general.item', () => ctx.slots.register({name:'settings.general.item',id:'developer-tools',order:15,priority:-10},()=>null)));
   ctx.effect(() => ctx.slots.inject('settings.models.footer', () => ctx.slots.register({name:'settings.models.footer',id:'metaontoos-personal-models',order:100},()=> <p style={{color:'var(--moo-color-muted)',fontSize:12}}>在这里配置您自己的模型提供方和 API Key。已保存的 Key 不会回显。</p>)));
 }

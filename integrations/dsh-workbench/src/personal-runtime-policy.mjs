@@ -1,6 +1,14 @@
 const modelNamespaces=new Set(['llm-pi-ai','llm-deepseek']);
 const preferenceNamespaces=new Set(['locale','ui-theme','ui-conversation','ui-settings-general']);
 const namespaces=new Set([...modelNamespaces,...preferenceNamespaces]);
+const administrationNamespaces=new Set(['agent-preset-registry','ui-settings','agent-loop','shell','subagent','subagent-model-selection','web-search-deepseek']);
+const adminMethods=new Set(['pluginManager/listBundles','pluginManager/listPlugins','pluginManager/listVersionExemptions','pluginManager/registries','pluginManager/inspect','pluginManager/installBundle','pluginManager/removeBundle','pluginManager/setBundleEnabled','pluginManager/setVersionExemption','pluginManager/cancelInstall','pluginManager/waitForInstall','pluginInventory/list','pluginRegistryProbe/fastest',
+ 'dynamicCordisRunner/getClientCode','dynamicCordisRunner/inventory','dynamicCordisRunner/invoke','dynamicCordisRunner/reportClientGuardFailure','dynamicCordisRunner/reportRenderFailure','dynamicCordisRunner/resolveInspectQuery','dynamicCordisRunner/resolveRequestRun','dynamicCordisRunner/runHostHalf','dynamicCordisRunner/settleUserRun','dynamicCordisRunner/stopFromPanel','dynamicCordisRunner/syncInspectManifest','dynamicCordisRunner/undefineFromPanel']);
+const configurablePlugins=new Set(['agent-loop','shell','subagent','subagent-model-selection','web-search-deepseek']);
+const record=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
+const safeJson=(value,depth=0)=>depth<=32&&(Array.isArray(value)?value.every(v=>safeJson(v,depth+1)):record(value)?Object.entries(value).every(([key,v])=>!forbidden.has(key)&&safeJson(v,depth+1)):value===null||['string','number','boolean'].includes(typeof value));
+const text=value=>typeof value==='string'&&value.length>0&&value.length<=1024&&!/[\\\r\n\0]/.test(value);
+const namespaceAllowed=(ns,context)=>namespaces.has(ns)||context?.administration===true&&administrationNamespaces.has(ns);
 const forbidden=new Set(['__proto__','prototype','constructor']);
 const presets=new Set(['standard','ptc','minimal']);
 const ownPath=path=>typeof path==='string'&&!/[\\\0]/.test(path)&&!path.split('/').some(p=>p==='.'||p==='..')&&(path==='/workspace'||path.startsWith('/workspace/'));
@@ -14,7 +22,22 @@ const unary=new Set([
  'workspace/insertSessionBefore','workspace/archiveSession','workspace/unarchiveSession','workspace/pinSession','workspace/unpinSession','$events/result',
 ]);
 export const nativeStreams=new Set(['$events','session/control','session/follow','workspace/follow']);
-export function permitNativeRpc(endpoint,payload){
+export function permitNativeRpc(endpoint,payload,context){
+ const administration=context?.administration===true,args=payload?.args;
+ if(administration&&endpoint==='agentPresets/read')return record(args)&&Object.keys(args).length===1&&text(args.agentPreset);
+ if(administration&&endpoint==='agentPresets/select')return record(args)&&Object.keys(args).length===2&&text(args.agentId)&&text(args.agentPreset);
+ if(administration&&adminMethods.has(endpoint)){
+  if(!record(args)||!safeJson(args)||JSON.stringify(args).length>256*1024)return false;
+  if(['pluginManager/setBundleEnabled','pluginManager/removeBundle'].includes(endpoint)&&typeof args.name==='string'&&args.name.startsWith('@deepseek-ai/'))return false;
+  return true;
+ }
+ if(administration&&endpoint==='pluginManager/setPluginEnabled')return record(args)&&Object.keys(args).every(k=>['id','enabled'].includes(k))&&configurablePlugins.has(args.id)&&typeof args.enabled==='boolean';
+ if(endpoint==='settings/update'||endpoint==='settings/replace'){
+  if(!administration||!record(args)||Object.keys(args).some(k=>!['ns','patch','section','expectedRevision'].includes(k))||!administrationNamespaces.has(args.ns)||args.expectedRevision!==undefined&&(!Number.isSafeInteger(args.expectedRevision)||args.expectedRevision<0))return false;
+  const value=args[endpoint==='settings/update'?'patch':'section'];
+  if(!record(value)||!Object.keys(value).length||!safeJson(value))return false;
+  return args.ns!=='agent-preset-registry'||Object.keys(value).every(k=>k==='selectedDefault')&&text(value.selectedDefault);
+ }
  if(endpoint==='schedule/list'||endpoint==='schedule/catalog'){
   // Official reads of this account instance's tasks; no Agent activation or history.
   const args=payload?.args;
@@ -25,28 +48,30 @@ export function permitNativeRpc(endpoint,payload){
  }
  if(endpoint==='session/create'){
   const request=payload?.args?.request;
-  return !!request&&typeof request==='object'&&!Array.isArray(request)&&Object.keys(request).every(key=>['workspaceId','cwd','sessionId','agentPreset'].includes(key))&&(request.cwd===undefined||ownPath(request.cwd))&&(request.agentPreset===undefined||presets.has(request.agentPreset));
+  return !!request&&typeof request==='object'&&!Array.isArray(request)&&Object.keys(request).every(key=>['workspaceId','cwd','sessionId','agentPreset'].includes(key))&&(request.cwd===undefined||ownPath(request.cwd))&&(request.agentPreset===undefined||presets.has(request.agentPreset)||administration&&text(request.agentPreset));
  }
  if(endpoint==='workspace/create'){
   const request=payload?.args?.request;return !!request&&Object.keys(request).length===1&&ownPath(request.path);
  }
  if(endpoint!=='settings/mutate')return unary.has(endpoint);
- const args=payload?.args;
- if(!args||!namespaces.has(args.ns)||!Array.isArray(args.ops)||!args.ops.length||args.ops.length>256)return false;
+ if(!args||!namespaceAllowed(args.ns,context)||!Array.isArray(args.ops)||!args.ops.length||args.ops.length>256)return false;
  return args.ops.every(op=>{
   if(!op||!['set','unset'].includes(op.op)||!Array.isArray(op.path)||!op.path.length||op.path.some(p=>typeof p!=='string'&&typeof p!=='number'||forbidden.has(String(p))))return false;
   if(args.ns==='llm-pi-ai')return op.path.length>=2&&op.path[0]==='providers'&&typeof op.path[1]==='string'&&/^[a-z][a-z0-9-]{0,99}$/.test(op.path[1]);
   if(args.ns==='llm-deepseek')return ['apiKeyEnv','baseURL','models'].includes(op.path[0]);
+  if(args.ns==='agent-preset-registry')return op.op==='set'&&op.path.length===1&&op.path[0]==='selectedDefault'&&text(op.value);
+  if(Object.hasOwn(op,'value')&&!safeJson(op.value))return false;
   return true;
  });
 }
-export function filterNativeSettings(envelope){
- if(envelope?.result?.ok&&Array.isArray(envelope.result.value?.namespaces))return {...envelope,result:{...envelope.result,value:{...envelope.result.value,namespaces:envelope.result.value.namespaces.filter(view=>namespaces.has(view.ns))}}};
+export function filterNativeSettings(envelope,context){
+ if(envelope?.result?.ok&&Array.isArray(envelope.result.value?.namespaces))return {...envelope,result:{...envelope.result,value:{...envelope.result.value,namespaces:envelope.result.value.namespaces.filter(view=>namespaceAllowed(view.ns,context))}}};
  return envelope;
 }
 
 /** Runs before the official browser loader; an equality precondition, never owner selection. */
-function browserAccountBoundary(account){
+function browserAccountBoundary(account,administration){
+ Object.defineProperty(window,'__METAONTOOS_DSH_ADMINISTRATION__',{value:administration,writable:false,configurable:false});
  const originalFetch=window.fetch.bind(window),originalSocket=window.WebSocket;
  const prefix='metaontoos.account.'+account+'.';
  const rawStores=[window.localStorage,window.sessionStorage];
@@ -72,14 +97,14 @@ function browserAccountBoundary(account){
   }
   if(url.origin===window.location.origin&&url.pathname==='/metaontoos-platform/auth/logout')clearAccount();
   const response=await originalFetch(input,options);
-  if(url.origin===window.location.origin&&accountPath(url.pathname)&&[401,409].includes(response.status))response.clone().json().then(value=>{if(value.code==='ACCOUNT_CHANGED'||response.status===401)leave();}).catch(()=>{});
+  if(url.origin===window.location.origin&&accountPath(url.pathname)&&[401,409].includes(response.status))response.clone().json().then(value=>{if(['ACCOUNT_CHANGED','ADMINISTRATION_CHANGED'].includes(value.code)||response.status===401)leave();}).catch(()=>{});
   return response;
  };
  window.WebSocket=class extends originalSocket{constructor(url,protocols){const target=new URL(url,window.location.href);if(target.pathname==='/api/remote.mux'&&target.host===window.location.host)target.searchParams.set('accountMatch',account);super(target.href,protocols);}};
- const check=async()=>{if(leaving)return;try{const response=await originalFetch('/metaontoos-platform/auth/session',{credentials:'same-origin',cache:'no-store'});if(!response.ok)return leave();const value=await response.json();if(value.user?.id!==account)leave();}catch{}};
+ const check=async()=>{if(leaving)return;try{const response=await originalFetch('/metaontoos-platform/auth/session',{credentials:'same-origin',cache:'no-store'});if(!response.ok)return leave();const value=await response.json();if(value.user?.id!==account||(value.capabilities?.dshAdmin===true)!==administration)leave();}catch{}};
  window.addEventListener('focus',check);window.setInterval(check,3000);
 }
-export function accountBootstrapScript(accountId){
+export function accountBootstrapScript(accountId,context){
  const account=JSON.stringify(accountId).replaceAll('<','\\u003c');
- return `(${browserAccountBoundary.toString()})(${account});`;
+ return `(${browserAccountBoundary.toString()})(${account},${context?.administration===true});`;
 }

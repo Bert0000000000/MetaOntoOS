@@ -8,6 +8,11 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {createPersonalRuntimePool} from '../src/personal-runtime-pool.mjs';
 const owner={workspaceId:'workspace',accountId:'a',capability:'capability-a'};
+test('privilege mode recreation preserves volume ownership and rejects malformed launch flags',async t=>{
+ const {pool,calls}=await fixture(t);await pool.ensure({...owner,administration:true});await pool.ensure({...owner,administration:false});
+ const runs=calls.filter(a=>a[0]==='run');assert.equal(runs.length,2);assert.deepEqual(runs[0].filter(x=>x.startsWith('type=volume')),runs[1].filter(x=>x.startsWith('type=volume')));
+ for(const administration of [1,'true','0',{},null])await assert.rejects(pool.ensure({...owner,administration}),/Invalid personal runtime owner/);
+});
 async function fixture(t,{fail=false,intercept,afterInspect,afterCreate}={}) {
   const runtimeRoot=await mkdtemp(join(tmpdir(),'personal-pool-'));t.after(()=>rm(runtimeRoot,{recursive:true,force:true}));
   const calls=[],objects=new Map();let counter=0;

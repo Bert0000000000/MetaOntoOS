@@ -14,7 +14,7 @@ export async function dockerRun(args) {const {stdout}=await execute('docker',arg
 async function bootstrapFetch(url,{headers}) {
   return new Promise((resolve,reject)=>{const req=(url.startsWith('https:')?requestHttps:request)(url,{headers,timeout:10000},res=>{res.resume();resolve({status:res.statusCode,headers:new Headers({'set-cookie':res.headers['set-cookie']?.[0]??''})});});req.on('timeout',()=>req.destroy(new Error('timeout')));req.on('error',reject);req.end();});
 }
-function ownerKey(owner){if(!owner||![owner.workspaceId,owner.accountId,owner.capability].every(value=>typeof value==='string'&&value.length>0&&value.length<=1024&&!/[\r\n\0]/.test(value)))throw new Error('Invalid personal runtime owner.');return hash(JSON.stringify([owner.workspaceId,owner.accountId]));}
+function ownerKey(owner){if(!owner||owner.administration!==undefined&&typeof owner.administration!=='boolean'||![owner.workspaceId,owner.accountId,owner.capability].every(value=>typeof value==='string'&&value.length>0&&value.length<=1024&&!/[\r\n\0]/.test(value)))throw new Error('Invalid personal runtime owner.');return hash(JSON.stringify([owner.workspaceId,owner.accountId]));}
 async function privateDirectory(path) {
   await mkdir(path,{recursive:true,mode:0o700});
   if(process.platform==='win32') {
@@ -88,12 +88,12 @@ export function createPersonalRuntimePool({runtimeRoot,image,brokerOrigin,public
     const directory=join(base,key),id=`${prefix}-${namespace}-${key.slice(0,20)}`,home=`${id}-home`,work=`${id}-work`;
     await privateDirectory(directory);
     const lease=await acquire(id,directory,key),network=`${id}-net-${lease.nonce.slice(0,12)}`;
-    const state={id,directory,network,lease,capability:owner.capability};states.set(key,state);
+    const state={id,directory,network,lease,capability:owner.capability,administration:owner.administration===true};states.set(key,state);
     try {
       if(await inspect('container',id))throw new Error('unexpected native activation');
       await prepare('volume',home,key);await prepare('volume',work,key);state.networkId=(await prepare('network',network,key,lease.nonce)).Id;
       const envPath=privateFiles(directory,lease.nonce).env;
-      await writeFile(envPath,`METAONTOOS_BROKER_ORIGIN=${brokerOrigin}\nMETAONTOOS_BROKER_CAPABILITY=${owner.capability}\nMETAONTOOS_PUBLIC_ORIGIN=${new URL(publicOrigin).origin}\n`,{mode:0o600,flag:'wx'});
+      await writeFile(envPath,`METAONTOOS_BROKER_ORIGIN=${brokerOrigin}\nMETAONTOOS_BROKER_CAPABILITY=${owner.capability}\nMETAONTOOS_PUBLIC_ORIGIN=${new URL(publicOrigin).origin}\nMETAONTOOS_DSH_ADMINISTRATION=${owner.administration===true?'1':'0'}\n`,{mode:0o600,flag:'wx'});
       try{await run(['run','--detach','--name',id,...labelArgs(key,lease.nonce,'native'),'--network',network,...(process.platform==='win32'?[]:['--add-host','host.docker.internal:host-gateway']),'--read-only','--init','--cap-drop=ALL','--security-opt=no-new-privileges','--cpus=1','--memory=1g','--memory-swap=1g','--pids-limit=128','--tmpfs','/tmp:rw,exec,nosuid,nodev,size=128m,mode=1777','--tmpfs','/run/dsh:rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700','--log-driver=json-file','--log-opt=max-size=5m','--log-opt=max-file=2','--publish','127.0.0.1::3080','--mount',`type=volume,source=${home},target=/home/dsh`,'--mount',`type=volume,source=${work},target=/workspace`,'--env-file',envPath,image]);}catch{/* Read back an uncertain native create before deciding whether cleanup is ours. */}
       const created=await inspect('container',id);if(!owned(created,key,lease.nonce,'native')||!created.Id)throw new Error('native activation not created');state.containerId=created.Id;
       const deadline=Date.now()+readinessTimeoutMs;let entryUrl,port;
@@ -119,12 +119,12 @@ export function createPersonalRuntimePool({runtimeRoot,image,brokerOrigin,public
       if(closed)throw new Error('Personal runtime unavailable.');
       try {
         const current=states.get(key);
-        if(current&&current.capability===owner.capability){const info=await inspect('container',current.containerId);if(await held(current,key)&&owned(info,key,current.lease.nonce,'native')&&info.State?.Running)return current.result;}
+        if(current&&current.capability===owner.capability&&current.administration===(owner.administration===true)){const info=await inspect('container',current.containerId);if(await held(current,key)&&owned(info,key,current.lease.nonce,'native')&&info.State?.Running)return current.result;}
         if(current)await release(current,key);
         return await launch(owner,key);
       }catch{throw new Error('Personal runtime unavailable.');}
     });},
-    async stop(owner){const key=ownerKey(owner);try{return await serialize(key,()=>release(states.get(key),key));}catch{throw new Error('Personal runtime unavailable.');}},
+    async stop(owner){const key=ownerKey(owner);try{return await serialize(key,()=>{const state=states.get(key);if(state&&state.capability===owner.capability&&state.administration===(owner.administration===true))return release(state,key);});}catch{throw new Error('Personal runtime unavailable.');}},
     async close(){closed=true;await Promise.all([...queues.values()]);try{await Promise.all([...states].map(([key,state])=>serialize(key,()=>release(state,key))));}catch{throw new Error('Personal runtime unavailable.');}}
   };
 }

@@ -2,6 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 const mod=await import('../src/personal-runtime-broker.mjs').catch(()=>({}));
+test('broker uses only strict live capability and rotates stale mode grants on demotion',async()=>{
+ let role=true;const stopped=[];
+ const broker=mod.createRuntimeBroker({config:{},origin:'http://localhost:3103',workspaceId:'workspace',verify:async()=>({user:{id:'same'},capabilities:{dshAdmin:role},expiresAt:new Date(Date.now()+60000).toISOString()}),onEmpty:owner=>stopped.push(owner)});
+ const initial=await broker.resolve('metaontoos_session=a');assert.equal(initial.owner.administration,true);
+ role=false;const member=await broker.resolve('metaontoos_session=a');assert.equal(member.owner.administration,false);assert.equal(member.owner.accountId,initial.owner.accountId);assert.notEqual(member.owner.capability,initial.owner.capability);assert.equal(stopped[0].administration,true);
+ for(const invalid of ['true',1,{},null,undefined]){role=invalid;assert.equal((await broker.resolve('metaontoos_session=a')).owner.administration,false);}
+ await broker.close();
+});
 test('capability broker fixes credential owner, validates live grants and refuses service administration',async t=>{
  const seen=[],valid=new Set(['metaontoos_session=a','metaontoos_session=b']),emptied=[];
  const backend=createServer(async(req,res)=>{let raw='';for await(const part of req)raw+=part;seen.push({url:req.url,cookie:req.headers.cookie,match:req.headers['x-metaontoos-account-match'],auth:req.headers.authorization,origin:req.headers.origin});res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(req.url.includes('credentials')?'owner-value':{ready:true}));});
