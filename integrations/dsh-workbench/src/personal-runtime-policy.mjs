@@ -15,6 +15,14 @@ const unary=new Set([
 ]);
 export const nativeStreams=new Set(['$events','session/control','session/follow','workspace/follow']);
 export function permitNativeRpc(endpoint,payload){
+ if(endpoint==='schedule/list'||endpoint==='schedule/catalog'){
+  // Official reads of this account instance's tasks; no Agent activation or history.
+  const args=payload?.args;
+  if(!payload||typeof payload!=='object'||Array.isArray(payload)||Object.keys(payload).length!==1||!Object.hasOwn(payload,'args')||!args||typeof args!=='object'||Array.isArray(args))return false;
+  if(endpoint==='schedule/catalog')return Object.keys(args).length===0;
+  const request=args.request;
+  return Object.keys(args).length===1&&Object.hasOwn(args,'request')&&!!request&&typeof request==='object'&&!Array.isArray(request)&&Object.keys(request).length===1&&Object.hasOwn(request,'sessionId')&&typeof request.sessionId==='string'&&request.sessionId.length>0;
+ }
  if(endpoint==='session/create'){
   const request=payload?.args?.request;
   return !!request&&typeof request==='object'&&!Array.isArray(request)&&Object.keys(request).every(key=>['workspaceId','cwd','sessionId','agentPreset'].includes(key))&&(request.cwd===undefined||ownPath(request.cwd))&&(request.agentPreset===undefined||presets.has(request.agentPreset));

@@ -4,6 +4,25 @@ import vm from 'node:vm';
 const mod=await import('../src/personal-runtime-policy.mjs').catch(()=>({}));
 const permit=mod.permitNativeRpc??(()=>true);
 
+test('native schedule list permits only the official session request read',()=>{
+ for(const sessionId of ['own-session','019a1040-7605-7c5e-b869-7e7fb692c59b'])assert.equal(permit('schedule/list',{args:{request:{sessionId}}}),true);
+ for(const payload of [undefined,null,{},[],{args:null},{args:[]},{args:{}},{args:{request:null}},{args:{request:[]}},{args:{request:{}}},...['',null,17,{},[]].map(sessionId=>({args:{request:{sessionId}}}))])assert.equal(permit('schedule/list',payload),false);
+ for(const field of ['accountId','workspaceId','principalId','path','cwd','filePath','__proto__']){
+  assert.equal(permit('schedule/list',{args:{request:{sessionId:'own-session',[field]:'caller-selected'}}}),false,field+' request selection');
+  assert.equal(permit('schedule/list',{args:{request:{sessionId:'own-session'},[field]:'caller-selected'}}),false,field+' extra argument');
+  assert.equal(permit('schedule/list',{args:{request:{sessionId:'own-session'}},[field]:'caller-selected'}),false,field+' extra payload');
+ }
+});
+
+test('native schedule catalog permits only zero arguments and all other schedule methods stay denied',()=>{
+ assert.equal(permit('schedule/catalog',{args:{}}),true);
+ for(const payload of [undefined,null,{},[],{args:null},{args:[]},{args:{request:{}}},{args:{sessionId:'own-session'}},{args:{accountId:'other'}},{args:{workspaceId:'other'}},{args:{path:'/workspace/other'}},{args:{},accountId:'other'}])assert.equal(permit('schedule/catalog',payload),false);
+ for(const endpoint of ['schedule/create','schedule/update','schedule/delete','schedule/history','schedule/activate','schedule/stop','schedule/unknown']){
+  assert.equal(permit(endpoint,{args:{}}),false,endpoint);
+  assert.equal(permit(endpoint,{args:{request:{sessionId:'own-session',id:'task'}}}),false,endpoint);
+ }
+});
+
 test('native model policy retains official provider forms while refusing host administration and namespace replacement',()=>{
  const mutate=ops=>({args:{ns:'llm-pi-ai',ops,expectedRevision:0}});
  assert.equal(permit('settings/mutate',mutate([{op:'set',path:['providers','my-api'],value:{api:'openai-completions',models:[{id:'model'}]}}])),true);
