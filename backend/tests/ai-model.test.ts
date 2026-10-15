@@ -55,6 +55,17 @@ test('context JSON byte budget stops during traversal for cumulative values, key
  assert.equal(preflightModelContext(config,{...input,tools:[{...input.tools[0],inputSchema:{enum:['"','\\','\b','\f','\n','\r','\t','\u0000',true,false,null,1.5,-0]}}]}).estimatedInputTokens,429,'quotes, backslashes, short/control escapes, scalars and JSON punctuation count exactly');
 });
 
+test('context JSON arrays reject sparse indices compensated by named properties and count dense indices in order',async()=>{
+ const {preflightModelContext}=await import('../src/ai/model-context.ts');
+ const config={...constrained,contextLimit:512,maxOutputTokens:1},input=(values:unknown[])=>({system:'',messages:[{role:'user',content:''}],tools:[{name:'t',description:'',inputSchema:{enum:values}}]});
+ const sparse=Array(2);sparse[1]=1;Object.assign(sparse,{foo:2});
+ assert.throws(()=>preflightModelContext(config,input(sparse)),(error:unknown)=>error instanceof Error&&'code' in error&&error.code==='INVALID_MODEL_CONTEXT');
+ const missing=Array(2);missing[1]=1;Object.assign(missing,{'01':2});
+ assert.throws(()=>preflightModelContext(config,input(missing)),(error:unknown)=>error instanceof Error&&'code' in error&&error.code==='INVALID_MODEL_CONTEXT');
+ assert.equal(preflightModelContext(config,input([null,1])).estimatedInputTokens,370,'dense array null and number include their actual serialized byte cost');
+ assert.equal(preflightModelContext(config,input([1,2])).estimatedInputTokens,367,'dense numeric arrays retain index ordering and exact punctuation');
+});
+
 test('model constraints persist through API/restart, legacy CAS saves preserve new fields and old published payloads stay truthful',async()=>{
  assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');
  const config={...await readConfig(),workspaceId:'test-ai-constraints-'+randomUUID()},adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));

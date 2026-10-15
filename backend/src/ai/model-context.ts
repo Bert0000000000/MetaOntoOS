@@ -42,10 +42,11 @@ export function preflightModelContext(config:ModelConfig,input:unknown):ModelCon
   if(typeof entry==='number'){if(!Number.isFinite(entry))invalid();add(String(entry).length);return;}
   if(typeof entry!=='object'||ancestors.has(entry))invalid();
   if(!Array.isArray(entry)&&Object.getPrototypeOf(entry)!==Object.prototype&&Object.getPrototypeOf(entry)!==null)invalid();
-  if(Array.isArray(entry)&&Object.keys(entry).length!==entry.length)invalid();
+  const keys=Object.keys(entry);
+  if(Array.isArray(entry)&&(keys.length!==entry.length||keys.some((key,index)=>key!==String(index))))invalid();
   ancestors.add(entry);add(2); // Braces or brackets.
   let first=true;
-  for(const key of Object.keys(entry)){
+  for(const key of keys){
    if(!first)add(1);first=false;
    if(!Array.isArray(entry)){jsonString(key);add(1);}
    json((entry as Record<string,unknown>)[key],depth+1);
