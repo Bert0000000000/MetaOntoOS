@@ -46,7 +46,7 @@ export async function configureProviders(page,owner,baseURL,onProgress=()=>{}) {
  await dialog.waitFor({state:'hidden'});
 }
 export async function nativeChat(page,owner,{channel=owner.channels[0],newSession=true,marker='NATIVE_ACCEPTANCE:'+randomUUID(),attachment}={}) {
- if(newSession)await page.getByRole('button',{name:'新建会话',exact:true}).click();
+ if(newSession)await page.getByRole('button',{name:'新建会话',exact:true}).filter({hasText:'新会话'}).click();
  await dismissNativeSetup(page,500);
  await page.getByRole('button',{name:/^(请选择模型|选择模型，当前)/}).click();
  await page.getByRole('menuitemradio').filter({hasText:channel.model}).click();

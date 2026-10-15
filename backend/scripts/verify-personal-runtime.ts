@@ -97,6 +97,7 @@ const snapshotPages=async()=>{
 };
 try {
  await mkdir(output,{recursive:true});await mkdir(runtimeRoot,{recursive:true});
+ report.sourceRevision=(await promisify(execFile)('git',['rev-parse','HEAD'],{cwd:root,windowsHide:true})).stdout.trim();report.runnerSha256=createHash('sha256').update(await readFile(fileURLToPath(import.meta.url))).digest('hex');
  // No schema creation against an unspecified database. Missing migrations fail with a clear gate.
  assert.equal((await admin`select to_regclass('metaontoos_personal_ai.native_credentials') is not null as ready`)[0].ready,true,'Apply additive native credentials migration to the dedicated fixture first');
  const port=await freePort();assert.ok(![3103,3104].includes(port));const origin='http://127.0.0.1:'+port;
