@@ -12,7 +12,7 @@ import {registerRecognitionHost} from './integrations/dsh-workbench/src/recognit
 import {requestAccountApi,sessionProjection} from './integrations/dsh-workbench/src/account-auth-host.mjs';
 import {requirePersonalModelKey} from './integrations/dsh-workbench/src/personal-runtime-key-policy.mjs';
 export const name='metaontoos-personal-platform';
-export const inject=['webServer','connection','skills','tools','agents','sessions','sessionQuery','sessionPersistence','attachments','llm','settings','credentials','configEditor','agentPresets'];
+export const inject=['loader','webServer','connection','skills','tools','agents','sessions','sessionQuery','sessionPersistence','attachments','llm','settings','credentials','configEditor','agentPresets'];
 export const packageRoot=fileURLToPath(new URL('./',import.meta.url));
 /** Public dsh extension surfaces only. The broker capability is permanently bound to this account. */
 export async function registerPersonalFeatures(ctx,{packageRoot,brokerOrigin,capability}) {
