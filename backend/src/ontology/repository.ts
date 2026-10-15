@@ -93,7 +93,12 @@ export class OntologyRepository {
       assertRevision(current.revision,revision);
       const drafts=await tx.select({id:schema.drafts.id}).from(schema.drafts).where(eq(schema.drafts.workspaceId,this.config.workspaceId)).limit(1);
       if(current.revision!==0||!isDeepStrictEqual(current.model,emptyModel())||drafts.length) throw new DomainError('仅允许首次真正空工作区导入。',409,'IMPORT_UNAVAILABLE');
-      validateModel(captured);return this.writeModel(tx,captured,current);
+      validateModel(captured);
+      // Browser migration carries historical content, never formal publication authority.
+      // Preserve every original field as evidence while assigning provenance on the server.
+      const importedAt=new Date().toISOString();
+      captured.releases=captured.releases.map(release=>({...release,publication:'imported',importProvenance:{kind:'browser-import',importedAt,originalRecord:structuredClone(release)}}));
+      return this.writeModel(tx,captured,current);
     });
   }
   async close():Promise<void> {await this.client.end();}

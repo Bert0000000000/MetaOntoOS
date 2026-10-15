@@ -188,7 +188,9 @@ export function validateOntologyModel(model: OntologyModel): string[] {
       if (key === 'identityRules') for (const id of strings(item.keys, context)) propertyRef(item.objectId, id, context);
       if (key === 'valueRules') {
         propertyRef(item.objectId, item.propertyId, context);
-        const sourceIds = [item.authoritativeSourceId, ...strings(item.prioritySources, context, false)].filter(id => text(id));
+        if(typeof item.authoritativeSourceId!=='string'||!text(item.authoritativeSourceId)) fail(context, '取值规则的权威来源必须是非空字符串。');
+        const priorities=strings(item.prioritySources, `${context} / 优先来源`);
+        const sourceIds = [...(typeof item.authoritativeSourceId==='string'&&text(item.authoritativeSourceId)?[item.authoritativeSourceId]:[]), ...priorities];
         for (const id of sourceIds) {
           if (!sources.some(source => source.id === id)) fail(context, '取值来源引用不存在。');
           if (!w.bindings.some(binding => binding.objectId === item.objectId && binding.sourceId === id && records(binding.mappings).some(mapping => mapping.propertyId === item.propertyId))) fail(context, '取值规则依赖的属性来源绑定不存在。');

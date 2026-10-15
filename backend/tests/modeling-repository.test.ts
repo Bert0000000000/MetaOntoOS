@@ -25,7 +25,15 @@ test('real modeling API/DB: source copies, commands, CAS, immutable releases, re
     const fixture=emptyModel();fixture.custom={preserved:true};
     const object={id:'o',name:'设备',key:'equipment',parentId:'',description:'',identifier:'统一标识',lifecycle:['active'],semanticRefs:[],properties:[{id:'p',name:'数量',key:'quantity',type:'number',origin:'source',required:true,description:''}]};fixture.working.objects.push(object);
     fixture.sources=[{id:'source',name:'隔离数据库测试副本',status:'available',updatedAt:'2026-10-15T00:00:00Z',entities:[{id:'equipment',keyField:'id',fields:['id','quantity'],records:[{id:'zero',quantity:0},{id:'false',quantity:false},{id:'null',quantity:null}]}]}];
-    let saved=await repo.importModel(fixture,0);
+    fixture.releases=[{version:'browser-forged',snapshot:structuredClone(fixture.working),publishedAt:'1900-01-01T00:00:00Z',publication:'formal',simulated:false,custom:{keep:true}}];
+    const imported=await server.inject({method:'POST',url:'/api/ontology/import',headers:{authorization:`Bearer ${config.apiToken}`},payload:{model:fixture,revision:0}});assert.equal(imported.statusCode,200);
+    let saved=imported.json();
+    assert.equal(saved.model.releases[0].publication,'imported');assert.deepEqual(saved.model.releases[0].importProvenance.originalRecord,fixture.releases[0]);
+    assert.equal(saved.model.releases[0].importProvenance.kind,'browser-import');assert.ok(Date.parse(saved.model.releases[0].importProvenance.importedAt)>Date.parse('2026-01-01'));
+    for(const input of [{objectId:'o'},{objectId:'o',version:'browser-forged'}]) assert.equal((await request('preview',{request:input})).json().status,'unpublished');
+    const importedReview=(await request('check',{target:{kind:'restore',version:'browser-forged'}})).json();assert.equal(importedReview.canPublish,false);
+    assert.equal((await request('command',{command:{type:'restore-release',version:'browser-forged',reviewToken:importedReview.reviewToken},revision:saved.revision})).statusCode,422);
+    assert.deepEqual(await repo.load(),saved);
     const definitions=[
       ['relations',{id:'rel',name:'关系',from:'o',to:'o',direction:'directed',cardinality:'many',condition:'含义'}],
       ['actions',{id:'a',name:'动作',objectId:'o',parameters:[{name:'quantity',type:'number',required:true,propertyId:'p'}],providerId:'source',failureMeaning:'失败',unknownMeaning:'未知',compensationMeaning:'人工核对'}],
@@ -49,13 +57,28 @@ test('real modeling API/DB: source copies, commands, CAS, immutable releases, re
     const stale=saved.revision-1;await assert.rejects(service.command({type:'delete-definition',collection:'rules',id:'r'},stale),/修订|核对/);
     const semantic={name:'设备',key:'equipment',kind:'concept',definition:'设备含义',scope:'测试',source:{title:'依据',version:'1',location:'节',excerpt:'定义',available:true},settings:{},changeNote:'首次'};
     saved=await service.command({type:'save-semantic',id:'s',draft:semantic},saved.revision);let review=await service.check({kind:'semantic',id:'s'});
+    assert.equal((await request('command',{command:{type:'publish-semantic',id:'s',version:'1.0',scope:'未核对范围',changeNote:'首次',reviewToken:review.reviewToken,acknowledgeBreaking:true},revision:saved.revision})).statusCode,422);
     saved=await service.command({type:'save-definition',collection:'objects',definition:{...object,description:'新修订'}},saved.revision);
     await assert.rejects(service.command({type:'publish-semantic',id:'s',version:'1.0',scope:'测试',changeNote:'首次',reviewToken:review.reviewToken},saved.revision),/修订|核对/);
     review=await service.check({kind:'semantic',id:'s'});saved=await service.command({type:'publish-semantic',id:'s',version:'1.0',scope:'测试',changeNote:'首次',reviewToken:review.reviewToken},saved.revision);
+    saved=await service.command({type:'save-definition',collection:'objects',definition:{...saved.model.working.objects[0],semanticRefs:[{semanticId:'s',version:'1.0',customPin:{keep:true}}]}},saved.revision);
     saved=await service.command({type:'save-definition',collection:'objects',definition:{...saved.model.working.objects[0],semanticRefs:[{semanticId:'s',version:'1.0'}]}},saved.revision);
+    assert.deepEqual(saved.model.working.objects[0].semanticRefs[0].customPin,{keep:true});
+    const metric={...semantic,kind:'metric',settings:{inputConcepts:[{semanticId:'s',version:'1.0',customPin:{keep:true}}]}};
+    saved=await service.command({type:'save-semantic',id:'metric',draft:metric},saved.revision);
+    saved=await service.command({type:'save-semantic',id:'metric',draft:{...metric,settings:{inputConcepts:[{semanticId:'s',version:'1.0'}]}}},saved.revision);
+    assert.deepEqual((saved.model.semantics.items.find((i:any)=>i.id==='metric').draft.settings.inputConcepts[0]).customPin,{keep:true});
     const previousRef=structuredClone(saved.model.working.objects[0]!.semanticRefs[0]!);
     saved=await service.command({type:'save-semantic',id:'s',draft:{...semantic,definition:'新含义'}},saved.revision);review=await service.check({kind:'semantic',id:'s'});
     saved=await service.command({type:'publish-semantic',id:'s',version:'2.0',scope:'测试',changeNote:'升级',reviewToken:review.reviewToken,acknowledgeBreaking:true},saved.revision);assert.equal(previousRef.version,'1.0');assert.equal(saved.model.working.objects[0]!.semanticRefs[0]!.version,'1.0');
+    saved=await service.command({type:'set-semantic-deprecated',id:'s',deprecated:true},saved.revision);
+    assert.equal((await request('command',{command:{type:'save-semantic',id:'new-metric',draft:metric},revision:saved.revision})).statusCode,422);
+    const newDependency=structuredClone(saved.model);newDependency.semantics.items.push({id:'new-metric',versions:[],draft:metric});
+    const put=await server.inject({method:'PUT',url:'/api/ontology/model',headers:{authorization:`Bearer ${config.apiToken}`},payload:{model:newDependency,revision:saved.revision}});assert.equal(put.statusCode,422);
+    for(const fields of [{authoritativeSourceId:42,prioritySources:[]},{authoritativeSourceId:'source'},{authoritativeSourceId:'',prioritySources:[]}]) {
+      assert.equal((await request('command',{command:{type:'save-definition',collection:'valueRules',definition:{id:'invalid-v',name:'无效取值',objectId:'o',propertyId:'p',...fields}},revision:saved.revision})).statusCode,422);
+    }
+    assert.deepEqual(await repo.load(),saved);
     review=await service.check({kind:'model'});const pub=await request('command',{command:{type:'publish-model',version:'1.0',scope:'测试',changeNote:'正式',reviewToken:review.reviewToken},revision:saved.revision});assert.equal(pub.statusCode,200);saved=pub.json();
     const preview=(await request('preview',{request:{objectId:'o'}})).json();assert.equal(preview.modelVersion,'1.0');assert.deepEqual(preview.sources[0].rows.map((r:any)=>r.values.p),[0,false,null]);assert.equal(preview.sources[0].status,'available');
     const bad=structuredClone(saved.model);bad.releases[0].snapshot.objects=[];await assert.rejects(repo.saveModel(bad,saved.revision),/发布历史/);

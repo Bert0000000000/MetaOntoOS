@@ -33,6 +33,7 @@ export interface ModelingImpact {collection:string;id:string;name:string;message
 export interface ModelingDiff {path:string;before?:unknown;after?:unknown}
 export interface PublicationCheck {target:PublicationTarget;revision:number;reviewToken:string;errors:ModelingIssue[];warnings:ModelingIssue[];impacts:ModelingImpact[];diff:ModelingDiff[];breaking:boolean;canPublish:boolean}
 type SaveDefinition={ [K in DefinitionCollection]:{type:'save-definition';collection:K;definition:DefinitionMap[K]} }[DefinitionCollection];
+/** For publish-semantic, scope must exactly equal the saved, reviewed draft.scope. */
 interface PublicationInput {version:string;scope:string;changeNote:string;reviewToken:string;acknowledgeBreaking?:boolean}
 export type ModelingCommand=SaveDefinition
   |{type:'delete-definition';collection:DefinitionCollection;id:string}

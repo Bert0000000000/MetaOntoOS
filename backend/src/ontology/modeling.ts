@@ -14,11 +14,15 @@ function targetShape(value:unknown):asserts value is PublicationTarget{
   record(value,'核对目标');if(value.kind==='semantic'){required(value.id,'语义标识');return;}if(value.kind==='restore'){required(value.version,'恢复版本');return;}if(value.kind!=='model') throw new DomainError('核对目标无效。');
 }
 /** Supplied lists replace membership; retained entries keep unedited extension keys. */
-function mergeExtensions(before:unknown,patch:unknown):unknown{
-  if(isRecord(before)&&isRecord(patch)) return Object.fromEntries([...new Set([...Object.keys(before),...Object.keys(patch)])].map(k=>[k,Object.hasOwn(patch,k)?mergeExtensions(before[k],patch[k]):structuredClone(before[k])]));
+function mergeExtensions(before:unknown,patch:unknown,field=''):unknown{
+  if(isRecord(before)&&isRecord(patch)) return Object.fromEntries([...new Set([...Object.keys(before),...Object.keys(patch)])].map(k=>[k,Object.hasOwn(patch,k)?mergeExtensions(before[k],patch[k],k):structuredClone(before[k])]));
   if(Array.isArray(before)&&Array.isArray(patch)){
-    const identity=(value:unknown):string|undefined=>{if(!isRecord(value)) return undefined;for(const key of ['id','propertyId','name','value']) if(typeof value[key]==='string') return `${key}:${value[key]}`;return undefined;};
-    return patch.map(value=>{const key=identity(value);return key===undefined?structuredClone(value):mergeExtensions(before.find(old=>identity(old)===key),value);});
+    const identity=(value:unknown):string|undefined=>{
+      if(!isRecord(value)) return undefined;
+      if(field==='semanticRefs'||field==='inputConcepts') return typeof value.semanticId==='string'&&typeof value.version==='string'?JSON.stringify([value.semanticId,value.version]):undefined;
+      for(const key of ['id','propertyId','name','value']) if(typeof value[key]==='string') return `${key}:${value[key]}`;return undefined;
+    };
+    return patch.map(value=>{const key=identity(value);return key===undefined?structuredClone(value):mergeExtensions(before.find(old=>identity(old)===key),value,field);});
   }
   return structuredClone(patch);
 }
@@ -143,6 +147,7 @@ export function applyModelingCommand(snapshot:OntologySnapshot,command:ModelingC
       reviewed(snapshot,c,target,context);
       if(c.type==='publish-semantic'){
         const item=model.semantics.items.find(i=>i.id===c.id)!;
+        if(item.draft?.scope!==c.scope) throw new DomainError('发布生效范围必须与已保存并核对的语义草稿范围一致；请先保存范围再重新核对。');
         if(item.versions.some(v=>v.version===c.version)) throw new DomainError('发布版本已存在，版本必须唯一。');
         const draft=structuredClone(item.draft) as Record<string,unknown>;
         item.versions.push({version:c.version,snapshot:{...draft,scope:c.scope,changeNote:c.changeNote},publishedAt:now,publication:'formal'});item.draft=null;

@@ -43,6 +43,13 @@ test('explicit import preserves existing browser copy and sends full validated s
   const services=createHttpOntologyServices({storage:{getItem:key=>data.get(key)??null},fetch:async(url,init)=>{calls.push({url,init});return new Response(JSON.stringify(snapshot));}});
   await services.ontology.importPrototype(0); assert.match(calls[0].url,/\/import$/);assert.equal(JSON.parse(calls[0].init.body).model.schemaVersion,2); assert.equal(data.size,1);
 });
+test('HTTP import accepts server-normalized migration provenance without demanding browser formal authority survive',async()=>{
+  const original={...snapshot.model.releases[0],publication:'formal',simulated:false},model=structuredClone(snapshot.model);model.releases=[original];
+  const normalized=structuredClone(model);normalized.releases=[{...original,publication:'imported',importProvenance:{kind:'browser-import',importedAt:'2026-10-15T00:00:00Z',originalRecord:original}}];
+  const stored=JSON.stringify({...snapshot,source:'local',model}),data=new Map([['metaontoos-ontology-frontend-v1',stored]]),updates=[];
+  const services=createHttpOntologyServices({storage:{getItem:key=>data.get(key)??null},fetch:async()=>new Response(JSON.stringify({...snapshot,model:normalized})),onSnapshot:s=>updates.push(s)});
+  const result=await services.ontology.importPrototype(0);assert.equal(result.model.releases[0].publication,'imported');assert.deepEqual(result.model.releases[0].importProvenance.originalRecord,original);assert.equal(updates.length,1);assert.equal(data.get('metaontoos-ontology-frontend-v1'),stored);
+});
 test('abort signal goes to fetch and no client write is performed',async()=>{
   const abort=new AbortController();abort.abort();
   const services=createHttpOntologyServices({fetch:async(_url,init)=>{init.signal.throwIfAborted();throw new Error('must not continue');}});

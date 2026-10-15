@@ -97,12 +97,14 @@ test('real PostgreSQL persistence, CAS, transactions, immutable history and RLS'
     await t.test('one initial import preserves full schema2 history and pins a published semantic without changing it',async()=>{
       const model=emptyModel();model.semantics.items=[{id:'s',versions:[{version:'1.0',snapshot:{kind:'term',name:'设备',extra:{source:'explicit import'}}}]}];
       model.releases=[{version:'1.0',snapshot:structuredClone(model.working),note:'immutable release'}];model.customMetadata={keep:true};
-      const imported=await other.importModel(model,0);assert.deepEqual(imported.model,model);
+      const imported=await other.importModel(model,0);assert.equal(imported.model.releases[0]!.publication,'imported');
+      assert.deepEqual(imported.model.releases[0]!.importProvenance && (imported.model.releases[0]!.importProvenance as any).originalRecord,model.releases[0]);
+      assert.deepEqual(imported.model,{...model,releases:imported.model.releases});
       await assert.rejects(other.importModel(model,1),/首次/);
       let d=await other.createDraft();
       for(const step of [2,3,4]) d=await other.saveDraft(d.id,{data:{...d.data,name:'语义设备',key:'semantic_equipment',semanticRefs:[{semanticId:'s',version:'1.0'}]},revision:d.revision,step});
       const done=await other.completeDraft(d.id,d.revision);
-      assert.deepEqual(done.snapshot.model.semantics,model.semantics);assert.deepEqual(done.snapshot.model.releases,model.releases);
+      assert.deepEqual(done.snapshot.model.semantics,model.semantics);assert.deepEqual(done.snapshot.model.releases,imported.model.releases);
       assert.deepEqual(done.snapshot.model.working.objects[0]!.semanticRefs,[{semanticId:'s',version:'1.0'}]);
       const altered=structuredClone(done.snapshot.model);altered.releases[0]!.note='changed';
       await assert.rejects(other.saveModel(altered,done.snapshot.revision),/发布历史/);

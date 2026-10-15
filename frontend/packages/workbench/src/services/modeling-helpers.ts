@@ -3,7 +3,7 @@ import { definitionCollections,type DefinitionCollection,type ModelingDiff,type 
 export const isRecord=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 export const records=(v:unknown):Record<string,unknown>[]=>Array.isArray(v)?v.filter(isRecord):[];
 /** Imported simulated releases are never queryable as formal models. */
-export const formalReleases=(model:OntologyModel)=>model.releases.filter(r=>r.publication==='formal'&&r.simulated!==true);
+export const formalReleases=(model:OntologyModel)=>model.releases.filter(r=>r.publication==='formal'&&r.simulated!==true&&r.importProvenance?.kind!=='browser-import');
 export function modelDiff(before:unknown,after:unknown,path=''):ModelingDiff[]{
   if(JSON.stringify(before)===JSON.stringify(after)) return [];
   if(isRecord(before)&&isRecord(after)) return [...new Set([...Object.keys(before),...Object.keys(after)])].sort().flatMap(k=>modelDiff(before[k],after[k],path?`${path}.${k}`:k));
@@ -44,7 +44,7 @@ export function semanticConsumers(model:OntologyModel,id:string):ModelingImpact[
 }
 function refersSemantic(value:unknown,id:string):boolean{return Array.isArray(value)?value.some(v=>refersSemantic(v,id)):isRecord(value)?value.semanticId===id||Object.values(value).some(v=>refersSemantic(v,id)):false;}
 export function assertNoNewDeprecatedReferences(before:OntologyModel,after:OntologyModel):void{
-  for(const item of before.semantics.items.filter(i=>i.deprecated===true)){
+  for(const item of [...before.semantics.items,...after.semantics.items].filter(i=>i.deprecated===true)){
     const oldRefs=referencePins(before,item.id);
     for(const pin of referencePins(after,item.id)) if(!oldRefs.has(pin)) throw new Error('停用语义禁止新增引用。');
   }
@@ -52,5 +52,11 @@ export function assertNoNewDeprecatedReferences(before:OntologyModel,after:Ontol
 function referencePins(model:OntologyModel,id:string):Set<string>{
   const pins=new Set<string>();
   for(const o of model.working.objects){for(const r of o.semanticRefs) if(r.semanticId===id) pins.add(JSON.stringify([o.id,r.semanticId,r.version]));for(const p of o.properties) for(const f of ['semanticId','unitSemanticId','enumSemanticId']) if(p[f]===id) pins.add(JSON.stringify([o.id,p.id,f,p[`${f}Version`]]));}
+  // A metric's draft and fixed versions are the same consumer identity: editing
+  // an existing pin is allowed; a new consumer or new version pin is not.
+  for(const item of [...model.semantics.items,...records(model.archivedSemantics)]){
+    const definitions=[item.draft,...records(item.versions).map(v=>v.snapshot)];
+    for(const definition of definitions) if(isRecord(definition)&&definition.kind==='metric'&&isRecord(definition.settings)) for(const pin of records(definition.settings.inputConcepts)) if(pin.semanticId===id) pins.add(JSON.stringify(['semantic-input',item.id,id,pin.version]));
+  }
   return pins;
 }

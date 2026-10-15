@@ -24,7 +24,8 @@ export interface OntologySemanticItem {
   id:string;versions:OntologySemanticVersion[];draft?:Record<string,unknown>|null;deprecated?:boolean;[key:string]:unknown;
 }
 export interface OntologyRelease {
-  version:string;snapshot:Record<string,unknown>;publishedAt?:string;publication?:'formal';simulated?:boolean;scope?:string;note?:string;[key:string]:unknown;
+  version:string;snapshot:Record<string,unknown>;publishedAt?:string;publication?:'formal'|'imported';simulated?:boolean;scope?:string;note?:string;
+  importProvenance?:{kind:'browser-import';importedAt:string;originalRecord:Record<string,unknown>};[key:string]:unknown;
 }
 export interface OntologyModel {
   schemaVersion: 2;
