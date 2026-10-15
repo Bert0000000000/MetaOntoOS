@@ -11,7 +11,7 @@ export interface RecognitionTextBlock {id:string;label:string;text:string}
 export interface RecognitionFile {id:string;name:string;sha256:string;size:number;format:string;parser:string;status:'parsed'|'unsupported'|'parse-failed';error?:{code:string;message:string};availableSheets:{sheet:string;firstRow:number;lastRow:number;columns:number}[];tables:RecognitionTable[];blocks:RecognitionTextBlock[];warnings:string[]}
 interface CandidateBase {id:string;evidence:RecognitionEvidence[];rationale:string;questions:string[];existingMatchId?:string}
 export type RecognitionCandidate=(CandidateBase&{kind:'object';definition:OntologyObject})
-  |(CandidateBase&{kind:'relation';definition:RelationDefinition})
+  |(CandidateBase&{kind:'relation';definition:RelationDefinition&{key:string}})
   |(CandidateBase&{kind:'semantic';definition:SemanticDefinition&{id:string}});
 export interface RecognitionExecution {provider:string;model:string;runId:string;agentId?:string;configVersion?:string;skillVersion?:string;tools?:string[]}
 export interface RecognitionAnalysisResult {candidates:RecognitionCandidate[];questions:string[];execution:RecognitionExecution}
