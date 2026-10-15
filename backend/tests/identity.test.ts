@@ -57,6 +57,29 @@ test('account identities use provider verification and durable scoped sessions',
       assert.equal((await admin`select id from metaontoos_identity.sessions where workspace_id=${workspaceId}`).length,1);
       await assert.rejects(identity.resolve(`${adminCookie}; ${adminCookie}`),status(401));
     });
+    await t.test('verified administrator capability stays internal until explicitly projected',async()=>{
+      const verified=await identity.resolve(adminCookie);
+      assert.equal(verified.dshAdmin,true);
+      assert.equal(Object.getOwnPropertyDescriptor(verified,'dshAdmin')?.enumerable,false);
+      assert.equal(JSON.stringify(verified).includes('dshAdmin'),false);
+    });
+    await t.test('dsh administration follows live role revocation and requires full shared manage authority',async()=>{
+      const {state}=await shared.load(),original=structuredClone(state.roles[0]!);
+      try {
+        for(const [name,change] of [
+          ['disabled role',(role:typeof original)=>{role.status='disabled';}],
+          ['no manage grant',(role:typeof original)=>{role.effective!.grants[0]!.actions=['read'];}],
+          ['own scope',(role:typeof original)=>{role.effective!.grants[0]!.recordScope='own';}],
+          ['hidden fields',(role:typeof original)=>{role.effective!.grants[0]!.hiddenFields=['secret'];}],
+          ['explicit denial',(role:typeof original)=>{role.effective!.grants[0]!.effect='deny';}],
+          ['unpublished grant',(role:typeof original)=>{role.effective=null;}]
+        ] as const){
+          await changeState(next=>{next.roles[0]=structuredClone(original);change(next.roles[0]!);});
+          assert.equal((await identity.resolve(adminCookie)).dshAdmin,false,name);
+        }
+      } finally {await changeState(next=>{next.roles[0]=original;});}
+      assert.equal((await identity.resolve(adminCookie)).dshAdmin,true,'restoring the live grant restores administration on the same session');
+    });
     await t.test('HTTPS workbench cookies are Secure and local HTTP workbench cookies remain usable',async()=>{
       for(const [webOrigin,secure] of [['https://workbench.example.test',true],['http://127.0.0.1:3103',false]] as const){
         const service=new IdentityService({...scoped,webOrigin});
@@ -70,6 +93,7 @@ test('account identities use provider verification and durable scoped sessions',
       assert.equal(account.principalId,'colleague');assert.equal(account.email,'colleague@example.test');
       assert.equal(JSON.stringify(account).includes(password),false);
       const login=await identity.login({email:'colleague@example.test',password}),colleague=await identity.resolve(cookieHeader(login));
+      assert.equal(colleague.dshAdmin,false,'a verified ordinary member is not a dsh administrator');
       await assert.rejects(identity.listAccounts(colleague),status(403));
       await assert.rejects(identity.createAccount(colleague,{principalId:'colleague',email:'attempt@example.test',password}),status(403));
       const readonly=new IdentityService({...scoped,sharedReadOnly:true});try{await assert.rejects(readonly.createAccount(administrator,{principalId:'colleague',email:'attempt@example.test',password}),status(403));}finally{await readonly.close();}
