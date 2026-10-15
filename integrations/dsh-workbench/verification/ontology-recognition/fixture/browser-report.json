@@ -2,11 +2,15 @@
   "mode": "isolated inference fixture; real parser API and database",
   "checks": [
     "unadmitted browser cannot access or create recognition tasks",
+    "one file control and four ordered steps block analysis and database commit before parsing",
+    "closing selected files creates a parsed draft and unstarted AI inputs survive reload",
     "actual upload and persisted parse preview; inference is explicit",
     "selected non-first columns align source headers and displayed cells",
     "explicit inference and editable evidence-backed candidates",
     "new candidate generation replaces stale review edits despite reused candidate ids",
-    "safe task link reload retains review edits and selection",
+    "server draft restores review after recognition edit buffers are cleared and reload",
+    "fast refresh and failed autosave retain unsynchronized manual edits",
+    "confirmed draft resumes after edit-buffer loss without committing or changing its request",
     "uncertain response preserves identical adoption payload and request id",
     "partial adoption, endpoint validation and explicit stale-model acknowledgement",
     "inference failure and persisted cancellation remain recoverable",
@@ -20,11 +24,47 @@
     "review-evidence.png",
     "mobile-review-light.png",
     "mobile-review-dark.png",
+    "confirm-desktop.png",
     "adoption-retained-retry.png",
+    "confirm-desktop.png",
+    "confirm-desktop.png",
     "mobile-light.png",
     "mobile-dark.png",
     "manual-creation.png"
   ],
   "pageErrors": [],
-  "finishedAt": "2026-10-15T10:48:42.063Z"
+  "upload": {
+    "taskId": "b0b9044a-fdac-4277-bb84-370174dfb75a",
+    "files": [
+      {
+        "id": "ff87002f-5fc3-4b6d-87f6-b49b9ca4be36",
+        "name": "devices.csv",
+        "format": "csv",
+        "sha256": "8d6224b2faa7902468b76956d1b893fb6dfe690cd0ec135629a88de947d2e7ab"
+      }
+    ],
+    "execution": {
+      "model": "controlled-result",
+      "runId": "fixture-b0b9044a-fdac-4277-bb84-370174dfb75a",
+      "provider": "isolated-browser-fixture"
+    }
+  },
+  "readback": {
+    "tasks": [
+      {
+        "id": "b0b9044a-fdac-4277-bb84-370174dfb75a",
+        "status": "completed",
+        "step": 4,
+        "adoptedCandidateIds": [
+          "candidate-device",
+          "candidate-relation",
+          "candidate-location",
+          "candidate-semantic"
+        ]
+      }
+    ],
+    "modelRevision": 4,
+    "snapshotSha256": "5416be672664896949bd621ef0376fa4f805be9e440839f30f2f27e89a1813d9"
+  },
+  "finishedAt": "2026-10-15T12:27:22.246Z"
 }

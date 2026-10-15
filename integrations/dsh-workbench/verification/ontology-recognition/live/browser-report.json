@@ -2,9 +2,13 @@
   "mode": "actual configured model",
   "checks": [
     "unadmitted browser cannot access or create recognition tasks",
+    "one file control and four ordered steps block analysis and database commit before parsing",
+    "closing selected files creates a parsed draft and unstarted AI inputs survive reload",
     "actual upload and persisted parse preview; inference is explicit",
     "explicit inference and editable evidence-backed candidates",
-    "safe task link reload retains review edits and selection",
+    "server draft restores review after recognition edit buffers are cleared and reload",
+    "fast refresh and failed autosave retain unsynchronized manual edits",
+    "confirmed draft resumes after edit-buffer loss without committing or changing its request",
     "uncertain response preserves identical adoption payload and request id",
     "modal focus isolation, mobile and light/dark themes",
     "existing manual creation remains available and single official composer",
@@ -19,6 +23,7 @@
     "review-evidence.png",
     "mobile-review-light.png",
     "mobile-review-dark.png",
+    "confirm-desktop.png",
     "adoption-retained-retry.png",
     "mobile-light.png",
     "mobile-dark.png",
@@ -28,32 +33,54 @@
     "native-reviewed-adoption.png"
   ],
   "pageErrors": [],
-  "native": {
-    "taskId": "9bbfdd87-a14c-4d75-b456-f75e339538f1",
-    "nativeSessionId": "session-a4d492fb-4912-4c00-b1dc-c00f1d89414e",
-    "objectId": "object-work-order-1b8b3515",
-    "sha256": "e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2",
-    "modelExecution": {
+  "upload": {
+    "taskId": "1b92919b-8597-48d0-af45-22bd605d87b9",
+    "files": [
+      {
+        "id": "fce325b8-0b30-48a1-b19a-d4016c2f51b0",
+        "name": "devices.xlsx",
+        "format": "xlsx",
+        "sha256": "d967e9094c11434c62248d7d631f454ec9375618f32ea7e73827b53c7766fb5e"
+      }
+    ],
+    "execution": {
       "model": "deepseek-flash",
-      "runId": "ontology-recognition-11a299a9-03e7-46e3-8d85-6e4743947c67:1",
+      "runId": "ontology-recognition-27f0431d-ae5c-4de6-a8a5-f11297a0bdfc:1",
       "tools": [
         "ontology_recognition_load_skill"
       ],
-      "agentId": "ontology-recognition-11a299a9-03e7-46e3-8d85-6e4743947c67",
+      "agentId": "ontology-recognition-27f0431d-ae5c-4de6-a8a5-f11297a0bdfc",
       "provider": "deepseek-official",
       "skillVersion": "22a934725f79e626475bbaf27f499affd9e96631420a9955dc76404b28787f1d",
-      "configVersion": "14abb5b41b12f716941d636669d7ed1b492c8d04d0027946aacd9c053900a509"
+      "configVersion": "973948204a01c3ab458071f1ecf1286c2410a04fd903b091c49f548d12480cf0"
+    }
+  },
+  "native": {
+    "taskId": "a18be3cb-2a8d-438d-b1c0-aa5b1d57baa0",
+    "nativeSessionId": "session-c79190bf-00fe-42f7-8e44-011921a7f3d9",
+    "objectId": "object-work-order-ff5b830c",
+    "sha256": "e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2",
+    "modelExecution": {
+      "model": "deepseek-flash",
+      "runId": "ontology-recognition-c5158291-62ff-4012-b142-8a2a2c52626a:1",
+      "tools": [
+        "ontology_recognition_load_skill"
+      ],
+      "agentId": "ontology-recognition-c5158291-62ff-4012-b142-8a2a2c52626a",
+      "provider": "deepseek-official",
+      "skillVersion": "22a934725f79e626475bbaf27f499affd9e96631420a9955dc76404b28787f1d",
+      "configVersion": "f0e0a1322b814aef7441e70585300fbad6dd89bf91b5ecdb82c3cb8e4624ed7a"
     },
     "audit": {
-      "sessionId": "session-a4d492fb-4912-4c00-b1dc-c00f1d89414e",
+      "sessionId": "session-c79190bf-00fe-42f7-8e44-011921a7f3d9",
       "persisted": true,
-      "eventCount": 41,
-      "eventHash": "50186025441b95d6490289185f70d0d766e946f31e3b452ee41e33e67af0001f",
+      "eventCount": 44,
+      "eventHash": "bfe56ab8c234a699c8eb68cd79dbdf841a0c58008e0a90b8d824de322fbbb638",
       "attachments": [
         {
           "eventSeq": 8,
           "attachmentId": "sha256:e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2",
-          "name": "work-orders-1b8b3515.csv",
+          "name": "work-orders-ff5b830c.csv",
           "bytes": 65
         }
       ],
@@ -65,7 +92,7 @@
       ],
       "calls": [
         {
-          "callId": "call_01_ET_54TEC6h3Lk5lSsVabDfm7946",
+          "callId": "call_01_ET_71InYd7hkMZ3AoGYdrVp6812",
           "name": "ontology_recognition_list_attachments",
           "requestSeq": 17,
           "settled": true,
@@ -73,47 +100,78 @@
           "isError": false
         },
         {
-          "callId": "call_01_xXQqhNBJ81tMkp9SpMuh8312",
+          "callId": "call_02_ET_TMcX2zdCxvMeGC83LSK90053",
+          "name": "ontology_recognition_read_ontology",
+          "requestSeq": 17,
+          "settled": true,
+          "resultSeq": 23,
+          "isError": false
+        },
+        {
+          "callId": "call_00_rUCNHcHT0xuOARDXEtlm6560",
           "name": "ontology_recognition_create_task",
-          "requestSeq": 24,
+          "requestSeq": 26,
           "settled": true,
           "resultSeq": 28,
           "isError": false,
-          "taskId": "9bbfdd87-a14c-4d75-b456-f75e339538f1",
+          "taskId": "a18be3cb-2a8d-438d-b1c0-aa5b1d57baa0",
           "sources": [
             {
-              "nativeSessionId": "session-a4d492fb-4912-4c00-b1dc-c00f1d89414e",
+              "nativeSessionId": "session-c79190bf-00fe-42f7-8e44-011921a7f3d9",
               "eventSeq": 8,
               "attachmentId": "sha256:e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2",
-              "platformFileId": "4b8793d3-27f2-469e-8227-3d363d9f88c2",
+              "platformFileId": "075fad65-70c8-47d7-a4e1-9af0cbc94f42",
               "sha256": "e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2"
             }
           ]
         },
         {
-          "callId": "call_00_NnQPmvUh0MsqDXF77oHE3152",
-          "name": "ontology_recognition_read_ontology",
-          "requestSeq": 31,
-          "settled": true,
-          "resultSeq": 33,
-          "isError": false
-        },
-        {
-          "callId": "call_01_lLHq02gnv5JuBsuqPvVR9151",
+          "callId": "call_00_sRvOfOXdsjaEKIRdPKrQ4166",
           "name": "ontology_recognition_analyze_task",
           "requestSeq": 31,
           "settled": true,
-          "resultSeq": 35,
+          "resultSeq": 33,
           "isError": false,
-          "taskId": "9bbfdd87-a14c-4d75-b456-f75e339538f1"
+          "taskId": "a18be3cb-2a8d-438d-b1c0-aa5b1d57baa0"
+        },
+        {
+          "callId": "call_00_8oVdcXwKUCVnsbKUyPAF6568",
+          "name": "ontology_recognition_get_task",
+          "requestSeq": 36,
+          "settled": true,
+          "resultSeq": 38,
+          "isError": false,
+          "taskId": "a18be3cb-2a8d-438d-b1c0-aa5b1d57baa0"
         }
       ],
       "endReason": "completed"
     },
     "reviewControl": {
       "tag": "A",
-      "hash": "#ontology-recognition=9bbfdd87-a14c-4d75-b456-f75e339538f1"
+      "hash": "#ontology-recognition=a18be3cb-2a8d-438d-b1c0-aa5b1d57baa0"
     }
   },
-  "finishedAt": "2026-10-15T10:49:36.639Z"
+  "readback": {
+    "tasks": [
+      {
+        "id": "1b92919b-8597-48d0-af45-22bd605d87b9",
+        "status": "completed",
+        "step": 4,
+        "adoptedCandidateIds": [
+          "candidate-device-object"
+        ]
+      },
+      {
+        "id": "a18be3cb-2a8d-438d-b1c0-aa5b1d57baa0",
+        "status": "completed",
+        "step": 4,
+        "adoptedCandidateIds": [
+          "candidate-work-order-ff5b830c"
+        ]
+      }
+    ],
+    "modelRevision": 2,
+    "snapshotSha256": "af129ae50c6c136b8141014d952fc3a6c069d3944480d3bb2e4584dd99961548"
+  },
+  "finishedAt": "2026-10-15T12:30:59.926Z"
 }

@@ -1,8 +1,8 @@
 {
-  "at": "2026-10-15T10:48:49.235Z",
+  "at": "2026-10-15T12:29:49.626Z",
   "mode": "actual configured model",
   "origin": "http://127.0.0.1:3133",
-  "workspaceId": "test-recognition-ui-3f0004f2-ec95-401d-a217-088510287394",
+  "workspaceId": "test-recognition-ui-21ac189d-78f9-45d6-af18-536c8adfce05",
   "checks": [
     {
       "name": "browser",
@@ -10,5 +10,5 @@
     }
   ],
   "workspaceCleaned": true,
-  "finishedAt": "2026-10-15T10:49:37.940Z"
+  "finishedAt": "2026-10-15T12:31:01.820Z"
 }

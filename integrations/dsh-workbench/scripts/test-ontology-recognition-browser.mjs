@@ -106,7 +106,7 @@ try{
   assert.deepEqual(await table.locator('tbody tr').filter({has:page.getByRole('cell',{name:'2',exact:true})}).locator('td').allTextContents(),['2','压缩机','L001']);
   await dialog().getByLabel(/ 起始列$/).fill('1');await apply();
  });
- await check('explicit inference and editable evidence-backed candidates',async()=>{t=await analyze(t);assert.equal(t.status,'ready');assert.ok(t.candidates.length);assert.ok(t.candidates.every(c=>c.evidence.length));await dialog().getByText(/来源依据/).first().waitFor();await candidate(t.candidates[0].id).scrollIntoViewIfNeeded();await shot('review-desktop.png');});
+ await check('explicit inference and editable evidence-backed candidates',async()=>{t=await analyze(t);assert.equal(t.status,'ready');assert.ok(t.candidates.length);assert.ok(t.candidates.every(c=>c.evidence.length));report.upload={taskId:t.id,files:t.files.map(({id,name,format,sha256})=>({id,name,format,sha256})),execution:t.runs.findLast(run=>run.status==='succeeded').result.execution};await dialog().getByText(/来源依据/).first().waitFor();await candidate(t.candidates[0].id).scrollIntoViewIfNeeded();await shot('review-desktop.png');});
  if(!live)await check('new candidate generation replaces stale review edits despite reused candidate ids',async()=>{
   const original=t.candidates.find(value=>value.kind==='object');await candidate(original.id).getByLabel('候选名称',{exact:true}).fill('旧识别的未提交编辑');await choose(original.id);
   await closeReview();
@@ -138,12 +138,14 @@ try{
  if(live)await verifyNativeRecognition({page,runtime,api,check,shot,report});
  const sql=createRequire(resolve(root,'../../backend/package.json'))('postgres')(config.databaseUrl,{max:1,onnotice:()=>{}});try{await sql.begin(async tx=>{
   await tx`select set_config('metaontoos.workspace_id',${config.workspaceId},true),set_config('metaontoos.operator_id',${config.operatorId},true)`;
+  report.readback={tasks:[]};
   for(const id of [t.id,...(report.native?[report.native.taskId]:[])]){
    const fresh=await getTask(id),rows=await tx`select payload from metaontoos_ontology.recognition_tasks where workspace_id=${config.workspaceId} and id=${id}`;assert.deepEqual(rows[0].payload,fresh);
+   assert.equal(fresh.workflow.status,'completed');assert.equal(fresh.workflow.step,4);report.readback.tasks.push({id,status:fresh.workflow.status,step:fresh.workflow.step,adoptedCandidateIds:fresh.workflow.adoptedCandidateIds});
    const originals=await tx`select id,sha256,original from metaontoos_ontology.recognition_attachments where workspace_id=${config.workspaceId} and task_id=${id}`;
    for(const original of originals){assert.equal(createHash('sha256').update(original.original).digest('hex'),original.sha256);assert.equal(fresh.files.find(file=>file.id===original.id)?.sha256,original.sha256);}
   }
-  const saved=await model(),stored=await tx`select snapshot from metaontoos_ontology.workspaces where id=${config.workspaceId}`;assert.deepEqual(stored[0].snapshot,saved);
+  const saved=await model(),stored=await tx`select snapshot from metaontoos_ontology.workspaces where id=${config.workspaceId}`;assert.deepEqual(stored[0].snapshot,saved);report.readback.modelRevision=saved.revision;report.readback.snapshotSha256=createHash('sha256').update(JSON.stringify(saved)).digest('hex');
  });report.checks.push('fresh API and scoped PostgreSQL model/tasks/original-byte hashes match');}finally{await sql.end();}
  assert.deepEqual(report.pageErrors,[]);
 }catch(e){report.error=String(e.message).replace(/([?&](?:token|secret|key|password|auth)[^=]*=)[^&\s"']+/gi,'$1[redacted]');await shot('failure.png').catch(()=>{});console.error(report.error);process.exitCode=1;}
