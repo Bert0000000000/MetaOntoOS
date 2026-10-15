@@ -96,7 +96,7 @@ function ModuleMain({ sessionId, center, selectConversation }) {
     h('iframe', { ref, name: frameName(sessionId || 'workspace', `main-${center.id}`), src: prototypeUrl(center.id), onLoad: center.id === 'ONTO' ? alignOntologyTree : undefined, title: `${center.name} · MetaOntoOS`, style: { flex: 1, width: '100%', minHeight: 0, border: 0 }, referrerPolicy: 'same-origin' }));
 }
 
-export function apply(ctx) {
+export function apply(ctx, { mainPages = {} } = {}) {
   const frames = new Map();
   registerConversationDock(ctx);
   ctx.effect(() => {
@@ -114,7 +114,11 @@ export function apply(ctx) {
     const pageSlot = `metaontoos.main.${center.id}`;
     ctx.effect(() => ctx.slots.inject('main', function* () {
       yield ctx.slots.register({ name: 'main', key: panelId, children: { [pageSlot]: { kind: 'single', scope: 'session-maybe' } } }, ({ renderSlot }) => renderSlot(pageSlot, {}));
-      yield ctx.slots.register({ name: pageSlot }, ({ sessionId }) => h(ModuleMain, { sessionId, center, selectConversation: () => ctx.layout.selectPanel(null) }));
+      yield ctx.slots.register({ name: pageSlot }, ({ sessionId }) => {
+        const props = { sessionId, center, selectConversation: () => ctx.layout.selectPanel(null) };
+        const Page = mainPages[center.id];
+        return Page ? h(Page, { key: sessionId || 'workspace', sessionId, renderPrototype: () => h(ModuleMain, props) }) : h(ModuleMain, props);
+      });
     }));
     ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: panelId, label: center.name, order: -50 + index }, () => h('span', { 'data-testid': panelId, style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 18, height: 18 } }, h(PlatformIcon, { name: center.icon, size: 18 })))));
     ctx.effect(() => ctx.sidebarRightTabs.register({ id, kind, keepMounted: true, title: () => center.name, guide: [{ id: center.id, order: 100, title: () => center.name, description: () => '打开 MetaOntoOS 模块原型' }] }));

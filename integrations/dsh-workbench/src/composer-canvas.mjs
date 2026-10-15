@@ -14,6 +14,7 @@ export function observeComposerCanvas(main, schedule) {
   let content;
   let nativeScroll;
   let nativeMarker;
+  let nativeClearance;
   let disposeDocument;
   let clearance = 0;
   let disposed = false;
@@ -78,6 +79,8 @@ export function observeComposerCanvas(main, schedule) {
     if (!nativeScroll) return;
     if (nativeMarker === null) nativeScroll.removeAttribute(SCROLL_MARKER);
     else nativeScroll.setAttribute(SCROLL_MARKER, nativeMarker);
+    if (nativeClearance) nativeScroll.style.setProperty(CLEARANCE, nativeClearance);
+    else nativeScroll.style.removeProperty(CLEARANCE);
     nativeScroll = undefined;
   }
 
@@ -95,7 +98,7 @@ export function observeComposerCanvas(main, schedule) {
     // Native non-chat panels can render asynchronously. A decorative spacer
     // follows their scrollport without replacing or moving native children.
     const candidates = [...main.querySelectorAll('main, section, div')];
-    const nextScroll = candidates.find(node => {
+    const nextScroll = main.querySelector('[data-metaontoos-scroll]') || candidates.find(node => {
       const style = getComputedStyle(node);
       return /^(auto|scroll)$/.test(style.overflowY)
         && style.visibility !== 'hidden' && style.visibility !== 'collapse'
@@ -107,12 +110,14 @@ export function observeComposerCanvas(main, schedule) {
       releaseNativeScroll();
       nativeScroll = nextScroll;
       nativeMarker = nativeScroll?.getAttribute(SCROLL_MARKER) ?? null;
+      nativeClearance = nativeScroll?.style.getPropertyValue(CLEARANCE);
       nativeScroll?.setAttribute(SCROLL_MARKER, '');
+      nativeScroll?.style.setProperty(CLEARANCE, `${clearance}px`);
     }
     schedule();
   }
   const hostMutation = new MutationObserver(refreshCanvas);
-  hostMutation.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+  hostMutation.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'data-metaontoos-editing'] });
   refreshCanvas();
 
   return {
@@ -127,8 +132,10 @@ export function observeComposerCanvas(main, schedule) {
       if (clearance === value) return;
       clearance = value;
       if (documentOwner) documentOwner.documentElement.style.setProperty(CLEARANCE, `${value}px`);
+      else nativeScroll?.style.setProperty(CLEARANCE, `${value}px`);
     },
     inputBlocked() {
+      if (main.querySelector('[data-metaontoos-editing="true"]')) return true;
       const body = documentOwner?.body;
       if (!body) return false;
       if (body.classList.contains('modal-open') || body.classList.contains('drawer-open')) return true;

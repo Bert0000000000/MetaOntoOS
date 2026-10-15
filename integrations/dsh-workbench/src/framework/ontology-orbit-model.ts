@@ -1,4 +1,5 @@
 import { dashboardStorageKeys } from './dashboard.ts';
+import { readOntologyFrontendModel } from '../../../../frontend/packages/workbench/src/services/ontology-service.ts';
 
 export interface OrbitProperty { id: string; key: string; name: string; type: string; required: boolean; identifier: boolean }
 export interface OrbitObject { id: string; key: string; name: string; parentId: string; description: string; lifecycle: string[]; properties: OrbitProperty[]; index: number }
@@ -13,8 +14,9 @@ const typeNames:Record<string,string>={string:'文本',text:'文本',decimal:'�
 /** Read only. The center's saved working copy is authoritative, including an empty save. */
 export function readOntologyOrbit(storage:Pick<Storage,'getItem'>,createSeed?:()=>unknown):OrbitModel {
   try {
-    const raw=storage.getItem(dashboardStorageKeys.ontology),source=raw===null?'seed':'saved';
-    const state=entry(raw===null?createSeed?.():JSON.parse(raw)),working=entry(state?.working);
+    const formal=readOntologyFrontendModel(storage);
+    const raw=formal ? null : storage.getItem(dashboardStorageKeys.ontology),source=formal || raw!==null?'saved':'seed';
+    const state=entry(formal || (raw===null?createSeed?.():JSON.parse(raw))),working=entry(state?.working);
     if(state?.schemaVersion!==2||!working||!Array.isArray(working.objects)||!Array.isArray(working.relations))return unavailable();
     const objects:OrbitObject[]=[];
     for(const [index,value] of working.objects.entries()) {

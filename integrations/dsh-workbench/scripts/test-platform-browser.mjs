@@ -64,7 +64,8 @@ try {
     for (const [id, name] of [['ONTO','本体中心'],['DATA','数据中心'],['AI','AI 中心'],['APP','应用中心'],['SHARED','共享配置']]) {
       await page.getByTestId(`metaontoos-center-${id}`).click();
       await page.locator(`[data-metaontoos-main="${id}"]`).waitFor();
-      await page.locator(`iframe[title="${name} · MetaOntoOS"]`).waitFor();
+      if (id === 'ONTO') await page.getByTestId('ontology-frontend').waitFor();
+      else await page.locator(`iframe[title="${name} · MetaOntoOS"]`).waitFor();
       await page.getByTestId('metaontoos-home').click();
       await page.getByTestId('platform-home').waitFor();
     }

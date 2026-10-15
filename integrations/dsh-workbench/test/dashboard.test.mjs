@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createOntologySeed, ONTOLOGY_STORAGE_KEY } from '../../../frontend/packages/workbench/src/services/ontology-service.ts';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -11,6 +12,13 @@ const readDashboard = implementation.readDashboard ?? (() => undefined);
 const models = { ontology: ontology.createDemo, data: data.createDemo, application: application.createDemo };
 const keys = { ontology: 'metaontoos-ontology-workbench-v2', data: 'metaontoos-data-workbench-v1', application: 'metaontoos-application-center-v1' };
 const storage = (values = {}) => ({ getItem: key => values[key] ?? null });
+test('dashboard uses the same formal model as the object frontend',()=>{
+  const model=createOntologySeed();
+  model.working.objects.push({id:'device',key:'device',name:'设备',parentId:'',identifier:'设备编号',description:'',lifecycle:[],semanticRefs:[],properties:[]});
+  const envelope=JSON.stringify({schemaVersion:1,revision:1,source:'local',updatedAt:'2026-10-15T00:00:00.000Z',model});
+  assert.equal(readDashboard(storage({[ONTOLOGY_STORAGE_KEY]:envelope}),models).ontology.objects,4);
+  assert.equal(readDashboard(storage({[ONTOLOGY_STORAGE_KEY]:'{bad'}),models).ontology.objects,null);
+});
 
 test('a fresh browser counts the same examples as the three center pages', () => {
   const result = readDashboard(storage(), models);

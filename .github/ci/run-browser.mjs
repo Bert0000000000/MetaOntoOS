@@ -35,6 +35,7 @@ const suites = {
   platform: [
     'frontend/tests/website-browser.mjs',
     'integrations/dsh-workbench/scripts/test-platform-browser.mjs',
+    'integrations/dsh-workbench/scripts/test-ontology-frontend-browser.mjs',
     'integrations/dsh-workbench/scripts/test-floating-input-browser.mjs',
     'integrations/dsh-workbench/scripts/test-orbit-home-browser.mjs',
     'integrations/dsh-workbench/scripts/test-orbit-state-browser.mjs',

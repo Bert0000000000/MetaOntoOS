@@ -77,8 +77,10 @@ try {
     await dismissNativeSetup(page);
   });
   await page.waitForTimeout(650);await page.screenshot({path:resolve(out,'desktop-model.png'),fullPage:true});
-  await check('详情管理入口进入本体中心，首页与中心读取同一保存',async()=>{
+  await check('详情管理入口进入本体中心，原型参考读取原保存',async()=>{
     await orbit().getByRole('link',{name:'进入本体中心 ↗',exact:true}).click();
+    await page.getByTestId('ontology-frontend').waitFor();
+    await page.getByRole('button',{name:'原型参考',exact:true}).click();
     await page.locator('[data-metaontoos-main="ONTO"] iframe').waitFor();
     const center=page.frameLocator('[data-metaontoos-main="ONTO"] iframe');await center.locator('.object-item[data-id="home-order"]').waitFor();
     await home();assert.equal(await orbit().locator('#stat-objects').innerText(),'6');

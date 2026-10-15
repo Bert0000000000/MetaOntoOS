@@ -57,7 +57,7 @@ jobs:
           npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
           npm ci --prefix integrations/dsh-workbench --ignore-scripts --no-audit --no-fund
       - name: Run all source tests
-        run: node --test frontend/tests/*.test.mjs integrations/dsh-workbench/test/*.test.mjs docs/prototypes/tests/*.test.cjs
+        run: node --test frontend/tests/*.test.mjs frontend/packages/workbench/tests/*.test.mjs integrations/dsh-workbench/test/*.test.mjs docs/prototypes/tests/*.test.cjs
       - name: Typecheck and build the official website
         run: npm run build --prefix frontend
       - name: Typecheck and build both official dsh clients

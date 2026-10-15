@@ -11,7 +11,8 @@
     "checkJs": false,
     "skipLibCheck": true,
     "esModuleInterop": true,
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true
   },
   "include": ["src/client.tsx", "src/framework/**/*.ts", "src/framework/**/*.tsx"]
 }

@@ -23,8 +23,8 @@ page.setDefaultTimeout(12000);
 page.on('pageerror', error => report.pageErrors.push(clean(error.message)));
 page.on('response', async response => {
   if (response.status() >= 400) report.resourceErrors.push({ path: new URL(response.url()).pathname, status: response.status() });
-  if (response.url().includes('@metaontoos/platform-frontend/client.js')) {
-    report.servedClientMatches = (await response.text()).includes(client);
+  if (new URL(response.url()).pathname === '/plugins/' || response.url().includes('@metaontoos/platform-frontend/client.js')) {
+    report.servedClientMatches ||= (await response.text()).includes(client);
   }
 });
 page.on('request', request => {
@@ -76,6 +76,9 @@ async function singleComposer() {
 async function center(id) {
   await page.getByTestId(`metaontoos-center-${id}`).click();
   await page.locator(`[data-metaontoos-main="${id}"]`).waitFor();
+  // This suite retains the immutable prototype layout regression; the native
+  // ontology canvas is covered by test-ontology-frontend-browser.mjs.
+  if (id === 'ONTO' && await page.getByRole('button', { name: '原型参考', exact: true }).isVisible()) await page.getByRole('button', { name: '原型参考', exact: true }).click();
   await singleComposer();
   await page.frameLocator('[data-testid="metaontoos-module-main"] iframe').locator('#main-content').waitFor();
 }

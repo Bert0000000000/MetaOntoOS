@@ -1,9 +1,9 @@
 {
-  "at": "2026-10-14T16:14:42.021Z",
-  "origin": "http://127.0.0.1:3101",
-  "pid": 4420,
-  "prototypeDigest": "dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a",
-  "clientSha256": "0c3d286a15a7c5060af164355d03408e1b0beaaa7d7966a51a040ea9af17e435",
+  "at": "2026-10-15T00:17:26.193Z",
+  "origin": "http://127.0.0.1:3103",
+  "pid": 70064,
+  "prototypeDigest": "2d577720844129d6b0bbfde9bb3aa8d611ce8444cdaaf429578eefba5c88b17a",
+  "clientSha256": "82f99b15957bfe1e527e87b529ff31e15b734ef530b2b7beeccc58ff5cc566df",
   "checks": [
     {
       "name": "真实3101首页加载本体中心的全部3个初始对象、2条关系和9个属性",
@@ -30,7 +30,7 @@
       "ok": true
     },
     {
-      "name": "详情管理入口进入本体中心，首页与中心读取同一保存",
+      "name": "详情管理入口进入本体中心，原型参考读取原保存",
       "ok": true
     },
     {

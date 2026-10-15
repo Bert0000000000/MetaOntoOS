@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-10-14T16:15:35.782Z",
-  "origin": "http://127.0.0.1:3101",
+  "generatedAt": "2026-10-15T00:15:19.201Z",
+  "origin": "http://127.0.0.1:3103",
   "version": "0.2.1-alpha.2",
-  "prototypeDigest": "dec9e28243e99ae2b6191a65d22d2dd2129f32f5542ba86f902e056be371b29a",
+  "prototypeDigest": "2d577720844129d6b0bbfde9bb3aa8d611ce8444cdaaf429578eefba5c88b17a",
   "checks": [
     {
       "name": "未配置认证显示登录和本地预览，背景不可操作",
@@ -17,7 +17,7 @@
       "status": "passed"
     },
     {
-      "name": "首页可使用官方会话入口和对话输入",
+      "name": "官方侧栏可新建对话并返回星图首页",
       "status": "passed"
     },
     {

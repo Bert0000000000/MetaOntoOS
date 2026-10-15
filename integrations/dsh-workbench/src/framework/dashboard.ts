@@ -1,3 +1,4 @@
+import { readOntologyFrontendModel } from '../../../../frontend/packages/workbench/src/services/ontology-service.ts';
 export type DashboardCount = number | null;
 export type DashboardModels = Partial<Record<'ontology' | 'data' | 'application', () => unknown>>;
 type Entry = Record<string, unknown>;
@@ -23,6 +24,7 @@ const count = (value: unknown): DashboardCount => entries(value)?.length ?? null
 export function readDashboard(storage: Pick<Storage, 'getItem'>, models: DashboardModels) {
   function read(kind: keyof DashboardModels, version: number): Entry | null {
     try {
+      if (kind === 'ontology') { const formal = readOntologyFrontendModel(storage); if (formal) return formal as unknown as Entry; }
       const raw = storage.getItem(dashboardStorageKeys[kind]);
       const saved = raw === null ? models[kind]?.() : JSON.parse(raw);
       const state = record(kind === 'data' && raw !== null ? record(saved)?.state : saved);

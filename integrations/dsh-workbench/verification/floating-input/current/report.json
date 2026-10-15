@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-10-14T16:14:00.809Z",
-  "origin": "http://127.0.0.1:3101",
-  "clientSha256": "0c3d286a15a7c5060af164355d03408e1b0beaaa7d7966a51a040ea9af17e435",
+  "generatedAt": "2026-10-15T00:09:03.928Z",
+  "origin": "http://127.0.0.1:3103",
+  "clientSha256": "82f99b15957bfe1e527e87b529ff31e15b734ef530b2b7beeccc58ff5cc566df",
   "servedClientMatches": true,
   "checks": [
     {
@@ -97,8 +97,8 @@
   "canvasLayouts": [
     {
       "center": "ONTO",
-      "mainHeight": 1050,
-      "frameHeight": 996,
+      "mainHeight": 1006,
+      "frameHeight": 952,
       "inputWidth": 800,
       "inputHeight": 106,
       "clearance": 154

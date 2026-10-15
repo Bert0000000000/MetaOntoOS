@@ -67,7 +67,7 @@
 
 正式页面以 React 组件直接注册到 dsh 的 `main` 插槽，沿用公开的 `sidebar.panellist`、`layout.selectPanel` 等接入方式。宿主负责渲染 React 树，业务页面不再次创建 React 根，也不另建聊天界面。
 
-平台首页当前已经采用这种方式：`src/client.tsx` 注册 `HomePage.tsx`。五个中心目前仍由 `src/client.mjs` 加载同源 HTML 原型。正式开发从首页工程和统一组件开始，随后逐中心替换原型内容，保留原型作为交互参考与过渡验证入口。
+平台首页当前已经采用这种方式：`src/client.tsx` 注册 `HomePage.tsx`。本体对象目录与建模已由 React 业务包直接挂载；其余本体内容与另外四个中心继续由 `src/client.mjs` 加载同源 HTML 原型。正式开发从首页工程和统一组件开始，随后逐中心替换原型内容，保留原型作为交互参考与过渡验证入口。
 
 正式组件与渲染它的宿主使用同一 React 实例。官网当前锁定 React/React DOM `18.3.1`；宿主侧跟随固定 dsh 版本提供的 React，插件继续将 React 设为外部依赖。采用宿主兼容的 JSX 构建方式，新增组件包也须遵守这一边界。[React 官方关于重复实例的说明](https://react.dev/warnings/invalid-hook-call-warning) · [esbuild 外部依赖配置](https://esbuild.github.io/api/#external)
 
@@ -124,7 +124,7 @@ integrations/dsh-workbench/
 └─ scripts/                         固定版本构建、运行与验证
 ```
 
-`packages/workbench` 是目标目录，当前尚未创建。实施时在已有 npm workspace 中加入该包，先迁移首页组件及统计接口，保留插件的身份与宿主注册职责。前端业务包经现有插件构建链一起打包，React 由宿主提供；不用另开生产页面服务来承载这些组件。
+`packages/workbench` 已于2026-10-15加入已有 npm workspace，首先承载对象目录与对象建模首版，以及完整模型的异步 Mock 和冲突恢复。首页通过只读适配读取同一工作副本，首页组件仍在现有插件内；身份与宿主注册职责继续留在插件。前端业务包经现有插件构建链一起打包，React 由宿主提供；不用另开生产页面服务来承载这些组件。
 
 官网继续使用 Vite；业务页面通过插件构建交付。首页迁移不会以“统一构建工具”为由覆盖历史固定工作台产物，也不要求重启当前服务。具体迁移须核对运行实例、构建产物及实际加载内容。[Vite 生产构建说明](https://vite.dev/guide/build.html)
 

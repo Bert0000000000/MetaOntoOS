@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { Context } from '@deepseek-ai/cordis';
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client';
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client';
@@ -13,16 +14,19 @@ import frameworkStyles from './framework/login.css';
 import homeStyles from './framework/home.css';
 import { registerPlatformTheme } from './framework/theme';
 import { PlatformIcon } from './icons.mjs';
+import { WorkbenchUIProvider } from '../../../frontend/packages/workbench/src/ui/WorkbenchUI';
+import { OntologyPage } from '../../../frontend/packages/workbench/src/features/ontology/OntologyPage';
+import { createBrowserOntologyService } from '../../../frontend/packages/workbench/src/services/browser-ontology-service';
+import ontologyStyles from '../../../frontend/packages/workbench/src/features/ontology/ontology.css';
 
 export const inject = [...workbenchInject, 'theme'];
 const HOME = 'metaontoos-home' as MainPanelId;
 
 export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
-  applyWorkbench(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + ontologyStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   let identity: PlatformIdentity | null = null;
@@ -73,6 +77,18 @@ export function apply(ctx: Context) {
       onOpenCenter={id => ctx.layout.selectPanel(`metaontoos-center-${id}` as MainPanelId)}
       onOpenConversation={() => ctx.layout.selectPanel(null)} onSignOut={() => { void signOut(); }} />;
   }
+  function PlatformOntology({ sessionId, renderPrototype }: { sessionId?: string; renderPrototype: () => React.ReactNode }) {
+    const user = useIdentity();
+    const [reference, setReference] = useState(false);
+    const service = useMemo(() => createBrowserOntologyService({ getItem: key => window.localStorage.getItem(key), setItem: (key, value) => window.localStorage.setItem(key, value) }, navigator.locks), []);
+    if (!user) return <div aria-busy="true" />;
+    return <WorkbenchUIProvider value={{ Button, Input, Modal, Icon: PlatformIcon }}>
+      {reference ? <section data-metaontoos-reference="ONTO" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, minWidth: 0 }}>
+        <div style={{ padding: '8px 16px' }}><Button size="sm" onClick={() => setReference(false)}>返回对象建模</Button></div>{renderPrototype()}
+      </section> : <OntologyPage service={service} sessionId={sessionId} onOpenPrototype={() => setReference(true)} />}
+    </WorkbenchUIProvider>;
+  }
+  applyWorkbench(ctx, { mainPages: { ONTO: PlatformOntology } });
   function Account({ wide }: { wide: boolean }) {
     const user = useIdentity();
     if (!user) return null;
