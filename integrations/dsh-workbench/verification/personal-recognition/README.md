@@ -17,10 +17,12 @@ The real acceptance requires the existing local dedicated PostgreSQL configurati
 ```powershell
 $env:NODE_ENV = 'test'
 $env:METAONTOOS_TEST_DATABASE_NAME = 'metaontoos_personal_ai_928cde4c85'
-$env:PERSONAL_RECOGNITION_RUNTIME_IMAGE = 'sha256:3284777abb1d6e4d80fa8a96f07d75428cd4282ea31bef761a5c02f3a680b791'
+$env:PERSONAL_RECOGNITION_RUNTIME_IMAGE = 'sha256:bb27d5be181548ebf2921d4ed9bc99710fcb132aa8a6b73bb0e6c127e4931edf'
 & backend/node_modules/.bin/tsx --tsconfig backend/tsconfig.json backend/scripts/verify-personal-recognition.ts
 ```
 
 The runner uses its own free ports, unique workspace and runtime root. It configures credentials/providers/defaults through official native RPC and waits for `session/modelCatalog.default` readback before inference. It compares returned execution metadata to twice-read container receipts and official persisted session history. Missing, revoked and invalid-actor cases must not consume another owner, administrator or secondary credential. The two successful JSON responses remain semantically empty, with distinct raw answer hashes proving their separate sources.
+
+Both active and cold instances must report `dsh-runtime.status=applied` with equal backend published/applied versions. The read-only `native-policy-projection.mjs` emits only preset IDs, managed policy version/flags, dependency names, entry availability and the schema-resolved session-log boolean; provider configuration, headers, credentials and raw upstream errors are excluded.
 
 `report.json` starts with `completed:false` and `externalProviderConfirmed:false`; completion is set only after every check and owned-resource cleanup succeeds. Failure preserves a sanitized failure report. Cleanup addresses only the unique workspace rows and label-verified, unattached volumes/networks; the production pool removes its own containers. Ports 3103/3104 and shared Supabase resources are never modified.

@@ -29,7 +29,7 @@ const base=await readConfig(),database=new URL(base.databaseUrl).pathname.slice(
 assert.ok(process.env.NODE_ENV==='test'&&database==='metaontoos_personal_ai_928cde4c85'&&process.env.METAONTOOS_TEST_DATABASE_NAME===database,'Only the explicitly named dedicated personal AI test database is allowed');
 const adminUrl=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl;
 assert.equal(new URL(adminUrl).pathname,'/'+database,'Admin database must equal the dedicated app database');assert.equal(new URL(adminUrl).host,new URL(base.databaseUrl).host,'Admin and app database hosts must agree');
-const image=process.env.PERSONAL_RECOGNITION_RUNTIME_IMAGE??'sha256:3284777abb1d6e4d80fa8a96f07d75428cd4282ea31bef761a5c02f3a680b791';
+const image=process.env.PERSONAL_RECOGNITION_RUNTIME_IMAGE??'sha256:bb27d5be181548ebf2921d4ed9bc99710fcb132aa8a6b73bb0e6c127e4931edf';
 assert.match(image,/^sha256:[a-f0-9]{64}$/,'Acceptance requires an immutable image ID');
 const runId='personal-recognition-'+randomUUID(),workspaceId=runId,runtimeRoot=resolve(root,'.local',runId),poolNamespace=hash(process.platform==='win32'?runtimeRoot.toLowerCase():runtimeRoot).slice(0,12);
 const password=randomUUID()+'-Fixture!',bootstrapToken=randomUUID(),inferenceToken=randomUUID()+randomUUID();
@@ -42,7 +42,7 @@ const redact=(value:unknown):string=>privateValues.filter(Boolean).reduce((text,
 const save=async()=>{await mkdir(output,{recursive:true});await writeFile(resolve(output,'report.json'),JSON.stringify(report,null,2));};
 const wait=()=>new Promise(done=>setTimeout(done,200));
 const freePort=()=>new Promise<number>((done,reject)=>{const server=createServer();server.once('error',reject);server.listen(0,'127.0.0.1',()=>{const port=(server.address() as {port:number}).port;server.close(()=>done(port));});});
-let current='initialization',app:Awaited<ReturnType<typeof createApp>>|undefined,runtime:any,auth:Awaited<ReturnType<typeof providerFixture>>|undefined,model:any,admin:ReturnType<typeof postgres>|undefined;
+let current='initialization',app:Awaited<ReturnType<typeof createApp>>|undefined,runtime:any,auth:Awaited<ReturnType<typeof providerFixture>>|undefined,model:any,admin:ReturnType<typeof postgres>|undefined,debugRpc:((owner:Owner,method:string,args?:any)=>Promise<any>)|undefined;
 const bindings=new Map<string,any>();
 const check=async(name:string,run:()=>Promise<void>)=>{current=name;console.log('CHECK '+name);await run();report.checks.push(name);await save();console.log('PASS '+name);};
 
@@ -77,6 +77,7 @@ try{
   const response=await fetch(origin+'/api/'+method,{method:'POST',headers:{Cookie:owner.cookie,Origin:origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':owner.accountId},body:JSON.stringify({type:'client-request',rpcId:randomUUID(),method,payload:{args}}),signal:AbortSignal.timeout(120000)});
   assert.equal(response.status,200,'Official RPC '+method+' HTTP');const envelope=await response.json() as any;assert.equal(envelope.result?.ok,true,'Official RPC '+method+' '+String(envelope.result?.error?.code??''));return envelope.result.value;
  };
+ debugRpc=rpc;
  const catalog=async(owner:Owner,phase:string,predicate:(value:any)=>boolean)=>{const deadline=Date.now()+20000;let value;do{value=await rpc(owner,'session/modelCatalog');if(predicate(value))return value;await wait();}while(Date.now()<deadline);report.catalogTimeout={owner:owner.id,phase,catalog:value};throw Error('Official native model catalog did not reach expected owner state: '+phase);};
  const select=async(owner:Owner,channel:Channel)=>{
   const session=await rpc(owner,'session/create',{request:{cwd:'/workspace'}}),selected=await rpc(owner,'session/selectModel',{request:{sessionId:session.sessionId,provider:channel.route,model:channel.model}}),projection=await rpc(owner,'session/projections',{request:{sessionId:session.sessionId}}),settings=await rpc(owner,'settings/describe');
@@ -95,6 +96,18 @@ try{
   for(const owner of owners)for(const channel of owner.channels){assert.ok(rows.some(row=>row.account_id===owner.accountId&&row.reference===channel.ref));assert.ok(!JSON.stringify(rows).includes(channel.key),'Native key persistence must be encrypted');}
   report.sharedProviderIds=owners[0].channels.map(channel=>channel.route);report.sharedReferenceIds=owners[0].channels.map(channel=>channel.ref);
  });
+ const policyResponse=await fetch(apiOrigin+'/api/internal/dsh/config',{headers:{Authorization:'Bearer '+config.apiToken},signal:AbortSignal.timeout(15000)});assert.equal(policyResponse.status,200);const publishedPolicy=await policyResponse.json() as any;assert.ok(Number.isSafeInteger(publishedPolicy.version)&&publishedPolicy.version>0);assert.equal(Object.keys(publishedPolicy.flags).length,11);assert.ok(Object.values(publishedPolicy.flags).every(value=>typeof value==='boolean'));report.publishedPolicy=publishedPolicy;
+ const policyScript=await readFile(resolve(output,'native-policy-projection.mjs'),'utf8');
+ const policyReadback=async(owner:Owner,phase:string)=>{
+  const deadline=Date.now()+20000;let value:any;
+  do{const response=await fetch(origin+'/metaontoos-platform/dsh-runtime',{headers:{Cookie:owner.cookie,Origin:origin},signal:AbortSignal.timeout(15000)});assert.equal(response.status,200,'Own native runtime status HTTP');value=await response.json();if(value.status==='applied'&&value.publishedVersion===publishedPolicy.version&&value.appliedVersion===publishedPolicy.version)break;await wait();}while(Date.now()<deadline);
+  const status={status:value.status,publishedVersion:value.publishedVersion,appliedVersion:value.appliedVersion,flags:value.flags,features:value.features};(report.policyReadbacks??=[]).push({owner:owner.id,phase,...status});
+  const binding=bindings.get(owner.accountId),info=JSON.parse(await dockerRun(['inspect',binding.instance.id]))[0];assert.equal(info.Config.Labels['io.metaontoos.personal-runtime.pool'],poolNamespace);const projection=JSON.parse(await dockerRun(['exec',info.Id,'node','--input-type=module','-e',policyScript]));report.policyReadbacks.at(-1).profile=projection;
+  assert.equal(status.status,'applied','Native published configuration must actually be applied');assert.equal(status.publishedVersion,publishedPolicy.version);assert.equal(status.appliedVersion,publishedPolicy.version);assert.deepEqual(status.flags,publishedPolicy.flags);assert.deepEqual(status.features.map((feature:any)=>feature.id).sort(),Object.keys(publishedPolicy.flags).sort());
+  assert.ok(projection.presets.length>0,'Official presets must be present');for(const preset of projection.presets){assert.equal(preset.hasManagedPolicy,true,'Every official preset must retain the actual managed policy');assert.equal(preset.policyVersion,publishedPolicy.version);assert.deepEqual(preset.flags,publishedPolicy.flags);assert.ok(preset.policyInject.includes('loader'));}
+  assert.equal(projection.logEnabled,publishedPolicy.flags.sessionLog);assert.ok(projection.hostInject.includes('sessionPersistence'));assert.ok(projection.hostInject.includes('loader'));
+ };
+ await check('published native policy has matching applied receipt, persisted preset flags and official session log readback',async()=>{for(const owner of owners)await policyReadback(owner,'active');});
  const now=new Date().toISOString();
  const snapshot:OntologySnapshot={schemaVersion:1,revision:0,updatedAt:now,source:'database',model:{schemaVersion:2,working:{objects:[],relations:[],actions:[],flows:[],bindings:[],rules:[],identityRules:[],valueRules:[]},semantics:{items:[]},releases:[]}};
  const task=(marker:string):RecognitionTask=>({id:marker.replace(':','-'),revision:0,entry:'upload',createdAt:now,updatedAt:now,status:'parsed',files:[],selections:[],runs:[],candidates:[],questions:[],targetModelRevision:0});
@@ -118,7 +131,7 @@ try{
  await check('changing official saved defaults makes the next backend analyzer consume each own secondary model',async()=>{for(const owner of owners){await select(owner,owner.channels[1]);await success(owner,owner.channels[1]);}});
  await check('cold production factory restores both saved defaults and existing native session model selections',async()=>{
   await runtime.close();runtime=await start();report.coldDefaults={};
-  for(const owner of owners){const channel=owner.channels[1],value=await catalog(owner,'cold-saved-default',value=>value.default?.provider===channel.route&&value.default?.model===channel.model),projection=await rpc(owner,'session/projections',{request:{sessionId:owner.sessionId}});assert.equal(projection.values.modelSelection.next.provider,channel.route);assert.equal(projection.values.modelSelection.next.model,channel.model);report.coldDefaults[owner.id]={default:value.default,sessionId:owner.sessionId,modelSelection:projection.values.modelSelection};await success(owner,channel);}
+  for(const owner of owners){const channel=owner.channels[1],value=await catalog(owner,'cold-saved-default',value=>value.default?.provider===channel.route&&value.default?.model===channel.model),projection=await rpc(owner,'session/projections',{request:{sessionId:owner.sessionId}});assert.equal(projection.values.modelSelection.next.provider,channel.route);assert.equal(projection.values.modelSelection.next.model,channel.model);report.coldDefaults[owner.id]={default:value.default,sessionId:owner.sessionId,modelSelection:projection.values.modelSelection};await policyReadback(owner,'cold');await success(owner,channel);}
  });
  await check('missing and provider-revoked default credentials fail closed without owner, admin or secondary fallback',async()=>{
   report.failureCases=[];
@@ -137,9 +150,13 @@ try{
   assert.equal(model.requests.length+model.auxiliary.length+model.rejected.length,before);for(const value of markers)assert.deepEqual(observed(value),[]);report.invalidActorModelInvocations=0;
  });
  report.completed=true;
-}catch(error){report.failure={check:current,message:redact(error)};process.exitCode=1;console.error('Personal recognition acceptance failed at '+current+'; sanitized report saved.');
+}catch(error:any){report.failure={check:current,message:redact(error),code:error?.code??null,status:error?.status??null};process.exitCode=1;console.error('Personal recognition acceptance failed at '+current+'; sanitized report saved.');
  report.nativeDiagnostics=[];
- for(const owner of owners){const binding=bindings.get(owner.accountId);if(!binding)continue;try{const info=JSON.parse(await dockerRun(['inspect',binding.instance.id]))[0];assert.equal(info.Config.Labels['io.metaontoos.personal-runtime.pool'],poolNamespace);const logs=await promisify(execFile)('docker',['logs','--tail','100',info.Id],{windowsHide:true,maxBuffer:2*1024*1024}).catch(error=>({stdout:error.stdout??'',stderr:error.stderr??''}));report.nativeDiagnostics.push({owner:owner.id,state:info.State.Status,errors:redact(logs.stdout+'\n'+logs.stderr).split(/\r?\n/).filter(line=>/error|warn|failed|unavailable/i.test(line)).slice(-24)});}catch(diagnostic){report.nativeDiagnostics.push({owner:owner.id,failure:redact(diagnostic)});}}
+ for(const owner of owners){const binding=bindings.get(owner.accountId);if(!binding)continue;try{
+  const info=JSON.parse(await dockerRun(['inspect',binding.instance.id]))[0];assert.equal(info.Config.Labels['io.metaontoos.personal-runtime.pool'],poolNamespace);const logs=await promisify(execFile)('docker',['logs','--tail','100',info.Id],{windowsHide:true,maxBuffer:2*1024*1024}).catch(error=>({stdout:error.stdout??'',stderr:error.stderr??''}));const entry:any={owner:owner.id,state:info.State.Status,errors:redact(logs.stdout+'\n'+logs.stderr).split(/\r?\n/).filter(line=>/error|warn|failed|unavailable/i.test(line)).slice(-24),technical:[]};report.nativeDiagnostics.push(entry);
+  const names=JSON.parse(await dockerRun(['exec',info.Id,'node','--input-type=module','-e',"import {readdir} from 'node:fs/promises';process.stdout.write(JSON.stringify(await readdir('/home/dsh/.metaontoos/recognition-receipts')));"]));entry.receiptFiles=names;
+  for(const name of names.filter((name:string)=>/^ontology-recognition-[a-f0-9-]+\.json$/.test(name))){const id=name.slice(0,-5);try{const projection=await debugRpc!(owner,'session/projections',{request:{sessionId:id}}),page=await debugRpc!(owner,'session/page',{request:{address:{kind:'session',sessionId:id},throughSeq:projection.asOfSeq,maxMessages:100}});entry.technical.push({id,projection,history:redact(JSON.stringify(page)).slice(0,24000)});}catch(error){entry.technical.push({id,failure:redact(error)});}}
+ }catch(diagnostic){report.nativeDiagnostics.push({owner:owner.id,failure:redact(diagnostic)});}}
 }
 finally{
  const cleanup=async(name:string,run:()=>Promise<void>)=>{report.cleanup.stage=name;await save();try{await run();}catch(error){report.cleanup[name+'Failure']=redact(error);process.exitCode=1;}};
