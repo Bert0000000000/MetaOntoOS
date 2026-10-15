@@ -1,0 +1,24 @@
+{
+  "at": "2026-10-15T23:21:43.019Z",
+  "origin": "http://127.0.0.1:3143",
+  "workspaceId": "test-ai-ui-894081b3-83f0-44aa-afba-964ee38a5ef4",
+  "checks": [
+    {
+      "name": "isolated real API and official dsh ready",
+      "passed": true
+    },
+    {
+      "name": "browser acceptance",
+      "passed": true
+    }
+  ],
+  "mode": "--model-execution",
+  "providerFixture": {
+    "kind": "owned loopback HTTP protocol fixture",
+    "origin": "http://127.0.0.1:52625",
+    "actualExternalProviderCalls": 0
+  },
+  "workspaceCleaned": true,
+  "existingDataPreserved": true,
+  "finishedAt": "2026-10-15T23:23:03.701Z"
+}

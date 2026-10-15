@@ -1,0 +1,43 @@
+{
+  "at": "2026-10-15T16:42:06.212Z",
+  "workspaceId": "local-ontology",
+  "operatorId": "local-operator",
+  "externalConfigSelected": true,
+  "migrations": [
+    "0005_ai.sql",
+    "0006_ai_versions.sql",
+    "0007_ai_models.sql",
+    "0008_ai_model_calls.sql"
+  ],
+  "initialModelCallsTableAbsent": true,
+  "existingTablesBefore": 49,
+  "tablesAfter": 50,
+  "existingTableCountsAndFullRowDigestsUnchanged": true,
+  "onlyAddedTable": {
+    "name": "metaontoos_ai.model_calls",
+    "rows": 0
+  },
+  "privateConfigFilesUnchanged": true,
+  "migrationSourceHashesStable": true,
+  "repeatAllCountsAndDigestsUnchanged": true,
+  "modelCallRls": {
+    "rls": true,
+    "forced": true
+  },
+  "modelCallAppGrants": {
+    "read": true,
+    "append": true,
+    "update": true,
+    "delete": false
+  },
+  "immutableVersionAppGrants": {
+    "read": true,
+    "append": true,
+    "update": false,
+    "delete": false
+  },
+  "sharedResourceRegistrationRevisionUnchanged": 6,
+  "limitations": [
+    "Schema and preservation proof only; actual provider calls and executing coordinator are separate gates."
+  ]
+}

@@ -132,6 +132,21 @@ export class IdentityService {
     });
     if(result instanceof DomainError)throw result;return result;
   }
+  /** Re-admit an already verified asynchronous operation using only current platform state.
+   * Never refresh/verify provider tokens under the Shared lock. Expired provider admission
+   * fails closed; a normal authenticated request may refresh it through resolve(). */
+  async assertCurrentSession(cookieHeader:string|undefined,expected:VerifiedIdentity|undefined):Promise<void>{
+    const value=cookieValue(cookieHeader);if(!value||!expected)throw unauthorized();
+    await this.transaction(async(tx,state)=>{
+      const [session]=await tx.select().from(schema.sessions).where(and(eq(schema.sessions.workspaceId,this.config.workspaceId),eq(schema.sessions.cookieDigest,digest(value)))).for('share');
+      if(!session||session.revokedAt||session.accountId!==expected.id)throw unauthorized();
+      const [account]=await tx.select().from(schema.accounts).where(and(eq(schema.accounts.workspaceId,this.config.workspaceId),eq(schema.accounts.id,session.accountId)));
+      if(!account||account.principalId!==expected.principalId||account.email!==expected.email)throw unauthorized();
+      this.member(state,account.principalId);
+      const now=Date.now(),created=Date.parse(session.createdAt),providerExpiry=Date.parse(session.providerExpiresAt),expires=Math.min(Date.parse(session.expiresAt),created+this.minutes(state)*60000,Date.parse(expected.expiresAt));
+      if(!Number.isFinite(created)||created>now||created!==Date.parse(expected.createdAt)||!Number.isFinite(expires)||expires<=now||!Number.isFinite(providerExpiry)||providerExpiry<=now)throw unauthorized();
+    });
+  }
   async logout(cookieHeader?:string):Promise<void>{
     const value=cookieValue(cookieHeader);if(!value)return;
     const session=await this.transaction(async tx=>{

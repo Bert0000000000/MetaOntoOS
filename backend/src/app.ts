@@ -2,6 +2,8 @@ import 'reflect-metadata';
 import {AiRepository} from './ai/repository.ts';
 import {AI_REQUEST_BYTES} from '../../frontend/packages/workbench/src/contracts/ai-limits.ts';
 import {aiController} from './ai/controller.ts';
+import {ModelCallRepository} from './ai/model-call-repository.ts';
+import {ModelCallRuntime,ModelCallService} from './ai/model-call-service.ts';
 import {timingSafeEqual,createHash} from 'node:crypto';
 import {Body,Catch,Controller,Get,HttpCode,HttpException,Module,Param,Post,Put,Req,Res,type ArgumentsHost,type CanActivate,type ExceptionFilter,type ExecutionContext} from '@nestjs/common';
 import {NestFactory} from '@nestjs/core';
@@ -53,7 +55,10 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const shared=new SharedRepository(config),personalAi=new PersonalAiRepository(config),nativeCredentials=new NativeCredentialRepository(config),identity=config.auth?new IdentityService(config):null;
   if(identity)await shared.prepare();
   const ai=new AiRepository(config);
-  const AiController=aiController((request:IdentityRequest)=>request.identity?ai.forActor(request.identity):ai);
+  const modelCalls=new ModelCallRepository(config),modelRuntime=new ModelCallRuntime();
+  const AiController=aiController((request:IdentityRequest)=>request.identity?ai.forActor(request.identity):ai,(request:IdentityRequest)=>new ModelCallService(request.identity?modelCalls.forActor(request.identity):modelCalls,modelRuntime,config.modelNetwork,async()=>{
+    if(identity)await identity.assertCurrentSession(request.headers.cookie,request.identity);
+  }));
   const sharedFor=(request:IdentityRequest)=>request.identity?shared.forActor(request.identity):shared;
   const ontologyFor=(request:IdentityRequest)=>request.identity?repo.forActor(request.identity):repo;
   const recognitionRuns=new Map<string,AbortController>();
@@ -193,6 +198,6 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     return true;
   }};
   app.useGlobalGuards(guard);app.useGlobalFilters(new ApiErrors());
-  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await Promise.all([repo.close(),shared.close(),ai.close(),personalAi.close(),nativeCredentials.close(),identity?.close()]);});
+  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await modelRuntime.close();await Promise.all([repo.close(),shared.close(),ai.close(),modelCalls.close(),personalAi.close(),nativeCredentials.close(),identity?.close()]);});
   await app.init();await app.getHttpAdapter().getInstance().ready();return app;
 }

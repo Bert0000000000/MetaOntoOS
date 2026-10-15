@@ -12,15 +12,15 @@ import {assertSharedAccess,evaluateAccess,checkCredential} from '../shared/domai
 import {assertActorSession,actorSessionAge} from '../shared/actor-session.ts';
 import {validateCreate,validateSave,normalizeConfig,resourceId,validateRevision,assertPublishable,assertModelParametersSupported} from './domain.ts';
 import * as schema from './schema.ts';
-type Database=PostgresJsDatabase<typeof schema>;
-type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
+export type Database=PostgresJsDatabase<typeof schema>;
+export type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
 export class AiRepository{
- private readonly client:ReturnType<typeof postgres>;private readonly db:Database;
- constructor(private readonly config:RuntimeConfig,connection?:{client:ReturnType<typeof postgres>;db:Database}){this.client=connection?.client??postgres(config.databaseUrl,{max:6,onnotice:()=>{}});this.db=connection?.db??drizzle(this.client,{schema});}
+ protected readonly client:ReturnType<typeof postgres>;protected readonly db:Database;
+ constructor(protected readonly config:RuntimeConfig,connection?:{client:ReturnType<typeof postgres>;db:Database}){this.client=connection?.client??postgres(config.databaseUrl,{max:6,onnotice:()=>{}});this.db=connection?.db??drizzle(this.client,{schema});}
  forActor(actor:{principalId:string;createdAt:string}):AiRepository{return new AiRepository({...this.config,principalId:actor.principalId,sessionCreatedAt:actor.createdAt},{client:this.client,db:this.db});}
- private get actor(){return this.config.principalId??this.config.operatorId;}
+ protected get actor(){return this.config.principalId??this.config.operatorId;}
  private allowed(state:SharedState,action:SharedAction){const d=evaluateAccess(state,{subjectId:this.actor,resourceId:'ai',action,sessionAgeMinutes:actorSessionAge(this.config)},false);return d.decision==='allow'&&d.scope==='all'&&!d.hiddenFields.length;}
- private transaction<T>(action:SharedAction,run:(tx:Tx,state:SharedState)=>Promise<T>):Promise<T>{return this.db.transaction(async tx=>{
+ protected transaction<T>(action:SharedAction,run:(tx:Tx,state:SharedState)=>Promise<T>):Promise<T>{return this.db.transaction(async tx=>{
   await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
   // Always lock authorization before AI rows. Shared commands lock this same row.
   const [row]=await tx.select().from(schema.workspaces).where(eq(schema.workspaces.id,this.config.workspaceId)).for('share');

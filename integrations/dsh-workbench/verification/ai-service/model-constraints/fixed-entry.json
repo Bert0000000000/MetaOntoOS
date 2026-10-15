@@ -1,0 +1,53 @@
+{
+  "at": "2026-10-15T16:46:10Z",
+  "feature": "AI-01.02",
+  "mainRevision": "1ae03a6dd264d88fe655200e7dc87faff2a74da4",
+  "ci": {
+    "runId": "38769729072",
+    "url": "https://github.com/Bert0000000000/MetaOntoOS/actions/runs/38769729072",
+    "headSha": "1ae03a6dd264d88fe655200e7dc87faff2a74da4",
+    "conclusion": "success",
+    "jobsPassed": 8,
+    "includesCurrentSourceDatabaseMethodAndModelBrowser": true
+  },
+  "fixedServices": {
+    "hostPort": 3103,
+    "apiPort": 3104,
+    "currentRevision": "1ae03a6dd264d88fe655200e7dc87faff2a74da4",
+    "runningRevision": "1ae03a6dd264d88fe655200e7dc87faff2a74da4",
+    "healthy": true,
+    "rollout": "normal authorized npm run dev:restart; owned services only, no migration"
+  },
+  "actualUserEntry": {
+    "origin": "http://127.0.0.1:3103/",
+    "browser": "Codex in-app browser, existing real user-authenticated tab",
+    "verified": [
+      "Reloaded fixed service, waited for actionable AI entry and opened model catalog/new form",
+      "Server-backed empty catalog and real model registration defaults",
+      "Explicit platform budgets default8192/1024 with empty Temperature and conversation selected",
+      "Edited context to16384/output512 and checked analysis using actual form controls",
+      "Credential loading finished with explicit no allowed AI reference; no save attempted",
+      "Cancel showed unsaved-input guard, explicit discard returned to empty catalog",
+      "Native final screenshot observed; no exported local fixed-entry screenshot is claimed"
+    ],
+    "primaryModelWrites": 0,
+    "actualProviderCalls": 0,
+    "existingSessionRestoredWithoutNewCredentials": true
+  },
+  "preservation": {
+    "rootDirtyAndUntrackedFiles": 9080,
+    "contentHashesAndTrackedBinaryDiffPreservedAfterMergePushAndRollout": true
+  },
+  "prototypeSnapshots": {
+    "fixedRootSha256": "f7d32cdbc0b72f1a9da85b6484457fa656f0095d53c5ad8913bad5a5e7950ce5",
+    "fixedRootFiles": 544,
+    "cleanCiSha256": "ab2d61dc439238b01e4f6384d17aa27b70fc1206c2787bfcc1eaa971ab3124a4",
+    "cleanCiFiles": 545,
+    "note": "Formal React AI source rollout is separate from the preserved root prototype snapshot and concurrent WIP."
+  },
+  "remaining": [
+    "Actual execution applies the context helper/parameters in AI-01.03; this feature configures and persists declarations",
+    "Actual DeepSeek provider acceptance requires the user's Shared credential reference",
+    "Usage reporting and dsh consumption remain separate functions"
+  ]
+}
