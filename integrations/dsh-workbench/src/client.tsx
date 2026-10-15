@@ -18,6 +18,7 @@ import { useLoginBarrier } from './framework/use-login-barrier';
 import frameworkStyles from './framework/login.css';
 import homeStyles from './framework/home.css';
 import websitePanelStyles from './framework/website-panel.css';
+import personalSettingsStyles from './framework/personal-settings.css';
 import { registerPlatformTheme } from './framework/theme';
 import { PlatformIcon } from './icons.mjs';
 import { WorkbenchUIProvider } from '../../../frontend/packages/workbench/src/ui/WorkbenchUI';
@@ -43,7 +44,7 @@ export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + websitePanelStyles + '\n' + personalSettingsStyles + '\n' + ontologyStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   let identity: PlatformIdentity | null = null;
