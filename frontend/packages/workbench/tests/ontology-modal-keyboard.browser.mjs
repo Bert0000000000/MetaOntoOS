@@ -8,6 +8,9 @@ const integrationRequire = createRequire(new URL('../../../../integrations/dsh-w
 const { transform } = integrationRequire('esbuild');
 const source = await readFile(new URL('../src/features/ontology/modal-boundary.ts', import.meta.url), 'utf8');
 const script = (await transform(source, { loader: 'ts', format: 'iife', globalName: 'OntologyModalBoundary' })).code;
+const nativeSelectCss = await readFile(new URL('../src/ui/native-select.css', import.meta.url), 'utf8');
+const nativeSelectSource = await readFile(new URL('../src/ui/native-select-boundary.ts', import.meta.url), 'utf8');
+const nativeSelectScript = (await transform(nativeSelectSource, { loader: 'ts', format: 'iife', globalName: 'NativeSelectBoundary' })).code;
 test('native fullscreen boundaries contain Tab/Shift+Tab/Escape and restore launching focus/inert on cleanup', async t => {
   const browser = await chromium.launch({ headless: true });
   t.after(() => browser.close());
@@ -28,4 +31,30 @@ test('cleanup preserves an already inert background and absent aria-hidden', asy
   await page.setContent('<div id="background" inert><button id="launch">创建</button></div><section id="dialog" tabindex="-1"><input id="name"></section>'); await page.addScriptTag({ content: script });
   await page.evaluate(() => { const cleanup = OntologyModalBoundary.installModalBoundary(document.querySelector('#dialog'), document.querySelector('#background'), () => {}, null); cleanup(); });
   assert.equal(await page.evaluate(() => document.querySelector('#background').inert), true); assert.equal(await page.locator('#background').getAttribute('aria-hidden'), null);
+});
+
+for (const boundary of ['fullscreen', 'native-modal']) test(`open native picker consumes Escape before ${boundary} closes and retains unsaved input`, async t => {
+  const browser = await chromium.launch({ headless: true }); t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent('<div id="background"><button id="launch">编辑</button></div><section id="dialog" tabindex="-1" role="dialog" aria-modal="true"><input id="unsaved" value="尚未保存的编辑"><label for="choice">选择对象</label><select id="choice"><option value="a">对象甲</option><option value="b">对象乙</option></select><button id="last">保存</button></section>');
+  await page.addStyleTag({ content: nativeSelectCss });
+  await page.addScriptTag({ content: script });
+  await page.addScriptTag({ content: nativeSelectScript });
+  assert.equal(await page.evaluate(() => CSS.supports('appearance', 'base-select')), true, 'The supported Chromium fixture must exercise a real customizable picker');
+  await page.evaluate(mode => {
+    window.closeRequests = 0;
+    window.pickerCleanup = NativeSelectBoundary.installNativeSelectBoundary(document);
+    if (mode === 'fullscreen') window.cleanup = OntologyModalBoundary.installModalBoundary(document.querySelector('#dialog'), document.querySelector('#background'), () => { window.closeRequests++; }, document.querySelector('#launch'));
+    else document.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); window.closeRequests++; } });
+  }, boundary);
+  await page.locator('#choice').click();
+  assert.equal(await page.locator('#choice').evaluate(el => el.matches(':open')), true);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => window.closeRequests), 0, 'The first Escape must not request closure of the editor');
+  assert.equal(await page.locator('#choice').evaluate(el => el.matches(':open')), false, 'The browser must close its own picker');
+  assert.equal(await page.locator('#unsaved').inputValue(), '尚未保存的编辑');
+  assert.equal(await page.locator('#choice').inputValue(), 'a');
+  assert.equal(await page.locator('#choice').evaluate(el => document.activeElement === el), true);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => window.closeRequests), 1, 'A subsequent Escape keeps the existing dialog close behavior');
 });

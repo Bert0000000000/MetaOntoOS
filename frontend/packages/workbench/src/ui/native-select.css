@@ -1,0 +1,135 @@
+/* shadcn/ui Native Select geometry, using the platform's light/dark tokens.
+ * Kept global so native host settings and same-origin legacy module forms agree.
+ * Multiple selects and listboxes retain their own browser layout.
+ */
+body select:not([multiple]):not([size]) {
+  box-sizing: border-box;
+  appearance: none;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  block-size: 36px;
+  border: 1px solid var(--moo-color-border-strong, #d4d4d8);
+  border-radius: 6px;
+  padding: 7px 36px 7px 12px;
+  background-color: var(--moo-color-surface, #fff);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2378839b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 16px;
+  color: var(--moo-color-text, #18181b);
+  font: inherit;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px #0000000d;
+  cursor: pointer;
+  transition: border-color 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+body select:not([multiple]):not([size])[data-size="sm"] { block-size: 32px; padding-block: 5px; }
+body select:not([multiple]):not([size]):hover:not(:disabled) { border-color: var(--moo-color-muted, #71717a); }
+body select:not([multiple]):not([size]):focus-visible {
+  outline: none;
+  border-color: var(--moo-color-accent, #087ea4);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--moo-color-accent, #087ea4) 35%, transparent);
+}
+body select:not([multiple]):not([size]):disabled {
+  opacity: .5;
+  cursor: not-allowed;
+  background-color: var(--moo-color-surface-soft, #f4f4f5);
+}
+body select:not([multiple]):not([size])[aria-invalid="true"] {
+  border-color: var(--moo-color-danger, #dc2626);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--moo-color-danger, #dc2626) 20%, transparent);
+}
+body select:not([multiple]):not([size]) option,
+body select:not([multiple]):not([size]) optgroup {
+  background: var(--moo-color-surface, Canvas);
+  color: var(--moo-color-text, CanvasText);
+}
+
+/* Progressive enhancement: browser form semantics with a themed top-layer menu.
+ * Unsupported engines keep the accessible native picker and the trigger above.
+ */
+@supports (appearance: base-select) {
+  body select:not([multiple]):not([size]),
+  body select:not([multiple]):not([size])::picker(select) { appearance: base-select; }
+  body select:not([multiple]):not([size]) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-inline-end: 12px;
+    background-image: none;
+  }
+  body select:not([multiple]):not([size])::picker-icon {
+    content: "";
+    inline-size: 16px;
+    block-size: 16px;
+    flex: none;
+    margin-inline-start: auto;
+    background: var(--moo-color-muted, #71717a);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: rotate 120ms ease;
+  }
+  body select:not([multiple]):not([size]):open { border-color: var(--moo-color-accent, #087ea4); }
+  body select:not([multiple]):not([size]):open::picker-icon { rotate: 180deg; }
+  body select:not([multiple]):not([size])::picker(select) {
+    box-sizing: border-box;
+    min-inline-size: anchor-size(self-inline);
+    max-inline-size: calc(100vw - 24px);
+    max-block-size: min(320px, 60dvh);
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--moo-color-border, #e4e4e7);
+    border-radius: 8px;
+    background: var(--moo-color-surface, #fff);
+    color: var(--moo-color-text, #18181b);
+    box-shadow: 0 4px 6px -1px #0000001a, 0 2px 4px -2px #0000001a;
+    font: inherit;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--moo-color-border-strong, #a1a1aa) transparent;
+  }
+  body select:not([multiple]):not([size]) option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 34px;
+    border: 0;
+    border-radius: 4px;
+    padding: 7px 9px;
+    background: transparent;
+    color: var(--moo-color-text, #18181b);
+    font: inherit;
+    line-height: 1.5;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  body select:not([multiple]):not([size]) option::checkmark {
+    order: 1;
+    flex: none;
+    margin-inline-start: auto;
+    color: var(--moo-color-accent, #087ea4);
+  }
+  body select:not([multiple]):not([size]) option:is(:hover, :focus, :checked) {
+    outline: none;
+    background: var(--moo-color-accent-soft, #f4f4f5);
+    color: var(--moo-color-text, #18181b);
+  }
+  body select:not([multiple]):not([size]) option:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+    background: transparent;
+    color: var(--moo-color-muted, #71717a);
+  }
+  body select:not([multiple]):not([size]) optgroup { padding-block: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body select:not([multiple]):not([size]),
+  body select:not([multiple]):not([size])::picker-icon { transition: none; }
+}
+@media (forced-colors: active) {
+  body select:not([multiple]):not([size]) { forced-color-adjust: auto; border-color: ButtonText; }
+  body select:not([multiple]):not([size]):focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+}

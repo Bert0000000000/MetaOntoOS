@@ -1,3 +1,4 @@
+import { NativeSelect } from '../../ui/NativeSelect';
 import React,{useState} from 'react';
 import type { OntologyModel,OntologyObject } from '../../contracts/ontology.ts';
 import type { PublicationTarget } from '../../contracts/ontology-modeling.ts';
@@ -23,7 +24,7 @@ export function ObjectVersions({model,object,initialObjectId='',readonly,busy,on
   const legacy=model.releases.filter(release=>!release.objectId);
   return <section className="moo-modeling-panel">
     <div className="moo-object-section-heading"><div><h2>{object?'本体版本':'版本与发布'}</h2><p>每个本体独立发布。正式历史不可修改，恢复只生成该本体的新草稿。</p></div></div>
-    {!object&&<Field label="发布对象"><select value={selection} disabled={busy} onChange={event=>setSelection(event.target.value)}><option value="">请选择本体对象</option>{[...owners.values()].map(item=><option key={item.id} value={item.id}>{item.name} · {objectPublicationLabel(model,item.id)}</option>)}</select></Field>}
+    {!object&&<Field label="发布对象"><NativeSelect value={selection} disabled={busy} onChange={event=>setSelection(event.target.value)}><option value="">请选择本体对象</option>{[...owners.values()].map(item=><option key={item.id} value={item.id}>{item.name} · {objectPublicationLabel(model,item.id)}</option>)}</NativeSelect></Field>}
     {owner?<>
       <div className="moo-object-section-heading"><div><h3>{owner.name}</h3><p role="status">{objectPublicationLabel(model,selectedId)}</p></div><Button variant="primary" disabled={readonly||busy||state?.status==='deleted'} onClick={()=>onReview({kind:'object',objectId:selectedId})}>{state?.status==='pending-deletion'?'核对并发布删除':'核对并发布本体'}</Button></div>
       {state?.status==='pending-deletion'&&<p className="moo-object-notice">目录草稿已移除，最后正式版本继续有效。发布删除后生成保留历史的删除版本。</p>}

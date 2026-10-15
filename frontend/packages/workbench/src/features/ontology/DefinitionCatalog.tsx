@@ -1,3 +1,4 @@
+import { NativeSelect } from '../../ui/NativeSelect';
 import React,{useEffect,useState} from 'react';
 import type { OntologyObject,OntologySnapshot } from '../../contracts/ontology.ts';
 import type { DefinitionCollection } from '../../contracts/ontology-modeling.ts';
@@ -8,7 +9,7 @@ import { FlowTopology } from './ModelingGraph';
 import { records } from '../../services/modeling-helpers';
 export type CatalogCollection=Exclude<DefinitionCollection,'objects'>;
 export function DefinitionObjectScope({objects,scope,onScope}:{objects:OntologyObject[];scope:string;onScope:(value:string)=>void}){
-  return <Field label="对象范围"><select value={scope} onChange={event=>onScope(event.target.value)}><option value="">全部对象</option>{objects.map(object=><option key={object.id} value={object.id}>{object.name}</option>)}</select></Field>;
+  return <Field label="对象范围"><NativeSelect value={scope} onChange={event=>onScope(event.target.value)}><option value="">全部对象</option>{objects.map(object=><option key={object.id} value={object.id}>{object.name}</option>)}</NativeSelect></Field>;
 }
 export function DefinitionCatalog({view,snapshot,object,scope,onScope,readonly,busy,onCreate,onInspect,onEdit,onDelete,onObject}:{view:string;snapshot:OntologySnapshot;object?:OntologyObject;scope:string;onScope:(value:string)=>void;readonly:boolean;busy:boolean;onCreate:(collection:CatalogCollection)=>void;onInspect:(collection:CatalogCollection,value:FormRecord)=>void;onEdit:(collection:CatalogCollection,value:FormRecord)=>void;onDelete:(collection:CatalogCollection,id:string,name:string)=>void;onObject?:(id:string)=>void}){
   const {Button,Input}=useWorkbenchUI(),currentObject=object?.id||scope;

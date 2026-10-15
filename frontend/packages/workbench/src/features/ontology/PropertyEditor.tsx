@@ -1,3 +1,4 @@
+import { NativeSelect } from '../../ui/NativeSelect';
 import React, { useId } from 'react';
 import type { OntologyModel, OntologyProperty } from '../../contracts/ontology.ts';
 import { ontologyPropertyTypeNames } from '../../contracts/ontology.ts';
@@ -17,10 +18,10 @@ export function PropertyEditor({ value, model, isNew, error, busy, onChange, onS
   const semanticSelect = (label: string, key: 'semanticId' | 'unitSemanticId' | 'enumSemanticId', kind?: string) => {
     const versionKey = `${key}Version`, options = semanticOptions(model, kind);
     const pin=value[key]?`${value[key]}@${String(value[versionKey]||'')}`:'';
-    return <Field label={label}><select disabled={busy} value={value[key] ? `${value[key]}@${String(value[versionKey] || '')}` : ''} onChange={event => {
+    return <Field label={label}><NativeSelect disabled={busy} value={value[key] ? `${value[key]}@${String(value[versionKey] || '')}` : ''} onChange={event => {
       const option = options.find(item => item.value === event.target.value);
       onChange({ ...value, [key]: option?.id || '', [versionKey]: option?.version || '' });
-    }}><option value="">不关联</option>{pin&&!options.some(o=>o.value===pin)&&<option value={pin} disabled>{semanticReferenceLabel(model,String(value[key]),String(value[versionKey]))}（保留的历史引用）</option>}{options.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></Field>;
+    }}><option value="">不关联</option>{pin&&!options.some(o=>o.value===pin)&&<option value={pin} disabled>{semanticReferenceLabel(model,String(value[key]),String(value[versionKey]))}（保留的历史引用）</option>}{options.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</NativeSelect></Field>;
   };
   return <Modal open title={isNew ? '新增属性' : '编辑属性'} closeLabel="关闭属性编辑" onClose={busy ? () => {} : onCancel} className="moo-ontology-dialog" contentClassName="moo-object-modal-content"
     description="定义当前对象自身的属性。示例与推导说明不执行实际计算。"
@@ -30,8 +31,8 @@ export function PropertyEditor({ value, model, isNew, error, busy, onChange, onS
       <div className="moo-object-fields">
         <Field label="属性名称"><Input data-modal-autofocus required value={value.name} disabled={busy} onChange={event => change('name', event.target.value)} /></Field>
         <Field label="属性编码"><Input required value={value.key} disabled={busy} onChange={event => change('key', event.target.value)} /></Field>
-        <Field label="业务类型"><select value={value.type} disabled={busy} onChange={event => change('type', event.target.value)}>{!Object.hasOwn(propertyTypeNames, value.type) && <option value={value.type}>{value.type}（原定义类型）</option>}{Object.entries(propertyTypeNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></Field>
-        <Field label="属性来源"><select value={value.origin} disabled={busy} onChange={event => change('origin', event.target.value)}>{Object.entries(propertyOriginNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></Field>
+        <Field label="业务类型"><NativeSelect value={value.type} disabled={busy} onChange={event => change('type', event.target.value)}>{!Object.hasOwn(propertyTypeNames, value.type) && <option value={value.type}>{value.type}（原定义类型）</option>}{Object.entries(propertyTypeNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</NativeSelect></Field>
+        <Field label="属性来源"><NativeSelect value={value.origin} disabled={busy} onChange={event => change('origin', event.target.value)}>{Object.entries(propertyOriginNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</NativeSelect></Field>
         {semanticSelect('规范语义', 'semanticId')}{semanticSelect('数量单位', 'unitSemanticId', 'unit')}
         {value.type === 'enum' && semanticSelect('枚举口径', 'enumSemanticId', 'enum')}
       </div>
