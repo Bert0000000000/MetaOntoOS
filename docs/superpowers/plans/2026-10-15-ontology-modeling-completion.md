@@ -23,7 +23,7 @@
 
 ## Task 1: Shared modeling commands, publication and backend persistence
 
-**Files:** create `frontend/packages/workbench/src/contracts/ontology-modeling.ts`, `frontend/packages/workbench/src/services/modeling-helpers.ts`, `backend/src/ontology/modeling.ts`, focused modeling tests under both packages; modify `contracts/ontology.ts`, `services/ontology-service.ts`, `services/http-ontology-service.ts`, `features/ontology/semantic-options.ts`, `backend/src/ontology/repository.ts`, `backend/src/app.ts`, and backend test scripts as necessary.
+**Files:** create `frontend/packages/workbench/src/contracts/ontology-modeling.ts`, `frontend/packages/workbench/src/services/modeling-helpers.ts`, `backend/src/ontology/modeling.ts`, focused modeling tests under both packages; modify `contracts/ontology.ts`, `services/ontology-service.ts`, `services/http-ontology-service.ts`, `features/ontology/semantic-options.ts`, `backend/src/ontology/repository.ts`, `backend/src/app.ts`, `integrations/dsh-workbench/src/ontology-api-host.mjs` and its tests, and backend test scripts as necessary.
 
 **Produces:** exact `OntologyModelingService` from spec; command union and fully documented fields for the frontend; `applyModelingCommand(snapshot,command)`/publication checks/preview helpers used under repository transaction. Record all exported field names in task report for Task2.
 
