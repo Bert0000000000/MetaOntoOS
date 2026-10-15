@@ -1,0 +1,55 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {zipSync,strToU8} from 'fflate';
+import {parseRecognitionFiles} from '../src/recognition/parser.ts';
+
+export const upload=(name:string,data:string|Uint8Array)=>({name,base64:Buffer.from(data).toString('base64')});
+export function xlsx(sheetXml='<row r="1"><c r="A1" t="inlineStr"><is><t>设备</t></is></c><c r="B1" t="inlineStr"><is><t>数量</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>泵</t></is></c><c r="B2"><v>2</v></c></row>') {
+  return zipSync(Object.fromEntries(Object.entries({
+    '[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/></Types>',
+    'xl/workbook.xml':'<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="设备表" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels':'<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
+    'xl/worksheets/sheet1.xml':`<worksheet><sheetData>${sheetXml}</sheetData></worksheet>`
+  }).map(([name,value])=>[name,strToU8(value)])));
+}
+export function docx(text='客户负责设备') {return zipSync({'[Content_Types].xml':strToU8('<Types/>'),'word/document.xml':strToU8(`<w:document xmlns:w="w"><w:body><w:p><w:r><w:t>${text}</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>设备编码</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>`)});}
+export function pdf(text='Customer owns equipment') {
+  const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',`<< /Length ${Buffer.byteLength(`BT /F1 12 Tf 50 700 Td (${text}) Tj ET`)} >>\nstream\nBT /F1 12 Tf 50 700 Td (${text}) Tj ET\nendstream`];
+  let out='%PDF-1.4\n';const offsets=[0];for(let i=0;i<objects.length;i++){offsets.push(Buffer.byteLength(out));out+=`${i+1} 0 obj\n${objects[i]}\nendobj\n`;}
+  const start=Buffer.byteLength(out);out+=`xref\n0 6\n0000000000 65535 f \n${offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${start}\n%%EOF`;return Buffer.from(out);
+}
+test('XLSX extraction retains original bytes, sheet and cell coordinates, full statistics and bounded samples',async()=>{
+  const bytes=xlsx();const result=await parseRecognitionFiles([upload('设备.xlsx',bytes)]),file=result.files[0];
+  assert.equal(file.status,'parsed');assert.deepEqual(result.originals[0].bytes,Buffer.from(bytes));assert.equal(file.sha256,createHash('sha256').update(bytes).digest('hex'));
+  assert.equal(file.tables[0].sheet,'设备表');assert.deepEqual(file.tables[0].rows,[{row:1,values:['设备','数量']},{row:2,values:['泵','2']}]);assert.equal(file.tables[0].columns[1].types.number,1);
+  const csv='id,label\n'+Array.from({length:35},(_,i)=>`${i},a`).join('\n');const table=(await parseRecognitionFiles([upload('a.csv',csv)])).files[0].tables[0];
+  assert.equal(table.rowCount,36);assert.equal(table.sampledRows,20);assert.equal(table.columns[0].nonEmpty,35);assert.equal(table.columns[0].distinct,35);assert.ok(table.rows.length<table.rowCount);
+});
+test('CSV handles quoted UTF-8 BOM, embedded newlines and missing cells without executing formulas',async()=>{
+  const {files}=await parseRecognitionFiles([upload('a.csv','\uFEFF客户,备注,数量\r\n甲,"a,b\n第二行",0\r\n乙,,=1+1')]);
+  assert.equal(files[0].status,'parsed');assert.deepEqual(files[0].tables[0].rows[1],{row:2,values:['甲','a,b\n第二行','0']});assert.equal(files[0].tables[0].columns[1].nonEmpty,1);assert.equal(files[0].tables[0].rows[2].values[2],'=1+1');
+});
+test('preparation reparses originals with selected header/range and keeps original coordinates',async()=>{
+  const file=upload('a.csv','title,,\n设备,数量,备注\n甲,2,a\n乙,3,b\n丙,4,c');
+  const parsed=await parseRecognitionFiles([file],{selections:[{sheet:'CSV',headerRow:2,rowStart:4,rowEnd:5,columnStart:2,columnEnd:3}]});
+  const table=parsed.files[0].tables[0];assert.equal(table.headerRow,2);assert.equal(table.columnStart,2);assert.equal(table.columns[0].column,2);assert.equal(table.columns[0].name,'数量');assert.equal(table.columns[0].nonEmpty,2);assert.deepEqual(table.rows,[{row:2,values:['','数量','备注']},{row:4,values:['','3','b']},{row:5,values:['','4','c']}]);
+  const invalid=await parseRecognitionFiles([file],{selections:[{sheet:'CSV',headerRow:2,rowStart:3,rowEnd:999}]});assert.equal(invalid.files[0].status,'parse-failed');
+});
+test('DOCX paragraphs including table cells and text PDF pages have stable locators',async()=>{
+  const {files}=await parseRecognitionFiles([upload('a.docx',docx()),upload('a.pdf',pdf())]);
+  assert.equal(files[0].status,'parsed');assert.deepEqual(files[0].blocks.map(b=>[b.id,b.text]),[['paragraph-1','客户负责设备'],['paragraph-2','设备编码']]);
+  assert.equal(files[1].status,'parsed');assert.equal(files[1].blocks[0].id,'page-1');assert.match(files[1].blocks[0].text,/Customer owns equipment/);
+});
+test('unsupported, corrupt, scanned/empty PDFs and malformed UTF-8 receive explicit independent file failures',async()=>{
+  const {files}=await parseRecognitionFiles([upload('a.exe','hello'),upload('b.xlsx','bad'),upload('c.pdf',pdf('')),upload('d.csv',Buffer.from([0xff,0xfe]))]);
+  assert.deepEqual(files.map(f=>f.status),['unsupported','parse-failed','unsupported','parse-failed']);assert.equal(files[2].error?.code,'UNSUPPORTED_CONTENT');
+  assert.equal(files[0].size,5);assert.ok(files.every(f=>f.sha256.length===64));
+});
+test('rejects oversized/invalid uploads and caps actual archive expansion and sparse cell dimensions',async()=>{
+  await assert.rejects(parseRecognitionFiles([upload('a.csv',Buffer.alloc(8*1024*1024+1))]),(e:any)=>e.status===413);
+  await assert.rejects(parseRecognitionFiles(Array.from({length:5},()=>upload('a.csv','a'))),(e:any)=>e.status===413);
+  await assert.rejects(parseRecognitionFiles([{name:'a.csv',base64:'a!!!'}]),(e:any)=>e.code==='INVALID_FILE');
+  const archive=zipSync({'word/document.xml':new Uint8Array(33*1024*1024)});const bomb=await parseRecognitionFiles([upload('bomb.docx',archive)]);assert.equal(bomb.files[0].error?.code,'PARSE_LIMIT');
+  const sparse=await parseRecognitionFiles([upload('sparse.xlsx',xlsx('<row r="1048576"><c r="XFD1048576"><v>1</v></c></row>'))]);assert.equal(sparse.files[0].error?.code,'PARSE_LIMIT');
+});
