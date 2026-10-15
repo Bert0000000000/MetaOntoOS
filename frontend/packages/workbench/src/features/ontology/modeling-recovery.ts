@@ -12,6 +12,7 @@ function identity(v:unknown):string|undefined{
   for(const k of ['id','propertyId','name','value'])if(typeof v[k]==='string'&&v[k])return `${k}:${v[k]}`;
   return undefined;
 }
+const pinSemantic=(v:unknown):string|undefined=>isRecord(v)&&typeof v.semanticId==='string'&&typeof v.version==='string'?v.semanticId:undefined;
 /** Three-way replay by stable row identity. Returns a preview; never writes. */
 export function rebaseModelingEdit<T>(base:T,mine:T,latest:T):{value:T;base:T;conflicts:RecoveryConflict[]}{
   const conflicts:RecoveryConflict[]=[];
@@ -38,9 +39,31 @@ export function rebaseModelingEdit<T>(base:T,mine:T,latest:T):{value:T;base:T;co
     if(Array.isArray(b)&&Array.isArray(m)&&Array.isArray(l)&&[...b,...m,...l].every(v=>identity(v)!==undefined)){
       const latestRows=l;
       const match=(row:unknown,list:unknown[])=>list.find(v=>identity(v)===identity(row));
+      const pinArray=[...b,...m,...l].every(v=>pinSemantic(v)!==undefined);
+      const overlaps=new Set<string>(),emitted=new Set<string>();
+      if(pinArray)for(const id of new Set(b.map(pinSemantic))){
+        const before=b.filter(v=>pinSemantic(v)===id),mine=m.filter(v=>pinSemantic(v)===id),latest=l.filter(v=>pinSemantic(v)===id);
+        // A removed base tuple can have become a different version. Tuple identity
+        // alone mistakes competing upgrades for independent additions. Without a
+        // durable row ID, review the same semantic's whole selected version set.
+        // Retained legacy multi-version pins are never globally collapsed.
+        const sharedRemoval=before.some(v=>!match(v,mine)&&!match(v,latest));
+        const sameSelection=mine.length===latest.length&&mine.every(v=>match(v,latest));
+        if(sharedRemoval&&!sameSelection){overlaps.add(id!);conflicts.push({path:`${path}[semantic:${id}]`,before,mine,latest});}
+      }
       const out:unknown[]=[];
-      for(const row of latestRows){const prior=match(row,b),edit=match(row,m);if(prior&&!edit){if(!equal(prior,row))conflicts.push({path:`${path}[${identity(row)}]`,before:prior,mine:undefined,latest:row});continue;}out.push(prior&&edit?replay(prior,edit,row,`${path}[${identity(row)}]`):structuredClone(row));}
-      for(const row of m)if(!match(row,latestRows)){const prior=match(row,b);if(!prior||!equal(prior,row))out.push(replay(prior,row,undefined,`${path}[${identity(row)}]`));}
+      const emitSelection=(id:string)=>{
+        if(emitted.has(id))return;emitted.add(id);
+        for(const edit of m.filter(v=>pinSemantic(v)===id)){
+          const prior=match(edit,b),saved=match(edit,l);
+          const baseline=prior||(isRecord(edit)?{semanticId:edit.semanticId,version:edit.version}:undefined);
+          out.push(saved?replay(baseline,edit,saved,`${path}[${identity(edit)}]`):structuredClone(edit));
+        }
+      };
+      for(const row of latestRows){const id=pinSemantic(row);if(id!==undefined&&overlaps.has(id)){emitSelection(id);continue;}const prior=match(row,b),edit=match(row,m);if(prior&&!edit){if(!equal(prior,row))conflicts.push({path:`${path}[${identity(row)}]`,before:prior,mine:undefined,latest:row});continue;}out.push(prior&&edit?replay(prior,edit,row,`${path}[${identity(row)}]`):structuredClone(row));}
+      for(const row of m){const id=pinSemantic(row);if(id!==undefined&&overlaps.has(id)){emitSelection(id);continue;}if(!match(row,latestRows)){const prior=match(row,b);if(!prior||!equal(prior,row))out.push(replay(prior,row,undefined,`${path}[${identity(row)}]`));}}
+      // Fixed pins are a set; removing/upgrading one is not a row reorder.
+      if(pinArray)return out;
       const beforeOrder=b.filter(v=>match(v,m)).map(identity),mineOrder=m.filter(v=>match(v,b)).map(identity);
       const lastExisting=m.reduce<number>((last,v,i)=>match(v,b)?i:last,-1),insertedBeforeExisting=m.some((v,i)=>i<lastExisting&&!match(v,b));
       if(!equal(beforeOrder,mineOrder)||insertedBeforeExisting){

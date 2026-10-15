@@ -5,17 +5,30 @@ import { fileURLToPath } from 'node:url';
 import { compileFunction } from 'node:vm';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { previewEditRecovery } from '../src/features/ontology/edit-recovery.ts';
 
 const require=createRequire(import.meta.url),integrationRequire=createRequire(new URL('../../../../integrations/dsh-workbench/package.json',import.meta.url));
 const {buildSync}=integrationRequire('esbuild');
-const bundle=buildSync({stdin:{contents:`export { PreviewRecords } from './features/ontology/ModelingPreview.tsx';export { GlobalModelingView } from './features/ontology/GlobalModelingView.tsx';export { DefinitionCatalog,DefinitionObjectScope } from './features/ontology/DefinitionCatalog.tsx';export { ModelingGraph } from './features/ontology/ModelingGraph.tsx';export { WorkbenchUIProvider } from './ui/WorkbenchUI.tsx';`,resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
+const bundle=buildSync({stdin:{contents:`export { EditRecoveryDialog } from './features/ontology/EditRecoveryDialog.tsx';export { PreviewRecords } from './features/ontology/ModelingPreview.tsx';export { GlobalModelingView } from './features/ontology/GlobalModelingView.tsx';export { DefinitionCatalog,DefinitionObjectScope } from './features/ontology/DefinitionCatalog.tsx';export { ModelingGraph } from './features/ontology/ModelingGraph.tsx';export { WorkbenchUIProvider } from './ui/WorkbenchUI.tsx';`,resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
 const compiled={exports:{}};compileFunction(bundle.outputFiles[0].text,['require','module','exports'])(require,compiled,compiled.exports);
-const {PreviewRecords,GlobalModelingView,DefinitionCatalog,DefinitionObjectScope,ModelingGraph,WorkbenchUIProvider}=compiled.exports;
+const {EditRecoveryDialog,PreviewRecords,GlobalModelingView,DefinitionCatalog,DefinitionObjectScope,ModelingGraph,WorkbenchUIProvider}=compiled.exports;
 const ui={Button:({variant,size,icon,...props})=>React.createElement('button',props),Input:props=>React.createElement('input',props),Modal:({children})=>React.createElement('div',null,children)};
 const render=element=>renderToStaticMarkup(React.createElement(WorkbenchUIProvider,{value:ui},element));
 const oldObject={id:'o',name:'对象',properties:[{id:'p',name:'正式旧名称'}]},workingObject={...oldObject,properties:[{id:'p',name:'草稿新名称'},{id:'new',name:'草稿新增属性'}]};
 const snapshot={revision:5,model:{working:{objects:[workingObject]},releases:[{version:'1',publication:'formal',snapshot:{objects:[oldObject]}}]}};
 const preview={revision:5,objectId:'o',mode:'published',modelVersion:'1',status:'available',message:'已读取',sources:[{bindingId:'b',sourceName:'登记副本',sourceEntity:'entity',status:'available',message:'来源可用',missingFields:[],rows:[{recordId:'r',values:{p:0,new:false},missingFields:[]}]}]};
+
+test('object recovery dialog separately renders my unlink and the merged candidate and asks explicit conflict confirmation',()=>{
+  const base={id:'o',semanticRefs:[{semanticId:'s',version:'1'}]};
+  const saved={...base,semanticRefs:[{semanticId:'s',version:'3'},{semanticId:'added',version:'4'}]};
+  const recovery=previewEditRecovery({kind:'object',base,value:{...base,semanticRefs:[]},isNew:false,revision:1},{revision:2,model:{working:{objects:[saved]}}});
+  const dialogUi={...ui,Modal:({children,footer})=>React.createElement('div',null,children,footer)};
+  const html=renderToStaticMarkup(React.createElement(WorkbenchUIProvider,{value:dialogUi},React.createElement(EditRecoveryDialog,{recovery,onAccept(){},onBack(){}})));
+  assert.ok(html.includes('双方均有修改'));
+  assert.ok(html.includes('<td>[]</td>'));
+  assert.ok(html.includes('&quot;semanticId&quot;:&quot;added&quot;'));
+  assert.ok(html.includes('确认重放我的修改'));
+});
 test('formal preview uses its exact release property names and columns while draft uses its matching working revision',()=>{
   const formal=render(React.createElement(PreviewRecords,{snapshot,object:workingObject,result:preview}));
   assert.ok(formal.includes('<th>正式旧名称</th>'));
@@ -32,6 +45,18 @@ test('mismatched preview revision or missing trusted release schema renders unav
   const html=render(React.createElement(PreviewRecords,{snapshot:imported,object:workingObject,result:preview}));assert.ok(html.includes('role="alert"'));assert.equal(html.includes('<table'),false);
   const missingSchema={...snapshot,model:{...snapshot.model,releases:[{...snapshot.model.releases[0],snapshot:{objects:[{id:'o',name:'没有属性定义'}]}}]}};
   const unavailable=render(React.createElement(PreviewRecords,{snapshot:missingSchema,object:workingObject,result:preview}));assert.ok(unavailable.includes('role="alert"'));assert.equal(unavailable.includes('<table'),false);
+});
+
+test('preview resolves missing source fields through returned-version bindings without property-id collisions or falsy loss',()=>{
+  const properties=[{id:'p',name:'已映射名称'},{id:'name',name:'未映射属性'},{id:'zero',name:'零'},{id:'flag',name:'否'},{id:'nil',name:'空'}];
+  const bindings=[{id:'b',objectId:'o',mappings:[{propertyId:'p',sourceField:'name'},{propertyId:'zero',sourceField:'count'},{propertyId:'flag',sourceField:'enabled'},{propertyId:'nil',sourceField:'optional'}]}];
+  const trusted={objects:[{...oldObject,properties}],bindings};
+  const definitions={revision:5,model:{working:{...trusted,bindings:[{...bindings[0],mappings:[{propertyId:'p',sourceField:'different'}]}]},releases:[{version:'1',publication:'formal',snapshot:trusted}]}};
+  const result={...preview,status:'missing-field',sources:[{...preview.sources[0],missingFields:['name'],rows:[{recordId:'r',values:{zero:0,flag:false,nil:null},missingFields:['name']}]}]};
+  const html=render(React.createElement(PreviewRecords,{snapshot:definitions,object:workingObject,result}));
+  assert.ok(html.includes('<td>字段缺失</td><td>未映射</td><td>0</td><td>false</td><td>空值</td>'));
+  const draft=render(React.createElement(PreviewRecords,{snapshot:definitions,object:workingObject,result:{...result,mode:'draft',modelVersion:null}}));
+  assert.ok(draft.includes('<td>未映射</td><td>未映射</td><td>0</td><td>false</td><td>空值</td>'));
 });
 function findElement(element,predicate){if(!React.isValidElement(element))return null;if(predicate(element))return element;for(const child of React.Children.toArray(element.props.children)){const found=findElement(child,predicate);if(found)return found;}return null;}
 test('global action navigation reaches all three rule collections and its real scope control filters every collection',()=>{

@@ -24,6 +24,39 @@ test('recovery keeps concurrent fixed semantic pins when adding another pin', ()
   const result=rebaseModelingEdit(base,{semanticRefs:[...base.semanticRefs,{semanticId:'t',version:'2'}]},{semanticRefs:[...base.semanticRefs,{semanticId:'u',version:'3',extension:true}]});
   assert.deepEqual(result.value.semanticRefs,[{semanticId:'s',version:'1'},{semanticId:'u',version:'3',extension:true},{semanticId:'t',version:'2'}]);
 });
+
+for(const [name,mine,want] of [
+  ['upgrade',[{semanticId:'s',version:'2'}],[{semanticId:'s',version:'2'}]],
+  ['unlink',[],[]],
+])test(`concurrent pin ${name} requires confirmation and replays that choice without the competing upgrade`,()=>{
+  const base={semanticRefs:[{semanticId:'s',version:'1'},{semanticId:'s',version:'legacy',extension:'original'}]};
+  const retained={semanticId:'s',version:'legacy',extension:'latest'};
+  const result=rebaseModelingEdit(base,{semanticRefs:[...mine,base.semanticRefs[1]]},{semanticRefs:[{semanticId:'s',version:'3'},retained,{semanticId:'other',version:'4',extension:true}]});
+  assert.equal(result.conflicts.length,1);
+  assert.deepEqual(result.conflicts[0].mine,[...mine,base.semanticRefs[1]]);
+  assert.deepEqual(result.value.semanticRefs,[...want,retained,{semanticId:'other',version:'4',extension:true}]);
+  const again=rebaseModelingEdit(result.base,result.value,{semanticRefs:[{semanticId:'s',version:'5'},retained,{semanticId:'other',version:'4',extension:true},{semanticId:'added',version:'6'}]});
+  assert.equal(again.conflicts.length,1);
+  assert.deepEqual(again.value.semanticRefs,[...want,retained,{semanticId:'other',version:'4',extension:true},{semanticId:'added',version:'6'}]);
+});
+
+test('unchanged pins follow upgrades, identical upgrades agree, and independent same-semantic additions remain pins',()=>{
+  const base={semanticRefs:[{semanticId:'s',version:'1'},{semanticId:'s',version:'legacy'}]};
+  const latest={semanticRefs:[{semanticId:'s',version:'3'},base.semanticRefs[1]]};
+  for(const mine of [base,latest]){
+    const result=rebaseModelingEdit(base,mine,latest);
+    assert.deepEqual(result.value,latest);assert.equal(result.conflicts.length,0);
+  }
+  const result=rebaseModelingEdit(base,{semanticRefs:[{semanticId:'s',version:'2'},base.semanticRefs[1]]},{semanticRefs:[...base.semanticRefs,{semanticId:'s',version:'extra',extension:true}]});
+  assert.deepEqual(result.value.semanticRefs,[base.semanticRefs[1],{semanticId:'s',version:'extra',extension:true},{semanticId:'s',version:'2'}]);
+  assert.equal(result.conflicts.length,0);
+});
+
+test('choosing a version in an overlapping pin group retains latest extensions for that exact published tuple',()=>{
+  const result=rebaseModelingEdit([{semanticId:'s',version:'1'}],[{semanticId:'s',version:'2'}],[{semanticId:'s',version:'3'},{semanticId:'s',version:'2',extension:{latest:true}}]);
+  assert.equal(result.conflicts.length,1);
+  assert.deepEqual(result.value,[{semanticId:'s',version:'2',extension:{latest:true}}]);
+});
 test('publication cannot use a latest check to publish content unseen by the user', () => {
   assert.equal(publicationRevisionMatches(7,{revision:8}),false);
   assert.equal(publicationRevisionMatches(8,{revision:8}),true);

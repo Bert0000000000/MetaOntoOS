@@ -141,6 +141,23 @@ test('object recovery replays its added fixed pin without erasing another editor
   assert.deepEqual(result.edit.value.semanticRefs,[{semanticId:'order',version:'1.0'},{semanticId:'theirs',version:'3',extension:true},{semanticId:'mine',version:'2'}]);
 });
 
+for(const mine of [[{semanticId:'order',version:'2.0'}],[]])test(`object recovery retains original ${mine.length?'upgrade':'unlink'} input for explicit overlapping-pin review`,()=>{
+  const edit=objectEdit();edit.value.semanticRefs=mine;
+  const saved=object();saved.semanticRefs=[{semanticId:'order',version:'3.0'},{semanticId:'unrelated',version:'4',extension:true}];
+  saved.name='并发对象名称';
+  const result=previewEditRecovery(edit,snapshot([saved]));
+  assert.deepEqual(result.edit.value.semanticRefs,[...mine,{semanticId:'unrelated',version:'4',extension:true}]);
+  assert.equal(result.edit.value.name,'并发对象名称');
+  const difference=result.differences.find(row=>row.key==='semanticRefs');
+  assert.equal(difference.conflict,true);assert.deepEqual(JSON.parse(difference.mine),mine);
+  assert.deepEqual(result.edit.base,saved);
+  const newer=copy(saved);newer.semanticRefs[0].version='5.0';
+  const second=previewEditRecovery(result.edit,{...snapshot([newer]),revision:10});
+  assert.deepEqual(second.edit.value.semanticRefs,[...mine,{semanticId:'unrelated',version:'4',extension:true}]);
+  assert.equal(second.differences.find(row=>row.key==='semanticRefs').conflict,true);
+  assert.deepEqual(edit.value.semanticRefs,mine);
+});
+
 test('recovery never mutates inputs and returns an independently editable draft and base', () => {
   const edit = objectEdit(); edit.value.description = '我的说明';
   const latest = snapshot([object()]);

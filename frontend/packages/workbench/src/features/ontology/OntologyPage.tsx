@@ -48,7 +48,9 @@ export function OntologyPage({ service, draftService, modeling, sessionId = 'wor
   const [tab, setTab] = useState('overview'), [page,setPage] = useState('对象目录'), [modelingEditing,setModelingEditing]=useState(false);
   const [globalModelingView,setGlobalModelingView]=useState<GlobalModelingSubview>('actions');
   const [edit, setEdit] = useState<Edit | null>(() => restoreBuffer(bufferKey)), [deleting, setDeleting] = useState<Delete | null>(null);
-  const [editOpen,setEditOpen]=useState(true);
+  // Restored input is retained for explicit resume; navigation must not reopen
+  // a dismissed editor or suppress the official composer on remount.
+  const [editOpen,setEditOpen]=useState(false);
   const [formError, setFormError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false);
   const [recovery, setRecovery] = useState<EditRecovery | null>(null);
   const [creation, setCreation] = useState<ObjectCreationDraft | null>(null), [inbox, setInbox] = useState(false), [draftCount, setDraftCount] = useState(0);

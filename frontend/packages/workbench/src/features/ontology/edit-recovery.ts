@@ -65,7 +65,7 @@ function mergeDefinition<T extends Record<string, unknown>>(
       if(key==='semanticRefs'&&base&&Array.isArray(base[key])&&Array.isArray(mine[key])&&Array.isArray(saved[key])){
         const pins=rebaseModelingEdit(base[key],mine[key],saved[key]);
         value[key as keyof T]=pins.value as T[keyof T];
-        if(differs)differences.push({key,label,latest:text(saved[key]),mine:text(pins.value),conflict:pins.conflicts.length>0});
+        if(differs)differences.push({key,label,latest:text(saved[key]),mine:text(mine[key]),conflict:pins.conflicts.length>0});
         continue;
       }
       if (changed) {

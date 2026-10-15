@@ -273,6 +273,10 @@ try {
         await page.getByRole('button', { name, exact: true }).click(); await compactGeometry(); await singleComposer();
       }
       await center('ONTO');
+      assert.equal(await page.getByRole('dialog',{name:'编辑对象',exact:true}).count(),0,'returning to a module must not reopen its dismissed editor');
+      await page.getByRole('button',{name:'继续对象或属性编辑',exact:true}).waitFor();
+      const retained=await page.evaluate(()=>JSON.parse(sessionStorage.getItem([...Array(sessionStorage.length)].map((_,i)=>sessionStorage.key(i)).find(key=>key.startsWith('metaontoos-ontology-edit-buffer-v1:')&&!key.endsWith(':selection')))));
+      assert.equal(retained.kind,'object','closed editor input remains available for explicit resume');
       await page.locator(`[data-row-key="session:${sessionId}"]`).click(); await singleComposer();
       assert.equal(await dock().count(), 0);
       assert.equal(await page.locator('.metaontoos-chat-dock-expand').count(), 0);
