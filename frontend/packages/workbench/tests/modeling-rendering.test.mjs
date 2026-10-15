@@ -85,3 +85,54 @@ test('saved graph direction renders two arrowheads for bidirectional and none fo
   assert.equal(edge('单向关联').includes('marker-start='),false);assert.ok(edge('单向关联').includes('marker-end='));
   assert.equal(edge('无向关联').includes('marker-start='),false);assert.equal(edge('无向关联').includes('marker-end='),false);assert.ok(edge('无向关联').includes('无向'));
 });
+
+test('graph hierarchy keeps sibling objects in the same column and routes child nodes after their parent',()=>{
+  const model={working:{objects:[{id:'root',key:'root',name:'根对象'},{id:'a',key:'a',name:'子对象甲',parentId:'root'},{id:'b',key:'b',name:'子对象乙',parentId:'root'},{id:'c',key:'c',name:'孙对象',parentId:'a'}],relations:[]}};
+  const html=render(React.createElement(ModelingGraph,{model,onObject(){}}));
+  const position=name=>{const match=html.match(new RegExp(`<g[^>]*transform="translate\\((\\d+),(\\d+)\\)"[^>]*aria-label="${name}"`));assert.ok(match,`missing node ${name}`);return {x:Number(match[1]),y:Number(match[2])};};
+  const root=position('根对象'),a=position('子对象甲'),b=position('子对象乙'),c=position('孙对象');
+  assert.equal(a.x,b.x,'siblings should be grouped in the same hierarchy column');
+  assert.ok(a.x>root.x);assert.ok(c.x>a.x);assert.ok(Math.abs(a.y-b.y)>=80,'sibling cards must not overlap');
+});
+
+test('cyclic and self relationships retain finite graph positions without overlapping nodes or dangling edges',()=>{
+  const model={working:{objects:[{id:'a',key:'a',name:'对象甲'},{id:'b',key:'b',name:'对象乙'},{id:'c',key:'c',name:'对象丙'}],relations:[{from:'a',to:'b',name:'甲乙关系'},{from:'b',to:'a',name:'乙甲关系'},{from:'a',to:'a',name:'自身关系'},{from:'missing',to:'a',name:'不可用关系'}]}};
+  const html=render(React.createElement(ModelingGraph,{model,onObject(){}}));
+  assert.equal(/NaN|Infinity/.test(html),false);assert.equal(html.includes('aria-label="不可用关系'),false);
+  const positions=[...html.matchAll(/transform="translate\((\d+),(\d+)\)"/g)].map(m=>m[1]+','+m[2]);
+  assert.equal(positions.length,3);assert.equal(new Set(positions).size,3);assert.ok(html.includes('aria-label="自身关系 · 单向"'));
+  const selfPath=html.match(/<g aria-label="自身关系 · 单向">.*?<path d="([^"]+)"/)?.[1];assert.ok(selfPath);
+  const coordinates=selfPath.match(/-?\d+(?:\.\d+)?/g).map(Number);
+  const nodeX=Number(html.match(/transform="translate\((\d+),\d+\)"[^>]*aria-label="对象甲"/)?.[1]);
+  assert.ok(coordinates.filter((_,i)=>i%2===0).some(x=>x>nodeX+210),'self relationship must route outside the opaque node rectangle');
+});
+
+test('business cycles and sibling relationships do not change the saved organization hierarchy',()=>{
+  const objects=[{id:'root',key:'root',name:'父对象'},{id:'a',key:'a',name:'兄弟甲',parentId:'root'},{id:'b',key:'b',name:'兄弟乙',parentId:'root'}];
+  for(const relations of [[{from:'b',to:'root',name:'返回父对象'}],[{from:'a',to:'b',name:'兄弟协作'}]]){
+    const html=render(React.createElement(ModelingGraph,{model:{working:{objects,relations}},onObject(){}}));
+    const x=name=>Number(html.match(new RegExp(`<g[^>]*transform="translate\\((\\d+),\\d+\\)"[^>]*aria-label="${name}"`))?.[1]);
+    assert.equal(x('兄弟甲'),x('兄弟乙'));assert.ok(x('兄弟甲')>x('父对象'),'business links must not flatten or reparent saved hierarchy');
+  }
+});
+
+test('relations between organization roots route outside the node column instead of through hierarchy links',()=>{
+  const model={working:{objects:[{id:'a',key:'a',name:'根甲'},{id:'b',key:'b',name:'根乙'},{id:'c',key:'c',name:'甲子对象',parentId:'a'}],relations:[{from:'a',to:'b',name:'根间关系'}]}};
+  const html=render(React.createElement(ModelingGraph,{model,onObject(){}}));
+  const path=html.match(/<g aria-label="根间关系 · 单向">.*?<path d="([^"]+)"/)?.[1];assert.ok(path);
+  const coordinates=path.match(/-?\d+(?:\.\d+)?/g).map(Number);
+  const nodeX=Number(html.match(/transform="translate\((\d+),\d+\)"[^>]*aria-label="根甲"/)?.[1]);
+  assert.ok(coordinates.filter((_,i)=>i%2===0).some(x=>x<nodeX),'root relation must use the outside lane away from parent-child links');
+});
+
+test('opposite saved relationships use distinct curves and number positions in both cyclic and hierarchical graphs',()=>{
+  for(const objects of [[{id:'a',key:'a',name:'甲'},{id:'b',key:'b',name:'乙'}],[{id:'a',key:'a',name:'甲'},{id:'b',key:'b',name:'乙',parentId:'a'}]]){
+    const html=render(React.createElement(ModelingGraph,{model:{working:{objects,relations:[{from:'a',to:'b',name:'去程'},{from:'b',to:'a',name:'回程'}]}},onObject(){}}));
+    const group=name=>html.match(new RegExp(`<g aria-label="${name} · 单向">(.*?)</g>`))?.[1];
+    const points=name=>group(name).match(/<path d="([^"]+)"/)[1].match(/-?\d+(?:\.\d+)?/g).map(Number);
+    const forward=points('去程'),back=points('回程'),reverse=[back[6],back[7],back[4],back[5],back[2],back[3],back[0],back[1]];
+    assert.notDeepEqual(forward,reverse,'opposite definitions must not occupy one shared curve');
+    const number=name=>group(name).match(/<text[^>]*x="([^"]+)" y="([^"]+)"/).slice(1);
+    assert.notDeepEqual(number('去程'),number('回程'),'relationship numbers must not overprint');
+  }
+});
