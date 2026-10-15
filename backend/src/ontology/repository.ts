@@ -1,0 +1,91 @@
+import postgres from 'postgres';
+import { isDeepStrictEqual } from 'node:util';
+import { drizzle,type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import { and,eq,asc,sql } from 'drizzle-orm';
+import type { RuntimeConfig } from '../config.ts';
+import type { DraftSaveInput,DraftCompletion } from '../../../frontend/packages/workbench/src/contracts/object-drafts.ts';
+import type { OntologySnapshot } from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
+import { emptyModel,makeDraft,copyDraft,saveDraft,changeStatus,completeDraft,validateModel,validateTransition,assertRevision,conflict,DomainError,type OntologyModel,type OntologyObject,type ObjectCreationDraft } from './domain.ts';
+import * as schema from './schema.ts';
+type Database=PostgresJsDatabase<typeof schema>;
+type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
+export class OntologyRepository {
+  private readonly client;private readonly db:Database;
+  constructor(private readonly config:RuntimeConfig) {this.client=postgres(config.databaseUrl,{max:6,onnotice:()=>{}});this.db=drizzle(this.client,{schema});}
+  private async transaction<T>(fn:(tx:Tx,snapshot:OntologySnapshot)=>Promise<T>):Promise<T> {
+    try { return await this.db.transaction(async tx=>{
+      await tx.execute(sql`SELECT set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
+      const initial:OntologySnapshot={schemaVersion:1,revision:0,source:'database',updatedAt:new Date().toISOString(),model:emptyModel()};
+      const inserted=await tx.insert(schema.workspaces).values({id:this.config.workspaceId,operatorId:this.config.operatorId,revision:0,snapshot:initial}).onConflictDoNothing().returning();
+      // Every write takes the workspace lock before any draft lock.
+      const [workspace]=await tx.select().from(schema.workspaces).where(eq(schema.workspaces.id,this.config.workspaceId)).for('update');
+      if(!workspace) throw new DomainError('当前操作员无权访问此工作区。',403,'FORBIDDEN');
+      if(inserted.length) await tx.insert(schema.modelHistory).values({workspaceId:this.config.workspaceId,revision:0,snapshot:initial});
+      return await fn(tx,workspace.snapshot);
+    }); } catch(error) {
+      const cause=(error as {cause?:{code?:string};code?:string});
+      if(cause.code==='23505'||cause.cause?.code==='23505') conflict('唯一标识或修订冲突，请重新读取后核对。');
+      throw error;
+    }
+  }
+  private draftWhere(id:string) {return and(eq(schema.drafts.workspaceId,this.config.workspaceId),eq(schema.drafts.id,id));}
+  private async lockedDraft(tx:Tx,id:string) {
+    const [row]=await tx.select().from(schema.drafts).where(this.draftWhere(id)).for('update');
+    if(!row) throw new DomainError('创建草稿不存在。',404,'NOT_FOUND');return row;
+  }
+  private async writeDraft(tx:Tx,draft:ObjectCreationDraft) {
+    const [row]=await tx.update(schema.drafts).set({payload:draft,revision:draft.revision}).where(this.draftWhere(draft.id)).returning();
+    await tx.insert(schema.draftHistory).values({workspaceId:this.config.workspaceId,id:draft.id,revision:draft.revision,payload:draft});
+    return row!.payload;
+  }
+  private async writeModel(tx:Tx,model:OntologyModel,current:OntologySnapshot):Promise<OntologySnapshot> {
+    const snapshot:OntologySnapshot={schemaVersion:1,revision:current.revision+1,source:'database',updatedAt:new Date().toISOString(),model};
+    await tx.delete(schema.objects).where(eq(schema.objects.workspaceId,this.config.workspaceId));
+    if(model.working.objects.length) await tx.insert(schema.objects).values(model.working.objects.map(object=>({workspaceId:this.config.workspaceId,id:object.id,key:object.key,name:object.name,parentId:object.parentId,identifier:object.identifier,description:object.description,definition:object})));
+    const [row]=await tx.update(schema.workspaces).set({revision:snapshot.revision,snapshot}).where(and(eq(schema.workspaces.id,this.config.workspaceId),eq(schema.workspaces.revision,current.revision))).returning();
+    if(!row) conflict();
+    await tx.insert(schema.modelHistory).values({workspaceId:this.config.workspaceId,revision:snapshot.revision,snapshot});
+    return row.snapshot;
+  }
+  load():Promise<OntologySnapshot> {return this.transaction(async(_tx,snapshot)=>snapshot);}
+  listDrafts():Promise<ObjectCreationDraft[]> {return this.transaction(async tx=>(await tx.select().from(schema.drafts).where(eq(schema.drafts.workspaceId,this.config.workspaceId)).orderBy(asc(schema.drafts.id))).map(x=>x.payload));}
+  private insertDraft(draft:ObjectCreationDraft):Promise<ObjectCreationDraft> {
+    return this.transaction(async tx=>{
+      const [row]=await tx.insert(schema.drafts).values({workspaceId:this.config.workspaceId,id:draft.id,revision:0,payload:draft}).returning();
+      await tx.insert(schema.draftHistory).values({workspaceId:this.config.workspaceId,id:draft.id,revision:0,payload:draft});return row!.payload;
+    });
+  }
+  createDraft(parentId=''):Promise<ObjectCreationDraft> {return this.insertDraft(makeDraft(parentId));}
+  copyDraft(data:OntologyObject):Promise<ObjectCreationDraft> {return this.insertDraft(copyDraft(data));}
+  saveDraft(id:string,input:DraftSaveInput):Promise<ObjectCreationDraft> {return this.transaction(async(tx,snapshot)=>this.writeDraft(tx,saveDraft((await this.lockedDraft(tx,id)).payload,input,snapshot.model)));}
+  removeDraft(id:string,revision:number):Promise<ObjectCreationDraft> {return this.transaction(async tx=>this.writeDraft(tx,changeStatus((await this.lockedDraft(tx,id)).payload,revision,'remove')));}
+  restoreDraft(id:string,revision:number):Promise<ObjectCreationDraft> {return this.transaction(async tx=>this.writeDraft(tx,changeStatus((await this.lockedDraft(tx,id)).payload,revision,'restore')));}
+  completeDraft(id:string,revision:number):Promise<DraftCompletion> {
+    return this.transaction(async(tx,snapshot)=>{
+      const row=await this.lockedDraft(tx,id);
+      if(row.payload.status==='completed') {
+        if(!row.completionResult || !Number.isSafeInteger(revision)||!([row.completionRevision,row.payload.revision].includes(revision))) conflict();
+        return row.completionResult;
+      }
+      const next=completeDraft(row.payload,revision,snapshot.model);
+      const savedSnapshot=await this.writeModel(tx,next.model,snapshot),draft=await this.writeDraft(tx,next.draft);
+      const result:DraftCompletion={draft,snapshot:savedSnapshot,objectId:draft.objectId!};
+      await tx.update(schema.drafts).set({completionRevision:revision,completionResult:result}).where(this.draftWhere(id));
+      return result;
+    });
+  }
+  saveModel(model:OntologyModel,revision:number):Promise<OntologySnapshot> {
+    const captured=structuredClone(model);
+    return this.transaction(async(tx,current)=>{assertRevision(current.revision,revision);validateTransition(current.model,captured);return this.writeModel(tx,captured,current);});
+  }
+  importModel(model:OntologyModel,revision:number):Promise<OntologySnapshot> {
+    const captured=structuredClone(model);
+    return this.transaction(async(tx,current)=>{
+      assertRevision(current.revision,revision);
+      const drafts=await tx.select({id:schema.drafts.id}).from(schema.drafts).where(eq(schema.drafts.workspaceId,this.config.workspaceId)).limit(1);
+      if(current.revision!==0||!isDeepStrictEqual(current.model,emptyModel())||drafts.length) throw new DomainError('仅允许首次真正空工作区导入。',409,'IMPORT_UNAVAILABLE');
+      validateModel(captured);return this.writeModel(tx,captured,current);
+    });
+  }
+  async close():Promise<void> {await this.client.end();}
+}
