@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 const root = fileURLToPath(new URL('../', import.meta.url));
 const runtime = JSON.parse(await readFile(resolve(root, '.local/platform/runtime.json'), 'utf8'));
 const baseline = process.argv.includes('--baseline');
-const output = resolve(root, 'verification/floating-input', baseline ? 'baseline' : 'current');
+const output = process.env.METAONTOOS_BROWSER_OUTPUT || resolve(root, 'verification/floating-input', baseline ? 'baseline' : 'current');
 const client = await readFile(resolve(root, '.local/platform/plugin/client.js'), 'utf8');
 const hash = value => createHash('sha256').update(value).digest('hex');
 const report = { generatedAt: new Date().toISOString(), origin: runtime.origin, clientSha256: hash(client), servedClientMatches: false, checks: [], pageErrors: [], resourceErrors: [], promptRequests: [], limitations: ['独立浏览器上下文，不操作用户当前页面；不发送模型消息或执行模块业务写入。', '使用本地预览身份，未验证企业 Supabase 身份。'] };
@@ -76,11 +76,15 @@ async function singleComposer() {
 async function center(id) {
   await page.getByTestId(`metaontoos-center-${id}`).click();
   await page.locator(`[data-metaontoos-main="${id}"]`).waitFor();
-  // This suite retains the immutable prototype layout regression; the native
-  // ontology canvas is covered by test-ontology-persistence-browser.mjs.
-  if (id === 'ONTO' && await page.getByRole('button', { name: '原型参考', exact: true }).isVisible()) await page.getByRole('button', { name: '原型参考', exact: true }).click();
   await singleComposer();
-  await page.frameLocator('[data-testid="metaontoos-module-main"] iframe').locator('#main-content').waitFor();
+  await page.locator('[data-metaontoos-main] [data-metaontoos-scroll]').waitFor();
+  assert.equal(await page.locator('[data-metaontoos-main] iframe').count(),0);
+}
+async function canvasEnd() {
+  return page.locator('[data-metaontoos-main] [data-metaontoos-scroll]').evaluate(node => {
+    node.scrollTo({top:node.scrollHeight,behavior:'instant'});
+    return {bottom:node.lastElementChild.getBoundingClientRect().bottom,clearance:parseFloat(node.style.getPropertyValue('--metaontoos-composer-clearance'))};
+  });
 }
 try {
   await page.goto(runtime.entryUrl, { waitUntil: 'networkidle' });
@@ -113,7 +117,7 @@ try {
     await check('五中心主区内保持单个官方输入区和当前草稿', async () => {
       for (const id of ['ONTO', 'DATA', 'AI', 'APP', 'SHARED']) {
         await center(id); await presentation('compact'); await compactGeometry();
-        const main = await page.getByTestId('metaontoos-module-main').boundingBox();
+        const main = await page.locator(`[data-metaontoos-main="${id}"]`).boundingBox();
         const input = await dock().boundingBox();
         assert.ok(input.y + input.height < main.y + main.height);
       }
@@ -124,27 +128,20 @@ try {
       report.canvasLayouts = [];
       for (const id of ['ONTO', 'DATA', 'AI', 'APP', 'SHARED']) {
         await center(id); await compactGeometry();
-        const main = await page.getByTestId('metaontoos-module-main').boundingBox();
-        const frame = page.locator('[data-testid="metaontoos-module-main"] iframe');
-        const box = await frame.boundingBox();
+        const main = await page.locator(`[data-metaontoos-main="${id}"]`).boundingBox();
+        const canvas = page.locator('[data-metaontoos-main] [data-metaontoos-scroll]');
+        const box = await canvas.boundingBox();
         const input = await dock().boundingBox();
-        assert.ok(Math.abs(box.y + box.height - main.y - main.height) < 1, 'iframe reaches the bottom of the main canvas');
+        assert.ok(Math.abs(box.y + box.height - main.y - main.height) < 1, 'native canvas reaches the bottom of the main area');
         assert.ok(input.width <= 800 && input.height < 160);
-        const content = page.frameLocator('[data-testid="metaontoos-module-main"] iframe').locator('#main-content');
-        const metrics = await content.evaluate(node => {
-          const r = node.getBoundingClientRect();
-          const owner = node.ownerDocument;
-          owner.defaultView.scrollTo({ top: owner.scrollingElement.scrollHeight, behavior: 'instant' });
-          const end = node.lastElementChild.getBoundingClientRect();
-          return { left: r.left, width: r.width, lastBottom: end.bottom, styles: owner.querySelectorAll('style[data-metaontoos-composer-canvas]').length, clearance: parseFloat(owner.documentElement.style.getPropertyValue('--metaontoos-composer-clearance')) };
-        });
+        const metrics = await canvasEnd();
         await compactGeometry();
         const current = await dock().boundingBox();
-        assert.ok(Math.abs(current.x + current.width / 2 - box.x - metrics.left - metrics.width / 2) < 1, 'input is centred on work content rather than the module navigation');
-        assert.equal(metrics.styles, 1);
+        const bounds=await page.locator('[data-metaontoos-input-bounds]').boundingBox();
+        assert.ok(Math.abs(current.x + current.width / 2 - bounds.x - bounds.width / 2) < 1, 'input is centred on business content');
         assert.ok(metrics.clearance >= current.height + 24);
-        assert.ok(box.y + metrics.lastBottom < current.y, 'last content can scroll above the input');
-        report.canvasLayouts.push({ center: id, mainHeight: main.height, frameHeight: box.height, inputWidth: current.width, inputHeight: current.height, clearance: metrics.clearance });
+        assert.ok(metrics.bottom < current.y, 'last content can scroll above the input');
+        report.canvasLayouts.push({ center: id, mainHeight: main.height, canvasHeight: box.height, inputWidth: current.width, inputHeight: current.height, clearance: metrics.clearance });
       }
       await center('ONTO');
     });
@@ -176,16 +173,16 @@ try {
     await check('编辑表单时输入暂时退让，关闭后恢复同一个草稿', async () => {
       await center('ONTO');
       const resident = await editor().elementHandle();
-      const module = page.frameLocator('[data-testid="metaontoos-module-main"] iframe');
-      await module.getByRole('button', { name: '修改对象', exact: true }).click();
-      await module.locator('#definition-form').waitFor();
+      await page.getByRole('button', { name: '修改对象', exact: true }).click();
+      const dialog=page.getByRole('dialog',{name:'编辑对象',exact:true});
+      await dialog.waitFor();
       await dock().waitFor({ state: 'hidden' });
       assert.equal(await page.locator('[data-conversation-content]').count(), 1);
       assert.equal(await dock().evaluate(node => node.inert), true);
       assert.equal(await resident.evaluate(node => node.isConnected), true);
       await page.screenshot({ path: resolve(output, 'form-without-input-overlay.png') });
-      await module.locator('#drawer-close').click();
-      await module.locator('#drawer-backdrop').waitFor({ state: 'hidden' });
+      await dialog.getByRole('button',{name:'关闭对象编辑',exact:true}).click();
+      await dialog.waitFor({ state: 'hidden' });
       await dock().waitFor(); await singleComposer();
       assert.equal(await resident.evaluate(node => node === document.querySelector('[data-conversation-content] [contenteditable="true"]')), true);
     });
@@ -283,7 +280,7 @@ try {
         await button.click(); await singleComposer(); await presentation('compact'); await compactGeometry();
         assert.equal(await editor().isEditable(), true);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-        await page.frameLocator('[data-testid="metaontoos-module-main"] iframe').locator('#main-content').waitFor();
+        await page.getByTestId('ontology-frontend').waitFor();
         await page.screenshot({ path: resolve(output, `module-${size.width}.png`) });
       }
       await page.setViewportSize({ width: 1680, height: 1050 });
@@ -310,29 +307,19 @@ try {
           assert.equal(await page.evaluate(() => innerHeight), 844);
           assert.equal(await editor().isEditable(), true);
           if (mode === 'compact') {
-            const frame = await page.locator('[data-testid="metaontoos-module-main"] iframe').boundingBox();
             const input = await dock().boundingBox();
-            const end = await page.frameLocator('[data-testid="metaontoos-module-main"] iframe').locator('#main-content').evaluate(node => {
-              const doc = node.ownerDocument;
-              doc.defaultView.scrollTo({ top: doc.scrollingElement.scrollHeight, behavior: 'instant' });
-              return { bottom: node.lastElementChild.getBoundingClientRect().bottom, clearance: parseFloat(doc.documentElement.style.getPropertyValue('--metaontoos-composer-clearance')) };
-            });
-            assert.ok(frame.y + end.bottom < input.y, 'the last module control can scroll above the input with a keyboard open');
+            const end = await canvasEnd();
+            assert.ok(end.bottom < input.y, 'the last business control can scroll above the input with a keyboard open');
             assert.ok(end.clearance >= 344 + input.height + 24);
           }
         }
         await page.setViewportSize({ width: 960, height: 844 });
         await presentation('expanded'); await singleComposer();
         await page.waitForFunction(() => {
-          const frame = document.querySelector('[data-testid="metaontoos-module-main"] iframe');
-          return frame?.contentDocument?.documentElement.style.getPropertyValue('--metaontoos-composer-clearance') === '344px';
+          return document.querySelector('[data-metaontoos-main] [data-metaontoos-scroll]')?.style.getPropertyValue('--metaontoos-composer-clearance') === '344px';
         });
-        const frame = await page.locator('[data-testid="metaontoos-module-main"] iframe').boundingBox();
-        const end = await page.frameLocator('[data-testid="metaontoos-module-main"] iframe').locator('#main-content').evaluate(node => {
-          node.ownerDocument.defaultView.scrollTo({ top: node.ownerDocument.scrollingElement.scrollHeight, behavior: 'instant' });
-          return node.lastElementChild.getBoundingClientRect().bottom;
-        });
-        assert.ok(frame.y + end <= 500, 'the last left-canvas control remains reachable with an expanded chat and keyboard');
+        const end = await canvasEnd();
+        assert.ok(end.bottom <= 500, 'the last left-canvas control remains reachable with an expanded chat and keyboard');
         report.visualViewportFixture = { layoutHeight: 844, visibleHeight: 500, physicalKeyboardTested: false };
       } finally {
         await page.evaluate(() => { delete window.visualViewport.height; window.visualViewport.dispatchEvent(new Event('resize')); });

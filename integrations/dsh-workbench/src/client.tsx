@@ -80,17 +80,14 @@ export function apply(ctx: Context) {
       onOpenCenter={id => ctx.layout.selectPanel(`metaontoos-center-${id}` as MainPanelId)}
       onOpenConversation={() => ctx.layout.selectPanel(null)} onSignOut={() => { void signOut(); }} />;
   }
-  function PlatformOntology({ sessionId, renderPrototype }: { sessionId?: string; renderPrototype: () => React.ReactNode }) {
+  function PlatformOntology({ sessionId }: { sessionId?: string }) {
     const user = useIdentity();
-    const [reference, setReference] = useState(false);
     if (!user) return <div aria-busy="true" />;
     return <WorkbenchUIProvider value={{ Button, Input, Modal, Icon: PlatformIcon }}>
-      {reference ? <section data-metaontoos-reference="ONTO" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, minWidth: 0 }}>
-        <div style={{ padding: '8px 16px' }}><Button size="sm" onClick={() => setReference(false)}>返回对象建模</Button></div>{renderPrototype()}
-      </section> : <OntologyPage service={ontologyServices.ontology} draftService={ontologyServices.drafts} sessionId={sessionId} onOpenPrototype={() => setReference(true)} />}
+      <OntologyPage service={ontologyServices.ontology} draftService={ontologyServices.drafts} sessionId={sessionId} />
     </WorkbenchUIProvider>;
   }
-  applyWorkbench(ctx, { mainPages: { ONTO: PlatformOntology } });
+  applyWorkbench(ctx, { mainPages: { ONTO: PlatformOntology }, prototypeMode: false });
   function Account({ wide }: { wide: boolean }) {
     const user = useIdentity();
     if (!user) return null;

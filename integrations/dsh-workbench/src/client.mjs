@@ -37,6 +37,9 @@ const moduleNavCss = `
 .metaontoos-module-breadcrumb li:last-child{color:var(--dsw-alias-label-primary,#222);font-weight:500}
 .metaontoos-module-breadcrumb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .metaontoos-module-topbar>button{flex:none}
+.metaontoos-module-unavailable{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;overflow-y:auto;padding:clamp(24px,5vw,64px);box-sizing:border-box;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-module-platform)}
+.metaontoos-module-unavailable-content{width:100%;margin:auto;text-align:center}
+.metaontoos-module-unavailable h1{font-size:24px;margin:16px 0 8px}.metaontoos-module-unavailable p{font-size:14px;color:var(--dsw-alias-label-secondary)}
 @media(max-width:600px){.metaontoos-module-topbar{min-height:48px;padding:9px 14px;gap:8px}.metaontoos-module-breadcrumb ol,.metaontoos-module-breadcrumb li{gap:7px}}
 `;
 const breadcrumbSelector = '#main-content .breadcrumb, #main-content #breadcrumb';
@@ -96,7 +99,14 @@ function ModuleMain({ sessionId, center, selectConversation }) {
     h('iframe', { ref, name: frameName(sessionId || 'workspace', `main-${center.id}`), src: prototypeUrl(center.id), onLoad: center.id === 'ONTO' ? alignOntologyTree : undefined, title: `${center.name} · MetaOntoOS`, style: { flex: 1, width: '100%', minHeight: 0, border: 0 }, referrerPolicy: 'same-origin' }));
 }
 
-export function apply(ctx, { mainPages = {} } = {}) {
+function UnavailableMain({ center }) {
+  return h('section', { 'data-metaontoos-main': center.id, 'data-testid': 'metaontoos-module-main', style: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, minWidth: 0 } },
+    h('header', { className: 'metaontoos-module-topbar' }, h('nav', { className: 'metaontoos-module-breadcrumb', 'aria-label': '面包屑' }, center.name)),
+    h('div', { className: 'metaontoos-module-unavailable', 'data-metaontoos-scroll': center.id, 'data-metaontoos-input-bounds': '' },
+      h('div', { className: 'metaontoos-module-unavailable-content', role: 'status' }, h(PlatformIcon, { name: center.icon, size: 32 }), h('h1', null, center.name), h('p', null, '此功能暂未开放。'))));
+}
+
+export function apply(ctx, { mainPages = {}, prototypeMode = true } = {}) {
   const frames = new Map();
   registerConversationDock(ctx);
   ctx.effect(() => {
@@ -117,11 +127,11 @@ export function apply(ctx, { mainPages = {} } = {}) {
       yield ctx.slots.register({ name: pageSlot }, ({ sessionId }) => {
         const props = { sessionId, center, selectConversation: () => ctx.layout.selectPanel(null) };
         const Page = mainPages[center.id];
-        return Page ? h(Page, { key: sessionId || 'workspace', sessionId, renderPrototype: () => h(ModuleMain, props) }) : h(ModuleMain, props);
+        return Page ? h(Page, { key: sessionId || 'workspace', sessionId }) : h(prototypeMode ? ModuleMain : UnavailableMain, props);
       });
     }));
     ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: panelId, label: center.name, order: -50 + index }, () => h('span', { 'data-testid': panelId, style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 18, height: 18 } }, h(PlatformIcon, { name: center.icon, size: 18 })))));
-    ctx.effect(() => ctx.sidebarRightTabs.register({ id, kind, keepMounted: true, title: () => center.name, guide: [{ id: center.id, order: 100, title: () => center.name, description: () => '打开 MetaOntoOS 模块原型' }] }));
+    ctx.effect(() => ctx.sidebarRightTabs.register({ id, kind, keepMounted: true, title: () => center.name, guide: [{ id: center.id, order: 100, title: () => center.name, description: () => prototypeMode ? '打开 MetaOntoOS 模块原型' : `打开${center.name}` }] }));
     function Page({ sessionId, useTabInfo }) {
       const { tab } = useTabInfo();
       const ref = useRef(null);
@@ -131,7 +141,12 @@ export function apply(ctx, { mainPages = {} } = {}) {
         h('iframe', { ref, name: frameName(sessionId, tab.id), src: prototypeUrl(center.id), onLoad: center.id === 'ONTO' ? alignOntologyTree : undefined, title: `${center.name} · MetaOntoOS`, style: { flex: 1, width: '100%', height: '100%', minHeight: 0, border: 0 }, referrerPolicy: 'same-origin' }),
       );
     }
-    ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({ name: 'sidebar.right.pane.tab', key: id }, Page)));
+    function BusinessTab() {
+      return h('section', { style: { padding: 24 }, 'data-metaontoos-page': center.id },
+        h('p', null, '在主工作区中使用业务功能。'),
+        h('button', { type: 'button', onClick: () => ctx.layout.selectPanel(panelId), style: { ...button, width: 'auto' } }, `打开${center.name}`));
+    }
+    ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({ name: 'sidebar.right.pane.tab', key: id }, prototypeMode ? Page : BusinessTab)));
     ctx.effect(() => ctx.sidebarRight.registerCloseHandler(kind, (sessionId, tab) => {
       const frame = frames.get(`${sessionId}:${tab.id}`)?.current;
       if (frame?.contentWindow?.MetaOntoOSEmbed?.hasUnsavedChanges()) {
