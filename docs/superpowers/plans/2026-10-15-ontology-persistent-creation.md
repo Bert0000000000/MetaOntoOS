@@ -49,11 +49,11 @@ POST /drafts/:id/complete {revision} -> DraftCompletion
 
 **Consumes:** Shared contracts and existing `validateOntologyModel`, `checkTransition`; original draft workflow as specification. **Produces:** Protected NestJS/Fastify API, Drizzle repository with transactions/CAS, private local configuration and idempotent migration.
 
-- [ ] Write failing tests for partial draft readback and valid sequential advance; missing name, parent and semantic pin block advance.
-- [ ] Write concurrency/transaction tests for two revisions, atomic completion rollback, repeat completion, remove/restore and immutable IDs; use real PostgreSQL for repository acceptance.
-- [ ] Implement empty initial model with no automatic example inserts, model save/import and complete API from Interfaces. Preserve full schema2 histories; mirror core object fields with workspace/key uniqueness.
-- [ ] Configure-local checks project ownership and targets; secrets stay in backend/.local. Migration configures NOSUPERUSER/NOBYPASSRLS role and workspace RLS, then checks restricted-role read/write.
-- [ ] Run domain/API tests, strict types, migration and real repository tests; commit only owned backend files. Return written evidence report.
+- [x] Write failing tests for partial draft readback and valid sequential advance; missing name, parent and semantic pin block advance.
+- [x] Write concurrency/transaction tests for two revisions, atomic completion rollback, repeat completion, remove/restore and immutable IDs; use real PostgreSQL for repository acceptance.
+- [x] Implement empty initial model with no automatic example inserts, model save/import and complete API from Interfaces. Preserve full schema2 histories; mirror core object fields with workspace/key uniqueness.
+- [x] Configure-local checks project ownership and targets; secrets stay in backend/.local. Migration configures NOSUPERUSER/NOBYPASSRLS role and workspace RLS, then checks restricted-role read/write.
+- [x] Run domain/API tests, strict types, migration and real repository tests; commit only owned backend files. Return written evidence report.
 
 ### Task 2: Faithful directory, creation and inbox UI
 
@@ -61,19 +61,19 @@ POST /drafts/:id/complete {revision} -> DraftCompletion
 
 **Consumes:** `OntologyService`, `ObjectDraftService`; HTTP runtime provided by Task3. **Produces:** Native React UI with prototype directory styling, same full-screen four-step wizard, full draft inbox and persistent feedback.
 
-- [ ] Compare original directory/header/tree/connectors and four-step/full-screen/inbox reference before writing UI. Write failing state tests for save-before-navigation, failure retention and competing revisions.
-- [ ] Match first-step name/key/description, second-step parent/identifier, third-step lifecycle/published references, fourth-step complete review; render visited/current/inaccessible steps as prototype.
-- [ ] Autosave serialized current inputs. No lost edits during in-flight responses; explicit pending/failure and copy-as-new fallback. Closing waits for save, or retains the visible failed input. No localStorage authoritative model or drafts.
-- [ ] Inbox tabs/search/count/time/continue/remove/restore, plus empty/loading/read-only/error/retry. Complete removes draft from active inbox and selects created object; repeat completion cannot duplicate it.
-- [ ] Maintain no inheritance, mobile390px, dark/light theme and host official composer draft through full-screen flow. Run types/state tests, report evidence, commit only owned UI files.
+- [x] Compare original directory/header/tree/connectors and four-step/full-screen/inbox reference before writing UI. Write failing state tests for save-before-navigation, failure retention and competing revisions.
+- [x] Match first-step name/key/description, second-step parent/identifier, third-step lifecycle/published references, fourth-step complete review; render visited/current/inaccessible steps as prototype.
+- [x] Autosave serialized current inputs. No lost edits during in-flight responses; explicit pending/failure and copy-as-new fallback. Closing waits for save, or retains the visible failed input. No localStorage authoritative model or drafts.
+- [x] Inbox tabs/search/count/time/continue/remove/restore, plus empty/loading/read-only/error/retry. Complete removes draft from active inbox and selects created object; repeat completion cannot duplicate it.
+- [x] Maintain no inheritance, mobile390px, dark/light theme and host official composer draft through full-screen flow. Run types/state tests, report evidence, commit only owned UI files.
 
 ### Task 3: Host/API integration and acceptance
 
 **Files:** `frontend/packages/workbench/src/services/http-ontology-service.ts`, `integrations/dsh-workbench/src/{ontology-api-host,host,client,platform-host,website-host}.mjs/tsx`, scripts/runtime configuration, and `scripts/test-ontology-persistence-browser.mjs`. Home counts obtain current backend model, while untouched centers remain explicitly prototype.
 
-- [ ] Write proxy/HTTP adapter failures for absent auth, hostile Origin, limits, private header withholding and unavailable backend.
-- [ ] Install private runtime configuration into the owned3103 host; restart only that owned process. Preserve3102/5175/Supabase and user drafts.
-- [ ] Actual UI -> same-origin proxy -> API -> Drizzle -> target PostgreSQL: draft save and fresh browser read; remove/restore; final object+property save; clear browser caches and query; backend restart then readback.
-- [ ] Database concurrency/rollback/auth tests and browser error preservation; screenshot directory, four steps, inbox, mobile and theme. No fake HTTP persistence or model requests.
-- [ ] Run changed-source suite, frontend/plugin/backend types and builds, composer regression, focused final branch review; repair material findings and save evidence.
-- [ ] Show running3103 result and concise scope/evidence to user. Preserve active worktree/services for feedback.
+- [x] Write proxy/HTTP adapter failures for absent auth, hostile Origin, limits, private header withholding and unavailable backend.
+- [x] Install private runtime configuration into the owned3103 host; restart only that owned process. Preserve3102/5175/Supabase and user drafts.
+- [x] Actual UI -> same-origin proxy -> API -> Drizzle -> target PostgreSQL: draft save and fresh browser read; remove/restore; final object+property save; clear browser caches and query; backend restart then readback.
+- [x] Database concurrency/rollback/auth tests and browser error preservation; screenshot directory, four steps, inbox, mobile and theme. No fake HTTP persistence or model requests.
+- [x] Run changed-source suite, frontend/plugin/backend types and builds, composer regression, focused final branch review; repair material findings and save evidence.
+- [x] Show running3103 result and concise scope/evidence to user. Preserve active worktree/services for feedback.
