@@ -46,7 +46,14 @@ export async function configureProviders(page,owner,baseURL,onProgress=()=>{}) {
  await dialog.waitFor({state:'hidden'});
 }
 export async function nativeChat(page,owner,{channel=owner.channels[0],newSession=true,marker='NATIVE_ACCEPTANCE:'+randomUUID(),attachment}={}) {
- if(newSession)await page.getByRole('button',{name:'新建会话',exact:true}).filter({hasText:'新会话'}).click();
+ if(newSession){
+  // Sidebar.startSession awaits remote creation before replaceMain mounts the new
+  // conversation. Clicking its old page's picker during that await loses the menu.
+  const created=page.context().waitForEvent('response',{predicate:response=>new URL(response.url()).pathname==='/api/session/create'&&response.request().method()==='POST'});
+  await page.getByRole('button',{name:'新建会话',exact:true}).filter({hasText:'新会话'}).click();
+  const response=await created,value=await response.json();assert.equal(response.status(),200);assert.equal(value.result?.ok,true);
+  await page.locator('[data-conversation-session="'+value.result.value.sessionId+'"]').waitFor();
+ }
  await dismissNativeSetup(page,500);
  await page.getByRole('button',{name:/^(请选择模型|选择模型，当前)/}).click();
  // Official ModelSelect.show(): an existing selection first opens the root pane;
