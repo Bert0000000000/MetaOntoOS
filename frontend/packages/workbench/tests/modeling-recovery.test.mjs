@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { rebaseModelingEdit, publicationRevisionMatches } from '../src/features/ontology/modeling-recovery.ts';
+
+test('recovery replays only my changed fields and row cells over concurrent updates', () => {
+  const base={name:'动作',description:'原说明',parameters:[{id:'a',name:'参数A',type:'string',required:false,extension:1},{id:'b',name:'参数B',type:'number',required:false}]};
+  const mine=structuredClone(base); mine.name='我的动作'; mine.parameters[0].required=true;
+  const latest=structuredClone(base); latest.description='同事说明'; latest.parameters[0].type='boolean'; latest.parameters.push({id:'c',name:'同事参数',type:'date',required:false});
+  const result=rebaseModelingEdit(base,mine,latest);
+  assert.equal(result.value.name,'我的动作'); assert.equal(result.value.description,'同事说明');
+  assert.deepEqual(result.value.parameters,[{id:'a',name:'参数A',type:'boolean',required:true,extension:1},{id:'b',name:'参数B',type:'number',required:false},{id:'c',name:'同事参数',type:'date',required:false}]);
+  assert.equal(result.conflicts.length,0);
+});
+test('recovery surfaces overlapping cells and does not resurrect concurrently deleted edited rows silently', () => {
+  const base={steps:[{id:'a',name:'原名',nextIds:[]}]};
+  const result=rebaseModelingEdit(base,{steps:[{id:'a',name:'我的名称',nextIds:[]}]},{steps:[]});
+  assert.ok(result.conflicts.some(i=>i.path.includes('a')));
+  assert.equal(result.value.steps[0].name,'我的名称');
+});
+test('recovery keeps concurrent fixed semantic pins when adding another pin', () => {
+  const base={semanticRefs:[{semanticId:'s',version:'1'}]};
+  const result=rebaseModelingEdit(base,{semanticRefs:[...base.semanticRefs,{semanticId:'t',version:'2'}]},{semanticRefs:[...base.semanticRefs,{semanticId:'u',version:'3',extension:true}]});
+  assert.deepEqual(result.value.semanticRefs,[{semanticId:'s',version:'1'},{semanticId:'u',version:'3',extension:true},{semanticId:'t',version:'2'}]);
+});
+test('publication cannot use a latest check to publish content unseen by the user', () => {
+  assert.equal(publicationRevisionMatches(7,{revision:8}),false);
+  assert.equal(publicationRevisionMatches(8,{revision:8}),true);
+});
+test('legacy named parameter acquires stable editor identity without losing a concurrent cell update',()=>{
+  const base={parameters:[{id:'editor-row',name:'原参数',type:'string'}]};
+  const result=rebaseModelingEdit(base,{parameters:[{id:'editor-row',name:'重命名',type:'string'}]},{parameters:[{name:'原参数',type:'number',extension:true}]});
+  assert.deepEqual(result.value.parameters,[{id:'editor-row',name:'重命名',type:'number',extension:true}]);
+});
+test('explicit row reorder is replayed while preserving concurrent added rows',()=>{
+  const base={parameters:[{id:'a',name:'A'},{id:'b',name:'B'}]};
+  const result=rebaseModelingEdit(base,{parameters:[base.parameters[1],base.parameters[0]]},{parameters:[...base.parameters,{id:'c',name:'C'}]});
+  assert.deepEqual(result.value.parameters.map(v=>v.id),['b','a','c']);
+});
+test('adopting a recovery provides a stable baseline for a second concurrent recovery',()=>{
+  const base={parameters:[{id:'stable-row',name:'原参数',type:'string',required:false}]};
+  const first=rebaseModelingEdit(base,{parameters:[{...base.parameters[0],name:'重命名'}]},{parameters:[{name:'原参数',type:'number',required:false}]});
+  assert.ok(first.base,'preview must provide the aligned latest baseline');
+  const second=rebaseModelingEdit(first.base,first.value,{parameters:[{name:'原参数',type:'boolean',required:false}]});
+  assert.deepEqual(second.value.parameters,[{id:'stable-row',name:'重命名',type:'boolean',required:false}]);
+});
+test('new rows explicitly inserted between existing rows retain their placement in recovery',()=>{
+  const base={parameters:[{id:'a',name:'A'},{id:'b',name:'B'}]};
+  const mine={parameters:[base.parameters[0],{id:'new',name:'New'},base.parameters[1]]};
+  const result=rebaseModelingEdit(base,mine,{parameters:[...base.parameters,{id:'colleague',name:'Colleague'}]});
+  assert.deepEqual(result.value.parameters.map(v=>v.id),['a','new','b','colleague']);
+});

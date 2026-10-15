@@ -1,4 +1,5 @@
 import type { OntologyObject, OntologyProperty, OntologySnapshot } from '../../contracts/ontology.ts';
+import { rebaseModelingEdit } from './modeling-recovery.ts';
 
 export type OntologyEdit =
   | { kind: 'object'; value: OntologyObject; isNew: boolean; revision: number; base?: OntologyObject }
@@ -61,6 +62,12 @@ function mergeDefinition<T extends Record<string, unknown>>(
     // A semantic ID and version represent one selected pin. Restore and review
     // the entire pair, including an unchanged member, to avoid fabricating a pin.
     for (const [key, label] of group) {
+      if(key==='semanticRefs'&&base&&Array.isArray(base[key])&&Array.isArray(mine[key])&&Array.isArray(saved[key])){
+        const pins=rebaseModelingEdit(base[key],mine[key],saved[key]);
+        value[key as keyof T]=pins.value as T[keyof T];
+        if(differs)differences.push({key,label,latest:text(saved[key]),mine:text(pins.value),conflict:pins.conflicts.length>0});
+        continue;
+      }
       if (changed) {
         if (Object.hasOwn(mine, key)) value[key as keyof T] = copy(mine[key as keyof T]);
         else delete value[key];

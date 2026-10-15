@@ -84,7 +84,7 @@ export function apply(ctx: Context) {
     const user = useIdentity();
     if (!user) return <div aria-busy="true" />;
     return <WorkbenchUIProvider value={{ Button, Input, Modal, Icon: PlatformIcon }}>
-      <OntologyPage service={ontologyServices.ontology} draftService={ontologyServices.drafts} sessionId={sessionId} />
+      <OntologyPage service={ontologyServices.ontology} draftService={ontologyServices.drafts} modeling={ontologyServices.modeling} sessionId={sessionId} />
     </WorkbenchUIProvider>;
   }
   applyWorkbench(ctx, { mainPages: { ONTO: PlatformOntology }, prototypeMode: false });

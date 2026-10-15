@@ -13,6 +13,8 @@ import type { ObjectCreationDraft, ObjectDraftService } from '../../contracts/ob
 import { ObjectCreation } from './ObjectCreation';
 import { ObjectDraftInbox } from './ObjectDraftInbox';
 import { resolveObjectSelection } from './object-selection';
+import type { OntologyModelingService } from '../../contracts/ontology-modeling.ts';
+import { ModelingPanels } from './ModelingPanels';
 
 type Delete = { kind: 'object'; objectId: string; name: string; revision: number; dependencies: string[] } | { kind: 'property'; objectId: string; propertyId: string; name: string; revision: number; dependencies: string[] };
 const copy = <T,>(value: T): T => structuredClone(value);
@@ -34,15 +36,16 @@ function restoreBuffer(key: string): Edit | null {
   } catch { return null; }
 }
 
-export function OntologyPage({ service, draftService, sessionId = 'workspace', readonly = false }: { service: OntologyService; draftService: ObjectDraftService; sessionId?: string; readonly?: boolean }) {
+export function OntologyPage({ service, draftService, modeling, sessionId = 'workspace', readonly = false }: { service: OntologyService; draftService: ObjectDraftService; modeling: OntologyModelingService; sessionId?: string; readonly?: boolean }) {
   const { Button, Input, Modal } = useWorkbenchUI();
   const bufferKey = `metaontoos-ontology-edit-buffer-v1:${encodeURIComponent(sessionId)}`;
   const selectionKey = `${bufferKey}:selection`;
   const [snapshot, setSnapshot] = useState<OntologySnapshot | null>(null), [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true), [attempt, setAttempt] = useState(0), [query, setQuery] = useState('');
   const [selectedId, select] = useState(() => { try { return window.sessionStorage.getItem(selectionKey) || ''; } catch { return ''; } });
-  const [tab, setTab] = useState<'overview' | 'properties'>('overview');
+  const [tab, setTab] = useState('overview'), [page,setPage] = useState('对象目录'), [modelingEditing,setModelingEditing]=useState(false);
   const [edit, setEdit] = useState<Edit | null>(() => restoreBuffer(bufferKey)), [deleting, setDeleting] = useState<Delete | null>(null);
+  const [editOpen,setEditOpen]=useState(true);
   const [formError, setFormError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false);
   const [recovery, setRecovery] = useState<EditRecovery | null>(null);
   const [creation, setCreation] = useState<ObjectCreationDraft | null>(null), [inbox, setInbox] = useState(false), [draftCount, setDraftCount] = useState(0);
@@ -74,12 +77,13 @@ export function OntologyPage({ service, draftService, sessionId = 'workspace', r
   const sourceName = (id: unknown) => String(sources.find(item => item.id === id)?.name || '未选择来源');
   const options = useMemo(() => snapshot ? semanticOptions(snapshot.model) : [], [snapshot]);
   function updateEdit(next: Edit | null) {
-    setEdit(next);
+    setEdit(next);setEditOpen(Boolean(next));
     try { if (next) window.sessionStorage.setItem(bufferKey, JSON.stringify(next)); else window.sessionStorage.removeItem(bufferKey); }
     catch { setNotice('未提交输入暂时只保留在此页面，浏览器未能保存编辑缓冲。'); }
   }
   function beginObject(value?: OntologyObject, parentId = '') {
     if (!snapshot || readonly || busy || flowOpen) return;
+    if(edit){setNotice('已有对象或属性输入保留，请先继续编辑或明确放弃输入。');return;}
     if (!value) { void startCreation(parentId); return; }
     setFormError('');
     updateEdit({ kind: 'object', value: value ? copy(value) : { id: `object-${crypto.randomUUID()}`, name: '', key: '', parentId, description: '', identifier: '', lifecycle: ['active', 'inactive'], semanticRefs: [], properties: [] }, base: value ? copy(value) : undefined, isNew: !value, revision: snapshot.revision });
@@ -94,10 +98,11 @@ export function OntologyPage({ service, draftService, sessionId = 'workspace', r
   }
   function beginProperty(value?: OntologyProperty) {
     if (!snapshot || !selected || readonly || busy || flowOpen) return;
+    if(edit){setNotice('已有对象或属性输入保留，请先继续编辑或明确放弃输入。');return;}
     setFormError('');
     updateEdit({ kind: 'property', ownerId: selected.id, value: value ? copy(value) : { id: `property-${crypto.randomUUID()}`, name: '', key: '', type: 'string', origin: 'source', required: false, description: '' }, base: value ? copy(value) : undefined, isNew: !value, revision: snapshot.revision });
   }
-  function cancelEdit() { if (busy) return; updateEdit(null); setFormError(''); }
+  function cancelEdit() { if (busy) return; setEditOpen(false);setRecovery(null);setFormError(''); }
   async function reviewLatest() {
     if (!edit || readonly || busy) return;
     const abort = new AbortController(); writeAbort.current = abort; setBusy(true);
@@ -177,17 +182,19 @@ export function OntologyPage({ service, draftService, sessionId = 'workspace', r
   const stale = Boolean(edit && snapshot && edit.revision !== snapshot.revision);
   const editError = formError || (stale ? '编辑缓冲来自旧修订，请核对最新修订后继续编辑。' : '');
   const canRecover = stale || formError.includes('修订冲突') || formError.includes('已被移除');
-  return <section className="moo-ontology" data-testid="ontology-frontend" data-metaontoos-main="ONTO" data-metaontoos-editing={Boolean(edit || deleting || creation || inbox) ? 'true' : 'false'}>
+  const panel=(view:string,object?:OntologyObject)=><ModelingPanels view={view} snapshot={snapshot!} object={object} modeling={modeling} service={service} sessionId={sessionId} readonly={readonly} background={background} onSnapshot={setSnapshot} onObject={id=>{select(id);setPage('对象目录');setTab('overview');}} onEditObject={()=>{if(selected)beginObject(selected);}} onEditing={setModelingEditing}/>;
+  return <section className="moo-ontology" data-testid="ontology-frontend" data-metaontoos-main="ONTO" data-metaontoos-editing={Boolean(edit&&editOpen&&!readonly || deleting || creation || inbox || modelingEditing) ? 'true' : 'false'}>
     <div ref={background} className="moo-ontology-background" data-ontology-background>
     <header className="moo-object-topbar">
-      <nav aria-label="面包屑"><span>本体中心</span><span aria-hidden="true">/</span><span>对象目录</span>{selected && <><span aria-hidden="true">/</span><strong title={path.join(' / ')}>{selected.name}</strong></>}</nav>
+      <nav aria-label="面包屑"><span>本体中心</span><span aria-hidden="true">/</span><span>{page}</span>{selected && page==='对象目录' && <><span aria-hidden="true">/</span><strong title={path.join(' / ')}>{selected.name}</strong></>}</nav>
     </header>
     <div className="moo-ontology-business-layout">
-      <aside className="moo-ontology-business-nav"><p>业务模型与对象 <span>本体中心</span></p><nav aria-label="本体业务导航">{['对象目录', '本体图谱', '语义与口径', '动作与编排', '数据源绑定', '版本与发布'].map((name, index) => <button key={name} className={index === 0 ? 'is-active' : ''} disabled={index !== 0} title={index === 0 ? '对象目录' : `${name}暂未开放`}><span><OntologyNavIcon index={index} /></span>{name}</button>)}</nav><div className="moo-ontology-nav-note"><span className="moo-object-tag">一体化建模</span><p>围绕同一业务对象维护含义、结构、动作、来源和版本。</p></div></aside>
+      <aside className="moo-ontology-business-nav"><p>业务模型与对象 <span>本体中心</span></p><nav aria-label="本体业务导航">{['对象目录', '本体图谱', '语义与口径', '动作与编排', '数据源绑定', '版本与发布'].map((name, index) => <button key={name} className={page===name?'is-active':''} onClick={()=>setPage(name)}><span><OntologyNavIcon index={index} /></span>{name}</button>)}</nav><div className="moo-ontology-nav-note"><span className="moo-object-tag">一体化建模</span><p>围绕同一业务对象维护含义、结构、动作、来源和版本。</p></div></aside>
       <main className="moo-object-content" data-metaontoos-scroll="ontology">
         <header className="moo-workbench-heading"><div><p className="moo-object-eyebrow">ONTOLOGY WORKBENCH</p><h1>本体工作台</h1><p>从业务对象出发，定义含义、结构、业务运转与数据对应。</p></div><div className="moo-object-actions"><Button disabled={busy || loading || flowOpen} onClick={() => { setAttempt(value => value + 1); setDraftAttempt(value => value + 1); setNotice(''); }}>刷新目录</Button></div></header>
         {notice && <p className="moo-object-notice" role="status">{notice}</p>}
-        <div className="moo-object-workspace">
+        {edit&&!editOpen&&<div className="moo-modeling-retained"><p>“{edit.value.name}”的未提交输入已保留。</p><Button disabled={readonly||busy} onClick={()=>setEditOpen(true)}>继续对象或属性编辑</Button><Button disabled={readonly||busy} onClick={()=>{if(window.confirm('明确放弃这份对象或属性的未提交输入？'))updateEdit(null);}}>放弃保留输入</Button></div>}
+        {snapshot&&page!=='对象目录'?panel(({'本体图谱':'graph','语义与口径':'semantics','动作与编排':'actions','数据源绑定':'bindings','版本与发布':'versions'} as Record<string,string>)[page]!):<div className="moo-object-workspace">
         <aside className="moo-object-sidebar"><div className="moo-object-sidebar-heading"><h2>本体对象 <span>{objects.length}</span></h2><Button size="sm" variant="primary" onClick={() => beginObject()} disabled={readonly || loading || busy || !snapshot}>+ 创建</Button></div><Button size="sm" variant="outline" onClick={openInbox} disabled={loading || busy || !snapshot}>查看草稿箱 <span>{draftCount}</span></Button><div className="moo-object-list-body"><Input placeholder="搜索本体对象" aria-label="搜索对象" value={query} onChange={event => setQuery(event.target.value)} /><p className="moo-object-muted">父子组织层级</p><ObjectTree objects={objects} selectedId={effectiveSelectedId} query={query} onSelect={id => { if (!flowOpen) { select(id); setTab('overview'); } }} /></div><p className="moo-object-sidebar-note">父子归属不继承属性与动作。</p></aside>
         <div className="moo-object-definition" data-metaontoos-input-bounds>
         {loading ? <div className="moo-object-empty" aria-busy="true"><p>正在读取对象目录…</p></div> : loadError ? <div className="moo-object-empty"><p role="alert" className="moo-object-error">{loadError}</p><Button onClick={() => setAttempt(value => value + 1)}>重新读取</Button></div>
@@ -195,24 +202,24 @@ export function OntologyPage({ service, draftService, sessionId = 'workspace', r
             <div className="moo-object-title"><div><p className="moo-object-eyebrow">OBJECT DEFINITION</p><h1>{selected.name}</h1><p>{selected.description || '尚未填写业务说明'}</p><p className="moo-object-muted">{selected.key}<span className="moo-object-draft">身份：{selected.identifier || '尚未填写'}</span></p><div className="moo-object-tags">{selected.lifecycle.map(value => <span className="moo-object-tag" key={value}>{value}</span>)}</div><p className="moo-object-muted">组织路径：{path.join(' / ')}</p></div>
               <div className="moo-object-actions"><Button variant="outline" onClick={() => beginObject(undefined, selected.id)} disabled={readonly || busy}>创建子对象</Button><Button variant="outline" onClick={() => beginObject(selected)} disabled={readonly || busy}>修改对象</Button><Button onClick={() => requestDelete()} disabled={readonly || busy}>删除对象</Button></div>
             </div>
-            <div className="moo-entity-reference"><div><strong>实体数据</strong><p>实体查询暂未开放。</p></div></div>
-            <div role="tablist" aria-label="对象定义" className="moo-object-tabs"><button role="tab" type="button" aria-selected={tab === 'overview'} aria-controls="moo-object-overview" onClick={() => setTab('overview')}>概览</button><button role="tab" type="button" aria-selected={tab === 'properties'} aria-controls="moo-object-properties" onClick={() => setTab('properties')}>属性</button>{['关联语义', '关系', '动作与编排', '数据源绑定', '规则与取值', '数据预览', '版本'].map(name => <button role="tab" type="button" key={name} title={`${name}暂未开放`} aria-selected={false} disabled>{name}</button>)}</div>
+            <div className="moo-entity-reference"><div><strong>来源数据</strong><p>查看已登记来源副本与保存后的映射。</p></div><Button onClick={()=>setTab('data')}>查看数据预览</Button></div>
+            <div role="tablist" aria-label="对象定义" className="moo-object-tabs">{Object.entries({overview:'概览',properties:'属性',semantics:'关联语义',relations:'关系',actions:'动作与编排',bindings:'数据源绑定',rules:'规则与取值',data:'数据预览',versions:'版本'}).map(([id,name])=><button role="tab" type="button" key={id} aria-selected={tab===id} aria-controls={`moo-object-${id}`} onClick={()=>setTab(id)}>{name}</button>)}</div>
             {tab === 'overview' ? <section role="tabpanel" id="moo-object-overview" className="moo-object-overview" aria-label="对象概览">
-              <div className="moo-object-summary-grid" aria-label="当前对象自身定义统计">{[['属性', selected.properties.length], ['关系', relationCount], ['动作', ownActions.length], ['来源绑定', ownBindings.length]].map(([label, count]) => <button key={label} type="button" className="moo-object-summary-cell" disabled={label !== '属性'} title={label === '属性' ? '查看当前对象自身属性' : `${label}维护暂未开放`} onClick={label === '属性' ? () => setTab('properties') : undefined}><strong>{count}</strong><span>{label}{label === '属性' ? ' →' : ''}</span></button>)}</div>
-              <div className="moo-object-overview-split"><section><h3>对象的业务含义</h3><p>{selected.description || '尚未填写业务说明'}</p><h4>关联语义</h4><div className="moo-object-semantic-cards">{selected.semanticRefs.length ? selected.semanticRefs.map(ref => <article className="moo-object-semantic-reference" key={`${ref.semanticId}@${ref.version}`}><strong>{options.find(option => option.id === ref.semanticId && option.version === ref.version)?.label.split(' · v')[0] || ref.semanticId}</strong><span className="moo-object-tag">引用 v{ref.version}</span></article>) : <p className="moo-object-muted">暂无对象级语义关联。属性也可以单独引用语义与口径。</p>}</div><Button size="sm" variant="outline" disabled={readonly || busy} onClick={() => beginObject(selected)}>维护关联语义</Button></section><section><h3>业务运转与数据对应</h3><p>{ownActions.map(item => String(item.name || item.key || '未命名动作')).join('、') || '尚未定义动作'}；{ownFlows.length} 个编排。</p><p>{ownBindings.map(item => sourceName(item.sourceId)).join('、') || '尚未绑定来源'}。</p><p className="moo-object-muted">关系、动作与来源绑定的维护暂未开放。</p></section></div>
-            </section> : <section role="tabpanel" id="moo-object-properties" aria-label="对象自身属性">
+              <div className="moo-object-summary-grid" aria-label="当前对象自身定义统计">{[['属性', selected.properties.length,'properties'], ['关系', relationCount,'relations'], ['动作', ownActions.length,'actions'], ['来源绑定', ownBindings.length,'bindings']].map(([label, count,id]) => <button key={label} type="button" className="moo-object-summary-cell" onClick={()=>setTab(String(id))}><strong>{count}</strong><span>{label} →</span></button>)}</div>
+              <div className="moo-object-overview-split"><section><h3>对象的业务含义</h3><p>{selected.description || '尚未填写业务说明'}</p><h4>关联语义</h4><div className="moo-object-semantic-cards">{selected.semanticRefs.length ? selected.semanticRefs.map(ref => <article className="moo-object-semantic-reference" key={`${ref.semanticId}@${ref.version}`}><strong>{String(snapshot?.model.semantics.items.find(item=>item.id===ref.semanticId)?.versions.find(v=>v.version===ref.version)?.snapshot.name||ref.semanticId)}</strong><span className="moo-object-tag">引用 v{ref.version}</span></article>) : <p className="moo-object-muted">暂无对象级语义关联。属性也可以单独引用语义与口径。</p>}</div><Button size="sm" variant="outline" disabled={readonly || busy} onClick={() => beginObject(selected)}>维护关联语义</Button></section><section><h3>业务运转与数据对应</h3><p>{ownActions.map(item => String(item.name || item.key || '未命名动作')).join('、') || '尚未定义动作'}；{ownFlows.length} 个编排。</p><p>{ownBindings.map(item => sourceName(item.sourceId)).join('、') || '尚未绑定来源'}。</p><p className="moo-object-muted">通过对应页签维护保存后的定义。</p></section></div>
+            </section> : tab==='properties'?<section role="tabpanel" id="moo-object-properties" aria-label="对象自身属性">
               <div className="moo-object-section-heading"><div><h2>自身属性</h2><p className="moo-object-muted">来源属性、平台维护属性和计算推导属性共同描述当前对象。</p></div><Button variant="primary" onClick={() => beginProperty()} disabled={readonly || busy}>新增属性</Button></div>
               {selected.properties.length ? <div className="moo-object-table-wrap"><table className="moo-object-table"><thead><tr><th>属性</th><th>业务类型</th><th>来源</th><th>条件</th><th>操作</th></tr></thead><tbody>{selected.properties.map(property => <tr key={property.id}><td><strong>{property.name}</strong><small>{property.key}</small><p>{property.description}</p></td><td>{propertyTypeNames[property.type] || property.type}</td><td>{propertyOriginNames[property.origin] || property.origin}</td><td>{property.required ? '必填' : '可选'}</td><td><Button size="sm" disabled={readonly || busy} onClick={() => beginProperty(property)}>编辑</Button><Button size="sm" disabled={readonly || busy} onClick={() => requestDelete(property)}>删除</Button></td></tr>)}</tbody></table></div> : <div className="moo-object-empty"><h3>尚无自身属性</h3><p>新子对象不复制父对象属性，可按业务含义添加。</p></div>}
-            </section>}
+            </section>:<section role="tabpanel" id={`moo-object-${tab}`} key={tab}>{snapshot&&panel(tab,selected)}</section>}
           </>}
-        </div></div>
+        </div></div>}
       </main>
     </div>
     </div>
     {snapshot && creation && <ObjectCreation key={creation.id} background={background} returnFocus={returnFocus.current} draft={creation} service={draftService} model={snapshot.model} sessionId={sessionId} onClose={() => { setCreation(null); setInbox(true); setDraftAttempt(value => value + 1); }} onComplete={result => { setSnapshot(result.snapshot); select(result.objectId); setTab('overview'); setCreation(null); setInbox(false); setDraftAttempt(value => value + 1); setNotice('本体对象已创建。'); document.dispatchEvent(new CustomEvent('metaontoos-ontology-frontend-changed')); }} />}
     {inbox && !creation && <ObjectDraftInbox background={background} returnFocus={returnFocus.current} service={draftService} readonly={readonly} onClose={() => { setInbox(false); setDraftAttempt(value => value + 1); }} onCreate={() => { void startCreation(); }} onContinue={draft => { setCreation(draft); setInbox(false); }} onChanged={() => setDraftAttempt(value => value + 1)} />}
-    {snapshot && !recovery && edit?.kind === 'object' && <ObjectEditor key={edit.value.id} value={edit.value} model={snapshot.model} isNew={edit.isNew} error={editError} busy={busy} onRecover={canRecover ? () => { void reviewLatest(); } : undefined} onChange={value => updateEdit({ ...edit, value })} onSave={() => { void commit('edit'); }} onCancel={cancelEdit} />}
-    {snapshot && !recovery && edit?.kind === 'property' && <PropertyEditor key={edit.value.id} value={edit.value} model={snapshot.model} isNew={edit.isNew} error={editError} busy={busy} onRecover={canRecover ? () => { void reviewLatest(); } : undefined} onChange={value => updateEdit({ ...edit, value })} onSave={() => { void commit('edit'); }} onCancel={cancelEdit} />}
+    {snapshot && !readonly && editOpen && !recovery && edit?.kind === 'object' && <ObjectEditor key={`${edit.value.id}:${edit.revision}`} value={edit.value} model={snapshot.model} isNew={edit.isNew} error={editError} busy={busy} onRecover={canRecover ? () => { void reviewLatest(); } : undefined} onChange={value => updateEdit({ ...edit, value })} onSave={() => { void commit('edit'); }} onCancel={cancelEdit} />}
+    {snapshot && !readonly && editOpen && !recovery && edit?.kind === 'property' && <PropertyEditor key={`${edit.value.id}:${edit.revision}`} value={edit.value} model={snapshot.model} isNew={edit.isNew} error={editError} busy={busy} onRecover={canRecover ? () => { void reviewLatest(); } : undefined} onChange={value => updateEdit({ ...edit, value })} onSave={() => { void commit('edit'); }} onCancel={cancelEdit} />}
     {recovery && <EditRecoveryDialog recovery={recovery} onBack={() => setRecovery(null)} onAccept={() => acceptRecovery()} onCopy={recovery.missing && (recovery.edit.kind === 'object' || recovery.latest.model.working.objects.some(item => recovery.edit.kind === 'property' && item.id === recovery.edit.ownerId)) ? () => acceptRecovery(true) : undefined} />}
     {deleting && <Modal open title={deleting.kind === 'object' ? '删除对象' : '删除属性'} closeLabel="关闭删除核对" className="moo-ontology-dialog" onClose={() => { if (!busy) setDeleting(null); }}
       footer={<><Button disabled={busy} onClick={() => setDeleting(null)}>取消</Button><Button variant="primary" disabled={busy || readonly || deleting.dependencies.length > 0} onClick={() => { void commit('delete'); }}>确认删除</Button></>}>

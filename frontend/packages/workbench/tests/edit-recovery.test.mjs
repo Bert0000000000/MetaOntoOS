@@ -134,6 +134,12 @@ test('array field comparison uses content and semantic references remain pinned'
   assert.equal(result.differences.find(item => item.key === 'semanticRefs').conflict, false);
   assert.equal(typeof result.differences.find(item => item.key === 'lifecycle').mine, 'string');
 });
+test('object recovery replays its added fixed pin without erasing another editor pin',()=>{
+  const edit=objectEdit();edit.value.semanticRefs.push({semanticId:'mine',version:'2'});
+  const saved=object();saved.semanticRefs.push({semanticId:'theirs',version:'3',extension:true});
+  const result=previewEditRecovery(edit,snapshot([saved]));
+  assert.deepEqual(result.edit.value.semanticRefs,[{semanticId:'order',version:'1.0'},{semanticId:'theirs',version:'3',extension:true},{semanticId:'mine',version:'2'}]);
+});
 
 test('recovery never mutates inputs and returns an independently editable draft and base', () => {
   const edit = objectEdit(); edit.value.description = '我的说明';

@@ -15,7 +15,7 @@ export function ObjectEditor({ value, model, isNew, error, busy, onChange, onSav
   const options = semanticOptions(model);
   return <Modal open title={isNew ? '新建对象' : '编辑对象'} closeLabel="关闭对象编辑" onClose={busy ? () => {} : onCancel} className="moo-ontology-dialog" contentClassName="moo-object-modal-content"
     description="保存对象定义，父子层级只用于组织归属。"
-    footer={<div className="moo-object-form-actions"><Button disabled={busy} onClick={onCancel}>取消</Button>{onRecover && <Button disabled={busy} onClick={onRecover}>核对最新修订</Button>}<Button variant="primary" disabled={busy} type="submit" form={formId}>{busy ? '正在保存…' : '保存模型草稿'}</Button></div>}>
+    footer={<div className="moo-object-form-actions"><Button disabled={busy} onClick={onCancel}>关闭并保留输入</Button>{onRecover && <Button disabled={busy} onClick={onRecover}>核对最新修订</Button>}<Button variant="primary" disabled={busy} type="submit" form={formId}>{busy ? '正在保存…' : '保存模型草稿'}</Button></div>}>
     <form id={formId} className="moo-object-form" onSubmit={event => { event.preventDefault(); if (!busy) onSave(); }}>
       {error && <p className="moo-object-error" role="alert">{error}</p>}
       <div className="moo-object-fields">
@@ -34,7 +34,10 @@ export function ObjectEditor({ value, model, isNew, error, busy, onChange, onSav
         if (option && !value.semanticRefs.some(ref => ref.semanticId === option.id && ref.version === option.version)) change('semanticRefs', [...value.semanticRefs, { semanticId: option.id, version: option.version }]);
       }}><option value="">添加已发布语义…</option>{options.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></Field>
       <div className="moo-object-tags">{value.semanticRefs.map(ref => <span key={`${ref.semanticId}@${ref.version}`} className="moo-object-tag">
-        {options.find(option => option.id === ref.semanticId && option.version === ref.version)?.label || `${ref.semanticId} · v${ref.version}`}
+        {String(model.semantics.items.find(item=>item.id===ref.semanticId)?.versions.find(item=>item.version===ref.version)?.snapshot.name||ref.semanticId)}
+        <select aria-label={`升级语义${ref.semanticId}固定版本`} value={ref.version} disabled={busy||model.semantics.items.find(item=>item.id===ref.semanticId)?.deprecated===true} onChange={event=>change('semanticRefs',value.semanticRefs.map(item=>item===ref?{semanticId:ref.semanticId,version:event.target.value}:item))}>
+          {model.semantics.items.find(item=>item.id===ref.semanticId)?.versions.map(version=><option key={version.version} value={version.version}>v{version.version}</option>)}
+        </select>
         <button type="button" disabled={busy} aria-label={`解除语义${ref.semanticId}`} onClick={() => change('semanticRefs', value.semanticRefs.filter(item => item !== ref))}>×</button>
       </span>)}</div>
     </form>

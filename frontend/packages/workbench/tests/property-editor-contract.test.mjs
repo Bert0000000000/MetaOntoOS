@@ -42,6 +42,16 @@ function storage() {
   const values = new Map();
   return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
 }
+test('an existing deprecated semantic pin remains visibly selected while new deprecated choices stay excluded',()=>{
+  const model=createOntologySeed(),item=model.semantics.items.find(i=>i.versions.length);
+  item.deprecated=true;
+  const version=item.versions[0],value={...property(),semanticId:item.id,semanticIdVersion:version.version};
+  const html=renderToStaticMarkup(React.createElement(WorkbenchUIProvider,{value:ui},React.createElement(PropertyEditor,{value,model,isNew:false,error:'',busy:false,onChange(){},onSave(){},onCancel(){}})));
+  const retained=[...html.matchAll(/<option value="([^"]*)"([^>]*)>/g)].find(([,pin])=>pin===`${item.id}@${version.version}`);
+  assert.ok(retained?.[2].includes('selected=""'),'the retained historical pin must be a selected option, rather than visually showing unlinked');
+  const fresh=renderToStaticMarkup(React.createElement(WorkbenchUIProvider,{value:ui},React.createElement(PropertyEditor,{value:property(),model,isNew:true,error:'',busy:false,onChange(){},onSave(){},onCancel(){}})));
+  assert.equal(fresh.includes(`value="${item.id}@${version.version}"`),false,'new selector must not offer a deprecated semantic');
+});
 
 test('every type offered by the property editor validates, saves and reads back unchanged', async t => {
   for (const option of typeOptions(property())) await t.test(option.value, async () => {

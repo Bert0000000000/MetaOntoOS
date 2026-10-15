@@ -15,14 +15,16 @@ export function PropertyEditor({ value, model, isNew, error, busy, onChange, onS
   const change = (key: string, next: unknown) => onChange({ ...value, [key]: next });
   const semanticSelect = (label: string, key: 'semanticId' | 'unitSemanticId' | 'enumSemanticId', kind?: string) => {
     const versionKey = `${key}Version`, options = semanticOptions(model, kind);
+    const pin=value[key]?`${value[key]}@${String(value[versionKey]||'')}`:'';
+    const historical=pin&&!options.some(o=>o.value===pin)?model.semantics.items.find(i=>i.id===value[key])?.versions.find(v=>v.version===value[versionKey]):null;
     return <Field label={label}><select disabled={busy} value={value[key] ? `${value[key]}@${String(value[versionKey] || '')}` : ''} onChange={event => {
       const option = options.find(item => item.value === event.target.value);
       onChange({ ...value, [key]: option?.id || '', [versionKey]: option?.version || '' });
-    }}><option value="">不关联</option>{options.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></Field>;
+    }}><option value="">不关联</option>{pin&&!options.some(o=>o.value===pin)&&<option value={pin} disabled>{String(historical?.snapshot.name||value[key])} · v{String(value[versionKey])}（保留的历史引用）</option>}{options.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></Field>;
   };
   return <Modal open title={isNew ? '新增属性' : '编辑属性'} closeLabel="关闭属性编辑" onClose={busy ? () => {} : onCancel} className="moo-ontology-dialog" contentClassName="moo-object-modal-content"
     description="定义当前对象自身的属性。示例与推导说明不执行实际计算。"
-    footer={<div className="moo-object-form-actions"><Button disabled={busy} onClick={onCancel}>取消</Button>{onRecover && <Button disabled={busy} onClick={onRecover}>核对最新修订</Button>}<Button variant="primary" disabled={busy} type="submit" form={formId}>{busy ? '正在保存…' : '保存模型草稿'}</Button></div>}>
+    footer={<div className="moo-object-form-actions"><Button disabled={busy} onClick={onCancel}>关闭并保留输入</Button>{onRecover && <Button disabled={busy} onClick={onRecover}>核对最新修订</Button>}<Button variant="primary" disabled={busy} type="submit" form={formId}>{busy ? '正在保存…' : '保存模型草稿'}</Button></div>}>
     <form id={formId} className="moo-object-form" onSubmit={event => { event.preventDefault(); if (!busy) onSave(); }}>
       {error && <p className="moo-object-error" role="alert">{error}</p>}
       <div className="moo-object-fields">
