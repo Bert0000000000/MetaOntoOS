@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createServer} from 'node:http';
+import {createServer,request,ClientRequest} from 'node:http';
 import {mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -8,6 +8,81 @@ import {createRequire} from 'node:module';
 import {createRuntimeBroker} from '../src/personal-runtime-broker.mjs';
 const mod=await import('../src/personal-runtime-gateway.mjs').catch(()=>({}));
 const {WebSocket,WebSocketServer}=createRequire(new URL('../.local/package.json',import.meta.url))('ws');
+
+async function boundaryFixture(t){
+ const website=await mkdtemp(join(tmpdir(),'personal-boundary-'));await writeFile(join(website,'index.html'),'<h1>Public</h1>');
+ const hits={native:[],attacker:[],business:[]},valid=new Set(['a','b']);let reading,businessStatus=200;
+ const servers=[];
+ const listen=async handler=>{const server=createServer(handler);await new Promise(r=>server.listen(0,'127.0.0.1',r));servers.push(server);return server;};
+ const record=kind=>async(req,res)=>{for await(const part of req){}hits[kind].push({url:req.url,cookie:req.headers.cookie});res.writeHead(kind==='business'?businessStatus:200,{'Content-Type':'application/json'});res.end('{}');};
+ const native=await listen(record('native')),attacker=await listen(record('attacker'));
+ const backend=await listen(async(req,res)=>{if(req.url==='/api/auth/logout'){valid.delete(req.headers.cookie?.split('=').at(-1));res.writeHead(200,{'Content-Type':'application/json'});return res.end('{"ok":true}');}return record('business')(req,res);});
+ const server=await listen();const origin='http://127.0.0.1:'+server.address().port;
+ const config={origin:'http://127.0.0.1:'+backend.address().port,token:'synthetic-business-transport',authMode:'account'};
+ const broker=createRuntimeBroker({config,origin,workspaceId:'workspace',verify:async cookie=>{const id=cookie?.split('=').at(-1);if(!valid.has(id))throw Object.assign(new Error('denied'),{status:401});return {user:{id,principalId:id,email:id+'@example.test',label:id},expiresAt:new Date(Date.now()+60000).toISOString()};}});
+ const pool={ensure:async owner=>({origin:'http://127.0.0.1:'+native.address().port,authority:'127.0.0.1:'+native.address().port,cookie:'synthetic_native='+owner.accountId}),close:async()=>{}};
+ const gateway=await mod.createPersonalGateway({config,origin,workspaceId:'workspace',websiteRoot:website,pool,broker,recheckMs:0,inferenceToken:'synthetic-inference-service'});server.on('request',(req,res)=>{if(/\/metaontoos-platform\/(ontology|shared|ai)-api\//.test(req.url))req.on('newListener',event=>{if(event==='data')queueMicrotask(()=>reading?.());});return gateway.handler(req,res);});server.on('upgrade',gateway.upgrade);
+ t.after(async()=>{await gateway.close();await broker.close();for(const server of servers)server.closeAllConnections();await Promise.all(servers.map(server=>new Promise(r=>server.close(r))));await rm(website,{recursive:true,force:true});});
+ const raw=(path,{method='GET',match='a',cookie='a',...extra}={})=>new Promise((resolve,reject)=>{const req=request(origin,{path,method,headers:{Host:new URL(origin).host,Origin:origin,Cookie:'metaontoos_session='+cookie,...(match?{'X-MetaOntoOS-Account-Match':match}:{}),...extra}},res=>{let body='';res.on('data',part=>body+=part);res.on('end',()=>resolve({status:res.statusCode,body}));});req.on('error',reject);req.end();});
+ return {origin,hits,raw,gateway,valid,attackerOrigin:'http://127.0.0.1:'+attacker.address().port,onReading:fn=>{reading=fn;},businessStatus:status=>{businessStatus=status;}};
+}
+
+test('raw absolute, authority and decoded separator targets never reach native or attacker origins',async t=>{
+ const f=await boundaryFixture(t);
+ const targets=[f.attackerOrigin+'/external-target','//'+new URL(f.attackerOrigin).host+'/external-target','/\\'+new URL(f.attackerOrigin).host+'/external-target','/%2f%2f'+new URL(f.attackerOrigin).host+'/external-target','/%5c'+new URL(f.attackerOrigin).host+'/external-target','/safe/%2e%2e/external-target','/safe/../external-target','/api%2fsession/list','/external-target#hidden'];
+ for(const target of targets)assert.equal((await f.raw(target)).status,400,'unsafe target must be rejected');
+ assert.equal(f.hits.attacker.length,0);assert.equal(f.hits.native.length,0);assert.equal(f.hits.business.length,0);
+ assert.equal((await f.raw('/safe/file%20name?value=http%3A%2F%2Fexample.test')).status,200);
+ assert.equal(f.hits.native[0].url,'/safe/file%20name?value=http%3A%2F%2Fexample.test');
+ assert.equal((await f.raw(f.attackerOrigin+'/website/')).status,400);
+ for(const target of [f.attackerOrigin+'/api/remote.mux?accountMatch=a','//'+new URL(f.attackerOrigin).host+'/api/remote.mux?accountMatch=a','/api%2fremote.mux?accountMatch=a'])assert.equal((await f.raw(target,{Connection:'Upgrade',Upgrade:'websocket'})).status,400);
+ assert.equal(f.hits.attacker.length,0);assert.equal(f.hits.native.length,1);
+});
+
+test('business reads and writes require frozen page account to equal the current verified cookie owner',async t=>{
+ const f=await boundaryFixture(t);
+ for(const [path,method]of [['ontology-api/model','GET'],['ontology-api/model','PUT'],['shared-api/state','GET'],['shared-api/commands','POST'],['ai-api/resources','GET'],['ai-api/resources','POST']]){
+  const headers={Cookie:'metaontoos_session=b',Origin:f.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':'a'};
+  const options={method,headers,...(method==='GET'?{}:{body:'{}'})};
+  assert.equal((await fetch(f.origin+'/metaontoos-platform/'+path,options)).status,409,path+' stale A page with B cookie');
+  delete headers['X-MetaOntoOS-Account-Match'];assert.equal((await fetch(f.origin+'/metaontoos-platform/'+path,options)).status,409,path+' missing frozen account');
+  assert.equal(f.hits.business.length,0);
+ }
+ for(const [path,method]of [['ontology-api/model','GET'],['ontology-api/model','PUT'],['shared-api/state','GET'],['shared-api/commands','POST'],['ai-api/resources','GET'],['ai-api/resources','POST']]){
+  const response=await fetch(f.origin+'/metaontoos-platform/'+path,{method,headers:{Cookie:'metaontoos_session=b',Origin:f.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':'b'},...(method==='GET'?{}:{body:'{}'})});
+  assert.equal(response.status,200);assert.equal(f.hits.business.at(-1).cookie,'metaontoos_session=b');
+ }
+ assert.equal(f.hits.native.length,0);assert.equal(f.hits.business.length,6);
+ assert.equal((await fetch(f.origin+'/website/')).status,200);
+ assert.equal((await fetch(f.origin+'/metaontoos-platform/config')).status,200);
+ assert.equal((await fetch(f.origin+'/metaontoos-platform/shared-api/state',{headers:{'X-MetaOntoOS-Account-Match':'b'}})).status,401);
+ assert.equal(f.hits.business.length,6);
+ f.businessStatus(403);
+ assert.equal((await fetch(f.origin+'/metaontoos-platform/shared-api/state',{headers:{Cookie:'metaontoos_session=b','X-MetaOntoOS-Account-Match':'b'}})).status,403,'backend authorization remains authoritative');
+});
+
+test('only authenticated private recognition inference uses the full analysis deadline',async t=>{
+ const f=await boundaryFixture(t),deadlines=[],setTimeout=ClientRequest.prototype.setTimeout;
+ t.mock.method(ClientRequest.prototype,'setTimeout',function(ms,...args){deadlines.push(ms);return setTimeout.call(this,ms,...args);});
+ assert.equal((await f.raw('/native-resource')).status,200);
+ assert.equal((await f.raw('/metaontoos-platform/recognition-inference',{method:'POST'})).status,401);
+ assert.equal(f.hits.native.length,1);
+ assert.equal((await f.raw('/metaontoos-platform/recognition-inference',{method:'POST',Authorization:'Bearer synthetic-inference-service','Content-Type':'application/json'})).status,200);
+ assert.deepEqual(deadlines,[120000,615000]);
+});
+
+for(const path of ['ontology-api/model','shared-api/commands','ai-api/resources'])test('logout during a partial '+path+' body prevents backend dispatch',async t=>{
+ const f=await boundaryFixture(t);let reading;const started=new Promise(r=>{reading=r;});f.onReading(()=>reading());
+ let upload;
+ const result=new Promise(resolve=>{
+  upload=request(f.origin+'/metaontoos-platform/'+path,{method:path.startsWith('ontology')?'PUT':'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':'a','Content-Length':4}},res=>{res.resume();res.on('end',()=>resolve(res.statusCode));});
+  upload.on('error',()=>resolve('closed'));upload.write('{');
+ });
+ await started;
+ assert.equal((await fetch(f.origin+'/metaontoos-platform/auth/logout',{method:'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json'},body:'{}'})).status,200);
+ upload.end('  }');
+ await result;assert.equal(f.hits.business.length,0);
+});
 
 test('all native HTTP traffic uses verified account instance and stale pages cannot write to the replacement account',async t=>{
  const website=await mkdtemp(join(tmpdir(),'personal-gateway-'));await writeFile(join(website,'index.html'),'<h1>Public</h1>');t.after(()=>rm(website,{recursive:true,force:true}));

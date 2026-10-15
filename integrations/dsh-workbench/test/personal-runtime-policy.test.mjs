@@ -32,19 +32,29 @@ test('settings describe filtering cannot return host/plugin configuration',()=>{
 });
 
 test('browser bootstrap binds stale page writes and websocket upgrades to the account that loaded it',async()=>{
- const storage=new Map(),calls=[];
+ const storage=new Map(),calls=[];let responseStatus=200;
  const nativeStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k),clear:()=>storage.clear(),key:i=>[...storage.keys()][i]??null,get length(){return storage.size;}};
  const location={href:'http://127.0.0.1:3103/',origin:'http://127.0.0.1:3103',host:'127.0.0.1:3103',reload(){calls.push('reload');},replace(){calls.push('replace');}};
  class Socket{constructor(url){this.url=url;} static OPEN=1;}
- const context={URL,Request,Headers,Response,Map,Proxy,Reflect,JSON,Object,WebSocket:Socket,localStorage:nativeStorage,sessionStorage:nativeStorage,location,fetch:async(input,init)=>{calls.push({input,init});return new Response('{}',{status:200});},setInterval:()=>0,addEventListener(){},document:{},console};
+ const context={URL,Request,Headers,Response,Map,Proxy,Reflect,JSON,Object,WebSocket:Socket,localStorage:nativeStorage,sessionStorage:nativeStorage,location,fetch:async(input,init)=>{calls.push({input,init});return new Response(JSON.stringify({code:'ACCOUNT_CHANGED'}),{status:responseStatus});},setInterval:()=>0,addEventListener(){},document:{},console};
  context.window=context;context.globalThis=context;
  vm.runInNewContext(mod.accountBootstrapScript?.('account-a')??'',context);
  await context.fetch('/api/credentials/set',{method:'POST',body:'{}'});
  assert.equal(calls[0].init.headers.get('X-MetaOntoOS-Account-Match'),'account-a');
+ for(const path of ['/metaontoos-platform/ontology-api/model','/metaontoos-platform/shared-api/state','/metaontoos-platform/ai-api/resources']){
+  await context.fetch(path,{headers:{'X-MetaOntoOS-Account-Match':'caller-cannot-select-b'}});
+  assert.equal(new Headers(calls.at(-1).init.headers).get('X-MetaOntoOS-Account-Match'),'account-a');
+ }
+ await context.fetch('https://external.example/metaontoos-platform/shared-api/state');
+ assert.equal(calls.at(-1).init,undefined);
  const socket=new context.WebSocket('ws://127.0.0.1:3103/api/remote.mux');
  assert.equal(new URL(socket.url).searchParams.get('accountMatch'),'account-a');
  context.localStorage.setItem('conversation-draft','only-a');
  assert.equal(storage.has('conversation-draft'),false);
  assert.equal(context.localStorage.getItem('conversation-draft'),'only-a');
  assert.equal([...storage.keys()].some(k=>k.includes('account-a')),true);
+ responseStatus=409;await context.fetch('/metaontoos-platform/shared-api/state');
+ await new Promise(setImmediate);
+ assert.equal(calls.includes('reload'),true);
+ assert.equal(context.localStorage.getItem('conversation-draft'),null);
 });

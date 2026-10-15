@@ -10,6 +10,7 @@ import {createOntologyApiHandler,sessionCookieHeader} from './ontology-api-host.
 import {createSharedApiHandler} from './shared-api-host.mjs';
 import {createAiApiHandler} from './ai-api-host.mjs';
 import {permitNativeRpc,filterNativeSettings,nativeStreams,accountBootstrapScript} from './personal-runtime-policy.mjs';
+import recognitionPolicy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 const root=fileURLToPath(new URL('../',import.meta.url));
 const {WebSocket,WebSocketServer}=createRequire(resolve(root,'.local/package.json'))('ws');
 const fail=(status,code='PERSONAL_RUNTIME_UNAVAILABLE')=>Object.assign(new Error('Personal runtime request rejected.'),{status,code});
@@ -25,6 +26,16 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
  const track=(cookie,accountId,abort)=>{let values=channels.get(cookie);if(!values){values=new Set();channels.set(cookie,values);}const item={accountId,abort};values.add(item);return()=>{values.delete(item);if(!values.size&&channels.get(cookie)===values)channels.delete(cookie);};};
  const drop=cookie=>{const values=channels.get(cookie);channels.delete(cookie);for(const item of values??[])item.abort();};
  const revokeOwner=accountId=>{for(const [cookie,values]of channels)if([...values].some(v=>v.accountId===accountId))drop(cookie);};
+ function requestTarget(req){
+  const raw=req.url;
+  if(typeof raw!=='string'||!raw.startsWith('/')||raw.startsWith('//')||/[\\\u0000-\u0020\u007f#]/.test(raw))throw fail(400,'INVALID_REQUEST_TARGET');
+  const path=raw.split('?')[0];let decoded;
+  try{decoded=decodeURIComponent(path);}catch{throw fail(400,'INVALID_REQUEST_TARGET');}
+  if(/%2f|%5c/i.test(path)||decoded.startsWith('//')||/[\\\u0000-\u001f\u007f]/.test(decoded)||decoded.split('/').some(part=>part==='.'||part==='..'))throw fail(400,'INVALID_REQUEST_TARGET');
+  const target=new URL(raw,canonical.origin);
+  if(target.origin!==canonical.origin||target.pathname!==path)throw fail(400,'INVALID_REQUEST_TARGET');
+  return target;
+ }
  function trust(req){
   const hosts=new Set([canonical.host,`localhost:${canonical.port}`]);
   if(!hosts.has(req.headers.host))throw fail(403,'UNTRUSTED_ORIGIN');
@@ -42,20 +53,25 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
  async function binding(req,matchRequired=false){
   const cookie=sessionCookieHeader(req);if(!cookie||mutating.has(cookie))throw fail(401,'UNAUTHORIZED');
   const binding=await broker.resolve(cookie);
+  if(mutating.has(cookie))throw fail(401,'UNAUTHORIZED');
   if(matchRequired&&req.headers['x-metaontoos-account-match']!==binding.owner.accountId)throw fail(409,'ACCOUNT_CHANGED');
   return {...binding,cookie};
  }
- async function proxy(req,res,runtime,binding,{bytes,filterSettings=false,privateAuthorization}={}){
-  await broker.resolve(binding.cookie);
+ async function proxy(req,res,runtime,binding,{bytes,filterSettings=false,privateAuthorization,timeoutMs=120000}={}){
+  const current=await broker.resolve(binding.cookie);
+  if(mutating.has(binding.cookie)||current.owner.accountId!==binding.owner.accountId)throw fail(409,'ACCOUNT_CHANGED');
+  const target=requestTarget(req),selected=new URL(runtime.origin),destination=new URL(selected.origin);
+  destination.pathname=target.pathname;destination.search=target.search;
+  if(destination.origin!==selected.origin)throw fail(400,'INVALID_REQUEST_TARGET');
   const headers={Host:runtime.authority,Cookie:runtime.cookie+'; '+binding.cookie,'Accept-Encoding':'identity'};
   if(privateAuthorization)headers.Authorization=privateAuthorization;
   for(const name of ['accept','content-type','range','if-none-match','if-modified-since','user-agent'])if(req.headers[name])headers[name]=req.headers[name];
   if(req.headers.origin)headers.Origin=origin;
   if(bytes!==undefined)headers['Content-Length']=String(bytes.length);
-  const upstream=http.request(new URL(req.url,runtime.origin),{method:req.method,headers});
+  const upstream=http.request(destination,{method:req.method,headers});
   const clean=track(binding.cookie,binding.owner.accountId,()=>{upstream.destroy();if(!res.writableEnded)res.destroy();});
   const abort=()=>upstream.destroy();req.once('aborted',abort);res.once('close',abort);res.once('finish',clean);res.once('close',clean);
-  upstream.setTimeout(120000,()=>upstream.destroy());
+  upstream.setTimeout(timeoutMs,()=>upstream.destroy());
   upstream.once('error',()=>{clean();req.off('aborted',abort);if(!res.headersSent)json(res,503,{code:'PERSONAL_RUNTIME_UNAVAILABLE',message:'个人运行环境暂时不可用，请重试。'});else res.destroy();});
   upstream.once('response',async response=>{
    try{
@@ -78,7 +94,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
  async function handler(req,res){
   try{
    if(closed)throw fail(503);trust(req);
-   const url=new URL(req.url||'/',origin),path=url.pathname;
+   const url=requestTarget(req),path=url.pathname;
    if(url.searchParams.has('token'))throw fail(400,'NATIVE_TOKEN_FORBIDDEN');
    if(path==='/website/ai-settings'||path==='/website/ai-settings/')return redirect(res,'/#personal-settings');
    if(path==='/website'||path.startsWith('/website/'))return website(req,res);
@@ -94,12 +110,19 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
     if(mutation&&cookie){mutating.add(cookie);drop(cookie);await broker.suspend(cookie);}
     try{return await auth(req,res);}finally{if(mutation&&cookie){mutating.delete(cookie);broker.resume(cookie);}}
    }
-   for(const [prefix,handler]of [['/metaontoos-platform/ontology-api',ontology],['/metaontoos-platform/shared-api',shared],['/metaontoos-platform/ai-api',ai]])if(path===prefix||path.startsWith(prefix+'/'))return handler(req,res);
+   for(const [prefix,handler]of [['/metaontoos-platform/ontology-api',ontology],['/metaontoos-platform/shared-api',shared],['/metaontoos-platform/ai-api',ai]])if(path===prefix||path.startsWith(prefix+'/')){
+    const current=await binding(req,true);
+    // Preserve each business handler's body/response limits and backend authorization.
+    // Logout/suspension aborts its original request before an incomplete body can dispatch.
+    const clean=track(current.cookie,current.owner.accountId,()=>{req.destroy();if(!res.writableEnded)res.destroy();});
+    res.once('finish',clean);res.once('close',clean);
+    try{return await handler(req,res);}finally{clean();res.off('finish',clean);res.off('close',clean);}
+   }
    if(path.startsWith('/metaontoos-platform/personal-ai-api'))return json(res,410,{message:'请打开个人配置中的官方模型页面。'});
    if(path==='/metaontoos-platform/recognition-inference'){
     const supplied=String(req.headers.authorization||'').replace(/^Bearer /,'');if(!inferenceToken||!timingSafeEqual(sha(supplied),sha(inferenceToken)))throw fail(401);
     const current=await binding(req,true),runtime=await pool.ensure(current.owner);const bytes=await body(req,4*1024*1024);
-    return await proxy(req,res,runtime,current,{bytes,privateAuthorization:'Bearer '+personalInferenceToken(current.owner.capability)});
+    return await proxy(req,res,runtime,current,{bytes,privateAuthorization:'Bearer '+personalInferenceToken(current.owner.capability),timeoutMs:recognitionPolicy.analysisTimeoutMs+15000});
    }
    if(req.headers.authorization)throw fail(400,'CALLER_IDENTITY_FORBIDDEN');
    let current;
@@ -126,7 +149,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
  async function upgrade(req,socket,head){
   let native;
   try{
-   if(closed)throw fail(503);trust(req);const url=new URL(req.url||'/',origin);
+   if(closed)throw fail(503);trust(req);const url=requestTarget(req);
    if(url.pathname!=='/api/remote.mux'||[...url.searchParams.keys()].some(k=>k!=='accountMatch'))throw fail(404);
    const current=await binding(req);if(url.searchParams.get('accountMatch')!==current.owner.accountId)throw fail(409,'ACCOUNT_CHANGED');
    const runtime=await pool.ensure(current.owner);await broker.resolve(current.cookie);if(socket.destroyed)return;
