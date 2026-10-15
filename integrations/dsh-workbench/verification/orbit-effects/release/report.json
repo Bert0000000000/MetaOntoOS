@@ -1,0 +1,103 @@
+{
+  "at": "2026-10-15T14:15:51.649Z",
+  "scope": "Actual OrbitHome and registerPlatformTheme, isolated browser, local seed model, no business API or saved-settings writes",
+  "passed": 19,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "follow-up: explicit playback overrides reduced motion and survives mode changes and reload",
+      "ok": true
+    },
+    {
+      "name": "follow-up: graph background and canvas material use live platform palette tokens",
+      "ok": true
+    },
+    {
+      "name": "light: both 2D and 3D follow the resolved platform theme",
+      "ok": true
+    },
+    {
+      "name": "dark: both 2D and 3D follow the resolved platform theme",
+      "ok": true
+    },
+    {
+      "name": "live platform theme changes preserve search, selection, drawer and view, including explicit overrides",
+      "ok": true
+    },
+    {
+      "name": "standalone star map follows live OS theme changes in both views",
+      "ok": true
+    },
+    {
+      "name": "clicking empty space emits transient particles and preserves the model",
+      "ok": true
+    },
+    {
+      "name": "idle particle playback does not repeatedly measure a settled selected layout",
+      "ok": true
+    },
+    {
+      "name": "idle graph automatically emits a gentle particle pulse without a click",
+      "ok": true
+    },
+    {
+      "name": "ontology nodes render as filled luminous spheres in both themes",
+      "ok": true
+    },
+    {
+      "name": "interactive objects have particle material rendered at their visible hit targets",
+      "ok": true
+    },
+    {
+      "name": "reference fan layout keeps eighteen child rows separate and clickable",
+      "ok": true
+    },
+    {
+      "name": "dense overview particle centers select their own objects instead of transparent neighbors",
+      "ok": true
+    },
+    {
+      "name": "short windows keep fan rows readable and let the last child scroll into view",
+      "ok": true
+    },
+    {
+      "name": "narrow graph keeps complete child and property rows inside the canvas",
+      "ok": true
+    },
+    {
+      "name": "drawer PageDown scrolls its own list without paging the graph",
+      "ok": true
+    },
+    {
+      "name": "paging a focused graph row retains graph focus and permits paging back",
+      "ok": true
+    },
+    {
+      "name": "reduced motion remains static when switching to 3D",
+      "ok": true
+    },
+    {
+      "name": "390px: both themes and modes retain usable search, statistics and drawer",
+      "ok": true
+    }
+  ],
+  "errors": [],
+  "externalRequests": [],
+  "before": {
+    "docs/prototypes/orbit/index.html": "c2f87d87750c0ce3595d46f75ecbdc4dc0904c522a0e3264418b1fa13870a5c4",
+    "docs/prototypes/orbit/orbit.js": "728b901e9580fc444be967e786a72ae557a35082859b82daf0571d67127ab7cf",
+    "docs/prototypes/orbit/orbit-effects.js": "f511d4afbfa5e9f92f19e6e309de197a76119450fa5481a5a6f77c9fb295b71b",
+    "docs/prototypes/orbit/orbit.css": "582d1bb8a1af666ca8fca62ffc484119852500140923c414e351239f4277da36",
+    "integrations/dsh-workbench/src/framework/theme.ts": "7a2cfc30dde56bb7c7c0bef78066cc5ce18ece68930c356df78df1b40a1194a8",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "db33c7de3ba71b56c111ffeedfa014b19f8496f16d1fa823540305d56f5dae3e"
+  },
+  "after": {
+    "docs/prototypes/orbit/index.html": "c2f87d87750c0ce3595d46f75ecbdc4dc0904c522a0e3264418b1fa13870a5c4",
+    "docs/prototypes/orbit/orbit.js": "728b901e9580fc444be967e786a72ae557a35082859b82daf0571d67127ab7cf",
+    "docs/prototypes/orbit/orbit-effects.js": "f511d4afbfa5e9f92f19e6e309de197a76119450fa5481a5a6f77c9fb295b71b",
+    "docs/prototypes/orbit/orbit.css": "582d1bb8a1af666ca8fca62ffc484119852500140923c414e351239f4277da36",
+    "integrations/dsh-workbench/src/framework/theme.ts": "7a2cfc30dde56bb7c7c0bef78066cc5ce18ece68930c356df78df1b40a1194a8",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "db33c7de3ba71b56c111ffeedfa014b19f8496f16d1fa823540305d56f5dae3e"
+  },
+  "sourceStable": true
+}
