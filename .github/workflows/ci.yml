@@ -173,12 +173,20 @@ jobs:
         run: npm exec -- playwright install --with-deps chromium
       - name: Run website, login, official dsh and responsive regressions
         run: node .github/ci/run-browser.mjs platform
+      - name: Verify isolated document recognition and review
+        env:
+          METAONTOOS_ACCEPTANCE_MUTATIONS: 'true'
+          METAONTOOS_PLAYWRIGHT_PACKAGE: ${{ github.workspace }}/.github/ci/package.json
+        run: node scripts/recognition-acceptance.mjs --fixture
       - name: Upload fresh browser evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-platform
-          path: .github/ci/results/
+          path: |
+            .github/ci/results/
+            integrations/dsh-workbench/verification/ontology-recognition/fixture/*.json
+            integrations/dsh-workbench/verification/ontology-recognition/fixture/*.png
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7

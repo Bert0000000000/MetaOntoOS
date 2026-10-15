@@ -9,9 +9,10 @@ import { registerOntologyApiHost, readOntologyApiConfig } from './ontology-api-h
 import {registerSharedApiHost} from './shared-api-host.mjs';
 import { registerAccountAuthHost } from './account-auth-host.mjs';
 import {registerDshRuntimeHost} from './dsh-runtime-host.mjs';
+import {registerRecognitionHost} from './recognition-host.mjs';
 
 export const name = 'metaontoos-workbench';
-export const inject = ['webServer', 'connection'];
+export const inject = ['webServer', 'connection','skills','tools','agents','sessions','sessionQuery','sessionPersistence','attachments'];
 
 export async function apply(ctx) {
   const packageRoot = fileURLToPath(new URL('../', import.meta.url));
@@ -24,6 +25,7 @@ export async function apply(ctx) {
     await registerOntologyApiHost(ctx, { packageRoot, config: privateConfig });
     await registerSharedApiHost(ctx,{packageRoot, config: privateConfig});
     registerDshRuntimeHost(ctx,{packageRoot, config: privateConfig});
+    await registerRecognitionHost(ctx,{packageRoot,config:privateConfig});
   }
   const local = resolve(packageRoot, '.local');
   const snapshot = await verifyActiveSnapshot({ localRoot: local, expectedDigest: process.env.METAONTOOS_PROTOTYPE_DIGEST });

@@ -5,6 +5,8 @@ import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client';
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client';
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client';
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client';
+import type {} from '@deepseek-ai/dsh-client-ui-session/client';
+import {bindRecognitionSession,observeRecognitionNavigation} from './recognition-navigation.mjs';
 import { apply as applyWorkbench, inject as workbenchInject } from './client.mjs';
 import { AuthGate } from './framework/AuthGate';
 import type { PlatformConfig, PlatformIdentity } from './framework/auth';
@@ -19,27 +21,30 @@ import { OntologyPage } from '../../../frontend/packages/workbench/src/features/
 import { createHttpOntologyServices } from '../../../frontend/packages/workbench/src/services/http-ontology-service';
 import { clearLiveOntology, configureLiveOntology, publishLiveOntology } from './framework/ontology-live-source';
 import { accountSessionId, clearAccountEditBuffers, createIdentityFetch, platformIdentityKey } from './framework/auth-client';
+import {createHttpRecognitionService} from '../../../frontend/packages/workbench/src/services/http-recognition-service';
+import recognitionStyles from '../../../frontend/packages/workbench/src/features/ontology/recognition/recognition.css';
 import ontologyStyles from '../../../frontend/packages/workbench/src/features/ontology/ontology.css';
 import {SharedPage} from '../../../frontend/packages/workbench/src/features/shared/SharedPage';
 import {createHttpSharedService} from '../../../frontend/packages/workbench/src/services/http-shared-service';
 import sharedStyles from '../../../frontend/packages/workbench/src/features/shared/shared.css';
 
-export const inject = [...workbenchInject, 'theme'];
+export const inject = [...workbenchInject, 'theme','uiSession'];
 const HOME = 'metaontoos-home' as MainPanelId;
 
 export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + ontologyStyles + '\n' + sharedStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + ontologyStyles + '\n' + sharedStyles + '\n' + recognitionStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   let identity: PlatformIdentity | null = null;
+  let recognitionBinding: {update:()=>void;dispose:()=>void}|undefined;
   let generation = 0, accountMode = false;
   function services() {
     const current = generation;
     const fetch = createIdentityFetch(() => identity, globalThis.fetch.bind(globalThis), () => generation === current);
-    return { ontology: createHttpOntologyServices({ fetch, onSnapshot: snapshot => { if (generation === current) publishLiveOntology(snapshot); } }), shared: createHttpSharedService({ fetch }) };
+    return { recognition:createHttpRecognitionService({fetch}), ontology: createHttpOntologyServices({ fetch, onSnapshot: snapshot => { if (generation === current) publishLiveOntology(snapshot); } }), shared: createHttpSharedService({ fetch }) };
   }
   let currentServices = services();
   let ontologyServices = currentServices.ontology, sharedService = currentServices.shared;
@@ -57,8 +62,13 @@ export function apply(ctx: Context) {
       currentServices = services(); ontologyServices = currentServices.ontology; sharedService = currentServices.shared;
     }
     identity = next;
+    recognitionBinding?.update();
     for (const listener of listeners) listener();
   };
+  ctx.effect(()=>{
+    recognitionBinding=bindRecognitionSession({source:ctx.uiSession.adapter.current,identityKey:()=>identity?platformIdentityKey(identity):undefined,fetch:globalThis.fetch.bind(globalThis),onState:state=>window.dispatchEvent(new CustomEvent('metaontoos-recognition-binding',{detail:state}))});
+    return ()=>{recognitionBinding?.dispose();recognitionBinding=undefined;};
+  });
   function IdentityBridge({ user, exit }: { user: PlatformIdentity; exit: () => Promise<void> }) {
     useEffect(() => {
       signOut = exit;
@@ -100,7 +110,7 @@ export function apply(ctx: Context) {
     const user = useIdentity();
     if (!user) return <div aria-busy="true" />;
     return <WorkbenchUIProvider value={{ Button, Input, Modal, Icon: PlatformIcon }}>
-      <OntologyPage key={platformIdentityKey(user)} service={ontologyServices.ontology} draftService={ontologyServices.drafts} modeling={ontologyServices.modeling} sessionId={accountSessionId(user, sessionId)} />
+      <OntologyPage key={platformIdentityKey(user)} service={ontologyServices.ontology} draftService={ontologyServices.drafts} modeling={ontologyServices.modeling} recognition={currentServices.recognition} sessionId={accountSessionId(user, sessionId)} />
     </WorkbenchUIProvider>;
   }
   function PlatformShared(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><SharedPage key={platformIdentityKey(user)} service={sharedService} authMode={accountMode?'account':undefined}/></WorkbenchUIProvider>;}
@@ -118,7 +128,8 @@ export function apply(ctx: Context) {
     // Set the entrance before account loading. A later selectPanel aborts the
     // official in-flight restoration of a saved blank workspace Session.
     ctx.layout.selectPanel(HOME);
-    return dispose;
+    const stopNavigation=observeRecognitionNavigation(window,id=>ctx.layout.selectPanel(id as MainPanelId));
+    return ()=>{stopNavigation();dispose();};
   }));
   ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({ name: 'shell.overlay', id: 'metaontoos-auth', order: 1000 }, LoginLayer)));
   ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: HOME, label: '平台首页', order: -60 }, () => <span data-testid={HOME} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 18, height: 18 }}><PlatformIcon name="home" size={18} /></span>)));

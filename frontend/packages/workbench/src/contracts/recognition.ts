@@ -1,0 +1,37 @@
+import type {OntologyObject,OntologySnapshot} from './ontology.ts';
+import type {RelationDefinition,SemanticDefinition} from './ontology-modeling.ts';
+
+/** One-based source coordinates. Text offsets are zero-based UTF-16 offsets. */
+export type RecognitionLocation={kind:'table';sheet:string;rowStart:number;rowEnd:number;columnStart:number;columnEnd:number}
+  |{kind:'text';blockId:string;start:number;end:number};
+export interface RecognitionEvidence {fileId:string;sha256:string;location:RecognitionLocation;quote:string;kind:'direct'|'statistic'|'inference';explanation:string}
+export interface RecognitionColumn {column:number;name:string;nonEmpty:number;distinct:number;types:Record<string,number>}
+export interface RecognitionTable {sheet:string;headerRow:number;columnStart:number;rowCount:number;columnCount:number;sampledRows:number;sampleLimit:number;rows:{row:number;values:string[]}[];columns:RecognitionColumn[]}
+export interface RecognitionTextBlock {id:string;label:string;text:string}
+export interface RecognitionFile {id:string;name:string;sha256:string;size:number;format:string;parser:string;status:'parsed'|'unsupported'|'parse-failed';error?:{code:string;message:string};availableSheets:{sheet:string;firstRow:number;lastRow:number;columns:number}[];tables:RecognitionTable[];blocks:RecognitionTextBlock[];warnings:string[]}
+interface CandidateBase {id:string;evidence:RecognitionEvidence[];rationale:string;questions:string[];existingMatchId?:string}
+export type RecognitionCandidate=(CandidateBase&{kind:'object';definition:OntologyObject})
+  |(CandidateBase&{kind:'relation';definition:RelationDefinition&{key:string}})
+  |(CandidateBase&{kind:'semantic';definition:SemanticDefinition&{id:string}});
+export interface RecognitionExecution {provider:string;model:string;runId:string;agentId?:string;configVersion?:string;skillVersion?:string;tools?:string[]}
+export interface RecognitionAnalysisResult {candidates:RecognitionCandidate[];questions:string[];execution:RecognitionExecution}
+export interface RecognitionRun {id:string;startedAt:string;finishedAt?:string;targetModelRevision:number;provenance:'server-analyzer'|'caller-reported';status:'running'|'succeeded'|'failed'|'cancelled'|'interrupted';result?:RecognitionAnalysisResult;error?:{code:string;message:string}}
+export interface RecognitionSelection {fileId:string;sheet:string;headerRow:number;rowStart:number;rowEnd:number;columnStart?:number;columnEnd?:number}
+export interface PrepareRecognitionInput {revision:number;selections:RecognitionSelection[]}
+export interface RecognitionTask {id:string;revision:number;entry:'upload'|'conversation';createdAt:string;updatedAt:string;status:'parsed'|'parse-failed'|'running'|'ready'|'failed'|'cancelled'|'interrupted';files:RecognitionFile[];selections:RecognitionSelection[];runs:RecognitionRun[];activeRunId?:string;candidates:RecognitionCandidate[];questions:string[];targetModelRevision:number;error?:{code:string;message:string}}
+export interface CreateRecognitionInput {entry:'upload'|'conversation';files:{name:string;base64:string}[]}
+export interface AnalyzeRecognitionInput {revision:number;instructions?:string}
+export interface SubmitRecognitionInput {revision:number;result:RecognitionAnalysisResult}
+export interface RecognitionAdoptionInput {requestId:string;revision:number;modelRevision:number;acknowledgeModelChange?:boolean;selections:{candidateId:string;definition?:RecognitionCandidate['definition']}[]}
+export interface RecognitionAdoptionResult {requestId:string;taskId:string;candidateIds:string[];snapshot:OntologySnapshot;adopted:{candidateId:string;kind:RecognitionCandidate['kind'];id:string}[]}
+/** Actor/workspace are supplied by the verified transport; never caller DTO fields. */
+export interface RecognitionService {
+  list(signal?:AbortSignal):Promise<RecognitionTask[]>;
+  create(input:CreateRecognitionInput,signal?:AbortSignal):Promise<RecognitionTask>;
+  get(id:string,signal?:AbortSignal):Promise<RecognitionTask>;
+  prepare(id:string,input:PrepareRecognitionInput,signal?:AbortSignal):Promise<RecognitionTask>;
+  analyze(id:string,input:AnalyzeRecognitionInput,signal?:AbortSignal):Promise<RecognitionTask>;
+  submitCandidates(id:string,input:SubmitRecognitionInput,signal?:AbortSignal):Promise<RecognitionTask>;
+  cancel(id:string,revision:number,signal?:AbortSignal):Promise<RecognitionTask>;
+  adopt(id:string,input:RecognitionAdoptionInput,signal?:AbortSignal):Promise<RecognitionAdoptionResult>;
+}

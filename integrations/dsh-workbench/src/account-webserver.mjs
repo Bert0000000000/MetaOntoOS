@@ -3,9 +3,11 @@ import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readOntologyApiConfig, sessionCookieHeader } from './ontology-api-host.mjs';
 import { checkAccountManagement } from './account-auth-host.mjs';
+import {revokeRecognition} from './recognition-revocation.mjs';
 
 const packageRoot = fileURLToPath(new URL('../', import.meta.url));
 const delegatedRoutes = new Set(['/website', '/metaontoos-platform/auth', '/metaontoos-platform/ontology-api', '/metaontoos-platform/shared-api']);
+const inferenceRoute='/metaontoos-platform/recognition-inference';
 const sessionMutations = new Set(['/metaontoos-platform/auth/logout', '/metaontoos-platform/auth/login', '/metaontoos-platform/auth/initialize']);
 const permissionMutations = new Set(['/metaontoos-platform/shared-api/commands', '/metaontoos-platform/auth/accounts']);
 const responseHeaders = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
@@ -43,12 +45,14 @@ class NativeAccountGate {
   }
 
   closeSession(cookie) {
+    revokeRecognition(this.ctx.root,cookie);
     const sockets = this.sessions.get(cookie);
     this.sessions.delete(cookie);
     for (const socket of sockets?.keys() ?? []) socket.destroy();
   }
 
   closeAll() {
+    revokeRecognition(this.ctx.root);
     this.epoch++;
     for (const cookie of this.sessions.keys()) this.closeSession(cookie);
   }
@@ -171,7 +175,7 @@ export function createAccountWebServerClass(BaseWebServer, { loadConfig = () => 
         return new URL(`${this.protocol}//${host}:${this.port}`).origin;
       } });
     }
-    register(route) { return super.register({ ...route, handler: this.accountGate.http(route.handler, delegatedRoutes.has(route.path)) }); }
+    register(route) { return super.register({ ...route, handler: this.accountGate.http(route.handler, delegatedRoutes.has(route.path)||route.kind==='exact'&&route.path===inferenceRoute) }); }
     registerUpgrade(route) { return super.registerUpgrade({ ...route, handler: this.accountGate.upgrade(route.handler) }); }
     registerFallback(handler) { return super.registerFallback(this.accountGate.http(handler)); }
   };

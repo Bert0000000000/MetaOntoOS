@@ -1,0 +1,14 @@
+{
+  "at": "2026-10-15T10:48:49.235Z",
+  "mode": "actual configured model",
+  "origin": "http://127.0.0.1:3133",
+  "workspaceId": "test-recognition-ui-3f0004f2-ec95-401d-a217-088510287394",
+  "checks": [
+    {
+      "name": "browser",
+      "passed": true
+    }
+  ],
+  "workspaceCleaned": true,
+  "finishedAt": "2026-10-15T10:49:37.940Z"
+}

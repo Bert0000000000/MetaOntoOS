@@ -3,6 +3,7 @@ import {closeSync,openSync} from 'node:fs';
 import {dirname,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {spawn,execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {createServer} from 'node:net';
 import {setTimeout as delay} from 'node:timers/promises';
 import {validateDevelopmentConfig,ownsDevelopmentProcess} from './development-config.mjs';
@@ -84,7 +85,9 @@ async function start(prepared,staging) {
   await writeFile(patch,`${accountGuard}${dshRuntimePatch()}- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(pathToFileURL(resolve(integration,config.platformDirectory,'plugin/host.mjs')).href)}\n`);
   await unlink(platformReceipt).catch(error=>{if(error.code!=='ENOENT')throw error;});
   const receipt={sourceRoot:config.sourceRoot,revision:git('rev-parse','HEAD'),startedAt:new Date().toISOString()};
-  const common={...process.env,METAONTOOS_API_CONFIG:privateConfig,METAONTOOS_ONTOLOGY_CONFIG:privateConfig};
+  const secret=await readJson(privateConfig);
+  const recognitionToken=createHash('sha256').update('metaontoos-recognition-service:v1\0'+secret.apiToken).digest('hex');
+  const common={...process.env,METAONTOOS_API_CONFIG:privateConfig,METAONTOOS_ONTOLOGY_CONFIG:privateConfig,METAONTOOS_RECOGNITION_ORIGIN:`http://${config.host}:${config.platformPort}`,METAONTOOS_RECOGNITION_TOKEN:recognitionToken};
   await withDevelopmentChildren(async track=>{
   async function launch(name,args,cwd,env,marker) {
     const log=openSync(resolve(config.runtimeRoot,`${name}.log`),'a');
