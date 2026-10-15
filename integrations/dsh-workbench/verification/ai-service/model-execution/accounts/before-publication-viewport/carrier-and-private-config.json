@@ -1,0 +1,20 @@
+{
+  "startedAt": "2026-10-15T17:27:43.571Z",
+  "finishedAt": "2026-10-15T17:29:03.219Z",
+  "sourceRevision": "558d98bf2e3c7dc612e16099a3727f13e9e51a3a",
+  "sourceRevisionUnchanged": true,
+  "clientSha256": "02f8640e8bca0cec02371439598047489eede059e56effaac5bac48de353baa9",
+  "accountReportSha256": "f1d488f4030da0728de74e6a53728a536b59fff2ef1d5eae270c7c4f36f4f2f0",
+  "accountReportClientMatches": true,
+  "actualClientServed": false,
+  "stableClient": false,
+  "canonicalClientUnchanged": true,
+  "privateConfigFilesCompared": 3,
+  "privateConfigFilesUnchanged": true,
+  "processExitCode": 1,
+  "actualExternalProviderCalls": 0,
+  "qualifiedExistingDataPreserved": true,
+  "generatedUsersCleaned": 3,
+  "generatedWorkspaceCleaned": true,
+  "actualLogoutAdmission": null
+}

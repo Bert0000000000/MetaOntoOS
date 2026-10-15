@@ -1,0 +1,21 @@
+{
+  "at": "2026-10-15T17:10:11.479Z",
+  "origin": "http://127.0.0.1:3143",
+  "workspaceId": "test-ai-ui-9502e3a1-db16-463f-baa3-8ff0d4b1e45f",
+  "checks": [
+    {
+      "name": "isolated real API and official dsh ready",
+      "passed": true
+    }
+  ],
+  "mode": "--model-execution",
+  "providerFixture": {
+    "kind": "owned loopback HTTP protocol fixture",
+    "origin": "http://127.0.0.1:50206",
+    "actualExternalProviderCalls": 0
+  },
+  "error": "AI browser acceptance failed.\n\n1 !== 0\n",
+  "workspaceCleaned": true,
+  "existingDataPreserved": true,
+  "finishedAt": "2026-10-15T17:10:41.260Z"
+}

@@ -3,13 +3,14 @@ import {createServer} from 'node:http';
 /** Owned loopback protocol fixture. It never accepts or forwards a real provider key. */
 export async function startModelProviderFixture(token){
  let mode='success',expectedSecret='',failures=0,delayMs=2000;const requests=[],held=new Set(),timers=new Set();
- const modes=new Set(['success','busy','timeout','hold','hold-busy','html','empty','redirect','echo-error']);
+ const modes=new Set(['success','busy','timeout','hold','hold-busy','html','empty','redirect','echo-error','wrong-role','incomplete']);
  const json=(res,status,value)=>{if(res.destroyed||res.writableEnded)return;res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(value));};
  const body=async req=>{const parts=[];let bytes=0;for await(const part of req){bytes+=part.length;if(bytes>65536)throw Error('fixture request too large');parts.push(part);}return JSON.parse(Buffer.concat(parts).toString());};
  const clean=value=>JSON.parse(JSON.stringify(value).split(expectedSecret||'__absent_fixture_secret__').join('[fixture credential]'));
  const success=(res,path,input)=>{
   const text=mode==='empty'?'':'fixture inference OK';
-  json(res,200,path.endsWith('/responses')?{id:'resp_fixture_'+requests.length,object:'response',status:'completed',model:input.model,output:[{type:'message',role:'assistant',content:[{type:'output_text',text}]}],usage:{input_tokens:12,output_tokens:4,total_tokens:16}}:{id:'chat_fixture_'+requests.length,object:'chat.completion',model:input.model,choices:[{index:0,message:{role:'assistant',content:text},finish_reason:'stop'}],usage:{prompt_tokens:12,completion_tokens:4,total_tokens:16}});
+  const role=mode==='wrong-role'?'user':'assistant';
+  json(res,200,path.endsWith('/responses')?{id:'resp_fixture_'+requests.length,object:'response',status:'completed',model:input.model,output:[{type:'message',role,status:mode==='incomplete'?'in_progress':'completed',content:[{type:'output_text',text}]}],usage:{input_tokens:12,output_tokens:4,total_tokens:16}}:{id:'chat_fixture_'+requests.length,object:'chat.completion',model:input.model,choices:[{index:0,message:{role,content:text},finish_reason:'stop'}],usage:{prompt_tokens:12,completion_tokens:4,total_tokens:16}});
  };
  const server=createServer(async(req,res)=>{try{
   const path=new URL(req.url,'http://fixture.local').pathname;

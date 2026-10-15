@@ -1,0 +1,200 @@
+{
+  "at": "2026-10-15T17:25:49.474Z",
+  "sourceRevision": "558d98bf2e3c7dc612e16099a3727f13e9e51a3a",
+  "origin": "http://127.0.0.1:3143",
+  "workspaceId": "test-ai-ui-29084ca3-415a-4c29-9a7a-c147490cd620",
+  "clientSha256": "02f8640e8bca0cec02371439598047489eede059e56effaac5bac48de353baa9",
+  "checks": [
+    {
+      "name": "正式模型表单保存超时重试策略，实际数据库读回且未发出推理",
+      "passed": true
+    },
+    {
+      "name": "错误执行策略原子拒绝，旧完整约束和七字段客户端保留当前执行策略",
+      "passed": true
+    },
+    {
+      "name": "页面发起真实 Chat Completions 检查，准确草稿快照与输出持久化",
+      "passed": true
+    },
+    {
+      "name": "重复同幂等输入仅一次真实请求，不同快照复用同键明确冲突",
+      "passed": true
+    },
+    {
+      "name": "发布版本检查固定旧配置，修改草稿不覆盖被检查快照",
+      "passed": true
+    },
+    {
+      "name": "Responses 协议真实请求和输出解析，声明参数按协议送达",
+      "passed": true
+    },
+    {
+      "name": "HTTP200 HTML、空输出与重定向均不能标记可用，错误回显秘密被去除",
+      "passed": true
+    },
+    {
+      "name": "仅明确503拒绝有限重试，超时记录未知且不重放",
+      "passed": true
+    },
+    {
+      "name": "页面取消中止在途请求，刷新和重启读回保留取消终态且不重复请求",
+      "passed": true
+    },
+    {
+      "name": "取消响应在途时历史选择受到保护，迟到结果不覆盖另一次调用",
+      "passed": true
+    },
+    {
+      "name": "固定备用仅采用指定发布版本，不满足上下文或链式备用不发请求",
+      "passed": true
+    },
+    {
+      "name": "等待中的模型停用阻止下一次请求，既有调用历史仍可读",
+      "passed": true
+    },
+    {
+      "name": "重试前重新解析当前凭据版本，撤销后阻止后续实际请求",
+      "passed": true
+    },
+    {
+      "name": "未批准的模型服务源在发出请求前被拒绝，调用者不能覆盖目的地或凭据",
+      "passed": true
+    },
+    {
+      "name": "API重启保留已完成记录，在途租约过期明确未知且读取不重放",
+      "passed": true
+    },
+    {
+      "name": "刷新从服务器恢复记录，390px检查按钮与最后策略字段在会话框上方可操作",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "servedClientMatches": true,
+  "provider": "owned loopback HTTP protocol fixture",
+  "actualExternalProviderCalls": 0,
+  "limitations": [
+    "Fixture uses generated credentials only. Actual DeepSeek inference remains pending a usable shared credential reference.",
+    "This acceptance proves model service execution. dsh employee consumption and business actions require their own acceptance.",
+    "Cancellation aborts the HTTP connection. This browser case proves persisted cancellation and post-restart immutability; it does not claim that an aborted connection delivered a later provider reply."
+  ],
+  "sourceHashes": {
+    "backend/src/ai/controller.ts": "3aa354832a5753af6e316aaa6c6260a3da23746de175090c2436c37510f28889",
+    "backend/src/ai/domain.ts": "c669ccc2d47a557e3332d9847c9b49e77bc9f6e1ddde3572832b3f419f7afb8d",
+    "backend/src/ai/model-call-domain.ts": "328fe187b76c2f4c4b30dc2d7c14bfa8772b2cafaf90fd6cbc3eb14d357dddf6",
+    "backend/src/ai/model-call-repository.ts": "ef1ac6a0ca38e290a8d383af8bea4da0a5231f047453525de9c181206aa70fda",
+    "backend/src/ai/model-call-service.ts": "47d62daa521433dadf5679ae17bcbd810122afb7f606b03d7ca9488446c9c2e8",
+    "backend/src/ai/model-context.ts": "185c50414cd3389fb13a7f0623b263c45cec2d9e0e8d8bf2fccac67d75928cce",
+    "backend/src/ai/model-network.ts": "25e0a3a6fe15ad918bfba09193af429ccf4c38c3af30505ff519fbbbafca63d6",
+    "backend/src/ai/model-transport.ts": "049baf2b5c4c0fed7b331125f8f563870201d7c3e84995a7da23bb155670298c",
+    "backend/src/ai/pagination.ts": "95b6ab864d58b8be0509fc37a30586fdb084ac6f5289a4f6d3708d95888cc5a8",
+    "backend/src/ai/repository.ts": "5e071faeccd2bfa7fd2a4d9b8c64c4549047995f13b7793e742bfbcbbf9bd634",
+    "backend/src/ai/schema.ts": "ee7d4834a08653e48dafcc238c52e480b871d72d4c60f9d7dcf93749838ba84d",
+    "backend/src/app.ts": "32a9ec22723907e24873440175a8705f6151007bea618ceeb34fb2662fec700d",
+    "backend/src/config.ts": "cf772b8585ab50cd07b5cf220e1fa9ad4d4be8feea0db2aa33adbfca3cb9d221",
+    "backend/src/identity/provider.ts": "55157479465192e7b55bef2a82a06cf580a0410e1226e4e9f69e4f224d5be768",
+    "backend/src/identity/schema.ts": "ac8477f0c09b4b2b95058d439270dbcfb89f3d3d1c2ced4997b6be850d2b5683",
+    "backend/src/identity/service.ts": "33ddfc49940f2f287726ca6511c0721eb2433e17b73e7ca7cd63e73e345c4e93",
+    "backend/src/shared/actor-session.ts": "989cb195b8c80499d411796809a0d528f6c2f212724fee3dd39c75e10d302b60",
+    "backend/src/shared/domain.ts": "34d0db2dc8d38ed56c21c892298e7a21d3ea90a80ddcb60f5eb33ab8b6c0a6fa",
+    "backend/src/shared/repository.ts": "7942e0541385529ce7c9ac00cd5be68b5f33ff98f54cf62693be1e921245cf58",
+    "backend/src/shared/schema.ts": "2e21414bebfffc0a979e5495baddf0c44e4642c79cb08d7a335ecec60048b5ee",
+    "backend/src/shared/vault.ts": "ede0ea74e3ab5bafba912df771d56906aaed848148f926185bb1d465205ac2b1",
+    "frontend/packages/workbench/src/contracts/ai-limits.ts": "7a7927f85a450489a6babd14927d668530741d6126eed281cfa34d0ea3dde674",
+    "frontend/packages/workbench/src/contracts/ai.ts": "bcaa56052b36d9efe7a135f1ff36fa4cc3d6bb484543efa94f0774e4dd141bbd",
+    "frontend/packages/workbench/src/contracts/auth.ts": "b19ddde6e682eda789195d5fc5550e3989bd3d58852d70c3630e47395d60dbbe",
+    "frontend/packages/workbench/src/contracts/json.ts": "9d5b19bf92bc43efd0f128cafc5305c2febbe1f3dea8b6abf32f1068f446a17a",
+    "frontend/packages/workbench/src/contracts/method-config.ts": "4ee38a9133bdfcafdcf67007e8a3ba057173dd54f8b2c0d13415eb0b947b7c6c",
+    "frontend/packages/workbench/src/contracts/model-call-response.ts": "7624d115798c05d99bef31c9a732e8f81993267f35bcd8a10717a9aa9b3ac311",
+    "frontend/packages/workbench/src/contracts/model-calls.ts": "b9b71911d03ce073f4999db07652711a08bf3edeb99f3d26e7f2ac733807ef0f",
+    "frontend/packages/workbench/src/contracts/model-config.ts": "0c788689835df587febc81bec9b701726206e0f0fbe97b6adefe258d6685a38b",
+    "frontend/packages/workbench/src/contracts/object-drafts.ts": "be107913331f4c10db13e02e72ae44972581d1bf81d3db7819d2aed8b19d9fcb",
+    "frontend/packages/workbench/src/contracts/ontology-modeling.ts": "cd87db058e5764a1f20c8635ac96c2ad763de32ecf234fe6d5940858a1384cfb",
+    "frontend/packages/workbench/src/contracts/ontology.ts": "d6cece61f6b1991e81c7ab23fa85720c29f7a60bd0b52ebb9cc19d7b9503c21a",
+    "frontend/packages/workbench/src/contracts/recognition-draft.ts": "677c43cc834eb62a258ebe61bfae872c6581907e5274cf2430c57886f20de819",
+    "frontend/packages/workbench/src/contracts/recognition-policy.json": "fba1c0f21db054c77709a2fc3d901efe2e7d97bf8d333bdc24f95f02ec9834f4",
+    "frontend/packages/workbench/src/contracts/recognition.ts": "f018c85e711256a1c125c207d8265845de2373ec3421022429540ae8a87c3c45",
+    "frontend/packages/workbench/src/contracts/shared.ts": "e3e8a8e9774d35d41f33c0fe4da4a4428728dcca134904149fb4049a925ebb5b",
+    "frontend/packages/workbench/src/features/ai/AiPage.tsx": "54379126eee6d185a6c5589eb9175ccb953006e1343f4aaf9bfa46073cfd2b57",
+    "frontend/packages/workbench/src/features/ai/MethodActions.tsx": "be143e12b7db6baa5249d007f7b842efe23eb07d942bdf319a2f43b3bafd613c",
+    "frontend/packages/workbench/src/features/ai/MethodEditor.tsx": "f6cacbc6d96ab349d6dd3acdc3a56fb022df971f3d1d30993fe9431b9c16d926",
+    "frontend/packages/workbench/src/features/ai/ModelCheckPanel.tsx": "7ec534ab539ea4c2f426ac062ab6fe3dbbbe5589d1723ac161937493f4ac4dfe",
+    "frontend/packages/workbench/src/features/ai/ModelConstraintsView.tsx": "ea9de33328c735162981add3b66c94f2933e88223092d383a6d85df726f3e22a",
+    "frontend/packages/workbench/src/features/ai/ModelDetail.tsx": "248955d9f33ecececc627648817f44ea51dd6f803a72b4b973da21c8e776e258",
+    "frontend/packages/workbench/src/features/ai/ModelEditor.tsx": "7a451cbfcb838995b7ec5828d7f2f5ab01dd05202b34e993b57354763dce2acd",
+    "frontend/packages/workbench/src/features/ai/ai.css": "884ea484f87beb1d8063f88a31f4ad5b2c8c01bba5a218246bf37befbdd528ef",
+    "frontend/packages/workbench/src/features/ai/catalog-model.ts": "e86bc6b50805be9c182f7b320bee2aa3749a3c85e83dc7552820ab26df8c4bae",
+    "frontend/packages/workbench/src/features/ai/edit-session.ts": "d7ba1d481bdde6d8f920a742de62a7aac156e8707a1c307465bb3d177da706c0",
+    "frontend/packages/workbench/src/features/ai/editor-model.ts": "d249b748556cb5f1260f0a9c7889b09d7285704d90955bd2b73f449f63222631",
+    "frontend/packages/workbench/src/features/ai/editor-persistence.ts": "be1bf0f0d1386d169dba3bb86bbd17ad3968597f4a1ba7e71f8f055df89c15a2",
+    "frontend/packages/workbench/src/features/ai/model-check-state.ts": "a65db6bf25457a21cd15be883a717839f402097ff8baefae64290bf39ccd7eaa",
+    "frontend/packages/workbench/src/features/ai/model-editor-model.ts": "1f0a5a14f90252d87f2dc2d0ac6318ba52e43e4d495246ea560ed49ac913454d",
+    "frontend/packages/workbench/src/features/ai/use-editor-persistence.ts": "1cfc5c3de1744d7091e4cf720b1b70f2bdcfbb391372066002649398355bbbb3",
+    "frontend/packages/workbench/src/services/browser-ontology-service.ts": "5482e1ddd5a85d650a4db60b7015d1d89135273bec4d624bafa116d1caee2ecb",
+    "frontend/packages/workbench/src/services/http-ai-service.ts": "3d0c59b89d32cdbe3b02de290a607ffe0fd2b5d8390192aea376ba085d87a1e2",
+    "frontend/packages/workbench/src/services/http-auth-service.ts": "9dbb66725bc91c27df11f9df4131039a740302889cd993b0e61a75975879e9d7",
+    "frontend/packages/workbench/src/services/http-ontology-service.ts": "bed717eb79e0197fe5e7981c71715a7aad68552dee60c9a180b07275c62b7e5c",
+    "frontend/packages/workbench/src/services/http-recognition-service.ts": "47db769ea50842652e66dad245c341a4ceba534bb3beb3465eea0bd683521b7e",
+    "frontend/packages/workbench/src/services/http-shared-service.ts": "0615589b00d83ea3e4acbf8269b2a595958fe64fb227f3643646017f01df1b59",
+    "frontend/packages/workbench/src/services/modeling-helpers.ts": "f436e2ebc0487a0795b7ed5a317cb0d6d8a947ec07162f681ec2aef704d21260",
+    "frontend/packages/workbench/src/services/object-publication.ts": "0e7fd8d853f0c7bbaea22076239046006bd61c42afb94c1ebc1e6f7679dfc3ee",
+    "frontend/packages/workbench/src/services/ontology-service.ts": "36361b1225673d36f068de52407d2c08c2929beab3f1ae888dd4999710362a44",
+    "integrations/dsh-workbench/src/ai-api-host.mjs": "e4b07c6084f4e7afdfffa9a5552ca16a196bd62dbde4d3475728d007f70d1b67",
+    "integrations/dsh-workbench/src/client.tsx": "d247586492541896e05ac274c068dd2e86b7b2404ec13ce46960571dcbcff3d7"
+  },
+  "invalidProviderReplies": [
+    "INVALID_PROVIDER_RESPONSE",
+    "EMPTY_PROVIDER_OUTPUT",
+    "PROVIDER_REDIRECT",
+    "PROVIDER_HTTP_ERROR",
+    "INVALID_PROVIDER_RESPONSE",
+    "INVALID_PROVIDER_RESPONSE",
+    "INCOMPLETE_PROVIDER_OUTPUT"
+  ],
+  "timeout": {
+    "status": "unknown",
+    "errorCode": "PROVIDER_TIMEOUT",
+    "attempts": 1,
+    "actualProviderRequests": 1
+  },
+  "cancelSelectionRace": {
+    "protection": "selected-call-response-guard",
+    "lateResponseDidNotReplaceSelection": true
+  },
+  "apiRestart": {
+    "differentPid": true
+  },
+  "cancelCompletionBarrier": "Owned prior API process stopped; cancelled terminal row identical after restart.",
+  "mobile": {
+    "width": 390,
+    "checkAboveComposer": true,
+    "policySaveAboveComposer": true,
+    "horizontalOverflow": false
+  },
+  "stableSource": true,
+  "sourceRevisionStable": true,
+  "fixtureRequests": [
+    {
+      "number": 1,
+      "path": "/v1/chat/completions",
+      "credentialMatched": true,
+      "body": {
+        "model": "fixture-new-draft",
+        "stream": false,
+        "max_tokens": 512,
+        "messages": [
+          {
+            "role": "system",
+            "content": "This is a minimal availability check. Reply briefly with OK."
+          },
+          {
+            "role": "user",
+            "content": "OK?"
+          }
+        ]
+      }
+    }
+  ],
+  "finishedAt": "2026-10-15T17:26:32.726Z"
+}

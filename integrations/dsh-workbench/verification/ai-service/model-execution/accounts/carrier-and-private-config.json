@@ -1,0 +1,27 @@
+{
+  "startedAt": "2026-10-15T23:25:39.301Z",
+  "finishedAt": "2026-10-15T23:27:16.084Z",
+  "sourceRevision": "913c4791d5c701b7b04709ffe580b87bccca5e7a",
+  "sourceRevisionUnchanged": true,
+  "clientSha256": "c1ea4529610e633343e1cfe6c09e2499e2ed34cbee521fb1e142e0b1def78923",
+  "accountReportSha256": "5a18f345ad0cd0cee931229178f886668f95e36cf9a7755e3f40fda118efd63f",
+  "accountReportClientMatches": true,
+  "actualClientServed": true,
+  "stableClient": true,
+  "canonicalClientUnchanged": true,
+  "privateConfigFilesCompared": 3,
+  "privateConfigFilesUnchanged": true,
+  "processExitCode": 0,
+  "actualExternalProviderCalls": 0,
+  "qualifiedExistingDataPreserved": true,
+  "generatedUsersCleaned": 3,
+  "generatedWorkspaceCleaned": true,
+  "actualLogoutAdmission": {
+    "oldSessionRejected": true,
+    "nextProviderAttemptBlocked": true,
+    "attempts": 1,
+    "persistedStatus": "failed",
+    "errorCode": "UNAUTHORIZED",
+    "actorVerified": true
+  }
+}
