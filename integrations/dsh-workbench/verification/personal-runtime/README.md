@@ -2,6 +2,8 @@
 
 This suite uses a real Nest API and PostgreSQL, two ordinary accounts from a controlled HTTP identity provider, the production personal gateway and Docker pool, the unmodified official dsh model editor and composer, and a controlled OpenAI Chat Completions SSE endpoint. A controlled answer proves provider/key/model consumption; it does not prove a real external provider call.
 
+Each account configures two distinct channels (separate keys, models and answer markers), with equal provider/reference names across A/B and different values. Official composer selection is exercised for both channels, including after cold restore; saved native defaults and existing conversation selections are read back. A uploads a real PNG through the official file picker and reads its exact stored bytes twice before B attempts that same existing attachment reference. Fault tests keep missing/revoked/unreachable conditions active until the correlated request reaches a terminal error (or explicit pre-admission denial), assert no correlated alternate-channel/owner request, and recover with a separate successful request. A/B concurrency requires overlapping actual marked chat request intervals, excluding background title calls and same-owner overlap. Pure proof/fixture regressions are in `test/personal-runtime-proof.test.mjs`.
+
 Run after building the website, platform client and final personal runtime image:
 
 ```powershell

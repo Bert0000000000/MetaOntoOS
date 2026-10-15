@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
+import {randomUUID} from 'node:crypto';
 import {dismissNativeSetup} from '../../scripts/browser-support.mjs';
 
 export async function loginOwner(page,origin,owner,password) {
@@ -21,7 +22,8 @@ export async function openModels(page) {
 }
 export async function configureProviders(page,owner,baseURL,onProgress=()=>{}) {
  const dialog=await openModels(page);
- for(const route of ['acceptance-primary','acceptance-secondary']){
+ for(const channel of owner.channels){
+  const route=channel.route;
   onProgress(owner.id+'-'+route+'-begin');
   await dialog.getByRole('button',{name:'添加模型提供商',exact:true}).click();
   await dialog.getByRole('tab',{name:'自定义模型 API',exact:true}).click();
@@ -30,27 +32,31 @@ export async function configureProviders(page,owner,baseURL,onProgress=()=>{}) {
   await editor.getByLabel('显示名称',{exact:true}).fill(route);
   await editor.getByLabel('API 地址',{exact:true}).fill(baseURL);
   await editor.getByLabel('API 协议',{exact:true}).selectOption('openai-completions');
-  await editor.getByLabel('API 密钥',{exact:true}).fill(owner.key);
+  await editor.getByLabel('API 密钥',{exact:true}).fill(channel.key);
   await editor.getByRole('button',{name:'添加模型',exact:true}).click();
-  await editor.getByLabel('模型 ID 1',{exact:true}).fill(owner.model);
+  await editor.getByLabel('模型 ID 1',{exact:true}).fill(channel.model);
+  await editor.getByRole('button',{name:'模型选项 1',exact:true}).click();await editor.getByRole('checkbox',{name:'图片',exact:true}).check();
   await editor.getByRole('button',{name:'创建提供商',exact:true}).click();
   const card=dialog.getByRole('listitem').filter({hasText:route});
   await card.getByText(route,{exact:true}).waitFor();await card.getByRole('button',{name:/^编辑/}).waitFor();
-  assert.equal((await page.content()).includes(owner.key),false);
+  assert.equal((await page.content()).includes(channel.key),false);
   owner.savedProviders=(owner.savedProviders??0)+1;onProgress(owner.id+'-'+route+'-saved');
  }
  await page.keyboard.press('Escape');
  await dialog.waitFor({state:'hidden'});
 }
-export async function nativeChat(page,owner) {
- await page.getByRole('button',{name:'新建会话',exact:true}).click();
+export async function nativeChat(page,owner,{channel=owner.channels[0],newSession=true,marker='NATIVE_ACCEPTANCE:'+randomUUID(),attachment}={}) {
+ if(newSession)await page.getByRole('button',{name:'新建会话',exact:true}).click();
  await dismissNativeSetup(page,500);
  await page.getByRole('button',{name:/^(请选择模型|选择模型，当前)/}).click();
- await page.getByRole('menuitemradio').filter({hasText:owner.model}).first().click();
+ await page.getByRole('menuitemradio').filter({hasText:channel.model}).click();
+ if(attachment){await page.locator('input[type="file"]').first().setInputFiles(attachment);await page.getByRole('button',{name:'移除图片 '+attachment.name,exact:true}).waitFor();}
  const composer=page.locator('[contenteditable="true"][role="textbox"],textarea').filter({visible:true}).first();
- await composer.fill('Return the controlled acceptance answer for my account.');
+ await composer.fill(marker+' Return the controlled acceptance answer for my selected channel.');
+ const sent=page.waitForRequest(request=>new URL(request.url()).pathname==='/api/session/prompt'&&request.method()==='POST'&&JSON.stringify(request.postDataJSON()?.payload?.args?.request?.content).includes(marker));
  await composer.press('Enter');
- await page.getByText(owner.answer,{exact:false}).first().waitFor({timeout:45000});
+ const request=(await sent).postDataJSON().payload.args.request;
+ await page.getByText(channel.answer,{exact:false}).first().waitFor({timeout:45000});return {marker,sessionId:request.sessionId,requestId:request.requestId};
 }
 export async function safeScreenshot(page,path,secrets) {
  const state=await page.evaluate(()=>JSON.stringify({html:document.documentElement.outerHTML,local:{...localStorage},session:{...sessionStorage}}));

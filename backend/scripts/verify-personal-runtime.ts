@@ -25,6 +25,8 @@ import {startModelFixture} from '../../integrations/dsh-workbench/verification/p
 import {loginOwner,configureProviders,nativeChat,captureThemes,safeScreenshot} from '../../integrations/dsh-workbench/verification/personal-runtime/browser.mjs';
 // @ts-ignore native WS acceptance
 import {verifyStreamIsolation,connectStream} from '../../integrations/dsh-workbench/verification/personal-runtime/streams.mjs';
+// @ts-ignore meaningful native proof assertions
+import {overlappingOwnerRequests,terminalTurnFor} from '../../integrations/dsh-workbench/verification/personal-runtime/assertions.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url)),output=resolve(root,'integrations/dsh-workbench/verification/personal-runtime');
 const base=await readConfig(),database=new URL(base.databaseUrl).pathname.slice(1),ci=process.env.CI==='true';
@@ -35,9 +37,10 @@ assert.equal(new URL(adminUrl).pathname,'/'+database);assert.equal(new URL(admin
 if(ci)assert.equal(new URL(adminUrl).href,new URL(process.env.METAONTOOS_CI_DATABASE_URL!).href);
 const runId='native-acceptance-'+randomUUID(),workspaceId=runId,runtimeRoot=resolve(root,'.local',runId);
 const privateValues=[base.apiToken,base.vaultKey!,randomUUID()],password=privateValues[2]+'-Fixture!',bootstrapToken=randomUUID();privateValues.push(password,bootstrapToken,base.databaseUrl,adminUrl,new URL(base.databaseUrl).password,new URL(adminUrl).password);
-const owners=['a','b'].map(id=>({id,email:id+'@example.test',key:'controlled-'+randomUUID(),model:'controlled-model-'+id,answer:'CONTROLLED_NATIVE_ANSWER_'+id.toUpperCase(),accountId:'',cookie:'',sessionId:'',savedProviders:0}));privateValues.push(...owners.map(o=>o.key));
+const owners=['a','b'].map(id=>{const channels=['primary','secondary'].map(channel=>({route:'acceptance-'+channel,key:'controlled-'+randomUUID(),model:'controlled-model-'+id+'-'+channel,answer:'CONTROLLED_NATIVE_ANSWER_'+id.toUpperCase()+'_'+channel.toUpperCase()}));return {id,email:id+'@example.test',channels,...channels[0],accountId:'',cookie:'',sessionId:'',savedProviders:0};});privateValues.push(...owners.flatMap(owner=>owner.channels.map(channel=>channel.key)));
+const attachment={name:'private-a.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')};
 const report:any={generatedAt:new Date().toISOString(),scope:'Controlled identity and model fixtures; actual Nest/PostgreSQL, production gateway, isolated Docker and official dsh browser',runId,database,checks:[],pageErrors:[],unexpectedDenied:[],modelRequests:[],completed:false,cleanup:{database:false,volumes:false},externalProviderConfirmed:false};
-const admin=postgres(adminUrl,{max:1,onnotice:()=>{}}),provider=await providerFixture(),model=await startModelFixture(owners,{onRequest:(entry:any)=>console.log('MODEL controlled fixture request owner='+entry.owner+' stream='+entry.stream+' modelMatches='+entry.modelMatches)});
+const admin=postgres(adminUrl,{max:1,onnotice:()=>{}}),provider=await providerFixture(),model=await startModelFixture(owners,{latencyMs:2500,onRequest:(entry:any)=>console.log('MODEL controlled fixture request owner='+entry.owner+' channel='+entry.channel+' stream='+entry.stream+' modelMatches='+entry.modelMatches)});
 let app:Awaited<ReturnType<typeof createApp>>|undefined,runtime:any,browser:any;let current='initialization';
 const pages:any[]=[],contexts:any[]=[],poolNamespace=createHash('sha256').update(process.platform==='win32'?runtimeRoot.toLowerCase():runtimeRoot).digest('hex').slice(0,12);
 const privateBindings=new Map<string,any>();
@@ -133,62 +136,90 @@ try {
   return {status:response.status,value:await response.json() as any};
  };
  const rpc=async(owner:typeof owners[number],method:string,args:any={})=>{const response=await rpcRaw(owner,method,args);assert.equal(response.status,200,method+' HTTP');assert.equal(response.value.result?.ok,true,method+' result: '+JSON.stringify(response.value.result?.error));return response.value.result.value;};
- const history=async(owner:typeof owners[number])=>{const projections=await rpc(owner,'session/projections',{request:{sessionId:owner.sessionId}});assert.equal(projections.kind,'sequenced');return rpc(owner,'session/page',{request:{address:{kind:'session',sessionId:owner.sessionId},throughSeq:projections.asOfSeq,maxMessages:100}});};
+ const history=async(owner:typeof owners[number],sessionId=owner.sessionId)=>{const projections=await rpc(owner,'session/projections',{request:{sessionId}});assert.equal(projections.kind,'sequenced');return rpc(owner,'session/page',{request:{address:{kind:'session',sessionId},throughSeq:projections.asOfSeq,maxMessages:100}});};
+ const waitTurn=async(owner:typeof owners[number],sessionId:string,requestId:string,kind:string)=>{const deadline=Date.now()+90000;while(Date.now()<deadline){const page=await history(owner,sessionId),terminal=terminalTurnFor(page.records,requestId);if(terminal){assert.equal(terminal.reason.kind,kind,'Correlated request must reach expected terminal turn');return {terminal,page};}await new Promise(resolve=>setTimeout(resolve,250));}throw Error('No correlated native terminal turn for '+kind+' within90s');};
+ const newSelectedSession=async(owner:typeof owners[number],channel=owner.channels[0])=>{const session=await rpc(owner,'session/create',{request:{cwd:'/workspace'}});await rpc(owner,'session/selectModel',{request:{sessionId:session.sessionId,provider:channel.route,model:channel.model}});return session.sessionId;};
+ const prompt=async(owner:typeof owners[number],sessionId:string,marker:string)=>{const requestId=randomUUID(),result=await rpcRaw(owner,'session/prompt',{request:{requestId,mode:'queue',sessionId,content:[{type:'text',text:marker+' controlled acceptance'}]}});assert.equal(result.status,200);return {requestId,result};};
+ const recover=async(owner:typeof owners[number])=>{const sessionId=await newSelectedSession(owner),marker='NATIVE_ACCEPTANCE:'+randomUUID(),sent=await prompt(owner,sessionId,marker);assert.equal(sent.result.value.result?.ok,true);const settled=await waitTurn(owner,sessionId,sent.requestId,'completed');assert.ok(JSON.stringify(settled.page).includes(owner.answer));assert.ok(model.requests.some((request:any)=>request.marker===marker&&request.owner===owner.id&&request.channel===owner.channels[0].route&&request.modelMatches));return {marker,terminal:settled.terminal};};
+ const assertNoFallback=(marker:string,owner:typeof owners[number])=>{for(const request of [...model.requests,...model.rejected].filter((request:any)=>request.marker===marker)){assert.equal(request.owner,owner.id);assert.equal(request.channel,owner.channels[0].route);assert.equal(request.model,owner.model);assert.equal(request.keySha256,createHash('sha256').update(owner.key).digest('hex'));}};
  await check('ordinary A/B website login and official native models UI writes encrypted own credentials',async()=>{
   for(let i=0;i<owners.length;i++){
    const owner=owners[i];await loginOwner(pages[i],origin,owner,password);
    owner.cookie=(await contexts[i].cookies()).filter((c:any)=>!c.name.startsWith('dsh-auth-')).map((c:any)=>c.name+'='+c.value).join('; ');assert.ok(owner.cookie);privateValues.push(owner.cookie);
    assert.equal((await contexts[i].cookies()).some((c:any)=>c.name.startsWith('dsh-auth-')),false);
    await configureProviders(pages[i],owner,model.baseURL,(phase:string)=>{(report.progress??=[]).push({phase,at:new Date().toISOString()});console.log('PROGRESS '+phase);});
-   const catalog=JSON.stringify(await rpc(owner,'session/modelCatalog'));assert.ok(catalog.includes(owner.model));assert.ok(!catalog.includes(owners[1-i].model));
+   const catalog=JSON.stringify(await rpc(owner,'session/modelCatalog'));for(const channel of owner.channels)assert.ok(catalog.includes(channel.model));for(const channel of owners[1-i].channels)assert.ok(!catalog.includes(channel.model));
   }
   const rows=await admin`select account_id,reference,envelope from metaontoos_personal_ai.native_credentials where workspace_id=${workspaceId} and domain='reference'`;
-  for(const owner of owners){assert.ok(rows.some(row=>row.account_id===owner.accountId&&row.reference==='ACCEPTANCE_PRIMARY_API_KEY'));assert.ok(!JSON.stringify(rows).includes(owner.key));}
+  for(const owner of owners)for(const channel of owner.channels){assert.ok(rows.some(row=>row.account_id===owner.accountId&&row.reference===channel.route.toUpperCase().replaceAll('-','_')+'_API_KEY'));assert.ok(!JSON.stringify(rows).includes(channel.key));}
  });
  await check('actual concurrent native composer calls consume own provider/model/key and stream distinct answers',async()=>{
-  await Promise.all(owners.map((owner,i)=>nativeChat(pages[i],owner)));
-  for(let i=0;i<owners.length;i++){const owner=owners[i],other=owners[1-i];assert.equal((await pages[i].locator('body').innerText()).includes(other.answer),false);const sessions=await rpc(owner,'session/list',{_request:{}});owner.sessionId=sessions.items[0]?.sessionId;assert.ok(owner.sessionId);assert.ok(model.requests.some((r:any)=>r.owner===owner.id&&r.stream&&r.modelMatches));}
-  assert.ok(model.peak>=2,'Model requests must overlap');
+  const markers=Object.fromEntries(owners.map(owner=>[owner.id,'NATIVE_ACCEPTANCE:'+randomUUID()]));
+  const chats=await Promise.all(owners.map((owner,i)=>nativeChat(pages[i],owner,{marker:markers[owner.id],...i===0?{attachment}:{}})));
+  for(let i=0;i<owners.length;i++){const owner=owners[i],other=owners[1-i];owner.sessionId=chats[i].sessionId;await waitTurn(owner,owner.sessionId,chats[i].requestId,'completed');for(const channel of other.channels)assert.equal((await pages[i].locator('body').innerText()).includes(channel.answer),false);assert.ok(model.requests.some((r:any)=>r.marker===markers[owner.id]&&r.owner===owner.id&&r.channel===owner.channels[0].route&&r.stream&&r.modelMatches));}
+  assert.ok(overlappingOwnerRequests(model.requests,markers),'Actual A/B chat request intervals must overlap; same-owner/title requests do not count');report.concurrentMarkers=markers;
+ });
+ await check('official composer switches both owners to their distinct secondary channel and persists defaults',async()=>{
+  report.nativeDefaultsBefore={};
+  for(let i=0;i<owners.length;i++){const owner=owners[i],channel=owner.channels[1],chat=await nativeChat(pages[i],owner,{channel,newSession:false});assert.equal(chat.sessionId,owner.sessionId);await waitTurn(owner,owner.sessionId,chat.requestId,'completed');assert.ok(model.requests.some((request:any)=>request.marker===chat.marker&&request.owner===owner.id&&request.channel===channel.route&&request.model===channel.model&&request.modelMatches));
+   const deadline=Date.now()+15000;let catalog;do{catalog=await rpc(owner,'session/modelCatalog');if(catalog.default.provider===channel.route&&catalog.default.model===channel.model)break;await new Promise(resolve=>setTimeout(resolve,250));}while(Date.now()<deadline);assert.equal(catalog.default.provider,channel.route);assert.equal(catalog.default.model,channel.model);report.nativeDefaultsBefore[owner.id]=catalog.default;
+  }
  });
  await check('native official settings fit light/dark desktop and 390px mobile without key readback',async()=>{await captureThemes(pages[0],output,privateValues);});
+ await check('real official image upload has an owner readback baseline and B cannot reuse its exact reference',async()=>{
+  const [a,b]=owners,page=await history(a);
+  const find=(value:any):any=>{if(!value||typeof value!=='object')return;if(typeof value.attachmentId==='string'&&value.mediaType==='image/png')return value;for(const nested of Object.values(value)){const result=find(nested);if(result)return result;}};
+  const reference=find(page);assert.ok(reference,'Official uploaded image must be durably referenced by A session');
+  const own=await rpc(a,'session/attachment',{request:{sessionId:a.sessionId,attachmentId:reference.attachmentId}}),bytes=Buffer.from(own.data,'base64');
+  assert.equal(own.attachment.attachmentId,reference.attachmentId);assert.equal(own.attachment.name,attachment.name);assert.equal(bytes.length,own.attachment.bytes);assert.ok(bytes.length>0);assert.equal(own.attachment.width,1);assert.equal(own.attachment.height,1);
+  assert.equal((await rpc(a,'session/attachment',{request:{sessionId:a.sessionId,attachmentId:reference.attachmentId}})).data,own.data,'A must read exact same persisted bytes');
+  for(const sessionId of [a.sessionId,b.sessionId]){const denied=await rpcRaw(b,'session/attachment',{request:{sessionId,attachmentId:reference.attachmentId}});assert.equal(denied.status,200);assert.equal(denied.value.result?.ok,false);assert.equal(denied.value.result.error.code,sessionId===a.sessionId?'session/not-found':'session/attachment-invalid');const serialized=JSON.stringify(denied.value);for(const secret of [own.data,attachment.name,'image/png'])assert.equal(serialized.includes(secret),false,'Cross-owner attachment bytes and metadata must not leak');}
+  report.attachmentProof={ownerReadTwice:true,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),foreignSessionDenied:true,foreignReferenceInOwnSessionDenied:true};
+ });
  await check('refresh and relogin preserve own provider catalog and own history',async()=>{
   for(let i=0;i<owners.length;i++){const owner=owners[i];await pages[i].reload();assert.ok(JSON.stringify(await rpc(owner,'session/list',{_request:{}})).includes(owner.sessionId));await pages[i].request.post(origin+'/metaontoos-platform/auth/logout',{data:{},headers:{Origin:origin}});await loginOwner(pages[i],origin,owner,password);owner.cookie=(await contexts[i].cookies()).map((c:any)=>c.name+'='+c.value).join('; ');privateValues.push(owner.cookie);assert.ok(JSON.stringify(await rpc(owner,'session/modelCatalog')).includes(owner.model));assert.ok(JSON.stringify(await rpc(owner,'session/list',{_request:{}})).includes(owner.sessionId));}
  });
  await check('cold production factory restore retains owner volumes, config and conversation history',async()=>{
-  await runtime.close();runtime=await start();for(const owner of owners){assert.ok(JSON.stringify(await rpc(owner,'session/modelCatalog')).includes(owner.model));assert.ok(JSON.stringify(await rpc(owner,'session/list',{_request:{}})).includes(owner.sessionId));assert.ok(JSON.stringify(await history(owner)).includes(owner.answer),'Cold persisted history must include own completed answer');}
+  await Promise.all(pages.map(page=>page.goto('about:blank')));await runtime.close();runtime=await start();report.nativeDefaultsAfter={};
+  for(let i=0;i<owners.length;i++){const owner=owners[i],catalog=await rpc(owner,'session/modelCatalog');report.nativeDefaultsAfter[owner.id]=catalog.default;for(const channel of owner.channels)assert.ok(JSON.stringify(catalog).includes(channel.model));assert.deepEqual(catalog.default,report.nativeDefaultsBefore[owner.id],'Official saved personal default must survive cold factory restart');
+   assert.ok(JSON.stringify(await rpc(owner,'session/list',{_request:{}})).includes(owner.sessionId));const restored=JSON.stringify(await history(owner));for(const channel of owner.channels)assert.ok(restored.includes(channel.answer),'Cold persisted history must include each own channel answer');
+   const selected=(await rpc(owner,'session/projections',{request:{sessionId:owner.sessionId}})).values.modelSelection.next;assert.equal(selected.provider,owner.channels[1].route);assert.equal(selected.model,owner.channels[1].model);
+   await pages[i].goto(origin+'/');await pages[i].getByTestId('platform-home').waitFor();for(const [at,channel]of owner.channels.entries()){const chat=await nativeChat(pages[i],owner,{channel,newSession:at===0});await waitTurn(owner,chat.sessionId,chat.requestId,'completed');assert.ok(model.requests.some((request:any)=>request.marker===chat.marker&&request.owner===owner.id&&request.channel===channel.route&&request.modelMatches));}
+  }
  });
  await check('guessed cross-owner session/attachment and stale account headers fail closed',async()=>{
   const [a,b]=owners;assert.equal((await rpcRaw(b,'settings/describe',{}, {accountMatch:a.accountId})).status,409);
   assert.equal((await rpcRaw(a,'host/processes',{})).status,403);
   assert.ok(!JSON.stringify(await rpc(b,'session/list',{_request:{}})).includes(a.sessionId));
-  for(const method of ['session/page','session/attachment']){const request=method==='session/attachment'?{sessionId:a.sessionId,attachmentId:randomUUID()}:{address:{kind:'session',sessionId:a.sessionId},throughSeq:1,maxMessages:20};const response=await rpcRaw(b,method,{request});assert.equal(response.value.result?.ok,false,method+' guessed other session must fail');assert.ok(!JSON.stringify(response.value).includes(a.answer));}
+  const otherPage=await rpcRaw(b,'session/page',{request:{address:{kind:'session',sessionId:a.sessionId},throughSeq:1,maxMessages:20}});assert.equal(otherPage.value.result?.error?.code,'session/not-found');assert.ok(!JSON.stringify(otherPage.value).includes(a.answer));
   const unauthorized=await fetch(origin+'/api/settings/describe',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({type:'client-request',rpcId:randomUUID(),method:'settings/describe',payload:{args:{}}})});assert.equal(unauthorized.status,401);
   report.streams=await verifyStreamIsolation(origin,owners);
  });
  await check('missing and revoked A key cannot consume B credentials or a global fallback',async()=>{
-  const [a,b]=owners;const before=model.requests.filter((r:any)=>r.owner==='b').length;
+  const [a,b]=owners,missingSession=await newSelectedSession(a),missingMarker='NATIVE_ACCEPTANCE:'+randomUUID();
   await rpc(a,'credentials/unset',{ref:'ACCEPTANCE_PRIMARY_API_KEY'});
   const description=await rpc(a,'credentials/describe',{refs:['ACCEPTANCE_PRIMARY_API_KEY']});assert.ok(!JSON.stringify(description).includes(a.key));
-  // Explicit native prompt; a failed key resolution may return immediately or arrive as a session error.
-  const missing=await rpcRaw(a,'session/prompt',{request:{requestId:randomUUID(),mode:'queue',sessionId:a.sessionId,content:[{type:'text',text:'missing-key acceptance'}]}});assert.equal(missing.status,200);assert.equal(missing.value.result?.error?.code,'session/provider-credentials-unavailable');
-  await new Promise(resolve=>setTimeout(resolve,1200));assert.equal(model.requests.filter((r:any)=>r.owner==='b').length,before);
-  await rpc(a,'credentials/set',{ref:'ACCEPTANCE_PRIMARY_API_KEY',value:a.key});model.revoke(a.key);
-  const revoked=await rpcRaw(a,'session/prompt',{request:{requestId:randomUUID(),mode:'queue',sessionId:a.sessionId,content:[{type:'text',text:'revoked-key acceptance'}]}});assert.equal(revoked.status,200);assert.equal(revoked.value.result?.ok,true);
-  await new Promise(resolve=>setTimeout(resolve,1200));assert.equal(model.requests.filter((r:any)=>r.owner==='b').length,before);assert.ok(model.rejected.some((request:any)=>request.owner==='a'&&request.status===401),'Revoked own credential must reach the controlled rejection');model.restore(a.key);
+  const missing=await prompt(a,missingSession,missingMarker);let missingTerminal;
+  if(missing.result.value.result?.ok)missingTerminal=(await waitTurn(a,missingSession,missing.requestId,'error')).terminal;
+  else assert.equal(missing.result.value.result?.error?.code,'session/provider-credentials-unavailable');
+  assertNoFallback(missingMarker,a);assert.equal(model.requests.some((request:any)=>request.marker===missingMarker),false,'Missing reference must never invoke any model');
+  await rpc(a,'credentials/set',{ref:'ACCEPTANCE_PRIMARY_API_KEY',value:a.key});const missingRecovery=await recover(a);
+  const revokedSession=await newSelectedSession(a),revokedMarker='NATIVE_ACCEPTANCE:'+randomUUID();model.revoke(a.key);
+  const revoked=await prompt(a,revokedSession,revokedMarker);assert.equal(revoked.result.value.result?.ok,true);
+  const revokedTerminal=(await waitTurn(a,revokedSession,revoked.requestId,'error')).terminal;
+  assertNoFallback(revokedMarker,a);assert.ok(model.rejected.some((request:any)=>request.marker===revokedMarker&&request.owner==='a'&&request.channel===a.route&&request.status===401),'Correlated rejected turn must consume own revoked credential');
+  model.restore(a.key);const revokedRecovery=await recover(a);report.keyFailures={missing:{marker:missingMarker,terminal:missingTerminal??'rejected-before-admission',recovery:missingRecovery},revoked:{marker:revokedMarker,terminal:revokedTerminal,recovery:revokedRecovery}};
   assert.ok(JSON.stringify(await rpc(b,'session/modelCatalog')).includes(b.model));
  });
  await check('unreachable own provider fails without another account or provider fallback',async()=>{
-  const a=owners[0],before=model.requests.length;
-  await rpc(a,'session/cancel',{request:{sessionId:a.sessionId}});
+  const a=owners[0],sessionId=await newSelectedSession(a),marker='NATIVE_ACCEPTANCE:'+randomUUID();
   const description=await rpc(a,'settings/describe'),ns=description.namespaces.find((value:any)=>value.ns==='llm-pi-ai');assert.ok(ns);
   await rpc(a,'settings/mutate',{ns:'llm-pi-ai',expectedRevision:ns.revision,ops:[{op:'set',path:['providers','acceptance-primary','baseURL'],value:'http://127.0.0.1:1/v1'}]});
-  const created=await rpc(a,'session/create',{request:{cwd:'/workspace'}}),sessionId=created.sessionId;
-  await rpc(a,'session/selectModel',{request:{sessionId,provider:'acceptance-primary',model:a.model}});
-  await rpc(a,'session/prompt',{request:{requestId:randomUUID(),mode:'queue',sessionId,content:[{type:'text',text:'unreachable acceptance'}]}});
-  await new Promise(resolve=>setTimeout(resolve,1500));assert.equal(model.requests.length,before,'Unreachable route must not invoke configured secondary or B model');
-  await rpc(a,'session/cancel',{request:{sessionId}});
+  const sent=await prompt(a,sessionId,marker);assert.equal(sent.result.value.result?.ok,true);const terminal=(await waitTurn(a,sessionId,sent.requestId,'error')).terminal;
+  assertNoFallback(marker,a);assert.equal(model.requests.some((request:any)=>request.marker===marker),false,'Unreachable route must not invoke secondary or B model during its entire turn');
   const fresh=await rpc(a,'settings/describe'),revision=fresh.namespaces.find((value:any)=>value.ns==='llm-pi-ai').revision;
   await rpc(a,'settings/mutate',{ns:'llm-pi-ai',expectedRevision:revision,ops:[{op:'set',path:['providers','acceptance-primary','baseURL'],value:model.baseURL}]});
+  const recovery=await recover(a);report.unreachableFailure={marker,terminal,recovery};
  });
  await check('account change and expired login stop stale native access',async()=>{
   const [a,b]=owners,activeSocket=await connectStream(origin,b);

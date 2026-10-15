@@ -2,22 +2,26 @@ import {createServer} from 'node:http';
 import {createHash,randomUUID} from 'node:crypto';
 
 /** Controlled OpenAI-compatible endpoint. Secrets stay in memory; evidence has fingerprints only. */
-export async function startModelFixture(owners,{onRequest=()=>{}}={}) {
+export async function startModelFixture(owners,{onRequest=()=>{},latencyMs=400}={}) {
+ const routes=owners.flatMap(owner=>(owner.channels??[owner]).map(channel=>({...channel,id:owner.id,channel:channel.route??'acceptance-primary'})));
  const requests=[],rejected=[],active=new Set(),revoked=new Set();let peak=0;
  const sha=value=>createHash('sha256').update(value).digest('hex');
  const server=createServer(async(req,res)=>{
   try {
    const parts=[];let size=0;for await(const part of req){size+=part.length;if(size>2*1024*1024)throw Error();parts.push(part);}
-   const key=String(req.headers.authorization??'').replace(/^Bearer /,''),owner=owners.find(value=>value.key===key);
-   if(!owner||revoked.has(key)){rejected.push({owner:owner?.id??null,keySha256:sha(key),path:req.url,status:401});res.writeHead(401,{'Content-Type':'application/json'});res.end(JSON.stringify({error:{message:'Controlled credential rejected',type:'authentication_error'}}));return;}
+   const body=parts.length?JSON.parse(Buffer.concat(parts).toString()):{},key=String(req.headers.authorization??'').replace(/^Bearer /,''),owner=routes.find(value=>value.key===key);
+   const user=body.messages?.filter(message=>message.role==='user').at(-1),text=typeof user?.content==='string'?user.content:user?.content?.find(part=>part.type==='text')?.text??'';
+   const marker=text.startsWith('NATIVE_ACCEPTANCE:')?text.split(/\s/)[0]:null;
+   if(!owner||revoked.has(key)){rejected.push({owner:owner?.id??null,channel:owner?.channel??null,model:body.model??null,marker,keySha256:sha(key),path:req.url,status:401,startedAt:Date.now(),endedAt:Date.now()});res.writeHead(401,{'Content-Type':'application/json'});res.end(JSON.stringify({error:{message:'Controlled credential rejected',type:'authentication_error'}}));return;}
    if(req.method==='GET'&&req.url==='/v1/models'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({object:'list',data:[{id:owner.model,object:'model',owned_by:'controlled-fixture'}]}));return;}
    if(req.method!=='POST'||req.url!=='/v1/chat/completions'){res.writeHead(404);res.end();return;}
-   const body=JSON.parse(Buffer.concat(parts).toString()),id='chatcmpl-'+randomUUID();
-   const entry={owner:owner.id,model:body.model,keySha256:sha(key),stream:body.stream===true,modelMatches:body.model===owner.model};requests.push(entry);onRequest(entry);
+   const id='chatcmpl-'+randomUUID();
+   const entry={owner:owner.id,channel:owner.channel,model:body.model,marker,keySha256:sha(key),stream:body.stream===true,modelMatches:body.model===owner.model,startedAt:Date.now(),endedAt:null};requests.push(entry);onRequest(entry);
+   res.once('finish',()=>{entry.endedAt=Date.now();});
    if(!entry.modelMatches){res.writeHead(400);res.end();return;}
    active.add(id);peak=Math.max(peak,active.size);
-   res.once('close',()=>active.delete(id));
-   await new Promise(resolve=>setTimeout(resolve,400));
+   res.once('close',()=>{active.delete(id);entry.endedAt??=Date.now();});
+   await new Promise(resolve=>setTimeout(resolve,latencyMs));
    const choice=content=>({id,object:'chat.completion.chunk',created:Math.floor(Date.now()/1000),model:owner.model,choices:[{index:0,delta:content,finish_reason:null}]});
    if(body.stream!==true){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({id,object:'chat.completion',created:Math.floor(Date.now()/1000),model:owner.model,choices:[{index:0,message:{role:'assistant',content:owner.answer},finish_reason:'stop'}],usage:{prompt_tokens:5,completion_tokens:5,total_tokens:10}}));return;}
    res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache','Connection':'keep-alive'});
