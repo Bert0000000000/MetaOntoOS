@@ -1,8 +1,9 @@
 /** Task 4: actual Nest/PostgreSQL + production account gateway + Docker + official browser + controlled SSE model. */
 import assert from 'node:assert/strict';
 import {createServer} from 'node:net';
+import {request as httpRequest} from 'node:http';
 import {randomUUID,createHash} from 'node:crypto';
-import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile,unlink} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -34,11 +35,13 @@ assert.equal(new URL(adminUrl).pathname,'/'+database);assert.equal(new URL(admin
 if(ci)assert.equal(new URL(adminUrl).href,new URL(process.env.METAONTOOS_CI_DATABASE_URL!).href);
 const runId='native-acceptance-'+randomUUID(),workspaceId=runId,runtimeRoot=resolve(root,'.local',runId);
 const privateValues=[base.apiToken,base.vaultKey!,randomUUID()],password=privateValues[2]+'-Fixture!',bootstrapToken=randomUUID();privateValues.push(password,bootstrapToken,base.databaseUrl,adminUrl,new URL(base.databaseUrl).password,new URL(adminUrl).password);
-const owners=['a','b'].map(id=>({id,email:id+'@example.test',key:'controlled-'+randomUUID(),model:'controlled-model-'+id,answer:'CONTROLLED_NATIVE_ANSWER_'+id.toUpperCase(),accountId:'',cookie:'',sessionId:''}));privateValues.push(...owners.map(o=>o.key));
+const owners=['a','b'].map(id=>({id,email:id+'@example.test',key:'controlled-'+randomUUID(),model:'controlled-model-'+id,answer:'CONTROLLED_NATIVE_ANSWER_'+id.toUpperCase(),accountId:'',cookie:'',sessionId:'',savedProviders:0}));privateValues.push(...owners.map(o=>o.key));
 const report:any={generatedAt:new Date().toISOString(),scope:'Controlled identity and model fixtures; actual Nest/PostgreSQL, production gateway, isolated Docker and official dsh browser',runId,database,checks:[],pageErrors:[],unexpectedDenied:[],modelRequests:[],completed:false,cleanup:{database:false,volumes:false},externalProviderConfirmed:false};
-const admin=postgres(adminUrl,{max:1,onnotice:()=>{}}),provider=await providerFixture(),model=await startModelFixture(owners);
+const admin=postgres(adminUrl,{max:1,onnotice:()=>{}}),provider=await providerFixture(),model=await startModelFixture(owners,{onRequest:(entry:any)=>console.log('MODEL controlled fixture request owner='+entry.owner+' stream='+entry.stream+' modelMatches='+entry.modelMatches)});
 let app:Awaited<ReturnType<typeof createApp>>|undefined,runtime:any,browser:any;let current='initialization';
 const pages:any[]=[],contexts:any[]=[],poolNamespace=createHash('sha256').update(process.platform==='win32'?runtimeRoot.toLowerCase():runtimeRoot).digest('hex').slice(0,12);
+const privateBindings=new Map<string,any>();
+const inFlightEnsures=new Map<string,number>();
 const check=async(name:string,run:()=>Promise<void>)=>{current=name;console.log('CHECK '+name);await run();report.checks.push(name);console.log('PASS '+name);};
 const freePort=()=>new Promise<number>((done,reject)=>{const s=createServer();s.once('error',reject);s.listen(0,'127.0.0.1',()=>{const port=(s.address() as {port:number}).port;s.close(()=>done(port));});});
 const redact=(value:unknown)=>privateValues.filter(Boolean).reduce((text,key)=>text.split(key).join('[redacted]'),String(value));
@@ -49,6 +52,45 @@ const captureRuntime=async(stage='failure')=>{
   const result=await promisify(execFile)('docker',['logs','--tail','120',id],{windowsHide:true,maxBuffer:2*1024*1024}).catch(error=>({stdout:error.stdout??'',stderr:error.stderr??''}));
   const log=diagnosticRedact(result.stdout+'\n'+result.stderr);await writeFile(resolve(runtimeRoot,info.Name.replace(/^\//,'')+'-'+stage+'-runtime.log'),log,{mode:0o600});entry.errors=log.split(/\r?\n/).filter(line=>/error|failed|exception|unavailable|denied/i.test(line)).slice(-24);report.runtimeDiagnostics.push(entry);
  }
+};
+const diagnosePool=async()=>{
+ report.privateNativeProbes=[];
+ for(const owner of owners){const binding=privateBindings.get(owner.accountId);if(!binding)continue;
+  for(let attempt=0;attempt<3;attempt++){
+   const result:any={owner:owner.id,attempt,phase:'pool.ensure'},started=Date.now();
+   try{
+    const instance=await binding.pool.ensure(binding.owner);result.ensureMs=Date.now()-started;result.ensureReady=!!instance;
+    for(const method of ['llm/listProviders','settings/describe']){
+     const body=JSON.stringify({type:'client-request',rpcId:randomUUID(),method,payload:{args:{}}});
+     const probe:any=await new Promise((done,reject)=>{const request=httpRequest(new URL('/api/'+method,instance.origin),{method:'POST',headers:{Host:instance.authority,Origin:runtime.origin,Cookie:instance.cookie+'; '+owner.cookie,'Content-Type':'application/json','Content-Length':Buffer.byteLength(body)},timeout:10000},response=>{const chunks:Buffer[]=[];response.on('data',chunk=>chunks.push(chunk));response.on('end',()=>{try{const value=JSON.parse(Buffer.concat(chunks).toString());done({method,status:response.statusCode,ok:value.result?.ok??null,code:value.result?.error?.code??value.code??null});}catch{done({method,status:response.statusCode,code:'NON_JSON'});}});});request.once('error',reject);request.once('timeout',()=>request.destroy(Error('probe timeout')));request.end(body);});
+     (result.upstream??=[]).push(probe);
+     const publicResponse=await fetch(runtime.origin+'/api/'+method,{method:'POST',headers:{Cookie:owner.cookie,Origin:runtime.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':owner.accountId},body,signal:AbortSignal.timeout(15000)});const publicBody=await publicResponse.json() as any;
+     (result.public??=[]).push({method,status:publicResponse.status,ok:publicBody.result?.ok??null,code:publicBody.result?.error?.code??publicBody.code??null});
+    }
+   }catch(error:any){result.failure={phase:result.ensureReady?'native-http':'pool.ensure',name:error.name,code:error.code??null,message:diagnosticRedact(error.message)};}
+   report.privateNativeProbes.push(result);
+   await writeFile(resolve(output,'report.json'),JSON.stringify(report,null,2));console.log('DIAGNOSTIC owner='+owner.id+' attempt='+attempt+' ensure='+result.ensureReady+' upstream='+JSON.stringify(result.upstream??[])+' public='+JSON.stringify(result.public??[])+' failure='+JSON.stringify(result.failure??null));
+  }
+ }
+};
+const diagnoseOwnPrompt=async()=>{
+ const owner=owners[0];if(!owner.cookie)return;
+ const evidence:any={owner:'a',scope:'diagnostic controlled native prompt after original failed gate; never external proof',steps:[]};report.promptDiagnostic=evidence;
+ const call=async(method:string,args:any)=>{const response=await fetch(runtime.origin+'/api/'+method,{method:'POST',headers:{Cookie:owner.cookie,Origin:runtime.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':owner.accountId},body:JSON.stringify({type:'client-request',rpcId:randomUUID(),method,payload:{args}}),signal:AbortSignal.timeout(15000)});const value=await response.json() as any;evidence.steps.push({method,status:response.status,ok:value.result?.ok??null,code:value.result?.error?.code??value.code??null});assert.equal(response.status,200);assert.equal(value.result?.ok,true);return value.result.value;};
+ try{
+  const catalog=await call('session/modelCatalog',{});if(!JSON.stringify(catalog).includes(owner.model)){evidence.skipped='A own configured model is absent; no prompt sent';return;}
+  const session=await call('session/create',{request:{cwd:'/workspace'}});await call('session/selectModel',{request:{sessionId:session.sessionId,provider:'acceptance-primary',model:owner.model}});
+  const before=model.requests.filter((value:any)=>value.owner==='a').length;await call('session/prompt',{request:{requestId:randomUUID(),sessionId:session.sessionId,mode:'queue',content:[{type:'text',text:'Diagnostic: return the controlled answer for my account.'}]}});
+  const deadline=Date.now()+15000;while(Date.now()<deadline&&model.requests.filter((value:any)=>value.owner==='a').length===before)await new Promise(resolve=>setTimeout(resolve,250));
+  evidence.controlledRequestObserved=model.requests.filter((value:any)=>value.owner==='a').length>before;
+  if(evidence.controlledRequestObserved){await new Promise(resolve=>setTimeout(resolve,1000));const projections=await call('session/projections',{request:{sessionId:session.sessionId}});const page=await call('session/page',{request:{address:{kind:'session',sessionId:session.sessionId},throughSeq:projections.asOfSeq,maxMessages:100}});evidence.ownAnswerInHistory=JSON.stringify(page).includes(owner.answer);}
+ }catch(error){evidence.failure=diagnosticRedact(error);}
+ await writeFile(resolve(output,'report.json'),JSON.stringify(report,null,2));console.log('DIAGNOSTIC A controlled prompt '+JSON.stringify(evidence));
+};
+const snapshotPages=async()=>{
+ const snapshots=[];
+ for(let i=0;i<pages.length;i++){const page=pages[i];snapshots.push({owner:owners[i].id,path:new URL(page.url()==='about:blank'?'http://invalid/':page.url()).pathname,body:await page.locator('body').innerText().then((value:string)=>diagnosticRedact(value).slice(0,2000)).catch(()=>''),alerts:await page.getByRole('alert').allTextContents().then((values:string[])=>values.map(redact)),buttons:await page.getByRole('button').evaluateAll((nodes:Element[])=>nodes.map(node=>({text:node.textContent,ariaLabel:node.getAttribute('aria-label'),title:node.getAttribute('title'),role:node.getAttribute('role')}))).then((value:unknown)=>JSON.parse(diagnosticRedact(JSON.stringify(value)))),inputs:await page.locator('input').evaluateAll((nodes:Element[])=>nodes.map(node=>({ariaLabel:node.getAttribute('aria-label'),placeholder:node.getAttribute('placeholder'),type:node.getAttribute('type')}))),dialogs:await page.getByRole('dialog').allTextContents().then((values:string[])=>values.map(redact))});await safeScreenshot(page,resolve(runtimeRoot,'failure-'+i+'.png'),privateValues).catch(()=>{});}
+ return snapshots;
 };
 try {
  await mkdir(output,{recursive:true});await mkdir(runtimeRoot,{recursive:true});
@@ -64,17 +106,18 @@ try {
  const adminCookie=(await setup(undefined,'/api/auth/initialize',{email:config.auth.bootstrapEmail,password,bootstrapToken})).cookie!;privateValues.push(adminCookie);
  let shared=(await setup(adminCookie,'/api/shared/state')).body.state;
  for(const owner of owners){shared=(await setup(adminCookie,'/api/shared/commands',{revision:shared.revision,action:'member-save',payload:{id:owner.id,name:owner.id,kind:'human',email:owner.email,roleIds:[],delegateId:''}})).body.state;owner.accountId=(await setup(adminCookie,'/api/auth/accounts',{principalId:owner.id,email:owner.email,password})).body.id;}
- const image=process.env.PERSONAL_RUNTIME_IMAGE??'metaontoos-personal-dsh:0.2.1-alpha.2';
- report.imageId=JSON.parse(await dockerRun(['image','inspect',image]))[0].Id;
+ const imageReference=process.env.PERSONAL_RUNTIME_IMAGE??'metaontoos-personal-dsh:0.2.1-alpha.2';
+ report.imageId=JSON.parse(await dockerRun(['image','inspect',imageReference]))[0].Id;report.imageReference=imageReference;const image=report.imageId;
  const acceptanceDockerRun=async(args:string[])=>{
+  const commandStarted=Date.now();
   if(['stop','rm'].includes(args[0])){
    try{const info=JSON.parse(await dockerRun(['inspect',args.at(-1)!]))[0];if(info.Config.Labels?.['io.metaontoos.personal-runtime.pool']===poolNamespace&&info.Config.Labels?.['io.metaontoos.personal-runtime.kind']==='native')await captureRuntime('before-'+args[0]);}catch{/* Diagnostic cannot weaken the actual ownership policy. */}
   }
-  return dockerRun(args);
+  try{const result=await dockerRun(args);(report.dockerCommands??=[]).push({verb:args[0],...['volume','network','container'].includes(args[0])?{subcommand:args[1]}:{},elapsedMs:Date.now()-commandStarted,exitCode:0});return result;}catch(error:any){const entry={verb:args[0],elapsedMs:Date.now()-commandStarted,exitCode:error.code??null,resourceMissing:/No such (?:object|container|volume|network)|not found/i.test(error.stderr??'')};(report.dockerFailures??=[]).push(entry);(report.dockerCommands??=[]).push(entry);throw error;}
  };
  const proxyConfig={origin:apiOrigin,token:config.apiToken,authMode:'account'};
  const observedVerify=async(cookie:string)=>{const started=Date.now();try{const result=await requestAccountApi(proxyConfig,'/session',{cookie,timeoutMs:5000});if(result.status!==200){(report.authFailures??=[]).push({status:result.status,code:result.payload?.code,elapsedMs:Date.now()-started});throw Object.assign(Error('Personal runtime authorization unavailable.'),{status:[401,403].includes(result.status)?result.status:503});}return sessionProjection(result.payload);}catch(error:any){(report.authFailures??=[]).push({name:error.name,status:error.status??null,elapsedMs:Date.now()-started});throw error;}};
- const start=()=>startPersonalRuntime({config:proxyConfig,workspaceId,port,runtimeRoot,image,websiteRoot:resolve(root,'frontend/apps/website/dist'),recheckMs:300,verify:observedVerify,poolFactory:(options:any)=>createPersonalRuntimePool({...options,run:acceptanceDockerRun})});
+ const start=()=>startPersonalRuntime({config:proxyConfig,workspaceId,port,runtimeRoot,image,websiteRoot:resolve(root,'frontend/apps/website/dist'),recheckMs:300,verify:observedVerify,poolFactory:(options:any)=>{const pool=createPersonalRuntimePool({...options,run:acceptanceDockerRun});return {...pool,async ensure(owner:any){privateBindings.set(owner.accountId,{owner,pool});const started=Date.now(),concurrent=(inFlightEnsures.get(owner.accountId)??0)+1;inFlightEnsures.set(owner.accountId,concurrent);const event:any={owner:owners.find(value=>value.accountId===owner.accountId)?.id??'fixture-other',inFlight:concurrent};try{const result=await pool.ensure(owner);event.ok=true;return result;}catch(error:any){event.ok=false;event.message=diagnosticRedact(error.message);(report.poolFailures??=[]).push({phase:'ensure',...event});throw error;}finally{inFlightEnsures.set(owner.accountId,(inFlightEnsures.get(owner.accountId)??1)-1);event.elapsedMs=Date.now()-started;(report.poolEnsures??=[]).push(event);}}};}});
  runtime=await start();assert.equal(runtime.origin,origin);
  let playwrightPackage=process.env.METAONTOOS_PLAYWRIGHT_PACKAGE||resolve(root,'.github/ci/package.json');
  if(!ci&&!process.env.METAONTOOS_PLAYWRIGHT_PACKAGE)playwrightPackage='C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json';
@@ -82,7 +125,8 @@ try {
  for(const owner of owners){
   const context=await browser.newContext({viewport:{width:1440,height:1000},locale:'zh-CN',colorScheme:'light'}),page=await context.newPage();page.setDefaultTimeout(15000);contexts.push(context);pages.push(page);
   page.on('pageerror',(error:Error)=>report.pageErrors.push(redact(error.message)));
-  page.on('response',async(response:any)=>{const path=new URL(response.url()).pathname;if(path.startsWith('/api/')&&response.status()>=400){const entry:any={owner:owner.id,path,status:response.status(),check:current};if(path==='/api/credentials/describe'){try{entry.args=response.request().postDataJSON()?.payload?.args;entry.response=diagnosticRedact((await response.text()).slice(0,1000));}catch{}}const lifecycle=['refresh and relogin preserve own provider catalog and own history','account change and expired login stop stale native access'].includes(current)&&[401,409].includes(response.status());if(lifecycle)(report.expectedDenied??=[]).push(entry);else report.unexpectedDenied.push(entry);}});
+  page.on('console',(message:any)=>{if(message.type()==='error')(report.consoleErrors??=[]).push({owner:owner.id,text:diagnosticRedact(message.text()).slice(0,1000)});});
+  page.on('response',async(response:any)=>{const path=new URL(response.url()).pathname;if(path.startsWith('/api/')&&response.status()>=400){const entry:any={owner:owner.id,path,status:response.status(),check:current};try{if(path==='/api/credentials/describe')entry.args=response.request().postDataJSON()?.payload?.args;entry.response=diagnosticRedact((await response.text()).slice(0,1000));}catch{}const lifecycle=['refresh and relogin preserve own provider catalog and own history','account change and expired login stop stale native access'].includes(current)&&[401,409].includes(response.status());if(lifecycle)(report.expectedDenied??=[]).push(entry);else report.unexpectedDenied.push(entry);}else if(path.startsWith('/metaontoos-platform/')&&path.includes('-api')&&response.status()>=400)(report.businessDenied??=[]).push({owner:owner.id,path,status:response.status(),check:current,fixtureHasBusinessRole:false});});
  }
  const rpcRaw=async(owner:typeof owners[number],method:string,args:any={},options:any={})=>{
   const response=await fetch(origin+'/api/'+method,{method:'POST',headers:{Cookie:owner.cookie,Origin:origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':options.accountMatch??owner.accountId},body:JSON.stringify({type:'client-request',rpcId:randomUUID(),method,payload:{args}})});
@@ -95,7 +139,7 @@ try {
    const owner=owners[i];await loginOwner(pages[i],origin,owner,password);
    owner.cookie=(await contexts[i].cookies()).filter((c:any)=>!c.name.startsWith('dsh-auth-')).map((c:any)=>c.name+'='+c.value).join('; ');assert.ok(owner.cookie);privateValues.push(owner.cookie);
    assert.equal((await contexts[i].cookies()).some((c:any)=>c.name.startsWith('dsh-auth-')),false);
-   await configureProviders(pages[i],owner,model.baseURL);
+   await configureProviders(pages[i],owner,model.baseURL,(phase:string)=>{(report.progress??=[]).push({phase,at:new Date().toISOString()});console.log('PROGRESS '+phase);});
    const catalog=JSON.stringify(await rpc(owner,'session/modelCatalog'));assert.ok(catalog.includes(owner.model));assert.ok(!catalog.includes(owners[1-i].model));
   }
   const rows=await admin`select account_id,reference,envelope from metaontoos_personal_ai.native_credentials where workspace_id=${workspaceId} and domain='reference'`;
@@ -157,11 +201,16 @@ try {
  });
  assert.deepEqual(report.pageErrors,[],'Unexpected browser runtime errors');assert.deepEqual(report.unexpectedDenied,[],'Unexpected denied official browser calls');report.completed=true;
 }catch(error){report.failure={check:current,message:redact(error)};console.error('Native personal runtime acceptance failed at '+current+'; safe report written.');process.exitCode=1;
- await captureRuntime().catch(error=>{report.runtimeDiagnosticFailure=diagnosticRedact(error);});
- report.failure.pages=[];
- for(let i=0;i<pages.length;i++){const page=pages[i];report.failure.pages.push({owner:owners[i].id,path:new URL(page.url()==='about:blank'?'http://invalid/':page.url()).pathname,alerts:await page.getByRole('alert').allTextContents().then((values:string[])=>values.map(redact)),buttons:await page.getByRole('button').allTextContents().then((values:string[])=>values.map(redact)),dialogs:await page.getByRole('dialog').allTextContents().then((values:string[])=>values.map(redact))});await safeScreenshot(page,resolve(runtimeRoot,'failure-'+i+'.png'),privateValues).catch(()=>{});}
  await writeFile(resolve(output,'report.json'),JSON.stringify(report,null,2));
- if(!ci&&process.env.METAONTOOS_PERSONAL_DIAGNOSE==='true'){console.log('DIAGNOSTIC failure captured under '+runtimeRoot+'; retaining owned runtime for 60 seconds before cleanup.');await new Promise(resolve=>setTimeout(resolve,60000));}
+ await captureRuntime().catch(error=>{report.runtimeDiagnosticFailure=diagnosticRedact(error);});
+ if(!ci&&process.env.METAONTOOS_PERSONAL_DIAGNOSE==='true'){await diagnosePool().catch(error=>{report.poolDiagnosticFailure=diagnosticRedact(error);});await diagnoseOwnPrompt().catch(error=>{report.promptDiagnosticFailure=diagnosticRedact(error);});}
+ report.failure.pages=await snapshotPages();
+ await writeFile(resolve(output,'report.json'),JSON.stringify(report,null,2));
+ if(!ci&&process.env.METAONTOOS_PERSONAL_DIAGNOSE==='true'){
+  console.log('DIAGNOSTIC failure captured under '+runtimeRoot+'; retaining owned runtime for 180 seconds before cleanup.');
+  const deadline=Date.now()+180000;
+  while(Date.now()<deadline){try{const command=JSON.parse(await readFile(resolve(runtimeRoot,'diagnostic-command.json'),'utf8'));await unlink(resolve(runtimeRoot,'diagnostic-command.json'));if(command.action==='release')break;if(command.action==='snapshot')report.liveSnapshot=await snapshotPages();if(command.action==='probes')await diagnosePool();await writeFile(resolve(output,'report.json'),JSON.stringify(report,null,2));}catch(error:any){if(error.code!=='ENOENT')report.commandDiagnosticFailure=diagnosticRedact(error);}await new Promise(resolve=>setTimeout(resolve,1000));}
+ }
 }finally{
  const cleanupStage=async(stage:string)=>{report.cleanup.stage=stage;await mkdir(output,{recursive:true});await writeFile(resolve(output,'report.json'),JSON.stringify(report,null,2));};
  await cleanupStage('browser');try{await browser?.close();}catch(error){report.cleanup.browserFailure=diagnosticRedact(error);process.exitCode=1;}

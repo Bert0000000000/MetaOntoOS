@@ -19,9 +19,10 @@ export async function openModels(page) {
  assert.equal(await dialog.getByRole('button',{name:'AI 配置',exact:true}).count(),0);
  return dialog;
 }
-export async function configureProviders(page,owner,baseURL) {
+export async function configureProviders(page,owner,baseURL,onProgress=()=>{}) {
  const dialog=await openModels(page);
  for(const route of ['acceptance-primary','acceptance-secondary']){
+  onProgress(owner.id+'-'+route+'-begin');
   await dialog.getByRole('button',{name:'添加模型提供商',exact:true}).click();
   await dialog.getByRole('tab',{name:'自定义模型 API',exact:true}).click();
   const editor=dialog.getByRole('tabpanel',{name:'自定义模型 API',exact:true});
@@ -33,8 +34,10 @@ export async function configureProviders(page,owner,baseURL) {
   await editor.getByRole('button',{name:'添加模型',exact:true}).click();
   await editor.getByLabel('模型 ID 1',{exact:true}).fill(owner.model);
   await editor.getByRole('button',{name:'创建提供商',exact:true}).click();
-  await dialog.getByRole('button',{name:'编辑 '+route,exact:true}).waitFor();
+  const card=dialog.getByRole('listitem').filter({hasText:route});
+  await card.getByText(route,{exact:true}).waitFor();await card.getByRole('button',{name:/^编辑/}).waitFor();
   assert.equal((await page.content()).includes(owner.key),false);
+  owner.savedProviders=(owner.savedProviders??0)+1;onProgress(owner.id+'-'+route+'-saved');
  }
  await page.keyboard.press('Escape');
  await dialog.waitFor({state:'hidden'});

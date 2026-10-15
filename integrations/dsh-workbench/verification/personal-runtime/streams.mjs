@@ -15,8 +15,9 @@ export async function followSnapshot(origin,owner,sessionId){
 }
 export async function verifyStreamIsolation(origin,owners){
  const [a,b]=owners;
- const own=await followSnapshot(origin,a,a.sessionId);assert.ok(JSON.stringify(own).includes(a.answer),'Own native follow includes own history');assert.ok(!JSON.stringify(own).includes(b.answer));
- const guessed=await followSnapshot(origin,b,a.sessionId);assert.ok(!JSON.stringify(guessed).includes(a.answer));assert.ok(guessed.some(frame=>frame.type==='error'||frame.type==='end'),'Other owner follow must reject guessed session');
+ const own=await followSnapshot(origin,a,a.sessionId),ownText=JSON.stringify(own);assert.ok(ownText.includes(a.answer),'Own native follow includes own history');assert.ok(!ownText.includes(b.answer));
+ const guessed=await followSnapshot(origin,b,a.sessionId),guessedText=JSON.stringify(guessed);assert.ok(!guessedText.includes(a.answer));assert.ok(guessed.some(frame=>frame.type==='error'||frame.type==='end'),'Other owner follow must reject guessed session');
+ for(const owner of owners)assert.equal((ownText+guessedText).includes(owner.key),false,'Native follow frames must never contain saved credentials');assert.equal((ownText+guessedText).includes('dsh-auth-'),false,'Native admission cookie must not appear in frames');
  await assert.rejects(connectStream(origin,b,a.accountId));
- return {ownSnapshot:true,crossOwnerRejected:true,staleHandshakeRejected:true};
+ return {ownSnapshot:true,crossOwnerRejected:true,staleHandshakeRejected:true,noCredentialInFrames:true};
 }

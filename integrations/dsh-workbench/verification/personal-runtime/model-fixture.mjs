@@ -2,7 +2,7 @@ import {createServer} from 'node:http';
 import {createHash,randomUUID} from 'node:crypto';
 
 /** Controlled OpenAI-compatible endpoint. Secrets stay in memory; evidence has fingerprints only. */
-export async function startModelFixture(owners) {
+export async function startModelFixture(owners,{onRequest=()=>{}}={}) {
  const requests=[],rejected=[],active=new Set(),revoked=new Set();let peak=0;
  const sha=value=>createHash('sha256').update(value).digest('hex');
  const server=createServer(async(req,res)=>{
@@ -13,7 +13,7 @@ export async function startModelFixture(owners) {
    if(req.method==='GET'&&req.url==='/v1/models'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({object:'list',data:[{id:owner.model,object:'model',owned_by:'controlled-fixture'}]}));return;}
    if(req.method!=='POST'||req.url!=='/v1/chat/completions'){res.writeHead(404);res.end();return;}
    const body=JSON.parse(Buffer.concat(parts).toString()),id='chatcmpl-'+randomUUID();
-   const entry={owner:owner.id,model:body.model,keySha256:sha(key),stream:body.stream===true,modelMatches:body.model===owner.model};requests.push(entry);
+   const entry={owner:owner.id,model:body.model,keySha256:sha(key),stream:body.stream===true,modelMatches:body.model===owner.model};requests.push(entry);onRequest(entry);
    if(!entry.modelMatches){res.writeHead(400);res.end();return;}
    active.add(id);peak=Math.max(peak,active.size);
    res.once('close',()=>active.delete(id));
