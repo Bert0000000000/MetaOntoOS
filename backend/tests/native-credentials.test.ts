@@ -2,6 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash,randomUUID} from 'node:crypto';
+import {createServer,request as httpRequest} from 'node:http';
+import {setImmediate as nextTurn} from 'node:timers/promises';
 import postgres from 'postgres';
 import {createApp} from '../src/app.ts';
 import {readConfig} from '../src/config.ts';
@@ -9,6 +11,77 @@ import {IdentityService} from '../src/identity/service.ts';
 import {providerFixture} from './identity-provider-fixture.ts';
 
 const endpoint='/api/internal/personal-runtime/credentials';
+// A real HTTP boundary holds the first provider verification while the remaining
+// injected requests enter Nest. It never replaces IdentityService or its SQL.
+async function controlledProvider(){
+ const provider=await providerFixture();let verifies=0,held:{entered:()=>void;released:Promise<void>}|undefined;
+ const proxy=createServer(async(req,res)=>{
+  if(req.method==='GET'&&req.url==='/auth/v1/user'){
+   verifies++;const gate=held;held=undefined;if(gate){gate.entered();await gate.released;}
+  }
+  const upstream=httpRequest(new URL(req.url!,provider.url),{method:req.method,headers:req.headers},response=>{res.writeHead(response.statusCode!,response.headers);response.pipe(res);});
+  upstream.on('error',()=>{res.writeHead(503);res.end();});req.pipe(upstream);
+ });
+ await new Promise<void>(resolve=>proxy.listen(0,'127.0.0.1',resolve));
+ return {url:`http://127.0.0.1:${(proxy.address() as {port:number}).port}`,flags:provider.flags,count:()=>verifies,
+  hold:()=>{let entered!:()=>void,release!:()=>void;const started=new Promise<void>(resolve=>{entered=resolve;}),released=new Promise<void>(resolve=>{release=resolve;});held={entered,released};return {started,release};},
+  close:async()=>{await new Promise<void>((resolve,reject)=>proxy.close(error=>error?reject(error):resolve()));await provider.close();}};
+}
+
+test('native credential bursts share only in-flight cookie verification and recheck live revocation',async()=>{
+ const base=await readConfig(),database=new URL(base.databaseUrl).pathname;
+ assert.ok(process.env.CI==='true'||process.env.NODE_ENV==='test'&&database==='/'+process.env.METAONTOOS_TEST_DATABASE_NAME&&/^\/metaontoos_personal_ai_[a-f0-9]{10}$/.test(database),'Dedicated acceptance database required');
+ const saved=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));assert.equal(new URL(saved.databaseUrl).pathname,database);
+ const admin=postgres(saved.databaseUrl,{max:2,onnotice:()=>{}}),provider=await controlledProvider(),bootstrapToken=randomUUID(),password='Native-Burst-Fixture-729!';
+ const config={...base,workspaceId:'native-burst-'+randomUUID(),webOrigin:'http://127.0.0.1:3103',auth:{url:provider.url,anonKey:'fixture-anon-key',serviceRoleKey:'fixture-service-key',bootstrapEmail:'admin@example.test',bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')}};
+ const app=await createApp(config),server=app.getHttpAdapter().getInstance();let held:ReturnType<typeof provider.hold>|undefined;
+ const call=(cookie:string|undefined,payload:Record<string,unknown>,match?:string,url=endpoint)=>server.inject({method:'POST',url,payload,headers:{authorization:'Bearer '+config.apiToken,origin:config.webOrigin,...(cookie?{cookie}:{}),...(match?{'x-metaontoos-account-match':match}:{})}});
+ try{
+  const initial=await call(undefined,{email:config.auth.bootstrapEmail,password,bootstrapToken},undefined,'/api/auth/initialize');assert.equal(initial.statusCode,200);
+  const cookie=String(initial.headers['set-cookie']).split(';')[0]!,id=initial.json().user.id as string,input={operation:'describe',key:'BURST_API_KEY'};
+  const burst=async(status:number)=>{
+   const before=provider.count();held=provider.hold();const first=call(cookie,input,id);await held.started;
+   const rest=Array.from({length:7},(_,i)=>call(i%2?cookie:`unrelated=fixture; ${cookie}; another=fixture`,input,id));
+   // inject schedules its request dispatch on nextTick; a check-phase barrier
+   // lets every sibling enter the guard before releasing the HTTP provider.
+   await nextTurn();held.release();held=undefined;const responses=await Promise.all([first,...rest]);
+   assert.deepEqual(responses.map(r=>r.statusCode),Array(8).fill(status));
+   assert.equal(provider.count()-before,1,'One concurrent cookie burst must issue exactly one external verification');return responses;
+  };
+  const responses=await burst(200);for(const response of responses)assert.deepEqual(response.json(),{configured:false,writable:true});
+  let before=provider.count();assert.equal((await call(cookie,input,id)).statusCode,200);assert.equal(provider.count()-before,1,'Completed verification must never admit the next request from a cache');
+  provider.flags({rejectUser:true});await burst(401);provider.flags({rejectUser:false});
+  before=provider.count();assert.equal((await call(cookie,input,id)).statusCode,200);assert.equal(provider.count()-before,1,'Rejected in-flight verification must be evicted so a new request can recover');
+  provider.flags({userUnavailable:true});await burst(503);provider.flags({userUnavailable:false});
+  before=provider.count();assert.equal((await call(cookie,input,id)).statusCode,200);assert.equal(provider.count()-before,1,'Provider outage must not leave a rejected admission cached');
+  const secondLogin=await call(undefined,{email:config.auth.bootstrapEmail,password},undefined,'/api/auth/login');assert.equal(secondLogin.statusCode,200);
+  const otherCookie=String(secondLogin.headers['set-cookie']).split(';')[0]!;assert.notEqual(otherCookie,cookie);
+  before=provider.count();
+  held=provider.hold();const pending=call(cookie,input,id);await held.started;
+  const independent=call(otherCookie,input,id);
+  for(const invalid of [`${cookie}; ${cookie}`,cookie.replace('metaontoos_session=','metaontoos_session=bad')])assert.equal((await call(invalid,input,id)).statusCode,401,'Malformed cookies must not join a valid in-flight verification');
+  const mismatch=call(cookie,input,randomUUID());await nextTurn();held.release();held=undefined;
+  assert.equal((await pending).statusCode,200);assert.equal((await mismatch).statusCode,403);assert.equal((await mismatch).json().code,'ACCOUNT_MISMATCH');
+  assert.equal((await independent).statusCode,200);assert.equal(provider.count()-before,2,'Distinct valid session cookies must have independent verification');
+  // Queue a real workspace mutation before releasing the shared guard resolve.
+  // Credential transactions then wait behind revocation and must reject the
+  // previously verified snapshot rather than using it as current admission.
+  held=provider.hold();const revokedFirst=call(cookie,input,id);await held.started;
+  const revokedRest=Array.from({length:3},()=>call(cookie,input,id));await nextTurn();
+  let mutationPid=0;
+  const mutation=admin.begin(async tx=>{mutationPid=(await tx`select pg_backend_pid() as pid`)[0]!.pid;await tx`select id from metaontoos_shared.workspaces where id=${config.workspaceId} for update`;await tx`update metaontoos_identity.sessions set revoked_at=now() where workspace_id=${config.workspaceId} and account_id=${id}`;});
+  let queued=false;
+  for(let attempt=0;attempt<100;attempt++){if(mutationPid&&(await admin`select 1 from pg_stat_activity where pid=${mutationPid} and cardinality(pg_blocking_pids(pid))>0`).length){queued=true;break;}await new Promise(resolve=>setTimeout(resolve,10));}
+  assert.equal(queued,true,'Revocation must already be queued ahead of credential transactions');held.release();held=undefined;await mutation;
+  assert.deepEqual((await Promise.all([revokedFirst,...revokedRest])).map(r=>r.statusCode),[401,401,401,401]);
+  before=provider.count();assert.equal((await call(cookie,input,id)).statusCode,401);assert.equal(provider.count(),before,'A currently revoked session must fail before external verification');
+ }finally{
+  held?.release();await app.close();await provider.close();
+  for(const table of ['metaontoos_personal_ai.native_credentials','metaontoos_identity.sessions','metaontoos_identity.accounts','metaontoos_shared.history','metaontoos_shared.secrets'])await admin`delete from ${admin(table)} where workspace_id=${config.workspaceId}`;
+  await admin`delete from metaontoos_shared.workspaces where id=${config.workspaceId}`;await admin.end();
+ }
+});
+
 test('native credential transport requires account service even when private bearer is valid',async()=>{
  const config={...await readConfig(),workspaceId:'native-preview-'+randomUUID(),auth:undefined},app=await createApp(config);
  try{const r=await app.getHttpAdapter().getInstance().inject({method:'POST',url:endpoint,headers:{authorization:'Bearer '+config.apiToken,origin:'http://127.0.0.1:3103'},payload:{operation:'resolve',key:'FIXTURE'}});assert.equal(r.statusCode,503);assert.equal(r.json().code,'IDENTITY_UNAVAILABLE');}finally{await app.close();}

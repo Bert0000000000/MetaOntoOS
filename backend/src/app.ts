@@ -60,6 +60,21 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const recognitionAnalyzer=options.recognitionAnalyzer??(config.recognitionBridge?createRecognitionAnalyzer(config.recognitionBridge):undefined);
   const recognitionFor=(request:IdentityRequest)=>new RecognitionServiceImpl(new RecognitionRepository(ontologyFor(request)),request.identity&&config.recognitionBridge&&!options.recognitionAnalyzer?createRecognitionAnalyzer(config.recognitionBridge,{cookie:(request.headers.cookie??'').split(';').map(part=>part.trim()).find(part=>part.startsWith('metaontoos_session='))??'',accountId:request.identity.id}):recognitionAnalyzer,recognitionRuns);
   const requireIdentity=()=>{if(!identity)throw new DomainError('账号服务尚未配置。',503,'IDENTITY_UNAVAILABLE');return identity;};
+  const nativeIdentityInFlight=new Map<string,Promise<VerifiedIdentity>>();
+  function resolveNativeIdentity(cookie:string|undefined):Promise<VerifiedIdentity>{
+    const service=requireIdentity();
+    const values=typeof cookie==='string'&&cookie.length<=8192?cookie.split(';').map(part=>part.trim()).filter(part=>part.startsWith('metaontoos_session=')):[];
+    // Invalid/duplicate cookies must pass through the normal fail-closed parser,
+    // never join an admitted request merely because one valid value is present.
+    if(values.length!==1||!/^metaontoos_session=[A-Za-z0-9_-]{43}$/.test(values[0]!))return service.resolve(cookie);
+    const key=createHash('sha256').update(values[0]!).digest('hex'),existing=nativeIdentityInFlight.get(key);
+    if(existing)return existing;
+    // Only overlap is shared: each repository execute still locks and rechecks
+    // the current session/account/workspace binding, policy and expiry itself.
+    const pending=service.resolve(values[0]!);nativeIdentityInFlight.set(key,pending);
+    const remove=()=>{nativeIdentityInFlight.delete(key);};
+    void pending.then(remove,remove);return pending;
+  }
   const sessionResult=(result:IdentitySession,response:FastifyReply)=>{response.header('Set-Cookie',result.cookie);return {user:result.user,expiresAt:result.expiresAt};};
   const attempts=new Map<string,{count:number;until:number}>();
   function limit(kind:string,email:string) {
@@ -154,7 +169,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
       if(request.headers.origin&&request.headers.origin!==webOrigin)throw new DomainError('仅允许当前平台同源访问。',403,'FORBIDDEN');
     }
     if(identity&&request.method!=='GET'&&request.headers.origin!==webOrigin)throw new DomainError('仅允许当前平台的同源操作。',403,'FORBIDDEN');
-    if(identity&&context.getClass()!==IdentityController&&context.getClass()!==DshConfigController)request.identity=await identity.resolve(request.headers.cookie);
+    if(identity&&context.getClass()!==IdentityController&&context.getClass()!==DshConfigController)request.identity=await(context.getClass()===NativeCredentialController?resolveNativeIdentity(request.headers.cookie):identity.resolve(request.headers.cookie));
     if(context.getClass()===PersonalAiController||context.getClass()===NativeCredentialController){
       const match=request.headers[PERSONAL_AI_ACCOUNT_MATCH_HEADER.toLowerCase()];
       if(!isPersonalAiAccountMatch(match))throw new DomainError('个人配置需绑定当前已验证账号。');
