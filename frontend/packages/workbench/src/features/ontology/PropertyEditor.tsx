@@ -21,7 +21,7 @@ export function PropertyEditor({ value, model, isNew, error, busy, onChange, onS
   };
   return <Modal open title={isNew ? '新增属性' : '编辑属性'} closeLabel="关闭属性编辑" onClose={busy ? () => {} : onCancel} className="moo-ontology-dialog" contentClassName="moo-object-modal-content"
     description="定义当前对象自身的属性。示例与推导说明不执行实际计算。"
-    footer={<div className="moo-object-form-actions"><Button disabled={busy} onClick={onCancel}>取消</Button>{onRecover && <Button disabled={busy} onClick={onRecover}>核对最新修订</Button>}<Button variant="primary" disabled={busy} type="submit" form={formId}>{busy ? '正在保存…' : '保存模拟草稿'}</Button></div>}>
+    footer={<div className="moo-object-form-actions"><Button disabled={busy} onClick={onCancel}>取消</Button>{onRecover && <Button disabled={busy} onClick={onRecover}>核对最新修订</Button>}<Button variant="primary" disabled={busy} type="submit" form={formId}>{busy ? '正在保存…' : '保存模型草稿'}</Button></div>}>
     <form id={formId} className="moo-object-form" onSubmit={event => { event.preventDefault(); if (!busy) onSave(); }}>
       {error && <p className="moo-object-error" role="alert">{error}</p>}
       <div className="moo-object-fields">

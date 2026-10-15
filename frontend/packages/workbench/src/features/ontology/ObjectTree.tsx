@@ -18,13 +18,11 @@ export function ObjectTree({ objects, selectedId, query, onSelect }: { objects: 
     return objects.filter(item => item.parentId === parentId && (!normalized || visible.has(item.id))).map(object => {
       const children = objects.some(item => item.parentId === object.id), closed = !normalized && collapsed.has(object.id);
       return <li key={object.id}>
-        <div className={`moo-object-tree-row ${selectedId === object.id ? 'is-selected' : ''}`} style={{ paddingLeft: 10 + depth * 16 }}>
+        <div className={`moo-object-tree-row ${selectedId === object.id ? 'is-selected' : ''}`}>
+          <button className="moo-object-tree-item" type="button" aria-label={`选择${object.name}`} aria-current={selectedId === object.id ? 'page' : undefined} onClick={() => onSelect(object.id)}><strong>{object.name}</strong><small>{depth + 1}级</small></button>
           {children ? <button className="moo-object-tree-toggle" type="button" aria-label={`${closed ? '展开' : '收起'}${object.name}`} aria-expanded={!closed} onClick={() => setCollapsed(current => {
             const next = new Set(current); if (next.has(object.id)) next.delete(object.id); else next.add(object.id); return next;
-          })}><Icon name={closed ? 'chevron-right' : 'chevron-down'} size={12} /></button> : <span className="moo-object-tree-leaf" aria-hidden="true">−</span>}
-          <button className="moo-object-tree-item" type="button" aria-label={`选择${object.name}`} aria-current={selectedId === object.id ? 'page' : undefined} onClick={() => onSelect(object.id)}>
-            <span className="moo-object-node-icon" aria-hidden="true"><Icon name="object" size={18} /></span><span><strong>{object.name}</strong><small>{object.key}</small></span>
-          </button>
+          })}><Icon name={closed ? 'chevron-right' : 'chevron-down'} size={12} /></button> : null}
         </div>
         {children && !closed && <ul>{branch(object.id, depth + 1)}</ul>}
       </li>;

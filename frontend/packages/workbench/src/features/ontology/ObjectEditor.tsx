@@ -14,8 +14,8 @@ export function ObjectEditor({ value, model, isNew, error, busy, onChange, onSav
   const change = <K extends keyof OntologyObject>(key: K, next: OntologyObject[K]) => onChange({ ...value, [key]: next });
   const options = semanticOptions(model);
   return <Modal open title={isNew ? '新建对象' : '编辑对象'} closeLabel="关闭对象编辑" onClose={busy ? () => {} : onCancel} className="moo-ontology-dialog" contentClassName="moo-object-modal-content"
-    description="保存至当前浏览器的模型草稿。父子层级只用于组织归属。"
-    footer={<div className="moo-object-form-actions"><Button disabled={busy} onClick={onCancel}>取消</Button>{onRecover && <Button disabled={busy} onClick={onRecover}>核对最新修订</Button>}<Button variant="primary" disabled={busy} type="submit" form={formId}>{busy ? '正在保存…' : '保存模拟草稿'}</Button></div>}>
+    description="保存至 Supabase 工作区模型草稿。父子层级只用于组织归属。"
+    footer={<div className="moo-object-form-actions"><Button disabled={busy} onClick={onCancel}>取消</Button>{onRecover && <Button disabled={busy} onClick={onRecover}>核对最新修订</Button>}<Button variant="primary" disabled={busy} type="submit" form={formId}>{busy ? '正在保存…' : '保存模型草稿'}</Button></div>}>
     <form id={formId} className="moo-object-form" onSubmit={event => { event.preventDefault(); if (!busy) onSave(); }}>
       {error && <p className="moo-object-error" role="alert">{error}</p>}
       <div className="moo-object-fields">
