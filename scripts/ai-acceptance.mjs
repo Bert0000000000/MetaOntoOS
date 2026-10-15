@@ -10,26 +10,27 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {assertAiAcceptanceScope,assertAiDatabaseTarget} from './ai-acceptance-scope.mjs';
 import {verifyActiveSnapshot} from '../integrations/dsh-workbench/src/snapshot.mjs';
 import {dshRuntimePatch} from '../integrations/dsh-workbench/src/dsh-runtime-patch.mjs';
+import {startModelProviderFixture} from './ai-model-provider-fixture.mjs';
 
 const mode=process.argv[2];
-if(process.argv.length!==3||!['--browser','--models','--floating','--interactive'].includes(mode))throw Error('Choose --browser, --models, --floating or --interactive explicitly.');
+if(process.argv.length!==3||!['--browser','--models','--model-execution','--floating','--interactive'].includes(mode))throw Error('Choose --browser, --models, --model-execution, --floating or --interactive explicitly.');
 const root=fileURLToPath(new URL('../',import.meta.url)),integration=resolve(root,'integrations/dsh-workbench');
 const workspaceId='test-ai-ui-'+randomUUID(),apiPort=3144,origin='http://127.0.0.1:3143';
 const scope={optIn:process.env.METAONTOOS_ACCEPTANCE_MUTATIONS==='true',workspaceId,apiPort,origin};
 assertAiAcceptanceScope(scope);
 const platformDir='.local/ai-acceptance';
 const home=resolve(integration,platformDir,workspaceId),configFile=resolve(home,'api.json'),runtimeFile=resolve(integration,platformDir,'runtime.json');
-const out=process.env.METAONTOOS_AI_OUTPUT||resolve(integration,'verification/ai-service',mode==='--models'?'model-registry':'method');
+const out=process.env.METAONTOOS_AI_OUTPUT||resolve(integration,'verification/ai-service',mode==='--model-execution'?'model-execution':mode==='--models'?'model-registry':'method');
 const source=JSON.parse(await readFile(process.env.METAONTOOS_API_CONFIG||resolve(root,'backend/.local/runtime-config.json'),'utf8'));
 const adminConfig=JSON.parse(await readFile(resolve(root,'backend/.local/migration-admin.json'),'utf8'));
 assertAiDatabaseTarget({applicationUrl:source.databaseUrl,adminUrl:adminConfig.databaseUrl});
 const config={databaseUrl:source.databaseUrl,apiToken:randomBytes(32).toString('hex'),vaultKey:randomBytes(32).toString('base64url'),workspaceId,operatorId:'ai-acceptance-operator',port:apiPort,webOrigin:origin};
 const sql=createRequire(resolve(root,'backend/package.json'))('postgres')(adminConfig.databaseUrl,{max:1,onnotice:()=>{}});
 const children=[],abort=new AbortController(),report={at:new Date().toISOString(),origin,workspaceId,checks:[],mode};
-let privateLogs='',inventoryBefore,api;
+let privateLogs='',inventoryBefore,api,providerFixture;const fixtureToken=randomBytes(32).toString('hex');
 const interrupted=()=>abort.abort();
 process.on('SIGINT',interrupted);process.on('SIGTERM',interrupted);
-const redact=value=>String(value).split(config.apiToken).join('[REDACTED]').replace(/([?&](?:token|secret|key|password|auth)[^=\s]*=)[^&\s"'<>]+/gi,'$1[REDACTED]');
+const redact=value=>String(value).split(config.apiToken).join('[REDACTED]').split(fixtureToken).join('[fixture control]').replace(/([?&](?:token|secret|key|password|auth)[^=\s]*=)[^&\s"'<>]+/gi,'$1[REDACTED]');
 
 async function free(port){await new Promise((ok,no)=>{const listener=createServer();listener.once('error',()=>no(Error('Acceptance port occupied; existing process preserved.')));listener.listen(port,'127.0.0.1',()=>listener.close(ok));});}
 function launch(args,cwd,env,ipc=false){
@@ -101,6 +102,7 @@ try{
   const [schema]=await sql`select to_regclass('metaontoos_ai.resources') is not null as present`;
   if(!schema.present)throw Error('Apply the verified AI migration explicitly before acceptance.');
   inventoryBefore=await inventory();
+  if(mode==='--model-execution'){providerFixture=await startModelProviderFixture(fixtureToken);config.modelNetwork={allowedOrigins:[{origin:providerFixture.origin,addresses:['127.0.0.1']}]};config.acceptanceFixture={origin:providerFixture.origin,token:fixtureToken};report.providerFixture={kind:'owned loopback HTTP protocol fixture',origin:providerFixture.origin,actualExternalProviderCalls:0};}
   await mkdir(home,{recursive:true});await mkdir(out,{recursive:true});
   await writeFile(configFile,JSON.stringify(config),{mode:0o600});
   const snapshot=await verifyActiveSnapshot({localRoot:resolve(integration,'.local')});
@@ -120,7 +122,7 @@ try{
   console.log('AI acceptance services ready at '+origin+'; private admission is in the ignored runtime receipt.');
   if(mode==='--interactive')await new Promise(ok=>{if(abort.signal.aborted)ok();else abort.signal.addEventListener('abort',ok,{once:true});});
   else{
-    const browserScript=mode==='--floating'?'test-floating-input-browser.mjs':mode==='--models'?'test-ai-model-browser.mjs':'test-ai-service-browser.mjs';
+    const browserScript=mode==='--floating'?'test-floating-input-browser.mjs':mode==='--model-execution'?'test-ai-model-execution-browser.mjs':mode==='--models'?'test-ai-model-browser.mjs':'test-ai-service-browser.mjs';
     const browserEnv=mode==='--floating'?{...env,METAONTOOS_PLATFORM_DIR:'.local/platform',METAONTOOS_BROWSER_OUTPUT:out}:env;
     const browser=launch([resolve(integration,'scripts',browserScript)],root,browserEnv,true);
     browser.on('message',async message=>{
@@ -135,6 +137,7 @@ try{
 finally{
   const failures=[];
   for(const child of [...children].reverse())try{await stop(child);}catch(error){failures.push(redact(error.message));}
+  if(providerFixture)try{await providerFixture.close();}catch(error){failures.push(redact(error.message));}
   if(api&&children.every(child=>!child.pid||child.exitCode!==null||child.signalCode!==null))try{await cleanup();}catch(error){failures.push(redact(error.message));}
   else if(api)failures.push('Owned service is still alive; cleanup was withheld.');
   if(inventoryBefore)try{const after=await inventory();const differences=after.flatMap(row=>{const previous=inventoryBefore.find(item=>item.table===row.table);return !previous||previous.count!==row.count||previous.hash!==row.hash?[{table:row.table,before:previous??null,after:row}]:[];});for(const row of inventoryBefore)if(!after.some(item=>item.table===row.table))differences.push({table:row.table,before:row,after:null});if(differences.length)report.inventoryDifferences=differences;assert.deepEqual(after,inventoryBefore,'Existing database rows changed during acceptance.');report.existingDataPreserved=true;}catch(error){failures.push(redact(error.message));}

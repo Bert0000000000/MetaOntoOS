@@ -191,6 +191,11 @@ jobs:
           METAONTOOS_ACCEPTANCE_MUTATIONS: 'true'
           METAONTOOS_PLAYWRIGHT_PACKAGE: ${{ github.workspace }}/.github/ci/package.json
         run: node scripts/ai-acceptance.mjs --models
+      - name: Verify persisted AI model execution with an owned HTTP provider fixture
+        env:
+          METAONTOOS_ACCEPTANCE_MUTATIONS: 'true'
+          METAONTOOS_PLAYWRIGHT_PACKAGE: ${{ github.workspace }}/.github/ci/package.json
+        run: node scripts/ai-acceptance.mjs --model-execution
       - name: Upload fresh browser evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -203,6 +208,8 @@ jobs:
             integrations/dsh-workbench/verification/ai-service/method/*.png
             integrations/dsh-workbench/verification/ai-service/model-registry/*.json
             integrations/dsh-workbench/verification/ai-service/model-registry/*.png
+            integrations/dsh-workbench/verification/ai-service/model-execution/*.json
+            integrations/dsh-workbench/verification/ai-service/model-execution/*.png
             integrations/dsh-workbench/verification/ontology-recognition/fixture/*.png
           include-hidden-files: true
           if-no-files-found: warn

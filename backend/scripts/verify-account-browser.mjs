@@ -17,6 +17,8 @@ import {verifyDshRuntime} from './dsh-runtime-acceptance.mjs';
 import {dshRuntimePatch} from '../../integrations/dsh-workbench/src/dsh-runtime-patch.mjs';
 import {verifyAiAccountSwitch} from './ai-account-acceptance.mjs';
 import {verifyAiModelAccounts} from './ai-model-account-acceptance.mjs';
+import {verifyAiModelExecutionAccounts} from './ai-model-execution-account-acceptance.mjs';
+import {startModelProviderFixture} from '../../scripts/ai-model-provider-fixture.mjs';
 
 if(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS!=='true')throw new Error('Explicit isolated account acceptance authorization is required.');
 verifyTarget();
@@ -34,17 +36,18 @@ const adminEmail='metaontoos-auth-'+suffix+'@example.test',readerEmail='metaonto
 const writerEmail='metaontoos-writer-'+suffix+'@example.test',acceptanceEmails=[adminEmail,readerEmail,writerEmail];
 const config={...original,port:apiPort,workspaceId,webOrigin:origin,auth:{...original.auth,bootstrapEmail:adminEmail,bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')}};
 const runtimeAcceptance=process.env.METAONTOOS_DSH_RUNTIME_ACCEPTANCE==='true';
-const modelAcceptance=process.env.METAONTOOS_AI_MODEL_ACCEPTANCE==='true';
+const executionAcceptance=process.env.METAONTOOS_AI_EXECUTION_ACCEPTANCE==='true';
+const modelAcceptance=process.env.METAONTOOS_AI_MODEL_ACCEPTANCE==='true'||executionAcceptance;
 assert.ok(!(runtimeAcceptance&&modelAcceptance),'Run model registration and dsh runtime acceptance separately.');
 const liveDirectory=runtimeAcceptance?'.local/dsh-runtime-live':'.local/account-auth-live';
-const out=process.env.METAONTOOS_ACCOUNT_OUTPUT||resolve(integration,runtimeAcceptance?'verification/dsh-runtime':modelAcceptance?'verification/ai-service/model-registry/accounts':'verification/account-service');await mkdir(out,{recursive:true});
+const out=process.env.METAONTOOS_ACCOUNT_OUTPUT||resolve(integration,runtimeAcceptance?'verification/dsh-runtime':executionAcceptance?'verification/ai-service/model-execution/accounts':modelAcceptance?'verification/ai-service/model-registry/accounts':'verification/account-service');await mkdir(out,{recursive:true});
 const report={at:new Date().toISOString(),origin,provider:'existing local Supabase Auth / GoTrue',workspace:workspaceId,checks:[],errors:[],consoleErrors:[],modelRequests:[]};
 const secrets=[password,bootstrapToken,config.apiToken,config.databaseUrl,config.auth.anonKey,config.auth.serviceRoleKey];
 const clean=value=>secrets.reduce((text,secret)=>text.split(secret).join('[redacted]'),String(value)).replace(/([?&](?:token|auth|secret)[^=]*=)[^\s&"'<>]+/gi,'$1[redacted]');
 const postgres=createRequire(resolve(root,'backend/package.json'))('postgres');
 const saved=JSON.parse(await readFile(resolve(root,'backend/.local/migration-admin.json'),'utf8'));
 const admin=postgres(saved.databaseUrl,{max:1,onnotice:()=>{}}),createdUsers=new Map(),children=[];
-let browser,page,api;
+let browser,page,api,providerFixture,modelExecution;
 const apiArgs=['--require',resolve(root,'backend/node_modules/tsx/dist/preflight.cjs'),'--import',pathToFileURL(resolve(root,'backend/node_modules/tsx/dist/loader.mjs')).href,resolve(root,'backend/src/main.ts')];
 const env={...process.env,METAONTOOS_API_CONFIG:configFile,METAONTOOS_ONTOLOGY_CONFIG:configFile,TSX_TSCONFIG_PATH:resolve(root,'backend/tsconfig.json'),METAONTOOS_PLATFORM_INSTANCE:'true',METAONTOOS_PLATFORM_DIR:liveDirectory,METAONTOOS_WEBSITE_ROOT:runtimeAcceptance?resolve(root,'frontend/.local/dsh-runtime-frontend/dist'):resolve(integration,'.local/frontend-auth-stage'),DSH_HOME:resolve(caseRoot,'home')};
 function launch(name,args,cwd=root){const log=openSync(resolve(caseRoot,name+'.log'),'a');let child;try{child=spawn(process.execPath,args,{cwd,env,windowsHide:true,stdio:['ignore',log,log]});}finally{closeSync(log);}child.on('error',()=>{});children.push(child);return child;}
@@ -84,6 +87,7 @@ const before=await snapshot();
 const beforeUserIds=new Set((await admin`select id from auth.users`).map(user=>user.id));
 try {
   await free(webPort);await free(apiPort);
+  if(executionAcceptance){const token=randomBytes(32).toString('hex');secrets.push(token);providerFixture=await startModelProviderFixture(token);config.modelNetwork={allowedOrigins:[{origin:providerFixture.origin,addresses:['127.0.0.1']}]};config.acceptanceFixture={origin:providerFixture.origin,token};report.modelProviderFixture={kind:'owned loopback HTTP protocol fixture',actualExternalProviderCalls:0};}
   await writeFile(configFile,JSON.stringify(config),{mode:0o600});
   await cp(resolve(integration,runtimeAcceptance?'.local/dsh-runtime-check/plugin':'.local/account-auth-frontend-check/plugin'),resolve(integration,liveDirectory,'plugin'),{recursive:true});
   if(runtimeAcceptance){
@@ -191,6 +195,7 @@ try {
     const noAccount=await browser.newContext();await noAccount.addCookies(official);assert.equal((await noAccount.request.get(origin+'/',{maxRedirects:0})).status(),401);await noAccount.close();
   });
   const aiModel=modelAcceptance?await verifyAiModelAccounts({page,context,readerPage,check,apiCall,waitForAccountReady,admin,workspaceId,adminEmail,writerEmail,password,out,report}):null;
+  if(executionAcceptance)modelExecution=await verifyAiModelExecutionAccounts({page,readerPage,check,apiCall,admin,workspaceId,fixture:config.acceptanceFixture,secrets,report});
   await check('API进程重启后，原浏览器会话和数据库草稿均读回一致',async()=>{
     const beforePid=api.pid;await stop(api);api=launch('api-restarted',apiArgs,resolve(root,'backend'));
     await waitFor(async()=>{try{return (await fetch('http://127.0.0.1:'+apiPort+'/health')).ok;}catch{return false;}},'Restarted API');assert.notEqual(api.pid,beforePid);
@@ -212,12 +217,14 @@ try {
     const activeSockets=sockets.filter(socket=>socket.native&&socket.generation===documentGeneration&&socket.established&&!socket.closed);assert.ok(activeSockets.length>0);
     report.nativeWebSocketPaths=[...new Set(activeSockets.map(socket=>socket.path))];
     report.independentDebugSocketsObserved=sockets.filter(socket=>!socket.native&&socket.path==='/ingest').length;
+    if(modelExecution)await modelExecution.startLogoutCheck();
     const oldCookie=(await context.cookies()).find(cookie=>cookie.name==='metaontoos_session');
     assert.equal((await apiCall('/metaontoos-platform/auth/logout','POST',{})).status,200);
     assert.equal((await apiCall('/metaontoos-platform/auth/session')).status,401);
     assert.equal((await page.request.get(origin+'/',{maxRedirects:0})).status(),401);
     const replay=await browser.newContext();await replay.addCookies([oldCookie]);assert.equal((await replay.request.get(origin+'/metaontoos-platform/auth/session')).status(),401);await replay.close();
     await waitFor(()=>Promise.resolve(activeSockets.every(socket=>socket.closed)),'Native sockets revoked');report.nativeWebSocketsObserved=activeSockets.length;
+    if(modelExecution)await modelExecution.finishLogoutCheck();
   });
   assert.equal(servedClient,true);report.servedClientMatches=true;
   assert.equal((await readFile(resolve(integration,liveDirectory,'plugin/client.js'))).equals(client),true);report.stableClient=true;
@@ -227,13 +234,14 @@ try {
 }catch(error){process.exitCode=1;report.failure=clean(error.message);console.error(clean(error.message));if(runtimeAcceptance&&page){report.runtimeFailureDetail=await apiCall('/metaontoos-dsh-acceptance','POST',{action:'diagnose',label:'failure'}).catch(()=>null);console.error(clean(JSON.stringify(report.runtimeFailureDetail)));}await page?.screenshot({path:resolve(out,'failure.png')}).catch(()=>{});if(page)await writeFile(resolve(out,'failure-controls.json'),JSON.stringify({path:new URL(page.url()).pathname,buttons:await page.getByRole('button').allTextContents()},null,2));}
 finally {
   await browser?.close();for(const child of [...children].reverse())await stop(child);
+  await providerFixture?.close();
   try {
   const bindings=await admin`select id,email from metaontoos_identity.accounts where workspace_id=${workspaceId}`;
   for(const binding of bindings)if(acceptanceEmails.includes(binding.email)&&!beforeUserIds.has(binding.id))createdUsers.set(binding.id,binding.email);
   const listed=await provider('admin/users?page=1&per_page=1000');assert.equal(listed.status,200);
   for(const user of listed.body.users??[])if(acceptanceEmails.includes(user.email)&&!beforeUserIds.has(user.id))createdUsers.set(user.id,user.email);
   for(const [id,email] of createdUsers){const current=await provider('admin/users/'+id);assert.equal(current.body.email,email);assert.ok(email.includes(suffix));assert.equal((await provider('admin/users/'+id,'DELETE')).status,200);}
-  await admin.begin(async tx=>{for(const table of ['metaontoos_ai.changes','metaontoos_ai.versions','metaontoos_ai.resources','metaontoos_identity.sessions','metaontoos_identity.accounts','metaontoos_ontology.draft_history','metaontoos_ontology.model_history','metaontoos_ontology.objects','metaontoos_ontology.drafts','metaontoos_shared.secrets','metaontoos_shared.history'])await tx`delete from ${tx(table)} where workspace_id=${workspaceId}`;await tx`delete from metaontoos_ontology.workspaces where id=${workspaceId}`;await tx`delete from metaontoos_shared.workspaces where id=${workspaceId}`;});
+  await admin.begin(async tx=>{for(const table of ['metaontoos_ai.model_calls','metaontoos_ai.changes','metaontoos_ai.versions','metaontoos_ai.resources','metaontoos_identity.sessions','metaontoos_identity.accounts','metaontoos_ontology.draft_history','metaontoos_ontology.model_history','metaontoos_ontology.objects','metaontoos_ontology.drafts','metaontoos_shared.secrets','metaontoos_shared.history'])await tx`delete from ${tx(table)} where workspace_id=${workspaceId}`;await tx`delete from metaontoos_ontology.workspaces where id=${workspaceId}`;await tx`delete from metaontoos_shared.workspaces where id=${workspaceId}`;});
   const after=await snapshot();assert.deepEqual(after,before);report.existingBusinessIdentityUsersAndStoragePreserved=true;report.generatedUsersCleaned=createdUsers.size;report.generatedWorkspaceCleaned=true;report.authAuditEvents='Provider may retain new audit events; live session token rotation fields and provider login timestamps are excluded from preservation hashes. No audit records were deleted.';
   }catch(error){process.exitCode=1;report.cleanupFailure=clean(error.message);console.error('Acceptance cleanup or preservation check failed; inspect its private proof.');}
   finally{await admin.end();await unlink(configFile).catch(()=>{});await unlink(resolve(integration,liveDirectory,'runtime.json')).catch(()=>{});}
