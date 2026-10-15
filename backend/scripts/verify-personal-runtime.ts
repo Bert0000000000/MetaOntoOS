@@ -246,7 +246,7 @@ try {
   await admin`update metaontoos_identity.sessions set expires_at=created_at+interval '1 millisecond' where workspace_id=${workspaceId} and account_id=${b.accountId}`;
   assert.equal((await rpcRaw(b,'settings/describe')).status,401);await closed;await pages[1].reload();await pages[1].waitForURL(url=>url.pathname==='/website/login');
  });
- assert.deepEqual(report.pageErrors,[],'Unexpected browser runtime errors');assert.deepEqual(report.unexpectedDenied,[],'Unexpected denied official browser calls');report.completed=true;
+ assert.deepEqual(report.pageErrors,[],'Unexpected browser runtime errors');assert.deepEqual(report.unexpectedDenied,[],'Unexpected denied official browser calls');report.checksCompleted=true;
 }catch(error){report.failure={check:current,message:redact(error)};console.error('Native personal runtime acceptance failed at '+current+'; safe report written.');process.exitCode=1;
  await writeFile(resolve(output,'report.json'),JSON.stringify(report,null,2));
  await captureRuntime().catch(error=>{report.runtimeDiagnosticFailure=diagnosticRedact(error);});
@@ -278,6 +278,6 @@ try {
   await admin`delete from metaontoos_shared.workspaces where id=${workspaceId}`;
   for(const table of tables)assert.equal((await admin`select 1 from ${admin(table)} where workspace_id=${workspaceId}`).length,0);report.cleanup.database=true;
  }catch(error){report.cleanup.databaseFailure=redact(error);process.exitCode=1;}
- await admin.end();report.cleanup.stage='complete';await mkdir(output,{recursive:true});const safeReport=JSON.stringify(report,null,2);await writeFile(resolve(output,'report.json'),safeReport);await writeFile(resolve(runtimeRoot,'report.json'),safeReport,{mode:0o600});
+ await admin.end();report.cleanup.stage='complete';report.completed=report.checksCompleted===true&&report.cleanup.runtime===true&&report.cleanup.database===true&&report.cleanup.volumes===true&&!process.exitCode;await mkdir(output,{recursive:true});const safeReport=JSON.stringify(report,null,2);await writeFile(resolve(output,'report.json'),safeReport);await writeFile(resolve(runtimeRoot,'report.json'),safeReport,{mode:0o600});
 }
 if(report.completed&&report.cleanup.database&&report.cleanup.volumes)console.log('Native personal runtime acceptance passed; controlled providers only; owned resources cleaned.');
