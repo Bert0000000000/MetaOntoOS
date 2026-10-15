@@ -10,8 +10,8 @@ export async function startModelFixture(owners,{onRequest=()=>{},latencyMs=400}=
   try {
    const parts=[];let size=0;for await(const part of req){size+=part.length;if(size>2*1024*1024)throw Error();parts.push(part);}
    const body=parts.length?JSON.parse(Buffer.concat(parts).toString()):{},key=String(req.headers.authorization??'').replace(/^Bearer /,''),owner=routes.find(value=>value.key===key);
-   const user=body.messages?.filter(message=>message.role==='user').at(-1),text=typeof user?.content==='string'?user.content:user?.content?.find(part=>part.type==='text')?.text??'';
-   const marker=text.startsWith('NATIVE_ACCEPTANCE:')?text.split(/\s/)[0]:null;
+   const user=body.messages?.filter(message=>message.role==='user').at(-1),texts=typeof user?.content==='string'?[user.content]:user?.content?.filter(part=>part.type==='text').map(part=>part.text)??[];
+   const markedText=texts.find(text=>text.startsWith('NATIVE_ACCEPTANCE:')),marker=markedText?.split(/\s/)[0]??null;
    if(!owner||revoked.has(key)){rejected.push({owner:owner?.id??null,channel:owner?.channel??null,model:body.model??null,marker,keySha256:sha(key),path:req.url,status:401,startedAt:Date.now(),endedAt:Date.now()});res.writeHead(401,{'Content-Type':'application/json'});res.end(JSON.stringify({error:{message:'Controlled credential rejected',type:'authentication_error'}}));return;}
    if(req.method==='GET'&&req.url==='/v1/models'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({object:'list',data:[{id:owner.model,object:'model',owned_by:'controlled-fixture'}]}));return;}
    if(req.method!=='POST'||req.url!=='/v1/chat/completions'){res.writeHead(404);res.end();return;}

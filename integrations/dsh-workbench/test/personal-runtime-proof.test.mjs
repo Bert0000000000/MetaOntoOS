@@ -29,3 +29,15 @@ test('model fixture differentiates two channels under the same owner and records
   assert.ok(fixture.requests.every(r=>r.endedAt>=r.startedAt&&r.marker?.startsWith('NATIVE_ACCEPTANCE:')));assert.equal(JSON.stringify(fixture.requests).includes('channel-secret'),false);
  }finally{await fixture.close();}
 });
+
+test('image handle text before the actual user marker remains correlated while title/history copies do not',async()=>{
+ const owner={id:'a',key:'fixture-only-key',model:'fixture-model',answer:'ANSWER'},fixture=await startModelFixture([owner],{latencyMs:0});
+ const marker='NATIVE_ACCEPTANCE:image-prompt';
+ const call=async messages=>{const response=await fetch(fixture.localURL+'/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+owner.key,'Content-Type':'application/json'},body:JSON.stringify({model:owner.model,stream:true,messages})});assert.equal(response.status,200);await response.text();};
+ try{
+  await call([{role:'user',content:[{type:'text',text:'Image handle for private-a.png'},{type:'image_url',image_url:{url:'data:image/png;base64,AA=='}},{type:'text',text:marker+' return the answer'}]}]);
+  await call([{role:'user',content:'Generate the session title from this JSON array: '+JSON.stringify([{role:'user',content:marker}])}]);
+  await call([{role:'user',content:marker},{role:'assistant',content:'past answer'},{role:'user',content:'new unrelated message'}]);
+  assert.deepEqual(fixture.requests.map(request=>request.marker),[marker,null,null]);
+ }finally{await fixture.close();}
+});
