@@ -36,8 +36,9 @@ test('image handle text before the actual user marker remains correlated while t
  const call=async messages=>{const response=await fetch(fixture.localURL+'/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+owner.key,'Content-Type':'application/json'},body:JSON.stringify({model:owner.model,stream:true,messages})});assert.equal(response.status,200);await response.text();};
  try{
   const context={role:'user',content:'Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n\ncontrolled context'};
-  await call([{role:'user',content:[{type:'text',text:'Image handle for private-a.png'},{type:'image_url',image_url:{url:'data:image/png;base64,AA=='}},{type:'text',text:marker+' return the answer'}]},context]);
-  await call([{role:'user',content:'Generate the session title from this JSON array: '+JSON.stringify([{role:'user',content:marker}])}]);
+  const reminders=[context,{role:'user',content:'<system-reminder>controlled skill catalog</system-reminder>'},{role:'user',content:'Time sampled while processing this turn.'}];
+  await call([{role:'user',content:[{type:'text',text:'Image handle for private-a.png'},{type:'image_url',image_url:{url:'data:image/png;base64,AA=='}},{type:'text',text:marker+' return the answer'}]},...reminders]);
+  await call([{role:'user',content:marker},{role:'user',content:'Generate the session title from this JSON array: '+JSON.stringify([{role:'user',content:marker}])}]);
   await call([{role:'user',content:marker},{role:'assistant',content:'past answer'},{role:'user',content:'new unrelated message'},context]);
   assert.deepEqual(fixture.requests.map(request=>request.marker),[marker,null,null]);
  }finally{await fixture.close();}
