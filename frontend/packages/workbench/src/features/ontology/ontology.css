@@ -111,7 +111,7 @@
 .moo-flow-preview summary{padding:9px 12px;background:var(--moo-color-canvas);border:1px solid var(--moo-color-border);border-radius:6px}
 .moo-modeling-graph-page{display:grid;gap:20px}
 .moo-modeling-graph-page>.moo-modeling-panel>.moo-modeling-card{margin-top:14px}
-.moo-modeling-graph svg{width:100%;max-height:none}
+.moo-modeling-graph svg{width:100%;max-height:none;margin-inline:auto}
 .moo-modeling-graph svg path{stroke-opacity:.65}
 .moo-modeling-graph svg .moo-graph-edge-number{font-size:12px;font-weight:600;fill:var(--moo-color-accent);paint-order:stroke;stroke:var(--moo-color-canvas);stroke-width:6px;stroke-linejoin:round}
 .moo-graph-legend{font-size:12px;line-height:1.8;color:var(--dsw-alias-label-secondary);margin:10px 0 18px}

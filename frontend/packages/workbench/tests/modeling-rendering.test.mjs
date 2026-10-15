@@ -103,7 +103,8 @@ test('cyclic and self relationships retain finite graph positions without overla
   assert.equal(positions.length,3);assert.equal(new Set(positions).size,3);assert.ok(html.includes('aria-label="自身关系 · 单向"'));
   const selfPath=html.match(/<g aria-label="自身关系 · 单向">.*?<path d="([^"]+)"/)?.[1];assert.ok(selfPath);
   const coordinates=selfPath.match(/-?\d+(?:\.\d+)?/g).map(Number);
-  assert.ok(coordinates.filter((_,i)=>i%2===0).some(x=>x>250),'self relationship must route outside the opaque node rectangle');
+  const nodeX=Number(html.match(/transform="translate\((\d+),\d+\)"[^>]*aria-label="对象甲"/)?.[1]);
+  assert.ok(coordinates.filter((_,i)=>i%2===0).some(x=>x>nodeX+210),'self relationship must route outside the opaque node rectangle');
 });
 
 test('business cycles and sibling relationships do not change the saved organization hierarchy',()=>{
@@ -112,5 +113,26 @@ test('business cycles and sibling relationships do not change the saved organiza
     const html=render(React.createElement(ModelingGraph,{model:{working:{objects,relations}},onObject(){}}));
     const x=name=>Number(html.match(new RegExp(`<g[^>]*transform="translate\\((\\d+),\\d+\\)"[^>]*aria-label="${name}"`))?.[1]);
     assert.equal(x('兄弟甲'),x('兄弟乙'));assert.ok(x('兄弟甲')>x('父对象'),'business links must not flatten or reparent saved hierarchy');
+  }
+});
+
+test('relations between organization roots route outside the node column instead of through hierarchy links',()=>{
+  const model={working:{objects:[{id:'a',key:'a',name:'根甲'},{id:'b',key:'b',name:'根乙'},{id:'c',key:'c',name:'甲子对象',parentId:'a'}],relations:[{from:'a',to:'b',name:'根间关系'}]}};
+  const html=render(React.createElement(ModelingGraph,{model,onObject(){}}));
+  const path=html.match(/<g aria-label="根间关系 · 单向">.*?<path d="([^"]+)"/)?.[1];assert.ok(path);
+  const coordinates=path.match(/-?\d+(?:\.\d+)?/g).map(Number);
+  const nodeX=Number(html.match(/transform="translate\((\d+),\d+\)"[^>]*aria-label="根甲"/)?.[1]);
+  assert.ok(coordinates.filter((_,i)=>i%2===0).some(x=>x<nodeX),'root relation must use the outside lane away from parent-child links');
+});
+
+test('opposite saved relationships use distinct curves and number positions in both cyclic and hierarchical graphs',()=>{
+  for(const objects of [[{id:'a',key:'a',name:'甲'},{id:'b',key:'b',name:'乙'}],[{id:'a',key:'a',name:'甲'},{id:'b',key:'b',name:'乙',parentId:'a'}]]){
+    const html=render(React.createElement(ModelingGraph,{model:{working:{objects,relations:[{from:'a',to:'b',name:'去程'},{from:'b',to:'a',name:'回程'}]}},onObject(){}}));
+    const group=name=>html.match(new RegExp(`<g aria-label="${name} · 单向">(.*?)</g>`))?.[1];
+    const points=name=>group(name).match(/<path d="([^"]+)"/)[1].match(/-?\d+(?:\.\d+)?/g).map(Number);
+    const forward=points('去程'),back=points('回程'),reverse=[back[6],back[7],back[4],back[5],back[2],back[3],back[0],back[1]];
+    assert.notDeepEqual(forward,reverse,'opposite definitions must not occupy one shared curve');
+    const number=name=>group(name).match(/<text[^>]*x="([^"]+)" y="([^"]+)"/).slice(1);
+    assert.notDeepEqual(number('去程'),number('回程'),'relationship numbers must not overprint');
   }
 });
