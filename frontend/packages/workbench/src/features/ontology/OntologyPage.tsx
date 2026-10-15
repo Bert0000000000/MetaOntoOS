@@ -1,3 +1,6 @@
+import type { RecognitionService } from '../../contracts/recognition.ts';
+import { RecognitionReview } from './recognition/RecognitionReview';
+import { safeTaskId } from './recognition/review-state';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { OntologyObject, OntologyProperty, OntologyService, OntologySnapshot } from '../../contracts/ontology.ts';
 import { objectDependencies, propertyDependencies } from '../../services/ontology-service.ts';
@@ -40,7 +43,7 @@ function restoreBuffer(key: string): Edit | null {
   } catch { return null; }
 }
 
-export function OntologyPage({ service, draftService, modeling, sessionId = 'workspace', readonly = false }: { service: OntologyService; draftService: ObjectDraftService; modeling: OntologyModelingService; sessionId?: string; readonly?: boolean }) {
+export function OntologyPage({ service, draftService, modeling, recognition, sessionId = 'workspace', readonly = false }: { service: OntologyService; draftService: ObjectDraftService; modeling: OntologyModelingService; recognition?: RecognitionService; sessionId?: string; readonly?: boolean }) {
   const { Button, Input, Modal } = useWorkbenchUI();
   const bufferKey = `metaontoos-ontology-edit-buffer-v1:${encodeURIComponent(sessionId)}`;
   const selectionKey = `${bufferKey}:selection`;
@@ -58,7 +61,10 @@ export function OntologyPage({ service, draftService, modeling, sessionId = 'wor
   const [creation, setCreation] = useState<ObjectCreationDraft | null>(null), [inbox, setInbox] = useState(false), [draftCount, setDraftCount] = useState(0);
   const [draftAttempt, setDraftAttempt] = useState(0);
   const background = useRef<HTMLDivElement>(null), content = useRef<HTMLElement>(null), returnFocus = useRef<HTMLElement | null>(null);
-  const flowOpen = Boolean(creation || inbox);
+  const [recognitionOpen,setRecognitionOpen]=useState(false),[recognitionTask,setRecognitionTask]=useState<string>(),[recognitionPending,setRecognitionPending]=useState(false);
+  const manualFlow=useRef(false);manualFlow.current=Boolean(creation||inbox||editOpen||deleting||modelingEditing);
+  const flowOpen = Boolean(creation || inbox || recognitionOpen);
+  useEffect(()=>{const navigate=()=>{const id=safeTaskId(window.location.hash);if(id){setRecognitionTask(id);if(manualFlow.current){setRecognitionPending(true);setNotice('已有编辑输入保留；关闭当前编辑后，可继续打开文档识别任务。');}else{setRecognitionOpen(true);setRecognitionPending(false);}}};navigate();window.addEventListener('hashchange',navigate);return()=>window.removeEventListener('hashchange',navigate);},[]);
   const rememberLauncher = () => { if (!flowOpen) returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; };
   const openInbox = () => { if (flowOpen || busy || !snapshot) return; rememberLauncher(); setInbox(true); };
   const active = useRef(true), writeAbort = useRef<AbortController | null>(null);
@@ -191,7 +197,7 @@ export function OntologyPage({ service, draftService, modeling, sessionId = 'wor
   const editError = formError || (stale ? '编辑缓冲来自旧修订，请核对最新修订后继续编辑。' : '');
   const canRecover = stale || formError.includes('修订冲突') || formError.includes('已被移除');
   const panel=(view:string,object?:OntologyObject)=><ModelingPanels view={view} snapshot={snapshot!} object={object} modeling={modeling} service={service} sessionId={sessionId} readonly={readonly} background={background} onSnapshot={setSnapshot} onObject={id=>{select(id);setPage('对象目录');setTab('overview');}} onEditObject={()=>{if(selected)beginObject(selected);}} onVersions={id=>{if(id&&objects.some(item=>item.id===id)){select(id);setPage('对象目录');setTab('versions');}else setPage('版本与发布');}} onEditing={setModelingEditing}/>;
-  return <section className="moo-ontology" data-testid="ontology-frontend" data-metaontoos-main="ONTO" data-metaontoos-editing={Boolean(edit&&editOpen&&!readonly || deleting || creation || inbox || modelingEditing) ? 'true' : 'false'}>
+  return <section className="moo-ontology" data-testid="ontology-frontend" data-metaontoos-main="ONTO" data-metaontoos-editing={Boolean(edit&&editOpen&&!readonly || deleting || creation || inbox || recognitionOpen || modelingEditing) ? 'true' : 'false'}>
     <div ref={background} className="moo-ontology-background" data-ontology-background>
     <header className="moo-object-topbar">
       <nav aria-label="面包屑"><span>本体中心</span><span aria-hidden="true">/</span><span>{page}</span>{selected && page==='对象目录' && <><span aria-hidden="true">/</span><strong title={path.join(' / ')}>{selected.name}</strong></>}</nav>
@@ -200,10 +206,11 @@ export function OntologyPage({ service, draftService, modeling, sessionId = 'wor
       <aside className="moo-ontology-business-nav"><p>业务模型与对象 <span>本体中心</span></p><nav aria-label="本体业务导航">{['对象目录', '本体图谱', '语义与口径', '动作与编排', '数据源绑定', '版本与发布'].map((name, index) => <button key={name} className={page===name?'is-active':''} onClick={()=>setPage(name)}><span><OntologyNavIcon index={index} /></span>{name}</button>)}</nav><div className="moo-ontology-nav-note"><span className="moo-object-tag">一体化建模</span><p>围绕同一业务对象维护含义、结构、动作、来源和版本。</p></div></aside>
       <main ref={content} className="moo-object-content" data-metaontoos-scroll="ontology">
         <header className="moo-workbench-heading"><div><p className="moo-object-eyebrow">ONTOLOGY WORKBENCH</p><h1>本体工作台</h1><p>从业务对象出发，定义含义、结构、业务运转与数据对应。</p></div><div className="moo-object-actions"><Button variant="outline" size="sm" disabled={busy || loading || flowOpen} onClick={() => { setAttempt(value => value + 1); setDraftAttempt(value => value + 1); setNotice(''); }}>刷新目录</Button></div></header>
+        {recognitionPending&&recognition&&<Button disabled={flowOpen||editOpen||Boolean(deleting)||modelingEditing} onClick={()=>{rememberLauncher();setRecognitionOpen(true);setRecognitionPending(false);}}>继续打开文档识别任务</Button>}
         {notice && <p className="moo-object-notice" role="status">{notice}</p>}
         {edit&&!editOpen&&<div className="moo-modeling-retained"><p>“{edit.value.name}”的未提交输入已保留。</p><Button disabled={readonly||busy} onClick={()=>setEditOpen(true)}>继续对象或属性编辑</Button><Button disabled={readonly||busy} onClick={()=>{if(window.confirm('明确放弃这份对象或属性的未提交输入？'))updateEdit(null);}}>放弃保留输入</Button></div>}
         {snapshot&&page!=='对象目录'?page==='动作与编排'?<GlobalModelingView view={globalModelingView} onView={setGlobalModelingView}>{view=>panel(view)}</GlobalModelingView>:panel(({'本体图谱':'graph','语义与口径':'semantics','动作与编排':'actions','数据源绑定':'bindings','版本与发布':'versions'} as Record<string,string>)[page]!):<div className="moo-object-workspace">
-        <aside className="moo-object-sidebar"><div className="moo-object-sidebar-heading"><h2>本体对象 <span>{objects.length}</span></h2><Button size="sm" variant="primary" onClick={() => beginObject()} disabled={readonly || loading || busy || !snapshot}>+ 创建</Button></div><Button size="sm" variant="outline" onClick={openInbox} disabled={loading || busy || !snapshot}>查看草稿箱 <span>{draftCount}</span></Button><div className="moo-object-list-body"><Input placeholder="搜索本体对象" aria-label="搜索对象" value={query} onChange={event => setQuery(event.target.value)} /><p className="moo-object-muted">父子组织层级</p><ObjectTree objects={objects} model={snapshot?.model} selectedId={effectiveSelectedId} query={query} onSelect={id => { if (!flowOpen) { select(id); setTab('overview'); } }} /></div><p className="moo-object-sidebar-note">父子归属不继承属性与动作。</p></aside>
+        <aside className="moo-object-sidebar"><div className="moo-object-sidebar-heading"><h2>本体对象 <span>{objects.length}</span></h2><Button size="sm" variant="primary" onClick={() => beginObject()} disabled={readonly || loading || busy || !snapshot}>+ 创建</Button></div><Button size="sm" variant="outline" onClick={openInbox} disabled={loading || busy || !snapshot}>查看草稿箱 <span>{draftCount}</span></Button><>{recognition&&<Button size="sm" variant="outline" disabled={loading||busy||!snapshot||flowOpen} onClick={()=>{rememberLauncher();setRecognitionTask(undefined);setRecognitionOpen(true);}}>上传文档识别</Button>}</><div className="moo-object-list-body"><Input placeholder="搜索本体对象" aria-label="搜索对象" value={query} onChange={event => setQuery(event.target.value)} /><p className="moo-object-muted">父子组织层级</p><ObjectTree objects={objects} model={snapshot?.model} selectedId={effectiveSelectedId} query={query} onSelect={id => { if (!flowOpen) { select(id); setTab('overview'); } }} /></div><p className="moo-object-sidebar-note">父子归属不继承属性与动作。</p></aside>
         <div className="moo-object-definition" data-metaontoos-input-bounds>
         {loading ? <div className="moo-object-empty" aria-busy="true"><p>正在读取对象目录…</p></div> : loadError ? <div className="moo-object-empty"><p role="alert" className="moo-object-error">{loadError}</p><Button onClick={() => setAttempt(value => value + 1)}>重新读取</Button></div>
           : !selected ? <div className="moo-object-empty"><h1>创建第一个业务对象</h1><p>从对象的业务含义、标识与自身属性开始建立本体。</p><Button variant="primary" disabled={readonly} onClick={() => beginObject()}>创建对象</Button></div> : <>
@@ -224,6 +231,7 @@ export function OntologyPage({ service, draftService, modeling, sessionId = 'wor
       </main>
     </div>
     </div>
+    {snapshot && recognition && recognitionOpen && <RecognitionReview service={recognition} ontology={service} snapshot={snapshot} onSnapshot={setSnapshot} sessionId={sessionId} taskId={recognitionTask} readonly={readonly} background={background} returnFocus={returnFocus.current} onClose={()=>{setRecognitionOpen(false);if(safeTaskId(window.location.hash))history.replaceState(null,'',window.location.pathname+window.location.search);}}/>}
     {snapshot && creation && <ObjectCreation key={creation.id} background={background} returnFocus={returnFocus.current} draft={creation} service={draftService} model={snapshot.model} sessionId={sessionId} onClose={() => { setCreation(null); setInbox(true); setDraftAttempt(value => value + 1); }} onComplete={result => { setSnapshot(result.snapshot); select(result.objectId); setTab('overview'); setCreation(null); setInbox(false); setDraftAttempt(value => value + 1); setNotice('本体对象草稿已保存至目录，尚未正式发布。'); document.dispatchEvent(new CustomEvent('metaontoos-ontology-frontend-changed')); }} />}
     {inbox && !creation && <ObjectDraftInbox background={background} returnFocus={returnFocus.current} service={draftService} readonly={readonly} onClose={() => { setInbox(false); setDraftAttempt(value => value + 1); }} onCreate={() => { void startCreation(); }} onContinue={draft => { setCreation(draft); setInbox(false); }} onChanged={() => setDraftAttempt(value => value + 1)} />}
     {snapshot && !readonly && editOpen && !recovery && edit?.kind === 'object' && <ObjectEditor key={`${edit.value.id}:${edit.revision}`} value={edit.value} model={snapshot.model} isNew={edit.isNew} error={editError} busy={busy} onRecover={canRecover ? () => { void reviewLatest(); } : undefined} onChange={value => updateEdit({ ...edit, value })} onSave={() => { void commit('edit'); }} onCancel={cancelEdit} />}

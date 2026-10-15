@@ -21,6 +21,8 @@ import { OntologyPage } from '../../../frontend/packages/workbench/src/features/
 import { createHttpOntologyServices } from '../../../frontend/packages/workbench/src/services/http-ontology-service';
 import { clearLiveOntology, configureLiveOntology, publishLiveOntology } from './framework/ontology-live-source';
 import { accountSessionId, clearAccountEditBuffers, createIdentityFetch, platformIdentityKey } from './framework/auth-client';
+import {createHttpRecognitionService} from '../../../frontend/packages/workbench/src/services/http-recognition-service';
+import recognitionStyles from '../../../frontend/packages/workbench/src/features/ontology/recognition/recognition.css';
 import ontologyStyles from '../../../frontend/packages/workbench/src/features/ontology/ontology.css';
 import {SharedPage} from '../../../frontend/packages/workbench/src/features/shared/SharedPage';
 import {createHttpSharedService} from '../../../frontend/packages/workbench/src/services/http-shared-service';
@@ -33,7 +35,7 @@ export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + ontologyStyles + '\n' + sharedStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + ontologyStyles + '\n' + sharedStyles + '\n' + recognitionStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   let identity: PlatformIdentity | null = null;
@@ -42,7 +44,7 @@ export function apply(ctx: Context) {
   function services() {
     const current = generation;
     const fetch = createIdentityFetch(() => identity, globalThis.fetch.bind(globalThis), () => generation === current);
-    return { ontology: createHttpOntologyServices({ fetch, onSnapshot: snapshot => { if (generation === current) publishLiveOntology(snapshot); } }), shared: createHttpSharedService({ fetch }) };
+    return { recognition:createHttpRecognitionService({fetch}), ontology: createHttpOntologyServices({ fetch, onSnapshot: snapshot => { if (generation === current) publishLiveOntology(snapshot); } }), shared: createHttpSharedService({ fetch }) };
   }
   let currentServices = services();
   let ontologyServices = currentServices.ontology, sharedService = currentServices.shared;
@@ -108,7 +110,7 @@ export function apply(ctx: Context) {
     const user = useIdentity();
     if (!user) return <div aria-busy="true" />;
     return <WorkbenchUIProvider value={{ Button, Input, Modal, Icon: PlatformIcon }}>
-      <OntologyPage key={platformIdentityKey(user)} service={ontologyServices.ontology} draftService={ontologyServices.drafts} modeling={ontologyServices.modeling} sessionId={accountSessionId(user, sessionId)} />
+      <OntologyPage key={platformIdentityKey(user)} service={ontologyServices.ontology} draftService={ontologyServices.drafts} modeling={ontologyServices.modeling} recognition={currentServices.recognition} sessionId={accountSessionId(user, sessionId)} />
     </WorkbenchUIProvider>;
   }
   function PlatformShared(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><SharedPage key={platformIdentityKey(user)} service={sharedService} authMode={accountMode?'account':undefined}/></WorkbenchUIProvider>;}
