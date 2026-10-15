@@ -4,6 +4,7 @@ import {dirname,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {spawn,execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {createRequire} from 'node:module';
 import {createServer} from 'node:net';
 import {setTimeout as delay} from 'node:timers/promises';
 import {validateDevelopmentConfig,ownsDevelopmentProcess} from './development-config.mjs';
@@ -67,7 +68,11 @@ async function preflight() {
   const secret=await readJson(privateConfig).catch(()=>{throw new Error('The fixed private API configuration is missing. Follow docs/development/local-environment.md.');});
   if(secret.port!==config.apiPort||secret.workspaceId!==config.workspaceId||secret.operatorId!==config.operatorId||!secret.vaultKey) throw new Error('Private configuration does not match the fixed environment.');
   const {readConfig}=await import(pathToFileURL(resolve(checkout,'backend/src/config.ts')));
-  await readConfig(privateConfig);
+  const verified=await readConfig(privateConfig);
+  if(secret.auth){
+    const postgres=createRequire(resolve(checkout,'backend/package.json'))('postgres'),sql=postgres(verified.databaseUrl,{max:1,onnotice:()=>{}});
+    try{const [schema]=await sql`select to_regclass('metaontoos_personal_ai.native_credentials')::text as name`;if(!schema.name)throw new Error('Personal credential schema is missing. Run npm run migrate:personal-ai --prefix backend before restarting.');}finally{await sql.end();}
+  }
   const runtime=resolve(integration,'.local/node_modules/@deepseek-ai/dsh');
   if((await readJson(resolve(runtime,'package.json'))).version!=='0.2.1-alpha.2')throw new Error('Installed dsh differs from the locked runtime.');
   const {verifyActiveSnapshot}=await import('../integrations/dsh-workbench/src/snapshot.mjs');
