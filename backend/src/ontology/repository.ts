@@ -5,6 +5,8 @@ import { and,eq,asc,sql } from 'drizzle-orm';
 import type { RuntimeConfig } from '../config.ts';
 import type { DraftSaveInput,DraftCompletion } from '../../../frontend/packages/workbench/src/contracts/object-drafts.ts';
 import type { OntologySnapshot } from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
+import type { ModelingCommand,PublicationTarget,DataPreviewRequest } from '../../../frontend/packages/workbench/src/contracts/ontology-modeling.ts';
+import { applyModelingCommand,checkPublication,previewData } from './modeling.ts';
 import { emptyModel,makeDraft,copyDraft,saveDraft,changeStatus,completeDraft,validateModel,validateTransition,assertRevision,conflict,DomainError,type OntologyModel,type OntologyObject,type ObjectCreationDraft } from './domain.ts';
 import * as schema from './schema.ts';
 type Database=PostgresJsDatabase<typeof schema>;
@@ -48,6 +50,13 @@ export class OntologyRepository {
     return row.snapshot;
   }
   load():Promise<OntologySnapshot> {return this.transaction(async(_tx,snapshot)=>snapshot);}
+  private modelingContext() {return {secret:this.config.apiToken,workspaceId:this.config.workspaceId};}
+  command(command:ModelingCommand,revision:number):Promise<OntologySnapshot> {
+    const captured=structuredClone(command);
+    return this.transaction(async(tx,current)=>{assertRevision(current.revision,revision);return this.writeModel(tx,applyModelingCommand(current,captured,this.modelingContext()),current);});
+  }
+  check(target:PublicationTarget) {const captured=structuredClone(target);return this.transaction(async(_tx,current)=>checkPublication(current,captured,this.modelingContext()));}
+  preview(request:DataPreviewRequest) {const captured=structuredClone(request);return this.transaction(async(_tx,current)=>previewData(current,captured));}
   listDrafts():Promise<ObjectCreationDraft[]> {return this.transaction(async tx=>(await tx.select().from(schema.drafts).where(eq(schema.drafts.workspaceId,this.config.workspaceId)).orderBy(asc(schema.drafts.id))).map(x=>x.payload));}
   private insertDraft(draft:ObjectCreationDraft):Promise<ObjectCreationDraft> {
     return this.transaction(async tx=>{

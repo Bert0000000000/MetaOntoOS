@@ -6,6 +6,7 @@ import { FastifyAdapter,type NestFastifyApplication } from '@nestjs/platform-fas
 import type { RuntimeConfig } from './config.ts';
 import { OntologyRepository } from './ontology/repository.ts';
 import { DomainError,type OntologyModel,type OntologyObject } from './ontology/domain.ts';
+import type { ModelingCommand,PublicationTarget,DataPreviewRequest } from '../../frontend/packages/workbench/src/contracts/ontology-modeling.ts';
 function body(value:unknown):Record<string,unknown> {
   if(!value||typeof value!=='object'||Array.isArray(value)) throw new DomainError('请求内容格式无效。');
   return value as Record<string,unknown>;
@@ -27,6 +28,9 @@ export async function createApp(config:RuntimeConfig):Promise<NestFastifyApplica
   @Controller('api/ontology')
   class OntologyController {
     @Get('model') load() { return repo.load(); }
+    @Post('modeling/command') @HttpCode(200) command(@Body() input:unknown) {const b=body(input);return repo.command(b.command as ModelingCommand,revision(b.revision));}
+    @Post('modeling/check') @HttpCode(200) check(@Body() input:unknown) {return repo.check(body(input).target as PublicationTarget);}
+    @Post('modeling/preview') @HttpCode(200) preview(@Body() input:unknown) {return repo.preview(body(input).request as DataPreviewRequest);}
     @Put('model') save(@Body() input:unknown) {const b=body(input);return repo.saveModel(b.model as OntologyModel,revision(b.revision));}
     @Post('import') @HttpCode(200) import(@Body() input:unknown) {const b=body(input);return repo.importModel(b.model as OntologyModel,revision(b.revision));}
     @Get('drafts') list() {return repo.listDrafts();}

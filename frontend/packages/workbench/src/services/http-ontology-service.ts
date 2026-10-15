@@ -1,5 +1,6 @@
 import type { OntologyModel, OntologyService, OntologySnapshot } from '../contracts/ontology.ts';
 import type { DraftCompletion, ObjectCreationDraft, ObjectDraftService } from '../contracts/object-drafts.ts';
+import type { OntologyModelingService,PublicationCheck,DataPreviewResult,ModelingCommand } from '../contracts/ontology-modeling.ts';
 import { validateOntologyModel, ONTOLOGY_STORAGE_KEY } from './ontology-service.ts';
 
 export interface HttpOntologyOptions {
@@ -17,7 +18,7 @@ function draft(value: unknown): ObjectCreationDraft {
 }
 
 /** All authoritative state comes from the API; browser storage is read only for explicit migration. */
-export function createHttpOntologyServices(options: HttpOntologyOptions = {}): { ontology: OntologyService; drafts: ObjectDraftService } {
+export function createHttpOntologyServices(options: HttpOntologyOptions = {}): { ontology: OntologyService; drafts: ObjectDraftService; modeling:OntologyModelingService } {
   const fetcher = options.fetch ?? globalThis.fetch;
   const base = options.baseUrl ?? '/metaontoos-platform/ontology-api';
   async function request(path: string, method: string, body?: unknown, signal?: AbortSignal): Promise<unknown> {
@@ -34,6 +35,24 @@ export function createHttpOntologyServices(options: HttpOntologyOptions = {}): {
   const publish = (value: unknown): OntologySnapshot => { const result = snapshot(value); options.onSnapshot?.(result); return result; };
   const revisionBody = (revision: number) => { if (!Number.isSafeInteger(revision) || revision < 0) throw new Error('修订号无效，请重新读取。'); return {revision}; };
   return {
+    modeling: {
+      async command(command,revision,signal) {
+        const result=snapshot(await request('/modeling/command','POST',{...revisionBody(revision),command},signal));
+        if(result.revision!==revision+1) throw new Error('建模保存修订读回不一致，无法确认持久化结果。');
+        if(!commandReadback(command,result.model)) throw new Error('建模保存内容读回不一致，无法确认持久化结果。');
+        options.onSnapshot?.(result);return result;
+      },
+      async check(target,signal) {
+        const value=await request('/modeling/check','POST',{target},signal);
+        if(!validCheck(value)||JSON.stringify(value.target)!==JSON.stringify(target)) throw new Error('业务服务返回的核对结果无效。');
+        return value;
+      },
+      async preview(input,signal) {
+        const value=await request('/modeling/preview','POST',{request:input},signal);
+        if(!validPreview(value)||value.objectId!==input.objectId||value.mode!==(input.mode??'published')||input.version!==undefined&&value.modelVersion!==input.version&&value.status!=='unpublished') throw new Error('业务服务返回的预览结果无效。');
+        return value;
+      },
+    },
     ontology: {
       async load(signal) { return publish(await request('/model', 'GET', undefined, signal)); },
       async save(model, revision, signal) { return publish(await request('/model', 'PUT', {...revisionBody(revision), model}, signal)); },
@@ -65,4 +84,35 @@ export function createHttpOntologyServices(options: HttpOntologyOptions = {}): {
       },
     },
   };
+}
+
+const strings=(value:unknown):value is string[]=>Array.isArray(value)&&value.every(v=>typeof v==='string');
+function contains(actual:unknown,expected:unknown):boolean {
+  if(Array.isArray(expected)) return Array.isArray(actual)&&actual.length===expected.length&&expected.every((v,i)=>contains(actual[i],v));
+  if(isRecord(expected)) return isRecord(actual)&&Object.entries(expected).filter(([,v])=>v!==undefined).every(([k,v])=>contains(actual[k],v));
+  return actual===expected;
+}
+function commandReadback(command:ModelingCommand,model:OntologyModel):boolean {
+  switch(command.type){
+    case 'save-definition':return contains(model.working[command.collection].find(d=>d.id===command.definition.id),command.definition);
+    case 'delete-definition':return !model.working[command.collection].some(d=>d.id===command.id);
+    case 'save-semantic':return contains(model.semantics.items.find(i=>i.id===command.id)?.draft,command.draft);
+    case 'delete-semantic':return !model.semantics.items.find(i=>i.id===command.id)?.draft;
+    case 'set-semantic-deprecated':return model.semantics.items.find(i=>i.id===command.id)?.deprecated===command.deprecated;
+    case 'publish-semantic':return model.semantics.items.find(i=>i.id===command.id)?.versions.some(v=>v.version===command.version&&v.snapshot.scope===command.scope&&v.snapshot.changeNote===command.changeNote)===true;
+    case 'publish-model':return model.releases.some(r=>r.version===command.version&&r.publication==='formal'&&r.scope===command.scope&&r.note===command.changeNote);
+    case 'restore-release':return contains(model.working,model.releases.find(r=>r.version===command.version&&r.publication==='formal')?.snapshot);
+    default:return false;
+  }
+}
+function validCheck(value:unknown):value is PublicationCheck {
+  if(!isRecord(value)||!isRecord(value.target)||!['semantic','model','restore'].includes(String(value.target.kind))||!Number.isSafeInteger(value.revision)||Number(value.revision)<0||typeof value.reviewToken!=='string'||!/^[a-f0-9]{64}$/.test(value.reviewToken)||typeof value.breaking!=='boolean'||typeof value.canPublish!=='boolean') return false;
+  for(const key of ['errors','warnings']) if(!Array.isArray(value[key])||value[key].some(v=>!isRecord(v)||['code','path','message'].some(k=>typeof v[k]!=='string'))) return false;
+  if(!Array.isArray(value.impacts)||value.impacts.some(v=>!isRecord(v)||['collection','id','name','message'].some(k=>typeof v[k]!=='string'))||!Array.isArray(value.diff)||value.diff.some(v=>!isRecord(v)||typeof v.path!=='string')) return false;
+  return value.canPublish===((value.errors as unknown[]).length===0);
+}
+function validPreview(value:unknown):value is DataPreviewResult {
+  const statuses=['available','empty','unavailable','missing-field'];
+  if(!isRecord(value)||!Number.isSafeInteger(value.revision)||Number(value.revision)<0||!['draft','published'].includes(String(value.mode))||value.modelVersion!==null&&typeof value.modelVersion!=='string'||typeof value.objectId!=='string'||typeof value.message!=='string'||![...statuses,'unpublished','unbound','object-missing'].includes(String(value.status))||!Array.isArray(value.sources)) return false;
+  return value.sources.every(s=>isRecord(s)&&['bindingId','sourceId','sourceName','sourceEntity','message'].every(k=>typeof s[k]==='string')&&typeof s.example==='boolean'&&s.adapter==='persisted-registered-source-copy'&&statuses.includes(String(s.status))&&strings(s.missingFields)&&Array.isArray(s.rows)&&s.rows.every(r=>isRecord(r)&&typeof r.recordId==='string'&&isRecord(r.values)&&strings(r.missingFields)));
 }

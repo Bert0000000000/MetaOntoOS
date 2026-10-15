@@ -17,6 +17,15 @@ export interface OntologyObject {
   semanticRefs: { semanticId: string; version: string }[];
   properties: OntologyProperty[]; example?: string; [key: string]: unknown;
 }
+export interface OntologySemanticVersion {
+  version:string;snapshot:Record<string,unknown>;publishedAt?:string;publication?:'formal';[key:string]:unknown;
+}
+export interface OntologySemanticItem {
+  id:string;versions:OntologySemanticVersion[];draft?:Record<string,unknown>|null;deprecated?:boolean;[key:string]:unknown;
+}
+export interface OntologyRelease {
+  version:string;snapshot:Record<string,unknown>;publishedAt?:string;publication?:'formal';simulated?:boolean;scope?:string;note?:string;[key:string]:unknown;
+}
 export interface OntologyModel {
   schemaVersion: 2;
   working: {
@@ -26,8 +35,8 @@ export interface OntologyModel {
     identityRules: Record<string, unknown>[]; valueRules: Record<string, unknown>[];
     [key: string]: unknown;
   };
-  semantics: { items: { id: string; versions: { version: string; snapshot: Record<string, unknown> }[]; [key: string]: unknown }[]; [key: string]: unknown };
-  releases: { version: string; snapshot: Record<string, unknown>; [key: string]: unknown }[];
+  semantics: { items: OntologySemanticItem[]; [key: string]: unknown };
+  releases: OntologyRelease[];
   [key: string]: unknown;
 }
 export interface OntologySnapshot {

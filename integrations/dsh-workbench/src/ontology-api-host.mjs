@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 
 const prefix = '/metaontoos-platform/ontology-api';
 const METHODS = [
+  [/^\/modeling\/(?:command|check|preview)$/, ['POST']],
   [/^\/model$/, ['GET','PUT']], [/^\/import$/, ['POST']], [/^\/drafts$/, ['GET','POST']],
   [/^\/drafts\/copy$/, ['POST']], [/^\/drafts\/[A-Za-z0-9_-]+$/, ['PUT']],
   [/^\/drafts\/[A-Za-z0-9_-]+\/(?:remove|restore|complete)$/, ['POST']],

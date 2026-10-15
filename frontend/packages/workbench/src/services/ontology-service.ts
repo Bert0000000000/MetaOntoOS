@@ -1,6 +1,7 @@
 import seed from '../mocks/ontology-seed.json' with { type: 'json' };
 import type { OntologyModel, OntologyService, OntologySnapshot } from '../contracts/ontology.ts';
 import { ontologyPropertyTypeNames } from '../contracts/ontology.ts';
+import { definitionDependencies, assertNoNewDeprecatedReferences } from './modeling-helpers.ts';
 export type { OntologyModel, OntologyObject, OntologyProperty, OntologyService, OntologySnapshot } from '../contracts/ontology.ts';
 export const ONTOLOGY_STORAGE_KEY = 'metaontoos-ontology-frontend-v1';
 const LEGACY_KEY = 'metaontoos-ontology-workbench-v2';
@@ -126,13 +127,16 @@ export function validateOntologyModel(model: OntologyModel): string[] {
     }
     for (const key of collections) for (const item of w[key]) {
       const context = `${path} / ${label(item)}`;
+      const textFields:Record<string,string[]>={objects:[],relations:['direction','cardinality','condition'],actions:['goal','precondition','expectedResult','providerId','maintenanceTarget','confirmation','failureMeaning','unknownMeaning','compensationMeaning'],flows:['goal','trigger','participants','scope','endCondition','exceptionPath'],bindings:['maintenanceLocation'],rules:['kind','expression','scope','exceptionCondition'],identityRules:['matchPolicy','mergeImpact','splitImpact'],valueRules:['condition','exceptionHandling']};
+      for(const field of ['description',...textFields[key]!]) if(item[field]!==undefined&&typeof item[field]!=='string') fail(context, `${field}格式无效。`);
+      if(key==='rules'&&item.priority!==undefined&&(!Number.isSafeInteger(item.priority)||Number(item.priority)<0)) fail(context, '规则优先级需要非负整数。');
       if (key !== 'objects' && key !== 'relations') definitionRef('objects', item.objectId, context);
       if (key === 'relations') { definitionRef('objects', item.from, context); definitionRef('objects', item.to, context); }
-      for (const [field, target] of [['relationIds', 'relations'], ['ruleIds', 'rules'], ['dependsOnRuleIds', 'rules'], ['actionIds', 'actions'], ['bindingIds', 'bindings'], ['flowIds', 'flows']] as const) {
+      for (const [field, target] of [['relationIds', 'relations'], ['ruleIds', 'rules'], ['dependsOnRuleIds', 'rules'], ['actionIds', 'actions'], ['bindingIds', 'bindings'], ['flowIds', 'flows'], ['identityRuleIds','identityRules'], ['valueRuleIds','valueRules']] as const) {
         for (const id of strings(item[field], `${context} / ${field}`, false)) definitionRef(target, id, context);
       }
-      for (const field of ['flowId', 'actionId', 'bindingId', 'relationId', 'ruleId'] as const) if (item[field]) {
-        const target = { flowId: 'flows', actionId: 'actions', bindingId: 'bindings', relationId: 'relations', ruleId: 'rules' } as const;
+      for (const field of ['flowId', 'actionId', 'bindingId', 'relationId', 'ruleId','identityRuleId','valueRuleId'] as const) if (item[field]) {
+        const target = { flowId: 'flows', actionId: 'actions', bindingId: 'bindings', relationId: 'relations', ruleId: 'rules',identityRuleId:'identityRules',valueRuleId:'valueRules' } as const;
         definitionRef(target[field], item[field], context);
       }
       for (const id of strings(item.propertyIds, context, false)) propertyRef(item.objectId, id, context);
@@ -141,6 +145,7 @@ export function validateOntologyModel(model: OntologyModel): string[] {
         unique(parameters, context, 'name');
         for (const parameter of parameters) {
           if (!text(parameter.type)) fail(context, '参数类型无效。');
+          if (typeof parameter.required !== 'boolean') fail(context, '参数必填条件无效。');
           if (parameter.propertyId) propertyRef(item.objectId, parameter.propertyId, context);
         }
         if (item.providerId && !sources.some(source => source.id === item.providerId)) fail(context, '实施能力来源引用不存在。');
@@ -150,20 +155,32 @@ export function validateOntologyModel(model: OntologyModel): string[] {
         unique(steps, context, 'id');
         for (const step of steps) {
           if (!text(step.name)) fail(context, '步骤名称无效。');
+          if (!['condition','action','start','end'].includes(String(step.kind))) fail(context, '步骤类型无效。');
+          if (step.kind === 'action' && !text(step.actionId)) fail(context, '动作步骤必须引用动作。');
           if (step.actionId) {
             definitionRef('actions', step.actionId, context);
             if (w.actions.find(action => action.id === step.actionId)?.objectId !== item.objectId) fail(context, '动作与流程的作用对象不一致。');
           }
-          for (const id of strings(step.nextIds, context, false)) if (!steps.some(other => other.id === id)) fail(context, '后续步骤引用不存在。');
+          for (const id of strings(step.nextIds, context)) if (!steps.some(other => other.id === id)) fail(context, '后续步骤引用不存在。');
+          for(const field of ['actionId','condition','inputs','outputs']) if(step[field]!==undefined&&typeof step[field]!=='string') fail(context, `步骤 ${field}格式无效。`);
           if (step.propertyId) propertyRef(item.objectId, step.propertyId, context);
           for (const id of strings(step.propertyIds, context, false)) propertyRef(item.objectId, id, context);
         }
+        const visited=new Set<unknown>(),visiting=new Set<unknown>();
+        const visit=(id:unknown):boolean=>{if(visiting.has(id)) return true;if(visited.has(id)) return false;visiting.add(id);const found=steps.find(s=>s.id===id);for(const next of list(found?.nextIds)) if(visit(next)) return true;visiting.delete(id);visited.add(id);return false;};
+        if(steps.some(step=>visit(step.id))) fail(context, '流程拓扑形成循环。');
+        if(!steps.length) fail(context, '流程拓扑需要至少一个步骤。');
+        const roots=steps.filter(step=>!steps.some(other=>list(other.nextIds).includes(step.id)));
+        if(roots.length!==1) fail(context, '流程拓扑需要唯一入口，不能有孤立步骤。');
       }
       if (key === 'bindings') {
         const source = sources.find(source => source.id === item.sourceId);
         const entity = records(source?.entities).find(entity => entity.id === item.sourceEntity);
         if (!entity) fail(context, '来源结构引用不存在。');
-        for (const mapping of checkedRecords(item.mappings, `${context} / 来源映射`)) {
+        if(!text(item.sourceKey)||!list(entity?.fields).includes(item.sourceKey)) fail(context, '源标识字段不存在。');
+        const mapped=checkedRecords(item.mappings, `${context} / 来源映射`);
+        if(new Set(mapped.map(m=>m.propertyId)).size!==mapped.length) fail(context, '属性来源映射重复。');
+        for (const mapping of mapped) {
           propertyRef(item.objectId, mapping.propertyId, context);
           if (!text(mapping.sourceField) || !list(entity?.fields).includes(mapping.sourceField)) fail(context, '来源字段引用不存在。');
         }
@@ -235,6 +252,11 @@ export function checkTransition(before: OntologyModel, after: OntologyModel): vo
     .flatMap(item => records(item.versions).map(version => [JSON.stringify([item.id, version.version]), JSON.stringify(version)] as const))
     .sort(([a], [b]) => a.localeCompare(b));
   if (JSON.stringify(publications(before)) !== JSON.stringify(publications(after))) throw new Error('语义发布历史不可通过对象草稿保存修改、删除或新增。');
+  assertNoNewDeprecatedReferences(before,after);
+  for(const collection of collections) if(collection!=='objects') for(const item of before.working[collection]) if(!after.working[collection].some(next=>next.id===item.id)) {
+    const dependencies=definitionDependencies(before,collection,String(item.id));
+    if(dependencies.length) throw new Error(`定义“${label(item)}”仍有依赖：\n${dependencies.map(i=>`${i.name}：${i.message}`).join('\n')}`);
+  }
   for (const object of before.working.objects) {
     const next = after.working.objects.find(item => item.id === object.id);
     if (!next) {
