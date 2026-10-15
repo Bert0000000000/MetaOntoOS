@@ -2,7 +2,7 @@ const modelNamespaces=new Set(['llm-pi-ai','llm-deepseek']);
 const preferenceNamespaces=new Set(['locale','ui-theme','ui-conversation','ui-settings-general']);
 const namespaces=new Set([...modelNamespaces,...preferenceNamespaces]);
 const forbidden=new Set(['__proto__','prototype','constructor']);
-const presets=new Set(['standard','ptc','cordis','minimal']);
+const presets=new Set(['standard','ptc','minimal']);
 const ownPath=path=>typeof path==='string'&&!/[\\\0]/.test(path)&&!path.split('/').some(p=>p==='.'||p==='..')&&(path==='/workspace'||path.startsWith('/workspace/'));
 const unary=new Set([
  'settings/describe','credentials/describe','credentials/set','credentials/unset',

@@ -44,6 +44,18 @@ test('personal launch overlay permits official default model saves and preserves
   assert.deepEqual(root.agentDefaultModel.currentSelection(),selected,'A fresh personal launch must retain the persisted owner default');
  }
 });
+
+test('personal launch composition keeps the management preset inactive while ordinary official presets remain available',{skip:!official},async t=>{
+ const directory=await mkdtemp(join(tmpdir(),'personal-preset-catalog-'));
+ t.after(async()=>{assert.equal(dirname(resolve(directory)),resolve(tmpdir()));await rm(directory,{recursive:true,force:true});});
+ await writeFile(join(directory,'package.json'),JSON.stringify({name:'personal-preset-acceptance',private:true,dsh:{profile:{bundles:official.PROFILE_TEMPLATES.web.bundles}}}));
+ const profile=official.loadProfileDirectory('personal-preset-test',directory,official.installAnchor);assert.deepEqual(profile.skippedBundles,[]);
+ const flatten=rows=>rows.flatMap(row=>[row,...row.group&&Array.isArray(row.config)?flatten(row.config):[]]),rows=flatten(official.composeEntries([...profile.layers.map(layer=>layer.patches),profile.patches,official.yaml.load(personalPatch('http://127.0.0.1:3103'))]));
+ const presets=rows.filter(row=>row.name==='@deepseek-ai/dsh-agent-preset'),active=presets.filter(row=>row.disabled!==true).map(row=>row.config.id);
+ assert.equal(active.includes('cordis'),false,'A preset requiring disabled management services must not be offered to personal sessions');
+ for(const id of ['standard','ptc','minimal'])assert.ok(active.includes(id),'Ordinary official '+id+' preset must remain available');
+ for(const id of ['plugin-manager','tool-plugin-manager'])assert.equal(rows.find(row=>row.id===id)?.disabled,true,'Management services must remain disabled');
+});
 test('curated image selects browser artifacts only and never copies private or verification files',async()=>{
  for(const path of ['assets/.env','assets/secret.pem','tests/browser.js','orbit/verification/report.json','package.json','README.md','../index.html','assets/../index.html'])assert.equal(approvedPrototypePath(path),false,path);
  for(const path of ['index.html','ai-center.html','assets/ai-center.js','assets/prototype.css','orbit/index.html'])assert.equal(approvedPrototypePath(path),true,path);

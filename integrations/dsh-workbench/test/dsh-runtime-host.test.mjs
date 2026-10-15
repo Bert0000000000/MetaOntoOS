@@ -11,6 +11,13 @@ test('an active global native Team tool row cannot be acknowledged as an applied
   await assert.rejects(adapter.apply({version:2,flags}),/Global Team tools conflict/);
   await assert.rejects(adapter.verify({version:2,flags}),/Global Team tools conflict/);
 });
+
+test('policy application excludes disabled preset declarations that cannot register an official preset',async()=>{
+ const active={disabled:false,options:{id:'preset-standard',name:'@deepseek-ai/dsh-agent-preset',config:{id:'standard',plugins:[]}}},disabled={disabled:true,options:{id:'preset-cordis',name:'@deepseek-ai/dsh-agent-preset',config:{id:'cordis',plugins:[]}}},log={disabled:false,options:{id:'session-log',name:'@deepseek-ai/dsh-session-log-deepseek'}},edited=[];
+ const editor={entries:()=>[active,disabled,log],async edit(entry,change){assert.notEqual(entry,disabled,'An intentionally disabled management preset is outside the live policy target');edited.push(entry.options.id);entry.options.config=change(entry.options.config);}};
+ const settings={describe:()=>[{ns:'session-log',revision:0,value:{enabled:true}}]},ctx={get:name=>({configEditor:editor,agentPresets:{},settings,tools:{}})[name],loader:{entries:()=>[]}},adapter=createOfficialDshAdapter(ctx,{packageRoot:fileURLToPath(new URL('../',import.meta.url))});
+ await adapter.apply({version:1,flags});assert.deepEqual(edited,['preset-standard']);assert.equal(disabled.options.config.plugins.length,0);
+});
 test('acknowledges only readback, clears current success on transport failure and retries drift',async()=>{
   let version=1,applied=0,verified=0,fail=false,drift=false,readbackFail=false;
   const reconciler=createDshReconciler({load:async()=>{if(fail)throw Error('private-secret');return {version,flags};},adapter:{

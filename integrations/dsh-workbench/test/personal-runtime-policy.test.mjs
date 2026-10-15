@@ -4,6 +4,11 @@ import vm from 'node:vm';
 const mod=await import('../src/personal-runtime-policy.mjs').catch(()=>({}));
 const permit=mod.permitNativeRpc??(()=>true);
 
+test('personal session creation rejects the management preset and keeps ordinary official presets',()=>{
+ assert.equal(permit('session/create',{args:{request:{cwd:'/workspace',agentPreset:'cordis'}}}),false);
+ for(const agentPreset of ['standard','ptc','minimal'])assert.equal(permit('session/create',{args:{request:{cwd:'/workspace',agentPreset}}}),true);
+});
+
 test('native schedule list permits only the official session request read',()=>{
  for(const sessionId of ['own-session','019a1040-7605-7c5e-b869-7e7fb692c59b'])assert.equal(permit('schedule/list',{args:{request:{sessionId}}}),true);
  for(const payload of [undefined,null,{},[],{args:null},{args:[]},{args:{}},{args:{request:null}},{args:{request:[]}},{args:{request:{}}},...['',null,17,{},[]].map(sessionId=>({args:{request:{sessionId}}}))])assert.equal(permit('schedule/list',payload),false);
