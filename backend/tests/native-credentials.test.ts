@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {createHash,randomUUID} from 'node:crypto';
 import {createServer,request as httpRequest} from 'node:http';
 import {setImmediate as nextTurn} from 'node:timers/promises';
+import {isDeepStrictEqual} from 'node:util';
 import postgres from 'postgres';
 import {createApp} from '../src/app.ts';
 import {readConfig} from '../src/config.ts';
@@ -112,6 +113,25 @@ test('native credentials isolate owners, enforce live identity and persist encry
   assert.equal((await call(a.cookie,endpoint,input,a.id,{'x-account-id':b.id})).statusCode,422);
   assert.equal((await call(a.cookie,endpoint,{...input,accountId:b.id},a.id)).statusCode,422);
   assert.equal((await call(a.cookie,endpoint,input,a.id)).json(),null,'Undefined must be explicit JSON null on wire');
+  const wire=async(payload:Record<string,unknown>,expected:unknown)=>{
+   const response=await call(a.cookie,endpoint,payload,a.id);assert.equal(response.statusCode,200);
+   assert.match(String(response.headers['content-type']),/^application\/json(?:;|$)/,'Every native credential result must use JSON transport, including string values');
+   let decoded:unknown;try{decoded=response.json();}catch{assert.fail('Native credential response must decode as JSON');}
+   assert.ok(isDeepStrictEqual(decoded,expected),'Native credential JSON value must preserve its exact primitive/object/null contract');
+  };
+  const wireKey='WIRE_API_KEY',wireSecret='private-wire-"\\\n'+randomUUID();
+  await wire({operation:'set',key:wireKey,value:wireSecret},null);
+  await wire({operation:'resolve',key:wireKey},wireSecret);
+  await wire({operation:'describe',key:wireKey},{configured:true,source:'personal-runtime',writable:true});
+  await wire({operation:'unset',key:wireKey},null);await wire({operation:'unset',key:wireKey},null);
+  await wire({operation:'resolve',key:wireKey},null);await wire({operation:'describe',key:wireKey},{configured:false,writable:true});
+  const wireRecordKey='llm-pi-ai/wire-format',wireRecord={kind:'api-key',key:wireSecret};
+  await wire({operation:'set-record',key:wireRecordKey,value:wireRecord,expectedVersion:'0'},null);
+  await wire({operation:'get-record',key:wireRecordKey},{record:wireRecord,version:'1'});
+  await wire({operation:'describe-record',key:wireRecordKey},{configured:true,kind:'api-key',writable:true});
+  await wire({operation:'list-records'},[{key:wireRecordKey,kind:'api-key'}]);
+  await wire({operation:'delete-record',key:wireRecordKey,expectedVersion:'1'},null);
+  await wire({operation:'get-record',key:wireRecordKey},{record:null,version:'2'});await wire({operation:'list-records'},[]);
   const modulePath='../src/personal-ai/native-credentials.ts';const {NativeCredentialRepository}=await import(modulePath);repo=new NativeCredentialRepository(config);identities=new IdentityService(config);
   const actor=await identities.resolve(a.cookie),bob=await identities.resolve(b.cookie),key='PERSONAL_API_KEY';
   const secret='private-native-'+randomUUID();await repo.execute(actor,{operation:'set',key,value:secret});

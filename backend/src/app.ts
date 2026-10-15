@@ -106,7 +106,11 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   }
   @Controller('api/internal/personal-runtime')
   class NativeCredentialController {
-    @Post('credentials') @HttpCode(200) async execute(@Req() request:IdentityRequest,@Body() input:unknown){return (await nativeCredentials.execute(request.identity!,input))??null;}
+    @Post('credentials') @HttpCode(200) async execute(@Req() request:IdentityRequest,@Body() input:unknown,@Res() response:FastifyReply){
+      // Fastify sends returned strings as text. The private protocol includes
+      // raw JSON string values, so serialize every result with the same codec.
+      return response.type('application/json').send(JSON.stringify((await nativeCredentials.execute(request.identity!,input))??null));
+    }
   }
   @Controller('api/shared')
   class SharedController {
