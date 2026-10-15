@@ -2,6 +2,7 @@ import { WebsitePage } from '../features/marketing/WebsitePage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { Brand } from '../components/Brand';
 import { PersonalAiPage } from '../features/personal-ai/PersonalAiPage';
+import '../features/personal-ai/personal-ai.css';
 
 export function App() {
   const path = window.location.pathname.replace(/\/$/, '');

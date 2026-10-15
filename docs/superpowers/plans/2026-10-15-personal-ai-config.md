@@ -105,7 +105,7 @@ const envelope = sealSecret(input.apiKey, config.vaultKey, aad);
 - Create `frontend/packages/workbench/src/services/http-personal-ai-service.ts` and its transport tests.
 - Create `frontend/apps/website/src/features/personal-ai/PersonalAiPage.tsx` and scoped stylesheet.
 - Modify `frontend/apps/website/src/app/App.tsx`, login entry as necessary, and website route handling in `integrations/dsh-workbench/src/website-host.mjs`.
-- Add a discoverable account link to personal settings in `integrations/dsh-workbench/src/client.tsx`, preserving official conversation ownership.
+- Register an AI configuration section in the official personal settings panel from `integrations/dsh-workbench/src/client.tsx`, preserving official conversation ownership. The user requested this placement after the initial module; remove the separate sidebar AI link and retain the ordinary-member website route.
 - Create `frontend/tests/personal-ai.browser.mjs` and an isolated end-to-end fixture runner under `backend/scripts/` if needed.
 - Modify CI browser runner only as required for reproducible module coverage; add `docs/development/2026-10-15-personal-ai-config.md` with facts and limits.
 
@@ -126,7 +126,7 @@ Define the fixture `transport` and verified-session account in its test using a 
 
 - [x] Step 2: Run the tests to demonstrate missing service/route/page behavior.
 - [x] Step 3: Implement the validated HTTP client and responsive Chinese settings UI. Show saved revision and clear text that configuration is saved while personal dsh runtime application is pending. Use a password input for a new/replacement Key, never fill a stored value, clear the submitted Key after mutation response or an uncertain result, and clear all form state on account change/expiry/logout/unmount. A conflict keeps non-secret edits for review but never automatically retries a Key mutation. Prevent stale account responses from repainting a new session. Handle keyless providers and unavailable account/API states explicitly.
-- [x] Step 4: Add `/website/ai-settings` routing and an account link. Anonymous navigation offers login with a fixed allowlisted return destination; an ordinary member must reach personal settings without passing native dsh admission. Preserve existing default website/login/workbench behavior and block open redirects. Label saved provider protocols without claiming a model request was tested.
+- [x] Step 4: Add `/website/ai-settings` routing and register the form inside the official personal settings panel through `settings.section`, without a separate sidebar AI link. Anonymous navigation offers login with a fixed allowlisted return destination; an ordinary member must reach the independent personal settings route without passing native dsh admission. Preserve existing default website/login/workbench behavior and block open redirects. Label saved provider protocols without claiming a model request was tested.
 - [x] Step 5: Run actual browser interaction at 1440px and 390px, rerender/reload, A/B account switching, Key rotation/removal, defaults, delete, conflict, session expiry and desktop/mobile screenshots. Assert neither stored nor submitted Key occurs in rendered DOM after save, browser storage, screenshots/report/error output. Capture evidence under a dedicated verification directory. Run frontend tests/build/typecheck, backend/new proxy suites and source checks, then commit scoped files and self-review.
 
 ## Completion and next module

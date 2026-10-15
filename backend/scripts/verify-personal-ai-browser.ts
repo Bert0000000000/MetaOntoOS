@@ -10,6 +10,7 @@ import postgres from 'postgres';
 import { readConfig } from '../src/config.ts';
 import { createApp } from '../src/app.ts';
 import { providerFixture } from '../tests/identity-provider-fixture.ts';
+import { verifyPersonalAiNative } from './verify-personal-ai-native.ts';
 // @ts-ignore production JavaScript boundary
 import { createAccountAuthHandler } from '../../integrations/dsh-workbench/src/account-auth-host.mjs';
 // @ts-ignore production JavaScript boundary
@@ -19,6 +20,8 @@ import { createWebsiteHandler } from '../../integrations/dsh-workbench/src/websi
 // @ts-ignore browser acceptance
 import { verifyPersonalAiBrowser } from '../../frontend/tests/personal-ai.browser.mjs';
 const root = fileURLToPath(new URL('../../', import.meta.url));
+const nativeOnly=process.argv.includes('--native-only');
+assert.ok(!nativeOnly||process.env.CI!=='true','CI must run the complete personal AI suite');
 const base = await readConfig(), database = new URL(base.databaseUrl).pathname.slice(1);
 if (process.env.CI === 'true')
     assert.ok(process.env.METAONTOOS_CI_DATABASE_URL && database === 'postgres', 'Explicit disposable CI fixture required');
@@ -33,7 +36,7 @@ const admin = postgres(adminUrl, { max: 1, onnotice: () => { } }), provider = aw
 let app: Awaited<ReturnType<typeof createApp>> | undefined, browser: any;
 const output = resolve(root, 'integrations/dsh-workbench/verification/personal-ai');
 await mkdir(output, { recursive: true });
-const report = { generatedAt: new Date().toISOString(), scope: 'Controlled HTTP identity provider fixture; actual Nest API + PostgreSQL + production account/personal/website handlers', database, viewports: [1440,390], checks: [] as string[], errors: [] as string[], runtime: 'not-connected', appliedRevision: null, completed: false, workspaceCleanup: false };
+const report = { generatedAt: new Date().toISOString(), scope: 'Controlled HTTP identity provider fixture; actual Nest API + PostgreSQL + production account/personal/website handlers', database, viewports: [1440,390], checks: [] as string[], errors: [] as string[], runtime: 'not-connected', appliedRevision: null, completed: false, workspaceCleanup: false, nativeSettings: null as unknown };
 let authHandler: any, personalHandler: any, websiteHandler: any;
 const host = createServer((req, res) => { const url = req.url ?? ''; const handler = url.startsWith('/metaontoos-platform/auth') ? authHandler : url.startsWith('/metaontoos-platform/personal-ai-api') ? personalHandler : websiteHandler; if (!handler) {
     res.writeHead(503);
@@ -76,7 +79,8 @@ try {
         // Compare both accounts' actual stored bytes without returning encrypted material to the browser or artifacts.
         return createHash('sha256').update(JSON.stringify({configs,secrets})).digest('hex');
     };
-    await verifyPersonalAiBrowser({ page, origin, login, password, keys, out: output, expire, check, personalFingerprint });
+    if(!nativeOnly)await verifyPersonalAiBrowser({ page, origin, login, password, keys, out: output, expire, check, personalFingerprint });
+    report.nativeSettings=await verifyPersonalAiNative({root,config,browser,password,output,check});
     assert.deepEqual(report.errors, []);
     report.completed = true;
 }
@@ -96,7 +100,7 @@ finally {
         assert.equal((await admin `select 1 from ${admin(table)} where workspace_id=${workspaceId}`).length, 0, 'Owned fixture rows must be removed');
     report.workspaceCleanup = true;
     await admin.end();
-    await writeFile(resolve(output, 'report.json'), JSON.stringify(report, null, 2));
+    await writeFile(nativeOnly?resolve(root,'integrations/dsh-workbench/.local/personal-ai-native-report.json'):resolve(output,'report.json'), JSON.stringify({...report,nativeOnly}, null, 2));
     if (report.completed)
         console.log('Personal AI browser acceptance passed; private values withheld; owned workspace rows cleaned.');
 }

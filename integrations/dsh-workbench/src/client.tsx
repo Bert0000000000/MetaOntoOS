@@ -6,6 +6,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-layout/client';
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client';
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client';
 import type {} from '@deepseek-ai/dsh-client-ui-session/client';
+import type {} from '@deepseek-ai/dsh-client-ui-settings/client';
 import {bindRecognitionSession,observeRecognitionNavigation} from './recognition-navigation.mjs';
 import { apply as applyWorkbench, inject as workbenchInject } from './client.mjs';
 import { AuthGate } from './framework/AuthGate';
@@ -29,6 +30,8 @@ import ontologyStyles from '../../../frontend/packages/workbench/src/features/on
 import {SharedPage} from '../../../frontend/packages/workbench/src/features/shared/SharedPage';
 import {createHttpSharedService} from '../../../frontend/packages/workbench/src/services/http-shared-service';
 import sharedStyles from '../../../frontend/packages/workbench/src/features/shared/shared.css';
+import { PersonalAiPage } from '../../../frontend/apps/website/src/features/personal-ai/PersonalAiPage';
+import personalAiStyles from '../../../frontend/apps/website/src/features/personal-ai/personal-ai.css';
 
 export const inject = [...workbenchInject, 'theme','uiSession'];
 const HOME = 'metaontoos-home' as MainPanelId;
@@ -38,7 +41,7 @@ export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + sharedStyles + '\n' + recognitionStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + personalAiStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   let identity: PlatformIdentity | null = null;
@@ -118,12 +121,17 @@ export function apply(ctx: Context) {
   }
   function PlatformShared(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><SharedPage key={platformIdentityKey(user)} service={sharedService} authMode={accountMode?'account':undefined}/></WorkbenchUIProvider>;}
   function PlatformWebsite(){const user=useIdentity();return user?<WebsitePanel onOpenWorkbench={()=>ctx.layout.selectPanel(HOME)}/>:null;}
+  function PersonalAiSettings() {
+    const user=useIdentity();
+    if(!user)return null;
+    if(user.isPreview)return <section className="personal-ai personal-ai--embedded"><h1>AI 配置</h1><p role="status">请使用正式个人账号登录后管理本人的模型配置。</p></section>;
+    return <PersonalAiPage key={platformIdentityKey(user)} embedded/>;
+  }
   applyWorkbench(ctx, { mainPages: { ONTO: PlatformOntology,SHARED:PlatformShared }, prototypeMode: false });
   function Account({ wide }: { wide: boolean }) {
     const user = useIdentity();
     if (!user) return null;
     return <nav className="moo-sidebar-footer" data-wide={wide} aria-label="账户与官网">
-      {!user.isPreview && <a className="moo-sidebar-footer-action" href="/website/ai-settings" title="个人 AI 设置" aria-label="个人 AI 设置"><PlatformIcon name="settings" size={18} />{wide && <span>个人 AI 设置</span>}</a>}
       <button type="button" className="moo-sidebar-footer-action" onClick={() => ctx.layout.selectPanel(HOME)} title={user.label} aria-label="返回平台首页与账户">
         <PlatformIcon name="user" size={18} />{wide && <span>{user.isPreview ? '本地预览' : user.label}</span>}
       </button>
@@ -147,4 +155,5 @@ export function apply(ctx: Context) {
   ctx.effect(() => ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({ name: 'sidebar.brand.name', priority: -10 }, () => <span>MetaOntoOS</span>)));
   ctx.effect(() => ctx.slots.inject('sidebar.brand.mark', () => ctx.slots.register({ name: 'sidebar.brand.mark', priority: -10 }, ({ size }) => <span style={{ fontSize: size, fontWeight: 700 }}>M</span>)));
   ctx.effect(() => ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({ name: 'sidebar.footer.action', id: 'metaontoos-account', order: -20 }, Account)));
+  ctx.effect(() => ctx.slots.inject('settings.section', () => ctx.slots.register({ name: 'settings.section', id: 'metaontoos-personal-ai', label: 'AI 配置', order: 15 }, PersonalAiSettings)));
 }
