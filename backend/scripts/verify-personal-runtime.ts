@@ -50,12 +50,13 @@ const freePort=()=>new Promise<number>((done,reject)=>{const s=createServer();s.
 const redact=(value:unknown)=>privateValues.filter(Boolean).reduce((text,key)=>text.split(key).join('[redacted]'),String(value));
 const diagnosticRedact=(value:unknown)=>redact(value).replace(/([?&]token=)[^\s"&]+/gi,'$1[redacted]').replace(/(Bearer\s+)[^\s"',;]+/gi,'$1[redacted]').replace(/((?:dsh-auth-[^=\s]+?|metaontoos_session)=)[^\s;"']+/gi,'$1[redacted]').replace(/(METAONTOOS_[A-Z_]*(?:TOKEN|CAPABILITY|KEY)=)[^\s]+/g,'$1[redacted]').replace(/\b[A-Za-z0-9_-]{40,}\b/g,'[redacted-long-id]');
 const observeGateway=(server:any)=>server.on('request',(req:any,res:any)=>{
- const started=Date.now(),path=new URL(req.url,'http://fixture.invalid').pathname,chunks:Buffer[]=[];let length=0,finished=false;
+ const started=Date.now(),path=new URL(req.url,'http://fixture.invalid').pathname,chunks:Buffer[]=[];let length=0,finished=false,contentType:any=null;
  const observe=(chunk:any)=>{if(res.statusCode<400||chunk===undefined||chunk===null||typeof chunk==='function'||length>=1024)return;const bytes=Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk);const part=bytes.subarray(0,1024-length);chunks.push(part);length+=part.length;};
- const originalWrite=res.write,originalEnd=res.end;
+ const originalWrite=res.write,originalEnd=res.end,originalHead=res.writeHead;
+ res.writeHead=function(status:any,...args:any[]){const headers=args.find(value=>value&&typeof value==='object'&&!Array.isArray(value));contentType=headers?.['content-type']??headers?.['Content-Type']??contentType;return originalHead.call(this,status,...args);};
  res.write=function(chunk:any,...args:any[]){observe(chunk);return originalWrite.call(this,chunk,...args);};
  res.end=function(chunk:any,...args:any[]){observe(chunk);return originalEnd.call(this,chunk,...args);};
- const record=(phase:string)=>{const entry:any={phase,path,method:req.method,status:res.statusCode,contentType:res.getHeader('content-type')??null,elapsedMs:Date.now()-started,check:current};if(res.statusCode>=400){try{const value=JSON.parse(Buffer.concat(chunks).toString());entry.code=diagnosticRedact(value.code??value.result?.error?.code??'');entry.message=diagnosticRedact(value.message??value.result?.error?.message??'').slice(0,256);}catch{entry.code='NON_JSON_OR_INCOMPLETE';}}(report.gatewayDiagnostics??=[]).push(entry);};
+ const record=(phase:string)=>{const entry:any={phase,path,method:req.method,status:res.statusCode,contentType:res.getHeader('content-type')??contentType,elapsedMs:Date.now()-started,check:current};if(res.statusCode>=400){try{const value=JSON.parse(Buffer.concat(chunks).toString());entry.code=diagnosticRedact(value.code??value.result?.error?.code??'');entry.message=diagnosticRedact(value.message??value.result?.error?.message??'').slice(0,256);}catch{entry.code='NON_JSON_OR_INCOMPLETE';}}(report.gatewayDiagnostics??=[]).push(entry);};
  req.once('aborted',()=>record('request-aborted'));res.once('finish',()=>{finished=true;if(res.statusCode>=400)record('response-finish');});res.once('close',()=>{if(!finished)record('response-close');});
 });
 const captureRuntime=async(stage='failure')=>{
