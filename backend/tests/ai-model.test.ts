@@ -40,6 +40,21 @@ test('server context preflight counts actual system, text and tool declarations 
  assert.throws(()=>preflightModelContext(config,{...input,tools:[{...input.tools[0],inputSchema:cyclic}]}));
 });
 
+test('context JSON byte budget stops during traversal for cumulative values, keys, escaping and repeated shared subtrees',async t=>{
+ const {preflightModelContext}=await import('../src/ai/model-context.ts');
+ const config={...constrained,contextLimit:2000000,maxOutputTokens:1},text='x'.repeat(1024*1024),shared={enum:[text,text,text,text]};
+ const schemas=[['cumulative values',{enum:Array(16).fill(text)}],['long keys',{['k'.repeat(8*1024*1024)]:null}],['control escapes',{enum:['\u0000'.repeat(2*1024*1024)]}],['shared subtrees',{first:shared,second:shared}]] as const;
+ for(const [name,schema] of schemas)await t.test(name,()=>{
+  let lateReads=0;Object.defineProperty(schema,'afterBudget',{enumerable:true,get(){lateReads++;return null;}});
+  assert.throws(()=>preflightModelContext(config,{system:'',messages:[{role:'user',content:''}],tools:[{name:'t',description:'',inputSchema:schema}]}),(error:unknown)=>error instanceof Error&&'code' in error&&error.code==='INVALID_MODEL_CONTEXT');
+  assert.equal(lateReads,0,'a declaration after the exhausted serialized-byte budget must never be read');
+ });
+ const subtree={type:'string'},input={system:'',messages:[{role:'user',content:''}],tools:[{name:'t',description:'',inputSchema:{a:subtree,b:subtree}}]};
+ assert.equal(preflightModelContext(config,input).estimatedInputTokens,398,'a shared subtree counts once per serialized occurrence');
+ assert.equal(preflightModelContext(config,{...input,tools:[{...input.tools[0],inputSchema:{'é':'😀\ud800'}}]}).estimatedInputTokens,372,'UTF-8 pairs and JSON-escaped lone surrogates have distinct costs');
+ assert.equal(preflightModelContext(config,{...input,tools:[{...input.tools[0],inputSchema:{enum:['"','\\','\b','\f','\n','\r','\t','\u0000',true,false,null,1.5,-0]}}]}).estimatedInputTokens,429,'quotes, backslashes, short/control escapes, scalars and JSON punctuation count exactly');
+});
+
 test('model constraints persist through API/restart, legacy CAS saves preserve new fields and old published payloads stay truthful',async()=>{
  assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');
  const config={...await readConfig(),workspaceId:'test-ai-constraints-'+randomUUID()},adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
