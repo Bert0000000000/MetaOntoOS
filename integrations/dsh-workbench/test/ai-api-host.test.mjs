@@ -13,5 +13,8 @@ test('AI proxy enforces route methods, admission, origin and JSON; strips client
  assert.equal((await fetch(base+'/resources?workspace=other')).status,400);assert.equal((await fetch(base+'/%72esources')).status,400);assert.equal((await fetch(base+'/resources',{method:'DELETE',headers:{Origin:origin}})).status,405);assert.equal(seen,undefined);
  const id='78c6791a-8436-45ca-8043-3f177a34af20';assert.equal((await fetch(base+'/resources/'+id,{method:'PUT',headers:{Origin:origin,'Content-Type':'application/json',Authorization:'Bearer caller','X-Operator-Id':'spoof',Cookie:'dsh=secret; metaontoos_session=business'},body:'{}'})).status,200);
  assert.deepEqual(seen,{url:'/api/ai/resources/'+id,token:'Bearer private',actor:undefined,cookie:'metaontoos_session=business',origin});
+ for(const route of ['publish','status']){assert.equal((await fetch(base+'/resources/'+id+'/'+route,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Cookie:'metaontoos_session=business'},body:'{"revision":0}'})).status,200);assert.equal(seen.url,'/api/ai/resources/'+id+'/'+route);assert.equal((await fetch(base+'/resources/'+id+'/'+route)).status,405);}
+ assert.equal((await fetch(base+'/resources/'+id+'/versions')).status,200);assert.equal(seen.url,'/api/ai/resources/'+id+'/versions');assert.equal((await fetch(base+'/resources/'+id+'/versions',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,405);
+ assert.equal((await fetch(base+'/resources/'+id.replaceAll('-','a')+'/versions')).status,404);
  assert.equal((await fetch(base+'/teams')).status,404);
 });

@@ -1,4 +1,5 @@
 import {createOntologyApiHandler,readOntologyApiConfig} from './ontology-api-host.mjs';
 const prefix='/metaontoos-platform/ai-api';
-export function createAiApiHandler(options){return createOntologyApiHandler({...options,pathPrefix:prefix,upstreamPrefix:'/api/ai',methods:[[/^\/resources$/,['GET','POST']],[/^\/resources\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/,['GET','PUT']]]});}
+const resourcePath='/resources/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
+export function createAiApiHandler(options){return createOntologyApiHandler({...options,pathPrefix:prefix,upstreamPrefix:'/api/ai',methods:[[/^\/resources$/,['GET','POST']],[new RegExp('^'+resourcePath+'$'),['GET','PUT']],[new RegExp('^'+resourcePath+'/(publish|status)$'),['POST']],[new RegExp('^'+resourcePath+'/versions$'),['GET']]]});}
 export async function registerAiApiHost(ctx,{packageRoot,config:providedConfig}){const config=providedConfig===undefined?await readOntologyApiConfig(packageRoot):providedConfig;const handler=createAiApiHandler({config,authorize:req=>ctx.connection.requestRejection(req),origin:`http://127.0.0.1:${ctx.webServer.port}`});ctx.effect(()=>ctx.webServer.register({kind:'prefix',path:prefix,handler}));return Boolean(config);}

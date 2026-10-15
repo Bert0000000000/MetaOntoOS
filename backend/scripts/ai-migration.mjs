@@ -9,7 +9,7 @@ export async function migrateAi({verifiedDatabaseUrl,adminConfigFile=new URL('..
  if(saved.databaseUrl!==verifiedDatabaseUrl)throw Error('TARGET_DRIFT');
  const target=new URL(verifiedDatabaseUrl),application=new URL(config.databaseUrl);
  if(!['postgres:','postgresql:'].includes(target.protocol)||!['127.0.0.1','localhost'].includes(target.hostname)||target.port!=='56422'||target.pathname!=='/postgres'||target.username!=='postgres'||target.search||target.hash||application.search||application.hash||application.port!==target.port||application.pathname!==target.pathname)throw Error('DB_TARGET_REJECTED');
- const migration=await readFile(new URL('../migrations/0005_ai.sql',import.meta.url),'utf8');
+ const migrations=await Promise.all(['0005_ai.sql','0006_ai_versions.sql'].map(name=>readFile(new URL('../migrations/'+name,import.meta.url),'utf8')));
  const admin=postgres(saved.databaseUrl,{max:1,onnotice:()=>{}});
  try{await admin.begin(async tx=>{
   const [targetIdentity]=await tx`select current_database() as database,current_user as role`;
@@ -23,7 +23,7 @@ export async function migrateAi({verifiedDatabaseUrl,adminConfigFile=new URL('..
   if(registered.length>1||registered.some(x=>x.centre!=='AI'||x.kind!=='configuration'))throw Error('AI_RESOURCE_CONFLICT');
   if(!registered.length&&!Number.isSafeInteger(Number(row.revision)+1))throw Error('AI_WORKSPACE_INVALID');
   // Validate the current workspace before any DDL or data writes. DDL, registration and history commit together.
-  await tx.unsafe(migration);
+  for(const migration of migrations)await tx.unsafe(migration);
   if(!registered.length){const state=structuredClone(row.state);state.resources.push({id:'ai',name:'AI资源',centre:'AI',kind:'configuration'});state.revision=Number(row.revision)+1;state.updatedAt=new Date().toISOString();
    await tx`update metaontoos_shared.workspaces set state=${tx.json(state)},revision=${state.revision} where id=${config.workspaceId}`;
    await tx`insert into metaontoos_shared.history(workspace_id,revision,at,actor_id,action,target_id,snapshot) values(${config.workspaceId},${state.revision},${state.updatedAt},${config.operatorId},'migration-ai-register','ai',${tx.json(state)})`;

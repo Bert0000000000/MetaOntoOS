@@ -7,5 +7,8 @@ export function aiController(resolve:(request:any)=>AiRepository){
   @Get('resources/:id') get(@Req() request:any,@Param('id') id:string){return resolve(request).get(id);}
   @Post('resources') @HttpCode(200) create(@Req() request:any,@Body() input:unknown){return resolve(request).create(input);}
   @Put('resources/:id') save(@Req() request:any,@Param('id') id:string,@Body() input:unknown){return resolve(request).save(id,input);}
+  @Post('resources/:id/publish') @HttpCode(200) publish(@Req() request:any,@Param('id') id:string,@Body() input:unknown){return resolve(request).publish(id,input);}
+  @Post('resources/:id/status') @HttpCode(200) status(@Req() request:any,@Param('id') id:string,@Body() input:unknown){return resolve(request).setStatus(id,input);}
+  @Get('resources/:id/versions') versions(@Req() request:any,@Param('id') id:string){return resolve(request).versions(id);}
  }return AiController;
 }
