@@ -49,6 +49,10 @@ export async function nativeChat(page,owner,{channel=owner.channels[0],newSessio
  if(newSession)await page.getByRole('button',{name:'新建会话',exact:true}).filter({hasText:'新会话'}).click();
  await dismissNativeSetup(page,500);
  await page.getByRole('button',{name:/^(请选择模型|选择模型，当前)/}).click();
+ // Official ModelSelect.show(): an existing selection first opens the root pane;
+ // its Model menuitem drills into the radio menu. An empty selection opens it directly.
+ const rootModel=page.getByRole('menuitem',{name:/^模型/}),modelMenu=page.getByRole('menu',{name:'模型',exact:true});
+ await rootModel.or(modelMenu).first().waitFor();if(await rootModel.count())await rootModel.click();
  await page.getByRole('menuitemradio').filter({hasText:channel.model}).click();
  if(attachment){await page.locator('input[type="file"]').first().setInputFiles(attachment);await page.getByRole('button',{name:'移除图片 '+attachment.name,exact:true}).waitFor();}
  const composer=page.locator('[contenteditable="true"][role="textbox"],textarea').filter({visible:true}).first();
