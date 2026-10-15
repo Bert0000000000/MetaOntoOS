@@ -3,17 +3,20 @@ import {Field,useWorkbenchUI} from '../../ui/WorkbenchUI';
 import type {AiCreateInput,AiSaveInput,AiMethodResource,AiService} from '../../contracts/ai.ts';
 import {AiServiceError} from '../../services/http-ai-service.ts';
 import {newMethodEdit,methodEditFromResource,methodEditInput,isMethodDirty,type MethodEdit} from './editor-model.ts';
-import type {RetainedMethodEdit} from './edit-session.ts';
+import {methodEditStore,type RetainedMethodEdit} from './edit-session.ts';
 export function MethodEditor({resource,service,retained,onSaved,onClose,onDirty,onEdit}:{resource:AiMethodResource|null;service:AiService;retained?:RetainedMethodEdit|null;onSaved:(value:AiMethodResource)=>void;onClose:()=>void;onDirty:(dirty:boolean)=>void;onEdit:(edit:MethodEdit,dirty:boolean,committed:AiMethodResource|null,conflicted:boolean)=>void}){
- const {Button,Input}=useWorkbenchUI(),[initial]=useState(()=>resource?methodEditFromResource(resource):newMethodEdit()),[edit,setEdit]=useState(()=>retained?.edit??initial),[error,setError]=useState(''),[busy,setBusy]=useState(false),[latest,setLatest]=useState<AiMethodResource|null>(null),[committed,setCommitted]=useState<AiMethodResource|null>(retained?.committed??null),[conflicted,setConflicted]=useState(retained?.conflicted??false);
+ const {Button,Input}=useWorkbenchUI(),[initial]=useState(()=>resource?methodEditFromResource(resource):newMethodEdit()),[edit,setEdit]=useState(()=>retained?.edit??initial),[error,setError]=useState(retained?.error??''),[busy,setBusy]=useState(Boolean(retained?.pending||retained?.committed)),[latest,setLatest]=useState<AiMethodResource|null>(null),[committed,setCommitted]=useState<AiMethodResource|null>(retained?.committed??null),[conflicted,setConflicted]=useState(retained?.conflicted??false);
  const active=useRef(true),first=useRef<HTMLDivElement>(null),dirty=isMethodDirty(edit,initial);
  useEffect(()=>{active.current=true;first.current?.querySelector('input')?.focus();return ()=>{active.current=false;};},[]);
  useEffect(()=>{onDirty(dirty);return ()=>onDirty(false);},[dirty,onDirty]);
  useEffect(()=>{onEdit(edit,dirty,committed,conflicted);},[edit,dirty,committed,conflicted,onEdit]);
+ useEffect(()=>{const session=methodEditStore.get(service);if(session?.pending||session?.committed)void submit();},[]);
  useEffect(()=>{if(!dirty)return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return ()=>window.removeEventListener('beforeunload',warn);},[dirty]);
  const set=<K extends keyof MethodEdit>(key:K,value:MethodEdit[K])=>setEdit(old=>({...old,[key]:value}));
  async function submit(){setError('');setBusy(true);try{
-  let saved=committed;if(!saved){const input=methodEditInput(edit);saved=resource?await service.save(resource.id,input as AiSaveInput):await service.create(input as AiCreateInput);if(!active.current)return;setCommitted(saved);}
+  methodEditStore.set(service,{resource,edit,committed,conflicted});
+  const saved=await methodEditStore.write(service,()=>{const input=methodEditInput(edit);return resource?service.save(resource.id,input as AiSaveInput):service.create(input as AiCreateInput);});
+  if(!active.current)return;setCommitted(saved);
   const readback=await service.get(saved.id);if(active.current)onSaved(readback);
  }catch(e){if(active.current){setError(e instanceof Error?e.message:'保存失败，输入仍保留。');setConflicted(e instanceof AiServiceError&&e.status===409);}}finally{if(active.current)setBusy(false);}}
  async function compare(){setBusy(true);try{const value=await service.get(resource!.id);if(active.current)setLatest(value);}catch(e){if(active.current)setError(e instanceof Error?e.message:'读取失败。');}finally{if(active.current)setBusy(false);}}
