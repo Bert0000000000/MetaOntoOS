@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHttpRecognitionService} from '../src/services/http-recognition-service.ts';
-import {mergeReview,adoptionRequest,reviewIssues,validateUpload,safeTaskId} from '../src/features/ontology/recognition/review-state.ts';
+import {mergeReview,adoptionRequest,reviewIssues,validateUpload,safeTaskId,recognitionRanges,recognitionRangeError} from '../src/features/ontology/recognition/review-state.ts';
 import {createOntologySeed} from '../src/services/ontology-service.ts';
 const snapshot={schemaVersion:1,revision:2,source:'database',updatedAt:'2026-10-15T00:00:00Z',model:createOntologySeed()};
 const candidate={id:'one',kind:'object',definition:{...snapshot.model.working.objects[0],id:'new-object',key:'new_key'},evidence:[],rationale:'test',questions:[]};
@@ -49,3 +49,72 @@ test('upload limits checked before reading bytes and unsafe navigation rejected'
  assert.throws(()=>validateUpload([{name:'x.exe',size:1}]),/支持/);assert.throws(()=>validateUpload([{name:'x.csv',size:8388609}]),/8 MiB/);
  assert.throws(()=>validateUpload(Array.from({length:4},()=>({name:'x.csv',size:5000000}))),/16 MiB/);assert.equal(safeTaskId('#ontology-recognition=task-one'),'task-one');assert.equal(safeTaskId('#ontology-recognition=..%2Fbad'),undefined);
 });
+
+const parsedFile={id:'file-one',name:'设备.csv',sha256:'a'.repeat(64),size:64,format:'csv',parser:'csv',status:'parsed',warnings:[],availableSheets:[{sheet:'CSV',firstRow:1,lastRow:3,columns:2}],tables:[{sheet:'CSV',headerRow:1,columnStart:1,rowCount:3,columnCount:2,sampledRows:3,sampleLimit:20,rows:[{row:1,values:['编码','名称']},{row:2,values:['D1','设备']},{row:3,values:['D2','泵']}],columns:[{column:1,name:'编码',nonEmpty:2,distinct:2,types:{string:2}},{column:2,name:'名称',nonEmpty:2,distinct:2,types:{string:2}}]}],blocks:[{id:'block-one',label:'第一段',text:'设备说明'}]};
+const evidence={fileId:parsedFile.id,sha256:parsedFile.sha256,quote:'D1',kind:'direct',explanation:'来源原文',location:{kind:'table',sheet:'CSV',rowStart:2,rowEnd:2,columnStart:1,columnEnd:1}};
+const parsedTask={...task,files:[parsedFile],selections:[{fileId:parsedFile.id,sheet:'CSV',headerRow:1,rowStart:2,rowEnd:3,columnStart:1,columnEnd:2}],candidates:[{...candidate,evidence:[evidence]}]};
+const taskService=value=>createHttpRecognitionService({fetch:async()=>Response.json(value)});
+
+test('default data range begins after header and saved source selection is retained',()=>{
+ const initial={...parsedTask,selections:[]};assert.equal(recognitionRanges(initial)[0].rowStart,2);
+ const saved={...parsedTask,selections:[{...parsedTask.selections[0],rowStart:3}]};assert.deepEqual(recognitionRanges(saved),saved.selections);assert.equal(recognitionRangeError(recognitionRanges(saved)),'');
+ const headerOnly=structuredClone(initial);headerOnly.files[0].availableSheets[0].lastRow=1;
+ assert.match(recognitionRangeError(recognitionRanges(headerOnly)),/表头之后没有有效数据行/);
+ assert.match(recognitionRangeError([{...parsedTask.selections[0],rowStart:1}]),/数据起始行须在表头之后/);
+ assert.match(recognitionRangeError([{...parsedTask.selections[0],rowStart:4}]),/有效数据行/);
+});
+
+test('valid full task and bounded source coordinates remain usable',async()=>{
+ assert.deepEqual(await taskService(parsedTask).get(task.id),parsedTask);
+ const summary={...parsedTask,candidates:[],files:[{...parsedFile,tables:[],blocks:[]}]};
+ assert.deepEqual(await createHttpRecognitionService({fetch:async()=>Response.json([summary])}).list(),[summary]);
+ const textTask=structuredClone(parsedTask);textTask.candidates[0].evidence[0]={...evidence,quote:'设备',location:{kind:'text',blockId:'block-one',start:0,end:2}};
+ assert.deepEqual(await taskService(textTask).get(task.id),textTask);
+ const withRun={...parsedTask,runs:[{id:'run-one',startedAt:task.createdAt,finishedAt:task.updatedAt,targetModelRevision:2,provenance:'server-analyzer',status:'succeeded',result:{candidates:parsedTask.candidates,questions:[],execution:{provider:'configured',model:'model',runId:'model-run'}}}]};
+ assert.deepEqual(await taskService(withRun).get(task.id),withRun);
+ const runSummary={...summary,runs:withRun.runs.map(({result,...run})=>run)};
+ assert.deepEqual(await createHttpRecognitionService({fetch:async()=>Response.json([runSummary])}).list(),[runSummary]);
+});
+
+const invalidNestedCases=[
+ ['null selection',t=>{t.selections=[null];}],
+ ['missing selection file',t=>{t.selections[0].fileId='missing';}],
+ ['selection header is zero',t=>{t.selections[0].headerRow=0;}],
+ ['selection range reversed',t=>{t.selections[0].rowEnd=1;}],
+ ['selection exceeds source columns',t=>{t.selections[0].columnEnd=3;}],
+ ['task error is not text',t=>{t.error={code:'FAILED',message:{text:'bad'}};}],
+ ['file error is not text',t=>{t.files[0].error={code:'FAILED',message:[]};}],
+ ['column nonEmpty missing',t=>{delete t.files[0].tables[0].columns[0].nonEmpty;}],
+ ['column distinct is negative',t=>{t.files[0].tables[0].columns[0].distinct=-1;}],
+ ['column distinct exceeds nonEmpty',t=>{t.files[0].tables[0].columns[0].distinct=3;}],
+ ['column statistic is not integer',t=>{t.files[0].tables[0].columns[0].types.string=1.5;}],
+ ['table columnStart missing',t=>{delete t.files[0].tables[0].columnStart;}],
+ ['table sampledRows mismatches rows',t=>{t.files[0].tables[0].sampledRows=2;}],
+ ['preview row beyond source',t=>{t.files[0].tables[0].rows[2].row=4;}],
+ ['sheet range reversed',t=>{t.files[0].availableSheets[0].lastRow=0;}],
+ ['evidence row is fractional',t=>{t.candidates[0].evidence[0].location.rowStart=1.5;}],
+ ['evidence row beyond source',t=>{t.candidates[0].evidence[0].location.rowEnd=4;}],
+ ['evidence column is zero',t=>{t.candidates[0].evidence[0].location.columnStart=0;}],
+ ['evidence sheet missing',t=>{delete t.candidates[0].evidence[0].location.sheet;}],
+ ['evidence file mismatch',t=>{t.candidates[0].evidence[0].fileId='missing';}],
+ ['evidence hash mismatch',t=>{t.candidates[0].evidence[0].sha256='b'.repeat(64);}],
+ ['text evidence has negative start',t=>{t.candidates[0].evidence[0].location={kind:'text',blockId:'block-one',start:-1,end:2};}],
+ ['text evidence exceeds block',t=>{t.candidates[0].evidence[0].location={kind:'text',blockId:'block-one',start:0,end:99};}],
+ ['text block label is object',t=>{t.files[0].blocks[0].label={};}],
+ ['candidate property name is not text',t=>{t.candidates[0].definition.properties[0].name={};}],
+ ['run result has malformed question',t=>{t.runs=[{id:'run',startedAt:task.createdAt,targetModelRevision:2,provenance:'server-analyzer',status:'succeeded',result:{candidates:[],questions:[{}],execution:{provider:'p',model:'m',runId:'r'}}}];}],
+ ['run error is not text',t=>{t.runs=[{id:'run',startedAt:task.createdAt,targetModelRevision:2,provenance:'server-analyzer',status:'failed',error:{code:'FAILED',message:{}}}];}],
+];
+for(const [name,mutate] of invalidNestedCases)test('invalid response rejects '+name,async()=>{const invalid=structuredClone(parsedTask);mutate(invalid);await assert.rejects(taskService(invalid).get(task.id),/无效/);});
+
+function adoptionFixture(){const one=structuredClone(snapshot.model.working.objects[0]);one.id='receipt-one';one.key='receipt_one';const two={...structuredClone(one),id:'receipt-two',key:'receipt_two',name:'第二项'};const saved=structuredClone(snapshot);saved.model.working.objects.push(one,two);return {input:{requestId:'receipt',revision:3,modelRevision:1,selections:[{candidateId:'one',definition:one},{candidateId:'two',definition:two}]},receipt:{requestId:'receipt',taskId:task.id,candidateIds:['one','two'],adopted:[{candidateId:'one',kind:'object',id:one.id},{candidateId:'two',kind:'object',id:two.id}],snapshot:saved}};}
+test('complete one-to-one edited adoption readback is accepted',async()=>{const {input,receipt}=adoptionFixture();assert.deepEqual(await taskService(receipt).adopt(task.id,input),receipt);});
+for(const [name,mutate] of [
+ ['duplicate adopted candidate masks missing selected definition',(r)=>{r.adopted[1]=structuredClone(r.adopted[0]);r.snapshot.model.working.objects.pop();}],
+ ['missing adopted candidate',(r)=>{r.adopted.pop();}],
+ ['mispaired definition ids',(r)=>{[r.adopted[0].id,r.adopted[1].id]=[r.adopted[1].id,r.adopted[0].id];}],
+ ['wrong receipt kind',(r)=>{r.adopted[0].kind='semantic';r.snapshot.model.semantics.items.push({id:r.adopted[0].id,versions:[],draft:structuredClone(r.snapshot.model.working.objects.at(-2))});}],
+ ['null adopted entry',(r)=>{r.adopted[0]=null;}],
+ ['wrong candidate id set',(r)=>{r.adopted[1].candidateId='other';}],
+ ['duplicate candidateIds',(r)=>{r.candidateIds=['one','one'];}],
+])test('adoption rejects '+name,async()=>{const {input,receipt}=adoptionFixture();mutate(receipt);await assert.rejects(taskService(receipt).adopt(task.id,input),/无效|不一致/);});

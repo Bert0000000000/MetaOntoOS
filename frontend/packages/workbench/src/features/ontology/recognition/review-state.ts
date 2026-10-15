@@ -1,6 +1,23 @@
-import type {RecognitionTask,RecognitionCandidate,RecognitionAdoptionInput} from '../../../contracts/recognition.ts';
+import type {RecognitionTask,RecognitionCandidate,RecognitionAdoptionInput,RecognitionSelection} from '../../../contracts/recognition.ts';
 import type {OntologyModel} from '../../../contracts/ontology.ts';
 export interface ReviewState {taskId:string;edits:Record<string,RecognitionCandidate['definition']>;selected:string[];adopted:string[];pending?:RecognitionAdoptionInput}
+export function recognitionRanges(task:RecognitionTask):RecognitionSelection[]{
+ if(task.selections.length)return structuredClone(task.selections);
+ return task.files.flatMap(file=>file.availableSheets.map(sheet=>{
+  const headerRow=file.tables.find(table=>table.sheet===sheet.sheet)?.headerRow??sheet.firstRow;
+  return {fileId:file.id,sheet:sheet.sheet,headerRow,rowStart:headerRow+1,rowEnd:sheet.lastRow,columnStart:1,columnEnd:sheet.columns};
+ }));
+}
+export function recognitionRangeError(ranges:RecognitionSelection[]):string{
+ for(const range of ranges){
+  const prefix=`${range.sheet}：`;
+  if(![range.headerRow,range.rowStart,range.rowEnd,range.columnStart??1,range.columnEnd??1].every(value=>Number.isSafeInteger(value)&&value>0))return prefix+'请填写有效的正整数行列坐标。';
+  if(range.rowStart<=range.headerRow)return prefix+'数据起始行须在表头之后。';
+  if(range.rowEnd<range.rowStart)return prefix+'表头之后没有有效数据行，请调整范围或上传包含数据行的文件。';
+  if((range.columnStart??1)>(range.columnEnd??1))return prefix+'结束列不能早于起始列。';
+ }
+ return '';
+}
 export function safeTaskId(hash:string):string|undefined {const match=/^#ontology-recognition=([A-Za-z0-9_%~-]+)$/.exec(hash);if(!match)return;try{const id=decodeURIComponent(match[1]);return /^[A-Za-z0-9_-]{1,100}$/.test(id)?id:undefined;}catch{return;}}
 export function validateUpload(files:{name:string;size:number}[]):void {if(!files.length||files.length>4)throw Error('请选择 1 至 4 个文件。');if(files.some(f=>!/[.](xlsx|csv|docx|pdf)$/i.test(f.name)))throw Error('支持 .xlsx、.csv、.docx 和可提取文字的 .pdf。');if(files.some(f=>f.size>8*1024*1024||f.size===0))throw Error('每个文件应非空且不超过 8 MiB。');if(files.reduce((sum,f)=>sum+f.size,0)>16*1024*1024)throw Error('文件合计不能超过 16 MiB。');}
 export function mergeReview(previous:ReviewState|undefined,task:RecognitionTask,model?:OntologyModel):ReviewState {
