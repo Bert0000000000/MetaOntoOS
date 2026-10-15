@@ -65,3 +65,20 @@ test('recognition fixture rejects revoked and unknown keys without an answer or 
   assert.deepEqual(fixture.rejected.map(entry=>entry.status),[401,401]);
  }finally{await fixture.close();}
 });
+
+test('recognition fixture retains the task marker when the native harness appends another user message',async()=>{
+ const accounts=owners(),channel=accounts[0].channels[0],fixture=await startRecognitionModelFixture(accounts);
+ try{
+  const marker='PERSONAL_RECOGNITION:'+randomUUID(),body=request(channel,marker);body.messages.push({role:'user',content:'Begin the current authorized task now.'});
+  const response=await call(fixture,channel,body);assert.equal(response.status,200);const parsed=await stream(response),initial={body,call:parsed.calls[0]};
+  const done=await call(fixture,channel,followup(initial));assert.equal(done.status,200);assert.equal((await stream(done)).content,channel.answer);assert.ok(fixture.requests.every(entry=>entry.marker===marker));
+ }finally{await fixture.close();}
+});
+
+test('official tool-free session title traffic is recorded separately from technical recognition proof',async()=>{
+ const accounts=owners(),channel=accounts[0].channels[0],fixture=await startRecognitionModelFixture(accounts);
+ try{
+  const marker='PERSONAL_RECOGNITION:'+randomUUID(),body=request(channel,marker,[{role:'system',content:'Create a concise title for an AI coding-assistant session from the supplied human messages.\nReturn only the title.'},{role:'user',content:'Generate the session title from this JSON array of human messages:\n'+JSON.stringify([marker])}],[]);
+  const response=await call(fixture,channel,body);assert.equal(response.status,200);assert.equal((await stream(response)).content,'Controlled title a recognition-primary');assert.deepEqual(fixture.requests,[]);assert.equal(fixture.auxiliary.length,1);assert.equal(fixture.auxiliary[0].owner,'a');assert.equal(fixture.auxiliary[0].marker,marker);assert.equal(fixture.auxiliary[0].keySha256,sha(channel.key));
+ }finally{await fixture.close();}
+});

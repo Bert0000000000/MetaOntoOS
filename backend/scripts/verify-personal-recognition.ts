@@ -99,7 +99,7 @@ try{
  const snapshot:OntologySnapshot={schemaVersion:1,revision:0,updatedAt:now,source:'database',model:{schemaVersion:2,working:{objects:[],relations:[],actions:[],flows:[],bindings:[],rules:[],identityRules:[],valueRules:[]},semantics:{items:[]},releases:[]}};
  const task=(marker:string):RecognitionTask=>({id:marker.replace(':','-'),revision:0,entry:'upload',createdAt:now,updatedAt:now,status:'parsed',files:[],selections:[],runs:[],candidates:[],questions:[],targetModelRevision:0});
  const invoke=(owner:Owner,marker:string,actor:{cookie:string;accountId:string}|undefined={cookie:owner.cookie,accountId:owner.accountId})=>createRecognitionAnalyzer({origin,token:inferenceToken},actor)(task(marker),snapshot,AbortSignal.timeout(120000),marker+' Controlled acceptance: load the skill first, then return an empty candidates/questions JSON object.');
- const observed=(marker:string)=>[...model.requests,...model.rejected].filter((entry:any)=>entry.marker===marker);
+ const observed=(marker:string)=>[...model.requests,...model.auxiliary,...model.rejected].filter((entry:any)=>entry.marker===marker);
  const assertOnly=(marker:string,owner:Owner,channel:Channel)=>{for(const entry of observed(marker)){assert.equal(entry.owner,owner.id,'Inference must use its verified owner');assert.equal(entry.channel,channel.route,'No secondary-provider fallback');assert.equal(entry.model,channel.model,'Inference must use current own default');assert.equal(entry.keySha256,hash(channel.key),'No other owner or administrator key fallback');}};
  const skillVersion=hash(await readFile(resolve(root,'integrations/dsh-workbench/skills/ontology-recognition/SKILL.md'),'utf8'));
  const receipts=async(owner:Owner,result:RecognitionAnalysisResult,marker:string,channel:Channel)=>{
@@ -128,13 +128,13 @@ try{
   }
  });
  await check('absent, mismatched, invalid and expired initiating actors never reach a model',async()=>{
-  const before=model.requests.length+model.rejected.length,markers:string[]=[];const marker=()=>{const value='PERSONAL_RECOGNITION:'+randomUUID();markers.push(value);return value;};
+  const before=model.requests.length+model.auxiliary.length+model.rejected.length,markers:string[]=[];const marker=()=>{const value='PERSONAL_RECOGNITION:'+randomUUID();markers.push(value);return value;};
   await assert.rejects(createRecognitionAnalyzer({origin,token:inferenceToken})(task(marker()),snapshot,AbortSignal.timeout(10000)));
   await assert.rejects(invoke(owners[0],marker(),{cookie:owners[1].cookie,accountId:owners[0].accountId}));
   await assert.rejects(invoke(owners[0],marker(),{cookie:'metaontoos_session=invalid-session',accountId:owners[0].accountId}));
   await assert.rejects(createRecognitionAnalyzer({origin,token:randomUUID()+randomUUID()},{cookie:owners[0].cookie,accountId:owners[0].accountId})(task(marker()),snapshot,AbortSignal.timeout(10000)));
   for(const owner of owners){await admin!`update metaontoos_identity.sessions set expires_at=created_at+interval '1 millisecond' where workspace_id=${workspaceId} and account_id=${owner.accountId}`;await assert.rejects(invoke(owner,marker()));}
-  assert.equal(model.requests.length+model.rejected.length,before);for(const value of markers)assert.deepEqual(observed(value),[]);report.invalidActorModelInvocations=0;
+  assert.equal(model.requests.length+model.auxiliary.length+model.rejected.length,before);for(const value of markers)assert.deepEqual(observed(value),[]);report.invalidActorModelInvocations=0;
  });
  report.completed=true;
 }catch(error){report.failure={check:current,message:redact(error)};process.exitCode=1;console.error('Personal recognition acceptance failed at '+current+'; sanitized report saved.');
@@ -144,7 +144,7 @@ try{
 finally{
  const cleanup=async(name:string,run:()=>Promise<void>)=>{report.cleanup.stage=name;await save();try{await run();}catch(error){report.cleanup[name+'Failure']=redact(error);process.exitCode=1;}};
  await cleanup('runtime',async()=>{await runtime?.close();report.cleanup.runtime=true;});
- await cleanup('api-and-fixtures',async()=>{await app?.close();await auth?.close();await model?.close();report.modelRequests=model?.requests??[];report.modelRejected=model?.rejected??[];});
+ await cleanup('api-and-fixtures',async()=>{await app?.close();await auth?.close();await model?.close();report.modelRequests=model?.requests??[];report.modelAuxiliary=model?.auxiliary??[];report.modelRejected=model?.rejected??[];});
  await cleanup('docker-owned-resources',async()=>{
   const containers=String(await dockerRun(['ps','-aq','--filter','label=io.metaontoos.personal-runtime.pool='+poolNamespace])).trim();assert.equal(containers,'','Factory must remove all containers belonging to this acceptance');
   const networks=String(await dockerRun(['network','ls','--filter','label=io.metaontoos.personal-runtime.pool='+poolNamespace,'--format','{{.ID}}'])).trim().split(/\r?\n/).filter(Boolean);

@@ -4,6 +4,8 @@ This independent acceptance exercises the real backend `createRecognitionAnalyze
 
 The fixture streams an OpenAI tool call to `ontology_recognition_load_skill`, verifies the subsequent tool result and its SHA-256, then streams an empty `{candidates:[],questions:[]}` response. Owners and channels use separate random in-memory keys, model IDs, raw JSON whitespace formats, answer fingerprints and request markers. Provider IDs and key reference IDs are deliberately identical between accounts. Evidence contains key fingerprints only.
 
+Native harness followups may append user messages, so correlation reads the unique marker across the complete user-message list. Official tool-free first-prompt title requests are recognized by their exact system/input framing and recorded separately as `modelAuxiliary`; they never count as successful recognition proof and still undergo the same owner/key/model assertions.
+
 Run the pure HTTP/SSE fixture tests from the repository root:
 
 ```powershell
