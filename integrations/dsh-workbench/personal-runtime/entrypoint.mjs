@@ -12,7 +12,7 @@ export function selectBindAddress(interfaces=networkInterfaces()){
 }
 export function personalPatch(publicOrigin){
  const authority=new URL(publicOrigin).host;
- const disabled=['credentials','llm-deepseek-account','deepseek-account','ui-settings-account','account-controller','plugin-manager','tool-plugin-manager','ui-plugin-manager','ui-settings-plugin-inventory','ui-settings-plugins','plugin-inventory','client-hmr','open-in-app','ui-open-in-app','cordis-host-runner','cordis-inspect-providers'];
+ const disabled=['credentials','llm-deepseek-account','deepseek-account','ui-settings-account','account-controller','plugin-manager','tool-plugin-manager','ui-plugin-manager','ui-settings-plugin-inventory','ui-settings-plugins','plugin-inventory','client-hmr','open-in-app','ui-open-in-app','cordis-host-runner','cordis-client-runner','cordis-inspect-providers','ui-agent-preset'];
  return disabled.map(id=>`- id: ${id}\n  disabled: true\n`).join('')+`- id: web-runtime
   config:
     openBrowser: false

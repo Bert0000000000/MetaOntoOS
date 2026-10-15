@@ -1,0 +1,154 @@
+import http from 'node:http';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import {resolve} from 'node:path';
+import {timingSafeEqual,createHash} from 'node:crypto';
+import {Transform} from 'node:stream';
+import {createWebsiteHandler} from './website-host.mjs';
+import {createAccountAuthHandler} from './account-auth-host.mjs';
+import {createOntologyApiHandler,sessionCookieHeader} from './ontology-api-host.mjs';
+import {createSharedApiHandler} from './shared-api-host.mjs';
+import {createAiApiHandler} from './ai-api-host.mjs';
+import {permitNativeRpc,filterNativeSettings,nativeStreams,accountBootstrapScript} from './personal-runtime-policy.mjs';
+const root=fileURLToPath(new URL('../',import.meta.url));
+const {WebSocket,WebSocketServer}=createRequire(resolve(root,'.local/package.json'))('ws');
+const fail=(status,code='PERSONAL_RUNTIME_UNAVAILABLE')=>Object.assign(new Error('Personal runtime request rejected.'),{status,code});
+const json=(res,status,value)=>{if(res.destroyed||res.writableEnded)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});res.end(JSON.stringify(value));};
+async function body(req,limit){if(Number(req.headers['content-length'])>limit)throw fail(413);const chunks=[];let bytes=0;for await(const chunk of req){bytes+=chunk.length;if(bytes>limit)throw fail(413);chunks.push(chunk);}return Buffer.concat(chunks);}
+const sha=value=>createHash('sha256').update(value).digest();
+export const personalInferenceToken=capability=>createHash('sha256').update('metaontoos-personal-inference:v1\0'+capability).digest('hex');
+
+/** One account-bound route for native HTTP, RPC, streamed uploads and mux upgrades. */
+export async function createPersonalGateway({config,origin,workspaceId,websiteRoot,pool,broker,recheckMs=2500,inferenceToken}){
+ const canonical=new URL(origin),channels=new Map(),mutating=new Set();let closed=false,rechecking=false;
+ const wss=new WebSocketServer({noServer:true,maxPayload:32*1024*1024});
+ const track=(cookie,accountId,abort)=>{let values=channels.get(cookie);if(!values){values=new Set();channels.set(cookie,values);}const item={accountId,abort};values.add(item);return()=>{values.delete(item);if(!values.size&&channels.get(cookie)===values)channels.delete(cookie);};};
+ const drop=cookie=>{const values=channels.get(cookie);channels.delete(cookie);for(const item of values??[])item.abort();};
+ const revokeOwner=accountId=>{for(const [cookie,values]of channels)if([...values].some(v=>v.accountId===accountId))drop(cookie);};
+ function trust(req){
+  const hosts=new Set([canonical.host,`localhost:${canonical.port}`]);
+  if(!hosts.has(req.headers.host))throw fail(403,'UNTRUSTED_ORIGIN');
+  if(req.headers['sec-fetch-site']==='cross-site')throw fail(403,'UNTRUSTED_ORIGIN');
+  if(req.headers.origin&&req.headers.origin!==canonical.protocol+'//'+req.headers.host)throw fail(403,'UNTRUSTED_ORIGIN');
+  if(req.headers.origin)req.headers.origin=origin;
+  if(Object.keys(req.headers).some(k=>/^(?:x-(?:user|workspace|operator|principal|tenant|role)(?:-|$)|x-forwarded-|forwarded$)/i.test(k)))throw fail(400,'CALLER_IDENTITY_FORBIDDEN');
+ }
+ const website=await createWebsiteHandler({root:websiteRoot,authorize:()=>undefined});
+ const auth=createAccountAuthHandler({config,authorize:()=>undefined,origin,authenticatedUrl:()=>origin+'/',personalRuntime:true});
+ const ontology=createOntologyApiHandler({config,authorize:()=>undefined,origin});
+ const shared=createSharedApiHandler({config,authorize:()=>undefined,origin});
+ const ai=createAiApiHandler({config,authorize:()=>undefined,origin});
+ const redirect=(res,location)=>{res.writeHead(303,{'Location':location,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});res.end();};
+ async function binding(req,matchRequired=false){
+  const cookie=sessionCookieHeader(req);if(!cookie||mutating.has(cookie))throw fail(401,'UNAUTHORIZED');
+  const binding=await broker.resolve(cookie);
+  if(matchRequired&&req.headers['x-metaontoos-account-match']!==binding.owner.accountId)throw fail(409,'ACCOUNT_CHANGED');
+  return {...binding,cookie};
+ }
+ async function proxy(req,res,runtime,binding,{bytes,filterSettings=false,privateAuthorization}={}){
+  await broker.resolve(binding.cookie);
+  const headers={Host:runtime.authority,Cookie:runtime.cookie+'; '+binding.cookie,'Accept-Encoding':'identity'};
+  if(privateAuthorization)headers.Authorization=privateAuthorization;
+  for(const name of ['accept','content-type','range','if-none-match','if-modified-since','user-agent'])if(req.headers[name])headers[name]=req.headers[name];
+  if(req.headers.origin)headers.Origin=origin;
+  if(bytes!==undefined)headers['Content-Length']=String(bytes.length);
+  const upstream=http.request(new URL(req.url,runtime.origin),{method:req.method,headers});
+  const clean=track(binding.cookie,binding.owner.accountId,()=>{upstream.destroy();if(!res.writableEnded)res.destroy();});
+  const abort=()=>upstream.destroy();req.once('aborted',abort);res.once('close',abort);res.once('finish',clean);res.once('close',clean);
+  upstream.setTimeout(120000,()=>upstream.destroy());
+  upstream.once('error',()=>{clean();req.off('aborted',abort);if(!res.headersSent)json(res,503,{code:'PERSONAL_RUNTIME_UNAVAILABLE',message:'个人运行环境暂时不可用，请重试。'});else res.destroy();});
+  upstream.once('response',async response=>{
+   try{
+    const outgoing={...response.headers,'cache-control':'no-store','referrer-policy':'no-referrer'};
+    for(const name of ['set-cookie','connection','transfer-encoding','content-length','server'])delete outgoing[name];
+    if(outgoing.location){const target=new URL(outgoing.location,origin);if(target.searchParams.has('token')||target.origin!==origin)throw fail(502);outgoing.location=target.pathname+target.search+target.hash;}
+    if(String(response.headers['content-type']).includes('text/html')||filterSettings){
+     const chunks=[];let size=0;for await(const part of response){size+=part.length;if(size>8*1024*1024)throw fail(502);chunks.push(part);}let result=Buffer.concat(chunks).toString('utf8');
+     if(filterSettings)result=JSON.stringify(filterNativeSettings(JSON.parse(result)));
+     else{const script='<script>'+accountBootstrapScript(binding.owner.accountId)+'</script>';result=result.includes('<head>')?result.replace('<head>','<head>'+script):script+result;}
+     if(!res.destroyed){res.writeHead(response.statusCode??502,outgoing);res.end(result);}
+    }else{res.writeHead(response.statusCode??502,outgoing);response.pipe(res);}
+   }catch{response.destroy();if(!res.headersSent)json(res,502,{code:'PERSONAL_RUNTIME_UNAVAILABLE',message:'个人运行环境响应无效。'});else res.destroy();}
+   finally{req.off('aborted',abort);}
+  });
+  if(bytes!==undefined)upstream.end(bytes);
+  else if(['GET','HEAD'].includes(req.method))upstream.end();
+  else{let size=0;const limiter=new Transform({transform(chunk,encoding,done){size+=chunk.length;done(size>24*1024*1024?fail(413):null,chunk);}});limiter.once('error',()=>{upstream.destroy();json(res,413,{code:'UPLOAD_LIMIT',message:'附件超过大小限制。'});});req.pipe(limiter).pipe(upstream);}
+ }
+ async function handler(req,res){
+  try{
+   if(closed)throw fail(503);trust(req);
+   const url=new URL(req.url||'/',origin),path=url.pathname;
+   if(url.searchParams.has('token'))throw fail(400,'NATIVE_TOKEN_FORBIDDEN');
+   if(path==='/website/ai-settings'||path==='/website/ai-settings/')return redirect(res,'/#personal-settings');
+   if(path==='/website'||path.startsWith('/website/'))return website(req,res);
+   if(path==='/metaontoos-platform/config'){
+    if(!['GET','HEAD'].includes(req.method))throw fail(405);return json(res,200,{authMode:'account',allowPreview:false,supabaseUrl:null,supabasePublishableKey:null,personalRuntime:true});
+   }
+   if(path==='/metaontoos-platform/auth/enter'){
+    if(req.method!=='POST'||req.headers.origin!==origin||String(req.headers['content-type']).split(';')[0]!=='application/x-www-form-urlencoded'||(await body(req,1)).length)throw fail(403);
+    await binding(req);return redirect(res,'/');
+   }
+   if(path.startsWith('/metaontoos-platform/auth/')){
+    const cookie=sessionCookieHeader(req),mutation=req.method==='POST'&&['login','logout','initialize'].includes(path.split('/').at(-1));
+    if(mutation&&cookie){mutating.add(cookie);drop(cookie);await broker.suspend(cookie);}
+    try{return await auth(req,res);}finally{if(mutation&&cookie){mutating.delete(cookie);broker.resume(cookie);}}
+   }
+   for(const [prefix,handler]of [['/metaontoos-platform/ontology-api',ontology],['/metaontoos-platform/shared-api',shared],['/metaontoos-platform/ai-api',ai]])if(path===prefix||path.startsWith(prefix+'/'))return handler(req,res);
+   if(path.startsWith('/metaontoos-platform/personal-ai-api'))return json(res,410,{message:'请打开个人配置中的官方模型页面。'});
+   if(path==='/metaontoos-platform/recognition-inference'){
+    const supplied=String(req.headers.authorization||'').replace(/^Bearer /,'');if(!inferenceToken||!timingSafeEqual(sha(supplied),sha(inferenceToken)))throw fail(401);
+    const current=await binding(req,true),runtime=await pool.ensure(current.owner);const bytes=await body(req,4*1024*1024);
+    return await proxy(req,res,runtime,current,{bytes,privateAuthorization:'Bearer '+personalInferenceToken(current.owner.capability)});
+   }
+   if(req.headers.authorization)throw fail(400,'CALLER_IDENTITY_FORBIDDEN');
+   let current;
+   try{current=await binding(req,path.startsWith('/api/'));}
+   catch(error){if(error.status===401&&path==='/'&&req.method==='GET'&&String(req.headers.accept).includes('text/html'))return redirect(res,'/website/login');throw error;}
+   if(path==='/metaontoos-platform/personal-runtime'){await pool.ensure(current.owner);return json(res,200,{status:'ready',accountId:current.owner.accountId});}
+   let bytes,filterSettings=false;
+   if(path.startsWith('/api/')){
+    if(path==='/api/session/uploadFileBinary'){
+     if(req.method!=='POST'||String(req.headers['content-type']).split(';')[0]!=='application/octet-stream')throw fail(415);
+     if([...url.searchParams.keys()].some(k=>!['sessionId','name'].includes(k))||!url.searchParams.get('sessionId'))throw fail(400);
+    }else{
+     if(req.method!=='POST'||url.search||String(req.headers['content-type']).split(';')[0]!=='application/json')throw fail(405);
+     bytes=await body(req,32*1024*1024);let envelope;try{envelope=JSON.parse(bytes.toString('utf8'));}catch{throw fail(422);}
+     const endpoint=path.slice('/api/'.length);
+     if(envelope?.type!=='client-request'||typeof envelope.rpcId!=='string'||envelope.method!==endpoint||!permitNativeRpc(endpoint,envelope.payload))throw fail(403,'NATIVE_METHOD_FORBIDDEN');
+     if(['settings/mutate','credentials/set','credentials/unset'].includes(endpoint)&&bytes.length>256*1024)throw fail(413);
+     filterSettings=endpoint==='settings/describe';
+    }
+   }else if(!['GET','HEAD'].includes(req.method)&&!['/metaontoos-platform/recognition-session'].includes(path))throw fail(405);
+   const runtime=await pool.ensure(current.owner);return await proxy(req,res,runtime,current,{bytes,filterSettings});
+  }catch(error){json(res,[400,401,403,404,405,409,413,415,422,502].includes(error.status)?error.status:503,{code:error.code??'PERSONAL_RUNTIME_UNAVAILABLE',message:error.code==='ACCOUNT_CHANGED'?'账号已切换，请重新加载个人工作台。':error.status===401?'请登录后访问个人工作台。':'当前个人工作台请求无法完成，请重试。'});}
+ }
+ async function upgrade(req,socket,head){
+  let native;
+  try{
+   if(closed)throw fail(503);trust(req);const url=new URL(req.url||'/',origin);
+   if(url.pathname!=='/api/remote.mux'||[...url.searchParams.keys()].some(k=>k!=='accountMatch'))throw fail(404);
+   const current=await binding(req);if(url.searchParams.get('accountMatch')!==current.owner.accountId)throw fail(409,'ACCOUNT_CHANGED');
+   const runtime=await pool.ensure(current.owner);await broker.resolve(current.cookie);if(socket.destroyed)return;
+   native=new WebSocket(new URL('/api/remote.mux',runtime.origin).href.replace(/^http/,'ws'),{headers:{Host:runtime.authority,Origin:origin,Cookie:runtime.cookie+'; '+current.cookie},maxPayload:32*1024*1024});
+   let client;const pending=[];const stop=()=>{native.terminate();client?.terminate();if(!client)socket.destroy();};const clean=track(current.cookie,current.owner.accountId,stop);
+   native.on('message',(data,binary)=>{if(client?.readyState===WebSocket.OPEN)client.send(data,{binary});else if(pending.length<128)pending.push([data,binary]);else stop();});
+   native.once('error',()=>{clean();stop();});native.once('close',()=>{clean();client?.close();});socket.once('close',()=>{if(!client){clean();native.terminate();}});
+   native.once('open',()=>wss.handleUpgrade(req,socket,head,ws=>{
+    client=ws;for(const [data,binary]of pending)ws.send(data,{binary});pending.length=0;const streams=new Set();
+    ws.on('message',(data,binary)=>{
+     try{
+      if(binary)throw fail(403);const frame=JSON.parse(data.toString());if(typeof frame.streamId!=='string'||frame.streamId.length>256)throw fail(403);
+      if(frame.type==='open'){if(streams.size>=512||streams.has(frame.streamId)||!nativeStreams.has(frame.endpoint))throw fail(403);streams.add(frame.streamId);}
+      else if(!['end','cancel'].includes(frame.type)||!streams.has(frame.streamId))throw fail(403);
+      native.send(data,{binary:false});if(['end','cancel'].includes(frame.type))streams.delete(frame.streamId);
+     }catch{ws.close(1008,'Personal runtime policy');native.close();}
+    });
+    ws.once('close',()=>{clean();native.close();});ws.once('error',stop);
+   }));
+  }catch(error){native?.terminate();socket.end(`HTTP/1.1 ${error.status??503} Rejected\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);}
+ }
+ const recheck=async()=>{if(rechecking||closed)return;rechecking=true;try{await Promise.all([...channels.keys()].map(async cookie=>{try{await broker.resolve(cookie);}catch{drop(cookie);await broker.revoke(cookie);}}));}finally{rechecking=false;}};
+ const timer=recheckMs>0?setInterval(()=>void recheck(),recheckMs):null;timer?.unref?.();
+ return {handler,upgrade,revokeOwner,async close(){closed=true;clearInterval(timer);for(const cookie of [...channels.keys()])drop(cookie);for(const socket of wss.clients)socket.terminate();await pool.close();},recheck};
+}

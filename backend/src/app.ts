@@ -58,7 +58,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const ontologyFor=(request:IdentityRequest)=>request.identity?repo.forActor(request.identity):repo;
   const recognitionRuns=new Map<string,AbortController>();
   const recognitionAnalyzer=options.recognitionAnalyzer??(config.recognitionBridge?createRecognitionAnalyzer(config.recognitionBridge):undefined);
-  const recognitionFor=(request:IdentityRequest)=>new RecognitionServiceImpl(new RecognitionRepository(ontologyFor(request)),recognitionAnalyzer,recognitionRuns);
+  const recognitionFor=(request:IdentityRequest)=>new RecognitionServiceImpl(new RecognitionRepository(ontologyFor(request)),request.identity&&config.recognitionBridge&&!options.recognitionAnalyzer?createRecognitionAnalyzer(config.recognitionBridge,{cookie:(request.headers.cookie??'').split(';').map(part=>part.trim()).find(part=>part.startsWith('metaontoos_session='))??'',accountId:request.identity.id}):recognitionAnalyzer,recognitionRuns);
   const requireIdentity=()=>{if(!identity)throw new DomainError('账号服务尚未配置。',503,'IDENTITY_UNAVAILABLE');return identity;};
   const sessionResult=(result:IdentitySession,response:FastifyReply)=>{response.header('Set-Cookie',result.cookie);return {user:result.user,expiresAt:result.expiresAt};};
   const attempts=new Map<string,{count:number;until:number}>();

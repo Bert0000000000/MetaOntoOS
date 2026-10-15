@@ -3,11 +3,32 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {createStaticHandler} from './static.mjs';
 import {auditStartupEntries} from '@deepseek-ai/dsh-app-boot';
+import {LlmError} from '@deepseek-ai/dsh-llm';
+import {credentialRef} from '@deepseek-ai/dsh-credentials';
+import {getBuiltinModels} from '@earendil-works/pi-ai/providers/all';
+import {createHash} from 'node:crypto';
+import {registerDshRuntimeHost} from './dsh-runtime-host.mjs';
+import {registerRecognitionHost} from './recognition-host.mjs';
+import {requestAccountApi,sessionProjection} from './account-auth-host.mjs';
+import {requirePersonalModelKey} from './personal-runtime-key-policy.mjs';
 export const name='metaontoos-personal-platform';
-export const inject=['webServer','connection'];
+export const inject=['webServer','connection','skills','tools','agents','sessions','sessionQuery','attachments','llm','settings','credentials','configEditor','agentPresets'];
 export const packageRoot=fileURLToPath(new URL('./',import.meta.url));
-/** Task3 installs scoped business/recognition hooks here. Never import the legacy host or backend private configuration. */
-export async function registerPersonalFeatures(_ctx,_options) {}
+/** Public dsh extension surfaces only. The broker capability is permanently bound to this account. */
+export async function registerPersonalFeatures(ctx,{packageRoot,brokerOrigin,capability}) {
+ const config={origin:brokerOrigin,token:capability,authMode:'account'},publicOrigin=process.env.METAONTOOS_PUBLIC_ORIGIN;
+ ctx.on('llm/stream',async function*(options,next){
+  try{await requirePersonalModelKey({options,providers:ctx.llm.listConfigurableProviders(),settings:ctx.settings.describe({redactSecrets:true}),builtinModels:getBuiltinModels,resolve:ref=>ctx.credentials.resolve(credentialRef(ref))});}
+  catch(error){throw new LlmError(error.message,error.code??'PERSONAL_KEY_REQUIRED');}
+  yield*next();
+ });
+ registerDshRuntimeHost(ctx,{packageRoot,config,publicOrigin});
+ await registerRecognitionHost(ctx,{packageRoot,config,publicOrigin,receiptRoot:'/home/dsh/.metaontoos/recognition-receipts',
+  inferenceToken:createHash('sha256').update('metaontoos-personal-inference:v1\0'+capability).digest('hex'),
+  inferenceAuthorize:req=>ctx.connection.requestRejection(req)===undefined,
+  verifyBinding:async cookie=>{const result=await requestAccountApi(config,'/session',{cookie,timeoutMs:3000});if(result.status!==200)throw new Error('Personal account binding unavailable.');return sessionProjection(result.payload);}
+ });
+}
 export async function apply(ctx){
  const manifest=JSON.parse(await readFile(resolve(packageRoot,'prototype-manifest.json'),'utf8'));
  const authorize=request=>ctx.connection.requestRejection(request);

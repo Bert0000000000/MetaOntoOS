@@ -51,7 +51,7 @@ export function LoginPage() {
       if (abort.signal.aborted || !mounted.current || current !== revision.current) return;
       setPassword(''); setConfirm(''); setupToken.current = ''; setHasSetup(false);
       if (personalReturn) { entering = true; window.location.assign('/website/ai-settings'); return; }
-      try { await auth.accounts(abort.signal); }
+      try { if(!config.personalRuntime)await auth.accounts(abort.signal); }
       catch (failure) {
         if (failure instanceof AuthServiceError && failure.status === 403) throw new Error('此账号暂无工作台访问权限，请联系管理员。');
         throw failure;

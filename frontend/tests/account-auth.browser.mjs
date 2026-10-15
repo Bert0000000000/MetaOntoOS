@@ -308,3 +308,16 @@ for (const flow of ['login', 'initialize']) test(`non-administrator ${flow} stay
   assert.equal(writes.filter(item => item.path.endsWith('/enter')).length, 0);
   assert.equal((await page.locator('body').innerText()).includes('provider-secret-fixture'), false);
 });
+
+test('personal runtime admits a verified ordinary account without requesting account administration',async t=>{
+ let permissionChecks=0;
+ const {page,writes}=await fixture(t,{api:async({path,reply})=>{
+  if(path.endsWith('/config')){await reply({...accountConfig,personalRuntime:true});return true;}
+  if(path.endsWith('/login')){await reply(session);return true;}
+  if(path.endsWith('/accounts')){permissionChecks++;await reply({code:'FORBIDDEN'},403);return true;}
+  return false;
+ }});
+ await page.getByLabel('工作邮箱',{exact:true}).fill('reader@example.test');await page.getByLabel('密码',{exact:true}).fill('Fixture-only-123!');
+ await page.getByRole('button',{name:'登录并进入工作台',exact:true}).click();
+ await page.getByRole('heading',{name:'准入已核验'}).waitFor();assert.equal(permissionChecks,0);assert.equal(writes.filter(item=>item.path.endsWith('/enter')).length,1);
+});

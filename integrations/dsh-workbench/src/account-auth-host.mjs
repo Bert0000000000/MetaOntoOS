@@ -60,7 +60,7 @@ export async function checkAccountManagement(config, cookie, timeoutMs = 15000) 
   } catch { return 503; }
 }
 
-export function createAccountAuthHandler({ config, authorize, origin, authenticatedUrl, maxBytes = 64 * 1024 }) {
+export function createAccountAuthHandler({ config, authorize, origin, authenticatedUrl, maxBytes = 64 * 1024, personalRuntime = false }) {
   return async (req, res) => {
     const finish = (status, payload, cookies = []) => { res.writeHead(status, { ...headers, ...(cookies.length ? { 'Set-Cookie': cookies } : {}) }); res.end(JSON.stringify(payload)); };
     const rejection = authorize(req);
@@ -106,7 +106,7 @@ export function createAccountAuthHandler({ config, authorize, origin, authentica
     let result;
     try { result = await requestAccountApi(config, path, { cookie, method: req.method, body, origin: currentOrigin }); }
     catch (error) { return finish(error instanceof SyntaxError || error.message?.startsWith('Invalid identity') || error.message?.includes('exceeds limit') ? 502 : 503, { message: '账号服务暂不可用，请重试。' }); }
-    try { return finish(result.status, safeResponse(path, req.method, result.payload, result.status), result.cookies); }
+    try { const value=safeResponse(path, req.method, result.payload, result.status);if(path==='/config'&&result.status===200&&personalRuntime)value.personalRuntime=true;return finish(result.status,value,result.cookies); }
     catch { return finish(502, { message: '账号服务响应无效，请重试。' }); }
   };
 }

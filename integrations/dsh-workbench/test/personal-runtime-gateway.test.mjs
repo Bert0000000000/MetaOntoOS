@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createRequire} from 'node:module';
+import {createRuntimeBroker} from '../src/personal-runtime-broker.mjs';
+const mod=await import('../src/personal-runtime-gateway.mjs').catch(()=>({}));
+const {WebSocket,WebSocketServer}=createRequire(new URL('../.local/package.json',import.meta.url))('ws');
+
+test('all native HTTP traffic uses verified account instance and stale pages cannot write to the replacement account',async t=>{
+ const website=await mkdtemp(join(tmpdir(),'personal-gateway-'));await writeFile(join(website,'index.html'),'<h1>Public</h1>');t.after(()=>rm(website,{recursive:true,force:true}));
+ const seen=[];const natives=[];
+ for(const id of ['a','b']){const server=createServer(async(req,res)=>{let raw='';for await(const part of req)raw+=part;seen.push({id,url:req.url,cookie:req.headers.cookie,auth:req.headers.authorization});res.setHeader('Set-Cookie','dsh-auth-private=must-stay-private');if(req.url==='/'){res.setHeader('Content-Type','text/html');return res.end('<html><head></head><body>native '+id+'</body></html>');}res.setHeader('Content-Type','application/json');res.end(JSON.stringify({type:'server-response',rpcId:'rpc',result:{ok:true,value:id}}));});await new Promise(r=>server.listen(0,'127.0.0.1',r));natives.push(server);t.after(()=>new Promise(r=>server.close(r)));}
+ const server=createServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));const origin='http://127.0.0.1:'+server.address().port;
+ const verify=async cookie=>{if(!/^metaontoos_session=[ab]$/.test(cookie??''))throw Object.assign(new Error('denied'),{status:401});const id=cookie.endsWith('=a')?'a':'b';return {user:{id,principalId:id,email:id+'@example.test',label:id},expiresAt:new Date(Date.now()+60000).toISOString()};};
+ const config={origin:'http://127.0.0.1:9',token:'private',authMode:'account'};const broker=createRuntimeBroker({config,origin,workspaceId:'workspace',verify});
+ const pool={ensure:async owner=>({id:owner.accountId,origin:'http://127.0.0.1:'+natives[owner.accountId==='a'?0:1].address().port,authority:new URL(origin).host,cookie:'dsh-auth-private='+owner.accountId}),close:async()=>{},stop:async()=>{}};
+ const gateway=await mod.createPersonalGateway?.({config,origin,workspaceId:'workspace',websiteRoot:website,pool,broker,recheckMs:0,inferenceToken:'private-inference-service'});
+ assert.ok(gateway,'verified gateway must exist');server.on('request',gateway.handler);server.on('upgrade',gateway.upgrade);
+ t.after(async()=>{await gateway.close();await broker.close();});
+ const call=(cookie,match,method='session/list',extra={})=>fetch(origin+'/api/'+method,{method:'POST',headers:{Cookie:cookie,Origin:origin,'Content-Type':'application/json',...(match?{'X-MetaOntoOS-Account-Match':match}:{}),...extra},body:JSON.stringify({type:'client-request',rpcId:'rpc',method,payload:{args:{}}})});
+ assert.equal((await fetch(origin+'/website/')).status,200);
+ const anonymous=await fetch(origin+'/',{redirect:'manual',headers:{Accept:'text/html'}});assert.equal(anonymous.status,303);assert.equal(anonymous.headers.get('location'),'/website/login');
+ const page=await fetch(origin+'/',{headers:{Cookie:'metaontoos_session=a'}});const html=await page.text();assert.match(html,/native a/);assert.match(html,/X-MetaOntoOS-Account-Match/);assert.equal(page.headers.get('set-cookie'),null);assert.equal(html.includes('must-stay-private'),false);
+ assert.equal((await (await call('metaontoos_session=a','a')).json()).result.value,'a');
+ assert.equal((await (await call('metaontoos_session=b','b')).json()).result.value,'b');
+ const scope=await broker.resolve('metaontoos_session=a');
+ assert.equal((await fetch(origin+'/metaontoos-platform/recognition-inference',{method:'POST',headers:{Cookie:'metaontoos_session=a',Authorization:'Bearer private-inference-service','X-MetaOntoOS-Account-Match':'a','Content-Type':'application/json'},body:'{}'})).status,200);
+ assert.equal(seen.at(-1).auth,'Bearer '+mod.personalInferenceToken(scope.owner.capability));assert.notEqual(seen.at(-1).auth,'Bearer '+scope.owner.capability);
+ const count=seen.length;
+ assert.equal((await call('metaontoos_session=b','a','credentials/set')).status,409);
+ assert.equal((await call('metaontoos_session=a',null)).status,409);
+ assert.equal((await call('metaontoos_session=a','a','pluginManager/install')).status,403);
+ assert.equal((await call('metaontoos_session=a','a','session/list',{'X-User-Id':'b'})).status,400);
+ assert.equal((await fetch(origin+'/?token=old-native-secret',{headers:{Cookie:'metaontoos_session=a'}})).status,400);
+ assert.equal((await call('dsh-auth-private=a','a')).status,401);
+ assert.equal((await call('metaontoos_session=a','a','session/list',{Origin:'https://hostile.example'})).status,403);
+ assert.equal(seen.length,count);
+ assert.equal(seen.filter(v=>v.id==='a').every(v=>v.cookie.includes('dsh-auth-private=a')&&!v.cookie.includes('=b')),true);
+});
+
+test('native multiplexed streams stay with their account and logout closes only the affected grant',async t=>{
+ const website=await mkdtemp(join(tmpdir(),'personal-ws-'));await writeFile(join(website,'index.html'),'<h1>Public</h1>');
+ const valid=new Set(['metaontoos_session=a','metaontoos_session=b']);
+ const backend=createServer((req,res)=>{if(req.url==='/api/auth/logout')valid.delete(req.headers.cookie);res.writeHead(200,{'Content-Type':'application/json'});res.end('{"ok":true}');});await new Promise(r=>backend.listen(0,'127.0.0.1',r));
+ const native=createServer(),nativeWss=new WebSocketServer({server:native});await new Promise(r=>native.listen(0,'127.0.0.1',r));let nativeConnections=0;
+ nativeWss.on('connection',(ws,req)=>{nativeConnections++;const owner=req.headers.cookie.includes('dsh-auth-private=a')?'a':'b';ws.on('message',raw=>{const frame=JSON.parse(raw.toString());if(frame.type==='open')ws.send(JSON.stringify({type:'item',streamId:frame.streamId,value:{owner}}));});});
+ const server=createServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+ const verify=async cookie=>{if(!valid.has(cookie))throw Object.assign(new Error('denied'),{status:401});const id=cookie.at(-1);return {user:{id,principalId:id,email:id+'@example.test',label:id},expiresAt:new Date(Date.now()+60000).toISOString()};};
+ const config={origin:'http://127.0.0.1:'+backend.address().port,token:'private-transport',authMode:'account'},broker=createRuntimeBroker({config,origin,workspaceId:'workspace',verify});
+ const pool={ensure:async owner=>({id:owner.accountId,origin:'http://127.0.0.1:'+native.address().port,authority:new URL(origin).host,cookie:'dsh-auth-private='+owner.accountId}),close:async()=>{},stop:async()=>{}};
+ const gateway=await mod.createPersonalGateway({config,origin,workspaceId:'workspace',websiteRoot:website,pool,broker,recheckMs:0});server.on('request',gateway.handler);server.on('upgrade',gateway.upgrade);
+ t.after(async()=>{await gateway.close();await broker.close();for(const ws of nativeWss.clients)ws.terminate();await new Promise(r=>nativeWss.close(r));await Promise.all([native,server,backend].map(s=>new Promise(r=>s.close(r))));await rm(website,{recursive:true,force:true});});
+ const connect=(id,match=id)=>new Promise((resolve,reject)=>{const ws=new WebSocket(origin.replace('http:','ws:')+'/api/remote.mux?accountMatch='+match,{headers:{Cookie:'metaontoos_session='+id,Origin:origin}});ws.once('open',()=>resolve(ws));ws.once('error',reject);});
+ const next=ws=>new Promise(r=>ws.once('message',data=>r(JSON.parse(data.toString()))));
+ const a=await connect('a'),b=await connect('b');
+ const resultA=next(a);a.send(JSON.stringify({type:'open',streamId:'same-id',endpoint:'session/follow',payload:{args:{request:{sessionId:'same-session'}}}}));assert.equal((await resultA).value.owner,'a');
+ const resultB=next(b);b.send(JSON.stringify({type:'open',streamId:'same-id',endpoint:'session/follow',payload:{args:{request:{sessionId:'same-session'}}}}));assert.equal((await resultB).value.owner,'b');
+ const injected=await connect('a');const injectedResult=next(injected);injected.send(JSON.stringify({type:'open',streamId:'output-only',endpoint:'session/control',payload:{args:{sessionId:'own'}}}));await injectedResult;
+ const closedInjection=new Promise(r=>injected.once('close',r));injected.send(JSON.stringify({type:'item',streamId:'output-only',value:{type:'dangerous-input'}}));assert.equal(await closedInjection,1008);
+ const closedA=new Promise(r=>a.once('close',r));a.send(JSON.stringify({type:'open',streamId:'forbidden',endpoint:'pluginManager/install',payload:{args:{}}}));assert.equal(await closedA,1008);assert.equal(b.readyState,WebSocket.OPEN);
+ const before=nativeConnections;await assert.rejects(connect('b','a'));assert.equal(nativeConnections,before);
+ const closedB=new Promise(r=>b.once('close',r));assert.equal((await fetch(origin+'/metaontoos-platform/auth/logout',{method:'POST',headers:{Cookie:'metaontoos_session=b',Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,200);await closedB;
+ assert.equal((await fetch(origin+'/api/session/list',{method:'POST',headers:{Cookie:'metaontoos_session=b',Origin:origin,'X-MetaOntoOS-Account-Match':'b','Content-Type':'application/json'},body:'{}'})).status,401);
+ const again=await connect('a');again.close();
+});

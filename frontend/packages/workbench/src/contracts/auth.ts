@@ -1,4 +1,4 @@
-export interface AccountConfig { mode: 'account'; bootstrapRequired: boolean; bootstrapEmail: string }
+export interface AccountConfig { mode: 'account'; bootstrapRequired: boolean; bootstrapEmail: string; personalRuntime?: boolean }
 export type LoginConfig = AccountConfig | { mode: 'preview' };
 export interface AccountUser { id: string; email: string; principalId: string; label: string }
 export interface AccountSession { user: AccountUser; expiresAt: string }

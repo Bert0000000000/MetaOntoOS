@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+const mod=await import('../src/personal-runtime-policy.mjs').catch(()=>({}));
+const permit=mod.permitNativeRpc??(()=>true);
+
+test('native model policy retains official provider forms while refusing host administration and namespace replacement',()=>{
+ const mutate=ops=>({args:{ns:'llm-pi-ai',ops,expectedRevision:0}});
+ assert.equal(permit('settings/mutate',mutate([{op:'set',path:['providers','my-api'],value:{api:'openai-completions',models:[{id:'model'}]}}])),true);
+ assert.equal(permit('settings/mutate',mutate([{op:'unset',path:['providers','my-api']}])),true);
+ for(const endpoint of ['pluginManager/install','pluginInventory/list','settings/openSettingsDocument','settings/replace','settings/update','directoryPicker/pick','session/openWorkspacePath'])assert.equal(permit(endpoint,{args:{}}),false,endpoint);
+ for(const path of [[],['providers'],['providers','__proto__'],['providers','x','constructor'],['enabled']])assert.equal(permit('settings/mutate',mutate([{op:'set',path,value:{}}])),false,JSON.stringify(path));
+ assert.equal(permit('settings/mutate',{args:{ns:'ui-settings',ops:[{op:'set',path:['enabled'],value:true}]}}),false);
+ assert.equal(permit('settings/mutate',{args:{ns:'llm-deepseek',ops:[{op:'set',path:['apiKey'],value:'secret-literal'}]}}),false);
+ assert.equal(permit('credentials/set',{args:{ref:'MY_API_KEY',value:'my-own-key'}}),true);
+ assert.equal(permit('credentials/resolve',{args:{ref:'MY_API_KEY'}}),false);
+ assert.equal(permit('session/prompt',{args:{request:{sessionId:'own-session'}}}),true);
+ assert.equal(permit('session/newUnknownAdminMethod',{args:{}}),false);
+ assert.equal(permit('session/create',{args:{request:{cwd:'/etc',agentPreset:'standard'}}}),false);
+ assert.equal(permit('session/create',{args:{request:{cwd:'/workspace/../home/dsh'}}}),false);
+ assert.equal(permit('session/create',{args:{request:{cwd:'/workspace',agentPreset:'unapproved'}}}),false);
+ assert.equal(permit('session/create',{args:{request:{cwd:'/workspace',sandbox:'danger-full-access'}}}),false);
+ assert.equal(permit('session/create',{args:{request:{cwd:'/workspace',agentPreset:'standard'}}}),true);
+ assert.equal(permit('workspace/create',{args:{request:{path:'/home/dsh'}}}),false);
+ assert.equal(permit('workspace/create',{args:{request:{path:'/workspace/project'}}}),true);
+});
+
+test('settings describe filtering cannot return host/plugin configuration',()=>{
+ const envelope={type:'server-response',rpcId:'x',result:{ok:true,value:{writable:true,hasDocument:true,namespaces:[{ns:'llm-pi-ai'},{ns:'llm-deepseek'},{ns:'ui-theme'},{ns:'ui-settings',value:{enabled:true}},{ns:'plugin-manager'},{ns:'web-runtime'}]}}};
+ const result=mod.filterNativeSettings?.(envelope)??envelope;
+ assert.deepEqual(result.result.value.namespaces.map(v=>v.ns),['llm-pi-ai','llm-deepseek','ui-theme']);
+});
+
+test('browser bootstrap binds stale page writes and websocket upgrades to the account that loaded it',async()=>{
+ const storage=new Map(),calls=[];
+ const nativeStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k),clear:()=>storage.clear(),key:i=>[...storage.keys()][i]??null,get length(){return storage.size;}};
+ const location={href:'http://127.0.0.1:3103/',origin:'http://127.0.0.1:3103',host:'127.0.0.1:3103',reload(){calls.push('reload');},replace(){calls.push('replace');}};
+ class Socket{constructor(url){this.url=url;} static OPEN=1;}
+ const context={URL,Request,Headers,Response,Map,Proxy,Reflect,JSON,Object,WebSocket:Socket,localStorage:nativeStorage,sessionStorage:nativeStorage,location,fetch:async(input,init)=>{calls.push({input,init});return new Response('{}',{status:200});},setInterval:()=>0,addEventListener(){},document:{},console};
+ context.window=context;context.globalThis=context;
+ vm.runInNewContext(mod.accountBootstrapScript?.('account-a')??'',context);
+ await context.fetch('/api/credentials/set',{method:'POST',body:'{}'});
+ assert.equal(calls[0].init.headers.get('X-MetaOntoOS-Account-Match'),'account-a');
+ const socket=new context.WebSocket('ws://127.0.0.1:3103/api/remote.mux');
+ assert.equal(new URL(socket.url).searchParams.get('accountMatch'),'account-a');
+ context.localStorage.setItem('conversation-draft','only-a');
+ assert.equal(storage.has('conversation-draft'),false);
+ assert.equal(context.localStorage.getItem('conversation-draft'),'only-a');
+ assert.equal([...storage.keys()].some(k=>k.includes('account-a')),true);
+});
