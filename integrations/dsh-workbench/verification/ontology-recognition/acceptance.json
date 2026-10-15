@@ -1,13 +1,13 @@
 {
-  "sourceCodeCommit": "8ec8b1c586a95d41ef3134850b44b59368eebc73",
+  "sourceCodeCommit": "62cc8bb07d52c9bbddfed97a97084bb39a62461f",
   "node": "v26.3.0",
   "dshVersion": "0.2.1-alpha.2",
-  "at": "2026-10-15T12:32:20.829Z",
-  "clientSha256": "326a5e9997e11a84f1ea73ddb6f535903866aaca5015a9e79a561666ce511c9d",
+  "at": "2026-10-15T12:44:59.476Z",
+  "clientSha256": "6ec21861b94aa88acb463e72d9f4d4e55f18c2d82d5ef75a4a41c28e423bddb2",
   "harnessSha256": {
     "scripts/recognition-acceptance.mjs": "fcaf6afc7ce9f094656a69051da1e0441afa50ad2a4d354c02c2f62ec04ea1e4",
     "integrations/dsh-workbench/scripts/test-ontology-recognition-browser.mjs": "806f776edf58a64758f9f4aae1d49b8f94a22bcb9ca1c221b08d8790008098fe",
-    "integrations/dsh-workbench/scripts/recognition-native-browser.mjs": "099becd30ac185b79338cb145e7f336f1f83fe93e72d1306a08a1a1737da84c3"
+    "integrations/dsh-workbench/scripts/recognition-native-browser.mjs": "d07f0c1a3eca122985d86d05e941a4b05444fe72500099ffd53f4779571e60ea"
   },
   "workflow": [
     "parse-document",
@@ -16,14 +16,15 @@
     "confirm-database-commit"
   ],
   "fixture": {
+    "sourceCodeCommit": "6dfac050c7ffb43eada2e44f983358abade2131e",
     "checks": 16,
-    "workspaceId": "test-recognition-ui-588dbc47-0437-47d2-b1d7-446b74fd8169",
+    "workspaceId": "test-recognition-ui-44d041ae-f053-4184-8108-a83a618c46eb",
     "cleaned": true,
     "upload": {
-      "taskId": "b0b9044a-fdac-4277-bb84-370174dfb75a",
+      "taskId": "5842b150-b97c-4a34-b8a7-ba59fc901f7d",
       "files": [
         {
-          "id": "ff87002f-5fc3-4b6d-87f6-b49b9ca4be36",
+          "id": "4c2313a7-cf25-4f4f-9140-c13eed04eed1",
           "name": "devices.csv",
           "format": "csv",
           "sha256": "8d6224b2faa7902468b76956d1b893fb6dfe690cd0ec135629a88de947d2e7ab"
@@ -31,14 +32,14 @@
       ],
       "execution": {
         "model": "controlled-result",
-        "runId": "fixture-b0b9044a-fdac-4277-bb84-370174dfb75a",
+        "runId": "fixture-5842b150-b97c-4a34-b8a7-ba59fc901f7d",
         "provider": "isolated-browser-fixture"
       }
     },
     "readback": {
       "tasks": [
         {
-          "id": "b0b9044a-fdac-4277-bb84-370174dfb75a",
+          "id": "5842b150-b97c-4a34-b8a7-ba59fc901f7d",
           "status": "completed",
           "step": 4,
           "adoptedCandidateIds": [
@@ -50,18 +51,19 @@
         }
       ],
       "modelRevision": 4,
-      "snapshotSha256": "5416be672664896949bd621ef0376fa4f805be9e440839f30f2f27e89a1813d9"
+      "snapshotSha256": "0c916578fcac50cfd0a151bdb6da601af45460ad8f9aad7d4b09ab1ebbd6351e"
     }
   },
   "live": {
+    "sourceCodeCommit": "62cc8bb07d52c9bbddfed97a97084bb39a62461f",
     "checks": 15,
-    "workspaceId": "test-recognition-ui-21ac189d-78f9-45d6-af18-536c8adfce05",
+    "workspaceId": "test-recognition-ui-109fd2ae-9f66-4ee0-b8d9-38e1afea36b6",
     "cleaned": true,
     "upload": {
-      "taskId": "1b92919b-8597-48d0-af45-22bd605d87b9",
+      "taskId": "aec29459-7617-4e4a-a02c-5562d6c316b6",
       "files": [
         {
-          "id": "fce325b8-0b30-48a1-b19a-d4016c2f51b0",
+          "id": "6df6199e-91f8-40f8-9387-63afc501eee5",
           "name": "devices.xlsx",
           "format": "xlsx",
           "sha256": "d967e9094c11434c62248d7d631f454ec9375618f32ea7e73827b53c7766fb5e"
@@ -69,42 +71,42 @@
       ],
       "execution": {
         "model": "deepseek-flash",
-        "runId": "ontology-recognition-27f0431d-ae5c-4de6-a8a5-f11297a0bdfc:1",
+        "runId": "ontology-recognition-95e9ba7d-1757-4422-a6cc-ab1d0c6f82b7:1",
         "tools": [
           "ontology_recognition_load_skill"
         ],
-        "agentId": "ontology-recognition-27f0431d-ae5c-4de6-a8a5-f11297a0bdfc",
+        "agentId": "ontology-recognition-95e9ba7d-1757-4422-a6cc-ab1d0c6f82b7",
         "provider": "deepseek-official",
         "skillVersion": "22a934725f79e626475bbaf27f499affd9e96631420a9955dc76404b28787f1d",
-        "configVersion": "973948204a01c3ab458071f1ecf1286c2410a04fd903b091c49f548d12480cf0"
+        "configVersion": "de89774e40ee8a5cf9f12d4b17ab765dc144e5bf3f9aafc9a94f1f10bf17b9bb"
       }
     },
     "conversation": {
-      "taskId": "a18be3cb-2a8d-438d-b1c0-aa5b1d57baa0",
-      "nativeSessionId": "session-c79190bf-00fe-42f7-8e44-011921a7f3d9",
-      "objectId": "object-work-order-ff5b830c",
+      "taskId": "34c7b035-af30-446d-9346-cc02b6b20841",
+      "nativeSessionId": "session-d1fe8a01-ca3a-4e3b-9bb9-03be2e7d82ba",
+      "objectId": "object-work-order-e8714944",
       "sha256": "e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2",
       "modelExecution": {
         "model": "deepseek-flash",
-        "runId": "ontology-recognition-c5158291-62ff-4012-b142-8a2a2c52626a:1",
+        "runId": "ontology-recognition-d0f0b327-bf30-42f0-97a4-f9c10fa0888f:1",
         "tools": [
           "ontology_recognition_load_skill"
         ],
-        "agentId": "ontology-recognition-c5158291-62ff-4012-b142-8a2a2c52626a",
+        "agentId": "ontology-recognition-d0f0b327-bf30-42f0-97a4-f9c10fa0888f",
         "provider": "deepseek-official",
         "skillVersion": "22a934725f79e626475bbaf27f499affd9e96631420a9955dc76404b28787f1d",
-        "configVersion": "f0e0a1322b814aef7441e70585300fbad6dd89bf91b5ecdb82c3cb8e4624ed7a"
+        "configVersion": "f18e3985901e00078e84f87edca41e2d4e94d616686a8f6189e28914b6b02135"
       },
       "audit": {
-        "sessionId": "session-c79190bf-00fe-42f7-8e44-011921a7f3d9",
+        "sessionId": "session-d1fe8a01-ca3a-4e3b-9bb9-03be2e7d82ba",
         "persisted": true,
         "eventCount": 44,
-        "eventHash": "bfe56ab8c234a699c8eb68cd79dbdf841a0c58008e0a90b8d824de322fbbb638",
+        "eventHash": "c8711afa831b237ca17cd906d76b3bd6e2c51265d075022fd0eebfa8b50a99a5",
         "attachments": [
           {
             "eventSeq": 8,
             "attachmentId": "sha256:e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2",
-            "name": "work-orders-ff5b830c.csv",
+            "name": "work-orders-e8714944.csv",
             "bytes": 65
           }
         ],
@@ -116,99 +118,101 @@
         ],
         "calls": [
           {
-            "callId": "call_01_ET_71InYd7hkMZ3AoGYdrVp6812",
+            "callId": "call_00_ebgqEd7U0boTuzwYjYC86272",
             "name": "ontology_recognition_list_attachments",
-            "requestSeq": 17,
+            "requestSeq": 22,
             "settled": true,
-            "resultSeq": 21,
+            "resultSeq": 24,
             "isError": false
           },
           {
-            "callId": "call_02_ET_TMcX2zdCxvMeGC83LSK90053",
+            "callId": "call_01_eUKupBxW8kvWsjoseq2X1189",
             "name": "ontology_recognition_read_ontology",
-            "requestSeq": 17,
+            "requestSeq": 22,
             "settled": true,
-            "resultSeq": 23,
+            "resultSeq": 26,
             "isError": false
           },
           {
-            "callId": "call_00_rUCNHcHT0xuOARDXEtlm6560",
+            "callId": "call_00_2RyaX6snnT5RtJO5rX6v3073",
             "name": "ontology_recognition_create_task",
-            "requestSeq": 26,
+            "requestSeq": 31,
             "settled": true,
-            "resultSeq": 28,
+            "resultSeq": 33,
             "isError": false,
-            "taskId": "a18be3cb-2a8d-438d-b1c0-aa5b1d57baa0",
+            "taskId": "34c7b035-af30-446d-9346-cc02b6b20841",
             "sources": [
               {
-                "nativeSessionId": "session-c79190bf-00fe-42f7-8e44-011921a7f3d9",
+                "nativeSessionId": "session-d1fe8a01-ca3a-4e3b-9bb9-03be2e7d82ba",
                 "eventSeq": 8,
                 "attachmentId": "sha256:e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2",
-                "platformFileId": "075fad65-70c8-47d7-a4e1-9af0cbc94f42",
+                "platformFileId": "6bc93fe7-a526-4140-8270-a3da30ffa3a8",
                 "sha256": "e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2"
               }
             ]
           },
           {
-            "callId": "call_00_sRvOfOXdsjaEKIRdPKrQ4166",
+            "callId": "call_00_E1wvvuQm2rYxSpVqHTaj2914",
             "name": "ontology_recognition_analyze_task",
-            "requestSeq": 31,
-            "settled": true,
-            "resultSeq": 33,
-            "isError": false,
-            "taskId": "a18be3cb-2a8d-438d-b1c0-aa5b1d57baa0"
-          },
-          {
-            "callId": "call_00_8oVdcXwKUCVnsbKUyPAF6568",
-            "name": "ontology_recognition_get_task",
             "requestSeq": 36,
             "settled": true,
             "resultSeq": 38,
             "isError": false,
-            "taskId": "a18be3cb-2a8d-438d-b1c0-aa5b1d57baa0"
+            "taskId": "34c7b035-af30-446d-9346-cc02b6b20841"
           }
         ],
         "endReason": "completed"
       },
       "reviewControl": {
         "tag": "A",
-        "hash": "#ontology-recognition=a18be3cb-2a8d-438d-b1c0-aa5b1d57baa0"
+        "hash": "#ontology-recognition=34c7b035-af30-446d-9346-cc02b6b20841"
       }
     },
     "readback": {
       "tasks": [
         {
-          "id": "1b92919b-8597-48d0-af45-22bd605d87b9",
+          "id": "aec29459-7617-4e4a-a02c-5562d6c316b6",
           "status": "completed",
           "step": 4,
           "adoptedCandidateIds": [
-            "candidate-device-object"
+            "candidate-device"
           ]
         },
         {
-          "id": "a18be3cb-2a8d-438d-b1c0-aa5b1d57baa0",
+          "id": "34c7b035-af30-446d-9346-cc02b6b20841",
           "status": "completed",
           "step": 4,
           "adoptedCandidateIds": [
-            "candidate-work-order-ff5b830c"
+            "candidate-work-order-e8714944"
           ]
         }
       ],
       "modelRevision": 2,
-      "snapshotSha256": "af129ae50c6c136b8141014d952fc3a6c069d3944480d3bb2e4584dd99961548"
+      "snapshotSha256": "4971471834c3cd531dcf7ba1fb4526007f45beddd73ada67fbe400f2015e01aa"
+    },
+    "metadataRecovery": {
+      "originalLauncherExitCode": 1,
+      "reason": "Windows UNKNOWN filesystem error opening launcher.json after completed browser and scoped cleanup. Receipt recovered after independently verifying the report, removed private files, stopped owned ports and empty UUID-scoped tables."
     }
   },
   "checks": {
     "backend": 94,
     "database": 20,
-    "source": 704,
+    "source": 705,
     "typesAndBuilds": "passed",
-    "review": "two read-only rounds; both P2 findings closed; no remaining P1/P2"
+    "review": "two full read-only rounds plus scoped legacy migration and final-tool-link reviews; no remaining P1/P2"
   },
-  "earlierLiveAttempt": {
-    "workspaceId": "test-recognition-ui-3cf61298-828d-453e-ad59-9f7c83075be7",
-    "cleaned": true,
-    "outcome": "native model rewrote the final review-link fragment; strict navigation failed closed. A subsequent complete actual-model run passed with the exact tool-provided link."
-  },
-  "readback": "Original bytes, durable task workflow state and ontology snapshot match fresh API and scoped PostgreSQL reads. Steps 1-3 and saved confirmation do not mutate ontology; only explicit final commit writes unpublished ontology drafts."
+  "readback": "Original bytes, durable task workflow state and ontology snapshot match fresh API and scoped PostgreSQL reads. Steps 1-3 and saved confirmation do not mutate ontology; only explicit final commit writes unpublished ontology drafts.",
+  "earlierActualModelAttempts": [
+    {
+      "workspaceId": "test-recognition-ui-3cf61298-828d-453e-ad59-9f7c83075be7",
+      "cleaned": true,
+      "outcome": "native model rewrote the final review-link fragment; strict navigation failed closed. A subsequent complete actual-model run passed with the exact tool-provided link."
+    },
+    {
+      "workspaceId": "test-recognition-ui-eb374c89-ccf8-4d93-9223-b49536fd7a05",
+      "cleaned": true,
+      "outcome": "Native response did not provide an exact clickable review link. Analysis tool now returns the trusted absolute reviewLink, and the final actual-model run validated the exact href and successful review."
+    }
+  ]
 }

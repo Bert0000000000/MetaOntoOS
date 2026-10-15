@@ -34,10 +34,10 @@
   ],
   "pageErrors": [],
   "upload": {
-    "taskId": "b0b9044a-fdac-4277-bb84-370174dfb75a",
+    "taskId": "5842b150-b97c-4a34-b8a7-ba59fc901f7d",
     "files": [
       {
-        "id": "ff87002f-5fc3-4b6d-87f6-b49b9ca4be36",
+        "id": "4c2313a7-cf25-4f4f-9140-c13eed04eed1",
         "name": "devices.csv",
         "format": "csv",
         "sha256": "8d6224b2faa7902468b76956d1b893fb6dfe690cd0ec135629a88de947d2e7ab"
@@ -45,14 +45,14 @@
     ],
     "execution": {
       "model": "controlled-result",
-      "runId": "fixture-b0b9044a-fdac-4277-bb84-370174dfb75a",
+      "runId": "fixture-5842b150-b97c-4a34-b8a7-ba59fc901f7d",
       "provider": "isolated-browser-fixture"
     }
   },
   "readback": {
     "tasks": [
       {
-        "id": "b0b9044a-fdac-4277-bb84-370174dfb75a",
+        "id": "5842b150-b97c-4a34-b8a7-ba59fc901f7d",
         "status": "completed",
         "step": 4,
         "adoptedCandidateIds": [
@@ -64,7 +64,7 @@
       }
     ],
     "modelRevision": 4,
-    "snapshotSha256": "5416be672664896949bd621ef0376fa4f805be9e440839f30f2f27e89a1813d9"
+    "snapshotSha256": "0c916578fcac50cfd0a151bdb6da601af45460ad8f9aad7d4b09ab1ebbd6351e"
   },
-  "finishedAt": "2026-10-15T12:27:22.246Z"
+  "finishedAt": "2026-10-15T12:35:19.333Z"
 }

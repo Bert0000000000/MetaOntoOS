@@ -1,14 +1,37 @@
 {
-  "at": "2026-10-15T12:29:49.626Z",
+  "at": "2026-10-15T12:41:10.886Z",
   "mode": "actual configured model",
   "origin": "http://127.0.0.1:3133",
-  "workspaceId": "test-recognition-ui-21ac189d-78f9-45d6-af18-536c8adfce05",
+  "workspaceId": "test-recognition-ui-109fd2ae-9f66-4ee0-b8d9-38e1afea36b6",
   "checks": [
     {
       "name": "browser",
       "passed": true
+    },
+    {
+      "name": "fresh read-only cleanup and private-file removal verification",
+      "passed": true
     }
   ],
   "workspaceCleaned": true,
-  "finishedAt": "2026-10-15T12:31:01.820Z"
+  "cleanupCounts": {
+    "metaontoos_ontology.recognition_adoptions": 0,
+    "metaontoos_ontology.recognition_attachments": 0,
+    "metaontoos_ontology.recognition_tasks": 0,
+    "metaontoos_ontology.draft_history": 0,
+    "metaontoos_ontology.model_history": 0,
+    "metaontoos_ontology.objects": 0,
+    "metaontoos_ontology.drafts": 0,
+    "metaontoos_identity.sessions": 0,
+    "metaontoos_identity.accounts": 0,
+    "metaontoos_shared.secrets": 0,
+    "metaontoos_shared.history": 0,
+    "metaontoos_ontology.workspaces": 0,
+    "metaontoos_shared.workspaces": 0
+  },
+  "metadataRecovery": {
+    "originalLauncherExitCode": 1,
+    "reason": "Windows UNKNOWN filesystem error opening launcher.json after completed browser and scoped cleanup. Receipt recovered after independently verifying the report, removed private files, stopped owned ports and empty UUID-scoped tables."
+  },
+  "finishedAt": "2026-10-15T12:44:16.469Z"
 }

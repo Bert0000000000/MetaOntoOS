@@ -34,10 +34,10 @@
   ],
   "pageErrors": [],
   "upload": {
-    "taskId": "1b92919b-8597-48d0-af45-22bd605d87b9",
+    "taskId": "aec29459-7617-4e4a-a02c-5562d6c316b6",
     "files": [
       {
-        "id": "fce325b8-0b30-48a1-b19a-d4016c2f51b0",
+        "id": "6df6199e-91f8-40f8-9387-63afc501eee5",
         "name": "devices.xlsx",
         "format": "xlsx",
         "sha256": "d967e9094c11434c62248d7d631f454ec9375618f32ea7e73827b53c7766fb5e"
@@ -45,42 +45,42 @@
     ],
     "execution": {
       "model": "deepseek-flash",
-      "runId": "ontology-recognition-27f0431d-ae5c-4de6-a8a5-f11297a0bdfc:1",
+      "runId": "ontology-recognition-95e9ba7d-1757-4422-a6cc-ab1d0c6f82b7:1",
       "tools": [
         "ontology_recognition_load_skill"
       ],
-      "agentId": "ontology-recognition-27f0431d-ae5c-4de6-a8a5-f11297a0bdfc",
+      "agentId": "ontology-recognition-95e9ba7d-1757-4422-a6cc-ab1d0c6f82b7",
       "provider": "deepseek-official",
       "skillVersion": "22a934725f79e626475bbaf27f499affd9e96631420a9955dc76404b28787f1d",
-      "configVersion": "973948204a01c3ab458071f1ecf1286c2410a04fd903b091c49f548d12480cf0"
+      "configVersion": "de89774e40ee8a5cf9f12d4b17ab765dc144e5bf3f9aafc9a94f1f10bf17b9bb"
     }
   },
   "native": {
-    "taskId": "a18be3cb-2a8d-438d-b1c0-aa5b1d57baa0",
-    "nativeSessionId": "session-c79190bf-00fe-42f7-8e44-011921a7f3d9",
-    "objectId": "object-work-order-ff5b830c",
+    "taskId": "34c7b035-af30-446d-9346-cc02b6b20841",
+    "nativeSessionId": "session-d1fe8a01-ca3a-4e3b-9bb9-03be2e7d82ba",
+    "objectId": "object-work-order-e8714944",
     "sha256": "e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2",
     "modelExecution": {
       "model": "deepseek-flash",
-      "runId": "ontology-recognition-c5158291-62ff-4012-b142-8a2a2c52626a:1",
+      "runId": "ontology-recognition-d0f0b327-bf30-42f0-97a4-f9c10fa0888f:1",
       "tools": [
         "ontology_recognition_load_skill"
       ],
-      "agentId": "ontology-recognition-c5158291-62ff-4012-b142-8a2a2c52626a",
+      "agentId": "ontology-recognition-d0f0b327-bf30-42f0-97a4-f9c10fa0888f",
       "provider": "deepseek-official",
       "skillVersion": "22a934725f79e626475bbaf27f499affd9e96631420a9955dc76404b28787f1d",
-      "configVersion": "f0e0a1322b814aef7441e70585300fbad6dd89bf91b5ecdb82c3cb8e4624ed7a"
+      "configVersion": "f18e3985901e00078e84f87edca41e2d4e94d616686a8f6189e28914b6b02135"
     },
     "audit": {
-      "sessionId": "session-c79190bf-00fe-42f7-8e44-011921a7f3d9",
+      "sessionId": "session-d1fe8a01-ca3a-4e3b-9bb9-03be2e7d82ba",
       "persisted": true,
       "eventCount": 44,
-      "eventHash": "bfe56ab8c234a699c8eb68cd79dbdf841a0c58008e0a90b8d824de322fbbb638",
+      "eventHash": "c8711afa831b237ca17cd906d76b3bd6e2c51265d075022fd0eebfa8b50a99a5",
       "attachments": [
         {
           "eventSeq": 8,
           "attachmentId": "sha256:e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2",
-          "name": "work-orders-ff5b830c.csv",
+          "name": "work-orders-e8714944.csv",
           "bytes": 65
         }
       ],
@@ -92,86 +92,77 @@
       ],
       "calls": [
         {
-          "callId": "call_01_ET_71InYd7hkMZ3AoGYdrVp6812",
+          "callId": "call_00_ebgqEd7U0boTuzwYjYC86272",
           "name": "ontology_recognition_list_attachments",
-          "requestSeq": 17,
+          "requestSeq": 22,
           "settled": true,
-          "resultSeq": 21,
+          "resultSeq": 24,
           "isError": false
         },
         {
-          "callId": "call_02_ET_TMcX2zdCxvMeGC83LSK90053",
+          "callId": "call_01_eUKupBxW8kvWsjoseq2X1189",
           "name": "ontology_recognition_read_ontology",
-          "requestSeq": 17,
+          "requestSeq": 22,
           "settled": true,
-          "resultSeq": 23,
+          "resultSeq": 26,
           "isError": false
         },
         {
-          "callId": "call_00_rUCNHcHT0xuOARDXEtlm6560",
+          "callId": "call_00_2RyaX6snnT5RtJO5rX6v3073",
           "name": "ontology_recognition_create_task",
-          "requestSeq": 26,
+          "requestSeq": 31,
           "settled": true,
-          "resultSeq": 28,
+          "resultSeq": 33,
           "isError": false,
-          "taskId": "a18be3cb-2a8d-438d-b1c0-aa5b1d57baa0",
+          "taskId": "34c7b035-af30-446d-9346-cc02b6b20841",
           "sources": [
             {
-              "nativeSessionId": "session-c79190bf-00fe-42f7-8e44-011921a7f3d9",
+              "nativeSessionId": "session-d1fe8a01-ca3a-4e3b-9bb9-03be2e7d82ba",
               "eventSeq": 8,
               "attachmentId": "sha256:e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2",
-              "platformFileId": "075fad65-70c8-47d7-a4e1-9af0cbc94f42",
+              "platformFileId": "6bc93fe7-a526-4140-8270-a3da30ffa3a8",
               "sha256": "e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2"
             }
           ]
         },
         {
-          "callId": "call_00_sRvOfOXdsjaEKIRdPKrQ4166",
+          "callId": "call_00_E1wvvuQm2rYxSpVqHTaj2914",
           "name": "ontology_recognition_analyze_task",
-          "requestSeq": 31,
-          "settled": true,
-          "resultSeq": 33,
-          "isError": false,
-          "taskId": "a18be3cb-2a8d-438d-b1c0-aa5b1d57baa0"
-        },
-        {
-          "callId": "call_00_8oVdcXwKUCVnsbKUyPAF6568",
-          "name": "ontology_recognition_get_task",
           "requestSeq": 36,
           "settled": true,
           "resultSeq": 38,
           "isError": false,
-          "taskId": "a18be3cb-2a8d-438d-b1c0-aa5b1d57baa0"
+          "taskId": "34c7b035-af30-446d-9346-cc02b6b20841"
         }
       ],
       "endReason": "completed"
     },
     "reviewControl": {
       "tag": "A",
-      "hash": "#ontology-recognition=a18be3cb-2a8d-438d-b1c0-aa5b1d57baa0"
+      "hash": "#ontology-recognition=34c7b035-af30-446d-9346-cc02b6b20841"
     }
   },
   "readback": {
     "tasks": [
       {
-        "id": "1b92919b-8597-48d0-af45-22bd605d87b9",
+        "id": "aec29459-7617-4e4a-a02c-5562d6c316b6",
         "status": "completed",
         "step": 4,
         "adoptedCandidateIds": [
-          "candidate-device-object"
+          "candidate-device"
         ]
       },
       {
-        "id": "a18be3cb-2a8d-438d-b1c0-aa5b1d57baa0",
+        "id": "34c7b035-af30-446d-9346-cc02b6b20841",
         "status": "completed",
         "step": 4,
         "adoptedCandidateIds": [
-          "candidate-work-order-ff5b830c"
+          "candidate-work-order-e8714944"
         ]
       }
     ],
     "modelRevision": 2,
-    "snapshotSha256": "af129ae50c6c136b8141014d952fc3a6c069d3944480d3bb2e4584dd99961548"
+    "snapshotSha256": "4971471834c3cd531dcf7ba1fb4526007f45beddd73ada67fbe400f2015e01aa"
   },
-  "finishedAt": "2026-10-15T12:30:59.926Z"
+  "finishedAt": "2026-10-15T12:42:13.549Z"
 }
