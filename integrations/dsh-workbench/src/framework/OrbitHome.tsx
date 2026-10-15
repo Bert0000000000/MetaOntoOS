@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import markup from '../../../../docs/prototypes/orbit/index.html?source';
 import styles from '../../../../docs/prototypes/orbit/orbit.css?source';
+import effects from '../../../../docs/prototypes/orbit/orbit-effects.js?source';
 import script from '../../../../docs/prototypes/orbit/orbit.js?source';
 import { serializeOrbitValue } from './ontology-orbit-model';
 import { useOntologyOrbit } from './use-ontology-orbit';
@@ -15,6 +16,7 @@ export function OrbitHome({onOpenCenter}:{onOpenCenter:(id:string)=>void}) {
       .replace('<title>MetaOntoOS · 本体星图效果稿</title>','<title>MetaOntoOS · 平台首页</title>')
       .replace('aria-label="全模型示例统计"','aria-label="当前本体模型统计"')
       .replace('<link rel="stylesheet" href="orbit.css">',`<style>${styles}</style>`)
+      .replace('<script src="orbit-effects.js" defer></script>',`<script>${effects.replace(/<\/script/gi,'<\\/script')}</script>`)
       .replace('<script src="orbit.js" defer></script>',`<script>${bootstrap}</script>`)
       .replace('</body>',`<script>${script.replace('当前本体模型 · 本地原型数据','当前本体模型').replace(/<\/script/gi,'<\\/script')}</script></body>`);
   },[model,origin]);
