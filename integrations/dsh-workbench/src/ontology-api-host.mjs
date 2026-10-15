@@ -6,7 +6,7 @@ const prefix = '/metaontoos-platform/ontology-api';
 const METHODS = [
   [/^\/recognition\/tasks$/, ['GET','POST']],
   [/^\/recognition\/tasks\/[A-Za-z0-9_-]{1,100}$/, ['GET']],
-  [/^\/recognition\/tasks\/[A-Za-z0-9_-]{1,100}\/(?:prepare|analyze|candidates|cancel|adopt)$/, ['POST']],
+  [/^\/recognition\/tasks\/[A-Za-z0-9_-]{1,100}\/(?:draft|prepare|analyze|candidates|cancel|adopt)$/, ['POST']],
   [/^\/modeling\/(?:command|check|preview)$/, ['POST']],
   [/^\/model$/, ['GET','PUT']], [/^\/import$/, ['POST']], [/^\/drafts$/, ['GET','POST']],
   [/^\/drafts\/copy$/, ['POST']], [/^\/drafts\/[A-Za-z0-9_-]+$/, ['PUT']],

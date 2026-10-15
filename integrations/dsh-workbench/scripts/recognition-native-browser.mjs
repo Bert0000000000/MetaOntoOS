@@ -70,7 +70,7 @@ export async function verifyNativeRecognition({page,runtime,api,check,shot,repor
       const card=dialog.locator(`[data-candidate-id="${candidate.id}"]`),edited='人工审核工单 '+suffix;
       await card.getByLabel('候选名称',{exact:true}).fill(edited);await card.getByRole('checkbox').first().check();
       const response=page.waitForResponse(response=>new URL(response.url()).pathname.endsWith('/'+task.id+'/adopt'));
-      await dialog.getByRole('button',{name:/^确认采纳所选候选/}).click();assert.equal((await response).status(),200);
+      const beforeCommit=await api('/model');const confirmation=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/'+task.id+'/draft')&&r.request().postDataJSON()?.step===4);await dialog.getByRole('button',{name:'确认审核，下一步',exact:true}).click();assert.equal((await confirmation).status(),200);assert.equal((await api('/model')).body.revision,beforeCommit.body.revision);await dialog.getByRole('button',{name:/^确认入库/}).click();assert.equal((await response).status(),200);
       await card.getByText('已采纳',{exact:true}).waitFor();
       const saved=await api('/model');assert.equal(saved.status,200);
       assert.equal(saved.body.model.working.objects.find(object=>object.id===candidate.definition.id)?.name,edited);

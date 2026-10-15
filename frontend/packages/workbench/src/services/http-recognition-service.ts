@@ -1,6 +1,7 @@
 import type { RecognitionService, RecognitionTask, RecognitionAdoptionResult, RecognitionAdoptionInput } from '../contracts/recognition.ts';
 import type { OntologyModel } from '../contracts/ontology.ts';
 import { validateOntologyModel } from './ontology-service.ts';
+import {validRecognitionReviewDraft,validRecognitionDraftRanges,validRecognitionDefinition} from '../contracts/recognition-draft.ts';
 
 const record = (value: unknown): value is Record<string, any> => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const text = (value: unknown): value is string => typeof value === 'string';
@@ -108,6 +109,13 @@ function task(value: unknown): RecognitionTask {
     && integer(run.targetModelRevision) && ['server-analyzer', 'caller-reported'].includes(run.provenance)
     && ['running', 'succeeded', 'failed', 'cancelled', 'interrupted'].includes(run.status) && optional(run.error, issue)
     && optional(run.result, result => validResult(result, value.files))) || !unique(value.runs.map((run: any) => run.id))) fail('识别执行记录');
+  if(value.workflow!==undefined){
+    const w=value.workflow;
+    if(!record(w)||!['draft','completed'].includes(w.status)||![1,2,3,4].includes(w.step)||!text(w.instructions)||!strings(w.adoptedCandidateIds)||!unique(w.adoptedCandidateIds)||!optional(w.completedAt,date)||!optional(w.ranges,validRecognitionDraftRanges)||!optional(w.review,r=>validRecognitionReviewDraft(r,value.candidates)))fail('识别草稿');
+    if(w.confirmation!==undefined){const c=w.confirmation;
+      if(!record(c)||!sourceId(c.requestId)||!integer(c.revision)||!integer(c.modelRevision)||!optional(c.acknowledgeModelChange,v=>typeof v==='boolean')||!Array.isArray(c.selections)||!c.selections.length||!unique(c.selections.map((s:any)=>s?.candidateId))||!c.selections.every((s:any)=>{const candidate=value.candidates.find((candidate:any)=>candidate.id===s?.candidateId);return record(s)&&candidate&&validRecognitionDefinition(candidate.kind,s.definition)&&s.definition.id===candidate.definition.id;}))fail('人工确认记录');
+    }
+  }
   return value as RecognitionTask;
 }
 
@@ -151,6 +159,7 @@ export function createHttpRecognitionService(options: { fetch?: typeof globalThi
     async list(signal) { const value = await request('', 'GET', undefined, signal); if (!Array.isArray(value)) fail('任务列表'); return value.map(task); },
     async create(input, signal) { return task(await request('', 'POST', input, signal)); },
     async get(id, signal) { const value = task(await request(path(id), 'GET', undefined, signal)); if (value.id !== id) throw Error('识别任务读回不一致。'); return value; },
+    async saveDraft(id,input,signal) { return task(await request(path(id)+'/draft','POST',input,signal)); },
     async prepare(id, input, signal) { return task(await request(path(id) + '/prepare', 'POST', input, signal)); },
     async analyze(id, input, signal) { return task(await request(path(id) + '/analyze', 'POST', input, signal)); },
     async submitCandidates(id, input, signal) { return task(await request(path(id) + '/candidates', 'POST', input, signal)); },

@@ -1,6 +1,6 @@
 import {DomainError,assertRevision} from '../ontology/domain.ts';
 import type {OntologySnapshot} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
-import type {RecognitionTask,RecognitionAnalysisResult,RecognitionService,CreateRecognitionInput,AnalyzeRecognitionInput,PrepareRecognitionInput,SubmitRecognitionInput,RecognitionAdoptionInput} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
+import type {RecognitionTask,RecognitionAnalysisResult,RecognitionService,CreateRecognitionInput,AnalyzeRecognitionInput,PrepareRecognitionInput,SubmitRecognitionInput,RecognitionAdoptionInput,SaveRecognitionDraftInput} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
 import {RecognitionRepository} from './repository.ts';
 import {parseRecognitionFiles} from './parser.ts';
 import {keys,text,validateRecognitionResult} from './domain.ts';
@@ -10,6 +10,7 @@ export class RecognitionServiceImpl implements RecognitionService {
   constructor(private readonly repo:RecognitionRepository,private readonly analyzer?:RecognitionAnalyzer,private readonly active=new Map<string,AbortController>()){}
   list(){return this.repo.list();}
   get(id:string){return this.repo.get(id);}
+  saveDraft(id:string,input:SaveRecognitionDraftInput){return this.repo.saveDraft(id,input);}
   async create(input:CreateRecognitionInput){keys(input,['entry','files']);if(!['upload','conversation'].includes(input.entry))throw new DomainError('识别入口无效。');const parsed=await parseRecognitionFiles(input.files);return this.repo.create(input.entry,parsed.files,parsed.originals);}
   async prepare(id:string,input:PrepareRecognitionInput){
     keys(input,['revision','selections']);if(!Array.isArray(input.selections)||input.selections.length>64)throw new DomainError('范围选择格式无效。');

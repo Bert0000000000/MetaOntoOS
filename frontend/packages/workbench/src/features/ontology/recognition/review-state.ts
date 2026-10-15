@@ -1,6 +1,20 @@
 import type {RecognitionTask,RecognitionCandidate,RecognitionAdoptionInput,RecognitionSelection,RecognitionTable} from '../../../contracts/recognition.ts';
 import type {OntologyModel} from '../../../contracts/ontology.ts';
+import {validRecognitionDraftRanges,validRecognitionReviewDraft} from '../../../contracts/recognition-draft.ts';
 export interface ReviewState {taskId:string;resultGeneration?:string;edits:Record<string,RecognitionCandidate['definition']>;selected:string[];adopted:string[];pending?:RecognitionAdoptionInput}
+export interface RecognitionLocalDraft {version:2;taskId:string;revision:number;generation:string;dirty:boolean;step:1|2|3|4;instructions:string;ranges:RecognitionSelection[];review?:ReviewState}
+export function recognitionGeneration(task:RecognitionTask):string{return task.runs.at(-1)?.id??'parsed';}
+/** Only unsynchronized fields from the same analysis can supplement a durable draft. */
+export function restoreRecognitionLocalDraft(task:RecognitionTask,value:unknown):RecognitionLocalDraft|undefined {
+ if(!value||typeof value!=='object'||Array.isArray(value)||task.workflow?.status==='completed')return;
+ const draft=value as RecognitionLocalDraft;
+ if(draft.version!==2||draft.taskId!==task.id||draft.dirty!==true||!Number.isSafeInteger(draft.revision)||draft.revision>task.revision||draft.generation!==recognitionGeneration(task))return;
+ if(![1,2,3].includes(draft.step)||typeof draft.instructions!=='string'||draft.instructions.length>4000||!validRecognitionDraftRanges(draft.ranges))return;
+ if(draft.step>=3&&(task.status!=='ready'||!task.candidates.length))return;
+ if(draft.review&&(!validRecognitionReviewDraft(draft.review,task.candidates)||draft.review.resultGeneration!==[...task.runs].reverse().find(run=>run.status==='succeeded')?.id))return;
+ if(draft.step>=3&&!draft.review)return;
+ return structuredClone(draft);
+}
 export function previewRowValues(table:Pick<RecognitionTable,'columns'>,row:RecognitionTable['rows'][number]):string[]{return table.columns.map(column=>row.values[column.column-1]??'');}
 export function recognitionRanges(task:RecognitionTask):RecognitionSelection[]{
  if(task.selections.length)return task.selections.map(saved=>{
@@ -28,9 +42,10 @@ export function mergeReview(previous:ReviewState|undefined,task:RecognitionTask,
  // A successful run is immutable; model/adoption revisions do not replace it.
  // Unconfirmed legacy buffers cannot override a result. Failed retries leave this ID unchanged.
  const resultGeneration=[...task.runs].reverse().find(run=>run.status==='succeeded')?.id;
- const prior=resultGeneration&&previous?.taskId===task.id&&previous.resultGeneration===resultGeneration?previous:undefined;
- const adopted=task.candidates.filter(c=>model&&(c.kind==='object'?model.working.objects:c.kind==='relation'?model.working.relations:model.semantics.items).some(item=>item.id===c.definition.id)).map(c=>c.id);
- return {taskId:task.id,resultGeneration,edits:Object.fromEntries(task.candidates.map(c=>[c.id,structuredClone(prior?.edits[c.id]??c.definition)])),selected:(prior?.selected??[]).filter(id=>task.candidates.some(c=>c.id===id)&&!adopted.includes(id)),adopted,pending:prior?.pending};
+ const stored=task.workflow?.review;
+ const prior=resultGeneration&&previous?.taskId===task.id&&previous.resultGeneration===resultGeneration?previous:stored?.resultGeneration===resultGeneration?stored:undefined;
+ const adopted=task.workflow?.adoptedCandidateIds??task.candidates.filter(c=>model&&(c.kind==='object'?model.working.objects:c.kind==='relation'?model.working.relations:model.semantics.items).some(item=>item.id===c.definition.id)).map(c=>c.id);
+ return {taskId:task.id,resultGeneration,edits:Object.fromEntries(task.candidates.map(c=>[c.id,structuredClone(prior?.edits[c.id]??c.definition)])),selected:(prior?.selected??[]).filter(id=>task.candidates.some(c=>c.id===id)&&!adopted.includes(id)),adopted,pending:task.workflow?.confirmation??(prior&&'pending'in prior?prior.pending:undefined)};
 }
 export function adoptionRequest(state:ReviewState,task:RecognitionTask,modelRevision:number,acknowledge:boolean,uuid:()=>string=()=>crypto.randomUUID()):RecognitionAdoptionInput {
  const body={revision:task.revision,modelRevision,...(acknowledge?{acknowledgeModelChange:true}:{}),selections:state.selected.map(candidateId=>({candidateId,definition:state.edits[candidateId]}))};
