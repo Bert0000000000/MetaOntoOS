@@ -1,25 +1,31 @@
 import {createHash,randomUUID,timingSafeEqual} from 'node:crypto';
 import {mkdir,open} from 'node:fs/promises';
 import {resolve} from 'node:path';
+import {readRequestBody,closeIncompleteRequest} from './recognition-body.mjs';
 export const inferencePath='/metaontoos-platform/recognition-inference';
 export const hash=value=>createHash('sha256').update(typeof value==='string'?value:JSON.stringify(value)).digest('hex');
 export function failure(code,message=code,status=503){return Object.assign(new Error(message),{code,status});}
-export async function boundedJson(stream,limit,signal){const chunks=[];let size=0;for await(const chunk of stream??[]){signal?.throwIfAborted();size+=chunk.length;if(size>limit)throw failure('BODY_LIMIT','请求或响应超过识别上限。',413);chunks.push(chunk);}return JSON.parse(Buffer.concat(chunks).toString('utf8'));}
-export function send(res,status,value){if(res.destroyed)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));}
+export async function boundedJson(stream,limit,signal){
+ if(typeof stream?.on==='function')return JSON.parse((await readRequestBody(stream,limit,signal)).toString('utf8'));
+ const chunks=[];let size=0;for await(const chunk of stream??[]){signal?.throwIfAborted();size+=chunk.length;if(size>limit)throw failure('BODY_LIMIT','请求或响应超过识别上限。',413);chunks.push(chunk);}return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+export function send(res,status,value){if(res.req)closeIncompleteRequest(res.req,res);if(res.destroyed)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));}
 export function createInferenceHandler({token,infer,timeoutMs=85000}){
  if(typeof token!=='string'||token.length<32)throw failure('INFERENCE_CONFIG');const expected=hash(token);
  return async(req,res)=>{
-  if(req.url!==inferencePath)return send(res,404,{code:'NOT_FOUND'});
-  if(req.method!=='POST')return send(res,405,{code:'METHOD_NOT_ALLOWED'});
-  if(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress))return send(res,403,{code:'LOOPBACK_REQUIRED'});
-  if(typeof req.headers.authorization!=='string'||!req.headers.authorization.startsWith('Bearer ')||!timingSafeEqual(Buffer.from(hash(req.headers.authorization.slice(7))),Buffer.from(expected)))return send(res,401,{code:'UNAUTHORIZED'});
-  if(req.headers.origin||req.headers.cookie)return send(res,403,{code:'SERVICE_ONLY'});
-  if(String(req.headers['content-type']).split(';')[0]!=='application/json')return send(res,415,{code:'JSON_REQUIRED'});
+  const finish=(status,value)=>send(res,status,value);
+  if(req.url!==inferencePath)return finish(404,{code:'NOT_FOUND'});
+  if(req.method!=='POST')return finish(405,{code:'METHOD_NOT_ALLOWED'});
+  if(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress))return finish(403,{code:'LOOPBACK_REQUIRED'});
+  if(typeof req.headers.authorization!=='string'||!req.headers.authorization.startsWith('Bearer ')||!timingSafeEqual(Buffer.from(hash(req.headers.authorization.slice(7))),Buffer.from(expected)))return finish(401,{code:'UNAUTHORIZED'});
+  if(req.headers.origin||req.headers.cookie)return finish(403,{code:'SERVICE_ONLY'});
+  if(String(req.headers['content-type']).split(';')[0]!=='application/json')return finish(415,{code:'JSON_REQUIRED'});
+  if(Number(req.headers['content-length'])>4*1024*1024)return finish(413,{code:'BODY_LIMIT'});
   const cancel=new AbortController(),signal=AbortSignal.any([cancel.signal,AbortSignal.timeout(timeoutMs)]);
   const disconnected=()=>{if(!res.writableEnded)cancel.abort();};req.once('aborted',disconnected);res.once('close',disconnected);
   try{const input=await boundedJson(req,4*1024*1024,signal);if(!input||Object.keys(input).some(k=>!['task','snapshot','instructions'].includes(k))||!Array.isArray(input.task?.files)||!Number.isSafeInteger(input.snapshot?.revision)||input.instructions!==undefined&&(typeof input.instructions!=='string'||input.instructions.length>4000))throw failure('INVALID_REQUEST','识别输入无效。',422);
-   const output=await infer(input,signal);signal.throwIfAborted();if(JSON.stringify(output).length>512000)throw failure('RESULT_LIMIT');send(res,200,output);
-  }catch(error){send(res,error.status??503,{code:signal.aborted?'INFERENCE_ABORTED':error.code??'INFERENCE_UNAVAILABLE',message:'模型识别未完成；请检查当前模型配置或重新发起。'});}
+   const output=await infer(input,signal);signal.throwIfAborted();if(JSON.stringify(output).length>512000)throw failure('RESULT_LIMIT');finish(200,output);
+  }catch(error){finish(error.status??503,{code:signal.aborted?'INFERENCE_ABORTED':error.code??'INFERENCE_UNAVAILABLE',message:'模型识别未完成；请检查当前模型配置或重新发起。'});}
   finally{req.off('aborted',disconnected);res.off('close',disconnected);}
  };
 }
