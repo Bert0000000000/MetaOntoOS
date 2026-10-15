@@ -16,10 +16,12 @@ const dbRequire=createRequire(resolve(root,'../../backend/package.json')),postgr
 const sql=postgres(config.databaseUrl,{max:2,prepare:false});
 const output=resolve(root,'verification/ontology-persistence');await mkdir(output,{recursive:true});
 const readbackOnly=process.argv.includes('--restart-readback');
+const finalFixOnly=process.argv.includes('--final-fix-readback');
 const client=await readFile(resolve(root,'.local/platform/plugin/client.js'));
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const ciFixture=process.env.CI==='true';
 const report=readbackOnly?JSON.parse(await readFile(resolve(output,'report.json'),'utf8')):{generatedAt:new Date().toISOString(),origin:runtime.origin,databaseTarget:ciFixture?'disposable CI PostgreSQL fixture':'existing local Supabase PostgreSQL',clientSha256:hash(client),servedClientMatches:false,checks:[],pageErrors:[],modelRequests:[],limitations:['使用官方 dsh 授权的本地操作员工作区，不代表企业身份和多租户登录完成。',ciFixture?'CI 使用一次性 PostgreSQL 验证同一持久化链路，本机 Supabase 验收单独执行。':'实际定义及创建草稿通过 NestJS/Drizzle 保存到现有 Supabase PostgreSQL。','原型示例定义只在空工作区经明确导入；其他本体能力仍是原型参考。','主题核验只对 settings.describe 使用只读系统主题 fixture，不写宿主设置或发送模型消息。']};
+if(readbackOnly){report.restartClientSha256=hash(client);report.restartServedClientMatches=false;}
 const browser=await chromium.launch({headless:true});const contexts=[];let page;
 const prefix='/metaontoos-platform/ontology-api';
 const clean=value=>String(value).split(runtime.entryUrl).join('[private entry URL]').replace(/([?&](?:token|secret|key|password|auth)[^=]*=)[^&\s"']+/gi,'$1[redacted]');
@@ -30,7 +32,7 @@ async function open(){
   const current=await context.newPage();current.setDefaultTimeout(12000);
   current.on('pageerror',error=>report.pageErrors.push(clean(error.message)));
   current.on('request',request=>{if(request.method()==='POST'&&/\b(?:prompt|send-message|chat\/completions|responses)\b/.test(new URL(request.url()).pathname))report.modelRequests.push(new URL(request.url()).pathname);});
-  current.on('response',async response=>{if(new URL(response.url()).pathname==='/plugins/'){const delivered=await response.body().catch(()=>Buffer.alloc(0));report.servedClientMatches ||= delivered.includes(client);}});
+  current.on('response',async response=>{if(new URL(response.url()).pathname==='/plugins/'){const delivered=await response.body().catch(()=>Buffer.alloc(0));if(readbackOnly)report.restartServedClientMatches ||= delivered.includes(client);else report.servedClientMatches ||= delivered.includes(client);}});
   await current.goto(runtime.entryUrl);await current.waitForLoadState('networkidle');
   const preview=current.getByRole('button',{name:'进入本地预览',exact:true});if(await preview.isVisible())await preview.click();
   await dismissNativeSetup(current);await current.getByTestId('metaontoos-center-ONTO').click();await current.getByTestId('ontology-frontend').waitFor();
@@ -60,7 +62,28 @@ async function selectObject(current,name){await current.getByPlaceholder('搜索
 
 try {
   const first=await open();page=first.page;
-  if(readbackOnly){
+  if(finalFixOnly){
+    const state=JSON.parse(await readFile(resolve(output,'state.json'),'utf8'));
+    await check('实际属性类型选项与原型一致，日期和文本经API保存并数据库读回',async()=>{
+      await selectObject(page,state.objectName);await page.getByRole('tab',{name:'属性',exact:true}).click();
+      const edit=async()=>{await page.getByRole('row').filter({hasText:state.propertyKey}).getByRole('button',{name:'编辑',exact:true}).click();return page.getByRole('dialog',{name:'编辑属性',exact:true});};
+      let dialog=await edit();const types=await dialog.getByLabel('业务类型',{exact:true}).locator('option').evaluateAll(options=>options.map(option=>option.value));
+      assert.deepEqual(types,['string','number','boolean','date','enum','reference']);
+      await dialog.getByLabel('业务类型',{exact:true}).selectOption('date');await dialog.getByRole('button',{name:'保存模型草稿',exact:true}).click();await dialog.waitFor({state:'hidden'});
+      assert.equal((await dbObject(state.objectId)).properties.find(property=>property.key===state.propertyKey).type,'date');
+      dialog=await edit();await dialog.getByLabel('业务类型',{exact:true}).selectOption('string');await dialog.getByRole('button',{name:'保存模型草稿',exact:true}).click();await dialog.waitFor({state:'hidden'});
+      assert.equal((await dbObject(state.objectId)).properties.find(property=>property.key===state.propertyKey).type,'string');
+    });
+    await check('实际草稿箱按最近保存排序，搜索保持正确且不修改草稿',async()=>{
+      const loaded=page.waitForResponse(response=>new URL(response.url()).pathname===prefix+'/drafts'&&response.request().method()==='GET');await box(page);
+      const saved=await(await loaded).json();const expected=saved.filter(draft=>draft.status==='draft').sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).map(draft=>draft.id);
+      assert.deepEqual(await inbox(page).locator('[data-draft-id]').evaluateAll(cards=>cards.map(card=>card.dataset.draftId)),expected);
+      await inbox(page).getByPlaceholder('搜索对象名称或标识').fill(state.draftName);assert.equal(await inbox(page).locator('[data-draft-id]').count(),1);
+      assert.equal(await inbox(page).locator('[data-draft-id]').getAttribute('data-draft-id'),state.draftId);
+      await inbox(page).getByPlaceholder('搜索对象名称或标识').fill('');await page.screenshot({path:resolve(output,'inbox.png')});await closeBox(page);
+      await selectObject(page,state.objectName);await page.screenshot({path:resolve(output,'directory.png')});
+    });
+  }else if(readbackOnly){
     const state=JSON.parse(await readFile(resolve(output,'state.json'),'utf8'));
     const restart=JSON.parse(await readFile(resolve(output,'restart-proof.json'),'utf8'));assert.notEqual(restart.beforePid,restart.afterPid);
     await check('业务服务重启后，新浏览器从数据库读回对象、属性和创建草稿',async()=>{
@@ -184,7 +207,7 @@ try {
     });
     await writeFile(resolve(output,'state.json'),JSON.stringify({objectId,objectName:name,objectKey:key,propertyKey:'asset_code',draftId:unfinished.id,draftName:unfinished.data.name},null,2));
   }
-  assert.equal(report.pageErrors.length,0);assert.equal(report.modelRequests.length,0);assert.equal(report.servedClientMatches,true);
+  assert.equal(report.pageErrors.length,0);assert.equal(report.modelRequests.length,0);assert.equal(readbackOnly?report.restartServedClientMatches:report.servedClientMatches,true);
 }finally{
-  await writeFile(resolve(output,'report.json'),JSON.stringify(report,null,2));await Promise.all(contexts.map(context=>context.close()));await browser.close();await sql.end();
+  await writeFile(resolve(output,finalFixOnly?'final-fix-browser.json':'report.json'),JSON.stringify(report,null,2));await Promise.all(contexts.map(context=>context.close()));await browser.close();await sql.end();
 }

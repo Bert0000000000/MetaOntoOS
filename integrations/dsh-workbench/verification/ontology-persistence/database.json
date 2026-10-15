@@ -1,5 +1,5 @@
 {
-  "at": "2026-10-15T01:40:46.148Z",
+  "at": "2026-10-15T01:59:03.298Z",
   "target": {
     "container": "supabase_db_metaontoos",
     "project": "metaontoos",
@@ -48,7 +48,7 @@
   },
   "workspace": {
     "id": "local-ontology",
-    "revision": "9",
+    "revision": "11",
     "objectCount": 7,
     "mirrorObjectCount": 7,
     "draftCounts": [
@@ -64,7 +64,7 @@
   },
   "host": {
     "origin": "http://127.0.0.1:3103",
-    "pid": 105440,
-    "clientSha256": "b983dda1fb0fc326a82443f079e542621bcba050291791782477a1d656339c22"
+    "pid": 37824,
+    "clientSha256": "f494225a3189cb5050a8d7b39bac41d5b84edb898143243a9d2581e4c3854bf6"
   }
 }

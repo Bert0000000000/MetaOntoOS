@@ -56,6 +56,10 @@
     {
       "name": "业务服务重启后，新浏览器从数据库读回对象、属性和创建草稿",
       "status": "passed"
+    },
+    {
+      "name": "业务服务重启后，新浏览器从数据库读回对象、属性和创建草稿",
+      "status": "passed"
     }
   ],
   "pageErrors": [],
@@ -81,5 +85,7 @@
     }
   },
   "serviceRestartReadback": true,
-  "restartVerifiedAt": "2026-10-15T01:39:56.773Z"
+  "restartVerifiedAt": "2026-10-15T01:59:03.012Z",
+  "restartClientSha256": "f494225a3189cb5050a8d7b39bac41d5b84edb898143243a9d2581e4c3854bf6",
+  "restartServedClientMatches": true
 }

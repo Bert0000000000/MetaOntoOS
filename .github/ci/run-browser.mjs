@@ -181,6 +181,13 @@ try {
     results.push({ script, code, timedOut });
     if (code !== 0 || timedOut) process.exitCode = 1;
     if (script.endsWith('test-ontology-persistence-browser.mjs') && code === 0 && !timedOut) {
+      const focused = start([resolve(root, script), '--final-fix-readback']);
+      let focusedTimedOut = false;
+      const focusedTimeout = setTimeout(() => { focusedTimedOut = true; void stop(focused); }, 240_000);
+      const focusedCode = await new Promise(done => { focused.on('error', () => done(1)); focused.on('close', done); });
+      clearTimeout(focusedTimeout);
+      results.push({ script: script + ' --final-fix-readback', code: focusedCode, timedOut: focusedTimedOut });
+      if (focusedCode !== 0 || focusedTimedOut) process.exitCode = 1;
       const beforePid = ontologyService.pid;
       await stop(ontologyService);
       ontologyService = start(ontologyArgs, resolve(root, 'backend'), true);

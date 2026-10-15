@@ -1,0 +1,25 @@
+{
+  "generatedAt": "2026-10-15T01:57:58.440Z",
+  "origin": "http://127.0.0.1:3103",
+  "databaseTarget": "existing local Supabase PostgreSQL",
+  "clientSha256": "f494225a3189cb5050a8d7b39bac41d5b84edb898143243a9d2581e4c3854bf6",
+  "servedClientMatches": true,
+  "checks": [
+    {
+      "name": "实际属性类型选项与原型一致，日期和文本经API保存并数据库读回",
+      "status": "passed"
+    },
+    {
+      "name": "实际草稿箱按最近保存排序，搜索保持正确且不修改草稿",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "modelRequests": [],
+  "limitations": [
+    "使用官方 dsh 授权的本地操作员工作区，不代表企业身份和多租户登录完成。",
+    "实际定义及创建草稿通过 NestJS/Drizzle 保存到现有 Supabase PostgreSQL。",
+    "原型示例定义只在空工作区经明确导入；其他本体能力仍是原型参考。",
+    "主题核验只对 settings.describe 使用只读系统主题 fixture，不写宿主设置或发送模型消息。"
+  ]
+}
