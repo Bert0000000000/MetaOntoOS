@@ -1,12 +1,13 @@
 import {randomBytes,createHash} from 'node:crypto';
 import {requestAccountApi,sessionProjection} from './account-auth-host.mjs';
 import {sessionCookieHeader} from './ontology-api-host.mjs';
+import recognitionPolicy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 const failure=(status=401)=>Object.assign(new Error('Personal runtime authorization unavailable.'),{status});
 const digest=value=>createHash('sha256').update(value).digest('hex');
 const send=(res,status,value)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));};
 async function readBody(req,limit){const chunks=[];let bytes=0;if(Number(req.headers['content-length'])>limit)throw failure(413);for await(const part of req){bytes+=part.length;if(bytes>limit)throw failure(413);chunks.push(part);}return Buffer.concat(chunks);}
 async function jsonResponse(response,limit=1024*1024){const chunks=[];let size=0;for await(const part of response.body??[]){size+=part.length;if(size>limit)throw failure(502);chunks.push(part);}if(!response.headers.get('content-type')?.includes('application/json'))throw failure(502);return JSON.parse(Buffer.concat(chunks).toString('utf8'));}
-const businessPath=path=>/^\/api\/ontology\/(?:model|recognition\/tasks(?:\/[A-Za-z0-9_-]{1,100}(?:\/(?:draft|prepare|analyze|candidates|cancel|adopt))?)?)$/.test(path);
+const businessPath=path=>/^\/api\/ontology\/(?:model|recognition\/tasks(?:\/[A-Za-z0-9_-]{1,100}(?:\/(?:draft|prepare|start|analyze|candidates|cancel|adopt))?)?)$/.test(path);
 
 /** Trusted process only. Capabilities never select an owner supplied in a request. */
 export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=async()=>{}}){
@@ -50,7 +51,7 @@ export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=as
    }
    // Verify again after reading an upload. A revoked cookie cannot reuse an earlier grant.
    await grant(entry,cookie);
-   const response=await fetch(config.origin+(path==='/credentials'?'/api/internal/personal-runtime/credentials':path),{method:req.method,headers:{Authorization:`Bearer ${config.token}`,Cookie:cookie,Accept:'application/json',Origin:origin,'X-MetaOntoOS-Account-Match':identity.user.id,...(body?{'Content-Type':'application/json'}:{})},body,redirect:'error',signal:AbortSignal.timeout(path.endsWith('/analyze')?110000:15000)});
+   const response=await fetch(config.origin+(path==='/credentials'?'/api/internal/personal-runtime/credentials':path),{method:req.method,headers:{Authorization:`Bearer ${config.token}`,Cookie:cookie,Accept:'application/json',Origin:origin,'X-MetaOntoOS-Account-Match':identity.user.id,...(body?{'Content-Type':'application/json'}:{})},body,redirect:'error',signal:AbortSignal.timeout(path.endsWith('/analyze')?recognitionPolicy.analysisTimeoutMs+15000:15000)});
    const payload=await jsonResponse(response,path==='/credentials'?256*1024:24*1024*1024);
    await grant(entry,cookie);
    return send(res,response.status,payload);
