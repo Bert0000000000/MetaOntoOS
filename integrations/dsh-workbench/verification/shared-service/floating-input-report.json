@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-10-15T03:12:19.257Z",
+  "generatedAt": "2026-10-15T03:20:42.152Z",
   "origin": "http://127.0.0.1:3107",
-  "clientSha256": "4bae01ced6601b82f0cd59165632f9558935e591ff54775516c64e908682a0d2",
+  "clientSha256": "2aa5de2c0de0def124bb186e8cebac27485b5d2e320df84b1d08190dfca37cbd",
   "servedClientMatches": true,
   "checks": [
     {
@@ -58,7 +58,8 @@
   "promptRequests": [],
   "limitations": [
     "独立浏览器上下文，不操作用户当前页面；不发送模型消息或执行模块业务写入。",
-    "使用本地预览身份，未验证企业 Supabase 身份。"
+    "使用本地预览身份，未验证企业 Supabase 身份。",
+    "本体画布使用独立只读HTTP fixture验证布局；不修改数据库模型。"
   ],
   "desktop": {
     "main": {
@@ -97,8 +98,8 @@
   "canvasLayouts": [
     {
       "center": "ONTO",
-      "mainHeight": 1006,
-      "frameHeight": 952,
+      "mainHeight": 1050,
+      "canvasHeight": 996,
       "inputWidth": 800,
       "inputHeight": 106,
       "clearance": 154
@@ -106,7 +107,7 @@
     {
       "center": "DATA",
       "mainHeight": 1050,
-      "frameHeight": 992,
+      "canvasHeight": 996,
       "inputWidth": 800,
       "inputHeight": 106,
       "clearance": 154
@@ -114,7 +115,7 @@
     {
       "center": "AI",
       "mainHeight": 1050,
-      "frameHeight": 992,
+      "canvasHeight": 996,
       "inputWidth": 800,
       "inputHeight": 106,
       "clearance": 154
@@ -122,7 +123,7 @@
     {
       "center": "APP",
       "mainHeight": 1050,
-      "frameHeight": 992,
+      "canvasHeight": 996,
       "inputWidth": 800,
       "inputHeight": 106,
       "clearance": 154
@@ -130,6 +131,7 @@
     {
       "center": "SHARED",
       "mainHeight": 1050,
+      "canvasHeight": 1050,
       "inputWidth": 800,
       "inputHeight": 106,
       "clearance": 154

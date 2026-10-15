@@ -10,7 +10,7 @@ const require = createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE || 'C:/U
 const { chromium } = require('playwright');
 const root = fileURLToPath(new URL('../', import.meta.url));
 const runtime = JSON.parse(await readFile(process.env.METAONTOOS_RUNTIME_FILE||resolve(root,process.env.METAONTOOS_PLATFORM_DIR||'.local/platform','runtime.json'), 'utf8'));
-const output = resolve(root, 'verification/platform-frontend');
+const output = process.env.METAONTOOS_BROWSER_OUTPUT || resolve(root, 'verification/platform-frontend');
 await mkdir(output, { recursive: true });
 const report = { generatedAt: new Date().toISOString(), origin: runtime.origin, version: runtime.version, prototypeDigest: runtime.prototypeDigest, checks: [], pageErrors: [], limitations: ['真实宿主使用独立本地 home；未配置企业 Supabase 环境。', 'Supabase 成功和失败流程使用明确的测试协议 fixture，不能替代真实企业身份验收。', '不发送模型消息，不执行业务写操作。'] };
 const browser = await chromium.launch({ headless: true });
@@ -57,7 +57,7 @@ try {
     await noOverflow('.moo-home');
     await page.screenshot({ path: resolve(output, 'home-desktop.png') });
   });
-  await check('刷新恢复星图首页，五中心侧栏打开现有主页面', async () => {
+  await check('刷新恢复星图首页，五中心只进入业务页面或未开放状态', async () => {
     await page.reload();
     await page.getByTestId('platform-home').waitFor();
     await onboarding();
@@ -66,7 +66,9 @@ try {
       await page.locator(`[data-metaontoos-main="${id}"]`).waitFor();
       if (id === 'ONTO') await page.getByTestId('ontology-frontend').waitFor();
       else if(id==='SHARED')await page.getByTestId('shared-frontend').waitFor();
-      else await page.locator(`iframe[title="${name} · MetaOntoOS"]`).waitFor();
+      else await page.locator(`[data-metaontoos-main="${id}"]`).getByRole('status').filter({hasText:'此功能暂未开放。'}).waitFor();
+      assert.equal(await page.locator(`[data-metaontoos-main="${id}"] iframe`).count(),0);
+      assert.equal(await page.getByRole('button',{name:/原型/}).count(),0);
       await page.getByTestId('metaontoos-home').click();
       await page.getByTestId('platform-home').waitFor();
     }

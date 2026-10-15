@@ -1,6 +1,6 @@
 {
-  "afterPid": 36408,
-  "at": "2026-10-15T03:12:37.4582109+00:00",
-  "scope": "owned isolated Supabase API restart",
-  "beforePid": 98812
+  "at": "2026-10-15T03:21:59.6240792+00:00",
+  "afterPid": 114564,
+  "scope": "owned integrated Supabase API restart",
+  "beforePid": 8664
 }

@@ -115,6 +115,8 @@ try {
       assert.equal(await page.locator('.moo-object-storage-banner').count(),0);
       assert.equal(await page.getByRole('combobox',{name:'编辑模式',exact:true}).count(),0);
       assert.equal(await page.getByRole('button',{name:'导入原型工作副本',exact:true}).count(),0);
+      assert.equal(await page.getByRole('button',{name:/原型/}).count(),0);
+      assert.equal(await page.locator('[data-metaontoos-reference]').count(),0);
       await page.getByRole('button',{name:/^[+＋] 创建$/}).waitFor();await page.getByPlaceholder('搜索本体对象').waitFor();
       assert.equal(await page.getByRole('button',{name:'对象目录',exact:true}).count(),1);
       await page.screenshot({path:resolve(output,'directory-initial.png')});

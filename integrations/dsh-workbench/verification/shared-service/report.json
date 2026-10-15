@@ -1,9 +1,9 @@
 {
-  "at": "2026-10-15T03:10:26.121Z",
+  "at": "2026-10-15T03:20:42.157Z",
   "origin": "http://127.0.0.1:3107",
   "workspace": "shared-acceptance-20261015",
   "database": "verified existing Supabase PostgreSQL",
-  "clientSha256": "4bae01ced6601b82f0cd59165632f9558935e591ff54775516c64e908682a0d2",
+  "clientSha256": "2aa5de2c0de0def124bb186e8cebac27485b5d2e320df84b1d08190dfca37cbd",
   "checks": [
     {
       "name": "正式页面直接挂载，匿名与跨来源请求被拒绝，初始无虚构成员",
@@ -70,7 +70,7 @@
     "执行策略计算确认要求，应用消费者须独立组织业务执行。",
     "dsh配置已持久化，运行实例下发状态未连接。"
   ],
-  "finishedAt": "2026-10-15T03:13:43.217Z",
+  "finishedAt": "2026-10-15T03:22:25.470Z",
   "serviceRestartReadback": true,
   "readOnlyVerified": true
 }

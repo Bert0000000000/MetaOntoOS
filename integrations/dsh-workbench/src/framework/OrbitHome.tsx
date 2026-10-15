@@ -16,7 +16,7 @@ export function OrbitHome({onOpenCenter}:{onOpenCenter:(id:string)=>void}) {
       .replace('aria-label="全模型示例统计"','aria-label="当前本体模型统计"')
       .replace('<link rel="stylesheet" href="orbit.css">',`<style>${styles}</style>`)
       .replace('<script src="orbit.js" defer></script>',`<script>${bootstrap}</script>`)
-      .replace('</body>',`<script>${script.replace(/<\/script/gi,'<\\/script')}</script></body>`);
+      .replace('</body>',`<script>${script.replace('当前本体模型 · 本地原型数据','当前本体模型').replace(/<\/script/gi,'<\\/script')}</script></body>`);
   },[model,origin]);
   useEffect(()=>{
     const receive=(event:MessageEvent)=>{

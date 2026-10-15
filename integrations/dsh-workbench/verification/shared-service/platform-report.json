@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-15T03:12:44.112Z",
+  "generatedAt": "2026-10-15T03:20:42.231Z",
   "origin": "http://127.0.0.1:3107",
   "version": "0.2.1-alpha.2",
   "prototypeDigest": "f7d32cdbc0b72f1a9da85b6484457fa656f0095d53c5ad8913bad5a5e7950ce5",
@@ -13,7 +13,7 @@
       "status": "passed"
     },
     {
-      "name": "刷新恢复星图首页，五中心侧栏打开现有主页面",
+      "name": "刷新恢复星图首页，五中心只进入业务页面或未开放状态",
       "status": "passed"
     },
     {

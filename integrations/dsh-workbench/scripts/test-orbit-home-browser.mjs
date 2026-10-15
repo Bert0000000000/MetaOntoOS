@@ -10,7 +10,7 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const runtime=JSON.parse(await readFile(resolve(root,'.local/platform/runtime.json'),'utf8'));
 const require=createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE || 'C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
 const {chromium}=require('playwright');
-const out=resolve(root,'verification/orbit-home');await mkdir(out,{recursive:true});
+const out=process.env.METAONTOOS_BROWSER_OUTPUT||resolve(root,'verification/orbit-home');await mkdir(out,{recursive:true});
 const sha=buffer=>createHash('sha256').update(buffer).digest('hex');
 const client=await readFile(resolve(root,'.local/platform/plugin/client.js'),'utf8');
 const report={at:new Date().toISOString(),origin:runtime.origin,pid:runtime.pid,prototypeDigest:runtime.prototypeDigest,clientSha256:sha(client),checks:[],errors:[],resourceErrors:[],source:'isolated browser; explicit read-only HTTP model fixture for home presentation; no database mutation or LLM calls'};
@@ -82,12 +82,12 @@ try {
     await dismissNativeSetup(page);
   });
   await page.waitForTimeout(650);await page.screenshot({path:resolve(out,'desktop-model.png'),fullPage:true});
-  await check('详情管理入口进入本体中心，原型参考读取原保存',async()=>{
+  await check('详情管理入口进入真实对象目录，正式工作台没有原型跳转',async()=>{
     await orbit().getByRole('link',{name:'进入本体中心 ↗',exact:true}).click();
     await page.getByTestId('ontology-frontend').waitFor();
-    await page.getByRole('button',{name:'原型参考',exact:true}).click();
-    await page.locator('[data-metaontoos-main="ONTO"] iframe').waitFor();
-    const center=page.frameLocator('[data-metaontoos-main="ONTO"] iframe');await center.locator('.object-item[data-id="home-order"]').waitFor();
+    await page.getByRole('button',{name:'选择首页测试订单',exact:true}).waitFor();
+    assert.equal(await page.locator('[data-metaontoos-main="ONTO"] iframe').count(),0);
+    assert.equal(await page.getByRole('button',{name:/原型/}).count(),0);
     await home();assert.equal(await orbit().locator('#stat-objects').innerText(),'6');
   });
   await check('官方对话输入与搜索框保持可见且不重叠',async()=>{
