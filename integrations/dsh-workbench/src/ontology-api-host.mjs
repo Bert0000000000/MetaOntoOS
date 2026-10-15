@@ -3,6 +3,9 @@ import { resolve } from 'node:path';
 
 const prefix = '/metaontoos-platform/ontology-api';
 const METHODS = [
+  [/^\/recognition\/tasks$/, ['GET','POST']],
+  [/^\/recognition\/tasks\/[A-Za-z0-9_-]{1,100}$/, ['GET']],
+  [/^\/recognition\/tasks\/[A-Za-z0-9_-]{1,100}\/(?:prepare|analyze|candidates|cancel|adopt)$/, ['POST']],
   [/^\/modeling\/(?:command|check|preview)$/, ['POST']],
   [/^\/model$/, ['GET','PUT']], [/^\/import$/, ['POST']], [/^\/drafts$/, ['GET','POST']],
   [/^\/drafts\/copy$/, ['POST']], [/^\/drafts\/[A-Za-z0-9_-]+$/, ['PUT']],
@@ -36,23 +39,32 @@ export function createOntologyApiHandler({config, authorize, origin, maxBytes = 
     const match=methods.find(([pattern])=>pattern.test(path));
     if(!match) return finish(404,'本体接口不存在。');
     if(!match[1].includes(req.method)) return finish(405,'该接口不支持此操作。');
+    const recognition=path.startsWith('/recognition/');
+    const bodyLimit=path==='/recognition/tasks'&&req.method==='POST'?24*1024*1024:recognition&&/\/(?:candidates|adopt)$/.test(path)?2*1024*1024:maxBytes;
+    const responseLimit=recognition?24*1024*1024:maxBytes*2;
+    const abort=new AbortController();
+    const disconnected=()=>{if(!res.writableEnded)abort.abort();};
+    req.once('aborted',disconnected);res.once('close',disconnected);
+    const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(path.endsWith('/analyze')?105000:15000)]);
     let body;
     if(req.method!=='GET') {
       if(String(req.headers['content-type']||'').split(';',1)[0].trim().toLowerCase()!=='application/json') return finish(415,'请使用JSON业务请求。');
-      if(Number(req.headers['content-length'])>maxBytes) return finish(413,'提交内容超过允许大小，当前输入仍保留。');
+      if(Number(req.headers['content-length'])>bodyLimit) return finish(413,'提交内容超过允许大小，当前输入仍保留。');
       const parts=[];let bytes=0;
-      try { for await(const part of req) { bytes+=part.length;if(bytes>maxBytes) return finish(413,'提交内容超过允许大小，当前输入仍保留。');parts.push(part); } }
+      try { for await(const part of req) { bytes+=part.length;if(bytes>bodyLimit) return finish(413,'提交内容超过允许大小，当前输入仍保留。');parts.push(part); } }
       catch { return finish(400,'请求读取失败，当前输入仍保留。'); }
       body=Buffer.concat(parts);
     }
     try {
       const cookie=config.authMode==='account'?sessionCookieHeader(req):undefined;
-      const response=await fetch(config.origin+upstreamPrefix+path,{method:req.method,headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',...(cookie?{Cookie:cookie}:{}),...(config.authMode==='account' && !['GET','HEAD'].includes(req.method)?{Origin:callerOrigin}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},body,redirect:'error',signal:AbortSignal.timeout(15000)});
-      const payload=await response.text();
-      if(!response.headers.get('content-type')?.includes('application/json') || Buffer.byteLength(payload)>maxBytes*2) return finish(502,'业务服务响应无效，请重试。');
+      const response=await fetch(config.origin+upstreamPrefix+path,{method:req.method,headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',...(cookie?{Cookie:cookie}:{}),...(config.authMode==='account' && !['GET','HEAD'].includes(req.method)?{Origin:callerOrigin}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},body,redirect:'error',signal});
+      const parts=[];let bytes=0;for await(const part of response.body??[]){bytes+=part.length;if(bytes>responseLimit){abort.abort();return finish(502,'业务服务响应无效，请重试。');}parts.push(part);}
+      const payload=Buffer.concat(parts).toString('utf8');
+      if(!response.headers.get('content-type')?.includes('application/json')) return finish(502,'业务服务响应无效，请重试。');
       JSON.parse(payload);
       res.writeHead(response.status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(payload);
-    } catch { finish(503,'本体业务服务暂不可用，请重试；当前输入仍保留。'); }
+    } catch { if(!res.destroyed)finish(503,'本体业务服务暂不可用，请重试；当前输入仍保留。'); }
+    finally {req.off('aborted',disconnected);res.off('close',disconnected);}
   };
 }
 export async function registerOntologyApiHost(ctx,{packageRoot,config:providedConfig}) {

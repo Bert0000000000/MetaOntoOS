@@ -5,6 +5,8 @@ import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client';
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client';
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client';
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client';
+import type {} from '@deepseek-ai/dsh-client-ui-session/client';
+import {bindRecognitionSession,observeRecognitionNavigation} from './recognition-navigation.mjs';
 import { apply as applyWorkbench, inject as workbenchInject } from './client.mjs';
 import { AuthGate } from './framework/AuthGate';
 import type { PlatformConfig, PlatformIdentity } from './framework/auth';
@@ -24,7 +26,7 @@ import {SharedPage} from '../../../frontend/packages/workbench/src/features/shar
 import {createHttpSharedService} from '../../../frontend/packages/workbench/src/services/http-shared-service';
 import sharedStyles from '../../../frontend/packages/workbench/src/features/shared/shared.css';
 
-export const inject = [...workbenchInject, 'theme'];
+export const inject = [...workbenchInject, 'theme','uiSession'];
 const HOME = 'metaontoos-home' as MainPanelId;
 
 export function apply(ctx: Context) {
@@ -35,6 +37,7 @@ export function apply(ctx: Context) {
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   let identity: PlatformIdentity | null = null;
+  let recognitionBinding: {update:()=>void;dispose:()=>void}|undefined;
   let generation = 0, accountMode = false;
   function services() {
     const current = generation;
@@ -57,8 +60,13 @@ export function apply(ctx: Context) {
       currentServices = services(); ontologyServices = currentServices.ontology; sharedService = currentServices.shared;
     }
     identity = next;
+    recognitionBinding?.update();
     for (const listener of listeners) listener();
   };
+  ctx.effect(()=>{
+    recognitionBinding=bindRecognitionSession({source:ctx.uiSession.adapter.current,identityKey:()=>identity?platformIdentityKey(identity):undefined,fetch:globalThis.fetch.bind(globalThis),onState:state=>window.dispatchEvent(new CustomEvent('metaontoos-recognition-binding',{detail:state}))});
+    return ()=>{recognitionBinding?.dispose();recognitionBinding=undefined;};
+  });
   function IdentityBridge({ user, exit }: { user: PlatformIdentity; exit: () => Promise<void> }) {
     useEffect(() => {
       signOut = exit;
@@ -118,7 +126,8 @@ export function apply(ctx: Context) {
     // Set the entrance before account loading. A later selectPanel aborts the
     // official in-flight restoration of a saved blank workspace Session.
     ctx.layout.selectPanel(HOME);
-    return dispose;
+    const stopNavigation=observeRecognitionNavigation(window,id=>ctx.layout.selectPanel(id as MainPanelId));
+    return ()=>{stopNavigation();dispose();};
   }));
   ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({ name: 'shell.overlay', id: 'metaontoos-auth', order: 1000 }, LoginLayer)));
   ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: HOME, label: '平台首页', order: -60 }, () => <span data-testid={HOME} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 18, height: 18 }}><PlatformIcon name="home" size={18} /></span>)));

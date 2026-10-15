@@ -1,9 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import {isAbsolute} from 'node:path';
 import type {IdentityConfig} from './identity/service.ts';
-export interface RuntimeConfig { databaseUrl:string; apiToken:string; port:number; workspaceId:string; operatorId:string; vaultKey?:string; sharedReadOnly?:boolean;auth?:IdentityConfig;webOrigin?:string;principalId?:string;sessionCreatedAt?:string;sessionAgeMinutes?:number }
+import {validateRecognitionBridge,type RecognitionBridgeConfig} from './recognition/transport.ts';
+export interface RuntimeConfig { databaseUrl:string; apiToken:string; port:number; workspaceId:string; operatorId:string; vaultKey?:string; sharedReadOnly?:boolean;auth?:IdentityConfig;webOrigin?:string;principalId?:string;sessionCreatedAt?:string;sessionAgeMinutes?:number;recognitionBridge?:RecognitionBridgeConfig }
 export async function readConfig(file:string|URL=process.env.METAONTOOS_API_CONFIG||new URL('../.local/runtime-config.json',import.meta.url)):Promise<RuntimeConfig> {
   const config=JSON.parse(await readFile(file,'utf8')) as RuntimeConfig;
+  if(process.env.METAONTOOS_RECOGNITION_ORIGIN||process.env.METAONTOOS_RECOGNITION_TOKEN){config.recognitionBridge={origin:process.env.METAONTOOS_RECOGNITION_ORIGIN!,token:process.env.METAONTOOS_RECOGNITION_TOKEN!};}
+  if(config.recognitionBridge)validateRecognitionBridge(config.recognitionBridge);
   const db=new URL(config.databaseUrl);
   if(config.sharedReadOnly!==undefined&&typeof config.sharedReadOnly!=='boolean')throw new Error('Private read-only configuration invalid.');
   if(config.webOrigin!==undefined){const origin=new URL(config.webOrigin);if(origin.origin!==config.webOrigin||!['http:','https:'].includes(origin.protocol)||origin.username||origin.password||origin.protocol==='http:'&&!['127.0.0.1','localhost'].includes(origin.hostname))throw new Error('Private web origin invalid.');}

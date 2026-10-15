@@ -16,6 +16,7 @@ import {DomainError,type OntologyModel,type OntologyObject} from './ontology/dom
 import type {ModelingCommand,PublicationTarget,DataPreviewRequest} from '../../frontend/packages/workbench/src/contracts/ontology-modeling.ts';
 import {RecognitionRepository} from './recognition/repository.ts';
 import {RecognitionServiceImpl,type RecognitionAnalyzer} from './recognition/service.ts';
+import {createRecognitionAnalyzer} from './recognition/transport.ts';
 import type {CreateRecognitionInput,AnalyzeRecognitionInput,PrepareRecognitionInput,SubmitRecognitionInput,RecognitionAdoptionInput} from '../../frontend/packages/workbench/src/contracts/recognition.ts';
 
 interface IdentityRequest {headers:Record<string,string|undefined>;method:string;url:string;identity?:VerifiedIdentity}
@@ -48,7 +49,8 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const sharedFor=(request:IdentityRequest)=>request.identity?shared.forActor(request.identity):shared;
   const ontologyFor=(request:IdentityRequest)=>request.identity?repo.forActor(request.identity):repo;
   const recognitionRuns=new Map<string,AbortController>();
-  const recognitionFor=(request:IdentityRequest)=>new RecognitionServiceImpl(new RecognitionRepository(ontologyFor(request)),options.recognitionAnalyzer,recognitionRuns);
+  const recognitionAnalyzer=options.recognitionAnalyzer??(config.recognitionBridge?createRecognitionAnalyzer(config.recognitionBridge):undefined);
+  const recognitionFor=(request:IdentityRequest)=>new RecognitionServiceImpl(new RecognitionRepository(ontologyFor(request)),recognitionAnalyzer,recognitionRuns);
   const requireIdentity=()=>{if(!identity)throw new DomainError('账号服务尚未配置。',503,'IDENTITY_UNAVAILABLE');return identity;};
   const sessionResult=(result:IdentitySession,response:FastifyReply)=>{response.header('Set-Cookie',result.cookie);return {user:result.user,expiresAt:result.expiresAt};};
   const attempts=new Map<string,{count:number;until:number}>();
