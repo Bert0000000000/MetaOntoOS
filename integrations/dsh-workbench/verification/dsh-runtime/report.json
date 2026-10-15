@@ -1,8 +1,8 @@
 {
-  "at": "2026-10-15T06:43:49.942Z",
+  "at": "2026-10-15T06:49:13.383Z",
   "origin": "http://127.0.0.1:3133",
   "provider": "existing local Supabase Auth / GoTrue",
-  "workspace": "auth-acceptance-5264a247-90aa-44a7-b05b-5fff4be878d1",
+  "workspace": "auth-acceptance-273f33a8-5217-449a-b8af-3f9c9e73b7fd",
   "checks": [
     "真实GoTrue初始化仅专用验收管理员，原生门禁允许进入正式工作台",
     "dsh已发布版本真实应用，保存草稿不会改变官方Agent工具",
@@ -24,7 +24,6 @@
     "[ui-cordis] reading the Cordis inventory failed: Error: gateway/internal: client api: dynamicCordisRunner/inventory failed: transport failure for /api/dynamicCordisRunner/inventory: HTTP 503",
     "WebSocket connection to 'ws://127.0.0.1:3133/api/remote.mux' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
     "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
-    "WebSocket connection to 'ws://127.0.0.1:3133/api/remote.mux' failed: HTTP Authentication failed; no valid credentials available",
     "[cordis-client-runner] syncing inspect providers failed: Error: gateway/internal: client api: dynamicCordisRunner/syncInspectManifest failed: transport failure for /api/dynamicCordisRunner/syncInspectManifest: HTTP 401"
   ],
   "modelRequests": [],
@@ -48,16 +47,15 @@
   "servedClientMatches": true,
   "existingBusinessIdentityUsersAndStoragePreserved": true,
   "authAuditEvents": "Provider may retain new audit events; live session token rotation fields and provider login timestamps are excluded from preservation hashes. No audit records were deleted.",
-  "finishedAt": "2026-10-15T06:45:14.513Z",
   "consoleErrorCounts": {
-    "Failed to load resource: net::ERR_INCOMPLETE_CHUNKED_ENCODING": 3,
+    "Failed to load resource: net::ERR_INCOMPLETE_CHUNKED_ENCODING": 8,
     "WebSocket connection to 'ws://127.0.0.1:3133/api/remote.mux' failed: Error during WebSocket handshake: Unexpected response code: 503": 10,
-    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)": 69,
-    "[cordis-client-runner] syncing inspect providers failed: Error: gateway/internal: client api: dynamicCordisRunner/syncInspectManifest failed: transport failure for /api/dynamicCordisRunner/syncInspectManifest: HTTP 503": 6,
-    "[ui-cordis] reading the Cordis inventory failed: Error: gateway/internal: client api: dynamicCordisRunner/inventory failed: transport failure for /api/dynamicCordisRunner/inventory: HTTP 503": 6,
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)": 44,
+    "[cordis-client-runner] syncing inspect providers failed: Error: gateway/internal: client api: dynamicCordisRunner/syncInspectManifest failed: transport failure for /api/dynamicCordisRunner/syncInspectManifest: HTTP 503": 4,
+    "[ui-cordis] reading the Cordis inventory failed: Error: gateway/internal: client api: dynamicCordisRunner/inventory failed: transport failure for /api/dynamicCordisRunner/inventory: HTTP 503": 4,
     "WebSocket connection to 'ws://127.0.0.1:3133/api/remote.mux' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED": 1,
     "Failed to load resource: the server responded with a status of 401 (Unauthorized)": 5,
-    "WebSocket connection to 'ws://127.0.0.1:3133/api/remote.mux' failed: HTTP Authentication failed; no valid credentials available": 1,
     "[cordis-client-runner] syncing inspect providers failed: Error: gateway/internal: client api: dynamicCordisRunner/syncInspectManifest failed: transport failure for /api/dynamicCordisRunner/syncInspectManifest: HTTP 401": 1
-  }
+  },
+  "finishedAt": "2026-10-15T06:50:33.950Z"
 }
