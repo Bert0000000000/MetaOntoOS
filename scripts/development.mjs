@@ -8,6 +8,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {validateDevelopmentConfig,ownsDevelopmentProcess} from './development-config.mjs';
 import {withDevelopmentChildren} from './development-process.mjs';
 import {accountWebserverPatch,accountWebserverEntry} from '../integrations/dsh-workbench/src/account-webserver-patch.mjs';
+import {dshRuntimePatch} from '../integrations/dsh-workbench/src/dsh-runtime-patch.mjs';
 
 const checkout=fileURLToPath(new URL('../',import.meta.url));
 const config=validateDevelopmentConfig(JSON.parse(await readFile(resolve(checkout,'development.json'),'utf8')),checkout);
@@ -80,7 +81,7 @@ async function start(prepared,staging) {
   const home=resolve(config.runtimeRoot,'dsh-home');await mkdir(home,{recursive:true});
   const patch=resolve(config.runtimeRoot,'workbench.patch.yml');
   const accountGuard=prepared.accountMode?accountWebserverPatch(accountWebserverEntry):'';
-  await writeFile(patch,`${accountGuard}- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(pathToFileURL(resolve(integration,config.platformDirectory,'plugin/host.mjs')).href)}\n`);
+  await writeFile(patch,`${accountGuard}${dshRuntimePatch()}- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(pathToFileURL(resolve(integration,config.platformDirectory,'plugin/host.mjs')).href)}\n`);
   await unlink(platformReceipt).catch(error=>{if(error.code!=='ENOENT')throw error;});
   const receipt={sourceRoot:config.sourceRoot,revision:git('rev-parse','HEAD'),startedAt:new Date().toISOString()};
   const common={...process.env,METAONTOOS_API_CONFIG:privateConfig,METAONTOOS_ONTOLOGY_CONFIG:privateConfig};

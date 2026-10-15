@@ -1,9 +1,12 @@
 /** Explicit isolated acceptance only; never included in the fixed development launcher. */
 import {randomUUID} from 'node:crypto';
 import {inspectPolicy} from '../../../integrations/dsh-workbench/host/feature-policy/index.mjs';
-export const inject=['webServer','connection','agents','agentPresets','tools'];
+export const inject=['webServer','connection','agents','agentPresets','tools','workspaceController','sessions'];
 export async function apply(ctx) {
   if(process.env.METAONTOOS_DSH_RUNTIME_ACCEPTANCE!=='true'||[3103,3104].includes(ctx.webServer.port))throw new Error('dsh runtime probe requires an isolated acceptance instance.');
+  // Prepare the fixture's own documents directory before cwd-less Agent probes
+  // make the official first-use initializer intentionally ineligible.
+  await ctx.workspaceController.initializeDefault(AbortSignal.timeout(5000));
   const handles=new Map(),prefix='/metaontoos-dsh-acceptance';
   const tool=name=>({name,description:'Isolated capability probe',parameters:{},output:{schema:{type:'boolean'},render:(_args,value)=>[{type:'text',text:String(value)}]},async execute(){return true;}});
   ctx.effect(()=>ctx.tools.register(tool('mcp__acceptance__probe')));
@@ -18,6 +21,12 @@ export async function apply(ctx) {
       const input=JSON.parse(raw),label=input.label;
       if(typeof label!=='string'||!/^[a-z0-9_-]{1,50}$/.test(label))return finish(400,{error:'label'});
       if(input.action==='health')return finish(200,{team:Boolean(ctx.get('agentTeams')),teamUi:Boolean(ctx.get('clientModules')?.graph().entries.some(entry=>entry.id==='@deepseek-ai/dsh-experimental-client-ui-agent-team'))});
+      if(input.action==='inspect-native'||input.action==='flush-native'){
+        if(typeof input.sessionId!=='string'||!/^session-[a-z0-9-]+$/.test(input.sessionId))return finish(400,{error:'session'});
+        const agent=ctx.agents.get(input.sessionId);if(!agent)return finish(404,{error:'missing'});
+        if(input.action==='flush-native')return finish(200,{persisted:await ctx.sessions.flush(agent.session)});
+        return finish(200,inspect(agent));
+      }
       if(input.action==='new') {
         if(handles.has(label))return finish(409,{error:'duplicate'});
         const parent=input.parent?handles.get(input.parent)?.agent:undefined;

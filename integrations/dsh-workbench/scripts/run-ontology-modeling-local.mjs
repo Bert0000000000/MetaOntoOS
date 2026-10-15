@@ -8,6 +8,7 @@ import {resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
+import {dshRuntimePatch} from '../src/dsh-runtime-patch.mjs';
 const root=fileURLToPath(new URL('../../../',import.meta.url)),integration=resolve(root,'integrations/dsh-workbench');
 if(process.env.CI==='true')throw Error('Local runner must not use CI mutation bypass.');
 const base=resolve(integration,'.local/modeling-acceptance');await mkdir(base,{recursive:true});
@@ -39,7 +40,7 @@ try{
   const apiArgs=[resolve(root,'backend/node_modules/tsx/dist/cli.mjs'),'--tsconfig',resolve(root,'backend/tsconfig.json'),resolve(root,'backend/src/main.ts')];
   api=start(apiArgs);await ready('http://127.0.0.1:3114/health',api);
   const home=resolve(base,'home'),documents=resolve(home,'documents');await mkdir(documents,{recursive:true});
-  const patch=resolve(base,'acceptance.patch.yml');await writeFile(patch,`- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- id: workspace-controller\n  config:\n    documentsDirectory: ${JSON.stringify(documents)}\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(pathToFileURL(resolve(base,'plugin/host.mjs')).href)}\n`);
+  const patch=resolve(base,'acceptance.patch.yml');await writeFile(patch,`${dshRuntimePatch()}- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- id: workspace-controller\n  config:\n    documentsDirectory: ${JSON.stringify(documents)}\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(pathToFileURL(resolve(base,'plugin/host.mjs')).href)}\n`);
   dsh=start([resolve(integration,'.local/node_modules/@deepseek-ai/dsh/lib/bin.js'),'--profile','web','--patch',patch,'--host','127.0.0.1','--port','3113','--no-open'],{DSH_HOME:home,METAONTOOS_PLATFORM_INSTANCE:'true'});await ready('http://127.0.0.1:3113/website/',dsh);
   // The static website can be ready before the plugin writes its fresh admission receipt.
   let currentReceipt=false;for(let i=0;i<100;i++){try{const r=JSON.parse(await readFile(receipt,'utf8'));if(r.pid===dsh.pid&&r.origin===env.METAONTOOS_WEBSITE_ORIGIN){currentReceipt=true;break;}}catch{}await delay(100);}assert.ok(currentReceipt,'Fresh owned dsh receipt required');

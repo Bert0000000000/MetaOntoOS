@@ -14,6 +14,7 @@ import {verifyTarget} from './local-target.mjs';
 import {dismissNativeSetup} from '../../integrations/dsh-workbench/scripts/browser-support.mjs';
 import {accountWebserverPatch,accountWebserverEntry} from '../../integrations/dsh-workbench/src/account-webserver-patch.mjs';
 import {verifyDshRuntime} from './dsh-runtime-acceptance.mjs';
+import {dshRuntimePatch} from '../../integrations/dsh-workbench/src/dsh-runtime-patch.mjs';
 
 if(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS!=='true')throw new Error('Explicit isolated account acceptance authorization is required.');
 verifyTarget();
@@ -73,9 +74,15 @@ try {
   await free(webPort);await free(apiPort);
   await writeFile(configFile,JSON.stringify(config),{mode:0o600});
   await cp(resolve(integration,runtimeAcceptance?'.local/dsh-runtime-check/plugin':'.local/account-auth-frontend-check/plugin'),resolve(integration,liveDirectory,'plugin'),{recursive:true});
+  if(runtimeAcceptance){
+    const runtimeRequire=createRequire(resolve(integration,'.local/package.json'));
+    const {initProfile}=await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-app-boot')).href);
+    initProfile(resolve(caseRoot,'home/profiles/web'),['@deepseek-ai/dsh-base','@deepseek-ai/dsh-web-app','@deepseek-ai/dsh-experimental-agent-team-profile']);
+  }
   const client=await readFile(resolve(integration,liveDirectory,'plugin/client.js'));let servedClient=false;
+  const documents=resolve(caseRoot,'documents');await mkdir(documents,{recursive:true});
   const patch=resolve(caseRoot,'workbench.patch.yml');
-  await writeFile(patch,`${accountWebserverPatch(accountWebserverEntry)}- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(pathToFileURL(resolve(integration,liveDirectory,'plugin/host.mjs')).href)}\n${runtimeAcceptance?`    - id: metaontoos-dsh-acceptance\n      name: ${JSON.stringify(pathToFileURL(resolve(root,'backend/scripts/fixtures/dsh-runtime-probe.mjs')).href)}\n`:''}`);
+  await writeFile(patch,`${accountWebserverPatch(accountWebserverEntry)}${dshRuntimePatch()}- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- id: workspace-controller\n  config:\n    documentsDirectory: ${JSON.stringify(documents)}\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(pathToFileURL(resolve(integration,liveDirectory,'plugin/host.mjs')).href)}\n${runtimeAcceptance?`    - id: metaontoos-dsh-acceptance\n      name: ${JSON.stringify(pathToFileURL(resolve(root,'backend/scripts/fixtures/dsh-runtime-probe.mjs')).href)}\n`:''}`);
   api=launch('api',apiArgs,resolve(root,'backend'));
   await waitFor(async()=>{try{return (await fetch('http://127.0.0.1:'+apiPort+'/health')).ok;}catch{return false;}},'API');
   const workbenchArgs=[resolve(integration,'.local/node_modules/@deepseek-ai/dsh/lib/bin.js'),'--profile','web','--patch',patch,'--host','127.0.0.1','--port',String(webPort),'--no-open'];
@@ -85,9 +92,10 @@ try {
   browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:1440,height:1000},locale:'zh-CN'});page=await context.newPage();page.setDefaultTimeout(15000);
   await context.addInitScript(()=>{window.accountAcceptanceWrites=[];const set=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){window.accountAcceptanceWrites.push({key,value});return set.call(this,key,value);};});
   page.on('pageerror',error=>report.errors.push(clean(error.message)));
-  page.on('console',message=>{if(message.type()==='error')report.consoleErrors.push(clean(message.text()));});
+  page.on('console',message=>{if(message.type()==='error')report.consoleErrors.push(clean(message.text()));else if(runtimeAcceptance&&message.type()==='warning'&&/initial Session restoration failed|new session failed/.test(message.text()))(report.sessionRestoreWarnings??=[]).push(clean(message.text()));});
   page.on('request',r=>{if(r.method()==='POST'&&/\b(?:prompt|send-message|chat\/completions|responses)\b/.test(new URL(r.url()).pathname))report.modelRequests.push(new URL(r.url()).pathname);});
   page.on('response',async r=>{if(new URL(r.url()).pathname==='/plugins/'){const data=await r.body().catch(()=>Buffer.alloc(0));servedClient ||= data.includes(client);}});
+  if(runtimeAcceptance)page.on('response',async r=>{if(new URL(r.url()).pathname==='/api/session/create'){const body=await r.json().catch(()=>null);if(body?.result?.ok===false)(report.nativeSessionErrors??=[]).push(clean(body.result.error.message));}});
   const sockets=[];let documentGeneration=0;page.on('websocket',socket=>{const state={closed:false,established:false,generation:documentGeneration};sockets.push(state);socket.on('framesent',()=>state.established=true);socket.on('framereceived',()=>state.established=true);socket.on('close',()=>state.closed=true);socket.on('socketerror',()=>state.closed=true);});
   await check('真实GoTrue初始化仅专用验收管理员，原生门禁允许进入正式工作台',async()=>{
     await page.goto(origin+'/website/login#setup='+bootstrapToken,{waitUntil:'domcontentloaded'});

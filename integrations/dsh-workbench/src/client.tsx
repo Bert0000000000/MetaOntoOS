@@ -65,7 +65,6 @@ export function apply(ctx: Context) {
       updateIdentity(user);
     }, [user.id, user.principalId, user.label, user.email, user.expiresAt, user.isPreview, exit]);
     useEffect(() => () => { updateIdentity(null); }, []);
-    useEffect(() => { ctx.layout.selectPanel(HOME); }, [user.id, user.principalId, user.label, user.isPreview]);
     return null;
   }
   function LoginLayer() {
@@ -114,7 +113,13 @@ export function apply(ctx: Context) {
       <PlatformIcon name="user" size={18} />{wide && <span style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{user.isPreview ? '本地预览' : user.label}</span>}
     </button>;
   }
-  ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: HOME }, PlatformHome)));
+  ctx.effect(() => ctx.slots.inject('main', () => {
+    const dispose = ctx.slots.register({ name: 'main', key: HOME }, PlatformHome);
+    // Set the entrance before account loading. A later selectPanel aborts the
+    // official in-flight restoration of a saved blank workspace Session.
+    ctx.layout.selectPanel(HOME);
+    return dispose;
+  }));
   ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({ name: 'shell.overlay', id: 'metaontoos-auth', order: 1000 }, LoginLayer)));
   ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: HOME, label: '平台首页', order: -60 }, () => <span data-testid={HOME} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 18, height: 18 }}><PlatformIcon name="home" size={18} /></span>)));
   ctx.effect(() => ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({ name: 'sidebar.brand.name', priority: -10 }, () => <span>MetaOntoOS</span>)));
