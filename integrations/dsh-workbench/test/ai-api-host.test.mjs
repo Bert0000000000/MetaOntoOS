@@ -20,4 +20,9 @@ test('AI proxy enforces route methods, admission, origin and JSON; strips client
  for(const query of ['?search=a&search=b','?cursor=a&cursor=b','?unknown=x'])assert.equal((await fetch(base+'/resources'+query)).status,400);
  assert.equal((await fetch(base+'/resources?search=x',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,400);
  assert.equal((await fetch(base+'/teams')).status,404);
+ assert.equal((await fetch(base+'/resources?kind=model&search=provider')).status,200);assert.equal(seen.url,'/api/ai/resources?kind=model&search=provider');
+ for(const query of ['?kind=model&kind=method','?kind=unknown'])assert.equal((await fetch(base+'/resources'+query)).status,400);
+ assert.equal((await fetch(base+'/model-credentials')).status,200);assert.equal(seen.url,'/api/ai/model-credentials');
+ assert.equal((await fetch(base+'/model-credentials?subjectId=spoof')).status,400);
+ assert.equal((await fetch(base+'/model-credentials',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,405);
 });

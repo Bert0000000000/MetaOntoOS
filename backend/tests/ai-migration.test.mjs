@@ -25,7 +25,9 @@ test('AI migration binds the active config, preserves other data, and fails clos
   const result=[];
   for(const name of ['metaontoos_shared.workspaces','metaontoos_shared.history','metaontoos_shared.secrets','metaontoos_identity.accounts','metaontoos_identity.sessions','metaontoos_ai.resources','metaontoos_ai.changes','metaontoos_ai.versions']){
    const column=name.endsWith('.workspaces')?'id':'workspace_id';
-   result.push([name,digest(await sql`select row_to_json(t) as row from ${sql(name)} t where not ${sql(column)}=any(${ids}) order by row_to_json(t)::text`)]);
+   // A new version discriminator is additive metadata; all existing payload columns remain exact.
+   const payload=name==='metaontoos_ai.versions'?sql`to_jsonb(t)-'kind'`:sql`to_jsonb(t)`;
+   result.push([name,digest(await sql`select ${payload} as row from ${sql(name)} t where not ${sql(column)}=any(${ids}) order by (${payload})::text`)]);
   }
   result.push(['table-grants',digest(await sql`select * from information_schema.role_table_grants where table_schema in ('metaontoos_shared','metaontoos_identity') order by table_schema,table_name,grantee,privilege_type`)]);
   return result;

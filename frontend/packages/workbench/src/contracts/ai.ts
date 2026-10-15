@@ -2,12 +2,19 @@ export interface MethodStep {id:string;title:string;instructions:string}
 export interface MethodCase {id:string;title:string;input:string;expected:string}
 export interface MethodConfig {description:string;goal:string;situations:string[];assumptions:string[];steps:MethodStep[];input:string;output:string;criteria:string[];cases:MethodCase[];restrictions:string[]}
 export interface AiMethodResource {id:string;key:string;kind:'method';name:string;revision:number;status:'active'|'disabled';publishedVersion:number|null;draft:MethodConfig;createdAt:string;updatedAt:string;createdBy:string;updatedBy:string}
-export interface AiCreateInput {key:string;kind:'method';name:string;config:MethodConfig}
-export interface AiSaveInput {revision:number;name:string;config:MethodConfig}
+export type AiKind='method'|'model';
+export interface ModelConfig {description:string;mode:'external'|'internal';protocol:'openai-completions'|'openai-responses';modelId:string;endpoint:string;credentialRef:string;capabilities:('text'|'structured'|'tools'|'vision')[]}
+export interface AiModelResource extends Omit<AiMethodResource,'kind'|'draft'> {kind:'model';draft:ModelConfig}
+export type AiResource=AiMethodResource|AiModelResource;
+export type AiCreateInput={key:string;kind:'method';name:string;config:MethodConfig}|{key:string;kind:'model';name:string;config:ModelConfig};
+export interface AiSaveInput {revision:number;name:string;config:MethodConfig|ModelConfig}
 export interface AiMethodVersion {resourceId:string;version:number;name:string;config:MethodConfig;at:string;actorId:string}
+export interface AiModelVersion extends Omit<AiMethodVersion,'config'> {kind:'model';config:ModelConfig}
+export type AiVersion=(AiMethodVersion&{kind?:'method'})|AiModelVersion;
+export interface AiCredentialOption {id:string;name:string;version:number}
 export interface AiPublishInput {revision:number}
 export interface AiStatusInput {revision:number;status:'active'|'disabled'}
-export interface AiPageQuery {cursor?:string;search?:string}
-export interface AiCatalog {resources:AiMethodResource[];principalId:string;canWrite:boolean;canPublish:boolean;canManage:boolean;nextCursor:string|null}
-export interface AiVersionsPage {versions:AiMethodVersion[];nextCursor:string|null}
-export interface AiService {list(signal?:AbortSignal,query?:AiPageQuery):Promise<AiCatalog>;get(id:string,signal?:AbortSignal):Promise<AiMethodResource>;create(input:AiCreateInput):Promise<AiMethodResource>;save(id:string,input:AiSaveInput):Promise<AiMethodResource>;publish(id:string,input:AiPublishInput):Promise<AiMethodResource>;setStatus(id:string,input:AiStatusInput):Promise<AiMethodResource>;versions(id:string,signal?:AbortSignal,query?:Pick<AiPageQuery,'cursor'>):Promise<AiVersionsPage>}
+export interface AiPageQuery {cursor?:string;search?:string;kind?:AiKind}
+export interface AiCatalog {resources:AiResource[];principalId:string;canWrite:boolean;canPublish:boolean;canManage:boolean;nextCursor:string|null}
+export interface AiVersionsPage {versions:AiVersion[];nextCursor:string|null}
+export interface AiService {list(signal?:AbortSignal,query?:AiPageQuery):Promise<AiCatalog>;get(id:string,signal?:AbortSignal):Promise<AiResource>;create(input:AiCreateInput):Promise<AiResource>;save(id:string,input:AiSaveInput):Promise<AiResource>;publish(id:string,input:AiPublishInput):Promise<AiResource>;setStatus(id:string,input:AiStatusInput):Promise<AiResource>;versions(id:string,signal?:AbortSignal,query?:Pick<AiPageQuery,'cursor'>):Promise<AiVersionsPage>;modelCredentials(signal?:AbortSignal):Promise<{credentials:AiCredentialOption[]}>}

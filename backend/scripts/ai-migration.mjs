@@ -9,7 +9,7 @@ export async function migrateAi({verifiedDatabaseUrl,adminConfigFile=new URL('..
  if(saved.databaseUrl!==verifiedDatabaseUrl)throw Error('TARGET_DRIFT');
  const target=new URL(verifiedDatabaseUrl),application=new URL(config.databaseUrl);
  if(!['postgres:','postgresql:'].includes(target.protocol)||!['127.0.0.1','localhost'].includes(target.hostname)||target.port!=='56422'||target.pathname!=='/postgres'||target.username!=='postgres'||target.search||target.hash||application.search||application.hash||application.port!==target.port||application.pathname!==target.pathname)throw Error('DB_TARGET_REJECTED');
- const migrations=await Promise.all(['0005_ai.sql','0006_ai_versions.sql'].map(name=>readFile(new URL('../migrations/'+name,import.meta.url),'utf8')));
+ const migrations=await Promise.all(['0005_ai.sql','0006_ai_versions.sql','0007_ai_models.sql'].map(name=>readFile(new URL('../migrations/'+name,import.meta.url),'utf8')));
  const admin=postgres(saved.databaseUrl,{max:1,onnotice:()=>{}});
  try{await admin.begin(async tx=>{
   const [targetIdentity]=await tx`select current_database() as database,current_user as role`;
