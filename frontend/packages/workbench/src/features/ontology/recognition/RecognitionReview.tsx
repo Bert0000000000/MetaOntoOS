@@ -1,46 +1,193 @@
-import {NativeSelect} from '../../../ui/NativeSelect';
 import React,{useEffect,useId,useRef,useState} from 'react';
-import type {RefObject} from 'react';
-import type {RecognitionService,RecognitionTask,RecognitionSelection,RecognitionCandidate} from '../../../contracts/recognition.ts';
+import type {RefObject,SetStateAction} from 'react';
+import type {RecognitionService,RecognitionTask,RecognitionSelection,SaveRecognitionDraftInput} from '../../../contracts/recognition.ts';
 import type {OntologySnapshot,OntologyService} from '../../../contracts/ontology.ts';
-import {ontologyPropertyTypeNames} from '../../../contracts/ontology.ts';
 import {useWorkbenchUI} from '../../../ui/WorkbenchUI';
 import {useBusinessModal} from '../use-business-modal';
-import {mergeReview,adoptionRequest,reviewIssues,validateUpload,recognitionRanges,recognitionRangeError,previewRowValues} from './review-state';
+import {mergeReview,reviewIssues,validateUpload,recognitionRanges,recognitionRangeError,recognitionGeneration,restoreRecognitionLocalDraft} from './review-state';
 import type {ReviewState} from './review-state';
-const statuses:Record<string,string>={parsed:'已解析，待识别','parse-failed':'文件解析未完成',running:'正在识别',ready:'候选待审核',failed:'识别失败',cancelled:'已取消',interrupted:'识别中断，可重试'};
-const message=(e:unknown)=>e instanceof Error?e.message:'操作未完成，请重试，当前输入仍保留。';
-function readBuffer(key:string,task:RecognitionTask):ReviewState|undefined {try{const v=JSON.parse(sessionStorage.getItem(key)??'null');if(v?.taskId===task.id&&v.edits&&Array.isArray(v.selected)&&Array.isArray(v.adopted))return v;}catch{}return;}
-export function RecognitionReview({service,ontology,snapshot,onSnapshot,onClose,background,returnFocus,sessionId,taskId,readonly=false}:{service:RecognitionService;ontology:OntologyService;snapshot:OntologySnapshot;onSnapshot:(s:OntologySnapshot)=>void;onClose:()=>void;background:RefObject<HTMLElement>;returnFocus:HTMLElement|null;sessionId:string;taskId?:string;readonly?:boolean}) {
- const {Button,Input}=useWorkbenchUI(),dialog=useRef<HTMLElement>(null),title=useId();
- const [tasks,setTasks]=useState<RecognitionTask[]>([]),[task,setTask]=useState<RecognitionTask|null>(null),[review,setReview]=useState<ReviewState>(),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(''),[ack,setAck]=useState(false),[instructions,setInstructions]=useState(''),[ranges,setRanges]=useState<RecognitionSelection[]>([]),[files,setFiles]=useState<File[]>([]);
- const alive=useRef(true),generation=useRef(0),taskRef=useRef(task);taskRef.current=task;
- const buffer=(id:string)=>`metaontoos-ontology-edit-buffer-v1:${encodeURIComponent(sessionId)}:recognition:${id}`;
- useBusinessModal(dialog,background,returnFocus,()=>{if(!busy||busy==='analyze')onClose();});
- useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
- function accept(t:RecognitionTask){if(!alive.current)return;setTask(t);setReview(previous=>mergeReview(previous??readBuffer(buffer(t.id),t),t,snapshot.model));setRanges(recognitionRanges(t));}
+import {RecognitionParse} from './RecognitionParse';
+import {RecognitionCandidates} from './RecognitionCandidates';
+
+type Step=1|2|3|4;
+const steps=['解析文档','AI 分析','人工确认','确认入库'];
+const statuses:Record<string,string>={parsed:'文档已解析','parse-failed':'文档解析未完成',running:'AI 正在分析',ready:'AI 分析已完成',failed:'AI 分析失败',cancelled:'AI 分析已取消',interrupted:'AI 分析中断'};
+const message=(e:unknown)=>e instanceof Error?e.message:'操作未完成，请重试。';
+const taskStep=(task:RecognitionTask):Step=>task.workflow?.step??(task.candidates.length?3:['running','failed','cancelled','interrupted'].includes(task.status)?2:1);
+const rangeKey=(ranges:RecognitionSelection[])=>JSON.stringify(ranges.map(r=>[r.fileId,r.sheet,r.headerRow,r.rowStart,r.rowEnd,r.columnStart,r.columnEnd]));
+function readBuffer(key:string):unknown{try{return JSON.parse(sessionStorage.getItem(key)??'null');}catch{return;}}
+
+export function RecognitionReview({service,ontology,snapshot,onSnapshot,onClose,background,returnFocus,sessionId,taskId,readonly=false}:{service:RecognitionService;ontology:OntologyService;snapshot:OntologySnapshot;onSnapshot:(s:OntologySnapshot)=>void;onClose:()=>void;background:RefObject<HTMLElement>;returnFocus:HTMLElement|null;sessionId:string;taskId?:string;readonly?:boolean}){
+ const {Button}=useWorkbenchUI(),dialog=useRef<HTMLElement>(null),title=useId();
+ const [tasks,setTasks]=useState<RecognitionTask[]>([]),[task,setTask]=useState<RecognitionTask|null>(null),[review,setReview]=useState<ReviewState>(),[step,setStep]=useState<Step>(1);
+ const [error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(''),[saveStatus,setSaveStatus]=useState(''),[ack,setAck]=useState(false),[instructions,setInstructions]=useState(''),[ranges,setRanges]=useState<RecognitionSelection[]>([]),[files,setFiles]=useState<File[]>([]);
+ const alive=useRef(true),generation=useRef(0),taskRef=useRef(task),reviewRef=useRef(review),stepRef=useRef(step),instructionsRef=useRef(instructions),rangesRef=useRef(ranges),snapshotRef=useRef(snapshot),busyRef=useRef(busy),analysisRuns=useRef(0);
+ taskRef.current=task;reviewRef.current=review;stepRef.current=step;instructionsRef.current=instructions;rangesRef.current=ranges;snapshotRef.current=snapshot;busyRef.current=busy;
+ const saves=useRef<Promise<unknown>>(Promise.resolve()),savedKey=useRef(''),autoSaveBlocked=useRef(false),recoveryRevision=useRef(0);
+ const buffer=(id:string)=>'metaontoos-ontology-edit-buffer-v1:'+encodeURIComponent(sessionId)+':recognition:'+id;
+ const completed=task?.workflow?.status==='completed',running=task?.status==='running'||busy==='analyze';
+ const rangeError=recognitionRangeError(ranges),issues=task&&review?reviewIssues(review,task,snapshot.model):[],changed=Boolean(task&&task.targetModelRevision!==snapshot.revision);
+ const confirmationChanged=Boolean(task?.workflow?.confirmation&&task.workflow.confirmation.modelRevision!==snapshot.revision);
+ function cacheLocal(dirty=true){
+  const current=taskRef.current;if(!current||readonly)return;
+  try{sessionStorage.setItem(buffer(current.id),JSON.stringify({version:2,taskId:current.id,revision:autoSaveBlocked.current?recoveryRevision.current:current.revision,generation:recognitionGeneration(current),dirty:dirty&&stepRef.current!==4&&current.workflow?.status!=='completed',step:stepRef.current,instructions:instructionsRef.current,ranges:rangesRef.current,...(reviewRef.current?.resultGeneration?{review:reviewRef.current}:{})}));}catch{}
+ }
+ function changeReview(value:ReviewState){reviewRef.current=value;setReview(value);cacheLocal();}
+ function changeRanges(value:SetStateAction<RecognitionSelection[]>){const next=typeof value==='function'?value(rangesRef.current):value;rangesRef.current=next;setRanges(next);cacheLocal();}
+ function changeInstructions(value:string){instructionsRef.current=value;setInstructions(value);cacheLocal();}
+ function changeStep(value:Step){stepRef.current=value;setStep(value);setAck(false);cacheLocal();}
+ function remember(t:RecognitionTask){setTasks(old=>[t,...old.filter(v=>v.id!==t.id)].slice(0,20));}
+ function accept(t:RecognitionTask,restore=false){
+  if(!alive.current)return;
+  const recovered=restore?restoreRecognitionLocalDraft(t,readBuffer(buffer(t.id))):undefined;
+  taskRef.current=t;setTask(t);
+  const merged=mergeReview(recovered?.review??(restore?undefined:reviewRef.current),t,snapshotRef.current.model);reviewRef.current=merged;setReview(merged);
+  const selected=recovered?.ranges??(t.workflow?.ranges?.length?t.workflow.ranges:recognitionRanges(t));
+  rangesRef.current=selected;setRanges(selected);
+  const prompt=recovered?.instructions??t.workflow?.instructions??'';instructionsRef.current=prompt;setInstructions(prompt);
+  const phase=recovered?.step??taskStep(t);stepRef.current=phase;setStep(phase);setAck(false);remember(t);savedKey.current='';
+  autoSaveBlocked.current=Boolean(recovered&&recovered.revision<t.revision);
+  recoveryRevision.current=recovered?.revision??t.revision;
+  setSaveStatus(recovered?'已恢复本地未同步的草稿':'草稿已保存');
+  if(recovered)setNotice(autoSaveBlocked.current?'已恢复本地未同步编辑；服务端草稿也有变化，请核对后点击保存草稿。':'已恢复尚未同步的编辑，将继续保存为草稿。');
+  cacheLocal(Boolean(recovered));
+ }
+ function draftInput(target:Step):Omit<SaveRecognitionDraftInput,'revision'>{
+  const t=taskRef.current!,r=reviewRef.current;
+  return {step:target,instructions:instructionsRef.current,ranges:rangesRef.current,
+   ...(r?.resultGeneration&&t.candidates.length?{review:{resultGeneration:r.resultGeneration,edits:r.edits,selected:r.selected}}:{}),
+   ...(target===4?{modelRevision:snapshotRef.current.revision,...(ack?{acknowledgeModelChange:true}:{})}:{})};
+ }
+ function persist(target?:Step):Promise<RecognitionTask|undefined>{
+  const id=taskRef.current?.id;
+  const next=saves.current.catch(()=>{}).then(async()=>{
+   const current=taskRef.current;if(!id||!current||current.id!==id||!alive.current)return;
+   if(readonly||current.status==='running'||current.workflow?.status==='completed'&&target===undefined)return current;
+   const destination=target??stepRef.current;
+   // Final confirmation has an immutable saved payload; autosave cannot replace it.
+   if(destination===4&&target===undefined)return current;
+   const input=draftInput(destination),key=JSON.stringify(input);
+   if(target!==4&&key===savedKey.current){autoSaveBlocked.current=false;cacheLocal(false);return current;}
+   cacheLocal();
+   setSaveStatus('正在保存草稿…');
+   const result=await service.saveDraft(id,{revision:current.revision,...input});
+   if(alive.current&&taskRef.current?.id===id){
+    taskRef.current=result;setTask(result);remember(result);savedKey.current=key;autoSaveBlocked.current=false;
+    const synchronized=destination===4||JSON.stringify(draftInput(destination))===key;cacheLocal(!synchronized);setSaveStatus(synchronized?'草稿已保存':'正在保存新的编辑…');
+   }
+   return result;
+  });
+  saves.current=next;return next;
+ }
  async function list(){try{const items=await service.list();if(alive.current)setTasks(items);}catch(e){if(alive.current)setError(message(e));}}
- async function open(id:string){const current=++generation.current;setBusy('load');setError('');setNotice('');try{const t=await service.get(id);if(current===generation.current){setReview(undefined);accept(t);}}catch(e){if(alive.current)setError(message(e));}finally{if(alive.current)setBusy('');}}
+ async function open(id:string){
+  const ticket=++generation.current;setBusy('load');busyRef.current='load';setError('');setNotice('');
+  try{await persist();const value=await service.get(id);if(alive.current&&ticket===generation.current)accept(value,true);}
+  catch(e){if(alive.current)setError(message(e));}
+  finally{if(alive.current){setBusy('');busyRef.current='';}}
+ }
+ async function recoverConflict(){
+  const id=taskRef.current?.id;if(!id)return;
+  const [latest,model]=await Promise.all([service.get(id),ontology.load()]);
+  if(taskRef.current?.id!==id)return;
+  accept(latest,true);snapshotRef.current=model;onSnapshot(model);setAck(false);
+  if(latest.workflow?.status!=='completed'&&latest.candidates.length){changeStep(3);const r=reviewRef.current;if(r)changeReview({...r,pending:undefined});}
+  setNotice('已重新读取本体与草稿；请核对候选内容和模型变化，再进行人工确认。');
+ }
+ async function execute(kind:string,run:()=>Promise<void>){
+  if(readonly||busyRef.current&&kind!=='cancel')return;
+  busyRef.current=kind;setBusy(kind);setError('');setNotice('');
+  try{await run();}
+  catch(e){if(alive.current){setError(message(e));setSaveStatus('草稿保存未完成');if((e as {status?:number}).status===409)try{await recoverConflict();}catch(failure){setNotice('重新读取未完成：'+message(failure));}}}
+  finally{if(alive.current&&busyRef.current===kind){busyRef.current='';setBusy('');void list();}}
+ }
+ function close(){if(busyRef.current&&busyRef.current!=='analyze')return;if(taskRef.current?.status==='running'||busyRef.current==='analyze'||!taskRef.current&&!files.length||readonly){onClose();return;}void execute('save',async()=>{if(!taskRef.current)await upload();await persist();onClose();});}
+ useBusinessModal(dialog,background,returnFocus,close);
+ useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
  useEffect(()=>{void list();if(taskId)void open(taskId);},[service,taskId]);
- useEffect(()=>{if(!review)return;try{sessionStorage.setItem(buffer(review.taskId),JSON.stringify(review));}catch{setNotice('浏览器无法保留本地审核输入，请在关闭前完成核对。');}},[review]);
- useEffect(()=>{if(task)setReview(prev=>mergeReview(prev,task,snapshot.model));setAck(false);},[snapshot.revision]);
- useEffect(()=>{if(!task||task.status!=='running'&&busy!=='analyze')return;let stopped=false;const tick=async()=>{try{const t=await service.get(task.id);if(!stopped&&alive.current&&taskRef.current?.id===t.id){setTask(t);if(t.status!=='running')setReview(prev=>mergeReview(prev,t,snapshot.model));}}catch(e){if(!stopped)setError(message(e));}};const timer=setInterval(()=>{void tick();},700);void tick();return()=>{stopped=true;clearInterval(timer);};},[task?.id,task?.status,busy==='analyze',service]);
- async function execute(kind:string,run:()=>Promise<void>){if(readonly||busy&&kind!=='cancel')return;setBusy(kind);setError('');setNotice('');try{await run();}catch(e){if(alive.current){setError(message(e));if((e as {status?:number}).status===409&&task){try{const [latest,current]=await Promise.all([service.get(task.id),ontology.load()]);accept(latest);onSnapshot(current);setAck(false);setNotice('已重新读取当前模型和识别任务；审核编辑与选择仍保留。请核对模型变化后重新确认。');}catch(refreshError){setNotice('重新读取未完成：'+message(refreshError));}}}}finally{if(alive.current){setBusy('');void list();}}}
- async function upload(){validateUpload(files);const encoded=await Promise.all(files.map(async f=>{const data=new Uint8Array(await f.arrayBuffer());let text='';for(let i=0;i<data.length;i+=32768)text+=String.fromCharCode(...data.subarray(i,i+32768));return {name:f.name,base64:btoa(text)};}));accept(await service.create({entry:'upload',files:encoded}));setFiles([]);}
- const rangeError=recognitionRangeError(ranges); const adopted=review?.adopted??[],issues=task&&review?reviewIssues(review,task,snapshot.model):[],changed=Boolean(task&&task.targetModelRevision!==snapshot.revision),running=task?.status==='running'||busy==='analyze';
- function edit(c:RecognitionCandidate,key:string,value:unknown){setReview(prev=>prev?{...prev,edits:{...prev.edits,[c.id]:{...prev.edits[c.id],[key]:value}}}:prev);}
- function field(label:string,value:unknown,onChange:(v:string)=>void,multiline=false){return <label className="moo-object-field"><span>{label}</span>{multiline?<textarea aria-label={label} value={String(value??'')} onChange={e=>onChange(e.target.value)} disabled={readonly||Boolean(busy)} rows={3}/>:<Input aria-label={label} value={String(value??'')} onChange={e=>onChange(e.target.value)} disabled={readonly||Boolean(busy)}/>}</label>;}
- const objects=[...snapshot.model.working.objects,...(task?.candidates.filter(c=>c.kind==='object').map(c=>review?.edits[c.id]??c.definition)??[])];
- return <section ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={title} className="moo-object-fullscreen moo-recognition" data-testid="ontology-recognition"><header className="moo-flow-header"><div><p className="moo-object-eyebrow">本体中心 · 文件辅助建模</p><h1 id={title}>上传文档识别</h1><p>核对来源，人工审核候选；采纳后保存为本体草稿，随后按本体发布流程核对。</p></div><Button aria-label="关闭识别审核" disabled={Boolean(busy)&&busy!=='analyze'} onClick={onClose}>×</Button></header>
+ useEffect(()=>{
+  if(!task||busy||readonly||task.status==='running'||completed||step===4||autoSaveBlocked.current)return;
+  const timer=setTimeout(()=>{if(!autoSaveBlocked.current)void persist().catch(e=>{if(alive.current){setError('保存识别草稿未完成：'+message(e));setSaveStatus('草稿保存未完成');}});},600);
+  return()=>clearTimeout(timer);
+ },[review?.edits,review?.selected,instructions,ranges,step,task?.id,task?.status,busy,readonly,completed]);
+ useEffect(()=>{if(task){const merged=mergeReview(reviewRef.current,task,snapshot.model);reviewRef.current=merged;setReview(merged);setAck(false);}},[snapshot.revision]);
+ useEffect(()=>{
+  if(!task||task.status!=='running'&&busy!=='analyze')return;let stopped=false;
+  const tick=async()=>{try{const value=await service.get(task.id);if(stopped||!alive.current||taskRef.current?.id!==value.id||value.revision<taskRef.current.revision)return;if(busyRef.current==='analyze'&&value.status!=='running'&&value.runs.length<=analysisRuns.current)return;accept(value);}
+   catch(e){if(!stopped&&alive.current)setError(message(e));}};
+  const timer=setInterval(()=>{void tick();},700);void tick();return()=>{stopped=true;clearInterval(timer);};
+ },[task?.id,task?.status,busy==='analyze',service]);
+ async function upload(){
+  validateUpload(files);
+  const encoded=await Promise.all(files.map(async file=>{const data=new Uint8Array(await file.arrayBuffer());let text='';for(let i=0;i<data.length;i+=32768)text+=String.fromCharCode(...data.subarray(i,i+32768));return {name:file.name,base64:btoa(text)};}));
+  accept(await service.create({entry:'upload',files:encoded}),true);setFiles([]);
+ }
+ async function applyRanges(){
+  if(rangeError)throw Error(rangeError);await persist(1);const current=taskRef.current!;
+  accept(await service.prepare(current.id,{revision:current.revision,selections:rangesRef.current}));
+ }
+ async function goTo(target:Step){
+  if(!task)return;
+  if(target===2&&stepRef.current===1&&rangesRef.current.length&&(!taskRef.current!.selections.length||rangeKey(recognitionRanges(taskRef.current!))!==rangeKey(rangesRef.current)))await applyRanges();
+  if(target!==4&&reviewRef.current?.pending)changeReview({...reviewRef.current,pending:undefined});
+  const saved=await persist(target);if(!saved)return;changeStep(target);
+  if(target===4)changeReview(mergeReview(undefined,saved,snapshotRef.current.model));
+ }
+ async function newTask(){
+  await persist();generation.current++;taskRef.current=null;setTask(null);reviewRef.current=undefined;setReview(undefined);rangesRef.current=[];setRanges([]);instructionsRef.current='';setInstructions('');changeStep(1);setFiles([]);savedKey.current='';autoSaveBlocked.current=false;setSaveStatus('');
+ }
+ async function analyze(){
+  analysisRuns.current=taskRef.current!.runs.length;await goTo(2);
+  const current=taskRef.current!,id=current.id;changeStep(2);
+  const value=await service.analyze(id,{revision:current.revision,...(instructionsRef.current.trim()?{instructions:instructionsRef.current}:{})});
+  if(taskRef.current?.id===id)accept(value);
+ }
+ async function commit(){
+  const current=taskRef.current!,r=reviewRef.current!;
+  if(!current.workflow?.confirmation)throw Error('请先完成人工确认。');
+  const input=current.workflow.confirmation;changeReview({...r,pending:input});
+  const result=await service.adopt(current.id,input);
+  snapshotRef.current=result.snapshot;onSnapshot(result.snapshot);
+  accept(await service.get(current.id),true);
+  setNotice('已确认入库 '+result.candidateIds.length+' 项，本体定义保留为未发布草稿。');
+  document.dispatchEvent(new CustomEvent('metaontoos-ontology-frontend-changed'));
+ }
+ const selectable=review?.selected??[];
+ const chosen=task?.candidates.filter(c=>selectable.includes(c.id))??[];
+ const canStep=(value:Step)=>value===step||!completed&&(value===1||value===2&&Boolean(task?.files.every(f=>f.status==='parsed'))||value===3&&Boolean(task?.candidates.length&&task.status==='ready')||value===4&&Boolean(task?.workflow?.confirmation));
+
+ return <section ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={title} className="moo-object-fullscreen moo-recognition" data-testid="ontology-recognition">
+  <header className="moo-flow-header"><div><p className="moo-object-eyebrow">本体中心 · 文件辅助建模</p><h1 id={title}>上传文档识别</h1><p>解析文档、AI 分析、人工确认后入库；未完成的进度保存为识别草稿。</p></div><Button aria-label="关闭识别审核" disabled={Boolean(busy)&&busy!=='analyze'} onClick={close}>×</Button></header>
+  <nav aria-label="文档识别步骤" className="moo-recognition-steps"><ol>{steps.map((label,index)=>{const value=(index+1) as Step;return <li key={label}><Button aria-label={'第'+value+'步：'+label} aria-current={step===value?'step':undefined} disabled={Boolean(busy)||!canStep(value)} onClick={()=>{if(value!==step)void execute('save',()=>goTo(value));}}><span className="moo-recognition-step-number">{completed?'✓':value}</span><span>{label}</span></Button></li>;})}</ol></nav>
   <div className="moo-flow-body moo-recognition-body">
-   <aside className="moo-recognition-tasks"><h2>识别任务</h2><Button disabled={Boolean(busy)} onClick={()=>{setTask(null);setReview(undefined);setError('');}}>上传新文件</Button><Button disabled={Boolean(busy)} onClick={()=>{void list();}}>刷新识别任务</Button><p className="moo-object-muted">最近 20 个任务；重新打开可继续审核。</p>{tasks.map(t=><Button key={t.id} disabled={Boolean(busy)} onClick={()=>{void open(t.id);}} aria-pressed={task?.id===t.id}><span>{t.files.map(f=>f.name).join('、')}<small>{statuses[t.status]}</small></span></Button>)}</aside>
-   <main className="moo-recognition-main">{error&&<p role="alert" className="moo-object-error">{error}</p>}{notice&&<p role="status" className="moo-object-notice">{notice}</p>}
-   {!task?<section className="moo-object-card"><h2>从业务文档开始</h2><p>支持 XLSX、CSV、DOCX 和可提取文字的 PDF。每个文件最多 8 MiB，最多 4 个，合计 16 MiB。扫描 PDF 需先转为文字文档。</p><p>文件用于提取定义建议，预览受行数和文本上限约束；不导入业务记录。开始识别后，所选内容将交给已配置的模型。</p><label className="moo-object-field">选择识别文件<input aria-label="选择识别文件" type="file" accept=".xlsx,.csv,.docx,.pdf" multiple disabled={readonly||Boolean(busy)} onChange={e=>{const next=Array.from(e.target.files??[]);setFiles(next);try{validateUpload(next);setError('');}catch(e){setError(message(e));}}}/></label>{files.map((f,i)=><p key={i}>{f.name} · {(f.size/1024).toFixed(1)} KiB</p>)}<Button variant="primary" disabled={readonly||Boolean(busy)||!files.length} onClick={()=>{void execute('upload',upload);}}>{busy==='upload'?'正在上传与解析…':'上传并解析'}</Button></section>:<>
-    <header className="moo-object-section-heading"><div><h2>{task.files.map(f=>f.name).join('、')}</h2><p role="status">{statuses[task.status]}</p></div>{task.candidates.length>0&&<Button onClick={()=>dialog.current?.querySelector('.moo-recognition-candidates')?.scrollIntoView({block:'start'})}>审核候选 ({task.candidates.length})</Button>}<Button disabled={Boolean(busy)} onClick={()=>{void execute('refresh',async()=>{accept(await service.get(task.id));onSnapshot(await ontology.load());});}}>重新读取任务与模型</Button></header>
-    <section className="moo-object-card"><h2>解析预览与有效范围</h2>{task.files.map(file=><article key={file.id} className="moo-recognition-file"><h3>{file.name} · {file.status==='parsed'?'已解析':'未解析'}</h3>{file.error&&<p className="moo-object-error">{file.error.message}</p>}{file.warnings.map((w,i)=><p className="moo-object-notice" key={i}>{w}</p>)}{file.availableSheets.map(s=>{const index=ranges.findIndex(r=>r.fileId===file.id&&r.sheet===s.sheet),r=ranges[index];return <fieldset key={s.sheet} disabled={readonly||Boolean(busy)||running}><legend>{s.sheet} · 原始范围 {s.firstRow}–{s.lastRow} 行，{s.columns} 列</legend><div className="moo-recognition-range">{(['headerRow','rowStart','rowEnd','columnStart','columnEnd'] as const).map((key,i)=><label key={key}>{['表头行','起始行','结束行','起始列','结束列'][i]}<input aria-label={`${file.name} ${s.sheet} ${['表头行','起始行','结束行','起始列','结束列'][i]}`} type="number" min="1" value={r?.[key]??1} onChange={e=>setRanges(old=>old.map((v,j)=>j===index?{...v,[key]:Number(e.target.value)}:v))}/></label>)}</div></fieldset>;})}{file.tables.map(t=><div key={t.sheet}><p>{t.sheet} · 表头 {t.headerRow} 行 · 共 {t.rowCount} 行 / {t.columnCount} 列，展示 {t.sampledRows} 行，采样上限 {t.sampleLimit} 行。</p><div className="moo-object-table-wrap"><table className="moo-object-table"><thead><tr><th>源行</th>{t.columns.map(c=><th key={c.column}>{c.name}<small>非空 {c.nonEmpty} · 不同值 {c.distinct} · {Object.entries(c.types).map(([k,n])=>`${ontologyPropertyTypeNames[k]??k} ${n}`).join(' / ')}</small></th>)}</tr></thead><tbody>{t.rows.map(row=><tr key={row.row}><td>{row.row}</td>{previewRowValues(t,row).map((v,i)=><td key={i}>{v}</td>)}</tr>)}</tbody></table></div></div>)}{file.blocks.map(b=><details key={b.id}><summary>{b.label}</summary><p className="moo-recognition-quote">{b.text}</p></details>)}</article>)}{rangeError&&<p className="moo-object-error" role="status">{rangeError}</p>}{ranges.length>0&&<Button disabled={readonly||Boolean(busy)||running||task.candidates.length>0||Boolean(rangeError)} onClick={()=>{void execute('prepare',async()=>{if(rangeError)throw Error(rangeError);accept(await service.prepare(task.id,{revision:task.revision,selections:ranges}));});}}>应用表头与范围</Button>}<p className="moo-object-muted">统计由已解析内容计算；模型建议需逐项核对来源，不代表正式定义。已有候选时请上传新任务调整范围。</p></section>
-    <section className="moo-object-card"><h2>识别业务定义</h2>{field('识别要求',instructions,setInstructions,true)}<div className="moo-object-actions"><Button variant="primary" disabled={readonly||Boolean(busy)||running||task.files.some(f=>f.status!=='parsed')||task.status==='ready'} onClick={()=>{void execute('analyze',async()=>{const id=task.id;const t=await service.analyze(id,{revision:task.revision,...(instructions.trim()?{instructions}: {})});if(taskRef.current?.id===id)accept(t);});}}>{running?'正在识别…':task.status==='failed'||task.status==='interrupted'||task.status==='cancelled'?'重试识别':'开始识别'}</Button>{running&&<Button disabled={readonly||busy==='cancel'} onClick={()=>{void execute('cancel',async()=>{const latest=await service.get(task.id);accept(await service.cancel(task.id,latest.revision));});}}>取消识别</Button>}</div>{task.error&&<p role="alert" className="moo-object-error">{task.error.message} 请核对模型配置后重试；解析文件仍保留。</p>}{task.questions.map((q,i)=><p key={i} className="moo-object-notice">待确认：{q}</p>)}</section>
-    {task.candidates.length>0&&review&&<section className="moo-recognition-candidates"><h2>候选审核</h2><p>逐项编辑并勾选采纳；关系需同时选择端点对象或引用已存在对象。语义建议保存为草稿。</p>{task.candidates.map(c=>{const d=review.edits[c.id],done=adopted.includes(c.id);return <article key={c.id} className="moo-object-card" data-candidate-id={c.id}><h3>{c.kind==='object'?'对象':c.kind==='relation'?'关系':'语义'} · {c.definition.name} {done&&<span className="moo-object-tag">已采纳</span>}</h3><label className="moo-object-checkbox"><input type="checkbox" aria-label={`采纳 ${c.definition.name}`} checked={review.selected.includes(c.id)} disabled={done||readonly||Boolean(busy)} onChange={e=>setReview({...review,selected:e.target.checked?[...review.selected,c.id]:review.selected.filter(id=>id!==c.id)})}/>选择采纳此候选</label>{!done&&<fieldset disabled={readonly||Boolean(busy)}><div className="moo-object-fields">{field('候选名称',d.name,v=>edit(c,'name',v))}{field('业务编码',d.key,v=>edit(c,'key',v))}</div>{field('业务说明',d.description,v=>edit(c,'description',v),true)}{c.kind==='object'&&'properties'in d&&<>{field('对象标识说明',d.identifier,v=>edit(c,'identifier',v))}<h4>自身属性</h4>{(d.properties as typeof c.definition.properties).map((p,index)=><fieldset key={p.id}><legend>属性 {index+1}</legend><div className="moo-object-fields">{field('属性名称',p.name,v=>edit(c,'properties',c.kind==='object'?(d.properties as typeof c.definition.properties).map((item,i)=>i===index?{...item,name:v}:item):[]))}{field('属性编码',p.key,v=>edit(c,'properties',(d.properties as typeof c.definition.properties).map((item,i)=>i===index?{...item,key:v}:item)))}</div><label className="moo-object-field">属性类型<NativeSelect aria-label="属性类型" value={p.type} onChange={e=>edit(c,'properties',(d.properties as typeof c.definition.properties).map((item,i)=>i===index?{...item,type:e.target.value}:item))}>{Object.entries(ontologyPropertyTypeNames).map(([k,v])=><option value={k} key={k}>{v}</option>)}</NativeSelect></label>{field('属性说明',p.description,v=>edit(c,'properties',(d.properties as typeof c.definition.properties).map((item,i)=>i===index?{...item,description:v}:item)),true)}<label className="moo-object-checkbox"><input type="checkbox" checked={p.required} onChange={e=>edit(c,'properties',(d.properties as typeof c.definition.properties).map((item,i)=>i===index?{...item,required:e.target.checked}:item))}/>必填属性</label></fieldset>)}</>}{c.kind==='relation'&&<>{(['from','to'] as const).map((key,i)=><label key={key} className="moo-object-field">{i?'目标对象':'来源对象'}<NativeSelect aria-label={i?'目标对象':'来源对象'} value={String(d[key])} onChange={e=>edit(c,key,e.target.value)}>{!objects.some(o=>o.id===d[key])&&<option value={String(d[key])}>未找到对象</option>}{objects.filter((o,i,a)=>a.findIndex(v=>v.id===o.id)===i).map(o=><option key={String(o.id)} value={String(o.id)}>{String(o.name)}</option>)}</NativeSelect></label>)}{field('关系基数',d.cardinality,v=>edit(c,'cardinality',v))}{field('关系条件',d.condition,v=>edit(c,'condition',v))}</>}{c.kind==='semantic'&&<>{field('定义',d.definition,v=>edit(c,'definition',v),true)}{field('适用范围',d.scope,v=>edit(c,'scope',v))}{field('变更说明',d.changeNote,v=>edit(c,'changeNote',v))}<p>语义类型：{({concept:'概念',term:'术语',unit:'单位',enum:'枚举',time:'时间',metric:'指标'} as Record<string,string>)[String(d.kind)]??String(d.kind)}；特殊规则将随草稿保留，请在语义与口径中进一步核对。</p></>}</fieldset>}<p>建议理由：{c.rationale}</p>{c.existingMatchId&&<p className="moo-object-notice">已有相似定义：{String(snapshot.model.working.objects.find(o=>o.id===c.existingMatchId)?.name??snapshot.model.working.relations.find(o=>o.id===c.existingMatchId)?.name??snapshot.model.semantics.items.find(o=>o.id===c.existingMatchId)?.draft?.name??c.existingMatchId)}。建议核对或取消勾选。</p>}{c.questions.map((q,i)=><p key={i}>待确认：{q}</p>)}<details open><summary>来源依据 ({c.evidence.length})</summary>{c.evidence.map((e,i)=><blockquote key={i}><strong>{task.files.find(f=>f.id===e.fileId)?.name??'来源不可用'} · {e.location.kind==='table'?`${e.location.sheet}，${e.location.rowStart}–${e.location.rowEnd} 行，${e.location.columnStart}–${e.location.columnEnd} 列`:`${e.location.blockId}，文字 ${e.location.start}–${e.location.end}`}</strong><p className="moo-recognition-quote">{e.quote}</p><small>{({direct:'直接摘录',statistic:'统计依据',inference:'推断依据'})[e.kind]} · {e.explanation}</small></blockquote>)}</details></article>;})}
-    <section className="moo-object-card">{error&&<p className="moo-object-error">{error}</p>}{changed&&<div className="moo-object-notice"><h3>当前模型已变化</h3><p>当前目录包含 {snapshot.model.working.objects.length} 个对象、{snapshot.model.working.relations.length} 个关系、{snapshot.model.semantics.items.length} 项语义。请重新核对编码、关系端点及定义范围。</p><p>当前对象：{snapshot.model.working.objects.map(o=>o.name).join('、')||'暂无'}</p><label className="moo-object-checkbox"><input type="checkbox" aria-label="已核对模型变化" checked={ack} onChange={e=>setAck(e.target.checked)}/>我已核对当前模型变化，确认按当前选择采纳</label></div>}{issues.length>0&&<ul className="moo-object-error" role="alert">{issues.map(i=><li key={i}>{i}</li>)}</ul>}<Button variant="primary" disabled={readonly||Boolean(busy)||task.status!=='ready'||!review.selected.length||issues.length>0||changed&&!ack} onClick={()=>{void execute('adopt',async()=>{const input=adoptionRequest(review,task,snapshot.revision,changed&&ack);setReview({...review,pending:input});const result=await service.adopt(task.id,input);onSnapshot(result.snapshot);const latest=await service.get(task.id);accept(latest);setReview(prev=>mergeReview(prev?{...prev,pending:undefined}:prev,latest,result.snapshot.model));setNotice(`已采纳 ${result.candidateIds.length} 项为本体草稿，尚未正式发布。`);document.dispatchEvent(new CustomEvent('metaontoos-ontology-frontend-changed'));});}}>确认采纳所选候选 ({review.selected.length})</Button><p className="moo-object-muted">失败时保留审核输入与选择。相同请求可安全重试；更改选择或编辑会创建新的采纳请求。</p></section></section>}
-   </>}
-   </main></div><footer className="moo-flow-footer"><p>解析与候选任务保存在工作区；未提交审核输入保留在当前浏览器会话。</p><Button disabled={Boolean(busy)&&busy!=='analyze'} onClick={onClose}>关闭并保留审核</Button></footer></section>;
+   <aside className="moo-recognition-tasks"><h2>识别草稿</h2>{task&&<Button disabled={Boolean(busy)} onClick={()=>{void execute('save',newTask);}}>新建识别</Button>}<p className="moo-object-muted">未完成的任务可从上次步骤继续。</p>{tasks.length===0&&<p className="moo-object-muted">暂无识别草稿</p>}{tasks.map(item=><Button key={item.id} disabled={Boolean(busy)} onClick={()=>{void open(item.id);}} aria-pressed={task?.id===item.id}><span>{item.files.map(file=>file.name).join('、')}<small>{item.workflow?.status==='completed'?'已入库':'草稿 · 第'+taskStep(item)+'步 '+steps[taskStep(item)-1]}</small></span></Button>)}</aside>
+   <main className="moo-recognition-main">
+    {error&&<p role="alert" className="moo-object-error">{error}</p>}{notice&&<p role="status" className="moo-object-notice">{notice}</p>}
+    {task&&<header className="moo-object-section-heading"><div><h2>{task.files.map(file=>file.name).join('、')}</h2><p role="status"><span className="moo-object-tag">{completed?'已入库':'识别草稿'}</span> {statuses[task.status]}</p></div><Button disabled={Boolean(busy)} onClick={()=>{void execute('refresh',async()=>{await persist();const id=taskRef.current!.id;const [value,model]=await Promise.all([service.get(id),ontology.load()]);snapshotRef.current=model;onSnapshot(model);accept(value);});}}>重新读取任务与模型</Button></header>}
+    {step===1&&<section aria-label="第一步解析文档">
+     {!task?<section className="moo-object-card"><h2>解析文档</h2><p>选择文件后开始解析，核对原文、工作表和有效范围。</p><label className="moo-object-field"><span>上传文件</span><input aria-label="选择识别文件" type="file" accept=".xlsx,.csv,.docx,.pdf" multiple disabled={readonly||Boolean(busy)} onChange={e=>{const next=Array.from(e.target.files??[]);setFiles(next);try{validateUpload(next);setError('');}catch(e){setError(message(e));}}}/></label>{files.map((file,index)=><p key={index}>{file.name} · {(file.size/1024).toFixed(1)} KiB</p>)}<p className="moo-object-muted">支持 XLSX、CSV、DOCX 和文字 PDF。每个文件最多 8 MiB，最多 4 个，合计 16 MiB。</p><Button variant="primary" disabled={readonly||Boolean(busy)||!files.length} onClick={()=>{void execute('upload',upload);}}>{busy==='upload'?'正在解析文档…':'解析文档'}</Button></section>:
+      <RecognitionParse task={task} ranges={ranges} setRanges={changeRanges} disabled={readonly||Boolean(busy)||running} onApply={()=>{void execute('prepare',applyRanges);}}/>}
+    </section>}
+    {step===2&&task&&<section className="moo-object-card" aria-label="第二步AI分析"><h2>AI 分析文档与本体</h2><p>分析文档中的业务对象、自身属性、对象关系和关联语义，并为候选保留来源依据。</p><p>已解析 {task.files.length} 个文件；仅选定的文档内容会交给当前配置的模型。</p><label className="moo-object-field"><span>识别要求</span><textarea aria-label="识别要求" rows={5} value={instructions} disabled={readonly||Boolean(busy)||running} onChange={e=>changeInstructions(e.target.value)} placeholder="补充业务范围、关注的对象或属性，AI 将给出待人工确认的建议。"/></label>
+     {task.error&&<p role="alert" className="moo-object-error">{task.error.message} 文档与草稿已保留，可以重试。</p>}
+     {task.candidates.length>0&&<p className="moo-object-notice">已有 AI 分析结果。重新分析将替换本任务未入库的候选和人工修改。</p>}
+     <div className="moo-object-actions"><Button variant="primary" disabled={readonly||Boolean(busy)||running} onClick={()=>{void execute('analyze',analyze);}}>{running?'正在 AI 分析…':task.status==='failed'||task.status==='interrupted'||task.status==='cancelled'?'重试 AI 分析':task.candidates.length?'重新进行 AI 分析':'开始 AI 分析'}</Button>{running&&<Button disabled={readonly||busy==='cancel'} onClick={()=>{void execute('cancel',async()=>{const current=await service.get(task.id);accept(await service.cancel(task.id,current.revision));});}}>取消识别</Button>}</div>
+    </section>}
+    {step===3&&task&&review&&<section aria-label="第三步人工确认"><h2>人工确认</h2><p>核对候选的对象、属性、关系和来源，编辑后勾选本次准备入库的内容。</p>{task.questions.map((q,index)=><p key={index} className="moo-object-notice">待确认：{q}</p>)}
+     <RecognitionCandidates task={task} review={review} model={snapshot.model} onChange={changeReview} disabled={readonly||Boolean(busy)}/>
+     <section className="moo-object-card">{changed&&<div className="moo-object-notice"><h3>当前模型已变化</h3><p>当前有 {snapshot.model.working.objects.length} 个对象、{snapshot.model.working.relations.length} 个关系。请核对编码与关系端点后确认。</p><label className="moo-object-checkbox"><input type="checkbox" aria-label="已核对模型变化" checked={ack} onChange={e=>setAck(e.target.checked)}/>我已核对当前模型变化</label></div>}{issues.length>0&&<ul role="alert" className="moo-object-error">{issues.map(issue=><li key={issue}>{issue}</li>)}</ul>}<p>本次选中 {selectable.length} 项。下一步核对入库汇总。</p></section>
+    </section>}
+    {step===4&&task&&review&&<section className="moo-object-card" aria-label="第四步确认入库"><h2>{completed?'入库完成':'确认入库'}</h2>
+     {completed?<><p role="status">已写入本体定义 {task.workflow!.adoptedCandidateIds.length} 项。</p><p>当前定义为未发布草稿，可继续在本体中心维护，并按已有发布流程核对。</p><ul>{task.candidates.filter(c=>task.workflow!.adoptedCandidateIds.includes(c.id)).map(c=><li key={c.id} data-candidate-id={c.id}>{String(review.edits[c.id]?.name??c.definition.name)} <span className="moo-object-tag">已采纳</span></li>)}</ul>{task.candidates.some(c=>!task.workflow!.adoptedCandidateIds.includes(c.id))&&<Button disabled={readonly||Boolean(busy)} onClick={()=>{void execute('save',()=>goTo(3));}}>继续处理其余候选</Button>}</>:
+      <><p>人工确认已完成。请核对本次准备写入的本体定义，点击“确认入库”后提交。</p><div className="moo-recognition-summary"><span>{chosen.filter(c=>c.kind==='object').length} 个对象</span><span>{chosen.filter(c=>c.kind==='relation').length} 个关系</span><span>{chosen.filter(c=>c.kind==='semantic').length} 项语义</span></div><ul>{chosen.map(c=><li key={c.id} data-candidate-id={c.id}><strong>{String(review.edits[c.id]?.name??c.definition.name)}</strong> · {String(review.edits[c.id]?.key??c.definition.key)}{c.kind==='object'&&<span> · {(review.edits[c.id].properties as unknown[])?.length??0} 个自身属性</span>}</li>)}</ul><p className="moo-object-muted">确认后写入本体草稿，正式发布沿用本体中心的发布流程。其余候选可稍后继续处理。</p>{confirmationChanged&&<p role="alert" className="moo-object-error">本体已变化，请返回人工确认并核对最新模型。</p>}<Button disabled={readonly||Boolean(busy)} onClick={()=>{void execute('save',()=>goTo(3));}}>返回人工确认</Button></>}
+    </section>}
+   </main>
+  </div>
+  <footer className="moo-flow-footer"><p role="status">{completed?'入库已完成':task?saveStatus||'识别草稿已保存':'解析后将保存为识别草稿'}</p><div className="moo-object-actions">{task&&!completed&&step!==4&&<Button disabled={readonly||Boolean(busy)||running} onClick={()=>{void execute('save',async()=>{await persist();});}}>保存草稿</Button>}<Button disabled={Boolean(busy)&&busy!=='analyze'} onClick={close}>{completed?'关闭':'保存草稿并关闭'}</Button>
+   {step===1&&task&&<Button variant="primary" disabled={readonly||Boolean(busy)||task.files.some(f=>f.status!=='parsed')||Boolean(rangeError)} onClick={()=>{void execute('save',()=>goTo(2));}}>下一步：AI 分析</Button>}
+   {step===2&&task?.status==='ready'&&task.candidates.length>0&&<Button variant="primary" disabled={readonly||Boolean(busy)} onClick={()=>{void execute('save',()=>goTo(3));}}>下一步：人工确认</Button>}
+   {step===3&&task&&review&&<Button variant="primary" disabled={readonly||Boolean(busy)||!selectable.length||issues.length>0||changed&&!ack} onClick={()=>{void execute('confirm',()=>goTo(4));}}>确认审核，下一步</Button>}
+   {step===4&&!completed&&<Button variant="primary" disabled={readonly||Boolean(busy)||!task?.workflow?.confirmation||confirmationChanged} onClick={()=>{void execute('adopt',commit);}}>确认入库 ({selectable.length})</Button>}
+  </div></footer>
+ </section>;
 }

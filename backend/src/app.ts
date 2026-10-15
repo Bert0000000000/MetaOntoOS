@@ -19,7 +19,7 @@ import type {ModelingCommand,PublicationTarget,DataPreviewRequest} from '../../f
 import {RecognitionRepository} from './recognition/repository.ts';
 import {RecognitionServiceImpl,type RecognitionAnalyzer} from './recognition/service.ts';
 import {createRecognitionAnalyzer} from './recognition/transport.ts';
-import type {CreateRecognitionInput,AnalyzeRecognitionInput,PrepareRecognitionInput,SubmitRecognitionInput,RecognitionAdoptionInput} from '../../frontend/packages/workbench/src/contracts/recognition.ts';
+import type {CreateRecognitionInput,AnalyzeRecognitionInput,PrepareRecognitionInput,SubmitRecognitionInput,RecognitionAdoptionInput,SaveRecognitionDraftInput} from '../../frontend/packages/workbench/src/contracts/recognition.ts';
 
 interface IdentityRequest {headers:Record<string,string|undefined>;method:string;url:string;identity?:VerifiedIdentity}
 function body(value:unknown):Record<string,unknown> {
@@ -110,6 +110,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     @Get('tasks') list(@Req() request:IdentityRequest){return recognitionFor(request).list();}
     @Post('tasks') @HttpCode(200) create(@Req() request:IdentityRequest,@Body() input:unknown){return recognitionFor(request).create(body(input) as unknown as CreateRecognitionInput);}
     @Get('tasks/:id') get(@Req() request:IdentityRequest,@Param('id') id:string){return recognitionFor(request).get(id);}
+    @Post('tasks/:id/draft') @HttpCode(200) draft(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return recognitionFor(request).saveDraft(id,body(input) as unknown as SaveRecognitionDraftInput);}
     @Post('tasks/:id/prepare') @HttpCode(200) prepare(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return recognitionFor(request).prepare(id,body(input) as unknown as PrepareRecognitionInput);}
     @Post('tasks/:id/analyze') @HttpCode(200) analyze(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return recognitionFor(request).analyze(id,body(input) as unknown as AnalyzeRecognitionInput);}
     @Post('tasks/:id/candidates') @HttpCode(200) candidates(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return recognitionFor(request).submitCandidates(id,body(input) as unknown as SubmitRecognitionInput);}

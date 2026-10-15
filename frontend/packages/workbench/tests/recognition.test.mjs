@@ -7,6 +7,32 @@ import * as reviewState from '../src/features/ontology/recognition/review-state.
 const snapshot={schemaVersion:1,revision:2,source:'database',updatedAt:'2026-10-15T00:00:00Z',model:createOntologySeed()};
 const candidate={id:'one',kind:'object',definition:{...snapshot.model.working.objects[0],id:'new-object',key:'new_key'},evidence:[],rationale:'test',questions:[]};
 const task={id:'task-one',revision:3,entry:'upload',createdAt:snapshot.updatedAt,updatedAt:snapshot.updatedAt,status:'ready',targetModelRevision:2,files:[],selections:[],runs:[{id:'initial-result',status:'succeeded',startedAt:snapshot.updatedAt,finishedAt:snapshot.updatedAt,targetModelRevision:2,provenance:'server-analyzer'}],questions:[],candidates:[candidate]};
+
+test('server draft restores review after browser storage is lost and ignores a different result generation',()=>{
+ const saved={...task,workflow:{status:'draft',step:3,instructions:'提取设备',adoptedCandidateIds:[],review:{resultGeneration:'initial-result',edits:{one:{...candidate.definition,name:'服务端草稿'}},selected:['one']}}};
+ const restored=mergeReview(undefined,saved,snapshot.model);assert.equal(restored.edits.one.name,'服务端草稿');assert.deepEqual(restored.selected,['one']);
+ const next=mergeReview(undefined,{...saved,runs:[{...task.runs[0],id:'new-result'}]},snapshot.model);assert.equal(next.edits.one.name,candidate.definition.name);assert.deepEqual(next.selected,[]);
+ const completed=mergeReview(undefined,{...saved,workflow:{...saved.workflow,status:'completed',adoptedCandidateIds:['one']}},snapshot.model);assert.deepEqual(completed.selected,[]);assert.deepEqual(completed.adopted,['one']);
+});
+
+test('unsynchronized recovery buffer retains edits and phase inputs but never crosses result generations',()=>{
+ const local={version:2,taskId:task.id,revision:task.revision,generation:'initial-result',dirty:true,step:3,instructions:'尚未同步的要求',ranges:[],review:{...mergeReview(undefined,task),edits:{one:{...candidate.definition,name:'保存前刷新'}},selected:['one']}};
+ assert.equal(typeof reviewState.restoreRecognitionLocalDraft,'function');
+ assert.equal(reviewState.restoreRecognitionLocalDraft(task,local).review.edits.one.name,'保存前刷新');
+ assert.equal(reviewState.restoreRecognitionLocalDraft({...task,revision:task.revision+1},local).instructions,'尚未同步的要求');
+ assert.equal(reviewState.restoreRecognitionLocalDraft(task,{...local,dirty:false}),undefined);
+ assert.equal(reviewState.restoreRecognitionLocalDraft({...task,runs:[{...task.runs[0],id:'new-generation'}]},local),undefined);
+ assert.equal(reviewState.restoreRecognitionLocalDraft({...task,workflow:{status:'completed'}},local),undefined);
+ assert.equal(reviewState.restoreRecognitionLocalDraft(task,{...local,step:4}),undefined,'local data cannot manufacture human confirmation');
+});
+test('upgrade recovers an existing legacy review only when no durable review exists',()=>{
+ const legacy={...mergeReview(undefined,task),edits:{one:{...candidate.definition,name:'升级前的人工编辑'}},selected:['one']};
+ const restored=reviewState.restoreRecognitionLocalDraft(task,legacy);
+ assert.equal(restored.review.edits.one.name,'升级前的人工编辑');assert.equal(restored.step,3);assert.equal(restored.dirty,true);
+ assert.equal(reviewState.restoreRecognitionLocalDraft({...task,workflow:{review:{resultGeneration:'initial-result',edits:{one:candidate.definition},selected:[]}}},legacy),undefined);
+ assert.equal(reviewState.restoreRecognitionLocalDraft({...task,runs:[{...task.runs[0],id:'new-generation'}]},legacy),undefined);
+ assert.equal(reviewState.restoreRecognitionLocalDraft(task,{...legacy,resultGeneration:undefined}),undefined);
+});
 test('selected source columns project exactly one value under each original header',()=>{
  assert.equal(typeof reviewState.previewRowValues,'function');
  const columns=[{column:2,name:'数量'},{column:3,name:'备注'}];
@@ -153,6 +179,16 @@ for(const [name,mutate] of invalidNestedCases)test('invalid response rejects '+n
 
 function adoptionFixture(){const one=structuredClone(snapshot.model.working.objects[0]);one.id='receipt-one';one.key='receipt_one';const two={...structuredClone(one),id:'receipt-two',key:'receipt_two',name:'第二项'};const saved=structuredClone(snapshot);saved.model.working.objects.push(one,two);return {input:{requestId:'receipt',revision:3,modelRevision:1,selections:[{candidateId:'one',definition:one},{candidateId:'two',definition:two}]},receipt:{requestId:'receipt',taskId:task.id,candidateIds:['one','two'],adopted:[{candidateId:'one',kind:'object',id:one.id},{candidateId:'two',kind:'object',id:two.id}],snapshot:saved}};}
 test('complete one-to-one edited adoption readback is accepted',async()=>{const {input,receipt}=adoptionFixture();assert.deepEqual(await taskService(receipt).adopt(task.id,input),receipt);});
+
+test('draft save uses the authorized task endpoint and rejects malformed progress before rendering',async()=>{
+ const saved={...parsedTask,workflow:{status:'draft',step:3,instructions:'设备',ranges:[],adoptedCandidateIds:[],review:{resultGeneration:'initial-result',edits:{one:structuredClone(parsedTask.candidates[0].definition)},selected:['one']}}};
+ let sent;const service=createHttpRecognitionService({fetch:async(url,options)=>{sent={url,options};return Response.json(saved);}});
+ const input={revision:3,step:3,instructions:'设备',review:saved.workflow.review};
+ assert.deepEqual(await service.saveDraft(task.id,input),saved);assert.ok(sent.url.endsWith('/task-one/draft'));assert.deepEqual(JSON.parse(sent.options.body),input);
+ for(const change of [w=>{w.step=0;},w=>{w.status='ready';},w=>{w.instructions={};},w=>{w.review.selected=['missing'];},w=>{w.review.edits.one.name={};},w=>{w.confirmation={requestId:1};}]){
+  const invalid=structuredClone(saved);change(invalid.workflow);await assert.rejects(taskService(invalid).get(task.id),/无效/);
+ }
+});
 for(const [name,mutate] of [
  ['duplicate adopted candidate masks missing selected definition',(r)=>{r.adopted[1]=structuredClone(r.adopted[0]);r.snapshot.model.working.objects.pop();}],
  ['missing adopted candidate',(r)=>{r.adopted.pop();}],

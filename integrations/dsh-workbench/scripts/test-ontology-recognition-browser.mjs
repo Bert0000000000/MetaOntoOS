@@ -15,32 +15,80 @@ const browser=await chromium.launch({headless:true}),context=await browser.newCo
 const report={mode:live?'actual configured model':'isolated inference fixture; real parser API and database',checks:[],screenshots:[],pageErrors:[]},prefix='/metaontoos-platform/ontology-api',calls=[];
 page.on('pageerror',e=>report.pageErrors.push(e.message));page.on('request',r=>{if(r.method()==='POST'&&new URL(r.url()).pathname.endsWith('/adopt'))calls.push(r.postDataJSON());});
 const dialog=()=>page.getByTestId('ontology-recognition'),candidate=id=>dialog().locator(`[data-candidate-id="${id}"]`);
+let restoredConfirmation=false;
 async function check(name,run){await run();report.checks.push(name);console.log('PASS '+name);}
 async function api(path,method='GET',body){return page.evaluate(async({path,method,body,prefix})=>{const r=await fetch(prefix+path,{method,credentials:'same-origin',headers:body===undefined?{}:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});return {status:r.status,body:await r.json()};},{path,method,body,prefix});}
 async function getTask(id){const result=await api('/recognition/tasks/'+id);assert.equal(result.status,200);return result.body;}
 async function model(){const result=await api('/model');assert.equal(result.status,200);return result.body;}
 async function shot(name){await page.screenshot({path:resolve(output,name)});report.screenshots.push(name);}
 async function upload(name){
- await dialog().getByRole('button',{name:'上传新文件',exact:true}).click();
+ const fresh=dialog().getByRole('button',{name:'新建识别',exact:true});if(await fresh.count())await fresh.click();
  const input=live?{name:'devices.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:await readFile(resolve(root,'../../backend/tests/fixtures/recognition-equipment.xlsx'))}:{name,mimeType:'text/csv',buffer:Buffer.from('设备编码,设备名称,位置编码\nD001,压缩机,L001\nD002,泵,L002\n')};
  await dialog().getByLabel('选择识别文件',{exact:true}).setInputFiles(input);
  const response=page.waitForResponse(r=>new URL(r.url()).pathname===prefix+'/recognition/tasks'&&r.request().method()==='POST');
- await dialog().getByRole('button',{name:'上传并解析',exact:true}).click();const r=await response;assert.equal(r.status(),200);const t=await r.json();if(live)assert.equal(t.files[0].format,'xlsx');
+ await dialog().getByRole('button',{name:'解析文档',exact:true}).click();const r=await response;assert.equal(r.status(),200);const t=await r.json();if(live)assert.equal(t.files[0].format,'xlsx');
  await dialog().getByRole('heading',{name:'解析预览与有效范围',exact:true}).waitFor();return t;
 }
+async function clearRecognitionBuffers(){await page.evaluate(()=>{for(const key of Object.keys(sessionStorage))if(key.includes(':recognition:'))sessionStorage.removeItem(key);});}
+async function closeReview(){await dialog().getByRole('button',{name:'关闭识别审核',exact:true}).click();await dialog().waitFor({state:'hidden'});}
+async function goAI(){const next=dialog().getByRole('button',{name:'下一步：AI 分析',exact:true});if(await next.count())await next.click();}
 async function analyze(t){
+ await goAI();
  await dialog().getByLabel('识别要求',{exact:true}).fill('请识别一个设备对象，仅使用普通文本属性。所有建议须附准确来源依据，不要枚举、语义引用或关系。');
  const response=page.waitForResponse(r=>new URL(r.url()).pathname===prefix+'/recognition/tasks/'+t.id+'/analyze'&&r.request().method()==='POST',{timeout:110000});
- await dialog().getByRole('button',{name:'开始识别',exact:true}).click();
+ await dialog().getByRole('button',{name:'开始 AI 分析',exact:true}).click();
  const settled=await response;assert.equal(settled.status(),200);const task=await settled.json();
  if(task.status!=='ready')throw Error('Recognition settled without candidates: '+JSON.stringify({status:task.status,error:task.error,runs:task.runs.map(run=>({id:run.id,status:run.status,error:run.error}))}));
- await dialog().getByRole('heading',{name:'候选审核',exact:true}).waitFor();return getTask(t.id);
+ await dialog().getByRole('heading',{name:'人工确认',exact:true}).waitFor();return getTask(t.id);
 }
-async function choose(id){await candidate(id).getByRole('checkbox').first().check();}
-async function adopt(){const [response]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/adopt')),dialog().getByRole('button',{name:/^确认采纳所选候选/}).click()]);return response;}
+async function choose(id){const resume=dialog().getByRole('button',{name:'继续处理其余候选',exact:true});if(await resume.count())await resume.click();await candidate(id).getByRole('checkbox').first().check();}
+async function adopt(){
+ const confirm=dialog().getByRole('button',{name:'确认审核，下一步',exact:true});
+ if(await confirm.count()){
+  const before=(await model()).revision;
+  const response=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/draft')&&r.request().postDataJSON()?.step===4);
+  await confirm.click();const saved=await response;
+  assert.equal((await model()).revision,before,'human confirmation must leave ontology unchanged');
+  if(saved.status()!==200)return saved;
+  const draft=await saved.json();assert.equal(draft.workflow.step,4);assert.equal(draft.workflow.status,'draft');assert.ok(draft.workflow.confirmation.requestId);
+  if(!restoredConfirmation){
+   await check('confirmed draft resumes after edit-buffer loss without committing or changing its request',async()=>{
+    await closeReview();await clearRecognitionBuffers();await page.evaluate(id=>{location.hash='ontology-recognition='+id;},draft.id);await dialog().getByRole('region',{name:'第四步确认入库',exact:true}).waitFor();
+    assert.deepEqual((await getTask(draft.id)).workflow.confirmation,draft.workflow.confirmation);assert.equal((await model()).revision,before);
+   });restoredConfirmation=true;
+  }
+  assert.equal(await dialog().getByLabel('候选名称',{exact:true}).count(),0,'the final step shows the confirmed summary');
+  await shot('confirm-desktop.png');
+ }
+ const response=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/adopt'));
+ await dialog().getByRole('button',{name:/^确认入库/}).click();return response;
+}
 try{
  await check('unadmitted browser cannot access or create recognition tasks',async()=>{const stranger=await browser.newContext();try{for(const [method,url] of [['GET',prefix+'/recognition/tasks'],['POST',prefix+'/recognition/tasks']]){const r=await stranger.request.fetch(runtime.origin+url,{method,...(method==='POST'?{data:{entry:'upload',files:[]}}:{})});assert.ok([401,403].includes(r.status()));}}finally{await stranger.close();}});await page.goto(runtime.entryUrl);await page.waitForLoadState('networkidle');const preview=page.getByRole('button',{name:'进入本地预览',exact:true});try{await preview.waitFor({timeout:5000});await preview.click();}catch{}await dismissNativeSetup(page);
  await page.getByTestId('metaontoos-center-ONTO').click();await page.getByTestId('ontology-frontend').waitFor();await page.getByRole('button',{name:'上传文档识别',exact:true}).click();await dialog().waitFor();
+ await check('one file control and four ordered steps block analysis and database commit before parsing',async()=>{
+  assert.equal(await dialog().locator('input[type=file]').count(),1);
+  const steps=dialog().getByRole('navigation',{name:'文档识别步骤',exact:true});await steps.waitFor();
+  assert.equal(await steps.getByRole('button').count(),4);
+  assert.equal(await steps.getByRole('button',{name:/^第2步/}).isEnabled(),false);
+  assert.equal(await steps.getByRole('button',{name:/^第4步/}).isEnabled(),false);
+  assert.equal(await dialog().getByRole('button',{name:'上传新文件',exact:true}).count(),0);
+  assert.equal(await dialog().getByRole('button',{name:/^确认入库/}).count(),0);
+ });
+ await check('closing selected files creates a parsed draft and unstarted AI inputs survive reload',async()=>{
+  const revision=(await model()).revision;
+  await dialog().getByLabel('选择识别文件',{exact:true}).setInputFiles({name:'draft-only.csv',mimeType:'text/csv',buffer:Buffer.from('设备,编码\n泵,D001\n')});
+  const response=page.waitForResponse(r=>new URL(r.url()).pathname===prefix+'/recognition/tasks'&&r.request().method()==='POST');
+  await dialog().getByRole('button',{name:'保存草稿并关闭',exact:true}).click();const parsed=await (await response).json();await dialog().waitFor({state:'hidden'});
+  const saved=await getTask(parsed.id);assert.equal(saved.workflow.status,'draft');assert.equal(saved.workflow.step,1);assert.equal(saved.runs.length,0);
+  await page.evaluate(id=>{location.hash='ontology-recognition='+id;},parsed.id);await dialog().getByRole('heading',{name:'解析预览与有效范围',exact:true}).waitFor();await goAI();
+  const instructions='未开始 AI 分析时保存的业务要求';await dialog().getByLabel('识别要求',{exact:true}).fill(instructions);await closeReview();
+  const paused=await getTask(parsed.id);assert.equal(paused.workflow.step,2);assert.equal(paused.workflow.instructions,instructions);assert.equal(paused.runs.length,0);
+  await clearRecognitionBuffers();await page.evaluate(id=>{location.hash='ontology-recognition='+id;},parsed.id);await dialog().getByLabel('识别要求',{exact:true}).waitFor();assert.equal(await dialog().getByLabel('识别要求',{exact:true}).inputValue(),instructions);
+  await page.route('**/recognition/tasks/*/draft',route=>route.fulfill({status:503,json:{code:'ACCEPTANCE_OFFLINE',message:'隔离验收保存不可用'}}));
+  const newer='刷新前尚未同步的 AI 分析要求';await dialog().getByLabel('识别要求',{exact:true}).fill(newer);await page.reload();await page.waitForLoadState('networkidle');await dismissNativeSetup(page);await dialog().getByLabel('识别要求',{exact:true}).waitFor();assert.equal(await dialog().getByLabel('识别要求',{exact:true}).inputValue(),newer);
+  await page.unroute('**/recognition/tasks/*/draft');const flushed=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/draft')&&r.request().postDataJSON()?.instructions===newer);await dialog().getByRole('button',{name:'保存草稿',exact:true}).click();assert.equal((await flushed).status(),200);assert.equal((await getTask(parsed.id)).workflow.instructions,newer);assert.equal((await model()).revision,revision);
+ });
  let t;
  await check('actual upload and persisted parse preview; inference is explicit',async()=>{
   t=await upload('devices.csv');assert.equal(t.status,'parsed');assert.equal(t.candidates.length,0);assert.ok(t.files[0].tables[0].rows.length);
@@ -49,7 +97,7 @@ try{
   const prepared=page.waitForResponse(response=>new URL(response.url()).pathname.endsWith('/'+t.id+'/prepare'));
   await dialog().getByRole('button',{name:'应用表头与范围',exact:true}).click();assert.equal((await prepared).status(),200);
   assert.equal((await getTask(t.id)).selections[0].rowStart,2);
-  await dialog().getByRole('button',{name:'开始识别',exact:true}).waitFor({state:'visible'});
+  await dialog().getByRole('button',{name:'下一步：AI 分析',exact:true}).waitFor({state:'visible'});
  });
  if(!live)await check('selected non-first columns align source headers and displayed cells',async()=>{
   const apply=async()=>{const prepared=page.waitForResponse(response=>new URL(response.url()).pathname.endsWith('/'+t.id+'/prepare'));await dialog().getByRole('button',{name:'应用表头与范围',exact:true}).click();assert.equal((await prepared).status(),200);};
@@ -58,10 +106,11 @@ try{
   assert.deepEqual(await table.locator('tbody tr').filter({has:page.getByRole('cell',{name:'2',exact:true})}).locator('td').allTextContents(),['2','压缩机','L001']);
   await dialog().getByLabel(/ 起始列$/).fill('1');await apply();
  });
- await check('explicit inference and editable evidence-backed candidates',async()=>{t=await analyze(t);assert.equal(t.status,'ready');assert.ok(t.candidates.length);assert.ok(t.candidates.every(c=>c.evidence.length));await dialog().getByText(/来源依据/).first().waitFor();await dialog().getByRole('button',{name:/^审核候选/}).click();await candidate(t.candidates[0].id).scrollIntoViewIfNeeded();await shot('review-desktop.png');});
+ await check('explicit inference and editable evidence-backed candidates',async()=>{t=await analyze(t);assert.equal(t.status,'ready');assert.ok(t.candidates.length);assert.ok(t.candidates.every(c=>c.evidence.length));report.upload={taskId:t.id,files:t.files.map(({id,name,format,sha256})=>({id,name,format,sha256})),execution:t.runs.findLast(run=>run.status==='succeeded').result.execution};await dialog().getByText(/来源依据/).first().waitFor();await candidate(t.candidates[0].id).scrollIntoViewIfNeeded();await shot('review-desktop.png');});
  if(!live)await check('new candidate generation replaces stale review edits despite reused candidate ids',async()=>{
   const original=t.candidates.find(value=>value.kind==='object');await candidate(original.id).getByLabel('候选名称',{exact:true}).fill('旧识别的未提交编辑');await choose(original.id);
-  await dialog().getByRole('button',{name:'关闭并保留审核',exact:true}).click();
+  await closeReview();
+  t=await getTask(t.id);
   const result=structuredClone(t.runs.findLast(run=>run.status==='succeeded').result);result.candidates.find(value=>value.id===original.id).definition.name='重新识别的设备候选';
   const submitted=await api('/recognition/tasks/'+t.id+'/candidates','POST',{revision:t.revision,result});assert.equal(submitted.status,200);t=submitted.body;
   await page.evaluate(id=>{location.hash='ontology-recognition='+id;},t.id);await dialog().waitFor();
@@ -69,23 +118,34 @@ try{
  });
  const chosen=t.candidates.find(c=>c.kind==='object');assert.ok(chosen,'Model must return an object candidate');const edited='人工审核设备';
  await candidate(chosen.id).getByLabel('候选名称',{exact:true}).fill(edited);await choose(chosen.id);await candidate(chosen.id).locator('details').scrollIntoViewIfNeeded();await shot('review-evidence.png');await page.setViewportSize({width:390,height:844});for(const theme of ['light','dark']){await page.emulateMedia({colorScheme:theme});await candidate(chosen.id).getByLabel('候选名称',{exact:true}).scrollIntoViewIfNeeded();await shot('mobile-review-'+theme+'.png');}await page.setViewportSize({width:1440,height:1000});await page.emulateMedia({colorScheme:'light'});
- await check('safe task link reload retains review edits and selection',async()=>{await dialog().getByRole('button',{name:'关闭并保留审核',exact:true}).click();await page.evaluate(id=>{location.hash='ontology-recognition='+encodeURIComponent(id);},t.id);await dialog().waitFor();await candidate(chosen.id).getByLabel('候选名称',{exact:true}).waitFor();assert.equal(await candidate(chosen.id).getByLabel('候选名称',{exact:true}).inputValue(),edited);await page.reload();await page.waitForLoadState('networkidle');await dismissNativeSetup(page);await dialog().waitFor();await candidate(chosen.id).getByLabel('候选名称',{exact:true}).waitFor();assert.equal(await candidate(chosen.id).getByLabel('候选名称',{exact:true}).inputValue(),edited);assert.equal(await candidate(chosen.id).getByRole('checkbox').first().isChecked(),true);});
- await check('uncertain response preserves identical adoption payload and request id',async()=>{const baseRevision=(await model()).revision;let fail=true;await page.route('**/recognition/tasks/*/adopt',async route=>{if(fail){fail=false;const committed=await route.fetch();assert.equal(committed.status(),200);return route.fulfill({status:503,json:{code:'ACCEPTANCE_UNAVAILABLE',message:'隔离验收服务暂不可用，请重试'}});}return route.continue();});assert.equal((await adopt()).status(),503);await dialog().getByRole('button',{name:/^确认采纳所选候选/}).scrollIntoViewIfNeeded();await shot('adoption-retained-retry.png');await dialog().getByRole('alert').first().waitFor();assert.equal(await candidate(chosen.id).getByLabel('候选名称',{exact:true}).inputValue(),edited);assert.equal((await adopt()).status(),200);assert.deepEqual(calls.at(-1),calls.at(-2));await candidate(chosen.id).getByText('已采纳',{exact:true}).waitFor();await page.unroute('**/recognition/tasks/*/adopt');const saved=await model();assert.equal(saved.revision,baseRevision+1);assert.equal(saved.model.working.objects.find(o=>o.id===chosen.definition.id)?.name,edited);assert.equal(saved.model.releases.some(r=>r.objectId===chosen.definition.id),false);});
+ await check('server draft restores review after recognition edit buffers are cleared and reload',async()=>{const revision=(await model()).revision;await closeReview();const saved=await getTask(t.id);assert.equal(saved.workflow.status,'draft');assert.equal(saved.workflow.step,3);assert.equal(saved.workflow.review.edits[chosen.id].name,edited);assert.deepEqual(saved.workflow.review.selected,[chosen.id]);assert.equal((await model()).revision,revision);await clearRecognitionBuffers();await page.evaluate(id=>{location.hash='ontology-recognition='+encodeURIComponent(id);},t.id);await dialog().waitFor();await candidate(chosen.id).getByLabel('候选名称',{exact:true}).waitFor();assert.equal(await candidate(chosen.id).getByLabel('候选名称',{exact:true}).inputValue(),edited);await page.reload();await page.waitForLoadState('networkidle');await dismissNativeSetup(page);await dialog().waitFor();await candidate(chosen.id).getByLabel('候选名称',{exact:true}).waitFor();assert.equal(await candidate(chosen.id).getByLabel('候选名称',{exact:true}).inputValue(),edited);assert.equal(await candidate(chosen.id).getByRole('checkbox').first().isChecked(),true);});
+ await check('fast refresh and failed autosave retain unsynchronized manual edits',async()=>{
+  const revision=(await model()).revision;
+  await page.route('**/recognition/tasks/*/draft',route=>route.fulfill({status:503,json:{code:'ACCEPTANCE_OFFLINE',message:'隔离验收保存不可用'}}));
+  await candidate(chosen.id).getByLabel('候选名称',{exact:true}).fill('快速刷新保留的编辑');await page.reload();await page.waitForLoadState('networkidle');await dismissNativeSetup(page);await candidate(chosen.id).getByLabel('候选名称',{exact:true}).waitFor();assert.equal(await candidate(chosen.id).getByLabel('候选名称',{exact:true}).inputValue(),'快速刷新保留的编辑');
+  const failed=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/draft')&&r.status()===503);await candidate(chosen.id).getByLabel('候选名称',{exact:true}).fill('保存失败后保留的编辑');await failed;
+  assert.equal((await getTask(t.id)).workflow.review.edits[chosen.id].name,edited);
+  await page.reload();await page.waitForLoadState('networkidle');await dismissNativeSetup(page);await candidate(chosen.id).getByLabel('候选名称',{exact:true}).waitFor();assert.equal(await candidate(chosen.id).getByLabel('候选名称',{exact:true}).inputValue(),'保存失败后保留的编辑');
+  await page.unroute('**/recognition/tasks/*/draft');await candidate(chosen.id).getByLabel('候选名称',{exact:true}).fill(edited);const saved=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/draft')&&r.status()===200);await dialog().getByRole('button',{name:'保存草稿',exact:true}).click();await saved;assert.equal((await getTask(t.id)).workflow.review.edits[chosen.id].name,edited);assert.equal((await model()).revision,revision);
+ });
+ await check('uncertain response preserves identical adoption payload and request id',async()=>{const baseRevision=(await model()).revision;let fail=true;await page.route('**/recognition/tasks/*/adopt',async route=>{if(fail){fail=false;const committed=await route.fetch();assert.equal(committed.status(),200);return route.fulfill({status:503,json:{code:'ACCEPTANCE_UNAVAILABLE',message:'隔离验收服务暂不可用，请重试'}});}return route.continue();});assert.equal((await adopt()).status(),503);await dialog().getByRole('button',{name:/^确认入库/}).scrollIntoViewIfNeeded();await shot('adoption-retained-retry.png');await dialog().getByRole('alert').first().waitFor();await candidate(chosen.id).getByText(edited,{exact:true}).waitFor();assert.equal((await adopt()).status(),200);assert.deepEqual(calls.at(-1),calls.at(-2));await candidate(chosen.id).getByText('已采纳',{exact:true}).waitFor();await page.unroute('**/recognition/tasks/*/adopt');const saved=await model();assert.equal(saved.revision,baseRevision+1);assert.equal(saved.model.working.objects.find(o=>o.id===chosen.definition.id)?.name,edited);assert.equal(saved.model.releases.some(r=>r.objectId===chosen.definition.id),false);});
  if(!live){
-  await check('partial adoption, endpoint validation and explicit stale-model acknowledgement',async()=>{await choose('candidate-relation');await dialog().getByText(/关系端点需已存在或同时选中/).waitFor();assert.equal(await dialog().getByRole('button',{name:/^确认采纳所选候选/}).isEnabled(),false);await choose('candidate-location');const before=await model();const modified=structuredClone(before.model);modified.working.objects.find(o=>o.id===chosen.definition.id).description='隔离并发修改';const saved=await api('/model','PUT',{model:modified,revision:before.revision});assert.equal(saved.status,200);assert.equal((await adopt()).status(),409);await dialog().getByRole('checkbox',{name:'已核对模型变化',exact:true}).waitFor();assert.equal(await dialog().getByRole('button',{name:/^确认采纳所选候选/}).isEnabled(),false);assert.equal(await candidate('candidate-location').getByRole('checkbox').first().isChecked(),true);await dialog().getByRole('checkbox',{name:'已核对模型变化',exact:true}).check();assert.equal((await adopt()).status(),200);await candidate('candidate-relation').getByText('已采纳',{exact:true}).waitFor();assert.equal(calls.at(-1).acknowledgeModelChange,true);assert.deepEqual(calls.at(-1).selections.map(s=>s.candidateId).sort(),['candidate-location','candidate-relation']);await choose('candidate-semantic');assert.equal((await adopt()).status(),200);await candidate('candidate-semantic').getByText('已采纳',{exact:true}).waitFor();assert.ok((await model()).model.semantics.items.some(i=>i.id===t.candidates.find(c=>c.kind==='semantic').definition.id&&i.draft));});
-  await check('inference failure and persisted cancellation remain recoverable',async()=>{const failed=await upload('inference-failure.csv');await dialog().getByRole('button',{name:'开始识别',exact:true}).click();await dialog().getByRole('button',{name:'重试识别',exact:true}).waitFor();assert.equal((await getTask(failed.id)).status,'failed');assert.equal(await dialog().locator('[data-candidate-id]').count(),0);const cancel=await upload('inference-cancel.csv');await dialog().getByRole('button',{name:'开始识别',exact:true}).click();await dialog().getByRole('button',{name:'取消识别',exact:true}).click();await dialog().getByRole('button',{name:'重试识别',exact:true}).waitFor();assert.equal((await getTask(cancel.id)).status,'cancelled');assert.equal((await getTask(cancel.id)).candidates.length,0);});
+  await check('partial adoption, endpoint validation and explicit stale-model acknowledgement',async()=>{await choose('candidate-relation');await dialog().getByText(/关系端点需已存在或同时选中/).waitFor();assert.equal(await dialog().getByRole('button',{name:'确认审核，下一步',exact:true}).isEnabled(),false);await choose('candidate-location');const before=await model();const modified=structuredClone(before.model);modified.working.objects.find(o=>o.id===chosen.definition.id).description='隔离并发修改';const saved=await api('/model','PUT',{model:modified,revision:before.revision});assert.equal(saved.status,200);assert.equal((await adopt()).status(),409);await dialog().getByRole('checkbox',{name:'已核对模型变化',exact:true}).waitFor();assert.equal(await dialog().getByRole('button',{name:'确认审核，下一步',exact:true}).isEnabled(),false);assert.equal(await candidate('candidate-location').getByRole('checkbox').first().isChecked(),true);await dialog().getByRole('checkbox',{name:'已核对模型变化',exact:true}).check();assert.equal((await adopt()).status(),200);await candidate('candidate-relation').getByText('已采纳',{exact:true}).waitFor();assert.equal(calls.at(-1).acknowledgeModelChange,true);assert.deepEqual(calls.at(-1).selections.map(s=>s.candidateId).sort(),['candidate-location','candidate-relation']);await choose('candidate-semantic');assert.equal((await adopt()).status(),200);await candidate('candidate-semantic').getByText('已采纳',{exact:true}).waitFor();assert.ok((await model()).model.semantics.items.some(i=>i.id===t.candidates.find(c=>c.kind==='semantic').definition.id&&i.draft));});
+  await check('inference failure and persisted cancellation remain recoverable',async()=>{const failed=await upload('inference-failure.csv');await goAI();await dialog().getByRole('button',{name:'开始 AI 分析',exact:true}).click();await dialog().getByRole('button',{name:'重试 AI 分析',exact:true}).waitFor();assert.equal((await getTask(failed.id)).status,'failed');assert.equal(await dialog().locator('[data-candidate-id]').count(),0);const cancel=await upload('inference-cancel.csv');await goAI();await dialog().getByRole('button',{name:'开始 AI 分析',exact:true}).click();await dialog().getByRole('button',{name:'取消识别',exact:true}).click();await dialog().getByRole('button',{name:'重试 AI 分析',exact:true}).waitFor();assert.equal((await getTask(cancel.id)).status,'cancelled');assert.equal((await getTask(cancel.id)).candidates.length,0);});
  }
  await check('modal focus isolation, mobile and light/dark themes',async()=>{await page.evaluate(()=>document.querySelector('.moo-ontology-background button')?.focus());await page.keyboard.press('Tab');assert.equal(await dialog().evaluate(e=>e.contains(document.activeElement)),true);assert.equal(await page.locator('.moo-ontology-background').evaluate(e=>e.inert),true);await page.getByTestId('metaontoos-chat-dock').waitFor({state:'hidden'});await page.setViewportSize({width:390,height:844});for(const theme of ['light','dark']){await page.emulateMedia({colorScheme:theme});await shot('mobile-'+theme+'.png');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}await page.setViewportSize({width:1440,height:1000});});
- await check('existing manual creation remains available and single official composer',async()=>{await dialog().getByRole('button',{name:'关闭并保留审核',exact:true}).click();await page.getByRole('button',{name:'+ 创建',exact:true}).click();const manual=page.getByTestId('object-creation');await manual.waitFor();await shot('manual-creation.png');await manual.locator('input[name=name]').fill('保留手动输入');await page.evaluate(id=>{location.hash='ontology-recognition='+id;},t.id);assert.equal(await dialog().count(),0);assert.equal(await manual.locator('input[name=name]').inputValue(),'保留手动输入');const close=manual.getByRole('button',{name:/关闭/}).first();await close.click();await page.getByTestId('object-draft-inbox').getByRole('button',{name:'关闭草稿箱',exact:true}).last().click();await page.getByRole('button',{name:'继续打开文档识别任务',exact:true}).click();await dialog().waitFor();await dialog().getByRole('button',{name:'关闭并保留审核',exact:true}).click();assert.ok(await page.locator('[data-conversation-content] [contenteditable="true"]').count()<=1);});
+ await check('existing manual creation remains available and single official composer',async()=>{await closeReview();await page.getByRole('button',{name:'+ 创建',exact:true}).click();const manual=page.getByTestId('object-creation');await manual.waitFor();await shot('manual-creation.png');await manual.locator('input[name=name]').fill('保留手动输入');await page.evaluate(id=>{location.hash='ontology-recognition='+id;},t.id);assert.equal(await dialog().count(),0);assert.equal(await manual.locator('input[name=name]').inputValue(),'保留手动输入');const close=manual.getByRole('button',{name:/关闭/}).first();await close.click();await page.getByTestId('object-draft-inbox').getByRole('button',{name:'关闭草稿箱',exact:true}).last().click();await page.getByRole('button',{name:'继续打开文档识别任务',exact:true}).click();await dialog().waitFor();await closeReview();assert.ok(await page.locator('[data-conversation-content] [contenteditable="true"]').count()<=1);});
  if(live)await verifyNativeRecognition({page,runtime,api,check,shot,report});
  const sql=createRequire(resolve(root,'../../backend/package.json'))('postgres')(config.databaseUrl,{max:1,onnotice:()=>{}});try{await sql.begin(async tx=>{
   await tx`select set_config('metaontoos.workspace_id',${config.workspaceId},true),set_config('metaontoos.operator_id',${config.operatorId},true)`;
+  report.readback={tasks:[]};
   for(const id of [t.id,...(report.native?[report.native.taskId]:[])]){
    const fresh=await getTask(id),rows=await tx`select payload from metaontoos_ontology.recognition_tasks where workspace_id=${config.workspaceId} and id=${id}`;assert.deepEqual(rows[0].payload,fresh);
+   assert.equal(fresh.workflow.status,'completed');assert.equal(fresh.workflow.step,4);report.readback.tasks.push({id,status:fresh.workflow.status,step:fresh.workflow.step,adoptedCandidateIds:fresh.workflow.adoptedCandidateIds});
    const originals=await tx`select id,sha256,original from metaontoos_ontology.recognition_attachments where workspace_id=${config.workspaceId} and task_id=${id}`;
    for(const original of originals){assert.equal(createHash('sha256').update(original.original).digest('hex'),original.sha256);assert.equal(fresh.files.find(file=>file.id===original.id)?.sha256,original.sha256);}
   }
-  const saved=await model(),stored=await tx`select snapshot from metaontoos_ontology.workspaces where id=${config.workspaceId}`;assert.deepEqual(stored[0].snapshot,saved);
+  const saved=await model(),stored=await tx`select snapshot from metaontoos_ontology.workspaces where id=${config.workspaceId}`;assert.deepEqual(stored[0].snapshot,saved);report.readback.modelRevision=saved.revision;report.readback.snapshotSha256=createHash('sha256').update(JSON.stringify(saved)).digest('hex');
  });report.checks.push('fresh API and scoped PostgreSQL model/tasks/original-byte hashes match');}finally{await sql.end();}
  assert.deepEqual(report.pageErrors,[]);
 }catch(e){report.error=String(e.message).replace(/([?&](?:token|secret|key|password|auth)[^=]*=)[^&\s"']+/gi,'$1[redacted]');await shot('failure.png').catch(()=>{});console.error(report.error);process.exitCode=1;}
