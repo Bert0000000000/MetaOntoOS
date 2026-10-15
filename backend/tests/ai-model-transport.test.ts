@@ -1,3 +1,4 @@
+import {DomainError} from '../src/ontology/domain.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -35,10 +36,10 @@ test('owned HTTP fixture receives exact protocol body and credential; invalid re
 });
 test('trusted destination policy rejects unapproved origins before DNS and rejects unsafe resolved IPs',async()=>{
  const {resolveModelDestination,isPublicAddress}=await import('../src/ai/model-network.ts');let lookups=0;const resolver=async()=>{lookups++;return [{address:'127.0.0.1',family:4}];};
- await assert.rejects(resolveModelDestination('https://attacker.example/v1','openai-completions',undefined,resolver), (e:any)=>e.code==='MODEL_ORIGIN_NOT_APPROVED');assert.equal(lookups,0);
- await assert.rejects(resolveModelDestination('https://api.deepseek.com','openai-completions',undefined,resolver),(e:any)=>e.code==='MODEL_DESTINATION_BLOCKED');
+ await assert.rejects(resolveModelDestination('https://attacker.example/v1','openai-completions',undefined,resolver), (e:unknown)=>e instanceof DomainError&&e.status===422&&e.code==='MODEL_ORIGIN_NOT_APPROVED');assert.equal(lookups,0);
+ await assert.rejects(resolveModelDestination('https://api.deepseek.com','openai-completions',undefined,resolver),(e:unknown)=>e instanceof DomainError&&e.status===422&&e.code==='MODEL_DESTINATION_BLOCKED');
  for(const address of ['127.0.0.1','10.1.1.1','169.254.169.254','100.100.100.200','224.0.0.1','0.0.0.0','192.168.1.1','::1','::ffff:127.0.0.1','fe80::1','fc00::1','ff02::1','2001:db8::1'])assert.equal(isPublicAddress(address),false,address);
  assert.equal(isPublicAddress('8.8.8.8'),true);assert.equal(isPublicAddress('2606:4700:4700::1111'),true);
  assert.equal(isPublicAddress('3fff::1'),false);assert.equal(isPublicAddress('192.88.99.1'),false);
- await assert.rejects(resolveModelDestination('http://169.254.169.254','openai-completions',{allowedOrigins:[{origin:'http://169.254.169.254',addresses:['169.254.169.254']}]}),(e:any)=>e.code==='MODEL_DESTINATION_BLOCKED');
+ await assert.rejects(resolveModelDestination('http://169.254.169.254','openai-completions',{allowedOrigins:[{origin:'http://169.254.169.254',addresses:['169.254.169.254']}]}),(e:unknown)=>e instanceof DomainError&&e.status===422&&e.code==='MODEL_DESTINATION_BLOCKED');
 });

@@ -1,7 +1,8 @@
 import {lookup} from 'node:dns/promises';
 import {isIP} from 'node:net';
 import {DomainError} from '../ontology/domain.ts';
-export interface ModelNetworkPolicy {allowedOrigins:{origin:string;addresses?:string[]}[]}
+import {validateModelNetworkPolicy,type ModelNetworkPolicy} from './model-network-config.ts';
+export {validateModelNetworkPolicy,type ModelNetworkPolicy} from './model-network-config.ts';
 type Address={address:string;family:number};
 export function isPublicAddress(address:string):boolean{
  if(address==='168.63.129.16')return false;
@@ -15,10 +16,6 @@ function safePinnedAddress(address:string):boolean{
  if(isIP(address)===4){const [a,b]=address.split('.').map(Number) as [number,number];return a===127||a===10||a===172&&b>=16&&b<=31||a===192&&b===168;}
  if(isIP(address)===6){const normalized=new URL('http://['+address+']/').hostname.slice(1,-1).toLowerCase();return normalized==='::1'||/^f[cd][0-9a-f]{2}:/.test(normalized);}
  return false;
-}
-export function validateModelNetworkPolicy(value:ModelNetworkPolicy):void{
- if(!value||Object.keys(value).join(',')!=='allowedOrigins'||!Array.isArray(value.allowedOrigins)||value.allowedOrigins.length>32)throw Error('Invalid trusted model network policy');
- for(const item of value.allowedOrigins){const url=new URL(item.origin);if(url.origin!==item.origin||!['https:','http:'].includes(url.protocol)||url.username||url.password||Object.keys(item).some(k=>!['origin','addresses'].includes(k))||item.addresses!==undefined&&(!Array.isArray(item.addresses)||!item.addresses.length||item.addresses.length>16||item.addresses.some(a=>!isIP(a))))throw Error('Invalid trusted model origin');if(url.protocol==='http:'&&!item.addresses)throw Error('HTTP model origin requires explicit pinned addresses');}
 }
 export async function resolveModelDestination(endpoint:string,protocol:'openai-completions'|'openai-responses',policy?:ModelNetworkPolicy,resolver:(host:string)=>Promise<Address[]>=host=>lookup(host,{all:true,verbatim:true})){
  const url=new URL(endpoint);if(url.username||url.password||url.search||url.hash||!['http:','https:'].includes(url.protocol))throw new DomainError('模型服务基址无效。',422,'MODEL_DESTINATION_BLOCKED');
