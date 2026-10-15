@@ -166,6 +166,11 @@ try {
       }
       await form.getByRole('button',{name:'添加判断依据',exact:true}).click();
       await form.getByLabel('判断依据 1',{exact:true}).fill('最终判断依据应能完整滚动到官方输入框上方');
+      await form.getByRole('button',{name:'添加案例',exact:true}).click();
+      await form.getByLabel('案例输入 1',{exact:true}).fill('长表单案例输入');
+      await form.getByLabel('预期结果 1',{exact:true}).fill('案例预期结果保持可编辑');
+      await form.getByRole('button',{name:'添加使用限制',exact:true}).click();
+      await form.getByLabel('使用限制 1',{exact:true}).fill('最终使用限制应能完整滚动到官方输入框上方');
       report.aiLongFormLayouts=[];
       for(const size of [{width:1680,height:1050},{width:390,height:844}]){
         await page.setViewportSize(size);await compactGeometry();await singleComposer();
@@ -176,10 +181,10 @@ try {
         await canvasEnd();
         const main=await page.getByTestId('ai-frontend').boundingBox(),box=await canvas.boundingBox(),input=await dock().boundingBox();
         assert.ok(Math.abs(box.y+box.height-main.y-main.height)<1,'AI scrollport reaches the full-height main bottom');
-        const save=form.getByRole('button',{name:'保存草稿',exact:true}),last=form.getByLabel('判断依据 1',{exact:true});
+        const save=form.getByRole('button',{name:'保存草稿',exact:true}),last=form.getByLabel('使用限制 1',{exact:true});
         for(const control of [last,save]){
           const rect=await control.boundingBox();
-          assert.ok(rect.y>=box.y&&rect.y+rect.height<input.y,'last method criterion and save remain above the composer');
+          assert.ok(rect.y>=box.y&&rect.y+rect.height<input.y,'last method restriction and save remain above the composer');
           assert.equal(await control.evaluate(node=>{const r=node.getBoundingClientRect();return node.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));}),true,'last method controls receive pointer input');
         }
         await save.focus();assert.equal(await save.evaluate(node=>node===document.activeElement),true);

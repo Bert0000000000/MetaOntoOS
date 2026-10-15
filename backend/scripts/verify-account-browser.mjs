@@ -154,7 +154,7 @@ try {
     await page.getByRole('heading',{name:'账号与建模接入验收',exact:false}).waitFor();
     await page.screenshot({path:resolve(out,'merged-ontology.png')});
   });
-  if(!runtimeAcceptance)await verifyAiAccountSwitch({page,context,check,apiCall,admin,workspaceId,adminEmail,writerEmail,password,createdUsers,out,report});
+  const aiMethod=!runtimeAcceptance?await verifyAiAccountSwitch({page,context,check,apiCall,admin,workspaceId,adminEmail,writerEmail,password,createdUsers,out,report}):null;
   const readerContext=await browser.newContext();const readerPage=await readerContext.newPage();await readerPage.goto(origin+'/website/login');
   await check('真实低权限账号可读但不可写，旧官方cookie也不能授予原生工作台权限',async()=>{
     assert.equal((await apiCall('/metaontoos-platform/auth/login','POST',{email:readerEmail,password:password+'x'},readerPage)).status,401);
@@ -169,6 +169,12 @@ try {
     assert.equal((await apiCall('/metaontoos-platform/auth/accounts','GET',undefined,readerPage)).status,403);
     const ai=(await apiCall('/metaontoos-platform/ai-api/resources','GET',undefined,readerPage));assert.equal(ai.status,200,'AI read: '+JSON.stringify(ai));assert.equal(ai.body.canWrite,false);
     assert.equal((await apiCall('/metaontoos-platform/ai-api/resources','POST',{},readerPage)).status,403);
+    if(aiMethod){
+      assert.equal(ai.body.canPublish,false);assert.equal(ai.body.canManage,false);
+      assert.equal((await apiCall('/metaontoos-platform/ai-api/resources/'+aiMethod.id+'/versions','GET',undefined,readerPage)).status,200);
+      assert.equal((await apiCall('/metaontoos-platform/ai-api/resources/'+aiMethod.id+'/publish','POST',{revision:aiMethod.revision},readerPage)).status,403);
+      assert.equal((await apiCall('/metaontoos-platform/ai-api/resources/'+aiMethod.id+'/status','POST',{revision:aiMethod.revision,status:'disabled'},readerPage)).status,403);
+    }
     assert.equal((await readerPage.request.get(origin+'/',{maxRedirects:0})).status(),403);
     assert.equal((await readerPage.request.post(origin+'/metaontoos-platform/auth/enter',{headers:{Origin:origin},form:{},maxRedirects:0})).status(),403);
     const hostile=await page.request.post(origin+'/metaontoos-platform/auth/logout',{headers:{Origin:'https://hostile.invalid'},data:{}});assert.equal(hostile.status(),403);
@@ -211,7 +217,7 @@ finally {
   const listed=await provider('admin/users?page=1&per_page=1000');assert.equal(listed.status,200);
   for(const user of listed.body.users??[])if(acceptanceEmails.includes(user.email)&&!beforeUserIds.has(user.id))createdUsers.set(user.id,user.email);
   for(const [id,email] of createdUsers){const current=await provider('admin/users/'+id);assert.equal(current.body.email,email);assert.ok(email.includes(suffix));assert.equal((await provider('admin/users/'+id,'DELETE')).status,200);}
-  await admin.begin(async tx=>{for(const table of ['metaontoos_ai.changes','metaontoos_ai.resources','metaontoos_identity.sessions','metaontoos_identity.accounts','metaontoos_ontology.draft_history','metaontoos_ontology.model_history','metaontoos_ontology.objects','metaontoos_ontology.drafts','metaontoos_shared.secrets','metaontoos_shared.history'])await tx`delete from ${tx(table)} where workspace_id=${workspaceId}`;await tx`delete from metaontoos_ontology.workspaces where id=${workspaceId}`;await tx`delete from metaontoos_shared.workspaces where id=${workspaceId}`;});
+  await admin.begin(async tx=>{for(const table of ['metaontoos_ai.changes','metaontoos_ai.versions','metaontoos_ai.resources','metaontoos_identity.sessions','metaontoos_identity.accounts','metaontoos_ontology.draft_history','metaontoos_ontology.model_history','metaontoos_ontology.objects','metaontoos_ontology.drafts','metaontoos_shared.secrets','metaontoos_shared.history'])await tx`delete from ${tx(table)} where workspace_id=${workspaceId}`;await tx`delete from metaontoos_ontology.workspaces where id=${workspaceId}`;await tx`delete from metaontoos_shared.workspaces where id=${workspaceId}`;});
   const after=await snapshot();assert.deepEqual(after,before);report.existingBusinessIdentityUsersAndStoragePreserved=true;report.authAuditEvents='Provider may retain new audit events; live session token rotation fields and provider login timestamps are excluded from preservation hashes. No audit records were deleted.';
   }catch(error){process.exitCode=1;report.cleanupFailure=clean(error.message);console.error('Acceptance cleanup or preservation check failed; inspect its private proof.');}
   finally{await admin.end();await unlink(configFile).catch(()=>{});await unlink(resolve(integration,liveDirectory,'runtime.json')).catch(()=>{});}

@@ -91,9 +91,9 @@ assert.equal(readback.draft.criteria[0], '每条结论有依据');
 
 **Files:** AI 契约/领域/仓储/控制器、迁移新增 `versions` 及不可变权限、方法页面/编辑器、相关测试。
 
-**Interfaces:** config 扩展 `cases:{id:string,title:string,input:string,expected:string}[]`, `restrictions:string[]`。案例沿用原型的输入/预期结果与稳定标识，标题可选，不合并成无结构描述。`POST /resources/:id/publish` 与 `/status` 接受 `{revision}` 或 `{revision,status}`；`GET /resources/:id/versions` 返回不可变版本。版本由服务器从已保存草稿生成，不接受客户端快照。
+**Interfaces:** config 扩展 `cases:{id:string,title:string,input:string,expected:string}[]`, `restrictions:string[]`。案例沿用原型的输入/预期结果与稳定标识，标题可选，不合并成无结构描述。`POST /resources/:id/publish` 与 `/status` 接受 `{revision}` 或 `{revision,status}`；`GET /resources/:id/versions?cursor=...` 返回 `{versions,nextCursor}`。版本由服务器从已保存草稿生成，不接受客户端快照。目录支持服务端`search`及`cursor`；两类列表均最多20条且完整JSON页不超过8MiB。AI专用请求8MiB/响应9MiB，其他领域原有限额不变。
 
-- [ ] 先测试发布后继续编辑不改变 v1；无 publish 权限不能发布；停用阻止新发布/运行解析但历史可读；未完整步骤/输入输出/依据不能发布；旧 revision 无法发布。发布、保存与授权变更交错时按事务顺序确定结果。
+- [x] 先测试发布后继续编辑不改变 v1；无 publish 权限不能发布；停用阻止新发布/运行解析但历史可读；未完整步骤/输入输出/依据不能发布；旧 revision 无法发布。发布、保存与授权变更交错时按事务顺序确定结果。
 
 ```ts
 assert.equal(published.publishedVersion, 1);
@@ -102,9 +102,9 @@ assert.equal(afterDraftChange.publishedVersion, 1);
 assert.equal(afterDisable.status, 'disabled');
 ```
 
-- [ ] 新增不可变版本与历史记录，发布重新核对草稿内容/授权；案例 0–50 个，id 为有效且不重复的 key，title 0–200 字，input/expected 各 1–4000 字；限制 0–50 条、每条 1–2000 字。引用检查接口供后续类型和运行复用；被引用记录不硬删除。
-- [ ] 页面展示草稿/可引用版本/停用，能编辑案例限制、核对后发布、看历史及停用；所有结果来自服务，未接入运行的能力保持未开放。
-- [ ] 验证持久化读回/授权/旧版本不变/并发发布及 UI，单独提交本功能并按约定交付。
+- [x] 新增不可变版本与历史记录，发布重新核对草稿内容/授权；案例 0–50 个，id 为有效且不重复的 key，title 0–200 字，input/expected 各 1–4000 字；限制 0–50 条、每条 1–2000 字。引用检查接口供后续类型和运行复用；被引用记录不硬删除。
+- [x] 页面展示草稿/可引用版本/停用，能编辑案例限制、核对后发布、看历史及停用；所有结果来自服务，未接入运行的能力保持未开放。
+- [x] 验证持久化读回/授权/旧版本不变/并发发布及 UI；实现提交768be7e、42c7db9，容量/分页与查询回退修复9a910c5、7051add。整体独立复核无剩余发现；本地23/13/7组验收通过，main/CI/固定实例交付另见当前交付记录。
 
 ## 后续子计划与追踪
 
