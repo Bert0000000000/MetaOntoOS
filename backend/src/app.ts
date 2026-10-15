@@ -75,7 +75,12 @@ export async function createApp(config:RuntimeConfig):Promise<NestFastifyApplica
     const header=request.headers.authorization;
     if(typeof header!=='string'||!header.startsWith('Bearer ')||!timingSafeEqual(createHash('sha256').update(header.slice(7)).digest(),expected)) throw new DomainError('请通过已授权宿主访问本地工作区。',401,'UNAUTHORIZED');
     // Caller headers never choose workspace/operator; the private token binds both.
-    if(context.getClass()===OntologyController)await shared.authorize('ontology',request.method==='GET'?'read':'write');
+    if(context.getClass()===OntologyController){
+      // Resolve permission from Nest's selected handler, including encoded routes.
+      const handler=context.getHandler();
+      const read=[OntologyController.prototype.load,OntologyController.prototype.list,OntologyController.prototype.check,OntologyController.prototype.preview].includes(handler as never);
+      await shared.authorize('ontology',read?'read':'write');
+    }
     return true;
   }};
   app.useGlobalGuards(guard);app.useGlobalFilters(new ApiErrors());

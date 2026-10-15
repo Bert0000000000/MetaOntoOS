@@ -1,6 +1,6 @@
 # MetaOntoOS × official dsh workbench
 
-本包把 MetaOntoOS 业务页面和原型接入**真正的官方 DeepSeek Harness Web UI**。模块作为主页面，非对话页面在主内容区域提供悬浮的官方输入区，可展开为最右侧聊天栏。会话、聊天记录、模型选择、附件、命令和发送流程均复用 dsh。2026-10-15 起对象目录、四步创建及草稿箱直接挂载 React 并接入实际 Supabase，其余模块继续为明确标记的原型。
+本包把 MetaOntoOS 业务页面和原型接入**真正的官方 DeepSeek Harness Web UI**。模块作为主页面，非对话页面在主内容区域提供悬浮的官方输入区，可展开为最右侧聊天栏。会话、聊天记录、模型选择、附件、命令和发送流程均复用 dsh。2026-10-15 起本体全部建模导航/页签与共享配置直接挂载React并接入实际Supabase；其他中心显示尚未开放，原型仅保留为独立参考。
 
 ## 统一平台入口
 
@@ -94,3 +94,11 @@ npm run smoke
 升级需同时修改精确运行时版本、锁文件和启动版本校验，在新的独立 home 验证五入口主页面、最右侧对话、收起后输入与主区宽度、单实例编辑、会话与业务草稿、原生对话恢复及未认证/越界访问后再采用。不要用全局安装替换或复用用户原有 home 验证升级。
 
 核对来源：发布的官方 npm `0.2.1-alpha.2` 包（本次实际启动版本），以及官方源码基准 [`d743267388641bc76f17c45ce8b4c231aed1d32c`](https://github.com/deepseek-ai/deepseek-harness/tree/d743267388641bc76f17c45ce8b4c231aed1d32c)。主要契约位于官方 `dsh-client-ui-sidebar-right` 的 tab-registry/service/contract、`dsh-client-ui-sidebar` 的 footer action、`dsh-client-modules` 的 client manifest/ModuleLoader、`dsh-host-webserver` 的 route 和 `dsh-client-connection` 的 admission API；本次以发布包的实际类型声明及实现再次核对。
+
+## 本体建模验收
+
+本体建模命令、独立语义发布、模型核对/发布/恢复及来源副本预览经受保护同源代理进入NestJS/Drizzle。核对与预览POST由已解析处理器及仓储事务按read授权，命令按write授权。保留共享授权锁、固定引用及历史不可变边界。
+
+从仓库根运行 `node integrations/dsh-workbench/scripts/run-ontology-modeling-local.mjs` 可使用已安装运行时创建临时3113/3114 UUID测试工作区，执行真实Supabase UI→API→SQL及独立API重启/全新浏览器读回，最后关闭本次进程并清理八表精确测试范围。它不调用根开发启停命令，不沿用正常vaultKey/home，不绕过本机变更保护。私有证据在 `.local/modeling-acceptance/evidence/`，不要分享runtime认证入口或原始私有报告。
+
+正常固定实例使用 `test-ontology-modeling-browser.mjs --read-only`，并指定 `METAONTOOS_RUNTIME_FILE`、`METAONTOOS_API_CONFIG`、`METAONTOOS_MODELING_OUTPUT`（必要时 `METAONTOOS_MODELING_CLIENT_FILE`）。此模式禁止所有本体写请求，绝不点击对象“+创建”；只打开/取消尚未提交的编辑器，覆盖六导航/九页签/全局规则与主题窄屏。CI完整建模在原持久化初始化后运行，拥有独立的随后API重启证明，最后保留共享套件及共享只读阶段。详见[建模交付记录](../../docs/development/2026-10-15-ontology-modeling-delivery.md)。

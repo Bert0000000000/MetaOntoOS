@@ -56,8 +56,8 @@ export class OntologyRepository {
     const captured=structuredClone(command);
     return this.transaction(async(tx,current)=>{assertRevision(current.revision,revision);return this.writeModel(tx,applyModelingCommand(current,captured,this.modelingContext()),current);});
   }
-  check(target:PublicationTarget) {const captured=structuredClone(target);return this.transaction(async(_tx,current)=>checkPublication(current,captured,this.modelingContext()));}
-  preview(request:DataPreviewRequest) {const captured=structuredClone(request);return this.transaction(async(_tx,current)=>previewData(current,captured));}
+  check(target:PublicationTarget) {const captured=structuredClone(target);return this.transaction(async(_tx,current)=>checkPublication(current,captured,this.modelingContext()),'read');}
+  preview(request:DataPreviewRequest) {const captured=structuredClone(request);return this.transaction(async(_tx,current)=>previewData(current,captured),'read');}
   listDrafts():Promise<ObjectCreationDraft[]> {return this.transaction(async tx=>(await tx.select().from(schema.drafts).where(eq(schema.drafts.workspaceId,this.config.workspaceId)).orderBy(asc(schema.drafts.id))).map(x=>x.payload),'read');}
 
   private insertDraft(draft:ObjectCreationDraft):Promise<ObjectCreationDraft> {

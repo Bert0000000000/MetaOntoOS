@@ -26,9 +26,9 @@ frontend/
 └─ verification/                 本轮截图与验收报告
 ```
 
-dsh 适配在 `../integrations/dsh-workbench/`，该插件复用宿主 React 与现有 esbuild。2026-10-15 起本体对象目录与建模首版直接加载 React 业务页面；本体其余功能及其他中心继续保留原型入口。
+dsh 适配在 `../integrations/dsh-workbench/`，该插件复用宿主 React 与现有 esbuild。2026-10-15 起本体对象目录与建模首版直接加载 React 业务页面；本体全部建模页签及共享配置使用原生业务页面，其余中心显示未开放边界；独立原型保留供设计参考。
 
-正式首页及后续中心页面按[正式业务前端技术方案](../docs/architecture/frontend-technology.md)推进。[业务包 packages/workbench](packages/workbench/README.md)交付对象目录、对象/属性管理、四步创建及独立草稿箱，正式平台采用HTTP数据接口；首页读取同一服务端模型，尚未迁移的本体内容通过原型参考访问。
+正式首页及后续中心页面按[正式业务前端技术方案](../docs/architecture/frontend-technology.md)推进。[业务包 packages/workbench](packages/workbench/README.md)交付对象目录、对象/属性管理、四步创建及独立草稿箱，正式平台采用HTTP数据接口；首页读取同一服务端模型，关联语义、关系、动作/编排、来源绑定、规则、预览与版本通过真实建模API持久化；正式页面不提供原型入口。
 
 ## 开发与生产预览
 

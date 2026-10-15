@@ -7,14 +7,19 @@ import { readConfig } from '../src/config.ts';
 import { OntologyRepository } from '../src/ontology/repository.ts';
 import { createApp } from '../src/app.ts';
 import { emptyModel } from '../src/ontology/domain.ts';
+import { SharedRepository } from '../src/shared/repository.ts';
+import { assertSharedAccess } from '../src/shared/domain.ts';
+import { sql } from 'drizzle-orm';
 const config=await readConfig(),adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
 test('real modeling API/DB: source copies, commands, CAS, immutable releases, restart readback and preservation',async()=>{
   const admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}}),scope=`test-modeling-${randomUUID()}`;
   const inventory=async()=>{
     const tables=['workspaces','objects','drafts','model_history','draft_history'],result:Record<string,unknown>={};
     for(const table of tables) result[table]=(await admin.unsafe(`SELECT count(*) AS n FROM metaontoos_ontology.${table}`))[0].n;
+    for(const table of ['workspaces','history','secrets']) result['shared.'+table]=(await admin.unsafe(`SELECT count(*) AS n FROM metaontoos_shared.${table}`))[0].n;
     for(const table of ['auth.users','storage.objects']) {const [exists]=await admin`SELECT to_regclass(${table}) as name`;result[table]=exists!.name?(await admin.unsafe(`SELECT count(*) AS n FROM ${table}`))[0].n:null;}
-    const normal=await admin`SELECT snapshot FROM metaontoos_ontology.workspaces WHERE id='local-ontology'`;result.normalHash=createHash('sha256').update(JSON.stringify(normal)).digest('hex');return result;
+    const normal=await admin`SELECT snapshot FROM metaontoos_ontology.workspaces WHERE id='local-ontology'`;result.normalHash=createHash('sha256').update(JSON.stringify(normal)).digest('hex');
+    result.sharedHash=createHash('sha256').update(JSON.stringify(await admin`SELECT state FROM metaontoos_shared.workspaces WHERE id='local-ontology'`)).digest('hex');return result;
   };
   const before=await inventory(),local={...config,workspaceId:scope},repo=new OntologyRepository(local),app=await createApp(local),server=app.getHttpAdapter().getInstance();
   const request=(path:string,payload:any,authorized=true)=>server.inject({method:'POST',url:`/api/ontology/modeling/${path}`,payload,headers:authorized?{authorization:`Bearer ${config.apiToken}`,'x-workspace-id':'local-ontology'}:{}});
@@ -91,7 +96,58 @@ test('real modeling API/DB: source copies, commands, CAS, immutable releases, re
     const history=await admin`SELECT snapshot FROM metaontoos_ontology.model_history WHERE workspace_id=${scope} ORDER BY revision DESC LIMIT 1`;assert.deepEqual(history[0]!.snapshot,saved);
     console.log('modeling DB preservation: UUID-owned workspace, source rows 0/false/null, immutable histories and normal snapshot hash verified');
   }finally{
-    await app.close();await repo.close();await admin.begin(async tx=>{await tx`DELETE FROM metaontoos_ontology.draft_history WHERE workspace_id=${scope}`;await tx`DELETE FROM metaontoos_ontology.model_history WHERE workspace_id=${scope}`;await tx`DELETE FROM metaontoos_ontology.objects WHERE workspace_id=${scope}`;await tx`DELETE FROM metaontoos_ontology.drafts WHERE workspace_id=${scope}`;await tx`DELETE FROM metaontoos_ontology.workspaces WHERE id=${scope}`;});
-    try{assert.deepEqual(await inventory(),before);console.log('modeling DB cleanup: all five ontology inventories + Auth/Storage counts + normal workspace hash unchanged');}finally{await admin.end();}
+    await app.close();await repo.close();await admin.begin(async tx=>{await tx`DELETE FROM metaontoos_ontology.draft_history WHERE workspace_id=${scope}`;await tx`DELETE FROM metaontoos_ontology.model_history WHERE workspace_id=${scope}`;await tx`DELETE FROM metaontoos_ontology.objects WHERE workspace_id=${scope}`;await tx`DELETE FROM metaontoos_ontology.drafts WHERE workspace_id=${scope}`;await tx`DELETE FROM metaontoos_ontology.workspaces WHERE id=${scope}`;await tx`DELETE FROM metaontoos_shared.secrets WHERE workspace_id=${scope}`;await tx`DELETE FROM metaontoos_shared.history WHERE workspace_id=${scope}`;await tx`DELETE FROM metaontoos_shared.workspaces WHERE id=${scope}`;});
+    try{assert.deepEqual(await inventory(),before);console.log('modeling DB cleanup: all eight ontology/shared inventories + Auth/Storage counts + normal ontology/shared hashes unchanged');}finally{await admin.end();}
+  }
+});
+
+test('modeling read POSTs use resolved handlers and transaction read authorization; revoked and encoded writes fail closed',async t=>{
+  const scope='test-modeling-auth-'+randomUUID(),local={...config,workspaceId:scope},admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}});
+  const shared=new SharedRepository(local),app=await createApp(local),server=app.getHttpAdapter().getInstance(),headers={authorization:`Bearer ${config.apiToken}`};
+  const request=(url:string,payload:any,method:'POST'|'PUT'='POST')=>server.inject({method,url,payload,headers});
+  let state=(await shared.load()).state;
+  const command=async(action:string,payload:any)=>{state=(await shared.command({action,payload,revision:state.revision})).state;};
+  const role=async(actions:string[])=>{await command('role-save',{id:'deny',name:'测试拒绝',grants:[{resourceId:'ontology',actions,effect:'deny',recordScope:'all',hiddenFields:[]}]});await command('role-publish',{id:'deny'});await command('member-save',{id:config.operatorId,name:'测试操作员',kind:'human',email:'',roleIds:['administrator','deny']});};
+  try{
+    await role(['write']);
+    await t.test('read-only identity can check and preview including encoded resolved route, but cannot command or draft',async()=>{
+      for(const prefix of ['/api/ontology','/api/%6fntology']) {
+        assert.equal((await request(prefix+'/modeling/check',{target:{kind:'model'}})).statusCode,200);
+        assert.equal((await request(prefix+'/modeling/preview',{request:{objectId:'absent'}})).statusCode,200);
+        for(const path of ['/modeling/command','/drafts','/import'])assert.equal((await request(prefix+path,{command:{type:'unknown'},revision:0})).statusCode,403);
+        assert.equal((await request(prefix+'/model',{},'PUT')).statusCode,403);
+      }
+    });
+    await t.test('repository classifies reads separately; revocation after preflight is checked inside the same transaction',async()=>{
+      await shared.authorize('ontology','read');
+      let afterPreflight=false;
+      const repo=new OntologyRepository(local,async(tx,action)=>{
+        assert.equal(action,'read');
+        if(afterPreflight)await role(['read','write']);
+        const rows=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${scope} for share`) as any;
+        assertSharedAccess(rows[0].state,config.operatorId,'ontology',action);
+      });
+      try{
+        await repo.check({kind:'model'});await repo.preview({objectId:'absent'});
+        const review=await repo.check({kind:'model'});assert.ok(review.reviewToken);
+        afterPreflight=true;await assert.rejects(repo.check({kind:'model'}),error=>(error as any).status===403);
+        afterPreflight=false;await assert.rejects(repo.preview({objectId:'absent'}),error=>(error as any).status===403);
+        assert.equal((await request('/api/%6fntology/modeling/check',{target:{kind:'model'}})).statusCode,403);
+        assert.equal((await request('/api/ontology/modeling/command',{command:{type:'publish-model',version:'forbidden',scope:'test',changeNote:'test',reviewToken:review.reviewToken},revision:0})).statusCode,403);
+      }finally{await repo.close();}
+    });
+    await t.test('actual HTTP handler rechecks revocation after its successful guard preflight',async()=>{
+      await role(['write']);
+      const original=SharedRepository.prototype.authorize;let revoked=false;
+      // Boundary scheduling only: the real preflight completes, then a real DB command
+      // revokes read before the actual production repository transaction starts.
+      SharedRepository.prototype.authorize=async function(resource,action){await original.call(this,resource,action);if(!revoked&&resource==='ontology'){revoked=true;await role(['read','write']);}};
+      try{
+        const result=await request('/api/%6fntology/modeling/check',{target:{kind:'model'}});
+        assert.equal(revoked,true);assert.equal(result.statusCode,403);
+      }finally{SharedRepository.prototype.authorize=original;}
+    });
+  }finally{
+    await app.close();await shared.close();await admin.begin(async tx=>{for(const table of ['draft_history','model_history','objects','drafts'])await tx.unsafe(`delete from metaontoos_ontology.${table} where workspace_id=$1`,[scope]);await tx`delete from metaontoos_ontology.workspaces where id=${scope}`;for(const table of ['secrets','history'])await tx.unsafe(`delete from metaontoos_shared.${table} where workspace_id=$1`,[scope]);await tx`delete from metaontoos_shared.workspaces where id=${scope}`;});await admin.end();
   }
 });

@@ -1,6 +1,6 @@
 # MetaOntoOS 本体业务前端
 
-2026-10-15 范围：按原型还原对象目录、四步创建与创建草稿箱，接入实际 Supabase 持久化。页面直接进入官方 dsh 的本体中心 main 插槽，复用宿主 React、Button/Input/Modal 和统一主题；官网与登录继续由 Vite 提供。
+2026-10-15 范围：对象目录、四步创建、草稿箱及全部本体建模导航/页签，接入实际 Supabase 持久化。页面直接进入官方 dsh 的本体中心 main 插槽，复用宿主 React、Button/Input/Modal 和统一主题；官网与登录继续由 Vite 提供。
 
 ## 可操作内容
 
@@ -25,18 +25,18 @@
 
 平台首页星图和对象目录读取同一个服务端模型。无法读取时明确失败，不回退为初始示例或零数据。创建草稿有独立修订；服务端核验顺序、唯一编码、固定语义版本、并发CAS及重复完成。
 
-正式工作台不显示或跳转原型。未完成的本体导航和页签禁用并标记暂未开放；关联语义维护直接使用实际对象编辑器。其余中心显示未开放状态，历史会话模块页签只引导回主工作区。独立原型服务及其数据保持独立。
+正式本体六导航和九对象页签均为原生React页面：语义独立草稿/核对/发布、固定引用与明确升级/解除、关系图谱、动作契约、步骤拓扑、受目录约束的数据源绑定、业务/识别/取值规则、来源副本预览、版本比较/发布/恢复。全局“动作与编排”提供“规则与取值”二级入口与对象范围筛选。共享配置使用独立SharedPage。正式工作台不显示或跳转原型；独立原型服务与历史证据保留。
 
-当前使用官方宿主访问认证及受信服务固定的本地操作员/工作区；企业用户登录和多租户管理尚未接入。业务实体查询、记录写操作、规则执行及模型发布不在本次实现范围。
+当前使用官方宿主访问认证及受信服务固定的本地操作员/工作区；企业用户登录和多租户管理尚未接入。正式模型可发布及恢复为新草稿；历史不可变。来源预览仅读取服务端持久化副本并保留示例/无更新时间标识；尚未接通外部企业连接。记录写操作、动作/规则/编排执行不在本次范围。
 
 ## 运行与检查
 
-先按 [业务后端说明](../../../backend/README.md)配置、迁移并启动现有 Supabase 上的 API，再从仓库的 `frontend/` 运行 `npm run build`；从 `integrations/dsh-workbench/` 运行 `npm run setup`（首次）、`npm run build:platform`、`npm run start:platform`。本轮独立工作区平台采用 `METAONTOOS_DSH_PORT=3103`、`METAONTOOS_WEBSITE_ORIGIN=http://127.0.0.1:3103`，登录入口为 http://127.0.0.1:3103/website/login。
-
-官网开发在 `frontend/` 配置 `METAONTOOS_WEBSITE_PORT=5175`、`METAONTOOS_WEBSITE_PLATFORM_ORIGIN=http://127.0.0.1:3103` 后运行 `npm run dev`。默认端口3101/5174继续可用；开发代理仅转换明确配置的同源 loopback 请求，其余 Origin 原样传递并由宿主拒绝。
+日常开发使用主目录main固定3103/3104和外部私有运行目录，由根目录 `npm run dev:restart` 管理，详见[固定开发环境](../../../docs/development/local-environment.md)。隔离工作树不要操作固定实例。完整本体浏览器写入验收使用一次性CI，或 `node integrations/dsh-workbench/scripts/run-ontology-modeling-local.mjs` 自动创建并清理3113/3114 UUID测试工作区；不复用正常工作区或home。
 
 本体组件经官方插件 esbuild 构建，源码修改后运行 `npm run build:platform` 并刷新工作台。React 与官方基础组件使用宿主 ModuleLoader 实例，业务包不创建 React 根。
 
 - `frontend/`: `npm run typecheck`、`npm test`。
 - `integrations/dsh-workbench/`: `npm run typecheck`、`npm test`、`npm run test:ontology`、`npm run test:floating-input`。
 - [持久化浏览器证据](../../../integrations/dsh-workbench/verification/ontology-persistence/README.md)。旧 Mock 阶段证据保留在 ontology-frontend，不作为本轮真实持久化证明。
+
+完整建模交付与验收边界见[当前建模交付记录](../../../docs/development/2026-10-15-ontology-modeling-delivery.md)。

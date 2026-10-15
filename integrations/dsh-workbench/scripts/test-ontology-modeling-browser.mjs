@@ -1,0 +1,186 @@
+import assert from 'node:assert/strict';
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import {resolve,dirname} from 'node:path';
+import {randomUUID,createHash} from 'node:crypto';
+import {dismissNativeSetup} from './browser-support.mjs';
+import {assertModelingMutationScope} from './modeling-acceptance-guard.mjs';
+
+const root=fileURLToPath(new URL('../',import.meta.url));
+const runtimeFile=process.env.METAONTOOS_RUNTIME_FILE||resolve(root,'.local/platform/runtime.json');
+const runtime=JSON.parse(await readFile(runtimeFile,'utf8'));
+const config=JSON.parse(await readFile(process.env.METAONTOOS_API_CONFIG||resolve(root,'../../backend/.local/runtime-config.json'),'utf8'));
+const output=process.env.METAONTOOS_MODELING_OUTPUT||resolve(root,'verification/ontology-modeling');
+const readonly=process.argv.includes('--read-only'),restart=process.argv.includes('--restart-readback');
+// Explicit opt-in is insufficient for normal data. The local host itself must bind a UUID test workspace.
+assertModelingMutationScope({readonly,ci:process.env.CI==='true',optIn:process.env.METAONTOOS_ACCEPTANCE_MUTATIONS==='true',workspaceId:config.workspaceId,port:config.port,origin:runtime.origin});
+await mkdir(output,{recursive:true});
+const require=createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE||'C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
+const {chromium}=require('playwright'),dbRequire=createRequire(resolve(root,'../../backend/package.json')),postgres=dbRequire('postgres');
+const sql=postgres(config.databaseUrl,{max:2,prepare:false,onnotice:()=>{}});
+const client=await readFile(process.env.METAONTOOS_MODELING_CLIENT_FILE||resolve(dirname(runtimeFile),'plugin/client.js'));
+const hash=value=>createHash('sha256').update(typeof value==='string'||Buffer.isBuffer(value)?value:JSON.stringify(value)).digest('hex');
+const report=restart?JSON.parse(await readFile(resolve(output,'report.json'),'utf8')):{generatedAt:new Date().toISOString(),origin:runtime.origin,scope:readonly?'configured workspace read-only':process.env.CI==='true'?'disposable CI fixture':'UUID isolated real Supabase',clientSha256:hash(client),checks:[],pageErrors:[],modelRequests:[],blockedWrites:[],commands:[],limitations:['来源记录为已登记、持久化的副本；示例标识及缺失更新时间原样保留，不声称外部企业连接。','动作与编排仅定义契约；不执行企业动作、表达式、调度或模型消息。','本机操作员绑定工作区，不代表企业SSO与多租户登录。']};
+const browser=await chromium.launch({headless:true}),contexts=[];
+const prefix='/metaontoos-platform/ontology-api';let page;
+const clean=value=>String(value).split(runtime.entryUrl).join('[private entry URL]').replace(/([?&](?:token|secret|key|password|auth)[^=]*=)[^&\s"']+/gi,'$1[redacted]');
+async function check(name,run){try{await run();report.checks.push({name,status:'passed'});console.log('PASS '+name);}catch(error){report.checks.push({name,status:'failed',error:clean(error.message)});await page?.screenshot({path:resolve(output,'failure.png')}).catch(()=>{});throw error;}}
+async function open(){
+  const context=await browser.newContext({viewport:{width:1440,height:980},locale:'zh-CN',timezoneId:'Asia/Shanghai'});contexts.push(context);
+  // Read-only system theme fixture, never a persisted host preference.
+  await context.route('**/api/settings/describe',async route=>{const response=await route.fetch(),body=await response.json();const theme=body.result?.value?.namespaces?.find(v=>v.ns==='ui-theme');if(theme){theme.value={...theme.value,preference:'system'};if(theme.user)theme.user={...theme.user,preference:'system'};}await route.fulfill({response,json:body});});
+  if(readonly)await context.route('**'+prefix+'/**',async route=>{const r=route.request(),path=new URL(r.url()).pathname.slice(prefix.length);if(r.method()==='GET'||r.method()==='POST'&&['/modeling/check','/modeling/preview'].includes(path))return route.continue();report.blockedWrites.push({method:r.method(),path});await route.abort('blockedbyclient');});
+  const current=await context.newPage();current.setDefaultTimeout(15000);
+  current.on('pageerror',e=>report.pageErrors.push(clean(e.message)));
+  current.on('request',r=>{const path=new URL(r.url()).pathname;if(r.method()==='POST'&&/\b(?:prompt|send-message|chat\/completions|responses)\b/.test(path))report.modelRequests.push(path);if(path===prefix+'/modeling/command')report.commands.push(r.postDataJSON()?.command?.type);});
+  current.on('response',async r=>{if(new URL(r.url()).pathname==='/plugins/'){const bytes=await r.body().catch(()=>Buffer.alloc(0));if(bytes.includes(client)){if(restart)report.restartServedClientMatches=true;else report.servedClientMatches=true;}}});
+  await current.goto(runtime.entryUrl);await current.waitForLoadState('networkidle');
+  const preview=current.getByRole('button',{name:'进入本地预览',exact:true});if(await preview.isVisible())await preview.click();await dismissNativeSetup(current);
+  if(!readonly){await current.getByRole('button',{name:'新建会话',exact:true}).first().click();const workspace=current.getByRole('button',{name:'选择工作区',exact:true});await workspace.waitFor();if(await workspace.innerText()!=='默认工作区'){await workspace.click();await current.getByRole('menuitem',{name:'默认工作区',exact:true}).click();}}
+  await current.getByTestId('metaontoos-center-ONTO').click();await current.getByTestId('ontology-frontend').waitFor();await current.getByRole('button',{name:'刷新目录',exact:true}).waitFor();return current;
+}
+async function api(path,method='GET',body){return page.evaluate(async({path,method,body,prefix})=>{const r=await fetch(prefix+path,{method,credentials:'same-origin',headers:body===undefined?{}:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});return {status:r.status,body:await r.json()};},{path,method,body,prefix});}
+async function model(){const r=await api('/model');assert.equal(r.status,200);assert.equal(r.body.source,'database');return r.body;}
+async function command(command){const current=await model(),r=await api('/modeling/command','POST',{command,revision:current.revision});assert.equal(r.status,200,JSON.stringify(r.body));return r.body;}
+async function db(){return sql.begin(async tx=>{await tx`select set_config('metaontoos.workspace_id',${config.workspaceId},true),set_config('metaontoos.operator_id',${config.operatorId},true)`;return {snapshot:(await tx`select snapshot from metaontoos_ontology.workspaces where id=${config.workspaceId}`)[0]?.snapshot,objects:(await tx`select definition from metaontoos_ontology.objects where workspace_id=${config.workspaceId} order by id`).map(r=>r.definition),drafts:(await tx`select payload from metaontoos_ontology.drafts where workspace_id=${config.workspaceId} order by id`).map(r=>r.payload),history:(await tx`select snapshot from metaontoos_ontology.model_history where workspace_id=${config.workspaceId} order by revision desc limit 1`)[0]?.snapshot};});}
+async function eventually(read,predicate,label){const until=Date.now()+15000;while(Date.now()<until){const v=await read();if(predicate(v))return v;await new Promise(r=>setTimeout(r,80));}throw Error(label);}
+const nav=name=>page.getByRole('navigation',{name:'本体业务导航'}).getByRole('button',{name,exact:true}).click();
+const tab=name=>page.getByRole('tablist',{name:'对象定义'}).getByRole('tab',{name:new RegExp('^'+name+'(?:\\s|$)')}).click();
+const card=name=>page.locator('article.moo-modeling-card').filter({has:page.getByRole('heading',{name,exact:true})});
+const dialog=()=>page.getByRole('dialog').last();
+async function selectObject(name){await nav('对象目录');await page.getByPlaceholder('搜索本体对象').fill(name);await page.getByRole('button',{name:new RegExp('选择'+name)}).click();await page.getByRole('heading',{name,exact:true}).waitFor();}
+async function fillFields(d,fields){for(const [label,value] of Object.entries(fields)){const c=d.getByLabel(label,{exact:true});const tag=await c.evaluate(e=>e.tagName);if(tag==='SELECT')await c.selectOption(value);else if(typeof value==='boolean')await c.setChecked(value);else await c.fill(String(value));}}
+async function saveEditor(d=dialog(),label='保存定义草稿'){await d.getByRole('button',{name:label,exact:true}).click();await d.waitFor({state:'hidden'});}
+async function definition(kind,name,fields,rows){await page.getByRole('button',{name:'创建'+kind,exact:true}).click();const d=dialog();await fillFields(d,{'名称':name,'定义编码':'test_'+randomUUID().slice(0,8),'业务说明':'隔离验收定义；仅契约，不执行企业动作',...fields});if(rows)await rows(d);await saveEditor(d);await card(name).waitFor();return d;}
+async function discardRetained(){const b=page.getByRole('button',{name:'放弃保留输入',exact:true});if(await b.isVisible()){page.once('dialog',d=>d.accept());await b.click();}}
+async function discardPublication(){const b=page.getByRole('button',{name:'放弃发布输入',exact:true});if(await b.isVisible()){page.once('dialog',d=>d.accept());await b.click();}}
+async function publish(version,semantic=false){const d=dialog();await fillFields(d,{'发布版本':version,'发布变更说明':'浏览器保存并核对的正式隔离测试发布',...(semantic?{}:{'生效范围':'隔离验收'})});await d.getByRole('button',{name:'核对当前保存内容',exact:true}).click();await d.getByRole('heading',{name:/^核对结果/}).waitFor();const ack=d.getByRole('checkbox');if(await ack.count())await ack.check();await d.getByRole('button',{name:'确认正式发布',exact:true}).click();await d.waitFor({state:'hidden'});}
+
+let state;
+try{
+  page=await open();
+  if(readonly){
+    const before=await db();
+    await check('配置工作区六导航九页签及全局规则只读覆盖，无原型挂载',async()=>{
+      assert.equal(await page.getByTestId('ontology-frontend').locator('iframe').count(),0);assert.equal(await page.locator('[data-metaontoos-reference]').count(),0);assert.equal(await page.getByRole('button',{name:/原型/}).count(),0);
+      for(const name of ['对象目录','本体图谱','语义与口径','动作与编排','数据源绑定','版本与发布'])await nav(name);
+      await nav('动作与编排');await page.getByRole('tablist',{name:'全局动作与规则'}).getByRole('tab',{name:'规则与取值',exact:true}).click();await page.getByLabel('对象范围',{exact:true}).selectOption('');
+      const object=(await model()).model.working.objects[0];if(object){await selectObject(object.name);for(const name of ['概览','属性','关联语义','关系','动作与编排','数据源绑定','规则与取值','数据预览','版本'])await tab(name);await tab('数据预览');await page.getByLabel('映射模式',{exact:true}).selectOption('draft');await page.locator('.moo-modeling-panel [role="status"]').waitFor();}
+    });
+    await check('未提交原生编辑器保留背景隔离、焦点、390px、主题与单一官方输入',async()=>{
+      await nav('语义与口径');await page.getByRole('button',{name:'新建语义',exact:true}).click();const d=dialog();await d.waitFor();await page.evaluate(()=>document.querySelector('.moo-ontology-background button')?.focus());assert.equal(await d.evaluate(e=>e.contains(document.activeElement)),true);assert.equal(await page.locator('.moo-ontology-background').evaluate(e=>e.inert),true);await page.getByTestId('metaontoos-chat-dock').waitFor({state:'hidden'});await d.getByRole('button',{name:'关闭并保留输入',exact:true}).click();await discardRetained();
+      await page.setViewportSize({width:390,height:844});for(const theme of ['light','dark']){await page.emulateMedia({colorScheme:theme});await page.screenshot({path:resolve(output,'readonly-390-'+theme+'.png')});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}assert.ok(await page.locator('[data-conversation-content] [contenteditable="true"]').count()<=1);
+    });
+    assert.deepEqual(await db(),before);assert.deepEqual(report.blockedWrites,[]);report.configuredSnapshotUnchanged=true;
+  }else if(restart){
+    state=JSON.parse(await readFile(resolve(output,'state.json'),'utf8'));const proof=JSON.parse(await readFile(resolve(output,'restart-proof.json'),'utf8'));assert.notEqual(proof.beforePid,proof.afterPid);
+    await check('新API进程与全新浏览器读回完整建模发布及SQL镜像和历史',async()=>{
+      const saved=await model(),stored=await db();assert.equal(hash(saved),state.snapshotHash);assert.deepEqual(stored.snapshot,saved);assert.deepEqual(stored.history,saved);assert.deepEqual(stored.objects.toSorted((a,b)=>a.id.localeCompare(b.id)),saved.model.working.objects.toSorted((a,b)=>a.id.localeCompare(b.id)));
+      await selectObject(state.objectName);await tab('关系');await card(state.names.relations).waitFor();await tab('数据预览');await page.getByLabel('正式模型版本',{exact:true}).selectOption(state.version);await page.getByRole('columnheader',{name:'来源值',exact:true}).waitFor();await page.screenshot({path:resolve(output,'restart-preview.png')});
+      for(const [collection,name]of Object.entries(state.names))assert.ok(saved.model.working[collection].some(v=>v.name===name));assert.equal(saved.model.semantics.items.find(s=>s.id===state.semanticId).versions.length,2);
+    });report.serviceRestartReadback=true;
+  }else{
+    const suffix=randomUUID().slice(0,8),objectName='隔离建模设备 '+suffix,key='modeling_'+suffix;
+    state={objectName,key,names:{},version:'model-'+suffix};
+    await check('仅隔离空工作区显式导入已有数据库来源副本；无浏览器业务缓存',async()=>{
+      const saved=await model();if(saved.revision===0){assert.ok(process.env.METAONTOOS_MODELING_SOURCE_FILE,'Empty local fixture requires explicit persisted-source catalog');const sources=JSON.parse(await readFile(process.env.METAONTOOS_MODELING_SOURCE_FILE,'utf8'));const fixture=structuredClone(saved.model);fixture.sources=sources;assert.equal((await api('/import','POST',{model:fixture,revision:0})).status,200);await page.getByRole('button',{name:'刷新目录',exact:true}).click();}
+      assert.equal(await page.evaluate(()=>localStorage.getItem('metaontoos-ontology-frontend-v1')),null);assert.equal(await page.getByTestId('ontology-frontend').locator('iframe').count(),0);
+      const sources=(await model()).model.sources;state.source=sources.find(s=>s.status!=='unavailable'&&s.entities?.some(e=>e.records?.length));assert.ok(state.source);state.entity=state.source.entities.find(e=>e.records?.length);state.field=state.entity.fields.find(f=>f!==state.entity.keyField)||state.entity.fields[0];
+    });
+    await check('UI四步创建对象及属性保存到真实API和SQL',async()=>{
+      await page.getByRole('button',{name:/^[+＋] 创建$/}).click();const w=page.getByTestId('object-creation');await w.locator('[name="name"]').fill(objectName);await w.locator('[name="key"]').fill(key);await w.locator('[name="description"]').fill('隔离建模全链路验收');
+      for(let i=0;i<3;i++)await w.getByRole('button',{name:'下一步',exact:true}).click();await w.getByRole('button',{name:'完成创建并进入目录',exact:true}).click();await w.waitFor({state:'hidden'});await selectObject(objectName);
+      state.objectId=(await model()).model.working.objects.find(o=>o.key===key).id;
+      await tab('属性');await page.getByRole('button',{name:'新增属性',exact:true}).click();const d=dialog();await fillFields(d,{'属性名称':'来源值','属性编码':'source_value','业务类型':'string','属性来源':'source','属性说明':'来源副本中的原始字段值'});await saveEditor(d,'保存模型草稿');
+      const stored=await db();state.propertyId=stored.objects.find(o=>o.id===state.objectId).properties.find(p=>p.key==='source_value').id;assert.ok(state.propertyId);assert.deepEqual(stored.snapshot,await model());
+    });
+    await check('UI对象及属性完整修改/删除CRUD不残留测试定义',async()=>{
+      await page.getByRole('button',{name:'新增属性',exact:true}).click();let d=dialog();await fillFields(d,{'属性名称':'临时属性','属性编码':'temporary_value','业务类型':'string','属性来源':'platform'});await saveEditor(d,'保存模型草稿');
+      let row=page.getByRole('row').filter({hasText:'temporary_value'});await row.getByRole('button',{name:'编辑',exact:true}).click();d=dialog();await d.getByLabel('属性说明',{exact:true}).fill('待删除属性已修改');await saveEditor(d,'保存模型草稿');await row.getByRole('button',{name:'删除',exact:true}).click();await dialog().getByRole('button',{name:'确认删除',exact:true}).click();await dialog().waitFor({state:'hidden'});assert.equal(await row.count(),0);
+      await page.getByRole('button',{name:/^[+＋] 创建$/}).click();const w=page.getByTestId('object-creation'),temporary='临时对象 '+suffix;await w.locator('[name="name"]').fill(temporary);await w.locator('[name="key"]').fill('temporary_'+suffix);for(let i=0;i<3;i++)await w.getByRole('button',{name:'下一步',exact:true}).click();await w.getByRole('button',{name:'完成创建并进入目录',exact:true}).click();await w.waitFor({state:'hidden'});await selectObject(temporary);await page.getByRole('button',{name:'修改对象',exact:true}).click();d=dialog();await d.getByLabel('业务说明',{exact:true}).fill('临时对象已修改');await saveEditor(d,'保存模型草稿');assert.equal((await model()).model.working.objects.find(o=>o.name===temporary).description,'临时对象已修改');await page.getByRole('button',{name:'删除对象',exact:true}).click();await dialog().getByRole('button',{name:'确认删除',exact:true}).click();await dialog().waitFor({state:'hidden'});assert.equal((await model()).model.working.objects.some(o=>o.name===temporary),false);await selectObject(objectName);
+    });
+    await check('UI语义草稿CRUD、独立核对发布1.0并固定对象与属性引用',async()=>{
+      await nav('语义与口径');await page.getByRole('button',{name:'新建语义',exact:true}).click();let d=dialog();await fillFields(d,{'规范名称':'设备口径 '+suffix,'语义编码':'semantic_'+suffix,'定义':'设备的隔离测试业务含义','适用范围':'隔离验收','依据标题':'测试依据','依据版本':'1','依据位置':'第一节','依据片段':'设备定义','依据可用':true,'变更说明':'首次定义'});await saveEditor(d);
+      let semantic=(await model()).model.semantics.items.find(s=>s.draft?.key==='semantic_'+suffix);state.semanticId=semantic.id;state.semanticName=semantic.draft.name;let c=card(state.semanticName+' 概念');if(!await c.count())c=page.locator('article.moo-modeling-card').filter({hasText:state.semanticName}).first();
+      await c.getByRole('button',{name:'详情与引用影响',exact:true}).click();await dialog().getByRole('button',{name:'关闭详情',exact:true}).click();
+      await c.getByRole('button',{name:'删除语义草稿',exact:true}).click();await dialog().getByRole('button',{name:'确认删除',exact:true}).click();await dialog().waitFor({state:'hidden'});
+      await page.getByRole('button',{name:'新建语义',exact:true}).click();d=dialog();await fillFields(d,{'规范名称':state.semanticName,'语义编码':'semantic_'+suffix,'定义':'设备的隔离测试业务含义','适用范围':'隔离验收','依据标题':'测试依据','依据版本':'1','依据位置':'第一节','依据片段':'设备定义','依据可用':true,'变更说明':'首次定义'});await saveEditor(d);state.semanticId=(await model()).model.semantics.items.find(s=>s.draft?.key==='semantic_'+suffix).id;
+      c=page.locator('article.moo-modeling-card').filter({hasText:state.semanticName}).first();await c.getByRole('button',{name:'核对并独立发布',exact:true}).click();await publish('1.0',true);
+      await selectObject(objectName);await tab('关联语义');await page.getByRole('button',{name:'维护对象关联 / 升级 / 解除',exact:true}).click();d=dialog();await d.getByLabel('关联语义',{exact:true}).selectOption(state.semanticId+'@1.0');await saveEditor(d,'保存模型草稿');
+      await tab('属性');await page.getByRole('row').filter({hasText:'source_value'}).getByRole('button',{name:'编辑',exact:true}).click();d=dialog();await d.getByLabel('规范语义',{exact:true}).selectOption(state.semanticId+'@1.0');await saveEditor(d,'保存模型草稿');
+    });
+    await check('语义2.0发布不自动升级；UI明确升级与解除后重新固定1.0',async()=>{
+      await nav('语义与口径');const c=page.locator('article.moo-modeling-card').filter({hasText:state.semanticName}).first();await c.getByRole('button',{name:'创建修订草稿',exact:true}).click();await dialog().getByLabel('定义',{exact:true}).fill('第二版设备业务含义');await saveEditor();await c.getByRole('button',{name:'核对并独立发布',exact:true}).click();await publish('2.0',true);
+      let object=(await model()).model.working.objects.find(o=>o.id===state.objectId);assert.equal(object.semanticRefs[0].version,'1.0');assert.equal(object.properties[0].semanticIdVersion,'1.0');
+      await selectObject(objectName);await tab('关联语义');const edit=async()=>{await tab('关联语义');await page.getByRole('button',{name:'维护对象关联 / 升级 / 解除',exact:true}).click();return dialog();};let d=await edit();await d.getByLabel('升级语义'+state.semanticId+'固定版本',{exact:true}).selectOption('2.0');await saveEditor(d,'保存模型草稿');assert.equal((await model()).model.working.objects.find(o=>o.id===state.objectId).semanticRefs[0].version,'2.0');d=await edit();await d.getByLabel('解除语义'+state.semanticId,{exact:true}).click();await saveEditor(d,'保存模型草稿');assert.equal((await model()).model.working.objects.find(o=>o.id===state.objectId).semanticRefs.length,0);d=await edit();await d.getByLabel('关联语义',{exact:true}).selectOption(state.semanticId+'@1.0');await saveEditor(d,'保存模型草稿');
+    });
+    await check('单位/枚举/时间/指标类型专属结构化表单真实保存并API读回',async()=>{
+      await nav('语义与口径');
+      for(const [kind,fields,expected]of [
+        ['unit',{'单位符号':'台','单位含义':'设备计数'},{symbol:'台',meaning:'设备计数'}],
+        ['enum',{},null],
+        ['time',{'时区（IANA）':'Asia/Shanghai','周期':'日','起始':'00:00','结束':'24:00'},{timezone:'Asia/Shanghai',cycle:'日',start:'00:00',end:'24:00'}],
+        ['metric',{'公式含义':'逐项人工计数','单位口径':'台','粒度':'设备','时间口径':'每日','纳入条件':'有效设备','排除条件':'停用设备'},{formula:'逐项人工计数',unit:'台',grain:'设备',time:'每日',inclusion:'有效设备',exclusion:'停用设备'}],
+      ]){
+        await page.getByRole('button',{name:'新建语义',exact:true}).click();const d=dialog();await fillFields(d,{'规范名称':kind+'特殊口径 '+suffix,'语义编码':kind+'_'+suffix,'语义类型':kind,'定义':'隔离测试的'+kind+'定义','适用范围':'隔离验收','依据标题':'测试依据','依据版本':'1','依据位置':'类型专属节','依据片段':'口径原文','依据可用':true,'变更说明':'结构化表单往返',...fields});
+        if(kind==='enum'){await d.getByRole('button',{name:'添加枚举值',exact:true}).click();await fillFields(d.locator('fieldset'),{'值':'active','名称':'有效','含义':'设备仍有效'});}
+        if(kind==='metric')await d.getByLabel('添加输入概念',{exact:true}).selectOption(state.semanticId+'@1.0');
+        await saveEditor(d);const saved=(await model()).model.semantics.items.find(s=>s.draft?.key===kind+'_'+suffix);assert.ok(saved);if(expected)for(const [key,value]of Object.entries(expected))assert.equal(saved.draft.settings[key],value);if(kind==='enum'){assert.equal(saved.draft.settings.values[0].meaning,'设备仍有效');assert.equal(saved.draft.settings.values[0].value,'active');}if(kind==='metric')assert.deepEqual(saved.draft.settings.inputConcepts,[{semanticId:state.semanticId,version:'1.0'}]);
+        const c=page.locator('article.moo-modeling-card').filter({hasText:kind+'特殊口径 '+suffix}).first();await c.getByRole('button',{name:'编辑语义草稿',exact:true}).click();if(kind==='unit')assert.equal(await dialog().getByLabel('单位符号',{exact:true}).inputValue(),'台');if(kind==='time')assert.equal(await dialog().getByLabel('时区（IANA）',{exact:true}).inputValue(),'Asia/Shanghai');if(kind==='enum')assert.equal(await dialog().getByLabel('含义',{exact:true}).inputValue(),'设备仍有效');if(kind==='metric')assert.equal(await dialog().getByLabel('公式含义',{exact:true}).inputValue(),'逐项人工计数');await dialog().getByRole('button',{name:'关闭并保留输入',exact:true}).click();await discardRetained();
+      }
+    });
+    const specs=[
+      ['relations','关系','关系',{'起点对象':state.objectId,'终点对象':state.objectId,'方向':'bidirectional','数量约束':'1:n','关联条件':'设备自关联的定义'}],
+      ['actions','动作','动作与编排',{'所属对象':state.objectId,'动作目标':'核对目标','实施能力来源':state.source.id,'失败含义':'人工处理','结果未知时的核对含义':'重新核对','补偿含义':'人工确认'}],
+      ['flows','语义编排','动作与编排',{'所属对象':state.objectId,'编排目标':'只定义拓扑','适用范围':'隔离验收'}],
+      ['bindings','数据源绑定','数据源绑定',{'所属对象':state.objectId,'已登记来源':state.source.id,'源实体':state.entity.id,'源记录标识字段':state.entity.keyField||state.entity.fields[0],'维护位置':'已登记来源副本'}],
+      ['rules','业务规则','规则与取值',{'所属对象':state.objectId,'规则用途':'人工核对','表达含义':'只记录业务含义','优先级':1,'适用范围':'隔离验收'}],
+      ['identityRules','识别规则','规则与取值',{'所属对象':state.objectId,'匹配含义':'按字段核对','合并影响':'人工确认','拆分影响':'保持来源'}],
+      ['valueRules','取值规则','规则与取值',{'所属对象':state.objectId,'业务属性':state.propertyId,'权威来源':state.source.id,'采用条件':'明确来源优先','例外处理':'人工确认'}],
+    ];
+    for(const [collection,kind,tabName,fields] of specs)await check('UI '+kind+'创建/详情/编辑/删除及SQL读回',async()=>{
+      await selectObject(objectName);await tab(tabName);const name=kind+' '+suffix;state.names[collection]=name;
+      const rows=async d=>{
+        if(collection==='actions'){await d.getByRole('button',{name:'添加动作参数',exact:true}).click();await fillFields(d.locator('fieldset'),{'参数名称':'input','参数类型':'string','必填':true,'对应属性':state.propertyId});}
+        if(collection==='flows'){await d.getByRole('button',{name:'添加步骤',exact:true}).click();const action=(await model()).model.working.actions.find(a=>a.name===state.names.actions);await fillFields(d.locator('fieldset').nth(0),{'步骤名称':'核对动作','步骤用途':'action','动作引用':action.id,'条件含义':'人工确认','输入':'设备字段','输出':'核对结果'});await d.getByRole('button',{name:'添加步骤',exact:true}).click();await fillFields(d.locator('fieldset').nth(1),{'步骤名称':'完成','步骤用途':'end'});await d.locator('fieldset').nth(0).getByRole('checkbox',{name:'完成',exact:true}).check();}
+        if(collection==='bindings'){await d.getByRole('button',{name:'添加属性来源映射',exact:true}).click();await fillFields(d.locator('fieldset'),{'业务属性':state.propertyId,'源字段':state.field});}
+        if(['rules','identityRules'].includes(collection))await d.getByRole('checkbox',{name:'来源值',exact:true}).check();
+        if(collection==='valueRules')await d.getByRole('checkbox',{name:state.source.name,exact:true}).check();
+      };
+      await definition(kind,name,fields,rows);await card(name).getByRole('button',{name:'详情',exact:true}).click();await dialog().getByRole('button',{name:'关闭详情',exact:true}).click();
+      await card(name).getByRole('button',{name:'编辑',exact:true}).click();await dialog().getByLabel('业务说明',{exact:true}).fill('已编辑的隔离验收定义');await saveEditor();
+      const disposable=name+' 待删除';await definition(kind,disposable,fields,rows);await card(disposable).getByRole('button',{name:'删除',exact:true}).click();await dialog().getByRole('button',{name:'确认删除',exact:true}).click();await dialog().waitFor({state:'hidden'});assert.equal(await card(disposable).count(),0);
+      const saved=await model(),stored=await db();assert.deepEqual(stored.snapshot,saved);assert.equal(saved.model.working[collection].find(v=>v.name===name).description,'已编辑的隔离验收定义');
+    });
+    await check('真实动作/绑定依赖拒绝；失败保留输入、关闭继续及CAS三方重放',async()=>{
+      await selectObject(objectName);await tab('动作与编排');await card(state.names.actions).getByRole('button',{name:'删除',exact:true}).click();assert.equal(await dialog().getByRole('button',{name:'确认删除',exact:true}).isDisabled(),true);await dialog().getByRole('button',{name:'取消',exact:true}).click();
+      let saved=await model();const action=saved.model.working.actions.find(a=>a.name===state.names.actions);assert.equal((await api('/modeling/command','POST',{command:{type:'delete-definition',collection:'actions',id:action.id},revision:saved.revision})).status,422);
+      await tab('数据源绑定');const binding=saved.model.working.bindings.find(b=>b.name===state.names.bindings);assert.equal((await api('/modeling/command','POST',{command:{type:'delete-definition',collection:'bindings',id:binding.id},revision:saved.revision})).status,422);
+      await tab('关系');await card(state.names.relations).getByRole('button',{name:'编辑',exact:true}).click();let d=dialog();await d.getByLabel('名称',{exact:true}).fill('');await d.getByLabel('业务说明',{exact:true}).fill('本人保留修改');await d.getByRole('button',{name:'保存定义草稿',exact:true}).click();assert.equal(await d.isVisible(),true);await d.getByLabel('名称',{exact:true}).fill(state.names.relations);
+      const beforeFailure=await model();const transport='**'+prefix+'/modeling/command';await page.route(transport,route=>route.abort('failed'),{times:1});await d.getByRole('button',{name:'保存定义草稿',exact:true}).click();await d.getByRole('alert').waitFor();assert.equal(await d.getByLabel('业务说明',{exact:true}).inputValue(),'本人保留修改');assert.deepEqual(await model(),beforeFailure);await page.unroute(transport);const rel=(await model()).model.working.relations.find(r=>r.name===state.names.relations);await command({type:'save-definition',collection:'relations',definition:{...rel,condition:'另一操作员的新条件'}});
+      await d.getByRole('button',{name:'保存定义草稿',exact:true}).click();await d.getByRole('alert').waitFor();assert.equal(await d.getByLabel('业务说明',{exact:true}).inputValue(),'本人保留修改');await d.getByRole('button',{name:'关闭并保留输入',exact:true}).click();await page.getByRole('button',{name:'继续未提交编辑',exact:true}).click();d=dialog();assert.equal(await d.getByLabel('业务说明',{exact:true}).inputValue(),'本人保留修改');await d.getByRole('button',{name:'核对最新修订',exact:true}).click();await d.getByRole('button',{name:'确认仅重放我的修改',exact:true}).click();await saveEditor(d);const recovered=(await model()).model.working.relations.find(r=>r.id===rel.id);assert.equal(recovered.condition,'另一操作员的新条件');assert.equal(recovered.description,'本人保留修改');
+    });
+    await check('UI模型发布拒绝旧核对凭据、保留输入后重新核对正式发布',async()=>{
+      await nav('版本与发布');await page.getByRole('button',{name:'核对并发布模型',exact:true}).click();let d=dialog();await fillFields(d,{'发布版本':state.version,'生效范围':'隔离验收','发布变更说明':'正式保存的全建模验收'});await d.getByRole('button',{name:'核对当前保存内容',exact:true}).click();await eventually(()=>d.getByRole('button',{name:'确认正式发布',exact:true}).isEnabled(),Boolean,'模型核对失败');
+      let current=await model();const o=current.model.working.objects.find(o=>o.id===state.objectId);await command({type:'save-definition',collection:'objects',definition:{...o,description:'并发更新后核对'}});await d.getByRole('button',{name:'确认正式发布',exact:true}).click();await d.getByRole('alert').waitFor();assert.equal(await d.getByLabel('发布版本',{exact:true}).inputValue(),state.version);assert.equal(await d.getByRole('button',{name:'确认正式发布',exact:true}).isDisabled(),true);
+      await d.getByRole('button',{name:'核对当前保存内容',exact:true}).click();await d.getByRole('button',{name:'已审阅数据库变化，重新核对',exact:true}).waitFor();assert.equal(await d.getByRole('button',{name:'确认正式发布',exact:true}).isDisabled(),true);await d.getByRole('button',{name:'已审阅数据库变化，重新核对',exact:true}).click();await d.getByRole('button',{name:'确认正式发布',exact:true}).click();await d.waitFor({state:'hidden'});assert.ok((await model()).model.releases.some(r=>r.version===state.version&&r.publication==='formal'));
+    });
+    await check('来源预览使用正式历史列名与草稿列名；真实记录/示例/无时间的来源追踪',async()=>{
+      await selectObject(objectName);await tab('属性');await page.getByRole('row').filter({hasText:'source_value'}).getByRole('button',{name:'编辑',exact:true}).click();await dialog().getByLabel('属性名称',{exact:true}).fill('草稿改名值');await saveEditor(dialog(),'保存模型草稿');await tab('数据预览');await page.getByLabel('正式模型版本',{exact:true}).selectOption(state.version);await page.getByRole('columnheader',{name:'来源值',exact:true}).waitFor();assert.equal(await page.getByRole('columnheader',{name:'草稿改名值',exact:true}).count(),0);
+      const published=await api('/modeling/preview','POST',{request:{objectId:state.objectId,version:state.version}});assert.equal(published.status,200);assert.ok(published.body.sources[0].rows.length);assert.equal(published.body.sources[0].sourceId,state.source.id);const stored=(await db()).snapshot.model.sources.find(s=>s.id===state.source.id),entity=stored.entities.find(e=>e.id===state.entity.id);assert.equal(published.body.sources[0].rows[0].values[state.propertyId],entity.records[0][state.field]);
+      if(!published.body.sources[0].sourceUpdatedAt)await page.getByText('来源更新时间：未记录更新时间',{exact:true}).waitFor();if(published.body.sources[0].example)await page.getByText('示例来源副本',{exact:true}).waitFor();await page.screenshot({path:resolve(output,'published-preview.png')});await page.getByLabel('映射模式',{exact:true}).selectOption('draft');await page.getByRole('columnheader',{name:'草稿改名值',exact:true}).waitFor();assert.equal(await page.getByRole('columnheader',{name:'来源值',exact:true}).count(),0);
+    });
+    await check('UI比较正式版本和当前草稿并核对恢复，历史和来源副本保持不变',async()=>{
+      const before=await model();await nav('版本与发布');await discardPublication();const c=page.locator('article.moo-modeling-card').filter({hasText:'v'+state.version}).first();await c.locator('summary').click();await c.getByText('草稿改名值',{exact:false}).first().waitFor();await c.getByRole('button',{name:'核对恢复为新草稿',exact:true}).click();const d=dialog();await d.getByRole('button',{name:'核对当前保存内容',exact:true}).click();const ack=d.getByRole('checkbox');if(await ack.count())await ack.check();await d.getByRole('button',{name:'确认恢复为新草稿',exact:true}).click();await d.waitFor({state:'hidden'});const after=await model();assert.deepEqual(after.model.sources,before.model.sources);assert.deepEqual(after.model.releases,before.model.releases);assert.equal(after.model.working.objects.find(o=>o.id===state.objectId).properties[0].name,'来源值');
+    });
+    await check('六导航九页签、全局规则、原生弹窗焦点主题390px和官方单一composer',async()=>{
+      for(const name of ['对象目录','本体图谱','语义与口径','动作与编排','数据源绑定','版本与发布'])await nav(name);await nav('动作与编排');await page.getByRole('tablist',{name:'全局动作与规则'}).getByRole('tab',{name:'规则与取值',exact:true}).click();await page.getByLabel('对象范围',{exact:true}).selectOption(state.objectId);for(const name of [state.names.rules,state.names.identityRules,state.names.valueRules])await card(name).waitFor();await page.getByLabel('对象范围',{exact:true}).selectOption('');
+      await selectObject(objectName);for(const name of ['概览','属性','关联语义','关系','动作与编排','数据源绑定','规则与取值','数据预览','版本'])await tab(name);await tab('关系');await card(state.names.relations).getByRole('button',{name:'编辑',exact:true}).click();const d=dialog();assert.equal(await page.locator('.moo-ontology-background').evaluate(e=>e.inert),true);await page.evaluate(()=>document.querySelector('.moo-ontology-background button')?.focus());assert.equal(await d.evaluate(e=>e.contains(document.activeElement)),true);const controls=d.locator('button:enabled:visible,input:enabled:visible,select:enabled:visible,textarea:enabled:visible');await controls.last().focus();await page.keyboard.press('Tab');assert.equal(await d.evaluate(e=>e.contains(document.activeElement)),true);await page.getByTestId('metaontoos-chat-dock').waitFor({state:'hidden'});assert.equal(await page.locator('[data-conversation-content] [contenteditable="true"]').count(),1);await d.getByRole('button',{name:'关闭并保留输入',exact:true}).click();await discardRetained();
+      await page.setViewportSize({width:390,height:844});for(const theme of ['light','dark']){await page.emulateMedia({colorScheme:theme});await page.screenshot({path:resolve(output,'modeling-390-'+theme+'.png')});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}await page.setViewportSize({width:1440,height:980});await page.screenshot({path:resolve(output,'native-modeling.png')});assert.equal(await page.getByTestId('ontology-frontend').locator('iframe').count(),0);assert.equal(await page.getByRole('button',{name:/执行动作|运行编排|模拟/}).count(),0);
+    });
+    const saved=await model(),stored=await db();assert.deepEqual(stored.snapshot,saved);assert.deepEqual(stored.history,saved);state.snapshotHash=hash(saved);await writeFile(resolve(output,'state.json'),JSON.stringify(state,null,2));report.finalRevision=saved.revision;report.sqlMatchesApi=true;
+  }
+  assert.deepEqual(report.pageErrors,[]);assert.deepEqual(report.modelRequests,[]);assert.ok(restart?report.restartServedClientMatches:report.servedClientMatches,'Final native client bytes must match served bundle');report.ok=true;
+}catch(error){report.ok=false;console.error(clean(error.stack));process.exitCode=1;}
+finally{await writeFile(resolve(output,readonly?'readonly-report.json':restart?'restart-report.json':'report.json'),JSON.stringify(report,null,2));for(const c of contexts)await c.close();await browser.close();await sql.end();}

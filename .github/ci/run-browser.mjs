@@ -43,6 +43,7 @@ const suites = {
     'frontend/tests/motion-browser.mjs',
     'frontend/tests/motion-preference-browser.mjs',
     'frontend/tests/login-background-browser.mjs',
+    'integrations/dsh-workbench/scripts/test-ontology-modeling-browser.mjs',
     'integrations/dsh-workbench/scripts/test-shared-service-browser.mjs',
   ],
 };
@@ -181,7 +182,8 @@ try {
     clearTimeout(timeout);
     results.push({ script, code, timedOut });
     if (code !== 0 || timedOut) process.exitCode = 1;
-    if (script.endsWith('test-ontology-persistence-browser.mjs') && code === 0 && !timedOut) {
+    if ((script.endsWith('test-ontology-persistence-browser.mjs') || script.endsWith('test-ontology-modeling-browser.mjs')) && code === 0 && !timedOut) {
+      if(script.endsWith('test-ontology-persistence-browser.mjs')){
       const focused = start([resolve(root, script), '--final-fix-readback']);
       let focusedTimedOut = false;
       const focusedTimeout = setTimeout(() => { focusedTimedOut = true; void stop(focused); }, 240_000);
@@ -189,12 +191,14 @@ try {
       clearTimeout(focusedTimeout);
       results.push({ script: script + ' --final-fix-readback', code: focusedCode, timedOut: focusedTimedOut });
       if (focusedCode !== 0 || focusedTimedOut) process.exitCode = 1;
+      }
       const beforePid = ontologyService.pid;
       await stop(ontologyService);
       ontologyService = start(ontologyArgs, resolve(root, 'backend'), true);
       services.push(ontologyService);
       await waitForServicesAfterOntologyRestart();
-      await writeFile(resolve(root, 'integrations/dsh-workbench/verification/ontology-persistence/restart-proof.json'), JSON.stringify({ beforePid, afterPid: ontologyService.pid, scope: 'disposable CI ontology API restart', at: new Date().toISOString() }, null, 2));
+      const proofFolder=script.endsWith('test-ontology-modeling-browser.mjs')?'ontology-modeling':'ontology-persistence';
+      await writeFile(resolve(root, 'integrations/dsh-workbench/verification', proofFolder, 'restart-proof.json'), JSON.stringify({ beforePid, afterPid: ontologyService.pid, scope: 'disposable CI ontology API restart after '+proofFolder, at: new Date().toISOString() }, null, 2));
       const resumed = start([resolve(root, script), '--restart-readback']);
       let resumedTimedOut = false;
       const resumedTimeout = setTimeout(() => { resumedTimedOut = true; void stop(resumed); }, 240_000);

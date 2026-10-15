@@ -21,7 +21,7 @@ if(!readbackOnly&&process.env.CI!=='true'&&process.env.METAONTOOS_ACCEPTANCE_MUT
 const client=await readFile(resolve(root,'.local/platform/plugin/client.js'));
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const ciFixture=process.env.CI==='true';
-const report=readbackOnly?JSON.parse(await readFile(resolve(output,'report.json'),'utf8')):{generatedAt:new Date().toISOString(),origin:runtime.origin,databaseTarget:ciFixture?'disposable CI PostgreSQL fixture':'existing local Supabase PostgreSQL',clientSha256:hash(client),servedClientMatches:false,checks:[],pageErrors:[],modelRequests:[],limitations:['使用官方 dsh 授权的本地操作员工作区，不代表企业身份和多租户登录完成。',ciFixture?'CI 使用一次性 PostgreSQL 验证同一持久化链路，本机 Supabase 验收单独执行。':'实际定义及创建草稿通过 NestJS/Drizzle 保存到现有 Supabase PostgreSQL。','原型示例定义只在空工作区经明确导入；其他本体能力仍是原型参考。','主题核验只对 settings.describe 使用只读系统主题 fixture，不写宿主设置或发送模型消息。']};
+const report=readbackOnly?JSON.parse(await readFile(resolve(output,'report.json'),'utf8')):{generatedAt:new Date().toISOString(),origin:runtime.origin,databaseTarget:ciFixture?'disposable CI PostgreSQL fixture':'existing local Supabase PostgreSQL',clientSha256:hash(client),servedClientMatches:false,checks:[],pageErrors:[],modelRequests:[],limitations:['使用官方 dsh 授权的本地操作员工作区，不代表企业身份和多租户登录完成。',ciFixture?'CI 使用一次性 PostgreSQL 验证同一持久化链路，本机 Supabase 验收单独执行。':'实际定义及创建草稿通过 NestJS/Drizzle 保存到现有 Supabase PostgreSQL。','来源示例副本只在空验收工作区经明确导入；完整原生建模由独立ontology-modeling套件核验并使用其专属重启证明。','主题核验只对 settings.describe 使用只读系统主题 fixture，不写宿主设置或发送模型消息。']};
 if(readbackOnly){report.restartClientSha256=hash(client);report.restartServedClientMatches=false;}
 const browser=await chromium.launch({headless:true});const contexts=[];let page;
 const prefix='/metaontoos-platform/ontology-api';
