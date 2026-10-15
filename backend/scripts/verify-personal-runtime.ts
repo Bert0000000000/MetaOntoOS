@@ -93,10 +93,9 @@ const diagnoseOwnPrompt=async()=>{
  try{
   const catalog=await call('session/modelCatalog',{});if(!JSON.stringify(catalog).includes(owner.model)){evidence.skipped='A own configured model is absent; no prompt sent';return;}
   const session=await call('session/create',{request:{cwd:'/workspace'}});await call('session/selectModel',{request:{sessionId:session.sessionId,provider:'acceptance-primary',model:owner.model}});
-  const before=model.requests.filter((value:any)=>value.owner==='a').length;await call('session/prompt',{request:{requestId:randomUUID(),sessionId:session.sessionId,mode:'queue',content:[{type:'text',text:'Diagnostic: return the controlled answer for my account.'}]}});
-  const deadline=Date.now()+15000;while(Date.now()<deadline&&model.requests.filter((value:any)=>value.owner==='a').length===before)await new Promise(resolve=>setTimeout(resolve,250));
-  evidence.controlledRequestObserved=model.requests.filter((value:any)=>value.owner==='a').length>before;
-  if(evidence.controlledRequestObserved){await new Promise(resolve=>setTimeout(resolve,1000));const projections=await call('session/projections',{request:{sessionId:session.sessionId}});const page=await call('session/page',{request:{address:{kind:'session',sessionId:session.sessionId},throughSeq:projections.asOfSeq,maxMessages:100}});evidence.ownAnswerInHistory=JSON.stringify(page).includes(owner.answer);}
+  const before=model.requests.filter((value:any)=>value.owner==='a').length,requestId=randomUUID();await call('session/prompt',{request:{requestId,sessionId:session.sessionId,mode:'queue',content:[{type:'text',text:'Diagnostic: return the controlled answer for my account.'}]}});
+  const deadline=Date.now()+60000;while(Date.now()<deadline){const projections=await call('session/projections',{request:{sessionId:session.sessionId}}),page=await call('session/page',{request:{address:{kind:'session',sessionId:session.sessionId},throughSeq:projections.asOfSeq,maxMessages:100}}),terminal=terminalTurnFor(page.records,requestId);if(terminal){evidence.terminal={kind:terminal.reason.kind,code:terminal.reason.error?.code??null,message:diagnosticRedact(terminal.reason.error?.message??'')};evidence.ownAnswerInHistory=JSON.stringify(page).includes(owner.answer);break;}await new Promise(resolve=>setTimeout(resolve,1000));}
+  evidence.controlledRequestObserved=model.requests.filter((value:any)=>value.owner==='a').length>before;if(!evidence.terminal)evidence.pendingAtDiagnosticDeadline=true;
  }catch(error){evidence.failure=diagnosticRedact(error);}
  await writeFile(resolve(output,'report.json'),JSON.stringify(report,null,2));console.log('DIAGNOSTIC A controlled prompt '+JSON.stringify(evidence));
 };
