@@ -2,7 +2,10 @@ import type {RecognitionTask,RecognitionCandidate,RecognitionAdoptionInput,Recog
 import type {OntologyModel} from '../../../contracts/ontology.ts';
 export interface ReviewState {taskId:string;edits:Record<string,RecognitionCandidate['definition']>;selected:string[];adopted:string[];pending?:RecognitionAdoptionInput}
 export function recognitionRanges(task:RecognitionTask):RecognitionSelection[]{
- if(task.selections.length)return structuredClone(task.selections);
+ if(task.selections.length)return task.selections.map(saved=>{
+  const range=structuredClone(saved),sheet=task.files.find(file=>file.id===range.fileId)?.availableSheets.find(sheet=>sheet.sheet===range.sheet);
+  return {...range,columnStart:range.columnStart??1,columnEnd:range.columnEnd??sheet?.columns};
+ });
  return task.files.flatMap(file=>file.availableSheets.map(sheet=>{
   const headerRow=file.tables.find(table=>table.sheet===sheet.sheet)?.headerRow??sheet.firstRow;
   return {fileId:file.id,sheet:sheet.sheet,headerRow,rowStart:headerRow+1,rowEnd:sheet.lastRow,columnStart:1,columnEnd:sheet.columns};
@@ -11,10 +14,10 @@ export function recognitionRanges(task:RecognitionTask):RecognitionSelection[]{
 export function recognitionRangeError(ranges:RecognitionSelection[]):string{
  for(const range of ranges){
   const prefix=`${range.sheet}：`;
-  if(![range.headerRow,range.rowStart,range.rowEnd,range.columnStart??1,range.columnEnd??1].every(value=>Number.isSafeInteger(value)&&value>0))return prefix+'请填写有效的正整数行列坐标。';
+  if(![range.headerRow,range.rowStart,range.rowEnd,range.columnStart,range.columnEnd].every(value=>Number.isSafeInteger(value)&&Number(value)>0))return prefix+'请填写有效的正整数行列坐标。';
   if(range.rowStart<=range.headerRow)return prefix+'数据起始行须在表头之后。';
   if(range.rowEnd<range.rowStart)return prefix+'表头之后没有有效数据行，请调整范围或上传包含数据行的文件。';
-  if((range.columnStart??1)>(range.columnEnd??1))return prefix+'结束列不能早于起始列。';
+  if(range.columnStart!>range.columnEnd!)return prefix+'结束列不能早于起始列。';
  }
  return '';
 }

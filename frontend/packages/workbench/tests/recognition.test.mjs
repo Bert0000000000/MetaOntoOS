@@ -64,6 +64,25 @@ test('default data range begins after header and saved source selection is retai
  assert.match(recognitionRangeError([{...parsedTask.selections[0],rowStart:4}]),/有效数据行/);
 });
 
+test('saved optional column endpoints use the matching source sheet defaults without replacing explicit coordinates',()=>{
+ const saved={...parsedTask,files:[{...parsedFile,availableSheets:[{sheet:'Other',firstRow:1,lastRow:3,columns:7},{sheet:'CSV',firstRow:1,lastRow:3,columns:3}]}]};
+ const selection={fileId:parsedFile.id,sheet:'CSV',headerRow:1,rowStart:2,rowEnd:3,columnStart:2};
+ saved.selections=[selection];
+ const effective=recognitionRanges(saved);
+ assert.deepEqual(effective,[{...selection,columnEnd:3}]);
+ assert.equal(recognitionRangeError(effective),'');
+ assert.equal(Object.hasOwn(selection,'columnEnd'),false,'normalization must not mutate persisted input');
+ for(const [input,expected] of [
+  [{columnEnd:2},{columnStart:1,columnEnd:2}],
+  [{},{columnStart:1,columnEnd:3}],
+  [{columnStart:2,columnEnd:2},{columnStart:2,columnEnd:2}],
+ ]){
+  const base={fileId:parsedFile.id,sheet:'CSV',headerRow:1,rowStart:2,rowEnd:3};
+  const ranges=recognitionRanges({...saved,selections:[{...base,...input}]});
+  assert.deepEqual(ranges,[{...base,...expected}]);assert.equal(recognitionRangeError(ranges),'');
+ }
+});
+
 test('valid full task and bounded source coordinates remain usable',async()=>{
  assert.deepEqual(await taskService(parsedTask).get(task.id),parsedTask);
  const summary={...parsedTask,candidates:[],files:[{...parsedFile,tables:[],blocks:[]}]};
