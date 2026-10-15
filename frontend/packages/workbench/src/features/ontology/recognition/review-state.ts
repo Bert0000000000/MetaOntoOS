@@ -1,6 +1,7 @@
-import type {RecognitionTask,RecognitionCandidate,RecognitionAdoptionInput,RecognitionSelection} from '../../../contracts/recognition.ts';
+import type {RecognitionTask,RecognitionCandidate,RecognitionAdoptionInput,RecognitionSelection,RecognitionTable} from '../../../contracts/recognition.ts';
 import type {OntologyModel} from '../../../contracts/ontology.ts';
-export interface ReviewState {taskId:string;edits:Record<string,RecognitionCandidate['definition']>;selected:string[];adopted:string[];pending?:RecognitionAdoptionInput}
+export interface ReviewState {taskId:string;resultGeneration?:string;edits:Record<string,RecognitionCandidate['definition']>;selected:string[];adopted:string[];pending?:RecognitionAdoptionInput}
+export function previewRowValues(table:Pick<RecognitionTable,'columns'>,row:RecognitionTable['rows'][number]):string[]{return table.columns.map(column=>row.values[column.column-1]??'');}
 export function recognitionRanges(task:RecognitionTask):RecognitionSelection[]{
  if(task.selections.length)return task.selections.map(saved=>{
   const range=structuredClone(saved),sheet=task.files.find(file=>file.id===range.fileId)?.availableSheets.find(sheet=>sheet.sheet===range.sheet);
@@ -24,9 +25,12 @@ export function recognitionRangeError(ranges:RecognitionSelection[]):string{
 export function safeTaskId(hash:string):string|undefined {const match=/^#ontology-recognition=([A-Za-z0-9_%~-]+)$/.exec(hash);if(!match)return;try{const id=decodeURIComponent(match[1]);return /^[A-Za-z0-9_-]{1,100}$/.test(id)?id:undefined;}catch{return;}}
 export function validateUpload(files:{name:string;size:number}[]):void {if(!files.length||files.length>4)throw Error('请选择 1 至 4 个文件。');if(files.some(f=>!/[.](xlsx|csv|docx|pdf)$/i.test(f.name)))throw Error('支持 .xlsx、.csv、.docx 和可提取文字的 .pdf。');if(files.some(f=>f.size>8*1024*1024||f.size===0))throw Error('每个文件应非空且不超过 8 MiB。');if(files.reduce((sum,f)=>sum+f.size,0)>16*1024*1024)throw Error('文件合计不能超过 16 MiB。');}
 export function mergeReview(previous:ReviewState|undefined,task:RecognitionTask,model?:OntologyModel):ReviewState {
- const prior=previous?.taskId===task.id?previous:undefined;
+ // A successful run is immutable; model/adoption revisions do not replace it.
+ // Unconfirmed legacy buffers cannot override a result. Failed retries leave this ID unchanged.
+ const resultGeneration=[...task.runs].reverse().find(run=>run.status==='succeeded')?.id;
+ const prior=resultGeneration&&previous?.taskId===task.id&&previous.resultGeneration===resultGeneration?previous:undefined;
  const adopted=task.candidates.filter(c=>model&&(c.kind==='object'?model.working.objects:c.kind==='relation'?model.working.relations:model.semantics.items).some(item=>item.id===c.definition.id)).map(c=>c.id);
- return {taskId:task.id,edits:Object.fromEntries(task.candidates.map(c=>[c.id,structuredClone(prior?.edits[c.id]??c.definition)])),selected:(prior?.selected??[]).filter(id=>task.candidates.some(c=>c.id===id)&&!adopted.includes(id)),adopted,pending:prior?.pending};
+ return {taskId:task.id,resultGeneration,edits:Object.fromEntries(task.candidates.map(c=>[c.id,structuredClone(prior?.edits[c.id]??c.definition)])),selected:(prior?.selected??[]).filter(id=>task.candidates.some(c=>c.id===id)&&!adopted.includes(id)),adopted,pending:prior?.pending};
 }
 export function adoptionRequest(state:ReviewState,task:RecognitionTask,modelRevision:number,acknowledge:boolean,uuid:()=>string=()=>crypto.randomUUID()):RecognitionAdoptionInput {
  const body={revision:task.revision,modelRevision,...(acknowledge?{acknowledgeModelChange:true}:{}),selections:state.selected.map(candidateId=>({candidateId,definition:state.edits[candidateId]}))};

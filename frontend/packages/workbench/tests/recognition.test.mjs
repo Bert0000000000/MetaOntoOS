@@ -3,9 +3,34 @@ import assert from 'node:assert/strict';
 import {createHttpRecognitionService} from '../src/services/http-recognition-service.ts';
 import {mergeReview,adoptionRequest,reviewIssues,validateUpload,safeTaskId,recognitionRanges,recognitionRangeError} from '../src/features/ontology/recognition/review-state.ts';
 import {createOntologySeed} from '../src/services/ontology-service.ts';
+import * as reviewState from '../src/features/ontology/recognition/review-state.ts';
 const snapshot={schemaVersion:1,revision:2,source:'database',updatedAt:'2026-10-15T00:00:00Z',model:createOntologySeed()};
 const candidate={id:'one',kind:'object',definition:{...snapshot.model.working.objects[0],id:'new-object',key:'new_key'},evidence:[],rationale:'test',questions:[]};
-const task={id:'task-one',revision:3,entry:'upload',createdAt:snapshot.updatedAt,updatedAt:snapshot.updatedAt,status:'ready',targetModelRevision:2,files:[],selections:[],runs:[],questions:[],candidates:[candidate]};
+const task={id:'task-one',revision:3,entry:'upload',createdAt:snapshot.updatedAt,updatedAt:snapshot.updatedAt,status:'ready',targetModelRevision:2,files:[],selections:[],runs:[{id:'initial-result',status:'succeeded',startedAt:snapshot.updatedAt,finishedAt:snapshot.updatedAt,targetModelRevision:2,provenance:'server-analyzer'}],questions:[],candidates:[candidate]};
+test('selected source columns project exactly one value under each original header',()=>{
+ assert.equal(typeof reviewState.previewRowValues,'function');
+ const columns=[{column:2,name:'数量'},{column:3,name:'备注'}];
+ assert.deepEqual(reviewState.previewRowValues({columns},{values:['','3','b']}),['3','b']);
+ assert.deepEqual(reviewState.previewRowValues({columns},{values:['','0']}),['0','']);
+});
+const successfulTask=(id='run-one',candidates=task.candidates)=>({...task,candidates,runs:[{id,status:'succeeded',result:{candidates,questions:[],execution:{provider:'p',model:'m',runId:id}}}]});
+test('new successful generation with reused candidate IDs discards old edits, selection and retry',()=>{
+ const first=successfulTask();const old=mergeReview(undefined,first);old.edits.one.name='旧人工修改';old.selected=['one'];old.pending=adoptionRequest(old,first,2,false,()=> 'old-request');
+ const newer=successfulTask('run-two',[{...candidate,definition:{...candidate.definition,name:'新来源定义'},rationale:'新来源依据'}]);
+ const restored=mergeReview(JSON.parse(JSON.stringify(old)),newer);
+ assert.equal(restored.edits.one.name,'新来源定义');assert.deepEqual(restored.selected,[]);assert.equal(restored.pending,undefined);
+ const legacy={...old};delete legacy.resultGeneration;assert.equal(mergeReview(legacy,newer).edits.one.name,'新来源定义');
+ const identical=mergeReview(old,successfulTask('run-identical'));assert.equal(identical.edits.one.name,candidate.definition.name);assert.deepEqual(identical.selected,[]);assert.equal(identical.pending,undefined);
+ assert.equal(mergeReview(old,{...first,runs:[]}).edits.one.name,candidate.definition.name,'a task without confirmed result generation cannot reuse edits');
+});
+test('same result keeps edits through model refresh, partial adoption and failed retries',()=>{
+ const first=successfulTask();const state=mergeReview(undefined,first);state.edits.one.name='保留修改';state.selected=['one'];state.pending=adoptionRequest(state,first,2,false,()=> 'retry');
+ for(const next of [{...first,revision:4,targetModelRevision:9},{...first,status:'running',runs:[...first.runs,{id:'retry',status:'running'}]},{...first,status:'failed',runs:[...first.runs,{id:'retry',status:'failed'}]}]){
+  const restored=mergeReview(state,next);assert.equal(restored.edits.one.name,'保留修改');assert.deepEqual(restored.selected,['one']);assert.deepEqual(restored.pending,state.pending);
+ }
+ const model=structuredClone(snapshot.model);model.working.objects.push(candidate.definition);
+ const adopted=mergeReview(state,{...first,revision:5,targetModelRevision:3},model);assert.equal(adopted.edits.one.name,'保留修改');assert.deepEqual(adopted.selected,[]);assert.deepEqual(adopted.adopted,['one']);
+});
 test('HTTP uses verified same origin and exact cancellation revision; invalid and failed responses reject',async()=>{
  const calls=[];const service=createHttpRecognitionService({fetch:async(url,init)=>{calls.push({url,init});return Response.json(task);}});
  await service.cancel(task.id,3);assert.equal(calls[0].url,'/metaontoos-platform/ontology-api/recognition/tasks/task-one/cancel');assert.equal(calls[0].init.credentials,'same-origin');assert.deepEqual(JSON.parse(calls[0].init.body),{revision:3});

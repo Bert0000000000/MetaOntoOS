@@ -1,6 +1,21 @@
 export function recognitionTaskFromHash(hash){const match=/^#ontology-recognition=([A-Za-z0-9_%~-]+)$/.exec(hash);if(!match)return undefined;try{const id=decodeURIComponent(match[1]);return /^[A-Za-z0-9_-]{1,100}$/.test(id)?id:undefined;}catch{return undefined;}}
 /** @param {Window} target @param {(id:string)=>void} selectPanel */
-export function observeRecognitionNavigation(target,selectPanel){const changed=()=>{if(recognitionTaskFromHash(target.location.hash))selectPanel('metaontoos-center-ONTO');};target.addEventListener('hashchange',changed);changed();return ()=>target.removeEventListener('hashchange',changed);}
+export function observeRecognitionNavigation(target,selectPanel){
+ const changed=()=>{if(recognitionTaskFromHash(target.location.hash))selectPanel('metaontoos-center-ONTO');};
+ const clicked=event=>{
+  if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  const anchor=event.target?.closest?.('a[href]');if(!anchor||anchor.hasAttribute('download'))return;
+  let url;try{url=new URL(anchor.getAttribute('href'));}catch{return;}
+  if(!['http:','https:'].includes(url.protocol)||url.origin!==target.location.origin||url.username||url.password||url.pathname!=='/'||url.search||!recognitionTaskFromHash(url.hash))return;
+  // Capture before the official Markdown external-link delegate. Other URLs
+  // and modified activations retain the host's normal navigation semantics.
+  event.preventDefault();event.stopImmediatePropagation();
+  if(target.location.hash===url.hash)target.dispatchEvent(new Event('hashchange'));
+  else target.location.hash=url.hash;
+ };
+ target.addEventListener('hashchange',changed);target.addEventListener('click',clicked,{capture:true});changed();
+ return ()=>{target.removeEventListener('hashchange',changed);target.removeEventListener('click',clicked,{capture:true});};
+}
 /** Observe the official raw Session selector, independently of global panels. */
 /** @param {{source:any,identityKey:()=>string|undefined,fetch:typeof globalThis.fetch,onState?:(state:{bound:boolean,sessionId:string,message?:string})=>void,retryMs?:number}} options */
 export function bindRecognitionSession({source,identityKey,fetch,onState=()=>{},retryMs=300}){

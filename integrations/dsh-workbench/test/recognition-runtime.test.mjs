@@ -17,6 +17,7 @@ test('native tools execute through the installed public registry on a real exact
  assert.equal((await execute('get_task',{taskId:'task-1'})).isError,true);assert.equal(requests.length,0);
  await bindings.bind(agent.id);assert.equal((await execute('get_task',{taskId:'task-1',cookie:'spoof'})).isError,true);assert.equal(requests.length,0);
  const read=await execute('get_task',{taskId:'task-1'});assert.equal(read.isError,false);assert.equal(requests[0].path,'/api/ontology/recognition/tasks/task-1');
+ assert.ok(JSON.stringify(read).includes('http://127.0.0.1:3131/#ontology-recognition=task-1'));
  const result={candidates:[],questions:[]};
  assert.equal((await execute('submit_candidates',{taskId:'task-1',revision:1,result})).isError,false);assert.deepEqual(requests[1].body.result.candidates,[]);assert.equal(requests[1].body.result.execution.provider,'native-agent-caller-reported');assert.equal(requests[1].body.result.execution.agentId,agent.id);assert.equal(requests[1].headers.authorization,'Bearer private-test-service-bearer');assert.equal(requests[1].headers.cookie,undefined);
  bindings.revoke();assert.equal((await execute('read_ontology',{})).isError,true);assert.equal(requests.length,2);
