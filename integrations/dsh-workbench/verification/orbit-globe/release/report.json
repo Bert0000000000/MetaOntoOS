@@ -1,0 +1,330 @@
+{
+  "at": "2026-10-15T14:16:16.884Z",
+  "scope": "Exact standalone sources and actual OrbitHome/theme adapter in isolated browser fixtures; local test model only, no business calls or saved-settings writes",
+  "passed": 18,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "source-3d-locate-then-expand",
+      "ok": true
+    },
+    {
+      "name": "source-2d-locate-then-expand",
+      "ok": true
+    },
+    {
+      "name": "OrbitHome-3d-locate-then-expand",
+      "ok": true
+    },
+    {
+      "name": "OrbitHome-2d-locate-then-expand",
+      "ok": true
+    },
+    {
+      "name": "OrbitHome-search-Enter-only-locates",
+      "ok": true
+    },
+    {
+      "name": "repeat-and-replace-search-never-skips-focus-phase",
+      "ok": true
+    },
+    {
+      "name": "clearing-search-and-Escape-cancel-focus",
+      "ok": true
+    },
+    {
+      "name": "no-results-recovers-without-stale-expanded-state",
+      "ok": true
+    },
+    {
+      "name": "focus-survives-theme-and-view-changes",
+      "ok": true
+    },
+    {
+      "name": "focused-stage-persists-through-reload-and-model-recovery",
+      "ok": true
+    },
+    {
+      "name": "deleting-focused-object-does-not-resurrect-it-on-recovery",
+      "ok": true
+    },
+    {
+      "name": "expanded-child-and-parent-navigation-stays-direct",
+      "ok": true
+    },
+    {
+      "name": "reduced-motion-focus-and-expansion-settle-to-static",
+      "ok": true
+    },
+    {
+      "name": "mobile-focus-remains-centered-and-clickable",
+      "ok": true
+    },
+    {
+      "name": "manual-drag-3d-exits-focus-and-persists-free-browsing",
+      "ok": true
+    },
+    {
+      "name": "manual-drag-2d-exits-focus-and-persists-free-browsing",
+      "ok": true
+    },
+    {
+      "name": "mobile-ancestor-spheres-remain-separate-and-return-directly",
+      "ok": true
+    },
+    {
+      "name": "animated-search-focus-holds-the-front-center-target",
+      "ok": true
+    }
+  ],
+  "observations": [
+    {
+      "name": "source-3d-focused",
+      "mode": "3d",
+      "state": null,
+      "geometry": [
+        {
+          "id": "order",
+          "centerX": 0.5,
+          "centerY": 0.49973684210526315
+        }
+      ]
+    },
+    {
+      "name": "source-3d-expanded",
+      "mode": "3d",
+      "state": null,
+      "geometry": [
+        {
+          "id": "order",
+          "centerX": 0.3,
+          "centerY": 0.5002631578947369
+        }
+      ]
+    },
+    {
+      "name": "source-2d-focused",
+      "mode": "2d",
+      "state": null,
+      "geometry": [
+        {
+          "id": "order",
+          "centerX": 0.5,
+          "centerY": 0.49973684210526315
+        }
+      ]
+    },
+    {
+      "name": "source-2d-expanded",
+      "mode": "2d",
+      "state": null,
+      "geometry": [
+        {
+          "id": "order",
+          "centerX": 0.3,
+          "centerY": 0.5002631578947369
+        }
+      ]
+    },
+    {
+      "name": "host-3d-focused",
+      "mode": "3d",
+      "state": {
+        "mode": "3d",
+        "motion": "system",
+        "focused": "order",
+        "selected": null,
+        "drawer": false,
+        "tab": "children",
+        "property": null,
+        "query": "订单",
+        "zoom": 1,
+        "yaw": -0.8291669029337564,
+        "pitch": 0,
+        "branchOffset": 0
+      },
+      "geometry": [
+        {
+          "id": "order",
+          "centerX": 0.5,
+          "centerY": 0.49973684210526315
+        }
+      ]
+    },
+    {
+      "name": "host-3d-expanded",
+      "mode": "3d",
+      "state": {
+        "mode": "3d",
+        "motion": "system",
+        "focused": null,
+        "selected": "order",
+        "drawer": true,
+        "tab": "children",
+        "property": null,
+        "query": "订单",
+        "zoom": 1,
+        "yaw": -0.8291669029337564,
+        "pitch": 0,
+        "branchOffset": 0
+      },
+      "geometry": [
+        {
+          "id": "order",
+          "centerX": 0.3,
+          "centerY": 0.5002631578947369
+        }
+      ]
+    },
+    {
+      "name": "host-2d-focused",
+      "mode": "2d",
+      "state": {
+        "mode": "2d",
+        "motion": "system",
+        "focused": "order",
+        "selected": null,
+        "drawer": false,
+        "tab": "children",
+        "property": null,
+        "query": "订单",
+        "zoom": 1,
+        "yaw": -0.8291669029337564,
+        "pitch": 0,
+        "branchOffset": 0
+      },
+      "geometry": [
+        {
+          "id": "order",
+          "centerX": 0.5,
+          "centerY": 0.49973684210526315
+        }
+      ]
+    },
+    {
+      "name": "host-2d-expanded",
+      "mode": "2d",
+      "state": {
+        "mode": "2d",
+        "motion": "system",
+        "focused": null,
+        "selected": "order",
+        "drawer": true,
+        "tab": "children",
+        "property": null,
+        "query": "订单",
+        "zoom": 1,
+        "yaw": -0.8291669029337564,
+        "pitch": 0,
+        "branchOffset": 0
+      },
+      "geometry": [
+        {
+          "id": "order",
+          "centerX": 0.3,
+          "centerY": 0.5002631578947369
+        }
+      ]
+    },
+    {
+      "name": "mobile-focused",
+      "mode": "3d",
+      "state": {
+        "mode": "3d",
+        "motion": "system",
+        "focused": "order",
+        "selected": null,
+        "drawer": false,
+        "tab": "children",
+        "property": null,
+        "query": "订单",
+        "zoom": 1,
+        "yaw": -0.8291669029337564,
+        "pitch": 0,
+        "branchOffset": 0
+      },
+      "geometry": [
+        {
+          "id": "order",
+          "centerX": 0.5,
+          "centerY": 0.4997037914691943
+        }
+      ]
+    },
+    {
+      "name": "mobile-expanded",
+      "mode": "3d",
+      "state": {
+        "mode": "3d",
+        "motion": "system",
+        "focused": null,
+        "selected": "order",
+        "drawer": false,
+        "tab": "children",
+        "property": null,
+        "query": "订单",
+        "zoom": 1,
+        "yaw": -0.8291669029337564,
+        "pitch": 0,
+        "branchOffset": 0
+      },
+      "geometry": [
+        {
+          "id": "order",
+          "centerX": 0.28000000910972483,
+          "centerY": 0.5
+        }
+      ]
+    },
+    {
+      "name": "mobile-parent-return",
+      "mode": "3d",
+      "state": {
+        "mode": "3d",
+        "motion": "system",
+        "focused": null,
+        "selected": "work_item",
+        "drawer": true,
+        "tab": "children",
+        "property": null,
+        "query": "销售订单",
+        "zoom": 1,
+        "yaw": -1.7458712849401294,
+        "pitch": 0.10016742116155979,
+        "branchOffset": 0
+      },
+      "geometry": [
+        {
+          "id": "work_item",
+          "centerX": 0.28000000910972483,
+          "centerY": 0.5
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "unexpectedRequests": [],
+  "before": {
+    "docs/prototypes/orbit/index.html": "c2f87d87750c0ce3595d46f75ecbdc4dc0904c522a0e3264418b1fa13870a5c4",
+    "docs/prototypes/orbit/orbit.css": "582d1bb8a1af666ca8fca62ffc484119852500140923c414e351239f4277da36",
+    "docs/prototypes/orbit/orbit-effects.js": "f511d4afbfa5e9f92f19e6e309de197a76119450fa5481a5a6f77c9fb295b71b",
+    "docs/prototypes/orbit/orbit.js": "728b901e9580fc444be967e786a72ae557a35082859b82daf0571d67127ab7cf",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "db33c7de3ba71b56c111ffeedfa014b19f8496f16d1fa823540305d56f5dae3e",
+    "integrations/dsh-workbench/src/framework/theme.ts": "7a2cfc30dde56bb7c7c0bef78066cc5ce18ece68930c356df78df1b40a1194a8",
+    "integrations/dsh-workbench/src/framework/use-ontology-orbit.ts": "516682c4a56a45ca026aa2444d5f408bb936b993d6322aab464858e888df92b8",
+    "integrations/dsh-workbench/src/framework/ontology-orbit-model.ts": "a88a5d46ffb3d3f39b0055f195dce49645e8163f3bece47bc6644b9f4abfaad3",
+    "integrations/dsh-workbench/scripts/test-orbit-globe-browser.mjs": "e1de6a94ccc114a8f9de2a62819744ceb7c4a93b67312909a2c32acf2a7f462a"
+  },
+  "after": {
+    "docs/prototypes/orbit/index.html": "c2f87d87750c0ce3595d46f75ecbdc4dc0904c522a0e3264418b1fa13870a5c4",
+    "docs/prototypes/orbit/orbit.css": "582d1bb8a1af666ca8fca62ffc484119852500140923c414e351239f4277da36",
+    "docs/prototypes/orbit/orbit-effects.js": "f511d4afbfa5e9f92f19e6e309de197a76119450fa5481a5a6f77c9fb295b71b",
+    "docs/prototypes/orbit/orbit.js": "728b901e9580fc444be967e786a72ae557a35082859b82daf0571d67127ab7cf",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "db33c7de3ba71b56c111ffeedfa014b19f8496f16d1fa823540305d56f5dae3e",
+    "integrations/dsh-workbench/src/framework/theme.ts": "7a2cfc30dde56bb7c7c0bef78066cc5ce18ece68930c356df78df1b40a1194a8",
+    "integrations/dsh-workbench/src/framework/use-ontology-orbit.ts": "516682c4a56a45ca026aa2444d5f408bb936b993d6322aab464858e888df92b8",
+    "integrations/dsh-workbench/src/framework/ontology-orbit-model.ts": "a88a5d46ffb3d3f39b0055f195dce49645e8163f3bece47bc6644b9f4abfaad3",
+    "integrations/dsh-workbench/scripts/test-orbit-globe-browser.mjs": "e1de6a94ccc114a8f9de2a62819744ceb7c4a93b67312909a2c32acf2a7f462a"
+  },
+  "sourceStable": true
+}

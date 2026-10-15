@@ -36,7 +36,7 @@ const browser = await chromium.launch({ headless: true });
 const checks = [], errors = [];
 const reportRoot = resolve(process.env.ORBIT_STATE_REPORT_DIR || resolve(root, 'verification/orbit-state'));
 await mkdir(reportRoot, { recursive: true });
-const sources = ['docs/prototypes/orbit/index.html', 'docs/prototypes/orbit/orbit.css', 'docs/prototypes/orbit/orbit.js', 'integrations/dsh-workbench/src/framework/OrbitHome.tsx', 'integrations/dsh-workbench/src/framework/use-ontology-orbit.ts', 'integrations/dsh-workbench/src/framework/ontology-orbit-model.ts', 'integrations/dsh-workbench/src/framework/dashboard.ts', 'integrations/dsh-workbench/scripts/test-orbit-state-browser.mjs'];
+const sources = ['docs/prototypes/orbit/index.html', 'docs/prototypes/orbit/orbit.css', 'docs/prototypes/orbit/orbit.js', 'docs/prototypes/orbit/orbit-effects.js', 'integrations/dsh-workbench/src/framework/OrbitHome.tsx', 'integrations/dsh-workbench/src/framework/use-ontology-orbit.ts', 'integrations/dsh-workbench/src/framework/ontology-orbit-model.ts', 'integrations/dsh-workbench/src/framework/dashboard.ts', 'integrations/dsh-workbench/scripts/test-orbit-state-browser.mjs'];
 const fingerprints = async () => Object.fromEntries(await Promise.all(sources.map(async file => [file, createHash('sha256').update(await readFile(resolve(repository, file))).digest('hex')])));
 const sourceBefore = await fingerprints();
 
@@ -81,13 +81,13 @@ try {
       await f.ready();
       await f.frame.locator('.ontology-node').first().waitFor({ state: 'visible' });
       const centers = await f.frame.locator('.ontology-node').evaluateAll(nodes => nodes.map(node => {
-        const rect = node.getBoundingClientRect(), x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
-        return { id: node.dataset.object, x, y, hit: document.elementFromPoint(x, y)?.closest('[data-object]')?.dataset.object };
+        const rect = node.querySelector('.node-orb').getBoundingClientRect(), x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+        return { id: node.dataset.object, x, y, radius:rect.width/2, hit: document.elementFromPoint(x, y)?.closest('[data-object]')?.dataset.object };
       }));
       assert.equal(centers.length, 5);
       for (const node of centers) assert.equal(node.hit, node.id, `Covered node: ${JSON.stringify(node)}`);
       for (let i = 0; i < centers.length; i++) for (let j = i + 1; j < centers.length; j++)
-        assert.ok(Math.hypot(centers[i].x - centers[j].x, centers[i].y - centers[j].y) > 80, 'Root positions overlap');
+        assert.ok(Math.hypot(centers[i].x - centers[j].x, centers[i].y - centers[j].y) > centers[i].radius+centers[j].radius+2, 'Visible root particles overlap');
       await f.page.screenshot({ path: resolve(reportRoot, 'five-roots.png') });
     } finally { await f.context.close(); }
   });

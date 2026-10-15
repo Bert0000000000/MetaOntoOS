@@ -1,0 +1,64 @@
+{
+  "at": "2026-10-15T13:21:01.376Z",
+  "scope": "Live isolated 8788 preview with 600 synthetic objects; no business writes",
+  "modelSha256": "022d3f51200449481613260b8a5081e4b949547f55c0cc9cc1f87d5aa36c676c",
+  "checks": [
+    {
+      "name": "desktop: exact 600-object fixture and counts",
+      "ok": true
+    },
+    {
+      "name": "desktop: search rotates target to center without expanding",
+      "ok": true
+    },
+    {
+      "name": "desktop: real sphere click moves left and expands ten children",
+      "ok": true
+    },
+    {
+      "name": "desktop: leaf properties and direct parent return",
+      "ok": true
+    },
+    {
+      "name": "desktop: 2D knowledge overview separates all 600 real fixture particles",
+      "ok": true
+    },
+    {
+      "name": "mobile: exact 600-object fixture and counts",
+      "ok": true
+    },
+    {
+      "name": "mobile: search rotates target to center without expanding",
+      "ok": true
+    },
+    {
+      "name": "mobile: real sphere click moves left and expands ten children",
+      "ok": true
+    },
+    {
+      "name": "mobile: leaf properties and direct parent return",
+      "ok": true
+    },
+    {
+      "name": "mobile: 2D knowledge overview separates all 600 real fixture particles",
+      "ok": true
+    }
+  ],
+  "passed": 10,
+  "failed": 0,
+  "errors": [],
+  "unexpectedRequests": [],
+  "before": {
+    "index.html": "c2f87d87750c0ce3595d46f75ecbdc4dc0904c522a0e3264418b1fa13870a5c4",
+    "orbit.css": "582d1bb8a1af666ca8fca62ffc484119852500140923c414e351239f4277da36",
+    "orbit-effects.js": "f511d4afbfa5e9f92f19e6e309de197a76119450fa5481a5a6f77c9fb295b71b",
+    "orbit.js": "728b901e9580fc444be967e786a72ae557a35082859b82daf0571d67127ab7cf"
+  },
+  "after": {
+    "index.html": "c2f87d87750c0ce3595d46f75ecbdc4dc0904c522a0e3264418b1fa13870a5c4",
+    "orbit.css": "582d1bb8a1af666ca8fca62ffc484119852500140923c414e351239f4277da36",
+    "orbit-effects.js": "f511d4afbfa5e9f92f19e6e309de197a76119450fa5481a5a6f77c9fb295b71b",
+    "orbit.js": "728b901e9580fc444be967e786a72ae557a35082859b82daf0571d67127ab7cf"
+  },
+  "sourceStable": true
+}
