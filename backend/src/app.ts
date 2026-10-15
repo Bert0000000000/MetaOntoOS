@@ -7,6 +7,7 @@ import type {FastifyReply} from 'fastify';
 import type {RuntimeConfig} from './config.ts';
 import {OntologyRepository} from './ontology/repository.ts';
 import {SharedRepository} from './shared/repository.ts';
+import {PersonalAiRepository} from './personal-ai/repository.ts';
 import {assertSharedAccess} from './shared/domain.ts';
 import {assertActorSession} from './shared/actor-session.ts';
 import {IdentityService,type VerifiedIdentity,type IdentitySession} from './identity/service.ts';
@@ -44,7 +45,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     assertActorSession(rows[0].state,scope);
     assertSharedAccess(rows[0].state,scope.principalId??scope.operatorId,'ontology',action);
   });
-  const shared=new SharedRepository(config),identity=config.auth?new IdentityService(config):null;
+  const shared=new SharedRepository(config),personalAi=new PersonalAiRepository(config),identity=config.auth?new IdentityService(config):null;
   if(identity)await shared.prepare();
   const sharedFor=(request:IdentityRequest)=>request.identity?shared.forActor(request.identity):shared;
   const ontologyFor=(request:IdentityRequest)=>request.identity?repo.forActor(request.identity):repo;
@@ -75,6 +76,11 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   @Controller('api/internal/dsh')
   class DshConfigController {
     @Get('config') config(){return shared.readPublishedDshConfig();}
+  }
+  @Controller('api/personal-ai')
+  class PersonalAiController {
+    @Get('config') load(@Req() request:IdentityRequest){return personalAi.load(request.identity!);}
+    @Post('commands') @HttpCode(200) command(@Req() request:IdentityRequest,@Body() input:unknown){return personalAi.command(request.identity!,input);}
   }
   @Controller('api/shared')
   class SharedController {
@@ -114,10 +120,10 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   }
   @Controller()
   class HealthController { @Get('health') async health(){if(identity){await identity.publicConfig();await repo.ready();}else{await shared.authorize('ontology','read');await repo.load();}return {ready:true,scope:'local-development-workspace'};} }
-  @Module({controllers:[OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,HealthController]}) class AppModule {}
+  @Module({controllers:[OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,HealthController]}) class AppModule {}
   const app=await NestFactory.create<NestFastifyApplication>(AppModule,new FastifyAdapter({logger:false,bodyLimit:2*1024*1024}),{logger:false});
-  // Only the bounded base64 upload endpoint gets a larger envelope; other routes keep 2 MiB.
-  app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;method:string|string[];bodyLimit?:number})=>{if(route.url==='/api/ontology/recognition/tasks'&&route.method==='POST')route.bodyLimit=24*1024*1024;});
+  // Bound base64 uploads separately; personal settings use a smaller 256 KiB envelope.
+  app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;method:string|string[];bodyLimit?:number})=>{if(route.url==='/api/ontology/recognition/tasks'&&route.method==='POST')route.bodyLimit=24*1024*1024;if(route.url.startsWith('/api/personal-ai/'))route.bodyLimit=256*1024;});
   const expected=createHash('sha256').update(config.apiToken).digest(),webOrigin=config.webOrigin??'http://127.0.0.1:3103';
   const guard:CanActivate={async canActivate(context:ExecutionContext){
     const request=context.switchToHttp().getRequest<IdentityRequest>();
@@ -125,6 +131,11 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     const header=request.headers.authorization;
     if(typeof header!=='string'||!header.startsWith('Bearer ')||!timingSafeEqual(createHash('sha256').update(header.slice(7)).digest(),expected))throw new DomainError('请通过已授权宿主访问本地工作区。',401,'UNAUTHORIZED');
     if(context.getClass()===DshConfigController&&request.method!=='GET')throw new DomainError('内部配置仅支持读取。',405,'METHOD_NOT_ALLOWED');
+    if(context.getClass()===PersonalAiController){
+      requireIdentity();
+      if(request.url!=='/api/personal-ai/config'&&request.url!=='/api/personal-ai/commands'||Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name)))throw new DomainError('个人配置请求不得声明身份或附加路径。');
+      if(request.headers.origin&&request.headers.origin!==webOrigin)throw new DomainError('仅允许当前平台同源访问。',403,'FORBIDDEN');
+    }
     if(identity&&request.method!=='GET'&&request.headers.origin!==webOrigin)throw new DomainError('仅允许当前平台的同源操作。',403,'FORBIDDEN');
     if(identity&&context.getClass()!==IdentityController&&context.getClass()!==DshConfigController)request.identity=await identity.resolve(request.headers.cookie);
     if(context.getClass()===OntologyController){
@@ -140,6 +151,6 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     return true;
   }};
   app.useGlobalGuards(guard);app.useGlobalFilters(new ApiErrors());
-  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await Promise.all([repo.close(),shared.close(),identity?.close()]);});
+  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await Promise.all([repo.close(),shared.close(),personalAi.close(),identity?.close()]);});
   await app.init();await app.getHttpAdapter().getInstance().ready();return app;
 }

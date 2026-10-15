@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createAccountAuthHandler } from '../src/account-auth-host.mjs';
 import { createSharedApiHandler } from '../src/shared-api-host.mjs';
+import {createPersonalAiApiHandler} from '../src/personal-ai-api-host.mjs';
 
 const impl = await import('../src/account-webserver.mjs').catch(() => ({}));
 const factory = impl.createAccountWebServerClass ?? (Base => Base);
@@ -143,6 +144,17 @@ test('public website and auth routes remain reachable while business proxy handl
   for (const path of ['/website/login', '/metaontoos-platform/auth/config', '/metaontoos-platform/ontology-api/model', '/metaontoos-platform/shared-api/state']) assert.equal((await fetch(origin + path)).status, 200);
   assert.equal((await fetch(origin + '/website-other')).status, 401);
   assert.equal(requests, 0);
+});
+
+test('ordinary member personal configuration is delegated without gaining native dsh admission',async t=>{
+ const requests=[];
+ const snapshot={state:{revision:0,providers:[],defaultProviderId:null,defaultModel:null},runtime:{status:'not-connected',appliedRevision:null}};
+ const config=await backend(t,(req,res)=>{requests.push(req.url);if(req.url==='/api/personal-ai/config'&&req.headers.cookie==='metaontoos_session=member-session'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(snapshot));}else respond(res,403);});
+ const {host,origin}=await carrier(t,config);
+ host.register({kind:'prefix',path:'/metaontoos-platform/personal-ai-api',handler:createPersonalAiApiHandler({config,authorize:()=>401,origin})});host.registerFallback(ordinary);
+ assert.deepEqual(await (await fetch(origin+'/metaontoos-platform/personal-ai-api/config',{headers:{Cookie:memberCookie}})).json(),snapshot);
+ assert.equal((await fetch(origin+'/api/remote-call',{headers:{Cookie:memberCookie}})).status,403);
+ assert.deepEqual(requests,['/api/personal-ai/config','/api/auth/accounts']);
 });
 
 test('official hostile-host rejection wins before current business-session checks', async t => {

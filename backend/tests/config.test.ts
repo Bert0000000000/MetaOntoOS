@@ -6,6 +6,17 @@ import {join,dirname,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {readConfig} from '../src/config.ts';
 
+test('dedicated personal AI test database requires exact name and test mode without relaxing connection restrictions',async()=>{
+ const directory=await mkdtemp(join(tmpdir(),'personal-ai-config-')),file=join(directory,'runtime.json');
+ const oldMode=process.env.NODE_ENV,oldName=process.env.METAONTOOS_TEST_DATABASE_NAME,name='metaontoos_personal_ai_0123456789';
+ const config={databaseUrl:`postgres://metaontoos_ontology_app:fixture@127.0.0.1:56422/${name}`,apiToken:'fixture'.repeat(8),port:3104,workspaceId:'plain-node',operatorId:'fixture-operator'};
+ try{await writeFile(file,JSON.stringify(config));process.env.NODE_ENV='test';process.env.METAONTOOS_TEST_DATABASE_NAME=name;assert.deepEqual(await readConfig(file),config);
+  for(const [mode,selected] of [['production',name],['test','postgres'],['test','metaontoos_personal_ai_wrong'],['test','metaontoos_personal_ai_9876543210']]){process.env.NODE_ENV=mode;process.env.METAONTOOS_TEST_DATABASE_NAME=selected;await assert.rejects(readConfig(file));}
+  process.env.NODE_ENV='test';process.env.METAONTOOS_TEST_DATABASE_NAME=name;
+  for(const databaseUrl of [`postgres://postgres:fixture@127.0.0.1:56422/${name}`,`postgres://metaontoos_ontology_app:fixture@remote.invalid:56422/${name}`]){await writeFile(file,JSON.stringify({...config,databaseUrl}));await assert.rejects(readConfig(file));}
+ }finally{if(oldMode===undefined)delete process.env.NODE_ENV;else process.env.NODE_ENV=oldMode;if(oldName===undefined)delete process.env.METAONTOOS_TEST_DATABASE_NAME;else process.env.METAONTOOS_TEST_DATABASE_NAME=oldName;await rm(directory,{recursive:true,force:true});}
+});
+
 test('launcher plain Node can import and validate private config with or without recognition bridge',async()=>{
  const directory=await mkdtemp(join(tmpdir(),'metaontoos-plain-config-')),file=join(directory,'runtime.json');
  const config={databaseUrl:'postgres://metaontoos_ontology_app:fixture@127.0.0.1:56422/postgres',apiToken:'fixture'.repeat(8),port:3104,workspaceId:'plain-node',operatorId:'fixture-operator'};
