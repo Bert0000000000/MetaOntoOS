@@ -1,0 +1,18 @@
+{
+  "at": "2026-10-15T15:13:50.484Z",
+  "origin": "http://127.0.0.1:3143",
+  "workspaceId": "test-ai-ui-2e95c701-bf8e-4c57-a850-681923fef5d6",
+  "checks": [
+    {
+      "name": "isolated real API and official dsh ready",
+      "passed": true
+    }
+  ],
+  "mode": "--models",
+  "error": "AI browser acceptance failed.\n\n1 !== 0\n",
+  "workspaceCleaned": true,
+  "cleanupErrors": [
+    "Existing database rows changed during acceptance.\n+ actual - expected\n... Skipped lines\n\n  [\n    {\n      count: 272,\n      hash: 'f0fa90a4b1c4a80036f803f64fa688e3',\n      table: 'auth.audit_log_entries'\n...\n      count: 3,\n+     hash: 'd127846bc5b73c654695368fc01d131d',\n-     hash: 'a592b2af7f1bc50b4dd03884c5411083',\n      table: 'metaontoos_ontology.recognition_tasks'\n    },\n    {\n      count: 2,\n      hash: '7a2dacf56154537977edf6cf453bf9c9',\n"
+  ],
+  "finishedAt": "2026-10-15T15:14:24.020Z"
+}

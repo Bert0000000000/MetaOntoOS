@@ -1,0 +1,41 @@
+{
+  "at": "2026-10-15T15:22:54.3473949Z",
+  "sourceRevision": "725bb3deaa5584161d1bc1e294ece231dcf0339a",
+  "clientSha256": "3d45f10c8a73d5aadc1f21eb094e628f7b87e75b99a3422d8d7ebe99e5f04862",
+  "backendTests": {
+    "command": "METAONTOOS_ACCEPTANCE_MUTATIONS=true npm test",
+    "failed": 0,
+    "passed": 106
+  },
+  "databaseTests": {
+    "command": "METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:db",
+    "failed": 0,
+    "passed": 47
+  },
+  "frontendTests": {
+    "command": "npm test --prefix frontend",
+    "failed": 0,
+    "passed": 272
+  },
+  "hostTests": {
+    "command": "npm test --prefix integrations/dsh-workbench",
+    "failed": 0,
+    "passed": 145
+  },
+  "typechecks": {
+    "host": true,
+    "backend": true,
+    "website": true,
+    "workbench": true
+  },
+  "builds": {
+    "accountStage": true,
+    "frontend": true,
+    "officialPlatform": true
+  },
+  "upstreamRecognitionRetained": "1e183991e8b986ea4737856f22381dbb890e90d2",
+  "limitations": [
+    "Local source/test evidence; GitHub exact-head CI and fixed-entry rollout are separate gates.",
+    "Registration does not prove real provider inference, checked availability, usage or dsh consumption."
+  ]
+}

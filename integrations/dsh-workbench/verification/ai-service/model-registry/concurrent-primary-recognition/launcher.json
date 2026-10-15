@@ -1,0 +1,21 @@
+{
+  "at": "2026-10-15T15:21:56.430Z",
+  "origin": "http://127.0.0.1:3143",
+  "workspaceId": "test-ai-ui-564f0605-53ba-44e3-aed5-f5d54ef8fc1b",
+  "checks": [
+    {
+      "name": "isolated real API and official dsh ready",
+      "passed": true
+    },
+    {
+      "name": "browser acceptance",
+      "passed": true
+    }
+  ],
+  "mode": "--models",
+  "workspaceCleaned": true,
+  "cleanupErrors": [
+    "Existing database rows changed during acceptance.\n+ actual - expected\n... Skipped lines\n\n  [\n    {\n      count: 272,\n      hash: 'f0fa90a4b1c4a80036f803f64fa688e3',\n      table: 'auth.audit_log_entries'\n...\n      count: 3,\n+     hash: '0605aa5f2f086e27c9f54315a4723474',\n-     hash: '4f98c0f086a7293f9472de6b8c42aac8',\n      table: 'metaontoos_ontology.recognition_tasks'\n    },\n    {\n      count: 2,\n      hash: '7a2dacf56154537977edf6cf453bf9c9',\n"
+  ],
+  "finishedAt": "2026-10-15T15:22:33.415Z"
+}

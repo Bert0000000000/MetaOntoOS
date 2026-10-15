@@ -1,0 +1,42 @@
+{
+  "at": "2026-10-15T15:00:47.6058191Z",
+  "revision": "6bfa1b240af53069f3a3919a6fa0342bd5ea5a32",
+  "remoteMainVerifiedBeforeRollout": true,
+  "ci": {
+    "runId": 38754151566,
+    "url": "https://github.com/Bert0000000000/MetaOntoOS/actions/runs/38754151566",
+    "headSha": "6bfa1b240af53069f3a3919a6fa0342bd5ea5a32",
+    "jobsPassed": 8,
+    "conclusion": "success"
+  },
+  "runtime": {
+    "workbench": "http://127.0.0.1:3103/",
+    "api": "http://127.0.0.1:3104",
+    "currentRevision": "6bfa1b240af53069f3a3919a6fa0342bd5ea5a32",
+    "runningRevision": "6bfa1b240af53069f3a3919a6fa0342bd5ea5a32",
+    "platformRunning": true,
+    "apiRunning": true,
+    "publishedPrototypeDigest": "f7d32cdbc0b72f1a9da85b6484457fa656f0095d53c5ad8913bad5a5e7950ce5"
+  },
+  "browser": {
+    "surface": "user-authenticated Codex in-app browser",
+    "path": "/",
+    "actualAiPageOpened": true,
+    "serverCatalogueEmpty": true,
+    "createAuthorized": true,
+    "newSearchControl": true,
+    "newCasesAndRestrictionsControls": true,
+    "blankFormCancelled": true,
+    "primaryBusinessRowsWritten": 0,
+    "otherCapabilitiesExplicitlyUnopened": true
+  },
+  "concurrentWip": {
+    "files": 9028,
+    "allPreviousFileBytesAndTrackedDiffPreservedBeforePush": true,
+    "preservedAfterNormalDevRestart": true
+  },
+  "limitations": [
+    "The fixed instance uses its existing published prototype snapshot; this proves the new formal React AI service and does not publish the parallel home prototype. The runtime receipt identifies Git HEAD while unrelated working-tree files are preserved.",
+    "Fixed-entry verification is read-only plus opening/cancelling an empty form. Complete create/save/publish/status persistence is proved separately by generated-workspace23/13/7 acceptance. No sample method was inserted into the primary workspace."
+  ]
+}
