@@ -40,8 +40,8 @@ export class ModelCallService{
     const last=current?.attempts.at(-1),retries=useBackup?(last?.snapshot.config.retries??targetPolicy?.retries??0):call.snapshot.config.retries!;
     const canRetry=Boolean(provider?.retryable)&&retry<retries;
     const canBackup=Boolean(provider?.retryable)&&!canRetry&&!useBackup&&call.snapshot.config.allowBackup;
-    if(canRetry||canBackup){await this.repo.finish(call.id,this.runtime.id,'failed',code,undefined,false);if(canBackup){useBackup=true;retry=0;}else retry++;try{await delay(250,undefined,{signal});}catch{break;}continue;}
-    await this.repo.finish(call.id,this.runtime.id,signal.aborted?'unknown':provider?.unknown||!provider&&!(error instanceof DomainError)?'unknown':'failed',signal.aborted?'WORKER_INTERRUPTED_UNKNOWN':code);return;
+    if(canRetry||canBackup){await this.repo.finish(call.id,this.runtime.id,'failed',code,provider??undefined,false);if(canBackup){useBackup=true;retry=0;}else retry++;try{await delay(250,undefined,{signal});}catch{break;}continue;}
+    await this.repo.finish(call.id,this.runtime.id,signal.aborted?'unknown':provider?.unknown||!provider&&!(error instanceof DomainError)?'unknown':'failed',signal.aborted?'WORKER_INTERRUPTED_UNKNOWN':code,provider??undefined);return;
    }
   }
   await this.repo.finish(call.id,this.runtime.id,'unknown','WORKER_INTERRUPTED_UNKNOWN');

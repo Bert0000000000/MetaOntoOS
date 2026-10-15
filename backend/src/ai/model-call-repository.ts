@@ -63,7 +63,7 @@ export class ModelCallRepository extends AiRepository{
  });}
  /** Trusted completion writes must survive revocation; they cannot initiate calls or change a terminal record. */
  private system<T>(run:(tx:Tx)=>Promise<T>){return this.db.transaction(async tx=>{await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);return run(tx);});}
- finish(id:string,workerId:string,state:ModelCallState,errorCode:string|null,result?:ModelResult,terminal=true){return this.system(async tx=>{
+ finish(id:string,workerId:string,state:ModelCallState,errorCode:string|null,result?:Partial<ModelResult>,terminal=true){return this.system(async tx=>{
   const row=await this.lockedCall(tx,id),record=await this.recover(tx,row.record);if(row.workerId!==workerId||!activeCall(record.status))return record;
   const now=new Date().toISOString(),attempt=record.attempts.at(-1);if(attempt&&activeCall(attempt.state)){attempt.state=state;attempt.finishedAt=now;attempt.errorCode=errorCode;attempt.requestId=result?.requestId??null;attempt.usage=result?.usage??null;}
   if(terminal){record.status=state;record.errorCode=errorCode;record.output=result?.text??null;record.finishedAt=now;}else{record.status='queued';record.leaseUntil=new Date(Date.now()+30000).toISOString();}return this.write(tx,record);
