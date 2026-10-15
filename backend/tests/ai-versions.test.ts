@@ -56,6 +56,23 @@ test('published versions are immutable, CAS ordered, authorized, atomic and acti
    for(const scope of [{workspace:'other-'+randomUUID(),operator:config.operatorId},{workspace:config.workspaceId,operator:'other'}])await app.begin(async tx=>{await tx`select set_config('metaontoos.workspace_id',${scope.workspace},true),set_config('metaontoos.operator_id',${scope.operator},true)`;assert.equal((await tx`select * from metaontoos_ai.versions where workspace_id=${config.workspaceId}`).length,0);});
    await assert.rejects(app`update metaontoos_ai.versions set name='spoof'`);await assert.rejects(app`delete from metaontoos_ai.versions`);
   });
+  await t.test('mixed same-revision save, publish and disable have one atomic winner',async()=>{
+   const before=await repo.create({key:'mixed-race',kind:'method',name:'并发前名称',config:configDraft}),changedDraft={...configDraft,goal:'仅保存获胜时的新目标'};
+   const historyBefore=await admin`select revision,action,snapshot from metaontoos_ai.changes where workspace_id=${config.workspaceId} and resource_id=${before.id} order by revision`,versionsBefore=await repo.versions(before.id);
+   const actions=['save','publish','status'] as const,results=await Promise.allSettled([
+    repo.save(before.id,{revision:before.revision,name:'保存获胜名称',config:changedDraft}),
+    repo.publish(before.id,{revision:before.revision}),
+    repo.setStatus(before.id,{revision:before.revision,status:'disabled'})
+   ]);
+   assert.equal(results.filter(result=>result.status==='fulfilled').length,1);
+   const failures=results.filter((result):result is PromiseRejectedResult=>result.status==='rejected');assert.equal(failures.length,2);for(const result of failures){assert.equal(result.reason.status,409);assert.equal(result.reason.code,'REVISION_CONFLICT');}
+   const winnerIndex=results.findIndex(result=>result.status==='fulfilled'),winner=actions[winnerIndex],after=await repo.get(before.id),receipt=(results[winnerIndex] as PromiseFulfilledResult<typeof after>).value;
+   assert.equal(after.revision,before.revision+1);assert.deepEqual(receipt,after);assert.equal(after.name,winner==='save'?'保存获胜名称':before.name);assert.deepEqual(after.draft,winner==='save'?changedDraft:before.draft);assert.equal(after.status,winner==='status'?'disabled':'active');assert.equal(after.publishedVersion,winner==='publish'?1:before.publishedVersion);
+   const historyAfter=await admin`select revision,action,snapshot from metaontoos_ai.changes where workspace_id=${config.workspaceId} and resource_id=${before.id} order by revision`;
+   assert.equal(historyAfter.length,historyBefore.length+1);assert.deepEqual(historyAfter.slice(0,-1),Array.from(historyBefore));assert.equal(historyAfter.at(-1)!.revision,String(after.revision));assert.equal(historyAfter.at(-1)!.action,winner);assert.deepEqual(historyAfter.at(-1)!.snapshot,after);
+   const versionsAfter=await repo.versions(before.id);assert.equal(versionsAfter.length,versionsBefore.length+(winner==='publish'?1:0));assert.deepEqual(versionsAfter.slice(0,versionsBefore.length),versionsBefore);
+   if(winner==='publish'){assert.equal(versionsAfter[0]!.version,1);assert.equal(versionsAfter[0]!.name,before.name);assert.deepEqual(versionsAfter[0]!.config,before.draft);assert.equal(versionsAfter[0]!.actorId,config.operatorId);assert.equal(versionsAfter[0]!.at,after.updatedAt);}
+  });
   await t.test('write alone does not grant publish/manage; pending revocation checked in transaction',async()=>{
    let state=(await shared.load()).state;for(const command of [{action:'role-save',payload:{id:'writer',name:'writer',grants:[{resourceId:'ai',actions:['read','write'],effect:'allow',recordScope:'all',hiddenFields:[]}]}},{action:'role-publish',payload:{id:'writer'}},{action:'member-save',payload:{id:'writer',name:'writer',kind:'human',email:'',roleIds:['writer']}}])state=(await shared.command({...command,revision:state.revision})).state;
    const writer=repo.forActor({principalId:'writer',createdAt:new Date().toISOString()});assert.equal((await writer.list()).canManage,false);await assert.rejects(writer.publish(id,{revision:4}),(e:any)=>e.status===403);await assert.rejects(writer.setStatus(id,{revision:4,status:'disabled'}),(e:any)=>e.status===403);
