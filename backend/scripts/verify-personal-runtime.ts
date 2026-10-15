@@ -1,7 +1,7 @@
 /** Task 4: actual Nest/PostgreSQL + production account gateway + Docker + official browser + controlled SSE model. */
 import assert from 'node:assert/strict';
 import {createServer} from 'node:net';
-import {request as httpRequest} from 'node:http';
+import nodeHttp,{request as httpRequest} from 'node:http';
 import {randomUUID,createHash} from 'node:crypto';
 import {mkdir,readFile,writeFile,unlink} from 'node:fs/promises';
 import {createRequire} from 'node:module';
@@ -44,6 +44,8 @@ const admin=postgres(adminUrl,{max:1,onnotice:()=>{}}),provider=await providerFi
 let app:Awaited<ReturnType<typeof createApp>>|undefined,runtime:any,browser:any;let current='initialization';
 const pages:any[]=[],contexts:any[]=[],poolNamespace=createHash('sha256').update(process.platform==='win32'?runtimeRoot.toLowerCase():runtimeRoot).digest('hex').slice(0,12);
 const privateBindings=new Map<string,any>();
+const privateNativeOrigins=new Map<string,string>(),originalHttpRequest=nodeHttp.request;
+nodeHttp.request=function(...args:any[]){const request=originalHttpRequest.apply(this,args as any),target=args[0] instanceof URL?args[0]:null,owner=target?privateNativeOrigins.get(target.origin):undefined;if(owner){const started=Date.now(),path=target.pathname;request.once('error',(error:any)=>(report.nativeUpstreamFailures??=[]).push({owner,path,code:error.code??null,syscall:error.syscall??null,name:error.name,elapsedMs:Date.now()-started,check:current}));}return request;} as typeof nodeHttp.request;
 const inFlightEnsures=new Map<string,number>();
 const check=async(name:string,run:()=>Promise<void>)=>{current=name;console.log('CHECK '+name);await run();report.checks.push(name);console.log('PASS '+name);};
 const freePort=()=>new Promise<number>((done,reject)=>{const s=createServer();s.once('error',reject);s.listen(0,'127.0.0.1',()=>{const port=(s.address() as {port:number}).port;s.close(()=>done(port));});});
@@ -131,7 +133,7 @@ try {
  };
  const proxyConfig={origin:apiOrigin,token:config.apiToken,authMode:'account'};
  const observedVerify=async(cookie:string)=>{const started=Date.now();try{const result=await requestAccountApi(proxyConfig,'/session',{cookie,timeoutMs:5000});if(result.status!==200){(report.authFailures??=[]).push({status:result.status,code:result.payload?.code,elapsedMs:Date.now()-started});throw Object.assign(Error('Personal runtime authorization unavailable.'),{status:[401,403].includes(result.status)?result.status:503});}return sessionProjection(result.payload);}catch(error:any){(report.authFailures??=[]).push({name:error.name,status:error.status??null,elapsedMs:Date.now()-started});throw error;}};
- const start=async()=>{const started=await startPersonalRuntime({config:proxyConfig,workspaceId,port,runtimeRoot,image,websiteRoot:resolve(root,'frontend/apps/website/dist'),recheckMs:300,verify:observedVerify,poolFactory:(options:any)=>{const pool=createPersonalRuntimePool({...options,run:acceptanceDockerRun});return {...pool,async ensure(owner:any){privateBindings.set(owner.accountId,{owner,pool});const started=Date.now(),concurrent=(inFlightEnsures.get(owner.accountId)??0)+1;inFlightEnsures.set(owner.accountId,concurrent);const event:any={owner:owners.find(value=>value.accountId===owner.accountId)?.id??'fixture-other',inFlight:concurrent};try{const result=await pool.ensure(owner);event.ok=true;return result;}catch(error:any){event.ok=false;event.message=diagnosticRedact(error.message);(report.poolFailures??=[]).push({phase:'ensure',...event});throw error;}finally{inFlightEnsures.set(owner.accountId,(inFlightEnsures.get(owner.accountId)??1)-1);event.elapsedMs=Date.now()-started;(report.poolEnsures??=[]).push(event);}}};}});observeGateway(started.server);return started;};
+ const start=async()=>{const started=await startPersonalRuntime({config:proxyConfig,workspaceId,port,runtimeRoot,image,websiteRoot:resolve(root,'frontend/apps/website/dist'),recheckMs:300,verify:observedVerify,poolFactory:(options:any)=>{const pool=createPersonalRuntimePool({...options,run:acceptanceDockerRun});return {...pool,async ensure(owner:any){privateBindings.set(owner.accountId,{owner,pool});const started=Date.now(),concurrent=(inFlightEnsures.get(owner.accountId)??0)+1;inFlightEnsures.set(owner.accountId,concurrent);const event:any={owner:owners.find(value=>value.accountId===owner.accountId)?.id??'fixture-other',inFlight:concurrent};try{const result=await pool.ensure(owner);privateNativeOrigins.set(new URL(result.origin).origin,event.owner);event.ok=true;return result;}catch(error:any){event.ok=false;event.message=diagnosticRedact(error.message);(report.poolFailures??=[]).push({phase:'ensure',...event});throw error;}finally{inFlightEnsures.set(owner.accountId,(inFlightEnsures.get(owner.accountId)??1)-1);event.elapsedMs=Date.now()-started;(report.poolEnsures??=[]).push(event);}}};}});observeGateway(started.server);return started;};
  runtime=await start();assert.equal(runtime.origin,origin);
  let playwrightPackage=process.env.METAONTOOS_PLAYWRIGHT_PACKAGE||resolve(root,'.github/ci/package.json');
  if(!ci&&!process.env.METAONTOOS_PLAYWRIGHT_PACKAGE)playwrightPackage='C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json';
@@ -260,6 +262,7 @@ try {
  const cleanupStage=async(stage:string)=>{report.cleanup.stage=stage;await mkdir(output,{recursive:true});await writeFile(resolve(output,'report.json'),JSON.stringify(report,null,2));};
  await cleanupStage('browser');try{await browser?.close();}catch(error){report.cleanup.browserFailure=diagnosticRedact(error);process.exitCode=1;}
  await cleanupStage('factory');try{await runtime?.close();report.cleanup.runtime=true;}catch(error){report.cleanup.runtimeFailure=diagnosticRedact(error);process.exitCode=1;}
+ nodeHttp.request=originalHttpRequest;
  await cleanupStage('api-and-fixtures');await app?.close();await provider.close();await model.close();report.modelRequests=model.requests;report.modelRejected=model.rejected;report.modelPeak=model.peak;
  await cleanupStage('docker-owned-resources');
  try{
