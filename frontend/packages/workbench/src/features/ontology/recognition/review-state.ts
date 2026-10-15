@@ -8,6 +8,10 @@ export function recognitionGeneration(task:RecognitionTask):string{return task.r
 export function restoreRecognitionLocalDraft(task:RecognitionTask,value:unknown):RecognitionLocalDraft|undefined {
  if(!value||typeof value!=='object'||Array.isArray(value)||task.workflow?.status==='completed')return;
  const draft=value as RecognitionLocalDraft;
+ if(draft.version===undefined&&!task.workflow?.review&&task.status==='ready'&&task.candidates.length){
+  const legacy=value as ReviewState,successful=[...task.runs].reverse().find(run=>run.status==='succeeded')?.id;
+  if(legacy.taskId===task.id&&successful&&legacy.resultGeneration===successful&&validRecognitionReviewDraft(legacy,task.candidates))return {version:2,taskId:task.id,revision:task.revision,generation:recognitionGeneration(task),dirty:true,step:3,instructions:task.workflow?.instructions??'',ranges:task.workflow?.ranges??recognitionRanges(task),review:structuredClone(legacy)};
+ }
  if(draft.version!==2||draft.taskId!==task.id||draft.dirty!==true||!Number.isSafeInteger(draft.revision)||draft.revision>task.revision||draft.generation!==recognitionGeneration(task))return;
  if(![1,2,3].includes(draft.step)||typeof draft.instructions!=='string'||draft.instructions.length>4000||!validRecognitionDraftRanges(draft.ranges))return;
  if(draft.step>=3&&(task.status!=='ready'||!task.candidates.length))return;

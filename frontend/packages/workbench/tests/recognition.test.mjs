@@ -25,6 +25,14 @@ test('unsynchronized recovery buffer retains edits and phase inputs but never cr
  assert.equal(reviewState.restoreRecognitionLocalDraft({...task,workflow:{status:'completed'}},local),undefined);
  assert.equal(reviewState.restoreRecognitionLocalDraft(task,{...local,step:4}),undefined,'local data cannot manufacture human confirmation');
 });
+test('upgrade recovers an existing legacy review only when no durable review exists',()=>{
+ const legacy={...mergeReview(undefined,task),edits:{one:{...candidate.definition,name:'升级前的人工编辑'}},selected:['one']};
+ const restored=reviewState.restoreRecognitionLocalDraft(task,legacy);
+ assert.equal(restored.review.edits.one.name,'升级前的人工编辑');assert.equal(restored.step,3);assert.equal(restored.dirty,true);
+ assert.equal(reviewState.restoreRecognitionLocalDraft({...task,workflow:{review:{resultGeneration:'initial-result',edits:{one:candidate.definition},selected:[]}}},legacy),undefined);
+ assert.equal(reviewState.restoreRecognitionLocalDraft({...task,runs:[{...task.runs[0],id:'new-generation'}]},legacy),undefined);
+ assert.equal(reviewState.restoreRecognitionLocalDraft(task,{...legacy,resultGeneration:undefined}),undefined);
+});
 test('selected source columns project exactly one value under each original header',()=>{
  assert.equal(typeof reviewState.previewRowValues,'function');
  const columns=[{column:2,name:'数量'},{column:3,name:'备注'}];
