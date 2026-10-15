@@ -63,3 +63,49 @@ All smoke-created containers and per-owner networks were removed, including afte
 ## Files owned by Task 2
 
 `personal-runtime/{Dockerfile,package.json,entrypoint.mjs,host.mjs,credentials.mjs}`, `src/personal-runtime-pool.mjs`, `scripts/{build-personal-runtime,smoke-personal-runtime}.mjs`, `test/personal-runtime-{credentials,image,pool}.test.mjs`, this report. No Task 1 backend or Task 3 gateway/client source was edited by this task.
+
+## Fix round 1: P1 manager lease race
+
+The independent review of `18cb58c` correctly identified a P1: directory creation and PID publication were separate, missing/unreadable holders were treated as dead, competing stale reclaimers could delete a successor, and release had no nonce ownership check. The earlier cross-manager test started only after full publication and did not cover those windows.
+
+Scope of this fix is only `src/personal-runtime-pool.mjs`, its pool test and this appended report. Task 3 host/build/UI/gateway source was left to ROOT.
+
+### Replacement ownership protocol
+
+- Each owner has one deterministic Docker lease name. `docker create` claims that name atomically with complete owner/pool/PID/random-nonce labels. The lease container is never started, has network `none`, read-only root and dropped capabilities; it contributes no second native process or user-volume mount.
+- A create whose CLI reply is lost is read back by its own nonce. A contender cannot enter native startup while the first manager is between daemon claim and returned create response. Missing/malformed/unreadable holder metadata and EPERM probes fail closed. Only a valid foreign PID returning ESRCH proves death.
+- Every native, network and lease removal targets the captured immutable Docker ID after owner/nonce/role verification. A slow stale reclaimer can therefore only touch the originally observed objects, even if their names now refer to a successor. Native admission/readiness and reuse verify the current lease identity as well.
+- Cleanup handles the old native and nonce-labelled network, removes only nonce-specific private env/readiness files, and releases the lease last. Release first verifies its exact immutable lease ID/PID/nonce. It cannot remove a replacement's runtime, files or claim.
+- Recovering a genuinely exited manager stops and replaces its orphan native process while retaining the same own persistent home/work volumes. Normal graceful shutdown still precedes native removal to flush journals.
+- Legacy directory-format locks from the reviewed provisional version are conservatively rejected, including a directory whose PID has not yet been published. They are not deleted automatically. Automatic cold recovery uses the complete new Docker lease format. No earlier provisional personal pool was delivered as a deployed user instance. PID reuse or inability to inspect a process preserves the claim instead of guessing; recovery assumes managers share the same host PID namespace and stable pool naming configuration.
+- Docker inspection errors other than an explicit missing-resource response fail closed rather than being interpreted as absence. Docker error material is not returned publicly.
+
+### Deterministic RED and GREEN
+
+Before implementation, the strengthened command `node --test test/personal-runtime-pool.test.mjs` produced **9 tests: 5 pass, 4 fail**. The expected failures were immutable-ID stop/removal, a contender seeing a lock before PID publication, a live PID returning EPERM, and stale reclaimers deleting through a reused name. ROOT's concurrent full test run independently encountered those same four deliberate RED failures.
+
+After replacement, the pool suite is **13/13 pass, 0 fail**, including:
+
+1. Actual filesystem empty legacy lock during publication is never reclaimed.
+2. Two contenders capture the same stale lease; one paused observation resumes after a successor acquired the name and cannot delete that successor.
+3. A complete lease is visible while its successful Docker create reply is deliberately held; the second manager cannot launch or clean anything.
+4. EPERM, malformed holder metadata and replaced nonce/immutable lease identity fail closed.
+5. A real Node child PID exits; its stale native/lease can then be reclaimed while the existing own volume object is preserved.
+6. Existing concurrent ensure, capability rotation, safe resource flags, owner separation, failure sanitization and graceful shutdown tests remain green.
+
+Fresh full integration verification (exit 0):
+
+```text
+npm test
+180 tests; 180 pass; 0 fail; 0 skipped.
+```
+
+### Real Docker verification
+
+- `node scripts/smoke-personal-runtime.mjs` passed as **smoke-667171c1** with the new lease protocol: two isolated native owners, private admission, own official settings/composer catalogs and credential fixtures, persistent native journal/workspace restore, full native sandbox denial and Linux Bash PTY.
+- Additional temporary controlled fixture `.local/fix-round1-abrupt.mjs` forked an actual manager process using the production pool. After that manager successfully booted its native process, it was killed with SIGKILL while Docker confirmed the native process was still running. A new manager then proved the old PID absent, reclaimed its immutable old lease/native identity, started a new native process under the same stable name/home/work volumes, read the exact own workspace marker back and released the new lease. Report `.local/fix-round1-abrupt-report.json`, fixture **fix-race-f448902d**, has all of `passed`, `abruptManagerExit`, `nativeOrphanRecoveredByImmutableId`, `ownWorkspacePreserved`, and `leaseReleased` true.
+- The first temporary abrupt-fixture harness attempt exited its helper before the parent attached its exit wait; this was a fixture lifecycle issue, not a production pool failure. Its exact namespaced resources were verified and removed before the successful keep-alive child run. No fixture resources remain: final `docker ps -a --filter label=io.metaontoos.personal-runtime=true` was empty. Existing Supabase/canonical services were untouched.
+
+The P1 fix now awaits independent scoped re-review. Earlier Task 3/4 and production network/disk gates remain unchanged; no new external model inference claim is made here.
+
+ROOT final status (2026-10-16): scoped re-review marked the P1 addressed, and later full review found no Critical/Important. The stale-reclaimer test still benefits from an explicit successor-created barrier; its current sequencing is not that stronger barrier, so this P3 remains deferred rather than claimed complete. Actual final browser/recognition acceptance on image688dc030 passed with all owned cleanup true. Named-volume hard quotas and exhaustive production egress governance remain outside that evidence.
