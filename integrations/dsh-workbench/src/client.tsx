@@ -123,6 +123,7 @@ export function apply(ctx: Context) {
     const user = useIdentity();
     if (!user) return null;
     return <nav className="moo-sidebar-footer" data-wide={wide} aria-label="账户与官网">
+      {!user.isPreview && <a className="moo-sidebar-footer-action" href="/website/ai-settings" title="个人 AI 设置" aria-label="个人 AI 设置"><PlatformIcon name="settings" size={18} />{wide && <span>个人 AI 设置</span>}</a>}
       <button type="button" className="moo-sidebar-footer-action" onClick={() => ctx.layout.selectPanel(HOME)} title={user.label} aria-label="返回平台首页与账户">
         <PlatformIcon name="user" size={18} />{wide && <span>{user.isPreview ? '本地预览' : user.label}</span>}
       </button>

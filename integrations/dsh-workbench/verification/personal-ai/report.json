@@ -1,0 +1,26 @@
+{
+  "generatedAt": "2026-10-15T13:02:38.352Z",
+  "scope": "Controlled HTTP identity provider fixture; actual Nest API + PostgreSQL + production account/personal/website handlers",
+  "database": "metaontoos_personal_ai_928cde4c85",
+  "viewports": [
+    1440,
+    390
+  ],
+  "checks": [
+    "anonymous settings entry",
+    "member saves personal Key",
+    "reload and mobile persistence with cleared Key",
+    "rotation omission default removal and keyless settings",
+    "conflict retains non-secret edits and clears Key without retry",
+    "uncertain committed response clears Key and requires manual readback",
+    "logout then B same provider id has independent state and A readback",
+    "stale account mutation response never paints new account",
+    "delete clears defaults and expiry clears account and form",
+    "default login and hostile return never bypass administrator native gate"
+  ],
+  "errors": [],
+  "runtime": "not-connected",
+  "appliedRevision": null,
+  "completed": true,
+  "workspaceCleanup": true
+}

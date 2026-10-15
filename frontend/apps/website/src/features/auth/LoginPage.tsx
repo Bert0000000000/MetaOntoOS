@@ -17,6 +17,7 @@ export function LoginPage() {
   const setupToken = useRef<string>();
   const mounted = useRef(false), revision = useRef(0), busyRef = useRef(false), pending = useRef<AbortController | null>(null);
   const bootstrap = config?.mode === 'account' && config.bootstrapRequired;
+  const personalReturn = new URLSearchParams(window.location.search).get('returnTo') === '/website/ai-settings';
   useLayoutEffect(() => {
     // Run once per mount, including StrictMode's effect replay. The secret never becomes an input or a storage value.
     if (setupToken.current === undefined) setupToken.current = consumeSetupToken(window.location, window.history);
@@ -49,6 +50,7 @@ export function LoginPage() {
       else await auth.login({ email: email.trim(), password }, abort.signal);
       if (abort.signal.aborted || !mounted.current || current !== revision.current) return;
       setPassword(''); setConfirm(''); setupToken.current = ''; setHasSetup(false);
+      if (personalReturn) { entering = true; window.location.assign('/website/ai-settings'); return; }
       try { await auth.accounts(abort.signal); }
       catch (failure) {
         if (failure instanceof AuthServiceError && failure.status === 403) throw new Error('此账号暂无工作台访问权限，请联系管理员。');
