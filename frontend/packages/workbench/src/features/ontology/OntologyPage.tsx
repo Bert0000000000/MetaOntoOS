@@ -34,7 +34,7 @@ function restoreBuffer(key: string): Edit | null {
   } catch { return null; }
 }
 
-export function OntologyPage({ service, draftService, sessionId = 'workspace', onOpenPrototype }: { service: OntologyService; draftService: ObjectDraftService; sessionId?: string; onOpenPrototype: () => void }) {
+export function OntologyPage({ service, draftService, sessionId = 'workspace', readonly = false, onOpenPrototype }: { service: OntologyService; draftService: ObjectDraftService; sessionId?: string; readonly?: boolean; onOpenPrototype: () => void }) {
   const { Button, Input, Modal } = useWorkbenchUI();
   const bufferKey = `metaontoos-ontology-edit-buffer-v1:${encodeURIComponent(sessionId)}`;
   const selectionKey = `${bufferKey}:selection`;
@@ -42,7 +42,6 @@ export function OntologyPage({ service, draftService, sessionId = 'workspace', o
   const [loading, setLoading] = useState(true), [attempt, setAttempt] = useState(0), [query, setQuery] = useState('');
   const [selectedId, select] = useState(() => { try { return window.sessionStorage.getItem(selectionKey) || ''; } catch { return ''; } });
   const [tab, setTab] = useState<'overview' | 'properties'>('overview');
-  const [mode, setMode] = useState<'editor' | 'readonly'>('editor');
   const [edit, setEdit] = useState<Edit | null>(() => restoreBuffer(bufferKey)), [deleting, setDeleting] = useState<Delete | null>(null);
   const [formError, setFormError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false);
   const [recovery, setRecovery] = useState<EditRecovery | null>(null);
@@ -75,7 +74,6 @@ export function OntologyPage({ service, draftService, sessionId = 'workspace', o
   const sources: Record<string, unknown>[] = Array.isArray(snapshot?.model.sources) ? snapshot.model.sources.filter(item => item && typeof item === 'object') : [];
   const sourceName = (id: unknown) => String(sources.find(item => item.id === id)?.name || '未选择来源');
   const options = useMemo(() => snapshot ? semanticOptions(snapshot.model) : [], [snapshot]);
-  const readonly = mode === 'readonly';
   function updateEdit(next: Edit | null) {
     setEdit(next);
     try { if (next) window.sessionStorage.setItem(bufferKey, JSON.stringify(next)); else window.sessionStorage.removeItem(bufferKey); }
@@ -135,7 +133,7 @@ export function OntologyPage({ service, draftService, sessionId = 'workspace', o
     setDeleting(property ? { kind: 'property', objectId: selected.id, propertyId: property.id, name: property.name, revision: snapshot.revision, dependencies: propertyDependencies(snapshot.model, selected.id, property.id) }
       : { kind: 'object', objectId: selected.id, name: selected.name, revision: snapshot.revision, dependencies: objectDependencies(snapshot.model, selected.id) });
   }
-  async function commit(action: 'edit' | 'delete' | 'import') {
+  async function commit(action: 'edit' | 'delete') {
     if (!snapshot || readonly || busy || flowOpen) return;
     const model = copy(snapshot.model), editing = edit, removal = deleting;
     // A restored legacy new-object buffer also enters the persisted four-step flow.
@@ -164,13 +162,13 @@ export function OntologyPage({ service, draftService, sessionId = 'workspace', o
     }
     const abort = new AbortController(); writeAbort.current = abort; setBusy(true); setFormError('');
     try {
-      const saved = action === 'import' ? await service.importPrototype(revision, abort.signal) : await service.save(model, revision, abort.signal);
+      const saved = await service.save(model, revision, abort.signal);
       if (!active.current) return;
-      setSnapshot(saved); select(current => resolveObjectSelection(saved.model.working.objects, action === 'import' ? current : nextId)); updateEdit(null); setDeleting(null);
-      setNotice(action === 'import' ? '原型工作副本已导入 Supabase，示例定义已明确标记。' : action === 'delete' ? '删除已保存至 Supabase。' : '模型草稿已保存至 Supabase，可刷新读回。');
+      setSnapshot(saved); select(resolveObjectSelection(saved.model.working.objects, nextId)); updateEdit(null); setDeleting(null);
+      setNotice(action === 'delete' ? '已删除。' : '模型草稿已保存。');
       if (editing?.kind === 'object') setTab('overview');
       document.dispatchEvent(new CustomEvent('metaontoos-ontology-frontend-changed'));
-    } catch (error) { if (active.current && !abort.signal.aborted) { if (action === 'import') setNotice(errorText(error)); else setFormError(errorText(error)); } }
+    } catch (error) { if (active.current && !abort.signal.aborted) setFormError(errorText(error)); }
     finally { if (active.current) setBusy(false); writeAbort.current = null; }
   }
   const path: string[] = [];
@@ -188,18 +186,10 @@ export function OntologyPage({ service, draftService, sessionId = 'workspace', o
       </div>
       <Button size="sm" onClick={openPrototype} disabled={busy}>原型参考</Button>
     </header>
-    <div className="moo-object-storage-banner"><div><strong>{snapshot?.source === 'database' ? '本地开发工作区 · Supabase持久化' : '正在连接业务工作区'}</strong>{snapshot?.model.exampleData === true && <span>示例定义 · 已持久化</span>}</div>
-        <div className="moo-object-toolbar">
-          <label>编辑模式<select aria-label="编辑模式" value={mode} disabled={Boolean(edit || deleting || creation || inbox)} onChange={event => setMode(event.target.value as 'editor' | 'readonly')}><option value="editor">编辑工作区</option><option value="readonly">只读工作区</option></select></label>
-          <Button size="sm" onClick={() => { if (!flowOpen) { setAttempt(value => value + 1); setNotice(''); } }} disabled={busy}>刷新目录</Button>
-          <Button size="sm" disabled={readonly || busy || !snapshot || snapshot.revision > 0 || objects.length > 0} title="仅向空数据库工作区显式导入已有原型定义，示例定义保留标记。" onClick={() => { void commit('import'); }}>导入原型工作副本</Button>
-          {snapshot && <span className="moo-object-muted">{snapshot.source === 'database' ? '数据库工作区' : '业务工作区'} · 修订 {snapshot.revision}</span>}
-        </div>
-    </div>
     <div className="moo-ontology-business-layout">
       <aside className="moo-ontology-business-nav"><p>业务模型与对象 <span>本体中心</span></p><nav aria-label="本体业务导航">{['对象目录', '本体图谱', '语义与口径', '动作与编排', '数据源绑定', '版本与发布'].map((name, index) => <button key={name} className={index === 0 ? 'is-active' : ''} onClick={index === 0 ? undefined : openPrototype} title={index === 0 ? '对象目录' : `${name} · 原型参考`}><span><OntologyNavIcon index={index} /></span>{name}</button>)}</nav><div className="moo-ontology-nav-note"><span className="moo-object-tag">一体化建模</span><p>围绕同一业务对象维护含义、结构、动作、来源和版本。</p><small>其余模块提供明确标记的原型参考。</small></div></aside>
       <main className="moo-object-content" data-metaontoos-scroll="ontology">
-        <header className="moo-workbench-heading"><div><p className="moo-object-eyebrow">ONTOLOGY WORKBENCH</p><h1>本体工作台</h1><p>从业务对象出发，定义含义、结构、业务运转与数据对应。</p></div><div className="moo-object-actions"><Button variant="outline" onClick={openPrototype}>自然语言建模 · 原型参考</Button><Button variant="primary" onClick={openPrototype}>核对与发布 · 原型参考</Button></div></header>
+        <header className="moo-workbench-heading"><div><p className="moo-object-eyebrow">ONTOLOGY WORKBENCH</p><h1>本体工作台</h1><p>从业务对象出发，定义含义、结构、业务运转与数据对应。</p></div><div className="moo-object-actions"><Button disabled={busy || loading || flowOpen} onClick={() => { setAttempt(value => value + 1); setDraftAttempt(value => value + 1); setNotice(''); }}>刷新目录</Button><Button variant="outline" onClick={openPrototype}>自然语言建模 · 原型参考</Button><Button variant="primary" onClick={openPrototype}>核对与发布 · 原型参考</Button></div></header>
         {notice && <p className="moo-object-notice" role="status">{notice}</p>}
         <div className="moo-object-workspace">
         <aside className="moo-object-sidebar"><div className="moo-object-sidebar-heading"><h2>本体对象 <span>{objects.length}</span></h2><Button size="sm" variant="primary" onClick={() => beginObject()} disabled={readonly || loading || busy || !snapshot}>+ 创建</Button></div><Button size="sm" variant="outline" onClick={openInbox} disabled={loading || busy || !snapshot}>查看草稿箱 <span>{draftCount}</span></Button><div className="moo-object-list-body"><Input placeholder="搜索本体对象" aria-label="搜索对象" value={query} onChange={event => setQuery(event.target.value)} /><p className="moo-object-muted">父子组织层级</p><ObjectTree objects={objects} selectedId={effectiveSelectedId} query={query} onSelect={id => { if (!flowOpen) { select(id); setTab('overview'); } }} /></div><p className="moo-object-sidebar-note">父子归属不继承属性与动作。</p></aside>
@@ -223,14 +213,14 @@ export function OntologyPage({ service, draftService, sessionId = 'workspace', o
       </main>
     </div>
     </div>
-    {snapshot && creation && <ObjectCreation key={creation.id} background={background} returnFocus={returnFocus.current} draft={creation} service={draftService} model={snapshot.model} sessionId={sessionId} onClose={() => { setCreation(null); setInbox(true); setDraftAttempt(value => value + 1); }} onComplete={result => { setSnapshot(result.snapshot); select(result.objectId); setTab('overview'); setCreation(null); setInbox(false); setDraftAttempt(value => value + 1); setNotice('本体对象已创建并保存至 Supabase。'); document.dispatchEvent(new CustomEvent('metaontoos-ontology-frontend-changed')); }} />}
+    {snapshot && creation && <ObjectCreation key={creation.id} background={background} returnFocus={returnFocus.current} draft={creation} service={draftService} model={snapshot.model} sessionId={sessionId} onClose={() => { setCreation(null); setInbox(true); setDraftAttempt(value => value + 1); }} onComplete={result => { setSnapshot(result.snapshot); select(result.objectId); setTab('overview'); setCreation(null); setInbox(false); setDraftAttempt(value => value + 1); setNotice('本体对象已创建。'); document.dispatchEvent(new CustomEvent('metaontoos-ontology-frontend-changed')); }} />}
     {inbox && !creation && <ObjectDraftInbox background={background} returnFocus={returnFocus.current} service={draftService} readonly={readonly} onClose={() => { setInbox(false); setDraftAttempt(value => value + 1); }} onCreate={() => { void startCreation(); }} onContinue={draft => { setCreation(draft); setInbox(false); }} onChanged={() => setDraftAttempt(value => value + 1)} />}
     {snapshot && !recovery && edit?.kind === 'object' && <ObjectEditor key={edit.value.id} value={edit.value} model={snapshot.model} isNew={edit.isNew} error={editError} busy={busy} onRecover={canRecover ? () => { void reviewLatest(); } : undefined} onChange={value => updateEdit({ ...edit, value })} onSave={() => { void commit('edit'); }} onCancel={cancelEdit} />}
     {snapshot && !recovery && edit?.kind === 'property' && <PropertyEditor key={edit.value.id} value={edit.value} model={snapshot.model} isNew={edit.isNew} error={editError} busy={busy} onRecover={canRecover ? () => { void reviewLatest(); } : undefined} onChange={value => updateEdit({ ...edit, value })} onSave={() => { void commit('edit'); }} onCancel={cancelEdit} />}
     {recovery && <EditRecoveryDialog recovery={recovery} onBack={() => setRecovery(null)} onAccept={() => acceptRecovery()} onCopy={recovery.missing && (recovery.edit.kind === 'object' || recovery.latest.model.working.objects.some(item => recovery.edit.kind === 'property' && item.id === recovery.edit.ownerId)) ? () => acceptRecovery(true) : undefined} />}
     {deleting && <Modal open title={deleting.kind === 'object' ? '删除对象' : '删除属性'} closeLabel="关闭删除核对" className="moo-ontology-dialog" onClose={() => { if (!busy) setDeleting(null); }}
       footer={<><Button disabled={busy} onClick={() => setDeleting(null)}>取消</Button><Button variant="primary" disabled={busy || readonly || deleting.dependencies.length > 0} onClick={() => { void commit('delete'); }}>确认删除</Button></>}>
-      <p>核对“{deleting.name}”的当前引用与历史发布依赖。</p>{deleting.dependencies.length ? <><p className="moo-object-error">存在以下依赖，请先处理后再删除。</p><ul className="moo-object-dependencies">{deleting.dependencies.map((item, index) => <li key={index}>{item}</li>)}</ul></> : <p>当前草稿与历史定义未发现引用。确认后从 Supabase 工作区模型草稿移除。</p>}{formError && <p role="alert" className="moo-object-error">{formError}</p>}
+      <p>核对“{deleting.name}”的当前引用与历史发布依赖。</p>{deleting.dependencies.length ? <><p className="moo-object-error">存在以下依赖，请先处理后再删除。</p><ul className="moo-object-dependencies">{deleting.dependencies.map((item, index) => <li key={index}>{item}</li>)}</ul></> : <p>当前草稿与历史定义未发现引用。确认后从模型草稿移除。</p>}{formError && <p role="alert" className="moo-object-error">{formError}</p>}
     </Modal>}
   </section>;
 }

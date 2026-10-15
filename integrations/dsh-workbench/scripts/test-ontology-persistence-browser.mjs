@@ -17,6 +17,7 @@ const sql=postgres(config.databaseUrl,{max:2,prepare:false});
 const output=resolve(root,'verification/ontology-persistence');await mkdir(output,{recursive:true});
 const readbackOnly=process.argv.includes('--restart-readback');
 const finalFixOnly=process.argv.includes('--final-fix-readback');
+if(!readbackOnly&&process.env.CI!=='true'&&process.env.METAONTOOS_ACCEPTANCE_MUTATIONS!=='true')throw Error('Mutating acceptance requires disposable CI or explicit METAONTOOS_ACCEPTANCE_MUTATIONS=true for this configured test workspace.');
 const client=await readFile(resolve(root,'.local/platform/plugin/client.js'));
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const ciFixture=process.env.CI==='true';
@@ -108,9 +109,12 @@ try {
       await chatSession(page);
       assert.equal(await page.locator('[data-conversation-content] [contenteditable="true"]').count(),1);
     });
-    await check('明确导入原型示例后数据库保存完整模型，目录采用原型结构',async()=>{
+    await check('验收工作区显式初始化示例定义，正式目录不提供原型数据导入',async()=>{
       const saved=await model();
-      if(saved.revision===0&&(await drafts()).length===0){const sample=createOntologySeed();sample.exampleData=true;await page.evaluate(value=>localStorage.setItem('metaontoos-ontology-workbench-v2',JSON.stringify(value)),sample);await page.getByRole('button',{name:/导入.*(原型|本地)/}).click();await eventually(()=>model(),value=>value.revision>0,'模型导入未提交');}
+      if(saved.revision===0&&(await drafts()).length===0){const sample=createOntologySeed();sample.exampleData=true;const imported=await api(page,'/import','POST',{model:sample,revision:0});assert.equal(imported.status,200);await page.getByRole('button',{name:'刷新目录',exact:true}).click();await eventually(()=>model(),value=>value.revision>0,'验收工作区初始化未提交');}
+      assert.equal(await page.locator('.moo-object-storage-banner').count(),0);
+      assert.equal(await page.getByRole('combobox',{name:'编辑模式',exact:true}).count(),0);
+      assert.equal(await page.getByRole('button',{name:'导入原型工作副本',exact:true}).count(),0);
       await page.getByRole('button',{name:/^[+＋] 创建$/}).waitFor();await page.getByPlaceholder('搜索本体对象').waitFor();
       assert.equal(await page.getByRole('button',{name:'对象目录',exact:true}).count(),1);
       await page.screenshot({path:resolve(output,'directory-initial.png')});

@@ -2,7 +2,8 @@
 
 - 日期：2026-10-14。
 - 状态：沿用已确认的 React + TypeScript 与 dsh 组件方向，确定正式首页阶段的工程方案。本文是选型与实施依据，不代表下面的目标目录和数据层已完成迁移。
-- 本轮要求：dsh 加载正式前端页面；先使用 Mock 数据，完善交互后再开发并对接后端。本次先确定前端技术。
+- 初版要求（2026-10-14）：dsh加载正式前端页面，先使用Mock完善交互。
+- 当前要求（2026-10-15）：后续开发按[生产路径](../development/production-workflow.md)同步实现前端、真实API、授权和持久化；产品界面展示业务信息，Mock仅用于隔离测试与独立原型。
 - 上位依据：[技术栈基线](technology-stack.md)、[dsh 主工作台](../adr/0013-dsh-primary-workbench.md)、[现有登录与首页框架](../../integrations/dsh-workbench/FRONTEND.md)。
 
 ## 1. 确定采用

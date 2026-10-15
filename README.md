@@ -31,6 +31,8 @@ MetaOntoOS 于 2026-10-13 重新启动，当前处于需求重新梳理阶段。
 
 ## 设计依据
 
+后续模块采用[生产路径开发约定](docs/development/production-workflow.md)：同步前后端与真实持久化，产品页面展示业务信息，Mock只用于隔离测试与独立原型；按已授权范围提交main并核验对应CI。
+
 正式前端已启动：React + TypeScript 官网与登录工程见 [frontend/README.md](frontend/README.md)，包含平台介绍与本地意向登记，官网登录接续官方 dsh 主工作台。本体对象目录、四步创建及草稿箱已接入 [NestJS/Drizzle业务API](backend/README.md) 与现有 Supabase PostgreSQL；企业认证与登记后端继续按模块推进。
 
 新设计以本轮用户确认的需求为输入。本轮模块关系图和具体方案作为讨论草案维护。

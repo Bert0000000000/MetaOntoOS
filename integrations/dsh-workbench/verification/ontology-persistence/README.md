@@ -37,9 +37,10 @@
 先按 [backend说明](../../../../backend/README.md)配置/迁移并启动API，前端构建后启动本包 `npm run start:platform`，3103设置见 [业务包说明](../../../../frontend/packages/workbench/README.md)。随后在本包运行：
 
 ```powershell
+$env:METAONTOOS_ACCEPTANCE_MUTATIONS = 'true'
 npm run test:ontology
 ```
 
-它为当前开发工作区增加明确标识的演示对象及未完成草稿，不清除既有模型。`--final-fix-readback`针对state.json所记录的演示属性核验日期→文本保存，并检查草稿排序/搜索，不新增对象。`--restart-readback`只在本工作区API经过所有权核对并写入新的restart-proof后执行，不自行停止共享进程。所有凭据仅在忽略的 `.local` 配置中，报告不含数据库密码、私有API token或官方认证入口。
+本机复跑前核对配置的测试工作区；上述明确授权会增加演示对象及未完成草稿，不清除既有模型。CI使用一次性数据库，不需此额外开关。示例通过测试初始化接口写入，正式页面没有原型导入入口。`--final-fix-readback`同样需要明确授权，针对state.json所记录的演示属性核验日期→文本保存，并检查草稿排序/搜索。`--restart-readback`读取已记录的数据，不自行停止共享进程。所有凭据仅在忽略的 `.local` 配置中，报告不含数据库密码、私有API token或官方认证入口。
 
-GitHub工作流已配置一次性PostgreSQL fixture运行同一链路；本轮没有推送或运行托管CI，不能将工作流配置当作托管CI成功证据。
+GitHub工作流配置一次性PostgreSQL fixture运行同一链路。托管CI以对应提交的GitHub Actions运行结果为准，本地验收报告不替代托管检查。
