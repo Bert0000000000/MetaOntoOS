@@ -10,7 +10,11 @@ export async function startModelFixture(owners,{onRequest=()=>{},latencyMs=400}=
   try {
    const parts=[];let size=0;for await(const part of req){size+=part.length;if(size>2*1024*1024)throw Error();parts.push(part);}
    const body=parts.length?JSON.parse(Buffer.concat(parts).toString()):{},key=String(req.headers.authorization??'').replace(/^Bearer /,''),owner=routes.find(value=>value.key===key);
-   const user=body.messages?.filter(message=>message.role==='user').at(-1),texts=typeof user?.content==='string'?[user.content]:user?.content?.filter(part=>part.type==='text').map(part=>part.text)??[];
+   const textParts=message=>typeof message?.content==='string'?[message.content]:message?.content?.filter(part=>part.type==='text').map(part=>part.text)??[];
+   // The native loop appends its own user-role runtime-context snapshot after the human
+   // message. Ignore only that official frame; an unrelated human turn must not reuse history.
+   const runtimeContext=message=>textParts(message).length===1&&/^(?:Current runtime context\. This snapshot supersedes earlier runtime-context snapshots\.|Current runtime context: none\.)/.test(textParts(message)[0]);
+   const user=body.messages?.filter(message=>message.role==='user'&&!runtimeContext(message)).at(-1),texts=textParts(user);
    const markedText=texts.find(text=>text.startsWith('NATIVE_ACCEPTANCE:')),marker=markedText?.split(/\s/)[0]??null;
    if(!owner||revoked.has(key)){rejected.push({owner:owner?.id??null,channel:owner?.channel??null,model:body.model??null,marker,keySha256:sha(key),path:req.url,status:401,startedAt:Date.now(),endedAt:Date.now()});res.writeHead(401,{'Content-Type':'application/json'});res.end(JSON.stringify({error:{message:'Controlled credential rejected',type:'authentication_error'}}));return;}
    if(req.method==='GET'&&req.url==='/v1/models'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({object:'list',data:[{id:owner.model,object:'model',owned_by:'controlled-fixture'}]}));return;}
