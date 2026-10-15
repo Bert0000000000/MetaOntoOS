@@ -1,24 +1,30 @@
 import 'reflect-metadata';
-import { timingSafeEqual,createHash } from 'node:crypto';
-import { Body,Catch,Controller,Get,HttpCode,HttpException,Module,Param,Post,Put,type ArgumentsHost,type CanActivate,type ExceptionFilter,type ExecutionContext } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
-import { FastifyAdapter,type NestFastifyApplication } from '@nestjs/platform-fastify';
-import type { RuntimeConfig } from './config.ts';
-import { OntologyRepository } from './ontology/repository.ts';
+import {timingSafeEqual,createHash} from 'node:crypto';
+import {Body,Catch,Controller,Get,HttpCode,HttpException,Module,Param,Post,Put,Req,Res,type ArgumentsHost,type CanActivate,type ExceptionFilter,type ExecutionContext} from '@nestjs/common';
+import {NestFactory} from '@nestjs/core';
+import {FastifyAdapter,type NestFastifyApplication} from '@nestjs/platform-fastify';
+import type {FastifyReply} from 'fastify';
+import type {RuntimeConfig} from './config.ts';
+import {OntologyRepository} from './ontology/repository.ts';
 import {SharedRepository} from './shared/repository.ts';
 import {assertSharedAccess} from './shared/domain.ts';
+import {assertActorSession} from './shared/actor-session.ts';
+import {IdentityService,type VerifiedIdentity,type IdentitySession} from './identity/service.ts';
 import {sql} from 'drizzle-orm';
 import type {SharedCommand,AccessRequest,SharedState} from '../../frontend/packages/workbench/src/contracts/shared.ts';
-import { DomainError,type OntologyModel,type OntologyObject } from './ontology/domain.ts';
-import type { ModelingCommand,PublicationTarget,DataPreviewRequest } from '../../frontend/packages/workbench/src/contracts/ontology-modeling.ts';
+import {DomainError,type OntologyModel,type OntologyObject} from './ontology/domain.ts';
+import type {ModelingCommand,PublicationTarget,DataPreviewRequest} from '../../frontend/packages/workbench/src/contracts/ontology-modeling.ts';
+
+interface IdentityRequest {headers:Record<string,string|undefined>;method:string;url:string;identity?:VerifiedIdentity}
 function body(value:unknown):Record<string,unknown> {
-  if(!value||typeof value!=='object'||Array.isArray(value)) throw new DomainError('请求内容格式无效。');
-  return value as Record<string,unknown>;
+  if(!value||typeof value!=='object'||Array.isArray(value))throw new DomainError('请求内容格式无效。');return value as Record<string,unknown>;
 }
-function revision(value:unknown):number {
-  if(!Number.isSafeInteger(value)||Number(value)<0) throw new DomainError('修订号格式无效。');
-  return value as number;
+function authBody(value:unknown,fields:string[]):Record<string,string> {
+  const input=body(value);
+  if(Object.keys(input).some(key=>!fields.includes(key))||fields.some(key=>typeof input[key]!=='string')||JSON.stringify(input).length>16384)throw new DomainError('账号请求格式无效。');
+  return input as Record<string,string>;
 }
+function revision(value:unknown):number {if(!Number.isSafeInteger(value)||Number(value)<0)throw new DomainError('修订号格式无效。');return value as number;}
 @Catch()
 class ApiErrors implements ExceptionFilter {
   catch(error:unknown,host:ArgumentsHost):void {
@@ -28,62 +34,83 @@ class ApiErrors implements ExceptionFilter {
   }
 }
 export async function createApp(config:RuntimeConfig):Promise<NestFastifyApplication> {
-  const repo=new OntologyRepository(config,async(tx,action)=>{
+  const repo=new OntologyRepository(config,async(tx,action,scope)=>{
     const rows=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${config.workspaceId} for share`) as unknown as {state:SharedState}[];
     if(!rows[0])throw new DomainError('共享授权尚未初始化。',503,'AUTHORIZATION_UNAVAILABLE');
-    assertSharedAccess(rows[0].state,config.operatorId,'ontology',action);
+    assertActorSession(rows[0].state,scope);
+    assertSharedAccess(rows[0].state,scope.principalId??scope.operatorId,'ontology',action);
   });
-  const shared=new SharedRepository(config);
+  const shared=new SharedRepository(config),identity=config.auth?new IdentityService(config):null;
+  if(identity)await shared.prepare();
+  const sharedFor=(request:IdentityRequest)=>request.identity?shared.forActor(request.identity):shared;
+  const ontologyFor=(request:IdentityRequest)=>request.identity?repo.forActor(request.identity):repo;
+  const requireIdentity=()=>{if(!identity)throw new DomainError('账号服务尚未配置。',503,'IDENTITY_UNAVAILABLE');return identity;};
+  const sessionResult=(result:IdentitySession,response:FastifyReply)=>{response.header('Set-Cookie',result.cookie);return {user:result.user,expiresAt:result.expiresAt};};
+  const attempts=new Map<string,{count:number;until:number}>();
+  function limit(kind:string,email:string) {
+    const now=Date.now(),key=kind+':'+createHash('sha256').update(email.trim().toLowerCase()).digest('hex');
+    for(const [id,item] of attempts)if(item.until<=now)attempts.delete(id);
+    if(attempts.size>=1000&&!attempts.has(key))throw new DomainError('请求过于频繁，请稍后重试。',429,'RATE_LIMITED');
+    const value=attempts.get(key)??{count:0,until:now+60000};value.count++;attempts.set(key,value);
+    if(value.count>8)throw new DomainError('请求过于频繁，请稍后重试。',429,'RATE_LIMITED');
+    return ()=>attempts.delete(key);
+  }
+  @Controller('api/auth')
+  class IdentityController {
+    @Get('config') config(){return identity?identity.publicConfig():{mode:'preview'};}
+    @Post('login') @HttpCode(200) async login(@Body() input:unknown,@Res({passthrough:true}) response:FastifyReply){const b=authBody(input,['email','password']);const succeeded=limit('login',b.email!);const result=await requireIdentity().login(b as {email:string;password:string});succeeded();return sessionResult(result,response);}
+    @Post('initialize') @HttpCode(200) async initialize(@Body() input:unknown,@Res({passthrough:true}) response:FastifyReply){const b=authBody(input,['email','password','bootstrapToken']);const succeeded=limit('initialize','administrator');const result=await requireIdentity().initialize(b as {email:string;password:string;bootstrapToken:string});succeeded();return sessionResult(result,response);}
+    @Get('session') async session(@Req() request:IdentityRequest){const user=await requireIdentity().resolve(request.headers.cookie);return {user:{id:user.id,email:user.email,principalId:user.principalId,label:user.label},expiresAt:user.expiresAt};}
+    @Post('logout') @HttpCode(200) async logout(@Req() request:IdentityRequest,@Res({passthrough:true}) response:FastifyReply){await requireIdentity().logout(request.headers.cookie);response.header('Set-Cookie','metaontoos_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'+(config.webOrigin?.startsWith('https:')?'; Secure':''));return {ok:true};}
+    @Get('accounts') async accounts(@Req() request:IdentityRequest){const service=requireIdentity();return service.listAccounts(await service.resolve(request.headers.cookie));}
+    @Post('accounts') @HttpCode(200) async create(@Req() request:IdentityRequest,@Body() input:unknown){const b=authBody(input,['principalId','email','password']),service=requireIdentity(),actor=await service.resolve(request.headers.cookie),succeeded=limit('account:'+actor.id,b.email!);const account=await service.createAccount(actor,b as {principalId:string;email:string;password:string});succeeded();return account;}
+  }
   @Controller('api/shared')
   class SharedController {
-    @Get('state') load(){return shared.load();}
-    @Get('history') history(){return shared.history();}
-    @Post('commands') @HttpCode(200) command(@Body() input:unknown){const b=body(input);if(typeof b.action!=='string')throw new DomainError('配置操作无效。');return shared.command({revision:revision(b.revision),action:b.action,payload:body(b.payload)} as SharedCommand);}
-    @Post('evaluate') @HttpCode(200) evaluate(@Body() input:unknown){return shared.evaluate(body(input) as unknown as AccessRequest);}
-    @Post('credentials/check') @HttpCode(200) credential(@Body() input:unknown){return shared.credentialCheck(body(input) as unknown as {id:string;subjectId:string;resourceId:string});}
-    @Get('parameters/:centre/:key') parameter(@Param('centre') centre:string,@Param('key') key:string){return shared.parameter(centre,key);}
+    @Get('state') load(@Req() request:IdentityRequest){return sharedFor(request).load();}
+    @Get('history') history(@Req() request:IdentityRequest){return sharedFor(request).history();}
+    @Post('commands') @HttpCode(200) command(@Req() request:IdentityRequest,@Body() input:unknown){const b=body(input);if(typeof b.action!=='string')throw new DomainError('配置操作无效。');return sharedFor(request).command({revision:revision(b.revision),action:b.action,payload:body(b.payload)} as SharedCommand);}
+    @Post('evaluate') @HttpCode(200) evaluate(@Req() request:IdentityRequest,@Body() input:unknown){return sharedFor(request).evaluate(body(input) as unknown as AccessRequest);}
+    @Post('credentials/check') @HttpCode(200) credential(@Req() request:IdentityRequest,@Body() input:unknown){return sharedFor(request).credentialCheck(body(input) as unknown as {id:string;subjectId:string;resourceId:string});}
+    @Get('parameters/:centre/:key') parameter(@Req() request:IdentityRequest,@Param('centre') centre:string,@Param('key') key:string){return sharedFor(request).parameter(centre,key);}
   }
   @Controller('api/ontology')
   class OntologyController {
-    @Get('model') load() { return repo.load(); }
-    @Post('modeling/command') @HttpCode(200) command(@Body() input:unknown) {const b=body(input);return repo.command(b.command as ModelingCommand,revision(b.revision));}
-    @Post('modeling/check') @HttpCode(200) check(@Body() input:unknown) {return repo.check(body(input).target as PublicationTarget);}
-    @Post('modeling/preview') @HttpCode(200) preview(@Body() input:unknown) {return repo.preview(body(input).request as DataPreviewRequest);}
-    @Put('model') save(@Body() input:unknown) {const b=body(input);return repo.saveModel(b.model as OntologyModel,revision(b.revision));}
-    @Post('import') @HttpCode(200) import(@Body() input:unknown) {const b=body(input);return repo.importModel(b.model as OntologyModel,revision(b.revision));}
-    @Get('drafts') list() {return repo.listDrafts();}
-    @Post('drafts') @HttpCode(200) create(@Body() input:unknown) {
-      const b=body(input);if(b.parentId!==undefined&&typeof b.parentId!=='string') throw new DomainError('上级对象标识格式无效。');
-      return repo.createDraft(b.parentId as string|undefined);
-    }
-    @Post('drafts/copy') @HttpCode(200) copy(@Body() input:unknown) {return repo.copyDraft(body(input).data as OntologyObject);}
-    @Put('drafts/:id') saveDraft(@Param('id') id:string,@Body() input:unknown) {
-      const b=body(input);return repo.saveDraft(id,{data:b.data as OntologyObject,revision:revision(b.revision),step:b.step as number|undefined});
-    }
-    @Post('drafts/:id/remove') @HttpCode(200) remove(@Param('id') id:string,@Body() input:unknown) {return repo.removeDraft(id,revision(body(input).revision));}
-    @Post('drafts/:id/restore') @HttpCode(200) restore(@Param('id') id:string,@Body() input:unknown) {return repo.restoreDraft(id,revision(body(input).revision));}
-    @Post('drafts/:id/complete') @HttpCode(200) complete(@Param('id') id:string,@Body() input:unknown) {return repo.completeDraft(id,revision(body(input).revision));}
+    @Get('model') load(@Req() request:IdentityRequest){return ontologyFor(request).load();}
+    @Post('modeling/command') @HttpCode(200) command(@Req() request:IdentityRequest,@Body() input:unknown){const b=body(input);return ontologyFor(request).command(b.command as ModelingCommand,revision(b.revision));}
+    @Post('modeling/check') @HttpCode(200) check(@Req() request:IdentityRequest,@Body() input:unknown){return ontologyFor(request).check(body(input).target as PublicationTarget);}
+    @Post('modeling/preview') @HttpCode(200) preview(@Req() request:IdentityRequest,@Body() input:unknown){return ontologyFor(request).preview(body(input).request as DataPreviewRequest);}
+    @Put('model') save(@Req() request:IdentityRequest,@Body() input:unknown){const b=body(input);return ontologyFor(request).saveModel(b.model as OntologyModel,revision(b.revision));}
+    @Post('import') @HttpCode(200) import(@Req() request:IdentityRequest,@Body() input:unknown){const b=body(input);return ontologyFor(request).importModel(b.model as OntologyModel,revision(b.revision));}
+    @Get('drafts') list(@Req() request:IdentityRequest){return ontologyFor(request).listDrafts();}
+    @Post('drafts') @HttpCode(200) create(@Req() request:IdentityRequest,@Body() input:unknown){const b=body(input);if(b.parentId!==undefined&&typeof b.parentId!=='string')throw new DomainError('上级对象标识格式无效。');return ontologyFor(request).createDraft(b.parentId as string|undefined);}
+    @Post('drafts/copy') @HttpCode(200) copy(@Req() request:IdentityRequest,@Body() input:unknown){return ontologyFor(request).copyDraft(body(input).data as OntologyObject);}
+    @Put('drafts/:id') saveDraft(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){const b=body(input);return ontologyFor(request).saveDraft(id,{data:b.data as OntologyObject,revision:revision(b.revision),step:b.step as number|undefined});}
+    @Post('drafts/:id/remove') @HttpCode(200) remove(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return ontologyFor(request).removeDraft(id,revision(body(input).revision));}
+    @Post('drafts/:id/restore') @HttpCode(200) restore(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return ontologyFor(request).restoreDraft(id,revision(body(input).revision));}
+    @Post('drafts/:id/complete') @HttpCode(200) complete(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return ontologyFor(request).completeDraft(id,revision(body(input).revision));}
   }
   @Controller()
-  class HealthController { @Get('health') async health() {await shared.authorize('ontology','read');await repo.load();return {ready:true,scope:'local-development-workspace'};} }
-  @Module({controllers:[OntologyController,SharedController,HealthController]}) class AppModule {}
+  class HealthController { @Get('health') async health(){if(identity){await identity.publicConfig();await repo.ready();}else{await shared.authorize('ontology','read');await repo.load();}return {ready:true,scope:'local-development-workspace'};} }
+  @Module({controllers:[OntologyController,SharedController,IdentityController,HealthController]}) class AppModule {}
   const app=await NestFactory.create<NestFastifyApplication>(AppModule,new FastifyAdapter({logger:false,bodyLimit:2*1024*1024}),{logger:false});
-  const expected=createHash('sha256').update(config.apiToken).digest();
-  const guard:CanActivate={async canActivate(context:ExecutionContext) {
-    const request=context.switchToHttp().getRequest();
-    if(request.method==='GET'&&request.url==='/health') return true;
+  const expected=createHash('sha256').update(config.apiToken).digest(),webOrigin=config.webOrigin??'http://127.0.0.1:3103';
+  const guard:CanActivate={async canActivate(context:ExecutionContext){
+    const request=context.switchToHttp().getRequest<IdentityRequest>();
+    if(request.method==='GET'&&request.url==='/health')return true;
     const header=request.headers.authorization;
-    if(typeof header!=='string'||!header.startsWith('Bearer ')||!timingSafeEqual(createHash('sha256').update(header.slice(7)).digest(),expected)) throw new DomainError('请通过已授权宿主访问本地工作区。',401,'UNAUTHORIZED');
-    // Caller headers never choose workspace/operator; the private token binds both.
+    if(typeof header!=='string'||!header.startsWith('Bearer ')||!timingSafeEqual(createHash('sha256').update(header.slice(7)).digest(),expected))throw new DomainError('请通过已授权宿主访问本地工作区。',401,'UNAUTHORIZED');
+    if(identity&&request.method!=='GET'&&request.headers.origin!==webOrigin)throw new DomainError('仅允许当前平台的同源操作。',403,'FORBIDDEN');
+    if(identity&&context.getClass()!==IdentityController)request.identity=await identity.resolve(request.headers.cookie);
     if(context.getClass()===OntologyController){
-      // Resolve permission from Nest's selected handler, including encoded routes.
+      // Classify the handler selected by Nest, including encoded read-only POST routes.
       const handler=context.getHandler();
       const read=[OntologyController.prototype.load,OntologyController.prototype.list,OntologyController.prototype.check,OntologyController.prototype.preview].includes(handler as never);
-      await shared.authorize('ontology',read?'read':'write');
+      await sharedFor(request).authorize('ontology',read?'read':'write');
     }
     return true;
   }};
   app.useGlobalGuards(guard);app.useGlobalFilters(new ApiErrors());
-  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{await Promise.all([repo.close(),shared.close()]);});
+  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{await Promise.all([repo.close(),shared.close(),identity?.close()]);});
   await app.init();await app.getHttpAdapter().getInstance().ready();return app;
 }

@@ -7,6 +7,7 @@ npm ci
 npm run configure:local
 npm run migrate:local
 npm run migrate:shared
+npm run migrate:identity
 npm run typecheck
 npm test
 npm run test:db
@@ -21,7 +22,9 @@ Ignored `backend/.local/runtime-config.json` contains `databaseUrl`, `apiToken`,
 
 `npm test` runs domain tests plus actual Nest/Fastify HTTP injection against disposable PostgreSQL workspaces. `npm run test:db` checks real readback, concurrent CAS, completion rollback/idempotence, mirror consistency, fixed semantic pins, immutable history permissions, and workspace/operator RLS. Tests clean only generated workspace IDs and compare pre/post existing-row counts. Run these before concurrent acceptance mutations so preservation assertions remain meaningful.
 
-This is an explicitly configured local development operator. Workspace RLS uses transaction-local `metaontoos.workspace_id` and `metaontoos.operator_id`; these values are chosen by the trusted service, not request headers. This does not claim enterprise authentication or tenant administration. The host owns official authentication, Origin checks and local operator authorization.
+Workspace RLS uses transaction-local `metaontoos.workspace_id` and `metaontoos.operator_id`; these values are chosen by the trusted service, not request headers. In account mode this fixed RLS owner is distinct from the verified human principal used for business permissions and audit. Supabase Auth tokens remain encrypted on the server; the browser receives only an opaque HttpOnly session cookie. Every business transaction checks the current member, grants and effective session lifetime. Official dsh admission alone does not grant business access.
+
+The fixed environment reads `METAONTOOS_API_CONFIG` from the external runtime directory. Root `npm run auth:configure -- admin@MetaOntoOS.com` verifies the existing provider and CA before writing private account configuration. Root `npm run auth:setup` opens the one-time initialization form; the human sets the password there. `/api/auth/config`, `/login`, `/initialize`, `/session`, `/logout` and `/accounts` require the private transport bearer, and writes additionally require the configured exact Origin. Account creation is limited to current shared managers and active human members; bound members cannot be deleted or repurposed. SMTP recovery, SSO and native dsh multi-user isolation are separate work. See the [account delivery record](../docs/development/2026-10-15-account-auth.md).
 
 Shared configuration uses independent `metaontoos_shared.workspaces/history/secrets` tables, transaction CAS and immutable histories. `migrate:shared` verifies the existing Supabase target, preserves application-role credentials and generates `vaultKey` only for a workspace without existing encrypted materials. Preserve that key in private backups. `sharedReadOnly:true` rejects shared mutations server-side. Current bound operators cannot revoke their own management access before an actual identity handoff exists.
 

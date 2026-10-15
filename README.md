@@ -33,19 +33,21 @@ MetaOntoOS 于 2026-10-13 重新启动，当前处于需求重新梳理阶段。
 
 后续模块采用[生产路径开发约定](docs/development/production-workflow.md)：同步前后端与真实持久化，产品页面展示业务信息，Mock只用于隔离测试与独立原型；按已授权范围提交main并核验对应CI。
 
-正式前端已启动：React + TypeScript 官网与登录工程见 [frontend/README.md](frontend/README.md)，包含平台介绍与本地意向登记，官网登录接续官方 dsh 主工作台。本体对象目录、四步创建及草稿箱已接入 [NestJS/Drizzle业务API](backend/README.md) 与现有 Supabase PostgreSQL；企业认证与登记后端继续按模块推进。
+正式前端已启动：React + TypeScript 官网与登录工程见 [frontend/README.md](frontend/README.md)，包含平台介绍与本地意向登记，官网登录接续官方 dsh 主工作台。本体对象目录、四步创建及草稿箱已接入 [NestJS/Drizzle业务API](backend/README.md) 与现有 Supabase PostgreSQL；邮箱密码账号已接入现有Supabase Auth及共享人员授权，企业SSO与意向登记后端继续按模块推进。
 
 新设计以本轮用户确认的需求为输入。本轮模块关系图和具体方案作为讨论草案维护。
 
 模块数量与边界、领域模型、运行职责、接口和部署布局需要依据新需求继续推导。技术方向已整理为[技术栈基线 v0.1](docs/architecture/technology-stack.md)，具体兼容版本与实施配置后续验证并锁定。历史项目设计及本轮已撤回的建议不作为新设计依据。
 
-当前对象定义、创建草稿和共享配置具有实际服务端持久化；共享配置包含身份登记、角色、执行策略、加密凭据、参数及dsh开关的正式页面。本体API已消费共享授权。企业身份、模型调用、业务实体查询及dsh实例下发分别接入和验收。其他中心的正式服务仍待开发，独立原型仅用于设计和隔离验证；详见[本体开发记录](docs/development/2026-10-15-ontology-object-modeling.md)与[共享配置开发记录](docs/development/2026-10-15-shared-configuration.md)。
+当前对象定义、创建草稿和共享配置具有实际服务端持久化；共享配置包含身份登记、角色、执行策略、加密凭据、参数及dsh开关的正式页面。本体API已消费共享授权。邮箱密码账号及服务端会话已接入；企业SSO、模型调用、业务实体查询及dsh实例下发分别接入和验收。其他中心的正式服务仍待开发，独立原型仅用于设计和隔离验证；详见[本体开发记录](docs/development/2026-10-15-ontology-object-modeling.md)、[共享配置开发记录](docs/development/2026-10-15-shared-configuration.md)与[账号接入记录](docs/development/2026-10-15-account-auth.md)。
 
 [AI 中心交互原型](docs/prototypes/ai-center.html)已按智能资源主线完成，包含数字员工配置、团队读取与装载预览、智能任务和评测；[49 项范围核验与验证记录](docs/prototypes/verification/ai/README.md)说明当前结果及前端模拟边界。
 
 ## 本地工作台
 
 固定开发入口为 [3103 工作台](http://127.0.0.1:3103/) 与 [3103 登录页](http://127.0.0.1:3103/website/login)，业务 API 为 3104。根目录 `npm run dev` 启动、`npm run dev:restart` 更新、`npm run dev:status` 检查；源码统一使用主目录 main，运行配置和会话固定保存在仓库外。详见[固定开发环境](docs/development/local-environment.md)。
+
+首个管理员为`admin@MetaOntoOS.com`。根目录运行`npm run auth:setup`在本机打开初始化页面，由本人设置密码；无需将密码发给开发者。当前原生dsh工作台限共享配置管理员进入，多账号会话隔离与SMTP恢复尚未接入。
 
 [官方 dsh 工作台运行说明](integrations/dsh-workbench/README.md) · [最新布局验收](docs/prototypes/verification/dsh-page-layout/README.md) · [布局实施记录](docs/superpowers/plans/2026-10-14-dsh-module-main-and-chat-dock.md)。通过独立插件与独立本地 home 运行，保留原有 dsh 配置与会话。模块占主区域，右侧对话可收起为底部快捷输入。
 

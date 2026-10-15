@@ -1,0 +1,331 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { connect } from 'node:net';
+import { once } from 'node:events';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { createAccountAuthHandler } from '../src/account-auth-host.mjs';
+import { createSharedApiHandler } from '../src/shared-api-host.mjs';
+
+const impl = await import('../src/account-webserver.mjs').catch(() => ({}));
+const factory = impl.createAccountWebServerClass ?? (Base => Base);
+const account = { id: 'account-1', email: 'admin@example.com', principalId: 'principal-1' };
+const adminCookie = 'dsh_fixture=old-official; metaontoos_session=admin-session';
+const memberCookie = 'dsh_fixture=old-official; metaontoos_session=member-session';
+
+// Exercise the public WebServer registration contract over real HTTP and upgrade sockets.
+// The official package is installed by setup after CI's dependency-free source test tier.
+class HttpRegistrationBase {
+  constructor(_ctx, config) {
+    this.config = config;
+    this.routes = []; this.upgrades = []; this.sockets = new Set();
+    this.server = createServer(async (req, res) => {
+      const path = new URL(req.url, 'http://fixture').pathname;
+      const route = this.routes.find(route => route.kind === 'exact' && route.path === path) ?? this.routes.filter(route => route.kind === 'prefix' && (path === route.path || path.startsWith(route.path + '/'))).sort((a, b) => b.path.length - a.path.length)[0];
+      const handler = route?.handler ?? this.fallback;
+      if (handler) await handler(req, res); else { res.writeHead(404); res.end(); }
+    });
+    this.server.on('connection', socket => { this.sockets.add(socket); socket.once('close', () => this.sockets.delete(socket)); });
+    this.server.on('upgrade', async (req, socket, head) => { const route = this.upgrades.find(route => route.path === new URL(req.url, 'http://fixture').pathname); if (route) await route.handler(req, socket, head); else socket.destroy(); });
+    this.server.listen(config.port, config.host);
+  }
+  get port() { return this.server.address().port; }
+  get host() { return this.config.host; }
+  get protocol() { return 'http:'; }
+  register(route) { this.routes.push(route); return () => { this.routes.splice(this.routes.indexOf(route), 1); }; }
+  registerUpgrade(route) { this.upgrades.push(route); return () => { this.upgrades.splice(this.upgrades.indexOf(route), 1); }; }
+  registerFallback(handler) { this.fallback = handler; return () => { this.fallback = undefined; }; }
+}
+
+async function backend(t, handler) {
+  const server = createServer(handler); server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
+  return { origin: `http://127.0.0.1:${server.address().port}`, token: 'fixture-private-transport', authMode: 'account' };
+}
+function respond(res, status = 200) { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(status === 200 ? { accounts: [account] } : { message: 'denied' })); }
+async function carrier(t, config, { authorize = () => undefined, recheckMs = 25, loadConfig = async () => config } = {}) {
+  const effects = [];
+  const connection = { requestRejection: authorize };
+  const ctx = { root: { get: () => connection }, get: () => connection, connection, effect: create => { const dispose = create(); effects.push(dispose); return dispose; } };
+  const Carrier = factory(HttpRegistrationBase, { loadConfig, recheckMs });
+  const host = new Carrier(ctx, { host: '127.0.0.1', port: 0 });
+  await once(host.server, 'listening');
+  t.after(async () => { for (const dispose of effects.reverse()) await dispose?.(); for (const socket of host.sockets) socket.destroy(); await new Promise(resolve => host.server.close(resolve)); });
+  return { host, origin: `http://127.0.0.1:${host.port}` };
+}
+function ordinary(_req, res) { res.writeHead(200); res.end('native content'); }
+function stream(_req, res) { res.writeHead(200, { 'Content-Type': 'text/event-stream' }); res.write('data: ready\n\n'); }
+async function upgrade(t, origin, cookie) {
+  const url = new URL(origin);
+  const socket = connect(Number(url.port), url.hostname); socket.on('error', () => {});
+  t.after(() => socket.destroy()); await once(socket, 'connect');
+  const ready = once(socket, 'data');
+  socket.write(`GET /api/remote.mux HTTP/1.1\r\nHost: ${url.host}\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nCookie: ${cookie}\r\n\r\n`);
+  const [head] = await ready;
+  return { socket, status: Number(head.toString().split(' ', 3)[1]) };
+}
+function acceptsUpgrade(_req, socket) { socket.write('HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n'); }
+async function closedWithin(socket, action) {
+  let timer;
+  const closed = new Promise(resolve => { socket.once('close', () => resolve(true)); timer = setTimeout(() => resolve(false), 1000); });
+  try { await action(); return await closed; } finally { clearTimeout(timer); }
+}
+
+test('account carrier protects exact, prefix and fallback native routes against old dsh cookies and members', async t => {
+  const seen = [];
+  const config = await backend(t, (req, res) => { seen.push({ path: req.url, cookie: req.headers.cookie, auth: req.headers.authorization, user: req.headers['x-user-id'] }); respond(res, req.headers.cookie === 'metaontoos_session=admin-session' ? 200 : 403); });
+  const { host, origin } = await carrier(t, config);
+  assert.equal(host.accountGuarded, true);
+  assert.throws(() => { host.accountGuarded = false; }, TypeError);
+  host.register({ kind: 'exact', path: '/native', handler: ordinary }); host.register({ kind: 'prefix', path: '/api', handler: ordinary }); host.registerFallback(ordinary);
+  for (const path of ['/', '/native', '/api/remote-call']) {
+    assert.equal((await fetch(origin + path, { headers: { Cookie: 'dsh_fixture=old-official' } })).status, 401);
+    assert.equal((await fetch(origin + path, { headers: { Cookie: memberCookie } })).status, 403);
+    assert.equal((await fetch(origin + path, { headers: { Cookie: adminCookie, Authorization: 'Bearer caller', 'X-User-Id': 'spoof' } })).status, 200);
+  }
+  assert.equal(seen.length, 6);
+  assert.ok(seen.every(item => item.path === '/api/auth/accounts' && item.auth === 'Bearer fixture-private-transport' && item.user === undefined && !item.cookie.includes('dsh_fixture')));
+});
+
+test('anonymous HTML root navigation redirects to the fixed login page without admitting an old dsh cookie or root query', async t => {
+  let upstreamRequests = 0, nativeCalls = 0;
+  const config = await backend(t, (_req, res) => { upstreamRequests++; respond(res); });
+  const { host, origin } = await carrier(t, config);
+  host.registerFallback((_req, res) => { nativeCalls++; ordinary(_req, res); });
+  for (const [path, accept] of [['/', 'text/html'], ['/?token=fixture-old-launch', 'text/html,application/xhtml+xml,*/*;q=0.8'], ['/?returnUrl=https://hostile.example', 'application/json,text/html;q=0.9']]) {
+    const response = await fetch(origin + path, { headers: { Accept: accept, Cookie: 'dsh_fixture=old-official' }, redirect: 'manual' });
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get('location'), '/website/login');
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+  }
+  assert.equal(upstreamRequests, 0);
+  assert.equal(nativeCalls, 0);
+});
+
+test('expired business identity redirects only HTML GET root while API, generic accepts and methods retain denial', async t => {
+  let nativeCalls = 0;
+  const config = await backend(t, (_req, res) => respond(res, 401));
+  const { host, origin } = await carrier(t, config);
+  host.registerFallback((_req, res) => { nativeCalls++; ordinary(_req, res); });
+  for (const [path, method, accept, status] of [
+    ['/', 'GET', 'text/html', 303], ['/', 'GET', '*/*', 401], ['/', 'GET', 'application/json', 401], ['/', 'GET', 'text/html;q=0,*/*', 401], ['/', 'GET', 'text/html-evil', 401], ['/', 'POST', 'text/html', 401], ['/api/remote-call', 'GET', 'text/html', 401],
+  ]) {
+    const response = await fetch(origin + path, { method, headers: { Accept: accept, Cookie: adminCookie }, redirect: 'manual' });
+    assert.equal(response.status, status, `${method} ${path} ${accept}`);
+    assert.equal(response.headers.get('location'), status === 303 ? '/website/login' : null);
+  }
+  assert.equal(nativeCalls, 0);
+});
+
+test('HTML root navigation preserves administrator admission, member denial and the official trust fence', async t => {
+  let nativeCalls = 0;
+  const config = await backend(t, (req, res) => respond(res, req.headers.cookie === 'metaontoos_session=admin-session' ? 200 : 403));
+  const { host, origin } = await carrier(t, config, { authorize: req => req.headers.origin === 'https://hostile.example' ? 403 : undefined });
+  host.registerFallback((_req, res) => { nativeCalls++; ordinary(_req, res); });
+  for (const [cookie, attachedOrigin, status] of [[adminCookie, origin, 200], [memberCookie, origin, 403], [adminCookie, 'https://hostile.example', 403]]) {
+    const response = await fetch(origin + '/', { headers: { Accept: 'text/html', Cookie: cookie, Origin: attachedOrigin }, redirect: 'manual' });
+    assert.equal(response.status, status);
+    assert.equal(response.headers.get('location'), null);
+  }
+  assert.equal(nativeCalls, 1);
+});
+
+test('public website and auth routes remain reachable while business proxy handlers retain their own authorization', async t => {
+  let requests = 0;
+  const config = await backend(t, (_req, res) => { requests++; respond(res, 403); });
+  const { host, origin } = await carrier(t, config);
+  for (const path of ['/website', '/metaontoos-platform/auth', '/metaontoos-platform/ontology-api', '/metaontoos-platform/shared-api']) host.register({ kind: 'prefix', path, handler: ordinary });
+  host.registerFallback(ordinary);
+  for (const path of ['/website/login', '/metaontoos-platform/auth/config', '/metaontoos-platform/ontology-api/model', '/metaontoos-platform/shared-api/state']) assert.equal((await fetch(origin + path)).status, 200);
+  assert.equal((await fetch(origin + '/website-other')).status, 401);
+  assert.equal(requests, 0);
+});
+
+test('official hostile-host rejection wins before current business-session checks', async t => {
+  let requests = 0;
+  const config = await backend(t, (_req, res) => { requests++; respond(res); });
+  const { host, origin } = await carrier(t, config, { authorize: () => 403 });
+  host.registerFallback(ordinary);
+  assert.equal((await fetch(origin + '/', { headers: { Cookie: adminCookie } })).status, 403);
+  assert.equal(requests, 0);
+});
+
+test('native upgrades require current administrator permission and periodic revocation closes active sockets', async t => {
+  let allowed = true;
+  const config = await backend(t, (req, res) => respond(res, req.headers.cookie === 'metaontoos_session=admin-session' && allowed ? 200 : 403));
+  const { host, origin } = await carrier(t, config);
+  host.registerUpgrade({ path: '/api/remote.mux', handler: acceptsUpgrade });
+  assert.equal((await upgrade(t, origin, 'dsh_fixture=old-official')).status, 401);
+  assert.equal((await upgrade(t, origin, memberCookie)).status, 403);
+  const admin = await upgrade(t, origin, adminCookie);
+  assert.equal(admin.status, 101);
+  assert.equal(await closedWithin(admin.socket, async () => { allowed = false; }), true);
+});
+
+test('logout immediately closes that session native socket while another administrator remains connected', async t => {
+  const config = await backend(t, (_req, res) => respond(res));
+  const { host, origin } = await carrier(t, config, { recheckMs: 10000 });
+  host.registerUpgrade({ path: '/api/remote.mux', handler: acceptsUpgrade });
+  host.register({ kind: 'prefix', path: '/metaontoos-platform/auth', handler: (_req, res) => { res.writeHead(200); res.end('{}'); } });
+  const admin = await upgrade(t, origin, adminCookie);
+  const other = await upgrade(t, origin, 'metaontoos_session=other-admin');
+  assert.equal(admin.status, 101); assert.equal(other.status, 101);
+  assert.equal(await closedWithin(admin.socket, async () => {
+    const response = await fetch(origin + '/metaontoos-platform/auth/logout', { method: 'POST', headers: { Cookie: adminCookie, Origin: origin, 'Content-Type': 'application/json' }, body: '{}' });
+    assert.equal(response.status, 200);
+  }), true);
+  assert.equal(other.socket.destroyed, false);
+});
+
+test('shared permission mutation closes native sockets and blocks reconnect until it finishes', async t => {
+  const config = await backend(t, (_req, res) => respond(res));
+  const { host, origin } = await carrier(t, config, { recheckMs: 10000 });
+  host.registerUpgrade({ path: '/api/remote.mux', handler: acceptsUpgrade });
+  host.registerFallback(ordinary);
+  let begin, finish;
+  const started = new Promise(resolve => { begin = resolve; });
+  const hold = new Promise(resolve => { finish = resolve; }); t.after(() => finish());
+  host.register({ kind: 'prefix', path: '/metaontoos-platform/shared-api', handler: async (_req, res) => { begin(); await hold; res.writeHead(200); res.end('{}'); } });
+  const admin = await upgrade(t, origin, adminCookie);
+  let request;
+  assert.equal(await closedWithin(admin.socket, async () => { request = fetch(origin + '/metaontoos-platform/shared-api/commands', { method: 'POST', headers: { Cookie: adminCookie, Origin: origin, 'Content-Type': 'application/json' }, body: '{}' }); request.catch(() => {}); await started; }), true);
+  assert.equal((await fetch(origin + '/', { headers: { Cookie: adminCookie } })).status, 503);
+  assert.equal((await upgrade(t, origin, adminCookie)).status, 503);
+  finish(); assert.equal((await request).status, 200);
+  assert.equal((await fetch(origin + '/', { headers: { Cookie: adminCookie } })).status, 200);
+});
+
+test('rejected account and shared permission writes cannot disconnect an administrator native connection', async t => {
+  const config = await backend(t, (req, res) => respond(res, req.headers.cookie === 'metaontoos_session=admin-session' ? 200 : 403));
+  const { host, origin } = await carrier(t, config, { recheckMs: 10000 });
+  let adminSocket;
+  host.registerUpgrade({ path: '/api/remote.mux', handler: (req, socket) => { adminSocket = socket; acceptsUpgrade(req, socket); } });
+  host.register({ kind: 'prefix', path: '/metaontoos-platform/auth', handler: createAccountAuthHandler({ config, authorize: () => 401, origin }) });
+  host.register({ kind: 'prefix', path: '/metaontoos-platform/shared-api', handler: createSharedApiHandler({ config, authorize: () => undefined, origin }) });
+  assert.equal((await upgrade(t, origin, adminCookie)).status, 101);
+  for (const path of ['/metaontoos-platform/auth/accounts', '/metaontoos-platform/shared-api/commands']) {
+    for (const [headers, status] of [
+      [{ 'Content-Type': 'application/json' }, 403],
+      [{ Origin: origin, 'Content-Type': 'application/json' }, 403],
+      [{ Origin: origin, 'Content-Type': 'application/json', Cookie: memberCookie }, 403],
+      [{ Origin: 'https://hostile.example', 'Content-Type': 'application/json', Cookie: adminCookie }, 403],
+      [{ 'Content-Type': 'application/json', Cookie: adminCookie }, 403],
+      [{ Origin: origin, 'Content-Type': 'text/plain', Cookie: adminCookie }, 415],
+    ]) {
+      const response = await fetch(origin + path, { method: 'POST', headers, body: '{}' });
+      assert.equal(response.status, status);
+      assert.equal(adminSocket.destroyed, false, `${path} denial must preserve the native socket`);
+    }
+  }
+});
+
+test('rejected session changes cannot disconnect native sessions before same-origin JSON validation', async t => {
+  const config = await backend(t, (_req, res) => respond(res));
+  const { host, origin } = await carrier(t, config, { recheckMs: 10000 });
+  let adminSocket;
+  host.registerUpgrade({ path: '/api/remote.mux', handler: (req, socket) => { adminSocket = socket; acceptsUpgrade(req, socket); } });
+  host.register({ kind: 'prefix', path: '/metaontoos-platform/auth', handler: createAccountAuthHandler({ config, authorize: () => 401, origin }) });
+  assert.equal((await upgrade(t, origin, adminCookie)).status, 101);
+  for (const route of ['logout', 'login', 'initialize']) {
+    for (const [headers, status] of [
+      [{ 'Content-Type': 'application/json', Cookie: adminCookie }, 403],
+      [{ Origin: 'https://hostile.example', 'Content-Type': 'application/json', Cookie: adminCookie }, 403],
+      [{ Origin: origin, 'Content-Type': 'text/plain', Cookie: adminCookie }, 415],
+    ]) {
+      const response = await fetch(origin + '/metaontoos-platform/auth/' + route, { method: 'POST', headers, body: '{}' });
+      assert.equal(response.status, status);
+      assert.equal(adminSocket.destroyed, false);
+    }
+  }
+});
+
+test('SSE native requests are disconnected when account-management permission is revoked', async t => {
+  let allowed = true;
+  const config = await backend(t, (_req, res) => respond(res, allowed ? 200 : 403));
+  const { host, origin } = await carrier(t, config);
+  let activeSocket;
+  host.register({ kind: 'exact', path: '/events', handler: (req, res) => { activeSocket = req.socket; stream(req, res); } });
+  const response = await fetch(origin + '/events', { headers: { Cookie: adminCookie } });
+  assert.equal(response.status, 200);
+  const reader = response.body.getReader(); await reader.read();
+  assert.equal(await closedWithin(activeSocket, async () => { allowed = false; }), true);
+  await assert.rejects(reader.read());
+});
+
+test('preview carrier keeps legacy native routes and upgrades intact without backend checks', async t => {
+  const { host, origin } = await carrier(t, null);
+  host.registerFallback(ordinary); host.registerUpgrade({ path: '/api/remote.mux', handler: acceptsUpgrade });
+  assert.equal((await fetch(origin + '/')).status, 200);
+  assert.equal((await upgrade(t, origin, '')).status, 101);
+});
+
+test('native admission finishing after logout cannot start a stream with its earlier grant', async t => {
+  let start, release;
+  const started = new Promise(resolve => { start = resolve; });
+  const held = new Promise(resolve => { release = resolve; }); t.after(() => release());
+  const config = await backend(t, async (_req, res) => { start(); await held; respond(res); });
+  const { host, origin } = await carrier(t, config, { recheckMs: 10000 });
+  host.registerFallback(ordinary);
+  host.register({ kind: 'prefix', path: '/metaontoos-platform/auth', handler: (_req, res) => { res.writeHead(200); res.end('{}'); } });
+  const native = fetch(origin + '/', { headers: { Cookie: adminCookie } }); native.catch(() => {});
+  const observed = await Promise.race([started.then(() => true), native.then(() => false)]);
+  assert.equal(observed, true);
+  assert.equal((await fetch(origin + '/metaontoos-platform/auth/logout', { method: 'POST', headers: { Cookie: adminCookie, Origin: origin, 'Content-Type': 'application/json' }, body: '{}' })).status, 200);
+  release();
+  assert.equal((await native).status, 401);
+});
+
+test('native fallback never gains the public website exemption before the website route is mounted', async t => {
+  const config = await backend(t, (_req, res) => respond(res));
+  const { host, origin } = await carrier(t, config);
+  host.registerFallback(ordinary);
+  assert.equal((await fetch(origin + '/website/login')).status, 401);
+});
+
+test('malformed administrator replies close native admission and duplicate session cookies cannot authenticate', async t => {
+  const config = await backend(t, (_req, res) => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{}'); });
+  const { host, origin } = await carrier(t, config);
+  host.registerFallback(ordinary);
+  assert.equal((await fetch(origin + '/', { headers: { Cookie: adminCookie } })).status, 503);
+  assert.equal((await fetch(origin + '/', { headers: { Cookie: 'metaontoos_session=one; metaontoos_session=two' } })).status, 401);
+});
+
+test('an unreadable private configuration cannot fall back to an open preview listener', async t => {
+  const { host, origin } = await carrier(t, null, { loadConfig: async () => { throw new Error('fixture-unreadable-configuration'); } });
+  host.registerFallback(ordinary); host.registerUpgrade({ path: '/api/remote.mux', handler: acceptsUpgrade });
+  assert.equal((await fetch(origin + '/')).status, 503);
+  assert.equal((await upgrade(t, origin, adminCookie)).status, 503);
+});
+
+const packageRoot = fileURLToPath(new URL('../', import.meta.url));
+let runtimeBase, RuntimeContext;
+try {
+  const runtimeRequire = createRequire(resolve(packageRoot, '.local/package.json'));
+  const webserver = runtimeRequire.resolve(resolve(packageRoot, '.local/node_modules/@deepseek-ai/dsh-host-webserver'));
+  const cordis = runtimeRequire.resolve(resolve(packageRoot, '.local/node_modules/@deepseek-ai/cordis'));
+  runtimeBase = (await import(pathToFileURL(webserver).href)).default;
+  RuntimeContext = (await import(pathToFileURL(cordis).href)).Context;
+} catch (error) { if (error.code !== 'MODULE_NOT_FOUND') throw error; }
+
+test('default plugin initializes the exact installed official runtime and keeps its service lifecycle', { skip: !runtimeBase }, async t => {
+  assert.equal(impl.default.prototype instanceof runtimeBase, true);
+  const config = await backend(t, (_req, res) => respond(res));
+  const root = await mkdtemp(join(tmpdir(), 'metaontoos-official-webserver-'));
+  const previous = process.env.METAONTOOS_ONTOLOGY_CONFIG;
+  const file = join(root, 'fixture.json'); process.env.METAONTOOS_ONTOLOGY_CONFIG = file;
+  t.after(async () => { if (previous === undefined) delete process.env.METAONTOOS_ONTOLOGY_CONFIG; else process.env.METAONTOOS_ONTOLOGY_CONFIG = previous; await rm(root, { recursive: true, force: true }); });
+  await writeFile(file, JSON.stringify({ port: Number(new URL(config.origin).port), apiToken: 'fixture-private-transport-that-is-long-enough', workspaceId: 'fixture', operatorId: 'fixture', auth: {} }));
+  const ctx = new RuntimeContext(); t.after(() => ctx.fiber.dispose());
+  ctx.provide('connection', { requestRejection: () => undefined });
+  await ctx.plugin(impl.default, { host: '127.0.0.1', port: 0 });
+  const host = ctx.get('webServer');
+  host.registerFallback(ordinary); host.registerUpgrade({ path: '/api/remote.mux', handler: acceptsUpgrade });
+  const origin = `http://127.0.0.1:${host.port}`;
+  assert.equal((await fetch(origin + '/', { headers: { Cookie: 'dsh_fixture=old-official' } })).status, 401);
+  assert.equal((await fetch(origin + '/', { headers: { Cookie: adminCookie } })).status, 200);
+  assert.equal((await upgrade(t, origin, adminCookie)).status, 101);
+});

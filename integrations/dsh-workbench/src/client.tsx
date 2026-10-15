@@ -17,7 +17,8 @@ import { PlatformIcon } from './icons.mjs';
 import { WorkbenchUIProvider } from '../../../frontend/packages/workbench/src/ui/WorkbenchUI';
 import { OntologyPage } from '../../../frontend/packages/workbench/src/features/ontology/OntologyPage';
 import { createHttpOntologyServices } from '../../../frontend/packages/workbench/src/services/http-ontology-service';
-import { configureLiveOntology, publishLiveOntology } from './framework/ontology-live-source';
+import { clearLiveOntology, configureLiveOntology, publishLiveOntology } from './framework/ontology-live-source';
+import { accountSessionId, clearAccountEditBuffers, createIdentityFetch, platformIdentityKey } from './framework/auth-client';
 import ontologyStyles from '../../../frontend/packages/workbench/src/features/ontology/ontology.css';
 import {SharedPage} from '../../../frontend/packages/workbench/src/features/shared/SharedPage';
 import {createHttpSharedService} from '../../../frontend/packages/workbench/src/services/http-shared-service';
@@ -34,15 +35,27 @@ export function apply(ctx: Context) {
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   let identity: PlatformIdentity | null = null;
-  const ontologyServices = createHttpOntologyServices({ onSnapshot: publishLiveOntology });
-  const sharedService=createHttpSharedService();
+  let generation = 0, accountMode = false;
+  function services() {
+    const current = generation;
+    const fetch = createIdentityFetch(() => identity, globalThis.fetch.bind(globalThis), () => generation === current);
+    return { ontology: createHttpOntologyServices({ fetch, onSnapshot: snapshot => { if (generation === current) publishLiveOntology(snapshot); } }), shared: createHttpSharedService({ fetch }) };
+  }
+  let currentServices = services();
+  let ontologyServices = currentServices.ontology, sharedService = currentServices.shared;
   configureLiveOntology(signal => ontologyServices.ontology.load(signal));
   let signOut: () => Promise<void> = async () => {};
   const listeners = new Set<() => void>();
   const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
   const useIdentity = () => useSyncExternalStore(subscribe, () => identity);
   const updateIdentity = (next: PlatformIdentity | null) => {
-    if (identity?.label === next?.label && identity?.isPreview === next?.isPreview) return;
+    if (platformIdentityKey(identity) === platformIdentityKey(next) && identity?.label === next?.label && identity?.email === next?.email && identity?.expiresAt === next?.expiresAt) return;
+    if (platformIdentityKey(identity) !== platformIdentityKey(next)) {
+      if (identity?.id) { try { clearAccountEditBuffers(window.sessionStorage, identity); } catch { /* Identity still ends without storage. */ } }
+      generation++;
+      clearLiveOntology();
+      currentServices = services(); ontologyServices = currentServices.ontology; sharedService = currentServices.shared;
+    }
     identity = next;
     for (const listener of listeners) listener();
   };
@@ -50,9 +63,9 @@ export function apply(ctx: Context) {
     useEffect(() => {
       signOut = exit;
       updateIdentity(user);
-      return () => { updateIdentity(null); };
-    }, [user.label, user.isPreview, exit]);
-    useEffect(() => { ctx.layout.selectPanel(HOME); }, [user.label, user.isPreview]);
+    }, [user.id, user.principalId, user.label, user.email, user.expiresAt, user.isPreview, exit]);
+    useEffect(() => () => { updateIdentity(null); }, []);
+    useEffect(() => { ctx.layout.selectPanel(HOME); }, [user.id, user.principalId, user.label, user.isPreview]);
     return null;
   }
   function LoginLayer() {
@@ -67,7 +80,7 @@ export function apply(ctx: Context) {
       setError(false);
       fetch('/metaontoos-platform/config', { credentials: 'same-origin', signal: abort.signal })
         .then(response => { if (!response.ok) throw new Error('Configuration unavailable'); return response.json(); })
-        .then((value: PlatformConfig) => setConfig(value))
+        .then((value: PlatformConfig) => { if (!abort.signal.aborted) { accountMode = value.authMode === 'account'; setConfig(value); } })
         .catch(() => { if (!abort.signal.aborted) setError(true); });
       return () => abort.abort();
     }, [attempt]);
@@ -80,7 +93,7 @@ export function apply(ctx: Context) {
   function PlatformHome() {
     const user = useIdentity();
     if (!user) return <div aria-busy="true" />;
-    return <HomePage identityLabel={user?.label || '正在准备…'} isPreview={user?.isPreview ?? false}
+    return <HomePage key={platformIdentityKey(user)} identityLabel={user?.label || '正在准备…'} isPreview={user?.isPreview ?? false}
       onOpenCenter={id => ctx.layout.selectPanel(`metaontoos-center-${id}` as MainPanelId)}
       onOpenConversation={() => ctx.layout.selectPanel(null)} onSignOut={() => { void signOut(); }} />;
   }
@@ -88,10 +101,10 @@ export function apply(ctx: Context) {
     const user = useIdentity();
     if (!user) return <div aria-busy="true" />;
     return <WorkbenchUIProvider value={{ Button, Input, Modal, Icon: PlatformIcon }}>
-      <OntologyPage service={ontologyServices.ontology} draftService={ontologyServices.drafts} modeling={ontologyServices.modeling} sessionId={sessionId} />
+      <OntologyPage key={platformIdentityKey(user)} service={ontologyServices.ontology} draftService={ontologyServices.drafts} modeling={ontologyServices.modeling} sessionId={accountSessionId(user, sessionId)} />
     </WorkbenchUIProvider>;
   }
-  function PlatformShared(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><SharedPage service={sharedService}/></WorkbenchUIProvider>;}
+  function PlatformShared(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><SharedPage key={platformIdentityKey(user)} service={sharedService} authMode={accountMode?'account':undefined}/></WorkbenchUIProvider>;}
   applyWorkbench(ctx, { mainPages: { ONTO: PlatformOntology,SHARED:PlatformShared }, prototypeMode: false });
   function Account({ wide }: { wide: boolean }) {
     const user = useIdentity();

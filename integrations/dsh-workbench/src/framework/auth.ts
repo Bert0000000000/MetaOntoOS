@@ -1,12 +1,14 @@
 export type PlatformConfig = {
+  authMode?: 'account';
   supabaseUrl: string | null;
   supabasePublishableKey: string | null;
   allowPreview: boolean;
 };
 
-export type PlatformIdentity = { label: string; isPreview: boolean };
+export type PlatformIdentity = { label: string; isPreview: boolean; id?: string; principalId?: string; email?: string; expiresAt?: string };
 export type SessionStorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 export type PlatformAuthConfig =
+  | { kind: 'account'; previewAvailable: false }
   | { kind: 'configured'; url: string; key: string; previewAvailable: false }
   | { kind: 'unconfigured' | 'invalid'; message: string; previewAvailable: boolean };
 
@@ -28,6 +30,7 @@ function isPublicKey(key: string): boolean {
 
 /** Checks browser-safe configuration only; Auth still verifies the user's session with the server. */
 export function validatePlatformConfig(config: PlatformConfig): PlatformAuthConfig {
+  if (config.authMode === 'account') return { kind: 'account', previewAvailable: false };
   const url = config.supabaseUrl?.trim() ?? '';
   const key = config.supabasePublishableKey?.trim() ?? '';
   if (!url && !key) {

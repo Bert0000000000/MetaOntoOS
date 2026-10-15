@@ -6,6 +6,7 @@ const listeners = new Set<() => void>();
 export const liveOntologyLoader = () => loader;
 export const liveOntologySnapshot = () => current;
 export function configureLiveOntology(next: Loader) { loader = next; }
+export function clearLiveOntology() { current = null; for (const listener of listeners) listener(); }
 export function publishLiveOntology(snapshot: OntologySnapshot) {
   if (current && snapshot.revision < current.revision) return;
   if (current && current.revision === snapshot.revision && current.updatedAt === snapshot.updatedAt) return;

@@ -1,0 +1,197 @@
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readOntologyApiConfig, sessionCookieHeader } from './ontology-api-host.mjs';
+import { checkAccountManagement } from './account-auth-host.mjs';
+
+const packageRoot = fileURLToPath(new URL('../', import.meta.url));
+const delegatedRoutes = new Set(['/website', '/metaontoos-platform/auth', '/metaontoos-platform/ontology-api', '/metaontoos-platform/shared-api']);
+const sessionMutations = new Set(['/metaontoos-platform/auth/logout', '/metaontoos-platform/auth/login', '/metaontoos-platform/auth/initialize']);
+const permissionMutations = new Set(['/metaontoos-platform/shared-api/commands', '/metaontoos-platform/auth/accounts']);
+const responseHeaders = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
+const rejectionBody = status => JSON.stringify({ message: status === 403 ? '原生工作台仅向当前具有账号管理权限的可信管理员开放。' : status === 401 ? '请先通过官网登录账号。' : '工作台权限暂不可确认，请重试。' });
+const acceptsHtml = value => typeof value === 'string' && value.split(',').some(range => {
+  const [type, ...parameters] = range.split(';');
+  const quality = parameters.find(parameter => /^\s*q\s*=/i.test(parameter));
+  return type.trim().toLowerCase() === 'text/html' && (quality === undefined || Number(quality.split('=', 2)[1]) > 0);
+});
+
+class NativeAccountGate {
+  constructor(ctx, { loadConfig, recheckMs, origin }) {
+    this.ctx = ctx;
+    this.origin = origin;
+    this.sessions = new Map();
+    this.blockedSessions = new Map();
+    this.permissionMutations = 0;
+    this.epoch = 0;
+    this.failed = false;
+    this.config = Promise.resolve().then(loadConfig).catch(() => { this.failed = true; return null; });
+    ctx.effect(() => {
+      const timer = setInterval(() => { void this.recheck(); }, recheckMs);
+      timer.unref?.();
+      return () => { clearInterval(timer); this.closeAll(); };
+    });
+  }
+
+  trustRejection(req) {
+    try {
+      const connection = this.ctx.root.get('connection');
+      if (!connection) return 503;
+      const rejection = connection.requestRejection(req);
+      return rejection !== undefined && rejection !== 401 ? rejection : undefined;
+    } catch { return 503; }
+  }
+
+  closeSession(cookie) {
+    const sockets = this.sessions.get(cookie);
+    this.sessions.delete(cookie);
+    for (const socket of sockets?.keys() ?? []) socket.destroy();
+  }
+
+  closeAll() {
+    this.epoch++;
+    for (const cookie of this.sessions.keys()) this.closeSession(cookie);
+  }
+
+  track(cookie, socket) {
+    let sockets = this.sessions.get(cookie);
+    if (!sockets) { sockets = new Map(); this.sessions.set(cookie, sockets); }
+    sockets.set(socket, (sockets.get(socket) ?? 0) + 1);
+    let disposed = false;
+    const cleanup = () => {
+      if (disposed) return;
+      disposed = true;
+      socket.off('close', cleanup);
+      const count = sockets.get(socket);
+      if (count > 1) sockets.set(socket, count - 1); else sockets.delete(socket);
+      if (!sockets.size && this.sessions.get(cookie) === sockets) this.sessions.delete(cookie);
+    };
+    socket.once('close', cleanup);
+    return cleanup;
+  }
+
+  async recheck() {
+    if (this.rechecking || !this.sessions.size) return;
+    this.rechecking = true;
+    try {
+      const config = await this.config;
+      if (this.failed) { this.closeAll(); return; }
+      if (config?.authMode !== 'account') return;
+      await Promise.all([...this.sessions.keys()].map(async cookie => {
+        // A bounded provider/transport failure also closes native streams; no old grant is cached.
+        if (await checkAccountManagement(config, cookie, 2000) !== undefined) this.closeSession(cookie);
+      }));
+    } finally { this.rechecking = false; }
+  }
+
+  async nativeRejection(config, cookie) {
+    if (this.permissionMutations || this.blockedSessions.has(cookie)) return 503;
+    const epoch = this.epoch;
+    const rejection = await checkAccountManagement(config, cookie, 2000);
+    if (this.permissionMutations || this.blockedSessions.has(cookie)) return 503;
+    return this.epoch !== epoch ? 401 : rejection;
+  }
+
+  async beginMutation(req, config, cookie) {
+    const path = new URL(req.url || '/', 'http://local').pathname;
+    if (req.method !== 'POST' || !permissionMutations.has(path) && !sessionMutations.has(path)) return () => {};
+    let origin;
+    try { origin = this.origin(); } catch { return () => {}; }
+    if (!cookie || req.headers.origin !== origin || String(req.headers['content-type'] || '').split(';', 1)[0].trim().toLowerCase() !== 'application/json') return () => {};
+    if (permissionMutations.has(path)) {
+      if (await checkAccountManagement(config, cookie, 2000) !== undefined) return () => {};
+      this.permissionMutations++;
+      this.closeAll();
+      return () => { this.closeAll(); this.permissionMutations--; };
+    }
+    if (!sessionMutations.has(path) || !cookie) return () => {};
+    this.epoch++;
+    this.blockedSessions.set(cookie, (this.blockedSessions.get(cookie) ?? 0) + 1);
+    this.closeSession(cookie);
+    return () => {
+      this.epoch++;
+      this.closeSession(cookie);
+      const count = this.blockedSessions.get(cookie);
+      if (count > 1) this.blockedSessions.set(cookie, count - 1); else this.blockedSessions.delete(cookie);
+    };
+  }
+
+  http(handler, delegated = false) {
+    return async (req, res) => {
+      const config = await this.config;
+      if (!this.failed && config?.authMode !== 'account') return handler(req, res);
+      const reject = status => { res.writeHead(status, responseHeaders); res.end(rejectionBody(status)); };
+      if (this.failed) return reject(503);
+      const trust = this.trustRejection(req);
+      if (trust !== undefined) return reject(trust);
+      const cookie = sessionCookieHeader(req);
+      if (delegated) {
+        const finish = await this.beginMutation(req, config, cookie);
+        try { return await handler(req, res); } finally { finish(); }
+      }
+      const rejected = await this.nativeRejection(config, cookie);
+      if (rejected === 401 && req.method === 'GET' && new URL(req.url || '/', 'http://local').pathname === '/' && acceptsHtml(req.headers.accept)) {
+        res.writeHead(303, { ...responseHeaders, Location: '/website/login' }); res.end(); return;
+      }
+      if (rejected !== undefined) return reject(rejected);
+      if (req.socket.destroyed) return;
+      const cleanup = this.track(cookie, req.socket);
+      res.once('finish', cleanup); res.once('close', cleanup);
+      try { return await handler(req, res); }
+      finally { if (res.writableEnded || res.destroyed) cleanup(); }
+    };
+  }
+
+  upgrade(handler) {
+    return async (req, socket, head) => {
+      const config = await this.config;
+      if (!this.failed && config?.authMode !== 'account') return handler(req, socket, head);
+      const cookie = sessionCookieHeader(req);
+      const rejected = this.failed ? 503 : this.trustRejection(req) ?? await this.nativeRejection(config, cookie);
+      if (rejected !== undefined) {
+        const body = rejectionBody(rejected);
+        socket.end(`HTTP/1.1 ${rejected} ${rejected === 401 ? 'Unauthorized' : rejected === 403 ? 'Forbidden' : 'Service Unavailable'}\r\nConnection: close\r\nContent-Type: application/json; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`);
+        return;
+      }
+      if (socket.destroyed) return;
+      const cleanup = this.track(cookie, socket);
+      try { return await handler(req, socket, head); } catch (error) { cleanup(); throw error; }
+    };
+  }
+}
+
+/** Wrap only the official public route-registration contract, without a second listener. */
+export function createAccountWebServerClass(BaseWebServer, { loadConfig = () => readOntologyApiConfig(packageRoot), recheckMs = 3000 } = {}) {
+  return class AccountWebServer extends BaseWebServer {
+    get accountGuarded() { return true; }
+    constructor(ctx, config) {
+      super(ctx, config);
+      this.accountGate = new NativeAccountGate(ctx, { loadConfig, recheckMs, origin: () => {
+        const host = this.host.includes(':') ? `[${this.host}]` : this.host;
+        return new URL(`${this.protocol}//${host}:${this.port}`).origin;
+      } });
+    }
+    register(route) { return super.register({ ...route, handler: this.accountGate.http(route.handler, delegatedRoutes.has(route.path)) }); }
+    registerUpgrade(route) { return super.registerUpgrade({ ...route, handler: this.accountGate.upgrade(route.handler) }); }
+    registerFallback(handler) { return super.registerFallback(this.accountGate.http(handler)); }
+  };
+}
+
+async function runtimeBase() {
+  // The launcher composes .local/node_modules. Resolve that exact installation first so
+  // Cordis' Service init symbols and the webServer provider belong to the active runtime.
+  const require = createRequire(resolve(packageRoot, '.local/package.json'));
+  let entry;
+  try { entry = require.resolve(resolve(packageRoot, '.local/node_modules/@deepseek-ai/dsh-host-webserver')); }
+  catch (error) {
+    if (error.code !== 'MODULE_NOT_FOUND') throw error;
+    try { entry = createRequire(import.meta.url).resolve('@deepseek-ai/dsh-host-webserver'); }
+    catch (fallbackError) {
+      if (fallbackError.code !== 'MODULE_NOT_FOUND') throw fallbackError;
+      return class MissingWebServer { constructor() { throw new Error('Install the official dsh runtime before starting its account webserver.'); } };
+    }
+  }
+  return (await import(pathToFileURL(entry).href)).default;
+}
+
+export default createAccountWebServerClass(await runtimeBase());

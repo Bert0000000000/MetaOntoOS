@@ -48,7 +48,7 @@ export function createPreviewEntryHandler({ origin, config, platformInstance, au
     if (req.method !== 'POST') return finish(405, 'Use the website login button.');
     const rejection = authorize(req);
     if ((rejection !== undefined && rejection !== 401) || req.headers.origin !== origin || !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket?.localAddress)) return finish(403, 'Same-origin local access is required.');
-    if (!platformInstance || !config.allowPreview || config.supabaseUrl) return finish(409, 'Local front-end experience is disabled. Use the configured identity entry.');
+    if (!platformInstance || config.authMode === 'account' || !config.allowPreview || config.supabaseUrl) return finish(409, 'Local front-end experience is disabled. Use the configured identity entry.');
     // One explicit, empty POST bridges the user's local operator browser via the official exchange.
     // No email/password or business authorization is accepted from the request.
     res.writeHead(303, { Location: authenticatedUrl(`${origin}/#metaontoos-frontend-preview`), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
@@ -58,7 +58,7 @@ export function createPreviewEntryHandler({ origin, config, platformInstance, au
 
 export async function registerWebsiteHost(ctx, { packageRoot, config }) {
   const authorize = req => ctx.connection.requestRejection(req);
-  const handler = await createWebsiteHandler({ root: resolve(packageRoot, '../../frontend/apps/website/dist'), authorize });
+  const handler = await createWebsiteHandler({ root: process.env.METAONTOOS_WEBSITE_ROOT || resolve(packageRoot, '../../frontend/apps/website/dist'), authorize });
   ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/website', handler }));
   const origin = `http://127.0.0.1:${ctx.webServer.port}`;
   const entry = createPreviewEntryHandler({ origin, config, platformInstance: true, authorize, authenticatedUrl: url => ctx.connection.authenticatedUrl(url) });

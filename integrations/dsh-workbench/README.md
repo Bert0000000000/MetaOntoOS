@@ -6,9 +6,11 @@
 
 日常开发使用主目录 main 的固定 **3103** 入口与 **3104** API，在仓库根目录执行 `npm run dev` 或 `npm run dev:restart`，详见[固定开发环境](../../docs/development/local-environment.md)。登录与平台首页采用 React + TypeScript，认证配置与隔离验收见 [FRONTEND.md](FRONTEND.md)；该文档的 3101 是通用隔离启动默认值。
 
-原 ontology-object-modeling 工作树上的 3103/3104 实例已收敛到上述固定环境，既有本体数据和会话保留。本体使用 `/metaontoos-platform/ontology-api` 同源代理；官方认证、Origin校验与固定本地操作员授权通过后，由宿主加入私有服务凭据，浏览器不读取数据库秘密。
+原 ontology-object-modeling 工作树上的 3103/3104 实例已收敛到上述固定环境，既有本体数据和会话保留。本体使用 `/metaontoos-platform/ontology-api` 同源代理；官方准入、Origin及账号/人员授权通过后，由宿主加入私有服务凭据，浏览器不读取数据库秘密。
 
-目录和首页使用同一数据库模型。模型与创建草稿分别保存；自动保存需服务端读回一致，失败或冲突保留当前输入。草稿支持继续/移除/恢复，完成创建原子写入对象与修订且可幂等重试。实际链路及重启读回验收运行 `npm run test:ontology`，证据见 [ontology-persistence](verification/ontology-persistence/README.md)。当前为本地开发操作员，企业认证与业务实体查询仍待后续实施。
+目录和首页使用同一数据库模型。模型与创建草稿分别保存；自动保存需服务端读回一致，失败或冲突保留当前输入。草稿支持继续/移除/恢复，完成创建原子写入对象与修订且可幂等重试。实际链路及重启读回验收运行 `npm run test:ontology`，证据见 [ontology-persistence](verification/ontology-persistence/README.md)。
+
+3103现使用真实邮箱密码账号，根目录`npm run auth:setup`初始化`admin@MetaOntoOS.com`，密码由本人设置。原生dsh仍运行于同一个可信操作员home，因此只有完整shared.manage管理员可以进入；统一WebServer适配器保护原生HTTP/RPC/SSE/WebSocket，并在退出或权限变化时关闭连接。普通业务请求按实际人员实时检查共享授权。详见[账号接入及边界](../../docs/development/2026-10-15-account-auth.md)，后文官方准入流程仅供无账号配置的隔离实例参考，不能绕过3103账号门禁。
 
 ## 启动
 

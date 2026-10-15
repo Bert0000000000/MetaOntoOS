@@ -5,19 +5,23 @@ import { createStaticHandler } from './static.mjs';
 import { verifyActiveSnapshot } from './snapshot.mjs';
 import { registerPlatformHost } from './platform-host.mjs';
 import { registerWebsiteHost } from './website-host.mjs';
-import { registerOntologyApiHost } from './ontology-api-host.mjs';
+import { registerOntologyApiHost, readOntologyApiConfig } from './ontology-api-host.mjs';
 import {registerSharedApiHost} from './shared-api-host.mjs';
+import { registerAccountAuthHost } from './account-auth-host.mjs';
 
 export const name = 'metaontoos-workbench';
 export const inject = ['webServer', 'connection'];
 
 export async function apply(ctx) {
-  const config = registerPlatformHost(ctx);
   const packageRoot = fileURLToPath(new URL('../', import.meta.url));
+  const privateConfig = process.env.METAONTOOS_PLATFORM_INSTANCE === 'true' ? await readOntologyApiConfig(packageRoot) : null;
+  if (privateConfig?.authMode === 'account' && ctx.webServer.accountGuarded !== true) throw new Error('Account mode requires the guarded account webserver adapter.');
+  const config = registerPlatformHost(ctx, { authMode: privateConfig?.authMode });
   if (process.env.METAONTOOS_PLATFORM_INSTANCE === 'true') {
     await registerWebsiteHost(ctx, { packageRoot, config });
-    await registerOntologyApiHost(ctx, { packageRoot });
-    await registerSharedApiHost(ctx,{packageRoot});
+    await registerAccountAuthHost(ctx, { packageRoot, config: privateConfig });
+    await registerOntologyApiHost(ctx, { packageRoot, config: privateConfig });
+    await registerSharedApiHost(ctx,{packageRoot, config: privateConfig});
   }
   const local = resolve(packageRoot, '.local');
   const snapshot = await verifyActiveSnapshot({ localRoot: local, expectedDigest: process.env.METAONTOOS_PROTOTYPE_DIGEST });

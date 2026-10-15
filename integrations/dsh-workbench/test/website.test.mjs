@@ -30,3 +30,12 @@ test('local preview entrance requires same-origin POST and explicit loopback pre
   const res=response();await disabled(req,res);assert.equal(res.status,409);
   assert.equal(grants,1);
 });
+
+test('account mode never grants the legacy preview entrance even if preview was requested', async () => {
+  let grants = 0;
+  const handler = impl.createPreviewEntryHandler({ origin: 'http://127.0.0.1:3103', config: { allowPreview: true, supabaseUrl: null, authMode: 'account' }, platformInstance: true, authorize: () => 401, authenticatedUrl: () => { grants++; return 'unused'; } });
+  const res = response();
+  await handler({ method: 'POST', headers: { origin: 'http://127.0.0.1:3103' }, socket: { localAddress: '127.0.0.1' } }, res);
+  assert.equal(res.status, 409);
+  assert.equal(grants, 0);
+});

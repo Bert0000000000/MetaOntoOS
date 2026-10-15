@@ -1,0 +1,119 @@
+import { readOntologyApiConfig, sessionCookieHeader } from './ontology-api-host.mjs';
+
+const prefix = '/metaontoos-platform/auth';
+const routes = new Map([['/config', ['GET']], ['/session', ['GET']], ['/login', ['POST']], ['/initialize', ['POST']], ['/logout', ['POST']], ['/accounts', ['GET', 'POST']], ['/enter', ['POST']]]);
+const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
+const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const text = value => typeof value === 'string' && value.length > 0 && value.length <= 1024 && !/[\u0000-\u001f\u007f]/.test(value);
+const mediaType = value => String(value || '').split(';', 1)[0].trim().toLowerCase();
+
+function accountProjection(value) {
+  if (!object(value) || !text(value.id) || !text(value.principalId) || !text(value.email)) throw new Error('Invalid account response.');
+  return { id: value.id, principalId: value.principalId, email: value.email };
+}
+export function sessionProjection(value) {
+  if (!object(value) || !object(value.user) || !text(value.user.label) || !text(value.expiresAt) || !Number.isFinite(Date.parse(value.expiresAt))) throw new Error('Invalid session response.');
+  return { user: { ...accountProjection(value.user), label: value.user.label }, expiresAt: value.expiresAt };
+}
+function accountsProjection(value) {
+  if (!object(value) || !Array.isArray(value.accounts)) throw new Error('Invalid accounts response.');
+  return { accounts: value.accounts.map(accountProjection) };
+}
+function safeResponse(path, method, payload, status) {
+  if (!object(payload)) throw new Error('Invalid identity response.');
+  if (status >= 400) {
+    const result = {};
+    for (const key of ['message', 'error', 'code']) if (typeof payload[key] === 'string' || key === 'message' && Array.isArray(payload[key]) && payload[key].every(item => typeof item === 'string')) result[key] = payload[key];
+    if (typeof payload.statusCode === 'number') result.statusCode = payload.statusCode;
+    return result;
+  }
+  if (path === '/config') {
+    if (payload.mode !== 'account' || typeof payload.bootstrapRequired !== 'boolean' || !text(payload.bootstrapEmail)) throw new Error('Invalid identity configuration.');
+    return { mode: 'account', bootstrapRequired: payload.bootstrapRequired, bootstrapEmail: payload.bootstrapEmail };
+  }
+  if (['/login', '/initialize', '/session'].includes(path)) return sessionProjection(payload);
+  if (path === '/accounts') return method === 'GET' ? accountsProjection(payload) : accountProjection(payload);
+  return typeof payload.ok === 'boolean' ? { ok: payload.ok } : {};
+}
+
+/** This transport never accepts a caller-provided authorization or provider credential. */
+export async function requestAccountApi(config, path, { cookie, method = 'GET', body, origin, timeoutMs = 15000 } = {}) {
+  const response = await fetch(config.origin + '/api/auth' + path, { method, headers: { Authorization: `Bearer ${config.token}`, Accept: 'application/json', ...(cookie ? { Cookie: cookie } : {}), ...(!['GET', 'HEAD'].includes(method) && origin ? { Origin: origin } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, body, redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
+  if (mediaType(response.headers.get('content-type')) !== 'application/json') { await response.body?.cancel(); throw new Error('Invalid identity response.'); }
+  const parts = []; let size = 0;
+  for await (const part of response.body ?? []) {
+    size += part.length;
+    if (size > 1024 * 1024) throw new Error('Identity response exceeds limit.');
+    parts.push(part);
+  }
+  const payload = JSON.parse(Buffer.concat(parts).toString('utf8'));
+  return { status: response.status, payload, cookies: response.headers.getSetCookie() };
+}
+
+export async function checkAccountManagement(config, cookie, timeoutMs = 15000) {
+  if (!cookie) return 401;
+  try {
+    const result = await requestAccountApi(config, '/accounts', { cookie, timeoutMs });
+    if (result.status !== 200) return [401, 403].includes(result.status) ? result.status : 503;
+    accountsProjection(result.payload);
+    return undefined;
+  } catch { return 503; }
+}
+
+export function createAccountAuthHandler({ config, authorize, origin, authenticatedUrl, maxBytes = 64 * 1024 }) {
+  return async (req, res) => {
+    const finish = (status, payload, cookies = []) => { res.writeHead(status, { ...headers, ...(cookies.length ? { 'Set-Cookie': cookies } : {}) }); res.end(JSON.stringify(payload)); };
+    const rejection = authorize(req);
+    if (rejection !== undefined && rejection !== 401) return finish(rejection, { message: '仅允许可信同源访问。' });
+    const currentOrigin = typeof origin === 'function' ? origin() : origin;
+    if (req.headers.origin && req.headers.origin !== currentOrigin || req.method !== 'GET' && req.headers.origin !== currentOrigin) return finish(403, { message: '仅允许当前页面的同源操作。' });
+    const path = (req.url || '').slice(prefix.length);
+    if (!req.url?.startsWith(prefix) || path.includes('?') || path.includes('%') || path.includes('..')) return finish(400, { message: '请求路径无效。' });
+    const allowed = routes.get(path);
+    if (!allowed) return finish(404, { message: '账号接口不存在。' });
+    if (!allowed.includes(req.method)) return finish(405, { message: '该接口不支持此操作。' });
+    if (config?.authMode !== 'account') return path === '/config' ? finish(200, { mode: 'preview' }) : finish(503, { message: '账号服务尚未配置。' });
+    let body;
+    if (req.method === 'POST') {
+      if (Object.keys(req.headers).some(name => /^(?:authorization|x-(?:workspace|user|operator|principal|tenant|role)(?:-|$))/i.test(name))) return finish(400, { message: '请求不得声明调用方身份。' });
+      const expectedType = path === '/enter' ? 'application/x-www-form-urlencoded' : 'application/json';
+      if (mediaType(req.headers['content-type']) !== expectedType) return finish(415, { message: path === '/enter' ? '请使用官网登录入口。' : '请使用JSON账号请求。' });
+      if (Number(req.headers['content-length']) > maxBytes) return finish(413, { message: '提交内容超过允许大小。' });
+      const parts = []; let size = 0;
+      try {
+        for await (const part of req) { size += part.length; if (size > maxBytes) return finish(413, { message: '提交内容超过允许大小。' }); parts.push(part); }
+      } catch { return finish(400, { message: '请求读取失败。' }); }
+      body = Buffer.concat(parts);
+      if (path === '/enter') {
+        if (body.length) return finish(400, { message: '工作台准入不接受表单参数。' });
+      } else {
+        try { if (!object(JSON.parse(body.toString('utf8')))) throw new Error(); }
+        catch { return finish(400, { message: '账号请求必须是有效JSON对象。' }); }
+      }
+    }
+    const cookie = sessionCookieHeader(req);
+    if (path === '/enter') {
+      const redirect = (location, cookies = []) => { res.writeHead(303, { ...headers, Location: location, ...(cookies.length ? { 'Set-Cookie': cookies } : {}) }); res.end(); };
+      let result, validSession;
+      try { result = await requestAccountApi(config, '/session', { cookie }); validSession = result.status === 200 ? sessionProjection(result.payload) : undefined; }
+      catch { return redirect(`${currentOrigin}/website/login`); }
+      if (!validSession || Date.parse(validSession.expiresAt) <= Date.now()) return redirect(`${currentOrigin}/website/login`, result.cookies);
+      const permissionRejection = await checkAccountManagement(config, cookie);
+      if (permissionRejection !== undefined) return finish(permissionRejection, { message: permissionRejection === 403 ? '当前工作台的原生会话和工具仅向可信管理员开放。' : '无法确认工作台访问权限，请重新登录。' });
+      if (typeof authenticatedUrl !== 'function') return finish(503, { message: '工作台准入尚未配置。' });
+      return redirect(authenticatedUrl(`${currentOrigin}/`), result.cookies);
+    }
+    let result;
+    try { result = await requestAccountApi(config, path, { cookie, method: req.method, body, origin: currentOrigin }); }
+    catch (error) { return finish(error instanceof SyntaxError || error.message?.startsWith('Invalid identity') || error.message?.includes('exceeds limit') ? 502 : 503, { message: '账号服务暂不可用，请重试。' }); }
+    try { return finish(result.status, safeResponse(path, req.method, result.payload, result.status), result.cookies); }
+    catch { return finish(502, { message: '账号服务响应无效，请重试。' }); }
+  };
+}
+
+export async function registerAccountAuthHost(ctx, { packageRoot, config: providedConfig }) {
+  const config = providedConfig === undefined ? await readOntologyApiConfig(packageRoot) : providedConfig;
+  const handler = createAccountAuthHandler({ config, authorize: req => ctx.connection.requestRejection(req), origin: `http://127.0.0.1:${ctx.webServer.port}`, authenticatedUrl: url => ctx.connection.authenticatedUrl(url) });
+  ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: prefix, handler }));
+  return config?.authMode === 'account';
+}

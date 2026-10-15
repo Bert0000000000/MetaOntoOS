@@ -86,3 +86,12 @@ test('absence of an existing session is separated from a failed restore request'
   assert.equal(isMissingSession({ code: 'invalid_credentials' }), false);
   assert.equal(isMissingSession(new TypeError('Failed to fetch')), false);
 });
+
+test('account mode ignores provider configuration and refuses every preview restoration path', () => {
+  const account = { ...empty, authMode: 'account', allowPreview: true };
+  assert.deepEqual(validatePlatformConfig(account), { kind: 'account', previewAvailable: false });
+  const store = storage();
+  enterPreview(empty, store);
+  assert.equal(readPreviewIdentity(account, store), null);
+  assert.throws(() => enterPreview(account, store));
+});

@@ -6,8 +6,8 @@ export function createSharedApiHandler(options) {
     [/^\/parameters\/(?:SHARED|ONTO|DATA|AI|APP)\/[A-Za-z]+$/,['GET']]
   ]});
 }
-export async function registerSharedApiHost(ctx,{packageRoot}) {
-  const config=await readOntologyApiConfig(packageRoot);
+export async function registerSharedApiHost(ctx,{packageRoot,config:providedConfig}) {
+  const config=providedConfig === undefined ? await readOntologyApiConfig(packageRoot) : providedConfig;
   const handler=createSharedApiHandler({config,authorize:req=>ctx.connection.requestRejection(req),origin:`http://127.0.0.1:${ctx.webServer.port}`});
   ctx.effect(()=>ctx.webServer.register({kind:'prefix',path:prefix,handler}));
   return Boolean(config);
