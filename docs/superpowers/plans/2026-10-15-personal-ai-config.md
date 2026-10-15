@@ -14,6 +14,7 @@
 
 - Each user uses their own model API Key; no administrator, platform or other-user fallback.
 - Ownership comes exclusively from verified `(workspaceId, accountId)` and its bound `principalId`; browser input cannot choose the owner.
+- Personal-AI reads and writes also require an expected-account equality assertion against the verified cookie account; this assertion can reject a switched-account request and can never select the owner or grant access.
 - Personal settings do not require `shared.manage`; inactive accounts and expired/revoked sessions fail closed.
 - Existing Key values never appear in read responses, browser storage, logs or error text.
 - Encrypted material is authenticated against workspace, account, provider and credential version.
@@ -95,7 +96,7 @@ const envelope = sealSecret(input.apiKey, config.vaultKey, aad);
 // Commit metadata, encrypted secret and revision in the same transaction.
 ```
 
-- [x] Step 4: Add the guarded API controller and same-origin proxy. Forbid caller Authorization/identity headers, ambiguous cookies, query/encoded traversal, wrong methods and oversized bodies. Forward only the platform session cookie and service-owned transport credentials. This prefix is delegated through account-webserver so non-admin members can use their own configuration; it must never proxy native dsh or arbitrary API paths. Bound/redact upstream responses so a malformed backend cannot leak submitted or stored secrets.
+- [x] Step 4: Add the guarded API controller and same-origin proxy. Forbid caller Authorization/identity headers, ambiguous cookies, query/encoded traversal, wrong methods and oversized bodies. Forward only the platform session cookie, service-owned transport credentials and the explicitly allowed expected-account match precondition. This prefix is delegated through account-webserver so non-admin members can use their own configuration; it must never proxy native dsh or arbitrary API paths. Bound/redact upstream responses so a malformed backend cannot leak submitted or stored secrets.
 - [x] Step 5: Support only the receipt-named disposable DB when `NODE_ENV=test` and `METAONTOOS_TEST_DATABASE_NAME` matches `metaontoos_personal_ai_[a-f0-9]{10}`, with host/port/role constraints and production `/postgres` defaults preserved; test rejection without the explicit flags. Add migration to disposable CI setup and npm tests; migrate only the dedicated test database locally. Run new tests, backend typecheck, existing backend account/authorization/shared tests and relevant integration proxy tests. Record exact commands/results, commit scoped files, and self-review.
 
 ### Task 2: Personal settings UI, account entry and browser acceptance
@@ -110,18 +111,18 @@ const envelope = sealSecret(input.apiKey, config.vaultKey, aad);
 
 **Interfaces:**
 - Consumes Task 1 contract and browser proxy, existing `createHttpAuthService` and account-expiry event.
-- Produces `createHttpPersonalAiService({fetch?})`, `/website/ai-settings` and actual browser evidence.
+- Produces `createHttpPersonalAiService({accountId,fetch?})`, `/website/ai-settings` and actual browser evidence. The required accountId comes from the verified session and is sent as a bounded match precondition; the backend rejects a missing/mismatching value before accessing configuration.
 
 - [ ] Step 1: Write RED transport and browser tests. The real rendered page must authenticate before loading settings, show account identity, and let a non-admin fixture user save a provider and Key, reload, replace/remove Key, choose defaults and delete provider. A second account must see independent state even with the same provider id.
 
 ```ts
-const service = createHttpPersonalAiService({ fetch: transport });
+const service = createHttpPersonalAiService({ accountId: verifiedSession.account.id, fetch: transport });
 const snapshot = await service.load();
 assert.equal(snapshot.runtime.status, 'not-connected');
 assert.equal(snapshot.runtime.appliedRevision, null);
 ```
 
-Define the fixture `transport` in its test using a recorded same-origin request, verify the exact credential mode, and reject malformed or secret-bearing responses. Browser tests must use actual backend persistence through the host proxy for core A/B acceptance, not a mocked save endpoint.
+Define the fixture `transport` and verified-session account in its test using a recorded same-origin request, verify the exact credential mode, and reject malformed or secret-bearing responses. Browser tests must use actual backend persistence through the host proxy for core A/B acceptance, not a mocked save endpoint. Include a race that captures A's session precheck, switches the browser cookie to B before dispatching the write at equal revisions, and verifies no configuration or Key row changes for either account. Direct backend tests must reject missing/mismatched expected-account assertions; the proxy forwards only that exact validated assertion alongside its existing fixed transport and session cookie.
 
 - [ ] Step 2: Run the tests to demonstrate missing service/route/page behavior.
 - [ ] Step 3: Implement the validated HTTP client and responsive Chinese settings UI. Show saved revision and clear text that configuration is saved while personal dsh runtime application is pending. Use a password input for a new/replacement Key, never fill a stored value, clear the submitted Key after mutation response or an uncertain result, and clear all form state on account change/expiry/logout/unmount. A conflict keeps non-secret edits for review but never automatically retries a Key mutation. Prevent stale account responses from repainting a new session. Handle keyless providers and unavailable account/API states explicitly.

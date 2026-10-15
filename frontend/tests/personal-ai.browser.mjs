@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
 // Called by the isolated Nest/PostgreSQL fixture runner; saves are never intercepted.
-export async function verifyPersonalAiBrowser({page,origin,login,password,keys,out,expire,check}) {
+export async function verifyPersonalAiBrowser({page,origin,login,password,keys,out,expire,check,personalFingerprint}) {
  const context=page.context(),external=[],errors=[],personalRequests=[];
  page.on('request',request=>{if(new URL(request.url()).origin!==origin)external.push(new URL(request.url()).origin);if(request.url().includes('/personal-ai-api/'))personalRequests.push(request.method());});
  page.on('pageerror',()=>errors.push('Page error'));
  await context.addInitScript(()=>{window.personalStorageWrites=[];const write=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){window.personalStorageWrites.push(String(v));return write.call(this,k,v);};});
- const call=(path,body)=>page.evaluate(async({path,body})=>{const r=await fetch('/metaontoos-platform/'+path,{method:body===undefined?'GET':'POST',credentials:'same-origin',headers:body===undefined?{}:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});return {status:r.status,value:await r.json()};},{path,body});
+ const call=(path,body)=>page.evaluate(async({path,body})=>{let match={};if(path.startsWith('personal-ai-api/')){const session=await(await fetch('/metaontoos-platform/auth/session',{credentials:'same-origin'})).json();match={'X-MetaOntoOS-Account-Match':session.user.id};}const r=await fetch('/metaontoos-platform/'+path,{method:body===undefined?'GET':'POST',credentials:'same-origin',headers:{...match,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});return {status:r.status,value:await r.json()};},{path,body});
  const state=async()=>{const r=await call('personal-ai-api/config');assert.equal(r.status,200);return r.value.state;};
  const safe=async()=>{
   assert.equal(await page.getByLabel('API Key',{exact:true}).inputValue(),'','Submitted Key must be cleared');
@@ -30,6 +30,26 @@ export async function verifyPersonalAiBrowser({page,origin,login,password,keys,o
   await page.reload();await page.getByRole('button',{name:'编辑 Alice',exact:true}).waitFor();await safe();
   await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:resolve(out,'personal-ai-mobile.png'),fullPage:true});
   await page.setViewportSize({width:1440,height:1000});
+ });
+ await check('cookie switch before POST cannot write A draft or Key into B',async()=>{
+  const alice=(await call('auth/session')).value.user.id;
+  const aliceBefore=await state();
+  const bob=(await call('auth/login',{email:'bob@example.test',password})).value.user.id;
+  const baseline={id:'mine',name:'Bob baseline',kind:'deepseek',baseUrl:'https://api.deepseek.com',models:['deepseek-chat']};
+  assert.equal((await call('personal-ai-api/commands',{revision:0,action:'provider-save',payload:baseline})).status,200);
+  const before=await state();assert.equal(before.revision,1);assert.equal(before.providers[0].hasApiKey,false);
+  await call('auth/login',{email:'alice@example.test',password});assert.equal((await state()).revision,before.revision);
+  await edit('Alice');await page.getByLabel('名称',{exact:true}).fill('Wrong owner draft');await page.getByLabel('API Key',{exact:true}).fill(keys[2]);
+  const inventoryBefore=await personalFingerprint();
+  let release,received,held=false;const ready=new Promise(r=>received=r),hold=new Promise(r=>release=r);
+  await page.route('**/auth/session',async route=>{if(held){await route.continue();return;}held=true;const response=await route.fetch();received();await hold;await route.fulfill({response});});
+  await page.getByRole('button',{name:'保存提供商',exact:true}).click();await ready;
+  assert.equal((await call('auth/login',{email:'bob@example.test',password})).value.user.id,bob);release();
+  await page.getByRole('link',{name:'登录个人账号'}).waitFor();await page.unroute('**/auth/session');
+  assert.deepEqual(await state(),before,'Server must reject old-account payload before any B mutation');
+  assert.equal(await personalFingerprint(),inventoryBefore,'Neither account config nor encrypted Key rows may change');
+  assert.equal((await call('personal-ai-api/commands',{revision:before.revision,action:'provider-delete',payload:{id:'mine'}})).status,200);
+  assert.equal((await call('auth/login',{email:'alice@example.test',password})).value.user.id,alice);assert.deepEqual(await state(),aliceBefore,'Rejected race must leave A unchanged too');await page.reload();await page.getByRole('button',{name:'编辑 Alice',exact:true}).waitFor();await safe();
  });
  await check('rotation omission default removal and keyless settings',async()=>{
   await edit('Alice');await page.getByLabel('API Key',{exact:true}).fill(keys[1]);await save();assert.equal((await state()).providers[0].credentialVersion,2);

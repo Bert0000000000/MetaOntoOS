@@ -26,7 +26,7 @@ function project(value){
  if(!(state.defaultProviderId===null&&state.defaultModel===null)&&!providers.some(p=>p.id===state.defaultProviderId&&p.models.includes(state.defaultModel)))throw Error('Invalid response');
  return {state:{revision:state.revision,providers,defaultProviderId:state.defaultProviderId,defaultModel:state.defaultModel},runtime:{status:'not-connected',appliedRevision:null}};
 }
-const safeCodes=new Set(['UNAUTHORIZED','FORBIDDEN','SESSION_EXPIRED','REVISION_CONFLICT','IDENTITY_UNAVAILABLE','VAULT_UNAVAILABLE','INVALID_REQUEST','PERSISTENCE_FAILED','RATE_LIMITED','CREDENTIAL_REQUIRED']);
+const safeCodes=new Set(['UNAUTHORIZED','FORBIDDEN','ACCOUNT_MISMATCH','SESSION_EXPIRED','REVISION_CONFLICT','IDENTITY_UNAVAILABLE','VAULT_UNAVAILABLE','INVALID_REQUEST','PERSISTENCE_FAILED','RATE_LIMITED','CREDENTIAL_REQUIRED']);
 function containsSecret(value,secret){return typeof value==='string'?value.includes(secret):Array.isArray(value)?value.some(v=>containsSecret(v,secret)):object(value)?Object.values(value).some(v=>containsSecret(v,secret)):false;}
 export function createPersonalAiApiHandler({config,authorize,origin,maxBytes=256*1024,timeoutMs=15000}){
  return async(req,res)=>{
@@ -42,6 +42,9 @@ export function createPersonalAiApiHandler({config,authorize,origin,maxBytes=256
   if(!method)return reject(404);if(req.method!==method)return reject(405);
   if(config?.authMode!=='account')return reject(503,'账号服务尚未配置。','IDENTITY_UNAVAILABLE');
   const cookie=sessionCookieHeader(req);if(!cookie)return reject(401,'请先登录平台账号。','UNAUTHORIZED');
+  // This is a stale-page assertion, never an owner selector or replacement identity.
+  const accountMatch=req.headers['x-metaontoos-account-match'];
+  if(typeof accountMatch!=='string'||!/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/.test(accountMatch))return reject(422);
   const abort=new AbortController(),disconnected=()=>{if(!res.writableEnded)abort.abort();};
   req.once('aborted',disconnected);res.once('close',disconnected);
   const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(timeoutMs)]);
@@ -53,7 +56,7 @@ export function createPersonalAiApiHandler({config,authorize,origin,maxBytes=256
     try{body=await readRequestBody(req,maxBytes,signal);}catch(error){return reject(signal.aborted?503:error.status??400);}
     try{const input=JSON.parse(body.toString('utf8'));if(!object(input))return reject(400);submittedSecret=typeof input.payload?.apiKey==='string'?input.payload.apiKey:undefined;}catch{return reject(400);}
    }
-   const response=await fetch(config.origin+'/api/personal-ai'+path,{method,headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',Cookie:cookie,...(method==='POST'?{'Content-Type':'application/json',Origin:currentOrigin}:{})},body,redirect:'error',signal});
+   const response=await fetch(config.origin+'/api/personal-ai'+path,{method,headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',Cookie:cookie,'X-MetaOntoOS-Account-Match':accountMatch,...(method==='POST'?{'Content-Type':'application/json',Origin:currentOrigin}:{})},body,redirect:'error',signal});
    if(media(response.headers.get('content-type'))!=='application/json'){await response.body?.cancel();return reject(502,'个人 AI 服务响应无效。');}
    const parts=[];let bytes=0;
    for await(const part of response.body??[]){bytes+=part.length;if(bytes>maxResponseBytes){abort.abort();return reject(502,'个人 AI 服务响应无效。');}parts.push(part);}

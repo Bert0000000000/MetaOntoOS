@@ -16,7 +16,8 @@ test('personal AI account ownership, CAS, vault versions, session revocation and
  const provider=await providerFixture(),bootstrapToken=randomUUID(),password='Personal-Fixture-Password-729!';
  const config={...await readConfig(),workspaceId:'test-personal-'+randomUUID(),webOrigin:'http://127.0.0.1:3103',auth:{url:provider.url,anonKey:'fixture-anon-key',serviceRoleKey:'fixture-service-key',bootstrapEmail:'admin@example.test',bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')}};
  const app=await createApp(config),server=app.getHttpAdapter().getInstance();
- const callAs=(cookie:string|undefined,method:'GET'|'POST',url:string,payload?:Record<string,unknown>,origin=config.webOrigin)=>server.inject({method,url,payload,headers:{authorization:'Bearer '+config.apiToken,origin,...(cookie?{cookie}:{})}});
+ const matchedAccounts=new Map<string,string>();
+ const callAs=(cookie:string|undefined,method:'GET'|'POST',url:string,payload?:Record<string,unknown>,origin=config.webOrigin)=>server.inject({method,url,payload,headers:{authorization:'Bearer '+config.apiToken,origin,...(cookie?{cookie}:{}),...(url.startsWith('/api/personal-ai/')&&cookie&&matchedAccounts.has(cookie)?{'x-metaontoos-account-match':matchedAccounts.get(cookie)}:{})}});
  const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}});
  let repo:any,identities:IdentityService|undefined;
  try{
@@ -27,8 +28,20 @@ test('personal AI account ownership, CAS, vault versions, session revocation and
    const r=await callAs(owner,'POST','/api/shared/commands',{revision:shared.revision,action:'member-save',payload:{id,name:id,kind:'human',email:id+'@example.test',roleIds:[],delegateId:''}});assert.equal(r.statusCode,200);shared=r.json().state;
    assert.equal((await callAs(owner,'POST','/api/auth/accounts',{principalId:id,email:id+'@example.test',password})).statusCode,200);
   }
-  const login=async(id:string)=>{const r=await callAs(undefined,'POST','/api/auth/login',{email:id+'@example.test',password});assert.equal(r.statusCode,200);return String(r.headers['set-cookie']).split(';')[0];};
+  const login=async(id:string)=>{const r=await callAs(undefined,'POST','/api/auth/login',{email:id+'@example.test',password});assert.equal(r.statusCode,200);const cookie=String(r.headers['set-cookie']).split(';')[0];matchedAccounts.set(cookie,r.json().user.id);return cookie;};
   const alice=await login('alice'),bob=await login('bob'),aliceKey='private-alice-'+randomUUID(),bobKey='private-bob-'+randomUUID();
+  const aliceIdentity=(await callAs(alice,'GET','/api/auth/session')).json().user.id;
+  const bobIdentity=(await callAs(bob,'GET','/api/auth/session')).json().user.id;
+  for(const method of ['GET','POST'] as const){
+   const url=method==='GET'?'/api/personal-ai/config':'/api/personal-ai/commands';
+   const payload=method==='POST'?{revision:0,action:'provider-save',payload:{id:'cross-account',name:'A draft',kind:'deepseek',baseUrl:'https://api.deepseek.com',models:['deepseek-chat'],apiKey:aliceKey}}:undefined;
+   const direct=(match?:string)=>server.inject({method,url,payload,headers:{authorization:'Bearer '+config.apiToken,origin:config.webOrigin,cookie:bob,...(match===undefined?{}:{'x-metaontoos-account-match':match})}});
+   assert.equal((await direct()).statusCode,422,'Missing match assertion must fail before personal access');
+   assert.equal((await direct(aliceIdentity)).statusCode,403,'A assertion with B cookie must never select A or write B');
+   assert.equal((await direct('bad,duplicate')).statusCode,422);
+  }
+  assert.equal((await admin`select 1 from metaontoos_personal_ai.configs where workspace_id=${config.workspaceId} and account_id=${bobIdentity}`).length,0);
+  assert.equal((await admin`select 1 from metaontoos_personal_ai.secrets where workspace_id=${config.workspaceId} and account_id=${bobIdentity}`).length,0);
   const save=(revision:number,apiKey?:string,extra={})=>({revision,action:'provider-save',payload:{id:'own-provider',name:'My provider',kind:'deepseek',baseUrl:'https://api.deepseek.com',models:['deepseek-chat'],...(apiKey===undefined?{}:{apiKey}),...extra}});
   let r=await callAs(alice,'POST','/api/personal-ai/commands',save(0,aliceKey));assert.equal(r.statusCode,200);assert.equal(r.body.includes(aliceKey),false);assert.deepEqual(r.json().runtime,{status:'not-connected',appliedRevision:null});
   assert.deepEqual((await callAs(bob,'GET','/api/personal-ai/config')).json().state.providers,[]);
@@ -48,7 +61,7 @@ test('personal AI account ownership, CAS, vault versions, session revocation and
    await assert.rejects(restricted.begin(async tx=>{await tx`select set_config('metaontoos.workspace_id',${config.workspaceId},true),set_config('metaontoos.operator_id',${config.operatorId},true),set_config('metaontoos.account_id',${bobActor.id},true)`;await tx`insert into metaontoos_personal_ai.secrets(workspace_id,account_id,provider_id,version,envelope) values(${config.workspaceId},${actor.id},'spoof',1,'not-secret')`;}),(error:any)=>error.code==='42501');
   }finally{await restricted.end();}
   r=await callAs(alice,'POST','/api/personal-ai/commands',save(2,'rotated-fixture'));assert.equal(r.statusCode,200);assert.equal(r.json().state.providers[0].credentialVersion,2);assert.equal(await repo.readCredential(actor,'own-provider'),'rotated-fixture');
-  const restarted=await createApp(config);try{const result=await restarted.getHttpAdapter().getInstance().inject({method:'GET',url:'/api/personal-ai/config',headers:{authorization:'Bearer '+config.apiToken,cookie:alice}});assert.equal(result.statusCode,200);assert.equal(result.json().state.revision,3);assert.equal(result.body.includes('rotated-fixture'),false);}finally{await restarted.close();}
+  const restarted=await createApp(config);try{const result=await restarted.getHttpAdapter().getInstance().inject({method:'GET',url:'/api/personal-ai/config',headers:{authorization:'Bearer '+config.apiToken,cookie:alice,'x-metaontoos-account-match':aliceIdentity}});assert.equal(result.statusCode,200);assert.equal(result.json().state.revision,3);assert.equal(result.body.includes('rotated-fixture'),false);}finally{await restarted.close();}
   await admin`update metaontoos_personal_ai.secrets set envelope='v1.tampered.invalid.invalid' where workspace_id=${config.workspaceId} and account_id=${actor.id} and version=2`;
   await assert.rejects(()=>repo.readCredential(actor,'own-provider'),(e:any)=>e.code==='VAULT_UNAVAILABLE');
   assert.equal((await callAs(alice,'POST','/api/personal-ai/commands',save(3,undefined,{removeApiKey:true}))).statusCode,200);await assert.rejects(()=>repo.readCredential(actor,'own-provider'));

@@ -1,3 +1,6 @@
+/** Non-authoritative match assertion. The verified cookie remains the sole owner authority. */
+export const PERSONAL_AI_ACCOUNT_MATCH_HEADER = 'X-MetaOntoOS-Account-Match';
+export const isPersonalAiAccountMatch = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/.test(value);
 export type PersonalAiProviderKind = 'deepseek' | 'openai-compatible';
 export interface PersonalAiProvider {
   id: string; name: string; kind: PersonalAiProviderKind; baseUrl: string;

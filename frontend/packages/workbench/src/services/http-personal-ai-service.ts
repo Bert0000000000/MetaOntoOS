@@ -1,4 +1,5 @@
 import type { PersonalAiService, PersonalAiSnapshot } from '../contracts/personal-ai.ts';
+import {PERSONAL_AI_ACCOUNT_MATCH_HEADER,isPersonalAiAccountMatch} from '../contracts/personal-ai.ts';
 import { notifySessionExpired } from './http-auth-service.ts';
 export class PersonalAiError extends Error {
     readonly status: number;
@@ -38,14 +39,17 @@ function snapshot(value: unknown): PersonalAiSnapshot {
 }
 const contains = (value: unknown, key: string): boolean => typeof value === 'string' ? value.includes(key) : Array.isArray(value) ? value.some(v => contains(v, key)) : object(value) ? Object.values(value).some(v => contains(v, key)) : false;
 export function createHttpPersonalAiService(options: {
+    accountId: string;
     fetch?: typeof globalThis.fetch;
-} = {}): PersonalAiService {
+}): PersonalAiService {
+    if (!isPersonalAiAccountMatch(options?.accountId)) throw new PersonalAiError(422,'INVALID_ACCOUNT');
+    const accountId=options.accountId;
     const transport = options.fetch ?? globalThis.fetch.bind(globalThis);
     async function request(body?: unknown, signal?: AbortSignal) {
         signal?.throwIfAborted();
         let response: Response;
         try {
-            response = await transport('/metaontoos-platform/personal-ai-api/' + (body === undefined ? 'config' : 'commands'), { method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(20000)]), headers: { Accept: 'application/json', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+            response = await transport('/metaontoos-platform/personal-ai-api/' + (body === undefined ? 'config' : 'commands'), { method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(20000)]), headers: { Accept: 'application/json', [PERSONAL_AI_ACCOUNT_MATCH_HEADER]:accountId, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
         }
         catch {
             if (signal?.aborted)

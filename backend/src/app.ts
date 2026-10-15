@@ -8,6 +8,7 @@ import type {RuntimeConfig} from './config.ts';
 import {OntologyRepository} from './ontology/repository.ts';
 import {SharedRepository} from './shared/repository.ts';
 import {PersonalAiRepository} from './personal-ai/repository.ts';
+import {PERSONAL_AI_ACCOUNT_MATCH_HEADER,isPersonalAiAccountMatch} from '../../frontend/packages/workbench/src/contracts/personal-ai.ts';
 import {assertSharedAccess} from './shared/domain.ts';
 import {assertActorSession} from './shared/actor-session.ts';
 import {IdentityService,type VerifiedIdentity,type IdentitySession} from './identity/service.ts';
@@ -138,6 +139,11 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     }
     if(identity&&request.method!=='GET'&&request.headers.origin!==webOrigin)throw new DomainError('仅允许当前平台的同源操作。',403,'FORBIDDEN');
     if(identity&&context.getClass()!==IdentityController&&context.getClass()!==DshConfigController)request.identity=await identity.resolve(request.headers.cookie);
+    if(context.getClass()===PersonalAiController){
+      const match=request.headers[PERSONAL_AI_ACCOUNT_MATCH_HEADER.toLowerCase()];
+      if(!isPersonalAiAccountMatch(match))throw new DomainError('个人配置需绑定当前已验证账号。');
+      if(match!==request.identity!.id)throw new DomainError('当前账号已变化，请重新登录后读取个人配置。',403,'ACCOUNT_MISMATCH');
+    }
     if(context.getClass()===OntologyController){
       // Classify the handler selected by Nest, including encoded read-only POST routes.
       const handler=context.getHandler();

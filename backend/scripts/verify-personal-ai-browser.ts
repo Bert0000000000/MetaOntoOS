@@ -70,7 +70,13 @@ try {
     const login = async (id: string) => { await page.getByLabel('工作邮箱', { exact: true }).fill(id + '@example.test'); await page.getByLabel('密码', { exact: true }).fill(password); await page.getByRole('button', { name: '登录并进入工作台', exact: true }).click(); await page.waitForURL(origin + '/website/ai-settings'); await page.getByText(id + '@example.test', { exact: true }).waitFor(); };
     const check = async (name: string, run: () => Promise<void>) => { console.log('CHECK ' + name); await run(); report.checks.push(name); console.log('PASS ' + name); };
     const expire = async () => { await admin `update metaontoos_identity.sessions set expires_at=created_at+interval '1 millisecond' where workspace_id=${workspaceId}`; };
-    await verifyPersonalAiBrowser({ page, origin, login, password, keys, out: output, expire, check });
+    const personalFingerprint=async()=>{
+        const configs=await admin`select account_id,revision,state from metaontoos_personal_ai.configs where workspace_id=${workspaceId} order by account_id`;
+        const secrets=await admin`select account_id,provider_id,version,envelope from metaontoos_personal_ai.secrets where workspace_id=${workspaceId} order by account_id,provider_id,version`;
+        // Compare both accounts' actual stored bytes without returning encrypted material to the browser or artifacts.
+        return createHash('sha256').update(JSON.stringify({configs,secrets})).digest('hex');
+    };
+    await verifyPersonalAiBrowser({ page, origin, login, password, keys, out: output, expire, check, personalFingerprint });
     assert.deepEqual(report.errors, []);
     report.completed = true;
 }

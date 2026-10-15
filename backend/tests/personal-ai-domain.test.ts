@@ -35,7 +35,7 @@ test('maximum valid Unicode providers remain readable through the proxy after su
  const modulePath='../../integrations/dsh-workbench/src/personal-ai-api-host.mjs';const {createPersonalAiApiHandler}=await import(modulePath);
  const host=await instance(createPersonalAiApiHandler({config:{origin:upstream,token:'service-owned',authMode:'account'},authorize:()=>undefined,origin:'unused'}));
  for(const serialized of [JSON.stringify(expected),JSON.stringify(expected).replace(/[^\x20-\x7e]/g,char=>'\\u'+char.charCodeAt(0).toString(16).padStart(4,'0'))]){
-  payload=serialized;const response=await fetch(host+'/metaontoos-platform/personal-ai-api/config',{headers:{Cookie:'metaontoos_session=fixture-session'}});
+  payload=serialized;const response=await fetch(host+'/metaontoos-platform/personal-ai-api/config',{headers:{Cookie:'metaontoos_session=fixture-session','X-MetaOntoOS-Account-Match':'fixture-account'}});
   assert.equal(response.status,200);assert.deepEqual(await response.json(),expected);
  }
 });

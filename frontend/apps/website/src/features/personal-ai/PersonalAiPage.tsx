@@ -7,7 +7,7 @@ import type { PersonalAiCommand, PersonalAiProvider, PersonalAiProviderKind, Per
 import './personal-ai.css';
 const empty = () => ({ id: crypto.randomUUID() as string, name: '', kind: 'deepseek' as PersonalAiProviderKind, baseUrl: 'https://api.deepseek.com', models: 'deepseek-chat', apiKey: '', removeApiKey: false });
 export function PersonalAiPage() {
-    const [auth] = useState(() => createHttpAuthService()), [service] = useState(() => createHttpPersonalAiService());
+    const [auth] = useState(() => createHttpAuthService());
     const [session, setSession] = useState<AccountSession | null>(null), [data, setData] = useState<PersonalAiSnapshot | null>(null), [form, setForm] = useState(empty), [editing, setEditing] = useState(false), [busy, setBusy] = useState(true), [message, setMessage] = useState(''), [reload, setReload] = useState(0);
     const generation = useRef(0), pending = useRef<AbortController | null>(null), busyRef = useRef(false), accountId = useRef('');
     const advanced = useRef<HTMLDetailsElement>(null);
@@ -37,7 +37,7 @@ export function PersonalAiPage() {
             }
             accountId.current = user.user.id;
             setSession(user);
-            const value = await service.load(abort.signal);
+            const value = await createHttpPersonalAiService({accountId:user.user.id}).load(abort.signal);
             const verified = await auth.session(abort.signal);
             if (abort.signal.aborted || current !== generation.current)
                 return;
@@ -61,7 +61,7 @@ export function PersonalAiPage() {
         const focus = () => { setForm(v => ({ ...v, apiKey: '' })); setData(null); setReload(n => n + 1); };
         window.addEventListener('focus', focus);
         return () => { generation.current++; abort.abort(); pending.current?.abort(); window.removeEventListener(SESSION_EXPIRED_EVENT, expire); window.removeEventListener('focus', focus); };
-    }, [auth, service, reload]);
+    }, [auth, reload]);
     useEffect(() => { if (!session)
         return; const timer = setTimeout(() => { clear(); setMessage('会话已失效，请重新登录。'); }, Math.max(0, Date.parse(session.expiresAt) - Date.now())); return () => clearTimeout(timer); }, [session]);
     async function mutate(command: PersonalAiCommand) {
@@ -79,7 +79,7 @@ export function PersonalAiPage() {
                 setMessage('账号已变化，请重新登录。');
                 return;
             }
-            const next = await service.command(command, abort.signal);
+            const next = await createHttpPersonalAiService({accountId:owner}).command(command, abort.signal);
             if (abort.signal.aborted || current !== generation.current)
                 return;
             setForm(value => ({ ...value, apiKey: '' }));

@@ -4,7 +4,7 @@
 
 提供商新建自动生成 UUID；高级设置允许指定标识，编辑保留原标识。Key 留空保留、填写替换、勾选明确移除；读回仅显示是否配置，不回填已存 Key。保存响应、结果不确定、账号变化、失效、退出及页面卸载后不保留秘密表单。冲突保留非秘密编辑，提示重新读取后核对，不自动重试秘密写入。
 
-配置归属取自验证后的工作区、账号及人员，服务端使用 PostgreSQL 强制 RLS、修订比较和 AES-256-GCM 加密。API 固定报告 `runtime.status=not-connected`、`appliedRevision=null`。页面说明保存将在个人运行环境接入后生效；当前没有模型调用，也没有连接测试。
+配置归属取自验证后的工作区、账号及人员，服务端使用 PostgreSQL 强制 RLS、修订比较和 AES-256-GCM 加密。页面在会话验证后以必填 `accountId` 创建个人配置客户端；每次读取和命令附带受限的 `X-MetaOntoOS-Account-Match`。该值只声明预期账号，不能选择归属或授予权限：真实身份仍由 Cookie 验证，后端在读取/写入前比较，两者不符或缺失即拒绝。此条件防止会话检查响应延迟期间 Cookie 切到另一账号，将旧草稿/Key 写入新账号。代理只额外允许这一明确头，其余调用者身份头仍拒绝。API 固定报告 `runtime.status=not-connected`、`appliedRevision=null`。页面说明保存将在个人运行环境接入后生效；当前没有模型调用，也没有连接测试。
 
 ## 真实浏览器范围
 
@@ -12,7 +12,7 @@
 
 认证提供方为受控 HTTP fixture，**不是正式 GoTrue 服务验收**。账号初始化、登录、验证、授权、会话和个人配置由真实 NestJS API 处理，保存及刷新读回使用真实 PostgreSQL；浏览器通过生产 `createAccountAuthHandler`、`createPersonalAiApiHandler` 和 `createWebsiteHandler` 访问。没有模拟保存接口。异常测试在真实写入后丢弃或延迟响应，验证结果不确定及账号切换竞争。
 
-10 组浏览器验收覆盖：匿名页先验证账号、普通账号保存、1440/390 响应式布局与刷新、Key 轮换/保留/移除和默认模型、修订冲突、真实提交后响应丢失、A/B 相同提供商标识的独立状态、旧账号延迟响应、删除默认项及会话到期、默认登录/恶意返回地址保持原生管理员门禁。检查保存后 DOM、输入值、浏览器存储及其写入记录不含测试 Key，页面无外部请求、无未捕获异常。截图在 Key 输入已清空后生成。
+11 组浏览器验收覆盖：匿名页先验证账号、普通账号保存、1440/390 响应式布局与刷新、发送命令前在相同修订下切换 Cookie 后拒绝旧账号草稿/Key 且双方状态不变、Key 轮换/保留/移除和默认模型、修订冲突、真实提交后响应丢失、A/B 相同提供商标识的独立状态、旧账号延迟响应、删除默认项及会话到期、默认登录/恶意返回地址保持原生管理员门禁。检查保存后 DOM、输入值、浏览器存储及其写入记录不含测试 Key，页面无外部请求、无未捕获异常。截图在 Key 输入已清空后生成。
 
 - [桌面 1440px](../../integrations/dsh-workbench/verification/personal-ai/personal-ai-desktop.png)
 - [手机 390px](../../integrations/dsh-workbench/verification/personal-ai/personal-ai-mobile.png)
@@ -31,7 +31,7 @@ node backend/node_modules/tsx/dist/cli.mjs --tsconfig backend/tsconfig.json back
 
 Playwright 从 `.github/ci/package.json` 解析，也可通过 `METAONTOOS_PLAYWRIGHT_PACKAGE` 指定。浏览器测试作为独立步骤加入既有 platform-browser CI，不替换原套件，并上传个人配置截图与报告。
 
-已完成本地验证：前端 227 项、后端 98 项、数据库 20 项、宿主集成 146 项、其余源码/原型 336 项；前后端及宿主类型检查、官网和 dsh 客户端构建通过。新增客户端 4 项验证同源传输、严格响应契约、固定安全错误及转义秘密回显拒绝。远程 exact-head CI 尚未运行。
+已完成本地验证：前端 228 项、后端 98 项、数据库 20 项、宿主集成 146 项、其余源码/原型 336 项；前后端及宿主类型检查、官网和 dsh 客户端构建通过。新增客户端 5 项验证预期账号必填/绑定、同源传输、严格响应契约、固定安全错误及转义秘密回显拒绝。真实 PostgreSQL API 额外验证缺少/不匹配断言拒绝，并检查目标账号没有配置和 Key 行。远程 exact-head CI 尚未运行。
 
 ## 尚未交付
 
