@@ -14,3 +14,9 @@ export function terminalTurnFor(records,requestId){
  }
  return null;
 }
+/** Locate the actual persisted upload, whose official image pipeline may transcode it. */
+export function findUploadedImage(value,name){
+ if(!value||typeof value!=='object')return;
+ if(typeof value.attachmentId==='string'&&typeof value.mediaType==='string'&&value.mediaType.startsWith('image/')&&value.name===name)return value;
+ for(const nested of Object.values(value)){const found=findUploadedImage(nested,name);if(found)return found;}
+}

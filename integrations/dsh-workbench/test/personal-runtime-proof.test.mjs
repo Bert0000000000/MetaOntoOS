@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {startModelFixture} from '../verification/personal-runtime/model-fixture.mjs';
-import {overlappingOwnerRequests,terminalTurnFor} from '../verification/personal-runtime/assertions.mjs';
+import {overlappingOwnerRequests,terminalTurnFor,findUploadedImage} from '../verification/personal-runtime/assertions.mjs';
 
 test('concurrency proof requires correlated distinct-owner prompt intervals, ignoring titles and same-owner overlap',()=>{
  const markers={a:'NATIVE_ACCEPTANCE:a',b:'NATIVE_ACCEPTANCE:b'};
@@ -42,4 +42,10 @@ test('image handle text before the actual user marker remains correlated while t
   await call([{role:'user',content:marker},{role:'assistant',content:'past answer'},{role:'user',content:'new unrelated message'},context]);
   assert.deepEqual(fixture.requests.map(request=>request.marker),[marker,null,null]);
  }finally{await fixture.close();}
+});
+test('persisted upload selection identifies the actual named image after official PNG to WebP transcoding',()=>{
+ const upload={attachmentId:'real-upload-id',mediaType:'image/webp',name:'private-a.png',width:1,height:1,bytes:44};
+ const page={records:[{event:{data:{content:[{type:'image',attachment:{attachmentId:'other-image',mediaType:'image/png',name:'another.png'}},{type:'image',attachment:upload}]}}}]};
+ assert.equal(findUploadedImage(page,'private-a.png'),upload);
+ assert.equal(findUploadedImage(page,'absent.png'),undefined);
 });

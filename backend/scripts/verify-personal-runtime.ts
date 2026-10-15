@@ -26,7 +26,7 @@ import {loginOwner,configureProviders,nativeChat,captureThemes,safeScreenshot} f
 // @ts-ignore native WS acceptance
 import {verifyStreamIsolation,connectStream} from '../../integrations/dsh-workbench/verification/personal-runtime/streams.mjs';
 // @ts-ignore meaningful native proof assertions
-import {overlappingOwnerRequests,terminalTurnFor} from '../../integrations/dsh-workbench/verification/personal-runtime/assertions.mjs';
+import {overlappingOwnerRequests,terminalTurnFor,findUploadedImage} from '../../integrations/dsh-workbench/verification/personal-runtime/assertions.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url)),output=resolve(root,'integrations/dsh-workbench/verification/personal-runtime');
 const base=await readConfig(),database=new URL(base.databaseUrl).pathname.slice(1),ci=process.env.CI==='true';
@@ -184,12 +184,11 @@ try {
  await check('native official settings fit light/dark desktop and 390px mobile without key readback',async()=>{await captureThemes(pages[0],output,privateValues);});
  await check('real official image upload has an owner readback baseline and B cannot reuse its exact reference',async()=>{
   const [a,b]=owners,page=await history(a);
-  const find=(value:any):any=>{if(!value||typeof value!=='object')return;if(typeof value.attachmentId==='string'&&value.mediaType==='image/png')return value;for(const nested of Object.values(value)){const result=find(nested);if(result)return result;}};
-  const reference=find(page);assert.ok(reference,'Official uploaded image must be durably referenced by A session');
+  const reference=findUploadedImage(page,attachment.name);assert.ok(reference,'Official uploaded image must be durably referenced by A session');
   const own=await rpc(a,'session/attachment',{request:{sessionId:a.sessionId,attachmentId:reference.attachmentId}}),bytes=Buffer.from(own.data,'base64');
-  assert.equal(own.attachment.attachmentId,reference.attachmentId);assert.equal(own.attachment.name,attachment.name);assert.equal(bytes.length,own.attachment.bytes);assert.ok(bytes.length>0);assert.equal(own.attachment.width,1);assert.equal(own.attachment.height,1);
+  assert.equal(own.attachment.attachmentId,reference.attachmentId);assert.equal(own.attachment.name,attachment.name);assert.equal(own.attachment.mediaType,reference.mediaType);assert.equal(bytes.length,reference.bytes);assert.equal(bytes.length,own.attachment.bytes);assert.ok(bytes.length>0);assert.equal(own.attachment.width,1);assert.equal(own.attachment.height,1);
   assert.equal((await rpc(a,'session/attachment',{request:{sessionId:a.sessionId,attachmentId:reference.attachmentId}})).data,own.data,'A must read exact same persisted bytes');
-  for(const sessionId of [a.sessionId,b.sessionId]){const denied=await rpcRaw(b,'session/attachment',{request:{sessionId,attachmentId:reference.attachmentId}});assert.equal(denied.status,200);assert.equal(denied.value.result?.ok,false);assert.equal(denied.value.result.error.code,sessionId===a.sessionId?'session/not-found':'session/attachment-invalid');const serialized=JSON.stringify(denied.value);for(const secret of [own.data,attachment.name,'image/png'])assert.equal(serialized.includes(secret),false,'Cross-owner attachment bytes and metadata must not leak');}
+  for(const sessionId of [a.sessionId,b.sessionId]){const denied=await rpcRaw(b,'session/attachment',{request:{sessionId,attachmentId:reference.attachmentId}});assert.equal(denied.status,200);assert.equal(denied.value.result?.ok,false);assert.equal(denied.value.result.error.code,sessionId===a.sessionId?'session/not-found':'session/attachment-invalid');const serialized=JSON.stringify(denied.value);for(const secret of [own.data,attachment.name,reference.mediaType])assert.equal(serialized.includes(secret),false,'Cross-owner attachment bytes and metadata must not leak');}
   report.attachmentProof={ownerReadTwice:true,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),foreignSessionDenied:true,foreignReferenceInOwnSessionDenied:true};
  });
  await check('refresh and relogin preserve own provider catalog and own history',async()=>{
