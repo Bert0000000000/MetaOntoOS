@@ -55,7 +55,7 @@ export function OntologyPage({ service, draftService, modeling, sessionId = 'wor
   const [recovery, setRecovery] = useState<EditRecovery | null>(null);
   const [creation, setCreation] = useState<ObjectCreationDraft | null>(null), [inbox, setInbox] = useState(false), [draftCount, setDraftCount] = useState(0);
   const [draftAttempt, setDraftAttempt] = useState(0);
-  const background = useRef<HTMLDivElement>(null), returnFocus = useRef<HTMLElement | null>(null);
+  const background = useRef<HTMLDivElement>(null), content = useRef<HTMLElement>(null), returnFocus = useRef<HTMLElement | null>(null);
   const flowOpen = Boolean(creation || inbox);
   const rememberLauncher = () => { if (!flowOpen) returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; };
   const openInbox = () => { if (flowOpen || busy || !snapshot) return; rememberLauncher(); setInbox(true); };
@@ -181,6 +181,7 @@ export function OntologyPage({ service, draftService, modeling, sessionId = 'wor
     finally { if (active.current) setBusy(false); writeAbort.current = null; }
   }
   const path: string[] = [];
+  useEffect(()=>{content.current?.scrollTo({top:0,left:0,behavior:'instant'});},[page,effectiveSelectedId]);
   const ancestors = new Set<string>();
   let ancestor = selected;
   while (ancestor && !ancestors.has(ancestor.id)) { ancestors.add(ancestor.id); path.unshift(ancestor.name); ancestor = objects.find(item => item.id === ancestor?.parentId); }
@@ -195,8 +196,8 @@ export function OntologyPage({ service, draftService, modeling, sessionId = 'wor
     </header>
     <div className="moo-ontology-business-layout">
       <aside className="moo-ontology-business-nav"><p>业务模型与对象 <span>本体中心</span></p><nav aria-label="本体业务导航">{['对象目录', '本体图谱', '语义与口径', '动作与编排', '数据源绑定', '版本与发布'].map((name, index) => <button key={name} className={page===name?'is-active':''} onClick={()=>setPage(name)}><span><OntologyNavIcon index={index} /></span>{name}</button>)}</nav><div className="moo-ontology-nav-note"><span className="moo-object-tag">一体化建模</span><p>围绕同一业务对象维护含义、结构、动作、来源和版本。</p></div></aside>
-      <main className="moo-object-content" data-metaontoos-scroll="ontology">
-        <header className="moo-workbench-heading"><div><p className="moo-object-eyebrow">ONTOLOGY WORKBENCH</p><h1>本体工作台</h1><p>从业务对象出发，定义含义、结构、业务运转与数据对应。</p></div><div className="moo-object-actions"><Button disabled={busy || loading || flowOpen} onClick={() => { setAttempt(value => value + 1); setDraftAttempt(value => value + 1); setNotice(''); }}>刷新目录</Button></div></header>
+      <main ref={content} className="moo-object-content" data-metaontoos-scroll="ontology">
+        <header className="moo-workbench-heading"><div><p className="moo-object-eyebrow">ONTOLOGY WORKBENCH</p><h1>本体工作台</h1><p>从业务对象出发，定义含义、结构、业务运转与数据对应。</p></div><div className="moo-object-actions"><Button variant="outline" size="sm" disabled={busy || loading || flowOpen} onClick={() => { setAttempt(value => value + 1); setDraftAttempt(value => value + 1); setNotice(''); }}>刷新目录</Button></div></header>
         {notice && <p className="moo-object-notice" role="status">{notice}</p>}
         {edit&&!editOpen&&<div className="moo-modeling-retained"><p>“{edit.value.name}”的未提交输入已保留。</p><Button disabled={readonly||busy} onClick={()=>setEditOpen(true)}>继续对象或属性编辑</Button><Button disabled={readonly||busy} onClick={()=>{if(window.confirm('明确放弃这份对象或属性的未提交输入？'))updateEdit(null);}}>放弃保留输入</Button></div>}
         {snapshot&&page!=='对象目录'?page==='动作与编排'?<GlobalModelingView view={globalModelingView} onView={setGlobalModelingView}>{view=>panel(view)}</GlobalModelingView>:panel(({'本体图谱':'graph','语义与口径':'semantics','动作与编排':'actions','数据源绑定':'bindings','版本与发布':'versions'} as Record<string,string>)[page]!):<div className="moo-object-workspace">
