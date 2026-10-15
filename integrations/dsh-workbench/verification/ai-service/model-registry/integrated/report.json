@@ -1,0 +1,104 @@
+{
+  "at": "2026-10-15T15:46:50.606Z",
+  "origin": "http://127.0.0.1:3143",
+  "workspaceId": "test-ai-ui-1abedb86-b786-4580-8299-82254f7d477c",
+  "clientSha256": "f15f58ff692de8e801a9d56fdc5e89588b995932a970ae6764e6fd496f5c5737",
+  "checks": [
+    {
+      "name": "模型目录为空且无虚构可用状态，凭据选项仅公开当前允许引用的元数据",
+      "passed": true
+    },
+    {
+      "name": "DeepSeek模型基址、接入方式及声明能力经表单保存并真实数据库读回",
+      "passed": true
+    },
+    {
+      "name": "方法默认目录保持兼容，错误模型字段或跨类型保存不写修订及历史",
+      "passed": true
+    },
+    {
+      "name": "模型并发保存冲突保留输入，比较后显式采用新修订再保存",
+      "passed": true
+    },
+    {
+      "name": "模型未保存输入在切换类型时明确保留或放弃，不隐式写入数据库",
+      "passed": true
+    },
+    {
+      "name": "模型发布保存独立快照，新草稿不改版本，停用阻止后续保存并保留历史",
+      "passed": true
+    },
+    {
+      "name": "模型创建在途切换中心后保留类型和同一操作，响应不重复提交",
+      "passed": true
+    },
+    {
+      "name": "模型目录按类型在服务器分页搜索，模型游标不能用于方法目录",
+      "passed": true
+    },
+    {
+      "name": "跨类型首次读取失败后刷新使用空模型查询，不沿用旧方法搜索",
+      "passed": true
+    },
+    {
+      "name": "首屏以外模型的未保存输入和在途保存切换中心后仍恢复同一次操作",
+      "passed": true
+    },
+    {
+      "name": "刷新与独立浏览器均从服务器读回，390px模型表单和主题可用",
+      "passed": true
+    },
+    {
+      "name": "凭据撤销立即移除选项并拒绝新的模型发布，既有模型历史仍可读",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "modelRequests": [],
+  "servedClientMatches": true,
+  "limitations": [
+    "凭据材料是只在UUID验收工作区使用的临时参考令牌，没有向模型提供方发出真实推理。",
+    "本组验证模型登记/发布与引用授权；真实DeepSeek调用、超时重试、用量及dsh消费另行验收。"
+  ],
+  "sourceHashes": {
+    "backend/src/ai/controller.ts": "8af6ad0dc5dbd07882ae056d0d495b331331d667df5a829f355eb1acc3901385",
+    "backend/src/ai/domain.ts": "12e7a3ce63421f615941efa511d5987ac12c2ca2b1649f2921085eab55670761",
+    "backend/src/ai/pagination.ts": "95b6ab864d58b8be0509fc37a30586fdb084ac6f5289a4f6d3708d95888cc5a8",
+    "backend/src/ai/repository.ts": "949d5e1f08aaf1fc6cf4dfd06d117b9f615a32f6a5cdc9889b10d9790d311f44",
+    "backend/src/ai/schema.ts": "e5a7086d00adae7e8d67a78a1c2e5fbb770287bd9578980341f2ef99744a06a3",
+    "backend/src/app.ts": "afbf7f71b5386a9513e8d92f418ed2265d92ff972cb4110533c3c0d19a703c9c",
+    "frontend/packages/workbench/src/contracts/ai-limits.ts": "7a7927f85a450489a6babd14927d668530741d6126eed281cfa34d0ea3dde674",
+    "frontend/packages/workbench/src/contracts/ai.ts": "aab3abbf42fba4ed098fd274f6729d88cb548efcddd9f537344659add8061787",
+    "frontend/packages/workbench/src/contracts/model-config.ts": "31849e6464a438b626bc5afc9791c55f719d03f3648053800506ba81266e31d9",
+    "frontend/packages/workbench/src/contracts/ontology-modeling.ts": "cd87db058e5764a1f20c8635ac96c2ad763de32ecf234fe6d5940858a1384cfb",
+    "frontend/packages/workbench/src/features/ai/AiPage.tsx": "54379126eee6d185a6c5589eb9175ccb953006e1343f4aaf9bfa46073cfd2b57",
+    "frontend/packages/workbench/src/features/ai/MethodActions.tsx": "c2b0fae9bda70192542720ac72edbb2e2f33dc7639096c3e13e6eeae39f6a8b6",
+    "frontend/packages/workbench/src/features/ai/MethodEditor.tsx": "f6cacbc6d96ab349d6dd3acdc3a56fb022df971f3d1d30993fe9431b9c16d926",
+    "frontend/packages/workbench/src/features/ai/ModelDetail.tsx": "f02a3b873685456d91e98eff43c24459d7193ec1be5f5926ed5c216cde1247be",
+    "frontend/packages/workbench/src/features/ai/ModelEditor.tsx": "98c9b1ab91a4f5cc90a47caba2c35084a05ce2fd3c3078e79a79009cc65d90d2",
+    "frontend/packages/workbench/src/features/ai/ai.css": "e89a27e3fea7a8e65f7f3d866689b170ede4567ee0015a30a8a22b9deffe4309",
+    "frontend/packages/workbench/src/features/ai/catalog-model.ts": "e86bc6b50805be9c182f7b320bee2aa3749a3c85e83dc7552820ab26df8c4bae",
+    "frontend/packages/workbench/src/features/ai/edit-session.ts": "d7ba1d481bdde6d8f920a742de62a7aac156e8707a1c307465bb3d177da706c0",
+    "frontend/packages/workbench/src/features/ai/editor-model.ts": "d249b748556cb5f1260f0a9c7889b09d7285704d90955bd2b73f449f63222631",
+    "frontend/packages/workbench/src/features/ai/editor-persistence.ts": "be1bf0f0d1386d169dba3bb86bbd17ad3968597f4a1ba7e71f8f055df89c15a2",
+    "frontend/packages/workbench/src/features/ai/model-editor-model.ts": "52a61396c056a0564b2be2e600ad57688eadb09312c48159c8d33bc0d2ae323c",
+    "frontend/packages/workbench/src/features/ai/use-editor-persistence.ts": "1cfc5c3de1744d7091e4cf720b1b70f2bdcfbb391372066002649398355bbbb3",
+    "frontend/packages/workbench/src/services/http-ai-service.ts": "14d97ceb05a3d34af04bc58e96fbbf9045a384d443726b800838215b03f420d4",
+    "integrations/dsh-workbench/src/ai-api-host.mjs": "94efc1a6bebe218da17e0c01b06c5ee03f0807e86db4a1252ab5882eeb320c0f",
+    "integrations/dsh-workbench/src/client.tsx": "d247586492541896e05ac274c068dd2e86b7b2404ec13ce46960571dcbcff3d7"
+  },
+  "pagination": {
+    "modelRows": 23,
+    "firstPageRows": 20,
+    "globalSearch": true,
+    "kindBoundCursor": true,
+    "defaultMethodCompatibility": true
+  },
+  "offFirstPageModel": {
+    "retainedEdit": true,
+    "joinedPendingSave": true,
+    "writes": 1
+  },
+  "stableSource": true,
+  "finishedAt": "2026-10-15T15:47:15.381Z"
+}

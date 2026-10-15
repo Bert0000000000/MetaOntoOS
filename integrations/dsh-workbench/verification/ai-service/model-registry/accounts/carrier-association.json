@@ -1,0 +1,93 @@
+{
+  "at": "2026-10-15T15:41:37.325Z",
+  "successfulReport": "before-carrier-hash-report.json",
+  "successfulReportSha256": "02311c68980ae5f30fd1b7d6e1e9356252b0e8fb78b4946e4f3c5b8424986f17",
+  "successfulRun": {
+    "at": "2026-10-15T15:28:37.930Z",
+    "finishedAt": "2026-10-15T15:29:57.952Z",
+    "checks": 9,
+    "servedClientMatches": true,
+    "existingBusinessIdentityUsersAndStoragePreserved": true
+  },
+  "clientSha256": "3d45f10c8a73d5aadc1f21eb094e628f7b87e75b99a3422d8d7ebe99e5f04862",
+  "carrierHashes": {
+    "accountStage": "3d45f10c8a73d5aadc1f21eb094e628f7b87e75b99a3422d8d7ebe99e5f04862",
+    "accountLive": "3d45f10c8a73d5aadc1f21eb094e628f7b87e75b99a3422d8d7ebe99e5f04862",
+    "platform": "3d45f10c8a73d5aadc1f21eb094e628f7b87e75b99a3422d8d7ebe99e5f04862"
+  },
+  "priorFreezeEvidence": "Parent build:platform with account-auth-frontend-check followed by Get-FileHash before first account run; no subsequent stage or platform builds. Independent reviewer also rehashed all three carriers.",
+  "stageArtifactModifiedAt": "2026-10-15T15:22:21.391Z",
+  "stagePredatesSuccessfulRun": true,
+  "stageAndCurrentLiveBytesEqual": true,
+  "additionalCarrierReport": "report.json",
+  "additionalCarrierHasNineBehaviorChecks": true,
+  "additionalCarrierMatchesHash": true,
+  "additionalCarrierStable": true,
+  "additionalCarrierPreservationFailed": true,
+  "generatedScopeRechecked": {
+    "workspace": "auth-acceptance-c592f318-7bf8-4695-9998-3877caca12f9",
+    "scopedTables": [
+      {
+        "table": "metaontoos_ai.changes",
+        "count": 0
+      },
+      {
+        "table": "metaontoos_ai.resources",
+        "count": 0
+      },
+      {
+        "table": "metaontoos_ai.versions",
+        "count": 0
+      },
+      {
+        "table": "metaontoos_identity.accounts",
+        "count": 0
+      },
+      {
+        "table": "metaontoos_identity.sessions",
+        "count": 0
+      },
+      {
+        "table": "metaontoos_ontology.draft_history",
+        "count": 0
+      },
+      {
+        "table": "metaontoos_ontology.drafts",
+        "count": 0
+      },
+      {
+        "table": "metaontoos_ontology.model_history",
+        "count": 0
+      },
+      {
+        "table": "metaontoos_ontology.objects",
+        "count": 0
+      },
+      {
+        "table": "metaontoos_ontology.recognition_adoptions",
+        "count": 0
+      },
+      {
+        "table": "metaontoos_ontology.recognition_attachments",
+        "count": 0
+      },
+      {
+        "table": "metaontoos_ontology.recognition_tasks",
+        "count": 0
+      },
+      {
+        "table": "metaontoos_shared.history",
+        "count": 0
+      },
+      {
+        "table": "metaontoos_shared.secrets",
+        "count": 0
+      }
+    ],
+    "matchingProviderUsers": 0
+  },
+  "limitations": [
+    "The successful first report records full served-buffer equivalence but did not record an inline client hash. The parent had built/hashed this same stage before that run; its unchanged stage bytes are associated here and separately confirmed by later explicit-hash runs.",
+    "Later strict inventory failures during concurrent primary recognition work are preserved as failures; this association does not change their result or restore concurrent rows."
+  ]
+}

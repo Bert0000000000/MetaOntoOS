@@ -1,0 +1,81 @@
+{
+  "at": "2026-10-15T15:02:25.412Z",
+  "origin": "http://127.0.0.1:3143",
+  "workspaceId": "test-ai-ui-3f4b634a-8860-4257-a971-bf68c6f62ad5",
+  "clientSha256": "888334364bee906b930dc30552479f0a1814e85f2fd124ae913f3b75a1dd36b6",
+  "checks": [
+    {
+      "name": "模型目录为空且无虚构可用状态，凭据选项仅公开当前允许引用的元数据",
+      "passed": true
+    },
+    {
+      "name": "DeepSeek模型基址、接入方式及声明能力经表单保存并真实数据库读回",
+      "passed": true
+    },
+    {
+      "name": "方法默认目录保持兼容，错误模型字段或跨类型保存不写修订及历史",
+      "passed": true
+    },
+    {
+      "name": "模型发布保存独立快照，新草稿不改版本，停用阻止后续保存并保留历史",
+      "passed": true
+    },
+    {
+      "name": "模型创建在途切换中心后保留类型和同一操作，响应不重复提交",
+      "passed": true
+    },
+    {
+      "name": "模型目录按类型在服务器分页搜索，模型游标不能用于方法目录",
+      "passed": true
+    },
+    {
+      "name": "刷新与独立浏览器均从服务器读回，390px模型表单和主题可用",
+      "passed": true
+    },
+    {
+      "name": "凭据撤销立即移除选项并拒绝新的模型发布，既有模型历史仍可读",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "modelRequests": [],
+  "servedClientMatches": true,
+  "limitations": [
+    "凭据材料是只在UUID验收工作区使用的临时参考令牌，没有向模型提供方发出真实推理。",
+    "本组验证模型登记/发布与引用授权；真实DeepSeek调用、超时重试、用量及dsh消费另行验收。"
+  ],
+  "sourceHashes": {
+    "backend/src/ai/controller.ts": "8af6ad0dc5dbd07882ae056d0d495b331331d667df5a829f355eb1acc3901385",
+    "backend/src/ai/domain.ts": "12e7a3ce63421f615941efa511d5987ac12c2ca2b1649f2921085eab55670761",
+    "backend/src/ai/pagination.ts": "95b6ab864d58b8be0509fc37a30586fdb084ac6f5289a4f6d3708d95888cc5a8",
+    "backend/src/ai/repository.ts": "949d5e1f08aaf1fc6cf4dfd06d117b9f615a32f6a5cdc9889b10d9790d311f44",
+    "backend/src/ai/schema.ts": "e5a7086d00adae7e8d67a78a1c2e5fbb770287bd9578980341f2ef99744a06a3",
+    "backend/src/app.ts": "2e05d447ab29630c48b8302aa6c2ef2f849c0bf5e3518b76c580d014bbe6891b",
+    "frontend/packages/workbench/src/contracts/ai-limits.ts": "7a7927f85a450489a6babd14927d668530741d6126eed281cfa34d0ea3dde674",
+    "frontend/packages/workbench/src/contracts/ai.ts": "aab3abbf42fba4ed098fd274f6729d88cb548efcddd9f537344659add8061787",
+    "frontend/packages/workbench/src/contracts/model-config.ts": "31849e6464a438b626bc5afc9791c55f719d03f3648053800506ba81266e31d9",
+    "frontend/packages/workbench/src/contracts/ontology-modeling.ts": "cd87db058e5764a1f20c8635ac96c2ad763de32ecf234fe6d5940858a1384cfb",
+    "frontend/packages/workbench/src/features/ai/AiPage.tsx": "6f4d518a22c9a9bef98be31c6b3ac44bac6045aaf19f928a1a20e6c2765e555a",
+    "frontend/packages/workbench/src/features/ai/MethodActions.tsx": "c2b0fae9bda70192542720ac72edbb2e2f33dc7639096c3e13e6eeae39f6a8b6",
+    "frontend/packages/workbench/src/features/ai/MethodEditor.tsx": "1a3d6c5787bcf98a0324960bb24cd8f3b04f15c66528e21ceba827e2721ea9c1",
+    "frontend/packages/workbench/src/features/ai/ModelDetail.tsx": "f02a3b873685456d91e98eff43c24459d7193ec1be5f5926ed5c216cde1247be",
+    "frontend/packages/workbench/src/features/ai/ModelEditor.tsx": "43cafb08520fcce68f499b75038ecf13a46d81cccd9e5281992cfe8583ce2ed6",
+    "frontend/packages/workbench/src/features/ai/ai.css": "e89a27e3fea7a8e65f7f3d866689b170ede4567ee0015a30a8a22b9deffe4309",
+    "frontend/packages/workbench/src/features/ai/catalog-model.ts": "04934a6288ff03c8669da8ae1df73c64233a999a1ea8052aa0f0a1da8400d5ea",
+    "frontend/packages/workbench/src/features/ai/edit-session.ts": "d7ba1d481bdde6d8f920a742de62a7aac156e8707a1c307465bb3d177da706c0",
+    "frontend/packages/workbench/src/features/ai/editor-model.ts": "d249b748556cb5f1260f0a9c7889b09d7285704d90955bd2b73f449f63222631",
+    "frontend/packages/workbench/src/features/ai/model-editor-model.ts": "52a61396c056a0564b2be2e600ad57688eadb09312c48159c8d33bc0d2ae323c",
+    "frontend/packages/workbench/src/services/http-ai-service.ts": "14d97ceb05a3d34af04bc58e96fbbf9045a384d443726b800838215b03f420d4",
+    "integrations/dsh-workbench/src/ai-api-host.mjs": "94efc1a6bebe218da17e0c01b06c5ee03f0807e86db4a1252ab5882eeb320c0f",
+    "integrations/dsh-workbench/src/client.tsx": "d247586492541896e05ac274c068dd2e86b7b2404ec13ce46960571dcbcff3d7"
+  },
+  "pagination": {
+    "modelRows": 23,
+    "firstPageRows": 20,
+    "globalSearch": true,
+    "kindBoundCursor": true,
+    "defaultMethodCompatibility": true
+  },
+  "stableSource": true,
+  "finishedAt": "2026-10-15T15:02:47.940Z"
+}

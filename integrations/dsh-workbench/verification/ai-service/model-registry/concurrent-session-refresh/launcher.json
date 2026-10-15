@@ -1,0 +1,88 @@
+{
+  "at": "2026-10-15T15:26:54.577Z",
+  "origin": "http://127.0.0.1:3143",
+  "workspaceId": "test-ai-ui-f4cc4d7f-6db4-4914-b90e-3550869f3a24",
+  "checks": [
+    {
+      "name": "isolated real API and official dsh ready",
+      "passed": true
+    },
+    {
+      "name": "browser acceptance",
+      "passed": true
+    }
+  ],
+  "mode": "--models",
+  "workspaceCleaned": true,
+  "inventoryDifferences": [
+    {
+      "table": "auth.audit_log_entries",
+      "before": {
+        "table": "auth.audit_log_entries",
+        "count": 272,
+        "hash": "f0fa90a4b1c4a80036f803f64fa688e3"
+      },
+      "after": {
+        "table": "auth.audit_log_entries",
+        "count": 274,
+        "hash": "236436013e5f36e0c4f184d75c876f34"
+      }
+    },
+    {
+      "table": "auth.refresh_tokens",
+      "before": {
+        "table": "auth.refresh_tokens",
+        "count": 48,
+        "hash": "7daa62cff13216da9d4a3441bb05cb4f"
+      },
+      "after": {
+        "table": "auth.refresh_tokens",
+        "count": 49,
+        "hash": "ebab0d956bae528394c8eb8dd16be0be"
+      }
+    },
+    {
+      "table": "auth.sessions",
+      "before": {
+        "table": "auth.sessions",
+        "count": 10,
+        "hash": "ceb53a3f7b69357a0bc06325de72df3e"
+      },
+      "after": {
+        "table": "auth.sessions",
+        "count": 10,
+        "hash": "5ab43b1d982243cb27c01611a8469067"
+      }
+    },
+    {
+      "table": "auth.users",
+      "before": {
+        "table": "auth.users",
+        "count": 1,
+        "hash": "a1d4fb346650458d085dd62ad8a61703"
+      },
+      "after": {
+        "table": "auth.users",
+        "count": 1,
+        "hash": "06fbbe1602e5ea7af6e17e3d229d3a95"
+      }
+    },
+    {
+      "table": "metaontoos_identity.sessions",
+      "before": {
+        "table": "metaontoos_identity.sessions",
+        "count": 10,
+        "hash": "2c7fd25af689c80d8c0f0e352cbfca92"
+      },
+      "after": {
+        "table": "metaontoos_identity.sessions",
+        "count": 10,
+        "hash": "b5ea806ce1b2c8f4f139cd2ca7f33c65"
+      }
+    }
+  ],
+  "cleanupErrors": [
+    "Existing database rows changed during acceptance.\n+ actual - expected\n... Skipped lines\n\n  [\n    {\n+     count: 274,\n+     hash: '236436013e5f36e0c4f184d75c876f34',\n-     count: 272,\n-     hash: 'f0fa90a4b1c4a80036f803f64fa688e3',\n      table: 'auth.audit_log_entries'\n    },\n    {\n      count: 0,\n      hash: 'd41d8cd98f00b204e9800998ecf8427e',\n...\n    {\n+     count: 49,\n+     hash: 'ebab0d956bae528394c8eb8dd16be0be',\n-     count: 48,\n-     hash: '7daa62cff13216da9d4a3441bb05cb4f',\n      table: 'auth.refresh_tokens'\n    },\n    {\n      count: 0,\n      hash: 'd41d8cd98f00b204e9800998ecf8427e',\n...\n      count: 10,\n+     hash: '5ab43b1d982243cb27c01611a8469067',\n-     hash: 'ceb53a3f7b69357a0bc06325de72df3e',\n      table: 'auth.sessions'\n    },\n    {\n      count: 0,\n      hash: 'd41d8cd98f00b204e9800998ecf8427e',\n...\n      count: 1,\n+     hash: '06fbbe1602e5ea7af6e17e3d229d3a95',\n-     hash: 'a1d4fb346650458d085dd62ad8a61703',\n      table: 'auth.users'\n    },\n    {\n      count: 0,\n      hash: 'd41d8cd98f00b204e9800998ecf8427e',\n...\n      count: 10,\n+     hash: 'b5ea806ce1b2c8f4f139cd2ca7f33c65',\n-     hash: '2c7fd25af689c80d8c0f0e352cbfca92',\n      table: 'metaontoos_identity.sessions'\n    },\n    {\n      count: 55,\n      hash: '61659dcde8d662d75725e712bd0ca5dd',\n"
+  ],
+  "finishedAt": "2026-10-15T15:27:26.985Z"
+}

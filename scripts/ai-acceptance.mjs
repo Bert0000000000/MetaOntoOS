@@ -12,14 +12,14 @@ import {verifyActiveSnapshot} from '../integrations/dsh-workbench/src/snapshot.m
 import {dshRuntimePatch} from '../integrations/dsh-workbench/src/dsh-runtime-patch.mjs';
 
 const mode=process.argv[2];
-if(process.argv.length!==3||!['--browser','--floating','--interactive'].includes(mode))throw Error('Choose --browser, --floating or --interactive explicitly.');
+if(process.argv.length!==3||!['--browser','--models','--floating','--interactive'].includes(mode))throw Error('Choose --browser, --models, --floating or --interactive explicitly.');
 const root=fileURLToPath(new URL('../',import.meta.url)),integration=resolve(root,'integrations/dsh-workbench');
 const workspaceId='test-ai-ui-'+randomUUID(),apiPort=3144,origin='http://127.0.0.1:3143';
 const scope={optIn:process.env.METAONTOOS_ACCEPTANCE_MUTATIONS==='true',workspaceId,apiPort,origin};
 assertAiAcceptanceScope(scope);
 const platformDir='.local/ai-acceptance';
 const home=resolve(integration,platformDir,workspaceId),configFile=resolve(home,'api.json'),runtimeFile=resolve(integration,platformDir,'runtime.json');
-const out=process.env.METAONTOOS_AI_OUTPUT||resolve(integration,'verification/ai-service/method');
+const out=process.env.METAONTOOS_AI_OUTPUT||resolve(integration,'verification/ai-service',mode==='--models'?'model-registry':'method');
 const source=JSON.parse(await readFile(process.env.METAONTOOS_API_CONFIG||resolve(root,'backend/.local/runtime-config.json'),'utf8'));
 const adminConfig=JSON.parse(await readFile(resolve(root,'backend/.local/migration-admin.json'),'utf8'));
 assertAiDatabaseTarget({applicationUrl:source.databaseUrl,adminUrl:adminConfig.databaseUrl});
@@ -120,7 +120,7 @@ try{
   console.log('AI acceptance services ready at '+origin+'; private admission is in the ignored runtime receipt.');
   if(mode==='--interactive')await new Promise(ok=>{if(abort.signal.aborted)ok();else abort.signal.addEventListener('abort',ok,{once:true});});
   else{
-    const browserScript=mode==='--floating'?'test-floating-input-browser.mjs':'test-ai-service-browser.mjs';
+    const browserScript=mode==='--floating'?'test-floating-input-browser.mjs':mode==='--models'?'test-ai-model-browser.mjs':'test-ai-service-browser.mjs';
     const browserEnv=mode==='--floating'?{...env,METAONTOOS_PLATFORM_DIR:'.local/platform',METAONTOOS_BROWSER_OUTPUT:out}:env;
     const browser=launch([resolve(integration,'scripts',browserScript)],root,browserEnv,true);
     browser.on('message',async message=>{
@@ -137,7 +137,7 @@ finally{
   for(const child of [...children].reverse())try{await stop(child);}catch(error){failures.push(redact(error.message));}
   if(api&&children.every(child=>!child.pid||child.exitCode!==null||child.signalCode!==null))try{await cleanup();}catch(error){failures.push(redact(error.message));}
   else if(api)failures.push('Owned service is still alive; cleanup was withheld.');
-  if(inventoryBefore)try{const after=await inventory();assert.deepEqual(after,inventoryBefore,'Existing database rows changed during acceptance.');report.existingDataPreserved=true;}catch(error){failures.push(redact(error.message));}
+  if(inventoryBefore)try{const after=await inventory();const differences=after.flatMap(row=>{const previous=inventoryBefore.find(item=>item.table===row.table);return !previous||previous.count!==row.count||previous.hash!==row.hash?[{table:row.table,before:previous??null,after:row}]:[];});for(const row of inventoryBefore)if(!after.some(item=>item.table===row.table))differences.push({table:row.table,before:row,after:null});if(differences.length)report.inventoryDifferences=differences;assert.deepEqual(after,inventoryBefore,'Existing database rows changed during acceptance.');report.existingDataPreserved=true;}catch(error){failures.push(redact(error.message));}
   for(const file of [configFile,resolve(home,'.credentials.yaml')])try{await unlink(file);}catch(error){if(error.code!=='ENOENT')failures.push('Private acceptance file cleanup failed.');}
   if(failures.length){process.exitCode=1;report.cleanupErrors=failures;}
   report.finishedAt=new Date().toISOString();await mkdir(out,{recursive:true});await writeFile(resolve(out,'launcher.json'),JSON.stringify(report,null,2)+'\n');

@@ -1,0 +1,155 @@
+{
+  "at": "2026-10-15T15:24:12.171Z",
+  "origin": "http://127.0.0.1:3143",
+  "workspaceId": "test-ai-ui-7aba728f-dd10-42eb-9f28-44588230226e",
+  "clientSha256": "3d45f10c8a73d5aadc1f21eb094e628f7b87e75b99a3422d8d7ebe99e5f04862",
+  "checks": [
+    {
+      "name": "正式页面空目录，无匿名或跨来源写入",
+      "passed": true
+    },
+    {
+      "name": "方法目标、情形与前提经表单保存，真实数据库读回",
+      "passed": true
+    },
+    {
+      "name": "保存提交中切换中心，响应已返回时恢复不重复写入",
+      "passed": true
+    },
+    {
+      "name": "保存提交中切换中心，响应仍在途时恢复不重复写入",
+      "passed": true
+    },
+    {
+      "name": "键盘移动表单焦点、逐字输入并提交，完成后焦点返回方法标题",
+      "passed": true
+    },
+    {
+      "name": "独立浏览器与刷新从服务重新读取，无浏览器业务缓存依赖",
+      "passed": true
+    },
+    {
+      "name": "方法步骤增删排序、输入输出与判断依据经真实表单持久化",
+      "passed": true
+    },
+    {
+      "name": "重复步骤拒绝且不改修订；旧页面保存不清空新步骤和输入输出",
+      "passed": true
+    },
+    {
+      "name": "并发保存返回409，保留输入并显式核对后提交",
+      "passed": true
+    },
+    {
+      "name": "连接失败不丢输入；未保存离开需明确放弃",
+      "passed": true
+    },
+    {
+      "name": "只读能力在页面禁用且直接写入被服务拒绝，撤权立即阻断读取",
+      "passed": true
+    },
+    {
+      "name": "跨中心返回恢复未提交输入，保持原修订且不自动写入",
+      "passed": true
+    },
+    {
+      "name": "结构化案例和使用限制真实持久化，已知旧页面保存保留新增内容",
+      "passed": true
+    },
+    {
+      "name": "不完整草稿不能发布，发布与管理权限分别由页面及服务执行",
+      "passed": true
+    },
+    {
+      "name": "核对已保存草稿后发布v1，之后修改草稿不改变历史版本",
+      "passed": true
+    },
+    {
+      "name": "发布提交中切换中心，已返回时恢复只生成一个版本",
+      "passed": true
+    },
+    {
+      "name": "发布提交中切换中心，仍在途时恢复只生成一个版本",
+      "passed": true
+    },
+    {
+      "name": "停用立即阻止新保存与发布，历史仍可读，旧修订不能重新启用",
+      "passed": true
+    },
+    {
+      "name": "API进程重启后持久化读回仍一致",
+      "passed": true
+    },
+    {
+      "name": "390px深浅主题可查看和编辑，页面无横向溢出",
+      "passed": true
+    },
+    {
+      "name": "目录显式分页不自动读取全部，服务端搜索可找到未加载的方法",
+      "passed": true
+    },
+    {
+      "name": "跨页方法未提交输入离开中心后按授权ID恢复，未落在首屏也不丢失",
+      "passed": true
+    },
+    {
+      "name": "跨页发布在途返回仍恢复同一操作，历史分页失败后可重试且不重复",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "modelRequests": [],
+  "servedClientMatches": true,
+  "limitations": [
+    "本组使用独立、可信宿主绑定的测试工作区；正式账号授权另由既有账号测试及固定入口验收。",
+    "当前范围为方法草稿、案例/限制、不可变发布版本与启停；模型、团队与业务写操作仍未开放。"
+  ],
+  "sourceHashes": {
+    "backend/src/ai/controller.ts": "8af6ad0dc5dbd07882ae056d0d495b331331d667df5a829f355eb1acc3901385",
+    "backend/src/ai/domain.ts": "12e7a3ce63421f615941efa511d5987ac12c2ca2b1649f2921085eab55670761",
+    "backend/src/ai/pagination.ts": "95b6ab864d58b8be0509fc37a30586fdb084ac6f5289a4f6d3708d95888cc5a8",
+    "backend/src/ai/repository.ts": "949d5e1f08aaf1fc6cf4dfd06d117b9f615a32f6a5cdc9889b10d9790d311f44",
+    "backend/src/ai/schema.ts": "e5a7086d00adae7e8d67a78a1c2e5fbb770287bd9578980341f2ef99744a06a3",
+    "backend/src/app.ts": "afbf7f71b5386a9513e8d92f418ed2265d92ff972cb4110533c3c0d19a703c9c",
+    "backend/src/shared/domain.ts": "34d0db2dc8d38ed56c21c892298e7a21d3ea90a80ddcb60f5eb33ab8b6c0a6fa",
+    "frontend/packages/workbench/src/contracts/ai-limits.ts": "7a7927f85a450489a6babd14927d668530741d6126eed281cfa34d0ea3dde674",
+    "frontend/packages/workbench/src/contracts/ai.ts": "aab3abbf42fba4ed098fd274f6729d88cb548efcddd9f537344659add8061787",
+    "frontend/packages/workbench/src/contracts/method-config.ts": "4ee38a9133bdfcafdcf67007e8a3ba057173dd54f8b2c0d13415eb0b947b7c6c",
+    "frontend/packages/workbench/src/features/ai/AiPage.tsx": "54379126eee6d185a6c5589eb9175ccb953006e1343f4aaf9bfa46073cfd2b57",
+    "frontend/packages/workbench/src/features/ai/MethodActions.tsx": "c2b0fae9bda70192542720ac72edbb2e2f33dc7639096c3e13e6eeae39f6a8b6",
+    "frontend/packages/workbench/src/features/ai/MethodEditor.tsx": "f6cacbc6d96ab349d6dd3acdc3a56fb022df971f3d1d30993fe9431b9c16d926",
+    "frontend/packages/workbench/src/features/ai/ModelDetail.tsx": "f02a3b873685456d91e98eff43c24459d7193ec1be5f5926ed5c216cde1247be",
+    "frontend/packages/workbench/src/features/ai/ModelEditor.tsx": "98c9b1ab91a4f5cc90a47caba2c35084a05ce2fd3c3078e79a79009cc65d90d2",
+    "frontend/packages/workbench/src/features/ai/ai.css": "e89a27e3fea7a8e65f7f3d866689b170ede4567ee0015a30a8a22b9deffe4309",
+    "frontend/packages/workbench/src/features/ai/catalog-model.ts": "e86bc6b50805be9c182f7b320bee2aa3749a3c85e83dc7552820ab26df8c4bae",
+    "frontend/packages/workbench/src/features/ai/edit-session.ts": "d7ba1d481bdde6d8f920a742de62a7aac156e8707a1c307465bb3d177da706c0",
+    "frontend/packages/workbench/src/features/ai/editor-model.ts": "d249b748556cb5f1260f0a9c7889b09d7285704d90955bd2b73f449f63222631",
+    "frontend/packages/workbench/src/features/ai/editor-persistence.ts": "be1bf0f0d1386d169dba3bb86bbd17ad3968597f4a1ba7e71f8f055df89c15a2",
+    "frontend/packages/workbench/src/features/ai/model-editor-model.ts": "52a61396c056a0564b2be2e600ad57688eadb09312c48159c8d33bc0d2ae323c",
+    "frontend/packages/workbench/src/features/ai/use-editor-persistence.ts": "1cfc5c3de1744d7091e4cf720b1b70f2bdcfbb391372066002649398355bbbb3",
+    "frontend/packages/workbench/src/services/http-ai-service.ts": "14d97ceb05a3d34af04bc58e96fbbf9045a384d443726b800838215b03f420d4",
+    "integrations/dsh-workbench/src/ai-api-host.mjs": "94efc1a6bebe218da17e0c01b06c5ee03f0807e86db4a1252ab5882eeb320c0f",
+    "integrations/dsh-workbench/src/client.tsx": "d247586492541896e05ac274c068dd2e86b7b2404ec13ce46960571dcbcff3d7",
+    "integrations/dsh-workbench/src/host.mjs": "059012fa7aa1a1cf726e31cb3c623a05e1cac1b286e5223edf8a096113ce984f",
+    "integrations/dsh-workbench/src/ontology-api-host.mjs": "bbf11ae72b2762f2d296246aa131b455356542f5534c9dc692378284c620fcde",
+    "integrations/dsh-workbench/src/shared-api-host.mjs": "4d990ccb54eded1a25920495856231171b20a86f22d06cb4c7685cf883d1b023"
+  },
+  "restartProof": {
+    "type": "api-restarted",
+    "beforePid": 140344,
+    "afterPid": 155056
+  },
+  "pagination": {
+    "resourceRows": 25,
+    "versionRows": 25,
+    "firstPageRows": 20,
+    "explicitContinuation": true,
+    "searchBeyondFirstPage": true,
+    "failedSearchPreservesContinuation": true,
+    "retainedCrossPageInput": true,
+    "pendingCrossPagePublicationWrites": 1,
+    "historyRetryPreservesLoadedRows": true
+  },
+  "stableSource": true,
+  "finishedAt": "2026-10-15T15:24:46.279Z"
+}

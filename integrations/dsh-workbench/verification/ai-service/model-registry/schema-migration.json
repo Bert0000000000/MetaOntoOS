@@ -1,0 +1,35 @@
+{
+  "at": "2026-10-15T15:16:08.686Z",
+  "workspaceId": "local-ontology",
+  "operatorId": "local-operator",
+  "externalConfigSelected": true,
+  "migrations": [
+    "0005_ai.sql",
+    "0006_ai_versions.sql",
+    "0007_ai_models.sql"
+  ],
+  "modelsDiscriminatorPresentBefore": true,
+  "repeatMigrationAllRowDigestsUnchanged": true,
+  "inventoryTables": 49,
+  "privateConfigUnchanged": true,
+  "versionRls": {
+    "rls": true,
+    "forced": true
+  },
+  "versionAppGrantsBefore": {
+    "read": false,
+    "append": false,
+    "update": false,
+    "delete": false
+  },
+  "versionAppGrantsAfter": {
+    "read": true,
+    "append": true,
+    "update": false,
+    "delete": false
+  },
+  "limitations": [
+    "The initial additive0007 schema was already applied by generated-scope tests; this proof covers the supported repeated migration, all current row payloads, private config and restored immutable-version privileges.",
+    "An earlier browser window observed concurrent outside-workspace row changes and missing version privileges. Those rows were preserved; only the supported migration restored the documented SELECT/INSERT grants."
+  ]
+}

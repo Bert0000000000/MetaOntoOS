@@ -2,10 +2,11 @@ import {createHmac,timingSafeEqual} from 'node:crypto';
 import {DomainError} from '../ontology/domain.ts';
 import {AI_PAGE_BYTES,AI_PAGE_ROWS} from '../../../frontend/packages/workbench/src/contracts/ai-limits.ts';
 const invalid=():never=>{throw new DomainError('分页游标或搜索条件无效，请重新搜索。',422,'INVALID_CURSOR');};
-export function pageQuery(input:unknown,versions=false):{search:string;cursor?:string}{
- if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(key=>!(versions?['cursor']:['search','cursor']).includes(key)))invalid();const v=input as Record<string,unknown>;
+export function pageQuery(input:unknown,versions=false):{search:string;kind:'method'|'model';cursor?:string}{
+ if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(key=>!(versions?['cursor']:['search','cursor','kind']).includes(key)))invalid();const v=input as Record<string,unknown>;
  if(v.search!==undefined&&(typeof v.search!=='string'||v.search.length>200)||v.cursor!==undefined&&(typeof v.cursor!=='string'||!v.cursor||v.cursor.length>2048))invalid();
- return {search:typeof v.search==='string'?v.search.trim():'',...(typeof v.cursor==='string'?{cursor:v.cursor}:{})};
+ if(v.kind!==undefined&&v.kind!=='method'&&v.kind!=='model')invalid();
+ return {kind:v.kind==='model'?'model':'method',search:typeof v.search==='string'?v.search.trim():'',...(typeof v.cursor==='string'?{cursor:v.cursor}:{})};
 }
 /** The signature binds the continuation to current tenant/person/query/resource, not authority. */
 export function cursorCodec(secret:string,scope:string){
@@ -19,7 +20,7 @@ export function versionAnchor(value:unknown):number{if(!Number.isSafeInteger(val
 /** Query at most rows+1; stop BEFORE overflow and cursor from the last included row. */
 export function boundedPage<T>(rows:T[],envelope:(included:T[],nextCursor:string|null)=>unknown,cursor:(row:T)=>string):{items:T[];nextCursor:string|null}{
  const items:T[]=[];for(const row of rows){const trial=[...items,row],hasMore=rows.length>trial.length,next=hasMore?cursor(row):null;
-  if(trial.length>AI_PAGE_ROWS||Buffer.byteLength(JSON.stringify(envelope(trial,next)))>AI_PAGE_BYTES){if(!items.length)throw new DomainError('单条方法内容超出传输预算。',500,'RECORD_TOO_LARGE');return {items,nextCursor:cursor(items.at(-1)!)};}items.push(row);
+  if(trial.length>AI_PAGE_ROWS||Buffer.byteLength(JSON.stringify(envelope(trial,next)))>AI_PAGE_BYTES){if(!items.length)throw new DomainError('单条 AI 资源内容超出传输预算。',500,'RECORD_TOO_LARGE');return {items,nextCursor:cursor(items.at(-1)!)};}items.push(row);
  }
  return {items,nextCursor:null};
 }

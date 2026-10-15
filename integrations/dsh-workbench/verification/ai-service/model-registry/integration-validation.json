@@ -1,0 +1,43 @@
+{
+  "at": "2026-10-15T15:48:40.1277525Z",
+  "sourceRevision": "f3294a5e5c499fa58e32f18fd295f7451e681d32",
+  "retainedMain": "0aafdd36d3a64ba8c78d1df23bccb27cd5c51548",
+  "priorVerifiedRevision": "725bb3deaa5584161d1bc1e294ece231dcf0339a",
+  "priorClientSha256": "3d45f10c8a73d5aadc1f21eb094e628f7b87e75b99a3422d8d7ebe99e5f04862",
+  "clientSha256": "f15f58ff692de8e801a9d56fdc5e89588b995932a970ae6764e6fd496f5c5737",
+  "aiSourceHashFilesUnchanged": 25,
+  "integrationSourceChanges": [
+    "backend/src/recognition/service.ts",
+    "backend/src/recognition/transport.ts",
+    "frontend/packages/workbench/src/contracts/recognition-policy.json",
+    "integrations/dsh-workbench/src/recognition-inference.mjs",
+    "integrations/dsh-workbench/src/recognition-sources.mjs"
+  ],
+  "backendTests": 107,
+  "frontendTests": 272,
+  "hostTests": 149,
+  "allTypesAndBuildsPassed": true,
+  "currentModelBrowser": {
+    "workspaceCleaned": true,
+    "strictPreservation": true,
+    "servedAndSourceStable": true,
+    "report": "integrated/report.json",
+    "checks": 12
+  },
+  "priorDbRegression": {
+    "source": "725bb3d",
+    "aiDbCodeUnchanged": true,
+    "checks": 47
+  },
+  "priorMethodAndAccountEvidence": {
+    "realAccounts": 9,
+    "client": "3d45f10c8a73d5aadc1f21eb094e628f7b87e75b99a3422d8d7ebe99e5f04862",
+    "qualifiedAccountCarrier": "accounts/carrier-association.json",
+    "floating": 13,
+    "method": 23
+  },
+  "limitations": [
+    "The changed recognition output-token policy changes the complete client bundle hash. AI and identity source are unchanged; prior method/floating/account proofs retain their original carrier and are not relabeled with the new hash.",
+    "Exact pushed-head CI and fixed-entry rollout are separate gates. Real provider calls and dsh model consumption remain later functions."
+  ]
+}

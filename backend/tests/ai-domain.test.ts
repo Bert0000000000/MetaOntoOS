@@ -17,7 +17,7 @@ test('method drafts accept bounded steps and optional input/output/criteria whil
  const input={key:'compare',kind:'method',name:'核对',config};
  assert.deepEqual(validateCreate(input).config,{...config,cases:[],restrictions:[]});
  assert.deepEqual(validateSave({revision:2,name:'核对',config}).config,{...config,cases:[],restrictions:[]});
- assert.equal(validateCreate({...input,config:{...config,steps:Array.from({length:100},(_,i)=>({id:'s'+i,title:'x'.repeat(200),instructions:'x'.repeat(4000)})),input:'x'.repeat(4000),output:'x'.repeat(4000),criteria:Array(50).fill('x'.repeat(2000))}}).config.steps.length,100);
+ const maximum=validateCreate({...input,config:{...config,steps:Array.from({length:100},(_,i)=>({id:'s'+i,title:'x'.repeat(200),instructions:'x'.repeat(4000)})),input:'x'.repeat(4000),output:'x'.repeat(4000),criteria:Array(50).fill('x'.repeat(2000))}});assert.equal(maximum.kind,'method');if(maximum.kind==='method')assert.equal(maximum.config.steps.length,100);
  for(const bad of [
   {...config,steps:[config.steps[0],config.steps[0]]},{...config,steps:Array(101).fill(config.steps[0])},
   ...[{id:'1bad'},{id:'a'.repeat(81)},{title:''},{title:'x'.repeat(201)},{instructions:''},{instructions:'x'.repeat(4001)},{instructions:42},{extra:'unknown'}].map(change=>({...config,steps:[{...config.steps[0],...change}]})),

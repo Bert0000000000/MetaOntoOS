@@ -1,0 +1,18 @@
+{
+  "at": "2026-10-15T15:12:31.277Z",
+  "origin": "http://127.0.0.1:3143",
+  "workspaceId": "test-ai-ui-f09bf089-f574-4dc5-aef9-a1e53b9b68af",
+  "checks": [
+    {
+      "name": "isolated real API and official dsh ready",
+      "passed": true
+    }
+  ],
+  "mode": "--models",
+  "error": "AI browser acceptance failed.\n\n1 !== 0\n",
+  "workspaceCleaned": true,
+  "cleanupErrors": [
+    "Existing database rows changed during acceptance.\n+ actual - expected\n... Skipped lines\n\n  [\n    {\n      count: 272,\n      hash: 'f0fa90a4b1c4a80036f803f64fa688e3',\n      table: 'auth.audit_log_entries'\n...\n    {\n+     count: 0,\n+     hash: 'd41d8cd98f00b204e9800998ecf8427e',\n-     count: 2,\n-     hash: 'e026c8ade2a3088de7619075f6ae9845',\n      table: 'metaontoos_ai.changes'\n    },\n    {\n+     count: 0,\n+     hash: 'd41d8cd98f00b204e9800998ecf8427e',\n-     count: 2,\n-     hash: '3e86d5c29e1b225d0595a475cc9c8083',\n      table: 'metaontoos_ai.resources'\n    },\n    {\n      count: 0,\n      hash: 'd41d8cd98f00b204e9800998ecf8427e',\n...\n      count: 10,\n+     hash: '8b27a5823e40f6a86141e3450ab40b2d',\n-     hash: '25f1b542bfdf44d8a1566aeb07af8a52',\n      table: 'metaontoos_shared.history'\n    },\n    {\n      count: 0,\n      hash: 'd41d8cd98f00b204e9800998ecf8427e',\n...\n      count: 3,\n+     hash: '27cc269232e9272bab406d91afd307e3',\n-     hash: 'a75bb3e841eb4af46d0a631c2e8abf0c',\n      table: 'metaontoos_shared.workspaces'\n    },\n    {\n      count: 0,\n      hash: 'd41d8cd98f00b204e9800998ecf8427e',\n"
+  ],
+  "finishedAt": "2026-10-15T15:12:51.427Z"
+}

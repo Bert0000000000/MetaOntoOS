@@ -1,6 +1,6 @@
-# AI 方法服务验收
+# AI 服务验收
 
-2026-10-15。当前本地验收覆盖 AI-07.01、AI-07.02、AI-07.04：目录、方法目标/前提、步骤、输入输出、判断依据、案例/限制、不可变发布历史及启停。最新产品7051add的交付状态与主版本/CI见交付记录；模型及团队执行待研发。
+2026-10-15。当前本地验收覆盖 AI-07.01、AI-07.02、AI-07.04，以及模型登记 AI-01.01：目录、方法目标/前提、步骤、输入输出、判断依据、案例/限制、模型接入配置、不可变发布历史及启停。模型登记仅证明配置可引用；实际提供方调用、dsh 消费及团队执行仍待实现。main、CI 与固定实例的交付状态以交付记录为准。
 
 ## 最新版本及容量验收
 
@@ -28,5 +28,19 @@
 验收使用独立测试工作区、3143/3144 端口及独立 dsh home；未重启固定服务或修改原会话。运行配置及准入信息仅保存在忽略的私有目录，不进入报告。API 重启证明记录在浏览器报告中。
 
 早先这组浏览器验证使用可信宿主绑定的测试身份。当时真实GoTrue账号6/6检查现已扩展为上方最新7/7；真实账号授权改变和退出会关闭原生连接，报告保留对应401/503诊断。
+
+## 模型登记验收（AI-01.01）
+
+组合源码725bb3d保留并行文件识别修复1e18399；模型实现58dbf39、编辑状态/搜索修复197c8fa经过独立复核，剩余C/I/M为0。后端106/106、数据库47/47、前端272/272、宿主145/145及三处类型/构建通过，详见[本地检查](model-registry/local-validation.json)。
+
+- [模型浏览器12/12](model-registry/report.json)覆盖DeepSeek基址/模型标识和声明能力真实保存及SQL读回、最小凭据选项、错误/跨类型写入原子拒绝、409显式比较与采纳、未保存类型切换、不可变版本/启停、在途创建、23模型分页和全目录搜索、失败类型切换重试、首屏外编辑及在途保存、独立浏览器/重载、390px主题和凭据撤销。
+- [方法回归23/23](model-registry/method-regression/report.json)和[浮动输入13/13](model-registry/floating-input/report.json)使用同一实际客户端`3d45f10c8a73d5aadc1f21eb094e628f7b87e75b99a3422d8d7ebe99e5f04862`；三组启动报告均保留严格既有行摘要检查与精确UUID清理。
+- [真实GoTrue账号9/9及保全](model-registry/accounts/before-carrier-hash-report.json)额外验证模型的旧账号迟到响应隔离、实际第二人员发布作者及SQL版本、无Shared读取权的AI只读人员仅见获准引用、撤销立即失效。首轮有实际送达完整Buffer匹配但未内嵌SHA；[载体关联复核](model-registry/accounts/carrier-association.json)将事前冻结stage及复核时stage/live/platform同一SHA关联，独立复核认可。随后仅增强报告元数据的两轮仍9项行为及显式载体通过，但[最新严格保全失败](model-registry/accounts/report.json)和concurrent-recognition-report因并行主工作区识别变动保留为失败，未冒充通过。首轮保全仍按报告明确排除提供方审计/登录时间及加密会话轮换字段，审计未删除；原UUID所有14张作用域表及对应提供方账号再次只读核验均为0。
+- [固定工作区迁移复核](model-registry/schema-migration.json)执行受支持0005/0006/0007全链；49张表完整摘要和私有配置不变，恢复版本表强制RLS与SELECT/INSERTonly。0007初次增量DDL早于此复核，不补造初次完整摘要。
+- 历史及失败窗口保留在before-shared-editor、first-repair-attempt、pre-grant-restoration、before-recognition-merge、concurrent-primary-recognition和concurrent-session-refresh。分别区分旧构建、测试同名定位、并行迁移后的缺失权限、主工作区识别任务变动和正常提供方会话轮换。保全断言未放宽，也未回滚其他工作区记录；后续空闲窗口独立取得完整通过记录。
+
+本功能只登记/发布配置引用；凭据材料为UUID验收用临时参考令牌，没有真实提供方推理，不代表可用性、参数执行、用量或dsh消费已完成。[模型桌面](model-registry/model-saved-desktop.png)与[实际账号隔离](model-registry/accounts/model-real-account-switch.png)均为隔离验收资料。
+
+交付前main继续推进到0aafdd3，正常合并为f3294a5并保留两次本体推理修复。25个AI来源文件摘要保持，认证路径未改；识别策略输出限制改变了完整客户端哈希。组合后后端107、前端272、宿主149及类型/构建通过；[当前模型浏览器12/12](model-registry/integrated/report.json)使用实际新客户端`f15f58ff692de8e801a9d56fdc5e89588b995932a970ae6764e6fd496f5c5737`，[严格清理/保全](model-registry/integrated/launcher.json)通过。早先方法/浮动/账号报告保留其原3d45载体，不改写为新哈希；[组合记录](model-registry/integration-validation.json)明确区分，当前完整方法/模型组合仍由推送后CI再次核验。
 
 GitHub main、对应 CI 与固定入口发布状态见交付记录，不从本地测试推定已发布。
