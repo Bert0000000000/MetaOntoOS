@@ -82,8 +82,13 @@ export async function captureThemes(page,output,secrets) {
  await page.waitForFunction(before=>{const node=document.querySelector('[role="dialog"]');return node&&getComputedStyle(node).backgroundColor!==before;},before);
  await safeScreenshot(page,resolve(output,'models-desktop-dark.png'),secrets);
  await page.setViewportSize({width:390,height:844});
+ await safeScreenshot(page,resolve(output,'models-mobile-dark.png'),secrets);
  assert.equal(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth+1),true,'Personal models dialog must fit mobile');
  const active=await dialog.getByRole('button',{name:'模型',exact:true}).boundingBox();assert.ok(active&&active.x>=0&&active.x+active.width<=391);
- await safeScreenshot(page,resolve(output,'models-mobile-dark.png'),secrets);
+ for(const route of ['acceptance-primary','acceptance-secondary']){
+  const card=dialog.getByRole('listitem').filter({hasText:route}),bounds=await card.boundingBox(),label=await card.getByText(route,{exact:true}).boundingBox();assert.ok(bounds&&label);
+  const controls=await card.getByRole('button').all();for(const control of controls){const box=await control.boundingBox();assert.ok(box&&box.x>=bounds.x-1&&box.x+box.width<=bounds.x+bounds.width+1,'Mobile provider actions must fit their card');assert.ok(label.x+label.width<=box.x+1||box.x+box.width<=label.x+1||label.y+label.height<=box.y+1||box.y+box.height<=label.y+1,'Mobile provider name and actions must not overlap');}
+  const tag=await card.getByText('自定义',{exact:true}).boundingBox();assert.ok(tag&&tag.x>=bounds.x-1&&tag.x+tag.width<=bounds.x+bounds.width+1,'Mobile provider tag must remain visible inside its card');
+ }
  await page.keyboard.press('Escape');await page.setViewportSize({width:1440,height:1000});
 }
