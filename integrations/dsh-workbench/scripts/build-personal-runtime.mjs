@@ -1,0 +1,44 @@
+import {mkdir,mkdtemp,readFile,writeFile,rm,stat,realpath} from 'node:fs/promises';
+import {resolve,dirname,relative,sep} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {createHash} from 'node:crypto';
+import {execFile} from 'node:child_process';
+import {verifyActiveSnapshot} from '../src/snapshot.mjs';
+const root=fileURLToPath(new URL('../',import.meta.url));
+const sha256=bytes=>createHash('sha256').update(bytes).digest('hex');
+const pages=new Set(['index.html','ai-center.html','application-center.html','data-center.html','semantic-library-v0.1.html','shared-center.html','orbit/index.html','orbit/orbit.css','orbit/orbit.js']);
+export function approvedPrototypePath(path){return typeof path==='string'&&!path.split('/').some(part=>part==='..'||part==='.'||part.startsWith('.'))&&(pages.has(path)||/^assets\/[a-zA-Z0-9_/-]+\.(?:js|css|svg|png|jpg|webp|woff2)$/.test(path));}
+/** Construct a fresh digest directory from exact approved inputs. Never send the checkout as a Docker context. */
+export async function curatePersonalRuntime({contextRoot=resolve(root,'../../.local/personal-runtime-builds'),clientFile=process.env.METAONTOOS_PERSONAL_CLIENT_FILE??'.local/platform/plugin/client.js'}={}) {
+ const selectedClient=resolve(root,clientFile),clientRelative=relative(root,selectedClient).split(sep).join('/');
+ if(!/^\.local\/[A-Za-z0-9_-]+\/plugin\/client\.js$/.test(clientRelative))throw new Error('Client artifact must be an integration-local staged plugin/client.js.');
+ const snapshot=await verifyActiveSnapshot({localRoot:resolve(root,'.local')});
+ const sources=[['package.json','package.json'],['package-lock.json','package-lock.json'],['personal-runtime/Dockerfile','Dockerfile'],...['package.json','entrypoint.mjs','host.mjs','credentials.mjs'].map(file=>[`personal-runtime/${file}`,`runtime/${file}`]),['src/static.mjs','runtime/static.mjs'],[clientRelative,'runtime/client.js']];
+ const files=[];
+ for(const [source,target] of sources){const path=resolve(root,source);if((await realpath(path)).toLowerCase()!==path.toLowerCase()||!(await stat(path)).isFile())throw new Error('Image input must be a regular approved file.');files.push({target,bytes:await readFile(path)});}
+ const prototypes=[];
+ for(const file of snapshot.manifest.files.filter(file=>approvedPrototypePath(file.path))){const bytes=await readFile(resolve(snapshot.root,file.path));if(sha256(bytes)!==file.sha256)throw new Error('Prototype changed during image curation.');files.push({target:`runtime/prototype/${file.path}`,bytes});prototypes.push(file);}
+ files.push({target:'runtime/prototype-manifest.json',bytes:Buffer.from(JSON.stringify({schemaVersion:1,digest:sha256(JSON.stringify(prototypes)),files:prototypes}))});
+ const entries=files.map(({target,bytes})=>({path:target,sha256:sha256(bytes),size:bytes.length})).sort((a,b)=>a.path.localeCompare(b.path));
+ const digest=sha256(JSON.stringify(entries));await mkdir(contextRoot,{recursive:true});const context=await mkdtemp(resolve(contextRoot,`${digest}-`));
+ const part=relative(resolve(contextRoot),context);if(!part||part.startsWith('..')||part.includes(sep))throw new Error('Invalid image context.');
+ await mkdir(context,{recursive:true});
+ for(const file of files){const path=resolve(context,file.target);await mkdir(dirname(path),{recursive:true});await writeFile(path,file.bytes);}
+ await writeFile(resolve(context,'context-manifest.json'),JSON.stringify({digest,files:entries},null,2));
+ await writeFile(resolve(context,'.dockerignore'),'context-manifest.json\n');
+ return {context,digest,clientSha:entries.find(entry=>entry.path==='runtime/client.js').sha256,files:entries};
+}
+export async function buildPersonalRuntime({image='metaontoos-personal-dsh:0.2.1-alpha.2',...options}={}){
+ const lock=resolve(root,'../../.local/personal-runtime-build.lock');await mkdir(dirname(lock),{recursive:true});
+ try{await mkdir(lock);}catch{throw new Error('Another personal runtime image build owns the build lock.');}
+ try{
+   await writeFile(resolve(lock,'pid'),String(process.pid));
+   const curated=await curatePersonalRuntime(options);
+   await new Promise((resolveBuild,reject)=>{const child=execFile('docker',['build','--tag',image,'--target','runtime',curated.context],{windowsHide:true,maxBuffer:32*1024*1024},error=>error?reject(new Error('Personal runtime image build failed.')):resolveBuild());child.stdout?.pipe(process.stdout);child.stderr?.pipe(process.stderr);});
+   const imageId=await new Promise((resolveId,reject)=>execFile('docker',['image','inspect','--format','{{.Id}}',image],{windowsHide:true},(error,stdout)=>error?reject(new Error('Personal runtime image inspection failed.')):resolveId(stdout.trim())));
+   const receipt={digest:curated.digest,clientSha:curated.clientSha,imageId,image,builtAt:new Date().toISOString()};
+   await writeFile(resolve(root,'.local/personal-runtime-image.json'),JSON.stringify(receipt,null,2));
+   return {...curated,image,imageId};
+ }finally{await rm(lock,{recursive:true,force:true});}
+}
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){const {files,...result}=process.argv.includes('--curate-only')?await curatePersonalRuntime():await buildPersonalRuntime();console.log(JSON.stringify(result));}
