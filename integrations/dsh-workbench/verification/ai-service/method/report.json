@@ -1,0 +1,76 @@
+{
+  "at": "2026-10-15T12:21:40.344Z",
+  "origin": "http://127.0.0.1:3143",
+  "workspaceId": "test-ai-ui-97eef5d6-557b-44da-a262-c17ae1bfda3f",
+  "clientSha256": "00f83a480eb917511ead29a17ae173717d39c1a63e95de54c1e6c6e84de5594c",
+  "checks": [
+    {
+      "name": "正式页面空目录，无匿名或跨来源写入",
+      "passed": true
+    },
+    {
+      "name": "方法目标、情形与前提经表单保存，真实数据库读回",
+      "passed": true
+    },
+    {
+      "name": "独立浏览器与刷新从服务重新读取，无浏览器业务缓存依赖",
+      "passed": true
+    },
+    {
+      "name": "并发保存返回409，保留输入并显式核对后提交",
+      "passed": true
+    },
+    {
+      "name": "连接失败不丢输入；未保存离开需明确放弃",
+      "passed": true
+    },
+    {
+      "name": "只读能力在页面禁用且直接写入被服务拒绝，撤权立即阻断读取",
+      "passed": true
+    },
+    {
+      "name": "跨中心返回恢复未提交输入，保持原修订且不自动写入",
+      "passed": true
+    },
+    {
+      "name": "API进程重启后持久化读回仍一致",
+      "passed": true
+    },
+    {
+      "name": "390px深浅主题可查看和编辑，页面无横向溢出",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "modelRequests": [],
+  "servedClientMatches": true,
+  "limitations": [
+    "本组使用独立、可信宿主绑定的测试工作区；正式账号授权另由既有账号测试及固定入口验收。",
+    "当前功能仅为方法目标、情形与前提，未开启模型、团队或业务写操作。"
+  ],
+  "sourceHashes": {
+    "backend/src/ai/controller.ts": "e9a781983fbe9686e6ef523b5641e25eda398b3720dde573e904d6b824bfce68",
+    "backend/src/ai/domain.ts": "cd5fa0860b91938dbcc0f6ec7fd37759765bdaae82a5bc2352cf443c0263c321",
+    "backend/src/ai/repository.ts": "fe6c42c133988a336c58ac52973a1ee7a5478cb3d68acc7800b86b4783aa31d5",
+    "backend/src/ai/schema.ts": "6319022dbe458843968945d18f6f9eb5fe497019a3d0e38ec7b84c5d0453d965",
+    "backend/src/app.ts": "e60fdebf7411dac06b92c2ea02bd6c35e14358d5dfd4052f3911074e436282ae",
+    "backend/src/shared/domain.ts": "34d0db2dc8d38ed56c21c892298e7a21d3ea90a80ddcb60f5eb33ab8b6c0a6fa",
+    "frontend/packages/workbench/src/contracts/ai.ts": "c5ca614b872559bb00d1029cc666a0ee8178671e643de27beb3064317f6bf1e2",
+    "frontend/packages/workbench/src/features/ai/AiPage.tsx": "10a938c72ad70f2b1e15f8e7c6b52790f50311b6f2cc8b74d5a50d1452429898",
+    "frontend/packages/workbench/src/features/ai/MethodEditor.tsx": "48acb0c8c732c14b8a6d94426c485303f077adfd6506a0858675f536993375a6",
+    "frontend/packages/workbench/src/features/ai/ai.css": "f8c078515511ae15489d982b1fbddf83637a820f8a385a311812f8805b6e3cb4",
+    "frontend/packages/workbench/src/features/ai/edit-session.ts": "07b45d1e1cba9e5aa676d68408accbf71cdc06514edf04e7f9b8480568902dac",
+    "frontend/packages/workbench/src/features/ai/editor-model.ts": "ab2723bb1269e42b87f26167f749268bc77225660e77772d9c3f9b7911b031c6",
+    "frontend/packages/workbench/src/services/http-ai-service.ts": "8d271a6d045170a51edd585155a267b93cfa5d0ba865546f764c4e1eeddbe399",
+    "integrations/dsh-workbench/src/ai-api-host.mjs": "0a15a26b1aa98695367a9972499a18c6f6081fdcf3b021d465e8e20a2b525e2f",
+    "integrations/dsh-workbench/src/client.tsx": "d247586492541896e05ac274c068dd2e86b7b2404ec13ce46960571dcbcff3d7",
+    "integrations/dsh-workbench/src/host.mjs": "059012fa7aa1a1cf726e31cb3c623a05e1cac1b286e5223edf8a096113ce984f"
+  },
+  "restartProof": {
+    "type": "api-restarted",
+    "beforePid": 116084,
+    "afterPid": 146048
+  },
+  "stableSource": true,
+  "finishedAt": "2026-10-15T12:22:03.283Z"
+}
