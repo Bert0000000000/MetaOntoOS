@@ -1,6 +1,10 @@
 import {readOntologyApiConfig,sessionCookieHeader} from './ontology-api-host.mjs';
 import {readRequestBody,closeIncompleteRequest} from './recognition-body.mjs';
 const prefix='/metaontoos-platform/personal-ai-api';
+// A JSON string uses at most six bytes per UTF-16 unit, including escaped/lone surrogates.
+// All 16 providers fit below 1.5 MiB: 16*(6*(80+120+2048+64*200+64)+2048)
+// plus 6*(80+200)+2048 for defaults/global syntax. Round up while keeping a finite cap.
+const maxResponseBytes=2*1024*1024;
 const responseHeaders={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const exact=(value,keys)=>object(value)&&Object.keys(value).every(key=>keys.includes(key))&&keys.every(key=>Object.hasOwn(value,key));
@@ -23,7 +27,7 @@ function project(value){
  return {state:{revision:state.revision,providers,defaultProviderId:state.defaultProviderId,defaultModel:state.defaultModel},runtime:{status:'not-connected',appliedRevision:null}};
 }
 const safeCodes=new Set(['UNAUTHORIZED','FORBIDDEN','SESSION_EXPIRED','REVISION_CONFLICT','IDENTITY_UNAVAILABLE','VAULT_UNAVAILABLE','INVALID_REQUEST','PERSISTENCE_FAILED','RATE_LIMITED','CREDENTIAL_REQUIRED']);
-function containsSecret(value,secret){return typeof value==='string'?(value===secret||secret.length>=8&&value.includes(secret)):Array.isArray(value)?value.some(v=>containsSecret(v,secret)):object(value)?Object.values(value).some(v=>containsSecret(v,secret)):false;}
+function containsSecret(value,secret){return typeof value==='string'?value.includes(secret):Array.isArray(value)?value.some(v=>containsSecret(v,secret)):object(value)?Object.values(value).some(v=>containsSecret(v,secret)):false;}
 export function createPersonalAiApiHandler({config,authorize,origin,maxBytes=256*1024,timeoutMs=15000}){
  return async(req,res)=>{
   const finish=(status,payload)=>{if(res.headersSent||res.writableEnded||res.destroyed)return;closeIncompleteRequest(req,res);res.writeHead(status,responseHeaders);res.end(JSON.stringify(payload));};
@@ -52,7 +56,7 @@ export function createPersonalAiApiHandler({config,authorize,origin,maxBytes=256
    const response=await fetch(config.origin+'/api/personal-ai'+path,{method,headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',Cookie:cookie,...(method==='POST'?{'Content-Type':'application/json',Origin:currentOrigin}:{})},body,redirect:'error',signal});
    if(media(response.headers.get('content-type'))!=='application/json'){await response.body?.cancel();return reject(502,'个人 AI 服务响应无效。');}
    const parts=[];let bytes=0;
-   for await(const part of response.body??[]){bytes+=part.length;if(bytes>512*1024){abort.abort();return reject(502,'个人 AI 服务响应无效。');}parts.push(part);}
+   for await(const part of response.body??[]){bytes+=part.length;if(bytes>maxResponseBytes){abort.abort();return reject(502,'个人 AI 服务响应无效。');}parts.push(part);}
    let payload;try{payload=JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{return reject(502,'个人 AI 服务响应无效。');}
    if(response.status!==200){const code=safeCodes.has(payload?.code)?payload.code:'INVALID_REQUEST';return reject([401,403,409,413,422,429,503].includes(response.status)?response.status:502,'个人 AI 操作未完成，请重新读取或重试。',code);}
    let projected;try{projected=project(payload);if(submittedSecret&&containsSecret(projected,submittedSecret))throw Error();}catch{return reject(502,'个人 AI 服务响应无效。');}

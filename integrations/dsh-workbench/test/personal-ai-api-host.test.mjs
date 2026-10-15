@@ -33,8 +33,18 @@ test('personal proxy fails closed on missing account service, hostile trust, mal
  const url=origin+'/metaontoos-platform/personal-ai-api/config',headers={Cookie:'metaontoos_session=fixture-session'};
  assert.equal((await fetch(url,{headers})).status,502);
  payload=JSON.stringify({...empty,runtime:{status:'applied',appliedRevision:0}});assert.equal((await fetch(url,{headers})).status,502);
- payload=' '.repeat(512*1024+1);assert.equal((await fetch(url,{headers})).status,502);
+ payload=' '.repeat(2*1024*1024+1);assert.equal((await fetch(url,{headers})).status,502);
  const preview=await instance(impl.createPersonalAiApiHandler({config:{...config,authMode:undefined},authorize:()=>undefined,origin:'unused'}));t.after(()=>{preview.server.closeAllConnections();preview.server.close();});
  assert.equal((await fetch(preview.url+'/metaontoos-platform/personal-ai-api/config',{headers})).status,503);
  const hostile=await instance(impl.createPersonalAiApiHandler({config,authorize:()=>403,origin:'unused'}));t.after(()=>{hostile.server.closeAllConnections();hostile.server.close();});assert.equal((await fetch(hostile.url+'/metaontoos-platform/personal-ai-api/config',{headers})).status,403);
+});
+
+test('short submitted Keys embedded in otherwise valid public fields never pass response projection',async t=>{
+ let secret='tinykey',origin;
+ const upstream=await instance(async(req,res)=>{for await(const _part of req){}res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({...empty,state:{...empty.state,revision:1,providers:[{id:'p',name:'prefix-'+secret+'-suffix',kind:'deepseek',baseUrl:'https://api.example.test',models:['m'],hasApiKey:true,credentialVersion:1,updatedAt:new Date().toISOString()}]}}));});t.after(()=>{upstream.server.closeAllConnections();upstream.server.close();});
+ const host=await instance(impl.createPersonalAiApiHandler({config:{origin:upstream.url,token:'service-owned',authMode:'account'},authorize:()=>undefined,origin:()=>origin}));origin=host.url;t.after(()=>{host.server.closeAllConnections();host.server.close();});
+ for(const value of ['tinykey','Z']){secret=value;const command={revision:0,action:'provider-save',payload:{id:'p',name:'Provider',kind:'deepseek',baseUrl:'https://api.example.test',models:['m'],apiKey:secret}};
+  const response=await fetch(origin+'/metaontoos-platform/personal-ai-api/commands',{method:'POST',headers:{Cookie:'metaontoos_session=fixture-session',Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(command)});
+  assert.equal(response.status,502);assert.equal((await response.text()).includes(secret),false);
+ }
 });
