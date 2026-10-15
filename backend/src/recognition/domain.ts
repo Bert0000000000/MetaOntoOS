@@ -42,13 +42,12 @@ function definition(candidate:RecognitionCandidate):void{
   }else throw new DomainError('候选类型无效。');
 }
 function appendCandidates(model:OntologyModel,candidates:RecognitionCandidate[],review=false):OntologyModel{
-  const next=structuredClone(model),proposedKeys=new Set<string>();
+  const next=structuredClone(model);
   for(const candidate of candidates){
     definition(candidate);const d=structuredClone(candidate.definition);
     const existing=candidate.kind==='semantic'?next.semantics.items:next.working[candidate.kind==='object'?'objects':'relations'];
     const hasKey=(key:unknown)=>existing.some(item=>candidate.kind==='semantic'?(item as any).draft?.key===key||(item as any).versions?.some((v:any)=>v.snapshot.key===key):item.key===key);
-    if(existing.some(item=>item.id===d.id)||proposedKeys.has(candidate.kind+':'+d.key))throw new DomainError('候选定义标识或候选间编码重复。',422,'INVALID_CANDIDATE');
-    proposedKeys.add(candidate.kind+':'+d.key);
+    if(existing.some(item=>item.id===d.id))throw new DomainError('候选定义标识重复。',422,'INVALID_CANDIDATE');
     if(hasKey(d.key)){
       if(!review)throw new DomainError('候选编码已存在，请修改后重新采纳。',409,'CANDIDATE_CONFLICT');
       // Only the disposable validation copy gets a collision-free key. Original suggestions

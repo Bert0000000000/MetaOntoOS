@@ -41,3 +41,15 @@ test('existing business-code conflicts remain reviewable, while duplicate defini
   result.candidates[0].definition.id='existing';assert.throws(()=>validateRecognitionResult(task,result,model));
   result.candidates[0].definition.id='equipment';result.candidates[0].existingMatchId='invented';assert.throws(()=>validateRecognitionResult(task,result,model));
 });
+test('same-code candidates with distinct IDs remain editable and references still resolve only by ID',async()=>{
+  const {task,result}=await fixture(),model=emptyModel(),first={...structuredClone(result.candidates[0]),kind:'object' as const,id:'first',definition:object('one','equipment')},second={...structuredClone(result.candidates[0]),kind:'object' as const,id:'second',definition:{...object('two','equipment'),parentId:'one'}};
+  result.candidates=[first,second];assert.deepEqual(validateRecognitionResult(task,result,model).candidates.map(candidate=>candidate.definition.key),['equipment','equipment']);assert.equal(first.definition.key,'equipment');assert.equal(second.definition.key,'equipment');
+  task.candidates=result.candidates;task.status='ready';const input={requestId:'duplicate-code',revision:0,modelRevision:0,selections:[{candidateId:'first'},{candidateId:'second'}]};
+  assert.throws(()=>adoptRecognitionCandidates(task,input,model),(error:any)=>error.code==='CANDIDATE_CONFLICT');assert.equal(model.working.objects.length,0);
+  assert.deepEqual(adoptRecognitionCandidates(task,{...input,selections:[{candidateId:'first'}]},model).model.working.objects.map(object=>[object.id,object.key]),[['one','equipment']]);
+  const edited=adoptRecognitionCandidates(task,{...input,selections:[{candidateId:'first',definition:{...first.definition,key:'equipment-one'}},{candidateId:'second',definition:{...second.definition,key:'equipment-two'}}]},model).model;
+  assert.deepEqual(edited.working.objects.map(object=>[object.id,object.key,object.parentId]),[['one','equipment-one',''],['two','equipment-two','one']]);
+  const duplicateCandidate=structuredClone(result);duplicateCandidate.candidates[1].id='first';assert.throws(()=>validateRecognitionResult(task,duplicateCandidate,model));
+  const duplicateDefinition=structuredClone(result);duplicateDefinition.candidates[1].definition.id='one';assert.throws(()=>validateRecognitionResult(task,duplicateDefinition,model),(error:any)=>error.code==='INVALID_CANDIDATE');
+  const invalidReference=structuredClone(result);invalidReference.candidates[1].definition.parentId='invented';assert.throws(()=>validateRecognitionResult(task,invalidReference,model));
+});
