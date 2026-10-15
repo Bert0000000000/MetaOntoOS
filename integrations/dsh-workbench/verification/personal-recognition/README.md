@@ -15,7 +15,7 @@ The real acceptance requires the existing local dedicated PostgreSQL configurati
 ```powershell
 $env:NODE_ENV = 'test'
 $env:METAONTOOS_TEST_DATABASE_NAME = 'metaontoos_personal_ai_928cde4c85'
-$env:PERSONAL_RECOGNITION_RUNTIME_IMAGE = 'sha256:56c711b8453b92421b89e2896fef9641aebc3d1ae4dfdfa1ef0f734d2e3b940a'
+$env:PERSONAL_RECOGNITION_RUNTIME_IMAGE = 'sha256:3284777abb1d6e4d80fa8a96f07d75428cd4282ea31bef761a5c02f3a680b791'
 & backend/node_modules/.bin/tsx --tsconfig backend/tsconfig.json backend/scripts/verify-personal-recognition.ts
 ```
 

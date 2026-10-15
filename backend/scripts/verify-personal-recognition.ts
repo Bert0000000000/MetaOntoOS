@@ -29,7 +29,7 @@ const base=await readConfig(),database=new URL(base.databaseUrl).pathname.slice(
 assert.ok(process.env.NODE_ENV==='test'&&database==='metaontoos_personal_ai_928cde4c85'&&process.env.METAONTOOS_TEST_DATABASE_NAME===database,'Only the explicitly named dedicated personal AI test database is allowed');
 const adminUrl=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl;
 assert.equal(new URL(adminUrl).pathname,'/'+database,'Admin database must equal the dedicated app database');assert.equal(new URL(adminUrl).host,new URL(base.databaseUrl).host,'Admin and app database hosts must agree');
-const image=process.env.PERSONAL_RECOGNITION_RUNTIME_IMAGE??'sha256:56c711b8453b92421b89e2896fef9641aebc3d1ae4dfdfa1ef0f734d2e3b940a';
+const image=process.env.PERSONAL_RECOGNITION_RUNTIME_IMAGE??'sha256:3284777abb1d6e4d80fa8a96f07d75428cd4282ea31bef761a5c02f3a680b791';
 assert.match(image,/^sha256:[a-f0-9]{64}$/,'Acceptance requires an immutable image ID');
 const runId='personal-recognition-'+randomUUID(),workspaceId=runId,runtimeRoot=resolve(root,'.local',runId),poolNamespace=hash(process.platform==='win32'?runtimeRoot.toLowerCase():runtimeRoot).slice(0,12);
 const password=randomUUID()+'-Fixture!',bootstrapToken=randomUUID(),inferenceToken=randomUUID()+randomUUID();
