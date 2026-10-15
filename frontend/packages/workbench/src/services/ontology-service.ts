@@ -1,5 +1,6 @@
 import seed from '../mocks/ontology-seed.json' with { type: 'json' };
 import type { OntologyModel, OntologyService, OntologySnapshot } from '../contracts/ontology.ts';
+import { ontologyPropertyTypeNames } from '../contracts/ontology.ts';
 export type { OntologyModel, OntologyObject, OntologyProperty, OntologyService, OntologySnapshot } from '../contracts/ontology.ts';
 export const ONTOLOGY_STORAGE_KEY = 'metaontoos-ontology-frontend-v1';
 const LEGACY_KEY = 'metaontoos-ontology-workbench-v2';
@@ -109,7 +110,7 @@ export function validateOntologyModel(model: OntologyModel): string[] {
       for (const prop of properties) {
         const propContext = `${context} / ${label(prop)}`;
         if (!text(prop.name)) fail(propContext, '请填写属性名称。');
-        if (typeof prop.type !== 'string' || !['string', 'number', 'boolean', 'date', 'enum', 'reference'].includes(prop.type)) fail(propContext, '属性业务类型无效。');
+        if (typeof prop.type !== 'string' || !Object.hasOwn(ontologyPropertyTypeNames, prop.type)) fail(propContext, '属性业务类型无效。');
         if (typeof prop.origin !== 'string' || !['source', 'platform', 'derived'].includes(prop.origin)) fail(propContext, '属性来源类型无效。');
         if (prop.type === 'enum' && (!text(prop.enumSemanticId) || !text(prop.enumSemanticIdVersion))) fail(propContext, '枚举属性需要固定的 enum 语义版本。');
         if (typeof prop.required !== 'boolean' || typeof prop.description !== 'string') fail(propContext, '必填条件或说明格式无效。');

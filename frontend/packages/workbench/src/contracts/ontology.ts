@@ -1,3 +1,8 @@
+/** Supported business property types shared by the editor and save validation. */
+export const ontologyPropertyTypeNames: Readonly<Record<string, string>> = Object.freeze({
+  string: '文本', number: '数值', boolean: '布尔', date: '日期', enum: '枚举', reference: '对象引用',
+});
+
 export interface OntologyProperty {
   id: string; name: string; key: string; type: string; origin: string;
   required: boolean; description: string; example?: string; expression?: string;

@@ -1,9 +1,10 @@
 import React, { useId } from 'react';
 import type { OntologyModel, OntologyProperty } from '../../contracts/ontology.ts';
+import { ontologyPropertyTypeNames } from '../../contracts/ontology.ts';
 import { Field, useWorkbenchUI } from '../../ui/WorkbenchUI';
 import { semanticOptions } from './semantic-options';
 
-export const propertyTypeNames: Record<string, string> = { string: '文本', number: '数值', integer: '整数', boolean: '布尔', date: '日期', datetime: '日期时间', enum: '枚举', reference: '对象引用' };
+export const propertyTypeNames = ontologyPropertyTypeNames;
 export const propertyOriginNames: Record<string, string> = { source: '来源属性', platform: '平台维护', derived: '计算推导' };
 export function PropertyEditor({ value, model, isNew, error, busy, onChange, onSave, onCancel, onRecover }: {
   value: OntologyProperty; model: OntologyModel; isNew: boolean; error: string; busy: boolean;
@@ -27,7 +28,7 @@ export function PropertyEditor({ value, model, isNew, error, busy, onChange, onS
       <div className="moo-object-fields">
         <Field label="属性名称"><Input data-modal-autofocus required value={value.name} disabled={busy} onChange={event => change('name', event.target.value)} /></Field>
         <Field label="属性编码"><Input required value={value.key} disabled={busy} onChange={event => change('key', event.target.value)} /></Field>
-        <Field label="业务类型"><select value={value.type} disabled={busy} onChange={event => change('type', event.target.value)}>{!propertyTypeNames[value.type] && <option value={value.type}>{value.type}（原定义类型）</option>}{Object.entries(propertyTypeNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></Field>
+        <Field label="业务类型"><select value={value.type} disabled={busy} onChange={event => change('type', event.target.value)}>{!Object.hasOwn(propertyTypeNames, value.type) && <option value={value.type}>{value.type}（原定义类型）</option>}{Object.entries(propertyTypeNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></Field>
         <Field label="属性来源"><select value={value.origin} disabled={busy} onChange={event => change('origin', event.target.value)}>{Object.entries(propertyOriginNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></Field>
         {semanticSelect('规范语义', 'semanticId')}{semanticSelect('数量单位', 'unitSemanticId', 'unit')}
         {value.type === 'enum' && semanticSelect('枚举口径', 'enumSemanticId', 'enum')}
