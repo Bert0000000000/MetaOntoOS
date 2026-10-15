@@ -1,0 +1,15 @@
+{
+  "at": "2026-10-15T11:54:48.734Z",
+  "origin": "http://127.0.0.1:3137",
+  "checks": [
+    "官方网站独立成行位于角色下方，文字不换行",
+    "点击入口只替换主区，加载正式官网并保留唯一原生输入及草稿",
+    "官网导航在主区内滚动，进入工作台回到平台首页",
+    "收起侧栏后官网图标仍可访问，官网保持当前会话",
+    "390px官网无横向溢出，底部输入区不遮挡官网滚动视口"
+  ],
+  "errors": [],
+  "modelRequests": [],
+  "scope": "Own isolated native dsh home/browser; preview identity and read-only model fixtures; no user data or model messages.",
+  "passed": true
+}

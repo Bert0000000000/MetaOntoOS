@@ -11,9 +11,11 @@ import { apply as applyWorkbench, inject as workbenchInject } from './client.mjs
 import { AuthGate } from './framework/AuthGate';
 import type { PlatformConfig, PlatformIdentity } from './framework/auth';
 import { HomePage } from './framework/HomePage';
+import { WebsitePanel } from './framework/WebsitePanel';
 import { useLoginBarrier } from './framework/use-login-barrier';
 import frameworkStyles from './framework/login.css';
 import homeStyles from './framework/home.css';
+import websitePanelStyles from './framework/website-panel.css';
 import { registerPlatformTheme } from './framework/theme';
 import { PlatformIcon } from './icons.mjs';
 import { WorkbenchUIProvider } from '../../../frontend/packages/workbench/src/ui/WorkbenchUI';
@@ -30,12 +32,13 @@ import sharedStyles from '../../../frontend/packages/workbench/src/features/shar
 
 export const inject = [...workbenchInject, 'theme','uiSession'];
 const HOME = 'metaontoos-home' as MainPanelId;
+const WEBSITE = 'metaontoos-website' as MainPanelId;
 
 export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + ontologyStyles + '\n' + sharedStyles + '\n' + recognitionStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + sharedStyles + '\n' + recognitionStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   let identity: PlatformIdentity | null = null;
@@ -114,27 +117,33 @@ export function apply(ctx: Context) {
     </WorkbenchUIProvider>;
   }
   function PlatformShared(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><SharedPage key={platformIdentityKey(user)} service={sharedService} authMode={accountMode?'account':undefined}/></WorkbenchUIProvider>;}
+  function PlatformWebsite(){const user=useIdentity();return user?<WebsitePanel onOpenWorkbench={()=>ctx.layout.selectPanel(HOME)}/>:null;}
   applyWorkbench(ctx, { mainPages: { ONTO: PlatformOntology,SHARED:PlatformShared }, prototypeMode: false });
   function Account({ wide }: { wide: boolean }) {
     const user = useIdentity();
     if (!user) return null;
-    return <button type="button" onClick={() => ctx.layout.selectPanel(HOME)} title={user.label} aria-label="返回平台首页与账户"
-      style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, background: 'transparent', border: 0, color: 'inherit', cursor: 'pointer', padding: 7, font: 'inherit', overflow: 'hidden' }}>
-      <PlatformIcon name="user" size={18} />{wide && <span style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{user.isPreview ? '本地预览' : user.label}</span>}
-    </button>;
+    return <nav className="moo-sidebar-footer" data-wide={wide} aria-label="账户与官网">
+      <button type="button" className="moo-sidebar-footer-action" onClick={() => ctx.layout.selectPanel(HOME)} title={user.label} aria-label="返回平台首页与账户">
+        <PlatformIcon name="user" size={18} />{wide && <span>{user.isPreview ? '本地预览' : user.label}</span>}
+      </button>
+      <a className="moo-sidebar-footer-action" href="/website/" title="官方网站" aria-label="官方网站" onClick={event=>{
+        if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+        event.preventDefault();ctx.layout.selectPanel(WEBSITE);
+      }}><PlatformIcon name="external" size={18}/>{wide&&<span>官方网站</span>}</a>
+    </nav>;
   }
   ctx.effect(() => ctx.slots.inject('main', () => {
     const dispose = ctx.slots.register({ name: 'main', key: HOME }, PlatformHome);
+    const disposeWebsite = ctx.slots.register({ name: 'main', key: WEBSITE }, PlatformWebsite);
     // Set the entrance before account loading. A later selectPanel aborts the
     // official in-flight restoration of a saved blank workspace Session.
     ctx.layout.selectPanel(HOME);
     const stopNavigation=observeRecognitionNavigation(window,id=>ctx.layout.selectPanel(id as MainPanelId));
-    return ()=>{stopNavigation();dispose();};
+    return ()=>{stopNavigation();disposeWebsite();dispose();};
   }));
   ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({ name: 'shell.overlay', id: 'metaontoos-auth', order: 1000 }, LoginLayer)));
   ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: HOME, label: '平台首页', order: -60 }, () => <span data-testid={HOME} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 18, height: 18 }}><PlatformIcon name="home" size={18} /></span>)));
   ctx.effect(() => ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({ name: 'sidebar.brand.name', priority: -10 }, () => <span>MetaOntoOS</span>)));
   ctx.effect(() => ctx.slots.inject('sidebar.brand.mark', () => ctx.slots.register({ name: 'sidebar.brand.mark', priority: -10 }, ({ size }) => <span style={{ fontSize: size, fontWeight: 700 }}>M</span>)));
   ctx.effect(() => ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({ name: 'sidebar.footer.action', id: 'metaontoos-account', order: -20 }, Account)));
-  ctx.effect(() => ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({ name: 'sidebar.footer.action', id: 'metaontoos-website', order: -19 }, ({ wide }) => <a href="/website/" aria-label="返回官网" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 7, font: 'inherit', color: 'inherit', textDecoration: 'none' }}><PlatformIcon name="external" size={18} />{wide && <span>返回官网</span>}</a>)));
 }
