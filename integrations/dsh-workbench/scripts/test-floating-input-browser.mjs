@@ -8,10 +8,11 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE || 'C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
 const { chromium } = require('playwright');
 const root = fileURLToPath(new URL('../', import.meta.url));
-const runtime = JSON.parse(await readFile(resolve(root, '.local/platform/runtime.json'), 'utf8'));
+const platformDir=process.env.METAONTOOS_PLATFORM_DIR||'.local/platform';
+const runtime = JSON.parse(await readFile(process.env.METAONTOOS_RUNTIME_FILE||resolve(root,platformDir,'runtime.json'), 'utf8'));
 const baseline = process.argv.includes('--baseline');
 const output = resolve(root, 'verification/floating-input', baseline ? 'baseline' : 'current');
-const client = await readFile(resolve(root, '.local/platform/plugin/client.js'), 'utf8');
+const client = await readFile(resolve(root,platformDir,'plugin/client.js'), 'utf8');
 const hash = value => createHash('sha256').update(value).digest('hex');
 const report = { generatedAt: new Date().toISOString(), origin: runtime.origin, clientSha256: hash(client), servedClientMatches: false, checks: [], pageErrors: [], resourceErrors: [], promptRequests: [], limitations: ['独立浏览器上下文，不操作用户当前页面；不发送模型消息或执行模块业务写入。', '使用本地预览身份，未验证企业 Supabase 身份。'] };
 const clean = message => String(message).split(runtime.entryUrl).join('[private entry URL]').replace(/([?&](?:token|secret|key|password|auth)[^=]*=)[^&\s"']+/gi, '$1[redacted]');
@@ -80,6 +81,7 @@ async function center(id) {
   // ontology canvas is covered by test-ontology-persistence-browser.mjs.
   if (id === 'ONTO' && await page.getByRole('button', { name: '原型参考', exact: true }).isVisible()) await page.getByRole('button', { name: '原型参考', exact: true }).click();
   await singleComposer();
+  if(id==='SHARED'){await page.getByTestId('shared-frontend').waitFor();return;}
   await page.frameLocator('[data-testid="metaontoos-module-main"] iframe').locator('#main-content').waitFor();
 }
 try {
@@ -113,7 +115,7 @@ try {
     await check('五中心主区内保持单个官方输入区和当前草稿', async () => {
       for (const id of ['ONTO', 'DATA', 'AI', 'APP', 'SHARED']) {
         await center(id); await presentation('compact'); await compactGeometry();
-        const main = await page.getByTestId('metaontoos-module-main').boundingBox();
+        const main = await (id==='SHARED'?page.getByTestId('shared-frontend'):page.getByTestId('metaontoos-module-main')).boundingBox();
         const input = await dock().boundingBox();
         assert.ok(input.y + input.height < main.y + main.height);
       }
@@ -124,6 +126,14 @@ try {
       report.canvasLayouts = [];
       for (const id of ['ONTO', 'DATA', 'AI', 'APP', 'SHARED']) {
         await center(id); await compactGeometry();
+        if(id==='SHARED'){
+          const native=page.getByTestId('shared-frontend'),content=native.locator('[data-metaontoos-scroll]');
+          const main=await native.boundingBox(),bounds=await content.boundingBox(),input=await dock().boundingBox();
+          assert.ok(Math.abs(input.x+input.width/2-bounds.x-bounds.width/2)<2,'native shared input follows content column');
+          await content.evaluate(node=>node.scrollTop=node.scrollHeight);
+          const clearance=await content.evaluate(node=>parseFloat(node.style.getPropertyValue('--metaontoos-composer-clearance')));
+          assert.ok(clearance>=input.height+24);report.canvasLayouts.push({center:id,mainHeight:main.height,inputWidth:input.width,inputHeight:input.height,clearance});continue;
+        }
         const main = await page.getByTestId('metaontoos-module-main').boundingBox();
         const frame = page.locator('[data-testid="metaontoos-module-main"] iframe');
         const box = await frame.boundingBox();
@@ -344,7 +354,7 @@ try {
     await check('实际送达客户端与构建一致，无页面错误或模型请求', async () => {
       assert.equal(report.servedClientMatches, true);
       assert.deepEqual(report.pageErrors, []); assert.deepEqual(report.resourceErrors, []); assert.deepEqual(report.promptRequests, []);
-      assert.equal(hash(await readFile(resolve(root, '.local/platform/plugin/client.js'), 'utf8')), report.clientSha256);
+      assert.equal(hash(await readFile(resolve(root,platformDir,'plugin/client.js'), 'utf8')), report.clientSha256);
     });
   }
   report.ok = true;

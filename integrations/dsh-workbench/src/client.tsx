@@ -19,6 +19,9 @@ import { OntologyPage } from '../../../frontend/packages/workbench/src/features/
 import { createHttpOntologyServices } from '../../../frontend/packages/workbench/src/services/http-ontology-service';
 import { configureLiveOntology, publishLiveOntology } from './framework/ontology-live-source';
 import ontologyStyles from '../../../frontend/packages/workbench/src/features/ontology/ontology.css';
+import {SharedPage} from '../../../frontend/packages/workbench/src/features/shared/SharedPage';
+import {createHttpSharedService} from '../../../frontend/packages/workbench/src/services/http-shared-service';
+import sharedStyles from '../../../frontend/packages/workbench/src/features/shared/shared.css';
 
 export const inject = [...workbenchInject, 'theme'];
 const HOME = 'metaontoos-home' as MainPanelId;
@@ -27,11 +30,12 @@ export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + ontologyStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + ontologyStyles + '\n' + sharedStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   let identity: PlatformIdentity | null = null;
   const ontologyServices = createHttpOntologyServices({ onSnapshot: publishLiveOntology });
+  const sharedService=createHttpSharedService();
   configureLiveOntology(signal => ontologyServices.ontology.load(signal));
   let signOut: () => Promise<void> = async () => {};
   const listeners = new Set<() => void>();
@@ -90,7 +94,8 @@ export function apply(ctx: Context) {
       </section> : <OntologyPage service={ontologyServices.ontology} draftService={ontologyServices.drafts} sessionId={sessionId} onOpenPrototype={() => setReference(true)} />}
     </WorkbenchUIProvider>;
   }
-  applyWorkbench(ctx, { mainPages: { ONTO: PlatformOntology } });
+  function PlatformShared(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><SharedPage service={sharedService}/></WorkbenchUIProvider>;}
+  applyWorkbench(ctx, { mainPages: { ONTO: PlatformOntology,SHARED:PlatformShared } });
   function Account({ wide }: { wide: boolean }) {
     const user = useIdentity();
     if (!user) return null;

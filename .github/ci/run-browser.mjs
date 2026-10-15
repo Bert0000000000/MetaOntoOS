@@ -43,6 +43,7 @@ const suites = {
     'frontend/tests/motion-browser.mjs',
     'frontend/tests/motion-preference-browser.mjs',
     'frontend/tests/login-background-browser.mjs',
+    'integrations/dsh-workbench/scripts/test-shared-service-browser.mjs',
   ],
 };
 if (!Object.hasOwn(suites, suite)) throw new Error(`Unknown browser suite: ${suite}`);
@@ -201,6 +202,22 @@ try {
       clearTimeout(resumedTimeout);
       results.push({ script: script + ' --restart-readback', code: resumedCode, timedOut: resumedTimedOut });
       if (resumedCode !== 0 || resumedTimedOut) process.exitCode = 1;
+    }
+    if(script.endsWith('test-shared-service-browser.mjs')&&code===0&&!timedOut){
+      const beforePid=ontologyService.pid;
+      await stop(ontologyService);ontologyService=start(ontologyArgs,resolve(root,'backend'),true);services.push(ontologyService);await waitForServicesAfterOntologyRestart();
+      await writeFile(resolve(root,'integrations/dsh-workbench/verification/shared-service/restart-proof.json'),JSON.stringify({beforePid,afterPid:ontologyService.pid,at:new Date().toISOString(),scope:'disposable CI API restart'},null,2));
+      const resumed=start([resolve(root,script),'--restart-readback']);
+      const resumedTimeout=setTimeout(()=>void stop(resumed),120_000);const resumedCode=await new Promise(done=>{resumed.on('error',()=>done(1));resumed.on('close',done);});clearTimeout(resumedTimeout);
+      results.push({script:script+' --restart-readback',code:resumedCode});if(resumedCode!==0)process.exitCode=1;
+      await stop(ontologyService);
+      const privateFile=resolve(root,'backend/.local/runtime-config.json'),privateConfig=JSON.parse(await readFile(privateFile,'utf8'));
+      await writeFile(privateFile,JSON.stringify({...privateConfig,sharedReadOnly:true}),{mode:0o600});
+      try{
+        ontologyService=start(ontologyArgs,resolve(root,'backend'),true);services.push(ontologyService);await waitForServicesAfterOntologyRestart();
+        const readonly=start([resolve(root,script),'--read-only']);const readonlyTimeout=setTimeout(()=>void stop(readonly),120_000);const readonlyCode=await new Promise(done=>{readonly.on('error',()=>done(1));readonly.on('close',done);});clearTimeout(readonlyTimeout);
+        results.push({script:script+' --read-only',code:readonlyCode});if(readonlyCode!==0)process.exitCode=1;
+      }finally{await writeFile(privateFile,JSON.stringify(privateConfig),{mode:0o600});}
     }
   }
 } catch (error) {

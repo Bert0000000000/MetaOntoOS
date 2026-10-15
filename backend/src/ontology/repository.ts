@@ -11,10 +11,11 @@ type Database=PostgresJsDatabase<typeof schema>;
 type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
 export class OntologyRepository {
   private readonly client;private readonly db:Database;
-  constructor(private readonly config:RuntimeConfig) {this.client=postgres(config.databaseUrl,{max:6,onnotice:()=>{}});this.db=drizzle(this.client,{schema});}
-  private async transaction<T>(fn:(tx:Tx,snapshot:OntologySnapshot)=>Promise<T>):Promise<T> {
+  constructor(private readonly config:RuntimeConfig,private readonly authorize?:(tx:Tx,action:'read'|'write')=>Promise<void>) {this.client=postgres(config.databaseUrl,{max:6,onnotice:()=>{}});this.db=drizzle(this.client,{schema});}
+  private async transaction<T>(fn:(tx:Tx,snapshot:OntologySnapshot)=>Promise<T>,action:'read'|'write'='write'):Promise<T> {
     try { return await this.db.transaction(async tx=>{
       await tx.execute(sql`SELECT set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
+      await this.authorize?.(tx,action);
       const initial:OntologySnapshot={schemaVersion:1,revision:0,source:'database',updatedAt:new Date().toISOString(),model:emptyModel()};
       const inserted=await tx.insert(schema.workspaces).values({id:this.config.workspaceId,operatorId:this.config.operatorId,revision:0,snapshot:initial}).onConflictDoNothing().returning();
       // Every write takes the workspace lock before any draft lock.
@@ -47,8 +48,8 @@ export class OntologyRepository {
     await tx.insert(schema.modelHistory).values({workspaceId:this.config.workspaceId,revision:snapshot.revision,snapshot});
     return row.snapshot;
   }
-  load():Promise<OntologySnapshot> {return this.transaction(async(_tx,snapshot)=>snapshot);}
-  listDrafts():Promise<ObjectCreationDraft[]> {return this.transaction(async tx=>(await tx.select().from(schema.drafts).where(eq(schema.drafts.workspaceId,this.config.workspaceId)).orderBy(asc(schema.drafts.id))).map(x=>x.payload));}
+  load():Promise<OntologySnapshot> {return this.transaction(async(_tx,snapshot)=>snapshot,'read');}
+  listDrafts():Promise<ObjectCreationDraft[]> {return this.transaction(async tx=>(await tx.select().from(schema.drafts).where(eq(schema.drafts.workspaceId,this.config.workspaceId)).orderBy(asc(schema.drafts.id))).map(x=>x.payload),'read');}
   private insertDraft(draft:ObjectCreationDraft):Promise<ObjectCreationDraft> {
     return this.transaction(async tx=>{
       const [row]=await tx.insert(schema.drafts).values({workspaceId:this.config.workspaceId,id:draft.id,revision:0,payload:draft}).returning();

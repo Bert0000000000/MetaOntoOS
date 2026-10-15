@@ -1,5 +1,7 @@
 # MetaOntoOS 文档
 
+- [共享配置正式前后端](development/2026-10-15-shared-configuration.md)：SHARED-01–05、加密凭据、服务端授权、真实持久化及本轮验收边界。
+
 - [应用内流程与表单、本体关联](adr/0014-application-owned-flows-and-forms.md)：用户已确认业务应用作为容器，流程先归属应用并有独立 ID，本体编排选用应用流程；应用关联共享本体定义。原型设计与旧功能范围已按此调整。
 
 - [应用中心首版交互原型](prototypes/application-center.html)：应用目录、设计与引用、业务工作台、分析、任务、统一动作确认与版本发布；[设计说明](prototypes/application/design.md)和[40 项范围清单](prototypes/application/coverage.md)记录具体方案、核验及尚未展开事项。所有操作为模拟，待用户反馈。

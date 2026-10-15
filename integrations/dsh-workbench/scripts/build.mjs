@@ -20,7 +20,9 @@ for (const center of centers) {
   if (!entry || (center.id !== 'ONTO' && !entry.modules.some(module => module.id === page))) throw new Error(`ModuleCatalog no longer supplies ${center.id}/${page}`);
 }
 const platformInstance = process.argv.includes('--platform');
-const bundleRoot = resolve(root, platformInstance ? '.local/platform/plugin' : 'lib');
+const platformDir=process.env.METAONTOOS_PLATFORM_DIR||'.local/platform';
+if(!/^\.local\/[A-Za-z0-9_-]+$/.test(platformDir))throw new Error('Platform directory must be a named .local child.');
+const bundleRoot = resolve(root, platformInstance ? platformDir+'/plugin' : 'lib');
 const clientId = platformInstance ? '@metaontoos/platform-frontend' : '@metaontoos/dsh-workbench';
 await mkdir(bundleRoot, { recursive: true });
 if (platformInstance) {
