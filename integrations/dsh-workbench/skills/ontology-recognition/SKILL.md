@@ -23,4 +23,3 @@ Minimal valid object example (replace FILE_ID and FILE_SHA256 from the supplied 
 ```json
 {"candidates":[{"id":"candidate-equipment","kind":"object","definition":{"id":"object-equipment","name":"Equipment","key":"equipment","parentId":"","description":"Equipment listed in the source.","identifier":"equipment_code","lifecycle":[],"semanticRefs":[],"properties":[{"id":"property-equipment-code","name":"Equipment code","key":"equipment_code","type":"string","origin":"source","required":false,"description":"Business equipment code."}]},"evidence":[{"fileId":"FILE_ID","sha256":"FILE_SHA256","location":{"kind":"table","sheet":"CSV","rowStart":1,"rowEnd":1,"columnStart":1,"columnEnd":1},"quote":"equipment_code","kind":"direct","explanation":"Exact source header cell."}],"rationale":"The equipment identifier column supports one equipment object.","questions":[]}],"questions":[]}
 ```
-
