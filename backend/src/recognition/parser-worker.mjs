@@ -40,8 +40,8 @@ async function archive(){
 }
 function table(sheet,rows){
   limit(rows.length<=L.rows,'表格行数超过10000。');const columns=Math.max(0,...rows.map(row=>row.values.length));
-  limit(columns<=L.columns&&rows.length*columns<=L.cells,'表格超过100000个单元格或256列。');
-  let textSize=0;for(const row of rows)for(const value of row.values){textSize+=value.length;limit(textSize<=L.text,'提取文本超过200000字符。');}
+  limit(columns<=L.columns&&rows.length*columns<=L.cells,`表格超过${L.cells}个单元格或${L.columns}列。`);
+  let textSize=0;for(const row of rows)for(const value of row.values){textSize+=value.length;limit(textSize<=L.tableText,`表格提取文本超过${L.tableText}字符。`);}
   if(!rows.length||!columns)fail('没有可读取的表格内容。','UNSUPPORTED_CONTENT');
   availableSheets.push({sheet,firstRow:rows[0].row,lastRow:rows.at(-1).row,columns});
   const selection=workerData.selections?.find(s=>s.sheet===sheet);
@@ -73,7 +73,7 @@ async function office(){
     return {tables:[],blocks,availableSheets,warnings:['按正文段落顺序定位，包含表格内段落；不读取图片、批注或外部链接。']};
   }
   const book=xml(required('xl/workbook.xml')),relationships=xml(required('xl/_rels/workbook.xml.rels'));
-  const sheets=list(book.workbook?.sheets?.sheet);limit(sheets.length>0&&sheets.length<=L.sheets,'工作表数量需要在1到16之间。');
+  const sheets=list(book.workbook?.sheets?.sheet);limit(sheets.length>0&&sheets.length<=L.sheets,`工作表数量需要在1到${L.sheets}之间。`);
   const rels=list(relationships.Relationships?.Relationship),strings=parts.has('xl/sharedStrings.xml')?list(xml(parts.get('xl/sharedStrings.xml')).sst?.si).map(texts):[];
   const tables=[];let totalCells=0,totalText=0;
   for(const sheet of sheets){
@@ -82,9 +82,9 @@ async function office(){
     const doc=xml(required(path)),raw=list(doc.worksheet?.sheetData?.row),rows=[];let lastRow=0;
     for(const row of raw){const n=Number(row['@r']);limit(Number.isInteger(n)&&n>lastRow&&n<=L.rows,'行坐标超限或重复。');lastRow=n;const values=[];let previous=-1;
       for(const cell of list(row.c)){const reference=String(cell['@r']),c=columnIndex(reference);if(Number(reference.match(/[0-9]+$/)?.[0])!==n||c<=previous)fail('单元格坐标重复或不属于当前行。');previous=c;
-        limit(++totalCells<=L.cells,'单元格数量超限。');while(values.length<=c)values.push('');
+        limit(++totalCells<=L.cells,`工作簿单元格数量超过${L.cells}。`);while(values.length<=c)values.push('');
         let value=cell['@t']==='s'?strings[Number(cell.v)]:cell['@t']==='inlineStr'?texts(cell.is):cell['@t']==='b'?(cell.v==='1'?'true':'false'):cell.v??'';
-        if(value===undefined)fail('共享字符串引用无效。');values[c]=String(value);totalText+=values[c].length;limit(totalText<=L.text,'提取文本超限。');
+        if(value===undefined)fail('共享字符串引用无效。');values[c]=String(value);totalText+=values[c].length;limit(totalText<=L.tableText,`表格提取文本超过${L.tableText}字符。`);
       }rows.push({row:n,values});
     }
     if(rows.length){const result=table(String(sheet['@name']),rows);if(result)tables.push(result);}
@@ -95,8 +95,8 @@ async function office(){
 }
 async function run(){
   if(format==='csv'){
-    const text=utf8(bytes);limit(text.length<=L.text,'CSV 文本超过200000字符。');
-    const values=parseCsv(text,{bom:true,skip_empty_lines:false,relax_column_count:true,max_record_size:L.text});
+    const text=utf8(bytes);limit(text.length<=L.tableText,`CSV 文本超过${L.tableText}字符。`);
+    const values=parseCsv(text,{bom:true,skip_empty_lines:false,relax_column_count:true,max_record_size:L.tableText});
     const result=table('CSV',values.map((values,index)=>({row:index+1,values})));if(!result)fail('所选 CSV 工作表不存在。');
     return {tables:[result],blocks:[],availableSheets,warnings:['统计覆盖全部已选择记录；预览最多20行，首行为所选表头。记录行号按 CSV 逻辑记录计数，字段内部换行保留。']};
   }

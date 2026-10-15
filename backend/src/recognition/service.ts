@@ -4,6 +4,7 @@ import type {RecognitionTask,RecognitionAnalysisResult,RecognitionService,Create
 import {RecognitionRepository} from './repository.ts';
 import {parseRecognitionFiles} from './parser.ts';
 import {keys,text,validateRecognitionResult} from './domain.ts';
+import policy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 /** Receives only authorized bounded parsed content; originals and caller actor fields are absent. */
 export type RecognitionAnalyzer=(task:RecognitionTask,snapshot:OntologySnapshot,signal:AbortSignal,instructions?:string)=>Promise<RecognitionAnalysisResult>;
 export class RecognitionServiceImpl implements RecognitionService {
@@ -13,7 +14,7 @@ export class RecognitionServiceImpl implements RecognitionService {
   saveDraft(id:string,input:SaveRecognitionDraftInput){return this.repo.saveDraft(id,input);}
   async create(input:CreateRecognitionInput){keys(input,['entry','files']);if(!['upload','conversation'].includes(input.entry))throw new DomainError('识别入口无效。');const parsed=await parseRecognitionFiles(input.files);return this.repo.create(input.entry,parsed.files,parsed.originals);}
   async prepare(id:string,input:PrepareRecognitionInput){
-    keys(input,['revision','selections']);if(!Array.isArray(input.selections)||input.selections.length>64)throw new DomainError('范围选择格式无效。');
+    keys(input,['revision','selections']);if(!Array.isArray(input.selections)||input.selections.length>policy.sheets*4)throw new DomainError('范围选择格式无效。');
     const task=await this.repo.get(id);assertRevision(task.revision,input.revision);
     const seen=new Set();for(const selection of input.selections){
       keys(selection,['fileId','sheet','headerRow','rowStart','rowEnd','columnStart','columnEnd']);text(selection.fileId,100);text(selection.sheet,200);
@@ -27,16 +28,25 @@ export class RecognitionServiceImpl implements RecognitionService {
     }
     return this.repo.prepare(id,input.revision,files,structuredClone(input.selections));
   }
-  async analyze(id:string,input:AnalyzeRecognitionInput):Promise<RecognitionTask>{
+  private async launch(id:string,input:AnalyzeRecognitionInput){
     keys(input,['revision','instructions']);if(input.instructions!==undefined)text(input.instructions,4000);
     if(!this.analyzer)throw new DomainError('文件已解析；请在服务端配置本体识别 Agent、模型与推理连接后重试。',503,'INFERENCE_UNAVAILABLE');
     const {task,snapshot,runId}=await this.repo.begin(id,input.revision),controller=new AbortController();this.active.set(id,controller);
+    const finished=this.finish(id,task,snapshot,runId,controller,input.instructions);
+    // The start response and browser lifecycle do not own the model run.
+    // Settlement still uses the initiating actor's authorization and revision checks.
+    void finished.catch(()=>{});
+    return {task,finished};
+  }
+  async start(id:string,input:AnalyzeRecognitionInput):Promise<RecognitionTask>{return (await this.launch(id,input)).task;}
+  async analyze(id:string,input:AnalyzeRecognitionInput):Promise<RecognitionTask>{return (await this.launch(id,input)).finished;}
+  private async finish(id:string,task:RecognitionTask,snapshot:OntologySnapshot,runId:string,controller:AbortController,instructions?:string):Promise<RecognitionTask>{
     let timeout:ReturnType<typeof setTimeout>|undefined;
     let abortListener:(()=>void)|undefined;
     try{
-      const deadline=new Promise<never>((_resolve,reject)=>{timeout=setTimeout(()=>{reject(new DomainError('分析超时，原件已保留，请重试。',504,'INFERENCE_TIMEOUT'));controller.abort();},90000);});
+      const deadline=new Promise<never>((_resolve,reject)=>{timeout=setTimeout(()=>{reject(new DomainError('分析超时，原件已保留，请重试。',504,'INFERENCE_TIMEOUT'));controller.abort();},policy.analysisTimeoutMs);});
       const cancelled=new Promise<never>((_resolve,reject)=>{abortListener=()=>reject(new DomainError('分析已取消。',409,'ANALYSIS_CANCELLED'));controller.signal.addEventListener('abort',abortListener,{once:true});});
-      const result=await Promise.race([this.analyzer(structuredClone(task),structuredClone(snapshot),controller.signal,input.instructions),deadline,cancelled]);
+      const result=await Promise.race([this.analyzer!(structuredClone(task),structuredClone(snapshot),controller.signal,instructions),deadline,cancelled]);
       const validated=validateRecognitionResult(task,result,snapshot.model);return await this.repo.settle(id,runId,validated,undefined,snapshot.model);
     }catch(error){
       // Never persist provider exception bodies, credentials, model raw output or stack traces.

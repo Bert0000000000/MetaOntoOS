@@ -8,6 +8,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 async function instance(handler) { const server=createServer(handler);server.listen(0,'127.0.0.1');await once(server,'listening');return {server,url:`http://127.0.0.1:${server.address().port}`}; }
 const prefix='/metaontoos-platform/ontology-api';
+
+test('authorized asynchronous recognition start is forwarded without exposing the private service identity',async t=>{
+ let seen;const upstream=await instance(async(req,res)=>{for await(const _ of req){}seen={path:req.url,token:req.headers.authorization};res.writeHead(200,{'Content-Type':'application/json'});res.end('{"id":"task-one","status":"running"}');});t.after(()=>upstream.server.close());
+ let origin;const proxy=await instance(createOntologyApiHandler({config:{origin:upstream.url,token:'private-server-token'},authorize:()=>undefined,origin:()=>origin}));origin=proxy.url;t.after(()=>proxy.server.close());
+ const response=await fetch(origin+prefix+'/recognition/tasks/task-one/start',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{"revision":0}'});
+ assert.equal(response.status,200);assert.deepEqual(await response.json(),{id:'task-one',status:'running'});assert.equal(seen.path,'/api/ontology/recognition/tasks/task-one/start');assert.equal(seen.token,'Bearer private-server-token');
+});
 test('unauthenticated and hostile-origin mutations never reach the backend',async t=>{
   let requests=0; const upstream=await instance((_req,res)=>{requests++;res.end('{}');});t.after(()=>upstream.server.close());
   let authenticated=false,origin;

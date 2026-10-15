@@ -1,0 +1,7 @@
+{
+  "sheets": 64,
+  "cells": 250000,
+  "tableTextCharacters": 2000000,
+  "analysisTimeoutMs": 600000,
+  "outputTokens": 32768
+}

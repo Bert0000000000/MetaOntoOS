@@ -2,8 +2,9 @@ import {createHash,randomUUID} from 'node:crypto';
 import {Worker} from 'node:worker_threads';
 import {DomainError} from '../ontology/domain.ts';
 import type {RecognitionFile,RecognitionSelection} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
+import policy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 
-export const recognitionLimits=Object.freeze({fileBytes:8*1024*1024,totalBytes:16*1024*1024,files:4,expandedBytes:32*1024*1024,archiveEntries:256,sheets:16,cells:100000,rows:10000,columns:256,text:200000,pages:100,sampleRows:20,parseTimeoutMs:20000});
+export const recognitionLimits=Object.freeze({fileBytes:8*1024*1024,totalBytes:16*1024*1024,files:4,expandedBytes:32*1024*1024,archiveEntries:256,sheets:policy.sheets,cells:policy.cells,rows:10000,columns:256,text:200000,tableText:policy.tableTextCharacters,pages:100,sampleRows:20,parseTimeoutMs:20000});
 let workers=0;
 async function extract(bytes:Buffer,format:string,selections?:Omit<RecognitionSelection,'fileId'>[]):Promise<Pick<RecognitionFile,'tables'|'blocks'|'warnings'|'availableSheets'>> {
   if(workers>=2)throw new DomainError('解析任务繁忙，请稍后重试。',429,'PARSER_BUSY');

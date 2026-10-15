@@ -8,6 +8,7 @@ import {mergeReview,reviewIssues,validateUpload,recognitionRanges,recognitionRan
 import type {ReviewState} from './review-state';
 import {RecognitionParse} from './RecognitionParse';
 import {RecognitionCandidates} from './RecognitionCandidates';
+import {monitorRecognitionTask} from './analysis-monitor';
 
 type Step=1|2|3|4;
 const steps=['解析文档','AI 分析','人工确认','确认入库'];
@@ -21,11 +22,12 @@ export function RecognitionReview({service,ontology,snapshot,onSnapshot,onClose,
  const {Button}=useWorkbenchUI(),dialog=useRef<HTMLElement>(null),title=useId();
  const [tasks,setTasks]=useState<RecognitionTask[]>([]),[task,setTask]=useState<RecognitionTask|null>(null),[review,setReview]=useState<ReviewState>(),[step,setStep]=useState<Step>(1);
  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(''),[saveStatus,setSaveStatus]=useState(''),[ack,setAck]=useState(false),[instructions,setInstructions]=useState(''),[ranges,setRanges]=useState<RecognitionSelection[]>([]),[files,setFiles]=useState<File[]>([]);
+ const [analysisUncertain,setAnalysisUncertain]=useState(false),[analysisRecovering,setAnalysisRecovering]=useState(false),startError=useRef('');
  const alive=useRef(true),generation=useRef(0),taskRef=useRef(task),reviewRef=useRef(review),stepRef=useRef(step),instructionsRef=useRef(instructions),rangesRef=useRef(ranges),snapshotRef=useRef(snapshot),busyRef=useRef(busy),analysisRuns=useRef(0);
  taskRef.current=task;reviewRef.current=review;stepRef.current=step;instructionsRef.current=instructions;rangesRef.current=ranges;snapshotRef.current=snapshot;busyRef.current=busy;
  const saves=useRef<Promise<unknown>>(Promise.resolve()),savedKey=useRef(''),autoSaveBlocked=useRef(false),recoveryRevision=useRef(0);
  const buffer=(id:string)=>'metaontoos-ontology-edit-buffer-v1:'+encodeURIComponent(sessionId)+':recognition:'+id;
- const completed=task?.workflow?.status==='completed',running=task?.status==='running'||busy==='analyze';
+ const completed=task?.workflow?.status==='completed',running=task?.status==='running'||busy==='analyze'||analysisUncertain;
  const rangeError=recognitionRangeError(ranges),issues=task&&review?reviewIssues(review,task,snapshot.model):[],changed=Boolean(task&&task.targetModelRevision!==snapshot.revision);
  const confirmationChanged=Boolean(task?.workflow?.confirmation&&task.workflow.confirmation.modelRevision!==snapshot.revision);
  function cacheLocal(dirty=true){
@@ -81,6 +83,7 @@ export function RecognitionReview({service,ontology,snapshot,onSnapshot,onClose,
  }
  async function list(){try{const items=await service.list();if(alive.current)setTasks(items);}catch(e){if(alive.current)setError(message(e));}}
  async function open(id:string){
+  setAnalysisUncertain(false);setAnalysisRecovering(false);
   const ticket=++generation.current;setBusy('load');busyRef.current='load';setError('');setNotice('');
   try{await persist();const value=await service.get(id);if(alive.current&&ticket===generation.current)accept(value,true);}
   catch(e){if(alive.current)setError(message(e));}
@@ -101,7 +104,7 @@ export function RecognitionReview({service,ontology,snapshot,onSnapshot,onClose,
   catch(e){if(alive.current){setError(message(e));setSaveStatus('草稿保存未完成');if((e as {status?:number}).status===409)try{await recoverConflict();}catch(failure){setNotice('重新读取未完成：'+message(failure));}}}
   finally{if(alive.current&&busyRef.current===kind){busyRef.current='';setBusy('');void list();}}
  }
- function close(){if(busyRef.current&&busyRef.current!=='analyze')return;if(taskRef.current?.status==='running'||busyRef.current==='analyze'||!taskRef.current&&!files.length||readonly){onClose();return;}void execute('save',async()=>{if(!taskRef.current)await upload();await persist();onClose();});}
+ function close(){if(busyRef.current&&busyRef.current!=='analyze')return;if(taskRef.current?.status==='running'||busyRef.current==='analyze'||analysisUncertain||!taskRef.current&&!files.length||readonly){onClose();return;}void execute('save',async()=>{if(!taskRef.current)await upload();await persist();onClose();});}
  useBusinessModal(dialog,background,returnFocus,close);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
  useEffect(()=>{void list();if(taskId)void open(taskId);},[service,taskId]);
@@ -112,11 +115,20 @@ export function RecognitionReview({service,ontology,snapshot,onSnapshot,onClose,
  },[review?.edits,review?.selected,instructions,ranges,step,task?.id,task?.status,busy,readonly,completed]);
  useEffect(()=>{if(task){const merged=mergeReview(reviewRef.current,task,snapshot.model);reviewRef.current=merged;setReview(merged);setAck(false);}},[snapshot.revision]);
  useEffect(()=>{
-  if(!task||task.status!=='running'&&busy!=='analyze')return;let stopped=false;
-  const tick=async()=>{try{const value=await service.get(task.id);if(stopped||!alive.current||taskRef.current?.id!==value.id||value.revision<taskRef.current.revision)return;if(busyRef.current==='analyze'&&value.status!=='running'&&value.runs.length<=analysisRuns.current)return;accept(value);}
-   catch(e){if(!stopped&&alive.current)setError(message(e));}};
-  const timer=setInterval(()=>{void tick();},700);void tick();return()=>{stopped=true;clearInterval(timer);};
- },[task?.id,task?.status,busy==='analyze',service]);
+  if(!task||task.status!=='running'&&!analysisUncertain)return;
+  return monitorRecognitionTask(service,task.id,{
+   onTask(value){
+    if(!alive.current||taskRef.current?.id!==value.id)return false;
+    if(value.revision<taskRef.current.revision)return true;
+    if(analysisUncertain&&value.status!=='running'&&value.runs.length<=analysisRuns.current){setAnalysisUncertain(false);setError(startError.current||'尚未确认分析启动，请重试。');return false;}
+    setAnalysisUncertain(false);
+    if(value.revision!==taskRef.current.revision||value.status!==taskRef.current.status)accept(value);
+    return value.status==='running';
+   },
+   onConnection:setAnalysisRecovering,
+   onFatal(e){if(alive.current){setAnalysisUncertain(false);setAnalysisRecovering(false);setError(message(e));}}
+  });
+ },[task?.id,task?.status,analysisUncertain,service]);
  async function upload(){
   validateUpload(files);
   const encoded=await Promise.all(files.map(async file=>{const data=new Uint8Array(await file.arrayBuffer());let text='';for(let i=0;i<data.length;i+=32768)text+=String.fromCharCode(...data.subarray(i,i+32768));return {name:file.name,base64:btoa(text)};}));
@@ -126,6 +138,10 @@ export function RecognitionReview({service,ontology,snapshot,onSnapshot,onClose,
   if(rangeError)throw Error(rangeError);await persist(1);const current=taskRef.current!;
   accept(await service.prepare(current.id,{revision:current.revision,selections:rangesRef.current}));
  }
+ async function reparse(){
+  await persist(1);const current=taskRef.current!;
+  accept(await service.prepare(current.id,{revision:current.revision,selections:[]}));
+ }
  async function goTo(target:Step){
   if(!task)return;
   if(target===2&&stepRef.current===1&&rangesRef.current.length&&(!taskRef.current!.selections.length||rangeKey(recognitionRanges(taskRef.current!))!==rangeKey(rangesRef.current)))await applyRanges();
@@ -134,13 +150,19 @@ export function RecognitionReview({service,ontology,snapshot,onSnapshot,onClose,
   if(target===4)changeReview(mergeReview(undefined,saved,snapshotRef.current.model));
  }
  async function newTask(){
+  setAnalysisUncertain(false);setAnalysisRecovering(false);
   await persist();generation.current++;taskRef.current=null;setTask(null);reviewRef.current=undefined;setReview(undefined);rangesRef.current=[];setRanges([]);instructionsRef.current='';setInstructions('');changeStep(1);setFiles([]);savedKey.current='';autoSaveBlocked.current=false;setSaveStatus('');
  }
  async function analyze(){
   analysisRuns.current=taskRef.current!.runs.length;await goTo(2);
   const current=taskRef.current!,id=current.id;changeStep(2);
-  const value=await service.analyze(id,{revision:current.revision,...(instructionsRef.current.trim()?{instructions:instructionsRef.current}:{})});
-  if(taskRef.current?.id===id)accept(value);
+  try{
+   const value=await service.analyze(id,{revision:current.revision,...(instructionsRef.current.trim()?{instructions:instructionsRef.current}:{})});
+   if(taskRef.current?.id===id&&value.revision>=taskRef.current.revision)accept(value);
+  }catch(e){
+   const status=(e as {status?:number}).status;if(status&&status<500)throw e;
+   if(alive.current&&taskRef.current?.id===id){startError.current=message(e);setAnalysisUncertain(true);setAnalysisRecovering(true);}
+  }
  }
  async function commit(){
   const current=taskRef.current!,r=reviewRef.current!;
@@ -166,9 +188,9 @@ export function RecognitionReview({service,ontology,snapshot,onSnapshot,onClose,
     {task&&<header className="moo-object-section-heading"><div><h2>{task.files.map(file=>file.name).join('、')}</h2><p role="status"><span className="moo-object-tag">{completed?'已入库':'识别草稿'}</span> {statuses[task.status]}</p></div><Button disabled={Boolean(busy)} onClick={()=>{void execute('refresh',async()=>{await persist();const id=taskRef.current!.id;const [value,model]=await Promise.all([service.get(id),ontology.load()]);snapshotRef.current=model;onSnapshot(model);accept(value);});}}>重新读取任务与模型</Button></header>}
     {step===1&&<section aria-label="第一步解析文档">
      {!task?<section className="moo-object-card"><h2>解析文档</h2><p>选择文件后开始解析，核对原文、工作表和有效范围。</p><label className="moo-object-field"><span>上传文件</span><input aria-label="选择识别文件" type="file" accept=".xlsx,.csv,.docx,.pdf" multiple disabled={readonly||Boolean(busy)} onChange={e=>{const next=Array.from(e.target.files??[]);setFiles(next);try{validateUpload(next);setError('');}catch(e){setError(message(e));}}}/></label>{files.map((file,index)=><p key={index}>{file.name} · {(file.size/1024).toFixed(1)} KiB</p>)}<p className="moo-object-muted">支持 XLSX、CSV、DOCX 和文字 PDF。每个文件最多 8 MiB，最多 4 个，合计 16 MiB。</p><Button variant="primary" disabled={readonly||Boolean(busy)||!files.length} onClick={()=>{void execute('upload',upload);}}>{busy==='upload'?'正在解析文档…':'解析文档'}</Button></section>:
-      <RecognitionParse task={task} ranges={ranges} setRanges={changeRanges} disabled={readonly||Boolean(busy)||running} onApply={()=>{void execute('prepare',applyRanges);}}/>}
+      <RecognitionParse task={task} ranges={ranges} setRanges={changeRanges} disabled={readonly||Boolean(busy)||running} onApply={()=>{void execute('prepare',applyRanges);}} onReparse={()=>{void execute('prepare',reparse);}}/>}
     </section>}
-    {step===2&&task&&<section className="moo-object-card" aria-label="第二步AI分析"><h2>AI 分析文档与本体</h2><p>分析文档中的业务对象、自身属性、对象关系和关联语义，并为候选保留来源依据。</p><p>已解析 {task.files.length} 个文件；仅选定的文档内容会交给当前配置的模型。</p><label className="moo-object-field"><span>识别要求</span><textarea aria-label="识别要求" rows={5} value={instructions} disabled={readonly||Boolean(busy)||running} onChange={e=>changeInstructions(e.target.value)} placeholder="补充业务范围、关注的对象或属性，AI 将给出待人工确认的建议。"/></label>
+    {analysisRecovering&&<p role="status" className="moo-object-notice">连接暂时中断，正在自动恢复分析进度。文档与任务已保存，无需重复分析。</p>}{step===2&&task&&<section className="moo-object-card" aria-label="第二步AI分析"><h2>AI 分析文档与本体</h2><p>分析文档中的业务对象、自身属性、对象关系和关联语义，并为候选保留来源依据。</p><p>已解析 {task.files.length} 个文件；仅选定的文档内容会交给当前配置的模型。</p><label className="moo-object-field"><span>识别要求</span><textarea aria-label="识别要求" rows={5} value={instructions} disabled={readonly||Boolean(busy)||running} onChange={e=>changeInstructions(e.target.value)} placeholder="补充业务范围、关注的对象或属性，AI 将给出待人工确认的建议。"/></label>
      {task.error&&<p role="alert" className="moo-object-error">{task.error.message} 文档与草稿已保留，可以重试。</p>}
      {task.candidates.length>0&&<p className="moo-object-notice">已有 AI 分析结果。重新分析将替换本任务未入库的候选和人工修改。</p>}
      <div className="moo-object-actions"><Button variant="primary" disabled={readonly||Boolean(busy)||running} onClick={()=>{void execute('analyze',analyze);}}>{running?'正在 AI 分析…':task.status==='failed'||task.status==='interrupted'||task.status==='cancelled'?'重试 AI 分析':task.candidates.length?'重新进行 AI 分析':'开始 AI 分析'}</Button>{running&&<Button disabled={readonly||busy==='cancel'} onClick={()=>{void execute('cancel',async()=>{const current=await service.get(task.id);accept(await service.cancel(task.id,current.revision));});}}>取消识别</Button>}</div>
