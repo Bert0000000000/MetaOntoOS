@@ -33,7 +33,7 @@ export async function verifyNativeRecognition({page,runtime,api,check,shot,repor
       const editor=page.locator(`[data-conversation-session="${nativeSessionId}"] [contenteditable="true"]`);await editor.waitFor();
       await dock.locator('input[type=file]').first().setInputFiles({name,mimeType:'text/csv',buffer:bytes});
       await dock.getByText(name,{exact:true}).first().waitFor();
-      await editor.fill('请使用ontology-recognition技能，只使用当前Agent，不要委派。读取我在当前会话上传的'+name+'，使用ontology_recognition_list_attachments、ontology_recognition_create_task导入并解析附件，再调用ontology_recognition_analyze_task进行真实模型识别。识别要求：只识别一个工单对象，业务编码使用work_order_'+suffix+'，新对象与属性ID必须不同于现有本体；所有属性用string和source，不要关系、枚举或语义引用，每条候选附精确文件原文依据。不要采纳或发布。完成后用Markdown链接[审核工单候选](#ontology-recognition=服务返回的任务ID)返回审核入口，务必使用工具返回的真实任务ID。');
+      await editor.fill('请使用ontology-recognition技能，只使用当前Agent，不要委派。读取我在当前会话上传的'+name+'，使用ontology_recognition_list_attachments、ontology_recognition_create_task导入并解析附件，再调用ontology_recognition_analyze_task进行真实模型识别。识别要求：只识别一个工单对象，业务编码使用work_order_'+suffix+'，新对象与属性ID必须不同于现有本体；所有属性用string和source，不要关系、枚举或语义引用，每条候选附精确文件原文依据。不要采纳或发布。完成后返回标题为“审核工单候选”的Markdown链接，地址必须原样使用工具返回的完整reviewLink；不要自行构造相对或hash链接。');
       await editor.press('Enter');await shot('native-attachment-sent.png');
     });
     await check('native Agent imports canonical attachment and actual configured analyzer persists candidates',async()=>{
@@ -61,9 +61,9 @@ export async function verifyNativeRecognition({page,runtime,api,check,shot,repor
       await shot('native-candidates-ready.png');
     });
     await check('Agent review link opens the shared review UI; edited selection adopts only as draft',async()=>{
-      const dock=page.getByTestId('metaontoos-chat-dock');
-      const link=dock.getByText('审核工单候选',{exact:true}).last();await link.waitFor();
-      report.native.reviewControl=await link.evaluate(element=>({tag:element.tagName,role:element.getAttribute('role'),attributes:[...element.attributes].map(attribute=>attribute.name),hash:element.getAttribute('href')?.split('#')[1]??null}));
+      const link=page.getByRole('link',{name:'审核工单候选',exact:true}).last();await link.waitFor();
+      const reviewUrl=new URL(await link.getAttribute('href'));assert.equal(reviewUrl.origin,runtime.origin);assert.equal(reviewUrl.pathname,'/');assert.equal(reviewUrl.search,'');assert.equal(reviewUrl.hash,'#ontology-recognition='+task.id);
+      report.native.reviewControl={tag:'A',hash:reviewUrl.hash};
       await link.click();
       const dialog=page.getByTestId('ontology-recognition');await dialog.waitFor();
       const candidate=task.candidates.find(candidate=>candidate.kind==='object');assert.ok(candidate);

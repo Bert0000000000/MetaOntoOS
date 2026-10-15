@@ -1,0 +1,119 @@
+{
+  "mode": "actual configured model",
+  "checks": [
+    "unadmitted browser cannot access or create recognition tasks",
+    "actual upload and persisted parse preview; inference is explicit",
+    "explicit inference and editable evidence-backed candidates",
+    "safe task link reload retains review edits and selection",
+    "uncertain response preserves identical adoption payload and request id",
+    "modal focus isolation, mobile and light/dark themes",
+    "existing manual creation remains available and single official composer",
+    "official native session binds verified context and accepts its own CSV attachment",
+    "native Agent imports canonical attachment and actual configured analyzer persists candidates",
+    "Agent review link opens the shared review UI; edited selection adopts only as draft",
+    "fresh API and scoped PostgreSQL model/tasks/original-byte hashes match"
+  ],
+  "screenshots": [
+    "parse-desktop.png",
+    "review-desktop.png",
+    "review-evidence.png",
+    "mobile-review-light.png",
+    "mobile-review-dark.png",
+    "adoption-retained-retry.png",
+    "mobile-light.png",
+    "mobile-dark.png",
+    "manual-creation.png",
+    "native-attachment-sent.png",
+    "native-candidates-ready.png",
+    "native-reviewed-adoption.png"
+  ],
+  "pageErrors": [],
+  "native": {
+    "taskId": "9bbfdd87-a14c-4d75-b456-f75e339538f1",
+    "nativeSessionId": "session-a4d492fb-4912-4c00-b1dc-c00f1d89414e",
+    "objectId": "object-work-order-1b8b3515",
+    "sha256": "e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2",
+    "modelExecution": {
+      "model": "deepseek-flash",
+      "runId": "ontology-recognition-11a299a9-03e7-46e3-8d85-6e4743947c67:1",
+      "tools": [
+        "ontology_recognition_load_skill"
+      ],
+      "agentId": "ontology-recognition-11a299a9-03e7-46e3-8d85-6e4743947c67",
+      "provider": "deepseek-official",
+      "skillVersion": "22a934725f79e626475bbaf27f499affd9e96631420a9955dc76404b28787f1d",
+      "configVersion": "14abb5b41b12f716941d636669d7ed1b492c8d04d0027946aacd9c053900a509"
+    },
+    "audit": {
+      "sessionId": "session-a4d492fb-4912-4c00-b1dc-c00f1d89414e",
+      "persisted": true,
+      "eventCount": 41,
+      "eventHash": "50186025441b95d6490289185f70d0d766e946f31e3b452ee41e33e67af0001f",
+      "attachments": [
+        {
+          "eventSeq": 8,
+          "attachmentId": "sha256:e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2",
+          "name": "work-orders-1b8b3515.csv",
+          "bytes": 65
+        }
+      ],
+      "models": [
+        {
+          "provider": "deepseek-official",
+          "model": "deepseek-flash"
+        }
+      ],
+      "calls": [
+        {
+          "callId": "call_01_ET_54TEC6h3Lk5lSsVabDfm7946",
+          "name": "ontology_recognition_list_attachments",
+          "requestSeq": 17,
+          "settled": true,
+          "resultSeq": 21,
+          "isError": false
+        },
+        {
+          "callId": "call_01_xXQqhNBJ81tMkp9SpMuh8312",
+          "name": "ontology_recognition_create_task",
+          "requestSeq": 24,
+          "settled": true,
+          "resultSeq": 28,
+          "isError": false,
+          "taskId": "9bbfdd87-a14c-4d75-b456-f75e339538f1",
+          "sources": [
+            {
+              "nativeSessionId": "session-a4d492fb-4912-4c00-b1dc-c00f1d89414e",
+              "eventSeq": 8,
+              "attachmentId": "sha256:e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2",
+              "platformFileId": "4b8793d3-27f2-469e-8227-3d363d9f88c2",
+              "sha256": "e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2"
+            }
+          ]
+        },
+        {
+          "callId": "call_00_NnQPmvUh0MsqDXF77oHE3152",
+          "name": "ontology_recognition_read_ontology",
+          "requestSeq": 31,
+          "settled": true,
+          "resultSeq": 33,
+          "isError": false
+        },
+        {
+          "callId": "call_01_lLHq02gnv5JuBsuqPvVR9151",
+          "name": "ontology_recognition_analyze_task",
+          "requestSeq": 31,
+          "settled": true,
+          "resultSeq": 35,
+          "isError": false,
+          "taskId": "9bbfdd87-a14c-4d75-b456-f75e339538f1"
+        }
+      ],
+      "endReason": "completed"
+    },
+    "reviewControl": {
+      "tag": "A",
+      "hash": "#ontology-recognition=9bbfdd87-a14c-4d75-b456-f75e339538f1"
+    }
+  },
+  "finishedAt": "2026-10-15T10:49:36.639Z"
+}

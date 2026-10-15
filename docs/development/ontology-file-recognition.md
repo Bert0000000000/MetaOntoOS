@@ -37,3 +37,14 @@ API 也支持私有配置的 `recognitionBridge: {origin, token}`。独立启动
 数据库测试使用独立 UUID 工作区；浏览器故障及成功 fixture 仅用于明确的隔离验收。正式启动路径没有 fixture 开关或失败后回退。
 
 真实集成证据必须包括文件上传、实际模型运行、候选保存、人工审核采纳以及新的 API/数据库读回。仅模型连通探测、页面渲染或返回 HTTP 200 不构成完整验收。
+
+## 2026-10-15 验收记录
+
+功能代码 `ea5a135` 已完成两条入口的实际模型验收，整批复审及修复复审通过。创建区使用真实 XLSX，对话区使用官方附件上传的 CSV；两条路径均实际调用 `deepseek-official / deepseek-flash`，记录实际技能、配置、原生会话与持久化日志哈希。原生对话返回的完整同源审核链接已实际点击进入共同审核页面，人工编辑并采纳后仍为未发布草稿。
+
+- [验收汇总与执行标识](../../integrations/dsh-workbench/verification/ontology-recognition/acceptance.json)：12 项隔离 fixture 浏览器检查、11 项实际模型浏览器检查，两个 UUID 测试工作区均已清理。
+- [实际模型浏览器记录](../../integrations/dsh-workbench/verification/ontology-recognition/live/browser-report.json)：原生附件引用与工具结果关联、实际运行、可点击审核链接、编辑采纳和刷新；原件哈希、任务及本体快照均与新 API/PostgreSQL 读取一致。
+- [隔离浏览器记录](../../integrations/dsh-workbench/verification/ontology-recognition/fixture/browser-report.json)：含真实范围请求成功、非首列对齐、相同候选 ID 的新结果隔离、部分采纳、并发变化确认、未知响应的同请求重试、取消、失败恢复、移动端与主题。其 AI 输出为明确 fixture，正式路径不使用它。
+- 本地检查：后端 92/92；前端、脚本、dsh 与原型共 698/698；前后端类型检查及构建通过。CI 与最终合入状态见 [PR #4](https://github.com/Bert0000000000/MetaOntoOS/pull/4)，本地实际模型验收与远端 CI 分别留证。
+
+复现隔离浏览器验收时，先构建前端和 dsh 平台客户端，再显式设置 `METAONTOOS_ACCEPTANCE_MUTATIONS=true` 并运行 `node scripts/recognition-acceptance.mjs --fixture` 或 `--live`。启动器只使用空闲的 3133/3134 端口、独立 UUID 工作区和私有临时 home；结束后停止自有进程，移除临时凭据与配置，按该 UUID 清理数据库。`--live` 使用已有受信配置中的实际模型凭据；不向 CI 提供模型密钥。

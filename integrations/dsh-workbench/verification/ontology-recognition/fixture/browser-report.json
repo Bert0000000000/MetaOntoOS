@@ -1,0 +1,30 @@
+{
+  "mode": "isolated inference fixture; real parser API and database",
+  "checks": [
+    "unadmitted browser cannot access or create recognition tasks",
+    "actual upload and persisted parse preview; inference is explicit",
+    "selected non-first columns align source headers and displayed cells",
+    "explicit inference and editable evidence-backed candidates",
+    "new candidate generation replaces stale review edits despite reused candidate ids",
+    "safe task link reload retains review edits and selection",
+    "uncertain response preserves identical adoption payload and request id",
+    "partial adoption, endpoint validation and explicit stale-model acknowledgement",
+    "inference failure and persisted cancellation remain recoverable",
+    "modal focus isolation, mobile and light/dark themes",
+    "existing manual creation remains available and single official composer",
+    "fresh API and scoped PostgreSQL model/tasks/original-byte hashes match"
+  ],
+  "screenshots": [
+    "parse-desktop.png",
+    "review-desktop.png",
+    "review-evidence.png",
+    "mobile-review-light.png",
+    "mobile-review-dark.png",
+    "adoption-retained-retry.png",
+    "mobile-light.png",
+    "mobile-dark.png",
+    "manual-creation.png"
+  ],
+  "pageErrors": [],
+  "finishedAt": "2026-10-15T10:48:42.063Z"
+}

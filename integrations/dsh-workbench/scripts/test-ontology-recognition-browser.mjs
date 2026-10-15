@@ -51,7 +51,22 @@ try{
   assert.equal((await getTask(t.id)).selections[0].rowStart,2);
   await dialog().getByRole('button',{name:'开始识别',exact:true}).waitFor({state:'visible'});
  });
+ if(!live)await check('selected non-first columns align source headers and displayed cells',async()=>{
+  const apply=async()=>{const prepared=page.waitForResponse(response=>new URL(response.url()).pathname.endsWith('/'+t.id+'/prepare'));await dialog().getByRole('button',{name:'应用表头与范围',exact:true}).click();assert.equal((await prepared).status(),200);};
+  await dialog().getByLabel(/ 起始列$/).fill('2');await apply();
+  const table=dialog().getByRole('table').first();await table.locator('thead th').nth(3).waitFor({state:'detached'});await table.getByRole('columnheader',{name:/设备名称/}).waitFor();
+  assert.deepEqual(await table.locator('tbody tr').filter({has:page.getByRole('cell',{name:'2',exact:true})}).locator('td').allTextContents(),['2','压缩机','L001']);
+  await dialog().getByLabel(/ 起始列$/).fill('1');await apply();
+ });
  await check('explicit inference and editable evidence-backed candidates',async()=>{t=await analyze(t);assert.equal(t.status,'ready');assert.ok(t.candidates.length);assert.ok(t.candidates.every(c=>c.evidence.length));await dialog().getByText(/来源依据/).first().waitFor();await dialog().getByRole('button',{name:/^审核候选/}).click();await candidate(t.candidates[0].id).scrollIntoViewIfNeeded();await shot('review-desktop.png');});
+ if(!live)await check('new candidate generation replaces stale review edits despite reused candidate ids',async()=>{
+  const original=t.candidates.find(value=>value.kind==='object');await candidate(original.id).getByLabel('候选名称',{exact:true}).fill('旧识别的未提交编辑');await choose(original.id);
+  await dialog().getByRole('button',{name:'关闭并保留审核',exact:true}).click();
+  const result=structuredClone(t.runs.findLast(run=>run.status==='succeeded').result);result.candidates.find(value=>value.id===original.id).definition.name='重新识别的设备候选';
+  const submitted=await api('/recognition/tasks/'+t.id+'/candidates','POST',{revision:t.revision,result});assert.equal(submitted.status,200);t=submitted.body;
+  await page.evaluate(id=>{location.hash='ontology-recognition='+id;},t.id);await dialog().waitFor();
+  await candidate(original.id).getByLabel('候选名称',{exact:true}).waitFor();assert.equal(await candidate(original.id).getByLabel('候选名称',{exact:true}).inputValue(),'重新识别的设备候选');assert.equal(await candidate(original.id).getByRole('checkbox').first().isChecked(),false);
+ });
  const chosen=t.candidates.find(c=>c.kind==='object');assert.ok(chosen,'Model must return an object candidate');const edited='人工审核设备';
  await candidate(chosen.id).getByLabel('候选名称',{exact:true}).fill(edited);await choose(chosen.id);await candidate(chosen.id).locator('details').scrollIntoViewIfNeeded();await shot('review-evidence.png');await page.setViewportSize({width:390,height:844});for(const theme of ['light','dark']){await page.emulateMedia({colorScheme:theme});await candidate(chosen.id).getByLabel('候选名称',{exact:true}).scrollIntoViewIfNeeded();await shot('mobile-review-'+theme+'.png');}await page.setViewportSize({width:1440,height:1000});await page.emulateMedia({colorScheme:'light'});
  await check('safe task link reload retains review edits and selection',async()=>{await dialog().getByRole('button',{name:'关闭并保留审核',exact:true}).click();await page.evaluate(id=>{location.hash='ontology-recognition='+encodeURIComponent(id);},t.id);await dialog().waitFor();await candidate(chosen.id).getByLabel('候选名称',{exact:true}).waitFor();assert.equal(await candidate(chosen.id).getByLabel('候选名称',{exact:true}).inputValue(),edited);await page.reload();await page.waitForLoadState('networkidle');await dismissNativeSetup(page);await dialog().waitFor();await candidate(chosen.id).getByLabel('候选名称',{exact:true}).waitFor();assert.equal(await candidate(chosen.id).getByLabel('候选名称',{exact:true}).inputValue(),edited);assert.equal(await candidate(chosen.id).getByRole('checkbox').first().isChecked(),true);});
