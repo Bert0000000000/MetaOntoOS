@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import {isAbsolute} from 'node:path';
 import type {IdentityConfig} from './identity/service.ts';
-import {validateRecognitionBridge,type RecognitionBridgeConfig} from './recognition/transport.ts';
+import {validateRecognitionBridge,type RecognitionBridgeConfig} from './recognition/transport-config.ts';
 export interface RuntimeConfig { databaseUrl:string; apiToken:string; port:number; workspaceId:string; operatorId:string; vaultKey?:string; sharedReadOnly?:boolean;auth?:IdentityConfig;webOrigin?:string;principalId?:string;sessionCreatedAt?:string;sessionAgeMinutes?:number;recognitionBridge?:RecognitionBridgeConfig }
 export async function readConfig(file:string|URL=process.env.METAONTOOS_API_CONFIG||new URL('../.local/runtime-config.json',import.meta.url)):Promise<RuntimeConfig> {
   const config=JSON.parse(await readFile(file,'utf8')) as RuntimeConfig;

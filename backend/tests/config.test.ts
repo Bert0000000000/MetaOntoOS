@@ -3,7 +3,24 @@ import assert from 'node:assert/strict';
 import {mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,dirname,resolve} from 'node:path';
+import {spawnSync} from 'node:child_process';
 import {readConfig} from '../src/config.ts';
+
+test('launcher plain Node can import and validate private config with or without recognition bridge',async()=>{
+ const directory=await mkdtemp(join(tmpdir(),'metaontoos-plain-config-')),file=join(directory,'runtime.json');
+ const config={databaseUrl:'postgres://metaontoos_ontology_app:fixture@127.0.0.1:56422/postgres',apiToken:'fixture'.repeat(8),port:3104,workspaceId:'plain-node',operatorId:'fixture-operator'};
+ // Spawn execPath directly, without test runner execArgv or inherited loaders.
+ const env=Object.fromEntries(Object.entries(process.env).filter(([key])=>!['NODE_OPTIONS','METAONTOOS_RECOGNITION_ORIGIN','METAONTOOS_RECOGNITION_TOKEN'].includes(key.toUpperCase())));
+ const source=`const {readConfig}=await import(${JSON.stringify(new URL('../src/config.ts',import.meta.url).href)});const config=await readConfig(process.argv[1]);console.log(JSON.stringify({workspaceId:config.workspaceId,hasBridge:Boolean(config.recognitionBridge)}));`;
+ try{
+  for(const recognitionBridge of [undefined,{origin:'http://127.0.0.1:3131',token:'fixture-bridge-'.repeat(4)}]){
+   await writeFile(file,JSON.stringify({...config,...(recognitionBridge?{recognitionBridge}:{})}));
+   const child=spawnSync(process.execPath,['--input-type=module','--eval',source,file],{env,encoding:'utf8',timeout:10000});
+   assert.equal(child.status,0,child.stderr);assert.equal(child.error,undefined);
+   assert.deepEqual(JSON.parse(child.stdout),{workspaceId:'plain-node',hasBridge:Boolean(recognitionBridge)});
+  }
+ }finally{assert.equal(dirname(resolve(directory)),resolve(tmpdir()));await rm(directory,{recursive:true,force:true});}
+});
 
 test('external private configuration retains validation and can be selected by the launcher',async()=>{
   const directory=await mkdtemp(join(tmpdir(),'metaontoos-config-'));
