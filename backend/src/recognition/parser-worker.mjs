@@ -16,6 +16,7 @@ function xml(data,ordered=false){
   return new XMLParser({ignoreAttributes:false,attributeNamePrefix:'@',removeNSPrefix:true,parseTagValue:false,parseAttributeValue:false,trimValues:false,preserveOrder:ordered,processEntities:true}).parse(text);
 }
 async function archive(){
+  if(bytes.subarray(0,8).equals(Buffer.from([0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1])))fail('不支持加密或旧版二进制 Office 文档，请另存为未加密的 XLSX 或 DOCX。','UNSUPPORTED_ENCRYPTION');
   if(bytes[0]!==0x50||bytes[1]!==0x4b)fail('文件不是有效的 Office 压缩文档，可能已加密或损坏。');
   return await new Promise((resolve,reject)=>yauzl.fromBuffer(bytes,{lazyEntries:true,validateEntrySizes:true,strictFileNames:true},(err,zip)=>{
     if(err)return reject(err);const parts=new Map();let expanded=0,entries=0,finished=false;

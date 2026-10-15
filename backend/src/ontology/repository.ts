@@ -11,6 +11,7 @@ import { emptyModel,makeDraft,copyDraft,saveDraft,changeStatus,completeDraft,val
 import * as schema from './schema.ts';
 type Database=PostgresJsDatabase<typeof schema>;
 type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
+export type OntologyTransaction=Tx;
 export class OntologyRepository {
   private readonly client:ReturnType<typeof postgres>;private readonly db:Database;
   constructor(private readonly config:RuntimeConfig,private readonly authorize?:(tx:Tx,action:'read'|'write',scope:RuntimeConfig)=>Promise<void>,connection?:{client:ReturnType<typeof postgres>;db:Database}) {this.client=connection?.client??postgres(config.databaseUrl,{max:6,onnotice:()=>{}});this.db=connection?.db??drizzle(this.client,{schema});}
@@ -53,6 +54,9 @@ export class OntologyRepository {
     return row.snapshot;
   }
   load():Promise<OntologySnapshot> {return this.transaction(async(_tx,snapshot)=>snapshot,'read');}
+  /** Recognition shares the authorization and workspace lock of every model mutation. */
+  withRecognitionTransaction<T>(fn:(tx:Tx,snapshot:OntologySnapshot,scope:RuntimeConfig)=>Promise<T>,action:'read'|'write'='write'):Promise<T>{return this.transaction((tx,snapshot)=>fn(tx,snapshot,this.config),action);}
+  persistRecognitionModel(tx:Tx,model:OntologyModel,current:OntologySnapshot):Promise<OntologySnapshot>{validateTransition(current.model,model);return this.writeModel(tx,model,current);}
   private modelingContext() {return {secret:this.config.apiToken,workspaceId:this.config.workspaceId};}
   command(command:ModelingCommand,revision:number):Promise<OntologySnapshot> {
     const captured=structuredClone(command);

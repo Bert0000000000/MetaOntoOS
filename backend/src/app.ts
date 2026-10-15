@@ -14,6 +14,9 @@ import {sql} from 'drizzle-orm';
 import type {SharedCommand,AccessRequest,SharedState} from '../../frontend/packages/workbench/src/contracts/shared.ts';
 import {DomainError,type OntologyModel,type OntologyObject} from './ontology/domain.ts';
 import type {ModelingCommand,PublicationTarget,DataPreviewRequest} from '../../frontend/packages/workbench/src/contracts/ontology-modeling.ts';
+import {RecognitionRepository} from './recognition/repository.ts';
+import {RecognitionServiceImpl,type RecognitionAnalyzer} from './recognition/service.ts';
+import type {CreateRecognitionInput,AnalyzeRecognitionInput,PrepareRecognitionInput,SubmitRecognitionInput,RecognitionAdoptionInput} from '../../frontend/packages/workbench/src/contracts/recognition.ts';
 
 interface IdentityRequest {headers:Record<string,string|undefined>;method:string;url:string;identity?:VerifiedIdentity}
 function body(value:unknown):Record<string,unknown> {
@@ -33,7 +36,7 @@ class ApiErrors implements ExceptionFilter {
     response.status(status===400?422:status).send({message:error instanceof DomainError?error.message:status<500?'请求内容或路径无效。':'持久化操作失败，当前输入仍保留；请重试或重新读取。',code:error instanceof DomainError?error.code:status<500?'INVALID_REQUEST':'PERSISTENCE_FAILED'});
   }
 }
-export async function createApp(config:RuntimeConfig):Promise<NestFastifyApplication> {
+export async function createApp(config:RuntimeConfig,options:{recognitionAnalyzer?:RecognitionAnalyzer}={}):Promise<NestFastifyApplication> {
   const repo=new OntologyRepository(config,async(tx,action,scope)=>{
     const rows=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${config.workspaceId} for share`) as unknown as {state:SharedState}[];
     if(!rows[0])throw new DomainError('共享授权尚未初始化。',503,'AUTHORIZATION_UNAVAILABLE');
@@ -44,6 +47,8 @@ export async function createApp(config:RuntimeConfig):Promise<NestFastifyApplica
   if(identity)await shared.prepare();
   const sharedFor=(request:IdentityRequest)=>request.identity?shared.forActor(request.identity):shared;
   const ontologyFor=(request:IdentityRequest)=>request.identity?repo.forActor(request.identity):repo;
+  const recognitionRuns=new Map<string,AbortController>();
+  const recognitionFor=(request:IdentityRequest)=>new RecognitionServiceImpl(new RecognitionRepository(ontologyFor(request)),options.recognitionAnalyzer,recognitionRuns);
   const requireIdentity=()=>{if(!identity)throw new DomainError('账号服务尚未配置。',503,'IDENTITY_UNAVAILABLE');return identity;};
   const sessionResult=(result:IdentitySession,response:FastifyReply)=>{response.header('Set-Cookie',result.cookie);return {user:result.user,expiresAt:result.expiresAt};};
   const attempts=new Map<string,{count:number;until:number}>();
@@ -94,10 +99,23 @@ export async function createApp(config:RuntimeConfig):Promise<NestFastifyApplica
     @Post('drafts/:id/restore') @HttpCode(200) restore(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return ontologyFor(request).restoreDraft(id,revision(body(input).revision));}
     @Post('drafts/:id/complete') @HttpCode(200) complete(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return ontologyFor(request).completeDraft(id,revision(body(input).revision));}
   }
+  @Controller('api/ontology/recognition')
+  class RecognitionController {
+    @Get('tasks') list(@Req() request:IdentityRequest){return recognitionFor(request).list();}
+    @Post('tasks') @HttpCode(200) create(@Req() request:IdentityRequest,@Body() input:unknown){return recognitionFor(request).create(body(input) as unknown as CreateRecognitionInput);}
+    @Get('tasks/:id') get(@Req() request:IdentityRequest,@Param('id') id:string){return recognitionFor(request).get(id);}
+    @Post('tasks/:id/prepare') @HttpCode(200) prepare(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return recognitionFor(request).prepare(id,body(input) as unknown as PrepareRecognitionInput);}
+    @Post('tasks/:id/analyze') @HttpCode(200) analyze(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return recognitionFor(request).analyze(id,body(input) as unknown as AnalyzeRecognitionInput);}
+    @Post('tasks/:id/candidates') @HttpCode(200) candidates(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return recognitionFor(request).submitCandidates(id,body(input) as unknown as SubmitRecognitionInput);}
+    @Post('tasks/:id/cancel') @HttpCode(200) cancel(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){const b=body(input);if(Object.keys(b).some(k=>k!=='revision'))throw new DomainError('取消请求格式无效。');return recognitionFor(request).cancel(id,revision(b.revision));}
+    @Post('tasks/:id/adopt') @HttpCode(200) adopt(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return recognitionFor(request).adopt(id,body(input) as unknown as RecognitionAdoptionInput);}
+  }
   @Controller()
   class HealthController { @Get('health') async health(){if(identity){await identity.publicConfig();await repo.ready();}else{await shared.authorize('ontology','read');await repo.load();}return {ready:true,scope:'local-development-workspace'};} }
-  @Module({controllers:[OntologyController,SharedController,IdentityController,DshConfigController,HealthController]}) class AppModule {}
+  @Module({controllers:[OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,HealthController]}) class AppModule {}
   const app=await NestFactory.create<NestFastifyApplication>(AppModule,new FastifyAdapter({logger:false,bodyLimit:2*1024*1024}),{logger:false});
+  // Only the bounded base64 upload endpoint gets a larger envelope; other routes keep 2 MiB.
+  app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;method:string|string[];bodyLimit?:number})=>{if(route.url==='/api/ontology/recognition/tasks'&&route.method==='POST')route.bodyLimit=24*1024*1024;});
   const expected=createHash('sha256').update(config.apiToken).digest(),webOrigin=config.webOrigin??'http://127.0.0.1:3103';
   const guard:CanActivate={async canActivate(context:ExecutionContext){
     const request=context.switchToHttp().getRequest<IdentityRequest>();
@@ -113,9 +131,13 @@ export async function createApp(config:RuntimeConfig):Promise<NestFastifyApplica
       const read=[OntologyController.prototype.load,OntologyController.prototype.list,OntologyController.prototype.check,OntologyController.prototype.preview].includes(handler as never);
       await sharedFor(request).authorize('ontology',read?'read':'write');
     }
+    if(context.getClass()===RecognitionController){
+      const read=[RecognitionController.prototype.list,RecognitionController.prototype.get].includes(context.getHandler() as never);
+      await sharedFor(request).authorize('ontology',read?'read':'write');
+    }
     return true;
   }};
   app.useGlobalGuards(guard);app.useGlobalFilters(new ApiErrors());
-  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{await Promise.all([repo.close(),shared.close(),identity?.close()]);});
+  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await Promise.all([repo.close(),shared.close(),identity?.close()]);});
   await app.init();await app.getHttpAdapter().getInstance().ready();return app;
 }

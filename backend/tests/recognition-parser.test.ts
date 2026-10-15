@@ -52,4 +52,5 @@ test('rejects oversized/invalid uploads and caps actual archive expansion and sp
   await assert.rejects(parseRecognitionFiles([{name:'a.csv',base64:'a!!!'}]),(e:any)=>e.code==='INVALID_FILE');
   const archive=zipSync({'word/document.xml':new Uint8Array(33*1024*1024)});const bomb=await parseRecognitionFiles([upload('bomb.docx',archive)]);assert.equal(bomb.files[0].error?.code,'PARSE_LIMIT');
   const sparse=await parseRecognitionFiles([upload('sparse.xlsx',xlsx('<row r="1048576"><c r="XFD1048576"><v>1</v></c></row>'))]);assert.equal(sparse.files[0].error?.code,'PARSE_LIMIT');
+  const encrypted=await parseRecognitionFiles([upload('encrypted.xlsx',Buffer.from([0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1]))]);assert.equal(encrypted.files[0].error?.code,'UNSUPPORTED_ENCRYPTION');
 });
