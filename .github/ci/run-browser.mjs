@@ -38,6 +38,7 @@ const suites = {
     'integrations/dsh-workbench/scripts/test-platform-browser.mjs',
     'integrations/dsh-workbench/scripts/test-ontology-persistence-browser.mjs',
     'frontend/packages/workbench/tests/ontology-modal-keyboard.browser.mjs',
+    'frontend/packages/workbench/tests/dsh-runtime-browser.mjs',
     'integrations/dsh-workbench/scripts/test-floating-input-browser.mjs',
     'integrations/dsh-workbench/scripts/test-orbit-home-browser.mjs',
     'integrations/dsh-workbench/scripts/test-orbit-state-browser.mjs',

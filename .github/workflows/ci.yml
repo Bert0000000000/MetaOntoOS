@@ -82,6 +82,8 @@ jobs:
           npm run typecheck --prefix integrations/dsh-workbench
           npm run setup --prefix integrations/dsh-workbench
           npm run build:platform --prefix integrations/dsh-workbench
+      - name: Verify installed official runtime feature policies
+        run: node --test integrations/dsh-workbench/test/dsh-feature-policy.test.mjs integrations/dsh-workbench/test/dsh-runtime-config.test.mjs integrations/dsh-workbench/test/dsh-runtime-host.test.mjs
       - name: Upload verified build outputs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

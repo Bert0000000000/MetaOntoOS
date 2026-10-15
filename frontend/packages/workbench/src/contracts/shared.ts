@@ -23,17 +23,29 @@ export const dshFeatures=[
 ] as const;
 export type DshFeature=typeof dshFeatures[number]['id'];
 export type DshFlags=Record<DshFeature,boolean>;
+export interface DshRuntimeStatus {
+  status:'not-connected'|'applying'|'applied'|'error';
+  publishedVersion:number|null;
+  appliedVersion:number|null;
+  checkedAt:string|null;
+  appliedAt:string|null;
+  scope:'new-sessions';
+  message:string;
+  flags:DshFlags|null;
+  features:{id:keyof DshFlags;availableIn:string[];detail:string}[];
+}
 export interface SharedState {
   schemaVersion:1;revision:number;updatedAt:string;
   members:Principal[];groups:SharedGroup[];resources:SharedResource[];roles:SharedRole[];policies:SharedPolicy[];credentials:CredentialReference[];retiredCredentialIds:string[];
   identity:Versioned<IdentitySettings>;settings:Versioned<PublicSettings>&{overrides:ParameterOverride[];draftOverrides:ParameterOverride[]};dsh:Versioned<DshFlags>;
 }
-export interface SharedSnapshot {state:SharedState;operatorId:string;canManage:boolean;runtime:{dsh:'not-connected';identity:'host-bound'|'account'}}
+export interface SharedSnapshot {state:SharedState;operatorId:string;canManage:boolean;runtime:{dsh:'not-connected'|'host-managed';identity:'host-bound'|'account'}}
 export interface SharedCommand {revision:number;action:string;payload:Record<string,unknown>}
 export interface AccessRequest {subjectId:string;resourceId:string;action:string;delegateId?:string;ownerId?:string;amount?:number;sessionAgeMinutes?:number}
 export interface AccessDecision {decision:'allow'|'confirm'|'deny';access:boolean;reason:string;roles:string[];scope:'all'|'own'|'none';hiddenFields:string[];policyVersion?:number;reviewers?:string[];validMinutes?:number}
 export interface SharedChange {revision:number;at:string;actorId:string;action:string;targetId:string}
 export interface SharedService {
+  dshRuntime?(signal?:AbortSignal):Promise<DshRuntimeStatus>;
   load(signal?:AbortSignal):Promise<SharedSnapshot>;
   command(command:SharedCommand):Promise<SharedSnapshot>;
   evaluate(request:AccessRequest):Promise<AccessDecision>;

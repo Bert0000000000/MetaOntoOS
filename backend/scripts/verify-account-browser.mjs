@@ -13,6 +13,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {verifyTarget} from './local-target.mjs';
 import {dismissNativeSetup} from '../../integrations/dsh-workbench/scripts/browser-support.mjs';
 import {accountWebserverPatch,accountWebserverEntry} from '../../integrations/dsh-workbench/src/account-webserver-patch.mjs';
+import {verifyDshRuntime} from './dsh-runtime-acceptance.mjs';
 
 if(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS!=='true')throw new Error('Explicit isolated account acceptance authorization is required.');
 verifyTarget();
@@ -28,7 +29,9 @@ const configFile=resolve(caseRoot,'config.json'),origin='http://127.0.0.1:'+webP
 const bootstrapToken=randomBytes(32).toString('base64url'),password='Aa1!'+randomBytes(18).toString('hex');
 const adminEmail='metaontoos-auth-'+suffix+'@example.test',readerEmail='metaontoos-reader-'+suffix+'@example.test';
 const config={...original,port:apiPort,workspaceId,webOrigin:origin,auth:{...original.auth,bootstrapEmail:adminEmail,bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')}};
-const out=resolve(integration,'verification/account-service');await mkdir(out,{recursive:true});
+const runtimeAcceptance=process.env.METAONTOOS_DSH_RUNTIME_ACCEPTANCE==='true';
+const liveDirectory=runtimeAcceptance?'.local/dsh-runtime-live':'.local/account-auth-live';
+const out=resolve(integration,runtimeAcceptance?'verification/dsh-runtime':'verification/account-service');await mkdir(out,{recursive:true});
 const report={at:new Date().toISOString(),origin,provider:'existing local Supabase Auth / GoTrue',workspace:workspaceId,checks:[],errors:[],consoleErrors:[],modelRequests:[]};
 const secrets=[password,bootstrapToken,config.apiToken,config.databaseUrl,config.auth.anonKey,config.auth.serviceRoleKey];
 const clean=value=>secrets.reduce((text,secret)=>text.split(secret).join('[redacted]'),String(value)).replace(/([?&](?:token|auth|secret)[^=]*=)[^\s&"'<>]+/gi,'$1[redacted]');
@@ -37,7 +40,7 @@ const saved=JSON.parse(await readFile(resolve(root,'backend/.local/migration-adm
 const admin=postgres(saved.databaseUrl,{max:1,onnotice:()=>{}}),createdUsers=new Map(),children=[];
 let browser,page,api;
 const apiArgs=['--require',resolve(root,'backend/node_modules/tsx/dist/preflight.cjs'),'--import',pathToFileURL(resolve(root,'backend/node_modules/tsx/dist/loader.mjs')).href,resolve(root,'backend/src/main.ts')];
-const env={...process.env,METAONTOOS_API_CONFIG:configFile,METAONTOOS_ONTOLOGY_CONFIG:configFile,TSX_TSCONFIG_PATH:resolve(root,'backend/tsconfig.json'),METAONTOOS_PLATFORM_INSTANCE:'true',METAONTOOS_PLATFORM_DIR:'.local/account-auth-live',METAONTOOS_WEBSITE_ROOT:resolve(integration,'.local/frontend-auth-stage'),DSH_HOME:resolve(caseRoot,'home')};
+const env={...process.env,METAONTOOS_API_CONFIG:configFile,METAONTOOS_ONTOLOGY_CONFIG:configFile,TSX_TSCONFIG_PATH:resolve(root,'backend/tsconfig.json'),METAONTOOS_PLATFORM_INSTANCE:'true',METAONTOOS_PLATFORM_DIR:liveDirectory,METAONTOOS_WEBSITE_ROOT:runtimeAcceptance?resolve(root,'frontend/.local/dsh-runtime-frontend/dist'):resolve(integration,'.local/frontend-auth-stage'),DSH_HOME:resolve(caseRoot,'home')};
 function launch(name,args,cwd=root){const log=openSync(resolve(caseRoot,name+'.log'),'a');let child;try{child=spawn(process.execPath,args,{cwd,env,windowsHide:true,stdio:['ignore',log,log]});}finally{closeSync(log);}child.on('error',()=>{});children.push(child);return child;}
 async function stop(child){if(!child||child.exitCode!==null||child.signalCode!==null)return;child.kill();for(let i=0;i<100&&child.exitCode===null&&child.signalCode===null;i++)await delay(100);assert.ok(child.exitCode!==null||child.signalCode!==null,'owned acceptance process stopped');}
 async function waitFor(check,label){for(let i=0;i<160;i++){if(await check())return;await delay(250);}throw new Error(label+' did not become ready');}
@@ -52,9 +55,16 @@ async function snapshot(){
   const result={};
   for(const schema of ['metaontoos_ontology','metaontoos_shared','metaontoos_identity','storage']){
     const tables=await admin`select tablename from pg_tables where schemaname=${schema} order by tablename`;result[schema]={};
-    for(const {tablename} of tables){const rows=await admin`select to_jsonb(t)::text as data from ${admin(schema+'.'+tablename)} t order by to_jsonb(t)::text`;result[schema][tablename]={count:rows.length,sha256:createHash('sha256').update(JSON.stringify(rows)).digest('hex')};}
+    for(const {tablename} of tables){
+      // Live canonical sessions may legitimately refresh while isolated tests run.
+      // Preserve bindings, admission/revocation and expiry; exclude only rotating provider material.
+      const rows=schema==='metaontoos_identity'&&tablename==='sessions'
+        ?await admin`select (to_jsonb(t)-'envelope'-'provider_expires_at')::text as data from ${admin(schema+'.'+tablename)} t order by id`
+        :await admin`select to_jsonb(t)::text as data from ${admin(schema+'.'+tablename)} t order by to_jsonb(t)::text`;
+      result[schema][tablename]={count:rows.length,sha256:createHash('sha256').update(JSON.stringify(rows)).digest('hex')};
+    }
   }
-  const users=await admin`select to_jsonb(t)::text as data from auth.users t order by id`;result.authUsers={count:users.length,sha256:createHash('sha256').update(JSON.stringify(users)).digest('hex')};
+  const users=await admin`select jsonb_build_object('id',id,'email',email,'created_at',created_at,'encrypted_password',encrypted_password,'aud',aud,'role',role,'is_super_admin',is_super_admin,'raw_app_meta_data',raw_app_meta_data,'raw_user_meta_data',raw_user_meta_data,'deleted_at',deleted_at,'banned_until',banned_until)::text as data from auth.users order by id`;result.authUsers={count:users.length,sha256:createHash('sha256').update(JSON.stringify(users)).digest('hex')};
   return result;
 }
 const before=await snapshot();
@@ -62,13 +72,14 @@ const beforeUserIds=new Set((await admin`select id from auth.users`).map(user=>u
 try {
   await free(webPort);await free(apiPort);
   await writeFile(configFile,JSON.stringify(config),{mode:0o600});
-  await cp(resolve(integration,'.local/account-auth-frontend-check/plugin'),resolve(integration,'.local/account-auth-live/plugin'),{recursive:true});
-  const client=await readFile(resolve(integration,'.local/account-auth-live/plugin/client.js'));let servedClient=false;
+  await cp(resolve(integration,runtimeAcceptance?'.local/dsh-runtime-check/plugin':'.local/account-auth-frontend-check/plugin'),resolve(integration,liveDirectory,'plugin'),{recursive:true});
+  const client=await readFile(resolve(integration,liveDirectory,'plugin/client.js'));let servedClient=false;
   const patch=resolve(caseRoot,'workbench.patch.yml');
-  await writeFile(patch,`${accountWebserverPatch(accountWebserverEntry)}- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(pathToFileURL(resolve(integration,'.local/account-auth-live/plugin/host.mjs')).href)}\n`);
+  await writeFile(patch,`${accountWebserverPatch(accountWebserverEntry)}- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(pathToFileURL(resolve(integration,liveDirectory,'plugin/host.mjs')).href)}\n${runtimeAcceptance?`    - id: metaontoos-dsh-acceptance\n      name: ${JSON.stringify(pathToFileURL(resolve(root,'backend/scripts/fixtures/dsh-runtime-probe.mjs')).href)}\n`:''}`);
   api=launch('api',apiArgs,resolve(root,'backend'));
   await waitFor(async()=>{try{return (await fetch('http://127.0.0.1:'+apiPort+'/health')).ok;}catch{return false;}},'API');
-  launch('workbench',[resolve(integration,'.local/node_modules/@deepseek-ai/dsh/lib/bin.js'),'--profile','web','--patch',patch,'--host','127.0.0.1','--port',String(webPort),'--no-open']);
+  const workbenchArgs=[resolve(integration,'.local/node_modules/@deepseek-ai/dsh/lib/bin.js'),'--profile','web','--patch',patch,'--host','127.0.0.1','--port',String(webPort),'--no-open'];
+  let workbench=launch('workbench',workbenchArgs);
   await waitFor(async()=>{try{const r=await fetch(origin+'/metaontoos-platform/auth/config');return r.ok&&(await r.json()).mode==='account';}catch{return false;}},'Workbench');
   const {chromium}=createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE||'C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json')('playwright');
   browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:1440,height:1000},locale:'zh-CN'});page=await context.newPage();page.setDefaultTimeout(15000);
@@ -88,6 +99,14 @@ try {
     const cookies=await context.cookies();assert.equal(cookies.find(cookie=>cookie.name==='metaontoos_session').httpOnly,true);
     assert.equal(await page.evaluate(()=>document.cookie.includes('metaontoos_session')),false);
   });
+  if(runtimeAcceptance)await verifyDshRuntime({page,apiCall,check,waitFor,report,out,restartWorkbench:async()=>{
+    await stop(workbench);await free(webPort);workbench=launch('workbench-restarted',workbenchArgs);
+    await waitFor(async()=>{try{const r=await fetch(origin+'/metaontoos-platform/auth/config');return r.ok&&(await r.json()).mode==='account';}catch{return false;}},'Cold-restarted workbench');
+    documentGeneration++;await page.goto(origin+'/website/login',{waitUntil:'domcontentloaded'});
+    // Re-enter using the existing business session; the host may rotate its admission token.
+    await page.evaluate(()=>{const form=document.createElement('form');form.method='POST';form.action='/metaontoos-platform/auth/enter';document.body.append(form);form.submit();});
+    await page.waitForURL(url=>url.pathname==='/');await page.getByTestId('platform-home').waitFor();await dismissNativeSetup(page,6000);
+  }});
   let state,draftId;
   await check('正式共享账号页创建真实Auth用户，角色绑定与本体持久读写贯通',async()=>{
     await page.getByTestId('metaontoos-center-SHARED').click();await page.getByTestId('shared-frontend').waitFor();
@@ -160,8 +179,9 @@ finally {
   for(const user of listed.body.users??[])if([adminEmail,readerEmail].includes(user.email)&&!beforeUserIds.has(user.id))createdUsers.set(user.id,user.email);
   for(const [id,email] of createdUsers){const current=await provider('admin/users/'+id);assert.equal(current.body.email,email);assert.ok(email.includes(suffix));assert.equal((await provider('admin/users/'+id,'DELETE')).status,200);}
   await admin.begin(async tx=>{for(const table of ['metaontoos_identity.sessions','metaontoos_identity.accounts','metaontoos_ontology.draft_history','metaontoos_ontology.model_history','metaontoos_ontology.objects','metaontoos_ontology.drafts','metaontoos_shared.secrets','metaontoos_shared.history'])await tx`delete from ${tx(table)} where workspace_id=${workspaceId}`;await tx`delete from metaontoos_ontology.workspaces where id=${workspaceId}`;await tx`delete from metaontoos_shared.workspaces where id=${workspaceId}`;});
-  const after=await snapshot();assert.deepEqual(after,before);report.existingBusinessIdentityUsersAndStoragePreserved=true;report.authAuditEvents='Provider may retain new audit events; no audit records were deleted.';
+  const after=await snapshot();assert.deepEqual(after,before);report.existingBusinessIdentityUsersAndStoragePreserved=true;report.authAuditEvents='Provider may retain new audit events; live session token rotation fields and provider login timestamps are excluded from preservation hashes. No audit records were deleted.';
   }catch(error){process.exitCode=1;report.cleanupFailure=clean(error.message);console.error('Acceptance cleanup or preservation check failed; inspect its private proof.');}
-  finally{await admin.end();await unlink(configFile).catch(()=>{});await unlink(resolve(integration,'.local/account-auth-live/runtime.json')).catch(()=>{});}
+  finally{await admin.end();await unlink(configFile).catch(()=>{});await unlink(resolve(integration,liveDirectory,'runtime.json')).catch(()=>{});}
+  if(runtimeAcceptance){const counts=new Map();for(const error of report.consoleErrors){const first=error.split('\n')[0];counts.set(first,(counts.get(first)??0)+1);}report.consoleErrors=[...counts.keys()];report.consoleErrorCounts=Object.fromEntries(counts);}
   report.finishedAt=new Date().toISOString();await writeFile(resolve(out,'report.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({passed:!report.failure&&!report.cleanupFailure,checks:report.checks.length,preserved:report.existingBusinessIdentityUsersAndStoragePreserved,output:out}));
 }

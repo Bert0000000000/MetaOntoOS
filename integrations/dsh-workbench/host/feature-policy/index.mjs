@@ -1,0 +1,209 @@
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+
+const localRequire = createRequire(new URL('../../.local/package.json', import.meta.url));
+const sourceRequire = createRequire(import.meta.url);
+const load = async name => {
+  let entry;
+  try { entry = localRequire.resolve(name); }
+  catch (error) { if (error.code !== 'MODULE_NOT_FOUND') throw error; entry = sourceRequire.resolve(name); }
+  return import(pathToFileURL(entry).href);
+};
+const { default: z } = await load('@deepseek-ai/schemastery');
+const { scopeOf, scopeParentOf } = await load('@deepseek-ai/dsh-scope');
+
+export const POLICY_ID = 'metaontoos-dsh-feature-policy';
+export const name = POLICY_ID;
+export const inject = ['agents', 'tools', 'systemPrompt'];
+export const Config = z.object({
+  flags: z.object(Object.fromEntries([
+    'plan', 'goal', 'subagents', 'agentTeams', 'mcp', 'webSearch', 'webFetch',
+    'fileEditing', 'shell', 'backgroundJobs', 'sessionLog',
+  ].map(key => [key, z.boolean().required()]))).required(),
+  teamEligible: z.boolean().default(false),
+  version: z.number().step(1).min(0),
+  // Reconciler-owned restoration data: schema validation must retain it unchanged.
+  baseline: z.any(),
+});
+
+const WRITE_TOOLS = new Set(['write', 'edit']);
+const MCP_RESOURCE_TOOLS = new Set(['list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource']);
+const DIRECT_TOOLS = new Set(['subagent', 'subagent_fork', 'workflow', 'delegate', 'spawn_agent', 'fork_agent', 'list_subagent_models', 'list_agents', 'send_message', 'interrupt_agent', 'wait_agent']);
+const TEAM_TOOLS = new Set(['spawn_teammate', 'list_agents', 'send_message', 'interrupt_agent', 'wait_agent', 'team_task_create', 'team_task_get', 'team_task_list', 'team_task_update']);
+const installedPolicies = new WeakMap();
+const pendingTeamCleanup = new WeakMap();
+const teamToolOwners = new WeakMap();
+
+const isMcp = name => name.startsWith('mcp__') || MCP_RESOURCE_TOOLS.has(name);
+const disabledName = (name, flags, teamEnabled) => {
+  if (!flags.fileEditing && WRITE_TOOLS.has(name)) return true;
+  if (!flags.mcp && isMcp(name)) return true;
+  if (TEAM_TOOLS.has(name)) return !teamEnabled && (!DIRECT_TOOLS.has(name) || !flags.subagents);
+  return DIRECT_TOOLS.has(name) && (!flags.subagents || teamEnabled);
+};
+
+/** Safe evidence from policy installation on an exact live Agent; never includes host config. */
+export function inspectPolicy(agent) {
+  const installed = installedPolicies.get(agent);
+  return installed ? structuredClone(installed) : null;
+}
+
+export async function apply(ctx, config) {
+  const presetKey = scopeOf(ctx);
+  if (presetKey === undefined) throw new Error('dsh feature policy must be installed inside an Agent preset scope');
+  const flags = Object.freeze({ ...config.flags });
+  const teamEnabled = flags.agentTeams && config.teamEligible;
+  if (teamEnabled && !ctx.get('agentTeams')) throw new Error('Team policy requires the official agentTeams manager');
+  const officialTeam = teamEnabled ? await load('@deepseek-ai/dsh-experimental-tool-agent-team') : null;
+  const agents = ctx.agents;
+  const installed = new Map();
+  let active = true, refreshScheduled = false, refreshing = false;
+  // A blank native Web session can rebind the same Agent to another preset.
+  // Guards belong to the preset layer so the current ancestry is authoritative
+  // immediately, including while obsolete own-layer Team tools drain away.
+  ctx.tools.guard(exec => {
+    if ((!teamEnabled && TEAM_TOOLS.has(exec.name) && teamToolOwners.has(exec.agent)) || disabledName(exec.name, flags, teamEnabled)) {
+      return `MetaOntoOS published policy disables ${exec.name}`;
+    }
+    if (!flags.fileEditing && exec.name === 'str_replace_editor' && exec.arguments?.command !== 'view') {
+      return 'MetaOntoOS published policy disables file editing';
+    }
+  });
+  const owns = agent => scopeParentOf(agent) === presetKey;
+  const release = agent => {
+    const state = installed.get(agent);
+    if (!state) return Promise.resolve();
+    state.disposed = true;
+    installed.delete(agent);
+    if (installedPolicies.get(agent) === state.evidence) installedPolicies.delete(agent);
+    const cleanup = state.disposers.reverse().map(dispose => dispose());
+    if (state.teamFiber) cleanup.push(state.teamFiber.dispose());
+    if (state.ready) cleanup.push(state.ready);
+    const previous = pendingTeamCleanup.get(agent);
+    if (previous) cleanup.push(previous);
+    const pending = Promise.allSettled(cleanup).then(() => {
+      if (teamToolOwners.get(agent) === state) teamToolOwners.delete(agent);
+      if (pendingTeamCleanup.get(agent) === pending) pendingTeamCleanup.delete(agent);
+    });
+    pendingTeamCleanup.set(agent, pending);
+    return pending;
+  };
+  const refreshMask = (agent, state) => {
+    // schemas() enumerates end capabilities even under PTC; wire assembly owns
+    // the run_code collapse. Parent-only enumeration excludes the Agent's own
+    // registrations, which the public restriction contract exempts.
+    const deny = agent.ctx.tools.schemas(scopeParentOf(agent)).map(tool => tool.name)
+      .filter(name => !state.names.has(name) && disabledName(name, flags, teamEnabled));
+    if (!deny.length) return;
+    state.disposers.push(agent.ctx.tools.restrict({ deny }));
+    for (const name of deny) state.names.add(name);
+    state.evidence.restrictedNames = [...state.names];
+  };
+  // Registry-subject change notifications are intentionally unfiltered. Batch
+  // a burst into one pass; restrictions emit the same event, so suppress our
+  // own recursive notifications and append each inherited denied name once.
+  ctx.on('tools/change', () => {
+    if (!active || refreshing || refreshScheduled || !installed.size) return;
+    refreshScheduled = true;
+    queueMicrotask(() => {
+      refreshScheduled = false;
+      if (!active) return;
+      refreshing = true;
+      try {
+        for (const [agent, state] of installed) {
+          if (!owns(agent)) { void release(agent); continue; }
+          try { refreshMask(agent, state); delete state.evidence.visibilityError; }
+          catch {
+            state.evidence.visibilityError = 'Unable to refresh inherited tool visibility';
+            ctx.logger.warn('MetaOntoOS inherited tool visibility refresh failed; execution guards remain active');
+          }
+        }
+      } finally { refreshing = false; }
+    });
+  });
+  const install = agent => {
+    if (!active || !owns(agent)) return Promise.resolve();
+    if (installed.has(agent)) return installed.get(agent).ready;
+    const state = {
+      disposers: [], names: new Set(), disposed: false, teamFiber: null, ready: null,
+      evidence: { version: config.version ?? null, flags, teamEligible: config.teamEligible, teamEnabled, restrictedNames: [] },
+    };
+    try {
+      refreshMask(agent, state);
+      installed.set(agent, state);
+      installedPolicies.set(agent, state.evidence);
+      const previousCleanup = pendingTeamCleanup.get(agent);
+      state.ready = teamEnabled ? (async () => {
+        if (previousCleanup) await previousCleanup;
+        if (state.disposed || !active || !owns(agent)) return;
+        // The official implementation is unchanged. Its initialization scan
+        // sees this exact live Agent only, under an Agent-owned plugin fiber.
+        // Save the pending fiber before awaiting it so rapid select/dispose
+        // can cancel its startup as well as already installed tools.
+        const fiber = agent.ctx.plugin({
+          inject: ['agents', 'agentTeams', 'tools', 'systemPrompt'],
+          apply: async owner => {
+            if (state.disposed) return;
+            const scoped = owner.isolate('agents');
+            await scoped.plugin({ apply: child => {
+              if (!state.disposed) child.provide('agents', exactAgentRegistry(agents, agent));
+            } });
+            if (state.disposed) return;
+            const toolsFiber = await scoped.plugin(officialTeam);
+            if (!state.disposed && toolsFiber.state !== 2) throw new Error(`Official Team tool plugin did not activate (${toolsFiber.state})`);
+          },
+        });
+        state.teamFiber = fiber;
+        teamToolOwners.set(agent, state);
+        try {
+          await fiber;
+          if (!state.disposed && fiber.state !== 2) throw new Error(`Agent Team owner did not activate (${fiber.state})`);
+        } catch (error) { if (!state.disposed) throw error; }
+      })() : Promise.resolve();
+      return state.ready;
+    } catch (error) {
+      for (const dispose of state.disposers.reverse()) dispose();
+      throw error;
+    }
+  };
+  ctx.on('agent/created', ({ agent }) => install(agent));
+  // The official registry emits this global notification after recompose and
+  // the durable selected record. It does not publish a second agent/created.
+  ctx.on('agent-preset/selected', sessionId => {
+    const agent = agents.get(sessionId);
+    if (!agent) return;
+    if (!owns(agent)) { void release(agent); return; }
+    void install(agent).catch(() => {
+      const state = installed.get(agent);
+      if (!state || state.disposed) return;
+      state.evidence.teamError = 'Unable to initialize official Team tools for the selected preset';
+      ctx.logger.warn('MetaOntoOS selected-preset Team initialization failed');
+    });
+  });
+  ctx.on('agent/disposed', ({ agent }) => release(agent));
+  ctx.effect(() => async () => {
+    active = false;
+    await Promise.all([...installed.keys()].map(release));
+  }, 'metaontoos.featurePolicy()');
+}
+
+/** Preserve the official registry API while limiting Team startup to one Agent. */
+function exactAgentRegistry(agents, agent) {
+  const exactList = () => [agent];
+  return new Proxy(agents, {
+    get(target, key) {
+      if (key === 'list') return exactList;
+      const value = Reflect.get(target, key, target);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+    // Cordis traces service methods through their descriptors. A get-only
+    // proxy is bypassed by that public tracing layer, re-enabling the scan.
+    getOwnPropertyDescriptor(target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+      if (descriptor && !descriptor.configurable) return descriptor;
+      const value = key === 'list' ? exactList : Reflect.get(target, key, target);
+      if (typeof value === 'function') return { configurable: true, enumerable: false, writable: false, value: key === 'list' ? value : value.bind(target) };
+      return descriptor;
+    },
+  });
+}

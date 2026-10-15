@@ -1,0 +1,350 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+let runtime;
+try {
+  const require = createRequire(new URL('../.local/package.json', import.meta.url));
+  const load = name => import(pathToFileURL(require.resolve(`@deepseek-ai/${name}`)).href);
+  const modules = await Promise.all([
+    'cordis', 'dsh-scope', 'dsh-agent', 'dsh-session', 'dsh-system-prompt',
+    'dsh-tools', 'dsh-llm', 'dsh-session-projection', 'dsh-agent-loop',
+    'dsh-subagent', 'dsh-working-directory', 'dsh-session-persistence-jsonl',
+    'dsh-experimental-agent-team', 'dsh-fs-local', 'dsh-client-modules',
+  ].map(load));
+  runtime = Object.assign({}, ...modules, { JsonlSessionPersistence: modules[11].default, LocalFs: modules[13].default });
+} catch (error) { if (error.code !== 'MODULE_NOT_FOUND') throw error; }
+
+const flags = overrides => ({
+  plan: true, goal: true, subagents: true, agentTeams: false, mcp: true,
+  webSearch: true, webFetch: true, fileEditing: true, shell: true,
+  backgroundJobs: true, sessionLog: false, ...overrides,
+});
+
+async function fixture(t, { teams = true } = {}) {
+  const policy = await import('../host/feature-policy/index.mjs');
+  const directory = await mkdtemp(join(tmpdir(), 'metaontoos-dsh-policy-'));
+  const ctx = new runtime.Context();
+  t.after(async () => { await ctx.fiber.dispose(); await rm(directory, { recursive: true, force: true }); });
+  for (const plugin of [runtime.AgentRegistry, runtime.SessionStore, runtime.LlmRuntime,
+    runtime.SystemPrompt, runtime.ToolRuntime, runtime.SessionProjectionRegistry,
+    runtime.LocalFs, runtime.WorkingDirectoryService, runtime.SubagentRuntime]) {
+    assert.ok(plugin, 'pinned runtime exports each fixture service');
+    const fiber = await ctx.plugin(plugin);
+    assert.equal(fiber.state, 2, plugin.name);
+  }
+  await ctx.plugin(runtime.JsonlSessionPersistence, { root: directory });
+  await ctx.plugin(runtime.AgentLoop);
+  if (teams) await ctx.plugin(runtime.TeamService);
+  let id = 0;
+  const executions = [];
+  const tool = (scope, name) => scope.plugin({ inject: ['tools'], apply: ctx => ctx.tools.register(runtime.defineTool({
+    name, description: `Fixture ${name}`, parameters: { command: { type: 'string' } },
+    output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
+    async execute() { executions.push(name); return `${name}:executed`; },
+  })) });
+  const preset = async (config, toolNames = []) => {
+    const key = {};
+    let scope;
+    await ctx.plugin({ inject: ['agents', 'tools', 'systemPrompt'], apply: ctx => { scope = runtime.createScope(ctx, key); } });
+    for (const name of toolNames) await tool(scope.ctx, name);
+    const fiber = config ? await scope.ctx.plugin(policy, config) : undefined;
+    if (fiber) assert.equal(fiber.state, 2, 'policy plugin is active');
+    return { ...scope, key, fiber };
+  };
+  const handles = new WeakMap();
+  const bindings = new WeakMap();
+  const agent = async preset => {
+    const handle = await ctx.agents.create({
+      sessionId: `policy-fixture-${++id}`,
+      setup(_agentCtx, agent) { bindings.set(agent, runtime.bindScopeParent(agent, preset.key)); },
+    });
+    handles.set(handle.agent, handle);
+    return handle.agent;
+  };
+  const execute = (agent, name, args = {}) => ctx.tools.execute({
+    callId: `policy-call-${++id}`, name, arguments: args, agent,
+    signal: new AbortController().signal,
+  });
+  const rebind = (agent, preset) => bindings.get(agent).rebind(preset.key);
+  const selected = agent => { ctx.emit('tools/change'); ctx.emit('agent-preset/selected', agent.id, 'fixture-preset'); };
+  const select = (agent, preset) => { rebind(agent, preset); selected(agent); };
+  return { ctx, policy, preset, agent, tool, execute, executions, rebind, selected, select, disposeAgent: agent => handles.get(agent).dispose() };
+}
+
+const settleSelection = () => new Promise(setImmediate);
+
+test('file restrictions target new actual Agents while retaining preset reads and old generation writes', { skip: !runtime }, async t => {
+  const f = await fixture(t);
+  const before = await f.preset(null, ['read', 'read_image', 'write', 'edit']);
+  const oldAgent = await f.agent(before);
+  const after = await f.preset({ flags: flags({ fileEditing: false }), teamEligible: true }, ['read', 'read_image', 'write', 'edit']);
+  const newAgent = await f.agent(after);
+  assert.equal(f.ctx.tools.get('write', newAgent), undefined);
+  assert.equal(f.ctx.tools.get('edit', newAgent), undefined);
+  assert.ok(f.ctx.tools.get('write', after.key), 'policy must not mask the preset itself');
+  assert.ok(f.ctx.tools.get('write', oldAgent));
+  assert.equal((await f.execute(oldAgent, 'write')).isError, false);
+  assert.equal((await f.execute(newAgent, 'read')).isError, false);
+  assert.equal((await f.execute(newAgent, 'read_image')).isError, false);
+  assert.equal((await f.execute(newAgent, 'write')).isError, true);
+  assert.deepEqual(f.ctx.tools.schemas(newAgent).map(tool => tool.name).sort(), ['read', 'read_image']);
+});
+
+test('monotonic guard denies new local writes, late MCP tools and editor mutations after an allow listener', { skip: !runtime }, async t => {
+  const f = await fixture(t);
+  const preset = await f.preset({ flags: flags({ fileEditing: false, mcp: false }), teamEligible: true }, ['read', 'write', 'str_replace_editor', 'mcp__existing__read', 'list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource']);
+  const agent = await f.agent(preset);
+  agent.ctx.on('tools/pre-execute', () => ({ kind: 'allow' }));
+  await f.tool(agent.ctx, 'write');
+  await f.tool(agent.ctx, 'mcp__late__mutate');
+  assert.ok(f.ctx.tools.get('mcp__late__mutate', agent), 'own-layer tools stay visible by the official restriction contract');
+  for (const name of ['mcp__existing__read', 'list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource']) {
+    assert.equal(f.ctx.tools.get(name, agent), undefined);
+  }
+  for (const [name, args] of [['write', {}], ['mcp__late__mutate', {}], ['str_replace_editor', { command: 'str_replace' }], ['str_replace_editor', {}]]) {
+    const result = await f.execute(agent, name, args);
+    assert.equal(result.isError, true, name);
+    assert.match(result.error?.message ?? '', /MetaOntoOS published policy/, JSON.stringify(result));
+  }
+  assert.equal((await f.execute(agent, 'str_replace_editor', { command: 'view' })).isError, false);
+  assert.equal((await f.execute(agent, 'read')).isError, false);
+  assert.deepEqual(f.executions, ['str_replace_editor', 'read']);
+});
+
+test('official Team plugin installs once per eligible new Agent without startup scans of old or unrelated Agents', { skip: !runtime }, async t => {
+  const f = await fixture(t);
+  const oldPreset = await f.preset(null);
+  const oldAgent = await f.agent(oldPreset);
+  const config = { version: 7, flags: flags({ agentTeams: true, subagents: false }), teamEligible: true, baseline: { leaf: { disabled: false } } };
+  const first = await f.preset(config);
+  const firstAgent = await f.agent(first);
+  const second = await f.preset(config);
+  const secondAgent = await f.agent(second);
+  const minimal = await f.preset({ ...config, teamEligible: false });
+  const minimalAgent = await f.agent(minimal);
+  const unrelatedAgent = await f.agent(oldPreset);
+  assert.equal(f.ctx.tools.get('spawn_teammate', oldAgent), undefined);
+  assert.equal(f.ctx.tools.get('spawn_teammate', unrelatedAgent), undefined);
+  assert.equal(f.ctx.tools.get('spawn_teammate', minimalAgent), undefined);
+  for (const agent of [firstAgent, secondAgent]) {
+    assert.ok(f.ctx.tools.get('spawn_teammate', agent));
+    assert.equal(f.ctx.tools.schemas(agent).filter(tool => tool.name === 'list_agents').length, 1);
+    const result = await f.execute(agent, 'list_agents');
+    assert.equal(result.isError, false);
+    assert.equal(result.value[0].target, 'lead');
+    const prompt = await f.ctx.systemPrompt.assemble({ scope: agent });
+    assert.equal(prompt.sections.filter(section => section.name === 'team:policy').length, 1);
+  }
+  await first.fiber.dispose();
+  assert.equal(f.ctx.tools.get('spawn_teammate', firstAgent), undefined);
+  assert.ok(f.ctx.tools.get('spawn_teammate', secondAgent));
+});
+
+test('restored flags affect a new generation, keep old guards, and expose detached exact-version evidence', { skip: !runtime }, async t => {
+  const f = await fixture(t);
+  const baseline = { shell: { disabled: { __raw__: 'existing platform expression' } } };
+  const restrictive = await f.preset({ version: 8, flags: flags({ fileEditing: false, mcp: false, subagents: false }), baseline }, ['write', 'mcp__data__query']);
+  const oldAgent = await f.agent(restrictive);
+  const restored = await f.preset({ version: 9, flags: flags({ fileEditing: true, mcp: true, subagents: true }) }, ['write', 'mcp__data__query']);
+  const newAgent = await f.agent(restored);
+  assert.equal((await f.execute(oldAgent, 'write')).isError, true);
+  assert.equal((await f.execute(oldAgent, 'mcp__data__query')).isError, true);
+  assert.equal((await f.execute(newAgent, 'write')).isError, false);
+  assert.equal((await f.execute(newAgent, 'mcp__data__query')).isError, false);
+  assert.deepEqual(restrictive.fiber.config.baseline, baseline);
+  assert.equal(f.policy.inspectPolicy(oldAgent).version, 8);
+  const evidence = f.policy.inspectPolicy(newAgent);
+  assert.equal(evidence.version, 9);
+  evidence.flags.mcp = false;
+  assert.equal(f.policy.inspectPolicy(newAgent).flags.mcp, true);
+  await f.disposeAgent(newAgent);
+  assert.equal(f.policy.inspectPolicy(newAgent), null);
+});
+
+test('PTC Agents hide inherited write and MCP schemas while preserving their run_code transport', { skip: !runtime }, async t => {
+  const f = await fixture(t);
+  const preset = await f.preset({ flags: flags({ fileEditing: false, mcp: false }) }, ['read', 'write', 'mcp__data__query']);
+  await preset.ctx.plugin({ inject: ['tools'], apply: ctx => { ctx.tools.presentAs('ptc'); } });
+  const agent = await f.agent(preset);
+  assert.deepEqual(f.ctx.tools.schemas(agent).map(tool => tool.name).sort(), ['read', 'run_code']);
+  assert.ok(f.ctx.tools.get('run_code', agent));
+  assert.equal(f.ctx.tools.get('write', agent), undefined);
+  assert.equal(f.ctx.tools.get('mcp__data__query', agent), undefined);
+});
+
+test('ineligible and disabled Teams reject inherited Team-only tools while preserving allowed direct controls', { skip: !runtime }, async t => {
+  const f = await fixture(t);
+  const preset = await f.preset({ flags: flags({ agentTeams: true, subagents: true }), teamEligible: false }, ['spawn_teammate', 'team_task_create', 'list_agents', 'send_message', 'subagent']);
+  const agent = await f.agent(preset);
+  assert.equal(f.ctx.tools.get('spawn_teammate', agent), undefined);
+  assert.equal(f.ctx.tools.get('team_task_create', agent), undefined);
+  assert.equal((await f.execute(agent, 'list_agents')).isError, false);
+  assert.equal((await f.execute(agent, 'send_message')).isError, false);
+  assert.equal((await f.execute(agent, 'subagent')).isError, false);
+});
+
+test('disabled direct delegation hides inherited controls and rejects later local registration', { skip: !runtime }, async t => {
+  const f = await fixture(t);
+  const preset = await f.preset({ flags: flags({ subagents: false }) }, ['subagent', 'subagent_fork', 'workflow', 'list_agents', 'send_message', 'read']);
+  const agent = await f.agent(preset);
+  assert.deepEqual(f.ctx.tools.schemas(agent).map(tool => tool.name), ['read']);
+  await f.tool(agent.ctx, 'subagent');
+  assert.equal((await f.execute(agent, 'subagent')).isError, true);
+  assert.deepEqual(f.executions, []);
+});
+
+test('disabled Teams need no TeamService for active policy, write filtering or dynamic MCP guards', { skip: !runtime }, async t => {
+  const f = await fixture(t, { teams: false });
+  assert.equal(f.ctx.get('agentTeams'), undefined);
+  const preset = await f.preset({ flags: flags({ agentTeams: false, fileEditing: false, mcp: false }) }, ['read', 'write', 'mcp__known__read']);
+  assert.equal(preset.fiber.state, 2);
+  const agent = await f.agent(preset);
+  assert.equal(f.ctx.tools.get('write', agent), undefined);
+  assert.equal(f.ctx.tools.get('mcp__known__read', agent), undefined);
+  await f.tool(agent.ctx, 'mcp__late__read');
+  assert.equal((await f.execute(agent, 'mcp__late__read')).isError, true);
+  assert.equal((await f.execute(agent, 'read')).isError, false);
+  assert.deepEqual(f.executions, ['read']);
+});
+
+test('eligible enabled Teams fail visibly when the official Team manager is absent', { skip: !runtime }, async t => {
+  const f = await fixture(t, { teams: false });
+  await assert.rejects(f.preset({ flags: flags({ agentTeams: true }), teamEligible: true }), /Team.*requires.*agentTeams/);
+});
+
+test('late inherited write and MCP tools become hidden only for denied Agents and stay hidden after re-registration', { skip: !runtime }, async t => {
+  const f = await fixture(t, { teams: false });
+  const allowed = await f.preset({ version: 1, flags: flags({ fileEditing: true, mcp: true }) }, ['read']);
+  const oldAgent = await f.agent(allowed);
+  const denied = await f.preset({ version: 2, flags: flags({ fileEditing: false, mcp: false }) }, ['read']);
+  const newAgent = await f.agent(denied);
+  const mcp = await f.tool(f.ctx, 'mcp__late_global__read');
+  const write = await f.tool(f.ctx, 'write');
+  await new Promise(queueMicrotask);
+  for (const name of ['mcp__late_global__read', 'write']) {
+    assert.equal(f.ctx.tools.get(name, newAgent), undefined);
+    assert.equal(f.ctx.tools.schemas(newAgent).some(tool => tool.name === name), false);
+    assert.ok(f.ctx.tools.get(name, oldAgent));
+    assert.equal((await f.execute(oldAgent, name)).isError, false);
+    assert.equal((await f.execute(newAgent, name)).isError, true);
+  }
+  assert.deepEqual(f.policy.inspectPolicy(newAgent).restrictedNames.sort(), ['mcp__late_global__read', 'write']);
+  await mcp.dispose();
+  await write.dispose();
+  await f.tool(f.ctx, 'mcp__late_global__read');
+  await f.tool(f.ctx, 'write');
+  await new Promise(queueMicrotask);
+  assert.equal(f.ctx.tools.get('mcp__late_global__read', newAgent), undefined);
+  assert.equal(f.ctx.tools.get('write', newAgent), undefined);
+  assert.equal((await f.execute(oldAgent, 'mcp__late_global__read')).isError, false);
+  assert.deepEqual(f.policy.inspectPolicy(newAgent).restrictedNames.sort(), ['mcp__late_global__read', 'write']);
+  await f.disposeAgent(newAgent);
+  await f.tool(f.ctx, 'mcp__after_disposal__read');
+  await new Promise(queueMicrotask);
+  assert.equal(f.policy.inspectPolicy(newAgent), null);
+});
+
+test('blank Agent Team preset rebind removes only its Team tools and supports rapid return without duplicates', { skip: !runtime }, async t => {
+  const f = await fixture(t);
+  const standard = await f.preset({ version: 3, flags: flags({ agentTeams: true, subagents: false }), teamEligible: true });
+  const minimal = await f.preset({ version: 4, flags: flags({ agentTeams: true, subagents: false }), teamEligible: false });
+  const agent = await f.agent(standard);
+  const other = await f.agent(standard);
+  assert.equal((await f.execute(agent, 'list_agents')).isError, false);
+  f.rebind(agent, minimal);
+  assert.equal((await f.execute(agent, 'list_agents')).isError, true, 'current preset guard denies stale own-layer Team tools before selection notification');
+  f.selected(agent);
+  await settleSelection();
+  assert.equal(f.ctx.tools.get('spawn_teammate', agent), undefined);
+  assert.equal(f.ctx.tools.get('list_agents', agent), undefined);
+  assert.equal(f.policy.inspectPolicy(agent).version, 4);
+  assert.ok(f.ctx.tools.get('spawn_teammate', other));
+  assert.equal((await f.execute(other, 'list_agents')).isError, false);
+  f.select(agent, standard);
+  f.select(agent, minimal);
+  await settleSelection();
+  assert.equal(f.ctx.tools.get('spawn_teammate', agent), undefined, 'selection cancels a pending per-Agent Team owner');
+  assert.equal(f.policy.inspectPolicy(agent).version, 4);
+  f.select(agent, standard);
+  await settleSelection();
+  assert.equal((await f.execute(agent, 'list_agents')).isError, false);
+  for (let i = 0; i < 3; i++) { f.select(agent, minimal); f.select(agent, standard); }
+  await settleSelection();
+  assert.equal(f.ctx.tools.schemas(agent).filter(tool => tool.name === 'spawn_teammate').length, 1);
+  const prompt = await f.ctx.systemPrompt.assemble({ scope: agent });
+  assert.equal(prompt.sections.filter(section => section.name === 'team:policy').length, 1);
+  assert.equal((await f.execute(agent, 'list_agents')).isError, false);
+  assert.equal(f.policy.inspectPolicy(agent).version, 3);
+  assert.equal(f.policy.inspectPolicy(other).version, 3);
+});
+
+test('switching Team to direct controls denies stale Team methods until their Agent-owned layer is gone', { skip: !runtime }, async t => {
+  const f = await fixture(t);
+  const team = await f.preset({ version: 5, flags: flags({ agentTeams: true, subagents: false }), teamEligible: true });
+  const direct = await f.preset({ version: 6, flags: flags({ agentTeams: false, subagents: true }), teamEligible: true }, ['list_agents', 'send_message']);
+  const agent = await f.agent(team);
+  f.rebind(agent, direct);
+  assert.equal((await f.execute(agent, 'list_agents')).isError, true);
+  f.selected(agent);
+  await settleSelection();
+  assert.equal(f.ctx.tools.get('spawn_teammate', agent), undefined);
+  const listed = await f.execute(agent, 'list_agents');
+  assert.equal(listed.isError, false);
+  assert.equal(listed.value, 'list_agents:executed');
+  assert.equal(f.ctx.tools.schemas(agent).filter(tool => tool.name === 'list_agents').length, 1);
+});
+
+test('Team generation selection works in either listener registration order and keeps the other generation Agent intact', { skip: !runtime }, async t => {
+  const f = await fixture(t);
+  const earlier = await f.preset({ version: 20, flags: flags({ agentTeams: true, subagents: false, fileEditing: false }), teamEligible: true }, ['read', 'write']);
+  const later = await f.preset({ version: 21, flags: flags({ agentTeams: true, subagents: false, fileEditing: true }), teamEligible: true }, ['read', 'write']);
+  const agent = await f.agent(later);
+  const other = await f.agent(later);
+  for (const target of [earlier, later, earlier]) {
+    f.select(agent, target);
+    await settleSelection();
+    assert.equal(f.ctx.tools.schemas(agent).filter(tool => tool.name === 'spawn_teammate').length, 1);
+    assert.equal((await f.execute(agent, 'list_agents')).isError, false);
+    assert.equal(f.policy.inspectPolicy(agent).teamError, undefined);
+  }
+  assert.equal((await f.execute(agent, 'write')).isError, true);
+  assert.equal((await f.execute(other, 'write')).isError, false);
+  assert.equal(f.policy.inspectPolicy(other).version, 21);
+});
+
+test('blank Agent generation rebind moves off to on to off policies without altering an older peer', { skip: !runtime }, async t => {
+  const f = await fixture(t, { teams: false });
+  const off = await f.preset({ version: 10, flags: flags({ fileEditing: false, mcp: false }) }, ['read', 'write', 'mcp__switch__read']);
+  const on = await f.preset({ version: 11, flags: flags({ fileEditing: true, mcp: true }) }, ['read', 'write', 'mcp__switch__read']);
+  const agent = await f.agent(off);
+  const other = await f.agent(off);
+  f.select(agent, on);
+  await settleSelection();
+  assert.equal((await f.execute(agent, 'write')).isError, false);
+  assert.equal((await f.execute(agent, 'mcp__switch__read')).isError, false);
+  assert.equal(f.policy.inspectPolicy(agent).version, 11);
+  await f.tool(agent.ctx, 'write');
+  f.rebind(agent, off);
+  assert.equal((await f.execute(agent, 'write')).isError, true, 'guard follows ancestry immediately before event cleanup');
+  f.selected(agent);
+  await settleSelection();
+  assert.equal((await f.execute(agent, 'mcp__switch__read')).isError, true);
+  assert.equal(f.policy.inspectPolicy(agent).version, 10);
+  assert.equal((await f.execute(other, 'write')).isError, true);
+  assert.equal(f.policy.inspectPolicy(other).version, 10);
+});
+
+test('official client discovery omits the standalone host-only policy package', { skip: !runtime }, async t => {
+  const ctx = new runtime.Context();
+  t.after(() => ctx.fiber.dispose());
+  const entry = new URL('../host/feature-policy/index.mjs', import.meta.url).href;
+  const rows = [{ options: { id: 'policy-fixture', name: entry }, fiber: {}, disabled: false, parent: { tree: { ctx: { baseUrl: entry } } } }];
+  ctx.provide('loader', { entries: () => rows.values() });
+  await ctx.plugin(runtime.ClientModuleRegistry);
+  assert.deepEqual(ctx.get('clientModules').graph().entries, []);
+});

@@ -3,7 +3,7 @@ import {drizzle,type PostgresJsDatabase} from 'drizzle-orm/postgres-js';
 import {eq,and,desc,sql} from 'drizzle-orm';
 import {randomUUID} from 'node:crypto';
 import type {RuntimeConfig} from '../config.ts';
-import type {SharedState,SharedSnapshot,SharedCommand,SharedChange,AccessRequest,SharedAction} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
+import type {SharedState,SharedSnapshot,SharedCommand,SharedChange,AccessRequest,SharedAction,DshFlags} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 import {DomainError} from '../ontology/domain.ts';
 import {initialSharedState,applySharedCommand,assertSharedAccess,evaluateAccess,checkCredential,resolveParameter} from './domain.ts';
 import {sealSecret,openSecret} from './vault.ts';
@@ -29,8 +29,18 @@ export class SharedRepository {
       return run(tx,row.state);
     });
   }
-  private snapshot(state:SharedState):SharedSnapshot {return {state,operatorId:this.actorId,canManage:!this.config.sharedReadOnly&&evaluateAccess(state,{subjectId:this.actorId,resourceId:'shared',action:'manage',sessionAgeMinutes:actorSessionAge(this.config)},false).decision==='allow',runtime:{dsh:'not-connected',identity:this.config.principalId?'account':'host-bound'}};}
+  private snapshot(state:SharedState):SharedSnapshot {return {state,operatorId:this.actorId,canManage:!this.config.sharedReadOnly&&evaluateAccess(state,{subjectId:this.actorId,resourceId:'shared',action:'manage',sessionAgeMinutes:actorSessionAge(this.config)},false).decision==='allow',runtime:{dsh:'host-managed',identity:this.config.principalId?'account':'host-bound'}};}
   load():Promise<SharedSnapshot>{return this.transaction(async(_tx,state)=>{assertSharedAccess(state,this.actorId,'shared','read');return this.snapshot(state);});}
+  /** Private host reader: fixed RLS scope, no business actor or shared-state bootstrap. */
+  readPublishedDshConfig():Promise<{version:number;flags:DshFlags}>{
+    return this.db.transaction(async tx=>{
+      await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
+      const rows=await tx.execute(sql`select state->'dsh' as dsh from metaontoos_shared.workspaces where id=${this.config.workspaceId}`) as unknown as {dsh:SharedState['dsh']|null}[];
+      const published=rows[0]?.dsh;
+      if(!published?.effective)throw new DomainError('已发布的 dsh 配置尚不可用。',503,'DSH_CONFIG_UNAVAILABLE');
+      return {version:published.version,flags:published.effective};
+    },{accessMode:'read only'});
+  }
   authorize(resourceId:string,action:SharedAction):Promise<void>{return this.transaction(async(_tx,state)=>assertSharedAccess(state,this.actorId,resourceId,action));}
   command(input:SharedCommand):Promise<SharedSnapshot>{
     if(this.config.sharedReadOnly)throw new DomainError('当前服务以只读权限提供共享配置。',403,'FORBIDDEN');

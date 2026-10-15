@@ -1,0 +1,39 @@
+/** Explicit isolated acceptance only; never included in the fixed development launcher. */
+import {randomUUID} from 'node:crypto';
+import {inspectPolicy} from '../../../integrations/dsh-workbench/host/feature-policy/index.mjs';
+export const inject=['webServer','connection','agents','agentPresets','tools'];
+export async function apply(ctx) {
+  if(process.env.METAONTOOS_DSH_RUNTIME_ACCEPTANCE!=='true'||[3103,3104].includes(ctx.webServer.port))throw new Error('dsh runtime probe requires an isolated acceptance instance.');
+  const handles=new Map(),prefix='/metaontoos-dsh-acceptance';
+  const tool=name=>({name,description:'Isolated capability probe',parameters:{},output:{schema:{type:'boolean'},render:(_args,value)=>[{type:'text',text:String(value)}]},async execute(){return true;}});
+  ctx.effect(()=>ctx.tools.register(tool('mcp__acceptance__probe')));
+  ctx.effect(()=>()=>Promise.allSettled([...handles.values()].map(handle=>handle.dispose())));
+  function inspect(agent){return {tools:ctx.tools.schemas(agent).map(tool=>tool.name).sort(),plan:Boolean(ctx.agentPresets.serviceFor(agent,'planMode')),preset:ctx.agentPresets.composedPreset(agent.ctx),policy:inspectPolicy(agent)};}
+  ctx.effect(()=>ctx.webServer.register({kind:'prefix',path:prefix,handler:async(req,res)=>{
+    const finish=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value));};
+    const reject=ctx.connection.requestRejection(req);if(reject!==undefined)return finish(reject,{error:'admission'});
+    if(req.method!=='POST'||req.url!==prefix||req.headers.origin!==`http://127.0.0.1:${ctx.webServer.port}`)return finish(403,{error:'origin/method'});
+    try {
+      let raw='';for await(const part of req){raw+=part;if(raw.length>4096)return finish(413,{error:'size'});}
+      const input=JSON.parse(raw),label=input.label;
+      if(typeof label!=='string'||!/^[a-z0-9_-]{1,50}$/.test(label))return finish(400,{error:'label'});
+      if(input.action==='health')return finish(200,{team:Boolean(ctx.get('agentTeams')),teamUi:Boolean(ctx.get('clientModules')?.graph().entries.some(entry=>entry.id==='@deepseek-ai/dsh-experimental-client-ui-agent-team'))});
+      if(input.action==='new') {
+        if(handles.has(label))return finish(409,{error:'duplicate'});
+        const parent=input.parent?handles.get(input.parent)?.agent:undefined;
+        if(input.parent&&!parent)return finish(404,{error:'parent'});
+        const handle=await ctx.agents.create({sessionId:'dsh-policy-probe-'+randomUUID(),...(parent?{parentAgent:parent}:{}),meta:{...(input.preset?{agentPreset:input.preset}:{}),...(parent?{parentSession:parent.id,origin:'subagent'}:{})},setup:async agentCtx=>{if(parent)ctx.agentPresets.composeFrom(agentCtx,parent.ctx);else await ctx.agentPresets.mount(agentCtx,input.preset);}});
+        handles.set(label,handle);return finish(200,inspect(handle.agent));
+      }
+      const agent=handles.get(label)?.agent;if(!agent)return finish(404,{error:'missing'});
+      if(input.action==='inspect')return finish(200,inspect(agent));
+      if(input.action==='select'){await ctx.agentPresets.select(agent,input.preset);return finish(200,inspect(agent));}
+      if(input.action==='mcp') {
+        const result=await ctx.tools.execute({callId:randomUUID(),name:'mcp__acceptance__probe',arguments:{},agent,signal:AbortSignal.timeout(2000)});
+        return finish(200,{isError:result.isError,...result.isError?{code:result.error?.code}:{value:result.value}});
+      }
+      if(input.action==='dispose'){await handles.get(label).dispose();handles.delete(label);return finish(200,{ok:true});}
+      return finish(400,{error:'action'});
+    } catch(error){return finish(500,{error:'probe-failed',kind:error.name});}
+  }}));
+}

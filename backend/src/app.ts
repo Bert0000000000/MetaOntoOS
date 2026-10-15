@@ -65,6 +65,10 @@ export async function createApp(config:RuntimeConfig):Promise<NestFastifyApplica
     @Get('accounts') async accounts(@Req() request:IdentityRequest){const service=requireIdentity();return service.listAccounts(await service.resolve(request.headers.cookie));}
     @Post('accounts') @HttpCode(200) async create(@Req() request:IdentityRequest,@Body() input:unknown){const b=authBody(input,['principalId','email','password']),service=requireIdentity(),actor=await service.resolve(request.headers.cookie),succeeded=limit('account:'+actor.id,b.email!);const account=await service.createAccount(actor,b as {principalId:string;email:string;password:string});succeeded();return account;}
   }
+  @Controller('api/internal/dsh')
+  class DshConfigController {
+    @Get('config') config(){return shared.readPublishedDshConfig();}
+  }
   @Controller('api/shared')
   class SharedController {
     @Get('state') load(@Req() request:IdentityRequest){return sharedFor(request).load();}
@@ -92,7 +96,7 @@ export async function createApp(config:RuntimeConfig):Promise<NestFastifyApplica
   }
   @Controller()
   class HealthController { @Get('health') async health(){if(identity){await identity.publicConfig();await repo.ready();}else{await shared.authorize('ontology','read');await repo.load();}return {ready:true,scope:'local-development-workspace'};} }
-  @Module({controllers:[OntologyController,SharedController,IdentityController,HealthController]}) class AppModule {}
+  @Module({controllers:[OntologyController,SharedController,IdentityController,DshConfigController,HealthController]}) class AppModule {}
   const app=await NestFactory.create<NestFastifyApplication>(AppModule,new FastifyAdapter({logger:false,bodyLimit:2*1024*1024}),{logger:false});
   const expected=createHash('sha256').update(config.apiToken).digest(),webOrigin=config.webOrigin??'http://127.0.0.1:3103';
   const guard:CanActivate={async canActivate(context:ExecutionContext){
@@ -100,8 +104,9 @@ export async function createApp(config:RuntimeConfig):Promise<NestFastifyApplica
     if(request.method==='GET'&&request.url==='/health')return true;
     const header=request.headers.authorization;
     if(typeof header!=='string'||!header.startsWith('Bearer ')||!timingSafeEqual(createHash('sha256').update(header.slice(7)).digest(),expected))throw new DomainError('请通过已授权宿主访问本地工作区。',401,'UNAUTHORIZED');
+    if(context.getClass()===DshConfigController&&request.method!=='GET')throw new DomainError('内部配置仅支持读取。',405,'METHOD_NOT_ALLOWED');
     if(identity&&request.method!=='GET'&&request.headers.origin!==webOrigin)throw new DomainError('仅允许当前平台的同源操作。',403,'FORBIDDEN');
-    if(identity&&context.getClass()!==IdentityController)request.identity=await identity.resolve(request.headers.cookie);
+    if(identity&&context.getClass()!==IdentityController&&context.getClass()!==DshConfigController)request.identity=await identity.resolve(request.headers.cookie);
     if(context.getClass()===OntologyController){
       // Classify the handler selected by Nest, including encoded read-only POST routes.
       const handler=context.getHandler();
