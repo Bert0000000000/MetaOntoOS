@@ -15,6 +15,8 @@ import { ObjectDraftInbox } from './ObjectDraftInbox';
 import { resolveObjectSelection } from './object-selection';
 import type { OntologyModelingService } from '../../contracts/ontology-modeling.ts';
 import { ModelingPanels } from './ModelingPanels';
+import { GlobalModelingView } from './GlobalModelingView';
+import type { GlobalModelingSubview } from './GlobalModelingView';
 
 type Delete = { kind: 'object'; objectId: string; name: string; revision: number; dependencies: string[] } | { kind: 'property'; objectId: string; propertyId: string; name: string; revision: number; dependencies: string[] };
 const copy = <T,>(value: T): T => structuredClone(value);
@@ -44,6 +46,7 @@ export function OntologyPage({ service, draftService, modeling, sessionId = 'wor
   const [loading, setLoading] = useState(true), [attempt, setAttempt] = useState(0), [query, setQuery] = useState('');
   const [selectedId, select] = useState(() => { try { return window.sessionStorage.getItem(selectionKey) || ''; } catch { return ''; } });
   const [tab, setTab] = useState('overview'), [page,setPage] = useState('对象目录'), [modelingEditing,setModelingEditing]=useState(false);
+  const [globalModelingView,setGlobalModelingView]=useState<GlobalModelingSubview>('actions');
   const [edit, setEdit] = useState<Edit | null>(() => restoreBuffer(bufferKey)), [deleting, setDeleting] = useState<Delete | null>(null);
   const [editOpen,setEditOpen]=useState(true);
   const [formError, setFormError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false);
@@ -194,7 +197,7 @@ export function OntologyPage({ service, draftService, modeling, sessionId = 'wor
         <header className="moo-workbench-heading"><div><p className="moo-object-eyebrow">ONTOLOGY WORKBENCH</p><h1>本体工作台</h1><p>从业务对象出发，定义含义、结构、业务运转与数据对应。</p></div><div className="moo-object-actions"><Button disabled={busy || loading || flowOpen} onClick={() => { setAttempt(value => value + 1); setDraftAttempt(value => value + 1); setNotice(''); }}>刷新目录</Button></div></header>
         {notice && <p className="moo-object-notice" role="status">{notice}</p>}
         {edit&&!editOpen&&<div className="moo-modeling-retained"><p>“{edit.value.name}”的未提交输入已保留。</p><Button disabled={readonly||busy} onClick={()=>setEditOpen(true)}>继续对象或属性编辑</Button><Button disabled={readonly||busy} onClick={()=>{if(window.confirm('明确放弃这份对象或属性的未提交输入？'))updateEdit(null);}}>放弃保留输入</Button></div>}
-        {snapshot&&page!=='对象目录'?panel(({'本体图谱':'graph','语义与口径':'semantics','动作与编排':'actions','数据源绑定':'bindings','版本与发布':'versions'} as Record<string,string>)[page]!):<div className="moo-object-workspace">
+        {snapshot&&page!=='对象目录'?page==='动作与编排'?<GlobalModelingView view={globalModelingView} onView={setGlobalModelingView}>{view=>panel(view)}</GlobalModelingView>:panel(({'本体图谱':'graph','语义与口径':'semantics','动作与编排':'actions','数据源绑定':'bindings','版本与发布':'versions'} as Record<string,string>)[page]!):<div className="moo-object-workspace">
         <aside className="moo-object-sidebar"><div className="moo-object-sidebar-heading"><h2>本体对象 <span>{objects.length}</span></h2><Button size="sm" variant="primary" onClick={() => beginObject()} disabled={readonly || loading || busy || !snapshot}>+ 创建</Button></div><Button size="sm" variant="outline" onClick={openInbox} disabled={loading || busy || !snapshot}>查看草稿箱 <span>{draftCount}</span></Button><div className="moo-object-list-body"><Input placeholder="搜索本体对象" aria-label="搜索对象" value={query} onChange={event => setQuery(event.target.value)} /><p className="moo-object-muted">父子组织层级</p><ObjectTree objects={objects} selectedId={effectiveSelectedId} query={query} onSelect={id => { if (!flowOpen) { select(id); setTab('overview'); } }} /></div><p className="moo-object-sidebar-note">父子归属不继承属性与动作。</p></aside>
         <div className="moo-object-definition" data-metaontoos-input-bounds>
         {loading ? <div className="moo-object-empty" aria-busy="true"><p>正在读取对象目录…</p></div> : loadError ? <div className="moo-object-empty"><p role="alert" className="moo-object-error">{loadError}</p><Button onClick={() => setAttempt(value => value + 1)}>重新读取</Button></div>

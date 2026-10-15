@@ -49,9 +49,21 @@ export function rowFields(collection:string,model:OntologyModel,value:FormRecord
   if(collection==='semantics')return [{path:'mappings',label:'来源术语映射',empty:()=>({id:id(),sourceTerm:'',sourceId:'',available:true}),fields:[f('sourceTerm','来源术语'),f('sourceId','已登记来源','select',choices(records(model.sources))),f('available','映射可用','boolean')]} ,...(value.kind==='enum'?[{path:'settings.values',label:'枚举值',empty:()=>({id:id(),value:'',name:'',meaning:''}),fields:[f('value','值','text',undefined,true),f('name','名称','text',undefined,true),f('meaning','含义')]}]:[])];
   return [];
 }
-/** Assign persistent stable identity only to the structured rows edited here. */
+/** Existing id-less rows share an origin identity across first editors. New rows
+ * are created by rowFields.empty with independent UUIDs and are never coalesced. */
 export function prepareEditor(value:FormRecord):FormRecord{
   const out=structuredClone(value);
-  for(const path of ['parameters','mappings','settings.values']){const rows=getPath(out,path);if(Array.isArray(rows)){const next=rows.map(v=>v&&typeof v==='object'?{...v,id:(v as FormRecord).id||`row-${crypto.randomUUID()}`}:v);Object.assign(out,setPath(out,path,next));}}
+  for(const path of ['parameters','mappings','settings.values']){
+    const rows=getPath(out,path);if(!Array.isArray(rows))continue;
+    const occurrences=new Map<string,number>();
+    const next=rows.map((v,index)=>{
+      if(!v||typeof v!=='object'||Array.isArray(v))return v;
+      const row=v as FormRecord;if(row.id)return row;
+      const origin=path==='parameters'?['name',row.name??index]:path==='settings.values'?['value',row.value??index]:row.propertyId?['property',row.propertyId]:['source-term',row.sourceId??'',row.sourceTerm??index];
+      const originKey=JSON.stringify(origin),occurrence=occurrences.get(originKey)||0;occurrences.set(originKey,occurrence+1);
+      return {...row,id:`legacy-row-${encodeURIComponent(JSON.stringify([value.id??'',path,origin,occurrence]))}`};
+    });
+    Object.assign(out,setPath(out,path,next));
+  }
   return out;
 }

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rebaseModelingEdit, publicationRevisionMatches } from '../src/features/ontology/modeling-recovery.ts';
+import { prepareEditor,rowFields } from '../src/features/ontology/modeling-fields.ts';
+import { createOntologySeed } from '../src/services/ontology-service.ts';
 
 test('recovery replays only my changed fields and row cells over concurrent updates', () => {
   const base={name:'动作',description:'原说明',parameters:[{id:'a',name:'参数A',type:'string',required:false,extension:1},{id:'b',name:'参数B',type:'number',required:false}]};
@@ -48,4 +50,32 @@ test('new rows explicitly inserted between existing rows retain their placement 
   const mine={parameters:[base.parameters[0],{id:'new',name:'New'},base.parameters[1]]};
   const result=rebaseModelingEdit(base,mine,{parameters:[...base.parameters,{id:'colleague',name:'Colleague'}]});
   assert.deepEqual(result.value.parameters.map(v=>v.id),['a','new','b','colleague']);
+});
+test('two first editing sessions identify one legacy parameter and merge independent cells without duplication',()=>{
+  const original={id:'legacy-action',parameters:[{name:'p',type:'string',required:false,importedExtension:'retained'}]};
+  const first=prepareEditor(original),second=prepareEditor(original),mine=structuredClone(first);
+  mine.parameters[0].required=true;second.parameters[0].type='number';
+  const result=rebaseModelingEdit(first,mine,second);
+  assert.equal(result.value.parameters.length,1);
+  assert.deepEqual(result.value.parameters[0],{...second.parameters[0],required:true});
+  assert.equal(result.conflicts.length,0);
+});
+test('legacy binding mappings and enum rows retain shared identity across first editing sessions',()=>{
+  for(const original of [{id:'binding',mappings:[{propertyId:'p',sourceField:'original',extension:1}]},{id:'enum',settings:{values:[{value:'a',name:'原名',meaning:'原含义'}]}}]){
+    const first=prepareEditor(original),second=prepareEditor(original),mine=structuredClone(first);
+    if(original.mappings){mine.mappings[0].extension=2;second.mappings[0].sourceField='latest';}
+    else{mine.settings.values[0].name='我的名称';second.settings.values[0].meaning='新的含义';}
+    const result=rebaseModelingEdit(first,mine,second).value,rows=result.mappings||result.settings.values;
+    assert.equal(rows.length,1);
+    if(original.mappings){assert.equal(rows[0].sourceField,'latest');assert.equal(rows[0].extension,2);}
+    else{assert.equal(rows[0].name,'我的名称');assert.equal(rows[0].meaning,'新的含义');}
+  }
+});
+test('genuinely independent new rows keep distinct identities even if entered names match',()=>{
+  const empty=rowFields('actions',createOntologySeed(),{} )[0].empty;
+  const mine={parameters:[{...empty(),name:'same'}]},latest={parameters:[{...empty(),name:'same'}]};
+  assert.notEqual(mine.parameters[0].id,latest.parameters[0].id);
+  const result=rebaseModelingEdit({parameters:[]},mine,latest);
+  assert.equal(result.value.parameters.length,2);
+  assert.deepEqual(new Set(result.value.parameters.map(r=>r.id)),new Set([mine.parameters[0].id,latest.parameters[0].id]));
 });
