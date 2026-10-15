@@ -1,0 +1,32 @@
+import {createServer} from 'node:http';
+import {createHash,randomUUID} from 'node:crypto';
+
+/** Controlled OpenAI-compatible endpoint. Secrets stay in memory; evidence has fingerprints only. */
+export async function startModelFixture(owners) {
+ const requests=[],rejected=[],active=new Set(),revoked=new Set();let peak=0;
+ const sha=value=>createHash('sha256').update(value).digest('hex');
+ const server=createServer(async(req,res)=>{
+  try {
+   const parts=[];let size=0;for await(const part of req){size+=part.length;if(size>2*1024*1024)throw Error();parts.push(part);}
+   const key=String(req.headers.authorization??'').replace(/^Bearer /,''),owner=owners.find(value=>value.key===key);
+   if(!owner||revoked.has(key)){rejected.push({owner:owner?.id??null,keySha256:sha(key),path:req.url,status:401});res.writeHead(401,{'Content-Type':'application/json'});res.end(JSON.stringify({error:{message:'Controlled credential rejected',type:'authentication_error'}}));return;}
+   if(req.method==='GET'&&req.url==='/v1/models'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({object:'list',data:[{id:owner.model,object:'model',owned_by:'controlled-fixture'}]}));return;}
+   if(req.method!=='POST'||req.url!=='/v1/chat/completions'){res.writeHead(404);res.end();return;}
+   const body=JSON.parse(Buffer.concat(parts).toString()),id='chatcmpl-'+randomUUID();
+   const entry={owner:owner.id,model:body.model,keySha256:sha(key),stream:body.stream===true,modelMatches:body.model===owner.model};requests.push(entry);
+   if(!entry.modelMatches){res.writeHead(400);res.end();return;}
+   active.add(id);peak=Math.max(peak,active.size);
+   res.once('close',()=>active.delete(id));
+   await new Promise(resolve=>setTimeout(resolve,400));
+   const choice=content=>({id,object:'chat.completion.chunk',created:Math.floor(Date.now()/1000),model:owner.model,choices:[{index:0,delta:content,finish_reason:null}]});
+   if(body.stream!==true){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({id,object:'chat.completion',created:Math.floor(Date.now()/1000),model:owner.model,choices:[{index:0,message:{role:'assistant',content:owner.answer},finish_reason:'stop'}],usage:{prompt_tokens:5,completion_tokens:5,total_tokens:10}}));return;}
+   res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache','Connection':'keep-alive'});
+   res.write('data: '+JSON.stringify(choice({role:'assistant',content:''}))+'\n\n');
+   for(const content of owner.answer.match(/.{1,8}/g)??[]){res.write('data: '+JSON.stringify(choice({content}))+'\n\n');await new Promise(resolve=>setTimeout(resolve,30));}
+   const done=choice({});done.choices[0].finish_reason='stop';res.write('data: '+JSON.stringify(done)+'\n\n');res.end('data: [DONE]\n\n');
+  }catch{if(!res.headersSent)res.writeHead(400);res.end();}
+ });
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'0.0.0.0',resolve);});
+ const port=server.address().port;
+ return {baseURL:`http://host.docker.internal:${port}/v1`,localURL:`http://127.0.0.1:${port}/v1`,requests,rejected,get peak(){return peak;},revoke:key=>revoked.add(key),restore:key=>revoked.delete(key),async close(){server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}};
+}

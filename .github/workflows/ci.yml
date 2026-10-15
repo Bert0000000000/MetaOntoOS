@@ -138,7 +138,7 @@ jobs:
   platform-browser:
     name: Browser (website and official dsh)
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     services:
       postgres:
         image: postgres:17
@@ -181,11 +181,13 @@ jobs:
           METAONTOOS_ACCEPTANCE_MUTATIONS: 'true'
           METAONTOOS_PLAYWRIGHT_PACKAGE: ${{ github.workspace }}/.github/ci/package.json
         run: node scripts/recognition-acceptance.mjs --fixture
-      - name: Verify personal AI settings through real API and PostgreSQL
+      - name: Build isolated personal native runtime image
+        run: node integrations/dsh-workbench/scripts/build-personal-runtime.mjs
+      - name: Verify personal native runtime through PostgreSQL, Docker and official UI
         env:
           METAONTOOS_CI_DATABASE_URL: postgres://postgres:metaontoos_ci_ephemeral@127.0.0.1:56422/postgres
           METAONTOOS_PLAYWRIGHT_PACKAGE: ${{ github.workspace }}/.github/ci/package.json
-        run: node backend/node_modules/tsx/dist/cli.mjs --tsconfig backend/tsconfig.json backend/scripts/verify-personal-ai-browser.ts
+        run: node backend/node_modules/tsx/dist/cli.mjs --tsconfig backend/tsconfig.json backend/scripts/verify-personal-runtime.ts
       - name: Verify persisted AI method service in the official workbench
         env:
           METAONTOOS_ACCEPTANCE_MUTATIONS: 'true'
@@ -202,8 +204,8 @@ jobs:
             integrations/dsh-workbench/verification/ai-service/method/*.json
             integrations/dsh-workbench/verification/ai-service/method/*.png
             integrations/dsh-workbench/verification/ontology-recognition/fixture/*.png
-            integrations/dsh-workbench/verification/personal-ai/*.json
-            integrations/dsh-workbench/verification/personal-ai/*.png
+            integrations/dsh-workbench/verification/personal-runtime/report.json
+            integrations/dsh-workbench/verification/personal-runtime/*.png
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7
