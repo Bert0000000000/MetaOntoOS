@@ -127,15 +127,31 @@ try {
     await page.frameLocator('[data-testid="platform-home-orbit"]').locator('#stat-objects').waitFor();
     await page.screenshot({path:resolve(output,'workbench-home.png')});
   });
-  await check('平台中心、返回官网与退出返回正式登录均可用', async () => {
+  await check('平台中心、主区官网保留会话草稿与退出返回正式登录均可用', async () => {
     await page.getByTestId('metaontoos-center-ONTO').click();
     await page.locator('[data-metaontoos-main="ONTO"]').waitFor();
     await page.getByTestId('metaontoos-home').click();
-    await page.getByRole('link',{name:'返回官网',exact:true}).click();
-    await page.getByRole('heading',{name:/^为企业，构建\s*可行动的硅基大脑。$/}).waitFor();
-    await page.goto(`${origin}/website/login`);
-    await page.getByRole('button',{name:'登录并进入工作台',exact:true}).click();
-    await page.getByTestId('platform-home').waitFor();await onboarding();
+    await page.getByRole('button',{name:'新建会话',exact:true}).filter({hasText:'新会话'}).click();await onboarding();
+    const editor=page.locator('[data-conversation-content] [contenteditable="true"]'),picker=page.getByRole('button',{name:'选择工作区',exact:true});
+    await picker.waitFor();
+    if(await picker.innerText()!=='默认工作区'||!await editor.isEditable().catch(()=>false)){
+      await picker.click();await page.getByRole('menuitem',{name:'默认工作区',exact:true}).click();
+    }
+    await page.locator('[data-conversation-content][data-conversation-session]:not([data-conversation-session=""])').waitFor();await editor.waitFor();
+    const session=await page.locator('[data-conversation-content]').getAttribute('data-conversation-session');assert.ok(session);
+    const draft='官网切换验收草稿，请勿发送';await editor.fill(draft);
+    const website=page.getByRole('link',{name:'官方网站',exact:true});
+    const roleBounds=await page.getByRole('button',{name:'返回平台首页与账户',exact:true}).boundingBox(),websiteBounds=await website.boundingBox();
+    assert.ok(websiteBounds.y>=roleBounds.y+roleBounds.height-1);assert.ok(Math.abs(websiteBounds.x-roleBounds.x)<=1);
+    await website.click();
+    const frame=page.frameLocator('iframe[title="MetaOntoOS 官方网站"]');
+    await frame.getByRole('heading',{name:/^为企业，构建\s*可行动的硅基大脑。$/}).waitFor();
+    assert.equal(new URL(page.url()).pathname,'/');assert.equal(await editor.count(),1);
+    assert.equal(await page.locator('[data-conversation-content]').getAttribute('data-conversation-session'),session);assert.equal(await editor.innerText(),draft);
+    await page.screenshot({path:resolve(output,'workbench-website.png')});
+    await frame.locator('main').getByRole('link',{name:'进入工作台',exact:true}).click();
+    await page.getByTestId('platform-home').waitFor();
+    assert.equal(await page.locator('[data-conversation-content]').getAttribute('data-conversation-session'),session);assert.equal(await editor.innerText(),draft);await editor.fill('');
     await page.locator('.moo-home__account-trigger').click();
     await page.getByRole('button',{name:'退出预览',exact:true}).click();
     await page.waitForURL('**/website/login');await page.getByRole('button',{name:'登录并进入工作台',exact:true}).waitFor();
