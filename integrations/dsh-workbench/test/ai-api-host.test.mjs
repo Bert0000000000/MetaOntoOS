@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {once} from 'node:events';
+async function instance(handler){const server=createServer(handler);server.listen(0,'127.0.0.1');await once(server,'listening');return {server,url:`http://127.0.0.1:${server.address().port}`};}
+test('AI proxy enforces route methods, admission, origin and JSON; strips client authority and forwards only business account',async t=>{
+ const {createAiApiHandler}=await import('../src/ai-api-host.mjs');let seen,allowed=false,origin;
+ const upstream=await instance((req,res)=>{seen={url:req.url,token:req.headers.authorization,actor:req.headers['x-operator-id'],cookie:req.headers.cookie,origin:req.headers.origin};res.writeHead(200,{'Content-Type':'application/json'});res.end('{}');});t.after(()=>upstream.server.close());
+ const host=await instance(createAiApiHandler({config:{origin:upstream.url,token:'private',authMode:'account'},authorize:()=>allowed?undefined:401,origin:()=>origin}));origin=host.url;t.after(()=>host.server.close());const base=origin+'/metaontoos-platform/ai-api';
+ assert.equal((await fetch(base+'/resources')).status,401);allowed=true;
+ assert.equal((await fetch(base+'/resources',{method:'POST',headers:{Origin:'https://other.test','Content-Type':'application/json'},body:'{}'})).status,403);
+ assert.equal((await fetch(base+'/resources',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json-evil'},body:'{}'})).status,415);
+ assert.equal((await fetch(base+'/resources?workspace=other')).status,400);assert.equal((await fetch(base+'/%72esources')).status,400);assert.equal((await fetch(base+'/resources',{method:'DELETE',headers:{Origin:origin}})).status,405);assert.equal(seen,undefined);
+ const id='78c6791a-8436-45ca-8043-3f177a34af20';assert.equal((await fetch(base+'/resources/'+id,{method:'PUT',headers:{Origin:origin,'Content-Type':'application/json',Authorization:'Bearer caller','X-Operator-Id':'spoof',Cookie:'dsh=secret; metaontoos_session=business'},body:'{}'})).status,200);
+ assert.deepEqual(seen,{url:'/api/ai/resources/'+id,token:'Bearer private',actor:undefined,cookie:'metaontoos_session=business',origin});
+ assert.equal((await fetch(base+'/teams')).status,404);
+});
