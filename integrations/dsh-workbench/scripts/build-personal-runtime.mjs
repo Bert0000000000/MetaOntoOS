@@ -17,7 +17,14 @@ export async function curatePersonalRuntime({contextRoot=resolve(root,'../../.lo
  // Keep the source's relative layout for its shared public JSON contract imports.
  sources.push(...['recognition-host.mjs','recognition-native.mjs','recognition-inference.mjs','recognition-sources.mjs','recognition-revocation.mjs','recognition-body.mjs','ontology-api-host.mjs','account-auth-host.mjs','dsh-runtime-host.mjs','dsh-runtime-config.mjs','dsh-runtime-patch.mjs','personal-runtime-key-policy.mjs'].map(file=>[`src/${file}`,`runtime/integrations/dsh-workbench/src/${file}`]),['../../frontend/packages/workbench/src/contracts/recognition-policy.json','runtime/frontend/packages/workbench/src/contracts/recognition-policy.json'],['host/feature-policy/index.mjs','runtime/host/feature-policy/index.mjs'],['host/feature-policy/package.json','runtime/host/feature-policy/package.json'],['skills/ontology-recognition/SKILL.md','runtime/skills/ontology-recognition/SKILL.md']);
  const files=[];
- for(const [source,target] of sources){const path=resolve(root,source);if((await realpath(path)).toLowerCase()!==path.toLowerCase()||!(await stat(path)).isFile())throw new Error('Image input must be a regular approved file.');files.push({target,bytes:await readFile(path)});}
+ for(const [source,target] of sources){
+  const path=resolve(root,source);if((await realpath(path)).toLowerCase()!==path.toLowerCase()||!(await stat(path)).isFile())throw new Error('Image input must be a regular approved file.');
+  const original=await readFile(path);
+  // JSON permits either newline. Keep these two npm inputs byte-stable across
+  // Git LF/CRLF checkouts, matching the verified Windows dependency layer.
+  const bytes=['package.json','package-lock.json'].includes(source)?Buffer.from(original.toString('utf8').replace(/\r?\n/g,'\r\n')):original;
+  files.push({target,bytes});
+ }
  const prototypes=[];
  for(const file of snapshot.manifest.files.filter(file=>approvedPrototypePath(file.path))){const bytes=await readFile(resolve(snapshot.root,file.path));if(sha256(bytes)!==file.sha256)throw new Error('Prototype changed during image curation.');files.push({target:`runtime/prototype/${file.path}`,bytes});prototypes.push(file);}
  files.push({target:'runtime/prototype-manifest.json',bytes:Buffer.from(JSON.stringify({schemaVersion:1,digest:sha256(JSON.stringify(prototypes)),files:prototypes}))});
