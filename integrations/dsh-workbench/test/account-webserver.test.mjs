@@ -11,6 +11,7 @@ import { join, resolve } from 'node:path';
 import { createAccountAuthHandler } from '../src/account-auth-host.mjs';
 import { createSharedApiHandler } from '../src/shared-api-host.mjs';
 import {createPersonalAiApiHandler} from '../src/personal-ai-api-host.mjs';
+import { createAiApiHandler } from '../src/ai-api-host.mjs';
 
 const impl = await import('../src/account-webserver.mjs').catch(() => ({}));
 const factory = impl.createAccountWebServerClass ?? (Base => Base);
@@ -155,6 +156,36 @@ test('ordinary member personal configuration is delegated without gaining native
  assert.deepEqual(await (await fetch(origin+'/metaontoos-platform/personal-ai-api/config',{headers:{Cookie:memberCookie,'X-MetaOntoOS-Account-Match':'member-account'}})).json(),snapshot);
  assert.equal((await fetch(origin+'/api/remote-call',{headers:{Cookie:memberCookie}})).status,403);
  assert.deepEqual(requests,['/api/personal-ai/config','/api/auth/accounts']);
+});
+test('AI business proxy admits a read-authorized non-admin while domain writes and native workbench remain forbidden', async t => {
+  const seen = [];
+  const config = await backend(t, (req, res) => {
+    seen.push({path:req.url,method:req.method,cookie:req.headers.cookie,auth:req.headers.authorization});
+    if (req.url === '/api/auth/accounts') return respond(res, 403);
+    const reader = req.headers.cookie === 'metaontoos_session=member-session';
+    const status = !req.headers.cookie ? 401 : reader && req.method === 'GET' ? 200 : 403;
+    res.writeHead(status, {'Content-Type':'application/json'});
+    res.end(JSON.stringify(status === 200 ? {resources:[],principalId:'reader',canWrite:false,canPublish:false} : {message:'AI domain permission denied'}));
+  });
+  const {host,origin} = await carrier(t, config);
+  host.register({kind:'prefix',path:'/metaontoos-platform/ai-api',handler:createAiApiHandler({config,authorize:()=>undefined,origin})});
+  host.registerFallback(ordinary);
+  const url = origin + '/metaontoos-platform/ai-api/resources';
+  const read = await fetch(url, {headers:{Cookie:memberCookie}});
+  assert.equal(read.status, 200);
+  assert.deepEqual(await read.json(), {resources:[],principalId:'reader',canWrite:false,canPublish:false});
+  const write = await fetch(url, {method:'POST',headers:{Cookie:memberCookie,Origin:origin,'Content-Type':'application/json'},body:'{}'});
+  assert.equal(write.status, 403);assert.equal((await write.json()).message,'AI domain permission denied');
+  assert.equal((await fetch(url)).status, 401);
+  assert.equal((await fetch(url,{headers:{Cookie:'metaontoos_session=denied-session'}})).status, 403);
+  assert.equal((await fetch(origin + '/', {headers:{Cookie:memberCookie}})).status, 403);
+  const beforeHostile = seen.length;
+  assert.equal((await fetch(url,{headers:{Cookie:memberCookie,Origin:'https://hostile.example'}})).status,403);
+  assert.equal(seen.length,beforeHostile);
+  assert.deepEqual(seen.slice(0,2),[
+    {path:'/api/ai/resources',method:'GET',cookie:'metaontoos_session=member-session',auth:'Bearer fixture-private-transport'},
+    {path:'/api/ai/resources',method:'POST',cookie:'metaontoos_session=member-session',auth:'Bearer fixture-private-transport'}
+  ]);
 });
 
 test('official hostile-host rejection wins before current business-session checks', async t => {

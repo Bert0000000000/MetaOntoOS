@@ -150,6 +150,54 @@ try {
       }
       await center('ONTO');
     });
+    await check('AI长方法表单使用实际整页滚动容器，桌面及390px末项保存按钮不被官方输入遮挡', async () => {
+      await center('AI');
+      await page.getByRole('button', {name:'新建方法',exact:true}).click();
+      const form = page.locator('.moo-ai-editor');
+      await form.getByLabel('方法标识',{exact:true}).fill('layout_unsent_method');
+      await form.getByLabel('方法名称',{exact:true}).fill('未提交的长方法布局验收');
+      await form.getByLabel('描述',{exact:true}).fill(Array.from({length:12},(_,i)=>`布局说明${i+1}`).join('\n'));
+      await form.getByLabel('方法目标',{exact:true}).fill('确认末项和保存按钮可以滚动到官方输入框上方');
+      for(const [name,add] of [['适用情形','添加适用情形'],['假设','添加假设']]){
+        for(let i=1;i<=7;i++){
+          if(i>1)await form.getByRole('button',{name:add,exact:true}).click();
+          await form.getByLabel(`${name} ${i}`,{exact:true}).fill(`${name}第${i}项，仅用于未提交表单布局验收`);
+        }
+      }
+      await form.getByRole('button',{name:'添加判断依据',exact:true}).click();
+      await form.getByLabel('判断依据 1',{exact:true}).fill('最终判断依据应能完整滚动到官方输入框上方');
+      await form.getByRole('button',{name:'添加案例',exact:true}).click();
+      await form.getByLabel('案例输入 1',{exact:true}).fill('长表单案例输入');
+      await form.getByLabel('预期结果 1',{exact:true}).fill('案例预期结果保持可编辑');
+      await form.getByRole('button',{name:'添加使用限制',exact:true}).click();
+      await form.getByLabel('使用限制 1',{exact:true}).fill('最终使用限制应能完整滚动到官方输入框上方');
+      report.aiLongFormLayouts=[];
+      for(const size of [{width:1680,height:1050},{width:390,height:844}]){
+        await page.setViewportSize(size);await compactGeometry();await singleComposer();
+        const canvas=page.locator('[data-metaontoos-main="AI"] [data-metaontoos-scroll]');
+        const scroll=await canvas.evaluate(node=>({height:node.clientHeight,total:node.scrollHeight,overflow:getComputedStyle(node).overflowY}));
+        assert.match(scroll.overflow,/^(auto|scroll)$/,'the marked AI canvas is the actual scrollport');
+        assert.ok(scroll.total>scroll.height+500,'long method prerequisites overflow the marked scrollport');
+        await canvasEnd();
+        const main=await page.getByTestId('ai-frontend').boundingBox(),box=await canvas.boundingBox(),input=await dock().boundingBox();
+        assert.ok(Math.abs(box.y+box.height-main.y-main.height)<1,'AI scrollport reaches the full-height main bottom');
+        const save=form.getByRole('button',{name:'保存草稿',exact:true}),last=form.getByLabel('使用限制 1',{exact:true});
+        for(const control of [last,save]){
+          const rect=await control.boundingBox();
+          assert.ok(rect.y>=box.y&&rect.y+rect.height<input.y,'last method restriction and save remain above the composer');
+          assert.equal(await control.evaluate(node=>{const r=node.getBoundingClientRect();return node.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));}),true,'last method controls receive pointer input');
+        }
+        await save.focus();assert.equal(await save.evaluate(node=>node===document.activeElement),true);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+        assert.equal(await form.getByLabel('方法目标',{exact:true}).inputValue(),'确认末项和保存按钮可以滚动到官方输入框上方');
+        report.aiLongFormLayouts.push({viewport:size,scroll,...{canvasHeight:box.height,inputHeight:input.height,saveBottom:(await save.boundingBox()).y+(await save.boundingBox()).height,inputTop:input.y}});
+        await page.screenshot({path:resolve(output,`ai-long-form-${size.width}.png`)});
+      }
+      await page.setViewportSize({width:1680,height:1050});
+      await form.getByRole('button',{name:'取消编辑',exact:true}).click();
+      await page.getByRole('button',{name:'放弃输入并继续',exact:true}).click();
+      await form.waitFor({state:'hidden'});await center('ONTO');await compactGeometry();await singleComposer();
+    });
     await check('多行输入保持发送工具可见，展开按钮在同一工具栏内', async () => {
       const resident = await editor().elementHandle();
       await editor().fill(Array.from({ length: 12 }, (_, index) => `第 ${index + 1} 行布局验收文本，不发送`).join('\n'));

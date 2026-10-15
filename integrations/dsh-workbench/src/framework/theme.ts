@@ -155,7 +155,14 @@ export function registerPlatformTheme(ctx: Context) {
     const bind = (frame: HTMLIFrameElement) => {
       const record = frames.get(frame)!;
       let doc: Document | null;
-      try { doc = frame.contentDocument; if (!doc?.head || doc.location.origin !== location.origin || !doc.location.pathname.startsWith('/metaontoos/')) return; }
+      try {
+        doc = frame.contentDocument;
+        if (!doc?.head) return;
+        // The owned home uses srcdoc (about:srcdoc), whose location does not
+        // have a /metaontoos path. Its document is still same-origin accessible.
+        const orbit = frame.name === 'metaontoos:platform-home-orbit' && frame.hasAttribute('srcdoc');
+        if (!orbit && (doc.location.origin !== location.origin || !doc.location.pathname.startsWith('/metaontoos/'))) return;
+      }
       catch { return; }
       if (record.doc === doc) return;
       record.disposeDocument?.();
@@ -191,11 +198,14 @@ export function registerPlatformTheme(ctx: Context) {
       const parent = getComputedStyle(document.body);
       const scheme = ctx.theme.getTheme().active.colorScheme;
       const values = roles.map(role => `--moo-color-${role}:${parent.getPropertyValue(`--moo-color-${role}`).trim()};`).join('');
-      const css = `:root[data-metaontoos-theme]{color-scheme:${scheme};${values}}\n${moduleStyles}\n${nativeSelectStyles}`;
+      const css = `:root[data-metaontoos-theme]{color-scheme:${scheme};${values}}`;
       for (const record of frames.values()) {
         if (!record.doc || !record.style) continue;
         record.doc.documentElement.setAttribute('data-metaontoos-theme', scheme);
-        if (record.style.textContent !== css) record.style.textContent = css;
+        // The owned graph already styles its material, controls and drawer.
+        // Generic legacy-page rules otherwise overwrite its footer and inputs.
+        const frameCss = record.doc.documentElement.dataset.metaontoosPlatformOrbit === 'true' ? css : `${css}\n${moduleStyles}\n${nativeSelectStyles}`;
+        if (record.style.textContent !== frameCss) record.style.textContent = frameCss;
       }
     }
     const observer = new MutationObserver(schedule);

@@ -1,0 +1,27 @@
+{
+  "at": "2026-10-15T14:36:15.194Z",
+  "workspaceId": "local-ontology",
+  "operatorId": "local-operator",
+  "externalConfigSelected": true,
+  "migrations": [
+    "0005_ai.sql",
+    "0006_ai_versions.sql"
+  ],
+  "existingVersionSchemaPresentBefore": true,
+  "repeatMigrationAllRowDigestsUnchanged": true,
+  "inventoryTables": 49,
+  "privateConfigUnchanged": true,
+  "versionRls": {
+    "rls": true,
+    "forced": true
+  },
+  "versionAppGrants": {
+    "read": true,
+    "append": true,
+    "update": false,
+    "delete": false
+  },
+  "limitations": [
+    "This recheck proves the supported repeated migration and immutable-version grants. The initial additive0006 DDL was applied earlier for generated-scope acceptance; its original full before/after inventory is not reconstructed here."
+  ]
+}

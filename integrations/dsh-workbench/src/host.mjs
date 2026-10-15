@@ -6,6 +6,7 @@ import { verifyActiveSnapshot } from './snapshot.mjs';
 import { registerPlatformHost } from './platform-host.mjs';
 import { registerWebsiteHost } from './website-host.mjs';
 import { registerOntologyApiHost, readOntologyApiConfig } from './ontology-api-host.mjs';
+import {registerAiApiHost} from './ai-api-host.mjs';
 import {registerSharedApiHost} from './shared-api-host.mjs';
 import { registerAccountAuthHost } from './account-auth-host.mjs';
 import {registerPersonalAiApiHost} from './personal-ai-api-host.mjs';
@@ -26,6 +27,7 @@ export async function apply(ctx) {
     await registerOntologyApiHost(ctx, { packageRoot, config: privateConfig });
     await registerSharedApiHost(ctx,{packageRoot, config: privateConfig});
     await registerPersonalAiApiHost(ctx,{packageRoot,config:privateConfig});
+    await registerAiApiHost(ctx,{packageRoot, config: privateConfig});
     registerDshRuntimeHost(ctx,{packageRoot, config: privateConfig});
     await registerRecognitionHost(ctx,{packageRoot,config:privateConfig});
   }

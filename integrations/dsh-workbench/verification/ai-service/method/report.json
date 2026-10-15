@@ -1,0 +1,97 @@
+{
+  "at": "2026-10-15T13:13:16.032Z",
+  "origin": "http://127.0.0.1:3143",
+  "workspaceId": "test-ai-ui-4a2369b3-5f89-4045-9895-e18ebdf3e68c",
+  "clientSha256": "2418092d387922bc2d72617589d0984e0181799d452e132a94c3ac32b73f9590",
+  "checks": [
+    {
+      "name": "正式页面空目录，无匿名或跨来源写入",
+      "passed": true
+    },
+    {
+      "name": "方法目标、情形与前提经表单保存，真实数据库读回",
+      "passed": true
+    },
+    {
+      "name": "保存提交中切换中心，响应已返回时恢复不重复写入",
+      "passed": true
+    },
+    {
+      "name": "保存提交中切换中心，响应仍在途时恢复不重复写入",
+      "passed": true
+    },
+    {
+      "name": "键盘移动表单焦点、逐字输入并提交，完成后焦点返回方法标题",
+      "passed": true
+    },
+    {
+      "name": "独立浏览器与刷新从服务重新读取，无浏览器业务缓存依赖",
+      "passed": true
+    },
+    {
+      "name": "方法步骤增删排序、输入输出与判断依据经真实表单持久化",
+      "passed": true
+    },
+    {
+      "name": "重复步骤拒绝且不改修订；旧页面保存不清空新步骤和输入输出",
+      "passed": true
+    },
+    {
+      "name": "并发保存返回409，保留输入并显式核对后提交",
+      "passed": true
+    },
+    {
+      "name": "连接失败不丢输入；未保存离开需明确放弃",
+      "passed": true
+    },
+    {
+      "name": "只读能力在页面禁用且直接写入被服务拒绝，撤权立即阻断读取",
+      "passed": true
+    },
+    {
+      "name": "跨中心返回恢复未提交输入，保持原修订且不自动写入",
+      "passed": true
+    },
+    {
+      "name": "API进程重启后持久化读回仍一致",
+      "passed": true
+    },
+    {
+      "name": "390px深浅主题可查看和编辑，页面无横向溢出",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "modelRequests": [],
+  "servedClientMatches": true,
+  "limitations": [
+    "本组使用独立、可信宿主绑定的测试工作区；正式账号授权另由既有账号测试及固定入口验收。",
+    "当前功能仅为方法目标、情形与前提，未开启模型、团队或业务写操作。"
+  ],
+  "sourceHashes": {
+    "backend/src/ai/controller.ts": "e9a781983fbe9686e6ef523b5641e25eda398b3720dde573e904d6b824bfce68",
+    "backend/src/ai/domain.ts": "9e8b58a847985856e61c685ea061330e3cb4c0015f522c6c0a4fdeab45dc9e63",
+    "backend/src/ai/repository.ts": "f38dd168aed4bbcc06becb860e3cfb1d35f3509934bc960421ecf29485a6cdcd",
+    "backend/src/ai/schema.ts": "6319022dbe458843968945d18f6f9eb5fe497019a3d0e38ec7b84c5d0453d965",
+    "backend/src/app.ts": "156d0a59f9175396c8301f324170d2593d268e827302849892b5a7112a36b3f9",
+    "backend/src/shared/domain.ts": "34d0db2dc8d38ed56c21c892298e7a21d3ea90a80ddcb60f5eb33ab8b6c0a6fa",
+    "frontend/packages/workbench/src/contracts/ai.ts": "7961766667f2c2e03988dff9429f05a70aa16983aacf8390872cc011a537e58b",
+    "frontend/packages/workbench/src/contracts/method-config.ts": "719a9de4f4879700654e82ab28e1d927233e3244b146f7902ff1b16f3960a94f",
+    "frontend/packages/workbench/src/features/ai/AiPage.tsx": "58263414669869d088868e5ab3cc2557c9b1034cdbb21c1d09914abe22739c48",
+    "frontend/packages/workbench/src/features/ai/MethodEditor.tsx": "de3e934f277bb009be87f8acb917fcee062451478a06f1fcedfd30c512ed85db",
+    "frontend/packages/workbench/src/features/ai/ai.css": "474ba5258376a9244cefafa16526b742260752252ac5d5e993cfef2e7fc4f20b",
+    "frontend/packages/workbench/src/features/ai/edit-session.ts": "a80dd832298a73518de295dca6cfc481eedc3cbda7eb48b603f8cd7fbf98c3d8",
+    "frontend/packages/workbench/src/features/ai/editor-model.ts": "d870939c8cb483ae95fa5e8d3e4cd37df4feeb380bde3df05dbacf5a12c65178",
+    "frontend/packages/workbench/src/services/http-ai-service.ts": "18232dd4f58573dd0fa404f0fd454782c3d9d13fa505cf3885b1b430450b84ff",
+    "integrations/dsh-workbench/src/ai-api-host.mjs": "0a15a26b1aa98695367a9972499a18c6f6081fdcf3b021d465e8e20a2b525e2f",
+    "integrations/dsh-workbench/src/client.tsx": "d247586492541896e05ac274c068dd2e86b7b2404ec13ce46960571dcbcff3d7",
+    "integrations/dsh-workbench/src/host.mjs": "059012fa7aa1a1cf726e31cb3c623a05e1cac1b286e5223edf8a096113ce984f"
+  },
+  "restartProof": {
+    "type": "api-restarted",
+    "beforePid": 124836,
+    "afterPid": 136864
+  },
+  "stableSource": true,
+  "finishedAt": "2026-10-15T13:13:40.970Z"
+}

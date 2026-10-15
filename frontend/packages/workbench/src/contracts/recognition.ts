@@ -18,7 +18,10 @@ export interface RecognitionAnalysisResult {candidates:RecognitionCandidate[];qu
 export interface RecognitionRun {id:string;startedAt:string;finishedAt?:string;targetModelRevision:number;provenance:'server-analyzer'|'caller-reported';status:'running'|'succeeded'|'failed'|'cancelled'|'interrupted';result?:RecognitionAnalysisResult;error?:{code:string;message:string}}
 export interface RecognitionSelection {fileId:string;sheet:string;headerRow:number;rowStart:number;rowEnd:number;columnStart?:number;columnEnd?:number}
 export interface PrepareRecognitionInput {revision:number;selections:RecognitionSelection[]}
-export interface RecognitionTask {id:string;revision:number;entry:'upload'|'conversation';createdAt:string;updatedAt:string;status:'parsed'|'parse-failed'|'running'|'ready'|'failed'|'cancelled'|'interrupted';files:RecognitionFile[];selections:RecognitionSelection[];runs:RecognitionRun[];activeRunId?:string;candidates:RecognitionCandidate[];questions:string[];targetModelRevision:number;error?:{code:string;message:string}}
+export interface RecognitionReviewDraft {resultGeneration:string;edits:Record<string,RecognitionCandidate['definition']>;selected:string[]}
+export interface RecognitionWorkflow {status:'draft'|'completed';step:1|2|3|4;instructions:string;ranges?:RecognitionSelection[];review?:RecognitionReviewDraft;confirmation?:RecognitionAdoptionInput;adoptedCandidateIds:string[];completedAt?:string}
+export interface SaveRecognitionDraftInput {revision:number;step:1|2|3|4;instructions:string;ranges?:RecognitionSelection[];review?:RecognitionReviewDraft;modelRevision?:number;acknowledgeModelChange?:boolean}
+export interface RecognitionTask {id:string;revision:number;entry:'upload'|'conversation';createdAt:string;updatedAt:string;status:'parsed'|'parse-failed'|'running'|'ready'|'failed'|'cancelled'|'interrupted';files:RecognitionFile[];selections:RecognitionSelection[];runs:RecognitionRun[];activeRunId?:string;candidates:RecognitionCandidate[];questions:string[];targetModelRevision:number;error?:{code:string;message:string};workflow?:RecognitionWorkflow}
 export interface CreateRecognitionInput {entry:'upload'|'conversation';files:{name:string;base64:string}[]}
 export interface AnalyzeRecognitionInput {revision:number;instructions?:string}
 export interface SubmitRecognitionInput {revision:number;result:RecognitionAnalysisResult}
@@ -29,6 +32,7 @@ export interface RecognitionService {
   list(signal?:AbortSignal):Promise<RecognitionTask[]>;
   create(input:CreateRecognitionInput,signal?:AbortSignal):Promise<RecognitionTask>;
   get(id:string,signal?:AbortSignal):Promise<RecognitionTask>;
+  saveDraft(id:string,input:SaveRecognitionDraftInput,signal?:AbortSignal):Promise<RecognitionTask>;
   prepare(id:string,input:PrepareRecognitionInput,signal?:AbortSignal):Promise<RecognitionTask>;
   analyze(id:string,input:AnalyzeRecognitionInput,signal?:AbortSignal):Promise<RecognitionTask>;
   submitCandidates(id:string,input:SubmitRecognitionInput,signal?:AbortSignal):Promise<RecognitionTask>;

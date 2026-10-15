@@ -1,4 +1,7 @@
 import 'reflect-metadata';
+import {AiRepository} from './ai/repository.ts';
+import {AI_REQUEST_BYTES} from '../../frontend/packages/workbench/src/contracts/ai-limits.ts';
+import {aiController} from './ai/controller.ts';
 import {timingSafeEqual,createHash} from 'node:crypto';
 import {Body,Catch,Controller,Get,HttpCode,HttpException,Module,Param,Post,Put,Req,Res,type ArgumentsHost,type CanActivate,type ExceptionFilter,type ExecutionContext} from '@nestjs/common';
 import {NestFactory} from '@nestjs/core';
@@ -19,7 +22,7 @@ import type {ModelingCommand,PublicationTarget,DataPreviewRequest} from '../../f
 import {RecognitionRepository} from './recognition/repository.ts';
 import {RecognitionServiceImpl,type RecognitionAnalyzer} from './recognition/service.ts';
 import {createRecognitionAnalyzer} from './recognition/transport.ts';
-import type {CreateRecognitionInput,AnalyzeRecognitionInput,PrepareRecognitionInput,SubmitRecognitionInput,RecognitionAdoptionInput} from '../../frontend/packages/workbench/src/contracts/recognition.ts';
+import type {CreateRecognitionInput,AnalyzeRecognitionInput,PrepareRecognitionInput,SubmitRecognitionInput,RecognitionAdoptionInput,SaveRecognitionDraftInput} from '../../frontend/packages/workbench/src/contracts/recognition.ts';
 
 interface IdentityRequest {headers:Record<string,string|undefined>;method:string;url:string;identity?:VerifiedIdentity}
 function body(value:unknown):Record<string,unknown> {
@@ -48,6 +51,8 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   });
   const shared=new SharedRepository(config),personalAi=new PersonalAiRepository(config),identity=config.auth?new IdentityService(config):null;
   if(identity)await shared.prepare();
+  const ai=new AiRepository(config);
+  const AiController=aiController((request:IdentityRequest)=>request.identity?ai.forActor(request.identity):ai);
   const sharedFor=(request:IdentityRequest)=>request.identity?shared.forActor(request.identity):shared;
   const ontologyFor=(request:IdentityRequest)=>request.identity?repo.forActor(request.identity):repo;
   const recognitionRuns=new Map<string,AbortController>();
@@ -113,6 +118,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     @Get('tasks') list(@Req() request:IdentityRequest){return recognitionFor(request).list();}
     @Post('tasks') @HttpCode(200) create(@Req() request:IdentityRequest,@Body() input:unknown){return recognitionFor(request).create(body(input) as unknown as CreateRecognitionInput);}
     @Get('tasks/:id') get(@Req() request:IdentityRequest,@Param('id') id:string){return recognitionFor(request).get(id);}
+    @Post('tasks/:id/draft') @HttpCode(200) draft(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return recognitionFor(request).saveDraft(id,body(input) as unknown as SaveRecognitionDraftInput);}
     @Post('tasks/:id/prepare') @HttpCode(200) prepare(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return recognitionFor(request).prepare(id,body(input) as unknown as PrepareRecognitionInput);}
     @Post('tasks/:id/analyze') @HttpCode(200) analyze(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return recognitionFor(request).analyze(id,body(input) as unknown as AnalyzeRecognitionInput);}
     @Post('tasks/:id/candidates') @HttpCode(200) candidates(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return recognitionFor(request).submitCandidates(id,body(input) as unknown as SubmitRecognitionInput);}
@@ -121,10 +127,10 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   }
   @Controller()
   class HealthController { @Get('health') async health(){if(identity){await identity.publicConfig();await repo.ready();}else{await shared.authorize('ontology','read');await repo.load();}return {ready:true,scope:'local-development-workspace'};} }
-  @Module({controllers:[OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,HealthController]}) class AppModule {}
+  @Module({controllers:[AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,HealthController]}) class AppModule {}
   const app=await NestFactory.create<NestFastifyApplication>(AppModule,new FastifyAdapter({logger:false,bodyLimit:2*1024*1024}),{logger:false});
-  // Bound base64 uploads separately; personal settings use a smaller 256 KiB envelope.
-  app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;method:string|string[];bodyLimit?:number})=>{if(route.url==='/api/ontology/recognition/tasks'&&route.method==='POST')route.bodyLimit=24*1024*1024;if(route.url.startsWith('/api/personal-ai/'))route.bodyLimit=256*1024;});
+  // Domain-specific finite envelopes; unrelated routes retain the default 2MiB.
+  app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;method:string|string[];bodyLimit?:number})=>{if(route.url==='/api/ontology/recognition/tasks'&&route.method==='POST')route.bodyLimit=24*1024*1024;if(route.url.startsWith('/api/personal-ai/'))route.bodyLimit=256*1024;if((route.url==='/api/ai/resources'&&route.method==='POST')||(route.url==='/api/ai/resources/:id'&&route.method==='PUT'))route.bodyLimit=AI_REQUEST_BYTES;});
   const expected=createHash('sha256').update(config.apiToken).digest(),webOrigin=config.webOrigin??'http://127.0.0.1:3103';
   const guard:CanActivate={async canActivate(context:ExecutionContext){
     const request=context.switchToHttp().getRequest<IdentityRequest>();
@@ -157,6 +163,6 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     return true;
   }};
   app.useGlobalGuards(guard);app.useGlobalFilters(new ApiErrors());
-  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await Promise.all([repo.close(),shared.close(),personalAi.close(),identity?.close()]);});
+  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await Promise.all([repo.close(),shared.close(),ai.close(),personalAi.close(),identity?.close()]);});
   await app.init();await app.getHttpAdapter().getInstance().ready();return app;
 }

@@ -1,0 +1,17 @@
+{
+  "at": "2026-10-15T13:31:06.907Z",
+  "workspaceId": "local-ontology",
+  "operatorId": "local-operator",
+  "externalConfigSelected": true,
+  "revisionBefore": 5,
+  "revisionAfter": 6,
+  "registrationOnlyVerifiedFromImmutableHistory": true,
+  "historyAppended": 1,
+  "secondRunUnchanged": true,
+  "existingDataPreservedDuringRecheck": true,
+  "privateConfigUnchangedDuringRecheck": true,
+  "inventoryTables": 48,
+  "limitations": [
+    "Initial migration committed; the first verifier then stopped on SQL Result versus Array prototype equality before its full-inventory comparison. Initial full pre/post inventory was not retained. Adjacent immutable history verifies the exact registration-only workspace transition; the subsequent idempotence recheck verifies all existing row digests and private config hashes."
+  ]
+}

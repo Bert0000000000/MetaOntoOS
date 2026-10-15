@@ -15,6 +15,7 @@ import {dismissNativeSetup} from '../../integrations/dsh-workbench/scripts/brows
 import {accountWebserverPatch,accountWebserverEntry} from '../../integrations/dsh-workbench/src/account-webserver-patch.mjs';
 import {verifyDshRuntime} from './dsh-runtime-acceptance.mjs';
 import {dshRuntimePatch} from '../../integrations/dsh-workbench/src/dsh-runtime-patch.mjs';
+import {verifyAiAccountSwitch} from './ai-account-acceptance.mjs';
 
 if(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS!=='true')throw new Error('Explicit isolated account acceptance authorization is required.');
 verifyTarget();
@@ -29,6 +30,7 @@ assert.ok([webPort,apiPort].every(port=>Number.isInteger(port)&&port>=1024&&port
 const configFile=resolve(caseRoot,'config.json'),origin='http://127.0.0.1:'+webPort;
 const bootstrapToken=randomBytes(32).toString('base64url'),password='Aa1!'+randomBytes(18).toString('hex');
 const adminEmail='metaontoos-auth-'+suffix+'@example.test',readerEmail='metaontoos-reader-'+suffix+'@example.test';
+const writerEmail='metaontoos-writer-'+suffix+'@example.test',acceptanceEmails=[adminEmail,readerEmail,writerEmail];
 const config={...original,port:apiPort,workspaceId,webOrigin:origin,auth:{...original.auth,bootstrapEmail:adminEmail,bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')}};
 const runtimeAcceptance=process.env.METAONTOOS_DSH_RUNTIME_ACCEPTANCE==='true';
 const liveDirectory=runtimeAcceptance?'.local/dsh-runtime-live':'.local/account-auth-live';
@@ -46,7 +48,7 @@ function launch(name,args,cwd=root){const log=openSync(resolve(caseRoot,name+'.l
 async function stop(child){if(!child||child.exitCode!==null||child.signalCode!==null)return;child.kill();for(let i=0;i<100&&child.exitCode===null&&child.signalCode===null;i++)await delay(100);assert.ok(child.exitCode!==null||child.signalCode!==null,'owned acceptance process stopped');}
 async function waitFor(check,label){for(let i=0;i<160;i++){if(await check())return;await delay(250);}throw new Error(label+' did not become ready');}
 async function free(port){await new Promise((accept,reject)=>{const server=createServer();server.on('error',()=>reject(new Error('Acceptance port '+port+' is occupied; existing process retained.')));server.listen(port,'127.0.0.1',()=>server.close(accept));});}
-async function check(name,run){await run();report.checks.push(name);console.log('PASS '+name);}
+async function check(name,run){try{await run();report.checks.push(name);console.log('PASS '+name);}catch(error){report.failedCheck=name;report.failureLocation=clean(error.stack?.split('\n').slice(1,5).join('\n'));throw error;}}
 async function apiCall(path,method='GET',payload,current=page){return current.evaluate(async({path,method,payload})=>{const r=await fetch(path,{method,credentials:'same-origin',signal:AbortSignal.timeout(20000),headers:payload===undefined?{}:{'Content-Type':'application/json'},...(payload===undefined?{}:{body:JSON.stringify(payload)})});return {status:r.status,body:await r.json().catch(()=>null)};},{path,method,payload});}
 async function provider(path,method='GET'){
   const ca=await readFile(config.auth.caFile);
@@ -54,7 +56,7 @@ async function provider(path,method='GET'){
 }
 async function snapshot(){
   const result={};
-  for(const schema of ['metaontoos_ontology','metaontoos_shared','metaontoos_identity','storage']){
+  for(const schema of ['metaontoos_ai','metaontoos_ontology','metaontoos_shared','metaontoos_identity','storage']){
     const tables=await admin`select tablename from pg_tables where schemaname=${schema} order by tablename`;result[schema]={};
     for(const {tablename} of tables){
       // Live canonical sessions may legitimately refresh while isolated tests run.
@@ -136,7 +138,7 @@ try {
     await page.getByTestId('metaontoos-center-SHARED').click();await page.getByTestId('shared-frontend').waitFor();
     state=(await apiCall('/metaontoos-platform/shared-api/state')).body.state;
     async function command(action,payload){const result=await apiCall('/metaontoos-platform/shared-api/commands','POST',{revision:state.revision,action,payload});assert.equal(result.status,200);state=result.body.state;}
-    await command('role-save',{id:'acceptance-reader',name:'验收只读角色',grants:[{resourceId:'ontology',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]}]});await command('role-publish',{id:'acceptance-reader'});
+    await command('role-save',{id:'acceptance-reader',name:'验收只读角色',grants:['ontology','ai'].map(resourceId=>({resourceId,actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]}))});await command('role-publish',{id:'acceptance-reader'});
     await command('member-save',{id:'acceptance-reader',name:'验收人员',kind:'human',email:readerEmail,roleIds:['acceptance-reader'],delegateId:''});
     await page.getByRole('button',{name:'刷新配置',exact:true}).click();const form=page.getByRole('form',{name:'创建登录账号'});
     await form.getByLabel('绑定人员').selectOption('acceptance-reader');await form.getByLabel('登录邮箱').fill(readerEmail);await form.getByLabel('初始密码').fill(password);
@@ -152,6 +154,7 @@ try {
     await page.getByRole('heading',{name:'账号与建模接入验收',exact:false}).waitFor();
     await page.screenshot({path:resolve(out,'merged-ontology.png')});
   });
+  const aiMethod=!runtimeAcceptance?await verifyAiAccountSwitch({page,context,check,apiCall,admin,workspaceId,adminEmail,writerEmail,password,createdUsers,out,report}):null;
   const readerContext=await browser.newContext();const readerPage=await readerContext.newPage();await readerPage.goto(origin+'/website/login');
   await check('真实低权限账号可读但不可写，旧官方cookie也不能授予原生工作台权限',async()=>{
     assert.equal((await apiCall('/metaontoos-platform/auth/login','POST',{email:readerEmail,password:password+'x'},readerPage)).status,401);
@@ -164,6 +167,14 @@ try {
     assert.equal((await apiCall('/metaontoos-platform/ontology-api/modeling/preview','POST',{request:{objectId:'missing-object',mode:'draft'}},readerPage)).status,200);
     assert.equal((await apiCall('/metaontoos-platform/ontology-api/modeling/command','POST',{revision:0,command:{type:'delete-semantic',id:'account-merge-semantic'}},readerPage)).status,403);
     assert.equal((await apiCall('/metaontoos-platform/auth/accounts','GET',undefined,readerPage)).status,403);
+    const ai=(await apiCall('/metaontoos-platform/ai-api/resources','GET',undefined,readerPage));assert.equal(ai.status,200,'AI read: '+JSON.stringify(ai));assert.equal(ai.body.canWrite,false);
+    assert.equal((await apiCall('/metaontoos-platform/ai-api/resources','POST',{},readerPage)).status,403);
+    if(aiMethod){
+      assert.equal(ai.body.canPublish,false);assert.equal(ai.body.canManage,false);
+      assert.equal((await apiCall('/metaontoos-platform/ai-api/resources/'+aiMethod.id+'/versions','GET',undefined,readerPage)).status,200);
+      assert.equal((await apiCall('/metaontoos-platform/ai-api/resources/'+aiMethod.id+'/publish','POST',{revision:aiMethod.revision},readerPage)).status,403);
+      assert.equal((await apiCall('/metaontoos-platform/ai-api/resources/'+aiMethod.id+'/status','POST',{revision:aiMethod.revision,status:'disabled'},readerPage)).status,403);
+    }
     assert.equal((await readerPage.request.get(origin+'/',{maxRedirects:0})).status(),403);
     assert.equal((await readerPage.request.post(origin+'/metaontoos-platform/auth/enter',{headers:{Origin:origin},form:{},maxRedirects:0})).status(),403);
     const hostile=await page.request.post(origin+'/metaontoos-platform/auth/logout',{headers:{Origin:'https://hostile.invalid'},data:{}});assert.equal(hostile.status(),403);
@@ -180,6 +191,7 @@ try {
     const current=(await apiCall('/metaontoos-platform/shared-api/state')).body.state;
     assert.equal((await apiCall('/metaontoos-platform/shared-api/commands','POST',{revision:current.revision,action:'member-status',payload:{id:'acceptance-reader',status:'disabled'}})).status,200);
     assert.equal((await apiCall('/metaontoos-platform/ontology-api/drafts','GET',undefined,readerPage)).status,403);
+    assert.equal((await apiCall('/metaontoos-platform/ai-api/resources','GET',undefined,readerPage)).status,403);
     assert.equal((await apiCall('/metaontoos-platform/ontology-api/modeling/check','POST',{target:{kind:'model'}},readerPage)).status,403);
     await waitFor(()=>Promise.resolve(sockets.some(socket=>socket.native&&socket.path==='/api/remote.mux'&&socket.generation===documentGeneration&&socket.established&&!socket.closed)),'Current native connection reestablished');
     const activeSockets=sockets.filter(socket=>socket.native&&socket.generation===documentGeneration&&socket.established&&!socket.closed);assert.ok(activeSockets.length>0);
@@ -201,11 +213,11 @@ finally {
   await browser?.close();for(const child of [...children].reverse())await stop(child);
   try {
   const bindings=await admin`select id,email from metaontoos_identity.accounts where workspace_id=${workspaceId}`;
-  for(const binding of bindings)if([adminEmail,readerEmail].includes(binding.email)&&!beforeUserIds.has(binding.id))createdUsers.set(binding.id,binding.email);
+  for(const binding of bindings)if(acceptanceEmails.includes(binding.email)&&!beforeUserIds.has(binding.id))createdUsers.set(binding.id,binding.email);
   const listed=await provider('admin/users?page=1&per_page=1000');assert.equal(listed.status,200);
-  for(const user of listed.body.users??[])if([adminEmail,readerEmail].includes(user.email)&&!beforeUserIds.has(user.id))createdUsers.set(user.id,user.email);
+  for(const user of listed.body.users??[])if(acceptanceEmails.includes(user.email)&&!beforeUserIds.has(user.id))createdUsers.set(user.id,user.email);
   for(const [id,email] of createdUsers){const current=await provider('admin/users/'+id);assert.equal(current.body.email,email);assert.ok(email.includes(suffix));assert.equal((await provider('admin/users/'+id,'DELETE')).status,200);}
-  await admin.begin(async tx=>{for(const table of ['metaontoos_identity.sessions','metaontoos_identity.accounts','metaontoos_ontology.draft_history','metaontoos_ontology.model_history','metaontoos_ontology.objects','metaontoos_ontology.drafts','metaontoos_shared.secrets','metaontoos_shared.history'])await tx`delete from ${tx(table)} where workspace_id=${workspaceId}`;await tx`delete from metaontoos_ontology.workspaces where id=${workspaceId}`;await tx`delete from metaontoos_shared.workspaces where id=${workspaceId}`;});
+  await admin.begin(async tx=>{for(const table of ['metaontoos_ai.changes','metaontoos_ai.versions','metaontoos_ai.resources','metaontoos_identity.sessions','metaontoos_identity.accounts','metaontoos_ontology.draft_history','metaontoos_ontology.model_history','metaontoos_ontology.objects','metaontoos_ontology.drafts','metaontoos_shared.secrets','metaontoos_shared.history'])await tx`delete from ${tx(table)} where workspace_id=${workspaceId}`;await tx`delete from metaontoos_ontology.workspaces where id=${workspaceId}`;await tx`delete from metaontoos_shared.workspaces where id=${workspaceId}`;});
   const after=await snapshot();assert.deepEqual(after,before);report.existingBusinessIdentityUsersAndStoragePreserved=true;report.authAuditEvents='Provider may retain new audit events; live session token rotation fields and provider login timestamps are excluded from preservation hashes. No audit records were deleted.';
   }catch(error){process.exitCode=1;report.cleanupFailure=clean(error.message);console.error('Acceptance cleanup or preservation check failed; inspect its private proof.');}
   finally{await admin.end();await unlink(configFile).catch(()=>{});await unlink(resolve(integration,liveDirectory,'runtime.json')).catch(()=>{});}

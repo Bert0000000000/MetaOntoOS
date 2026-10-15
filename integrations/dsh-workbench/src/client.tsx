@@ -29,6 +29,9 @@ import recognitionStyles from '../../../frontend/packages/workbench/src/features
 import ontologyStyles from '../../../frontend/packages/workbench/src/features/ontology/ontology.css';
 import {SharedPage} from '../../../frontend/packages/workbench/src/features/shared/SharedPage';
 import {createHttpSharedService} from '../../../frontend/packages/workbench/src/services/http-shared-service';
+import {AiPage} from '../../../frontend/packages/workbench/src/features/ai/AiPage';
+import {createHttpAiService} from '../../../frontend/packages/workbench/src/services/http-ai-service';
+import aiStyles from '../../../frontend/packages/workbench/src/features/ai/ai.css';
 import sharedStyles from '../../../frontend/packages/workbench/src/features/shared/shared.css';
 import { PersonalAiPage } from '../../../frontend/apps/website/src/features/personal-ai/PersonalAiPage';
 import personalAiStyles from '../../../frontend/apps/website/src/features/personal-ai/personal-ai.css';
@@ -41,7 +44,7 @@ export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + personalAiStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + personalAiStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   let identity: PlatformIdentity | null = null;
@@ -50,7 +53,7 @@ export function apply(ctx: Context) {
   function services() {
     const current = generation;
     const fetch = createIdentityFetch(() => identity, globalThis.fetch.bind(globalThis), () => generation === current);
-    return { recognition:createHttpRecognitionService({fetch}), ontology: createHttpOntologyServices({ fetch, onSnapshot: snapshot => { if (generation === current) publishLiveOntology(snapshot); } }), shared: createHttpSharedService({ fetch }) };
+    return { ai:createHttpAiService({fetch}), recognition:createHttpRecognitionService({fetch}), ontology: createHttpOntologyServices({ fetch, onSnapshot: snapshot => { if (generation === current) publishLiveOntology(snapshot); } }), shared: createHttpSharedService({ fetch }) };
   }
   let currentServices = services();
   let ontologyServices = currentServices.ontology, sharedService = currentServices.shared;
@@ -119,6 +122,7 @@ export function apply(ctx: Context) {
       <OntologyPage key={platformIdentityKey(user)} service={ontologyServices.ontology} draftService={ontologyServices.drafts} modeling={ontologyServices.modeling} recognition={currentServices.recognition} sessionId={accountSessionId(user, sessionId)} />
     </WorkbenchUIProvider>;
   }
+  function PlatformAi(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><AiPage key={platformIdentityKey(user)} service={currentServices.ai}/></WorkbenchUIProvider>;}
   function PlatformShared(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><SharedPage key={platformIdentityKey(user)} service={sharedService} authMode={accountMode?'account':undefined}/></WorkbenchUIProvider>;}
   function PlatformWebsite(){const user=useIdentity();return user?<WebsitePanel onOpenWorkbench={()=>ctx.layout.selectPanel(HOME)}/>:null;}
   function PersonalAiSettings() {
@@ -127,7 +131,7 @@ export function apply(ctx: Context) {
     if(user.isPreview)return <section className="personal-ai personal-ai--embedded"><h1>AI 配置</h1><p role="status">请使用正式个人账号登录后管理本人的模型配置。</p></section>;
     return <PersonalAiPage key={platformIdentityKey(user)} embedded/>;
   }
-  applyWorkbench(ctx, { mainPages: { ONTO: PlatformOntology,SHARED:PlatformShared }, prototypeMode: false });
+  applyWorkbench(ctx, { mainPages: { ONTO: PlatformOntology,SHARED:PlatformShared,AI:PlatformAi }, prototypeMode: false });
   function Account({ wide }: { wide: boolean }) {
     const user = useIdentity();
     if (!user) return null;

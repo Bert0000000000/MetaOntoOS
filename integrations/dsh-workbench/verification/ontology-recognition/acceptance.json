@@ -1,74 +1,218 @@
 {
-  "sourceCodeCommit": "ea5a135b770af1dbae2a92cf63ede4e85673fc5d",
+  "sourceCodeCommit": "62cc8bb07d52c9bbddfed97a97084bb39a62461f",
   "node": "v26.3.0",
   "dshVersion": "0.2.1-alpha.2",
-  "at": "2026-10-15T10:49:36.639Z",
-  "clientSha256": "4405caf58c4885f1d6bf7454c54f16b348e817b075065dd1300a05d4a7965c4a",
+  "at": "2026-10-15T12:44:59.476Z",
+  "clientSha256": "6ec21861b94aa88acb463e72d9f4d4e55f18c2d82d5ef75a4a41c28e423bddb2",
   "harnessSha256": {
     "scripts/recognition-acceptance.mjs": "fcaf6afc7ce9f094656a69051da1e0441afa50ad2a4d354c02c2f62ec04ea1e4",
-    "integrations/dsh-workbench/scripts/test-ontology-recognition-browser.mjs": "483e3820868ca211477d2ee1908450697568f8b52c0579655a378e1e47a4ddf2",
-    "integrations/dsh-workbench/scripts/recognition-native-browser.mjs": "3ede2ebca718909e40beb024f9e1ce8cfd345af44d900956b8f56adedf734a61"
+    "integrations/dsh-workbench/scripts/test-ontology-recognition-browser.mjs": "806f776edf58a64758f9f4aae1d49b8f94a22bcb9ca1c221b08d8790008098fe",
+    "integrations/dsh-workbench/scripts/recognition-native-browser.mjs": "d07f0c1a3eca122985d86d05e941a4b05444fe72500099ffd53f4779571e60ea"
   },
+  "workflow": [
+    "parse-document",
+    "ai-analysis",
+    "human-review",
+    "confirm-database-commit"
+  ],
   "fixture": {
-    "checks": 12,
-    "workspaceId": "test-recognition-ui-a546f8b5-f9e9-4199-83d2-280484812c96",
-    "cleaned": true
-  },
-  "live": {
-    "checks": 11,
-    "workspaceId": "test-recognition-ui-3f0004f2-ec95-401d-a217-088510287394",
+    "sourceCodeCommit": "6dfac050c7ffb43eada2e44f983358abade2131e",
+    "checks": 16,
+    "workspaceId": "test-recognition-ui-44d041ae-f053-4184-8108-a83a618c46eb",
     "cleaned": true,
     "upload": {
-      "taskId": "aaa78b58-36cc-4473-a69d-2888a48f3b9d",
+      "taskId": "5842b150-b97c-4a34-b8a7-ba59fc901f7d",
       "files": [
         {
-          "id": "8842e83a-ffc5-4fb0-8326-6e1acd7c7c95",
+          "id": "4c2313a7-cf25-4f4f-9140-c13eed04eed1",
+          "name": "devices.csv",
+          "format": "csv",
+          "sha256": "8d6224b2faa7902468b76956d1b893fb6dfe690cd0ec135629a88de947d2e7ab"
+        }
+      ],
+      "execution": {
+        "model": "controlled-result",
+        "runId": "fixture-5842b150-b97c-4a34-b8a7-ba59fc901f7d",
+        "provider": "isolated-browser-fixture"
+      }
+    },
+    "readback": {
+      "tasks": [
+        {
+          "id": "5842b150-b97c-4a34-b8a7-ba59fc901f7d",
+          "status": "completed",
+          "step": 4,
+          "adoptedCandidateIds": [
+            "candidate-device",
+            "candidate-relation",
+            "candidate-location",
+            "candidate-semantic"
+          ]
+        }
+      ],
+      "modelRevision": 4,
+      "snapshotSha256": "0c916578fcac50cfd0a151bdb6da601af45460ad8f9aad7d4b09ab1ebbd6351e"
+    }
+  },
+  "live": {
+    "sourceCodeCommit": "62cc8bb07d52c9bbddfed97a97084bb39a62461f",
+    "checks": 15,
+    "workspaceId": "test-recognition-ui-109fd2ae-9f66-4ee0-b8d9-38e1afea36b6",
+    "cleaned": true,
+    "upload": {
+      "taskId": "aec29459-7617-4e4a-a02c-5562d6c316b6",
+      "files": [
+        {
+          "id": "6df6199e-91f8-40f8-9387-63afc501eee5",
           "name": "devices.xlsx",
           "format": "xlsx",
           "sha256": "d967e9094c11434c62248d7d631f454ec9375618f32ea7e73827b53c7766fb5e"
         }
       ],
       "execution": {
-        "provider": "deepseek-official",
         "model": "deepseek-flash",
-        "runId": "ontology-recognition-8184e4ca-15a8-44b7-848c-2b4be9aad6b7:1",
-        "agentId": "ontology-recognition-8184e4ca-15a8-44b7-848c-2b4be9aad6b7",
-        "configVersion": "6596c96490f1eb88841c74093b481bbb00a9e768808ffa0761001d21cd16cbfc",
-        "skillVersion": "22a934725f79e626475bbaf27f499affd9e96631420a9955dc76404b28787f1d",
+        "runId": "ontology-recognition-95e9ba7d-1757-4422-a6cc-ab1d0c6f82b7:1",
         "tools": [
           "ontology_recognition_load_skill"
-        ]
-      },
-      "terminalHash": "853eac2baf97c07b667d82fa3ddf47de325141f57e628fa4383ffde4f8aebe80"
+        ],
+        "agentId": "ontology-recognition-95e9ba7d-1757-4422-a6cc-ab1d0c6f82b7",
+        "provider": "deepseek-official",
+        "skillVersion": "22a934725f79e626475bbaf27f499affd9e96631420a9955dc76404b28787f1d",
+        "configVersion": "de89774e40ee8a5cf9f12d4b17ab765dc144e5bf3f9aafc9a94f1f10bf17b9bb"
+      }
     },
     "conversation": {
-      "taskId": "9bbfdd87-a14c-4d75-b456-f75e339538f1",
-      "files": [
-        {
-          "id": "4b8793d3-27f2-469e-8227-3d363d9f88c2",
-          "name": "work-orders-1b8b3515.csv",
-          "format": "csv",
-          "sha256": "e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2"
-        }
-      ],
-      "execution": {
-        "provider": "deepseek-official",
+      "taskId": "34c7b035-af30-446d-9346-cc02b6b20841",
+      "nativeSessionId": "session-d1fe8a01-ca3a-4e3b-9bb9-03be2e7d82ba",
+      "objectId": "object-work-order-e8714944",
+      "sha256": "e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2",
+      "modelExecution": {
         "model": "deepseek-flash",
-        "runId": "ontology-recognition-11a299a9-03e7-46e3-8d85-6e4743947c67:1",
-        "agentId": "ontology-recognition-11a299a9-03e7-46e3-8d85-6e4743947c67",
-        "configVersion": "14abb5b41b12f716941d636669d7ed1b492c8d04d0027946aacd9c053900a509",
-        "skillVersion": "22a934725f79e626475bbaf27f499affd9e96631420a9955dc76404b28787f1d",
+        "runId": "ontology-recognition-d0f0b327-bf30-42f0-97a4-f9c10fa0888f:1",
         "tools": [
           "ontology_recognition_load_skill"
-        ]
+        ],
+        "agentId": "ontology-recognition-d0f0b327-bf30-42f0-97a4-f9c10fa0888f",
+        "provider": "deepseek-official",
+        "skillVersion": "22a934725f79e626475bbaf27f499affd9e96631420a9955dc76404b28787f1d",
+        "configVersion": "f18e3985901e00078e84f87edca41e2d4e94d616686a8f6189e28914b6b02135"
       },
-      "terminalHash": "4bc1c32b3f7a46f5b6122fdc45301ebc7d796d452c54e0d8a83064b3cc5689ea",
-      "nativeSessionId": "session-a4d492fb-4912-4c00-b1dc-c00f1d89414e",
-      "objectId": "object-work-order-1b8b3515",
-      "auditEventCount": 41,
-      "auditEventHash": "50186025441b95d6490289185f70d0d766e946f31e3b452ee41e33e67af0001f",
-      "reviewHash": "#ontology-recognition=9bbfdd87-a14c-4d75-b456-f75e339538f1"
+      "audit": {
+        "sessionId": "session-d1fe8a01-ca3a-4e3b-9bb9-03be2e7d82ba",
+        "persisted": true,
+        "eventCount": 44,
+        "eventHash": "c8711afa831b237ca17cd906d76b3bd6e2c51265d075022fd0eebfa8b50a99a5",
+        "attachments": [
+          {
+            "eventSeq": 8,
+            "attachmentId": "sha256:e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2",
+            "name": "work-orders-e8714944.csv",
+            "bytes": 65
+          }
+        ],
+        "models": [
+          {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash"
+          }
+        ],
+        "calls": [
+          {
+            "callId": "call_00_ebgqEd7U0boTuzwYjYC86272",
+            "name": "ontology_recognition_list_attachments",
+            "requestSeq": 22,
+            "settled": true,
+            "resultSeq": 24,
+            "isError": false
+          },
+          {
+            "callId": "call_01_eUKupBxW8kvWsjoseq2X1189",
+            "name": "ontology_recognition_read_ontology",
+            "requestSeq": 22,
+            "settled": true,
+            "resultSeq": 26,
+            "isError": false
+          },
+          {
+            "callId": "call_00_2RyaX6snnT5RtJO5rX6v3073",
+            "name": "ontology_recognition_create_task",
+            "requestSeq": 31,
+            "settled": true,
+            "resultSeq": 33,
+            "isError": false,
+            "taskId": "34c7b035-af30-446d-9346-cc02b6b20841",
+            "sources": [
+              {
+                "nativeSessionId": "session-d1fe8a01-ca3a-4e3b-9bb9-03be2e7d82ba",
+                "eventSeq": 8,
+                "attachmentId": "sha256:e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2",
+                "platformFileId": "6bc93fe7-a526-4140-8270-a3da30ffa3a8",
+                "sha256": "e2642b848bb8ec1664ea97f31121d1a2cd435795d9653975d7eeda1060847fd2"
+              }
+            ]
+          },
+          {
+            "callId": "call_00_E1wvvuQm2rYxSpVqHTaj2914",
+            "name": "ontology_recognition_analyze_task",
+            "requestSeq": 36,
+            "settled": true,
+            "resultSeq": 38,
+            "isError": false,
+            "taskId": "34c7b035-af30-446d-9346-cc02b6b20841"
+          }
+        ],
+        "endReason": "completed"
+      },
+      "reviewControl": {
+        "tag": "A",
+        "hash": "#ontology-recognition=34c7b035-af30-446d-9346-cc02b6b20841"
+      }
+    },
+    "readback": {
+      "tasks": [
+        {
+          "id": "aec29459-7617-4e4a-a02c-5562d6c316b6",
+          "status": "completed",
+          "step": 4,
+          "adoptedCandidateIds": [
+            "candidate-device"
+          ]
+        },
+        {
+          "id": "34c7b035-af30-446d-9346-cc02b6b20841",
+          "status": "completed",
+          "step": 4,
+          "adoptedCandidateIds": [
+            "candidate-work-order-e8714944"
+          ]
+        }
+      ],
+      "modelRevision": 2,
+      "snapshotSha256": "4971471834c3cd531dcf7ba1fb4526007f45beddd73ada67fbe400f2015e01aa"
+    },
+    "metadataRecovery": {
+      "originalLauncherExitCode": 1,
+      "reason": "Windows UNKNOWN filesystem error opening launcher.json after completed browser and scoped cleanup. Receipt recovered after independently verifying the report, removed private files, stopped owned ports and empty UUID-scoped tables."
     }
   },
-  "readback": "Both original-byte SHA-256 values, persistent tasks and ontology snapshot matched fresh API and scoped PostgreSQL reads. Both edited objects stayed unpublished drafts."
+  "checks": {
+    "backend": 94,
+    "database": 20,
+    "source": 705,
+    "typesAndBuilds": "passed",
+    "review": "two full read-only rounds plus scoped legacy migration and final-tool-link reviews; no remaining P1/P2"
+  },
+  "readback": "Original bytes, durable task workflow state and ontology snapshot match fresh API and scoped PostgreSQL reads. Steps 1-3 and saved confirmation do not mutate ontology; only explicit final commit writes unpublished ontology drafts.",
+  "earlierActualModelAttempts": [
+    {
+      "workspaceId": "test-recognition-ui-3cf61298-828d-453e-ad59-9f7c83075be7",
+      "cleaned": true,
+      "outcome": "native model rewrote the final review-link fragment; strict navigation failed closed. A subsequent complete actual-model run passed with the exact tool-provided link."
+    },
+    {
+      "workspaceId": "test-recognition-ui-eb374c89-ccf8-4d93-9223-b49536fd7a05",
+      "cleaned": true,
+      "outcome": "Native response did not provide an exact clickable review link. Analysis tool now returns the trusted absolute reviewLink, and the final actual-model run validated the exact href and successful review."
+    }
+  ]
 }
