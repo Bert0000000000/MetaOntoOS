@@ -45,7 +45,9 @@ Playwright 从 `.github/ci/package.json` 解析，也可通过 `METAONTOOS_PLAYW
 
 ## 评审与实现决定
 
-后端、页面均完成规范与质量评审及修复复审；最终全分支评审覆盖 `494823e..2a50826`，未留下 Critical、Important 或 Minor 项。功能代码最后修订为 `cc53af8`；后续提交仅整理计划、文档和证据。已解决最大合法 Unicode 响应被错误拒绝、短 Key 回显过滤遗漏、发送前切换账号导致旧表单写入新账号三项问题。详见[完整最终评审](../../integrations/dsh-workbench/verification/personal-ai/review.md)。这不是远程 CI 或部署验收。
+后端、页面均完成规范与质量评审及修复复审；初版全分支评审覆盖 `494823e..2a50826`，未留下 Critical、Important 或 Minor 项。初版功能代码修订为 `cc53af8`；已解决最大合法 Unicode 响应被错误拒绝、短 Key 回显过滤遗漏、发送前切换账号导致旧表单写入新账号三项问题。详见[初版最终评审](../../integrations/dsh-workbench/verification/personal-ai/review.md)。
+
+随后按用户要求将入口移入个人配置，功能提交 `1a11b9a`；独立复审覆盖 `ffcafb0..1a11b9a`，无 Critical、Important 或 Minor 项。前端 228 项、宿主 146 项、本轮完整 15 组浏览器验收及构建/类型检查通过，实际交付客户端摘要与本地构建一致。详见[入口调整复审](../../integrations/dsh-workbench/verification/personal-ai/settings-review.md)。后续提交只保存评审记录与说明。这些记录不是远程 CI 或部署验收。
 
 本轮采用两项明确决定：
 
