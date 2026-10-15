@@ -11,9 +11,10 @@ try{
   const password=randomBytes(24).toString('hex');
   await admin.unsafe(`CREATE ROLE metaontoos_ontology_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS PASSWORD '${password}'`);
   await admin.unsafe(await readFile(new URL('../migrations/0001_ontology.sql',import.meta.url),'utf8'));
+  await admin.unsafe(await readFile(new URL('../migrations/0002_shared.sql',import.meta.url),'utf8'));
   const appUrl=new URL(adminUrl.href);appUrl.username='metaontoos_ontology_app';appUrl.password=password;
   const directory=new URL('../.local/',import.meta.url);await mkdir(directory,{recursive:true});
-  await writeFile(new URL('runtime-config.json',directory),JSON.stringify({databaseUrl:appUrl.href,apiToken:randomBytes(32).toString('hex'),port:3104,workspaceId:'local-ontology',operatorId:'local-operator'}),{mode:0o600});
+  await writeFile(new URL('runtime-config.json',directory),JSON.stringify({databaseUrl:appUrl.href,apiToken:randomBytes(32).toString('hex'),vaultKey:randomBytes(32).toString('base64url'),port:3104,workspaceId:'local-ontology',operatorId:'local-operator'}),{mode:0o600});
   await writeFile(new URL('migration-admin.json',directory),JSON.stringify({databaseUrl:adminUrl.href}),{mode:0o600});
   console.log('Disposable CI ontology schema and restricted role configured; private credentials withheld.');
 }catch{console.error('Disposable CI database setup failed; private details withheld.');process.exitCode=1;}

@@ -1,0 +1,73 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {initialSharedState,applySharedCommand,evaluateAccess,checkCredential,resolveParameter} from '../src/shared/domain.ts';
+const owner='operator';
+const initial=()=>initialSharedState(owner);
+const run=(s:ReturnType<typeof initial>,action:string,payload:Record<string,unknown>={})=>applySharedCommand(s,owner,{action,payload,revision:s.revision});
+test('shared bootstrap contains only actual operator and platform resources; no sample business records',()=>{
+  const s=initial();assert.deepEqual(s.members.map(x=>x.id),[owner]);assert.equal(s.groups.length,0);assert.equal(s.credentials.length,0);assert.equal(s.policies.length,0);
+  assert.throws(()=>run(s,'member-status',{id:owner,status:'disabled'}),/管理员/);
+  assert.throws(()=>run(s,'member-save',{id:owner,name:'操作员',kind:'human',email:'',roleIds:[]}),/管理员/);
+  assert.throws(()=>run(s,'role-status',{id:'administrator',status:'disabled'}),/保护/);
+  let next=run(s,'role-save',{id:'deny-shared',name:'拒绝管理',grants:[{resourceId:'shared',actions:['manage'],effect:'deny',recordScope:'all',hiddenFields:[]}]});next=run(next,'role-publish',{id:'deny-shared'});
+  assert.throws(()=>run(next,'member-save',{id:owner,name:'操作员',kind:'human',email:'',roleIds:['administrator','deny-shared']}),/管理员/);
+});
+test('draft publication, explicit denial, delegation and immediate revocation use current persisted permissions',()=>{
+  let s=run(initial(),'resource-save',{id:'orders',name:'订单',centre:'APP',kind:'business'});
+  s=run(s,'role-save',{id:'reader',name:'读取',grants:[{resourceId:'orders',actions:['read'],effect:'allow',recordScope:'own',hiddenFields:['amount']}]});
+  s=run(s,'member-save',{id:'person',name:'业务员',email:'person@example.test',kind:'human',roleIds:['reader']});
+  const req={subjectId:'person',resourceId:'orders',action:'read',ownerId:'person'};
+  assert.equal(evaluateAccess(s,req).decision,'deny');
+  s=run(s,'role-publish',{id:'reader'});assert.equal(evaluateAccess(s,req).decision,'allow');assert.deepEqual(evaluateAccess(s,req).hiddenFields,['amount']);
+  s=run(s,'member-save',{id:'agent',name:'Agent',kind:'agent',delegateId:'person',roleIds:['reader']});
+  assert.equal(evaluateAccess(s,{...req,subjectId:'agent'}).decision,'allow');
+  assert.equal(evaluateAccess(s,{...req,subjectId:'agent',ownerId:'outsider'}).decision,'deny');
+  s=run(s,'role-save',{id:'deny',name:'禁止',grants:[{resourceId:'orders',actions:['read'],effect:'deny',recordScope:'all',hiddenFields:[]}]});s=run(s,'role-publish',{id:'deny'});
+  s=run(s,'group-save',{id:'blocked',name:'禁止组',memberIds:['person'],roleIds:['deny']});assert.equal(evaluateAccess(s,req).decision,'deny');
+  s=run(s,'group-save',{id:'blocked',name:'禁止组',memberIds:[],roleIds:['deny']});assert.equal(evaluateAccess(s,req).decision,'allow');
+  s=run(s,'member-status',{id:'person',status:'disabled'});assert.equal(evaluateAccess(s,{...req,subjectId:'agent'}).decision,'deny');
+  assert.throws(()=>applySharedCommand(s,'agent',{action:'settings-save',revision:s.revision,payload:{}}),/权限/);
+});
+test('business writes require one current policy, valid reviewers and bounded amounts',()=>{
+  let s=run(initial(),'resource-save',{id:'orders',name:'订单',centre:'APP',kind:'business'});
+  const req={subjectId:owner,resourceId:'orders',action:'write',amount:1};assert.equal(evaluateAccess(s,req).decision,'deny');
+  s=run(s,'group-save',{id:'review',name:'核对人',memberIds:[owner],roleIds:[]});
+  s=run(s,'policy-save',{id:'policy',name:'订单执行',resourceId:'orders',mode:'auto',maxAmount:100,confirmGroupId:'review',validMinutes:30});
+  s=run(s,'policy-publish',{id:'policy'});assert.equal(evaluateAccess(s,req).decision,'allow');assert.equal(evaluateAccess(s,{...req,amount:101}).decision,'confirm');
+  assert.equal(evaluateAccess(s,{...req,amount:-1}).decision,'deny');
+  s=run(s,'group-save',{id:'review',name:'核对人',memberIds:[],roleIds:[]});assert.equal(evaluateAccess(s,{...req,amount:101}).decision,'deny');
+  assert.throws(()=>run(s,'group-delete',{id:'review'}),/引用/);
+});
+test('settings and dsh drafts are isolated, typed, conflict checked and mutually exclusive',()=>{
+  let s=initial();s=run(s,'settings-save',{...s.settings.draft,platformName:'企业工作台',concurrency:8});assert.equal(s.settings.effective!.platformName,'MetaOntoOS');
+  s=run(s,'settings-publish');assert.equal(resolveParameter(s,'AI','platformName').value,'企业工作台');
+  s=run(s,'override-save',{centre:'AI',key:'concurrency',value:2});assert.equal(resolveParameter(s,'AI','concurrency').value,8);s=run(s,'settings-publish');assert.equal(resolveParameter(s,'AI','concurrency').value,2);
+  assert.throws(()=>run(s,'override-save',{centre:'AI',key:'platformName',value:'x'}),/覆盖/);
+  assert.throws(()=>run(s,'settings-save',{...s.settings.draft,concurrency:'2'}),/并发/);
+  assert.throws(()=>run(s,'settings-save',{...s.settings.draft,timezone:'Invalid/Zone'}),/时区/);
+  s=run(s,'dsh-save',{id:'agentTeams',enabled:true});assert.equal(s.dsh.draft.subagents,false);assert.equal(s.dsh.effective!.agentTeams,false);
+  s=run(s,'dsh-publish');assert.equal(s.dsh.effective!.agentTeams,true);
+  assert.throws(()=>applySharedCommand(s,owner,{action:'dsh-save',revision:0,payload:{id:'shell',enabled:false}}),/修订/);
+});
+test('credential references require valid identity, explicit scope, rotation and revocation',()=>{
+  let s=run(initial(),'credential-save',{id:'cred',name:'应用凭据',subjectIds:[owner],resourceIds:['ontology']});
+  assert.equal(s.credentials[0]!.version,1);assert.equal(checkCredential(s,{id:'cred',subjectId:owner,resourceId:'ontology'}).ok,true);
+  assert.equal(checkCredential(s,{id:'cred',subjectId:owner,resourceId:'shared'}).ok,false);
+  s=run(s,'credential-rotate',{id:'cred'});assert.equal(s.credentials[0]!.version,2);
+  s=run(s,'credential-revoke',{id:'cred'});assert.equal(checkCredential(s,{id:'cred',subjectId:owner,resourceId:'ontology'}).ok,false);
+  assert.throws(()=>run(s,'credential-rotate',{id:'cred'}),/失效/);
+  s=run(s,'credential-delete',{id:'cred'});assert.throws(()=>run(s,'credential-save',{id:'cred',name:'重复凭据',subjectIds:[owner],resourceIds:['ontology']}),/退役/);
+});
+test('current bound operator, post-change identity references and command names remain protected',()=>{
+  let s=run(initial(),'member-save',{id:'second',name:'另一管理员',kind:'human',roleIds:['administrator']});
+  assert.throws(()=>run(s,'member-status',{id:owner,status:'disabled'}),/绑定/);
+  assert.throws(()=>run(s,'member-delete',{id:owner}),/绑定/);
+  assert.throws(()=>run(s,'member-save',{id:'second',name:'自委托',kind:'service',delegateId:'second',roleIds:[]}),/其他有效人员/);
+  for(const action of ['toString','constructor','__proto__'])assert.throws(()=>run(s,action),/无效/);
+  s=run(s,'resource-save',{id:'orders',name:'订单',centre:'APP',kind:'business'});
+  s=run(s,'group-save',{id:'review',name:'确认',memberIds:[owner],roleIds:[]});s=run(s,'policy-save',{id:'policy',name:'策略',resourceId:'orders',mode:'manual',maxAmount:0,confirmGroupId:'review',validMinutes:30});
+  assert.throws(()=>run(s,'resource-save',{id:'orders',name:'订单',centre:'APP',kind:'configuration'}),/执行策略引用/);
+  s=run(s,'role-save',{id:'own-deny',name:'本人拒绝',grants:[{resourceId:'orders',actions:['read'],effect:'deny',recordScope:'own',hiddenFields:[]}]});s=run(s,'role-publish',{id:'own-deny'});
+  s=run(s,'member-save',{id:'second',name:'另一管理员',kind:'human',roleIds:['administrator','own-deny']});
+  assert.equal(evaluateAccess(s,{subjectId:'second',resourceId:'orders',action:'read',ownerId:'second'}).decision,'deny');assert.equal(evaluateAccess(s,{subjectId:'second',resourceId:'orders',action:'read',ownerId:owner}).decision,'allow');
+});

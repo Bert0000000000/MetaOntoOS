@@ -1,4 +1,4 @@
-# Local ontology API
+# Local platform API
 
 Run from this directory with Node 26 (the current host runtime):
 
@@ -6,13 +6,14 @@ Run from this directory with Node 26 (the current host runtime):
 npm ci
 npm run configure:local
 npm run migrate:local
+npm run migrate:shared
 npm run typecheck
 npm test
 npm run test:db
 npm start
 ```
 
-The server listens only on `127.0.0.1:3104`. Domain routes require the private server bearer and bind it to the configured `local-ontology` workspace and `local-operator`. `GET /health` returns readiness without credentials. The browser calls the protected host proxy, never this API directly with secrets.
+The server defaults to `127.0.0.1:3104`. Its private configuration binds the port, workspace and operator; separate local instances may choose another loopback port and workspace. Domain routes require the private bearer. `GET /health` returns readiness without credentials. Browsers use the protected host proxy; no private bearer or vault key enters the bundle.
 
 The scripts verify the exact existing `supabase_db_metaontoos` container, project/workdir labels and loopback PostgreSQL port 56422. They only add `metaontoos_ontology` and its application role. Initialization inserts an empty schema2 model; it never loads example objects automatically. Import is allowed once at revision0 when the model and draft box are truly empty. Published semantic/release history remains immutable through normal model saves.
 
@@ -21,5 +22,9 @@ Ignored `backend/.local/runtime-config.json` contains `databaseUrl`, `apiToken`,
 `npm test` runs domain tests plus actual Nest/Fastify HTTP injection against disposable PostgreSQL workspaces. `npm run test:db` checks real readback, concurrent CAS, completion rollback/idempotence, mirror consistency, fixed semantic pins, immutable history permissions, and workspace/operator RLS. Tests clean only generated workspace IDs and compare pre/post existing-row counts. Run these before concurrent acceptance mutations so preservation assertions remain meaningful.
 
 This is an explicitly configured local development operator. Workspace RLS uses transaction-local `metaontoos.workspace_id` and `metaontoos.operator_id`; these values are chosen by the trusted service, not request headers. This does not claim enterprise authentication or tenant administration. The host owns official authentication, Origin checks and local operator authorization.
+
+Shared configuration uses independent `metaontoos_shared.workspaces/history/secrets` tables, transaction CAS and immutable histories. `migrate:shared` verifies the existing Supabase target, preserves application-role credentials and generates `vaultKey` only for a workspace without existing encrypted materials. Preserve that key in private backups. `sharedReadOnly:true` rejects shared mutations server-side. Current bound operators cannot revoke their own management access before an actual identity handoff exists.
+
+`/api/shared/state`, `/history`, `/parameters/:centre/:key`, `/commands`, `/evaluate` and `/credentials/check` expose metadata and decisions. Credentials are write-only at the browser boundary and encrypted with AES-256-GCM plus workspace/id/version associated data. Trusted providers may resolve them internally with current authorization; consumer propagation, enterprise SSO and dsh runtime configuration delivery remain separate integrations. Ontology routes now recheck shared authorization under a transaction-held lock. See the [delivery record](../docs/development/2026-10-15-shared-configuration.md).
 
 GitHub CI uses a fresh `postgres:17` service mapped to loopback56422 and `scripts/configure-ci.mjs`; it rejects an existing ontology schema and writes only ignored ephemeral private configuration. It verifies the same domain path without Supabase Auth/Storage schemas. Local acceptance still uses the verified Supabase target and checks those real service inventories. Workflow configuration is not evidence that hosted CI has run.

@@ -1,0 +1,50 @@
+{
+  "generatedAt": "2026-10-15T03:20:42.231Z",
+  "origin": "http://127.0.0.1:3107",
+  "version": "0.2.1-alpha.2",
+  "prototypeDigest": "f7d32cdbc0b72f1a9da85b6484457fa656f0095d53c5ad8913bad5a5e7950ce5",
+  "checks": [
+    {
+      "name": "未配置认证显示登录和本地预览，背景不可操作",
+      "status": "passed"
+    },
+    {
+      "name": "登录焦点不能进入背景且本地预览进入平台首页",
+      "status": "passed"
+    },
+    {
+      "name": "刷新恢复星图首页，五中心只进入业务页面或未开放状态",
+      "status": "passed"
+    },
+    {
+      "name": "官方侧栏可新建对话并返回星图首页",
+      "status": "passed"
+    },
+    {
+      "name": "390px登录和首页不溢出，账户退出清除预览恢复",
+      "status": "passed"
+    },
+    {
+      "name": "配置失败遮罩阻断鼠标与键盘，重试恢复登录",
+      "status": "passed"
+    },
+    {
+      "name": "已配置认证禁止预览，错误密码反馈后真实SDK协议登录",
+      "status": "passed"
+    },
+    {
+      "name": "会话服务失效后恢复请求返回登录",
+      "status": "passed"
+    },
+    {
+      "name": "退出服务网络失败仍清除本页会话且刷新保持退出",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "limitations": [
+    "真实宿主使用独立本地 home；未配置企业 Supabase 环境。",
+    "Supabase 成功和失败流程使用明确的测试协议 fixture，不能替代真实企业身份验收。",
+    "不发送模型消息，不执行业务写操作。"
+  ]
+}

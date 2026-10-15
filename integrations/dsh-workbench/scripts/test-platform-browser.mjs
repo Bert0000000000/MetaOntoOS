@@ -9,7 +9,7 @@ import { dismissNativeSetup } from './browser-support.mjs';
 const require = createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE || 'C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
 const { chromium } = require('playwright');
 const root = fileURLToPath(new URL('../', import.meta.url));
-const runtime = JSON.parse(await readFile(resolve(root, '.local/platform/runtime.json'), 'utf8'));
+const runtime = JSON.parse(await readFile(process.env.METAONTOOS_RUNTIME_FILE||resolve(root,process.env.METAONTOOS_PLATFORM_DIR||'.local/platform','runtime.json'), 'utf8'));
 const output = process.env.METAONTOOS_BROWSER_OUTPUT || resolve(root, 'verification/platform-frontend');
 await mkdir(output, { recursive: true });
 const report = { generatedAt: new Date().toISOString(), origin: runtime.origin, version: runtime.version, prototypeDigest: runtime.prototypeDigest, checks: [], pageErrors: [], limitations: ['真实宿主使用独立本地 home；未配置企业 Supabase 环境。', 'Supabase 成功和失败流程使用明确的测试协议 fixture，不能替代真实企业身份验收。', '不发送模型消息，不执行业务写操作。'] };
@@ -65,6 +65,7 @@ try {
       await page.getByTestId(`metaontoos-center-${id}`).click();
       await page.locator(`[data-metaontoos-main="${id}"]`).waitFor();
       if (id === 'ONTO') await page.getByTestId('ontology-frontend').waitFor();
+      else if(id==='SHARED')await page.getByTestId('shared-frontend').waitFor();
       else await page.locator(`[data-metaontoos-main="${id}"]`).getByRole('status').filter({hasText:'此功能暂未开放。'}).waitFor();
       assert.equal(await page.locator(`[data-metaontoos-main="${id}"] iframe`).count(),0);
       assert.equal(await page.getByRole('button',{name:/原型/}).count(),0);

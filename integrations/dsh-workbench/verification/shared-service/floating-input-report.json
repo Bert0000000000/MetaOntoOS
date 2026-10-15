@@ -1,0 +1,151 @@
+{
+  "generatedAt": "2026-10-15T03:20:42.152Z",
+  "origin": "http://127.0.0.1:3107",
+  "clientSha256": "2aa5de2c0de0def124bb186e8cebac27485b5d2e320df84b1d08190dfca37cbd",
+  "servedClientMatches": true,
+  "checks": [
+    {
+      "name": "首页输入区悬浮在主区内，侧栏保持整页高度",
+      "status": "passed"
+    },
+    {
+      "name": "五中心主区内保持单个官方输入区和当前草稿",
+      "status": "passed"
+    },
+    {
+      "name": "画布占满主区，输入沿内容列对齐，页面末尾能滚到输入框上方",
+      "status": "passed"
+    },
+    {
+      "name": "多行输入保持发送工具可见，展开按钮在同一工具栏内",
+      "status": "passed"
+    },
+    {
+      "name": "编辑表单时输入暂时退让，关闭后恢复同一个草稿",
+      "status": "passed"
+    },
+    {
+      "name": "隔离生命周期场景：替换模块及异步主页面后滚动空间正确转移",
+      "status": "passed"
+    },
+    {
+      "name": "侧栏拖拽和收起后输入区跟随主内容范围",
+      "status": "passed"
+    },
+    {
+      "name": "展开和收起复用同一编辑器，恢复右侧聊天栏",
+      "status": "passed"
+    },
+    {
+      "name": "原生非聊天页沿用悬浮输入，回到聊天页恢复原布局",
+      "status": "passed"
+    },
+    {
+      "name": "390px和短窗口内输入区仍在主区内且可编辑",
+      "status": "passed"
+    },
+    {
+      "name": "模拟键盘仅缩小可视视口时，两种模式输入区均可见",
+      "status": "passed"
+    },
+    {
+      "name": "实际送达客户端与构建一致，无页面错误或模型请求",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "resourceErrors": [],
+  "promptRequests": [],
+  "limitations": [
+    "独立浏览器上下文，不操作用户当前页面；不发送模型消息或执行模块业务写入。",
+    "使用本地预览身份，未验证企业 Supabase 身份。",
+    "本体画布使用独立只读HTTP fixture验证布局；不修改数据库模型。"
+  ],
+  "desktop": {
+    "main": {
+      "left": 280,
+      "top": 0,
+      "right": 1680,
+      "bottom": 1050,
+      "width": 1400,
+      "height": 1050
+    },
+    "sidebar": {
+      "left": 0,
+      "top": 0,
+      "right": 280,
+      "bottom": 1050,
+      "width": 280,
+      "height": 1050
+    },
+    "dock": {
+      "left": 580,
+      "top": 920,
+      "right": 1380,
+      "bottom": 1026,
+      "width": 800,
+      "height": 106
+    },
+    "shellBottom": {
+      "left": 0,
+      "top": 1050,
+      "right": 1680,
+      "bottom": 1050,
+      "width": 1680,
+      "height": 0
+    }
+  },
+  "canvasLayouts": [
+    {
+      "center": "ONTO",
+      "mainHeight": 1050,
+      "canvasHeight": 996,
+      "inputWidth": 800,
+      "inputHeight": 106,
+      "clearance": 154
+    },
+    {
+      "center": "DATA",
+      "mainHeight": 1050,
+      "canvasHeight": 996,
+      "inputWidth": 800,
+      "inputHeight": 106,
+      "clearance": 154
+    },
+    {
+      "center": "AI",
+      "mainHeight": 1050,
+      "canvasHeight": 996,
+      "inputWidth": 800,
+      "inputHeight": 106,
+      "clearance": 154
+    },
+    {
+      "center": "APP",
+      "mainHeight": 1050,
+      "canvasHeight": 996,
+      "inputWidth": 800,
+      "inputHeight": 106,
+      "clearance": 154
+    },
+    {
+      "center": "SHARED",
+      "mainHeight": 1050,
+      "canvasHeight": 1050,
+      "inputWidth": 800,
+      "inputHeight": 106,
+      "clearance": 154
+    }
+  ],
+  "canvasLifecycleFixture": {
+    "actualModuleReplacement": true,
+    "nativeAsyncMountSimulated": true,
+    "previousAttributesRestored": true
+  },
+  "visualViewportFixture": {
+    "layoutHeight": 844,
+    "visibleHeight": 500,
+    "physicalKeyboardTested": false
+  },
+  "ok": true
+}

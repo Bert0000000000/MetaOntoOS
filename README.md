@@ -39,11 +39,13 @@ MetaOntoOS 于 2026-10-13 重新启动，当前处于需求重新梳理阶段。
 
 模块数量与边界、领域模型、运行职责、接口和部署布局需要依据新需求继续推导。技术方向已整理为[技术栈基线 v0.1](docs/architecture/technology-stack.md)，具体兼容版本与实施配置后续验证并锁定。历史项目设计及本轮已撤回的建议不作为新设计依据。
 
-当前对象定义和创建草稿具有实际服务端持久化，其余中心继续提供原型；企业身份、模型调用与业务实体查询分别接入和验收。原型中的示例数据与模拟操作不代表正式产品能力，详见[本体开发记录](docs/development/2026-10-15-ontology-object-modeling.md)。
+当前对象定义、创建草稿和共享配置具有实际服务端持久化；共享配置包含身份登记、角色、执行策略、加密凭据、参数及dsh开关的正式页面。本体API已消费共享授权。企业身份、模型调用、业务实体查询及dsh实例下发分别接入和验收。其他中心的正式服务仍待开发，独立原型仅用于设计和隔离验证；详见[本体开发记录](docs/development/2026-10-15-ontology-object-modeling.md)与[共享配置开发记录](docs/development/2026-10-15-shared-configuration.md)。
 
 [AI 中心交互原型](docs/prototypes/ai-center.html)已按智能资源主线完成，包含数字员工配置、团队读取与装载预览、智能任务和评测；[49 项范围核验与验证记录](docs/prototypes/verification/ai/README.md)说明当前结果及前端模拟边界。
 
 ## 本地工作台
+
+固定开发入口为 [3103 工作台](http://127.0.0.1:3103/) 与 [3103 登录页](http://127.0.0.1:3103/website/login)，业务 API 为 3104。根目录 `npm run dev` 启动、`npm run dev:restart` 更新、`npm run dev:status` 检查；源码统一使用主目录 main，运行配置和会话固定保存在仓库外。详见[固定开发环境](docs/development/local-environment.md)。
 
 [官方 dsh 工作台运行说明](integrations/dsh-workbench/README.md) · [最新布局验收](docs/prototypes/verification/dsh-page-layout/README.md) · [布局实施记录](docs/superpowers/plans/2026-10-14-dsh-module-main-and-chat-dock.md)。通过独立插件与独立本地 home 运行，保留原有 dsh 配置与会话。模块占主区域，右侧对话可收起为底部快捷输入。
 

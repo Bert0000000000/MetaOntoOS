@@ -5,6 +5,10 @@ import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter,type NestFastifyApplication } from '@nestjs/platform-fastify';
 import type { RuntimeConfig } from './config.ts';
 import { OntologyRepository } from './ontology/repository.ts';
+import {SharedRepository} from './shared/repository.ts';
+import {assertSharedAccess} from './shared/domain.ts';
+import {sql} from 'drizzle-orm';
+import type {SharedCommand,AccessRequest,SharedState} from '../../frontend/packages/workbench/src/contracts/shared.ts';
 import { DomainError,type OntologyModel,type OntologyObject } from './ontology/domain.ts';
 import type { ModelingCommand,PublicationTarget,DataPreviewRequest } from '../../frontend/packages/workbench/src/contracts/ontology-modeling.ts';
 function body(value:unknown):Record<string,unknown> {
@@ -24,7 +28,21 @@ class ApiErrors implements ExceptionFilter {
   }
 }
 export async function createApp(config:RuntimeConfig):Promise<NestFastifyApplication> {
-  const repo=new OntologyRepository(config);
+  const repo=new OntologyRepository(config,async(tx,action)=>{
+    const rows=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${config.workspaceId} for share`) as unknown as {state:SharedState}[];
+    if(!rows[0])throw new DomainError('共享授权尚未初始化。',503,'AUTHORIZATION_UNAVAILABLE');
+    assertSharedAccess(rows[0].state,config.operatorId,'ontology',action);
+  });
+  const shared=new SharedRepository(config);
+  @Controller('api/shared')
+  class SharedController {
+    @Get('state') load(){return shared.load();}
+    @Get('history') history(){return shared.history();}
+    @Post('commands') @HttpCode(200) command(@Body() input:unknown){const b=body(input);if(typeof b.action!=='string')throw new DomainError('配置操作无效。');return shared.command({revision:revision(b.revision),action:b.action,payload:body(b.payload)} as SharedCommand);}
+    @Post('evaluate') @HttpCode(200) evaluate(@Body() input:unknown){return shared.evaluate(body(input) as unknown as AccessRequest);}
+    @Post('credentials/check') @HttpCode(200) credential(@Body() input:unknown){return shared.credentialCheck(body(input) as unknown as {id:string;subjectId:string;resourceId:string});}
+    @Get('parameters/:centre/:key') parameter(@Param('centre') centre:string,@Param('key') key:string){return shared.parameter(centre,key);}
+  }
   @Controller('api/ontology')
   class OntologyController {
     @Get('model') load() { return repo.load(); }
@@ -47,19 +65,20 @@ export async function createApp(config:RuntimeConfig):Promise<NestFastifyApplica
     @Post('drafts/:id/complete') @HttpCode(200) complete(@Param('id') id:string,@Body() input:unknown) {return repo.completeDraft(id,revision(body(input).revision));}
   }
   @Controller()
-  class HealthController { @Get('health') async health() {await repo.load();return {ready:true,scope:'local-development-workspace'};} }
-  @Module({controllers:[OntologyController,HealthController]}) class AppModule {}
+  class HealthController { @Get('health') async health() {await shared.authorize('ontology','read');await repo.load();return {ready:true,scope:'local-development-workspace'};} }
+  @Module({controllers:[OntologyController,SharedController,HealthController]}) class AppModule {}
   const app=await NestFactory.create<NestFastifyApplication>(AppModule,new FastifyAdapter({logger:false,bodyLimit:2*1024*1024}),{logger:false});
   const expected=createHash('sha256').update(config.apiToken).digest();
-  const guard:CanActivate={canActivate(context:ExecutionContext) {
+  const guard:CanActivate={async canActivate(context:ExecutionContext) {
     const request=context.switchToHttp().getRequest();
     if(request.method==='GET'&&request.url==='/health') return true;
     const header=request.headers.authorization;
     if(typeof header!=='string'||!header.startsWith('Bearer ')||!timingSafeEqual(createHash('sha256').update(header.slice(7)).digest(),expected)) throw new DomainError('请通过已授权宿主访问本地工作区。',401,'UNAUTHORIZED');
     // Caller headers never choose workspace/operator; the private token binds both.
+    if(context.getClass()===OntologyController)await shared.authorize('ontology',request.method==='GET'?'read':'write');
     return true;
   }};
   app.useGlobalGuards(guard);app.useGlobalFilters(new ApiErrors());
-  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{await repo.close();});
+  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{await Promise.all([repo.close(),shared.close()]);});
   await app.init();await app.getHttpAdapter().getInstance().ready();return app;
 }

@@ -1,0 +1,76 @@
+{
+  "at": "2026-10-15T03:20:42.157Z",
+  "origin": "http://127.0.0.1:3107",
+  "workspace": "shared-acceptance-20261015",
+  "database": "verified existing Supabase PostgreSQL",
+  "clientSha256": "2aa5de2c0de0def124bb186e8cebac27485b5d2e320df84b1d08190dfca37cbd",
+  "checks": [
+    {
+      "name": "正式页面直接挂载，匿名与跨来源请求被拒绝，初始无虚构成员",
+      "passed": true
+    },
+    {
+      "name": "人员和用户组通过正式表单保存并数据库读回",
+      "passed": true
+    },
+    {
+      "name": "资源与角色草稿保存，未发布授权拒绝；多字段可逐字输入",
+      "passed": true
+    },
+    {
+      "name": "发布角色后授权允许，试算条件变化立即清除旧结果",
+      "passed": true
+    },
+    {
+      "name": "执行策略真实发布并返回人工确认要求",
+      "passed": true
+    },
+    {
+      "name": "凭据真实录入、轮换与失效，响应和浏览器缓存不包含秘密",
+      "passed": true
+    },
+    {
+      "name": "公共参数及中心覆盖草稿隔离，发布后正式参数接口读回",
+      "passed": true
+    },
+    {
+      "name": "dsh互斥草稿与发布读回，运行实例状态保持未连接",
+      "passed": true
+    },
+    {
+      "name": "第二浏览器修改触发409，输入保留并核对当前值后重试",
+      "passed": true
+    },
+    {
+      "name": "连接失败保留输入，重读核对后提交；未保存输入刷新恢复",
+      "passed": true
+    },
+    {
+      "name": "390px多规则表单可滚动保存，页面和深浅主题无外部横向溢出",
+      "passed": true
+    },
+    {
+      "name": "跨浏览器与数据库状态一致，变更记录来自真实服务且无模型请求",
+      "passed": true
+    },
+    {
+      "name": "服务重启后，新浏览器与数据库读回相同共享配置",
+      "passed": true
+    },
+    {
+      "name": "服务端只读能力禁用页面写入且直接请求仍被拒绝",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "modelRequests": [],
+  "servedClientMatches": true,
+  "limitations": [
+    "当前操作员由可信工作台绑定，企业SSO未接入。",
+    "执行策略计算确认要求，应用消费者须独立组织业务执行。",
+    "dsh配置已持久化，运行实例下发状态未连接。"
+  ],
+  "finishedAt": "2026-10-15T03:22:25.470Z",
+  "serviceRestartReadback": true,
+  "readOnlyVerified": true
+}

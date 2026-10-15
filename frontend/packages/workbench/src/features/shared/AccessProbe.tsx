@@ -1,0 +1,20 @@
+import React,{useEffect,useRef,useState} from 'react';
+import {Field,useWorkbenchUI} from '../../ui/WorkbenchUI';
+import type {SharedState,SharedService,AccessDecision} from '../../contracts/shared.ts';
+export function AccessProbe({state,service,credential=false}:{state:SharedState;service:SharedService;credential?:boolean}){
+  const {Input,Button}=useWorkbenchUI();
+  const [subjectId,setSubject]=useState(state.members[0]?.id??''),[resourceId,setResource]=useState(state.resources[0]?.id??''),[action,setAction]=useState('read'),[ownerId,setOwner]=useState(''),[amount,setAmount]=useState(0),[sessionAgeMinutes,setAge]=useState(0),[credentialId,setCredential]=useState(state.credentials[0]?.id??''),[result,setResult]=useState<AccessDecision|{ok:boolean;reason:string;version?:number}|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+  const generation=useRef(0);useEffect(()=>()=>{generation.current++;},[]);
+  function invalidate(){generation.current++;setResult(null);setError('');setBusy(false);}
+  async function submit(e:React.FormEvent){e.preventDefault();const ticket=++generation.current;setBusy(true);setResult(null);setError('');try{const next=credential?await service.credentialCheck({id:credentialId,subjectId,resourceId}):await service.evaluate({subjectId,resourceId,action,ownerId,amount,sessionAgeMinutes});if(ticket===generation.current)setResult(next);}catch(e){if(ticket===generation.current)setError(e instanceof Error?e.message:'检查失败。');}finally{if(ticket===generation.current)setBusy(false);}}
+  return <section className="moo-shared-panel moo-shared-probe"><div className="moo-shared-panel-head"><h2>{credential?'引用范围检查':'权限与执行条件试算'}</h2></div><form onSubmit={e=>void submit(e)}>
+    {credential&&<Field label="凭据引用"><select required value={credentialId} onChange={e=>{invalidate();setCredential(e.target.value);}}><option value="">请选择凭据</option>{state.credentials.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>}
+    <Field label="检查身份"><select required value={subjectId} onChange={e=>{invalidate();setSubject(e.target.value);}}>{state.members.map(x=><option key={x.id} value={x.id}>{x.name}{x.status==='disabled'?'（已停用）':''}</option>)}</select></Field>
+    <Field label="检查资源"><select required value={resourceId} onChange={e=>{invalidate();setResource(e.target.value);}}>{state.resources.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+    {!credential&&<><Field label="检查动作"><select value={action} onChange={e=>{invalidate();setAction(e.target.value);}}><option value="read">读取</option><option value="write">写入</option><option value="publish">发布</option><option value="manage">管理</option></select></Field><Field label="记录归属"><select value={ownerId} onChange={e=>{invalidate();setOwner(e.target.value);}}><option value="">未指定</option>{state.members.filter(x=>x.kind==='human').map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field><Field label="动作金额"><Input type="number" min={0} value={amount} onChange={e=>{invalidate();setAmount(Number(e.target.value));}}/></Field><Field label="会话已用分钟"><Input type="number" min={0} value={sessionAgeMinutes} onChange={e=>{invalidate();setAge(Number(e.target.value));}}/></Field></>}
+    <Button type="submit" variant="primary" disabled={busy}>{busy?'正在核验…':credential?'检查引用':'运行权限试算'}</Button>
+    {error&&<p role="alert" className="moo-shared-error">{error}</p>}
+    {result&&<div role="status" className="moo-shared-result"><strong>{'decision' in result?{allow:'允许',confirm:'需要应用确认',deny:'拒绝'}[result.decision]:result.ok?'引用有效':'不可使用'}</strong><p>{result.reason}</p>{'decision' in result&&<><p>记录范围：{{all:'全部记录',own:'本人记录',none:'无'}[result.scope]}</p><p>匹配角色：{result.roles.join('、')||'无'}</p>{result.hiddenFields.length>0&&<p>隐藏字段：{result.hiddenFields.join('、')}</p>}{result.policyVersion!==undefined&&<p>策略版本：v{result.policyVersion}</p>}{result.reviewers&&<p>确认人：{result.reviewers.join('、')} · {result.validMinutes}分钟内有效</p>}</>}</div>}
+    <p className="moo-shared-note">按当前服务端配置计算；试算不创建业务确认，也不执行业务写入。</p>
+  </form></section>;
+}

@@ -4,14 +4,16 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {createOntologySeed} from '../../../frontend/packages/workbench/src/services/ontology-service.ts';
 
 const require = createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE || 'C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
 const { chromium } = require('playwright');
 const root = fileURLToPath(new URL('../', import.meta.url));
-const runtime = JSON.parse(await readFile(resolve(root, '.local/platform/runtime.json'), 'utf8'));
+const platformDir=process.env.METAONTOOS_PLATFORM_DIR||'.local/platform';
+const runtime = JSON.parse(await readFile(process.env.METAONTOOS_RUNTIME_FILE||resolve(root,platformDir,'runtime.json'), 'utf8'));
 const baseline = process.argv.includes('--baseline');
 const output = process.env.METAONTOOS_BROWSER_OUTPUT || resolve(root, 'verification/floating-input', baseline ? 'baseline' : 'current');
-const client = await readFile(resolve(root, '.local/platform/plugin/client.js'), 'utf8');
+const client = await readFile(resolve(root,platformDir,'plugin/client.js'), 'utf8');
 const hash = value => createHash('sha256').update(value).digest('hex');
 const report = { generatedAt: new Date().toISOString(), origin: runtime.origin, clientSha256: hash(client), servedClientMatches: false, checks: [], pageErrors: [], resourceErrors: [], promptRequests: [], limitations: ['独立浏览器上下文，不操作用户当前页面；不发送模型消息或执行模块业务写入。', '使用本地预览身份，未验证企业 Supabase 身份。'] };
 const clean = message => String(message).split(runtime.entryUrl).join('[private entry URL]').replace(/([?&](?:token|secret|key|password|auth)[^=]*=)[^&\s"']+/gi, '$1[redacted]');
@@ -19,6 +21,9 @@ await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1680, height: 1050 }, locale: 'zh-CN', timezoneId: 'Asia/Shanghai' });
 const page = await context.newPage();
+// Layout is independent of the business workspace's existing object count.
+await page.route('**/metaontoos-platform/ontology-api/model',route=>route.request().method()==='GET'?route.fulfill({contentType:'application/json',body:JSON.stringify({schemaVersion:1,source:'database',revision:1,updatedAt:new Date().toISOString(),model:createOntologySeed()})}):route.abort('blockedbyclient'));
+report.limitations.push('本体画布使用独立只读HTTP fixture验证布局；不修改数据库模型。');
 page.setDefaultTimeout(12000);
 page.on('pageerror', error => report.pageErrors.push(clean(error.message)));
 page.on('response', async response => {
@@ -331,7 +336,7 @@ try {
     await check('实际送达客户端与构建一致，无页面错误或模型请求', async () => {
       assert.equal(report.servedClientMatches, true);
       assert.deepEqual(report.pageErrors, []); assert.deepEqual(report.resourceErrors, []); assert.deepEqual(report.promptRequests, []);
-      assert.equal(hash(await readFile(resolve(root, '.local/platform/plugin/client.js'), 'utf8')), report.clientSha256);
+      assert.equal(hash(await readFile(resolve(root,platformDir,'plugin/client.js'), 'utf8')), report.clientSha256);
     });
   }
   report.ok = true;

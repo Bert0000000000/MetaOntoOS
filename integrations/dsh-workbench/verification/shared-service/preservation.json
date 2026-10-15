@@ -1,0 +1,25 @@
+{
+  "scope": "shared-acceptance-20261015",
+  "before": {
+    "ontology_workspaces": "2",
+    "ontology_objects": "7",
+    "ontology_drafts": "10",
+    "shared_workspaces": "1",
+    "shared_history": "1",
+    "shared_secrets": "0",
+    "auth_users": "0",
+    "storage_objects": "0"
+  },
+  "after": {
+    "ontology_workspaces": "2",
+    "ontology_objects": "7",
+    "ontology_drafts": "10",
+    "shared_workspaces": "1",
+    "shared_history": "1",
+    "shared_secrets": "0",
+    "auth_users": "0",
+    "storage_objects": "0"
+  },
+  "preserved": true,
+  "at": "2026-10-15T03:22:29.048Z"
+}
