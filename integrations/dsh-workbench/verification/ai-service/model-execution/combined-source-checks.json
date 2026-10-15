@@ -1,0 +1,91 @@
+{
+  "recordedAt": "2026-10-15T23:43:05.933Z",
+  "sourceRevision": "4c90fc417bdab8b0a536faebfd14c63252739e19",
+  "mergedCanonicalRevision": "a56719b9df536ed72685fe3ff4e56cabb83520ea",
+  "preIntegrationProductRevision": "913c4791d5c701b7b04709ffe580b87bccca5e7a",
+  "checksStartedAt": "2026-10-15T23:40:41.352Z",
+  "checksFinishedAt": "2026-10-15T23:41:50.420Z",
+  "sourceRevisionUnchanged": true,
+  "checks": [
+    {
+      "name": "backend-types",
+      "exitCode": 0
+    },
+    {
+      "name": "frontend-tests",
+      "exitCode": 0,
+      "tests": 288,
+      "pass": 288,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "duration_ms": 2591.1607
+    },
+    {
+      "name": "host-tests",
+      "exitCode": 0,
+      "tests": 211,
+      "pass": 211,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "duration_ms": 4539.8514
+    },
+    {
+      "name": "host-types",
+      "exitCode": 0
+    },
+    {
+      "name": "frontend-types",
+      "exitCode": 0
+    },
+    {
+      "name": "backend-own-uuid-tests",
+      "exitCode": 0,
+      "tests": 138,
+      "pass": 138,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "duration_ms": 68799.5209,
+      "limit": "The dedicated-database-only native-credentials file is reserved for exact-head CI; no primary guard override."
+    }
+  ],
+  "builds": [
+    {
+      "command": "npm run build:platform --prefix integrations/dsh-workbench",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run build --prefix frontend",
+      "exitCode": 0
+    }
+  ],
+  "clientSha256": "709327a4b443a6c560302b3872fd05ee3be9e3a1aeea382ad5b473392ab5a0ee",
+  "clientBytes": 1728618,
+  "clientBuiltAt": "2026-10-15T23:41:39.998Z",
+  "integrationReview": {
+    "critical": 0,
+    "important": 0,
+    "minor": 0
+  },
+  "startupImportReview": {
+    "finding": "I6",
+    "verdict": "ADDRESSED",
+    "critical": 0,
+    "important": 0,
+    "minor": 0
+  },
+  "earlierFailedLocalCommand": {
+    "retained": true,
+    "reason": "Missing explicit AI own-UUID mutation opt-in prevented seven AI tests; plain Node config import also exposed actual I6. Final command supplied opt-in and used the independently reviewed pure config-import fix."
+  },
+  "pending": [
+    "exact-head CI including dedicated native credential database tests",
+    "combined-model browser and strengthened all-platform-schema preservation",
+    "fixed current personal runtime acceptance",
+    "actual Shared-credential DeepSeek inference/readback"
+  ],
+  "actualExternalProviderCalls": 0,
+  "formalFunctionCompleted": false
+}

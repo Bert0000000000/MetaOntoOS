@@ -58,7 +58,7 @@ async function ready(check){
   throw Error('Owned acceptance service readiness timed out.');
 }
 async function scopedTables(){
-  const rows=await sql`select table_schema,table_name,column_name from information_schema.columns where table_schema in ('metaontoos_ai','metaontoos_shared','metaontoos_identity','metaontoos_ontology','auth','storage') and table_name in (select tablename from pg_tables) order by table_schema,table_name,column_name`;
+  const rows=await sql`select c.table_schema,c.table_name,c.column_name from information_schema.columns c join pg_tables t on t.schemaname=c.table_schema and t.tablename=c.table_name where (c.table_schema ~ '^metaontoos_' or c.table_schema in ('auth','storage')) order by c.table_schema,c.table_name,c.column_name`;
   const tables=new Map();
   for(const row of rows){
     if(!/^[a-z_][a-z0-9_]*$/.test(row.table_schema)||!/^[a-z_][a-z0-9_]*$/.test(row.table_name))throw Error('Unexpected inventory identifier.');
@@ -102,6 +102,7 @@ try{
   const [schema]=await sql`select to_regclass('metaontoos_ai.resources') is not null as present`;
   if(!schema.present)throw Error('Apply the verified AI migration explicitly before acceptance.');
   inventoryBefore=await inventory();
+  report.inventoryCoverage={schemas:[...new Set(inventoryBefore.map(row=>row.table.split('.')[0]))],tables:inventoryBefore.map(row=>row.table),tableCount:inventoryBefore.length};
   if(mode==='--model-execution'){providerFixture=await startModelProviderFixture(fixtureToken);config.modelNetwork={allowedOrigins:[{origin:providerFixture.origin,addresses:['127.0.0.1']}]};config.acceptanceFixture={origin:providerFixture.origin,token:fixtureToken};report.providerFixture={kind:'owned loopback HTTP protocol fixture',origin:providerFixture.origin,actualExternalProviderCalls:0};}
   await mkdir(home,{recursive:true});await mkdir(out,{recursive:true});
   await writeFile(configFile,JSON.stringify(config),{mode:0o600});
