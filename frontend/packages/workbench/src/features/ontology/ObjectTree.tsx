@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import type { OntologyObject } from '../../contracts/ontology.ts';
+import type { OntologyModel,OntologyObject } from '../../contracts/ontology.ts';
 import { useWorkbenchUI } from '../../ui/WorkbenchUI';
+import { objectPublicationLabel } from './ObjectVersions';
 
-export function ObjectTree({ objects, selectedId, query, onSelect }: { objects: OntologyObject[]; selectedId: string; query: string; onSelect: (id: string) => void }) {
+export function ObjectTree({ objects, model, selectedId, query, onSelect }: { objects: OntologyObject[];model?:OntologyModel; selectedId: string; query: string; onSelect: (id: string) => void }) {
   const { Icon } = useWorkbenchUI();
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const normalized = query.trim().toLocaleLowerCase();
@@ -19,7 +20,7 @@ export function ObjectTree({ objects, selectedId, query, onSelect }: { objects: 
       const children = objects.some(item => item.parentId === object.id), closed = !normalized && collapsed.has(object.id);
       return <li key={object.id}>
         <div className={`moo-object-tree-row ${selectedId === object.id ? 'is-selected' : ''}`}>
-          <button className="moo-object-tree-item" type="button" aria-label={`选择${object.name}`} aria-current={selectedId === object.id ? 'page' : undefined} onClick={() => onSelect(object.id)}><strong>{object.name}</strong><small>{depth + 1}级</small></button>
+          <button className="moo-object-tree-item" type="button" aria-label={`选择${object.name}`} aria-current={selectedId === object.id ? 'page' : undefined} onClick={() => onSelect(object.id)}><span className="moo-object-tree-label"><strong>{object.name}</strong>{model&&<small title={objectPublicationLabel(model,object.id)}>{objectPublicationLabel(model,object.id)}</small>}</span><small>{depth + 1}级</small></button>
           {children ? <button className="moo-object-tree-toggle" type="button" aria-label={`${closed ? '展开' : '收起'}${object.name}`} aria-expanded={!closed} onClick={() => setCollapsed(current => {
             const next = new Set(current); if (next.has(object.id)) next.delete(object.id); else next.add(object.id); return next;
           })}><Icon name={closed ? 'chevron-right' : 'chevron-down'} size={12} /></button> : null}

@@ -27,20 +27,24 @@ export interface SemanticDefinition {
    * metric: formula/inputConcepts[{semanticId,version}]/unit/grain/time/inclusion/exclusion. */
   settings:Record<string,unknown>;changeNote:string;
 }
-export type PublicationTarget={kind:'semantic';id:string}|{kind:'model'}|{kind:'restore';version:string};
+/** Only object and restore-object are executable. Legacy targets remain recognizable for an explicit policy error. */
+export type PublicationTarget={kind:'object';objectId:string}|{kind:'restore-object';objectId:string;version:string}|{kind:'semantic';id:string}|{kind:'model'}|{kind:'restore';version:string};
 export interface ModelingIssue {code:string;path:string;message:string}
 export interface ModelingImpact {collection:string;id:string;name:string;message:string}
 export interface ModelingDiff {path:string;before?:unknown;after?:unknown}
 export interface PublicationCheck {target:PublicationTarget;revision:number;reviewToken:string;errors:ModelingIssue[];warnings:ModelingIssue[];impacts:ModelingImpact[];diff:ModelingDiff[];breaking:boolean;canPublish:boolean}
 type SaveDefinition={ [K in DefinitionCollection]:{type:'save-definition';collection:K;definition:DefinitionMap[K]} }[DefinitionCollection];
-/** For publish-semantic, scope must exactly equal the saved, reviewed draft.scope. */
 interface PublicationInput {version:string;scope:string;changeNote:string;reviewToken:string;acknowledgeBreaking?:boolean}
 export type ModelingCommand=SaveDefinition
   |{type:'delete-definition';collection:DefinitionCollection;id:string}
-  |{type:'save-semantic';id:string;draft:SemanticDefinition}
+  /** In object context, atomically attach/rebind only this object's references to the saved semantic draft. */
+  |{type:'save-semantic';id:string;draft:SemanticDefinition;objectId?:string}
   /** Deletes only draft; keeps all published versions and consumers. */
   |{type:'delete-semantic';id:string}
   |{type:'set-semantic-deprecated';id:string;deprecated:boolean}
+  |({type:'publish-object';objectId:string}&PublicationInput)
+  |{type:'restore-object-release';objectId:string;version:string;reviewToken:string;acknowledgeBreaking?:boolean}
+  /** Deprecated: backend rejects independent semantic and aggregate model publication. */
   |({type:'publish-semantic';id:string}&PublicationInput)
   |({type:'publish-model'}&PublicationInput)
   |{type:'restore-release';version:string;reviewToken:string;acknowledgeBreaking?:boolean};

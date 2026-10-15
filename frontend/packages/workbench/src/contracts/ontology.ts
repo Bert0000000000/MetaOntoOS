@@ -18,13 +18,15 @@ export interface OntologyObject {
   properties: OntologyProperty[]; example?: string; [key: string]: unknown;
 }
 export interface OntologySemanticVersion {
-  version:string;snapshot:Record<string,unknown>;publishedAt?:string;publication?:'formal';[key:string]:unknown;
+  version:string;snapshot:Record<string,unknown>;publishedAt?:string;publication?:'formal';objectId?:string;objectVersion?:string;[key:string]:unknown;
 }
 export interface OntologySemanticItem {
   id:string;versions:OntologySemanticVersion[];draft?:Record<string,unknown>|null;deprecated?:boolean;[key:string]:unknown;
 }
 export interface OntologyRelease {
   version:string;snapshot:Record<string,unknown>;publishedAt?:string;publication?:'formal'|'imported';simulated?:boolean;scope?:string;note?:string;
+  /** Missing objectId denotes retained legacy whole-model history, never a new object release. */
+  objectId?:string;objectName?:string;objectKey?:string;deleted?:boolean;
   importProvenance?:{kind:'browser-import';importedAt:string;originalRecord:Record<string,unknown>};[key:string]:unknown;
 }
 export interface OntologyModel {
@@ -40,6 +42,10 @@ export interface OntologyModel {
   releases: OntologyRelease[];
   [key: string]: unknown;
 }
+export interface OntologyObjectReference {id:string;name:string;key:string}
+export type OntologyObjectReleaseSnapshot=OntologyModel['working']&{
+  references:OntologyObjectReference[];semantics:OntologyModel['semantics'];
+};
 export interface OntologySnapshot {
   schemaVersion: 1; revision: number; updatedAt: string;
   source: 'seed' | 'local' | 'imported' | 'database'; model: OntologyModel;

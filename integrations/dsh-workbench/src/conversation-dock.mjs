@@ -17,7 +17,7 @@ const css = `
 .metaontoos-chat-dock[data-presentation="compact"] [data-conversation-content]{--dsh-composer-card-max-width:100%;--dsh-composer-side-clearance:0px}
 .metaontoos-chat-dock[data-presentation="compact"] [data-conversation-scroll]{flex:none;overflow:visible;margin-right:0;scrollbar-gutter:auto}
 .metaontoos-chat-dock[data-presentation="compact"] [data-composer-seat]{--dsh-composer-text-max-height:64px;background:transparent;pointer-events:auto}
-.metaontoos-chat-dock[data-presentation="compact"] .metaontoos-chat-dock-empty{pointer-events:auto}
+.metaontoos-chat-dock[data-presentation="compact"] .metaontoos-chat-dock-empty{pointer-events:auto;padding:12px;gap:8px;line-height:1.5;border:1px solid var(--dsw-alias-border-l3,#ddd);border-radius:16px;background:var(--dsw-alias-bg-base,#fff);box-shadow:0 8px 24px #00000014}
 .metaontoos-chat-dock-expand{display:grid;place-items:center;flex:none;width:28px;height:28px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary,#666);cursor:pointer;pointer-events:auto}
 .metaontoos-chat-dock-expand:hover{background:var(--dsw-alias-interactive-bg-hover,#eee);color:var(--dsw-alias-label-primary,#222)}
 .metaontoos-chat-dock-expand:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,#526dbe);outline-offset:2px}

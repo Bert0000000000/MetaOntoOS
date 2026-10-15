@@ -28,7 +28,7 @@ test('real modeling API/DB: source copies, commands, CAS, immutable releases, re
     assert.equal((await request('check',{target:{kind:'model'}},false)).statusCode,401);
     const response=await request('check',{target:{kind:'model'}});assert.equal(response.statusCode,200);
     const fixture=emptyModel();fixture.custom={preserved:true};
-    const object={id:'o',name:'设备',key:'equipment',parentId:'',description:'',identifier:'统一标识',lifecycle:['active'],semanticRefs:[],properties:[{id:'p',name:'数量',key:'quantity',type:'number',origin:'source',required:true,description:''}]};fixture.working.objects.push(object);
+    const object={id:'o',name:'设备',key:'equipment',parentId:'',description:'',identifier:'统一标识',lifecycle:['active'],semanticRefs:[],properties:[{id:'p',name:'数量',key:'quantity',type:'number',origin:'source',required:true,description:''}]};fixture.working.objects.push(object,{...structuredClone(object),id:'other',name:'其他对象',key:'other',properties:[]});
     fixture.sources=[{id:'source',name:'隔离数据库测试副本',status:'available',updatedAt:'2026-10-15T00:00:00Z',entities:[{id:'equipment',keyField:'id',fields:['id','quantity'],records:[{id:'zero',quantity:0},{id:'false',quantity:false},{id:'null',quantity:null}]}]}];
     fixture.releases=[{version:'browser-forged',snapshot:structuredClone(fixture.working),publishedAt:'1900-01-01T00:00:00Z',publication:'formal',simulated:false,custom:{keep:true}}];
     const imported=await server.inject({method:'POST',url:'/api/ontology/import',headers:{authorization:`Bearer ${config.apiToken}`},payload:{model:fixture,revision:0}});assert.equal(imported.statusCode,200);
@@ -61,21 +61,42 @@ test('real modeling API/DB: source copies, commands, CAS, immutable releases, re
     await assert.rejects(service.command({type:'delete-definition',collection:'bindings',id:'b'},saved.revision),/依赖/);
     const stale=saved.revision-1;await assert.rejects(service.command({type:'delete-definition',collection:'rules',id:'r'},stale),/修订|核对/);
     const semantic={name:'设备',key:'equipment',kind:'concept',definition:'设备含义',scope:'测试',source:{title:'依据',version:'1',location:'节',excerpt:'定义',available:true},settings:{},changeNote:'首次'};
-    saved=await service.command({type:'save-semantic',id:'s',draft:semantic},saved.revision);let review=await service.check({kind:'semantic',id:'s'});
+    saved=await service.command({type:'save-semantic',id:'s',objectId:'o',draft:semantic},saved.revision);let review=await service.check({kind:'object',objectId:'o'});
     assert.equal((await request('command',{command:{type:'publish-semantic',id:'s',version:'1.0',scope:'未核对范围',changeNote:'首次',reviewToken:review.reviewToken,acknowledgeBreaking:true},revision:saved.revision})).statusCode,422);
-    saved=await service.command({type:'save-definition',collection:'objects',definition:{...object,description:'新修订'}},saved.revision);
-    await assert.rejects(service.command({type:'publish-semantic',id:'s',version:'1.0',scope:'测试',changeNote:'首次',reviewToken:review.reviewToken},saved.revision),/修订|核对/);
-    review=await service.check({kind:'semantic',id:'s'});saved=await service.command({type:'publish-semantic',id:'s',version:'1.0',scope:'测试',changeNote:'首次',reviewToken:review.reviewToken},saved.revision);
-    saved=await service.command({type:'save-definition',collection:'objects',definition:{...saved.model.working.objects[0],semanticRefs:[{semanticId:'s',version:'1.0',customPin:{keep:true}}]}},saved.revision);
-    saved=await service.command({type:'save-definition',collection:'objects',definition:{...saved.model.working.objects[0],semanticRefs:[{semanticId:'s',version:'1.0'}]}},saved.revision);
+    saved=await service.command({type:'save-definition',collection:'objects',definition:{...saved.model.working.objects[0],description:'新修订'}},saved.revision);
+    await assert.rejects(service.command({type:'publish-object',objectId:'o',version:'1.0',scope:'测试',changeNote:'首次',reviewToken:review.reviewToken},saved.revision),/修订|核对/);
+    review=await service.check({kind:'object',objectId:'o'});
+    await assert.rejects(service.command({type:'publish-object',objectId:'other',version:'1.0',scope:'测试',changeNote:'首次',reviewToken:review.reviewToken},saved.revision),/核对/);
+    // Freeze + release + object mirrors are one transaction, including late SQL failure.
+    await admin`INSERT INTO metaontoos_ontology.model_history(workspace_id,revision,snapshot) VALUES(${scope},${saved.revision+1},'{}')`;
+    try{await assert.rejects(service.command({type:'publish-object',objectId:'o',version:'1.0',scope:'测试',changeNote:'首次',reviewToken:review.reviewToken},saved.revision));}
+    finally{await admin`DELETE FROM metaontoos_ontology.model_history WHERE workspace_id=${scope} AND revision=${saved.revision+1}`;}
+    assert.deepEqual(await repo.load(),saved);assert.equal(saved.model.semantics.items[0].versions.length,0);
+    saved=await service.command({type:'publish-object',objectId:'o',version:'1.0',scope:'测试',changeNote:'首次',reviewToken:review.reviewToken},saved.revision);
+    const aFirst=structuredClone(saved.model.releases.find((release:any)=>release.objectId==='o'&&release.version==='1.0'));
+    assert.equal((await request('preview',{request:{objectId:'other'}})).json().status,'unpublished');
+    assert.equal((await request('preview',{request:{objectId:'other',version:'1.0'}})).json().status,'unpublished');
+    assert.equal(saved.model.semantics.items[0].versions[0].version,'ontology:o:1.0');assert.equal(saved.model.semantics.items[0].versions[0].objectId,'o');
+    saved=await service.command({type:'save-definition',collection:'objects',definition:{...saved.model.working.objects[0],semanticRefs:[{semanticId:'s',version:'ontology:o:1.0',customPin:{keep:true}}]}},saved.revision);
+    saved=await service.command({type:'save-definition',collection:'objects',definition:{...saved.model.working.objects[0],semanticRefs:[{semanticId:'s',version:'ontology:o:1.0'}]}},saved.revision);
     assert.deepEqual(saved.model.working.objects[0].semanticRefs[0].customPin,{keep:true});
-    const metric={...semantic,kind:'metric',settings:{inputConcepts:[{semanticId:'s',version:'1.0',customPin:{keep:true}}]}};
+    const metric={...semantic,kind:'metric',settings:{inputConcepts:[{semanticId:'s',version:'ontology:o:1.0',customPin:{keep:true}}]}};
     saved=await service.command({type:'save-semantic',id:'metric',draft:metric},saved.revision);
-    saved=await service.command({type:'save-semantic',id:'metric',draft:{...metric,settings:{inputConcepts:[{semanticId:'s',version:'1.0'}]}}},saved.revision);
+    saved=await service.command({type:'save-semantic',id:'metric',draft:{...metric,settings:{inputConcepts:[{semanticId:'s',version:'ontology:o:1.0'}]}}},saved.revision);
     assert.deepEqual((saved.model.semantics.items.find((i:any)=>i.id==='metric').draft.settings.inputConcepts[0]).customPin,{keep:true});
     const previousRef=structuredClone(saved.model.working.objects[0]!.semanticRefs[0]!);
-    saved=await service.command({type:'save-semantic',id:'s',draft:{...semantic,definition:'新含义'}},saved.revision);review=await service.check({kind:'semantic',id:'s'});
-    saved=await service.command({type:'publish-semantic',id:'s',version:'2.0',scope:'测试',changeNote:'升级',reviewToken:review.reviewToken,acknowledgeBreaking:true},saved.revision);assert.equal(previousRef.version,'1.0');assert.equal(saved.model.working.objects[0]!.semanticRefs[0]!.version,'1.0');
+    saved=await service.command({type:'save-semantic',id:'s',objectId:'o',draft:{...semantic,definition:'新含义'}},saved.revision);review=await service.check({kind:'object',objectId:'o'});
+    assert.equal((await request('preview',{request:{objectId:'o'}})).json().modelVersion,'1.0');assert.deepEqual(saved.model.releases.find((release:any)=>release.objectId==='o'&&release.version==='1.0'),aFirst);
+    saved=await service.command({type:'publish-object',objectId:'o',version:'2.0',scope:'测试',changeNote:'升级',reviewToken:review.reviewToken,acknowledgeBreaking:true},saved.revision);assert.equal(previousRef.version,'ontology:o:1.0');assert.equal(saved.model.working.objects[0]!.semanticRefs[0]!.version,'ontology:o:2.0');
+    saved=await service.command({type:'save-semantic',id:'s',objectId:'other',draft:{...semantic,definition:'其他对象引用同一草稿'}},saved.revision);
+    review=await service.check({kind:'object',objectId:'other'});saved=await service.command({type:'publish-object',objectId:'other',version:'1.0',scope:'测试',changeNote:'其他对象首次',reviewToken:review.reviewToken},saved.revision);
+    assert.equal((await request('preview',{request:{objectId:'o'}})).json().modelVersion,'2.0');assert.deepEqual(saved.model.releases.find((release:any)=>release.objectId==='o'&&release.version==='1.0'),aFirst);
+    const preview=(await request('preview',{request:{objectId:'o'}})).json();assert.equal(preview.modelVersion,'2.0');assert.deepEqual(preview.sources[0].rows.map((r:any)=>r.values.p),[0,false,null]);assert.equal(preview.sources[0].status,'available');
+    const bad=structuredClone(saved.model);bad.releases.find((release:any)=>release.objectId==='o').snapshot.objects=[];await assert.rejects(repo.saveModel(bad,saved.revision),/发布历史/);
+    saved=await service.command({type:'save-definition',collection:'objects',definition:{...saved.model.working.objects[0],description:'新草稿'}},saved.revision);
+    const other=structuredClone(saved.model.working.objects.find((entry:any)=>entry.id==='other'));
+    review=await service.check({kind:'restore-object',objectId:'o',version:'1.0'});saved=await service.command({type:'restore-object-release',objectId:'o',version:'1.0',reviewToken:review.reviewToken,acknowledgeBreaking:true},saved.revision);assert.equal(saved.model.working.objects.find((entry:any)=>entry.id==='o').description,'新修订');assert.deepEqual(saved.model.working.objects.find((entry:any)=>entry.id==='other'),other);
+    const restored=structuredClone(saved.model);review=await service.check({kind:'restore-object',objectId:'o',version:'1.0'});saved=await service.command({type:'restore-object-release',objectId:'o',version:'1.0',reviewToken:review.reviewToken,acknowledgeBreaking:true},saved.revision);assert.deepEqual(saved.model,restored);
     saved=await service.command({type:'set-semantic-deprecated',id:'s',deprecated:true},saved.revision);
     assert.equal((await request('command',{command:{type:'save-semantic',id:'new-metric',draft:metric},revision:saved.revision})).statusCode,422);
     const newDependency=structuredClone(saved.model);newDependency.semantics.items.push({id:'new-metric',versions:[],draft:metric});
@@ -84,15 +105,19 @@ test('real modeling API/DB: source copies, commands, CAS, immutable releases, re
       assert.equal((await request('command',{command:{type:'save-definition',collection:'valueRules',definition:{id:'invalid-v',name:'无效取值',objectId:'o',propertyId:'p',...fields}},revision:saved.revision})).statusCode,422);
     }
     assert.deepEqual(await repo.load(),saved);
-    review=await service.check({kind:'model'});const pub=await request('command',{command:{type:'publish-model',version:'1.0',scope:'测试',changeNote:'正式',reviewToken:review.reviewToken},revision:saved.revision});assert.equal(pub.statusCode,200);saved=pub.json();
-    const preview=(await request('preview',{request:{objectId:'o'}})).json();assert.equal(preview.modelVersion,'1.0');assert.deepEqual(preview.sources[0].rows.map((r:any)=>r.values.p),[0,false,null]);assert.equal(preview.sources[0].status,'available');
-    const bad=structuredClone(saved.model);bad.releases[0].snapshot.objects=[];await assert.rejects(repo.saveModel(bad,saved.revision),/发布历史/);
-    saved=await service.command({type:'save-definition',collection:'objects',definition:{...saved.model.working.objects[0],description:'新草稿'}},saved.revision);
-    review=await service.check({kind:'restore',version:'1.0'});saved=await service.command({type:'restore-release',version:'1.0',reviewToken:review.reviewToken},saved.revision);assert.equal(saved.model.working.objects[0]!.description,'新修订');
+    assert.equal((await request('command',{command:{type:'publish-model',version:'forbidden',scope:'测试',changeNote:'拒绝整体发布',reviewToken:review.reviewToken},revision:saved.revision})).statusCode,422);
+    saved=await service.command({type:'set-semantic-deprecated',id:'s',deprecated:false},saved.revision);
+    for(const [collection,id] of [['flows','f'],['valueRules','v'],['rules','r'],['identityRules','i'],['actions','a'],['bindings','b'],['relations','rel'],['objects','o']])saved=await service.command({type:'delete-definition',collection,id},saved.revision);
+    assert.equal((await request('preview',{request:{objectId:'o'}})).json().modelVersion,'2.0');
+    review=await service.check({kind:'object',objectId:'o'});saved=await service.command({type:'publish-object',objectId:'o',version:'3.0',scope:'测试',changeNote:'发布删除',reviewToken:review.reviewToken,acknowledgeBreaking:true},saved.revision);
+    assert.equal((await request('preview',{request:{objectId:'o'}})).json().status,'object-missing');assert.equal((await request('preview',{request:{objectId:'o',version:'1.0'}})).json().status,'available');
+    assert.equal((await service.check({kind:'restore-object',objectId:'o',version:'3.0'})).canPublish,false);
+    review=await service.check({kind:'restore-object',objectId:'o',version:'1.0'});saved=await service.command({type:'restore-object-release',objectId:'o',version:'1.0',reviewToken:review.reviewToken,acknowledgeBreaking:true},saved.revision);
+    const reopened=new OntologyRepository(local);try{assert.deepEqual(await reopened.load(),saved);assert.equal((await reopened.preview({objectId:'o'})).status,'object-missing');assert.equal((await reopened.preview({objectId:'o',version:'1.0'})).status,'available');}finally{await reopened.close();}
     for(const payload of [{command:{type:'unknown'},revision:saved.revision},{command:null,revision:saved.revision},{command:{type:'save-definition',collection:'__proto__',definition:{}},revision:saved.revision}]) assert.equal((await request('command',payload)).statusCode,422);
     assert.equal((await request('preview',{request:{objectId:'o',limit:0}})).statusCode,422);
     assert.equal((await request('check',{target:{kind:'unknown'}})).statusCode,422);
-    const mirror=await admin`SELECT definition FROM metaontoos_ontology.objects WHERE workspace_id=${scope}`;assert.deepEqual(mirror.map(r=>r.definition),saved.model.working.objects);
+    const mirror=await admin`SELECT definition FROM metaontoos_ontology.objects WHERE workspace_id=${scope} ORDER BY id`;assert.deepEqual(mirror.map(r=>r.definition),[...saved.model.working.objects].sort((a:any,b:any)=>a.id.localeCompare(b.id)));
     const history=await admin`SELECT snapshot FROM metaontoos_ontology.model_history WHERE workspace_id=${scope} ORDER BY revision DESC LIMIT 1`;assert.deepEqual(history[0]!.snapshot,saved);
     console.log('modeling DB preservation: UUID-owned workspace, source rows 0/false/null, immutable histories and normal snapshot hash verified');
   }finally{

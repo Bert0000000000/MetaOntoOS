@@ -46,6 +46,14 @@ test('JSONB property ordering preserves unchanged semantic publication history',
   const after=structuredClone(before);after.semantics.items[0]!.versions[0]!.snapshot={name:'设备',kind:'term'};
   assert.doesNotThrow(()=>validateTransition(before,after));
 });
+
+test('object creation can complete with a saved semantic draft and remains an unpublished object draft',()=>{
+  const model=emptyModel();model.semantics.items=[{id:'s',versions:[],draft:{name:'设备',key:'equipment',kind:'concept'}}];
+  let draft=makeDraft();
+  for(const step of [2,3,4])draft=saveDraft(draft,{data:{...draft.data,name:'设备',key:'equipment',semanticRefs:[{semanticId:'s',version:'__draft__'}]},revision:draft.revision,step},model);
+  const done=completeDraft(draft,draft.revision,model);
+  assert.deepEqual(done.model.working.objects[0]!.semanticRefs,[{semanticId:'s',version:'__draft__'}]);assert.deepEqual(done.model.releases,[]);
+});
 test('missing identity and duplicate lifecycle block progress while partial drafts retain input',()=>{
   const model=emptyModel();let draft=makeDraft();
   draft=saveDraft(draft,{data:{...draft.data,name:'设备',key:'equipment',identifier:''},revision:0,step:2},model);

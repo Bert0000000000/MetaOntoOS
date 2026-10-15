@@ -21,11 +21,10 @@ function refers(value:unknown,collection:DefinitionCollection,id:string):boolean
   if(!isRecord(value)) return false;
   return Object.entries(value).some(([k,v])=>(singleRefs[k]===collection&&v===id)||(pluralRefs[k]===collection&&Array.isArray(v)&&v.includes(id))||refers(v,collection,id));
 }
-/** Dependencies are inspected in the prior state, including immutable history. */
+/** Only current drafts block editing. Immutable historical definitions remain intact. */
 export function definitionDependencies(model:OntologyModel,collection:DefinitionCollection,id:string):ModelingImpact[]{
   const impacts:ModelingImpact[]=[];
   for(const key of definitionCollections) for(const item of model.working[key]) if(!(key===collection&&item.id===id)&&refers(item,collection,id)) impacts.push({collection:key,id:String(item.id),name:String(item.name),message:'定义仍引用此项。'});
-  for(const release of model.releases) if(records(release.snapshot[collection]).some(i=>i.id===id)||refers(release.snapshot,collection,id)) impacts.push({collection:'releases',id:release.version,name:`v${release.version}`,message:'发布历史保留该定义或引用。'});
   // Value rules depend on concrete source/property bindings even without bindingId.
   if(collection==='bindings'){
     const binding=model.working.bindings.find(b=>b.id===id);
@@ -36,8 +35,8 @@ export function definitionDependencies(model:OntologyModel,collection:Definition
 export function semanticConsumers(model:OntologyModel,id:string):ModelingImpact[]{
   const result:ModelingImpact[]=[];
   for(const o of model.working.objects){
-    if(o.semanticRefs.some(r=>r.semanticId===id)) result.push({collection:'objects',id:o.id,name:o.name,message:'对象固定引用已发布语义版本。'});
-    for(const p of o.properties) if([p.semanticId,p.unitSemanticId,p.enumSemanticId].includes(id)) result.push({collection:'properties',id:p.id,name:`${o.name} / ${p.name}`,message:'属性固定引用已发布语义版本。'});
+    if(o.semanticRefs.some(r=>r.semanticId===id)) result.push({collection:'objects',id:o.id,name:o.name,message:'对象引用该语义，随本体对象发布固定版本。'});
+    for(const p of o.properties) if([p.semanticId,p.unitSemanticId,p.enumSemanticId].includes(id)) result.push({collection:'properties',id:p.id,name:`${o.name} / ${p.name}`,message:'属性引用该语义，随本体对象发布固定版本。'});
   }
   for(const item of model.semantics.items) if(item.id!==id&&refersSemantic(item,id)) result.push({collection:'semantics',id:item.id,name:String(item.name||item.id),message:'语义口径依赖该概念。'});
   return result;

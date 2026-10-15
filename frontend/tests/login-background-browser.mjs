@@ -24,6 +24,8 @@ function digest() {
   });
 }
 async function layout() {
+  // The static canvas mounts while the authentication descriptor is still loading.
+  await page.getByRole('button', { name: '登录并进入工作台', exact: true }).waitFor({ state: 'visible' });
   const dimensions = await page.evaluate(() => {
     const page = document.querySelector('.login-screen').getBoundingClientRect();
     const canvas = document.querySelector('.login-orb').getBoundingClientRect();
@@ -68,9 +70,18 @@ try {
   await context.close();
   await check('减少动态效果时保留大背景与登录入口，画面保持静止', async () => {
     const quiet = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 1000 } });
+    let releaseConfiguration;
+    const configurationGate = new Promise(resolve => { releaseConfiguration = resolve; });
+    await quiet.route('**/metaontoos-platform/auth/config', async route => { await configurationGate; await route.continue(); });
     page = await quiet.newPage(); page.on('pageerror', error => report.pageErrors.push(error.message));
     await page.goto(`${origin}/website/login`); await page.locator('.login-orb[data-motion="static"]').waitFor();
-    await layout(); const first = await digest(); await page.waitForTimeout(400); assert.equal(await digest(), first);
+    assert.equal(await page.locator('.login-submit').count(), 0);
+    const measuring = layout().then(() => ({ ok: true }), error => ({ error }));
+    try { await page.getByText('正在准备登录…', { exact: true }).waitFor(); }
+    finally { releaseConfiguration(); }
+    const measured = await measuring; if (measured.error) throw measured.error;
+    report.delayedConfigurationReadiness = true;
+    const first = await digest(); await page.waitForTimeout(400); assert.equal(await digest(), first);
     assert.equal(await page.getByRole('button', { name: '登录并进入工作台', exact: true }).isEnabled(), true);
     await quiet.close();
   });

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { OntologyModel, OntologyObject } from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
 import type { DraftSaveInput, ObjectCreationDraft } from '../../../frontend/packages/workbench/src/contracts/object-drafts.ts';
 import { checkTransition, validateOntologyModel } from '../../../frontend/packages/workbench/src/services/ontology-service.ts';
+import { resolveSemanticDefinition } from '../../../frontend/packages/workbench/src/services/object-publication.ts';
 export type { OntologyModel, OntologyObject, ObjectCreationDraft };
 export class DomainError extends Error {
   constructor(message: string, public readonly status = 422, public readonly code = 'VALIDATION') { super(message); }
@@ -55,7 +56,7 @@ function issues(data: OntologyObject, model: OntologyModel, through: number): vo
   }
   if(through>=3) {
     if(new Set(data.lifecycle).size!==data.lifecycle.length) errors.push('第三步：生命周期状态不能重复。');
-    for(const ref of data.semanticRefs) if(!model.semantics.items.some(x=>x.id===ref.semanticId && x.versions.some(v=>v.version===ref.version))) errors.push('第三步：关联语义的固定发布版本不可用。');
+    for(const ref of data.semanticRefs) if(!resolveSemanticDefinition(model,ref.semanticId,ref.version)) errors.push('第三步：关联语义的固定发布版本或已保存草稿不可用。');
   }
   if(errors.length) throw new DomainError(errors.join('\n'));
 }

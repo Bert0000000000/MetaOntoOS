@@ -70,9 +70,9 @@ try {
       const edit=async()=>{await page.getByRole('row').filter({hasText:state.propertyKey}).getByRole('button',{name:'编辑',exact:true}).click();return page.getByRole('dialog',{name:'编辑属性',exact:true});};
       let dialog=await edit();const types=await dialog.getByLabel('业务类型',{exact:true}).locator('option').evaluateAll(options=>options.map(option=>option.value));
       assert.deepEqual(types,['string','number','boolean','date','enum','reference']);
-      await dialog.getByLabel('业务类型',{exact:true}).selectOption('date');await dialog.getByRole('button',{name:'保存模型草稿',exact:true}).click();await dialog.waitFor({state:'hidden'});
+      await dialog.getByLabel('业务类型',{exact:true}).selectOption('date');await dialog.getByRole('button',{name:'保存本体草稿',exact:true}).click();await dialog.waitFor({state:'hidden'});
       assert.equal((await dbObject(state.objectId)).properties.find(property=>property.key===state.propertyKey).type,'date');
-      dialog=await edit();await dialog.getByLabel('业务类型',{exact:true}).selectOption('string');await dialog.getByRole('button',{name:'保存模型草稿',exact:true}).click();await dialog.waitFor({state:'hidden'});
+      dialog=await edit();await dialog.getByLabel('业务类型',{exact:true}).selectOption('string');await dialog.getByRole('button',{name:'保存本体草稿',exact:true}).click();await dialog.waitFor({state:'hidden'});
       assert.equal((await dbObject(state.objectId)).properties.find(property=>property.key===state.propertyKey).type,'string');
     });
     await check('实际草稿箱按最近保存排序，搜索保持正确且不修改草稿',async()=>{
@@ -171,7 +171,7 @@ try {
       await wizard(page).getByText(name,{exact:true}).waitFor();await page.screenshot({path:resolve(output,'step-4.png')});
     });
     await check('完成创建原子写入目录且不继承属性，重复完成不增加对象',async()=>{
-      await wizard(page).getByRole('button',{name:'完成创建并进入目录',exact:true}).click();await wizard(page).waitFor({state:'hidden'});await page.getByRole('heading',{name,exact:true}).waitFor();
+      await wizard(page).getByRole('button',{name:'保存对象草稿并进入目录',exact:true}).click();await wizard(page).waitFor({state:'hidden'});await page.getByRole('heading',{name,exact:true}).waitFor();
       const saved=await model();const object=saved.model.working.objects.find(item=>item.key===key);objectId=object.id;assert.equal(object.properties.length,0);assert.equal((await dbDraft(record.id)).status,'completed');assert.equal((await dbObject(objectId)).key,key);
       const repeat=await api(page,`/drafts/${record.id}/complete`,'POST',{revision:completionRevision});assert.equal(repeat.status,200);assert.equal(repeat.body.objectId,objectId);assert.equal((await model()).revision,saved.revision);assert.equal((await model()).model.working.objects.filter(item=>item.key===key).length,1);
     });
