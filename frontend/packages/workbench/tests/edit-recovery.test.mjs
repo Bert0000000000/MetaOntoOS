@@ -151,3 +151,74 @@ test('recovery never mutates inputs and returns an independently editable draft 
   assert.equal(result.edit.value.properties[0].name, '后续属性编辑');
   assert.equal(result.edit.base.semanticRefs[0].version, '1.0');
 });
+
+for (const [idKey, versionKey] of [
+  ['semanticId', 'semanticIdVersion'], ['unitSemanticId', 'unitSemanticIdVersion'], ['enumSemanticId', 'enumSemanticIdVersion'],
+]) {
+  test(`${idKey} recovers the selected pin atomically when identity and version edits diverge`, () => {
+    for (const [mineId, mineVersion, latestId, latestVersion, wantId, wantVersion] of [
+      ['weight', '1.0', 'money', '2.0', 'weight', '1.0'],
+      ['money', '2.0', 'weight', '1.0', 'money', '2.0'],
+    ]) {
+      const base = { ...property(), [idKey]: 'money', [versionKey]: '1.0' };
+      const edit = propertyEdit(base);
+      Object.assign(edit.value, { [idKey]: mineId, [versionKey]: mineVersion, description: '我的独立修改' });
+      const saved = object();
+      saved.properties[0] = { ...base, [idKey]: latestId, [versionKey]: latestVersion, metadata: { latest: true }, name: '最新名称' };
+      const latest = snapshot([saved]), beforeEdit = copy(edit), beforeLatest = copy(latest);
+      freeze(edit); freeze(latest);
+      const result = previewEditRecovery(edit, latest);
+      assert.equal(result.edit.value[idKey], wantId);
+      assert.equal(result.edit.value[versionKey], wantVersion);
+      const rows = result.differences.filter(row => row.key === idKey || row.key === versionKey);
+      assert.deepEqual(rows.map(row => [row.key, row.mine, row.latest, row.conflict]), [
+        [idKey, mineId, latestId, true], [versionKey, mineVersion, latestVersion, true],
+      ]);
+      assert.equal(result.edit.value.description, '我的独立修改');
+      assert.equal(result.edit.value.name, '最新名称');
+      assert.deepEqual(result.edit.value.metadata, { latest: true });
+      assert.deepEqual(result.edit.base, saved.properties[0]);
+      assert.deepEqual(edit, beforeEdit); assert.deepEqual(latest, beforeLatest);
+    }
+  });
+
+  test(`${idKey} review shows both identity and version when only the version differs`, () => {
+    const base = { ...property(), [idKey]: 'money', [versionKey]: '1.0' };
+    const edit = propertyEdit(base); edit.value[versionKey] = '2.0';
+    const saved = object(); saved.properties[0] = { ...base, [versionKey]: '3.0' };
+    const result = previewEditRecovery(edit, snapshot([saved]));
+    assert.equal(result.edit.value[idKey], 'money');
+    assert.equal(result.edit.value[versionKey], '2.0');
+    const rows = result.differences.filter(row => row.key === idKey || row.key === versionKey);
+    assert.deepEqual(rows.map(row => [row.key, row.mine, row.latest, row.conflict]), [
+      [idKey, 'money', 'money', true], [versionKey, '2.0', '3.0', true],
+    ]);
+  });
+
+  test(`${idKey} keeps the whole latest pin when mine is unchanged and avoids identical edit conflicts`, () => {
+    const base = { ...property(), [idKey]: 'money', [versionKey]: '1.0' };
+    const saved = object(); saved.properties[0] = { ...base, [idKey]: 'weight', [versionKey]: '2.0' };
+    const latest = snapshot([saved]);
+    const result = previewEditRecovery(propertyEdit(base), latest);
+    assert.equal(result.edit.value[idKey], 'weight');
+    assert.equal(result.edit.value[versionKey], '2.0');
+    assert.equal(result.differences.some(row => row.conflict), false);
+    const same = propertyEdit(base); same.value[idKey] = 'weight'; same.value[versionKey] = '2.0';
+    assert.deepEqual(previewEditRecovery(same, latest).differences, []);
+  });
+
+  test(`${idKey} clears the entire chosen pin and supports base-less buffers without false conflicts`, () => {
+    const base = { ...property(), [idKey]: 'money', [versionKey]: '1.0' };
+    const edit = propertyEdit(base); delete edit.value[idKey]; delete edit.value[versionKey];
+    const saved = object(); saved.properties[0] = { ...base, [versionKey]: '2.0' };
+    const result = previewEditRecovery(edit, snapshot([saved]));
+    assert.equal(Object.hasOwn(result.edit.value, idKey), false);
+    assert.equal(Object.hasOwn(result.edit.value, versionKey), false);
+    assert.deepEqual(result.differences.filter(row => row.key === idKey || row.key === versionKey).map(row => row.conflict), [true, true]);
+    const legacy = propertyEdit(base); delete legacy.base; legacy.value[idKey] = 'weight';
+    const recovered = previewEditRecovery(legacy, snapshot([saved]));
+    assert.equal(recovered.edit.value[idKey], 'weight');
+    assert.equal(recovered.edit.value[versionKey], '1.0');
+    assert.equal(recovered.differences.some(row => row.conflict), false);
+  });
+}
