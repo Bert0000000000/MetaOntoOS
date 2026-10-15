@@ -17,8 +17,8 @@ The real acceptance requires the existing local dedicated PostgreSQL configurati
 ```powershell
 $env:NODE_ENV = 'test'
 $env:METAONTOOS_TEST_DATABASE_NAME = 'metaontoos_personal_ai_928cde4c85'
-$env:PERSONAL_RECOGNITION_RUNTIME_IMAGE = 'sha256:bb27d5be181548ebf2921d4ed9bc99710fcb132aa8a6b73bb0e6c127e4931edf'
-& backend/node_modules/.bin/tsx --tsconfig backend/tsconfig.json backend/scripts/verify-personal-recognition.ts
+$env:PERSONAL_RECOGNITION_RUNTIME_IMAGE = 'sha256:688dc030f0ecd840c8905b651c3ecc1703a328130af9a24fe42a920ff37bee01'
+node backend/node_modules/tsx/dist/cli.mjs --tsconfig backend/tsconfig.json backend/scripts/verify-personal-recognition.ts
 ```
 
 The runner uses its own free ports, unique workspace and runtime root. It configures credentials/providers/defaults through official native RPC and waits for `session/modelCatalog.default` readback before inference. It compares returned execution metadata to twice-read container receipts and official persisted session history. Missing, revoked and invalid-actor cases must not consume another owner, administrator or secondary credential. The two successful JSON responses remain semantically empty, with distinct raw answer hashes proving their separate sources.
