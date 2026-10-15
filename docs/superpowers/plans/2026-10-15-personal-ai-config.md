@@ -70,7 +70,7 @@ export interface PersonalAiService {
 - Produces `PersonalAiRepository.load(actor)` and `.command(actor,input)`, and HTTP `GET /api/personal-ai/config`, `POST /api/personal-ai/commands` returning the contract snapshot.
 - Browser proxy: `GET /metaontoos-platform/personal-ai-api/config`, `POST /metaontoos-platform/personal-ai-api/commands`.
 
-- [ ] Step 1: Write RED tests covering ownership and encryption using existing real PostgreSQL + isolated identity-provider fixtures. Example required behavior:
+- [x] Step 1: Write RED tests covering ownership and encryption using existing real PostgreSQL + isolated identity-provider fixtures. Example required behavior:
 
 ```ts
 const saved = await callAs(alice, 'POST', '/api/personal-ai/commands', {
@@ -86,8 +86,8 @@ assert.deepEqual((await callAs(bob, 'GET', '/api/personal-ai/config')).json().st
 
 `callAs` is the task's fixture wrapper around Fastify inject using the app transport token and each fixture account cookie. Create it in `personal-ai-api.test.ts` following `account-api.test.ts` rather than inventing production identity headers. Also test unauthenticated/disabled/logout, unknown owner fields, origin rejection, CAS concurrency, versioned Key rotation/removal, restart readback, account/other-workspace RLS denial and database ciphertext tampering.
 
-- [ ] Step 2: Run domain/API/proxy tests and record actual expected missing-feature failures before writing implementation.
-- [ ] Step 3: Implement strict bounded domain validation: at most 16 providers and 64 models/provider; provider id ASCII slug max 80; name max 120; Key 1..4096 characters, no controls; HTTP(S) base URL max 2048, no credentials/query/fragment; bounded model names; no user/owner/unknown fields. No network requests in this API. Store per-account state and separate versioned encrypted Key envelopes transactionally under CAS. FORCE RLS must include workspace and account, with a foreign key to the identity account. Recheck the bound active human and session policy in the transaction.
+- [x] Step 2: Run domain/API/proxy tests and record actual expected missing-feature failures before writing implementation.
+- [x] Step 3: Implement strict bounded domain validation: at most 16 providers and 64 models/provider; provider id ASCII slug max 80; name max 120; Key 1..4096 characters, no controls; HTTP(S) base URL max 2048, no credentials/query/fragment; bounded model names; no user/owner/unknown fields. No network requests in this API. Store per-account state and separate versioned encrypted Key envelopes transactionally under CAS. FORCE RLS must include workspace and account, with a foreign key to the identity account. Recheck the bound active human and session policy in the transaction.
 
 ```ts
 const aad = `${workspaceId}:personal-ai:${actor.id}:${provider.id}:${credentialVersion}`;
@@ -95,8 +95,8 @@ const envelope = sealSecret(input.apiKey, config.vaultKey, aad);
 // Commit metadata, encrypted secret and revision in the same transaction.
 ```
 
-- [ ] Step 4: Add the guarded API controller and same-origin proxy. Forbid caller Authorization/identity headers, ambiguous cookies, query/encoded traversal, wrong methods and oversized bodies. Forward only the platform session cookie and service-owned transport credentials. This prefix is delegated through account-webserver so non-admin members can use their own configuration; it must never proxy native dsh or arbitrary API paths. Bound/redact upstream responses so a malformed backend cannot leak submitted or stored secrets.
-- [ ] Step 5: Support only the receipt-named disposable DB when `NODE_ENV=test` and `METAONTOOS_TEST_DATABASE_NAME` matches `metaontoos_personal_ai_[a-f0-9]{10}`, with host/port/role constraints and production `/postgres` defaults preserved; test rejection without the explicit flags. Add migration to disposable CI setup and npm tests; migrate only the dedicated test database locally. Run new tests, backend typecheck, existing backend account/authorization/shared tests and relevant integration proxy tests. Record exact commands/results, commit scoped files, and self-review.
+- [x] Step 4: Add the guarded API controller and same-origin proxy. Forbid caller Authorization/identity headers, ambiguous cookies, query/encoded traversal, wrong methods and oversized bodies. Forward only the platform session cookie and service-owned transport credentials. This prefix is delegated through account-webserver so non-admin members can use their own configuration; it must never proxy native dsh or arbitrary API paths. Bound/redact upstream responses so a malformed backend cannot leak submitted or stored secrets.
+- [x] Step 5: Support only the receipt-named disposable DB when `NODE_ENV=test` and `METAONTOOS_TEST_DATABASE_NAME` matches `metaontoos_personal_ai_[a-f0-9]{10}`, with host/port/role constraints and production `/postgres` defaults preserved; test rejection without the explicit flags. Add migration to disposable CI setup and npm tests; migrate only the dedicated test database locally. Run new tests, backend typecheck, existing backend account/authorization/shared tests and relevant integration proxy tests. Record exact commands/results, commit scoped files, and self-review.
 
 ### Task 2: Personal settings UI, account entry and browser acceptance
 
@@ -131,4 +131,5 @@ Define the fixture `transport` in its test using a recorded same-origin request,
 ## Completion and next module
 
 Both tasks require spec and code-quality review. Run one broad final branch review. Report module 1 as configuration persistence only with real database/browser evidence; do not describe user runtime isolation or provider inference as delivered. Retain the current shared administrator native gate. Show this module for user feedback before implementing the next delivery module defined in the design.
+
 
