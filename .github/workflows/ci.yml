@@ -68,6 +68,7 @@ jobs:
       - name: Configure disposable database and verify domain persistence
         env:
           METAONTOOS_CI_DATABASE_URL: postgres://postgres:metaontoos_ci_ephemeral@127.0.0.1:56422/postgres
+          METAONTOOS_ACCEPTANCE_MUTATIONS: 'true'
         run: |
           node backend/scripts/configure-ci.mjs
           npm run typecheck --prefix backend
