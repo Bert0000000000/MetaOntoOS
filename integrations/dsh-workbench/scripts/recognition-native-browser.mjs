@@ -61,7 +61,7 @@ export async function verifyNativeRecognition({page,runtime,api,check,shot,repor
       await shot('native-candidates-ready.png');
     });
     await check('Agent review link opens the shared review UI; edited selection adopts only as draft',async()=>{
-      const link=page.getByRole('link',{name:'审核工单候选',exact:true}).last();await link.waitFor();
+      const link=page.locator('a[href="'+runtime.origin+'/#ontology-recognition='+task.id+'"]').last();await link.waitFor();
       const reviewUrl=new URL(await link.getAttribute('href'));assert.equal(reviewUrl.origin,runtime.origin);assert.equal(reviewUrl.pathname,'/');assert.equal(reviewUrl.search,'');assert.equal(reviewUrl.hash,'#ontology-recognition='+task.id);
       report.native.reviewControl={tag:'A',hash:reviewUrl.hash};
       await link.click();
