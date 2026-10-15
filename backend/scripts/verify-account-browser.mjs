@@ -77,7 +77,17 @@ try {
   if(runtimeAcceptance){
     const runtimeRequire=createRequire(resolve(integration,'.local/package.json'));
     const {initProfile}=await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-app-boot')).href);
-    initProfile(resolve(caseRoot,'home/profiles/web'),['@deepseek-ai/dsh-base','@deepseek-ai/dsh-web-app','@deepseek-ai/dsh-experimental-agent-team-profile']);
+    const bundles=[
+      '@deepseek-ai/dsh-base','@deepseek-ai/dsh-web-app',
+      '@deepseek-ai/dsh-experimental-ralph-bundle','@deepseek-ai/dsh-experimental-session-search',
+      '@deepseek-ai/dsh-experimental-session-titles-bundle','@deepseek-ai/dsh-experimental-terminal-bundle',
+      '@deepseek-ai/dsh-experimental-tool-worktree','@deepseek-ai/dsh-experimental-voice-input-bundle',
+      '@deepseek-ai/dsh-experimental-agent-team-profile','@deepseek-ai/dsh-experimental-auto-review',
+      '@deepseek-ai/dsh-experimental-badge-skill-bundle','@deepseek-ai/dsh-experimental-cot-translation-bundle',
+      '@deepseek-ai/dsh-experimental-inspector-profile',
+    ];
+    initProfile(resolve(caseRoot,'home/profiles/web'),bundles);
+    report.dshNativeBundles=bundles;
   }
   const client=await readFile(resolve(integration,liveDirectory,'plugin/client.js'));let servedClient=false;
   const documents=resolve(caseRoot,'documents');await mkdir(documents,{recursive:true});
@@ -96,12 +106,18 @@ try {
   page.on('request',r=>{if(r.method()==='POST'&&/\b(?:prompt|send-message|chat\/completions|responses)\b/.test(new URL(r.url()).pathname))report.modelRequests.push(new URL(r.url()).pathname);});
   page.on('response',async r=>{if(new URL(r.url()).pathname==='/plugins/'){const data=await r.body().catch(()=>Buffer.alloc(0));servedClient ||= data.includes(client);}});
   if(runtimeAcceptance)page.on('response',async r=>{if(new URL(r.url()).pathname==='/api/session/create'){const body=await r.json().catch(()=>null);if(body?.result?.ok===false)(report.nativeSessionErrors??=[]).push(clean(body.result.error.message));}});
-  const sockets=[];let documentGeneration=0;page.on('websocket',socket=>{const state={closed:false,established:false,generation:documentGeneration};sockets.push(state);socket.on('framesent',()=>state.established=true);socket.on('framereceived',()=>state.established=true);socket.on('close',()=>state.closed=true);socket.on('socketerror',()=>state.closed=true);});
+  const sockets=[];let documentGeneration=0;page.on('websocket',socket=>{
+    const endpoint=new URL(socket.url());
+    // The optional Inspector owns a separate loopback Worker listener. Only
+    // workbench WebServer upgrades are admitted/revoked by the account gate.
+    const state={closed:false,established:false,generation:documentGeneration,native:endpoint.host===new URL(origin).host,path:endpoint.pathname};
+    sockets.push(state);socket.on('framesent',()=>state.established=true);socket.on('framereceived',()=>state.established=true);socket.on('close',()=>state.closed=true);socket.on('socketerror',()=>state.closed=true);
+  });
   await check('真实GoTrue初始化仅专用验收管理员，原生门禁允许进入正式工作台',async()=>{
     await page.goto(origin+'/website/login#setup='+bootstrapToken,{waitUntil:'domcontentloaded'});
     await page.getByLabel('管理员邮箱',{exact:true}).waitFor();assert.equal(await page.getByLabel('管理员邮箱',{exact:true}).inputValue(),adminEmail);
     assert.equal(new URL(page.url()).hash,'');await page.getByLabel('设置密码',{exact:true}).fill(password);await page.getByLabel('确认密码',{exact:true}).fill(password);
-    await page.getByRole('button',{name:'初始化并进入工作台',exact:true}).click();await page.waitForURL(url=>url.pathname==='/');await dismissNativeSetup(page);await page.getByTestId('platform-home').waitFor();
+    await page.getByRole('button',{name:'初始化并进入工作台',exact:true}).click();await page.waitForURL(url=>url.pathname==='/');await dismissNativeSetup(page,runtimeAcceptance?10000:3000);await page.getByTestId('platform-home').waitFor();
     const session=await apiCall('/metaontoos-platform/auth/session');assert.equal(session.status,200);assert.equal(session.body.user.email,adminEmail);createdUsers.set(session.body.user.id,adminEmail);
     assert.equal((await provider('admin/users/'+session.body.user.id)).body.email,adminEmail);
     const cookies=await context.cookies();assert.equal(cookies.find(cookie=>cookie.name==='metaontoos_session').httpOnly,true);
@@ -113,7 +129,7 @@ try {
     documentGeneration++;await page.goto(origin+'/website/login',{waitUntil:'domcontentloaded'});
     // Re-enter using the existing business session; the host may rotate its admission token.
     await page.evaluate(()=>{const form=document.createElement('form');form.method='POST';form.action='/metaontoos-platform/auth/enter';document.body.append(form);form.submit();});
-    await page.waitForURL(url=>url.pathname==='/');await page.getByTestId('platform-home').waitFor();await dismissNativeSetup(page,6000);
+    await page.waitForURL(url=>url.pathname==='/');await page.getByTestId('platform-home').waitFor();await dismissNativeSetup(page,10000);
   }});
   let state,draftId;
   await check('正式共享账号页创建真实Auth用户，角色绑定与本体持久读写贯通',async()=>{
@@ -156,7 +172,7 @@ try {
   await check('API进程重启后，原浏览器会话和数据库草稿均读回一致',async()=>{
     const beforePid=api.pid;await stop(api);api=launch('api-restarted',apiArgs,resolve(root,'backend'));
     await waitFor(async()=>{try{return (await fetch('http://127.0.0.1:'+apiPort+'/health')).ok;}catch{return false;}},'Restarted API');assert.notEqual(api.pid,beforePid);
-    documentGeneration++;await page.reload({waitUntil:'domcontentloaded'});await dismissNativeSetup(page);await page.getByTestId('platform-home').waitFor();
+    documentGeneration++;await page.reload({waitUntil:'domcontentloaded'});await dismissNativeSetup(page,runtimeAcceptance?10000:3000);await page.getByTestId('platform-home').waitFor();
     assert.equal((await apiCall('/metaontoos-platform/auth/session')).status,200);assert.ok((await apiCall('/metaontoos-platform/ontology-api/drafts')).body.some(draft=>draft.id===draftId));
     assert.ok((await apiCall('/metaontoos-platform/ontology-api/model')).body.model.semantics.items.some(item=>item.id==='account-merge-semantic'));
   });
@@ -165,8 +181,10 @@ try {
     assert.equal((await apiCall('/metaontoos-platform/shared-api/commands','POST',{revision:current.revision,action:'member-status',payload:{id:'acceptance-reader',status:'disabled'}})).status,200);
     assert.equal((await apiCall('/metaontoos-platform/ontology-api/drafts','GET',undefined,readerPage)).status,403);
     assert.equal((await apiCall('/metaontoos-platform/ontology-api/modeling/check','POST',{target:{kind:'model'}},readerPage)).status,403);
-    await waitFor(()=>Promise.resolve(sockets.some(socket=>socket.generation===documentGeneration&&socket.established&&!socket.closed)),'Current native connection reestablished');
-    const activeSockets=sockets.filter(socket=>socket.generation===documentGeneration&&socket.established&&!socket.closed);assert.ok(activeSockets.length>0);
+    await waitFor(()=>Promise.resolve(sockets.some(socket=>socket.native&&socket.path==='/api/remote.mux'&&socket.generation===documentGeneration&&socket.established&&!socket.closed)),'Current native connection reestablished');
+    const activeSockets=sockets.filter(socket=>socket.native&&socket.generation===documentGeneration&&socket.established&&!socket.closed);assert.ok(activeSockets.length>0);
+    report.nativeWebSocketPaths=[...new Set(activeSockets.map(socket=>socket.path))];
+    report.independentDebugSocketsObserved=sockets.filter(socket=>!socket.native&&socket.path==='/ingest').length;
     const oldCookie=(await context.cookies()).find(cookie=>cookie.name==='metaontoos_session');
     assert.equal((await apiCall('/metaontoos-platform/auth/logout','POST',{})).status,200);
     assert.equal((await apiCall('/metaontoos-platform/auth/session')).status,401);
@@ -177,7 +195,8 @@ try {
   assert.equal(servedClient,true);report.servedClientMatches=true;
   assert.equal(await page.evaluate(values=>JSON.stringify(window.accountAcceptanceWrites).includes(values[0])||JSON.stringify(window.accountAcceptanceWrites).includes(values[1]),[password,bootstrapToken]),false);
   assert.deepEqual(report.errors,[]);assert.deepEqual(report.modelRequests,[]);
-}catch(error){process.exitCode=1;report.failure=clean(error.message);console.error(clean(error.message));await page?.screenshot({path:resolve(out,'failure.png')}).catch(()=>{});if(page)await writeFile(resolve(out,'failure-controls.json'),JSON.stringify({path:new URL(page.url()).pathname,buttons:await page.getByRole('button').allTextContents()},null,2));}
+  if(runtimeAcceptance){assert.deepEqual(report.nativeSessionErrors??[],[]);assert.deepEqual(report.sessionRestoreWarnings??[],[]);}
+}catch(error){process.exitCode=1;report.failure=clean(error.message);console.error(clean(error.message));if(runtimeAcceptance&&page){report.runtimeFailureDetail=await apiCall('/metaontoos-dsh-acceptance','POST',{action:'diagnose',label:'failure'}).catch(()=>null);console.error(clean(JSON.stringify(report.runtimeFailureDetail)));}await page?.screenshot({path:resolve(out,'failure.png')}).catch(()=>{});if(page)await writeFile(resolve(out,'failure-controls.json'),JSON.stringify({path:new URL(page.url()).pathname,buttons:await page.getByRole('button').allTextContents()},null,2));}
 finally {
   await browser?.close();for(const child of [...children].reverse())await stop(child);
   try {

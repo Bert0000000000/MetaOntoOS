@@ -21,6 +21,15 @@ export async function apply(ctx) {
       const input=JSON.parse(raw),label=input.label;
       if(typeof label!=='string'||!/^[a-z0-9_-]{1,50}$/.test(label))return finish(400,{error:'label'});
       if(input.action==='health')return finish(200,{team:Boolean(ctx.get('agentTeams')),teamUi:Boolean(ctx.get('clientModules')?.graph().entries.some(entry=>entry.id==='@deepseek-ai/dsh-experimental-client-ui-agent-team'))});
+      if(input.action==='diagnose'){
+        const presets=[];
+        for(const {id,broken} of await ctx.agentPresets.list()){
+          const lease=await ctx.agentPresets.acquireScope(id);
+          try{presets.push({id,broken,tools:ctx.tools.schemas(lease.key).map(tool=>tool.name).sort()});}
+          finally{await lease[Symbol.asyncDispose]();}
+        }
+        return finish(200,{presets});
+      }
       if(input.action==='inspect-native'||input.action==='flush-native'){
         if(typeof input.sessionId!=='string'||!/^session-[a-z0-9-]+$/.test(input.sessionId))return finish(400,{error:'session'});
         const agent=ctx.agents.get(input.sessionId);if(!agent)return finish(404,{error:'missing'});

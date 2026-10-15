@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {dismissNativeSetup} from '../../integrations/dsh-workbench/scripts/browser-support.mjs';
 
 /** Actual official Agents and PostgreSQL publication, through the isolated account browser. */
 export async function verifyDshRuntime({page,apiCall,check,waitFor,report,out,restartWorkbench}) {
@@ -9,7 +10,7 @@ export async function verifyDshRuntime({page,apiCall,check,waitFor,report,out,re
   const applied=async version=>{await waitFor(async()=>{const r=await runtime();return r.status==='applied'&&r.appliedVersion===version;},'dsh applied v'+version);return runtime();};
   let original,old,offVersion,teamVersion,nativeTeamSession,retainedTeam='team-standard';
   const nativeEditor=()=>page.locator('[data-conversation-content] [contenteditable="true"]');
-  async function createNativeTeamSession(){
+  async function createNativeTeamSession(version=teamVersion){
     const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/session/create'&&r.request().method()==='POST');
     await page.getByRole('button',{name:'新建会话',exact:true}).first().click();
     const created=await response;assert.equal(created.status(),200);const envelope=await created.json();assert.equal(envelope.type,'server-response');
@@ -17,7 +18,7 @@ export async function verifyDshRuntime({page,apiCall,check,waitFor,report,out,re
     const id=result.value.sessionId;assert.match(id,/^session-[a-z0-9-]+$/);
     const editor=page.locator(`[data-conversation-session="${id}"] [contenteditable="true"]`);await editor.waitFor();assert.equal(await editor.isEditable(),true);
     const actual=await probe('inspect-native','native-web',undefined,undefined,id);
-    assert.ok(actual.tools.includes('spawn_teammate'));assert.ok(actual.tools.includes('list_agents'));assert.equal(actual.policy.version,teamVersion);
+    assert.ok(actual.tools.includes('spawn_teammate'));assert.ok(actual.tools.includes('list_agents'));assert.equal(actual.policy.version,version);
     assert.equal(new Set(actual.tools).size,actual.tools.length);
     return id;
   }
@@ -32,10 +33,12 @@ export async function verifyDshRuntime({page,apiCall,check,waitFor,report,out,re
   });
   await check('发布后新standard/ptc/cordis/minimal消费禁用策略，旧会话与子会话保持原generation',async()=>{
     offVersion=(await apiCall('/metaontoos-platform/shared-api/state')).body.state.dsh.version+1;
+    // An optional bundle may request setup after the first actual Agent probe.
+    await dismissNativeSetup(page,6000);
     await page.getByTestId('metaontoos-center-SHARED').click();await page.getByRole('button',{name:'dsh 功能开关',exact:true}).click();
     await page.getByRole('button',{name:'核对并发布开关',exact:true}).click();const dialog=page.getByRole('dialog',{name:'发布 dsh 功能配置？'});
     await dialog.getByRole('button',{name:'确认',exact:true}).click();await dialog.waitFor({state:'hidden'});await applied(offVersion);
-    const prohibited=['write','edit','subagent','subagent_fork','get_goal','create_goal','update_goal','web_search','web_fetch','bash','pwsh','job_list','job_output','job_kill','exit_plan_mode','mcp__acceptance__probe'];
+    const prohibited=['write','edit','subagent','subagent_fork','get_goal','create_goal','update_goal','web_search','web_fetch','bash','pwsh','terminal_open','terminal_send','terminal_read','terminal_signal','terminal_close','terminal_list','job_list','job_output','job_kill','exit_plan_mode','mcp__acceptance__probe'];
     for(const id of ['standard','ptc','cordis','minimal']) {
       const actual=await probe('new','off-'+id,id);
       assert.deepEqual(actual.tools.filter(name=>prohibited.includes(name)),[],id+' forbidden tools');assert.equal(actual.plan,false);
@@ -106,10 +109,19 @@ export async function verifyDshRuntime({page,apiCall,check,waitFor,report,out,re
     await page.screenshot({path:out+'/native-team-resumed.png'});
     await page.getByTestId('metaontoos-center-SHARED').click();await page.getByRole('button',{name:'dsh 功能开关',exact:true}).click();
   });
+  await check('完整原生插件组合下连续发布后可反复创建实际网页会话',async()=>{
+    report.dshRuntime.repeatedPublication=[];
+    for(let i=0;i<6;i++){
+      await save({webFetch:i%2!==0});
+      const version=(await command('dsh-publish')).dsh.version;await applied(version);
+      await createNativeTeamSession(version);report.dshRuntime.repeatedPublication.push(version);
+    }
+  });
   await check('重新发布可恢复直接委派并禁用Team/MCP，已有团队会话保留工具',async()=>{
     await save({...original,agentTeams:false,subagents:true,mcp:false});const version=(await command('dsh-publish')).dsh.version;await applied(version);
     const restored=await probe('new','restored','standard');assert.ok(restored.tools.includes('write'));assert.ok(restored.tools.includes('subagent'));assert.equal(restored.tools.includes('spawn_teammate'),false);assert.equal(restored.tools.includes('mcp__acceptance__probe'),false);
     assert.ok((await probe('inspect',retainedTeam)).tools.includes('spawn_teammate'));
+    await page.getByTestId('metaontoos-center-SHARED').click();
     await page.getByRole('button',{name:'成员与身份',exact:true}).click();
   });
 }

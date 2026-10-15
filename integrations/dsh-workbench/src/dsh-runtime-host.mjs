@@ -122,7 +122,7 @@ export function createOfficialDshAdapter(ctx,{packageRoot}) {
         const lease=await s.agentPresets.acquireScope(preset.id);
         try {
           const names=new Set(s.tools.schemas(lease.key).map(tool=>tool.name));
-          const forbidden=[...!published.flags.plan?['exit_plan_mode']:[],...!published.flags.goal?['get_goal','create_goal','update_goal']:[],...!published.flags.subagents?['subagent','subagent_fork','workflow']:[],...!published.flags.webSearch?['web_search']:[],...!published.flags.webFetch?['web_fetch']:[],...!published.flags.shell?['bash','pwsh','terminal_create','terminal_send']:[],...!published.flags.backgroundJobs?['job_output','job_list','job_kill','schedule_create','schedule_update','schedule_delete','schedule_list']:[]];
+          const forbidden=[...!published.flags.plan?['exit_plan_mode']:[],...!published.flags.goal?['get_goal','create_goal','update_goal']:[],...!published.flags.subagents?['subagent','subagent_fork','workflow']:[],...!published.flags.webSearch?['web_search']:[],...!published.flags.webFetch?['web_fetch']:[],...!published.flags.shell?['bash','pwsh','terminal_open','terminal_send','terminal_read','terminal_signal','terminal_close','terminal_list']:[],...!published.flags.backgroundJobs?['job_output','job_list','job_kill','schedule_create','schedule_update','schedule_delete','schedule_list']:[]];
           if(forbidden.some(name=>names.has(name)))throw new Error('Preset tools did not consume the published mask.');
         } finally {await lease[Symbol.asyncDispose]();}
       }

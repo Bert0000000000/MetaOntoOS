@@ -25,11 +25,15 @@ const flags = overrides => ({
   backgroundJobs: true, sessionLog: false, ...overrides,
 });
 
-async function fixture(t, { teams = true } = {}) {
+async function fixture(t, { teams = true, engine = runtime, moduleRequire = createRequire(new URL('../.local/package.json', import.meta.url)) } = {}) {
+  const runtime = engine;
   const policy = await import('../host/feature-policy/index.mjs');
   const directory = await mkdtemp(join(tmpdir(), 'metaontoos-dsh-policy-'));
   const ctx = new runtime.Context();
   t.after(async () => { await ctx.fiber.dispose(); await rm(directory, { recursive: true, force: true }); });
+  ctx.baseUrl = pathToFileURL(moduleRequire.resolve('@deepseek-ai/dsh/package.json')).href;
+  const { Loader } = await import(pathToFileURL(moduleRequire.resolve('@deepseek-ai/cordis-plugin-loader')).href);
+  await ctx.plugin(Loader, { baseUrl: ctx.baseUrl });
   for (const plugin of [runtime.AgentRegistry, runtime.SessionStore, runtime.LlmRuntime,
     runtime.SystemPrompt, runtime.ToolRuntime, runtime.SessionProjectionRegistry,
     runtime.LocalFs, runtime.WorkingDirectoryService, runtime.SubagentRuntime]) {
@@ -42,8 +46,8 @@ async function fixture(t, { teams = true } = {}) {
   if (teams) await ctx.plugin(runtime.TeamService);
   let id = 0;
   const executions = [];
-  const tool = (scope, name) => scope.plugin({ inject: ['tools'], apply: ctx => ctx.tools.register(runtime.defineTool({
-    name, description: `Fixture ${name}`, parameters: { command: { type: 'string' } },
+  const tool = (scope, name, parameters = { command: { type: 'string' } }) => scope.plugin({ inject: ['tools'], apply: ctx => ctx.tools.register(runtime.defineTool({
+    name, description: `Fixture ${name}`, parameters,
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
     async execute() { executions.push(name); return `${name}:executed`; },
   })) });
@@ -77,6 +81,29 @@ async function fixture(t, { teams = true } = {}) {
 }
 
 const settleSelection = () => new Promise(setImmediate);
+
+test('policy shares the active host Loader scope when two physical dsh installations coexist', { skip: !runtime }, async t => {
+  const require = createRequire(new URL('../package.json', import.meta.url));
+  const names = ['cordis', 'dsh-scope', 'dsh-agent', 'dsh-session', 'dsh-system-prompt',
+    'dsh-tools', 'dsh-llm', 'dsh-session-projection', 'dsh-agent-loop',
+    'dsh-subagent', 'dsh-working-directory', 'dsh-session-persistence-jsonl',
+    'dsh-experimental-agent-team', 'dsh-fs-local', 'dsh-client-modules'];
+  const modules = await Promise.all(names.map(name => import(pathToFileURL(require.resolve('@deepseek-ai/' + name)).href)));
+  const engine = Object.assign({}, ...modules, { JsonlSessionPersistence: modules[11].default, LocalFs: modules[13].default });
+  assert.notEqual(engine.scopeOf, runtime.scopeOf, 'fixture uses two real, independent scope namespaces');
+  const f = await fixture(t, { engine, moduleRequire: require });
+  assert.equal(typeof f.ctx.get('loader')?.import, 'function');
+  assert.equal((await f.ctx.get('loader').import('@deepseek-ai/dsh-scope', () => [])).scopeOf, engine.scopeOf);
+  const preset = await f.preset({ version: 2, flags: flags({ fileEditing: false, agentTeams: true, subagents: false }), teamEligible: true }, ['read', 'write']);
+  const agent = await f.agent(preset);
+  assert.ok(f.ctx.tools.get('read', agent));
+  assert.equal(f.ctx.tools.get('write', agent), undefined);
+  assert.equal((await f.execute(agent, 'write')).isError, true);
+  assert.equal(f.policy.inspectPolicy(agent).version, 2);
+  assert.equal((await f.execute(agent, 'list_agents')).isError, false);
+  assert.equal(f.ctx.tools.schemas(agent).filter(tool => tool.name === 'spawn_teammate').length, 1);
+  assert.equal((await f.ctx.systemPrompt.assemble({ scope: agent })).sections.filter(section => section.name === 'team:policy').length, 1);
+});
 
 test('selected native Team bundle and managed presets create real Agents without duplicate team policy or tools', { skip: !runtime }, async t => {
   const require = createRequire(new URL('../.local/package.json', import.meta.url));
@@ -118,6 +145,46 @@ test('file restrictions target new actual Agents while retaining preset reads an
   assert.equal((await f.execute(newAgent, 'read_image')).isError, false);
   assert.equal((await f.execute(newAgent, 'write')).isError, true);
   assert.deepEqual(f.ctx.tools.schemas(newAgent).map(tool => tool.name).sort(), ['read', 'read_image']);
+});
+
+test('Shell off masks inherited optional terminals per preset generation, including late tools and local execution', { skip: !runtime }, async t => {
+  const f = await fixture(t, { teams: false });
+  const names = ['terminal_open', 'terminal_send', 'terminal_read', 'terminal_signal', 'terminal_close', 'terminal_list'];
+  for (const name of names.slice(0, 4)) await f.tool(f.ctx, name);
+  const on = await f.preset({ version: 1, flags: flags({ shell: true }) });
+  const oldAgent = await f.agent(on);
+  const off = await f.preset({ version: 2, flags: flags({ shell: false }) });
+  for (const name of names.slice(4)) await f.tool(f.ctx, name);
+  await settleSelection();
+  const newAgent = await f.agent(off);
+  for (const name of names) {
+    assert.equal(f.ctx.tools.get(name, off.key), undefined, name + ' hidden from preset readback');
+    assert.equal(f.ctx.tools.get(name, newAgent), undefined, name + ' hidden from new Agent');
+    assert.equal((await f.execute(newAgent, name)).isError, true);
+    assert.equal((await f.execute(oldAgent, name)).isError, false, name + ' retained by old generation');
+  }
+  await f.tool(newAgent.ctx, 'terminal_send');
+  assert.match((await f.execute(newAgent, 'terminal_send')).error.message, /MetaOntoOS published policy/);
+  const restored = await f.preset({ version: 3, flags: flags({ shell: true }) });
+  assert.equal((await f.execute(await f.agent(restored), 'terminal_send')).isError, false);
+  assert.equal((await f.execute(newAgent, 'terminal_send')).isError, true);
+  const local = await f.preset({ flags: flags({ shell: false }) }, ['terminal_open']);
+  assert.match((await f.execute(await f.agent(local), 'terminal_open')).error.message, /MetaOntoOS published policy/);
+});
+
+test('background off rejects optional terminal background sends while preserving foreground and older Agents', { skip: !runtime }, async t => {
+  const f = await fixture(t, { teams: false });
+  await f.tool(f.ctx, 'terminal_send', { run_in_background: { type: 'boolean' } });
+  const on = await f.preset({ flags: flags({ backgroundJobs: true }) });
+  const oldAgent = await f.agent(on);
+  const off = await f.preset({ flags: flags({ backgroundJobs: false }) });
+  const newAgent = await f.agent(off);
+  assert.equal((await f.execute(newAgent, 'terminal_send')).isError, false);
+  assert.equal((await f.execute(oldAgent, 'terminal_send', { run_in_background: true })).isError, false);
+  const blocked = await f.execute(newAgent, 'terminal_send', { run_in_background: true });
+  assert.equal(blocked.isError, true);
+  assert.match(blocked.error.message, /MetaOntoOS published policy/);
+  assert.equal(f.executions.length, 2, 'denied sends never reach the terminal implementation');
 });
 
 test('monotonic guard denies new local writes, late MCP tools and editor mutations after an allow listener', { skip: !runtime }, async t => {

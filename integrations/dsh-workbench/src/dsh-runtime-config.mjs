@@ -54,7 +54,7 @@ export function transformPreset(current,published,policyModule) {
   }
   // A persisted Team preset may load before the Host recreates its Team service.
   // Declare the conditional Loader dependency so it waits, rather than failing once.
-  const inject=['agents','tools','systemPrompt',...flags.agentTeams&&teamEligible?['agentTeams']:[]];
+  const inject=['loader','agents','tools','systemPrompt',...flags.agentTeams&&teamEligible?['agentTeams']:[]];
   next.plugins=[...walk(rows),{id:policyId,name:policyModule,inject,config:{version,flags,teamEligible,baseline}}];
   return next;
 }

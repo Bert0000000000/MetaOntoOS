@@ -10,11 +10,10 @@ const load = async name => {
   return import(pathToFileURL(entry).href);
 };
 const { default: z } = await load('@deepseek-ai/schemastery');
-const { scopeOf, scopeParentOf } = await load('@deepseek-ai/dsh-scope');
 
 export const POLICY_ID = 'metaontoos-dsh-feature-policy';
 export const name = POLICY_ID;
-export const inject = ['agents', 'tools', 'systemPrompt'];
+export const inject = ['loader', 'agents', 'tools', 'systemPrompt'];
 export const Config = z.object({
   flags: z.object(Object.fromEntries([
     'plan', 'goal', 'subagents', 'agentTeams', 'mcp', 'webSearch', 'webFetch',
@@ -27,6 +26,7 @@ export const Config = z.object({
 });
 
 const WRITE_TOOLS = new Set(['write', 'edit']);
+const TERMINAL_TOOLS = new Set(['terminal_open', 'terminal_send', 'terminal_read', 'terminal_signal', 'terminal_close', 'terminal_list']);
 const MCP_RESOURCE_TOOLS = new Set(['list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource']);
 const DIRECT_TOOLS = new Set(['subagent', 'subagent_fork', 'workflow', 'delegate', 'spawn_agent', 'fork_agent', 'list_subagent_models', 'list_agents', 'send_message', 'interrupt_agent', 'wait_agent']);
 const TEAM_TOOLS = new Set(['spawn_teammate', 'list_agents', 'send_message', 'interrupt_agent', 'wait_agent', 'team_task_create', 'team_task_get', 'team_task_list', 'team_task_update']);
@@ -37,6 +37,7 @@ const teamToolOwners = new WeakMap();
 const isMcp = name => name.startsWith('mcp__') || MCP_RESOURCE_TOOLS.has(name);
 const disabledName = (name, flags, teamEnabled) => {
   if (!flags.fileEditing && WRITE_TOOLS.has(name)) return true;
+  if (!flags.shell && TERMINAL_TOOLS.has(name)) return true;
   if (!flags.mcp && isMcp(name)) return true;
   if (TEAM_TOOLS.has(name)) return !teamEnabled && (!DIRECT_TOOLS.has(name) || !flags.subagents);
   return DIRECT_TOOLS.has(name) && (!flags.subagents || teamEnabled);
@@ -49,15 +50,31 @@ export function inspectPolicy(agent) {
 }
 
 export async function apply(ctx, config) {
+  // A preset's scope keys belong to its active Host runtime. Resolving a
+  // second physical dsh install creates different private scope symbols.
+  const runtimeLoad = name => ctx.loader.import(name, () => []);
+  const { scopeOf, scopeParentOf } = await runtimeLoad('@deepseek-ai/dsh-scope');
   const presetKey = scopeOf(ctx);
   if (presetKey === undefined) throw new Error('dsh feature policy must be installed inside an Agent preset scope');
   const flags = Object.freeze({ ...config.flags });
   const teamEnabled = flags.agentTeams && config.teamEligible;
   if (teamEnabled && !ctx.get('agentTeams')) throw new Error('Team policy requires the official agentTeams manager');
-  const officialTeam = teamEnabled ? await load('@deepseek-ai/dsh-experimental-tool-agent-team') : null;
+  const officialTeam = teamEnabled ? await runtimeLoad('@deepseek-ai/dsh-experimental-tool-agent-team') : null;
   const agents = ctx.agents;
   const installed = new Map();
+  const maskedTerminals = new Set();
   let active = true, refreshScheduled = false, refreshing = false;
+  // The optional native terminal bundle registers above all presets. Keep its
+  // service and older generations alive; restrict inheritance in this preset.
+  const refreshPresetTerminals = () => {
+    if (flags.shell) return;
+    const deny = ctx.tools.schemas(scopeParentOf(presetKey)).map(tool => tool.name)
+      .filter(name => TERMINAL_TOOLS.has(name) && !maskedTerminals.has(name));
+    if (!deny.length) return;
+    ctx.tools.restrict({ deny });
+    for (const name of deny) maskedTerminals.add(name);
+  };
+  refreshPresetTerminals();
   // A blank native Web session can rebind the same Agent to another preset.
   // Guards belong to the preset layer so the current ancestry is authoritative
   // immediately, including while obsolete own-layer Team tools drain away.
@@ -67,6 +84,9 @@ export async function apply(ctx, config) {
     }
     if (!flags.fileEditing && exec.name === 'str_replace_editor' && exec.arguments?.command !== 'view') {
       return 'MetaOntoOS published policy disables file editing';
+    }
+    if (!flags.backgroundJobs && exec.name === 'terminal_send' && exec.arguments?.run_in_background === true) {
+      return 'MetaOntoOS published policy disables background terminal sends';
     }
   });
   const owns = agent => scopeParentOf(agent) === presetKey;
@@ -103,13 +123,17 @@ export async function apply(ctx, config) {
   // a burst into one pass; restrictions emit the same event, so suppress our
   // own recursive notifications and append each inherited denied name once.
   ctx.on('tools/change', () => {
-    if (!active || refreshing || refreshScheduled || !installed.size) return;
+    if (!active || refreshing || refreshScheduled) return;
     refreshScheduled = true;
     queueMicrotask(() => {
       refreshScheduled = false;
       if (!active) return;
       refreshing = true;
       try {
+        try { refreshPresetTerminals(); }
+        catch {
+          ctx.logger.warn('MetaOntoOS inherited terminal visibility refresh failed; execution guards remain active');
+        }
         for (const [agent, state] of installed) {
           if (!owns(agent)) { void release(agent); continue; }
           try { refreshMask(agent, state); delete state.evidence.visibilityError; }

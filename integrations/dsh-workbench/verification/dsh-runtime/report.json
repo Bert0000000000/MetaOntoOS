@@ -1,8 +1,8 @@
 {
-  "at": "2026-10-15T08:36:54.374Z",
+  "at": "2026-10-15T11:12:08.915Z",
   "origin": "http://127.0.0.1:3133",
   "provider": "existing local Supabase Auth / GoTrue",
-  "workspace": "auth-acceptance-12006a32-3a54-4a8a-9a85-10f81be3e29e",
+  "workspace": "auth-acceptance-769e6968-d8f7-498f-9f00-72bd2a8f75ab",
   "checks": [
     "真实GoTrue初始化仅专用验收管理员，原生门禁允许进入正式工作台",
     "dsh已发布版本真实应用，保存草稿不会改变官方Agent工具",
@@ -11,6 +11,7 @@
     "原生Team插件已选用时网页新建会话可编辑，团队工具无重复注册",
     "Team已发布开启时宿主冷启动等待依赖并重新读回官方团队工具",
     "冷启动恢复原网页会话并可再建新会话，原输入区保持可用",
+    "完整原生插件组合下连续发布后可反复创建实际网页会话",
     "重新发布可恢复直接委派并禁用Team/MCP，已有团队会话保留工具",
     "正式共享账号页创建真实Auth用户，角色绑定与本体持久读写贯通",
     "真实低权限账号可读但不可写，旧官方cookie也不能授予原生工作台权限",
@@ -24,11 +25,29 @@
     "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
     "[cordis-client-runner] syncing inspect providers failed: Error: gateway/internal: client api: dynamicCordisRunner/syncInspectManifest failed: transport failure for /api/dynamicCordisRunner/syncInspectManifest: HTTP 503",
     "[ui-cordis] reading the Cordis inventory failed: Error: gateway/internal: client api: dynamicCordisRunner/inventory failed: transport failure for /api/dynamicCordisRunner/inventory: HTTP 503",
+    "WebSocket connection to 'ws://127.0.0.1:9232/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
     "WebSocket connection to 'ws://127.0.0.1:3133/api/remote.mux' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:3133/api/remote.mux' failed: Connection closed before receiving a handshake response",
+    "WebSocket connection to 'ws://127.0.0.1:9232/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
     "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
-    "[cordis-client-runner] syncing inspect providers failed: Error: gateway/internal: client api: dynamicCordisRunner/syncInspectManifest failed: transport failure for /api/dynamicCordisRunner/syncInspectManifest: HTTP 401"
+    "WebSocket connection to 'ws://127.0.0.1:3133/api/remote.mux' failed: HTTP Authentication failed; no valid credentials available"
   ],
   "modelRequests": [],
+  "dshNativeBundles": [
+    "@deepseek-ai/dsh-base",
+    "@deepseek-ai/dsh-web-app",
+    "@deepseek-ai/dsh-experimental-ralph-bundle",
+    "@deepseek-ai/dsh-experimental-session-search",
+    "@deepseek-ai/dsh-experimental-session-titles-bundle",
+    "@deepseek-ai/dsh-experimental-terminal-bundle",
+    "@deepseek-ai/dsh-experimental-tool-worktree",
+    "@deepseek-ai/dsh-experimental-voice-input-bundle",
+    "@deepseek-ai/dsh-experimental-agent-team-profile",
+    "@deepseek-ai/dsh-experimental-auto-review",
+    "@deepseek-ai/dsh-experimental-badge-skill-bundle",
+    "@deepseek-ai/dsh-experimental-cot-translation-bundle",
+    "@deepseek-ai/dsh-experimental-inspector-profile"
+  ],
   "dshRuntime": {
     "offVersion": 2,
     "teamVersion": 3,
@@ -51,21 +70,36 @@
       "containsSavedSession": true
     },
     "coldStartWithTeamEnabled": true,
-    "nativeWebSessionResume": true
+    "nativeWebSessionResume": true,
+    "repeatedPublication": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ]
   },
+  "nativeWebSocketPaths": [
+    "/api/remote.mux"
+  ],
+  "independentDebugSocketsObserved": 5,
   "nativeWebSocketsObserved": 1,
   "servedClientMatches": true,
   "existingBusinessIdentityUsersAndStoragePreserved": true,
   "authAuditEvents": "Provider may retain new audit events; live session token rotation fields and provider login timestamps are excluded from preservation hashes. No audit records were deleted.",
   "consoleErrorCounts": {
-    "Failed to load resource: net::ERR_INCOMPLETE_CHUNKED_ENCODING": 5,
-    "WebSocket connection to 'ws://127.0.0.1:3133/api/remote.mux' failed: Error during WebSocket handshake: Unexpected response code: 503": 14,
-    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)": 60,
-    "[cordis-client-runner] syncing inspect providers failed: Error: gateway/internal: client api: dynamicCordisRunner/syncInspectManifest failed: transport failure for /api/dynamicCordisRunner/syncInspectManifest: HTTP 503": 5,
-    "[ui-cordis] reading the Cordis inventory failed: Error: gateway/internal: client api: dynamicCordisRunner/inventory failed: transport failure for /api/dynamicCordisRunner/inventory: HTTP 503": 5,
+    "Failed to load resource: net::ERR_INCOMPLETE_CHUNKED_ENCODING": 13,
+    "WebSocket connection to 'ws://127.0.0.1:3133/api/remote.mux' failed: Error during WebSocket handshake: Unexpected response code: 503": 18,
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)": 197,
+    "[cordis-client-runner] syncing inspect providers failed: Error: gateway/internal: client api: dynamicCordisRunner/syncInspectManifest failed: transport failure for /api/dynamicCordisRunner/syncInspectManifest: HTTP 503": 15,
+    "[ui-cordis] reading the Cordis inventory failed: Error: gateway/internal: client api: dynamicCordisRunner/inventory failed: transport failure for /api/dynamicCordisRunner/inventory: HTTP 503": 14,
+    "WebSocket connection to 'ws://127.0.0.1:9232/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED": 1,
     "WebSocket connection to 'ws://127.0.0.1:3133/api/remote.mux' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED": 1,
-    "Failed to load resource: the server responded with a status of 401 (Unauthorized)": 6,
-    "[cordis-client-runner] syncing inspect providers failed: Error: gateway/internal: client api: dynamicCordisRunner/syncInspectManifest failed: transport failure for /api/dynamicCordisRunner/syncInspectManifest: HTTP 401": 1
+    "WebSocket connection to 'ws://127.0.0.1:3133/api/remote.mux' failed: Connection closed before receiving a handshake response": 1,
+    "WebSocket connection to 'ws://127.0.0.1:9232/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403": 1,
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)": 1,
+    "WebSocket connection to 'ws://127.0.0.1:3133/api/remote.mux' failed: HTTP Authentication failed; no valid credentials available": 1
   },
-  "finishedAt": "2026-10-15T08:38:18.320Z"
+  "finishedAt": "2026-10-15T11:14:52.187Z"
 }
