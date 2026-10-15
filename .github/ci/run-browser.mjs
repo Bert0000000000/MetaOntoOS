@@ -1,10 +1,12 @@
 import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { mkdir, readFile, readdir, copyFile, writeFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { resolve, relative, extname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { verifyActiveSnapshot } from '../../integrations/dsh-workbench/src/snapshot.mjs';
+import { dshRuntimePatch } from '../../integrations/dsh-workbench/src/dsh-runtime-patch.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const suite = process.argv[2];
@@ -164,12 +166,15 @@ try {
     services.push(ontologyService);
     const integration = resolve(root, 'integrations/dsh-workbench');
     const home = resolve(integration, '.local/platform/home');
+    const runtimeRequire=createRequire(resolve(integration,'.local/package.json'));
+    const {initProfile}=await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-app-boot')).href);
+    initProfile(resolve(home,'profiles/web'),['@deepseek-ai/dsh-base','@deepseek-ai/dsh-web-app','@deepseek-ai/dsh-experimental-agent-team-profile']);
     const documents = resolve(home, 'documents');
     const snapshot = await verifyActiveSnapshot({ localRoot: resolve(integration, '.local') });
     await mkdir(documents, { recursive: true });
     const patch = resolve(integration, '.local/platform/ci.patch.yml');
     const host = pathToFileURL(resolve(integration, '.local/platform/plugin/host.mjs')).href;
-    await writeFile(patch, `- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- id: workspace-controller\n  config:\n    documentsDirectory: ${JSON.stringify(documents)}\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(host)}\n`);
+    await writeFile(patch, `${dshRuntimePatch()}- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- id: workspace-controller\n  config:\n    documentsDirectory: ${JSON.stringify(documents)}\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(host)}\n`);
     services.push(start([resolve(integration, '.local/node_modules/@deepseek-ai/dsh/lib/bin.js'), '--profile', 'web', '--patch', patch, '--host', '127.0.0.1', '--port', '3101', '--no-open'], root, true, { DSH_HOME: home, METAONTOOS_PLATFORM_INSTANCE: 'true', METAONTOOS_PROTOTYPE_DIGEST: snapshot.digest }));
     services.push(start([resolve(root, 'frontend/node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', '5174', '--strictPort'], resolve(root, 'frontend/apps/website'), true));
     await waitForServices();

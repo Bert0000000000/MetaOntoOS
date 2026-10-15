@@ -1,14 +1,16 @@
 {
-  "at": "2026-10-15T06:49:13.383Z",
+  "at": "2026-10-15T08:36:54.374Z",
   "origin": "http://127.0.0.1:3133",
   "provider": "existing local Supabase Auth / GoTrue",
-  "workspace": "auth-acceptance-273f33a8-5217-449a-b8af-3f9c9e73b7fd",
+  "workspace": "auth-acceptance-12006a32-3a54-4a8a-9a85-10f81be3e29e",
   "checks": [
     "真实GoTrue初始化仅专用验收管理员，原生门禁允许进入正式工作台",
     "dsh已发布版本真实应用，保存草稿不会改变官方Agent工具",
     "发布后新standard/ptc/cordis/minimal消费禁用策略，旧会话与子会话保持原generation",
     "AgentTeam实际启用且多预设无重复注册，MCP准入开启，旧会话工具不变",
+    "原生Team插件已选用时网页新建会话可编辑，团队工具无重复注册",
     "Team已发布开启时宿主冷启动等待依赖并重新读回官方团队工具",
+    "冷启动恢复原网页会话并可再建新会话，原输入区保持可用",
     "重新发布可恢复直接委派并禁用Team/MCP，已有团队会话保留工具",
     "正式共享账号页创建真实Auth用户，角色绑定与本体持久读写贯通",
     "真实低权限账号可读但不可写，旧官方cookie也不能授予原生工作台权限",
@@ -41,21 +43,29 @@
     "officialTeamBrowserModule": true,
     "mcp": "real tool-registry admission probe; no external MCP server configured",
     "modelRequests": 0,
-    "coldStartWithTeamEnabled": true
+    "nativeWebSessionCreation": true,
+    "nativeWebSessionDurablyFlushed": true,
+    "nativeColdList": {
+      "ok": true,
+      "count": 2,
+      "containsSavedSession": true
+    },
+    "coldStartWithTeamEnabled": true,
+    "nativeWebSessionResume": true
   },
   "nativeWebSocketsObserved": 1,
   "servedClientMatches": true,
   "existingBusinessIdentityUsersAndStoragePreserved": true,
   "authAuditEvents": "Provider may retain new audit events; live session token rotation fields and provider login timestamps are excluded from preservation hashes. No audit records were deleted.",
   "consoleErrorCounts": {
-    "Failed to load resource: net::ERR_INCOMPLETE_CHUNKED_ENCODING": 8,
-    "WebSocket connection to 'ws://127.0.0.1:3133/api/remote.mux' failed: Error during WebSocket handshake: Unexpected response code: 503": 10,
-    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)": 44,
-    "[cordis-client-runner] syncing inspect providers failed: Error: gateway/internal: client api: dynamicCordisRunner/syncInspectManifest failed: transport failure for /api/dynamicCordisRunner/syncInspectManifest: HTTP 503": 4,
-    "[ui-cordis] reading the Cordis inventory failed: Error: gateway/internal: client api: dynamicCordisRunner/inventory failed: transport failure for /api/dynamicCordisRunner/inventory: HTTP 503": 4,
+    "Failed to load resource: net::ERR_INCOMPLETE_CHUNKED_ENCODING": 5,
+    "WebSocket connection to 'ws://127.0.0.1:3133/api/remote.mux' failed: Error during WebSocket handshake: Unexpected response code: 503": 14,
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)": 60,
+    "[cordis-client-runner] syncing inspect providers failed: Error: gateway/internal: client api: dynamicCordisRunner/syncInspectManifest failed: transport failure for /api/dynamicCordisRunner/syncInspectManifest: HTTP 503": 5,
+    "[ui-cordis] reading the Cordis inventory failed: Error: gateway/internal: client api: dynamicCordisRunner/inventory failed: transport failure for /api/dynamicCordisRunner/inventory: HTTP 503": 5,
     "WebSocket connection to 'ws://127.0.0.1:3133/api/remote.mux' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED": 1,
-    "Failed to load resource: the server responded with a status of 401 (Unauthorized)": 5,
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)": 6,
     "[cordis-client-runner] syncing inspect providers failed: Error: gateway/internal: client api: dynamicCordisRunner/syncInspectManifest failed: transport failure for /api/dynamicCordisRunner/syncInspectManifest: HTTP 401": 1
   },
-  "finishedAt": "2026-10-15T06:50:33.950Z"
+  "finishedAt": "2026-10-15T08:38:18.320Z"
 }

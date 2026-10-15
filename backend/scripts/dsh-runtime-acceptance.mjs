@@ -3,11 +3,24 @@ import assert from 'node:assert/strict';
 /** Actual official Agents and PostgreSQL publication, through the isolated account browser. */
 export async function verifyDshRuntime({page,apiCall,check,waitFor,report,out,restartWorkbench}) {
   const runtime=async()=>{const result=await apiCall('/metaontoos-platform/dsh-runtime');assert.equal(result.status,200);return result.body;};
-  const probe=async(action,label,preset,parent)=>{const result=await apiCall('/metaontoos-dsh-acceptance','POST',{action,label,preset,parent});assert.equal(result.status,200,JSON.stringify(result.body));return result.body;};
+  const probe=async(action,label,preset,parent,sessionId)=>{const result=await apiCall('/metaontoos-dsh-acceptance','POST',{action,label,preset,parent,sessionId});assert.equal(result.status,200,JSON.stringify(result.body));return result.body;};
   const command=async(action,payload={})=>{const state=(await apiCall('/metaontoos-platform/shared-api/state')).body.state;const result=await apiCall('/metaontoos-platform/shared-api/commands','POST',{revision:state.revision,action,payload});assert.equal(result.status,200);return result.body.state;};
   const save=async flags=>{for(const [id,enabled] of Object.entries(flags))await command('dsh-save',{id,enabled});};
   const applied=async version=>{await waitFor(async()=>{const r=await runtime();return r.status==='applied'&&r.appliedVersion===version;},'dsh applied v'+version);return runtime();};
-  let original,old,offVersion,teamVersion,retainedTeam='team-standard';
+  let original,old,offVersion,teamVersion,nativeTeamSession,retainedTeam='team-standard';
+  const nativeEditor=()=>page.locator('[data-conversation-content] [contenteditable="true"]');
+  async function createNativeTeamSession(){
+    const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/session/create'&&r.request().method()==='POST');
+    await page.getByRole('button',{name:'新建会话',exact:true}).first().click();
+    const created=await response;assert.equal(created.status(),200);const envelope=await created.json();assert.equal(envelope.type,'server-response');
+    assert.equal(envelope.rpcId,created.request().postDataJSON().rpcId);const result=envelope.result;assert.equal(result?.ok,true,result?.error?.message??'Native session creation failed');
+    const id=result.value.sessionId;assert.match(id,/^session-[a-z0-9-]+$/);
+    const editor=page.locator(`[data-conversation-session="${id}"] [contenteditable="true"]`);await editor.waitFor();assert.equal(await editor.isEditable(),true);
+    const actual=await probe('inspect-native','native-web',undefined,undefined,id);
+    assert.ok(actual.tools.includes('spawn_teammate'));assert.ok(actual.tools.includes('list_agents'));assert.equal(actual.policy.version,teamVersion);
+    assert.equal(new Set(actual.tools).size,actual.tools.length);
+    return id;
+  }
   await check('dsh已发布版本真实应用，保存草稿不会改变官方Agent工具',async()=>{
     const state=(await apiCall('/metaontoos-platform/shared-api/state')).body.state;original=state.dsh.effective;
     const first=await applied(state.dsh.version);assert.equal(first.features.length,11);assert.deepEqual(first.flags,original);
@@ -62,13 +75,36 @@ export async function verifyDshRuntime({page,apiCall,check,waitFor,report,out,re
     assert.equal(latest.state.dsh.version,teamVersion);
     report.dshRuntime={offVersion,teamVersion,realAgentPresets:['standard','ptc','cordis','minimal'],oldGenerationPreserved:true,nativeBlankPresetSelection:true,officialTeamBrowserModule:true,mcp:'real tool-registry admission probe; no external MCP server configured',modelRequests:0};
   });
+  await check('原生Team插件已选用时网页新建会话可编辑，团队工具无重复注册',async()=>{
+    nativeTeamSession=await createNativeTeamSession();report.dshRuntime.nativeWebSessionCreation=true;
+    // Native empty sessions are provisional until their first durable event.
+    // Use the official barrier so this model-free fixture represents a saved session.
+    assert.equal((await probe('flush-native','native-saved',undefined,undefined,nativeTeamSession)).persisted,true);
+    report.dshRuntime.nativeWebSessionDurablyFlushed=true;
+    await page.screenshot({path:out+'/native-team-session.png'});
+  });
   await check('Team已发布开启时宿主冷启动等待依赖并重新读回官方团队工具',async()=>{
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dsh.sessions.current')??'{}').sessionId),nativeTeamSession);
     await restartWorkbench();await applied(teamVersion);
+    const listed=await apiCall('/api/session/list','POST',{type:'client-request',rpcId:crypto.randomUUID(),method:'session/list',payload:{args:{_request:{}}}});
+    report.dshRuntime.nativeColdList={ok:listed.body?.result?.ok,count:listed.body?.result?.value?.items?.length,containsSavedSession:listed.body?.result?.value?.items?.some(item=>item.sessionId===nativeTeamSession)};
+    assert.equal(listed.body?.result?.ok,true,JSON.stringify(listed.body?.result?.error));assert.equal(report.dshRuntime.nativeColdList.containsSavedSession,true);
+    // Finish the official restoration before changing the main panel: navigation
+    // intentionally cancels an in-flight workspace selection.
+    await page.locator(`[data-conversation-session="${nativeTeamSession}"] [contenteditable="true"]`).waitFor();
     const actual=await probe('new','restarted-team','standard');assert.ok(actual.tools.includes('spawn_teammate'));assert.ok(actual.tools.includes('list_agents'));assert.ok(actual.tools.includes('mcp__acceptance__probe'));assert.equal(actual.policy.version,teamVersion);
     assert.deepEqual(await probe('health','runtime'),{team:true,teamUi:true});retainedTeam='restarted-team';
     report.dshRuntime.coldStartWithTeamEnabled=true;
     await page.getByTestId('metaontoos-center-SHARED').click();await page.getByRole('button',{name:'dsh 功能开关',exact:true}).click();await page.getByText('已应用',{exact:true}).waitFor();
     await page.screenshot({path:out+'/actual-team-cold-start.png'});
+  });
+  await check('冷启动恢复原网页会话并可再建新会话，原输入区保持可用',async()=>{
+    await nativeEditor().waitFor();assert.equal(await nativeEditor().isEditable(),true);
+    assert.equal(await page.locator('[data-conversation-content]').getAttribute('data-conversation-session'),nativeTeamSession);
+    assert.ok((await probe('inspect-native','resumed-native',undefined,undefined,nativeTeamSession)).tools.includes('spawn_teammate'));
+    assert.notEqual(await createNativeTeamSession(),nativeTeamSession);report.dshRuntime.nativeWebSessionResume=true;
+    await page.screenshot({path:out+'/native-team-resumed.png'});
+    await page.getByTestId('metaontoos-center-SHARED').click();await page.getByRole('button',{name:'dsh 功能开关',exact:true}).click();
   });
   await check('重新发布可恢复直接委派并禁用Team/MCP，已有团队会话保留工具',async()=>{
     await save({...original,agentTeams:false,subagents:true,mcp:false});const version=(await command('dsh-publish')).dsh.version;await applied(version);

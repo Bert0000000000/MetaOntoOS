@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, dirname, resolve } from 'node:path';
 
 let runtime;
 try {
@@ -77,6 +77,31 @@ async function fixture(t, { teams = true } = {}) {
 }
 
 const settleSelection = () => new Promise(setImmediate);
+
+test('selected native Team bundle and managed presets create real Agents without duplicate team policy or tools', { skip: !runtime }, async t => {
+  const require = createRequire(new URL('../.local/package.json', import.meta.url));
+  const { composeEntries } = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-app-boot')).href);
+  const { entryListSchema } = await import(pathToFileURL(require.resolve('@deepseek-ai/cordis-plugin-include')).href);
+  const yaml = require('js-yaml');
+  const { dshRuntimePatch = () => '' } = await import('../src/dsh-runtime-patch.mjs').catch(() => ({}));
+  const layers = await Promise.all(['dsh-base', 'dsh-web-app', 'dsh-experimental-agent-team-profile'].map(async name =>
+    yaml.load(await readFile(resolve(dirname(require.resolve('@deepseek-ai/' + name)), '../cordis.patch.yml'), 'utf8'), { schema: entryListSchema })));
+  const tree = composeEntries([...layers, yaml.load(dshRuntimePatch(), { schema: entryListSchema }) ?? []]);
+  const f = await fixture(t);
+  if (tree.find(row => row.id === 'tool-agent-team')?.disabled !== true) {
+    await f.ctx.plugin(await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-experimental-tool-agent-team')).href));
+  }
+  const team = await f.preset({ version: 2, flags: flags({ agentTeams: true, subagents: false }), teamEligible: true });
+  for (let i = 0; i < 2; i++) {
+    const agent = await f.agent(team);
+    assert.equal(f.ctx.tools.schemas(agent).filter(tool => tool.name === 'spawn_teammate').length, 1);
+    assert.equal((await f.execute(agent, 'list_agents')).isError, false);
+    const prompt = await f.ctx.systemPrompt.assemble({ scope: agent });
+    assert.equal(prompt.sections.filter(section => section.name === 'team:policy').length, 1);
+  }
+  assert.equal(tree.find(row => row.id === 'tool-agent-team').disabled, true);
+  for (const id of ['agent-team', 'ui-agent-team']) assert.notEqual(tree.find(row => row.id === id).disabled, true);
+});
 
 test('file restrictions target new actual Agents while retaining preset reads and old generation writes', { skip: !runtime }, async t => {
   const f = await fixture(t);

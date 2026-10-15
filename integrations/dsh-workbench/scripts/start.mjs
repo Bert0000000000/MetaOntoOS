@@ -4,6 +4,7 @@ import { mkdir, writeFile, readFile, access } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import {readOntologyApiConfig} from '../src/ontology-api-host.mjs';
 import {accountWebserverPatch,accountWebserverEntry} from '../src/account-webserver-patch.mjs';
+import {dshRuntimePatch} from '../src/dsh-runtime-patch.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const platformInstance = process.argv.includes('--platform');
 if (platformInstance) await access(resolve(root, '../../frontend/apps/website/dist/index.html')).catch(() => { throw new Error('Build the formal frontend first: run npm run build in frontend/.'); });
@@ -21,7 +22,7 @@ const patch = resolve(root, platformInstance ? platformDir+'/workbench.patch.yml
 const hostEntry = resolve(root, platformInstance ? platformDir+'/plugin/host.mjs' : 'src/host.mjs');
 const accountMode=platformInstance&&(await readOntologyApiConfig(root))?.authMode==='account';
 const accountGuard=accountMode?accountWebserverPatch(accountWebserverEntry):'';
-await writeFile(patch, `${accountGuard}- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(pathToFileURL(hostEntry).href)}\n`);
+await writeFile(patch, `${accountGuard}${platformInstance?dshRuntimePatch():''}- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(pathToFileURL(hostEntry).href)}\n`);
 console.log(`Official dsh ${pkg.version}: http://127.0.0.1:${port}/ (initialize browser access from ${platformInstance ? platformDir : '.local'}/runtime.json; no model message is sent)`);
 const child = spawn(process.execPath, [resolve(runtime, 'lib/bin.js'), '--profile', 'web', '--patch', patch, '--host', '127.0.0.1', '--port', port, '--no-open'], { cwd: resolve(root, '../..'), env: { ...process.env, DSH_HOME: home, METAONTOOS_PROTOTYPE_DIGEST: snapshot.digest, METAONTOOS_PLATFORM_INSTANCE: String(platformInstance) }, stdio: 'inherit' });
 process.on('SIGINT', () => child.kill('SIGINT'));

@@ -1,8 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createDshReconciler,createDshRuntimeHandler} from '../src/dsh-runtime-host.mjs';
+import {fileURLToPath} from 'node:url';
+import {createDshReconciler,createDshRuntimeHandler,createOfficialDshAdapter} from '../src/dsh-runtime-host.mjs';
 import {featureIds} from '../src/dsh-runtime-config.mjs';
 const flags=Object.fromEntries(featureIds.map(id=>[id,true]));flags.agentTeams=false;
+
+test('an active global native Team tool row cannot be acknowledged as an applied managed policy',async()=>{
+  const ctx={get:name=>name==='configEditor'?{entries:()=>[]}:{},loader:{entries:()=>[{disabled:false,options:{name:'@deepseek-ai/dsh-experimental-tool-agent-team'}}]}};
+  const adapter=createOfficialDshAdapter(ctx,{packageRoot:fileURLToPath(new URL('../',import.meta.url))});
+  await assert.rejects(adapter.apply({version:2,flags}),/Global Team tools conflict/);
+  await assert.rejects(adapter.verify({version:2,flags}),/Global Team tools conflict/);
+});
 test('acknowledges only readback, clears current success on transport failure and retries drift',async()=>{
   let version=1,applied=0,verified=0,fail=false,drift=false,readbackFail=false;
   const reconciler=createDshReconciler({load:async()=>{if(fail)throw Error('private-secret');return {version,flags};},adapter:{

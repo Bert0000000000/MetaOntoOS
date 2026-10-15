@@ -3,6 +3,7 @@ import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {featureIds,policyId,validatePublishedConfig,transformPreset,featureScopes} from './dsh-runtime-config.mjs';
+import {nativeTeamToolPackage} from './dsh-runtime-patch.mjs';
 
 const path='/metaontoos-platform/dsh-runtime';
 const empty=()=>({status:'not-connected',publishedVersion:null,appliedVersion:null,checkedAt:null,appliedAt:null,scope:'new-sessions',message:'等待读取已发布配置。',flags:null,features:[]});
@@ -61,6 +62,9 @@ export function createOfficialDshAdapter(ctx,{packageRoot}) {
   };
   const presetEntries=editor=>editor.entries().filter(entry=>entry.options.name==='@deepseek-ai/dsh-agent-preset');
   const logEntry=editor=>editor.entries().find(entry=>entry.options.name==='@deepseek-ai/dsh-session-log-deepseek');
+  const assertManagedTeamTools=()=>{
+    if([...ctx.loader.entries()].some(entry=>!entry.disabled&&(entry.options.name===nativeTeamToolPackage||entry.options.name===moduleUrl(nativeTeamToolPackage))))throw new Error('Global Team tools conflict with managed per-Agent tools; use the formal launcher overlay.');
+  };
   async function ensureTeams() {
     if(teamTree)return;
     const {EntryTree}=await import(moduleUrl('@deepseek-ai/cordis-plugin-loader'));
@@ -92,6 +96,7 @@ export function createOfficialDshAdapter(ctx,{packageRoot}) {
   return {
     async apply(published) {
       const s=services();
+      assertManagedTeamTools();
       if(published.flags.agentTeams)await ensureTeams();
       const ids=presetEntries(s.configEditor).map(entry=>entry.options.id);
       if(!ids.length)throw new Error('No Web agent presets are configured.');
@@ -106,6 +111,7 @@ export function createOfficialDshAdapter(ctx,{packageRoot}) {
     },
     async verify(published) {
       const s=services(),entries=presetEntries(s.configEditor);
+      assertManagedTeamTools();
       if(!entries.length)return null;
       if(entries.some(entry=>!isDeepStrictEqual(entry.options.config,transformPreset(entry.options.config,published,policyModule))))return null;
       if((await logValue(s)).value.enabled!==published.flags.sessionLog)return null;
