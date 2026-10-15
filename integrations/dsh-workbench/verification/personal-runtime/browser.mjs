@@ -8,8 +8,9 @@ export async function loginOwner(page,origin,owner,password) {
  await page.getByLabel('工作邮箱',{exact:true}).fill(owner.email);
  await page.getByLabel('密码',{exact:true}).fill(password);
  await page.getByRole('button',{name:'登录并进入工作台',exact:true}).click();
- await page.waitForURL(url=>url.pathname==='/');
+ await page.waitForURL(url=>url.pathname==='/',{waitUntil:'domcontentloaded'});
  await page.getByTestId('platform-home').waitFor();
+ const session=await page.request.get(origin+'/metaontoos-platform/auth/session',{headers:{Origin:origin}});assert.equal(session.status(),200);assert.equal((await session.json()).user?.id,owner.accountId,'Native home must confirm the intended active owner');
  await dismissNativeSetup(page,1200);
 }
 export async function openModels(page) {
