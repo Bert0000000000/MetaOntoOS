@@ -33,6 +33,7 @@ const suites = {
     'docs/prototypes/tests/ai-corrupt-storage-browser.cjs',
   ],
   platform: [
+    'frontend/tests/account-auth.browser.mjs',
     'frontend/tests/website-browser.mjs',
     'integrations/dsh-workbench/scripts/test-platform-browser.mjs',
     'integrations/dsh-workbench/scripts/test-ontology-persistence-browser.mjs',

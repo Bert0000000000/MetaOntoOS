@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { createOntologyApiHandler } from '../src/ontology-api-host.mjs';
+import { createOntologyApiHandler, readOntologyApiConfig } from '../src/ontology-api-host.mjs';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 async function instance(handler) { const server=createServer(handler);server.listen(0,'127.0.0.1');await once(server,'listening');return {server,url:`http://127.0.0.1:${server.address().port}`}; }
 const prefix='/metaontoos-platform/ontology-api';
 test('unauthenticated and hostile-origin mutations never reach the backend',async t=>{
@@ -30,4 +33,43 @@ test('unknown paths, method mismatch, excessive payload and no configuration fai
   assert.equal((await fetch(origin+prefix+'/drafts',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'x'.repeat(65)})).status,413);
   const noConfig=await instance(createOntologyApiHandler({config:null,authorize:()=>undefined,origin:()=>origin}));t.after(()=>noConfig.server.close());
   assert.equal((await fetch(noConfig.url+prefix+'/model')).status,503);
+});
+
+test('private account settings select server mode without returning provider credentials', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'metaontoos-host-config-'));
+  const previous = process.env.METAONTOOS_ONTOLOGY_CONFIG;
+  const file = join(root, 'fixture.json');
+  process.env.METAONTOOS_ONTOLOGY_CONFIG = file;
+  t.after(async () => { if (previous === undefined) delete process.env.METAONTOOS_ONTOLOGY_CONFIG; else process.env.METAONTOOS_ONTOLOGY_CONFIG = previous; await rm(root, { recursive: true, force: true }); });
+  const privateConfig = { port: 3104, apiToken: 'fixture-server-credential-that-is-long-enough', workspaceId: 'workspace', operatorId: 'operator', auth: { url: 'https://provider.example', anonKey: 'fixture-anon-key', serviceRoleKey: 'fixture-service-key', bootstrapEmail: 'admin@example.com', bootstrapTokenHash: 'fixture-hash' } };
+  await writeFile(file, JSON.stringify(privateConfig));
+  assert.deepEqual(await readOntologyApiConfig(root), { origin: 'http://127.0.0.1:3104', token: 'fixture-server-credential-that-is-long-enough', authMode: 'account' });
+  await writeFile(file, JSON.stringify({ ...privateConfig, auth: null }));
+  await assert.rejects(readOntologyApiConfig(root), /configuration/i);
+  delete privateConfig.auth;
+  await writeFile(file, JSON.stringify(privateConfig));
+  assert.deepEqual(await readOntologyApiConfig(root), { origin: 'http://127.0.0.1:3104', token: 'fixture-server-credential-that-is-long-enough' });
+});
+
+test('account ontology proxy forwards only the controlled business cookie and preserves backend denial', async t => {
+  let seen;
+  const upstream = await instance((req, res) => { seen = { auth: req.headers.authorization, cookie: req.headers.cookie, user: req.headers['x-user-id'] }; res.writeHead(req.headers.cookie ? 200 : 401, { 'Content-Type': 'application/json', Authorization: 'fixture-provider-token' }); res.end(req.headers.cookie ? '{"objects":[]}' : '{"message":"session required"}'); });
+  t.after(() => upstream.server.close());
+  const host = await instance(createOntologyApiHandler({ config: { origin: upstream.url, token: 'fixture-transport', authMode: 'account' }, authorize: () => undefined, origin: 'unused' }));
+  t.after(() => host.server.close());
+  const response = await fetch(host.url + prefix + '/model', { headers: { Cookie: 'dsh_fixture=official; metaontoos_session=fixture-session; other=discard', Authorization: 'Bearer caller', 'X-User-Id': 'spoof' } });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('authorization'), null);
+  assert.deepEqual(seen, { auth: 'Bearer fixture-transport', cookie: 'metaontoos_session=fixture-session', user: undefined });
+  assert.equal((await fetch(host.url + prefix + '/model', { headers: { Cookie: 'dsh_fixture=official' } })).status, 401);
+  assert.equal((await fetch(host.url + prefix + '/model', { headers: { Cookie: 'metaontoos_session=one; metaontoos_session=two' } })).status, 401);
+});
+
+test('account business mutations forward only their validated same origin to the strict API guard', async t => {
+  let origin;
+  const upstream = await instance((req, res) => { res.writeHead(req.headers.origin === origin ? 200 : 403, { 'Content-Type': 'application/json' }); res.end('{}'); });
+  t.after(() => upstream.server.close());
+  const host = await instance(createOntologyApiHandler({ config: { origin: upstream.url, token: 'fixture-transport', authMode: 'account' }, authorize: () => undefined, origin: () => origin })); origin = host.url;
+  t.after(() => host.server.close());
+  assert.equal((await fetch(origin + prefix + '/drafts', { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', Cookie: 'metaontoos_session=fixture-session' }, body: '{}' })).status, 200);
 });

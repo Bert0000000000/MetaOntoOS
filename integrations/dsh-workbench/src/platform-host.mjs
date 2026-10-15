@@ -1,5 +1,6 @@
 /** Only browser-safe Auth settings are exposed; host access is still official dsh admission. */
-export function readPlatformConfig(env = process.env) {
+export function readPlatformConfig(env = process.env, { authMode } = {}) {
+  if (authMode === 'account') return { supabaseUrl: null, supabasePublishableKey: null, allowPreview: false, authMode: 'account' };
   const rawUrl = env.METAONTOOS_SUPABASE_URL?.trim();
   const key = env.METAONTOOS_SUPABASE_PUBLISHABLE_KEY?.trim();
   if (!rawUrl && !key) return { supabaseUrl: null, supabasePublishableKey: null, allowPreview: env.METAONTOOS_ALLOW_PREVIEW !== 'false' };
@@ -26,8 +27,8 @@ export function createPlatformConfigHandler({ config, authorize }) {
   };
 }
 
-export function registerPlatformHost(ctx) {
-  const config = readPlatformConfig();
+export function registerPlatformHost(ctx, { authMode } = {}) {
+  const config = readPlatformConfig(process.env, { authMode });
   const handler = createPlatformConfigHandler({ config, authorize: req => ctx.connection.requestRejection(req) });
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/metaontoos-platform/config', handler }));
   return config;

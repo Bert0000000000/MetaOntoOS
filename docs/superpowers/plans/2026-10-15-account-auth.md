@@ -21,31 +21,31 @@
 
 Files: `backend/src/identity/*`、`backend/migrations/0003_identity.sql`、`backend/tests/identity*.test.ts`。
 
-- [ ] 先写真实数据库和provider边界测试，证明无会话、伪造绑定、错误密码、过期、退出及停用的拒绝。
-- [ ] 实现配置类型、GoTrue调用、加密会话、初始化互斥、账号人员绑定、当前人员检查和sessionMinutes执行。
-- [ ] 运行定向测试、类型检查，独立复核密码/令牌不进入响应及日志。
+- [x] 先写真实数据库和provider边界测试，证明无会话、伪造绑定、错误密码、过期、退出及停用的拒绝。
+- [x] 实现配置类型、GoTrue调用、加密会话、初始化互斥、账号人员绑定、当前人员检查和sessionMinutes执行。
+- [x] 运行定向测试、类型检查，独立复核密码/令牌不进入响应及日志。
 
 ### Task 2: 正式登录及账号管理页面
 
 Files: `frontend/apps/website/src/features/auth/*`、`frontend/apps/website/src/services/platform.ts`、`integrations/dsh-workbench/src/framework/AuthGate.tsx`、`framework/auth.ts`、`client.tsx`、共享账号组件及对应tests。
 
-- [ ] 用浏览器/模块测试覆盖密码表单、错误保持、提交禁用、身份恢复、失效、退出和无token存储。
-- [ ] 实现同源账号登录、初始化及工作台会话门禁；明确隔离历史预览分支。
-- [ ] 在共享人员页提供管理员账号创建及绑定读回，秘密不进入表单缓冲。
-- [ ] 类型/构建及定向测试通过后复核请求生命周期和移动布局。
+- [x] 用浏览器/模块测试覆盖密码表单、错误保持、提交禁用、身份恢复、失效、退出和无token存储。
+- [x] 实现同源账号登录、初始化及工作台会话门禁；明确隔离历史预览分支。
+- [x] 在共享人员页提供管理员账号创建及绑定读回，秘密不进入表单缓冲。
+- [x] 类型/构建及定向测试通过后复核请求生命周期和移动布局。
 
 ### Task 3: 宿主、API及权限贯通
 
 Files: `backend/src/app.ts`、`backend/src/config.ts`、共享/本体repository、`integrations/dsh-workbench/src/*-host.mjs`、根目录初始化命令、迁移/配置脚本及CI。
 
-- [ ] 先写proxy和HTTP测试，证明官方准入不等于业务身份、跨站/伪造头拒绝、低权限不可写。
-- [ ] 挂载身份控制器，使用同一pool的不可变actor scope，业务审计按真实人员记账。
-- [ ] 宿主同源cookie代理、登录后官方准入、当前账号门禁与初始化命令；信任既有本地CA，不关闭TLS校验。
-- [ ] 使用既有管理配置新增schema与私有Auth配置，写前后数据摘要。
+- [x] 先写proxy和HTTP测试，证明官方准入不等于业务身份、跨站/伪造头拒绝、低权限不可写。
+- [x] 挂载身份控制器，使用同一pool的不可变actor scope，业务审计按真实人员记账。
+- [x] 宿主同源cookie代理、登录后官方准入、当前账号门禁与初始化命令；信任既有本地CA，不关闭TLS校验。
+- [x] 使用既有管理配置新增schema与私有Auth配置，写前后数据摘要。
 
 ### Task 4: 真实接入与交付
 
-- [ ] 专用工作区/账号完成真实GoTrue、浏览器、权限、退出、重启读回；清理测试账号和行。
-- [ ] 原有对象/草稿、Auth用户与Storage保留；主环境初始化保持待用户设置密码。
-- [ ] 完成独立代码评审、源码/后端/浏览器必要回归。
+- [x] 专用工作区/账号完成真实GoTrue、浏览器、权限、退出、重启读回；清理测试账号和行。
+- [x] 原有对象/草稿、Auth用户与Storage保留；主环境初始化保持待用户设置密码。
+- [x] 完成独立代码评审、源码/后端/浏览器必要回归。
 - [ ] 普通合并到main、推送远程、核验最终SHA CI，统一重启3103。

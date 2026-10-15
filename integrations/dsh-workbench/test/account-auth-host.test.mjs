@@ -1,0 +1,157 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+
+const impl = await import('../src/account-auth-host.mjs').catch(() => ({}));
+const prefix = '/metaontoos-platform/auth';
+const session = { user: { id: 'account-1', email: 'admin@example.com', principalId: 'principal-1', label: 'Administrator' }, expiresAt: '2099-01-01T00:00:00.000Z' };
+const account = { id: 'account-1', email: 'admin@example.com', principalId: 'principal-1' };
+const missingHandler = (_req, res) => { res.writeHead(404); res.end(); };
+const createHandler = options => impl.createAccountAuthHandler?.(options) ?? missingHandler;
+async function instance(t, handler) {
+  const server = createServer(handler);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
+  return { server, url: `http://127.0.0.1:${server.address().port}` };
+}
+function json(res, status, payload, headers = {}) { res.writeHead(status, { 'Content-Type': 'application/json', ...headers }); res.end(JSON.stringify(payload)); }
+async function proxy(t, upstream, options = {}) {
+  let origin;
+  const host = await instance(t, createHandler({ config: { origin: upstream.url, token: 'fixture-private-transport', authMode: 'account' }, authorize: () => 401, origin: () => origin, ...options }));
+  origin = host.url;
+  return host;
+}
+function post(origin, body = '{}', type = 'application/json') { return { method: 'POST', headers: { Origin: origin, 'Content-Type': type }, body, redirect: 'manual' }; }
+
+test('public account config passes the official trust fence and exposes only public bootstrap fields', async t => {
+  let seen;
+  const upstream = await instance(t, (req, res) => { seen = { path: req.url, auth: req.headers.authorization, cookie: req.headers.cookie, user: req.headers['x-user-id'] }; json(res, 200, { mode: 'account', bootstrapRequired: true, bootstrapEmail: 'admin@example.com', serviceRoleKey: 'fixture-provider-secret', access_token: 'fixture-provider-access' }); });
+  const host = await proxy(t, upstream);
+  const response = await fetch(host.url + prefix + '/config', { headers: { Cookie: 'dsh_fixture=official; metaontoos_session=fixture-session; unrelated=discard', Authorization: 'Bearer caller', 'X-User-Id': 'spoof' } });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await response.json(), { mode: 'account', bootstrapRequired: true, bootstrapEmail: 'admin@example.com' });
+  assert.deepEqual(seen, { path: '/api/auth/config', auth: 'Bearer fixture-private-transport', cookie: 'metaontoos_session=fixture-session', user: undefined });
+});
+
+test('auth writes map only approved paths and preserve trusted session Set-Cookie without provider tokens', async t => {
+  const seen = [];
+  const cookie = 'metaontoos_session=fixture-session; HttpOnly; SameSite=Strict; Path=/';
+  const upstream = await instance(t, async (req, res) => {
+    let body = ''; for await (const part of req) body += part;
+    seen.push({ path: req.url, method: req.method, body: JSON.parse(body), cookie: req.headers.cookie, origin: req.headers.origin });
+    const payload = req.url === '/api/auth/accounts' ? account : req.url === '/api/auth/logout' ? { ok: true } : { ...session, access_token: 'fixture-provider-access', refresh_token: 'fixture-provider-refresh' };
+    json(res, 200, payload, { 'Set-Cookie': cookie, Authorization: 'fixture-provider-secret' });
+  });
+  const host = await proxy(t, upstream);
+  for (const [route, body, expected] of [['login', { email: 'admin@example.com', password: 'fixture-password' }, session], ['initialize', { email: 'admin@example.com', password: 'fixture-password', bootstrapToken: 'fixture-bootstrap' }, session], ['logout', {}, { ok: true }], ['accounts', { principalId: 'principal-1', email: 'admin@example.com', password: 'fixture-password' }, account]]) {
+    const response = await fetch(host.url + prefix + '/' + route, { ...post(host.url, JSON.stringify(body)), headers: { ...post(host.url).headers, Cookie: 'other=discard; metaontoos_session=fixture-session' } });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), expected);
+    assert.deepEqual(response.headers.getSetCookie(), [cookie]);
+    assert.equal(response.headers.get('authorization'), null);
+    assert.deepEqual(seen.at(-1), { path: '/api/auth/' + route, method: 'POST', body, cookie: 'metaontoos_session=fixture-session', origin: host.url });
+  }
+});
+
+test('business session and account-management denials are backend decisions even without dsh admission', async t => {
+  const upstream = await instance(t, (req, res) => json(res, req.url === '/api/auth/accounts' ? 403 : 401, { message: 'denied' }));
+  const host = await proxy(t, upstream);
+  for (const [route, expected] of [['session', 401], ['accounts', 403]]) {
+    const response = await fetch(host.url + prefix + '/' + route);
+    assert.equal(response.status, expected);
+    assert.deepEqual(await response.json(), { message: 'denied' });
+  }
+});
+
+test('auth boundary rejects cross-origin, invalid JSON, identity writes, oversized bodies and path abuse before upstream', async t => {
+  let requests = 0;
+  const upstream = await instance(t, (_req, res) => { requests++; json(res, 200, session); });
+  const host = await proxy(t, upstream, { maxBytes: 64 });
+  const cases = [
+    ['/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }, 403],
+    ['/login', post('https://hostile.example'), 403],
+    ['/config', { headers: { Origin: 'https://hostile.example' } }, 403],
+    ['/login', post(host.url, '{}', 'text/plain'), 415],
+    ['/login', post(host.url, '{}', 'application/json-evil'), 415],
+    ['/login', post(host.url, '{'), 400],
+    ['/login', post(host.url, 'x'.repeat(65)), 413],
+    ['/login', { ...post(host.url), headers: { ...post(host.url).headers, Authorization: 'Bearer caller', 'X-Workspace-Id': 'spoof' } }, 400],
+    ['/login?returnUrl=https://hostile.example', post(host.url), 400],
+    ['/%6cogin', post(host.url), 400],
+    ['/unknown', {}, 404],
+    ['/session', post(host.url), 405],
+  ];
+  for (const [path, options, expected] of cases) assert.equal((await fetch(host.url + prefix + path, options)).status, expected, path);
+  assert.equal(requests, 0);
+});
+
+test('official Host/Origin rejection applies to public identity requests before any upstream contact', async t => {
+  let requests = 0;
+  const upstream = await instance(t, (_req, res) => { requests++; json(res, 200, session); });
+  const host = await proxy(t, upstream, { authorize: () => 403 });
+  for (const route of ['config', 'session', 'accounts']) assert.equal((await fetch(host.url + prefix + '/' + route)).status, 403);
+  for (const route of ['login', 'initialize', 'logout', 'enter']) assert.equal((await fetch(host.url + prefix + '/' + route, post(host.url))).status, 403);
+  assert.equal(requests, 0);
+});
+
+test('enter grants only a validated backend session and current account-management permission', async t => {
+  const seen = [];
+  const upstream = await instance(t, (req, res) => { seen.push({ path: req.url, cookie: req.headers.cookie, auth: req.headers.authorization }); json(res, 200, req.url === '/api/auth/session' ? session : { accounts: [account] }); });
+  const grants = [];
+  const host = await proxy(t, upstream, { authenticatedUrl: url => { grants.push(url); return url + '?fixture-admission'; } });
+  const response = await fetch(host.url + prefix + '/enter', { ...post(host.url, '', 'application/x-www-form-urlencoded'), headers: { ...post(host.url, '', 'application/x-www-form-urlencoded').headers, Cookie: 'dsh_fixture=discard; metaontoos_session=fixture-session' } });
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get('location'), host.url + '/?fixture-admission');
+  assert.deepEqual(grants, [host.url + '/']);
+  assert.deepEqual(seen, [{ path: '/api/auth/session', cookie: 'metaontoos_session=fixture-session', auth: 'Bearer fixture-private-transport' }, { path: '/api/auth/accounts', cookie: 'metaontoos_session=fixture-session', auth: 'Bearer fixture-private-transport' }]);
+});
+
+test('enter returns members 403 and sends missing, malformed or expired sessions to the fixed login page', async t => {
+  let sessionPayload = session, status = 200, managementStatus = 403, grants = 0;
+  const upstream = await instance(t, (req, res) => json(res, req.url === '/api/auth/session' ? status : managementStatus, req.url === '/api/auth/session' ? sessionPayload : { message: 'denied' }));
+  const host = await proxy(t, upstream, { authenticatedUrl: () => { grants++; return 'unused'; } });
+  const submit = () => fetch(host.url + prefix + '/enter', { ...post(host.url, '', 'application/x-www-form-urlencoded'), headers: { ...post(host.url, '', 'application/x-www-form-urlencoded').headers, Cookie: 'metaontoos_session=fixture-session' } });
+  assert.equal((await submit()).status, 403);
+  managementStatus = 200;
+  for (const [responseStatus, payload] of [[401, { message: 'missing' }], [200, {}], [200, { ...session, user: { id: 'account-1' } }], [200, { ...session, expiresAt: '2000-01-01T00:00:00.000Z' }], [200, { ...session, expiresAt: 'invalid' }]]) {
+    status = responseStatus; sessionPayload = payload;
+    const response = await submit();
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get('location'), host.url + '/website/login');
+  }
+  assert.equal(grants, 0);
+});
+
+test('enter accepts only an empty same-origin form and cannot take a return URL', async t => {
+  let requests = 0;
+  const upstream = await instance(t, (_req, res) => { requests++; json(res, 200, session); });
+  const host = await proxy(t, upstream, { authenticatedUrl: () => 'unused' });
+  for (const [path, options, expected] of [
+    ['/enter', {}, 405], ['/enter', post(host.url), 415], ['/enter', post(host.url, 'returnUrl=/other', 'application/x-www-form-urlencoded'), 400], ['/enter?returnUrl=/other', post(host.url, '', 'application/x-www-form-urlencoded'), 400], ['/enter', post('https://hostile.example', '', 'application/x-www-form-urlencoded'), 403],
+  ]) assert.equal((await fetch(host.url + prefix + path, options)).status, expected);
+  assert.equal(requests, 0);
+});
+
+test('unconfigured instances explicitly advertise preview and other account routes fail closed', async t => {
+  let origin;
+  const host = await instance(t, createHandler({ config: null, authorize: () => 401, origin: () => origin })); origin = host.url;
+  const response = await fetch(host.url + prefix + '/config');
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { mode: 'preview' });
+  assert.equal((await fetch(host.url + prefix + '/session')).status, 503);
+  assert.equal((await fetch(host.url + prefix + '/login', post(host.url))).status, 503);
+});
+
+test('configured upstream failures never fall back to preview or expose invalid upstream payloads', async t => {
+  let payload = '<html>unavailable</html>', type = 'text/html';
+  const upstream = await instance(t, (_req, res) => { res.writeHead(200, { 'Content-Type': type }); res.end(payload); });
+  const host = await proxy(t, upstream);
+  assert.equal((await fetch(host.url + prefix + '/config')).status, 502);
+  type = 'application/json'; payload = '{';
+  assert.equal((await fetch(host.url + prefix + '/config')).status, 502);
+  payload = '{"mode":"preview"}';
+  assert.equal((await fetch(host.url + prefix + '/config')).status, 502);
+});

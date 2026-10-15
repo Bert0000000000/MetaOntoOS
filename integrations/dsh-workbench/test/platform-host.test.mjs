@@ -29,3 +29,8 @@ test('configuration retains official host admission and never serves mutations',
   assert.deepEqual(JSON.parse(ok.body), impl.readPlatformConfig({}));
   assert.equal((await request('HEAD')).body, undefined);
 });
+
+test('account mode disables preview and exposes no provider settings from legacy environment', () => {
+  const config = impl.readPlatformConfig({ METAONTOOS_ALLOW_PREVIEW: 'true', METAONTOOS_SUPABASE_URL: 'https://auth.example', METAONTOOS_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture' }, { authMode: 'account' });
+  assert.deepEqual(config, { supabaseUrl: null, supabasePublishableKey: null, allowPreview: false, authMode: 'account' });
+});

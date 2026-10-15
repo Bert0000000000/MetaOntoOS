@@ -7,6 +7,8 @@
     "dev:restart": "node scripts/development.mjs restart",
     "dev:status": "node scripts/development.mjs status",
     "dev:stop": "node scripts/development.mjs stop",
-    "dev:test": "node --test scripts/tests/*.test.mjs"
+    "dev:test": "node --test scripts/tests/*.test.mjs",
+    "auth:configure": "node scripts/configure-auth.mjs",
+    "auth:setup": "node scripts/auth-setup.mjs"
   }
 }

@@ -10,12 +10,14 @@ import * as schema from './schema.ts';
 type Database=PostgresJsDatabase<typeof schema>;
 type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
 export class OntologyRepository {
-  private readonly client;private readonly db:Database;
-  constructor(private readonly config:RuntimeConfig,private readonly authorize?:(tx:Tx,action:'read'|'write')=>Promise<void>) {this.client=postgres(config.databaseUrl,{max:6,onnotice:()=>{}});this.db=drizzle(this.client,{schema});}
+  private readonly client:ReturnType<typeof postgres>;private readonly db:Database;
+  constructor(private readonly config:RuntimeConfig,private readonly authorize?:(tx:Tx,action:'read'|'write',scope:RuntimeConfig)=>Promise<void>,connection?:{client:ReturnType<typeof postgres>;db:Database}) {this.client=connection?.client??postgres(config.databaseUrl,{max:6,onnotice:()=>{}});this.db=connection?.db??drizzle(this.client,{schema});}
+  forActor(actor:{principalId:string;createdAt:string}):OntologyRepository{return new OntologyRepository({...this.config,principalId:actor.principalId,sessionCreatedAt:actor.createdAt},this.authorize,{client:this.client,db:this.db});}
+  async ready():Promise<void>{await this.db.transaction(async tx=>{await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);await tx.select({id:schema.workspaces.id}).from(schema.workspaces).limit(1);await tx.select({id:schema.drafts.id}).from(schema.drafts).limit(1);});}
   private async transaction<T>(fn:(tx:Tx,snapshot:OntologySnapshot)=>Promise<T>,action:'read'|'write'='write'):Promise<T> {
     try { return await this.db.transaction(async tx=>{
       await tx.execute(sql`SELECT set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
-      await this.authorize?.(tx,action);
+      await this.authorize?.(tx,action,this.config);
       const initial:OntologySnapshot={schemaVersion:1,revision:0,source:'database',updatedAt:new Date().toISOString(),model:emptyModel()};
       const inserted=await tx.insert(schema.workspaces).values({id:this.config.workspaceId,operatorId:this.config.operatorId,revision:0,snapshot:initial}).onConflictDoNothing().returning();
       // Every write takes the workspace lock before any draft lock.

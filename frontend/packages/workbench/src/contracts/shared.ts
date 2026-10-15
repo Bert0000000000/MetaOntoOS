@@ -28,7 +28,7 @@ export interface SharedState {
   members:Principal[];groups:SharedGroup[];resources:SharedResource[];roles:SharedRole[];policies:SharedPolicy[];credentials:CredentialReference[];retiredCredentialIds:string[];
   identity:Versioned<IdentitySettings>;settings:Versioned<PublicSettings>&{overrides:ParameterOverride[];draftOverrides:ParameterOverride[]};dsh:Versioned<DshFlags>;
 }
-export interface SharedSnapshot {state:SharedState;operatorId:string;canManage:boolean;runtime:{dsh:'not-connected';identity:'host-bound'}}
+export interface SharedSnapshot {state:SharedState;operatorId:string;canManage:boolean;runtime:{dsh:'not-connected';identity:'host-bound'|'account'}}
 export interface SharedCommand {revision:number;action:string;payload:Record<string,unknown>}
 export interface AccessRequest {subjectId:string;resourceId:string;action:string;delegateId?:string;ownerId?:string;amount?:number;sessionAgeMinutes?:number}
 export interface AccessDecision {decision:'allow'|'confirm'|'deny';access:boolean;reason:string;roles:string[];scope:'all'|'own'|'none';hiddenFields:string[];policyVersion?:number;reviewers?:string[];validMinutes?:number}
