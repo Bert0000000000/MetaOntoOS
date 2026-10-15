@@ -269,6 +269,11 @@ try {
       assert.equal(await resident.evaluate(node => node === document.querySelector('[data-conversation-content] [contenteditable="true"]')), true);
     });
     await check('原生非聊天页沿用悬浮输入，回到聊天页恢复原布局', async () => {
+      // A collapsed official sidebar unmounts its session rows. Exercise that
+      // real navigation state, then use its visible control before selecting.
+      const collapse = page.getByRole('button', { name: '收起侧边栏', exact: true });
+      if (await collapse.isVisible()) await collapse.click();
+      await page.locator('[data-sidebar-collapsed="true"]').waitFor();
       for (const name of ['插件', '自动化任务']) {
         await page.getByRole('button', { name, exact: true }).click(); await compactGeometry(); await singleComposer();
       }
@@ -277,6 +282,12 @@ try {
       await page.getByRole('button',{name:'继续对象或属性编辑',exact:true}).waitFor();
       const retained=await page.evaluate(()=>JSON.parse(sessionStorage.getItem([...Array(sessionStorage.length)].map((_,i)=>sessionStorage.key(i)).find(key=>key.startsWith('metaontoos-ontology-edit-buffer-v1:')&&!key.endsWith(':selection')))));
       assert.equal(retained.kind,'object','closed editor input remains available for explicit resume');
+      await page.getByRole('button', { name: '打开侧边栏', exact: true }).click();
+      await page.locator(`[data-row-key="session:${sessionId}"]`).waitFor();
+      const restoredRoster = await page.locator('[data-row-key^="session:"]').evaluateAll(nodes => nodes.map(node => node.dataset.rowKey).sort());
+      assert.deepEqual(restoredRoster, roster, 'opening the sidebar restores the same session roster');
+      await singleComposer();
+      report.nativeSessionReturn = { enteredWithCollapsedSidebar: true, sessionId, restoredRoster };
       await page.locator(`[data-row-key="session:${sessionId}"]`).click(); await singleComposer();
       assert.equal(await dock().count(), 0);
       assert.equal(await page.locator('.metaontoos-chat-dock-expand').count(), 0);
