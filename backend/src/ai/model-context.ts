@@ -1,0 +1,37 @@
+import type {ModelConfig} from '../../../frontend/packages/workbench/src/contracts/ai.ts';
+import {hasModelConstraints,parseModelConfig} from '../../../frontend/packages/workbench/src/contracts/model-config.ts';
+import {DomainError} from '../ontology/domain.ts';
+import {assertModelParametersSupported} from './domain.ts';
+type JsonValue=null|boolean|number|string|JsonValue[]|{[key:string]:JsonValue};
+export interface ModelContextInput {system:string;messages:readonly {role:'user'|'assistant'|'tool';content:string}[];tools:readonly {name:string;description:string;inputSchema:{[key:string]:JsonValue}}[]}
+export interface ModelContextEstimate {method:'utf8-bytes-plus-framing-v1';estimatedInputTokens:number;reservedOutputTokens:number;estimatedTotalTokens:number;contextLimit:number}
+function invalid():never{throw new DomainError('上下文预检只接受有界的实际系统说明、文本消息和 JSON 工具声明。',422,'INVALID_MODEL_CONTEXT');}
+function record(value:unknown,keys:string[]):Record<string,unknown>{if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==keys.length||keys.some(key=>!Object.hasOwn(value,key)))return invalid();return value as Record<string,unknown>;}
+/** Server-owned helper for the future coordinator. No browser token estimate or request override is accepted.
+ * One UTF-8 byte per estimated token plus fixed framing is deliberately conservative for text/JSON;
+ * it is not a provider tokenizer, measured usage or support for multimodal payloads.
+ */
+export function preflightModelContext(config:ModelConfig,input:unknown):ModelContextEstimate{
+ const parsed=parseModelConfig(config);if(!parsed)throw new DomainError('模型配置无效。');
+ if(!hasModelConstraints(parsed))throw new DomainError('该模型版本尚未配置执行参数，请显式保存参数并重新发布。',422,'MODEL_EXECUTION_NOT_CONFIGURED');
+ assertModelParametersSupported(parsed);
+ const value=record(input,['system','messages','tools']);
+ if(typeof value.system!=='string'||!Array.isArray(value.messages)||!value.messages.length||value.messages.length>2048||!Array.isArray(value.tools)||value.tools.length>128)invalid();
+ let bytes=0,nodes=0;const ancestors=new Set<object>();
+ const count=(text:unknown)=>{if(typeof text!=='string')invalid();bytes+=Buffer.byteLength(text as string,'utf8');if(bytes>8*1024*1024)invalid();};
+ const json=(entry:unknown,depth=0):void=>{
+  if(++nodes>50000||depth>32)invalid();
+  if(entry===null||typeof entry==='boolean'||typeof entry==='string'){if(typeof entry==='string'&&Buffer.byteLength(entry,'utf8')>8*1024*1024)invalid();return;}
+  if(typeof entry==='number'){if(!Number.isFinite(entry))invalid();return;}
+  if(typeof entry!=='object'||ancestors.has(entry))invalid();
+  if(!Array.isArray(entry)&&Object.getPrototypeOf(entry)!==Object.prototype&&Object.getPrototypeOf(entry)!==null)invalid();
+  if(Array.isArray(entry)&&Object.keys(entry).length!==entry.length)invalid();
+  ancestors.add(entry);for(const child of Object.values(entry))json(child,depth+1);ancestors.delete(entry);
+ };
+ count(value.system);
+ for(const item of value.messages){const message=record(item,['role','content']);if(!['user','assistant','tool'].includes(String(message.role))||typeof message.role!=='string')invalid();count(message.content);}
+ for(const item of value.tools){const tool=record(item,['name','description','inputSchema']);if(typeof tool.name!=='string'||!tool.name.trim()||tool.name.length>128||!tool.inputSchema||typeof tool.inputSchema!=='object'||Array.isArray(tool.inputSchema))invalid();count(tool.name);count(tool.description);json(tool.inputSchema);count(JSON.stringify(tool.inputSchema));}
+ const estimatedInputTokens=bytes+256+32*value.messages.length+64*value.tools.length,estimatedTotalTokens=estimatedInputTokens+parsed.maxOutputTokens;
+ if(estimatedTotalTokens>parsed.contextLimit)throw new DomainError('实际上下文的保守估算加预留输出超过模型声明上限，请缩减输入或调整已发布配置。',422,'MODEL_CONTEXT_EXCEEDED');
+ return {method:'utf8-bytes-plus-framing-v1',estimatedInputTokens,reservedOutputTokens:parsed.maxOutputTokens,estimatedTotalTokens,contextLimit:parsed.contextLimit};
+}
