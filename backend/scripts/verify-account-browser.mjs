@@ -37,7 +37,7 @@ const runtimeAcceptance=process.env.METAONTOOS_DSH_RUNTIME_ACCEPTANCE==='true';
 const modelAcceptance=process.env.METAONTOOS_AI_MODEL_ACCEPTANCE==='true';
 assert.ok(!(runtimeAcceptance&&modelAcceptance),'Run model registration and dsh runtime acceptance separately.');
 const liveDirectory=runtimeAcceptance?'.local/dsh-runtime-live':'.local/account-auth-live';
-const out=resolve(integration,runtimeAcceptance?'verification/dsh-runtime':modelAcceptance?'verification/ai-service/model-registry/accounts':'verification/account-service');await mkdir(out,{recursive:true});
+const out=process.env.METAONTOOS_ACCOUNT_OUTPUT||resolve(integration,runtimeAcceptance?'verification/dsh-runtime':modelAcceptance?'verification/ai-service/model-registry/accounts':'verification/account-service');await mkdir(out,{recursive:true});
 const report={at:new Date().toISOString(),origin,provider:'existing local Supabase Auth / GoTrue',workspace:workspaceId,checks:[],errors:[],consoleErrors:[],modelRequests:[]};
 const secrets=[password,bootstrapToken,config.apiToken,config.databaseUrl,config.auth.anonKey,config.auth.serviceRoleKey];
 const clean=value=>secrets.reduce((text,secret)=>text.split(secret).join('[redacted]'),String(value)).replace(/([?&](?:token|auth|secret)[^=]*=)[^\s&"'<>]+/gi,'$1[redacted]');
@@ -53,9 +53,16 @@ async function waitFor(check,label){for(let i=0;i<160;i++){if(await check())retu
 async function free(port){await new Promise((accept,reject)=>{const server=createServer();server.on('error',()=>reject(new Error('Acceptance port '+port+' is occupied; existing process retained.')));server.listen(port,'127.0.0.1',()=>server.close(accept));});}
 async function check(name,run){try{await run();report.checks.push(name);console.log('PASS '+name);}catch(error){report.failedCheck=name;report.failureLocation=clean(error.stack?.split('\n').slice(1,5).join('\n'));throw error;}}
 async function apiCall(path,method='GET',payload,current=page){return current.evaluate(async({path,method,payload})=>{const r=await fetch(path,{method,credentials:'same-origin',signal:AbortSignal.timeout(20000),headers:payload===undefined?{}:{'Content-Type':'application/json'},...(payload===undefined?{}:{body:JSON.stringify(payload)})});return {status:r.status,body:await r.json().catch(()=>null)};},{path,method,payload});}
+async function waitForAccountReady(){await waitFor(async()=>{
+  const session=await apiCall('/metaontoos-platform/auth/session'),accounts=await apiCall('/metaontoos-platform/auth/accounts');
+  assert.ok(![401,403].includes(session.status)&&![401,403].includes(accounts.status),'existing account authorization must survive navigation/restart');
+  if(session.status!==200||accounts.status!==200)return false;
+  const guarded=await page.request.get(origin+'/metaontoos-platform/config');assert.ok(![401,403].includes(guarded.status()),'native admission must survive navigation/restart');
+  return guarded.status()===200&&(await guarded.json()).authMode==='account';
+},'Existing guarded account and platform configuration');}
 async function provider(path,method='GET'){
   const ca=await readFile(config.auth.caFile);
-  return new Promise((accept,reject)=>{const req=httpsRequest(new URL('/auth/v1/'+path,config.auth.url),{method,ca,headers:{apikey:config.auth.serviceRoleKey,Authorization:'Bearer '+config.auth.serviceRoleKey}},res=>{const parts=[];res.on('data',part=>parts.push(part));res.on('end',()=>{try{accept({status:res.statusCode,body:parts.length?JSON.parse(Buffer.concat(parts).toString()):null});}catch{reject(new Error('Invalid provider cleanup response'));}});});req.on('error',()=>reject(new Error('Provider request failed')));req.setTimeout(8000,()=>req.destroy());req.end();});
+  return new Promise((accept,reject)=>{const req=httpsRequest(new URL('/auth/v1/'+path,config.auth.url),{method,ca,headers:{apikey:config.auth.serviceRoleKey,Authorization:'Bearer '+config.auth.serviceRoleKey}},res=>{const parts=[];res.on('data',part=>parts.push(part));res.on('end',()=>{try{accept({status:res.statusCode,body:parts.length?JSON.parse(Buffer.concat(parts).toString()):null});}catch{reject(new Error('Invalid provider cleanup response'));}});});req.on('error',error=>reject(new Error('Provider request failed: '+(/^[A-Z0-9_]+$/.test(error.code??'')?error.code:'transport'))));req.setTimeout(8000,()=>req.destroy());req.end();});
 }
 async function snapshot(){
   const result={};
@@ -183,13 +190,17 @@ try {
     const hostile=await page.request.post(origin+'/metaontoos-platform/auth/logout',{headers:{Origin:'https://hostile.invalid'},data:{}});assert.equal(hostile.status(),403);
     const noAccount=await browser.newContext();await noAccount.addCookies(official);assert.equal((await noAccount.request.get(origin+'/',{maxRedirects:0})).status(),401);await noAccount.close();
   });
-  if(modelAcceptance)await verifyAiModelAccounts({page,context,readerPage,check,apiCall,admin,workspaceId,adminEmail,writerEmail,password,out,report});
+  const aiModel=modelAcceptance?await verifyAiModelAccounts({page,context,readerPage,check,apiCall,waitForAccountReady,admin,workspaceId,adminEmail,writerEmail,password,out,report}):null;
   await check('API进程重启后，原浏览器会话和数据库草稿均读回一致',async()=>{
     const beforePid=api.pid;await stop(api);api=launch('api-restarted',apiArgs,resolve(root,'backend'));
     await waitFor(async()=>{try{return (await fetch('http://127.0.0.1:'+apiPort+'/health')).ok;}catch{return false;}},'Restarted API');assert.notEqual(api.pid,beforePid);
+    // Health alone does not prove that the existing account's guarded host path is ready.
+    // Do not race the first cold permission lookup with native/client configuration loading.
+    await waitForAccountReady();report.apiRestartGuardedReadiness=true;
     documentGeneration++;await page.reload({waitUntil:'domcontentloaded'});await dismissNativeSetup(page,runtimeAcceptance?10000:3000);await page.getByTestId('platform-home').waitFor();
     assert.equal((await apiCall('/metaontoos-platform/auth/session')).status,200);assert.ok((await apiCall('/metaontoos-platform/ontology-api/drafts')).body.some(draft=>draft.id===draftId));
     assert.ok((await apiCall('/metaontoos-platform/ontology-api/model')).body.model.semantics.items.some(item=>item.id==='account-merge-semantic'));
+    if(aiModel){const model=(await apiCall('/metaontoos-platform/ai-api/resources/'+aiModel.id)).body;assert.deepEqual(model.draft,aiModel.draft);const versions=(await apiCall('/metaontoos-platform/ai-api/resources/'+aiModel.id+'/versions')).body.versions;assert.deepEqual(versions[0].config,aiModel.draft);report.aiModelParametersRestartReadback=true;}
   });
   await check('当前人员停用即时阻止旧会话业务访问，退出撤销会话及原生连接',async()=>{
     const current=(await apiCall('/metaontoos-platform/shared-api/state')).body.state;

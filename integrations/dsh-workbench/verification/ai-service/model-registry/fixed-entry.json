@@ -1,0 +1,50 @@
+{
+  "at": "2026-10-15T16:07:08Z",
+  "feature": "AI-01.01",
+  "mainRevision": "7cdbdc5d655b55067b6b1f2c44bb1f983026b906",
+  "ci": {
+    "runId": "38763689245",
+    "url": "https://github.com/Bert0000000000/MetaOntoOS/actions/runs/38763689245",
+    "conclusion": "success",
+    "jobsPassed": 8
+  },
+  "fixedServices": {
+    "hostPort": 3103,
+    "apiPort": 3104,
+    "currentRevision": "7cdbdc5d655b55067b6b1f2c44bb1f983026b906",
+    "runningRevision": "7cdbdc5d655b55067b6b1f2c44bb1f983026b906",
+    "healthy": true,
+    "rollout": "normal authorized npm run dev:restart, completed successfully"
+  },
+  "actualUserEntry": {
+    "origin": "http://127.0.0.1:3103/",
+    "browser": "Codex in-app browser, existing user-authenticated tab",
+    "verified": [
+      "Reloaded the actual fixed service and opened AI center / models",
+      "Server-backed empty model catalog, enabled new-model entry",
+      "Registration form defaults: external API, OpenAI Chat Completions, deepseek-flash, https://api.deepseek.com",
+      "Credential option loading completed and explicitly reported no usable shared credential reference for current actor and AI resource",
+      "Save remained disabled without required fields/reference",
+      "Native screenshot observed in browser tool; no local screenshot file is claimed",
+      "Cancelled the untouched blank form and verified the empty catalog again"
+    ],
+    "primaryModelWrites": 0,
+    "realProviderCalled": false
+  },
+  "preservation": {
+    "rootDirtyAndUntrackedFiles": 9060,
+    "contentHashesAndTrackedBinaryDiffPreserved": true,
+    "checkHead": "7cdbdc5d655b55067b6b1f2c44bb1f983026b906"
+  },
+  "prototypeSnapshot": {
+    "fixedRootSha256": "f7d32cdbc0b72f1a9da85b6484457fa656f0095d53c5ad8913bad5a5e7950ce5",
+    "fixedRootFiles": 544,
+    "cleanFeatureCiSha256": "ab2d61dc439238b01e4f6384d17aa27b70fc1206c2787bfcc1eaa971ab3124a4",
+    "cleanFeatureCiFiles": 545,
+    "note": "Formal React AI source was rolled out. Root preserved WIP and historical prototype snapshot remain distinct from clean CI checkout; no prototype republish is claimed."
+  },
+  "remaining": [
+    "Shared credential reference required before actual DeepSeek provider acceptance",
+    "Parameters, availability, actual calls/usage and dsh consumption are separate functions"
+  ]
+}

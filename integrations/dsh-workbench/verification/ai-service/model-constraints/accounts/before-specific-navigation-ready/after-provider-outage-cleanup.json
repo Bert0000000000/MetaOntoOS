@@ -1,0 +1,63 @@
+{
+  "at": "2026-10-15T16:23:13.999Z",
+  "workspace": "auth-acceptance-f419d5c7-91b5-4b3e-bfc0-a461536cdee7",
+  "providerScopedUsersRemaining": 0,
+  "removed": [
+    {
+      "table": "metaontoos_ai.changes",
+      "rows": 0
+    },
+    {
+      "table": "metaontoos_ai.versions",
+      "rows": 0
+    },
+    {
+      "table": "metaontoos_ai.resources",
+      "rows": 0
+    },
+    {
+      "table": "metaontoos_identity.sessions",
+      "rows": 0
+    },
+    {
+      "table": "metaontoos_identity.accounts",
+      "rows": 1
+    },
+    {
+      "table": "metaontoos_ontology.draft_history",
+      "rows": 0
+    },
+    {
+      "table": "metaontoos_ontology.model_history",
+      "rows": 0
+    },
+    {
+      "table": "metaontoos_ontology.objects",
+      "rows": 0
+    },
+    {
+      "table": "metaontoos_ontology.drafts",
+      "rows": 0
+    },
+    {
+      "table": "metaontoos_shared.secrets",
+      "rows": 0
+    },
+    {
+      "table": "metaontoos_shared.history",
+      "rows": 1
+    },
+    {
+      "table": "metaontoos_ontology.workspaces",
+      "rows": 0
+    },
+    {
+      "table": "metaontoos_shared.workspaces",
+      "rows": 1
+    }
+  ],
+  "inventoryTables": 49,
+  "existingRowsPreserved": true,
+  "generatedWorkspaceCleaned": true,
+  "limitation": "Separate recovery window after the failed provider-connection run; does not relabel that failed run as successful."
+}

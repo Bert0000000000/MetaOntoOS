@@ -3,7 +3,11 @@ export interface MethodCase {id:string;title:string;input:string;expected:string
 export interface MethodConfig {description:string;goal:string;situations:string[];assumptions:string[];steps:MethodStep[];input:string;output:string;criteria:string[];cases:MethodCase[];restrictions:string[]}
 export interface AiMethodResource {id:string;key:string;kind:'method';name:string;revision:number;status:'active'|'disabled';publishedVersion:number|null;draft:MethodConfig;createdAt:string;updatedAt:string;createdBy:string;updatedBy:string}
 export type AiKind='method'|'model';
-export interface ModelConfig {description:string;mode:'external'|'internal';protocol:'openai-completions'|'openai-responses';modelId:string;endpoint:string;credentialRef:string;capabilities:('text'|'structured'|'tools'|'vision')[]}
+export interface ModelRegistrationConfig {description:string;mode:'external'|'internal';protocol:'openai-completions'|'openai-responses';modelId:string;endpoint:string;credentialRef:string;capabilities:('text'|'structured'|'tools'|'vision')[]}
+export type ModelTaskType='conversation'|'analysis'|'extraction'|'generation';
+export interface ModelConstraints {contextLimit:number;maxOutputTokens:number;parameters:{temperature?:number};taskTypes:ModelTaskType[]}
+/** Legacy registrations stay unconfigured until an explicit complete constraint save/publication. */
+export type ModelConfig=ModelRegistrationConfig&(ModelConstraints|{contextLimit?:never;maxOutputTokens?:never;parameters?:never;taskTypes?:never});
 export interface AiModelResource extends Omit<AiMethodResource,'kind'|'draft'> {kind:'model';draft:ModelConfig}
 export type AiResource=AiMethodResource|AiModelResource;
 export type AiCreateInput={key:string;kind:'method';name:string;config:MethodConfig}|{key:string;kind:'model';name:string;config:ModelConfig};

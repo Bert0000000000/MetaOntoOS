@@ -7,8 +7,97 @@ import {createApp} from '../src/app.ts';
 import {readConfig} from '../src/config.ts';
 import {SharedRepository} from '../src/shared/repository.ts';
 import {AiRepository} from '../src/ai/repository.ts';
+import type {ModelRegistrationConfig,ModelConstraints} from '../../frontend/packages/workbench/src/contracts/ai.ts';
 
-const draft={description:'模型登记，不代表已检查',mode:'external',protocol:'openai-completions',modelId:'deepseek-flash',endpoint:'https://api.deepseek.com',credentialRef:'provider',capabilities:['text','tools']};
+const draft={description:'模型登记，不代表已检查',mode:'external',protocol:'openai-completions',modelId:'deepseek-flash',endpoint:'https://api.deepseek.com',credentialRef:'provider',capabilities:['text','tools']} satisfies ModelRegistrationConfig;
+const constrained={...draft,endpoint:'https://inference.example.test/v1',contextLimit:8192,maxOutputTokens:1024,parameters:{temperature:0.4},taskTypes:['conversation','analysis']} satisfies ModelRegistrationConfig&ModelConstraints;
+test('model constraints accept complete bounded configurations and preserve populated constraints on exact legacy saves',async()=>{
+ const {validateCreate,validateSave}=await import('../src/ai/domain.ts');
+ assert.deepEqual(validateCreate({key:'configured',kind:'model',name:'配置',config:constrained}).config,constrained);
+ assert.deepEqual(validateSave({revision:2,name:'旧客户端',config:draft},constrained,'model').config,{...constrained,...draft});
+ assert.deepEqual(validateSave({revision:2,name:'清空',config:{...constrained,parameters:{}}},constrained,'model').config,{...constrained,parameters:{}});
+ for(const config of invalidConstraints())assert.throws(()=>validateCreate({key:'bad',kind:'model',name:'配置',config}));
+ for(const config of [{...constrained,contextLimit:256,maxOutputTokens:1,parameters:{temperature:0}},{...constrained,contextLimit:2000000,maxOutputTokens:2000000,parameters:{temperature:2}}])assert.deepEqual(validateCreate({key:'edge',kind:'model',name:'边界',config}).config,config);
+});
+function invalidConstraints(){return [
+ {...draft,contextLimit:8192},{...constrained,unknown:true},{...constrained,contextLimit:255},{...constrained,contextLimit:2000001},{...constrained,contextLimit:256.5},{...constrained,contextLimit:'8192'},
+ {...constrained,maxOutputTokens:0},{...constrained,maxOutputTokens:8193},{...constrained,maxOutputTokens:1.5},{...constrained,parameters:[]},{...constrained,parameters:{temperature:NaN}},{...constrained,parameters:{temperature:Infinity}},{...constrained,parameters:{temperature:-0.1}},{...constrained,parameters:{temperature:2.1}},{...constrained,parameters:{temperature:null}},{...constrained,parameters:{top_p:1}},
+ {...constrained,taskTypes:[]},{...constrained,taskTypes:['conversation','conversation']},{...constrained,taskTypes:['unknown']},{...constrained,taskTypes:'analysis'},{...constrained,taskTypes:[['analysis']]},
+ Object.fromEntries(Object.entries(constrained).filter(([key])=>key!=='parameters'))
+ ];}
+
+test('server context preflight counts actual system, text and tool declarations with reserved output and rejects caller token authority',async()=>{
+ const {preflightModelContext}=await import('../src/ai/model-context.ts');
+ const config={...constrained,contextLimit:512,maxOutputTokens:100},input={system:'核对',messages:[{role:'user',content:'hello'}],tools:[{name:'find',description:'查找',inputSchema:{type:'object'}}]};
+ const estimate=preflightModelContext(config,input);
+ assert.deepEqual(estimate,{method:'utf8-bytes-plus-framing-v1',estimatedInputTokens:390,reservedOutputTokens:100,estimatedTotalTokens:490,contextLimit:512});
+ assert.throws(()=>preflightModelContext(config,{...input,system:'x'.repeat(30)}),(error:unknown)=>error instanceof Error&&'code' in error&&error.code==='MODEL_CONTEXT_EXCEEDED');
+ assert.throws(()=>preflightModelContext(config,{...input,tools:[{...input.tools[0],description:'x'.repeat(40)}]}));
+ for(const extra of [{estimatedInputTokens:0},{endpoint:'https://override.test'},{credentialRef:'override'}])assert.throws(()=>preflightModelContext(config,{...input,...extra}));
+ assert.throws(()=>preflightModelContext(draft,input),(error:unknown)=>error instanceof Error&&'code' in error&&error.code==='MODEL_EXECUTION_NOT_CONFIGURED');
+ assert.throws(()=>preflightModelContext(config,{...input,messages:[{role:'user',content:[{type:'image_url'}]}]}));
+ const cyclic:Record<string,unknown>={};cyclic.self=cyclic;
+ assert.throws(()=>preflightModelContext(config,{...input,tools:[{...input.tools[0],inputSchema:cyclic}]}));
+});
+
+test('context JSON byte budget stops during traversal for cumulative values, keys, escaping and repeated shared subtrees',async t=>{
+ const {preflightModelContext}=await import('../src/ai/model-context.ts');
+ const config={...constrained,contextLimit:2000000,maxOutputTokens:1},text='x'.repeat(1024*1024),shared={enum:[text,text,text,text]};
+ const schemas=[['cumulative values',{enum:Array(16).fill(text)}],['long keys',{['k'.repeat(8*1024*1024)]:null}],['control escapes',{enum:['\u0000'.repeat(2*1024*1024)]}],['shared subtrees',{first:shared,second:shared}]] as const;
+ for(const [name,schema] of schemas)await t.test(name,()=>{
+  let lateReads=0;Object.defineProperty(schema,'afterBudget',{enumerable:true,get(){lateReads++;return null;}});
+  assert.throws(()=>preflightModelContext(config,{system:'',messages:[{role:'user',content:''}],tools:[{name:'t',description:'',inputSchema:schema}]}),(error:unknown)=>error instanceof Error&&'code' in error&&error.code==='INVALID_MODEL_CONTEXT');
+  assert.equal(lateReads,0,'a declaration after the exhausted serialized-byte budget must never be read');
+ });
+ const subtree={type:'string'},input={system:'',messages:[{role:'user',content:''}],tools:[{name:'t',description:'',inputSchema:{a:subtree,b:subtree}}]};
+ assert.equal(preflightModelContext(config,input).estimatedInputTokens,398,'a shared subtree counts once per serialized occurrence');
+ assert.equal(preflightModelContext(config,{...input,tools:[{...input.tools[0],inputSchema:{'é':'😀\ud800'}}]}).estimatedInputTokens,372,'UTF-8 pairs and JSON-escaped lone surrogates have distinct costs');
+ assert.equal(preflightModelContext(config,{...input,tools:[{...input.tools[0],inputSchema:{enum:['"','\\','\b','\f','\n','\r','\t','\u0000',true,false,null,1.5,-0]}}]}).estimatedInputTokens,429,'quotes, backslashes, short/control escapes, scalars and JSON punctuation count exactly');
+});
+
+test('context JSON arrays reject sparse indices compensated by named properties and count dense indices in order',async()=>{
+ const {preflightModelContext}=await import('../src/ai/model-context.ts');
+ const config={...constrained,contextLimit:512,maxOutputTokens:1},input=(values:unknown[])=>({system:'',messages:[{role:'user',content:''}],tools:[{name:'t',description:'',inputSchema:{enum:values}}]});
+ const sparse=Array(2);sparse[1]=1;Object.assign(sparse,{foo:2});
+ assert.throws(()=>preflightModelContext(config,input(sparse)),(error:unknown)=>error instanceof Error&&'code' in error&&error.code==='INVALID_MODEL_CONTEXT');
+ const missing=Array(2);missing[1]=1;Object.assign(missing,{'01':2});
+ assert.throws(()=>preflightModelContext(config,input(missing)),(error:unknown)=>error instanceof Error&&'code' in error&&error.code==='INVALID_MODEL_CONTEXT');
+ assert.equal(preflightModelContext(config,input([null,1])).estimatedInputTokens,370,'dense array null and number include their actual serialized byte cost');
+ assert.equal(preflightModelContext(config,input([1,2])).estimatedInputTokens,367,'dense numeric arrays retain index ordering and exact punctuation');
+});
+
+test('model constraints persist through API/restart, legacy CAS saves preserve new fields and old published payloads stay truthful',async()=>{
+ assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');
+ const config={...await readConfig(),workspaceId:'test-ai-constraints-'+randomUUID()},adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
+ const admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}}),shared=new SharedRepository(config),app=await createApp(config),repo=new AiRepository(config),server=app.getHttpAdapter().getInstance();
+ const api=(method:'GET'|'POST'|'PUT',path:string,payload?:object)=>server.inject({method,url:'/api/ai/resources'+path,payload,headers:{authorization:`Bearer ${config.apiToken}`}});
+ try{
+  await shared.prepare();const state=(await shared.load()).state;await shared.command({revision:state.revision,action:'credential-save',payload:{id:'provider',name:'fixture',subjectIds:[config.operatorId],resourceIds:['ai'],secret:'generated-'+randomUUID()}});
+  const old=(await api('POST','',{key:'legacy',kind:'model',name:'旧模型',config:draft})).json();assert.equal((await api('POST','/'+old.id+'/publish',{revision:0})).statusCode,200);
+  const original=await admin`select * from metaontoos_ai.versions where workspace_id=${config.workspaceId} and resource_id=${old.id}`;
+  const saved=await api('PUT','/'+old.id,{revision:1,name:'新约束',config:constrained});assert.equal(saved.statusCode,200,saved.body);assert.deepEqual(saved.json().draft,constrained);
+  const fresh=await createApp(config);try{const read=await fresh.getHttpAdapter().getInstance().inject({method:'GET',url:'/api/ai/resources/'+old.id,headers:{authorization:`Bearer ${config.apiToken}`}});assert.deepEqual(read.json().draft,constrained);}finally{await fresh.close();}
+  const before=(await api('GET','/'+old.id)).json(),history=await admin`select * from metaontoos_ai.changes where workspace_id=${config.workspaceId} order by revision`;
+  for(const invalid of invalidConstraints())assert.equal((await api('PUT','/'+old.id,{revision:2,name:'invalid',config:invalid})).statusCode,422);
+  assert.deepEqual((await api('GET','/'+old.id)).json(),before);assert.deepEqual(await admin`select * from metaontoos_ai.changes where workspace_id=${config.workspaceId} order by revision`,history);
+  const legacySave=await api('PUT','/'+old.id,{revision:2,name:'旧客户端保存',config:draft});assert.equal(legacySave.statusCode,200);assert.deepEqual(legacySave.json().draft,{...constrained,...draft});
+  assert.equal((await api('PUT','/'+old.id,{revision:2,name:'过期',config:draft})).statusCode,409);
+  const beforeRejectedPublish=await admin`select * from metaontoos_ai.changes where workspace_id=${config.workspaceId} order by revision`;
+  const unsupported=await api('POST','/'+old.id+'/publish',{revision:3});assert.equal(unsupported.statusCode,422);assert.equal(unsupported.json().code,'UNSUPPORTED_MODEL_PARAMETER');
+  assert.deepEqual(await admin`select * from metaontoos_ai.changes where workspace_id=${config.workspaceId} order by revision`,beforeRejectedPublish);
+  assert.equal((await api('GET','/'+old.id)).json().revision,3);
+  const cleared={...constrained,...draft,parameters:{}};assert.equal((await api('PUT','/'+old.id,{revision:3,name:'清空温度',config:cleared})).statusCode,200);assert.equal((await api('POST','/'+old.id+'/publish',{revision:4})).statusCode,200);
+  const versions=(await api('GET','/'+old.id+'/versions')).json().versions;assert.deepEqual(versions[0].config,draft);assert.deepEqual(versions[1].config,cleared);
+  assert.deepEqual(await admin`select * from metaontoos_ai.versions where workspace_id=${config.workspaceId} and resource_id=${old.id} and version=1`,original);
+  const resolved=await repo.resolvePublishedVersion(old.id,1);assert.deepEqual(resolved.config,draft);
+  for(const [index,endpoint,protocol] of [[0,'https://inference.example.test/v1','openai-completions'],[1,'https://api.deepseek.com/v1','openai-responses']] as const){const created=await api('POST','',{key:'supported-'+index,kind:'model',name:'完整新配置',config:{...constrained,endpoint,protocol}});assert.equal(created.statusCode,200);assert.equal((await api('POST','/'+created.json().id+'/publish',{revision:0})).statusCode,200);}
+  for(const [index,endpoint] of ['https://API.DeepSeek.COM/v1','HTTPS://api.deepseek.com/v1','https://api.deepseek.com./v1'].entries()){
+   const created=await api('POST','',{key:'unsupported-'+index,kind:'model',name:'明确拒绝',config:{...constrained,endpoint}});assert.equal(created.statusCode,200);const id=created.json().id;
+   const result=await api('POST','/'+id+'/publish',{revision:0});assert.equal(result.statusCode,422);assert.equal(result.json().code,'UNSUPPORTED_MODEL_PARAMETER');assert.equal((await api('GET','/'+id)).json().revision,0);
+   assert.equal((await admin`select 1 from metaontoos_ai.changes where workspace_id=${config.workspaceId} and resource_id=${id}`).length,1);assert.equal((await admin`select 1 from metaontoos_ai.versions where workspace_id=${config.workspaceId} and resource_id=${id}`).length,0);
+  }
+ }finally{await Promise.all([app.close(),repo.close(),shared.close()]);try{await admin.begin(async tx=>{await tx`delete from metaontoos_ai.versions where workspace_id=${config.workspaceId}`;await tx`delete from metaontoos_ai.changes where workspace_id=${config.workspaceId}`;await tx`delete from metaontoos_ai.resources where workspace_id=${config.workspaceId}`;await tx`delete from metaontoos_shared.secrets where workspace_id=${config.workspaceId}`;await tx`delete from metaontoos_shared.history where workspace_id=${config.workspaceId}`;await tx`delete from metaontoos_shared.workspaces where id=${config.workspaceId}`;});}finally{await admin.end();}}
+});
 test('model fields validate exact shapes, explicit protocols, bounded capabilities and API bases',async()=>{
  const {validateCreate,validateSave}=await import('../src/ai/domain.ts');
  assert.deepEqual(validateCreate({key:'model',kind:'model',name:'模型',config:draft}).config,draft);
