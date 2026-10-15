@@ -4,6 +4,8 @@
 
 ## 最新版本及容量验收
 
+交付组合版本b83c201包含并行首页更新0b7a260。重新构建后[浏览器23/23](versions/integrated/report.json)、[浮动输入13/13](versions/integrated/floating-input/report.json)及最新[真实账号7/7](../account-service/report.json)再次通过；实际客户端均为`dfee356a165c7e9a277bf2d54003f2cd29fc5d9cb388baa173e36bb681b28a0e`。两组严格启动器清理/保全通过，账号报告保留其既有轮换/审计例外。下方capacity组是合并前的完整修复证据，仍保留供追踪。
+
 - 后端98/98、数据库47/47、前端246/246、宿主144/144通过；三处类型检查及构建通过。大配置真实Nest/DB/HTTP代理测试覆盖最大中文及JSON转义字段，未缩小已批准的字段容量。AI请求8MiB/响应9MiB，集合按20条和8MiB双重分页，其他领域原有限额保持。
 - [最新浏览器报告](versions/capacity/report.json)23/23及[启动报告](versions/capacity/launcher.json)：在已有20条生命周期路径上，验证25条目录/25个版本的显式分页、全目录搜索、失败搜索后原游标继续、跨页输入恢复、跨页在途发布仅一次POST、历史加载失败重试且无重复。源码/实际送达客户端冻结一致，零页面错误及模型请求，严格既有行摘要保全和UUID清理通过。
 - [最新浮动输入报告](versions/capacity/floating-input/report.json)13/13及[启动报告](versions/capacity/floating-input/launcher.json)：与23项使用同一客户端`7f0ab9f356891e552eafce516c25263bdd243bc6341f2ce69a4860dc8b84fb92`，长表单最后使用限制和保存按钮在桌面/390px均可达，所有既有几何/焦点/清除断言保留。
