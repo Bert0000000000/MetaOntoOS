@@ -97,6 +97,14 @@ export function createOfficialDshAdapter(ctx,{packageRoot,presetManager}) {
     return descriptor;
   }
   return {
+    presetStatus(){
+      const unavailable={id:'metaontoos',managed:false,ready:false};
+      try{
+        const status=managedPreset?.status();
+        if(status?.id!=='metaontoos')return unavailable;
+        return {id:'metaontoos',managed:status.managed===true,ready:status.managed===true&&status.ready===true};
+      }catch{return unavailable;}
+    },
     async prepare(){await managed().refresh();},
     async apply(published) {
       const s=services();
@@ -153,7 +161,7 @@ export function registerDshRuntimeHost(ctx,{packageRoot,config,intervalMs=5000,p
     if(!response.ok||!response.headers.get('content-type')?.includes('application/json'))throw new Error('Published configuration is unavailable.');
     const raw=await response.text();if(Buffer.byteLength(raw)>4096)throw new Error('Published configuration is invalid.');return JSON.parse(raw);
   },adapter});
-  const handler=createDshRuntimeHandler({authorize:req=>ctx.connection.requestRejection(req),origin:publicOrigin??`http://127.0.0.1:${ctx.webServer.port}`,read:controller.status});
+  const handler=createDshRuntimeHandler({authorize:req=>ctx.connection.requestRejection(req),origin:publicOrigin??`http://127.0.0.1:${ctx.webServer.port}`,read:()=>({...controller.status(),metaontoosPreset:adapter.presetStatus()})});
   ctx.effect(()=>ctx.webServer.register({kind:'prefix',path,handler}));
   ctx.effect(()=>{
     // Starting outside Host activation avoids waiting for our own Loader fiber.

@@ -27,9 +27,10 @@ export function registerMetaOntoOSPreset(ctx,{packageRoot}){
  const require=createRequire(resolve(packageRoot,'.local/package.json'));
  const moduleUrl=name=>pathToFileURL(require.resolve(name)).href;
  const personaModule=moduleUrl(persona);
- let tree,pending,stopped=false;
+ let tree,pending,stopped=false,ownsIdentity=false;
  const entries=()=>tree?[...tree.entries()].filter(entry=>entry.options.id===entryId):[];
  const dispose=async()=>{
+  ownsIdentity=false;
   if(!tree)return;
   await Promise.allSettled([...tree.entries()].map(entry=>entry.fiber?.dispose()));
   tree.root.stop();
@@ -47,7 +48,7 @@ export function registerMetaOntoOSPreset(ctx,{packageRoot}){
   if(stopped)throw new Error('MetaOntoOS preset owner is stopped.');
   const previous=entries()[0],listed=roster.find(preset=>preset.id===definition.id);
   if(listed&&(!previous||previous.fiber?.state!==2))throw new Error('MetaOntoOS preset identity conflicts with another owner.');
-  if(previous?.fiber?.state===2&&listed&&!listed.broken&&isDeepStrictEqual(previous.options.config,config))return;
+  if(previous?.fiber?.state===2&&listed&&!listed.broken&&isDeepStrictEqual(previous.options.config,config)){ownsIdentity=true;return;}
   if(!tree){
    const {EntryTree}=await import(moduleUrl('@deepseek-ai/cordis-plugin-loader'));
    class OwnedPresetTree extends EntryTree{write(){}}
@@ -56,11 +57,13 @@ export function registerMetaOntoOSPreset(ctx,{packageRoot}){
    tree=new OwnedPresetTree(ctx.root.extend({baseUrl:ctx.baseUrl}));
   }
   if(previous&&(!listed||listed.broken||previous.fiber?.state!==2))await dispose();
+  ownsIdentity=false;
   await tree.root.update([{id:entryId,name:moduleUrl(declaration),config}]);await tree.await();
   if(stopped){await dispose();throw new Error('MetaOntoOS preset owner is stopped.');}
   if(entries()[0]?.fiber?.state!==2){await dispose();throw new Error('MetaOntoOS preset declaration activation failed.');}
   const active=(await registry.list()).find(preset=>preset.id===definition.id);
   if(!active||active.broken){await dispose();throw new Error('MetaOntoOS preset composition activation failed.');}
+  ownsIdentity=true;
  }
  const manager={
   entries,
@@ -70,7 +73,18 @@ export function registerMetaOntoOSPreset(ctx,{packageRoot}){
    const source=raw.filter(entry=>!entry.disabled&&entry.options.name===declaration&&entry.options.config?.id==='standard');
    return source.length===1&&entries()[0]?.fiber?.state===2&&isDeepStrictEqual(entries()[0].options.config,presetFrom(source[0].options.config,personaModule));
   },
-  refresh(){if(stopped)return Promise.reject(new Error('MetaOntoOS preset owner is stopped.'));return pending??=run().finally(()=>{pending=undefined;});},
+  /** Synchronous, bounded projection for the protected runtime endpoint. A
+   * roster identity alone is never evidence that this Host owns its persona. */
+  status(){
+   const unavailable={id:definition.id,managed:false,ready:false};
+   try{
+    if(stopped||!ownsIdentity||entries()[0]?.fiber?.state!==2)return unavailable;
+    const raw=ctx.get('configEditor')?.entries()??[];
+    if(raw.some(entry=>entry.options.name===declaration&&entry.options.config?.id===definition.id))return unavailable;
+    return {id:definition.id,managed:true,ready:manager.matches()};
+   }catch{return unavailable;}
+  },
+  refresh(){if(stopped)return Promise.reject(new Error('MetaOntoOS preset owner is stopped.'));return pending??=run().catch(error=>{ownsIdentity=false;throw error;}).finally(()=>{pending=undefined;});},
   async stop(){stopped=true;await pending?.catch(()=>{});await dispose();},
  };
  ctx.effect(()=>()=>manager.stop(),'metaontoos.agentPreset');

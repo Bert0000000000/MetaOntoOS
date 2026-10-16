@@ -46,8 +46,23 @@ test('policy baseline survives cloning and repeated reconciliation, while Standa
  await f.manager.stop();assert.equal(f.definitions.has('metaontoos'),false);
 });
 test('user declarations and foreign registry definitions with the same identity are never replaced',async t=>{
- const a=await fixture(t,{collision:true});await assert.rejects(a.manager.refresh(),/conflict/i);assert.equal(a.registrations(),0);
- const b=await fixture(t);b.definitions.set('metaontoos',{id:'metaontoos',name:'User',plugins:[]});await assert.rejects(b.manager.refresh(),/conflict/i);assert.equal(b.definitions.get('metaontoos').name,'User');
+ const unavailable={id:'metaontoos',managed:false,ready:false};
+ const a=await fixture(t,{collision:true});assert.deepEqual(a.manager.status(),unavailable);await assert.rejects(a.manager.refresh(),/conflict/i);assert.equal(a.registrations(),0);assert.deepEqual(a.manager.status(),unavailable);
+ const b=await fixture(t);b.definitions.set('metaontoos',{id:'metaontoos',name:'User',plugins:[]});await assert.rejects(b.manager.refresh(),/conflict/i);assert.equal(b.definitions.get('metaontoos').name,'User');assert.deepEqual(b.manager.status(),unavailable);
+});
+test('ownership status rejects Standard drift, lost tree and failed live configuration reads without throwing',async t=>{
+ const f=await fixture(t);assert.deepEqual(f.manager.status(),{id:'metaontoos',managed:false,ready:false});
+ await f.manager.refresh();assert.deepEqual(f.manager.status(),{id:'metaontoos',managed:true,ready:true});
+ f.entry.options.config.plugins.push({id:'new-native',name:'cordis:group',group:true,config:[]});
+ assert.deepEqual(f.manager.status(),{id:'metaontoos',managed:true,ready:false});
+ await f.manager.refresh();assert.deepEqual(f.manager.status(),{id:'metaontoos',managed:true,ready:true});
+ const editor=f.ctx.get('configEditor'),read=editor.entries;
+ editor.entries=()=>[...read(),{disabled:true,options:{id:'user-preset',name:'@deepseek-ai/dsh-agent-preset',config:{id:'metaontoos',plugins:[]}}}];
+ assert.deepEqual(f.manager.status(),{id:'metaontoos',managed:false,ready:false},'Even a disabled same-ID user declaration marks ownership ambiguous');
+ editor.entries=()=>{throw Error('private config detail');};
+ assert.deepEqual(f.manager.status(),{id:'metaontoos',managed:false,ready:false});editor.entries=read;
+ await f.manager.entries()[0].fiber.dispose();assert.deepEqual(f.manager.status(),{id:'metaontoos',managed:false,ready:false});
+ await f.manager.stop();assert.deepEqual(f.manager.status(),{id:'metaontoos',managed:false,ready:false});
 });
 test('a resolved native persona module is replaced in place without losing any sibling rows',async t=>{
  const f=await fixture(t);f.entry.options.config.plugins[0].name=pathToFileURL(require.resolve('@deepseek-ai/dsh-persona')).href;
@@ -58,6 +73,7 @@ test('a resolved native persona module is replaced in place without losing any s
 });
 test('failed declaration activation can retry, refreshes serialize, and stopped owners cannot re-register',async t=>{
  const f=await fixture(t);f.fail(true);await assert.rejects(f.manager.refresh(),/activation/i);
+ assert.deepEqual(f.manager.status(),{id:'metaontoos',managed:false,ready:false});
  f.fail(false);await Promise.all([f.manager.refresh(),f.manager.refresh()]);assert.equal(f.definitions.get('metaontoos').id,'metaontoos');assert.equal(f.registrations(),2);
  await f.manager.stop();await assert.rejects(f.manager.refresh(),/stopped/i);assert.equal(f.definitions.has('metaontoos'),false);
 });
@@ -100,9 +116,12 @@ test('published adapter audits the owned native declaration and repairs Standard
  registry.acquireScope=async()=>({key:{},async [Symbol.asyncDispose](){}});
  await f.ctx.plugin({apply(scope){scope.provide('settings',{describe:()=>[{ns:'session-log',revision:0,value:{enabled:true}}]});scope.provide('tools',{schemas:()=>[]});}});
  const adapter=createOfficialDshAdapter(f.ctx,{packageRoot,presetManager:f.manager});
+ assert.deepEqual(adapter.presetStatus(),{id:'metaontoos',managed:false,ready:false});
  await adapter.apply(published);
+ assert.deepEqual(adapter.presetStatus(),{id:'metaontoos',managed:true,ready:true});
  assert.ok(await adapter.verify(published),'Owned declaration must be included in exact composition inventory accounting');
  f.entry.options.config.plugins.unshift({id:'fresh-native',name:'cordis:group',group:true,config:[]});
+ assert.deepEqual(adapter.presetStatus(),{id:'metaontoos',managed:true,ready:false});
  assert.equal(await adapter.verify(published),null,'A changed raw Standard composition invalidates the native readback');
  await adapter.apply(published);assert.ok(await adapter.verify(published));
  assert.deepEqual(f.definitions.get('metaontoos').plugins.filter(row=>row.id!=='persona'),f.entry.options.config.plugins.filter(row=>row.id!=='persona'));
@@ -111,11 +130,22 @@ test('published adapter audits the owned native declaration and repairs Standard
 });
 
 test('Host bootstrap makes the native preset visible while published configuration is unavailable',async t=>{
- const f=await fixture(t);
- await f.ctx.plugin({apply(scope){scope.provide('webServer',{port:3103,register:()=>()=>{}});scope.provide('connection',{requestRejection:()=>undefined});}});
+ const f=await fixture(t);let handler;
+ await f.ctx.plugin({apply(scope){scope.provide('webServer',{port:3103,register:options=>{handler=options.handler;return ()=>{};}});scope.provide('connection',{requestRejection:()=>undefined});}});
  const controller=registerDshRuntimeHost(f.ctx,{packageRoot,config:null,intervalMs:60000});
  const deadline=Date.now()+2000;
  while(controller.status().status==='not-connected'&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,5));
  assert.equal(controller.status().status,'error','No policy receipt is invented during outage');
  assert.equal(f.definitions.get('metaontoos')?.name,'MetaOntoOS');
+ const res={writeHead(status){this.status=status;},end(body){this.body=JSON.parse(body);}};
+ await handler({url:'/metaontoos-platform/dsh-runtime',method:'GET',headers:{}},res);
+ assert.equal(res.status,200);assert.deepEqual(res.body.metaontoosPreset,{id:'metaontoos',managed:true,ready:true});
+});
+test('adapter owner projection fails closed and whitelists only trusted public status fields',()=>{
+ const ctx={};
+ assert.deepEqual(createOfficialDshAdapter(ctx,{packageRoot}).presetStatus(),{id:'metaontoos',managed:false,ready:false});
+ const adapter=createOfficialDshAdapter(ctx,{packageRoot,presetManager:{status:()=>{throw Error('private credentials');}}});
+ assert.deepEqual(adapter.presetStatus(),{id:'metaontoos',managed:false,ready:false});
+ const whitelist=createOfficialDshAdapter(ctx,{packageRoot,presetManager:{status:()=>({id:'metaontoos',managed:true,ready:true,secret:'private'})}});
+ assert.deepEqual(whitelist.presetStatus(),{id:'metaontoos',managed:true,ready:true});
 });
