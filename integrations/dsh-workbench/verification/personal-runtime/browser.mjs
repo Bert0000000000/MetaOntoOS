@@ -50,10 +50,16 @@ export async function nativeChat(page,owner,{channel=owner.channels[0],newSessio
  if(newSession){
   // Sidebar.startSession awaits remote creation before replaceMain mounts the new
   // conversation. Clicking its old page's picker during that await loses the menu.
+  const creationReplies=[];
+  const observeCreation=async response=>{if(new URL(response.url()).pathname!=='/api/session/create'||response.request().method()!=='POST')return;const value=await response.json().catch(()=>null);creationReplies.push({status:response.status(),rpcId:value?.rpcId??null,sessionId:value?.result?.value?.sessionId??null,accountMatches:response.request().headers()['x-metaontoos-account-match']===owner.accountId});};
+  page.on('response',observeCreation);
+  try{
   const created=page.context().waitForEvent('response',{predicate:response=>new URL(response.url()).pathname==='/api/session/create'&&response.request().method()==='POST'});
   await page.getByRole('button',{name:'新建会话',exact:true}).filter({hasText:'新会话'}).click();
   const response=await created,value=await response.json();assert.equal(response.status(),200);assert.equal(value.result?.ok,true);
   await page.locator('[data-conversation-session="'+value.result.value.sessionId+'"]').waitFor();
+  }catch(error){const mountedSessionIds=await page.locator('[data-conversation-session]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-conversation-session')));error.message+='\nNative creation observations: '+JSON.stringify({owner:owner.id,creationReplies,mountedSessionIds});throw error;}
+  finally{page.off('response',observeCreation);}
  }
  await dismissNativeSetup(page,500);
  await page.getByRole('button',{name:/^(请选择模型|选择模型，当前)/}).click();
