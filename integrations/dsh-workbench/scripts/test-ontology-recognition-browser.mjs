@@ -153,7 +153,7 @@ try{
   const before=await model();await page.getByRole('button',{name:'选择'+edited,exact:true}).click();
   const response=page.waitForResponse(r=>new URL(r.url()).pathname===prefix+'/modeling/preview'&&r.request().postDataJSON()?.request?.objectId===chosen.definition.id&&r.request().postDataJSON()?.request?.mode==='local');
   await page.getByRole('tab',{name:'数据预览',exact:true}).click();const read=await response;assert.equal(read.status(),200);const value=await read.json();
-  assert.equal(value.localData.files[0].retrieval,'original-attachment');assert.deepEqual(value.localData.files[0].tables[0].rows[1].values,['D001','压缩机','L001']);
+  assert.equal(value.localData.files[0].retrieval,'database');assert.deepEqual(value.localData.files[0].tables[0].rows[1].values,['D001','压缩机','L001']);
   assert.deepEqual(value.localData.files[0].tables[0].pagination,{page:1,pageSize:20,totalRows:43,totalPages:3,scope:'original'});
   await page.getByRole('cell',{name:'压缩机',exact:true}).waitFor();await shot('local-data-preview.png');
   let pageOutage=true;
@@ -169,6 +169,21 @@ try{
   await page.setViewportSize({width:390,height:844});for(const theme of ['light','dark']){await page.emulateMedia({colorScheme:theme});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await shot('local-data-preview-mobile-'+theme+'.png');}
   await page.setViewportSize({width:1440,height:1000});await page.emulateMedia({colorScheme:'light'});assert.deepEqual(await model(),before);
   report.localDataPreview={objectId:chosen.definition.id,mode:value.mode,totalRows:43,pageSize:20,pages:3,pageTwo:true,lastPage:true,pageSizeChange:true,failedPageRetry:true,publicationRequired:false,modelUnchanged:true};
+ });
+ if(!live)await check('overview source count, strict version codes and formal file pages use the persisted dataset after reload',async()=>{
+  await page.getByRole('tab',{name:'概览',exact:true}).click();await page.getByRole('button',{name:'1 来源绑定 →',exact:true}).waitFor();
+  await page.getByRole('tab',{name:'版本',exact:true}).click();await page.getByRole('button',{name:'核对并发布本体',exact:true}).click();
+  const publication=page.getByRole('dialog',{name:'本体发布核对',exact:true});await publication.getByLabel('发布版本',{exact:true}).fill('任意版本');await publication.getByLabel('生效范围',{exact:true}).fill('隔离验收');await publication.getByLabel('发布变更说明',{exact:true}).fill('读取同一数据库数据集');
+  await publication.getByRole('button',{name:'核对当前保存内容',exact:true}).click();await publication.getByRole('heading',{name:/^核对结果/}).waitFor();
+  assert.equal(await publication.getByLabel('发布版本',{exact:true}).getAttribute('aria-invalid'),'true');assert.equal(await publication.getByRole('button',{name:'确认正式发布',exact:true}).isEnabled(),false);
+  await publication.getByLabel('发布版本',{exact:true}).fill('1.0.0');await publication.getByRole('button',{name:'确认正式发布',exact:true}).click();await publication.waitFor({state:'hidden'});
+  await page.reload();await page.waitForLoadState('networkidle');await dismissNativeSetup(page);await page.getByRole('button',{name:'本体中心',exact:true}).click();await page.getByRole('button',{name:'选择'+edited,exact:true}).click();
+  await page.getByRole('tab',{name:'数据预览',exact:true}).click();await page.getByRole('cell',{name:'D001',exact:true}).waitFor();assert.equal(await page.getByLabel('预览方式',{exact:true}).inputValue(),'published');
+  const response=page.waitForResponse(r=>new URL(r.url()).pathname===prefix+'/modeling/preview'&&r.request().postDataJSON()?.request?.pagination?.page===2);
+  await page.getByRole('button',{name:'CSV下一页',exact:true}).click();const read=await response,value=await read.json();assert.equal(value.mode,'published');assert.equal(value.modelVersion,'1.0.0');assert.equal(value.localData.files[0].retrieval,'database');assert.deepEqual(value.sources,[]);await page.getByRole('cell',{name:'D021',exact:true}).waitFor();await shot('published-data-page-two.png');
+  await page.getByRole('button',{name:'CSV末页',exact:true}).click();await page.getByRole('cell',{name:'D043',exact:true}).waitFor();await page.getByLabel('CSV每页条数',{exact:true}).selectOption('50');await page.getByText('第 1 / 1 页',{exact:true}).waitFor();
+  await page.setViewportSize({width:390,height:844});await page.emulateMedia({colorScheme:'dark'});await shot('published-data-mobile-dark.png');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.setViewportSize({width:1440,height:1000});await page.emulateMedia({colorScheme:'light'});
+  report.publishedDataPreview={version:'1.0.0',databaseOnly:true,pageTwo:true,lastPage:true,pageSizeChange:true,reloadReadback:true};
  });
  if(live)await verifyNativeRecognition({page,runtime,api,check,shot,report});
  const sql=createRequire(resolve(root,'../../backend/package.json'))('postgres')(config.databaseUrl,{max:1,onnotice:()=>{}});try{await sql.begin(async tx=>{

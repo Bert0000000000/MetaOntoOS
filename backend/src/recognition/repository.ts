@@ -5,6 +5,7 @@ import {DomainError,assertRevision,type OntologyModel} from '../ontology/domain.
 import {validateRecognitionResult,adoptRecognitionCandidates,keys,text,fingerprint} from './domain.ts';
 import {resetRecognitionWorkflow,recognitionDraft} from './workflow.ts';
 import {captureLocalSources} from '../ontology/local-sources.ts';
+import {boundedRecognitionFile,persistParsedData} from './data-store.ts';
 import type {RecognitionTask,RecognitionRun,RecognitionFile,RecognitionAnalysisResult,RecognitionAdoptionInput,RecognitionAdoptionResult,RecognitionSelection,SaveRecognitionDraftInput} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
 import policy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 export const recognitionAnalysisLeaseMs=policy.analysisTimeoutMs+60000;
@@ -35,6 +36,8 @@ export class RecognitionRepository {
     return result.map(row=>{const task=recover(row.payload);return {...task,files:task.files.map(file=>({...file,tables:[],blocks:[]})),runs:task.runs.map(({result,...run})=>run),candidates:[],...(task.workflow?{workflow:{...task.workflow,review:undefined,confirmation:undefined,ranges:undefined}}:{})};});
   },'read');}
   create(entry:'upload'|'conversation',files:RecognitionFile[],originals:{fileId:string;bytes:Buffer}[]):Promise<RecognitionTask>{return this.ontology.withRecognitionTransaction(async(tx,current,scope)=>{
+    for(const file of files)if(file.status==='parsed')file.dataSetId=await persistParsedData(tx,scope.workspaceId,file);
+    files=files.map(boundedRecognitionFile);
     const task:RecognitionTask={id:randomUUID(),revision:0,entry,files,selections:[],createdAt:now(),updatedAt:now(),status:files.every(file=>file.status==='parsed')?'parsed':'parse-failed',candidates:[],questions:[],runs:[],targetModelRevision:current.revision};
     task.workflow=resetRecognitionWorkflow(task,1);
     await tx.execute(sql`insert into metaontoos_ontology.recognition_tasks(workspace_id,id,revision,payload) values(${scope.workspaceId},${task.id},0,${JSON.stringify(task)}::jsonb)`);
@@ -52,6 +55,8 @@ export class RecognitionRepository {
   prepare(id:string,revision:number,files:RecognitionFile[],selections:RecognitionSelection[]):Promise<RecognitionTask>{return this.ontology.withRecognitionTransaction(async(tx,current,scope)=>{
     const task=await taskRow(tx,scope.workspaceId,id);assertRevision(task.revision,revision);if(task.status==='running')throw new DomainError('请先取消正在进行的分析。',409,'TASK_STATE');
     if(files.some(file=>file.status!=='parsed'))throw new DomainError('所选表头或有效范围无效，请核对原始文件。',422,'INVALID_SELECTION');
+    for(const file of files)file.dataSetId=await persistParsedData(tx,scope.workspaceId,file,selections.filter(selection=>selection.fileId===file.id).map(({fileId:_id,...selection})=>selection));
+    files=files.map(boundedRecognitionFile);
     task.files=files;task.selections=selections;task.candidates=[];task.questions=[];task.status='parsed';task.targetModelRevision=current.revision;delete task.error;
     task.workflow=resetRecognitionWorkflow(task,1);
     return save(tx,scope.workspaceId,task);

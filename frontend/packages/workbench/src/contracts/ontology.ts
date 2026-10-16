@@ -1,3 +1,4 @@
+import type {LocalObjectSource} from './ontology-local-sources.ts';
 /** Supported business property types shared by the editor and save validation. */
 export const ontologyPropertyTypeNames: Readonly<Record<string, string>> = Object.freeze({
   string: '文本', number: '数值', boolean: '布尔', date: '日期', enum: '枚举', reference: '对象引用',
@@ -24,6 +25,8 @@ export interface OntologySemanticItem {
   id:string;versions:OntologySemanticVersion[];draft?:Record<string,unknown>|null;deprecated?:boolean;[key:string]:unknown;
 }
 export interface OntologyRelease {
+  /** Frozen server-owned dataset references; rows live once in the parsed-data store. */
+  localSource?:LocalObjectSource;
   version:string;snapshot:Record<string,unknown>;publishedAt?:string;publication?:'formal'|'imported';simulated?:boolean;scope?:string;note?:string;
   /** Missing objectId denotes retained legacy whole-model history, never a new object release. */
   objectId?:string;objectName?:string;objectKey?:string;deleted?:boolean;

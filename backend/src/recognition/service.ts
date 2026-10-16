@@ -12,7 +12,7 @@ export class RecognitionServiceImpl implements RecognitionService {
   list(){return this.repo.list();}
   get(id:string){return this.repo.get(id);}
   saveDraft(id:string,input:SaveRecognitionDraftInput){return this.repo.saveDraft(id,input);}
-  async create(input:CreateRecognitionInput){keys(input,['entry','files']);if(!['upload','conversation'].includes(input.entry))throw new DomainError('识别入口无效。');const parsed=await parseRecognitionFiles(input.files);return this.repo.create(input.entry,parsed.files,parsed.originals);}
+  async create(input:CreateRecognitionInput){keys(input,['entry','files']);if(!['upload','conversation'].includes(input.entry))throw new DomainError('识别入口无效。');const parsed=await parseRecognitionFiles(input.files,{persistRows:true});return this.repo.create(input.entry,parsed.files,parsed.originals);}
   async prepare(id:string,input:PrepareRecognitionInput){
     keys(input,['revision','selections']);if(!Array.isArray(input.selections)||input.selections.length>policy.sheets*4)throw new DomainError('范围选择格式无效。');
     const task=await this.repo.get(id);assertRevision(task.revision,input.revision);
@@ -24,7 +24,7 @@ export class RecognitionServiceImpl implements RecognitionService {
     const originals=await this.repo.originals(id),files=[];
     for(const original of originals){
       const selections=input.selections.filter(selection=>selection.fileId===original.fileId).map(({fileId,...selection})=>selection);
-      const parsed=await parseRecognitionFiles([{name:original.name,base64:original.bytes.toString('base64')}],{selections});files.push({...parsed.files[0],id:original.fileId});
+      const parsed=await parseRecognitionFiles([{name:original.name,base64:original.bytes.toString('base64')}],{selections,persistRows:true});files.push({...parsed.files[0],id:original.fileId});
     }
     return this.repo.prepare(id,input.revision,files,structuredClone(input.selections));
   }

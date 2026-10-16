@@ -14,6 +14,7 @@ try{
   await admin.unsafe(await readFile(new URL('../migrations/0002_shared.sql',import.meta.url),'utf8'));
   await admin.unsafe(await readFile(new URL('../migrations/0003_identity.sql',import.meta.url),'utf8'));
   await admin.unsafe(await readFile(new URL('../migrations/0004_recognition.sql',import.meta.url),'utf8'));
+  await admin.unsafe(await readFile(new URL('../migrations/0010_recognition_data.sql',import.meta.url),'utf8'));
   await admin.unsafe(await readFile(new URL('../migrations/0005_personal_ai.sql',import.meta.url),'utf8'));
   await admin.unsafe(await readFile(new URL('../migrations/0005_ai.sql',import.meta.url),'utf8'));
   await admin.unsafe(await readFile(new URL('../migrations/0006_ai_versions.sql',import.meta.url),'utf8'));

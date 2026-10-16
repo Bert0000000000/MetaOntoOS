@@ -4,6 +4,10 @@ import {formalReleases,isRecord,modelDiff} from './modeling-helpers.ts';
 
 /** A reference to a durable semantic draft, never a separately published version. */
 export const DRAFT_SEMANTIC_VERSION='__draft__';
+export const publicationVersionPattern='(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*))?';
+export const validPublicationVersion=(value:unknown):value is string=>typeof value==='string'&&value.length<=32&&value===value.trim()&&new RegExp(`^(?:${publicationVersionPattern})$`).test(value);
+/** Keep immutable legacy codes readable without adding a second v prefix. */
+export const publicationVersionLabel=(version:string)=>/^[vV]/.test(version)?version:`v${version}`;
 export interface SemanticPin {semanticId:string;version:string}
 export const objectSemanticVersion=(objectId:string,version:string)=>`ontology:${encodeURIComponent(objectId)}:${encodeURIComponent(version)}`;
 export const formalObjectReleases=(model:OntologyModel,objectId?:string)=>formalReleases(model).filter(release=>typeof release.objectId==='string'&&!!release.objectId&&(objectId===undefined||release.objectId===objectId));

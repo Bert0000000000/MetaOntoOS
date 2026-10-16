@@ -16,6 +16,14 @@ const context={secret:'test-private-key',workspaceId:'test',now:'2026-10-15T01:0
 const apply=(s:OntologySnapshot,c:any)=>module.applyModelingCommand(s,c,context);
 const check=(s:OntologySnapshot,t:any)=>module.checkPublication(s,t,context);
 const publishObject=(s:OntologySnapshot,objectId='o',version='1.0',extra:Record<string,unknown>={})=>apply(s,{type:'publish-object',objectId,version,scope:'企业',changeNote:'对象发布',reviewToken:check(s,{kind:'object',objectId}).reviewToken,acknowledgeBreaking:true,...extra});
+
+test('publication accepts numeric version codes only without changing legacy release identities',()=>{
+  const s=snapshot();s.model.working.objects.push(structuredClone(object));
+  for(const version of ['1.0','1.2.3','0.1'])assert.equal(publishObject(s,'o',version).releases.at(-1)!.version,version);
+  for(const version of ['v1.0','发布一版','hello','1','01.0','1..0','1.0-beta',' 1.0','1.0\n','1.2.3.4'])assert.throws(()=>publishObject(s,'o',version),/版本/);
+  const old=publishObject(s);old.releases[0]!.version='v1.0';
+  assert.equal(module.previewData({...s,model:old},{objectId:'o',version:'v1.0'}).modelVersion,'v1.0');
+});
 test('object publication: owners can use the same version and legacy history never supplies a formal preview',()=>{
   const s=snapshot();s.model.working.objects.push(structuredClone(object),{...structuredClone(object),id:'b',key:'b',name:'人员',properties:[]});
   s.model.releases.push({version:'legacy',publication:'formal',snapshot:structuredClone(s.model.working)});
@@ -276,7 +284,7 @@ test('server refuses cross-object action steps, disconnected topology, malformed
   assert.throws(()=>apply(s,{type:'save-definition',collection:'rules',definition:{id:'r',name:'规则',objectId:'o',propertyIds:'p'}}),/列表/);
   assert.throws(()=>apply(s,{type:'save-definition',collection:'rules',definition:{id:'r',name:'规则',objectId:'o',propertyIds:['p'],priority:'first'}}),/优先/);
   assert.throws(()=>apply(s,{type:'save-definition',collection:'relations',definition:{id:'r',name:'关系',from:'o',to:'o',direction:{}}}),/direction/);
-  s.model=publishObject(s,'o','v1',{publishedAt:'1900-01-01',snapshot:{}});
+  s.model=publishObject(s,'o','1.0',{publishedAt:'1900-01-01',snapshot:{}});
   assert.equal(s.model.releases[0]!.publishedAt,context.now);assert.equal((s.model.releases[0]!.snapshot.objects as any[]).length,1);
 });
 test('all semantic kinds check their required meaning and dependency settings and expose overlap warnings',()=>{

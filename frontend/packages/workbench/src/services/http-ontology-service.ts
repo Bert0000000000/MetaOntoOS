@@ -58,7 +58,7 @@ export function createHttpOntologyServices(options: HttpOntologyOptions = {}): {
       },
       async preview(input,signal) {
         const value=await request('/modeling/preview','POST',{request:input},signal);
-        if(!validPreview(value)||value.objectId!==input.objectId||value.mode!==(input.mode??'published')||input.version!==undefined&&value.modelVersion!==input.version&&value.status!=='unpublished'||input.pagination&&!validLocalPreviewPage(value,input.pagination)) throw new Error('业务服务返回的预览结果无效。');
+        if(!validPreview(value)||value.objectId!==input.objectId||value.mode!==(input.mode??'published')||input.version!==undefined&&value.modelVersion!==input.version&&value.status!=='unpublished'||input.pagination&&(value.localData||value.mode==='local'||input.pagination.target&&!['unpublished','object-missing'].includes(value.status))&&!validLocalPreviewPage(value,input.pagination)) throw new Error('业务服务返回的预览结果无效。');
         return value;
       },
     },
@@ -130,10 +130,10 @@ function validTarget(value:unknown):boolean {
 }
 function validPreview(value:unknown):value is DataPreviewResult {
   const statuses=['available','empty','unavailable','missing-field'];
-  if(isRecord(value)&&value.mode==='local'){
-    if(!Number.isSafeInteger(value.revision)||Number(value.revision)<0||typeof value.objectId!=='string'||value.modelVersion!==null||typeof value.message!=='string'||!['available','empty','unavailable'].includes(String(value.status))||!Array.isArray(value.sources)||value.sources.length||!isRecord(value.localData))return false;
+  if(isRecord(value)&&(value.mode==='local'||value.mode==='published'&&value.localData!==undefined)){
+    if(!Number.isSafeInteger(value.revision)||Number(value.revision)<0||typeof value.objectId!=='string'||(value.mode==='local'?value.modelVersion!==null:typeof value.modelVersion!=='string'||!value.modelVersion)||typeof value.message!=='string'||!['available','empty','unavailable'].includes(String(value.status))||!Array.isArray(value.sources)||value.sources.length||!isRecord(value.localData))return false;
     const data=value.localData;
-    return Number.isSafeInteger(data.omittedFiles)&&Number(data.omittedFiles)>=0&&validLocalSourceResult({revision:value.revision,objectId:value.objectId,objects:[data]},value.objectId)&&Array.isArray(data.files)&&data.files.length<=4&&data.files.every(file=>isRecord(file)&&['adoption-snapshot','original-attachment','unavailable'].includes(String(file.retrieval))&&typeof file.message==='string'&&(file.available&&file.previewStatus==='saved'?file.retrieval!=='unavailable':Array.isArray(file.tables)&&!file.tables.length&&Array.isArray(file.excerpts)&&!file.excerpts.length));
+    return Number.isSafeInteger(data.omittedFiles)&&Number(data.omittedFiles)>=0&&validLocalSourceResult({revision:value.revision,objectId:value.objectId,objects:[data]},value.objectId)&&Array.isArray(data.files)&&data.files.length<=4&&data.files.every(file=>isRecord(file)&&['database','adoption-snapshot','original-attachment','unavailable'].includes(String(file.retrieval))&&typeof file.message==='string'&&(file.available&&file.previewStatus==='saved'?file.retrieval!=='unavailable':Array.isArray(file.tables)&&!file.tables.length&&Array.isArray(file.excerpts)&&!file.excerpts.length));
   }
   if(!isRecord(value)||!Number.isSafeInteger(value.revision)||Number(value.revision)<0||!['draft','published'].includes(String(value.mode))||value.modelVersion!==null&&typeof value.modelVersion!=='string'||typeof value.objectId!=='string'||typeof value.message!=='string'||![...statuses,'unpublished','unbound','object-missing'].includes(String(value.status))||!Array.isArray(value.sources)) return false;
   return value.sources.every(s=>isRecord(s)&&['bindingId','sourceId','sourceName','sourceEntity','message'].every(k=>typeof s[k]==='string')&&typeof s.example==='boolean'&&s.adapter==='persisted-registered-source-copy'&&statuses.includes(String(s.status))&&strings(s.missingFields)&&Array.isArray(s.rows)&&s.rows.every(r=>isRecord(r)&&typeof r.recordId==='string'&&isRecord(r.values)&&strings(r.missingFields)));
