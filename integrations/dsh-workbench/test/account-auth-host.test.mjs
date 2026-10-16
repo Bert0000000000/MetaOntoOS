@@ -25,6 +25,34 @@ async function proxy(t, upstream, options = {}) {
 }
 function post(origin, body = '{}', type = 'application/json') { return { method: 'POST', headers: { Origin: origin, 'Content-Type': type }, body, redirect: 'manual' }; }
 
+test('session capability projection retains only a real dshAdmin boolean and old sessions grant nothing', () => {
+  assert.deepEqual(impl.sessionProjection(session), session);
+  for (const dshAdmin of [true, false]) {
+    assert.deepEqual(impl.sessionProjection({ ...session, dshAdmin: true, capabilities: { dshAdmin, superuser: true, secret: 'discard' } }), { ...session, capabilities: { dshAdmin } });
+  }
+});
+
+test('session capability projection rejects malformed flags instead of coercing them to administrators', () => {
+  for (const capabilities of [null, [], true, {}, { dshAdmin: 'true' }, { dshAdmin: 'false' }, { dshAdmin: 1 }, { dshAdmin: 0 }, { dshAdmin: null }, { dshAdmin: new Boolean(true) }]) {
+    assert.throws(() => impl.sessionProjection({ ...session, capabilities }), /Invalid session/);
+  }
+});
+
+test('HTTP session projection rejects malformed capability flags before they reach the browser', async t => {
+  let capabilities = { dshAdmin: true, unrelatedPrivilege: true };
+  const upstream = await instance(t, (_req, res) => json(res, 200, { ...session, capabilities }));
+  const host = await proxy(t, upstream);
+  const valid = await fetch(host.url + prefix + '/session');
+  assert.equal(valid.status, 200);
+  assert.deepEqual(await valid.json(), { ...session, capabilities: { dshAdmin: true } });
+  for (const value of [{ dshAdmin: 'true' }, { dshAdmin: null }, {}, [], null]) {
+    capabilities = value;
+    const rejected = await fetch(host.url + prefix + '/session');
+    assert.equal(rejected.status, 502);
+    assert.deepEqual(await rejected.json(), { message: '账号服务响应无效，请重试。' });
+  }
+});
+
 test('public account config passes the official trust fence and exposes only public bootstrap fields', async t => {
   let seen;
   const upstream = await instance(t, (req, res) => { seen = { path: req.url, auth: req.headers.authorization, cookie: req.headers.cookie, user: req.headers['x-user-id'] }; json(res, 200, { mode: 'account', bootstrapRequired: true, bootstrapEmail: 'admin@example.com', serviceRoleKey: 'fixture-provider-secret', access_token: 'fixture-provider-access' }); });

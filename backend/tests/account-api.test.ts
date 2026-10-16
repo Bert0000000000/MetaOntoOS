@@ -18,6 +18,9 @@ test('HTTP login binds real verified account to each business call and logout ca
     assert.equal((await call('POST','/api/auth/initialize',{email:config.auth.bootstrapEmail,password,bootstrapToken,principalId:'attacker'})).statusCode,422);
     const initialized=await call('POST','/api/auth/initialize',{email:config.auth.bootstrapEmail,password,bootstrapToken});assert.equal(initialized.statusCode,200);assert.equal(initialized.json().user.principalId,config.operatorId);
     const cookie=String(initialized.headers['set-cookie']).split(';')[0];assert.match(String(initialized.headers['set-cookie']),/HttpOnly/);assert.equal(initialized.body.includes('cookie'),false);assert.equal(initialized.body.includes('refresh'),false);
+    const adminSession=await call('GET','/api/auth/session',undefined,cookie);
+    assert.equal(adminSession.statusCode,200);assert.deepEqual(adminSession.json().capabilities,{dshAdmin:true});
+    assert.equal(adminSession.json().user.dshAdmin,undefined);assert.equal(adminSession.body.includes('sessionId'),false);
     assert.equal((await call('GET','/api/ontology/model',undefined,cookie)).statusCode,200);
     let state=(await call('GET','/api/shared/state',undefined,cookie)).json().state;
     const commands=async(action:string,payload:Record<string,unknown>)=>{const r=await call('POST','/api/shared/commands',{revision:state.revision,action,payload},cookie);assert.equal(r.statusCode,200);state=r.json().state;};
@@ -27,6 +30,12 @@ test('HTTP login binds real verified account to each business call and logout ca
     assert.equal((await call('POST','/api/shared/commands',{revision:state.revision,action:'member-delete',payload:{id:'reader'}},cookie)).statusCode,409);
     assert.equal((await call('POST','/api/shared/commands',{revision:state.revision,action:'member-save',payload:{id:'reader',name:'Replacement',kind:'service',email:'',roleIds:[],delegateId:config.operatorId}},cookie)).statusCode,409);
     const loggedIn=await call('POST','/api/auth/login',{email:'reader@example.test',password});assert.equal(loggedIn.statusCode,200);const readerCookie=String(loggedIn.headers['set-cookie']).split(';')[0];
+    assert.deepEqual((await call('GET','/api/auth/session',undefined,readerCookie)).json().capabilities,{dshAdmin:false});
+    await commands('member-save',{id:'reader',name:'Administrator',kind:'human',email:'reader@example.test',roleIds:['administrator'],delegateId:''});
+    assert.deepEqual((await call('GET','/api/auth/session',undefined,readerCookie)).json().capabilities,{dshAdmin:true});
+    await commands('member-save',{id:'reader',name:'Administrator',kind:'human',email:'reader@example.test',roleIds:['reader-role'],delegateId:''});
+    const demoted=await server.inject({method:'GET',url:'/api/auth/session',headers:{authorization:'Bearer '+config.apiToken,cookie:readerCookie,'x-role':'administrator','x-dsh-admin':'true'}});
+    assert.equal(demoted.statusCode,200);assert.deepEqual(demoted.json().capabilities,{dshAdmin:false});
     assert.equal((await call('GET','/api/ontology/model',undefined,readerCookie)).statusCode,200);
     const modelingBefore=(await call('GET','/api/ontology/model',undefined,cookie)).json();
     const semanticCommand={type:'save-semantic',id:'account-semantic',draft:{name:'账号建模验收',key:'account_semantic',kind:'concept',definition:'仅验证持久建模和账号权限。',scope:'隔离验收工作区',settings:{},changeNote:'首次'}};

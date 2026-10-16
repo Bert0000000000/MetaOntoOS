@@ -3,6 +3,24 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 const mod=await import('../src/personal-runtime-policy.mjs').catch(()=>({}));
 const permit=mod.permitNativeRpc??(()=>true);
+const admin={administration:true};
+test('trusted account ownership allows official Agent and plugin forms',()=>{
+ const read={args:{agentPreset:'standard'}}, update={args:{ns:'agent-preset-registry',patch:{selectedDefault:'cordis'},expectedRevision:0}};
+ assert.equal(permit('agentPresets/read',read,admin),true);
+ assert.equal(permit('agentPresets/select',{args:{agentId:'own',agentPreset:'cordis'}},admin),true);
+ assert.equal(permit('settings/update',update,admin),true);
+ for(const ns of ['agent-loop','shell','subagent','subagent-model-selection','web-search-deepseek','ui-settings'])assert.equal(permit('settings/update',{args:{ns,patch:{enabled:true},expectedRevision:0}},admin),true,ns);
+ for(const mode of [undefined,{}, {administration:1},{administration:'true'},{administration:false}]){
+  assert.equal(permit('agentPresets/read',read,mode),false);assert.equal(permit('settings/update',update,mode),false);
+ }
+ for(const ns of ['sandbox-policy','permission','approval','connection','credentials','metaontoos-personal-platform','web-runtime','config-editor'])assert.equal(permit('settings/update',{args:{ns,patch:{enabled:true}}},admin),false,ns);
+ assert.equal(permit('settings/update',{args:{ns:'agent-preset-registry',patch:JSON.parse('{"selectedDefault":"standard","__proto__":{}}')}},admin),false);
+ assert.equal(permit('settings/update',{args:{ns:'agent-preset-registry',patch:{defaultId:'cordis'}}},admin),false);
+ assert.equal(permit('credentials/resolve',{args:{ref:'OWN_KEY'}},admin),false);
+ assert.equal(permit('session/create',{args:{request:{cwd:'/workspace',agentPreset:'cordis'}}},admin),true);
+ const envelope={result:{ok:true,value:{namespaces:['agent-preset-registry','shell','sandbox-policy','credentials','web-runtime'].map(ns=>({ns}))}}};
+ assert.deepEqual(mod.filterNativeSettings(envelope,admin).result.value.namespaces.map(x=>x.ns),['agent-preset-registry','shell']);
+});
 
 test('personal session creation rejects the management preset and keeps ordinary official presets',()=>{
  assert.equal(permit('session/create',{args:{request:{cwd:'/workspace',agentPreset:'cordis'}}}),false);
@@ -56,13 +74,14 @@ test('settings describe filtering cannot return host/plugin configuration',()=>{
 });
 
 test('browser bootstrap binds stale page writes and websocket upgrades to the account that loaded it',async()=>{
- const storage=new Map(),calls=[];let responseStatus=200;
+ const storage=new Map(),calls=[];let responseStatus=200,checkSession;
  const nativeStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k),clear:()=>storage.clear(),key:i=>[...storage.keys()][i]??null,get length(){return storage.size;}};
  const location={href:'http://127.0.0.1:3103/',origin:'http://127.0.0.1:3103',host:'127.0.0.1:3103',reload(){calls.push('reload');},replace(){calls.push('replace');}};
  class Socket{constructor(url){this.url=url;} static OPEN=1;}
- const context={URL,Request,Headers,Response,Map,Proxy,Reflect,JSON,Object,WebSocket:Socket,localStorage:nativeStorage,sessionStorage:nativeStorage,location,fetch:async(input,init)=>{calls.push({input,init});return new Response(JSON.stringify({code:'ACCOUNT_CHANGED'}),{status:responseStatus});},setInterval:()=>0,addEventListener(){},document:{},console};
+ const context={URL,Request,Headers,Response,Map,Proxy,Reflect,JSON,Object,WebSocket:Socket,localStorage:nativeStorage,sessionStorage:nativeStorage,location,fetch:async(input,init)=>{calls.push({input,init});return new Response(JSON.stringify(input==='/metaontoos-platform/auth/session'?{user:{id:'account-a'},capabilities:{dshAdmin:true},expiresAt:new Date(Date.now()+60000).toISOString()}:{code:'ACCOUNT_CHANGED'}),{status:responseStatus});},setInterval:fn=>{checkSession=fn;return 0;},addEventListener(){},document:{},console};
  context.window=context;context.globalThis=context;
  vm.runInNewContext(mod.accountBootstrapScript?.('account-a')??'',context);
+ assert.equal(Object.hasOwn(context,'__METAONTOOS_DSH_ADMINISTRATION__'),false);
  await context.fetch('/api/credentials/set',{method:'POST',body:'{}'});
  assert.equal(calls[0].init.headers.get('X-MetaOntoOS-Account-Match'),'account-a');
  for(const path of ['/metaontoos-platform/ontology-api/model','/metaontoos-platform/shared-api/state','/metaontoos-platform/ai-api/resources']){
@@ -77,6 +96,7 @@ test('browser bootstrap binds stale page writes and websocket upgrades to the ac
  assert.equal(storage.has('conversation-draft'),false);
  assert.equal(context.localStorage.getItem('conversation-draft'),'only-a');
  assert.equal([...storage.keys()].some(k=>k.includes('account-a')),true);
+ await checkSession();assert.equal(calls.includes('reload'),false,'a platform role change must not rebuild personal settings');
  responseStatus=409;await context.fetch('/metaontoos-platform/shared-api/state');
  await new Promise(setImmediate);
  assert.equal(calls.includes('reload'),true);

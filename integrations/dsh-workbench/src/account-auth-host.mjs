@@ -13,7 +13,12 @@ function accountProjection(value) {
 }
 export function sessionProjection(value) {
   if (!object(value) || !object(value.user) || !text(value.user.label) || !text(value.expiresAt) || !Number.isFinite(Date.parse(value.expiresAt))) throw new Error('Invalid session response.');
-  return { user: { ...accountProjection(value.user), label: value.user.label }, expiresAt: value.expiresAt };
+  const result = { user: { ...accountProjection(value.user), label: value.user.label }, expiresAt: value.expiresAt };
+  if (Object.hasOwn(value, 'capabilities')) {
+    if (!object(value.capabilities) || !Object.hasOwn(value.capabilities, 'dshAdmin') || typeof value.capabilities.dshAdmin !== 'boolean') throw new Error('Invalid session response.');
+    result.capabilities = { dshAdmin: value.capabilities.dshAdmin };
+  }
+  return result;
 }
 function accountsProjection(value) {
   if (!object(value) || !Array.isArray(value.accounts)) throw new Error('Invalid accounts response.');
