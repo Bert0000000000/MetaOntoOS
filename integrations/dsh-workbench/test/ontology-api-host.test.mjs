@@ -8,6 +8,20 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 async function instance(handler) { const server=createServer(handler);server.listen(0,'127.0.0.1');await once(server,'listening');return {server,url:`http://127.0.0.1:${server.address().port}`}; }
 const prefix='/metaontoos-platform/ontology-api';
+
+test('local original-file preview survives slow parsing while mapped preview retains its ordinary deadline',async t=>{
+  const upstream=await instance(async(req,res)=>{
+    for await(const _ of req){}
+    const timer=setTimeout(()=>{res.writeHead(200,{'Content-Type':'application/json'});res.end('{"status":"available"}');},16000);
+    timer.unref();res.once('close',()=>clearTimeout(timer));
+  });t.after(()=>upstream.server.close());
+  let origin;const proxy=await instance(createOntologyApiHandler({config:{origin:upstream.url,token:'private-server-token'},authorize:()=>undefined,origin:()=>origin}));origin=proxy.url;t.after(()=>proxy.server.close());
+  const preview=mode=>fetch(origin+prefix+'/modeling/preview',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({request:{objectId:'object',mode}})});
+  const [local,mapped]=await Promise.all([preview('local'),preview('draft')]);
+  assert.equal(local.status,200,'a valid bounded local parse must not expire at the mapped preview deadline');
+  assert.deepEqual(await local.json(),{status:'available'});
+  assert.equal(mapped.status,503,'mapped requests retain the ordinary 15-second deadline');
+});
 test('local source response budget admits accumulated Unicode evidence while bounding this endpoint and preserving model limits',async t=>{
   let characters=750000;
   const upstream=await instance((_req,res)=>{res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({evidence:'中'.repeat(characters)}));});t.after(()=>upstream.server.close());

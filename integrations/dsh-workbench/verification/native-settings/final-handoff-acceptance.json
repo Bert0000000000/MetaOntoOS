@@ -1,0 +1,142 @@
+{
+  "sourceRevision": "1738e7f6738c1073d4ff0c0a6e99a00991a3ccdc",
+  "runs": [
+    {
+      "name": "native",
+      "runner": "verify-dsh-administrator.ts",
+      "startedAt": "2026-10-16T03:00:44.337Z",
+      "endedAt": "2026-10-16T03:04:08.437Z",
+      "exitCode": 0
+    },
+    {
+      "name": "ordinary",
+      "runner": "verify-personal-runtime.ts",
+      "startedAt": "2026-10-16T03:04:08.438Z",
+      "endedAt": "2026-10-16T03:10:09.692Z",
+      "exitCode": 0
+    }
+  ],
+  "native": {
+    "runId": "native-settings-acceptance-07039d28-b9e0-4d0e-bcd3-05a931e31e4a",
+    "checks": 9,
+    "cleanup": {
+      "browser": true,
+      "runtime": true,
+      "app": true,
+      "provider": true,
+      "volumes": true,
+      "remainingContainers": 0,
+      "remainingNetworks": 0,
+      "database": true,
+      "connection": true
+    },
+    "poolFailureSummary": {
+      "total": 1,
+      "unexpected": []
+    }
+  },
+  "ordinary": {
+    "runId": "native-acceptance-74fac00a-384c-4fd3-8efe-0a8c9257e54f",
+    "checks": 11,
+    "cleanup": {
+      "database": true,
+      "volumes": true,
+      "stage": "complete",
+      "runtime": true,
+      "app": true,
+      "identity-provider": true,
+      "model-provider": true,
+      "remainingContainers": [],
+      "remainingNetworks": [],
+      "connection": true
+    },
+    "poolFailureSummary": {
+      "total": 0,
+      "unexpected": []
+    },
+    "acceptedRequests": 18,
+    "markedRequests": 11,
+    "rejectedRequests": 2,
+    "firstPairActualOverlapMs": 2664,
+    "activationInspections": [
+      {
+        "activation": 1,
+        "containerName": "metaontoos-personal-a149ef9be851-be9029b13c70422c78bf",
+        "container": "54ea1a0720327bc8c9b919ed1aec2addb2c1ad8a4120e708a98992374651e48d",
+        "image": "sha256:ced4b824545693047287dd91deefc7eb2f66f277c9d5b3d905313c444c6ddbc2",
+        "clientSha256": "c58f2108160471ddecc4180000971217b72d937b3424e453d80d69f1a380639d"
+      },
+      {
+        "activation": 2,
+        "containerName": "metaontoos-personal-a149ef9be851-411859bcaa3197d858e1",
+        "container": "d6f7d14e61392ce51b687bf26337ebe7f52a08c1361f0506a02bdebf620207d7",
+        "image": "sha256:ced4b824545693047287dd91deefc7eb2f66f277c9d5b3d905313c444c6ddbc2",
+        "clientSha256": "c58f2108160471ddecc4180000971217b72d937b3424e453d80d69f1a380639d"
+      },
+      {
+        "activation": 3,
+        "containerName": "metaontoos-personal-a149ef9be851-be9029b13c70422c78bf",
+        "container": "723e0419fa6e22f6615760e6d80ce4a8915f6ed2b180ddbacafa18d7bc56ef05",
+        "image": "sha256:ced4b824545693047287dd91deefc7eb2f66f277c9d5b3d905313c444c6ddbc2",
+        "clientSha256": "c58f2108160471ddecc4180000971217b72d937b3424e453d80d69f1a380639d"
+      },
+      {
+        "activation": 4,
+        "containerName": "metaontoos-personal-a149ef9be851-411859bcaa3197d858e1",
+        "container": "36700cc16ab635f261af9c2faf469249899f8f2419bf1fda80dabeeb685115a1",
+        "image": "sha256:ced4b824545693047287dd91deefc7eb2f66f277c9d5b3d905313c444c6ddbc2",
+        "clientSha256": "c58f2108160471ddecc4180000971217b72d937b3424e453d80d69f1a380639d"
+      },
+      {
+        "activation": 5,
+        "containerName": "metaontoos-personal-a149ef9be851-be9029b13c70422c78bf",
+        "container": "ec157ec30a3d0f025dbc43015101fbd72c75c31d5f1281f0872182fdf1ad6792",
+        "image": "sha256:ced4b824545693047287dd91deefc7eb2f66f277c9d5b3d905313c444c6ddbc2",
+        "clientSha256": "c58f2108160471ddecc4180000971217b72d937b3424e453d80d69f1a380639d"
+      },
+      {
+        "activation": 6,
+        "containerName": "metaontoos-personal-a149ef9be851-411859bcaa3197d858e1",
+        "container": "ac9d6be8281c0eca35e38bc796c8022535bbd3a3f9afffb1cc14ca14a201c75f",
+        "image": "sha256:ced4b824545693047287dd91deefc7eb2f66f277c9d5b3d905313c444c6ddbc2",
+        "clientSha256": "c58f2108160471ddecc4180000971217b72d937b3424e453d80d69f1a380639d"
+      }
+    ]
+  },
+  "sourceFingerprints": {
+    "backend/scripts/verify-dsh-administrator.ts": "a3cc8cd03d329b7db05d56af89a5610147d24855a5cd12d7df6220eafda7a869",
+    "backend/scripts/verify-personal-runtime.ts": "39084ce5dcec99ba17e988cc8af857474aeaa1dac4116c5b87f403f1450cfc4c",
+    "integrations/dsh-workbench/verification/personal-runtime/browser.mjs": "76af8aff7170d57ffcd181e92ae34457dbac25f3fe215345cf319e06ff4e4b65",
+    "integrations/dsh-workbench/verification/personal-runtime/model-fixture.mjs": "dffbfeb4695c09e73e6e4a58b4f7ec0a4e03715de8fd0af04745f902a45e3eca"
+  },
+  "expectedCloseCancellations": {
+    "native": [
+      {
+        "generation": 1,
+        "startedAt": 1792119804474,
+        "owner": "member",
+        "administration": true,
+        "check": "cold restore retains both own volumes catalogs keys Agent defaults parameters and history",
+        "failure": {
+          "name": "Error",
+          "code": "PERSONAL_RUNTIME_POOL_CLOSED",
+          "syscall": null
+        },
+        "endedAt": 1792119804567,
+        "elapsedMs": 93,
+        "runtimeClosingAt": 1792119804523,
+        "poolClosingAt": 1792119804523,
+        "poolClosedAt": 1792119808355
+      }
+    ],
+    "ordinary": []
+  },
+  "unexpectedAuthGatewayPageDenials": 0,
+  "receipt": {
+    "digest": "b4a5209b5195d3fc1f8f628495653eec31a8fa3aff1332e02d0068b957ee23df",
+    "clientSha": "c58f2108160471ddecc4180000971217b72d937b3424e453d80d69f1a380639d",
+    "imageId": "sha256:ced4b824545693047287dd91deefc7eb2f66f277c9d5b3d905313c444c6ddbc2",
+    "image": "metaontoos-personal-dsh:0.2.1-alpha.2",
+    "builtAt": "2026-10-16T03:00:13.283Z"
+  }
+}
