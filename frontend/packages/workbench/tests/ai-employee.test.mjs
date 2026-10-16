@@ -8,6 +8,32 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {employeeComponentDriver,employeeComponent,employeeButton,deferredEmployeeResult} from './employee-component-driver.mjs';
 const employeeFixture=(id,name=id)=>({id,key:id,kind:'employee',name,revision:0,status:'active',publishedVersion:null,draft:{description:'',role:'',responsibilities:[],instructions:'',useCases:[],boundaries:[],inputRequirements:'',outputRequirements:'',provider:{mode:'initiator-default'},skills:[],allowedTools:[]},createdAt:'2026-10-16T00:00:00Z',updatedAt:'2026-10-16T00:00:00Z',createdBy:'person',updatedBy:'person'});
 const directory={models:async()=>({default:null,groups:[],unavailableProviders:[]}),openWorkbench(){}};
+const builtinElement=hub=>employeeComponent(hub.tree,'BuiltinEmployee');
+const builtinProps=async runtimeDirectory=>{const driver=employeeComponentDriver(),hub=driver.mount(driver.AiHubPage,{service:{},runtime:runtimeDirectory}),element=builtinElement(hub);assert.ok(element,'AI center exposes its builtin independent of employee database');return {driver,hub,element};};
+test('builtin employee displays canonical read-only capabilities and prevents duplicate start clicks',async()=>{
+ const definition=JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../src/contracts/metaontoos-agent.json',import.meta.url),'utf8')),start=deferredEmployeeResult(),calls=[];
+ const runtimeDirectory={...directory,presets:async()=>[{id:'metaontoos',name:'MetaOntoOS',description:definition.description,config:definition.employee,available:true}],startPreset:id=>{calls.push(id);return start.promise;}};
+ const {driver,element}=await builtinProps(runtimeDirectory),builtin=driver.mount(element.type,element.props);await builtin.flush();
+ const text=JSON.stringify(builtin.tree);for(const label of ['平台内置','MetaOntoOS','企业本体分析与决策助手','沿用发起人的个人模型配置','职责','指令','技能','边界','输出要求'])assert.ok(text.includes(label),label);
+ assert.equal(text.includes('保存草稿'),false);assert.equal(text.includes('发布版本'),false);
+ const action=employeeButton(builtin.tree,'开始对话');assert.ok(action);action.props.onClick();action.props.onClick();await builtin.flush();assert.deepEqual(calls,['metaontoos']);start.resolve();await builtin.flush();assert.equal(employeeButton(builtin.tree,'开始对话').props.disabled,false);builtin.unmount();
+});
+test('builtin employee stays unavailable without runtime support and hides failures and stale identity results',async()=>{
+ const first=await builtinProps(directory),missing=first.driver.mount(first.element.type,first.element.props);await missing.flush();assert.equal(employeeButton(missing.tree,'开始对话').props.disabled,true);assert.ok(JSON.stringify(missing.tree).includes('不可用'));missing.unmount();
+ const late=deferredEmployeeResult(),runtimeA={...directory,presets:()=>late.promise,startPreset:async()=>{}},testCase=await builtinProps(runtimeA),builtin=testCase.driver.mount(testCase.element.type,testCase.element.props);await builtin.flush();
+ builtin.render({runtime:{...directory,presets:async()=>{throw Error('secret catalog');},startPreset:async()=>{}}});await builtin.flush();late.resolve([{id:'metaontoos',available:true}]);await builtin.flush();assert.equal(employeeButton(builtin.tree,'开始对话').props.disabled,true);assert.equal(JSON.stringify(builtin.tree).includes('secret'),false);builtin.unmount();
+});
+test('builtin start failures remain retryable without leaking host errors or replacing self-created edits',async()=>{
+ const definition=JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../src/contracts/metaontoos-agent.json',import.meta.url),'utf8')),saved=employeeFixture('A'),service={list:async()=>({resources:[saved],principalId:'person',canWrite:true,nextCursor:null}),get:async()=>saved};
+ const runtimeDirectory={...directory,presets:async()=>[{id:'metaontoos',name:'MetaOntoOS',description:definition.description,config:definition.employee,available:true}],startPreset:async()=>{throw Error('secret host');}},state=await employeeWorkspace(service,runtimeDirectory);
+ state.view().onSelect(saved);await state.workspace.flush();const edit=structuredClone(state.view().session.edit);edit.name='正在编辑';state.view().onEdit(edit);await state.workspace.flush();
+ const entry=await builtinProps(runtimeDirectory),builtin=entry.driver.mount(entry.element.type,entry.element.props);await builtin.flush();employeeButton(builtin.tree,'开始对话').props.onClick();await builtin.flush();assert.equal(JSON.stringify(builtin.tree).includes('secret'),false);assert.ok(JSON.stringify(builtin.tree).includes('启动失败'));assert.equal(employeeButton(builtin.tree,'开始对话').props.disabled,false);assert.equal(state.view().session.edit.name,'正在编辑');builtin.unmount();state.workspace.unmount();
+});
+test('a preset removed after initial roster disables the builtin following failed start',async()=>{
+ const definition=JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../src/contracts/metaontoos-agent.json',import.meta.url),'utf8'));let available=true;
+ const runtimeDirectory={...directory,presets:async()=>[{id:'metaontoos',name:'MetaOntoOS',description:definition.description,config:definition.employee,available,message:available?undefined:'当前预设不可用'}],startPreset:async()=>{available=false;throw Error('preset removed');}};
+ const entry=await builtinProps(runtimeDirectory),builtin=entry.driver.mount(entry.element.type,entry.element.props);await builtin.flush();employeeButton(builtin.tree,'开始对话').props.onClick();await builtin.flush();assert.equal(employeeButton(builtin.tree,'开始对话').props.disabled,true);assert.ok(JSON.stringify(builtin.tree).includes('当前预设不可用'));builtin.unmount();
+});
 async function employeeWorkspace(service,runtimeDirectory=directory,runtime=employeeComponentDriver()){const hub=runtime.mount(runtime.AiHubPage,{service,runtime:runtimeDirectory}),workspaceElement=employeeComponent(hub.tree,'EmployeeWorkspace');assert.ok(workspaceElement);const workspace=runtime.mount(workspaceElement.type,workspaceElement.props);await workspace.flush();return {runtime,workspace,view:()=>workspace.tree.props};}
 
 test('actual employee model configuration action returns to the workbench and restores unsaved input on return',async()=>{
@@ -55,7 +81,7 @@ test('actual employee hub defaults to employee and renders exactly three primary
  const result=integrationRequire('esbuild').buildSync({stdin:{contents:`export * from './features/ai/AiHubPage.tsx'; export * from './features/ai/employees/EmployeeDetail.tsx'; export * from './ui/WorkbenchUI.tsx';`,resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react'],loader:{'.css':'empty'}});
  const compiled={exports:{}};compileFunction(result.outputFiles[0].text,['require','module','exports'])(require,compiled,compiled.exports);
  const {createHttpAiService}=await import('../src/services/http-ai-service.ts');
- const text=renderToStaticMarkup(React.createElement(compiled.exports.AiHubPage,{service:createHttpAiService({fetch:async()=>{throw Error('SSR must not send requests');}}),runtime:{models:async()=>({default:null,groups:[],unavailableProviders:[]}),openWorkbench(){}}}));
+ const text=renderToStaticMarkup(React.createElement(compiled.exports.WorkbenchUIProvider,{value:{Button:'button',Input:'input',Modal:'dialog',Icon:'span'}},React.createElement(compiled.exports.AiHubPage,{service:createHttpAiService({fetch:async()=>{throw Error('SSR must not send requests');}}),runtime:{models:async()=>({default:null,groups:[],unavailableProviders:[]}),openWorkbench(){}}})));
  for(const label of ['数字员工','A2A / MCP 连接','任务与测评'])assert.ok(text.includes(label));
  assert.equal((text.match(/data-ai-area=/g)||[]).length,3);assert.equal(text.includes('智能资源类型'),false);assert.ok(text.includes('data-ai-area="employees" aria-current="page"'));
  assert.match(text,/<div[^>]+class="moo-ai-root"[^>]+data-testid="ai-frontend"[^>]+data-metaontoos-main="AI"/);
