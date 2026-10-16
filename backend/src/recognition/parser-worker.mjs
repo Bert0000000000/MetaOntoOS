@@ -58,6 +58,7 @@ function table(sheet,rows){
     profiles.push({column:c+1,name:header.values[c]??'',nonEmpty:values.length,distinct:new Set(values).size,types});
   }
   const populated=data.filter(row=>row.values.slice(start-1,end).some(value=>value.trim()!=='')),samples=workerData.nonEmptyPreview?[header,...populated]:rows;
+  if(workerData.persistRows)return {sheet,headerRow:header.row,columnStart:start,rowCount:rows.length,dataRowCount:populated.length,columnCount:end-start+1,sampledRows:rows.length,sampleLimit:rows.length,rows,columns:profiles};
   if(workerData.previewPage&&(!workerData.previewPage.sheet||workerData.previewPage.sheet===sheet)){
     const {page,pageSize}=workerData.previewPage,totalPages=Math.max(1,Math.ceil(populated.length/pageSize));
     if(page>totalPages)fail('页码超出此工作表的数据范围，请返回第一页。','PREVIEW_PAGE_RANGE');

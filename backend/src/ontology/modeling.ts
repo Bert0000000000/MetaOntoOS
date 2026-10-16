@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { OntologyModel, OntologySnapshot } from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
 import { definitionCollections,type ModelingCommand,type PublicationTarget,type PublicationCheck,type DataPreviewRequest,type DataPreviewResult,type SourcePreview } from '../../../frontend/packages/workbench/src/contracts/ontology-modeling.ts';
 import { isRecord,records,modelDiff,semanticConsumers,definitionDependencies,assertNoNewDeprecatedReferences } from '../../../frontend/packages/workbench/src/services/modeling-helpers.ts';
-import {DRAFT_SEMANTIC_VERSION,formalObjectReleases,objectDraftSnapshot,objectSnapshotValidationModel} from '../../../frontend/packages/workbench/src/services/object-publication.ts';
+import {DRAFT_SEMANTIC_VERSION,formalObjectReleases,objectDraftSnapshot,objectSnapshotValidationModel,validPublicationVersion} from '../../../frontend/packages/workbench/src/services/object-publication.ts';
 import { validateOntologyModel,checkTransition,propertyDependencies } from '../../../frontend/packages/workbench/src/services/ontology-service.ts';
 import { DomainError,validateModel } from './domain.ts';
 import {emptyObjectSnapshot,freezeObjectSemantics,metricInputPinErrors,objectRelease,objectSemanticErrors,ownsDefinition,restoreObjectDraft} from './object-publication.ts';
@@ -156,6 +156,7 @@ export function applyModelingCommand(snapshot:OntologySnapshot,command:ModelingC
     case 'publish-object':{
       required(c.objectId,'本体对象标识');
       required(c.version,'发布版本');required(c.scope,'生效范围');required(c.changeNote,'变更说明');
+      if(!validPublicationVersion(c.version))throw new DomainError('发布版本只能使用数字版本编码，例如 1.0 或 1.0.0；不含 v 前缀、空格或其他文字。');
       reviewed(snapshot,c,{kind:'object',objectId:c.objectId},context);
       if(model.releases.some(release=>release.objectId===c.objectId&&release.version===c.version))throw new DomainError('该本体的发布版本已存在，版本必须唯一。');
       const owner=model.working.objects.find(object=>object.id===c.objectId),prior=formalObjectReleases(model,c.objectId).at(-1);

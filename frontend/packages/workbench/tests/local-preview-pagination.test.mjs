@@ -41,3 +41,13 @@ test('HTTP page readback rejects wrong pages, source identities, totals and inco
   const bad=payload(2);change(bad);await assert.rejects(service(bad).preview(request),/预览.*无效/);
  }
 });
+
+test('published file pagination keeps the exact published version and validates local file payloads',async()=>{
+ const request={objectId:'o',mode:'published',version:'v1.0',pagination:{page:2,pageSize:20,target:{taskId:'task',fileId:'file',sheet:'设备表'}}};
+ const result={...payload(2),mode:'published',modelVersion:'v1.0'};
+ const service=value=>createHttpOntologyServices({fetch:async()=>new Response(JSON.stringify(value))}).modeling;
+ assert.equal((await service(result).preview(request)).localData.files[0].tables[0].rows[1].values[0],'A21');
+ for(const change of [value=>value.modelVersion='2.0',value=>value.mode='local',value=>value.localData.objectId='foreign',value=>value.localData.files[0].sha256='invalid',value=>value.localData.files[0].tables[0].rows.pop()]){
+  const bad=structuredClone(result);change(bad);await assert.rejects(service(bad).preview(request),/预览.*无效/);
+ }
+});
