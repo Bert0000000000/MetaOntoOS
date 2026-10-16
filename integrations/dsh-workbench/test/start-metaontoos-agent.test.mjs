@@ -5,7 +5,7 @@ test('employee starts a fresh explicit native MetaOntoOS session without a defau
  const calls=[];
  const ctx={layout:{beginNavigation:()=>new AbortController().signal},remote:{session:{create:async args=>{calls.push(args);return {ok:true,value:{sessionId:'new-session',agentPreset:'metaontoos'}};}}},uiWorkspace:{openSession:id=>calls.push(id)}};
  await startMetaOntoOSConversation(ctx,{current:()=>true,cwd:'/workspace'});
- assert.deepEqual(calls,[{request:{cwd:'/workspace',agentPreset:'metaontoos'}},'new-session']);
+ assert.deepEqual(calls,[{cwd:'/workspace',agentPreset:'metaontoos'},'new-session']);
 });
 test('late account changes, superseding navigation and native refusal do not open a session',async()=>{
  for(const mode of ['account','navigation','refusal','wrong-preset']){

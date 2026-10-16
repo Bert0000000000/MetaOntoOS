@@ -24,3 +24,17 @@ test('provided chart is marked unverified, hostile labels are escaped, and empty
  const empty=renderToStaticMarkup(React.createElement(AgentChartView,{chart:{...chart('bar'),points:[]},canNavigate:true,onOpen(){}}));assert.ok(empty.includes('暂无数据'));
  const zero=renderToStaticMarkup(React.createElement(AgentChartView,{chart:{...chart('pie'),points:[{label:'a',value:0}]},canNavigate:true,onOpen(){}}));assert.ok(zero.includes('暂无可展示的占比'));
 });
+test('actual registered chart activation remains revoked across account A to B to a later A login',()=>{
+ const slots=new Map(),oldRef=React.useRef,oldSync=React.useSyncExternalStore,oldWindow=globalThis.window;
+ let token='account-a@1',owner={current:token};
+ React.useRef=()=>owner;React.useSyncExternalStore=(_subscribe,getSnapshot)=>getSnapshot();
+ globalThis.window={location:{hash:''},dispatchEvent(){}};
+ try{
+  const ctx={effect:run=>run(),slots:{inject:(_name,run)=>run(),register:(options,component)=>{slots.set(options.key??options.id,component);return()=>{};}}};
+  compiled.exports.registerMetaOntoOSChartViews(ctx,{identityKey:()=>token,subscribe:()=>()=>{}});
+  const View=slots.get('metaontoos_ontology_chart'),props={phase:'result',block:{kind:'tool-result',name:'metaontoos_ontology_chart',callId:'chart-call',isError:false,meta:{metaontoosChart:chart('bar')},subCalls:[]}};
+  const first=View(props);first.props.onOpen('orders');assert.equal(window.location.hash,'#ontology-object=orders');window.location.hash='';
+  token=undefined;assert.equal(View(props),null);token='account-b@3';assert.equal(View(props),null);token='account-a@5';assert.equal(View(props),null);first.props.onOpen('orders');assert.equal(window.location.hash,'');
+  owner={current:token};const cold=View(props);assert.ok(cold);cold.props.onOpen('orders');assert.equal(window.location.hash,'#ontology-object=orders');
+ }finally{React.useRef=oldRef;React.useSyncExternalStore=oldSync;if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow;}
+});
