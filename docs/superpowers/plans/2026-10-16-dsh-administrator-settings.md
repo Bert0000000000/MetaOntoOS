@@ -4,11 +4,11 @@
 
 **Goal:** Restore the unchanged official dsh settings/menu for each isolated account on 3103, and make the native model catalog the AI-center model source.
 
-**Architecture:** Compute a trusted capability in the existing live identity transaction and propagate it through the broker into the own-account runtime, gateway policy, and UI. Pin the official runtime; gate administrative namespaces/RPCs and rebuild an account runtime when its privilege changes.
+**Architecture:** Give each verified active account its own native runtime, settings, credential provider and conversations. Preserve the official settings UI. Platform business authorization remains live and separate from personal native management. Rotate private activation capabilities when login grants end; AI-center Models projects the current account's native catalog.
 
 **Tech Stack:** NestJS, PostgreSQL/Drizzle, Node.js gateway, Docker, official dsh 0.2.1-alpha.2, React.
 
-**Spec:** docs/superpowers/specs/2026-10-16-dsh-administrator-settings.md
+**Spec:** docs/superpowers/specs/2026-10-16-native-dsh-settings-and-model-source.md (earlier administrator-only design below is historical).
 
 **Latest user correction:** docs/superpowers/specs/2026-10-16-native-dsh-settings-and-model-source.md supersedes administrator-only personal-settings presentation. Tasks 1–3 below record earlier implementation/evidence; final delivery follows Tasks 4–6.
 
@@ -16,9 +16,9 @@
 
 - Reuse the pinned, unchanged official dsh 0.2.1-alpha.2 UI and APIs.
 - Derive `capabilities.dshAdmin` in the existing authenticated session resolution transaction.
-- Administration operates within the administrator account's existing isolated Docker runtime and volumes.
+- Each active account manages its own existing isolated Docker runtime and volumes, independently of platform role.
 - Keys remain write-only in the browser, including for administrators; credentials/resolve remains private.
-- Privilege changes must take effect for subsequent requests.
+- Platform privilege changes must take effect for business requests; personal settings do not change UI or runtime mode with that role.
 - Preserve all unrelated WIP/services/databases and retained private diagnostic data.
 
 ### Task 1: Trusted live administration capability
@@ -55,14 +55,14 @@
 
 ### Task 4: Original native settings for each account
 
-- [ ] Remove native settings launcher/header/action/row/footer overrides and settings-specific CSS; retain official UI and a compatible official-command deep link.
+- [ ] Remove native settings launcher/header/action/row/footer overrides and settings-specific CSS; retain official UI. Legacy links return to the workbench because the public SDK has no settings-open command.
 - [ ] Let each verified active account configure its own native instance independently of platform administrator role; preserve platform business authorization, credential privacy and account/volume boundaries.
 - [ ] Preserve stale private-request rejection across logout/relogin/activation, account switch and expiry; adjust covering tests for the user-corrected ownership semantics.
 - [ ] Run affected source tests/typecheck, commit owned files, and obtain task review.
 
 ### Task 5: Native model catalog in AI center
 
-- [ ] Replace the AI-center's duplicate model configuration UI with a safe current-account native catalog view and official settings action.
+- [ ] Replace the AI-center's duplicate model configuration UI with a safe current-account native catalog view, refresh and guidance to the original settings menu.
 - [ ] Expose provider/model references for a future digital-employee selector; keep the unimplemented employee module honestly unavailable and preserve existing backend model records/APIs.
 - [ ] Verify safe projection, account/session lifetime and native UI readback; commit owned files and obtain task review.
 
