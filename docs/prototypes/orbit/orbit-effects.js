@@ -139,7 +139,7 @@
         if(r>7||active){ctx.globalAlpha=alpha*(dark?.30:.15);ctx.drawImage(ball.halo,x-haloRadius,y-haloRadius,haloRadius*2,haloRadius*2);}
         ctx.fillStyle=ball.rim;ctx.globalAlpha=alpha*(dark?.72:.66);ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fill();
         ctx.globalAlpha=alpha;ctx.strokeStyle=ball.rim;ctx.lineWidth=.65;ctx.stroke();
-        if(r>7){ctx.globalAlpha=alpha*.7;ctx.fillStyle=colors[0];ctx.beginPath();ctx.arc(x-r*.22,y-r*.25,Math.max(1,r*.15),0,tau);ctx.fill();}
+        // Keep the flat node clean; an ink-colored spot is not a sphere highlight.
         ctx.restore();return;
       }
       ctx.globalAlpha=alpha*(dark?(active?1:.82):.5);ctx.drawImage(ball.halo,x-haloRadius,y-haloRadius,haloRadius*2,haloRadius*2);

@@ -91,6 +91,7 @@
   ].map(([a,b,name]) => ({a,b,name,type:'relation'}));
   const relations=input?(Array.isArray(input.relations)?input.relations:[]):sampleRelations;
   const links = [...hierarchy,...relations];
+  const spatialLinks = [...relations,...hierarchy];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const motionKey='metaontoos-orbit-motion-v1';
   let motionPreference='system';
@@ -652,14 +653,18 @@
     const s=1-t;return {x:s*s*s*a.x+3*s*s*t*c1.x+3*s*t*t*c2.x+t*t*t*b.x,y:s*s*s*a.y+3*s*s*t*c1.y+3*s*t*t*c2.y+t*t*t*b.y};
   }
   function connection(a,b,color,alpha,index,focused=false) {
-    if(alpha<.02)return;
+    if(alpha<.02)return false;
+    const length=Math.hypot(b.x-a.x,b.y-a.y),start=a.radius?a.radius+2:0,end=b.radius?b.radius+2:0;
+    if(length<=start+end+1)return false;
+    const ux=(b.x-a.x)/length,uy=(b.y-a.y)/length;
+    a={x:a.x+ux*start,y:a.y+uy*start};b={x:b.x-ux*end,y:b.y-uy*end};
     const dx=b.x-a.x,dy=b.y-a.y;
     const c1=focused?{x:a.x+dx*.48,y:a.y}:{x:a.x+dx*.35-dy*.12,y:a.y+dy*.35+dx*.12};
     const c2=focused?{x:b.x-dx*.35,y:b.y}:{x:a.x+dx*.7-dy*.12,y:a.y+dy*.7+dx*.12};
-    ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=focused?.8:.6;
+    ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=focused?1.5:ui.mode==='2d'?1.15:1.05;
     const straight=ui.mode==='2d'&&!ui.selected;
     ctx.beginPath();ctx.moveTo(a.x,a.y);if(straight)ctx.lineTo(b.x,b.y);else ctx.bezierCurveTo(c1.x,c1.y,c2.x,c2.y,b.x,b.y);ctx.stroke();
-    if(!focused&&(ui.reduceMotion||index%17!==0))return;
+    if(!focused&&(ui.reduceMotion||index%17!==0))return true;
     const t=((ui.time*(focused?.22:.10)+index*.137)%1+1)%1;
     const pulse=straight?{x:a.x+dx*t,y:a.y+dy*t}:pointAt(a,c1,c2,b,t),dark=app.dataset.theme==='dark';
     if(dark)cosmos.glow(pulse.x,pulse.y,focused?10:7,color,alpha*.7);
@@ -670,6 +675,7 @@
       ctx.beginPath();ctx.arc(point.x,point.y,focused?1.5:1,0,tau);ctx.fill();
     }
     ctx.globalAlpha=alpha*.15;ctx.beginPath();ctx.arc(pulse.x,pulse.y,focused?7:4,0,tau);ctx.fill();ctx.globalAlpha=1;
+    return true;
   }
   function paint(now) {
     frame=0;if(document.hidden||!onScreen||!width||!height)return;
@@ -691,12 +697,17 @@
     cosmos.background({width,height,time:ui.time,quiet:ui.reduceMotion});
     if(objects.length)renderCore(ui.reduceMotion?1:clamp((now-startTime)/1500,0,1));
     if(!ui.selected){
-      links.forEach((link,index)=>{
+      let visibleConnections=0;
+      const spatial=ui.mode==='3d',budget=width<600?48:96;
+      (spatial?spatialLinks:links).forEach((link,index)=>{
         const a=positions.get(link.a),b=positions.get(link.b);
         if((a.material.x<0&&b.material.x<0)||(a.material.x>width&&b.material.x>width)||(a.material.y<0&&b.material.y<0)||(a.material.y>height&&b.material.y>height))return;
-        const focused=(ui.hover||ui.focused)&&[link.a,link.b].includes(ui.hover||ui.focused),alpha=Math.min(a.opacity,b.opacity)*(focused?.75:link.type==='relation'?.25:.20);
-        if(ui.mode==='3d'&&!focused&&(link.type!=='hierarchy'||byId.get(link.a)?.parentId||roots.length>12))return;
-        connection(a.material||a,b.material||b,link.type==='relation'?palette.relation:palette.hierarchy,alpha,index);
+        const focused=Boolean((ui.hover||ui.focused)&&[link.a,link.b].includes(ui.hover||ui.focused));
+        // A bounded relation layer leaves the original sphere, rings and motion intact.
+        if(spatial&&!focused&&(visibleConnections>=budget||Math.max(a.z,b.z)<-.15))return;
+        const depth=spatial&&!focused ? .6+.4*clamp((Math.min(a.z,b.z)+1)/2,0,1) : 1;
+        const alpha=Math.min(a.opacity,b.opacity)*(focused?.85:link.type==='relation'?.56:.46)*depth;
+        if(connection(a.material||a,b.material||b,link.type==='relation'?palette.relation:palette.hierarchy,alpha,index,focused)&&spatial&&!focused)visibleConnections++;
       });
     } else {
       const source=positions.get(ui.selected),branch=children(ui.selected),targets=branch.length?branch.map(object=>positions.get(object.id)):[...propPositions.values()];
