@@ -71,6 +71,10 @@ export async function nativeChat(page,owner,{channel=owner.channels[0],newSessio
  const rootModel=page.getByRole('menuitem',{name:/^模型/}),modelMenu=page.getByRole('menu',{name:'模型',exact:true});
  await rootModel.or(modelMenu).first().waitFor();if(await rootModel.count())await rootModel.click();
  await page.getByRole('menuitemradio').filter({hasText:channel.model}).click();
+ // Official selection closes the menu and restores trigger focus only after its
+ // async RPC settles. Filling before that barrier can lose Enter to the trigger.
+ await modelMenu.waitFor({state:'hidden'});
+ await page.getByRole('button',{name:'选择模型，当前 '+channel.model,exact:true}).waitFor();
  if(attachment){await page.locator('input[type="file"]').first().setInputFiles(attachment);await page.getByRole('button',{name:'移除图片 '+attachment.name,exact:true}).waitFor();}
  const composer=page.locator('[contenteditable="true"][role="textbox"],textarea').filter({visible:true}).first();
  await composer.fill(marker+' Return the controlled acceptance answer for my selected channel.');
