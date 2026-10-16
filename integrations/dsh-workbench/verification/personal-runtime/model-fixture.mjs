@@ -12,11 +12,13 @@ export async function startModelFixture(owners,{onRequest=()=>{},latencyMs=400}=
   if(!Object.values(markers).every(marker=>typeof marker==='string'&&/^NATIVE_ACCEPTANCE:\S+$/.test(marker)&&![...requests,...rejected].some(entry=>entry.marker===marker)))throw Error('Barrier requires fresh non-null exact chat markers');
   let finish;const wait=new Promise(resolve=>{finish=resolve;});
   barrier={status:'armed',owners:[],markers:{...markers},channel,armedAt:Date.now(),releasedAt:null};
-  const timer=setTimeout(()=>{barrier.status='timed-out';barrier.releasedAt=Date.now();finish(false);},timeoutMs);
+  const timer=setTimeout(()=>{barrier.status='timed-out';barrier.failureCode='fixture/barrier-timeout';barrier.releasedAt=Date.now();finish(false);},timeoutMs);
   releaseBarrier=()=>{clearTimeout(timer);if(barrier.status==='armed'){barrier.status='closed';finish(false);}};
-  barrier.arrive=async entry=>{
-   if(barrier.status!=='armed'||entry.channel!==channel||!entry.stream||entry.marker!==markers[entry.owner])return true;
+  barrier.arrive=async(entry,response)=>{
+   if(entry.channel!==channel||!entry.stream||entry.marker!==markers[entry.owner])return true;
+   if(barrier.status!=='armed')return barrier.status==='released';
    if(!barrier.owners.includes(entry.owner))barrier.owners.push(entry.owner);
+   response.once('close',()=>{if(barrier.status==='armed'){barrier.owners=barrier.owners.filter(owner=>owner!==entry.owner);barrier.status='aborted';barrier.failureCode='fixture/barrier-participant-disconnected';barrier.releasedAt=Date.now();clearTimeout(timer);finish(false);}});
    if(expected.every(id=>barrier.owners.includes(id))){clearTimeout(timer);barrier.status='released';barrier.releasedAt=Date.now();finish(true);}
    return wait;
   };
@@ -43,7 +45,7 @@ export async function startModelFixture(owners,{onRequest=()=>{},latencyMs=400}=
    if(!entry.modelMatches){res.writeHead(400);res.end();return;}
    active.add(id);peak=Math.max(peak,active.size);
    res.once('close',()=>{active.delete(id);entry.endedAt??=Date.now();});
-   if(barrier&&!await barrier.arrive(entry)){res.writeHead(504,{'Content-Type':'application/json'});res.end(JSON.stringify({error:{code:'fixture/barrier-timeout'}}));return;}
+   if(barrier&&!await barrier.arrive(entry,res)){if(!res.destroyed){res.writeHead(504,{'Content-Type':'application/json'});res.end(JSON.stringify({error:{code:barrier.failureCode??'fixture/barrier-closed'}}));}return;}
    await new Promise(resolve=>setTimeout(resolve,latencyMs));
    const choice=content=>({id,object:'chat.completion.chunk',created:Math.floor(Date.now()/1000),model:owner.model,choices:[{index:0,delta:content,finish_reason:null}]});
    if(body.stream!==true){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({id,object:'chat.completion',created:Math.floor(Date.now()/1000),model:owner.model,choices:[{index:0,message:{role:'assistant',content:owner.answer},finish_reason:'stop'}],usage:{prompt_tokens:5,completion_tokens:5,total_tokens:10}}));return;}

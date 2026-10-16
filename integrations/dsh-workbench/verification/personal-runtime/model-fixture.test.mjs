@@ -57,3 +57,18 @@ test('another channel with exact owner marker cannot release the primary-owner b
   assert.equal((await send(fixture,'b','NATIVE_ACCEPTANCE:b')).status,200);assert.equal((await first).status,200);
  }finally{await fixture.close();}
 });
+test('an actual held HTTP participant abort fails the barrier before the other owner arrives',async()=>{
+ const fixture=await startModelFixture(owners,{latencyMs:0});
+ const abort=new AbortController();
+ try{
+  fixture.armBarrier({markers:{a:'NATIVE_ACCEPTANCE:a',b:'NATIVE_ACCEPTANCE:b'},channel:'acceptance-primary',timeoutMs:1000});
+  const first=fetch(fixture.localURL+'/chat/completions',{method:'POST',signal:abort.signal,headers:{Authorization:'Bearer key-a','Content-Type':'application/json'},body:JSON.stringify({model:'model-a',stream:true,messages:[{role:'user',content:'NATIVE_ACCEPTANCE:a'}]})});
+  const rejected=assert.rejects(first);
+  let deadline=Date.now()+500;while(!fixture.requests.length&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,5));assert.equal(fixture.requests.length,1);
+  abort.abort();await rejected;
+  deadline=Date.now()+500;while(fixture.requests[0].endedAt===null&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,5));assert.notEqual(fixture.requests[0].endedAt,null);
+  const second=await send(fixture,'b','NATIVE_ACCEPTANCE:b');
+  assert.equal(second.status,504);assert.match(second.body,/fixture\/barrier-participant-disconnected/);
+  assert.equal(fixture.barrier.status,'aborted');assert.ok(!fixture.barrier.owners.includes('a'));
+ }finally{abort.abort();await fixture.close();}
+});

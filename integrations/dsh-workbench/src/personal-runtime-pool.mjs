@@ -116,7 +116,7 @@ export function createPersonalRuntimePool({runtimeRoot,image,brokerOrigin,public
   function serialize(key,task){const result=(queues.get(key)??Promise.resolve()).then(task);const settled=result.then(()=>undefined,()=>undefined);queues.set(key,settled);void settled.then(()=>{if(queues.get(key)===settled)queues.delete(key);});return result;}
   return {
     async ensure(owner){const key=ownerKey(owner);return serialize(key,async()=>{
-      if(closed)throw new Error('Personal runtime unavailable.');
+      if(closed)throw Object.assign(new Error('Personal runtime unavailable.'),{code:'PERSONAL_RUNTIME_POOL_CLOSED'});
       try {
         const current=states.get(key);
         if(current&&current.capability===owner.capability&&current.administration===(owner.administration===true)){const info=await inspect('container',current.containerId);if(await held(current,key)&&owned(info,key,current.lease.nonce,'native')&&info.State?.Running)return current.result;}
