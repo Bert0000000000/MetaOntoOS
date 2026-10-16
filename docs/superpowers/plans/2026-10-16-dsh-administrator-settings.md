@@ -44,6 +44,8 @@
 
 ### Task 3: Real acceptance, review, and 3103 handoff
 
+Historical scope: administrator fixture passed9gates, then the user superseded the role-specific UI before handoff. Final corrected acceptance and handoff are tracked in Task6.
+
 **Files:** dedicated admin acceptance runner/report under integrations/dsh-workbench; development delivery docs and this checklist.
 
 **Interfaces:** Consume Tasks 1-2. Use existing dedicated test config/provider fixture, actual Docker, official browser APIs, and current production launcher with receipt matching.
@@ -55,20 +57,20 @@
 
 ### Task 4: Original native settings for each account
 
-- [ ] Remove native settings launcher/header/action/row/footer overrides and settings-specific CSS; retain official UI. Legacy links return to the workbench because the public SDK has no settings-open command.
-- [ ] Let each verified active account configure its own native instance independently of platform administrator role; preserve platform business authorization, credential privacy and account/volume boundaries.
-- [ ] Preserve stale private-request rejection across logout/relogin/activation, account switch and expiry; adjust covering tests for the user-corrected ownership semantics.
-- [ ] Run affected source tests/typecheck, commit owned files, and obtain task review.
+- [x] Remove native settings launcher/header/action/row/footer overrides and settings-specific CSS; retain official UI. Legacy links return to the workbench because the public SDK has no settings-open command.
+- [x] Let each verified active account configure its own native instance independently of platform administrator role; preserve platform business authorization, credential privacy and account/volume boundaries.
+- [x] Preserve stale private-request rejection across logout/relogin/activation, account switch and expiry; adjust covering tests for the user-corrected ownership semantics.
+- [x] Run affected source tests/typecheck, commit owned files, and obtain task review.
 
 ### Task 5: Native model catalog in AI center
 
-- [ ] Replace the AI-center's duplicate model configuration UI with a safe current-account native catalog view, refresh and guidance to the original settings menu.
-- [ ] Expose provider/model references for a future digital-employee selector; keep the unimplemented employee module honestly unavailable and preserve existing backend model records/APIs.
-- [ ] Verify safe projection, account/session lifetime and native UI readback; commit owned files and obtain task review.
+- [x] Replace the AI-center's duplicate model configuration UI with a safe current-account native catalog view, refresh and guidance to the original settings menu.
+- [x] Expose provider/model references for a future digital-employee selector; keep the unimplemented employee module honestly unavailable and preserve existing backend model records/APIs.
+- [x] Verify safe projection, account/session lifetime and native UI readback; commit owned files and obtain task review.
 
 ### Task 6: Review and 3103 delivery
 
-- [ ] Run relevant checks and real owned-account acceptance for the final corrected behavior; retain earlier failures and actual coverage limits.
+- [x] Run relevant checks and real owned-account acceptance for the final corrected behavior; retain earlier failures and actual coverage limits.
 - [ ] Obtain broad final review and resolve load-bearing findings.
 - [ ] Preserve canonical WIP hashes, fast-forward locally, perform managed restart and verify exact artifact/receipt/health and signed-in original settings UI at 3103.
 - [ ] Record final verification and report the corrected native UI/configuration boundary.
