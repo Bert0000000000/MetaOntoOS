@@ -38,7 +38,7 @@ import aiStyles from '../../../frontend/packages/workbench/src/features/ai/ai.cs
 import employeeStyles from '../../../frontend/packages/workbench/src/features/ai/employees/employee.css';
 import sharedStyles from '../../../frontend/packages/workbench/src/features/shared/shared.css';
 
-export const inject = [...workbenchInject, 'theme','uiSession'];
+export const inject = [...workbenchInject, 'theme','uiSession','remote','remote.session'];
 const HOME = 'metaontoos-home' as MainPanelId;
 const WEBSITE = 'metaontoos-website' as MainPanelId;
 
