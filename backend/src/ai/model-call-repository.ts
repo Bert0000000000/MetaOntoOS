@@ -19,6 +19,7 @@ export class ModelCallRepository extends AiRepository{
  private session?:VerifiedIdentity;
  override forActor(actor:{principalId:string;createdAt:string}&Partial<VerifiedIdentity>):ModelCallRepository{
   const repository=new ModelCallRepository({...this.config,principalId:actor.principalId,sessionCreatedAt:actor.createdAt},{client:this.client,db:this.db});
+  repository.bindIdentity(actor);
   // Only the trusted server identity projection is carried, never the cookie or tokens.
   repository.session={id:actor.id!,principalId:actor.principalId,email:actor.email!,label:actor.label!,createdAt:actor.createdAt,expiresAt:actor.expiresAt!,sessionAgeMinutes:actor.sessionAgeMinutes!,sessionId:actor.sessionId};return repository;
  }

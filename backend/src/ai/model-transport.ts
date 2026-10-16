@@ -34,7 +34,8 @@ function parseResponse(config:ModelConfig,raw:Buffer,key:string,requestId:string
   const choice=Array.isArray(body.choices)?body.choices[0]:null;
   if(!object(choice)||!object(choice.message)||choice.message.role!=='assistant')throw new ProviderFailure('INVALID_PROVIDER_RESPONSE');
   // Text operations require a normally completed answer; partial or tool-call turns cannot replay.
-  if(choice.finish_reason!=='stop'||choice.message.tool_calls!==undefined||choice.message.function_call!==undefined)throw new ProviderFailure('INCOMPLETE_PROVIDER_OUTPUT');
+  const tools=choice.message.tool_calls,fn=choice.message.function_call;
+  if(choice.finish_reason!=='stop'||tools!=null&&(!Array.isArray(tools)||tools.length!==0)||fn!=null)throw new ProviderFailure('INCOMPLETE_PROVIDER_OUTPUT');
   text=choice.message.content;
  }else{
   if(body.status!=='completed')throw new ProviderFailure('INCOMPLETE_PROVIDER_OUTPUT');

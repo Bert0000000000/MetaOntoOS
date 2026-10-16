@@ -5,6 +5,17 @@ import {createServer} from 'node:http';
 import type {AddressInfo} from 'node:net';
 import {randomUUID} from 'node:crypto';
 const input={system:'Fixture only',messages:[{role:'user',content:'hello'}],tools:[]};
+test('completed Chat accepts absent/null/empty no-action fields and rejects malformed or actual actions',async()=>{
+ const {invokeModel}=await import('../src/ai/model-transport.ts');let extra:any={};
+ const server=createServer((_req,res)=>{res.setHeader('content-type','application/json');res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{role:'assistant',content:'complete',...extra}}],usage:{prompt_tokens:7,completion_tokens:3}}));});
+ await new Promise<void>(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+(server.address() as AddressInfo).port;
+ const config={description:'',mode:'internal',protocol:'openai-completions',modelId:'fixture',endpoint:origin+'/v1',credentialRef:'fixture',capabilities:['text'],contextLimit:8192,maxOutputTokens:64,parameters:{},taskTypes:['conversation'],timeoutMs:1000,retries:0,allowBackup:false,backup:null};
+ const invoke=()=>invokeModel(config as never,input as never,'fixture-key',{allowedOrigins:[{origin,addresses:['127.0.0.1']}]},new AbortController().signal);
+ try{
+  for(extra of [{},{tool_calls:null},{tool_calls:[]},{function_call:null},{tool_calls:[],function_call:null}])assert.equal((await invoke()).text,'complete');
+  for(extra of [{tool_calls:{}},{tool_calls:''},{tool_calls:[{}]},{function_call:{}},{function_call:[]}])await assert.rejects(invoke(),(e:any)=>e.code==='INCOMPLETE_PROVIDER_OUTPUT'&&e.usage?.inputTokens===7);
+ }finally{server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));}
+});
 test('Responses rejects mixed and function-only actionable turns while retaining metadata and accepting reasoning plus text',async()=>{
  const {invokeModel}=await import('../src/ai/model-transport.ts');
  const message={type:'message',role:'assistant',status:'completed',content:[{type:'output_text',text:'completed answer'}]};

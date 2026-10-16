@@ -2,11 +2,11 @@ import {createHmac,timingSafeEqual} from 'node:crypto';
 import {DomainError} from '../ontology/domain.ts';
 import {AI_PAGE_BYTES,AI_PAGE_ROWS} from '../../../frontend/packages/workbench/src/contracts/ai-limits.ts';
 const invalid=():never=>{throw new DomainError('分页游标或搜索条件无效，请重新搜索。',422,'INVALID_CURSOR');};
-export function pageQuery(input:unknown,versions=false):{search:string;kind:'method'|'model';cursor?:string}{
+export function pageQuery(input:unknown,versions=false):{search:string;kind:'method'|'model'|'employee';cursor?:string}{
  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(key=>!(versions?['cursor']:['search','cursor','kind']).includes(key)))invalid();const v=input as Record<string,unknown>;
  if(v.search!==undefined&&(typeof v.search!=='string'||v.search.length>200)||v.cursor!==undefined&&(typeof v.cursor!=='string'||!v.cursor||v.cursor.length>2048))invalid();
- if(v.kind!==undefined&&v.kind!=='method'&&v.kind!=='model')invalid();
- return {kind:v.kind==='model'?'model':'method',search:typeof v.search==='string'?v.search.trim():'',...(typeof v.cursor==='string'?{cursor:v.cursor}:{})};
+ if(v.kind!==undefined&&v.kind!=='method'&&v.kind!=='model'&&v.kind!=='employee')invalid();
+ return {kind:v.kind==='employee'?'employee':v.kind==='model'?'model':'method',search:typeof v.search==='string'?v.search.trim():'',...(typeof v.cursor==='string'?{cursor:v.cursor}:{})};
 }
 /** The signature binds the continuation to current tenant/person/query/resource, not authority. */
 export function cursorCodec(secret:string,scope:string){

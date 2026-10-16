@@ -31,9 +31,11 @@ import recognitionStyles from '../../../frontend/packages/workbench/src/features
 import ontologyStyles from '../../../frontend/packages/workbench/src/features/ontology/ontology.css';
 import {SharedPage} from '../../../frontend/packages/workbench/src/features/shared/SharedPage';
 import {createHttpSharedService} from '../../../frontend/packages/workbench/src/services/http-shared-service';
-import {AiPage} from '../../../frontend/packages/workbench/src/features/ai/AiPage';
+import {AiHubPage} from '../../../frontend/packages/workbench/src/features/ai/AiHubPage';
+import {createEmployeeRuntimeDirectory} from './employee-runtime-directory';
 import {createHttpAiService} from '../../../frontend/packages/workbench/src/services/http-ai-service';
 import aiStyles from '../../../frontend/packages/workbench/src/features/ai/ai.css';
+import employeeStyles from '../../../frontend/packages/workbench/src/features/ai/employees/employee.css';
 import sharedStyles from '../../../frontend/packages/workbench/src/features/shared/shared.css';
 
 export const inject = [...workbenchInject, 'theme','uiSession'];
@@ -44,16 +46,17 @@ export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + websitePanelStyles + '\n' + personalSettingsStyles + '\n' + ontologyStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + websitePanelStyles + '\n' + personalSettingsStyles + '\n' + ontologyStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   let identity: PlatformIdentity | null = null;
   let recognitionBinding: {update:()=>void;dispose:()=>void}|undefined;
   let generation = 0, accountMode = false;
+  let launchPersonalSettings:(()=>void)|undefined;
   function services() {
     const current = generation;
     const fetch = createIdentityFetch(() => identity, globalThis.fetch.bind(globalThis), () => generation === current);
-    return { ai:createHttpAiService({fetch}), recognition:createHttpRecognitionService({fetch}), ontology: createHttpOntologyServices({ fetch, onSnapshot: snapshot => { if (generation === current) publishLiveOntology(snapshot); } }), shared: createHttpSharedService({ fetch }) };
+    return { ai:createHttpAiService({fetch}), employeeRuntime:createEmployeeRuntimeDirectory({catalog:()=>ctx.remote.session.modelCatalog(),current:()=>generation===current,openSettings:()=>{if(!launchPersonalSettings)throw Error('个人设置尚未准备好，请稍后重试。');launchPersonalSettings();}}), recognition:createHttpRecognitionService({fetch}), ontology: createHttpOntologyServices({ fetch, onSnapshot: snapshot => { if (generation === current) publishLiveOntology(snapshot); } }), shared: createHttpSharedService({ fetch }) };
   }
   let currentServices = services();
   let ontologyServices = currentServices.ontology, sharedService = currentServices.shared;
@@ -122,10 +125,11 @@ export function apply(ctx: Context) {
       <OntologyPage key={platformIdentityKey(user)} service={ontologyServices.ontology} draftService={ontologyServices.drafts} modeling={ontologyServices.modeling} recognition={currentServices.recognition} sessionId={accountSessionId(user, sessionId)} />
     </WorkbenchUIProvider>;
   }
-  function PlatformAi(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><AiPage key={platformIdentityKey(user)} service={currentServices.ai}/></WorkbenchUIProvider>;}
+  function PlatformAi(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><AiHubPage key={platformIdentityKey(user)} service={currentServices.ai} runtime={currentServices.employeeRuntime}/></WorkbenchUIProvider>;}
   function PlatformShared(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><SharedPage key={platformIdentityKey(user)} service={sharedService} authMode={accountMode?'account':undefined}/></WorkbenchUIProvider>;}
   function PlatformWebsite(){const user=useIdentity();return user?<WebsitePanel onOpenWorkbench={()=>ctx.layout.selectPanel(HOME)}/>:null;}
   function PersonalSettingsLauncher({wide,settingsOpen,openSettings}:{wide:boolean;settingsOpen:boolean;openSettings:()=>void}) {
+    useEffect(()=>{launchPersonalSettings=openSettings;return()=>{if(launchPersonalSettings===openSettings)launchPersonalSettings=undefined;};},[openSettings]);
     useEffect(()=>{if(window.location.hash==='#personal-settings'){openSettings();window.history.replaceState(null,'',window.location.pathname+window.location.search);}},[openSettings]);
     return <button type="button" className="moo-sidebar-footer-action" aria-label="个人配置" aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={openSettings} style={{width:'100%',padding:'9px 12px',display:'flex',alignItems:'center',gap:10,border:0,background:'transparent',color:'inherit',cursor:'pointer'}}><PlatformIcon name="settings" size={18}/>{wide&&<span>个人配置</span>}</button>;
   }

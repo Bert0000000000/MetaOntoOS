@@ -55,9 +55,9 @@ test('logout between outer model admission and the final transaction prevents ne
  const shared=new SharedRepository(config),identity=new IdentityService(config),models=new AiRepository(config),calls=new ModelCallRepository(config),admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}});
  const password='Fixture-Password-392!',denied=(e:any)=>e.code==='UNAUTHORIZED';
  try{
-  await shared.prepare();await identity.initialize({email:config.auth.bootstrapEmail,password,bootstrapToken:token});let state=(await shared.load()).state;
+  await shared.prepare();const bootstrap=await identity.initialize({email:config.auth.bootstrapEmail,password,bootstrapToken:token}),bootstrapActor=await identity.resolve(bootstrap.cookie.split(';')[0]!);let state=(await shared.load()).state;
   await shared.command({revision:state.revision,action:'credential-save',payload:{id:'fixture',name:'Fixture',subjectIds:[config.operatorId],resourceIds:['ai'],secret:'generated-fixture-key'}});
-  const model=await models.create({key:'atomic',name:'Atomic',kind:'model',config:{description:'',mode:'internal',protocol:'openai-completions',modelId:'fixture',endpoint:origin+'/v1',credentialRef:'fixture',capabilities:['text'],contextLimit:8192,maxOutputTokens:64,parameters:{},taskTypes:['conversation'],timeoutMs:5000,retries:0,allowBackup:false,backup:null}});
+  const model=await models.forActor(bootstrapActor).create({key:'atomic',name:'Atomic',kind:'model',config:{description:'',mode:'internal',protocol:'openai-completions',modelId:'fixture',endpoint:origin+'/v1',credentialRef:'fixture',capabilities:['text'],contextLimit:8192,maxOutputTokens:64,parameters:{},taskTypes:['conversation'],timeoutMs:5000,retries:0,allowBackup:false,backup:null}});
   for(const barrierAt of [1,3])await t.test('logout commits after outer admission '+barrierAt+' before durable boundary',async()=>{
    const cookie=(await identity.login({email:config.auth.bootstrapEmail,password})).cookie.split(';')[0]!,actor=await identity.resolve(cookie),runtime=new ModelCallRuntime();let admissions=0,release=()=>{},entered=()=>{};
    const barrier=new Promise<void>(r=>{release=r;}),ready=new Promise<void>(r=>{entered=r;});
