@@ -12,7 +12,7 @@ import {assertSharedAccess,evaluateAccess,checkCredential} from '../shared/domai
 import {assertActorSession,actorSessionAge} from '../shared/actor-session.ts';
 import {validateCreate,validateSave,normalizeConfig,resourceId,validateRevision,assertPublishable,assertEmployeePublishable,assertModelParametersSupported,normalizeModelConfig} from './domain.ts';
 import type {VerifiedIdentity} from '../identity/service.ts';
-import {assertPersistedCurrentSession} from '../identity/current-session.ts';
+import {assertPersistedCurrentSession,type PersistedCurrentSessionEvidence} from '../identity/current-session.ts';
 import type {AiKind} from '../../../frontend/packages/workbench/src/contracts/ai.ts';
 import * as schema from './schema.ts';
 import {fixedModelBackup} from './model-backup.ts';
@@ -22,7 +22,7 @@ export type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
 export class AiRepository{
  protected readonly client:ReturnType<typeof postgres>;protected readonly db:Database;
  constructor(protected readonly config:RuntimeConfig,connection?:{client:ReturnType<typeof postgres>;db:Database}){this.client=connection?.client??postgres(config.databaseUrl,{max:6,onnotice:()=>{}});this.db=connection?.db??drizzle(this.client,{schema});}
- protected sessionEvidence?:VerifiedIdentity;
+ protected sessionEvidence?:PersistedCurrentSessionEvidence;
  protected bindIdentity(actor:{principalId:string;createdAt:string}&Partial<VerifiedIdentity>){this.sessionEvidence={id:actor.id!,principalId:actor.principalId,email:actor.email!,label:actor.label!,createdAt:actor.createdAt,expiresAt:actor.expiresAt!,sessionAgeMinutes:actor.sessionAgeMinutes!,sessionId:actor.sessionId};}
  forActor(actor:{principalId:string;createdAt:string}&Partial<VerifiedIdentity>):AiRepository{const repository=new AiRepository({...this.config,principalId:actor.principalId,sessionCreatedAt:actor.createdAt},{client:this.client,db:this.db});repository.bindIdentity(actor);return repository;}
  protected get actor(){return this.config.principalId??this.config.operatorId;}

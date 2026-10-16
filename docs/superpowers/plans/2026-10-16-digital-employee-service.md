@@ -76,7 +76,7 @@ export interface EmployeeModelCatalog {
 }
 export interface EmployeeRuntimeDirectory {
  models(signal?:AbortSignal):Promise<EmployeeModelCatalog>;
- openSettings():void;
+ openWorkbench():void;
 }
 ```
 
@@ -105,7 +105,7 @@ Use current real UUID workspace/provider-fixture helpers to test duplicate key/C
 
 ```ts
 const employeeService=createHttpAiService({fetch:async()=>{throw Error('SSR must not send requests');}});
-const directory:EmployeeRuntimeDirectory={models:async()=>({default:null,groups:[],unavailableProviders:[]}),openSettings(){}};
+const directory:EmployeeRuntimeDirectory={models:async()=>({default:null,groups:[],unavailableProviders:[]}),openWorkbench(){}};
 const text=renderToStaticMarkup(<AiHubPage service={employeeService} runtime={directory}/>);
 for(const label of ['数字员工','A2A / MCP 连接','任务与测评'])assert.ok(text.includes(label));
 assert.equal(text.includes('智能资源类型'),false);
@@ -132,7 +132,7 @@ Route employee through the existing generic authorized resource operations. New 
 
 Migration runner must inspect the current employee-capable resource/version constraints under its existing verified-target transaction before deciding whether to replay0007. When employee-capable schema is present, retain it and skip only the superseded narrowing step; otherwise perform the historic setup then0009. Inconsistent schema state fails explicitly. Test a real employee row surviving a second run with unchanged row/history/private data, in addition to fresh schema setup.
 
-Native directory adapter whitelists actual `ModelCatalog.groups`, `default` and failed provider IDs/names; never return raw provider failure strings or configuration. Ignore responses after service identity generation changes and after AbortSignal. Empty/error directory is explicit; saving a draft does not require copying keys or inventing an available model. Opening个人dsh设置 uses the documented settings launcher callback, not a guessed private UI method. Named choices persist provider/model references; explicit initiator-default stays distinct from unavailable implicit fallback.
+Native directory adapter whitelists actual `ModelCatalog.groups`, `default` and failed provider IDs/names; never return raw provider failure strings or configuration. Ignore responses after service identity generation changes and after AbortSignal. Empty/error directory is explicit; saving a draft does not require copying keys or inventing an available model. Preserve the original native settings menu: the pinned public Shortcuts service has no settings-open invocation API. The truthful action 前往工作台配置模型 calls `openWorkbench()` through public `layout.selectPanel(HOME)` and guides the user to the original left-sidebar 设置; retain unsaved employee inputs across that trip. No private invocation, synthetic click or integration settings override. Named choices persist provider/model references; explicit initiator-default stays distinct from unavailable implicit fallback.
 
 Use current native UI primitives/theme/icons and main input bounds. Desktop list/detail layout; at390px stack or drill into details with a clear back control, keep all fields/actions reachable above the conversation dock. Add functional area navigation; connection/task panels state暂未开放 until those services land, with no invented records/counts/actions. Keep legacy components/source for compatibility tests if useful, but the actual client must mount the new hub; no alternate old AI primary route to satisfy stale browser assertions.
 

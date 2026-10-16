@@ -141,12 +141,16 @@ try {
         assert.ok(input.width <= 800 && input.height < 160);
         const metrics = await canvasEnd();
         await compactGeometry();
+        // Canvas replacement schedules its business-column alignment through the
+        // host MutationObserver/rAF; being inside main is an earlier condition.
+        const alignmentBefore=await page.evaluate(()=>{const dock=document.querySelector('[data-testid="metaontoos-chat-dock"]').getBoundingClientRect(),bounds=document.querySelector('[data-metaontoos-input-bounds]').getBoundingClientRect();return dock.left+dock.width/2-bounds.left-bounds.width/2;});
+        await page.waitForFunction(()=>{const dock=document.querySelector('[data-testid="metaontoos-chat-dock"]')?.getBoundingClientRect(),bounds=document.querySelector('[data-metaontoos-input-bounds]')?.getBoundingClientRect();return dock&&bounds&&Math.abs(dock.left+dock.width/2-bounds.left-bounds.width/2)<1;});
         const current = await dock().boundingBox();
         const bounds=await page.locator('[data-metaontoos-input-bounds]').boundingBox();
         assert.ok(Math.abs(current.x + current.width / 2 - bounds.x - bounds.width / 2) < 1, 'input is centred on business content');
         assert.ok(metrics.clearance >= current.height + 24);
         assert.ok(metrics.bottom < current.y, 'last content can scroll above the input');
-        report.canvasLayouts.push({ center: id, mainHeight: main.height, canvasHeight: box.height, inputWidth: current.width, inputHeight: current.height, clearance: metrics.clearance });
+        report.canvasLayouts.push({ center: id, mainHeight: main.height, canvasHeight: box.height, inputWidth: current.width, inputHeight: current.height, clearance: metrics.clearance, alignmentBefore, alignmentAfter:current.x+current.width/2-bounds.x-bounds.width/2 });
       }
       await center('ONTO');
     });

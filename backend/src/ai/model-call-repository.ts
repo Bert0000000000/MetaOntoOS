@@ -2,7 +2,7 @@ import {and,eq,sql,desc,lt,or} from 'drizzle-orm';
 import {randomUUID} from 'node:crypto';
 import type {SharedState,SharedAction} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 import type {VerifiedIdentity} from '../identity/service.ts';
-import {assertPersistedCurrentSession} from '../identity/current-session.ts';
+import {assertPersistedCurrentSession,type PersistedCurrentSessionEvidence} from '../identity/current-session.ts';
 import type {ModelCall,ModelSnapshot,ModelCheckInput,ModelInferenceInput,ModelSelection,ModelCallState} from '../../../frontend/packages/workbench/src/contracts/model-calls.ts';
 import {fixedModelBackup} from './model-backup.ts';
 import {AiRepository,type Tx} from './repository.ts';
@@ -16,7 +16,7 @@ import {operationInput,activeCall,callFingerprint} from './model-call-domain.ts'
 import {boundedPage,pageQuery,cursorCodec,catalogAnchor} from './pagination.ts';
 import type {ModelResult} from './model-transport.ts';
 export class ModelCallRepository extends AiRepository{
- private session?:VerifiedIdentity;
+ private session?:PersistedCurrentSessionEvidence;
  override forActor(actor:{principalId:string;createdAt:string}&Partial<VerifiedIdentity>):ModelCallRepository{
   const repository=new ModelCallRepository({...this.config,principalId:actor.principalId,sessionCreatedAt:actor.createdAt},{client:this.client,db:this.db});
   repository.bindIdentity(actor);

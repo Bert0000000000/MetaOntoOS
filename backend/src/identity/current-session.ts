@@ -4,13 +4,14 @@ import type {SharedState} from '../../../frontend/packages/workbench/src/contrac
 import type {VerifiedIdentity} from './service.ts';
 import {DomainError} from '../ontology/domain.ts';
 import * as schema from './schema.ts';
+export type PersistedCurrentSessionEvidence=Pick<VerifiedIdentity,'id'|'principalId'|'email'|'label'|'createdAt'|'expiresAt'|'sessionAgeMinutes'|'sessionId'>;
 type Database=PostgresJsDatabase<typeof schema>;
 type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
 const unauthorized=()=>new DomainError('请登录后访问工作区。',401,'UNAUTHORIZED');
 
 /** Caller holds the Shared workspace lock. Only persisted platform evidence is read;
  * provider verification/refresh and token decryption must stay outside this boundary. */
-export async function assertPersistedCurrentSession(tx:Pick<Tx,'select'>,state:SharedState,workspaceId:string,expected:VerifiedIdentity|undefined,binding:{id:string}|{cookieDigest:string}):Promise<()=>void>{
+export async function assertPersistedCurrentSession(tx:Pick<Tx,'select'>,state:SharedState,workspaceId:string,expected:PersistedCurrentSessionEvidence|undefined,binding:{id:string}|{cookieDigest:string}):Promise<()=>void>{
  if(!expected)throw unauthorized();
  const [session]=await tx.select({id:schema.sessions.id,accountId:schema.sessions.accountId,createdAt:schema.sessions.createdAt,expiresAt:schema.sessions.expiresAt,providerExpiresAt:schema.sessions.providerExpiresAt,revokedAt:schema.sessions.revokedAt}).from(schema.sessions).where(and(eq(schema.sessions.workspaceId,workspaceId),'id' in binding?eq(schema.sessions.id,binding.id):eq(schema.sessions.cookieDigest,binding.cookieDigest))).for('share');
  if(!session||session.revokedAt||session.accountId!==expected.id||expected.sessionId&&session.id!==expected.sessionId)throw unauthorized();
