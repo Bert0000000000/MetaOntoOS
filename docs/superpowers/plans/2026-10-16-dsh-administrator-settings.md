@@ -1,6 +1,6 @@
 # dsh Administrator Settings Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Restore official administrator dsh configuration, especially Agent presets, on 3103 while retaining per-account isolation.
 
@@ -25,9 +25,9 @@
 
 **Interfaces:** `/api/auth/session` adds `capabilities:{dshAdmin:boolean}`; sessionProjection retains only this validated boolean when supplied, old sessions without a capability remain non-administrators. VerifiedIdentity internal `dshAdmin` is not implicitly serialized.
 
-- [ ] Add failing tests for administrator, ordinary member, role revocation, and malformed capability projection.
-- [ ] Observe RED, derive the capability from the live shared/manage decision without extra provider/API calls, and add the safe HTTP projection.
-- [ ] Run focused tests and backend typecheck; review and commit only owned files. Dedicated DB: metaontoos_personal_ai_928cde4c85, never canonical production mutations.
+- [x] Add failing tests for administrator, ordinary member, role revocation, and malformed capability projection.
+- [x] Observe RED, derive the capability from the live shared/manage decision without extra provider/API calls, and add the safe HTTP projection.
+- [x] Run focused tests and backend typecheck; review and commit only owned files. Dedicated DB: metaontoos_personal_ai_928cde4c85, never canonical production mutations.
 
 ### Task 2: Role-aware official runtime and gateway
 
@@ -35,10 +35,10 @@
 
 **Interfaces:** Consume verified `identity.capabilities.dshAdmin===true`; returned own-account owner has `administration:boolean`. Pass only a validated 0/1 `METAONTOOS_DSH_ADMINISTRATION` into the runtime. `permitNativeRpc(endpoint,payload,{administration})`, `filterNativeSettings(...,{administration})`, and bootstrap use a strictly boolean, trusted server context. Session ownership and role must match before proxying and after awaited boundaries. The role does not alter account-volume keys.
 
-- [ ] Add failing policy/pool/broker/gateway tests for administrative visibility/admission, malformed or forged flags, demotion/mode recreation and unchanged ordinary-member denials.
-- [ ] Inspect installed official small remote declarations to enumerate the needed administrative methods/streams/namespaces, including Agent read/select/default and official plugin pages/Creator. Keep credential reads private and sandbox policy fixed.
-- [ ] Restore administrative official modules and UI conditional suppression; keep member restrictions. Make role changes rebuild the same own-account runtime and close stale channels.
-- [ ] Run the affected integration tests and frontend typecheck; review and commit only owned files.
+- [x] Add failing policy/pool/broker/gateway tests for administrative visibility/admission, malformed or forged flags, demotion/mode recreation and unchanged ordinary-member denials.
+- [x] Inspect installed official small remote declarations to enumerate the needed administrative methods/streams/namespaces, including Agent read/select/default and official plugin pages/Creator. Keep credential reads private and sandbox policy fixed.
+- [x] Restore administrative official modules and UI conditional suppression; keep member restrictions. Make role changes rebuild the same own-account runtime and close stale channels.
+- [x] Run the affected integration tests and frontend typecheck; review and commit only owned files.
 
 ### Task 3: Real acceptance, review, and 3103 handoff
 
