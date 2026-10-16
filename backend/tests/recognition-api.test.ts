@@ -97,6 +97,11 @@ test('real recognition API/DB persistence, forced RLS, original readback, select
     assert.equal(legacySources.objects[0].origin,'file');assert.equal(legacySources.objects[0].files[0].sha256,task.files[0].sha256,'existing file-created ontologies recover source identity from their completed run');
     assert.deepEqual(legacySources.objects[0].files[0].tables,[],'legacy receipts without an immutable parsed snapshot must not present the task current preview as adoption history');
     assert.equal(legacySources.objects[0].files[0].previewStatus,'unavailable');
+    const beforeSpecial=await baseRepo.load();
+    await baseRepo.command({type:'save-definition',collection:'objects',definition:{...beforeSpecial.model.working.objects[0],id:'o/one.设备',key:'special_source',name:'特殊标识本体'}},beforeSpecial.revision);
+    const specialRead=await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources?objectId='+encodeURIComponent('o/one.设备'),headers});
+    assert.equal(specialRead.statusCode,200);assert.equal(specialRead.json().objectId,'o/one.设备');assert.equal(specialRead.json().objects.length,1);assert.equal(specialRead.json().objects[0].storage.objectKey,'special_source');
+    assert.equal((await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources?objectId=one&objectId=two',headers})).statusCode,422);
     const foreign=new RecognitionRepository(new OntologyRepository({...local,workspaceId:'test-recognition-other-'+randomUUID()}));
     try{await assert.rejects(foreign.get(task.id),(e:any)=>e.status===404);}finally{await foreign.ontology.close();}
     const flags=await admin`select relname,relrowsecurity,relforcerowsecurity from pg_class where relnamespace='metaontoos_ontology'::regnamespace and relname in ('recognition_tasks','recognition_attachments','recognition_adoptions')`;assert.equal(flags.length,3);assert.ok(flags.every(row=>row.relrowsecurity&&row.relforcerowsecurity));

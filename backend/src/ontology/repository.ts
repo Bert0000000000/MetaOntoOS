@@ -66,6 +66,7 @@ export class OntologyRepository {
   check(target:PublicationTarget) {const captured=structuredClone(target);return this.transaction(async(_tx,current)=>checkPublication(current,captured,this.modelingContext()),'read');}
   preview(request:DataPreviewRequest) {const captured=structuredClone(request);return this.transaction(async(_tx,current)=>previewData(current,captured),'read');}
   localSources(objectId?:string) {return this.transaction(async(tx,current)=>{
+    if(objectId!==undefined&&(typeof objectId!=='string'||!objectId.trim()||objectId.length>200))throw new DomainError('本体标识格式无效。');
     if(objectId!==undefined&&!current.model.working.objects.some(object=>object.id===objectId))throw new DomainError('本体不存在。',404,'NOT_FOUND');
     const objectFilter=objectId===undefined?sql`true`:sql`a.result->'adopted' @> ${JSON.stringify([{kind:'object',id:objectId}])}::jsonb`;
     const adoptions=await tx.execute(sql`select (a.result-'snapshot')||jsonb_build_object('snapshot',jsonb_build_object('updatedAt',a.result#>'{snapshot,updatedAt}')) as result,case when a.result ? 'localSources' then null else t.payload end as task from metaontoos_ontology.recognition_adoptions a join metaontoos_ontology.recognition_tasks t on t.workspace_id=a.workspace_id and t.id=a.task_id where a.workspace_id=${this.config.workspaceId} and ${objectFilter}`) as unknown as LocalSourceAdoption[];
