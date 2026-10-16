@@ -27,6 +27,8 @@ import {loginOwner,configureProviders,nativeChat,captureThemes,safeScreenshot} f
 import {verifyStreamIsolation,connectStream} from '../../integrations/dsh-workbench/verification/personal-runtime/streams.mjs';
 // @ts-ignore meaningful native proof assertions
 import {overlappingOwnerRequests,terminalTurnFor,findUploadedImage} from '../../integrations/dsh-workbench/verification/personal-runtime/assertions.mjs';
+// @ts-ignore actual employee UI and personal native Remote boundary
+import {verifyEmployeeNativeCatalog} from '../../integrations/dsh-workbench/verification/ai-service/employees/native-catalog.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url)),output=resolve(root,'integrations/dsh-workbench/verification/personal-runtime');
 const base=await readConfig(),database=new URL(base.databaseUrl).pathname.slice(1),ci=process.env.CI==='true';
@@ -174,6 +176,10 @@ try {
   const rows=await admin`select account_id,reference,envelope from metaontoos_personal_ai.native_credentials where workspace_id=${workspaceId} and domain='reference'`;
   for(const owner of owners)for(const channel of owner.channels){assert.ok(rows.some(row=>row.account_id===owner.accountId&&row.reference===channel.route.toUpperCase().replaceAll('-','_')+'_API_KEY'));assert.ok(!JSON.stringify(rows).includes(channel.key));}
  });
+ await check('employee UI consumes the real own native catalog and enforces author versus reader permissions',async()=>{
+  const command=async(action:string,payload:unknown)=>{const state=(await setup(adminCookie,'/api/shared/state')).body.state;return setup(adminCookie,'/api/shared/commands',{revision:state.revision,action,payload});};
+  await verifyEmployeeNativeCatalog({pages,owners,origin,command,admin,workspaceId,output,secrets:privateValues,report});
+ });
  await check('actual concurrent native composer calls consume own provider/model/key and stream distinct answers',async()=>{
   const markers=Object.fromEntries(owners.map(owner=>[owner.id,'NATIVE_ACCEPTANCE:'+randomUUID()]));
   const chats=await Promise.all(owners.map((owner,i)=>nativeChat(pages[i],owner,{marker:markers[owner.id],...i===0?{attachment}:{}})));
@@ -279,7 +285,7 @@ try {
  }catch(error){report.cleanup.volumeFailure=redact(error);process.exitCode=1;}
  await cleanupStage('database-owned-rows');
  try{
-  const tables=['metaontoos_personal_ai.native_credentials','metaontoos_personal_ai.secrets','metaontoos_personal_ai.configs','metaontoos_identity.sessions','metaontoos_identity.accounts','metaontoos_shared.history','metaontoos_shared.secrets'];
+  const tables=['metaontoos_ai.model_calls','metaontoos_ai.versions','metaontoos_ai.changes','metaontoos_ai.resources','metaontoos_personal_ai.native_credentials','metaontoos_personal_ai.secrets','metaontoos_personal_ai.configs','metaontoos_identity.sessions','metaontoos_identity.accounts','metaontoos_shared.history','metaontoos_shared.secrets'];
   for(const table of tables)await admin`delete from ${admin(table)} where workspace_id=${workspaceId}`;
   await admin`delete from metaontoos_shared.workspaces where id=${workspaceId}`;
   for(const table of tables)assert.equal((await admin`select 1 from ${admin(table)} where workspace_id=${workspaceId}`).length,0);report.cleanup.database=true;

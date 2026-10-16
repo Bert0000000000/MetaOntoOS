@@ -13,14 +13,15 @@ import {dshRuntimePatch} from '../integrations/dsh-workbench/src/dsh-runtime-pat
 import {startModelProviderFixture} from './ai-model-provider-fixture.mjs';
 
 const mode=process.argv[2];
-if(process.argv.length!==3||!['--browser','--models','--model-execution','--floating','--interactive'].includes(mode))throw Error('Choose --browser, --models, --model-execution, --floating or --interactive explicitly.');
+if(process.argv.length!==3||!['--browser','--employees','--models','--model-execution','--floating','--interactive'].includes(mode))throw Error('Choose --browser, --employees, --models, --model-execution, --floating or --interactive explicitly.');
+const modelExecution=mode==='--model-execution';
 const root=fileURLToPath(new URL('../',import.meta.url)),integration=resolve(root,'integrations/dsh-workbench');
 const workspaceId='test-ai-ui-'+randomUUID(),apiPort=3144,origin='http://127.0.0.1:3143';
 const scope={optIn:process.env.METAONTOOS_ACCEPTANCE_MUTATIONS==='true',workspaceId,apiPort,origin};
 assertAiAcceptanceScope(scope);
 const platformDir='.local/ai-acceptance';
 const home=resolve(integration,platformDir,workspaceId),configFile=resolve(home,'api.json'),runtimeFile=resolve(integration,platformDir,'runtime.json');
-const out=process.env.METAONTOOS_AI_OUTPUT||resolve(integration,'verification/ai-service',mode==='--model-execution'?'model-execution':mode==='--models'?'model-registry':'method');
+const out=process.env.METAONTOOS_AI_OUTPUT||resolve(integration,'verification/ai-service',mode==='--employees'?'employees':mode==='--model-execution'?'model-execution':mode==='--models'?'model-registry':'method');
 const source=JSON.parse(await readFile(process.env.METAONTOOS_API_CONFIG||resolve(root,'backend/.local/runtime-config.json'),'utf8'));
 const adminConfig=JSON.parse(await readFile(resolve(root,'backend/.local/migration-admin.json'),'utf8'));
 assertAiDatabaseTarget({applicationUrl:source.databaseUrl,adminUrl:adminConfig.databaseUrl});
@@ -103,7 +104,7 @@ try{
   if(!schema.present)throw Error('Apply the verified AI migration explicitly before acceptance.');
   inventoryBefore=await inventory();
   report.inventoryCoverage={schemas:[...new Set(inventoryBefore.map(row=>row.table.split('.')[0]))],tables:inventoryBefore.map(row=>row.table),tableCount:inventoryBefore.length};
-  if(mode==='--model-execution'){providerFixture=await startModelProviderFixture(fixtureToken);config.modelNetwork={allowedOrigins:[{origin:providerFixture.origin,addresses:['127.0.0.1']}]};config.acceptanceFixture={origin:providerFixture.origin,token:fixtureToken};report.providerFixture={kind:'owned loopback HTTP protocol fixture',origin:providerFixture.origin,actualExternalProviderCalls:0};}
+  if(modelExecution){providerFixture=await startModelProviderFixture(fixtureToken);config.modelNetwork={allowedOrigins:[{origin:providerFixture.origin,addresses:['127.0.0.1']}]};config.acceptanceFixture={origin:providerFixture.origin,token:fixtureToken};report.providerFixture={kind:'owned loopback HTTP protocol fixture',origin:providerFixture.origin,actualExternalProviderCalls:0};}
   await mkdir(home,{recursive:true});await mkdir(out,{recursive:true});
   await writeFile(configFile,JSON.stringify(config),{mode:0o600});
   const snapshot=await verifyActiveSnapshot({localRoot:resolve(integration,'.local')});
@@ -123,7 +124,7 @@ try{
   console.log('AI acceptance services ready at '+origin+'; private admission is in the ignored runtime receipt.');
   if(mode==='--interactive')await new Promise(ok=>{if(abort.signal.aborted)ok();else abort.signal.addEventListener('abort',ok,{once:true});});
   else{
-    const browserScript=mode==='--floating'?'test-floating-input-browser.mjs':mode==='--model-execution'?'test-ai-model-execution-browser.mjs':mode==='--models'?'test-ai-model-browser.mjs':'test-ai-service-browser.mjs';
+    const browserScript=mode==='--floating'?'test-floating-input-browser.mjs':mode==='--employees'?'test-ai-employee-browser.mjs':modelExecution?'test-ai-model-execution-browser.mjs':mode==='--models'?'test-ai-model-browser.mjs':'test-ai-service-browser.mjs';
     const browserEnv=mode==='--floating'?{...env,METAONTOOS_PLATFORM_DIR:'.local/platform',METAONTOOS_BROWSER_OUTPUT:out}:env;
     const browser=launch([resolve(integration,'scripts',browserScript)],root,browserEnv,true);
     browser.on('message',async message=>{

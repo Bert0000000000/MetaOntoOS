@@ -188,21 +188,11 @@ jobs:
           METAONTOOS_CI_DATABASE_URL: postgres://postgres:metaontoos_ci_ephemeral@127.0.0.1:56422/postgres
           METAONTOOS_PLAYWRIGHT_PACKAGE: ${{ github.workspace }}/.github/ci/package.json
         run: node backend/node_modules/tsx/dist/cli.mjs --tsconfig backend/tsconfig.json backend/scripts/verify-personal-runtime.ts
-      - name: Verify persisted AI method service in the official workbench
+      - name: Verify agent-centered AI UI and persisted digital employees in the official workbench
         env:
           METAONTOOS_ACCEPTANCE_MUTATIONS: 'true'
           METAONTOOS_PLAYWRIGHT_PACKAGE: ${{ github.workspace }}/.github/ci/package.json
-        run: node scripts/ai-acceptance.mjs --browser
-      - name: Verify scoped AI model registration and constraints in the official workbench
-        env:
-          METAONTOOS_ACCEPTANCE_MUTATIONS: 'true'
-          METAONTOOS_PLAYWRIGHT_PACKAGE: ${{ github.workspace }}/.github/ci/package.json
-        run: node scripts/ai-acceptance.mjs --models
-      - name: Verify persisted AI model execution with an owned HTTP provider fixture
-        env:
-          METAONTOOS_ACCEPTANCE_MUTATIONS: 'true'
-          METAONTOOS_PLAYWRIGHT_PACKAGE: ${{ github.workspace }}/.github/ci/package.json
-        run: node scripts/ai-acceptance.mjs --model-execution
+        run: node scripts/ai-acceptance.mjs --employees
       - name: Upload fresh browser evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -213,10 +203,14 @@ jobs:
             integrations/dsh-workbench/verification/ontology-recognition/fixture/*.json
             integrations/dsh-workbench/verification/ai-service/method/*.json
             integrations/dsh-workbench/verification/ai-service/method/*.png
+            integrations/dsh-workbench/verification/ai-service/employees/*.json
+            integrations/dsh-workbench/verification/ai-service/employees/*.png
             integrations/dsh-workbench/verification/ai-service/model-registry/*.json
             integrations/dsh-workbench/verification/ai-service/model-registry/*.png
             integrations/dsh-workbench/verification/ai-service/model-execution/*.json
             integrations/dsh-workbench/verification/ai-service/model-execution/*.png
+            integrations/dsh-workbench/verification/ai-service/model-records/*.json
+            integrations/dsh-workbench/verification/ai-service/model-records/*.png
             integrations/dsh-workbench/verification/ontology-recognition/fixture/*.png
             integrations/dsh-workbench/verification/personal-runtime/report.json
             integrations/dsh-workbench/verification/personal-runtime/*.png
