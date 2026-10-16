@@ -2,10 +2,25 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {startMetaOntoOSConversation} from '../src/start-metaontoos-agent.mjs';
 test('employee starts a fresh explicit native MetaOntoOS session without a default-setting mutation',async()=>{
- const calls=[];
- const ctx={layout:{beginNavigation:()=>new AbortController().signal},remote:{session:{create:async args=>{calls.push(args);return {ok:true,value:{sessionId:'new-session',agentPreset:'metaontoos'}};}}},uiWorkspace:{openSession:id=>calls.push(id)}};
+ const calls=[];let catalogued=false;
+ const ctx={layout:{beginNavigation:()=>new AbortController().signal},remote:{session:{create:async args=>{calls.push(args);return {ok:true,value:{sessionId:'new-session',agentPreset:'metaontoos'}};}}},sessions:{list:{getSnapshot:()=>({ids:catalogued?['new-session']:[]})},refresh:async()=>{catalogued=true;calls.push('refresh');}},uiWorkspace:{openSession:id=>{assert.ok(catalogued,'official retain rejects identities missing from the client catalogue');calls.push(id);}}};
  await startMetaOntoOSConversation(ctx,{current:()=>true,cwd:'/workspace'});
- assert.deepEqual(calls,[{cwd:'/workspace',agentPreset:'metaontoos'},'new-session']);
+ assert.deepEqual(calls,[{cwd:'/workspace',agentPreset:'metaontoos'},'refresh','new-session']);
+});
+test('a preexisting catalogue pull is followed by a fresh pull, and silent failures stay closed',async()=>{
+ for(const mode of ['inflight','denied']){
+  let pulls=0;const opened=[],ids=[];
+  const ctx={layout:{beginNavigation:()=>new AbortController().signal},remote:{session:{create:async()=>({ok:true,value:{sessionId:'new-session',agentPreset:'metaontoos'}})}},sessions:{list:{getSnapshot:()=>({ids,byId:{'new-session':{id:'new-session'}}})},refresh:async()=>{pulls++;if(mode==='inflight'&&pulls===2)ids.push('new-session');}},uiWorkspace:{openSession:id=>opened.push(id)}};
+  if(mode==='denied'){await assert.rejects(startMetaOntoOSConversation(ctx,{current:()=>true}));assert.deepEqual(opened,[]);}else{await startMetaOntoOSConversation(ctx,{current:()=>true});assert.deepEqual(opened,['new-session']);}
+  assert.equal(pulls,2);
+ }
+});
+test('account changes and superseding navigation while cataloguing never open the created session',async()=>{
+ for(const mode of ['account','navigation','failure']){
+  const navigation=new AbortController(),opened=[];let current=true;
+  const ctx={layout:{beginNavigation:()=>navigation.signal},remote:{session:{create:async()=>({ok:true,value:{sessionId:'new-session',agentPreset:'metaontoos'}})}},sessions:{refresh:async()=>{if(mode==='account')current=false;if(mode==='navigation')navigation.abort();if(mode==='failure')throw Error('private-catalogue-details');}},uiWorkspace:{openSession:id=>opened.push(id)}};
+  await assert.rejects(startMetaOntoOSConversation(ctx,{current:()=>current}),error=>!error.message.includes('private-catalogue-details'));assert.deepEqual(opened,[]);
+ }
 });
 test('late account changes, superseding navigation and native refusal do not open a session',async()=>{
  for(const mode of ['account','navigation','refusal','wrong-preset']){
