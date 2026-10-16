@@ -39,6 +39,18 @@ test('buffered official settings response is discarded if administration changes
  assert.equal(response.status,409);assert.equal((await response.text()).includes('namespaces'),false);
 });
 
+test('native HTTP requests use a fresh socket when a new activation reuses the same upstream origin',async t=>{
+ const f=await boundaryFixture(t),connections=new Map();let generation=1,staleRequests=0;
+ f.onNative((req,res)=>{
+  if(!connections.has(req.socket))connections.set(req.socket,generation);
+  if(connections.get(req.socket)!==generation){staleRequests++;return req.socket.destroy();}
+  res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({generation}));
+ });
+ assert.equal((await f.raw('/native-generation')).status,200);await new Promise(setImmediate);generation++;
+ const next=await f.raw('/native-generation');assert.equal(next.status,200,'a new runtime at the same origin must not inherit the previous activation socket');
+ assert.deepEqual(JSON.parse(next.body),{generation:2});assert.equal(staleRequests,0);assert.equal(connections.size,2);assert.equal(f.hits.native.length,2,'each public request dispatches once without retry');
+});
+
 test('raw absolute, authority and decoded separator targets never reach native or attacker origins',async t=>{
  const f=await boundaryFixture(t);
  const targets=[f.attackerOrigin+'/external-target','//'+new URL(f.attackerOrigin).host+'/external-target','/\\'+new URL(f.attackerOrigin).host+'/external-target','/%2f%2f'+new URL(f.attackerOrigin).host+'/external-target','/%5c'+new URL(f.attackerOrigin).host+'/external-target','/safe/%2e%2e/external-target','/safe/../external-target','/api%2fsession/list','/external-target#hidden'];

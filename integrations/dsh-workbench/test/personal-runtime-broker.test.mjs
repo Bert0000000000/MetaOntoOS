@@ -1,7 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createServer} from 'node:http';
+import {createServer,request} from 'node:http';
 const mod=await import('../src/personal-runtime-broker.mjs').catch(()=>({}));
+
+for(const rotation of ['public resolve','private grant'])for(const boundary of ['request body','buffered response'])test('private old-bearer request is invalid after '+boundary+' rotation found by '+rotation,async t=>{
+ let role=true,hits=0,bodyReading,respond;const reading=new Promise(r=>bodyReading=r),upstreamWaiting=new Promise(r=>respond=r);let finishResponse;
+ const backend=createServer(async(req,res)=>{for await(const part of req){}hits++;res.writeHead(200,{'Content-Type':'application/json'});res.write('"synthetic-');finishResponse=()=>res.end('credential"');respond();if(boundary==='request body')finishResponse();});
+ await new Promise(r=>backend.listen(0,'127.0.0.1',r));
+ const broker=mod.createRuntimeBroker({config:{origin:'http://127.0.0.1:'+backend.address().port,token:'synthetic'},origin:'http://localhost:3103',workspaceId:'workspace',verify:async()=>({user:{id:'same'},capabilities:{dshAdmin:role},expiresAt:new Date(Date.now()+60000).toISOString()})});
+ const initial=await broker.resolve('metaontoos_session=a');
+ const server=createServer((req,res)=>{req.on('newListener',event=>{if(event==='readable')queueMicrotask(bodyReading);});return broker.handler(req,res);});await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ t.after(async()=>{await broker.close();for(const value of [server,backend])value.closeAllConnections();await Promise.all([server,backend].map(value=>new Promise(r=>value.close(r))));});
+ const payload=JSON.stringify({operation:'resolve',key:'SYNTHETIC_KEY'});let upload;
+ const completed=new Promise((resolve,reject)=>{upload=request('http://127.0.0.1:'+server.address().port+'/credentials',{method:'POST',headers:{Authorization:'Bearer '+initial.owner.capability,Cookie:'metaontoos_session=a','Content-Type':'application/json','Content-Length':Buffer.byteLength(payload)}},res=>{let text='';res.on('data',part=>text+=part);res.on('end',()=>resolve({status:res.statusCode,text}));});upload.on('error',reject);upload.write(payload.slice(0,1));});
+ if(boundary==='request body')await reading;else{upload.end(payload.slice(1));await upstreamWaiting;}
+ role=false;const replacement=rotation==='public resolve'?await broker.resolve('metaontoos_session=a'):undefined;if(replacement)assert.notEqual(replacement.owner.capability,initial.owner.capability);
+ if(boundary==='request body')upload.end(payload.slice(1));else finishResponse();
+ const result=await completed;assert.equal(result.status,403);assert.equal(result.text.includes('synthetic-credential'),false);assert.equal(hits,boundary==='request body'?0:1);
+ const current=await broker.resolve('metaontoos_session=a');assert.notEqual(current.owner.capability,initial.owner.capability);if(replacement)assert.equal(current.owner.capability,replacement.owner.capability,'stale failure must not destroy the replacement grant');
+ const session=capability=>fetch('http://127.0.0.1:'+server.address().port+'/api/auth/session',{headers:{Authorization:'Bearer '+capability,Cookie:'metaontoos_session=a'}});
+ assert.equal((await session(initial.owner.capability)).status,401);assert.equal((await session(current.owner.capability)).status,200);
+});
+
+test('private session read cannot reverse a concurrent mode rotation while live verification awaits',async t=>{
+ let role=true,hold=false,admitted,release;const waiting=new Promise(r=>admitted=r),held=new Promise(r=>release=r);
+ const broker=mod.createRuntimeBroker({config:{},origin:'http://localhost:3103',workspaceId:'workspace',verify:async cookie=>{const identity={user:{id:'same'},capabilities:{dshAdmin:role},expiresAt:new Date(Date.now()+60000).toISOString()};if(hold&&cookie.endsWith('=a')){admitted();await held;}return identity;}});
+ const first=await broker.resolve('metaontoos_session=a');const server=createServer(broker.handler);await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{await broker.close();server.closeAllConnections();await new Promise(r=>server.close(r));});
+ hold=true;const response=fetch('http://127.0.0.1:'+server.address().port+'/api/auth/session',{headers:{Authorization:'Bearer '+first.owner.capability,Cookie:'metaontoos_session=a'}});await waiting;
+ role=false;const replacement=await broker.resolve('metaontoos_session=b');release();const result=await response;assert.equal(result.status,403);
+ assert.equal((await broker.resolve('metaontoos_session=b')).owner.capability,replacement.owner.capability,'the stale private check must not rotate a fresh public mode back');
+});
 test('broker uses only strict live capability and rotates stale mode grants on demotion',async()=>{
  let role=true;const stopped=[];
  const broker=mod.createRuntimeBroker({config:{},origin:'http://localhost:3103',workspaceId:'workspace',verify:async()=>({user:{id:'same'},capabilities:{dshAdmin:role},expiresAt:new Date(Date.now()+60000).toISOString()}),onEmpty:owner=>stopped.push(owner)});

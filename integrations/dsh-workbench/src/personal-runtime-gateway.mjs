@@ -75,7 +75,9 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
   for(const name of ['accept','content-type','range','if-none-match','if-modified-since','user-agent'])if(req.headers[name])headers[name]=req.headers[name];
   if(req.headers.origin)headers.Origin=origin;
   if(bytes!==undefined)headers['Content-Length']=String(bytes.length);
-  const upstream=http.request(destination,{method:req.method,headers});
+  // A loopback origin may be reassigned to a new container activation. Shared
+  // keepalive sockets carry the previous activation's lifetime, not its owner.
+  const upstream=http.request(destination,{method:req.method,headers,agent:false});
   const clean=track(binding.cookie,binding.owner,()=>{upstream.destroy();if(!res.writableEnded)res.destroy();});
   const abort=()=>upstream.destroy();req.once('aborted',abort);res.once('close',abort);res.once('finish',clean);res.once('close',clean);
   upstream.setTimeout(timeoutMs,()=>upstream.destroy());
