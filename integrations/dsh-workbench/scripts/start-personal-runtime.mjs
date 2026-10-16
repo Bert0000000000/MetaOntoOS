@@ -15,7 +15,7 @@ const {stdout:imageId}=await run('docker',['image','inspect','--format','{{.Id}}
 if(!/^sha256:[a-f0-9]{64}$/.test(imageId.trim()))throw new Error('Personal runtime image identity unavailable.');
 const runtimeRoot=process.env.METAONTOOS_PERSONAL_RUNTIME_ROOT||resolve(root,'.local/personal-users');
 const inferenceToken=process.env.METAONTOOS_RECOGNITION_TOKEN||createHash('sha256').update('metaontoos-recognition-service:v1\0'+config.token).digest('hex');
-const instance=await startPersonalRuntime({config,workspaceId:raw.workspaceId,port,runtimeRoot,image:imageId.trim(),websiteRoot:process.env.METAONTOOS_WEBSITE_ROOT||resolve(root,'../../frontend/apps/website/dist'),inferenceToken});
+const instance=await startPersonalRuntime({config,workspaceId:raw.workspaceId,port,publicOrigin:raw.webOrigin?.startsWith('https:')?raw.webOrigin:undefined,runtimeRoot,image:imageId.trim(),websiteRoot:process.env.METAONTOOS_WEBSITE_ROOT||resolve(root,'../../frontend/apps/website/dist'),inferenceToken});
 const receiptRoot=resolve(root,process.env.METAONTOOS_PLATFORM_DIR||'.local/platform');await mkdir(receiptRoot,{recursive:true});
 await writeFile(resolve(receiptRoot,'runtime.json'),JSON.stringify({origin:instance.origin,entryUrl:instance.origin+'/',pid:process.pid,version:'0.2.1-alpha.2',mode:'personal-runtime',imageId:imageId.trim(),startedAt:new Date().toISOString()},null,2));
 console.log(`Personal dsh gateway ready: ${instance.origin}/`);
