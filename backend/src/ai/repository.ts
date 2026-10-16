@@ -10,8 +10,10 @@ import {pageQuery,cursorCodec,catalogAnchor,versionAnchor,boundedPage} from './p
 import {DomainError} from '../ontology/domain.ts';
 import {assertSharedAccess,evaluateAccess,checkCredential} from '../shared/domain.ts';
 import {assertActorSession,actorSessionAge} from '../shared/actor-session.ts';
-import {validateCreate,validateSave,normalizeConfig,resourceId,validateRevision,assertPublishable,assertModelParametersSupported} from './domain.ts';
+import {validateCreate,validateSave,normalizeConfig,resourceId,validateRevision,assertPublishable,assertModelParametersSupported,normalizeModelConfig} from './domain.ts';
 import * as schema from './schema.ts';
+import {fixedModelBackup} from './model-backup.ts';
+import {hasModelExecution} from '../../../frontend/packages/workbench/src/contracts/model-config.ts';
 export type Database=PostgresJsDatabase<typeof schema>;
 export type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
 export class AiRepository{
@@ -49,7 +51,18 @@ export class AiRepository{
   await tx.insert(schema.changes).values({workspaceId:this.config.workspaceId,resourceId:id,revision:record.revision,at,actorId:this.actor,action:'save',snapshot:record});return record;});}
  private async locked(tx:Tx,id:string,revision?:number){const where=and(eq(schema.resources.workspaceId,this.config.workspaceId),eq(schema.resources.id,resourceId(id))),[row]=await tx.select().from(schema.resources).where(where).for('update');if(!row)throw new DomainError('AI 资源不存在。',404,'NOT_FOUND');if(revision!==undefined&&row.revision!==revision)throw new DomainError('AI 资源已被修改，请读取最新草稿并重新核对。',409,'REVISION_CONFLICT');return {row,where};}
  private active(row:typeof schema.resources.$inferSelect){if(row.status!=='active')throw new DomainError('AI 资源已停用。',409,'RESOURCE_DISABLED');}
- publish(id:string,input:unknown):Promise<AiResource>{return this.transaction('publish',async(tx,state)=>{const {revision}=validateRevision(input),{row:old,where}=await this.locked(tx,id,revision);this.active(old);const current=this.view(old),config=current.draft;if(current.kind==='method')assertPublishable(current.draft);else {this.credential(state,current.draft.credentialRef);assertModelParametersSupported(current.draft);}const version=(old.publishedVersion??0)+1,at=new Date().toISOString();if(!Number.isSafeInteger(version))throw new DomainError('版本数量超限。');
+ publish(id:string,input:unknown):Promise<AiResource>{return this.transaction('publish',async(tx,state)=>{const {revision}=validateRevision(input);
+  // Discover the revision's dependency before taking any model lock, then lock
+  // only these resource rows in UUID order. Crossed older-version references
+  // cannot invert publication locks. The locked CAS below rejects a changed draft.
+  const [candidate]=await tx.select().from(schema.resources).where(and(eq(schema.resources.workspaceId,this.config.workspaceId),eq(schema.resources.id,resourceId(id))));
+  if(candidate&&candidate.revision!==revision)throw new DomainError('AI 资源已被修改，请读取最新草稿并重新核对。',409,'REVISION_CONFLICT');
+  const draft=candidate?.kind==='model'?normalizeModelConfig(candidate.draft):null;
+  const primaryId=resourceId(id).toLowerCase(),ids=new Set([primaryId]);if(draft&&hasModelExecution(draft)&&draft.allowBackup)ids.add(resourceId(draft.backup!.resourceId).toLowerCase());
+  // Dependencies need only SHARE: UPDATE there would deadlock with runtime's
+  // compatible primary-then-backup reads. Only the published row is mutated.
+  for(const lockId of [...ids].sort())await tx.select({id:schema.resources.id}).from(schema.resources).where(and(eq(schema.resources.workspaceId,this.config.workspaceId),eq(schema.resources.id,lockId))).for(lockId===primaryId?'update':'share');
+  const {row:old,where}=await this.locked(tx,id,revision);this.active(old);const current=this.view(old),config=current.draft;if(current.kind==='method')assertPublishable(current.draft);else {this.credential(state,current.draft.credentialRef);assertModelParametersSupported(current.draft);await fixedModelBackup(tx,state,this.config.workspaceId,this.actor,id,current.draft);}const version=(old.publishedVersion??0)+1,at=new Date().toISOString();if(!Number.isSafeInteger(version))throw new DomainError('版本数量超限。');
   await tx.insert(schema.versions).values({workspaceId:this.config.workspaceId,resourceId:id,version,kind:old.kind,name:old.name,config,at,actorId:this.actor});
   const [row]=await tx.update(schema.resources).set({publishedVersion:version,revision:revision+1,updatedAt:at,updatedBy:this.actor}).where(and(where,eq(schema.resources.revision,revision))).returning();if(!row)throw new DomainError('修订冲突。',409,'REVISION_CONFLICT');const record=this.view(row);await tx.insert(schema.changes).values({workspaceId:this.config.workspaceId,resourceId:id,revision:record.revision,at,actorId:this.actor,action:'publish',snapshot:record});return record;});}
  setStatus(id:string,input:unknown):Promise<AiResource>{return this.transaction('manage',async tx=>{const {revision,status}=validateRevision(input,true),{row:old,where}=await this.locked(tx,id,revision);this.view(old);const at=new Date().toISOString();const [row]=await tx.update(schema.resources).set({status,revision:revision+1,updatedAt:at,updatedBy:this.actor}).where(and(where,eq(schema.resources.revision,revision))).returning();if(!row)throw new DomainError('修订冲突。',409,'REVISION_CONFLICT');const record=this.view(row);await tx.insert(schema.changes).values({workspaceId:this.config.workspaceId,resourceId:id,revision:record.revision,at,actorId:this.actor,action:'status',snapshot:record});return record;});}

@@ -34,7 +34,7 @@ function parseResponse(config:ModelConfig,raw:Buffer,key:string,requestId:string
   const choice=Array.isArray(body.choices)?body.choices[0]:null;
   if(!object(choice)||!object(choice.message)||choice.message.role!=='assistant')throw new ProviderFailure('INVALID_PROVIDER_RESPONSE');
   // Text operations require a normally completed answer; partial or tool-call turns cannot replay.
-  if(choice.finish_reason!=='stop')throw new ProviderFailure('INCOMPLETE_PROVIDER_OUTPUT');
+  if(choice.finish_reason!=='stop'||choice.message.tool_calls!==undefined||choice.message.function_call!==undefined)throw new ProviderFailure('INCOMPLETE_PROVIDER_OUTPUT');
   text=choice.message.content;
  }else{
   if(body.status!=='completed')throw new ProviderFailure('INCOMPLETE_PROVIDER_OUTPUT');
@@ -42,7 +42,14 @@ function parseResponse(config:ModelConfig,raw:Buffer,key:string,requestId:string
   const parts:string[]=[];
   for(const message of body.output){
    if(!object(message))throw new ProviderFailure('INVALID_PROVIDER_RESPONSE');
-   if(message.type!=='message')continue; // Reasoning items may accompany the final message.
+   // Only passive reasoning may accompany the supported final text operation.
+   // Tool/action items, including mixed text turns, are not completed text inference.
+   if(message.type==='reasoning'){
+    if(!Array.isArray(message.summary)||message.summary.some(item=>!object(item)||item.type!=='summary_text'||typeof item.text!=='string'))throw new ProviderFailure('INVALID_PROVIDER_RESPONSE');
+    if(message.status!==undefined&&message.status!=='completed')throw new ProviderFailure('INCOMPLETE_PROVIDER_OUTPUT');
+    continue;
+   }
+   if(message.type!=='message')throw new ProviderFailure('INCOMPLETE_PROVIDER_OUTPUT');
    if(message.role!=='assistant'||!Array.isArray(message.content))throw new ProviderFailure('INVALID_PROVIDER_RESPONSE');
    if(message.status!=='completed')throw new ProviderFailure('INCOMPLETE_PROVIDER_OUTPUT');
    for(const item of message.content)if(object(item)&&item.type==='output_text'&&typeof item.text==='string')parts.push(item.text);

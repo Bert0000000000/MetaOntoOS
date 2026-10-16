@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,randomBytes} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import postgres from 'postgres';
 import {createApp} from '../src/app.ts';
@@ -11,6 +11,36 @@ import type {ModelRegistrationConfig,ModelConstraints} from '../../frontend/pack
 
 const draft={description:'模型登记，不代表已检查',mode:'external',protocol:'openai-completions',modelId:'deepseek-flash',endpoint:'https://api.deepseek.com',credentialRef:'provider',capabilities:['text','tools']} satisfies ModelRegistrationConfig;
 const constrained={...draft,endpoint:'https://inference.example.test/v1',contextLimit:8192,maxOutputTokens:1024,parameters:{temperature:0.4},taskTypes:['conversation','analysis']} satisfies ModelRegistrationConfig&ModelConstraints;
+
+test('inference HTTP route admits legal escaped 2–8MiB DTOs and bounds AI and unrelated bodies before provider send',async()=>{
+ assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');
+ const {createServer}=await import('node:http');let sends=0;
+ const provider=createServer(async(req,res)=>{for await(const _ of req){}sends++;res.setHeader('content-type','application/json');res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{role:'assistant',content:'bounded result'}}]}));});
+ await new Promise<void>(r=>provider.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+(provider.address() as {port:number}).port;
+ const config={...await readConfig(),auth:undefined,vaultKey:randomBytes(32).toString('base64url'),workspaceId:'test-ai-http-budget-'+randomUUID(),modelNetwork:{allowedOrigins:[{origin,addresses:['127.0.0.1']}]}};
+ const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}}),shared=new SharedRepository(config),app=await createApp(config);
+ try{
+  await shared.prepare();const state=(await shared.load()).state;await shared.command({revision:state.revision,action:'credential-save',payload:{id:'fixture',name:'Fixture',subjectIds:[config.operatorId],resourceIds:['ai'],secret:'generated-fixture-key'}});
+  await app.listen(0,'127.0.0.1');const base=await app.getUrl();
+  const api=async(path:string,payload?:unknown)=>{const response=await fetch(base+path,{method:payload===undefined?'GET':'POST',headers:{authorization:'Bearer '+config.apiToken,'content-type':'application/json'},...(payload===undefined?{}:{body:JSON.stringify(payload)})});return {status:response.status,value:await response.json() as any};};
+  const execution={...constrained,endpoint:origin+'/v1',mode:'internal',credentialRef:'fixture',contextLimit:500000,maxOutputTokens:100,timeoutMs:5000,retries:0,allowBackup:false,backup:null};
+  const created=await api('/api/ai/resources',{kind:'model',key:'budget',name:'Budget fixture',config:execution});assert.equal(created.status,200);
+  const payload={idempotencyKey:randomUUID(),selection:{kind:'draft',revision:0},taskType:'conversation',requiredCapabilities:['text'],context:{system:'',messages:[{role:'user',content:'\u0001'.repeat(400000)}],tools:[]}};
+  assert.ok(Buffer.byteLength(JSON.stringify(payload))>2097152&&Buffer.byteLength(JSON.stringify(payload))<8388608);
+  const started=await api('/api/ai/resources/'+created.value.id+'/calls',payload);assert.equal(started.status,200,JSON.stringify(started.value));
+  let record:any;for(let i=0;i<100;i++){record=(await api('/api/ai/model-calls/'+started.value.id)).value;if(!['queued','running'].includes(record.status))break;await new Promise(r=>setTimeout(r,20));}
+  assert.equal(record.status,'succeeded');assert.equal(sends,1);
+  const oversized={...payload,idempotencyKey:randomUUID(),context:{...payload.context,messages:[{role:'user',content:'\u0001'.repeat(1500000)}]}};
+  const bounded=(url:string,payload:unknown)=>app.getHttpAdapter().getInstance().inject({method:'POST',url,payload:JSON.stringify(payload),headers:{authorization:'Bearer '+config.apiToken,'content-type':'application/json'}});
+  assert.equal((await bounded('/api/ai/resources/'+created.value.id+'/calls',oversized)).statusCode,413);
+  assert.equal((await bounded('/api/shared/evaluate',payload)).statusCode,413);
+  assert.equal((await api('/api/ai/resources/'+created.value.id+'/calls',{...payload,idempotencyKey:randomUUID(),context:{...payload.context,messages:[{role:'user',content:'x'.repeat(600000)}]}})).value.code,'MODEL_CONTEXT_EXCEEDED');
+  assert.equal(sends,1,'body and domain budgets reject before any additional provider request');
+ }finally{
+  await app.close();await shared.close();provider.closeAllConnections();await new Promise<void>(r=>provider.close(()=>r()));
+  try{await admin.begin(async tx=>{for(const table of ['model_calls','versions','changes','resources'])await tx`delete from ${tx('metaontoos_ai.'+table)} where workspace_id=${config.workspaceId}`;for(const table of ['secrets','history'])await tx`delete from ${tx('metaontoos_shared.'+table)} where workspace_id=${config.workspaceId}`;await tx`delete from metaontoos_shared.workspaces where id=${config.workspaceId}`;});}finally{await admin.end();}
+ }
+});
 test('model constraints accept complete bounded configurations and preserve populated constraints on exact legacy saves',async()=>{
  const {validateCreate,validateSave}=await import('../src/ai/domain.ts');
  assert.deepEqual(validateCreate({key:'configured',kind:'model',name:'配置',config:constrained}).config,constrained);
@@ -178,4 +208,52 @@ test('model registration persists through real API, is kind isolated and preserv
   await assert.rejects(repo.resolvePublishedVersion(record.id,1),(e:any)=>e.code==='RESOURCE_DISABLED');
   await assert.rejects(admin.begin(async tx=>{await tx`set local role metaontoos_ontology_app`;await tx`update metaontoos_ai.versions set name='spoof' where workspace_id=${config.workspaceId}`;}));
  }finally{await Promise.all([app.close(),repo.close(),shared.close()]);try{await admin.begin(async tx=>{await tx`delete from metaontoos_ai.versions where workspace_id=${config.workspaceId}`;await tx`delete from metaontoos_ai.changes where workspace_id=${config.workspaceId}`;await tx`delete from metaontoos_ai.resources where workspace_id=${config.workspaceId}`;await tx`delete from metaontoos_shared.secrets where workspace_id=${config.workspaceId}`;await tx`delete from metaontoos_shared.history where workspace_id=${config.workspaceId}`;await tx`delete from metaontoos_shared.workspaces where id=${config.workspaceId}`;});}finally{await admin.end();}}
+});
+
+test('publishing fixed backup validates current structural dependencies atomically and concurrent crossed versions serialize',async t=>{
+ assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');
+ const config={...await readConfig(),auth:undefined,vaultKey:randomBytes(32).toString('base64url'),workspaceId:'test-ai-publish-backup-'+randomUUID()},admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:2,onnotice:()=>{}}),shared=new SharedRepository(config),repo=new AiRepository(config);
+ const execution={...constrained,credentialRef:'fixture',timeoutMs:1000,retries:0,allowBackup:false,backup:null};
+ const create=async(patch:object={})=>repo.create({key:'f'+randomUUID().replaceAll('-',''),kind:'model',name:'Backup fixture',config:{...execution,...patch}});
+ const raw=async(id:string)=>({resources:await admin`select * from metaontoos_ai.resources where workspace_id=${config.workspaceId} and id=${id}`,versions:await admin`select * from metaontoos_ai.versions where workspace_id=${config.workspaceId} and resource_id=${id} order by version`,changes:await admin`select * from metaontoos_ai.changes where workspace_id=${config.workspaceId} and resource_id=${id} order by revision`});
+ const reject=async(id:string,revision:number,code:string)=>{const before=await raw(id);await assert.rejects(repo.publish(id,{revision}),(e:any)=>e.code===code,code);assert.deepEqual(await raw(id),before,'rejected publication has zero durable effects');};
+ try{
+  await shared.prepare();let state=(await shared.load()).state;
+  for(const id of ['fixture','backup-fixture'])state=(await shared.command({revision:state.revision,action:'credential-save',payload:{id,name:id,subjectIds:[config.operatorId],resourceIds:['ai'],secret:'generated-'+id}})).state;
+  const good=await create();await repo.publish(good.id,{revision:0});
+  await t.test('missing model and missing exact published version reject before writes',async()=>{
+   for(const [resourceId,version,code] of [[randomUUID(),1,'NOT_FOUND'],[good.id,42,'MODEL_VERSION_NOT_FOUND']] as const){const p=await create({allowBackup:true,backup:{resourceId,version}});await reject(p.id,0,code);}
+  });
+  await t.test('self, chained, wrong kind, disabled and unavailable credential backups reject',async()=>{
+   const self=await create();await repo.save(self.id,{revision:0,name:self.name,config:{...execution,allowBackup:true,backup:{resourceId:self.id.toUpperCase(),version:1}}});await reject(self.id,1,'MODEL_BACKUP_CYCLE');
+   const chained=await create({allowBackup:true,backup:{resourceId:good.id,version:1}});await repo.publish(chained.id,{revision:0});const primary=await create({allowBackup:true,backup:{resourceId:chained.id,version:1}});await reject(primary.id,0,'MODEL_BACKUP_CHAIN');
+   const method=await repo.create({kind:'method',key:'method',name:'Method',config:{description:'Fixture method',goal:'goal',situations:['fixture'],assumptions:['fixture']}});const wrong=await create({allowBackup:true,backup:{resourceId:method.id,version:1}});await reject(wrong.id,0,'NOT_FOUND');
+   const disabled=await create();await repo.publish(disabled.id,{revision:0});await repo.setStatus(disabled.id,{revision:1,status:'disabled'});const inactive=await create({allowBackup:true,backup:{resourceId:disabled.id,version:1}});await reject(inactive.id,0,'RESOURCE_DISABLED');
+   const credential=await create({credentialRef:'backup-fixture'});await repo.publish(credential.id,{revision:0});state=(await shared.command({revision:state.revision,action:'credential-revoke',payload:{id:'backup-fixture'}})).state;const revoked=await create({allowBackup:true,backup:{resourceId:credential.id,version:1}});await reject(revoked.id,0,'CREDENTIAL_UNAVAILABLE');
+   const legacy=await repo.create({kind:'model',key:'legacy',name:'Legacy',config:{...draft,credentialRef:'fixture'}});await repo.publish(legacy.id,{revision:0});const unconfigured=await create({allowBackup:true,backup:{resourceId:legacy.id,version:1}});await reject(unconfigured.id,0,'MODEL_EXECUTION_NOT_CONFIGURED');assert.equal((await repo.versions(legacy.id)).versions.length,1);
+  });
+  await t.test('publication does not invert model locks with an admitted runtime primary then backup read',async()=>{
+   const {ModelCallRepository}=await import('../src/ai/model-call-repository.ts'),{sql}=await import('drizzle-orm');
+   const pair=[await create(),await create()].sort((a,b)=>a.id.localeCompare(b.id)),low=pair[0]!,high=pair[1]!;
+   await repo.publish(low.id,{revision:0});await repo.publish(high.id,{revision:0});
+   await repo.save(low.id,{revision:1,name:low.name,config:{...execution,allowBackup:true,backup:{resourceId:high.id,version:1}}});
+   await repo.save(high.id,{revision:1,name:high.name,config:{...execution,allowBackup:true,backup:{resourceId:low.id,version:1}}});
+   let publisherPid=0,finished=false,entered=()=>{},release=()=>{};
+   class ObservedPublisher extends AiRepository {protected override transaction<T>(action:any,run:(tx:any,state:any)=>Promise<T>):Promise<T>{return super.transaction(action,async(tx,state)=>{publisherPid=Number((await tx.execute(sql`select pg_backend_pid() as pid`))[0]!.pid);return run(tx,state);});}}
+   const publisher=new ObservedPublisher(config),runtime=new ModelCallRepository(config),original=(runtime as any).snapshot;
+   const ready=new Promise<void>(r=>{entered=r;}),barrier=new Promise<void>(r=>{release=r;});
+   t.mock.method(runtime as any,'snapshot',async function(this:any,...args:any[]){const value=await original.apply(this,args);entered();await barrier;return value;});
+   const running=runtime.createCall(high.id,'check',{idempotencyKey:randomUUID(),selection:{kind:'draft',revision:2}},randomUUID()).then(value=>({value}),error=>({error}));let publishing:Promise<any>|undefined;
+   try{await ready;publishing=publisher.publish(low.id,{revision:2}).then(value=>({value}),error=>({error})).finally(()=>{finished=true;});
+    let blocked=false;for(let i=0;i<200&&!finished&&!blocked;i++){if(publisherPid)blocked=Number((await admin`select cardinality(pg_blocking_pids(${publisherPid})) as count`)[0]!.count)>0;if(!finished&&!blocked)await new Promise(r=>setTimeout(r,5));}
+    assert.ok(finished||blocked,'publisher has reached the contested model locks');release();
+    const outcomes=await Promise.all([running,publishing]);for(const outcome of outcomes)assert.ok(!('error' in outcome),'runtime and publication must both commit without a deadlock victim');
+   }finally{release();await Promise.allSettled([running,...(publishing?[publishing]:[])]);await Promise.all([publisher.close(),runtime.close()]);}
+  });
+  await t.test('two new drafts may refer to each others older non-backup versions without deadlock',async()=>{
+   const a=await create(),b=await create();await repo.publish(a.id,{revision:0});await repo.publish(b.id,{revision:0});
+   await repo.save(a.id,{revision:1,name:a.name,config:{...execution,allowBackup:true,backup:{resourceId:b.id,version:1}}});await repo.save(b.id,{revision:1,name:b.name,config:{...execution,allowBackup:true,backup:{resourceId:a.id,version:1}}});
+   const result=await Promise.all([repo.publish(a.id,{revision:2}),repo.publish(b.id,{revision:2})]);assert.deepEqual(result.map(r=>r.publishedVersion),[2,2]);
+  });
+ }finally{await Promise.all([shared.close(),repo.close()]);try{await admin.begin(async tx=>{for(const table of ['model_calls','versions','changes','resources'])await tx`delete from ${tx('metaontoos_ai.'+table)} where workspace_id=${config.workspaceId}`;for(const table of ['secrets','history'])await tx`delete from ${tx('metaontoos_shared.'+table)} where workspace_id=${config.workspaceId}`;await tx`delete from metaontoos_shared.workspaces where id=${config.workspaceId}`;});}finally{await admin.end();}}
 });

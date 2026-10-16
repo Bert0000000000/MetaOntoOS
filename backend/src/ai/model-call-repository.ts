@@ -1,8 +1,10 @@
 import {and,eq,sql,desc,lt,or} from 'drizzle-orm';
 import {randomUUID} from 'node:crypto';
-import type {SharedState} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
+import type {SharedState,SharedAction} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
+import type {VerifiedIdentity} from '../identity/service.ts';
+import {assertPersistedCurrentSession} from '../identity/current-session.ts';
 import type {ModelCall,ModelSnapshot,ModelCheckInput,ModelInferenceInput,ModelSelection,ModelCallState} from '../../../frontend/packages/workbench/src/contracts/model-calls.ts';
-import {hasModelExecution} from '../../../frontend/packages/workbench/src/contracts/model-config.ts';
+import {fixedModelBackup} from './model-backup.ts';
 import {AiRepository,type Tx} from './repository.ts';
 import * as schema from './schema.ts';
 import {secrets} from '../shared/schema.ts';
@@ -14,7 +16,17 @@ import {operationInput,activeCall,callFingerprint} from './model-call-domain.ts'
 import {boundedPage,pageQuery,cursorCodec,catalogAnchor} from './pagination.ts';
 import type {ModelResult} from './model-transport.ts';
 export class ModelCallRepository extends AiRepository{
- override forActor(actor:{principalId:string;createdAt:string}):ModelCallRepository{return new ModelCallRepository({...this.config,principalId:actor.principalId,sessionCreatedAt:actor.createdAt},{client:this.client,db:this.db});}
+ private session?:VerifiedIdentity;
+ override forActor(actor:{principalId:string;createdAt:string}&Partial<VerifiedIdentity>):ModelCallRepository{
+  const repository=new ModelCallRepository({...this.config,principalId:actor.principalId,sessionCreatedAt:actor.createdAt},{client:this.client,db:this.db});
+  // Only the trusted server identity projection is carried, never the cookie or tokens.
+  repository.session={id:actor.id!,principalId:actor.principalId,email:actor.email!,label:actor.label!,createdAt:actor.createdAt,expiresAt:actor.expiresAt!,sessionAgeMinutes:actor.sessionAgeMinutes!,sessionId:actor.sessionId};return repository;
+ }
+ protected override transaction<T>(action:SharedAction,run:(tx:Tx,state:SharedState)=>Promise<T>):Promise<T>{return super.transaction(action,async(tx,state)=>{
+  let assertUnexpired:(()=>void)|undefined;
+  if(this.config.auth){if(!this.session?.sessionId)throw new DomainError('请登录后访问工作区。',401,'UNAUTHORIZED');assertUnexpired=await assertPersistedCurrentSession(tx,state,this.config.workspaceId,this.session,{id:this.session.sessionId});}
+  const result=await run(tx,state);assertUnexpired?.();return result;
+ });}
  private where(id:string){return and(eq(schema.modelCalls.workspaceId,this.config.workspaceId),eq(schema.modelCalls.id,resourceId(id)));}
  private async model(tx:Tx,id:string){const [row]=await tx.select().from(schema.resources).where(and(eq(schema.resources.workspaceId,this.config.workspaceId),eq(schema.resources.id,resourceId(id)))).for('share');if(!row||row.kind!=='model')throw new DomainError('模型不存在。',404,'NOT_FOUND');if(row.status!=='active')throw new DomainError('模型已停用，不能发起后续调用。',409,'RESOURCE_DISABLED');return row;}
  private async snapshot(tx:Tx,id:string,selection:ModelSelection,cas:boolean):Promise<ModelSnapshot>{
@@ -23,12 +35,9 @@ export class ModelCallRepository extends AiRepository{
   const [version]=await tx.select().from(schema.versions).where(and(eq(schema.versions.workspaceId,this.config.workspaceId),eq(schema.versions.resourceId,id),eq(schema.versions.version,selection.version)));
   if(!version||version.kind!=='model')throw new DomainError('指定模型发布版本不存在。',404,'MODEL_VERSION_NOT_FOUND');return {resourceId:row.id,selection:{...selection,...(!cas?{revision:row.revision}:{})},config:normalizeModelConfig(version.config)};
  }
- private async backup(tx:Tx,snapshot:ModelSnapshot,input:ModelInferenceInput):Promise<ModelSnapshot|null>{
-  const config=snapshot.config;if(!hasModelExecution(config)||!config.allowBackup)return null;const b=config.backup!;
-  if(b.resourceId.toLowerCase()===snapshot.resourceId.toLowerCase())throw new DomainError('备用不能引用自身。',422,'MODEL_BACKUP_CYCLE');
-  const target=await this.snapshot(tx,b.resourceId,{kind:'version',revision:0,version:b.version},false);
-  if(target.config.allowBackup||target.config.backup)throw new DomainError('备用模型不能继续串联备用。',422,'MODEL_BACKUP_CHAIN');
-  operationInput(target.config,input);return target;
+ private async backup(tx:Tx,state:SharedState,snapshot:ModelSnapshot,input:ModelInferenceInput):Promise<ModelSnapshot|null>{
+  const target=await fixedModelBackup(tx,state,this.config.workspaceId,this.actor,snapshot.resourceId,snapshot.config);
+  if(target)operationInput(target.config,input);return target;
  }
  private callCredential(state:SharedState,id:string){const checked=checkCredential(state,{id,subjectId:this.actor,resourceId:'ai'});if(!checked.ok)throw new DomainError('当前模型凭据不可用或已撤销。',403,'CREDENTIAL_UNAVAILABLE');return checked.version!;}
  async createCall(id:string,kind:'check'|'inference',input:ModelCheckInput|ModelInferenceInput,workerId:string){return this.transaction('write',async(tx,state)=>{
@@ -36,7 +45,7 @@ export class ModelCallRepository extends AiRepository{
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${JSON.stringify([this.config.workspaceId,this.actor,input.idempotencyKey])},0))`);
   const [existing]=await tx.select().from(schema.modelCalls).where(and(eq(schema.modelCalls.workspaceId,this.config.workspaceId),eq(schema.modelCalls.actorId,this.actor),eq(schema.modelCalls.idempotencyKey,input.idempotencyKey)));
   if(existing){operationInput(existing.record.snapshot.config,input);if(existing.fingerprint!==callFingerprint(id,kind,input))throw new DomainError('幂等标识已绑定不同输入或快照。',409,'IDEMPOTENCY_CONFLICT');return {created:false,record:existing.record,operation:null};}
-  const snapshot=await this.snapshot(tx,id,input.selection,true),operation=operationInput(snapshot.config,input),fingerprint=callFingerprint(id,kind,input);this.callCredential(state,snapshot.config.credentialRef);const backup=await this.backup(tx,snapshot,operation);if(backup)this.callCredential(state,backup.config.credentialRef);
+  const snapshot=await this.snapshot(tx,id,input.selection,true),operation=operationInput(snapshot.config,input),fingerprint=callFingerprint(id,kind,input);this.callCredential(state,snapshot.config.credentialRef);const backup=await this.backup(tx,state,snapshot,operation);if(backup)this.callCredential(state,backup.config.credentialRef);
   const at=new Date().toISOString(),record:ModelCall={id:randomUUID(),actorId:this.actor,resourceId:id,kind,snapshot,stateVersion:0,status:'queued',createdAt:at,finishedAt:null,leaseUntil:new Date(Date.now()+30000).toISOString(),errorCode:null,output:null,attempts:[]};
   await tx.insert(schema.modelCalls).values({workspaceId:this.config.workspaceId,id:record.id,resourceId:id,actorId:this.actor,idempotencyKey:input.idempotencyKey,fingerprint,workerId,createdAt:at,record});return {created:true,record,operation};
  });}
@@ -51,7 +60,7 @@ export class ModelCallRepository extends AiRepository{
  });}
  async target(id:string,workerId:string,useBackup:boolean,input:ModelInferenceInput){return this.transaction('write',async(tx,state)=>{
   const row=await this.lockedCall(tx,id),record=await this.recover(tx,row.record);if(row.workerId!==workerId||!activeCall(record.status)||record.cancellationRequestedAt)return null;
-  await this.model(tx,record.resourceId);const target=useBackup?await this.backup(tx,record.snapshot,input):record.snapshot;if(!target)throw new DomainError('固定备用不可用。',422,'MODEL_BACKUP_UNAVAILABLE');await this.model(tx,target.resourceId);operationInput(target.config,input);this.callCredential(state,target.config.credentialRef);record.leaseUntil=new Date(Date.now()+target.config.timeoutMs!+10000).toISOString();await this.write(tx,record);return target;
+  await this.model(tx,record.resourceId);const target=useBackup?await this.backup(tx,state,record.snapshot,input):record.snapshot;if(!target)throw new DomainError('固定备用不可用。',422,'MODEL_BACKUP_UNAVAILABLE');await this.model(tx,target.resourceId);operationInput(target.config,input);this.callCredential(state,target.config.credentialRef);record.leaseUntil=new Date(Date.now()+target.config.timeoutMs!+10000).toISOString();await this.write(tx,record);return target;
  });}
  /** Final authorization boundary: current shared lock + resource state + exact vault version, released before network wait. */
  async beginAttempt(id:string,workerId:string,target:ModelSnapshot,input:ModelInferenceInput){return this.transaction('write',async(tx,state)=>{

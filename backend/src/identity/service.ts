@@ -10,6 +10,7 @@ import {workspaces} from '../shared/schema.ts';
 import {sealSecret,openSecret} from '../shared/vault.ts';
 import {IdentityProvider,type ProviderUser} from './provider.ts';
 import * as schema from './schema.ts';
+import {assertPersistedCurrentSession} from './current-session.ts';
 
 export interface IdentityConfig {url:string;anonKey:string;serviceRoleKey:string;bootstrapEmail:string;bootstrapTokenHash:string;caFile?:string}
 export interface AccountDescription {id:string;principalId:string;email:string}
@@ -136,15 +137,7 @@ export class IdentityService {
    * fails closed; a normal authenticated request may refresh it through resolve(). */
   async assertCurrentSession(cookieHeader:string|undefined,expected:VerifiedIdentity|undefined):Promise<void>{
     const value=cookieValue(cookieHeader);if(!value||!expected)throw unauthorized();
-    await this.transaction(async(tx,state)=>{
-      const [session]=await tx.select().from(schema.sessions).where(and(eq(schema.sessions.workspaceId,this.config.workspaceId),eq(schema.sessions.cookieDigest,digest(value)))).for('share');
-      if(!session||session.revokedAt||session.accountId!==expected.id)throw unauthorized();
-      const [account]=await tx.select().from(schema.accounts).where(and(eq(schema.accounts.workspaceId,this.config.workspaceId),eq(schema.accounts.id,session.accountId)));
-      if(!account||account.principalId!==expected.principalId||account.email!==expected.email)throw unauthorized();
-      this.member(state,account.principalId);
-      const now=Date.now(),created=Date.parse(session.createdAt),providerExpiry=Date.parse(session.providerExpiresAt),expires=Math.min(Date.parse(session.expiresAt),created+this.minutes(state)*60000,Date.parse(expected.expiresAt));
-      if(!Number.isFinite(created)||created>now||created!==Date.parse(expected.createdAt)||!Number.isFinite(expires)||expires<=now||!Number.isFinite(providerExpiry)||providerExpiry<=now)throw unauthorized();
-    });
+    await this.transaction((tx,state)=>assertPersistedCurrentSession(tx,state,this.config.workspaceId,expected,{cookieDigest:digest(value)}));
   }
   async logout(cookieHeader?:string):Promise<void>{
     const value=cookieValue(cookieHeader);if(!value)return;
@@ -156,7 +149,7 @@ export class IdentityService {
     // Revocation has committed before best-effort provider logout.
     if(session)try{await this.provider.logout(this.tokens(session.envelope,session.id).accessToken);}catch{}
   }
-  async listAccounts(actor:VerifiedIdentity):Promise<{accounts:AccountDescription[]}>{return this.transaction(async(tx,state)=>{await this.authorize(tx,state,actor);const accounts=await tx.select().from(schema.accounts).where(eq(schema.accounts.workspaceId,this.config.workspaceId)).orderBy(asc(schema.accounts.principalId));return {accounts:accounts.map(account=>this.description(account))};});}
+  async listAccounts(actor:VerifiedIdentity):Promise<{accounts:AccountDescription[]}>{return this.transaction(async(tx,state)=>{await this.authorize(tx,state,actor);if(!actor.sessionId)throw unauthorized();const assertUnexpired=await assertPersistedCurrentSession(tx,state,this.config.workspaceId,actor,{id:actor.sessionId});const accounts=await tx.select().from(schema.accounts).where(eq(schema.accounts.workspaceId,this.config.workspaceId)).orderBy(asc(schema.accounts.principalId));assertUnexpired();return {accounts:accounts.map(account=>this.description(account))};});}
   async createAccount(actor:VerifiedIdentity,input:{principalId:string;email:string;password:string}):Promise<AccountDescription>{
     if(this.config.sharedReadOnly)throw forbidden();
     return this.transaction(async(tx,state)=>{
