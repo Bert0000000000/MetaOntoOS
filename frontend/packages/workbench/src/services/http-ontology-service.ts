@@ -4,6 +4,7 @@ import type { OntologyModelingService,PublicationCheck,DataPreviewResult,Modelin
 import { validateOntologyModel, ONTOLOGY_STORAGE_KEY } from './ontology-service.ts';
 import { definitionCollections } from '../contracts/ontology-modeling.ts';
 import { DRAFT_SEMANTIC_VERSION,formalObjectReleases } from './object-publication.ts';
+import {validLocalSourceResult} from './local-source-response.ts';
 
 export interface HttpOntologyOptions {
   fetch?: typeof globalThis.fetch; baseUrl?: string;
@@ -38,6 +39,11 @@ export function createHttpOntologyServices(options: HttpOntologyOptions = {}): {
   const revisionBody = (revision: number) => { if (!Number.isSafeInteger(revision) || revision < 0) throw new Error('修订号无效，请重新读取。'); return {revision}; };
   return {
     modeling: {
+      async localSources(objectId,signal) {
+        const value=await request('/modeling/local-sources'+(objectId===undefined?'':'?objectId='+encodeURIComponent(objectId)),'GET',undefined,signal);
+        if(!validLocalSourceResult(value,objectId))throw new Error('业务服务返回的本地来源信息无效。');
+        return value;
+      },
       async command(command,revision,signal) {
         const result=snapshot(await request('/modeling/command','POST',{...revisionBody(revision),command},signal));
         if(result.revision!==revision+1) throw new Error('建模保存修订读回不一致，无法确认持久化结果。');

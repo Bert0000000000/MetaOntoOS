@@ -1,4 +1,5 @@
 import type { OntologyModel, OntologyObject, OntologySnapshot } from './ontology.ts';
+import type {LocalSourceResult} from './ontology-local-sources.ts';
 
 export const definitionCollections = ['objects','relations','actions','flows','bindings','rules','identityRules','valueRules'] as const;
 export type DefinitionCollection = typeof definitionCollections[number];
@@ -60,5 +61,6 @@ export interface OntologyModelingService {
   command(command:ModelingCommand,revision:number,signal?:AbortSignal):Promise<OntologySnapshot>;
   check(target:PublicationTarget,signal?:AbortSignal):Promise<PublicationCheck>;
   preview(request:DataPreviewRequest,signal?:AbortSignal):Promise<DataPreviewResult>;
+  localSources(objectId?:string,signal?:AbortSignal):Promise<LocalSourceResult>;
 }
 export type WorkingModel=OntologyModel['working'];

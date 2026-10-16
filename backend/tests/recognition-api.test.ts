@@ -63,9 +63,45 @@ test('real recognition API/DB persistence, forced RLS, original readback, select
     const concurrent=(await request('POST',`/tasks/${concurrentCreated.id}/analyze`,{revision:concurrentCreated.revision})).json<RecognitionTask>();assert.equal(concurrent.status,'ready');
     const adopted=await request('POST',`/tasks/${task.id}/adopt`,input);assert.equal(adopted.statusCode,200,adopted.body);assert.equal(adopted.json().snapshot.model.working.objects[0].id,'new-equipment');
     assert.deepEqual((await request('POST',`/tasks/${task.id}/adopt`,input)).json(),adopted.json());
+    const sourceRead=await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources/new-equipment',headers});
+    assert.equal(sourceRead.statusCode,200,sourceRead.body);
+    const localSources=sourceRead.json();assert.equal(localSources.objectId,'new-equipment');assert.equal(localSources.revision,1);
+    assert.equal(localSources.objects.length,1);assert.equal(localSources.objects[0].origin,'file');
+    assert.equal(localSources.objects[0].storage.table,'metaontoos_ontology.objects');assert.equal(localSources.objects[0].storage.objectKey,'equipment');
+    assert.equal(localSources.objects[0].storage.definitionRecords,1);assert.equal(localSources.objects[0].storage.businessRecords,null);
+    assert.ok(localSources.objects[0].storage.columns.some((column:any)=>column.name==='definition'&&column.type==='jsonb'));
+    const originalSource=localSources.objects[0].files[0];assert.equal(originalSource.name,'设备.csv');assert.equal(originalSource.sha256,task.files[0].sha256);
+    assert.equal(originalSource.tables[0].rowCount,3);assert.deepEqual(originalSource.tables[0].rows[1],{row:2,values:['泵','A']});
+    assert.equal(localSources.objects[0].propertyCount,0);assert.equal(adopted.json().snapshot.model.working.bindings.length,0,'source information must not silently create a mapping or import business instances');
+    const manual=await baseRepo.createDraft();let savedManual=manual;
+    for(const step of [2,3,4])savedManual=await baseRepo.saveDraft(manual.id,{revision:savedManual.revision,step,data:{...savedManual.data,name:'手工本体',key:'manual_source'}});
+    const manualObject=await baseRepo.completeDraft(manual.id,savedManual.revision);
+    const manualRead=(await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources/'+manualObject.objectId,headers})).json();
+    assert.equal(manualRead.objects[0].origin,'system');assert.deepEqual(manualRead.objects[0].files,[]);
+    assert.equal((await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources/new-equipment'})).statusCode,401);
+    assert.equal((await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources/absent',headers})).statusCode,404);
+    assert.equal((await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources',headers})).json().objects.length,2);
     assert.equal((await request('POST',`/tasks/${task.id}/adopt`,{...input,selections:[{candidateId:'no'}]})).statusCode,409);
     assert.equal((await request('POST',`/tasks/${task.id}/adopt`,{...input,requestId:randomUUID()})).statusCode,409);
     assert.equal((await request('POST',`/tasks/${concurrent.id}/adopt`,{...input,requestId:randomUUID(),revision:concurrent.revision})).statusCode,409);assert.equal((await request('GET',`/tasks/${concurrent.id}`)).json().candidates.length,1);
+    const restarted=await repository.begin(task.id,(await repository.get(task.id)).revision);
+    await repository.settle(task.id,restarted.runId,undefined,{code:'INFERENCE_UNAVAILABLE',message:'后续分析失败'},(await baseRepo.load()).model);
+    const afterRestart=(await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources/new-equipment',headers})).json();
+    assert.equal(afterRestart.objects[0].files[0].sha256,task.files[0].sha256,'a later failed analysis cannot erase an adopted ontology source');
+    const latestTask=await repository.get(task.id);
+    assert.equal((await request('POST',`/tasks/${task.id}/prepare`,{revision:latestTask.revision,selections:[{fileId:task.files[0].id,sheet:'CSV',headerRow:2,rowStart:3,rowEnd:3}]})).statusCode,200);
+    const frozenSource=(await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources/new-equipment',headers})).json();
+    assert.equal(frozenSource.objects[0].files[0].tables[0].headerRow,1,'the new receipt freezes the original parsed table even after the task is prepared differently');
+    await admin`update metaontoos_ontology.recognition_adoptions set result=result-'localSources' where workspace_id=${scope} and task_id=${task.id}`;
+    const legacySources=(await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources/new-equipment',headers})).json();
+    assert.equal(legacySources.objects[0].origin,'file');assert.equal(legacySources.objects[0].files[0].sha256,task.files[0].sha256,'existing file-created ontologies recover source identity from their completed run');
+    assert.deepEqual(legacySources.objects[0].files[0].tables,[],'legacy receipts without an immutable parsed snapshot must not present the task current preview as adoption history');
+    assert.equal(legacySources.objects[0].files[0].previewStatus,'unavailable');
+    const beforeSpecial=await baseRepo.load();
+    await baseRepo.command({type:'save-definition',collection:'objects',definition:{...beforeSpecial.model.working.objects[0],id:'o/one.设备',key:'special_source',name:'特殊标识本体'}},beforeSpecial.revision);
+    const specialRead=await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources?objectId='+encodeURIComponent('o/one.设备'),headers});
+    assert.equal(specialRead.statusCode,200);assert.equal(specialRead.json().objectId,'o/one.设备');assert.equal(specialRead.json().objects.length,1);assert.equal(specialRead.json().objects[0].storage.objectKey,'special_source');
+    assert.equal((await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources?objectId=one&objectId=two',headers})).statusCode,422);
     const foreign=new RecognitionRepository(new OntologyRepository({...local,workspaceId:'test-recognition-other-'+randomUUID()}));
     try{await assert.rejects(foreign.get(task.id),(e:any)=>e.status===404);}finally{await foreign.ontology.close();}
     const flags=await admin`select relname,relrowsecurity,relforcerowsecurity from pg_class where relnamespace='metaontoos_ontology'::regnamespace and relname in ('recognition_tasks','recognition_attachments','recognition_adoptions')`;assert.equal(flags.length,3);assert.ok(flags.every(row=>row.relrowsecurity&&row.relforcerowsecurity));
@@ -80,6 +116,11 @@ test('real recognition API/DB persistence, forced RLS, original readback, select
     }finally{await runtime.end();}
     assert.equal((await request('POST','/tasks',{...upload,files:[{name:'huge.csv',base64:Buffer.alloc(8*1024*1024+1).toString('base64')}]})).statusCode,413);
     assert.ok(prepared.selections.length);
+    let sourceState=(await shared.load()).state;
+    for(const [action,payload] of [['role-save',{id:'source-read-only',name:'本体只读',grants:[{resourceId:'ontology',actions:['write'],effect:'deny',recordScope:'all',hiddenFields:[]}]}],['role-publish',{id:'source-read-only'}],['member-save',{id:config.operatorId,name:'只读操作员',kind:'human',email:'',roleIds:['administrator','source-read-only']}] ] as const)sourceState=(await shared.command({action,payload,revision:sourceState.revision})).state;
+    assert.equal((await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources',headers})).statusCode,200,'ontology readers can view local table information without write permission');
+    assert.equal((await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources/new-equipment',headers})).statusCode,200);
+    assert.equal((await request('POST','/tasks',upload)).statusCode,403);
   }finally{
     await app.close();await baseRepo.close();await shared.close();
     await admin.begin(async tx=>{for(const table of ['recognition_adoptions','recognition_attachments','recognition_tasks','draft_history','model_history','objects','drafts'])await tx.unsafe(`delete from metaontoos_ontology.${table} where workspace_id=$1`,[scope]);await tx`delete from metaontoos_ontology.workspaces where id=${scope}`;for(const table of ['history','secrets'])await tx.unsafe(`delete from metaontoos_shared.${table} where workspace_id=$1`,[scope]);await tx`delete from metaontoos_shared.workspaces where id=${scope}`;});
@@ -110,6 +151,7 @@ test('persist running before inference, cancellation wins late settlements, expl
     SharedRepository.prototype.authorize=async function(resource,action){await authorize.call(this,resource,action);if(resource==='ontology'&&!revoked){revoked=true;await command('role-save',{id:'deny',name:'拒绝读写',grants:[{resourceId:'ontology',actions:['read','write'],effect:'deny',recordScope:'all',hiddenFields:[]}]});await command('role-publish',{id:'deny'});}};
     try{assert.equal((await server.inject({method:'GET',url:`/api/%6fntology/recognition/tasks/${initial.id}`,headers})).statusCode,403);assert.equal(revoked,true);}finally{SharedRepository.prototype.authorize=authorize;}
     assert.equal((await server.inject({method:'GET',url:`/api/ontology/recognition/tasks/${initial.id}`,headers})).statusCode,403);
+    assert.equal((await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources',headers})).statusCode,403);
   }finally{
     await app.close();await shared.close();await admin.begin(async tx=>{for(const table of ['recognition_adoptions','recognition_attachments','recognition_tasks','draft_history','model_history','objects','drafts'])await tx.unsafe(`delete from metaontoos_ontology.${table} where workspace_id=$1`,[scope]);await tx`delete from metaontoos_ontology.workspaces where id=${scope}`;for(const table of ['history','secrets'])await tx.unsafe(`delete from metaontoos_shared.${table} where workspace_id=$1`,[scope]);await tx`delete from metaontoos_shared.workspaces where id=${scope}`;});await admin.end();
   }

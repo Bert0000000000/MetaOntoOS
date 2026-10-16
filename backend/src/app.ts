@@ -5,7 +5,7 @@ import {aiController} from './ai/controller.ts';
 import {ModelCallRepository} from './ai/model-call-repository.ts';
 import {ModelCallRuntime,ModelCallService} from './ai/model-call-service.ts';
 import {timingSafeEqual,createHash} from 'node:crypto';
-import {Body,Catch,Controller,Get,HttpCode,HttpException,Module,Param,Post,Put,Req,Res,type ArgumentsHost,type CanActivate,type ExceptionFilter,type ExecutionContext} from '@nestjs/common';
+import {Body,Catch,Controller,Get,HttpCode,HttpException,Module,Param,Post,Put,Query,Req,Res,type ArgumentsHost,type CanActivate,type ExceptionFilter,type ExecutionContext} from '@nestjs/common';
 import {NestFactory} from '@nestjs/core';
 import {FastifyAdapter,type NestFastifyApplication} from '@nestjs/platform-fastify';
 import type {FastifyReply} from 'fastify';
@@ -133,6 +133,8 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     @Post('modeling/command') @HttpCode(200) command(@Req() request:IdentityRequest,@Body() input:unknown){const b=body(input);return ontologyFor(request).command(b.command as ModelingCommand,revision(b.revision));}
     @Post('modeling/check') @HttpCode(200) check(@Req() request:IdentityRequest,@Body() input:unknown){return ontologyFor(request).check(body(input).target as PublicationTarget);}
     @Post('modeling/preview') @HttpCode(200) preview(@Req() request:IdentityRequest,@Body() input:unknown){return ontologyFor(request).preview(body(input).request as DataPreviewRequest);}
+    @Get('modeling/local-sources') localSources(@Req() request:IdentityRequest,@Query('objectId') objectId?:string){return ontologyFor(request).localSources(objectId);}
+    @Get('modeling/local-sources/:id') objectLocalSources(@Req() request:IdentityRequest,@Param('id') id:string){return ontologyFor(request).localSources(id);}
     @Put('model') save(@Req() request:IdentityRequest,@Body() input:unknown){const b=body(input);return ontologyFor(request).saveModel(b.model as OntologyModel,revision(b.revision));}
     @Post('import') @HttpCode(200) import(@Req() request:IdentityRequest,@Body() input:unknown){const b=body(input);return ontologyFor(request).importModel(b.model as OntologyModel,revision(b.revision));}
     @Get('drafts') list(@Req() request:IdentityRequest){return ontologyFor(request).listDrafts();}
@@ -188,7 +190,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     if(context.getClass()===OntologyController){
       // Classify the handler selected by Nest, including encoded read-only POST routes.
       const handler=context.getHandler();
-      const read=[OntologyController.prototype.load,OntologyController.prototype.list,OntologyController.prototype.check,OntologyController.prototype.preview].includes(handler as never);
+      const read=[OntologyController.prototype.load,OntologyController.prototype.list,OntologyController.prototype.check,OntologyController.prototype.preview,OntologyController.prototype.localSources,OntologyController.prototype.objectLocalSources].includes(handler as never);
       await sharedFor(request).authorize('ontology',read?'read':'write');
     }
     if(context.getClass()===RecognitionController){

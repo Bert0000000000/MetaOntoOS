@@ -1,19 +1,19 @@
-/* Light and black-gold palettes, projected through the native dsh theme service. */
+/* White-gold and black-gold palettes, projected through the native dsh theme service. */
 body {
-  --moo-color-canvas: var(--dsw-alias-bg-module-platform, #f6f7f9);
-  --moo-color-shell: var(--dsw-alias-bg-base, #fff);
+  --moo-color-canvas: var(--dsw-alias-bg-module-platform, #f5f4f0);
+  --moo-color-shell: var(--dsw-alias-bg-base, #fbfaf7);
   --moo-color-surface: var(--dsw-alias-bg-layer-1, #fff);
-  --moo-color-surface-soft: var(--dsw-alias-interactive-bg-hover-solid, #f6f7f9);
-  --moo-color-hover: var(--dsw-alias-interactive-bg-hover-solid, #f6f7f9);
-  --moo-color-text: var(--dsw-alias-label-primary, #23272f);
-  --moo-color-text-secondary: var(--dsw-alias-label-secondary, #404756);
-  --moo-color-muted: var(--dsw-alias-label-tertiary, #5e687e);
-  --moo-color-dim: var(--dsw-alias-label-caption, #78839b);
-  --moo-color-border: var(--dsw-alias-border-l2, #ebecf0);
-  --moo-color-border-strong: var(--dsw-alias-border-l4, #bcc1cd);
-  --moo-color-accent: var(--dsw-alias-state-business-primary, #087ea4);
-  --moo-color-accent-hover: var(--dsw-alias-button-primary-hover, #045975);
-  --moo-color-accent-soft: var(--dsw-alias-state-business-tertiary, #e6f7ff);
+  --moo-color-surface-soft: var(--dsw-alias-interactive-bg-hover-solid, #f1eee7);
+  --moo-color-hover: var(--dsw-alias-interactive-bg-hover-solid, #f1eee7);
+  --moo-color-text: var(--dsw-alias-label-primary, #302b22);
+  --moo-color-text-secondary: var(--dsw-alias-label-secondary, #585247);
+  --moo-color-muted: var(--dsw-alias-label-tertiary, #736b5d);
+  --moo-color-dim: var(--dsw-alias-label-caption, #736b5d);
+  --moo-color-border: var(--dsw-alias-border-l2, #e3dfd5);
+  --moo-color-border-strong: var(--dsw-alias-border-l4, #9b917f);
+  --moo-color-accent: var(--dsw-alias-state-business-primary, #8a641e);
+  --moo-color-accent-hover: var(--dsw-alias-button-primary-hover, #705014);
+  --moo-color-accent-soft: var(--dsw-alias-state-business-tertiary, #f6f0e2);
   --moo-color-accent-line: color-mix(in srgb, var(--moo-color-accent) 28%, var(--moo-color-surface));
   --moo-color-on-accent: var(--dsw-alias-label-primary-foreground, #fff);
   --moo-color-success: var(--dsw-alias-state-success-primary, #2b6e62);
@@ -23,10 +23,10 @@ body {
   --moo-color-danger: var(--dsw-alias-state-error-primary, #a6423a);
   --moo-color-danger-soft: color-mix(in srgb, var(--moo-color-danger) 10%, var(--moo-color-surface));
   --moo-color-mask: var(--dsw-alias-bg-mask-1, #0000003d);
-  --moo-color-story: #23272f;
-  --moo-color-story-text: #f6f7f9;
-  --moo-color-story-muted: #99a1b3;
-  --moo-color-story-dim: #78839b;
+  --moo-color-story: #f1eee7;
+  --moo-color-story-text: #302b22;
+  --moo-color-story-muted: #736b5d;
+  --moo-color-story-dim: #736b5d;
 }
 
 body[data-ds-dark-theme] {

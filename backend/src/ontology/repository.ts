@@ -9,6 +9,7 @@ import type { ModelingCommand,PublicationTarget,DataPreviewRequest } from '../..
 import { applyModelingCommand,checkPublication,previewData } from './modeling.ts';
 import { emptyModel,makeDraft,copyDraft,saveDraft,changeStatus,completeDraft,validateModel,validateTransition,assertRevision,conflict,DomainError,type OntologyModel,type OntologyObject,type ObjectCreationDraft } from './domain.ts';
 import * as schema from './schema.ts';
+import {localSourceInformation,type LocalSourceAdoption} from './local-sources.ts';
 type Database=PostgresJsDatabase<typeof schema>;
 type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
 export type OntologyTransaction=Tx;
@@ -64,6 +65,17 @@ export class OntologyRepository {
   }
   check(target:PublicationTarget) {const captured=structuredClone(target);return this.transaction(async(_tx,current)=>checkPublication(current,captured,this.modelingContext()),'read');}
   preview(request:DataPreviewRequest) {const captured=structuredClone(request);return this.transaction(async(_tx,current)=>previewData(current,captured),'read');}
+  localSources(objectId?:string) {return this.transaction(async(tx,current)=>{
+    if(objectId!==undefined&&(typeof objectId!=='string'||!objectId.trim()||objectId.length>200))throw new DomainError('本体标识格式无效。');
+    if(objectId!==undefined&&!current.model.working.objects.some(object=>object.id===objectId))throw new DomainError('本体不存在。',404,'NOT_FOUND');
+    const objectFilter=objectId===undefined?sql`true`:sql`a.result->'adopted' @> ${JSON.stringify([{kind:'object',id:objectId}])}::jsonb`;
+    const adoptions=await tx.execute(sql`select (a.result-'snapshot')||jsonb_build_object('snapshot',jsonb_build_object('updatedAt',a.result#>'{snapshot,updatedAt}')) as result,case when a.result ? 'localSources' then null else t.payload end as task from metaontoos_ontology.recognition_adoptions a join metaontoos_ontology.recognition_tasks t on t.workspace_id=a.workspace_id and t.id=a.task_id where a.workspace_id=${this.config.workspaceId} and ${objectFilter}`) as unknown as LocalSourceAdoption[];
+    const drafts=(await tx.select({payload:schema.drafts.payload}).from(schema.drafts).where(and(eq(schema.drafts.workspaceId,this.config.workspaceId),objectId===undefined?undefined:sql`${schema.drafts.payload}->>'objectId'=${objectId}`))).map(row=>row.payload);
+    const attachments=await tx.execute(sql`select task_id as "taskId",id as "fileId",sha256 from metaontoos_ontology.recognition_attachments where workspace_id=${this.config.workspaceId}`) as unknown as {taskId:string;fileId:string;sha256:string}[];
+    const storedObjects=(await tx.select({definition:schema.objects.definition}).from(schema.objects).where(and(eq(schema.objects.workspaceId,this.config.workspaceId),objectId===undefined?undefined:eq(schema.objects.id,objectId)))).map(row=>row.definition);
+    const columns=await tx.execute(sql`select column_name as name,data_type as type,(is_nullable='YES') as nullable from information_schema.columns where table_schema='metaontoos_ontology' and table_name='objects' order by ordinal_position`) as unknown as {name:string;type:string;nullable:boolean}[];
+    return localSourceInformation(current,adoptions,drafts,attachments,{objects:storedObjects,columns},objectId);
+  },'read');}
   listDrafts():Promise<ObjectCreationDraft[]> {return this.transaction(async tx=>(await tx.select().from(schema.drafts).where(eq(schema.drafts.workspaceId,this.config.workspaceId)).orderBy(asc(schema.drafts.id))).map(x=>x.payload),'read');}
 
   private insertDraft(draft:ObjectCreationDraft):Promise<ObjectCreationDraft> {

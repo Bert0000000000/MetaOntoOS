@@ -4,6 +4,16 @@ import { createHttpOntologyServices } from '../src/services/http-ontology-servic
 import { createOntologySeed } from '../src/services/ontology-service.ts';
 import { objectDraftSnapshot } from '../src/services/object-publication.ts';
 const snapshot={schemaVersion:1,revision:4,updatedAt:'2026-10-15T00:00:00Z',source:'database',model:createOntologySeed()};
+test('local source reads bind the requested object and reject malformed or foreign source previews',async()=>{
+  const storage={table:'metaontoos_ontology.objects',objectKey:'equipment',status:'available',definitionRecords:1,businessRecords:null,columns:[{name:'definition',type:'jsonb',nullable:false}],fields:[]};
+  const payload={revision:4,objectId:'o/one',objects:[{objectId:'o/one',objectName:'设备',propertyCount:0,origin:'system',files:[],storage}]},calls=[];
+  const service=createHttpOntologyServices({fetch:async(url,init)=>{calls.push({url,init});return new Response(JSON.stringify(payload));}}).modeling;
+  assert.deepEqual(await service.localSources('o/one'),payload);
+  assert.equal(calls[0].url,'/metaontoos-platform/ontology-api/modeling/local-sources?objectId=o%2Fone');assert.equal(calls[0].init.method,'GET');assert.equal(calls[0].init.credentials,'same-origin');
+  for(const bad of [{...payload,objectId:'another'}, {...payload,objects:[{...payload.objects[0],objectId:'foreign'}]}, {...payload,objects:[{...payload.objects[0],propertyCount:-1}]}, {...payload,objects:[{...payload.objects[0],origin:'file',files:[{name:'伪造副本'}]}]}]){
+    await assert.rejects(createHttpOntologyServices({fetch:async()=>new Response(JSON.stringify(bad))}).modeling.localSources('o/one'),/本地来源.*无效/);
+  }
+});
 test('modeling HTTP persists through the protected API, validates revision, readback and synchronizes dashboard',async()=>{
   const calls=[],updates=[];
   const services=createHttpOntologyServices({fetch:async(url,init)=>{calls.push({url,init});return new Response(JSON.stringify(snapshot));},onSnapshot:s=>updates.push(s)});

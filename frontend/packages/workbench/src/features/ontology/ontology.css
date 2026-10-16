@@ -124,3 +124,12 @@
 @container(max-width:550px){.moo-modeling-toolbar{gap:12px}.moo-modeling-toolbar>.moo-object-field,.moo-modeling-toolbar>.moo-object-field:has(select){flex:1 1 100%}.moo-modeling-card .moo-object-actions>button{min-height:36px}.moo-modeling-card{padding:16px}.moo-semantic-linked{padding:12px}.moo-semantic-linked .moo-object-section-heading>button{width:100%}.moo-modeling-panel>.moo-object-section-heading{gap:12px}.moo-modeling-cards{gap:12px}.moo-graph-object-list{grid-template-columns:1fr}}
 
 .moo-semantic-option select{max-width:46%;width:240px}.moo-object-tags select{max-width:100%;min-width:0}@container(max-width:550px){.moo-semantic-option{flex-wrap:wrap}.moo-semantic-option>span{flex-basis:calc(100% - 28px)}.moo-semantic-option select{margin-left:24px;width:calc(100% - 24px);max-width:calc(100% - 24px);flex-basis:calc(100% - 24px)}}
+
+.moo-local-source-section{margin:22px 0 28px;padding-bottom:22px;border-bottom:1px solid var(--moo-color-border)}
+.moo-local-source-list{display:grid;gap:14px;margin-top:16px;min-width:0}
+.moo-local-source-list>.moo-modeling-card+.moo-modeling-card{margin-top:0}
+.moo-local-source-card .moo-modeling-metadata{gap:7px 20px;padding:0;background:transparent}
+.moo-local-source-card code{overflow-wrap:anywhere}
+.moo-local-file-trace{border-top:1px solid var(--moo-color-border);margin-top:14px;padding-top:8px}
+.moo-local-source-card details[open]>summary{margin-bottom:12px}
+.moo-local-source-card .moo-object-table-wrap{max-width:100%;margin-top:12px}

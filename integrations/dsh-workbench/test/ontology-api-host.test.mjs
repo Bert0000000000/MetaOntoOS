@@ -8,6 +8,35 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 async function instance(handler) { const server=createServer(handler);server.listen(0,'127.0.0.1');await once(server,'listening');return {server,url:`http://127.0.0.1:${server.address().port}`}; }
 const prefix='/metaontoos-platform/ontology-api';
+test('local source response budget admits accumulated Unicode evidence while bounding this endpoint and preserving model limits',async t=>{
+  let characters=750000;
+  const upstream=await instance((_req,res)=>{res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({evidence:'中'.repeat(characters)}));});t.after(()=>upstream.server.close());
+  const proxy=await instance(createOntologyApiHandler({config:{origin:upstream.url,token:'private-server-token'},authorize:()=>undefined,origin:'unused'}));t.after(()=>proxy.server.close());
+  for(const path of ['/modeling/local-sources','/modeling/local-sources?objectId=one']){const response=await fetch(proxy.url+prefix+path);assert.equal(response.status,200);assert.equal((await response.json()).evidence.length,750000);}
+  assert.equal((await fetch(proxy.url+prefix+'/model')).status,502,'the existing model endpoint keeps its smaller response limit');
+  characters=3*1024*1024;assert.equal((await fetch(proxy.url+prefix+'/modeling/local-sources')).status,502,'local sources also have a finite byte budget');
+});
+test('local table collection and object reads cross the authorized host with only the controlled account identity',async t=>{
+  const seen=[];const upstream=await instance((req,res)=>{seen.push({path:req.url,method:req.method,cookie:req.headers.cookie,auth:req.headers.authorization,workspace:req.headers['x-workspace-id']});res.writeHead(200,{'Content-Type':'application/json'});res.end('{"objects":[]}');});t.after(()=>upstream.server.close());
+  let origin;const proxy=await instance(createOntologyApiHandler({config:{origin:upstream.url,token:'private-server-token',authMode:'account'},authorize:()=>undefined,origin:()=>origin}));origin=proxy.url;t.after(()=>proxy.server.close());
+  for(const path of ['/modeling/local-sources','/modeling/local-sources/object-one']){
+    const response=await fetch(origin+prefix+path,{headers:{Cookie:'dsh_fixture=official; metaontoos_session=fixture-session',Authorization:'Bearer caller','X-Workspace-Id':'spoof'}});
+    assert.equal(response.status,200);assert.deepEqual(await response.json(),{objects:[]});
+  }
+  assert.deepEqual(seen.map(request=>request.path),['/api/ontology/modeling/local-sources','/api/ontology/modeling/local-sources/object-one']);
+  assert.ok(seen.every(request=>request.method==='GET'&&request.cookie==='metaontoos_session=fixture-session'&&request.auth==='Bearer private-server-token'&&request.workspace===undefined));
+  for(const id of ['o/one','设备','o.one','..']){
+    const query='?objectId='+encodeURIComponent(id),response=await fetch(origin+prefix+'/modeling/local-sources'+query);
+    assert.equal(response.status,200);assert.equal(seen.at(-1).path,'/api/ontology/modeling/local-sources'+query);
+  }
+  const forwarded=seen.length;
+  assert.equal((await fetch(origin+prefix+'/modeling/local-sources',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,405);
+  assert.equal((await fetch(origin+prefix+'/modeling/local-sources?workspace=spoof')).status,400);
+  assert.equal((await fetch(origin+prefix+'/modeling/local-sources?objectId=one&objectId=two')).status,400);
+  assert.equal((await fetch(origin+prefix+'/modeling/local-sources?objectId=one&workspace=spoof')).status,400);
+  assert.equal((await fetch(origin+prefix+'/modeling/local-sources?objectId=')).status,400);
+  assert.equal((await fetch(origin+prefix+'/modeling/local-sources/object-one/extra')).status,404);assert.equal(seen.length,forwarded);
+});
 
 test('authorized asynchronous recognition start is forwarded without exposing the private service identity',async t=>{
  let seen;const upstream=await instance(async(req,res)=>{for await(const _ of req){}seen={path:req.url,token:req.headers.authorization};res.writeHead(200,{'Content-Type':'application/json'});res.end('{"id":"task-one","status":"running"}');});t.after(()=>upstream.server.close());
