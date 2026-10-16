@@ -143,7 +143,7 @@ try {
         await compactGeometry();
         // Canvas replacement schedules its business-column alignment through the
         // host MutationObserver/rAF; being inside main is an earlier condition.
-        const alignmentBefore=await page.evaluate(()=>{const dock=document.querySelector('[data-testid="metaontoos-chat-dock"]').getBoundingClientRect(),bounds=document.querySelector('[data-metaontoos-input-bounds]').getBoundingClientRect();return dock.left+dock.width/2-bounds.left-bounds.width/2;});
+        const alignmentBefore=await page.evaluate(()=>{const dock=document.querySelector('[data-testid="metaontoos-chat-dock"]')?.getBoundingClientRect(),bounds=document.querySelector('[data-metaontoos-input-bounds]')?.getBoundingClientRect();return dock&&bounds?dock.left+dock.width/2-bounds.left-bounds.width/2:null;});
         await page.waitForFunction(()=>{const dock=document.querySelector('[data-testid="metaontoos-chat-dock"]')?.getBoundingClientRect(),bounds=document.querySelector('[data-metaontoos-input-bounds]')?.getBoundingClientRect();return dock&&bounds&&Math.abs(dock.left+dock.width/2-bounds.left-bounds.width/2)<1;});
         const current = await dock().boundingBox();
         const bounds=await page.locator('[data-metaontoos-input-bounds]').boundingBox();
