@@ -70,7 +70,7 @@ jobs:
           METAONTOOS_CI_DATABASE_URL: postgres://postgres:metaontoos_ci_ephemeral@127.0.0.1:56422/postgres
           METAONTOOS_ACCEPTANCE_MUTATIONS: 'true'
         run: |
-          node backend/scripts/configure-ci.mjs
+          node --test backend/tests/configure-ci.test.mjs
           npm run typecheck --prefix backend
           npm test --prefix backend
           npm run test:db --prefix backend
@@ -167,7 +167,7 @@ jobs:
           npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
           npm ci --prefix integrations/dsh-workbench --ignore-scripts --no-audit --no-fund
           npm ci --prefix backend --ignore-scripts --no-audit --no-fund
-          node backend/scripts/configure-ci.mjs
+          node --test backend/tests/configure-ci.test.mjs
           npm run build --prefix frontend
           npm run setup --prefix integrations/dsh-workbench
           npm run build:platform --prefix integrations/dsh-workbench
