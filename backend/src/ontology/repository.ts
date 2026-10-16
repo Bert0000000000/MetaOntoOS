@@ -91,7 +91,7 @@ export class OntologyRepository {
       const release=published?formalObjectReleases(current.model,request.objectId).find(release=>release.version===base!.modelVersion):undefined;
       const information=await this.readLocalSources(tx,current,request.objectId,release);
       // File-backed objects have one canonical dataset path, not an appended second source copy.
-      if(base&&!information.objects[0].files.length&&(base.sources.length>0||information.objects[0].origin!=='system'))return base;
+      if(base&&!information.objects[0].files.length)return base;
       const data=await previewStoredData(tx,this.config.workspaceId,information,request.pagination,request.limit);
       return base?{...data,mode:'published' as const,modelVersion:base.modelVersion,message:`所选正式版本关联的数据库数据。${data.message}`} :data;
     },'read');

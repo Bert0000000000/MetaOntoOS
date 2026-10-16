@@ -45,10 +45,13 @@ test('parsed rows are stored once and published file previews read the same immu
   const manual=await repo.createDraft();let draft=manual;
   for(const step of [2,3,4])draft=await repo.saveDraft(draft.id,{revision:draft.revision,step,data:{...draft.data,name:'外部来源本体',key:'external_source'}});
   const completed=await repo.completeDraft(draft.id,draft.revision);let external=completed.snapshot;
+  const unboundCheck=await repo.check({kind:'object',objectId:completed.objectId});
+  external=await repo.command({type:'publish-object',objectId:completed.objectId,version:'0.1',scope:'测试',changeNote:'尚未绑定数据',reviewToken:unboundCheck.reviewToken},external.revision);
+  assert.equal((await repo.preview({objectId:completed.objectId,mode:'published'})).status,'unbound','a formal object without file data or mappings must remain explicitly unbound');
   external=await repo.saveModel({...external.model,sources:[{id:'source',name:'外部来源',status:'available',entities:[{id:'entity',keyField:'id',fields:['id'],records:[{id:'persisted-row'}]}]}]},external.revision);
   external=await repo.command({type:'save-definition',collection:'bindings',definition:{id:'binding',name:'映射',objectId:completed.objectId,sourceId:'source',sourceEntity:'entity',sourceKey:'id',mappings:[]}},external.revision);
   const externalCheck=await repo.check({kind:'object',objectId:completed.objectId});
-  await repo.command({type:'publish-object',objectId:completed.objectId,version:'1.0',scope:'测试',changeNote:'保留外部来源',reviewToken:externalCheck.reviewToken},external.revision);
+  await repo.command({type:'publish-object',objectId:completed.objectId,version:'1.0',scope:'测试',changeNote:'保留外部来源',reviewToken:externalCheck.reviewToken,acknowledgeBreaking:true},external.revision);
   assert.equal((await repo.preview({objectId:completed.objectId,mode:'published'})).sources[0].rows[0].recordId,'persisted-row','system-created ontologies retain their published external mappings');
   // Historical versions remain repairable after their object leaves the current draft.
   await admin`update metaontoos_ontology.recognition_attachments set original=decode(${upload.files[0].base64},'base64') where workspace_id=${scope} and task_id=${task.id}`;
