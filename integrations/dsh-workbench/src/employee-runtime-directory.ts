@@ -27,7 +27,7 @@ export function createEmployeeRuntimeDirectory(options:Options):EmployeeRuntimeD
   startPreset(id){
    try{current();if(id!==definition.id)throw Error('不支持此内置员工预设。');}catch(error){return Promise.reject(error);}
    if(starting)return starting;
-   const request=(async()=>{const [preset]=await presets();current();if(!preset.available||!options.startPreset)throw Error('当前个人实例的 MetaOntoOS 预设不可用。');try{await options.startPreset(id);}catch{current();throw Error('MetaOntoOS 对话启动失败，请重试。');}current();})();
+   const request=(async()=>{const [preset]=await presets();current();if(!preset.available||!options.startPreset)throw Error('当前个人实例的 MetaOntoOS 预设不可用。');try{await options.startPreset(id);}catch(error){current();if(object(error)&&error.code==='METAONTOOS_WORKSPACE_REQUIRED')throw Object.assign(Error('请先在侧边栏打开一个工作区内的会话，再启动 MetaOntoOS。'),{code:'METAONTOOS_WORKSPACE_REQUIRED'});throw Error('MetaOntoOS 对话启动失败，请重试。');}current();})();
    starting=request;void request.then(()=>{if(starting===request)starting=null;},()=>{if(starting===request)starting=null;});return request;
   },
   async models(signal){current(signal);let response:unknown;try{response=await options.catalog();}catch{current(signal);throw new Error('当前个人模型目录不可用。');}current(signal);

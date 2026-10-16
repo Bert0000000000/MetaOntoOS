@@ -17,7 +17,7 @@ export function BuiltinEmployee({runtime}:{runtime:EmployeeRuntimeDirectory}){
   return()=>{abort.abort();sequence.current++;};
  },[runtime]);
  async function start(){if(busy.current||loading||!statePreset.available||!runtime.startPreset)return;const seq=sequence.current;busy.current=true;setState(old=>({...old,starting:true,error:''}));
-  try{await runtime.startPreset(definition.id);}catch{if(seq===sequence.current){let preset=unavailable();try{preset=(await runtime.presets?.(lifetime.current?.signal))?.find(p=>p.id===definition.id)??preset;}catch{/* The roster failure remains unavailable. */}if(seq===sequence.current)setState(old=>({...old,preset,error:'MetaOntoOS 对话启动失败，请重试或核对原生预设配置。'}));}}finally{if(seq===sequence.current){busy.current=false;setState(old=>({...old,starting:false}));}}
+  try{await runtime.startPreset(definition.id);}catch(error){if(seq===sequence.current){let preset=unavailable();try{preset=(await runtime.presets?.(lifetime.current?.signal))?.find(p=>p.id===definition.id)??preset;}catch{/* The roster failure remains unavailable. */}const workspaceRequired=typeof error==='object'&&error!==null&&'code' in error&&error.code==='METAONTOOS_WORKSPACE_REQUIRED';if(seq===sequence.current)setState(old=>({...old,preset,error:workspaceRequired?'请先在侧边栏打开一个工作区内的会话，再启动 MetaOntoOS。':'MetaOntoOS 对话启动失败，请重试或核对原生预设配置。'}));}}finally{if(seq===sequence.current){busy.current=false;setState(old=>({...old,starting:false}));}}
  }
  const config=statePreset.config;
  return <article className="moo-ai-detail moo-builtin-employee" data-testid="ai-builtin-metaontoos" data-metaontoos-input-bounds aria-label="MetaOntoOS 平台内置数字员工">
