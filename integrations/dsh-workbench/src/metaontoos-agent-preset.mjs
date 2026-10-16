@@ -1,0 +1,78 @@
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {isDeepStrictEqual} from 'node:util';
+import definition from '../../../frontend/packages/workbench/src/contracts/metaontoos-agent.json' with {type:'json'};
+
+const declaration='@deepseek-ai/dsh-agent-preset',persona='@deepseek-ai/dsh-persona';
+const entryId='metaontoos-managed-agent-preset';
+/** Derive from the live raw Standard composition, retaining policy baselines and !!js selectors. */
+function presetFrom(standard,personaModule){
+ if(!standard||!Array.isArray(standard.plugins))throw new Error('Standard preset composition is unavailable.');
+ const next=structuredClone(standard);
+ next.id=definition.id;next.name=definition.name;next.description=definition.description;
+ const isPersona=row=>row.name===persona||row.name===personaModule;
+ const replace=rows=>rows.map(row=>isPersona(row)?{...row,disabled:false,config:{prefix:definition.employee.instructions}}:row.group&&Array.isArray(row.config)?{...row,config:replace(row.config)}:row);
+ let personaCount=0;
+ const count=rows=>{for(const row of rows){if(isPersona(row))personaCount++;if(row.group&&Array.isArray(row.config))count(row.config);}};
+ count(next.plugins);
+ if(personaCount>1)throw new Error('Standard preset has ambiguous persona rows.');
+ next.plugins=replace(next.plugins);
+ if(!personaCount){if(next.plugins.some(row=>row.id==='metaontoos-persona'))throw new Error('MetaOntoOS persona row conflicts.');next.plugins.push({id:'metaontoos-persona',name:persona,config:{prefix:definition.employee.instructions}});}
+ return next;
+}
+
+/** Owned, ephemeral Loader declaration. No profile/home writes and no default/model changes. */
+export function registerMetaOntoOSPreset(ctx,{packageRoot}){
+ const require=createRequire(resolve(packageRoot,'.local/package.json'));
+ const moduleUrl=name=>pathToFileURL(require.resolve(name)).href;
+ const personaModule=moduleUrl(persona);
+ let tree,pending,stopped=false;
+ const entries=()=>tree?[...tree.entries()].filter(entry=>entry.options.id===entryId):[];
+ const dispose=async()=>{
+  if(!tree)return;
+  await Promise.allSettled([...tree.entries()].map(entry=>entry.fiber?.dispose()));
+  tree.root.stop();
+ };
+ async function run(){
+  if(stopped)throw new Error('MetaOntoOS preset owner is stopped.');
+  const editor=ctx.get('configEditor'),registry=ctx.get('agentPresets');
+  if(!editor||!registry)throw new Error('Official preset services are not ready.');
+  const raw=editor.entries();
+  if(raw.some(entry=>entry.options.name===declaration&&entry.options.config?.id===definition.id))throw new Error('MetaOntoOS preset identity conflicts with a user declaration.');
+  const candidates=raw.filter(entry=>!entry.disabled&&entry.options.name===declaration&&entry.options.config?.id==='standard');
+  if(candidates.length!==1)throw new Error('A unique active Standard preset is required.');
+  const config=presetFrom(candidates[0].options.config,personaModule);
+  const roster=await registry.list();
+  if(stopped)throw new Error('MetaOntoOS preset owner is stopped.');
+  const previous=entries()[0],listed=roster.find(preset=>preset.id===definition.id);
+  if(listed&&(!previous||previous.fiber?.state!==2))throw new Error('MetaOntoOS preset identity conflicts with another owner.');
+  if(previous?.fiber?.state===2&&listed&&!listed.broken&&isDeepStrictEqual(previous.options.config,config))return;
+  if(!tree){
+   const {EntryTree}=await import(moduleUrl('@deepseek-ai/cordis-plugin-loader'));
+   class OwnedPresetTree extends EntryTree{write(){}}
+   // A separate tree rooted in the Host realm must not replace the Host entry's
+   // subtree (Teams has its own tree). Cleanup still belongs to this Host plugin.
+   tree=new OwnedPresetTree(ctx.root.extend({baseUrl:ctx.baseUrl}));
+  }
+  if(previous&&(!listed||listed.broken||previous.fiber?.state!==2))await dispose();
+  await tree.root.update([{id:entryId,name:moduleUrl(declaration),config}]);await tree.await();
+  if(stopped){await dispose();throw new Error('MetaOntoOS preset owner is stopped.');}
+  if(entries()[0]?.fiber?.state!==2){await dispose();throw new Error('MetaOntoOS preset declaration activation failed.');}
+  const active=(await registry.list()).find(preset=>preset.id===definition.id);
+  if(!active||active.broken){await dispose();throw new Error('MetaOntoOS preset composition activation failed.');}
+ }
+ const manager={
+  entries,
+  matches(){
+   const raw=ctx.get('configEditor')?.entries()??[];
+   if(raw.some(entry=>entry.options.name===declaration&&entry.options.config?.id===definition.id))return false;
+   const source=raw.filter(entry=>!entry.disabled&&entry.options.name===declaration&&entry.options.config?.id==='standard');
+   return source.length===1&&entries()[0]?.fiber?.state===2&&isDeepStrictEqual(entries()[0].options.config,presetFrom(source[0].options.config,personaModule));
+  },
+  refresh(){if(stopped)return Promise.reject(new Error('MetaOntoOS preset owner is stopped.'));return pending??=run().finally(()=>{pending=undefined;});},
+  async stop(){stopped=true;await pending?.catch(()=>{});await dispose();},
+ };
+ ctx.effect(()=>()=>manager.stop(),'metaontoos.agentPreset');
+ return manager;
+}
