@@ -2,13 +2,15 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
-**Goal:** Restore official administrator dsh configuration, especially Agent presets, on 3103 while retaining per-account isolation.
+**Goal:** Restore the unchanged official dsh settings/menu for each isolated account on 3103, and make the native model catalog the AI-center model source.
 
 **Architecture:** Compute a trusted capability in the existing live identity transaction and propagate it through the broker into the own-account runtime, gateway policy, and UI. Pin the official runtime; gate administrative namespaces/RPCs and rebuild an account runtime when its privilege changes.
 
 **Tech Stack:** NestJS, PostgreSQL/Drizzle, Node.js gateway, Docker, official dsh 0.2.1-alpha.2, React.
 
 **Spec:** docs/superpowers/specs/2026-10-16-dsh-administrator-settings.md
+
+**Latest user correction:** docs/superpowers/specs/2026-10-16-native-dsh-settings-and-model-source.md supersedes administrator-only personal-settings presentation. Tasks 1–3 below record earlier implementation/evidence; final delivery follows Tasks 4–6.
 
 ## Global Constraints
 
@@ -50,3 +52,23 @@
 - [ ] Run relevant source/backend/type/build checks once, broad security review, and resolve load-bearing findings.
 - [ ] Fast-forward the canonical checkout preserving the eight unrelated tracked WIP hashes, use ordinary dev:restart, check revision/image/health and real browser admin Agent settings on 3103.
 - [ ] Record verification, mark tasks complete, and report concise results with any remaining limits.
+
+### Task 4: Original native settings for each account
+
+- [ ] Remove native settings launcher/header/action/row/footer overrides and settings-specific CSS; retain official UI and a compatible official-command deep link.
+- [ ] Let each verified active account configure its own native instance independently of platform administrator role; preserve platform business authorization, credential privacy and account/volume boundaries.
+- [ ] Preserve stale private-request rejection across logout/relogin/activation, account switch and expiry; adjust covering tests for the user-corrected ownership semantics.
+- [ ] Run affected source tests/typecheck, commit owned files, and obtain task review.
+
+### Task 5: Native model catalog in AI center
+
+- [ ] Replace the AI-center's duplicate model configuration UI with a safe current-account native catalog view and official settings action.
+- [ ] Expose provider/model references for a future digital-employee selector; keep the unimplemented employee module honestly unavailable and preserve existing backend model records/APIs.
+- [ ] Verify safe projection, account/session lifetime and native UI readback; commit owned files and obtain task review.
+
+### Task 6: Review and 3103 delivery
+
+- [ ] Run relevant checks and real owned-account acceptance for the final corrected behavior; retain earlier failures and actual coverage limits.
+- [ ] Obtain broad final review and resolve load-bearing findings.
+- [ ] Preserve canonical WIP hashes, fast-forward locally, perform managed restart and verify exact artifact/receipt/health and signed-in original settings UI at 3103.
+- [ ] Record final verification and report the corrected native UI/configuration boundary.
