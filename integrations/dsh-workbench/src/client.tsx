@@ -7,6 +7,10 @@ import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client';
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client';
 import type {} from '@deepseek-ai/dsh-client-ui-session/client';
 import {bindRecognitionSession,observeRecognitionNavigation} from './recognition-navigation.mjs';
+import {observeOntologyObjectNavigation} from './agent-chart-navigation.mjs';
+import {registerMetaOntoOSChartViews} from './metaontoos-charts';
+import {startMetaOntoOSConversation} from './start-metaontoos-agent.mjs';
+import chartStyles from './metaontoos-charts.css';
 import { apply as applyWorkbench, inject as workbenchInject } from './client.mjs';
 import { AuthGate } from './framework/AuthGate';
 import type { PlatformConfig, PlatformIdentity } from './framework/auth';
@@ -35,7 +39,7 @@ import aiStyles from '../../../frontend/packages/workbench/src/features/ai/ai.cs
 import employeeStyles from '../../../frontend/packages/workbench/src/features/ai/employees/employee.css';
 import sharedStyles from '../../../frontend/packages/workbench/src/features/shared/shared.css';
 
-export const inject = [...workbenchInject, 'theme','uiSession','remote','remote.session'];
+export const inject = [...workbenchInject, 'theme','uiSession','remote','remote.session','remote.agentPresets'];
 const HOME = 'metaontoos-home' as MainPanelId;
 const WEBSITE = 'metaontoos-website' as MainPanelId;
 
@@ -43,7 +47,7 @@ export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   let identity: PlatformIdentity | null = null;
@@ -52,7 +56,7 @@ export function apply(ctx: Context) {
   function services() {
     const current = generation;
     const fetch = createIdentityFetch(() => identity, globalThis.fetch.bind(globalThis), () => generation === current);
-    return { ai:createHttpAiService({fetch}), employeeRuntime:createEmployeeRuntimeDirectory({catalog:()=>ctx.remote.session.modelCatalog(),current:()=>generation===current,openWorkbench:()=>ctx.layout.selectPanel(HOME)}), recognition:createHttpRecognitionService({fetch}), ontology: createHttpOntologyServices({ fetch, onSnapshot: snapshot => { if (generation === current) publishLiveOntology(snapshot); } }), shared: createHttpSharedService({ fetch }) };
+    return { ai:createHttpAiService({fetch}), employeeRuntime:createEmployeeRuntimeDirectory({catalog:()=>ctx.remote.session.modelCatalog(),current:()=>generation===current,openWorkbench:()=>ctx.layout.selectPanel(HOME),presetCatalog:()=>ctx.remote.agentPresets.list(),presetStatus:async()=>{const response=await fetch('/metaontoos-platform/dsh-runtime',{credentials:'same-origin'});if(!response.ok)throw Error('预设状态不可用。');return response.json();},startPreset:()=>startMetaOntoOSConversation(ctx,{current:()=>generation===current,cwd:'/workspace'})}), recognition:createHttpRecognitionService({fetch}), ontology: createHttpOntologyServices({ fetch, onSnapshot: snapshot => { if (generation === current) publishLiveOntology(snapshot); } }), shared: createHttpSharedService({ fetch }) };
   }
   let currentServices = services();
   let ontologyServices = currentServices.ontology, sharedService = currentServices.shared;
@@ -61,6 +65,7 @@ export function apply(ctx: Context) {
   const listeners = new Set<() => void>();
   const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
   const useIdentity = () => useSyncExternalStore(subscribe, () => identity);
+  registerMetaOntoOSChartViews(ctx,{subscribe,identityKey:()=>identity?platformIdentityKey(identity):undefined});
   const updateIdentity = (next: PlatformIdentity | null) => {
     if (platformIdentityKey(identity) === platformIdentityKey(next) && identity?.label === next?.label && identity?.email === next?.email && identity?.expiresAt === next?.expiresAt) return;
     if (platformIdentityKey(identity) !== platformIdentityKey(next)) {
@@ -145,7 +150,8 @@ export function apply(ctx: Context) {
     // official in-flight restoration of a saved blank workspace Session.
     ctx.layout.selectPanel(HOME);
     const stopNavigation=observeRecognitionNavigation(window,id=>ctx.layout.selectPanel(id as MainPanelId));
-    return ()=>{stopNavigation();disposeWebsite();dispose();};
+    const stopChartNavigation=observeOntologyObjectNavigation(window,(id:string)=>ctx.layout.selectPanel(id as MainPanelId));
+    return ()=>{stopChartNavigation();stopNavigation();disposeWebsite();dispose();};
   }));
   ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({ name: 'shell.overlay', id: 'metaontoos-auth', order: 1000 }, LoginLayer)));
   ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: HOME, label: '平台首页', order: -60 }, () => <span data-testid={HOME} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 18, height: 18 }}><PlatformIcon name="home" size={18} /></span>)));
