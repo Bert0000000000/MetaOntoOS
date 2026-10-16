@@ -1,0 +1,25 @@
+{
+  "sourceRevision": "fb917b6e8e506e7769b5b5bf3c11ce033ef8459c",
+  "runId": 38825380961,
+  "jobId": 116731533830,
+  "url": "https://github.com/Bert0000000000/MetaOntoOS/actions/runs/38825380961",
+  "artifactName": "browser-platform",
+  "artifactReport": "integrations/dsh-workbench/verification/personal-runtime/report.json",
+  "completed": false,
+  "completedNativeChecks": 6,
+  "passedNativeChecks": [
+    "ordinary A/B website login and official native models UI writes encrypted own credentials",
+    "actual concurrent native composer calls consume own provider/model/key and stream distinct answers",
+    "official composer switches both owners to their distinct secondary channel and persists defaults",
+    "native official settings fit light/dark desktop and 390px mobile without key readback",
+    "real official image upload has an owner readback baseline and B cannot reuse its exact reference",
+    "refresh and relogin preserve own provider catalog and own history"
+  ],
+  "failedCheck": "cold production factory restore retains owner volumes, config and conversation history",
+  "failure": "After cold restart, owner A saved default, persisted histories and stored selected secondary model passed API assertions; nativeChat then timed out waiting 15000 ms for the session-create reply ID to appear as a mounted conversation. Owner B cold assertions were not reached.",
+  "cleanup": {"database": true, "volumes": true, "runtime": true, "remainingContainers": [], "remainingNetworks": []},
+  "externalProviderConfirmed": false,
+  "followup": "Retain the failing check and timeout; add bounded safe observations of session-create reply IDs, account-match booleans and mounted conversation IDs, without automatic retry, forced selection, assertion removal or a production change.",
+  "coldUiFailureResolved": false,
+  "correctedRuntimePreparationCi": "pending"
+}
