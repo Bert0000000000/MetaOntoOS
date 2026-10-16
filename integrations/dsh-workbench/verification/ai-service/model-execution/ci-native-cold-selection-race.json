@@ -1,0 +1,22 @@
+{
+  "sourceRevision": "f1d7b4c7f71dcc47a4090f3da3e1e4d6774d7afc",
+  "ciRun": 38827931959,
+  "ciUrl": "https://github.com/Bert0000000000/MetaOntoOS/actions/runs/38827931959",
+  "result": "failed; retained, not relabelled as passing",
+  "sourceTestsAndBuilds": "passed",
+  "workflowAndFourPrototypeSuites": "passed",
+  "websiteLoginOfficialHostResponsiveAndRecognition": "passed",
+  "nativeChecksPassedBeforeFailure": 6,
+  "failedCheck": "cold production factory restore retains owner volumes, config and conversation history",
+  "observedCreationReplies": [
+    {"status":200,"sessionId":"session-64f818dc-c154-4484-9e92-e906aa9c0705","accountMatches":true},
+    {"status":200,"sessionId":"session-3234cacc-d483-48a5-a169-d50ef5838c3c","accountMatches":true}
+  ],
+  "mountedSessionIds": ["session-3234cacc-d483-48a5-a169-d50ef5838c3c"],
+  "diagnosis": "The assertion awaited the first response while the second session was actually mounted. Pinned official ui-workspace restoreSelection can connect/create a blank session before its main reference is mounted; clicking new session during this initialization races that response.",
+  "change": "Wait for the initial official data-conversation-session element before arming the existing response-to-mounted-session assertion and clicking New Session. No assertion, timeout, authorization or production path is relaxed.",
+  "cleanup": {"database":true,"runtime":true,"volumes":true,"remainingContainers":0,"remainingNetworks":0},
+  "unexpectedDenied": [],
+  "laterAiModelGates": "skipped after failed native gate, not passing",
+  "newColdRuntimeAcceptance": "pending a new exact-head CI run"
+}
