@@ -50,12 +50,12 @@ export class ModelCallRepository extends AiRepository{
   const records:ModelCall[]=[];for(const row of rows)records.push(await this.recover(tx,row.record));const page=boundedPage(records,(calls,nextCursor)=>({calls,nextCursor}),r=>codec.encode({at:r.createdAt,id:r.id}));return {calls:page.items,nextCursor:page.nextCursor};
  });}
  async target(id:string,workerId:string,useBackup:boolean,input:ModelInferenceInput){return this.transaction('write',async(tx,state)=>{
-  const row=await this.lockedCall(tx,id),record=await this.recover(tx,row.record);if(row.workerId!==workerId||!activeCall(record.status))return null;
+  const row=await this.lockedCall(tx,id),record=await this.recover(tx,row.record);if(row.workerId!==workerId||!activeCall(record.status)||record.cancellationRequestedAt)return null;
   await this.model(tx,record.resourceId);const target=useBackup?await this.backup(tx,record.snapshot,input):record.snapshot;if(!target)throw new DomainError('固定备用不可用。',422,'MODEL_BACKUP_UNAVAILABLE');await this.model(tx,target.resourceId);operationInput(target.config,input);this.callCredential(state,target.config.credentialRef);record.leaseUntil=new Date(Date.now()+target.config.timeoutMs!+10000).toISOString();await this.write(tx,record);return target;
  });}
  /** Final authorization boundary: current shared lock + resource state + exact vault version, released before network wait. */
  async beginAttempt(id:string,workerId:string,target:ModelSnapshot,input:ModelInferenceInput){return this.transaction('write',async(tx,state)=>{
-  const row=await this.lockedCall(tx,id),record=await this.recover(tx,row.record);if(row.workerId!==workerId||!activeCall(record.status))return null;
+  const row=await this.lockedCall(tx,id),record=await this.recover(tx,row.record);if(row.workerId!==workerId||!activeCall(record.status)||record.cancellationRequestedAt)return null;
   await this.model(tx,record.resourceId);await this.model(tx,target.resourceId);operationInput(target.config,input);
   const version=this.callCredential(state,target.config.credentialRef),[secret]=await tx.select().from(secrets).where(and(eq(secrets.workspaceId,this.config.workspaceId),eq(secrets.id,target.config.credentialRef),eq(secrets.version,version)));
   if(!secret)throw new DomainError('凭据材料不可用。',503,'CREDENTIAL_UNAVAILABLE');const key=openSecret(secret.envelope,this.config.vaultKey,`${this.config.workspaceId}:${target.config.credentialRef}:${version}`);
@@ -63,10 +63,25 @@ export class ModelCallRepository extends AiRepository{
  });}
  /** Trusted completion writes must survive revocation; they cannot initiate calls or change a terminal record. */
  private system<T>(run:(tx:Tx)=>Promise<T>){return this.db.transaction(async tx=>{await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);return run(tx);});}
+ /** Trusted progress only: one exact owner/attempt, short call-row lock, never a Shared lock or network wait. */
+ observeRequestId(id:string,workerId:string,number:number,requestId:string){return this.system(async tx=>{
+  if(!/^[\w.-]{1,200}$/.test(requestId))return;
+  const row=await this.lockedCall(tx,id),record=await this.recover(tx,row.record),attempt=record.attempts.at(-1);
+  if(row.workerId!==workerId||!activeCall(record.status)||attempt?.number!==number||!activeCall(attempt.state)||attempt.requestId===requestId)return;
+  attempt.requestId=requestId;await this.write(tx,record);
+ });}
+ /** Poll only small JSON scalar fields. No full snapshots/output or Shared authorization locks. */
+ cancellationState(id:string,workerId?:string){return this.system(async tx=>{
+  const [value]=await tx.select({status:sql<string>`${schema.modelCalls.record}->>'status'`,requested:sql<string|null>`${schema.modelCalls.record}->>'cancellationRequestedAt'`,leaseUntil:sql<string>`${schema.modelCalls.record}->>'leaseUntil'`}).from(schema.modelCalls).where(and(this.where(id),workerId?eq(schema.modelCalls.workerId,workerId):undefined));return value;
+ });}
+ private cancelRecord(record:ModelCall,unknown=false){record.status=unknown?'unknown':'cancelled';record.errorCode=unknown?'CANCELLATION_ACK_UNKNOWN':'MODEL_CANCELLED_PROVIDER_MAY_HAVE_EXECUTED';record.finishedAt=new Date().toISOString();record.output=null;for(const a of record.attempts)if(activeCall(a.state)){a.state=record.status;a.finishedAt=record.finishedAt;a.errorCode=record.errorCode;}return record;}
+ acknowledgeCancellation(id:string,workerId:string){return this.system(async tx=>{const row=await this.lockedCall(tx,id),record=await this.recover(tx,row.record);if(row.workerId===workerId&&activeCall(record.status)&&record.cancellationRequestedAt)await this.write(tx,this.cancelRecord(record));return record;});}
+ expireCancellation(id:string){return this.system(async tx=>{const row=await this.lockedCall(tx,id),record=await this.recover(tx,row.record);if(activeCall(record.status)&&record.cancellationRequestedAt)await this.write(tx,this.cancelRecord(record,true));return record;});}
  finish(id:string,workerId:string,state:ModelCallState,errorCode:string|null,result?:Partial<ModelResult>,terminal=true){return this.system(async tx=>{
   const row=await this.lockedCall(tx,id),record=await this.recover(tx,row.record);if(row.workerId!==workerId||!activeCall(record.status))return record;
-  const now=new Date().toISOString(),attempt=record.attempts.at(-1);if(attempt&&activeCall(attempt.state)){attempt.state=state;attempt.finishedAt=now;attempt.errorCode=errorCode;attempt.requestId=result?.requestId??null;attempt.usage=result?.usage??null;}
-  if(terminal){record.status=state;record.errorCode=errorCode;record.output=result?.text??null;record.finishedAt=now;}else{record.status='queued';record.leaseUntil=new Date(Date.now()+30000).toISOString();}return this.write(tx,record);
+  if(record.cancellationRequestedAt){if(errorCode==='PERSISTENCE_OR_WORKER_UNKNOWN'||errorCode==='MODEL_EXECUTION_UNKNOWN')state='unknown';else{state='cancelled';errorCode='MODEL_CANCELLED_PROVIDER_MAY_HAVE_EXECUTED';}terminal=true;}
+  const now=new Date().toISOString(),attempt=record.attempts.at(-1);if(attempt&&activeCall(attempt.state)){attempt.state=state;attempt.finishedAt=now;attempt.errorCode=errorCode;attempt.requestId=result?.requestId??attempt.requestId??null;attempt.usage=result?.usage??null;}
+  if(terminal){record.status=state;record.errorCode=errorCode;record.output=record.cancellationRequestedAt?null:result?.text??null;record.finishedAt=now;}else{record.status='queued';record.leaseUntil=new Date(Date.now()+30000).toISOString();}return this.write(tx,record);
  });}
- cancel(id:string){return this.transaction('write',async tx=>{const row=await this.lockedCall(tx,id),record=await this.recover(tx,row.record);if(record.actorId!==this.actor)throw new DomainError('只能取消自己发起的调用。',403,'FORBIDDEN');if(activeCall(record.status)){record.status='cancelled';record.errorCode='MODEL_CANCELLED_PROVIDER_MAY_HAVE_EXECUTED';record.finishedAt=new Date().toISOString();for(const a of record.attempts)if(activeCall(a.state)){a.state='cancelled';a.finishedAt=record.finishedAt;a.errorCode=record.errorCode;}await this.write(tx,record);}return record;});}
+ cancel(id:string){return this.transaction('write',async tx=>{const row=await this.lockedCall(tx,id),record=await this.recover(tx,row.record);if(record.actorId!==this.actor)throw new DomainError('只能取消自己发起的调用。',403,'FORBIDDEN');if(activeCall(record.status)&&!record.cancellationRequestedAt){record.cancellationRequestedAt=new Date().toISOString();await this.write(tx,record);}return record;});}
 }

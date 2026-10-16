@@ -15,13 +15,25 @@ export class ModelCallService{
  constructor(private repo:ModelCallRepository,private runtime:ModelCallRuntime,private policy?:ModelNetworkPolicy,private currentAdmission:()=>Promise<void>=async()=>{}){}
  async start(id:string,kind:'check'|'inference',raw:unknown):Promise<ModelCall>{
   await this.currentAdmission();const input=parseCallInput(raw,kind),created=await this.repo.createCall(id,kind,input,this.runtime.id);
-  if(created.created){const abort=new AbortController();const promise=this.execute(created.record,created.operation!,abort.signal).catch(async()=>{await this.repo.finish(created.record.id,this.runtime.id,'unknown','PERSISTENCE_OR_WORKER_UNKNOWN').catch(()=>{});}).finally(()=>this.runtime.runs.delete(created.record.id));this.runtime.runs.set(created.record.id,{abort,promise});}
+  if(created.created){const abort=new AbortController();const promise=this.execute(created.record,created.operation!,abort).catch(async()=>{await this.repo.finish(created.record.id,this.runtime.id,'unknown','PERSISTENCE_OR_WORKER_UNKNOWN').catch(()=>{});}).finally(()=>this.runtime.runs.delete(created.record.id));this.runtime.runs.set(created.record.id,{abort,promise});}
   return created.record;
  }
  get(id:string){return this.repo.getCall(id);}
  list(id:string,query:unknown){return this.repo.listCalls(id,query);}
- async cancel(id:string,raw:unknown){if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length)throw new DomainError('取消请求不能携带覆盖字段。');const record=await this.repo.cancel(id);this.runtime.runs.get(record.id)?.abort.abort();return record;}
- private async execute(call:ModelCall,input:ModelInferenceInput,signal:AbortSignal){
+ async cancel(id:string,raw:unknown){
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length)throw new DomainError('取消请求不能携带覆盖字段。');
+  const record=await this.repo.cancel(id);if(!activeCall(record.status))return record;
+  this.runtime.runs.get(record.id)?.abort.abort();const deadline=Date.now()+2000;
+  // Same-instance and remote-instance callers use the same durable owner acknowledgement.
+  // No HTTP/network response is awaited under Shared or call-row locks.
+  while(Date.now()<deadline){const progress=await this.repo.cancellationState(record.id);if(!progress||!activeCall(progress.status))return this.repo.getCall(record.id);if(Date.parse(progress.leaseUntil)<=Date.now())break;await delay(25);}
+  return this.repo.expireCancellation(record.id);
+ }
+ private async execute(call:ModelCall,input:ModelInferenceInput,abort:AbortController){
+  const stopped=new AbortController(),watch=(async()=>{try{while(!stopped.signal.aborted){await delay(100,undefined,{signal:stopped.signal});const state=await this.repo.cancellationState(call.id,this.runtime.id);if(state?.requested){abort.abort();return;}}}catch{if(!stopped.signal.aborted)abort.abort();}})();
+  try{await this.executeAttempts(call,input,abort.signal);}finally{stopped.abort();await watch;await this.repo.acknowledgeCancellation(call.id,this.runtime.id);}
+ }
+ private async executeAttempts(call:ModelCall,input:ModelInferenceInput,signal:AbortSignal){
   let useBackup=false,retry=0;
   while(!signal.aborted){
    try{
@@ -29,7 +41,7 @@ export class ModelCallService{
     // Resolve approved origin and pin address before reading the credential or committing the final send authorization.
     const deadline=Date.now()+target.config.timeoutMs!,destination=await prepareModelDestination(target.config,this.policy,signal);
     await this.currentAdmission();const attempt=await this.repo.beginAttempt(call.id,this.runtime.id,target,input);if(!attempt)return;
-    const result=await invokeModel(target.config,input.context,attempt.key,this.policy,signal,destination,deadline);
+    const result=await invokeModel(target.config,input.context,attempt.key,this.policy,signal,destination,deadline,metadata=>this.repo.observeRequestId(call.id,this.runtime.id,attempt.number,metadata.requestId!));
     await this.repo.finish(call.id,this.runtime.id,'succeeded',null,result);return;
    }catch(error){
     const provider=error instanceof ProviderFailure?error:null,code=provider?.code??(error instanceof DomainError?error.code:'MODEL_EXECUTION_UNKNOWN');

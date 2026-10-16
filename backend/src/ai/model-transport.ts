@@ -61,16 +61,20 @@ export async function prepareModelDestination(config:ModelConfig,policy:ModelNet
  let timer:ReturnType<typeof setTimeout>|undefined,abort:()=>void=()=>{};
  try{return await Promise.race([resolveModelDestination(config.endpoint,config.protocol,policy),new Promise<never>((_,reject)=>{abort=()=>reject(new ProviderFailure('MODEL_CANCELLED'));signal.addEventListener('abort',abort,{once:true});timer=setTimeout(()=>reject(new ProviderFailure('MODEL_DNS_TIMEOUT')),config.timeoutMs!);})]);}finally{clearTimeout(timer);signal.removeEventListener('abort',abort);}
 }
-export async function invokeModel(config:ModelConfig,input:ModelContextInput,key:string,policy:ModelNetworkPolicy|undefined,signal:AbortSignal,prepared?:Awaited<ReturnType<typeof prepareModelDestination>>,deadline=Date.now()+config.timeoutMs!):Promise<ModelResult>{
+export async function invokeModel(config:ModelConfig,input:ModelContextInput,key:string,policy:ModelNetworkPolicy|undefined,signal:AbortSignal,prepared?:Awaited<ReturnType<typeof prepareModelDestination>>,deadline=Date.now()+config.timeoutMs!,onResponseMetadata?:(metadata:ModelAttemptMetadata)=>Promise<void>):Promise<ModelResult>{
  const body=JSON.stringify(modelRequestBody(config,input)),destination=prepared??await prepareModelDestination(config,policy,signal);
  if(signal.aborted)throw new ProviderFailure('MODEL_CANCELLED',false,true);
  if(Date.now()>=deadline)throw new ProviderFailure('MODEL_PRE_SEND_TIMEOUT');
  if(!key||/[\r\n\u0000]/.test(key))throw new DomainError('凭据不能用于此协议。',422,'CREDENTIAL_UNAVAILABLE');
  return new Promise((resolve,reject)=>{
-  let settled=false,requestId:string|null=null;const finish=(error?:Error,result?:ModelResult)=>{if(settled)return;settled=true;clearTimeout(timer);signal.removeEventListener('abort',abort);if(error instanceof ProviderFailure)reject(new ProviderFailure(error.code,error.retryable,error.unknown,{requestId:error.requestId??requestId,usage:error.usage}));else if(error)reject(error);else resolve(result!);};
+  let settled=false,requestId:string|null=null,progress=Promise.resolve();
+  // Even abort/timeout must drain already observed safe metadata before owner acknowledgement.
+  const finish=(error?:Error,result?:ModelResult)=>{if(settled)return;settled=true;clearTimeout(timer);signal.removeEventListener('abort',abort);void progress.then(()=>{if(error instanceof ProviderFailure)reject(new ProviderFailure(error.code,error.retryable,error.unknown,{requestId:error.requestId??requestId,usage:error.usage}));else if(error)reject(error);else resolve(result!);},()=>reject(new ProviderFailure('PERSISTENCE_OR_WORKER_UNKNOWN',false,true)));};
   const pinnedLookup:LookupFunction=(_host,options,callback)=>callback(null,options.all?[destination.address]:destination.address.address,destination.address.family);
   const request=(destination.url.protocol==='https:'?https:http).request(destination.url,{method:'POST',agent:false,headers:{authorization:'Bearer '+key,'content-type':'application/json',accept:'application/json','content-length':Buffer.byteLength(body)},lookup:pinnedLookup},response=>{
    const status=response.statusCode??0;requestId=safeRequestId(response.headers['x-request-id'],key);
+   if(onResponseMetadata&&requestId)progress=onResponseMetadata({requestId,usage:null});
+   void progress.catch(()=>{finish(new ProviderFailure('PERSISTENCE_OR_WORKER_UNKNOWN',false,true));request.destroy();});
    if(status!==200){response.resume();finish(new ProviderFailure(status>=300&&status<400?'PROVIDER_REDIRECT':status===429?'PROVIDER_RATE_LIMITED':status===503?'PROVIDER_UNAVAILABLE':status===401||status===403?'PROVIDER_AUTH_REJECTED':status===400?'PROVIDER_REQUEST_REJECTED':'PROVIDER_HTTP_ERROR',status===429||status===503));request.destroy();return;}
    if(!/^application\/json\b/i.test(response.headers['content-type']??'')){finish(new ProviderFailure('INVALID_PROVIDER_RESPONSE'));request.destroy();return;}
    let bytes=0;const chunks:Buffer[]=[];

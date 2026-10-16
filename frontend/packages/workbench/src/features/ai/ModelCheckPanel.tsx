@@ -4,7 +4,7 @@ import type {AiModelResource,AiService} from '../../contracts/ai.ts';
 import type {ModelCall,ModelCheckInput,ModelSelection} from '../../contracts/model-calls.ts';
 import {Field,useWorkbenchUI} from '../../ui/WorkbenchUI';
 const active=(call:ModelCall|null)=>call?.status==='queued'||call?.status==='running';
-const selectionLabel=(selection:ModelSelection)=>selection.kind==='draft'?`保存草稿修订 ${selection.revision}`:`发布版本 ${selection.version} · 保存修订 ${selection.revision}`;
+const selectionLabel=(selection:ModelSelection)=>selection.kind==='draft'?`保存草稿修订 ${selection.revision}`:`发布版本 ${selection.version} · 调用时资源修订 ${selection.revision}`;
 const timestamp=(at:string|null|undefined)=>at?new Date(at).toLocaleString('zh-CN',{hour12:false})+' · '+at:'未知';
 const attemptState={queued:'等待',running:'调用中',succeeded:'成功',failed:'失败',cancelled:'已取消',unknown:'结果待核对'};
 export function ModelCallRecord({call}:{call:ModelCall}){
@@ -17,7 +17,7 @@ export function ModelCallRecord({call}:{call:ModelCall}){
    <h4>尝试 {attempt.number} · {attemptState[attempt.state]}</h4><p>资源 {attempt.snapshot.resourceId} · {selectionLabel(attempt.snapshot.selection)}</p>
    <p>模型 {attempt.snapshot.config.modelId} · 协议 {attempt.snapshot.config.protocol}</p>
    <p>凭据引用 {attempt.snapshot.config.credentialRef} · {attempt.credentialVersion==null?'凭据版本未知':`凭据版本 ${attempt.credentialVersion}`}</p>
-   <p>开始：{timestamp(attempt.startedAt)}<br/>结束：{attempt.errorCode==='WORKER_INTERRUPTED_UNKNOWN'||attempt.errorCode==='PERSISTENCE_OR_WORKER_UNKNOWN'?'未知（进程中断后核对）':timestamp(attempt.finishedAt)}<br/>{elapsed===null?'耗时未知':`尝试耗时 ${elapsed} ms`}</p>
+   <p>开始：{timestamp(attempt.startedAt)}<br/>结束：{['WORKER_INTERRUPTED_UNKNOWN','PERSISTENCE_OR_WORKER_UNKNOWN','CANCELLATION_ACK_UNKNOWN'].includes(attempt.errorCode??'')?'未知（进程中断或取消未获确认）':timestamp(attempt.finishedAt)}<br/>{elapsed===null?'耗时未知':`尝试耗时 ${elapsed} ms`}</p>
    <p>{attempt.usage?`实际用量：输入 ${attempt.usage.inputTokens} token · 输出 ${attempt.usage.outputTokens} token`:'用量未知（提供方未返回完整有效用量）'}</p>
    <p>提供方 requestId：{attempt.requestId??'未知'}</p>{attempt.errorCode&&<p>诊断：{attempt.errorCode} · 关联 {call.id}/{attempt.number}</p>}
   </article>;})}

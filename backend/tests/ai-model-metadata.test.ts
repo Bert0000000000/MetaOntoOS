@@ -27,3 +27,14 @@ test('actual protocol responses retain only complete valid usage and safe succes
   mode='http';await assert.rejects(call(),(e:unknown)=>{assert.ok(e instanceof ProviderFailure);assert.equal(e.requestId,'fixture-safe-id');assert.equal(e.usage,null);assert.equal(JSON.stringify(e).includes(key),false);return true;});requestId=key;await assert.rejects(call(),(e:unknown)=>e instanceof ProviderFailure&&e.requestId===null&&!JSON.stringify(e).includes(key));requestId='fixture-safe-id';mode='success';
  }}finally{server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));}
 });
+
+test('abort drains observed header persistence before worker acknowledgement even while the actual HTTP body is held',async()=>{
+ let observed!:()=>void,release!:()=>void;const seen=new Promise<void>(r=>{observed=r;}),gate=new Promise<void>(r=>{release=r;});
+ const server=createServer(async(req,res)=>{for await(const _ of req){}res.writeHead(200,{'content-type':'application/json','x-request-id':'fixture-drain-safe'});res.flushHeaders();});await new Promise<void>(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+(server.address() as AddressInfo).port;
+ const config={description:'fixture',mode:'internal',protocol:'openai-completions',modelId:'drain-fixture',endpoint:origin+'/v1',credentialRef:'fixture',capabilities:['text'],contextLimit:8192,maxOutputTokens:64,parameters:{},taskTypes:['conversation'],timeoutMs:2000,retries:0,allowBackup:false,backup:null} as const,abort=new AbortController();let persisted=false;
+ try{
+  const operation=invokeModel(config as never,{system:'',messages:[{role:'user',content:'fixture'}],tools:[]},'fixture-'+randomUUID(),{allowedOrigins:[{origin,addresses:['127.0.0.1']}]},abort.signal,undefined,Date.now()+2000,async metadata=>{assert.equal(metadata.requestId,'fixture-drain-safe');assert.equal(metadata.usage,null);observed();await gate;persisted=true;});
+  await seen;abort.abort();const settled=operation.then(()=>true,()=>true);assert.equal(await Promise.race([settled,new Promise<boolean>(r=>setTimeout(()=>r(false),30))]),false,'owner cannot acknowledge cancellation before observed metadata is durably drained');release();
+  await assert.rejects(operation,(e:unknown)=>e instanceof ProviderFailure&&e.requestId==='fixture-drain-safe'&&e.usage===null);assert.equal(persisted,true);
+ }finally{release();server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));}
+});

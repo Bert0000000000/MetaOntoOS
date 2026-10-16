@@ -3,7 +3,7 @@ export function acceptCallUpdate(selected:string|null,current:{id:string;stateVe
 import type {ModelCall,ModelAttempt} from '../../contracts/model-calls.ts';
 /** Attempt boundary elapsed, including network/response and completion persistence. Recovery detection is not an observed end. */
 export function modelAttemptElapsedMs(attempt:ModelAttempt):number|null{
- if(!attempt.startedAt||!attempt.finishedAt||attempt.errorCode==='WORKER_INTERRUPTED_UNKNOWN'||attempt.errorCode==='PERSISTENCE_OR_WORKER_UNKNOWN')return null;
+ if(!attempt.startedAt||!attempt.finishedAt||['WORKER_INTERRUPTED_UNKNOWN','PERSISTENCE_OR_WORKER_UNKNOWN','CANCELLATION_ACK_UNKNOWN'].includes(attempt.errorCode??''))return null;
  const elapsed=Date.parse(attempt.finishedAt)-Date.parse(attempt.startedAt);return Number.isFinite(elapsed)&&elapsed>=0?elapsed:null;
 }
 export function modelCallLabel(call:ModelCall):string{

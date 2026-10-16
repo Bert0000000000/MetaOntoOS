@@ -8,6 +8,8 @@ import postgres from 'postgres';
 import {createApp} from '../src/app.ts';
 import {readConfig} from '../src/config.ts';
 import {SharedRepository} from '../src/shared/repository.ts';
+import {ModelCallRepository} from '../src/ai/model-call-repository.ts';
+import {operationInput} from '../src/ai/model-call-domain.ts';
 
 test('real scoped model calls persist protocol results, idempotency, cancellation, retry revocation and bounded backup',async t=>{
  assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');
@@ -16,6 +18,7 @@ test('real scoped model calls persist protocol results, idempotency, cancellatio
  const provider=createServer(async(req,res)=>{let raw='';for await(const chunk of req)raw+=chunk;requests.push({model:JSON.parse(raw).model,path:req.url!});received++;assert.equal(req.headers.authorization,'Bearer '+fixtureKey);
   if(beforeReply){const callback=beforeReply;beforeReply=undefined;try{await callback();}catch(e){hookError=e;}}
   if(mode==='wait'){res.on('close',()=>{if(!res.writableEnded)aborted=true;});release=()=>{if(res.writableEnded||res.destroyed)return;res.setHeader('content-type','application/json');res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{role:'assistant',content:'late'}}]}));};return;}
+  if(mode==='header-wait'){res.on('close',()=>{if(!res.writableEnded)aborted=true;});res.writeHead(200,{'content-type':'application/json','x-request-id':requestId!});res.flushHeaders();release=()=>{if(!res.writableEnded&&!res.destroyed)res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{role:'assistant',content:'late output'}}],usage:{prompt_tokens:99,completion_tokens:99}}));};return;}
   if(mode==='retry'||mode==='backup'&&!req.url?.endsWith('/responses')){res.writeHead(503,{'x-request-id':'fixture-rejected'});res.end(fixtureKey);return;}
   if(delayMs)await new Promise(r=>setTimeout(r,delayMs));if(requestId)res.setHeader('x-request-id',requestId);
   res.setHeader('content-type','application/json');const body=req.url?.endsWith('/responses')?{status:mode==='incomplete'?'incomplete':'completed',output:[{type:'message',role:'assistant',status:'completed',content:[{type:'output_text',text:'fixture actual output'}]}]}:{choices:[{finish_reason:mode==='incomplete'?'length':'stop',message:{role:'assistant',content:'fixture actual output'}}]};res.end(JSON.stringify({...body,usage}));
@@ -47,17 +50,44 @@ test('real scoped model calls persist protocol results, idempotency, cancellatio
   const fresh=await createApp(config);try{const read=await fresh.getHttpAdapter().getInstance().inject({method:'GET',url:'/api/ai/model-calls/'+call.id,headers:{authorization:'Bearer '+config.apiToken}});assert.deepEqual(read.json(),call);}finally{await fresh.close();}
   const create=async(patch:Record<string,unknown>={})=>{const result=await api('POST','/resources',{key:'f'+randomUUID().replaceAll('-',''),kind:'model',name:'Fixture only',config:{...draft,...patch}});assert.equal(result.statusCode,200,result.body);return result.json();};
   const start=async(id:string,selection:object={kind:'draft',revision:0})=>{const result=await api('POST','/resources/'+id+'/check',{idempotencyKey:randomUUID(),selection});assert.equal(result.statusCode,200,result.body);return wait(result.json().id);};
+  await t.test('flushed safe response header survives cross-instance concurrent uppercase cancellation before any late body',async()=>{
+   const remote=await createApp(config),remoteServer=remote.getHttpAdapter().getInstance();
+   try{for(const header of ['fixture-held-request',fixtureKey]){
+    mode='header-wait';requestId=header;release=undefined as (()=>void)|undefined;aborted=false;const target=await create({retries:0}),input={idempotencyKey:randomUUID(),selection:{kind:'draft',revision:0}},count=received;
+    const pending=(await api('POST','/resources/'+target.id+'/check',input)).json();
+    for(let i=0;i<100&&!release;i++)await new Promise(r=>setTimeout(r,10));assert.ok(release,'fixture flushed response headers and held its body');await new Promise(r=>setTimeout(r,100));
+    assert.equal((await api('POST','/model-calls/'+pending.id+'/cancel',{requestId:'browser-injected'})).statusCode,422,'browser cannot supply trusted response metadata');
+    const remoteCancellation=remoteServer.inject({method:'POST',url:'/api/ai/model-calls/'+pending.id.toUpperCase()+'/cancel',payload:{},headers:{authorization:'Bearer '+config.apiToken}}),results=header===fixtureKey?await Promise.all([remoteCancellation,api('POST','/model-calls/'+pending.id+'/cancel',{})]):[await remoteCancellation];
+    for(const response of results)assert.equal(response.statusCode,200,response.body);const cancelled=results[0]!.json();if(results[1])assert.deepEqual(results[1].json(),cancelled);assert.equal(cancelled.status,'cancelled');assert.equal(cancelled.attempts[0].requestId,header===fixtureKey?null:'fixture-held-request');assert.equal(cancelled.attempts[0].usage,null);assert.equal(cancelled.output,null);assert.equal(JSON.stringify(cancelled).includes(fixtureKey),false);
+    release();for(let i=0;i<50&&!aborted;i++)await new Promise(r=>setTimeout(r,10));assert.equal(aborted,true,'owner stops the actual held network request');
+    const read=await remoteServer.inject({method:'GET',url:'/api/ai/model-calls/'+pending.id,headers:{authorization:'Bearer '+config.apiToken}});assert.deepEqual(read.json(),cancelled,'terminal metadata is byte-stable from another API instance after late body');
+    assert.deepEqual((await api('POST','/model-calls/'+pending.id+'/cancel',{})).json(),cancelled);
+    assert.deepEqual((await api('POST','/resources/'+target.id+'/check',input)).json(),cancelled);assert.equal(received,count+1,'cancellation, readback and replay cannot send again');
+   }}finally{release?.();await remote.close();requestId=undefined;mode='retry';}
+  });
+  await t.test('missing owner cancellation is bounded unknown and stale owner progress cannot mutate the returned terminal record',async()=>{
+   const target=await create(),id=randomUUID(),worker=randomUUID(),snapshot={...call.snapshot,resourceId:target.id},record={...call,id,resourceId:target.id,snapshot,status:'running',finishedAt:null,output:null,leaseUntil:new Date(Date.now()+30000).toISOString(),attempts:[{...call.attempts[0],snapshot,state:'running',finishedAt:null,requestId:'fixture-crashed-owner'}]};
+   await admin`insert into metaontoos_ai.model_calls(workspace_id,id,resource_id,actor_id,idempotency_key,fingerprint,worker_id,created_at,record) values(${config.workspaceId},${id},${target.id},${config.operatorId},${randomUUID()},'fixture',${worker},${record.createdAt},${admin.json(record)})`;
+   const fenced=new ModelCallRepository(config);try{
+    const intent=await fenced.cancel(id);assert.equal(intent.status,'running');assert.ok(intent.cancellationRequestedAt);const input=operationInput(snapshot.config,{idempotencyKey:randomUUID(),selection:{kind:'draft',revision:0}});
+    assert.equal(await fenced.target(id,worker,false,input),null,'durable cancellation intent fences subsequent target selection');assert.equal(await fenced.beginAttempt(id,worker,snapshot,input),null,'final send boundary also fences an intent committed after target selection');
+   }finally{await fenced.close();}
+   const at=Date.now(),count=received,responses=await Promise.all([api('POST','/model-calls/'+id.toUpperCase()+'/cancel',{}),api('POST','/model-calls/'+id+'/cancel',{})]);const response=responses[0]!;for(const item of responses)assert.equal(item.statusCode,200,item.body);const unknown=response.json();assert.deepEqual(responses[1]!.json(),unknown);assert.equal(unknown.status,'unknown');assert.equal(unknown.errorCode,'CANCELLATION_ACK_UNKNOWN');assert.equal(unknown.attempts[0].requestId,'fixture-crashed-owner');assert.equal(unknown.attempts[0].usage,null);assert.ok(Date.now()-at<5000,'missing owner cannot leave the cancellation HTTP request waiting indefinitely');
+   const stale=new ModelCallRepository(config);try{await stale.observeRequestId(id,worker,1,'fixture-late-owner');await stale.finish(id,worker,'succeeded',null,{text:'late output',requestId:'fixture-late-owner',usage:{inputTokens:99,outputTokens:99}});}finally{await stale.close();}
+   assert.deepEqual(await wait(id),unknown);assert.deepEqual((await api('POST','/model-calls/'+id+'/cancel',{})).json(),unknown);assert.equal(received,count);
+  });
   await t.test('actual usage, bounded request ID and delayed protocol latency survive new API instances and repeated authorized reads',async()=>{
    const count=received;mode='ok';delayMs=60;let latest:any;
    try{for(const protocol of ['openai-completions','openai-responses']){
     const target=await create({protocol,modelId:protocol+'-metadata',retries:0});
     const published=await api('POST','/resources/'+target.id+'/publish',{revision:0});assert.equal(published.statusCode,200);
+    const saved=await api('PUT','/resources/'+target.id,{revision:1,name:'newer draft',config:{...draft,protocol,modelId:'newer-draft-not-adopted',retries:0}});assert.equal(saved.statusCode,200,saved.body);assert.equal(saved.json().revision,2);
     for(const data of ['complete','partial','invalid','missing','incomplete']){
      usage=data==='complete'||data==='incomplete'?(protocol==='openai-completions'?{prompt_tokens:17,completion_tokens:5}:{input_tokens:17,output_tokens:5}):data==='partial'?(protocol==='openai-completions'?{prompt_tokens:17}:{input_tokens:17}):data==='invalid'?(protocol==='openai-completions'?{prompt_tokens:-1,completion_tokens:5}:{input_tokens:17,output_tokens:0.5}):undefined;
-     mode=data==='incomplete'?'incomplete':'ok';requestId=data==='invalid'?fixtureKey:'fixture-actual-request';latest=await start(target.id,{kind:'version',version:1,revision:1});
+     mode=data==='incomplete'?'incomplete':'ok';requestId=data==='invalid'?fixtureKey:'fixture-actual-request';latest=await start(target.id,{kind:'version',version:1,revision:2});
      assert.equal(latest.status,data==='incomplete'?'failed':'succeeded');assert.equal(latest.attempts.length,1);const attempt=latest.attempts[0];
      assert.deepEqual(attempt.usage,['complete','incomplete'].includes(data)?{inputTokens:17,outputTokens:5}:null);assert.equal(attempt.requestId,data==='invalid'?null:'fixture-actual-request');
-     assert.deepEqual(attempt.snapshot.selection,{kind:'version',version:1,revision:1});assert.equal(attempt.snapshot.resourceId,target.id);assert.equal(attempt.snapshot.config.protocol,protocol);assert.equal(attempt.snapshot.config.modelId,protocol+'-metadata');assert.equal(attempt.credentialVersion,1);
+     assert.deepEqual(attempt.snapshot.selection,{kind:'version',version:1,revision:2});assert.equal(attempt.snapshot.resourceId,target.id);assert.equal(attempt.snapshot.config.protocol,protocol);assert.equal(attempt.snapshot.config.modelId,protocol+'-metadata');assert.equal(attempt.credentialVersion,1);
      const elapsed=Date.parse(attempt.finishedAt)-Date.parse(attempt.startedAt);assert.ok(elapsed>=50&&elapsed<5000,'observed attempt includes controlled real HTTP response delay');assert.equal(JSON.stringify(latest).includes(fixtureKey),false);
      assert.deepEqual(requests.at(-1),{model:protocol+'-metadata',path:'/v1/'+(protocol==='openai-completions'?'chat/completions':'responses')});
     }
