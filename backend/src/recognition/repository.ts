@@ -4,6 +4,7 @@ import {OntologyRepository,type OntologyTransaction} from '../ontology/repositor
 import {DomainError,assertRevision,type OntologyModel} from '../ontology/domain.ts';
 import {validateRecognitionResult,adoptRecognitionCandidates,keys,text,fingerprint} from './domain.ts';
 import {resetRecognitionWorkflow,recognitionDraft} from './workflow.ts';
+import {captureLocalSources} from '../ontology/local-sources.ts';
 import type {RecognitionTask,RecognitionRun,RecognitionFile,RecognitionAnalysisResult,RecognitionAdoptionInput,RecognitionAdoptionResult,RecognitionSelection,SaveRecognitionDraftInput} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
 import policy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 export const recognitionAnalysisLeaseMs=policy.analysisTimeoutMs+60000;
@@ -96,7 +97,7 @@ export class RecognitionRepository {
     assertRevision(task.revision,captured.revision);assertRevision(current.revision,captured.modelRevision);
     if(task.targetModelRevision!==current.revision&&captured.acknowledgeModelChange!==true)throw new DomainError('本体已更新；请刷新模型并核对候选，再明确确认按最新模型采纳。',409,'MODEL_CHANGED');
     const next=adoptRecognitionCandidates(task,captured,current.model),snapshot=await this.ontology.persistRecognitionModel(tx,next.model,current);
-    const result:RecognitionAdoptionResult={requestId:captured.requestId,taskId:id,candidateIds:next.adopted.map(item=>item.candidateId),snapshot,adopted:next.adopted};
+    const result:RecognitionAdoptionResult={requestId:captured.requestId,taskId:id,candidateIds:next.adopted.map(item=>item.candidateId),snapshot,adopted:next.adopted,localSources:captureLocalSources(task,next.adopted,snapshot.updatedAt)};
     await tx.execute(sql`insert into metaontoos_ontology.recognition_adoptions(workspace_id,task_id,request_id,payload_hash,result) values(${scope.workspaceId},${id},${captured.requestId},${hash},${JSON.stringify(result)}::jsonb)`);
     // Advance the review base after our own write so remaining candidates can be
     // adopted in a later selection. Each run retains its original analysis base.

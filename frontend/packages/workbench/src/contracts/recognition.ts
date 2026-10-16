@@ -1,5 +1,6 @@
 import type {OntologyObject,OntologySnapshot} from './ontology.ts';
 import type {RelationDefinition,SemanticDefinition} from './ontology-modeling.ts';
+import type {CapturedLocalSource} from './ontology-local-sources.ts';
 
 /** One-based source coordinates. Text offsets are zero-based UTF-16 offsets. */
 export type RecognitionLocation={kind:'table';sheet:string;rowStart:number;rowEnd:number;columnStart:number;columnEnd:number}
@@ -26,7 +27,7 @@ export interface CreateRecognitionInput {entry:'upload'|'conversation';files:{na
 export interface AnalyzeRecognitionInput {revision:number;instructions?:string}
 export interface SubmitRecognitionInput {revision:number;result:RecognitionAnalysisResult}
 export interface RecognitionAdoptionInput {requestId:string;revision:number;modelRevision:number;acknowledgeModelChange?:boolean;selections:{candidateId:string;definition?:RecognitionCandidate['definition']}[]}
-export interface RecognitionAdoptionResult {requestId:string;taskId:string;candidateIds:string[];snapshot:OntologySnapshot;adopted:{candidateId:string;kind:RecognitionCandidate['kind'];id:string}[]}
+export interface RecognitionAdoptionResult {requestId:string;taskId:string;candidateIds:string[];snapshot:OntologySnapshot;adopted:{candidateId:string;kind:RecognitionCandidate['kind'];id:string}[];localSources?:CapturedLocalSource[]}
 /** Actor/workspace are supplied by the verified transport; never caller DTO fields. */
 export interface RecognitionService {
   list(signal?:AbortSignal):Promise<RecognitionTask[]>;
