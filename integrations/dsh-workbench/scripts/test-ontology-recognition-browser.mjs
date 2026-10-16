@@ -23,7 +23,8 @@ async function model(){const result=await api('/model');assert.equal(result.stat
 async function shot(name){await page.screenshot({path:resolve(output,name)});report.screenshots.push(name);}
 async function upload(name){
  const fresh=dialog().getByRole('button',{name:'新建识别',exact:true});if(await fresh.count())await fresh.click();
- const input=live?{name:'devices.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:await readFile(resolve(root,'../../backend/tests/fixtures/recognition-equipment.xlsx'))}:{name,mimeType:'text/csv',buffer:Buffer.from('设备编码,设备名称,位置编码\nD001,压缩机,L001\nD002,泵,L002\n')};
+ const extra=name==='devices.csv'?Array.from({length:41},(_,index)=>{const number=index+3;return `D${String(number).padStart(3,'0')},分页设备${number},L${String(number).padStart(3,'0')}`;}).join('\n'):'';
+ const input=live?{name:'devices.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:await readFile(resolve(root,'../../backend/tests/fixtures/recognition-equipment.xlsx'))}:{name,mimeType:'text/csv',buffer:Buffer.from('设备编码,设备名称,位置编码\nD001,压缩机,L001\nD002,泵,L002\n'+extra)};
  await dialog().getByLabel('选择识别文件',{exact:true}).setInputFiles(input);
  const response=page.waitForResponse(r=>new URL(r.url()).pathname===prefix+'/recognition/tasks'&&r.request().method()==='POST');
  await dialog().getByRole('button',{name:'解析文档',exact:true}).click();const r=await response;assert.equal(r.status(),200);const t=await r.json();if(live)assert.equal(t.files[0].format,'xlsx');
@@ -152,13 +153,22 @@ try{
   const before=await model();await page.getByRole('button',{name:'选择'+edited,exact:true}).click();
   const response=page.waitForResponse(r=>new URL(r.url()).pathname===prefix+'/modeling/preview'&&r.request().postDataJSON()?.request?.objectId===chosen.definition.id&&r.request().postDataJSON()?.request?.mode==='local');
   await page.getByRole('tab',{name:'数据预览',exact:true}).click();const read=await response;assert.equal(read.status(),200);const value=await read.json();
-  assert.equal(value.localData.files[0].retrieval,'adoption-snapshot');assert.deepEqual(value.localData.files[0].tables[0].rows[1].values,['D001','压缩机','L001']);
+  assert.equal(value.localData.files[0].retrieval,'original-attachment');assert.deepEqual(value.localData.files[0].tables[0].rows[1].values,['D001','压缩机','L001']);
+  assert.deepEqual(value.localData.files[0].tables[0].pagination,{page:1,pageSize:20,totalRows:43,totalPages:3,scope:'original'});
   await page.getByRole('cell',{name:'压缩机',exact:true}).waitFor();await shot('local-data-preview.png');
+  let pageOutage=true;
+  await page.route('**/modeling/preview',route=>pageOutage&&route.request().postDataJSON()?.request?.pagination?.target?(pageOutage=false,route.fulfill({status:503,json:{message:'隔离分页读取暂不可用'}})):route.continue());
+  await page.getByRole('button',{name:'CSV下一页',exact:true}).click();await page.getByText('隔离分页读取暂不可用',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('cell',{name:'D001',exact:true}).count(),0,'failed page reads must not leave old records labelled as the new page');
+  await page.getByRole('button',{name:'重试此页',exact:true}).click();await page.getByRole('cell',{name:'D021',exact:true}).waitFor();
+  await page.unroute('**/modeling/preview');await page.getByText('第 2 / 3 页',{exact:true}).waitFor();await shot('local-data-page-two.png');
+  await page.getByRole('button',{name:'CSV末页',exact:true}).click();await page.getByRole('cell',{name:'D043',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'CSV下一页',exact:true}).isEnabled(),false);
+  await page.getByLabel('CSV每页条数',{exact:true}).selectOption('50');await page.getByRole('cell',{name:'D001',exact:true}).waitFor();await page.getByText('第 1 / 1 页',{exact:true}).waitFor();
   await page.getByLabel('预览方式',{exact:true}).selectOption('published');await page.getByText('尚无正式发布版本',{exact:true}).waitFor();
   await page.getByLabel('预览方式',{exact:true}).selectOption('local');await page.getByRole('cell',{name:'压缩机',exact:true}).waitFor();
   await page.setViewportSize({width:390,height:844});for(const theme of ['light','dark']){await page.emulateMedia({colorScheme:theme});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await shot('local-data-preview-mobile-'+theme+'.png');}
   await page.setViewportSize({width:1440,height:1000});await page.emulateMedia({colorScheme:'light'});assert.deepEqual(await model(),before);
-  report.localDataPreview={objectId:chosen.definition.id,mode:value.mode,rows:2,publicationRequired:false,modelUnchanged:true};
+  report.localDataPreview={objectId:chosen.definition.id,mode:value.mode,totalRows:43,pageSize:20,pages:3,pageTwo:true,lastPage:true,pageSizeChange:true,failedPageRetry:true,publicationRequired:false,modelUnchanged:true};
  });
  if(live)await verifyNativeRecognition({page,runtime,api,check,shot,report});
  const sql=createRequire(resolve(root,'../../backend/package.json'))('postgres')(config.databaseUrl,{max:1,onnotice:()=>{}});try{await sql.begin(async tx=>{

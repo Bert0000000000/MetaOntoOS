@@ -133,3 +133,16 @@
 .moo-local-file-trace{border-top:1px solid var(--moo-color-border);margin-top:14px;padding-top:8px}
 .moo-local-source-card details[open]>summary{margin-bottom:12px}
 .moo-local-source-card .moo-object-table-wrap{max-width:100%;margin-top:12px}
+
+/* Object count and record count must not determine the height of their surrounding page. */
+.moo-object-workspace>.moo-object-sidebar{height:clamp(360px,calc(100dvh - 260px),640px);max-height:none;overflow:hidden}
+.moo-object-sidebar>.moo-object-list-body{display:flex;flex-direction:column;flex:1;min-height:0}
+.moo-object-sidebar>:not(.moo-object-list-body),.moo-object-list-body>:not(.moo-object-tree){flex-shrink:0}
+.moo-object-list-body>.moo-object-tree{flex:1;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable}
+.moo-object-tree:focus-visible{outline:2px solid var(--moo-color-accent);outline-offset:2px}
+.moo-local-preview-table{max-height:480px;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.moo-local-preview-table th{position:sticky;top:0;z-index:1}.moo-local-preview-table th,.moo-local-preview-table td{min-width:112px}.moo-local-preview-table th:first-child,.moo-local-preview-table td:first-child{min-width:75px}
+.moo-preview-pagination{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;margin:14px 0;font-size:12px}
+.moo-preview-pagination>label,.moo-preview-pagination>div{display:flex;align-items:center;gap:8px}.moo-preview-pagination select{width:auto;min-width:78px;padding:5px 8px;border:1px solid var(--moo-color-border);border-radius:6px;background:var(--moo-color-surface);color:inherit;font:inherit}
+.moo-preview-pagination>span{margin-right:auto;white-space:nowrap}.moo-preview-pagination button{padding:5px 9px;border:1px solid var(--moo-color-border);border-radius:6px;background:var(--moo-color-surface);color:inherit;font:inherit;cursor:pointer}.moo-preview-pagination button:disabled{opacity:.45;cursor:default}.moo-preview-pagination button:not(:disabled):hover{background:var(--moo-color-accent-soft)}
+@container(max-width:550px){.moo-object-workspace>.moo-object-sidebar{height:320px}.moo-preview-pagination>div{flex:1 0 100%;justify-content:flex-end}.moo-local-preview-table{max-height:360px}}

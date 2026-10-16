@@ -29,7 +29,7 @@ export function ObjectTree({ objects, model, selectedId, query, onSelect }: { ob
       </li>;
     });
   }
-  return <nav className="moo-object-tree" aria-label="对象目录">
+  return <nav className="moo-object-tree" aria-label="对象目录" tabIndex={0}>
     {normalized && !visible.size ? <p className="moo-object-muted">没有匹配的对象</p> : objects.length ? <ul>{branch('', 0)}</ul> : <p className="moo-object-muted">目录暂无对象</p>}
   </nav>;
 }

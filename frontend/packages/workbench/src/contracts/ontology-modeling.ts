@@ -1,5 +1,5 @@
 import type { OntologyModel, OntologyObject, OntologySnapshot } from './ontology.ts';
-import type {LocalSourceResult,LocalDataPreview} from './ontology-local-sources.ts';
+import type {LocalSourceResult,LocalDataPreview,LocalPreviewPageRequest} from './ontology-local-sources.ts';
 
 export const definitionCollections = ['objects','relations','actions','flows','bindings','rules','identityRules','valueRules'] as const;
 export type DefinitionCollection = typeof definitionCollections[number];
@@ -49,7 +49,7 @@ export type ModelingCommand=SaveDefinition
   |({type:'publish-semantic';id:string}&PublicationInput)
   |({type:'publish-model'}&PublicationInput)
   |{type:'restore-release';version:string;reviewToken:string;acknowledgeBreaking?:boolean};
-export interface DataPreviewRequest {objectId:string;mode?:'local'|'published'|'draft';version?:string;limit?:number}
+export interface DataPreviewRequest {objectId:string;mode?:'local'|'published'|'draft';version?:string;limit?:number;pagination?:LocalPreviewPageRequest}
 export type SourcePreviewStatus='available'|'empty'|'unavailable'|'missing-field';
 export interface SourcePreview {
   bindingId:string;sourceId:string;sourceName:string;sourceEntity:string;sourceUpdatedAt?:string;example:boolean;

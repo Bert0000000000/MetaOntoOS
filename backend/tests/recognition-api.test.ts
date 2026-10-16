@@ -78,6 +78,11 @@ test('real recognition API/DB persistence, forced RLS, original readback, select
     assert.equal(localPreview.json().mode,'local');assert.equal(localPreview.json().status,'available');assert.deepEqual(localPreview.json().sources,[]);
     assert.deepEqual(localPreview.json().localData.files[0].tables[0].rows[1],{row:2,values:['泵','A']});
     assert.equal(localPreview.json().localData.files[0].retrieval,'adoption-snapshot');
+    const pagination={page:2,pageSize:1,target:{taskId:task.id,fileId:task.files[0].id,sheet:'CSV'}};
+    const paged=await server.inject({method:'POST',url:'/api/ontology/modeling/preview',headers,payload:{request:{objectId:'new-equipment',mode:'local',pagination}}});
+    assert.equal(paged.statusCode,200,paged.body);assert.deepEqual(paged.json().localData.files[0].tables[0].rows[1],{row:3,values:['电机','B']});
+    assert.deepEqual(paged.json().localData.files[0].tables[0].pagination,{page:2,pageSize:1,totalRows:2,totalPages:2,scope:'original'});
+    assert.equal((await server.inject({method:'POST',url:'/api/ontology/modeling/preview',headers,payload:{request:{objectId:'new-equipment',mode:'local',pagination:{...pagination,target:{...pagination.target,fileId:'foreign'}}}}})).statusCode,404);
     assert.equal((await server.inject({method:'POST',url:'/api/ontology/modeling/preview',headers,payload:{request:{objectId:'new-equipment',mode:'published'}}})).json().status,'unpublished','local file preview must not turn an unpublished ontology into a formal query');
     const manual=await baseRepo.createDraft();let savedManual=manual;
     for(const step of [2,3,4])savedManual=await baseRepo.saveDraft(manual.id,{revision:savedManual.revision,step,data:{...savedManual.data,name:'手工本体',key:'manual_source'}});
@@ -155,14 +160,14 @@ test('real recognition API/DB persistence, forced RLS, original readback, select
     const previewRoleCommand=async(action:string,payload:any)=>{previewRoleState=(await shared.command({action,payload,revision:previewRoleState.revision})).state;};
     try{
       betweenPreviewReads=async()=>{const current=await baseRepo.load();await baseRepo.command({type:'save-definition',collection:'objects',definition:{...current.model.working.objects.find(object=>object.id==='new-equipment')!,description:'并发更新定义'}},current.revision);};
-      const stale=await server.inject({method:'POST',url:'/api/ontology/modeling/preview',headers,payload:{request:{objectId:'new-equipment',mode:'local'}}});
+      const stale=await server.inject({method:'POST',url:'/api/ontology/modeling/preview',headers,payload:{request:{objectId:'new-equipment',mode:'local',pagination}}});
       assert.equal(stale.statusCode,409,stale.body);assert.equal(stale.json().code,'PREVIEW_STALE');assert.equal(stale.json().localData,undefined);assert.equal(stale.body.includes('泵'),false);
       betweenPreviewReads=async()=>{
         await previewRoleCommand('role-save',{id:'preview-denied',name:'撤销预览读取',grants:[{resourceId:'ontology',actions:['read'],effect:'deny',recordScope:'all',hiddenFields:[]}]});
         await previewRoleCommand('role-publish',{id:'preview-denied'});
         await previewRoleCommand('member-save',{id:config.operatorId,name:'测试操作员',kind:'human',email:'',roleIds:['administrator','preview-denied']});
       };
-      const revoked=await server.inject({method:'POST',url:'/api/ontology/modeling/preview',headers,payload:{request:{objectId:'new-equipment',mode:'local'}}});
+      const revoked=await server.inject({method:'POST',url:'/api/ontology/modeling/preview',headers,payload:{request:{objectId:'new-equipment',mode:'local',pagination}}});
       assert.equal(revoked.statusCode,403,revoked.body);assert.equal(revoked.json().localData,undefined);assert.equal(revoked.body.includes('泵'),false);assert.equal(gatedReads,2);
     }finally{
       previewPrototype.transaction=transaction;

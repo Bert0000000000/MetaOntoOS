@@ -5,6 +5,7 @@ import { validateOntologyModel, ONTOLOGY_STORAGE_KEY } from './ontology-service.
 import { definitionCollections } from '../contracts/ontology-modeling.ts';
 import { DRAFT_SEMANTIC_VERSION,formalObjectReleases } from './object-publication.ts';
 import {validLocalSourceResult} from './local-source-response.ts';
+import {validLocalPreviewPage} from './local-preview-pagination.ts';
 
 export interface HttpOntologyOptions {
   fetch?: typeof globalThis.fetch; baseUrl?: string;
@@ -57,7 +58,7 @@ export function createHttpOntologyServices(options: HttpOntologyOptions = {}): {
       },
       async preview(input,signal) {
         const value=await request('/modeling/preview','POST',{request:input},signal);
-        if(!validPreview(value)||value.objectId!==input.objectId||value.mode!==(input.mode??'published')||input.version!==undefined&&value.modelVersion!==input.version&&value.status!=='unpublished') throw new Error('业务服务返回的预览结果无效。');
+        if(!validPreview(value)||value.objectId!==input.objectId||value.mode!==(input.mode??'published')||input.version!==undefined&&value.modelVersion!==input.version&&value.status!=='unpublished'||input.pagination&&!validLocalPreviewPage(value,input.pagination)) throw new Error('业务服务返回的预览结果无效。');
         return value;
       },
     },

@@ -7,7 +7,9 @@ export type RecognitionLocation={kind:'table';sheet:string;rowStart:number;rowEn
   |{kind:'text';blockId:string;start:number;end:number};
 export interface RecognitionEvidence {fileId:string;sha256:string;location:RecognitionLocation;quote:string;kind:'direct'|'statistic'|'inference';explanation:string}
 export interface RecognitionColumn {column:number;name:string;nonEmpty:number;distinct:number;types:Record<string,number>}
-export interface RecognitionTable {sheet:string;headerRow:number;columnStart:number;rowCount:number;dataRowCount?:number;columnCount:number;sampledRows:number;sampleLimit:number;rows:{row:number;values:string[]}[];columns:RecognitionColumn[]}
+/** Pagination is returned only by the read-only local preview; recognition keeps its bounded sample. */
+export interface RecognitionTablePagination {page:number;pageSize:number;totalRows:number;totalPages:number;scope:'original'|'saved-sample'}
+export interface RecognitionTable {sheet:string;headerRow:number;columnStart:number;rowCount:number;dataRowCount?:number;columnCount:number;sampledRows:number;sampleLimit:number;rows:{row:number;values:string[]}[];columns:RecognitionColumn[];pagination?:RecognitionTablePagination}
 export interface RecognitionTextBlock {id:string;label:string;text:string}
 export interface RecognitionFile {id:string;name:string;sha256:string;size:number;format:string;parser:string;status:'parsed'|'unsupported'|'parse-failed';error?:{code:string;message:string};availableSheets:{sheet:string;firstRow:number;lastRow:number;columns:number}[];tables:RecognitionTable[];blocks:RecognitionTextBlock[];warnings:string[]}
 interface CandidateBase {id:string;evidence:RecognitionEvidence[];rationale:string;questions:string[];existingMatchId?:string}

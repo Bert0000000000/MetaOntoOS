@@ -70,14 +70,15 @@ export class OntologyRepository {
     validateLocalPreviewRequest(request);
     const captured=await this.transaction(async(tx,current)=>{
       const information=await this.readLocalSources(tx,current,request.objectId),originals:LocalPreviewOriginal[]=[];
-      for(const file of localPreviewFiles(information.objects[0].files)){
+      const target=request.pagination?.target;
+      for(const file of localPreviewFiles(information.objects[0].files).filter(file=>!target||file.taskId===target.taskId&&file.fileId===target.fileId)){
         const rows=await tx.execute(sql`select sha256,encode(original,'base64') as base64 from metaontoos_ontology.recognition_attachments where workspace_id=${this.config.workspaceId} and task_id=${file.taskId} and id=${file.fileId}`) as unknown as {sha256:string;base64:string}[];
         if(rows[0])originals.push({taskId:file.taskId,fileId:file.fileId,sha256:rows[0].sha256,bytes:Buffer.from(rows[0].base64,'base64')});
       }
       return {information,originals};
     },'read');
     // Parsing runs outside the workspace lock. Recheck authorization and revision before returning rows.
-    const result=await previewLocalData(captured.information,captured.originals,request.limit);
+    const result=await previewLocalData(captured.information,captured.originals,request.limit,request.pagination);
     return this.transaction(async(_tx,current)=>{if(current.revision!==result.revision)throw new DomainError('本体定义已变化，请刷新后重新读取预览。',409,'PREVIEW_STALE');return result;},'read');
   }
   localSources(objectId?:string) {return this.transaction((tx,current)=>this.readLocalSources(tx,current,objectId),'read');}

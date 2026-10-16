@@ -17,7 +17,7 @@ export function captureLocalSources(task:RecognitionTask,adopted:RecognitionAdop
       const preview={tables:file.tables.filter(table=>sheets.has(table.sheet)),excerpts:file.blocks.filter(block=>blocks.has(block.id)).map(block=>({label:block.label,text:block.text.slice(0,2000)}))};
       const characters=JSON.stringify(preview).length,saved=characters<=previewCharactersRemaining;if(saved)previewCharactersRemaining-=characters;
       return [{taskId:task.id,fileId:file.id,name:file.name,sha256:file.sha256,size:file.size,format:file.format,entry:task.entry,adoptedAt,available:true,
-        tableSheets:[...sheets],textBlockIds:[...blocks],previewStatus:saved?'saved' as const:'unavailable' as const,tables:saved?structuredClone(preview.tables):[],excerpts:saved?preview.excerpts:[]}];
+        tableSheets:[...sheets],textBlockIds:[...blocks],tableSelections:task.selections.filter(selection=>selection.fileId===file.id&&sheets.has(selection.sheet)).map(({fileId:_fileId,...selection})=>structuredClone(selection)),previewStatus:saved?'saved' as const:'unavailable' as const,tables:saved?structuredClone(preview.tables):[],excerpts:saved?preview.excerpts:[]}];
     }):[];
     return {objectId:item.id,files};
   });
@@ -31,7 +31,7 @@ function recordedSources({result,task}:LocalSourceAdoption):CapturedLocalSource[
   const run=task.runs.filter(run=>run.status==='succeeded'&&run.result&&run.finishedAt&&Date.parse(run.finishedAt)<=Date.parse(result.snapshot.updatedAt)).sort((a,b)=>Date.parse(b.finishedAt!)-Date.parse(a.finishedAt!))[0];
   // Legacy tasks never froze parsing selections at adoption. The original identity is
   // recoverable, but today's header/range cannot stand in for a historical preview.
-  const recovered=captureLocalSources({...task,files:task.files.map(file=>({...file,tables:[],blocks:[]})),candidates:run?.result?.candidates??[]},result.adopted,result.snapshot.updatedAt).map(source=>({...source,files:source.files.map(file=>({...file,previewStatus:'unavailable' as const}))}));
+  const recovered=captureLocalSources({...task,selections:[],files:task.files.map(file=>({...file,tables:[],blocks:[]})),candidates:run?.result?.candidates??[]},result.adopted,result.snapshot.updatedAt).map(source=>({...source,files:source.files.map(file=>({...file,tableSelections:undefined,previewStatus:'unavailable' as const}))}));
   if(!result.localSources)return recovered;
   // Earlier bounded receipts could retain identity but omit samples and associations.
   // Recover only association metadata; never replace immutable receipt identity or samples.

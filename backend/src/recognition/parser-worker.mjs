@@ -58,6 +58,12 @@ function table(sheet,rows){
     profiles.push({column:c+1,name:header.values[c]??'',nonEmpty:values.length,distinct:new Set(values).size,types});
   }
   const populated=data.filter(row=>row.values.slice(start-1,end).some(value=>value.trim()!=='')),samples=workerData.nonEmptyPreview?[header,...populated]:rows;
+  if(workerData.previewPage&&(!workerData.previewPage.sheet||workerData.previewPage.sheet===sheet)){
+    const {page,pageSize}=workerData.previewPage,totalPages=Math.max(1,Math.ceil(populated.length/pageSize));
+    if(page>totalPages)fail('页码超出此工作表的数据范围，请返回第一页。','PREVIEW_PAGE_RANGE');
+    const pageRows=[header,...populated.slice((page-1)*pageSize,page*pageSize)];
+    return {sheet,headerRow:header.row,columnStart:start,rowCount:rows.length,dataRowCount:populated.length,columnCount:end-start+1,sampledRows:pageRows.length,sampleLimit:pageSize+1,rows:pageRows,columns:profiles,pagination:{page,pageSize,totalRows:populated.length,totalPages,scope:'original'}};
+  }
   return {sheet,headerRow:header.row,columnStart:start,rowCount:rows.length,dataRowCount:populated.length,columnCount:end-start+1,sampledRows:Math.min(samples.length,L.sampleRows),sampleLimit:L.sampleRows,rows:samples.slice(0,L.sampleRows),columns:profiles};
 }
 function columnIndex(reference){const letters=/^([A-Z]+)[1-9][0-9]*$/.exec(reference)?.[1];if(!letters)fail('单元格坐标无效。');let value=0;for(const char of letters)value=value*26+char.charCodeAt(0)-64;limit(value<=L.columns,'单元格列坐标超限。');return value-1;}
@@ -112,4 +118,4 @@ async function run(){
     return {tables:[],blocks,availableSheets,warnings:['PDF 按页提取文本；阅读顺序取决于 PDF 文本层，不执行脚本或外部资源。']};
   }finally{await loading.destroy();}
 }
-try{parentPort.postMessage(await run());}catch(error){parentPort.postMessage({error:{code:error.name==='PasswordException'?'UNSUPPORTED_ENCRYPTION':['PARSE_LIMIT','UNSUPPORTED_CONTENT','UNSUPPORTED_ENCRYPTION'].includes(error.code)?error.code:'PARSE_FAILED',message:error.code||error.name==='PasswordException'?error.message:'无法解析文件，文件可能已损坏或加密。'}});}
+try{parentPort.postMessage(await run());}catch(error){parentPort.postMessage({error:{code:error.name==='PasswordException'?'UNSUPPORTED_ENCRYPTION':['PARSE_LIMIT','UNSUPPORTED_CONTENT','UNSUPPORTED_ENCRYPTION','PREVIEW_PAGE_RANGE'].includes(error.code)?error.code:'PARSE_FAILED',message:error.code||error.name==='PasswordException'?error.message:'无法解析文件，文件可能已损坏或加密。'}});}
