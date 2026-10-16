@@ -91,9 +91,9 @@
       const x=width*.5,y=height*.5,spin=rotation(yaw,pitch),fade=alpha*(.45+.55*intro);
       ctx.save();
       glow(x,y,r*.9,silver,fade*(dark?.28:.09));
-      ctx.strokeStyle=silver;ctx.lineWidth=.5;
+      ctx.strokeStyle=silver;ctx.lineWidth=.85;
       for(const back of [true,false]){
-        ctx.globalAlpha=fade*(back?(dark?.025:.035):(dark?.10:.09));
+        ctx.globalAlpha=fade*(back?(dark?.12:.14):(dark?.38:.34));
         ctx.beginPath();
         for(const ring of orbitPaths){
           let drawing=false;
@@ -102,7 +102,7 @@
         ctx.stroke();
       }
       const points=nucleus.map(p=>spin(p,x,y,r));
-      ctx.globalAlpha=fade*(dark?.18:.13);ctx.beginPath();
+      ctx.lineWidth=.75;ctx.globalAlpha=fade*(dark?.30:.26);ctx.beginPath();
       for(const [a,b] of nucleusLinks){ctx.moveTo(points[a].x,points[a].y);ctx.lineTo(points[b].x,points[b].y);}ctx.stroke();
       ctx.fillStyle=silver;
       for(let i=0;i<points.length;i++){
@@ -115,13 +115,13 @@
         const angle=time*(.16+band*.018)*(band%2?1:-1)+band*.8;
         ctx.beginPath();
         for(let tail=10;tail>=0;tail--){const p=spin(orbitalPoint(angle-tail*.012,band),x,y,r);if(tail===10)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}
-        ctx.globalAlpha=fade*(dark?.18:.15);ctx.lineWidth=.65;ctx.stroke();
+        ctx.globalAlpha=fade*(dark?.52:.44);ctx.lineWidth=1;ctx.stroke();
         const head=spin(orbitalPoint(angle,band),x,y,r);
         glow(head.x,head.y,width<600?4:6,silver,fade*.36);
         ctx.fillStyle=colors[0];ctx.globalAlpha=fade*.52;ctx.beginPath();ctx.arc(head.x,head.y,1.1,0,tau);ctx.fill();
       }
       const scanY=Math.sin(time*.4)*r*.36;
-      ctx.strokeStyle=silver;ctx.lineWidth=.5;ctx.globalAlpha=fade*(dark?.22:.13);
+      ctx.strokeStyle=silver;ctx.lineWidth=.75;ctx.globalAlpha=fade*(dark?.34:.28);
       ctx.beginPath();ctx.ellipse(x,y+scanY,r*.43,r*.085,-.2,0,tau);ctx.stroke();
       const count=width<600?12:24;
       for(let i=0;i<count;i++){
