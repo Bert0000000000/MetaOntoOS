@@ -1,7 +1,7 @@
 import type {EmployeeRuntimeDirectory,EmployeeModelCatalog,EmployeeBuiltinPreset} from '../../../frontend/packages/workbench/src/contracts/employee-runtime.ts';
 import definition from '../../../frontend/packages/workbench/src/contracts/metaontoos-agent.json' with {type:'json'};
 import {parseEmployeeConfig} from '../../../frontend/packages/workbench/src/contracts/employee-config.ts';
-type Options={catalog:()=>Promise<unknown>;current:()=>boolean;openWorkbench:()=>void;presetCatalog?:()=>Promise<unknown>;startPreset?:(id:string)=>Promise<void>|void};
+type Options={catalog:()=>Promise<unknown>;current:()=>boolean;openWorkbench:()=>void;presetCatalog?:()=>Promise<unknown>;presetStatus?:()=>Promise<unknown>;startPreset?:(id:string)=>Promise<void>|void};
 const object=(v:unknown):v is Record<string,unknown>=>Boolean(v)&&typeof v==='object'&&!Array.isArray(v);
 const text=(v:unknown,max=200):v is string=>typeof v==='string'&&Boolean(v.trim())&&v.length<=max&&!/[\0\r\n]/.test(v);
 /** Remote is account scoped; only explicitly public catalogue metadata enters employee UI. */
@@ -16,6 +16,9 @@ export function createEmployeeRuntimeDirectory(options:Options):EmployeeRuntimeD
   if(matches.length!==1)return [builtin(false,'当前个人实例未注册可用的 MetaOntoOS 预设。')];
   const row=matches[0] as Record<string,unknown>;
   if(typeof row.isDefault!=='boolean'||row.broken!==undefined||(row.name!==undefined&&!text(row.name))||(row.description!==undefined&&!text(row.description,2000)))return [builtin(false,'当前个人实例的 MetaOntoOS 预设不可用，请核对原生预设配置。')];
+  if(!options.presetStatus)return [builtin(false,'当前个人实例无法确认 MetaOntoOS 预设的平台归属。')];
+  let status:unknown;current(signal);try{status=await options.presetStatus();}catch{current(signal);return [builtin(false,'当前个人实例无法确认 MetaOntoOS 预设的平台归属。')];}current(signal);
+  if(!object(status)||!object(status.metaontoosPreset)||status.metaontoosPreset.id!==definition.id||status.metaontoosPreset.managed!==true||status.metaontoosPreset.ready!==true)return [builtin(false,'当前个人实例的 MetaOntoOS 预设未通过平台归属与就绪核对。')];
   return [options.startPreset?builtin(true):builtin(false,'当前个人实例未提供预设启动入口。')];
  }
  let starting:Promise<void>|null=null;
