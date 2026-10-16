@@ -54,9 +54,9 @@ Interfaces: `validateAgentChart(value)` returns detached valid chart or throws; 
 
 ## Task 4: Integrated acceptance and local delivery
 
-- [ ] Code review assembled change against spec and authorization/replay boundaries; fix all important findings.
+- [x] Code review assembled change against spec and authorization/replay boundaries; fix all important findings.
 - [x] Build immutable image from explicit curated inputs; verify real roster and tool executions using a controlled provider and true backend/DB/containers.
-- [ ] Use browser interactions to verify preset view, builtin employee and session start, chart output, chart click, reload, 390px and light/dark presentation.
+- [x] Use browser interactions to verify preset view, builtin employee and session start, chart output, chart click, reload, 390px and light/dark presentation.
 - [x] Preserve original workspace inventory and remove only generated isolated acceptance resources.
-- [ ] Integrate only this branch's commits into the selected main checkout, run the managed build/restart and verify exact served source/client/image plus actual 3103 UI.
-- [ ] Save sanitized acceptance evidence and concise usage documentation; final report only proven behavior and remaining material limitations.
+- [x] Integrate only this branch's commits into the selected main checkout, run the managed build/restart and verify exact served source/client/image plus actual 3103 UI.
+- [x] Save sanitized acceptance evidence and concise usage documentation; final report only proven behavior and remaining material limitations.
