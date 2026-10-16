@@ -64,6 +64,8 @@ Historical scope: administrator fixture passed9gates, then the user superseded t
 
 ### Task 5: Native model catalog in AI center
 
+Historical catalog-page scope was completed before concurrent main `c8e1bc0` introduced the approved employee hub. Preserve that hub and its own native Remote model selector; current product/verification limits are recorded in the development document. Employee execution remains subsequent work.
+
 - [x] Replace the AI-center's duplicate model configuration UI with a safe current-account native catalog view, refresh and guidance to the original settings menu.
 - [x] Expose provider/model references for a future digital-employee selector; keep the unimplemented employee module honestly unavailable and preserve existing backend model records/APIs.
 - [x] Verify safe projection, account/session lifetime and native UI readback; commit owned files and obtain task review.
@@ -71,6 +73,6 @@ Historical scope: administrator fixture passed9gates, then the user superseded t
 ### Task 6: Review and 3103 delivery
 
 - [x] Run relevant checks and real owned-account acceptance for the final corrected behavior; retain earlier failures and actual coverage limits.
-- [ ] Obtain broad final review and resolve load-bearing findings.
-- [ ] Preserve canonical WIP hashes, fast-forward locally, perform managed restart and verify exact artifact/receipt/health and signed-in original settings UI at 3103.
-- [ ] Record final verification and report the corrected native UI/configuration boundary.
+- [x] Obtain broad final review and resolve load-bearing findings.
+- [x] Preserve canonical WIP hashes, fast-forward locally, perform managed restart and verify exact artifact/receipt/health and signed-in original settings UI at 3103.
+- [x] Record final verification and report the corrected native UI/configuration boundary.

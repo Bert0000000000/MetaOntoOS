@@ -1,23 +1,26 @@
 {
-  "sourceRevision": "1738e7f6738c1073d4ff0c0a6e99a00991a3ccdc",
+  "sourceRevision": "e5816e69a9e31549a4ca112902980b03a398bfbb",
+  "overallAccepted": false,
+  "status": "FAILED final ordinary expiry browser navigation gate; no retry or suppression",
   "runs": [
     {
       "name": "native",
       "runner": "verify-dsh-administrator.ts",
-      "startedAt": "2026-10-16T03:00:44.337Z",
-      "endedAt": "2026-10-16T03:04:08.437Z",
+      "startedAt": "2026-10-16T03:30:52.953Z",
+      "endedAt": "2026-10-16T03:34:17.936Z",
       "exitCode": 0
     },
     {
       "name": "ordinary",
       "runner": "verify-personal-runtime.ts",
-      "startedAt": "2026-10-16T03:04:08.438Z",
-      "endedAt": "2026-10-16T03:10:09.692Z",
-      "exitCode": 0
+      "startedAt": "2026-10-16T03:34:17.937Z",
+      "endedAt": "2026-10-16T03:40:36.233Z",
+      "exitCode": 1
     }
   ],
   "native": {
-    "runId": "native-settings-acceptance-07039d28-b9e0-4d0e-bcd3-05a931e31e4a",
+    "runId": "native-settings-acceptance-d6e06e24-334f-49fe-baeb-522feb1e60ad",
+    "completed": true,
     "checks": 9,
     "cleanup": {
       "browser": true,
@@ -36,8 +39,28 @@
     }
   },
   "ordinary": {
-    "runId": "native-acceptance-74fac00a-384c-4fd3-8efe-0a8c9257e54f",
-    "checks": 11,
+    "runId": "native-acceptance-de5d66e8-c506-474c-9df6-f74a3cbdd1e8",
+    "completed": false,
+    "checks": 10,
+    "requiredChecks": 11,
+    "failure": {
+      "check": "account change and expired login stop stale native access",
+      "message": "Error: page.reload: net::ERR_ABORTED; maybe frame was detached?\nCall log:\n\u001b[2m  - waiting for navigation until \"load\"\u001b[22m\n",
+      "pagePaths": [
+        {
+          "owner": "a",
+          "path": "/"
+        },
+        {
+          "owner": "b",
+          "path": "/website/login"
+        }
+      ]
+    },
+    "accountSwitchLifetime": {
+      "oldSocketClosed": true,
+      "oldCapabilityRejected": true
+    },
     "cleanup": {
       "database": true,
       "volumes": true,
@@ -57,49 +80,99 @@
     "acceptedRequests": 18,
     "markedRequests": 11,
     "rejectedRequests": 2,
-    "firstPairActualOverlapMs": 2664,
+    "firstPairActualOverlapMs": 2675,
     "activationInspections": [
       {
         "activation": 1,
-        "containerName": "metaontoos-personal-a149ef9be851-be9029b13c70422c78bf",
-        "container": "54ea1a0720327bc8c9b919ed1aec2addb2c1ad8a4120e708a98992374651e48d",
-        "image": "sha256:ced4b824545693047287dd91deefc7eb2f66f277c9d5b3d905313c444c6ddbc2",
-        "clientSha256": "c58f2108160471ddecc4180000971217b72d937b3424e453d80d69f1a380639d"
+        "containerName": "metaontoos-personal-95f238029383-a476f0d3cb37c84d80ca",
+        "container": "4cbaa327db01e9b5e727b49e75a435e27726134a56f5dd002ef44004ed1d5735",
+        "image": "sha256:85c179ce2ad3a9cd82e83083fdf9db91ffb8f2aa99f2adbf22fb7b1d622fe3bd",
+        "clientSha256": "131090adcba821d850884dbddc960a91cca99742be3b8c0bfb8dc49f04f6cb99"
       },
       {
         "activation": 2,
-        "containerName": "metaontoos-personal-a149ef9be851-411859bcaa3197d858e1",
-        "container": "d6f7d14e61392ce51b687bf26337ebe7f52a08c1361f0506a02bdebf620207d7",
-        "image": "sha256:ced4b824545693047287dd91deefc7eb2f66f277c9d5b3d905313c444c6ddbc2",
-        "clientSha256": "c58f2108160471ddecc4180000971217b72d937b3424e453d80d69f1a380639d"
+        "containerName": "metaontoos-personal-95f238029383-8b96b34f28b01eec25d5",
+        "container": "c4a0d5da4b45c070ad79d948a5530517ca408559ed5bd8c20bc7fb98e6a80834",
+        "image": "sha256:85c179ce2ad3a9cd82e83083fdf9db91ffb8f2aa99f2adbf22fb7b1d622fe3bd",
+        "clientSha256": "131090adcba821d850884dbddc960a91cca99742be3b8c0bfb8dc49f04f6cb99"
       },
       {
         "activation": 3,
-        "containerName": "metaontoos-personal-a149ef9be851-be9029b13c70422c78bf",
-        "container": "723e0419fa6e22f6615760e6d80ce4a8915f6ed2b180ddbacafa18d7bc56ef05",
-        "image": "sha256:ced4b824545693047287dd91deefc7eb2f66f277c9d5b3d905313c444c6ddbc2",
-        "clientSha256": "c58f2108160471ddecc4180000971217b72d937b3424e453d80d69f1a380639d"
+        "containerName": "metaontoos-personal-95f238029383-a476f0d3cb37c84d80ca",
+        "container": "8f7783c6ef87cd5d77644058b427d3a33c6cf9fdf9358375c6b59cad28ba112f",
+        "image": "sha256:85c179ce2ad3a9cd82e83083fdf9db91ffb8f2aa99f2adbf22fb7b1d622fe3bd",
+        "clientSha256": "131090adcba821d850884dbddc960a91cca99742be3b8c0bfb8dc49f04f6cb99"
       },
       {
         "activation": 4,
-        "containerName": "metaontoos-personal-a149ef9be851-411859bcaa3197d858e1",
-        "container": "36700cc16ab635f261af9c2faf469249899f8f2419bf1fda80dabeeb685115a1",
-        "image": "sha256:ced4b824545693047287dd91deefc7eb2f66f277c9d5b3d905313c444c6ddbc2",
-        "clientSha256": "c58f2108160471ddecc4180000971217b72d937b3424e453d80d69f1a380639d"
+        "containerName": "metaontoos-personal-95f238029383-8b96b34f28b01eec25d5",
+        "container": "f68a519162bbb6666639284f7df9f6bebef65f64811a87ce19c99729cb7734bf",
+        "image": "sha256:85c179ce2ad3a9cd82e83083fdf9db91ffb8f2aa99f2adbf22fb7b1d622fe3bd",
+        "clientSha256": "131090adcba821d850884dbddc960a91cca99742be3b8c0bfb8dc49f04f6cb99"
       },
       {
         "activation": 5,
-        "containerName": "metaontoos-personal-a149ef9be851-be9029b13c70422c78bf",
-        "container": "ec157ec30a3d0f025dbc43015101fbd72c75c31d5f1281f0872182fdf1ad6792",
-        "image": "sha256:ced4b824545693047287dd91deefc7eb2f66f277c9d5b3d905313c444c6ddbc2",
-        "clientSha256": "c58f2108160471ddecc4180000971217b72d937b3424e453d80d69f1a380639d"
+        "containerName": "metaontoos-personal-95f238029383-a476f0d3cb37c84d80ca",
+        "container": "51b8940dfa7a551a34ce3dd56fe8da4a1bdde32b5543c028e92e6aaac59278e8",
+        "image": "sha256:85c179ce2ad3a9cd82e83083fdf9db91ffb8f2aa99f2adbf22fb7b1d622fe3bd",
+        "clientSha256": "131090adcba821d850884dbddc960a91cca99742be3b8c0bfb8dc49f04f6cb99"
       },
       {
         "activation": 6,
-        "containerName": "metaontoos-personal-a149ef9be851-411859bcaa3197d858e1",
-        "container": "ac9d6be8281c0eca35e38bc796c8022535bbd3a3f9afffb1cc14ca14a201c75f",
-        "image": "sha256:ced4b824545693047287dd91deefc7eb2f66f277c9d5b3d905313c444c6ddbc2",
-        "clientSha256": "c58f2108160471ddecc4180000971217b72d937b3424e453d80d69f1a380639d"
+        "containerName": "metaontoos-personal-95f238029383-8b96b34f28b01eec25d5",
+        "container": "e994dca330242f4bbf218ec33b3ef46345bd8b8b7b13035123a8dc0201736dc1",
+        "image": "sha256:85c179ce2ad3a9cd82e83083fdf9db91ffb8f2aa99f2adbf22fb7b1d622fe3bd",
+        "clientSha256": "131090adcba821d850884dbddc960a91cca99742be3b8c0bfb8dc49f04f6cb99"
+      }
+    ],
+    "authFailures": [
+      {
+        "check": "account change and expired login stop stale native access",
+        "status": 401,
+        "code": "SESSION_EXPIRED",
+        "elapsedMs": 51
+      },
+      {
+        "check": "account change and expired login stop stale native access",
+        "name": "Error",
+        "status": 401,
+        "elapsedMs": 51
+      },
+      {
+        "check": "account change and expired login stop stale native access",
+        "status": 401,
+        "code": "UNAUTHORIZED",
+        "elapsedMs": 5
+      },
+      {
+        "check": "account change and expired login stop stale native access",
+        "name": "Error",
+        "status": 401,
+        "elapsedMs": 5
+      },
+      {
+        "check": "account change and expired login stop stale native access",
+        "status": 401,
+        "code": "SESSION_EXPIRED",
+        "elapsedMs": 72
+      },
+      {
+        "check": "account change and expired login stop stale native access",
+        "name": "Error",
+        "status": 401,
+        "elapsedMs": 72
+      },
+      {
+        "check": "account change and expired login stop stale native access",
+        "status": 401,
+        "code": "UNAUTHORIZED",
+        "elapsedMs": 7
+      },
+      {
+        "check": "account change and expired login stop stale native access",
+        "name": "Error",
+        "status": 401,
+        "elapsedMs": 7
       }
     ]
   },
@@ -113,7 +186,7 @@
     "native": [
       {
         "generation": 1,
-        "startedAt": 1792119804474,
+        "startedAt": 1792121620595,
         "owner": "member",
         "administration": true,
         "check": "cold restore retains both own volumes catalogs keys Agent defaults parameters and history",
@@ -122,21 +195,50 @@
           "code": "PERSONAL_RUNTIME_POOL_CLOSED",
           "syscall": null
         },
-        "endedAt": 1792119804567,
-        "elapsedMs": 93,
-        "runtimeClosingAt": 1792119804523,
-        "poolClosingAt": 1792119804523,
-        "poolClosedAt": 1792119808355
+        "endedAt": 1792121620701,
+        "elapsedMs": 106,
+        "runtimeClosingAt": 1792121620573,
+        "poolClosingAt": 1792121620573,
+        "poolClosedAt": 1792121624507
       }
     ],
     "ordinary": []
   },
-  "unexpectedAuthGatewayPageDenials": 0,
+  "pageErrors": [],
+  "unexpectedDenied": [],
+  "gateway5xx": [],
   "receipt": {
-    "digest": "b4a5209b5195d3fc1f8f628495653eec31a8fa3aff1332e02d0068b957ee23df",
-    "clientSha": "c58f2108160471ddecc4180000971217b72d937b3424e453d80d69f1a380639d",
-    "imageId": "sha256:ced4b824545693047287dd91deefc7eb2f66f277c9d5b3d905313c444c6ddbc2",
+    "digest": "17dae35a7868f7a912be82694cf3ca3191297ddd18d89d5ce2682066135fdf01",
+    "clientSha": "131090adcba821d850884dbddc960a91cca99742be3b8c0bfb8dc49f04f6cb99",
+    "imageId": "sha256:85c179ce2ad3a9cd82e83083fdf9db91ffb8f2aa99f2adbf22fb7b1d622fe3bd",
     "image": "metaontoos-personal-dsh:0.2.1-alpha.2",
-    "builtAt": "2026-10-16T03:00:13.283Z"
+    "builtAt": "2026-10-16T03:27:54.155Z"
+  },
+  "diagnosis": {
+    "confirmed": "At runner line264, the RPC401 assertion and await closed precede the failing explicit page.reload. The failure snapshot records owner b at /website/login. The final browser reload/waitForURL check did not complete, so overall acceptance remains FAILED.",
+    "hypothesis": "Explicit reload may have raced another redirect/navigation; no navigation trace proves the initiating cause.",
+    "scope": "Read-only diagnosis only. No product/harness/cadence/deadline changes, no resource rerun, no failure suppression."
+  },
+  "aggregateResidualAudit": {
+    "source": "backend/scripts/verify-personal-runtime.ts:266",
+    "aggregateLineExecutedDuringSuite": false,
+    "audit": "Independent read-only assertions against recorded values after cleanup; no resource rerun",
+    "unexpectedPoolFailures": 0,
+    "activationCount": 6,
+    "immutableInspections": 6,
+    "distinctImmutableContainerIds": 6,
+    "unexpectedAuthorizationDiagnostics": 0,
+    "gateway5xx": 0,
+    "pageErrors": 0,
+    "unexpectedBrowserDenials": 0,
+    "doesNotPromoteFinalGateToPass": true
+  },
+  "residualAdjudication": {
+    "by": "Controller",
+    "decision": "Product native UI/catalog/account-isolation delivery proceeds with an explicit unresolved automated navigation-verification limitation. Newest85/e581 native9 PASS, ordinary10/11 exit1/completed=false/overallAccepted=false remain unchanged.",
+    "confirmedSequence": "Switch old socket/capability401, changed-cookie409, expired native401 and bounded expired-stream close precede the reload ERR_ABORTED; snapshot b rendered login.",
+    "interpretation": "Consistent with navigation-wait competition; root cause is not proven.",
+    "cost": "A fully passing newest-image expiry/navigation end-to-end check remains pending future scoped work.",
+    "constraints": "No second fix wave, no rerun, no suppression, no product/harness/deadline/cadence edit. Old ced4 ordinary11 is historical only."
   }
 }
