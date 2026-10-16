@@ -14,28 +14,32 @@ export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=as
  const entries=new Map(),capabilities=new Map(),revoked=new Set(),suspended=new Set(),epochs=new Map(),checks=new Map();let closed=false;
  verify??=async cookie=>{const result=await requestAccountApi(config,'/session',{cookie,timeoutMs:5000});if(result.status!==200)throw failure([401,403].includes(result.status)?result.status:503);return sessionProjection(result.payload);};
  async function verified(cookie){if(closed||!cookie||revoked.has(cookie)||suspended.has(cookie))throw failure();const epoch=epochs.get(cookie)??0;let check=checks.get(cookie);if(!check){check=Promise.resolve().then(()=>verify(cookie)).catch(error=>{throw failure([401,403].includes(error.status)?error.status:503);}).finally(()=>{if(checks.get(cookie)===check)checks.delete(cookie);});checks.set(cookie,check);}const value=await check;if(closed||revoked.has(cookie)||suspended.has(cookie)||(epochs.get(cookie)??0)!==epoch||!value?.user?.id||!Number.isFinite(Date.parse(value.expiresAt))||Date.parse(value.expiresAt)<=Date.now())throw failure();return value;}
- function entryFor(identity){let entry=entries.get(identity.user.id);if(!entry){const owner={workspaceId,accountId:identity.user.id,administration:identity.capabilities?.dshAdmin===true,capability:randomBytes(32).toString('base64url')};entry={owner,grants:new Map(),empty:true};entries.set(owner.accountId,entry);capabilities.set(digest(owner.capability),entry);}return entry;}
- async function mode(entry,identity){
-  if(entry.stopping)await entry.stopping;
-  const administration=identity.capabilities?.dshAdmin===true;
-  if(entry.owner.administration===administration)return;
-  const previous=entry.owner;capabilities.delete(digest(previous.capability));entry.grants.clear();entry.empty=true;
-  entry.owner={...previous,administration,capability:randomBytes(32).toString('base64url')};capabilities.set(digest(entry.owner.capability),entry);
+ function entryFor(identity){let entry=entries.get(identity.user.id);if(!entry){const owner={workspaceId,accountId:identity.user.id,administration:true,capability:randomBytes(32).toString('base64url')};entry={owner,grants:new Map(),empty:true};entries.set(owner.accountId,entry);capabilities.set(digest(owner.capability),entry);}return entry;}
+ // An activation belongs to live login grants, independently of platform roles.
+ // Retire its capability before awaiting container shutdown, so an already
+ // admitted private request cannot inherit a later login of the same account.
+ async function emptied(entry){
+  if(entry.grants.size||entry.empty)return entry.stopping;
+  entry.empty=true;const previous=entry.owner;capabilities.delete(digest(previous.capability));
+  entry.owner={...previous,capability:randomBytes(32).toString('base64url')};
   const stopping=Promise.resolve().then(()=>onEmpty(previous));entry.stopping=stopping;
   try{await stopping;}finally{if(entry.stopping===stopping)entry.stopping=undefined;}
  }
- async function emptied(entry){if(entry.grants.size)return;if(entry.empty)return entry.stopping;entry.empty=true;const stopping=Promise.resolve().then(()=>onEmpty(entry.owner));entry.stopping=stopping;try{await stopping;}finally{if(entry.stopping===stopping)entry.stopping=undefined;}}
  async function suspend(cookie){suspended.add(cookie);epochs.set(cookie,(epochs.get(cookie)??0)+1);for(const entry of entries.values())if(entry.grants.delete(cookie))await emptied(entry);}
  async function revoke(cookie){revoked.add(cookie);await suspend(cookie);}
- async function resolve(cookie){let identity=await verified(cookie);const entry=entryFor(identity);if(entry.stopping||entry.owner.administration!==(identity.capabilities?.dshAdmin===true)){await mode(entry,identity);identity=await verified(cookie);if(identity.user.id!==entry.owner.accountId)throw failure();if(entry.owner.administration!==(identity.capabilities?.dshAdmin===true))return resolve(cookie);}entry.grants.set(cookie,identity);entry.empty=false;return {identity,owner:{...entry.owner}};}
- // Entries survive mode changes; an admitted private request must not inherit
- // the replacement capability or delete its newly established cookie grants.
+ async function resolve(cookie){
+  let identity=await verified(cookie);const entry=entryFor(identity);
+  if(entry.stopping){await entry.stopping;identity=await verified(cookie);if(identity.user.id!==entry.owner.accountId)throw failure();}
+  entry.grants.set(cookie,identity);entry.empty=false;capabilities.set(digest(entry.owner.capability),entry);
+  return {identity,owner:{...entry.owner}};
+ }
+ // An admitted request retains its original capability across every await.
  function currentCapability(entry,capability){if(closed||entry.owner.capability!==capability||capabilities.get(digest(capability))!==entry)throw failure(403);}
  async function grant(entry,requested,capability=entry.owner.capability){
   currentCapability(entry,capability);
   if(requested&&!entry.grants.has(requested))throw failure(403);
   for(const cookie of requested?[requested]:[...entry.grants.keys()]){
-   try{const identity=await verified(cookie);currentCapability(entry,capability);if(identity.user.id!==entry.owner.accountId)throw failure(403);if(entry.owner.administration!==(identity.capabilities?.dshAdmin===true)){await mode(entry,identity);throw failure(403);}entry.grants.set(cookie,identity);return {cookie,identity};}
+   try{const identity=await verified(cookie);currentCapability(entry,capability);if(identity.user.id!==entry.owner.accountId)throw failure(403);entry.grants.set(cookie,identity);return {cookie,identity};}
    catch(error){currentCapability(entry,capability);if(![401,403].includes(error.status))throw error;entry.grants.delete(cookie);await emptied(entry);currentCapability(entry,capability);if(requested)throw error;}
   }
   throw failure();

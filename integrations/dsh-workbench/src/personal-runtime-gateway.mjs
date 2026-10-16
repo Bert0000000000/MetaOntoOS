@@ -26,6 +26,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
  const track=(cookie,owner,abort)=>{let values=channels.get(cookie);if(!values){values=new Set();channels.set(cookie,values);}const item={accountId:owner.accountId,owner,abort};values.add(item);return()=>{values.delete(item);if(!values.size&&channels.get(cookie)===values)channels.delete(cookie);};};
  const drop=cookie=>{const values=channels.get(cookie);channels.delete(cookie);for(const item of values??[])item.abort();};
  const revokeOwner=accountId=>{for(const [cookie,values]of channels)if([...values].some(v=>v.accountId===accountId))drop(cookie);};
+ const revokeActivation=owner=>{for(const [cookie,values]of channels){for(const item of [...values])if(item.accountId===owner.accountId&&item.owner.capability===owner.capability){values.delete(item);item.abort();}if(!values.size&&channels.get(cookie)===values)channels.delete(cookie);}};
  function requestTarget(req){
   const raw=req.url;
   if(typeof raw!=='string'||!raw.startsWith('/')||raw.startsWith('//')||/[\\\u0000-\u0020\u007f#]/.test(raw))throw fail(400,'INVALID_REQUEST_TARGET');
@@ -60,8 +61,8 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
  async function fresh(binding){
   const current=await broker.resolve(binding.cookie);
   if(mutating.has(binding.cookie)||current.owner.accountId!==binding.owner.accountId)throw fail(409,'ACCOUNT_CHANGED');
-  if(current.owner.administration!==binding.owner.administration||current.owner.capability!==binding.owner.capability){
-   await pool.stop?.(binding.owner);revokeOwner(binding.owner.accountId);throw fail(409,'ADMINISTRATION_CHANGED');
+  if(current.owner.capability!==binding.owner.capability){
+   await pool.stop?.(binding.owner);revokeActivation(binding.owner);throw fail(409,'ACTIVATION_CHANGED');
   }
   return current;
  }
@@ -91,7 +92,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
      const chunks=[];let size=0;for await(const part of response){size+=part.length;if(size>8*1024*1024)throw fail(502);chunks.push(part);}let result=Buffer.concat(chunks).toString('utf8');
      clean();await fresh(binding);
      if(filterSettings)result=JSON.stringify(filterNativeSettings(JSON.parse(result),binding.owner));
-     else{const script='<script>'+accountBootstrapScript(binding.owner.accountId,binding.owner)+'</script>';result=result.includes('<head>')?result.replace('<head>','<head>'+script):script+result;}
+     else{const script='<script>'+accountBootstrapScript(binding.owner.accountId)+'</script>';result=result.includes('<head>')?result.replace('<head>','<head>'+script):script+result;}
      if(!res.destroyed){res.writeHead(response.statusCode??502,outgoing);res.end(result);}
     }else{await fresh(binding);res.writeHead(response.statusCode??502,outgoing);response.pipe(res);}
    }catch(error){response.destroy();if(!res.headersSent)json(res,error.status??502,{code:error.code??'PERSONAL_RUNTIME_UNAVAILABLE',message:'个人运行环境响应无效。'});else res.destroy();}
@@ -106,7 +107,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
    if(closed)throw fail(503);trust(req);
    const url=requestTarget(req),path=url.pathname;
    if(url.searchParams.has('token'))throw fail(400,'NATIVE_TOKEN_FORBIDDEN');
-   if(path==='/website/ai-settings'||path==='/website/ai-settings/')return redirect(res,'/#personal-settings');
+   if(path==='/website/ai-settings'||path==='/website/ai-settings/')return redirect(res,'/');
    if(path==='/website'||path.startsWith('/website/'))return website(req,res);
    if(path==='/metaontoos-platform/config'){
     if(!['GET','HEAD'].includes(req.method))throw fail(405);return json(res,200,{authMode:'account',allowPreview:false,supabaseUrl:null,supabasePublishableKey:null,personalRuntime:true});
@@ -151,7 +152,6 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
      const endpoint=path.slice('/api/'.length);
      if(envelope?.type!=='client-request'||typeof envelope.rpcId!=='string'||envelope.method!==endpoint||!permitNativeRpc(endpoint,envelope.payload,current.owner))throw fail(403,'NATIVE_METHOD_FORBIDDEN');
      if(['settings/mutate','settings/update','settings/replace','credentials/set','credentials/unset'].includes(endpoint)&&bytes.length>256*1024)throw fail(413);
-     if(endpoint==='session/create'&&current.owner.administration!==true&&envelope.payload.args.request.agentPreset===undefined){envelope.payload.args.request.agentPreset='standard';bytes=Buffer.from(JSON.stringify(envelope));}
      filterSettings=endpoint==='settings/describe';
     }
    }else if(!['GET','HEAD'].includes(req.method)&&!['/metaontoos-platform/recognition-session'].includes(path))throw fail(405);
@@ -183,7 +183,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
    });}catch{clean();stop();}});
   }catch(error){native?.terminate();socket.end(`HTTP/1.1 ${error.status??503} Rejected\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);}
  }
- const recheck=async()=>{if(rechecking||closed)return;rechecking=true;try{await Promise.all([...channels].map(async([cookie,values])=>{try{for(const value of [...values])await fresh({cookie,owner:value.owner});}catch(error){drop(cookie);if([401,403].includes(error.status))await broker.revoke(cookie);}}));}finally{rechecking=false;}};
+ const recheck=async()=>{if(rechecking||closed)return;rechecking=true;try{await Promise.all([...channels].map(async([cookie,values])=>{try{for(const value of [...values])await fresh({cookie,owner:value.owner});}catch(error){if(error.code!=='ACTIVATION_CHANGED')drop(cookie);if([401,403].includes(error.status))await broker.revoke(cookie);}}));}finally{rechecking=false;}};
  const timer=recheckMs>0?setInterval(()=>void recheck(),recheckMs):null;timer?.unref?.();
  return {handler,upgrade,revokeOwner,async close(){closed=true;clearInterval(timer);for(const cookie of [...channels.keys()])drop(cookie);for(const socket of wss.clients)socket.terminate();await pool.close();},recheck};
 }

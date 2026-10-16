@@ -4,7 +4,7 @@ import vm from 'node:vm';
 const mod=await import('../src/personal-runtime-policy.mjs').catch(()=>({}));
 const permit=mod.permitNativeRpc??(()=>true);
 const admin={administration:true};
-test('only strict trusted administration restores official Agent and plugin forms',()=>{
+test('trusted account ownership allows official Agent and plugin forms',()=>{
  const read={args:{agentPreset:'standard'}}, update={args:{ns:'agent-preset-registry',patch:{selectedDefault:'cordis'},expectedRevision:0}};
  assert.equal(permit('agentPresets/read',read,admin),true);
  assert.equal(permit('agentPresets/select',{args:{agentId:'own',agentPreset:'cordis'}},admin),true);
@@ -74,14 +74,14 @@ test('settings describe filtering cannot return host/plugin configuration',()=>{
 });
 
 test('browser bootstrap binds stale page writes and websocket upgrades to the account that loaded it',async()=>{
- const storage=new Map(),calls=[];let responseStatus=200;
+ const storage=new Map(),calls=[];let responseStatus=200,checkSession;
  const nativeStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k),clear:()=>storage.clear(),key:i=>[...storage.keys()][i]??null,get length(){return storage.size;}};
  const location={href:'http://127.0.0.1:3103/',origin:'http://127.0.0.1:3103',host:'127.0.0.1:3103',reload(){calls.push('reload');},replace(){calls.push('replace');}};
  class Socket{constructor(url){this.url=url;} static OPEN=1;}
- const context={URL,Request,Headers,Response,Map,Proxy,Reflect,JSON,Object,WebSocket:Socket,localStorage:nativeStorage,sessionStorage:nativeStorage,location,fetch:async(input,init)=>{calls.push({input,init});return new Response(JSON.stringify({code:'ACCOUNT_CHANGED'}),{status:responseStatus});},setInterval:()=>0,addEventListener(){},document:{},console};
+ const context={URL,Request,Headers,Response,Map,Proxy,Reflect,JSON,Object,WebSocket:Socket,localStorage:nativeStorage,sessionStorage:nativeStorage,location,fetch:async(input,init)=>{calls.push({input,init});return new Response(JSON.stringify(input==='/metaontoos-platform/auth/session'?{user:{id:'account-a'},capabilities:{dshAdmin:true},expiresAt:new Date(Date.now()+60000).toISOString()}:{code:'ACCOUNT_CHANGED'}),{status:responseStatus});},setInterval:fn=>{checkSession=fn;return 0;},addEventListener(){},document:{},console};
  context.window=context;context.globalThis=context;
  vm.runInNewContext(mod.accountBootstrapScript?.('account-a')??'',context);
- assert.equal(context.__METAONTOOS_DSH_ADMINISTRATION__,false);
+ assert.equal(Object.hasOwn(context,'__METAONTOOS_DSH_ADMINISTRATION__'),false);
  await context.fetch('/api/credentials/set',{method:'POST',body:'{}'});
  assert.equal(calls[0].init.headers.get('X-MetaOntoOS-Account-Match'),'account-a');
  for(const path of ['/metaontoos-platform/ontology-api/model','/metaontoos-platform/shared-api/state','/metaontoos-platform/ai-api/resources']){
@@ -96,6 +96,7 @@ test('browser bootstrap binds stale page writes and websocket upgrades to the ac
  assert.equal(storage.has('conversation-draft'),false);
  assert.equal(context.localStorage.getItem('conversation-draft'),'only-a');
  assert.equal([...storage.keys()].some(k=>k.includes('account-a')),true);
+ await checkSession();assert.equal(calls.includes('reload'),false,'a platform role change must not rebuild personal settings');
  responseStatus=409;await context.fetch('/metaontoos-platform/shared-api/state');
  await new Promise(setImmediate);
  assert.equal(calls.includes('reload'),true);

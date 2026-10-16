@@ -70,8 +70,7 @@ export function filterNativeSettings(envelope,context){
 }
 
 /** Runs before the official browser loader; an equality precondition, never owner selection. */
-function browserAccountBoundary(account,administration){
- Object.defineProperty(window,'__METAONTOOS_DSH_ADMINISTRATION__',{value:administration,writable:false,configurable:false});
+function browserAccountBoundary(account){
  const originalFetch=window.fetch.bind(window),originalSocket=window.WebSocket;
  const prefix='metaontoos.account.'+account+'.';
  const rawStores=[window.localStorage,window.sessionStorage];
@@ -97,14 +96,14 @@ function browserAccountBoundary(account,administration){
   }
   if(url.origin===window.location.origin&&url.pathname==='/metaontoos-platform/auth/logout')clearAccount();
   const response=await originalFetch(input,options);
-  if(url.origin===window.location.origin&&accountPath(url.pathname)&&[401,409].includes(response.status))response.clone().json().then(value=>{if(['ACCOUNT_CHANGED','ADMINISTRATION_CHANGED'].includes(value.code)||response.status===401)leave();}).catch(()=>{});
+  if(url.origin===window.location.origin&&accountPath(url.pathname)&&[401,409].includes(response.status))response.clone().json().then(value=>{if(['ACCOUNT_CHANGED','ACTIVATION_CHANGED'].includes(value.code)||response.status===401)leave();}).catch(()=>{});
   return response;
  };
  window.WebSocket=class extends originalSocket{constructor(url,protocols){const target=new URL(url,window.location.href);if(target.pathname==='/api/remote.mux'&&target.host===window.location.host)target.searchParams.set('accountMatch',account);super(target.href,protocols);}};
- const check=async()=>{if(leaving)return;try{const response=await originalFetch('/metaontoos-platform/auth/session',{credentials:'same-origin',cache:'no-store'});if(!response.ok)return leave();const value=await response.json();if(value.user?.id!==account||(value.capabilities?.dshAdmin===true)!==administration)leave();}catch{}};
+ const check=async()=>{if(leaving)return;try{const response=await originalFetch('/metaontoos-platform/auth/session',{credentials:'same-origin',cache:'no-store'});if(!response.ok)return leave();const value=await response.json();if(value.user?.id!==account||!Number.isFinite(Date.parse(value.expiresAt))||Date.parse(value.expiresAt)<=Date.now())leave();}catch{}};
  window.addEventListener('focus',check);window.setInterval(check,3000);
 }
-export function accountBootstrapScript(accountId,context){
+export function accountBootstrapScript(accountId){
  const account=JSON.stringify(accountId).replaceAll('<','\\u003c');
- return `(${browserAccountBoundary.toString()})(${account},${context?.administration===true});`;
+ return `(${browserAccountBoundary.toString()})(${account});`;
 }

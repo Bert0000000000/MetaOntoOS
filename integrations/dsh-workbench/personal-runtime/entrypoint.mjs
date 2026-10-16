@@ -11,16 +11,12 @@ export function selectBindAddress(interfaces=networkInterfaces()){
  const addresses=Object.values(interfaces).flat().filter(item=>item.family==='IPv4'&&!item.internal&&item.address!=='0.0.0.0');
  if(addresses.length!==1)throw new Error('Personal runtime requires one concrete bridge IPv4 address.');return addresses[0].address;
 }
-export function personalPatch(publicOrigin,{administration=false,presetEntries=[]}={}){
- if(typeof administration!=='boolean')throw new Error('Invalid personal runtime administration.');
+export function personalPatch(publicOrigin){
  const authority=new URL(publicOrigin).host;
- const disabled=['credentials','llm-deepseek-account','deepseek-account','ui-settings-account','account-controller','plugin-manager','tool-plugin-manager','ui-plugin-manager','ui-settings-plugin-inventory','ui-settings-plugins','plugin-inventory','client-hmr','open-in-app','ui-open-in-app','cordis-host-runner','cordis-client-runner','ui-cordis','cordis-inspect-providers','preset-cordis','ui-agent-preset'];
- const management=new Set(['plugin-manager','tool-plugin-manager','ui-plugin-manager','ui-settings-plugin-inventory','ui-settings-plugins','plugin-inventory','cordis-host-runner','cordis-client-runner','ui-cordis','cordis-inspect-providers','preset-cordis','ui-agent-preset']);
- const flatten=rows=>rows.flatMap(row=>[row,...row.group===true&&Array.isArray(row.config)?flatten(row.config):[]]);
- // Saved custom/Creator sessions must not reactivate management after demotion.
- // Definitions remain on the account volume and become available again in admin mode.
- const restricted=administration?'':flatten(presetEntries).filter(row=>(row.name==='@deepseek-ai/dsh-agent-preset'||typeof row.name==='string'&&row.name.startsWith('file:')&&row.name.endsWith('/dsh-agent-preset/lib/index.js'))&&!['standard','ptc','minimal'].includes(row.config?.id)&&typeof row.id==='string').map(row=>`- id: ${JSON.stringify(row.id)}\n  disabled: true\n`).join('');
- return disabled.filter(id=>!administration||!management.has(id)).map(id=>`- id: ${id}\n  disabled: true\n`).join('')+restricted+(!administration?'\n- id: agent-preset-registry\n  config:\n    default: standard\n    selectedDefault: standard\n':'')+`- id: web-runtime
+ // Each container is a verified account's private configuration environment.
+ // Official Agent, plugin and Creator services keep their original behavior.
+ const disabled=['credentials','llm-deepseek-account','deepseek-account','ui-settings-account','account-controller','client-hmr','open-in-app','ui-open-in-app'];
+ return disabled.map(id=>`- id: ${id}\n  disabled: true\n`).join('')+`- id: web-runtime
   config:
     openBrowser: false
     printUrl: false
@@ -64,10 +60,9 @@ export async function main(){
  await mkdir(env.DSH_HOME,{recursive:true,mode:0o700});await mkdir(env.DSH_AGENTS_HOME,{recursive:true,mode:0o700});
  // Use the unchanged official profile boot entry with a deliberately empty credential environment.
  // The CLI wrapper's automatic .env loading is inappropriate for a vault-backed personal instance.
- const [{runProfile,prepareProfile,INSTALL_ANCHOR},{createLaunchEnvironmentSnapshot},{readProfilePatches,composeEntries}]=await Promise.all([import('/opt/dsh/node_modules/@deepseek-ai/dsh/lib/profile-boot.js'),import('@deepseek-ai/dsh-launch-environment'),import('@deepseek-ai/dsh-app-boot')]);
- const profile=prepareProfile('web'),context={name:'web',dir:profile.dir,patchPath:profile.patchPath,home:env.DSH_HOME,installAnchor:INSTALL_ANCHOR,overlays:[]};
- const presetEntries=composeEntries([readProfilePatches('personal dsh',context,profile)]);
- const patch='/run/dsh/personal.patch.yml';await writeFile(patch,personalPatch(env.METAONTOOS_PUBLIC_ORIGIN,{administration:env.METAONTOOS_DSH_ADMINISTRATION==='1',presetEntries}),{mode:0o600});
+ const [{runProfile,prepareProfile,INSTALL_ANCHOR},{createLaunchEnvironmentSnapshot}]=await Promise.all([import('/opt/dsh/node_modules/@deepseek-ai/dsh/lib/profile-boot.js'),import('@deepseek-ai/dsh-launch-environment')]);
+ const profile=prepareProfile('web');
+ const patch='/run/dsh/personal.patch.yml';await writeFile(patch,personalPatch(env.METAONTOOS_PUBLIC_ORIGIN),{mode:0o600});
  const launchValues=Object.fromEntries(Object.entries(env).filter(([key])=>!key.startsWith('METAONTOOS_')));
  await runProfile({environment:createLaunchEnvironmentSnapshot([{source:'process',values:launchValues}]),profile:'web',resolvedProfile:{profile,installAnchor:INSTALL_ANCHOR},patchFiles:[patch],args:['--host',selectBindAddress(),'--port','3080','--no-open','--public-url',env.METAONTOOS_PUBLIC_ORIGIN]});
 }

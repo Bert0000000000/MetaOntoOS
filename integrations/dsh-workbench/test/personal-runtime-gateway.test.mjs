@@ -24,17 +24,22 @@ async function boundaryFixture(t){
  const gateway=await mod.createPersonalGateway({config,origin,workspaceId:'workspace',websiteRoot:website,pool,broker,recheckMs:0,inferenceToken:'synthetic-inference-service'});server.on('request',(req,res)=>{if(/\/metaontoos-platform\/(ontology|shared|ai)-api\//.test(req.url))req.on('newListener',event=>{if(event==='data')queueMicrotask(()=>reading?.());});return gateway.handler(req,res);});server.on('upgrade',gateway.upgrade);
  t.after(async()=>{await gateway.close();await broker.close();for(const server of servers)server.closeAllConnections();await Promise.all(servers.map(server=>new Promise(r=>server.close(r))));await rm(website,{recursive:true,force:true});});
  const raw=(path,{method='GET',match='a',cookie='a',...extra}={})=>new Promise((resolve,reject)=>{const req=request(origin,{path,method,headers:{Host:new URL(origin).host,Origin:origin,Cookie:'metaontoos_session='+cookie,...(match?{'X-MetaOntoOS-Account-Match':match}:{}),...extra}},res=>{let body='';res.on('data',part=>body+=part);res.on('end',()=>resolve({status:res.statusCode,body}));});req.on('error',reject);req.end();});
- return {origin,hits,raw,gateway,valid,stops,setRole:value=>{role=value;},onPool:fn=>{poolHook=fn;},onNative:fn=>{nativeHook=fn;},attackerOrigin:'http://127.0.0.1:'+attacker.address().port,onReading:fn=>{reading=fn;},businessStatus:status=>{businessStatus=status;}};
+ return {origin,hits,raw,gateway,broker,valid,stops,setRole:value=>{role=value;},onPool:fn=>{poolHook=fn;},onNative:fn=>{nativeHook=fn;},attackerOrigin:'http://127.0.0.1:'+attacker.address().port,onReading:fn=>{reading=fn;},businessStatus:status=>{businessStatus=status;}};
 }
-test('administrative native calls use live strict capability and demotion after pool admission prevents forwarding',async t=>{
+test('legacy AI settings link redirects to the unchanged workbench without a replacement settings launcher',async t=>{
+ const f=await boundaryFixture(t);
+ for(const path of ['/website/ai-settings','/website/ai-settings/']){const response=await fetch(f.origin+path,{redirect:'manual'});assert.equal(response.status,303);assert.equal(response.headers.get('location'),'/');}
+});
+
+test('ordinary account manages native Agent settings without platform administration and role changes retain activation',async t=>{
  const f=await boundaryFixture(t);
  const call=(extra={})=>fetch(f.origin+'/api/agentPresets/read',{method:'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':'a',...extra},body:JSON.stringify({type:'client-request',rpcId:'r',method:'agentPresets/read',payload:{args:{agentPreset:'standard'},administration:true}})});
- assert.equal((await call()).status,403);f.setRole('true');assert.equal((await call()).status,403);
- f.setRole(true);assert.equal((await call()).status,200);assert.equal(f.hits.native.length,1);
- f.onPool(()=>f.setRole(false));assert.equal((await call()).status,409);assert.equal(f.hits.native.length,1);assert.ok(f.stops.some(owner=>owner.administration===true));
+ assert.equal((await call()).status,200);const initial=await f.broker.resolve('metaontoos_session=a');
+ f.setRole(true);assert.equal((await call()).status,200);
+ f.onPool(()=>f.setRole(false));assert.equal((await call()).status,200);assert.equal(f.hits.native.length,3);assert.deepEqual(f.stops,[]);assert.equal((await f.broker.resolve('metaontoos_session=a')).owner.capability,initial.owner.capability);
 });
-test('buffered official settings response is discarded if administration changes while reading upstream',async t=>{
- const f=await boundaryFixture(t);f.setRole(true);f.onNative((req,res)=>{res.writeHead(200,{'Content-Type':'application/json'});res.write('{"result":{"ok":true,"value":{"namespaces":[');f.setRole(false);res.end('{"ns":"agent-preset-registry"}]}}}');});
+test('buffered official settings response is discarded after login activation changes while reading upstream',async t=>{
+ const f=await boundaryFixture(t);f.setRole(true);f.onNative(async(req,res)=>{res.writeHead(200,{'Content-Type':'application/json'});res.write('{"result":{"ok":true,"value":{"namespaces":[');await f.broker.suspend('metaontoos_session=a');f.broker.resume('metaontoos_session=a');await f.broker.resolve('metaontoos_session=a');res.end('{"ns":"agent-preset-registry"}]}}}');});
  const response=await fetch(f.origin+'/api/settings/describe',{method:'POST',headers:{Cookie:'metaontoos_session=a','Content-Type':'application/json','X-MetaOntoOS-Account-Match':'a'},body:JSON.stringify({type:'client-request',rpcId:'r',method:'settings/describe',payload:{args:{}}})});
  assert.equal(response.status,409);assert.equal((await response.text()).includes('namespaces'),false);
 });
@@ -140,7 +145,7 @@ test('all native HTTP traffic uses verified account instance and stale pages can
  assert.equal(seen.filter(v=>v.id==='a').every(v=>v.cookie.includes('dsh-auth-private=a')&&!v.cookie.includes('=b')),true);
 });
 
-test('native multiplexed streams stay with their account and logout closes only the affected grant',async t=>{
+for(const retirement of ['native delivery','periodic recheck'])test('native multiplexed streams stay with their account and preserve replacement channels on '+retirement,async t=>{
  const website=await mkdtemp(join(tmpdir(),'personal-ws-'));await writeFile(join(website,'index.html'),'<h1>Public</h1>');
  const valid=new Set(['metaontoos_session=a','metaontoos_session=b']);let identityOutage=false,administration=true;const stopped=[];
  const backend=createServer((req,res)=>{if(req.url==='/api/auth/logout')valid.delete(req.headers.cookie);res.writeHead(200,{'Content-Type':'application/json'});res.end('{"ok":true}');});await new Promise(r=>backend.listen(0,'127.0.0.1',r));
@@ -166,6 +171,7 @@ test('native multiplexed streams stay with their account and logout closes only 
  const again=await connect('a');const temporaryClose=new Promise(r=>again.once('close',r));identityOutage=true;await gateway.recheck();await temporaryClose;
  identityOutage=false;const recovered=await connect('a');recovered.close();
  const admin=await connect('a');const outcome=new Promise(resolve=>{admin.once('message',()=>resolve('stale-message'));admin.once('close',()=>resolve('closed'));});
- administration=false;for(const ws of nativeWss.clients)ws.send(JSON.stringify({type:'item',streamId:'admin-event',value:{configuration:'must-not-deliver'}}));
- assert.equal(await outcome,'closed','a demoted channel must never deliver another native event');assert.ok(stopped.some(owner=>owner.administration===true));
+ await broker.suspend('metaontoos_session=a');broker.resume('metaontoos_session=a');await broker.resolve('metaontoos_session=a');const replacement=await connect('a');const replacementResult=new Promise(resolve=>{replacement.on('message',data=>{const value=JSON.parse(data);if(value.streamId==='new-login')resolve(value);});replacement.once('close',()=>resolve({closed:true}));});if(retirement==='periodic recheck')await gateway.recheck();for(const ws of nativeWss.clients)ws.send(JSON.stringify({type:'item',streamId:'admin-event',value:{configuration:'must-not-deliver'}}));
+ assert.equal(await outcome,'closed','an old login channel must never deliver another native event');assert.ok(stopped.some(owner=>owner.administration===true));
+ replacement.send(JSON.stringify({type:'open',streamId:'new-login',endpoint:'session/follow',payload:{args:{request:{sessionId:'same-session'}}}}));assert.equal((await replacementResult).value?.owner,'a','retiring an old channel must preserve the replacement activation channel');
 });

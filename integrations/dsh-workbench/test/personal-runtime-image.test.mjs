@@ -9,15 +9,15 @@ import {personalEnvironment,personalPatch,selectBindAddress} from '../personal-r
 import {approvedPrototypePath,curatePersonalRuntime} from '../scripts/build-personal-runtime.mjs';
 
 let official;
-test('trusted runtime mode restores complete official administration and rejects malformed environment',()=>{
+test('personal runtime keeps complete official account management and rejects malformed private environment',()=>{
  const env={METAONTOOS_BROKER_ORIGIN:'http://broker/private',METAONTOOS_BROKER_CAPABILITY:'own',METAONTOOS_PUBLIC_ORIGIN:'http://localhost:3103',METAONTOOS_DSH_ADMINISTRATION:'1'};
  assert.equal(personalEnvironment(env).METAONTOOS_DSH_ADMINISTRATION,'1');
  for(const value of ['true','false','2','',1,null])assert.throws(()=>personalEnvironment({...env,METAONTOOS_DSH_ADMINISTRATION:value}));
- const patch=personalPatch(env.METAONTOOS_PUBLIC_ORIGIN,{administration:true});
+ const patch=personalPatch(env.METAONTOOS_PUBLIC_ORIGIN);
  for(const id of ['plugin-manager','tool-plugin-manager','ui-plugin-manager','ui-settings-plugin-inventory','ui-settings-plugins','plugin-inventory','cordis-host-runner','cordis-client-runner','ui-cordis','cordis-inspect-providers','preset-cordis','ui-agent-preset'])assert.doesNotMatch(patch,new RegExp(`id: ${id}\\n  disabled: true`),id);
  for(const id of ['credentials','open-in-app','ui-open-in-app','account-controller'])assert.match(patch,new RegExp(`id: ${id}\\n  disabled: true`),id);
- assert.match(personalPatch(env.METAONTOOS_PUBLIC_ORIGIN),/selectedDefault: standard/);
- assert.match(personalPatch(env.METAONTOOS_PUBLIC_ORIGIN,{presetEntries:[{id:'preset-my-agent',name:'@deepseek-ai/dsh-agent-preset',config:{id:'my-agent',plugins:[]}}]}),/id: "preset-my-agent"\n  disabled: true/);
+ assert.doesNotMatch(personalPatch(env.METAONTOOS_PUBLIC_ORIGIN),/selectedDefault: standard/);
+ assert.doesNotMatch(patch,/preset-my-agent/);
 });
 try{
  const require=createRequire(new URL('../.local/package.json',import.meta.url)),boot=await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-app-boot')).href);
@@ -31,7 +31,7 @@ test('native child receives only own HOME/cwd and narrowly allowlisted environme
 });
 test('composition keeps exact official Models loaders and replaces credentials without enabling unsafe tools',()=>{
  const patch=personalPatch('http://127.0.0.1:3103');
- for(const id of ['credentials','llm-deepseek-account','deepseek-account','plugin-manager','tool-plugin-manager','ui-plugin-manager','ui-settings-plugin-inventory','cordis-client-runner','ui-agent-preset'])assert.match(patch,new RegExp(`id: ${id}\\n  disabled: true`));
+ for(const id of ['credentials','llm-deepseek-account','deepseek-account'])assert.match(patch,new RegExp(`id: ${id}\\n  disabled: true`));
  assert.match(patch,/personal-credentials/);assert.match(patch,/credentialOnboarding: false/);assert.doesNotMatch(patch,/id: llm-pi-ai-/);assert.doesNotMatch(patch,/danger-full-access/);
 });
 
@@ -55,19 +55,20 @@ test('personal launch overlay permits official default model saves and preserves
  }
 });
 
-test('personal launch composition keeps the management preset inactive while ordinary official presets remain available',{skip:!official},async t=>{
+test('personal launch composition preserves all original presets and official management for an ordinary account',{skip:!official},async t=>{
  const directory=await mkdtemp(join(tmpdir(),'personal-preset-catalog-'));
  t.after(async()=>{assert.equal(dirname(resolve(directory)),resolve(tmpdir()));await rm(directory,{recursive:true,force:true});});
  await writeFile(join(directory,'package.json'),JSON.stringify({name:'personal-preset-acceptance',private:true,dsh:{profile:{bundles:official.PROFILE_TEMPLATES.web.bundles}}}));
  const profile=official.loadProfileDirectory('personal-preset-test',directory,official.installAnchor);assert.deepEqual(profile.skippedBundles,[]);
  const flatten=rows=>rows.flatMap(row=>[row,...row.group&&Array.isArray(row.config)?flatten(row.config):[]]),rows=flatten(official.composeEntries([...profile.layers.map(layer=>layer.patches),profile.patches,official.yaml.load(personalPatch('http://127.0.0.1:3103'))]));
  const presets=rows.filter(row=>row.name==='@deepseek-ai/dsh-agent-preset'),active=presets.filter(row=>row.disabled!==true).map(row=>row.config.id);
- assert.equal(active.includes('cordis'),false,'A preset requiring disabled management services must not be offered to personal sessions');
+ assert.equal(active.includes('cordis'),true,'The original Creator preset remains available to its owning account');
  for(const id of ['standard','ptc','minimal'])assert.ok(active.includes(id),'Ordinary official '+id+' preset must remain available');
- for(const id of ['plugin-manager','tool-plugin-manager'])assert.equal(rows.find(row=>row.id===id)?.disabled,true,'Management services must remain disabled');
- const registry=rows.find(row=>row.id==='agent-preset-registry');assert.equal(registry.config.default,'standard','Overlay config replaces the complete official schema and must retain its required default');
+ assert.notEqual(rows.find(row=>row.id==='plugin-manager')?.disabled,true,'Official personal plugin manager remains available with profile context');
+ assert.equal(rows.find(row=>row.id==='tool-plugin-manager')?.disabled,true,'The original root plane tool stays disabled; Creator owns its preset tool');
+ const registry=rows.find(row=>row.id==='agent-preset-registry');assert.ok(registry.config.default,'Preserve the official default configuration');
 });
-test('cold member registry ignores saved Creator default while retaining administrator data',{skip:!official},async t=>{
+test('cold ordinary-account registry retains its own Creator and custom defaults across profile loads',{skip:!official},async t=>{
  const directory=await mkdtemp(join(tmpdir(),'personal-demoted-default-')),profile=join(directory,'profiles','web'),bundle=join(profile,'node_modules','fixture-presets');let root;
  t.after(async()=>{await root?.fiber.dispose();await rm(directory,{recursive:true,force:true});});await mkdir(bundle,{recursive:true});
  await writeFile(join(profile,'package.json'),JSON.stringify({name:'preset-demotion-test',private:true,dsh:{profile:{bundles:['fixture-presets']}}}));
@@ -75,13 +76,13 @@ test('cold member registry ignores saved Creator default while retaining adminis
  const module=name=>pathToFileURL(official.require.resolve('@deepseek-ai/'+name)).href;
  await writeFile(join(bundle,'base.yml'),JSON.stringify([{insert:[{id:'config-editor',name:module('dsh-config-editor')},{id:'settings',name:module('dsh-settings')},{id:'session-projections',name:module('dsh-session-projection')},{id:'agent-preset-registry',name:module('dsh-agent-preset-registry'),config:{default:'standard'}},...['standard','cordis','custom'].map(id=>({id:'preset-'+id,name:module('dsh-agent-preset'),config:{id,plugins:[]}}))]}]));
  const patchPath=join(profile,'cordis.patch.yml'),configPath=join(profile,'cordis.yml');await writeFile(configPath,'[]\n');await writeFile(patchPath,'[]\n');
- const boot=async administration=>{const profileContext={name:'web',dir:profile,patchPath,home:directory,installAnchor:official.installAnchor,overlays:[]};const presetEntries=official.composeEntries([official.readProfilePatches('preset-demotion-test',profileContext)]);profileContext.overlays=official.yaml.load(personalPatch('http://127.0.0.1:3103',{administration,presetEntries})).filter(row=>!row.insert);return official.boot('preset-demotion-test',configPath,official.readProfilePatches('preset-demotion-test',profileContext),ctx=>ctx.provide('profileContext',profileContext));};
+ const boot=async()=>{const profileContext={name:'web',dir:profile,patchPath,home:directory,installAnchor:official.installAnchor,overlays:official.yaml.load(personalPatch('http://127.0.0.1:3103')).filter(row=>!row.insert)};return official.boot('personal-preset-test',configPath,official.readProfilePatches('personal-preset-test',profileContext),ctx=>ctx.provide('profileContext',profileContext));};
  for(const selectedDefault of ['cordis','custom']){
-  root=await boot(true);await root.settings.update('agent-preset-registry',{selectedDefault});assert.equal((await root.agentPresets.resolve()).id,selectedDefault);await root.fiber.dispose();root=undefined;
-  const saved=await readFile(patchPath,'utf8');root=await boot(false);assert.equal((await root.agentPresets.resolve()).id,'standard');
-  for(const id of ['cordis','custom']){await assert.rejects(root.agentPresets.resolve(id),/Unknown agent preset/);await assert.rejects(root.agentPresets.acquireScope(id),/Unknown agent preset/);}
+  root=await boot();await root.settings.update('agent-preset-registry',{selectedDefault});assert.equal((await root.agentPresets.resolve()).id,selectedDefault);await root.fiber.dispose();root=undefined;
+  const saved=await readFile(patchPath,'utf8');root=await boot();assert.equal((await root.agentPresets.resolve()).id,selectedDefault);
+  for(const id of ['cordis','custom'])assert.equal((await root.agentPresets.resolve(id)).id,id);
   assert.equal(await readFile(patchPath,'utf8'),saved);await root.fiber.dispose();root=undefined;
-  root=await boot(true);assert.equal((await root.agentPresets.resolve()).id,selectedDefault);await root.fiber.dispose();root=undefined;
+  root=await boot();assert.equal((await root.agentPresets.resolve()).id,selectedDefault);await root.fiber.dispose();root=undefined;
  }
 });
 test('curated image selects browser artifacts only and never copies private or verification files',async()=>{

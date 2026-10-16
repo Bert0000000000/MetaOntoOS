@@ -8,8 +8,8 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {createPersonalRuntimePool} from '../src/personal-runtime-pool.mjs';
 const owner={workspaceId:'workspace',accountId:'a',capability:'capability-a'};
-test('privilege mode recreation preserves volume ownership and rejects malformed launch flags',async t=>{
- const {pool,calls}=await fixture(t);await pool.ensure({...owner,administration:true});await pool.ensure({...owner,administration:false});
+test('fresh activation capability recreates the runtime while preserving account volumes and validating private flags',async t=>{
+ const {pool,calls}=await fixture(t);await pool.ensure({...owner,administration:true});await pool.ensure({...owner,capability:'fresh-private-activation',administration:true});
  const runs=calls.filter(a=>a[0]==='run');assert.equal(runs.length,2);assert.deepEqual(runs[0].filter(x=>x.startsWith('type=volume')),runs[1].filter(x=>x.startsWith('type=volume')));
  for(const administration of [1,'true','0',{},null])await assert.rejects(pool.ensure({...owner,administration}),/Invalid personal runtime owner/);
 });
