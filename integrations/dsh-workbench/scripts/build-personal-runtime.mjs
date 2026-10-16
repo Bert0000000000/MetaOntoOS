@@ -20,9 +20,10 @@ export async function curatePersonalRuntime({contextRoot=resolve(root,'../../.lo
  for(const [source,target] of sources){
   const path=resolve(root,source);if((await realpath(path)).toLowerCase()!==path.toLowerCase()||!(await stat(path)).isFile())throw new Error('Image input must be a regular approved file.');
   const original=await readFile(path);
-  // JSON permits either newline. Keep these two npm inputs byte-stable across
-  // Git LF/CRLF checkouts, matching the verified Windows dependency layer.
-  const bytes=['package.json','package-lock.json'].includes(source)?Buffer.from(original.toString('utf8').replace(/\r?\n/g,'\r\n')):original;
+  // Only this explicit first-party source whitelist is EOL-equivalent. Retain
+  // the verified npm dependency-layer CRLF recipe; other source text uses LF.
+  // The staged client and approved prototype snapshot remain exact bytes.
+  const bytes=source===clientRelative?original:Buffer.from(original.toString('utf8').replace(/\r?\n/g,['package.json','package-lock.json'].includes(source)?'\r\n':'\n'));
   files.push({target,bytes});
  }
  const prototypes=[];
