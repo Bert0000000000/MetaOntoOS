@@ -1,5 +1,5 @@
 import type { OntologyModel, OntologyObject, OntologySnapshot } from './ontology.ts';
-import type {LocalSourceResult} from './ontology-local-sources.ts';
+import type {LocalSourceResult,LocalDataPreview} from './ontology-local-sources.ts';
 
 export const definitionCollections = ['objects','relations','actions','flows','bindings','rules','identityRules','valueRules'] as const;
 export type DefinitionCollection = typeof definitionCollections[number];
@@ -49,14 +49,14 @@ export type ModelingCommand=SaveDefinition
   |({type:'publish-semantic';id:string}&PublicationInput)
   |({type:'publish-model'}&PublicationInput)
   |{type:'restore-release';version:string;reviewToken:string;acknowledgeBreaking?:boolean};
-export interface DataPreviewRequest {objectId:string;mode?:'published'|'draft';version?:string;limit?:number}
+export interface DataPreviewRequest {objectId:string;mode?:'local'|'published'|'draft';version?:string;limit?:number}
 export type SourcePreviewStatus='available'|'empty'|'unavailable'|'missing-field';
 export interface SourcePreview {
   bindingId:string;sourceId:string;sourceName:string;sourceEntity:string;sourceUpdatedAt?:string;example:boolean;
   adapter:'persisted-registered-source-copy';status:SourcePreviewStatus;message:string;missingFields:string[];
   rows:{recordId:string;updatedAt?:string;values:Record<string,unknown>;missingFields:string[]}[];
 }
-export interface DataPreviewResult {revision:number;mode:'published'|'draft';modelVersion:string|null;objectId:string;status:SourcePreviewStatus|'unpublished'|'unbound'|'object-missing';message:string;sources:SourcePreview[]}
+export interface DataPreviewResult {revision:number;mode:'local'|'published'|'draft';modelVersion:string|null;objectId:string;status:SourcePreviewStatus|'unpublished'|'unbound'|'object-missing';message:string;sources:SourcePreview[];localData?:LocalDataPreview}
 export interface OntologyModelingService {
   command(command:ModelingCommand,revision:number,signal?:AbortSignal):Promise<OntologySnapshot>;
   check(target:PublicationTarget,signal?:AbortSignal):Promise<PublicationCheck>;

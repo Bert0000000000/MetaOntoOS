@@ -57,7 +57,8 @@ function table(sheet,rows){
     for(const value of values){const type=/^(true|false)$/i.test(value)?'boolean':/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(value)?'number':/^\d{4}-\d\d-\d\d(?:T|$)/.test(value)?'date':'string';types[type]=(types[type]??0)+1;}
     profiles.push({column:c+1,name:header.values[c]??'',nonEmpty:values.length,distinct:new Set(values).size,types});
   }
-  return {sheet,headerRow:header.row,columnStart:start,rowCount:rows.length,columnCount:end-start+1,sampledRows:Math.min(rows.length,L.sampleRows),sampleLimit:L.sampleRows,rows:rows.slice(0,L.sampleRows),columns:profiles};
+  const populated=data.filter(row=>row.values.slice(start-1,end).some(value=>value.trim()!=='')),samples=workerData.nonEmptyPreview?[header,...populated]:rows;
+  return {sheet,headerRow:header.row,columnStart:start,rowCount:rows.length,dataRowCount:populated.length,columnCount:end-start+1,sampledRows:Math.min(samples.length,L.sampleRows),sampleLimit:L.sampleRows,rows:samples.slice(0,L.sampleRows),columns:profiles};
 }
 function columnIndex(reference){const letters=/^([A-Z]+)[1-9][0-9]*$/.exec(reference)?.[1];if(!letters)fail('单元格坐标无效。');let value=0;for(const char of letters)value=value*26+char.charCodeAt(0)-64;limit(value<=L.columns,'单元格列坐标超限。');return value-1;}
 function texts(value){if(value===undefined)return '';if(typeof value==='string'||typeof value==='number')return String(value);if(Array.isArray(value))return value.map(texts).join('');return Object.entries(value).filter(([key])=>!key.startsWith('@')).map(([key,v])=>key==='t'||key==='#text'?texts(v):typeof v==='object'?texts(v):'').join('');}

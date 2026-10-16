@@ -4,6 +4,15 @@ import { createHttpOntologyServices } from '../src/services/http-ontology-servic
 import { createOntologySeed } from '../src/services/ontology-service.ts';
 import { objectDraftSnapshot } from '../src/services/object-publication.ts';
 const snapshot={schemaVersion:1,revision:4,updatedAt:'2026-10-15T00:00:00Z',source:'database',model:createOntologySeed()};
+
+test('local preview accepts trusted parsed rows and rejects a different object, mode or broken file provenance',async()=>{
+ const storage={table:'metaontoos_ontology.objects',objectKey:'equipment',status:'available',definitionRecords:1,businessRecords:null,columns:[],fields:[]};
+ const file={taskId:'task',fileId:'file',name:'设备.csv',sha256:'a'.repeat(64),size:20,format:'csv',entry:'upload',adoptedAt:'2026-10-16T00:00:00Z',available:true,previewStatus:'saved',retrieval:'original-attachment',message:'由原文件重新解析',excerpts:[],tables:[{sheet:'CSV',headerRow:1,columnStart:1,rowCount:2,columnCount:1,sampledRows:2,sampleLimit:20,columns:[{column:1,name:'编码'}],rows:[{row:1,values:['编码']},{row:2,values:['A001']}]}]};
+ const payload={revision:4,objectId:'o',mode:'local',modelVersion:null,status:'available',message:'已读取',sources:[],localData:{objectId:'o',objectName:'设备',propertyCount:0,origin:'file',files:[file],storage,omittedFiles:0}};
+ const service=value=>createHttpOntologyServices({fetch:async()=>new Response(JSON.stringify(value))}).modeling;
+ assert.deepEqual((await service(payload).preview({objectId:'o',mode:'local'})).localData.files[0].tables[0].rows[1].values,['A001']);
+ for(const bad of [{...payload,objectId:'foreign'},{...payload,mode:'draft'},{...payload,localData:{...payload.localData,objectId:'foreign'}},{...payload,localData:{...payload.localData,files:[{...file,sha256:'invented'}]}},{...payload,localData:{...payload.localData,files:[{...file,tables:[{...file.tables[0],dataRowCount:-1}]}]}}])await assert.rejects(service(bad).preview({objectId:'o',mode:'local'}),/预览.*无效/);
+});
 test('local source reads bind the requested object and reject malformed or foreign source previews',async()=>{
   const storage={table:'metaontoos_ontology.objects',objectKey:'equipment',status:'available',definitionRecords:1,businessRecords:null,columns:[{name:'definition',type:'jsonb',nullable:false}],fields:[]};
   const payload={revision:4,objectId:'o/one',objects:[{objectId:'o/one',objectName:'设备',propertyCount:0,origin:'system',files:[],storage}]},calls=[];

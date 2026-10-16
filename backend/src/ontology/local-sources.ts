@@ -17,7 +17,7 @@ export function captureLocalSources(task:RecognitionTask,adopted:RecognitionAdop
       const preview={tables:file.tables.filter(table=>sheets.has(table.sheet)),excerpts:file.blocks.filter(block=>blocks.has(block.id)).map(block=>({label:block.label,text:block.text.slice(0,2000)}))};
       const characters=JSON.stringify(preview).length,saved=characters<=previewCharactersRemaining;if(saved)previewCharactersRemaining-=characters;
       return [{taskId:task.id,fileId:file.id,name:file.name,sha256:file.sha256,size:file.size,format:file.format,entry:task.entry,adoptedAt,available:true,
-        previewStatus:saved?'saved' as const:'unavailable' as const,tables:saved?structuredClone(preview.tables):[],excerpts:saved?preview.excerpts:[]}];
+        tableSheets:[...sheets],textBlockIds:[...blocks],previewStatus:saved?'saved' as const:'unavailable' as const,tables:saved?structuredClone(preview.tables):[],excerpts:saved?preview.excerpts:[]}];
     }):[];
     return {objectId:item.id,files};
   });
@@ -26,12 +26,19 @@ export function captureLocalSources(task:RecognitionTask,adopted:RecognitionAdop
 export interface LocalSourceAdoption {result:Pick<RecognitionAdoptionResult,'adopted'|'localSources'>&{snapshot:Pick<OntologySnapshot,'updatedAt'>};task:RecognitionTask|null}
 /** Older receipts remain readable: choose the run completed before the immutable adoption. */
 function recordedSources({result,task}:LocalSourceAdoption):CapturedLocalSource[]{
-  if(result.localSources)return result.localSources;
-  if(!task)return result.adopted.filter(item=>item.kind==='object').map(item=>({objectId:item.id,files:[]}));
+  if(result.localSources?.every(source=>source.files.every(file=>file.tableSheets!==undefined&&file.textBlockIds!==undefined)))return result.localSources;
+  if(!task)return result.localSources??result.adopted.filter(item=>item.kind==='object').map(item=>({objectId:item.id,files:[]}));
   const run=task.runs.filter(run=>run.status==='succeeded'&&run.result&&run.finishedAt&&Date.parse(run.finishedAt)<=Date.parse(result.snapshot.updatedAt)).sort((a,b)=>Date.parse(b.finishedAt!)-Date.parse(a.finishedAt!))[0];
   // Legacy tasks never froze parsing selections at adoption. The original identity is
   // recoverable, but today's header/range cannot stand in for a historical preview.
-  return captureLocalSources({...task,files:task.files.map(file=>({...file,tables:[],blocks:[]})),candidates:run?.result?.candidates??[]},result.adopted,result.snapshot.updatedAt).map(source=>({...source,files:source.files.map(file=>({...file,previewStatus:'unavailable'}))}));
+  const recovered=captureLocalSources({...task,files:task.files.map(file=>({...file,tables:[],blocks:[]})),candidates:run?.result?.candidates??[]},result.adopted,result.snapshot.updatedAt).map(source=>({...source,files:source.files.map(file=>({...file,previewStatus:'unavailable' as const}))}));
+  if(!result.localSources)return recovered;
+  // Earlier bounded receipts could retain identity but omit samples and associations.
+  // Recover only association metadata; never replace immutable receipt identity or samples.
+  return result.localSources.map(source=>({...source,files:source.files.map(file=>{
+    const association=recovered.find(item=>item.objectId===source.objectId)?.files.find(item=>item.taskId===file.taskId&&item.fileId===file.fileId&&item.sha256===file.sha256);
+    return association?{...file,tableSheets:file.tableSheets??association.tableSheets,textBlockIds:file.textBlockIds??association.textBlockIds}:file;
+  })}));
 }
 export function localSourceInformation(snapshot:OntologySnapshot,adoptions:LocalSourceAdoption[],drafts:ObjectCreationDraft[],attachments:{taskId:string;fileId:string;sha256:string}[],stored:{objects:OntologyObject[];columns:LocalOntologyStorage['columns']},objectId?:string):LocalSourceResult{
   if(objectId!==undefined&&(typeof objectId!=='string'||!objectId.trim()||objectId.length>200))throw new DomainError('本体标识格式无效。');
