@@ -1,0 +1,82 @@
+{
+  "startedAt": "2026-10-16T01:44:31.779Z",
+  "sourceRevision": "9efb52054445cb68a5b4f6e67965971bd58d03b4",
+  "scope": "Current verified Supabase target; additive employee-kind schema and repeat with one generated own-UUID employee",
+  "workspaceCleaned": true,
+  "actualExternalProviderCalls": 0,
+  "initial": {
+    "existingTables": 53,
+    "rawDataUnchanged": true,
+    "kindBefore": [
+      {
+        "name": "resources_kind_check",
+        "definition": "CHECK ((kind = ANY (ARRAY['method'::text, 'model'::text])))"
+      },
+      {
+        "name": "versions_kind_check",
+        "definition": "CHECK ((kind = ANY (ARRAY['method'::text, 'model'::text])))"
+      }
+    ],
+    "kindAfter": [
+      {
+        "name": "resources_kind_check",
+        "definition": "CHECK ((kind = ANY (ARRAY['method'::text, 'model'::text, 'employee'::text])))"
+      },
+      {
+        "name": "versions_kind_check",
+        "definition": "CHECK ((kind = ANY (ARRAY['method'::text, 'model'::text, 'employee'::text])))"
+      }
+    ]
+  },
+  "repeat": {
+    "employeeFixturePresent": true,
+    "allTableCountsAndRawDigestsUnchanged": true,
+    "kindConstraintsUnchanged": true
+  },
+  "primaryAiRegistrationUnchanged": true,
+  "privileges": [
+    {
+      "table": "changes",
+      "rls": true,
+      "forced": true,
+      "select_allowed": true,
+      "insert_allowed": true,
+      "update_allowed": false,
+      "delete_allowed": false
+    },
+    {
+      "table": "model_calls",
+      "rls": true,
+      "forced": true,
+      "select_allowed": true,
+      "insert_allowed": true,
+      "update_allowed": true,
+      "delete_allowed": false
+    },
+    {
+      "table": "resources",
+      "rls": true,
+      "forced": true,
+      "select_allowed": true,
+      "insert_allowed": true,
+      "update_allowed": true,
+      "delete_allowed": false
+    },
+    {
+      "table": "versions",
+      "rls": true,
+      "forced": true,
+      "select_allowed": true,
+      "insert_allowed": true,
+      "update_allowed": false,
+      "delete_allowed": false
+    }
+  ],
+  "passedBeforeCleanup": true,
+  "finalExistingDataPreserved": true,
+  "privateConfigFilesCompared": 3,
+  "privateConfigFilesUnchanged": true,
+  "migrationSourceUnchanged": true,
+  "finishedAt": "2026-10-16T01:44:32.719Z",
+  "passed": true
+}

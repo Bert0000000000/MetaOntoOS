@@ -1,0 +1,113 @@
+{
+  "at": "2026-10-16T03:38:24.308Z",
+  "sourceRevision": "e6e83573619969a71202f92a3a863de1848360f4",
+  "canonicalClientSha256": "ed9642ec3781792d1fc69603d58e0fddd1e752031a0f2ce21104e505ee4c722e",
+  "nativeImage": {
+    "id": "sha256:d4d7b9f7673143d72908a294fc0818fcff5f47df0de4fce52c5ab323eaab8783",
+    "curationDigest": "51fdc66ebfdf99d5da9d2904105de0831abb2868b090858b64cc70086af667eb",
+    "sameClient": true
+  },
+  "sourceChecks": [
+    {
+      "name": "backend-default",
+      "tests": 178,
+      "pass": 178,
+      "log": "source-checks/merged-native/backend-own-uuid-tests.log",
+      "sha256": "3a60adb30723f9cb4207c3baf8bf96b4fb46d547a98e9968cb100bc953caf32b"
+    },
+    {
+      "name": "AI-repositories",
+      "tests": 22,
+      "pass": 22,
+      "log": "source-checks/merged-native/backend-employee-db-tests.log",
+      "sha256": "beb6aa78be38bdadca167f0128832e15534fd958b42018f78099b66d4abe6fda"
+    },
+    {
+      "name": "frontend-current",
+      "tests": 315,
+      "pass": 315,
+      "log": "source-checks/current/frontend-tests.log",
+      "sha256": "a3e9b5a96d034ca97ee8d7408eee74e28bac725020b11a31840081b8e0576044"
+    },
+    {
+      "name": "host-current",
+      "tests": 240,
+      "pass": 240,
+      "log": "source-checks/current/host-tests.log",
+      "sha256": "80ffe663ef31758c8727446848b18127c7be058e91027f0a76a0eb95bbebda10"
+    }
+  ],
+  "typechecks": [
+    {
+      "name": "backend",
+      "exitCode": 0,
+      "log": "source-checks/current/backend-types.log",
+      "sha256": "69174821daf497e24130d2dfb0f48c0275fa33a81f6b4f12f1582d12fc77bb07"
+    },
+    {
+      "name": "frontend",
+      "exitCode": 0,
+      "log": "source-checks/current/frontend-types.log",
+      "sha256": "39b360b350fd806b3b3918228519489ce2671d2a6590f4850f915bc62aa83f3d"
+    },
+    {
+      "name": "host",
+      "exitCode": 0,
+      "log": "source-checks/current/host-types.log",
+      "sha256": "5c88c4303ec711257e5055c83ce8a128a43c0622ba25098e29cf1db1957915ca"
+    }
+  ],
+  "backendRuntimeTestsRevision": "d82240cb51a4449383e93597a2ed4170efe4e71f",
+  "typeOnlyCompatibility": {
+    "revision": "ce45cf559a6806b108014d33aea1df6a1daa2f2a",
+    "proof": [
+      {
+        "path": "backend/src/identity/current-session.ts",
+        "typeOnlyEdits": 2,
+        "remainingBytesIdentical": true
+      },
+      {
+        "path": "backend/src/ai/repository.ts",
+        "typeOnlyEdits": 2,
+        "remainingBytesIdentical": true
+      },
+      {
+        "path": "backend/src/ai/model-call-repository.ts",
+        "typeOnlyEdits": 2,
+        "remainingBytesIdentical": true
+      }
+    ],
+    "runtimeStatementsUnchanged": true
+  },
+  "laterMainIntegration": "66e4a416389be2d6e9662ae105df9cd97cc60b65; ontology preview and deterministic build changes retained; current frontend/host/types and real UI/native gates rerun; complete combined backend suite remains mandatory in exact-head CI",
+  "schemaSourceSha256": {
+    "backend/migrations/0009_ai_employees.sql": "8656f7afb2f0630c025e808f317aa23f7c0070239868c60f40b9fb421b23b2f5",
+    "backend/scripts/ai-migration.mjs": "186c2dca00119b0cd0634c73af388f5140fbf37115fbc1f9e35da76f4aa9bf36"
+  },
+  "employeeBrowser": {
+    "checks": 16,
+    "all53TablesPreserved": true,
+    "ownedWorkspaceCleaned": true
+  },
+  "floatingBrowser": {
+    "checks": 13,
+    "all53TablesPreserved": true,
+    "ownedWorkspaceCleaned": true
+  },
+  "realGoTrue": {
+    "checks": 5,
+    "generatedUsersCleaned": 3,
+    "qualifiedExistingDataPreserved": true,
+    "privateFilesCompared": 3,
+    "privateFilesUnchanged": true,
+    "actualPersonalRemote": true,
+    "unsavedInputsRetainedAcrossOriginalSettings": true,
+    "actualExternalProviderCalls": 0,
+    "employeeTeamExecutionConfirmed": false
+  },
+  "release": {
+    "githubMainAndExactHeadCI": "pending",
+    "fixed3103Acceptance": "pending"
+  },
+  "passedLocal": true
+}

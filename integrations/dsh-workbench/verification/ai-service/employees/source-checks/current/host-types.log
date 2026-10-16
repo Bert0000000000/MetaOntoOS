@@ -1,0 +1,3 @@
+
+> @metaontoos/dsh-workbench@0.1.0 typecheck
+> node node_modules/typescript/lib/tsc.js --noEmit

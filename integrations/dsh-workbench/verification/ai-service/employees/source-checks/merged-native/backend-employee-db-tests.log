@@ -1,0 +1,36 @@
+▶ employee persistence, CAS, immutable publication, rollback, server paging and active fixed-version API
+  ✔ late immutable version insertion failure leaves resource/history exact (167.1672ms)
+employee UUID cleanup test-ai-employee-5a15f69f-7769-4805-b4ef-cb01da25c2cb remaining=0
+✔ employee persistence, CAS, immutable publication, rollback, server paging and active fixed-version API (2474.2481ms)
+employee UUID cleanup test-ai-employee-ec10550b-0a4c-441a-9dc7-2c2bea51860b remaining=0
+✔ employee mutations and fixed-version resolution recheck trusted persisted current session and role revocation without provider I/O (807.8009ms)
+▶ AI large valid UTF8/escaped writes and cumulative collection pages cross the real Nest/DB/proxy boundary
+  ✔ approved multibyte and worst escaped full contracts save and read back without hidden aggregate cap (3493.9129ms)
+  ✔ all resources and immutable versions remain accessible through bounded explicit pages and global search (3764.9342ms)
+✔ AI large valid UTF8/escaped writes and cumulative collection pages cross the real Nest/DB/proxy boundary (8466.414ms)
+▶ AI DB restart readback, concurrent CAS, atomic history, revocation serialization and workspace/operator RLS
+  ✔ server UUID, persistence after service restart and CAS one winner (159.0795ms)
+  ✔ late history failure rolls back AI state (120.1065ms)
+  ✔ app role history is append-only and cross workspace/operator cannot read resources or snapshots (49.8857ms)
+  ✔ actual principal has independent grants and unsupported own/hidden field scopes are denied (1790.9849ms)
+  ✔ authorization is rechecked inside transaction after pending revocation commits (52.0591ms)
+✔ AI DB restart readback, concurrent CAS, atomic history, revocation serialization and workspace/operator RLS (2275.8825ms)
+✔ versions validate case structure and preserve both older complete shapes (2.4663ms)
+▶ published versions are immutable, CAS ordered, authorized, atomic and active-only for resolution
+  ✔ concurrent publish creates one immutable version; old client saves preserve new fields (178.6441ms)
+  ✔ actual HTTP routes expose versions, reject client snapshots and use strict CAS (373.9501ms)
+  ✔ incomplete publish and stale commands leave resource/history unchanged (103.7536ms)
+  ✔ history/version insert failures roll back all publication changes (416.4904ms)
+  ✔ disabled blocks save/publish/resolve but versions readable; explicit reenable uses CAS (158.7163ms)
+  ✔ app role versions are append-only with workspace/operator RLS (26.281ms)
+  ✔ mixed same-revision save, publish and disable have one atomic winner (156.0872ms)
+  ✔ write alone does not grant publish/manage; pending revocation checked in transaction (292.3358ms)
+✔ published versions are immutable, CAS ordered, authorized, atomic and active-only for resolution (1904.8967ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20358.4035

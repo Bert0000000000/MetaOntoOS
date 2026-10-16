@@ -1,0 +1,177 @@
+{
+  "at": "2026-10-16T03:27:48.546Z",
+  "sourceRevision": "e6e83573619969a71202f92a3a863de1848360f4",
+  "origin": "http://127.0.0.1:3143",
+  "workspaceId": "test-ai-ui-43e83667-1581-41dd-8acc-b5696da36a1a",
+  "clientSha256": "ed9642ec3781792d1fc69603d58e0fddd1e752031a0f2ce21104e505ee4c722e",
+  "checks": [
+    {
+      "name": "实际主入口只有三个区域，默认员工空目录，未开放服务有明确状态",
+      "passed": true
+    },
+    {
+      "name": "员工角色、职责、两项完整技能和执行引用经真实表单保存并数据库读回",
+      "passed": true
+    },
+    {
+      "name": "输入保持焦点，切换区域和中心保留未保存编辑且不会隐式写入",
+      "passed": true
+    },
+    {
+      "name": "并发保存冲突保留本地输入，显式读取服务端后使用新修订保存",
+      "passed": true
+    },
+    {
+      "name": "不完整草稿可保存，但发布失败不改变修订、版本及变更记录",
+      "passed": true
+    },
+    {
+      "name": "发布失败后修正内容，保存按钮发送草稿保存并保留修正结果",
+      "passed": true
+    },
+    {
+      "name": "员工选择读取在途时不会覆盖随后输入，保存修订及原员工均保持一致",
+      "passed": true
+    },
+    {
+      "name": "历史读取在途切换员工后，新员工历史按钮继续可用",
+      "passed": true
+    },
+    {
+      "name": "发布固定版本不随草稿变化，停用阻止解析但保留版本历史",
+      "passed": true
+    },
+    {
+      "name": "非法员工字段和超限 UTF-8 配置被拒绝，旧方法模型 API 保持可读写",
+      "passed": true
+    },
+    {
+      "name": "创建响应在途时切换中心加入同一提交，真实数据库只有一条员工",
+      "passed": true
+    },
+    {
+      "name": "员工目录服务端分页和全文搜索，游标绑定类型与查询",
+      "passed": true
+    },
+    {
+      "name": "首屏外员工的编辑跨中心保留，保存读回不重复创建",
+      "passed": true
+    },
+    {
+      "name": "API 真正重启与独立浏览器仍从数据库读回同一员工和不可变版本",
+      "passed": true
+    },
+    {
+      "name": "390px 的角色技能和最终保存操作均可触达，浅深主题无横向溢出",
+      "passed": true
+    },
+    {
+      "name": "当前权限撤销立即拒绝写入及解析，恢复权限后历史保持原样",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "modelRequests": [],
+  "servedClientMatches": true,
+  "limitations": [
+    "This gate uses an explicit isolated no-auth preview with the actual Nest/PostgreSQL service. Real account/native personal catalog isolation has a separate gate.",
+    "No external provider request, native employee execution or unfinished connection/task service is claimed."
+  ],
+  "sourceHashes": {
+    "backend/migrations/0009_ai_employees.sql": "8656f7afb2f0630c025e808f317aa23f7c0070239868c60f40b9fb421b23b2f5",
+    "backend/scripts/ai-migration.mjs": "186c2dca00119b0cd0634c73af388f5140fbf37115fbc1f9e35da76f4aa9bf36",
+    "backend/src/ai/controller.ts": "7da6cc529373ee4a2c3f51f5de1f2a1e18abb1a51f86ba1d775fa27bf263e5b6",
+    "backend/src/ai/domain.ts": "df5760a9783f4682b2eb58dc885ef13b4f0fdbc00e79a5244c1458fc2c01298d",
+    "backend/src/ai/model-backup.ts": "d6f301752f189d6bf294deafbc208b5a062c701b8cfe0a9f3c8c9c21804f9ac7",
+    "backend/src/ai/model-call-domain.ts": "328fe187b76c2f4c4b30dc2d7c14bfa8772b2cafaf90fd6cbc3eb14d357dddf6",
+    "backend/src/ai/model-call-repository.ts": "383289a7b5285f72cc40c2e54d92443ce4fee3222565dc53716a2492ea2c34df",
+    "backend/src/ai/model-call-service.ts": "b49489008cf957c4dde90d67fc55aff6f6a043fb56b9a5836b988cfb5b5b4bed",
+    "backend/src/ai/model-context.ts": "185c50414cd3389fb13a7f0623b263c45cec2d9e0e8d8bf2fccac67d75928cce",
+    "backend/src/ai/model-network-config.ts": "9ce8211ea1d3916df91f8678d3476ee3a50772a4ad9870280de8284062badbf9",
+    "backend/src/ai/model-network.ts": "596e376ef592d6ab0344d326e69813cc9d58d52de8877062222836ef4d7e5a3e",
+    "backend/src/ai/model-transport.ts": "d3c47e24c621394a9abe75b7a10cbc5ccb15f970aa44e017ddaa06893a4ad050",
+    "backend/src/ai/pagination.ts": "cd033618e50c3b9fab61215cd6aa5705e389cabccc409923fe0ab1aae9a7bd04",
+    "backend/src/ai/repository.ts": "69c8afae022db93970838ab31cda2863a24639a4d48890f4fc383a896da34dac",
+    "backend/src/ai/schema.ts": "ee56e928ac33d8f0c3bf7fab275c09f501881c89f4c07290e12806d006f636fb",
+    "backend/src/app.ts": "9528a0abb29be9a284f273fbcc69eaf4d5fa83c84e15e39f5834ddfd2d52e30c",
+    "frontend/packages/workbench/src/contracts/ai-limits.ts": "7a7927f85a450489a6babd14927d668530741d6126eed281cfa34d0ea3dde674",
+    "frontend/packages/workbench/src/contracts/ai.ts": "f5233111c7eb3b2ab4fe193ed1beee9a9f25024cecbe3dc94230b1d842cd34ac",
+    "frontend/packages/workbench/src/contracts/auth.ts": "47328f35659a14a95a6ad649a3905d128d67595f51ecca35948231b7f924dea2",
+    "frontend/packages/workbench/src/contracts/employee-config.ts": "e181e265e49c5030d8b3688aaacb3f95243bee0c835ddf1cdce7cf0c8e737e54",
+    "frontend/packages/workbench/src/contracts/employee-runtime.ts": "804f7c936b6b1962dd5326c6094c02baf67f614675d024930b5f9f6a3b60cad7",
+    "frontend/packages/workbench/src/contracts/json.ts": "9d5b19bf92bc43efd0f128cafc5305c2febbe1f3dea8b6abf32f1068f446a17a",
+    "frontend/packages/workbench/src/contracts/method-config.ts": "4ee38a9133bdfcafdcf67007e8a3ba057173dd54f8b2c0d13415eb0b947b7c6c",
+    "frontend/packages/workbench/src/contracts/model-call-response.ts": "607f2f98cfc68231c285a5cd7997d26074ef065fac4ed5e1de9f34284a528c96",
+    "frontend/packages/workbench/src/contracts/model-calls.ts": "6cf6157042354e196ef632d3d425dcddbb72bc68e58b3b2f53dbf24474065df5",
+    "frontend/packages/workbench/src/contracts/model-config.ts": "0c788689835df587febc81bec9b701726206e0f0fbe97b6adefe258d6685a38b",
+    "frontend/packages/workbench/src/contracts/native-model-catalog.ts": "8642edbc7a00602c5e7103382d5f5a385ca6e2a15fdd2d1d5dbe6acef84bb70c",
+    "frontend/packages/workbench/src/contracts/object-drafts.ts": "be107913331f4c10db13e02e72ae44972581d1bf81d3db7819d2aed8b19d9fcb",
+    "frontend/packages/workbench/src/contracts/ontology-local-sources.ts": "cd4af7bffd11ba66284c1437e80801787f819b6179f773bee05d55f2fe64317e",
+    "frontend/packages/workbench/src/contracts/ontology-modeling.ts": "3712b2c0b4f4758f2b479ec0f593c46801ede604798c7a09bda0ae659de0e4c7",
+    "frontend/packages/workbench/src/contracts/ontology.ts": "d6cece61f6b1991e81c7ab23fa85720c29f7a60bd0b52ebb9cc19d7b9503c21a",
+    "frontend/packages/workbench/src/contracts/personal-ai.ts": "c483ae9abe200270c33d7c6024807dc4acfe63d50c3cde68e57c11e58db8a0fb",
+    "frontend/packages/workbench/src/contracts/recognition-draft.ts": "677c43cc834eb62a258ebe61bfae872c6581907e5274cf2430c57886f20de819",
+    "frontend/packages/workbench/src/contracts/recognition-policy.json": "fba1c0f21db054c77709a2fc3d901efe2e7d97bf8d333bdc24f95f02ec9834f4",
+    "frontend/packages/workbench/src/contracts/recognition.ts": "e0e87eff2619c8c65b9c4f54c1a195d1303fb50bddc74aedb2b30b68c97b8559",
+    "frontend/packages/workbench/src/contracts/shared.ts": "e3e8a8e9774d35d41f33c0fe4da4a4428728dcca134904149fb4049a925ebb5b",
+    "frontend/packages/workbench/src/features/ai/AiHubPage.tsx": "ccf17b049de732d0fe3e0b456206a89780209d7225abead159a3b69378c1e1b2",
+    "frontend/packages/workbench/src/features/ai/AiPage.tsx": "dafda45cf63503ea799bf5b17bea01954084a6f0a35ecb8e416c8c552d826857",
+    "frontend/packages/workbench/src/features/ai/MethodActions.tsx": "9fb1064cfbf3c08d3c8527403da904d803b663b6094ef03d70350d3f9aee2fdc",
+    "frontend/packages/workbench/src/features/ai/MethodEditor.tsx": "f6cacbc6d96ab349d6dd3acdc3a56fb022df971f3d1d30993fe9431b9c16d926",
+    "frontend/packages/workbench/src/features/ai/ModelCheckPanel.tsx": "fbf4014fe78dfc7274d46735e5c09ff769e211db086a69bcb95ad81b8b2ea6cf",
+    "frontend/packages/workbench/src/features/ai/ModelConstraintsView.tsx": "ea9de33328c735162981add3b66c94f2933e88223092d383a6d85df726f3e22a",
+    "frontend/packages/workbench/src/features/ai/ModelDetail.tsx": "248955d9f33ecececc627648817f44ea51dd6f803a72b4b973da21c8e776e258",
+    "frontend/packages/workbench/src/features/ai/ModelEditor.tsx": "7a451cbfcb838995b7ec5828d7f2f5ab01dd05202b34e993b57354763dce2acd",
+    "frontend/packages/workbench/src/features/ai/NativeModelCatalog.tsx": "61b01ddf62a56d2e77b624d38640f2d4d879635b803605cdecdcc1052b8e5d36",
+    "frontend/packages/workbench/src/features/ai/ai.css": "95b4e2fb80dbdf56ad0f778f58ed0b7e006b2e6e29ccbec5c7daca8992f944d0",
+    "frontend/packages/workbench/src/features/ai/catalog-model.ts": "e86bc6b50805be9c182f7b320bee2aa3749a3c85e83dc7552820ab26df8c4bae",
+    "frontend/packages/workbench/src/features/ai/edit-session.ts": "d7ba1d481bdde6d8f920a742de62a7aac156e8707a1c307465bb3d177da706c0",
+    "frontend/packages/workbench/src/features/ai/editor-model.ts": "d249b748556cb5f1260f0a9c7889b09d7285704d90955bd2b73f449f63222631",
+    "frontend/packages/workbench/src/features/ai/editor-persistence.ts": "be1bf0f0d1386d169dba3bb86bbd17ad3968597f4a1ba7e71f8f055df89c15a2",
+    "frontend/packages/workbench/src/features/ai/employees/EmployeeCatalog.tsx": "04866bd7128d35711ecd172f4820e3f328d55a7d95397f7b5030bebdf43f4db4",
+    "frontend/packages/workbench/src/features/ai/employees/EmployeeDetail.tsx": "1a187a1dd8140f794f72a67c6579b23aa4227f1636f3d6c00d13616f59954ed2",
+    "frontend/packages/workbench/src/features/ai/employees/EmployeeEditor.tsx": "5ed8cdb638a099b190721fba6af1fcd895fa9a7feede088032790ae45074cbb4",
+    "frontend/packages/workbench/src/features/ai/employees/employee-edit-session.ts": "fc6db9ecc0577ca4067d7ea355292fc54dadbc0f5ec9c21bd23732eb0f066799",
+    "frontend/packages/workbench/src/features/ai/employees/employee.css": "4fe8a877070bcbb2d4f21b9dc84c688984cb5e9c919ee4bf2c2bebd2f8b7e7df",
+    "frontend/packages/workbench/src/features/ai/model-check-state.ts": "13ebb0e97a9eb623dca1873f2f5228a6831378b72752fafdde8d73176afca965",
+    "frontend/packages/workbench/src/features/ai/model-editor-model.ts": "1f0a5a14f90252d87f2dc2d0ac6318ba52e43e4d495246ea560ed49ac913454d",
+    "frontend/packages/workbench/src/features/ai/use-editor-persistence.ts": "1cfc5c3de1744d7091e4cf720b1b70f2bdcfbb391372066002649398355bbbb3",
+    "frontend/packages/workbench/src/services/http-ai-service.ts": "39419b2031fbfc249550604a5fc3babf30cb189b2db63a309f7f2392e2b50b4c",
+    "integrations/dsh-workbench/src/ai-api-host.mjs": "0823b6e6e15303beeba884f5ee8864556166bc129284c9218c52e69e0cfe8054",
+    "integrations/dsh-workbench/src/client.tsx": "335a3efc6219544f29a19d4865579b0594533de271216b1e788819b5214139fe",
+    "integrations/dsh-workbench/src/employee-runtime-directory.ts": "5472448ec44594a6077ffa7b8d3b480e2b41e62cc9a5d7bafd02a821eecc7c36"
+  },
+  "selectionFence": {
+    "editorLocked": false,
+    "newInputLost": false
+  },
+  "fixedVersion": {
+    "resourceId": "f8b37e68-1d12-49c7-8466-9d74359b217e",
+    "version": 1,
+    "configSha256": "ee7e14e82dd64367165804a4b6c8a4af5dbc381d48c2805024f5b6b93bcb291a"
+  },
+  "legacyMethodId": "e74faa91-09fc-42c4-94d7-e57bbab25c58",
+  "pagination": {
+    "firstPageRows": 20,
+    "totalRows": 24,
+    "globalSearch": true,
+    "kindAndSearchBoundCursor": true
+  },
+  "restart": {
+    "beforePid": 174544,
+    "afterPid": 158564
+  },
+  "mobile": {
+    "width": 390,
+    "fieldsReachable": true,
+    "saveAboveComposer": true,
+    "horizontalOverflow": false,
+    "themeBackgrounds": {
+      "dark": "rgb(23, 22, 20)",
+      "light": "rgb(255, 255, 255)"
+    }
+  },
+  "stableSource": true,
+  "completed": true,
+  "finishedAt": "2026-10-16T03:28:19.255Z"
+}

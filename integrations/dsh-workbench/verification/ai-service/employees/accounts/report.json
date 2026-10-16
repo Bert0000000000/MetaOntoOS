@@ -1,0 +1,202 @@
+{
+  "startedAt": "2026-10-16T03:28:47.690Z",
+  "sourceRevision": "e6e83573619969a71202f92a3a863de1848360f4",
+  "workspaceId": "employee-accounts-9ecf3d49-e0af-496b-a3fd-8bdd0bafc328",
+  "provider": "Existing local Supabase Auth / GoTrue",
+  "clientSha256": "ed9642ec3781792d1fc69603d58e0fddd1e752031a0f2ce21104e505ee4c722e",
+  "checks": [
+    {
+      "name": "Generated administrator and A/B accounts are created by the real GoTrue provider",
+      "passed": true
+    },
+    {
+      "name": "Normal A/B website login opens distinct personal native runtimes and saves own native Providers",
+      "passed": true
+    },
+    {
+      "name": "Employee form reads each real account native catalog; author saves/publishes while reader is denied",
+      "passed": true
+    },
+    {
+      "name": "Cold personal factory restart restores the same employee and only the signed-in owner catalog",
+      "passed": true
+    },
+    {
+      "name": "Logout revokes the current real account: cookie replay cannot resolve the employee version",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "cleanup": {
+    "browser": true,
+    "runtime": true,
+    "app": true,
+    "model": true,
+    "ownedVolumes": true,
+    "remainingContainers": 0,
+    "remainingNetworks": 0,
+    "generatedUsers": 3,
+    "workspace": true,
+    "sql": true
+  },
+  "completed": true,
+  "actualExternalProviderCalls": 0,
+  "inventoryCoverage": {
+    "tables": [
+      "metaontoos_ai.changes",
+      "metaontoos_ai.model_calls",
+      "metaontoos_ai.resources",
+      "metaontoos_ai.versions",
+      "metaontoos_identity.accounts",
+      "metaontoos_identity.sessions",
+      "metaontoos_ontology.draft_history",
+      "metaontoos_ontology.drafts",
+      "metaontoos_ontology.model_history",
+      "metaontoos_ontology.objects",
+      "metaontoos_ontology.recognition_adoptions",
+      "metaontoos_ontology.recognition_attachments",
+      "metaontoos_ontology.recognition_tasks",
+      "metaontoos_ontology.workspaces",
+      "metaontoos_personal_ai.configs",
+      "metaontoos_personal_ai.native_credentials",
+      "metaontoos_personal_ai.secrets",
+      "metaontoos_shared.history",
+      "metaontoos_shared.secrets",
+      "metaontoos_shared.workspaces",
+      "storage.buckets",
+      "storage.buckets_analytics",
+      "storage.buckets_vectors",
+      "storage.iceberg_namespaces",
+      "storage.iceberg_tables",
+      "storage.migrations",
+      "storage.objects",
+      "storage.s3_multipart_uploads",
+      "storage.s3_multipart_uploads_parts",
+      "storage.vector_indexes",
+      "auth.users stable identity projection"
+    ],
+    "qualification": "All existing business/storage raw rows and stable Auth user identity fields; rotating session envelopes/provider expiry and GoTrue login/audit events excluded. No audit deletion."
+  },
+  "imageId": "sha256:d4d7b9f7673143d72908a294fc0818fcff5f47df0de4fce52c5ab323eaab8783",
+  "nativeContainersMatchCanonicalClient": true,
+  "employeeNativeCatalogDiagnostics": [
+    {
+      "owner": "employee-a",
+      "status": 200,
+      "ok": true,
+      "keys": [
+        "default",
+        "routableProviders",
+        "groups",
+        "failures"
+      ],
+      "groups": [
+        {
+          "id": "deepseek-official",
+          "name": "DeepSeek",
+          "models": [
+            {
+              "id": "deepseek-flash",
+              "name": "DeepSeek-V4.1-Flash"
+            },
+            {
+              "id": "deepseek-v4-pro",
+              "name": "DeepSeek-V4-Pro"
+            }
+          ]
+        },
+        {
+          "id": "employee-primary",
+          "name": "employee-primary",
+          "models": [
+            {
+              "id": "employee-a-primary",
+              "name": "employee-a-primary"
+            }
+          ]
+        },
+        {
+          "id": "employee-secondary",
+          "name": "employee-secondary",
+          "models": [
+            {
+              "id": "employee-a-secondary",
+              "name": "employee-a-secondary"
+            }
+          ]
+        }
+      ],
+      "unavailableProviders": []
+    },
+    {
+      "owner": "employee-b",
+      "status": 200,
+      "ok": true,
+      "keys": [
+        "default",
+        "routableProviders",
+        "groups",
+        "failures"
+      ],
+      "groups": [
+        {
+          "id": "deepseek-official",
+          "name": "DeepSeek",
+          "models": [
+            {
+              "id": "deepseek-flash",
+              "name": "DeepSeek-V4.1-Flash"
+            },
+            {
+              "id": "deepseek-v4-pro",
+              "name": "DeepSeek-V4-Pro"
+            }
+          ]
+        },
+        {
+          "id": "employee-primary",
+          "name": "employee-primary",
+          "models": [
+            {
+              "id": "employee-b-primary",
+              "name": "employee-b-primary"
+            }
+          ]
+        },
+        {
+          "id": "employee-secondary",
+          "name": "employee-secondary",
+          "models": [
+            {
+              "id": "employee-b-secondary",
+              "name": "employee-b-secondary"
+            }
+          ]
+        }
+      ],
+      "unavailableProviders": []
+    }
+  ],
+  "employeeNativeCatalog": {
+    "employeeId": "db808776-5bb6-4501-b2bc-51eee5405cc9",
+    "actualPersonalRemote": true,
+    "authorNamedReferenceSaved": true,
+    "existingSettingsOpened": true,
+    "unsavedConfigSurvivesSettingsTrip": true,
+    "aOnlyOwnCatalog": true,
+    "bOnlyOwnCatalog": true,
+    "unavailableSavedReferenceExplicit": true,
+    "readerUiDisabled": true,
+    "readerMutationsDenied": true,
+    "readerReloadReadback": true,
+    "fixedVersionReadback": true,
+    "employeeRuntimeExecutionConfirmed": false
+  },
+  "currentLogoutBlocksResolution": true,
+  "checksCompleted": true,
+  "qualifiedExistingDataPreserved": true,
+  "privateConfigFilesCompared": 3,
+  "privateConfigFilesUnchanged": true,
+  "sourceAndClientStable": true,
+  "finishedAt": "2026-10-16T03:31:30.307Z"
+}
