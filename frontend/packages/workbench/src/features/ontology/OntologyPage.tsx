@@ -22,6 +22,7 @@ import { GlobalModelingView } from './GlobalModelingView';
 import { objectPublicationLabel } from './ObjectVersions';
 import { resolveSemanticDefinition,semanticReferenceLabel } from '../../services/object-publication.ts';
 import type { GlobalModelingSubview } from './GlobalModelingView';
+import {ontologyObjectFromHash} from '../../contracts/agent-chart.mjs';
 
 type Delete = { kind: 'object'; objectId: string; name: string; revision: number; dependencies: string[] } | { kind: 'property'; objectId: string; propertyId: string; name: string; revision: number; dependencies: string[] };
 const copy = <T,>(value: T): T => structuredClone(value);
@@ -63,8 +64,18 @@ export function OntologyPage({ service, draftService, modeling, recognition, ses
   const background = useRef<HTMLDivElement>(null), content = useRef<HTMLElement>(null), returnFocus = useRef<HTMLElement | null>(null);
   const [recognitionOpen,setRecognitionOpen]=useState(false),[recognitionTask,setRecognitionTask]=useState<string>(),[recognitionPending,setRecognitionPending]=useState(false);
   const manualFlow=useRef(false);manualFlow.current=Boolean(creation||inbox||editOpen||deleting||modelingEditing);
+  const [chartObject,setChartObject]=useState<{id:string;request:number}|undefined>();
   const flowOpen = Boolean(creation || inbox || recognitionOpen);
   useEffect(()=>{const navigate=()=>{const id=safeTaskId(window.location.hash);if(id){setRecognitionTask(id);if(manualFlow.current){setRecognitionPending(true);setNotice('已有编辑输入保留；关闭当前编辑后，可继续打开文档识别任务。');}else{setRecognitionOpen(true);setRecognitionPending(false);}}};navigate();window.addEventListener('hashchange',navigate);return()=>window.removeEventListener('hashchange',navigate);},[]);
+  useEffect(()=>{let request=0;const navigate=()=>{const id=ontologyObjectFromHash(window.location.hash);if(id)setChartObject({id,request:++request});};navigate();window.addEventListener('hashchange',navigate);return()=>window.removeEventListener('hashchange',navigate);},[]);
+  const chartNavigationBlocked=Boolean(creation||inbox||editOpen||deleting||modelingEditing||recognitionOpen);
+  useEffect(()=>{
+    if(!chartObject)return;
+    if(chartNavigationBlocked){setNotice('图表选中的对象详情已保留；结束当前编辑或审阅后打开。');return;}
+    const abort=new AbortController();
+    service.load(abort.signal).then(value=>{if(abort.signal.aborted)return;setSnapshot(value);setQuery('');setPage('对象目录');setTab('overview');if(value.model.working.objects.some(object=>object.id===chartObject.id)){select(chartObject.id);setNotice('已打开图表对应对象的当前详情。');}else setNotice('图表对应的对象已移除，或不在当前可查看范围。');setChartObject(undefined);}).catch(error=>{if(!abort.signal.aborted){setNotice(errorText(error));setChartObject(undefined);}});
+    return()=>abort.abort();
+  },[service,chartObject,chartNavigationBlocked]);
   const rememberLauncher = () => { if (!flowOpen) returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; };
   const openInbox = () => { if (flowOpen || busy || !snapshot) return; rememberLauncher(); setInbox(true); };
   const active = useRef(true), writeAbort = useRef<AbortController | null>(null);

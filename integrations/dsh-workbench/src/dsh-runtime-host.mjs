@@ -4,6 +4,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {featureIds,policyId,validatePublishedConfig,transformPreset,featureScopes} from './dsh-runtime-config.mjs';
 import {nativeTeamToolPackage} from './dsh-runtime-patch.mjs';
+import {registerMetaOntoOSPreset} from './metaontoos-agent-preset.mjs';
 
 const path='/metaontoos-platform/dsh-runtime';
 const empty=()=>({status:'not-connected',publishedVersion:null,appliedVersion:null,checkedAt:null,appliedAt:null,scope:'new-sessions',message:'等待读取已发布配置。',flags:null,features:[]});
@@ -50,11 +51,13 @@ export function createDshRuntimeHandler({authorize,origin,read}) {
 }
 
 /** Use the official profile editor and audit standing preset generations, never overwrite home YAML. */
-export function createOfficialDshAdapter(ctx,{packageRoot}) {
+export function createOfficialDshAdapter(ctx,{packageRoot,presetManager}) {
   const runtimeRequire=createRequire(resolve(packageRoot,'.local/package.json'));
   const moduleUrl=name=>pathToFileURL(runtimeRequire.resolve(name)).href;
   const policyModule=pathToFileURL(resolve(packageRoot,'host/feature-policy/index.mjs')).href;
   let teamTree;
+  let managedPreset=presetManager;
+  const managed=()=>managedPreset??=registerMetaOntoOSPreset(ctx,{packageRoot});
   const services=()=>{
     const configEditor=ctx.get('configEditor'),agentPresets=ctx.get('agentPresets'),settings=ctx.get('settings'),tools=ctx.get('tools');
     if(!configEditor||!agentPresets||!settings||!tools)throw new Error('Official configuration services are not ready.');
@@ -94,6 +97,15 @@ export function createOfficialDshAdapter(ctx,{packageRoot}) {
     return descriptor;
   }
   return {
+    presetStatus(){
+      const unavailable={id:'metaontoos',managed:false,ready:false};
+      try{
+        const status=managedPreset?.status();
+        if(status?.id!=='metaontoos')return unavailable;
+        return {id:'metaontoos',managed:status.managed===true,ready:status.managed===true&&status.ready===true};
+      }catch{return unavailable;}
+    },
+    async prepare(){await managed().refresh();},
     async apply(published) {
       const s=services();
       assertManagedTeamTools();
@@ -106,17 +118,22 @@ export function createOfficialDshAdapter(ctx,{packageRoot}) {
         const expected=transformPreset(entry.options.config,published,policyModule);
         if(!isDeepStrictEqual(entry.options.config,expected))await s.configEditor.edit(entry,current=>transformPreset(current,published,policyModule));
       }
+      // Derive after persisted rows reconcile: the native declaration inherits
+      // Standard's complete raw composition and the same policy baseline.
+      await managed().refresh();
       const log=await logValue(s);
       if(log.value.enabled!==published.flags.sessionLog)await s.settings.update(log.ns,{enabled:published.flags.sessionLog},log.revision);
     },
     async verify(published) {
-      const s=services(),entries=presetEntries(s.configEditor);
+      const s=services();
       assertManagedTeamTools();
-      if(!entries.length)return null;
+      const entries=[...presetEntries(s.configEditor),...managed().entries()];
+      if(!managed().matches()||!entries.length)return null;
       if(entries.some(entry=>!isDeepStrictEqual(entry.options.config,transformPreset(entry.options.config,published,policyModule))))return null;
       if((await logValue(s)).value.enabled!==published.flags.sessionLog)return null;
       const inventory=await s.agentPresets.compositionInventory();
-      if(inventory.length!==entries.length||inventory.some(preset=>preset.broken||!preset.rows.some(row=>row.moduleName===policyModule&&row.enabled===true&&row.fiberState===2)))throw new Error('Preset activation failed.');
+      const expectedIds=entries.map(entry=>entry.options.config.id).sort(),actualIds=inventory.map(preset=>preset.id).sort();
+      if(!isDeepStrictEqual(actualIds,expectedIds)||inventory.some(preset=>preset.broken||!preset.rows.some(row=>row.moduleName===policyModule&&row.enabled===true&&row.fiberState===2)))throw new Error('Preset activation failed.');
       // Catalog readback uses official leases, independently of the saved raw configuration.
       for(const preset of inventory) {
         const lease=await s.agentPresets.acquireScope(preset.id);
@@ -137,18 +154,22 @@ export function createOfficialDshAdapter(ctx,{packageRoot}) {
 }
 
 export function registerDshRuntimeHost(ctx,{packageRoot,config,intervalMs=5000,publicOrigin}) {
+  const adapter=createOfficialDshAdapter(ctx,{packageRoot});
   const controller=createDshReconciler({load:async()=>{
     if(!config)throw new Error('The trusted platform service is unavailable.');
     const response=await fetch(config.origin+'/api/internal/dsh/config',{headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(5000)});
     if(!response.ok||!response.headers.get('content-type')?.includes('application/json'))throw new Error('Published configuration is unavailable.');
     const raw=await response.text();if(Buffer.byteLength(raw)>4096)throw new Error('Published configuration is invalid.');return JSON.parse(raw);
-  },adapter:createOfficialDshAdapter(ctx,{packageRoot})});
-  const handler=createDshRuntimeHandler({authorize:req=>ctx.connection.requestRejection(req),origin:publicOrigin??`http://127.0.0.1:${ctx.webServer.port}`,read:controller.status});
+  },adapter});
+  const handler=createDshRuntimeHandler({authorize:req=>ctx.connection.requestRejection(req),origin:publicOrigin??`http://127.0.0.1:${ctx.webServer.port}`,read:()=>({...controller.status(),metaontoosPreset:adapter.presetStatus()})});
   ctx.effect(()=>ctx.webServer.register({kind:'prefix',path,handler}));
   ctx.effect(()=>{
     // Starting outside Host activation avoids waiting for our own Loader fiber.
-    const first=setTimeout(()=>void controller.refresh(),0);
-    const timer=setInterval(()=>void controller.refresh(),intervalMs);timer.unref?.();
+    // Bootstrap visibility from the existing Standard revision even when the
+    // published service is temporarily unavailable. Policy refresh stays live.
+    const refresh=()=>adapter.prepare().catch(()=>{}).then(()=>controller.refresh());
+    const first=setTimeout(()=>void refresh(),0);
+    const timer=setInterval(()=>void refresh(),intervalMs);timer.unref?.();
     return async()=>{clearTimeout(first);clearInterval(timer);await controller.stop();};
   },'metaontoos.dshRuntimeReconciler');
   return controller;

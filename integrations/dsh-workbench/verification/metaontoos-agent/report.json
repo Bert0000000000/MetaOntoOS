@@ -1,0 +1,179 @@
+{
+  "sourceRevision": "e18b80d96d34039ac99c80bf1fe94023d496cff4",
+  "imageId": "sha256:84dd2066561e3dd8cabfd009f295fc578dc98878699395f816ad949c0fb6fae5",
+  "clientSha256": "933797a59324384e0838f2a19d4c34f65633f1ccda63a596639176792bb74027",
+  "checks": [
+    "own isolated account, published policy and persisted ontology fixture",
+    "real curated native preset is active without changing the default",
+    "native personal provider settings and explicit MetaOntoOS session",
+    "real Agent consumes persona and tool, persists accurate bar/line/pie values and targets",
+    "cold native restart restores preset and all persisted chart metadata",
+    "unauthenticated native chart context is rejected"
+  ],
+  "modelRequests": [
+    {
+      "kind": "auxiliary",
+      "chart": "bar",
+      "personaReceived": false,
+      "skillReceived": false,
+      "toolOffered": false
+    },
+    {
+      "kind": "request-tool",
+      "chart": "bar",
+      "personaReceived": true,
+      "skillReceived": true,
+      "toolOffered": true
+    },
+    {
+      "kind": "after-tool",
+      "chart": "bar",
+      "personaReceived": true,
+      "skillReceived": true,
+      "toolOffered": true
+    },
+    {
+      "kind": "request-tool",
+      "chart": "line",
+      "personaReceived": true,
+      "skillReceived": true,
+      "toolOffered": true
+    },
+    {
+      "kind": "after-tool",
+      "chart": "line",
+      "personaReceived": true,
+      "skillReceived": true,
+      "toolOffered": true
+    },
+    {
+      "kind": "request-tool",
+      "chart": "pie",
+      "personaReceived": true,
+      "skillReceived": true,
+      "toolOffered": true
+    },
+    {
+      "kind": "after-tool",
+      "chart": "pie",
+      "personaReceived": true,
+      "skillReceived": true,
+      "toolOffered": true
+    }
+  ],
+  "charts": [
+    {
+      "schemaVersion": 1,
+      "kind": "metaontoos-chart",
+      "chart": "bar",
+      "title": "各对象属性数量",
+      "unit": "个",
+      "points": [
+        {
+          "label": "订单",
+          "value": 2,
+          "target": {
+            "kind": "ontology-object",
+            "objectId": "acceptance-orders"
+          }
+        },
+        {
+          "label": "客户",
+          "value": 1,
+          "target": {
+            "kind": "ontology-object",
+            "objectId": "acceptance-customer"
+          }
+        }
+      ],
+      "source": {
+        "kind": "ontology-model",
+        "label": "本体草稿 · 属性数量",
+        "revision": 1,
+        "readAt": "2026-10-16T05:15:30.350Z"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "kind": "metaontoos-chart",
+      "chart": "line",
+      "title": "各对象属性数量",
+      "unit": "个",
+      "points": [
+        {
+          "label": "订单",
+          "value": 2,
+          "target": {
+            "kind": "ontology-object",
+            "objectId": "acceptance-orders"
+          }
+        },
+        {
+          "label": "客户",
+          "value": 1,
+          "target": {
+            "kind": "ontology-object",
+            "objectId": "acceptance-customer"
+          }
+        }
+      ],
+      "source": {
+        "kind": "ontology-model",
+        "label": "本体草稿 · 属性数量",
+        "revision": 1,
+        "readAt": "2026-10-16T05:15:33.115Z"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "kind": "metaontoos-chart",
+      "chart": "pie",
+      "title": "各对象属性数量",
+      "unit": "个",
+      "points": [
+        {
+          "label": "订单",
+          "value": 2,
+          "target": {
+            "kind": "ontology-object",
+            "objectId": "acceptance-orders"
+          }
+        },
+        {
+          "label": "客户",
+          "value": 1,
+          "target": {
+            "kind": "ontology-object",
+            "objectId": "acceptance-customer"
+          }
+        }
+      ],
+      "source": {
+        "kind": "ontology-model",
+        "label": "本体草稿 · 属性数量",
+        "revision": 1,
+        "readAt": "2026-10-16T05:15:36.306Z"
+      }
+    }
+  ],
+  "completed": true,
+  "cleanup": {
+    "runtime": true,
+    "app": true,
+    "identity": true,
+    "model": true,
+    "volumes": true,
+    "database": true
+  },
+  "scope": "Controlled identity/model fixtures; actual NestJS/PostgreSQL, production broker/gateway, official dsh and isolated Docker; no browser fixture or external commercial inference.",
+  "preset": {
+    "id": "metaontoos",
+    "name": "MetaOntoOS",
+    "defaultChanged": false
+  },
+  "nativeContainer": "6a8a8dc1ef7b13752223437914f4dc3da672baa42815aba9cd8e02fb42eb3558",
+  "coldRestored": true,
+  "checksCompleted": true,
+  "sourceDirty": true,
+  "curatedSourceDigest": "0b48792349c94965d61e19bd458740767f273c36e4a9cc1dd6afbf6f4d46e63e"
+}

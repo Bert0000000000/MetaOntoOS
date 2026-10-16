@@ -9,6 +9,7 @@ import {getBuiltinModels} from '@earendil-works/pi-ai/providers/all';
 import {createHash} from 'node:crypto';
 import {registerDshRuntimeHost} from './integrations/dsh-workbench/src/dsh-runtime-host.mjs';
 import {registerRecognitionHost} from './integrations/dsh-workbench/src/recognition-host.mjs';
+import {registerMetaOntoOSCharts} from './integrations/dsh-workbench/src/metaontoos-chart-host.mjs';
 import {requestAccountApi,sessionProjection} from './integrations/dsh-workbench/src/account-auth-host.mjs';
 import {requirePersonalModelKey} from './integrations/dsh-workbench/src/personal-runtime-key-policy.mjs';
 export const name='metaontoos-personal-platform';
@@ -23,11 +24,12 @@ export async function registerPersonalFeatures(ctx,{packageRoot,brokerOrigin,cap
   yield*next();
  });
  registerDshRuntimeHost(ctx,{packageRoot,config,publicOrigin});
- await registerRecognitionHost(ctx,{packageRoot,config,publicOrigin,receiptRoot:'/home/dsh/.metaontoos/recognition-receipts',
+ const recognition=await registerRecognitionHost(ctx,{packageRoot,config,publicOrigin,receiptRoot:'/home/dsh/.metaontoos/recognition-receipts',
   inferenceToken:createHash('sha256').update('metaontoos-personal-inference:v1\0'+capability).digest('hex'),
   inferenceAuthorize:req=>ctx.connection.requestRejection(req)===undefined,
   verifyBinding:async cookie=>{const result=await requestAccountApi(config,'/session',{cookie,timeoutMs:3000});if(result.status!==200)throw new Error('Personal account binding unavailable.');return sessionProjection(result.payload);}
  });
+ registerMetaOntoOSCharts(ctx,{config,origin:publicOrigin,bindings:recognition.bindings});
 }
 export async function apply(ctx){
  const manifest=JSON.parse(await readFile(resolve(packageRoot,'prototype-manifest.json'),'utf8'));
