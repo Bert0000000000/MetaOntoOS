@@ -5,6 +5,35 @@ import {fileURLToPath} from 'node:url';
 import {compileFunction} from 'node:vm';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
+import {employeeComponentDriver,employeeComponent,employeeButton,deferredEmployeeResult} from './employee-component-driver.mjs';
+const employeeFixture=(id,name=id)=>({id,key:id,kind:'employee',name,revision:0,status:'active',publishedVersion:null,draft:{description:'',role:'',responsibilities:[],instructions:'',useCases:[],boundaries:[],inputRequirements:'',outputRequirements:'',provider:{mode:'initiator-default'},skills:[],allowedTools:[]},createdAt:'2026-10-16T00:00:00Z',updatedAt:'2026-10-16T00:00:00Z',createdBy:'person',updatedBy:'person'});
+const directory={models:async()=>({default:null,groups:[],unavailableProviders:[]}),openSettings(){}};
+async function employeeWorkspace(service){const runtime=employeeComponentDriver(),hub=runtime.mount(runtime.AiHubPage,{service,runtime:directory}),workspaceElement=employeeComponent(hub.tree,'EmployeeWorkspace');assert.ok(workspaceElement);const workspace=runtime.mount(workspaceElement.type,workspaceElement.props);await workspace.flush();return {runtime,workspace,view:()=>workspace.tree.props};}
+
+for(const command of ['publish','status'])test(`actual workspace ${command} failure followed by edit and Save sends corrected draft only`,async()=>{
+ const saved=employeeFixture('A'),calls=[];const service={list:async()=>({resources:[saved],principalId:'person',canWrite:true,canPublish:true,canManage:true,nextCursor:null}),get:async()=>structuredClone(saved),publish:async()=>{calls.push('publish');throw Error('INCOMPLETE_EMPLOYEE');},setStatus:async()=>{calls.push('status');throw Error('status rejected');},save:async(id,input)=>{calls.push('save');assert.equal(id,'A');assert.equal(input.config.role,'已补全角色');assert.deepEqual(input.config.responsibilities,['新职责']);saved.draft=structuredClone(input.config);saved.revision++;return structuredClone(saved);}};
+ const {workspace,view}=await employeeWorkspace(service);view().onSelect(saved);await workspace.flush();view().onCommand(command);await workspace.flush();assert.ok(view().session.error);
+ const edit=structuredClone(view().session.edit);edit.config.role='已补全角色';edit.config.responsibilities=['新职责'];view().onEdit(edit);await workspace.flush();view().onSave();await workspace.flush();assert.deepEqual(calls,[command,'save']);assert.equal(view().session.resource.draft.role,'已补全角色');assert.equal(view().session.command,undefined);workspace.unmount();
+});
+
+for(const intervening of ['edit','save'])test(`actual delayed selection cannot replace employee A after an intervening ${intervening}`,async()=>{
+ const a=employeeFixture('A'),b=employeeFixture('B'),selection=deferredEmployeeResult(),saveResult=deferredEmployeeResult();let selectReads=0;
+ const service={list:async()=>({resources:[a,b],principalId:'person',canWrite:true,canPublish:true,canManage:true,nextCursor:null}),get:async id=>id==='B'?(selectReads++,selection.promise):structuredClone(a),save:async()=>saveResult.promise};
+ const {workspace,view}=await employeeWorkspace(service);view().onSelect(a);await workspace.flush();view().onSelect(b);await workspace.flush();assert.equal(selectReads,1);
+ const edit=structuredClone(view().session.edit);edit.name='A new unsaved input';view().onEdit(edit);await workspace.flush();if(intervening==='save'){view().onSave();await workspace.flush();assert.equal(view().session.pending,true);}
+ selection.resolve(b);await workspace.flush();assert.equal(view().session.resource.id,'A');assert.equal(view().session.edit.name,'A new unsaved input');
+ if(intervening==='save'){a.name=edit.name;a.revision++;saveResult.resolve(structuredClone(a));await workspace.flush();assert.equal(view().session.resource.id,'A');assert.equal(view().session.resource.name,edit.name);}
+ workspace.unmount();
+});
+
+test('actual detail resets outstanding history state on employee change and rejects the old response',async()=>{
+ const runtime=employeeComponentDriver(),a=employeeFixture('A'),b=employeeFixture('B'),old=deferredEmployeeResult(),next=deferredEmployeeResult(),calls=[];
+ const session=r=>({resource:r,edit:{key:r.key,name:r.name,revision:r.revision,config:structuredClone(r.draft)}}),service={versions:async(id,signal)=>{calls.push({id,signal});return id==='A'?old.promise:next.promise;}};
+ const props={session:session(a),catalog:{canWrite:true,canPublish:true,canManage:true},service,runtime:directory,onEdit(){},onSave(){},onCommand(){},onReadLatest(){},onBack(){}};
+ const detail=runtime.mount(runtime.EmployeeDetail,props);employeeButton(detail.tree,'查看版本历史').props.onClick();await detail.flush();assert.equal(employeeButton(detail.tree,'查看版本历史').props.disabled,true);
+ detail.render({...props,session:session(b)});await detail.flush();assert.equal(calls[0].signal.aborted,true);assert.equal(employeeButton(detail.tree,'查看版本历史').props.disabled,false,'B history must not inherit A busy state');employeeButton(detail.tree,'查看版本历史').props.onClick();await detail.flush();assert.equal(calls[1].id,'B');
+ old.resolve({versions:[{resourceId:'A',version:1,name:'A old response',at:a.createdAt,actorId:'person',config:a.draft}],nextCursor:'old.cursor'});await detail.flush();assert.equal(employeeButton(detail.tree,'查看版本历史').props.disabled,true,'A finalizer cannot clear B loading state');next.resolve({versions:[{resourceId:'B',version:1,name:'B history',at:b.createdAt,actorId:'person',config:b.draft}],nextCursor:null});await detail.flush();assert.equal(employeeButton(detail.tree,'查看版本历史').props.disabled,false);const history=JSON.stringify(detail.tree);assert.ok(history.includes('B history'));assert.equal(history.includes('A old response'),false);detail.unmount();
+});
 test('employee edits and single-flight receipts survive remount without late writes crossing discarded or identity sessions',async()=>{
  const {createEmployeeEditStore,newEmployeeEdit}=await import('../src/features/ai/employees/employee-edit-session.ts');
  const store=createEmployeeEditStore(),owner={},other={},edit=newEmployeeEdit();edit.name='未保存';store.set(owner,{resource:null,edit});edit.name='changed caller';assert.equal(store.get(owner).edit.name,'未保存');assert.equal(store.get(other),null);
@@ -14,12 +43,17 @@ test('employee edits and single-flight receipts survive remount without late wri
 });
 test('actual employee hub defaults to employee and renders exactly three primary areas without requests in SSR',async()=>{
  const require=createRequire(import.meta.url),integrationRequire=createRequire(new URL('../../../../integrations/dsh-workbench/package.json',import.meta.url));
- const result=integrationRequire('esbuild').buildSync({stdin:{contents:`export * from './features/ai/AiHubPage.tsx';`,resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react'],loader:{'.css':'empty'}});
+ const result=integrationRequire('esbuild').buildSync({stdin:{contents:`export * from './features/ai/AiHubPage.tsx'; export * from './features/ai/employees/EmployeeDetail.tsx'; export * from './ui/WorkbenchUI.tsx';`,resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react'],loader:{'.css':'empty'}});
  const compiled={exports:{}};compileFunction(result.outputFiles[0].text,['require','module','exports'])(require,compiled,compiled.exports);
  const {createHttpAiService}=await import('../src/services/http-ai-service.ts');
  const text=renderToStaticMarkup(React.createElement(compiled.exports.AiHubPage,{service:createHttpAiService({fetch:async()=>{throw Error('SSR must not send requests');}}),runtime:{models:async()=>({default:null,groups:[],unavailableProviders:[]}),openSettings(){}}}));
  for(const label of ['数字员工','A2A / MCP 连接','任务与测评'])assert.ok(text.includes(label));
  assert.equal((text.match(/data-ai-area=/g)||[]).length,3);assert.equal(text.includes('智能资源类型'),false);assert.ok(text.includes('data-ai-area="employees" aria-current="page"'));
+ assert.match(text,/<div[^>]+class="moo-ai-root"[^>]+data-testid="ai-frontend"[^>]+data-metaontoos-main="AI"/);
+ assert.match(text,/<main[^>]+class="moo-ai-page moo-employee-page"[^>]+data-metaontoos-scroll="true"/,'the actual scrollport retains its host contract');
+ const r=employeeFixture('A'),props={session:{resource:r,edit:{key:r.key,name:r.name,revision:r.revision,config:r.draft}},catalog:{canWrite:true,canPublish:true,canManage:true},service:{},runtime:directory,onEdit(){},onSave(){},onCommand(){},onReadLatest(){},onBack(){}};
+ const detail=renderToStaticMarkup(React.createElement(compiled.exports.WorkbenchUIProvider,{value:{Button:'button',Input:'input',Modal:'dialog',Icon:'span'}},React.createElement(compiled.exports.EmployeeDetail,props)));
+ assert.match(detail,/<article[^>]+class="moo-ai-detail"[^>]+data-testid="ai-employee-detail"[^>]+data-metaontoos-input-bounds="true"/,'employee detail owns the horizontal input bounds');
 });
 test('employee HTTP decoder accepts safe employee snapshots and strictly resolves matching fixed version',async()=>{
  const {createHttpAiService}=await import('../src/services/http-ai-service.ts');
