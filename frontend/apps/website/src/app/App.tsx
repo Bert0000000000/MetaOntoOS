@@ -3,7 +3,7 @@ import { LoginPage } from '../features/auth/LoginPage';
 import { Brand } from '../components/Brand';
 import {useEffect} from 'react';
 
-function PersonalSettingsRedirect(){useEffect(()=>{window.location.replace('/#personal-settings');},[]);return <main><a href="/#personal-settings">打开个人配置</a></main>;}
+function PersonalSettingsRedirect(){useEffect(()=>{window.location.replace('/');},[]);return <main><p>返回工作台后，请打开 dsh 原生设置菜单 → Models 管理当前账号的模型配置。</p><a href="/">返回工作台</a></main>;}
 
 export function App() {
   const path = window.location.pathname.replace(/\/$/, '');

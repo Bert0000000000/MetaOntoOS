@@ -30,6 +30,7 @@ import ontologyStyles from '../../../frontend/packages/workbench/src/features/on
 import {SharedPage} from '../../../frontend/packages/workbench/src/features/shared/SharedPage';
 import {createHttpSharedService} from '../../../frontend/packages/workbench/src/services/http-shared-service';
 import {AiPage} from '../../../frontend/packages/workbench/src/features/ai/AiPage';
+import {createNativeModelCatalogService} from '../../../frontend/packages/workbench/src/services/native-model-catalog-service';
 import {createHttpAiService} from '../../../frontend/packages/workbench/src/services/http-ai-service';
 import aiStyles from '../../../frontend/packages/workbench/src/features/ai/ai.css';
 import sharedStyles from '../../../frontend/packages/workbench/src/features/shared/shared.css';
@@ -51,7 +52,7 @@ export function apply(ctx: Context) {
   function services() {
     const current = generation;
     const fetch = createIdentityFetch(() => identity, globalThis.fetch.bind(globalThis), () => generation === current);
-    return { ai:createHttpAiService({fetch}), recognition:createHttpRecognitionService({fetch}), ontology: createHttpOntologyServices({ fetch, onSnapshot: snapshot => { if (generation === current) publishLiveOntology(snapshot); } }), shared: createHttpSharedService({ fetch }) };
+    return { nativeModels:createNativeModelCatalogService({fetch,isCurrent:()=>generation===current}), ai:createHttpAiService({fetch}), recognition:createHttpRecognitionService({fetch}), ontology: createHttpOntologyServices({ fetch, onSnapshot: snapshot => { if (generation === current) publishLiveOntology(snapshot); } }), shared: createHttpSharedService({ fetch }) };
   }
   let currentServices = services();
   let ontologyServices = currentServices.ontology, sharedService = currentServices.shared;
@@ -120,7 +121,7 @@ export function apply(ctx: Context) {
       <OntologyPage key={platformIdentityKey(user)} service={ontologyServices.ontology} draftService={ontologyServices.drafts} modeling={ontologyServices.modeling} recognition={currentServices.recognition} sessionId={accountSessionId(user, sessionId)} />
     </WorkbenchUIProvider>;
   }
-  function PlatformAi(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><AiPage key={platformIdentityKey(user)} service={currentServices.ai}/></WorkbenchUIProvider>;}
+  function PlatformAi(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><AiPage key={platformIdentityKey(user)} service={currentServices.ai} nativeModels={currentServices.nativeModels}/></WorkbenchUIProvider>;}
   function PlatformShared(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><SharedPage key={platformIdentityKey(user)} service={sharedService} authMode={accountMode?'account':undefined}/></WorkbenchUIProvider>;}
   function PlatformWebsite(){const user=useIdentity();return user?<WebsitePanel onOpenWorkbench={()=>ctx.layout.selectPanel(HOME)}/>:null;}
   applyWorkbench(ctx, { mainPages: { ONTO: PlatformOntology,SHARED:PlatformShared,AI:PlatformAi }, prototypeMode: false });
