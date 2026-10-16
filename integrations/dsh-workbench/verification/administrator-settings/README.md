@@ -1,5 +1,7 @@
 # Administrator settings acceptance
 
+Historical evidence: this directory records the superseded administrator-only settings behavior. Current two-owner original-native-settings and AI catalog evidence is in `../native-settings/`; the adapted runner retains its existing filename `backend/scripts/verify-dsh-administrator.ts`. Do not treat the role-driven runtime recreation or member-denial statements below as the current product contract.
+
 Run from `backend` with the existing dedicated worktree runtime and migration-admin configurations:
 
 ```powershell

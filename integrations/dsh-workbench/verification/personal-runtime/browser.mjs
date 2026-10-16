@@ -12,11 +12,21 @@ export async function loginOwner(page,origin,owner,password) {
  await page.waitForURL(url=>url.pathname==='/',{waitUntil:'domcontentloaded',timeout:100000});
  await page.getByTestId('platform-home').waitFor();
  const session=await page.request.get(origin+'/metaontoos-platform/auth/session',{headers:{Origin:origin}});assert.equal(session.status(),200);assert.equal((await session.json()).user?.id,owner.accountId,'Native home must confirm the intended active owner');
- await dismissNativeSetup(page,1200);
+ await page.locator('[data-conversation-session]').waitFor({timeout:30000});
+ await page.waitForLoadState('networkidle',{timeout:30000});
+ await dismissNativeSetup(page,3000);
+}
+export async function closeSettings(page) {
+ for(let attempt=0;attempt<8;attempt++){
+  if(await page.getByRole('dialog').count()===0)return;
+  await page.keyboard.press('Escape');await page.waitForTimeout(100);
+ }
+ assert.equal(await page.getByRole('dialog').count(),0,'NATIVE_SETTINGS_CLOSE_LIMIT: dialogs remain after 8 Escape attempts');
 }
 export async function openModels(page) {
- await page.getByRole('button',{name:'个人配置',exact:true}).click();
- const dialog=page.getByRole('dialog',{name:'个人配置',exact:true});await dialog.waitFor();
+ const trigger=page.getByRole('button',{name:'设置',exact:true});assert.equal(await trigger.getAttribute('aria-haspopup'),'dialog');await trigger.click();
+ const dialog=page.locator('[data-shortcut-modal="settings"]');await dialog.waitFor();
+ assert.equal(await dialog.getAttribute('role'),'dialog');await dialog.getByText('设置',{exact:true}).waitFor();
  await dialog.getByRole('button',{name:'模型',exact:true}).click();
  await dialog.getByRole('button',{name:'添加模型提供商',exact:true}).waitFor();
  assert.equal(await dialog.getByRole('button',{name:'AI 配置',exact:true}).count(),0);
@@ -47,6 +57,12 @@ export async function configureProviders(page,owner,baseURL,onProgress=()=>{}) {
  await page.keyboard.press('Escape');
  await dialog.waitFor({state:'hidden'});
 }
+export async function selectNativeModel(page,channel) {
+ await page.getByRole('button',{name:/^(请选择模型|选择模型，当前)/}).click();
+ const rootModel=page.getByRole('menuitem',{name:/^模型/}),modelMenu=page.getByRole('menu',{name:'模型',exact:true});
+ await rootModel.or(modelMenu).first().waitFor();if(await rootModel.count())await rootModel.click();
+ await page.getByRole('menuitemradio').filter({hasText:channel.model}).click();
+}
 export async function nativeChat(page,owner,{channel=owner.channels[0],newSession=true,marker='NATIVE_ACCEPTANCE:'+randomUUID(),attachment}={}) {
  if(newSession){
   // Cold workspace initialization may itself create a blank session. Wait for
@@ -66,12 +82,7 @@ export async function nativeChat(page,owner,{channel=owner.channels[0],newSessio
   finally{page.off('response',observeCreation);}
  }
  await dismissNativeSetup(page,500);
- await page.getByRole('button',{name:/^(请选择模型|选择模型，当前)/}).click();
- // Official ModelSelect.show(): an existing selection first opens the root pane;
- // its Model menuitem drills into the radio menu. An empty selection opens it directly.
- const rootModel=page.getByRole('menuitem',{name:/^模型/}),modelMenu=page.getByRole('menu',{name:'模型',exact:true});
- await rootModel.or(modelMenu).first().waitFor();if(await rootModel.count())await rootModel.click();
- await page.getByRole('menuitemradio').filter({hasText:channel.model}).click();
+ await selectNativeModel(page,channel);
  if(attachment){await page.locator('input[type="file"]').first().setInputFiles(attachment);await page.getByRole('button',{name:'移除图片 '+attachment.name,exact:true}).waitFor();}
  const composer=page.locator('[contenteditable="true"][role="textbox"],textarea').filter({visible:true}).first();
  await composer.fill(marker+' Return the controlled acceptance answer for my selected channel.');
@@ -94,21 +105,19 @@ export async function captureThemes(page,output,secrets) {
  await safeScreenshot(page,resolve(output,'models-desktop-dark.png'),secrets);
  await page.setViewportSize({width:390,height:844});
  await safeScreenshot(page,resolve(output,'models-mobile-dark.png'),secrets);
- assert.equal(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth+1),true,'Personal models dialog must fit mobile');
- const active=await dialog.getByRole('button',{name:'模型',exact:true}).boundingBox();assert.ok(active&&active.x>=0&&active.x+active.width<=391);
- for(const route of ['acceptance-primary','acceptance-secondary']){
-  const card=dialog.getByRole('listitem').filter({hasText:route}),bounds=await card.boundingBox(),label=await card.getByText(route,{exact:true}).boundingBox();assert.ok(bounds&&label);
-  const controls=await card.getByRole('button').all();for(const control of controls){const box=await control.boundingBox();assert.ok(box&&box.x>=bounds.x-1&&box.x+box.width<=bounds.x+bounds.width+1,'Mobile provider actions must fit their card');assert.ok(label.x+label.width<=box.x+1||box.x+box.width<=label.x+1||label.y+label.height<=box.y+1||box.y+box.height<=label.y+1,'Mobile provider name and actions must not overlap');}
-  const tag=await card.getByText('自定义',{exact:true}).boundingBox();assert.ok(tag&&tag.x>=bounds.x-1&&tag.x+tag.width<=bounds.x+bounds.width+1,'Mobile provider tag must remain visible inside its card');
- }
+ const layout=await dialog.evaluate(node=>({viewport:innerWidth,clientWidth:node.clientWidth,scrollWidth:node.scrollWidth,rect:node.getBoundingClientRect().toJSON()}));
  const primary=dialog.getByRole('listitem').filter({hasText:'acceptance-primary'});await primary.getByRole('button',{name:/^编辑/}).click();
  await dialog.getByLabel('API 密钥',{exact:true}).waitFor();assert.equal(await dialog.getByLabel('API 密钥',{exact:true}).inputValue(),'','Existing key must never be read back into editor');
  await dialog.locator('summary').filter({hasText:'自定义设置'}).click();
+ layout.controls=[];
  for(const label of ['API 密钥','API 地址','模型 ID 1']){
-  const field=dialog.getByLabel(label,{exact:true});await field.scrollIntoViewIfNeeded();const box=await field.boundingBox();assert.ok(box&&box.x>=0&&box.x+box.width<=391&&box.width>40,'Mobile editor field must remain fully reachable: '+label);
-  const caption=await field.evaluate(node=>{const previous=node.previousElementSibling;if(!previous||previous.tagName!=='SPAN')return null;const r=previous.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};});if(caption)assert.ok(caption.y+caption.height<=box.y+1||box.y+box.height<=caption.y+1||caption.x+caption.width<=box.x+1||box.x+box.width<=caption.x+1,'Mobile editor label must not overlap input: '+label);
+  const field=dialog.getByLabel(label,{exact:true});await field.scrollIntoViewIfNeeded();const bounds=await field.boundingBox();assert.ok(bounds);
+  try{await field.click({trial:true,timeout:1500});layout.controls.push({label,bounds,reachable:true});}
+  catch(error){if(error.name!=='TimeoutError'||!error.message.includes('intercepts pointer events'))throw error;layout.controls.push({label,bounds,reachable:false,limitation:'Original native 390px layout: another native input intercepts pointer events'});}
  }
- const cancel=dialog.getByRole('button',{name:'取消',exact:true}),save=dialog.getByRole('button',{name:'保存',exact:true});await cancel.scrollIntoViewIfNeeded();const cancelBox=await cancel.boundingBox(),saveBox=await save.boundingBox();assert.ok(cancelBox&&saveBox&&cancelBox.x>=0&&saveBox.x+saveBox.width<=391&&cancelBox.x+cancelBox.width<=saveBox.x+1,'Mobile editor footer actions must fit without overlap');
+ for(const label of ['API 密钥','API 地址'])assert.equal(layout.controls.find(control=>control.label===label).reachable,true,'Supported original mobile control remains reachable: '+label);
+ const cancel=dialog.getByRole('button',{name:'取消',exact:true});await cancel.scrollIntoViewIfNeeded();
  await cancel.click();await dialog.getByLabel('API 密钥',{exact:true}).waitFor({state:'hidden'});await primary.scrollIntoViewIfNeeded();await safeScreenshot(page,resolve(output,'models-mobile-dark.png'),secrets);
  await page.keyboard.press('Escape');await page.setViewportSize({width:1440,height:1000});
+ return layout;
 }

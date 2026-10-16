@@ -31,7 +31,7 @@ import {overlappingOwnerRequests,terminalTurnFor,findUploadedImage} from '../../
 const root=fileURLToPath(new URL('../../',import.meta.url)),output=resolve(root,'integrations/dsh-workbench/verification/personal-runtime');
 const base=await readConfig(),database=new URL(base.databaseUrl).pathname.slice(1),ci=process.env.CI==='true';
 if(ci)assert.ok(process.env.METAONTOOS_CI_DATABASE_URL&&database==='postgres','Explicit disposable CI database required');
-else assert.ok(process.env.NODE_ENV==='test'&&/^metaontoos_personal_ai_[a-f0-9]{10}$/.test(database)&&database===process.env.METAONTOOS_TEST_DATABASE_NAME,'Dedicated test database required before any mutation');
+else assert.ok(process.env.NODE_ENV==='test'&&process.env.METAONTOOS_ACCEPTANCE_MUTATIONS==='true'&&database==='metaontoos_personal_ai_928cde4c85'&&new URL(base.databaseUrl).port==='56422'&&database===process.env.METAONTOOS_TEST_DATABASE_NAME,'Exact dedicated test database required before any mutation');
 const adminUrl=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl;
 assert.equal(new URL(adminUrl).pathname,'/'+database);assert.equal(new URL(adminUrl).host,new URL(base.databaseUrl).host);
 if(ci)assert.equal(new URL(adminUrl).href,new URL(process.env.METAONTOOS_CI_DATABASE_URL!).href);
@@ -44,11 +44,11 @@ const admin=postgres(adminUrl,{max:1,onnotice:()=>{}}),provider=await providerFi
 let app:Awaited<ReturnType<typeof createApp>>|undefined,runtime:any,browser:any;let current='initialization';
 const pages:any[]=[],contexts:any[]=[],poolNamespace=createHash('sha256').update(process.platform==='win32'?runtimeRoot.toLowerCase():runtimeRoot).digest('hex').slice(0,12);
 const privateBindings=new Map<string,any>();
-let imageClientInspection:Promise<void>|undefined;
-const inspectImageClient=(instance:any)=>imageClientInspection??=(async()=>{
+const imageClientInspections=new Map<string,Promise<void>>();
+const inspectImageClient=(instance:any)=>{if(imageClientInspections.has(instance.id))return imageClientInspections.get(instance.id)!;const inspection=(async()=>{
  const native=JSON.parse(await dockerRun(['inspect',instance.id]))[0];assert.equal(native.Config.Labels['io.metaontoos.personal-runtime.pool'],poolNamespace);assert.equal(native.Config.Labels['io.metaontoos.personal-runtime.kind'],'native');assert.equal(native.Image,report.imageId);
- const digest=String(await dockerRun(['exec',native.Id,'sha256sum','/opt/metaontoos/client.js'])).trim().split(/\s/)[0];assert.match(digest,/^[a-f0-9]{64}$/);report.imageClientSha256=digest;report.imageClientShaSource='sha256sum inside verified own immutable native container';
-})();
+ const digest=String(await dockerRun(['exec',native.Id,'sha256sum','/opt/metaontoos/client.js'])).trim().split(/\s/)[0];assert.equal(digest,report.imageReceipt.clientSha);report.imageClientSha256=digest;report.imageClientShaSource='sha256sum inside every verified own immutable native container';(report.imageClientInspections??=[]).push({container:native.Id,image:native.Image,clientSha256:digest});
+})();imageClientInspections.set(instance.id,inspection);return inspection;};
 const privateNativeOrigins=new Map<string,string>(),originalHttpRequest=nodeHttp.request;
 nodeHttp.request=function(...args:any[]){const request=originalHttpRequest.apply(this,args as any),target=args[0] instanceof URL?args[0]:null,owner=target?privateNativeOrigins.get(target.origin):undefined;if(owner){const started=Date.now(),path=target.pathname;request.once('error',(error:any)=>(report.nativeUpstreamFailures??=[]).push({owner,path,code:error.code??null,syscall:error.syscall??null,name:error.name,reusedSocket:request.reusedSocket===true,elapsedMs:Date.now()-started,check:current}));}return request;} as typeof nodeHttp.request;
 const inFlightEnsures=new Map<string,number>();
@@ -127,8 +127,9 @@ try {
  const adminCookie=(await setup(undefined,'/api/auth/initialize',{email:config.auth.bootstrapEmail,password,bootstrapToken})).cookie!;privateValues.push(adminCookie);
  let shared=(await setup(adminCookie,'/api/shared/state')).body.state;
  for(const owner of owners){shared=(await setup(adminCookie,'/api/shared/commands',{revision:shared.revision,action:'member-save',payload:{id:owner.id,name:owner.id,kind:'human',email:owner.email,roleIds:[],delegateId:''}})).body.state;owner.accountId=(await setup(adminCookie,'/api/auth/accounts',{principalId:owner.id,email:owner.email,password})).body.id;}
- const imageReference=process.env.PERSONAL_RUNTIME_IMAGE??'metaontoos-personal-dsh:0.2.1-alpha.2';
- report.imageId=JSON.parse(await dockerRun(['image','inspect',imageReference]))[0].Id;report.imageReference=imageReference;const image=report.imageId;
+ report.imageReceipt=JSON.parse(await readFile(resolve(root,'integrations/dsh-workbench/.local/personal-runtime-image.json'),'utf8'));
+ const imageReference=process.env.PERSONAL_RUNTIME_IMAGE??report.imageReceipt.imageId;
+ report.imageId=JSON.parse(await dockerRun(['image','inspect',imageReference]))[0].Id;assert.equal(report.imageId,report.imageReceipt.imageId);report.imageReference=imageReference;const image=report.imageId;
  const acceptanceDockerRun=async(args:string[])=>{
   const commandStarted=Date.now();
   if(['stop','rm'].includes(args[0])){
@@ -137,7 +138,7 @@ try {
   try{const result=await dockerRun(args);(report.dockerCommands??=[]).push({verb:args[0],...['volume','network','container'].includes(args[0])?{subcommand:args[1]}:{},elapsedMs:Date.now()-commandStarted,exitCode:0});return result;}catch(error:any){const entry={verb:args[0],elapsedMs:Date.now()-commandStarted,exitCode:error.code??null,resourceMissing:/No such (?:object|container|volume|network)|not found/i.test(error.stderr??'')};(report.dockerFailures??=[]).push(entry);(report.dockerCommands??=[]).push(entry);throw error;}
  };
  const proxyConfig={origin:apiOrigin,token:config.apiToken,authMode:'account'};
- const observedVerify=async(cookie:string)=>{const started=Date.now();try{const result=await requestAccountApi(proxyConfig,'/session',{cookie,timeoutMs:5000});if(result.status!==200){(report.authFailures??=[]).push({status:result.status,code:result.payload?.code,elapsedMs:Date.now()-started});throw Object.assign(Error('Personal runtime authorization unavailable.'),{status:[401,403].includes(result.status)?result.status:503});}return sessionProjection(result.payload);}catch(error:any){(report.authFailures??=[]).push({name:error.name,status:error.status??null,elapsedMs:Date.now()-started});throw error;}};
+ const observedVerify=async(cookie:string)=>{const started=Date.now();try{const result=await requestAccountApi(proxyConfig,'/session',{cookie,timeoutMs:5000});if(result.status!==200){(report.authFailures??=[]).push({check:current,status:result.status,code:result.payload?.code,elapsedMs:Date.now()-started});throw Object.assign(Error('Personal runtime authorization unavailable.'),{status:[401,403].includes(result.status)?result.status:503});}return sessionProjection(result.payload);}catch(error:any){(report.authFailures??=[]).push({check:current,name:error.name,status:error.status??null,elapsedMs:Date.now()-started});throw error;}};
  const start=async()=>{const started=await startPersonalRuntime({config:proxyConfig,workspaceId,port,runtimeRoot,image,websiteRoot:resolve(root,'frontend/apps/website/dist'),verify:observedVerify,poolFactory:(options:any)=>{const pool=createPersonalRuntimePool({...options,run:acceptanceDockerRun});return {...pool,async ensure(owner:any){privateBindings.set(owner.accountId,{owner,pool});const started=Date.now(),concurrent=(inFlightEnsures.get(owner.accountId)??0)+1;inFlightEnsures.set(owner.accountId,concurrent);const event:any={owner:owners.find(value=>value.accountId===owner.accountId)?.id??'fixture-other',inFlight:concurrent};try{const result=await pool.ensure(owner);await inspectImageClient(result);privateNativeOrigins.set(new URL(result.origin).origin,event.owner);event.ok=true;return result;}catch(error:any){event.ok=false;event.message=diagnosticRedact(error.message);(report.poolFailures??=[]).push({phase:'ensure',...event});throw error;}finally{inFlightEnsures.set(owner.accountId,(inFlightEnsures.get(owner.accountId)??1)-1);event.elapsedMs=Date.now()-started;(report.poolEnsures??=[]).push(event);}}};}});observeGateway(started.server);return started;};
  runtime=await start();assert.equal(runtime.origin,origin);
  let playwrightPackage=process.env.METAONTOOS_PLAYWRIGHT_PACKAGE||resolve(root,'.github/ci/package.json');
@@ -157,6 +158,8 @@ try {
   return {status:response.status,value:await response.json() as any};
  };
  const rpc=async(owner:typeof owners[number],method:string,args:any={})=>{const response=await rpcRaw(owner,method,args);assert.equal(response.status,200,method+' HTTP');assert.equal(response.value.result?.ok,true,method+' result: '+JSON.stringify(response.value.result?.error));return response.value.result.value;};
+ const closedStream=(socket:any,label:string)=>new Promise<void>((done,reject)=>{const timer=setTimeout(()=>{socket.terminate();reject(Error(label+' stale native stream remained open'));},15000);socket.once('close',()=>{clearTimeout(timer);done();});});
+ const capabilityStatus=async(capability:string)=>{privateValues.push(capability);const url=new URL('/api/auth/session',runtime.brokerOrigin);url.hostname='127.0.0.1';const response=await fetch(url,{headers:{Authorization:'Bearer '+capability},signal:AbortSignal.timeout(15000)});await response.arrayBuffer();return response.status;};
  const history=async(owner:typeof owners[number],sessionId=owner.sessionId)=>{const projections=await rpc(owner,'session/projections',{request:{sessionId}});assert.equal(projections.kind,'sequenced');return rpc(owner,'session/page',{request:{address:{kind:'session',sessionId},throughSeq:projections.asOfSeq,maxMessages:100}});};
  const waitTurn=async(owner:typeof owners[number],sessionId:string,requestId:string,kind:string)=>{const deadline=Date.now()+90000;while(Date.now()<deadline){const page=await history(owner,sessionId),terminal=terminalTurnFor(page.records,requestId);if(terminal){assert.equal(terminal.reason.kind,kind,'Correlated request must reach expected terminal turn');return {terminal,page};}await new Promise(resolve=>setTimeout(resolve,250));}throw Error('No correlated native terminal turn for '+kind+' within90s');};
  const newSelectedSession=async(owner:typeof owners[number],channel=owner.channels[0])=>{const session=await rpc(owner,'session/create',{request:{cwd:'/workspace'}});await rpc(owner,'session/selectModel',{request:{sessionId:session.sessionId,provider:channel.route,model:channel.model}});return session.sessionId;};
@@ -176,9 +179,10 @@ try {
  });
  await check('actual concurrent native composer calls consume own provider/model/key and stream distinct answers',async()=>{
   const markers=Object.fromEntries(owners.map(owner=>[owner.id,'NATIVE_ACCEPTANCE:'+randomUUID()]));
+  model.armBarrier({markers,channel:'acceptance-primary',timeoutMs:15000});
   const chats=await Promise.all(owners.map((owner,i)=>nativeChat(pages[i],owner,{marker:markers[owner.id],...i===0?{attachment}:{}})));
   for(let i=0;i<owners.length;i++){const owner=owners[i],other=owners[1-i];owner.sessionId=chats[i].sessionId;await waitTurn(owner,owner.sessionId,chats[i].requestId,'completed');for(const channel of other.channels)assert.equal((await pages[i].locator('body').innerText()).includes(channel.answer),false);assert.ok(model.requests.some((r:any)=>r.marker===markers[owner.id]&&r.owner===owner.id&&r.channel===owner.channels[0].route&&r.stream&&r.modelMatches));}
-  assert.ok(overlappingOwnerRequests(model.requests,markers),'Actual A/B chat request intervals must overlap; same-owner/title requests do not count');report.concurrentMarkers=markers;
+  assert.equal(model.barrier.status,'released');assert.ok(overlappingOwnerRequests(model.requests,markers),'Actual A/B chat request intervals must overlap; same-owner/title requests do not count');report.concurrentMarkers=markers;report.providerBarrier=model.barrier;
  });
  await check('official composer switches both owners to their distinct secondary channel and persists defaults',async()=>{
   report.nativeDefaultsBefore={};
@@ -186,7 +190,7 @@ try {
    const deadline=Date.now()+15000;let catalog;do{catalog=await rpc(owner,'session/modelCatalog');if(catalog.default.provider===channel.route&&catalog.default.model===channel.model)break;await new Promise(resolve=>setTimeout(resolve,250));}while(Date.now()<deadline);assert.equal(catalog.default.provider,channel.route);assert.equal(catalog.default.model,channel.model);report.nativeDefaultsBefore[owner.id]=catalog.default;
   }
  });
- await check('native official settings fit light/dark desktop and 390px mobile without key readback',async()=>{await captureThemes(pages[0],output,privateValues);});
+ await check('original native settings light dark and 390px layout with reachable controls and no key readback',async()=>{report.nativeMobileLayout=await captureThemes(pages[0],output,privateValues);});
  await check('real official image upload has an owner readback baseline and B cannot reuse its exact reference',async()=>{
   const [a,b]=owners,page=await history(a);
   const reference=findUploadedImage(page,attachment.name);assert.ok(reference,'Official uploaded image must be durably referenced by A session');
@@ -199,7 +203,8 @@ try {
   report.attachmentProof={ownerReadTwice:true,decodedImageMatches:true,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),foreignSessionDenied:true,foreignReferenceInOwnSessionDenied:true};
  });
  await check('refresh and relogin preserve own provider catalog and own history',async()=>{
-  for(let i=0;i<owners.length;i++){const owner=owners[i];await pages[i].reload();assert.ok(JSON.stringify(await rpc(owner,'session/list',{_request:{}})).includes(owner.sessionId));await pages[i].request.post(origin+'/metaontoos-platform/auth/logout',{data:{},headers:{Origin:origin}});await loginOwner(pages[i],origin,owner,password);owner.cookie=(await contexts[i].cookies()).map((c:any)=>c.name+'='+c.value).join('; ');privateValues.push(owner.cookie);assert.ok(JSON.stringify(await rpc(owner,'session/modelCatalog')).includes(owner.model));assert.ok(JSON.stringify(await rpc(owner,'session/list',{_request:{}})).includes(owner.sessionId));}
+  report.loginLifetime=[];
+  for(let i=0;i<owners.length;i++){const owner=owners[i];await pages[i].reload();assert.ok(JSON.stringify(await rpc(owner,'session/list',{_request:{}})).includes(owner.sessionId));const before=privateBindings.get(owner.accountId).owner.capability;assert.equal(await capabilityStatus(before),200);const socket=await connectStream(origin,owner),closed=closedStream(socket,'Logout');const response=await pages[i].request.post(origin+'/metaontoos-platform/auth/logout',{data:{},headers:{Origin:origin}});assert.equal(response.status(),200);await closed;assert.equal(await capabilityStatus(before),401);await loginOwner(pages[i],origin,owner,password);owner.cookie=(await contexts[i].cookies()).map((c:any)=>c.name+'='+c.value).join('; ');privateValues.push(owner.cookie);assert.ok(JSON.stringify(await rpc(owner,'session/modelCatalog')).includes(owner.model));assert.ok(JSON.stringify(await rpc(owner,'session/list',{_request:{}})).includes(owner.sessionId));const after=privateBindings.get(owner.accountId).owner.capability;assert.notEqual(after,before);assert.equal(await capabilityStatus(before),401);report.loginLifetime.push({owner:owner.id,oldSocketClosed:true,oldCapabilityRejectedAfterRelogin:true,rotated:true,beforeSha256:createHash('sha256').update(before).digest('hex'),afterSha256:createHash('sha256').update(after).digest('hex')});}
  });
  await check('cold production factory restore retains owner volumes, config and conversation history',async()=>{
   await Promise.all(pages.map(page=>page.goto('about:blank')));await runtime.close();runtime=await start();report.nativeDefaultsAfter={};
@@ -211,7 +216,8 @@ try {
  });
  await check('guessed cross-owner session/attachment and stale account headers fail closed',async()=>{
   const [a,b]=owners;assert.equal((await rpcRaw(b,'settings/describe',{}, {accountMatch:a.accountId})).status,409);
-  assert.equal((await rpcRaw(a,'host/processes',{})).status,403);
+  assert.equal((await rpcRaw(a,'credentials/resolve',{ref:'ACCEPTANCE_PRIMARY_API_KEY'})).status,403);
+  assert.equal((await rpcRaw(b,'credentials/resolve',{ref:'ACCEPTANCE_PRIMARY_API_KEY'})).status,403);
   assert.ok(!JSON.stringify(await rpc(b,'session/list',{_request:{}})).includes(a.sessionId));
   const otherPage=await rpcRaw(b,'session/page',{request:{address:{kind:'session',sessionId:a.sessionId},throughSeq:1,maxMessages:20}});assert.equal(otherPage.value.result?.error?.code,'session/not-found');assert.ok(!JSON.stringify(otherPage.value).includes(a.answer));
   const unauthorized=await fetch(origin+'/api/settings/describe',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({type:'client-request',rpcId:randomUUID(),method:'settings/describe',payload:{args:{}}})});assert.equal(unauthorized.status,401);
@@ -244,15 +250,16 @@ try {
   const recovery=await recover(a);report.unreachableFailure={marker,terminal,recovery};
  });
  await check('account change and expired login stop stale native access',async()=>{
-  const [a,b]=owners,activeSocket=await connectStream(origin,b);
+  const [a,b]=owners,activeSocket=await connectStream(origin,b),switchSocket=await connectStream(origin,a),switchClosed=closedStream(switchSocket,'Account switch'),oldCapability=privateBindings.get(a.accountId).owner.capability;
   const closed=new Promise<void>((done,reject)=>{const timer=setTimeout(()=>{activeSocket.terminate();reject(Error('Expired account native stream remained open'));},10000);activeSocket.once('close',()=>{clearTimeout(timer);done();});});
   await pages[0].request.post(origin+'/metaontoos-platform/auth/login',{data:{email:b.email,password},headers:{Origin:origin}});
+  await switchClosed;assert.equal(await capabilityStatus(oldCapability),401);report.accountSwitchLifetime={oldSocketClosed:true,oldCapabilityRejected:true};
   const changedCookie=(await contexts[0].cookies()).map((c:any)=>c.name+'='+c.value).join('; ');privateValues.push(changedCookie);
   assert.equal((await rpcRaw({...a,cookie:changedCookie},'settings/describe')).status,409);
   await admin`update metaontoos_identity.sessions set expires_at=created_at+interval '1 millisecond' where workspace_id=${workspaceId} and account_id=${b.accountId}`;
   assert.equal((await rpcRaw(b,'settings/describe')).status,401);await closed;await pages[1].reload();await pages[1].waitForURL(url=>url.pathname==='/website/login');
  });
- assert.deepEqual(report.pageErrors,[],'Unexpected browser runtime errors');assert.deepEqual(report.unexpectedDenied,[],'Unexpected denied official browser calls');report.checksCompleted=true;
+ assert.deepEqual((report.authFailures??[]).filter((event:any)=>!(event.status===401&&['refresh and relogin preserve own provider catalog and own history','account change and expired login stop stale native access'].includes(event.check))),[],'Unexpected authorization diagnostic failures');assert.deepEqual((report.gatewayDiagnostics??[]).filter((event:any)=>event.status>=500),[],'Unexpected native gateway server failures');assert.deepEqual(report.pageErrors,[],'Unexpected browser runtime errors');assert.deepEqual(report.unexpectedDenied,[],'Unexpected denied official browser calls');report.checksCompleted=true;
 }catch(error){report.failure={check:current,message:redact(error)};console.error('Native personal runtime acceptance failed at '+current+'; safe report written.');process.exitCode=1;
  await writeFile(resolve(output,'report.json'),JSON.stringify(report,null,2));
  await captureRuntime().catch(error=>{report.runtimeDiagnosticFailure=diagnosticRedact(error);});
@@ -265,11 +272,11 @@ try {
   while(Date.now()<deadline){try{const command=JSON.parse(await readFile(resolve(runtimeRoot,'diagnostic-command.json'),'utf8'));await unlink(resolve(runtimeRoot,'diagnostic-command.json'));if(command.action==='release')break;if(command.action==='snapshot')report.liveSnapshot=await snapshotPages();if(command.action==='probes')await diagnosePool();await writeFile(resolve(output,'report.json'),JSON.stringify(report,null,2));}catch(error:any){if(error.code!=='ENOENT')report.commandDiagnosticFailure=diagnosticRedact(error);}await new Promise(resolve=>setTimeout(resolve,1000));}
  }
 }finally{
- const cleanupStage=async(stage:string)=>{report.cleanup.stage=stage;await mkdir(output,{recursive:true});await writeFile(resolve(output,'report.json'),JSON.stringify(report,null,2));};
+ const cleanupStage=async(stage:string)=>{report.cleanup.stage=stage;try{await mkdir(output,{recursive:true});await writeFile(resolve(output,'report.json'),JSON.stringify(report,null,2));}catch(error){report.cleanup.reportFailure=diagnosticRedact(error);process.exitCode=1;}};
  await cleanupStage('browser');try{await browser?.close();}catch(error){report.cleanup.browserFailure=diagnosticRedact(error);process.exitCode=1;}
  await cleanupStage('factory');try{await runtime?.close();report.cleanup.runtime=true;}catch(error){report.cleanup.runtimeFailure=diagnosticRedact(error);process.exitCode=1;}
  nodeHttp.request=originalHttpRequest;
- await cleanupStage('api-and-fixtures');await app?.close();await provider.close();await model.close();report.modelRequests=model.requests;report.modelRejected=model.rejected;report.modelPeak=model.peak;
+ for(const [name,close]of [['app',()=>app?.close()],['identity-provider',()=>provider.close()],['model-provider',()=>model.close()]] as const){await cleanupStage(name);try{await close();report.cleanup[name]=true;}catch(error){report.cleanup[name+'Failure']=diagnosticRedact(error);process.exitCode=1;}}report.modelRequests=model.requests;report.modelRejected=model.rejected;report.modelPeak=model.peak;report.providerBarrier=model.barrier;
  await cleanupStage('docker-owned-resources');
  try{
   report.cleanup.remainingContainers=String(await dockerRun(['ps','-aq','--filter','label=io.metaontoos.personal-runtime.pool='+poolNamespace])).trim().split(/\r?\n/).filter(Boolean);assert.deepEqual(report.cleanup.remainingContainers,[],'Owned factory must remove native and lease containers');
@@ -284,6 +291,6 @@ try {
   await admin`delete from metaontoos_shared.workspaces where id=${workspaceId}`;
   for(const table of tables)assert.equal((await admin`select 1 from ${admin(table)} where workspace_id=${workspaceId}`).length,0);report.cleanup.database=true;
  }catch(error){report.cleanup.databaseFailure=redact(error);process.exitCode=1;}
- await admin.end();report.cleanup.stage='complete';report.completed=report.checksCompleted===true&&report.cleanup.runtime===true&&report.cleanup.database===true&&report.cleanup.volumes===true&&!process.exitCode;await mkdir(output,{recursive:true});const safeReport=JSON.stringify(report,null,2);await writeFile(resolve(output,'report.json'),safeReport);await writeFile(resolve(runtimeRoot,'report.json'),safeReport,{mode:0o600});
+ try{await admin.end();report.cleanup.connection=true;}catch(error){report.cleanup.connectionFailure=diagnosticRedact(error);process.exitCode=1;}report.cleanup.stage='complete';report.completed=report.checksCompleted===true&&report.cleanup.runtime===true&&report.cleanup.database===true&&report.cleanup.volumes===true&&!process.exitCode;const safeReport=JSON.stringify(report,null,2);for(const path of [resolve(output,'report.json'),resolve(runtimeRoot,'report.json')]){try{await writeFile(path,safeReport,{mode:0o600});}catch(error){console.error('Independent report persistence failed: '+diagnosticRedact(error));process.exitCode=1;}}
 }
 if(report.completed&&report.cleanup.database&&report.cleanup.volumes)console.log('Native personal runtime acceptance passed; controlled providers only; owned resources cleaned.');
