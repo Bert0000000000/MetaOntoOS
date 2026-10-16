@@ -28,7 +28,7 @@ test('real Loader declares selectable canonical identity and inherits every raw 
  assert.deepEqual(await f.ctx.agentPresets.list(),[{id:'metaontoos',name:'MetaOntoOS',description:definition.description}]);
  const next=f.definitions.get('metaontoos');
  assert.deepEqual(next.plugins.slice(1),before.plugins.slice(1));
- assert.equal(next.plugins[0].config.prefix,definition.employee.instructions);
+ assert.ok(next.plugins[0].config.prefix.includes(definition.employee.instructions));
  assert.deepEqual(f.entry.options.config,before);
  assert.equal(f.ctx.agentPresets.defaultId,'standard');
  assert.equal(f.manager.entries().length,1);
@@ -68,7 +68,7 @@ test('a resolved native persona module is replaced in place without losing any s
  const f=await fixture(t);f.entry.options.config.plugins[0].name=pathToFileURL(require.resolve('@deepseek-ai/dsh-persona')).href;
  await f.manager.refresh();const next=f.definitions.get('metaontoos');
  assert.equal(next.plugins.length,f.entry.options.config.plugins.length);
- assert.equal(next.plugins[0].config.prefix,definition.employee.instructions);
+ assert.ok(next.plugins[0].config.prefix.includes(definition.employee.instructions));
  assert.deepEqual(next.plugins.slice(1),f.entry.options.config.plugins.slice(1));
 });
 test('failed declaration activation can retry, refreshes serialize, and stopped owners cannot re-register',async t=>{
@@ -88,7 +88,7 @@ test('real native registry activates a scoped persona, offers a lease and rebuil
    await ctx.plugin({apply(scope){scope.provide('sessionProjections',{register:()=>{}});}});
    await ctx.plugin(SystemPrompt,{personaPrefix:'Deployment persona'});
    await ctx.plugin(Registry,{default:'standard'});
-   const native={id:'standard',plugins:[{id:'persona',name:'@deepseek-ai/dsh-persona',config:{prefix:'Native'}},{id:'native',name:'cordis:group',group:true,config:[]}]};
+   const native={id:'standard',plugins:[{id:'persona',name:'@deepseek-ai/dsh-persona',config:{prefix:'Native',includeRuntimeContext:false}},{id:'native',name:'cordis:group',group:true,config:[]}]};
    await ctx.plugin({apply(scope){scope.provide('configEditor',{entries:()=>[{disabled:false,options:{id:'preset-standard',name:'@deepseek-ai/dsh-agent-preset',config:native}}]});}});
    manager=registerMetaOntoOSPreset(ctx,{packageRoot});await manager.refresh();
    const roster=await ctx.agentPresets.remoteExportList();
@@ -99,7 +99,11 @@ test('real native registry activates a scoped persona, offers a lease and rebuil
    const lease=await ctx.agentPresets.acquireScope('metaontoos');
    try{
     const prompt=await ctx.systemPrompt.assemble({scope:lease.key});
-    assert.equal(prompt.sections.some(section=>section.text===definition.employee.instructions),true);
+    const persona=prompt.sections.find(section=>section.text.includes(definition.employee.instructions));assert.ok(persona,'The real scoped prompt receives the canonical instructions');
+    const employee=definition.employee,ordered=[employee.role,...employee.responsibilities,employee.instructions,...employee.boundaries,employee.inputRequirements,employee.outputRequirements,...employee.skills.flatMap(skill=>[skill.name,skill.description,skill.content])];
+    let position=-1;
+    for(const fragment of ordered){const next=persona.text.indexOf(fragment,position+1);assert.ok(next>position,`The real scoped persona must contain the canonical section in order: ${fragment.slice(0,50)}`);position=next;}
+    assert.equal(manager.entries()[0].options.config.plugins[0].config.includeRuntimeContext,false,'The native runtime-context policy survives persona replacement');
    }finally{await lease[Symbol.asyncDispose]();}
    await manager.stop();assert.equal((await ctx.agentPresets.list()).length,0);
   }finally{await manager?.stop();await ctx.fiber.dispose();}

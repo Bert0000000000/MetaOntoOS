@@ -6,19 +6,33 @@ import definition from '../../../frontend/packages/workbench/src/contracts/metao
 
 const declaration='@deepseek-ai/dsh-agent-preset',persona='@deepseek-ai/dsh-persona';
 const entryId='metaontoos-managed-agent-preset';
+/** Every operational section shown in the built-in employee is also consumed
+ * by its native Agent. Skill ordering follows the canonical definition. */
+const personaPrefix=(()=>{
+ const employee=definition.employee;
+ return [
+  `角色：${employee.role}`,
+  `职责：\n${employee.responsibilities.map(value=>`- ${value}`).join('\n')}`,
+  employee.instructions,
+  `能力边界：\n${employee.boundaries.map(value=>`- ${value}`).join('\n')}`,
+  `输入要求：\n${employee.inputRequirements}`,
+  `输出要求：\n${employee.outputRequirements}`,
+  `技能：\n${employee.skills.map(skill=>`${skill.name}\n${skill.description}\n${skill.content}`).join('\n\n')}`,
+ ].join('\n\n');
+})();
 /** Derive from the live raw Standard composition, retaining policy baselines and !!js selectors. */
 function presetFrom(standard,personaModule){
  if(!standard||!Array.isArray(standard.plugins))throw new Error('Standard preset composition is unavailable.');
  const next=structuredClone(standard);
  next.id=definition.id;next.name=definition.name;next.description=definition.description;
  const isPersona=row=>row.name===persona||row.name===personaModule;
- const replace=rows=>rows.map(row=>isPersona(row)?{...row,disabled:false,config:{prefix:definition.employee.instructions}}:row.group&&Array.isArray(row.config)?{...row,config:replace(row.config)}:row);
+ const replace=rows=>rows.map(row=>isPersona(row)?{...row,disabled:false,config:{...row.config,prefix:personaPrefix}}:row.group&&Array.isArray(row.config)?{...row,config:replace(row.config)}:row);
  let personaCount=0;
  const count=rows=>{for(const row of rows){if(isPersona(row))personaCount++;if(row.group&&Array.isArray(row.config))count(row.config);}};
  count(next.plugins);
  if(personaCount>1)throw new Error('Standard preset has ambiguous persona rows.');
  next.plugins=replace(next.plugins);
- if(!personaCount){if(next.plugins.some(row=>row.id==='metaontoos-persona'))throw new Error('MetaOntoOS persona row conflicts.');next.plugins.push({id:'metaontoos-persona',name:persona,config:{prefix:definition.employee.instructions}});}
+ if(!personaCount){if(next.plugins.some(row=>row.id==='metaontoos-persona'))throw new Error('MetaOntoOS persona row conflicts.');next.plugins.push({id:'metaontoos-persona',name:persona,config:{prefix:personaPrefix}});}
  return next;
 }
 
