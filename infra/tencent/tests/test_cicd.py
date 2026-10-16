@@ -333,7 +333,9 @@ class WorkerTests(unittest.TestCase):
             "import sys\nfrom pathlib import Path\n"
             "sys.path.insert(0, " + repr(str(KIT)) + ")\nimport ci_server\n"
             "ci_server.ROOT = Path(" + repr(str(self.root)) + ")\n"
-            "ci_server.worker(sys.argv[2],sys.argv[3],int(sys.argv[4]),sys.argv[5])\n",
+            "ci_server.worker(sys.argv[2],sys.argv[3],int(sys.argv[4]),sys.argv[5])\n"
+            # A durable receipt precedes process teardown and inherited-fd closure.
+            "import time; time.sleep(.1)\n",
             encoding="utf-8")
         self.server.INSTALLED = helper
 
@@ -346,7 +348,10 @@ class WorkerTests(unittest.TestCase):
         while time.monotonic() < deadline:
             result = self.server.dispatch("status " + revision, io.BytesIO())
             if result["status"] != "running":
-                return result
+                released = self.server.lock_file(self.root)
+                if released is not None:
+                    released.close()
+                    return result
             time.sleep(.05)
         self.fail("Detached test worker did not finish")
 
