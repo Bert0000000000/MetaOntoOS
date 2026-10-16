@@ -1,0 +1,19 @@
+{
+  "sourceRevision": "fb917b6e8e506e7769b5b5bf3c11ce033ef8459c",
+  "runId": 38825380961,
+  "url": "https://github.com/Bert0000000000/MetaOntoOS/actions/runs/38825380961",
+  "sourceJobId": 116731534180,
+  "sourceJobConclusion": "failure",
+  "backend": {"tests": 141, "passed": 141, "failed": 0},
+  "database": {"tests": 47, "passed": 47, "failed": 0},
+  "source": {"tests": 838, "passed": 834, "failed": 2},
+  "failedTests": [
+    "curated personal host can consume the real durable recognition session service through its declared Cordis scope",
+    "curated personal policy adapter can enumerate the official configuration loader through its declared scope"
+  ],
+  "failure": "ENOENT reading integrations/dsh-workbench/.local/prototypes/active.json: the new curated-host tests ran before the existing runtime setup and platform-client build steps.",
+  "correction": "Move the unchanged Typecheck and build both official dsh clients step before Run all source tests. No tests or assertions removed, skipped or weakened.",
+  "independentNarrowReview": {"critical": 0, "important": 0, "minor": 0},
+  "localPreparedRuntimeChecks": {"curatedHostTestsPassed": 2, "developmentTestsPassed": 9, "notCleanCiProof": true},
+  "correctedRevisionCleanCi": "pending"
+}
