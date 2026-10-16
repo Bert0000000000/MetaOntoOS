@@ -6,7 +6,6 @@ import type {} from '@deepseek-ai/dsh-client-ui-layout/client';
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client';
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client';
 import type {} from '@deepseek-ai/dsh-client-ui-session/client';
-import type {} from '@deepseek-ai/dsh-client-ui-settings/client';
 import {bindRecognitionSession,observeRecognitionNavigation} from './recognition-navigation.mjs';
 import { apply as applyWorkbench, inject as workbenchInject } from './client.mjs';
 import { AuthGate } from './framework/AuthGate';
@@ -29,13 +28,14 @@ import recognitionStyles from '../../../frontend/packages/workbench/src/features
 import ontologyStyles from '../../../frontend/packages/workbench/src/features/ontology/ontology.css';
 import {SharedPage} from '../../../frontend/packages/workbench/src/features/shared/SharedPage';
 import {createHttpSharedService} from '../../../frontend/packages/workbench/src/services/http-shared-service';
-import {AiPage} from '../../../frontend/packages/workbench/src/features/ai/AiPage';
-import {createNativeModelCatalogService} from '../../../frontend/packages/workbench/src/services/native-model-catalog-service';
+import {AiHubPage} from '../../../frontend/packages/workbench/src/features/ai/AiHubPage';
+import {createEmployeeRuntimeDirectory} from './employee-runtime-directory';
 import {createHttpAiService} from '../../../frontend/packages/workbench/src/services/http-ai-service';
 import aiStyles from '../../../frontend/packages/workbench/src/features/ai/ai.css';
+import employeeStyles from '../../../frontend/packages/workbench/src/features/ai/employees/employee.css';
 import sharedStyles from '../../../frontend/packages/workbench/src/features/shared/shared.css';
 
-export const inject = [...workbenchInject, 'theme','uiSession'];
+export const inject = [...workbenchInject, 'theme','uiSession','remote','remote.session'];
 const HOME = 'metaontoos-home' as MainPanelId;
 const WEBSITE = 'metaontoos-website' as MainPanelId;
 
@@ -43,7 +43,7 @@ export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   let identity: PlatformIdentity | null = null;
@@ -52,7 +52,7 @@ export function apply(ctx: Context) {
   function services() {
     const current = generation;
     const fetch = createIdentityFetch(() => identity, globalThis.fetch.bind(globalThis), () => generation === current);
-    return { nativeModels:createNativeModelCatalogService({fetch,isCurrent:()=>generation===current}), ai:createHttpAiService({fetch}), recognition:createHttpRecognitionService({fetch}), ontology: createHttpOntologyServices({ fetch, onSnapshot: snapshot => { if (generation === current) publishLiveOntology(snapshot); } }), shared: createHttpSharedService({ fetch }) };
+    return { ai:createHttpAiService({fetch}), employeeRuntime:createEmployeeRuntimeDirectory({catalog:()=>ctx.remote.session.modelCatalog(),current:()=>generation===current,openWorkbench:()=>ctx.layout.selectPanel(HOME)}), recognition:createHttpRecognitionService({fetch}), ontology: createHttpOntologyServices({ fetch, onSnapshot: snapshot => { if (generation === current) publishLiveOntology(snapshot); } }), shared: createHttpSharedService({ fetch }) };
   }
   let currentServices = services();
   let ontologyServices = currentServices.ontology, sharedService = currentServices.shared;
@@ -121,7 +121,7 @@ export function apply(ctx: Context) {
       <OntologyPage key={platformIdentityKey(user)} service={ontologyServices.ontology} draftService={ontologyServices.drafts} modeling={ontologyServices.modeling} recognition={currentServices.recognition} sessionId={accountSessionId(user, sessionId)} />
     </WorkbenchUIProvider>;
   }
-  function PlatformAi(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><AiPage key={platformIdentityKey(user)} service={currentServices.ai} nativeModels={currentServices.nativeModels}/></WorkbenchUIProvider>;}
+  function PlatformAi(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><AiHubPage key={platformIdentityKey(user)} service={currentServices.ai} runtime={currentServices.employeeRuntime}/></WorkbenchUIProvider>;}
   function PlatformShared(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><SharedPage key={platformIdentityKey(user)} service={sharedService} authMode={accountMode?'account':undefined}/></WorkbenchUIProvider>;}
   function PlatformWebsite(){const user=useIdentity();return user?<WebsitePanel onOpenWorkbench={()=>ctx.layout.selectPanel(HOME)}/>:null;}
   applyWorkbench(ctx, { mainPages: { ONTO: PlatformOntology,SHARED:PlatformShared,AI:PlatformAi }, prototypeMode: false });

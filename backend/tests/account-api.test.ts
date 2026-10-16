@@ -83,3 +83,44 @@ test('HTTP login binds real verified account to each business call and logout ca
     });}finally{await admin.end();}
   }
 });
+
+test('accounts GET coalesces only pending valid-cookie verification and rechecks every current authorization',async t=>{
+ assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');
+ const {randomBytes}=await import('node:crypto'),{SharedRepository}=await import('../src/shared/repository.ts'),{IdentityService}=await import('../src/identity/service.ts');
+ const provider=await providerFixture(),bootstrapToken=randomUUID(),password='HTTP-Fixture-Password-729!';
+ const config={...await readConfig(),vaultKey:randomBytes(32).toString('base64url'),workspaceId:'test-account-coalesce-'+randomUUID(),webOrigin:'http://127.0.0.1:3103',auth:{url:provider.url,anonKey:'fixture-anon-key',serviceRoleKey:'fixture-service-key',bootstrapEmail:'admin@example.test',bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')}};
+ const app=await createApp(config),server=app.getHttpAdapter().getInstance(),shared=new SharedRepository(config),identity=new IdentityService(config),admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}});
+ const read=(cookie?:string)=>server.inject({method:'GET',url:'/api/auth/accounts',headers:{authorization:'Bearer '+config.apiToken,...(cookie?{cookie}:{})}});
+ const wait=async(check:()=>boolean)=>{for(let i=0;i<200&&!check();i++)await new Promise(r=>setTimeout(r,5));assert.ok(check(),'fixture barrier reached');};
+ let listReads=0,gate:Promise<void>|undefined,release=()=>{};
+ const original=IdentityService.prototype.listAccounts;
+ t.mock.method(IdentityService.prototype,'listAccounts',async function(this:InstanceType<typeof IdentityService>,actor:any){listReads++;if(gate)await gate;return original.call(this,actor);});
+ try{
+  const initialized=await identity.initialize({email:config.auth.bootstrapEmail,password,bootstrapToken}),root=await identity.resolve(initialized.cookie.split(';')[0]);let state=(await shared.load()).state;
+  const member=async(roleIds:string[])=>{state=(await shared.command({revision:state.revision,action:'member-save',payload:{id:'gate-admin',name:'Gate admin',kind:'human',email:'gate@example.test',roleIds}})).state;};
+  await member(['administrator']);await identity.createAccount(root,{principalId:'gate-admin',email:'gate@example.test',password});
+  const login=async()=>(await identity.login({email:'gate@example.test',password})).cookie.split(';')[0]!;
+  const cookie=await login(),other=await login();
+  await t.test('overlapping same cookie joins once, other cookies stay independent, malformed cookies cannot join',async()=>{
+   const count=provider.userRequests,lists=listReads;provider.flags({holdUser:true});const requests=Array.from({length:8},()=>read(cookie));const different=read(other);
+   try{await wait(()=>provider.userRequests===count+1);
+    for(const malformed of [undefined,'metaontoos_session=bad',cookie+'; '+cookie,cookie+'; metaontoos_session=bad'])assert.equal((await read(malformed)).statusCode,401);
+    provider.flags({holdUser:false});for(const response of await Promise.all([...requests,different]))assert.equal(response.statusCode,200,response.body);
+    assert.equal(provider.userRequests,count+2,'one pending verify per valid cookie, not one verify per asset');assert.equal(listReads,lists+9,'each response performs its own current authorization');
+    assert.equal((await read(cookie)).statusCode,200);assert.equal(provider.userRequests,count+3,'settled success is never cached');
+   }finally{provider.flags({holdUser:false});await Promise.allSettled([...requests,different]);}
+  });
+  await t.test('settled verification failures are removed and fresh reads can recover',async()=>{
+   const count=provider.userRequests;provider.flags({holdUser:true,userUnavailable:true});const requests=Array.from({length:3},()=>read(cookie));
+   try{await wait(()=>provider.userRequests===count+1);provider.flags({holdUser:false});for(const r of await Promise.all(requests))assert.equal(r.statusCode,503);assert.equal(provider.userRequests,count+1);provider.flags({userUnavailable:false});assert.equal((await read(cookie)).statusCode,200);assert.equal(provider.userRequests,count+2);}finally{provider.flags({holdUser:false,userUnavailable:false});await Promise.allSettled(requests);}
+  });
+  for(const action of ['revoke','logout'])await t.test(action+' committed after shared resolve still denies every accounts read',async()=>{
+   const fresh=await login(),before=listReads;gate=new Promise<void>(r=>{release=r;});provider.flags({holdUser:true});const count=provider.userRequests,requests=Array.from({length:3},()=>read(fresh));
+   try{await wait(()=>provider.userRequests===count+1);provider.flags({holdUser:false});await wait(()=>listReads===before+3);
+    if(action==='revoke')await member([]);else await identity.logout(fresh);
+    gate=undefined;release();for(const r of await Promise.all(requests))assert.equal(r.statusCode,action==='logout'?401:403,r.body);
+    assert.equal((await read(fresh)).statusCode,action==='logout'?401:403);
+   }finally{gate=undefined;release();provider.flags({holdUser:false});await Promise.allSettled(requests);if(action==='revoke')await member(['administrator']);}
+  });
+ }finally{gate=undefined;release();provider.flags({holdUser:false});await Promise.all([app.close(),shared.close(),identity.close(),provider.close()]);try{await admin.begin(async tx=>{for(const table of ['metaontoos_identity.sessions','metaontoos_identity.accounts','metaontoos_shared.history'])await tx`delete from ${tx(table)} where workspace_id=${config.workspaceId}`;await tx`delete from metaontoos_shared.workspaces where id=${config.workspaceId}`;});}finally{await admin.end();}}
+});

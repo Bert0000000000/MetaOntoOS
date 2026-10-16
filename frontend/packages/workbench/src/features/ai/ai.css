@@ -8,3 +8,4 @@
 
 /* Native Modal provides the viewport padding box; only this AI confirmation opts into scrolling. */
 .moo-ai-confirmation{max-height:100%}.moo-ai-confirmation-content{min-height:0;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere}.moo-ai-confirmation>:not(.moo-ai-confirmation-content){flex-shrink:0}.moo-ai-confirmation [data-testid=ai-publish-review]{max-height:none;overflow:visible}
+.moo-ai-call-attempt{min-width:0;margin:12px 0;padding:12px;border:1px solid var(--moo-color-border,#e5e7eb);border-radius:8px}.moo-ai-call-attempt h4{margin:0 0 8px}.moo-ai-call-attempt p{margin:6px 0}

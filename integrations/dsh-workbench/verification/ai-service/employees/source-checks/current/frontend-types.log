@@ -1,0 +1,11 @@
+
+> @metaontoos/frontend@0.1.0 typecheck
+> npm run typecheck --workspaces
+
+
+> @metaontoos/website@0.1.0 typecheck
+> tsc --noEmit
+
+
+> @metaontoos/workbench@0.1.0 typecheck
+> tsc --noEmit
