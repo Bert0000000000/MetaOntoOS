@@ -62,6 +62,10 @@ export async function selectNativeModel(page,channel) {
  const rootModel=page.getByRole('menuitem',{name:/^模型/}),modelMenu=page.getByRole('menu',{name:'模型',exact:true});
  await rootModel.or(modelMenu).first().waitFor();if(await rootModel.count())await rootModel.click();
  await page.getByRole('menuitemradio').filter({hasText:channel.model}).click();
+ // Official selection closes the menu and restores trigger focus only after its
+ // async RPC settles. Filling before that barrier can lose Enter to the trigger.
+ await modelMenu.waitFor({state:'hidden'});
+ await page.getByRole('button',{name:'选择模型，当前 '+channel.model,exact:true}).waitFor();
 }
 export async function nativeChat(page,owner,{channel=owner.channels[0],newSession=true,marker='NATIVE_ACCEPTANCE:'+randomUUID(),attachment}={}) {
  if(newSession){
