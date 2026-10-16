@@ -5,6 +5,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 
 FROM dependencies AS runtime
+RUN npm install --global pnpm@10.17.1 --ignore-scripts --no-audit --no-fund && test "$(pnpm --version)" = "10.17.1" && npm cache clean --force
 RUN node node_modules/@deepseek-ai/dsh-subprocess-local/scripts/ensure-spawn-helper.mjs && node -e "require('node-pty'); require('koffi')"
 RUN mkdir -p /home/dsh/.dsh /home/dsh/.agents /workspace /run/dsh /opt/metaontoos && chown -R 1000:1000 /home/dsh /workspace /run/dsh
 COPY runtime/ /opt/metaontoos/

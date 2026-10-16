@@ -8,6 +8,20 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {createPersonalRuntimePool} from '../src/personal-runtime-pool.mjs';
 const owner={workspaceId:'workspace',accountId:'a',capability:'capability-a'};
+test('queued and late ensures rejected by intentional close have only the stable closed code',async t=>{
+ let entered,release;const running=new Promise(resolve=>entered=resolve),held=new Promise(resolve=>release=resolve);
+ const f=await fixture(t,{intercept:async args=>{if(args[0]==='run'){entered();await held;}}});
+ const first=f.pool.ensure(owner);await running;
+ const queued=f.pool.ensure(owner),rejected=assert.rejects(queued,error=>error.message==='Personal runtime unavailable.'&&error.code==='PERSONAL_RUNTIME_POOL_CLOSED');
+ const closed=f.pool.close();release();await first;await rejected;await closed;
+ await assert.rejects(f.pool.ensure(owner),error=>error.message==='Personal runtime unavailable.'&&error.code==='PERSONAL_RUNTIME_POOL_CLOSED');
+ const failed=await fixture(t,{fail:true});await assert.rejects(failed.pool.ensure(owner),error=>error.message==='Personal runtime unavailable.'&&error.code===undefined);
+});
+test('fresh activation capability recreates the runtime while preserving account volumes and validating private flags',async t=>{
+ const {pool,calls}=await fixture(t);await pool.ensure({...owner,administration:true});await pool.ensure({...owner,capability:'fresh-private-activation',administration:true});
+ const runs=calls.filter(a=>a[0]==='run');assert.equal(runs.length,2);assert.deepEqual(runs[0].filter(x=>x.startsWith('type=volume')),runs[1].filter(x=>x.startsWith('type=volume')));
+ for(const administration of [1,'true','0',{},null])await assert.rejects(pool.ensure({...owner,administration}),/Invalid personal runtime owner/);
+});
 async function fixture(t,{fail=false,intercept,afterInspect,afterCreate}={}) {
   const runtimeRoot=await mkdtemp(join(tmpdir(),'personal-pool-'));t.after(()=>rm(runtimeRoot,{recursive:true,force:true}));
   const calls=[],objects=new Map();let counter=0;

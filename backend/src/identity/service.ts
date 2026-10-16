@@ -14,7 +14,7 @@ import {assertPersistedCurrentSession} from './current-session.ts';
 
 export interface IdentityConfig {url:string;anonKey:string;serviceRoleKey:string;bootstrapEmail:string;bootstrapTokenHash:string;caFile?:string}
 export interface AccountDescription {id:string;principalId:string;email:string}
-export interface VerifiedIdentity extends AccountDescription {label:string;createdAt:string;expiresAt:string;sessionAgeMinutes:number;/** Internal transaction binding; never serialized to HTTP. */sessionId?:string}
+export interface VerifiedIdentity extends AccountDescription {label:string;createdAt:string;expiresAt:string;sessionAgeMinutes:number;/** Internal live authority; only explicitly projected to HTTP. */dshAdmin:boolean;/** Internal transaction binding; never serialized to HTTP. */sessionId?:string}
 export interface IdentitySession {user:AccountDescription&{label:string};expiresAt:string;cookie:string}
 type Database=PostgresJsDatabase<typeof schema>;
 type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
@@ -127,8 +127,9 @@ export class IdentityService {
         }
         await tx.update(schema.sessions).set({envelope:this.envelope(refreshed,session.id),providerExpiresAt:refreshed.expiresAt}).where(and(eq(schema.sessions.workspaceId,this.config.workspaceId),eq(schema.sessions.id,session.id)));
       }else this.match(account,await this.provider.verify(tokens.accessToken));
-      const verified:VerifiedIdentity={...this.description(account),label:principal.name,createdAt:new Date(created).toISOString(),expiresAt:new Date(expires).toISOString(),sessionAgeMinutes:age};
-      Object.defineProperty(verified,'sessionId',{value:session.id,enumerable:false});return verified;
+      const decision=evaluateAccess(state,{subjectId:principal.id,resourceId:'shared',action:'manage',sessionAgeMinutes:age},false);
+      const verified={...this.description(account),label:principal.name,createdAt:new Date(created).toISOString(),expiresAt:new Date(expires).toISOString(),sessionAgeMinutes:age} as VerifiedIdentity;
+      Object.defineProperties(verified,{sessionId:{value:session.id,enumerable:false},dshAdmin:{value:decision.decision==='allow'&&decision.scope==='all'&&decision.hiddenFields.length===0,enumerable:false}});return verified;
     });
     if(result instanceof DomainError)throw result;return result;
   }

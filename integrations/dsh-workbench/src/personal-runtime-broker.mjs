@@ -14,16 +14,33 @@ export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=as
  const entries=new Map(),capabilities=new Map(),revoked=new Set(),suspended=new Set(),epochs=new Map(),checks=new Map();let closed=false;
  verify??=async cookie=>{const result=await requestAccountApi(config,'/session',{cookie,timeoutMs:5000});if(result.status!==200)throw failure([401,403].includes(result.status)?result.status:503);return sessionProjection(result.payload);};
  async function verified(cookie){if(closed||!cookie||revoked.has(cookie)||suspended.has(cookie))throw failure();const epoch=epochs.get(cookie)??0;let check=checks.get(cookie);if(!check){check=Promise.resolve().then(()=>verify(cookie)).catch(error=>{throw failure([401,403].includes(error.status)?error.status:503);}).finally(()=>{if(checks.get(cookie)===check)checks.delete(cookie);});checks.set(cookie,check);}const value=await check;if(closed||revoked.has(cookie)||suspended.has(cookie)||(epochs.get(cookie)??0)!==epoch||!value?.user?.id||!Number.isFinite(Date.parse(value.expiresAt))||Date.parse(value.expiresAt)<=Date.now())throw failure();return value;}
- function entryFor(identity){let entry=entries.get(identity.user.id);if(!entry){const owner={workspaceId,accountId:identity.user.id,capability:randomBytes(32).toString('base64url')};entry={owner,grants:new Map(),empty:true};entries.set(owner.accountId,entry);capabilities.set(digest(owner.capability),entry);}return entry;}
- async function emptied(entry){if(entry.grants.size)return;if(entry.empty)return entry.stopping;entry.empty=true;const stopping=Promise.resolve().then(()=>onEmpty(entry.owner));entry.stopping=stopping;try{await stopping;}finally{if(entry.stopping===stopping)entry.stopping=undefined;}}
+ function entryFor(identity){let entry=entries.get(identity.user.id);if(!entry){const owner={workspaceId,accountId:identity.user.id,administration:true,capability:randomBytes(32).toString('base64url')};entry={owner,grants:new Map(),empty:true};entries.set(owner.accountId,entry);capabilities.set(digest(owner.capability),entry);}return entry;}
+ // An activation belongs to live login grants, independently of platform roles.
+ // Retire its capability before awaiting container shutdown, so an already
+ // admitted private request cannot inherit a later login of the same account.
+ async function emptied(entry){
+  if(entry.grants.size||entry.empty)return entry.stopping;
+  entry.empty=true;const previous=entry.owner;capabilities.delete(digest(previous.capability));
+  entry.owner={...previous,capability:randomBytes(32).toString('base64url')};
+  const stopping=Promise.resolve().then(()=>onEmpty(previous));entry.stopping=stopping;
+  try{await stopping;}finally{if(entry.stopping===stopping)entry.stopping=undefined;}
+ }
  async function suspend(cookie){suspended.add(cookie);epochs.set(cookie,(epochs.get(cookie)??0)+1);for(const entry of entries.values())if(entry.grants.delete(cookie))await emptied(entry);}
  async function revoke(cookie){revoked.add(cookie);await suspend(cookie);}
- async function resolve(cookie){let identity=await verified(cookie);const entry=entryFor(identity);if(entry.stopping){await entry.stopping;identity=await verified(cookie);if(identity.user.id!==entry.owner.accountId)throw failure();}entry.grants.set(cookie,identity);entry.empty=false;return {identity,owner:{...entry.owner}};}
- async function grant(entry,requested){
+ async function resolve(cookie){
+  let identity=await verified(cookie);const entry=entryFor(identity);
+  if(entry.stopping){await entry.stopping;identity=await verified(cookie);if(identity.user.id!==entry.owner.accountId)throw failure();}
+  entry.grants.set(cookie,identity);entry.empty=false;capabilities.set(digest(entry.owner.capability),entry);
+  return {identity,owner:{...entry.owner}};
+ }
+ // An admitted request retains its original capability across every await.
+ function currentCapability(entry,capability){if(closed||entry.owner.capability!==capability||capabilities.get(digest(capability))!==entry)throw failure(403);}
+ async function grant(entry,requested,capability=entry.owner.capability){
+  currentCapability(entry,capability);
   if(requested&&!entry.grants.has(requested))throw failure(403);
   for(const cookie of requested?[requested]:[...entry.grants.keys()]){
-   try{const identity=await verified(cookie);if(identity.user.id!==entry.owner.accountId)throw failure(403);entry.grants.set(cookie,identity);return {cookie,identity};}
-   catch(error){if(![401,403].includes(error.status))throw error;entry.grants.delete(cookie);await emptied(entry);if(requested)throw error;}
+   try{const identity=await verified(cookie);currentCapability(entry,capability);if(identity.user.id!==entry.owner.accountId)throw failure(403);entry.grants.set(cookie,identity);return {cookie,identity};}
+   catch(error){currentCapability(entry,capability);if(![401,403].includes(error.status))throw error;entry.grants.delete(cookie);await emptied(entry);currentCapability(entry,capability);if(requested)throw error;}
   }
   throw failure();
  }
@@ -31,13 +48,13 @@ export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=as
   try{
    const bearer=req.headers.authorization;
    if(typeof bearer!=='string'||!/^Bearer [A-Za-z0-9_-]{43}$/.test(bearer))throw failure();
-   const entry=capabilities.get(digest(bearer.slice(7)));if(!entry||closed)throw failure();
+   const capability=bearer.slice(7),entry=capabilities.get(digest(capability));if(!entry||closed)throw failure();
    const url=new URL(req.url||'/','http://broker.invalid');if(url.search||url.hash||url.pathname.includes('%'))throw failure(400);
    if(req.headers.origin&&req.headers.origin!==origin)throw failure(403);
    const path=url.pathname;
    if(path!=='/credentials'&&path!=='/api/auth/session'&&path!=='/api/internal/dsh/config'&&!businessPath(path))throw failure(404);
    if(path==='/credentials'&&req.method!=='POST'||['/api/auth/session','/api/internal/dsh/config'].includes(path)&&req.method!=='GET'||businessPath(path)&&!['GET','POST'].includes(req.method))throw failure(405);
-   const {cookie,identity}=await grant(entry,sessionCookieHeader(req));
+   const {cookie,identity}=await grant(entry,sessionCookieHeader(req),capability);currentCapability(entry,capability);
    if(path==='/api/auth/session')return send(res,200,identity);
    const limit=path==='/credentials'?128*1024:24*1024*1024;
    let body;
@@ -50,10 +67,10 @@ export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=as
     }
    }
    // Verify again after reading an upload. A revoked cookie cannot reuse an earlier grant.
-   await grant(entry,cookie);
+   await grant(entry,cookie,capability);currentCapability(entry,capability);
    const response=await fetch(config.origin+(path==='/credentials'?'/api/internal/personal-runtime/credentials':path),{method:req.method,headers:{Authorization:`Bearer ${config.token}`,Cookie:cookie,Accept:'application/json',Origin:origin,'X-MetaOntoOS-Account-Match':identity.user.id,...(body?{'Content-Type':'application/json'}:{})},body,redirect:'error',signal:AbortSignal.timeout(path.endsWith('/analyze')?recognitionPolicy.analysisTimeoutMs+15000:15000)});
    const payload=await jsonResponse(response,path==='/credentials'?256*1024:24*1024*1024);
-   await grant(entry,cookie);
+   await grant(entry,cookie,capability);currentCapability(entry,capability);
    return send(res,response.status,payload);
   }catch(error){return send(res,[400,401,403,404,405,413,415,422,502].includes(error.status)?error.status:503,{code:'PERSONAL_RUNTIME_UNAVAILABLE',message:'当前个人运行环境或登录授权不可用。'});}
  }

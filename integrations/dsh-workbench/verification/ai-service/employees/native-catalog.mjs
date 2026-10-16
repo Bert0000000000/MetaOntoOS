@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {safeScreenshot} from '../../personal-runtime/browser.mjs';
+import {safeScreenshot,openModels,closeSettings} from '../../personal-runtime/browser.mjs';
 
 /** Actual per-account native Remote catalog and employee UI. Call only in an owned UUID workspace. */
 export async function verifyEmployeeNativeCatalog({pages,owners,origin,command,admin,workspaceId,output,secrets,report}){
@@ -30,7 +30,7 @@ export async function verifyEmployeeNativeCatalog({pages,owners,origin,command,a
  await catalogDiagnosis(page);
  try{await models.selectOption(pair(a,1));}catch(error){report.employeeNativeCatalogUi=safeMetadata({options:await models.locator('option').evaluateAll(nodes=>nodes.map(n=>({value:n.value,label:n.label}))),alerts:await detail(page).getByRole('alert').allTextContents()});throw error;}
  const aOptions=await models.locator('optgroup option').evaluateAll(nodes=>nodes.map(n=>n.value));for(let i=0;i<a.channels.length;i++)assert.ok(aOptions.includes(pair(a,i)));for(let i=0;i<b.channels.length;i++)assert.ok(!aOptions.includes(pair(b,i)));
- await detail(page).getByRole('button',{name:'打开个人 dsh 设置',exact:true}).click();const dialog=page.getByRole('dialog',{name:'个人配置',exact:true});await dialog.waitFor();await dialog.getByRole('button',{name:'模型',exact:true}).click();await dialog.getByRole('listitem').filter({hasText:a.channels[1].route}).waitFor();await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+ await detail(page).getByRole('button',{name:'前往工作台配置模型',exact:true}).click();await page.getByTestId('platform-home').waitFor();const dialog=await openModels(page);await dialog.getByRole('listitem').filter({hasText:a.channels[1].route}).waitFor();await closeSettings(page);await page.getByTestId('metaontoos-center-AI').click();await detail(page).getByLabel('员工名称',{exact:true}).waitFor();assert.equal(await detail(page).getByLabel('员工名称',{exact:true}).inputValue(),'个人目录验收员工');assert.equal(await detail(page).getByLabel('角色',{exact:true}).inputValue(),'资料核对');assert.equal(await detail(page).getByLabel('职责',{exact:true}).inputValue(),'核对来源和事实');
  assert.equal(await models.inputValue(),JSON.stringify([a.channels[1].route,a.channels[1].model]));
  await detail(page).getByRole('button',{name:'保存草稿',exact:true}).click();await detail(page).getByRole('heading',{name:'个人目录验收员工',exact:true}).waitFor();await detail(page).getByRole('status').filter({hasText:'正在提交'}).waitFor({state:'hidden'});
  const listing=await request(page,'/resources?kind=employee');assert.equal(listing.status,200,'Author employee catalog request must succeed');assert.ok(Array.isArray(listing.body.resources),'Author employee catalog must return resources');let employee=listing.body.resources.find(r=>r.key==='native-catalog-employee');assert.ok(employee);assert.deepEqual(employee.draft.provider,{mode:'named',providerId:a.channels[1].route,modelId:a.channels[1].model});
@@ -46,7 +46,7 @@ export async function verifyEmployeeNativeCatalog({pages,owners,origin,command,a
  await reader.reload();await reader.getByTestId('platform-home').waitFor();await reader.getByTestId('metaontoos-center-AI').click();await catalog(reader).getByRole('button').filter({hasText:employee.name}).click();await waitPair(reader,pair(b,0));assert.equal(await detail(reader).getByLabel('员工名称',{exact:true}).isDisabled(),true);
  await safeScreenshot(reader,resolve(output,'employee-native-reader.png'),secrets);
  const metadata=JSON.stringify({a:aOptions,b:bOptions,employee});for(const secret of secrets)if(secret)assert.equal(metadata.includes(secret),false,'Employee catalog DTO must not contain private material');
- report.employeeNativeCatalog={employeeId:employee.id,actualPersonalRemote:true,authorNamedReferenceSaved:true,existingSettingsOpened:true,aOnlyOwnCatalog:true,bOnlyOwnCatalog:true,unavailableSavedReferenceExplicit:true,readerUiDisabled:true,readerMutationsDenied:true,readerReloadReadback:true,fixedVersionReadback:true,employeeRuntimeExecutionConfirmed:false};
+ report.employeeNativeCatalog={employeeId:employee.id,actualPersonalRemote:true,authorNamedReferenceSaved:true,existingSettingsOpened:true,unsavedConfigSurvivesSettingsTrip:true,aOnlyOwnCatalog:true,bOnlyOwnCatalog:true,unavailableSavedReferenceExplicit:true,readerUiDisabled:true,readerMutationsDenied:true,readerReloadReadback:true,fixedVersionReadback:true,employeeRuntimeExecutionConfirmed:false};
  // Leave the ordinary conversation selected for the existing native composer tests.
  for(const tab of pages)await tab.getByTestId('metaontoos-home').click();
 }

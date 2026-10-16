@@ -1,5 +1,5 @@
 import type {EmployeeRuntimeDirectory,EmployeeModelCatalog} from '../../../frontend/packages/workbench/src/contracts/employee-runtime.ts';
-type Options={catalog:()=>Promise<unknown>;current:()=>boolean;openSettings:()=>void};
+type Options={catalog:()=>Promise<unknown>;current:()=>boolean;openWorkbench:()=>void};
 const object=(v:unknown):v is Record<string,unknown>=>Boolean(v)&&typeof v==='object'&&!Array.isArray(v);
 const text=(v:unknown,max=200):v is string=>typeof v==='string'&&Boolean(v.trim())&&v.length<=max&&!/[\0\r\n]/.test(v);
 /** Remote is account scoped; only explicitly public catalogue metadata enters employee UI. */
@@ -16,6 +16,6 @@ export function createEmployeeRuntimeDirectory(options:Options):EmployeeRuntimeD
    const selection=value.default,selected=object(selection)&&text(selection.provider)&&text(selection.model)?{providerId:selection.provider,modelId:selection.model}:null;
    return {default:selected,groups,unavailableProviders};
   },
-  openSettings(){current();options.openSettings();}
+  openWorkbench(){current();options.openWorkbench();}
  };
 }

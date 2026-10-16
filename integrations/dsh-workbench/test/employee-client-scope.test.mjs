@@ -24,7 +24,7 @@ test('actual client Cordis scope can call its current native session catalog thr
  let scope;await root.plugin({inject,apply(ctx){scope=ctx;}});
  assert.ok(scope.get('remote'));assert.ok(scope.get('remote.session'));
  assert.doesNotThrow(()=>scope.remote.session,'Present native producers must be accessible through the actual client dependency declaration');
- const directory=createEmployeeRuntimeDirectory({catalog:()=>scope.remote.session.modelCatalog(),current:()=>true,openSettings(){}});
+ const directory=createEmployeeRuntimeDirectory({catalog:()=>scope.remote.session.modelCatalog(),current:()=>true,openWorkbench(){}});
  assert.deepEqual(await directory.models(),{default:{providerId:'employee-primary',modelId:'employee-a-primary'},groups:[{id:'employee-primary',name:'Own provider',models:[{id:'employee-a-primary',name:'Own model'}]}],unavailableProviders:[]});assert.deepEqual(calls,['account-a']);
 });
 test('actual client activation waits for native Remote session readiness instead of capturing an unavailable namespace',async t=>{
