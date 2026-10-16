@@ -9,7 +9,7 @@ test('local source reads bind the requested object and reject malformed or forei
   const payload={revision:4,objectId:'o/one',objects:[{objectId:'o/one',objectName:'设备',propertyCount:0,origin:'system',files:[],storage}]},calls=[];
   const service=createHttpOntologyServices({fetch:async(url,init)=>{calls.push({url,init});return new Response(JSON.stringify(payload));}}).modeling;
   assert.deepEqual(await service.localSources('o/one'),payload);
-  assert.equal(calls[0].url,'/metaontoos-platform/ontology-api/modeling/local-sources/o%2Fone');assert.equal(calls[0].init.method,'GET');assert.equal(calls[0].init.credentials,'same-origin');
+  assert.equal(calls[0].url,'/metaontoos-platform/ontology-api/modeling/local-sources?objectId=o%2Fone');assert.equal(calls[0].init.method,'GET');assert.equal(calls[0].init.credentials,'same-origin');
   for(const bad of [{...payload,objectId:'another'}, {...payload,objects:[{...payload.objects[0],objectId:'foreign'}]}, {...payload,objects:[{...payload.objects[0],propertyCount:-1}]}, {...payload,objects:[{...payload.objects[0],origin:'file',files:[{name:'伪造副本'}]}]}]){
     await assert.rejects(createHttpOntologyServices({fetch:async()=>new Response(JSON.stringify(bad))}).modeling.localSources('o/one'),/本地来源.*无效/);
   }

@@ -40,7 +40,7 @@ export function createHttpOntologyServices(options: HttpOntologyOptions = {}): {
   return {
     modeling: {
       async localSources(objectId,signal) {
-        const value=await request('/modeling/local-sources'+(objectId===undefined?'':'/'+encodeURIComponent(objectId)),'GET',undefined,signal);
+        const value=await request('/modeling/local-sources'+(objectId===undefined?'':'?objectId='+encodeURIComponent(objectId)),'GET',undefined,signal);
         if(!validLocalSourceResult(value,objectId))throw new Error('业务服务返回的本地来源信息无效。');
         return value;
       },
