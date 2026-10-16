@@ -71,6 +71,6 @@ Historical scope: administrator fixture passed9gates, then the user superseded t
 ### Task 6: Review and 3103 delivery
 
 - [x] Run relevant checks and real owned-account acceptance for the final corrected behavior; retain earlier failures and actual coverage limits.
-- [ ] Obtain broad final review and resolve load-bearing findings.
-- [ ] Preserve canonical WIP hashes, fast-forward locally, perform managed restart and verify exact artifact/receipt/health and signed-in original settings UI at 3103.
-- [ ] Record final verification and report the corrected native UI/configuration boundary.
+- [x] Obtain broad final review and resolve load-bearing findings.
+- [x] Preserve canonical WIP hashes, fast-forward locally, perform managed restart and verify exact artifact/receipt/health and signed-in original settings UI at 3103.
+- [x] Record final verification and report the corrected native UI/configuration boundary.
