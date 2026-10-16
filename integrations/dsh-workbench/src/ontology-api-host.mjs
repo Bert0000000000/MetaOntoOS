@@ -62,8 +62,13 @@ export function createOntologyApiHandler({config, authorize, origin, maxBytes = 
         try { body=await readRequestBody(req,bodyLimit,signal); }
         catch(error) { return finish(signal.aborted?503:error.status??400,'请求读取失败或超时，当前输入仍保留。'); }
       }
+      // Local preview may reparse up to four saved originals, each bounded to 20s.
+      // Keep request-body and ordinary mapped-preview deadlines unchanged.
+      let localPreview=false;
+      if(req.method==='POST'&&path==='/modeling/preview')try{localPreview=JSON.parse(body)?.request?.mode==='local';}catch{}
+      const upstreamSignal=localPreview?AbortSignal.any([abort.signal,AbortSignal.timeout(90000)]):signal;
       const cookie=config.authMode==='account'?sessionCookieHeader(req):undefined;
-      const response=await fetch(config.origin+upstreamPrefix+rawPath,{method:req.method,headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',...(cookie?{Cookie:cookie}:{}),...(config.authMode==='account' && !['GET','HEAD'].includes(req.method)?{Origin:callerOrigin}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},body,redirect:'error',signal});
+      const response=await fetch(config.origin+upstreamPrefix+rawPath,{method:req.method,headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',...(cookie?{Cookie:cookie}:{}),...(config.authMode==='account' && !['GET','HEAD'].includes(req.method)?{Origin:callerOrigin}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},body,redirect:'error',signal:upstreamSignal});
       const parts=[];let bytes=0;for await(const part of response.body??[]){bytes+=part.length;if(bytes>responseLimit){abort.abort();return finish(502,'业务服务响应无效，请重试。');}parts.push(part);}
       const payload=Buffer.concat(parts).toString('utf8');
       if(!response.headers.get('content-type')?.includes('application/json')) return finish(502,'业务服务响应无效，请重试。');
