@@ -48,6 +48,9 @@ export async function configureProviders(page,owner,baseURL,onProgress=()=>{}) {
 }
 export async function nativeChat(page,owner,{channel=owner.channels[0],newSession=true,marker='NATIVE_ACCEPTANCE:'+randomUUID(),attachment}={}) {
  if(newSession){
+  // Cold workspace initialization may itself create a blank session. Wait for
+  // that initial conversation before correlating the user-triggered creation.
+  await page.locator('[data-conversation-session]').waitFor();
   // Sidebar.startSession awaits remote creation before replaceMain mounts the new
   // conversation. Clicking its old page's picker during that await loses the menu.
   const creationReplies=[];
