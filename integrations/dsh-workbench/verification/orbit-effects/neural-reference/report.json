@@ -1,0 +1,87 @@
+{
+  "at": "2026-10-15T10:13:04.965Z",
+  "scope": "Actual OrbitHome and registerPlatformTheme, isolated browser, local seed model, no business API or saved-settings writes",
+  "passed": 15,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "light: both 2D and 3D follow the resolved platform theme",
+      "ok": true
+    },
+    {
+      "name": "dark: both 2D and 3D follow the resolved platform theme",
+      "ok": true
+    },
+    {
+      "name": "live platform theme changes preserve search, selection, drawer and view, including explicit overrides",
+      "ok": true
+    },
+    {
+      "name": "standalone star map follows live OS theme changes in both views",
+      "ok": true
+    },
+    {
+      "name": "clicking empty space emits transient particles and preserves the model",
+      "ok": true
+    },
+    {
+      "name": "interactive objects have particle material rendered at their visible hit targets",
+      "ok": true
+    },
+    {
+      "name": "reference fan layout keeps eighteen child rows separate and clickable",
+      "ok": true
+    },
+    {
+      "name": "dense overview particle centers select their own objects instead of transparent neighbors",
+      "ok": true
+    },
+    {
+      "name": "short windows keep fan rows readable and let the last child scroll into view",
+      "ok": true
+    },
+    {
+      "name": "narrow graph keeps complete child and property rows inside the canvas",
+      "ok": true
+    },
+    {
+      "name": "drawer PageDown scrolls its own list without paging the graph",
+      "ok": true
+    },
+    {
+      "name": "paging a focused graph row retains graph focus and permits paging back",
+      "ok": true
+    },
+    {
+      "name": "reduced motion remains static when switching to 3D",
+      "ok": true
+    },
+    {
+      "name": "390px: both themes and modes retain usable search, statistics and drawer",
+      "ok": true
+    },
+    {
+      "name": "official dsh host serves the built client and follows live OS theme in all four combinations",
+      "ok": true
+    }
+  ],
+  "errors": [],
+  "externalRequests": [],
+  "before": {
+    "docs/prototypes/orbit/index.html": "627e554a3dc114e5b015ed258898c63a5fc9bc8d03f5eb8c4ffdea5fb623108e",
+    "docs/prototypes/orbit/orbit.js": "fb7505b54fc01d65c0c205d39546c7f01180f878a8fa929ac70af00ad7ecb8e4",
+    "docs/prototypes/orbit/orbit-effects.js": "013001d16a3f2d10be406d60fcc079f490b992ecb398b2ca4549c9f2f8baad01",
+    "docs/prototypes/orbit/orbit.css": "072d93fe4930193ca459ff398614762fa14e0d9338230f7eb7a5facc8b0b7752",
+    "integrations/dsh-workbench/src/framework/theme.ts": "2991bfcfe017a37ea76fb443ea14ac2c1a2e19fb00bb1787b1c5a0cd98a4db68",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "db33c7de3ba71b56c111ffeedfa014b19f8496f16d1fa823540305d56f5dae3e"
+  },
+  "after": {
+    "docs/prototypes/orbit/index.html": "627e554a3dc114e5b015ed258898c63a5fc9bc8d03f5eb8c4ffdea5fb623108e",
+    "docs/prototypes/orbit/orbit.js": "fb7505b54fc01d65c0c205d39546c7f01180f878a8fa929ac70af00ad7ecb8e4",
+    "docs/prototypes/orbit/orbit-effects.js": "013001d16a3f2d10be406d60fcc079f490b992ecb398b2ca4549c9f2f8baad01",
+    "docs/prototypes/orbit/orbit.css": "072d93fe4930193ca459ff398614762fa14e0d9338230f7eb7a5facc8b0b7752",
+    "integrations/dsh-workbench/src/framework/theme.ts": "2991bfcfe017a37ea76fb443ea14ac2c1a2e19fb00bb1787b1c5a0cd98a4db68",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "db33c7de3ba71b56c111ffeedfa014b19f8496f16d1fa823540305d56f5dae3e"
+  },
+  "sourceStable": true
+}

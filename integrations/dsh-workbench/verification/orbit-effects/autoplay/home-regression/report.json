@@ -1,0 +1,71 @@
+{
+  "at": "2026-10-15T10:35:35.298Z",
+  "origin": "http://127.0.0.1:3106",
+  "pid": 120620,
+  "prototypeDigest": "f7d32cdbc0b72f1a9da85b6484457fa656f0095d53c5ad8913bad5a5e7950ce5",
+  "clientSha256": "5327d1b1a0ae99b30623840668dab6771d855ce6d45258684a2f0a9bad3de549",
+  "checks": [
+    {
+      "name": "隔离HTTP模型fixture展示3个初始对象、2条关系和9个属性",
+      "ok": true
+    },
+    {
+      "name": "跨文档保存的模型更新到首页，未采用固定24对象示例",
+      "ok": true
+    },
+    {
+      "name": "按当前模型搜索、下钻和父级直接返回",
+      "ok": true
+    },
+    {
+      "name": "首页2D/3D开关保留选中的模型路径",
+      "ok": true
+    },
+    {
+      "name": "保存更新保留选择、搜索和视图状态",
+      "ok": true
+    },
+    {
+      "name": "模型脚本慢加载时刷新仍保留对象、搜索和视图",
+      "ok": true
+    },
+    {
+      "name": "详情管理入口进入真实对象目录，正式工作台没有原型跳转",
+      "ok": true
+    },
+    {
+      "name": "官方对话输入与搜索框保持可见且不重叠",
+      "ok": true
+    },
+    {
+      "name": "有效空模型显示0，删除选中对象后返回总览",
+      "ok": true
+    },
+    {
+      "name": "损坏保存显示暂无数据，恢复后正常读取",
+      "ok": true
+    },
+    {
+      "name": "包含标记的名称按文本显示，不执行HTML",
+      "ok": true
+    },
+    {
+      "name": "手机首页搜索、统计与抽屉仍可用，无横向溢出",
+      "ok": true
+    },
+    {
+      "name": "账户入口、既有中心导航及服务快照保持可用",
+      "ok": true
+    }
+  ],
+  "errors": [],
+  "resourceErrors": [
+    {
+      "path": "/metaontoos-platform/ontology-api/model",
+      "status": 503
+    }
+  ],
+  "source": "isolated browser; explicit read-only HTTP model fixture for home presentation; no database mutation or LLM calls",
+  "passed": 13,
+  "failed": 0
+}

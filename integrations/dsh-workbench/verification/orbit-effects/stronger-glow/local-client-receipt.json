@@ -1,0 +1,16 @@
+{
+  "at": "2026-10-15T11:45:23.350Z",
+  "origin": "http://127.0.0.1:3103",
+  "pid": 110376,
+  "apiPid": 140036,
+  "previousClientSha256": "80497019f8624d0a3850e994e488dac59b41026383ac5dbb4b227f407f6b768b",
+  "clientSha256": "d96dd875f28217756e25df1e507c70b5f3ae55148aa15923abe60707a97f4801",
+  "onlyEmbeddedMaterialChanged": true,
+  "freshBuildMatches": true,
+  "sourceStable": true,
+  "concurrentWipPreserved": true,
+  "serviceRestarted": false,
+  "checks": 5,
+  "performanceAssertions": 22,
+  "scope": "Local client material update only. Exact previous client was verified on the official isolated host; the fresh candidate changes only its embedded material source. No daily account login or business writes."
+}

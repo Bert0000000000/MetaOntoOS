@@ -1,0 +1,27 @@
+{
+  "at": "2026-10-15T12:28:10.380Z",
+  "scope": "Exact graph sources; synthetic 600-object hierarchy; no business writes",
+  "checks": [
+    {
+      "name": "knowledge-fit-after-search",
+      "ok": false,
+      "error": "page.waitForFunction: Timeout 8000ms exceeded."
+    }
+  ],
+  "passed": 0,
+  "failed": 1,
+  "errors": [],
+  "before": {
+    "index.html": "c2f87d87750c0ce3595d46f75ecbdc4dc0904c522a0e3264418b1fa13870a5c4",
+    "orbit.css": "d3d7cd4613d5501438c59ab203a8684ca4a580413a1cbeab20b329141e0e9556",
+    "orbit-effects.js": "4cc4a7aea995bdc5664df0b94aaffe166b175395df7c8c02f9c389c6832ddd03",
+    "orbit.js": "0b05bfef40343f5e2c346fb9e3f328496e6187f7e7980850418761744560c9ba"
+  },
+  "after": {
+    "index.html": "c2f87d87750c0ce3595d46f75ecbdc4dc0904c522a0e3264418b1fa13870a5c4",
+    "orbit.css": "d3d7cd4613d5501438c59ab203a8684ca4a580413a1cbeab20b329141e0e9556",
+    "orbit-effects.js": "4cc4a7aea995bdc5664df0b94aaffe166b175395df7c8c02f9c389c6832ddd03",
+    "orbit.js": "0b05bfef40343f5e2c346fb9e3f328496e6187f7e7980850418761744560c9ba"
+  },
+  "sourceStable": true
+}

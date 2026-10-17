@@ -1,8 +1,8 @@
 {
-  "at": "2026-10-15T12:34:31.590Z",
+  "at": "2026-10-16T05:32:36.287Z",
   "mode": "isolated inference fixture",
   "origin": "http://127.0.0.1:3133",
-  "workspaceId": "test-recognition-ui-44d041ae-f053-4184-8108-a83a618c46eb",
+  "workspaceId": "test-recognition-ui-fd318740-57e2-435f-94fe-5377839257c1",
   "checks": [
     {
       "name": "browser",
@@ -10,5 +10,5 @@
     }
   ],
   "workspaceCleaned": true,
-  "finishedAt": "2026-10-15T12:35:21.923Z"
+  "finishedAt": "2026-10-16T05:33:56.608Z"
 }

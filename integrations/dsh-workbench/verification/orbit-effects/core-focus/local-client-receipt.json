@@ -1,0 +1,17 @@
+{
+  "at": "2026-10-15T13:19:54.225Z",
+  "origin": "http://127.0.0.1:3103",
+  "pid": 136900,
+  "apiPid": 146984,
+  "revision": "628b6aee5329ca0acae40770f157f8102a91faba",
+  "previousClientSha256": "21ce45fbc578a4a2786d897fb166720f79071432a7a352f695da48ebb9a7453f",
+  "clientSha256": "7bf41bda5b6ca8cb6afa8770495a15e66267ee6c8e38fc3e46e18b1b99158199",
+  "changedEmbeddedSources": [
+    "orbit.js",
+    "orbit-effects.js"
+  ],
+  "graphSourcesMatchVerifiedSource": true,
+  "allOtherClientBytesPreserved": true,
+  "serviceRestarted": false,
+  "scope": "Only the two verified graph source literals may change in the currently active daily client; concurrent recognition and other feature code remains byte-identical. No daily account login or business writes. Rendering, theme, interaction and performance evidence uses isolated exact-source fixtures."
+}

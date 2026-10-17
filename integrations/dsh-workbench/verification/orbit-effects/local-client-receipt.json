@@ -1,0 +1,12 @@
+{
+  "at": "2026-10-15T08:35:35.511Z",
+  "origin": "http://127.0.0.1:3103",
+  "pid": 120104,
+  "previousClientSha256": "5093242ea47fa4c5b3d5ac2dc0a2c05c73ad33ee53320e5367d921374ee65868",
+  "clientSha256": "ba1c8d8b4683ac1c205656d15dcd5e23788d044193ba9121e1b945ed72322d20",
+  "verifiedCandidateSha256": "ba1c8d8b4683ac1c205656d15dcd5e23788d044193ba9121e1b945ed72322d20",
+  "clientMatchesVerifiedCandidate": true,
+  "serviceRestarted": false,
+  "prototypeDigest": "f7d32cdbc0b72f1a9da85b6484457fa656f0095d53c5ad8913bad5a5e7950ce5",
+  "scope": "Atomic local client replacement only. Full UI/theme validation is from isolated official dsh host with explicit read-only model/settings fixtures; daily account session was not used."
+}

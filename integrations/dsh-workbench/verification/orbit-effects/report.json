@@ -1,0 +1,59 @@
+{
+  "at": "2026-10-15T08:34:04.512Z",
+  "scope": "Actual OrbitHome and registerPlatformTheme, isolated browser, local seed model, no business API or saved-settings writes",
+  "passed": 8,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "light: both 2D and 3D follow the resolved platform theme",
+      "ok": true
+    },
+    {
+      "name": "dark: both 2D and 3D follow the resolved platform theme",
+      "ok": true
+    },
+    {
+      "name": "live platform theme changes preserve search, selection, drawer and view, including explicit overrides",
+      "ok": true
+    },
+    {
+      "name": "standalone star map follows live OS theme changes in both views",
+      "ok": true
+    },
+    {
+      "name": "clicking empty space emits transient particles and preserves the model",
+      "ok": true
+    },
+    {
+      "name": "reduced motion remains static when switching to 3D",
+      "ok": true
+    },
+    {
+      "name": "390px: both themes and modes retain usable search, statistics and drawer",
+      "ok": true
+    },
+    {
+      "name": "official dsh host serves the built client and follows live OS theme in all four combinations",
+      "ok": true
+    }
+  ],
+  "errors": [],
+  "externalRequests": [],
+  "before": {
+    "docs/prototypes/orbit/index.html": "627e554a3dc114e5b015ed258898c63a5fc9bc8d03f5eb8c4ffdea5fb623108e",
+    "docs/prototypes/orbit/orbit.js": "1c72c452cb4b287a6729b858c64bc2e6fb24c9b87be9fa653625b7d1525a4d42",
+    "docs/prototypes/orbit/orbit-effects.js": "46a70a09e5026370c59501c614b42165126c3c01c811dcd9f3eaf79051e27a0a",
+    "docs/prototypes/orbit/orbit.css": "689159b0c898d27096bd9f48460d4234123006f2933c550c19759b572130b586",
+    "integrations/dsh-workbench/src/framework/theme.ts": "fd936acff3927c640dd8eef76d627c44309f4a12e95fe9f537d09e92873efc90",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "db33c7de3ba71b56c111ffeedfa014b19f8496f16d1fa823540305d56f5dae3e"
+  },
+  "after": {
+    "docs/prototypes/orbit/index.html": "627e554a3dc114e5b015ed258898c63a5fc9bc8d03f5eb8c4ffdea5fb623108e",
+    "docs/prototypes/orbit/orbit.js": "1c72c452cb4b287a6729b858c64bc2e6fb24c9b87be9fa653625b7d1525a4d42",
+    "docs/prototypes/orbit/orbit-effects.js": "46a70a09e5026370c59501c614b42165126c3c01c811dcd9f3eaf79051e27a0a",
+    "docs/prototypes/orbit/orbit.css": "689159b0c898d27096bd9f48460d4234123006f2933c550c19759b572130b586",
+    "integrations/dsh-workbench/src/framework/theme.ts": "fd936acff3927c640dd8eef76d627c44309f4a12e95fe9f537d09e92873efc90",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "db33c7de3ba71b56c111ffeedfa014b19f8496f16d1fa823540305d56f5dae3e"
+  },
+  "sourceStable": true
+}

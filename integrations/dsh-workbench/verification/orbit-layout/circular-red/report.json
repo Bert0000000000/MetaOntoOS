@@ -1,0 +1,27 @@
+{
+  "at": "2026-10-15T12:33:59.236Z",
+  "scope": "Exact graph sources; synthetic 600-object hierarchy; no business writes",
+  "checks": [
+    {
+      "name": "knowledge-graph-1440-dark",
+      "ok": false,
+      "error": "The whole knowledge network must form one circle: {\"width\":945.5136642456055,\"height\":596.842903137207}"
+    }
+  ],
+  "passed": 0,
+  "failed": 1,
+  "errors": [],
+  "before": {
+    "index.html": "c2f87d87750c0ce3595d46f75ecbdc4dc0904c522a0e3264418b1fa13870a5c4",
+    "orbit.css": "d3d7cd4613d5501438c59ab203a8684ca4a580413a1cbeab20b329141e0e9556",
+    "orbit-effects.js": "4cc4a7aea995bdc5664df0b94aaffe166b175395df7c8c02f9c389c6832ddd03",
+    "orbit.js": "ffb608f1db0f181d27cc88821f42f15e3241cac8a2c08860c43004f0a65c2e3a"
+  },
+  "after": {
+    "index.html": "c2f87d87750c0ce3595d46f75ecbdc4dc0904c522a0e3264418b1fa13870a5c4",
+    "orbit.css": "d3d7cd4613d5501438c59ab203a8684ca4a580413a1cbeab20b329141e0e9556",
+    "orbit-effects.js": "4cc4a7aea995bdc5664df0b94aaffe166b175395df7c8c02f9c389c6832ddd03",
+    "orbit.js": "ffb608f1db0f181d27cc88821f42f15e3241cac8a2c08860c43004f0a65c2e3a"
+  },
+  "sourceStable": true
+}

@@ -1,0 +1,41 @@
+{
+  "at": "2026-10-15T12:08:08.585Z",
+  "scope": "Exact graph sources; synthetic 600-object hierarchy; no business writes",
+  "checks": [
+    {
+      "name": "atomic-core-and-orbits",
+      "ok": false,
+      "error": "Root ontologies must form the atomic nucleus: {\"limit\":114,\"roots\":[318.51968220281583,195.18754729287787,316.6230982652601,159.26340660090892,147.61167669565208,313.98321380691533]}"
+    },
+    {
+      "name": "knowledge-graph-1440",
+      "ok": false,
+      "error": "Knowledge graph particles overlap: {\"count\":600,\"overlaps\":5520}\n\n5520 !== 0\n"
+    },
+    {
+      "name": "knowledge-graph-390",
+      "ok": false,
+      "error": "Knowledge graph particles overlap: {\"count\":600,\"overlaps\":17490}\n\n17490 !== 0\n"
+    },
+    {
+      "name": "knowledge-search-focus-and-expand",
+      "ok": true
+    }
+  ],
+  "passed": 1,
+  "failed": 3,
+  "errors": [],
+  "before": {
+    "index.html": "1eb3886065ed3f9042736c180dde59bc39ac2a596b54be03f00f884b2d2d1f56",
+    "orbit.css": "e31eaea7ab68346adf8e73a94ed0c1a4c3cbf7ff12c86d45ec6c3b7ee0786660",
+    "orbit-effects.js": "b83eaff1ff8cedb76d503ffeaa27c3b30a7be22102bb75b99165e1ee4b1deddd",
+    "orbit.js": "cda39279dc59c4b98507415062c5bd246a4d1b868ddb3897a0eaed2913a03f73"
+  },
+  "after": {
+    "index.html": "1eb3886065ed3f9042736c180dde59bc39ac2a596b54be03f00f884b2d2d1f56",
+    "orbit.css": "e31eaea7ab68346adf8e73a94ed0c1a4c3cbf7ff12c86d45ec6c3b7ee0786660",
+    "orbit-effects.js": "b83eaff1ff8cedb76d503ffeaa27c3b30a7be22102bb75b99165e1ee4b1deddd",
+    "orbit.js": "cda39279dc59c4b98507415062c5bd246a4d1b868ddb3897a0eaed2913a03f73"
+  },
+  "sourceStable": true
+}
