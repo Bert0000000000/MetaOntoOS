@@ -1,73 +1,295 @@
 # MetaOntoOS
 
-MetaOntoOS 于 2026-10-13 重新启动，当前处于需求重新梳理阶段。
+> 以本体描述业务，以数据承载事实，以 dsh 为智能体工具层，以应用组织分析与经授权执行。
 
-## 本轮用户已确认的方向
+[![CI](https://github.com/Bert0000000000/MetaOntoOS/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Bert0000000000/MetaOntoOS/actions/workflows/ci.yml)
 
-- 项目名称与产品名称：MetaOntoOS。
-- 以本体为核心，以 DeepSeek Harness（dsh）为工具，通过数据集成为企业打造一个硅基大脑，提供强有力的分析和决策平台。
-- 本体的核心作用：描述业务。
-- 业务描述的来源：业务人员的知识与现有企业系统、数据相结合。
-- 数据接入同时支持同步副本和使用时查询原系统，按数据源配置。
-- 同时对接现有系统，并支持企业直接在平台创建和维护业务记录。
-- 同一真实业务对象的多系统记录统一识别和查看，保留各项信息的来源与写入位置。
-- 多来源属性不一致时，由企业配置权威来源和业务规则，保留冲突并核对例外。
-- 业务描述的创建与维护方式：自然语言与可视化建模结合。
-- 本体中的业务定义、流程和规则修改后，先保存草稿，经核对后发布，并明确生效范围。
-- 已开始的业务任务保持启动时的流程版本；需要更新时明确迁移并核对影响。
-- 可视化业务描述同时包含业务的构成与关联，以及业务运转流程。
-- 可视化流程同时用于描述、分析和驱动执行，包括业务任务与经授权的动作。
-- 先打造平台，暂不以具体业务场景作为设计起点。
-- 独立 MetaOntoOS 平台，dsh 作为智能体工具层。
-- 登录后的主界面采用 dsh 工作台；点击四中心或共享配置后直接显示模块主页面，对话位于最右侧，收起后底部保留快捷输入，使用独立插件跟进官方升级。
-- AgentTeam 指多 Agent 团队协作能力，具体框架后续评估。
-- AI 中心的范围补充知识库、SKILL 技能库、方法库与评测。
-- AI 中心管理数字员工 Agent 与配置，dsh 启用 AgentTeam 后从此处读取相关配置与 SKILL 等资源，见 [ADR 0016](docs/adr/0016-ai-center-digital-employee-source.md)。
-- 本体中心的范围补充语义库。
-- 企业独立部署。
-- 同时支持外部模型 API 与企业内部模型推理，按企业配置选择。
-- 同时支持经授权的业务动作执行。
-- 执行授权按企业配置，支持预授权自动执行和执行前人工确认。
+MetaOntoOS 是面向企业的本体驱动平台。项目先建设平台能力，而不以某个具体业务场景作为设计起点：用本体统一业务语义与对象识别，通过数据集成连接企业系统，在应用中组织流程、任务和业务写操作，由 AI 中心管理模型、数字员工与智能资源。DeepSeek Harness（dsh）作为独立的智能体工具层接入，不承担平台业务权威。
 
-## 设计依据
+当前版本处于 **开发版（pre-1.0）**，已有可运行的官网、登录、dsh 工作台、本体建模与共享配置首批服务；数据中心、应用中心及部分 AI 能力仍以交互原型或规划形态存在。本文中的“可用”均指开发环境中的实际实现，不代表生产部署完成。
 
-后续模块采用[生产路径开发约定](docs/development/production-workflow.md)：同步前后端与真实持久化，产品页面展示业务信息，Mock只用于隔离测试与独立原型；按已授权范围提交main并核验对应CI。
+## 目录
 
-正式前端已启动：React + TypeScript 官网与登录工程见 [frontend/README.md](frontend/README.md)，包含平台介绍与本地意向登记，官网登录接续官方 dsh 主工作台。本体对象目录、四步创建及草稿箱已接入 [NestJS/Drizzle业务API](backend/README.md) 与现有 Supabase PostgreSQL；邮箱密码账号已接入现有Supabase Auth及共享人员授权，企业SSO与意向登记后端继续按模块推进。
+- [项目定位](#项目定位)
+- [设计原则](#设计原则)
+- [当前实现状态](#当前实现状态)
+- [技术栈](#技术栈)
+- [系统架构](#系统架构)
+- [仓库结构](#仓库结构)
+- [快速开始](#快速开始)
+- [配置与安全](#配置与安全)
+- [开发与验证](#开发与验证)
+- [持续集成](#持续集成)
+- [文档](#文档)
+- [贡献约定](#贡献约定)
+- [许可证](#许可证)
 
-新设计以本轮用户确认的需求为输入。本轮模块关系图和具体方案作为讨论草案维护。
+## 项目定位
 
-模块数量与边界、领域模型、运行职责、接口和部署布局需要依据新需求继续推导。技术方向已整理为[技术栈基线 v0.1](docs/architecture/technology-stack.md)，具体兼容版本与实施配置后续验证并锁定。历史项目设计及本轮已撤回的建议不作为新设计依据。
+MetaOntoOS 采用“四个业务中心 + 一个共享配置中心”的组织方式：
 
-当前对象定义、创建草稿和共享配置具有实际服务端持久化；共享配置包含身份登记、角色、执行策略、加密凭据、参数及dsh开关的正式页面。本体API已消费共享授权。邮箱密码账号及服务端会话已接入；企业SSO、模型调用、业务实体查询及dsh实例下发分别接入和验收。其他中心的正式服务仍待开发，独立原型仅用于设计和隔离验证；详见[本体开发记录](docs/development/2026-10-15-ontology-object-modeling.md)、[共享配置开发记录](docs/development/2026-10-15-shared-configuration.md)与[账号接入记录](docs/development/2026-10-15-account-auth.md)。
+| 中心 | 主要职责 |
+| --- | --- |
+| 本体中心 | 业务语义、对象、属性、关系、规则、统一对象识别、来源绑定、取值规则、语义发布与对象查询 |
+| 数据中心 | 数据源、连接器、同步副本、按需查询、平台内业务记录及实际数据操作 |
+| 应用中心 | 应用容器、流程与表单、对象工作台、分析决策、业务任务及经授权的业务动作 |
+| AI 中心 | 模型与方法、数字员工、知识与 SKILL、评测、MCP/AgentTeam 等智能资源与协作能力 |
+| 共享配置中心 | 人员与身份登记、角色与授权、执行确认策略、加密凭据、公共参数及 dsh 运行配置 |
 
-[AI 中心交互原型](docs/prototypes/ai-center.html)已按智能资源主线完成，包含数字员工配置、团队读取与装载预览、智能任务和评测；[49 项范围核验与验证记录](docs/prototypes/verification/ai/README.md)说明当前结果及前端模拟边界。
+平台与 dsh 的关系是：MetaOntoOS 负责业务定义、事实、授权与结果；dsh 负责智能体运行、工作台交互和工具调用。两者通过受控的插件、网关与业务接口衔接。
 
-## 本地工作台
+## 设计原则
 
-固定开发入口为 [3103 工作台](http://127.0.0.1:3103/) 与 [3103 登录页](http://127.0.0.1:3103/website/login)，业务 API 为 3104。根目录 `npm run dev` 启动、`npm run dev:restart` 更新、`npm run dev:status` 检查；源码统一使用主目录 main，运行配置和会话固定保存在仓库外。详见[固定开发环境](docs/development/local-environment.md)。
+- **本体描述业务，数据承载事实。** 本体负责统一对象识别、来源绑定、取值规则和业务对象查询；数据负责实际记录的获取、同步与读写。
+- **业务写操作统一由应用中心组织。** 普通记录维护、流程触发和 AI 委托等写动作，统一经过授权检查、必要的人工确认和结果跟踪；模型发布、知识维护、数据源配置等专业管理操作仍归各自中心。
+- **先草稿、核对、再发布。** 业务定义、流程和规则保留草稿与发布版本，并明确生效范围；已开始的任务保持启动时的流程版本，需要更新时进行显式迁移并核对影响。
+- **多来源记录统一呈现。** 同一真实业务对象在不同系统中的记录统一识别和查看，保留每项信息的来源与写入位置；属性冲突由企业配置权威来源和业务规则处理，并保留例外核对。
+- **认证与业务授权分离。** Supabase Auth 负责身份与会话；企业业务权限由共享配置、当前人员和实时授权共同判断，不能把登录身份直接当作业务权限。
+- **正式产品路径不使用 Mock 回退。** Mock、示例数据和故障 fixture 只用于隔离测试或独立原型；正式页面在服务不可用或授权失败时明确失败，不自动写入示例。
 
-首个管理员为`admin@MetaOntoOS.com`。根目录运行`npm run auth:setup`在本机打开初始化页面，由本人设置密码；无需将密码发给开发者。当前原生dsh工作台限共享配置管理员进入，多账号会话隔离与SMTP恢复尚未接入。
+## 当前实现状态
 
-[官方 dsh 工作台运行说明](integrations/dsh-workbench/README.md) · [最新布局验收](docs/prototypes/verification/dsh-page-layout/README.md) · [布局实施记录](docs/superpowers/plans/2026-10-14-dsh-module-main-and-chat-dock.md)。通过独立插件与独立本地 home 运行，保留原有 dsh 配置与会话。模块占主区域，右侧对话可收起为底部快捷输入。
+状态说明：
 
-## 资料
+- **开发可用**：已在固定开发环境实际运行，并有源码、数据库或浏览器验收记录。
+- **首版可用**：核心链路已接入真实前端、API 和持久化，但仍缺少部分消费者或生产治理能力。
+- **交互原型**：仅用于设计评审与隔离验证，未接入正式业务服务。
+- **规划中**：尚未形成可交付实现。
 
-- [应用内流程、表单与共享本体关联](docs/adr/0014-application-owned-flows-and-forms.md)：业务应用为容器，应用流程使用独立 ID，并可被本体语义编排引用。
+| 范围 | 状态 | 当前内容 |
+| --- | --- | --- |
+| 官网与登录 | 开发可用 | React + TypeScript 官网、登录页、动效偏好与本地意向登记；登录接入 Supabase Auth 邮箱密码账号 |
+| dsh 统一工作台 | 开发可用 | 官方 dsh `0.2.1-alpha.2` 独立插件；五中心入口；模块占主区域，右侧对话可收起；有效账号使用独立运行时，平台管理操作受实时授权控制 |
+| 本体中心 | 首版可用 | 对象目录、四步创建、对象/属性/关系/语义建模、草稿与修订、核对/发布/恢复、来源绑定、本地文件识别与数据预览 |
+| 共享配置中心 | 首版可用 | 人员与身份登记、角色与授权、执行确认策略、AES-256-GCM 加密凭据、公共参数、dsh 版本与开关 |
+| AI 中心 | 首版可用 | 方法与模型资源、凭据引用、数字员工草稿与发布、原生模型设置；员工执行、AgentTeam 消费与完整工具策略尚未接通 |
+| 数据中心 | 交互原型 | 数据资产工作台与功能范围核验；真实连接器、同步和查询尚未实现 |
+| 应用中心 | 交互原型 | 应用容器、流程/表单、分析、任务与动作确认原型；真实业务写执行和对外 API 尚未实现 |
+| 企业身份与生产部署 | 规划中 | 企业 SSO/MFA、多租户生产治理、高可用、备份恢复和容量治理仍待实施 |
 
-- [技术栈基线 v0.1](docs/architecture/technology-stack.md)：React + TypeScript、dsh 独立插件、NestJS + Fastify、Drizzle 与自托管 Supabase；明确当前实施状态和按需扩展范围。
-- [4 中心 + 1 共享功能架构 · v0.1 讨论稿](docs/architecture/functional-architecture-v0.1.md)：47 个模块、200 个功能点，包含模块边界、协作契约与逐轮共识议题。
-- [渐进式 HTML 架构阅读器](docs/architecture/functional-architecture-v0.1.html)：总览、完整功能、边界对照、协作链与本地讨论笔记。
-- [本轮已确认需求与设计状态](docs/architecture/overview.md)
-- [四个业务中心与共享配置中心评估](docs/discussions/2026-10-14-centers-architecture.md)
-- [业务描述、模块关系与执行讨论](docs/discussions/2026-10-14-business-description.md)
+更细的交付边界和验收记录见 [开发记录](docs/development/) 与 [原型验证](docs/prototypes/verification/)。
+
+## 技术栈
+
+| 层次 | 技术选择 | 说明 |
+| --- | --- | --- |
+| 前端 | React `18.3.1`、TypeScript `5.9.3`、Vite `6.4.3` | 官网、登录与正式工作台业务包 |
+| 工作台 | 官方 dsh `0.2.1-alpha.2`、独立插件、esbuild `0.25.12` | 复用官方会话、模型设置与扩展槽，不修改官方核心 |
+| 业务后端 | NestJS `12.1.3`、Fastify | 领域模块、接口、授权、校验与事务 |
+| 数据访问 | Drizzle ORM `0.45.4` | 类型化查询、事务与版本化迁移 |
+| 数据库与基础设施 | 自托管 Supabase（PostgreSQL、Auth、Storage） | 业务主数据库直接使用 Supabase PostgreSQL；pgvector 按需启用 |
+| 运行时 | Node.js `>=24` | CI 使用 Node.js 24；当前本机开发环境使用 Node.js 26 |
+| CI | GitHub Actions、Ubuntu 24.04、PostgreSQL 17 | 源码测试、数据库回归、构建与浏览器验收 |
+| 目标部署 | Linux 容器、Docker Compose | 企业独立部署方向；生产部署尚未完成 |
+
+技术选型的完整依据、采用范围与按需组件见[技术栈基线 v0.1](docs/architecture/technology-stack.md)。
+
+## 系统架构
+
+```mermaid
+flowchart LR
+    U["浏览器<br/>官网 / 登录 / 工作台"]
+    P["同源宿主代理<br/>3103"]
+    API["NestJS + Fastify<br/>业务 API 3104"]
+    DB[("Supabase PostgreSQL<br/>领域数据与迁移")]
+    AUTH["Supabase Auth<br/>身份与会话"]
+    ST["Supabase Storage<br/>文件与附件"]
+    DSH["dsh 个人运行时<br/>独立容器 / HOME / 工作目录"]
+    MODEL["外部模型 API<br/>或企业内部推理"]
+
+    U --> P
+    P --> API
+    P --> DSH
+    DSH --> API
+    DSH --> MODEL
+    API --> DB
+    API --> AUTH
+    API --> ST
+```
+
+后端按领域组织为模块化单体，dsh 的执行与适配保持独立边界。业务身份由 Supabase Auth 建立，业务授权由共享配置和当前人员实时判断；数据库使用受限应用角色和行级安全策略，特权凭据只由可信服务持有。
+
+## 仓库结构
+
+```text
+.
+├─ backend/                     NestJS + Fastify 业务 API
+│  ├─ src/                      ontology / shared / ai / recognition / identity 等领域
+│  ├─ migrations/               PostgreSQL 迁移
+│  ├─ scripts/                  本地配置、迁移与验收脚本
+│  └─ tests/                    领域、HTTP 与数据库测试
+├─ frontend/
+│  ├─ apps/website/             React 官网与登录
+│  └─ packages/workbench/       正式工作台业务包
+├─ integrations/dsh-workbench/  官方 dsh 插件、宿主代理与个人运行时
+├─ docs/                        ADR、架构、开发记录、原型与验收证据
+├─ scripts/                     固定开发环境的启动、停止与状态命令
+├─ .github/workflows/ci.yml     GitHub Actions CI
+├─ development.json             固定本地环境的端口与运行目录
+└─ package.json                 仓库根命令入口
+```
+
+## 快速开始
+
+### 前置条件
+
+- Node.js `>=24` 与 npm。
+- Windows 10/11 + PowerShell：当前固定开发启动器按 Windows 管理进程与运行目录。
+- 可用的自托管 Supabase：PostgreSQL、Auth、Storage；本仓库不包含 Supabase 本身的部署。
+- Docker Desktop + WSL2：个人 dsh 运行时、容器隔离和本机 Supabase 需要。
+
+> 当前本地脚本会严格校验本机已有的 `supabase_db_metaontoos` 容器、`127.0.0.1:56422` 端口及固定工作目录。换一台机器部署时，请先按[固定本地开发环境](docs/development/local-environment.md)准备同类目标，并相应调整 `development.json` 与 `backend/scripts/local-target.mjs`；不要把脚本指向其他数据库。
+
+### 安装依赖
+
+```powershell
+npm ci --prefix backend
+npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
+npm ci --prefix integrations/dsh-workbench --ignore-scripts --no-audit --no-fund
+```
+
+### 首次初始化
+
+在已有、已验证的 Supabase 目标上执行迁移：
+
+```powershell
+npm run configure:local --prefix backend
+npm run migrate:local --prefix backend
+npm run migrate:shared --prefix backend
+npm run migrate:identity --prefix backend
+npm run migrate:ai --prefix backend
+npm run migrate:recognition --prefix backend
+npm run migrate:personal-ai --prefix backend
+```
+
+已配置 Supabase Auth Provider 时，初始化首个管理员：
+
+```powershell
+npm run auth:configure -- admin@MetaOntoOS.com
+npm run auth:setup
+```
+
+密码由管理员本人在初始化页面设置。私有运行配置、数据库凭据、`vaultKey`、API Token 和 Supabase `service_role` 不得提交到仓库或发送给他人。
+
+### 启动固定开发环境
+
+在仓库根目录执行：
+
+```powershell
+npm run dev
+npm run dev:status
+```
+
+常用地址：
+
+- 官网：`http://127.0.0.1:3103/website/`
+- 登录：`http://127.0.0.1:3103/website/login`
+- 工作台：`http://127.0.0.1:3103/`
+- 业务 API：`http://127.0.0.1:3104/`；就绪检查为 `GET /health`
+
+更新代码后使用 `npm run dev:restart`；`npm run dev:stop` 只停止由启动器登记且进程身份匹配的实例，并保留数据库和运行目录。
+
+### 组件级开发
+
+需要单独调试某个组件时，可分别启动：
+
+```powershell
+# 后端 API，默认 3104
+npm start --prefix backend
+
+# Vite 官网与登录，默认 5174
+npm run dev --prefix frontend
+
+# 官方 dsh 工作台，默认 3099
+npm run setup --prefix integrations/dsh-workbench
+npm start --prefix integrations/dsh-workbench
+```
+
+固定开发环境使用 3103/3104；5174 和 3099 主要用于独立设计、热更新和隔离验收，不替代日常入口。
+
+## 配置与安全
+
+### 私有运行配置
+
+后端从 `METAONTOOS_API_CONFIG` 指向的 JSON 文件读取运行配置；未设置时使用 `backend/.local/runtime-config.json`。固定工作台的宿主通过 `METAONTOOS_ONTOLOGY_CONFIG` 读取同一份配置。
+
+主要字段包括：
+
+```json
+{
+  "databaseUrl": "postgres://metaontoos_ontology_app:...@127.0.0.1:56422/postgres",
+  "apiToken": "<至少 32 字符的私有传输凭据>",
+  "port": 3104,
+  "workspaceId": "local-ontology",
+  "operatorId": "local-operator",
+  "vaultKey": "<43 字符的工作区加密密钥>",
+  "webOrigin": "http://127.0.0.1:3103"
+}
+```
+
+启用账号模式时还需要 `auth.url`、`auth.anonKey`、`auth.serviceRoleKey`、`auth.bootstrapEmail`、`auth.bootstrapTokenHash` 等字段。具体校验规则见 [backend/src/config.ts](backend/src/config.ts)。
+
+### 安全边界
+
+- `.local/`、`outputs/`、运行目录、浏览器认证入口、Cookie、dsh home 和密钥文件均不进入版本库。
+- Supabase Auth 只证明登录身份；业务权限必须由共享配置、角色、授权范围和当前人员实时判断。
+- `service_role`、数据库特权凭据和加密密钥只能由可信服务持有，不能进入浏览器包、模型提示、技能包或日志。
+- 凭据在服务端以 AES-256-GCM 加密保存，浏览器只提交引用；凭据读取接口不返回明文。
+- dsh 个人运行时使用独立容器、HOME 与工作目录；容器隔离不等于生产级沙箱，完整出口限制、磁盘配额与容量治理仍需另行实施。
+
+## 开发与验证
+
+| 范围 | 命令 | 说明 |
+| --- | --- | --- |
+| 固定环境 | `npm run dev`、`npm run dev:restart`、`npm run dev:status`、`npm run dev:stop` | 构建、启动、重启与状态检查 |
+| 根脚本测试 | `npm run dev:test` | 启动器配置与进程管理测试 |
+| 后端类型检查 | `npm run typecheck --prefix backend` | TypeScript 严格检查 |
+| 后端领域测试 | `npm test --prefix backend` | 领域、HTTP 注入与配置测试 |
+| 后端数据库测试 | `npm run test:db --prefix backend` | 真实读取、并发 CAS、历史不可变与 RLS |
+| 前端检查 | `npm run typecheck --prefix frontend`、`npm test --prefix frontend`、`npm run build --prefix frontend` | 类型、单元测试与生产构建 |
+| dsh 集成检查 | `npm test --prefix integrations/dsh-workbench`、`npm run typecheck --prefix integrations/dsh-workbench` | 宿主、插件、网关与运行时测试 |
+| 实际浏览器验收 | `npm run test:ontology --prefix integrations/dsh-workbench` 等 | 需要已启动的固定环境或隔离实例 |
+
+数据库验收测试在有真实写入时需显式设置 `METAONTOOS_ACCEPTANCE_MUTATIONS=true`，并只使用生成的 UUID 工作区。测试结束应清理本次生成的数据，同时保留既有工作区、账号、Auth 用户和 Storage 对象；不要用重置数据库的方式简化验收。
+
+## 持续集成
+
+GitHub Actions 工作流位于 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)，在 Pull Request、`main` 推送和手动触发时运行：
+
+- 使用 actionlint 校验工作流；
+- 安装三处锁定的 npm 依赖；
+- 在一次性 PostgreSQL 17 服务上执行后端配置、类型检查、领域测试与数据库测试；
+- 构建官网、官方 dsh 客户端与正式工作台；
+- 运行独立原型、官网、登录、五中心导航和共享配置的浏览器回归。
+
+CI 使用一次性数据库和虚构 fixture，不需要企业 Supabase 或真实模型密钥。工作流配置本身不等于托管 CI 已通过；提交后应核对对应 SHA 的运行结果。详见 [CI 说明](docs/development/ci.md)。
+
+## 文档
+
 - [文档索引](docs/README.md)
-- [用户确认的平台与 dsh 关系](docs/adr/0001-independent-platform-and-dsh.md)
-- [用户确认的 dsh 主工作台与对话辅助栏](docs/adr/0013-dsh-primary-workbench.md)
-- [用户确认的部署与模型方向](docs/adr/0002-enterprise-independent-deployment.md)
-- [用户确认的流程与业务动作能力](docs/adr/0003-authorized-business-actions.md)
-- [用户确认的数据接入方式](docs/adr/0004-configurable-data-access.md)
-- [用户确认的业务记录与统一对象呈现](docs/adr/0005-business-record-scope.md)
-- [用户确认的多来源取值与冲突处理](docs/adr/0006-configurable-value-resolution.md)
-- [用户确认的业务模型发布与任务流程版本](docs/adr/0007-business-model-publication.md)
-- [DeepSeek Harness 官方源码核验](docs/research/2026-10-13-deepseek-harness/index.html)
+- [技术栈基线 v0.1](docs/architecture/technology-stack.md)
+- [4 中心 + 1 共享功能架构 v0.1](docs/architecture/functional-architecture-v0.1.md) · [HTML 阅读版](docs/architecture/functional-architecture-v0.1.html)
+- [本轮需求与设计状态](docs/architecture/overview.md)
+- [固定本地开发环境](docs/development/local-environment.md)
+- [生产路径开发约定](docs/development/production-workflow.md)
+- [官方 dsh 工作台接入](integrations/dsh-workbench/README.md)
+- [后端 API 与数据边界](backend/README.md)
+- [前端工程说明](frontend/README.md)
+- [原型目录](docs/prototypes/README.md)
+- [ADR 目录](docs/adr/)
+- [开发交付记录](docs/development/)
+- [原型与浏览器验收](docs/prototypes/verification/)
+
+关键设计决策已记录在 ADR 中，包括[独立平台与 dsh 的关系](docs/adr/0001-independent-platform-and-dsh.md)、[本体与数据主责边界](docs/adr/0008-ontology-data-responsibility-boundary.md)、[统一业务动作组织](docs/adr/0009-unified-business-action-coordination.md)、[语义条目独立发布](docs/adr/0010-independent-semantic-publication.md)和[dsh 主工作台](docs/adr/0013-dsh-primary-workbench.md)。
+
+## 贡献约定
+
+1. 从 `main` 创建分支，默认使用 `codex/<topic>` 命名；不要直接用未提交的并行工作树覆盖他人修改。
+2. 业务功能按[生产路径开发约定](docs/development/production-workflow.md)同步实现前端、领域 API 与真实持久化；Mock 只用于隔离测试和独立原型。
+3. 提交前运行受影响范围的类型检查、测试和构建；涉及真实浏览器交互时补充桌面与移动端验收。
+4. 提交或合并后核对对应 SHA 的 CI；不强制推送、不绕过授权检查、不重置共享数据库或运行目录。
+5. 发现凭据泄露、越权访问或数据完整性问题时，停止使用相关凭据并通过私有渠道联系维护者，不要在 Issue 或提交中粘贴秘密。
+
+## 许可证
+
+本仓库为私有项目，当前未附带开源许可证。未经项目所有者授权，不得复制、分发、再许可或用于商业用途。如需合作或授权，请联系项目维护者。
