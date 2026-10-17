@@ -65,7 +65,7 @@ export function apply(ctx: Context) {
   const listeners = new Set<() => void>();
   const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
   const useIdentity = () => useSyncExternalStore(subscribe, () => identity);
-  registerMetaOntoOSChartViews(ctx,{subscribe,identityKey:()=>identity?platformIdentityKey(identity)+'@'+generation:undefined});
+  registerMetaOntoOSChartViews(ctx,{subscribe,identityKey:()=>identity?platformIdentityKey(identity)+'@'+generation:undefined,loadSnapshot:signal=>ontologyServices.ontology.load(signal),preview:(request,signal)=>ontologyServices.modeling.preview(request,signal)});
   const updateIdentity = (next: PlatformIdentity | null) => {
     if (platformIdentityKey(identity) === platformIdentityKey(next) && identity?.label === next?.label && identity?.email === next?.email && identity?.expiresAt === next?.expiresAt) return;
     if (platformIdentityKey(identity) !== platformIdentityKey(next)) {

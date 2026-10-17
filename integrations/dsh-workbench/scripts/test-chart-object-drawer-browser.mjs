@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createRequire} from 'node:module';
+
+const root=fileURLToPath(new URL('../',import.meta.url));
+const output=process.env.METAONTOOS_CHART_DRAWER_OUTPUT||resolve(root,'verification/chart-object-drawer');
+const require=createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE||'C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
+const {chromium}=require('playwright');
+const {buildSync}=await import(new URL('../.local/node_modules/esbuild/lib/main.js',import.meta.url));
+const bundle=buildSync({entryPoints:[resolve(root,'scripts/chart-drawer-harness.tsx')],bundle:true,platform:'browser',format:'iife',write:false,loader:{'.css':'text'},nodePaths:[resolve(root,'node_modules'),resolve(root,'.local/node_modules'),resolve(root,'../../frontend/node_modules')],define:{'process.env.NODE_ENV':'"production"'}});
+const script=Buffer.from(bundle.outputFiles[0].text);
+const html=Buffer.from('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>图表对象详情抽屉验收</title></head><body><div id="root"></div><script src="/harness.js"></script></body></html>');
+const server=createServer((req,res)=>{if(req.url==='/'||req.url?.startsWith('/?')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(html);return;}if(req.url==='/harness.js'){res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});res.end(script);return;}res.writeHead(404);res.end();});
+await new Promise((ready,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',ready);});
+const origin=`http://127.0.0.1:${server.address().port}`;
+await mkdir(output,{recursive:true});
+const report={generatedAt:new Date().toISOString(),origin,scope:'chart component + frame-wide drawer host',fixture:'authorized ontology snapshot fixture',checks:[],pageErrors:[]};
+const browser=await chromium.launch({headless:true});
+const context=await browser.newContext({viewport:{width:1440,height:960},locale:'zh-CN',timezoneId:'Asia/Shanghai'});
+const page=await context.newPage();page.on('pageerror',error=>report.pageErrors.push(error.message));
+async function check(name,action){try{await action();report.checks.push({name,status:'passed'});console.log(`PASS ${name}`);}catch(error){report.checks.push({name,status:'failed',error:error.message});await page.screenshot({path:resolve(output,`failure-${report.checks.length}.png`)}).catch(()=>{});throw error;}}
+try{
+ await page.goto(origin);
+ await page.getByTestId('metaontoos-chart').waitFor();
+ await check('clicking a bar opens an in-page drawer without changing the URL hash',async()=>{
+  await page.locator('svg g[data-chart-object="partner"]').waitFor();
+  await page.locator('svg g[data-chart-object="partner"]').focus();
+  await page.locator('svg g[data-chart-object="partner"]').click();
+  await page.getByTestId('metaontoos-chart-object-drawer').waitFor();
+  const dialog=page.getByRole('dialog',{name:'业务伙伴'});
+  await dialog.waitFor();
+  assert.equal(new URL(page.url()).hash,'');
+  assert.equal(await page.locator('[data-metaontoos-main]').count(),0);
+  assert.equal(await page.evaluate(()=>document.body.style.overflow),'hidden');
+  const box=await dialog.boundingBox();
+  assert.ok(box&&box.width>=540&&box.x+box.width<=1441,JSON.stringify(box));
+  await page.waitForFunction(()=>document.querySelector('.moo-chart-drawer-instances')?.textContent?.includes('BP-001'));
+  for(const text of ['图表关联对象','数据实例','当前草稿来源数据','BP-001','示例伙伴有限公司','金牌','CRM 系统'])assert.ok(await dialog.getByText(text,{exact:false}).first().isVisible(),text);
+  const bodyText=await dialog.locator('.moo-chart-drawer-body').innerText();
+  assert.ok(bodyText.indexOf('基本信息')<bodyText.indexOf('数据实例'),bodyText);
+  await page.screenshot({path:resolve(output,'desktop-light.png')});
+  assert.equal(await page.locator('.moo-chart-drawer-close').evaluate(node=>node===document.activeElement),true);
+  await dialog.getByText('查看对象结构（属性、关系与业务定义）').click();
+  for(const text of ['伙伴名称','伙伴等级','拥有客户','合作供应商','创建伙伴','伙伴入驻','CRM 伙伴映射','业务伙伴 · 草稿（随本体发布）'])assert.ok(await dialog.getByText(text,{exact:false}).first().isVisible(),text);
+ });
+ await check('Escape closes the drawer and restores page scrolling',async()=>{
+  await page.keyboard.press('Escape');
+  await page.getByTestId('metaontoos-chart-object-drawer').waitFor({state:'detached'});
+  assert.equal(await page.evaluate(()=>document.body.style.overflow),'');
+  assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('data-chart-object')),'partner');
+  assert.equal(new URL(page.url()).hash,'');
+ });
+ await check('the data table opens the same drawer and theme switch preserves readable content',async()=>{
+  await page.getByText('查看数据表（5项）').click();
+  await page.getByRole('button',{name:'在本页查看对象详情：业务伙伴'}).click();
+  await page.getByRole('dialog',{name:'业务伙伴'}).waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByTestId('metaontoos-chart-object-drawer').waitFor({state:'detached'});
+  await page.getByRole('button',{name:'切换主题'}).click();
+  await page.locator('svg g[data-chart-object="partner"]').click();
+  const darkDialog=page.getByRole('dialog',{name:'业务伙伴'});await darkDialog.waitFor();
+  await darkDialog.getByText('伙伴名称',{exact:true}).first().waitFor();
+  await page.waitForFunction(()=>document.querySelector('.moo-chart-drawer-instances')?.textContent?.includes('BP-001'));
+  assert.equal(await page.getByRole('button',{name:'关闭对象详情抽屉'}).isVisible(),true);
+  const color=await page.locator('.moo-chart-drawer').evaluate(node=>getComputedStyle(node).backgroundColor);
+  assert.equal(color,'rgb(43, 48, 57)');
+  await page.screenshot({path:resolve(output,'desktop-dark.png')});
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'切换主题'}).click();
+ });
+ await check('390px keeps a bottom sheet without horizontal overflow',async()=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.locator('svg g[data-chart-object="partner"]').click();
+  const dialog=page.getByRole('dialog',{name:'业务伙伴'});await dialog.waitFor();
+  await page.waitForFunction(()=>document.querySelector('.moo-chart-drawer-instances')?.textContent?.includes('BP-001'));
+  await page.waitForTimeout(80);
+  const box=await dialog.boundingBox(),widths=await page.evaluate(()=>({document:document.documentElement.scrollWidth,viewport:innerWidth}));
+  assert.ok(box&&box.width<=390&&box.width>=388,JSON.stringify(box));
+  assert.ok(box.y>0,JSON.stringify(box));
+  assert.ok(widths.document<=widths.viewport,JSON.stringify(widths));
+  await dialog.getByText('CRM 系统',{exact:true}).scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await page.screenshot({path:resolve(output,'mobile-light.png')});
+  await page.keyboard.press('Escape');
+ });
+ await page.setViewportSize({width:1280,height:900});
+ await page.goto(origin+'?missing=1');await page.getByTestId('metaontoos-chart').waitFor();
+ await check('a removed object stays in the drawer with an explicit unavailable state',async()=>{
+  await page.locator('svg g[data-chart-object="partner"]').click();
+  await page.getByText('对象已移除或不在可查看范围').waitFor();
+  assert.equal(new URL(page.url()).hash,'');
+  await page.screenshot({path:resolve(output,'missing-object.png')});
+  await page.keyboard.press('Escape');
+ });
+ await page.goto(origin+'?error=1');await page.getByTestId('metaontoos-chart').waitFor();
+ await check('a business read error stays actionable inside the drawer',async()=>{
+  await page.locator('svg g[data-chart-object="partner"]').click();
+  await page.getByRole('alert').filter({hasText:'对象详情暂时不可用'}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'重新读取'}).isVisible(),true);
+  assert.equal(new URL(page.url()).hash,'');
+  await page.screenshot({path:resolve(output,'read-error.png')});
+ });
+ assert.deepEqual(report.pageErrors,[]);
+ report.screenshots=['desktop-light.png','desktop-dark.png','mobile-light.png','missing-object.png','read-error.png'];
+ await writeFile(resolve(output,'report.json'),JSON.stringify(report,null,2));
+ console.log(JSON.stringify(report));
+}finally{await context.close();await browser.close();await new Promise(done=>server.close(done));}
