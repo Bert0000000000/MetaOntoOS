@@ -5,6 +5,8 @@ import {randomUUID} from 'node:crypto';
 import type {RuntimeConfig} from '../config.ts';
 import type {SharedState,SharedAction} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 import type {AiResource,AiCatalog,AiVersion,AiVersionsPage,AiCredentialOption} from '../../../frontend/packages/workbench/src/contracts/ai.ts';
+import type {AiRuntimeEmployeeList,AiRuntimeEmployeeVersion} from '../../../frontend/packages/workbench/src/contracts/employee-runtime-api.ts';
+import type {EmployeeConfig} from '../../../frontend/packages/workbench/src/contracts/employee-config.ts';
 import {AI_PAGE_ROWS} from '../../../frontend/packages/workbench/src/contracts/ai-limits.ts';
 import {pageQuery,cursorCodec,catalogAnchor,versionAnchor,boundedPage} from './pagination.ts';
 import {DomainError} from '../ontology/domain.ts';
@@ -78,5 +80,20 @@ export class AiRepository{
  });}
  /** Resource resolution only: callers must separately enforce delegated execution constraints. */
  resolvePublishedVersion(id:string,version:number):Promise<AiVersion>{return this.transaction('read',async tx=>{const {row}=await this.locked(tx,id);this.active(row);this.view(row);if(!Number.isSafeInteger(version)||version<1||!row.publishedVersion||version>row.publishedVersion)throw new DomainError('已发布版本不存在。',404,'NOT_FOUND');const [found]=await tx.select().from(schema.versions).where(and(eq(schema.versions.workspaceId,this.config.workspaceId),eq(schema.versions.resourceId,id),eq(schema.versions.version,version)));if(!found)throw new DomainError('已发布版本不存在。',404,'NOT_FOUND');return this.versionView(found,row.kind);});}
+ /** Runtime directory reads the published snapshot, never the newer editable draft. */
+ runtimeEmployees():Promise<AiRuntimeEmployeeList>{return this.transaction('read',async tx=>{
+  const rows=await tx.select({id:schema.resources.id,key:schema.resources.key,name:schema.resources.name,publishedVersion:schema.resources.publishedVersion,config:schema.versions.config,publishedAt:schema.versions.at})
+   .from(schema.resources)
+   .innerJoin(schema.versions,and(eq(schema.versions.workspaceId,schema.resources.workspaceId),eq(schema.versions.resourceId,schema.resources.id),eq(schema.versions.version,schema.resources.publishedVersion)))
+   .where(and(eq(schema.resources.workspaceId,this.config.workspaceId),eq(schema.resources.kind,'employee'),eq(schema.resources.status,'active'),sql`${schema.resources.publishedVersion} is not null`))
+   .orderBy(asc(schema.resources.name),asc(schema.resources.id)).limit(101);
+  if(rows.length>100)throw new DomainError('数字员工运行时目录超出上限。',413,'RUNTIME_DIRECTORY_TOO_LARGE');
+  return {employees:rows.map(row=>{const config=normalizeConfig('employee',row.config) as EmployeeConfig;return {id:row.id,key:row.key,name:row.name,role:config.role,description:config.description,publishedVersion:row.publishedVersion!,publishedAt:row.publishedAt};})};
+ });}
+ /** One active immutable employee version for a personal runtime member. */
+ runtimeEmployeeVersion(id:string,version:number):Promise<AiRuntimeEmployeeVersion>{return this.resolvePublishedVersion(id,version).then(fixed=>{
+  if(fixed.kind!=='employee')throw new DomainError('该资源不是数字员工。',422,'INVALID_KIND');
+  return {employeeId:fixed.resourceId,version:fixed.version,name:fixed.name,config:fixed.config,publishedAt:fixed.at};
+ });}
  async close(){await this.client.end();}
 }

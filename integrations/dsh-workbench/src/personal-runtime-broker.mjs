@@ -8,6 +8,8 @@ const send=(res,status,value)=>{res.writeHead(status,{'Content-Type':'applicatio
 async function readBody(req,limit){const chunks=[];let bytes=0;if(Number(req.headers['content-length'])>limit)throw failure(413);for await(const part of req){bytes+=part.length;if(bytes>limit)throw failure(413);chunks.push(part);}return Buffer.concat(chunks);}
 async function jsonResponse(response,limit=1024*1024){const chunks=[];let size=0;for await(const part of response.body??[]){size+=part.length;if(size>limit)throw failure(502);chunks.push(part);}if(!response.headers.get('content-type')?.includes('application/json'))throw failure(502);return JSON.parse(Buffer.concat(chunks).toString('utf8'));}
 const businessPath=path=>/^\/api\/ontology\/(?:model|recognition\/tasks(?:\/[A-Za-z0-9_-]{1,100}(?:\/(?:draft|prepare|start|analyze|candidates|cancel|adopt))?)?)$/.test(path);
+/** Runtime-facing AI reads are exact, query-free, and limited to published employees. */
+const runtimeEmployeePath=path=>path==='/api/ai/employees'||/^\/api\/ai\/employees\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/versions\/[1-9][0-9]*$/i.test(path);
 
 /** Trusted process only. Capabilities never select an owner supplied in a request. */
 export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=async()=>{}}){
@@ -52,8 +54,8 @@ export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=as
    const url=new URL(req.url||'/','http://broker.invalid');if(url.search||url.hash||url.pathname.includes('%'))throw failure(400);
    if(req.headers.origin&&req.headers.origin!==origin)throw failure(403);
    const path=url.pathname;
-   if(path!=='/credentials'&&path!=='/api/auth/session'&&path!=='/api/internal/dsh/config'&&path!=='/api/internal/dsh/feature'&&!businessPath(path))throw failure(404);
-   if(path==='/credentials'&&req.method!=='POST'||['/api/auth/session','/api/internal/dsh/config'].includes(path)&&req.method!=='GET'||path==='/api/internal/dsh/feature'&&req.method!=='POST'||businessPath(path)&&!['GET','POST'].includes(req.method))throw failure(405);
+   if(path!=='/credentials'&&path!=='/api/auth/session'&&path!=='/api/internal/dsh/config'&&path!=='/api/internal/dsh/feature'&&!businessPath(path)&&!runtimeEmployeePath(path))throw failure(404);
+   if(path==='/credentials'&&req.method!=='POST'||['/api/auth/session','/api/internal/dsh/config'].includes(path)&&req.method!=='GET'||path==='/api/internal/dsh/feature'&&req.method!=='POST'||businessPath(path)&&!['GET','POST'].includes(req.method)||runtimeEmployeePath(path)&&req.method!=='GET')throw failure(405);
    const requestedCookie=sessionCookieHeader(req);
    let cookie=requestedCookie;
    const hosted=path==='/api/internal/dsh/config';
