@@ -11,7 +11,7 @@
 
 broker 只放行上述精确路径，且只允许 `GET`；通用 `/api/ai/resources`、带查询参数、错误 UUID 和 `POST` 请求均在 broker 层拒绝。读取沿用当前登录授权和当前账号匹配，不接受调用方声明的身份。
 
-`integrations/dsh-workbench/src/employee-config-client.mjs` 提供个人运行时客户端，严格校验目录、版本和 `EmployeeConfig` DTO，限制响应字节并保留稳定的失败码；不返回或记录 bearer、Cookie 或上游错误正文。
+`integrations/dsh-workbench/host/employee-team/config-client.mjs` 提供个人运行时客户端，严格校验目录、版本和 `EmployeeConfig` DTO，限制响应字节并保留稳定的失败码；不返回或记录 bearer、Cookie 或上游错误正文。
 
 ## 边界
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createEmployeeConfigClient,parseEmployeeConfig,parseRuntimeEmployeeList,parseRuntimeEmployeeVersion} from '../src/employee-config-client.mjs';
+import {createEmployeeConfigClient,parseEmployeeConfig,parseRuntimeEmployeeList,parseRuntimeEmployeeVersion} from '../host/employee-team/config-client.mjs';
 
 const employeeId='11111111-1111-4111-8111-111111111111';
 const publishedAt='2026-10-17T00:00:00.000Z';

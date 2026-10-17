@@ -60,6 +60,24 @@ export async function apply(ctx, config) {
   const teamEnabled = flags.agentTeams && config.teamEligible;
   if (teamEnabled && !ctx.get('agentTeams')) throw new Error('Team policy requires the official agentTeams manager');
   const officialTeam = teamEnabled ? await runtimeLoad('@deepseek-ai/dsh-experimental-tool-agent-team') : null;
+  let employeeTeam = null;
+  if (teamEnabled) {
+    const subagents = ctx.get('subagents');
+    if (!subagents) throw new Error('Team policy requires the official subagent manager');
+    if (process.env.METAONTOOS_BROKER_ORIGIN && process.env.METAONTOOS_BROKER_CAPABILITY) {
+      const { createEmployeeTeamAdapter } = await import(new URL('../employee-team/adapter.mjs', import.meta.url));
+      const { defineTool } = await runtimeLoad('@deepseek-ai/dsh-tools');
+      employeeTeam = createEmployeeTeamAdapter({
+        fetch: globalThis.fetch.bind(globalThis),
+        origin: process.env.METAONTOOS_BROKER_ORIGIN,
+        capability: process.env.METAONTOOS_BROKER_CAPABILITY,
+        agentTeams: ctx.get('agentTeams'),
+        subagents,
+        defineTool,
+        scopeParentOf,
+      });
+    }
+  }
   const agents = ctx.agents;
   const installed = new Map();
   const maskedTerminals = new Set();
@@ -183,6 +201,11 @@ export async function apply(ctx, config) {
           await fiber;
           if (!state.disposed && fiber.state !== 2) throw new Error(`Agent Team owner did not activate (${fiber.state})`);
         } catch (error) { if (!state.disposed) throw error; }
+        if (!state.disposed && employeeTeam) {
+          let membership;
+          try { membership = ctx.get('agentTeams')?.tryMembership(agent); } catch { membership = undefined; }
+          if (membership?.role === 'lead') employeeTeam.installLead(agent);
+        }
       })() : Promise.resolve();
       return state.ready;
     } catch (error) {
@@ -190,7 +213,10 @@ export async function apply(ctx, config) {
       throw error;
     }
   };
-  ctx.on('agent/created', ({ agent }) => install(agent));
+  ctx.on('agent/created', async ({ agent }) => {
+    await install(agent);
+    if (employeeTeam) await employeeTeam.applyMember(agent);
+  });
   // The official registry emits this global notification after recompose and
   // the durable selected record. It does not publish a second agent/created.
   ctx.on('agent-preset/selected', sessionId => {
@@ -204,9 +230,13 @@ export async function apply(ctx, config) {
       ctx.logger.warn('MetaOntoOS selected-preset Team initialization failed');
     });
   });
-  ctx.on('agent/disposed', ({ agent }) => release(agent));
+  ctx.on('agent/disposed', ({ agent }) => {
+    employeeTeam?.disposeMember(agent);
+    return release(agent);
+  });
   ctx.effect(() => async () => {
     active = false;
+    employeeTeam?.dispose();
     await Promise.all([...installed.keys()].map(release));
   }, 'metaontoos.featurePolicy()');
 }

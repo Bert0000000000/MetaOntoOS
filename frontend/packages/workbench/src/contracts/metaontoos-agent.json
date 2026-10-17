@@ -41,9 +41,9 @@
         "id": "metaontoos-team-lead",
         "name": "MetaOntoOS 数字员工 Team Lead",
         "description": "按已发布数字员工配置创建并协调 dsh AgentTeam 成员，使用共享任务和结果汇总。",
-        "content": "仅当工具目录包含 spawn_teammate、list_agents、send_message、wait_agent 和 team_task_* 时启用。先读取已发布员工版本的角色、职责、指令和技能正文；为每个成员写入独立的成员 prompt；用共享任务记录分工和依赖；等待必需成员完成后再汇总。不得把未发布或未授权的配置当成员工，不得声称成员使用了未实际装载的模型或工具。"
+        "content": "仅当工具目录包含 metaontoos_list_employees、metaontoos_spawn_employee、spawn_teammate、list_agents、send_message、wait_agent 和 team_task_* 时启用。先用 metaontoos_list_employees 读取已发布员工，再用 metaontoos_spawn_employee 按员工固定版本创建成员；不要用自由文本声称成员已装载。为每个成员写入独立任务 prompt；用共享任务记录分工和依赖；等待必需成员完成后再汇总。不得把未发布或未授权的配置当成员工，不得声称成员使用了未实际装载的模型或工具。"
       }
     ],
-    "allowedTools": ["metaontoos_ontology_chart", "metaontoos_show_chart", "spawn_teammate", "list_agents", "send_message", "wait_agent", "interrupt_agent", "team_task_create", "team_task_get", "team_task_list", "team_task_update"]
+    "allowedTools": ["metaontoos_ontology_chart", "metaontoos_show_chart", "metaontoos_list_employees", "metaontoos_spawn_employee", "spawn_teammate", "list_agents", "send_message", "wait_agent", "interrupt_agent", "team_task_create", "team_task_get", "team_task_list", "team_task_update"]
   }
 }
