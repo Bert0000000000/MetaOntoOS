@@ -9,6 +9,7 @@ import type {DataPreviewRequest,DataPreviewResult} from '../../../frontend/packa
 import type {LocalPreviewPageRequest} from '../../../frontend/packages/workbench/src/contracts/ontology-local-sources.ts';
 import {PreviewRecords} from '../../../frontend/packages/workbench/src/features/ontology/ModelingPreview';
 import {chartObjectDetail,chartObjectInstanceSummary,chartObjectPreviewModes,type ChartObjectDetail} from './chart-object-detail.mjs';
+import {pathsFromToolData,type AgentPath} from '../../../frontend/packages/workbench/src/contracts/agent-path.mjs';
 
 const colors=['var(--moo-color-accent,#dc2626)','#3b82f6','#16a34a','#d97706','#8b5cf6','#0891b2'];
 const number=(value:number)=>new Intl.NumberFormat('zh-CN',{maximumFractionDigits:3,notation:Math.abs(value)>=1e7?'compact':'standard'}).format(value);
@@ -54,6 +55,19 @@ export function AgentChartView({chart,canNavigate,onOpen}:ChartProps){
   {chart.points.length?<ChartPlot chart={chart} canNavigate={canNavigate} onOpen={onOpen}/>:<p className="moo-agent-chart-empty" role="status">暂无数据；当前范围没有可统计的对象。</p>}
   <footer><span>{source.label}</span>{source.kind==='ontology-model'?<span>本体草稿 v{source.revision} · 读取于 {new Date(source.readAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}</span>:<span className="moo-agent-chart-unverified">用户提供或 Agent 整理，未经平台取数核验</span>}{chart.points.some(p=>p.target)&&<span>点击图形、图例或下表对象，在当前聊天上方打开详情抽屉，不离开对话。</span>}</footer>
   <details><summary>查看数据表（{chart.points.length}项）</summary><div className="moo-agent-chart-table"><table><thead><tr><th scope="col">对象 / 类别</th><th scope="col">数值{chart.unit?`（${chart.unit}）`:''}</th></tr></thead><tbody>{chart.points.map((point,index)=><tr key={index}><th scope="row">{point.target?<button type="button" disabled={!canNavigate} onClick={()=>onOpen(point.target!.objectId)} aria-label={`在本页查看对象详情：${point.label}`}>{point.label}</button>:point.label}</th><td>{number(point.value)}</td></tr>)}</tbody></table></div></details>
+ </section>;
+}
+
+/** Auditable ontology relation path; never presented as instance-level evidence. */
+export function AgentPathView({path,canNavigate,onOpen}:{path:AgentPath;canNavigate:boolean;onOpen:(id:string)=>void}){
+ const complete=path.status==='complete';
+ return <section className="moo-agent-path" data-testid="metaontoos-path" data-path-status={path.status}>
+  <header><div><p>图谱推理路径</p><h4>{path.title}</h4></div><span>{complete?'本体关系路径':'未找到路径'}</span></header>
+  {complete?<div className="moo-agent-path-scroll"><ol aria-label="本体关系路径">{path.nodes.map((node,index)=><React.Fragment key={`${node.objectId}-${index}`}>
+   <li className="moo-agent-path-node"><button type="button" disabled={!canNavigate} onClick={()=>onOpen(node.objectId)} aria-label={`查看对象：${node.label}`}><strong>{node.label}</strong><small>{node.key||node.objectId}</small></button></li>
+   {path.edges[index]&&<li className="moo-agent-path-edge"><span>{path.edges[index].label}</span><i aria-hidden="true">{path.edges[index].traversal==='reverse'?'←':'→'}</i></li>}
+  </React.Fragment>)}</ol></div>:<p className="moo-agent-path-empty" role="status">{path.message||'当前本体关系定义中没有可用路径。'}</p>}
+  <footer><span>{path.source.label}</span><span>本体草稿 v{path.source.revision} · 读取于 {new Date(path.source.readAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}</span><span className="moo-agent-path-boundary">这是本体关系定义路径，不代表已核验的业务实例证据；点击节点可查看对象与实际数据实例。</span></footer>
  </section>;
 }
 
@@ -214,7 +228,21 @@ export function registerMetaOntoOSChartViews(ctx:Context,options:IdentityOptions
   if(!owner.current||!owner.valid()||!charts.length)return null;
   return <div className="moo-agent-chart-reply" data-testid="metaontoos-chart-reply">{charts.map(({callId,chart})=><AgentChartView key={callId} chart={chart} canNavigate={owner.valid()} onOpen={id=>open(id,owner)}/>)}</div>;
  }
- ctx.effect(()=>ctx.slots.inject('tool.call.toolview',()=>{const stops=['metaontoos_ontology_chart','metaontoos_show_chart'].map(key=>ctx.slots.register({name:'tool.call.toolview',key},ToolView));return()=>stops.forEach(stop=>stop());}));
+ function PathToolView(props:PropsRuntime<'tool.call.toolview'>){
+  const owner=useOwner();if(!owner.current||!owner.valid())return null;
+  if(props.phase!=='result')return <p className="moo-agent-chart-status" role="status">正在计算图谱关系路径…</p>;
+  if(props.block.isError)return <p className="moo-agent-chart-status" role="alert">图谱路径未生成，请核对对象或当前业务访问权限。</p>;
+  const path=pathsFromToolData([{root:props.block}])[0]?.path;if(!path)return <p className="moo-agent-chart-status">图谱路径数据无法显示，请查看工具结果。</p>;
+  return <AgentPathView path={path} canNavigate={owner.valid()} onOpen={id=>open(id,owner)}/>;
+ }
+ function TurnPaths(props:PropsRuntime<'conversation.chat.turnTail'>){
+  const owner=useOwner(),nodes=props.useChat(snapshot=>snapshot.nodes),source=useMemo(()=>nodes.turnDataSource(props.turn.turn,'tool-call'),[nodes,props.turn.turn]);
+  const data=useSyncExternalStore(source.subscribe,source.getSnapshot),paths=useMemo(()=>pathsFromToolData(data),[data]);
+  if(!owner.current||!owner.valid()||!paths.length)return null;
+  return <div className="moo-agent-chart-reply" data-testid="metaontoos-path-reply">{paths.map(({callId,path})=><AgentPathView key={callId} path={path} canNavigate={owner.valid()} onOpen={id=>open(id,owner)}/>)}</div>;
+ }
+ ctx.effect(()=>ctx.slots.inject('tool.call.toolview',()=>{const stops=[ctx.slots.register({name:'tool.call.toolview',key:'metaontoos_ontology_chart'},ToolView),ctx.slots.register({name:'tool.call.toolview',key:'metaontoos_show_chart'},ToolView),ctx.slots.register({name:'tool.call.toolview',key:'metaontoos_ontology_path'},PathToolView)];return()=>stops.forEach(stop=>stop());}));
  ctx.effect(()=>ctx.slots.inject('conversation.chat.turnTail',()=>ctx.slots.register({name:'conversation.chat.turnTail',id:'metaontoos-analysis-charts',order:10},TurnCharts)));
+ ctx.effect(()=>ctx.slots.inject('conversation.chat.turnTail',()=>ctx.slots.register({name:'conversation.chat.turnTail',id:'metaontoos-analysis-paths',order:11},TurnPaths)));
  ctx.effect(()=>ctx.slots.inject('shell.overlay',()=>ctx.slots.register({name:'shell.overlay',id:'metaontoos-chart-object-drawer',order:80},()=><ChartDrawerHost identityKey={options.identityKey} subscribe={options.subscribe} loadSnapshot={options.loadSnapshot} preview={options.preview}/>)));
 }

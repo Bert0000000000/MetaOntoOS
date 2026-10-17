@@ -17,14 +17,26 @@ const server=createServer((req,res)=>{if(req.url==='/'||req.url?.startsWith('/?'
 await new Promise((ready,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',ready);});
 const origin=`http://127.0.0.1:${server.address().port}`;
 await mkdir(output,{recursive:true});
-const report={generatedAt:new Date().toISOString(),origin,scope:'chart component + frame-wide drawer host',fixture:'authorized ontology snapshot fixture',checks:[],pageErrors:[]};
+const report={generatedAt:new Date().toISOString(),origin,scope:'chart/path components + frame-wide drawer host',fixture:'authorized ontology snapshot fixture',checks:[],pageErrors:[]};
 const browser=await chromium.launch({headless:true});
-const context=await browser.newContext({viewport:{width:1440,height:960},locale:'zh-CN',timezoneId:'Asia/Shanghai'});
+const context=await browser.newContext({viewport:{width:1440,height:960},locale:'zh-CN',timezoneId:'Asia/Shanghai',reducedMotion:'reduce'});
 const page=await context.newPage();page.on('pageerror',error=>report.pageErrors.push(error.message));
 async function check(name,action){try{await action();report.checks.push({name,status:'passed'});console.log(`PASS ${name}`);}catch(error){report.checks.push({name,status:'failed',error:error.message});await page.screenshot({path:resolve(output,`failure-${report.checks.length}.png`)}).catch(()=>{});throw error;}}
 try{
  await page.goto(origin);
  await page.getByTestId('metaontoos-chart').waitFor();
+await check('path card renders an auditable ontology chain and opens the node drawer in place',async()=>{
+ const pathCard=page.getByTestId('metaontoos-path');await pathCard.waitFor();
+ for(const text of ['图谱推理路径','业务伙伴 → 合同','业务伙伴','客户','合同','拥有客户','签订合同','本体关系路径'])assert.ok(await pathCard.getByText(text,{exact:false}).first().isVisible(),text);
+ assert.ok(await pathCard.getByText('不代表已核验的业务实例证据',{exact:false}).isVisible());
+ await page.screenshot({path:resolve(output,'path-card.png')});
+ await pathCard.getByRole('button',{name:'查看对象：业务伙伴'}).click();
+ const dialog=page.getByRole('dialog',{name:'业务伙伴'});await dialog.waitFor();
+ assert.equal(new URL(page.url()).hash,'');
+ assert.ok(await dialog.getByText('本体基本信息',{exact:true}).isVisible());
+ await page.keyboard.press('Escape');
+ await page.getByTestId('metaontoos-chart-object-drawer').waitFor({state:'detached'});
+});
  await check('clicking a bar opens an in-page drawer without changing the URL hash',async()=>{
   await page.locator('svg g[data-chart-object="partner"]').waitFor();
   await page.locator('svg g[data-chart-object="partner"]').focus();
@@ -104,7 +116,7 @@ try{
   await page.screenshot({path:resolve(output,'read-error.png')});
  });
  assert.deepEqual(report.pageErrors,[]);
- report.screenshots=['desktop-light.png','desktop-dark.png','mobile-light.png','missing-object.png','read-error.png'];
+ report.screenshots=['path-card.png','desktop-light.png','desktop-dark.png','mobile-light.png','missing-object.png','read-error.png'];
  await writeFile(resolve(output,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify(report));
 }finally{await context.close();await browser.close();await new Promise(done=>server.close(done));}

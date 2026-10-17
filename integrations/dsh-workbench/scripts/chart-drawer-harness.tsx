@@ -1,6 +1,6 @@
 import React,{useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {AgentChartView,ChartDrawerHost,openChartObject} from '../src/metaontoos-charts';
+import {AgentChartView,AgentPathView,ChartDrawerHost,openChartObject} from '../src/metaontoos-charts';
 import chartStyles from '../src/metaontoos-charts.css';
 import type {DataPreviewRequest,DataPreviewResult} from '../../../frontend/packages/workbench/src/contracts/ontology-modeling.ts';
 
@@ -27,6 +27,7 @@ const snapshot={schemaVersion:1,revision:9,updatedAt:readAt,source:'database',mo
  relations:[
   {id:'r1',name:'拥有客户',from:'partner',to:'customer',cardinality:'1..n',description:'业务伙伴可以拥有多个客户。'},
   {id:'r2',name:'合作供应商',from:'supplier',to:'partner',cardinality:'0..n',description:''},
+  {id:'r3',name:'签订合同',from:'customer',to:'contract',cardinality:'0..n',description:''},
  ],
  actions:[{id:'a1',objectId:'partner',name:'创建伙伴',key:'create',goal:'建立伙伴档案'}],
  flows:[{id:'f1',objectId:'partner',name:'伙伴入驻',key:'onboard',description:'从资料录入到生效'}],
@@ -47,6 +48,12 @@ const instancePreview={revision:9,mode:'draft' as const,modelVersion:null,object
   {recordId:'BP-002',updatedAt:'2026-10-17T02:35:00.000Z',values:{p1:'第二伙伴',p2:'银牌',p3:640000},missingFields:[]},
  ],
 }]};
+const pathFixture={schemaVersion:1 as const,kind:'metaontoos-path' as const,mode:'ontology' as const,status:'complete' as const,title:'业务伙伴 → 合同',nodes:[
+ {objectId:'partner',label:'业务伙伴',key:'partner'},{objectId:'customer',label:'客户',key:'customer'},{objectId:'contract',label:'合同',key:'contract'},
+],edges:[
+ {relationId:'r1',label:'拥有客户',from:'partner',to:'customer',traversal:'forward' as const,cardinality:'1..n'},
+ {relationId:'r3',label:'签订合同',from:'customer',to:'contract',traversal:'forward' as const,cardinality:'0..n'},
+],source:{kind:'ontology-model' as const,label:'本体关系路径 · 建模定义',revision:9,readAt}};
 async function loadSnapshot(signal?:AbortSignal){
  await new Promise<void>((resolve,reject)=>{const timer=setTimeout(resolve,220);signal?.addEventListener('abort',()=>{clearTimeout(timer);reject(new DOMException('aborted','AbortError'));},{once:true});});
  if(params.get('error')==='1')throw new Error('业务服务暂时不可用，请重试。');
@@ -73,6 +80,7 @@ function App(){
   <main className="verify-chat"><header><h1>本体分析对话</h1><button type="button" onClick={()=>setTheme(value=>value==='light'?'dark':'light')}>切换主题</button></header>
    <div className="verify-assistant"><p>已按当前授权读取本体草稿。点击图表中的数据可查看对象详情。</p>
     <AgentChartView chart={chart} canNavigate onOpen={id=>openChartObject(id,'verify@1')}/>
+    <AgentPathView path={pathFixture} canNavigate onOpen={id=>openChartObject(id,'verify@1')}/>
    </div>
    <ChartDrawerHost identityKey={()=>'verify@1'} subscribe={()=>()=>{}} loadSnapshot={loadSnapshot} preview={loadPreview}/>
   </main>

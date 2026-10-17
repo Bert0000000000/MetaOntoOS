@@ -13,6 +13,10 @@ async function fixture(t,handler){
  return {config,ctx,tools,agent,bindings,exec:(signal=new AbortController().signal)=>({agent,signal,callId:'call-1'})};
 }
 const model={schemaVersion:1,revision:4,source:'database',model:{working:{objects:[{id:'orders',name:'订单',properties:[{},{}]}],relations:[]}}};
+const pathModel={schemaVersion:1,revision:5,source:'database',model:{working:{
+ objects:[{id:'orders',name:'订单',key:'order'},{id:'work-order',name:'工单',key:'workOrder'}],
+ relations:[{id:'rel-work-order',name:'has_work_order',from:'orders',to:'work-order',cardinality:'0..n'}],
+}}};
 test('native chart tool uses session binding and real HTTP model values, preserving replay metadata',async t=>{
  let requests=0;const f=await fixture(t,(req,res)=>{requests++;assert.equal(req.url,'/api/ontology/model');assert.equal(req.method,'GET');assert.equal(req.headers.authorization,'Bearer fixture-service');assert.equal(req.headers.cookie,'session=account-a');res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(model));});
  await f.bindings.bind(f.agent.id,'session=account-a');const tool=f.tools.get('metaontoos_ontology_chart');
@@ -38,4 +42,16 @@ test('business denial returns an error and source claims cannot escape the provi
  await f.bindings.bind(f.agent.id,'session=account-a');await assert.rejects(f.tools.get('metaontoos_ontology_chart').execute({chart:'pie',metric:'relations'},f.exec()),error=>!error.message.includes('sensitive-debug-value'));
  const tool=f.tools.get('metaontoos_show_chart'),args={chart:'pie',title:'用户统计',unit:'个',source:'用户粘贴的数据',points:[{label:'a',value:3}]};
  assert.equal((await tool.execute(args,f.exec())).source.kind,'provided');await assert.rejects(tool.execute({...args,points:[{label:'a',value:3,url:'https://evil.invalid'}]},f.exec()));
+});
+test('native ontology path tool reads the authorized model and preserves path replay metadata',async t=>{
+ let requests=0;const f=await fixture(t,(_req,res)=>{requests++;res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(pathModel));});
+ await f.bindings.bind(f.agent.id,'session=account-a');const tool=f.tools.get('metaontoos_ontology_path');
+ const result=await tool.execute({from:'订单',to:'工单'},f.exec());
+ assert.equal(requests,1);
+ assert.equal(result.source.revision,5);
+ assert.deepEqual(result.nodes.map(node=>node.label),['订单','工单']);
+ assert.deepEqual(result.edges.map(edge=>edge.label),['has_work_order']);
+ assert.deepEqual(tool.output.presentationMeta({},result),{metaontoosPath:result});
+ assert.ok(tool.output.render({},result)[0].text.includes('has_work_order'));
+ await assert.rejects(tool.execute({from:'订单',to:'工单',url:'https://evil.invalid'},f.exec()));assert.equal(requests,1);
 });

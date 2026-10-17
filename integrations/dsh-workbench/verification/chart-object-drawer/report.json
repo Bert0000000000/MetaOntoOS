@@ -1,9 +1,13 @@
 {
-  "generatedAt": "2026-10-17T11:11:47.307Z",
-  "origin": "http://127.0.0.1:59853",
-  "scope": "chart component + frame-wide drawer host",
+  "generatedAt": "2026-10-17T14:52:25.254Z",
+  "origin": "http://127.0.0.1:57630",
+  "scope": "chart/path components + frame-wide drawer host",
   "fixture": "authorized ontology snapshot fixture",
   "checks": [
+    {
+      "name": "path card renders an auditable ontology chain and opens the node drawer in place",
+      "status": "passed"
+    },
     {
       "name": "clicking a bar opens an in-page drawer without changing the URL hash",
       "status": "passed"
@@ -31,6 +35,7 @@
   ],
   "pageErrors": [],
   "screenshots": [
+    "path-card.png",
     "desktop-light.png",
     "desktop-dark.png",
     "mobile-light.png",

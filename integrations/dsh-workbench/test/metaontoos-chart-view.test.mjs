@@ -7,7 +7,7 @@ const require=createRequire(import.meta.url),runtimeRequire=createRequire(new UR
 const {buildSync}=runtimeRequire('esbuild'),React=frontendRequire('react'),{renderToStaticMarkup}=frontendRequire('react-dom/server');
 const bundled=buildSync({entryPoints:[new URL('../src/metaontoos-charts.tsx',import.meta.url).pathname.replace(/^\/([A-Z]:)/,'$1')],bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
 const compiled={exports:{}};compileFunction(bundled.outputFiles[0].text,['require','module','exports'])(name=>name==='react'?React:require(name),compiled,compiled.exports);
-const {AgentChartView,ChartObjectDrawerContent,chartDrawerSnapshot,closeChartObject,openChartObject}=compiled.exports;
+const {AgentChartView,AgentPathView,ChartObjectDrawerContent,chartDrawerSnapshot,closeChartObject,openChartObject}=compiled.exports;
 const source={kind:'ontology-model',label:'本体草稿 · 属性数量',revision:3,readAt:'2026-10-16T06:00:00.000Z'};
 const chart=type=>({schemaVersion:1,kind:'metaontoos-chart',chart:type,title:'对象统计',unit:'个',points:[{label:'订单',value:2,target:{kind:'ontology-object',objectId:'orders'}},{label:'客户',value:1,target:{kind:'ontology-object',objectId:'customer'}}],source});
 function find(tree,predicate){if(Array.isArray(tree)){for(const child of tree){const match=find(child,predicate);if(match)return match;}return null;}if(!React.isValidElement(tree))return null;if(predicate(tree))return tree;if(typeof tree.type==='function')return find(tree.type(tree.props),predicate);return find(tree.props.children,predicate);}
@@ -40,6 +40,9 @@ test('actual registered chart activation remains revoked across account A to B t
   assert.equal(chartDrawerSnapshot(),null);
   owner={current:token};const cold=View(props);assert.ok(cold);cold.props.onOpen('orders');assert.deepEqual(chartDrawerSnapshot(),{id:'orders',request:1,owner:'account-a@5'});assert.equal(window.location.hash,'');closeChartObject();
   assert.equal(openChartObject('orders',''),undefined);assert.equal(chartDrawerSnapshot(),null);openChartObject('../secret','account-a@5');assert.equal(chartDrawerSnapshot(),null);
+  const PathView=slots.get('metaontoos_ontology_path');assert.ok(PathView);
+  const pathView=PathView({phase:'result',block:{kind:'tool-result',name:'metaontoos_ontology_path',callId:'path-call',isError:false,meta:{metaontoosPath:pathFixture},subCalls:[]}});
+  assert.ok(pathView);pathView.props.onOpen('work-order');assert.deepEqual(chartDrawerSnapshot(),{id:'work-order',request:1,owner:'account-a@5'});
  }finally{closeChartObject();React.useRef=oldRef;React.useSyncExternalStore=oldSync;if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow;}
 });
 
@@ -59,4 +62,19 @@ test('drawer body renders the related model data in place with no script or remo
  assert.ok(html.includes('role="dialog"'));assert.ok(html.includes('aria-modal="true"'));assert.ok(!html.includes('<script'));assert.ok(!html.includes('<iframe'));assert.ok(!html.includes('https://'));
  const missing=renderToStaticMarkup(React.createElement(ChartObjectDrawerContent,{objectId:'gone',result:{status:'missing'},instances:{status:'error',message:'对象已移除'},onClose(){},onRetry(){}}));
  assert.ok(missing.includes('对象已移除或不在可查看范围'));
+});
+
+const pathFixture={schemaVersion:1,kind:'metaontoos-path',mode:'ontology',status:'complete',title:'订单 → 工单',nodes:[
+ {objectId:'orders',label:'订单',key:'order'},{objectId:'work-order',label:'工单',key:'workOrder'},
+],edges:[{relationId:'rel-work-order',label:'has_work_order',from:'orders',to:'work-order',traversal:'forward',cardinality:'0..n'}],source:{kind:'ontology-model',label:'本体关系路径 · 建模定义',revision:9,readAt:'2026-10-17T03:00:00.000Z'}};
+test('path card renders an auditable ontology chain and keeps node activation explicit',()=>{
+ const opened=[],html=renderToStaticMarkup(React.createElement(AgentPathView,{path:pathFixture,canNavigate:true,onOpen:id=>opened.push(id)}));
+ for(const text of ['图谱推理路径','订单 → 工单','订单','工单','has_work_order','本体关系定义路径','不代表已核验的业务实例证据'])assert.ok(html.includes(text),text);
+ assert.ok(!html.includes('<script'));assert.ok(!html.includes('https://'));
+ const tree=AgentPathView({path:pathFixture,canNavigate:true,onOpen:id=>opened.push(id)}),node=find(tree,element=>element.props['aria-label']==='查看对象：订单');
+ assert.ok(node);node.props.onClick();assert.deepEqual(opened,['orders']);
+ const disabled=find(AgentPathView({path:pathFixture,canNavigate:false,onOpen:id=>opened.push(id)}),element=>element.props['aria-label']==='查看对象：订单');
+ assert.equal(disabled.props.disabled,true);
+ const noPath=renderToStaticMarkup(React.createElement(AgentPathView,{path:{...pathFixture,status:'no-path',edges:[],message:'未找到路径。'},canNavigate:true,onOpen(){}}));
+ assert.ok(noPath.includes('未找到路径'));
 });
