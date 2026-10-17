@@ -18,6 +18,18 @@ test('shared database persists encrypted credentials, CAS, immutable history, RL
       await command('member-save',{id:'colleague',name:'同事',email:'colleague@example.test',kind:'human',roleIds:[]});
       const fresh=new SharedRepository(scoped);try{assert.equal((await fresh.load()).state.members.find(x=>x.id==='colleague')?.name,'同事');}finally{await fresh.close();}
     });
+    await t.test('official plugin sync publishes the same capability flag',async()=>{
+      await command('dsh-save',{id:'sessionLog',enabled:true});
+      const published=await repo.publishDshFlag('agentTeams',true);
+      assert.equal(published.flags.agentTeams,true);assert.equal(published.flags.subagents,false);
+      assert.equal(published.flags.sessionLog,false,'unrelated draft must not be published');
+      const current=(await repo.load()).state;
+      assert.equal(current.dsh.draft.agentTeams,true);assert.equal(current.dsh.effective?.agentTeams,true);
+      assert.equal(current.dsh.draft.subagents,false);assert.equal(current.dsh.effective?.subagents,false);
+      assert.equal(current.dsh.draft.sessionLog,true);assert.equal(current.dsh.effective?.sessionLog,false);
+      assert.ok((await repo.history()).some(item=>item.action==='dsh-native-sync'&&item.targetId==='agentTeams'));
+      revision=current.revision;
+    });
     await t.test('concurrent CAS has one winner and no history gaps',async()=>{
       const results=await Promise.allSettled(['甲','乙'].map(name=>repo.command({action:'member-save',payload:{id:'colleague',name,kind:'human',email:'colleague@example.test',roleIds:[]},revision})));
       assert.equal(results.filter(x=>x.status==='fulfilled').length,1);assert.equal((results.find(x=>x.status==='rejected') as PromiseRejectedResult).reason.status,409);revision++;

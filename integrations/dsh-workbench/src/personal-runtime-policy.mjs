@@ -1,10 +1,30 @@
 const modelNamespaces=new Set(['llm-pi-ai','llm-deepseek']);
 const preferenceNamespaces=new Set(['locale','ui-theme','ui-conversation','ui-settings-general']);
 const namespaces=new Set([...modelNamespaces,...preferenceNamespaces]);
-const administrationNamespaces=new Set(['agent-preset-registry','ui-settings','agent-loop','shell','subagent','subagent-model-selection','web-search-deepseek']);
+const administrationNamespaces=new Set(['agent-preset-registry','ui-settings','agent-loop','shell','subagent','subagent-model-selection','web-search-deepseek','cotTranslation']);
 const adminMethods=new Set(['pluginManager/listBundles','pluginManager/listPlugins','pluginManager/listVersionExemptions','pluginManager/registries','pluginManager/inspect','pluginManager/installBundle','pluginManager/removeBundle','pluginManager/setBundleEnabled','pluginManager/setVersionExemption','pluginManager/cancelInstall','pluginManager/waitForInstall','pluginInventory/list','pluginRegistryProbe/fastest',
  'dynamicCordisRunner/getClientCode','dynamicCordisRunner/inventory','dynamicCordisRunner/invoke','dynamicCordisRunner/reportClientGuardFailure','dynamicCordisRunner/reportRenderFailure','dynamicCordisRunner/resolveInspectQuery','dynamicCordisRunner/resolveRequestRun','dynamicCordisRunner/runHostHalf','dynamicCordisRunner/settleUserRun','dynamicCordisRunner/stopFromPanel','dynamicCordisRunner/syncInspectManifest','dynamicCordisRunner/undefineFromPanel']);
-const configurablePlugins=new Set(['agent-loop','shell','subagent','subagent-model-selection','web-search-deepseek']);
+// Official plugin-page switches address profile rows by their live entry id.
+// Keep the bare management ids for native callers and existing saved settings.
+const configurablePlugins=new Set(['agent-loop','shell','subagent','subagent-model-selection','web-search-deepseek',
+ 'include:agent-loop','include:subagent','include:subagent-model-selection-settings','include:web-search-deepseek']);
+// Installed official bundles exposed by the plugin page. Core bundles and
+// technical rows remain protected; removal of official bundles stays denied.
+const configurableBundles=new Set([
+ '@deepseek-ai/dsh-experimental-agent-team-profile',
+ '@deepseek-ai/dsh-experimental-inspector-profile',
+ '@deepseek-ai/dsh-experimental-voice-input-bundle',
+ '@deepseek-ai/dsh-experimental-auto-review',
+ '@deepseek-ai/dsh-experimental-cot-translation-bundle',
+ '@deepseek-ai/dsh-experimental-badge-skill-bundle',
+ '@deepseek-ai/dsh-experimental-ralph-bundle',
+ '@deepseek-ai/dsh-experimental-session-titles-bundle',
+ '@deepseek-ai/dsh-experimental-terminal-bundle',
+ '@deepseek-ai/dsh-experimental-session-search',
+ '@deepseek-ai/dsh-experimental-tool-worktree',
+ '@deepseek-ai/dsh-subagent-claude-code',
+ '@deepseek-ai/dsh-subagent-codex',
+]);
 const record=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
 const safeJson=(value,depth=0)=>depth<=32&&(Array.isArray(value)?value.every(v=>safeJson(v,depth+1)):record(value)?Object.entries(value).every(([key,v])=>!forbidden.has(key)&&safeJson(v,depth+1)):value===null||['string','number','boolean'].includes(typeof value));
 const text=value=>typeof value==='string'&&value.length>0&&value.length<=1024&&!/[\\\r\n\0]/.test(value);
@@ -12,6 +32,10 @@ const namespaceAllowed=(ns,context)=>namespaces.has(ns)||context?.administration
 const forbidden=new Set(['__proto__','prototype','constructor']);
 const presets=new Set(['standard','ptc','minimal']);
 const ownPath=path=>typeof path==='string'&&!/[\\\0]/.test(path)&&!path.split('/').some(p=>p==='.'||p==='..')&&(path==='/workspace'||path.startsWith('/workspace/'));
+const pickerRoots=['/','/home','/home/dsh','/workspace'];
+const pickerHidden=['/home/dsh/.dsh','/home/dsh/.agents','/home/dsh/.metaontoos'];
+const pickerPath=path=>typeof path==='string'&&path.startsWith('/')&&!/[\\\0]/.test(path)&&!path.split('/').some(p=>p==='.'||p==='..')&&pickerRoots.some(root=>root==='/'?path==='/':path===root||path.startsWith(root+'/'))&&!pickerHidden.some(hidden=>path===hidden||path.startsWith(hidden+'/'));
+const cotTranslationPackage='@deepseek-ai/dsh-experimental-client-ui-cot-translation';
 const unary=new Set([
  'settings/describe','credentials/describe','credentials/set','credentials/unset',
  'llm/listProviders','llm/listConfigurableProviders','llm/discoverModels',
@@ -28,6 +52,7 @@ export function permitNativeRpc(endpoint,payload,context){
  if(administration&&endpoint==='agentPresets/select')return record(args)&&Object.keys(args).length===2&&text(args.agentId)&&text(args.agentPreset);
  if(administration&&adminMethods.has(endpoint)){
   if(!record(args)||!safeJson(args)||JSON.stringify(args).length>256*1024)return false;
+  if(endpoint==='pluginManager/setBundleEnabled')return Object.keys(args).length===2&&configurableBundles.has(args.name)&&typeof args.enabled==='boolean';
   if(['pluginManager/setBundleEnabled','pluginManager/removeBundle'].includes(endpoint)&&typeof args.name==='string'&&args.name.startsWith('@deepseek-ai/'))return false;
   return true;
  }
@@ -52,6 +77,27 @@ export function permitNativeRpc(endpoint,payload,context){
  }
  if(endpoint==='workspace/create'){
   const request=payload?.args?.request;return !!request&&Object.keys(request).length===1&&ownPath(request.path);
+ }
+ if(endpoint==='directoryPicker/list'){
+  return record(args)&&Object.keys(args).every(key=>key==='path')&&(args.path===undefined||pickerPath(args.path));
+ }
+ if(endpoint==='directoryPicker/createDirectory'){
+  if(!record(args)||Object.keys(args).some(key=>!['path','name'].includes(key)))return false;
+  if(typeof args.path!=='string'||!ownPath(args.path))return false;
+  return typeof args.name==='string'&&args.name.trim().length>0&&args.name.length<=255&&args.name!=='.'&&args.name!=='..'&&!/[\\/\0]/.test(args.name);
+ }
+ if(['$mount','cotTranslation/limits','cotTranslation/translate'].includes(endpoint)&&!administration)return false;
+ if(endpoint==='$mount'){
+  // Only the official cot-translation client contribution may mount a Remote.
+  if(!record(args)||args.package!==cotTranslationPackage||!Array.isArray(args.descriptors)||args.descriptors.length!==2)return false;
+  return args.descriptors.every(row=>record(row)&&row.service==='cotTranslation'&&row.namespace==='cotTranslation'&&['limits','translate'].includes(row.method));
+ }
+ if(endpoint==='cotTranslation/limits')return record(args)&&Object.keys(args).length===0;
+ if(endpoint==='cotTranslation/translate'){
+  if(!record(args)||Object.keys(args).some(key=>!['provider','targetLanguage','text','sessionId'].includes(key)))return false;
+  if(typeof args.provider!=='string'||!args.provider||args.provider.length>32||typeof args.targetLanguage!=='string'||!args.targetLanguage||args.targetLanguage.length>32||typeof args.text!=='string'||!args.text||args.text.length>20000)return false;
+  if(args.sessionId!==undefined&&(typeof args.sessionId!=='string'||!args.sessionId||args.sessionId.length>256))return false;
+  return safeJson(args);
  }
  if(endpoint!=='settings/mutate')return unary.has(endpoint);
  if(!args||!namespaceAllowed(args.ns,context)||!Array.isArray(args.ops)||!args.ops.length||args.ops.length>256)return false;

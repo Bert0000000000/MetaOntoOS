@@ -6,17 +6,26 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createRequire} from 'node:module';
 import {createRuntimeBroker} from '../src/personal-runtime-broker.mjs';
+import {agentTeamBundle} from '../src/dsh-native-sync.mjs';
 const mod=await import('../src/personal-runtime-gateway.mjs').catch(()=>({}));
 const {WebSocket,WebSocketServer}=createRequire(new URL('../.local/package.json',import.meta.url))('ws');
 
 async function boundaryFixture(t){
  const website=await mkdtemp(join(tmpdir(),'personal-boundary-'));await writeFile(join(website,'index.html'),'<h1>Public</h1>');
- const hits={native:[],attacker:[],business:[]},valid=new Set(['a','b']);let reading,businessStatus=200,role=false,poolHook,nativeHook;const stops=[];
+ const hits={native:[],attacker:[],business:[]},valid=new Set(['a','b']);let reading,businessStatus=200,role=false,poolHook,nativeHook,dshFlags={agentTeams:false};const dshFeatureWrites=[],stops=[];
  const servers=[];
  const listen=async handler=>{const server=createServer(handler);await new Promise(r=>server.listen(0,'127.0.0.1',r));servers.push(server);return server;};
- const record=kind=>async(req,res)=>{let raw='';for await(const part of req)raw+=part;hits[kind].push({url:req.url,cookie:req.headers.cookie,raw});if(kind==='native'&&nativeHook)return nativeHook(req,res);res.writeHead(kind==='business'?businessStatus:200,{'Content-Type':'application/json'});res.end('{}');};
+ const record=kind=>async(req,res)=>{let raw='';for await(const part of req)raw+=part;hits[kind].push({url:req.url,cookie:req.headers.cookie,raw});if(kind==='native'&&nativeHook)return nativeHook(req,res,raw);res.writeHead(kind==='business'?businessStatus:200,{'Content-Type':'application/json'});res.end('{}');};
  const native=await listen(record('native')),attacker=await listen(record('attacker'));
- const backend=await listen(async(req,res)=>{if(req.url==='/api/auth/logout'){valid.delete(req.headers.cookie?.split('=').at(-1));res.writeHead(200,{'Content-Type':'application/json'});return res.end('{"ok":true}');}return record('business')(req,res);});
+ const backend=await listen(async(req,res)=>{
+  if(req.url==='/api/internal/dsh/config'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({version:1,flags:dshFlags}));}
+  if(req.url==='/api/internal/dsh/feature'){
+   let raw='';for await(const part of req)raw+=part;const value=JSON.parse(raw);dshFlags={...dshFlags,[value.feature]:value.enabled};dshFeatureWrites.push(value);
+   res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({version:2,flags:dshFlags}));
+  }
+  if(req.url==='/api/auth/logout'){valid.delete(req.headers.cookie?.split('=').at(-1));res.writeHead(200,{'Content-Type':'application/json'});return res.end('{"ok":true}');}
+  return record('business')(req,res);
+ });
  const server=await listen();const origin='http://127.0.0.1:'+server.address().port;
  const config={origin:'http://127.0.0.1:'+backend.address().port,token:'synthetic-business-transport',authMode:'account'};
  const broker=createRuntimeBroker({config,origin,workspaceId:'workspace',verify:async cookie=>{const id=cookie?.split('=').at(-1);if(!valid.has(id))throw Object.assign(new Error('denied'),{status:401});return {user:{id,principalId:id,email:id+'@example.test',label:id},capabilities:{dshAdmin:role},expiresAt:new Date(Date.now()+60000).toISOString()};}});
@@ -24,7 +33,7 @@ async function boundaryFixture(t){
  const gateway=await mod.createPersonalGateway({config,origin,workspaceId:'workspace',websiteRoot:website,pool,broker,recheckMs:0,inferenceToken:'synthetic-inference-service'});server.on('request',(req,res)=>{if(/\/metaontoos-platform\/(ontology|shared|ai)-api\//.test(req.url))req.on('newListener',event=>{if(event==='data')queueMicrotask(()=>reading?.());});return gateway.handler(req,res);});server.on('upgrade',gateway.upgrade);
  t.after(async()=>{await gateway.close();await broker.close();for(const server of servers)server.closeAllConnections();await Promise.all(servers.map(server=>new Promise(r=>server.close(r))));await rm(website,{recursive:true,force:true});});
  const raw=(path,{method='GET',match='a',cookie='a',...extra}={})=>new Promise((resolve,reject)=>{const req=request(origin,{path,method,headers:{Host:new URL(origin).host,Origin:origin,Cookie:'metaontoos_session='+cookie,...(match?{'X-MetaOntoOS-Account-Match':match}:{}),...extra}},res=>{let body='';res.on('data',part=>body+=part);res.on('end',()=>resolve({status:res.statusCode,body}));});req.on('error',reject);req.end();});
- return {origin,hits,raw,gateway,broker,valid,stops,setRole:value=>{role=value;},onPool:fn=>{poolHook=fn;},onNative:fn=>{nativeHook=fn;},attackerOrigin:'http://127.0.0.1:'+attacker.address().port,onReading:fn=>{reading=fn;},businessStatus:status=>{businessStatus=status;}};
+ return {origin,hits,raw,gateway,broker,valid,stops,dshFeatureWrites,dshFlags:()=>dshFlags,setRole:value=>{role=value;},onPool:fn=>{poolHook=fn;},onNative:fn=>{nativeHook=fn;},attackerOrigin:'http://127.0.0.1:'+attacker.address().port,onReading:fn=>{reading=fn;},businessStatus:status=>{businessStatus=status;}};
 }
 test('legacy AI settings link redirects to the unchanged workbench without a replacement settings launcher',async t=>{
  const f=await boundaryFixture(t);
@@ -37,6 +46,57 @@ test('ordinary account manages native Agent settings without platform administra
  assert.equal((await call()).status,200);const initial=await f.broker.resolve('metaontoos_session=a');
  f.setRole(true);assert.equal((await call()).status,200);
  f.onPool(()=>f.setRole(false));assert.equal((await call()).status,200);assert.equal(f.hits.native.length,3);assert.deepEqual(f.stops,[]);assert.equal((await f.broker.resolve('metaontoos_session=a')).owner.capability,initial.owner.capability);
+});
+test('official Team switch and shared agentTeams flag are one published value',async t=>{
+ const f=await boundaryFixture(t);f.setRole(true);
+ f.onNative(async(req,res,raw)=>{
+  if(req.url!=='/api/pluginManager/listBundles'){res.writeHead(200,{'Content-Type':'application/json'});return res.end('{}');}
+  const request=JSON.parse(raw);
+  res.writeHead(200,{'Content-Type':'application/json'});
+  res.end(JSON.stringify({type:'server-response',rpcId:request.rpcId,result:{ok:true,value:[{name:agentTeamBundle,enabled:false},{name:'@deepseek-ai/dsh-experimental-session-search',enabled:false}]}}));
+ });
+ const call=(method,args)=>fetch(f.origin+'/api/'+method,{method:'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':'a'},body:JSON.stringify({type:'client-request',rpcId:'r',method,payload:{args}})});
+ const changed=await call('pluginManager/setBundleEnabled',{name:agentTeamBundle,enabled:true});
+ assert.equal(changed.status,200);
+ const result=await changed.json();
+ assert.equal(result.result.ok,true);assert.equal(result.result.value.application,'applied');
+ assert.deepEqual(f.dshFeatureWrites.at(-1),{principalId:'a',feature:'agentTeams',enabled:true});
+ assert.equal(f.hits.native.some(hit=>hit.url==='/api/pluginManager/setBundleEnabled'),false);
+ const listed=await call('pluginManager/listBundles',{});const envelope=await listed.json();
+ assert.equal(envelope.result.value.find(item=>item.name===agentTeamBundle).enabled,true);
+ assert.equal(envelope.result.value.find(item=>item.name==='@deepseek-ai/dsh-experimental-session-search').enabled,false);
+});
+test('official subagent switch and shared subagents flag are one published value',async t=>{
+ const f=await boundaryFixture(t);f.setRole(true);
+ f.onNative(async(req,res,raw)=>{
+  if(req.url!=='/api/pluginManager/listPlugins'){res.writeHead(200,{'Content-Type':'application/json'});return res.end('{}');}
+  const request=JSON.parse(raw);
+  res.writeHead(200,{'Content-Type':'application/json'});
+  res.end(JSON.stringify({type:'server-response',rpcId:request.rpcId,result:{ok:true,value:[{entryId:'include:subagent',enabled:true},{entryId:'include:agent-loop',enabled:true}]}}));
+ });
+ const call=(method,args)=>fetch(f.origin+'/api/'+method,{method:'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':'a'},body:JSON.stringify({type:'client-request',rpcId:'r',method,payload:{args}})});
+ const changed=await call('pluginManager/setPluginEnabled',{id:'include:subagent',enabled:false});
+ assert.equal(changed.status,200);
+ assert.deepEqual(f.dshFeatureWrites.at(-1),{principalId:'a',feature:'subagents',enabled:false});
+ assert.equal(f.hits.native.some(hit=>hit.url==='/api/pluginManager/setPluginEnabled'),false);
+ const listed=await call('pluginManager/listPlugins',{});const envelope=await listed.json();
+ assert.equal(envelope.result.value.find(item=>item.entryId==='include:subagent').enabled,false);
+ assert.equal(envelope.result.value.find(item=>item.entryId==='include:agent-loop').enabled,true);
+});
+test('workspace picker starts at /workspace and can create one child directory',async t=>{
+ const f=await boundaryFixture(t);let listing,created;
+ f.onNative(async(req,res,raw)=>{
+  const request=JSON.parse(raw);
+  if(req.url==='/api/directoryPicker/list')listing=request.payload.args;
+  if(req.url==='/api/directoryPicker/createDirectory')created=request.payload.args;
+  res.writeHead(200,{'Content-Type':'application/json'});
+  res.end(JSON.stringify({type:'server-response',rpcId:request.rpcId,result:{ok:true,value:req.url.endsWith('/list')?{path:'/workspace',entries:[]}:'/workspace/new-project'}}));
+ });
+ const call=(method,args)=>fetch(f.origin+'/api/'+method,{method:'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':'a'},body:JSON.stringify({type:'client-request',rpcId:'r',method,payload:{args}})});
+ const listed=await call('directoryPicker/list',{});
+ assert.equal(listed.status,200);assert.deepEqual(listing,{path:'/workspace'});assert.equal((await listed.json()).result.value.path,'/workspace');
+ const made=await call('directoryPicker/createDirectory',{path:'/workspace',name:'new-project'});
+ assert.equal(made.status,200);assert.deepEqual(created,{path:'/workspace',name:'new-project'});assert.equal((await made.json()).result.value,'/workspace/new-project');
 });
 test('buffered official settings response is discarded after login activation changes while reading upstream',async t=>{
  const f=await boundaryFixture(t);f.setRole(true);f.onNative(async(req,res)=>{res.writeHead(200,{'Content-Type':'application/json'});res.write('{"result":{"ok":true,"value":{"namespaces":[');await f.broker.suspend('metaontoos_session=a');f.broker.resume('metaontoos_session=a');await f.broker.resolve('metaontoos_session=a');res.end('{"ns":"agent-preset-registry"}]}}}');});

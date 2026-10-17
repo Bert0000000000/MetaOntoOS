@@ -18,8 +18,41 @@ test('trusted account ownership allows official Agent and plugin forms',()=>{
  assert.equal(permit('settings/update',{args:{ns:'agent-preset-registry',patch:{defaultId:'cordis'}}},admin),false);
  assert.equal(permit('credentials/resolve',{args:{ref:'OWN_KEY'}},admin),false);
  assert.equal(permit('session/create',{args:{request:{cwd:'/workspace',agentPreset:'cordis'}}},admin),true);
- const envelope={result:{ok:true,value:{namespaces:['agent-preset-registry','shell','sandbox-policy','credentials','web-runtime'].map(ns=>({ns}))}}};
- assert.deepEqual(mod.filterNativeSettings(envelope,admin).result.value.namespaces.map(x=>x.ns),['agent-preset-registry','shell']);
+  const envelope={result:{ok:true,value:{namespaces:['agent-preset-registry','shell','cotTranslation','sandbox-policy','credentials','web-runtime'].map(ns=>({ns}))}}};
+  assert.deepEqual(mod.filterNativeSettings(envelope,admin).result.value.namespaces.map(x=>x.ns),['agent-preset-registry','shell','cotTranslation']);
+});
+
+test('official plugin-page switches address live entry ids and supported bundles',()=>{
+ for(const id of ['include:agent-loop','include:subagent','include:web-search-deepseek','include:subagent-model-selection-settings']){
+  assert.equal(permit('pluginManager/setPluginEnabled',{args:{id,enabled:true}},admin),true,id);
+  assert.equal(permit('pluginManager/setPluginEnabled',{args:{id,enabled:false}},admin),true,id);
+ }
+ for(const name of ['@deepseek-ai/dsh-experimental-agent-team-profile','@deepseek-ai/dsh-experimental-session-search','@deepseek-ai/dsh-experimental-terminal-bundle','@deepseek-ai/dsh-experimental-tool-worktree','@deepseek-ai/dsh-experimental-cot-translation-bundle','@deepseek-ai/dsh-subagent-claude-code','@deepseek-ai/dsh-subagent-codex']){
+  assert.equal(permit('pluginManager/setBundleEnabled',{args:{name,enabled:true}},admin),true,name);
+  assert.equal(permit('pluginManager/setBundleEnabled',{args:{name,enabled:false}},admin),true,name);
+ }
+ assert.equal(permit('pluginManager/setBundleEnabled',{args:{name:'@deepseek-ai/dsh-base',enabled:false}},admin),false);
+ assert.equal(permit('pluginManager/setBundleEnabled',{args:{name:'@deepseek-ai/dsh-experimental-agent-team-profile',enabled:true,extra:1}},admin),false);
+ assert.equal(permit('pluginManager/setBundleEnabled',{args:{name:'@deepseek-ai/dsh-experimental-agent-team-profile',enabled:'yes'}},admin),false);
+ assert.equal(permit('pluginManager/setBundleEnabled',{args:{name:'@deepseek-ai/dsh-experimental-agent-team-profile',enabled:true}},{administration:false}),false);
+ assert.equal(permit('pluginManager/removeBundle',{args:{name:'@deepseek-ai/dsh-experimental-agent-team-profile'}},admin),false);
+});
+
+test('official cot-translation client mounts only its own read and translate methods',()=>{
+ const contribution={package:'@deepseek-ai/dsh-experimental-client-ui-cot-translation',descriptors:[
+  {service:'cotTranslation',namespace:'cotTranslation',method:'limits'},
+  {service:'cotTranslation',namespace:'cotTranslation',method:'translate'},
+ ]};
+ assert.equal(permit('$mount',{args:contribution},admin),true);
+ assert.equal(permit('$mount',{args:{...contribution,package:'@evil/payload'}},admin),false);
+ assert.equal(permit('$mount',{args:{...contribution,descriptors:[...contribution.descriptors,{service:'cotTranslation',namespace:'cotTranslation',method:'delete'}]}},admin),false);
+ assert.equal(permit('$mount',{args:{...contribution,descriptors:[{service:'other',namespace:'cotTranslation',method:'limits'},{...contribution.descriptors[1]}]}},admin),false);
+ assert.equal(permit('$mount',{args:contribution},{administration:false}),false);
+ assert.equal(permit('cotTranslation/limits',{args:{}},admin),true);
+ assert.equal(permit('cotTranslation/limits',{args:{extra:true}},admin),false);
+ assert.equal(permit('cotTranslation/translate',{args:{provider:'bing',targetLanguage:'auto',text:'hello'}},admin),true);
+ assert.equal(permit('cotTranslation/translate',{args:{provider:'bing',targetLanguage:'auto',text:'hello',sessionId:'own-session'}},admin),true);
+ for(const args of [{provider:'',targetLanguage:'auto',text:'x'},{provider:'bing',targetLanguage:'',text:'x'},{provider:'bing',targetLanguage:'auto',text:''},{provider:'bing',targetLanguage:'auto',text:'x',extra:1},{provider:'bing',targetLanguage:'auto',text:'x',sessionId:''}])assert.equal(permit('cotTranslation/translate',{args},admin),false);
 });
 
 test('personal session creation rejects the management preset and keeps ordinary official presets',()=>{
@@ -65,6 +98,17 @@ test('native model policy retains official provider forms while refusing host ad
  assert.equal(permit('session/create',{args:{request:{cwd:'/workspace',agentPreset:'standard'}}}),true);
  assert.equal(permit('workspace/create',{args:{request:{path:'/home/dsh'}}}),false);
  assert.equal(permit('workspace/create',{args:{request:{path:'/workspace/project'}}}),true);
+ assert.equal(permit('directoryPicker/list',{args:{}}),true);
+ assert.equal(permit('directoryPicker/list',{args:{path:'/workspace/project'}}),true);
+ assert.equal(permit('directoryPicker/list',{args:{path:'/workspace'}}),true);
+ for(const path of ['/','/home','/home/dsh'])assert.equal(permit('directoryPicker/list',{args:{path}}),true,path);
+ for(const path of ['/etc','/home/dsh/.dsh','/home/dsh/.dsh/sessions','/home/dsh/.agents','/home/dsh/.metaontoos','/workspace/../home','relative','/workspace\\private','/workspace/\0'])assert.equal(permit('directoryPicker/list',{args:{path}}),false,JSON.stringify(path));
+ assert.equal(permit('directoryPicker/list',{args:{path:'/workspace',extra:1}}),false);
+ assert.equal(permit('directoryPicker/list',{args:{path:null}}),false);
+ assert.equal(permit('directoryPicker/pick',{args:{}}),false);
+ assert.equal(permit('directoryPicker/createDirectory',{args:{path:'/workspace',name:'new-project'}}),true);
+ assert.equal(permit('directoryPicker/createDirectory',{args:{path:'/workspace/existing',name:'child'}}),true);
+ for(const args of [{path:'/home/dsh',name:'x'},{path:'/etc',name:'x'},{path:'/workspace',name:''},{path:'/workspace',name:'..'},{path:'/workspace',name:'a/b'},{path:'/workspace',name:'a\\b'},{path:'/workspace',name:'x',extra:1}])assert.equal(permit('directoryPicker/createDirectory',{args}),false,JSON.stringify(args));
 });
 
 test('settings describe filtering cannot return host/plugin configuration',()=>{

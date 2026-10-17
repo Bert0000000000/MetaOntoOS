@@ -10,6 +10,7 @@ import {createOntologyApiHandler,sessionCookieHeader} from './ontology-api-host.
 import {createSharedApiHandler} from './shared-api-host.mjs';
 import {createAiApiHandler} from './ai-api-host.mjs';
 import {permitNativeRpc,filterNativeSettings,nativeStreams,accountBootstrapScript} from './personal-runtime-policy.mjs';
+import {boundFeatureForBundle,boundFeatureForPlugin,overlayBundleEnvelope,overlayPluginEnvelope,boundChangeEnvelope} from './dsh-native-sync.mjs';
 import recognitionPolicy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 const root=fileURLToPath(new URL('../',import.meta.url));
 const {WebSocket,WebSocketServer}=createRequire(resolve(root,'.local/package.json'))('ws');
@@ -22,6 +23,7 @@ export const personalInferenceToken=capability=>createHash('sha256').update('met
 /** One account-bound route for native HTTP, RPC, streamed uploads and mux upgrades. */
 export async function createPersonalGateway({config,origin,workspaceId,websiteRoot,pool,broker,recheckMs=2500,inferenceToken}){
  const canonical=new URL(origin),channels=new Map(),mutating=new Set();let closed=false,rechecking=false;
+ let flagsCache;
  const wss=new WebSocketServer({noServer:true,maxPayload:32*1024*1024});
  const track=(cookie,owner,abort)=>{let values=channels.get(cookie);if(!values){values=new Set();channels.set(cookie,values);}const item={accountId:owner.accountId,owner,abort};values.add(item);return()=>{values.delete(item);if(!values.size&&channels.get(cookie)===values)channels.delete(cookie);};};
  const drop=cookie=>{const values=channels.get(cookie);channels.delete(cookie);for(const item of values??[])item.abort();};
@@ -66,7 +68,21 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
   }
   return current;
  }
- async function proxy(req,res,runtime,binding,{bytes,filterSettings=false,privateAuthorization,timeoutMs=120000}={}){
+ async function brokerJson(current,path,{method='GET',body,timeoutMs=4000}={}){
+  const response=await fetch(config.origin+path,{method,headers:{Authorization:`Bearer ${current.owner.capability}`,Cookie:current.cookie,Origin:origin,Accept:'application/json',...(body===undefined?{}:{'Content-Type':'application/json'})},body,redirect:'error',signal:AbortSignal.timeout(timeoutMs)});
+  const text=await response.text();
+  if(Buffer.byteLength(text)>256*1024)throw fail(502);
+  let value;try{value=JSON.parse(text);}catch{throw fail(502);}
+  return {status:response.status,value};
+ }
+ async function publishedFlags(current){
+  if(flagsCache&&Date.now()-flagsCache.at<2000)return flagsCache.flags;
+  const result=await brokerJson(current,'/api/internal/dsh/config');
+  if(result.status!==200||!result.value?.flags||typeof result.value.flags!=='object')throw fail(503);
+  flagsCache={at:Date.now(),flags:result.value.flags};
+  return flagsCache.flags;
+ }
+ async function proxy(req,res,runtime,binding,{bytes,filterSettings=false,privateAuthorization,timeoutMs=120000,jsonTransform}={}){
   await fresh(binding);
   const target=requestTarget(req),selected=new URL(runtime.origin),destination=new URL(selected.origin);
   destination.pathname=target.pathname;destination.search=target.search;
@@ -88,7 +104,12 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
     const outgoing={...response.headers,'cache-control':'no-store','referrer-policy':'no-referrer'};
     for(const name of ['set-cookie','connection','transfer-encoding','content-length','server'])delete outgoing[name];
     if(outgoing.location){const target=new URL(outgoing.location,origin);if(target.searchParams.has('token')||target.origin!==origin)throw fail(502);outgoing.location=target.pathname+target.search+target.hash;}
-    if(String(response.headers['content-type']).includes('text/html')||filterSettings){
+    if(jsonTransform){
+     const chunks=[];let size=0;for await(const part of response){size+=part.length;if(size>2*1024*1024)throw fail(502);chunks.push(part);}
+     const result=await jsonTransform(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+     clean();await fresh(binding);
+     if(!res.destroyed){res.writeHead(response.statusCode??502,outgoing);res.end(JSON.stringify(result));}
+    }else if(String(response.headers['content-type']).includes('text/html')||filterSettings){
      const chunks=[];let size=0;for await(const part of response){size+=part.length;if(size>8*1024*1024)throw fail(502);chunks.push(part);}let result=Buffer.concat(chunks).toString('utf8');
      clean();await fresh(binding);
      if(filterSettings)result=JSON.stringify(filterNativeSettings(JSON.parse(result),binding.owner));
@@ -140,7 +161,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
    try{current=await binding(req,path.startsWith('/api/'));}
    catch(error){if(error.status===401&&path==='/'&&req.method==='GET'&&String(req.headers.accept).includes('text/html'))return redirect(res,'/website/login');throw error;}
    if(path==='/metaontoos-platform/personal-runtime'){await pool.ensure(current.owner);await fresh(current);return json(res,200,{status:'ready',accountId:current.owner.accountId});}
-   let bytes,filterSettings=false;
+   let bytes,filterSettings=false,listBundles=false,listPlugins=false;
    if(path.startsWith('/api/')){
     if(path==='/api/session/uploadFileBinary'){
      if(req.method!=='POST'||String(req.headers['content-type']).split(';')[0]!=='application/octet-stream')throw fail(415);
@@ -152,10 +173,43 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
      const endpoint=path.slice('/api/'.length);
      if(envelope?.type!=='client-request'||typeof envelope.rpcId!=='string'||envelope.method!==endpoint||!permitNativeRpc(endpoint,envelope.payload,current.owner))throw fail(403,'NATIVE_METHOD_FORBIDDEN');
      if(['settings/mutate','settings/update','settings/replace','credentials/set','credentials/unset'].includes(endpoint)&&bytes.length>256*1024)throw fail(413);
+     // The official browser starts at the container home. Workspace selection
+     // belongs under /workspace, so the first empty listing starts there.
+     if(endpoint==='directoryPicker/list'&&envelope.payload?.args?.path===undefined){
+      envelope.payload.args.path='/workspace';bytes=Buffer.from(JSON.stringify(envelope));
+     }
+     const boundFeature=endpoint==='pluginManager/setBundleEnabled'?boundFeatureForBundle(envelope.payload?.args?.name):undefined;
+     if(boundFeature){
+      const principalId=current.identity?.user?.principalId;
+      if(!current.owner.administration||!principalId)throw fail(403,'NATIVE_METHOD_FORBIDDEN');
+      const enabled=envelope.payload.args.enabled;
+      const result=await brokerJson(current,'/api/internal/dsh/feature',{method:'POST',body:JSON.stringify({principalId,feature:boundFeature,enabled})});
+      console.error('metaontoos-native-sync',JSON.stringify({name:envelope.payload.args.name,feature:boundFeature,enabled,principalId,status:result.status,body:result.value}));
+      if(result.status!==200)throw fail([400,401,403,409,413,415,422].includes(result.status)?result.status:502,result.value?.code??'NATIVE_METHOD_FORBIDDEN');
+      flagsCache=undefined;
+      return json(res,200,boundChangeEnvelope(envelope.rpcId,envelope.payload.args.name,enabled));
+     }
+     const boundPlugin=endpoint==='pluginManager/setPluginEnabled'?boundFeatureForPlugin(envelope.payload?.args?.id):undefined;
+     if(boundPlugin){
+      const principalId=current.identity?.user?.principalId;
+      if(!current.owner.administration||!principalId)throw fail(403,'NATIVE_METHOD_FORBIDDEN');
+      const enabled=envelope.payload.args.enabled;
+      const result=await brokerJson(current,'/api/internal/dsh/feature',{method:'POST',body:JSON.stringify({principalId,feature:boundPlugin,enabled})});
+      console.error('metaontoos-native-sync',JSON.stringify({id:envelope.payload.args.id,feature:boundPlugin,enabled,principalId,status:result.status,body:result.value}));
+      if(result.status!==200)throw fail([400,401,403,409,413,415,422].includes(result.status)?result.status:502,result.value?.code??'NATIVE_METHOD_FORBIDDEN');
+      flagsCache=undefined;
+      return json(res,200,boundChangeEnvelope(envelope.rpcId,envelope.payload.args.id,enabled));
+     }
      filterSettings=endpoint==='settings/describe';
+     listBundles=endpoint==='pluginManager/listBundles';
+     listPlugins=endpoint==='pluginManager/listPlugins';
+      if(['pluginManager/setBundleEnabled','pluginManager/setPluginEnabled'].includes(endpoint))console.error('metaontoos-native-write-forward',JSON.stringify({endpoint,name:envelope.payload?.args?.name,id:envelope.payload?.args?.id,enabled:envelope.payload?.args?.enabled}));
     }
    }else if(!['GET','HEAD'].includes(req.method)&&!['/metaontoos-platform/recognition-session'].includes(path))throw fail(405);
-   const runtime=await pool.ensure(current.owner);return await proxy(req,res,runtime,current,{bytes,filterSettings});
+   const runtime=await pool.ensure(current.owner);
+   return await proxy(req,res,runtime,current,{bytes,filterSettings,jsonTransform:listBundles||listPlugins?async envelope=>{
+    try{const flags=await publishedFlags(current);return listBundles?overlayBundleEnvelope(envelope,flags):overlayPluginEnvelope(envelope,flags);}catch{return envelope;}
+   }:undefined});
   }catch(error){json(res,[400,401,403,404,405,409,413,415,422,502].includes(error.status)?error.status:503,{code:error.code??'PERSONAL_RUNTIME_UNAVAILABLE',message:error.code==='ACCOUNT_CHANGED'?'账号已切换，请重新加载个人工作台。':error.status===401?'请登录后访问个人工作台。':'当前个人工作台请求无法完成，请重试。'});}
  }
  async function upgrade(req,socket,head){

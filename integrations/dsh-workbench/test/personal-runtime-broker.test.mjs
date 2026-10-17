@@ -52,6 +52,9 @@ test('capability broker fixes credential owner, validates live grants and refuse
  const post=(path,capability,body,cookie)=>fetch(url+path,{method:'POST',headers:{Authorization:'Bearer '+capability,'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(body)});
  assert.equal((await post('/credentials',a.owner.capability,{operation:'resolve',key:'OWN_KEY'})).status,200);
  assert.equal(seen.at(-1).cookie,'metaontoos_session=a');assert.equal(seen.at(-1).match,'account-a');assert.equal(seen.at(-1).auth,'Bearer private-transport');
+ const hostConfig=capability=>fetch(url+'/api/internal/dsh/config',{headers:{Authorization:'Bearer '+capability}});
+ assert.equal((await hostConfig(a.owner.capability)).status,200);assert.equal(seen.at(-1).cookie,undefined);assert.equal(seen.at(-1).match,undefined);
+ assert.equal((await hostConfig('unknown')).status,401);
  const count=seen.length;
  assert.equal((await post('/credentials',a.owner.capability,{operation:'resolve',key:'OWN_KEY'},'metaontoos_session=b')).status,403);
  assert.equal((await post('/credentials',a.owner.capability,{operation:'resolve',key:'OWN_KEY',accountId:'account-b'})).status,422);

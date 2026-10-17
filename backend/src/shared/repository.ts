@@ -3,7 +3,7 @@ import {drizzle,type PostgresJsDatabase} from 'drizzle-orm/postgres-js';
 import {eq,and,desc,sql} from 'drizzle-orm';
 import {randomUUID} from 'node:crypto';
 import type {RuntimeConfig} from '../config.ts';
-import type {SharedState,SharedSnapshot,SharedCommand,SharedChange,AccessRequest,SharedAction,DshFlags} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
+import {dshFeatures,type SharedState,type SharedSnapshot,type SharedCommand,type SharedChange,type AccessRequest,type SharedAction,type DshFlags} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 import {DomainError} from '../ontology/domain.ts';
 import {initialSharedState,applySharedCommand,assertSharedAccess,evaluateAccess,checkCredential,resolveParameter} from './domain.ts';
 import {sealSecret,openSecret} from './vault.ts';
@@ -68,6 +68,24 @@ export class SharedRepository {
       if(!row)throw new DomainError('修订已变化，请重新读取并核对。',409,'REVISION_CONFLICT');
       await tx.insert(schema.history).values({workspaceId:this.config.workspaceId,revision:next.revision,at:next.updatedAt,actorId:this.actorId,action:command.action,targetId:typeof p.id==='string'?p.id:'',snapshot:next});
       return this.snapshot(next);
+    });
+  }
+  /** One official-plugin switch and the shared capability flag are one published value. */
+  publishDshFlag(feature:string,enabled:boolean):Promise<{version:number;flags:DshFlags}>{
+    if(this.config.sharedReadOnly)throw new DomainError('当前服务以只读权限提供共享配置。',403,'FORBIDDEN');
+    if(!dshFeatures.some(item=>item.id===feature)||typeof enabled!=='boolean')throw new DomainError('功能开关无效。');
+    return this.transaction(async(tx,state)=>{
+      assertSharedAccess(state,this.actorId,'shared','manage');
+      let next=applySharedCommand(state,this.actorId,{revision:state.revision,action:'dsh-save',payload:{id:feature,enabled}});
+      if(!next.dsh.effective)throw new DomainError('已发布的 dsh 配置尚不可用。',503,'DSH_CONFIG_UNAVAILABLE');
+      const effective={...next.dsh.effective,[feature]:enabled};
+      if(enabled&&feature==='agentTeams')effective.subagents=false;
+      if(enabled&&feature==='subagents')effective.agentTeams=false;
+      next.dsh.effective=effective;next.dsh.version++;next.revision++;next.updatedAt=new Date().toISOString();
+      const [row]=await tx.update(schema.workspaces).set({revision:next.revision,state:next}).where(and(eq(schema.workspaces.id,this.config.workspaceId),eq(schema.workspaces.revision,state.revision))).returning();
+      if(!row)throw new DomainError('修订已变化，请重新读取并核对。',409,'REVISION_CONFLICT');
+      await tx.insert(schema.history).values({workspaceId:this.config.workspaceId,revision:next.revision,at:next.updatedAt,actorId:this.actorId,action:'dsh-native-sync',targetId:feature,snapshot:next});
+      return {version:next.dsh.version,flags:next.dsh.effective!};
     });
   }
   history():Promise<SharedChange[]>{return this.transaction(async(tx,state)=>{assertSharedAccess(state,this.actorId,'shared','read');return tx.select({revision:schema.history.revision,at:schema.history.at,actorId:schema.history.actorId,action:schema.history.action,targetId:schema.history.targetId}).from(schema.history).where(eq(schema.history.workspaceId,this.config.workspaceId)).orderBy(desc(schema.history.revision)).limit(100);});}

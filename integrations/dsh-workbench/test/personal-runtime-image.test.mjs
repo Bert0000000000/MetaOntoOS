@@ -16,6 +16,7 @@ test('personal runtime keeps complete official account management and rejects ma
  const patch=personalPatch(env.METAONTOOS_PUBLIC_ORIGIN);
  for(const id of ['plugin-manager','tool-plugin-manager','ui-plugin-manager','ui-settings-plugin-inventory','ui-settings-plugins','plugin-inventory','cordis-host-runner','cordis-client-runner','ui-cordis','cordis-inspect-providers','preset-cordis','ui-agent-preset'])assert.doesNotMatch(patch,new RegExp(`id: ${id}\\n  disabled: true`),id);
  for(const id of ['credentials','open-in-app','ui-open-in-app','account-controller'])assert.match(patch,new RegExp(`id: ${id}\\n  disabled: true`),id);
+ assert.match(patch,/id: tool-agent-team\n  name: "@deepseek-ai\/dsh-experimental-tool-agent-team"\n  disabled: true/);
  assert.doesNotMatch(personalPatch(env.METAONTOOS_PUBLIC_ORIGIN),/selectedDefault: standard/);
  assert.doesNotMatch(patch,/preset-my-agent/);
 });

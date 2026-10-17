@@ -16,7 +16,14 @@ export function personalPatch(publicOrigin){
  // Each container is a verified account's private configuration environment.
  // Official Agent, plugin and Creator services keep their original behavior.
  const disabled=['credentials','llm-deepseek-account','deepseek-account','ui-settings-account','account-controller','client-hmr','open-in-app','ui-open-in-app'];
- return disabled.map(id=>`- id: ${id}\n  disabled: true\n`).join('')+`- id: web-runtime
+ // A selected native Team profile keeps its manager and panel, while the
+ // platform feature policy owns Team tools per Agent. Disable only the bundle's
+ // global tool row to avoid duplicate team:policy registration.
+ const teamToolGuard=`- id: tool-agent-team
+  name: "@deepseek-ai/dsh-experimental-tool-agent-team"
+  disabled: true
+`;
+ return teamToolGuard+disabled.map(id=>`- id: ${id}\n  disabled: true\n`).join('')+`- id: web-runtime
   config:
     openBrowser: false
     printUrl: false

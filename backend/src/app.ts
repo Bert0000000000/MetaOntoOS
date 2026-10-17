@@ -104,6 +104,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   @Controller('api/internal/dsh')
   class DshConfigController {
     @Get('config') config(){return shared.readPublishedDshConfig();}
+    @Post('feature') @HttpCode(200) feature(@Body() input:unknown){const value=body(input);if(typeof value.principalId!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(value.principalId)||typeof value.feature!=='string'||typeof value.enabled!=='boolean')throw new DomainError('原生插件同步参数无效。');return shared.forActor({principalId:value.principalId,createdAt:new Date().toISOString()}).publishDshFlag(value.feature,value.enabled);}
   }
   @Controller('api/personal-ai')
   class PersonalAiController {
@@ -170,7 +171,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     if(request.method==='GET'&&request.url==='/health')return true;
     const header=request.headers.authorization;
     if(typeof header!=='string'||!header.startsWith('Bearer ')||!timingSafeEqual(createHash('sha256').update(header.slice(7)).digest(),expected))throw new DomainError('请通过已授权宿主访问本地工作区。',401,'UNAUTHORIZED');
-    if(context.getClass()===DshConfigController&&request.method!=='GET')throw new DomainError('内部配置仅支持读取。',405,'METHOD_NOT_ALLOWED');
+    if(context.getClass()===DshConfigController&&request.method!=='GET'&&request.url!=='/api/internal/dsh/feature')throw new DomainError('内部配置仅支持读取。',405,'METHOD_NOT_ALLOWED');
     if(context.getClass()===NativeCredentialController){
       requireIdentity();
       if(request.url!=='/api/internal/personal-runtime/credentials'||Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name)))throw new DomainError('原生凭据请求不得声明身份或附加路径。');

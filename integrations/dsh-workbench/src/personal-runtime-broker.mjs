@@ -52,11 +52,16 @@ export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=as
    const url=new URL(req.url||'/','http://broker.invalid');if(url.search||url.hash||url.pathname.includes('%'))throw failure(400);
    if(req.headers.origin&&req.headers.origin!==origin)throw failure(403);
    const path=url.pathname;
-   if(path!=='/credentials'&&path!=='/api/auth/session'&&path!=='/api/internal/dsh/config'&&!businessPath(path))throw failure(404);
-   if(path==='/credentials'&&req.method!=='POST'||['/api/auth/session','/api/internal/dsh/config'].includes(path)&&req.method!=='GET'||businessPath(path)&&!['GET','POST'].includes(req.method))throw failure(405);
-   const {cookie,identity}=await grant(entry,sessionCookieHeader(req),capability);currentCapability(entry,capability);
+   if(path!=='/credentials'&&path!=='/api/auth/session'&&path!=='/api/internal/dsh/config'&&path!=='/api/internal/dsh/feature'&&!businessPath(path))throw failure(404);
+   if(path==='/credentials'&&req.method!=='POST'||['/api/auth/session','/api/internal/dsh/config'].includes(path)&&req.method!=='GET'||path==='/api/internal/dsh/feature'&&req.method!=='POST'||businessPath(path)&&!['GET','POST'].includes(req.method))throw failure(405);
+   const requestedCookie=sessionCookieHeader(req);
+   let cookie=requestedCookie;
+   const hosted=path==='/api/internal/dsh/config';
+   let identity;
+   if(!hosted){const granted=await grant(entry,requestedCookie,capability);cookie=granted.cookie;identity=granted.identity;}
+   currentCapability(entry,capability);
    if(path==='/api/auth/session')return send(res,200,identity);
-   const limit=path==='/credentials'?128*1024:24*1024*1024;
+   const limit=path==='/credentials'||path==='/api/internal/dsh/feature'?128*1024:24*1024*1024;
    let body;
    if(req.method==='POST'){
     if(String(req.headers['content-type']||'').split(';')[0]!=='application/json')throw failure(415);
@@ -67,10 +72,12 @@ export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=as
     }
    }
    // Verify again after reading an upload. A revoked cookie cannot reuse an earlier grant.
-   await grant(entry,cookie,capability);currentCapability(entry,capability);
-   const response=await fetch(config.origin+(path==='/credentials'?'/api/internal/personal-runtime/credentials':path),{method:req.method,headers:{Authorization:`Bearer ${config.token}`,Cookie:cookie,Accept:'application/json',Origin:origin,'X-MetaOntoOS-Account-Match':identity.user.id,...(body?{'Content-Type':'application/json'}:{})},body,redirect:'error',signal:AbortSignal.timeout(path.endsWith('/analyze')?recognitionPolicy.analysisTimeoutMs+15000:15000)});
+   if(!hosted)await grant(entry,cookie,capability);
+   currentCapability(entry,capability);
+   const response=await fetch(config.origin+(path==='/credentials'?'/api/internal/personal-runtime/credentials':path),{method:req.method,headers:{Authorization:`Bearer ${config.token}`,...(cookie?{Cookie:cookie}:{}),Accept:'application/json',Origin:origin,...(identity?{'X-MetaOntoOS-Account-Match':identity.user.id}:{}),...(body?{'Content-Type':'application/json'}:{})},body,redirect:'error',signal:AbortSignal.timeout(path.endsWith('/analyze')?recognitionPolicy.analysisTimeoutMs+15000:15000)});
    const payload=await jsonResponse(response,path==='/credentials'?256*1024:24*1024*1024);
-   await grant(entry,cookie,capability);currentCapability(entry,capability);
+   if(!hosted)await grant(entry,cookie,capability);
+   currentCapability(entry,capability);
    return send(res,response.status,payload);
   }catch(error){return send(res,[400,401,403,404,405,413,415,422,502].includes(error.status)?error.status:503,{code:'PERSONAL_RUNTIME_UNAVAILABLE',message:'当前个人运行环境或登录授权不可用。'});}
  }
