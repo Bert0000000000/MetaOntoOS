@@ -10,7 +10,7 @@ export function employeeComponentDriver(){
  const ui={Button:'button',Input:'input',Modal:'dialog',Icon:'span'};
  const react={...React,useState:(...args)=>active.useState(...args),useRef:(...args)=>active.useRef(...args),useEffect:(...args)=>active.useEffect(...args),useContext:()=>ui};
  const require=createRequire(import.meta.url),integrationRequire=createRequire(new URL('../../../../integrations/dsh-workbench/package.json',import.meta.url));
- const bundle=integrationRequire('esbuild').buildSync({stdin:{contents:`export * from './features/ai/AiHubPage.tsx'; export * from './features/ai/employees/EmployeeDetail.tsx';`,resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
+ const bundle=integrationRequire('esbuild').buildSync({stdin:{contents:`export * from './features/ai/AiHubPage.tsx'; export * from './features/ai/employees/EmployeeDetail.tsx'; export * from './features/ai/runs/RunWorkspace.tsx';`,resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
  const compiled={exports:{}};compileFunction(bundle.outputFiles[0].text,['require','module','exports'])(name=>name==='react'?react:require(name),compiled,compiled.exports);
  function mount(component,initialProps){
   const slots=[];let cursor=0,dirty=true,tree,props=initialProps,effects=[];

@@ -89,6 +89,10 @@ test('runtime employee reads are exact GET-only paths bound to the active accoun
  assert.equal((await get(`/api/ai/employees/${employeeId}/versions/0`)).status,404);
  const post=await fetch(base+'/api/ai/employees',{method:'POST',headers:{Authorization:'Bearer '+capability,'Content-Type':'application/json'},body:'{}'});
  assert.equal(post.status,405);
+ const runEvent=await fetch(base+'/api/ai/runs/events',{method:'POST',headers:{Authorization:'Bearer '+capability,'Content-Type':'application/json'},body:JSON.stringify({events:[]})});
+ assert.equal(runEvent.status,200);assert.equal(seen.at(-1).url,'/api/ai/runs/events');assert.equal(seen.at(-1).cookie,'metaontoos_session=a');assert.equal(seen.at(-1).match,'account-a');
+ assert.equal((await get('/api/ai/runs/events')).status,405);
+ assert.equal((await get('/api/ai/runs')).status,404);
  assert.equal((await get('/api/ai/employees','unknown')).status,401);
 });
 

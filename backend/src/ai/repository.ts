@@ -1,12 +1,13 @@
 import postgres from 'postgres';
 import {drizzle,type PostgresJsDatabase} from 'drizzle-orm/postgres-js';
-import {eq,and,or,gt,ilike,sql,asc} from 'drizzle-orm';
+import {eq,and,or,gt,ilike,sql,asc,desc} from 'drizzle-orm';
 import {randomUUID} from 'node:crypto';
 import type {RuntimeConfig} from '../config.ts';
 import type {SharedState,SharedAction} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 import type {AiResource,AiCatalog,AiVersion,AiVersionsPage,AiCredentialOption} from '../../../frontend/packages/workbench/src/contracts/ai.ts';
 import type {AiRuntimeEmployeeList,AiRuntimeEmployeeVersion} from '../../../frontend/packages/workbench/src/contracts/employee-runtime-api.ts';
 import type {EmployeeConfig} from '../../../frontend/packages/workbench/src/contracts/employee-config.ts';
+import {AI_RUN_DETAIL_EVENTS,AI_RUN_EVENT_BATCH_LIMIT,AI_RUN_EVENT_BYTES,parseAiRun,parseAiRunEventInput,parseAiRunEventView,type AiRun,type AiRunDetail,type AiRunEventInput,type AiRunPage,type AiRunSummary} from '../../../frontend/packages/workbench/src/contracts/ai-runs.ts';
 import {AI_PAGE_ROWS} from '../../../frontend/packages/workbench/src/contracts/ai-limits.ts';
 import {pageQuery,cursorCodec,catalogAnchor,versionAnchor,boundedPage} from './pagination.ts';
 import {DomainError} from '../ontology/domain.ts';
@@ -95,5 +96,48 @@ export class AiRepository{
   if(fixed.kind!=='employee')throw new DomainError('该资源不是数字员工。',422,'INVALID_KIND');
   return {employeeId:fixed.resourceId,version:fixed.version,name:fixed.name,config:fixed.config,publishedAt:fixed.at};
  });}
+ /** One Team Lead run snapshot plus its append-only event ledger. */
+ ingestRunEvents(input:unknown):Promise<{accepted:number;duplicates:number;latestSeq:number}>{return this.transaction('write',async tx=>{
+  const events=runEventBatch(input);let accepted=0,duplicates=0,latestSeq=0;
+  for(const event of events){
+   const [existing]=await tx.select({runId:schema.runEvents.runId}).from(schema.runEvents).where(and(eq(schema.runEvents.workspaceId,this.config.workspaceId),eq(schema.runEvents.eventId,event.eventId))).limit(1);
+   if(existing){if(existing.runId!==event.runId)throw new DomainError('运行事件身份冲突。',409,'RUN_EVENT_CONFLICT');duplicates++;continue;}
+   const [run]=await tx.select().from(schema.runs).where(and(eq(schema.runs.workspaceId,this.config.workspaceId),eq(schema.runs.id,event.runId))).for('update');
+   if(!run){
+    if(event.kind!=='run.started')throw new DomainError('运行尚未开始。',409,'RUN_NOT_STARTED');
+    const snapshot=event.snapshot;
+    const [inserted]=await tx.insert(schema.runs).values({workspaceId:this.config.workspaceId,id:event.runId,actorId:this.actor,hostId:snapshot.hostId,sessionId:snapshot.sessionId,teamId:snapshot.teamId,objective:snapshot.objective,status:snapshot.status,startedAt:snapshot.startedAt,updatedAt:snapshot.updatedAt,endedAt:snapshot.endedAt,latestEventSeq:event.seq,record:snapshot}).onConflictDoNothing().returning({id:schema.runs.id});
+    if(!inserted)throw new DomainError('运行身份冲突。',409,'RUN_CONFLICT');
+   }else{
+    if(event.kind==='run.started')throw new DomainError('运行已开始。',409,'RUN_ALREADY_STARTED');
+    if(event.seq<=run.latestEventSeq)throw new DomainError('运行事件序号已过期。',409,'RUN_EVENT_STALE');
+    if(event.seq!==run.latestEventSeq+1)throw new DomainError('运行事件序号不连续。',409,'RUN_EVENT_GAP');
+    if(['completed','failed','cancelled'].includes(run.status)&&event.snapshot.status!==run.status)throw new DomainError('运行已结束，不能改回活动状态。',409,'RUN_TERMINAL');
+    const snapshot=event.snapshot;
+    await tx.update(schema.runs).set({objective:snapshot.objective,status:snapshot.status,updatedAt:snapshot.updatedAt,endedAt:snapshot.endedAt,latestEventSeq:event.seq,record:snapshot}).where(and(eq(schema.runs.workspaceId,this.config.workspaceId),eq(schema.runs.id,event.runId)));
+   }
+   const inserted=await tx.insert(schema.runEvents).values({workspaceId:this.config.workspaceId,runId:event.runId,seq:event.seq,eventId:event.eventId,kind:event.kind,at:event.at,payload:event.payload}).onConflictDoNothing().returning({seq:schema.runEvents.seq});
+   if(!inserted.length)throw new DomainError('运行事件序号冲突。',409,'RUN_EVENT_CONFLICT');
+   accepted++;latestSeq=event.seq;
+  }
+  return {accepted,duplicates,latestSeq};
+ });}
+ listRuns(input:unknown={}):Promise<AiRunPage>{const limit=runQueryLimit(input);return this.transaction('read',async tx=>{
+  const rows=await tx.select({record:schema.runs.record}).from(schema.runs).where(eq(schema.runs.workspaceId,this.config.workspaceId)).orderBy(desc(schema.runs.updatedAt),desc(schema.runs.id)).limit(limit);
+  const runs=rows.map(row=>runSummary(runRecord(row.record)));return {runs,nextCursor:null};
+ });}
+ getRun(id:string):Promise<AiRunDetail>{return this.transaction('read',async tx=>{
+  const [row]=await tx.select().from(schema.runs).where(and(eq(schema.runs.workspaceId,this.config.workspaceId),eq(schema.runs.id,resourceId(id))));
+  if(!row)throw new DomainError('运行记录不存在。',404,'NOT_FOUND');
+  const run=runRecord(row.record);
+  const rows=await tx.select({eventId:schema.runEvents.eventId,runId:schema.runEvents.runId,seq:schema.runEvents.seq,kind:schema.runEvents.kind,at:schema.runEvents.at,payload:schema.runEvents.payload}).from(schema.runEvents).where(and(eq(schema.runEvents.workspaceId,this.config.workspaceId),eq(schema.runEvents.runId,run.id))).orderBy(desc(schema.runEvents.seq)).limit(AI_RUN_DETAIL_EVENTS);
+  const events=rows.reverse().map(event=>{const parsed=parseAiRunEventView({...event,kind:event.kind});if(!parsed)throw new DomainError('运行事件记录无效。',500,'RUN_EVENT_INVALID');return parsed;});
+  return {run,events};
+ });}
  async close(){await this.client.end();}
 }
+
+function runRecord(value:unknown):AiRun{const run=parseAiRun(value);if(!run)throw new DomainError('运行记录无效。',500,'RUN_RECORD_INVALID');return run;}
+function runSummary(run:AiRun):AiRunSummary{return {id:run.id,objective:run.objective,status:run.status,startedAt:run.startedAt,updatedAt:run.updatedAt,...(run.endedAt===undefined?{}:{endedAt:run.endedAt}),hostId:run.hostId,sessionId:run.sessionId,...(run.teamId===undefined?{}:{teamId:run.teamId}),memberCount:run.members.length,taskCount:run.tasks.filter(task=>task.status!=='deleted').length,artifactCount:run.artifacts.length,latestEventSeq:run.latestEventSeq};}
+function runQueryLimit(input:unknown):number{if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(key=>key!=='limit'))throw new DomainError('运行查询参数无效。',422,'INVALID_RUN_QUERY');const value=(input as Record<string,unknown>).limit;if(value!==undefined&&(!Number.isSafeInteger(value)||Number(value)<1||Number(value)>50))throw new DomainError('运行查询参数无效。',422,'INVALID_RUN_QUERY');return Number(value??30);}
+function runEventBatch(input:unknown):AiRunEventInput[]{if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==1||!Object.hasOwn(input,'events')||!Array.isArray((input as Record<string,unknown>).events))throw new DomainError('运行事件批次无效。',422,'INVALID_RUN_EVENTS');const values=(input as {events:unknown[]}).events;if(values.length<1||values.length>AI_RUN_EVENT_BATCH_LIMIT||Buffer.byteLength(JSON.stringify(input))>AI_RUN_EVENT_BYTES)throw new DomainError('运行事件批次超出范围。',413,'RUN_EVENTS_TOO_LARGE');const events=values.map(parseAiRunEventInput);if(events.some(event=>!event))throw new DomainError('运行事件字段无效。',422,'INVALID_RUN_EVENTS');return events as AiRunEventInput[];}

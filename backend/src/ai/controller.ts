@@ -20,5 +20,8 @@ export function aiController(resolve:(request:any)=>AiRepository,calls:(request:
   @Get('resources/:id/versions/:version') version(@Req() request:any,@Param('id') id:string,@Param('version') version:string){return resolve(request).resolvePublishedVersion(id,/^[1-9][0-9]*$/.test(version)?Number(version):NaN);}
   @Get('employees') runtimeEmployees(@Req() request:any){return resolve(request).runtimeEmployees();}
   @Get('employees/:id/versions/:version') runtimeEmployeeVersion(@Req() request:any,@Param('id') id:string,@Param('version') version:string){return resolve(request).runtimeEmployeeVersion(id,/^[1-9][0-9]*$/.test(version)?Number(version):NaN);}
+  @Post('runs/events') @HttpCode(200) ingestRunEvents(@Req() request:any,@Body() input:unknown){return resolve(request).ingestRunEvents(input);}
+  @Get('runs') listRuns(@Req() request:any,@Query() query:unknown){return resolve(request).listRuns(query);}
+  @Get('runs/:id') getRun(@Req() request:any,@Param('id') id:string){return resolve(request).getRun(id);}
  }return AiController;
 }

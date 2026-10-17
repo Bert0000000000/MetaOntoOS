@@ -1,5 +1,5 @@
-import {randomUUID} from 'node:crypto';
-import {createEmployeeConfigClient} from './config-client.mjs';
+import {createHash,randomUUID} from 'node:crypto';
+import {createEmployeeConfigClient,createRunEventClient} from './config-client.mjs';
 
 /** Team coordination tools every employee member needs regardless of business tools. */
 export const TEAM_PROTOCOL_TOOLS=Object.freeze(['list_agents','send_message','interrupt_agent','wait_agent','team_task_create','team_task_get','team_task_list','team_task_update']);
@@ -37,9 +37,37 @@ export function employeeMemberPrompt(employee,task){
 export function createEmployeeTeamAdapter({fetch,origin,capability,agentTeams,subagents,defineTool,scopeParentOf,resolveRoute,now=()=>new Date().toISOString()}){
  if(typeof fetch!=='function'||typeof origin!=='string'||typeof capability!=='string'||typeof agentTeams?.spawnTeammate!=='function'||typeof subagents?.registerProvider!=='function'||typeof defineTool!=='function'||typeof scopeParentOf!=='function')throw new TypeError('Employee Team adapter dependencies are invalid.');
  const client=createEmployeeConfigClient({fetch,origin,capability});
+ let runClient=null,runClientError=null;
+ try{runClient=createRunEventClient({fetch,origin,capability});}catch(error){runClientError=error;}
  const bindings=new Map(),providers=new Map(),leads=new Map();
  let disposed=false;
  const ensure=()=>{if(disposed)fail('数字员工团队适配器已停止。','EMPLOYEE_TEAM_DISPOSED');};
+ const hostId=(process.env.HOSTNAME||'dsh-personal').slice(0,200);
+ const uuid=value=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)?value:randomUUID();
+ const sha256=value=>createHash('sha256').update(value).digest('hex');
+ const contentText=content=>Array.isArray(content)?content.filter(block=>block?.type==='text'&&typeof block.text==='string').map(block=>block.text).join('\n'):typeof content==='string'?content:'';
+
+ function ensureRun(state){
+  if(!state)return Promise.resolve();
+  if(state.runStarted)return state.runReady;
+  if(!state.run.objective)state.run.objective='Team Lead 调度';
+  state.runStarted=true;
+  state.runReady=enqueue(state,'run.started',{objective:state.run.objective}).catch(error=>{state.runStarted=false;state.runSyncError=error instanceof Error?error.message:'运行台账同步失败。';throw error;});
+  return state.runReady;
+ }
+ function enqueue(state,kind,payload){
+  const task=state.runQueue.then(()=>emitRun(state,kind,payload));
+  state.runQueue=task.catch(()=>{});
+  return task;
+ }
+ function emitRun(state,kind,payload){
+  if(!runClient)return Promise.reject(Object.assign(new Error('运行台账客户端未配置。'),{code:'EMPLOYEE_RUN_EVENTS_UNAVAILABLE'}));
+  const seq=state.run.latestEventSeq+1,at=now();
+  const snapshot={...structuredClone(state.run),latestEventSeq:seq,updatedAt:at};
+  return runClient.send([{eventId:randomUUID(),runId:state.run.id,seq,kind,at,payload,snapshot}]).then(result=>{state.run.latestEventSeq=seq;state.run.updatedAt=at;return result;});
+ }
+ function upsertMember(run,member){const index=run.members.findIndex(item=>item.memberId===member.memberId);if(index>=0)run.members[index]=member;else if(run.members.length<20)run.members.push(member);}
+ function upsertTask(run,task){const index=run.tasks.findIndex(item=>item.taskId===task.taskId);if(index>=0)run.tasks[index]=task;else if(run.tasks.length<200)run.tasks.push(task);}
 
  async function listEmployees(signal){ensure();return client.list(signal);}
 
@@ -52,6 +80,8 @@ export function createEmployeeTeamAdapter({fetch,origin,capability,agentTeams,su
   if(!Number.isSafeInteger(version)||version<1)fail('员工版本无效。');
   if(!text(name,64)||!MEMBER_NAME.test(name))fail('成员名称必须是 lower-kebab-case。');
   if(!text(description,200)||!text(task,64*1024))fail('成员描述或任务超出范围。');
+  const state=leads.get(lead);let runReady=false,runSyncError;
+  if(state){try{await ensureRun(state);runReady=true;}catch(error){runSyncError=error instanceof Error?error.message:'运行台账同步失败。';}}
   const employee=await client.version(employeeId,version,signal);ensure();
   const providerName=providerText+':'+randomUUID();
   let binding;
@@ -72,8 +102,14 @@ export function createEmployeeTeamAdapter({fetch,origin,capability,agentTeams,su
    const result=await agentTeams.spawnTeammate(lead,{name,description,prompt:employeeMemberPrompt(employee,task),context:'fresh',provider:providerName,signal});
    const member=result?.member;
    if(!member||typeof member.id!=='string')fail('原生 Team 未返回成员身份。','EMPLOYEE_TEAM_MEMBER_UNCONFIRMED');
-   if(!binding){binding={sessionId:member.id,employee,leadId:lead.id,provider:providerName,disposers:[],applied:false};bindings.set(member.id,binding);}
-   return {member,employee,provider:providerName};
+    if(!binding){binding={sessionId:member.id,employee,leadId:lead.id,provider:providerName,disposers:[],applied:false};bindings.set(member.id,binding);}
+   if(state&&runReady){
+    const memberRecord={memberId:member.id,name:member.name,employeeId:employee.employeeId,employeeVersion:employee.version,role:employee.config.role,status:'running',skills:employee.config.skills.map(skill=>({id:skill.id,name:skill.name})),allowedTools:employee.config.allowedTools,...(employee.config.provider.mode==='named'?{model:`${employee.config.provider.providerId}/${employee.config.provider.modelId}`}:{})};
+    upsertMember(state.run,memberRecord);
+    try{await enqueue(state,'member.spawned',{memberId:member.id,employeeId:employee.employeeId,employeeVersion:employee.version,name:member.name,role:employee.config.role});}
+    catch(error){runSyncError=error instanceof Error?error.message:'运行台账同步失败。';}
+   }
+   return {member,employee,provider:providerName,...(state?{runId:state.run.id}:{}),runSyncError};
   }catch(error){
    if(binding)bindings.delete(binding.sessionId);
    providers.delete(providerName);disposeProvider();
@@ -115,6 +151,9 @@ export function createEmployeeTeamAdapter({fetch,origin,capability,agentTeams,su
       skills:result.employee.config.skills.map(skill=>({id:skill.id,name:skill.name})),
       allowedTools:result.employee.config.allowedTools,
       providerMode:result.employee.config.provider.mode,
+      ...(result.runId?{runId:result.runId}:{}),
+      runRecorded:!result.runSyncError,
+      ...(result.runSyncError?{runSyncError:result.runSyncError}:{}),
       appliedAt:now(),
      });
     },
@@ -123,7 +162,76 @@ export function createEmployeeTeamAdapter({fetch,origin,capability,agentTeams,su
   disposers.push(lead.ctx.tools.guard(exec=>{
    if(exec.agent===lead&&exec.name==='spawn_teammate')return 'MetaOntoOS Team Lead must use metaontoos_spawn_employee to load a published employee version.';
   }));
-  const state={disposers};leads.set(lead,state);return state;
+  const run={id:uuid(lead.id),objective:'',status:'running',startedAt:now(),updatedAt:now(),hostId,sessionId:lead.id,teamId:lead.id,source:'dsh',members:[],tasks:[],artifacts:[],latestEventSeq:0};
+  const state={disposers,run,runStarted:false,runReady:null,runQueue:Promise.resolve(),runSyncError:runClientError instanceof Error?runClientError.message:undefined};
+  disposers.push(lead.ctx.on('session/event',(session,event)=>{
+   if(String(session?.id)!==String(lead.id)||state.run.objective||event?.type!=='user/message')return;
+   const objective=contentText(event.content).trim();
+   if(!objective)return;
+   state.run.objective=objective.slice(0,4000);
+   void ensureRun(state).catch(error=>{state.runSyncError=error instanceof Error?error.message:'运行台账同步失败。';});
+  }));
+  disposers.push(lead.ctx.on('tools/post-execute',async(exec,result,next)=>{
+   const decision=await next();
+   try{
+    if(exec.agent===lead&&!result?.isError&&(exec.name==='team_task_create'||exec.name==='team_task_update')){
+     const task=normalizeTeamTask(parseTeamTaskResult(result),exec.arguments);
+     if(task){upsertTask(state.run,task);await enqueue(state,'task.upsert',{task});}
+    }
+   }catch(error){state.runSyncError=error instanceof Error?error.message:'运行台账同步失败。';}
+   return decision;
+  }));
+  leads.set(lead,state);return state;
+ }
+
+ function parseTeamTaskResult(result){
+  const content=Array.isArray(result?.content)?result.content:[],value=content.filter(block=>block?.type==='text'&&typeof block.text==='string').map(block=>block.text).join('');
+  if(!value)return null;
+  try{const parsed=JSON.parse(value);return parsed&&typeof parsed==='object'?(parsed.task??parsed):null;}catch{return null;}
+ }
+ function normalizeTeamTask(value,fallback){
+  if(!value||typeof value!=='object'||typeof value.id!=='string'||!value.id)return null;
+  const status=['pending','in_progress','completed','deleted'].includes(value.status)?value.status:'pending';
+  const blocked=Array.isArray(value.blockedBy)?value.blockedBy:Array.isArray(fallback?.blocked_by)?fallback.blocked_by:[];
+  const writeScopes=Array.isArray(value.writeScopes)?value.writeScopes.filter(item=>typeof item==='string').slice(0,50):Array.isArray(fallback?.write_scopes)?fallback.write_scopes.filter(item=>typeof item==='string').slice(0,50):undefined;
+  return {
+   taskId:value.id,
+   subject:typeof value.subject==='string'?value.subject.slice(0,200):String(fallback?.subject??'').slice(0,200),
+   description:typeof value.description==='string'?value.description.slice(0,4000):String(fallback?.description??'').slice(0,4000),
+   status,
+   ...(typeof value.ownerName==='string'&&value.ownerName?{owner:value.ownerName.slice(0,200)}:typeof value.owner==='string'&&value.owner?{owner:value.owner.slice(0,200)}:{}),
+   blockedBy:blocked.filter(item=>typeof item==='string').slice(0,50),
+   revision:Number.isSafeInteger(value.revision)&&value.revision>=0?value.revision:0,
+   ...(writeScopes?{writeScopes}:{}),
+   updatedAt:now(),
+  };
+ }
+
+ function observeSubagent(info){
+  if(!info||typeof info.id!=='string')return;
+  for(const state of leads.values()){
+   const member=state.run.members.find(item=>item.memberId===info.id);if(!member)continue;
+   const status=info.stopReason==='completed'?'completed':info.stopReason==='aborted'?'inactive':'failed';
+   member.status=status;
+   if(status==='failed')member.error=String(info.stopReason??'failed');
+   else delete member.error;
+   void enqueue(state,'member.status',{memberId:info.id,status,...(status==='failed'?{error:member.error}:{})}).catch(error=>{state.runSyncError=error instanceof Error?error.message:'运行台账同步失败。';});
+   const text=contentText(info.lastAssistantMessage).trim();
+   if(!text)continue;
+   const artifact={id:randomUUID(),kind:'text',name:`${member.name} 输出`,sha256:sha256(text),content:text.slice(0,64*1024),at:now()};
+   if(state.run.artifacts.some(item=>item.sha256===artifact.sha256))continue;
+   if(state.run.artifacts.length<50)state.run.artifacts.push(artifact);
+   void enqueue(state,'artifact.added',{artifactId:artifact.id,name:artifact.name,sha256:artifact.sha256,at:artifact.at}).catch(error=>{state.runSyncError=error instanceof Error?error.message:'运行台账同步失败。';});
+  }
+ }
+
+ function finishLead(agent){
+  const state=leads.get(agent);if(!state||!state.runStarted)return;
+  const completed=state.run.members.length>0&&state.run.members.every(member=>member.status==='completed')&&state.run.tasks.length>0&&state.run.tasks.every(task=>task.status==='completed'||task.status==='deleted');
+  state.run.status=completed?'completed':'unknown';
+  state.run.endedAt=now();
+  if(!completed)state.run.error='Lead 会话结束，未收到显式完成事件；请按任务板和成员状态核对。';
+  void enqueue(state,'run.status',{status:state.run.status,...(state.run.error?{error:state.run.error}:{})}).catch(error=>{state.runSyncError=error instanceof Error?error.message:'运行台账同步失败。';});
  }
 
  async function applyMember(agent){
@@ -179,5 +287,5 @@ export function createEmployeeTeamAdapter({fetch,origin,capability,agentTeams,su
   providers.clear();bindings.clear();
  }
 
- return {listEmployees,spawnEmployee,installLead,applyMember,disposeMember,dispose,bindings,providers};
+ return {listEmployees,spawnEmployee,installLead,applyMember,observeSubagent,finishLead,disposeMember,dispose,bindings,providers,leads};
 }

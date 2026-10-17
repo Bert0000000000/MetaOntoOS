@@ -32,7 +32,10 @@ test('real dsh Team spawn applies employee profile, skills and tool scope',{skip
  await ctx.plugin(runtime.TeamService);
  for(const name of ['read','write','send_message'])await ctx.plugin({inject:['tools'],apply:scope=>scope.tools.register(runtime.defineTool({name,description:name,parameters:{},output:{schema:{type:'string'},render:(_args,value)=>[{type:'text',text:value}]},async execute(){return name;}}))});
  const adapter=createEmployeeTeamAdapter({
-  fetch:async url=>url.endsWith('/employees')?json({employees:[{id:employeeId,key:'analyst',name:version.name,role:config.role,description:config.description,publishedVersion:1,publishedAt}]}):json(version),
+  fetch:async(url,init)=>{
+   if(url.endsWith('/runs/events')){const body=JSON.parse(init.body);return json({accepted:body.events.length,duplicates:0,latestSeq:body.events.at(-1)?.seq??0});}
+   return url.endsWith('/employees')?json({employees:[{id:employeeId,key:'analyst',name:version.name,role:config.role,description:config.description,publishedVersion:1,publishedAt}]}):json(version);
+  },
   origin:'http://broker.test',capability:'A'.repeat(43),agentTeams:ctx.agentTeams,subagents:ctx.subagents,defineTool:runtime.defineTool,scopeParentOf:runtime.scopeParentOf,
  });
  let child,prompt,skills,skillBody,writeTool,readTool,sendTool;

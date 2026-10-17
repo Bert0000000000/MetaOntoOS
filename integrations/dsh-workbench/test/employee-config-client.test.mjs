@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createEmployeeConfigClient,parseEmployeeConfig,parseRuntimeEmployeeList,parseRuntimeEmployeeVersion} from '../host/employee-team/config-client.mjs';
+import {createEmployeeConfigClient,createRunEventClient,parseEmployeeConfig,parseRuntimeEmployeeList,parseRuntimeEmployeeVersion} from '../host/employee-team/config-client.mjs';
 
 const employeeId='11111111-1111-4111-8111-111111111111';
 const publishedAt='2026-10-17T00:00:00.000Z';
@@ -54,4 +54,21 @@ test('runtime employee client bounds response bytes and observes caller cancella
  const abort=new AbortController();
  const pending=createEmployeeConfigClient({fetch:async(_url,init)=>new Promise((_resolve,reject)=>init.signal.addEventListener('abort',()=>reject(new DOMException('aborted','AbortError')),{once:true})),origin:'http://broker.test',capability:'A'.repeat(43)});
  const request=pending.list(abort.signal);abort.abort();await assert.rejects(request,error=>error.code==='EMPLOYEE_RUNTIME_ABORTED');
+});
+
+test('run event client posts one bounded account-bound batch and keeps failures stable',async()=>{
+ let captured;
+ const fetch=async(url,init)=>{captured={url,init};return response({accepted:1,duplicates:0,latestSeq:1});};
+ const client=createRunEventClient({fetch,origin:'http://broker.test',capability:'A'.repeat(43)});
+ const events=[{eventId:'11111111-1111-4111-8111-111111111111',runId:'22222222-2222-4222-8222-222222222222',seq:1}];
+ assert.deepEqual(await client.send(events),{accepted:1,duplicates:0,latestSeq:1});
+ assert.equal(captured.url,'http://broker.test/api/ai/runs/events');assert.equal(captured.init.method,'POST');assert.equal(captured.init.headers.Authorization,'Bearer '+'A'.repeat(43));assert.deepEqual(JSON.parse(captured.init.body),{events});
+ for(const [status,code] of [[403,'EMPLOYEE_RUN_EVENTS_FORBIDDEN'],[409,'EMPLOYEE_RUN_EVENTS_CONFLICT'],[413,'EMPLOYEE_RUN_EVENTS_TOO_LARGE']]){
+  const failed=createRunEventClient({fetch:async()=>new Response('private detail',{status,headers:{'Content-Type':'application/json'}}),origin:'http://broker.test',capability:'A'.repeat(43)});
+  await assert.rejects(failed.send(events),error=>error.code===code&&!error.message.includes('private detail'));
+ }
+ const oversized=createRunEventClient({fetch:async()=>response({accepted:1,duplicates:0,latestSeq:1}),origin:'http://broker.test',capability:'A'.repeat(43)});
+ await assert.rejects(oversized.send([{blob:'x'.repeat(600*1024)}]),error=>error.code==='EMPLOYEE_RUN_EVENTS_TOO_LARGE');
+ const invalid=createRunEventClient({fetch:async()=>new Response('not-json',{status:200,headers:{'Content-Type':'application/json'}}),origin:'http://broker.test',capability:'A'.repeat(43)});
+ await assert.rejects(invalid.send(events),error=>error.code==='EMPLOYEE_RUN_EVENTS_INVALID');
 });

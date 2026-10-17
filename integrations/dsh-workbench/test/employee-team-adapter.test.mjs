@@ -10,7 +10,7 @@ const employeeSummary={id:employeeId,key:'analyst',name:'资料分析员',role:'
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json'}});
 
 function fixture({version=employeeVersion,spawn,resolveRoute}={}){
- const tools=[],providers=[],spawns=[];
+ const tools=[],providers=[],spawns=[],runEvents=[];
  const child={id:'child-1',ctx:{
   systemPrompt:{getSectionOrder:()=>0,section:section=>{child.section=section;return()=>{};}},
   skills:{register:skill=>{child.skill=skill;return()=>{};}},
@@ -18,13 +18,16 @@ function fixture({version=employeeVersion,spawn,resolveRoute}={}){
   on:(name,listener)=>{child.listener=listener;return()=>{};},
   plugin:definition=>{definition.apply({skills:{register:skill=>{child.skill=skill;return()=>{};}}});return Object.assign(Promise.resolve(),{state:2,dispose:()=>{}});},
  }};
- const lead={id:'lead-1',ctx:{tools:{register:definition=>{tools.push(definition);return()=>{};},guard:handler=>{lead.guard=handler;return()=>{};}}}};
- const fetchImpl=async url=>url.endsWith('/employees')?json({employees:[employeeSummary]}):json(version);
+ const lead={id:'lead-1',ctx:{on:(name,listener)=>{lead.listeners??={};lead.listeners[name]=listener;return()=>{};},tools:{register:definition=>{tools.push(definition);return()=>{};},guard:handler=>{lead.guard=handler;return()=>{};}}}};
+ const fetchImpl=async(url,init)=>{
+  if(url.endsWith('/runs/events')){const body=JSON.parse(init.body);runEvents.push(...body.events);return json({accepted:body.events.length,duplicates:0,latestSeq:body.events.at(-1)?.seq??0});}
+  return url.endsWith('/employees')?json({employees:[employeeSummary]}):json(version);
+ };
  const agentTeams={spawnTeammate:async(agent,request)=>{spawns.push({agent,request});if(spawn)return spawn(agent,request);return {member:{id:'child-1',name:request.name,provider:request.provider}};}};
  const subagents={registerProvider:provider=>{providers.push(provider);return()=>{provider.disposed=true;};}};
  const adapter=createEmployeeTeamAdapter({fetch:fetchImpl,origin:'http://broker.test',capability:'A'.repeat(43),agentTeams,subagents,defineTool:definition=>definition,scopeParentOf:()=> 'parent',resolveRoute,now:()=> '2026-10-17T01:00:00.000Z'});
  adapter.installLead(lead);
- return {adapter,lead,child,tools,providers,spawns};
+ return {adapter,lead,child,tools,providers,spawns,runEvents};
 }
 
 test('listed employee is spawned through a bound native provider with an immutable version',async()=>{
@@ -35,6 +38,9 @@ test('listed employee is spawned through a bound native provider with an immutab
  assert.equal(await listTool.execute({query:'分析'},{agent:f.lead,signal:new AbortController().signal}),JSON.stringify([employeeSummary]));
  const receipt=JSON.parse(await spawnTool.execute({employeeId,version:1,name:'source-reviewer',description:'核对来源',task:'核对这两份材料'},{agent:f.lead,signal:new AbortController().signal}));
  assert.equal(receipt.member.id,'child-1');assert.equal(receipt.employee.id,employeeId);assert.equal(receipt.employee.version,1);assert.equal(receipt.providerMode,'initiator-default');
+ assert.match(receipt.runId,/^[0-9a-f-]{36}$/i);assert.equal(receipt.runRecorded,true);
+ assert.deepEqual(f.runEvents.map(event=>event.kind),['run.started','member.spawned']);
+ assert.equal(f.runEvents[1].seq,2);assert.equal(f.runEvents[1].snapshot.members[0].employeeVersion,1);assert.equal(f.runEvents[1].snapshot.members[0].employeeId,employeeId);
  assert.equal(f.spawns.length,1);assert.equal(f.spawns[0].request.context,'fresh');assert.match(f.spawns[0].request.provider,/^metaontoos-employee:/);assert.match(JSON.stringify(f.spawns[0].request.prompt),/核对这两份材料/);assert.match(JSON.stringify(f.spawns[0].request.prompt),/资料分析员/);
  assert.equal(f.providers.length,1);assert.equal(f.providers[0].capabilities.persona,false);
  await f.providers[0].prepareContinuable({sessionId:'child-1',signal:new AbortController().signal});

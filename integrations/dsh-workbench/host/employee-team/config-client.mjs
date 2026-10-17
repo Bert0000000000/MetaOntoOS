@@ -81,3 +81,22 @@ export function createEmployeeConfigClient({fetch,origin,capability,timeoutMs=80
   async version(employeeId,version,signal){if(typeof employeeId!=='string'||!UUID.test(employeeId)||!Number.isSafeInteger(version)||version<1)throw failure('EMPLOYEE_RUNTIME_INVALID_REQUEST','员工版本参数无效。',400);const value=parseRuntimeEmployeeVersion(await read(`/api/ai/employees/${employeeId}/versions/${version}`,512*1024,signal));if(!value)throw failure('EMPLOYEE_RUNTIME_INVALID','员工版本响应格式无效。',502);return value;}
  };
 }
+
+/** Account-bound append-only run ledger client used by the Team Lead adapter. */
+export function createRunEventClient({fetch,origin,capability,timeoutMs=8000}){
+ if(typeof fetch!=='function'||typeof origin!=='string'||!/^https?:\/\//.test(origin)||typeof capability!=='string'||!capability||capability.length>2048)throw new TypeError('Run event client configuration is invalid.');
+ async function send(events,signal){
+  if(!Array.isArray(events)||!events.length||events.length>50)throw failure('EMPLOYEE_RUN_EVENTS_INVALID','运行事件批次无效。',400);
+  let body;try{body=JSON.stringify({events});}catch{throw failure('EMPLOYEE_RUN_EVENTS_INVALID','运行事件批次无效。',400);}
+  if(new TextEncoder().encode(body).byteLength>512*1024)throw failure('EMPLOYEE_RUN_EVENTS_TOO_LARGE','运行事件批次超出上限。',413);
+  const timeout=AbortSignal.timeout(timeoutMs),combined=signal?AbortSignal.any([signal,timeout]):timeout;
+  let response;
+  try{response=await fetch(origin+'/api/ai/runs/events',{method:'POST',headers:{Authorization:`Bearer ${capability}`,Accept:'application/json','Content-Type':'application/json'},body,redirect:'error',signal:combined});}
+  catch(error){if(signal?.aborted)throw failure('EMPLOYEE_RUN_EVENTS_ABORTED','运行事件同步已取消。',499);if(timeout.aborted)throw failure('EMPLOYEE_RUN_EVENTS_TIMEOUT','运行事件同步超时。',504);throw failure('EMPLOYEE_RUN_EVENTS_UNAVAILABLE','运行台账服务不可用。',503);}
+  if(response.status!==200||!String(response.headers.get('content-type')||'').includes('application/json')){await response.body?.cancel().catch(()=>{});throw failure(response.status===401?'EMPLOYEE_RUN_EVENTS_UNAUTHORIZED':response.status===403?'EMPLOYEE_RUN_EVENTS_FORBIDDEN':response.status===409?'EMPLOYEE_RUN_EVENTS_CONFLICT':response.status===413?'EMPLOYEE_RUN_EVENTS_TOO_LARGE':'EMPLOYEE_RUN_EVENTS_FAILED','运行台账同步失败。',response.status);}
+  let value;try{value=await response.json();}catch{throw failure('EMPLOYEE_RUN_EVENTS_INVALID','运行台账响应格式无效。',502);}
+  if(!value||typeof value!=='object'||!Number.isSafeInteger(value.accepted)||!Number.isSafeInteger(value.duplicates)||!Number.isSafeInteger(value.latestSeq))throw failure('EMPLOYEE_RUN_EVENTS_INVALID','运行台账响应格式无效。',502);
+  return value;
+ }
+ return {send};
+}

@@ -231,9 +231,11 @@ export async function apply(ctx, config) {
     });
   });
   ctx.on('agent/disposed', ({ agent }) => {
+    employeeTeam?.finishLead(agent);
     employeeTeam?.disposeMember(agent);
     return release(agent);
   });
+  if (employeeTeam) ctx.on('subagent/end', info => { employeeTeam.observeSubagent(info); });
   ctx.effect(() => async () => {
     active = false;
     employeeTeam?.dispose();

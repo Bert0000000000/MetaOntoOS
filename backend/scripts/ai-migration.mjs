@@ -4,7 +4,7 @@ import {readConfig} from '../src/config.ts';
 
 /** Only recognize the published kind constraints. Unknown/partially widened states fail closed. */
 export function aiMigrationPlan(constraints){
- const names=['0005_ai.sql','0006_ai_versions.sql','0007_ai_models.sql','0008_ai_model_calls.sql','0009_ai_employees.sql'];
+ const names=['0005_ai.sql','0006_ai_versions.sql','0007_ai_models.sql','0008_ai_model_calls.sql','0009_ai_employees.sql','0011_ai_runs.sql'];
  const kinds=new Map();
  for(const row of constraints){
   if(!['resources','versions'].includes(row.table)||kinds.has(row.table)||!row.validated)throw Error('AI_SCHEMA_INCONSISTENT');
@@ -24,7 +24,7 @@ export async function migrateAi({verifiedDatabaseUrl,adminConfigFile=new URL('..
  if(saved.databaseUrl!==verifiedDatabaseUrl)throw Error('TARGET_DRIFT');
  const target=new URL(verifiedDatabaseUrl),application=new URL(config.databaseUrl);
  if(!['postgres:','postgresql:'].includes(target.protocol)||!['127.0.0.1','localhost'].includes(target.hostname)||target.port!=='56422'||target.pathname!=='/postgres'||target.username!=='postgres'||target.search||target.hash||application.search||application.hash||application.port!==target.port||application.pathname!==target.pathname)throw Error('DB_TARGET_REJECTED');
- const migrations=new Map(await Promise.all(['0005_ai.sql','0006_ai_versions.sql','0007_ai_models.sql','0008_ai_model_calls.sql','0009_ai_employees.sql'].map(async name=>[name,await readFile(new URL('../migrations/'+name,import.meta.url),'utf8')])));
+ const migrations=new Map(await Promise.all(['0005_ai.sql','0006_ai_versions.sql','0007_ai_models.sql','0008_ai_model_calls.sql','0009_ai_employees.sql','0011_ai_runs.sql'].map(async name=>[name,await readFile(new URL('../migrations/'+name,import.meta.url),'utf8')])));
  const admin=postgres(saved.databaseUrl,{max:1,onnotice:()=>{}});
  try{await admin.begin(async tx=>{
   const [targetIdentity]=await tx`select current_database() as database,current_user as role`;
