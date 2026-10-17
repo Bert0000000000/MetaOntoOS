@@ -12,7 +12,7 @@ import { emptyModel,makeDraft,copyDraft,saveDraft,changeStatus,completeDraft,val
 import * as schema from './schema.ts';
 import {localSourceInformation,type LocalSourceAdoption} from './local-sources.ts';
 import {validateLocalPreviewRequest} from './local-data-preview.ts';
-import {dataSetExists,persistParsedData,previewStoredData,sourceDataSetId,storedDataSet} from '../recognition/data-store.ts';
+import {cachedStoredDataSet,dataSetExists,persistParsedData,previewStoredData,sourceDataSetId,type StoredDataSetCache} from '../recognition/data-store.ts';
 import {parseRecognitionFiles} from '../recognition/parser.ts';
 import {formalObjectReleases} from '../../../frontend/packages/workbench/src/services/object-publication.ts';
 type Database=PostgresJsDatabase<typeof schema>;
@@ -89,17 +89,18 @@ export class OntologyRepository {
       const published=request.mode!=='local',base=published?previewData(current,request):undefined;
       if(base&&(base.status==='unpublished'||base.status==='object-missing'))return base;
       const release=published?formalObjectReleases(current.model,request.objectId).find(release=>release.version===base!.modelVersion):undefined;
-      const information=await this.readLocalSources(tx,current,request.objectId,release);
+      const dataSets:StoredDataSetCache=new Map();
+      const information=await this.readLocalSources(tx,current,request.objectId,release,dataSets);
       // File-backed objects have one canonical dataset path, not an appended second source copy.
       if(base&&!information.objects[0].files.length)return base;
-      const data=await previewStoredData(tx,this.config.workspaceId,information,request.pagination,request.limit);
+      const data=await previewStoredData(tx,this.config.workspaceId,information,request.pagination,request.limit,dataSets);
       return base?{...data,mode:'published' as const,modelVersion:base.modelVersion,message:`所选正式版本关联的数据库数据。${data.message}`} :data;
     },'read');
     // Recheck revocation/revision before returning any rows.
     return this.transaction(async(_tx,current)=>{if(current.revision!==result.revision)throw new DomainError('本体定义已变化，请刷新后重新读取预览。',409,'PREVIEW_STALE');return result;},'read');
   }
   localSources(objectId?:string) {return this.transaction((tx,current)=>this.readLocalSources(tx,current,objectId),'read');}
-  private async readLocalSources(tx:Tx,current:OntologySnapshot,objectId?:string,release?:OntologyRelease){
+  private async readLocalSources(tx:Tx,current:OntologySnapshot,objectId?:string,release?:OntologyRelease,dataSets:StoredDataSetCache=new Map()){
     const selected=release?structuredClone((release.snapshot.objects??[]) as OntologyObject[]):undefined;
     if(selected)current={...current,model:{...current.model,working:{...current.model.working,objects:selected}}};
     if(objectId!==undefined&&(typeof objectId!=='string'||!objectId.trim()||objectId.length>200))throw new DomainError('本体标识格式无效。');
@@ -114,11 +115,9 @@ export class OntologyRepository {
     const information=localSourceInformation(current,adoptions,release?drafts.filter(draft=>Date.parse(draft.updatedAt)<=Date.parse(release.publishedAt??'')):drafts,attachments,{objects:selected??storedObjects,columns},objectId);
     if(release?.localSource){const source=structuredClone(release.localSource);source.files=source.files.map(file=>({...file,available:attachments.some(attachment=>attachment.taskId===file.taskId&&attachment.fileId===file.fileId&&attachment.sha256===file.sha256)}));information.objects=[source];}
     if(release){const releaseColumns=await tx.execute(sql`select column_name as name,data_type as type,(is_nullable='YES') as nullable from information_schema.columns where table_schema='metaontoos_ontology' and table_name='workspaces' order by ordinal_position`) as unknown as {name:string;type:string;nullable:boolean}[];information.objects[0].storage={...information.objects[0].storage,table:'metaontoos_ontology.workspaces',columns:releaseColumns};}
-    const dataSets=new Map<string,Awaited<ReturnType<typeof storedDataSet>>>();
     for(const object of information.objects)for(const file of object.files){
       const id=sourceDataSetId(file);file.dataSetId=id;
-      if(!dataSets.has(id))dataSets.set(id,await storedDataSet(tx,this.config.workspaceId,id));
-      const data=dataSets.get(id),sheets=file.tableSheets??file.tables.map(table=>table.sheet);
+      const data=await cachedStoredDataSet(tx,this.config.workspaceId,id,dataSets),sheets=file.tableSheets??file.tables.map(table=>table.sheet);
       file.dataStatus=data?.sha256===file.sha256?'saved':'unavailable';if(file.dataStatus==='saved')file.dataSetId=data!.id;file.storedTables=file.dataStatus==='saved'?data!.metadata.tables.filter(table=>sheets.includes(table.sheet)).map(table=>({sheet:table.sheet,rowCount:table.dataRowCount!,columnCount:table.columnCount})):[];
     }
     return information;

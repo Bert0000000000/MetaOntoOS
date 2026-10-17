@@ -10,6 +10,8 @@ import {localPreviewFiles} from '../ontology/local-data-preview.ts';
 type Selection=Omit<RecognitionSelection,'fileId'>;
 interface StoredTable extends Omit<RecognitionTable,'pagination'> {scope:'original'|'saved-sample'}
 interface StoredData {tables:StoredTable[];blocks:RecognitionTextBlock[]}
+export type StoredDataSet={id:string;sha256:string;metadata:StoredData};
+export type StoredDataSetCache=Map<string,Promise<StoredDataSet|undefined>>;
 const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const normalized=(selections:Selection[])=>selections.map(s=>({sheet:s.sheet,headerRow:s.headerRow,rowStart:s.rowStart,rowEnd:s.rowEnd,columnStart:s.columnStart??1,columnEnd:s.columnEnd??null})).sort((a,b)=>a.sheet.localeCompare(b.sheet));
 export const parsedDataSetId=(sha256:string,selections:Selection[]=[])=>digest(['parsed-file-data-v1',sha256,normalized(selections)]);
@@ -35,8 +37,15 @@ export function canonicalDataSources(files:LocalFileSource[]):LocalFileSource[]{
 export async function dataSetExists(tx:OntologyTransaction,workspace:string,id:string):Promise<boolean>{
   return !!await storedDataSet(tx,workspace,id);
 }
-export async function storedDataSet(tx:OntologyTransaction,workspace:string,id:string):Promise<{id:string;sha256:string;metadata:StoredData}|undefined>{
+export async function storedDataSet(tx:OntologyTransaction,workspace:string,id:string):Promise<StoredDataSet|undefined>{
   const [dataset]=await tx.execute(sql`select id,sha256,metadata from metaontoos_ontology.recognition_data_sets where workspace_id=${workspace} and id=coalesce((select dataset_id from metaontoos_ontology.recognition_data_aliases where workspace_id=${workspace} and id=${id}),${id})`) as unknown as {id:string;sha256:string;metadata:StoredData}[];return dataset;
+}
+/** Reuse one dataset lookup across a single request, including its canonical alias. */
+export function cachedStoredDataSet(tx:OntologyTransaction,workspace:string,id:string,cache:StoredDataSetCache):Promise<StoredDataSet|undefined>{
+  const existing=cache.get(id);if(existing)return existing;
+  const pending=storedDataSet(tx,workspace,id);cache.set(id,pending);
+  void pending.then(dataset=>{if(dataset&&!cache.has(dataset.id))cache.set(dataset.id,Promise.resolve(dataset));});
+  return pending;
 }
 async function dataAlias(tx:OntologyTransaction,workspace:string,id:string,datasetId:string){
   if(id===datasetId)return;
@@ -79,7 +88,7 @@ export async function persistParsedData(tx:OntologyTransaction,workspace:string,
   return id;
 }
 /** This read path never opens an attachment or invokes a parser. */
-export async function previewStoredData(tx:OntologyTransaction,workspace:string,information:LocalSourceResult,pagination?:LocalPreviewPageRequest,limit=19):Promise<DataPreviewResult>{
+export async function previewStoredData(tx:OntologyTransaction,workspace:string,information:LocalSourceResult,pagination?:LocalPreviewPageRequest,limit=19,dataSets?:StoredDataSetCache):Promise<DataPreviewResult>{
   const object=information.objects[0],target=pagination?.target;
   // Multiple uploads of the same content are provenance aliases, not additional data to sum.
   const unique=canonicalDataSources(object.files);
@@ -91,7 +100,7 @@ export async function previewStoredData(tx:OntologyTransaction,workspace:string,
   const result:DataPreviewResult={revision:information.revision,mode:'local',modelVersion:null,objectId:object.objectId,status:'empty',message:'本体字段已入库，尚无文件数据行。',sources:[],localData};
   let remaining=250000;
   for(const file of selected){
-    let id=sourceDataSetId(file);const dataset=await storedDataSet(tx,workspace,id);if(dataset)id=dataset.id;
+    let id=sourceDataSetId(file);const dataset=dataSets?await cachedStoredDataSet(tx,workspace,id,dataSets):await storedDataSet(tx,workspace,id);if(dataset)id=dataset.id;
     const preview:LocalPreviewFile={...file,dataSetId:id,available:false,retrieval:'unavailable',message:'文件解析数据尚未入库，请先完成历史数据补录。',previewStatus:'unavailable',tables:[],excerpts:[]};localData.files.push(preview);
     if(!dataset||dataset.sha256!==file.sha256)continue;
     const sheets=target?[target.sheet]:file.tableSheets??file.tables.map(table=>table.sheet);
