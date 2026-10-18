@@ -74,7 +74,7 @@ async function preflight() {
     try{const [schema]=await sql`select to_regclass('metaontoos_personal_ai.native_credentials')::text as name`;if(!schema.name)throw new Error('Personal credential schema is missing. Run npm run migrate:personal-ai --prefix backend before restarting.');}finally{await sql.end();}
   }
   const runtime=resolve(integration,'.local/node_modules/@deepseek-ai/dsh');
-  if((await readJson(resolve(runtime,'package.json'))).version!=='0.2.1-alpha.2')throw new Error('Installed dsh differs from the locked runtime.');
+  if((await readJson(resolve(runtime,'package.json'))).version!==(await readJson(resolve(integration,'package.json'))).dependencies['@deepseek-ai/dsh'])throw new Error('Installed dsh differs from the locked runtime.');
   const {verifyActiveSnapshot}=await import('../integrations/dsh-workbench/src/snapshot.mjs');
   const snapshot=await verifyActiveSnapshot({localRoot:resolve(integration,'.local')});
   return {runtime,snapshot,accountMode:Boolean(secret.auth)};

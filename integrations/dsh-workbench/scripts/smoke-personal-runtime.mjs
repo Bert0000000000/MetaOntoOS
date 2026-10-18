@@ -1,13 +1,15 @@
 import {createServer,request} from 'node:http';
 import {randomUUID} from 'node:crypto';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import assert from 'node:assert/strict';
 import {createPersonalRuntimePool,dockerRun} from '../src/personal-runtime-pool.mjs';
+import {verifyPersonalClientResources} from './personal-client-proof.mjs';
 const root=fileURLToPath(new URL('../../../',import.meta.url));
+const pinnedDshVersion=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8')).dependencies['@deepseek-ai/dsh'];
 const runId=`smoke-${randomUUID().slice(0,8)}`,runtimeRoot=resolve(root,'.local',runId),owners=['a','b'].map(accountId=>({workspaceId:runId,accountId,capability:randomUUID()}));
 const stores=new Map(owners.map(owner=>[owner.capability,{refs:{},records:{},version:0}]));
 await mkdir(runtimeRoot,{recursive:true});
@@ -34,8 +36,8 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'0.0.0.0',r));
 const ownedIds=new Set();
 const smokeRun=async args=>{if(args[0]==='run')ownedIds.add(args[args.indexOf('--name')+1]);if(args[0]==='rm'&&args.at(-1).startsWith(runId)){await promisify(execFile)('docker',['logs',args.at(-1)],{windowsHide:true}).then(log=>writeFile(resolve(runtimeRoot,'native.log'),`${log.stdout}\n${log.stderr}`)).catch(()=>{});await dockerRun(['cp',`${args.at(-1)}:/run/dsh/startup-error.log`,resolve(runtimeRoot,'startup-error.log')]).catch(()=>{});}try{return await dockerRun(args);}catch(error){if(args[0]==='run')await writeFile(resolve(runtimeRoot,'docker-start.log'),`${error.stderr??''}`);throw error;}};
-const pool=createPersonalRuntimePool({runtimeRoot,image:process.env.PERSONAL_RUNTIME_IMAGE??'metaontoos-personal-dsh:0.2.1-alpha.2',brokerOrigin:`http://host.docker.internal:${server.address().port}/private`,publicOrigin:'http://127.0.0.1:3103',prefix:runId,run:smokeRun});
-const instances=[];const report={runId,checks:[],productionGates:['Hard named-volume disk quotas','Enforced provider egress/host-service deny policy','Task3 gateway revocation and all-channel policy','Task4 browser and real user provider acceptance']};
+const pool=createPersonalRuntimePool({runtimeRoot,image:process.env.PERSONAL_RUNTIME_IMAGE??`metaontoos-personal-dsh:${pinnedDshVersion}`,brokerOrigin:`http://host.docker.internal:${server.address().port}/private`,publicOrigin:'http://127.0.0.1:3103',prefix:runId,run:smokeRun});
+const instances=[];const report={runId,checks:[],nativeClients:[],productionGates:['Hard named-volume disk quotas','Enforced provider egress/host-service deny policy','Task3 gateway revocation and all-channel policy','Task4 browser and real user provider acceptance']};
 async function rpc(instance,method,args={}){
  const url=new URL(`${instance.origin}/api/${method}`),body=JSON.stringify({type:'client-request',rpcId:randomUUID(),method,payload:{args}});
  const response=await new Promise((resolveResponse,reject)=>{const req=request(url,{method:'POST',headers:{Host:instance.authority,Cookie:instance.cookie,'Content-Type':'application/json','Content-Length':Buffer.byteLength(body)}},res=>{const chunks=[];res.on('data',c=>chunks.push(c));res.on('end',()=>resolveResponse({status:res.statusCode,body:Buffer.concat(chunks).toString()}));});req.on('error',reject);req.end(body);});
@@ -46,6 +48,7 @@ try{
  const [a,b]=instances;assert.notEqual(a.id,b.id);
  for(let i=0;i<2;i++){
   const instance=instances[i];const info=JSON.parse(await dockerRun(['inspect',instance.id]))[0];
+  report.nativeClients.push(await verifyPersonalClientResources(instance));
   assert.equal(info.HostConfig.ReadonlyRootfs,true);assert.equal(info.HostConfig.Privileged,false);assert.equal(info.Mounts.filter(m=>m.Type==='volume').length,2);assert.equal(info.Mounts.some(m=>m.Type==='bind'),false);
   assert.equal(info.HostConfig.Memory,1024**3);assert.equal(info.HostConfig.MemorySwap,1024**3);assert.equal(info.HostConfig.NanoCpus,1e9);assert.equal(info.HostConfig.PidsLimit,128);assert.deepEqual(info.HostConfig.CapDrop,['ALL']);assert.ok(info.HostConfig.SecurityOpt.includes('no-new-privileges'));
   await dockerRun(['exec',instance.id,'node','-e',`require('fs').writeFileSync('/workspace/owner-${i}','marker-${i}');for(const p of ['/var/run/docker.sock','/host','/mnt/c','/workspace/owner-${1-i}'])if(require('fs').existsSync(p))process.exit(2);`]);
@@ -55,7 +58,7 @@ try{
   await rpc(instance,'settings/mutate',{ns:'llm-pi-ai',ops:[{op:'set',path:['providers','smoke-route'],value:{displayName:`Owner ${i}`,apiKeyEnv:'PERSONAL_SMOKE_KEY',api:'openai-completions',baseURL:'https://example.invalid/v1',models:[{id:`smoke-model-${i}`,name:`Smoke ${i}`}]}}],expectedRevision:config.revision});
   const catalog=await rpc(instance,'session/modelCatalog');assert.ok(JSON.stringify(catalog).includes(`smoke-model-${i}`));assert.ok(!JSON.stringify(catalog).includes(`smoke-model-${1-i}`));
  }
- report.checks.push('readonly rootfs, bounded resources, unique home/work volumes, absent host/other-owner mounts','native official settings and composer catalogs see separate same-named provider routes','write-only native credential RPC durably reaches only own controlled broker store');
+ report.checks.push('authenticated native HTML includes the official boot graph and serves every directly enumerated local JavaScript resource','readonly rootfs, bounded resources, unique home/work volumes, absent host/other-owner mounts','native official settings and composer catalogs see separate same-named provider routes','write-only native credential RPC durably reaches only own controlled broker store');
  assert.equal(stores.get(owners[0].capability).refs.PERSONAL_SMOKE_KEY,'fixture-0');assert.equal(stores.get(owners[1].capability).refs.PERSONAL_SMOKE_KEY,'fixture-1');
  const session=await rpc(a,'session/create',{request:{cwd:'/workspace'}});
  assert.ok((await rpc(a,'session/list',{_request:{}})).items.some(item=>item.sessionId===session.sessionId));

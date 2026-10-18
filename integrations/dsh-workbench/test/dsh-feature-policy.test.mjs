@@ -17,7 +17,7 @@ try {
     'dsh-subagent', 'dsh-working-directory', 'dsh-session-persistence-jsonl',
     'dsh-experimental-agent-team', 'dsh-fs-local', 'dsh-client-modules',
   ].map(load));
-  runtime = Object.assign({}, ...modules, { JsonlSessionPersistence: modules[11].default, LocalFs: modules[13].default });
+  runtime = Object.assign({}, ...modules, { JsonlSessionPersistence: modules[11].default ?? modules[11], LocalFs: modules[13].default });
 } catch (error) { if (error.code !== 'MODULE_NOT_FOUND') throw error; }
 
 const flags = overrides => ({
@@ -94,7 +94,7 @@ test('policy shares the active host Loader scope when two physical dsh installat
     'dsh-subagent', 'dsh-working-directory', 'dsh-session-persistence-jsonl',
     'dsh-experimental-agent-team', 'dsh-fs-local', 'dsh-client-modules'];
   const modules = await Promise.all(names.map(name => import(pathToFileURL(require.resolve('@deepseek-ai/' + name)).href)));
-  const engine = Object.assign({}, ...modules, { JsonlSessionPersistence: modules[11].default, LocalFs: modules[13].default });
+  const engine = Object.assign({}, ...modules, { JsonlSessionPersistence: modules[11].default ?? modules[11], LocalFs: modules[13].default });
   assert.notEqual(engine.scopeOf, runtime.scopeOf, 'fixture uses two real, independent scope namespaces');
   const f = await fixture(t, { engine, moduleRequire: require });
   assert.equal(typeof f.ctx.get('loader')?.import, 'function');

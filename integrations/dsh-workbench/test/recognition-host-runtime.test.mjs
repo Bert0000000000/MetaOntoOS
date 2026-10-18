@@ -12,7 +12,7 @@ try {
   const require = createRequire(new URL('../.local/package.json', import.meta.url));
   const cordis = await import(pathToFileURL(require.resolve('@deepseek-ai/cordis')).href);
   const persistence = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-session-persistence-jsonl')).href);
-  runtime = {Context: cordis.Context, JsonlSessionPersistence: persistence.default};
+  runtime = {Context: cordis.Context, JsonlSessionPersistence: persistence.default ?? persistence};
 } catch (error) {
   if (error.code !== 'MODULE_NOT_FOUND') throw error;
 }

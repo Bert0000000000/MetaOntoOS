@@ -13,7 +13,7 @@ try{
  const load=name=>import(pathToFileURL(require.resolve('@deepseek-ai/'+name)).href);
  const names=['cordis','dsh-scope','dsh-agent','dsh-session','dsh-system-prompt','dsh-tools','dsh-llm','dsh-session-projection','dsh-agent-loop','dsh-subagent','dsh-working-directory','dsh-session-persistence-jsonl','dsh-experimental-agent-team','dsh-fs-local','dsh-skill'];
  const modules=await Promise.all(names.map(load)),byName=Object.fromEntries(names.map((name,index)=>[name,modules[index]]));
- runtime=Object.assign({},...modules,{JsonlSessionPersistence:byName['dsh-session-persistence-jsonl'].default,LocalFs:byName['dsh-fs-local'].default,SkillRegistry:byName['dsh-skill'].SkillRegistry});
+ runtime=Object.assign({},...modules,{JsonlSessionPersistence:byName['dsh-session-persistence-jsonl'].default??byName['dsh-session-persistence-jsonl'],LocalFs:byName['dsh-fs-local'].default,SkillRegistry:byName['dsh-skill'].SkillRegistry});
 }catch(error){if(error.code!=='MODULE_NOT_FOUND')throw error;}
 
 const employeeId='11111111-1111-4111-8111-111111111111';

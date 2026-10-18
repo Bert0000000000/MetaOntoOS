@@ -4,6 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { createStaticHandler } from './static.mjs';
 import { verifyActiveSnapshot } from './snapshot.mjs';
 import { verifyLayoutBuild } from '../scripts/build-layout.mjs';
+import {readInstalledDshVersion} from './dsh-runtime-host.mjs';
 
 export const name = 'metaontoos-workbench';
 export const inject = ['webServer', 'connection'];
@@ -26,7 +27,7 @@ export async function apply(ctx) {
   await mkdir(local, { recursive: true });
   await writeFile(resolve(local, 'runtime.json'), JSON.stringify({
     origin, entryUrl: ctx.connection.authenticatedUrl(`${origin}/`), pid: process.pid,
-    version: '0.2.1-alpha.2', home: process.env.DSH_HOME,
+    version: readInstalledDshVersion(root).version, home: process.env.DSH_HOME,
     prototypeRoot: snapshot.root, prototypeDigest: snapshot.digest,
     prototypeManifest: snapshot.manifestPath, prototypeSourceRoot: snapshot.manifest.sourceRoot,
     clientRoot: client.root, clientDigest: client.clientDigest, clientManifest: client.manifestPath,

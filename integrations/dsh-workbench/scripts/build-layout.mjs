@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { verifyActiveSnapshot } from '../src/snapshot.mjs';
 
 export const layoutRoot = fileURLToPath(new URL('../', import.meta.url));
-export const lockedDshVersion = '0.2.1-alpha.2';
+export const lockedDshVersion = JSON.parse(await readFile(resolve(layoutRoot, 'package.json'), 'utf8')).dependencies['@deepseek-ai/dsh'];
 const sourceNames = ['src/client.mjs', 'src/conversation-dock.mjs', 'src/composer-canvas.mjs', 'src/navigation.mjs', 'src/icons.mjs', 'src/module-icons.mjs'];
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const inside = (root, candidate) => { const part = relative(root, candidate); return part !== '..' && !part.startsWith(`..${sep}`) && !isAbsolute(part); };

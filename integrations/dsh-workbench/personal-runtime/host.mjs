@@ -7,7 +7,7 @@ import {LlmError} from '@deepseek-ai/dsh-llm';
 import {credentialRef} from '@deepseek-ai/dsh-credentials';
 import {getBuiltinModels} from '@earendil-works/pi-ai/providers/all';
 import {createHash} from 'node:crypto';
-import {registerDshRuntimeHost} from './integrations/dsh-workbench/src/dsh-runtime-host.mjs';
+import {registerDshRuntimeHost,readInstalledDshVersion} from './integrations/dsh-workbench/src/dsh-runtime-host.mjs';
 import {registerRecognitionHost} from './integrations/dsh-workbench/src/recognition-host.mjs';
 import {registerMetaOntoOSCharts} from './integrations/dsh-workbench/src/metaontoos-chart-host.mjs';
 import {registerBrandHost} from './integrations/dsh-workbench/src/brand-host.mjs';
@@ -47,6 +47,6 @@ export async function apply(ctx){
  void ctx.get('loader').await().then(async()=>{
    await auditStartupEntries(ctx.root,'personal dsh',()=>{});
    const origin=`http://${ctx.webServer.host}:${ctx.webServer.port}`;
-   await writeFile('/run/dsh/runtime.json',JSON.stringify({entryUrl:ctx.connection.authenticatedUrl(`${origin}/`),version:'0.2.1-alpha.2'}),{mode:0o600});
+   await writeFile('/run/dsh/runtime.json',JSON.stringify({entryUrl:ctx.connection.authenticatedUrl(`${origin}/`),version:readInstalledDshVersion(packageRoot).version}),{mode:0o600});
  }).catch(()=>{console.error('Personal runtime admission unavailable.');process.exit(1);});
 }

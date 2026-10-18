@@ -10,8 +10,8 @@ import {curatePersonalRuntime} from '../scripts/build-personal-runtime.mjs';
 let official;
 try{
  const require=createRequire(new URL('../.local/package.json',import.meta.url));
- const [{Context},{default:JsonlSessionPersistence},{Loader}]=await Promise.all(['@deepseek-ai/cordis','@deepseek-ai/dsh-session-persistence-jsonl','@deepseek-ai/cordis-plugin-loader'].map(name=>import(pathToFileURL(require.resolve(name)).href)));
- official={Context,JsonlSessionPersistence,Loader};
+ const [{Context},persistence,{Loader}]=await Promise.all(['@deepseek-ai/cordis','@deepseek-ai/dsh-session-persistence-jsonl','@deepseek-ai/cordis-plugin-loader'].map(name=>import(pathToFileURL(require.resolve(name)).href)));
+ official={Context,JsonlSessionPersistence:persistence.default??persistence,Loader};
 }catch(error){if(error.code!=='MODULE_NOT_FOUND')throw error;}
 
 async function personalHost(t){

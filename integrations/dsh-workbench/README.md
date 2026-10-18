@@ -33,7 +33,7 @@ npm test
 npm start
 ```
 
-运行时固定为 `@deepseek-ai/dsh@0.2.1-alpha.2`；包根 `package-lock.json` 锁定传递依赖。`setup` 复制清单到 `.local/` 并执行 `npm ci --prefix .local`，安装位于 `.local/node_modules/`。全局 dsh 及其既有 home 不受影响。安装脚本是否执行遵循本机 npm 的策略；本次 npm 11 的策略未批准原生 shell 相关安装脚本，官方 Web UI 和本插件已经实测可用，本包不要求放宽该策略。
+运行时固定为 `@deepseek-ai/dsh@0.2.1-alpha.5`；包根 `package-lock.json` 锁定传递依赖。`setup` 复制清单到 `.local/` 并执行 `npm ci --prefix .local`，安装位于 `.local/node_modules/`。全局 dsh 及其既有 home 不受影响。安装脚本是否执行遵循本机 npm 的策略；本包不要求放宽该策略。alpha.5 的官方 settings 客户端为已认证的非 loopback Web 连接使用 Host 配置镜像，无需修改官方 bundle 或伪造 `isLoopback`。
 
 默认仅监听 `http://127.0.0.1:3099/`，启动不自动打开浏览器。可通过 `METAONTOOS_DSH_PORT` 更换端口；端口占用会由官方启动报错，不会关闭其他服务。`Ctrl+C` 只终止本次启动的子进程。
 
@@ -95,7 +95,15 @@ npm run smoke
 
 升级需同时修改精确运行时版本、锁文件和启动版本校验，在新的独立 home 验证五入口主页面、最右侧对话、收起后输入与主区宽度、单实例编辑、会话与业务草稿、原生对话恢复及未认证/越界访问后再采用。不要用全局安装替换或复用用户原有 home 验证升级。
 
-核对来源：发布的官方 npm `0.2.1-alpha.2` 包（本次实际启动版本），以及官方源码基准 [`d743267388641bc76f17c45ce8b4c231aed1d32c`](https://github.com/deepseek-ai/deepseek-harness/tree/d743267388641bc76f17c45ce8b4c231aed1d32c)。主要契约位于官方 `dsh-client-ui-sidebar-right` 的 tab-registry/service/contract、`dsh-client-ui-sidebar` 的 footer action、`dsh-client-modules` 的 client manifest/ModuleLoader、`dsh-host-webserver` 的 route 和 `dsh-client-connection` 的 admission API；本次以发布包的实际类型声明及实现再次核对。
+当前运行时以官方 npm `0.2.1-alpha.5` 包与锁文件为准；启动守卫比较已安装版本与精确 pin，运行回执读取官方安装清单。早期布局契约的源码参考仍为 [`d743267388641bc76f17c45ce8b4c231aed1d32c`](https://github.com/deepseek-ai/deepseek-harness/tree/d743267388641bc76f17c45ce8b4c231aed1d32c)，历史验证报告保留其原版本。
+
+插件现有客户端源码所用的 `dsh-client-ui-primitives` 与 `dsh-client-ui-slots` SDK 同样精确固定为 alpha.5 开发依赖；新版运行图不再传递安装它们。`primitives` 仍作为浏览器端 external 由官方前端提供，`slots` 只用于类型声明，不增加个人镜像的 Host 插件或权限。
+
+`node --test test/authenticated-settings-client.test.mjs` 运行发布包的真实 settings 浏览器工厂，通过官方 Cordis、ConfigEditor、Settings 与 SettingsController 在私有临时 profile 中验证非 loopback 加载、写入、冷启动读回、secret 脱敏、旧 revision 拒绝与只读 Host。`@deepseek-ai/dsh-client-store`、`react`、`zustand`、`immer` 的精确开发依赖仅用于执行真实浏览器 store；生产镜像仍以 `npm ci --omit=dev` 安装。RED 可设置 `DSH_SETTINGS_TEST_DEPENDENCY_ROOT` 指向只读旧 `.local` 图；测试开发依赖必须安装在自己的工作树，禁止对依赖 junction 执行 npm。
+
+个人运行时镜像由受控发布步骤提前准备，在本包运行 `node scripts/build-personal-runtime.mjs`，默认标签自动使用精确 pin：`metaontoos-personal-dsh:0.2.1-alpha.5`。构建仅使用白名单与摘要校验的上下文，保留非 root 用户、只读根文件系统与账号持久卷约束。发布前核对镜像内官方版本、非 root 导入、源 manifest 与 image ID，并将同一不可变镜像关联到该标准版本标签；现有更新器只应用已经准备好的本地镜像。账号切换前按发布流程备份数据库和相关账号卷并保留回滚版本；镜像构建不是公网验收通过，完整流程见[修复契约](../../docs/development/2026-10-18-dsh-alpha5-repair-contract.md)。
+
+对准备好的生产镜像运行 `PERSONAL_RUNTIME_IMAGE=<候选镜像> node scripts/smoke-personal-runtime.mjs`（PowerShell 用 `$env:PERSONAL_RUNTIME_IMAGE` 设置）。smoke 在自己创建的两个临时账号容器中检查认证后的原生 HTML、官方 boot graph，以及页面直接列出的本地 script/modulepreload/preload 资源的状态和 JavaScript MIME；Cookie 不发送到外部地址。它仍不执行浏览器脚本，完整前端注入解析、提供商目录和保存读回还需候选镜像的真实浏览器验收。
 
 ## 本体建模验收
 

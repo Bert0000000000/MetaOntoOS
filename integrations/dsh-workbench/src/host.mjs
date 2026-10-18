@@ -10,7 +10,7 @@ import {registerAiApiHost} from './ai-api-host.mjs';
 import {registerSharedApiHost} from './shared-api-host.mjs';
 import { registerAccountAuthHost } from './account-auth-host.mjs';
 import {registerPersonalAiApiHost} from './personal-ai-api-host.mjs';
-import {registerDshRuntimeHost} from './dsh-runtime-host.mjs';
+import {registerDshRuntimeHost,readInstalledDshVersion} from './dsh-runtime-host.mjs';
 import {registerRecognitionHost} from './recognition-host.mjs';
 import {registerMetaOntoOSCharts} from './metaontoos-chart-host.mjs';
 import {registerBrandHost, registerBrandReadHost} from './brand-host.mjs';
@@ -46,5 +46,5 @@ export async function apply(ctx) {
   const receiptRoot = process.env.METAONTOOS_PLATFORM_INSTANCE === 'true' ? resolve(packageRoot,process.env.METAONTOOS_PLATFORM_DIR||'.local/platform') : local;
   await mkdir(receiptRoot, { recursive: true });
   const entryPath=process.env.METAONTOOS_PLATFORM_INSTANCE==='true'?'/workbench':'/';
-  await writeFile(resolve(receiptRoot, 'runtime.json'), JSON.stringify({ origin, entryUrl: ctx.connection.authenticatedUrl(`${origin}${entryPath}`), pid: process.pid, version: '0.2.1-alpha.2', home: process.env.DSH_HOME, prototypeRoot: root, prototypeDigest: snapshot.digest, prototypeManifest: snapshot.manifestPath, prototypeSourceRoot: snapshot.manifest.sourceRoot }, null, 2));
+  await writeFile(resolve(receiptRoot, 'runtime.json'), JSON.stringify({ origin, entryUrl: ctx.connection.authenticatedUrl(`${origin}${entryPath}`), pid: process.pid, version: readInstalledDshVersion(packageRoot).version, home: process.env.DSH_HOME, prototypeRoot: root, prototypeDigest: snapshot.digest, prototypeManifest: snapshot.manifestPath, prototypeSourceRoot: snapshot.manifest.sourceRoot }, null, 2));
 }
