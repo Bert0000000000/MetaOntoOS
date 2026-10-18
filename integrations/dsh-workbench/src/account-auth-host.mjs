@@ -1,7 +1,8 @@
 import { readOntologyApiConfig, sessionCookieHeader } from './ontology-api-host.mjs';
+import {issueBootstrapGrant,readBootstrapGrant,clearBootstrapGrant} from './bootstrap-grant.mjs';
 
 const prefix = '/metaontoos-platform/auth';
-const routes = new Map([['/config', ['GET']], ['/session', ['GET']], ['/login', ['POST']], ['/initialize', ['POST']], ['/logout', ['POST']], ['/accounts', ['GET', 'POST']], ['/enter', ['POST']]]);
+const routes = new Map([['/config', ['GET']], ['/bootstrap', ['POST']], ['/session', ['GET']], ['/login', ['POST']], ['/initialize', ['POST']], ['/logout', ['POST']], ['/accounts', ['GET', 'POST']], ['/enter', ['POST']]]);
 const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = value => typeof value === 'string' && value.length > 0 && value.length <= 1024 && !/[\u0000-\u001f\u007f]/.test(value);
@@ -97,6 +98,28 @@ export function createAccountAuthHandler({ config, authorize, origin, authentica
       }
     }
     const cookie = sessionCookieHeader(req);
+    const setup=()=>readBootstrapGrant({config,origin:currentOrigin,cookieHeader:req.headers.cookie});
+    const setupCookiePresent=String(req.headers.cookie??'').split(';').some(part=>part.trim().split('=',1)[0]==='metaontoos_bootstrap');
+    if(path==='/bootstrap'){
+      const input=JSON.parse(body.toString('utf8'));
+      if(Object.keys(input).length!==1||!text(input.bootstrapToken))return finish(400,{message:'初始化入口无效。'});
+      let result,value;
+      try{result=await requestAccountApi(config,'/config',{cookie});value=safeResponse('/config','GET',result.payload,result.status);}
+      catch{return finish(503,{message:'初始化状态暂时不可确认，请重试。'});}
+      if(result.status!==200)return finish(result.status,value);
+      if(!value.bootstrapRequired)return finish(409,{code:'ALREADY_INITIALIZED',message:'管理员已初始化，请使用登录。'});
+      const grant=issueBootstrapGrant({config,origin:currentOrigin,email:value.bootstrapEmail,token:input.bootstrapToken});
+      if(!grant)return finish(403,{code:'BOOTSTRAP_DENIED',message:'初始化入口无法验证或已失效。'});
+      return finish(200,{ok:true},[...result.cookies,grant]);
+    }
+    if(path==='/initialize'){
+      const input=JSON.parse(body.toString('utf8'));
+      if(!Object.hasOwn(input,'bootstrapToken')){
+        const grant=setup();
+        if(!grant||typeof input.email!=='string'||input.email.trim().toLowerCase()!==grant.email)return finish(403,{code:'BOOTSTRAP_DENIED',message:'初始化授权已失效，请重新打开管理员初始化入口。'},setupCookiePresent?[clearBootstrapGrant(currentOrigin)]:[]);
+        body=Buffer.from(JSON.stringify({...input,bootstrapToken:grant.token}));
+      }
+    }
     if (path === '/enter') {
       const redirect = (location, cookies = []) => { res.writeHead(303, { ...headers, Location: location, ...(cookies.length ? { 'Set-Cookie': cookies } : {}) }); res.end(); };
       let result, validSession;
@@ -111,7 +134,16 @@ export function createAccountAuthHandler({ config, authorize, origin, authentica
     let result;
     try { result = await requestAccountApi(config, path, { cookie, method: req.method, body, origin: currentOrigin }); }
     catch (error) { return finish(error instanceof SyntaxError || error.message?.startsWith('Invalid identity') || error.message?.includes('exceeds limit') ? 502 : 503, { message: '账号服务暂不可用，请重试。' }); }
-    try { const value=safeResponse(path, req.method, result.payload, result.status);if(path==='/config'&&result.status===200&&personalRuntime)value.personalRuntime=true;return finish(result.status,value,result.cookies); }
+    try {
+      const value=safeResponse(path, req.method, result.payload, result.status),cookies=[...result.cookies];
+      if(path==='/config'&&result.status===200){
+        const grant=setup();value.bootstrapAuthorized=Boolean(value.bootstrapRequired&&grant&&grant.email===value.bootstrapEmail);
+        if(personalRuntime)value.personalRuntime=true;
+        if(setupCookiePresent&&!value.bootstrapAuthorized)cookies.push(clearBootstrapGrant(currentOrigin));
+      }
+      if(setupCookiePresent&&(path==='/initialize'&&result.status===200||path==='/logout'&&result.status===200))cookies.push(clearBootstrapGrant(currentOrigin));
+      return finish(result.status,value,cookies);
+    }
     catch { return finish(502, { message: '账号服务响应无效，请重试。' }); }
   };
 }

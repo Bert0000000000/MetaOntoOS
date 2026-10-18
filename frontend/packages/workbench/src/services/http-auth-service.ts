@@ -55,7 +55,7 @@ export function createHttpAuthService(options: { fetch?: typeof globalThis.fetch
     if (!response.ok) {
       const code = record(value) && typeof value.code === 'string' ? value.code.toUpperCase() : 'REQUEST_FAILED';
       if (response.status === 401 && path === '/accounts') notifySessionExpired();
-      const message = path === '/initialize' && response.status === 403 ? '初始化入口无法验证或已经失效，请使用管理员提供的初始化入口。' : safeError(response.status, code);
+      const message = ['/initialize','/bootstrap'].includes(path) && response.status === 403 ? '初始化入口无法验证或已经失效，请使用管理员提供的初始化入口。' : safeError(response.status, code);
       throw new AuthServiceError(message, response.status, code, response.status >= 500);
     }
     return value;
@@ -71,8 +71,10 @@ export function createHttpAuthService(options: { fetch?: typeof globalThis.fetch
       if (!record(value)) throw invalidResponse();
       if (value.mode === 'preview') return { mode: 'preview' };
       if (value.mode !== 'account' || typeof value.bootstrapRequired !== 'boolean' || !text(value.bootstrapEmail)) throw invalidResponse();
-      return { mode: 'account', bootstrapRequired: value.bootstrapRequired, bootstrapEmail: value.bootstrapEmail, ...(value.personalRuntime===true?{personalRuntime:true}:{}) };
+      if(Object.hasOwn(value,'bootstrapAuthorized')&&typeof value.bootstrapAuthorized!=='boolean')throw invalidResponse();
+      return { mode: 'account', bootstrapRequired: value.bootstrapRequired, bootstrapEmail: value.bootstrapEmail, ...(typeof value.bootstrapAuthorized==='boolean'?{bootstrapAuthorized:value.bootstrapAuthorized}:{}), ...(value.personalRuntime===true?{personalRuntime:true}:{}) };
     },
+    async authorizeBootstrap(input,signal){const value=await request('/bootstrap',input,signal);if(!record(value)||value.ok!==true)throw invalidResponse();},
     async login(input, signal) { return session(await request('/login', input, signal)); },
     async initialize(input, signal) { return session(await request('/initialize', input, signal)); },
     async session(signal) {

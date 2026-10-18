@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
+import {createHash} from 'node:crypto';
 
 const impl = await import('../src/account-auth-host.mjs').catch(() => ({}));
 const prefix = '/metaontoos-platform/auth';
@@ -24,6 +25,40 @@ async function proxy(t, upstream, options = {}) {
   return host;
 }
 function post(origin, body = '{}', type = 'application/json') { return { method: 'POST', headers: { Origin: origin, 'Content-Type': type }, body, redirect: 'manual' }; }
+
+test('bootstrap authorization survives a new handler and is consumed only by administrator initialization',async t=>{
+  const proof='owned-initialization-fixture',writes=[];let required=true;
+  const upstream=await instance(t,async(req,res)=>{
+    let body='';for await(const chunk of req)body+=chunk;
+    if(req.url==='/api/auth/config')return json(res,200,{mode:'account',bootstrapRequired:required,bootstrapEmail:'admin@example.com',bootstrapAuthorized:true});
+    if(req.url==='/api/auth/initialize'){writes.push(JSON.parse(body));required=false;return json(res,200,session,{'Set-Cookie':'metaontoos_session=fixture-session; HttpOnly; Path=/'});}
+    return json(res,401,{message:'unauthorized'});
+  });
+  const config={origin:upstream.url,token:'owned-host-transport-fixture-long-enough',authMode:'account',bootstrapTokenHash:createHash('sha256').update(proof).digest('hex')};
+  const host=await proxy(t,upstream,{config});
+  assert.equal((await (await fetch(host.url+prefix+'/config')).json()).bootstrapAuthorized,false);
+  const response=await fetch(host.url+prefix+'/bootstrap',post(host.url,JSON.stringify({bootstrapToken:proof})));
+  assert.equal(response.status,200);assert.deepEqual(await response.json(),{ok:true});
+  const header=response.headers.get('set-cookie');assert.match(header,/HttpOnly/);assert.equal(header.includes(proof),false);
+  const cookie=header.split(';')[0];
+  host.server.removeAllListeners('request');host.server.on('request',createHandler({config,authorize:()=>401,origin:host.url}));
+  const authorized=await fetch(host.url+prefix+'/config',{headers:{Cookie:cookie}});assert.equal((await authorized.json()).bootstrapAuthorized,true);
+  const enter=await fetch(host.url+prefix+'/enter',{...post(host.url,'','application/x-www-form-urlencoded'),headers:{...post(host.url,'','application/x-www-form-urlencoded').headers,Cookie:cookie}});assert.equal(enter.status,303);assert.equal(enter.headers.get('location'),host.url+'/login');
+  const initialize=await fetch(host.url+prefix+'/initialize',{...post(host.url,JSON.stringify({email:'admin@example.com',password:'Fixture-Only-Password-1!'})),headers:{...post(host.url).headers,Cookie:cookie}});
+  assert.equal(initialize.status,200);assert.deepEqual(writes,[{email:'admin@example.com',password:'Fixture-Only-Password-1!',bootstrapToken:proof}]);
+  assert.ok(initialize.headers.getSetCookie().some(value=>value.startsWith('metaontoos_bootstrap=')&&value.includes('Max-Age=0')));
+  const closed=await fetch(host.url+prefix+'/config',{headers:{Cookie:cookie}});assert.equal((await closed.json()).bootstrapAuthorized,false);
+});
+
+test('bootstrap authorization rejects wrong proof, cross-origin exchange and initialization without a valid grant',async t=>{
+  let initializations=0;
+  const upstream=await instance(t,(req,res)=>{if(req.url==='/api/auth/initialize')initializations++;json(res,200,{mode:'account',bootstrapRequired:true,bootstrapEmail:'admin@example.com'});});
+  const config={origin:upstream.url,token:'owned-host-transport-fixture-long-enough',authMode:'account',bootstrapTokenHash:createHash('sha256').update('correct-proof').digest('hex')};
+  const host=await proxy(t,upstream,{config});
+  const wrong=await fetch(host.url+prefix+'/bootstrap',post(host.url,JSON.stringify({bootstrapToken:'wrong-proof'})));assert.equal(wrong.status,403);assert.equal(wrong.headers.get('set-cookie'),null);
+  const foreign=await fetch(host.url+prefix+'/bootstrap',post('https://outside.example',JSON.stringify({bootstrapToken:'correct-proof'})));assert.equal(foreign.status,403);
+  const bare=await fetch(host.url+prefix+'/initialize',post(host.url,JSON.stringify({email:'admin@example.com',password:'Fixture-Only-Password-1!'})));assert.equal(bare.status,403);assert.equal(initializations,0);
+});
 
 test('session capability projection retains only a real dshAdmin boolean and old sessions grant nothing', () => {
   assert.deepEqual(impl.sessionProjection(session), session);
@@ -60,7 +95,7 @@ test('public account config passes the official trust fence and exposes only pub
   const response = await fetch(host.url + prefix + '/config', { headers: { Cookie: 'dsh_fixture=official; metaontoos_session=fixture-session; unrelated=discard', Authorization: 'Bearer caller', 'X-User-Id': 'spoof' } });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'no-store');
-  assert.deepEqual(await response.json(), { mode: 'account', bootstrapRequired: true, bootstrapEmail: 'admin@example.com' });
+  assert.deepEqual(await response.json(), { mode: 'account', bootstrapRequired: true, bootstrapEmail: 'admin@example.com',bootstrapAuthorized:false });
   assert.deepEqual(seen, { path: '/api/auth/config', auth: 'Bearer fixture-private-transport', cookie: 'metaontoos_session=fixture-session', user: undefined });
 });
 

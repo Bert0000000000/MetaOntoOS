@@ -36,6 +36,7 @@ const suites = {
   ],
   platform: [
     'frontend/tests/account-auth.browser.mjs',
+    'frontend/tests/bootstrap-continuation.browser.mjs',
     'frontend/tests/entry-routing.browser.mjs',
     'frontend/tests/website-browser.mjs',
     'integrations/dsh-workbench/scripts/test-platform-browser.mjs',
@@ -242,7 +243,7 @@ try {
   console.error(redact(error.message));
 } finally {
   await Promise.all(services.map(stop));
-  for (const folder of ['frontend/verification', 'integrations/dsh-workbench/verification', 'docs/prototypes/verification']) await collect(resolve(root, folder));
+  for (const folder of ['frontend/verification', 'integrations/dsh-workbench/verification', 'docs/prototypes/verification', '.local/bootstrap-continuation', '.local/entry-routing/verification']) await collect(resolve(root, folder));
   await mkdir(output, { recursive: true });
   await writeFile(resolve(output, 'summary.json'), JSON.stringify({ suite, startedAt: new Date(started).toISOString(), ok: process.exitCode !== 1, results }, null, 2) + '\n');
   if (serviceLog) await writeFile(resolve(output, 'services.log'), serviceLog);

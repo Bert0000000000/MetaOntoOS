@@ -4,6 +4,17 @@ const impl = await import('../src/services/http-auth-service.ts').catch(() => ({
 const session = { user: { id: 'auth-1', email: 'alice@example.test', principalId: 'person-1', label: 'Alice' }, expiresAt: '2026-10-15T12:00:00.000Z' };
 const json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } });
 
+test('bootstrap exchange projects server authorization and keeps initialization free of browser-held proof',async()=>{
+  const requests=[];
+  const service=impl.createHttpAuthService({fetch:async(url,options)=>{requests.push({url,options});return url.endsWith('/config')?json({mode:'account',bootstrapRequired:true,bootstrapEmail:'admin@example.test',bootstrapAuthorized:true}):url.endsWith('/initialize')?json(session):json({ok:true});}});
+  assert.equal(typeof service.authorizeBootstrap,'function');
+  await service.authorizeBootstrap({bootstrapToken:'owned-bootstrap-fixture'});
+  assert.equal((await service.config()).bootstrapAuthorized,true);
+  await service.initialize({email:'admin@example.test',password:'Fixture-Only-Password-1!'});
+  assert.deepEqual(JSON.parse(requests.find(item=>item.url.endsWith('/initialize')).options.body),{email:'admin@example.test',password:'Fixture-Only-Password-1!'});
+  assert.equal(requests[0].options.credentials,'same-origin');
+});
+
 test('account login uses only same-origin JSON and projects a token-free session', async () => {
   assert.equal(typeof impl.createHttpAuthService, 'function', 'same-origin account client is missing');
   let request;

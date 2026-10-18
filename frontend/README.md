@@ -76,7 +76,7 @@ npm test
 
 用户确认官方联系方式“待公布”。意向登记仅在同意后保存当前浏览器一条记录，可刷新读回、修改、导出和删除；不会发送团队。界面和导出副本均明确此边界。
 
-固定3103环境的登录现使用真实Supabase Auth邮箱密码账号，通过同源宿主代理和NestJS身份服务建立HttpOnly应用会话。首个管理员使用根目录`npm run auth:setup`打开初始化表单，由本人设置密码；共享配置管理员可以为有效人员创建登录账号。账号页面不将密码、初始化令牌或provider凭据写入浏览器存储。当前原生dsh工作台限共享配置管理员进入；SMTP找回、SSO/MFA及原生多账号会话隔离另行实施，详见[账号接入记录](../docs/development/2026-10-15-account-auth.md)。
+固定3103环境的登录现使用真实Supabase Auth邮箱密码账号，通过同源宿主代理和NestJS身份服务建立HttpOnly应用会话。首个管理员使用根目录`npm run auth:setup`打开初始化表单，由本人设置密码；共享配置管理员可以为有效人员创建登录账号。合法初始化入口会兑换10分钟加密HttpOnly授权cookie，支持同一浏览器刷新和新标签页继续；原始初始化令牌和provider凭据不进入DOM，密码和令牌不写入localStorage或sessionStorage。当前原生dsh工作台限共享配置管理员进入；SMTP找回、SSO/MFA及原生多账号会话隔离另行实施，详见[账号接入记录](../docs/development/2026-10-15-account-auth.md)。
 
 没有Auth配置的隔离原型/历史CI可显式使用原有loopback预览分支，该分支仍要求同源POST。开发代理保留非本页Origin；其他本地端口也被拒绝。账号模式故障不会降级预览，平台退出回到官网的正式登录页。
 

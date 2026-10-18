@@ -101,8 +101,10 @@ test('account login clears password after failure, retains email, and submits no
 });
 
 test('bootstrap fragment is consumed in StrictMode without entering DOM or storage', async t => {
+  let bootstrapAuthorized=false;
   const { page, writes } = await fixture(t, { hash: '#setup=fixture-initializer', mobile: true, api: async ({ path, reply }) => {
-    if (path.endsWith('/config')) { await reply({ ...accountConfig, bootstrapRequired: true }); return true; }
+    if (path.endsWith('/config')) { await reply({ ...accountConfig, bootstrapRequired: true,bootstrapAuthorized }); return true; }
+    if (path.endsWith('/bootstrap')) { bootstrapAuthorized=true;await reply({ok:true});return true; }
     if (path.endsWith('/initialize')) { await reply(session); return true; }
     return false;
   } });
@@ -117,16 +119,17 @@ test('bootstrap fragment is consumed in StrictMode without entering DOM or stora
   await page.getByLabel('确认密码').fill('Different-only-123!');
   await page.getByRole('button', { name: '初始化并进入工作台' }).click();
   await page.getByRole('alert').filter({ hasText: '两次输入的密码不一致' }).waitFor();
-  assert.equal(writes.length, 0);
+  assert.equal(writes.filter(item=>item.path.endsWith('/initialize')).length,0);
   await page.getByLabel('确认密码').fill('Fixture-only-123!');
   await page.getByRole('button', { name: '初始化并进入工作台' }).click();
   await page.getByRole('heading', { name: '准入已核验' }).waitFor();
   const initialize = writes.find(item => item.path.endsWith('/initialize'));
-  assert.deepEqual(JSON.parse(initialize.body), { email: 'admin@metaontoos.com', password: 'Fixture-only-123!', bootstrapToken: 'fixture-initializer' });
+  assert.deepEqual(JSON.parse(initialize.body), { email: 'admin@metaontoos.com', password: 'Fixture-only-123!' });
+  assert.ok(writes.some(item=>item.path.endsWith('/bootstrap')&&JSON.parse(item.body).bootstrapToken==='fixture-initializer'));
   assert.equal(await page.evaluate(() => JSON.stringify(window.storageWrites || []).includes('fixture-initializer')), false);
 });
 
-test('bootstrap requires an in-memory setup entrance and config failure never enables preview', async t => {
+test('bootstrap requires server-backed setup authorization and config failure never enables preview', async t => {
   const first = await fixture(t, { api: async ({ path, reply }) => { if (path.endsWith('/config')) { await reply({ ...accountConfig, bootstrapRequired: true }); return true; } return false; } });
   await first.page.getByText('请使用管理员提供的初始化入口。', { exact: true }).waitFor();
   assert.equal(await first.page.getByRole('button', { name: '初始化并进入工作台' }).isDisabled(), true);
@@ -287,9 +290,10 @@ test('the real modal barrier lets keyboard users reach and activate the account 
 });
 
 for (const flow of ['login', 'initialize']) test(`non-administrator ${flow} stays on the public login page instead of navigating to a denied admission response`, async t => {
-  let authenticated = false, permissionChecks = 0;
+  let authenticated = false, permissionChecks = 0,bootstrapAuthorized=false;
   const { page, writes } = await fixture(t, { hash: flow === 'initialize' ? '#setup=fixture-initializer' : '', api: async ({ path, reply }) => {
-    if (path.endsWith('/config')) { await reply({ ...accountConfig, bootstrapRequired: flow === 'initialize' }); return true; }
+    if (path.endsWith('/config')) { await reply({ ...accountConfig, bootstrapRequired: flow === 'initialize',bootstrapAuthorized }); return true; }
+    if (path.endsWith('/bootstrap')) {bootstrapAuthorized=true;await reply({ok:true});return true;}
     if (path.endsWith('/' + flow)) { authenticated = true; await reply(session); return true; }
     if (path.endsWith('/accounts')) { assert.equal(authenticated, true); permissionChecks++; await reply({ code: 'FORBIDDEN', message: 'provider-secret-fixture' }, 403); return true; }
     return false;

@@ -12,6 +12,7 @@
     "test": "node --test tests/*.test.mjs packages/workbench/tests/*.test.mjs",
     "test:browser": "node tests/website-browser.mjs",
     "test:entry": "node tests/entry-routing.browser.mjs",
+    "test:bootstrap": "node tests/bootstrap-continuation.browser.mjs",
     "test:motion": "node tests/motion-browser.mjs",
     "test:motion-preference": "node tests/motion-preference-browser.mjs",
     "test:login-background": "node tests/login-background-browser.mjs"

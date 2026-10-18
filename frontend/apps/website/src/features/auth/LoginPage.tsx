@@ -21,32 +21,38 @@ export function LoginPage() {
   useLayoutEffect(() => {
     // Run once per mount, including StrictMode's effect replay. The secret never becomes an input or a storage value.
     if (setupToken.current === undefined) setupToken.current = consumeSetupToken(window.location, window.history);
-    setHasSetup(Boolean(setupToken.current));
   }, []);
   useEffect(() => {
     mounted.current = true;
     const abort = new AbortController(), current = ++revision.current;
     setConfig(null); setConfigError(''); setError(''); setPassword(''); setConfirm('');
     busyRef.current = false; setBusy(false);
-    auth.config(abort.signal).then(value => {
+    auth.config(abort.signal).then(async initial => {
       if (abort.signal.aborted || !mounted.current || current !== revision.current) return;
+      let value=initial;
+      if(value.mode==='account'&&value.bootstrapRequired&&!value.bootstrapAuthorized&&setupToken.current){
+        await auth.authorizeBootstrap({bootstrapToken:setupToken.current},abort.signal);
+        if(abort.signal.aborted||!mounted.current||current!==revision.current)return;
+        setupToken.current='';value=await auth.config(abort.signal);
+      }
+      if(abort.signal.aborted||!mounted.current||current!==revision.current)return;
       setConfig(value);
-      if (value.mode === 'account' && value.bootstrapRequired) setEmail(value.bootstrapEmail);
+      if (value.mode === 'account' && value.bootstrapRequired) { setEmail(value.bootstrapEmail);setHasSetup(value.bootstrapAuthorized===true);if(value.bootstrapAuthorized)setupToken.current=''; }
       else { setupToken.current = ''; setHasSetup(false); }
-    }).catch(() => { if (!abort.signal.aborted && mounted.current && current === revision.current) setConfigError('暂时无法读取登录配置，请稍后重试。'); });
+    }).catch(failure => { if (!abort.signal.aborted && mounted.current && current === revision.current) setConfigError(failure instanceof AuthServiceError&&failure.status===403?'初始化入口无法验证或已经失效，请重新打开管理员初始化入口。':'暂时无法读取登录配置，请稍后重试。'); });
     return () => { mounted.current = false; revision.current++; abort.abort(); pending.current?.abort(); };
   }, [auth, attempt]);
   function preview() { if (busyRef.current || config?.mode !== 'preview') return; busyRef.current = true; setBusy(true); enterLocalWorkbench(); }
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busyRef.current || config?.mode !== 'account') return;
-    if (bootstrap && !setupToken.current) { setError('请使用管理员提供的初始化入口。'); return; }
+    if (bootstrap && !hasSetup) { setError('请使用管理员提供的初始化入口。'); return; }
     if (bootstrap && password !== confirm) { setError('两次输入的密码不一致，请重新确认。'); return; }
     const abort = new AbortController(), current = ++revision.current;
     pending.current = abort; busyRef.current = true; setBusy(true); setError('');
     let entering = false;
     try {
-      if (bootstrap) await auth.initialize({ email: config.bootstrapEmail, password, bootstrapToken: setupToken.current! }, abort.signal);
+      if (bootstrap) await auth.initialize({ email: config.bootstrapEmail, password }, abort.signal);
       else await auth.login({ email: email.trim(), password }, abort.signal);
       if (abort.signal.aborted || !mounted.current || current !== revision.current) return;
       setPassword(''); setConfirm(''); setupToken.current = ''; setHasSetup(false);
@@ -60,7 +66,7 @@ export function LoginPage() {
       entering = true;
       enterAccountWorkbench();
     } catch (failure) {
-      if (!abort.signal.aborted && mounted.current && current === revision.current) setError(failure instanceof Error ? failure.message : '登录未完成，请稍后重试。');
+      if (!abort.signal.aborted && mounted.current && current === revision.current) {setError(failure instanceof Error ? failure.message : '登录未完成，请稍后重试。');if(bootstrap&&failure instanceof AuthServiceError&&failure.status===403)setHasSetup(false);}
     } finally {
       if (!abort.signal.aborted && mounted.current && current === revision.current) {
         setPassword(''); setConfirm('');
@@ -79,6 +85,7 @@ export function LoginPage() {
         <button className="button button-light login-submit" type="button" onClick={preview} disabled={busy}>{busy ? '正在进入工作台…' : '登录并进入工作台'}<Arrow /></button><p className="login-mode-caption">本次进入为本地前端体验，不建立企业账号身份。</p></>}
       {config?.mode === 'account' && <form onSubmit={event => { void login(event); }} aria-busy={busy}>
         {bootstrap && !hasSetup && <p className="login-mode-caption" role="status">请使用管理员提供的初始化入口。</p>}
+        {bootstrap && hasSetup && <p className="login-mode-caption" role="status">初始化授权已生效，10分钟内可刷新页面继续。</p>}
         <div className="login-fields"><label>{bootstrap ? '管理员邮箱' : '工作邮箱'}<input name="email" type="email" autoComplete="username" inputMode="email" required readOnly={bootstrap} value={email} onChange={event => setEmail(event.target.value)} disabled={busy} placeholder="请输入工作邮箱" /></label>
           <label>{bootstrap ? '设置密码' : '密码'}<div className="login-password"><input name="password" type="password" autoComplete={bootstrap ? 'new-password' : 'current-password'} required minLength={bootstrap ? 12 : undefined} maxLength={128} value={password} onChange={event => setPassword(event.target.value)} disabled={busy || (bootstrap && !hasSetup)} placeholder={bootstrap ? '12 至 128 位，含大小写字母、数字和符号' : '请输入密码'} /></div></label>
           {bootstrap && <label>确认密码<input name="confirmPassword" type="password" autoComplete="new-password" required minLength={12} maxLength={128} value={confirm} onChange={event => setConfirm(event.target.value)} disabled={busy || !hasSetup} placeholder="再次输入密码" /></label>}
