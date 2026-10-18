@@ -13,12 +13,12 @@ export function createEmployeeRuntimeDirectory(options:Options):EmployeeRuntimeD
   let response:unknown;try{response=await options.presetCatalog();}catch{current(signal);return [builtin(false,'当前个人实例的原生预设目录不可用。')];}current(signal);
   if(!object(response)||response.ok!==true||!object(response.value)||!Array.isArray(response.value.presets)||response.value.presets.length>5000)return [builtin(false,'当前个人实例的原生预设目录不可用。')];
   const matches=response.value.presets.filter(row=>object(row)&&row.id===definition.id);
-  if(matches.length!==1)return [builtin(false,'当前个人实例未注册可用的 MetaOntoOS 预设。')];
+  if(matches.length!==1)return [builtin(false,'当前个人实例未注册可用的 HuntianOS 预设。')];
   const row=matches[0] as Record<string,unknown>;
-  if(typeof row.isDefault!=='boolean'||row.broken!==undefined||(row.name!==undefined&&!text(row.name))||(row.description!==undefined&&!text(row.description,2000)))return [builtin(false,'当前个人实例的 MetaOntoOS 预设不可用，请核对原生预设配置。')];
-  if(!options.presetStatus)return [builtin(false,'当前个人实例无法确认 MetaOntoOS 预设的平台归属。')];
-  let status:unknown;current(signal);try{status=await options.presetStatus();}catch{current(signal);return [builtin(false,'当前个人实例无法确认 MetaOntoOS 预设的平台归属。')];}current(signal);
-  if(!object(status)||!object(status.metaontoosPreset)||status.metaontoosPreset.id!==definition.id||status.metaontoosPreset.managed!==true||status.metaontoosPreset.ready!==true)return [builtin(false,'当前个人实例的 MetaOntoOS 预设未通过平台归属与就绪核对。')];
+  if(typeof row.isDefault!=='boolean'||row.broken!==undefined||(row.name!==undefined&&!text(row.name))||(row.description!==undefined&&!text(row.description,2000)))return [builtin(false,'当前个人实例的 HuntianOS 预设不可用，请核对原生预设配置。')];
+  if(!options.presetStatus)return [builtin(false,'当前个人实例无法确认 HuntianOS 预设的平台归属。')];
+  let status:unknown;current(signal);try{status=await options.presetStatus();}catch{current(signal);return [builtin(false,'当前个人实例无法确认 HuntianOS 预设的平台归属。')];}current(signal);
+  if(!object(status)||!object(status.metaontoosPreset)||status.metaontoosPreset.id!==definition.id||status.metaontoosPreset.managed!==true||status.metaontoosPreset.ready!==true)return [builtin(false,'当前个人实例的 HuntianOS 预设未通过平台归属与就绪核对。')];
   return [options.startPreset?builtin(true):builtin(false,'当前个人实例未提供预设启动入口。')];
  }
  let starting:Promise<void>|null=null;
@@ -27,7 +27,7 @@ export function createEmployeeRuntimeDirectory(options:Options):EmployeeRuntimeD
   startPreset(id){
    try{current();if(id!==definition.id)throw Error('不支持此内置员工预设。');}catch(error){return Promise.reject(error);}
    if(starting)return starting;
-   const request=(async()=>{const [preset]=await presets();current();if(!preset.available||!options.startPreset)throw Error('当前个人实例的 MetaOntoOS 预设不可用。');try{await options.startPreset(id);}catch(error){current();if(object(error)&&error.code==='METAONTOOS_WORKSPACE_REQUIRED')throw Object.assign(Error('请先在侧边栏打开一个工作区内的会话，再启动 MetaOntoOS。'),{code:'METAONTOOS_WORKSPACE_REQUIRED'});throw Error('MetaOntoOS 对话启动失败，请重试。');}current();})();
+   const request=(async()=>{const [preset]=await presets();current();if(!preset.available||!options.startPreset)throw Error('当前个人实例的 HuntianOS 预设不可用。');try{await options.startPreset(id);}catch(error){current();if(object(error)&&error.code==='METAONTOOS_WORKSPACE_REQUIRED')throw Object.assign(Error('请先在侧边栏打开一个工作区内的会话，再启动 HuntianOS。'),{code:'METAONTOOS_WORKSPACE_REQUIRED'});throw Error('HuntianOS 对话启动失败，请重试。');}current();})();
    starting=request;void request.then(()=>{if(starting===request)starting=null;},()=>{if(starting===request)starting=null;});return request;
   },
   async models(signal){current(signal);let response:unknown;try{response=await options.catalog();}catch{current(signal);throw new Error('当前个人模型目录不可用。');}current(signal);

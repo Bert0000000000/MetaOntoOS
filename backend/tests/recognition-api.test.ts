@@ -48,7 +48,8 @@ test('parsed rows are stored once and published file previews read the same immu
   const unboundCheck=await repo.check({kind:'object',objectId:completed.objectId});
   external=await repo.command({type:'publish-object',objectId:completed.objectId,version:'0.1',scope:'测试',changeNote:'尚未绑定数据',reviewToken:unboundCheck.reviewToken},external.revision);
   assert.equal((await repo.preview({objectId:completed.objectId,mode:'published'})).status,'unbound','a formal object without file data or mappings must remain explicitly unbound');
-  external=await repo.saveModel({...external.model,sources:[{id:'source',name:'外部来源',status:'available',entities:[{id:'entity',keyField:'id',fields:['id'],records:[{id:'persisted-row'}]}]}]},external.revision);
+  const existingSources=Array.isArray(external.model.sources)?external.model.sources as Record<string,unknown>[]:[];
+  external=await repo.saveModel({...external.model,sources:[...existingSources,{id:'source',name:'外部来源',status:'available',entities:[{id:'entity',keyField:'id',fields:['id'],records:[{id:'persisted-row'}]}]}]},external.revision);
   external=await repo.command({type:'save-definition',collection:'bindings',definition:{id:'binding',name:'映射',objectId:completed.objectId,sourceId:'source',sourceEntity:'entity',sourceKey:'id',mappings:[]}},external.revision);
   const externalCheck=await repo.check({kind:'object',objectId:completed.objectId});
   await repo.command({type:'publish-object',objectId:completed.objectId,version:'1.0',scope:'测试',changeNote:'保留外部来源',reviewToken:externalCheck.reviewToken,acknowledgeBreaking:true},external.revision);
@@ -124,7 +125,13 @@ test('real recognition API/DB persistence, forced RLS, original readback, select
     assert.ok(localSources.objects[0].storage.columns.some((column:any)=>column.name==='definition'&&column.type==='jsonb'));
     const originalSource=localSources.objects[0].files[0];assert.equal(originalSource.name,'设备.csv');assert.equal(originalSource.sha256,task.files[0].sha256);
     assert.equal(originalSource.tables[0].rowCount,3);assert.deepEqual(originalSource.tables[0].rows[1],{row:2,values:['泵','A']});
-    assert.equal(localSources.objects[0].propertyCount,0);assert.equal(adopted.json().snapshot.model.working.bindings.length,0,'source information must not silently create a mapping or import business instances');
+    assert.equal(localSources.objects[0].propertyCount,0);
+    const adoptedSnapshot=adopted.json().snapshot;
+    assert.equal(adoptedSnapshot.model.working.bindings.length,1,'file adoption binds the object to its stored sheet');
+    assert.equal(adoptedSnapshot.model.working.bindings[0].assetRef.provider,'local-file');
+    assert.equal(adoptedSnapshot.model.working.bindings[0].sourceEntity,'CSV');
+    assert.equal(adoptedSnapshot.model.sources[0].mode,'file');
+    assert.deepEqual(adoptedSnapshot.model.sources[0].entities[0].records,[],'binding metadata must not copy stored rows into the model');
     const localPreview=await server.inject({method:'POST',url:'/api/ontology/modeling/preview',headers,payload:{request:{objectId:'new-equipment',mode:'local'}}});
     assert.equal(localPreview.statusCode,200,localPreview.body);
     assert.equal(localPreview.json().mode,'local');assert.equal(localPreview.json().status,'available');assert.deepEqual(localPreview.json().sources,[]);

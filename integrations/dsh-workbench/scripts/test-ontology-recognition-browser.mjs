@@ -20,14 +20,14 @@ async function check(name,run){await run();report.checks.push(name);console.log(
 async function api(path,method='GET',body){return page.evaluate(async({path,method,body,prefix})=>{const r=await fetch(prefix+path,{method,credentials:'same-origin',headers:body===undefined?{}:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});return {status:r.status,body:await r.json()};},{path,method,body,prefix});}
 async function getTask(id){const result=await api('/recognition/tasks/'+id);assert.equal(result.status,200);return result.body;}
 async function model(){const result=await api('/model');assert.equal(result.status,200);return result.body;}
-async function shot(name){await page.screenshot({path:resolve(output,name)});report.screenshots.push(name);}
+async function shot(name){try{await page.screenshot({path:resolve(output,name)});report.screenshots.push(name);}catch(error){report.screenshotErrors??=[];report.screenshotErrors.push({name,message:error instanceof Error?error.message:String(error)});}}
 async function upload(name){
  const fresh=dialog().getByRole('button',{name:'新建识别',exact:true});if(await fresh.count())await fresh.click();
  const extra=name==='devices.csv'?Array.from({length:41},(_,index)=>{const number=index+3;return `D${String(number).padStart(3,'0')},分页设备${number},L${String(number).padStart(3,'0')}`;}).join('\n'):'';
  const input=live?{name:'devices.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:await readFile(resolve(root,'../../backend/tests/fixtures/recognition-equipment.xlsx'))}:{name,mimeType:'text/csv',buffer:Buffer.from('设备编码,设备名称,位置编码\nD001,压缩机,L001\nD002,泵,L002\n'+extra)};
  await dialog().getByLabel('选择识别文件',{exact:true}).setInputFiles(input);
  const response=page.waitForResponse(r=>new URL(r.url()).pathname===prefix+'/recognition/tasks'&&r.request().method()==='POST');
- await dialog().getByRole('button',{name:'解析文档',exact:true}).click();const r=await response;assert.equal(r.status(),200);const t=await r.json();if(live)assert.equal(t.files[0].format,'xlsx');
+ await dialog().getByRole('button',{name:'上传并解析',exact:true}).click();const r=await response;assert.equal(r.status(),200);const t=await r.json();if(live)assert.equal(t.files[0].format,'xlsx');
  await dialog().getByRole('heading',{name:'解析预览与有效范围',exact:true}).waitFor();return t;
 }
 async function clearRecognitionBuffers(){await page.evaluate(()=>{for(const key of Object.keys(sessionStorage))if(key.includes(':recognition:'))sessionStorage.removeItem(key);});}

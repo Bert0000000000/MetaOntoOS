@@ -1,6 +1,6 @@
 import type {OntologyModel,OntologyObjectReleaseSnapshot,OntologyRelease} from '../contracts/ontology.ts';
 import {definitionCollections} from '../contracts/ontology-modeling.ts';
-import {formalReleases,isRecord,modelDiff} from './modeling-helpers.ts';
+import {formalReleases,isRecord,modelDiff,records} from './modeling-helpers.ts';
 
 /** A reference to a durable semantic draft, never a separately published version. */
 export const DRAFT_SEMANTIC_VERSION='__draft__';
@@ -55,6 +55,8 @@ export function objectDraftSnapshot(model:OntologyModel,objectId:string):Ontolog
   }
   references(selected);
   selected.references=[...external].sort().map(id=>{const object=model.working.objects.find(item=>item.id===id);return {id,name:object?.name||id,key:object?.key||id};});
+  const sourceIds=new Set(records((selected as Record<string,unknown>).bindings).map(binding=>binding.sourceId).filter(value=>typeof value==='string'));
+  selected.sources=records((model as Record<string,unknown>).sources).filter(source=>typeof source.id==='string'&&sourceIds.has(source.id)).map(source=>structuredClone(source));
   const queue=semanticPinsOf(selected),seen=new Set<string>(),used=new Map<string,{draft:boolean;versions:Set<string>}>();
   for(let index=0;index<queue.length;index++){
     const pin=queue[index]!,key=JSON.stringify([pin.semanticId,pin.version]);if(seen.has(key))continue;seen.add(key);
@@ -72,7 +74,7 @@ export function objectDraftSnapshot(model:OntologyModel,objectId:string):Ontolog
 export function objectSnapshotValidationModel(model:OntologyModel,snapshot:OntologyObjectReleaseSnapshot):OntologyModel{
   const working=Object.fromEntries(definitionCollections.map(key=>[key,structuredClone(snapshot[key])])) as OntologyModel['working'];
   working.objects.push(...snapshot.references.map(reference=>({...reference,parentId:'',description:'',identifier:'id',lifecycle:[],semanticRefs:[],properties:[]})));
-  return {...structuredClone(model),working,semantics:structuredClone(snapshot.semantics),releases:[]};
+  return {...structuredClone(model),working,semantics:structuredClone(snapshot.semantics),sources:structuredClone((snapshot.sources??(model as Record<string,unknown>).sources??[]) as Record<string,unknown>[]),releases:[]};
 }
 export type ObjectPublicationStatus='draft'|'published'|'modified'|'pending-deletion'|'deleted';
 export interface ObjectPublicationState {status:ObjectPublicationStatus;version:string|null;release:OntologyRelease|null;hasUnpublishedChanges:boolean}

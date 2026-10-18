@@ -3,7 +3,7 @@ import type {OntologySnapshot} from '../../contracts/ontology.ts';
 import type {OntologyModelingService} from '../../contracts/ontology-modeling.ts';
 import type {LocalObjectSource} from '../../contracts/ontology-local-sources.ts';
 
-export const sourceBindingCount=(source:LocalObjectSource,externalCount:number)=>externalCount+(source.storage.status==='available'&&source.storage.definitionRecords>0?1:0);
+export const sourceBindingCount=(source:LocalObjectSource,externalCount:number,localBindingCount=0)=>externalCount+Math.max(localBindingCount,source.storage.status==='available'&&source.storage.definitionRecords>0?1:0);
 export function useObjectSource(snapshot:OntologySnapshot|null,service:OntologyModelingService,objectId?:string){
   const [state,setState]=useState<{revision:number;objectId:string;source?:LocalObjectSource;error?:string}|null>(null);
   useEffect(()=>{

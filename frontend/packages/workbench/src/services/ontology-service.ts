@@ -254,7 +254,9 @@ export function objectDependencies(model: OntologyModel, objectId: string): stri
     for (const prop of object.properties) if ([prop.referenceObjectId, prop.targetObjectId].includes(objectId)) dependencies.push(`对象“${object.name}”的属性“${prop.name}”引用该对象。`);
   }
   const names = { relations: '关系', actions: '动作', flows: '流程', bindings: '绑定', rules: '业务规则', identityRules: '识别规则', valueRules: '取值规则' };
+  const fileSources=new Set(records((model as Record<string,unknown>).sources).filter(source=>source.mode==='file').map(source=>source.id));
   for (const key of collections) if (key !== 'objects') for (const item of w[key]) {
+    if(key==='bindings'&&item.objectId===objectId&&((item.assetRef as Record<string,unknown>|undefined)?.provider==='local-file'||fileSources.has(item.sourceId)))continue;
     if ([item.objectId, item.from, item.to].includes(objectId)) dependencies.push(`${names[key]}“${label(item)}”引用该对象。`);
   }
   return [...new Set(dependencies)];

@@ -112,8 +112,11 @@ export function chartObjectDetail(snapshot,objectId){
 /** Prefer the chart's working draft, then its formal release, then stored file data. */
 export function chartObjectPreviewModes(snapshot,objectId){
  if(!validChartObjectId(objectId)||!isRecord(snapshot)||!isRecord(snapshot.model)||!isRecord(snapshot.model.working))return ['local'];
+ const sources=records(snapshot.model.sources),bindings=records(snapshot.model.working.bindings).filter(binding=>binding.objectId===objectId);
+ const fileBound=bindings.some(binding=>sources.find(source=>source.id===binding.sourceId)?.mode==='file'||binding.assetRef?.provider==='local-file');
  const modes=[];
- if(records(snapshot.model.working.bindings).some(binding=>binding.objectId===objectId))modes.push('draft');
+ if(fileBound)modes.push('local');
+ else if(bindings.length)modes.push('draft');
  if(records(snapshot.model.releases).some(release=>release.objectId===objectId))modes.push('published');
  modes.push('local');
  return [...new Set(modes)];

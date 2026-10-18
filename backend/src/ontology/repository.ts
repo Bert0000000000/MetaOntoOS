@@ -12,7 +12,8 @@ import { emptyModel,makeDraft,copyDraft,saveDraft,changeStatus,completeDraft,val
 import * as schema from './schema.ts';
 import {localSourceInformation,type LocalSourceAdoption} from './local-sources.ts';
 import {validateLocalPreviewRequest} from './local-data-preview.ts';
-import {cachedStoredDataSet,dataSetExists,persistParsedData,previewStoredData,sourceDataSetId,type StoredDataSetCache} from '../recognition/data-store.ts';
+import {ensureFileBindings} from './file-bindings.ts';
+import {cachedStoredDataSet,dataSetExists,persistParsedData,previewStoredData,sourceDataSetId,storedDataSet,type StoredDataSetCache} from '../recognition/data-store.ts';
 import {parseRecognitionFiles} from '../recognition/parser.ts';
 import {formalObjectReleases} from '../../../frontend/packages/workbench/src/services/object-publication.ts';
 type Database=PostgresJsDatabase<typeof schema>;
@@ -100,6 +101,23 @@ export class OntologyRepository {
     return this.transaction(async(_tx,current)=>{if(current.revision!==result.revision)throw new DomainError('本体定义已变化，请刷新后重新读取预览。',409,'PREVIEW_STALE');return result;},'read');
   }
   localSources(objectId?:string) {return this.transaction((tx,current)=>this.readLocalSources(tx,current,objectId),'read');}
+  /** Idempotently bind already-adopted file datasets to their object definitions. */
+  bindAdoptedFiles(){return this.transaction(async(tx,current)=>{
+    const information=await this.readLocalSources(tx,current);
+    const datasets=new Map<string,any>();
+    for(const object of information.objects)for(const file of object.files){
+      const id=file.dataSetId??sourceDataSetId(file);
+      if(!datasets.has(id))datasets.set(id,(await storedDataSet(tx,this.config.workspaceId,id))?.metadata??{});
+    }
+    const captured=information.objects.map(object=>({objectId:object.objectId,files:object.files.map(file=>{
+      const id=file.dataSetId??sourceDataSetId(file),metadata=datasets.get(id),sheets=file.tableSheets??file.storedTables?.map(table=>table.sheet)??[];
+      const tables:any[]=(metadata?.tables??[]).filter((table:any)=>sheets.includes(table.sheet)).map((table:any)=>({...table,rows:[]}));
+      return {...file,tables:file.tables.length?file.tables:tables as any};
+    })}));
+    const next=ensureFileBindings(current.model,captured);
+    if(JSON.stringify(next)===JSON.stringify(current.model))return current;
+    return this.writeModel(tx,next,current);
+  });}
   private async readLocalSources(tx:Tx,current:OntologySnapshot,objectId?:string,release?:OntologyRelease,dataSets:StoredDataSetCache=new Map()){
     const selected=release?structuredClone((release.snapshot.objects??[]) as OntologyObject[]):undefined;
     if(selected)current={...current,model:{...current.model,working:{...current.model.working,objects:selected}}};

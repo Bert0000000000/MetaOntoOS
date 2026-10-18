@@ -20,6 +20,7 @@ test('only the private dsh config GET bypasses account login; business routes st
   t.mock.method(SharedRepository.prototype,'prepare',async()=>{});
   const state=initialSharedState(config.operatorId);
   const reader=t.mock.method(SharedRepository.prototype,'readPublishedDshConfig',async()=>({version:state.dsh.version,flags:state.dsh.effective!}));
+  const brandReader=t.mock.method(SharedRepository.prototype,'readPublishedBrand',async()=>({version:state.brand.version,brand:state.brand.effective!}));
   const app=await createApp(config),server=app.getHttpAdapter().getInstance();
   const headers={authorization:'Bearer '+config.apiToken};
   try {
@@ -27,10 +28,17 @@ test('only the private dsh config GET bypasses account login; business routes st
       const response=await server.inject({method:'GET',url:'/api/internal/dsh/config',headers:authorization?{authorization}:{}});
       assert.equal(response.statusCode,401);
       assert.equal(response.json().code,'UNAUTHORIZED');
+      const brand=await server.inject({method:'GET',url:'/api/internal/dsh/brand',headers:authorization?{authorization}:{}});
+      assert.equal(brand.statusCode,401);
+      assert.equal(brand.json().code,'UNAUTHORIZED');
     }
     const response=await server.inject({method:'GET',url:'/api/internal/dsh/config',headers});
     assert.equal(response.statusCode,200);
     assert.deepEqual(response.json(),{version:1,flags:{plan:true,goal:true,subagents:true,agentTeams:false,mcp:false,webSearch:true,webFetch:true,fileEditing:true,shell:true,backgroundJobs:true,sessionLog:false}});
+    const brand=await server.inject({method:'GET',url:'/api/internal/dsh/brand',headers});
+    assert.equal(brand.statusCode,200);
+    assert.deepEqual(brand.json(),{version:1,brand:state.brand.effective});
+    assert.equal(brandReader.mock.callCount(),1);
     const spoofed=await server.inject({method:'GET',url:'/api/internal/dsh/config?workspaceId=other&operatorId=other',headers:{...headers,'x-workspace-id':'other','x-operator-id':'other'}});
     assert.deepEqual(spoofed.json(),response.json());
     for(const url of ['/api/shared/state','/api/shared/history','/api/ontology/model','/api/ontology/drafts','/api/auth/session','/api/auth/accounts']){
@@ -48,6 +56,23 @@ test('only the private dsh config GET bypasses account login; business routes st
   }finally{
     await app.close();
   }
+});
+
+test('private host reads and persists version metadata without a business identity',async t=>{
+  t.mock.method(SharedRepository.prototype,'prepare',async()=>{});
+  let record:{current:string;status:'update-available';checkedAt:string;official:{tag:string;version:string}[];recommended:{tag:string;version:string};updateAvailable:boolean;message:string;error:null;autoCheck:{enabled:boolean;intervalMinutes:number;nextCheckAt:string};updatedAt:string}|null=null;
+  t.mock.method(SharedRepository.prototype,'readDshVersion',async()=>record);
+  const save=t.mock.method(SharedRepository.prototype,'persistDshVersion',async(value:unknown)=>{record=value as typeof record;return value;});
+  const app=await createApp(config),server=app.getHttpAdapter().getInstance(),headers={authorization:'Bearer '+config.apiToken,origin:config.webOrigin!};
+  const value={current:'0.2.1-alpha.2',status:'update-available' as const,checkedAt:'2026-10-17T00:00:00.000Z',official:[{tag:'latest',version:'0.2.0-rc.2'},{tag:'next',version:'0.2.1-rc.2'},{tag:'alpha',version:'0.2.1-alpha.5'}],recommended:{tag:'alpha',version:'0.2.1-alpha.5'},updateAvailable:true,message:'官方 alpha 通道有更新版本 0.2.1-alpha.5。',error:null,autoCheck:{enabled:true,intervalMinutes:360,nextCheckAt:'2026-10-17T06:00:00.000Z'},updatedAt:'2026-10-17T00:00:00.000Z'};
+  try{
+    const empty=await server.inject({method:'GET',url:'/api/internal/dsh/version',headers});assert.equal(empty.statusCode,200);assert.equal(empty.json(),null);
+    const saved=await server.inject({method:'POST',url:'/api/internal/dsh/version',payload:value,headers});assert.equal(saved.statusCode,200);assert.deepEqual(saved.json(),value);assert.equal(save.mock.callCount(),1);
+    const readback=await server.inject({method:'GET',url:'/api/internal/dsh/version',headers});assert.deepEqual(readback.json(),value);
+    assert.equal((await server.inject({method:'GET',url:'/api/internal/dsh/version'})).statusCode,401);
+    assert.ok([404,405].includes((await server.inject({method:'PUT',url:'/api/internal/dsh/version',headers})).statusCode));
+    assert.equal((await server.inject({method:'GET',url:'/api/shared/state',headers})).statusCode,401);
+  }finally{await app.close();}
 });
 
 function databaseFixture(initial:SharedState|null){

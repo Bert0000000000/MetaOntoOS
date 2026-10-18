@@ -22,7 +22,15 @@ test('fresh activation capability recreates the runtime while preserving account
  const runs=calls.filter(a=>a[0]==='run');assert.equal(runs.length,2);assert.deepEqual(runs[0].filter(x=>x.startsWith('type=volume')),runs[1].filter(x=>x.startsWith('type=volume')));
  for(const administration of [1,'true','0',{},null])await assert.rejects(pool.ensure({...owner,administration}),/Invalid personal runtime owner/);
 });
-async function fixture(t,{fail=false,intercept,afterInspect,afterCreate}={}) {
+test('image recreate preserves volumes, updates future ensures and rolls back on launch failure',async t=>{
+ const next='sha256:'+'b'.repeat(64),f=await fixture(t);const first=await f.pool.ensure(owner),firstImmutable=f.objectFor(first.id).Id,recreated=await f.pool.recreate(owner,next);
+ assert.notEqual(f.objectFor(recreated.id).Id,firstImmutable);assert.equal(f.pool.imageId(),next);
+ const runs=f.calls.filter(a=>a[0]==='run');assert.equal(runs.length,2);assert.deepEqual(runs[0].filter(x=>x.startsWith('type=volume')),runs[1].filter(x=>x.startsWith('type=volume')));
+ assert.equal((await f.pool.ensure(owner)).id,recreated.id);assert.equal(f.calls.filter(a=>a[0]==='run').length,2);
+ let failOnce=false;const failing=await fixture(t,{intercept:async args=>{if(args[0]==='run'&&failOnce){failOnce=false;throw new Error('new image failed');}}});await failing.pool.ensure(owner);failOnce=true;
+ await assert.rejects(failing.pool.recreate(owner,next),/Personal runtime unavailable/);assert.equal(failing.pool.imageId(),'fixture:locked');assert.ok((await failing.pool.ensure(owner)).id);
+});
+async function fixture(t,{fail=false,intercept,afterInspect,afterCreate,healthyForMs}={}) {
   const runtimeRoot=await mkdtemp(join(tmpdir(),'personal-pool-'));t.after(()=>rm(runtimeRoot,{recursive:true,force:true}));
   const calls=[],objects=new Map();let counter=0;
   const objectFor=name=>objects.get(name)??[...objects.values()].find(value=>value.Id===name);
@@ -51,7 +59,7 @@ async function fixture(t,{fail=false,intercept,afterInspect,afterCreate}={}) {
     return '';
   };
   const fetch=async(url,init)=>{assert.match(url,/^http:\/\/127\.0\.0\.1:42001\/\?token=private-token$/);assert.equal(init.headers.Host,'127.0.0.1:3103');return new Response(null,{status:303,headers:{'set-cookie':'dsh-auth-fixture=private-cookie; HttpOnly; Path=/'}});};
-  const pool=createPersonalRuntimePool({runtimeRoot,image:'fixture:locked',brokerOrigin:'http://host.docker.internal:42000/private',publicOrigin:'http://127.0.0.1:3103',prefix:'test-personal',run,fetch,readinessTimeoutMs:100});
+  const pool=createPersonalRuntimePool({runtimeRoot,image:'fixture:locked',brokerOrigin:'http://host.docker.internal:42000/private',publicOrigin:'http://127.0.0.1:3103',prefix:'test-personal',run,fetch,readinessTimeoutMs:100,...(healthyForMs===undefined?{}:{healthyForMs})});
   t.after(()=>pool.close());
   const secondPool=()=>{const result=createPersonalRuntimePool({runtimeRoot,image:'fixture:locked',brokerOrigin:'http://broker.test/private',publicOrigin:'http://127.0.0.1:3103',prefix:'test-personal',run,fetch,readinessTimeoutMs:100});t.after(()=>result.close());return result;};
   const key=createHash('sha256').update(JSON.stringify([owner.workspaceId,owner.accountId])).digest('hex'),namespace=createHash('sha256').update(process.platform==='win32'?resolve(runtimeRoot).toLowerCase():resolve(runtimeRoot)).digest('hex').slice(0,12);
@@ -68,6 +76,15 @@ test('same owner concurrent ensures launch once with fixed safe resources and pr
  assert.equal(args.includes('host.docker.internal:host-gateway'),process.platform!=='win32');
  assert.ok(!JSON.stringify(args).includes('capability-a'));assert.ok(!args.some(a=>a.includes('type=bind')||a.includes('docker.sock')||a==='--privileged'));
  assert.equal(results[0].cookie,'dsh-auth-fixture=private-cookie');assert.equal(results[0].authority,'127.0.0.1:3103');
+});
+test('healthy ensures reuse the activation without Docker CLI work until invalidated',async t=>{
+ const f=await fixture(t);const first=await f.pool.ensure(owner),before=f.calls.length;
+ assert.equal((await f.pool.ensure(owner)).id,first.id);
+ assert.equal(f.calls.length,before,'a burst of session requests must not inspect the same healthy runtime');
+ f.pool.invalidate(owner);
+ assert.equal((await f.pool.ensure(owner)).id,first.id);
+ assert.ok(f.calls.length>before,'invalidation must force a fresh inspection');
+ assert.equal(f.calls.filter(args=>args[0]==='run').length,1);
 });
 test('different owners receive separate volumes/networks; capability replacement preserves only own volumes',async t=>{
  const {pool,calls}=await fixture(t);const a=await pool.ensure(owner),b=await pool.ensure({...owner,accountId:'b',capability:'capability-b'});assert.notEqual(a.id,b.id);
@@ -158,4 +175,35 @@ test('a genuinely exited child manager permits cold takeover while preserving ow
  await f.pool.ensure(owner);assert.equal(f.objectFor(volume.Name),volume);
  assert.ok(f.calls.some(args=>args[0]==='rm'&&args.at(-1)==='immutable-exited-child-native'));
  assert.ok(f.calls.some(args=>args[0]==='rm'&&args.at(-1)==='immutable-exited-child-lease'));
+});
+test('current manager reclaims an older native activation whose lease nonce differs and keeps its volumes',async t=>{
+ const exitedPid=Number((await promisify(execFile)(process.execPath,['-e','process.stdout.write(String(process.pid))'])).stdout);
+ const f=await fixture(t),leaseNonce='current-lease-nonce',oldNonce='old-native-nonce';
+ f.objects.set(f.leaseName,{Id:'immutable-current-lease',Name:f.leaseName,Config:{Labels:{...f.ownerLabels,'io.metaontoos.personal-runtime.kind':'lease','io.metaontoos.personal-runtime.manager-pid':String(process.pid),'io.metaontoos.personal-runtime.manager-nonce':leaseNonce}},State:{Running:false}});
+ const oldNative={Id:'immutable-old-native',Name:f.nativeName,Config:{Labels:{...f.ownerLabels,'io.metaontoos.personal-runtime.kind':'native','io.metaontoos.personal-runtime.manager-pid':String(exitedPid),'io.metaontoos.personal-runtime.manager-nonce':oldNonce}},State:{Running:true}};
+ f.objects.set(f.nativeName,oldNative);
+ const oldNetworkName=`${f.nativeName}-net-${oldNonce.slice(0,12)}`;
+ f.objects.set(oldNetworkName,{Id:'immutable-old-network',Name:oldNetworkName,Labels:{...f.ownerLabels,'io.metaontoos.personal-runtime.kind':'network','io.metaontoos.personal-runtime.manager-pid':String(exitedPid),'io.metaontoos.personal-runtime.manager-nonce':oldNonce}});
+ const volume={Id:'durable-home-volume',Name:`${f.nativeName}-home`,Labels:f.ownerLabels};f.objects.set(volume.Name,volume);
+ await f.pool.ensure(owner);
+ assert.ok(f.calls.some(args=>args[0]==='rm'&&args.at(-1)==='immutable-old-native'));
+ assert.ok(f.calls.some(args=>args[0]==='network'&&args[1]==='rm'&&args.at(-1)==='immutable-old-network'));
+ assert.equal(f.objectFor(volume.Name),volume);
+ assert.ok(f.objectFor(f.nativeName)&&f.objectFor(f.nativeName).Id!=='immutable-old-native');
+});
+test('recovering a stale lease removes its native before the attached network',async t=>{
+ const exitedPid=Number((await promisify(execFile)(process.execPath,['-e','process.stdout.write(String(process.pid))'])).stdout);
+ const f=await fixture(t,{intercept:async(args,{objects})=>{
+   if(args[0]==='network'&&args[1]==='rm'&&[...objects.values()].some(object=>object.Config?.Labels?.['io.metaontoos.personal-runtime.kind']==='native'&&object.State?.Running))throw new Error('network still has a native endpoint');
+ }});
+ const nonce='same-nonce-recovery',networkName=`${f.nativeName}-net-${nonce.slice(0,12)}`;
+ const labels={...f.ownerLabels,'io.metaontoos.personal-runtime.manager-pid':String(exitedPid),'io.metaontoos.personal-runtime.manager-nonce':nonce};
+ f.objects.set(f.leaseName,{Id:'immutable-same-nonce-lease',Name:f.leaseName,Config:{Labels:{...labels,'io.metaontoos.personal-runtime.kind':'lease'}},State:{Running:false}});
+ f.objects.set(f.nativeName,{Id:'immutable-same-nonce-native',Name:f.nativeName,Config:{Labels:{...labels,'io.metaontoos.personal-runtime.kind':'native'}},State:{Running:true}});
+ f.objects.set(networkName,{Id:'immutable-same-nonce-network',Name:networkName,Labels:{...labels,'io.metaontoos.personal-runtime.kind':'network'}});
+ const volume={Id:'durable-home-volume',Name:`${f.nativeName}-home`,Labels:f.ownerLabels};f.objects.set(volume.Name,volume);
+ await f.pool.ensure(owner);
+ assert.ok(f.calls.some(args=>args[0]==='rm'&&args.at(-1)==='immutable-same-nonce-native'));
+ assert.ok(f.calls.some(args=>args[0]==='network'&&args[1]==='rm'&&args.at(-1)==='immutable-same-nonce-network'));
+ assert.equal(f.objectFor(volume.Name),volume);
 });

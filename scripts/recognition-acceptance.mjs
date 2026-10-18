@@ -56,7 +56,7 @@ async function cleanupWorkspace(){
   assertRecognitionDatabaseTarget({applicationUrl:config.databaseUrl,adminUrl:verifiedAdminConfig.databaseUrl});
   const postgres=createRequire(resolve(root,'backend/package.json'))('postgres'),sql=postgres(verifiedAdminConfig.databaseUrl,{max:1,onnotice:()=>{}});
   try{await sql.begin(async tx=>{
-    for(const table of ['recognition_adoptions','recognition_attachments','recognition_tasks','draft_history','model_history','objects','drafts'])await tx.unsafe(`delete from metaontoos_ontology.${table} where workspace_id=$1`,[workspaceId]);
+    for(const table of ['recognition_instance_links','recognition_object_instances','recognition_index_builds','recognition_adoptions','recognition_attachments','recognition_tasks','draft_history','model_history','objects','drafts'])await tx.unsafe(`delete from metaontoos_ontology.${table} where workspace_id=$1`,[workspaceId]);
     await tx`delete from metaontoos_ontology.workspaces where id=${workspaceId}`;
     for(const table of ['sessions','accounts'])await tx.unsafe(`delete from metaontoos_identity.${table} where workspace_id=$1`,[workspaceId]);
     for(const table of ['secrets','history'])await tx.unsafe(`delete from metaontoos_shared.${table} where workspace_id=$1`,[workspaceId]);

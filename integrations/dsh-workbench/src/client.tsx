@@ -6,6 +6,12 @@ import type {} from '@deepseek-ai/dsh-client-ui-layout/client';
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client';
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client';
 import type {} from '@deepseek-ai/dsh-client-ui-session/client';
+import type {} from '@deepseek-ai/dsh-client-ui-workspace/client';
+import type {} from '@deepseek-ai/dsh-client-ui-conversation/client';
+import type {} from '@deepseek-ai/dsh-api-session-controller/client';
+import {BrandMark,HeroBrand} from './framework/Brand';
+import {applyBrandToDocument,brandFromSnapshot,defaultBrand,fetchPublishedBrand} from './framework/brand-runtime.mjs';
+import {setBrand,useBrand} from './framework/brand-store';
 import {bindRecognitionSession,observeRecognitionNavigation} from './recognition-navigation.mjs';
 import {observeOntologyObjectNavigation} from './agent-chart-navigation.mjs';
 import {registerMetaOntoOSChartViews} from './metaontoos-charts';
@@ -19,6 +25,7 @@ import { WebsitePanel } from './framework/WebsitePanel';
 import { useLoginBarrier } from './framework/use-login-barrier';
 import frameworkStyles from './framework/login.css';
 import homeStyles from './framework/home.css';
+import brandStyles from './framework/brand.css';
 import websitePanelStyles from './framework/website-panel.css';
 import { registerPlatformTheme } from './framework/theme';
 import { PlatformIcon } from './icons.mjs';
@@ -38,8 +45,9 @@ import {createHttpAiService} from '../../../frontend/packages/workbench/src/serv
 import aiStyles from '../../../frontend/packages/workbench/src/features/ai/ai.css';
 import employeeStyles from '../../../frontend/packages/workbench/src/features/ai/employees/employee.css';
 import sharedStyles from '../../../frontend/packages/workbench/src/features/shared/shared.css';
+import {PERSONAL_WORKSPACE_PATH, PERSONAL_WORKSPACE_TITLE} from './personal-workspace.mjs';
 
-export const inject = [...workbenchInject, 'theme','uiSession','workspaces','remote','remote.session','remote.agentPresets'];
+export const inject = [...new Set([...workbenchInject, 'theme','uiSession','workspaces','uiWorkspace','sessions','remote','remote.session','remote.agentPresets'])];
 const HOME = 'metaontoos-home' as MainPanelId;
 const WEBSITE = 'metaontoos-website' as MainPanelId;
 
@@ -47,12 +55,79 @@ export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + brandStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   let identity: PlatformIdentity | null = null;
   let recognitionBinding: {update:()=>void;dispose:()=>void}|undefined;
   let generation = 0, accountMode = false;
+  let personalWorkspaceReady: string | undefined;
+  let personalWorkspaceAttempt: { key: string; promise: Promise<void> } | undefined;
+  function waitForReady(getSnapshot: () => { phase?: string }, subscribe: (listener: () => void) => () => void): Promise<void> {
+    if (getSnapshot().phase === 'ready') return Promise.resolve();
+    return new Promise<void>(resolve => {
+      let settled = false, stop = () => {}, timer: ReturnType<typeof setTimeout> | undefined;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        stop();
+        resolve();
+      };
+      stop = subscribe(() => { if (getSnapshot().phase === 'ready') finish(); });
+      if (getSnapshot().phase === 'ready') finish();
+      if (!settled) timer = setTimeout(finish, 5000);
+    });
+  }
+  function ensurePersonalWorkspace(user: PlatformIdentity): Promise<void> {
+    const key = `${platformIdentityKey(user)}@${generation}`;
+    if (personalWorkspaceReady === key) return Promise.resolve();
+    if (personalWorkspaceAttempt?.key === key) return personalWorkspaceAttempt.promise;
+    const promise = (async () => {
+      // Wait for the official catalogues before deciding. Acting on their
+      // initial empty snapshots creates a default Session that can supersede
+      // a New Session the user requested while login restoration is settling.
+      await Promise.all([
+        waitForReady(() => ctx.workspaces.list.getSnapshot(), listener => ctx.workspaces.list.subscribe(listener)),
+        waitForReady(() => ctx.sessions.list.getSnapshot(), listener => ctx.sessions.list.subscribe(listener)),
+      ]);
+      if (!identity || platformIdentityKey(identity) !== platformIdentityKey(user)) return;
+      // Never replace a Session the official UI or the user already selected.
+      if (ctx.uiSession.adapter.current.getSnapshot().key) { personalWorkspaceReady = key; return; }
+      const workspaces = ctx.workspaces.list.getSnapshot();
+      const sessionSnapshot = ctx.sessions.list.getSnapshot();
+      let workspace = workspaces.items.find(item => item.path === PERSONAL_WORKSPACE_PATH);
+      if (!workspace) {
+        try { workspace = await ctx.workspaces.initializeDefault(); } catch { workspace = undefined; }
+        if (!workspace) {
+          try { await ctx.uiWorkspace.createDirectory('/workspace/deepseek-harness', 'default-workspace'); } catch { /* The default directory may already exist. */ }
+          try { workspace = await ctx.workspaces.create({ path: PERSONAL_WORKSPACE_PATH }); } catch { workspace = undefined; }
+        }
+      }
+      if (!workspace || !identity || platformIdentityKey(identity) !== platformIdentityKey(user)) return;
+      if (workspace.title === 'default-workspace' || workspace.title === 'deepseek-harness') {
+        try { workspace = await ctx.workspaces.rename(workspace.workspaceId, PERSONAL_WORKSPACE_TITLE); } catch { /* Keep the official title if rename is unavailable. */ }
+      }
+      if (!ctx.workspaces.list.getSnapshot().items.some(item => item.workspaceId === workspace!.workspaceId)) {
+        await new Promise<void>(resolve => {
+          const stop = ctx.workspaces.list.subscribe(() => {
+            if (ctx.workspaces.list.getSnapshot().items.some(item => item.workspaceId === workspace!.workspaceId)) { stop(); resolve(); }
+          });
+          setTimeout(() => { stop(); resolve(); }, 2000);
+        });
+      }
+      if (!ctx.workspaces.list.getSnapshot().items.some(item => item.workspaceId === workspace.workspaceId)) return;
+      if (!identity || platformIdentityKey(identity) !== platformIdentityKey(user)) return;
+      // Provision the Workspace only. Navigation stays with the official
+      // Session restoration and the user's explicit action, so a late setup
+      // can never replace a New Session that was just requested.
+      personalWorkspaceReady = key;
+    })().finally(() => {
+      if (personalWorkspaceAttempt?.key === key) personalWorkspaceAttempt = undefined;
+    });
+    personalWorkspaceAttempt = { key, promise };
+    return promise;
+  }
   function services() {
     const current = generation;
     const fetch = createIdentityFetch(() => identity, globalThis.fetch.bind(globalThis), () => generation === current);
@@ -87,9 +162,32 @@ export function apply(ctx: Context) {
       signOut = exit;
       updateIdentity(user);
     }, [user.id, user.principalId, user.label, user.email, user.expiresAt, user.isPreview, exit]);
-    useEffect(() => () => { updateIdentity(null); }, []);
+    useEffect(() => {
+      void ensurePersonalWorkspace(user);
+    }, [user.id, user.principalId, user.expiresAt]);
+    useEffect(() => () => { updateIdentity(null); personalWorkspaceReady = undefined; }, []);
+    useEffect(() => {
+      const abort = new AbortController();
+      const apply = (next: typeof defaultBrand) => { setBrand(next); applyBrandToDocument(next); };
+      fetchPublishedBrand(globalThis.fetch.bind(globalThis), abort.signal)
+        .then(apply)
+        .catch(() => sharedService.load(abort.signal).then(snapshot => apply(brandFromSnapshot(snapshot))))
+        .catch(() => { if (!abort.signal.aborted) apply(defaultBrand); });
+      return () => abort.abort();
+    }, [user.id, user.principalId, user.expiresAt]);
     return null;
   }
+  ctx.effect(() => {
+    const receive = (event: Event) => {
+      const snapshot = (event as CustomEvent).detail;
+      if (!snapshot?.state?.brand) return;
+      const next = brandFromSnapshot(snapshot);
+      setBrand(next);
+      applyBrandToDocument(next);
+    };
+    window.addEventListener('metaontoos:shared-state', receive);
+    return () => window.removeEventListener('metaontoos:shared-state', receive);
+  });
   function LoginLayer() {
     const barrierRef = useRef<HTMLDialogElement>(null);
     const currentIdentity = useIdentity();
@@ -108,7 +206,7 @@ export function apply(ctx: Context) {
     }, [attempt]);
     return <dialog ref={barrierRef} tabIndex={-1} className="moo-auth-layer" aria-label="平台登录与配置" onCancel={event => event.preventDefault()}>
       {!config ? <div tabIndex={-1} className="mp-login mp-login--loading" role="dialog" aria-modal="true" aria-label="平台登录">
-      <div className="moo-config-loading"><strong>MetaOntoOS</strong><p role="status">{error ? '无法加载平台配置，请重试。' : '正在准备工作台…'}</p>{error && <button type="button" onClick={() => retry(attempt + 1)}>重新加载</button>}</div>
+      <div className="moo-config-loading"><strong>HuntianOS</strong><p role="status">{error ? '无法加载平台配置，请重试。' : '正在准备工作台…'}</p>{error && <button type="button" onClick={() => retry(attempt + 1)}>重新加载</button>}</div>
       </div> : <AuthGate config={config}>{(user, exit) => <IdentityBridge user={user} exit={exit} />}</AuthGate>}
     </dialog>;
   }
@@ -146,16 +244,22 @@ export function apply(ctx: Context) {
   ctx.effect(() => ctx.slots.inject('main', () => {
     const dispose = ctx.slots.register({ name: 'main', key: HOME }, PlatformHome);
     const disposeWebsite = ctx.slots.register({ name: 'main', key: WEBSITE }, PlatformWebsite);
-    // Set the entrance before account loading. A later selectPanel aborts the
-    // official in-flight restoration of a saved blank workspace Session.
-    ctx.layout.selectPanel(HOME);
+    // Let the official Workspace restoration reveal the signed-in account's
+    // personal Session. The platform home remains available from the sidebar.
     const stopNavigation=observeRecognitionNavigation(window,id=>ctx.layout.selectPanel(id as MainPanelId));
     const stopChartNavigation=observeOntologyObjectNavigation(window,(id:string)=>ctx.layout.selectPanel(id as MainPanelId));
     return ()=>{stopChartNavigation();stopNavigation();disposeWebsite();dispose();};
   }));
   ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({ name: 'shell.overlay', id: 'metaontoos-auth', order: 1000 }, LoginLayer)));
+  ctx.effect(() => {
+    if (typeof document !== 'undefined') document.title = 'HuntianOS';
+    return () => {};
+  }, 'metaontoos.brand.title');
+  function SidebarBrandName() { const brand = useBrand(); return <span>{brand.platformName}</span>; }
+  function SidebarBrandMark({ size }: { size: number }) { return <BrandMark size={size} />; }
   ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: HOME, label: '平台首页', order: -60 }, () => <span data-testid={HOME} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 18, height: 18 }}><PlatformIcon name="home" size={18} /></span>)));
-  ctx.effect(() => ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({ name: 'sidebar.brand.name', priority: -10 }, () => <span>MetaOntoOS</span>)));
-  ctx.effect(() => ctx.slots.inject('sidebar.brand.mark', () => ctx.slots.register({ name: 'sidebar.brand.mark', priority: -10 }, ({ size }) => <span style={{ fontSize: size, fontWeight: 700 }}>M</span>)));
+  ctx.effect(() => ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({ name: 'sidebar.brand.name', priority: -10 }, SidebarBrandName)));
+  ctx.effect(() => ctx.slots.inject('sidebar.brand.mark', () => ctx.slots.register({ name: 'sidebar.brand.mark', priority: -10 }, SidebarBrandMark)));
+  ctx.effect(() => ctx.slots.inject('conversation.hero.brand.mark', () => ctx.slots.register({ name: 'conversation.hero.brand.mark', priority: -10 }, HeroBrand)));
   ctx.effect(() => ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({ name: 'sidebar.footer.action', id: 'metaontoos-account', order: -20 }, Account)));
 }

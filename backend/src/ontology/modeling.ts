@@ -124,7 +124,17 @@ export function applyModelingCommand(snapshot:OntologySnapshot,command:ModelingC
         if(index<0) items.push(next);else items[index]=next;
       }else{
         required(c.id,'定义标识');const index=items.findIndex(i=>i.id===c.id);if(index<0) throw new DomainError('定义不存在。',404,'NOT_FOUND');
-        const deps=definitionDependencies(before,key,c.id);if(deps.length) throw new DomainError(`仍有依赖，不能删除：${deps.map(d=>`${d.name}：${d.message}`).join('\n')}`);
+        // File-backed bindings are owned by the object and disappear with it.
+        // External mappings and other business definitions remain explicit dependencies.
+        if(key==='objects'){
+          const sources=Array.isArray((model as any).sources)?(model as any).sources:[];
+          const fileSources=new Set(sources.filter((source:any)=>source.mode==='file').map((source:any)=>source.id));
+          model.working.bindings=model.working.bindings.filter(binding=>!(binding.objectId===c.id&&((binding as any).assetRef?.provider==='local-file'||fileSources.has(binding.sourceId))));
+          const used=new Set(model.working.bindings.map(binding=>binding.sourceId));
+          for(const release of model.releases as any[])for(const binding of release.snapshot?.bindings??[])if(typeof binding?.sourceId==='string')used.add(binding.sourceId);
+          (model as any).sources=sources.filter((source:any)=>source.mode!=='file'||used.has(source.id));
+        }
+        const deps=definitionDependencies(key==='objects'?model:before,key,c.id);if(deps.length) throw new DomainError(`仍有依赖，不能删除：${deps.map(d=>`${d.name}：${d.message}`).join('\n')}`);
         items.splice(index,1);
       }
       break;

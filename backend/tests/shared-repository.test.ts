@@ -30,6 +30,18 @@ test('shared database persists encrypted credentials, CAS, immutable history, RL
       assert.ok((await repo.history()).some(item=>item.action==='dsh-native-sync'&&item.targetId==='agentTeams'));
       revision=current.revision;
     });
+    await t.test('version metadata survives restart without changing the config revision',async()=>{
+      const record={current:'0.2.1-alpha.2',status:'update-available' as const,checkedAt:'2026-10-17T00:00:00.000Z',official:[{tag:'latest',version:'0.2.0-rc.2'},{tag:'next',version:'0.2.1-rc.2'},{tag:'alpha',version:'0.2.1-alpha.5'}],recommended:{tag:'alpha',version:'0.2.1-alpha.5'},updateAvailable:true,message:'官方 alpha 通道有更新版本 0.2.1-alpha.5。',error:null,autoCheck:{enabled:true,intervalMinutes:360,nextCheckAt:'2026-10-17T06:00:00.000Z'},updatedAt:'2026-10-17T00:00:00.000Z'};
+      const before=revision,counts=await count();
+      assert.deepEqual(await repo.persistDshVersion(record),record);
+      assert.deepEqual(await count(),counts,'version metadata must not add a configuration history row');
+      const fresh=new SharedRepository(scoped);
+      try{assert.deepEqual(await fresh.readDshVersion(),record);}finally{await fresh.close();}
+      const current=await repo.load();assert.equal(current.state.revision,before);revision=current.state.revision;
+      const readonly=new SharedRepository({...scoped,sharedReadOnly:true});
+      try{await assert.rejects(async()=>readonly.persistDshVersion(record),/只读/);}finally{await readonly.close();}
+      await assert.rejects(async()=>repo.persistDshVersion({...record,current:''}),/运行版本/);
+    });
     await t.test('concurrent CAS has one winner and no history gaps',async()=>{
       const results=await Promise.allSettled(['甲','乙'].map(name=>repo.command({action:'member-save',payload:{id:'colleague',name,kind:'human',email:'colleague@example.test',roleIds:[]},revision})));
       assert.equal(results.filter(x=>x.status==='fulfilled').length,1);assert.equal((results.find(x=>x.status==='rejected') as PromiseRejectedResult).reason.status,409);revision++;

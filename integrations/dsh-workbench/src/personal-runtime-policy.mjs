@@ -45,7 +45,10 @@ const unary=new Set([
  'skills/list','fileReferences/list','fileUploads/upload','workspace/initializeDefault','workspace/create','workspace/rename','workspace/insertBefore',
  'workspace/insertSessionBefore','workspace/archiveSession','workspace/unarchiveSession','workspace/pinSession','workspace/unpinSession','$events/result',
 ]);
-export const nativeStreams=new Set(['$events','session/control','session/follow','workspace/follow']);
+// speech/follow and job/list are opened by official client plugins whenever a
+// conversation mounts. They carry no caller authority and must not retire the
+// shared mux connection on every session switch.
+export const nativeStreams=new Set(['$events','session/control','session/follow','workspace/follow','speech/follow','job/list']);
 export function permitNativeRpc(endpoint,payload,context){
  const administration=context?.administration===true,args=payload?.args;
  if(administration&&endpoint==='agentPresets/read')return record(args)&&Object.keys(args).length===1&&text(args.agentPreset);

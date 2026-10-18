@@ -1,6 +1,7 @@
+import {createHash} from 'node:crypto';
 import {DomainError,assertRevision} from '../ontology/domain.ts';
 import type {OntologySnapshot} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
-import type {RecognitionTask,RecognitionAnalysisResult,RecognitionService,CreateRecognitionInput,AnalyzeRecognitionInput,PrepareRecognitionInput,SubmitRecognitionInput,RecognitionAdoptionInput,SaveRecognitionDraftInput} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
+import type {RecognitionTask,RecognitionAnalysisResult,RecognitionService,CreateRecognitionInput,AnalyzeRecognitionInput,PrepareRecognitionInput,SubmitRecognitionInput,RecognitionAdoptionInput,SaveRecognitionDraftInput,BuildRecognitionIndexInput,SuggestRecognitionIndexInput} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
 import {RecognitionRepository} from './repository.ts';
 import {parseRecognitionFiles} from './parser.ts';
 import {keys,text,validateRecognitionResult} from './domain.ts';
@@ -12,7 +13,25 @@ export class RecognitionServiceImpl implements RecognitionService {
   list(){return this.repo.list();}
   get(id:string){return this.repo.get(id);}
   saveDraft(id:string,input:SaveRecognitionDraftInput){return this.repo.saveDraft(id,input);}
-  async create(input:CreateRecognitionInput){keys(input,['entry','files']);if(!['upload','conversation'].includes(input.entry))throw new DomainError('识别入口无效。');const parsed=await parseRecognitionFiles(input.files,{persistRows:true});return this.repo.create(input.entry,parsed.files,parsed.originals);}
+  async create(input:CreateRecognitionInput){
+    keys(input,['entry','files','requestId']);if(!['upload','conversation'].includes(input.entry))throw new DomainError('识别入口无效。');
+    if(input.requestId!==undefined)text(input.requestId,100);
+    const fingerprint=input.requestId?createHash('sha256').update(JSON.stringify({entry:input.entry,files:input.files.map(file=>({name:file.name,base64:file.base64}))})).digest('hex'):undefined;
+    if(input.requestId){const existing=await this.repo.findCreateRequest(input.requestId,fingerprint!);if(existing)return existing;}
+    const parsed=await parseRecognitionFiles(input.files,{persistRows:true});return this.repo.create(input.entry,parsed.files,parsed.originals,input.requestId,fingerprint);
+  }
+  removeFile(id:string,fileId:string,revision:number){return this.repo.removeFile(id,fileId,revision);}
+  buildIndex(id:string,input:BuildRecognitionIndexInput){
+    keys(input,['revision','relationId','fromBindingId','toBindingId','fromField','toField','normalize']);
+    for(const key of ['relationId','fromBindingId','toBindingId','fromField','toField'] as const)text(input[key],200);
+    if(input.normalize!==undefined&&!['trim','trim-casefold'].includes(input.normalize))throw new DomainError('键值归一化方式无效。');
+    return this.repo.buildIndex(id,input);
+  }
+  suggestIndex(id:string,input:SuggestRecognitionIndexInput){
+    keys(input,['revision','relationId','fromBindingId','toBindingId']);text(input.relationId,200);
+    if(input.fromBindingId!==undefined)text(input.fromBindingId,200);if(input.toBindingId!==undefined)text(input.toBindingId,200);
+    return this.repo.suggestIndexFields(id,input);
+  }
   async prepare(id:string,input:PrepareRecognitionInput){
     keys(input,['revision','selections']);if(!Array.isArray(input.selections)||input.selections.length>policy.sheets*4)throw new DomainError('范围选择格式无效。');
     const task=await this.repo.get(id);assertRevision(task.revision,input.revision);

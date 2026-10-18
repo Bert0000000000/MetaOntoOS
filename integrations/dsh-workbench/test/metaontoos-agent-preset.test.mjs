@@ -25,7 +25,7 @@ async function fixture(t,{collision=false}={}){
 test('real Loader declares selectable canonical identity and inherits every raw Standard child except persona',async t=>{
  const f=await fixture(t),before=structuredClone(f.entry.options.config);
  await f.manager.refresh();
- assert.deepEqual(await f.ctx.agentPresets.list(),[{id:'metaontoos',name:'MetaOntoOS',description:definition.description}]);
+ assert.deepEqual(await f.ctx.agentPresets.list(),[{id:'metaontoos',name:'HuntianOS',description:definition.description}]);
  const next=f.definitions.get('metaontoos');
  assert.deepEqual(next.plugins.slice(1),before.plugins.slice(1));
  assert.ok(next.plugins[0].config.prefix.includes(definition.employee.instructions));
@@ -92,7 +92,7 @@ test('real native registry activates a scoped persona, offers a lease and rebuil
    await ctx.plugin({apply(scope){scope.provide('configEditor',{entries:()=>[{disabled:false,options:{id:'preset-standard',name:'@deepseek-ai/dsh-agent-preset',config:native}}]});}});
    manager=registerMetaOntoOSPreset(ctx,{packageRoot});await manager.refresh();
    const roster=await ctx.agentPresets.remoteExportList();
-   assert.equal(JSON.stringify(roster).includes('MetaOntoOS'),true);
+   assert.equal(JSON.stringify(roster).includes('HuntianOS'),true);
    assert.equal(ctx.agentPresets.defaultId,'standard');
    const inventory=await ctx.agentPresets.compositionInventory();
    assert.equal(inventory.find(p=>p.id==='metaontoos').broken,undefined);
@@ -140,7 +140,7 @@ test('Host bootstrap makes the native preset visible while published configurati
  const deadline=Date.now()+2000;
  while(controller.status().status==='not-connected'&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,5));
  assert.equal(controller.status().status,'error','No policy receipt is invented during outage');
- assert.equal(f.definitions.get('metaontoos')?.name,'MetaOntoOS');
+ assert.equal(f.definitions.get('metaontoos')?.name,'HuntianOS');
  const res={writeHead(status){this.status=status;},end(body){this.body=JSON.parse(body);}};
  await handler({url:'/metaontoos-platform/dsh-runtime',method:'GET',headers:{}},res);
  assert.equal(res.status,200);assert.deepEqual(res.body.metaontoosPreset,{id:'metaontoos',managed:true,ready:true});

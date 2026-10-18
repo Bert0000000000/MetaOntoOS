@@ -3,9 +3,9 @@ import {drizzle,type PostgresJsDatabase} from 'drizzle-orm/postgres-js';
 import {eq,and,desc,sql} from 'drizzle-orm';
 import {randomUUID} from 'node:crypto';
 import type {RuntimeConfig} from '../config.ts';
-import {dshFeatures,type SharedState,type SharedSnapshot,type SharedCommand,type SharedChange,type AccessRequest,type SharedAction,type DshFlags} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
+import {brandDefaults,dshFeatures,type BrandSettings,type SharedState,type SharedSnapshot,type SharedCommand,type SharedChange,type AccessRequest,type SharedAction,type DshFlags,type DshVersionRecord} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 import {DomainError} from '../ontology/domain.ts';
-import {initialSharedState,applySharedCommand,assertSharedAccess,evaluateAccess,checkCredential,resolveParameter} from './domain.ts';
+import {initialSharedState,normalizeSharedState,applySharedCommand,assertSharedAccess,evaluateAccess,checkCredential,resolveParameter,dshVersionRecord} from './domain.ts';
 import {sealSecret,openSecret} from './vault.ts';
 import * as schema from './schema.ts';
 import {assertActorSession,actorSessionAge} from './actor-session.ts';
@@ -25,8 +25,9 @@ export class SharedRepository {
       const [row]=await tx.select().from(schema.workspaces).where(eq(schema.workspaces.id,this.config.workspaceId)).for('update');
       if(!row)throw new DomainError('当前身份无权访问共享工作区。',403,'FORBIDDEN');
       if(inserted.length)await tx.insert(schema.history).values({workspaceId:this.config.workspaceId,revision:0,at:initial.updatedAt,actorId:this.config.operatorId,action:'bootstrap',targetId:this.config.operatorId,snapshot:initial});
-      assertActorSession(row.state,this.config);
-      return run(tx,row.state);
+      const state=normalizeSharedState(row.state);
+      assertActorSession(state,this.config);
+      return run(tx,state);
     });
   }
   private snapshot(state:SharedState):SharedSnapshot {return {state,operatorId:this.actorId,canManage:!this.config.sharedReadOnly&&evaluateAccess(state,{subjectId:this.actorId,resourceId:'shared',action:'manage',sessionAgeMinutes:actorSessionAge(this.config)},false).decision==='allow',runtime:{dsh:'host-managed',identity:this.config.principalId?'account':'host-bound'}};}
@@ -40,6 +41,34 @@ export class SharedRepository {
       if(!published?.effective)throw new DomainError('已发布的 dsh 配置尚不可用。',503,'DSH_CONFIG_UNAVAILABLE');
       return {version:published.version,flags:published.effective};
     },{accessMode:'read only'});
+  }
+  /** Private host reader for every signed-in user; never exposes drafts or business records. */
+  readPublishedBrand():Promise<{version:number;brand:BrandSettings}>{
+    return this.db.transaction(async tx=>{
+      await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
+      const rows=await tx.execute(sql`select state->'brand' as brand from metaontoos_shared.workspaces where id=${this.config.workspaceId}`) as unknown as {brand:SharedState['brand']|null}[];
+      const published=rows[0]?.brand;
+      if(!published)return {version:0,brand:structuredClone(brandDefaults)};
+      if(!published.effective)throw new DomainError('已发布的品牌配置尚不可用。',503,'BRAND_CONFIG_UNAVAILABLE');
+      return {version:published.version,brand:structuredClone(published.effective)};
+    },{accessMode:'read only'});
+  }
+  /** Operational metadata is separate from the revisioned configuration state. */
+  readDshVersion():Promise<DshVersionRecord|null>{
+    return this.db.transaction(async tx=>{
+      await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
+      const [row]=await tx.select({dshVersion:schema.workspaces.dshVersion}).from(schema.workspaces).where(eq(schema.workspaces.id,this.config.workspaceId));
+      return row?.dshVersion??null;
+    },{accessMode:'read only'});
+  }
+  persistDshVersion(value:unknown):Promise<DshVersionRecord>{
+    if(this.config.sharedReadOnly)throw new DomainError('当前服务以只读权限提供共享配置。',403,'FORBIDDEN');
+    const record=dshVersionRecord(value);
+    return this.transaction(async(tx,_state)=>{
+      const [row]=await tx.update(schema.workspaces).set({dshVersion:record}).where(eq(schema.workspaces.id,this.config.workspaceId)).returning({dshVersion:schema.workspaces.dshVersion});
+      if(!row)throw new DomainError('共享配置工作区尚未初始化。',503,'SHARED_WORKSPACE_UNAVAILABLE');
+      return row.dshVersion!;
+    });
   }
   authorize(resourceId:string,action:SharedAction):Promise<void>{return this.transaction(async(_tx,state)=>assertSharedAccess(state,this.actorId,resourceId,action));}
   command(input:SharedCommand):Promise<SharedSnapshot>{

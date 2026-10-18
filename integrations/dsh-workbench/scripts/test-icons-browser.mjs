@@ -76,7 +76,7 @@ try {
     await page.locator('[data-metaontoos-main="ONTO"]').waitFor();
   });
   await check('本体目录与模块导航显示矢量图标，重新渲染后保留', async () => {
-    const frame = page.frameLocator('iframe[title="本体中心 · MetaOntoOS"]');
+    const frame = page.frameLocator('iframe[title="本体中心 · HuntianOS"]');
     await frame.locator('.object-item-icon svg[data-metaontoos-icon]').first().waitFor();
     for (const icon of await frame.locator('.object-item-icon svg[data-metaontoos-icon]').all()) await drawn(icon);
     assert.equal(await frame.locator('#module-nav .module-number svg[data-metaontoos-icon]').count(), 6);

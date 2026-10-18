@@ -10,6 +10,7 @@ import {createHash} from 'node:crypto';
 import {registerDshRuntimeHost} from './integrations/dsh-workbench/src/dsh-runtime-host.mjs';
 import {registerRecognitionHost} from './integrations/dsh-workbench/src/recognition-host.mjs';
 import {registerMetaOntoOSCharts} from './integrations/dsh-workbench/src/metaontoos-chart-host.mjs';
+import {registerBrandHost} from './integrations/dsh-workbench/src/brand-host.mjs';
 import {requestAccountApi,sessionProjection} from './integrations/dsh-workbench/src/account-auth-host.mjs';
 import {requirePersonalModelKey} from './integrations/dsh-workbench/src/personal-runtime-key-policy.mjs';
 export const name='metaontoos-personal-platform';
@@ -32,6 +33,7 @@ export async function registerPersonalFeatures(ctx,{packageRoot,brokerOrigin,cap
  registerMetaOntoOSCharts(ctx,{config,origin:publicOrigin,bindings:recognition.bindings});
 }
 export async function apply(ctx){
+ registerBrandHost(ctx);
  const manifest=JSON.parse(await readFile(resolve(packageRoot,'prototype-manifest.json'),'utf8'));
  const authorize=request=>ctx.connection.requestRejection(request);
  const handler=createStaticHandler({root:resolve(packageRoot,'prototype'),expectedHashes:new Map(manifest.files.map(file=>[file.path,file.sha256])),authorize});

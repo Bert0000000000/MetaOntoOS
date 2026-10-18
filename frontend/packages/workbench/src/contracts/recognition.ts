@@ -20,12 +20,18 @@ export interface RecognitionExecution {provider:string;model:string;runId:string
 export interface RecognitionAnalysisResult {candidates:RecognitionCandidate[];questions:string[];execution:RecognitionExecution}
 export interface RecognitionRun {id:string;startedAt:string;finishedAt?:string;targetModelRevision:number;provenance:'server-analyzer'|'caller-reported';status:'running'|'succeeded'|'failed'|'cancelled'|'interrupted';result?:RecognitionAnalysisResult;error?:{code:string;message:string}}
 export interface RecognitionSelection {fileId:string;sheet:string;headerRow:number;rowStart:number;rowEnd:number;columnStart?:number;columnEnd?:number}
+export interface RecognitionIndexBinding {fromBindingId:string;toBindingId:string;fromObjectId:string;toObjectId:string;fromSheet:string;toSheet:string;fromField:string;toField:string;normalize:'trim'|'trim-casefold'}
+export interface RecognitionIndexCounts {fromRows:number;toRows:number;fromKeys:number;toKeys:number;matched:number;orphansFrom:number;orphansTo:number;duplicateToKeys:number;ambiguous:number;nullKeys:number;coverage:number}
+export interface RecognitionIndexBuild {id:string;relationId:string;relationName:string;binding:RecognitionIndexBinding;status:'ready'|'partial'|'failed';generation:number;counts:RecognitionIndexCounts;createdAt:string;error?:{code:string;message:string}}
+export interface BuildRecognitionIndexInput {revision:number;relationId:string;fromBindingId:string;toBindingId:string;fromField:string;toField:string;normalize?:'trim'|'trim-casefold'}
+export interface SuggestRecognitionIndexInput {revision:number;relationId:string;fromBindingId?:string;toBindingId?:string}
+export interface RecognitionIndexSuggestion {fromField:string;toField:string;matched:number;coverage:number;duplicateToKeys:number;score:number}
 export interface PrepareRecognitionInput {revision:number;selections:RecognitionSelection[]}
 export interface RecognitionReviewDraft {resultGeneration:string;edits:Record<string,RecognitionCandidate['definition']>;selected:string[]}
 export interface RecognitionWorkflow {status:'draft'|'completed';step:1|2|3|4;instructions:string;ranges?:RecognitionSelection[];review?:RecognitionReviewDraft;confirmation?:RecognitionAdoptionInput;adoptedCandidateIds:string[];completedAt?:string}
 export interface SaveRecognitionDraftInput {revision:number;step:1|2|3|4;instructions:string;ranges?:RecognitionSelection[];review?:RecognitionReviewDraft;modelRevision?:number;acknowledgeModelChange?:boolean}
-export interface RecognitionTask {id:string;revision:number;entry:'upload'|'conversation';createdAt:string;updatedAt:string;status:'parsed'|'parse-failed'|'running'|'ready'|'failed'|'cancelled'|'interrupted';files:RecognitionFile[];selections:RecognitionSelection[];runs:RecognitionRun[];activeRunId?:string;candidates:RecognitionCandidate[];questions:string[];targetModelRevision:number;error?:{code:string;message:string};workflow?:RecognitionWorkflow}
-export interface CreateRecognitionInput {entry:'upload'|'conversation';files:{name:string;base64:string}[]}
+export interface RecognitionTask {id:string;revision:number;entry:'upload'|'conversation';createdAt:string;updatedAt:string;status:'parsed'|'parse-failed'|'running'|'ready'|'failed'|'cancelled'|'interrupted';files:RecognitionFile[];selections:RecognitionSelection[];runs:RecognitionRun[];activeRunId?:string;candidates:RecognitionCandidate[];questions:string[];targetModelRevision:number;error?:{code:string;message:string};workflow?:RecognitionWorkflow;indexes?:RecognitionIndexBuild[]}
+export interface CreateRecognitionInput {entry:'upload'|'conversation';files:{name:string;base64:string}[];requestId?:string}
 export interface AnalyzeRecognitionInput {revision:number;instructions?:string}
 export interface SubmitRecognitionInput {revision:number;result:RecognitionAnalysisResult}
 export interface RecognitionAdoptionInput {requestId:string;revision:number;modelRevision:number;acknowledgeModelChange?:boolean;selections:{candidateId:string;definition?:RecognitionCandidate['definition']}[]}
@@ -34,6 +40,9 @@ export interface RecognitionAdoptionResult {requestId:string;taskId:string;candi
 export interface RecognitionService {
   list(signal?:AbortSignal):Promise<RecognitionTask[]>;
   create(input:CreateRecognitionInput,signal?:AbortSignal):Promise<RecognitionTask>;
+  removeFile(id:string,fileId:string,revision:number,signal?:AbortSignal):Promise<RecognitionTask>;
+  buildIndex(id:string,input:BuildRecognitionIndexInput,signal?:AbortSignal):Promise<RecognitionTask>;
+  suggestIndex(id:string,input:SuggestRecognitionIndexInput,signal?:AbortSignal):Promise<RecognitionIndexSuggestion[]>;
   get(id:string,signal?:AbortSignal):Promise<RecognitionTask>;
   saveDraft(id:string,input:SaveRecognitionDraftInput,signal?:AbortSignal):Promise<RecognitionTask>;
   prepare(id:string,input:PrepareRecognitionInput,signal?:AbortSignal):Promise<RecognitionTask>;

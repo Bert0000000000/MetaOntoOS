@@ -15,7 +15,7 @@ export async function curatePersonalRuntime({contextRoot=resolve(root,'../../.lo
  const snapshot=await verifyActiveSnapshot({localRoot:resolve(root,'.local')});
  const sources=[['package.json','package.json'],['package-lock.json','package-lock.json'],['personal-runtime/Dockerfile','Dockerfile'],...['package.json','entrypoint.mjs','host.mjs','credentials.mjs'].map(file=>[`personal-runtime/${file}`,`runtime/${file}`]),['src/static.mjs','runtime/static.mjs'],[clientRelative,'runtime/client.js']];
  // Keep the source's relative layout for its shared public JSON contract imports.
- sources.push(...['recognition-host.mjs','recognition-native.mjs','recognition-inference.mjs','recognition-sources.mjs','recognition-revocation.mjs','recognition-body.mjs','ontology-api-host.mjs','account-auth-host.mjs','dsh-runtime-host.mjs','dsh-runtime-config.mjs','dsh-runtime-patch.mjs','personal-runtime-key-policy.mjs','metaontoos-agent-preset.mjs','metaontoos-chart-host.mjs'].map(file=>[`src/${file}`,`runtime/integrations/dsh-workbench/src/${file}`]),...['recognition-policy.json','metaontoos-agent.json','agent-chart.mjs','agent-path.mjs'].map(file=>[`../../frontend/packages/workbench/src/contracts/${file}`,`runtime/frontend/packages/workbench/src/contracts/${file}`]),['host/employee-team/adapter.mjs','runtime/host/employee-team/adapter.mjs'],['host/employee-team/config-client.mjs','runtime/host/employee-team/config-client.mjs'],['host/feature-policy/index.mjs','runtime/host/feature-policy/index.mjs'],['host/feature-policy/package.json','runtime/host/feature-policy/package.json'],['skills/ontology-recognition/SKILL.md','runtime/skills/ontology-recognition/SKILL.md']);
+ sources.push(...['recognition-host.mjs','recognition-native.mjs','recognition-inference.mjs','recognition-sources.mjs','recognition-revocation.mjs','recognition-body.mjs','ontology-api-host.mjs','account-auth-host.mjs','dsh-runtime-host.mjs','dsh-runtime-config.mjs','dsh-runtime-patch.mjs','personal-runtime-key-policy.mjs','metaontoos-agent-preset.mjs','metaontoos-chart-host.mjs','brand-host.mjs'].map(file=>[`src/${file}`,`runtime/integrations/dsh-workbench/src/${file}`]),...['recognition-policy.json','metaontoos-agent.json','agent-chart.mjs','agent-path.mjs'].map(file=>[`../../frontend/packages/workbench/src/contracts/${file}`,`runtime/frontend/packages/workbench/src/contracts/${file}`]),['host/employee-team/adapter.mjs','runtime/host/employee-team/adapter.mjs'],['host/employee-team/config-client.mjs','runtime/host/employee-team/config-client.mjs'],['host/feature-policy/index.mjs','runtime/host/feature-policy/index.mjs'],['host/feature-policy/package.json','runtime/host/feature-policy/package.json'],['skills/ontology-recognition/SKILL.md','runtime/skills/ontology-recognition/SKILL.md']);
  const files=[];
  for(const [source,target] of sources){
   const path=resolve(root,source);if((await realpath(path)).toLowerCase()!==path.toLowerCase()||!(await stat(path)).isFile())throw new Error('Image input must be a regular approved file.');
@@ -38,7 +38,10 @@ export async function curatePersonalRuntime({contextRoot=resolve(root,'../../.lo
  await writeFile(resolve(context,'.dockerignore'),'context-manifest.json\n');
  return {context,digest,clientSha:entries.find(entry=>entry.path==='runtime/client.js').sha256,files:entries};
 }
-export async function buildPersonalRuntime({image='metaontoos-personal-dsh:0.2.1-alpha.2',...options}={}){
+export async function buildPersonalRuntime({image,...options}={}){
+ const manifest=JSON.parse(await readFile(resolve(root,'package.json'),'utf8')),version=manifest.dependencies?.['@deepseek-ai/dsh'];
+ if(!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version??''))throw new Error('Pinned dsh version is invalid.');
+ image??=`metaontoos-personal-dsh:${version}`;
  const lock=resolve(root,'../../.local/personal-runtime-build.lock');await mkdir(dirname(lock),{recursive:true});
  try{await mkdir(lock);}catch{throw new Error('Another personal runtime image build owns the build lock.');}
  try{

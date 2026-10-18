@@ -6,10 +6,10 @@ export async function startMetaOntoOSConversation(ctx,{current}){
  let workspace=rows.find(row=>selected&&row.sessionIds.includes(selected))??(rows.length===1?rows[0]:undefined);
  if(!workspace)try{workspace=await ctx.workspaces.initializeDefault(navigation);}catch{valid();throw new Error('默认工作区暂不可用，请重试。');}
  valid();if(navigation.aborted)throw new Error('已有其他页面导航，未切换当前会话。');
- if(typeof workspace?.workspaceId!=='string'||!workspace.workspaceId||workspace.workspaceId.length>256||/[\x00-\x1f]/.test(workspace.workspaceId))throw Object.assign(new Error('请先在侧边栏打开一个工作区内的会话，再启动 MetaOntoOS。'),{code:'METAONTOOS_WORKSPACE_REQUIRED'});
- let response;try{response=await ctx.remote.session.create({workspaceId:workspace.workspaceId,agentPreset:'metaontoos'});}catch{valid();throw new Error('原生 MetaOntoOS 会话创建失败，请重试。');}
+ if(typeof workspace?.workspaceId!=='string'||!workspace.workspaceId||workspace.workspaceId.length>256||/[\x00-\x1f]/.test(workspace.workspaceId))throw Object.assign(new Error('请先在侧边栏打开一个工作区内的会话，再启动 HuntianOS。'),{code:'METAONTOOS_WORKSPACE_REQUIRED'});
+ let response;try{response=await ctx.remote.session.create({workspaceId:workspace.workspaceId,agentPreset:'metaontoos'});}catch{valid();throw new Error('原生 HuntianOS 会话创建失败，请重试。');}
  valid();if(navigation.aborted)throw new Error('已有其他页面导航，未切换当前会话。');
- if(response?.ok!==true||response.value?.agentPreset!=='metaontoos'||typeof response.value?.sessionId!=='string'||!response.value.sessionId||response.value.sessionId.length>256||/[\x00-\x1f]/.test(response.value.sessionId))throw new Error('原生 MetaOntoOS 预设未确认，未切换当前会话。');
+ if(response?.ok!==true||response.value?.agentPreset!=='metaontoos'||typeof response.value?.sessionId!=='string'||!response.value.sessionId||response.value.sessionId.length>256||/[\x00-\x1f]/.test(response.value.sessionId))throw new Error('原生 HuntianOS 预设未确认，未切换当前会话。');
  // Raw preset-aware creation does not publish ClientSessions' local catalogue row.
  // Public navigation retains only Host-discovered identities, including blank sessions.
  for(let attempt=0;attempt<2;attempt++){

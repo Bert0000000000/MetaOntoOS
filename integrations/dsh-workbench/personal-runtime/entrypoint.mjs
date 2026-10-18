@@ -1,11 +1,23 @@
 import {networkInterfaces} from 'node:os';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 export function personalEnvironment(source=process.env){
  const env={PATH:'/usr/local/bin:/usr/bin:/bin',HOME:'/home/dsh',DSH_HOME:'/home/dsh/.dsh',DSH_AGENTS_HOME:'/home/dsh/.agents',NODE_ENV:'production',LANG:'C.UTF-8',TERM:'xterm-256color'};
  for(const key of ['METAONTOOS_BROKER_ORIGIN','METAONTOOS_BROKER_CAPABILITY','METAONTOOS_PUBLIC_ORIGIN']){const value=source[key];if(typeof value!=='string'||!value.length||/[\r\n\0]/.test(value))throw new Error('Personal runtime configuration required.');env[key]=value;}
+ for(const key of ['METAONTOOS_ACCOUNT_ID','METAONTOOS_WORKSPACE_ID','METAONTOOS_OWNER_KEY']){const value=source[key];if(typeof value!=='string'||!value.length||value.length>1024||/[\r\n\0]/.test(value))throw new Error('Personal workspace ownership required.');env[key]=value;}
  const administration=source.METAONTOOS_DSH_ADMINISTRATION===undefined?'0':source.METAONTOOS_DSH_ADMINISTRATION;if(!['0','1'].includes(administration))throw new Error('Invalid personal runtime administration.');env.METAONTOOS_DSH_ADMINISTRATION=administration;
  return env;
+}
+export const PERSONAL_WORKSPACE_PATH='/workspace/deepseek-harness/default-workspace';
+/** Persist the account-bound workspace owner in the work volume. */
+export async function ensureWorkspaceMarker(env,{root='/workspace',workspacePath=PERSONAL_WORKSPACE_PATH}={}){
+ const directory=`${root}/.metaontoos`,file=`${directory}/owner.json`;
+ const expected={schemaVersion:1,workspaceId:env.METAONTOOS_WORKSPACE_ID,accountId:env.METAONTOOS_ACCOUNT_ID,ownerKey:env.METAONTOOS_OWNER_KEY,personalWorkspacePath:workspacePath};
+ await mkdir(directory,{recursive:true,mode:0o700});
+ let existing;
+ try{existing=JSON.parse(await readFile(file,'utf8'));}catch(error){if(error.code!=='ENOENT')throw new Error('Personal workspace marker unavailable.');}
+ if(existing!==undefined&&Object.entries(expected).some(([key,value])=>existing?.[key]!==value))throw new Error('Personal workspace ownership mismatch.');
+ if(existing===undefined)await writeFile(file,JSON.stringify({...expected,createdAt:new Date().toISOString()}),{mode:0o600,flag:'wx'});
 }
 export function selectBindAddress(interfaces=networkInterfaces()){
  const addresses=Object.values(interfaces).flat().filter(item=>item.family==='IPv4'&&!item.internal&&item.address!=='0.0.0.0');
@@ -65,6 +77,7 @@ export async function main(){
  const env=personalEnvironment();for(const key of Object.keys(process.env))delete process.env[key];Object.assign(process.env,env);
  process.chdir('/workspace');
  await mkdir(env.DSH_HOME,{recursive:true,mode:0o700});await mkdir(env.DSH_AGENTS_HOME,{recursive:true,mode:0o700});
+ await ensureWorkspaceMarker(env);
  // Use the unchanged official profile boot entry with a deliberately empty credential environment.
  // The CLI wrapper's automatic .env loading is inappropriate for a vault-backed personal instance.
  const [{runProfile,prepareProfile,INSTALL_ANCHOR},{createLaunchEnvironmentSnapshot}]=await Promise.all([import('/opt/dsh/node_modules/@deepseek-ai/dsh/lib/profile-boot.js'),import('@deepseek-ai/dsh-launch-environment')]);

@@ -8,7 +8,7 @@ test('builtin employee uses canonical config and native availability while disca
  const {createEmployeeRuntimeDirectory}=await import('../src/employee-runtime-directory.ts');
  let roster={ok:true,value:{presets:[{id:'standard',isDefault:true},{id:'metaontoos',isDefault:false,name:'remote name',description:'secret description',apiKey:'secret'}]}};
  const directory=createEmployeeRuntimeDirectory({catalog:async()=>null,presetCatalog:async()=>roster,presetStatus:managedStatus,startPreset(){},current:()=>true,openWorkbench(){}});
- const [preset]=await directory.presets();assert.equal(preset.id,'metaontoos');assert.equal(preset.name,'MetaOntoOS');assert.equal(preset.available,true);assert.deepEqual(preset.config,definition.employee);assert.equal(JSON.stringify(preset).includes('secret'),false);
+ const [preset]=await directory.presets();assert.equal(preset.id,'metaontoos');assert.equal(preset.name,'HuntianOS');assert.equal(preset.available,true);assert.deepEqual(preset.config,definition.employee);assert.equal(JSON.stringify(preset).includes('secret'),false);
  preset.config.role='caller mutation';assert.equal((await directory.presets())[0].config.role,definition.employee.role);
  for(const presets of [[],[{id:'other',isDefault:true}],[{id:'metaontoos',isDefault:false,broken:'secret error'}],[{id:'metaontoos',isDefault:false},{id:'metaontoos',isDefault:false}],[{id:'metaontoos',isDefault:false,broken:42}]]){roster={ok:true,value:{presets}};const [missing]=await directory.presets();assert.equal(missing.available,false);assert.equal(JSON.stringify(missing).includes('secret'),false);}
  roster={ok:false,error:'secret token'};assert.equal((await directory.presets())[0].available,false);
@@ -32,7 +32,7 @@ test('builtin starts validate latest roster, reject unknown IDs and failures, de
 
 test('foreign same-ID presets stay unavailable without current trusted management proof and cannot start',async()=>{
  const {createEmployeeRuntimeDirectory}=await import('../src/employee-runtime-directory.ts');let starts=0,status=await managedStatus();
- const options={catalog:async()=>null,presetCatalog:async()=>({ok:true,value:{presets:[{id:'metaontoos',isDefault:false,name:'MetaOntoOS'}]}}),current:()=>true,openWorkbench(){},startPreset(){starts++;}};
+ const options={catalog:async()=>null,presetCatalog:async()=>({ok:true,value:{presets:[{id:'metaontoos',isDefault:false,name:'HuntianOS'}]}}),current:()=>true,openWorkbench(){},startPreset(){starts++;}};
  const missing=createEmployeeRuntimeDirectory(options);assert.equal((await missing.presets())[0].available,false);await assert.rejects(missing.startPreset('metaontoos'));assert.equal(starts,0);
  const directory=createEmployeeRuntimeDirectory({...options,presetStatus:async()=>status});assert.equal((await directory.presets())[0].available,true);
  for(const proof of [null,{}, {id:'other',managed:true,ready:true},{id:'metaontoos',managed:false,ready:true},{id:'metaontoos',managed:true,ready:false},{id:'metaontoos',managed:'true',ready:true}]){status={metaontoosPreset:proof,secret:'secret token'};const [entry]=await directory.presets();assert.equal(entry.available,false);assert.equal(JSON.stringify(entry).includes('secret'),false);await assert.rejects(directory.startPreset('metaontoos'));}

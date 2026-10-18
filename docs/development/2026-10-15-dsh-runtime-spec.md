@@ -32,6 +32,14 @@ interface DshRuntimeStatus {
 
 页面在 dsh 标签读回并刷新状态，显示草稿尚未发布、发布版本、实例应用版本、每项应用值和预设范围。发布确认说明新会话生效。加载失败保留草稿，不能退回静态成功标记。
 
+### 官方版本检查
+
+宿主从实际安装的官方包读取 `current`，并从 npm 公共 dist-tags 读取 `latest`、`next`、`alpha`。`GET /metaontoos-platform/dsh-version` 返回无凭据的当前版本、官方通道、同渠道建议版本、最近检查时间和自动检查状态；`GET ...?check=1` 强制执行一次检查。`POST /metaontoos-platform/dsh-version` 仅接受 `{autoCheck:boolean}`，用于保存自动检查任务，不执行升级。自动检查默认关闭，开启后每 6 小时读取一次。
+
+检查结果和自动检查设置由受信任宿主通过 `GET/POST /api/internal/dsh/version` 持久化到 `metaontoos_shared.workspaces.dsh_version`。该操作只更新该 JSONB 列，不改变共享配置 revision，不新增版本变更历史；若工作区尚未初始化，沿用现有 bootstrap 流程。它不保存凭据，宿主重启后从该列恢复。`sharedReadOnly` 拒绝写入。浏览器状态包含 `updatedAt` 与 `persistence`（saved/pending/failed/unavailable），页面不得把仅内存结果称为已持久化。注册表或持久化失败分别显示，保留当前运行版本。检测到新版本只提示，替换运行中的官方 dsh 仍属于平台发布流程。
+
+更新按钮使用 `GET/POST /metaontoos-platform/dsh-update`。`GET ?version=<official-version>` 预检 `metaontoos-personal-dsh:<version>` 镜像并返回当前镜像、目标镜像摘要和是否可应用；`POST {version}` 仅允许当前账号管理员，核验目标镜像后重建当前个人容器，保留 home/work 数据卷并关闭旧原生通道。目标镜像不存在返回 `IMAGE_UNAVAILABLE`，新容器启动失败时回滚到旧镜像。该路径不更新 npm 依赖、不构建镜像，也不接受调用者指定的镜像摘要；镜像构建、兼容性验收和标签发布属于平台发布流程。
+
 ## 验收
 
 后端验证私有读取隔离、草稿不泄漏、发布版本、账号路由仍需会话。官方运行时隔离验收覆盖开关正反变化、工具 schema/lookup 和拒绝执行、新旧 generation、Team 多预设无重复及保留旧会话、MCP 未配置提示与拒绝策略、重启读回、故障不误报。页面通过真实浏览器验证发布、状态及刷新。固定 3103/3104 最后从合并后的 main 重启，只应用当前已发布值，保留人类草稿和业务数据。完成后常规提交、合并 main、推送并核对 exact-head CI。

@@ -48,9 +48,9 @@ async function open(center) {
   if (await create.isVisible()) await create.click();
   await dismissOnboarding();
   const name = centers.find(([id]) => id === center)[1];
-  const iframe = page.locator(`iframe[title="${name} · MetaOntoOS"]:visible`);
+  const iframe = page.locator(`iframe[title="${name} · HuntianOS"]:visible`);
   await iframe.waitFor();
-  return page.frameLocator(`iframe[title="${name} · MetaOntoOS"]:visible`);
+  return page.frameLocator(`iframe[title="${name} · HuntianOS"]:visible`);
 }
 async function rawRequest(rawPath, cookie = '') {
   return new Promise((resolve, reject) => {
@@ -80,7 +80,7 @@ async function main() {
   page.on('pageerror', error => report.pageErrors.push(error.message));
   page.on('console', message => {
     if (message.type() !== 'error') return;
-    if (expectingCloseGuard && message.text().startsWith('Sidebar tab close failed: Error: MetaOntoOS：未保存修改，页签已保留。')) report.expectedDiagnostics.push('官方关闭守卫拒绝移除未保存表单');
+    if (expectingCloseGuard && message.text().startsWith('Sidebar tab close failed: Error: HuntianOS：未保存修改，页签已保留。')) report.expectedDiagnostics.push('官方关闭守卫拒绝移除未保存表单');
     else report.consoleErrors.push(message.text());
   });
   page.on('response', response => { if (response.status() >= 400) report.resourceErrors.push({ path: new URL(response.url()).pathname, status: response.status() }); });
@@ -163,8 +163,8 @@ async function main() {
     await page.getByTestId('metaontoos-center-ONTO').click();
     const create = page.getByRole('button', { name: '创建工作台会话（不发送消息）', exact: true });
     await create.waitFor(); await create.click(); await dismissOnboarding();
-    await page.locator('iframe[title="本体中心 · MetaOntoOS"]:visible').waitFor();
-    const frame = page.frameLocator('iframe[title="本体中心 · MetaOntoOS"]:visible');
+    await page.locator('iframe[title="本体中心 · HuntianOS"]:visible').waitFor();
+    const frame = page.frameLocator('iframe[title="本体中心 · HuntianOS"]:visible');
     await frame.locator('#object-list').waitFor();
     const newOwner = await frame.locator('body').evaluate(() => window.name);
     assert.notEqual(newOwner.split(':')[1], firstSessionOwner.split(':')[1]);

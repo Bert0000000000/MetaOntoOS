@@ -21,7 +21,7 @@ const sha=value=>createHash('sha256').update(value).digest();
 export const personalInferenceToken=capability=>createHash('sha256').update('metaontoos-personal-inference:v1\0'+capability).digest('hex');
 
 /** One account-bound route for native HTTP, RPC, streamed uploads and mux upgrades. */
-export async function createPersonalGateway({config,origin,workspaceId,websiteRoot,pool,broker,recheckMs=2500,inferenceToken}){
+export async function createPersonalGateway({config,origin,workspaceId,websiteRoot,pool,broker,recheckMs=2500,inferenceToken,update}){
  const canonical=new URL(origin),channels=new Map(),mutating=new Set();let closed=false,rechecking=false;
  let flagsCache;
  const wss=new WebSocketServer({noServer:true,maxPayload:32*1024*1024});
@@ -60,18 +60,18 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
   if(matchRequired&&req.headers['x-metaontoos-account-match']!==binding.owner.accountId)throw fail(409,'ACCOUNT_CHANGED');
   return {...binding,cookie};
  }
- async function fresh(binding){
-  const current=await broker.resolve(binding.cookie);
+ async function fresh(binding,{verify=true}={}){
+  const current=verify?await broker.resolve(binding.cookie):broker.current(binding.cookie);
   if(mutating.has(binding.cookie)||current.owner.accountId!==binding.owner.accountId)throw fail(409,'ACCOUNT_CHANGED');
   if(current.owner.capability!==binding.owner.capability){
    await pool.stop?.(binding.owner);revokeActivation(binding.owner);throw fail(409,'ACTIVATION_CHANGED');
   }
   return current;
  }
- async function brokerJson(current,path,{method='GET',body,timeoutMs=4000}={}){
+ async function brokerJson(current,path,{method='GET',body,timeoutMs=4000,maxBytes=256*1024}={}){
   const response=await fetch(config.origin+path,{method,headers:{Authorization:`Bearer ${current.owner.capability}`,Cookie:current.cookie,Origin:origin,Accept:'application/json',...(body===undefined?{}:{'Content-Type':'application/json'})},body,redirect:'error',signal:AbortSignal.timeout(timeoutMs)});
   const text=await response.text();
-  if(Buffer.byteLength(text)>256*1024)throw fail(502);
+  if(Buffer.byteLength(text)>maxBytes)throw fail(502);
   let value;try{value=JSON.parse(text);}catch{throw fail(502);}
   return {status:response.status,value};
  }
@@ -83,7 +83,10 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
   return flagsCache.flags;
  }
  async function proxy(req,res,runtime,binding,{bytes,filterSettings=false,privateAuthorization,timeoutMs=120000,jsonTransform}={}){
-  await fresh(binding);
+  // The caller already resolved this binding for the current request. Native
+  // stream traffic uses the local grant/capability check between periodic
+  // backend rechecks, so a burst of session RPCs cannot create a lock convoy.
+  await fresh(binding,{verify:false});
   const target=requestTarget(req),selected=new URL(runtime.origin),destination=new URL(selected.origin);
   destination.pathname=target.pathname;destination.search=target.search;
   if(destination.origin!==selected.origin)throw fail(400,'INVALID_REQUEST_TARGET');
@@ -98,7 +101,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
   const clean=track(binding.cookie,binding.owner,()=>{upstream.destroy();if(!res.writableEnded)res.destroy();});
   const abort=()=>upstream.destroy();req.once('aborted',abort);res.once('close',abort);res.once('finish',clean);res.once('close',clean);
   upstream.setTimeout(timeoutMs,()=>upstream.destroy());
-  upstream.once('error',()=>{clean();req.off('aborted',abort);if(!res.headersSent)json(res,503,{code:'PERSONAL_RUNTIME_UNAVAILABLE',message:'个人运行环境暂时不可用，请重试。'});else res.destroy();});
+  upstream.once('error',()=>{pool.invalidate?.(binding.owner);clean();req.off('aborted',abort);if(!res.headersSent)json(res,503,{code:'PERSONAL_RUNTIME_UNAVAILABLE',message:'个人运行环境暂时不可用，请重试。'});else res.destroy();});
   upstream.once('response',async response=>{
    try{
     const outgoing={...response.headers,'cache-control':'no-store','referrer-policy':'no-referrer'};
@@ -107,15 +110,15 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
     if(jsonTransform){
      const chunks=[];let size=0;for await(const part of response){size+=part.length;if(size>2*1024*1024)throw fail(502);chunks.push(part);}
      const result=await jsonTransform(JSON.parse(Buffer.concat(chunks).toString('utf8')));
-     clean();await fresh(binding);
+     clean();await fresh(binding,{verify:false});
      if(!res.destroyed){res.writeHead(response.statusCode??502,outgoing);res.end(JSON.stringify(result));}
     }else if(String(response.headers['content-type']).includes('text/html')||filterSettings){
      const chunks=[];let size=0;for await(const part of response){size+=part.length;if(size>8*1024*1024)throw fail(502);chunks.push(part);}let result=Buffer.concat(chunks).toString('utf8');
-     clean();await fresh(binding);
+     clean();await fresh(binding,{verify:false});
      if(filterSettings)result=JSON.stringify(filterNativeSettings(JSON.parse(result),binding.owner));
      else{const script='<script>'+accountBootstrapScript(binding.owner.accountId)+'</script>';result=result.includes('<head>')?result.replace('<head>','<head>'+script):script+result;}
      if(!res.destroyed){res.writeHead(response.statusCode??502,outgoing);res.end(result);}
-    }else{await fresh(binding);res.writeHead(response.statusCode??502,outgoing);response.pipe(res);}
+    }else{await fresh(binding,{verify:false});res.writeHead(response.statusCode??502,outgoing);response.pipe(res);}
    }catch(error){response.destroy();if(!res.headersSent)json(res,error.status??502,{code:error.code??'PERSONAL_RUNTIME_UNAVAILABLE',message:'个人运行环境响应无效。'});else res.destroy();}
    finally{req.off('aborted',abort);}
   });
@@ -133,6 +136,13 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
    if(path==='/metaontoos-platform/config'){
     if(!['GET','HEAD'].includes(req.method))throw fail(405);return json(res,200,{authMode:'account',allowPreview:false,supabaseUrl:null,supabasePublishableKey:null,personalRuntime:true});
    }
+   if(path==='/metaontoos-platform/brand'){
+    if(!['GET','HEAD'].includes(req.method))throw fail(405);
+    const current=await binding(req);
+    const result=await brokerJson(current,'/api/internal/dsh/brand',{maxBytes:2*1024*1024});
+    if(result.status!==200)throw fail(result.status===503?503:502,result.value?.code??'BRAND_UNAVAILABLE');
+    return json(res,200,result.value);
+   }
    if(path==='/metaontoos-platform/auth/enter'){
     if(req.method!=='POST'||req.headers.origin!==origin||String(req.headers['content-type']).split(';')[0]!=='application/x-www-form-urlencoded'||(await body(req,1)).length)throw fail(403);
     await binding(req);return redirect(res,'/');
@@ -141,6 +151,24 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
     const cookie=sessionCookieHeader(req),mutation=req.method==='POST'&&['login','logout','initialize'].includes(path.split('/').at(-1));
     if(mutation&&cookie){mutating.add(cookie);drop(cookie);await broker.suspend(cookie);}
     try{return await auth(req,res);}finally{if(mutation&&cookie){mutating.delete(cookie);broker.resume(cookie);}}
+   }
+   if(path==='/metaontoos-platform/dsh-update'){
+    const current=await binding(req);
+    if(current.identity?.capabilities?.dshAdmin!==true)throw fail(403,'ADMIN_REQUIRED');
+    if(!update)throw fail(503,'UPDATE_UNAVAILABLE');
+    if(req.method==='GET'){
+     if([...url.searchParams.keys()].some(key=>key!=='version')||url.searchParams.getAll('version').length!==1)throw fail(400,'INVALID_VERSION');
+     try{return json(res,200,await update.status(url.searchParams.get('version')));}
+     catch(error){return json(res,error.status??503,{code:error.code??'UPDATE_STATUS_FAILED',message:error.message??'更新状态不可用。'});}
+    }
+    if(req.method!=='POST')throw fail(405);
+    const bytes=await body(req,1024);let input;try{input=JSON.parse(bytes.toString('utf8'));}catch{throw fail(422,'INVALID_UPDATE');}
+    if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(key=>key!=='version')||typeof input.version!=='string')throw fail(422,'INVALID_UPDATE');
+    try{
+     const result=await update.apply(current.owner,input.version);
+     revokeOwner(current.owner.accountId);
+     return json(res,200,result);
+    }catch(error){return json(res,error.status??503,{code:error.code??'UPDATE_FAILED',message:error.message??'运行时更新失败，已尝试保留当前环境。'});}
    }
    for(const [prefix,handler]of [['/metaontoos-platform/ontology-api',ontology],['/metaontoos-platform/shared-api',shared],['/metaontoos-platform/ai-api',ai]])if(path===prefix||path.startsWith(prefix+'/')){
     const current=await binding(req,true);
@@ -160,7 +188,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
    let current;
    try{current=await binding(req,path.startsWith('/api/'));}
    catch(error){if(error.status===401&&path==='/'&&req.method==='GET'&&String(req.headers.accept).includes('text/html'))return redirect(res,'/website/login');throw error;}
-   if(path==='/metaontoos-platform/personal-runtime'){await pool.ensure(current.owner);await fresh(current);return json(res,200,{status:'ready',accountId:current.owner.accountId});}
+   if(path==='/metaontoos-platform/personal-runtime'){await pool.ensure(current.owner);await fresh(current,{verify:false});return json(res,200,{status:'ready',accountId:current.owner.accountId});}
    let bytes,filterSettings=false,listBundles=false,listPlugins=false;
    if(path.startsWith('/api/')){
     if(path==='/api/session/uploadFileBinary'){
@@ -169,7 +197,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
     }else{
      if(req.method!=='POST'||url.search||String(req.headers['content-type']).split(';')[0]!=='application/json')throw fail(405);
      bytes=await body(req,32*1024*1024);let envelope;try{envelope=JSON.parse(bytes.toString('utf8'));}catch{throw fail(422);}
-     await fresh(current);
+     await fresh(current,{verify:false});
      const endpoint=path.slice('/api/'.length);
      if(envelope?.type!=='client-request'||typeof envelope.rpcId!=='string'||envelope.method!==endpoint||!permitNativeRpc(endpoint,envelope.payload,current.owner))throw fail(403,'NATIVE_METHOD_FORBIDDEN');
      if(['settings/mutate','settings/update','settings/replace','credentials/set','credentials/unset'].includes(endpoint)&&bytes.length>256*1024)throw fail(413);
@@ -218,18 +246,30 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
    if(closed)throw fail(503);trust(req);const url=requestTarget(req);
    if(url.pathname!=='/api/remote.mux'||[...url.searchParams.keys()].some(k=>k!=='accountMatch'))throw fail(404);
    const current=await binding(req);if(url.searchParams.get('accountMatch')!==current.owner.accountId)throw fail(409,'ACCOUNT_CHANGED');
-   const runtime=await pool.ensure(current.owner);await fresh(current);if(socket.destroyed)return;
+   const runtime=await pool.ensure(current.owner);await fresh(current,{verify:false});if(socket.destroyed)return;
    native=new WebSocket(new URL('/api/remote.mux',runtime.origin).href.replace(/^http/,'ws'),{headers:{Host:runtime.authority,Origin:origin,Cookie:runtime.cookie+'; '+current.cookie},maxPayload:32*1024*1024});
    let client;const pending=[];const stop=()=>{native.terminate();client?.terminate();if(!client)socket.destroy();};const clean=track(current.cookie,current.owner,stop);
-   let deliveries=Promise.resolve();native.on('message',(data,binary)=>{deliveries=deliveries.then(async()=>{try{await fresh(current);if(client?.readyState===WebSocket.OPEN)client.send(data,{binary});else if(pending.length<128)pending.push([data,binary]);else stop();}catch{clean();stop();}});});
-   native.once('error',()=>{clean();stop();});native.once('close',()=>{clean();client?.close();});socket.once('close',()=>{if(!client){clean();native.terminate();}});
-   native.once('open',async()=>{try{await fresh(current);if(socket.destroyed)return;wss.handleUpgrade(req,socket,head,ws=>{
-    client=ws;for(const [data,binary]of pending)ws.send(data,{binary});pending.length=0;const streams=new Set();
+   let deliveries=Promise.resolve();native.on('message',(data,binary)=>{deliveries=deliveries.then(async()=>{try{await fresh(current,{verify:false});if(client?.readyState===WebSocket.OPEN)client.send(data,{binary});else if(pending.length<128)pending.push([data,binary]);else stop();}catch{clean();stop();}});});
+   native.once('error',()=>{pool.invalidate?.(current.owner);clean();stop();});native.once('close',()=>{clean();client?.close();});socket.once('close',()=>{if(!client){clean();native.terminate();}});
+   native.once('open',async()=>{try{await fresh(current,{verify:false});if(socket.destroyed)return;wss.handleUpgrade(req,socket,head,ws=>{
+    client=ws;for(const [data,binary]of pending)ws.send(data,{binary});pending.length=0;const streams=new Set(),rejected=new Set();
     let messages=Promise.resolve();ws.on('message',(data,binary)=>{messages=messages.then(async()=>{
-     try{await fresh(current);
-      if(binary)throw fail(403);const frame=JSON.parse(data.toString());if(typeof frame.streamId!=='string'||frame.streamId.length>256)throw fail(403);
-      if(frame.type==='open'){if(streams.size>=512||streams.has(frame.streamId)||!nativeStreams.has(frame.endpoint))throw fail(403);streams.add(frame.streamId);}
-      else if(!['end','cancel'].includes(frame.type)||!streams.has(frame.streamId))throw fail(403);
+     try{await fresh(current,{verify:false});
+      if(binary)throw fail(403);const frame=JSON.parse(data.toString());if(!frame||typeof frame.streamId!=='string'||frame.streamId.length>256)throw fail(403);
+      if(frame.type==='open'){
+       // A plugin's unsupported logical stream must not take the shared mux
+       // (and every other session/event stream) down with it. Return its own
+       // error frame so the official client can retire only that stream.
+       if(streams.size>=512||streams.has(frame.streamId)||!nativeStreams.has(frame.endpoint)){
+        if(rejected.size>=512)throw fail(403);
+        rejected.add(frame.streamId);
+        ws.send(JSON.stringify({type:'error',streamId:frame.streamId,error:{code:'NATIVE_STREAM_FORBIDDEN',message:'该会话流未获准访问。',details:{}}}));return;
+       }
+       streams.add(frame.streamId);
+      }
+      else if(!['end','cancel'].includes(frame.type))throw fail(403);
+      else if(rejected.delete(frame.streamId))return;
+      else if(!streams.has(frame.streamId))throw fail(403);
       native.send(data,{binary:false});if(['end','cancel'].includes(frame.type))streams.delete(frame.streamId);
      }catch{ws.close(1008,'Personal runtime policy');native.close();}
     });});

@@ -98,13 +98,13 @@ export async function apply(ctx, config) {
   // immediately, including while obsolete own-layer Team tools drain away.
   ctx.tools.guard(exec => {
     if ((!teamEnabled && TEAM_TOOLS.has(exec.name) && teamToolOwners.has(exec.agent)) || disabledName(exec.name, flags, teamEnabled)) {
-      return `MetaOntoOS published policy disables ${exec.name}`;
+      return `HuntianOS published policy disables ${exec.name}`;
     }
     if (!flags.fileEditing && exec.name === 'str_replace_editor' && exec.arguments?.command !== 'view') {
-      return 'MetaOntoOS published policy disables file editing';
+      return 'HuntianOS published policy disables file editing';
     }
     if (!flags.backgroundJobs && exec.name === 'terminal_send' && exec.arguments?.run_in_background === true) {
-      return 'MetaOntoOS published policy disables background terminal sends';
+      return 'HuntianOS published policy disables background terminal sends';
     }
   });
   const owns = agent => scopeParentOf(agent) === presetKey;

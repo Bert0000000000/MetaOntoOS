@@ -2,13 +2,21 @@ import {createHash} from 'node:crypto';
 import {DomainError,validateTransition,type OntologyModel} from '../ontology/domain.ts';
 import {assertNoNewDeprecatedReferences} from '../../../frontend/packages/workbench/src/services/modeling-helpers.ts';
 import {canonical} from '../ontology/modeling.ts';
-import type {RecognitionAnalysisResult,RecognitionTask,RecognitionCandidate,RecognitionEvidence,RecognitionAdoptionInput} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
+import type {RecognitionAnalysisResult,RecognitionTask,RecognitionCandidate,RecognitionEvidence,RecognitionAdoptionInput,RecognitionFile,RecognitionSelection} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
 
 export function record(value:unknown,label='请求'):asserts value is Record<string,any>{if(!value||typeof value!=='object'||Array.isArray(value))throw new DomainError(`${label}格式无效。`);}
 export function keys(value:unknown,allowed:string[]):asserts value is Record<string,any>{record(value);if(Object.keys(value).some(key=>!allowed.includes(key)))throw new DomainError('请求含有不支持的字段。');}
 export function text(value:unknown,max=4000):asserts value is string{if(typeof value!=='string'||!value.trim()||value.length>max)throw new DomainError('文字为空或超出允许长度。');}
 function stringList(value:unknown,max=50){if(!Array.isArray(value)||value.length>max)throw new DomainError('列表格式无效或超限。');for(const item of value)text(item);}
 export function fingerprint(value:unknown):string{return createHash('sha256').update(JSON.stringify(canonical(value))).digest('hex');}
+/** Full-range table selection used when an upload has not been narrowed yet. */
+export function defaultRecognitionSelections(files:RecognitionFile[]):RecognitionSelection[]{
+  return files.filter(file=>file.status==='parsed').flatMap(file=>file.availableSheets.flatMap(sheet=>{
+    const table=file.tables.find(table=>table.sheet===sheet.sheet),headerRow=table?.headerRow??sheet.firstRow;
+    if(headerRow>=sheet.lastRow)return [];
+    return [{fileId:file.id,sheet:sheet.sheet,headerRow,rowStart:headerRow+1,rowEnd:sheet.lastRow,columnStart:1,columnEnd:sheet.columns}];
+  }));
+}
 function evidence(task:RecognitionTask,input:unknown):void{
   const invalid=():never=>{throw new DomainError('来源依据不属于已解析的文件版本、预览范围或原文。',422,'INVALID_EVIDENCE');};
   try{

@@ -10,7 +10,7 @@ import {agentTeamBundle} from '../src/dsh-native-sync.mjs';
 const mod=await import('../src/personal-runtime-gateway.mjs').catch(()=>({}));
 const {WebSocket,WebSocketServer}=createRequire(new URL('../.local/package.json',import.meta.url))('ws');
 
-async function boundaryFixture(t){
+async function boundaryFixture(t,options={}){
  const website=await mkdtemp(join(tmpdir(),'personal-boundary-'));await writeFile(join(website,'index.html'),'<h1>Public</h1>');
  const hits={native:[],attacker:[],business:[]},valid=new Set(['a','b']);let reading,businessStatus=200,role=false,poolHook,nativeHook,dshFlags={agentTeams:false};const dshFeatureWrites=[],stops=[];
  const servers=[];
@@ -30,7 +30,7 @@ async function boundaryFixture(t){
  const config={origin:'http://127.0.0.1:'+backend.address().port,token:'synthetic-business-transport',authMode:'account'};
  const broker=createRuntimeBroker({config,origin,workspaceId:'workspace',verify:async cookie=>{const id=cookie?.split('=').at(-1);if(!valid.has(id))throw Object.assign(new Error('denied'),{status:401});return {user:{id,principalId:id,email:id+'@example.test',label:id},capabilities:{dshAdmin:role},expiresAt:new Date(Date.now()+60000).toISOString()};}});
  const pool={ensure:async owner=>{await poolHook?.(owner);return {origin:'http://127.0.0.1:'+native.address().port,authority:'127.0.0.1:'+native.address().port,cookie:'synthetic_native='+owner.accountId};},stop:async owner=>stops.push(owner),close:async()=>{}};
- const gateway=await mod.createPersonalGateway({config,origin,workspaceId:'workspace',websiteRoot:website,pool,broker,recheckMs:0,inferenceToken:'synthetic-inference-service'});server.on('request',(req,res)=>{if(/\/metaontoos-platform\/(ontology|shared|ai)-api\//.test(req.url))req.on('newListener',event=>{if(event==='data')queueMicrotask(()=>reading?.());});return gateway.handler(req,res);});server.on('upgrade',gateway.upgrade);
+ const gateway=await mod.createPersonalGateway({config,origin,workspaceId:'workspace',websiteRoot:website,pool,broker,recheckMs:0,inferenceToken:'synthetic-inference-service',update:options.update});server.on('request',(req,res)=>{if(/\/metaontoos-platform\/(ontology|shared|ai)-api\//.test(req.url))req.on('newListener',event=>{if(event==='data')queueMicrotask(()=>reading?.());});return gateway.handler(req,res);});server.on('upgrade',gateway.upgrade);
  t.after(async()=>{await gateway.close();await broker.close();for(const server of servers)server.closeAllConnections();await Promise.all(servers.map(server=>new Promise(r=>server.close(r))));await rm(website,{recursive:true,force:true});});
  const raw=(path,{method='GET',match='a',cookie='a',...extra}={})=>new Promise((resolve,reject)=>{const req=request(origin,{path,method,headers:{Host:new URL(origin).host,Origin:origin,Cookie:'metaontoos_session='+cookie,...(match?{'X-MetaOntoOS-Account-Match':match}:{}),...extra}},res=>{let body='';res.on('data',part=>body+=part);res.on('end',()=>resolve({status:res.statusCode,body}));});req.on('error',reject);req.end();});
  return {origin,hits,raw,gateway,broker,valid,stops,dshFeatureWrites,dshFlags:()=>dshFlags,setRole:value=>{role=value;},onPool:fn=>{poolHook=fn;},onNative:fn=>{nativeHook=fn;},attackerOrigin:'http://127.0.0.1:'+attacker.address().port,onReading:fn=>{reading=fn;},businessStatus:status=>{businessStatus=status;}};
@@ -38,6 +38,19 @@ async function boundaryFixture(t){
 test('legacy AI settings link redirects to the unchanged workbench without a replacement settings launcher',async t=>{
  const f=await boundaryFixture(t);
  for(const path of ['/website/ai-settings','/website/ai-settings/']){const response=await fetch(f.origin+path,{redirect:'manual'});assert.equal(response.status,303);assert.equal(response.headers.get('location'),'/');}
+});
+
+test('runtime update requires dshAdmin, preflights the image and applies only through the update service',async t=>{
+ const calls=[],status={currentImage:'sha256:'+'a'.repeat(64),target:{version:'0.2.1-alpha.5',tag:'metaontoos-personal-dsh:0.2.1-alpha.5',imageId:'sha256:'+'b'.repeat(64)},available:true,current:false,message:'找到更新镜像。'},result={status:'updated',...status.target};
+ const update={status:async version=>{calls.push(['status',version]);return status;},apply:async(owner,version)=>{calls.push(['apply',owner.accountId,version]);return result;}};
+ const f=await boundaryFixture(t,{update}),get=()=>fetch(f.origin+'/metaontoos-platform/dsh-update?version=0.2.1-alpha.5',{headers:{Cookie:'metaontoos_session=a',Origin:f.origin}});
+ assert.equal((await get()).status,403);
+ f.setRole(true);
+ const preview=await get();assert.equal(preview.status,200);assert.deepEqual(await preview.json(),status);
+ const applied=await fetch(f.origin+'/metaontoos-platform/dsh-update',{method:'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json'},body:JSON.stringify({version:'0.2.1-alpha.5'})});
+ assert.equal(applied.status,200);assert.deepEqual(await applied.json(),result);
+ assert.deepEqual(calls,[['status','0.2.1-alpha.5'],['apply','a','0.2.1-alpha.5']]);
+ assert.equal((await fetch(f.origin+'/metaontoos-platform/dsh-update?version=0.2.1-alpha.5',{headers:{Cookie:'metaontoos_session=a',Origin:f.attackerOrigin}})).status,403);
 });
 
 test('ordinary account manages native Agent settings without platform administration and role changes retain activation',async t=>{
@@ -224,7 +237,10 @@ for(const retirement of ['native delivery','periodic recheck'])test('native mult
  const resultB=next(b);b.send(JSON.stringify({type:'open',streamId:'same-id',endpoint:'session/follow',payload:{args:{request:{sessionId:'same-session'}}}}));assert.equal((await resultB).value.owner,'b');
  const injected=await connect('a');const injectedResult=next(injected);injected.send(JSON.stringify({type:'open',streamId:'output-only',endpoint:'session/control',payload:{args:{sessionId:'own'}}}));await injectedResult;
  const closedInjection=new Promise(r=>injected.once('close',r));injected.send(JSON.stringify({type:'item',streamId:'output-only',value:{type:'dangerous-input'}}));assert.equal(await closedInjection,1008);
- const closedA=new Promise(r=>a.once('close',r));a.send(JSON.stringify({type:'open',streamId:'forbidden',endpoint:'pluginManager/install',payload:{args:{}}}));assert.equal(await closedA,1008);assert.equal(b.readyState,WebSocket.OPEN);
+ const rejectedA=new Promise(r=>{const listen=data=>{const value=JSON.parse(data.toString());if(value.streamId==='forbidden'){a.off('message',listen);r(value);}};a.on('message',listen);});
+ a.send(JSON.stringify({type:'open',streamId:'forbidden',endpoint:'pluginManager/install',payload:{args:{}}}));
+ const rejected=await rejectedA;assert.equal(rejected.type,'error');assert.equal(rejected.error.code,'NATIVE_STREAM_FORBIDDEN');assert.equal(a.readyState,WebSocket.OPEN);assert.equal(b.readyState,WebSocket.OPEN);
+ a.send(JSON.stringify({type:'cancel',streamId:'forbidden'}));await new Promise(r=>setTimeout(r,50));assert.equal(a.readyState,WebSocket.OPEN,'the client cancel for a rejected logical stream must not close the mux');
  const before=nativeConnections;await assert.rejects(connect('b','a'));assert.equal(nativeConnections,before);
  const closedB=new Promise(r=>b.once('close',r));assert.equal((await fetch(origin+'/metaontoos-platform/auth/logout',{method:'POST',headers:{Cookie:'metaontoos_session=b',Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,200);await closedB;
  assert.equal((await fetch(origin+'/api/session/list',{method:'POST',headers:{Cookie:'metaontoos_session=b',Origin:origin,'X-MetaOntoOS-Account-Match':'b','Content-Type':'application/json'},body:'{}'})).status,401);
@@ -234,4 +250,31 @@ for(const retirement of ['native delivery','periodic recheck'])test('native mult
  await broker.suspend('metaontoos_session=a');broker.resume('metaontoos_session=a');await broker.resolve('metaontoos_session=a');const replacement=await connect('a');const replacementResult=new Promise(resolve=>{replacement.on('message',data=>{const value=JSON.parse(data);if(value.streamId==='new-login')resolve(value);});replacement.once('close',()=>resolve({closed:true}));});if(retirement==='periodic recheck')await gateway.recheck();for(const ws of nativeWss.clients)ws.send(JSON.stringify({type:'item',streamId:'admin-event',value:{configuration:'must-not-deliver'}}));
  assert.equal(await outcome,'closed','an old login channel must never deliver another native event');assert.ok(stopped.some(owner=>owner.administration===true));
  replacement.send(JSON.stringify({type:'open',streamId:'new-login',endpoint:'session/follow',payload:{args:{request:{sessionId:'same-session'}}}}));assert.equal((await replacementResult).value?.owner,'a','retiring an old channel must preserve the replacement activation channel');
+});
+
+test('stream forwarding reuses the local grant between periodic backend checks',async t=>{
+ const website=await mkdtemp(join(tmpdir(),'personal-ws-local-'));await writeFile(join(website,'index.html'),'<h1>Public</h1>');
+ const native=createServer(),nativeWss=new WebSocketServer({server:native});await new Promise(r=>native.listen(0,'127.0.0.1',r));
+ nativeWss.on('connection',ws=>{ws.on('message',raw=>{const frame=JSON.parse(raw.toString());if(frame.type==='open')ws.send(JSON.stringify({type:'item',streamId:frame.streamId,value:{ok:true}}));});});
+ const server=createServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+ let verifications=0;
+ const verify=async cookie=>{verifications++;if(cookie!=='metaontoos_session=a')throw Object.assign(new Error('denied'),{status:401});return {user:{id:'a',principalId:'a',email:'a@example.test',label:'a'},expiresAt:new Date(Date.now()+60000).toISOString()};};
+ const config={origin:'http://127.0.0.1:9',token:'private-transport',authMode:'account'},broker=createRuntimeBroker({config,origin,workspaceId:'workspace',verify});
+ const runtime={id:'a',origin:'http://127.0.0.1:'+native.address().port,authority:new URL(origin).host,cookie:'dsh-auth-private=a'};
+ const pool={ensure:async()=>runtime,stop:async()=>{},invalidate:()=>{},close:async()=>{}};
+ const gateway=await mod.createPersonalGateway({config,origin,workspaceId:'workspace',websiteRoot:website,pool,broker,recheckMs:0});
+ server.on('request',gateway.handler);server.on('upgrade',gateway.upgrade);
+ t.after(async()=>{await gateway.close();await broker.close();for(const ws of nativeWss.clients)ws.terminate();await new Promise(r=>nativeWss.close(r));await Promise.all([native,server].map(s=>new Promise(r=>s.close(r))));await rm(website,{recursive:true,force:true});});
+ const ws=await new Promise((resolve,reject)=>{const socket=new WebSocket(origin.replace('http:','ws:')+'/api/remote.mux?accountMatch=a',{headers:{Cookie:'metaontoos_session=a',Origin:origin}});socket.once('open',()=>resolve(socket));socket.once('error',reject);});
+ const before=verifications;
+ for(let index=0;index<20;index++)ws.send(JSON.stringify({type:'open',streamId:'local-'+index,endpoint:'session/follow',payload:{args:{request:{sessionId:'same-session'}}}}));
+ ws.send(JSON.stringify({type:'open',streamId:'speech-local',endpoint:'speech/follow',payload:{args:{}}}));
+ ws.send(JSON.stringify({type:'open',streamId:'jobs-local',endpoint:'job/list',payload:{args:{request:{sessionId:'same-session'}}}}));
+ await new Promise(r=>setTimeout(r,200));
+ assert.equal(verifications,before,'multiplexed frames must not each trigger another identity round trip');
+ assert.equal(ws.readyState,WebSocket.OPEN,'the official voice-input stream must not retire the shared connection');
+ await broker.suspend('metaontoos_session=a');broker.resume('metaontoos_session=a');await broker.resolve('metaontoos_session=a');
+ const closed=new Promise(r=>ws.once('close',r));
+ for(const socket of nativeWss.clients)socket.send(JSON.stringify({type:'item',streamId:'local-0',value:{private:'must-not-deliver'}}));
+ assert.ok([1006,1008].includes(await closed),'local capability rotation must still retire an old channel immediately');
 });

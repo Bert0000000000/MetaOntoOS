@@ -224,15 +224,15 @@ export function LegacyAuthGate({ config, children, onEnter }: AuthGateProps): JS
   const canSignIn = validated.kind === 'configured' && Boolean(clientRef.current);
   const disabled = checking || busy || !canSignIn;
   return <div className="mp-login" ref={gateRef} role="dialog" aria-modal="true" aria-labelledby="mp-login-title" tabIndex={-1} onKeyDown={trapFocus} data-testid="platform-login">
-    <aside className="mp-login-story" aria-label="MetaOntoOS 平台介绍">
-      <div className="mp-login-brand"><BrandMark /><span>MetaOntoOS</span></div>
+    <aside className="mp-login-story" aria-label="HuntianOS 平台介绍">
+      <div className="mp-login-brand"><BrandMark /><span>HuntianOS</span></div>
       <div className="mp-login-story-content"><p className="mp-login-eyebrow">企业工作，从这里开始</p><h1>让业务、数据与 AI<br />在同一工作台协同</h1><p className="mp-login-story-note">以本体连接企业知识与工作流程，<br />为人与智能体提供统一的协作空间。</p></div>
       <svg className="mp-login-network" viewBox="0 0 460 260" fill="none" aria-hidden="true"><g stroke="currentColor" strokeWidth="1"><path d="m36 196 92-94 105 30 104-76 87 117-106 55-85-96-102 75-3-105 209 126-4-172M128 102l-55-63 160 93 104-76" /><path d="m36 196 95 11 102-75 85 96 106-55" /></g><g fill="currentColor">{[[36,196],[128,102],[233,132],[337,56],[424,173],[318,228],[131,207],[73,39]].map(([cx,cy]) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="4" />)}</g><circle cx="233" cy="132" r="20" stroke="currentColor" /><circle cx="233" cy="132" r="34" stroke="currentColor" opacity=".4" /></svg>
       <div className="mp-login-principles"><span>本体驱动</span><span>统一工作台</span><span>智能协作</span></div>
-      <p className="mp-login-story-footer">MetaOntoOS · 企业本体操作平台</p>
+      <p className="mp-login-story-footer">HuntianOS · 企业本体操作平台</p>
     </aside>
     <main className="mp-login-entry">
-      <div className="mp-login-mobile-brand"><BrandMark /><strong>MetaOntoOS</strong></div>
+      <div className="mp-login-mobile-brand"><BrandMark /><strong>HuntianOS</strong></div>
       <div className="mp-login-form-area">
         <div className="mp-login-section-label">统一工作台</div>
         <h2 id="mp-login-title">登录工作台</h2>
@@ -249,7 +249,7 @@ export function LegacyAuthGate({ config, children, onEnter }: AuthGateProps): JS
         {validated.previewAvailable && <div className="mp-login-preview"><div className="mp-login-divider"><span>查看页面框架</span></div><button type="button" className="mp-login-preview-button" onClick={openPreview} disabled={busy || checking}>进入本地预览<span aria-hidden="true">↗</span></button><p>预览不建立企业身份，也不授予业务权限。</p></div>}
         {validated.kind === 'configured' && <p className="mp-login-session-note">登录状态仅保存在当前浏览器会话中。</p>}
       </div>
-      <footer className="mp-login-footer">MetaOntoOS <span>·</span> 统一企业工作台</footer>
+      <footer className="mp-login-footer">HuntianOS <span>·</span> 统一企业工作台</footer>
     </main>
   </div>;
 }

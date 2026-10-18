@@ -42,10 +42,10 @@
   ],
   "pageErrors": [],
   "upload": {
-    "taskId": "b8e06597-b57d-44f8-b3a2-1e57a6ab4f5c",
+    "taskId": "929d1615-eb97-4bc8-8816-1dc259c1529e",
     "files": [
       {
-        "id": "0a652c47-7e48-40c6-8eb9-16ce59fc2eb1",
+        "id": "f8e8a551-5f73-467a-affc-45da2ade36f6",
         "name": "devices.csv",
         "format": "csv",
         "sha256": "8ee14710b95ce54bc0486a6ed77b6a90d925c21912a5824efafa2e62660afe3c"
@@ -53,12 +53,12 @@
     ],
     "execution": {
       "model": "controlled-result",
-      "runId": "fixture-b8e06597-b57d-44f8-b3a2-1e57a6ab4f5c",
+      "runId": "fixture-929d1615-eb97-4bc8-8816-1dc259c1529e",
       "provider": "isolated-browser-fixture"
     }
   },
   "localDataPreview": {
-    "objectId": "fixture-device-1e57a6ab4f5c",
+    "objectId": "fixture-device-1dc259c1529e",
     "mode": "local",
     "totalRows": 43,
     "pageSize": 20,
@@ -81,7 +81,7 @@
   "readback": {
     "tasks": [
       {
-        "id": "b8e06597-b57d-44f8-b3a2-1e57a6ab4f5c",
+        "id": "929d1615-eb97-4bc8-8816-1dc259c1529e",
         "status": "completed",
         "step": 4,
         "adoptedCandidateIds": [
@@ -93,7 +93,7 @@
       }
     ],
     "modelRevision": 5,
-    "snapshotSha256": "6a1b6239fafc49afd9923e04d6753ea933fa0a8118c6c9f45264e28431b5b576"
+    "snapshotSha256": "2a3843995defa3aa5fa1286889f2370c6b09a236d26b158ce8ddce5532f2d6d9"
   },
-  "finishedAt": "2026-10-16T05:33:53.490Z"
+  "finishedAt": "2026-10-18T03:24:46.340Z"
 }

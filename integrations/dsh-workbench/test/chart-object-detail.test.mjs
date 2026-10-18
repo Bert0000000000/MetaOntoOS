@@ -73,6 +73,9 @@ test('preview modes prefer the chart draft, then its formal release, then stored
  assert.deepEqual(chartObjectPreviewModes(value,'partner'),['draft','published','local']);
  value.model.working.bindings=[];
  assert.deepEqual(chartObjectPreviewModes(value,'partner'),['published','local']);
+ value.model.sources=[{id:'file-1',name:'文件：partner.xlsx',mode:'file',status:'available'}];
+ value.model.working.bindings=[{objectId:'partner',sourceId:'file-1',assetRef:{provider:'local-file'}}];
+ assert.deepEqual(chartObjectPreviewModes(value,'partner'),['local','published']);
  assert.deepEqual(chartObjectPreviewModes({},'partner'),['local']);
 });
 

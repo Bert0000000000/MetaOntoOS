@@ -13,6 +13,7 @@ import {registerPersonalAiApiHost} from './personal-ai-api-host.mjs';
 import {registerDshRuntimeHost} from './dsh-runtime-host.mjs';
 import {registerRecognitionHost} from './recognition-host.mjs';
 import {registerMetaOntoOSCharts} from './metaontoos-chart-host.mjs';
+import {registerBrandHost, registerBrandReadHost} from './brand-host.mjs';
 
 export const name = 'metaontoos-workbench';
 export const inject = ['webServer', 'connection','skills','tools','agents','sessions','sessionQuery','sessionPersistence','attachments'];
@@ -21,6 +22,8 @@ export async function apply(ctx) {
   const packageRoot = fileURLToPath(new URL('../', import.meta.url));
   const privateConfig = process.env.METAONTOOS_PLATFORM_INSTANCE === 'true' ? await readOntologyApiConfig(packageRoot) : null;
   if (privateConfig?.authMode === 'account' && ctx.webServer.accountGuarded !== true) throw new Error('Account mode requires the guarded account webserver adapter.');
+  registerBrandHost(ctx);
+  registerBrandReadHost(ctx, {config: privateConfig});
   const config = registerPlatformHost(ctx, { authMode: privateConfig?.authMode });
   if (process.env.METAONTOOS_PLATFORM_INSTANCE === 'true') {
     await registerWebsiteHost(ctx, { packageRoot, config });

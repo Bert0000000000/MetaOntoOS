@@ -96,7 +96,7 @@ function ModuleMain({ sessionId, center, selectConversation }) {
       h('nav', { className: 'metaontoos-module-breadcrumb', 'aria-label': '面包屑', 'data-testid': 'metaontoos-module-breadcrumb' },
         h('ol', null, breadcrumbs.map((part, index) => h('li', { key: index, 'aria-current': index === breadcrumbs.length - 1 ? 'page' : undefined }, h('span', { title: part }, part))))),
       center.id === 'ONTO' ? null : h('button', { type: 'button', onClick: selectConversation, style: { ...button, width: 'auto' } }, '返回对话')),
-    h('iframe', { ref, name: frameName(sessionId || 'workspace', `main-${center.id}`), src: prototypeUrl(center.id), onLoad: center.id === 'ONTO' ? alignOntologyTree : undefined, title: `${center.name} · MetaOntoOS`, style: { flex: 1, width: '100%', minHeight: 0, border: 0 }, referrerPolicy: 'same-origin' }));
+    h('iframe', { ref, name: frameName(sessionId || 'workspace', `main-${center.id}`), src: prototypeUrl(center.id), onLoad: center.id === 'ONTO' ? alignOntologyTree : undefined, title: `${center.name} · HuntianOS`, style: { flex: 1, width: '100%', minHeight: 0, border: 0 }, referrerPolicy: 'same-origin' }));
 }
 
 function UnavailableMain({ center }) {
@@ -131,14 +131,14 @@ export function apply(ctx, { mainPages = {}, prototypeMode = true } = {}) {
       });
     }));
     ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: panelId, label: center.name, order: -50 + index }, () => h('span', { 'data-testid': panelId, style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 18, height: 18 } }, h(PlatformIcon, { name: center.icon, size: 18 })))));
-    ctx.effect(() => ctx.sidebarRightTabs.register({ id, kind, keepMounted: true, title: () => center.name, guide: [{ id: center.id, order: 100, title: () => center.name, description: () => prototypeMode ? '打开 MetaOntoOS 模块原型' : `打开${center.name}` }] }));
+    ctx.effect(() => ctx.sidebarRightTabs.register({ id, kind, keepMounted: true, title: () => center.name, guide: [{ id: center.id, order: 100, title: () => center.name, description: () => prototypeMode ? '打开 HuntianOS 模块原型' : `打开${center.name}` }] }));
     function Page({ sessionId, useTabInfo }) {
       const { tab } = useTabInfo();
       const ref = useRef(null);
       useEffect(() => { const key = `${sessionId}:${tab.id}`; frames.set(key, ref); const stopIcons = bindModuleIcons(ref.current); return () => { stopIcons(); frames.delete(key); }; }, [sessionId, tab.id]);
       return h('section', { style: { height: '100%', width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }, 'data-metaontoos-page': center.id },
-        h('div', { style: { flex: 'none', fontSize: 11, padding: '5px 10px', color: 'var(--dsw-alias-label-secondary,#666)', borderBottom: '1px solid var(--dsw-alias-border-l3,#ddd)' } }, 'MetaOntoOS 模块原型 · 示例数据；企业登录与业务接口待接入'),
-        h('iframe', { ref, name: frameName(sessionId, tab.id), src: prototypeUrl(center.id), onLoad: center.id === 'ONTO' ? alignOntologyTree : undefined, title: `${center.name} · MetaOntoOS`, style: { flex: 1, width: '100%', height: '100%', minHeight: 0, border: 0 }, referrerPolicy: 'same-origin' }),
+        h('div', { style: { flex: 'none', fontSize: 11, padding: '5px 10px', color: 'var(--dsw-alias-label-secondary,#666)', borderBottom: '1px solid var(--dsw-alias-border-l3,#ddd)' } }, 'HuntianOS 模块原型 · 示例数据；企业登录与业务接口待接入'),
+        h('iframe', { ref, name: frameName(sessionId, tab.id), src: prototypeUrl(center.id), onLoad: center.id === 'ONTO' ? alignOntologyTree : undefined, title: `${center.name} · HuntianOS`, style: { flex: 1, width: '100%', height: '100%', minHeight: 0, border: 0 }, referrerPolicy: 'same-origin' }),
       );
     }
     function BusinessTab() {
@@ -151,7 +151,7 @@ export function apply(ctx, { mainPages = {}, prototypeMode = true } = {}) {
       const frame = frames.get(`${sessionId}:${tab.id}`)?.current;
       if (frame?.contentWindow?.MetaOntoOSEmbed?.hasUnsavedChanges()) {
         window.alert('请先在模块内保存或放弃未保存的修改，再关闭页签。');
-        throw new Error('MetaOntoOS：未保存修改，页签已保留。');
+        throw new Error('HuntianOS：未保存修改，页签已保留。');
       }
     }));
   }

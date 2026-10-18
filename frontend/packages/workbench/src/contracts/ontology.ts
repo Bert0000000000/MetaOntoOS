@@ -47,7 +47,7 @@ export interface OntologyModel {
 }
 export interface OntologyObjectReference {id:string;name:string;key:string}
 export type OntologyObjectReleaseSnapshot=OntologyModel['working']&{
-  references:OntologyObjectReference[];semantics:OntologyModel['semantics'];
+  references:OntologyObjectReference[];semantics:OntologyModel['semantics'];sources?:Record<string,unknown>[];
 };
 export interface OntologySnapshot {
   schemaVersion: 1; revision: number; updatedAt: string;

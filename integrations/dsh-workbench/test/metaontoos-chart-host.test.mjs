@@ -55,3 +55,21 @@ test('native ontology path tool reads the authorized model and preserves path re
  assert.ok(tool.output.render({},result)[0].text.includes('has_work_order'));
  await assert.rejects(tool.execute({from:'订单',to:'工单',url:'https://evil.invalid'},f.exec()));assert.equal(requests,1);
 });
+test('object data tool reports file bindings and actual stored row totals',async t=>{
+ const summaryModel={schemaVersion:1,revision:6,source:'database',model:{working:{
+  objects:[{id:'orders',name:'订单',key:'order',properties:[]}],relations:[],bindings:[{id:'binding-file-1',objectId:'orders',name:'文件来源',sourceId:'file-1',sourceEntity:'订单',sourceKey:'订单号',mappings:[{propertyId:'p1',sourceField:'订单号'}],assetRef:{provider:'local-file'}}],
+ },sources:[{id:'file-1',name:'文件：orders.xlsx',mode:'file',status:'available',entities:[{id:'订单',name:'订单',fields:['订单号'],records:[]}]}]}};
+ let previews=0;const f=await fixture(t,async(req,res)=>{
+  if(req.method==='GET'&&req.url==='/api/ontology/model'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(summaryModel));return;}
+  if(req.method==='POST'&&req.url==='/api/ontology/modeling/preview'){previews++;for await(const _chunk of req){}res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({revision:6,mode:'local',modelVersion:null,objectId:'orders',status:'available',message:'读取已入库文件数据。',sources:[],localData:{objectId:'orders',objectName:'订单',propertyCount:0,origin:'file',omittedFiles:0,storage:{table:'metaontoos_ontology.objects',objectKey:'order',status:'available',definitionRecords:1,businessRecords:null,columns:[],fields:[]},files:[{taskId:'t1',fileId:'f1',name:'orders.xlsx',sha256:'a'.repeat(64),size:1,format:'xlsx',entry:'upload',adoptedAt:'2026-10-18T01:00:00.000Z',available:true,previewStatus:'saved',retrieval:'database',message:'读取已入库文件数据。',tables:[{sheet:'订单',headerRow:1,columnStart:1,rowCount:3,dataRowCount:2,columnCount:1,sampledRows:1,sampleLimit:2,columns:[{column:1,name:'订单号',nonEmpty:2,distinct:2,types:{}},],rows:[],pagination:{page:1,pageSize:1,totalRows:2,totalPages:2,scope:'original'}}],excerpts:[]}]}}));return;}
+  res.writeHead(404);res.end();
+ });
+ await f.bindings.bind(f.agent.id,'session=account-a');const tool=f.tools.get('metaontoos_object_instances');
+ const result=await tool.execute({objectIds:['orders']},f.exec());
+ assert.equal(previews,1);
+ assert.equal(result.revision,6);
+ assert.equal(result.objects[0].name,'订单');
+ assert.equal(result.objects[0].data.totalRows,2);
+ assert.equal(result.objects[0].bindings[0].sourceMode,'file');
+ assert.equal(tool.output.render({},result)[0].text.includes('orders.xlsx'),true);
+});
