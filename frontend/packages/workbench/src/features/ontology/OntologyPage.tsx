@@ -220,7 +220,7 @@ export function OntologyPage({ service, draftService, modeling, recognition, ses
     </header>
     <div className="moo-ontology-business-layout">
       <aside className="moo-ontology-business-nav"><p>业务模型与对象 <span>本体中心</span></p><nav aria-label="本体业务导航">{['对象目录', '本体图谱', '语义与口径', '动作与编排', '数据源绑定', '版本与发布'].map((name, index) => <button key={name} className={page===name?'is-active':''} onClick={()=>setPage(name)}><span><OntologyNavIcon index={index} /></span>{name}</button>)}</nav><div className="moo-ontology-nav-note"><span className="moo-object-tag">一体化建模</span><p>围绕同一业务对象维护含义、结构、动作、来源和版本。</p></div></aside>
-      <main ref={content} className="moo-object-content" data-metaontoos-scroll="ontology">
+      <main ref={content} className="moo-object-content" data-page={page} data-metaontoos-scroll="ontology">
         <header className="moo-workbench-heading"><div><p className="moo-object-eyebrow">ONTOLOGY WORKBENCH</p><h1>本体工作台</h1><p>从业务对象出发，定义含义、结构、业务运转与数据对应。</p></div><div className="moo-object-actions"><Button variant="outline" size="sm" disabled={busy || loading || flowOpen} onClick={() => { setAttempt(value => value + 1); setDraftAttempt(value => value + 1); setNotice(''); }}>刷新目录</Button></div></header>
         {recognitionPending&&recognition&&<Button disabled={flowOpen||editOpen||Boolean(deleting)||modelingEditing} onClick={()=>{rememberLauncher();setRecognitionOpen(true);setRecognitionPending(false);}}>继续打开文档识别任务</Button>}
         {notice && <p className="moo-object-notice" role="status">{notice}</p>}

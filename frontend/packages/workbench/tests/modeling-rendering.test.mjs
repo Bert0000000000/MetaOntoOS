@@ -9,9 +9,9 @@ import { previewEditRecovery } from '../src/features/ontology/edit-recovery.ts';
 
 const require=createRequire(import.meta.url),integrationRequire=createRequire(new URL('../../../../integrations/dsh-workbench/package.json',import.meta.url));
 const {buildSync}=integrationRequire('esbuild');
-const bundle=buildSync({stdin:{contents:`export { EditRecoveryDialog } from './features/ontology/EditRecoveryDialog.tsx';export { PreviewRecords } from './features/ontology/ModelingPreview.tsx';export { GlobalModelingView } from './features/ontology/GlobalModelingView.tsx';export { DefinitionCatalog,DefinitionObjectScope } from './features/ontology/DefinitionCatalog.tsx';export { ModelingGraph } from './features/ontology/ModelingGraph.tsx';export { WorkbenchUIProvider } from './ui/WorkbenchUI.tsx';export { NativeSelect } from './ui/NativeSelect.tsx';`,resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
+const bundle=buildSync({stdin:{contents:`export { EditRecoveryDialog } from './features/ontology/EditRecoveryDialog.tsx';export { PreviewRecords } from './features/ontology/ModelingPreview.tsx';export { GlobalModelingView } from './features/ontology/GlobalModelingView.tsx';export { DefinitionCatalog,DefinitionObjectScope } from './features/ontology/DefinitionCatalog.tsx';export { ModelingGraph,FlowTopology } from './features/ontology/ModelingGraph.tsx';export { WorkbenchUIProvider } from './ui/WorkbenchUI.tsx';export { NativeSelect } from './ui/NativeSelect.tsx';`,resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
 const compiled={exports:{}};compileFunction(bundle.outputFiles[0].text,['require','module','exports'])(require,compiled,compiled.exports);
-const {EditRecoveryDialog,PreviewRecords,GlobalModelingView,DefinitionCatalog,DefinitionObjectScope,ModelingGraph,WorkbenchUIProvider,NativeSelect}=compiled.exports;
+const {EditRecoveryDialog,PreviewRecords,GlobalModelingView,DefinitionCatalog,DefinitionObjectScope,ModelingGraph,FlowTopology,WorkbenchUIProvider,NativeSelect}=compiled.exports;
 const ui={Button:({variant,size,icon,...props})=>React.createElement('button',props),Input:props=>React.createElement('input',props),Modal:({children})=>React.createElement('div',null,children)};
 const render=element=>renderToStaticMarkup(React.createElement(WorkbenchUIProvider,{value:ui},element));
 const oldObject={id:'o',name:'对象',properties:[{id:'p',name:'正式旧名称'}]},workingObject={...oldObject,properties:[{id:'p',name:'草稿新名称'},{id:'new',name:'草稿新增属性'}]};
@@ -92,7 +92,39 @@ test('graph hierarchy keeps sibling objects in the same column and routes child 
   const position=name=>{const match=html.match(new RegExp(`<g[^>]*transform="translate\\((\\d+),(\\d+)\\)"[^>]*aria-label="${name}"`));assert.ok(match,`missing node ${name}`);return {x:Number(match[1]),y:Number(match[2])};};
   const root=position('根对象'),a=position('子对象甲'),b=position('子对象乙'),c=position('孙对象');
   assert.equal(a.x,b.x,'siblings should be grouped in the same hierarchy column');
-  assert.ok(a.x>root.x);assert.ok(c.x>a.x);assert.ok(Math.abs(a.y-b.y)>=80,'sibling cards must not overlap');
+  assert.ok(a.x>root.x);assert.ok(c.x>a.x);assert.ok(Math.abs(a.y-b.y)>=60,'sibling cards must not overlap');
+});
+
+test('dense ontology graphs stay inside one fixed viewport with zoom and node-size controls',()=>{
+  const objects=Array.from({length:33},(_,index)=>({id:`object-${index}`,key:`object_${index}`,name:`业务对象 ${index+1}`}));
+  const html=render(React.createElement(ModelingGraph,{model:{working:{objects,relations:[]}},onObject(){}}));
+  assert.ok(html.includes('viewBox="0 0 1100 560"'));
+  assert.ok(html.includes('preserveAspectRatio="xMidYMid meet"'));
+  assert.ok(html.includes('data-graph-node-count="33"'));
+  assert.ok(html.includes('aria-label="放大图谱"'));
+  assert.ok(html.includes('aria-label="缩小图谱"'));
+  assert.ok(html.includes('aria-label="适应画布"'));
+  assert.ok(html.includes('aria-label="节点尺寸"'));
+  assert.ok(html.includes('moo-graph-hint'));
+  assert.equal(html.includes('style="width:'),false);
+  assert.equal((html.match(/class="moo-graph-node"/g)||[]).length,33);
+});
+
+test('flow topology keeps a compact preview without the full graph toolbar or object index',()=>{
+  const html=render(React.createElement(FlowTopology,{value:{steps:[{id:'start',name:'开始',kind:'start',nextIds:['act']},{id:'act',name:'核对',kind:'action',nextIds:[]}]}}));
+  assert.ok(html.includes('is-compact'));
+  assert.ok(html.includes('语义编排后续步骤拓扑'));
+  assert.equal(html.includes('放大图谱'),false);
+  assert.equal(html.includes('对象索引'),false);
+  assert.equal((html.match(/class="moo-graph-node"/g)||[]).length,2);
+});
+
+test('graph nodes and the object index show only ontology names, never object codes or ids',()=>{
+  const model={working:{objects:[{id:'object-private-id',key:'partner_code',name:'业务伙伴'}],relations:[]}};
+  const html=render(React.createElement(ModelingGraph,{model,onObject(){}}));
+  assert.ok(html.includes('业务伙伴'));
+  assert.equal(html.includes('partner_code'),false);
+  assert.equal(html.includes('object-private-id'),false);
 });
 
 test('cyclic and self relationships retain finite graph positions without overlapping nodes or dangling edges',()=>{
@@ -101,10 +133,11 @@ test('cyclic and self relationships retain finite graph positions without overla
   assert.equal(/NaN|Infinity/.test(html),false);assert.equal(html.includes('aria-label="不可用关系'),false);
   const positions=[...html.matchAll(/transform="translate\((\d+),(\d+)\)"/g)].map(m=>m[1]+','+m[2]);
   assert.equal(positions.length,3);assert.equal(new Set(positions).size,3);assert.ok(html.includes('aria-label="自身关系 · 单向"'));
-  const selfPath=html.match(/<g aria-label="自身关系 · 单向">.*?<path d="([^"]+)"/)?.[1];assert.ok(selfPath);
+  const selfPath=html.match(/<g aria-label="自身关系 · 单向"[^>]*>.*?<path d="([^"]+)"/)?.[1];assert.ok(selfPath);
   const coordinates=selfPath.match(/-?\d+(?:\.\d+)?/g).map(Number);
   const nodeX=Number(html.match(/transform="translate\((\d+),\d+\)"[^>]*aria-label="对象甲"/)?.[1]);
-  assert.ok(coordinates.filter((_,i)=>i%2===0).some(x=>x>nodeX+210),'self relationship must route outside the opaque node rectangle');
+  const nodeWidth=Number(html.match(/aria-label="对象甲".*?<rect[^>]*width="(\d+)"/)?.[1]);
+  assert.ok(coordinates.filter((_,i)=>i%2===0).some(x=>x>nodeX+nodeWidth),'self relationship must route outside the opaque node rectangle');
 });
 
 test('business cycles and sibling relationships do not change the saved organization hierarchy',()=>{
@@ -119,7 +152,7 @@ test('business cycles and sibling relationships do not change the saved organiza
 test('relations between organization roots route outside the node column instead of through hierarchy links',()=>{
   const model={working:{objects:[{id:'a',key:'a',name:'根甲'},{id:'b',key:'b',name:'根乙'},{id:'c',key:'c',name:'甲子对象',parentId:'a'}],relations:[{from:'a',to:'b',name:'根间关系'}]}};
   const html=render(React.createElement(ModelingGraph,{model,onObject(){}}));
-  const path=html.match(/<g aria-label="根间关系 · 单向">.*?<path d="([^"]+)"/)?.[1];assert.ok(path);
+  const path=html.match(/<g aria-label="根间关系 · 单向"[^>]*>.*?<path d="([^"]+)"/)?.[1];assert.ok(path);
   const coordinates=path.match(/-?\d+(?:\.\d+)?/g).map(Number);
   const nodeX=Number(html.match(/transform="translate\((\d+),\d+\)"[^>]*aria-label="根甲"/)?.[1]);
   assert.ok(coordinates.filter((_,i)=>i%2===0).some(x=>x<nodeX),'root relation must use the outside lane away from parent-child links');
@@ -128,7 +161,7 @@ test('relations between organization roots route outside the node column instead
 test('opposite saved relationships use distinct curves and number positions in both cyclic and hierarchical graphs',()=>{
   for(const objects of [[{id:'a',key:'a',name:'甲'},{id:'b',key:'b',name:'乙'}],[{id:'a',key:'a',name:'甲'},{id:'b',key:'b',name:'乙',parentId:'a'}]]){
     const html=render(React.createElement(ModelingGraph,{model:{working:{objects,relations:[{from:'a',to:'b',name:'去程'},{from:'b',to:'a',name:'回程'}]}},onObject(){}}));
-    const group=name=>html.match(new RegExp(`<g aria-label="${name} · 单向">(.*?)</g>`))?.[1];
+    const group=name=>html.match(new RegExp(`<g aria-label="${name} · 单向"[^>]*>(.*?)</g>`))?.[1];
     const points=name=>group(name).match(/<path d="([^"]+)"/)[1].match(/-?\d+(?:\.\d+)?/g).map(Number);
     const forward=points('去程'),back=points('回程'),reverse=[back[6],back[7],back[4],back[5],back[2],back[3],back[0],back[1]];
     assert.notDeepEqual(forward,reverse,'opposite definitions must not occupy one shared curve');

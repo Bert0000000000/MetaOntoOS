@@ -146,3 +146,107 @@
 .moo-preview-pagination>label,.moo-preview-pagination>div{display:flex;align-items:center;gap:8px}.moo-preview-pagination select{width:auto;min-width:78px;padding:5px 8px;border:1px solid var(--moo-color-border);border-radius:6px;background:var(--moo-color-surface);color:inherit;font:inherit}
 .moo-preview-pagination>span{margin-right:auto;white-space:nowrap}.moo-preview-pagination button{padding:5px 9px;border:1px solid var(--moo-color-border);border-radius:6px;background:var(--moo-color-surface);color:inherit;font:inherit;cursor:pointer}.moo-preview-pagination button:disabled{opacity:.45;cursor:default}.moo-preview-pagination button:not(:disabled):hover{background:var(--moo-color-accent-soft)}
 @container(max-width:550px){.moo-object-workspace>.moo-object-sidebar{height:320px}.moo-preview-pagination>div{flex:1 0 100%;justify-content:flex-end}.moo-local-preview-table{max-height:360px}}
+
+/* Compact, bounded graph viewport: the graph never grows the page with node count. */
+.moo-graph-toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0 0;min-width:0}
+.moo-graph-toolbar-search{display:flex;align-items:center;flex:1 1 260px;min-width:min(230px,100%);max-width:440px}
+.moo-graph-toolbar-search>input{width:100%;height:36px;font-size:12px}
+.moo-graph-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.moo-graph-zoom{display:inline-flex;align-items:center;border:1px solid var(--moo-color-border);border-radius:8px;background:var(--moo-color-surface);overflow:hidden}
+.moo-graph-zoom button{min-width:34px;height:34px;padding:0 9px;border:0;border-right:1px solid var(--moo-color-border);background:transparent;color:var(--moo-color-text,var(--dsw-alias-label-primary));font:inherit;font-size:14px;line-height:1;cursor:pointer}
+.moo-graph-zoom button:last-child{border-right:0;border-left:1px solid var(--moo-color-border);font-size:11px}
+.moo-graph-zoom button:hover:not(:disabled){background:var(--moo-color-accent-soft);color:var(--moo-color-accent)}
+.moo-graph-zoom button:disabled{opacity:.4;cursor:default}
+.moo-graph-zoom output{min-width:48px;padding:0 4px;text-align:center;font-size:11px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+.moo-graph-size{display:inline-flex;align-items:center;gap:7px;font-size:11px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
+.moo-graph-size select{height:34px;padding:0 8px;border:1px solid var(--moo-color-border);border-radius:7px;background:var(--moo-color-surface);color:var(--moo-color-text,var(--dsw-alias-label-primary));font:inherit;font-size:11px;cursor:pointer}
+.moo-graph-viewport,
+.moo-modeling-graph{position:relative;width:100%;min-width:0;height:clamp(390px,56vh,560px);overflow:hidden;border:1px solid var(--moo-color-border);border-radius:10px;background-color:var(--moo-color-canvas);background-image:radial-gradient(color-mix(in srgb,var(--moo-color-border) 60%,transparent) .75px,transparent .75px);background-size:18px 18px;margin:14px 0 12px;touch-action:pan-y;overscroll-behavior:contain;cursor:grab}
+.moo-modeling-graph.is-dragging{cursor:grabbing}
+.moo-modeling-graph.is-compact{height:clamp(180px,28vh,260px);margin:8px 0 4px}
+.moo-modeling-graph>svg{display:block;width:100%;height:100%;min-width:0;max-height:none;margin:0;color:var(--moo-color-text-muted,var(--dsw-alias-label-secondary));user-select:none}
+.moo-graph-empty{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--dsw-alias-label-secondary);pointer-events:none}
+.moo-graph-empty p{margin:0;font-size:12px}
+.moo-graph-hint{position:absolute;left:12px;bottom:10px;max-width:calc(100% - 24px);padding:4px 9px;border:1px solid var(--moo-color-border);border-radius:999px;background:color-mix(in srgb,var(--moo-color-surface) 88%,transparent);color:var(--dsw-alias-label-tertiary);font-size:10px;line-height:1.6;pointer-events:none;backdrop-filter:blur(4px)}
+.moo-graph-focus-strip{position:absolute;left:12px;right:12px;bottom:10px;z-index:2;display:flex;align-items:center;gap:5px 9px;flex-wrap:wrap;max-height:66px;overflow:hidden;padding:7px 10px;border:1px solid color-mix(in srgb,var(--moo-color-accent) 28%,var(--moo-color-border));border-radius:8px;background:color-mix(in srgb,var(--moo-color-surface) 94%,transparent);color:var(--dsw-alias-label-secondary);font-size:10px;line-height:1.6;pointer-events:none;backdrop-filter:blur(6px);box-shadow:0 4px 18px color-mix(in srgb,var(--moo-color-text) 8%,transparent)}
+.moo-graph-focus-strip>strong{font-size:11px;font-weight:600;color:var(--moo-color-text,var(--dsw-alias-label-primary))}
+.moo-graph-focus-count{white-space:nowrap;color:var(--dsw-alias-label-tertiary)}
+.moo-graph-focus-chips{display:flex;align-items:center;gap:4px 6px;flex-wrap:wrap;min-width:0}
+.moo-graph-focus-chips>span{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:5px;background:var(--moo-color-accent-soft);color:var(--dsw-alias-label-secondary);white-space:nowrap}
+.moo-graph-focus-chips b{font-weight:600;color:var(--moo-color-accent)}
+.moo-graph-node{cursor:pointer;outline:none}
+.moo-graph-node .moo-graph-node-card{fill:var(--moo-color-surface);stroke:var(--moo-color-border);stroke-width:1;transition:stroke .16s ease,fill .16s ease}
+.moo-graph-node .moo-graph-node-accent{fill:var(--moo-color-accent,var(--dsw-alias-button-primary-bg));opacity:.72}
+.moo-graph-node .moo-graph-node-title{fill:var(--moo-color-text,var(--dsw-alias-label-primary));font-weight:600;letter-spacing:0}
+.moo-graph-node .moo-graph-node-key{fill:var(--dsw-alias-label-tertiary);font-family:var(--moo-font-mono,"Cascadia Code",Consolas,monospace);letter-spacing:0}
+.moo-graph-node:hover .moo-graph-node-card,.moo-graph-node:focus-visible .moo-graph-node-card,.moo-graph-node.is-focus .moo-graph-node-card{stroke:var(--moo-color-accent,var(--dsw-alias-button-primary-bg));stroke-width:2}
+.moo-graph-node.is-focus .moo-graph-node-card{fill:var(--moo-color-accent-soft)}
+.moo-graph-node.is-related .moo-graph-node-card{stroke:color-mix(in srgb,var(--moo-color-accent) 52%,var(--moo-color-border))}
+.moo-graph-node.is-muted{opacity:.28}
+.moo-graph-node,.moo-graph-edge{transition:opacity .16s ease}
+.moo-graph-edge path{stroke-opacity:.4;stroke-width:1.2;transition:stroke-opacity .16s ease,stroke-width .16s ease}
+.moo-graph-edge.is-active path{stroke:var(--moo-color-accent);stroke-opacity:.95;stroke-width:1.9}
+.moo-graph-edge.is-muted{opacity:.14}
+.moo-graph-edge.is-muted .moo-graph-edge-badge,.moo-graph-edge.is-muted .moo-graph-edge-number{opacity:0}
+.moo-graph-edge-badge{fill:var(--moo-color-canvas);stroke:var(--moo-color-border);stroke-width:1;opacity:.64;transition:opacity .16s ease}
+.moo-graph-edge-number{font-size:9px;font-weight:600;fill:var(--moo-color-accent);pointer-events:none;opacity:.72;transition:opacity .16s ease}
+.moo-graph-edge.is-active .moo-graph-edge-badge,.moo-graph-edge.is-active .moo-graph-edge-number{opacity:1}
+.moo-graph-edge-label{font-size:10.5px;fill:var(--moo-color-text,var(--dsw-alias-label-primary));paint-order:stroke;stroke:var(--moo-color-canvas);stroke-width:5px;stroke-linejoin:round;pointer-events:none}
+.moo-graph-legend,.moo-graph-objects{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--moo-color-border);font-size:11px;line-height:1.75;color:var(--dsw-alias-label-secondary);min-width:0}
+.moo-graph-legend>summary,.moo-graph-objects>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 0;list-style:none;cursor:pointer;font-size:11px;font-weight:500;color:var(--moo-color-text,var(--dsw-alias-label-primary))}
+.moo-graph-legend>summary::-webkit-details-marker,.moo-graph-objects>summary::-webkit-details-marker{display:none}
+.moo-graph-legend>summary>span:last-child,.moo-graph-objects>summary>span:last-child{color:var(--dsw-alias-label-tertiary);font-weight:400;font-variant-numeric:tabular-nums}
+.moo-graph-legend>summary::after,.moo-graph-objects>summary::after{content:"⌄";color:var(--dsw-alias-label-tertiary);font-size:12px;transition:transform .16s ease}
+.moo-graph-legend[open]>summary::after,.moo-graph-objects[open]>summary::after{transform:rotate(180deg)}
+.moo-graph-legend>p{margin:6px 0 8px;font-size:10px;color:var(--dsw-alias-label-tertiary)}
+.moo-graph-legend ol{max-height:150px;overflow:auto;margin:0;padding:2px 0 2px 24px;display:grid;gap:4px;overscroll-behavior:contain}
+.moo-graph-legend li>span{display:block;font-size:10px;color:var(--dsw-alias-label-tertiary)}
+.moo-graph-object-list{max-height:150px;overflow:auto;margin-top:8px;padding:2px;overscroll-behavior:contain}
+.moo-graph-object-list>button{padding:9px 12px;font-size:11px}
+.moo-modeling-graph-page>.moo-relation-panel{max-height:min(460px,58vh);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.moo-relation-panel>.moo-object-section-heading{position:sticky;top:-22px;z-index:2;margin:-22px -22px 12px;padding:22px;background:var(--moo-color-surface);border-bottom:1px solid var(--moo-color-border)}
+.moo-relation-panel .moo-modeling-card+.moo-modeling-card{margin-top:10px}
+@container(max-width:550px){.moo-graph-toolbar{align-items:stretch}.moo-graph-toolbar-search{flex:1 1 100%;max-width:none}.moo-graph-controls{justify-content:space-between}.moo-graph-hint{font-size:9px}.moo-graph-focus-strip{max-height:76px;font-size:9px}.moo-graph-focus-strip>strong{font-size:10px}.moo-graph-legend ol,.moo-graph-object-list{max-height:180px}.moo-relation-panel>.moo-object-section-heading{top:-17px;margin:-17px -14px 10px;padding:17px 14px}}
+@media(prefers-reduced-motion:reduce){.moo-graph-node,.moo-graph-edge,.moo-graph-node .moo-graph-node-card,.moo-graph-edge path,.moo-graph-edge-badge,.moo-graph-edge-number,.moo-graph-legend>summary::after,.moo-graph-objects>summary::after{transition:none}}
+
+/* Graph page frame: use the wide workbench for a short, single-screen overview. */
+.moo-object-content[data-page="本体图谱"]{padding:18px 22px 24px}
+.moo-object-content[data-page="本体图谱"] .moo-workbench-heading{min-height:0;margin-bottom:12px;align-items:center}
+.moo-object-content[data-page="本体图谱"] .moo-workbench-heading h1{font-size:22px;margin-bottom:2px}
+.moo-object-content[data-page="本体图谱"] .moo-workbench-heading p:not(.moo-object-eyebrow){font-size:11px;line-height:1.6;margin:0}
+.moo-object-content[data-page="本体图谱"] .moo-workbench-heading .moo-object-eyebrow{margin-bottom:2px!important}
+.moo-object-content[data-page="本体图谱"] .moo-workbench-heading .moo-object-actions button{min-height:32px}
+.moo-object-content[data-page="本体图谱"] .moo-modeling-panel{padding:18px}
+.moo-object-content[data-page="本体图谱"] .moo-graph-panel .moo-object-section-heading h2{font-size:15px}
+.moo-object-content[data-page="本体图谱"] .moo-graph-panel .moo-object-section-heading p{font-size:11px;line-height:1.6;margin:3px 0 0}
+.moo-object-content[data-page="本体图谱"] .moo-graph-toolbar{margin-top:12px}
+.moo-object-content[data-page="本体图谱"] .moo-modeling-graph{height:clamp(380px,52vh,520px);margin:10px 0}
+.moo-modeling-graph-page{grid-template-columns:minmax(0,1fr) minmax(320px,0.42fr);gap:18px;align-items:start}
+.moo-modeling-graph-page>.moo-graph-panel{min-width:0}
+.moo-modeling-graph-page>.moo-relation-panel{max-height:calc(100vh - 220px);height:auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.moo-relation-panel>.moo-object-section-heading{top:-18px;margin:-18px -18px 10px;padding:18px}
+.moo-relation-panel .moo-modeling-card{padding:12px 14px}
+.moo-relation-panel .moo-modeling-card h4{font-size:13px;margin:0 0 5px}
+.moo-relation-panel .moo-modeling-card p{font-size:11px;line-height:1.55;margin:2px 0}
+.moo-relation-panel .moo-modeling-card .moo-object-actions{margin-top:8px;padding-top:8px;gap:6px}
+.moo-relation-panel .moo-modeling-card .moo-object-actions>button{min-height:28px;font-size:11px}
+.moo-graph-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin-top:8px}
+.moo-graph-details.is-single{grid-template-columns:1fr}
+.moo-graph-details>.moo-graph-legend,.moo-graph-details>.moo-graph-objects{margin:0;padding-top:8px}
+.moo-graph-details .moo-graph-legend ol,.moo-graph-details .moo-graph-object-list{max-height:140px}
+@container(max-width:1320px){
+  .moo-modeling-graph-page{grid-template-columns:1fr}
+  .moo-modeling-graph-page{align-items:stretch}
+  .moo-modeling-graph-page>.moo-relation-panel{height:auto;max-height:320px}
+  .moo-object-content[data-page="本体图谱"] .moo-modeling-graph{height:clamp(380px,52vh,520px)}
+}
+@container(max-width:550px){
+  .moo-object-content[data-page="本体图谱"]{padding:14px 12px 18px}
+  .moo-object-content[data-page="本体图谱"] .moo-workbench-heading{margin-bottom:10px}
+  .moo-object-content[data-page="本体图谱"] .moo-workbench-heading p:not(.moo-object-eyebrow){display:none}
+  .moo-object-content[data-page="本体图谱"] .moo-modeling-panel{padding:14px}
+  .moo-modeling-graph-page{gap:14px}
+  .moo-modeling-graph-page>.moo-relation-panel{max-height:320px}
+  .moo-relation-panel>.moo-object-section-heading{top:-14px;margin:-14px -14px 8px;padding:14px}
+  .moo-graph-details{grid-template-columns:1fr;gap:0}
+}
