@@ -76,6 +76,21 @@ test('a dense business ontology wraps into a readable fixed-canvas layout instea
   assert.ok(Math.max(...layout.nodes.map(node => node.row)) <= 6, 'a hierarchy band should wrap after at most seven rows');
 });
 
+test('high-degree hubs are vertically centered in their reading column', () => {
+  const objects = Array.from({ length: 28 }, (_, index) => ({ id: `root-${index}`, name: `根对象 ${index + 1}` }));
+  const edges = Array.from({ length: 12 }, (_, index) => ({
+    from: 'root-0',
+    to: `root-${index + 1}`,
+    label: `业务关系 ${index + 1}`,
+  }));
+  const layout = computeGraphLayout(objects, edges, 'standard');
+  const hub = layout.positions.get('root-0');
+  assert.ok(hub);
+  const columnRows = layout.nodes.filter(node => node.subColumn === hub.subColumn).map(node => node.row);
+  const centerRow = (Math.min(...columnRows) + Math.max(...columnRows)) / 2;
+  assert.ok(Math.abs(hub.row - centerRow) <= 1, `hub row ${hub.row} should stay near column center ${centerRow}`);
+});
+
 test('a deep tree keeps every node after its parent and preserves finite non-overlapping positions', () => {
   const objects = [{ id: 'level-0', key: 'level_0', name: '第 0 层' }];
   const edges = [];

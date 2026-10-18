@@ -73,6 +73,7 @@ export function Topology({
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const [focusId, setFocusId] = useState<string | null>(null);
+  const [hotEdge, setHotEdge] = useState<number | null>(null);
   const [viewportWidth, setViewportWidth] = useState(VIEW_WIDTH);
 
   const nodesKey = nodes.map(node => `${node.id}:${node.name}:${node.key || ''}`).join('|');
@@ -153,6 +154,7 @@ export function Topology({
     setZoom(1);
     setPan({ x: 0, y: 0 });
     setFocusId(null);
+    setHotEdge(null);
   }, [nodeSize, nodesKey]);
 
   const resetView = () => {
@@ -253,8 +255,11 @@ export function Topology({
       >
         <svg role="group" aria-label={label} viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`} preserveAspectRatio="xMidYMid meet">
           <defs>
-            <marker id={arrowId} markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto-start-reverse">
-              <path d="M0 0L7 3L0 6" fill="currentColor" />
+            <marker id={arrowId} markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto-start-reverse">
+              <path className="moo-graph-arrow-business" d="M0 0L8 3L0 6" />
+            </marker>
+            <marker id={`${arrowId}-hierarchy`} markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto-start-reverse">
+              <path className="moo-graph-arrow-hierarchy" d="M0 0L8 3L0 6" />
             </marker>
           </defs>
           <g transform={transform}>
@@ -266,23 +271,35 @@ export function Topology({
                 const direction = edge.direction || 'forward';
                 const route = routeGraphEdge(source, target, layout.metrics, lanes[index], pairCounts.get(pairKeys[index]!) || 1, !edge.hierarchy);
                 const relationNumber = edge.hierarchy ? 0 : relations.indexOf(edge) + 1;
-                const active = Boolean(focusId && (edge.from === focusId || edge.to === focusId));
-                const muted = Boolean(focusId && !active);
+                const nodeActive = Boolean(focusId && (edge.from === focusId || edge.to === focusId));
+                const hot = hotEdge === index;
+                const active = nodeActive || hot;
+                const muted = Boolean(focusId && !nodeActive && !hot);
+                const markerId = edge.hierarchy ? `${arrowId}-hierarchy` : arrowId;
                 return (
-                  <g key={`${edge.from}-${edge.to}-${index}`} aria-label={`${edge.label} · ${directionName(direction)}`} className={`moo-graph-edge${active ? ' is-active' : ''}${muted ? ' is-muted' : ''}`}>
+                  <g
+                    key={`${edge.from}-${edge.to}-${index}`}
+                    aria-label={`${edge.label} · ${directionName(direction)}`}
+                    className={`moo-graph-edge${edge.hierarchy ? ' is-hierarchy' : ''}${active ? ' is-active' : ''}${hot ? ' is-hot' : ''}${muted ? ' is-muted' : ''}`}
+                    onMouseEnter={() => setHotEdge(index)}
+                    onMouseLeave={() => setHotEdge(current => current === index ? null : current)}
+                  >
                     <title>{`${edge.label} · ${directionName(direction)}`}</title>
+                    <path className="moo-graph-edge-hit" d={route.path} fill="none" stroke="transparent" strokeWidth="12" />
+                    <path className="moo-graph-edge-halo" d={route.path} fill="none" vectorEffect="non-scaling-stroke" />
                     <path
+                      className="moo-graph-edge-line"
                       d={route.path}
                       fill="none"
                       stroke="currentColor"
                       strokeDasharray={edge.hierarchy ? '5 4' : undefined}
                       vectorEffect="non-scaling-stroke"
-                      markerStart={direction === 'bidirectional' ? `url(#${arrowId})` : undefined}
-                      markerEnd={direction === 'forward' || direction === 'bidirectional' ? `url(#${arrowId})` : undefined}
+                      markerStart={direction === 'bidirectional' ? `url(#${markerId})` : undefined}
+                      markerEnd={direction === 'forward' || direction === 'bidirectional' ? `url(#${markerId})` : undefined}
                     />
                     {!edge.hierarchy && (
                       <>
-                        <circle className="moo-graph-edge-badge" cx={route.labelX} cy={route.labelY} r="9" />
+                        <circle className="moo-graph-edge-badge" cx={route.labelX} cy={route.labelY} r="9.5" />
                         <text className="moo-graph-edge-number" x={route.labelX} y={route.labelY + 3.2} textAnchor="middle">{relationNumber}</text>
                       </>
                     )}
@@ -325,6 +342,18 @@ export function Topology({
                   </g>
                 );
               })}
+            </g>
+            <g className="moo-graph-edge-labels" aria-hidden="true">
+              {(() => {
+                if (hotEdge === null) return null;
+                const edge = visibleEdges[hotEdge];
+                if (!edge || edge.hierarchy) return null;
+                const source = layout.positions.get(edge.from);
+                const target = layout.positions.get(edge.to);
+                if (!source || !target) return null;
+                const route = routeGraphEdge(source, target, layout.metrics, lanes[hotEdge], pairCounts.get(pairKeys[hotEdge]!) || 1, true);
+                return <text className="moo-graph-edge-label" x={route.labelX} y={route.labelY - 14} textAnchor="middle">{clip(edge.label, 24)}</text>;
+              })()}
             </g>
           </g>
         </svg>

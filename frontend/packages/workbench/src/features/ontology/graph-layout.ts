@@ -207,10 +207,21 @@ export function computeGraphLayout(
     const levelHeight = shape.rows * cellHeight - metrics.rowGap;
     const fullHeight = maxRows * cellHeight - metrics.rowGap;
     const startY = Math.max(0, (fullHeight - levelHeight) / 2);
+    const slots: { subColumn: number; row: number }[] = [];
+    for (let subColumn = 0; subColumn < shape.columns; subColumn++) {
+      for (let row = 0; row < shape.rows; row++) slots.push({ subColumn, row });
+    }
+    // Keep the hub in its own reading column, but center it vertically so its
+    // long links fan out instead of stacking against the top edge.
+    const hubSlotIndex = Math.min(shape.nodes.length - 1, Math.floor((shape.rows - 1) / 2));
+    if (hubSlotIndex > 0) {
+      const first = shape.nodes[0]!;
+      shape.nodes[0] = shape.nodes[hubSlotIndex]!;
+      shape.nodes[hubSlotIndex] = first;
+    }
     for (let index = 0; index < shape.nodes.length; index++) {
       const node = shape.nodes[index]!;
-      const subColumn = Math.floor(index / shape.rows);
-      const row = index % shape.rows;
+      const { subColumn, row } = slots[index]!;
       const x = cursorX + subColumn * cellWidth;
       const y = startY + row * cellHeight;
       placed.push({
