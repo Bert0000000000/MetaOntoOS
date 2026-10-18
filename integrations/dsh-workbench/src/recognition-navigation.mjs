@@ -6,7 +6,7 @@ export function observeRecognitionNavigation(target,selectPanel){
   if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
   const anchor=event.target?.closest?.('a[href]');if(!anchor||anchor.hasAttribute('download'))return;
   let url;try{url=new URL(anchor.getAttribute('href'));}catch{return;}
-  if(!['http:','https:'].includes(url.protocol)||url.origin!==target.location.origin||url.username||url.password||url.pathname!=='/'||url.search||!recognitionTaskFromHash(url.hash))return;
+  if(!['http:','https:'].includes(url.protocol)||url.origin!==target.location.origin||url.username||url.password||!['/','/workbench'].includes(url.pathname)||url.search||!recognitionTaskFromHash(url.hash))return;
   // Capture before the official Markdown external-link delegate. Other URLs
   // and modified activations retain the host's normal navigation semantics.
   event.preventDefault();event.stopImmediatePropagation();

@@ -36,6 +36,7 @@ const suites = {
   ],
   platform: [
     'frontend/tests/account-auth.browser.mjs',
+    'frontend/tests/entry-routing.browser.mjs',
     'frontend/tests/website-browser.mjs',
     'integrations/dsh-workbench/scripts/test-platform-browser.mjs',
     'integrations/dsh-workbench/scripts/test-ontology-persistence-browser.mjs',

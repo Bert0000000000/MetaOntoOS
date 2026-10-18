@@ -4,12 +4,12 @@ import {randomUUID} from 'node:crypto';
 import {dismissNativeSetup} from '../../scripts/browser-support.mjs';
 
 export async function loginOwner(page,origin,owner,password) {
- await page.goto(origin+'/website/login');
+ await page.goto(origin+'/login');
  await page.getByLabel('工作邮箱',{exact:true}).fill(owner.email);
  await page.getByLabel('密码',{exact:true}).fill(password);
  await page.getByRole('button',{name:'登录并进入工作台',exact:true}).click();
  // Native login may cold-start an account container (90s pool budget + 10s admission).
- await page.waitForURL(url=>url.pathname==='/',{waitUntil:'domcontentloaded',timeout:100000});
+ await page.waitForURL(url=>url.pathname==='/workbench',{waitUntil:'domcontentloaded',timeout:100000});
  await page.getByTestId('platform-home').waitFor();
  const session=await page.request.get(origin+'/metaontoos-platform/auth/session',{headers:{Origin:origin}});assert.equal(session.status(),200);assert.equal((await session.json()).user?.id,owner.accountId,'Native home must confirm the intended active owner');
  await page.locator('[data-conversation-session]').waitFor({timeout:30000});

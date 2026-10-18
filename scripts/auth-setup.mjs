@@ -19,7 +19,7 @@ try {
   if(current.bootstrapEmail!==bootstrap.email)throw new Error();
   if(!process.argv.includes('--check')){
     if(process.platform!=='win32')throw new Error();
-    const target=origin+'/website/login#setup='+encodeURIComponent(bootstrap.token);
+    const target=origin+'/login#setup='+encodeURIComponent(bootstrap.token);
     const script=`Start-Process -FilePath '${target.replaceAll("'","''")}'`;
     execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(script,'utf16le').toString('base64')],{windowsHide:true,stdio:'ignore'});
   }

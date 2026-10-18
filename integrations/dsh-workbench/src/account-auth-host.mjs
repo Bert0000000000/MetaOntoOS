@@ -101,12 +101,12 @@ export function createAccountAuthHandler({ config, authorize, origin, authentica
       const redirect = (location, cookies = []) => { res.writeHead(303, { ...headers, Location: location, ...(cookies.length ? { 'Set-Cookie': cookies } : {}) }); res.end(); };
       let result, validSession;
       try { result = await requestAccountApi(config, '/session', { cookie }); validSession = result.status === 200 ? sessionProjection(result.payload) : undefined; }
-      catch { return redirect(`${currentOrigin}/website/login`); }
-      if (!validSession || Date.parse(validSession.expiresAt) <= Date.now()) return redirect(`${currentOrigin}/website/login`, result.cookies);
+      catch { return redirect(`${currentOrigin}/login`); }
+      if (!validSession || Date.parse(validSession.expiresAt) <= Date.now()) return redirect(`${currentOrigin}/login`, result.cookies);
       const permissionRejection = await checkAccountManagement(config, cookie);
       if (permissionRejection !== undefined) return finish(permissionRejection, { message: permissionRejection === 403 ? '当前工作台的原生会话和工具仅向可信管理员开放。' : '无法确认工作台访问权限，请重新登录。' });
       if (typeof authenticatedUrl !== 'function') return finish(503, { message: '工作台准入尚未配置。' });
-      return redirect(authenticatedUrl(`${currentOrigin}/`), result.cookies);
+      return redirect(authenticatedUrl(`${currentOrigin}/workbench`), result.cookies);
     }
     let result;
     try { result = await requestAccountApi(config, path, { cookie, method: req.method, body, origin: currentOrigin }); }

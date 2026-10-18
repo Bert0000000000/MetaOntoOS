@@ -9,8 +9,6 @@ import {pathToFileURL} from 'node:url';
 import {setTimeout as delay} from 'node:timers/promises';
 import type {RuntimeConfig} from '../src/config.ts';
 import {createApp} from '../src/app.ts';
-// @ts-ignore official host adapter boundaries
-import {accountWebserverPatch,accountWebserverEntry} from '../../integrations/dsh-workbench/src/account-webserver-patch.mjs';
 // @ts-ignore official host adapter boundary
 import {dshRuntimePatch} from '../../integrations/dsh-workbench/src/dsh-runtime-patch.mjs';
 // @ts-ignore native onboarding controls
@@ -37,7 +35,7 @@ export async function verifyPersonalAiNative({root,config,browser,password,outpu
     const patch=resolve(caseRoot,'workbench.patch.yml');
     // This fixture exercises personal persistence without configuring a native model credential.
     const onboarding='- id: ui-settings-models\n  config:\n    credentialOnboarding: false\n';
-    await writeFile(patch,`${accountWebserverPatch(accountWebserverEntry)}${dshRuntimePatch()}${onboarding}- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- id: workspace-controller\n  config:\n    documentsDirectory: ${JSON.stringify(resolve(caseRoot,'documents'))}\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(pathToFileURL(resolve(caseRoot,'plugin/host.mjs')).href)}\n`);
+    await writeFile(patch,`${dshRuntimePatch()}${onboarding}- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- id: workspace-controller\n  config:\n    documentsDirectory: ${JSON.stringify(resolve(caseRoot,'documents'))}\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(pathToFileURL(resolve(caseRoot,'plugin/host.mjs')).href)}\n`);
     // Start a clean fixture home without inheriting model credentials from this terminal.
     const env:NodeJS.ProcessEnv={};
     for(const [key,value]of Object.entries(process.env))if(/^(?:path|systemroot|windir|temp|tmp|comspec|pathext|userprofile|appdata|localappdata|home)$/i.test(key))env[key]=value;
@@ -58,11 +56,11 @@ export async function verifyPersonalAiNative({root,config,browser,password,outpu
     page.on('pageerror',()=>errors.push('Native page runtime error'));
     page.on('request',(request:any)=>{if(request.method()==='POST'&&/\b(?:prompt|send-message|chat\/completions|responses)\b/.test(new URL(request.url()).pathname))modelRequests.push(new URL(request.url()).pathname);});
     page.on('response',async(response:any)=>{if(new URL(response.url()).pathname==='/plugins/')delivered||=(await response.body()).includes(client);});
-    await page.goto(origin+'/website/login');
+    await page.goto(origin+'/login');
     await page.getByLabel('工作邮箱',{exact:true}).fill(config.auth!.bootstrapEmail);
     await page.getByLabel('密码',{exact:true}).fill(password);
     await page.getByRole('button',{name:'登录并进入工作台',exact:true}).click();
-    await page.waitForURL((url:URL)=>url.pathname==='/');
+    await page.waitForURL((url:URL)=>url.pathname==='/workbench');
     await page.getByTestId('platform-home').waitFor();await dismissNativeSetup(page,10000);
     await page.getByRole('button',{name:'设置',exact:true}).click();
     await page.getByRole('dialog',{name:'设置',exact:true}).waitFor();
@@ -71,7 +69,7 @@ export async function verifyPersonalAiNative({root,config,browser,password,outpu
       await page.locator('.personal-ai--embedded').waitFor();
       await page.getByText(config.auth!.bootstrapEmail,{exact:true}).waitFor();
       assert.equal(await page.getByRole('link',{name:'个人 AI 设置',exact:true}).count(),0);
-      assert.equal(new URL(page.url()).pathname,'/');
+      assert.equal(new URL(page.url()).pathname,'/workbench');
       assert.equal(delivered,true,'Native runtime must serve the tested compiled client');
     });
     const key=newKey(),name='原生个人配置验收';

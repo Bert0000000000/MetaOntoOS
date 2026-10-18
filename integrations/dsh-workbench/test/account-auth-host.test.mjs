@@ -132,8 +132,8 @@ test('enter grants only a validated backend session and current account-manageme
   const host = await proxy(t, upstream, { authenticatedUrl: url => { grants.push(url); return url + '?fixture-admission'; } });
   const response = await fetch(host.url + prefix + '/enter', { ...post(host.url, '', 'application/x-www-form-urlencoded'), headers: { ...post(host.url, '', 'application/x-www-form-urlencoded').headers, Cookie: 'dsh_fixture=discard; metaontoos_session=fixture-session' } });
   assert.equal(response.status, 303);
-  assert.equal(response.headers.get('location'), host.url + '/?fixture-admission');
-  assert.deepEqual(grants, [host.url + '/']);
+  assert.equal(response.headers.get('location'), host.url + '/workbench?fixture-admission');
+  assert.deepEqual(grants, [host.url + '/workbench']);
   assert.deepEqual(seen, [{ path: '/api/auth/session', cookie: 'metaontoos_session=fixture-session', auth: 'Bearer fixture-private-transport' }, { path: '/api/auth/accounts', cookie: 'metaontoos_session=fixture-session', auth: 'Bearer fixture-private-transport' }]);
 });
 
@@ -148,7 +148,7 @@ test('enter returns members 403 and sends missing, malformed or expired sessions
     status = responseStatus; sessionPayload = payload;
     const response = await submit();
     assert.equal(response.status, 303);
-    assert.equal(response.headers.get('location'), host.url + '/website/login');
+    assert.equal(response.headers.get('location'), host.url + '/login');
   }
   assert.equal(grants, 0);
 });

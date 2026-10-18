@@ -10,7 +10,7 @@ export function PersonalAiPage({ embedded = false }: { embedded?: boolean } = {}
     const [session, setSession] = useState<AccountSession | null>(null), [data, setData] = useState<PersonalAiSnapshot | null>(null), [form, setForm] = useState(empty), [editing, setEditing] = useState(false), [busy, setBusy] = useState(true), [message, setMessage] = useState(''), [reload, setReload] = useState(0);
     const generation = useRef(0), pending = useRef<AbortController | null>(null), busyRef = useRef(false), accountId = useRef('');
     const advanced = useRef<HTMLDetailsElement>(null);
-    const login = '/website/login?returnTo=%2Fwebsite%2Fai-settings';
+    const login = '/login?returnTo=%2Fwebsite%2Fai-settings';
     function clear() { generation.current++; pending.current?.abort(); setData(null); setSession(null); setForm(empty()); setEditing(false); busyRef.current = false; setBusy(false); accountId.current = ''; }
     useEffect(() => {
         const current = ++generation.current, abort = new AbortController();
@@ -135,7 +135,7 @@ export function PersonalAiPage({ embedded = false }: { embedded?: boolean } = {}
             }
         }
     }
-    return <main className={'personal-ai' + (embedded ? ' personal-ai--embedded' : '')}>{!embedded && <header><a href="/website/"><Brand compact/></a><a href="/website/">返回官网</a></header>}<div className="personal-ai-title">{!embedded && <span>ACCOUNT / AI</span>}<h1>{embedded ? 'AI 配置' : '个人 AI 设置'}</h1><p>每个账号使用自己的模型 API Key。</p></div>
+    return <main className={'personal-ai' + (embedded ? ' personal-ai--embedded' : '')}>{!embedded && <header><a href="/"><Brand compact/></a><a href="/">返回官网</a></header>}<div className="personal-ai-title">{!embedded && <span>ACCOUNT / AI</span>}<h1>{embedded ? 'AI 配置' : '个人 AI 设置'}</h1><p>每个账号使用自己的模型 API Key。</p></div>
  <section className="personal-ai-account"><div><strong>{session ? '当前账号' : '账号验证'}</strong><p>{session?.user.email ?? (busy ? '正在验证会话…' : '请登录后管理个人配置。')}</p></div>{session ? !embedded && <button onClick={() => void logout()}>退出账号</button> : !busy && <a href={login}>登录个人账号</a>}<button disabled={busy} onClick={() => setReload(n => n + 1)}>重新读取</button></section>
  {message && <p role="status" className="personal-ai-message">{message}</p>}
  {session && data && <><aside className="personal-ai-status"><strong>已保存修订 {data.state.revision}</strong><p>配置已保存，个人运行环境接入后生效；当前尚未启用模型调用。设置仅属于当前账号。</p></aside><div className="personal-ai-grid"><section className="personal-ai-card"><h2>我的提供商</h2>{!data.state.providers.length && <p>暂无提供商，请添加你的个人配置。</p>}{data.state.providers.map(p => <article key={p.id}><h3>{p.name}</h3><p>{p.kind === 'deepseek' ? 'DeepSeek 协议配置' : 'OpenAI 兼容协议配置'} · {p.hasApiKey ? 'Key 已保存' : '未配置 Key'}</p><p className="personal-ai-url">{p.baseUrl}</p><button disabled={busy} onClick={() => edit(p)}>编辑 {p.name}</button><button disabled={busy} onClick={() => void mutate({ revision: data.state.revision, action: 'provider-delete', payload: { id: p.id } })}>删除 {p.name}</button><label>默认模型<select aria-label={'默认模型 ' + p.name} value={data.state.defaultProviderId === p.id ? data.state.defaultModel ?? '' : ''} disabled={busy} onChange={e => { if (e.target.value)

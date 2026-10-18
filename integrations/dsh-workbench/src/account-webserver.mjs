@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readOntologyApiConfig, sessionCookieHeader } from './ontology-api-host.mjs';
 import { checkAccountManagement } from './account-auth-host.mjs';
 import {revokeRecognition} from './recognition-revocation.mjs';
+import {acceptsHtml} from './website-host.mjs';
 
 const packageRoot = fileURLToPath(new URL('../', import.meta.url));
 const delegatedRoutes = new Set(['/website', '/metaontoos-platform/auth', '/metaontoos-platform/ontology-api', '/metaontoos-platform/shared-api', '/metaontoos-platform/personal-ai-api', '/metaontoos-platform/ai-api']);
@@ -12,11 +13,6 @@ const sessionMutations = new Set(['/metaontoos-platform/auth/logout', '/metaonto
 const permissionMutations = new Set(['/metaontoos-platform/shared-api/commands', '/metaontoos-platform/auth/accounts']);
 const responseHeaders = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
 const rejectionBody = status => JSON.stringify({ message: status === 403 ? '原生工作台仅向当前具有账号管理权限的可信管理员开放。' : status === 401 ? '请先通过官网登录账号。' : '工作台权限暂不可确认，请重试。' });
-const acceptsHtml = value => typeof value === 'string' && value.split(',').some(range => {
-  const [type, ...parameters] = range.split(';');
-  const quality = parameters.find(parameter => /^\s*q\s*=/i.test(parameter));
-  return type.trim().toLowerCase() === 'text/html' && (quality === undefined || Number(quality.split('=', 2)[1]) > 0);
-});
 
 class NativeAccountGate {
   constructor(ctx, { loadConfig, recheckMs, origin }) {
@@ -134,8 +130,8 @@ class NativeAccountGate {
         try { return await handler(req, res); } finally { finish(); }
       }
       const rejected = await this.nativeRejection(config, cookie);
-      if (rejected === 401 && req.method === 'GET' && new URL(req.url || '/', 'http://local').pathname === '/' && acceptsHtml(req.headers.accept)) {
-        res.writeHead(303, { ...responseHeaders, Location: '/website/login' }); res.end(); return;
+      if (rejected === 401 && ['GET','HEAD'].includes(req.method) && ['/workbench','/workbench/'].includes(new URL(req.url || '/', 'http://local').pathname) && acceptsHtml(req.headers.accept)) {
+        res.writeHead(303, { ...responseHeaders, Location: '/login' }); res.end(); return;
       }
       if (rejected !== undefined) return reject(rejected);
       if (req.socket.destroyed) return;
@@ -175,9 +171,31 @@ export function createAccountWebServerClass(BaseWebServer, { loadConfig = () => 
         return new URL(`${this.protocol}//${host}:${this.port}`).origin;
       } });
     }
-    register(route) { return super.register({ ...route, handler: this.accountGate.http(route.handler, delegatedRoutes.has(route.path)||route.kind==='exact'&&route.path===inferenceRoute) }); }
+    register(route) { return super.register({ ...route, handler: this.accountGate.http(route.handler, delegatedRoutes.has(route.path)||route.kind==='exact'&&['/','/login','/login/',inferenceRoute].includes(route.path)) }); }
     registerUpgrade(route) { return super.registerUpgrade({ ...route, handler: this.accountGate.upgrade(route.handler) }); }
-    registerFallback(handler) { return super.registerFallback(this.accountGate.http(handler)); }
+    registerFallback(handler) {
+      return super.registerFallback(this.accountGate.http(async (req,res) => {
+        const url=new URL(req.url||'/','http://local');
+        if (url.pathname==='/workbench/' && ['GET','HEAD'].includes(req.method)) {
+          res.writeHead(303,{'Location':'/workbench'+url.search,'Cache-Control':'no-store'});res.end();return;
+        }
+        // Official dsh serves its index only at /. Keep its relative assets at
+        // the origin root while exposing the page at the separate public URL.
+        if (url.pathname!=='/workbench') return handler(req,res);
+        const original=req.url,writeHead=res.writeHead;
+        req.url='/'+url.search;
+        res.writeHead=function(status,...args){
+          const index=typeof args[0]==='string'?1:0,headers=args[index]??{};
+          const location=headers.location??headers.Location??this.getHeader('location');
+          if(status===303&&['./','/'].includes(location)) args[index]={...headers,location:'/workbench'};
+          if(status===401&&['GET','HEAD'].includes(req.method)&&acceptsHtml(req.headers.accept)){
+            status=303;args[index]={...headers,location:'/login','cache-control':'no-store','referrer-policy':'no-referrer'};
+          }
+          return writeHead.call(this,status,...args);
+        };
+        try { return await handler(req,res); } finally { req.url=original;res.writeHead=writeHead; }
+      }));
+    }
   };
 }
 

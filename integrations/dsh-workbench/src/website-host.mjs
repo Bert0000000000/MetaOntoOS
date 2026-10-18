@@ -5,6 +5,12 @@ import { createHash } from 'node:crypto';
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
 const inside = (base, file) => { const part = relative(base, file); return part !== '..' && !part.startsWith(`..${sep}`) && !isAbsolute(part); };
 const digest = body => createHash('sha256').update(body).digest('hex');
+const publicPages = new Set(['/', '/login', '/login/']);
+export const acceptsHtml = value => typeof value === 'string' && value.split(',').some(range => {
+  const [type, ...parameters] = range.split(';');
+  const quality = parameters.find(parameter => /^\s*q\s*=/i.test(parameter));
+  return type.trim().toLowerCase() === 'text/html' && (quality === undefined || Number(quality.split('=', 2)[1]) > 0);
+});
 
 export async function createWebsiteHandler({ root, authorize }) {
   const base = await realpath(root);
@@ -28,8 +34,8 @@ export async function createWebsiteHandler({ root, authorize }) {
     let path;
     try { path = decodeURIComponent((req.url || '').split('?')[0]); } catch { return finish(400); }
     if (path.includes('\\') || path.includes('\0') || path.split('/').some(part => part === '..' || part === '.')) return finish(400);
-    if (path !== '/website' && !path.startsWith('/website/')) return finish(404);
-    const part = ['/website', '/website/', '/website/login', '/website/login/', '/website/ai-settings', '/website/ai-settings/'].includes(path) ? 'index.html' : path.slice('/website/'.length);
+    if (!publicPages.has(path) && path !== '/website' && !path.startsWith('/website/')) return finish(404);
+    const part = publicPages.has(path) || ['/website', '/website/', '/website/login', '/website/login/', '/website/ai-settings', '/website/ai-settings/'].includes(path) ? 'index.html' : path.slice('/website/'.length);
     if (!files.has(part)) return finish(404);
     try {
       const file = await realpath(resolve(base, part)); if (!inside(base, file)) return finish(403);
@@ -51,7 +57,7 @@ export function createPreviewEntryHandler({ origin, config, platformInstance, au
     if (!platformInstance || config.authMode === 'account' || !config.allowPreview || config.supabaseUrl) return finish(409, 'Local front-end experience is disabled. Use the configured identity entry.');
     // One explicit, empty POST bridges the user's local operator browser via the official exchange.
     // No email/password or business authorization is accepted from the request.
-    res.writeHead(303, { Location: authenticatedUrl(`${origin}/#metaontoos-frontend-preview`), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+    res.writeHead(303, { Location: authenticatedUrl(`${origin}/workbench#metaontoos-frontend-preview`), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
     res.end();
   };
 }
@@ -59,6 +65,7 @@ export function createPreviewEntryHandler({ origin, config, platformInstance, au
 export async function registerWebsiteHost(ctx, { packageRoot, config }) {
   const authorize = req => ctx.connection.requestRejection(req);
   const handler = await createWebsiteHandler({ root: process.env.METAONTOOS_WEBSITE_ROOT || resolve(packageRoot, '../../frontend/apps/website/dist'), authorize });
+  for (const path of publicPages) ctx.effect(() => ctx.webServer.register({ kind: 'exact', path, handler }));
   ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/website', handler }));
   const origin = `http://127.0.0.1:${ctx.webServer.port}`;
   const entry = createPreviewEntryHandler({ origin, config, platformInstance: true, authorize, authenticatedUrl: url => ctx.connection.authenticatedUrl(url) });

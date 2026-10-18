@@ -57,7 +57,7 @@ export function AccountAuthGate({ children, onEnter }: { children: (identity: Pl
     const abort = new AbortController(); pending.current = abort;
     try {
       await auth.logout(abort.signal);
-      if (active.current && !abort.signal.aborted) window.location.assign('/website/login');
+      if (active.current && !abort.signal.aborted) window.location.assign('/login');
     } catch {
       if (active.current && !abort.signal.aborted) setError('暂时无法确认退出，请重试退出。');
     } finally {
@@ -69,7 +69,7 @@ export function AccountAuthGate({ children, onEnter }: { children: (identity: Pl
     <main className="mp-login-entry"><div className="mp-login-form-area"><div className="mp-login-section-label">HuntianOS · 统一工作台</div><h2>登录工作台</h2>
       {checking || busy ? <p role="status" className="mp-login-description">{busy ? '正在退出账号…' : '正在确认登录会话…'}</p> : <>
         {error && <p role="alert" className="mp-login-error">{error}</p>}
-        {logoutStarted.current ? <button type="button" className="mp-login-submit" onClick={() => { void signOut(); }}>重试退出</button> : <a className="mp-login-submit" tabIndex={0} href="/website/login">前往登录<span aria-hidden="true">→</span></a>}
+        {logoutStarted.current ? <button type="button" className="mp-login-submit" onClick={() => { void signOut(); }}>重试退出</button> : <a className="mp-login-submit" tabIndex={0} href="/login">前往登录<span aria-hidden="true">→</span></a>}
       </>}
     </div></main>
   </div>;

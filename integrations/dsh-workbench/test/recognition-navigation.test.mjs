@@ -17,7 +17,7 @@ function navigationFixture(){
 test('exact absolute review clicks stop native delegate and reopen an unchanged task hash',()=>{
  const f=navigationFixture();let delegated=0;f.target.addEventListener('click',()=>delegated++);
  for(const id of ['task-1','task-2','task-2']){
-  const event=f.click('https://platform.example/#ontology-recognition='+id);
+  const event=f.click('https://platform.example/workbench#ontology-recognition='+id);
   assert.equal(event.defaultPrevented,true);assert.equal(f.target.location.hash,'#ontology-recognition='+id);
  }
  assert.equal(delegated,0);assert.equal(f.seen.length,4);assert.equal(f.hashes.length,3);

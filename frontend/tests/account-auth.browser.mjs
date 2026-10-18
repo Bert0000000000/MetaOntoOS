@@ -69,7 +69,7 @@ async function fixture(t, { view = 'login', hash = '', api, mobile = false, cloc
     }
     await route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
   });
-  await page.goto(origin + (view === 'gate' ? '/workbench' : '/website/login') + '?view=' + view + hash, { timeout: 15_000 });
+  await page.goto(origin + (view === 'gate' ? '/workbench' : '/login') + '?view=' + view + hash, { timeout: 15_000 });
   return { page, writes, context };
 }
 
@@ -155,7 +155,7 @@ test('account logout reaches the server and returns to the public login page', a
   const { page, writes } = await fixture(t, { view: 'gate', api: async ({ path, reply }) => { if (path.endsWith('/session')) { await reply(session); return true; } return false; } });
   await page.getByTestId('verified').waitFor();
   await page.getByRole('button', { name: '退出账号' }).click();
-  await page.waitForURL('**/website/login');
+  await page.waitForURL('**/login');
   assert.equal(writes.filter(item => item.path.endsWith('/logout')).length, 1);
   assert.deepEqual(JSON.parse(writes.find(item => item.path.endsWith('/logout')).body), {});
 });
@@ -248,7 +248,7 @@ test('a failed logout stays blocked across focus and permits an explicit server 
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   assert.equal(await page.getByTestId('verified').count(), 0);
   await page.getByRole('button', { name: '重试退出' }).click();
-  await page.waitForURL('**/website/login'); assert.equal(logoutCalls, 2);
+  await page.waitForURL('**/login'); assert.equal(logoutCalls, 2);
 });
 
 test('account permission loss aborts a pending create and permission restoration unlocks a fresh empty-password form', async t => {
@@ -283,7 +283,7 @@ test('the real modal barrier lets keyboard users reach and activate the account 
   assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), '前往登录→');
   assert.equal(await page.getByTestId('background').evaluate(node => node === document.activeElement), false);
   await page.keyboard.press('Enter');
-  await page.waitForURL('**/website/login');
+  await page.waitForURL('**/login');
 });
 
 for (const flow of ['login', 'initialize']) test(`non-administrator ${flow} stays on the public login page instead of navigating to a denied admission response`, async t => {
@@ -303,7 +303,7 @@ for (const flow of ['login', 'initialize']) test(`non-administrator ${flow} stay
   }
   await page.getByRole('button', { name: flow === 'initialize' ? '初始化并进入工作台' : '登录并进入工作台', exact: true }).click();
   await page.getByRole('alert').filter({ hasText: '此账号暂无工作台访问权限，请联系管理员。' }).waitFor();
-  assert.equal(new URL(page.url()).pathname, '/website/login');
+  assert.equal(new URL(page.url()).pathname, '/login');
   assert.equal(permissionChecks, 1);
   assert.equal(writes.filter(item => item.path.endsWith('/enter')).length, 0);
   assert.equal((await page.locator('body').innerText()).includes('provider-secret-fixture'), false);

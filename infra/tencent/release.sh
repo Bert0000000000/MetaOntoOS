@@ -46,7 +46,7 @@ activate() {
   for attempt in $(seq 1 90); do curl --silent --fail http://127.0.0.1:3104/health >/dev/null && break; sleep 2; done
   curl --silent --fail http://127.0.0.1:3104/health >/dev/null || return
   systemctl restart metaontoos-web || return
-  for attempt in $(seq 1 90); do curl --silent --fail http://127.0.0.1:9080/website/login >/dev/null && break; sleep 2; done
+  for attempt in $(seq 1 90); do curl --silent --fail http://127.0.0.1:9080/login >/dev/null && break; sleep 2; done
   node "$selected/infra/tencent/verify.mjs" > "$state/verification-$selected_revision.json" || return
   printf '{"revision":"%s"}\n' "$selected_revision" > "$state/current-release.json" || return
   chmod 644 "$state/current-release.json" || return

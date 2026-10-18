@@ -5,7 +5,9 @@
 | 项目 | 固定值 |
 | --- | --- |
 | 源码 | `D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology`，`main` |
-| 官网、登录、工作台 | [3103](http://127.0.0.1:3103/website/login) |
+| 官网 | [3103/](http://127.0.0.1:3103/) |
+| 登录 | [3103/login](http://127.0.0.1:3103/login) |
+| 工作台 | [3103/workbench](http://127.0.0.1:3103/workbench) |
 | 业务 API | `127.0.0.1:3104` |
 | 既有 Supabase PostgreSQL | `127.0.0.1:56422` |
 | 数据工作区 | `local-ontology`，保留已有本体对象和草稿 |

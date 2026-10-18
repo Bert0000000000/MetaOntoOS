@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import {timingSafeEqual,createHash} from 'node:crypto';
 import {Transform} from 'node:stream';
-import {createWebsiteHandler} from './website-host.mjs';
+import {createWebsiteHandler,acceptsHtml} from './website-host.mjs';
 import {createAccountAuthHandler} from './account-auth-host.mjs';
 import {createOntologyApiHandler,sessionCookieHeader} from './ontology-api-host.mjs';
 import {createSharedApiHandler} from './shared-api-host.mjs';
@@ -48,7 +48,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
   if(Object.keys(req.headers).some(k=>/^(?:x-(?:user|workspace|operator|principal|tenant|role)(?:-|$)|x-forwarded-|forwarded$)/i.test(k)))throw fail(400,'CALLER_IDENTITY_FORBIDDEN');
  }
  const website=await createWebsiteHandler({root:websiteRoot,authorize:()=>undefined});
- const auth=createAccountAuthHandler({config,authorize:()=>undefined,origin,authenticatedUrl:()=>origin+'/',personalRuntime:true});
+ const auth=createAccountAuthHandler({config,authorize:()=>undefined,origin,authenticatedUrl:()=>origin+'/workbench',personalRuntime:true});
  const ontology=createOntologyApiHandler({config,authorize:()=>undefined,origin});
  const shared=createSharedApiHandler({config,authorize:()=>undefined,origin});
  const ai=createAiApiHandler({config,authorize:()=>undefined,origin});
@@ -88,7 +88,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
   // backend rechecks, so a burst of session RPCs cannot create a lock convoy.
   await fresh(binding,{verify:false});
   const target=requestTarget(req),selected=new URL(runtime.origin),destination=new URL(selected.origin);
-  destination.pathname=target.pathname;destination.search=target.search;
+  destination.pathname=target.pathname==='/workbench'?'/':target.pathname;destination.search=target.search;
   if(destination.origin!==selected.origin)throw fail(400,'INVALID_REQUEST_TARGET');
   const headers={Host:runtime.authority,Cookie:runtime.cookie+'; '+binding.cookie,'Accept-Encoding':'identity'};
   if(privateAuthorization)headers.Authorization=privateAuthorization;
@@ -131,8 +131,8 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
    if(closed)throw fail(503);trust(req);
    const url=requestTarget(req),path=url.pathname;
    if(url.searchParams.has('token'))throw fail(400,'NATIVE_TOKEN_FORBIDDEN');
-   if(path==='/website/ai-settings'||path==='/website/ai-settings/')return redirect(res,'/');
-   if(path==='/website'||path.startsWith('/website/'))return website(req,res);
+   if(path==='/website/ai-settings'||path==='/website/ai-settings/')return redirect(res,'/workbench');
+   if(['/', '/login', '/login/'].includes(path)||path==='/website'||path.startsWith('/website/'))return website(req,res);
    if(path==='/metaontoos-platform/config'){
     if(!['GET','HEAD'].includes(req.method))throw fail(405);return json(res,200,{authMode:'account',allowPreview:false,supabaseUrl:null,supabasePublishableKey:null,personalRuntime:true});
    }
@@ -145,7 +145,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
    }
    if(path==='/metaontoos-platform/auth/enter'){
     if(req.method!=='POST'||req.headers.origin!==origin||String(req.headers['content-type']).split(';')[0]!=='application/x-www-form-urlencoded'||(await body(req,1)).length)throw fail(403);
-    await binding(req);return redirect(res,'/');
+    await binding(req);return redirect(res,'/workbench');
    }
    if(path.startsWith('/metaontoos-platform/auth/')){
     const cookie=sessionCookieHeader(req),mutation=req.method==='POST'&&['login','logout','initialize'].includes(path.split('/').at(-1));
@@ -187,7 +187,8 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
    if(req.headers.authorization)throw fail(400,'CALLER_IDENTITY_FORBIDDEN');
    let current;
    try{current=await binding(req,path.startsWith('/api/'));}
-   catch(error){if(error.status===401&&path==='/'&&req.method==='GET'&&String(req.headers.accept).includes('text/html'))return redirect(res,'/website/login');throw error;}
+   catch(error){if(error.status===401&&['/workbench','/workbench/'].includes(path)&&['GET','HEAD'].includes(req.method)&&acceptsHtml(req.headers.accept))return redirect(res,'/login');throw error;}
+   if(path==='/workbench/'&&['GET','HEAD'].includes(req.method))return redirect(res,'/workbench'+url.search);
    if(path==='/metaontoos-platform/personal-runtime'){await pool.ensure(current.owner);await fresh(current,{verify:false});return json(res,200,{status:'ready',accountId:current.owner.accountId});}
    let bytes,filterSettings=false,listBundles=false,listPlugins=false;
    if(path.startsWith('/api/')){

@@ -8,8 +8,12 @@ const check=(condition,message)=>{if(!condition)throw Error(message);};
 try{
  const health=await fetch('http://127.0.0.1:3104/health',{signal:AbortSignal.timeout(10000)});
  check(health.ok&&(await health.json()).ready===true,'Business API readiness failed');
- const website=await fetch('http://127.0.0.1:9080/website/login',{signal:AbortSignal.timeout(10000)});
+ const website=await fetch('http://127.0.0.1:9080/',{signal:AbortSignal.timeout(10000)});
  check(website.ok&&(await website.text()).includes('<html'),'Website failed');
+ const login=await fetch('http://127.0.0.1:9080/login',{signal:AbortSignal.timeout(10000)});
+ check(login.ok&&(await login.text()).includes('<html'),'Login page failed');
+ const workbench=await fetch('http://127.0.0.1:9080/workbench',{headers:{Accept:'text/html'},redirect:'manual',signal:AbortSignal.timeout(10000)});
+ check(workbench.status===303&&workbench.headers.get('location')==='/login','Anonymous workbench navigation did not reach login');
  const auth=await fetch('http://127.0.0.1:9080/metaontoos-platform/auth/config',{signal:AbortSignal.timeout(10000)});
  const authConfig=await auth.json();
  check(auth.ok&&authConfig.mode==='account'&&typeof authConfig.bootstrapRequired==='boolean','Account service unavailable');

@@ -12,7 +12,6 @@ import {createServer} from 'node:net';
 import {setTimeout as delay} from 'node:timers/promises';
 import {verifyTarget} from './local-target.mjs';
 import {dismissNativeSetup} from '../../integrations/dsh-workbench/scripts/browser-support.mjs';
-import {accountWebserverPatch,accountWebserverEntry} from '../../integrations/dsh-workbench/src/account-webserver-patch.mjs';
 import {verifyDshRuntime} from './dsh-runtime-acceptance.mjs';
 import {dshRuntimePatch} from '../../integrations/dsh-workbench/src/dsh-runtime-patch.mjs';
 import {verifyAiAccountSwitch} from './ai-account-acceptance.mjs';
@@ -110,7 +109,7 @@ try {
   const client=await readFile(resolve(integration,liveDirectory,'plugin/client.js'));report.clientSha256=createHash('sha256').update(client).digest('hex');let servedClient=false;
   const documents=resolve(caseRoot,'documents');await mkdir(documents,{recursive:true});
   const patch=resolve(caseRoot,'workbench.patch.yml');
-  await writeFile(patch,`${accountWebserverPatch(accountWebserverEntry)}${dshRuntimePatch()}- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- id: workspace-controller\n  config:\n    documentsDirectory: ${JSON.stringify(documents)}\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(pathToFileURL(resolve(integration,liveDirectory,'plugin/host.mjs')).href)}\n${runtimeAcceptance?`    - id: metaontoos-dsh-acceptance\n      name: ${JSON.stringify(pathToFileURL(resolve(root,'backend/scripts/fixtures/dsh-runtime-probe.mjs')).href)}\n`:''}`);
+  await writeFile(patch,`${dshRuntimePatch()}- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- id: workspace-controller\n  config:\n    documentsDirectory: ${JSON.stringify(documents)}\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(pathToFileURL(resolve(integration,liveDirectory,'plugin/host.mjs')).href)}\n${runtimeAcceptance?`    - id: metaontoos-dsh-acceptance\n      name: ${JSON.stringify(pathToFileURL(resolve(root,'backend/scripts/fixtures/dsh-runtime-probe.mjs')).href)}\n`:''}`);
   api=launch('api',apiArgs,resolve(root,'backend'));
   await waitFor(async()=>{try{return (await fetch('http://127.0.0.1:'+apiPort+'/health')).ok;}catch{return false;}},'API');
   const workbenchArgs=[resolve(integration,'.local/node_modules/@deepseek-ai/dsh/lib/bin.js'),'--profile','web','--patch',patch,'--host','127.0.0.1','--port',String(webPort),'--no-open'];
@@ -132,10 +131,10 @@ try {
     sockets.push(state);socket.on('framesent',()=>state.established=true);socket.on('framereceived',()=>state.established=true);socket.on('close',()=>state.closed=true);socket.on('socketerror',()=>state.closed=true);
   });
   await check('真实GoTrue初始化仅专用验收管理员，原生门禁允许进入正式工作台',async()=>{
-    await page.goto(origin+'/website/login#setup='+bootstrapToken,{waitUntil:'domcontentloaded'});
+    await page.goto(origin+'/login#setup='+bootstrapToken,{waitUntil:'domcontentloaded'});
     await page.getByLabel('管理员邮箱',{exact:true}).waitFor();assert.equal(await page.getByLabel('管理员邮箱',{exact:true}).inputValue(),adminEmail);
     assert.equal(new URL(page.url()).hash,'');await page.getByLabel('设置密码',{exact:true}).fill(password);await page.getByLabel('确认密码',{exact:true}).fill(password);
-    await page.getByRole('button',{name:'初始化并进入工作台',exact:true}).click();await page.waitForURL(url=>url.pathname==='/');await dismissNativeSetup(page,runtimeAcceptance?10000:3000);await page.getByTestId('platform-home').waitFor();
+    await page.getByRole('button',{name:'初始化并进入工作台',exact:true}).click();await page.waitForURL(url=>url.pathname==='/workbench');await dismissNativeSetup(page,runtimeAcceptance?10000:3000);await page.getByTestId('platform-home').waitFor();
     const session=await apiCall('/metaontoos-platform/auth/session');assert.equal(session.status,200);assert.equal(session.body.user.email,adminEmail);createdUsers.set(session.body.user.id,adminEmail);
     assert.equal((await provider('admin/users/'+session.body.user.id)).body.email,adminEmail);
     const cookies=await context.cookies();assert.equal(cookies.find(cookie=>cookie.name==='metaontoos_session').httpOnly,true);
@@ -144,10 +143,10 @@ try {
   if(runtimeAcceptance)await verifyDshRuntime({page,apiCall,check,waitFor,report,out,restartWorkbench:async()=>{
     await stop(workbench);await free(webPort);workbench=launch('workbench-restarted',workbenchArgs);
     await waitFor(async()=>{try{const r=await fetch(origin+'/metaontoos-platform/auth/config');return r.ok&&(await r.json()).mode==='account';}catch{return false;}},'Cold-restarted workbench');
-    documentGeneration++;await page.goto(origin+'/website/login',{waitUntil:'domcontentloaded'});
+    documentGeneration++;await page.goto(origin+'/login',{waitUntil:'domcontentloaded'});
     // Re-enter using the existing business session; the host may rotate its admission token.
     await page.evaluate(()=>{const form=document.createElement('form');form.method='POST';form.action='/metaontoos-platform/auth/enter';document.body.append(form);form.submit();});
-    await page.waitForURL(url=>url.pathname==='/');await page.getByTestId('platform-home').waitFor();await dismissNativeSetup(page,10000);
+    await page.waitForURL(url=>url.pathname==='/workbench');await page.getByTestId('platform-home').waitFor();await dismissNativeSetup(page,10000);
   }});
   let state,draftId;
   await check('正式共享账号页创建真实Auth用户，角色绑定与本体持久读写贯通',async()=>{
@@ -171,7 +170,7 @@ try {
     await page.screenshot({path:resolve(out,'merged-ontology.png')});
   });
   const aiMethod=!runtimeAcceptance?await verifyAiAccountSwitch({page,context,check,apiCall,admin,workspaceId,adminEmail,writerEmail,password,createdUsers,out,report}):null;
-  const readerContext=await browser.newContext();const readerPage=await readerContext.newPage();await readerPage.goto(origin+'/website/login');
+  const readerContext=await browser.newContext();const readerPage=await readerContext.newPage();await readerPage.goto(origin+'/login');
   await check('真实低权限账号可读但不可写，旧官方cookie也不能授予原生工作台权限',async()=>{
     assert.equal((await apiCall('/metaontoos-platform/auth/login','POST',{email:readerEmail,password:password+'x'},readerPage)).status,401);
     const login=await apiCall('/metaontoos-platform/auth/login','POST',{email:readerEmail,password},readerPage);assert.equal(login.status,200);

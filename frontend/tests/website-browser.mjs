@@ -31,7 +31,7 @@ try {
   page.on('pageerror', error => report.pageErrors.push(error.message));
   page.on('request', request => { if (new URL(request.url()).origin !== origin && !request.url().startsWith('data:')) report.externalRequests.push(new URL(request.url()).origin); });
   await check('匿名官网可访问，官方工作台保持本地 admission', async () => {
-    assert.equal((await context.request.get(`${origin}/`)).status(), 401);
+    assert.equal((await context.request.get(`${origin}/`)).status(), 200);
     assert.equal((await context.request.get(`${origin}/metaontoos-platform/config`)).status(), 401);
     assert.equal((await context.request.get(`${origin}/website/`)).status(), 200);
     assert.equal((await context.request.post(`${origin}/metaontoos-platform/preview-entry`, { headers: { Origin: 'http://outside.test' } })).status(), 403);
@@ -40,7 +40,7 @@ try {
     assert.equal((await context.request.post('http://127.0.0.1:5174/metaontoos-platform/preview-entry', { headers: { Origin: 'http://127.0.0.1:5999', 'Sec-Fetch-Site': 'same-site' }, maxRedirects: 0 })).status(), 403);
     assert.equal((await context.request.post('http://127.0.0.1:5174/metaontoos-platform/preview-entry', { headers: { Origin: 'http://127.0.0.1:5174', 'Sec-Fetch-Site': 'same-origin' }, maxRedirects: 0 })).status(), 303);
   });
-  await page.goto(`${origin}/website/`); await page.waitForLoadState('networkidle');
+  await page.goto(`${origin}/`); await page.waitForLoadState('networkidle');
   await check('官网完整内容与桌面黑色视觉', async () => {
     await page.getByRole('heading', { name: /^为企业，构建\s*可行动的硅基大脑。$/ }).waitFor();
     for (const id of ['platform','problems','architecture','contact']) assert.equal(await page.locator(`#${id}`).count(), 1);
@@ -116,14 +116,14 @@ try {
     await page.screenshot({path:resolve(output,'website-full.png'),fullPage:true});
   });
   await check('官网登录页面同品牌设计，点击登录进入官方平台主页面', async () => {
-    await page.goto(`${origin}/website/login`);await page.waitForLoadState('networkidle');
+    await page.goto(`${origin}/login`);await page.waitForLoadState('networkidle');
     await page.getByRole('heading',{name:'登录平台',exact:true}).waitFor();
     await overflow();await page.screenshot({path:resolve(output,'login-desktop.png')});
     await page.setViewportSize({width:390,height:844});await overflow();await page.screenshot({path:resolve(output,'login-mobile.png')});
     await page.setViewportSize({width:1440,height:1000});
     await page.getByRole('button',{name:'登录并进入工作台',exact:true}).click();
     await page.getByTestId('platform-home').waitFor();await onboarding();
-    assert.equal(new URL(page.url()).pathname,'/');assert.equal(new URL(page.url()).search,'');assert.equal(new URL(page.url()).hash,'');
+    assert.equal(new URL(page.url()).pathname,'/workbench');assert.equal(new URL(page.url()).search,'');assert.equal(new URL(page.url()).hash,'');
     await page.frameLocator('[data-testid="platform-home-orbit"]').locator('#stat-objects').waitFor();
     await page.screenshot({path:resolve(output,'workbench-home.png')});
   });
@@ -146,7 +146,7 @@ try {
     await website.click();
     const frame=page.frameLocator('iframe[title="HuntianOS 官方网站"]');
     await frame.getByRole('heading',{name:/^为企业，构建\s*可行动的硅基大脑。$/}).waitFor();
-    assert.equal(new URL(page.url()).pathname,'/');assert.equal(await editor.count(),1);
+    assert.equal(new URL(page.url()).pathname,'/workbench');assert.equal(await editor.count(),1);
     assert.equal(await page.locator('[data-conversation-content]').getAttribute('data-conversation-session'),session);assert.equal(await editor.innerText(),draft);
     await page.screenshot({path:resolve(output,'workbench-website.png')});
     await frame.locator('main').getByRole('link',{name:'进入工作台',exact:true}).click();
@@ -154,7 +154,7 @@ try {
     assert.equal(await page.locator('[data-conversation-content]').getAttribute('data-conversation-session'),session);assert.equal(await editor.innerText(),draft);await editor.fill('');
     await page.locator('.moo-home__account-trigger').click();
     await page.getByRole('button',{name:'退出预览',exact:true}).click();
-    await page.waitForURL('**/website/login');await page.getByRole('button',{name:'登录并进入工作台',exact:true}).waitFor();
+    await page.waitForURL('**/login');await page.getByRole('button',{name:'登录并进入工作台',exact:true}).waitFor();
   });
   assert.deepEqual(report.pageErrors,[]);assert.deepEqual(report.externalRequests,[]);
   await context.close();

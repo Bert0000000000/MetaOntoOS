@@ -202,7 +202,7 @@ export function LegacyAuthGate({ config, children, onEnter }: AuthGateProps): JS
       try {
         if (departingIdentity?.isPreview && window.sessionStorage.getItem('metaontoos.frontend.entry') === 'website') {
           window.sessionStorage.removeItem('metaontoos.frontend.entry');
-          window.location.assign('/website/login');
+          window.location.assign('/login');
         }
       } catch { /* Current-page logout must also work when browser storage becomes unavailable. */ }
     }

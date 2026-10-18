@@ -22,7 +22,7 @@ test('attachment authorization uses only own canonical admitted user refs and en
  const files=await readAdmittedFiles(ctx,{id:'s'},['file-a'],new AbortController().signal);assert.equal(seen,ref);assert.equal(files[0].base64,'YSxi');
  await assert.rejects(readAdmittedFiles(ctx,{id:'s'},['parent']));await assert.rejects(readAdmittedFiles(ctx,{id:'s'},['file-a','file-a']));
  ctx.attachments.readFileStream=async function*(){yield Buffer.from('oversized');};await assert.rejects(readAdmittedFiles(ctx,{id:'s'},['file-a']),/size/i);
- assert.equal(reviewLink('task-123','https://platform.example'),'https://platform.example/#ontology-recognition=task-123');assert.throws(()=>reviewLink('https://evil','https://platform.example'));
+ assert.equal(reviewLink('task-123','https://platform.example'),'https://platform.example/workbench#ontology-recognition=task-123');assert.throws(()=>reviewLink('https://evil','https://platform.example'));
  for(const id of ['','../bad','bad%2Fid','a&url=evil','a'.repeat(101)])assert.throws(()=>reviewLink(id,'https://platform.example'));
  for(const origin of ['javascript:alert(1)','https://platform.example/other','https://platform.example/?q=1','https://user:pass@platform.example'])assert.throws(()=>reviewLink('task-123',origin));
 });

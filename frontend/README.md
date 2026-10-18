@@ -32,7 +32,7 @@ dsh 适配在 `../integrations/dsh-workbench/`，该插件复用宿主 React 与
 
 ## 开发与生产预览
 
-日常完整平台入口固定为 [3103](http://127.0.0.1:3103/website/login)，在仓库根目录使用 `npm run dev`、`npm run dev:restart`、`npm run dev:status`。详见[固定开发环境](../docs/development/local-environment.md)。以下 Vite 热更新和 3101 示例用于独立设计与隔离验收。
+日常完整平台入口固定为 [3103](http://127.0.0.1:3103/)，在仓库根目录使用 `npm run dev`、`npm run dev:restart`、`npm run dev:status`。详见[固定开发环境](../docs/development/local-environment.md)。以下 Vite 热更新和 3101 示例用于独立设计与隔离验收。
 
 在本目录运行：
 
@@ -54,9 +54,11 @@ npm test
 
 生产构建的本地访问路径为：
 
-- [官网](http://127.0.0.1:3101/website/)
-- [登录](http://127.0.0.1:3101/website/login)
-- 官方平台：首页通过登录按钮进入；按钮完成本机官方 cookie 交换，不需要手动复制认证 URL。
+- [官网](http://127.0.0.1:3101/)：根路径始终展示公开官网，登录后也不会自动替换为工作台。
+- [登录](http://127.0.0.1:3101/login)：独立登录页，登录成功进入工作台，退出后回到此页。
+- [工作台](http://127.0.0.1:3101/workbench)：未登录时跳转登录页；已登录可直接进入并刷新。工作台内打开官网后，“进入工作台”返回当前面板，保留会话。
+
+旧 `/website/` 与 `/website/login` 入口继续兼容；`/website/assets/` 保留为构建资源路径。公网 IP／域名使用同样的三个页面入口。官方 dsh 的资源与 API 路径保持现有规则，页面映射、登录交换和尾部斜杠由本项目宿主适配。
 
 构建产物 `apps/website/dist/` 独立于源码。平台实例启动时记录允许托管文件的哈希，拒绝越界与修改后的产物。更新生产构建后需重启**自己的 3101 平台实例**加载新清单；开发热更新用 5174 即可。原 3099 布局工作台继续保留。
 
@@ -83,11 +85,14 @@ npm test
 ```powershell
 npm run typecheck
 npm test
+npm run test:entry
 npm run test:browser
 npm run test:motion
 npm run test:motion-preference
 npm run test:login-background
 ```
+
+`test:entry` 自动构建隔离官网和客户端，使用临时端口、独立 dsh home 与明确标注的 HTTP 身份 fixture，验证三个入口、登录、刷新、内嵌官网、退出、旧链接和手机布局。不连接真实 Auth 服务、业务数据库或模型；报告与截图写入仓库根目录 `.local/entry-routing/verification/`。此项也纳入平台浏览器 CI。
 
 `test:browser` 检查 3101 的实际生产构建，同时核对 5174 的代理来源拒绝，因此需先启动这两个自己的实例。默认使用本机 Codex 配置的 Playwright；可设置 `METAONTOOS_PLAYWRIGHT_PACKAGE` 为另一个已安装 Playwright 的 package.json。检查仅使用虚构登记资料，不保存浏览器 cookie 或输出访问凭据。
 

@@ -31,10 +31,10 @@ export function WebsitePage() {
     <div className="scroll-progress" aria-hidden="true"><span /></div>
     <a className="skip-link" href="#main-content">跳到主要内容</a>
     <header className="site-nav">
-      <a className="nav-brand" href="/website/" aria-label="HuntianOS 官网"><Brand /></a>
+      <a className="nav-brand" href="/" aria-label="HuntianOS 官网"><Brand /></a>
       <nav className="desktop-nav" aria-label="官网导航">{links.map(([id, label]) => <a href={`#${id}`} key={id}>{label}</a>)}</nav>
       <div className="nav-actions">
-        <a className="nav-login" href="/website/login">登录平台 <Arrow /></a>
+        <a className="nav-login" href="/login">登录平台 <Arrow /></a>
         <button className="menu-toggle" type="button" aria-label={menuOpen ? '关闭导航' : '展开导航'} aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen(value => !value)}><span /><span /></button>
       </div>
       {menuOpen && <nav id="mobile-navigation" className="mobile-nav" aria-label="移动导航">{links.map(([id, label]) => <a key={id} href={`#${id}`} onClick={() => setMenuOpen(false)}>{label}<Arrow /></a>)}</nav>}
@@ -47,7 +47,7 @@ export function WebsitePage() {
           <div className="hero-eyebrow hero-entry"><span className="live-dot ambient-motion" /><span>ONTOLOGY. DATA. INTELLIGENCE.</span><button type="button" className="hero-motion-control" aria-pressed={animated} onClick={toggle} title={reduced && preference === 'auto' ? '浏览器默认减少动态效果，你可以手动播放特效。' : undefined}><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">{animated ? <><rect x="2" y="2" width="2" height="8" /><rect x="8" y="2" width="2" height="8" /></> : <path d="M3 1.5 10 6 3 10.5Z" />}</svg>{animated ? '暂停特效' : '播放特效'}</button></div>
           <h1 id="hero-title" className="hero-entry">为企业，构建<br /><span className="ambient-motion">可行动的硅基大脑。</span></h1>
           <p className="hero-description hero-entry">让业务知识、企业数据与 AI 连接在一起。<br />从共同认知，走向分析、决策与授权行动。</p>
-          <div className="hero-actions hero-entry"><a className="button button-light" href="/website/login">进入工作台<Arrow /></a><a className="button button-outline" href="#platform">了解平台<Arrow /></a></div>
+          <div className="hero-actions hero-entry"><a className="button button-light" href="/workbench">进入工作台<Arrow /></a><a className="button button-outline" href="#platform">了解平台<Arrow /></a></div>
           <div className="hero-meta hero-entry"><span>本体驱动</span><i /><span>智能协作</span><i /><span>企业独立部署</span></div>
         </div>
         <div className="hero-visual">
@@ -98,7 +98,7 @@ export function WebsitePage() {
       </section>
     </main>
     <footer className="site-footer">
-      <div className="footer-top"><a href="/website/" aria-label="HuntianOS 官网"><Brand /></a><p>以本体连接业务。让智能参与工作。</p><a href="/website/login">进入工作台<Arrow /></a></div>
+      <div className="footer-top"><a href="/" aria-label="HuntianOS 官网"><Brand /></a><p>以本体连接业务。让智能参与工作。</p><a href="/workbench">进入工作台<Arrow /></a></div>
       <div className="footer-bottom"><span>© 2026 HuntianOS</span><span>企业本体操作平台</span><div><button type="button" className="text-button" onClick={() => privacy.current?.showModal()}>登记信息说明</button><button type="button" className="motion-toggle text-button" onClick={toggle} aria-pressed={animated}>{animated ? '暂停动效' : '开启动效'}</button>{preference !== 'auto' && <button type="button" className="text-button" onClick={followSystem}>跟随系统</button>}</div></div>
     </footer>
     <dialog ref={privacy} className="privacy-dialog" aria-labelledby="privacy-title"><div className="privacy-content"><span className="micro-label">LOCAL REGISTRATION</span><h2 id="privacy-title">你的登记信息留在此浏览器</h2><p>填写并同意保存后，姓名、企业、联系方式和需求会保存在当前浏览器的本地存储中。现在不会上传服务器，也不会发送给平台团队。</p><p>你可在登记区域修改、导出或删除这份记录。清除浏览器数据也会删除本地记录。在共用电脑上，建议使用后删除。</p><button type="button" className="button button-light" onClick={() => privacy.current?.close()}>了解并关闭<Arrow /></button></div></dialog>

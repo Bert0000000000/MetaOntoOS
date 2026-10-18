@@ -5,13 +5,14 @@ import { connect } from 'node:net';
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createAccountAuthHandler } from '../src/account-auth-host.mjs';
 import { createSharedApiHandler } from '../src/shared-api-host.mjs';
 import {createPersonalAiApiHandler} from '../src/personal-ai-api-host.mjs';
 import { createAiApiHandler } from '../src/ai-api-host.mjs';
+import { registerWebsiteHost } from '../src/website-host.mjs';
 
 const impl = await import('../src/account-webserver.mjs').catch(() => ({}));
 const factory = impl.createAccountWebServerClass ?? (Base => Base);
@@ -57,7 +58,7 @@ async function carrier(t, config, { authorize = () => undefined, recheckMs = 25,
   const host = new Carrier(ctx, { host: '127.0.0.1', port: 0 });
   await once(host.server, 'listening');
   t.after(async () => { for (const dispose of effects.reverse()) await dispose?.(); for (const socket of host.sockets) socket.destroy(); await new Promise(resolve => host.server.close(resolve)); });
-  return { host, origin: `http://127.0.0.1:${host.port}` };
+  return { host, ctx, origin: `http://127.0.0.1:${host.port}` };
 }
 function ordinary(_req, res) { res.writeHead(200); res.end('native content'); }
 function stream(_req, res) { res.writeHead(200, { 'Content-Type': 'text/event-stream' }); res.write('data: ready\n\n'); }
@@ -84,7 +85,7 @@ test('account carrier protects exact, prefix and fallback native routes against 
   assert.equal(host.accountGuarded, true);
   assert.throws(() => { host.accountGuarded = false; }, TypeError);
   host.register({ kind: 'exact', path: '/native', handler: ordinary }); host.register({ kind: 'prefix', path: '/api', handler: ordinary }); host.registerFallback(ordinary);
-  for (const path of ['/', '/native', '/api/remote-call']) {
+  for (const path of ['/workbench', '/native', '/api/remote-call']) {
     assert.equal((await fetch(origin + path, { headers: { Cookie: 'dsh_fixture=old-official' } })).status, 401);
     assert.equal((await fetch(origin + path, { headers: { Cookie: memberCookie } })).status, 403);
     assert.equal((await fetch(origin + path, { headers: { Cookie: adminCookie, Authorization: 'Bearer caller', 'X-User-Id': 'spoof' } })).status, 200);
@@ -93,47 +94,88 @@ test('account carrier protects exact, prefix and fallback native routes against 
   assert.ok(seen.every(item => item.path === '/api/auth/accounts' && item.auth === 'Bearer fixture-private-transport' && item.user === undefined && !item.cookie.includes('dsh_fixture')));
 });
 
-test('anonymous HTML root navigation redirects to the fixed login page without admitting an old dsh cookie or root query', async t => {
+test('anonymous HTML workbench navigation redirects to the fixed login page without admitting an old dsh cookie or return query', async t => {
   let upstreamRequests = 0, nativeCalls = 0;
   const config = await backend(t, (_req, res) => { upstreamRequests++; respond(res); });
   const { host, origin } = await carrier(t, config);
   host.registerFallback((_req, res) => { nativeCalls++; ordinary(_req, res); });
-  for (const [path, accept] of [['/', 'text/html'], ['/?token=fixture-old-launch', 'text/html,application/xhtml+xml,*/*;q=0.8'], ['/?returnUrl=https://hostile.example', 'application/json,text/html;q=0.9']]) {
+  for (const [path, accept] of [['/workbench', 'text/html'], ['/workbench?token=fixture-old-launch', 'text/html,application/xhtml+xml,*/*;q=0.8'], ['/workbench?returnUrl=https://hostile.example', 'application/json,text/html;q=0.9']]) {
     const response = await fetch(origin + path, { headers: { Accept: accept, Cookie: 'dsh_fixture=old-official' }, redirect: 'manual' });
     assert.equal(response.status, 303);
-    assert.equal(response.headers.get('location'), '/website/login');
+    assert.equal(response.headers.get('location'), '/login');
     assert.equal(response.headers.get('cache-control'), 'no-store');
   }
   assert.equal(upstreamRequests, 0);
   assert.equal(nativeCalls, 0);
 });
 
-test('expired business identity redirects only HTML GET root while API, generic accepts and methods retain denial', async t => {
+test('expired business identity redirects only HTML workbench navigation while API, generic accepts and unsafe methods retain denial', async t => {
   let nativeCalls = 0;
   const config = await backend(t, (_req, res) => respond(res, 401));
   const { host, origin } = await carrier(t, config);
   host.registerFallback((_req, res) => { nativeCalls++; ordinary(_req, res); });
   for (const [path, method, accept, status] of [
-    ['/', 'GET', 'text/html', 303], ['/', 'GET', '*/*', 401], ['/', 'GET', 'application/json', 401], ['/', 'GET', 'text/html;q=0,*/*', 401], ['/', 'GET', 'text/html-evil', 401], ['/', 'POST', 'text/html', 401], ['/api/remote-call', 'GET', 'text/html', 401],
+    ['/workbench', 'GET', 'text/html', 303], ['/workbench/', 'HEAD', 'text/html', 303], ['/workbench', 'GET', '*/*', 401], ['/workbench', 'GET', 'application/json', 401], ['/workbench', 'GET', 'text/html;q=0,*/*', 401], ['/workbench', 'GET', 'text/html-evil', 401], ['/workbench', 'POST', 'text/html', 401], ['/api/remote-call', 'GET', 'text/html', 401],
   ]) {
     const response = await fetch(origin + path, { method, headers: { Accept: accept, Cookie: adminCookie }, redirect: 'manual' });
     assert.equal(response.status, status, `${method} ${path} ${accept}`);
-    assert.equal(response.headers.get('location'), status === 303 ? '/website/login' : null);
+    assert.equal(response.headers.get('location'), status === 303 ? '/login' : null);
   }
   assert.equal(nativeCalls, 0);
 });
 
-test('HTML root navigation preserves administrator admission, member denial and the official trust fence', async t => {
+test('HTML workbench navigation preserves administrator admission, member denial and the official trust fence', async t => {
   let nativeCalls = 0;
   const config = await backend(t, (req, res) => respond(res, req.headers.cookie === 'metaontoos_session=admin-session' ? 200 : 403));
   const { host, origin } = await carrier(t, config, { authorize: req => req.headers.origin === 'https://hostile.example' ? 403 : undefined });
   host.registerFallback((_req, res) => { nativeCalls++; ordinary(_req, res); });
   for (const [cookie, attachedOrigin, status] of [[adminCookie, origin, 200], [memberCookie, origin, 403], [adminCookie, 'https://hostile.example', 403]]) {
-    const response = await fetch(origin + '/', { headers: { Accept: 'text/html', Cookie: cookie, Origin: attachedOrigin }, redirect: 'manual' });
+    const response = await fetch(origin + '/workbench', { headers: { Accept: 'text/html', Cookie: cookie, Origin: attachedOrigin }, redirect: 'manual' });
     assert.equal(response.status, status);
     assert.equal(response.headers.get('location'), null);
   }
   assert.equal(nativeCalls, 1);
+});
+
+test('registered public root and login serve the website independently of native admission', async t => {
+  let identityCalls=0,nativeCalls=0;
+  const config=await backend(t,(_req,res)=>{identityCalls++;respond(res,503);});
+  const {host,ctx,origin}=await carrier(t,config);
+  const root=await mkdtemp(join(tmpdir(),'public-entry-'));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  await mkdir(join(root,'frontend/apps/website/dist'),{recursive:true});
+  await writeFile(join(root,'frontend/apps/website/dist/index.html'),'<html><h1>Public website</h1></html>');
+  ctx.webServer=host;
+  await registerWebsiteHost(ctx,{packageRoot:join(root,'integrations/dsh-workbench'),config:{authMode:'account'}});
+  host.registerFallback((req,res)=>{nativeCalls++;assert.equal(req.url,'/');ordinary(req,res);});
+  for(const cookie of ['',adminCookie,memberCookie])for(const path of ['/','/login','/login/','/website/login']){
+    const response=await fetch(origin+path,{headers:{Cookie:cookie},redirect:'manual'});
+    assert.equal(response.status,200,path);assert.match(await response.text(),/Public website/);
+  }
+  assert.equal(identityCalls,0);assert.equal(nativeCalls,0);
+  assert.equal((await fetch(origin+'/workbench',{headers:{Accept:'text/html'},redirect:'manual'})).headers.get('location'),'/login');
+  const unavailable=await fetch(origin+'/workbench',{headers:{Cookie:adminCookie},redirect:'manual'});assert.equal(unavailable.status,503);
+});
+
+test('workbench maps the native index and cleans official launch-token redirects without losing cookies',async t=>{
+  const config=await backend(t,(_req,res)=>respond(res));
+  const {host,origin}=await carrier(t,config);
+  host.registerFallback((req,res)=>{
+    assert.equal(req.url,'/?token=fixture');
+    res.writeHead(303,{'location':'./','set-cookie':'dsh_fixture=admitted; HttpOnly; Path=/','referrer-policy':'no-referrer'});res.end();
+  });
+  const response=await fetch(origin+'/workbench?token=fixture',{headers:{Cookie:adminCookie,Accept:'text/html'},redirect:'manual'});
+  assert.equal(response.status,303);assert.equal(response.headers.get('location'),'/workbench');
+  assert.match(response.headers.get('set-cookie'),/dsh_fixture=admitted/);
+  assert.equal(response.headers.get('referrer-policy'),'no-referrer');
+});
+
+test('unadmitted preview workbench navigation reaches login while native API denials stay unchanged',async t=>{
+  const {host,origin}=await carrier(t,null);
+  host.registerFallback((_req,res)=>{res.writeHead(401);res.end();});
+  const response=await fetch(origin+'/workbench',{headers:{Accept:'text/html'},redirect:'manual'});
+  assert.equal(response.status,303);assert.equal(response.headers.get('location'),'/login');
+  assert.equal((await fetch(origin+'/api/native',{headers:{Accept:'text/html'},redirect:'manual'})).status,401);
 });
 
 test('public website and auth routes remain reachable while business proxy handlers retain their own authorization', async t => {

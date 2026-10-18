@@ -235,7 +235,7 @@ export function apply(ctx: Context) {
       <button type="button" className="moo-sidebar-footer-action" onClick={() => ctx.layout.selectPanel(HOME)} title={user.label} aria-label="返回平台首页与账户">
         <PlatformIcon name="user" size={18} />{wide && <span>{user.isPreview ? '本地预览' : user.label}</span>}
       </button>
-      <a className="moo-sidebar-footer-action" href="/website/" title="官方网站" aria-label="官方网站" onClick={event=>{
+      <a className="moo-sidebar-footer-action" href="/" title="官方网站" aria-label="官方网站" onClick={event=>{
         if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
         event.preventDefault();ctx.layout.selectPanel(WEBSITE);
       }}><PlatformIcon name="external" size={18}/>{wide&&<span>官方网站</span>}</a>

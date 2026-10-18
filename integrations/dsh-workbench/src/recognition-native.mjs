@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {requestAccountApi,sessionProjection,checkAccountManagement} from './account-auth-host.mjs';
 import {boundedJson,failure} from './recognition-inference.mjs';
 export const validTaskId=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(value);
-export function reviewLink(id,origin){if(!validTaskId(id))throw failure('INVALID_TASK');const url=new URL(origin);if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw failure('INVALID_ORIGIN');return url.origin+'/#ontology-recognition='+encodeURIComponent(id);}
+export function reviewLink(id,origin){if(!validTaskId(id))throw failure('INVALID_TASK');const url=new URL(origin);if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw failure('INVALID_ORIGIN');return url.origin+'/workbench#ontology-recognition='+encodeURIComponent(id);}
 const own=(value,fields)=>{if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(key=>!fields.includes(key)))throw failure('INVALID_ARGUMENTS','工具不接受身份、路径或其他额外参数。',422);};
 export function createBindings(ctx,config,{verify=async cookie=>{const result=await requestAccountApi(config,'/session',{cookie,timeoutMs:3000});if(result.status!==200||await checkAccountManagement(config,cookie,3000)!==undefined)throw failure('BINDING_UNAUTHORIZED');return sessionProjection(result.payload);}}={}){
  const entries=new Map();let epoch=0;

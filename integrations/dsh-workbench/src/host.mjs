@@ -45,5 +45,6 @@ export async function apply(ctx) {
   await mkdir(local, { recursive: true });
   const receiptRoot = process.env.METAONTOOS_PLATFORM_INSTANCE === 'true' ? resolve(packageRoot,process.env.METAONTOOS_PLATFORM_DIR||'.local/platform') : local;
   await mkdir(receiptRoot, { recursive: true });
-  await writeFile(resolve(receiptRoot, 'runtime.json'), JSON.stringify({ origin, entryUrl: ctx.connection.authenticatedUrl(`${origin}/`), pid: process.pid, version: '0.2.1-alpha.2', home: process.env.DSH_HOME, prototypeRoot: root, prototypeDigest: snapshot.digest, prototypeManifest: snapshot.manifestPath, prototypeSourceRoot: snapshot.manifest.sourceRoot }, null, 2));
+  const entryPath=process.env.METAONTOOS_PLATFORM_INSTANCE==='true'?'/workbench':'/';
+  await writeFile(resolve(receiptRoot, 'runtime.json'), JSON.stringify({ origin, entryUrl: ctx.connection.authenticatedUrl(`${origin}${entryPath}`), pid: process.pid, version: '0.2.1-alpha.2', home: process.env.DSH_HOME, prototypeRoot: root, prototypeDigest: snapshot.digest, prototypeManifest: snapshot.manifestPath, prototypeSourceRoot: snapshot.manifest.sourceRoot }, null, 2));
 }

@@ -35,9 +35,28 @@ async function boundaryFixture(t,options={}){
  const raw=(path,{method='GET',match='a',cookie='a',...extra}={})=>new Promise((resolve,reject)=>{const req=request(origin,{path,method,headers:{Host:new URL(origin).host,Origin:origin,Cookie:'metaontoos_session='+cookie,...(match?{'X-MetaOntoOS-Account-Match':match}:{}),...extra}},res=>{let body='';res.on('data',part=>body+=part);res.on('end',()=>resolve({status:res.statusCode,body}));});req.on('error',reject);req.end();});
  return {origin,hits,raw,gateway,broker,valid,stops,dshFeatureWrites,dshFlags:()=>dshFlags,setRole:value=>{role=value;},onPool:fn=>{poolHook=fn;},onNative:fn=>{nativeHook=fn;},attackerOrigin:'http://127.0.0.1:'+attacker.address().port,onReading:fn=>{reading=fn;},businessStatus:status=>{businessStatus=status;}};
 }
-test('legacy AI settings link redirects to the unchanged workbench without a replacement settings launcher',async t=>{
+test('legacy AI settings link redirects to the workbench without a replacement settings launcher',async t=>{
  const f=await boundaryFixture(t);
- for(const path of ['/website/ai-settings','/website/ai-settings/']){const response=await fetch(f.origin+path,{redirect:'manual'});assert.equal(response.status,303);assert.equal(response.headers.get('location'),'/');}
+ for(const path of ['/website/ai-settings','/website/ai-settings/']){const response=await fetch(f.origin+path,{redirect:'manual'});assert.equal(response.status,303);assert.equal(response.headers.get('location'),'/workbench');}
+});
+
+test('public homepage and login stay public for signed-in accounts while the workbench enforces login',async t=>{
+ const f=await boundaryFixture(t);let starts=0;f.onPool(()=>{starts++;});
+ for(const cookie of ['', 'metaontoos_session=a','metaontoos_session=expired'])for(const path of ['/','/login','/login/','/website/','/website/login']){
+  const response=await fetch(f.origin+path,{headers:{Cookie:cookie},redirect:'manual'});
+  assert.equal(response.status,200,path);assert.match(await response.text(),/Public/);assert.equal(response.headers.get('location'),null);
+ }
+ assert.equal(starts,0);assert.equal(f.hits.business.length,0);assert.equal(f.hits.native.length,0);
+ for(const method of ['GET','HEAD'])for(const path of ['/workbench','/workbench/?returnTo=https://outside.example']){
+  const response=await fetch(f.origin+path,{method,headers:{Accept:'text/html',Cookie:'metaontoos_session=expired'},redirect:'manual'});
+  assert.equal(response.status,303);assert.equal(response.headers.get('location'),'/login');
+ }
+ for(const accept of ['*/*','application/json','text/html;q=0,*/*','text/html-evil'])assert.equal((await fetch(f.origin+'/workbench',{headers:{Accept:accept},redirect:'manual'})).status,401);
+ const entered=await fetch(f.origin+'/metaontoos-platform/auth/enter',{method:'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/x-www-form-urlencoded'},body:'',redirect:'manual'});
+ assert.equal(entered.status,303);assert.equal(entered.headers.get('location'),'/workbench');
+ const workbench=await fetch(f.origin+'/workbench',{headers:{Cookie:'metaontoos_session=a'}});assert.equal(workbench.status,200);await workbench.text();assert.equal(f.hits.native.at(-1).url,'/');
+ const trailing=await fetch(f.origin+'/workbench/',{headers:{Cookie:'metaontoos_session=a'},redirect:'manual'});assert.equal(trailing.status,303);assert.equal(trailing.headers.get('location'),'/workbench');
+ const invalidOrigin=await fetch(f.origin+'/',{headers:{Origin:f.attackerOrigin}});assert.equal(invalidOrigin.status,403);
 });
 
 test('runtime update requires dshAdmin, preflights the image and applies only through the update service',async t=>{
@@ -199,8 +218,9 @@ test('all native HTTP traffic uses verified account instance and stale pages can
  t.after(async()=>{await gateway.close();await broker.close();});
  const call=(cookie,match,method='session/list',extra={})=>fetch(origin+'/api/'+method,{method:'POST',headers:{Cookie:cookie,Origin:origin,'Content-Type':'application/json',...(match?{'X-MetaOntoOS-Account-Match':match}:{}),...extra},body:JSON.stringify({type:'client-request',rpcId:'rpc',method,payload:{args:{}}})});
  assert.equal((await fetch(origin+'/website/')).status,200);
- const anonymous=await fetch(origin+'/',{redirect:'manual',headers:{Accept:'text/html'}});assert.equal(anonymous.status,303);assert.equal(anonymous.headers.get('location'),'/website/login');
- const page=await fetch(origin+'/',{headers:{Cookie:'metaontoos_session=a'}});const html=await page.text();assert.match(html,/native a/);assert.match(html,/X-MetaOntoOS-Account-Match/);assert.equal(page.headers.get('set-cookie'),null);assert.equal(html.includes('must-stay-private'),false);
+ const homepage=await fetch(origin+'/',{headers:{Cookie:'metaontoos_session=a'}});assert.equal(homepage.status,200);assert.match(await homepage.text(),/Public/);
+ const anonymous=await fetch(origin+'/workbench',{redirect:'manual',headers:{Accept:'text/html'}});assert.equal(anonymous.status,303);assert.equal(anonymous.headers.get('location'),'/login');
+ const page=await fetch(origin+'/workbench',{headers:{Cookie:'metaontoos_session=a'}});const html=await page.text();assert.match(html,/native a/);assert.match(html,/X-MetaOntoOS-Account-Match/);assert.equal(page.headers.get('set-cookie'),null);assert.equal(html.includes('must-stay-private'),false);
  assert.equal((await (await call('metaontoos_session=a','a')).json()).result.value,'a');
  assert.equal((await (await call('metaontoos_session=b','b')).json()).result.value,'b');
  const scope=await broker.resolve('metaontoos_session=a');
