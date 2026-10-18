@@ -42,9 +42,13 @@ export function ensureFileBindings(model:OntologyModel,captured:CapturedLocalSou
    if(!tables.length)continue;
    const id=sourceId(file);
    let fileSource=sources.find((item:any)=>item.id===id);
+   // Source availability is about the stored original/data, not the bounded preview receipt.
+   const status=file.available?'available':'unavailable';
    if(!fileSource){
-    fileSource={id,name:`文件：${file.name}`,mode:'file',status:file.available&&file.previewStatus==='saved'?'available':'unavailable',assetRef:assetRef(file,''),entities:[],updatedAt:file.adoptedAt};
+    fileSource={id,name:`文件：${file.name}`,mode:'file',status,assetRef:assetRef(file,''),entities:[],updatedAt:file.adoptedAt};
     sources.push(fileSource);changed=true;
+   }else if(fileSource.status!==status){
+    fileSource.status=status;fileSource.updatedAt=file.adoptedAt;changed=true;
    }
    for(const table of tables){
     const sheet=clean(table.sheet);if(!sheet)continue;

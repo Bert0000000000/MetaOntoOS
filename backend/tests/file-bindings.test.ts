@@ -58,3 +58,21 @@ test('file source never guesses property mappings from column order',()=>{
  assert.equal(binding.mappingStatus,'unmapped');
  assert.equal(binding.sourceKey,'订单号');
 });
+
+test('file source availability follows the stored original, not the bounded preview receipt',()=>{
+ const value=captured(),file=value[0]!.files[0]!;
+ value[0]!.files[0]={...file,previewStatus:'unavailable'};
+ const next=ensureFileBindings(model(),value);
+ const sources=next.sources as unknown as Record<string,unknown>[];
+ assert.equal(sources[0]!.status,'available','a legacy preview receipt must not make stored file data unavailable');
+});
+
+test('file source status refreshes when the original becomes available or unavailable',()=>{
+ const value=captured(),file=value[0]!.files[0]!;
+ value[0]!.files[0]={...file,available:false};
+ const unavailable=ensureFileBindings(model(),value);
+ assert.equal((unavailable.sources as unknown as Record<string,unknown>[])[0]!.status,'unavailable');
+ const available=ensureFileBindings(unavailable,captured());
+ assert.equal((available.sources as unknown as Record<string,unknown>[])[0]!.status,'available');
+ assert.notDeepEqual(available,unavailable);
+});

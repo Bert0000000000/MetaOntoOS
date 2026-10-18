@@ -68,7 +68,7 @@ export async function verifyNativeRecognition({page,runtime,api,check,shot,repor
       const dialog=page.getByTestId('ontology-recognition');await dialog.waitFor();
       const candidate=task.candidates.find(candidate=>candidate.kind==='object');assert.ok(candidate);
       const card=dialog.locator(`[data-candidate-id="${candidate.id}"]`),edited='人工审核工单 '+suffix;
-      await card.getByLabel('候选名称',{exact:true}).fill(edited);await card.getByRole('checkbox').first().check();
+      await card.getByRole('button',{name:/^编辑候选 /}).click();await card.getByLabel('候选名称',{exact:true}).fill(edited);await card.getByRole('checkbox').first().check();
       const response=page.waitForResponse(response=>new URL(response.url()).pathname.endsWith('/'+task.id+'/adopt'));
       const beforeCommit=await api('/model');const confirmation=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/'+task.id+'/draft')&&r.request().postDataJSON()?.step===4);await dialog.getByRole('button',{name:'确认审核，下一步',exact:true}).click();assert.equal((await confirmation).status(),200);assert.equal((await api('/model')).body.revision,beforeCommit.body.revision);await dialog.getByRole('button',{name:/^确认入库/}).click();assert.equal((await response).status(),200);
       await card.getByText('已采纳',{exact:true}).waitFor();

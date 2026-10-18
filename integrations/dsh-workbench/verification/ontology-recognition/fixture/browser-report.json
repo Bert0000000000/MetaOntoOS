@@ -7,6 +7,7 @@
     "actual upload and persisted parse preview; inference is explicit",
     "selected non-first columns align source headers and displayed cells",
     "explicit inference and editable evidence-backed candidates",
+    "candidate review list supports bulk selection and compact editing",
     "new candidate generation replaces stale review edits despite reused candidate ids",
     "server draft restores review after recognition edit buffers are cleared and reload",
     "fast refresh and failed autosave retain unsynchronized manual edits",
@@ -42,10 +43,10 @@
   ],
   "pageErrors": [],
   "upload": {
-    "taskId": "929d1615-eb97-4bc8-8816-1dc259c1529e",
+    "taskId": "f8317a39-97e6-4705-a37e-cb7d8330d080",
     "files": [
       {
-        "id": "f8e8a551-5f73-467a-affc-45da2ade36f6",
+        "id": "979cdcaa-42ef-4aed-a728-089557dda3c9",
         "name": "devices.csv",
         "format": "csv",
         "sha256": "8ee14710b95ce54bc0486a6ed77b6a90d925c21912a5824efafa2e62660afe3c"
@@ -53,12 +54,12 @@
     ],
     "execution": {
       "model": "controlled-result",
-      "runId": "fixture-929d1615-eb97-4bc8-8816-1dc259c1529e",
+      "runId": "fixture-f8317a39-97e6-4705-a37e-cb7d8330d080",
       "provider": "isolated-browser-fixture"
     }
   },
   "localDataPreview": {
-    "objectId": "fixture-device-1dc259c1529e",
+    "objectId": "fixture-device-cb7d8330d080",
     "mode": "local",
     "totalRows": 43,
     "pageSize": 20,
@@ -81,7 +82,7 @@
   "readback": {
     "tasks": [
       {
-        "id": "929d1615-eb97-4bc8-8816-1dc259c1529e",
+        "id": "f8317a39-97e6-4705-a37e-cb7d8330d080",
         "status": "completed",
         "step": 4,
         "adoptedCandidateIds": [
@@ -93,7 +94,7 @@
       }
     ],
     "modelRevision": 5,
-    "snapshotSha256": "2a3843995defa3aa5fa1286889f2370c6b09a236d26b158ce8ddce5532f2d6d9"
+    "snapshotSha256": "dba547a0767623bef3a72c098c0c648c965cd5fd6d1cec5220854233d5e522bd"
   },
-  "finishedAt": "2026-10-18T03:24:46.340Z"
+  "finishedAt": "2026-10-18T05:27:58.247Z"
 }
