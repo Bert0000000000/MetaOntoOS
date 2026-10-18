@@ -1,0 +1,37 @@
+{
+  "at": "2026-10-15T11:29:57.184Z",
+  "scope": "Actual OrbitHome and registerPlatformTheme, isolated browser, local seed model, no business API or saved-settings writes",
+  "passed": 0,
+  "failed": 2,
+  "checks": [
+    {
+      "name": "follow-up: explicit playback overrides reduced motion and survives mode changes and reload",
+      "ok": false,
+      "error": "locator.click: Timeout 7000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: '播放动效', exact: true })\u001b[22m\n"
+    },
+    {
+      "name": "follow-up: graph background and canvas material use live platform palette tokens",
+      "ok": false,
+      "error": "frame.waitForFunction: Timeout 7000ms exceeded."
+    }
+  ],
+  "errors": [],
+  "externalRequests": [],
+  "before": {
+    "docs/prototypes/orbit/index.html": "627e554a3dc114e5b015ed258898c63a5fc9bc8d03f5eb8c4ffdea5fb623108e",
+    "docs/prototypes/orbit/orbit.js": "f0ed589b8bc5637e4c2efff5d1bf58183bc04fcd4d156d631f185054f7cc6bf7",
+    "docs/prototypes/orbit/orbit-effects.js": "4021dd333d3f61bf19aad2118b5e770928cdc2588b938daad1e5b83ca56bc695",
+    "docs/prototypes/orbit/orbit.css": "c9f4b5fa27cf0a9c53168f4b59438df53e7059816fdf8b68b146ed64157d7896",
+    "integrations/dsh-workbench/src/framework/theme.ts": "7a2cfc30dde56bb7c7c0bef78066cc5ce18ece68930c356df78df1b40a1194a8",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "db33c7de3ba71b56c111ffeedfa014b19f8496f16d1fa823540305d56f5dae3e"
+  },
+  "after": {
+    "docs/prototypes/orbit/index.html": "627e554a3dc114e5b015ed258898c63a5fc9bc8d03f5eb8c4ffdea5fb623108e",
+    "docs/prototypes/orbit/orbit.js": "f0ed589b8bc5637e4c2efff5d1bf58183bc04fcd4d156d631f185054f7cc6bf7",
+    "docs/prototypes/orbit/orbit-effects.js": "4021dd333d3f61bf19aad2118b5e770928cdc2588b938daad1e5b83ca56bc695",
+    "docs/prototypes/orbit/orbit.css": "c9f4b5fa27cf0a9c53168f4b59438df53e7059816fdf8b68b146ed64157d7896",
+    "integrations/dsh-workbench/src/framework/theme.ts": "7a2cfc30dde56bb7c7c0bef78066cc5ce18ece68930c356df78df1b40a1194a8",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "db33c7de3ba71b56c111ffeedfa014b19f8496f16d1fa823540305d56f5dae3e"
+  },
+  "sourceStable": true
+}

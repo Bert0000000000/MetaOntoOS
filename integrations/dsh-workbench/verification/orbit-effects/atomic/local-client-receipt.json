@@ -1,0 +1,38 @@
+{
+  "at": "2026-10-15T12:55:26.023Z",
+  "origin": "http://127.0.0.1:3103",
+  "pid": 147620,
+  "apiPid": 150164,
+  "revision": "3e163478662effce62f323234b8dc51992842cff",
+  "clientSha256": "148fc079fe2a207c8eb0eca1391d20514652be368a8feb4af49d3ca787b6419d",
+  "servedClientMatches": null,
+  "assetHttpStatus": 401,
+  "resourcePath": "/plugins/",
+  "embeddedGraphSources": [
+    {
+      "file": "index.html",
+      "exact": true,
+      "sha256": "c2f87d87750c0ce3595d46f75ecbdc4dc0904c522a0e3264418b1fa13870a5c4"
+    },
+    {
+      "file": "orbit.css",
+      "exact": true,
+      "sha256": "582d1bb8a1af666ca8fca62ffc484119852500140923c414e351239f4277da36"
+    },
+    {
+      "file": "orbit-effects.js",
+      "exact": true,
+      "sha256": "4cc4a7aea995bdc5664df0b94aaffe166b175395df7c8c02f9c389c6832ddd03"
+    },
+    {
+      "file": "orbit.js",
+      "exact": true,
+      "sha256": "cdc57b0eb7f3a364384d1d69392b917dce566d7b4cec54cf13dc95bb61167280"
+    }
+  ],
+  "concurrentRebuildContainsVerifiedGraph": true,
+  "activeClientWrittenByThisTask": false,
+  "dailyServiceRestartedByThisTask": false,
+  "preventedNonGetPaths": [],
+  "scope": "Read-only inspection of the current daily client artifact after a concurrent recognition-feature rebuild. Its four embedded graph sources exactly match the separately validated graph. The unauthenticated daily asset endpoint returned 401; daily account UI is not claimed. Actual rendering evidence uses the isolated official host. No account sign-in, settings writes, or business writes. The complete outer bundle differs from the isolated graph verification build because of concurrent recognition work."
+}

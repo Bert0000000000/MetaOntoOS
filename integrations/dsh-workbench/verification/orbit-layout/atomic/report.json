@@ -1,0 +1,58 @@
+{
+  "at": "2026-10-15T12:42:40.358Z",
+  "scope": "Exact graph sources; synthetic 600-object hierarchy; no business writes",
+  "checks": [
+    {
+      "name": "atomic-core-and-orbits-dark",
+      "ok": true
+    },
+    {
+      "name": "atomic-core-and-orbits-light",
+      "ok": true
+    },
+    {
+      "name": "knowledge-graph-1440-dark",
+      "ok": true
+    },
+    {
+      "name": "knowledge-graph-390-dark",
+      "ok": true
+    },
+    {
+      "name": "knowledge-graph-1440-light",
+      "ok": true
+    },
+    {
+      "name": "knowledge-graph-390-light",
+      "ok": true
+    },
+    {
+      "name": "knowledge-zoom-pan-and-fit",
+      "ok": true
+    },
+    {
+      "name": "knowledge-search-focus-and-expand",
+      "ok": true
+    },
+    {
+      "name": "knowledge-fit-after-search",
+      "ok": true
+    }
+  ],
+  "passed": 9,
+  "failed": 0,
+  "errors": [],
+  "before": {
+    "index.html": "c2f87d87750c0ce3595d46f75ecbdc4dc0904c522a0e3264418b1fa13870a5c4",
+    "orbit.css": "582d1bb8a1af666ca8fca62ffc484119852500140923c414e351239f4277da36",
+    "orbit-effects.js": "4cc4a7aea995bdc5664df0b94aaffe166b175395df7c8c02f9c389c6832ddd03",
+    "orbit.js": "cdc57b0eb7f3a364384d1d69392b917dce566d7b4cec54cf13dc95bb61167280"
+  },
+  "after": {
+    "index.html": "c2f87d87750c0ce3595d46f75ecbdc4dc0904c522a0e3264418b1fa13870a5c4",
+    "orbit.css": "582d1bb8a1af666ca8fca62ffc484119852500140923c414e351239f4277da36",
+    "orbit-effects.js": "4cc4a7aea995bdc5664df0b94aaffe166b175395df7c8c02f9c389c6832ddd03",
+    "orbit.js": "cdc57b0eb7f3a364384d1d69392b917dce566d7b4cec54cf13dc95bb61167280"
+  },
+  "sourceStable": true
+}

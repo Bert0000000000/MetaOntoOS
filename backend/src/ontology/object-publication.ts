@@ -8,7 +8,7 @@ const text=(value:unknown):value is string=>typeof value==='string'&&!!value.tri
 export const ownsDefinition=(collection:typeof definitionCollections[number],item:Record<string,unknown>,objectId:string)=>collection==='objects'?item.id===objectId:collection==='relations'?item.from===objectId:item.objectId===objectId;
 
 export function emptyObjectSnapshot():OntologyObjectReleaseSnapshot{
-  return {objects:[],relations:[],actions:[],flows:[],bindings:[],rules:[],identityRules:[],valueRules:[],references:[],semantics:{items:[]}};
+  return {objects:[],relations:[],actions:[],flows:[],bindings:[],rules:[],identityRules:[],valueRules:[],references:[],semantics:{items:[]},sources:[]};
 }
 
 export function metricInputPinErrors(definition:Record<string,unknown>):string[]{

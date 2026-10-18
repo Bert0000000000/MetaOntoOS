@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {DomainError} from '../ontology/domain.ts';
-import {dshFeatures,type SharedState,type SharedCommand,type SharedAction,type Principal,type AccessRequest,type AccessDecision,type Grant,type PublicSettings,type Centre,type Versioned} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
+import {brandDefaults,dshFeatures,type BrandSettings,type SharedState,type SharedCommand,type SharedAction,type Principal,type AccessRequest,type AccessDecision,type Grant,type PublicSettings,type Centre,type Versioned,type DshVersionRecord} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 const actions:SharedAction[]=['read','write','publish','manage'];
 const centres:Centre[]=['SHARED','ONTO','DATA','AI','APP'];
 function fail(message:string):never {throw new DomainError(message);}
@@ -11,19 +11,63 @@ const idValue=(v:unknown):string=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,100}$/.
 const number=(v:unknown,min:number,max:number,label:string,integer=true):number=>typeof v==='number'&&Number.isFinite(v)&&(!integer||Number.isSafeInteger(v))&&v>=min&&v<=max?v:fail(`${label}必须在${min}至${max}范围内。`);
 const status=(v:unknown):'active'|'disabled'=>v==='active'||v==='disabled'?v:fail('状态无效。');
 function object(v:unknown):Record<string,unknown> {if(!v||typeof v!=='object'||Array.isArray(v))fail('配置内容无效。');return v as Record<string,unknown>;}
+const versionText=(v:unknown):v is string=>typeof v==='string'&&/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(v);
+const dateText=(v:unknown):v is string=>typeof v==='string'&&Number.isFinite(Date.parse(v));
+const versionTag=(v:unknown):v is string=>typeof v==='string'&&/^[a-z][a-z0-9-]{0,31}$/.test(v);
+function channelValue(v:unknown):{tag:string;version:string}|null {
+  if(!v||typeof v!=='object'||Array.isArray(v))return null;
+  const item=v as Record<string,unknown>;
+  return versionTag(item.tag)&&versionText(item.version)?{tag:item.tag,version:item.version}:null;
+}
+/** Trusted host writes only; reject malformed or impossible persisted version records. */
+export function dshVersionRecord(value:unknown):DshVersionRecord {
+  const input=object(value),allowed=['current','status','checkedAt','official','recommended','updateAvailable','message','error','autoCheck','updatedAt'];
+  if(Object.keys(input).some(key=>!allowed.includes(key)))fail('dsh 版本记录格式无效。');
+  const current=text(input.current,'dsh 运行版本',100);
+  if(!['unchecked','checking','current','update-available','error'].includes(String(input.status)))fail('dsh 版本状态无效。');
+  if(!(input.checkedAt===null||dateText(input.checkedAt)))fail('dsh 检查时间无效。');
+  if(!Array.isArray(input.official)||input.official.length>10)fail('dsh 官方版本列表无效。');
+  const official:{tag:string;version:string}[]=[];
+  for(const item of input.official){const parsed=channelValue(item);if(!parsed)fail('dsh 官方版本条目无效。');official.push(parsed);}
+  if(new Set(official.map(item=>item.tag)).size!==official.length)fail('dsh 官方版本通道重复。');
+  const recommended=input.recommended===null?null:channelValue(input.recommended);
+  if(input.recommended!==null&&!recommended)fail('dsh 建议版本无效。');
+  if(typeof input.updateAvailable!=='boolean'||typeof input.message!=='string'||input.message.length>500||!(input.error===null||typeof input.error==='string'&&input.error.length<=500))fail('dsh 版本说明无效。');
+  const auto=object(input.autoCheck);
+  if(Object.keys(auto).some(key=>!['enabled','intervalMinutes','nextCheckAt'].includes(key))||typeof auto.enabled!=='boolean'||!Number.isSafeInteger(auto.intervalMinutes)||(auto.intervalMinutes as number)<1||(auto.intervalMinutes as number)>10080||!(auto.nextCheckAt===null||dateText(auto.nextCheckAt)))fail('dsh 自动检查设置无效。');
+  if(!dateText(input.updatedAt))fail('dsh 版本保存时间无效。');
+  const status=input.status as DshVersionRecord['status'];
+  if(status==='update-available'&&!input.updateAvailable||status==='current'&&input.updateAvailable)fail('dsh 版本状态与更新结果不一致。');
+  return {current,status,checkedAt:input.checkedAt as string|null,official,recommended,updateAvailable:input.updateAvailable,message:input.message,error:input.error as string|null,autoCheck:{enabled:auto.enabled,intervalMinutes:auto.intervalMinutes as number,nextCheckAt:auto.nextCheckAt as string|null},updatedAt:input.updatedAt};
+}
 function refs(v:unknown,items:{id:string}[],label='引用'):string[] {if(!Array.isArray(v)||v.length>500||v.some(id=>typeof id!=='string'||!items.some(item=>item.id===id)))fail(`${label}不存在，请重新核对。`);return [...new Set(v)] as string[];}
 function find<T extends {id:string}>(items:T[],id:unknown):T {return items.find(item=>item.id===id)??fail('记录不存在，请重新读取。');}
 function upsert<T extends {id:string}>(items:T[],value:T):void {const i=items.findIndex(item=>item.id===value.id);if(i<0){if(items.length>=1000)fail('配置数量超过允许范围。');items.push(value);}else items[i]=value;}
 function remove<T extends {id:string}>(items:T[],id:unknown):void {items.splice(items.indexOf(find(items,id)),1);}
 function versioned<T>(value:T):Versioned<T> {return {draft:structuredClone(value),effective:structuredClone(value),version:1};}
 function publish<T>(item:Versioned<T>):void {item.effective=structuredClone(item.draft);item.version++;}
+function normalizedBrand(value:unknown):Versioned<BrandSettings> {
+  const item=value&&typeof value==='object'&&!Array.isArray(value)?value as Partial<Versioned<BrandSettings>>:null;
+  const setting=(candidate:unknown):BrandSettings=>{const input=candidate&&typeof candidate==='object'&&!Array.isArray(candidate)?candidate as Partial<BrandSettings>:{};return {
+    platformName:typeof input.platformName==='string'&&input.platformName.trim()?input.platformName.trim():brandDefaults.platformName,
+    headline:typeof input.headline==='string'&&input.headline.trim()?input.headline.trim():brandDefaults.headline,
+    badge:typeof input.badge==='string'?input.badge.trim():brandDefaults.badge,
+    iconSvg:typeof input.iconSvg==='string'?input.iconSvg:brandDefaults.iconSvg,
+    wordmarkSvg:typeof input.wordmarkSvg==='string'?input.wordmarkSvg:brandDefaults.wordmarkSvg};};
+  if(!item)return versioned(brandDefaults);
+  return {draft:setting(item.draft),effective:item.effective===null?null:setting(item.effective),version:Number.isSafeInteger(item.version)&&Number(item.version)>=0?Number(item.version):1};
+}
+/** Read old workspaces without rewriting them; the next command persists the normalized block. */
+export function normalizeSharedState(state:SharedState):SharedState {
+  return state.brand?state:{...state,brand:normalizedBrand(undefined)};
+}
 export function initialSharedState(operatorId:string):SharedState {
   const flags=Object.fromEntries(dshFeatures.map(f=>[f.id,!['agentTeams','mcp','sessionLog'].includes(f.id)])) as SharedState['dsh']['draft'];
   return {schemaVersion:1,revision:0,updatedAt:new Date().toISOString(),
     members:[{id:operatorId,name:'工作台操作员',kind:'human',email:'',status:'active',roleIds:['administrator'],delegateId:''}],groups:[],
     resources:[{id:'shared',name:'共享配置',centre:'SHARED',kind:'configuration'},{id:'ontology',name:'本体定义',centre:'ONTO',kind:'configuration'},{id:'ai',name:'AI资源',centre:'AI',kind:'configuration'}],
     roles:[{id:'administrator',name:'平台管理员',status:'active',builtin:true,...versioned({grants:[{resourceId:'*',actions,effect:'allow' as const,recordScope:'all' as const,hiddenFields:[]}]})}],policies:[],credentials:[],retiredCredentialIds:[],
-    identity:versioned({sessionMinutes:120}),settings:{...versioned({platformName:'MetaOntoOS',timezone:'Asia/Shanghai',language:'zh-CN' as const,concurrency:5,notification:'in-app' as const}),overrides:[],draftOverrides:[]},dsh:versioned(flags)};
+    identity:versioned({sessionMinutes:120}),settings:{...versioned({platformName:'MetaOntoOS',timezone:'Asia/Shanghai',language:'zh-CN' as const,concurrency:5,notification:'in-app' as const}),overrides:[],draftOverrides:[]},brand:normalizedBrand(undefined),dsh:versioned(flags)};
 }
 function activeRoles(s:SharedState,p:Principal) {const ids=new Set([...p.roleIds,...s.groups.filter(g=>g.memberIds.includes(p.id)).flatMap(g=>g.roleIds)]);return s.roles.filter(role=>role.status==='active'&&ids.has(role.id));}
 function access(s:SharedState,p:Principal,r:AccessRequest,ownerId:string):AccessDecision {
@@ -59,6 +103,22 @@ function settings(p:Record<string,unknown>):PublicSettings {
   if(p.language!=='zh-CN'&&p.language!=='en-US')fail('语言无效。');if(p.notification!=='in-app'&&p.notification!=='none')fail('通知方式无效。');
   return {platformName:text(p.platformName,'平台名称'),timezone,language:p.language,notification:p.notification,concurrency:number(p.concurrency,1,100,'并发限额')};
 }
+function optionalText(v:unknown,label:string,max:number):string {
+  if(v===undefined||v===null)return '';
+  if(typeof v!=='string'||v.trim().length>max)fail(`${label}不超过${max}字。`);
+  return v.trim();
+}
+function svgText(v:unknown,label:string):string {
+  if(v===undefined||v===null||v==='')return '';
+  if(typeof v!=='string'||v.length>512*1024)fail(`${label}必须是SVG且不超过512KB。`);
+  const value=v.trim();
+  if(!/^<svg(?:\s|>)/i.test(value))fail(`${label}必须是SVG。`);
+  if(/<script\b|<foreignObject\b|\son[a-z]+\s*=|(?:xlink:)?href\s*=\s*["']https?:|url\(\s*["']?https?:|@import|javascript:/i.test(value))fail(`${label}包含不安全的脚本或外部引用。`);
+  return value;
+}
+function brandSettings(p:Record<string,unknown>):BrandSettings {
+  return {platformName:text(p.platformName,'品牌平台名称',40),headline:text(p.headline,'起始页标题',40),badge:optionalText(p.badge,'徽标文案',20),iconSvg:svgText(p.iconSvg,'图标SVG'),wordmarkSvg:svgText(p.wordmarkSvg,'文字标SVG')};
+}
 function grants(s:SharedState,value:unknown):Grant[] {
   if(!Array.isArray(value)||!value.length||value.length>100)fail('角色至少需要一项授权，最多100项。');
   return value.map(v=>{const g=object(v);if(!s.resources.some(x=>x.id===g.resourceId))fail('授权资源不存在。');
@@ -74,6 +134,7 @@ const commandFields:Record<string,string[]>={
   'policy-save':['id','name','resourceId','mode','maxAmount','confirmGroupId','validMinutes'],'policy-publish':['id'],'policy-status':['id','status'],'policy-delete':['id'],
   'credential-save':['id','name','subjectIds','resourceIds'],'credential-rotate':['id'],'credential-revoke':['id'],'credential-delete':['id'],
   'identity-save':['sessionMinutes'],'identity-publish':[],'settings-save':['platformName','timezone','language','concurrency','notification'],'settings-publish':[],
+  'brand-save':['platformName','headline','badge','iconSvg','wordmarkSvg'],'brand-publish':[],
   'override-save':['centre','key','value'],'override-delete':['centre','key'],'dsh-save':['id','enabled'],'dsh-publish':[]
 };
 export function applySharedCommand(original:SharedState,actorId:string,command:SharedCommand):SharedState {
@@ -112,6 +173,8 @@ export function applySharedCommand(original:SharedState,actorId:string,command:S
   else if(action==='identity-publish')publish(s.identity);
   else if(action==='settings-save')s.settings.draft=settings(p);
   else if(action==='settings-publish'){publish(s.settings);s.settings.overrides=structuredClone(s.settings.draftOverrides??s.settings.overrides);}
+  else if(action==='brand-save')s.brand.draft=brandSettings(p);
+  else if(action==='brand-publish')publish(s.brand);
   else if(action==='override-save'||action==='override-delete') {
     if(!centres.includes(p.centre as Centre)||p.centre==='SHARED'||!['concurrency','notification'].includes(String(p.key)))fail('此参数不允许中心覆盖。');
     s.settings.draftOverrides=(s.settings.draftOverrides??s.settings.overrides).filter(x=>!(x.centre===p.centre&&x.key===p.key));

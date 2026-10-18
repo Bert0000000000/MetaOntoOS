@@ -169,12 +169,12 @@ test('Shell off masks inherited optional terminals per preset generation, includ
     assert.equal((await f.execute(oldAgent, name)).isError, false, name + ' retained by old generation');
   }
   await f.tool(newAgent.ctx, 'terminal_send');
-  assert.match((await f.execute(newAgent, 'terminal_send')).error.message, /MetaOntoOS published policy/);
+  assert.match((await f.execute(newAgent, 'terminal_send')).error.message, /HuntianOS published policy/);
   const restored = await f.preset({ version: 3, flags: flags({ shell: true }) });
   assert.equal((await f.execute(await f.agent(restored), 'terminal_send')).isError, false);
   assert.equal((await f.execute(newAgent, 'terminal_send')).isError, true);
   const local = await f.preset({ flags: flags({ shell: false }) }, ['terminal_open']);
-  assert.match((await f.execute(await f.agent(local), 'terminal_open')).error.message, /MetaOntoOS published policy/);
+  assert.match((await f.execute(await f.agent(local), 'terminal_open')).error.message, /HuntianOS published policy/);
 });
 
 test('background off rejects optional terminal background sends while preserving foreground and older Agents', { skip: !runtime }, async t => {
@@ -188,7 +188,7 @@ test('background off rejects optional terminal background sends while preserving
   assert.equal((await f.execute(oldAgent, 'terminal_send', { run_in_background: true })).isError, false);
   const blocked = await f.execute(newAgent, 'terminal_send', { run_in_background: true });
   assert.equal(blocked.isError, true);
-  assert.match(blocked.error.message, /MetaOntoOS published policy/);
+  assert.match(blocked.error.message, /HuntianOS published policy/);
   assert.equal(f.executions.length, 2, 'denied sends never reach the terminal implementation');
 });
 
@@ -206,7 +206,7 @@ test('monotonic guard denies new local writes, late MCP tools and editor mutatio
   for (const [name, args] of [['write', {}], ['mcp__late__mutate', {}], ['str_replace_editor', { command: 'str_replace' }], ['str_replace_editor', {}]]) {
     const result = await f.execute(agent, name, args);
     assert.equal(result.isError, true, name);
-    assert.match(result.error?.message ?? '', /MetaOntoOS published policy/, JSON.stringify(result));
+    assert.match(result.error?.message ?? '', /HuntianOS published policy/, JSON.stringify(result));
   }
   assert.equal((await f.execute(agent, 'str_replace_editor', { command: 'view' })).isError, false);
   assert.equal((await f.execute(agent, 'read')).isError, false);

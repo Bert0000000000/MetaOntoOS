@@ -3,6 +3,8 @@ import type {OntologyProperty} from './ontology.ts';
 
 /** Saved source evidence is separate from executable data mappings and business records. */
 export interface LocalFileSource {
+  dataSetId?:string;
+  dataStatus?:'saved'|'unavailable';storedTables?:{sheet:string;rowCount:number;columnCount:number}[];
   taskId:string;fileId:string;name:string;sha256:string;size:number;format:string;
   entry:'upload'|'conversation';adoptedAt:string;available:boolean;
   previewStatus:'saved'|'unavailable';tables:RecognitionTable[];excerpts:{label:string;text:string}[];
@@ -19,7 +21,7 @@ export interface LocalObjectSource extends CapturedLocalSource {
   createdAt?:string;storage:LocalOntologyStorage;
 }
 export interface LocalSourceResult {revision:number;objectId:string|null;objects:LocalObjectSource[]}
-export interface LocalPreviewFile extends LocalFileSource {retrieval:'adoption-snapshot'|'original-attachment'|'unavailable';message:string}
+export interface LocalPreviewFile extends LocalFileSource {retrieval:'database'|'adoption-snapshot'|'original-attachment'|'unavailable';message:string}
 export interface LocalDataPreview extends Omit<LocalObjectSource,'files'> {files:LocalPreviewFile[];omittedFiles:number}
 export interface LocalPreviewPageTarget {taskId:string;fileId:string;sheet:string}
 export interface LocalPreviewPageRequest {page:number;pageSize:number;target?:LocalPreviewPageTarget}

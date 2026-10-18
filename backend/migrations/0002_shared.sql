@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS metaontoos_shared.secrets (
   workspace_id text NOT NULL REFERENCES metaontoos_shared.workspaces(id), id text NOT NULL,
   version bigint NOT NULL CHECK(version>0), envelope text NOT NULL, PRIMARY KEY(workspace_id,id,version)
 );
+ALTER TABLE metaontoos_shared.workspaces
+  ADD COLUMN IF NOT EXISTS dsh_version jsonb;
 DO $$ DECLARE t text; BEGIN
   FOREACH t IN ARRAY ARRAY['workspaces','history','secrets'] LOOP
     EXECUTE format('ALTER TABLE metaontoos_shared.%I ENABLE ROW LEVEL SECURITY',t);

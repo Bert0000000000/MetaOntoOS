@@ -7,6 +7,7 @@ import { objectDependencies, propertyDependencies } from '../../services/ontolog
 import { useWorkbenchUI } from '../../ui/WorkbenchUI';
 import { ObjectEditor } from './ObjectEditor';
 import { ObjectTree } from './ObjectTree';
+import {useObjectSource,sourceBindingCount,ObjectSourceDescription} from './ObjectSourceSummary';
 import { PropertyEditor, propertyOriginNames, propertyTypeNames } from './PropertyEditor';
 import { semanticOptions } from './semantic-options';
 import { previewEditRecovery } from './edit-recovery';
@@ -22,6 +23,7 @@ import { GlobalModelingView } from './GlobalModelingView';
 import { objectPublicationLabel } from './ObjectVersions';
 import { resolveSemanticDefinition,semanticReferenceLabel } from '../../services/object-publication.ts';
 import type { GlobalModelingSubview } from './GlobalModelingView';
+import {ontologyObjectFromHash} from '../../contracts/agent-chart.mjs';
 
 type Delete = { kind: 'object'; objectId: string; name: string; revision: number; dependencies: string[] } | { kind: 'property'; objectId: string; propertyId: string; name: string; revision: number; dependencies: string[] };
 const copy = <T,>(value: T): T => structuredClone(value);
@@ -63,8 +65,18 @@ export function OntologyPage({ service, draftService, modeling, recognition, ses
   const background = useRef<HTMLDivElement>(null), content = useRef<HTMLElement>(null), returnFocus = useRef<HTMLElement | null>(null);
   const [recognitionOpen,setRecognitionOpen]=useState(false),[recognitionTask,setRecognitionTask]=useState<string>(),[recognitionPending,setRecognitionPending]=useState(false);
   const manualFlow=useRef(false);manualFlow.current=Boolean(creation||inbox||editOpen||deleting||modelingEditing);
+  const [chartObject,setChartObject]=useState<{id:string;request:number}|undefined>();
   const flowOpen = Boolean(creation || inbox || recognitionOpen);
   useEffect(()=>{const navigate=()=>{const id=safeTaskId(window.location.hash);if(id){setRecognitionTask(id);if(manualFlow.current){setRecognitionPending(true);setNotice('已有编辑输入保留；关闭当前编辑后，可继续打开文档识别任务。');}else{setRecognitionOpen(true);setRecognitionPending(false);}}};navigate();window.addEventListener('hashchange',navigate);return()=>window.removeEventListener('hashchange',navigate);},[]);
+  useEffect(()=>{let request=0;const navigate=()=>{const id=ontologyObjectFromHash(window.location.hash);if(id)setChartObject({id,request:++request});};navigate();window.addEventListener('hashchange',navigate);return()=>window.removeEventListener('hashchange',navigate);},[]);
+  const chartNavigationBlocked=Boolean(creation||inbox||editOpen||deleting||modelingEditing||recognitionOpen);
+  useEffect(()=>{
+    if(!chartObject)return;
+    if(chartNavigationBlocked){setNotice('图表选中的对象详情已保留；结束当前编辑或审阅后打开。');return;}
+    const abort=new AbortController();
+    service.load(abort.signal).then(value=>{if(abort.signal.aborted)return;setSnapshot(value);setQuery('');setPage('对象目录');setTab('overview');if(value.model.working.objects.some(object=>object.id===chartObject.id)){select(chartObject.id);setNotice('已打开图表对应对象的当前详情。');}else setNotice('图表对应的对象已移除，或不在当前可查看范围。');setChartObject(undefined);}).catch(error=>{if(!abort.signal.aborted){setNotice(errorText(error));setChartObject(undefined);}});
+    return()=>abort.abort();
+  },[service,chartObject,chartNavigationBlocked]);
   const rememberLauncher = () => { if (!flowOpen) returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; };
   const openInbox = () => { if (flowOpen || busy || !snapshot) return; rememberLauncher(); setInbox(true); };
   const active = useRef(true), writeAbort = useRef<AbortController | null>(null);
@@ -83,10 +95,14 @@ export function OntologyPage({ service, draftService, modeling, recognition, ses
   // Render valid saved selection immediately, even while state follows a new snapshot.
   const effectiveSelectedId = resolveObjectSelection(objects, selectedId);
   const selected = objects.find(item => item.id === effectiveSelectedId);
+  const localSource=useObjectSource(snapshot,modeling,selected?.id);
   const own = (collection: 'actions' | 'flows' | 'bindings') => selected ? snapshot?.model.working[collection].filter(item => item.objectId === selected.id) || [] : [];
   const ownActions = own('actions'), ownFlows = own('flows'), ownBindings = own('bindings');
   const relationCount = selected ? snapshot?.model.working.relations.filter(item => item.from === selected.id || item.to === selected.id).length || 0 : 0;
   const sources: Record<string, unknown>[] = Array.isArray(snapshot?.model.sources) ? snapshot.model.sources.filter(item => item && typeof item === 'object') : [];
+  // The local file binding is already represented by the local storage count; do not count it twice.
+  const localBindings = ownBindings.filter(binding => (binding as Record<string, any>).assetRef?.provider === 'local-file' || sources.some(source => source.id === binding.sourceId && source.mode === 'file'));
+  const externalBindings = ownBindings.filter(binding => !localBindings.includes(binding));
   const sourceName = (id: unknown) => String(sources.find(item => item.id === id)?.name || '未选择来源');
   const options = useMemo(() => snapshot ? semanticOptions(snapshot.model) : [], [snapshot]);
   function updateEdit(next: Edit | null) {
@@ -217,11 +233,11 @@ export function OntologyPage({ service, draftService, modeling, recognition, ses
             <div className="moo-object-title"><div><p className="moo-object-eyebrow">OBJECT DEFINITION</p><h1>{selected.name}</h1><p role="status" className="moo-object-tag">{objectPublicationLabel(snapshot!.model,selected.id)}</p><p>{selected.description || '尚未填写业务说明'}</p><p className="moo-object-muted">{selected.key}<span className="moo-object-draft">身份：{selected.identifier || '尚未填写'}</span></p><div className="moo-object-tags">{selected.lifecycle.map(value => <span className="moo-object-tag" key={value}>{value}</span>)}</div><p className="moo-object-muted">组织路径：{path.join(' / ')}</p></div>
               <div className="moo-object-actions"><Button variant="outline" onClick={() => beginObject(undefined, selected.id)} disabled={readonly || busy}>创建子对象</Button><Button variant="outline" onClick={() => beginObject(selected)} disabled={readonly || busy}>修改对象</Button><Button onClick={() => requestDelete()} disabled={readonly || busy}>删除对象</Button></div>
             </div>
-            <div className="moo-entity-reference"><div><strong>来源数据</strong><p>查看已登记来源副本与保存后的映射。</p></div><Button onClick={()=>setTab('data')}>查看数据预览</Button></div>
+            <div className="moo-entity-reference"><div><strong>来源数据</strong><p>查看数据库中已保存的文件数据与来源映射。</p></div><Button onClick={()=>setTab('data')}>查看数据预览</Button></div>
             <div role="tablist" aria-label="对象定义" className="moo-object-tabs">{Object.entries({overview:'概览',properties:'属性',semantics:'关联语义',relations:'关系',actions:'动作与编排',bindings:'数据源绑定',rules:'规则与取值',data:'数据预览',versions:'版本'}).map(([id,name])=><button role="tab" type="button" key={id} aria-selected={tab===id} aria-controls={`moo-object-${id}`} onClick={()=>setTab(id)}>{name}</button>)}</div>
             {tab === 'overview' ? <section role="tabpanel" id="moo-object-overview" className="moo-object-overview" aria-label="对象概览">
-              <div className="moo-object-summary-grid" aria-label="当前对象自身定义统计">{[['属性', selected.properties.length,'properties'], ['关系', relationCount,'relations'], ['动作', ownActions.length,'actions'], ['来源绑定', ownBindings.length,'bindings']].map(([label, count,id]) => <button key={label} type="button" className="moo-object-summary-cell" onClick={()=>setTab(String(id))}><strong>{count}</strong><span>{label} →</span></button>)}</div>
-              <div className="moo-object-overview-split"><section><h3>对象的业务含义</h3><p>{selected.description || '尚未填写业务说明'}</p><h4>关联语义</h4><div className="moo-object-semantic-cards">{selected.semanticRefs.length ? selected.semanticRefs.map(ref => <article className="moo-object-semantic-reference" key={`${ref.semanticId}@${ref.version}`}><strong>{String(resolveSemanticDefinition(snapshot!.model,ref.semanticId,ref.version)?.name||ref.semanticId)}</strong><span className="moo-object-tag">{semanticReferenceLabel(snapshot!.model,ref.semanticId,ref.version)}</span></article>) : <p className="moo-object-muted">暂无对象级语义关联。属性也可以单独引用语义与口径。</p>}</div><Button size="sm" variant="outline" disabled={readonly || busy} onClick={() => beginObject(selected)}>维护关联语义</Button></section><section><h3>业务运转与数据对应</h3><p>{ownActions.map(item => String(item.name || item.key || '未命名动作')).join('、') || '尚未定义动作'}；{ownFlows.length} 个编排。</p><p>{ownBindings.map(item => sourceName(item.sourceId)).join('、') || '尚未绑定来源'}。</p><p className="moo-object-muted">通过对应页签维护保存后的定义；修改保存后仍是草稿。</p></section></div>
+              <div className="moo-object-summary-grid" aria-label="当前对象自身定义统计">{[['属性', selected.properties.length,'properties'], ['关系', relationCount,'relations'], ['动作', ownActions.length,'actions'], ['来源绑定', localSource.source?sourceBindingCount(localSource.source,externalBindings.length,localBindings.length):localSource.loading?'…':'—','bindings']].map(([label, count,id]) => <button key={label} type="button" className="moo-object-summary-cell" onClick={()=>setTab(String(id))}><strong>{count}</strong><span>{label} →</span></button>)}</div>
+              <div className="moo-object-overview-split"><section><h3>对象的业务含义</h3><p>{selected.description || '尚未填写业务说明'}</p><h4>关联语义</h4><div className="moo-object-semantic-cards">{selected.semanticRefs.length ? selected.semanticRefs.map(ref => <article className="moo-object-semantic-reference" key={`${ref.semanticId}@${ref.version}`}><strong>{String(resolveSemanticDefinition(snapshot!.model,ref.semanticId,ref.version)?.name||ref.semanticId)}</strong><span className="moo-object-tag">{semanticReferenceLabel(snapshot!.model,ref.semanticId,ref.version)}</span></article>) : <p className="moo-object-muted">暂无对象级语义关联。属性也可以单独引用语义与口径。</p>}</div><Button size="sm" variant="outline" disabled={readonly || busy} onClick={() => beginObject(selected)}>维护关联语义</Button></section><section><h3>业务运转与数据对应</h3><p>{ownActions.map(item => String(item.name || item.key || '未命名动作')).join('、') || '尚未定义动作'}；{ownFlows.length} 个编排。</p><ObjectSourceDescription {...localSource} externalNames={externalBindings.map(item=>sourceName(item.sourceId))}/><p className="moo-object-muted">通过对应页签维护保存后的定义；修改保存后仍是草稿。</p></section></div>
             </section> : tab==='properties'?<section role="tabpanel" id="moo-object-properties" aria-label="对象自身属性">
               <div className="moo-object-section-heading"><div><h2>自身属性</h2><p className="moo-object-muted">来源属性、平台维护属性和计算推导属性共同描述当前对象。</p></div><Button variant="primary" onClick={() => beginProperty()} disabled={readonly || busy}>新增属性</Button></div>
               {selected.properties.length ? <div className="moo-object-table-wrap"><table className="moo-object-table"><thead><tr><th>属性</th><th>业务类型</th><th>来源</th><th>条件</th><th>操作</th></tr></thead><tbody>{selected.properties.map(property => <tr key={property.id}><td><strong>{property.name}</strong><small>{property.key}</small><p>{property.description}</p></td><td>{propertyTypeNames[property.type] || property.type}</td><td>{propertyOriginNames[property.origin] || property.origin}</td><td>{property.required ? '必填' : '可选'}</td><td><Button size="sm" disabled={readonly || busy} onClick={() => beginProperty(property)}>编辑</Button><Button size="sm" disabled={readonly || busy} onClick={() => requestDelete(property)}>删除</Button></td></tr>)}</tbody></table></div> : <div className="moo-object-empty"><h3>尚无自身属性</h3><p>新子对象不复制父对象属性，可按业务含义添加。</p></div>}

@@ -1,5 +1,6 @@
 import type { OntologySnapshot } from '../../contracts/ontology.ts';
 import type { ModelingCommand,PublicationTarget,PublicationCheck,DefinitionCollection } from '../../contracts/ontology-modeling.ts';
+import {validPublicationVersion} from '../../services/object-publication.ts';
 export interface PublicationIntent {target:PublicationTarget;version:string;scope:string;changeNote:string;ack:boolean;check:PublicationCheck|null}
 export function publicationCommand(review:PublicationIntent,snapshot:OntologySnapshot):ModelingCommand|null{
   const check=review.check,target=review.target;
@@ -7,7 +8,7 @@ export function publicationCommand(review:PublicationIntent,snapshot:OntologySna
   const sameTarget=check?.target.kind===target.kind&&(target.kind==='object'&&check.target.kind==='object'&&check.target.objectId===target.objectId||target.kind==='restore-object'&&check.target.kind==='restore-object'&&check.target.objectId===target.objectId&&check.target.version===target.version);
   if(!check||!sameTarget||check.revision!==snapshot.revision||!check.canPublish||check.breaking&&!review.ack)return null;
   if(target.kind==='restore-object')return target.version.trim()?{type:'restore-object-release',objectId:target.objectId,version:target.version,reviewToken:check.reviewToken,acknowledgeBreaking:review.ack}:null;
-  if(!review.version.trim()||!review.scope.trim()||!review.changeNote.trim())return null;
+  if(!validPublicationVersion(review.version)||!review.scope.trim()||!review.changeNote.trim())return null;
   const input={version:review.version,scope:review.scope,changeNote:review.changeNote,reviewToken:check.reviewToken,acknowledgeBreaking:review.ack};
   return {type:'publish-object',objectId:target.objectId,...input};
 }

@@ -1,0 +1,45 @@
+{
+  "generatedAt": "2026-10-17T14:52:25.254Z",
+  "origin": "http://127.0.0.1:57630",
+  "scope": "chart/path components + frame-wide drawer host",
+  "fixture": "authorized ontology snapshot fixture",
+  "checks": [
+    {
+      "name": "path card renders an auditable ontology chain and opens the node drawer in place",
+      "status": "passed"
+    },
+    {
+      "name": "clicking a bar opens an in-page drawer without changing the URL hash",
+      "status": "passed"
+    },
+    {
+      "name": "Escape closes the drawer and restores page scrolling",
+      "status": "passed"
+    },
+    {
+      "name": "the data table opens the same drawer and theme switch preserves readable content",
+      "status": "passed"
+    },
+    {
+      "name": "390px keeps a bottom sheet without horizontal overflow",
+      "status": "passed"
+    },
+    {
+      "name": "a removed object stays in the drawer with an explicit unavailable state",
+      "status": "passed"
+    },
+    {
+      "name": "a business read error stays actionable inside the drawer",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "screenshots": [
+    "path-card.png",
+    "desktop-light.png",
+    "desktop-dark.png",
+    "mobile-light.png",
+    "missing-object.png",
+    "read-error.png"
+  ]
+}

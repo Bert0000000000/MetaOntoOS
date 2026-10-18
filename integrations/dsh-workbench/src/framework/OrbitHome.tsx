@@ -13,7 +13,7 @@ export function OrbitHome({onOpenCenter}:{onOpenCenter:(id:string)=>void}) {
   const document=useMemo(()=>{
     const bootstrap=`window.MetaOntoOSOrbitInput=${serializeOrbitValue(model)};window.MetaOntoOSOrbitInitial=${serializeOrbitValue(ui.current)};window.MetaOntoOSOrbitBridge=${serializeOrbitValue(origin)};`;
     return markup.replace('<html lang="zh-CN">','<html lang="zh-CN" data-metaontoos-platform-orbit="true">')
-      .replace('<title>MetaOntoOS · 本体星图效果稿</title>','<title>MetaOntoOS · 平台首页</title>')
+      .replace('<title>MetaOntoOS · 本体星图效果稿</title>','<title>HuntianOS · 平台首页</title>')
       .replace('aria-label="全模型示例统计"','aria-label="当前本体模型统计"')
       .replace('<link rel="stylesheet" href="orbit.css">',`<style>${styles}</style>`)
       .replace('<script src="orbit-effects.js" defer></script>',`<script>${effects.replace(/<\/script/gi,'<\\/script')}</script>`)

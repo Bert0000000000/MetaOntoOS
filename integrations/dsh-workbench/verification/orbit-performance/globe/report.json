@@ -1,0 +1,582 @@
+{
+  "at": "2026-10-15T11:22:02.448Z",
+  "scope": "Exact orbit HTTP fixture bytes, isolated synthetic model, no business or saved-settings writes",
+  "sourceDir": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\prototypes\\orbit",
+  "browser": "151.0.7922.34",
+  "viewportHeight": {
+    "desktop": 950,
+    "mobile": 844
+  },
+  "configuredDeviceScaleFactor": 1,
+  "warmupMs": 5000,
+  "sampleMs": 2000,
+  "assertEnabled": true,
+  "notes": [
+    "Canvas readback and screenshots occur outside performance samples.",
+    "rAF CPU includes synchronous callback work; browser GPU/compositor time is not included.",
+    "Geometry instrumentation remains enabled identically in before and after samples.",
+    "Warmup is 5000ms. This clears the old 180-object staggered entry and spring settling.",
+    "Browser contexts use deviceScaleFactor=1; DPR caps above 1 are not exercised by this comparison."
+  ],
+  "results": [
+    {
+      "name": "desktop-24-2d",
+      "count": 24,
+      "mode": "2d",
+      "width": 1440,
+      "devicePixelRatio": 1,
+      "sample": {
+        "wallMs": 2003.5,
+        "renderFrames": 40,
+        "renderFps": 19.965,
+        "rafRequests": 40,
+        "rafCallbacks": 40,
+        "rafCpuMs": 14.6,
+        "rafCpuPercent": 0.729,
+        "rafMeanMs": 0.365,
+        "rafP95Ms": 0.6,
+        "rafMaxMs": 0.6,
+        "renderIntervalP95Ms": 50.9,
+        "rectReads": 0,
+        "offsetWidthReads": 0,
+        "offsetHeightReads": 0,
+        "geometryReads": 0,
+        "layoutDurationMs": 0,
+        "layoutCount": 0,
+        "recalcStyleDurationMs": 0,
+        "recalcStyleCount": 0,
+        "scriptDurationMs": 15.384,
+        "jsHeapUsedBytes": 2544752
+      },
+      "pixelsChanged": true,
+      "lifecycle": {
+        "hidden": {
+          "wallMs": 505.2,
+          "renderFrames": 0,
+          "renderFps": 0,
+          "rafRequests": 0,
+          "rafCallbacks": 0,
+          "rafCpuMs": 0,
+          "rafCpuPercent": 0,
+          "rafMeanMs": 0,
+          "rafP95Ms": 0,
+          "rafMaxMs": 0,
+          "renderIntervalP95Ms": 0,
+          "rectReads": 0,
+          "offsetWidthReads": 0,
+          "offsetHeightReads": 0,
+          "geometryReads": 0,
+          "layoutDurationMs": 0,
+          "layoutCount": 0,
+          "recalcStyleDurationMs": 0,
+          "recalcStyleCount": 0,
+          "scriptDurationMs": 0,
+          "jsHeapUsedBytes": 3355972
+        },
+        "resumed": {
+          "wallMs": 503.6,
+          "renderFrames": 28,
+          "renderFps": 55.6,
+          "rafRequests": 28,
+          "rafCallbacks": 28,
+          "rafCpuMs": 9.3,
+          "rafCpuPercent": 1.847,
+          "rafMeanMs": 0.332,
+          "rafP95Ms": 0.4,
+          "rafMaxMs": 0.5,
+          "renderIntervalP95Ms": 19.5,
+          "rectReads": 0,
+          "offsetWidthReads": 0,
+          "offsetHeightReads": 0,
+          "geometryReads": 0,
+          "layoutDurationMs": 0,
+          "layoutCount": 0,
+          "recalcStyleDurationMs": 0,
+          "recalcStyleCount": 0,
+          "scriptDurationMs": 9.721,
+          "jsHeapUsedBytes": 2486624
+        }
+      }
+    },
+    {
+      "name": "desktop-24-3d",
+      "count": 24,
+      "mode": "3d",
+      "width": 1440,
+      "devicePixelRatio": 1,
+      "sample": {
+        "wallMs": 2002.9,
+        "renderFrames": 40,
+        "renderFps": 19.971,
+        "rafRequests": 40,
+        "rafCallbacks": 40,
+        "rafCpuMs": 21.8,
+        "rafCpuPercent": 1.088,
+        "rafMeanMs": 0.545,
+        "rafP95Ms": 0.7,
+        "rafMaxMs": 0.8,
+        "renderIntervalP95Ms": 51.1,
+        "rectReads": 0,
+        "offsetWidthReads": 0,
+        "offsetHeightReads": 0,
+        "geometryReads": 0,
+        "layoutDurationMs": 0,
+        "layoutCount": 0,
+        "recalcStyleDurationMs": 13.298,
+        "recalcStyleCount": 40,
+        "scriptDurationMs": 22.949,
+        "jsHeapUsedBytes": 3393112
+      },
+      "pixelsChanged": true
+    },
+    {
+      "name": "desktop-24-selected",
+      "count": 24,
+      "mode": "2d",
+      "width": 1440,
+      "selected": true,
+      "devicePixelRatio": 1,
+      "sample": {
+        "wallMs": 2016.7,
+        "renderFrames": 40,
+        "renderFps": 19.834,
+        "rafRequests": 41,
+        "rafCallbacks": 40,
+        "rafCpuMs": 7.8,
+        "rafCpuPercent": 0.387,
+        "rafMeanMs": 0.195,
+        "rafP95Ms": 0.3,
+        "rafMaxMs": 0.3,
+        "renderIntervalP95Ms": 51.3,
+        "rectReads": 0,
+        "offsetWidthReads": 0,
+        "offsetHeightReads": 0,
+        "geometryReads": 0,
+        "layoutDurationMs": 0,
+        "layoutCount": 0,
+        "recalcStyleDurationMs": 0,
+        "recalcStyleCount": 0,
+        "scriptDurationMs": 8.995,
+        "jsHeapUsedBytes": 3345152
+      },
+      "pixelsChanged": true
+    },
+    {
+      "name": "desktop-180-2d",
+      "count": 180,
+      "mode": "2d",
+      "width": 1440,
+      "devicePixelRatio": 1,
+      "sample": {
+        "wallMs": 2004.4,
+        "renderFrames": 40,
+        "renderFps": 19.956,
+        "rafRequests": 40,
+        "rafCallbacks": 40,
+        "rafCpuMs": 50.5,
+        "rafCpuPercent": 2.519,
+        "rafMeanMs": 1.262,
+        "rafP95Ms": 1.4,
+        "rafMaxMs": 1.5,
+        "renderIntervalP95Ms": 51.1,
+        "rectReads": 0,
+        "offsetWidthReads": 0,
+        "offsetHeightReads": 0,
+        "geometryReads": 0,
+        "layoutDurationMs": 0,
+        "layoutCount": 0,
+        "recalcStyleDurationMs": 0,
+        "recalcStyleCount": 0,
+        "scriptDurationMs": 52.132,
+        "jsHeapUsedBytes": 3255240
+      },
+      "pixelsChanged": true
+    },
+    {
+      "name": "desktop-180-3d",
+      "count": 180,
+      "mode": "3d",
+      "width": 1440,
+      "devicePixelRatio": 1,
+      "sample": {
+        "wallMs": 2007,
+        "renderFrames": 44,
+        "renderFps": 21.923,
+        "rafRequests": 44,
+        "rafCallbacks": 44,
+        "rafCpuMs": 87.7,
+        "rafCpuPercent": 4.37,
+        "rafMeanMs": 1.993,
+        "rafP95Ms": 2.2,
+        "rafMaxMs": 2.4,
+        "renderIntervalP95Ms": 50.7,
+        "rectReads": 0,
+        "offsetWidthReads": 0,
+        "offsetHeightReads": 0,
+        "geometryReads": 0,
+        "layoutDurationMs": 0,
+        "layoutCount": 0,
+        "recalcStyleDurationMs": 90.214,
+        "recalcStyleCount": 44,
+        "scriptDurationMs": 89.208,
+        "jsHeapUsedBytes": 2615908
+      },
+      "pixelsChanged": true
+    },
+    {
+      "name": "desktop-180-selected",
+      "count": 180,
+      "mode": "2d",
+      "width": 1440,
+      "selected": true,
+      "devicePixelRatio": 1,
+      "sample": {
+        "wallMs": 2013.6,
+        "renderFrames": 41,
+        "renderFps": 20.362,
+        "rafRequests": 41,
+        "rafCallbacks": 41,
+        "rafCpuMs": 18.6,
+        "rafCpuPercent": 0.924,
+        "rafMeanMs": 0.454,
+        "rafP95Ms": 0.7,
+        "rafMaxMs": 0.8,
+        "renderIntervalP95Ms": 51,
+        "rectReads": 0,
+        "offsetWidthReads": 0,
+        "offsetHeightReads": 0,
+        "geometryReads": 0,
+        "layoutDurationMs": 0,
+        "layoutCount": 0,
+        "recalcStyleDurationMs": 0,
+        "recalcStyleCount": 0,
+        "scriptDurationMs": 20.784,
+        "jsHeapUsedBytes": 2743520
+      },
+      "pixelsChanged": true
+    },
+    {
+      "name": "mobile-180-3d",
+      "count": 180,
+      "mode": "3d",
+      "width": 390,
+      "devicePixelRatio": 1,
+      "sample": {
+        "wallMs": 2014.8,
+        "renderFrames": 40,
+        "renderFps": 19.853,
+        "rafRequests": 40,
+        "rafCallbacks": 40,
+        "rafCpuMs": 80.1,
+        "rafCpuPercent": 3.976,
+        "rafMeanMs": 2.002,
+        "rafP95Ms": 3.2,
+        "rafMaxMs": 3.4,
+        "renderIntervalP95Ms": 56.9,
+        "rectReads": 0,
+        "offsetWidthReads": 0,
+        "offsetHeightReads": 0,
+        "geometryReads": 0,
+        "layoutDurationMs": 0,
+        "layoutCount": 0,
+        "recalcStyleDurationMs": 79.809,
+        "recalcStyleCount": 40,
+        "scriptDurationMs": 81.477,
+        "jsHeapUsedBytes": 2425796
+      },
+      "pixelsChanged": true
+    },
+    {
+      "name": "mobile-24-selected",
+      "count": 24,
+      "mode": "2d",
+      "width": 390,
+      "selected": true,
+      "devicePixelRatio": 1,
+      "sample": {
+        "wallMs": 2012,
+        "renderFrames": 41,
+        "renderFps": 20.378,
+        "rafRequests": 41,
+        "rafCallbacks": 41,
+        "rafCpuMs": 7,
+        "rafCpuPercent": 0.348,
+        "rafMeanMs": 0.171,
+        "rafP95Ms": 0.3,
+        "rafMaxMs": 0.3,
+        "renderIntervalP95Ms": 57,
+        "rectReads": 0,
+        "offsetWidthReads": 0,
+        "offsetHeightReads": 0,
+        "geometryReads": 0,
+        "layoutDurationMs": 0,
+        "layoutCount": 0,
+        "recalcStyleDurationMs": 0,
+        "recalcStyleCount": 0,
+        "scriptDurationMs": 8.739,
+        "jsHeapUsedBytes": 3894664
+      },
+      "pixelsChanged": true
+    },
+    {
+      "name": "reduced-24-3d",
+      "count": 24,
+      "mode": "3d",
+      "width": 1440,
+      "reduce": true,
+      "devicePixelRatio": 1,
+      "sample": {
+        "wallMs": 2010.8,
+        "renderFrames": 0,
+        "renderFps": 0,
+        "rafRequests": 0,
+        "rafCallbacks": 0,
+        "rafCpuMs": 0,
+        "rafCpuPercent": 0,
+        "rafMeanMs": 0,
+        "rafP95Ms": 0,
+        "rafMaxMs": 0,
+        "renderIntervalP95Ms": 0,
+        "rectReads": 0,
+        "offsetWidthReads": 0,
+        "offsetHeightReads": 0,
+        "geometryReads": 0,
+        "layoutDurationMs": 0,
+        "layoutCount": 0,
+        "recalcStyleDurationMs": 0,
+        "recalcStyleCount": 0,
+        "scriptDurationMs": 0,
+        "jsHeapUsedBytes": 2360772
+      },
+      "pixelsChanged": false
+    }
+  ],
+  "checks": [
+    {
+      "name": "desktop-24-2d: visible material keeps playing",
+      "ok": true,
+      "detail": {
+        "frames": 40,
+        "pixelsChanged": true
+      }
+    },
+    {
+      "name": "desktop-24-2d: idle rendering stays within its frame budget",
+      "ok": true,
+      "detail": {
+        "renderFps": 19.965,
+        "maximumFps": 36
+      }
+    },
+    {
+      "name": "offscreen graph stops rendering",
+      "ok": true,
+      "detail": {
+        "wallMs": 505.2,
+        "renderFrames": 0,
+        "renderFps": 0,
+        "rafRequests": 0,
+        "rafCallbacks": 0,
+        "rafCpuMs": 0,
+        "rafCpuPercent": 0,
+        "rafMeanMs": 0,
+        "rafP95Ms": 0,
+        "rafMaxMs": 0,
+        "renderIntervalP95Ms": 0,
+        "rectReads": 0,
+        "offsetWidthReads": 0,
+        "offsetHeightReads": 0,
+        "geometryReads": 0,
+        "layoutDurationMs": 0,
+        "layoutCount": 0,
+        "recalcStyleDurationMs": 0,
+        "recalcStyleCount": 0,
+        "scriptDurationMs": 0,
+        "jsHeapUsedBytes": 3355972
+      }
+    },
+    {
+      "name": "visible graph resumes without interaction",
+      "ok": true,
+      "detail": {
+        "wallMs": 503.6,
+        "renderFrames": 28,
+        "renderFps": 55.6,
+        "rafRequests": 28,
+        "rafCallbacks": 28,
+        "rafCpuMs": 9.3,
+        "rafCpuPercent": 1.847,
+        "rafMeanMs": 0.332,
+        "rafP95Ms": 0.4,
+        "rafMaxMs": 0.5,
+        "renderIntervalP95Ms": 19.5,
+        "rectReads": 0,
+        "offsetWidthReads": 0,
+        "offsetHeightReads": 0,
+        "geometryReads": 0,
+        "layoutDurationMs": 0,
+        "layoutCount": 0,
+        "recalcStyleDurationMs": 0,
+        "recalcStyleCount": 0,
+        "scriptDurationMs": 9.721,
+        "jsHeapUsedBytes": 2486624
+      }
+    },
+    {
+      "name": "desktop-24-3d: visible material keeps playing",
+      "ok": true,
+      "detail": {
+        "frames": 40,
+        "pixelsChanged": true
+      }
+    },
+    {
+      "name": "desktop-24-3d: idle rendering stays within its frame budget",
+      "ok": true,
+      "detail": {
+        "renderFps": 19.971,
+        "maximumFps": 36
+      }
+    },
+    {
+      "name": "desktop-24-selected: visible material keeps playing",
+      "ok": true,
+      "detail": {
+        "frames": 40,
+        "pixelsChanged": true
+      }
+    },
+    {
+      "name": "desktop-24-selected: idle rendering stays within its frame budget",
+      "ok": true,
+      "detail": {
+        "renderFps": 19.834,
+        "maximumFps": 36
+      }
+    },
+    {
+      "name": "desktop-24-selected: settled layout avoids per-frame geometry reads",
+      "ok": true,
+      "detail": {
+        "geometryReads": 0
+      }
+    },
+    {
+      "name": "desktop-180-2d: visible material keeps playing",
+      "ok": true,
+      "detail": {
+        "frames": 40,
+        "pixelsChanged": true
+      }
+    },
+    {
+      "name": "desktop-180-2d: idle rendering stays within its frame budget",
+      "ok": true,
+      "detail": {
+        "renderFps": 19.956,
+        "maximumFps": 36
+      }
+    },
+    {
+      "name": "desktop-180-3d: visible material keeps playing",
+      "ok": true,
+      "detail": {
+        "frames": 44,
+        "pixelsChanged": true
+      }
+    },
+    {
+      "name": "desktop-180-3d: idle rendering stays within its frame budget",
+      "ok": true,
+      "detail": {
+        "renderFps": 21.923,
+        "maximumFps": 36
+      }
+    },
+    {
+      "name": "desktop-180-selected: visible material keeps playing",
+      "ok": true,
+      "detail": {
+        "frames": 41,
+        "pixelsChanged": true
+      }
+    },
+    {
+      "name": "desktop-180-selected: idle rendering stays within its frame budget",
+      "ok": true,
+      "detail": {
+        "renderFps": 20.362,
+        "maximumFps": 36
+      }
+    },
+    {
+      "name": "desktop-180-selected: settled layout avoids per-frame geometry reads",
+      "ok": true,
+      "detail": {
+        "geometryReads": 0
+      }
+    },
+    {
+      "name": "mobile-180-3d: visible material keeps playing",
+      "ok": true,
+      "detail": {
+        "frames": 40,
+        "pixelsChanged": true
+      }
+    },
+    {
+      "name": "mobile-180-3d: idle rendering stays within its frame budget",
+      "ok": true,
+      "detail": {
+        "renderFps": 19.853,
+        "maximumFps": 30
+      }
+    },
+    {
+      "name": "mobile-24-selected: visible material keeps playing",
+      "ok": true,
+      "detail": {
+        "frames": 41,
+        "pixelsChanged": true
+      }
+    },
+    {
+      "name": "mobile-24-selected: idle rendering stays within its frame budget",
+      "ok": true,
+      "detail": {
+        "renderFps": 20.378,
+        "maximumFps": 30
+      }
+    },
+    {
+      "name": "mobile-24-selected: settled layout avoids per-frame geometry reads",
+      "ok": true,
+      "detail": {
+        "geometryReads": 0
+      }
+    },
+    {
+      "name": "reduced-24-3d: reduced motion stays static",
+      "ok": true,
+      "detail": {
+        "frames": 0,
+        "pixelsChanged": false
+      }
+    }
+  ],
+  "errors": [],
+  "unexpectedRequests": [],
+  "before": {
+    "index.html": "627e554a3dc114e5b015ed258898c63a5fc9bc8d03f5eb8c4ffdea5fb623108e",
+    "orbit.css": "c9f4b5fa27cf0a9c53168f4b59438df53e7059816fdf8b68b146ed64157d7896",
+    "orbit-effects.js": "4021dd333d3f61bf19aad2118b5e770928cdc2588b938daad1e5b83ca56bc695",
+    "orbit.js": "f0ed589b8bc5637e4c2efff5d1bf58183bc04fcd4d156d631f185054f7cc6bf7"
+  },
+  "after": {
+    "index.html": "627e554a3dc114e5b015ed258898c63a5fc9bc8d03f5eb8c4ffdea5fb623108e",
+    "orbit.css": "c9f4b5fa27cf0a9c53168f4b59438df53e7059816fdf8b68b146ed64157d7896",
+    "orbit-effects.js": "4021dd333d3f61bf19aad2118b5e770928cdc2588b938daad1e5b83ca56bc695",
+    "orbit.js": "f0ed589b8bc5637e4c2efff5d1bf58183bc04fcd4d156d631f185054f7cc6bf7"
+  },
+  "sourceStable": true
+}

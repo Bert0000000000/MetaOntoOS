@@ -7,11 +7,11 @@ import policy from '../../../frontend/packages/workbench/src/contracts/recogniti
 export const recognitionLimits=Object.freeze({fileBytes:8*1024*1024,totalBytes:16*1024*1024,files:4,expandedBytes:32*1024*1024,archiveEntries:256,sheets:policy.sheets,cells:policy.cells,rows:10000,columns:256,text:200000,tableText:policy.tableTextCharacters,pages:100,sampleRows:20,parseTimeoutMs:20000});
 let workers=0;
 interface PreviewPage {page:number;pageSize:number;sheet?:string}
-async function extract(bytes:Buffer,format:string,selections?:Omit<RecognitionSelection,'fileId'>[],nonEmptyPreview=false,previewPage?:PreviewPage):Promise<Pick<RecognitionFile,'tables'|'blocks'|'warnings'|'availableSheets'>> {
+async function extract(bytes:Buffer,format:string,selections?:Omit<RecognitionSelection,'fileId'>[],nonEmptyPreview=false,previewPage?:PreviewPage,persistRows=false):Promise<Pick<RecognitionFile,'tables'|'blocks'|'warnings'|'availableSheets'>> {
   if(workers>=2)throw new DomainError('解析任务繁忙，请稍后重试。',429,'PARSER_BUSY');
   workers++;
   try{return await new Promise((resolve,reject)=>{
-    const worker=new Worker(new URL('./parser-worker.mjs',import.meta.url),{workerData:{bytes,format,selections,nonEmptyPreview,previewPage,limits:recognitionLimits},resourceLimits:{maxOldGenerationSizeMb:192,maxYoungGenerationSizeMb:32}});
+    const worker=new Worker(new URL('./parser-worker.mjs',import.meta.url),{workerData:{bytes,format,selections,nonEmptyPreview,previewPage,persistRows,limits:recognitionLimits},resourceLimits:{maxOldGenerationSizeMb:192,maxYoungGenerationSizeMb:32}});
     let done=false;const finish=(error:unknown,value?:any)=>{if(done)return;done=true;clearTimeout(timer);void worker.terminate();error?reject(error):resolve(value);};
     const timer=setTimeout(()=>finish(new DomainError('解析超时，请缩小文件范围。',422,'PARSE_LIMIT')),recognitionLimits.parseTimeoutMs);
     worker.once('message',message=>message.error?finish(new DomainError(message.error.message,422,message.error.code)):finish(null,message));
@@ -19,7 +19,7 @@ async function extract(bytes:Buffer,format:string,selections?:Omit<RecognitionSe
     worker.once('exit',()=>{if(!done)finish(new DomainError('文件解析中断。',422,'PARSE_FAILED'));});
   });}finally{workers--;}
 }
-export async function parseRecognitionFiles(input:unknown,options?:{selections?:Omit<RecognitionSelection,'fileId'>[];nonEmptyPreview?:boolean;previewPage?:PreviewPage}):Promise<{files:RecognitionFile[];originals:{fileId:string;bytes:Buffer}[]}> {
+export async function parseRecognitionFiles(input:unknown,options?:{selections?:Omit<RecognitionSelection,'fileId'>[];nonEmptyPreview?:boolean;previewPage?:PreviewPage;persistRows?:boolean}):Promise<{files:RecognitionFile[];originals:{fileId:string;bytes:Buffer}[]}> {
   if(options?.previewPage&&(!Number.isSafeInteger(options.previewPage.page)||options.previewPage.page<1||options.previewPage.page>10000||!Number.isSafeInteger(options.previewPage.pageSize)||options.previewPage.pageSize<1||options.previewPage.pageSize>100))throw new DomainError('分页参数无效。');
   if(!Array.isArray(input)||input.length<1)throw new DomainError('请选择文件。',422,'INVALID_FILE');
   if(input.length>recognitionLimits.files)throw new DomainError('每个任务最多4个文件。',413,'FILE_LIMIT');
@@ -39,7 +39,7 @@ export async function parseRecognitionFiles(input:unknown,options?:{selections?:
     originals.push({fileId:id,bytes});
     try {
       if(!['xlsx','csv','docx','pdf'].includes(format))throw new DomainError('支持 XLSX、CSV、DOCX 和可提取文本的 PDF。',422,'UNSUPPORTED_FORMAT');
-      Object.assign(file,await extract(bytes,format,options?.selections,options?.nonEmptyPreview,options?.previewPage));
+      Object.assign(file,await extract(bytes,format,options?.selections,options?.nonEmptyPreview,options?.previewPage,options?.persistRows));
     }catch(error){
       if(error instanceof DomainError&&error.code==='PARSER_BUSY')throw error;
       const code=error instanceof DomainError?error.code:'PARSE_FAILED';

@@ -19,7 +19,7 @@ export function LeadForm() {
   }
   function download() {
     if (!record) return;
-    const blob = new Blob([JSON.stringify({ title: 'MetaOntoOS 意向沟通登记（浏览器本地副本）', ...record }, null, 2)], { type: 'application/json;charset=utf-8' });
+    const blob = new Blob([JSON.stringify({ title: 'HuntianOS 意向沟通登记（浏览器本地副本）', ...record }, null, 2)], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob), anchor = document.createElement('a');
     anchor.href = url; anchor.download = 'metaontoos-intent.json'; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }

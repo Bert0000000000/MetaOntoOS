@@ -203,10 +203,10 @@ try {
     assert.equal((await page.frameLocator('[data-testid="platform-home-orbit"]').locator('#stat-objects').textContent()).trim(), '3');
     await page.getByTestId('metaontoos-center-ONTO').click();
     await page.getByRole('button', { name: '原型参考', exact: true }).click();
-    await page.locator('iframe[title="本体中心 · MetaOntoOS"]').waitFor();
+    await page.locator('iframe[title="本体中心 · HuntianOS"]').waitFor();
     await page.getByRole('button', { name: '返回对象建模', exact: true }).click();
     await page.getByTestId('ontology-frontend').waitFor();
-    await page.getByTestId('metaontoos-center-DATA').click(); await page.locator('iframe[title="数据中心 · MetaOntoOS"]').waitFor();
+    await page.getByTestId('metaontoos-center-DATA').click(); await page.locator('iframe[title="数据中心 · HuntianOS"]').waitFor();
     await page.getByTestId('metaontoos-center-ONTO').click(); await page.getByTestId('ontology-frontend').waitFor();
   });
   await check('损坏保存明确错误，重试读取不覆盖保存内容', async () => {

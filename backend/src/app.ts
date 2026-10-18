@@ -25,7 +25,7 @@ import type {ModelingCommand,PublicationTarget,DataPreviewRequest} from '../../f
 import {RecognitionRepository} from './recognition/repository.ts';
 import {RecognitionServiceImpl,type RecognitionAnalyzer} from './recognition/service.ts';
 import {createRecognitionAnalyzer} from './recognition/transport.ts';
-import type {CreateRecognitionInput,AnalyzeRecognitionInput,PrepareRecognitionInput,SubmitRecognitionInput,RecognitionAdoptionInput,SaveRecognitionDraftInput} from '../../frontend/packages/workbench/src/contracts/recognition.ts';
+import type {CreateRecognitionInput,AnalyzeRecognitionInput,PrepareRecognitionInput,SubmitRecognitionInput,RecognitionAdoptionInput,SaveRecognitionDraftInput,BuildRecognitionIndexInput,SuggestRecognitionIndexInput} from '../../frontend/packages/workbench/src/contracts/recognition.ts';
 
 interface IdentityRequest {headers:Record<string,string|undefined>;method:string;url:string;identity?:VerifiedIdentity}
 function body(value:unknown):Record<string,unknown> {
@@ -104,6 +104,10 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   @Controller('api/internal/dsh')
   class DshConfigController {
     @Get('config') config(){return shared.readPublishedDshConfig();}
+    @Get('brand') brand(){return shared.readPublishedBrand();}
+    @Get('version') version(){return shared.readDshVersion();}
+    @Post('version') @HttpCode(200) saveVersion(@Body() input:unknown){return shared.persistDshVersion(input);}
+    @Post('feature') @HttpCode(200) feature(@Body() input:unknown){const value=body(input);if(typeof value.principalId!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(value.principalId)||typeof value.feature!=='string'||typeof value.enabled!=='boolean')throw new DomainError('原生插件同步参数无效。');return shared.forActor({principalId:value.principalId,createdAt:new Date().toISOString()}).publishDshFlag(value.feature,value.enabled);}
   }
   @Controller('api/personal-ai')
   class PersonalAiController {
@@ -149,6 +153,9 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   class RecognitionController {
     @Get('tasks') list(@Req() request:IdentityRequest){return recognitionFor(request).list();}
     @Post('tasks') @HttpCode(200) create(@Req() request:IdentityRequest,@Body() input:unknown){return recognitionFor(request).create(body(input) as unknown as CreateRecognitionInput);}
+ @Post('tasks/:id/files/:fileId/remove') @HttpCode(200) removeFile(@Req() request:IdentityRequest,@Param('id') id:string,@Param('fileId') fileId:string,@Body() input:unknown){const b=body(input);if(Object.keys(b).length!==1||!Object.hasOwn(b,'revision'))throw new DomainError('移除文件请求格式无效。');return recognitionFor(request).removeFile(id,fileId,revision(b.revision));}
+ @Post('tasks/:id/indexes') @HttpCode(200) buildIndex(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return recognitionFor(request).buildIndex(id,body(input) as unknown as BuildRecognitionIndexInput);}
+ @Post('tasks/:id/index-suggestions') @HttpCode(200) suggestIndex(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return recognitionFor(request).suggestIndex(id,body(input) as unknown as SuggestRecognitionIndexInput);}
     @Get('tasks/:id') get(@Req() request:IdentityRequest,@Param('id') id:string){return recognitionFor(request).get(id);}
     @Post('tasks/:id/draft') @HttpCode(200) draft(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return recognitionFor(request).saveDraft(id,body(input) as unknown as SaveRecognitionDraftInput);}
     @Post('tasks/:id/prepare') @HttpCode(200) prepare(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return recognitionFor(request).prepare(id,body(input) as unknown as PrepareRecognitionInput);}
@@ -170,7 +177,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     if(request.method==='GET'&&request.url==='/health')return true;
     const header=request.headers.authorization;
     if(typeof header!=='string'||!header.startsWith('Bearer ')||!timingSafeEqual(createHash('sha256').update(header.slice(7)).digest(),expected))throw new DomainError('请通过已授权宿主访问本地工作区。',401,'UNAUTHORIZED');
-    if(context.getClass()===DshConfigController&&request.method!=='GET')throw new DomainError('内部配置仅支持读取。',405,'METHOD_NOT_ALLOWED');
+    if(context.getClass()===DshConfigController&&request.method!=='GET'&&!(request.method==='POST'&&['/api/internal/dsh/feature','/api/internal/dsh/version'].includes(request.url)))throw new DomainError('内部配置仅支持读取或指定的宿主写入。',405,'METHOD_NOT_ALLOWED');
     if(context.getClass()===NativeCredentialController){
       requireIdentity();
       if(request.url!=='/api/internal/personal-runtime/credentials'||Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name)))throw new DomainError('原生凭据请求不得声明身份或附加路径。');

@@ -22,8 +22,15 @@ const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1680, height: 1050 }, locale: 'zh-CN', timezoneId: 'Asia/Shanghai' });
 const page = await context.newPage();
 // Layout is independent of the business workspace's existing object count.
-await page.route('**/metaontoos-platform/ontology-api/model',route=>route.request().method()==='GET'?route.fulfill({contentType:'application/json',body:JSON.stringify({schemaVersion:1,source:'database',revision:1,updatedAt:new Date().toISOString(),model:createOntologySeed()})}):route.abort('blockedbyclient'));
-report.limitations.push('本体画布使用独立只读HTTP fixture验证布局；不修改数据库模型。');
+const layoutModel=createOntologySeed();
+await page.route('**/metaontoos-platform/ontology-api/model',route=>route.request().method()==='GET'?route.fulfill({contentType:'application/json',body:JSON.stringify({schemaVersion:1,source:'database',revision:1,updatedAt:new Date().toISOString(),model:layoutModel})}):route.abort('blockedbyclient'));
+await page.route('**/metaontoos-platform/ontology-api/modeling/local-sources**',route=>{
+  if(route.request().method()!=='GET')return route.abort('blockedbyclient');
+  const objectId=new URL(route.request().url()).searchParams.get('objectId');
+  const objects=layoutModel.working.objects.filter(object=>!objectId||object.id===objectId).map(object=>({objectId:object.id,objectName:object.name,propertyCount:object.properties.length,origin:'unknown',files:[],storage:{table:'metaontoos_ontology.objects',objectKey:object.key,status:'available',definitionRecords:1,businessRecords:null,columns:[],fields:object.properties}}));
+  return route.fulfill({json:{revision:1,objectId,objects}});
+});
+report.limitations.push('本体定义及本地来源信息使用一致的独立只读HTTP fixture验证布局；不修改数据库模型。');
 page.setDefaultTimeout(12000);
 page.on('pageerror', error => report.pageErrors.push(clean(error.message)));
 page.on('response', async response => {

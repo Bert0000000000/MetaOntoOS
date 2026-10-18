@@ -3,6 +3,7 @@ export interface MethodCase {id:string;title:string;input:string;expected:string
 export interface MethodConfig {description:string;goal:string;situations:string[];assumptions:string[];steps:MethodStep[];input:string;output:string;criteria:string[];cases:MethodCase[];restrictions:string[]}
 export interface AiMethodResource {id:string;key:string;kind:'method';name:string;revision:number;status:'active'|'disabled';publishedVersion:number|null;draft:MethodConfig;createdAt:string;updatedAt:string;createdBy:string;updatedBy:string}
 import type {EmployeeConfig} from './employee-config.ts';
+import type {AiRunDetail,AiRunPage} from './ai-runs.ts';
 export type AiKind='method'|'model'|'employee';
 export interface ModelRegistrationConfig {description:string;mode:'external'|'internal';protocol:'openai-completions'|'openai-responses';modelId:string;endpoint:string;credentialRef:string;capabilities:('text'|'structured'|'tools'|'vision')[]}
 export type ModelTaskType='conversation'|'analysis'|'extraction'|'generation';
@@ -27,6 +28,8 @@ export interface AiCatalog {resources:AiResource[];principalId:string;canWrite:b
 export interface AiVersionsPage {versions:AiVersion[];nextCursor:string|null}
 export interface AiService {list(signal?:AbortSignal,query?:AiPageQuery):Promise<AiCatalog>;get(id:string,signal?:AbortSignal):Promise<AiResource>;create(input:AiCreateInput):Promise<AiResource>;save(id:string,input:AiSaveInput):Promise<AiResource>;publish(id:string,input:AiPublishInput):Promise<AiResource>;setStatus(id:string,input:AiStatusInput):Promise<AiResource>;versions(id:string,signal?:AbortSignal,query?:Pick<AiPageQuery,'cursor'>):Promise<AiVersionsPage>;modelCredentials(signal?:AbortSignal):Promise<{credentials:AiCredentialOption[]}>;
  resolvePublishedVersion(id:string,version:number,signal?:AbortSignal):Promise<AiVersion>;
+ listRuns(signal?:AbortSignal,query?:{limit?:number}):Promise<AiRunPage>;
+ getRun(id:string,signal?:AbortSignal):Promise<AiRunDetail>;
  checkModel(id:string,input:import('./model-calls.ts').ModelCheckInput):Promise<import('./model-calls.ts').ModelCall>;
  getModelCall(id:string,signal?:AbortSignal):Promise<import('./model-calls.ts').ModelCall>;
  cancelModelCall(id:string):Promise<import('./model-calls.ts').ModelCall>;

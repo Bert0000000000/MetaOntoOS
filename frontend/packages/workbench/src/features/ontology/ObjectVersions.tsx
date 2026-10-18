@@ -3,15 +3,15 @@ import React,{useState} from 'react';
 import type { OntologyModel,OntologyObject } from '../../contracts/ontology.ts';
 import type { PublicationTarget } from '../../contracts/ontology-modeling.ts';
 import { modelDiff } from '../../services/modeling-helpers.ts';
-import { formalObjectReleases,objectDraftSnapshot,objectPublicationState,semanticPinsOf,semanticReferenceLabel } from '../../services/object-publication.ts';
+import { formalObjectReleases,objectDraftSnapshot,objectPublicationState,semanticPinsOf,semanticReferenceLabel,publicationVersionLabel } from '../../services/object-publication.ts';
 import { Field,useWorkbenchUI } from '../../ui/WorkbenchUI';
 import { DefinitionDiff } from './ModelingReview';
 
 export function objectPublicationLabel(model:OntologyModel,objectId:string):string{
   const state=objectPublicationState(model,objectId);
   if(state.status==='draft')return '未发布草稿';
-  if(state.status==='deleted')return `已发布删除 v${state.version}`;
-  return `已发布 v${state.version}${state.status==='modified'?' · 有未发布变更':state.status==='pending-deletion'?' · 待发布删除':''}`;
+  if(state.status==='deleted')return `已发布删除 ${publicationVersionLabel(state.version!)}`;
+  return `已发布 ${publicationVersionLabel(state.version!)}${state.status==='modified'?' · 有未发布变更':state.status==='pending-deletion'?' · 待发布删除':''}`;
 }
 
 /** Both navigation entries render this object-owned publication workflow. */
@@ -31,7 +31,7 @@ export function ObjectVersions({model,object,initialObjectId='',readonly,busy,on
       {state?.status==='deleted'&&<p className="moo-object-muted">本体已正式删除。可从此前非删除版本恢复为目录草稿。</p>}
       {!releases.length&&<p>该本体尚无正式版本。保存草稿后仍须在此核对并发布。</p>}
       {releases.map(release=><article className="moo-modeling-card" key={JSON.stringify([release.objectId,release.version])}>
-        <h3>{release.objectName||owner.name} v{release.version} <span className="moo-object-tag">{release.deleted?'正式删除版本':'正式发布'}</span></h3>
+        <h3>{release.objectName||owner.name} {publicationVersionLabel(release.version)} <span className="moo-object-tag">{release.deleted?'正式删除版本':'正式发布'}</span></h3>
         <p>{release.publishedAt||'未记录发布时间'} · 生效范围：{release.scope||'未记录范围'}</p><p>{release.note||'未记录变更说明'}</p>
         {!release.deleted&&<p>冻结语义引用：{semanticPinsOf(release.snapshot).map(pin=>semanticReferenceLabel(model,pin.semanticId,pin.version)).join('、')||'无'}</p>}
         <details><summary>与当前本体草稿比较</summary><DefinitionDiff model={model} diff={modelDiff(release.snapshot,objectDraftSnapshot(model,selectedId)||{objects:[],deleted:true})}/></details>

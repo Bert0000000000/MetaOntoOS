@@ -5,17 +5,20 @@ import {tmpdir} from 'node:os';
 import {join,dirname,resolve} from 'node:path';
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
-import {personalEnvironment,personalPatch,selectBindAddress} from '../personal-runtime/entrypoint.mjs';
+import {ensureWorkspaceMarker,personalEnvironment,personalPatch,selectBindAddress} from '../personal-runtime/entrypoint.mjs';
 import {approvedPrototypePath,curatePersonalRuntime} from '../scripts/build-personal-runtime.mjs';
 
 let official;
 test('personal runtime keeps complete official account management and rejects malformed private environment',()=>{
- const env={METAONTOOS_BROKER_ORIGIN:'http://broker/private',METAONTOOS_BROKER_CAPABILITY:'own',METAONTOOS_PUBLIC_ORIGIN:'http://localhost:3103',METAONTOOS_DSH_ADMINISTRATION:'1'};
+ const ownership={METAONTOOS_ACCOUNT_ID:'account-a',METAONTOOS_WORKSPACE_ID:'workspace-a',METAONTOOS_OWNER_KEY:'owner-key-a'};
+ const env={...ownership,METAONTOOS_BROKER_ORIGIN:'http://broker/private',METAONTOOS_BROKER_CAPABILITY:'own',METAONTOOS_PUBLIC_ORIGIN:'http://localhost:3103',METAONTOOS_DSH_ADMINISTRATION:'1'};
  assert.equal(personalEnvironment(env).METAONTOOS_DSH_ADMINISTRATION,'1');
+ for(const key of Object.keys(ownership))assert.throws(()=>personalEnvironment({...env,[key]:undefined}),/ownership/i);
  for(const value of ['true','false','2','',1,null])assert.throws(()=>personalEnvironment({...env,METAONTOOS_DSH_ADMINISTRATION:value}));
  const patch=personalPatch(env.METAONTOOS_PUBLIC_ORIGIN);
  for(const id of ['plugin-manager','tool-plugin-manager','ui-plugin-manager','ui-settings-plugin-inventory','ui-settings-plugins','plugin-inventory','cordis-host-runner','cordis-client-runner','ui-cordis','cordis-inspect-providers','preset-cordis','ui-agent-preset'])assert.doesNotMatch(patch,new RegExp(`id: ${id}\\n  disabled: true`),id);
  for(const id of ['credentials','open-in-app','ui-open-in-app','account-controller'])assert.match(patch,new RegExp(`id: ${id}\\n  disabled: true`),id);
+ assert.match(patch,/id: tool-agent-team\n  name: "@deepseek-ai\/dsh-experimental-tool-agent-team"\n  disabled: true/);
  assert.doesNotMatch(personalPatch(env.METAONTOOS_PUBLIC_ORIGIN),/selectedDefault: standard/);
  assert.doesNotMatch(patch,/preset-my-agent/);
 });
@@ -24,10 +27,19 @@ try{
  official={...boot,yaml:require('js-yaml'),require,installAnchor:require.resolve('@deepseek-ai/dsh/package.json')};
 }catch(error){if(error.code!=='MODULE_NOT_FOUND')throw error;}
 test('native child receives only own HOME/cwd and narrowly allowlisted environment',()=>{
- const env=personalEnvironment({METAONTOOS_BROKER_ORIGIN:'http://broker:3210/private',METAONTOOS_BROKER_CAPABILITY:'own',METAONTOOS_PUBLIC_ORIGIN:'http://127.0.0.1:3103',OPENAI_API_KEY:'host',HOME:'/admin',NODE_OPTIONS:'--inspect',HTTPS_PROXY:'http://secret'});
+ const env=personalEnvironment({METAONTOOS_ACCOUNT_ID:'account-a',METAONTOOS_WORKSPACE_ID:'workspace-a',METAONTOOS_OWNER_KEY:'owner-key-a',METAONTOOS_BROKER_ORIGIN:'http://broker:3210/private',METAONTOOS_BROKER_CAPABILITY:'own',METAONTOOS_PUBLIC_ORIGIN:'http://127.0.0.1:3103',OPENAI_API_KEY:'host',HOME:'/admin',NODE_OPTIONS:'--inspect',HTTPS_PROXY:'http://secret'});
  assert.equal(env.HOME,'/home/dsh');assert.equal(env.DSH_HOME,'/home/dsh/.dsh');assert.equal(env.OPENAI_API_KEY,undefined);assert.equal(env.NODE_OPTIONS,undefined);assert.equal(env.HTTPS_PROXY,undefined);
  assert.equal(selectBindAddress({lo:[{family:'IPv4',internal:true,address:'127.0.0.1'}],eth0:[{family:'IPv4',internal:false,address:'172.20.0.2'}]}),'172.20.0.2');
  assert.throws(()=>selectBindAddress({lo:[{family:'IPv4',internal:true,address:'127.0.0.1'}]}),/bridge/);
+});
+test('workspace owner marker is created once and rejects a different account or owner',async t=>{
+ const root=await mkdtemp(join(tmpdir(),'personal-owner-marker-'));t.after(()=>rm(root,{recursive:true,force:true}));
+ const env={METAONTOOS_ACCOUNT_ID:'account-a',METAONTOOS_WORKSPACE_ID:'workspace-a',METAONTOOS_OWNER_KEY:'owner-key-a'};
+ await ensureWorkspaceMarker(env,{root});
+ const marker=JSON.parse(await readFile(join(root,'.metaontoos','owner.json'),'utf8'));
+ assert.equal(marker.accountId,'account-a');assert.equal(marker.personalWorkspacePath,'/workspace/deepseek-harness/default-workspace');
+ await assert.rejects(ensureWorkspaceMarker({...env,METAONTOOS_ACCOUNT_ID:'account-b'},{root}),/ownership mismatch/i);
+ assert.equal(JSON.parse(await readFile(join(root,'.metaontoos','owner.json'),'utf8')).accountId,'account-a');
 });
 test('composition keeps exact official Models loaders and replaces credentials without enabling unsafe tools',()=>{
  const patch=personalPatch('http://127.0.0.1:3103');

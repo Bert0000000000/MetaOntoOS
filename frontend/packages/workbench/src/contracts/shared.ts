@@ -11,6 +11,8 @@ export interface ExecutionPolicy {name:string;resourceId:string;mode:'auto'|'man
 export interface SharedPolicy extends Versioned<ExecutionPolicy> {id:string;name:string;status:Status}
 export interface CredentialReference {id:string;name:string;status:'active'|'revoked';version:number;subjectIds:string[];resourceIds:string[];updatedAt:string}
 export interface PublicSettings {platformName:string;timezone:string;language:'zh-CN'|'en-US';concurrency:number;notification:'in-app'|'none'}
+export interface BrandSettings {platformName:string;headline:string;badge:string;iconSvg:string;wordmarkSvg:string}
+export const brandDefaults:BrandSettings={platformName:'HuntianOS',headline:'探索未至之境',badge:'预览版',iconSvg:'',wordmarkSvg:''};
 export interface IdentitySettings {sessionMinutes:number}
 export interface ParameterOverride {centre:Centre;key:'concurrency'|'notification';value:number|string}
 export const dshFeatures=[
@@ -34,10 +36,37 @@ export interface DshRuntimeStatus {
   flags:DshFlags|null;
   features:{id:keyof DshFlags;availableIn:string[];detail:string}[];
 }
+export interface DshVersionFields {
+  current:string;
+  status:'unchecked'|'checking'|'current'|'update-available'|'error';
+  checkedAt:string|null;
+  official:{tag:string;version:string}[];
+  recommended:{tag:string;version:string}|null;
+  updateAvailable:boolean;
+  message:string;
+  error:string|null;
+  autoCheck:{enabled:boolean;intervalMinutes:number;nextCheckAt:string|null};
+}
+export interface DshVersionRecord extends DshVersionFields {updatedAt:string}
+export interface DshVersionStatus extends DshVersionFields {
+  packageName:'@deepseek-ai/dsh';
+  registry:'npm';
+  updatedAt:string|null;
+  persistence:'saved'|'pending'|'failed'|'unavailable';
+}
+export interface DshUpdateTarget {version:string;tag:string;imageId:string}
+export interface DshUpdateStatus {
+  currentImage:string;
+  target:DshUpdateTarget|null;
+  available:boolean;
+  current:boolean;
+  message:string;
+}
+export interface DshUpdateResult extends DshUpdateTarget {status:'updated'|'current'}
 export interface SharedState {
   schemaVersion:1;revision:number;updatedAt:string;
   members:Principal[];groups:SharedGroup[];resources:SharedResource[];roles:SharedRole[];policies:SharedPolicy[];credentials:CredentialReference[];retiredCredentialIds:string[];
-  identity:Versioned<IdentitySettings>;settings:Versioned<PublicSettings>&{overrides:ParameterOverride[];draftOverrides:ParameterOverride[]};dsh:Versioned<DshFlags>;
+  identity:Versioned<IdentitySettings>;settings:Versioned<PublicSettings>&{overrides:ParameterOverride[];draftOverrides:ParameterOverride[]};brand:Versioned<BrandSettings>;dsh:Versioned<DshFlags>;
 }
 export interface SharedSnapshot {state:SharedState;operatorId:string;canManage:boolean;runtime:{dsh:'not-connected'|'host-managed';identity:'host-bound'|'account'}}
 export interface SharedCommand {revision:number;action:string;payload:Record<string,unknown>}
@@ -46,6 +75,11 @@ export interface AccessDecision {decision:'allow'|'confirm'|'deny';access:boolea
 export interface SharedChange {revision:number;at:string;actorId:string;action:string;targetId:string}
 export interface SharedService {
   dshRuntime?(signal?:AbortSignal):Promise<DshRuntimeStatus>;
+  dshVersion?(signal?:AbortSignal):Promise<DshVersionStatus>;
+  checkDshVersion?(signal?:AbortSignal):Promise<DshVersionStatus>;
+  setDshAutoCheck?(input:{autoCheck:boolean}):Promise<DshVersionStatus>;
+  dshUpdateStatus?(version:string,signal?:AbortSignal):Promise<DshUpdateStatus>;
+  applyDshUpdate?(version:string):Promise<DshUpdateResult>;
   load(signal?:AbortSignal):Promise<SharedSnapshot>;
   command(command:SharedCommand):Promise<SharedSnapshot>;
   evaluate(request:AccessRequest):Promise<AccessDecision>;

@@ -1,3 +1,7 @@
 # 本地研究原始响应与渲染预览；正式研究材料保持跟踪。
 /docs/research/*/sources/
 /docs/research/*/preview.png
+
+# 本地运行时、认证入口、依赖缓存与生成产物，不进入版本库。
+/.local/
+/outputs/

@@ -89,6 +89,17 @@ function validResult(value: unknown, files: RecognitionTask['files']): boolean {
     && ['agentId', 'configVersion', 'skillVersion'].every(key => optional(value.execution[key], text)) && optional(value.execution.tools, strings);
 }
 
+function validIndexBuild(value: unknown): boolean {
+  if (!record(value) || !['id', 'relationId', 'relationName', 'createdAt'].every(key => text(value[key])) || !date(value.createdAt)
+    || !['ready', 'partial', 'failed'].includes(value.status) || !integer(value.generation)
+    || !record(value.binding) || !record(value.counts) || !optional(value.error, issue)) return false;
+  const binding = value.binding;
+  if (!['fromBindingId', 'toBindingId', 'fromObjectId', 'toObjectId', 'fromSheet', 'toSheet', 'fromField', 'toField'].every(key => text(binding[key]))
+    || !['trim', 'trim-casefold'].includes(binding.normalize)) return false;
+  return ['fromRows', 'toRows', 'fromKeys', 'toKeys', 'matched', 'orphansFrom', 'orphansTo', 'duplicateToKeys', 'ambiguous', 'nullKeys'].every(key => integer(value.counts[key]))
+    && typeof value.counts.coverage === 'number' && Number.isFinite(value.counts.coverage) && value.counts.coverage >= 0 && value.counts.coverage <= 1;
+}
+
 function task(value: unknown): RecognitionTask {
   if (!record(value)) return fail('任务');
   if (!sourceId(value.id) || !integer(value.revision) || !integer(value.targetModelRevision)
@@ -109,6 +120,7 @@ function task(value: unknown): RecognitionTask {
     && integer(run.targetModelRevision) && ['server-analyzer', 'caller-reported'].includes(run.provenance)
     && ['running', 'succeeded', 'failed', 'cancelled', 'interrupted'].includes(run.status) && optional(run.error, issue)
     && optional(run.result, result => validResult(result, value.files))) || !unique(value.runs.map((run: any) => run.id))) fail('识别执行记录');
+  if (value.indexes !== undefined && (!Array.isArray(value.indexes) || value.indexes.length > 20 || !value.indexes.every(validIndexBuild))) fail('索引关联');
   if(value.workflow!==undefined){
     const w=value.workflow;
     if(!record(w)||!['draft','completed'].includes(w.status)||![1,2,3,4].includes(w.step)||!text(w.instructions)||!strings(w.adoptedCandidateIds)||!unique(w.adoptedCandidateIds)||!optional(w.completedAt,date)||!optional(w.ranges,validRecognitionDraftRanges)||!optional(w.review,r=>validRecognitionReviewDraft(r,value.candidates)))fail('识别草稿');
@@ -158,6 +170,15 @@ export function createHttpRecognitionService(options: { fetch?: typeof globalThi
   return {
     async list(signal) { const value = await request('', 'GET', undefined, signal); if (!Array.isArray(value)) fail('任务列表'); return value.map(task); },
     async create(input, signal) { return task(await request('', 'POST', input, signal)); },
+    async removeFile(id, fileId, revision, signal) { if (!sourceId(fileId)) throw Error('识别文件标识无效。'); return task(await request(path(id) + '/files/' + encodeURIComponent(fileId) + '/remove', 'POST', { revision }, signal)); },
+    async buildIndex(id, input, signal) { return task(await request(path(id) + '/indexes', 'POST', input, signal)); },
+    async suggestIndex(id, input, signal) {
+      const value = await request(path(id) + '/index-suggestions', 'POST', input, signal);
+      if (!Array.isArray(value) || value.length > 8 || !value.every(item => record(item) && text(item.fromField) && text(item.toField)
+        && integer(item.matched) && typeof item.coverage === 'number' && item.coverage >= 0 && item.coverage <= 1
+        && integer(item.duplicateToKeys) && typeof item.score === 'number' && Number.isFinite(item.score))) fail('索引字段建议');
+      return value;
+    },
     async get(id, signal) { const value = task(await request(path(id), 'GET', undefined, signal)); if (value.id !== id) throw Object.assign(Error('识别任务读回不一致。'),{retryable:false}); return value; },
     async saveDraft(id,input,signal) { return task(await request(path(id)+'/draft','POST',input,signal)); },
     async prepare(id, input, signal) { return task(await request(path(id) + '/prepare', 'POST', input, signal)); },

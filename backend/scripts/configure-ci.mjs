@@ -14,6 +14,7 @@ try{
   await admin.unsafe(await readFile(new URL('../migrations/0002_shared.sql',import.meta.url),'utf8'));
   await admin.unsafe(await readFile(new URL('../migrations/0003_identity.sql',import.meta.url),'utf8'));
   await admin.unsafe(await readFile(new URL('../migrations/0004_recognition.sql',import.meta.url),'utf8'));
+  await admin.unsafe(await readFile(new URL('../migrations/0010_recognition_data.sql',import.meta.url),'utf8'));
   await admin.unsafe(await readFile(new URL('../migrations/0005_personal_ai.sql',import.meta.url),'utf8'));
   await admin.unsafe(await readFile(new URL('../migrations/0005_ai.sql',import.meta.url),'utf8'));
   await admin.unsafe(await readFile(new URL('../migrations/0006_ai_versions.sql',import.meta.url),'utf8'));
@@ -21,6 +22,7 @@ try{
   await admin.unsafe(await readFile(new URL('../migrations/0007_ai_models.sql',import.meta.url),'utf8'));
   await admin.unsafe(await readFile(new URL('../migrations/0008_ai_model_calls.sql',import.meta.url),'utf8'));
   await admin.unsafe(await readFile(new URL('../migrations/0009_ai_employees.sql',import.meta.url),'utf8'));
+  await admin.unsafe(await readFile(new URL('../migrations/0011_ai_runs.sql',import.meta.url),'utf8'));
   const appUrl=new URL(adminUrl.href);appUrl.username='metaontoos_ontology_app';appUrl.password=password;
   const directory=new URL('../.local/',import.meta.url);await mkdir(directory,{recursive:true});
   await writeFile(new URL('runtime-config.json',directory),JSON.stringify({databaseUrl:appUrl.href,apiToken:randomBytes(32).toString('hex'),vaultKey:randomBytes(32).toString('base64url'),port:3104,workspaceId:'local-ontology',operatorId:'local-operator'}),{mode:0o600});

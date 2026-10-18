@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initialSharedState,applySharedCommand,evaluateAccess,checkCredential,resolveParameter} from '../src/shared/domain.ts';
+import {initialSharedState,normalizeSharedState,applySharedCommand,evaluateAccess,checkCredential,resolveParameter} from '../src/shared/domain.ts';
 const owner='operator';
 const initial=()=>initialSharedState(owner);
 const run=(s:ReturnType<typeof initial>,action:string,payload:Record<string,unknown>={})=>applySharedCommand(s,owner,{action,payload,revision:s.revision});
@@ -48,6 +48,29 @@ test('settings and dsh drafts are isolated, typed, conflict checked and mutually
   s=run(s,'dsh-save',{id:'agentTeams',enabled:true});assert.equal(s.dsh.draft.subagents,false);assert.equal(s.dsh.effective!.agentTeams,false);
   s=run(s,'dsh-publish');assert.equal(s.dsh.effective!.agentTeams,true);
   assert.throws(()=>applySharedCommand(s,owner,{action:'dsh-save',revision:0,payload:{id:'shell',enabled:false}}),/修订/);
+});
+test('brand draft and publication stay separate while unsafe SVG input is rejected',()=>{
+  let s=initial();
+  assert.equal(s.brand.effective?.platformName,'HuntianOS');
+  assert.equal(s.brand.draft.headline,'探索未至之境');
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>';
+  s=run(s,'brand-save',{...s.brand.draft,platformName:'验收品牌',headline:'新的起点',badge:'',iconSvg:svg,wordmarkSvg:svg});
+  assert.equal(s.brand.draft.platformName,'验收品牌');
+  assert.equal(s.brand.effective?.platformName,'HuntianOS');
+  s=run(s,'brand-publish');
+  assert.equal(s.brand.effective?.platformName,'验收品牌');
+  assert.equal(s.brand.effective?.headline,'新的起点');
+  assert.equal(s.brand.effective?.badge,'');
+  assert.throws(()=>run(s,'brand-save',{...s.brand.draft,iconSvg:'<svg><script>alert(1)</script></svg>'}),/SVG/);
+  assert.throws(()=>run(s,'brand-save',{...s.brand.draft,iconSvg:'<svg onload="alert(1)"></svg>'}),/SVG/);
+  assert.throws(()=>run(s,'brand-save',{...s.brand.draft,headline:''}),/标题/);
+});
+test('legacy shared state without a brand block is normalized from defaults without mutating input',()=>{
+  const legacy=initial();delete (legacy as Partial<typeof legacy>).brand;
+  const normalized=normalizeSharedState(legacy);
+  assert.equal(normalized.brand.effective?.platformName,'HuntianOS');
+  assert.equal(normalized.brand.draft.headline,'探索未至之境');
+  assert.equal('brand' in legacy,false);
 });
 test('credential references require valid identity, explicit scope, rotation and revocation',()=>{
   let s=run(initial(),'credential-save',{id:'cred',name:'应用凭据',subjectIds:[owner],resourceIds:['ontology']});

@@ -1,0 +1,19 @@
+{
+  "at": "2026-10-15T10:15:00.677Z",
+  "origin": "http://127.0.0.1:3103",
+  "pid": 130068,
+  "apiPid": 121000,
+  "runtimeSourceRoot": "C:\\Users\\houuu\\.codex\\worktrees\\ontology-object-modeling\\MetaPlatform-Ontology",
+  "baseRevision": "af8ed86e67fdd5bc039b224e5f7ba293e36d4c79",
+  "previousClientSha256": "c93a8af324a073b1ca50a698931b70555b3009476af186358d710a5a372242c2",
+  "clientSha256": "005f8d4591189b13e732f7776247fd88b812cc43d4af9b5495162b7f252d3bc8",
+  "verifiedCandidateSha256": "005f8d4591189b13e732f7776247fd88b812cc43d4af9b5495162b7f252d3bc8",
+  "clientMatchesVerifiedCandidate": true,
+  "sourceStable": true,
+  "serviceRestarted": false,
+  "prototypeDigest": "2d577720844129d6b0bbfde9bb3aa8d611ce8444cdaaf429578eefba5c88b17a",
+  "verifiedHostPrototypeDigest": "f7d32cdbc0b72f1a9da85b6484457fa656f0095d53c5ad8913bad5a5e7950ce5",
+  "navigationFileListMatches": true,
+  "dailySnapshotNavigationValidated": true,
+  "scope": "Atomic replacement of active daily client only. The active worktree is clean at the same base revision. Both immutable snapshots were verified; their HTML path lists (the sole snapshot data embedded in the client) match. Full UI evidence uses the isolated official dsh host and read-only model/theme fixtures; no daily account session or business writes."
+}

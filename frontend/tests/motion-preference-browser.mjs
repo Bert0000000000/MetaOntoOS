@@ -50,7 +50,7 @@ try {
     await page.waitForTimeout(400); assert.notEqual(await flow.evaluate(node => getComputedStyle(node).strokeDashoffset), offset);
     await page.reload();
     assert.equal(await page.locator('.site').getAttribute('data-motion-preference'), 'on');
-    await page.getByRole('link', { name: 'MetaOntoOS 官网', exact: true }).first().click();
+    await page.getByRole('link', { name: 'HuntianOS 官网', exact: true }).first().click();
     await framesChange();
   });
   await check('可暂停，也可恢复跟随系统；登录页遵循同一选择', async () => {

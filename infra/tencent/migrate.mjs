@@ -7,7 +7,7 @@ const shared=process.env.METAONTOOS_SHARED_ROOT||'/srv/metaontoos/shared';
 const app=JSON.parse(await readFile(shared+'/backend-config.json','utf8'));
 const config=JSON.parse(await readFile(shared+'/database-admin.json','utf8'));
 const sql=postgres(config.databaseUrl,{max:1,onnotice:()=>{}});
-const files=['0001_ontology.sql','0002_shared.sql','0003_identity.sql','0004_recognition.sql','0005_personal_ai.sql','0005_ai.sql','0006_ai_versions.sql','0007_native_credentials.sql','0007_ai_models.sql','0008_ai_model_calls.sql','0009_ai_employees.sql'];
+const files=['0001_ontology.sql','0002_shared.sql','0003_identity.sql','0004_recognition.sql','0005_personal_ai.sql','0005_ai.sql','0006_ai_versions.sql','0007_native_credentials.sql','0007_ai_models.sql','0008_ai_model_calls.sql','0009_ai_employees.sql','0010_recognition_data.sql','0011_ai_runs.sql','0012_recognition_upload_requests.sql','0013_recognition_instance_indexes.sql'];
 try{
  await sql.begin(async tx=>{
   await tx`select pg_advisory_xact_lock(763521491)`;

@@ -1,16 +1,21 @@
 import postgres from 'postgres';
+import {createHash} from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { drizzle,type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { and,eq,asc,sql } from 'drizzle-orm';
 import type { RuntimeConfig } from '../config.ts';
 import type { DraftSaveInput,DraftCompletion } from '../../../frontend/packages/workbench/src/contracts/object-drafts.ts';
-import type { OntologySnapshot } from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
+import type { OntologySnapshot,OntologyRelease } from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
 import type { ModelingCommand,PublicationTarget,DataPreviewRequest } from '../../../frontend/packages/workbench/src/contracts/ontology-modeling.ts';
 import { applyModelingCommand,checkPublication,previewData } from './modeling.ts';
 import { emptyModel,makeDraft,copyDraft,saveDraft,changeStatus,completeDraft,validateModel,validateTransition,assertRevision,conflict,DomainError,type OntologyModel,type OntologyObject,type ObjectCreationDraft } from './domain.ts';
 import * as schema from './schema.ts';
 import {localSourceInformation,type LocalSourceAdoption} from './local-sources.ts';
-import {localPreviewFiles,previewLocalData,validateLocalPreviewRequest,type LocalPreviewOriginal} from './local-data-preview.ts';
+import {validateLocalPreviewRequest} from './local-data-preview.ts';
+import {ensureFileBindings} from './file-bindings.ts';
+import {cachedStoredDataSet,dataSetExists,persistParsedData,previewStoredData,sourceDataSetId,storedDataSet,type StoredDataSetCache} from '../recognition/data-store.ts';
+import {parseRecognitionFiles} from '../recognition/parser.ts';
+import {formalObjectReleases} from '../../../frontend/packages/workbench/src/services/object-publication.ts';
 type Database=PostgresJsDatabase<typeof schema>;
 type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
 export type OntologyTransaction=Tx;
@@ -62,36 +67,101 @@ export class OntologyRepository {
   private modelingContext() {return {secret:this.config.apiToken,workspaceId:this.config.workspaceId};}
   command(command:ModelingCommand,revision:number):Promise<OntologySnapshot> {
     const captured=structuredClone(command);
-    return this.transaction(async(tx,current)=>{assertRevision(current.revision,revision);return this.writeModel(tx,applyModelingCommand(current,captured,this.modelingContext()),current);});
+    return this.transaction(async(tx,current)=>{
+      assertRevision(current.revision,revision);const model=applyModelingCommand(current,captured,this.modelingContext());
+      if(captured.type==='publish-object'&&!model.releases.at(-1)!.deleted){
+        const information=await this.readLocalSources(tx,{...current,model},captured.objectId),source=information.objects[0];
+        source.storage.fields=structuredClone(model.working.objects.find(object=>object.id===captured.objectId)!.properties);source.propertyCount=source.storage.fields.length;
+        for(const file of source.files){file.dataSetId=sourceDataSetId(file);if(!await dataSetExists(tx,this.config.workspaceId,file.dataSetId))throw new DomainError('文件解析数据尚未入库，请完成数据补录后再发布。',422,'DATA_NOT_STORED');}
+        model.releases.at(-1)!.localSource=source;
+      }
+      return this.writeModel(tx,model,current);
+    });
   }
   check(target:PublicationTarget) {const captured=structuredClone(target);return this.transaction(async(_tx,current)=>checkPublication(current,captured,this.modelingContext()),'read');}
-  preview(request:DataPreviewRequest) {const captured=structuredClone(request);return captured?.mode==='local'?this.localPreview(captured):this.transaction(async(_tx,current)=>previewData(current,captured),'read');}
+  preview(request:DataPreviewRequest) {const captured=structuredClone(request);return captured?.mode==='draft'?this.transaction(async(_tx,current)=>previewData(current,captured),'read'):this.localPreview(captured);}
   private async localPreview(request:DataPreviewRequest){
-    validateLocalPreviewRequest(request);
-    const captured=await this.transaction(async(tx,current)=>{
-      const information=await this.readLocalSources(tx,current,request.objectId),originals:LocalPreviewOriginal[]=[];
-      const target=request.pagination?.target;
-      for(const file of localPreviewFiles(information.objects[0].files).filter(file=>!target||file.taskId===target.taskId&&file.fileId===target.fileId)){
-        const rows=await tx.execute(sql`select sha256,encode(original,'base64') as base64 from metaontoos_ontology.recognition_attachments where workspace_id=${this.config.workspaceId} and task_id=${file.taskId} and id=${file.fileId}`) as unknown as {sha256:string;base64:string}[];
-        if(rows[0])originals.push({taskId:file.taskId,fileId:file.fileId,sha256:rows[0].sha256,bytes:Buffer.from(rows[0].base64,'base64')});
-      }
-      return {information,originals};
+    if(request?.mode==='local')validateLocalPreviewRequest(request);
+    else{
+      if(!request||typeof request!=='object'||Array.isArray(request)||Object.keys(request).some(key=>!['objectId','mode','version','limit','pagination'].includes(key)))throw new DomainError('预览请求无效。');
+      validateLocalPreviewRequest({objectId:request.objectId,mode:'local',...(request.limit===undefined?{}:{limit:request.limit}),...(request.pagination===undefined?{}:{pagination:request.pagination})});
+    }
+    const result=await this.transaction(async(tx,current)=>{
+      const published=request.mode!=='local',base=published?previewData(current,request):undefined;
+      if(base&&(base.status==='unpublished'||base.status==='object-missing'))return base;
+      const release=published?formalObjectReleases(current.model,request.objectId).find(release=>release.version===base!.modelVersion):undefined;
+      const dataSets:StoredDataSetCache=new Map();
+      const information=await this.readLocalSources(tx,current,request.objectId,release,dataSets);
+      // File-backed objects have one canonical dataset path, not an appended second source copy.
+      if(base&&!information.objects[0].files.length)return base;
+      const data=await previewStoredData(tx,this.config.workspaceId,information,request.pagination,request.limit,dataSets);
+      return base?{...data,mode:'published' as const,modelVersion:base.modelVersion,message:`所选正式版本关联的数据库数据。${data.message}`} :data;
     },'read');
-    // Parsing runs outside the workspace lock. Recheck authorization and revision before returning rows.
-    const result=await previewLocalData(captured.information,captured.originals,request.limit,request.pagination);
+    // Recheck revocation/revision before returning any rows.
     return this.transaction(async(_tx,current)=>{if(current.revision!==result.revision)throw new DomainError('本体定义已变化，请刷新后重新读取预览。',409,'PREVIEW_STALE');return result;},'read');
   }
   localSources(objectId?:string) {return this.transaction((tx,current)=>this.readLocalSources(tx,current,objectId),'read');}
-  private async readLocalSources(tx:Tx,current:OntologySnapshot,objectId?:string){
+  /** Idempotently bind already-adopted file datasets to their object definitions. */
+  bindAdoptedFiles(){return this.transaction(async(tx,current)=>{
+    const information=await this.readLocalSources(tx,current);
+    const datasets=new Map<string,any>();
+    for(const object of information.objects)for(const file of object.files){
+      const id=file.dataSetId??sourceDataSetId(file);
+      if(!datasets.has(id))datasets.set(id,(await storedDataSet(tx,this.config.workspaceId,id))?.metadata??{});
+    }
+    const captured=information.objects.map(object=>({objectId:object.objectId,files:object.files.map(file=>{
+      const id=file.dataSetId??sourceDataSetId(file),metadata=datasets.get(id),sheets=file.tableSheets??file.storedTables?.map(table=>table.sheet)??[];
+      const tables:any[]=(metadata?.tables??[]).filter((table:any)=>sheets.includes(table.sheet)).map((table:any)=>({...table,rows:[]}));
+      return {...file,tables:file.tables.length?file.tables:tables as any};
+    })}));
+    const next=ensureFileBindings(current.model,captured);
+    if(JSON.stringify(next)===JSON.stringify(current.model))return current;
+    return this.writeModel(tx,next,current);
+  });}
+  private async readLocalSources(tx:Tx,current:OntologySnapshot,objectId?:string,release?:OntologyRelease,dataSets:StoredDataSetCache=new Map()){
+    const selected=release?structuredClone((release.snapshot.objects??[]) as OntologyObject[]):undefined;
+    if(selected)current={...current,model:{...current.model,working:{...current.model.working,objects:selected}}};
     if(objectId!==undefined&&(typeof objectId!=='string'||!objectId.trim()||objectId.length>200))throw new DomainError('本体标识格式无效。');
     if(objectId!==undefined&&!current.model.working.objects.some(object=>object.id===objectId))throw new DomainError('本体不存在。',404,'NOT_FOUND');
     const objectFilter=objectId===undefined?sql`true`:sql`a.result->'adopted' @> ${JSON.stringify([{kind:'object',id:objectId}])}::jsonb`;
-    const adoptions=await tx.execute(sql`select (a.result-'snapshot')||jsonb_build_object('snapshot',jsonb_build_object('updatedAt',a.result#>'{snapshot,updatedAt}')) as result,case when a.result ? 'localSources' and not jsonb_path_exists(a.result,'$.localSources[*].files[*] ? (!exists(@.tableSheets) || !exists(@.textBlockIds))') then null else t.payload end as task from metaontoos_ontology.recognition_adoptions a join metaontoos_ontology.recognition_tasks t on t.workspace_id=a.workspace_id and t.id=a.task_id where a.workspace_id=${this.config.workspaceId} and ${objectFilter}`) as unknown as LocalSourceAdoption[];
+    let adoptions=await tx.execute(sql`select (a.result-'snapshot')||jsonb_build_object('snapshot',jsonb_build_object('updatedAt',a.result#>'{snapshot,updatedAt}')) as result,case when a.result ? 'localSources' and not jsonb_path_exists(a.result,'$.localSources[*].files[*] ? (!exists(@.tableSheets) || !exists(@.textBlockIds))') then null else t.payload end as task from metaontoos_ontology.recognition_adoptions a join metaontoos_ontology.recognition_tasks t on t.workspace_id=a.workspace_id and t.id=a.task_id where a.workspace_id=${this.config.workspaceId} and ${objectFilter}`) as unknown as LocalSourceAdoption[];
+    if(release)adoptions=adoptions.filter(adoption=>Number.isFinite(Date.parse(release.publishedAt??''))&&Date.parse(adoption.result.snapshot.updatedAt)<=Date.parse(release.publishedAt!));
     const drafts=(await tx.select({payload:schema.drafts.payload}).from(schema.drafts).where(and(eq(schema.drafts.workspaceId,this.config.workspaceId),objectId===undefined?undefined:sql`${schema.drafts.payload}->>'objectId'=${objectId}`))).map(row=>row.payload);
     const attachments=await tx.execute(sql`select task_id as "taskId",id as "fileId",sha256 from metaontoos_ontology.recognition_attachments where workspace_id=${this.config.workspaceId}`) as unknown as {taskId:string;fileId:string;sha256:string}[];
     const storedObjects=(await tx.select({definition:schema.objects.definition}).from(schema.objects).where(and(eq(schema.objects.workspaceId,this.config.workspaceId),objectId===undefined?undefined:eq(schema.objects.id,objectId)))).map(row=>row.definition);
     const columns=await tx.execute(sql`select column_name as name,data_type as type,(is_nullable='YES') as nullable from information_schema.columns where table_schema='metaontoos_ontology' and table_name='objects' order by ordinal_position`) as unknown as {name:string;type:string;nullable:boolean}[];
-    return localSourceInformation(current,adoptions,drafts,attachments,{objects:storedObjects,columns},objectId);
+    const information=localSourceInformation(current,adoptions,release?drafts.filter(draft=>Date.parse(draft.updatedAt)<=Date.parse(release.publishedAt??'')):drafts,attachments,{objects:selected??storedObjects,columns},objectId);
+    if(release?.localSource){const source=structuredClone(release.localSource);source.files=source.files.map(file=>({...file,available:attachments.some(attachment=>attachment.taskId===file.taskId&&attachment.fileId===file.fileId&&attachment.sha256===file.sha256)}));information.objects=[source];}
+    if(release){const releaseColumns=await tx.execute(sql`select column_name as name,data_type as type,(is_nullable='YES') as nullable from information_schema.columns where table_schema='metaontoos_ontology' and table_name='workspaces' order by ordinal_position`) as unknown as {name:string;type:string;nullable:boolean}[];information.objects[0].storage={...information.objects[0].storage,table:'metaontoos_ontology.workspaces',columns:releaseColumns};}
+    for(const object of information.objects)for(const file of object.files){
+      const id=sourceDataSetId(file);file.dataSetId=id;
+      const data=await cachedStoredDataSet(tx,this.config.workspaceId,id,dataSets),sheets=file.tableSheets??file.tables.map(table=>table.sheet);
+      file.dataStatus=data?.sha256===file.sha256?'saved':'unavailable';if(file.dataStatus==='saved')file.dataSetId=data!.id;file.storedTables=file.dataStatus==='saved'?data!.metadata.tables.filter(table=>sheets.includes(table.sheet)).map(table=>({sheet:table.sheet,rowCount:table.dataRowCount!,columnCount:table.columnCount})):[];
+    }
+    return information;
+  }
+  /** Explicit one-time backfill for previously adopted files. Normal previews never call this. */
+  async materializeLocalData(){
+    const captured=await this.transaction(async(tx,current)=>{
+      const information=await this.readLocalSources(tx,current);
+      for(const release of formalObjectReleases(current.model).filter(release=>!release.deleted)){
+        const historical=await this.readLocalSources(tx,current,release.objectId,release);information.objects.push(...historical.objects);
+      }
+      const files=[...new Map(information.objects.flatMap(object=>object.files).map(file=>[sourceDataSetId(file),file])).values()],pending=[];
+      for(const file of files)if(!await dataSetExists(tx,this.config.workspaceId,sourceDataSetId(file))){
+        const [row]=await tx.execute(sql`select sha256,encode(original,'base64') as base64 from metaontoos_ontology.recognition_attachments where workspace_id=${this.config.workspaceId} and task_id=${file.taskId} and id=${file.fileId}`) as unknown as {sha256:string;base64:string}[];
+        if(!row)throw new DomainError('补录所需原文件缺失。',422,'ORIGINAL_UNAVAILABLE');pending.push({file,row});
+      }
+      return {revision:current.revision,pending};
+    });
+    const imported=[];
+    for(const {file,row} of captured.pending){
+      const bytes=Buffer.from(row.base64,'base64');if(row.sha256!==file.sha256||bytes.length!==file.size||createHash('sha256').update(bytes).digest('hex')!==file.sha256)throw new DomainError('补录原文件完整性校验失败。',422,'ORIGINAL_UNAVAILABLE');
+      const parsed=(await parseRecognitionFiles([{name:file.name,base64:bytes.toString('base64')}],{persistRows:true,...(file.tableSelections?.length?{selections:file.tableSelections}:{})})).files[0];
+      if(parsed.status!=='parsed')throw new DomainError(parsed.error?.message??'文件补录解析失败。',422,'DATA_IMPORT_FAILED');
+      imported.push(await this.transaction(async(tx,current)=>{assertRevision(current.revision,captured.revision);return persistParsedData(tx,this.config.workspaceId,parsed,file.tableSelections,file);}));
+    }
+    return {importedDataSets:imported.length,ids:imported};
   }
   listDrafts():Promise<ObjectCreationDraft[]> {return this.transaction(async tx=>(await tx.select().from(schema.drafts).where(eq(schema.drafts.workspaceId,this.config.workspaceId)).orderBy(asc(schema.drafts.id))).map(x=>x.payload),'read');}
 

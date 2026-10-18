@@ -108,8 +108,8 @@ async function openCenter(id) {
   await dismissOnboarding();
   await moduleMain().waitFor();
   const name = centers.find(([key]) => key === id)[1];
-  await moduleMain().locator(`iframe[title="${name} · MetaOntoOS"]:visible`).waitFor();
-  return page.frameLocator(`iframe[title="${name} · MetaOntoOS"]:visible`);
+  await moduleMain().locator(`iframe[title="${name} · HuntianOS"]:visible`).waitFor();
+  return page.frameLocator(`iframe[title="${name} · HuntianOS"]:visible`);
 }
 async function presentation(value) {
   const current = await dock().getAttribute('data-presentation');

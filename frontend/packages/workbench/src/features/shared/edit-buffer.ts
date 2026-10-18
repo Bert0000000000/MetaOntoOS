@@ -1,5 +1,5 @@
 import type {SharedEdit} from './editor-model.ts';
-const actions=['member-save','group-save','resource-save','role-save','policy-save','settings-save','identity-save','override-save'];
+const actions=['member-save','group-save','resource-save','role-save','policy-save','settings-save','brand-save','identity-save','override-save'];
 const record=(v:unknown):v is Record<string,unknown>=>Boolean(v)&&typeof v==='object'&&!Array.isArray(v);
 const strings=(v:unknown)=>Array.isArray(v)&&v.every(x=>typeof x==='string');
 export function parseSharedEdit(raw:string|null):SharedEdit|null {

@@ -1,0 +1,22 @@
+{
+  "at": "2026-10-15T11:40:08.639Z",
+  "origin": "http://127.0.0.1:3103",
+  "pid": 110376,
+  "apiPid": 140036,
+  "runtimeSourceRoot": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology",
+  "baseRevision": "6310643c03725a59a92d038651bf299bd4239ce2",
+  "candidateSourceHead": "6310643c03725a59a92d038651bf299bd4239ce2",
+  "previousClientSha256": "32852e794376074e9d5d7c4efa4cb4e2c2fe29bc2dd0475207ad1fe1e4937a7e",
+  "clientSha256": "80497019f8624d0a3850e994e488dac59b41026383ac5dbb4b227f407f6b768b",
+  "verifiedCandidateSha256": "80497019f8624d0a3850e994e488dac59b41026383ac5dbb4b227f407f6b768b",
+  "clientMatchesVerifiedCandidate": true,
+  "sourceStable": true,
+  "freshWorkspaceBuildMatches": true,
+  "concurrentWipPreserved": true,
+  "serviceRestarted": false,
+  "prototypeDigest": "f7d32cdbc0b72f1a9da85b6484457fa656f0095d53c5ad8913bad5a5e7950ce5",
+  "verifiedHostPrototypeDigest": "f7d32cdbc0b72f1a9da85b6484457fa656f0095d53c5ad8913bad5a5e7950ce5",
+  "navigationFileListMatches": true,
+  "dailySnapshotNavigationValidated": true,
+  "scope": "Atomic replacement of active daily client only. The service now runs this workspace; concurrent WIP is preserved and a fresh workspace build matches the verified candidate byte-for-byte. Both immutable snapshots and navigation files were verified. Full UI evidence uses the isolated official dsh host and read-only model/theme fixtures; no daily account session or business writes."
+}

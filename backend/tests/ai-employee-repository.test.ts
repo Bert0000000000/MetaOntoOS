@@ -53,3 +53,20 @@ test('employee mutations and fixed-version resolution recheck trusted persisted 
   await assert.rejects(next.resolvePublishedVersion(created.id,1),code('FORBIDDEN'));await assert.rejects(next.save(created.id,{revision:published.revision,name:'撤权后',config:complete}),code('FORBIDDEN'));await assert.rejects(next.versions(created.id),code('FORBIDDEN'));
  }finally{provider.flags({holdUser:false});await Promise.all([repo.close(),shared.close(),identity.close(),provider.close()]);try{await cleanup(admin,workspaceId);}finally{await admin.end();}}
 });
+
+test('runtime employee directory and fixed version expose published snapshots only',async()=>{
+ const {base,admin}=await connection(),workspaceId='test-ai-employee-'+randomUUID(),config={...base,auth:undefined,workspaceId},shared=new SharedRepository(config),repo=new AiRepository(config);let app:Awaited<ReturnType<typeof createApp>>|undefined;
+ try{await shared.prepare();
+  const created=await repo.create({kind:'employee',key:'runtime',name:'运行时员工',config:complete}),published=await repo.publish(created.id,{revision:0});
+  await repo.save(created.id,{revision:published.revision,name:'草稿名称',config:{...complete,role:'草稿角色',description:'草稿说明'}});
+  const directory=await repo.runtimeEmployees();assert.equal(directory.employees.length,1);
+  const [row]=directory.employees;assert.equal(row.id,created.id);assert.equal(row.key,'runtime');assert.equal(row.name,'运行时员工');assert.equal(row.role,'资料分析员');assert.equal(row.description,complete.description);assert.equal(row.publishedVersion,1);assert.ok(Number.isFinite(Date.parse(row.publishedAt)));
+  const fixed=await repo.runtimeEmployeeVersion(created.id,1);assert.equal(fixed.employeeId,created.id);assert.equal(fixed.version,1);assert.equal(fixed.name,'运行时员工');assert.equal(fixed.publishedAt,row.publishedAt);assert.deepEqual(fixed.config,complete);
+  app=await createApp(config);const server=app.getHttpAdapter().getInstance(),request=(url:string)=>server.inject({method:'GET',url,headers:{authorization:'Bearer '+config.apiToken}});
+  const directoryResponse=await request('/api/ai/employees');assert.equal(directoryResponse.statusCode,200);assert.deepEqual(directoryResponse.json(),directory);
+  const versionResponse=await request('/api/ai/employees/'+created.id+'/versions/1');assert.equal(versionResponse.statusCode,200);assert.deepEqual(versionResponse.json(),fixed);
+  assert.equal((await request('/api/ai/employees/'+created.id+'/versions/2')).statusCode,404);
+  const current=await repo.get(created.id);await repo.setStatus(created.id,{revision:current.revision,status:'disabled'});
+  assert.deepEqual((await request('/api/ai/employees')).json(),{employees:[]});assert.equal((await request('/api/ai/employees/'+created.id+'/versions/1')).statusCode,409);
+ }finally{await app?.close();await Promise.all([repo.close(),shared.close()]);try{await cleanup(admin,workspaceId);}finally{await admin.end();}}
+});

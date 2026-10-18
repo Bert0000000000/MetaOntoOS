@@ -1,0 +1,47 @@
+{
+  "at": "2026-10-15T11:43:05.513Z",
+  "scope": "Actual OrbitHome and registerPlatformTheme, isolated browser, local seed model, no business API or saved-settings writes",
+  "passed": 5,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "clicking empty space emits transient particles and preserves the model",
+      "ok": true
+    },
+    {
+      "name": "idle particle playback does not repeatedly measure a settled selected layout",
+      "ok": true
+    },
+    {
+      "name": "idle graph automatically emits a gentle particle pulse without a click",
+      "ok": true
+    },
+    {
+      "name": "interactive objects have particle material rendered at their visible hit targets",
+      "ok": true
+    },
+    {
+      "name": "dense overview particle centers select their own objects instead of transparent neighbors",
+      "ok": true
+    }
+  ],
+  "errors": [],
+  "externalRequests": [],
+  "before": {
+    "docs/prototypes/orbit/index.html": "1eb3886065ed3f9042736c180dde59bc39ac2a596b54be03f00f884b2d2d1f56",
+    "docs/prototypes/orbit/orbit.js": "cda39279dc59c4b98507415062c5bd246a4d1b868ddb3897a0eaed2913a03f73",
+    "docs/prototypes/orbit/orbit-effects.js": "b83eaff1ff8cedb76d503ffeaa27c3b30a7be22102bb75b99165e1ee4b1deddd",
+    "docs/prototypes/orbit/orbit.css": "e31eaea7ab68346adf8e73a94ed0c1a4c3cbf7ff12c86d45ec6c3b7ee0786660",
+    "integrations/dsh-workbench/src/framework/theme.ts": "7a2cfc30dde56bb7c7c0bef78066cc5ce18ece68930c356df78df1b40a1194a8",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "db33c7de3ba71b56c111ffeedfa014b19f8496f16d1fa823540305d56f5dae3e"
+  },
+  "after": {
+    "docs/prototypes/orbit/index.html": "1eb3886065ed3f9042736c180dde59bc39ac2a596b54be03f00f884b2d2d1f56",
+    "docs/prototypes/orbit/orbit.js": "cda39279dc59c4b98507415062c5bd246a4d1b868ddb3897a0eaed2913a03f73",
+    "docs/prototypes/orbit/orbit-effects.js": "b83eaff1ff8cedb76d503ffeaa27c3b30a7be22102bb75b99165e1ee4b1deddd",
+    "docs/prototypes/orbit/orbit.css": "e31eaea7ab68346adf8e73a94ed0c1a4c3cbf7ff12c86d45ec6c3b7ee0786660",
+    "integrations/dsh-workbench/src/framework/theme.ts": "7a2cfc30dde56bb7c7c0bef78066cc5ce18ece68930c356df78df1b40a1194a8",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "db33c7de3ba71b56c111ffeedfa014b19f8496f16d1fa823540305d56f5dae3e"
+  },
+  "sourceStable": true
+}

@@ -70,7 +70,7 @@ export function LoginPage() {
   }
   return <main className="login-screen" data-motion-preference={preference}>
     <div className="login-background" aria-hidden="true"><div className="login-background-grid" /><NeuralField animated={animated} variant="background" className="login-orb" /><div className="login-background-shade" /></div>
-    <header className="login-header"><a href="/website/" aria-label="MetaOntoOS 官网"><Brand /></a><a className="back-link" href="/website/"><Arrow />返回官网</a></header>
+    <header className="login-header"><a href="/website/" aria-label="HuntianOS 官网"><Brand /></a><a className="back-link" href="/website/"><Arrow />返回官网</a></header>
     <section className="login-vision"><span className="micro-label">YOUR ENTERPRISE. CONNECTED.</span><h1>业务的下一步，<br />从共同的认知开始。</h1><p>连接业务模型、数据与智能协作。<br />让每一个行动，都有业务依据。</p><div className="login-vision-caption"><span>ONTOLOGY</span><span>DATA</span><span>INTELLIGENCE</span></div></section>
     <section className="login-card" aria-labelledby="login-title"><div className="login-card-brand"><Brand compact /></div><span className="micro-label">WORKSPACE ACCESS</span><h2 id="login-title">{bootstrap ? '初始化管理员账号' : '登录平台'}</h2><p className="login-intro">{bootstrap ? '设置首位管理员的密码，启用企业工作台。' : '进入你的企业智能工作台。'}</p>
       {!config && (configError ? <><p role="alert" className="login-mode-caption">{configError}</p><button className="button button-light login-submit" type="button" onClick={() => setAttempt(value => value + 1)}>重新加载<Arrow /></button></> : <p className="login-mode-caption" role="status">正在准备登录…</p>)}
@@ -89,6 +89,6 @@ export function LoginPage() {
       </form>}
       <a className="login-contact" href="/website/#contact">希望了解平台？与我们沟通 <Arrow /></a>
     </section>
-    <footer className="login-page-footer"><span>© 2026 MetaOntoOS</span><span>企业本体操作平台</span></footer>
+    <footer className="login-page-footer"><span>© 2026 HuntianOS</span><span>企业本体操作平台</span></footer>
   </main>;
 }

@@ -1,0 +1,107 @@
+{
+  "at": "2026-10-15T11:38:06.102Z",
+  "scope": "Actual OrbitHome and registerPlatformTheme, isolated browser, local seed model, no business API or saved-settings writes",
+  "passed": 20,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "follow-up: explicit playback overrides reduced motion and survives mode changes and reload",
+      "ok": true
+    },
+    {
+      "name": "follow-up: graph background and canvas material use live platform palette tokens",
+      "ok": true
+    },
+    {
+      "name": "light: both 2D and 3D follow the resolved platform theme",
+      "ok": true
+    },
+    {
+      "name": "dark: both 2D and 3D follow the resolved platform theme",
+      "ok": true
+    },
+    {
+      "name": "live platform theme changes preserve search, selection, drawer and view, including explicit overrides",
+      "ok": true
+    },
+    {
+      "name": "standalone star map follows live OS theme changes in both views",
+      "ok": true
+    },
+    {
+      "name": "clicking empty space emits transient particles and preserves the model",
+      "ok": true
+    },
+    {
+      "name": "idle particle playback does not repeatedly measure a settled selected layout",
+      "ok": true
+    },
+    {
+      "name": "idle graph automatically emits a gentle particle pulse without a click",
+      "ok": true
+    },
+    {
+      "name": "ontology nodes render as filled luminous spheres in both themes",
+      "ok": true
+    },
+    {
+      "name": "interactive objects have particle material rendered at their visible hit targets",
+      "ok": true
+    },
+    {
+      "name": "reference fan layout keeps eighteen child rows separate and clickable",
+      "ok": true
+    },
+    {
+      "name": "dense overview particle centers select their own objects instead of transparent neighbors",
+      "ok": true
+    },
+    {
+      "name": "short windows keep fan rows readable and let the last child scroll into view",
+      "ok": true
+    },
+    {
+      "name": "narrow graph keeps complete child and property rows inside the canvas",
+      "ok": true
+    },
+    {
+      "name": "drawer PageDown scrolls its own list without paging the graph",
+      "ok": true
+    },
+    {
+      "name": "paging a focused graph row retains graph focus and permits paging back",
+      "ok": true
+    },
+    {
+      "name": "reduced motion remains static when switching to 3D",
+      "ok": true
+    },
+    {
+      "name": "390px: both themes and modes retain usable search, statistics and drawer",
+      "ok": true
+    },
+    {
+      "name": "official dsh host serves the built client and follows live OS theme in all four combinations",
+      "ok": true
+    }
+  ],
+  "errors": [],
+  "externalRequests": [],
+  "before": {
+    "docs/prototypes/orbit/index.html": "1eb3886065ed3f9042736c180dde59bc39ac2a596b54be03f00f884b2d2d1f56",
+    "docs/prototypes/orbit/orbit.js": "cda39279dc59c4b98507415062c5bd246a4d1b868ddb3897a0eaed2913a03f73",
+    "docs/prototypes/orbit/orbit-effects.js": "39b4c9d703b6d455cb8d5995fd35ddca476d4bb6cb692c63e7504101ca2cad02",
+    "docs/prototypes/orbit/orbit.css": "e31eaea7ab68346adf8e73a94ed0c1a4c3cbf7ff12c86d45ec6c3b7ee0786660",
+    "integrations/dsh-workbench/src/framework/theme.ts": "7a2cfc30dde56bb7c7c0bef78066cc5ce18ece68930c356df78df1b40a1194a8",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "db33c7de3ba71b56c111ffeedfa014b19f8496f16d1fa823540305d56f5dae3e"
+  },
+  "after": {
+    "docs/prototypes/orbit/index.html": "1eb3886065ed3f9042736c180dde59bc39ac2a596b54be03f00f884b2d2d1f56",
+    "docs/prototypes/orbit/orbit.js": "cda39279dc59c4b98507415062c5bd246a4d1b868ddb3897a0eaed2913a03f73",
+    "docs/prototypes/orbit/orbit-effects.js": "39b4c9d703b6d455cb8d5995fd35ddca476d4bb6cb692c63e7504101ca2cad02",
+    "docs/prototypes/orbit/orbit.css": "e31eaea7ab68346adf8e73a94ed0c1a4c3cbf7ff12c86d45ec6c3b7ee0786660",
+    "integrations/dsh-workbench/src/framework/theme.ts": "7a2cfc30dde56bb7c7c0bef78066cc5ce18ece68930c356df78df1b40a1194a8",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "db33c7de3ba71b56c111ffeedfa014b19f8496f16d1fa823540305d56f5dae3e"
+  },
+  "sourceStable": true
+}

@@ -14,6 +14,59 @@ const config=await readConfig(),adminConfig=JSON.parse(await readFile(new URL('.
 const upload={entry:'upload',files:[{name:'设备.csv',base64:Buffer.from('设备,编码\n泵,A\n电机,B').toString('base64')}]};
 const candidateResult=(task:RecognitionTask):RecognitionAnalysisResult=>({candidates:[{id:'object-candidate',kind:'object',definition:{id:'new-equipment',key:'equipment',name:'设备',parentId:'',identifier:'待确认的设备身份',description:'文件推断',lifecycle:['active'],semanticRefs:[],properties:[]},evidence:[{fileId:task.files[0].id,sha256:task.files[0].sha256,location:{kind:'table',sheet:'CSV',rowStart:1,rowEnd:1,columnStart:1,columnEnd:2},quote:'设备\t编码',kind:'inference',explanation:'文件表头提示设备定义，需要业务确认。'}],rationale:'受控测试分析器结果',questions:['编码是否唯一？']}],questions:[],execution:{provider:'injected-test',model:'controlled-test',runId:randomUUID()}});
 
+test('parsed rows are stored once and published file previews read the same immutable database dataset',async()=>{
+ const scope='test-recognition-'+randomUUID(),local={...config,workspaceId:scope},admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}}),shared=new SharedRepository(local),repo=new OntologyRepository(local);
+ const app=await createApp(local,{recognitionAnalyzer:async task=>candidateResult(task)}),server=app.getHttpAdapter().getInstance(),headers={authorization:'Bearer '+config.apiToken};
+ const request=(method:string,path:string,payload?:any)=>server.inject({method:method as any,url:'/api/ontology/'+path,payload,headers});
+ try{
+  await shared.load();let task=(await request('POST','recognition/tasks',upload)).json<RecognitionTask>();
+  assert.match(task.files[0].dataSetId!,/^[a-f0-9]{64}$/);
+  const duplicate=(await request('POST','recognition/tasks',upload)).json<RecognitionTask>();assert.equal(duplicate.files[0].dataSetId,task.files[0].dataSetId);
+  const equivalent=await request('POST',`recognition/tasks/${duplicate.id}/prepare`,{revision:duplicate.revision,selections:[{fileId:duplicate.files[0].id,sheet:'CSV',headerRow:1,rowStart:2,rowEnd:3,columnStart:1,columnEnd:2}]});assert.equal(equivalent.statusCode,200,equivalent.body);assert.equal(equivalent.json().files[0].dataSetId,task.files[0].dataSetId,'an explicit full range and implicit default resolve to the same stored rows');
+  const [counts]=await admin`select (select count(*)::int from metaontoos_ontology.recognition_data_sets where workspace_id=${scope}) as datasets,(select count(*)::int from metaontoos_ontology.recognition_data_rows where workspace_id=${scope}) as rows`;
+  assert.deepEqual(counts,{datasets:1,rows:2});
+  task=(await request('POST',`recognition/tasks/${task.id}/analyze`,{revision:task.revision})).json();
+  const adoption=await request('POST',`recognition/tasks/${task.id}/adopt`,{requestId:randomUUID(),revision:task.revision,modelRevision:0,selections:[{candidateId:'object-candidate'}]});assert.equal(adoption.statusCode,200,adoption.body);
+  const review=await repo.check({kind:'object',objectId:'new-equipment'});
+  let saved=await repo.command({type:'publish-object',objectId:'new-equipment',version:'1.0.0',scope:'测试',changeNote:'固定数据库数据集',reviewToken:review.reviewToken},1);
+  const release=structuredClone(saved.model.releases.at(-1)!);assert.equal(release.localSource!.files[0].dataSetId,task.files[0].dataSetId);
+  const previewRequest={objectId:'new-equipment',mode:'published',version:'1.0.0',pagination:{page:2,pageSize:1,target:{taskId:task.id,fileId:task.files[0].id,sheet:'CSV'}}};
+  let preview=await request('POST','modeling/preview',{request:previewRequest});assert.equal(preview.statusCode,200,preview.body);
+  assert.equal(preview.json().mode,'published');assert.equal(preview.json().modelVersion,'1.0.0');assert.deepEqual(preview.json().sources,[]);
+  assert.equal(preview.json().localData.files[0].retrieval,'database');assert.deepEqual(preview.json().localData.files[0].tables[0].rows[1],{row:3,values:['电机','B']});
+  // Subsequent source preparation and draft schema edits cannot redirect a published page.
+  const latest=(await request('GET',`recognition/tasks/${task.id}`)).json();
+  const prepared=await request('POST',`recognition/tasks/${task.id}/prepare`,{revision:latest.revision,selections:[{fileId:task.files[0].id,sheet:'CSV',headerRow:1,rowStart:2,rowEnd:2}]});assert.equal(prepared.statusCode,200,prepared.body);
+  saved=await repo.command({type:'save-definition',collection:'objects',definition:{...saved.model.working.objects[0],name:'草稿改名'}},saved.revision);
+  await admin`update metaontoos_ontology.recognition_attachments set original=decode('','base64') where workspace_id=${scope} and task_id=${task.id}`;
+  preview=await request('POST','modeling/preview',{request:previewRequest});assert.equal(preview.statusCode,200,preview.body);assert.equal(preview.json().localData.objectName,'设备');assert.deepEqual(preview.json().localData.files[0].tables[0].rows[1],{row:3,values:['电机','B']});
+  assert.deepEqual((await repo.load()).model.releases.at(-1),release);
+  assert.equal((await request('POST','modeling/preview',{request:{...previewRequest,version:'missing'}})).json().status,'unpublished');
+  const manual=await repo.createDraft();let draft=manual;
+  for(const step of [2,3,4])draft=await repo.saveDraft(draft.id,{revision:draft.revision,step,data:{...draft.data,name:'外部来源本体',key:'external_source'}});
+  const completed=await repo.completeDraft(draft.id,draft.revision);let external=completed.snapshot;
+  const unboundCheck=await repo.check({kind:'object',objectId:completed.objectId});
+  external=await repo.command({type:'publish-object',objectId:completed.objectId,version:'0.1',scope:'测试',changeNote:'尚未绑定数据',reviewToken:unboundCheck.reviewToken},external.revision);
+  assert.equal((await repo.preview({objectId:completed.objectId,mode:'published'})).status,'unbound','a formal object without file data or mappings must remain explicitly unbound');
+  const existingSources=Array.isArray(external.model.sources)?external.model.sources as Record<string,unknown>[]:[];
+  external=await repo.saveModel({...external.model,sources:[...existingSources,{id:'source',name:'外部来源',status:'available',entities:[{id:'entity',keyField:'id',fields:['id'],records:[{id:'persisted-row'}]}]}]},external.revision);
+  external=await repo.command({type:'save-definition',collection:'bindings',definition:{id:'binding',name:'映射',objectId:completed.objectId,sourceId:'source',sourceEntity:'entity',sourceKey:'id',mappings:[]}},external.revision);
+  const externalCheck=await repo.check({kind:'object',objectId:completed.objectId});
+  await repo.command({type:'publish-object',objectId:completed.objectId,version:'1.0',scope:'测试',changeNote:'保留外部来源',reviewToken:externalCheck.reviewToken,acknowledgeBreaking:true},external.revision);
+  assert.equal((await repo.preview({objectId:completed.objectId,mode:'published'})).sources[0].rows[0].recordId,'persisted-row','system-created ontologies retain their published external mappings');
+  // Historical versions remain repairable after their object leaves the current draft.
+  await admin`update metaontoos_ontology.recognition_attachments set original=decode(${upload.files[0].base64},'base64') where workspace_id=${scope} and task_id=${task.id}`;
+  const latestModel=await repo.load();await repo.command({type:'delete-definition',collection:'objects',id:'new-equipment'},latestModel.revision);
+  await admin`delete from metaontoos_ontology.recognition_data_sets where workspace_id=${scope} and id=${task.files[0].dataSetId!}`;
+  assert.equal((await repo.materializeLocalData()).importedDataSets,1);
+  const historical=await repo.preview(previewRequest as any);assert.equal(historical.status,'available');assert.equal(historical.localData!.objectName,'设备');assert.deepEqual(historical.localData!.files[0].tables[0].rows[1],{row:3,values:['电机','B']});
+  const runtime=postgres(local.databaseUrl,{max:1,onnotice:()=>{}});
+  try{await runtime.begin(async tx=>{await tx`select set_config('metaontoos.workspace_id',${'foreign-'+randomUUID()},true),set_config('metaontoos.operator_id',${local.operatorId},true)`;assert.equal((await tx`select * from metaontoos_ontology.recognition_data_rows where dataset_id=${task.files[0].dataSetId!}`).length,0);});}finally{await runtime.end();}
+ }finally{
+  await app.close();await shared.close();await repo.close();await admin.begin(async tx=>{for(const table of ['recognition_adoptions','recognition_attachments','recognition_tasks','draft_history','model_history','objects','drafts'])await tx.unsafe('delete from metaontoos_ontology.'+table+' where workspace_id=$1',[scope]);await tx`delete from metaontoos_ontology.workspaces where id=${scope}`;for(const table of ['history','secrets'])await tx.unsafe('delete from metaontoos_shared.'+table+' where workspace_id=$1',[scope]);await tx`delete from metaontoos_shared.workspaces where id=${scope}`;});await admin.end();
+ }
+});
+
 test('background start returns a durable running task before inference and finishes without an open start response',async()=>{
  const scope='test-recognition-'+randomUUID(),local={...config,workspaceId:scope},admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}}),shared=new SharedRepository(local);
  let release!:(value:RecognitionAnalysisResult)=>void,calls=0;const pending=new Promise<RecognitionAnalysisResult>(resolve=>release=resolve);
@@ -72,12 +125,18 @@ test('real recognition API/DB persistence, forced RLS, original readback, select
     assert.ok(localSources.objects[0].storage.columns.some((column:any)=>column.name==='definition'&&column.type==='jsonb'));
     const originalSource=localSources.objects[0].files[0];assert.equal(originalSource.name,'设备.csv');assert.equal(originalSource.sha256,task.files[0].sha256);
     assert.equal(originalSource.tables[0].rowCount,3);assert.deepEqual(originalSource.tables[0].rows[1],{row:2,values:['泵','A']});
-    assert.equal(localSources.objects[0].propertyCount,0);assert.equal(adopted.json().snapshot.model.working.bindings.length,0,'source information must not silently create a mapping or import business instances');
+    assert.equal(localSources.objects[0].propertyCount,0);
+    const adoptedSnapshot=adopted.json().snapshot;
+    assert.equal(adoptedSnapshot.model.working.bindings.length,1,'file adoption binds the object to its stored sheet');
+    assert.equal(adoptedSnapshot.model.working.bindings[0].assetRef.provider,'local-file');
+    assert.equal(adoptedSnapshot.model.working.bindings[0].sourceEntity,'CSV');
+    assert.equal(adoptedSnapshot.model.sources[0].mode,'file');
+    assert.deepEqual(adoptedSnapshot.model.sources[0].entities[0].records,[],'binding metadata must not copy stored rows into the model');
     const localPreview=await server.inject({method:'POST',url:'/api/ontology/modeling/preview',headers,payload:{request:{objectId:'new-equipment',mode:'local'}}});
     assert.equal(localPreview.statusCode,200,localPreview.body);
     assert.equal(localPreview.json().mode,'local');assert.equal(localPreview.json().status,'available');assert.deepEqual(localPreview.json().sources,[]);
     assert.deepEqual(localPreview.json().localData.files[0].tables[0].rows[1],{row:2,values:['泵','A']});
-    assert.equal(localPreview.json().localData.files[0].retrieval,'adoption-snapshot');
+    assert.equal(localPreview.json().localData.files[0].retrieval,'database');
     const pagination={page:2,pageSize:1,target:{taskId:task.id,fileId:task.files[0].id,sheet:'CSV'}};
     const paged=await server.inject({method:'POST',url:'/api/ontology/modeling/preview',headers,payload:{request:{objectId:'new-equipment',mode:'local',pagination}}});
     assert.equal(paged.statusCode,200,paged.body);assert.deepEqual(paged.json().localData.files[0].tables[0].rows[1],{row:3,values:['电机','B']});
@@ -111,20 +170,20 @@ test('real recognition API/DB persistence, forced RLS, original readback, select
     await admin`update metaontoos_ontology.recognition_adoptions set result=${admin.json(budgetLimitedReceipt)} where workspace_id=${scope} and task_id=${task.id}`;
     const budgetLimitedPreview=await server.inject({method:'POST',url:'/api/ontology/modeling/preview',headers,payload:{request:{objectId:'new-equipment',mode:'local'}}});
     assert.equal(budgetLimitedPreview.statusCode,200,budgetLimitedPreview.body);assert.equal(budgetLimitedPreview.json().status,'available','old receipts whose frozen sample budget was exhausted must recover trusted source associations');
-    assert.equal(budgetLimitedPreview.json().localData.files[0].retrieval,'original-attachment');assert.deepEqual(budgetLimitedPreview.json().localData.files[0].tables[0].rows[1],{row:2,values:['泵','A']});
+    assert.equal(budgetLimitedPreview.json().localData.files[0].retrieval,'database');assert.deepEqual(budgetLimitedPreview.json().localData.files[0].tables[0].rows[1],{row:2,values:['泵','A']});
     await admin`update metaontoos_ontology.recognition_adoptions set result=result-'localSources' where workspace_id=${scope} and task_id=${task.id}`;
     const legacySources=(await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources/new-equipment',headers})).json();
     assert.equal(legacySources.objects[0].origin,'file');assert.equal(legacySources.objects[0].files[0].sha256,task.files[0].sha256,'existing file-created ontologies recover source identity from their completed run');
     assert.deepEqual(legacySources.objects[0].files[0].tables,[],'legacy receipts without an immutable parsed snapshot must not present the task current preview as adoption history');
     assert.equal(legacySources.objects[0].files[0].previewStatus,'unavailable');
     const beforePreview=await repository.get(task.id),legacyPreview=await server.inject({method:'POST',url:'/api/ontology/modeling/preview',headers,payload:{request:{objectId:'new-equipment',mode:'local'}}});
-    assert.equal(legacyPreview.statusCode,200,legacyPreview.body);assert.equal(legacyPreview.json().localData.files[0].retrieval,'original-attachment');
+    assert.equal(legacyPreview.statusCode,200,legacyPreview.body);assert.equal(legacyPreview.json().localData.files[0].retrieval,'database');
     assert.equal(legacyPreview.json().localData.files[0].tables[0].headerRow,1,'reparse the immutable original, never reuse the task newly selected header');
     assert.deepEqual(legacyPreview.json().localData.files[0].tables[0].rows[1],{row:2,values:['泵','A']});
     assert.deepEqual(await repository.get(task.id),beforePreview,'local previews must not rewrite recognition drafts or run AI');
     await admin`update metaontoos_ontology.recognition_attachments set original=decode(${Buffer.from('设备,编码\n伪造,OTHER').toString('base64')},'base64') where workspace_id=${scope} and task_id=${task.id}`;
     const corruptPreview=(await server.inject({method:'POST',url:'/api/ontology/modeling/preview',headers,payload:{request:{objectId:'new-equipment',mode:'local'}}})).json();
-    assert.equal(corruptPreview.status,'unavailable');assert.deepEqual(corruptPreview.localData.files[0].tables,[]);assert.equal(JSON.stringify(corruptPreview).includes('OTHER'),false,'unverified original bytes must never become preview data');
+    assert.equal(corruptPreview.status,'available');assert.deepEqual(corruptPreview.localData.files[0].tables[0].rows[1],{row:2,values:['泵','A']});assert.equal(JSON.stringify(corruptPreview).includes('OTHER'),false,'unverified original bytes must never become preview data');
     await admin`update metaontoos_ontology.recognition_attachments set original=decode(${upload.files[0].base64},'base64') where workspace_id=${scope} and task_id=${task.id}`;
     assert.equal((await server.inject({method:'POST',url:'/api/ontology/modeling/preview',payload:{request:{objectId:'new-equipment',mode:'local'}}})).statusCode,401);
     assert.equal((await server.inject({method:'POST',url:'/api/ontology/modeling/preview',headers,payload:{request:{objectId:'not-an-object',mode:'local'}}})).statusCode,404);
@@ -148,12 +207,12 @@ test('real recognition API/DB persistence, forced RLS, original readback, select
     assert.equal((await request('POST','/tasks',{...upload,files:[{name:'huge.csv',base64:Buffer.alloc(8*1024*1024+1).toString('base64')}]})).statusCode,413);
     assert.ok(prepared.selections.length);
     // Gate after the first committed read: the real workspace lock is released,
-    // allowing a concurrent mutation before parsing/final authorization completes.
+    // allowing a concurrent mutation before final authorization completes.
     const previewPrototype=OntologyRepository.prototype as any,transaction=previewPrototype.transaction;
     let betweenPreviewReads:undefined|(()=>Promise<void>),gatedReads=0;
     previewPrototype.transaction=async function(this:OntologyRepository,fn:any,action:any){
       const result=await transaction.call(this,fn,action);
-      if(result?.information?.objectId==='new-equipment'&&Array.isArray(result.originals)&&betweenPreviewReads){gatedReads++;await betweenPreviewReads();}
+      if(result?.localData?.objectId==='new-equipment'&&betweenPreviewReads){const mutation=betweenPreviewReads;betweenPreviewReads=undefined;gatedReads++;await mutation();}
       return result;
     };
     let previewRoleState=(await shared.load()).state;

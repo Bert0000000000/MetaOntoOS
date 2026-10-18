@@ -1,0 +1,8 @@
+{
+  "origin": "http://127.0.0.1:3106",
+  "pid": 123032,
+  "clientSha256": "1ba73a7883b60a6338eacf6d0a98d95461747a9737e2bbcb84a9504852570351",
+  "servedClientMatches": true,
+  "settingsAndBusinessWrites": [],
+  "prototypeDigest": "f7d32cdbc0b72f1a9da85b6484457fa656f0095d53c5ad8913bad5a5e7950ce5"
+}

@@ -1,0 +1,48 @@
+{
+  "at": "2026-10-15T10:52:08.286Z",
+  "scope": "Actual OrbitHome component, isolated virtual origin, no shared services or business calls",
+  "passed": 4,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "five independent roots remain individually clickable in 2D",
+      "ok": true
+    },
+    {
+      "name": "initial loading preserves a saved selection until the delayed model is ready",
+      "ok": true
+    },
+    {
+      "name": "temporarily unavailable model preserves selection through recovery",
+      "ok": true
+    },
+    {
+      "name": "a valid empty model clears a selection without restoring a deleted object",
+      "ok": true
+    }
+  ],
+  "errors": [],
+  "sourceBefore": {
+    "docs/prototypes/orbit/index.html": "627e554a3dc114e5b015ed258898c63a5fc9bc8d03f5eb8c4ffdea5fb623108e",
+    "docs/prototypes/orbit/orbit.css": "e3fe4b0db9acc2fbf9c307232067c8c8b9bb2d3abfc7d8b2967cf8c4f069e1e4",
+    "docs/prototypes/orbit/orbit.js": "bd1c13b0ebf1ef6804943a68a2c6c363d1af536040ca785e6a952269dfa71508",
+    "docs/prototypes/orbit/orbit-effects.js": "e149aae3aef639676fbdaa58f5bc9e325eb47d624b2a28f49ebe5206d1333b54",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "db33c7de3ba71b56c111ffeedfa014b19f8496f16d1fa823540305d56f5dae3e",
+    "integrations/dsh-workbench/src/framework/use-ontology-orbit.ts": "516682c4a56a45ca026aa2444d5f408bb936b993d6322aab464858e888df92b8",
+    "integrations/dsh-workbench/src/framework/ontology-orbit-model.ts": "a88a5d46ffb3d3f39b0055f195dce49645e8163f3bece47bc6644b9f4abfaad3",
+    "integrations/dsh-workbench/src/framework/dashboard.ts": "01c6b5b5a2f5a3208b91632efaf665db39b895aabd48c9ba7bdf599d43dde5ce",
+    "integrations/dsh-workbench/scripts/test-orbit-state-browser.mjs": "6c387190709c22cdd4852bc3f815165a9a361b7ff53775eafc797a7774a7d68a"
+  },
+  "sourceAfter": {
+    "docs/prototypes/orbit/index.html": "627e554a3dc114e5b015ed258898c63a5fc9bc8d03f5eb8c4ffdea5fb623108e",
+    "docs/prototypes/orbit/orbit.css": "e3fe4b0db9acc2fbf9c307232067c8c8b9bb2d3abfc7d8b2967cf8c4f069e1e4",
+    "docs/prototypes/orbit/orbit.js": "bd1c13b0ebf1ef6804943a68a2c6c363d1af536040ca785e6a952269dfa71508",
+    "docs/prototypes/orbit/orbit-effects.js": "e149aae3aef639676fbdaa58f5bc9e325eb47d624b2a28f49ebe5206d1333b54",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "db33c7de3ba71b56c111ffeedfa014b19f8496f16d1fa823540305d56f5dae3e",
+    "integrations/dsh-workbench/src/framework/use-ontology-orbit.ts": "516682c4a56a45ca026aa2444d5f408bb936b993d6322aab464858e888df92b8",
+    "integrations/dsh-workbench/src/framework/ontology-orbit-model.ts": "a88a5d46ffb3d3f39b0055f195dce49645e8163f3bece47bc6644b9f4abfaad3",
+    "integrations/dsh-workbench/src/framework/dashboard.ts": "01c6b5b5a2f5a3208b91632efaf665db39b895aabd48c9ba7bdf599d43dde5ce",
+    "integrations/dsh-workbench/scripts/test-orbit-state-browser.mjs": "6c387190709c22cdd4852bc3f815165a9a361b7ff53775eafc797a7774a7d68a"
+  },
+  "sourceStable": true
+}

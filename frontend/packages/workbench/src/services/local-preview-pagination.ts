@@ -3,7 +3,7 @@ import type {LocalPreviewPageRequest} from '../contracts/ontology-local-sources.
 
 /** A successful page must describe this exact source/window, including its final partial page. */
 export function validLocalPreviewPage(result:DataPreviewResult,request:LocalPreviewPageRequest):boolean{
-  if(result.mode!=='local'||!result.localData)return false;
+  if(!['local','published'].includes(result.mode)||result.mode==='published'&&!result.modelVersion||!result.localData)return false;
   const files=result.localData.files,target=request.target;
   if(target&&(files.length!==1||files[0].taskId!==target.taskId||files[0].fileId!==target.fileId))return false;
   return files.every(file=>{

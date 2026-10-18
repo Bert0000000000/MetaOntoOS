@@ -2,10 +2,13 @@ import {randomUUID} from 'node:crypto';
 import {sql} from 'drizzle-orm';
 import {OntologyRepository,type OntologyTransaction} from '../ontology/repository.ts';
 import {DomainError,assertRevision,type OntologyModel} from '../ontology/domain.ts';
-import {validateRecognitionResult,adoptRecognitionCandidates,keys,text,fingerprint} from './domain.ts';
+import {validateRecognitionResult,adoptRecognitionCandidates,keys,text,fingerprint,defaultRecognitionSelections} from './domain.ts';
 import {resetRecognitionWorkflow,recognitionDraft} from './workflow.ts';
 import {captureLocalSources} from '../ontology/local-sources.ts';
-import type {RecognitionTask,RecognitionRun,RecognitionFile,RecognitionAnalysisResult,RecognitionAdoptionInput,RecognitionAdoptionResult,RecognitionSelection,SaveRecognitionDraftInput} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
+import {ensureFileBindings} from '../ontology/file-bindings.ts';
+import {boundedRecognitionFile,persistParsedData} from './data-store.ts';
+import {buildRecognitionIndex,suggestRecognitionIndexFields} from './instance-index.ts';
+import type {RecognitionTask,RecognitionRun,RecognitionFile,RecognitionAnalysisResult,RecognitionAdoptionInput,RecognitionAdoptionResult,RecognitionSelection,SaveRecognitionDraftInput,BuildRecognitionIndexInput,SuggestRecognitionIndexInput,RecognitionIndexSuggestion} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
 import policy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 export const recognitionAnalysisLeaseMs=policy.analysisTimeoutMs+60000;
 const rows=<T>(value:unknown)=>value as T[];
@@ -30,17 +33,58 @@ async function save(tx:OntologyTransaction,workspace:string,task:RecognitionTask
 export class RecognitionRepository {
   constructor(public readonly ontology:OntologyRepository){}
   get(id:string):Promise<RecognitionTask>{return this.ontology.withRecognitionTransaction((tx,_current,scope)=>taskRow(tx,scope.workspaceId,id),'read');}
+  private async requestTask(tx:OntologyTransaction,workspace:string,requestId:string,fingerprintValue:string):Promise<RecognitionTask|undefined>{
+    const [row]=rows<{payload:RecognitionTask;request_fingerprint:string|null}>(await tx.execute(sql`select payload,request_fingerprint from metaontoos_ontology.recognition_tasks where workspace_id=${workspace} and request_id=${requestId} for update`));
+    if(!row)return;
+    if(row.request_fingerprint!==fingerprintValue)throw new DomainError('同一上传请求标识已用于不同文件。',409,'REQUEST_CONFLICT');
+    return recover(row.payload);
+  }
+  findCreateRequest(requestId:string,fingerprintValue:string):Promise<RecognitionTask|undefined>{return this.ontology.withRecognitionTransaction(async(tx,_current,scope)=>this.requestTask(tx,scope.workspaceId,requestId,fingerprintValue),'read');}
   list():Promise<RecognitionTask[]>{return this.ontology.withRecognitionTransaction(async(tx,_current,scope)=>{
     const result=rows<{payload:RecognitionTask}>(await tx.execute(sql`select payload from metaontoos_ontology.recognition_tasks where workspace_id=${scope.workspaceId} order by payload->>'createdAt' desc limit 20`));
     return result.map(row=>{const task=recover(row.payload);return {...task,files:task.files.map(file=>({...file,tables:[],blocks:[]})),runs:task.runs.map(({result,...run})=>run),candidates:[],...(task.workflow?{workflow:{...task.workflow,review:undefined,confirmation:undefined,ranges:undefined}}:{})};});
   },'read');}
-  create(entry:'upload'|'conversation',files:RecognitionFile[],originals:{fileId:string;bytes:Buffer}[]):Promise<RecognitionTask>{return this.ontology.withRecognitionTransaction(async(tx,current,scope)=>{
-    const task:RecognitionTask={id:randomUUID(),revision:0,entry,files,selections:[],createdAt:now(),updatedAt:now(),status:files.every(file=>file.status==='parsed')?'parsed':'parse-failed',candidates:[],questions:[],runs:[],targetModelRevision:current.revision};
+  create(entry:'upload'|'conversation',files:RecognitionFile[],originals:{fileId:string;bytes:Buffer}[],requestId?:string,fingerprintValue?:string):Promise<RecognitionTask>{return this.ontology.withRecognitionTransaction(async(tx,current,scope)=>{
+    if(requestId){
+      text(requestId,100);if(!fingerprintValue)throw new DomainError('上传请求标识缺少内容摘要。',422,'INVALID_REQUEST');
+      const existing=await this.requestTask(tx,scope.workspaceId,requestId,fingerprintValue);if(existing)return existing;
+    }
+    for(const file of files)if(file.status==='parsed')file.dataSetId=await persistParsedData(tx,scope.workspaceId,file);
+    const selections=defaultRecognitionSelections(files);
+    files=files.map(boundedRecognitionFile);
+    const task:RecognitionTask={id:randomUUID(),revision:0,entry,files,selections,createdAt:now(),updatedAt:now(),status:files.every(file=>file.status==='parsed')?'parsed':'parse-failed',candidates:[],questions:[],runs:[],targetModelRevision:current.revision};
     task.workflow=resetRecognitionWorkflow(task,1);
-    await tx.execute(sql`insert into metaontoos_ontology.recognition_tasks(workspace_id,id,revision,payload) values(${scope.workspaceId},${task.id},0,${JSON.stringify(task)}::jsonb)`);
+    const inserted=rows<{payload:RecognitionTask}>(await tx.execute(sql`insert into metaontoos_ontology.recognition_tasks(workspace_id,id,revision,payload,request_id,request_fingerprint) values(${scope.workspaceId},${task.id},0,${JSON.stringify(task)}::jsonb,${requestId??null},${fingerprintValue??null}) on conflict (workspace_id,request_id) do nothing returning payload`));
+    if(!inserted.length){
+      if(!requestId||!fingerprintValue)throw new DomainError('识别任务写入冲突，请重新读取。',409,'REQUEST_CONFLICT');
+      const existing=await this.requestTask(tx,scope.workspaceId,requestId,fingerprintValue);if(!existing)throw new DomainError('识别任务写入冲突，请重新读取。',409,'REQUEST_CONFLICT');return existing;
+    }
     for(const original of originals){const file=files.find(file=>file.id===original.fileId)!;await tx.execute(sql`insert into metaontoos_ontology.recognition_attachments(workspace_id,task_id,id,sha256,original) values(${scope.workspaceId},${task.id},${file.id},${file.sha256},decode(${original.bytes.toString('base64')},'base64'))`);}
     return task;
   });}
+  removeFile(id:string,fileId:string,revision:number):Promise<RecognitionTask>{return this.ontology.withRecognitionTransaction(async(tx,_current,scope)=>{
+    const task=await taskRow(tx,scope.workspaceId,id);assertRevision(task.revision,revision);
+    if(task.status==='running')throw new DomainError('请先取消正在进行的分析。',409,'TASK_STATE');
+    text(fileId,100);const index=task.files.findIndex(file=>file.id===fileId);
+    if(index<0)throw new DomainError('识别文件不存在。',404,'NOT_FOUND');
+    if(task.files.length<=1)throw new DomainError('识别任务至少保留一个文件；如需更换全部文件，请新建识别。',422,'FILE_REQUIRED');
+    task.files.splice(index,1);task.selections=task.selections.filter(selection=>selection.fileId!==fileId);
+    task.candidates=[];task.questions=[];task.status=task.files.every(file=>file.status==='parsed')?'parsed':'parse-failed';delete task.error;
+    task.workflow=resetRecognitionWorkflow(task,1);
+    return save(tx,scope.workspaceId,task);
+  });}
+  buildIndex(id:string,input:BuildRecognitionIndexInput):Promise<RecognitionTask>{const captured=structuredClone(input);return this.ontology.withRecognitionTransaction(async(tx,current,scope)=>{
+    const task=await taskRow(tx,scope.workspaceId,id);assertRevision(task.revision,captured.revision);
+    if(task.workflow?.status!=='completed')throw new DomainError('请先完成人工确认入库，再建立索引关联。',409,'TASK_STATE');
+    const build=await buildRecognitionIndex(tx,scope.workspaceId,task,current,captured);
+    task.indexes=[...(task.indexes??[]),build].slice(-20);
+    return save(tx,scope.workspaceId,task);
+  });}
+  suggestIndexFields(id:string,input:SuggestRecognitionIndexInput):Promise<RecognitionIndexSuggestion[]>{const captured=structuredClone(input);return this.ontology.withRecognitionTransaction(async(tx,current,scope)=>{
+    const task=await taskRow(tx,scope.workspaceId,id);assertRevision(task.revision,captured.revision);
+    if(task.workflow?.status!=='completed')throw new DomainError('请先完成人工确认入库，再识别索引连接字段。',409,'TASK_STATE');
+    return suggestRecognitionIndexFields(tx,scope.workspaceId,current,captured.relationId,captured.fromBindingId,captured.toBindingId);
+  },'read');}
   saveDraft(id:string,input:SaveRecognitionDraftInput):Promise<RecognitionTask>{return this.ontology.withRecognitionTransaction(async(tx,current,scope)=>{
     const task=await taskRow(tx,scope.workspaceId,id);assertRevision(task.revision,input.revision);
     task.workflow=recognitionDraft(task,input,current.model,current.revision);return save(tx,scope.workspaceId,task);
@@ -52,6 +96,8 @@ export class RecognitionRepository {
   prepare(id:string,revision:number,files:RecognitionFile[],selections:RecognitionSelection[]):Promise<RecognitionTask>{return this.ontology.withRecognitionTransaction(async(tx,current,scope)=>{
     const task=await taskRow(tx,scope.workspaceId,id);assertRevision(task.revision,revision);if(task.status==='running')throw new DomainError('请先取消正在进行的分析。',409,'TASK_STATE');
     if(files.some(file=>file.status!=='parsed'))throw new DomainError('所选表头或有效范围无效，请核对原始文件。',422,'INVALID_SELECTION');
+    for(const file of files)file.dataSetId=await persistParsedData(tx,scope.workspaceId,file,selections.filter(selection=>selection.fileId===file.id).map(({fileId:_id,...selection})=>selection));
+    files=files.map(boundedRecognitionFile);
     task.files=files;task.selections=selections;task.candidates=[];task.questions=[];task.status='parsed';task.targetModelRevision=current.revision;delete task.error;
     task.workflow=resetRecognitionWorkflow(task,1);
     return save(tx,scope.workspaceId,task);
@@ -96,7 +142,8 @@ export class RecognitionRepository {
     if(task.workflow?.confirmation&&fingerprint(task.workflow.confirmation)!==hash)throw new DomainError('人工确认内容已变化，请返回第三步重新确认。',409,'REVIEW_CHANGED');
     assertRevision(task.revision,captured.revision);assertRevision(current.revision,captured.modelRevision);
     if(task.targetModelRevision!==current.revision&&captured.acknowledgeModelChange!==true)throw new DomainError('本体已更新；请刷新模型并核对候选，再明确确认按最新模型采纳。',409,'MODEL_CHANGED');
-    const next=adoptRecognitionCandidates(task,captured,current.model),snapshot=await this.ontology.persistRecognitionModel(tx,next.model,current);
+    const next=adoptRecognitionCandidates(task,captured,current.model),capturedAt=new Date().toISOString(),capturedSources=captureLocalSources(task,next.adopted,capturedAt);
+    const snapshot=await this.ontology.persistRecognitionModel(tx,ensureFileBindings(next.model,capturedSources),current);
     const result:RecognitionAdoptionResult={requestId:captured.requestId,taskId:id,candidateIds:next.adopted.map(item=>item.candidateId),snapshot,adopted:next.adopted,localSources:captureLocalSources(task,next.adopted,snapshot.updatedAt)};
     await tx.execute(sql`insert into metaontoos_ontology.recognition_adoptions(workspace_id,task_id,request_id,payload_hash,result) values(${scope.workspaceId},${id},${captured.requestId},${hash},${JSON.stringify(result)}::jsonb)`);
     // Advance the review base after our own write so remaining candidates can be

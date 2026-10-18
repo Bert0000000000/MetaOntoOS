@@ -66,7 +66,7 @@ export function AccountAuthGate({ children, onEnter }: { children: (identity: Pl
   }, [auth]);
   if (identity) return <>{children(identity, signOut)}</>;
   return <div className="mp-login mp-login--loading" role="dialog" aria-modal="true" aria-label="平台登录" data-testid="platform-login">
-    <main className="mp-login-entry"><div className="mp-login-form-area"><div className="mp-login-section-label">MetaOntoOS · 统一工作台</div><h2>登录工作台</h2>
+    <main className="mp-login-entry"><div className="mp-login-form-area"><div className="mp-login-section-label">HuntianOS · 统一工作台</div><h2>登录工作台</h2>
       {checking || busy ? <p role="status" className="mp-login-description">{busy ? '正在退出账号…' : '正在确认登录会话…'}</p> : <>
         {error && <p role="alert" className="mp-login-error">{error}</p>}
         {logoutStarted.current ? <button type="button" className="mp-login-submit" onClick={() => { void signOut(); }}>重试退出</button> : <a className="mp-login-submit" tabIndex={0} href="/website/login">前往登录<span aria-hidden="true">→</span></a>}

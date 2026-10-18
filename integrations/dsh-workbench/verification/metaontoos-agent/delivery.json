@@ -1,0 +1,24 @@
+{
+  "sourceRevision": "44a0b33c8778e3da6a9762247fc5ef52c3795375",
+  "runningRevision": "44a0b33c8778e3da6a9762247fc5ef52c3795375",
+  "imageId": "sha256:9509cd33a5d20b2c638192c346cb43cc7bdf33d70431d6a10ea2ca6135feb3fd",
+  "clientSha256": "c0df15ed26c9e13e64513341b16496d619cecbd01a9b283451416ff382e538f0",
+  "curatedSourceDigest": "97e3bcbd3fd8bd2dfdd47569c90a55b767993a91e3a27c1196056bbbf69819b0",
+  "instances": [
+    {
+      "id": "81944d7fbee1f1b9473c65682943200f8cb3fbbfd5eec3a4a97ac3729232ccc5",
+      "image": "sha256:9509cd33a5d20b2c638192c346cb43cc7bdf33d70431d6a10ea2ca6135feb3fd",
+      "clientSha256": "c0df15ed26c9e13e64513341b16496d619cecbd01a9b283451416ff382e538f0"
+    }
+  ],
+  "existingWip": {
+    "total": 9703,
+    "unchanged": 9701,
+    "otherObservedChanges": [
+      "outputs/ontology-published-data-20261016/database-backfill.json",
+      "outputs/ontology-published-data-20261016/verify.ts"
+    ],
+    "note": "Only outputs from the concurrently integrated ontology persistence work changed; this task did not edit them. No rollback performed."
+  },
+  "verifiedAt": "2026-10-16T05:37:59.178Z"
+}

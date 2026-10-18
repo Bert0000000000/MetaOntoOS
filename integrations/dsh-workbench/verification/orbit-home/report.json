@@ -1,9 +1,9 @@
 {
-  "at": "2026-10-15T01:41:02.080Z",
-  "origin": "http://127.0.0.1:3103",
-  "pid": 105440,
-  "prototypeDigest": "2d577720844129d6b0bbfde9bb3aa8d611ce8444cdaaf429578eefba5c88b17a",
-  "clientSha256": "b983dda1fb0fc326a82443f079e542621bcba050291791782477a1d656339c22",
+  "at": "2026-10-15T10:07:33.892Z",
+  "origin": "http://127.0.0.1:3106",
+  "pid": 107660,
+  "prototypeDigest": "f7d32cdbc0b72f1a9da85b6484457fa656f0095d53c5ad8913bad5a5e7950ce5",
+  "clientSha256": "07528608817c7df503fd5c57b472e1fd3af8e7f2b35efeec53f1bae85f32934c",
   "checks": [
     {
       "name": "隔离HTTP模型fixture展示3个初始对象、2条关系和9个属性",
@@ -30,7 +30,7 @@
       "ok": true
     },
     {
-      "name": "详情管理入口进入本体中心，原型参考读取原保存",
+      "name": "详情管理入口进入真实对象目录，正式工作台没有原型跳转",
       "ok": true
     },
     {

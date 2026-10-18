@@ -16,6 +16,8 @@
     "inference failure and persisted cancellation remain recoverable",
     "modal focus isolation, mobile and light/dark themes",
     "existing manual creation remains available and single official composer",
+    "unpublished adopted file previews its real rows by default without creating bindings or bypassing publication",
+    "overview source count, strict version codes and formal file pages use the persisted dataset after reload",
     "fresh API and scoped PostgreSQL model/tasks/original-byte hashes match"
   ],
   "screenshots": [
@@ -30,29 +32,56 @@
     "confirm-desktop.png",
     "mobile-light.png",
     "mobile-dark.png",
-    "manual-creation.png"
+    "manual-creation.png",
+    "local-data-preview.png",
+    "local-data-page-two.png",
+    "local-data-preview-mobile-light.png",
+    "local-data-preview-mobile-dark.png",
+    "published-data-page-two.png",
+    "published-data-mobile-dark.png"
   ],
   "pageErrors": [],
   "upload": {
-    "taskId": "5842b150-b97c-4a34-b8a7-ba59fc901f7d",
+    "taskId": "929d1615-eb97-4bc8-8816-1dc259c1529e",
     "files": [
       {
-        "id": "4c2313a7-cf25-4f4f-9140-c13eed04eed1",
+        "id": "f8e8a551-5f73-467a-affc-45da2ade36f6",
         "name": "devices.csv",
         "format": "csv",
-        "sha256": "8d6224b2faa7902468b76956d1b893fb6dfe690cd0ec135629a88de947d2e7ab"
+        "sha256": "8ee14710b95ce54bc0486a6ed77b6a90d925c21912a5824efafa2e62660afe3c"
       }
     ],
     "execution": {
       "model": "controlled-result",
-      "runId": "fixture-5842b150-b97c-4a34-b8a7-ba59fc901f7d",
+      "runId": "fixture-929d1615-eb97-4bc8-8816-1dc259c1529e",
       "provider": "isolated-browser-fixture"
     }
+  },
+  "localDataPreview": {
+    "objectId": "fixture-device-1dc259c1529e",
+    "mode": "local",
+    "totalRows": 43,
+    "pageSize": 20,
+    "pages": 3,
+    "pageTwo": true,
+    "lastPage": true,
+    "pageSizeChange": true,
+    "failedPageRetry": true,
+    "publicationRequired": false,
+    "modelUnchanged": true
+  },
+  "publishedDataPreview": {
+    "version": "1.0.0",
+    "databaseOnly": true,
+    "pageTwo": true,
+    "lastPage": true,
+    "pageSizeChange": true,
+    "reloadReadback": true
   },
   "readback": {
     "tasks": [
       {
-        "id": "5842b150-b97c-4a34-b8a7-ba59fc901f7d",
+        "id": "929d1615-eb97-4bc8-8816-1dc259c1529e",
         "status": "completed",
         "step": 4,
         "adoptedCandidateIds": [
@@ -63,8 +92,8 @@
         ]
       }
     ],
-    "modelRevision": 4,
-    "snapshotSha256": "0c916578fcac50cfd0a151bdb6da601af45460ad8f9aad7d4b09ab1ebbd6351e"
+    "modelRevision": 5,
+    "snapshotSha256": "2a3843995defa3aa5fa1286889f2370c6b09a236d26b158ce8ddce5532f2d6d9"
   },
-  "finishedAt": "2026-10-15T12:35:19.333Z"
+  "finishedAt": "2026-10-18T03:24:46.340Z"
 }

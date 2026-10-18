@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { OntologyModel, OntologySnapshot } from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
 import { definitionCollections,type ModelingCommand,type PublicationTarget,type PublicationCheck,type DataPreviewRequest,type DataPreviewResult,type SourcePreview } from '../../../frontend/packages/workbench/src/contracts/ontology-modeling.ts';
 import { isRecord,records,modelDiff,semanticConsumers,definitionDependencies,assertNoNewDeprecatedReferences } from '../../../frontend/packages/workbench/src/services/modeling-helpers.ts';
-import {DRAFT_SEMANTIC_VERSION,formalObjectReleases,objectDraftSnapshot,objectSnapshotValidationModel} from '../../../frontend/packages/workbench/src/services/object-publication.ts';
+import {DRAFT_SEMANTIC_VERSION,formalObjectReleases,objectDraftSnapshot,objectSnapshotValidationModel,validPublicationVersion} from '../../../frontend/packages/workbench/src/services/object-publication.ts';
 import { validateOntologyModel,checkTransition,propertyDependencies } from '../../../frontend/packages/workbench/src/services/ontology-service.ts';
 import { DomainError,validateModel } from './domain.ts';
 import {emptyObjectSnapshot,freezeObjectSemantics,metricInputPinErrors,objectRelease,objectSemanticErrors,ownsDefinition,restoreObjectDraft} from './object-publication.ts';
@@ -124,7 +124,17 @@ export function applyModelingCommand(snapshot:OntologySnapshot,command:ModelingC
         if(index<0) items.push(next);else items[index]=next;
       }else{
         required(c.id,'定义标识');const index=items.findIndex(i=>i.id===c.id);if(index<0) throw new DomainError('定义不存在。',404,'NOT_FOUND');
-        const deps=definitionDependencies(before,key,c.id);if(deps.length) throw new DomainError(`仍有依赖，不能删除：${deps.map(d=>`${d.name}：${d.message}`).join('\n')}`);
+        // File-backed bindings are owned by the object and disappear with it.
+        // External mappings and other business definitions remain explicit dependencies.
+        if(key==='objects'){
+          const sources=Array.isArray((model as any).sources)?(model as any).sources:[];
+          const fileSources=new Set(sources.filter((source:any)=>source.mode==='file').map((source:any)=>source.id));
+          model.working.bindings=model.working.bindings.filter(binding=>!(binding.objectId===c.id&&((binding as any).assetRef?.provider==='local-file'||fileSources.has(binding.sourceId))));
+          const used=new Set(model.working.bindings.map(binding=>binding.sourceId));
+          for(const release of model.releases as any[])for(const binding of release.snapshot?.bindings??[])if(typeof binding?.sourceId==='string')used.add(binding.sourceId);
+          (model as any).sources=sources.filter((source:any)=>source.mode!=='file'||used.has(source.id));
+        }
+        const deps=definitionDependencies(key==='objects'?model:before,key,c.id);if(deps.length) throw new DomainError(`仍有依赖，不能删除：${deps.map(d=>`${d.name}：${d.message}`).join('\n')}`);
         items.splice(index,1);
       }
       break;
@@ -156,6 +166,7 @@ export function applyModelingCommand(snapshot:OntologySnapshot,command:ModelingC
     case 'publish-object':{
       required(c.objectId,'本体对象标识');
       required(c.version,'发布版本');required(c.scope,'生效范围');required(c.changeNote,'变更说明');
+      if(!validPublicationVersion(c.version))throw new DomainError('发布版本只能使用数字版本编码，例如 1.0 或 1.0.0；不含 v 前缀、空格或其他文字。');
       reviewed(snapshot,c,{kind:'object',objectId:c.objectId},context);
       if(model.releases.some(release=>release.objectId===c.objectId&&release.version===c.version))throw new DomainError('该本体的发布版本已存在，版本必须唯一。');
       const owner=model.working.objects.find(object=>object.id===c.objectId),prior=formalObjectReleases(model,c.objectId).at(-1);

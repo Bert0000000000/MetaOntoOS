@@ -35,6 +35,6 @@ export function WebsitePanel({ onOpenWorkbench }: { onOpenWorkbench: () => void 
   }, [onOpenWorkbench]);
 
   return <section className="moo-website-panel" data-testid="platform-website" data-metaontoos-main="WEBSITE" aria-label="官方网站">
-    <iframe ref={frame} src="/website/" title="MetaOntoOS 官方网站" referrerPolicy="same-origin" />
+    <iframe ref={frame} src="/website/" title="HuntianOS 官方网站" referrerPolicy="same-origin" />
   </section>;
 }

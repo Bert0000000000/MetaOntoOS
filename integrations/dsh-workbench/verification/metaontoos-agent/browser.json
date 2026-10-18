@@ -1,0 +1,36 @@
+{
+  "origin": "http://127.0.0.1:3103",
+  "preset": "metaontoos",
+  "nativeSettingsVisible": true,
+  "digitalEmployeeVisible": true,
+  "workspaceBound": true,
+  "model": "DeepSeek-V4.1-Flash",
+  "sessionId": "session-855f8978-e747-47e1-b290-f2684d86ff65",
+  "chart": {
+    "type": "bar",
+    "metric": "properties",
+    "revision": 14,
+    "points": 33,
+    "source": "live authorized ontology draft",
+    "clicked": {
+      "objectId": "partner",
+      "name": "业务伙伴",
+      "chartValue": 3,
+      "currentDetailProperties": 3
+    }
+  },
+  "reloadReopen": true,
+  "mobile": {
+    "cardWidth": 264,
+    "chartScrollWidth": 1846,
+    "documentWidth": 390,
+    "viewportWidth": 390
+  },
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "restoredTheme": "light",
+  "restoredViewport": true,
+  "verifiedAt": "2026-10-16T05:40:24.419Z"
+}

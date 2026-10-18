@@ -12,10 +12,13 @@
     const tilt=-.95+(band%3)*.95,a=Math.cos(angle),b=Math.sin(angle),r=1.02+Math.floor(band/3)*.16;
     return {x:(a*Math.cos(tilt)-b*.42*Math.sin(tilt))*r,y:(a*Math.sin(tilt)+b*.42*Math.cos(tilt))*r,z:b*.9075*r};
   };
-  const nucleus=Array.from({length:220},(_,i)=>{const p=sphere(i,220),r=.45+random(i+712)*.16;return{x:p.x*r,y:p.y*r,z:p.z*r};});
+  // Match the website NeuralField's connected surface, inside the outer orbits.
+  // This mesh is decorative and never participates in ontology relationships.
+  const fieldRadius=.82;
+  const nucleus=Array.from({length:340},(_,i)=>{const p=sphere(i,340);return{x:p.x*fieldRadius,y:p.y*fieldRadius,z:p.z*fieldRadius};});
   const orbitPaths=Array.from({length:3},(_,band)=>Array.from({length:97},(_,i)=>orbitalPoint(i*tau/96,band)));
   const nucleusLinks=[];
-  for(let i=0;i<nucleus.length;i++)for(let j=i+1;j<nucleus.length;j++)if(Math.hypot(nucleus[i].x-nucleus[j].x,nucleus[i].y-nucleus[j].y,nucleus[i].z-nucleus[j].z)<.11)nucleusLinks.push([i,j]);
+  for(let i=0;i<nucleus.length;i++)for(let j=i+1;j<nucleus.length;j++)if(Math.hypot(nucleus[i].x-nucleus[j].x,nucleus[i].y-nucleus[j].y,nucleus[i].z-nucleus[j].z)<.245*fieldRadius)nucleusLinks.push([i,j]);
   function rotation(yaw,pitch) {
     const c=Math.cos(yaw),s=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
     return (p,x,y,r)=>{const xx=p.x*c-p.z*s,z=p.x*s+p.z*c,yy=p.y*cp-z*sp,zz=p.y*sp+z*cp,scale=1/(1-zz*.23);return {x:x+xx*r*scale,y:y+yy*r*scale,z:zz};};
@@ -91,9 +94,9 @@
       const x=width*.5,y=height*.5,spin=rotation(yaw,pitch),fade=alpha*(.45+.55*intro);
       ctx.save();
       glow(x,y,r*.9,silver,fade*(dark?.28:.09));
-      ctx.strokeStyle=silver;ctx.lineWidth=.5;
+      ctx.strokeStyle=silver;ctx.lineWidth=.65;
       for(const back of [true,false]){
-        ctx.globalAlpha=fade*(back?(dark?.025:.035):(dark?.10:.09));
+        ctx.globalAlpha=fade*(back?(dark?.075:.085):(dark?.24:.22));
         ctx.beginPath();
         for(const ring of orbitPaths){
           let drawing=false;
@@ -102,27 +105,53 @@
         ctx.stroke();
       }
       const points=nucleus.map(p=>spin(p,x,y,r));
-      ctx.globalAlpha=fade*(dark?.18:.13);ctx.beginPath();
-      for(const [a,b] of nucleusLinks){ctx.moveTo(points[a].x,points[a].y);ctx.lineTo(points[b].x,points[b].y);}ctx.stroke();
+      // Batch the fixed topology by depth so the front reads as a curved shell.
+      ctx.lineWidth=.65;
+      for(let layer=0;layer<4;layer++){
+        ctx.globalAlpha=fade*(dark?.06+layer*.07:.055+layer*.075);ctx.beginPath();
+        for(const [a,b] of nucleusLinks){
+          const start=points[a],end=points[b],depth=(start.z+end.z)/(4*fieldRadius)+.5;
+          if(Math.min(3,Math.floor(depth*4))!==layer)continue;
+          ctx.moveTo(start.x,start.y);ctx.lineTo(end.x,end.y);
+        }
+        ctx.stroke();
+      }
+      const signals=width<600?18:36;
+      for(let i=0;i<signals;i++){
+        const [a,b]=nucleusLinks[(i*29+17)%nucleusLinks.length],start=points[a],end=points[b];
+        if(start.z+end.z<-.4*fieldRadius)continue;
+        const progress=(time*.38+i*.173)%1,tail=Math.max(0,progress-.3),opacity=fade*Math.sin(progress*Math.PI)*(dark?.85:.76);
+        const px=start.x+(end.x-start.x)*progress,py=start.y+(end.y-start.y)*progress;
+        const tx=start.x+(end.x-start.x)*tail,ty=start.y+(end.y-start.y)*tail;
+        const trail=ctx.createLinearGradient(tx,ty,px,py);
+        trail.addColorStop(0,silver+'00');trail.addColorStop(1,silver);
+        ctx.globalAlpha=opacity;ctx.strokeStyle=trail;ctx.lineWidth=1.4;
+        ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(px,py);ctx.stroke();
+        glow(px,py,4,silver,opacity*.25);
+        ctx.fillStyle=silver;ctx.globalAlpha=opacity;ctx.beginPath();ctx.arc(px,py,1.35,0,tau);ctx.fill();
+      }
       ctx.fillStyle=silver;
       for(let i=0;i<points.length;i++){
-        const p=points[i];ctx.globalAlpha=fade*(.12+(p.z+.65)/1.3*.55)*(dark?1:.7);
-        const size=i%13===0?2:1;ctx.fillRect(p.x-size/2,p.y-size/2,size,size);
+        const p=points[i],depth=(p.z/fieldRadius+1)*.5;ctx.globalAlpha=fade*(.16+depth*.58)*(dark?1:.82);
+        const size=i%31===0?2.2:.85;ctx.fillRect(p.x-size/2,p.y-size/2,size,size);
       }
       // Moving arc heads, an orbital scan, and sparse peripheral sparks echo
       // the website's NeuralField without full-screen postprocessing passes.
       for(let band=0;band<orbitPaths.length;band++){
-        const angle=time*(.16+band*.018)*(band%2?1:-1)+band*.8;
-        ctx.beginPath();
-        for(let tail=10;tail>=0;tail--){const p=spin(orbitalPoint(angle-tail*.012,band),x,y,r);if(tail===10)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}
-        ctx.globalAlpha=fade*(dark?.18:.15);ctx.lineWidth=.65;ctx.stroke();
-        const head=spin(orbitalPoint(angle,band),x,y,r);
-        glow(head.x,head.y,width<600?4:6,silver,fade*.36);
-        ctx.fillStyle=colors[0];ctx.globalAlpha=fade*.52;ctx.beginPath();ctx.arc(head.x,head.y,1.1,0,tau);ctx.fill();
+        for(let satellite=0;satellite<2;satellite++){
+          const angle=time*(.16+band*.018)*(band%2?1:-1)+band*.8+satellite*Math.PI;
+          ctx.strokeStyle=silver;ctx.beginPath();
+          for(let tail=16;tail>=0;tail--){const p=spin(orbitalPoint(angle-tail*.016,band),x,y,r);if(tail===16)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}
+          ctx.globalAlpha=fade*(dark?.52:.44);ctx.lineWidth=1.1;ctx.stroke();
+          const head=spin(orbitalPoint(angle,band),x,y,r);
+          glow(head.x,head.y,width<600?4:6,silver,fade*.36);
+          ctx.fillStyle=silver;ctx.globalAlpha=fade*.8;ctx.beginPath();ctx.arc(head.x,head.y,1.4,0,tau);ctx.fill();
+        }
       }
-      const scanY=Math.sin(time*.4)*r*.36;
-      ctx.strokeStyle=silver;ctx.lineWidth=.5;ctx.globalAlpha=fade*(dark?.22:.13);
-      ctx.beginPath();ctx.ellipse(x,y+scanY,r*.43,r*.085,-.2,0,tau);ctx.stroke();
+      const shellRadius=r*fieldRadius,scanY=Math.sin(time*.4)*shellRadius*.92;
+      ctx.strokeStyle=silver;ctx.lineWidth=.75;ctx.globalAlpha=fade*(dark?.22:.18);
+      ctx.beginPath();ctx.ellipse(x,y+scanY,Math.sqrt(shellRadius*shellRadius-scanY*scanY),shellRadius*.12,0,0,tau);ctx.stroke();
+      ctx.lineWidth=.5;
       const count=width<600?12:24;
       for(let i=0;i<count;i++){
         const angle=random(i+818)*tau+time*.025,reach=r*(1.28+random(i+31)*.4),px=x+Math.cos(angle)*reach,py=y+Math.sin(angle)*reach*.72;
@@ -139,7 +168,7 @@
         if(r>7||active){ctx.globalAlpha=alpha*(dark?.30:.15);ctx.drawImage(ball.halo,x-haloRadius,y-haloRadius,haloRadius*2,haloRadius*2);}
         ctx.fillStyle=ball.rim;ctx.globalAlpha=alpha*(dark?.72:.66);ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fill();
         ctx.globalAlpha=alpha;ctx.strokeStyle=ball.rim;ctx.lineWidth=.65;ctx.stroke();
-        if(r>7){ctx.globalAlpha=alpha*.7;ctx.fillStyle=colors[0];ctx.beginPath();ctx.arc(x-r*.22,y-r*.25,Math.max(1,r*.15),0,tau);ctx.fill();}
+        // Keep the flat node clean; an ink-colored spot is not a sphere highlight.
         ctx.restore();return;
       }
       ctx.globalAlpha=alpha*(dark?(active?1:.82):.5);ctx.drawImage(ball.halo,x-haloRadius,y-haloRadius,haloRadius*2,haloRadius*2);

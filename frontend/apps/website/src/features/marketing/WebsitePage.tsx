@@ -31,7 +31,7 @@ export function WebsitePage() {
     <div className="scroll-progress" aria-hidden="true"><span /></div>
     <a className="skip-link" href="#main-content">跳到主要内容</a>
     <header className="site-nav">
-      <a className="nav-brand" href="/website/" aria-label="MetaOntoOS 官网"><Brand /></a>
+      <a className="nav-brand" href="/website/" aria-label="HuntianOS 官网"><Brand /></a>
       <nav className="desktop-nav" aria-label="官网导航">{links.map(([id, label]) => <a href={`#${id}`} key={id}>{label}</a>)}</nav>
       <div className="nav-actions">
         <a className="nav-login" href="/website/login">登录平台 <Arrow /></a>
@@ -62,7 +62,7 @@ export function WebsitePage() {
       <section id="platform" className="section platform-section" data-reveal data-motion-section aria-labelledby="platform-title">
         <div className="section-marker"><span>01 / THE PLATFORM</span><span>平台介绍</span></div>
         <div className="platform-intro">
-          <div className="motion-step"><h2 id="platform-title">让业务，成为<br /><span>人与 AI 共同的语言。</span></h2><p>MetaOntoOS 是以本体为核心的企业平台。将业务人员的知识与现有系统、数据结合，用对象、关系和规则描述企业如何运转。</p><p>在人与智能体共享的工作台中，看清业务上下文，形成分析与决策，并按授权组织行动。</p></div>
+          <div className="motion-step"><h2 id="platform-title">让业务，成为<br /><span>人与 AI 共同的语言。</span></h2><p>HuntianOS 是以本体为核心的企业平台。将业务人员的知识与现有系统、数据结合，用对象、关系和规则描述企业如何运转。</p><p>在人与智能体共享的工作台中，看清业务上下文，形成分析与决策，并按授权组织行动。</p></div>
           <div className="semantic-map motion-step" role="img" aria-label="业务知识、企业系统、数据经过本体连接共同认知、分析决策与授权行动">
             <svg className="semantic-streams" viewBox="0 0 480 270" preserveAspectRatio="none" aria-hidden="true">
               {semanticPaths.map(path => <path key={path} className="semantic-trace" d={path} />)}
@@ -98,8 +98,8 @@ export function WebsitePage() {
       </section>
     </main>
     <footer className="site-footer">
-      <div className="footer-top"><a href="/website/" aria-label="MetaOntoOS 官网"><Brand /></a><p>以本体连接业务。让智能参与工作。</p><a href="/website/login">进入工作台<Arrow /></a></div>
-      <div className="footer-bottom"><span>© 2026 MetaOntoOS</span><span>企业本体操作平台</span><div><button type="button" className="text-button" onClick={() => privacy.current?.showModal()}>登记信息说明</button><button type="button" className="motion-toggle text-button" onClick={toggle} aria-pressed={animated}>{animated ? '暂停动效' : '开启动效'}</button>{preference !== 'auto' && <button type="button" className="text-button" onClick={followSystem}>跟随系统</button>}</div></div>
+      <div className="footer-top"><a href="/website/" aria-label="HuntianOS 官网"><Brand /></a><p>以本体连接业务。让智能参与工作。</p><a href="/website/login">进入工作台<Arrow /></a></div>
+      <div className="footer-bottom"><span>© 2026 HuntianOS</span><span>企业本体操作平台</span><div><button type="button" className="text-button" onClick={() => privacy.current?.showModal()}>登记信息说明</button><button type="button" className="motion-toggle text-button" onClick={toggle} aria-pressed={animated}>{animated ? '暂停动效' : '开启动效'}</button>{preference !== 'auto' && <button type="button" className="text-button" onClick={followSystem}>跟随系统</button>}</div></div>
     </footer>
     <dialog ref={privacy} className="privacy-dialog" aria-labelledby="privacy-title"><div className="privacy-content"><span className="micro-label">LOCAL REGISTRATION</span><h2 id="privacy-title">你的登记信息留在此浏览器</h2><p>填写并同意保存后，姓名、企业、联系方式和需求会保存在当前浏览器的本地存储中。现在不会上传服务器，也不会发送给平台团队。</p><p>你可在登记区域修改、导出或删除这份记录。清除浏览器数据也会删除本地记录。在共用电脑上，建议使用后删除。</p><button type="button" className="button button-light" onClick={() => privacy.current?.close()}>了解并关闭<Arrow /></button></div></dialog>
   </div>;

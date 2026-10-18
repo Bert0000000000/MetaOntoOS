@@ -7,16 +7,22 @@ import {storeSharedEdit} from './edit-buffer';
 interface Props {edit:SharedEdit;state:SharedState;busy:boolean;error:string;conflicted:boolean;onSave:(payload:Record<string,unknown>,revision:number)=>Promise<void>;onClose:()=>void;loadLatest:()=>Promise<SharedState>;bufferKey:string}
 export function SharedEditor({edit,state,busy,error,conflicted,onSave,onClose,loadLatest,bufferKey}:Props){
   const {Button,Input,Modal}=useWorkbenchUI();
-  const [p,setP]=useState(edit.payload),[revision,setRevision]=useState(edit.revision),[discard,setDiscard]=useState(false),[latest,setLatest]=useState<SharedState|null>(null),[reviewed,setReviewed]=useState(false),[reading,setReading]=useState(false),[readError,setReadError]=useState('');
+  const [p,setP]=useState(edit.payload),[revision,setRevision]=useState(edit.revision),[discard,setDiscard]=useState(false),[latest,setLatest]=useState<SharedState|null>(null),[reviewed,setReviewed]=useState(false),[reading,setReading]=useState(false),[readError,setReadError]=useState(''),[fileError,setFileError]=useState('');
   const a=edit.action,v=(key:string)=>String(p[key]??''),arr=(key:string)=>Array.isArray(p[key])?p[key] as string[]:[];
   const set=(key:string,value:unknown)=>{setP(current=>({...current,[key]:value}));setReviewed(false);};
   const changed=JSON.stringify(p)!==JSON.stringify(edit.base);
-  useEffect(()=>{try{storeSharedEdit(window.sessionStorage,bufferKey,{...edit,payload:p,revision});}catch{/* Keep mounted inputs when browser storage is unavailable. */}},[p,revision,bufferKey]);
+  useEffect(()=>{
+    const store=()=>{try{storeSharedEdit(window.sessionStorage,bufferKey,{...edit,payload:p,revision});}catch{/* Keep mounted inputs when browser storage is unavailable. */}};
+    if(a!=='brand-save'){store();return;}
+    // Brand forms can carry several hundred kilobytes of SVG; do not rewrite the buffer on every keystroke.
+    const timer=window.setTimeout(store,300);return()=>window.clearTimeout(timer);
+  },[p,revision,bufferKey,a]);
   const close=()=>{if(!busy){if(changed)setDiscard(true);else onClose();}};
   const input=(key:string,label:string,options:{type?:string;required?:boolean;hint?:string;min?:number;max?:number}={})=><Field label={label} hint={options.hint}><Input value={v(key)} type={options.type??'text'} required={options.required??true} min={options.min} max={options.max} maxLength={key==='secret'?16384:254} autoComplete={key==='secret'?'new-password':'off'} onChange={e=>set(key,options.type==='number'?e.target.value===''?'':Number(e.target.value):e.target.value)}/></Field>;
   const select=(key:string,label:string,items:{id:string;name:string}[],empty?:string)=><Field label={label}><NativeSelect required value={v(key)} onChange={e=>set(key,e.target.value)}>{empty&&<option value="">{empty}</option>}{items.map(x=><option value={x.id} key={x.id}>{x.name}</option>)}</NativeSelect></Field>;
   const checks=(key:string,label:string,items:{id:string;name:string}[])=><fieldset className="moo-shared-checks"><legend>{label}</legend>{!items.length&&<p>暂无可选项，请先登记。</p>}{items.map(x=><label key={x.id}><input type="checkbox" checked={arr(key).includes(x.id)} onChange={e=>set(key,e.target.checked?[...arr(key),x.id]:arr(key).filter(id=>id!==x.id))}/>{x.name}</label>)}</fieldset>;
   const read=async()=>{setReading(true);setReadError('');try{setLatest(await loadLatest());setReviewed(false);}catch(e){setReadError(e instanceof Error?e.message:'读取失败。');}finally{setReading(false);}};
+  const readSvg=(key:'iconSvg'|'wordmarkSvg',file:File|undefined)=>{setFileError('');if(!file)return;if(file.size>512*1024){setFileError('SVG 文件不能超过 512KB。');return;}const reader=new FileReader();reader.onload=()=>{const text=String(reader.result??'');if(!/^<svg(?:\s|>)/i.test(text.trim())){setFileError('请选择有效的 SVG 文件。');return;}set(key,text.trim());};reader.onerror=()=>setFileError('SVG 文件读取失败，请重试。');reader.readAsText(file);};
   const current=latest?createSharedEdit(latest,a,a==='override-save'?String(p.centre)+':'+String(p.key):typeof p.id==='string'?p.id:undefined):null;
   const removed=edit.existing&&current&&!current.existing&&a!=='credential-rotate';
   const currentCredential=latest?.credentials.find(x=>x.id===p.id);
@@ -39,6 +45,11 @@ export function SharedEditor({edit,state,busy,error,conflicted,onSave,onClose,lo
         {(a==='credential-rotate'||a==='credential-save'&&!edit.existing)&&input('secret','凭据内容',{type:'password',hint:'仅提交本次输入；保存后只展示引用与版本。'})}
         {a==='identity-save'&&<>{input('sessionMinutes','会话有效期（分钟）',{type:'number',min:5,max:1440})}<p className="moo-shared-note">身份策略可供提供者读取；当前登录由工作台身份服务管理，企业 SSO 尚未接入。</p></>}
         {a==='settings-save'&&<>{input('platformName','平台名称')}{input('timezone','时区',{hint:'例如 Asia/Shanghai'})}{select('language','语言',[{id:'zh-CN',name:'简体中文'},{id:'en-US',name:'English'}])}{input('concurrency','默认并发限额',{type:'number',min:1,max:100})}{select('notification','通知方式',[{id:'in-app',name:'站内通知'},{id:'none',name:'关闭通知'}])}</>}
+        {a==='brand-save'&&<><div className="moo-brand-editor__fields">{input('platformName','工作台名称',{hint:'显示在侧栏和浏览器标题。'})}{input('headline','起始页标题',{hint:'显示在 dsh 空白会话的起始页。'})}{input('badge','徽标文案',{required:false,hint:'留空则不显示“预览版”等徽标。'})}</div>
+          {(['iconSvg','wordmarkSvg'] as const).map(key=><fieldset className="moo-brand-upload" key={key}><legend>{key==='iconSvg'?'图标 SVG':'文字标 SVG'}</legend><p>{key==='iconSvg'?'用于 favicon 和侧栏图标。':'用于起始页品牌标记；留空时显示图标 + 标题。'}</p><input aria-label={key==='iconSvg'?'上传图标 SVG':'上传文字标 SVG'} type="file" accept=".svg,image/svg+xml" onChange={e=>readSvg(key,e.target.files?.[0])}/><div className="moo-brand-upload__preview">{v(key)?<img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(v(key))}`} alt=""/>:<em>尚未选择 SVG</em>}</div><small>{v(key)?`${v(key).length} 字符`:'不使用自定义文件'}</small>{v(key)&&<Button type="button" size="sm" variant="ghost" onClick={()=>set(key,'')}>清除</Button>}</fieldset>)}
+          {fileError&&<p role="alert" className="moo-shared-error">{fileError}</p>}
+          <p className="moo-shared-note">仅接受 SVG；服务端会拒绝脚本、事件处理器和外部引用。保存后需在品牌页发布，发布后新打开的页面与当前会话同步更新。</p>
+        </>}
         {a==='override-save'&&<>{select('centre','覆盖中心',[{id:'AI',name:'AI 中心'},{id:'APP',name:'应用中心'},{id:'DATA',name:'数据中心'},{id:'ONTO',name:'本体中心'}])}<Field label="参数"><NativeSelect value={v('key')} onChange={e=>setP(current=>({...current,key:e.target.value,value:e.target.value==='concurrency'?3:'in-app'}))}><option value="concurrency">并发限额</option><option value="notification">通知方式</option></NativeSelect></Field>{v('key')==='concurrency'?input('value','覆盖值',{type:'number',min:1,max:100}):select('value','覆盖值',[{id:'in-app',name:'站内通知'},{id:'none',name:'关闭通知'}])}<p className="moo-shared-note">保存为公共参数草稿，发布公共参数后生效。</p></>}
       </fieldset></form>
     </Modal>

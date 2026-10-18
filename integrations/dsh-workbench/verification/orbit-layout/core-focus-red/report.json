@@ -1,0 +1,32 @@
+{
+  "at": "2026-10-15T13:15:56.265Z",
+  "scope": "Exact graph sources; synthetic 600-object hierarchy; no business writes",
+  "checks": [
+    {
+      "name": "atomic-core-and-orbits-dark",
+      "ok": false,
+      "error": "All ontology particles should belong to the central sphere: {\"limit\":285,\"farthest\":319.4774464707291}"
+    },
+    {
+      "name": "atomic-core-and-orbits-light",
+      "ok": false,
+      "error": "All ontology particles should belong to the central sphere: {\"limit\":285,\"farthest\":319.4774464707291}"
+    }
+  ],
+  "passed": 0,
+  "failed": 2,
+  "errors": [],
+  "before": {
+    "index.html": "c2f87d87750c0ce3595d46f75ecbdc4dc0904c522a0e3264418b1fa13870a5c4",
+    "orbit.css": "582d1bb8a1af666ca8fca62ffc484119852500140923c414e351239f4277da36",
+    "orbit-effects.js": "4cc4a7aea995bdc5664df0b94aaffe166b175395df7c8c02f9c389c6832ddd03",
+    "orbit.js": "cdc57b0eb7f3a364384d1d69392b917dce566d7b4cec54cf13dc95bb61167280"
+  },
+  "after": {
+    "index.html": "c2f87d87750c0ce3595d46f75ecbdc4dc0904c522a0e3264418b1fa13870a5c4",
+    "orbit.css": "582d1bb8a1af666ca8fca62ffc484119852500140923c414e351239f4277da36",
+    "orbit-effects.js": "4cc4a7aea995bdc5664df0b94aaffe166b175395df7c8c02f9c389c6832ddd03",
+    "orbit.js": "cdc57b0eb7f3a364384d1d69392b917dce566d7b4cec54cf13dc95bb61167280"
+  },
+  "sourceStable": true
+}

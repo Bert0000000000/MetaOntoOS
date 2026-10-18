@@ -42,4 +42,4 @@ const rawSource = { name: 'metaontoos-first-party-source', setup(builder) {
   });
 } };
 await build({ absWorkingDir: root, entryPoints: [resolve(root, platformInstance ? 'src/client.tsx' : 'src/client.mjs')], outfile: resolve(bundleRoot, 'client.js'), bundle: true, platform: 'browser', format: 'cjs', external: ['react', '@deepseek-ai/dsh-client-ui-primitives'], loader: { '.css': 'text' }, plugins: [rawSource], define: { __METAONTOOS_PROTOTYPE_FILES__: JSON.stringify(prototypeFiles) }, nodePaths: [resolve(root, 'node_modules'), resolve(root, '.local/node_modules')], banner: { js: `window.__ModuleLoader__.load({id:${JSON.stringify(clientId)},factory:(require)=>{const module={exports:{}};const exports=module.exports;` }, footer: { js: 'return module.exports;}});' }, legalComments: 'none' });
-console.log(`MetaOntoOS client built; verified prototype snapshot ${snapshot.digest} (${snapshot.manifest.files.length} files).`);
+console.log(`HuntianOS client built; verified prototype snapshot ${snapshot.digest} (${snapshot.manifest.files.length} files).`);

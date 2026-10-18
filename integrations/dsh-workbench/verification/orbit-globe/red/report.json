@@ -1,0 +1,109 @@
+{
+  "at": "2026-10-15T11:10:05.219Z",
+  "scope": "Exact standalone sources and actual OrbitHome/theme adapter in isolated browser fixtures; local test model only, no business calls or saved-settings writes",
+  "passed": 0,
+  "failed": 15,
+  "checks": [
+    {
+      "name": "source-3d-locate-then-expand",
+      "ok": false,
+      "error": "Searching must locate the ontology before opening its drawer\n\n'false' !== 'true'\n"
+    },
+    {
+      "name": "source-2d-locate-then-expand",
+      "ok": false,
+      "error": "Searching must locate the ontology before opening its drawer\n\n'false' !== 'true'\n"
+    },
+    {
+      "name": "OrbitHome-3d-locate-then-expand",
+      "ok": false,
+      "error": "Searching must locate the ontology before opening its drawer\n\n'false' !== 'true'\n"
+    },
+    {
+      "name": "OrbitHome-2d-locate-then-expand",
+      "ok": false,
+      "error": "Searching must locate the ontology before opening its drawer\n\n'false' !== 'true'\n"
+    },
+    {
+      "name": "OrbitHome-search-Enter-only-locates",
+      "ok": false,
+      "error": "Searching must locate the ontology before opening its drawer\n\n'false' !== 'true'\n"
+    },
+    {
+      "name": "repeat-and-replace-search-never-skips-focus-phase",
+      "ok": false,
+      "error": "Searching must locate the ontology before opening its drawer\n\n'false' !== 'true'\n"
+    },
+    {
+      "name": "clearing-search-and-Escape-cancel-focus",
+      "ok": false,
+      "error": "Searching must locate the ontology before opening its drawer\n\n'false' !== 'true'\n"
+    },
+    {
+      "name": "no-results-recovers-without-stale-expanded-state",
+      "ok": false,
+      "error": "Searching must locate the ontology before opening its drawer\n\n'false' !== 'true'\n"
+    },
+    {
+      "name": "focus-survives-theme-and-view-changes",
+      "ok": false,
+      "error": "Searching must locate the ontology before opening its drawer\n\n'false' !== 'true'\n"
+    },
+    {
+      "name": "focused-stage-persists-through-reload-and-model-recovery",
+      "ok": false,
+      "error": "Searching must locate the ontology before opening its drawer\n\n'false' !== 'true'\n"
+    },
+    {
+      "name": "deleting-focused-object-does-not-resurrect-it-on-recovery",
+      "ok": false,
+      "error": "Searching must locate the ontology before opening its drawer\n\n'false' !== 'true'\n"
+    },
+    {
+      "name": "expanded-child-and-parent-navigation-stays-direct",
+      "ok": false,
+      "error": "Searching must locate the ontology before opening its drawer\n\n'false' !== 'true'\n"
+    },
+    {
+      "name": "reduced-motion-focus-and-expansion-settle-to-static",
+      "ok": false,
+      "error": "Searching must locate the ontology before opening its drawer\n\n'false' !== 'true'\n"
+    },
+    {
+      "name": "mobile-focus-remains-centered-and-clickable",
+      "ok": false,
+      "error": "Searching must locate the ontology before opening its drawer\n\n'false' !== 'true'\n"
+    },
+    {
+      "name": "animated-search-focus-holds-the-front-center-target",
+      "ok": false,
+      "error": "Searching must locate the ontology before opening its drawer\n\n'false' !== 'true'\n"
+    }
+  ],
+  "observations": [],
+  "errors": [],
+  "unexpectedRequests": [],
+  "before": {
+    "docs/prototypes/orbit/index.html": "627e554a3dc114e5b015ed258898c63a5fc9bc8d03f5eb8c4ffdea5fb623108e",
+    "docs/prototypes/orbit/orbit.css": "e3fe4b0db9acc2fbf9c307232067c8c8b9bb2d3abfc7d8b2967cf8c4f069e1e4",
+    "docs/prototypes/orbit/orbit-effects.js": "e149aae3aef639676fbdaa58f5bc9e325eb47d624b2a28f49ebe5206d1333b54",
+    "docs/prototypes/orbit/orbit.js": "d07baa657ea01591d833a4ea0900cfc183ed6cd806bc9726c44f9474230f9b1a",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "db33c7de3ba71b56c111ffeedfa014b19f8496f16d1fa823540305d56f5dae3e",
+    "integrations/dsh-workbench/src/framework/theme.ts": "7a2cfc30dde56bb7c7c0bef78066cc5ce18ece68930c356df78df1b40a1194a8",
+    "integrations/dsh-workbench/src/framework/use-ontology-orbit.ts": "516682c4a56a45ca026aa2444d5f408bb936b993d6322aab464858e888df92b8",
+    "integrations/dsh-workbench/src/framework/ontology-orbit-model.ts": "a88a5d46ffb3d3f39b0055f195dce49645e8163f3bece47bc6644b9f4abfaad3",
+    "integrations/dsh-workbench/scripts/test-orbit-globe-browser.mjs": "69bd73e3bb0749db52eee588c6b2e0e36788a9081602018dd959e1cbdb202d88"
+  },
+  "after": {
+    "docs/prototypes/orbit/index.html": "627e554a3dc114e5b015ed258898c63a5fc9bc8d03f5eb8c4ffdea5fb623108e",
+    "docs/prototypes/orbit/orbit.css": "e3fe4b0db9acc2fbf9c307232067c8c8b9bb2d3abfc7d8b2967cf8c4f069e1e4",
+    "docs/prototypes/orbit/orbit-effects.js": "e149aae3aef639676fbdaa58f5bc9e325eb47d624b2a28f49ebe5206d1333b54",
+    "docs/prototypes/orbit/orbit.js": "d07baa657ea01591d833a4ea0900cfc183ed6cd806bc9726c44f9474230f9b1a",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "db33c7de3ba71b56c111ffeedfa014b19f8496f16d1fa823540305d56f5dae3e",
+    "integrations/dsh-workbench/src/framework/theme.ts": "7a2cfc30dde56bb7c7c0bef78066cc5ce18ece68930c356df78df1b40a1194a8",
+    "integrations/dsh-workbench/src/framework/use-ontology-orbit.ts": "516682c4a56a45ca026aa2444d5f408bb936b993d6322aab464858e888df92b8",
+    "integrations/dsh-workbench/src/framework/ontology-orbit-model.ts": "a88a5d46ffb3d3f39b0055f195dce49645e8163f3bece47bc6644b9f4abfaad3",
+    "integrations/dsh-workbench/scripts/test-orbit-globe-browser.mjs": "69bd73e3bb0749db52eee588c6b2e0e36788a9081602018dd959e1cbdb202d88"
+  },
+  "sourceStable": true
+}

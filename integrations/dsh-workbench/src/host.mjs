@@ -12,6 +12,8 @@ import { registerAccountAuthHost } from './account-auth-host.mjs';
 import {registerPersonalAiApiHost} from './personal-ai-api-host.mjs';
 import {registerDshRuntimeHost} from './dsh-runtime-host.mjs';
 import {registerRecognitionHost} from './recognition-host.mjs';
+import {registerMetaOntoOSCharts} from './metaontoos-chart-host.mjs';
+import {registerBrandHost, registerBrandReadHost} from './brand-host.mjs';
 
 export const name = 'metaontoos-workbench';
 export const inject = ['webServer', 'connection','skills','tools','agents','sessions','sessionQuery','sessionPersistence','attachments'];
@@ -20,6 +22,8 @@ export async function apply(ctx) {
   const packageRoot = fileURLToPath(new URL('../', import.meta.url));
   const privateConfig = process.env.METAONTOOS_PLATFORM_INSTANCE === 'true' ? await readOntologyApiConfig(packageRoot) : null;
   if (privateConfig?.authMode === 'account' && ctx.webServer.accountGuarded !== true) throw new Error('Account mode requires the guarded account webserver adapter.');
+  registerBrandHost(ctx);
+  registerBrandReadHost(ctx, {config: privateConfig});
   const config = registerPlatformHost(ctx, { authMode: privateConfig?.authMode });
   if (process.env.METAONTOOS_PLATFORM_INSTANCE === 'true') {
     await registerWebsiteHost(ctx, { packageRoot, config });
@@ -29,7 +33,8 @@ export async function apply(ctx) {
     await registerPersonalAiApiHost(ctx,{packageRoot,config:privateConfig});
     await registerAiApiHost(ctx,{packageRoot, config: privateConfig});
     registerDshRuntimeHost(ctx,{packageRoot, config: privateConfig});
-    await registerRecognitionHost(ctx,{packageRoot,config:privateConfig});
+    const recognition=await registerRecognitionHost(ctx,{packageRoot,config:privateConfig});
+    registerMetaOntoOSCharts(ctx,{config:privateConfig,origin:process.env.METAONTOOS_PUBLIC_ORIGIN??`http://127.0.0.1:${ctx.webServer.port}`,bindings:recognition.bindings});
   }
   const local = resolve(packageRoot, '.local');
   const snapshot = await verifyActiveSnapshot({ localRoot: local, expectedDigest: process.env.METAONTOOS_PROTOTYPE_DIGEST });

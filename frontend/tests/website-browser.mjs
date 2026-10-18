@@ -144,7 +144,7 @@ try {
     const roleBounds=await page.getByRole('button',{name:'返回平台首页与账户',exact:true}).boundingBox(),websiteBounds=await website.boundingBox();
     assert.ok(websiteBounds.y>=roleBounds.y+roleBounds.height-1);assert.ok(Math.abs(websiteBounds.x-roleBounds.x)<=1);
     await website.click();
-    const frame=page.frameLocator('iframe[title="MetaOntoOS 官方网站"]');
+    const frame=page.frameLocator('iframe[title="HuntianOS 官方网站"]');
     await frame.getByRole('heading',{name:/^为企业，构建\s*可行动的硅基大脑。$/}).waitFor();
     assert.equal(new URL(page.url()).pathname,'/');assert.equal(await editor.count(),1);
     assert.equal(await page.locator('[data-conversation-content]').getAttribute('data-conversation-session'),session);assert.equal(await editor.innerText(),draft);

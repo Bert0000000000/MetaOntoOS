@@ -52,6 +52,9 @@ test('capability broker fixes credential owner, validates live grants and refuse
  const post=(path,capability,body,cookie)=>fetch(url+path,{method:'POST',headers:{Authorization:'Bearer '+capability,'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(body)});
  assert.equal((await post('/credentials',a.owner.capability,{operation:'resolve',key:'OWN_KEY'})).status,200);
  assert.equal(seen.at(-1).cookie,'metaontoos_session=a');assert.equal(seen.at(-1).match,'account-a');assert.equal(seen.at(-1).auth,'Bearer private-transport');
+ const hostConfig=capability=>fetch(url+'/api/internal/dsh/config',{headers:{Authorization:'Bearer '+capability}});
+ assert.equal((await hostConfig(a.owner.capability)).status,200);assert.equal(seen.at(-1).cookie,undefined);assert.equal(seen.at(-1).match,undefined);
+ assert.equal((await hostConfig('unknown')).status,401);
  const count=seen.length;
  assert.equal((await post('/credentials',a.owner.capability,{operation:'resolve',key:'OWN_KEY'},'metaontoos_session=b')).status,403);
  assert.equal((await post('/credentials',a.owner.capability,{operation:'resolve',key:'OWN_KEY',accountId:'account-b'})).status,422);
@@ -65,6 +68,32 @@ test('capability broker fixes credential owner, validates live grants and refuse
  broker.resume('metaontoos_session=b');
  assert.equal((await broker.resolve('metaontoos_session=b')).owner.accountId,'account-b');
  await broker.close();
+});
+
+test('runtime employee reads are exact GET-only paths bound to the active account grant',async t=>{
+ const seen=[],employeeId='11111111-1111-4111-8111-111111111111';
+ const backend=createServer(async(req,res)=>{for await(const part of req){}seen.push({url:req.url,cookie:req.headers.cookie,match:req.headers['x-metaontoos-account-match']});res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(req.url==='/api/ai/employees'?{employees:[]}:{employeeId,version:1,name:'资料分析员',config:{},publishedAt:'2026-10-17T00:00:00.000Z'}));});
+ await new Promise(r=>backend.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>backend.close(r)));
+ const broker=mod.createRuntimeBroker({config:{origin:'http://127.0.0.1:'+backend.address().port,token:'private-transport'},origin:'http://127.0.0.1:3103',workspaceId:'workspace',verify:async()=>({user:{id:'account-a'},expiresAt:new Date(Date.now()+60000).toISOString()})});
+ const grant=await broker.resolve('metaontoos_session=a');
+ const server=createServer(broker.handler);await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{await broker.close();server.closeAllConnections();await new Promise(r=>server.close(r));});
+ const base='http://127.0.0.1:'+server.address().port,capability=grant.owner.capability;
+ const get=(path,token=capability)=>fetch(base+path,{headers:{Authorization:'Bearer '+token}});
+ assert.equal((await get('/api/ai/employees')).status,200);
+ assert.equal(seen.at(-1).url,'/api/ai/employees');assert.equal(seen.at(-1).cookie,'metaontoos_session=a');assert.equal(seen.at(-1).match,'account-a');
+ assert.equal((await get(`/api/ai/employees/${employeeId}/versions/1`)).status,200);
+ assert.equal(seen.at(-1).url,`/api/ai/employees/${employeeId}/versions/1`);
+ assert.equal((await get('/api/ai/resources')).status,404);
+ assert.equal((await get('/api/ai/employees?kind=employee')).status,400);
+ assert.equal((await get('/api/ai/employees/not-a-uuid/versions/1')).status,404);
+ assert.equal((await get(`/api/ai/employees/${employeeId}/versions/0`)).status,404);
+ const post=await fetch(base+'/api/ai/employees',{method:'POST',headers:{Authorization:'Bearer '+capability,'Content-Type':'application/json'},body:'{}'});
+ assert.equal(post.status,405);
+ const runEvent=await fetch(base+'/api/ai/runs/events',{method:'POST',headers:{Authorization:'Bearer '+capability,'Content-Type':'application/json'},body:JSON.stringify({events:[]})});
+ assert.equal(runEvent.status,200);assert.equal(seen.at(-1).url,'/api/ai/runs/events');assert.equal(seen.at(-1).cookie,'metaontoos_session=a');assert.equal(seen.at(-1).match,'account-a');
+ assert.equal((await get('/api/ai/runs/events')).status,405);
+ assert.equal((await get('/api/ai/runs')).status,404);
+ assert.equal((await get('/api/ai/employees','unknown')).status,401);
 });
 
 test('a new grant waits for the previous account instance to finish stopping',async()=>{
