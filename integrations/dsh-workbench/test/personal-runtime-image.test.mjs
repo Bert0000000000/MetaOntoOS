@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile,mkdtemp,mkdir,writeFile,rm} from 'node:fs/promises';
+import {readFile,mkdtemp,mkdir,writeFile,rm,stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,dirname,resolve} from 'node:path';
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
 import {ensureWorkspaceMarker,personalEnvironment,personalPatch,selectBindAddress} from '../personal-runtime/entrypoint.mjs';
 import {approvedPrototypePath,curatePersonalRuntime} from '../scripts/build-personal-runtime.mjs';
 
@@ -105,4 +107,18 @@ test('curated image selects browser artifacts only and never copies private or v
 });
 test('staged client override cannot select backend files or arbitrary host paths',async()=>{
  await assert.rejects(curatePersonalRuntime({clientFile:'../../backend/private-config.json'}),/Client artifact must be an integration-local staged plugin\/client.js/);
+});
+
+test('curated runtime code stays readable by the non-root image user under a private release umask',{skip:process.platform==='win32'},async t=>{
+ const directory=await mkdtemp(join(tmpdir(),'personal-image-modes-'));t.after(()=>rm(directory,{recursive:true,force:true}));
+ // A child owns its umask so concurrent tests and the host's private configuration remain untouched.
+ const script=`process.umask(0o077);const {curatePersonalRuntime}=await import(${JSON.stringify(new URL('../scripts/build-personal-runtime.mjs',import.meta.url).href)});const result=await curatePersonalRuntime({contextRoot:process.argv[1]});console.log(JSON.stringify({context:result.context,files:result.files}));`;
+ const {stdout}=await promisify(execFile)(process.execPath,['--input-type=module','-e',script,join(directory,'contexts')],{windowsHide:true,maxBuffer:4*1024*1024});
+ const result=JSON.parse(stdout);
+ for(const entry of result.files){
+  const path=join(result.context,entry.path),mode=(await stat(path)).mode&0o777;
+  assert.equal(mode,0o644,entry.path+' must be readable, not executable or writable, by the non-root image user');
+  for(let parent=dirname(path);parent!==result.context;parent=dirname(parent))assert.equal((await stat(parent)).mode&0o777,0o755,'Image directories must remain traversable: '+parent);
+ }
+ assert.equal((await stat(result.context)).mode&0o077,0,'The host build context itself must stay private');
 });

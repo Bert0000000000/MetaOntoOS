@@ -1,4 +1,4 @@
-import {mkdir,mkdtemp,readFile,writeFile,rm,stat,realpath} from 'node:fs/promises';
+import {mkdir,mkdtemp,readFile,writeFile,rm,stat,realpath,chmod} from 'node:fs/promises';
 import {resolve,dirname,relative,sep} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
@@ -33,9 +33,15 @@ export async function curatePersonalRuntime({contextRoot=resolve(root,'../../.lo
  const digest=sha256(JSON.stringify(entries));await mkdir(contextRoot,{recursive:true});const context=await mkdtemp(resolve(contextRoot,`${digest}-`));
  const part=relative(resolve(contextRoot),context);if(!part||part.startsWith('..')||part.includes(sep))throw new Error('Invalid image context.');
  await mkdir(context,{recursive:true});
- for(const file of files){const path=resolve(context,file.target);await mkdir(dirname(path),{recursive:true});await writeFile(path,file.bytes);}
- await writeFile(resolve(context,'context-manifest.json'),JSON.stringify({digest,files:entries},null,2));
- await writeFile(resolve(context,'.dockerignore'),'context-manifest.json\n');
+ // Docker COPY retains host modes. A private release umask must not make
+ // root-owned image inputs unreadable to USER 1000; only approved code/assets
+ // are published here. Keep the outer host context private (mkdtemp: 0700).
+ const directories=new Set();
+ for(const file of [...files,{target:'context-manifest.json',bytes:JSON.stringify({digest,files:entries},null,2)},{target:'.dockerignore',bytes:'context-manifest.json\n'}]){
+  const path=resolve(context,file.target);await mkdir(dirname(path),{recursive:true});await writeFile(path,file.bytes);await chmod(path,0o644);
+  for(let directory=dirname(path);directory!==context;directory=dirname(directory))directories.add(directory);
+ }
+ for(const directory of directories)await chmod(directory,0o755);
  return {context,digest,clientSha:entries.find(entry=>entry.path==='runtime/client.js').sha256,files:entries};
 }
 export async function buildPersonalRuntime({image,...options}={}){
