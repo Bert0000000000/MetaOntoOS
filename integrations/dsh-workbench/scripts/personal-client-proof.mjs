@@ -3,8 +3,10 @@ import {request} from 'node:http';
 
 function get(instance, path) {
   return new Promise((resolve, reject) => {
-    const req = request(new URL(path, instance.origin), {
-      method: 'GET', headers: {Host: instance.authority, Cookie: instance.cookie},
+    // A validated pathname may start with //; keep it as the request path,
+    // never reparse it as a URL that could select another credential recipient.
+    const req = request(instance.origin, {
+      path, method: 'GET', headers: {Host: instance.authority, Cookie: instance.cookie},
     }, res => {
       const chunks = [];
       let bytes = 0;

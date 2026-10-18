@@ -53,3 +53,41 @@ test('personal image client proof rejects an HTML fallback returned for JavaScri
   const instance = await fixture(t, {assetType: 'text/html'});
   await assert.rejects(verifyPersonalClientResources(instance), /JavaScript content type/);
 });
+
+test('a validated double-slash pathname stays on the native bridge and never carries its cookie to another endpoint', async t => {
+  // Both endpoints are disposable loopback servers; no public network or real
+  // credential participates in this authority-confusion regression.
+  const externalRequests = [], nativeRequests = [];
+  const external = createServer((req, res) => {
+    externalRequests.push({cookie: req.headers.cookie, host: req.headers.host});
+    res.writeHead(200, {'Content-Type': 'text/javascript'});
+    res.end('window.externalFixture=true;');
+  });
+  await new Promise(resolve => external.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => external.close(resolve)));
+  const path = `//127.0.0.1:${external.address().port}/client.js?rev=fixture`;
+  const native = createServer((req, res) => {
+    if (req.headers.host !== 'personal.example.test' || req.headers.cookie !== 'fixture_cookie=synthetic') {
+      res.writeHead(403); res.end(); return;
+    }
+    nativeRequests.push(req.url);
+    if (req.url === '/') {
+      res.writeHead(200, {'Content-Type': 'text/html'});
+      res.end(`<html><script>window.__DSH_BOOT__={};</script><script src="http://personal.example.test${path}"></script></html>`);
+    } else if (req.url === path) {
+      res.writeHead(200, {'Content-Type': 'text/javascript'});
+      res.end('window.nativeFixture=true;');
+    } else {
+      res.writeHead(404); res.end();
+    }
+  });
+  await new Promise(resolve => native.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => native.close(resolve)));
+  const result = await verifyPersonalClientResources({
+    origin: `http://127.0.0.1:${native.address().port}`,
+    authority: 'personal.example.test', cookie: 'fixture_cookie=synthetic',
+  });
+  assert.equal(externalRequests.length, 0, 'The other endpoint must receive no request or cookie');
+  assert.deepEqual(nativeRequests, ['/', path], 'The validated path must reach the original native bridge verbatim');
+  assert.deepEqual(result.resources.map(resource => resource.path), [path]);
+});
