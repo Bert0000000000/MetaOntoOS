@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+umask 077
+export PATH=/opt/metaontoos-node/bin:/usr/local/bin:/usr/bin:/bin
+root=/srv/metaontoos
+state=$root/state
+mkdir -p "$state" "$root/backups"
+if [[ ${METAONTOOS_CI_LOCK_HELD:-0} != 1 ]]; then
+  exec 9>"$state/release.lock"
+  flock -n 9 || { echo 'Another release holds the lock'; exit 1; }
+fi
+previous=$(readlink -f "$root/current" || true)
+previous_revision=${previous##*/}
+[[ $previous_revision =~ ^[a-f0-9]{40}$ ]] || previous_revision=''
+operation=${1:?Select revision or rollback}
+if [[ $operation == rollback ]]; then
+  target=$(readlink -f "$root/previous")
+  revision=${target##*/}
+else
+  revision=$operation
+  target=$root/releases/$revision
+fi
+[[ $revision =~ ^[a-f0-9]{40}$ && $target == "$root/releases/$revision" && -d $target ]] || { echo 'Invalid release target'; exit 1; }
+switched=0
+write_result() {
+  python3 - "$state" "$1" "$revision" "$previous_revision" <<'PY'
+import json,os,sys,time
+from pathlib import Path
+root,status,revision,previous=sys.argv[1:]
+p=Path(root)/'release-result.json'
+q=p.with_suffix('.tmp')
+active=(Path(root).parent/'current').resolve()
+active_revision=active.name if active.parent==Path(root).parent/'releases' else None
+q.write_text(json.dumps({'status':status,'revision':active_revision,'attempted_revision':revision,'previous_revision':previous or None,'finished_at':int(time.time())}))
+os.replace(q,p)
+PY
+}
+activate() {
+  local selected=$1
+  local selected_revision=${selected##*/}
+  ln -s "$selected" "$root/current.next" || return
+  mv -Tf "$root/current.next" "$root/current" || return
+  printf 'METAONTOOS_REVISION=%s\n' "$selected_revision" > "$state/release.env" || return
+  python3 "$selected/infra/tencent/install_runtime.py" || return
+  systemctl restart metaontoos-api || return
+  for attempt in $(seq 1 90); do curl --silent --fail http://127.0.0.1:3104/health >/dev/null && break; sleep 2; done
+  curl --silent --fail http://127.0.0.1:3104/health >/dev/null || return
+  systemctl restart metaontoos-web || return
+  for attempt in $(seq 1 90); do curl --silent --fail http://127.0.0.1:9080/website/login >/dev/null && break; sleep 2; done
+  node "$selected/infra/tencent/verify.mjs" > "$state/verification-$selected_revision.json" || return
+  printf '{"revision":"%s"}\n' "$selected_revision" > "$state/current-release.json" || return
+  chmod 644 "$state/current-release.json" || return
+}
+recover() {
+  local code=$?
+  trap - ERR
+  if [[ $switched == 1 && -n $previous_revision ]]; then
+    if activate "$previous"; then write_result failed_rolled_back; else write_result failed_rollback_failed; fi
+  else write_result failed; fi
+  exit "$code"
+}
+trap recover ERR
+if [[ $operation != rollback ]]; then
+  chown -R ubuntu:ubuntu "$target"
+  cd "$target"
+  runuser -u ubuntu -- env PATH="$PATH" npm ci --prefix backend --ignore-scripts --no-audit --no-fund
+  runuser -u ubuntu -- env PATH="$PATH" npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
+  runuser -u ubuntu -- env PATH="$PATH" npm ci --prefix integrations/dsh-workbench --ignore-scripts --no-audit --no-fund
+  runuser -u ubuntu -- env PATH="$PATH" npm run build --prefix frontend
+  runuser -u ubuntu -- env PATH="$PATH" npm run setup --prefix integrations/dsh-workbench
+  runuser -u ubuntu -- env PATH="$PATH" npm run build:platform --prefix integrations/dsh-workbench
+  node --input-type=module -e "import {buildPersonalRuntime} from './integrations/dsh-workbench/scripts/build-personal-runtime.mjs'; await buildPersonalRuntime({image:'metaontoos-personal-dsh:$revision'});"
+  docker compose --env-file "$root/shared/infrastructure.env" -f "$target/infra/tencent/compose.yml" up -d --wait
+  docker compose --env-file "$root/shared/infrastructure.env" -f "$target/infra/tencent/compose.yml" exec -T db pg_dumpall -U supabase_admin > "$root/backups/pre-$revision.sql"
+  test -s "$root/backups/pre-$revision.sql"
+  node infra/tencent/migrate.mjs
+fi
+switched=1
+activate "$target"
+if [[ -n $previous_revision && $previous_revision != "$revision" ]]; then
+  ln -sfn "$previous" "$root/previous"
+fi
+if [[ $operation == rollback ]]; then write_result rolled_back; else write_result success; fi
+echo "MetaOntoOS release $revision verified."

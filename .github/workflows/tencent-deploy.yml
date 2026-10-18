@@ -1,0 +1,81 @@
+name: Tencent deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Deploy current main after successful CI, or restore the previous verified release
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  release:
+    if: >-
+      vars.TENCENT_DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    environment: tencent
+    env:
+      OPERATION: ${{ github.event_name == 'workflow_dispatch' && inputs.operation || 'deploy' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || 'main' }}
+          persist-credentials: false
+      - name: Test deployment trust boundaries
+        run: python3 -m unittest discover -s infra/tencent/tests -p 'test_cicd.py' -v
+      - name: Require current main and its exact successful CI run
+        id: gate
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 infra/tencent/ci_gate.py --operation "$OPERATION"
+      - name: Bundle only the exact committed source
+        if: env.OPERATION == 'deploy'
+        env:
+          RELEASE_SHA: ${{ steps.gate.outputs.sha }}
+        run: python3 infra/tencent/bundle.py --sha "$RELEASE_SHA" --output "$RUNNER_TEMP/metaontoos-source.tar.gz"
+      - name: Deploy or rollback through the restricted controller
+        id: deploy
+        env:
+          RELEASE_SHA: ${{ steps.gate.outputs.sha }}
+          TENCENT_SSH_KEY: ${{ secrets.TENCENT_SSH_KEY }}
+          TENCENT_SSH_HOST: ${{ vars.TENCENT_SSH_HOST }}
+          TENCENT_SSH_USER: ${{ vars.TENCENT_SSH_USER }}
+          TENCENT_SSH_KNOWN_HOSTS: ${{ vars.TENCENT_SSH_KNOWN_HOSTS }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 infra/tencent/ci_gate.py --operation "$OPERATION"
+          python3 infra/tencent/ci_client.py --operation "$OPERATION" --sha "$RELEASE_SHA" \
+            --bundle "$RUNNER_TEMP/metaontoos-source.tar.gz" \
+            --receipt "$RUNNER_TEMP/tencent-release-result.json"
+      - name: Verify public frontend and deployed full revision
+        if: vars.TENCENT_PUBLIC_URL != ''
+        env:
+          DEPLOYED_REVISION: ${{ steps.deploy.outputs.revision }}
+          TENCENT_PUBLIC_URL: ${{ vars.TENCENT_PUBLIC_URL }}
+        run: >-
+          python3 infra/tencent/ci_client.py --verify-public --sha "$DEPLOYED_REVISION"
+          --public-url "$TENCENT_PUBLIC_URL"
+      - name: Preserve the safe deployment receipt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tencent-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tencent-release-result.json
+          if-no-files-found: warn
+          retention-days: 30

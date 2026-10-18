@@ -1,0 +1,13 @@
+import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+const config='/srv/metaontoos/shared/backend-config.json';
+const raw=JSON.parse(await readFile(config,'utf8'));
+process.env.METAONTOOS_API_CONFIG=config;
+process.env.METAONTOOS_ONTOLOGY_CONFIG=config;
+process.env.METAONTOOS_RECOGNITION_ORIGIN='http://127.0.0.1:3105';
+process.env.METAONTOOS_RECOGNITION_TOKEN=createHash('sha256').update('metaontoos-recognition-service:v1\0'+raw.apiToken).digest('hex');
+process.env.METAONTOOS_PERSONAL_RUNTIME_ROOT='/srv/metaontoos/shared/personal-dsh';
+process.env.METAONTOOS_PERSONAL_RUNTIME_IMAGE='metaontoos-personal-dsh:'+process.env.METAONTOOS_REVISION;
+if(process.argv[2]==='web')await import('../../integrations/dsh-workbench/scripts/start-personal-runtime.mjs');
+else if(process.argv[2]==='api')await import('../../backend/src/main.ts');
+else throw Error('Select api or web');

@@ -7,7 +7,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
 import {assertAiAcceptanceScope} from '../../../scripts/ai-acceptance-scope.mjs';
-import {dismissNativeSetup} from './browser-support.mjs';
+import {dismissNativeSetup,setNativeColorScheme} from './browser-support.mjs';
 
 const integration=fileURLToPath(new URL('../',import.meta.url)),project=resolve(integration,'../..');
 const runtime=JSON.parse(await readFile(process.env.METAONTOOS_RUNTIME_FILE,'utf8')),config=JSON.parse(await readFile(process.env.METAONTOOS_API_CONFIG,'utf8'));
@@ -153,7 +153,7 @@ try{
   await page.setViewportSize({width:390,height:844});await detail().getByLabel('工作指令',{exact:true}).fill('移动端保存完整员工 '+suffix);
   for(const label of ['员工名称','角色','技能 2 正文','模型选择']){const field=detail().getByLabel(label,{exact:true});await field.scrollIntoViewIfNeeded();const box=await field.boundingBox();assert.ok(box&&box.x>=0&&box.x+box.width<=391,'Mobile field outside viewport: '+label);}
   const saveButton=detail().getByRole('button',{name:'保存草稿',exact:true});await saveButton.scrollIntoViewIfNeeded();const saveBox=await saveButton.boundingBox(),dockBox=await page.getByTestId('metaontoos-chat-dock').boundingBox();assert.ok(saveBox&&dockBox&&saveBox.y>=0&&saveBox.y+saveBox.height<dockBox.y,'Save must be reachable above official composer');
-  const themeBackgrounds={};for(const theme of ['dark','light']){await page.emulateMedia({colorScheme:theme});if(theme==='light')await until(async()=>await detail().evaluate(n=>getComputedStyle(n).backgroundColor)!==themeBackgrounds.dark,'mobile actual theme change');themeBackgrounds[theme]=await detail().evaluate(n=>getComputedStyle(n).backgroundColor);assert.equal(await detail().evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);assert.equal(await page.getByTestId('ai-frontend').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);await page.screenshot({path:resolve(out,'employee-mobile-'+theme+'.png')});}assert.notEqual(themeBackgrounds.dark,themeBackgrounds.light,'Employee detail theme must actually change');
+  const themeBackgrounds={};for(const theme of ['dark','light']){await setNativeColorScheme(page,theme);if(theme==='light')await until(async()=>await detail().evaluate(n=>getComputedStyle(n).backgroundColor)!==themeBackgrounds.dark,'mobile actual theme change');themeBackgrounds[theme]=await detail().evaluate(n=>getComputedStyle(n).backgroundColor);assert.equal(await detail().evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);assert.equal(await page.getByTestId('ai-frontend').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);await page.screenshot({path:resolve(out,'employee-mobile-'+theme+'.png')});}assert.notEqual(themeBackgrounds.dark,themeBackgrounds.light,'Employee detail theme must actually change');
   await save(employee.name);expectedEmployee={...expectedEmployee,config:{...expectedEmployee.config,instructions:'移动端保存完整员工 '+suffix}};employee=await assertEmployeePersistence(employee.id,expectedEmployee);await page.setViewportSize({width:1440,height:1000});await detail().getByRole('button',{name:'返回目录',exact:true}).click();await select(employee.name);await assertEmployeeForm(expectedEmployee);await page.screenshot({path:resolve(out,'employee-final-desktop.png')});report.mobile={width:390,fieldsReachable:true,saveAboveComposer:true,horizontalOverflow:false,themeBackgrounds};
  });
  await check('当前权限撤销立即拒绝写入及解析，恢复权限后历史保持原样',async()=>{

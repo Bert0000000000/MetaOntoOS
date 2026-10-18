@@ -1,0 +1,36 @@
+import {readFile} from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
+import {createRequire} from 'node:module';
+const require=createRequire(new URL('../../backend/package.json',import.meta.url)),postgres=require('postgres');
+const config=JSON.parse(await readFile('/srv/metaontoos/shared/backend-config.json','utf8'));
+const sql=postgres(config.databaseUrl,{max:1,onnotice:()=>{}});
+const check=(condition,message)=>{if(!condition)throw Error(message);};
+try{
+ const health=await fetch('http://127.0.0.1:3104/health',{signal:AbortSignal.timeout(10000)});
+ check(health.ok&&(await health.json()).ready===true,'Business API readiness failed');
+ const website=await fetch('http://127.0.0.1:9080/website/login',{signal:AbortSignal.timeout(10000)});
+ check(website.ok&&(await website.text()).includes('<html'),'Website failed');
+ const auth=await fetch('http://127.0.0.1:9080/metaontoos-platform/auth/config',{signal:AbortSignal.timeout(10000)});
+ const authConfig=await auth.json();
+ check(auth.ok&&authConfig.mode==='account'&&typeof authConfig.bootstrapRequired==='boolean','Account service unavailable');
+ const protectedPage=await fetch('http://127.0.0.1:9080/metaontoos-platform/ontology-api/model',{signal:AbortSignal.timeout(10000)});
+ check(protectedPage.status===401,'Anonymous business access was not rejected');
+ const badOrigin=await fetch('http://127.0.0.1:9080/metaontoos-platform/auth/login',{method:'POST',headers:{Origin:'https://attacker.example','Content-Type':'application/json'},body:'{}'});
+ check(badOrigin.status===403,'Cross-origin authentication was not rejected');
+ const rollback=Error('probe rollback');
+ try{
+  await sql.begin(async tx=>{
+   const scope='cloud-acceptance-'+randomUUID();
+   await tx`select set_config('metaontoos.workspace_id',${scope},true),set_config('metaontoos.operator_id',${config.operatorId},true)`;
+   const flags=await tx`select rolsuper,rolbypassrls,rolcreatedb,rolcreaterole from pg_roles where rolname=current_user`;
+   check(flags.length===1&&!Object.values(flags[0]).some(Boolean),'Application database role has elevated privileges');
+   await tx`insert into metaontoos_ontology.workspaces(id,operator_id,revision,snapshot) values(${scope},${config.operatorId},0,'{}')`;
+   const saved=await tx`select id from metaontoos_ontology.workspaces`;
+   check(saved.length===1&&saved[0].id===scope,'Database readback or workspace RLS failed');
+   await tx`select set_config('metaontoos.workspace_id','cloud-acceptance-unrelated',true)`;
+   check((await tx`select id from metaontoos_ontology.workspaces`).length===0,'Cross-workspace RLS failed');
+   throw rollback;
+  });
+ }catch(error){if(error!==rollback)throw error;}
+ console.log(JSON.stringify({ready:true,accountMode:true,bootstrapRequired:authConfig.bootstrapRequired,restrictedRole:true,databaseWriteReadback:true,workspaceIsolation:true,crossOriginRejected:true,anonymousRejected:true}));
+}finally{await sql.end();}

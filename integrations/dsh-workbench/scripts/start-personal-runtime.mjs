@@ -28,7 +28,7 @@ if(!imageId)imageId=await inspectImage(`metaontoos-personal-dsh:${version}`);
 if(!imageId)throw new Error('Personal runtime image identity unavailable.');
 const runtimeRoot=process.env.METAONTOOS_PERSONAL_RUNTIME_ROOT||resolve(root,'.local/personal-users');
 const inferenceToken=process.env.METAONTOOS_RECOGNITION_TOKEN||createHash('sha256').update('metaontoos-recognition-service:v1\0'+config.token).digest('hex');
-const instance=await startPersonalRuntime({config,workspaceId:raw.workspaceId,port,runtimeRoot,image:imageId,websiteRoot:process.env.METAONTOOS_WEBSITE_ROOT||resolve(root,'../../frontend/apps/website/dist'),inferenceToken,selectionFile});
+const instance=await startPersonalRuntime({config,workspaceId:raw.workspaceId,port,publicOrigin:raw.webOrigin?.startsWith('https:')?raw.webOrigin:undefined,runtimeRoot,image:imageId,websiteRoot:process.env.METAONTOOS_WEBSITE_ROOT||resolve(root,'../../frontend/apps/website/dist'),inferenceToken,selectionFile});
 const receiptRoot=resolve(root,process.env.METAONTOOS_PLATFORM_DIR||'.local/platform');await mkdir(receiptRoot,{recursive:true});
 await writeFile(resolve(receiptRoot,'runtime.json'),JSON.stringify({origin:instance.origin,entryUrl:instance.origin+'/',pid:process.pid,version:activeVersion,mode:'personal-runtime',imageId,startedAt:new Date().toISOString()},null,2));
 console.log(`Personal dsh gateway ready: ${instance.origin}/`);

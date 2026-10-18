@@ -14,3 +14,9 @@ export async function dismissNativeSetup(page, timeout = 3000) {
     }
   }
 }
+
+/** Media emulation resolves before dsh's native presenter applies the resolved palette. */
+export async function setNativeColorScheme(page, colorScheme) {
+  await page.emulateMedia({colorScheme});
+  await page.waitForFunction(dark=>document.body.hasAttribute('data-ds-dark-theme')===dark,colorScheme==='dark');
+}

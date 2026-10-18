@@ -52,6 +52,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Verify Tencent release trust boundaries and shell syntax
+        run: |
+          python3 -m unittest discover -s infra/tencent/tests -p 'test_*.py' -v
+          for script in infra/tencent/*.sh; do bash -n "$script"; done
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
@@ -174,6 +178,10 @@ jobs:
       - name: Install Chromium and its system dependencies
         working-directory: .github/ci
         run: npm exec -- playwright install --with-deps chromium
+      - name: Verify delayed native theme changes before sampling palettes
+        env:
+          METAONTOOS_PLAYWRIGHT_PACKAGE: ${{ github.workspace }}/.github/ci/package.json
+        run: node integrations/dsh-workbench/scripts/test-native-theme-browser.mjs
       - name: Run website, login, official dsh and responsive regressions
         run: node .github/ci/run-browser.mjs platform
       - name: Verify isolated document recognition and review
