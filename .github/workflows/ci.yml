@@ -69,6 +69,14 @@ jobs:
           npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
           npm ci --prefix integrations/dsh-workbench --ignore-scripts --no-audit --no-fund
           npm ci --prefix backend --ignore-scripts --no-audit --no-fund
+      - name: Install and verify the reverse ontology engine
+        env:
+          PYTHONPATH: ${{ github.workspace }}/.local/engine-python-deps
+        run: |
+          npm run setup:engine --prefix backend
+          python3 -m pip install --upgrade --target .local/engine-python-deps -r engines/reverse-ontology/requirements-test.txt
+          npm run check:engine --prefix backend
+          python3 -m pytest engines/reverse-ontology/tests -q
       - name: Configure disposable database and verify domain persistence
         env:
           METAONTOOS_CI_DATABASE_URL: postgres://postgres:metaontoos_ci_ephemeral@127.0.0.1:56422/postgres
@@ -171,6 +179,8 @@ jobs:
           npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
           npm ci --prefix integrations/dsh-workbench --ignore-scripts --no-audit --no-fund
           npm ci --prefix backend --ignore-scripts --no-audit --no-fund
+          npm run setup:engine --prefix backend
+          npm run check:engine --prefix backend
           node --test backend/tests/configure-ci.test.mjs
           npm run build --prefix frontend
           npm run setup --prefix integrations/dsh-workbench

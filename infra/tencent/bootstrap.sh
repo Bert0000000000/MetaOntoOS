@@ -14,7 +14,7 @@ chmod 755 "$root/state"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 if ! command -v nginx >/dev/null; then systemctl mask nginx.service; fi
-apt-get install -y --no-install-recommends ca-certificates curl xz-utils nginx certbot
+apt-get install -y --no-install-recommends ca-certificates curl xz-utils nginx certbot python3 python3-pip
 systemctl unmask nginx.service
 if [[ ! -x /opt/metaontoos-node/bin/node ]]; then
   staging=$(mktemp -d /tmp/metaontoos-node-XXXXXX)

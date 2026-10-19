@@ -34,3 +34,14 @@ CSV/XLSX 上传通过本地 Python 引擎执行概念发现、分批映射、全
 复现入口：Python `python -m pytest engines/reverse-ontology/tests -q`；后端 `npm test`、`npm run test:db`；前端 `npm test`、`npm run build`；宿主 `npm test`、`npm run typecheck`、`npm run build:platform`；根目录 `npm run dev:test`。数据库回归需配置独立目标并设置 `METAONTOOS_ACCEPTANCE_MUTATIONS=true`。凭据隔离用例另外要求匹配 `metaontoos_personal_ai_<10位十六进制>` 的独立数据库，设置 `NODE_ENV=test` 和 `METAONTOOS_TEST_DATABASE_NAME`。浏览器入口为 `node scripts/recognition-acceptance.mjs --fixture`，使用自身3133/3134端口和UUID工作区。
 
 本轮发现并修复：组合身份空源键；图谱组件副作用样式导入导致SSR测试失败；复用组件缺失双向/无向箭头；新版原生欢迎页导致浏览器验收遮挡。初轮并行数据库用例的全库保留检查互相干扰，已串行重跑通过；凭据隔离测试改为独立数据库后通过。没有放宽校验或跳过业务测试。
+
+## 发布依赖补齐与验证
+
+合并前审查发现 CI 和腾讯云发布脚本未安装新增 Python 引擎依赖，已补齐：
+
+- 新旧服务器发布时准备 Python/pip，在当前发布目录安装依赖；安装器拒绝 Python 3.11 以下版本。
+- `npm run check:engine --prefix backend` 使用真实生产子进程协议完成固定小样本的概念发现、字段映射和质量检查，不联网调用模型，也不写数据库。
+- 构建前检查引擎，切换版本前再次以服务用户检查；失败不继续切换。旧版回退目标没有引擎时兼容原发布流程。
+- CI 源码检查和平台浏览器任务安装引擎依赖；源码检查增加 Python 全套测试。
+
+本轮本地结果：空目录依赖安装通过，禁用系统 site-packages 后校验 pydantic/openpyxl 版本通过；开发入口 11 项通过；发布基础设施 37 项中 29 项通过、8 项 Linux 专属用例未执行。新增真实 Bash 控制流的引擎失败阻止切换、成功允许切换两项通过（Windows Git Bash）。后端与新增检查脚本类型检查、发布脚本 Bash 语法检查通过。GitHub Actions 仍因账户计费问题未运行，本轮未连接生产服务器或执行实际 Linux/systemd 部署；不能将本地验证记为生产验收。

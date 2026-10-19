@@ -69,3 +69,5 @@ Official `api.deepseek.com` Chat Completions uses thinking mode by default, in w
 ## Reverse ontology engine
 
 CSV/XLSX recognition uses the portable Python kernel. On the API host install Python 3.11+ and run `npm run setup:engine` from this directory. Installation stays inside this checkout. Set `METAONTOOS_ENGINE_PYTHON` to an alternate executable if needed. Existing platform model/auth configuration still applies. See [migration setup, compatibility and evidence](../docs/development/reverse-engine-migration.md).
+
+After installing dependencies, run `npm run check:engine` from `backend`. This executes the actual Python engine with a local discovery/mapping fixture, without model credentials or database writes. Tencent releases install Python/pip when missing, install checkout-local engine dependencies and require this check before switching versions. Python 3.11 or newer is required.

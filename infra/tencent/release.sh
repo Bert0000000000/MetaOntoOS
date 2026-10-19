@@ -38,6 +38,10 @@ PY
 activate() {
   local selected=$1
   local selected_revision=${selected##*/}
+  # Older rollback releases predate the engine. New releases must pass before any switch.
+  if [[ -f "$selected/backend/scripts/check-reverse-engine.ts" ]]; then
+    runuser -u ubuntu -- env PATH="$PATH" npm run check:engine --prefix "$selected/backend" || return
+  fi
   ln -s "$selected" "$root/current.next" || return
   mv -Tf "$root/current.next" "$root/current" || return
   printf 'METAONTOOS_REVISION=%s\n' "$selected_revision" > "$state/release.env" || return
@@ -63,7 +67,14 @@ trap recover ERR
 if [[ $operation != rollback ]]; then
   chown -R ubuntu:ubuntu "$target"
   cd "$target"
+  # Existing hosts also need this preparation; bootstrap alone is not enough.
+  if ! python3 -m pip --version >/dev/null 2>&1; then
+    apt-get update -qq
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 python3-pip
+  fi
   runuser -u ubuntu -- env PATH="$PATH" npm ci --prefix backend --ignore-scripts --no-audit --no-fund
+  runuser -u ubuntu -- env PATH="$PATH" npm run setup:engine --prefix backend
+  runuser -u ubuntu -- env PATH="$PATH" npm run check:engine --prefix backend
   runuser -u ubuntu -- env PATH="$PATH" npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
   runuser -u ubuntu -- env PATH="$PATH" npm ci --prefix integrations/dsh-workbench --ignore-scripts --no-audit --no-fund
   runuser -u ubuntu -- env PATH="$PATH" npm run build --prefix frontend
