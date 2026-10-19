@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {DomainError,validateTransition,type OntologyModel} from '../ontology/domain.ts';
 import {assertNoNewDeprecatedReferences} from '../../../frontend/packages/workbench/src/services/modeling-helpers.ts';
 import {canonical} from '../ontology/modeling.ts';
+import {validateDiscovery} from './engine-adapter.ts';
 import type {RecognitionAnalysisResult,RecognitionTask,RecognitionCandidate,RecognitionEvidence,RecognitionAdoptionInput,RecognitionFile,RecognitionSelection} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
 
 export function record(value:unknown,label='请求'):asserts value is Record<string,any>{if(!value||typeof value!=='object'||Array.isArray(value))throw new DomainError(`${label}格式无效。`);}
@@ -85,6 +86,8 @@ export function validateRecognitionResult(task:RecognitionTask,input:unknown,mod
     for(const e of raw.evidence)evidence(task,e);definition(raw as RecognitionCandidate);
   }
   // Validate cross-candidate and existing-model references together. No model is written.
+  const objects=[...model.working.objects,...input.candidates.filter((c:any)=>c.kind==='object').map((c:any)=>c.definition)];
+  for(const c of input.candidates)validateDiscovery(c,task,objects);
   appendCandidates(model,input.candidates as RecognitionCandidate[],true);
   return structuredClone(input) as RecognitionAnalysisResult;
 }
@@ -97,8 +100,10 @@ export function adoptRecognitionCandidates(task:RecognitionTask,input:Recognitio
   for(const selection of input.selections){
     keys(selection,['candidateId','definition']);text(selection.candidateId,100);
     const candidate=task.candidates.find(c=>c.id===selection.candidateId);if(!candidate||seen.has(candidate.id))throw new DomainError('候选不存在或选择重复。');seen.add(candidate.id);
+    if(candidate.definition.discovery!==undefined&&selection.definition!==undefined&&(selection.definition.discovery===undefined||fingerprint(selection.definition.discovery)!==fingerprint(candidate.definition.discovery)))throw new DomainError('发现来源元数据不能通过人工编辑替换，请重新分析。',422,'ENGINE_RESULT_INVALID');
     chosen.push({...structuredClone(candidate),...(selection.definition!==undefined?{definition:structuredClone(selection.definition)}:{})} as RecognitionCandidate);
   }
   const next=appendCandidates(model,chosen);
+  for(const candidate of chosen)validateDiscovery(candidate,task,next.working.objects);
   return {model:next,adopted:chosen.map(candidate=>({candidateId:candidate.id,kind:candidate.kind,id:candidate.definition.id as string}))};
 }

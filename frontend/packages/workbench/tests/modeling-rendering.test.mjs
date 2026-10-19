@@ -77,37 +77,33 @@ test('global action navigation reaches all three rule collections and its real s
   const reset=DefinitionObjectScope({objects,scope,onScope:value=>{scope=value;}});findElement(reset,e=>e.type===NativeSelect).props.onChange({target:{value:''}});
   assert.ok(render(content(selected)).includes('甲业务规则'));
 });
-test('saved graph direction renders two arrowheads for bidirectional and none for undirected relations',()=>{
-  const model={working:{objects:[{id:'a',key:'a',name:'甲'},{id:'b',key:'b',name:'乙'}],relations:[{id:'two',name:'双向关联',from:'a',to:'b',direction:'bidirectional'},{id:'one',name:'单向关联',from:'a',to:'b',direction:'forward'},{id:'none',name:'无向关联',from:'a',to:'b',direction:'undirected'}]}};
-  const html=render(React.createElement(ModelingGraph,{model,onObject(){}}));
-  const edge=name=>html.match(new RegExp(`<g aria-label="${name}[^>]*>(.*?)</g>`))?.[1]||'';
-  assert.ok(edge('双向关联').includes('marker-start='));assert.ok(edge('双向关联').includes('marker-end='));
-  assert.equal(edge('单向关联').includes('marker-start='),false);assert.ok(edge('单向关联').includes('marker-end='));
-  assert.equal(edge('无向关联').includes('marker-start='),false);assert.equal(edge('无向关联').includes('marker-end='),false);assert.ok(edge('无向关联').includes('无向'));
+function graphEdge(html, name) {
+  return html.match(new RegExp(`<g[^>]*aria-label="查看关系 ${name}[^\"]*"[^>]*>(.*?)</g>`))?.[1] || '';
+}
+function graphNode(html, name) {
+  return html.match(new RegExp(`<g[^>]*aria-label="查看本体类 ${name}"[^>]*>(.*?)</g>`))?.[1] || '';
+}
+test('saved graph preserves bidirectional and undirected semantics',()=>{
+ const model={working:{objects:[{id:'a',name:'甲'},{id:'b',name:'乙'}],relations:[{id:'two',name:'双向关联',from:'a',to:'b',direction:'bidirectional'},{id:'one',name:'单向关联',from:'a',to:'b',direction:'forward'},{id:'none',name:'无向关联',from:'a',to:'b',direction:'undirected'}]}};
+ const html=render(React.createElement(ModelingGraph,{model,onObject(){}}));
+ assert.ok(graphEdge(html,'双向关联').includes('marker-start='));assert.ok(graphEdge(html,'双向关联').includes('marker-end='));
+ assert.equal(graphEdge(html,'单向关联').includes('marker-start='),false);assert.ok(graphEdge(html,'单向关联').includes('marker-end='));
+ assert.ok(graphEdge(html,'无向关联'));assert.equal(graphEdge(html,'无向关联').includes('marker-end='),false);assert.equal(graphEdge(html,'无向关联').includes('marker-start='),false);
 });
-
-test('graph hierarchy keeps sibling objects in the same column and routes child nodes after their parent',()=>{
-  const model={working:{objects:[{id:'root',key:'root',name:'根对象'},{id:'a',key:'a',name:'子对象甲',parentId:'root'},{id:'b',key:'b',name:'子对象乙',parentId:'root'},{id:'c',key:'c',name:'孙对象',parentId:'a'}],relations:[]}};
-  const html=render(React.createElement(ModelingGraph,{model,onObject(){}}));
-  const position=name=>{const match=html.match(new RegExp(`<g[^>]*transform="translate\\((\\d+),(\\d+)\\)"[^>]*aria-label="${name}"`));assert.ok(match,`missing node ${name}`);return {x:Number(match[1]),y:Number(match[2])};};
-  const root=position('根对象'),a=position('子对象甲'),b=position('子对象乙'),c=position('孙对象');
-  assert.equal(a.x,b.x,'siblings should be grouped in the same hierarchy column');
-  assert.ok(a.x>root.x);assert.ok(c.x>a.x);assert.ok(Math.abs(a.y-b.y)>=60,'sibling cards must not overlap');
+test('saved organization levels remain independent of business edges and suggested subclasses',()=>{
+ const objects=[{id:'root',name:'父对象'},{id:'a',name:'子对象',parentId:'root'},{id:'b',name:'孙对象',parentId:'a'},{id:'suggestion',name:'建议子类',discovery:{parentClassId:'root'}}];
+ const model={working:{objects,relations:[{id:'cycle',from:'b',to:'root',name:'业务循环'}]}};
+ const before=structuredClone(model),html=render(React.createElement(ModelingGraph,{model,onObject(){}}));
+ assert.ok(graphNode(html,'父对象').includes('一级对象'));assert.ok(graphNode(html,'子对象').includes('二级对象'));assert.ok(graphNode(html,'孙对象').includes('3级对象'));
+ assert.ok(graphNode(html,'建议子类').includes('一级对象'));assert.ok(graphEdge(html,'是一种（识别建议）').includes('stroke-dasharray="5 4"'));
+ assert.ok(graphEdge(html,'父子归属'));assert.deepEqual(model,before);
 });
-
-test('dense ontology graphs stay inside one fixed viewport with zoom and node-size controls',()=>{
-  const objects=Array.from({length:33},(_,index)=>({id:`object-${index}`,key:`object_${index}`,name:`业务对象 ${index+1}`}));
-  const html=render(React.createElement(ModelingGraph,{model:{working:{objects,relations:[]}},onObject(){}}));
-  assert.ok(html.includes('viewBox="0 0 1100 560"'));
-  assert.ok(html.includes('preserveAspectRatio="xMidYMid meet"'));
-  assert.ok(html.includes('data-graph-node-count="33"'));
-  assert.ok(html.includes('aria-label="放大图谱"'));
-  assert.ok(html.includes('aria-label="缩小图谱"'));
-  assert.ok(html.includes('aria-label="适应画布"'));
-  assert.ok(html.includes('aria-label="节点尺寸"'));
-  assert.ok(html.includes('moo-graph-hint'));
-  assert.equal(html.includes('style="width:'),false);
-  assert.equal((html.match(/class="moo-graph-node"/g)||[]).length,33);
+test('dense graph keeps every object and exposes fit, zoom, reset and local neighborhood',()=>{
+ const objects=Array.from({length:33},(_,i)=>({id:`o${i}`,name:`业务对象 ${i+1}`}));
+ const html=render(React.createElement(ModelingGraph,{model:{working:{objects,relations:[]}},onObject(){}}));
+ assert.equal((html.match(/aria-label="查看本体类 /g)||[]).length,33);
+ for(const label of ['放大本体图','缩小本体图','适应本体图','重置本体图','展开本体图'])assert.ok(html.includes(`aria-label="${label}"`));
+ assert.ok(html.includes('局部关联'));assert.equal(html.includes('图谱用途筛选'),false);
 });
 
 test('flow topology keeps a compact preview without the full graph toolbar or object index',()=>{
@@ -127,45 +123,18 @@ test('graph nodes and the object index show only ontology names, never object co
   assert.equal(html.includes('object-private-id'),false);
 });
 
-test('cyclic and self relationships retain finite graph positions without overlapping nodes or dangling edges',()=>{
-  const model={working:{objects:[{id:'a',key:'a',name:'对象甲'},{id:'b',key:'b',name:'对象乙'},{id:'c',key:'c',name:'对象丙'}],relations:[{from:'a',to:'b',name:'甲乙关系'},{from:'b',to:'a',name:'乙甲关系'},{from:'a',to:'a',name:'自身关系'},{from:'missing',to:'a',name:'不可用关系'}]}};
-  const html=render(React.createElement(ModelingGraph,{model,onObject(){}}));
-  assert.equal(/NaN|Infinity/.test(html),false);assert.equal(html.includes('aria-label="不可用关系'),false);
-  const positions=[...html.matchAll(/transform="translate\((\d+),(\d+)\)"/g)].map(m=>m[1]+','+m[2]);
-  assert.equal(positions.length,3);assert.equal(new Set(positions).size,3);assert.ok(html.includes('aria-label="自身关系 · 单向"'));
-  const selfPath=html.match(/<g aria-label="自身关系 · 单向"[^>]*>.*?<path[^>]*d="([^"]+)"/)?.[1];assert.ok(selfPath);
-  const coordinates=selfPath.match(/-?\d+(?:\.\d+)?/g).map(Number);
-  const nodeX=Number(html.match(/transform="translate\((\d+),\d+\)"[^>]*aria-label="对象甲"/)?.[1]);
-  const nodeWidth=Number(html.match(/aria-label="对象甲".*?<rect[^>]*width="(\d+)"/)?.[1]);
-  assert.ok(coordinates.filter((_,i)=>i%2===0).some(x=>x>nodeX+nodeWidth),'self relationship must route outside the opaque node rectangle');
+test('cycles, self loops and parallel edges have finite distinct routes and unknown endpoints stay hidden',()=>{
+ const objects=[{id:'a',name:'对象甲'},{id:'b',name:'对象乙'},{id:'c',name:'对象丙'}];
+ const relations=[{id:'ab',from:'a',to:'b',name:'去程'},{id:'ba',from:'b',to:'a',name:'回程'},{id:'aa',from:'a',to:'a',name:'自身关系'},{id:'missing',from:'missing',to:'a',name:'不可用关系'}];
+ const html=render(React.createElement(ModelingGraph,{model:{working:{objects,relations}},onObject(){}}));
+ assert.equal(/NaN|Infinity/.test(html),false);assert.equal(graphEdge(html,'不可用关系'),'');
+ assert.equal((html.match(/aria-label="查看本体类 /g)||[]).length,3);
+ const points=name=>graphEdge(html,name).match(/<polyline[^>]*points="([^"]+)"/)?.[1];
+ assert.ok(points('自身关系'));assert.notEqual(points('去程'),points('回程'));
+ assert.notEqual(points('去程'),points('回程').split(' ').reverse().join(' '));
 });
-
-test('business cycles and sibling relationships do not change the saved organization hierarchy',()=>{
-  const objects=[{id:'root',key:'root',name:'父对象'},{id:'a',key:'a',name:'兄弟甲',parentId:'root'},{id:'b',key:'b',name:'兄弟乙',parentId:'root'}];
-  for(const relations of [[{from:'b',to:'root',name:'返回父对象'}],[{from:'a',to:'b',name:'兄弟协作'}]]){
-    const html=render(React.createElement(ModelingGraph,{model:{working:{objects,relations}},onObject(){}}));
-    const x=name=>Number(html.match(new RegExp(`<g[^>]*transform="translate\\((\\d+),\\d+\\)"[^>]*aria-label="${name}"`))?.[1]);
-    assert.equal(x('兄弟甲'),x('兄弟乙'));assert.ok(x('兄弟甲')>x('父对象'),'business links must not flatten or reparent saved hierarchy');
-  }
-});
-
-test('relations between organization roots route outside the node column instead of through hierarchy links',()=>{
-  const model={working:{objects:[{id:'a',key:'a',name:'根甲'},{id:'b',key:'b',name:'根乙'},{id:'c',key:'c',name:'甲子对象',parentId:'a'}],relations:[{from:'a',to:'b',name:'根间关系'}]}};
-  const html=render(React.createElement(ModelingGraph,{model,onObject(){}}));
-  const path=html.match(/<g aria-label="根间关系 · 单向"[^>]*>.*?<path[^>]*d="([^"]+)"/)?.[1];assert.ok(path);
-  const coordinates=path.match(/-?\d+(?:\.\d+)?/g).map(Number);
-  const nodeX=Number(html.match(/transform="translate\((\d+),\d+\)"[^>]*aria-label="根甲"/)?.[1]);
-  assert.ok(coordinates.filter((_,i)=>i%2===0).some(x=>x<nodeX),'root relation must use the outside lane away from parent-child links');
-});
-
-test('opposite saved relationships use distinct curves and number positions in both cyclic and hierarchical graphs',()=>{
-  for(const objects of [[{id:'a',key:'a',name:'甲'},{id:'b',key:'b',name:'乙'}],[{id:'a',key:'a',name:'甲'},{id:'b',key:'b',name:'乙',parentId:'a'}]]){
-    const html=render(React.createElement(ModelingGraph,{model:{working:{objects,relations:[{from:'a',to:'b',name:'去程'},{from:'b',to:'a',name:'回程'}]}},onObject(){}}));
-    const group=name=>html.match(new RegExp(`<g aria-label="${name} · 单向"[^>]*>(.*?)</g>`))?.[1];
-    const points=name=>group(name).match(/<path[^>]*d="([^"]+)"/)[1].match(/-?\d+(?:\.\d+)?/g).map(Number);
-    const forward=points('去程'),back=points('回程'),reverse=[back[6],back[7],back[4],back[5],back[2],back[3],back[0],back[1]];
-    assert.notDeepEqual(forward,reverse,'opposite definitions must not occupy one shared curve');
-    const number=name=>group(name).match(/<text[^>]*x="([^"]+)" y="([^"]+)"/).slice(1);
-    assert.notDeepEqual(number('去程'),number('回程'),'relationship numbers must not overprint');
-  }
+test('invalid suggested superclass references do not create phantom nodes or relationships',()=>{
+ const objects=[{id:'a',name:'甲',discovery:{parentClassId:'missing'}},{id:'b',name:'乙',discovery:{parentClassId:'b'}}];
+ const html=render(React.createElement(ModelingGraph,{model:{working:{objects,relations:[]}},onObject(){}}));
+ assert.equal(graphEdge(html,'是一种（识别建议）'),'');assert.equal((html.match(/aria-label="查看本体类 /g)||[]).length,2);
 });

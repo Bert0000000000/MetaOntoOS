@@ -1,3 +1,4 @@
+import type {EngineInput,EngineSource} from './engine-input.ts';
 import {createHash} from 'node:crypto';
 import {DomainError,assertRevision} from '../ontology/domain.ts';
 import type {OntologySnapshot} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
@@ -7,7 +8,7 @@ import {parseRecognitionFiles} from './parser.ts';
 import {keys,text,validateRecognitionResult} from './domain.ts';
 import policy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 /** Receives only authorized bounded parsed content; originals and caller actor fields are absent. */
-export type RecognitionAnalyzer=(task:RecognitionTask,snapshot:OntologySnapshot,signal:AbortSignal,instructions?:string)=>Promise<RecognitionAnalysisResult>;
+export type RecognitionAnalyzer=((task:RecognitionTask,snapshot:OntologySnapshot,signal:AbortSignal,instructions?:string,prepared?:{input:EngineInput;sources:EngineSource[]})=>Promise<RecognitionAnalysisResult>)&{requiresEngineInput?:boolean};
 export class RecognitionServiceImpl implements RecognitionService {
   constructor(private readonly repo:RecognitionRepository,private readonly analyzer?:RecognitionAnalyzer,private readonly active=new Map<string,AbortController>()){}
   list(){return this.repo.list();}
@@ -65,11 +66,17 @@ export class RecognitionServiceImpl implements RecognitionService {
     try{
       const deadline=new Promise<never>((_resolve,reject)=>{timeout=setTimeout(()=>{reject(new DomainError('分析超时，原件已保留，请重试。',504,'INFERENCE_TIMEOUT'));controller.abort();},policy.analysisTimeoutMs);});
       const cancelled=new Promise<never>((_resolve,reject)=>{abortListener=()=>reject(new DomainError('分析已取消。',409,'ANALYSIS_CANCELLED'));controller.signal.addEventListener('abort',abortListener,{once:true});});
-      const result=await Promise.race([this.analyzer!(structuredClone(task),structuredClone(snapshot),controller.signal,instructions),deadline,cancelled]);
+      const analysis=async()=>{
+        const tabular=task.files.length>0&&task.files.every(f=>['xlsx','csv'].includes(f.format)&&f.tables.length>0);
+        const prepared=this.analyzer!.requiresEngineInput&&tabular?await this.repo.engineInput(id,task.revision,instructions??task.workflow?.instructions??''):undefined;
+        controller.signal.throwIfAborted();
+        return this.analyzer!(structuredClone(task),structuredClone(snapshot),controller.signal,instructions,prepared);
+      };
+      const result=await Promise.race([analysis(),deadline,cancelled]);
       const validated=validateRecognitionResult(task,result,snapshot.model);return await this.repo.settle(id,runId,validated,undefined,snapshot.model);
     }catch(error){
       // Never persist provider exception bodies, credentials, model raw output or stack traces.
-      const known=error instanceof DomainError&&['INFERENCE_UNAVAILABLE','INFERENCE_TIMEOUT','INFERENCE_MAX_TOKENS','INVALID_EVIDENCE','CANDIDATE_CONFLICT','VALIDATION'].includes(error.code);
+      const known=error instanceof DomainError&&['INFERENCE_UNAVAILABLE','INFERENCE_TIMEOUT','INFERENCE_MAX_TOKENS','INVALID_EVIDENCE','CANDIDATE_CONFLICT','VALIDATION','ENGINE_UNAVAILABLE','ENGINE_FAILED','ENGINE_VALIDATION','ENGINE_INPUT_LIMIT','ENGINE_DATA_UNAVAILABLE','ENGINE_DATA_INCOMPLETE','ENGINE_HEADERS','ENGINE_CONTEXT_LIMIT','ENGINE_CELL_LIMIT','ENGINE_EXISTING_TYPES_LIMIT','INFERENCE_MODEL_CHANGED','ENGINE_RESULT_INVALID','ENGINE_UNMAPPED_CLASS'].includes(error.code);
       const code=known?(error as DomainError).code:'INFERENCE_FAILED',message=known?(error as DomainError).message:'分析失败，原件与解析预览已保留，请重试或检查服务端模型配置。';
       return await this.repo.settle(id,runId,undefined,{code,message},snapshot.model);
     }finally{if(timeout)clearTimeout(timeout);if(abortListener)controller.signal.removeEventListener('abort',abortListener);if(this.active.get(id)===controller)this.active.delete(id);}

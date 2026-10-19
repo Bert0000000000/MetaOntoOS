@@ -36,6 +36,7 @@ import { clearLiveOntology, configureLiveOntology, publishLiveOntology } from '.
 import { accountSessionId, clearAccountEditBuffers, createIdentityFetch, platformIdentityKey } from './framework/auth-client';
 import {createHttpRecognitionService} from '../../../frontend/packages/workbench/src/services/http-recognition-service';
 import recognitionStyles from '../../../frontend/packages/workbench/src/features/ontology/recognition/recognition.css';
+import schemaGraphStyles from '../../../frontend/packages/workbench/src/features/ontology/schema/schema-graph.css';
 import ontologyStyles from '../../../frontend/packages/workbench/src/features/ontology/ontology.css';
 import {SharedPage} from '../../../frontend/packages/workbench/src/features/shared/SharedPage';
 import {createHttpSharedService} from '../../../frontend/packages/workbench/src/services/http-shared-service';
@@ -55,7 +56,7 @@ export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + brandStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + brandStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + schemaGraphStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   let identity: PlatformIdentity | null = null;

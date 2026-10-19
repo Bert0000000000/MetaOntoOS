@@ -5,6 +5,7 @@ import {ontologyPropertyTypeNames} from '../../../contracts/ontology.ts';
 import type {OntologyModel} from '../../../contracts/ontology.ts';
 import type {RecognitionTask,RecognitionCandidate} from '../../../contracts/recognition.ts';
 import {reviewIssues,type ReviewState} from './review-state';
+import {DiscoverySummary} from './DiscoverySummary';
 
 const kindName:Record<string,string>={object:'对象',relation:'关系',semantic:'语义'};
 const semanticName:Record<string,string>={concept:'概念',term:'术语',unit:'单位',enum:'枚举',time:'时间',metric:'指标'};
@@ -82,6 +83,7 @@ export function RecognitionCandidates({task,review,model,onChange,onConfirm,conf
        </>}
       </fieldset>
       <p className="moo-recognition-rationale"><strong>建议理由：</strong>{candidate.rationale}</p>
+      <DiscoverySummary definition={d} task={task} objects={objects}/>
       {candidate.existingMatchId&&<p className="moo-object-notice">已有相似定义：{String(model.working.objects.find(object=>object.id===candidate.existingMatchId)?.name??model.working.relations.find(relation=>relation.id===candidate.existingMatchId)?.name??model.semantics.items.find(item=>item.id===candidate.existingMatchId)?.draft?.name??candidate.existingMatchId)}。建议核对或取消勾选。</p>}
       {candidate.questions.map((question,index)=><p key={index}>待确认：{question}</p>)}
       <details><summary>来源依据 ({candidate.evidence.length})</summary>{candidate.evidence.map((evidence,index)=><blockquote key={index}><strong>{task.files.find(file=>file.id===evidence.fileId)?.name??'来源不可用'} · {evidence.location.kind==='table'?`${evidence.location.sheet}，${evidence.location.rowStart}–${evidence.location.rowEnd} 行，${evidence.location.columnStart}–${evidence.location.columnEnd} 列`:`${evidence.location.blockId}，文字 ${evidence.location.start}–${evidence.location.end}`}</strong><p className="moo-recognition-quote">{evidence.quote}</p><small>{({direct:'直接摘录',statistic:'统计依据',inference:'推断依据'} as Record<string,string>)[evidence.kind]} · {evidence.explanation}</small></blockquote>)}</details>

@@ -8,6 +8,7 @@ import {captureLocalSources} from '../ontology/local-sources.ts';
 import {ensureFileBindings} from '../ontology/file-bindings.ts';
 import {boundedRecognitionFile,persistParsedData} from './data-store.ts';
 import {buildRecognitionIndex,suggestRecognitionIndexFields} from './instance-index.ts';
+import {loadEngineInput} from './engine-input.ts';
 import type {RecognitionTask,RecognitionRun,RecognitionFile,RecognitionAnalysisResult,RecognitionAdoptionInput,RecognitionAdoptionResult,RecognitionSelection,SaveRecognitionDraftInput,BuildRecognitionIndexInput,SuggestRecognitionIndexInput,RecognitionIndexSuggestion} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
 import policy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 export const recognitionAnalysisLeaseMs=policy.analysisTimeoutMs+60000;
@@ -32,6 +33,14 @@ async function save(tx:OntologyTransaction,workspace:string,task:RecognitionTask
 }
 export class RecognitionRepository {
   constructor(public readonly ontology:OntologyRepository){}
+  engineInput(id:string,revision:number,instructions=''){return this.ontology.withRecognitionTransaction(async(tx,current,scope)=>{
+    const task=await taskRow(tx,scope.workspaceId,id);assertRevision(task.revision,revision);
+    if(task.status!=='running')throw new DomainError('分析任务已结束。',409,'TASK_STATE');
+    const prepared=await loadEngineInput(tx,scope.workspaceId,task,instructions);
+    prepared.input.existingTypes=current.model.working.objects.map(o=>({id:o.id,name:o.name,properties:o.properties.map(p=>({id:p.id,name:p.name,dataType:p.type}))}));
+    if(prepared.input.existingTypes.length>100||JSON.stringify(prepared.input.existingTypes).length>100000)throw new DomainError('现有模型超过引擎支持的100个定义或上下文大小，请缩小工作区模型范围。',422,'ENGINE_EXISTING_TYPES_LIMIT');
+    return prepared;
+  },'read');}
   get(id:string):Promise<RecognitionTask>{return this.ontology.withRecognitionTransaction((tx,_current,scope)=>taskRow(tx,scope.workspaceId,id),'read');}
   private async requestTask(tx:OntologyTransaction,workspace:string,requestId:string,fingerprintValue:string):Promise<RecognitionTask|undefined>{
     const [row]=rows<{payload:RecognitionTask;request_fingerprint:string|null}>(await tx.execute(sql`select payload,request_fingerprint from metaontoos_ontology.recognition_tasks where workspace_id=${workspace} and request_id=${requestId} for update`));

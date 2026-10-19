@@ -1,0 +1,56 @@
+[
+  {
+    "source": "D:\\code\\MetaPlatform\\mate-platform-backend\\packages\\mate-tech-ont\\src\\mate_tech_ont\\modeling\\core.py",
+    "destination": "portable_ontology/core.py",
+    "sha256": "d7f238cf5dd04a948345504ba410d0b89b0536ff2339add3fc516134ae6f62ed",
+    "mode": "byte-for-byte"
+  },
+  {
+    "source": "D:\\code\\MetaPlatform\\mate-platform-backend\\packages\\mate-tech-ont\\src\\mate_tech_ont\\modeling\\rules.py",
+    "destination": "portable_ontology/rules.py",
+    "sha256": "a3656444037f0a1ca970ce321a40a7781316dd8b8088e04c116469c77190e712",
+    "mode": "byte-for-byte"
+  },
+  {
+    "source": "D:\\code\\MetaPlatform\\mate-platform-backend\\packages\\mate-tech-ont\\src\\mate_tech_ont\\modeling\\scope.py",
+    "destination": "portable_ontology/scope.py",
+    "sha256": "abc5260079bfe11aafb551caffe8476ff5665184a014dbb6616964a6645f473e",
+    "mode": "byte-for-byte"
+  },
+  {
+    "source": "D:\\code\\MetaPlatform\\mate-platform-backend\\packages\\mate-tech-ont\\src\\mate_tech_ont\\modeling\\generation_quality.py",
+    "destination": "portable_ontology/generation_quality.py",
+    "sha256": "1be6bbbc121fa3e488aaf1b8fc247dd386838f9d29a8d9893973e949a40e3d29",
+    "mode": "byte-for-byte"
+  },
+  {
+    "source": "D:\\code\\MetaPlatform\\mate-platform-backend\\packages\\mate-app-copilot\\src\\mate_app_copilot\\modeling_proposal.py",
+    "destination": "portable_ontology/proposal.py",
+    "sha256": "fc2e028f8c90aa3ef71446fd3f1751e216b7c5fcdb02eb3d4e0fbacf7dcb3677",
+    "mode": "AST extraction: SYSTEM, SHAPE_MESSAGES, MappingShapeError, check_mapping_batch, generate, refine; credential/network transport replaced"
+  },
+  {
+    "source": "D:\\code\\MetaPlatform\\mate-platform-backend\\packages\\mate-tech-ont\\tests\\test_modeling_generation_quality.py",
+    "destination": "tests/test_modeling_generation_quality.py",
+    "sha256": "fdc2711a786c4c61ed13532cce7a0502906ed0aa4f17d1f815c9f2870bf961c5",
+    "mode": "imports renamed only"
+  },
+  {
+    "source": "D:\\code\\MetaPlatform\\mate-platform-backend\\packages\\mate-tech-ont\\tests\\test_modeling_core.py",
+    "destination": "tests/test_modeling_core.py",
+    "sha256": "59204730898eec5ebe6b37871b40971f0ef8e51d1c5da84c000cae9ad7172c71",
+    "mode": "imports renamed only"
+  },
+  {
+    "source": "D:\\code\\MetaPlatform\\mate-platform-backend\\packages\\mate-tech-ont\\tests\\test_modeling_quality.py",
+    "destination": "tests/test_modeling_quality.py",
+    "sha256": "a6bd459fa04fc47d6111b60a8ac2d89187afa969a238a5085cbf36882429a135",
+    "mode": "imports renamed only"
+  },
+  {
+    "source": "D:\\code\\MetaPlatform\\mate-platform-backend\\packages\\mate-tech-ont\\src\\mate_tech_ont\\modeling\\quality.py",
+    "destination": "portable_ontology/quality.py",
+    "sha256": "c89104c1c156a5365ed2d01bb5ed9115910d8bf6d70fc0ea4934f52fe86f23b2",
+    "mode": "byte-for-byte"
+  }
+]

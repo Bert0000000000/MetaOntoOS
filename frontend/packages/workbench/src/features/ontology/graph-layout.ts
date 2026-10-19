@@ -4,6 +4,7 @@ export interface GraphNodeInput {
   id: string;
   name: string;
   key?: string;
+  hierarchyLevel?: number;
 }
 
 export interface GraphEdgeInput {
@@ -185,7 +186,11 @@ export function computeGraphLayout(
   size: GraphNodeSize = 'standard',
   options: { maxRows?: number } = {},
 ): GraphLayout {
-  const metrics = GRAPH_NODE_METRICS[size];
+  const preset = GRAPH_NODE_METRICS[size];
+  // Give small and medium graphs breathing room without shrinking dense graphs.
+  const metrics = nodes.length <= 24
+    ? { ...preset, columnGap: preset.columnGap + 68, rowGap: preset.rowGap + 12 }
+    : preset;
   const allowedRows = Math.max(1, Math.floor(options.maxRows ?? metrics.maxRows));
   const cellWidth = metrics.nodeWidth + metrics.columnGap;
   const cellHeight = metrics.nodeHeight + metrics.rowGap;
