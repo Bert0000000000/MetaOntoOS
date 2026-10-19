@@ -12,12 +12,17 @@ const {WebSocket,WebSocketServer}=createRequire(new URL('../.local/package.json'
 
 async function boundaryFixture(t,options={}){
  const website=await mkdtemp(join(tmpdir(),'personal-boundary-'));await writeFile(join(website,'index.html'),'<h1>Public</h1>');
- const hits={native:[],attacker:[],business:[]},valid=new Set(['a','b']);let reading,businessStatus=200,role=false,poolHook,nativeHook,dshFlags={agentTeams:false};const dshFeatureWrites=[],stops=[];
+ const hits={native:[],attacker:[],business:[]},valid=new Set(['a','b']);let reading,businessStatus=200,role=false,poolHook,nativeHook,dshFlags={agentTeams:false,...options.dshFlags};const dshFeatureWrites=[],stops=[];
  const servers=[];
  const listen=async handler=>{const server=createServer(handler);await new Promise(r=>server.listen(0,'127.0.0.1',r));servers.push(server);return server;};
  const record=kind=>async(req,res)=>{let raw='';for await(const part of req)raw+=part;hits[kind].push({url:req.url,cookie:req.headers.cookie,raw});if(kind==='native'&&nativeHook)return nativeHook(req,res,raw);res.writeHead(kind==='business'?businessStatus:200,{'Content-Type':'application/json'});res.end('{}');};
  const native=await listen(record('native')),attacker=await listen(record('attacker'));
  const backend=await listen(async(req,res)=>{
+  // Mirror the real backend's host-transport gate: runtime capabilities are
+  // only valid at the private broker, never as backend API credentials.
+  if(req.headers.authorization!=='Bearer synthetic-business-transport'){
+   req.resume();res.writeHead(401,{'Content-Type':'application/json'});return res.end('{"code":"UNAUTHORIZED"}');
+  }
   if(req.url==='/api/internal/dsh/config'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({version:1,flags:dshFlags}));}
   if(req.url==='/api/internal/dsh/feature'){
    let raw='';for await(const part of req)raw+=part;const value=JSON.parse(raw);dshFlags={...dshFlags,[value.feature]:value.enabled};dshFeatureWrites.push(value);
@@ -97,6 +102,21 @@ test('official Team switch and shared agentTeams flag are one published value',a
  const listed=await call('pluginManager/listBundles',{});const envelope=await listed.json();
  assert.equal(envelope.result.value.find(item=>item.name===agentTeamBundle).enabled,true);
  assert.equal(envelope.result.value.find(item=>item.name==='@deepseek-ai/dsh-experimental-session-search').enabled,false);
+});
+test('published Team state authenticates to the backend without forwarding host credentials to native plugins',async t=>{
+ const f=await boundaryFixture(t,{dshFlags:{agentTeams:true}});let nativeAuthorization;
+ f.onNative(async(req,res,raw)=>{
+  nativeAuthorization=req.headers.authorization;
+  const request=JSON.parse(raw);
+  res.writeHead(200,{'Content-Type':'application/json'});
+  res.end(JSON.stringify({type:'server-response',rpcId:request.rpcId,result:{ok:true,value:[{name:agentTeamBundle,enabled:false}]}}));
+ });
+ const response=await fetch(f.origin+'/api/pluginManager/listBundles',{method:'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':'a'},body:JSON.stringify({type:'client-request',rpcId:'published-team',method:'pluginManager/listBundles',payload:{args:{}}})});
+ assert.equal(response.status,200);
+ const envelope=await response.json();
+ assert.equal(envelope.result.value.find(item=>item.name===agentTeamBundle).enabled,true);
+ assert.equal(nativeAuthorization,undefined);
+ assert.equal(JSON.stringify(envelope).includes('synthetic-business-transport'),false);
 });
 test('official subagent switch and shared subagents flag are one published value',async t=>{
  const f=await boundaryFixture(t);f.setRole(true);

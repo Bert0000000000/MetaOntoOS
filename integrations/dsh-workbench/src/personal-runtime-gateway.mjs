@@ -69,7 +69,9 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
   return current;
  }
  async function brokerJson(current,path,{method='GET',body,timeoutMs=4000,maxBytes=256*1024}={}){
-  const response=await fetch(config.origin+path,{method,headers:{Authorization:`Bearer ${current.owner.capability}`,Cookie:current.cookie,Origin:origin,Accept:'application/json',...(body===undefined?{}:{'Content-Type':'application/json'})},body,redirect:'error',signal:AbortSignal.timeout(timeoutMs)});
+  // config.origin is the backend API, not the private per-activation broker.
+  // Its host transport credential must never be forwarded to native plugins.
+  const response=await fetch(config.origin+path,{method,headers:{Authorization:`Bearer ${config.token}`,Cookie:current.cookie,Origin:origin,Accept:'application/json',...(body===undefined?{}:{'Content-Type':'application/json'})},body,redirect:'error',signal:AbortSignal.timeout(timeoutMs)});
   const text=await response.text();
   if(Buffer.byteLength(text)>maxBytes)throw fail(502);
   let value;try{value=JSON.parse(text);}catch{throw fail(502);}
