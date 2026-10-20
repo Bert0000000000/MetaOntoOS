@@ -63,6 +63,10 @@ export function ensureFileBindings(model:OntologyModel,captured:CapturedLocalSou
   const object=next.working.objects.find(item=>item.id===source.objectId);
   if(!object||!Array.isArray(source.files)||!source.files.length)continue;
   for(const file of source.files){
+   if(file.bindingPolicy==='explicit-only'){
+    if((file.tableSheets??[]).some(sheet=>!bindings.some(binding=>binding.objectId===object.id&&binding.sourceId===sourceId(file)&&binding.sourceEntity===sheet)))throw new DomainError('显式关联的绑定已缺失；请重新审核目标和字段映射，不能按名称自动修复。',422,'EXPLICIT_BINDING_REVIEW_REQUIRED');
+    continue;
+   }
    const tables=(file.tables??[]).filter(table=>table&&Array.isArray(table.columns)&&table.columns.length);
    if(!tables.length)continue;
    const id=sourceId(file);

@@ -1,7 +1,7 @@
 import type { RecognitionService, RecognitionTask, RecognitionAdoptionResult, RecognitionAdoptionInput } from '../contracts/recognition.ts';
 import type { OntologyModel } from '../contracts/ontology.ts';
 import { validateOntologyModel } from './ontology-service.ts';
-import {validRecognitionReviewDraft,validRecognitionDraftRanges,validRecognitionDefinition} from '../contracts/recognition-draft.ts';
+import {validRecognitionReviewDraft,validRecognitionDraftRanges,validRecognitionDefinition,validRecognitionDecision} from '../contracts/recognition-draft.ts';
 
 const record = (value: unknown): value is Record<string, any> => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const text = (value: unknown): value is string => typeof value === 'string';
@@ -125,7 +125,7 @@ function task(value: unknown): RecognitionTask {
     const w=value.workflow;
     if(!record(w)||!['draft','completed'].includes(w.status)||![1,2,3,4].includes(w.step)||!text(w.instructions)||!strings(w.adoptedCandidateIds)||!unique(w.adoptedCandidateIds)||!optional(w.completedAt,date)||!optional(w.ranges,validRecognitionDraftRanges)||!optional(w.review,r=>validRecognitionReviewDraft(r,value.candidates)))fail('识别草稿');
     if(w.confirmation!==undefined){const c=w.confirmation;
-      if(!record(c)||!sourceId(c.requestId)||!integer(c.revision)||!integer(c.modelRevision)||!optional(c.acknowledgeModelChange,v=>typeof v==='boolean')||!Array.isArray(c.selections)||!c.selections.length||!unique(c.selections.map((s:any)=>s?.candidateId))||!c.selections.every((s:any)=>{const candidate=value.candidates.find((candidate:any)=>candidate.id===s?.candidateId);return record(s)&&candidate&&validRecognitionDefinition(candidate.kind,s.definition)&&s.definition.id===candidate.definition.id;}))fail('人工确认记录');
+      if(!record(c)||!sourceId(c.requestId)||!integer(c.revision)||!integer(c.modelRevision)||!optional(c.acknowledgeModelChange,v=>typeof v==='boolean')||!Array.isArray(c.selections)||!c.selections.length||!unique(c.selections.map((s:any)=>s?.candidateId))||!c.selections.every((s:any)=>{const candidate=value.candidates.find((candidate:any)=>candidate.id===s?.candidateId);if(!record(s)||!candidate)return false;if(s.mode==='link-existing'){const {candidateId,...decision}=s;return candidate.kind==='object'&&validRecognitionDecision(decision);}return (s.mode===undefined||s.mode==='create')&&validRecognitionDefinition(candidate.kind,s.definition)&&s.definition.id===candidate.definition.id;}))fail('人工确认记录');
     }
   }
   return value as RecognitionTask;
@@ -143,7 +143,17 @@ function adoption(value: unknown, taskId: string, input: RecognitionAdoptionInpu
   if (!record(snapshot) || snapshot.schemaVersion !== 1 || snapshot.source !== 'database' || !integer(snapshot.revision)
     || !date(snapshot.updatedAt) || validateOntologyModel(snapshot.model as OntologyModel).length) throw Error('采纳模型快照无效。');
   for (const selection of input.selections) {
-    const receipt = value.adopted.find(entry => entry.candidateId === selection.candidateId), definition = selection.definition;
+    const receipt = value.adopted.find(entry => entry.candidateId === selection.candidateId), definition = selection.mode==='link-existing'?undefined:selection.definition;
+    if(selection.mode==='link-existing'){
+      if(receipt.mode!=='link-existing'||receipt.kind!=='object'||receipt.id!==selection.targetObjectId||!strings(receipt.bindingIds)||!receipt.bindingIds.length||!unique(receipt.bindingIds))throw Error('关联目标读回不一致。');
+      const bindings=receipt.bindingIds.map((id:string)=>snapshot.model.working.bindings.find((b:any)=>b.id===id));
+      const matches=(b:any,source:typeof selection.sources[number])=>{
+        const registered=snapshot.model.sources?.find((s:any)=>s.id===b?.sourceId);
+        const belongs=registered?.provenance?.some((p:any)=>p.taskId===taskId&&p.fileId===source.fileId)||b?.assetRef?.taskId===taskId&&b?.assetRef?.fileId===source.fileId;
+        return b&&belongs&&b.objectId===selection.targetObjectId&&b.sourceEntity===source.sheet&&b.sourceKey===source.sourceKey&&b.mappings.length===source.mappings.length&&source.mappings.every(m=>b.mappings.some((v:any)=>v.propertyId===m.targetPropertyId&&v.sourceField===m.sourceField));
+      };
+      if(!bindings.every((b:any)=>selection.sources.some(source=>matches(b,source)))||!selection.sources.every(source=>bindings.some((b:any)=>matches(b,source))))throw Error('关联字段绑定读回不一致。');
+    }else if(receipt.mode==='link-existing')throw Error('采纳模式读回不一致。');
     const expectedKind = definition ? Array.isArray(definition.properties) ? 'object' : text(definition.from) && text(definition.to) ? 'relation' : 'semantic' : undefined;
     if (definition && (receipt.kind !== expectedKind || receipt.id !== definition.id)) throw Error('采纳定义对应关系读回不一致。');
     const entries = receipt.kind === 'object' ? snapshot.model.working.objects : receipt.kind === 'relation' ? snapshot.model.working.relations : snapshot.model.semantics.items;

@@ -6,6 +6,7 @@ import type {OntologyModel} from '../../../contracts/ontology.ts';
 import type {RecognitionTask,RecognitionCandidate} from '../../../contracts/recognition.ts';
 import {reviewIssues,type ReviewState} from './review-state';
 import {DiscoverySummary} from './DiscoverySummary';
+import {RecognitionLinkFields,initialLinkSources} from './RecognitionLinkFields';
 
 const kindName:Record<string,string>={object:'对象',relation:'关系',semantic:'语义'};
 const semanticName:Record<string,string>={concept:'概念',term:'术语',unit:'单位',enum:'枚举',time:'时间',metric:'指标'};
@@ -45,7 +46,7 @@ export function RecognitionCandidates({task,review,model,onChange,onConfirm,conf
   </header>
   <div className="moo-recognition-candidate-rows">
    {task.candidates.map(candidate=>{
-    const done=adopted.includes(candidate.id),d=review.edits[candidate.id],open=Boolean(expanded[candidate.id]);
+    const done=adopted.includes(candidate.id),d=review.edits[candidate.id],open=Boolean(expanded[candidate.id]),decision=review.decisions?.[candidate.id];
     return <article key={candidate.id} className={`moo-recognition-candidate${done?' is-adopted':''}`} data-candidate-id={candidate.id}>
      <div className="moo-recognition-candidate-row">
       <input type="checkbox" aria-label={`采纳 ${String(d.name)}`} checked={review.selected.includes(candidate.id)} disabled={done||disabled} onChange={event=>toggle(candidate,event.target.checked)}/>
@@ -57,6 +58,8 @@ export function RecognitionCandidates({task,review,model,onChange,onConfirm,conf
      </div>
      {open&&<div className="moo-recognition-candidate-editor">
       <fieldset disabled={disabled||done}>
+       {candidate.kind==='object'&&<label className="moo-object-field">采纳方式<NativeSelect aria-label={`采纳方式 ${String(d.name)}`} value={decision?.mode??'create'} onChange={e=>onChange({...review,pending:undefined,decisions:{...review.decisions,[candidate.id]:e.target.value==='create'?{mode:'create'}:{mode:'link-existing',targetObjectId:'',sources:initialLinkSources(task,candidate)}}})}><option value="create">新建对象</option><option value="link-existing">关联已有对象</option></NativeSelect></label>}
+       {candidate.kind==='object'&&decision?.mode==='link-existing'?<RecognitionLinkFields task={task} candidate={candidate} model={model} decision={decision} onChange={value=>onChange({...review,pending:undefined,decisions:{...review.decisions,[candidate.id]:value}})}/>:<>
        <div className="moo-object-fields">{field('候选名称',d.name,value=>edit(candidate,'name',value))}{field('业务编码',d.key,value=>edit(candidate,'key',value))}</div>
        {field('业务说明',d.description,value=>edit(candidate,'description',value),true)}
        {candidate.kind==='object'&&'properties'in d&&<>
@@ -80,6 +83,7 @@ export function RecognitionCandidates({task,review,model,onChange,onConfirm,conf
         {field('适用范围',d.scope,value=>edit(candidate,'scope',value))}
         {field('变更说明',d.changeNote,value=>edit(candidate,'changeNote',value))}
         <p>语义类型：{semanticName[String(d.kind)]??String(d.kind)}；特殊规则将随草稿保留，请在语义与口径中进一步核对。</p>
+       </>}
        </>}
       </fieldset>
       <p className="moo-recognition-rationale"><strong>建议理由：</strong>{candidate.rationale}</p>

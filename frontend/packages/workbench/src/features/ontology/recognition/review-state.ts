@@ -1,7 +1,7 @@
-import type {RecognitionTask,RecognitionCandidate,RecognitionAdoptionInput,RecognitionSelection,RecognitionTable} from '../../../contracts/recognition.ts';
+import type {RecognitionTask,RecognitionCandidate,RecognitionAdoptionInput,RecognitionSelection,RecognitionTable,RecognitionDecision} from '../../../contracts/recognition.ts';
 import type {OntologyModel} from '../../../contracts/ontology.ts';
-import {validRecognitionDraftRanges,validRecognitionReviewDraft} from '../../../contracts/recognition-draft.ts';
-export interface ReviewState {taskId:string;resultGeneration?:string;edits:Record<string,RecognitionCandidate['definition']>;selected:string[];adopted:string[];pending?:RecognitionAdoptionInput}
+import {validRecognitionDraftRanges,validRecognitionReviewDraft,recognitionReviewSelections} from '../../../contracts/recognition-draft.ts';
+export interface ReviewState {taskId:string;resultGeneration?:string;edits:Record<string,RecognitionCandidate['definition']>;selected:string[];decisions?:Record<string,RecognitionDecision>;adopted:string[];pending?:RecognitionAdoptionInput}
 export interface RecognitionLocalDraft {version:2;taskId:string;revision:number;generation:string;dirty:boolean;step:1|2|3|4;instructions:string;ranges:RecognitionSelection[];review?:ReviewState}
 export function recognitionGeneration(task:RecognitionTask):string{return task.runs.at(-1)?.id??'parsed';}
 /** Only unsynchronized fields from the same analysis can supplement a durable draft. */
@@ -49,18 +49,39 @@ export function mergeReview(previous:ReviewState|undefined,task:RecognitionTask,
  const stored=task.workflow?.review;
  const prior=resultGeneration&&previous?.taskId===task.id&&previous.resultGeneration===resultGeneration?previous:stored?.resultGeneration===resultGeneration?stored:undefined;
  const adopted=task.workflow?.adoptedCandidateIds??task.candidates.filter(c=>model&&(c.kind==='object'?model.working.objects:c.kind==='relation'?model.working.relations:model.semantics.items).some(item=>item.id===c.definition.id)).map(c=>c.id);
- return {taskId:task.id,resultGeneration,edits:Object.fromEntries(task.candidates.map(c=>[c.id,structuredClone(prior?.edits[c.id]??c.definition)])),selected:(prior?.selected??[]).filter(id=>task.candidates.some(c=>c.id===id)&&!adopted.includes(id)),adopted,pending:task.workflow?.confirmation??(prior&&'pending'in prior?prior.pending:undefined)};
+ return {taskId:task.id,resultGeneration,edits:Object.fromEntries(task.candidates.map(c=>[c.id,structuredClone(prior?.edits[c.id]??c.definition)])),decisions:structuredClone(prior?.decisions??{}),selected:(prior?.selected??[]).filter(id=>task.candidates.some(c=>c.id===id)&&!adopted.includes(id)),adopted,pending:task.workflow?.confirmation??(prior&&'pending'in prior?prior.pending:undefined)};
 }
 export function adoptionRequest(state:ReviewState,task:RecognitionTask,modelRevision:number,acknowledge:boolean,uuid:()=>string=()=>crypto.randomUUID()):RecognitionAdoptionInput {
- const body={revision:task.revision,modelRevision,...(acknowledge?{acknowledgeModelChange:true}:{}),selections:state.selected.map(candidateId=>({candidateId,definition:state.edits[candidateId]}))};
+ const body={revision:task.revision,modelRevision,...(acknowledge?{acknowledgeModelChange:true}:{}),selections:recognitionReviewSelections({...state,resultGeneration:state.resultGeneration??''})};
  if(state.pending){const {requestId,...previous}=state.pending;if(JSON.stringify(previous)===JSON.stringify(body))return structuredClone(state.pending);}
  return {requestId:uuid(),...body};
 }
 export function reviewIssues(state:ReviewState,task:RecognitionTask,model:OntologyModel):string[] {
  const issues:string[]=[],objects=new Set(model.working.objects.map(o=>o.id));
- const chosen=task.candidates.filter(c=>state.selected.includes(c.id)&&!state.adopted.includes(c.id));for(const c of chosen)if(c.kind==='object')objects.add(String(state.edits[c.id].id));
+ const chosen=task.candidates.filter(c=>state.selected.includes(c.id)&&!state.adopted.includes(c.id));for(const c of chosen)if(c.kind==='object'&&state.decisions?.[c.id]?.mode!=='link-existing')objects.add(String(state.edits[c.id].id));
  const keys=new Set<string>();
- for(const c of chosen){const d=state.edits[c.id],key=String(d.key??'');if(!String(d.name??'').trim()||!key.trim()||key!==key.trim())issues.push(`${d.name||'候选'}：请填写名称和无首尾空白的编码。`);
+ for(const c of chosen){const d=state.edits[c.id],decision=state.decisions?.[c.id];
+  if(decision?.mode==='link-existing'){
+   const target=model.working.objects.find(o=>o.id===decision.targetObjectId);
+   if(c.kind!=='object'||!target){issues.push(`${d.name}：请选择当前模型中的目标对象。`);continue;}
+   if(!decision.sources.length)issues.push(`${d.name}：请添加文件工作表映射。`);
+   for(const source of decision.sources){
+    const registered=(model.sources as any[]??[]).some(s=>s.provenance?.some((p:any)=>p.taskId===task.id&&p.fileId===source.fileId)&&s.entities?.some((e:any)=>e.id===source.sheet));
+    if(!registered)issues.push(`${d.name}：请先到数据中心打开任务 ${task.id} 并登记为本体来源，然后点击“重新读取任务与模型”。`);
+    const fields=task.files.find(f=>f.id===source.fileId)?.tables.find(t=>t.sheet===source.sheet)?.columns.map(c=>c.name)??[];
+    if(!fields.includes(source.sourceKey)||!source.mappings.length)issues.push(`${d.name}：请选择来源标识并完成字段映射。`);
+    const mapped=new Set<string>();
+    for(const m of source.mappings){
+     const property=target.properties.find(p=>p.id===m.targetPropertyId),proposed=c.definition.properties.find(p=>p.id===m.candidatePropertyId);
+     if(!property||property.origin!=='source'||!fields.includes(m.sourceField)||mapped.has(m.targetPropertyId))issues.push(`${d.name}：映射须选择真实源字段与互不重复的来源属性。`);
+     if(property&&proposed&&property.type!==proposed.type)issues.push(`${d.name}：类型差异尚未应用，请先在本体编辑器审核后重新读取。`);
+     if(property&&!['string','number','boolean'].includes(property.type))issues.push(`${d.name}：暂不支持 ${property.type} 类型的文件关联转换，请先在本体编辑器审核模型差异。`);
+     mapped.add(m.targetPropertyId);
+    }
+    if(target.properties.some(p=>p.origin==='source'&&p.required&&!mapped.has(p.id)))issues.push(`${d.name}：目标必填来源属性缺少映射。`);
+   }continue;
+  }
+  const key=String(d.key??'');if(!String(d.name??'').trim()||!key.trim()||key!==key.trim())issues.push(`${d.name||'候选'}：请填写名称和无首尾空白的编码。`);
   const existing=c.kind==='semantic'?model.semantics.items:model.working[c.kind==='object'?'objects':'relations'];
   if(keys.has(c.kind+':'+key)||existing.some(i=>c.kind==='semantic'?(i.draft as Record<string,unknown>|undefined)?.key===key||(i.versions as {snapshot:Record<string,unknown>}[]|undefined)?.some(v=>v.snapshot.key===key):i.key===key))issues.push(`${d.name}：编码 ${key} 已存在，请修改或取消勾选。`);keys.add(c.kind+':'+key);
   if(c.kind==='relation'&&(!objects.has(String(d.from))||!objects.has(String(d.to))))issues.push(`${d.name}：关系端点需已存在或同时选中。`);

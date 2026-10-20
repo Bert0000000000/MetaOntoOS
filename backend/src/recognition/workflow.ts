@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {DomainError,assertRevision,type OntologyModel} from '../ontology/domain.ts';
 import {keys,adoptRecognitionCandidates} from './domain.ts';
-import {validRecognitionReviewDraft,validRecognitionDraftRanges} from '../../../frontend/packages/workbench/src/contracts/recognition-draft.ts';
+import {validRecognitionReviewDraft,validRecognitionDraftRanges,recognitionReviewSelections} from '../../../frontend/packages/workbench/src/contracts/recognition-draft.ts';
 import type {RecognitionTask,RecognitionWorkflow,SaveRecognitionDraftInput} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
 export function resetRecognitionWorkflow(task:RecognitionTask,step:1|2|3):RecognitionWorkflow{return {status:'draft',step,instructions:task.workflow?.instructions??'',ranges:step===1?task.selections:task.workflow?.ranges,adoptedCandidateIds:[]};}
 export function recognitionDraft(task:RecognitionTask,input:SaveRecognitionDraftInput,model:OntologyModel,modelRevision:number):RecognitionWorkflow {
@@ -14,7 +14,7 @@ export function recognitionDraft(task:RecognitionTask,input:SaveRecognitionDraft
  if(input.acknowledgeModelChange!==undefined&&typeof input.acknowledgeModelChange!=='boolean')throw new DomainError('模型变化确认格式无效。');
  const generation=[...task.runs].reverse().find(r=>r.status==='succeeded')?.id;
  if(input.review!==undefined){
-  keys(input.review,['resultGeneration','edits','selected']);
+  keys(input.review,['resultGeneration','edits','selected','decisions']);
   if(input.review.resultGeneration!==generation)throw new DomainError('AI 分析结果已更新，请重新读取草稿。',409,'RESULT_CHANGED');
   if(!validRecognitionReviewDraft(input.review,task.candidates))throw new DomainError('人工确认草稿格式无效。');
  }
@@ -22,7 +22,7 @@ export function recognitionDraft(task:RecognitionTask,input:SaveRecognitionDraft
  if(input.step===4){
   assertRevision(modelRevision,input.modelRevision!);
   if(task.targetModelRevision!==modelRevision&&input.acknowledgeModelChange!==true)throw new DomainError('本体已变化，请核对当前定义后重新人工确认。',409,'MODEL_CHANGED');
-  const confirmation={requestId:randomUUID(),revision:task.revision+1,modelRevision,...(input.acknowledgeModelChange===true?{acknowledgeModelChange:true}:{}),selections:(input.review?.selected??[]).map(candidateId=>({candidateId,definition:input.review!.edits[candidateId]}))};
+  const confirmation={requestId:randomUUID(),revision:task.revision+1,modelRevision,...(input.acknowledgeModelChange===true?{acknowledgeModelChange:true}:{}),selections:input.review?recognitionReviewSelections(input.review):[]};
   adoptRecognitionCandidates(task,confirmation,model);workflow.confirmation=confirmation;
  }
  return workflow;

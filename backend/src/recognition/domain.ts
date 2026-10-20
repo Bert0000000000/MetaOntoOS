@@ -3,6 +3,8 @@ import {DomainError,validateTransition,type OntologyModel} from '../ontology/dom
 import {assertNoNewDeprecatedReferences} from '../../../frontend/packages/workbench/src/services/modeling-helpers.ts';
 import {canonical} from '../ontology/modeling.ts';
 import {validateDiscovery} from './engine-adapter.ts';
+import {linkExisting} from './link-existing.ts';
+import type {RecognitionAdoptionResult} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
 import type {RecognitionAnalysisResult,RecognitionTask,RecognitionCandidate,RecognitionEvidence,RecognitionAdoptionInput,RecognitionFile,RecognitionSelection} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
 
 export function record(value:unknown,label='请求'):asserts value is Record<string,any>{if(!value||typeof value!=='object'||Array.isArray(value))throw new DomainError(`${label}格式无效。`);}
@@ -91,19 +93,27 @@ export function validateRecognitionResult(task:RecognitionTask,input:unknown,mod
   appendCandidates(model,input.candidates as RecognitionCandidate[],true);
   return structuredClone(input) as RecognitionAnalysisResult;
 }
-export function adoptRecognitionCandidates(task:RecognitionTask,input:RecognitionAdoptionInput,model:OntologyModel):{model:OntologyModel;adopted:{candidateId:string;kind:RecognitionCandidate['kind'];id:string}[]}{
+export function adoptRecognitionCandidates(task:RecognitionTask,input:RecognitionAdoptionInput,model:OntologyModel):{model:OntologyModel;adopted:RecognitionAdoptionResult['adopted']}{
   keys(input,['requestId','revision','modelRevision','acknowledgeModelChange','selections']);text(input.requestId,100);
   if(input.acknowledgeModelChange!==undefined&&typeof input.acknowledgeModelChange!=='boolean')throw new DomainError('模型变更核对选项格式无效。');
   if(task.status!=='ready')throw new DomainError('当前候选未就绪。',409,'TASK_STATE');
   if(!Array.isArray(input.selections)||!input.selections.length||input.selections.length>50)throw new DomainError('请选择1到50个候选。');
-  const seen=new Set(),chosen:RecognitionCandidate[]=[];
+  const seen=new Set(),chosen:RecognitionCandidate[]=[],links:{candidate:RecognitionCandidate;selection:Extract<RecognitionAdoptionInput['selections'][number],{mode:'link-existing'}>}[]=[];
   for(const selection of input.selections){
-    keys(selection,['candidateId','definition']);text(selection.candidateId,100);
+    record(selection);
+    keys(selection,selection.mode==='link-existing'?['candidateId','mode','targetObjectId','sources']:['candidateId','mode','definition']);text(selection.candidateId,100);
     const candidate=task.candidates.find(c=>c.id===selection.candidateId);if(!candidate||seen.has(candidate.id))throw new DomainError('候选不存在或选择重复。');seen.add(candidate.id);
+    if(selection.mode==='link-existing'){links.push({candidate,selection});continue;}
+    if(selection.mode!==undefined&&selection.mode!=='create')throw new DomainError('采纳模式无效。');
     if(candidate.definition.discovery!==undefined&&selection.definition!==undefined&&(selection.definition.discovery===undefined||fingerprint(selection.definition.discovery)!==fingerprint(candidate.definition.discovery)))throw new DomainError('发现来源元数据不能通过人工编辑替换，请重新分析。',422,'ENGINE_RESULT_INVALID');
     chosen.push({...structuredClone(candidate),...(selection.definition!==undefined?{definition:structuredClone(selection.definition)}:{})} as RecognitionCandidate);
   }
+  const linkedIds=new Set(links.map(l=>l.candidate.definition.id));
+  if(chosen.some(c=>c.kind==='relation'&&(linkedIds.has(c.definition.from)||linkedIds.has(c.definition.to))||c.kind==='object'&&linkedIds.has(c.definition.parentId)))throw new DomainError('关联已有对象后，依赖关系或父对象需重新核对最终对象和属性；请取消这些候选，完成关联后重新分析。',422,'LINK_DEPENDENCY_REVIEW');
   const next=appendCandidates(model,chosen);
   for(const candidate of chosen)validateDiscovery(candidate,task,next.working.objects);
-  return {model:next,adopted:chosen.map(candidate=>({candidateId:candidate.id,kind:candidate.kind,id:candidate.definition.id as string}))};
+  const adopted:RecognitionAdoptionResult['adopted']=chosen.map(candidate=>({candidateId:candidate.id,kind:candidate.kind,id:candidate.definition.id as string}));
+  for(const {candidate,selection} of links){validateDiscovery(candidate,task,[...model.working.objects,...task.candidates.filter(c=>c.kind==='object').map(c=>c.definition)]);adopted.push({candidateId:candidate.id,kind:'object',id:selection.targetObjectId,mode:'link-existing',bindingIds:linkExisting(next,task,candidate,selection)});}
+  validateTransition(model,next);
+  return {model:next,adopted};
 }
