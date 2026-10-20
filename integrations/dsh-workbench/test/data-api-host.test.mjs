@@ -2,10 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer,request} from 'node:http';
 import {once} from 'node:events';
+import {fileURLToPath} from 'node:url';
 
 const prefix='/metaontoos-platform/data-api';
 const dataset='a'.repeat(64),table=dataset+'.t.TVJQ',document=dataset+'.d';
 const update={revision:0,name:'MRP 计划',description:'来自已保存数据',status:'active'};
+const source='11111111-1111-4111-8111-111111111111',run='22222222-2222-4222-8222-222222222222',requestId='33333333-3333-4333-8333-333333333333';
+const sourceInput={requestId,name:'HTTP 来源',description:'',status:'active',config:{url:'https://erp.example.test/records',method:'POST',query:{tenantId:'source-filter'},body:{workspaceId:'source-filter'},auth:{kind:'none'},recordsPath:'/items',keyPath:'/id',pagination:{kind:'none'}}};
+const datasetInput={requestId,name:'接口记录',description:'',sourceId:source,sourceRevision:1,mode:'copy',fields:[{name:'编号',path:'/id'}],status:'active'};
 
 async function listen(t,handler){
  const server=createServer(handler);server.listen(0,'127.0.0.1');await once(server,'listening');
@@ -14,16 +18,18 @@ async function listen(t,handler){
 }
 async function fixture(t,options={}){
  const {createDataApiHandler}=await import('../src/data-api-host.mjs');
- const seen=[];let admitted=true,upstreamStatus=200,payload='{}',contentType='application/json',origin;
+ const seen=[];let admitted=true,upstreamStatus=200,payload='{}',contentType='application/json',origin,upstreamHook;
  const upstream=await listen(t,async(req,res)=>{
   let body='';for await(const part of req)body+=part;
   seen.push({url:req.url,method:req.method,authorization:req.headers.authorization,cookie:req.headers.cookie,origin:req.headers.origin,operator:req.headers['x-operator-id'],body});
+  if(upstreamHook)return upstreamHook(req,res);
   res.writeHead(upstreamStatus,{'Content-Type':contentType,'X-Private-Token':'hidden',Authorization:'must-stay-private','Set-Cookie':'native=hidden'});res.end(payload);
  });
  const host=await listen(t,createDataApiHandler({config:{origin:upstream.url,token:'synthetic-data-transport',authMode:'account'},authorize:()=>admitted?undefined:401,origin:()=>origin,...options}));origin=host.url;
  const get=(path,headers={})=>fetch(origin+prefix+path,{headers:{Cookie:'dsh=private; metaontoos_session=current; other=private',...headers}});
  const put=(path,value=update,headers={})=>fetch(origin+prefix+path,{method:'PUT',headers:{Origin:origin,'Content-Type':'application/json',Cookie:'metaontoos_session=current',...headers},body:typeof value==='string'?value:JSON.stringify(value)});
- return {origin,seen,get,put,admit:value=>{admitted=value;},respond:(status,value,type='application/json')=>{upstreamStatus=status;payload=value;contentType=type;}};
+ const send=(path,method,value,headers={})=>{const body=value===undefined?undefined:typeof value==='string'||Buffer.isBuffer(value)?value:JSON.stringify(value);return fetch(origin+prefix+path,{method,headers:{Origin:origin,'Content-Type':'application/json',Cookie:'dsh=private; metaontoos_session=current; other=private',Authorization:'Bearer caller',...headers},...(body===undefined?{}:{body})}).catch(error=>{throw new Error(method+' '+path+' ('+(body===undefined?0:Buffer.byteLength(body))+' body bytes)',{cause:error});});};
+ return {origin,seen,get,put,send,admit:value=>{admitted=value;},onUpstream:hook=>{upstreamHook=hook;},respond:(status,value,type='application/json')=>{upstreamStatus=status;payload=value;contentType=type;}};
 }
 
 test('data proxy maps catalog, detail, rows and CAS update to the backend using only the platform session',async t=>{
@@ -100,4 +106,122 @@ test('data proxy refuses encoded traversal and absolute request targets without 
   assert.equal(status,400,path);
  }
  assert.equal(f.seen.length,0);
+});
+
+test('integration routes forward exact business requests with only the host token and platform cookie',async t=>{
+ const f=await fixture(t);
+ const routes=[
+  ['/integration/sources','GET'],['/integration/sources','POST',sourceInput],
+  ['/integration/sources/'+source,'PUT',{...sourceInput,revision:1}],['/integration/sources/'+source+'/inspect','POST',{revision:1}],
+  ['/integration/datasets','GET'],['/integration/datasets','POST',datasetInput],
+  ['/integration/datasets/'+dataset,'GET'],['/integration/datasets/'+dataset,'PUT',{...datasetInput,revision:1}],
+  ['/integration/datasets/'+dataset+'/runs','POST',{requestId,revision:1,kind:'sync'}],
+  ['/integration/datasets/'+dataset+'/rows?runId='+run+'&page=2&pageSize=100','GET'],
+  ['/integration/runs/'+run,'GET'],['/integration/runs/'+run+'/cancel','POST',{revision:1}],['/integration/runs/'+run+'/resume','POST',{revision:1}],
+  ['/integration/imports','POST',{requestId,files:[{name:'orders.csv',base64:Buffer.from('id\nA1').toString('base64')}]}],
+ ];
+ for(const [path,method,value]of routes){
+  const response=await f.send(path,method,value);assert.equal(response.status,200,method+' '+path);await response.text();
+ }
+ assert.deepEqual(f.seen.map(item=>[item.url,item.method]),routes.map(([path,method])=>['/api/data'+path,method]));
+ for(const [index,item]of f.seen.entries()){
+  assert.equal(item.authorization,'Bearer synthetic-data-transport');assert.equal(item.cookie,'metaontoos_session=current');assert.equal(item.operator,undefined);
+  if(routes[index][2]!==undefined){assert.equal(item.origin,f.origin);assert.deepEqual(JSON.parse(item.body),routes[index][2]);}
+ }
+ f.respond(409,'{"code":"REVISION_CONFLICT","message":"请读回后重新提交。"}');
+ const conflict=await f.send('/integration/sources/'+source,'PUT',{...sourceInput,revision:1});assert.equal(conflict.status,409);assert.equal((await conflict.json()).code,'REVISION_CONFLICT');
+ for(const status of [401,403,422,429,503]){f.respond(status,JSON.stringify({code:'DATA_REJECTED'}));const response=await f.get('/integration/datasets');assert.equal(response.status,status);assert.deepEqual(await response.json(),{code:'DATA_REJECTED'});}
+});
+
+test('integration rejects unsupported methods, identities and paths before any upstream request',async t=>{
+ const f=await fixture(t);
+ for(const [path,method]of [['/integration/sources','DELETE'],['/integration/sources/'+source,'GET'],['/integration/sources/'+source+'/inspect','GET'],['/integration/datasets/'+dataset+'/runs','GET'],['/integration/datasets/'+dataset+'/rows','POST'],['/integration/runs/'+run,'PUT'],['/integration/runs/'+run+'/resume','GET'],['/integration/imports','GET']])assert.equal((await f.send(path,method,method==='GET'?undefined:{})).status,405,method+' '+path);
+ for(const path of ['/integration','/integration/','/integration/sources/not-a-uuid','/integration/sources/'+source+'/rows','/integration/datasets/'+dataset.toUpperCase(),'/integration/datasets/'+table,'/integration/runs/'+dataset,'/integration/imports/','/integration/proxy?url=https://attacker.test'])assert.equal((await f.get(path)).status,404,path);
+ for(const path of ['/%69ntegration/sources','/integration/sources/%31'+source.slice(1),'/integration/datasets/'+dataset+'%2fruns'])assert.equal((await f.get(path)).status,400,path);
+ for(const header of ['X-Account-Id','X-User-Id','X-Workspace-Id','X-Operator-Id','X-Principal-Id','X-Tenant-Id','X-Role','X-Forwarded-Host','Forwarded'])assert.equal((await f.get('/integration/sources',{[header]:'spoof'})).status,400,header);
+ for(const identity of ['workspaceId','workspace_id','accountId','userId','operatorId','principalId','tenantId','role','roles','identity','capabilities'])assert.equal((await f.send('/integration/sources','POST',{...sourceInput,[identity]:'spoof'})).status,400,identity);
+ f.admit(false);assert.equal((await f.get('/integration/sources')).status,401);f.admit(true);
+ assert.equal((await f.send('/integration/sources','POST',sourceInput,{Origin:'https://attacker.test'})).status,403);
+ assert.equal((await f.send('/integration/sources','POST',sourceInput,{Origin:''})).status,403);
+ assert.equal((await f.get('/integration/sources',{'Sec-Fetch-Site':'cross-site'})).status,403);
+ assert.equal(f.seen.length,0);
+});
+
+test('integration permits only unique row runId and positive bounded page queries',async t=>{
+ const f=await fixture(t),rows='/integration/datasets/'+dataset+'/rows';
+ const queries=['?workspaceId=other','?operatorId=spoof','?runId=not-uuid','?runId='+run+'&runId='+run,'?runId='+run+'&%72unId='+run,'?page=0','?page=-1','?page=01','?page=1.5','?page=1e2','?page=9007199254740992','?pageSize=101','?pageSize=0','?pageSize=01','?page=1&page=2','?search=orders','?page=1%0A','?runId=%FF','?page=%'];
+ for(const query of queries)assert.equal((await f.get(rows+query)).status,400,query);
+ for(const path of ['/integration/sources?','/integration/sources?page=1','/integration/datasets?runId='+run,'/integration/datasets/'+dataset+'?page=1','/integration/runs/'+run+'?page=1'])assert.equal((await f.get(path)).status,400,path);
+ assert.equal((await f.send('/integration/sources?requestId='+requestId,'POST',sourceInput)).status,400);
+ assert.equal(f.seen.length,0);
+ for(const query of ['','?runId='+run,'?page=1000001&pageSize=100','?page=9007199254740991&pageSize=1'])assert.equal((await f.get(rows+query)).status,200,query);
+});
+
+test('integration bounds JSON envelopes and configuration bytes while delegating business validation',async t=>{
+ const f=await fixture(t),path='/integration/sources';
+ const invalid=['{','null','[]','"text"','1','true','{"value":1e400}','{"value":-1e400}',JSON.stringify({nested:JSON.parse('['.repeat(33)+'0'+']'.repeat(33))}),Buffer.from([0xff])];
+ for(const value of invalid)assert.equal((await f.send(path,'POST',value)).status,400,String(value).slice(0,60));
+ assert.equal((await f.send(path,'POST',sourceInput,{'Content-Type':'application/json-evil'})).status,415);
+ assert.equal((await f.send(path,'POST',' '.repeat(16*1024+1))).status,413);
+ assert.equal(f.seen.length,0);
+ const bounded=JSON.stringify({content:'x'.repeat(16*1024-14)});assert.equal(Buffer.byteLength(bounded),16*1024);
+ assert.equal((await f.send(path,'POST',bounded)).status,200);
+ assert.equal((await f.send(path,'POST',sourceInput)).status,200,'source payload identity names are external business data, not host identity');
+ assert.equal((await f.send(path,'POST',{unknownBusinessField:1})).status,200,'backend owns business schema validation');
+});
+
+test('integration allows a bounded independent import body and applies its larger budget only to imports',async t=>{
+ const f=await fixture(t),path='/integration/imports',input={requestId,files:[{name:'orders.csv',base64:'A'.repeat(32*1024)}]};
+ assert.equal((await f.send(path,'POST',input)).status,200);
+ assert.deepEqual(JSON.parse(f.seen[0].body),input);
+ assert.equal((await f.send('/integration/sources','POST',input)).status,413);
+ const boundary=JSON.stringify({content:'x'.repeat(24*1024*1024-14)});assert.equal(Buffer.byteLength(boundary),24*1024*1024);
+ assert.equal((await f.send(path,'POST',boundary)).status,200);
+ const previous=f.seen.length;
+ assert.equal((await f.send(path,'POST',boundary+' ')).status,413);
+ const chunkedStatus=await new Promise((resolve,reject)=>{const req=request(f.origin,{path:prefix+path,method:'POST',headers:{Origin:f.origin,Cookie:'metaontoos_session=current','Content-Type':'application/json'}},res=>{res.resume();res.on('end',()=>resolve(res.statusCode));});req.on('error',reject);req.write(boundary);req.end(' ');});
+ assert.equal(chunkedStatus,413);assert.equal(f.seen.length,previous);
+});
+
+test('integration response parsing rejects nonfinite JSON and all upstream body failures stay bounded',async t=>{
+ const f=await fixture(t),path='/integration/sources';
+ for(const payload of ['not JSON','{"value":1e400}',Buffer.from([0xff])]){f.respond(200,payload);assert.equal((await f.get(path)).status,502);}
+ f.respond(200,'{}','text/html');assert.equal((await f.get(path)).status,502);
+ f.respond(200,'{"value":"'+'x'.repeat(2*1024*1024-12)+'"}');assert.equal((await f.get(path)).status,200);
+ f.respond(200,'{"value":"'+'x'.repeat(2*1024*1024)+'"}');assert.equal((await f.get(path)).status,502);
+ f.onUpstream((_req,res)=>{res.writeHead(302,{Location:'https://attacker.test/private','Content-Type':'application/json'});res.end('{}');});
+ assert.equal((await f.get(path)).status,503);
+});
+
+test('a source with a valid nested POST body can be created and then read through the source list envelope',async t=>{
+ const {build}=await import('esbuild');
+ const bundle=await build({entryPoints:[fileURLToPath(new URL('../../../backend/src/data/http-domain.ts',import.meta.url))],bundle:true,platform:'node',format:'esm',write:false});
+ const {validateSourceInput}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+ const f=await fixture(t),body=JSON.parse('['.repeat(30)+'0'+']'.repeat(30));let saved;
+ f.onUpstream((req,res)=>{
+  if(req.method==='POST')saved={...validateSourceInput(JSON.parse(f.seen.at(-1).body)),id:source,revision:0,createdAt:'2026-10-20T00:00:00.000Z',updatedAt:'2026-10-20T00:00:00.000Z',check:null};
+  res.writeHead(200,{'Content-Type':'application/json'});
+  res.end(JSON.stringify(req.method==='POST'?saved:{items:[saved],canManage:true,credentials:[],allowedOrigins:[]}));
+ });
+ const created=await f.send('/integration/sources','POST',{...sourceInput,config:{...sourceInput.config,body}});
+ assert.equal(created.status,200);assert.deepEqual((await created.json()).config.body,body);
+ const listed=await f.get('/integration/sources');assert.equal(listed.status,200);
+ const result=await listed.json();assert.equal(result.items.length,1);assert.equal(result.items[0].id,source);assert.deepEqual(result.items[0].config.body,body);
+ assert.deepEqual(f.seen.map(item=>[item.method,item.url]),[['POST','/api/data/integration/sources'],['GET','/api/data/integration/sources']]);
+});
+
+test('response envelope depth allowance keeps request nesting bounded and rejects abnormal response nesting',async t=>{
+ const f=await fixture(t),body=JSON.parse('['.repeat(31)+'0'+']'.repeat(31));
+ assert.equal((await f.send('/integration/sources','POST',{...sourceInput,config:{...sourceInput.config,body}})).status,400);
+ assert.equal(f.seen.length,0,'request nesting must retain its original limit');
+ f.respond(200,'{"value":'+'['.repeat(64)+'0'+']'.repeat(64)+'}');
+ const invalid=await f.get('/integration/sources');assert.equal(invalid.status,502);
+ assert.match((await invalid.json()).message,/响应无效/);
+});
+
+test('integration host deadlines cover an incomplete upload and an upstream that never returns',async t=>{
+ const f=await fixture(t,{timeoutMs:100}),path='/integration/sources';
+ const upload=await new Promise((resolve,reject)=>{const req=request(f.origin,{path:prefix+path,method:'POST',headers:{Origin:f.origin,'Content-Type':'application/json','Content-Length':'2'}},res=>{res.resume();res.on('end',()=>resolve(res.statusCode));});req.on('error',reject);req.write('{');});
+ assert.equal(upload,503);assert.equal(f.seen.length,0);
+ f.onUpstream(()=>{});assert.equal((await f.get(path)).status,503);assert.equal(f.seen.length,1);
 });

@@ -1,0 +1,155 @@
+import type {DataColumn, DataRowPage} from '../contracts/data.ts';
+import type {DataDataset, DataDatasetDetail, DataDatasetInput, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIntegrationRun, DataIntegrationService, DataSourceCheck, DataSourceInspection, DataSourceList} from '../contracts/data-integration.ts';
+
+const record = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
+const text = (v: unknown): v is string => typeof v === 'string';
+const count = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+const uuid = (v: unknown): v is string => text(v) && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+const datasetId = (v: unknown): v is string => text(v) && /^[0-9a-f]{64}$/.test(v);
+const date = (v: unknown) => text(v) && Number.isFinite(Date.parse(v));
+const status = (v: unknown) => v === 'active' || v === 'disabled';
+const mode = (v: unknown) => v === 'copy' || v === 'live';
+const pointer = (v: unknown) => text(v) && v.length <= 1024 && !/[\u0000-\u001f\u007f]/.test(v) && (v === '' || v.startsWith('/')) && !/~(?![01])/.test(v);
+const invalid = () => Object.assign(new Error('数据集成服务返回的内容无效或与请求不一致，请重新读取。'), {code:'INVALID_DATA_INTEGRATION_RESPONSE'});
+const badInput = () => new Error('数据集成请求参数无效，请核对配置、字段与修订。');
+const keys = (v: Record<string, unknown>, allowed: string[]) => Object.keys(v).every(key => allowed.includes(key));
+function fields(v: unknown): v is DataHttpField[] {
+  return Array.isArray(v) && v.length <= 50 && new Set(v.map(f => record(f) ? f.name : null)).size === v.length
+    && v.every(f => record(f) && keys(f,['name','path']) && text(f.name) && Boolean(f.name.trim()) && f.name.length <= 120 && pointer(f.path));
+}
+function config(v: unknown): v is DataHttpConfig {
+  if (!record(v) || !keys(v,['url','method','query','body','auth','recordsPath','keyPath','pagination']) || !text(v.url) || !['GET','POST'].includes(String(v.method))
+    || !Object.hasOwn(v,'body') || v.method==='GET'&&v.body!==null || !record(v.query) || !Object.values(v.query).every(text) || !pointer(v.recordsPath) || !pointer(v.keyPath) || !record(v.auth) || !record(v.pagination)) return false;
+  try { const url = new URL(v.url); if (!['http:','https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) return false; JSON.stringify(v.body); } catch { return false; }
+  const a=v.auth,p=v.pagination;
+  if (!(a.kind === 'none' && keys(a,['kind']) || ['bearer','header'].includes(String(a.kind)) && text(a.credentialRef) && Boolean(a.credentialRef) && keys(a,a.kind === 'header' ? ['kind','credentialRef','headerName'] : ['kind','credentialRef']) && (a.kind !== 'header' || text(a.headerName) && /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(a.headerName)))) return false;
+  return p.kind === 'none' && keys(p,['kind']) || ['page','offset','cursor'].includes(String(p.kind)) && text(p.parameter) && Boolean(p.parameter) && text(p.sizeParameter) && Boolean(p.sizeParameter)
+    && p.parameter !== p.sizeParameter && count(p.size) && p.size >= 1 && p.size <= 100
+    && (p.kind === 'cursor' ? pointer(p.nextCursorPath) && keys(p,['kind','parameter','sizeParameter','size','nextCursorPath']) : count(p.start) && (p.kind !== 'offset' || p.start === 0) && (p.kind !== 'page' || p.start <= 1) && keys(p,['kind','parameter','sizeParameter','size','start']));
+}
+function sourceInput(v: unknown): v is DataHttpSourceInput {
+  return record(v) && text(v.name) && Boolean(v.name.trim()) && v.name.trim().length <= 120 && text(v.description) && v.description.length <= 2000 && status(v.status) && config(v.config);
+}
+function check(v: unknown): v is DataSourceCheck {
+  return record(v) && count(v.revision) && (v.credentialVersion === null || count(v.credentialVersion)) && date(v.checkedAt) && fields(v.fields) && count(v.sampleCount) && v.sampleCount <= 20;
+}
+function source(v: unknown): v is DataHttpSource {
+  return sourceInput(v) && record(v) && uuid(v.id) && count(v.revision) && date(v.createdAt) && date(v.updatedAt) && (v.check === null || check(v.check) && v.check.revision === v.revision);
+}
+function datasetInput(v: unknown): v is DataDatasetInput {
+  return record(v) && text(v.name) && Boolean(v.name.trim()) && v.name.trim().length <= 120 && text(v.description) && v.description.length <= 2000
+    && uuid(v.sourceId) && count(v.sourceRevision) && mode(v.mode) && fields(v.fields) && v.fields.length > 0 && status(v.status);
+}
+function dataset(v: unknown): v is DataDataset {
+  return datasetInput(v) && record(v) && datasetId(v.id) && count(v.revision) && date(v.createdAt) && date(v.updatedAt) && text(v.sourceName)
+    && (v.currentRunId === null || uuid(v.currentRunId)) && (v.lastQueryRunId === null || uuid(v.lastQueryRunId));
+}
+function columns(v: unknown): v is DataColumn[] {
+  let previous = 0; const ids = new Set();
+  return Array.isArray(v) && v.every(c => {
+    if (!record(c) || !text(c.id) || !c.id || ids.has(c.id) || !count(c.column) || c.column <= previous || !text(c.name) || !record(c.types) || !Object.values(c.types).every(count)) return false;
+    previous=c.column;ids.add(c.id);return true;
+  });
+}
+function rows(v: unknown, cs: DataColumn[]): boolean {
+  let previous=0;
+  return Array.isArray(v) && v.every(r => {
+    if (!record(r) || !count(r.row) || r.row <= previous || !Array.isArray(r.values) || r.values.length !== cs.length || !r.values.every(text)) return false;
+    previous=r.row;return true;
+  });
+}
+function run(v: unknown): v is DataIntegrationRun {
+  return record(v) && uuid(v.id) && datasetId(v.datasetId) && uuid(v.requestId) && count(v.revision) && ['sync','query'].includes(String(v.kind))
+    && ['pending','running','succeeded','failed','cancelled','interrupted'].includes(String(v.status)) && count(v.attempt) && v.attempt >= 1 && v.attempt <= 3
+    && count(v.sourceRevision) && count(v.datasetRevision) && (v.credentialVersion === null || count(v.credentialVersion)) && date(v.startedAt) && (v.finishedAt === null || date(v.finishedAt))
+    && count(v.pageCount) && count(v.rowCount) && typeof v.complete === 'boolean' && (v.status !== 'succeeded' || v.complete)
+    && (v.error === null || record(v.error) && text(v.error.code) && text(v.error.message)) && typeof v.canResume === 'boolean';
+}
+function detail(v: unknown, id?: string): v is DataDatasetDetail {
+  return record(v) && dataset(v.dataset) && (!id || v.dataset.id === id) && source(v.source) && v.dataset.sourceId === v.source.id && columns(v.columns)
+    && Array.isArray(v.runs) && v.runs.every(r => run(r) && r.datasetId === (v.dataset as DataDataset).id) && new Set(v.runs.map(r=>r.id)).size === v.runs.length && typeof v.canManage === 'boolean';
+}
+function sourceList(v: unknown): v is DataSourceList {
+  return record(v) && Array.isArray(v.items) && v.items.every(source) && new Set(v.items.map(i=>i.id)).size === v.items.length && typeof v.canManage === 'boolean'
+    && Array.isArray(v.credentials) && v.credentials.every(c=>record(c) && text(c.id) && Boolean(c.id) && text(c.name) && count(c.version))
+    && Array.isArray(v.allowedOrigins) && v.allowedOrigins.every(text);
+}
+const sourceKeys=['name','description','status','config'];
+const datasetKeys=['name','description','sourceId','sourceRevision','mode','fields','status'];
+function same(a:unknown,b:unknown):boolean {
+  if(a===b)return true;
+  if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every((v,i)=>same(v,b[i]));
+  if(record(a)&&record(b))return Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>Object.hasOwn(b,k)&&same(a[k],b[k]));
+  return false;
+}
+function matches(value: Record<string, unknown>, input: Record<string, unknown>, names: string[]) { return names.every(k=>same(value[k],input[k])); }
+function identity(id: string, type:'source'|'dataset'|'run') { if (!(type === 'dataset' ? datasetId(id) : uuid(id))) throw badInput(); return '/'+(type === 'source' ? 'sources' : type === 'dataset' ? 'datasets' : 'runs')+'/'+id; }
+function revisionInput(v: unknown, allowed=['revision']): asserts v is {revision:number} { if (!record(v) || !keys(v,allowed) || !count(v.revision)) throw badInput(); }
+
+async function boundedJson(response: Response, signal?: AbortSignal): Promise<unknown> {
+  const tooLarge=()=>Object.assign(new Error('数据集成响应过大，请缩小读取范围。'),{code:'DATA_RESPONSE_TOO_LARGE'});
+  if (Number(response.headers.get('Content-Length')) > 2*1024*1024) { await response.body?.cancel(); throw tooLarge(); }
+  if (!response.body) return null;
+  const reader=response.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true}); let length=0,body='';
+  const cancel=()=>{void reader.cancel().catch(()=>{});};signal?.addEventListener('abort',cancel,{once:true});
+  try { while(true) { signal?.throwIfAborted();const result=await reader.read();signal?.throwIfAborted();if(result.done)break;length+=result.value.byteLength;if(length>2*1024*1024){await reader.cancel();throw tooLarge();}body+=decoder.decode(result.value,{stream:true}); }body+=decoder.decode();try{return JSON.parse(body);}catch{return null;} }
+  finally {signal?.removeEventListener('abort',cancel);reader.releaseLock();}
+}
+
+/** No browser cache or mock fallback: every accepted result is read from the scoped host API. */
+export function createHttpDataIntegrationService(options: {fetch?: typeof globalThis.fetch; baseUrl?: string} = {}): DataIntegrationService {
+  const fetcher=options.fetch ?? globalThis.fetch,base=(options.baseUrl ?? '/metaontoos-platform/data-api/integration').replace(/\/$/,'');
+  if (!/^\/(?!\/)[^?#]*$/.test(base) || base.includes('\\')) throw new Error('数据集成服务必须使用同源路径。');
+  async function request(path:string,method:'GET'|'POST'|'PUT',body?:unknown,signal?:AbortSignal):Promise<unknown> {
+    signal?.throwIfAborted();const encoded=body === undefined ? undefined : JSON.stringify(body);
+    if (encoded && new TextEncoder().encode(encoded).length > (path === '/imports' ? 24*1024*1024 : 16*1024)) throw new Error('请求配置或文件过大，请缩小后再提交。');
+    const response=await fetcher(base+path,{method,credentials:'same-origin',cache:'no-store',signal,headers:{Accept:'application/json',...(encoded ? {'Content-Type':'application/json'} : {})},...(encoded ? {body:encoded} : {})});
+    const value=await boundedJson(response,signal);signal?.throwIfAborted();
+    if (!response.ok) throw Object.assign(new Error(record(value) && text(value.message) && value.message.length <= 1000 ? value.message : `数据集成请求失败（${response.status}），当前输入仍保留。`),{status:response.status,code:record(value)&&text(value.code)?value.code:'DATA_INTEGRATION_UNAVAILABLE'});
+    return value;
+  }
+  const readback=()=>Object.assign(new Error('配置保存读回不一致，无法确认结果；当前输入仍保留。'),{code:'DATA_SAVE_READBACK_MISMATCH'});
+  return {
+    async sources(signal) { const v=await request('/sources','GET',undefined,signal);if(!sourceList(v))throw invalid();return v; },
+    async createSource(input,signal) {
+      if(!sourceInput(input)||!keys(input as unknown as Record<string,unknown>,[...sourceKeys,'requestId'])||!uuid(input.requestId))throw badInput();
+      const body={...input,name:input.name.trim(),config:{...input.config,url:new URL(input.config.url).href}},v=await request('/sources','POST',body,signal);if(!source(v)||!matches(v as unknown as Record<string,unknown>,body,sourceKeys))throw invalid();return v;
+    },
+    async saveSource(id,input,signal) {
+      const path=identity(id,'source');revisionInput(input,[...sourceKeys,'revision']);if(!sourceInput(input))throw badInput();
+      const body={...input,name:input.name.trim(),config:{...input.config,url:new URL(input.config.url).href}},v=await request(path,'PUT',body,signal);if(!source(v)||v.id!==id)throw invalid();if(v.revision!==input.revision+1||!matches(v as unknown as Record<string,unknown>,body,sourceKeys))throw readback();return v;
+    },
+    async inspectSource(id,input,signal) {
+      const path=identity(id,'source');revisionInput(input);const v=await request(path+'/inspect','POST',input,signal);
+      if(!record(v)||!check(v)||v.sourceId!==id||v.revision!==input.revision||!columns(v.columns)||!rows(v.rows,v.columns)||!Array.isArray(v.rows)||v.rows.length!==v.sampleCount)throw invalid();return v as unknown as DataSourceInspection;
+    },
+    async datasets(signal) {const v=await request('/datasets','GET',undefined,signal);if(!record(v)||!Array.isArray(v.items)||!v.items.every(dataset)||typeof v.canManage!=='boolean'||new Set(v.items.map(d=>d.id)).size!==v.items.length)throw invalid();return v as unknown as {items:DataDataset[];canManage:boolean};},
+    async createDataset(input,signal) {
+      if(!datasetInput(input)||!keys(input as unknown as Record<string,unknown>,[...datasetKeys,'requestId'])||!uuid(input.requestId))throw badInput();
+      const body={...input,name:input.name.trim()},v=await request('/datasets','POST',body,signal);if(!detail(v)||!matches(v.dataset as unknown as Record<string,unknown>,body,datasetKeys))throw invalid();return v;
+    },
+    async saveDataset(id,input,signal) {
+      const path=identity(id,'dataset');revisionInput(input,[...datasetKeys,'revision']);if(!datasetInput(input))throw badInput();const body={...input,name:input.name.trim()},v=await request(path,'PUT',body,signal);
+      if(!detail(v,id))throw invalid();if(v.dataset.revision!==input.revision+1||!matches(v.dataset as unknown as Record<string,unknown>,body,datasetKeys))throw readback();return v;
+    },
+    async getDataset(id,signal) {const v=await request(identity(id,'dataset'),'GET',undefined,signal);if(!detail(v,id))throw invalid();return v;},
+    async startRun(id,input,signal) {
+      const path=identity(id,'dataset');revisionInput(input,['requestId','revision','kind']);if(!uuid(input.requestId)||!['sync','query'].includes(input.kind))throw badInput();
+      const v=await request(path+'/runs','POST',input,signal);if(!run(v)||v.datasetId!==id||v.requestId!==input.requestId||v.datasetRevision!==input.revision||v.kind!==input.kind)throw invalid();return v;
+    },
+    async getRun(id,signal) {const v=await request(identity(id,'run'),'GET',undefined,signal);if(!run(v)||v.id!==id)throw invalid();return v;},
+    async cancelRun(id,input,signal) {revisionInput(input);const v=await request(identity(id,'run')+'/cancel','POST',input,signal);if(!run(v)||v.id!==id||v.revision<input.revision)throw invalid();return v;},
+    async resumeRun(id,input,signal) {revisionInput(input);const v=await request(identity(id,'run')+'/resume','POST',input,signal);if(!run(v)||v.id!==id||v.revision<input.revision)throw invalid();return v;},
+    async rows(id,input={},signal) {
+      const path=identity(id,'dataset');if(!record(input)||!keys(input,['runId','page','pageSize'])||input.runId!==undefined&&!uuid(input.runId)||input.page!==undefined&&(!count(input.page)||input.page<1||input.page>1000000)||input.pageSize!==undefined&&(!count(input.pageSize)||input.pageSize<1||input.pageSize>100))throw badInput();
+      const query=new URLSearchParams();for(const [k,v] of Object.entries(input))if(v!==undefined)query.set(k,String(v));const v=await request(path+'/rows'+(query.size?'?'+query:''),'GET',undefined,signal);
+      if(!record(v)||v.assetId!==id+'.t.5o6l5Y-j6K6w5b2V'||!columns(v.columns)||!rows(v.rows,v.columns)||!Array.isArray(v.rows)||!record(v.pagination)||!['original','saved-sample'].includes(String(v.scope)))throw invalid();
+      const p=v.pagination;if(!count(p.page)||p.page!==(input.page??1)||!count(p.pageSize)||p.pageSize<1||p.pageSize>100||input.pageSize!==undefined&&p.pageSize!==input.pageSize||!count(p.total)||!count(p.totalPages)||p.totalPages!==Math.max(1,Math.ceil(p.total/p.pageSize))||p.page>p.totalPages||v.rows.length!==Math.min(p.pageSize,Math.max(0,p.total-(p.page-1)*p.pageSize)))throw invalid();return v as unknown as DataRowPage;
+    },
+    async importFiles(input,signal) {
+      if(!record(input)||!keys(input,['requestId','files'])||!uuid(input.requestId)||!Array.isArray(input.files)||input.files.length<1||input.files.length>4)throw new Error('请选择 1–4 个数据文件。');
+      let total=0;for(const f of input.files){if(!record(f)||!keys(f,['name','base64'])||!text(f.name)||!f.name||f.name.length>255||!/\.(xlsx|csv|docx|pdf)$/i.test(f.name)||!text(f.base64)||!f.base64||f.base64.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(f.base64))throw new Error('文件格式无效，支持 XLSX、CSV、DOCX、PDF。');const size=f.base64.length/4*3-(f.base64.endsWith('==')?2:f.base64.endsWith('=')?1:0);if(size>8*1024*1024)throw new Error('单个文件不能超过 8 MiB。');total+=size;}if(total>16*1024*1024)throw new Error('文件合计不能超过 16 MiB。');
+      const v=await request('/imports','POST',input,signal);if(!record(v)||v.requestId!==input.requestId||!Array.isArray(v.assetIds)||!v.assetIds.length||!v.assetIds.every(a=>text(a)&&a.length>0)||new Set(v.assetIds).size!==v.assetIds.length||!count(v.reusedAssets))throw invalid();return v as unknown as DataFileImportResult;
+    },
+  };
+}

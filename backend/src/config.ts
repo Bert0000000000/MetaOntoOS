@@ -3,10 +3,12 @@ import {isAbsolute} from 'node:path';
 import type {IdentityConfig} from './identity/service.ts';
 import {validateRecognitionBridge,type RecognitionBridgeConfig} from './recognition/transport-config.ts';
 import {validateModelNetworkPolicy,type ModelNetworkPolicy} from './ai/model-network-config.ts';
-export interface RuntimeConfig { databaseUrl:string; apiToken:string; port:number; workspaceId:string; operatorId:string; vaultKey?:string; sharedReadOnly?:boolean;auth?:IdentityConfig;webOrigin?:string;principalId?:string;sessionCreatedAt?:string;sessionAgeMinutes?:number;recognitionBridge?:RecognitionBridgeConfig;modelNetwork?:ModelNetworkPolicy }
+import {validateDataNetworkPolicy,type DataNetworkPolicy} from './data/http-network-config.ts';
+export interface RuntimeConfig { databaseUrl:string; apiToken:string; port:number; workspaceId:string; operatorId:string; vaultKey?:string; sharedReadOnly?:boolean;auth?:IdentityConfig;webOrigin?:string;principalId?:string;sessionCreatedAt?:string;sessionAgeMinutes?:number;recognitionBridge?:RecognitionBridgeConfig;modelNetwork?:ModelNetworkPolicy;dataNetwork?:DataNetworkPolicy }
 export async function readConfig(file:string|URL=process.env.METAONTOOS_API_CONFIG||new URL('../.local/runtime-config.json',import.meta.url)):Promise<RuntimeConfig> {
   const config=JSON.parse(await readFile(file,'utf8')) as RuntimeConfig;
   if(config.modelNetwork)validateModelNetworkPolicy(config.modelNetwork);
+  if(config.dataNetwork)validateDataNetworkPolicy(config.dataNetwork);
   if(process.env.METAONTOOS_RECOGNITION_ORIGIN||process.env.METAONTOOS_RECOGNITION_TOKEN){config.recognitionBridge={origin:process.env.METAONTOOS_RECOGNITION_ORIGIN!,token:process.env.METAONTOOS_RECOGNITION_TOKEN!};}
   if(config.recognitionBridge)validateRecognitionBridge(config.recognitionBridge);
   const db=new URL(config.databaseUrl);

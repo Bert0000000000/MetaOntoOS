@@ -30,7 +30,7 @@ function repositoryFixture(options:{state?:SharedState;model?:OntologyModel;alia
   const tx={execute:async(query:SQL)=>{
     const {sql:text,params}=dialect.sqlToQuery(query);
     if(text.includes('set_config'))return [];
-    if(text.startsWith('with pieces'))return [structuredClone(storedAsset)];
+    if(/select \* from named where dataset_id/.test(text))return [structuredClone(storedAsset)];
     if(text.includes('select state from metaontoos_shared.workspaces'))return [{state:structuredClone(state)}];
     if(text.includes('from metaontoos_ontology.recognition_tasks t cross join lateral')){
       const token=/\blimit\s+(\d+|\$\d+)/i.exec(text)?.[1];

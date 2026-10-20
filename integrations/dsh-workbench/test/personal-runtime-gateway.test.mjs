@@ -216,12 +216,30 @@ test('data business routes require the frozen page account and never dispatch to
  f.businessStatus(403);assert.equal((await call('/assets')).status,403);
 });
 
-test('logout during a partial data configuration body prevents backend dispatch',async t=>{
+test('data integration requests retain account matching and bypass personal native runtimes',async t=>{
+ const f=await boundaryFixture(t),id='a'.repeat(64),source='11111111-1111-4111-8111-111111111111';
+ const routes=[['/sources','GET'],['/sources','POST'],['/sources/'+source,'PUT'],['/sources/'+source+'/inspect','POST'],['/datasets','GET'],['/datasets','POST'],['/datasets/'+id,'GET'],['/datasets/'+id,'PUT'],['/datasets/'+id+'/runs','POST'],['/datasets/'+id+'/rows?page=1&pageSize=100','GET'],['/runs/'+source,'GET'],['/runs/'+source+'/cancel','POST'],['/runs/'+source+'/resume','POST'],['/imports','POST']];
+ const call=(path,method,match='a',cookie='a')=>fetch(f.origin+'/metaontoos-platform/data-api/integration'+path,{method,headers:{Cookie:'metaontoos_session='+cookie,Origin:f.origin,'X-MetaOntoOS-Account-Match':match,'Content-Type':'application/json'},...(method==='GET'?{}:{body:'{}'})});
+ for(const [path,method]of routes){
+  assert.equal((await call(path,method,'a','b')).status,409,path);
+  assert.equal((await call(path,method,'','a')).status,409,path);
+  assert.equal((await call(path,method,'a','expired')).status,401,path);
+  assert.equal((await call(path,method)).status,200,path);
+  assert.equal(f.hits.business.at(-1).url,'/api/data/integration'+path);assert.equal(f.hits.business.at(-1).cookie,'metaontoos_session=a');
+ }
+ assert.equal(f.hits.native.length,0);assert.equal(f.hits.business.length,routes.length);
+ f.businessStatus(409);assert.equal((await call('/datasets/'+id,'PUT')).status,409);
+});
+
+for(const [label,path,method,body]of [
+ ['configuration','/assets/'+'a'.repeat(64)+'.d','PUT',{revision:0,name:'文件',description:'',status:'active'}],
+ ['integration import','/integration/imports','POST',{requestId:'11111111-1111-4111-8111-111111111111',files:[{name:'orders.csv',base64:'aWQKQTE='}]}],
+])test('logout during a partial data '+label+' body prevents backend dispatch',{timeout:2000},async t=>{
  const f=await boundaryFixture(t);let started;
  const reading=new Promise(resolve=>{started=resolve;});f.onReading(()=>started());
- const bytes=JSON.stringify({revision:0,name:'文件',description:'',status:'active'});let upload;
+ const bytes=JSON.stringify(body);let upload;
  const result=new Promise(resolve=>{
-  upload=request(f.origin,{path:'/metaontoos-platform/data-api/assets/'+'a'.repeat(64)+'.d',method:'PUT',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json','Content-Length':Buffer.byteLength(bytes),'X-MetaOntoOS-Account-Match':'a'}},res=>{res.resume();res.on('end',()=>resolve(res.statusCode));});
+  upload=request(f.origin,{path:'/metaontoos-platform/data-api'+path,method,headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json','Content-Length':Buffer.byteLength(bytes),'X-MetaOntoOS-Account-Match':'a'}},res=>{res.resume();res.on('end',()=>resolve(res.statusCode));});
   upload.on('error',()=>resolve('closed'));upload.write(bytes.slice(0,-1));
  });
  await reading;

@@ -53,3 +53,23 @@ test('external private configuration retains validation and can be selected by t
     await rm(directory,{recursive:true,force:true});
   }
 });
+
+test('launcher plain Node validates data network policies without loading runtime domain syntax',async()=>{
+  const directory=await mkdtemp(join(tmpdir(),'metaontoos-data-config-')),file=join(directory,'runtime.json');
+  const config={databaseUrl:'postgres://metaontoos_ontology_app:fixture@127.0.0.1:56422/postgres',apiToken:'fixture'.repeat(8),port:3104,workspaceId:'plain-node-data',operatorId:'fixture-operator'};
+  const env=Object.fromEntries(Object.entries(process.env).filter(([key])=>!['NODE_OPTIONS','METAONTOOS_RECOGNITION_ORIGIN','METAONTOOS_RECOGNITION_TOKEN'].includes(key.toUpperCase())));
+  const source=`const {readConfig}=await import(${JSON.stringify(new URL('../src/config.ts',import.meta.url).href)});const config=await readConfig(process.argv[1]);console.log(JSON.stringify({workspaceId:config.workspaceId,dataNetwork:config.dataNetwork??null}));`;
+  try{
+    for(const dataNetwork of [undefined,{allowedOrigins:[]},{allowedOrigins:[{origin:'https://erp.example',readOnlyPostTemplates:[]}]},{allowedOrigins:[{origin:'http://127.0.0.1:3133',addresses:['127.0.0.1'],readOnlyPostTemplates:['a'.repeat(64)]}]}]){
+      await writeFile(file,JSON.stringify({...config,...(dataNetwork?{dataNetwork}:{})}));
+      const child=spawnSync(process.execPath,['--input-type=module','--eval',source,file],{env,encoding:'utf8',timeout:10000});
+      assert.equal(child.status,0,child.stderr);assert.equal(child.error,undefined);
+      assert.deepEqual(JSON.parse(child.stdout),{workspaceId:'plain-node-data',dataNetwork:dataNetwork??null});
+    }
+    for(const dataNetwork of [{allowedOrigins:[{origin:'http://127.0.0.1:3133'}]},{allowedOrigins:[{origin:'https://erp.example/api'}]},{allowedOrigins:[{origin:'https://erp.example',readOnlyPostTemplates:['not-a-fingerprint']}]},{allowedOrigins:[{origin:'https://erp.example',readOnlyPostTemplates:Array(33).fill('a'.repeat(64))}]},{allowedOrigins:[],override:true}]){
+      await writeFile(file,JSON.stringify({...config,dataNetwork}));
+      const child=spawnSync(process.execPath,['--input-type=module','--eval',source,file],{env,encoding:'utf8',timeout:10000});
+      assert.equal(child.status,1);assert.match(child.stderr,/Invalid trusted data network policy/);assert.doesNotMatch(child.stderr,/ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX/);
+    }
+  }finally{assert.equal(dirname(resolve(directory)),resolve(tmpdir()));await rm(directory,{recursive:true,force:true});}
+});

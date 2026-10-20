@@ -15,7 +15,9 @@ const development=JSON.parse(await readFile(resolve(root,'development.json'),'ut
 verifyTarget();
 const config=await readConfig(resolve(development.runtimeRoot,'backend-config.json'));
 assert.equal(config.workspaceId,development.workspaceId);assert.equal(config.operatorId,development.operatorId);
-const db=postgres(config.databaseUrl,{max:1,onnotice:()=>{}}),data=new DataRepository(config);
+// Fixed-target, operator-only maintenance: business-session admission is verified separately.
+// This script performs only catalog/get/rows and never reads credentials or starts HTTP work.
+const db=postgres(config.databaseUrl,{max:1,onnotice:()=>{}}),data=new DataRepository({...config,auth:undefined});
 const hash=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 async function inventory(){return db.begin('read only',async tx=>{
   await tx`select set_config('metaontoos.workspace_id',${config.workspaceId},true),set_config('metaontoos.operator_id',${config.operatorId},true)`;

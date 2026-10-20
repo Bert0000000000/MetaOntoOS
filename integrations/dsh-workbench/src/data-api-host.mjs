@@ -2,8 +2,24 @@ import {readOntologyApiConfig,sessionCookieHeader} from './ontology-api-host.mjs
 import {readRequestBody,closeIncompleteRequest} from './recognition-body.mjs';
 
 const prefix='/metaontoos-platform/data-api';
-const requestBytes=16*1024,responseBytes=2*1024*1024;
-const identityHeader=/^(?:x-(?:user|workspace|operator|principal|tenant|role)(?:-|$)|x-forwarded-|forwarded$)/i;
+const requestBytes=16*1024,importBytes=24*1024*1024,responseBytes=2*1024*1024;
+const requestJsonDepth=32,responseJsonDepth=requestJsonDepth+8;
+const identityHeader=/^(?:x-(?:account|user|workspace|operator|principal|tenant|role)(?:-|$)|x-forwarded-|forwarded$)/i;
+const identityFields=new Set(['workspace','workspaceid','account','accountid','user','userid','operator','operatorid','principal','principalid','tenant','tenantid','role','roles','identity','capabilities']);
+const uuid='[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
+const uuidValue=new RegExp('^'+uuid+'$');
+const integrationRoutes=[
+ [/^\/integration\/sources$/,['GET','POST']],
+ [new RegExp('^/integration/sources/'+uuid+'$'),['PUT']],
+ [new RegExp('^/integration/sources/'+uuid+'/inspect$'),['POST']],
+ [/^\/integration\/datasets$/,['GET','POST']],
+ [/^\/integration\/datasets\/[a-f0-9]{64}$/,['GET','PUT']],
+ [/^\/integration\/datasets\/[a-f0-9]{64}\/runs$/,['POST']],
+ [/^\/integration\/datasets\/[a-f0-9]{64}\/rows$/,['GET'],'integrationRows'],
+ [new RegExp('^/integration/runs/'+uuid+'$'),['GET']],
+ [new RegExp('^/integration/runs/'+uuid+'/(?:cancel|resume)$'),['POST']],
+ [/^\/integration\/imports$/,['POST'],'integrationImport'],
+];
 const utf8=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
 
 function validAssetId(id){
@@ -17,17 +33,20 @@ function validAssetId(id){
  }catch{return false;}
 }
 function route(path){
+ for(const [pattern,methods,kind='integration']of integrationRoutes)if(pattern.test(path))return {kind,methods};
  if(path==='/assets')return {kind:'catalog',methods:['GET']};
  const match=/^\/assets\/([^/]+)(\/rows)?$/.exec(path);
  return match&&validAssetId(match[1])?{kind:match[2]?'rows':'asset',methods:match[2]?['GET']:['GET','PUT']}:undefined;
 }
 function validQuery(kind,raw,method){
- if(method!=='GET'||kind==='asset')return false;
+ if(method!=='GET'||kind==='asset'||kind==='integration'||kind==='integrationImport')return false;
  try{decodeURIComponent(raw.replaceAll('+',' '));}catch{return false;}
- const query=new URLSearchParams(raw),allowed=kind==='catalog'?['page','pageSize','search','kind','status']:['page','pageSize'];
+ const query=new URLSearchParams(raw),allowed=kind==='catalog'?['page','pageSize','search','kind','status']:kind==='integrationRows'?['runId','page','pageSize']:['page','pageSize'];
+ const maxPage=kind==='integrationRows'?Number.MAX_SAFE_INTEGER:1000000,maxSize=kind==='catalog'?50:100;
  for(const [key,value]of query){
   if(!allowed.includes(key)||query.getAll(key).length!==1)return false;
-  if(['page','pageSize'].includes(key)&&(!/^[1-9][0-9]*$/.test(value)||Number(value)>(key==='page'?1000000:kind==='catalog'?50:100)))return false;
+  if(['page','pageSize'].includes(key)&&(!/^[1-9][0-9]*$/.test(value)||!Number.isSafeInteger(Number(value))||Number(value)>(key==='page'?maxPage:maxSize)))return false;
+  if(key==='runId'&&!uuidValue.test(value))return false;
   if(key==='search'&&value.trim().length>200)return false;
   if(key==='kind'&&!['table','document'].includes(value))return false;
   if(key==='status'&&!['active','disabled'].includes(value))return false;
@@ -38,6 +57,18 @@ function validUpdate(value){
  return !!value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===4&&Object.keys(value).every(key=>['revision','name','description','status'].includes(key))
   &&Number.isSafeInteger(value.revision)&&value.revision>=0&&typeof value.name==='string'&&value.name.trim().length>0&&value.name.trim().length<=120
   &&typeof value.description==='string'&&value.description.length<=2000&&['active','disabled'].includes(value.status);
+}
+function finiteJson(value,maxDepth=requestJsonDepth,depth=0){
+ if(depth>maxDepth)return false;
+ if(value===null||typeof value==='string'||typeof value==='boolean')return true;
+ if(typeof value==='number')return Number.isFinite(value);
+ if(Array.isArray(value))return value.every(item=>finiteJson(item,maxDepth,depth+1));
+ return !!value&&typeof value==='object'&&Object.values(value).every(item=>finiteJson(item,maxDepth,depth+1));
+}
+function validEnvelope(value){
+ // Nested source request bodies and filters carry business data, not host authority.
+ return !!value&&typeof value==='object'&&!Array.isArray(value)&&finiteJson(value)
+  &&Object.keys(value).every(key=>!identityFields.has(key.replaceAll(/[-_]/g,'').toLowerCase()));
 }
 
 /** A bounded business transport; authority always comes from the host and platform session. */
@@ -66,13 +97,16 @@ export function createDataApiHandler({config,authorize,origin,timeoutMs=15000}){
   const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(timeoutMs)]);
   try{
    let body;
-   if(req.method==='PUT'){
+   if(req.method==='PUT'||req.method==='POST'){
+    const limit=target.kind==='integrationImport'?importBytes:requestBytes;
     if(String(req.headers['content-type']??'').split(';',1)[0].trim().toLowerCase()!=='application/json')return finish(415,'请使用 JSON 业务请求。');
-    if(Number(req.headers['content-length'])>requestBytes)return finish(413,'提交内容超过允许大小，当前输入仍保留。');
-    try{body=await readRequestBody(req,requestBytes,signal);}
+    // Let the bounded reader consume imports before closing a rejected large upload.
+    // Closing on its headers can reset an active browser upload before it reads 413.
+    if(target.kind!=='integrationImport'&&Number(req.headers['content-length'])>limit)return finish(413,'提交内容超过允许大小，当前输入仍保留。');
+    try{body=await readRequestBody(req,limit,signal);}
     catch(error){return finish(signal.aborted?503:error.status??400,'请求读取失败或超时，当前输入仍保留。');}
-    let value;try{value=JSON.parse(utf8.decode(body));}catch{return finish(400,'资产配置请求无效，当前输入仍保留。');}
-    if(!validUpdate(value))return finish(400,'资产配置字段无效，当前输入仍保留。');
+    let value;try{value=JSON.parse(utf8.decode(body));}catch{return finish(400,'数据配置请求无效，当前输入仍保留。');}
+    if(target.kind==='asset'?!validUpdate(value):!validEnvelope(value))return finish(400,'数据配置字段无效，当前输入仍保留。');
    }
    const cookie=config.authMode==='account'?sessionCookieHeader(req):undefined;
    const response=await fetch(config.origin+'/api/data'+suffix,{method:req.method,headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',...(cookie?{Cookie:cookie}:{}),...(body===undefined?{}:{'Content-Type':'application/json',...(config.authMode==='account'?{Origin:callerOrigin}:{})})},body,redirect:'error',signal});
@@ -83,7 +117,8 @@ export function createDataApiHandler({config,authorize,origin,timeoutMs=15000}){
     parts.push(part);
    }
    if(response.headers.get('content-type')?.split(';',1)[0].trim().toLowerCase()!=='application/json')return finish(502,'数据业务服务响应无效，请重试。');
-   let payload;try{payload=utf8.decode(Buffer.concat(parts));JSON.parse(payload);}catch{return finish(502,'数据业务服务响应无效，请重试。');}
+   // List/detail envelopes add nesting around source configurations already validated on write.
+   let payload;try{payload=utf8.decode(Buffer.concat(parts));if(!finiteJson(JSON.parse(payload),responseJsonDepth))throw Error('Invalid JSON values.');}catch{return finish(502,'数据业务服务响应无效，请重试。');}
    if(res.destroyed||res.writableEnded)return;
    res.writeHead(response.status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(payload);
   }catch{if(!res.destroyed)finish(503,'数据业务服务暂不可用，请重试；当前输入仍保留。');}

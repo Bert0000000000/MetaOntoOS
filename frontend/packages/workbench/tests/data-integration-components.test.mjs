@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {integrationComponentDriver,findDataElement,dataText,dataButton} from './data-integration-component-driver.mjs';
+import {sourceId,datasetId,httpSource,sourceList,dataset,datasetDetail,inspection,run,fields} from './data-integration-fixtures.mjs';
+import {dataCatalog,dataDetail,dataRows,deferredDataResult} from './data-fixtures.mjs';
+import {dataComponentDriver} from './data-component-driver.mjs';
+const driver=integrationComponentDriver();
+const integration=(overrides={})=>({sources:async()=>sourceList,datasets:async()=>({items:[dataset],canManage:true}),getDataset:async()=>datasetDetail,inspectSource:async()=>inspection,createSource:async()=>httpSource,saveSource:async()=>httpSource,createDataset:async()=>datasetDetail,saveDataset:async()=>datasetDetail,startRun:async()=>run,getRun:async()=>run,cancelRun:async()=>({...run,status:'cancelled',revision:1}),resumeRun:async()=>run,rows:async()=>dataRows,importFiles:async()=>({requestId:run.requestId,assetIds:['asset-one'],reusedAssets:0}),...overrides});
+const assets={list:async()=>dataCatalog,get:async()=>dataDetail,rows:async()=>dataRows,save:async()=>dataDetail};
+const change=(view,name,value)=>{const e=findDataElement(view.tree,x=>x.props.name===name);assert.ok(e,name);e.props.onChange({target:{value}});};
+const submit=view=>{const form=findDataElement(view.tree,x=>x.type==='form');assert.ok(form);form.props.onSubmit({preventDefault(){}});};
+
+test('data center retains the asset entry when source management is forbidden and unavailable entries cannot report success',async()=>{
+  const view=driver.mount(driver.DataCenterPage,{service:assets,integration:integration({sources:async()=>{throw Object.assign(new Error('无完整数据权限'),{status:403});}})});await view.flush();
+  assert.ok(findDataElement(view.tree,e=>e.type?.name==='DataPage'));
+  for(const label of ['数据资产','数据源','查询与计算','作业与质量','存取与操作'])assert.ok(dataText(view.tree).includes(label));
+  dataButton(view.tree,'查询与计算 · 未开放').props.onClick();await view.flush();assert.match(dataText(view.tree),/未开放/);assert.equal(dataText(view.tree).includes('计算成功'),false);view.unmount();
+});
+
+test('source conflicts keep the draft and require a fresh explicit save after readback',async()=>{
+  const saves=[],latest={...httpSource,name:'同事的名称',revision:4,check:null};
+  const view=driver.mount(driver.DataSourceEditor,{service:integration({saveSource:async(id,input)=>{saves.push(input);if(saves.length===1)throw Object.assign(new Error('修订冲突'),{status:409});return{...latest,...input,revision:5};},sources:async()=>({...sourceList,items:[latest]})}),source:httpSource,options:sourceList,onSaved(){},onClose(){}});
+  change(view,'source-name','我的名称');await view.flush();submit(view);await view.flush();assert.equal(saves.length,1);assert.equal(findDataElement(view.tree,e=>e.props.name==='source-name').props.value,'我的名称');
+  submit(view);await view.flush();assert.equal(saves.length,1);
+  dataButton(view.tree,'核对最新来源').props.onClick();await view.flush();assert.match(dataText(view.tree),/同事的名称/);assert.equal(saves.length,1);
+  submit(view);await view.flush();assert.equal(saves[1].revision,4);assert.equal(saves[1].name,'我的名称');view.unmount();
+});
+
+test('file import retries the same selection with the same request ID and preserves a failed form',async()=>{
+  const calls=[],done=[];const view=driver.mount(driver.DataDatasetCreator,{service:integration({importFiles:async input=>{calls.push(input);if(calls.length===1)throw new Error('网络中断');return{requestId:input.requestId,assetIds:['persisted-asset'],reusedAssets:0};}}),onCreated(){},onImported:r=>done.push(r),onClose(){}});await view.flush();
+  findDataElement(view.tree,e=>e.props.name==='dataset-files').props.onChange({target:{files:[new File(['id,amount\nA,0'],'orders.csv')]}});await view.flush();submit(view);await view.flush();assert.match(dataText(view.tree),/网络中断/);assert.equal(done.length,0);submit(view);await view.flush();
+  assert.equal(calls.length,2);assert.equal(calls[0].requestId,calls[1].requestId);assert.equal(calls[1].files[0].name,'orders.csv');assert.equal(done[0].assetIds[0],'persisted-asset');view.unmount();
+});
+
+test('API creation binds checked revision and accepts explicit nested JSON Pointer fields',async()=>{
+  const calls=[],view=driver.mount(driver.DataDatasetCreator,{service:integration({createDataset:async input=>{calls.push(input);return datasetDetail;}}),onCreated(){},onImported(){},onClose(){}});await view.flush();
+  dataButton(view.tree,'HTTP API').props.onClick();await view.flush();change(view,'dataset-source',sourceId);await view.flush();
+  dataButton(view.tree,'核对来源字段').props.onClick();await view.flush();change(view,'dataset-name','新订单');change(view,'field-name-0','业务编号');change(view,'field-path-0','/order/id');change(view,'dataset-mode','live');await view.flush();submit(view);await view.flush();
+  assert.equal(calls.length,1);assert.equal(calls[0].sourceRevision,1);assert.equal(calls[0].sourceId,sourceId);assert.equal(calls[0].mode,'live');assert.deepEqual(calls[0].fields[0],{name:'业务编号',path:'/order/id'});view.unmount();
+});
+
+test('unqueried live datasets never fetch an empty row page; runs retain stable retries and use query',async()=>{
+  let rows=0;const calls=[],view=driver.mount(driver.DataDatasetPanel,{service:integration({rows:async()=>{rows++;return dataRows;},startRun:async(id,input)=>{calls.push(input);throw new Error('请求结果未知');}}),datasetId,onBack(){},onChanged(){}});await view.flush();
+  assert.match(dataText(view.tree),/尚未查询/);assert.equal(rows,0);dataButton(view.tree,'查询来源').props.onClick();await view.flush();dataButton(view.tree,'重试本次查询').props.onClick();await view.flush();
+  assert.equal(calls[0].kind,'query');assert.equal(calls[0].requestId,calls[1].requestId);assert.equal(rows,0);view.unmount();
+});
+
+test('changing account or selected dataset aborts previous reads and rejects late results',async()=>{
+  const deferred=deferredDataResult(),signals=[];const old=integration({getDataset:(id,signal)=>{signals.push(signal);return deferred.promise;}}),fresh=integration({getDataset:async()=>({...datasetDetail,dataset:{...dataset,name:'新账号数据'}})});
+  const view=driver.mount(driver.DataDatasetPanel,{service:old,datasetId,onBack(){},onChanged(){}});await view.flush();view.render({service:fresh,datasetId,onBack(){},onChanged(){}});await view.flush();
+  assert.equal(signals[0].aborted,true);deferred.resolve({...datasetDetail,dataset:{...dataset,name:'旧账号数据'}});await view.flush();assert.match(dataText(view.tree),/新账号数据/);assert.equal(dataText(view.tree).includes('旧账号数据'),false);view.unmount();
+});
+
+test('empty source checks remain successful and can create a dataset with an explicit nested field',async()=>{
+  const calls=[],empty={...inspection,fields:[],columns:[],rows:[],sampleCount:0};
+  const view=driver.mount(driver.DataDatasetCreator,{service:integration({sources:async()=>({...sourceList,items:[{...httpSource,check:null}]}),inspectSource:async()=>empty,createDataset:async input=>{calls.push(input);return datasetDetail;}}),onCreated(){},onImported(){},onClose(){}});await view.flush();dataButton(view.tree,'HTTP API').props.onClick();await view.flush();change(view,'dataset-source',sourceId);await view.flush();dataButton(view.tree,'核对来源字段').props.onClick();await view.flush();dataButton(view.tree,'添加字段').props.onClick();await view.flush();change(view,'field-name-0','金额');change(view,'field-path-0','/payment/amount');change(view,'dataset-name','空结果');await view.flush();submit(view);await view.flush();assert.equal(calls.length,1);assert.equal(calls[0].fields[0].path,'/payment/amount');assert.equal(dataText(view.tree).includes('连接失败'),false);view.unmount();
+});
+
+test('stopping a dataset does not require revalidating changed source credentials',async()=>{
+  const calls=[],source={...httpSource,revision:2,check:null};
+  const view=driver.mount(driver.DataDatasetCreator,{service:integration({sources:async()=>({...sourceList,items:[source]}),saveDataset:async(id,input)=>{calls.push(input);return datasetDetail;}}),detail:datasetDetail,onCreated(){},onImported(){},onClose(){}});await view.flush();change(view,'dataset-status','disabled');await view.flush();submit(view);await view.flush();assert.equal(calls.length,1);assert.equal(calls[0].status,'disabled');view.unmount();
+});
+
+test('successful copy versions are pinned for row reads while cancellation and resume use current CAS',async()=>{
+  const calls=[],pending={...run,status:'running',revision:2},success={...run,id:'44444444-4444-4444-8444-444444444444',status:'succeeded',complete:true,rowCount:1,pageCount:1},failed={...run,id:'55555555-5555-4555-8555-555555555555',status:'interrupted',revision:7,canResume:true};
+  const detail={...datasetDetail,dataset:{...dataset,mode:'copy',currentRunId:success.id},runs:[pending,failed,success]};
+  const view=driver.mount(driver.DataDatasetPanel,{service:integration({getDataset:async()=>detail,rows:async(id,input)=>{calls.push(['rows',id,input]);return{...dataRows,rows:[{row:1,values:['A','0']}],pagination:{page:1,pageSize:20,total:1,totalPages:1}};},cancelRun:async(id,input)=>{calls.push(['cancel',id,input]);return{...pending,status:'cancelled',revision:3};},resumeRun:async(id,input)=>{calls.push(['resume',id,input]);return{...failed,status:'running',revision:8};}}),datasetId,onBack(){},onChanged(){}});await view.flush();assert.equal(calls[0][2].runId,success.id);dataButton(view.tree,'取消运行').props.onClick();await view.flush();assert.deepEqual(calls.find(c=>c[0]==='cancel').slice(1),[run.id,{revision:2}]);dataButton(view.tree,'从检查点恢复').props.onClick();await view.flush();assert.deepEqual(calls.find(c=>c[0]==='resume').slice(1),[failed.id,{revision:7}]);view.unmount();
+});
+
+test('directory HTTP assets open the logical dataset and never request rows before the first live query',async()=>{
+  const original=dataComponentDriver(),opened=[];let reads=0;
+  const detail={...dataDetail,integration:{datasetId,sourceId,sourceName:'业务接口',mode:'live',sourceRevision:1,currentRunId:null,lastQueryRunId:null}};
+  const view=original.mount(original.DataPage,{service:{...assets,get:async()=>detail,rows:async()=>{reads++;return dataRows;}},openAssetId:'asset-one',onOpenIntegration:id=>opened.push(id)});await view.flush();dataButton(view.tree,'获取与运行').props.onClick();assert.deepEqual(opened,[datasetId]);findDataElement(view.tree,e=>e.props.role==='tab'&&dataText(e)==='数据').props.onClick();await view.flush();assert.match(dataText(view.tree),/尚未查询/);assert.equal(reads,0);view.unmount();
+});
+
+test('an available current version remains readable after twenty newer failed attempts',async()=>{
+  const older='66666666-6666-4666-8666-666666666666',read=[];
+  const view=driver.mount(driver.DataDatasetPanel,{service:integration({getDataset:async()=>({...datasetDetail,dataset:{...dataset,lastQueryRunId:older},runs:Array.from({length:20},(_,i)=>({...run,id:`77777777-7777-4777-8777-${String(i).padStart(12,'0')}`,status:'failed'}))}),rows:async(id,input)=>{read.push(input);return{...dataRows,pagination:{page:1,pageSize:20,total:0,totalPages:1},rows:[]};}}),datasetId,onBack(){},onChanged(){}});await view.flush();assert.equal(read[0]?.runId,older);assert.equal(dataText(view.tree).includes('尚未查询'),false);view.unmount();
+});
+
+test('changing dataset aborts a pending run submission and late completion cannot replace the new dataset',async()=>{
+  const pending=deferredDataResult(),signals=[],changed=[],other='b'.repeat(64),service=integration({getDataset:async id=>({...datasetDetail,dataset:{...dataset,id,name:id===other?'另一个数据集':'原数据集'}}),startRun:(id,input,signal)=>{signals.push(signal);return pending.promise;}});
+  const view=driver.mount(driver.DataDatasetPanel,{service,datasetId,onBack(){},onChanged:()=>changed.push('changed')});await view.flush();dataButton(view.tree,'查询来源').props.onClick();await view.flush();view.render({service,datasetId:other,onBack(){},onChanged:()=>changed.push('changed')});await view.flush();assert.equal(signals[0].aborted,true);pending.resolve(run);await view.flush();assert.match(dataText(view.tree),/另一个数据集/);assert.equal(changed.length,0);view.unmount();
+});
+
+test('readonly hidden network configuration is not presented as an empty approved-origin policy',async()=>{
+  const view=driver.mount(driver.DataSourceManager,{service:integration({sources:async()=>({...sourceList,canManage:false,allowedOrigins:[],credentials:[]})}),onOpenDataset(){}});await view.flush();assert.equal(dataText(view.tree).includes('尚未批准任何'),false);assert.match(dataText(view.tree),/完整数据读写权限/);view.unmount();
+});

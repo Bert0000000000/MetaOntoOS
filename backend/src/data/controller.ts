@@ -1,8 +1,9 @@
 import {Body,Controller,Get,Param,Put,Query,Req} from '@nestjs/common';
 import type {DataRepository} from './repository.ts';
 import {DomainError} from '../ontology/domain.ts';
+import type {DataAssetDetail} from '../../../frontend/packages/workbench/src/contracts/data.ts';
 
-export function dataController(service:(request:any)=>DataRepository){
+export function dataController(service:(request:any)=>DataRepository,onSaved?:(detail:DataAssetDetail)=>void){
   @Controller('api/data')
   class DataController {
     @Get('assets') list(@Req() request:any,@Query() input:unknown){return service(request).list(input);}
@@ -11,7 +12,7 @@ export function dataController(service:(request:any)=>DataRepository){
       return service(request).get(id);
     }
     @Get('assets/:id/rows') rows(@Req() request:any,@Param('id') id:string,@Query() input:unknown){return service(request).rows(id,input);}
-    @Put('assets/:id') save(@Req() request:any,@Param('id') id:string,@Body() input:unknown){return service(request).save(id,input);}
+    @Put('assets/:id') async save(@Req() request:any,@Param('id') id:string,@Body() input:unknown){const detail=await service(request).save(id,input);onSaved?.(detail);return detail;}
   }
   return DataController;
 }

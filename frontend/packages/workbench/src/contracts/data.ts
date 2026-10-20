@@ -1,3 +1,4 @@
+import type {DataIntegrationAssetInfo} from './data-integration.ts';
 export type DataAssetKind='table'|'document';
 export type DataAssetStatus='active'|'disabled';
 export interface DataAsset {
@@ -9,12 +10,13 @@ export interface DataColumn {id:string;column:number;name:string;types:Record<st
 export interface DataPagination {page:number;pageSize:number;total:number;totalPages:number}
 export interface DataCatalogQuery {page?:number;pageSize?:number;search?:string;kind?:DataAssetKind;status?:DataAssetStatus}
 export interface DataCatalog {items:DataAsset[];pagination:DataPagination;summary:{datasets:number;assets:number;storedRows:number}}
-export interface DataSourceReference {taskId:string;fileId:string;name:string;entry:'upload'|'conversation';taskStatus:string;fileStatus:string;createdAt:string;originalAvailable:boolean}
+export interface DataSourceReference {taskId:string;fileId:string;name:string;entry:'upload'|'conversation'|'data-import';taskStatus:string;fileStatus:string;createdAt:string;originalAvailable:boolean}
 export interface DataConsumer {objectId:string;name:string;version:string|null;bindingCount:number}
 export interface DataAssetDetail {
   asset:DataAsset;columns:DataColumn[];hiddenColumnCount:number;canEdit:boolean;
   sources:DataSourceReference[];omittedSources:number;consumers:DataConsumer[];consumersRestricted:boolean;omittedConsumers:number;
   indexBuilds:{status:string;count:number}[];
+  integration?:DataIntegrationAssetInfo;
 }
 export interface DataRowsQuery {page?:number;pageSize?:number}
 export interface DataRowPage {assetId:string;columns:DataColumn[];rows:{row:number;values:string[]}[];pagination:DataPagination;scope:'original'|'saved-sample'}

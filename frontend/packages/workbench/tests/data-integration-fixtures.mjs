@@ -1,0 +1,13 @@
+export const sourceId='11111111-1111-4111-8111-111111111111';
+export const requestId='22222222-2222-4222-8222-222222222222';
+export const runId='33333333-3333-4333-8333-333333333333';
+export const datasetId='a'.repeat(64);
+export const httpConfig={url:'https://data.example.test/records',method:'GET',query:{},body:null,auth:{kind:'none'},recordsPath:'/items',keyPath:'/id',pagination:{kind:'none'}};
+export const fields=[{name:'编号',path:'/id'},{name:'金额',path:'/payment/amount'}];
+export const httpSource={id:sourceId,name:'业务接口',description:'订单查询',status:'active',config:httpConfig,revision:1,createdAt:'2026-10-20T01:00:00Z',updatedAt:'2026-10-20T01:00:00Z',check:{revision:1,credentialVersion:null,checkedAt:'2026-10-20T01:01:00Z',fields,sampleCount:1}};
+export const sourceList={items:[httpSource],canManage:true,credentials:[{id:'shared-data-key',name:'数据只读凭据',version:2}],allowedOrigins:['https://data.example.test']};
+export const dataset={id:datasetId,revision:0,name:'接口订单',description:'订单数据',sourceId,sourceRevision:1,sourceName:'业务接口',mode:'live',fields,status:'active',createdAt:'2026-10-20T01:00:00Z',updatedAt:'2026-10-20T01:00:00Z',currentRunId:null,lastQueryRunId:null};
+export const columns=[{id:'id',column:1,name:'编号',types:{string:1}},{id:'amount',column:2,name:'金额',types:{number:1}}];
+export const datasetDetail={dataset,source:httpSource,columns,runs:[],canManage:true};
+export const run={id:runId,datasetId,requestId,revision:0,kind:'query',status:'pending',attempt:1,sourceRevision:1,datasetRevision:0,credentialVersion:null,startedAt:'2026-10-20T01:02:00Z',finishedAt:null,pageCount:0,rowCount:0,complete:false,error:null,canResume:false};
+export const inspection={...httpSource.check,sourceId,columns,rows:[{row:1,values:['A1','0']}]};

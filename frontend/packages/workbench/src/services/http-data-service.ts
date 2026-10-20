@@ -12,6 +12,7 @@ const timestamp = (value: unknown): value is string => text(value) && Number.isF
 const scope = (value: unknown) => value === 'original' || value === 'saved-sample';
 const status = (value: unknown) => value === 'active' || value === 'disabled';
 const kind = (value: unknown) => value === 'table' || value === 'document';
+const integrationUuid=(value:unknown)=>typeof value==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(value);
 
 function validAsset(value: unknown): value is DataAsset {
   return record(value) && ['id', 'datasetId', 'name', 'sourceName'].every(key => nonempty(value[key]))
@@ -49,7 +50,10 @@ function validDetail(value: unknown, id: string): value is DataAssetDetail {
     || !count(value.omittedSources) || !count(value.omittedConsumers) || typeof value.consumersRestricted !== 'boolean') return false;
   if (!Array.isArray(value.sources) || !value.sources.every(source => record(source)
     && ['taskId', 'fileId', 'name', 'taskStatus', 'fileStatus'].every(key => text(source[key]))
-    && (source.entry === 'upload' || source.entry === 'conversation') && timestamp(source.createdAt) && typeof source.originalAvailable === 'boolean')) return false;
+    && (source.entry === 'upload' || source.entry === 'conversation' || source.entry==='data-import') && timestamp(source.createdAt) && typeof source.originalAvailable === 'boolean')) return false;
+  if(value.integration!==undefined){const integration=value.integration;if(!record(integration)||!text(integration.datasetId)||!/^[a-f0-9]{64}$/.test(integration.datasetId)||integration.datasetId!==value.asset.datasetId
+    ||!integrationUuid(integration.sourceId)||!nonempty(integration.sourceName)||!['copy','live'].includes(String(integration.mode))||!count(integration.sourceRevision)
+    ||integration.currentRunId!==null&&!integrationUuid(integration.currentRunId)||integration.lastQueryRunId!==null&&!integrationUuid(integration.lastQueryRunId))return false;}
   if (!Array.isArray(value.consumers) || !value.consumers.every(consumer => record(consumer)
     && nonempty(consumer.objectId) && text(consumer.name) && (consumer.version === null || text(consumer.version)) && count(consumer.bindingCount))) return false;
   if (value.consumersRestricted && value.consumers.length > 0) return false;

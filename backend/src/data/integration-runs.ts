@@ -1,0 +1,94 @@
+import {randomUUID} from 'node:crypto';
+import {sql} from 'drizzle-orm';
+import {DomainError} from '../ontology/domain.ts';
+import type {DataColumn} from '../../../frontend/packages/workbench/src/contracts/data.ts';
+import type {DataIntegrationRun} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import {IntegrationStore} from './integration-store.ts';
+import {dataPointer} from './http-domain.ts';
+import {integrationRecords as rows,integrationLimits,integrationHash,integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationConflict,sourceView,runView,type RunRow,type RunSnapshot} from './integration-records.ts';
+
+function mergeColumns(before:DataColumn[],incoming:DataColumn[]):DataColumn[]{return incoming.map(column=>({...column,types:Object.fromEntries([...new Set([...Object.keys(before.find(c=>c.id===column.id)?.types??{}),...Object.keys(column.types)])].map(key=>[key,(before.find(c=>c.id===column.id)?.types[key]??0)+(column.types[key]??0)]))}));}
+export class DataIntegrationRunStore extends IntegrationStore {
+ private action(run:Pick<RunRow,'kind'>){return run.kind==='sync'?'write' as const:'read' as const;}
+ private withinDeadline(run:RunRow){if(!Number.isFinite(Date.parse(String(run.attempt_deadline)))||Date.now()>=new Date(run.attempt_deadline).getTime()||run.elapsed_ms>=integrationLimits.runMs)throw new DomainError('运行执行时间预算已耗尽，未提交为可用版本。',422,'DATA_RUN_LIMIT');}
+ async createRun(datasetId:string,value:unknown,owner:string):Promise<DataIntegrationRun>{
+  integrationDatasetId(datasetId);const input=integrationObject(value,['requestId','revision','kind']),requestId=integrationUuid(input.requestId),revision=integrationRevision(input.revision);
+  if(!['sync','query'].includes(String(input.kind)))throw new DomainError('请选择同步或查询运行。',422,'INVALID_DATA_RUN_KIND');
+  const kind=input.kind as 'sync'|'query',fingerprint=integrationHash([datasetId,revision,kind,this.actor()]);
+  return this.transaction(kind==='sync'?'write':'read',async(tx,state)=>{
+   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${this.config.workspaceId+':integration-runs'},0))`);
+   const [old]=rows<RunRow>(await tx.execute(sql`select * from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and request_id=${requestId}::uuid`));
+   if(old){if(old.request_fingerprint!==fingerprint||old.actor_id!==this.actor())integrationConflict();return runView(old);}
+   const dataset=await this.dataset(tx,datasetId,true);if(Number(dataset.revision)!==revision)integrationConflict();
+   if(kind==='sync'&&dataset.payload.mode!=='copy'||kind==='query'&&dataset.payload.mode!=='live')throw new DomainError('运行方式与数据集读取模式不符。',422,'DATA_RUN_MODE_MISMATCH');
+   const admitted=await this.admission(tx,state,dataset);
+   const [running]=rows<{id:string}>(await tx.execute(sql`select id from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and dataset_id=${datasetId} and status in('pending','running') limit 1`));if(running)throw new DomainError('此数据集已有未完成运行，请先查看或取消。',409,'DATA_DATASET_RUNNING');
+   const [active]=rows<{n:number}>(await tx.execute(sql`select count(*)::int as n from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and status in('pending','running')`));if(active!.n>=integrationLimits.active)throw new DomainError('当前工作区已有两个数据运行，请等待或取消后重试。',409,'DATA_RUN_CONCURRENCY');
+   const columns=dataset.payload.fields.map((f,i)=>({id:'column-'+(i+1),column:i+1,name:f.name,types:{}}));
+   const snapshot:RunSnapshot={source:sourceView(admitted.source),fields:dataset.payload.fields,mode:dataset.payload.mode,columns,actorId:this.actor()};
+   const [row]=rows<RunRow>(await tx.execute(sql`insert into metaontoos_data.integration_runs(workspace_id,id,dataset_id,request_id,request_fingerprint,kind,status,actor_id,source_revision,dataset_revision,credential_version,snapshot,checkpoint,lease_owner,lease_until) values(${this.config.workspaceId},${randomUUID()}::uuid,${datasetId},${requestId}::uuid,${fingerprint},${kind},'pending',${this.actor()},${admitted.source.revision},${revision},${admitted.credentialVersion},${JSON.stringify(snapshot)}::jsonb,${JSON.stringify({index:0,cursor:null,seenCursors:[],columns})}::jsonb,${owner}::uuid,now()+interval '20 seconds') returning *`));return runView(row!);
+  },kind==='sync');
+ }
+ getRun(id:string){integrationUuid(id);return this.transaction('read',async tx=>runView(await this.run(tx,id)));}
+ async execution(id:string,owner:string):Promise<RunRow|null>{
+  const view=await this.getRun(id);
+  return this.transaction(this.action(view),async(tx,state)=>{const run=await this.run(tx,id,true);
+   if(run.lease_owner!==owner||run.actor_id!==this.actor()||run.status!=='pending')return null;
+   if(run.cancel_requested)return null;
+   this.withinDeadline(run);
+   const dataset=await this.dataset(tx,run.dataset_id);await this.admission(tx,state,dataset,run);
+   const [started]=rows<RunRow>(await tx.execute(sql`update metaontoos_data.integration_runs set status='running',revision=revision+1,lease_until=clock_timestamp()+interval '20 seconds' where workspace_id=${this.config.workspaceId} and id=${id}::uuid and status='pending' returning *`));if(started)this.withinDeadline(started);return started??null;
+  },view.kind==='sync');
+ }
+ async authorizeSend(id:string,owner:string):Promise<string|undefined>{const view=await this.getRun(id);return this.transaction(this.action(view),async(tx,state)=>{
+  const run=await this.run(tx,id);if(run.actor_id!==this.actor()||run.lease_owner!==owner||run.status!=='running'||run.cancel_requested)throw new DomainError('数据运行已取消或中断。',409,'DATA_RUN_CANCELLED');
+  const dataset=await this.dataset(tx,run.dataset_id),{source}=await this.admission(tx,state,dataset,run),secret=(await this.secret(tx,state,source)).secret;this.withinDeadline(run);return secret;
+ },view.kind==='sync');}
+ async appendPage(id:string,owner:string,page:{records:unknown[];nextCursor:string|null;done:boolean;bytes:number},projected:{columns:DataColumn[];rows:{row:number;values:string[]}[]},elapsedMs:number):Promise<RunRow>{
+  const view=await this.getRun(id);return this.transaction(this.action(view),async(tx,state)=>{
+   const run=await this.run(tx,id,true);if(run.actor_id!==this.actor()||run.lease_owner!==owner||run.status!=='running'||run.cancel_requested)throw new DomainError('数据运行已取消或中断。',409,'DATA_RUN_CANCELLED');
+   await this.admission(tx,state,await this.dataset(tx,run.dataset_id),run);
+   this.withinDeadline(run);const projectedBytes=Buffer.byteLength(JSON.stringify(projected.rows.map(row=>row.values)),'utf8');
+   if(run.page_count+1>integrationLimits.pages||run.row_count+page.records.length>integrationLimits.rows||run.total_bytes+projectedBytes>integrationLimits.bytes||run.response_bytes+page.bytes>integrationLimits.bytes||run.elapsed_ms+elapsedMs>integrationLimits.runMs||!page.done&&run.page_count+1>=integrationLimits.pages)throw new DomainError('本次获取超过配置运行上限，未提交为完整数据。',422,'DATA_RUN_LIMIT');
+   if(!page.done&&page.nextCursor!==null&&(page.nextCursor===run.checkpoint.cursor||run.checkpoint.seenCursors.includes(page.nextCursor)))throw new DomainError('接口重复返回同一游标，已停止循环分页。',422,'DATA_CURSOR_LOOP');
+   const mapped=projected.rows.map((record,index)=>{
+    const raw=page.records[index],keyPath=run.snapshot.source.config.keyPath;let sourceKey:string|null=null;
+    if(keyPath){const key=dataPointer(raw,keyPath);if(key===undefined||key===null||!['string','number','boolean'].includes(typeof key)||typeof key==='number'&&!Number.isSafeInteger(key)||typeof key==='string'&&(!key||key.length>1024))throw new DomainError('接口记录缺少有效的源内主键。',422,'DATA_SOURCE_KEY_MISSING');sourceKey=JSON.stringify(key);}
+    return {row_index:run.row_count+index+1,values:record.values,raw_record:raw,source_key:sourceKey};
+   });
+   const keys=mapped.flatMap(row=>row.source_key===null?[]:[row.source_key]);if(new Set(keys).size!==keys.length)throw new DomainError('同一获取范围内存在重复源内主键。',422,'DATA_SOURCE_KEY_DUPLICATE');
+   if(keys.length){const [duplicate]=rows<{n:number}>(await tx.execute(sql`select count(*)::int as n from metaontoos_data.integration_run_rows where workspace_id=${this.config.workspaceId} and run_id=${id}::uuid and source_key in (select jsonb_array_elements_text(${JSON.stringify(keys)}::jsonb))`));if(duplicate!.n)throw new DomainError('分页结果重复了已获取的源内主键。',422,'DATA_SOURCE_KEY_DUPLICATE');}
+   if(mapped.length)await tx.execute(sql`insert into metaontoos_data.integration_run_rows(workspace_id,run_id,row_index,values,raw_record,source_key) select ${this.config.workspaceId},${id}::uuid,r.row_index,r.values,r.raw_record,r.source_key from jsonb_to_recordset(${JSON.stringify(mapped)}::jsonb) as r(row_index integer,values jsonb,raw_record jsonb,source_key text)`);
+   const checkpoint={index:run.checkpoint.index+1,cursor:page.nextCursor,seenCursors:[...run.checkpoint.seenCursors,...(run.checkpoint.cursor===null?[]:[run.checkpoint.cursor])],columns:mergeColumns(run.checkpoint.columns,projected.columns),done:page.done};
+   const [result]=rows<RunRow>(await tx.execute(sql`update metaontoos_data.integration_runs set checkpoint=${JSON.stringify(checkpoint)}::jsonb,page_count=page_count+1,row_count=row_count+${mapped.length},total_bytes=total_bytes+${projectedBytes},response_bytes=response_bytes+${page.bytes},elapsed_ms=greatest(elapsed_ms,least(60000,greatest(0,60000-ceil(extract(epoch from(attempt_deadline-clock_timestamp()))*1000)::int))),revision=revision+1,lease_until=clock_timestamp()+interval '20 seconds' where workspace_id=${this.config.workspaceId} and id=${id}::uuid returning *`));this.withinDeadline(result!);return result!;
+  },view.kind==='sync');
+ }
+ async succeed(id:string,owner:string):Promise<DataIntegrationRun>{const view=await this.getRun(id);return this.transaction(this.action(view),async(tx,state)=>{
+  const run=await this.run(tx,id,true);if(run.actor_id!==this.actor()||run.lease_owner!==owner||run.status!=='running'||run.cancel_requested)throw new DomainError('数据运行已取消或中断。',409,'DATA_RUN_CANCELLED');
+  const dataset=await this.dataset(tx,run.dataset_id,true);await this.admission(tx,state,dataset,run);
+  this.withinDeadline(run);
+  if(!run.checkpoint.done)throw new DomainError('获取范围尚未完整结束，不能提交数据版本。',409,'DATA_RUN_INCOMPLETE');
+  await tx.execute(sql`update metaontoos_data.integration_datasets set current_run_id=case when ${run.kind}='sync' then ${id}::uuid else current_run_id end,last_query_run_id=case when ${run.kind}='query' then ${id}::uuid else last_query_run_id end,current_count=${run.row_count},current_columns=${JSON.stringify(run.checkpoint.columns)}::jsonb,updated_at=now() where workspace_id=${this.config.workspaceId} and id=${run.dataset_id}`);
+  const [result]=rows<RunRow>(await tx.execute(sql`update metaontoos_data.integration_runs set status='succeeded',complete=true,resumable=false,error=null,revision=revision+1,finished_at=clock_timestamp(),lease_until=clock_timestamp(),elapsed_ms=greatest(elapsed_ms,least(60000,greatest(0,60000-ceil(extract(epoch from(attempt_deadline-clock_timestamp()))*1000)::int))) where workspace_id=${this.config.workspaceId} and id=${id}::uuid returning *`));this.withinDeadline(result!);return runView(result!);
+ },view.kind==='sync');}
+ async fail(id:string,owner:string,status:'failed'|'interrupted'|'cancelled',error:{code:string;message:string},resumable:boolean,elapsedMs:number):Promise<void>{
+  // Operational termination must be recorded even if the actor was revoked during the request.
+  await this.connection.db.transaction(async tx=>{await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
+   await tx.execute(sql`update metaontoos_data.integration_runs set status=case when cancel_requested then 'cancelled' else ${status} end,error=${JSON.stringify(error)}::jsonb,resumable=case when cancel_requested then false else ${resumable} end,complete=false,revision=revision+1,finished_at=clock_timestamp(),lease_until=clock_timestamp(),elapsed_ms=greatest(elapsed_ms,least(60000,greatest(0,60000-ceil(extract(epoch from(attempt_deadline-clock_timestamp()))*1000)::int))) where workspace_id=${this.config.workspaceId} and id=${id}::uuid and lease_owner=${owner}::uuid and status in('pending','running')`);
+  });
+ }
+ async cancel(id:string,value:unknown):Promise<DataIntegrationRun>{integrationUuid(id);const input=integrationObject(value,['revision']),revision=integrationRevision(input.revision),view=await this.getRun(id);
+  return this.transaction(this.action(view),async tx=>{const run=await this.run(tx,id,true);if(run.actor_id!==this.actor())throw new DomainError('仅运行发起人可以取消此运行。',403,'FORBIDDEN');if(revision>Number(run.revision))integrationConflict();if(!['pending','running'].includes(run.status))return runView(run);
+   const [result]=rows<RunRow>(await tx.execute(sql`update metaontoos_data.integration_runs set cancel_requested=true,status='cancelled',complete=false,resumable=false,finished_at=now(),lease_until=now(),revision=revision+1,error=jsonb_build_object('code','DATA_RUN_CANCELLED','message','运行已取消，未更新可用版本。') where workspace_id=${this.config.workspaceId} and id=${id}::uuid returning *`));return runView(result!);
+  },view.kind==='sync');
+ }
+ async resume(id:string,value:unknown,owner:string):Promise<DataIntegrationRun>{integrationUuid(id);const input=integrationObject(value,['revision']),revision=integrationRevision(input.revision),view=await this.getRun(id);
+  return this.transaction(this.action(view),async(tx,state)=>{await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${this.config.workspaceId+':integration-runs'},0))`);const run=await this.run(tx,id,true);
+   if(run.actor_id!==this.actor())throw new DomainError('仅运行发起人可以恢复此运行。',403,'FORBIDDEN');if(Number(run.revision)!==revision)integrationConflict();if(!runView(run).canResume||run.elapsed_ms>=integrationLimits.runMs)throw new DomainError('此运行不支持从原检查点恢复，请核对后新建运行。',409,'DATA_RUN_NOT_RESUMABLE');
+   await this.admission(tx,state,await this.dataset(tx,run.dataset_id,true),run);
+   const [running]=rows<{id:string}>(await tx.execute(sql`select id from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and dataset_id=${run.dataset_id} and status in('pending','running') limit 1`));if(running)throw new DomainError('此数据集已有未完成运行，请先查看或取消。',409,'DATA_DATASET_RUNNING');
+   const [active]=rows<{n:number}>(await tx.execute(sql`select count(*)::int as n from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and status in('pending','running')`));if(active!.n>=integrationLimits.active)throw new DomainError('工作区同时运行数量已达上限。',409,'DATA_RUN_CONCURRENCY');
+   const [result]=rows<RunRow>(await tx.execute(sql`update metaontoos_data.integration_runs set status='pending',attempt=attempt+1,error=null,resumable=false,finished_at=null,cancel_requested=false,revision=revision+1,lease_owner=${owner}::uuid,lease_until=clock_timestamp()+interval '20 seconds',attempt_deadline=clock_timestamp()+(60000-elapsed_ms)*interval '1 millisecond' where workspace_id=${this.config.workspaceId} and id=${id}::uuid returning *`));return runView(result!);
+  },view.kind==='sync');
+ }
+}
