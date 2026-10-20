@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {dataComponentDriver,findDataElement,dataButton,dataText} from './data-component-driver.mjs';
+import {dataAsset,dataCatalog,dataDetail,editableDataDetail,dataRows,deferredDataResult} from './data-fixtures.mjs';
+
+const driver=dataComponentDriver();
+const otherAsset={...dataAsset,id:'asset-two',name:'生产计划',sheet:'计划'};
+const catalog={...dataCatalog,items:[dataAsset,otherAsset],pagination:{page:1,pageSize:25,total:2,totalPages:1}};
+const choose=(page,name)=>findDataElement(page.tree,element=>element.type==='button'&&element.props['aria-label']==='查看资产：'+name).props.onClick();
+const tab=(page,name)=>findDataElement(page.tree,element=>element.type==='button'&&element.props.role==='tab'&&dataText(element)===name).props.onClick();
+const change=(page,name,value)=>findDataElement(page.tree,element=>element.props.name===name).props.onChange({target:{value}});
+const service=(overrides={})=>({list:async()=>catalog,get:async()=>dataDetail,rows:async()=>dataRows,save:async()=>editableDataDetail,...overrides});
+
+test('asset changes abort the old detail request and late responses cannot replace the selected asset',async()=>{
+  const first=deferredDataResult(),second=deferredDataResult(),signals=[];
+  const page=driver.mount(driver.DataPage,{service:service({get:(id,signal)=>{signals.push(signal);return id==='asset-one'?first.promise:second.promise;}})});
+  await page.flush();choose(page,'设备');await page.flush();choose(page,'生产计划');await page.flush();
+  assert.equal(signals[0].aborted,true);
+  second.resolve({...dataDetail,asset:otherAsset});await page.flush();
+  first.resolve({...dataDetail,asset:{...dataAsset,name:'旧请求覆盖'}});await page.flush();
+  assert.equal(findDataElement(page.tree,e=>e.type==='h2'&&dataText(e)==='生产计划')!==null,true);
+  assert.equal(dataText(page.tree).includes('旧请求覆盖'),false);page.unmount();
+});
+
+test('new catalog queries cancel old work and account service changes immediately hide previous facts',async()=>{
+  const old=deferredDataResult(),newest=deferredDataResult(),requests=[];
+  const firstService=service({list:(query,signal)=>{requests.push({query,signal});return requests.length===1?old.promise:newest.promise;}});
+  const page=driver.mount(driver.DataPage,{service:firstService});
+  change(page,'asset-search','生产');await page.flush();
+  findDataElement(page.tree,e=>e.type==='form'&&e.props['aria-label']==='搜索数据资产').props.onSubmit({preventDefault(){}});await page.flush();
+  assert.equal(requests[0].signal.aborted,true);assert.equal(requests[1].query.search,'生产');
+  newest.resolve({...dataCatalog,items:[otherAsset]});await page.flush();old.resolve(dataCatalog);await page.flush();
+  assert.equal(dataText(page.tree).includes('生产计划'),true);assert.equal(findDataElement(page.tree,e=>e.props['aria-label']==='查看资产：设备'),null);
+  const fresh=deferredDataResult();page.render({service:service({list:()=>fresh.promise})});await page.flush();
+  assert.equal(dataText(page.tree).includes('生产计划'),false);page.unmount();
+});
+
+test('page-size changes abort pending row pages and retain only the current page',async()=>{
+  const pending=deferredDataResult(),current=deferredDataResult(),requests=[];
+  const pageOne={...dataRows,rows:Array.from({length:50},(_,index)=>({row:index+7,values:['EQ-'+index,'仓库']})),pagination:{page:1,pageSize:50,total:120,totalPages:3}};
+  const page=driver.mount(driver.DataPage,{service:service({rows:(id,query,signal)=>{requests.push({query,signal});return requests.length===1?Promise.resolve(pageOne):requests.length===2?pending.promise:current.promise;}})});
+  await page.flush();choose(page,'设备');await page.flush();tab(page,'数据');await page.flush();
+  findDataElement(page.tree,e=>e.props['aria-label']==='数据下一页').props.onClick();await page.flush();
+  change(page,'rows-page-size','20');await page.flush();assert.equal(requests[1].signal.aborted,true);
+  assert.deepEqual(requests[2].query,{page:1,pageSize:20});
+  current.resolve({...pageOne,rows:[{row:7,values:['当前数据','仓库']}],pagination:{page:1,pageSize:20,total:1,totalPages:1}});await page.flush();
+  pending.resolve({...pageOne,rows:[{row:99,values:['旧页覆盖','仓库']}]});await page.flush();
+  const view=findDataElement(page.tree,e=>e.type?.name==='DataRowsView');
+  assert.equal(view.props.page.rows[0].values[0],'当前数据');assert.equal(JSON.stringify(view.props).includes('旧页覆盖'),false);page.unmount();
+});
+
+test('unmount cancels pending directory, detail, row and save requests',async()=>{
+  const signals=[],pending=deferredDataResult();
+  const listing=driver.mount(driver.DataPage,{service:service({list:(query,signal)=>{signals.push(signal);return pending.promise;}})});listing.unmount();assert.equal(signals[0].aborted,true);
+  const detail=driver.mount(driver.DataPage,{service:service({get:(id,signal)=>{signals.push(signal);return pending.promise;}})});await detail.flush();choose(detail,'设备');await detail.flush();detail.unmount();assert.equal(signals[1].aborted,true);
+  const rows=driver.mount(driver.DataPage,{service:service({rows:(id,query,signal)=>{signals.push(signal);return pending.promise;}})});await rows.flush();choose(rows,'设备');await rows.flush();tab(rows,'数据');await rows.flush();rows.unmount();assert.equal(signals[2].aborted,true);
+  const saved=[];
+  const edit=driver.mount(driver.DataAssetEditor,{service:service({save:(id,input,signal)=>{signals.push(signal);return pending.promise;}}),detail:editableDataDetail,onSaved:value=>saved.push(value),onClose(){}});
+  findDataElement(edit.tree,e=>e.type==='form').props.onSubmit({preventDefault(){}});await edit.flush();edit.unmount();assert.equal(signals[3].aborted,true);
+  pending.resolve(editableDataDetail);await edit.flush();assert.equal(saved.length,0);
+});
+
+test('disabled assets never fetch rows and errors remain different from an empty sheet',async()=>{
+  let rows=0;
+  const page=driver.mount(driver.DataPage,{service:service({get:async()=>({...dataDetail,asset:{...dataAsset,status:'disabled'}}),rows:async()=>{rows++;return dataRows;}})});
+  await page.flush();choose(page,'设备');await page.flush();tab(page,'数据');await page.flush();
+  assert.equal(rows,0);assert.match(dataText(page.tree),/已停用/);page.unmount();
+  const failed=driver.mount(driver.DataPage,{service:service({list:async()=>{throw Object.assign(new Error('缺少数据读取权限'),{status:403});}})});await failed.flush();
+  assert.match(dataText(failed.tree),/权限/);assert.equal(dataText(failed.tree).includes('暂无数据资产'),false);failed.unmount();
+});
+
+test('conflicts preserve metadata input until an explicit save using the latest readback',async()=>{
+  const saved=[],calls=[],latest={...editableDataDetail,asset:{...editableDataDetail.asset,name:'同事的名称',revision:4}};
+  const committed={...latest,asset:{...latest.asset,name:'我的名称',description:'我的说明',status:'disabled',revision:5}};
+  const edit=driver.mount(driver.DataAssetEditor,{service:service({get:async()=>latest,save:async(id,input)=>{calls.push(input);if(calls.length===1)throw Object.assign(new Error('配置已变化'),{status:409,code:'REVISION_CONFLICT'});return committed;}}),detail:editableDataDetail,onSaved:value=>saved.push(value),onClose(){}});
+  change(edit,'name','我的名称');change(edit,'description','我的说明');change(edit,'status','disabled');await edit.flush();
+  findDataElement(edit.tree,e=>e.type==='form').props.onSubmit({preventDefault(){}});await edit.flush();
+  assert.equal(findDataElement(edit.tree,e=>e.props.name==='name').props.value,'我的名称');assert.equal(findDataElement(edit.tree,e=>e.props.name==='description').props.value,'我的说明');assert.equal(saved.length,0);
+  dataButton(edit.tree,'核对最新配置').props.onClick();await edit.flush();assert.match(dataText(edit.tree),/同事的名称/);
+  assert.equal(findDataElement(edit.tree,e=>e.props.name==='name').props.value,'我的名称');
+  findDataElement(edit.tree,e=>e.type==='form').props.onSubmit({preventDefault(){}});await edit.flush();
+  assert.deepEqual(calls,[{revision:0,name:'我的名称',description:'我的说明',status:'disabled'},{revision:4,name:'我的名称',description:'我的说明',status:'disabled'}]);assert.equal(saved[0],committed);edit.unmount();
+});

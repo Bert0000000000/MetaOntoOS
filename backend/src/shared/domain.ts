@@ -59,13 +59,14 @@ function normalizedBrand(value:unknown):Versioned<BrandSettings> {
 }
 /** Read old workspaces without rewriting them; the next command persists the normalized block. */
 export function normalizeSharedState(state:SharedState):SharedState {
-  return state.brand?state:{...state,brand:normalizedBrand(undefined)};
+  const next=state.brand?state:{...state,brand:normalizedBrand(undefined)};
+  return next.resources.some(resource=>resource.id==='data')?next:{...next,resources:[...next.resources,{id:'data',name:'数据资产',centre:'DATA',kind:'configuration'}]};
 }
 export function initialSharedState(operatorId:string):SharedState {
   const flags=Object.fromEntries(dshFeatures.map(f=>[f.id,!['agentTeams','mcp','sessionLog'].includes(f.id)])) as SharedState['dsh']['draft'];
   return {schemaVersion:1,revision:0,updatedAt:new Date().toISOString(),
     members:[{id:operatorId,name:'工作台操作员',kind:'human',email:'',status:'active',roleIds:['administrator'],delegateId:''}],groups:[],
-    resources:[{id:'shared',name:'共享配置',centre:'SHARED',kind:'configuration'},{id:'ontology',name:'本体定义',centre:'ONTO',kind:'configuration'},{id:'ai',name:'AI资源',centre:'AI',kind:'configuration'}],
+    resources:[{id:'shared',name:'共享配置',centre:'SHARED',kind:'configuration'},{id:'ontology',name:'本体定义',centre:'ONTO',kind:'configuration'},{id:'ai',name:'AI资源',centre:'AI',kind:'configuration'},{id:'data',name:'数据资产',centre:'DATA',kind:'configuration'}],
     roles:[{id:'administrator',name:'平台管理员',status:'active',builtin:true,...versioned({grants:[{resourceId:'*',actions,effect:'allow' as const,recordScope:'all' as const,hiddenFields:[]}]})}],policies:[],credentials:[],retiredCredentialIds:[],
     identity:versioned({sessionMinutes:120}),settings:{...versioned({platformName:'MetaOntoOS',timezone:'Asia/Shanghai',language:'zh-CN' as const,concurrency:5,notification:'in-app' as const}),overrides:[],draftOverrides:[]},brand:normalizedBrand(undefined),dsh:versioned(flags)};
 }
@@ -124,7 +125,7 @@ function grants(s:SharedState,value:unknown):Grant[] {
   return value.map(v=>{const g=object(v);if(!s.resources.some(x=>x.id===g.resourceId))fail('授权资源不存在。');
     if(!Array.isArray(g.actions)||!g.actions.length||g.actions.some(a=>!actions.includes(a)))fail('授权动作无效。');
     if(g.effect!=='allow'&&g.effect!=='deny')fail('授权效果无效。');if(g.recordScope!=='all'&&g.recordScope!=='own')fail('记录范围无效。');
-    if(!Array.isArray(g.hiddenFields)||g.hiddenFields.length>100||g.hiddenFields.some(f=>typeof f!=='string'||!/^[A-Za-z][A-Za-z0-9_.]{0,99}$/.test(f)))fail('隐藏字段无效。');
+    if(!Array.isArray(g.hiddenFields)||g.hiddenFields.length>100||g.hiddenFields.some(f=>typeof f!=='string'||(g.resourceId==='data'?f.length<1||f.length>200||/[\u0000-\u001f\u007f]/.test(f):!/^[A-Za-z][A-Za-z0-9_.]{0,99}$/.test(f))))fail('隐藏字段无效。');
     return {resourceId:g.resourceId as string,actions:[...new Set(g.actions)] as SharedAction[],effect:g.effect,recordScope:g.recordScope,hiddenFields:[...new Set(g.hiddenFields)] as string[]};});
 }
 const commandFields:Record<string,string[]>={
@@ -154,8 +155,8 @@ export function applySharedCommand(original:SharedState,actorId:string,command:S
   else if(action==='member-delete') {if(s.members.some(x=>x.delegateId===p.id)||s.credentials.some(x=>x.subjectIds.includes(p.id as string)))fail('身份存在委托或凭据引用。');remove(s.members,p.id);for(const g of s.groups)g.memberIds=g.memberIds.filter(x=>x!==p.id);}
   else if(action==='group-save')upsert(s.groups,{id,name:text(p.name,'用户组名称'),memberIds:refs(p.memberIds,s.members.filter(x=>x.kind==='human'),'人员'),roleIds:refs(p.roleIds,s.roles,'角色')});
   else if(action==='group-delete'){if(s.policies.some(x=>x.draft.confirmGroupId===p.id||x.effective?.confirmGroupId===p.id))fail('用户组被执行策略引用。');remove(s.groups,p.id);}
-  else if(action==='resource-save') {if(['shared','ontology','ai'].includes(id))fail('平台资源受保护。');if(!centres.includes(p.centre as Centre)||!['business','configuration'].includes(String(p.kind)))fail('资源归属或类型无效。');const old=s.resources.find(x=>x.id===id);if(old&&old.kind!==p.kind&&s.policies.some(x=>x.draft.resourceId===id||x.effective?.resourceId===id))fail('资源仍被执行策略引用，不能改变类型。');upsert(s.resources,{id,name:text(p.name,'资源名称'),centre:p.centre as Centre,kind:p.kind as 'business'|'configuration'});}
-  else if(action==='resource-delete'){if(['shared','ontology','ai'].includes(String(p.id)))fail('平台资源受保护。');if(s.roles.some(x=>[...x.draft.grants,...x.effective?.grants??[]].some(g=>g.resourceId===p.id))||s.policies.some(x=>x.draft.resourceId===p.id||x.effective?.resourceId===p.id)||s.credentials.some(x=>x.resourceIds.includes(p.id as string)))fail('资源仍被配置引用。');remove(s.resources,p.id);}
+  else if(action==='resource-save') {if(['shared','ontology','ai','data'].includes(id))fail('平台资源受保护。');if(!centres.includes(p.centre as Centre)||!['business','configuration'].includes(String(p.kind)))fail('资源归属或类型无效。');const old=s.resources.find(x=>x.id===id);if(old&&old.kind!==p.kind&&s.policies.some(x=>x.draft.resourceId===id||x.effective?.resourceId===id))fail('资源仍被执行策略引用，不能改变类型。');upsert(s.resources,{id,name:text(p.name,'资源名称'),centre:p.centre as Centre,kind:p.kind as 'business'|'configuration'});}
+  else if(action==='resource-delete'){if(['shared','ontology','ai','data'].includes(String(p.id)))fail('平台资源受保护。');if(s.roles.some(x=>[...x.draft.grants,...x.effective?.grants??[]].some(g=>g.resourceId===p.id))||s.policies.some(x=>x.draft.resourceId===p.id||x.effective?.resourceId===p.id)||s.credentials.some(x=>x.resourceIds.includes(p.id as string)))fail('资源仍被配置引用。');remove(s.resources,p.id);}
   else if(action.startsWith('role-')) {
     const old=s.roles.find(x=>x.id===p.id);if(old?.builtin)fail('系统管理员角色受保护。');
     if(action==='role-save')upsert(s.roles,{id,name:text(p.name,'角色名称'),status:old?.status??'active',builtin:false,draft:{grants:grants(s,p.grants)},effective:old?.effective??null,version:old?.version??0});

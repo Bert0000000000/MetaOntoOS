@@ -35,7 +35,7 @@ async function boundaryFixture(t,options={}){
  const config={origin:'http://127.0.0.1:'+backend.address().port,token:'synthetic-business-transport',authMode:'account'};
  const broker=createRuntimeBroker({config,origin,workspaceId:'workspace',verify:async cookie=>{const id=cookie?.split('=').at(-1);if(!valid.has(id))throw Object.assign(new Error('denied'),{status:401});return {user:{id,principalId:id,email:id+'@example.test',label:id},capabilities:{dshAdmin:role},expiresAt:new Date(Date.now()+60000).toISOString()};}});
  const pool={ensure:async owner=>{await poolHook?.(owner);return {origin:'http://127.0.0.1:'+native.address().port,authority:'127.0.0.1:'+native.address().port,cookie:'synthetic_native='+owner.accountId};},stop:async owner=>stops.push(owner),close:async()=>{}};
- const gateway=await mod.createPersonalGateway({config,origin,workspaceId:'workspace',websiteRoot:website,pool,broker,recheckMs:0,inferenceToken:'synthetic-inference-service',update:options.update});server.on('request',(req,res)=>{if(/\/metaontoos-platform\/(ontology|shared|ai)-api\//.test(req.url))req.on('newListener',event=>{if(event==='data')queueMicrotask(()=>reading?.());});return gateway.handler(req,res);});server.on('upgrade',gateway.upgrade);
+ const gateway=await mod.createPersonalGateway({config,origin,workspaceId:'workspace',websiteRoot:website,pool,broker,recheckMs:0,inferenceToken:'synthetic-inference-service',update:options.update});server.on('request',(req,res)=>{if(/\/metaontoos-platform\/(ontology|shared|ai|data)-api\//.test(req.url))req.on('newListener',event=>{if(event==='data')queueMicrotask(()=>reading?.());});return gateway.handler(req,res);});server.on('upgrade',gateway.upgrade);
  t.after(async()=>{await gateway.close();await broker.close();for(const server of servers)server.closeAllConnections();await Promise.all(servers.map(server=>new Promise(r=>server.close(r))));await rm(website,{recursive:true,force:true});});
  const raw=(path,{method='GET',match='a',cookie='a',...extra}={})=>new Promise((resolve,reject)=>{const req=request(origin,{path,method,headers:{Host:new URL(origin).host,Origin:origin,Cookie:'metaontoos_session='+cookie,...(match?{'X-MetaOntoOS-Account-Match':match}:{}),...extra}},res=>{let body='';res.on('data',part=>body+=part);res.on('end',()=>resolve({status:res.statusCode,body}));});req.on('error',reject);req.end();});
  return {origin,hits,raw,gateway,broker,valid,stops,dshFeatureWrites,dshFlags:()=>dshFlags,setRole:value=>{role=value;},onPool:fn=>{poolHook=fn;},onNative:fn=>{nativeHook=fn;},attackerOrigin:'http://127.0.0.1:'+attacker.address().port,onReading:fn=>{reading=fn;},businessStatus:status=>{businessStatus=status;}};
@@ -200,6 +200,33 @@ test('business reads and writes require frozen page account to equal the current
  assert.equal(f.hits.business.length,6);
  f.businessStatus(403);
  assert.equal((await fetch(f.origin+'/metaontoos-platform/shared-api/state',{headers:{Cookie:'metaontoos_session=b','X-MetaOntoOS-Account-Match':'b'}})).status,403,'backend authorization remains authoritative');
+});
+
+test('data business routes require the frozen page account and never dispatch to a native account runtime',async t=>{
+ const f=await boundaryFixture(t),asset='a'.repeat(64)+'.d';
+ const call=(path,method='GET',match='a',cookie='a')=>fetch(f.origin+'/metaontoos-platform/data-api'+path,{method,headers:{Cookie:'metaontoos_session='+cookie,Origin:f.origin,'X-MetaOntoOS-Account-Match':match,'Content-Type':'application/json'},...(method==='PUT'?{body:JSON.stringify({revision:0,name:'文件',description:'',status:'active'})}:{})});
+ for(const [path,method]of [['/assets','GET'],['/assets/'+asset,'GET'],['/assets/'+asset+'/rows?page=1&pageSize=100','GET'],['/assets/'+asset,'PUT']]){
+  assert.equal((await call(path,method,'a','b')).status,409);
+  assert.equal((await call(path,method,'','a')).status,409);
+  assert.equal((await call(path,method,'a','expired')).status,401);
+  assert.equal((await call(path,method)).status,200);
+  assert.equal(f.hits.business.at(-1).url,'/api/data'+path);assert.equal(f.hits.business.at(-1).cookie,'metaontoos_session=a');
+ }
+ assert.equal(f.hits.native.length,0);assert.equal(f.hits.business.length,4);
+ f.businessStatus(403);assert.equal((await call('/assets')).status,403);
+});
+
+test('logout during a partial data configuration body prevents backend dispatch',async t=>{
+ const f=await boundaryFixture(t);let started;
+ const reading=new Promise(resolve=>{started=resolve;});f.onReading(()=>started());
+ const bytes=JSON.stringify({revision:0,name:'文件',description:'',status:'active'});let upload;
+ const result=new Promise(resolve=>{
+  upload=request(f.origin,{path:'/metaontoos-platform/data-api/assets/'+'a'.repeat(64)+'.d',method:'PUT',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json','Content-Length':Buffer.byteLength(bytes),'X-MetaOntoOS-Account-Match':'a'}},res=>{res.resume();res.on('end',()=>resolve(res.statusCode));});
+  upload.on('error',()=>resolve('closed'));upload.write(bytes.slice(0,-1));
+ });
+ await reading;
+ assert.equal((await fetch(f.origin+'/metaontoos-platform/auth/logout',{method:'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json'},body:'{}'})).status,200);
+ upload.end(bytes.slice(-1));assert.equal(await result,'closed');assert.equal(f.hits.business.length,0);assert.equal(f.hits.native.length,0);
 });
 
 test('only authenticated private recognition inference uses the full analysis deadline',async t=>{

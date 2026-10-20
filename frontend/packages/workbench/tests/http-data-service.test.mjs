@@ -1,0 +1,89 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHttpDataService} from '../src/services/http-data-service.ts';
+import {dataAsset,dataCatalog,dataDetail,editableDataDetail,dataRows} from './data-fixtures.mjs';
+
+const response=value=>new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}});
+const update={revision:0,name:'设备信息',description:'已核对来源',status:'disabled'};
+
+test('catalog requests keep search and paging in the same-origin data API without caller identity',async()=>{
+  let request;
+  const abort=new AbortController();
+  const service=createHttpDataService({fetch:async(url,init)=>{request={url,init};return response(dataCatalog);}});
+  assert.equal((await service.list({page:1,pageSize:25,search:'设备 & 位置',kind:'table',status:'active'},abort.signal)).items[0].name,'设备');
+  assert.equal(request.url,'/metaontoos-platform/data-api/assets?page=1&pageSize=25&search=%E8%AE%BE%E5%A4%87+%26+%E4%BD%8D%E7%BD%AE&kind=table&status=active');
+  assert.equal(request.init.credentials,'same-origin');assert.equal(request.init.method,'GET');assert.equal(request.init.cache,'no-store');assert.equal(request.init.signal,abort.signal);
+  assert.equal(new Headers(request.init.headers).has('Authorization'),false);assert.equal(request.init.body,undefined);
+  await assert.rejects(service.list({workspaceId:'foreign'}),/参数/);
+});
+
+test('row pages preserve sparse source rows and selected column positions and encode the asset identity',async()=>{
+  let url;
+  const service=createHttpDataService({baseUrl:'/test-data/',fetch:async(path)=>{url=path;return response({...dataRows,assetId:'asset/one'});}});
+  const result=await service.rows('asset/one',{page:1,pageSize:2});
+  assert.equal(url,'/test-data/assets/asset%2Fone/rows?page=1&pageSize=2');
+  assert.deepEqual(result.columns.map(column=>column.column),[2,5]);assert.deepEqual(result.rows,[{row:7,values:['EQ-01','仓库']},{row:12,values:['EQ-02','']}]);
+});
+
+test('asset and page responses cannot substitute a different asset, page, shape, or completeness',async()=>{
+  const invalid=[
+    {method:'get',value:{...dataDetail,asset:{...dataAsset,id:'foreign'}}},
+    {method:'get',value:{...dataDetail,canEdit:true}},
+    {method:'get',value:{...dataDetail,columns:[dataDetail.columns[0],dataDetail.columns[0]]}},
+    {method:'rows',value:{...dataRows,assetId:'foreign'}},
+    {method:'rows',value:{...dataRows,pagination:{page:2,pageSize:2,total:3,totalPages:2}}},
+    {method:'rows',value:{...dataRows,rows:dataRows.rows.slice(0,1)}},
+    {method:'rows',value:{...dataRows,rows:[{row:7,values:['EQ-01']},dataRows.rows[1]]}},
+    {method:'list',value:{...dataCatalog,pagination:{...dataCatalog.pagination,totalPages:2}}},
+  ];
+  for(const {method,value} of invalid){
+    const service=createHttpDataService({fetch:async()=>response(value)});
+    await assert.rejects(method==='list'?service.list():method==='rows'?service.rows('asset-one',{page:1,pageSize:2}):service.get('asset-one'),/无效|不一致/);
+  }
+});
+
+test('empty tables and documents remain valid saved assets rather than request failures',async()=>{
+  const empty={...dataRows,rows:[],pagination:{page:1,pageSize:20,total:0,totalPages:1}};
+  const service=createHttpDataService({fetch:async()=>response(empty)});
+  assert.deepEqual((await service.rows('asset-one',{page:1,pageSize:20})).rows,[]);
+  const document={...dataDetail,asset:{...dataAsset,kind:'document',sheet:'',columnCount:0,rowCount:0},columns:[],hiddenColumnCount:0};
+  assert.equal((await createHttpDataService({fetch:async()=>response(document)}).get('asset-one')).asset.kind,'document');
+});
+
+test('metadata saves send CAS and only accept the matching committed configuration',async()=>{
+  let request;
+  const saved={...editableDataDetail,asset:{...editableDataDetail.asset,...update,revision:1,updatedAt:'2026-10-20T02:00:00Z'}};
+  const service=createHttpDataService({fetch:async(url,init)=>{request={url,init};return response(saved);}});
+  const result=await service.save('asset-one',{...update,name:' 设备信息 '});
+  assert.equal(request.init.method,'PUT');assert.deepEqual(JSON.parse(request.init.body),update);assert.equal(result.asset.revision,1);
+  for(const asset of [{...saved.asset,revision:0},{...saved.asset,name:'其他名称'},{...saved.asset,status:'active'}]){
+    await assert.rejects(createHttpDataService({fetch:async()=>response({...saved,asset})}).save('asset-one',update),/读回不一致/);
+  }
+});
+
+test('permission, disabled-asset and conflict errors retain useful status without private non-JSON text',async()=>{
+  for(const [status,code] of [[403,'DATA_FORBIDDEN'],[409,'ASSET_DISABLED'],[409,'REVISION_CONFLICT']]){
+    const service=createHttpDataService({fetch:async()=>new Response(JSON.stringify({message:'当前操作不可用',code}),{status})});
+    await assert.rejects(service.get('asset-one'),error=>error.status===status&&error.code===code&&error.message==='当前操作不可用');
+  }
+  await assert.rejects(createHttpDataService({fetch:async()=>new Response('password=private',{status:503})}).list(),error=>error.status===503&&!error.message.includes('private'));
+});
+
+test('oversized declared or streamed responses are rejected rather than accepted as complete data',async()=>{
+  const declared=createHttpDataService({fetch:async()=>new Response('{}',{headers:{'Content-Length':String(2*1024*1024+1)}})});
+  await assert.rejects(declared.list(),/过大|缩小/);
+  let cancelled=false;
+  const streamed=createHttpDataService({fetch:async()=>new Response(new ReadableStream({start(controller){controller.enqueue(new Uint8Array(2*1024*1024+1));},cancel(){cancelled=true;}}))});
+  await assert.rejects(streamed.rows('asset-one'),/过大|缩小/);assert.equal(cancelled,true);
+});
+
+test('invalid requests and aborted responses never become current data',async()=>{
+  let calls=0;
+  const abort=new AbortController(),service=createHttpDataService({fetch:async()=>{calls++;abort.abort();return response(dataCatalog);}});
+  for(const query of [{page:0},{page:1000001},{pageSize:51},{search:'x'.repeat(201)},{kind:'unknown'}])await assert.rejects(service.list(query),/参数|搜索|页/);
+  assert.equal(calls,0);
+  await assert.rejects(service.list(undefined,abort.signal),error=>error.name==='AbortError');
+  const before=calls;await assert.rejects(service.list(undefined,abort.signal),error=>error.name==='AbortError');assert.equal(calls,before);
+  await assert.rejects(createHttpDataService({fetch:async()=>response(dataDetail)}).save('asset-one',{...update,description:'x'.repeat(2001)}),/说明/);
+  assert.throws(()=>createHttpDataService({baseUrl:'https://foreign.example/data'}),/同源/);
+});

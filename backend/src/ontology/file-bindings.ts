@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import type {OntologyModel} from './domain.ts';
 import type {CapturedLocalSource,LocalFileSource} from '../../../frontend/packages/workbench/src/contracts/ontology-local-sources.ts';
-import {sourceDataSetId} from '../recognition/data-store.ts';
+import {sourceDataSetId} from '../data/file-store.ts';
 
 const clean=(value:unknown)=>String(value??'').trim().replace(/\s+/g,' ');
 const normalized=(value:unknown)=>clean(value).replace(/\s+/g,'').toLowerCase();

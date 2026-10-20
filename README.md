@@ -6,7 +6,7 @@
 
 MetaOntoOS 是面向企业的本体驱动平台。项目先建设平台能力，而不以某个具体业务场景作为设计起点：用本体统一业务语义与对象识别，通过数据集成连接企业系统，在应用中组织流程、任务和业务写操作，由 AI 中心管理模型、数字员工与智能资源。DeepSeek Harness（dsh）作为独立的智能体工具层接入，不承担平台业务权威。
 
-当前版本处于 **开发版（pre-1.0）**，已有可运行的官网、登录、dsh 工作台、本体建模与共享配置首批服务；数据中心、应用中心及部分 AI 能力仍以交互原型或规划形态存在。本文中的“可用”均指开发环境中的实际实现，不代表生产部署完成。
+当前版本处于 **开发版（pre-1.0）**，已有可运行的官网、登录、dsh 工作台、本体建模、文件数据资产管理与共享配置首批服务；应用中心及部分 AI 能力仍以交互原型或规划形态存在。本文中的“可用”均指开发环境中的实际实现，不代表生产部署完成。
 
 ## 目录
 
@@ -63,7 +63,7 @@ MetaOntoOS 采用“四个业务中心 + 一个共享配置中心”的组织方
 | 本体中心 | 首版可用 | 对象目录、四步创建、对象/属性/关系/语义建模、草稿与修订、核对/发布/恢复、来源绑定、本地文件识别与数据预览 |
 | 共享配置中心 | 首版可用 | 人员与身份登记、角色与授权、执行确认策略、AES-256-GCM 加密凭据、公共参数、dsh 版本与开关 |
 | AI 中心 | 首版可用 | 方法与模型资源、凭据引用、数字员工草稿与发布、原生模型设置；员工执行、AgentTeam 消费与完整工具策略尚未接通 |
-| 数据中心 | 交互原型 | 数据资产工作台与功能范围核验；真实连接器、同步和查询尚未实现 |
+| 数据中心 | 首版可用 | 已保存文件的资产目录、结构与分页记录、来源与本体消费者、资产配置及启停；与本体和识别复用数据层；外部连接器、调度和质量规则执行仍待实施 |
 | 应用中心 | 交互原型 | 应用容器、流程/表单、分析、任务与动作确认原型；真实业务写执行和对外 API 尚未实现 |
 | 企业身份与生产部署 | 规划中 | 企业 SSO/MFA、多租户生产治理、高可用、备份恢复和容量治理仍待实施 |
 
@@ -159,6 +159,7 @@ npm run migrate:shared --prefix backend
 npm run migrate:identity --prefix backend
 npm run migrate:ai --prefix backend
 npm run migrate:recognition --prefix backend
+npm run migrate:data --prefix backend
 npm run migrate:personal-ai --prefix backend
 ```
 
@@ -246,6 +247,7 @@ npm start --prefix integrations/dsh-workbench
 | 后端类型检查 | `npm run typecheck --prefix backend` | TypeScript 严格检查 |
 | 后端领域测试 | `npm test --prefix backend` | 领域、HTTP 注入与配置测试 |
 | 后端数据库测试 | `npm run test:db --prefix backend` | 真实读取、并发 CAS、历史不可变与 RLS |
+| 数据中心只读核验 | `node --import ./node_modules/tsx/dist/loader.mjs scripts/verify-data-core.ts`（在 `backend/` 运行） | 真实目录、空表、末页、来源与消费者；核对数据及本体摘要不变 |
 | 前端检查 | `npm run typecheck --prefix frontend`、`npm test --prefix frontend`、`npm run build --prefix frontend` | 类型、单元测试与生产构建 |
 | dsh 集成检查 | `npm test --prefix integrations/dsh-workbench`、`npm run typecheck --prefix integrations/dsh-workbench` | 宿主、插件、网关与运行时测试 |
 | 实际浏览器验收 | `npm run test:ontology --prefix integrations/dsh-workbench` 等 | 需要已启动的固定环境或隔离实例 |

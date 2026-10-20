@@ -136,7 +136,7 @@ function browserAccountBoundary(account){
  try{Object.defineProperty(window,'localStorage',{value:storageView(rawStores[0]),configurable:true});Object.defineProperty(window,'sessionStorage',{value:storageView(rawStores[1]),configurable:true});}catch{clearAccount();}
  let leaving=false;
  const leave=()=>{if(leaving)return;leaving=true;clearAccount();window.location.reload();};
- const accountPath=path=>path.startsWith('/api/')||['/metaontoos-platform/ontology-api','/metaontoos-platform/shared-api','/metaontoos-platform/ai-api'].some(prefix=>path===prefix||path.startsWith(prefix+'/'));
+ const accountPath=path=>path.startsWith('/api/')||['/metaontoos-platform/ontology-api','/metaontoos-platform/shared-api','/metaontoos-platform/ai-api','/metaontoos-platform/data-api'].some(prefix=>path===prefix||path.startsWith(prefix+'/'));
  window.fetch=async function(input,init){
   const url=new URL(typeof input==='string'||input instanceof URL?input:input.url,window.location.href);
   let options=init;

@@ -1,0 +1,27 @@
+export type DataAssetKind='table'|'document';
+export type DataAssetStatus='active'|'disabled';
+export interface DataAsset {
+  id:string;datasetId:string;kind:DataAssetKind;sheet:string;name:string;description:string;
+  sourceName:string;rowCount:number;columnCount:number;status:DataAssetStatus;revision:number;
+  createdAt:string;updatedAt:string|null;scope:'original'|'saved-sample';
+}
+export interface DataColumn {id:string;column:number;name:string;types:Record<string,number>}
+export interface DataPagination {page:number;pageSize:number;total:number;totalPages:number}
+export interface DataCatalogQuery {page?:number;pageSize?:number;search?:string;kind?:DataAssetKind;status?:DataAssetStatus}
+export interface DataCatalog {items:DataAsset[];pagination:DataPagination;summary:{datasets:number;assets:number;storedRows:number}}
+export interface DataSourceReference {taskId:string;fileId:string;name:string;entry:'upload'|'conversation';taskStatus:string;fileStatus:string;createdAt:string;originalAvailable:boolean}
+export interface DataConsumer {objectId:string;name:string;version:string|null;bindingCount:number}
+export interface DataAssetDetail {
+  asset:DataAsset;columns:DataColumn[];hiddenColumnCount:number;canEdit:boolean;
+  sources:DataSourceReference[];omittedSources:number;consumers:DataConsumer[];consumersRestricted:boolean;omittedConsumers:number;
+  indexBuilds:{status:string;count:number}[];
+}
+export interface DataRowsQuery {page?:number;pageSize?:number}
+export interface DataRowPage {assetId:string;columns:DataColumn[];rows:{row:number;values:string[]}[];pagination:DataPagination;scope:'original'|'saved-sample'}
+export interface DataAssetUpdate {revision:number;name:string;description:string;status:DataAssetStatus}
+export interface DataService {
+  list(query?:DataCatalogQuery,signal?:AbortSignal):Promise<DataCatalog>;
+  get(id:string,signal?:AbortSignal):Promise<DataAssetDetail>;
+  rows(id:string,query?:DataRowsQuery,signal?:AbortSignal):Promise<DataRowPage>;
+  save(id:string,input:DataAssetUpdate,signal?:AbortSignal):Promise<DataAssetDetail>;
+}

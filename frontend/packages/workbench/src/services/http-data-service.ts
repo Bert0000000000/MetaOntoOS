@@ -1,0 +1,181 @@
+import type {
+  DataAsset, DataAssetDetail, DataAssetUpdate, DataCatalog, DataCatalogQuery, DataColumn,
+  DataPagination, DataRowPage, DataRowsQuery, DataService,
+} from '../contracts/data.ts';
+
+const RESPONSE_LIMIT = 2 * 1024 * 1024;
+const record = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value));
+const count = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+const text = (value: unknown): value is string => typeof value === 'string';
+const nonempty = (value: unknown): value is string => text(value) && value.trim().length > 0;
+const timestamp = (value: unknown): value is string => text(value) && Number.isFinite(Date.parse(value));
+const scope = (value: unknown) => value === 'original' || value === 'saved-sample';
+const status = (value: unknown) => value === 'active' || value === 'disabled';
+const kind = (value: unknown) => value === 'table' || value === 'document';
+
+function validAsset(value: unknown): value is DataAsset {
+  return record(value) && ['id', 'datasetId', 'name', 'sourceName'].every(key => nonempty(value[key]))
+    && text(value.sheet) && text(value.description) && kind(value.kind) && status(value.status) && scope(value.scope)
+    && count(value.rowCount) && count(value.columnCount) && count(value.revision)
+    && timestamp(value.createdAt) && (value.updatedAt === null || timestamp(value.updatedAt));
+}
+
+function validColumns(value: unknown): value is DataColumn[] {
+  if (!Array.isArray(value)) return false;
+  const ids = new Set<string>();
+  let previous = 0;
+  return value.every(column => {
+    if (!record(column) || !nonempty(column.id) || ids.has(column.id) || !count(column.column) || column.column <= previous
+      || !text(column.name) || !record(column.types) || !Object.values(column.types).every(count)) return false;
+    ids.add(column.id); previous = column.column;
+    return true;
+  });
+}
+
+function validPagination(value: unknown, length: number, maxSize: number, query?: DataRowsQuery): value is DataPagination {
+  if (!record(value) || !count(value.page) || value.page < 1 || value.page > 1_000_000
+    || !count(value.pageSize) || value.pageSize < 1 || value.pageSize > maxSize
+    || !count(value.total) || !count(value.totalPages)) return false;
+  const pages = Math.max(1, Math.ceil(value.total / value.pageSize));
+  return value.totalPages === pages && value.page <= pages && value.page === (query?.page ?? 1)
+    && (query?.pageSize === undefined || value.pageSize === query.pageSize)
+    && length === Math.min(value.pageSize, Math.max(0, value.total - (value.page - 1) * value.pageSize));
+}
+
+function validDetail(value: unknown, id: string): value is DataAssetDetail {
+  if (!record(value) || !validAsset(value.asset) || value.asset.id !== id || !validColumns(value.columns)
+    || !count(value.hiddenColumnCount) || value.columns.length + value.hiddenColumnCount !== value.asset.columnCount
+    || typeof value.canEdit !== 'boolean' || value.canEdit && value.hiddenColumnCount > 0
+    || !count(value.omittedSources) || !count(value.omittedConsumers) || typeof value.consumersRestricted !== 'boolean') return false;
+  if (!Array.isArray(value.sources) || !value.sources.every(source => record(source)
+    && ['taskId', 'fileId', 'name', 'taskStatus', 'fileStatus'].every(key => text(source[key]))
+    && (source.entry === 'upload' || source.entry === 'conversation') && timestamp(source.createdAt) && typeof source.originalAvailable === 'boolean')) return false;
+  if (!Array.isArray(value.consumers) || !value.consumers.every(consumer => record(consumer)
+    && nonempty(consumer.objectId) && text(consumer.name) && (consumer.version === null || text(consumer.version)) && count(consumer.bindingCount))) return false;
+  if (value.consumersRestricted && value.consumers.length > 0) return false;
+  return Array.isArray(value.indexBuilds) && value.indexBuilds.every(build => record(build) && text(build.status) && count(build.count));
+}
+
+function validCatalog(value: unknown, query: DataCatalogQuery): value is DataCatalog {
+  if (!record(value) || !record(value.summary)) return false;
+  const summary = value.summary;
+  return Array.isArray(value.items) && value.items.every(validAsset)
+    && new Set(value.items.map(item => item.id)).size === value.items.length
+    && validPagination(value.pagination, value.items.length, 50, query) && record(value.summary)
+    && ['datasets', 'assets', 'storedRows'].every(key => count(summary[key]));
+}
+
+function validRows(value: unknown, id: string, query: DataRowsQuery): value is DataRowPage {
+  if (!record(value) || value.assetId !== id || !scope(value.scope) || !validColumns(value.columns) || !Array.isArray(value.rows)
+    || !validPagination(value.pagination, value.rows.length, 100, query)) return false;
+  const columns = value.columns;
+  let previous = 0;
+  return value.rows.every(row => {
+    if (!record(row) || !count(row.row) || row.row <= previous || !Array.isArray(row.values)
+      || row.values.length !== columns.length || !row.values.every(text)) return false;
+    previous = row.row;
+    return true;
+  });
+}
+
+function validatedQuery<T extends DataRowsQuery>(input: T | undefined, maxSize: number, catalog = false): T {
+  const query = input ?? {} as T;
+  if (!record(query) || Object.keys(query).some(key => !(catalog ? ['page', 'pageSize', 'search', 'kind', 'status'] : ['page', 'pageSize']).includes(key))) throw new Error('数据请求参数无效。');
+  if (query.page !== undefined && (!count(query.page) || query.page < 1 || query.page > 1_000_000)
+    || query.pageSize !== undefined && (!count(query.pageSize) || query.pageSize < 1 || query.pageSize > maxSize)) throw new Error('分页参数无效，请选择有效页码和每页数量。');
+  const values = query as DataCatalogQuery;
+  if (catalog && (values.search !== undefined && (!text(values.search) || values.search.trim().length > 200)
+    || values.kind !== undefined && !kind(values.kind) || values.status !== undefined && !status(values.status))) throw new Error('搜索或筛选参数无效。');
+  return {...query, ...(catalog && values.search !== undefined ? {search: values.search.trim()} : {})};
+}
+
+function queryString(query: DataCatalogQuery | DataRowsQuery): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) if (value !== undefined) params.set(key, String(value));
+  const result = params.toString();
+  return result ? '?' + result : '';
+}
+
+function validatedUpdate(value: DataAssetUpdate): DataAssetUpdate {
+  if (!record(value) || Object.keys(value).some(key => !['revision', 'name', 'description', 'status'].includes(key))
+    || !count(value.revision) || !status(value.status)) throw new Error('资产配置参数无效，请重新核对。');
+  if (!text(value.name) || !value.name.trim() || value.name.trim().length > 120) throw new Error('资产名称需要填写，最多 120 字。');
+  if (!text(value.description) || value.description.length > 2000) throw new Error('资产说明最多 2000 字。');
+  return {...value, name: value.name.trim()};
+}
+
+function assetPath(id: string): string {
+  if (!nonempty(id)) throw new Error('资产标识无效，请重新选择。');
+  return '/assets/' + encodeURIComponent(id);
+}
+
+const invalidResponse = () => Object.assign(new Error('数据服务返回的内容无效或与请求不一致，请重新读取。'), {code: 'INVALID_DATA_RESPONSE'});
+const tooLarge = () => Object.assign(new Error('本页数据过大，请缩小每页数量后重新读取。'), {code: 'DATA_RESPONSE_TOO_LARGE'});
+
+async function boundedJson(response: Response, signal?: AbortSignal): Promise<unknown> {
+  const length = response.headers.get('Content-Length');
+  if (length !== null && Number(length) > RESPONSE_LIMIT) { await response.body?.cancel(); throw tooLarge(); }
+  if (!response.body) return null;
+  const reader = response.body.getReader(), decoder = new TextDecoder('utf-8', {fatal: true});
+  const cancel = () => { void reader.cancel().catch(() => {}); };
+  signal?.addEventListener('abort', cancel, {once: true});
+  let size = 0, body = '';
+  try {
+    while (true) {
+      signal?.throwIfAborted();
+      const {done, value} = await reader.read();
+      signal?.throwIfAborted();
+      if (done) break;
+      size += value.byteLength;
+      if (size > RESPONSE_LIMIT) { await reader.cancel(); throw tooLarge(); }
+      body += decoder.decode(value, {stream: true});
+    }
+    body += decoder.decode();
+    try { return JSON.parse(body); } catch { return null; }
+  } finally {
+    signal?.removeEventListener('abort', cancel); reader.releaseLock();
+  }
+}
+
+/** The API is the only authority for data assets, their rows and saved configuration. */
+export function createHttpDataService(options: {fetch?: typeof globalThis.fetch; baseUrl?: string} = {}): DataService {
+  const fetcher = options.fetch ?? globalThis.fetch, base = (options.baseUrl ?? '/metaontoos-platform/data-api').replace(/\/$/, '');
+  if (!/^\/(?!\/)[^?#]*$/.test(base) || base.includes('\\')) throw new Error('数据服务必须使用同源路径。');
+  async function request(path: string, method: 'GET' | 'PUT', body?: DataAssetUpdate, signal?: AbortSignal): Promise<unknown> {
+    signal?.throwIfAborted();
+    const response = await fetcher(base + path, {method, credentials: 'same-origin', cache: 'no-store', signal,
+      headers: {Accept: 'application/json', ...(body ? {'Content-Type': 'application/json'} : {})},
+      ...(body ? {body: JSON.stringify(body)} : {})});
+    const value = await boundedJson(response, signal);
+    signal?.throwIfAborted();
+    if (!response.ok) throw Object.assign(new Error(record(value) && text(value.message) && value.message.length <= 1000
+      ? value.message : `数据服务请求失败（${response.status}），请重试；当前输入仍保留。`), {
+      status: response.status, code: record(value) && text(value.code) ? value.code : 'DATA_API_UNAVAILABLE',
+    });
+    return value;
+  }
+  return {
+    async list(input, signal) {
+      const query = validatedQuery(input, 50, true), value = await request('/assets' + queryString(query), 'GET', undefined, signal);
+      if (!validCatalog(value, query)) throw invalidResponse();
+      return value;
+    },
+    async get(id, signal) {
+      const value = await request(assetPath(id), 'GET', undefined, signal);
+      if (!validDetail(value, id)) throw invalidResponse();
+      return value;
+    },
+    async rows(id, input, signal) {
+      const query = validatedQuery(input, 100), value = await request(assetPath(id) + '/rows' + queryString(query), 'GET', undefined, signal);
+      if (!validRows(value, id, query)) throw invalidResponse();
+      return value;
+    },
+    async save(id, input, signal) {
+      const update = validatedUpdate(input), value = await request(assetPath(id), 'PUT', update, signal);
+      if (!validDetail(value, id)) throw invalidResponse();
+      if (value.asset.revision !== update.revision + 1 || value.asset.name !== update.name || value.asset.description !== update.description || value.asset.status !== update.status)
+        throw Object.assign(new Error('资产配置保存读回不一致，无法确认保存结果；当前输入仍保留。'), {code: 'DATA_SAVE_READBACK_MISMATCH'});
+      return value;
+    },
+  };
+}

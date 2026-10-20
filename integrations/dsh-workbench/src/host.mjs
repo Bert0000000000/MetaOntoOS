@@ -7,6 +7,7 @@ import { registerPlatformHost } from './platform-host.mjs';
 import { registerWebsiteHost } from './website-host.mjs';
 import { registerOntologyApiHost, readOntologyApiConfig } from './ontology-api-host.mjs';
 import {registerAiApiHost} from './ai-api-host.mjs';
+import {registerDataApiHost} from './data-api-host.mjs';
 import {registerSharedApiHost} from './shared-api-host.mjs';
 import { registerAccountAuthHost } from './account-auth-host.mjs';
 import {registerPersonalAiApiHost} from './personal-ai-api-host.mjs';
@@ -32,6 +33,7 @@ export async function apply(ctx) {
     await registerSharedApiHost(ctx,{packageRoot, config: privateConfig});
     await registerPersonalAiApiHost(ctx,{packageRoot,config:privateConfig});
     await registerAiApiHost(ctx,{packageRoot, config: privateConfig});
+    await registerDataApiHost(ctx,{packageRoot, config: privateConfig});
     registerDshRuntimeHost(ctx,{packageRoot, config: privateConfig});
     const recognition=await registerRecognitionHost(ctx,{packageRoot,config:privateConfig});
     registerMetaOntoOSCharts(ctx,{config:privateConfig,origin:process.env.METAONTOOS_PUBLIC_ORIGIN??`http://127.0.0.1:${ctx.webServer.port}`,bindings:recognition.bindings});

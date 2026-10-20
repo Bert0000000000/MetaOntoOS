@@ -1,0 +1,98 @@
+import {readOntologyApiConfig,sessionCookieHeader} from './ontology-api-host.mjs';
+import {readRequestBody,closeIncompleteRequest} from './recognition-body.mjs';
+
+const prefix='/metaontoos-platform/data-api';
+const requestBytes=16*1024,responseBytes=2*1024*1024;
+const identityHeader=/^(?:x-(?:user|workspace|operator|principal|tenant|role)(?:-|$)|x-forwarded-|forwarded$)/i;
+const utf8=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
+
+function validAssetId(id){
+ if(id.length>1500)return false;
+ if(/^[a-f0-9]{64}\.d$/.test(id))return true;
+ const match=/^[a-f0-9]{64}\.t\.([A-Za-z0-9_-]+)$/.exec(id);
+ if(!match)return false;
+ try{
+  const bytes=Buffer.from(match[1],'base64url'),sheet=utf8.decode(bytes);
+  return sheet.length>0&&sheet.length<=200&&!sheet.includes('\0')&&Buffer.from(sheet,'utf8').toString('base64url')===match[1];
+ }catch{return false;}
+}
+function route(path){
+ if(path==='/assets')return {kind:'catalog',methods:['GET']};
+ const match=/^\/assets\/([^/]+)(\/rows)?$/.exec(path);
+ return match&&validAssetId(match[1])?{kind:match[2]?'rows':'asset',methods:match[2]?['GET']:['GET','PUT']}:undefined;
+}
+function validQuery(kind,raw,method){
+ if(method!=='GET'||kind==='asset')return false;
+ try{decodeURIComponent(raw.replaceAll('+',' '));}catch{return false;}
+ const query=new URLSearchParams(raw),allowed=kind==='catalog'?['page','pageSize','search','kind','status']:['page','pageSize'];
+ for(const [key,value]of query){
+  if(!allowed.includes(key)||query.getAll(key).length!==1)return false;
+  if(['page','pageSize'].includes(key)&&(!/^[1-9][0-9]*$/.test(value)||Number(value)>(key==='page'?1000000:kind==='catalog'?50:100)))return false;
+  if(key==='search'&&value.trim().length>200)return false;
+  if(key==='kind'&&!['table','document'].includes(value))return false;
+  if(key==='status'&&!['active','disabled'].includes(value))return false;
+ }
+ return true;
+}
+function validUpdate(value){
+ return !!value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===4&&Object.keys(value).every(key=>['revision','name','description','status'].includes(key))
+  &&Number.isSafeInteger(value.revision)&&value.revision>=0&&typeof value.name==='string'&&value.name.trim().length>0&&value.name.trim().length<=120
+  &&typeof value.description==='string'&&value.description.length<=2000&&['active','disabled'].includes(value.status);
+}
+
+/** A bounded business transport; authority always comes from the host and platform session. */
+export function createDataApiHandler({config,authorize,origin,timeoutMs=15000}){
+ return async(req,res)=>{
+  const finish=(status,message)=>{
+   closeIncompleteRequest(req,res);if(res.destroyed||res.writableEnded||res.headersSent)return;
+   res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify({message}));
+  };
+  const rejection=authorize(req);
+  if(rejection!==undefined)return finish(rejection,'需要当前工作台的操作员访问授权。');
+  if(!config)return finish(503,'数据业务服务尚未配置，当前输入仍保留。');
+  const callerOrigin=typeof origin==='function'?origin():origin;
+  if(req.headers['sec-fetch-site']==='cross-site'||req.headers.origin&&req.headers.origin!==callerOrigin||req.method!=='GET'&&req.headers.origin!==callerOrigin)return finish(403,'仅允许当前工作台的同源操作。');
+  if(Object.keys(req.headers).some(name=>identityHeader.test(name)))return finish(400,'调用者不能指定工作区或人员身份。');
+  const raw=req.url;
+  if(typeof raw!=='string'||raw.length>8192||!raw.startsWith(prefix+'/')||/[\\\u0000-\u0020\u007f#]/.test(raw))return finish(400,'请求路径无效。');
+  const suffix=raw.slice(prefix.length),separator=suffix.indexOf('?'),path=separator<0?suffix:suffix.slice(0,separator);
+  if(path.includes('%')||path.split('/').some(part=>part==='.'||part==='..'))return finish(400,'请求路径无效。');
+  const target=route(path);
+  if(!target)return finish(404,'数据接口不存在。');
+  if(!target.methods.includes(req.method))return finish(405,'该接口不支持此操作。');
+  if(separator>=0&&!validQuery(target.kind,suffix.slice(separator+1),req.method))return finish(400,'查询参数无效。');
+  const abort=new AbortController(),disconnected=()=>{if(!res.writableEnded)abort.abort();};
+  req.once('aborted',disconnected);res.once('close',disconnected);
+  const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(timeoutMs)]);
+  try{
+   let body;
+   if(req.method==='PUT'){
+    if(String(req.headers['content-type']??'').split(';',1)[0].trim().toLowerCase()!=='application/json')return finish(415,'请使用 JSON 业务请求。');
+    if(Number(req.headers['content-length'])>requestBytes)return finish(413,'提交内容超过允许大小，当前输入仍保留。');
+    try{body=await readRequestBody(req,requestBytes,signal);}
+    catch(error){return finish(signal.aborted?503:error.status??400,'请求读取失败或超时，当前输入仍保留。');}
+    let value;try{value=JSON.parse(utf8.decode(body));}catch{return finish(400,'资产配置请求无效，当前输入仍保留。');}
+    if(!validUpdate(value))return finish(400,'资产配置字段无效，当前输入仍保留。');
+   }
+   const cookie=config.authMode==='account'?sessionCookieHeader(req):undefined;
+   const response=await fetch(config.origin+'/api/data'+suffix,{method:req.method,headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',...(cookie?{Cookie:cookie}:{}),...(body===undefined?{}:{'Content-Type':'application/json',...(config.authMode==='account'?{Origin:callerOrigin}:{})})},body,redirect:'error',signal});
+   const parts=[];let bytes=0;
+   for await(const part of response.body??[]){
+    bytes+=part.length;
+    if(bytes>responseBytes){abort.abort();return finish(502,'数据响应超过 2 MiB，请缩小页面后重试。');}
+    parts.push(part);
+   }
+   if(response.headers.get('content-type')?.split(';',1)[0].trim().toLowerCase()!=='application/json')return finish(502,'数据业务服务响应无效，请重试。');
+   let payload;try{payload=utf8.decode(Buffer.concat(parts));JSON.parse(payload);}catch{return finish(502,'数据业务服务响应无效，请重试。');}
+   if(res.destroyed||res.writableEnded)return;
+   res.writeHead(response.status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(payload);
+  }catch{if(!res.destroyed)finish(503,'数据业务服务暂不可用，请重试；当前输入仍保留。');}
+  finally{req.off('aborted',disconnected);res.off('close',disconnected);}
+ };
+}
+export async function registerDataApiHost(ctx,{packageRoot,config:providedConfig}){
+ const config=providedConfig===undefined?await readOntologyApiConfig(packageRoot):providedConfig;
+ const handler=createDataApiHandler({config,authorize:req=>ctx.connection.requestRejection(req),origin:`http://127.0.0.1:${ctx.webServer.port}`});
+ ctx.effect(()=>ctx.webServer.register({kind:'prefix',path:prefix,handler}));
+ return Boolean(config);
+}

@@ -13,9 +13,10 @@ import * as schema from './schema.ts';
 import {localSourceInformation,type LocalSourceAdoption} from './local-sources.ts';
 import {validateLocalPreviewRequest} from './local-data-preview.ts';
 import {ensureFileBindings} from './file-bindings.ts';
-import {cachedStoredDataSet,dataSetExists,persistParsedData,previewStoredData,sourceDataSetId,storedDataSet,type StoredDataSetCache} from '../recognition/data-store.ts';
+import {cachedStoredDataSet,dataSetExists,persistParsedData,previewStoredData,sourceDataSetId,storedDataSet,type StoredDataSetCache} from '../data/file-store.ts';
 import {parseRecognitionFiles} from '../recognition/parser.ts';
 import {formalObjectReleases} from '../../../frontend/packages/workbench/src/services/object-publication.ts';
+import {requireFullDataAccess,includesLegacyData} from '../data/legacy-access.ts';
 type Database=PostgresJsDatabase<typeof schema>;
 type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
 export type OntologyTransaction=Tx;
@@ -34,7 +35,9 @@ export class OntologyRepository {
       const [workspace]=await tx.select().from(schema.workspaces).where(eq(schema.workspaces.id,this.config.workspaceId)).for('update');
       if(!workspace) throw new DomainError('当前操作员无权访问此工作区。',403,'FORBIDDEN');
       if(inserted.length) await tx.insert(schema.modelHistory).values({workspaceId:this.config.workspaceId,revision:0,snapshot:initial});
-      return await fn(tx,workspace.snapshot);
+      const result=await fn(tx,workspace.snapshot);
+      if(this.authorize&&includesLegacyData(result))await requireFullDataAccess(tx,this.config);
+      return result;
     }); } catch(error) {
       const cause=(error as {cause?:{code?:string};code?:string});
       if(cause.code==='23505'||cause.cause?.code==='23505') conflict('唯一标识或修订冲突，请重新读取后核对。');
@@ -62,7 +65,7 @@ export class OntologyRepository {
   }
   load():Promise<OntologySnapshot> {return this.transaction(async(_tx,snapshot)=>snapshot,'read');}
   /** Recognition shares the authorization and workspace lock of every model mutation. */
-  withRecognitionTransaction<T>(fn:(tx:Tx,snapshot:OntologySnapshot,scope:RuntimeConfig)=>Promise<T>,action:'read'|'write'='write'):Promise<T>{return this.transaction((tx,snapshot)=>fn(tx,snapshot,this.config),action);}
+  withRecognitionTransaction<T>(fn:(tx:Tx,snapshot:OntologySnapshot,scope:RuntimeConfig)=>Promise<T>,action:'read'|'write'='write',dataAction:'read'|'write'='read'):Promise<T>{return this.transaction(async(tx,snapshot)=>{if(this.authorize){await requireFullDataAccess(tx,this.config);if(dataAction==='write')await requireFullDataAccess(tx,this.config,'write');}return fn(tx,snapshot,this.config);},action);}
   persistRecognitionModel(tx:Tx,model:OntologyModel,current:OntologySnapshot):Promise<OntologySnapshot>{validateTransition(current.model,model);return this.writeModel(tx,model,current);}
   private modelingContext() {return {secret:this.config.apiToken,workspaceId:this.config.workspaceId};}
   command(command:ModelingCommand,revision:number):Promise<OntologySnapshot> {
@@ -87,6 +90,7 @@ export class OntologyRepository {
       validateLocalPreviewRequest({objectId:request.objectId,mode:'local',...(request.limit===undefined?{}:{limit:request.limit}),...(request.pagination===undefined?{}:{pagination:request.pagination})});
     }
     const result=await this.transaction(async(tx,current)=>{
+      if(this.authorize)await requireFullDataAccess(tx,this.config);
       const published=request.mode!=='local',base=published?previewData(current,request):undefined;
       if(base&&(base.status==='unpublished'||base.status==='object-missing'))return base;
       const release=published?formalObjectReleases(current.model,request.objectId).find(release=>release.version===base!.modelVersion):undefined;
@@ -100,7 +104,7 @@ export class OntologyRepository {
     // Recheck revocation/revision before returning any rows.
     return this.transaction(async(_tx,current)=>{if(current.revision!==result.revision)throw new DomainError('本体定义已变化，请刷新后重新读取预览。',409,'PREVIEW_STALE');return result;},'read');
   }
-  localSources(objectId?:string) {return this.transaction((tx,current)=>this.readLocalSources(tx,current,objectId),'read');}
+  localSources(objectId?:string) {return this.transaction(async(tx,current)=>{if(this.authorize)await requireFullDataAccess(tx,this.config);return this.readLocalSources(tx,current,objectId);},'read');}
   /** Idempotently bind already-adopted file datasets to their object definitions. */
   bindAdoptedFiles(){return this.transaction(async(tx,current)=>{
     const information=await this.readLocalSources(tx,current);

@@ -1,6 +1,6 @@
 import {sql} from 'drizzle-orm';
 import {createHash} from 'node:crypto';
-import {storedDataSet} from './data-store.ts';
+import {storedDataSet,assertStoredAssetEnabled} from '../data/file-store.ts';
 import {DomainError} from '../ontology/domain.ts';
 import type {OntologyTransaction} from '../ontology/repository.ts';
 import type {RecognitionTask} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
@@ -33,6 +33,7 @@ export async function loadEngineInput(tx:OntologyTransaction,workspace:string,ta
    if(columns.some(c=>c.length>120))throw new DomainError('工作表列名超过120字，请调整表头后重试。',422,'ENGINE_HEADERS');
    if(new Set(columns).size!==columns.length||columns.some(c=>!c))throw new DomainError('表头重复或为空，请先调整表头。',422,'ENGINE_HEADERS');
    input.headers[sheet]=columns;sources.push({sheet,fileId:file.id,originalSheet:table.sheet});
+   await assertStoredAssetEnabled(tx,workspace,dataset.id,table.sheet);
    const rows=await tx.execute(sql`select original_row as row,values from metaontoos_ontology.recognition_data_rows where workspace_id=${workspace} and dataset_id=${dataset.id} and sheet=${table.sheet} order by row_index`) as unknown as {row:number;values:string[]}[];
    if(rows.length!==table.dataRowCount)throw new DomainError('完整数据行数量与入库记录不一致。',422,'ENGINE_DATA_INCOMPLETE');
    for(const row of rows){

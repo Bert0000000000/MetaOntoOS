@@ -1,0 +1,5 @@
+# Reproducible runtime evidence is local output, not application source.
+*.json
+*.jpg
+*.png
+*.log

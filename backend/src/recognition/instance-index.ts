@@ -4,7 +4,7 @@ import type {OntologyTransaction} from '../ontology/repository.ts';
 import type {OntologySnapshot} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
 import type {BuildRecognitionIndexInput,RecognitionIndexBinding,RecognitionIndexBuild,RecognitionIndexCounts,RecognitionIndexSuggestion,RecognitionTask} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
 import {DomainError} from '../ontology/domain.ts';
-import {storedDataSet} from './data-store.ts';
+import {storedDataSet,assertStoredAssetEnabled} from '../data/file-store.ts';
 
 const rows=<T>(value:unknown)=>value as T[];
 const clean=(value:unknown)=>String(value??'').trim().replace(/\s+/g,' ');
@@ -18,6 +18,7 @@ function columnIndex(table:{columns:{column:number;name:string}[]},field:string)
 }
 
 async function storedRows(tx:OntologyTransaction,workspace:string,datasetId:string,sheet:string):Promise<StoredRow[]>{
+  await assertStoredAssetEnabled(tx,workspace,datasetId,sheet);
   return rows<StoredRow>(await tx.execute(sql`select row_index,original_row as row,values from metaontoos_ontology.recognition_data_rows where workspace_id=${workspace} and dataset_id=${datasetId} and sheet=${sheet} order by row_index`));
 }
 

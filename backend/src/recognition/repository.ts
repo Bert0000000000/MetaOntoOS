@@ -6,7 +6,7 @@ import {validateRecognitionResult,adoptRecognitionCandidates,keys,text,fingerpri
 import {resetRecognitionWorkflow,recognitionDraft} from './workflow.ts';
 import {captureLocalSources} from '../ontology/local-sources.ts';
 import {ensureFileBindings} from '../ontology/file-bindings.ts';
-import {boundedRecognitionFile,persistParsedData} from './data-store.ts';
+import {boundedRecognitionFile,persistParsedData,storedDataSet,assertStoredAssetEnabled} from '../data/file-store.ts';
 import {buildRecognitionIndex,suggestRecognitionIndexFields} from './instance-index.ts';
 import {loadEngineInput} from './engine-input.ts';
 import type {RecognitionTask,RecognitionRun,RecognitionFile,RecognitionAnalysisResult,RecognitionAdoptionInput,RecognitionAdoptionResult,RecognitionSelection,SaveRecognitionDraftInput,BuildRecognitionIndexInput,SuggestRecognitionIndexInput,RecognitionIndexSuggestion} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
@@ -70,7 +70,7 @@ export class RecognitionRepository {
     }
     for(const original of originals){const file=files.find(file=>file.id===original.fileId)!;await tx.execute(sql`insert into metaontoos_ontology.recognition_attachments(workspace_id,task_id,id,sha256,original) values(${scope.workspaceId},${task.id},${file.id},${file.sha256},decode(${original.bytes.toString('base64')},'base64'))`);}
     return task;
-  });}
+  },'write','write');}
   removeFile(id:string,fileId:string,revision:number):Promise<RecognitionTask>{return this.ontology.withRecognitionTransaction(async(tx,_current,scope)=>{
     const task=await taskRow(tx,scope.workspaceId,id);assertRevision(task.revision,revision);
     if(task.status==='running')throw new DomainError('请先取消正在进行的分析。',409,'TASK_STATE');
@@ -110,11 +110,18 @@ export class RecognitionRepository {
     task.files=files;task.selections=selections;task.candidates=[];task.questions=[];task.status='parsed';task.targetModelRevision=current.revision;delete task.error;
     task.workflow=resetRecognitionWorkflow(task,1);
     return save(tx,scope.workspaceId,task);
-  });}
+  },'write','write');}
   begin(id:string,revision:number):Promise<{task:RecognitionTask;snapshot:import('../../../frontend/packages/workbench/src/contracts/ontology.ts').OntologySnapshot;runId:string}>{return this.ontology.withRecognitionTransaction(async(tx,snapshot,scope)=>{
     const task=await taskRow(tx,scope.workspaceId,id);assertRevision(task.revision,revision);
     if(task.status==='running')throw new DomainError('该任务已有进行中的分析。',409,'TASK_STATE');
     if(task.files.some(file=>file.status!=='parsed'))throw new DomainError('请先处理未解析或不支持的文件。',422,'INPUT_NOT_PARSED');
+    // Every inference path (tables, text, or mixed legacy transport) shares this gate.
+    for(const file of task.files){
+      const dataset=file.dataSetId?await storedDataSet(tx,scope.workspaceId,file.dataSetId):undefined;
+      if(!dataset||dataset.sha256!==file.sha256)throw new DomainError('文件的已保存数据集尚未就绪，请先重新解析原文件。',422,'ENGINE_DATA_UNAVAILABLE');
+      for(const table of file.tables)await assertStoredAssetEnabled(tx,scope.workspaceId,dataset.id,table.sheet);
+      if(file.blocks.length)await assertStoredAssetEnabled(tx,scope.workspaceId,dataset.id,'','document');
+    }
     if(task.runs.length>=10)throw new DomainError('单任务最多10次分析，请创建新任务。',422,'RUN_LIMIT');
     const runId=randomUUID(),run:RecognitionRun={id:runId,startedAt:now(),targetModelRevision:snapshot.revision,status:'running',provenance:'server-analyzer'};
     task.runs.push(run);task.status='running';task.activeRunId=runId;task.targetModelRevision=snapshot.revision;task.candidates=[];task.questions=[];delete task.error;

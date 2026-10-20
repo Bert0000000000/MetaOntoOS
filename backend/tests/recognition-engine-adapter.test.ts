@@ -1,5 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {PgDialect} from 'drizzle-orm/pg-core';
+import type {SQL} from 'drizzle-orm';
 import {adaptEngineResult,validateDiscovery} from '../src/recognition/engine-adapter.ts';
 import {emptyModel} from '../src/ontology/domain.ts';
 import {validateRecognitionResult,adoptRecognitionCandidates} from '../src/recognition/domain.ts';
@@ -12,6 +14,20 @@ function fixture(){
  const draft={classes:[{id:'supplier',name:'供应商',properties:[{id:'code',name:'供应商编码',dataType:'string'},{id:'region',name:'区域',dataType:'string'}],identity:['code','region'],identityStatus:'confirmed'}],relationships:[],mappings:[{classId:'supplier',sheet:'opaque-b',bindings:{code:'Supplier Code',region:'Region'}}]};
  const snapshot:any={model:emptyModel()},execution={provider:'test',model:'test',runId:'run'};
  return {task,sources,draft,snapshot,execution};
+}
+function storedEngineFixture(task:any,disabledDataset?:string){
+ const datasets=new Map<string,any>(task.files.map((file:any)=>[file.dataSetId,{id:file.dataSetId,sha256:file.sha256,metadata:{tables:file.tables.map((table:any)=>({...table,
+  scope:'original',rowCount:200,dataRowCount:2,sampledRows:1,sampleLimit:1,rows:table.rows.slice(0,1),
+  columns:table.columns.map((column:any)=>({...column,nonEmpty:2,distinct:2,types:{string:2}}))})),blocks:[]}}]));
+ const dialect=new PgDialect();
+ return {execute:async(query:SQL)=>{
+  const {sql:text,params}=dialect.sqlToQuery(query),dataset=params.find(value=>typeof value==='string'&&datasets.has(value));
+  if(typeof dataset!=='string')throw new Error('Engine queries must identify a stored fixture dataset.');
+  if(text.includes('from metaontoos_ontology.recognition_data_sets'))return [datasets.get(dataset)];
+  if(text.includes('from metaontoos_data.asset_settings'))return dataset===disabledDataset?[{status:'disabled'}]:[];
+  if(text.includes('from metaontoos_ontology.recognition_data_rows'))return [{row:2,values:['0001','2026-01-01']},{row:200,values:['0002','2026-02-01']}];
+  throw new Error('Unexpected SQL in read-only engine fixture: '+text);
+ }};
 }
 test('aliases retain exact second-file provenance and composite identity remains proposed',()=>{
  const f=fixture(),r=adaptEngineResult(f.task,f.snapshot,{draft:f.draft,quality:{valid:true}},f.sources,f.execution),c:any=r.candidates[0];
@@ -38,10 +54,15 @@ test('classification inheritance never becomes organizational parent and unmappe
 });
 test('loads persisted rows beyond preview, preserving original strings and separate same-name sheets',async()=>{
  const f=fixture();for(const file of f.task.files)file.dataSetId='dataset-'+file.id;
- let calls=0;const tx:any={execute:async()=>{const file=f.task.files[Math.floor(calls++/2)];return calls%2?[{id:file.dataSetId,sha256:file.sha256,metadata:{tables:file.tables.map((t:any)=>({...t,scope:'original',dataRowCount:2})),blocks:[]}}]:[{row:2,values:['0001','2026-01-01']},{row:200,values:['0002','2026-02-01']}];}};
- const prepared=await loadEngineInput(tx,'authorized-workspace',f.task,'instructions');
+ const tx=storedEngineFixture(f.task);
+ const prepared=await loadEngineInput(tx as never,'authorized-workspace',f.task,'instructions');
  assert.equal(prepared.input.rows.length,4);assert.equal(prepared.input.rows[1].row,200);assert.equal(prepared.input.rows[0].values['Supplier Code'],'0001');
  assert.notEqual(prepared.sources[0].sheet,prepared.sources[1].sheet);assert.equal(prepared.sources[1].sheet,engineSheetId('b','Rows'));
+});
+test('engine input refuses a disabled stored sheet instead of returning its persisted rows',async()=>{
+ const f=fixture();for(const file of f.task.files)file.dataSetId='dataset-'+file.id;
+ const tx=storedEngineFixture(f.task,'dataset-b');
+ await assert.rejects(loadEngineInput(tx as never,'authorized-workspace',f.task,'instructions'),error=>(error as {code?:string;status?:number}).code==='ASSET_DISABLED'&&(error as {status?:number}).status===409);
 });
 test('adoption uses explicit alias mappings and leaves composite source identity unresolved',()=>{
  const f=fixture(),r=adaptEngineResult(f.task,f.snapshot,{draft:f.draft},f.sources,f.execution),model=emptyModel();model.working.objects.push(r.candidates[0].definition as any);
