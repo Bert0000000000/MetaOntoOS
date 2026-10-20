@@ -1,0 +1,13 @@
+{
+  "at": "2026-10-20T12:13:48.121Z",
+  "workspace": "shared-development",
+  "changedTables": [],
+  "missingOrChangedPriorUsers": 0,
+  "missingOrChangedPriorStorage": 0,
+  "newBusinessRows": {
+    "metaontoos_data.object_state": 0,
+    "metaontoos_application.proposals": 0,
+    "metaontoos_application.receipts": 0,
+    "metaontoos_application.audit": 0
+  }
+}

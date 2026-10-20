@@ -1,0 +1,9 @@
+{
+  "at": "2026-10-20T10:55:03.985Z",
+  "provider": "verified existing local Supabase Auth / GoTrue",
+  "status": 200,
+  "name": "GoTrue",
+  "version": "v2.195.0",
+  "tlsCaVerified": true,
+  "mutations": 0
+}

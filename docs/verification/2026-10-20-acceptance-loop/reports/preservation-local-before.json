@@ -1,0 +1,89 @@
+{
+  "at": "2026-10-20T07:29:24.575Z",
+  "workspace": "local-ontology",
+  "tables": {
+    "ontology.workspaces": {
+      "count": 1,
+      "hash": "6077c6d72e75db50ad3586c27214df8127e81ae94709d219305a4b52116cba73"
+    },
+    "ontology.objects": {
+      "count": 33,
+      "hash": "eda76105b70207b20bd3e7c08de9f3d661ebff8e3cb8fc159447e7aa033f7968"
+    },
+    "ontology.drafts": {
+      "count": 12,
+      "hash": "8162a0dda860dacd4c04a91ba4216777717f74f12e2bbd30d2b25397b4996b66"
+    },
+    "ontology.model_history": {
+      "count": 22,
+      "hash": "d5ec1f734c0078fb814516b56a7933e79bfa8bbd353db0e0563bde289cd3fd5a"
+    },
+    "ontology.draft_history": {
+      "count": 55,
+      "hash": "a08d46cb5e7a0a2bd34bee49470e4a847d7620d1941a8e8793ebd17ab626afd0"
+    },
+    "ontology.recognition_tasks": {
+      "count": 4,
+      "hash": "9e251c0fe48b45aa21d02368e0defb126919c46b250f25297e2bec104fc97ba0"
+    },
+    "ontology.recognition_adoptions": {
+      "count": 4,
+      "hash": "86efb06055f5d157601d5960a2a11a8e463eeba9c57757aac3c1584cd9256d1f"
+    },
+    "ontology.recognition_data_sets": {
+      "count": 2,
+      "hash": "427c60b8de7d347831c684833a434ed8eae5487d04ee3c979016002bdcf5204c"
+    },
+    "ontology.recognition_data_rows": {
+      "count": 13369,
+      "hash": "4d61bb0fa26eb70322eb78232d4853514745bb406a35274381ba5e4d26a62047"
+    },
+    "ontology.recognition_data_aliases": {
+      "count": 1,
+      "hash": "8578665e8b66b57f8f141e04cab47f01cdc1cc6878eec70dc12c97c4b8d457cd"
+    },
+    "metaontoos_shared.workspaces": {
+      "count": 1,
+      "hash": "0bfbe3fdbfa9e79b5586a1f71dde5623fd507d6d452decfd27804aebeed2790b"
+    },
+    "metaontoos_data.asset_settings": {
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "users": [
+    {
+      "id": "0a306fb6-2dda-4e31-bb79-c0c45173cbec",
+      "created_at": "2026-10-17T11:07:05.034Z"
+    },
+    {
+      "id": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+      "created_at": "2026-10-15T05:48:35.579Z"
+    },
+    {
+      "id": "11178126-724c-475c-a488-5fbf35130c7a",
+      "created_at": "2026-10-17T11:07:05.634Z"
+    },
+    {
+      "id": "1cbe5a43-3ba0-4b60-ad09-0c5e26bbf708",
+      "created_at": "2026-10-17T11:03:13.189Z"
+    },
+    {
+      "id": "5012727c-a517-420c-889b-0f5a4b7058f8",
+      "created_at": "2026-10-17T10:54:36.307Z"
+    },
+    {
+      "id": "7190c69f-1292-4e50-965b-fc3ae828c0f8",
+      "created_at": "2026-10-17T11:07:03.218Z"
+    },
+    {
+      "id": "c04b77e3-bfef-46c0-8e44-c8ada068274b",
+      "created_at": "2026-10-17T11:03:14.407Z"
+    },
+    {
+      "id": "c7723f21-9ad6-4368-bc7e-c3cb9243525e",
+      "created_at": "2026-10-17T11:03:14.812Z"
+    }
+  ],
+  "storage": []
+}

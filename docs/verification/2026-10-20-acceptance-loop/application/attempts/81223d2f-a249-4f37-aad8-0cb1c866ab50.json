@@ -1,0 +1,24 @@
+{
+  "at": "2026-10-20T11:30:37.435Z",
+  "workspaceId": "test-application-ui-81223d2f-a249-4f37-aad8-0cb1c866ab50",
+  "origin": "http://127.0.0.1:63649",
+  "apiPort": 63650,
+  "provider": "real local GoTrue",
+  "database": "metaontoos_personal_ai_8e40a4114c",
+  "checks": [],
+  "errors": [],
+  "modelCalls": 0,
+  "preexistingUsersHash": "e140c78ed4a033294f400d79c275fe228212a2247b5a04dbeaa2aee5eadcdcff",
+  "clientSha256": "39410ed32d80d4e119f29c2b5490594b1307129a4e2ab359d28b5f5607b22618",
+  "sourceHashes": {
+    "backend/src/application/repository.ts": "c769c270f1d76c210f208f612db62b8f3c0360e7a7a16be9a229ee49ac382483",
+    "integrations/dsh-workbench/src/client.tsx": "da6945054a1fa8dbfd2148cefa7de0cc5b106549802f9232310b8f483695f301",
+    "frontend/packages/workbench/src/features/application/AppPage.tsx": "310dff126e9e8baa14b6847693473167642165c249f1533874f2c40bf81800e9",
+    "integrations/dsh-workbench/src/metaontoos-application-host.mjs": "4d85fdc81f3dbba2ea2a9430e9dab5b8fdbff49b81b856238c3bbd7ba4581fbd"
+  },
+  "failure": "Error: Owned service readiness deadline\n    at ready (file:///C:/Users/houuu/.codex/worktrees/acceptance-loop-fixes/MetaPlatform-Ontology/backend/scripts/verify-application-browser.mjs:36:208)\n    at async file:///C:/Users/houuu/.codex/worktrees/acceptance-loop-fixes/MetaPlatform-Ontology/backend/scripts/verify-application-browser.mjs:60:222",
+  "preexistingProviderUsersPreserved": true,
+  "generatedUsersCleaned": 0,
+  "workspaceCleaned": true,
+  "finishedAt": "2026-10-20T11:31:23.431Z"
+}

@@ -1,0 +1,19 @@
+# 2026-10-20 本地验收闭环交付证据
+
+代码工作区：`codex/acceptance-loop-fixes`。浏览器业务代码验证版本为 `6b4f9c244b7cebf94a88ec5a292125d02f90b347`；后续严格验收守卫修正为 `4b21e3b8a08c4310b5213e0070ba9f5bdc689594`，client 未改变。证据文档提交单独记录。源码与实际服务 client 哈希见 [source-receipt.json](source-receipt.json)。
+
+最新完整真实验收为 [11 项 GoTrue / 生产 API / 官方工作台报告](application/b5af9b50-5e69-4a4b-907b-03b36caee2d5/report.json)。生成账号、隔离端口、运行目录与受限数据库均属于本次验收；实际注册工具通过原生 `ctx.tools.execute` 和真实账号绑定调用，未发起外部模型请求。此证据不表示云端部署或完整外部 LLM 对话。
+
+- [桌面执行与审计](application/b5af9b50-5e69-4a4b-907b-03b36caee2d5/application-result-audit-desktop.png)
+- [390px 执行读回](application/b5af9b50-5e69-4a4b-907b-03b36caee2d5/application-result-390.png)
+- [暗色控件](application/b5af9b50-5e69-4a4b-907b-03b36caee2d5/application-dark.png)
+- [已过期提案](application/b5af9b50-5e69-4a4b-907b-03b36caee2d5/application-expired.png)
+- [当前确认组撤销](application/b5af9b50-5e69-4a4b-907b-03b36caee2d5/application-group-revoked.png)
+
+`application/attempts/` 保留各次准备、断言修正和验收尝试的已清理报告；它们是历史过程，不能作为当前通过结论。`application/76a4…/` 是上一版完整 11 项证据；最终列表同步和文案以 `b5af…` 为准。
+
+`reports/` 原样保留此前各模块报告及审查记录；其中当时尚未完成的专用库、工作台或后续模块检查，应以 Task 9 最终报告为准。原始两张 preflight 表、任务账本与 Ruling 行保存在 [progress-original.md](progress-original.md)，实施决策与代价保存在 [rulings.md](rulings.md)。固定上传和 Agent 附件两条文件路径均保留。
+
+后台完整源码测试 **256/256**，最终数据库回归 **122/122**；其余检查的精确范围、次数与跳过项见 [Task 9 报告](task-9-report.md) 和 [checks.json](checks.json)。专用库已删除，原私有配置已按字节和哈希恢复；控制器独立核对原工作区、Auth/storage、受限角色和共享 PID/启动时间均保留，见 [database-cleanup.json](database-cleanup.json) 与 `reports/` 中最终保全回执。
+
+在另一次专用真实账号验收前，须自行准备受限角色可用、已迁移且具有所有权注释的专用测试数据库，并向 `METAONTOOS_APPLICATION_DATABASE_RECEIPT` 指定其私有回执。`NODE_ENV=test`、`METAONTOOS_TEST_DATABASE_NAME` 与实际数据库名必须一致；`METAONTOOS_ACCEPTANCE_MUTATIONS=true` 显式允许测试范围写入。`npm run acceptance:application --prefix backend` 不创建数据库，不修改角色，也不替用户切换主运行配置。可重复的 CI 夹具检查使用 `npm run test:application-browser --prefix backend`，其身份提供者与原生连接准入是明确标识的模拟层。
