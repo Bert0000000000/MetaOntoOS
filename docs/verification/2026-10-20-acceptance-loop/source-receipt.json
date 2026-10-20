@@ -252,5 +252,21 @@
       "runtimeCleanup": "final-fix-owned-runtime-cleanup.json",
       "controllerResourceCheck": "reports/final-wave-resource-check.json"
     }
-  ]
+  ],
+  "finalReview": {
+    "report": "reports/final-re-review.md",
+    "wholeBranchReport": "reports/final-whole-branch-review.md",
+    "reviewedHead": "7848a7aadfe37fab426ffd2ec6cd759760c863d0",
+    "productTestFreeze": "f143cdc676770d0e353c1ee9d95d1ab8740bf0e1",
+    "p1": "ADDRESSED",
+    "p2": "ADDRESSED",
+    "specCompliance": "PASS",
+    "codeQuality": "PASS",
+    "readyForLocalDelivery": true,
+    "newActionableFindings": 0,
+    "allNineTasksComplete": true,
+    "integration": "local branch and worktree retained; no merge, push or deployment",
+    "finalGitObservation": "reports/final-git-context.json",
+    "evidenceOnlyClosure": true
+  }
 }
