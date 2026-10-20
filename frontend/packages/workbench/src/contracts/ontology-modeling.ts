@@ -52,6 +52,8 @@ export type ModelingCommand=SaveDefinition
 export interface DataPreviewRequest {objectId:string;mode?:'local'|'published'|'draft';version?:string;limit?:number;pagination?:LocalPreviewPageRequest}
 export type SourcePreviewStatus='available'|'empty'|'unavailable'|'missing-field';
 export interface SourcePreview {
+  /** Complete count for this source only; separate ranges may overlap. */
+  totalRows?:number|null;complete?:boolean;
   bindingId:string;sourceId:string;sourceName:string;sourceEntity:string;sourceUpdatedAt?:string;example:boolean;
   adapter:'persisted-registered-source-copy';status:SourcePreviewStatus;message:string;missingFields:string[];
   rows:{recordId:string;updatedAt?:string;values:Record<string,unknown>;missingFields:string[]}[];

@@ -28,7 +28,7 @@ function instanceSummary(data,bindings,sources){
    return sameData&&typeof reference.sha256==='string'&&reference.sha256===file.sha256&&file.tables?.some(table=>table.sheet===binding.sourceEntity);
   });
  });
- const complete=files.length>0&&covered.length===bindings.length&&['available','empty'].includes(data.status)&&Array.isArray(data.sources)&&data.sources.every(source=>['available','empty'].includes(source?.status)&&covered.some(binding=>binding.id===source.bindingId&&binding.sourceId===source.sourceId&&binding.sourceEntity===source.sourceEntity))&&local?.storage?.status==='available'&&local.omittedFiles===0&&Array.isArray(local.files)&&rawFiles.every((file,index)=>{
+ const complete=local?.boundDataComplete!==false&&files.length>0&&covered.length===bindings.length&&['available','empty'].includes(data.status)&&Array.isArray(data.sources)&&data.sources.every(source=>['available','empty'].includes(source?.status)&&covered.some(binding=>binding.id===source.bindingId&&binding.sourceId===source.sourceId&&binding.sourceEntity===source.sourceEntity))&&local?.storage?.status==='available'&&local.omittedFiles===0&&Array.isArray(local.files)&&rawFiles.every((file,index)=>{
   const sheets=files[index].sheets;
   return file.available!==false&&file.previewStatus==='saved'&&sheets.length>0&&sheets.every(table=>table.totalRows!==null)&&(!Array.isArray(file.tableSheets)||file.tableSheets.every(sheet=>sheets.some(table=>table.sheet===sheet)));
  });

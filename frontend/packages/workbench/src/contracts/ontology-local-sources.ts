@@ -17,6 +17,8 @@ export interface LocalOntologyStorage {
   columns:{name:string;type:string;nullable:boolean}[];fields:OntologyProperty[];
 }
 export interface LocalObjectSource extends CapturedLocalSource {
+  /** False when bound source coverage or a union of file ranges cannot be proven by this preview. */
+  boundDataComplete?:boolean;
   objectId:string;objectName:string;propertyCount:number;origin:'file'|'system'|'unknown';
   createdAt?:string;storage:LocalOntologyStorage;
 }

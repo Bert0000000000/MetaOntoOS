@@ -18,12 +18,6 @@ function assetRef(file:LocalFileSource,sheet:string){
  return {provider:'local-file',taskId:file.taskId,fileId:file.fileId,dataSetId:sourceDataSetId(file),sha256:file.sha256,sheet,adoptedAt:file.adoptedAt};
 }
 
-function mergeMappings(binding:any,mappings:{propertyId:string;sourceField:string}[]):{propertyId:string;sourceField:string}[]{
- const existing=new Map<string,{propertyId:string;sourceField:string}>((Array.isArray(binding.mappings)?binding.mappings:[]).map((mapping:{propertyId:string;sourceField:string})=>[mapping.propertyId,mapping]));
- for(const mapping of mappings)existing.set(mapping.propertyId,mapping);
- return [...existing.values()];
-}
-
 /**
  * File adoption creates a first-class file source and an object binding.
  * The binding carries a provider reference so a future data-center source can
@@ -84,15 +78,9 @@ export function ensureFileBindings(model:OntologyModel,captured:CapturedLocalSou
     if(!binding){
      binding={id:bindingId,objectId:object.id,name:`文件来源：${file.name} / ${sheet}`,key:`file_${hash([object.id,id,sheet]).slice(0,24)}`,sourceId:id,sourceEntity:sheet,sourceKey,mappings,mappingStatus:mappings.length&&(!explicit||sourceKey)?'mapped':'unmapped',...(explicit?{identityStatus:sourceKey?'proposed':'unresolved',identityPropertyIds:identity}:{}),assetRef:reference};
      bindings.push(binding);changed=true;
-    }else{
-     const merged=mergeMappings(binding,mappings);
-     if(JSON.stringify(merged)!==JSON.stringify(binding.mappings)){binding.mappings=merged;changed=true;}
-     const mappingStatus=merged.length&&(!explicit||sourceKey)?'mapped':'unmapped';
-     if(binding.mappingStatus!==mappingStatus){binding.mappingStatus=mappingStatus;changed=true;}
-     if(binding.sourceKey!==sourceKey){binding.sourceKey=sourceKey;changed=true;}
-     if(explicit){binding.identityStatus=sourceKey?'proposed':'unresolved';binding.identityPropertyIds=identity;changed=true;}
-     if(JSON.stringify(binding.assetRef)!==JSON.stringify(reference)){binding.assetRef=reference;changed=true;}
     }
+    // Existing mappings and source identity are reviewed model definitions.
+    // Repair may create a missing binding, but must never re-infer these values.
    }
   }
  }

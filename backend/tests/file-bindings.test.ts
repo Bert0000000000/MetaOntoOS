@@ -76,3 +76,12 @@ test('file source status refreshes when the original becomes available or unavai
  assert.equal((available.sources as unknown as Record<string,unknown>[])[0]!.status,'available');
  assert.notDeepEqual(available,unavailable);
 });
+
+test('automatic binding repair preserves existing manual source keys and reviewed mappings',()=>{
+ const existing=ensureFileBindings(model(),captured());
+ existing.working.bindings[0].sourceKey='数量';
+ existing.working.bindings[0].mappings=[{propertyId:'p1',sourceField:'数量'}];
+ delete existing.working.bindings[0].assetRef;
+ const next=ensureFileBindings(existing,captured());
+ assert.deepEqual(next.working.bindings,existing.working.bindings);
+});

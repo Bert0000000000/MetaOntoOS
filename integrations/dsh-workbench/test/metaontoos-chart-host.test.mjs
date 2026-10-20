@@ -79,6 +79,7 @@ test('object data counts require complete evidence and distinguish unknown from 
  const preview={status:'available',sources:[],localData:{storage:{status:'available'},omittedFiles:0,files:[file]}};
  const cases=[
   ['complete persisted count',preview,5],
+  ['bound range union is not proven',{...preview,localData:{...preview.localData,boundDataComplete:false}},null],
   ['empty persisted sheet',{...preview,status:'empty',localData:{...preview.localData,files:[{...file,tables:[{sheet:'订单',dataRowCount:0,rows:[],pagination:{page:1,pageSize:1,totalRows:0,totalPages:1,scope:'original'}}]}]}},0],
   ['file-less preview lacks affirmative empty evidence',{...preview,status:'empty',localData:{...preview.localData,files:[]}},null],
   ['unavailable response',{status:'unavailable',message:'来源暂不可用。'},null],

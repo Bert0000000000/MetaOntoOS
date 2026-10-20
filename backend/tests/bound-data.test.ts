@@ -1,0 +1,170 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import postgres from 'postgres';
+import {readConfig} from '../src/config.ts';
+import {OntologyRepository} from '../src/ontology/repository.ts';
+import {emptyModel} from '../src/ontology/domain.ts';
+import {parseRecognitionFiles} from '../src/recognition/parser.ts';
+import {persistParsedData,parsedDataSetId} from '../src/data/file-store.ts';
+import {sql} from 'drizzle-orm';
+import {ensureFileBindings} from '../src/ontology/file-bindings.ts';
+import {SharedRepository} from '../src/shared/repository.ts';
+import {assertSharedAccess} from '../src/shared/domain.ts';
+import type {SharedState} from '../../frontend/packages/workbench/src/contracts/shared.ts';
+
+test('manual bindings read five persisted rows in draft/local/releases with empty inline records',async t=>{
+ assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');
+ const config={...await readConfig(),workspaceId:'test-bound-'+randomUUID()},repo=new OntologyRepository(config);
+ const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}});
+ try{
+  await repo.load();
+  const file=(await parseRecognitionFiles([{name:'orders.csv',base64:Buffer.from('id,amount,payment\n001,120000,未付款\n002,80000,未付款\n003,150000,已付款\n004,100000,未付款\n005,100001,未付款').toString('base64')}],{persistRows:true})).files[0];
+  const id=await repo.withRecognitionTransaction(tx=>persistParsedData(tx,config.workspaceId,file));
+  const model=emptyModel();
+  model.working.objects=[{id:'orders',name:'订单',key:'orders',parentId:'',identifier:'订单号',description:'',lifecycle:[],semanticRefs:[],properties:[
+   ...['id','amount','payment'].map(key=>({id:key,key,name:key,type:key==='amount'?'number':'string',origin:'source',required:true,description:''})),
+   {id:'review',key:'review_status',name:'复核状态',type:'string',origin:'platform',required:true,description:''}]}];
+  const ref={provider:'local-file',taskId:'manual-task',fileId:file.id,dataSetId:parsedDataSetId(file.sha256),sha256:file.sha256,sheet:'CSV'};
+  model.sources=[{id:'source',name:'订单文件',status:'available',assetRef:{...ref,sheet:''},entities:[{id:'CSV',fields:['id','amount','payment'],records:[],assetRef:ref}]}];
+  model.working.bindings=[{id:'binding',name:'订单映射',objectId:'orders',sourceId:'source',sourceEntity:'CSV',sourceKey:'id',mappings:['id','amount','payment'].map(key=>({propertyId:key,sourceField:key}))}];
+  let saved=await repo.saveModel(model,0);
+  const draft=await repo.preview({objectId:'orders',mode:'draft'});
+  assert.equal(draft.status,'available');
+  assert.deepEqual(draft.sources[0].rows.map(row=>row.recordId),['001','002','003','004','005']);
+  assert.equal(draft.sources[0].rows.reduce((sum,row)=>sum+Number(row.values.amount),0),550001);
+  assert.deepEqual(draft.sources[0].missingFields,[]);
+  await repo.withBoundObjectReader({objectId:'orders',mode:'draft'},async reader=>{
+   const rows:any[]=[];const result=await reader.scan({batchSize:2,maxRows:100},async batch=>{rows.push(...batch);});
+   assert.equal(result.complete,true);assert.equal(result.totalRows,5);assert.equal(rows[0].rawValues.amount,'120000');assert.equal(rows[0].values.id,'001');
+   assert.equal(rows[0].provenance.dataSetId,id);
+   await assert.rejects(reader.scan({maxRows:4},async()=>{}),/limit|上限/);
+  });
+  const local=await repo.preview({objectId:'orders',mode:'local'});
+  assert.equal(local.localData!.files[0].dataSetId,id);
+  assert.equal(local.localData!.files[0].tables[0].dataRowCount,5);
+  const review=await repo.check({kind:'object',objectId:'orders'});
+  saved=await repo.command({type:'publish-object',objectId:'orders',version:'1.0',scope:'test',changeNote:'pin manual source',reviewToken:review.reviewToken},saved.revision);
+  const release=structuredClone(saved.model.releases.at(-1)!);
+  assert.equal(release.localSource!.files[0].dataSetId,id);
+  const changed=structuredClone(saved.model);(changed.sources as any[])[0].entities[0].assetRef.sha256='b'.repeat(64);
+  saved=await repo.saveModel(changed,saved.revision);
+  assert.equal((await repo.preview({objectId:'orders',mode:'draft'})).status,'unavailable');
+  assert.equal((await repo.preview({objectId:'orders',mode:'local'})).status,'unavailable');
+  const fresh=new OntologyRepository(config);
+  try{const published=await fresh.preview({objectId:'orders',version:'1.0'});assert.equal(published.status,'available');assert.deepEqual(published.sources,[]);assert.equal(published.localData!.files[0].tables[0].dataRowCount,5);}finally{await fresh.close();}
+  assert.deepEqual((await repo.load()).model.releases.at(-1),release);
+  const restore=async()=>{const next=structuredClone(saved.model);next.sources=structuredClone(model.sources);next.working=structuredClone(model.working);saved=await repo.saveModel(next,saved.revision);};
+  await restore();
+  await t.test('an unbound object cannot claim a complete zero-row scan',async()=>{
+   const next=structuredClone(saved.model);next.working.bindings=[];saved=await repo.saveModel(next,saved.revision);
+   await assert.rejects(repo.withBoundObjectReader({objectId:'orders',mode:'draft'},reader=>reader.scan({maxRows:10},async()=>{})),(error:any)=>error.code==='BOUND_OBJECT_UNBOUND');
+  });
+  await restore();
+  await t.test('reader cannot escape its authorized transaction and scan exposes ambiguous business identities',async()=>{
+   const escaped=await repo.withBoundObjectReader({objectId:'orders',mode:'draft'},async reader=>reader);
+   await assert.rejects(escaped.readPage('binding',{offset:0,limit:1}),(error:any)=>error.code==='BOUND_READER_CLOSED');
+   const duplicate=structuredClone(file);duplicate.sha256='e'.repeat(64);duplicate.tables[0].rows[2].values[0]='001';duplicate.tables[0].rows[3].values[0]='';
+   const duplicateId=await repo.withRecognitionTransaction(tx=>persistParsedData(tx,config.workspaceId,duplicate));
+   const next=structuredClone(saved.model);(next.sources as any[])[0].assetRef={...ref,dataSetId:duplicateId,sha256:duplicate.sha256,sheet:''};(next.sources as any[])[0].entities[0].assetRef={...ref,dataSetId:duplicateId,sha256:duplicate.sha256};saved=await repo.saveModel(next,saved.revision);
+   await repo.withBoundObjectReader({objectId:'orders',mode:'draft'},async reader=>{const result=await reader.scan({maxRows:10},async()=>{});assert.deepEqual(result.duplicateRecordIds,['001']);assert.equal(result.missingIdentityRows,1);});
+  });
+  await restore();
+  await t.test('hidden data fields and revocation gate all modes and internal scan while definitions remain readable',async()=>{
+   const shared=new SharedRepository(config);
+   const guarded=new OntologyRepository(config,async(tx,action,scope)=>{
+    const [row]=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${scope.workspaceId} for share`) as unknown as {state:SharedState}[];
+    assertSharedAccess(row.state,scope.principalId??scope.operatorId,'ontology',action);
+   });
+   try{
+    let state=(await shared.load()).state;
+    const command=async(action:string,payload:Record<string,unknown>)=>{state=(await shared.command({revision:state.revision,action,payload})).state;};
+    const grants=(hiddenFields:string[])=>[{resourceId:'ontology',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]},{resourceId:'data',actions:['read'],effect:'allow',recordScope:'all',hiddenFields}];
+    await command('role-save',{id:'reader',name:'reader',grants:grants(['amount'])});await command('role-publish',{id:'reader'});
+    await command('member-save',{id:'reader',name:'reader',kind:'human',email:'bound@example.test',roleIds:['reader'],delegateId:''});
+    const actor=guarded.forActor({principalId:'reader',createdAt:new Date().toISOString()});
+    // Frozen releases contain file receipts, so use a definitions-only workspace revision here.
+    for(const mode of ['draft','local','published'] as const)await assert.rejects(actor.preview({objectId:'orders',mode}),(error:any)=>error.code==='DATA_FULL_READ_REQUIRED');
+    await assert.rejects(actor.withBoundObjectReader({objectId:'orders',mode:'draft'},reader=>reader.scan({maxRows:10},async()=>{})),(error:any)=>error.code==='DATA_FULL_READ_REQUIRED');
+    await command('role-save',{id:'reader',name:'reader',grants:grants([])});await command('role-publish',{id:'reader'});
+    await actor.withBoundObjectReader({objectId:'orders',mode:'draft'},async reader=>{assert.equal((await reader.scan({maxRows:10},async()=>{})).totalRows,5);});
+    await command('role-save',{id:'reader',name:'reader',grants:[grants([])[0]]});await command('role-publish',{id:'reader'});
+    await assert.rejects(actor.withBoundObjectReader({objectId:'orders',mode:'draft'},reader=>reader.scan({maxRows:10},async()=>{})),(error:any)=>error.status===403);
+   }finally{await guarded.close();await shared.close();}
+  });
+  await t.test('canonical alias duplicates do not multiply facts or overwrite manual mappings',async()=>{
+   const duplicate=structuredClone(saved.model);duplicate.working.bindings.push({...structuredClone(duplicate.working.bindings[0]),id:'alias-binding',assetRef:{...ref,dataSetId:id}});
+   saved=await repo.saveModel(duplicate,saved.revision);
+   await repo.withBoundObjectReader({objectId:'orders',mode:'draft'},async reader=>{const rows:any[]=[];const result=await reader.scan({maxRows:5},async batch=>{rows.push(...batch);});assert.equal(result.totalRows,5);assert.equal(reader.sources.length,1);assert.equal(rows[0].provenance.bindingIds.length,2);});
+   const information=await repo.localSources('orders');
+   information.objects[0].files[0].tables=file.tables;
+   const rebound=ensureFileBindings(saved.model,information.objects);
+   assert.deepEqual(rebound.working.bindings[0],saved.model.working.bindings[0],'manual keys/mappings/provider stay user-owned during automatic adoption repair');
+  });
+  await restore();
+  await t.test('distinct overlapping effective ranges preserve scopes and scan their proven coordinate union once',async()=>{
+   const part=structuredClone(file);part.tables[0].rows=part.tables[0].rows.slice(0,4);part.tables[0].rowCount=4;
+   const partId=await repo.withRecognitionTransaction(tx=>persistParsedData(tx,config.workspaceId,part,[{sheet:'CSV',headerRow:1,rowStart:2,rowEnd:4}]));
+   assert.notEqual(partId,id);
+   const overlap=structuredClone(saved.model);(overlap.sources as any[]).push({id:'partial',name:'部分范围',status:'available',entities:[{id:'CSV',fields:['id','amount','payment'],records:[],assetRef:{...ref,dataSetId:partId}}]});overlap.working.bindings.push({...structuredClone(overlap.working.bindings[0]),id:'partial-binding',sourceId:'partial'});
+   (overlap.working.bindings[1].mappings as unknown[]).reverse();
+   saved=await repo.saveModel(overlap,saved.revision);
+   await repo.withBoundObjectReader({objectId:'orders',mode:'draft'},async reader=>{assert.equal(reader.sources.length,2);const rows:any[]=[];const result=await reader.scan({batchSize:2,maxRows:20},async batch=>{rows.push(...batch);});assert.equal(result.totalRows,5);assert.equal(rows.reduce((sum,row)=>sum+row.values.amount,0),550001);});
+   const conflict=structuredClone(saved.model);(conflict.working.bindings[1].mappings as any[])[1].sourceField='id';saved=await repo.saveModel(conflict,saved.revision);
+   await assert.rejects(repo.withBoundObjectReader({objectId:'orders',mode:'draft'},reader=>reader.scan({maxRows:20},async()=>{})),(error:any)=>error.code==='BOUND_OVERLAP_AMBIGUOUS');
+  });
+  await restore();
+  await t.test('disabled assets, missing datasets, wrong SHA and sheet never report true empty',async()=>{
+   await repo.withRecognitionTransaction(tx=>tx.execute(sql`insert into metaontoos_data.asset_settings(workspace_id,dataset_id,kind,sheet,name,description,status,revision,updated_by) values(${config.workspaceId},${id},'table','CSV','订单','','disabled',1,${config.operatorId})`));
+   try{for(const mode of ['draft','local','published'] as const)await assert.rejects(repo.preview({objectId:'orders',mode}),(error:any)=>error.code==='ASSET_DISABLED');}
+   finally{await admin`delete from metaontoos_data.asset_settings where workspace_id=${config.workspaceId}`;}
+   for(const patch of [{dataSetId:'f'.repeat(64)},{sha256:'f'.repeat(64)},{sheet:'missing'},{rowEnd:3},{workspaceId:'foreign'}]){
+    const invalid=structuredClone(saved.model);(invalid.sources as any[])[0].assetRef={...ref,...patch,sheet:patch.sheet??''};(invalid.sources as any[])[0].entities[0].assetRef={...ref,...patch};
+    saved=await repo.saveModel(invalid,saved.revision);
+    for(const mode of ['draft','local'] as const)assert.equal((await repo.preview({objectId:'orders',mode})).status,'unavailable',JSON.stringify(patch));
+    await assert.rejects(repo.withBoundObjectReader({objectId:'orders',mode:'draft'},reader=>reader.scan({maxRows:20},async()=>{})),(error:any)=>error.code==='DATA_INCOMPLETE');
+    await restore();
+   }
+  });
+  await t.test('batched scan preserves exact decimals and non-first column coordinates beyond 100 rows',async()=>{
+   const extended=structuredClone(file);extended.sha256='c'.repeat(64);const table=extended.tables[0];
+   table.columnStart=2;table.columns=table.columns.map(column=>({...column,column:column.column+1}));
+   table.rows=[{row:1,values:['ignored','id','amount','payment']},...Array.from({length:105},(_,index)=>({row:index+2,values:['ignore',String(index).padStart(3,'0'),index===0?'9007199254740993.01':'0.10','未付款']}))];table.rowCount=106;
+   const extendedId=await repo.withRecognitionTransaction(tx=>persistParsedData(tx,config.workspaceId,extended));
+   const next=structuredClone(saved.model);(next.sources as any[])[0].assetRef={...ref,dataSetId:extendedId,sha256:extended.sha256,sheet:''};(next.sources as any[])[0].entities[0].assetRef={...ref,dataSetId:extendedId,sha256:extended.sha256};saved=await repo.saveModel(next,saved.revision);
+   await repo.withBoundObjectReader({objectId:'orders',mode:'draft'},async reader=>{const rows:any[]=[];const result=await reader.scan({maxRows:200,batchSize:37},async batch=>{rows.push(...batch);});assert.equal(result.totalRows,105);assert.equal(rows[0].rawValues.amount,'9007199254740993.01');assert.equal(rows[104].rawValues.amount,'0.10');assert.equal(rows[0].recordId,'000');});
+   const review=await repo.check({kind:'object',objectId:'orders'});
+   saved=await repo.command({type:'publish-object',objectId:'orders',version:'2.0',scope:'test',changeNote:'second pin',reviewToken:review.reviewToken,acknowledgeBreaking:true},saved.revision);
+   assert.equal((await repo.preview({objectId:'orders',version:'2.0'})).localData!.files[0].tables[0].dataRowCount,105);
+   assert.equal((await repo.preview({objectId:'orders',version:'1.0'})).localData!.files[0].tables[0].dataRowCount,5);
+  });
+  await restore();
+  await t.test('true empty and saved sample remain distinct',async()=>{
+   const empty=structuredClone(file);empty.sha256='d'.repeat(64);empty.tables[0].rows=empty.tables[0].rows.slice(0,1);empty.tables[0].rowCount=1;
+   const emptyId=await repo.withRecognitionTransaction(tx=>persistParsedData(tx,config.workspaceId,empty));
+   const next=structuredClone(saved.model);(next.sources as any[])[0].assetRef={...ref,dataSetId:emptyId,sha256:empty.sha256,sheet:''};(next.sources as any[])[0].entities[0].assetRef={...ref,dataSetId:emptyId,sha256:empty.sha256};saved=await repo.saveModel(next,saved.revision);
+   for(const mode of ['draft','local'] as const)assert.equal((await repo.preview({objectId:'orders',mode})).status,'empty');
+   await repo.withBoundObjectReader({objectId:'orders',mode:'draft'},async reader=>{assert.equal((await reader.scan({maxRows:5},async()=>{})).totalRows,0);});
+   await admin`update metaontoos_ontology.recognition_data_sets set metadata=jsonb_set(metadata,'{tables,0,scope}','"saved-sample"') where workspace_id=${config.workspaceId} and id=${emptyId}`;
+   await assert.rejects(repo.withBoundObjectReader({objectId:'orders',mode:'draft'},reader=>reader.scan({maxRows:5},async()=>{})),(error:any)=>error.code==='DATA_INCOMPLETE');
+  });
+  await restore();
+  await t.test('empty rows cannot hide missing mapped columns, and malformed typed values do not become zero',async()=>{
+   const broken=structuredClone(file);broken.sha256='1'.repeat(64);broken.tables[0].rows=broken.tables[0].rows.slice(0,1);broken.tables[0].rowCount=1;broken.tables[0].columns=broken.tables[0].columns.filter(column=>column.name!=='amount');
+   const brokenId=await repo.withRecognitionTransaction(tx=>persistParsedData(tx,config.workspaceId,broken));
+   const next=structuredClone(saved.model);(next.sources as any[])[0].assetRef={...ref,dataSetId:brokenId,sha256:broken.sha256,sheet:''};(next.sources as any[])[0].entities[0].assetRef={...ref,dataSetId:brokenId,sha256:broken.sha256};saved=await repo.saveModel(next,saved.revision);
+   const preview=await repo.preview({objectId:'orders',mode:'draft'});assert.equal(preview.status,'missing-field');assert.deepEqual(preview.sources[0].missingFields,['amount']);
+   await assert.rejects(repo.withBoundObjectReader({objectId:'orders',mode:'draft'},reader=>reader.scan({maxRows:5},async()=>{})),(error:any)=>error.code==='BOUND_FIELD_MISSING');
+   await restore();
+   const malformed=structuredClone(file);malformed.sha256='2'.repeat(64);malformed.tables[0].rows[1].values[1]='not-a-number';
+   const malformedId=await repo.withRecognitionTransaction(tx=>persistParsedData(tx,config.workspaceId,malformed));
+   const invalid=structuredClone(saved.model);(invalid.sources as any[])[0].assetRef={...ref,dataSetId:malformedId,sha256:malformed.sha256,sheet:''};(invalid.sources as any[])[0].entities[0].assetRef={...ref,dataSetId:malformedId,sha256:malformed.sha256};saved=await repo.saveModel(invalid,saved.revision);
+   await assert.rejects(repo.withBoundObjectReader({objectId:'orders',mode:'draft'},reader=>reader.scan({maxRows:5},async()=>{})),(error:any)=>error.code==='BOUND_VALUE_INVALID');
+  });
+ }finally{
+  await repo.close();
+  await admin.begin(async tx=>{for(const table of ['draft_history','model_history','objects','drafts'])await tx.unsafe('delete from metaontoos_ontology.'+table+' where workspace_id=$1',[config.workspaceId]);await tx`delete from metaontoos_ontology.workspaces where id=${config.workspaceId}`;for(const table of ['history','secrets'])await tx.unsafe('delete from metaontoos_shared.'+table+' where workspace_id=$1',[config.workspaceId]);await tx`delete from metaontoos_shared.workspaces where id=${config.workspaceId}`;});
+  await admin.end();
+ }
+});
