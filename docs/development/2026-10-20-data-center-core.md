@@ -22,7 +22,7 @@
 
 `/api/data/assets` 提供目录，`/api/data/assets/:id` 提供详情及配置更新，`/api/data/assets/:id/rows` 提供真实分页。资产标识保留规范数据集、资产类型和精确工作表名称，不接收用户声明的工作区或人员。
 
-宿主对外使用 `/metaontoos-platform/data-api`，在独立插件与个人运行时外层网关分别注册，执行方法/路径/参数、当前账号、同源和响应大小边界。无需修改官方 dsh 或重建个人运行时镜像。
+宿主对外使用 `/metaontoos-platform/data-api`，在独立插件与个人运行时外层网关分别注册，执行方法/路径/参数、当前账号、同源和响应大小边界。数据 API 在外层网关承接；标准启动器按既有流程构建插件客户端和个人运行时镜像，官方 dsh 版本与核心保持不变。
 
 升级前执行 `npm run migrate:data --prefix backend`；腾讯云和 CI 迁移列表均包含 `0014_data_assets.sql`。迁移仅新增资产配置与权限，不修改已有数据集、行、账号和原件。
 

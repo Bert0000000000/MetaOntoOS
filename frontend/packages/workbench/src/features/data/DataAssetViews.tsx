@@ -59,7 +59,7 @@ export function DataRowsView({asset, page}: {asset: DataAsset; page: DataRowPage
 export function DataProvenanceView({detail}: {detail: DataAssetDetail}) {
   return <div className="moo-data-provenance">
     <section><h3>上传与解析来源</h3><p className="moo-data-muted">重复上传作为来源证据保留，不重复累计资产或已保存记录。</p>
-      {detail.sources.length ? <ul className="moo-data-evidence">{detail.sources.map((source, index) => <li key={source.taskId + ':' + source.fileId + ':' + index}><strong>{source.name || detail.asset.sourceName}</strong><p>{source.entry === 'upload' ? '上传创建' : '对话附件'} · {dataDate(source.createdAt)}</p><p>解析任务：{sourceStatus(source.taskStatus)} · 文件：{sourceStatus(source.fileStatus)}</p><small>{source.originalAvailable ? '原件可用' : '原件当前不可用'}；已保存内容通过数据页读取。</small></li>)}</ul> : <p>暂无可展示的上传记录。</p>}
+      {detail.sources.length ? <ul className="moo-data-evidence">{detail.sources.map((source, index) => <li key={source.taskId + ':' + source.fileId + ':' + index}><strong>{source.name || detail.asset.sourceName}</strong><p>{source.entry === 'upload' ? '上传创建' : '对话附件'} · {dataDate(source.createdAt)}</p><p>本体识别：{sourceStatus(source.taskStatus)} · 文件解析：{sourceStatus(source.fileStatus)}</p><small>{source.originalAvailable ? '原件可用' : '原件当前不可用'}；已保存内容通过数据页读取。</small></li>)}</ul> : <p>暂无可展示的上传记录。</p>}
       {detail.omittedSources > 0 && <p className="moo-data-muted">另有 {dataNumber(detail.omittedSources)} 条来源记录未在本页展开。</p>}
     </section>
     <section><h3>本体消费者</h3>
