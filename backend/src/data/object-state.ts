@@ -13,6 +13,9 @@ export interface StatefulRow extends BoundRow {state:ObjectStateEvidence}
 export interface ObjectStateUpdate {businessIdentityKey:string;expectedRevision:number;values:Record<string,PlatformValue>}
 /** Constructed by the application service under its current actor/policy/session locks, never HTTP input. */
 export interface ObjectStateExecution {executionId:string;assertWrite:()=>Promise<void>}
+/** Explicit trusted writer admission, acquired before state reads. Omission is read-only.
+ * Writer transactions must use READ COMMITTED, so lock waiters read the committed population. */
+export type ObjectStateAdmission={mode:'read'}|{mode:'write';assertWrite:()=>Promise<void>};
 export interface AppliedObjectState {businessIdentityKey:string;revision:number;values:Record<string,PlatformValue>;updatedAt:string}
 export interface ObjectStateSession {reader:BoundObjectReader;compareAndSet:(execution:ObjectStateExecution,updates:ObjectStateUpdate[])=>Promise<AppliedObjectState[]>}
 interface StoredState {business_identity_key:string;identity_schema_fingerprint:string;platform_schema_fingerprint:string;platform_values:Record<string,PlatformValue>;revision:number|string;updated_at:Date|string}
@@ -38,10 +41,12 @@ function identityKey(row:BoundRow,keys:OntologyProperty[]):string{
 /**
  * Same AppTx only. Uses the pinned formal snapshot and one complete canonical scan.
  * Undefined means legacy source-only mode (no enabled identity, no explicit defaults, no stored state).
- * This is an internal primitive: the caller owns current ontology/data/session admission and transaction locks.
+ * Caller owns current ontology/data/session/source admission and earlier lock ordering.
+ * Every accepted writer takes the same workspace/object lock before the initial state SELECT.
+ * It is independent of version and identity fingerprint and lasts until transaction completion.
  */
 export async function openObjectStateSession(
- tx:OntologyTransaction,context:{scope:RuntimeConfig;snapshot:OntologySnapshot},source:BoundObjectReader,
+ tx:OntologyTransaction,context:{scope:RuntimeConfig;snapshot:OntologySnapshot},source:BoundObjectReader,admission:ObjectStateAdmission={mode:'read'},
 ):Promise<ObjectStateSession|undefined>{
  const active=()=>{void source.selection;};active();
  const selection=source.selection;
@@ -51,6 +56,16 @@ export async function openObjectStateSession(
  const definition=release!.snapshot as unknown as OntologyObjectReleaseSnapshot;
  const fields=source.fields,platform=fields.filter(p=>p.origin==='platform'),semantics=definition.semantics?.items??[];
  const rules=definition.identityRules.filter(rule=>rule.objectId===selection.objectId&&rule.runtime!=null);
+ if(!admission||!['read','write'].includes(admission.mode)||admission.mode==='write'&&typeof admission.assertWrite!=='function')fail('缺少可信状态写入准入。','STATE_WRITE_ADMISSION_REQUIRED');
+ const assertAdmission=admission.mode==='write'?admission.assertWrite:undefined;
+ if(assertAdmission){
+  await assertAdmission();active();
+  const [isolation]=await tx.execute(sql`select current_setting('transaction_isolation') as level`) as unknown as {level:string}[];
+  if(isolation?.level!=='read committed')fail('状态写事务必须使用 READ COMMITTED，避免锁等待后的旧快照。','STATE_WRITE_ISOLATION_REQUIRED');
+  const lockKey=JSON.stringify(['object-state-writer-v1',context.scope.workspaceId,selection.objectId]);
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${lockKey},0))`);
+  await assertAdmission();active();
+ }
  const stored=await tx.execute(sql`select business_identity_key,identity_schema_fingerprint,platform_schema_fingerprint,platform_values,revision,updated_at from metaontoos_data.object_state where workspace_id=${context.scope.workspaceId} and object_id=${selection.objectId} order by identity_schema_fingerprint,business_identity_key limit ${OBJECT_QUERY_LIMITS.maxRows+1}`) as unknown as StoredState[];
  active();
  if(!rules.length){
@@ -109,6 +124,7 @@ export async function openObjectStateSession(
  };
  return {reader,compareAndSet:async(execution,updates)=>{
   active();
+  if(!assertAdmission)fail('只读状态会话不能升级为写入；请先建立写入准入。','STATE_WRITE_ADMISSION_REQUIRED');
   if(!complete)fail('必须完成整个规范身份集合的验证后才能写入。','STATE_SCAN_REQUIRED');
   if(writing)fail('状态写入尚未结束。','STATE_WRITE_IN_PROGRESS',409);
   if(!execution||typeof execution.assertWrite!=='function'||typeof execution.executionId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(execution.executionId))fail('缺少可信执行准入和执行编号。','STATE_EXECUTION_REQUIRED');
@@ -123,7 +139,7 @@ export async function openObjectStateSession(
   captured.sort((a,b)=>a.businessIdentityKey<b.businessIdentityKey?-1:a.businessIdentityKey>b.businessIdentityKey?1:0);
   writing=true;
   try{
-   await execution.assertWrite();active();
+   await assertAdmission!();await execution.assertWrite();active();
    // PostgreSQL savepoint in the SAME AppTx: a caught target conflict still rolls back the whole batch.
    const result=await tx.transaction(async savepoint=>{
     const applied:AppliedObjectState[]=[];
@@ -139,7 +155,7 @@ export async function openObjectStateSession(
      if(!row)fail('业务状态修订已变化。','STATE_REVISION_CONFLICT',409);
      applied.push({businessIdentityKey:update.businessIdentityKey,revision:Number(row.revision),values,updatedAt:new Date(row.updated_at).toISOString()});
     }
-    await execution.assertWrite();active();return applied;
+    await assertAdmission!();await execution.assertWrite();active();return applied;
    });
    for(const applied of result){state.set(applied.businessIdentityKey,{business_identity_key:applied.businessIdentityKey,identity_schema_fingerprint:identitySchemaFingerprint,platform_schema_fingerprint:platformSchemaFingerprint,platform_values:applied.values,revision:applied.revision,updated_at:applied.updatedAt});population.get(applied.businessIdentityKey)!.state.revision=applied.revision;}
    return structuredClone(result);

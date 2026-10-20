@@ -57,10 +57,10 @@ export class ApplicationRepository {
   if(current.policy!==p.pins.policy||initiating.policy!==p.pins.policy)reject('APPLICATION_POLICY_STALE');
   return current;
  }
- private async scan(a:Admission,input:ProposalInput){
+ private async scan(a:Admission,input:ProposalInput,assertWrite?:()=>Promise<void>){
   const provider=resolveProvider(a.snapshot,input),after=assignments(provider,input);
   const reader=await openBoundObjectReader(a.tx,{scope:a.scope,snapshot:a.snapshot,assertActive:a.active,assertDataRead:async()=>{a.live();applicationAuthority(a.state,a.actor.identity.principalId,'0',this.age(a.actor));}},{objectId:input.objectId,mode:'published',version:input.version});
-  const state=await openObjectStateSession(a.tx,{scope:a.scope,snapshot:a.snapshot},reader);
+  const state=await openObjectStateSession(a.tx,{scope:a.scope,snapshot:a.snapshot},reader,assertWrite?{mode:'write',assertWrite}:{mode:'read'});
   if(!state)reject('APPLICATION_IDENTITY_UNAVAILABLE',422);
   const filters=[...input.filters,...provider.binding.preconditions],predicates=compilePredicates(reader.fields,filters);
   const relevantIds=[...new Set([...filters.map(f=>f.propertyId),...Object.keys(after),...(provider.binding.amount.kind==='sum'?[provider.binding.amount.propertyId]:[])])].sort();
@@ -174,13 +174,17 @@ export class ApplicationRepository {
    const p=await this.locked(a,id);
    if(p.status!=='confirmed')reject('APPLICATION_NOT_CONFIRMED');
    if(p.confirmation?.accountId!==actor.identity.id)reject('APPLICATION_CONFIRMING_ACCOUNT_REQUIRED',403);
+   // A fresh key cannot turn a mismatched decision into an authorized failed attempt.
+   // Expiry remains inside the attempt boundary so a valid but expired attempt is durable.
+   if(p.digest!==request.digest||p.revision!==request.revision)reject('APPLICATION_PROPOSAL_STALE');
+   const admittedRevision=p.revision;
    const executionId=randomUUID();
    // Nested Drizzle transaction is a same-connection savepoint, not an independent transaction.
    try{await a.tx.transaction(async savepoint=>{
     const current={...a,tx:savepoint};
     const assertWrite=async()=>{this.gate(current,p,true);this.decision(p,request);if(!p.confirmation||p.confirmation.digest!==p.digest||Date.parse(p.confirmation.expiresAt)<=Date.now())reject('APPLICATION_CONFIRMATION_EXPIRED');};
     await assertWrite();
-    const fresh=await this.scan(current,p.request);
+    const fresh=await this.scan(current,p.request,assertWrite);
     if(fresh.definition!==p.pins.definition||fresh.provider!==p.pins.provider||fresh.sources!==p.pins.sources)reject('APPLICATION_DEFINITION_STALE');
     if(fresh.amount!==p.amount||fingerprint(fresh.targets)!==fingerprint(p.targets))reject('APPLICATION_TARGETS_STALE');
     const changes=await fresh.state.compareAndSet({executionId,assertWrite},p.targets.map(t=>({businessIdentityKey:t.businessIdentityKey,expectedRevision:t.revision,values:t.after})));
@@ -197,7 +201,7 @@ export class ApplicationRepository {
     // Network/connection failures cannot be represented as known rollback.
     const code=(e as any)?.cause?.code??(e as any)?.code;
     if(!(e instanceof DomainError)&&!(typeof code==='string'&&/^[0-9A-Z]{5}$/.test(code)&&!/^08/.test(code)))throw e;
-    p.status='failed';p.revision=request.revision+1;p.result={executionId,finishedAt:new Date().toISOString(),errorCode:errorCode(e),changes:[]};
+    p.status='failed';p.revision=admittedRevision+1;p.result={executionId,finishedAt:new Date().toISOString(),errorCode:errorCode(e),changes:[]};
     await this.write(a,p);await this.audit(a,p,'failed',p.result.errorCode);
     await this.saveReceipt(a,request.idempotencyKey,fp,await this.view(a,p));
    }

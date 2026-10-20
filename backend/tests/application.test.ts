@@ -47,6 +47,10 @@ test('application API current account confirmation, exact state writes and durab
   model.working.actions=[{id:'review-action',name:'复核',objectId:'orders',parameters:[],execution:{provider:'platform-property-update',version:1,resourceId:'application',assignments:[{propertyId:'review',value:'待复核'}],preconditions:[],amount:{kind:'sum',propertyId:'amount'}}}];
   model.working.actions.push({id:'descriptive',name:'描述性动作',objectId:'orders',parameters:[]});
   model.working.flows=[{id:'flow',name:'复核流程',objectId:'orders',steps:[{id:'step',name:'复核',kind:'action',actionId:'review-action',nextIds:[]}]}];
+  for(const [id,value] of [['move-x','待复核'],['move-y','未复核']]){
+   model.working.actions.push({...structuredClone(model.working.actions[0]),id,execution:{...structuredClone(model.working.actions[0].execution!),assignments:[{propertyId:'review',value}]}});
+   model.working.flows.push({id:id+'-flow',name:id,objectId:'orders',steps:[{id:'step',name:id,kind:'action',actionId:id,nextIds:[]}]});
+  }
   stored=await repo.saveModel(model,0);const check=await repo.check({kind:'object',objectId:'orders'});
   stored=await repo.command({type:'publish-object',objectId:'orders',version:'1.0',scope:'fixture',changeNote:'runtime',reviewToken:check.reviewToken},stored.revision);
   assert.equal((await ok(call('POST','/api/application/capability',{objectId:'orders',version:'1.0',actionId:'descriptive',flowId:'flow'}))).status,'queryable');
@@ -56,6 +60,14 @@ test('application API current account confirmation, exact state writes and durab
    const refused=await call('POST',`/api/application/proposals/${p.id}/confirm`,{digest:p.digest,revision:0,idempotencyKey:randomUUID()});assert.equal(refused.statusCode,403);
    assert.equal((await execute(p)).statusCode,403);
    ingress='human';const confirmed=await confirm(p);assert.equal(confirmed.status,'confirmed');assert.equal(await count(),0);
+   const auditBefore=(await ok(call('GET',`/api/application/proposals/${p.id}`))).audit;
+   for(const wrong of [{digest:'b'.repeat(64),revision:confirmed.revision},{digest:confirmed.digest,revision:0},{digest:confirmed.digest,revision:999}]){
+    const key=randomUUID(),response=await call('POST',`/api/application/proposals/${p.id}/execute`,{...wrong,idempotencyKey:key});
+    assert.equal(response.statusCode,409,response.body);assert.equal(response.json().code,'APPLICATION_PROPOSAL_STALE');
+    const unchanged=await ok(call('GET',`/api/application/proposals/${p.id}`));
+    assert.deepEqual(unchanged.proposal,confirmed);assert.deepEqual(unchanged.audit,auditBefore);assert.equal(await count(),0);
+    assert.equal((await admin`select * from metaontoos_application.receipts where workspace_id=${config.workspaceId} and idempotency_key=${key}`).length,0);
+   }
    const key=randomUUID(),sourceBefore=await admin`select row_index,values from metaontoos_ontology.recognition_data_rows where workspace_id=${config.workspaceId} order by row_index`;
    const result=await ok(execute(confirmed,key));assert.equal(result.proposal.status,'succeeded');assert.equal(result.proposal.result.changes.length,2);assert.equal(await count(),2);
    assert.deepEqual(await ok(execute(confirmed,key)),result);
@@ -66,6 +78,56 @@ test('application API current account confirmation, exact state writes and durab
    assert.deepEqual(result.audit.at(-1).result,result.proposal.result,'immutable audit includes the actual execution receipt');
    await app.close();app=await createApp(config);assert.deepEqual((await ok(call('GET',`/api/application/proposals/${p.id}`))).proposal,result.proposal);
    const query=await repo.queryObject({objectId:'orders',mode:'published',filters:[{propertyId:'review',op:'eq',value:'待复核'}],aggregates:[{propertyId:'amount',op:'sum'}]});assert.equal(query.matchingCount,2);assert.equal(query.sums.amount,'220001');
+  });
+  await t.test('opposite platform predicates serialize the full population before either state read',async()=>{
+   // Establish one X and four Y independently of earlier assertions.
+   const switchInput=(actionId:string,value:string)=>({...input(),actionId,flowId:actionId+'-flow',filters:[{propertyId:'review',op:'eq',value}]});
+   for(const request of [{...switchInput('move-y',''),filters:[]},{...switchInput('move-x',''),filters:[{propertyId:'id',op:'eq',value:'001'}]}])await ok(execute(await confirm((await ok(call('POST','/api/application/proposals',request))).proposal)));
+   const p=await confirm((await ok(call('POST','/api/application/proposals',switchInput('move-y','待复核')))).proposal);
+   const q=await confirm((await ok(call('POST','/api/application/proposals',switchInput('move-x','未复核')))).proposal);
+   const sourceBefore=await admin`select row_index,values from metaontoos_ontology.recognition_data_rows where workspace_id=${config.workspaceId} order by row_index`;
+   const stateBefore=await admin`select business_identity_key,revision,platform_values from metaontoos_data.object_state where workspace_id=${config.workspaceId} order by business_identity_key`;
+   let release=()=>{},pScanned=()=>{},qEntered=()=>{},qFinishedScan=false;
+   const barrier=new Promise<void>(r=>{release=r;}),ready=new Promise<void>(r=>{pScanned=r;}),qStarted=new Promise<void>(r=>{qEntered=r;});
+   // Both production HTTP identity resolutions must finish before either AppTx
+   // starts. Otherwise the second resolve itself waits for P's Shared lock.
+   let firstAdmitted=()=>{},bothAdmitted=()=>{},admissions=0;
+   const atBoundary=new Promise<void>(r=>{firstAdmitted=r;}),admitted=new Promise<void>(r=>{bothAdmitted=r;});
+   const originalTransaction=(ApplicationRepository.prototype as any).transaction;
+   const transactionMock=t.mock.method(ApplicationRepository.prototype as any,'transaction',async function(this:any,...args:any[]){
+    const ordinal=++admissions;
+    if(ordinal<=2){if(ordinal===1)firstAdmitted();else bothAdmitted();await admitted;if(ordinal===2)await ready;}
+    return originalTransaction.apply(this,args);
+   });
+   const original=(ApplicationRepository.prototype as any).scan;
+   const mock=t.mock.method(ApplicationRepository.prototype as any,'scan',async function(this:any,a:any,request:any,...rest:any[]){
+    if(request.actionId==='move-x')qEntered();
+    const result=await original.call(this,a,request,...rest);
+    if(request.actionId==='move-y'){pScanned();await barrier;}
+    if(request.actionId==='move-x')qFinishedScan=true;
+    return result;
+   });
+   const pKey=randomUUID(),qKey=randomUUID();let first:Promise<any>|undefined,second:Promise<any>|undefined;
+   const deadline=async(promise:Promise<void>)=>{let timer:ReturnType<typeof setTimeout>|undefined;try{await Promise.race([promise,new Promise<void>((_,reject)=>{timer=setTimeout(()=>reject(Error('controlled API barrier timed out')),5000);})]);}finally{clearTimeout(timer);}};
+   try{
+    first=Promise.resolve(execute(p,pKey));await deadline(atBoundary);second=Promise.resolve(execute(q,qKey));await deadline(ready);await deadline(qStarted);
+    const lockKey=JSON.stringify(['object-state-writer-v1',config.workspaceId,'orders']);let observed=false;
+    for(let i=0;i<300;i++){
+     if(qFinishedScan){observed=true;break;} // RED: disjoint CAS can both succeed without population admission.
+     const blocked=await admin`select 1 from pg_locks where locktype='advisory' and not granted and classid::bigint=((hashtextextended(${lockKey},0)>>32)&4294967295) and objid::bigint=(hashtextextended(${lockKey},0)&4294967295)`;
+     if(blocked.length){observed=true;break;}await new Promise(r=>setTimeout(r,10));
+    }
+    assert.ok(observed,'second execution reached either scan completion or the exact object writer lock');
+    release();const [pResult,qResult]=await Promise.all([ok(first),ok(second)]);
+    assert.equal(pResult.proposal.status,'succeeded');assert.equal(qResult.proposal.status,'failed');assert.equal(qResult.proposal.result.errorCode,'APPLICATION_TARGETS_STALE');
+    assert.equal(qFinishedScan,true,'waiting writer must read and complete the new population after admission');
+    assert.deepEqual(await ok(execute(p,pKey)),pResult);assert.deepEqual(await ok(execute(q,qKey)),qResult);
+    assert.deepEqual(pResult.audit.at(-1).result,pResult.proposal.result);assert.deepEqual(qResult.audit.at(-1).result,qResult.proposal.result);assert.deepEqual(qResult.proposal.result.changes,[]);
+    const after=await admin`select business_identity_key,revision,platform_values from metaontoos_data.object_state where workspace_id=${config.workspaceId} order by business_identity_key`;
+    const changedKeys=new Set(p.targets.map((target:any)=>target.businessIdentityKey));
+    assert.equal(after.length,stateBefore.length);assert.ok(after.every((row,i)=>Number(row.revision)===Number(stateBefore[i].revision)+(changedKeys.has(row.business_identity_key)?1:0)&&row.platform_values.review==='未复核'));
+    assert.deepEqual(await admin`select row_index,values from metaontoos_ontology.recognition_data_rows where workspace_id=${config.workspaceId} order by row_index`,sourceBefore);
+   }finally{bothAdmitted();pScanned();release();await Promise.allSettled([first,second].filter(Boolean));mock.mock.restore();transactionMock.mock.restore();}
   });
   await t.test('exact create fingerprint, current roles, group, own/hidden scopes and policy semantics',async()=>{
    const request=input(),first=await ok(call('POST','/api/application/proposals',request));

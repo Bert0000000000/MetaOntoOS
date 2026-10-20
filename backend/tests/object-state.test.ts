@@ -39,8 +39,26 @@ test('formal platform state: projected defaults, atomic internal CAS, persistenc
   });
   // Dynamic loading follows the behavior assertion so the first RED is the missing composition.
   const {openObjectStateSession}=await import('../src/data/object-state.ts');
+  await t.test('default state session is read-only even after a successful full scan',async()=>{
+   await repo.withBoundObjectReader({objectId:'orders',mode:'published'},async(reader,tx,snapshot)=>{
+    const session=(await openObjectStateSession(tx,{scope:config,snapshot},reader))!;let row:any;
+    await session.reader.scan({maxRows:50000},async batch=>{row=batch[0];});
+    const lockKey=JSON.stringify(['object-state-writer-v1',config.workspaceId,'orders']);
+    assert.equal((await tx.execute(sql`select 1 from pg_locks where pid=pg_backend_pid() and locktype='advisory' and classid::bigint=((hashtextextended(${lockKey},0)>>32)&4294967295) and objid::bigint=(hashtextextended(${lockKey},0)&4294967295)`) as unknown as any[]).length,0);
+    await assert.rejects(session.compareAndSet({executionId:randomUUID(),assertWrite:async()=>{}},[{businessIdentityKey:row.state.businessIdentityKey,expectedRevision:0,values:{review:'forbidden'}}]),(e:any)=>e.code==='STATE_WRITE_ADMISSION_REQUIRED');
+   });
+  });
+  await t.test('writer admission refuses retained snapshot isolation before state SELECT',async()=>{
+   const {drizzle}=await import('drizzle-orm/postgres-js'),{openBoundObjectReader}=await import('../src/ontology/bound-data.ts');
+   const connection=postgres(config.databaseUrl,{max:1,onnotice:()=>{}});
+   try{await drizzle(connection).transaction(async tx=>{
+    await tx.execute(sql`select set_config('metaontoos.workspace_id',${config.workspaceId},true),set_config('metaontoos.operator_id',${config.operatorId},true)`);
+    const reader=await openBoundObjectReader(tx as any,{scope:config,snapshot:saved,assertActive:()=>{},assertDataRead:async()=>{}},{objectId:'orders',mode:'published'});
+    await assert.rejects(openObjectStateSession(tx as any,{scope:config,snapshot:saved},reader,{mode:'write',assertWrite:async()=>{}}),(e:any)=>e.code==='STATE_WRITE_ISOLATION_REQUIRED');
+   },{isolationLevel:'repeatable read'});}finally{await connection.end();}
+  });
   const useState=async<T>(run:(session:any,tx:any)=>Promise<T>)=>repo.withBoundObjectReader({objectId:'orders',mode:'published'},async(reader,tx,snapshot)=>{
-   const session=await openObjectStateSession(tx,{scope:config,snapshot},reader);assert.ok(session);return run(session!,tx);
+   const session=await openObjectStateSession(tx,{scope:config,snapshot},reader,{mode:'write',assertWrite:async()=>{}});assert.ok(session);return run(session!,tx);
   });
   let identities:string[]=[];
   const filters=[{propertyId:'amount',op:'gt',value:'100000'},{propertyId:'payment',op:'eq',value:'未付款'}];
@@ -196,7 +214,7 @@ test('identity safety validates complete canonical population before any write, 
    await assert.rejects(repo.queryObject(query),(e:any)=>e.code==='STATE_IDENTITY_DUPLICATE');
    const {openObjectStateSession}=await import('../src/data/object-state.ts');
    await repo.withBoundObjectReader({objectId:'orders',mode:'published'},async(reader,tx,snapshot)=>{
-    const session=(await openObjectStateSession(tx,{scope:config,snapshot},reader))!;
+    const session=(await openObjectStateSession(tx,{scope:config,snapshot},reader,{mode:'write',assertWrite:async()=>{}}))!;
     await assert.rejects(session.reader.scan({maxRows:50000},async()=>{}),(e:any)=>e.code==='STATE_IDENTITY_DUPLICATE');
     await assert.rejects(session.compareAndSet({executionId:randomUUID(),assertWrite:async()=>{}},[]),(e:any)=>e.code==='STATE_SCAN_REQUIRED');
    });
@@ -221,7 +239,7 @@ test('identity safety validates complete canonical population before any write, 
    const model=stateFixture().model;(model.sources as any[])[0].entities[0].records[0].id=randomBytes(675).toString('base64url');await install(model);
    const {openObjectStateSession}=await import('../src/data/object-state.ts');
    await repo.withBoundObjectReader({objectId:'orders',mode:'published'},async(reader,tx,snapshot)=>{
-    const session=(await openObjectStateSession(tx,{scope:config,snapshot},reader))!;let key='';
+    const session=(await openObjectStateSession(tx,{scope:config,snapshot},reader,{mode:'write',assertWrite:async()=>{}}))!;let key='';
     await session.reader.scan({maxRows:50000},async rows=>{key=(rows[0] as any).state.businessIdentityKey;});
     const applied=await session.compareAndSet({executionId:randomUUID(),assertWrite:async()=>{}},[{businessIdentityKey:key,expectedRevision:0,values:{review:'long identity success'}}]);
     assert.equal(applied[0].revision,1);
