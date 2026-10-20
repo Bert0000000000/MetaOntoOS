@@ -73,3 +73,51 @@ test('object data tool reports file bindings and actual stored row totals',async
  assert.equal(result.objects[0].bindings[0].sourceMode,'file');
  assert.equal(tool.output.render({},result)[0].text.includes('orders.xlsx'),true);
 });
+
+test('object data counts require complete evidence and distinguish unknown from truly empty',async t=>{
+ const file={name:'orders.xlsx',available:true,previewStatus:'saved',retrieval:'database',tables:[{sheet:'订单',dataRowCount:5,rows:[],pagination:{page:1,pageSize:1,totalRows:5,totalPages:5,scope:'original'}}]};
+ const preview={status:'available',sources:[],localData:{storage:{status:'available'},omittedFiles:0,files:[file]}};
+ const cases=[
+  ['complete persisted count',preview,5],
+  ['empty persisted sheet',{...preview,status:'empty',localData:{...preview.localData,files:[{...file,tables:[{sheet:'订单',dataRowCount:0,rows:[],pagination:{page:1,pageSize:1,totalRows:0,totalPages:1,scope:'original'}}]}]}},0],
+  ['empty object without file sources',{...preview,status:'empty',localData:{...preview.localData,files:[]}},0],
+  ['unavailable response',{status:'unavailable',message:'来源暂不可用。'},null],
+  ['unbound response',{status:'unbound',sources:[]},null],
+  ['partial source denial',{...preview,sources:[{status:'unavailable'}]},null],
+  ['partial missing fields',{...preview,sources:[{status:'missing-field'}]},null],
+  ['omitted files',{...preview,localData:{...preview.localData,omittedFiles:1}},null],
+  ['omitted bound sheet',{...preview,localData:{...preview.localData,files:[{...file,tableSheets:['订单','订单明细']}]}},null],
+  ['missing source evidence',{...preview,sources:undefined},null],
+  ['safe total overflow',{...preview,localData:{...preview.localData,files:[{...file,tables:[{sheet:'订单',dataRowCount:Number.MAX_SAFE_INTEGER},{sheet:'订单明细',dataRowCount:1}]}]}},null],
+  ['missing storage evidence',{...preview,localData:{omittedFiles:0,files:[file]}},null],
+  ['unavailable file',{...preview,localData:{...preview.localData,files:[file,{name:'unreadable.xlsx',previewStatus:'unavailable',tables:[]}]}},null],
+  ['sample page is not a total',{...preview,localData:{...preview.localData,files:[{...file,tables:[{sheet:'订单',dataRowCount:5,pagination:{totalRows:1,scope:'saved-sample'},rows:[{}]}]}]}},null],
+  ['sample length is not a total',{...preview,localData:{...preview.localData,files:[{...file,tables:[{sheet:'订单',rows:[{},{}]}]}]}},null],
+  ['text source lacks a row count',{...preview,localData:{...preview.localData,files:[{...file,tables:[],excerpts:[{text:'订单记录'}]}]}},null],
+  ['negative total',{...preview,localData:{...preview.localData,files:[{...file,tables:[{sheet:'订单',pagination:{totalRows:-1,scope:'original'}}]}]}},null],
+  ['complete count without pagination',{...preview,localData:{...preview.localData,files:[{...file,tables:[{sheet:'订单',dataRowCount:5,rows:[{row:1,values:['订单号']},{row:2,values:['001']}]}]}]}},5],
+  ['complete multiple sheet counts',{...preview,localData:{...preview.localData,files:[{...file,tables:[{sheet:'订单',dataRowCount:5},{sheet:'订单明细',dataRowCount:2}]}]}},7],
+  ['malformed response',null,null],
+ ];
+ for(const [name,data,totalRows]of cases)await t.test(name,async t=>{
+  const f=await fixture(t,(req,res)=>{res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(req.url==='/api/ontology/model'?model:data));});await f.bindings.bind(f.agent.id,'session=account-a');
+  const result=await f.tools.get('metaontoos_object_instances').execute({objectIds:['orders']},f.exec());assert.equal(result.objects[0].data.totalRows,totalRows);
+ });
+});
+
+test('object data preview keeps safe failure categories without exposing backend messages',async t=>{
+ for(const [httpStatus,code,want]of [[503,'PERSONAL_RUNTIME_UNAVAILABLE','PERSONAL_RUNTIME_UNAVAILABLE'],[401,'PERSONAL_ACCOUNT_UNAUTHORIZED','PERSONAL_ACCOUNT_UNAUTHORIZED'],[403,'PERSONAL_ACCOUNT_FORBIDDEN','PERSONAL_ACCOUNT_FORBIDDEN'],[403,'FORBIDDEN','OBJECT_DATA_BUSINESS_READ_REJECTED'],[500,'sensitive-debug-value','OBJECT_DATA_UNAVAILABLE']])await t.test(code,async t=>{
+  const f=await fixture(t,(req,res)=>{const isModel=req.url==='/api/ontology/model';res.writeHead(isModel?200:httpStatus,{'Content-Type':'application/json'});res.end(JSON.stringify(isModel?model:{code,message:'sensitive-debug-value'}));});await f.bindings.bind(f.agent.id,'session=account-a');
+  const result=await f.tools.get('metaontoos_object_instances').execute({objectIds:['orders']},f.exec());const object=result.objects[0];assert.equal(object.status,'unavailable');assert.equal(object.data.totalRows,null);assert.deepEqual(object.error,{code:want,status:httpStatus});assert.equal(JSON.stringify(result).includes('sensitive-debug-value'),false);
+ });
+});
+
+test('object data model denial keeps proven account/runtime categories and safe text',async t=>{
+ const f=await fixture(t,(_req,res)=>{res.writeHead(403,{'Content-Type':'application/json'});res.end(JSON.stringify({code:'PERSONAL_RUNTIME_UNAVAILABLE',message:'sensitive-debug-value'}));});await f.bindings.bind(f.agent.id,'session=account-a');
+ await assert.rejects(f.tools.get('metaontoos_object_instances').execute({objectIds:['orders']},f.exec()),error=>error.code==='PERSONAL_RUNTIME_UNAVAILABLE'&&error.status===403&&!error.message.includes('sensitive-debug-value'));
+});
+
+test('successful object previews do not forward unregistered diagnostic fields',async t=>{
+ const f=await fixture(t,(req,res)=>{res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(req.url==='/api/ontology/model'?model:{status:'empty',sources:[],localData:{storage:{status:'available'},omittedFiles:0,files:[]},error:{code:'sensitive-debug-value',message:'sensitive-debug-value'}}));});await f.bindings.bind(f.agent.id,'session=account-a');
+ const result=await f.tools.get('metaontoos_object_instances').execute({objectIds:['orders']},f.exec());assert.equal(result.objects[0].data.totalRows,0);assert.equal(JSON.stringify(result).includes('sensitive-debug-value'),false);
+});

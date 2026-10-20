@@ -5,6 +5,25 @@ import {boundedJson} from './recognition-inference.mjs';
 const fail=(message='图表请求无效。',code='INVALID_CHART')=>Object.assign(new Error(message),{code});
 const pathFail=(message='图谱路径请求无效。',code='INVALID_PATH')=>Object.assign(new Error(message),{code});
 const instanceFail=(message='对象数据查询无效。',code='INVALID_OBJECT_DATA')=>Object.assign(new Error(message),{code});
+const objectReadCodes=['PERSONAL_RUNTIME_UNAVAILABLE','PERSONAL_ACCOUNT_UNAUTHORIZED','PERSONAL_ACCOUNT_FORBIDDEN'];
+async function objectReadRejection(response,signal){
+ let payload;try{if(response.headers.get('content-type')?.includes('application/json'))payload=await boundedJson(response.body,64*1024,signal);else await response.body?.cancel();}catch(error){if(signal.aborted)throw error;}
+ return {code:objectReadCodes.includes(payload?.code)?payload.code:[401,403].includes(response.status)?'OBJECT_DATA_BUSINESS_READ_REJECTED':'OBJECT_DATA_UNAVAILABLE',status:response.status};
+}
+function instanceSummary(data){
+ const local=data.localData,rawFiles=Array.isArray(local?.files)?local.files:[];
+ const files=rawFiles.map(file=>({name:file.name,previewStatus:file.previewStatus,sheets:(Array.isArray(file.tables)?file.tables:[]).map(table=>{
+  // A saved sample or one page of rows never establishes the full row count.
+  const value=table.pagination?table.pagination.scope==='original'?table.pagination.totalRows:null:table.dataRowCount;
+  return {sheet:table.sheet,totalRows:Number.isSafeInteger(value)&&value>=0?value:null};
+ })}));
+ const complete=['available','empty'].includes(data.status)&&Array.isArray(data.sources)&&data.sources.every(source=>['available','empty'].includes(source?.status))&&local?.storage?.status==='available'&&local.omittedFiles===0&&Array.isArray(local.files)&&rawFiles.every((file,index)=>{
+  const sheets=files[index].sheets;
+  return file.available!==false&&file.previewStatus==='saved'&&sheets.length>0&&sheets.every(table=>table.totalRows!==null)&&(!Array.isArray(file.tableSheets)||file.tableSheets.every(sheet=>sheets.some(table=>table.sheet===sheet)));
+ });
+ const count=complete&&(files.length||data.status==='empty')?files.reduce((sum,file)=>sum+file.sheets.reduce((total,table)=>total+table.totalRows,0),0):null;
+ return {totalRows:Number.isSafeInteger(count)?count:null,files};
+}
 const exactArgs=(args,names)=>{if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).some(key=>!names.includes(key)))throw fail();};
 const chart={type:'string',enum:['bar','line','pie']};
 /** Tools borrow the current native session's existing account binding, never model-supplied identity. */
@@ -64,15 +83,17 @@ export function registerMetaOntoOSCharts(ctx,{config,origin,bindings}){
    await requireLive();
    const headers={Authorization:`Bearer ${config.token}`,Accept:'application/json',Origin:origin,...(binding.cookie?{Cookie:binding.cookie}:{})};
    const response=await fetch(config.origin+'/api/ontology/model',{method:'GET',headers,redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])});
-   if(!response.ok||!response.headers.get('content-type')?.includes('application/json')){await response.body?.cancel();throw instanceFail('当前账号无法读取本体数据，请核对登录与业务权限。','OBJECT_DATA_BUSINESS_READ_REJECTED');}
+   if(!response.ok||!response.headers.get('content-type')?.includes('application/json')){const error=await objectReadRejection(response,signal);throw Object.assign(instanceFail('当前账号无法读取本体数据，请核对登录与业务权限。',error.code),{status:error.status});}
    const snapshot=await boundedJson(response.body,24*1024*1024,signal);await requireLive();
    const working=snapshot?.model?.working,objects=Array.isArray(working?.objects)?working.objects:[],sources=Array.isArray(snapshot?.model?.sources)?snapshot.model.sources:[];
    const readData=async objectId=>{
     try{
      const result=await fetch(config.origin+'/api/ontology/modeling/preview',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({request:{objectId,mode:'local',pagination:{page:1,pageSize:1}}}),redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(20000)])});
-     if(!result.ok||!result.headers.get('content-type')?.includes('application/json')){await result.body?.cancel();return {status:'unavailable',message:'数据预览请求被拒绝或业务服务不可用。'};}
-     return await boundedJson(result.body,8*1024*1024,signal);
-    }catch(error){if(signal.aborted)throw error;return {status:'unavailable',message:'数据预览暂时不可用。'};}
+     if(!result.ok||!result.headers.get('content-type')?.includes('application/json'))return {status:'unavailable',message:'数据预览请求被拒绝或业务服务不可用。',error:await objectReadRejection(result,signal)};
+     const data=await boundedJson(result.body,8*1024*1024,signal);await requireLive();
+     if(!data||typeof data!=='object'||Array.isArray(data))throw instanceFail();
+     return {status:data.status,message:data.message,sources:data.sources,localData:data.localData};
+    }catch(error){if(signal.aborted)throw error;return {status:'unavailable',message:'数据预览暂时不可用。',error:{code:'OBJECT_DATA_UNAVAILABLE'}};}
    };
    const values=[];for(const objectId of args.objectIds){
     const object=objects.find(item=>item.id===objectId);
@@ -82,9 +103,7 @@ export function registerMetaOntoOSCharts(ctx,{config,origin,bindings}){
      return {id:item.id,name:item.name,sourceId:item.sourceId,sourceName:source?.name||item.sourceId,sourceMode:source?.mode||item.assetRef?.provider||'unknown',sourceEntity:item.sourceEntity,mappings:Array.isArray(item.mappings)?item.mappings.length:0};
     });
     const data=await readData(objectId);
-    const files=(data.localData?.files??[]).map(file=>({name:file.name,previewStatus:file.previewStatus,sheets:(file.tables??[]).map(table=>({sheet:table.sheet,totalRows:table.pagination?.totalRows??table.dataRowCount??table.rows?.length??0}))}));
-    const totalRows=files.reduce((sum,file)=>sum+file.sheets.reduce((count,table)=>count+table.totalRows,0),0);
-    values.push({objectId,name:object.name,key:object.key,status:data.status||'unavailable',message:data.message||'',bindings:objectBindings,data:{totalRows,files}});
+    values.push({objectId,name:object.name,key:object.key,status:data.status||'unavailable',message:data.message||'',bindings:objectBindings,data:instanceSummary(data),...(data.error?{error:data.error}:{})});
    }
    await requireLive();
    return {revision:snapshot.revision,readAt:new Date().toISOString(),objects:values};
