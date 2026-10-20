@@ -139,7 +139,7 @@
     },
     {
       "file": "rulings.md",
-      "sha256": "c09ac908127b9f8c16884957f8a5a203308d8112a18e08dca77da05bc95f8790"
+      "sha256": "ad75392da8aad52c35185d0b73036c2d6ff7f0e8484e947ce2587904a9ae8cbe"
     },
     {
       "file": "reports/shared-services-after-c3.json",
@@ -148,6 +148,10 @@
     {
       "file": "reports/task-9-final-resource-check.json",
       "sha256": "acfba133fdc7103b83aa864610c41c86f4348a90ea48d4778d7231d2598a49ff"
+    },
+    {
+      "file": "reports/task-9-review.md",
+      "sha256": "162ec612ff6036bf782a2cfabb7f90981453d84eb831dcbad3e58f17cb9071f4"
     }
   ],
   "browserValidationSourceCommit": "6b4f9c244b7cebf94a88ec5a292125d02f90b347",
@@ -158,5 +162,45 @@
     "scripts/tests/ai-acceptance-scope.test.mjs": "3117e231abfc9dd4c578070123e3c47d66b5bb79a9622bed722ba4ff01a9d1ae",
     "backend/tests/ai-migration.test.mjs": "d7f2f6364cb0d3bd3ba438088f7d39c5f4ebea56fc7cb177f3c0d683b78d3654",
     "backend/tests/ai-employee-migration-plan.test.mjs": "0fefc00e14bc9655cd20ccc4080dc28765147b68ada6a3e40bf6dd48eca560f1"
-  }
+  },
+  "reviewedUiDeltas": [
+    {
+      "round": 1,
+      "fixBase": "73d395928ff74b11a093371c376b9d2d8c4b8982",
+      "sourceCommit": "341a5e055d062c7b0881a72b7f30c78a35a5d633",
+      "codeCommits": [
+        "4f30dcea6806bb3b51f9d5d2782b2654d7272fc2",
+        "341a5e055d062c7b0881a72b7f30c78a35a5d633"
+      ],
+      "changedFileSha256": {
+        "frontend/packages/workbench/src/features/application/AppPage.tsx": "2155663e069a652fc2750fad22da3104df258310f91ca3ea22ef9910e641657b",
+        "frontend/packages/workbench/src/services/http-application-service.ts": "8b4e644532061ab512e4ca74188a8026be9bc48a80d3b200b9631f7cfaa48335",
+        "frontend/packages/workbench/tests/application-rendering.test.mjs": "742cd9ef2ee068ec13b9035b239db563b0497d18da9786abfbc1c87c77f83ae7",
+        "frontend/packages/workbench/tests/http-application-service.test.mjs": "adc47c001ceabc1ca4d7286a289eedbd073227e92c56ed473351bb4c17f039b6",
+        "frontend/packages/workbench/tests/application-workflow.test.mjs": "6f046d65aee8040822862a005b62f3c8b8dfebaf92e2d8ed0a1f2c5d5c5c77cc",
+        "frontend/packages/workbench/tests/application-fixtures.mjs": "b87bcb8a94c0b3d79d3b550c74be36071e2f7b3c01043f0b690aac18717822a5"
+      },
+      "proofScope": "Focused no-DB rendering/HTTP/workflow tests, typechecks and build only; this client was not served in the historical real11 run.",
+      "tests": {
+        "command": "node --test frontend/packages/workbench/tests/application-rendering.test.mjs frontend/packages/workbench/tests/http-application-service.test.mjs frontend/packages/workbench/tests/application-workflow.test.mjs",
+        "total": 32,
+        "pass": 32,
+        "fail": 0,
+        "skipped": 0
+      },
+      "typechecks": [
+        "npm run typecheck --prefix frontend/packages/workbench",
+        "npm run typecheck --prefix integrations/dsh-workbench"
+      ],
+      "build": {
+        "command": "METAONTOOS_PLATFORM_DIR=.local/c3-review-fix-1 node scripts/build.mjs --platform --client-only",
+        "artifact": "integrations/dsh-workbench/.local/c3-review-fix-1/plugin/client.js",
+        "sha256": "fe9c9b1ee622fb20132e0b2bd17d8470df9d682aa33cee2b77edb327aae034d3",
+        "served": false
+      },
+      "databaseAccess": false,
+      "backendSuitesRerun": false,
+      "realBrowserRerun": false
+    }
+  ]
 }

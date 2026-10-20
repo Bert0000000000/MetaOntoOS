@@ -80,5 +80,19 @@
   "reverseEngineSmoke": "local fixture passed; no model/database calls",
   "remoteCiRun": false,
   "pushed": false,
-  "deployed": false
+  "deployed": false,
+  "reviewedUiDeltas": [
+    {
+      "round": 1,
+      "sourceCommit": "341a5e055d062c7b0881a72b7f30c78a35a5d633",
+      "total": 32,
+      "pass": 32,
+      "fail": 0,
+      "typechecks": true,
+      "platformBuild": true,
+      "clientSha256": "fe9c9b1ee622fb20132e0b2bd17d8470df9d682aa33cee2b77edb327aae034d3",
+      "proofScope": "Focused no-DB rendering/HTTP/workflow tests, typechecks and build only; this client was not served in the historical real11 run.",
+      "databaseAccess": false
+    }
+  ]
 }

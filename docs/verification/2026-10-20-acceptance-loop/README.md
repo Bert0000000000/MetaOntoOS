@@ -17,3 +17,5 @@
 后台完整源码测试 **256/256**，最终数据库回归 **122/122**；其余检查的精确范围、次数与跳过项见 [Task 9 报告](task-9-report.md) 和 [checks.json](checks.json)。专用库已删除，原私有配置已按字节和哈希恢复；控制器独立核对原工作区、Auth/storage、受限角色和共享 PID/启动时间均保留，见 [database-cleanup.json](database-cleanup.json) 与 `reports/` 中最终保全回执。
 
 在另一次专用真实账号验收前，须自行准备受限角色可用、已迁移且具有所有权注释的专用测试数据库，并向 `METAONTOOS_APPLICATION_DATABASE_RECEIPT` 指定其私有回执。`NODE_ENV=test`、`METAONTOOS_TEST_DATABASE_NAME` 与实际数据库名必须一致；`METAONTOOS_ACCEPTANCE_MUTATIONS=true` 显式允许测试范围写入。`npm run acceptance:application --prefix backend` 不创建数据库，不修改角色，也不替用户切换主运行配置。可重复的 CI 夹具检查使用 `npm run test:application-browser --prefix backend`，其身份提供者与原生连接准入是明确标识的模拟层。
+
+审查修复 round 1：终态TTL展示、未知/处理中与过期的组合、以及成功响应类型不可信的执行恢复已修正；当前增量源码 `341a5e055d062c7b0881a72b7f30c78a35a5d633` 的受影响测试 **32/32**、类型检查和隔离平台构建通过。新 client `fe9c9b1ee622fb20132e0b2bd17d8470df9d682aa33cee2b77edb327aae034d3` 是 **build-only，未进行真实11项复验**；历史真实11项仍是6b4f9c2/10d1…，两种证据分别保留在 [报告](task-9-report.md) 与 source-receipt.json 的 reviewedUiDeltas。
