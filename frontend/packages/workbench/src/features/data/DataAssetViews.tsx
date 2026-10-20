@@ -45,7 +45,7 @@ export function DataSchemaView({detail}: {detail: DataAssetDetail}) {
 }
 
 export function DataRowsView({asset, page}: {asset: DataAsset; page: DataRowPage}) {
-  return <div><ScopeNote scope={page.scope}/>
+  return <div className="moo-data-row-content"><ScopeNote scope={page.scope}/>
     {!page.rows.length ? <div className="moo-data-empty"><h3>{asset.kind === 'table' ? '这是一个空表' : '没有已保存的段落'}</h3><p>{asset.kind === 'table' ? '工作表已保存，目前没有数据行。' : '资料已登记，目前没有可读取的段落。'}</p></div>
       : !page.columns.length ? <div className="moo-data-empty"><h3>没有可展示的字段</h3><p>当前字段按权限隐藏，记录值不会显示。</p></div>
       : asset.kind === 'document' ? <ol className="moo-data-paragraphs">{page.rows.map(row => <li key={row.row}><h3>段落 {row.row}</h3>{page.columns.map((column, index) => <div key={column.id}><small>{column.name || '内容'}</small><p>{row.values[index]}</p></div>)}</li>)}</ol>

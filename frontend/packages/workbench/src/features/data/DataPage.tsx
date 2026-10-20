@@ -99,17 +99,17 @@ export function DataPage({service}: {service: DataService}) {
         {!selectedId && <div className="moo-data-empty moo-data-welcome"><h2>选择一个数据资产</h2><p>从目录查看工作表或文本资料，核对已保存记录与使用来源。</p></div>}
         {detailLoading && <p className="moo-data-loading" role="status">正在读取资产信息…</p>}
         {Boolean(currentDetail?.error) && <div role="alert" className="moo-data-error"><p>{errorMessage(currentDetail?.error)}</p><Button onClick={() => setDetailEpoch(value => value + 1)}>重试资产信息</Button></div>}
-        {detail && <article><header className="moo-data-detail-heading"><div><div className="moo-data-eyebrow">{dataKind(detail.asset.kind)} · {dataStatus(detail.asset.status)}</div><h2 ref={heading} tabIndex={-1}>{detail.asset.name}</h2><p>{detail.asset.sourceName}{detail.asset.kind === 'table' && detail.asset.sheet ? ' / ' + detail.asset.sheet : ''}</p></div><Button variant="outline" disabled={!detail.canEdit} onClick={() => setEditing(true)}>编辑配置</Button></header>
-          {!detail.canEdit && <p className="moo-data-muted">当前账号可浏览此资产，配置修改需要完整写入权限。</p>}
+        {detail && <article className="moo-data-detail-content"><header className="moo-data-detail-heading"><div><div className="moo-data-eyebrow">{dataKind(detail.asset.kind)} · {dataStatus(detail.asset.status)}</div><h2 ref={heading} tabIndex={-1}>{detail.asset.name}</h2><p>{detail.asset.sourceName}{detail.asset.kind === 'table' && detail.asset.sheet ? ' / ' + detail.asset.sheet : ''}</p></div><Button variant="outline" disabled={!detail.canEdit} onClick={() => setEditing(true)}>编辑配置</Button></header>
+          {!detail.canEdit && <p className="moo-data-muted moo-data-access-note">当前账号可浏览此资产，配置修改需要完整写入权限。</p>}
           <div className="moo-data-tabs" role="tablist" aria-label="资产详情">{tabs.map(item => <Button type="button" variant="ghost" role="tab" key={item.id} id={id + '-tab-' + item.id} aria-selected={tab === item.id} aria-controls={id + '-panel'} tabIndex={tab === item.id ? 0 : -1} onClick={() => changeTab(item.id)} onKeyDown={event => {
             const offset = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
             if (!offset && event.key !== 'Home' && event.key !== 'End') return;
             event.preventDefault(); const index = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (tabs.findIndex(item => item.id === tab) + offset + tabs.length) % tabs.length;
             setTab(tabs[index].id); const buttons = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]'); buttons?.[index]?.focus();
           }}>{item.name}</Button>)}</div>
-          <div id={id + '-panel'} role="tabpanel" aria-labelledby={id + '-tab-' + tab} className="moo-data-panel">
+          <div id={id + '-panel'} role="tabpanel" aria-labelledby={id + '-tab-' + tab} className={'moo-data-panel moo-data-panel-' + tab}>
             {tab === 'overview' && <DataOverview detail={detail}/>}{tab === 'schema' && <DataSchemaView detail={detail}/>}{tab === 'provenance' && <DataProvenanceView detail={detail}/>}
-            {tab === 'rows' && (detail.asset.status === 'disabled' ? <div className="moo-data-empty"><h3>资产已停用</h3><p>当前不能读取记录。有配置权限的成员可在“编辑配置”中重新启用。</p></div> : <div>
+            {tab === 'rows' && (detail.asset.status === 'disabled' ? <div className="moo-data-empty"><h3>资产已停用</h3><p>当前不能读取记录。有配置权限的成员可在“编辑配置”中重新启用。</p></div> : <div className="moo-data-rows-panel">
               <div className="moo-data-record-toolbar"><p>按页读取已保存的{detail.asset.kind === 'table' ? '数据行' : '段落'}。</p><label>每页记录<NativeSelect name="rows-page-size" value={rowSize} onChange={event => { setRowSize(Number(event.target.value)); setRowPage(1); }}>{[10,20,50,100].map(size => <option key={size} value={size}>{size} 条</option>)}</NativeSelect></label></div>
               {detail.hiddenColumnCount > 0 && <p className="moo-data-muted">{dataNumber(detail.hiddenColumnCount)} 个字段按当前权限隐藏。</p>}
               {rowsLoading && <p role="status" className="moo-data-loading">正在读取第 {dataNumber(rowPage)} 页记录…</p>}
