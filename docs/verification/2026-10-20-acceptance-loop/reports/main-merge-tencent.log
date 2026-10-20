@@ -1,0 +1,42 @@
+test_failed_install_cannot_report_success_or_restart_services (test_activation.ActivationTests.test_failed_install_cannot_report_success_or_restart_services) ... skipped 'Linux release runtime'
+test_failed_verification_cannot_publish_a_successful_revision (test_activation.ActivationTests.test_failed_verification_cannot_publish_a_successful_revision) ... skipped 'Linux release runtime'
+test_compressed_and_expanded_limits_fail_closed (test_cicd.ArchiveTests.test_compressed_and_expanded_limits_fail_closed) ... ok
+test_traversal_links_special_files_duplicate_and_private_inputs_are_rejected (test_cicd.ArchiveTests.test_traversal_links_special_files_duplicate_and_private_inputs_are_rejected) ... ok
+test_valid_archive_is_immutable_and_cannot_be_replaced (test_cicd.ArchiveTests.test_valid_archive_is_immutable_and_cannot_be_replaced) ... ok
+test_wrong_digest_or_wrong_revision_writes_no_release (test_cicd.ArchiveTests.test_wrong_digest_or_wrong_revision_writes_no_release) ... ok
+test_bundle_uses_exact_git_object_and_ignores_local_files (test_cicd.BundleTests.test_bundle_uses_exact_git_object_and_ignores_local_files) ... ok
+test_changed_main_after_busy_prevents_second_submission (test_cicd.ClientTests.test_changed_main_after_busy_prevents_second_submission) ... ok
+test_explicit_busy_reply_survives_upload_stdin_early_close (test_cicd.ClientTests.test_explicit_busy_reply_survives_upload_stdin_early_close) ... ok
+test_only_explicit_busy_retries_after_fresh_gate_before_second_upload (test_cicd.ClientTests.test_only_explicit_busy_retries_after_fresh_gate_before_second_upload) ... ok
+test_unknown_receipt_is_never_submitted_again (test_cicd.ClientTests.test_unknown_receipt_is_never_submitted_again) ... ok
+test_upload_and_status_have_separate_timeouts (test_cicd.ClientTests.test_upload_and_status_have_separate_timeouts) ... ok
+test_failed_deployment_receipt_preserves_actual_rollback_revision (test_cicd.CommandTests.test_failed_deployment_receipt_preserves_actual_rollback_revision) ... ok
+test_missing_result_is_failure_and_rollback_requires_verified_full_revision (test_cicd.CommandTests.test_missing_result_is_failure_and_rollback_requires_verified_full_revision) ... ok
+test_only_exact_release_status_and_rollback_commands_are_accepted (test_cicd.CommandTests.test_only_exact_release_status_and_rollback_commands_are_accepted) ... ok
+test_stale_or_mismatched_success_result_cannot_report_success (test_cicd.CommandTests.test_stale_or_mismatched_success_result_cannot_report_success) ... ok
+test_dispatch_requires_main_ref_and_successful_exact_ci (test_cicd.GateTests.test_dispatch_requires_main_ref_and_successful_exact_ci) ... ok
+test_exact_successful_main_push_can_deploy (test_cicd.GateTests.test_exact_successful_main_push_can_deploy) ... ok
+test_latest_attempt_must_pass_and_cannot_reuse_old_success (test_cicd.GateTests.test_latest_attempt_must_pass_and_cannot_reuse_old_success) ... ok
+test_missing_or_foreign_api_run_cannot_pass (test_cicd.GateTests.test_missing_or_foreign_api_run_cannot_pass) ... ok
+test_pr_fork_branch_and_unsuccessful_trigger_are_rejected (test_cicd.GateTests.test_pr_fork_branch_and_unsuccessful_trigger_are_rejected) ... ok
+test_stale_main_or_checkout_cannot_deploy (test_cicd.GateTests.test_stale_main_or_checkout_cannot_deploy) ... ok
+test_forced_command_preserves_original_command_as_one_quoted_argument (test_cicd.InstallerTests.test_forced_command_preserves_original_command_as_one_quoted_argument) ... ok
+test_detached_worker_keeps_lock_and_exact_receipt_and_deduplicates_retry (test_cicd.WorkerTests.test_detached_worker_keeps_lock_and_exact_receipt_and_deduplicates_retry) ... skipped 'Detached flock workers run on the Linux server'
+test_failed_worker_launch_records_a_terminal_failure (test_cicd.WorkerTests.test_failed_worker_launch_records_a_terminal_failure) ... skipped 'Detached flock workers run on the Linux server'
+test_rollback_cannot_overwrite_release_ledger_or_permit_original_release_again (test_cicd.WorkerTests.test_rollback_cannot_overwrite_release_ledger_or_permit_original_release_again) ... skipped 'Detached flock workers run on the Linux server'
+test_running_receipt_without_live_lock_is_reported_as_interrupted (test_cicd.WorkerTests.test_running_receipt_without_live_lock_is_reported_as_interrupted) ... skipped 'Detached flock workers run on the Linux server'
+test_worker_clears_stale_success_and_reports_missing_new_result_as_failure (test_cicd.WorkerTests.test_worker_clears_stale_success_and_reports_missing_new_result_as_failure) ... skipped 'Detached flock workers run on the Linux server'
+test_worker_watchdog_stops_the_entire_release_group_before_unlocking (test_cicd.WorkerTests.test_worker_watchdog_stops_the_entire_release_group_before_unlocking) ... skipped 'Detached flock workers run on the Linux server'
+test_insecure_or_injected_origin_never_creates_private_files (test_config.ConfigurationTests.test_insecure_or_injected_origin_never_creates_private_files) ... ok
+test_partial_private_configuration_fails_closed (test_config.ConfigurationTests.test_partial_private_configuration_fails_closed) ... ok
+test_redeployment_preserves_all_secrets_and_rejects_origin_drift (test_config.ConfigurationTests.test_redeployment_preserves_all_secrets_and_rejects_origin_drift) ... ok
+test_engine_failure_stops_before_switch_and_restart (test_engine_release.EngineReleaseTests.test_engine_failure_stops_before_switch_and_restart) ... skipped 'Bash runtime required'
+test_ready_engine_allows_activation (test_engine_release.EngineReleaseTests.test_ready_engine_allows_activation) ... skipped 'Bash runtime required'
+test_cloud_runner_lists_every_repository_migration_once (test_migrations.CloudMigrationTests.test_cloud_runner_lists_every_repository_migration_once) ... ok
+test_https_site_uses_persisted_certificate (test_proxy.ProxyTests.test_https_site_uses_persisted_certificate) ... ok
+test_public_proxy_removes_identity_headers_and_auth_is_loopback_only (test_proxy.ProxyTests.test_public_proxy_removes_identity_headers_and_auth_is_loopback_only) ... ok
+
+----------------------------------------------------------------------
+Ran 37 tests in 1.352s
+
+OK (skipped=10)

@@ -1,0 +1,10 @@
+{
+  "at": "2026-10-20T13:53:31.797Z",
+  "ownedDatabase": "metaontoos_personal_ai_911a343aef",
+  "ownedDatabaseActuallyAbsent": true,
+  "originalConfigBytesAndRealpathsRestored": true,
+  "applicationRoleRestricted": true,
+  "originalRestrictedConnectionWorks": true,
+  "migrations": 19,
+  "queries": "read only metadata; no fixture/migration/resource mutation"
+}

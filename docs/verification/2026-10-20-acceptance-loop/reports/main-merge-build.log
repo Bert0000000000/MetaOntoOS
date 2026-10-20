@@ -1,0 +1,5 @@
+
+> @metaontoos/dsh-workbench@0.1.0 build:platform
+> node scripts/build.mjs --platform --client-only
+
+HuntianOS client built; verified prototype snapshot a8b305a5b3bff081a0d791bbbc49b196b983b5586d5f57a4ff24ec78a0862f25 (545 files).

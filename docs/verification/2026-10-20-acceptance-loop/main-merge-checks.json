@@ -1,0 +1,71 @@
+{
+  "at": "2026-10-20T13:55:55.0369733Z",
+  "sourceCommit": "acd5da118f02ec8c1e7e9cf4dd1d129b267ddefa",
+  "mergeParents": [
+    "4932b3cccd8941954e385186729b73798bfcbe9f",
+    "0ec1c6bdbc47004f3af19fc8c667958ec772928d"
+  ],
+  "source": {
+    "command": "node --test --test-concurrency=4 scripts/tests/*.test.mjs frontend/tests/*.test.mjs frontend/packages/workbench/tests/*.test.mjs integrations/dsh-workbench/test/*.test.mjs docs/prototypes/tests/*.test.cjs",
+    "total": 1294,
+    "pass": 1293,
+    "fail": 0,
+    "existingWindowsSkip": 1
+  },
+  "backend": {
+    "command": "npm test --prefix backend",
+    "total": 294,
+    "pass": 294,
+    "fail": 0
+  },
+  "database": {
+    "command": "npm run test:db --prefix backend",
+    "total": 151,
+    "pass": 151,
+    "fail": 0,
+    "ownedName": "metaontoos_personal_ai_911a343aef",
+    "schemaMigrations": 19,
+    "nodeEnv": "test",
+    "serial": true,
+    "roleChanged": false
+  },
+  "typechecks": {
+    "backend": 0,
+    "frontendWorkbench": 0,
+    "dshWorkbench": 0
+  },
+  "platformBuild": {
+    "exitCode": 0,
+    "clientSha256": "f8ee0a34396bbfc8cd54cd7e0d9e18087188ef28b272bb804864cb6e605b4171",
+    "served": false,
+    "scope": "build-only"
+  },
+  "tencent": {
+    "command": "python -m unittest discover -s infra/tencent/tests -p test_*.py -v",
+    "total": 37,
+    "pass": 27,
+    "existingWindowsSkips": 10,
+    "fail": 0
+  },
+  "cleanup": {
+    "originalConfigRestoredExactly": true,
+    "ownedDatabaseDroppedAndIndependentlyAbsent": true,
+    "originalRestrictedRoleAndConnectionPreserved": true,
+    "fixedServiceGenerationsPreserved": true
+  },
+  "historicalRealBrowser": {
+    "source": "f143cdc676770d0e353c1ee9d95d1ab8740bf0e1",
+    "pass": 11,
+    "repeatedOnMergedHead": false
+  },
+  "scope": "Local Git integration checks; CI will be queried at final remote HEAD. Fixed runtime and cloud deployment not updated by these checks.",
+  "integrationReview": {
+    "source": "acd5da118f02ec8c1e7e9cf4dd1d129b267ddefa",
+    "specification": "PASS",
+    "quality": "PASS",
+    "critical": 0,
+    "important": 0,
+    "minor": 0,
+    "safeToPush": true
+  }
+}
