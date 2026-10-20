@@ -202,5 +202,55 @@
       "backendSuitesRerun": false,
       "realBrowserRerun": false
     }
+  ],
+  "finalIntegrationFixes": [
+    {
+      "sourceCommit": "f143cdc676770d0e353c1ee9d95d1ab8740bf0e1",
+      "reviewBase": "2d4cdb3b5f339dca1f6cc742f4ed15f7fb818d4b",
+      "changedFileSha256": {
+        "backend/package.json": "7ca4662df6cac3459504d6d2a245a18bf4b28802626601c898e8d0eb116f53c2",
+        "backend/tests/application-merged-state.test.ts": "515a4b0ad89a5c292a03d2fa321dbd5624ff4ba4e6c33913da34cf604aa4a9ba",
+        "frontend/packages/workbench/src/contracts/application-response.mjs": "4f528d642cb57e0dba9fae188dd7cb8f40f47d91496bcd6910ea29a34d234fac",
+        "frontend/packages/workbench/tests/application-merged-state.test.mjs": "a85989955d0ff8ff7b476bc4168057a26b9c6d5908caebc2ad8b1db65d184ae9",
+        "integrations/dsh-workbench/personal-runtime/host.mjs": "b2741d03f812e20180c8777f2a9f1a2f8dcff5af87453ce476e114c2388669e9",
+        "integrations/dsh-workbench/src/metaontoos-application-host.mjs": "37b46e08392d9bdfe6caf948eb56ad6b2d56bc063e0759e89e5cfa1bffa4fe0c",
+        "integrations/dsh-workbench/test/application-personal-chain.test.mjs": "667872cb1f0ad03c7254828c74f64839cb0106931bb68b172aee53ebf45c3a53",
+        "integrations/dsh-workbench/test/application-tools.test.mjs": "fdb2a154cd2c2eb0036360f215dc7453f608507093c769fa5c540cf7258b6957",
+        "integrations/dsh-workbench/test/helpers/personal-application-tools.mjs": "f3d74104e346baf5cbe5f4642d10ae200e84e24a8d1e5632fbfc8dcf80e9e95f"
+      },
+      "tests": {
+        "focused": {
+          "pass": 97,
+          "fail": 0,
+          "skipped": 0
+        },
+        "backendDbAndDomain": {
+          "pass": 7,
+          "fail": 0,
+          "skipped": 0
+        },
+        "typechecks": [
+          "backend",
+          "frontend/packages/workbench",
+          "integrations/dsh-workbench"
+        ]
+      },
+      "realBrowserReport": "application/c19f3b05-d0e3-4dce-a89e-4b22d92c223c/report.json",
+      "failedAttemptReport": "application/44bac056-293f-4496-a3c8-c426e57379c5/report.json",
+      "clientSha256": "743fac1b3d45790dff9e7bb2a099c5907cf349e96809e9a2c7d74b90b635050b",
+      "clientFile": "integrations/dsh-workbench/.local/app-acceptance-c19f3b05-d0e3-4dce-a89e-4b22d92c223c/plugin/client.js",
+      "servedClientMatches": true,
+      "sourceFactsHash": "413bd2dd977df8ec623f04a7f36dfc399d8f2353625b072bb1b099d7d9134b23",
+      "sourceFileHash": "de812737103e96ca74f17e060e1356945b51332a11de30df6263df7a83b952f4",
+      "realBrowserChecks": 11,
+      "modelCalls": 0,
+      "liveModelConversation": false,
+      "personalDockerApplicationSession": false,
+      "observationPreload": "reports/final-fix-network-diagnostic.cjs",
+      "proofScope": "Frozen source; real GoTrue/API/official workbench current-client 11 checks. Separate real restricted DB two-field CAS/API/HTTP/native registration/broker chain uses identity-provider and native binding-discovery fixtures. Initial same-source query/native transient remains unclassified.",
+      "databaseCleanup": "final-fix-database-cleanup.json",
+      "runtimeCleanup": "final-fix-owned-runtime-cleanup.json",
+      "controllerResourceCheck": "reports/final-wave-resource-check.json"
+    }
   ]
 }

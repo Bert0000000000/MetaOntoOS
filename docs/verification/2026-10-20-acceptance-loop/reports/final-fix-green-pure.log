@@ -1,0 +1,11 @@
+✔ complete persisted state accepts retained fields while frozen assignments remain correlated (21.7608ms)
+✔ merged-state acceptance preserves assignment, identity, revision and retained-value boundaries (10.077ms)
+✔ curated actual personal registration → application tools → HTTP broker supplies sole agent authority (482.1583ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 592.6697
