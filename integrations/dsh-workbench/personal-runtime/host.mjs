@@ -29,7 +29,16 @@ export async function registerPersonalFeatures(ctx,{packageRoot,brokerOrigin,cap
  const recognition=await registerRecognitionHost(ctx,{packageRoot,config,publicOrigin,receiptRoot:'/home/dsh/.metaontoos/recognition-receipts',
   inferenceToken:createHash('sha256').update('metaontoos-personal-inference:v1\0'+capability).digest('hex'),
   inferenceAuthorize:req=>ctx.connection.requestRejection(req)===undefined,
-  verifyBinding:async cookie=>{const result=await requestAccountApi(config,'/session',{cookie,timeoutMs:3000});if(result.status!==200)throw failure(result.status===401?'BINDING_UNAUTHORIZED':result.status===403?'BINDING_FORBIDDEN':'BINDING_UNAVAILABLE',undefined,[401,403].includes(result.status)?result.status:503);return sessionProjection(result.payload);}
+  verifyBinding:async cookie=>{
+   const result=await requestAccountApi(config,'/session',{cookie,timeoutMs:3000});
+   if(result.status!==200){
+    // The broker also authenticates the runtime capability. HTTP status alone
+    // cannot prove the browser login expired or its account was forbidden.
+    const status=result.status===401&&result.payload?.code==='PERSONAL_ACCOUNT_UNAUTHORIZED'?401:result.status===403&&result.payload?.code==='PERSONAL_ACCOUNT_FORBIDDEN'?403:503;
+    throw failure(status===401?'BINDING_UNAUTHORIZED':status===403?'BINDING_FORBIDDEN':'BINDING_UNAVAILABLE',undefined,status);
+   }
+   return sessionProjection(result.payload);
+  }
  });
  registerMetaOntoOSCharts(ctx,{config,origin:publicOrigin,bindings:recognition.bindings});
 }

@@ -92,7 +92,11 @@ test('explicit retry cancels the same-session in-flight request and ignores its 
  requests[1].resolve(reply(403,'BINDING_FORBIDDEN'));await until(()=>f.states.at(-1)?.status==='forbidden');
  requests[0].resolve(reply(200));await delay(5);assert.equal(f.states.at(-1).status,'forbidden');assert.equal(f.states.at(-1).bound,false);
 });
-test('a stalled response body is timed out and non-JSON auth failures remain terminal',async t=>{
+test('a stalled response body is timed out and an ambiguous non-JSON 401 remains terminal without expiring login',async t=>{
  let calls=0;const f=bindingFixture(t,async()=>{calls++;return calls===1?{ok:true,status:200,json:()=>new Promise(()=>{})}:new Response('login page',{status:401});},{requestTimeoutMs:5,maxAttempts:3});
- await until(()=>f.states.at(-1)?.status==='login-required');await delay(20);assert.equal(calls,2);assert.equal(f.states.at(-1).httpStatus,401);
+ await until(()=>f.states.at(-1)?.status==='unavailable'&&f.states.at(-1)?.httpStatus===401);await delay(20);assert.equal(calls,2);assert.equal(f.states.at(-1).httpStatus,401);
+});
+for(const [httpStatus,code]of [[401,'BINDING_UNAVAILABLE'],[403,'BINDING_UNAVAILABLE'],[401,'BINDING_REVOKED']])test(`ambiguous runtime ${httpStatus}/${code} cannot expire the browser account or retry automatically`,async t=>{
+ let calls=0;const f=bindingFixture(t,async()=>{calls++;return reply(httpStatus,code);});
+ await until(()=>f.states.at(-1)?.status==='unavailable');await delay(20);assert.equal(calls,1);assert.equal(f.states.at(-1).retryable,true);
 });

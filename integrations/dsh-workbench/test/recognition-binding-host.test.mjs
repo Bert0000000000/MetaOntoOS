@@ -2,8 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
-import {readFile} from 'node:fs/promises';
-import {createRequire} from 'node:module';
+import {loadPersonalBindingVerifier} from './helpers/personal-binding-verifier.mjs';
 import {createBindings} from '../src/recognition-native.mjs';
 import {createBindingHandler} from '../src/recognition-host.mjs';
 
@@ -28,23 +27,13 @@ test('binding endpoint emits allowlisted diagnostics only and classifies connect
  let origin;const host=await listen(t,(req,res)=>createBindingHandler({bindings:{bind:async()=>{throw error;}},authorize:()=>rejection,origin,accountMode:false})(req,res));origin=host;
  const call=async()=>{const response=await fetch(host+'/metaontoos-platform/recognition-session',{method:'POST',headers:{Origin:host,'Content-Type':'application/json'},body:JSON.stringify({sessionId:'raw'})});return {status:response.status,payload:await response.json()};};
  assert.deepEqual((await call()).payload.code,'BINDING_UNAVAILABLE');assert.equal(JSON.stringify(await call()).includes('private'),false);
- rejection=403;assert.equal((await call()).payload.code,'BINDING_FORBIDDEN');
- rejection=401;assert.equal((await call()).payload.code,'BINDING_UNAUTHORIZED');
+ rejection=403;assert.equal((await call()).payload.code,'BINDING_UNAVAILABLE');
+ rejection=401;assert.equal((await call()).payload.code,'BINDING_UNAVAILABLE');
 });
 test('actual personal-runtime adapter preserves broker auth denial for binding and tool rechecks',async t=>{
- let status=200,verify;
- const backend=await listen(t,(_req,res)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify({user:{id:'alice',principalId:'alice',email:'alice@example.test',label:'Alice'},expiresAt:new Date(Date.now()+60000).toISOString()}));});
- const require=createRequire(import.meta.url),source=await readFile(new URL('../personal-runtime/host.mjs',import.meta.url),'utf8');
- const {code}=require('esbuild').transformSync(source,{format:'cjs',define:{'import.meta.url':JSON.stringify(new URL('../personal-runtime/host.mjs',import.meta.url).href)}});
- const module={exports:{}};
- new Function('require','module','exports',code)(name=>{
-  if(name.startsWith('node:'))return require(name);
-  if(name.endsWith('recognition-host.mjs'))return {registerRecognitionHost:async(_ctx,options)=>{verify=options.verifyBinding;return {bindings:{}};}};
-  if(name.endsWith('account-auth-host.mjs'))return require('../src/account-auth-host.mjs');
-  if(name.endsWith('recognition-inference.mjs'))return require('../src/recognition-inference.mjs');
-  return new Proxy({},{get:()=>()=>{}});
- },module,module.exports);
- await module.exports.registerPersonalFeatures({on(){}},{packageRoot:'fixture',brokerOrigin:backend,capability:'fixture-owner-capability'});
+ let status=200,diagnostic;
+ const backend=await listen(t,(_req,res)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(status===200?{user:{id:'alice',principalId:'alice',email:'alice@example.test',label:'Alice'},expiresAt:new Date(Date.now()+60000).toISOString()}:{code:diagnostic}));});
+ const verify=await loadPersonalBindingVerifier(backend,'fixture-owner-capability');
  assert.equal((await verify('metaontoos_session=fixture')).user.id,'alice');
- for(const [value,expected,code]of [[401,401,'BINDING_UNAUTHORIZED'],[403,403,'BINDING_FORBIDDEN'],[503,503,'BINDING_UNAVAILABLE']]){status=value;await assert.rejects(verify('metaontoos_session=fixture'),error=>error.status===expected&&error.code===code);}
+ for(const [value,brokerCode,expected,code]of [[401,undefined,503,'BINDING_UNAVAILABLE'],[403,undefined,503,'BINDING_UNAVAILABLE'],[401,'PERSONAL_ACCOUNT_UNAUTHORIZED',401,'BINDING_UNAUTHORIZED'],[403,'PERSONAL_ACCOUNT_FORBIDDEN',403,'BINDING_FORBIDDEN'],[503,undefined,503,'BINDING_UNAVAILABLE']]){status=value;diagnostic=brokerCode;await assert.rejects(verify('metaontoos_session=fixture'),error=>error.status===expected&&error.code===code);}
 });

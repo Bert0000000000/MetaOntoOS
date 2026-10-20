@@ -10,7 +10,8 @@ import {bindingFailure} from './recognition-binding-state.mjs';
 export const bindingPath='/metaontoos-platform/recognition-session';
 export function createBindingHandler({bindings,authorize,origin,accountMode}){return async(req,res)=>{
  if(req.url!==bindingPath)return send(res,404,{code:'NOT_FOUND'});if(req.method!=='POST')return send(res,405,{code:'METHOD_NOT_ALLOWED'});
- const rejection=authorize(req);if(rejection!==undefined)return send(res,rejection,bindingFailure(rejection,rejection===401?'BINDING_UNAUTHORIZED':rejection===403?'BINDING_FORBIDDEN':'BINDING_UNAVAILABLE'));
+ // Native transport admission is independent of the browser account grant.
+ const rejection=authorize(req);if(rejection!==undefined)return send(res,rejection,bindingFailure(rejection,'BINDING_UNAVAILABLE'));
  if(req.headers.origin!==origin)return send(res,403,{code:'SAME_ORIGIN_REQUIRED'});
  if(req.headers.authorization||Object.keys(req.headers).some(key=>/^x-(workspace|user|operator|principal|tenant|role)/i.test(key)))return send(res,400,{code:'CALLER_IDENTITY_FORBIDDEN'});
  if(String(req.headers['content-type']).split(';')[0]!=='application/json')return send(res,415,{code:'JSON_REQUIRED'});
