@@ -57,7 +57,7 @@ test('native ontology path tool reads the authorized model and preserves path re
 });
 test('object data tool reports file bindings and actual stored row totals',async t=>{
  const summaryModel={schemaVersion:1,revision:6,source:'database',model:{working:{
-  objects:[{id:'orders',name:'订单',key:'order',properties:[]}],relations:[],bindings:[{id:'binding-file-1',objectId:'orders',name:'文件来源',sourceId:'file-1',sourceEntity:'订单',sourceKey:'订单号',mappings:[{propertyId:'p1',sourceField:'订单号'}],assetRef:{provider:'local-file'}}],
+  objects:[{id:'orders',name:'订单',key:'order',properties:[]}],relations:[],bindings:[{id:'binding-file-1',objectId:'orders',name:'文件来源',sourceId:'file-1',sourceEntity:'订单',sourceKey:'订单号',mappings:[{propertyId:'p1',sourceField:'订单号'}],assetRef:{provider:'local-file',taskId:'t1',fileId:'f1',sha256:'a'.repeat(64),sheet:'订单'}}],
  },sources:[{id:'file-1',name:'文件：orders.xlsx',mode:'file',status:'available',entities:[{id:'订单',name:'订单',fields:['订单号'],records:[]}]}]}};
  let previews=0;const f=await fixture(t,async(req,res)=>{
   if(req.method==='GET'&&req.url==='/api/ontology/model'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(summaryModel));return;}
@@ -80,11 +80,12 @@ test('object data counts require complete evidence and distinguish unknown from 
  const cases=[
   ['complete persisted count',preview,5],
   ['empty persisted sheet',{...preview,status:'empty',localData:{...preview.localData,files:[{...file,tables:[{sheet:'订单',dataRowCount:0,rows:[],pagination:{page:1,pageSize:1,totalRows:0,totalPages:1,scope:'original'}}]}]}},0],
-  ['empty object without file sources',{...preview,status:'empty',localData:{...preview.localData,files:[]}},0],
+  ['file-less preview lacks affirmative empty evidence',{...preview,status:'empty',localData:{...preview.localData,files:[]}},null],
   ['unavailable response',{status:'unavailable',message:'来源暂不可用。'},null],
   ['unbound response',{status:'unbound',sources:[]},null],
   ['partial source denial',{...preview,sources:[{status:'unavailable'}]},null],
   ['partial missing fields',{...preview,sources:[{status:'missing-field'}]},null],
+  ['available source without a complete count',{...preview,sources:[{bindingId:'other-binding',sourceId:'inline',sourceEntity:'订单',status:'available',rows:[{recordId:'001',values:{}}]}]},null],
   ['omitted files',{...preview,localData:{...preview.localData,omittedFiles:1}},null],
   ['omitted bound sheet',{...preview,localData:{...preview.localData,files:[{...file,tableSheets:['订单','订单明细']}]}},null],
   ['missing source evidence',{...preview,sources:undefined},null],
@@ -119,5 +120,39 @@ test('object data model denial keeps proven account/runtime categories and safe 
 
 test('successful object previews do not forward unregistered diagnostic fields',async t=>{
  const f=await fixture(t,(req,res)=>{res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(req.url==='/api/ontology/model'?model:{status:'empty',sources:[],localData:{storage:{status:'available'},omittedFiles:0,files:[]},error:{code:'sensitive-debug-value',message:'sensitive-debug-value'}}));});await f.bindings.bind(f.agent.id,'session=account-a');
- const result=await f.tools.get('metaontoos_object_instances').execute({objectIds:['orders']},f.exec());assert.equal(result.objects[0].data.totalRows,0);assert.equal(JSON.stringify(result).includes('sensitive-debug-value'),false);
+ const result=await f.tools.get('metaontoos_object_instances').execute({objectIds:['orders']},f.exec());assert.equal(result.objects[0].data.totalRows,null);assert.equal(JSON.stringify(result).includes('sensitive-debug-value'),false);
+});
+
+test('object data total requires coverage of every current binding, including file-less and mixed sources',async t=>{
+ const reference={provider:'local-file',taskId:'t1',fileId:'f1',dataSetId:'dataset-1',sha256:'a'.repeat(64),sheet:'订单'};
+ const fileBinding={id:'binding-file',objectId:'orders',name:'文件来源',sourceId:'file-1',sourceEntity:'订单',sourceKey:'订单号',mappings:[{propertyId:'p1',sourceField:'订单号'}],assetRef:reference};
+ const fileSource={id:'file-1',name:'文件：orders.xlsx',mode:'file',status:'available',entities:[{id:'订单',name:'订单',fields:['订单号'],records:[],assetRef:reference}],assetRef:{...reference,sheet:''}};
+ const inlineBinding={...fileBinding,id:'binding-inline',sourceId:'inline-1',assetRef:undefined};
+ const inlineSource={id:'inline-1',name:'登记订单',mode:'inline',status:'available',entities:[{id:'订单',name:'订单',fields:['订单号'],records:[{'订单号':'001'},{'订单号':'002'}]}]};
+ const storage={table:'metaontoos_ontology.objects',objectKey:'order',status:'available',definitionRecords:1,businessRecords:null,columns:[],fields:[]};
+ const fileless={revision:4,mode:'local',modelVersion:null,objectId:'orders',status:'empty',message:'本体字段已入库，尚无文件数据行。',sources:[],localData:{objectId:'orders',objectName:'订单',propertyCount:0,origin:'unknown',storage,files:[],omittedFiles:0}};
+ const file={...reference,name:'orders.xlsx',available:true,previewStatus:'saved',retrieval:'database',tableSheets:['订单'],tables:[{sheet:'订单',dataRowCount:0,rows:[],pagination:{page:1,pageSize:1,totalRows:0,totalPages:1,scope:'original'}}]};
+ const emptyFile={...fileless,localData:{...fileless.localData,origin:'file',files:[file]}};
+ const fiveRows={...emptyFile,status:'available',localData:{...emptyFile.localData,files:[{...file,tables:[{sheet:'订单',dataRowCount:5,rows:[],pagination:{page:1,pageSize:1,totalRows:5,totalPages:5,scope:'original'}}]}]}};
+ const cases=[
+  ['inline records absent from local file preview',[inlineBinding],[inlineSource],fileless,null],
+  ['unresolved file binding absent from local file preview',[fileBinding],[fileSource],fileless,null],
+  ['mixed file and inline bindings',[fileBinding,inlineBinding],[fileSource,inlineSource],fiveRows,null],
+  ['unresolved second file binding',[fileBinding,{...fileBinding,id:'missing-binding',sourceId:'missing-file',assetRef:{...reference,taskId:'t2',fileId:'f2',dataSetId:'dataset-2'}}],[fileSource,{...fileSource,id:'missing-file'}],fiveRows,null],
+  ['available non-file preview source lacks a full count',[fileBinding,inlineBinding],[fileSource,inlineSource],{...fiveRows,sources:[{bindingId:'binding-inline',sourceId:'inline-1',sourceEntity:'订单',status:'available',rows:[{recordId:'001',values:{p1:'001'}}]}]},null],
+  ['matching complete persisted empty sheet',[fileBinding],[fileSource],emptyFile,0],
+  ['matching complete persisted populated sheet',[fileBinding],[fileSource],fiveRows,5],
+  ['same sheet with different file identity',[{...fileBinding,assetRef:{...reference,taskId:'t2',fileId:'f2',dataSetId:'dataset-2'}}],[fileSource],fiveRows,null],
+  ['same file with different checksum',[{...fileBinding,assetRef:{...reference,sha256:'b'.repeat(64)}}],[fileSource],fiveRows,null],
+  ['same upload but different dataset scope',[{...fileBinding,assetRef:{...reference,dataSetId:'different-range'}}],[fileSource],fiveRows,null],
+  ['canonical dataset shared by upload aliases',[{...fileBinding,assetRef:{...reference,taskId:'old-task',fileId:'old-file'}}],[fileSource],emptyFile,0],
+  ['disabled registered source',[fileBinding],[{...fileSource,status:'unavailable'}],fiveRows,null],
+  ['file reference without checksum',[{...fileBinding,assetRef:{...reference,sha256:undefined}}],[fileSource],fiveRows,null],
+  ['file reference from bound entity',[{...fileBinding,assetRef:undefined}],[fileSource],emptyFile,0],
+ ];
+ for(const [name,bindings,sources,preview,total]of cases)await t.test(name,async t=>{
+  const snapshot={...model,model:{...model.model,working:{...model.model.working,bindings},sources}};
+  const f=await fixture(t,async(req,res)=>{if(req.method==='POST'){let raw='';for await(const part of req)raw+=part;assert.deepEqual(JSON.parse(raw),{request:{objectId:'orders',mode:'local',pagination:{page:1,pageSize:1}}});}res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(req.url==='/api/ontology/model'?snapshot:preview));});await f.bindings.bind(f.agent.id,'session=account-a');
+  const result=await f.tools.get('metaontoos_object_instances').execute({objectIds:['orders']},f.exec());assert.equal(result.objects[0].data.totalRows,total);assert.equal(result.objects[0].bindings.length,bindings.length);
+ });
 });

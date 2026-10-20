@@ -10,18 +10,29 @@ async function objectReadRejection(response,signal){
  let payload;try{if(response.headers.get('content-type')?.includes('application/json'))payload=await boundedJson(response.body,64*1024,signal);else await response.body?.cancel();}catch(error){if(signal.aborted)throw error;}
  return {code:objectReadCodes.includes(payload?.code)?payload.code:[401,403].includes(response.status)?'OBJECT_DATA_BUSINESS_READ_REJECTED':'OBJECT_DATA_UNAVAILABLE',status:response.status};
 }
-function instanceSummary(data){
+function instanceSummary(data,bindings,sources){
  const local=data.localData,rawFiles=Array.isArray(local?.files)?local.files:[];
  const files=rawFiles.map(file=>({name:file.name,previewStatus:file.previewStatus,sheets:(Array.isArray(file.tables)?file.tables:[]).map(table=>{
   // A saved sample or one page of rows never establishes the full row count.
   const value=table.pagination?table.pagination.scope==='original'?table.pagination.totalRows:null:table.dataRowCount;
   return {sheet:table.sheet,totalRows:Number.isSafeInteger(value)&&value>=0?value:null};
  })}));
- const complete=['available','empty'].includes(data.status)&&Array.isArray(data.sources)&&data.sources.every(source=>['available','empty'].includes(source?.status))&&local?.storage?.status==='available'&&local.omittedFiles===0&&Array.isArray(local.files)&&rawFiles.every((file,index)=>{
+ // Local previews enumerate adopted files, not every modeled source. A bound
+ // inline/unresolved source cannot disappear from the object total as zero.
+ const covered=bindings.filter(binding=>{
+  const source=sources.find(source=>source.id===binding.sourceId),entity=source?.entities?.find(entity=>entity.id===binding.sourceEntity);
+  const reference=binding.assetRef??entity?.assetRef??source?.assetRef;
+  if(source?.status!=='available'||source.mode!=='file'||!entity||reference?.provider!=='local-file'||reference.sheet&&reference.sheet!==binding.sourceEntity)return false;
+  return rawFiles.some(file=>{
+   const sameData=reference.dataSetId!==undefined?typeof reference.dataSetId==='string'&&reference.dataSetId.length>0&&reference.dataSetId===file.dataSetId:typeof reference.taskId==='string'&&reference.taskId.length>0&&typeof reference.fileId==='string'&&reference.fileId.length>0&&reference.taskId===file.taskId&&reference.fileId===file.fileId;
+   return sameData&&typeof reference.sha256==='string'&&reference.sha256===file.sha256&&file.tables?.some(table=>table.sheet===binding.sourceEntity);
+  });
+ });
+ const complete=files.length>0&&covered.length===bindings.length&&['available','empty'].includes(data.status)&&Array.isArray(data.sources)&&data.sources.every(source=>['available','empty'].includes(source?.status)&&covered.some(binding=>binding.id===source.bindingId&&binding.sourceId===source.sourceId&&binding.sourceEntity===source.sourceEntity))&&local?.storage?.status==='available'&&local.omittedFiles===0&&Array.isArray(local.files)&&rawFiles.every((file,index)=>{
   const sheets=files[index].sheets;
   return file.available!==false&&file.previewStatus==='saved'&&sheets.length>0&&sheets.every(table=>table.totalRows!==null)&&(!Array.isArray(file.tableSheets)||file.tableSheets.every(sheet=>sheets.some(table=>table.sheet===sheet)));
  });
- const count=complete&&(files.length||data.status==='empty')?files.reduce((sum,file)=>sum+file.sheets.reduce((total,table)=>total+table.totalRows,0),0):null;
+ const count=complete?files.reduce((sum,file)=>sum+file.sheets.reduce((total,table)=>total+table.totalRows,0),0):null;
  return {totalRows:Number.isSafeInteger(count)?count:null,files};
 }
 const exactArgs=(args,names)=>{if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).some(key=>!names.includes(key)))throw fail();};
@@ -98,12 +109,13 @@ export function registerMetaOntoOSCharts(ctx,{config,origin,bindings}){
    const values=[];for(const objectId of args.objectIds){
     const object=objects.find(item=>item.id===objectId);
     if(!object){values.push({objectId,status:'missing',message:'当前本体修订不包含此对象。',bindings:[],data:null});continue;}
-    const objectBindings=(Array.isArray(working.bindings)?working.bindings:[]).filter(item=>item.objectId===objectId).map(item=>{
+    const currentBindings=(Array.isArray(working.bindings)?working.bindings:[]).filter(item=>item.objectId===objectId);
+    const objectBindings=currentBindings.map(item=>{
      const source=sources.find(value=>value.id===item.sourceId);
      return {id:item.id,name:item.name,sourceId:item.sourceId,sourceName:source?.name||item.sourceId,sourceMode:source?.mode||item.assetRef?.provider||'unknown',sourceEntity:item.sourceEntity,mappings:Array.isArray(item.mappings)?item.mappings.length:0};
     });
     const data=await readData(objectId);
-    values.push({objectId,name:object.name,key:object.key,status:data.status||'unavailable',message:data.message||'',bindings:objectBindings,data:instanceSummary(data),...(data.error?{error:data.error}:{})});
+    values.push({objectId,name:object.name,key:object.key,status:data.status||'unavailable',message:data.message||'',bindings:objectBindings,data:instanceSummary(data,currentBindings,sources),...(data.error?{error:data.error}:{})});
    }
    await requireLive();
    return {revision:snapshot.revision,readAt:new Date().toISOString(),objects:values};
