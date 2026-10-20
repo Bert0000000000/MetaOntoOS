@@ -4,6 +4,7 @@ export interface ObjectAggregate {propertyId:string;op:'sum'}
 export interface ObjectQuery {objectId:string;mode:'draft'|'published';version?:string;filters?:ObjectFilter[];page?:number;pageSize?:number;aggregates?:ObjectAggregate[]}
 export type ValidatedObjectQuery=ObjectQuery&{filters:ObjectFilter[];aggregates:ObjectAggregate[];page:number;pageSize:number};
 export interface ObjectQueryRow {
+ state?:import('./object-state.ts').ObjectStateEvidence;
  recordId:string;canonicalRowId:string;values:Record<string,unknown>;rawValues:Record<string,string>;
  identityStatus:'present'|'missing';missingFields:string[];updatedAt?:string;
  provenance:{dataSetId?:string;sha256?:string;sheet:string;originalRow?:number;bindingIds:string[];sourceId:string};

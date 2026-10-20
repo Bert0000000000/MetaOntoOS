@@ -19,6 +19,7 @@ import {formalObjectReleases} from '../../../frontend/packages/workbench/src/ser
 import {requireFullDataAccess,includesLegacyData} from '../data/legacy-access.ts';
 import {openBoundObjectReader,type BoundObjectReader,type BoundSelection} from './bound-data.ts';
 import {validateObjectQuery,queryBoundObject} from './object-query.ts';
+import {openObjectStateSession} from '../data/object-state.ts';
 type Database=PostgresJsDatabase<typeof schema>;
 type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
 export type OntologyTransaction=Tx;
@@ -68,7 +69,10 @@ export class OntologyRepository {
   load():Promise<OntologySnapshot> {return this.transaction(async(_tx,snapshot)=>snapshot,'read');}
   async queryObject(input:unknown){
     const query=validateObjectQuery(input);
-    return this.withBoundObjectReader({objectId:query.objectId,mode:query.mode,...(query.version===undefined?{}:{version:query.version})},reader=>queryBoundObject(reader,query));
+    return this.withBoundObjectReader({objectId:query.objectId,mode:query.mode,...(query.version===undefined?{}:{version:query.version})},async(reader,tx,snapshot)=>{
+      const session=await openObjectStateSession(tx,{scope:this.config,snapshot},reader);
+      return queryBoundObject(session?.reader??reader,query);
+    });
   }
   /** Recognition shares the authorization and workspace lock of every model mutation. */
   withRecognitionTransaction<T>(fn:(tx:Tx,snapshot:OntologySnapshot,scope:RuntimeConfig)=>Promise<T>,action:'read'|'write'='write',dataAction:'read'|'write'='read'):Promise<T>{return this.transaction(async(tx,snapshot)=>{if(this.authorize){await requireFullDataAccess(tx,this.config);if(dataAction==='write')await requireFullDataAccess(tx,this.config,'write');}return fn(tx,snapshot,this.config);},action);}

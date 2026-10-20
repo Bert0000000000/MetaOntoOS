@@ -3,6 +3,7 @@ import type { OntologyModel, OntologyService, OntologySnapshot } from '../contra
 import { ontologyPropertyTypeNames } from '../contracts/ontology.ts';
 import { definitionDependencies, assertNoNewDeprecatedReferences } from './modeling-helpers.ts';
 import { DRAFT_SEMANTIC_VERSION,semanticPinsOf } from './object-publication.ts';
+import {validateDefaultRule,validateIdentityRuntime} from '../contracts/object-state.ts';
 export type { OntologyModel, OntologyObject, OntologyProperty, OntologyService, OntologySnapshot } from '../contracts/ontology.ts';
 export const ONTOLOGY_STORAGE_KEY = 'metaontoos-ontology-frontend-v1';
 const LEGACY_KEY = 'metaontoos-ontology-workbench-v2';
@@ -114,6 +115,7 @@ export function validateOntologyModel(model: OntologyModel): string[] {
       unique(properties, context, 'id'); unique(properties, context, 'key');
       for (const prop of properties) {
         const propContext = `${context} / ${label(prop)}`;
+        try{validateDefaultRule(prop as any,(capturedSemantics??semantics) as any);}catch(error){fail(propContext,(error as Error).message);}
         if (!text(prop.name)) fail(propContext, '请填写属性名称。');
         if (typeof prop.type !== 'string' || !Object.hasOwn(ontologyPropertyTypeNames, prop.type)) fail(propContext, '属性业务类型无效。');
         if (typeof prop.origin !== 'string' || !['source', 'platform', 'derived'].includes(prop.origin)) fail(propContext, '属性来源类型无效。');
@@ -189,7 +191,11 @@ export function validateOntologyModel(model: OntologyModel): string[] {
           if (!text(mapping.sourceField) || !list(entity?.fields).includes(mapping.sourceField)) fail(context, '来源字段引用不存在。');
         }
       }
-      if (key === 'identityRules') for (const id of strings(item.keys, context)) propertyRef(item.objectId, id, context);
+      if (key === 'identityRules') {
+        for (const id of strings(item.keys, context)) propertyRef(item.objectId, id, context);
+        try{validateIdentityRuntime(item,records(object(item.objectId)?.properties) as any);}catch(error){fail(context,(error as Error).message);}
+        if(item.runtime!=null&&w.identityRules.filter(r=>r.objectId===item.objectId&&r.runtime!=null).length>1)fail(context,'身份运行规则存在歧义，只能启用一条。');
+      }
       if (key === 'valueRules') {
         propertyRef(item.objectId, item.propertyId, context);
         if(typeof item.authoritativeSourceId!=='string'||!text(item.authoritativeSourceId)) fail(context, '取值规则的权威来源必须是非空字符串。');

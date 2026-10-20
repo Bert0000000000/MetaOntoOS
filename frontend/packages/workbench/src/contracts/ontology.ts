@@ -5,6 +5,7 @@ export const ontologyPropertyTypeNames: Readonly<Record<string, string>> = Objec
 });
 
 export interface OntologyProperty {
+  defaultRule?:import('./object-state.ts').PlatformDefaultRule;
   id: string; name: string; key: string; type: string; origin: string;
   required: boolean; description: string; example?: string; expression?: string;
   semanticId?: string; semanticIdVersion?: string;
