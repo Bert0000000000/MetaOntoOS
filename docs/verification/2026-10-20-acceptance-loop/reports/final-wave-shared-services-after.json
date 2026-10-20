@@ -1,0 +1,21 @@
+{
+  "at": "2026-10-20T13:15:12.9663151Z",
+  "phase": "after final integrated fix owned runtime cleanup",
+  "listeners": [
+    {
+      "port": 3103,
+      "address": "127.0.0.1",
+      "pid": 47132,
+      "process": "node",
+      "startedAt": "2026-10-20T09:19:20.0056200Z"
+    },
+    {
+      "port": 3104,
+      "address": "127.0.0.1",
+      "pid": 19352,
+      "process": "node",
+      "startedAt": "2026-10-20T09:19:17.8880563Z"
+    }
+  ],
+  "originalListenersUnchanged": true
+}

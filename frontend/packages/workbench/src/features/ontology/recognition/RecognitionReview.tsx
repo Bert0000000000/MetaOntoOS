@@ -63,7 +63,7 @@ export function RecognitionReview({service,ontology,snapshot,onSnapshot,onClose,
  function draftInput(target:Step):Omit<SaveRecognitionDraftInput,'revision'>{
   const t=taskRef.current!,r=reviewRef.current;
   return {step:target,instructions:instructionsRef.current,ranges:rangesRef.current,
-   ...(r?.resultGeneration&&t.candidates.length?{review:{resultGeneration:r.resultGeneration,edits:r.edits,selected:r.selected}}:{}),
+   ...(r?.resultGeneration&&t.candidates.length?{review:{resultGeneration:r.resultGeneration,edits:r.edits,selected:r.selected,decisions:r.decisions}}:{}),
    ...(target===4?{modelRevision:snapshotRef.current.revision,...(ack?{acknowledgeModelChange:true}:{})}:{})};
  }
  function persist(target?:Step):Promise<RecognitionTask|undefined>{
@@ -118,7 +118,7 @@ export function RecognitionReview({service,ontology,snapshot,onSnapshot,onClose,
   if(!task||busy||readonly||task.status==='running'||completed||step===4||autoSaveBlocked.current)return;
   const timer=setTimeout(()=>{if(!autoSaveBlocked.current)void persist().catch(e=>{if(alive.current){setError('保存识别草稿未完成：'+message(e));setSaveStatus('草稿保存未完成');}});},600);
   return()=>clearTimeout(timer);
- },[review?.edits,review?.selected,instructions,ranges,step,task?.id,task?.status,busy,readonly,completed]);
+ },[review?.edits,review?.selected,review?.decisions,instructions,ranges,step,task?.id,task?.status,busy,readonly,completed]);
  useEffect(()=>{if(task){const merged=mergeReview(reviewRef.current,task,snapshot.model);reviewRef.current=merged;setReview(merged);setAck(false);}},[snapshot.revision]);
  useEffect(()=>{
   if(!task||task.status!=='running'&&!analysisUncertain)return;
@@ -158,6 +158,15 @@ export function RecognitionReview({service,ontology,snapshot,onSnapshot,onClose,
  }
  async function goTo(target:Step){
   if(!task)return;
+  if(target===4&&reviewRef.current?.selected.some(id=>reviewRef.current?.decisions?.[id]?.mode==='link-existing')){
+   await saves.current.catch(()=>{});
+   const current=taskRef.current!,[latest,model]=await Promise.all([service.get(current.id),ontology.load()]);
+   if(!alive.current||taskRef.current?.id!==current.id)return;
+   if(latest.revision!==current.revision||model.revision!==snapshotRef.current.revision){
+    snapshotRef.current=model;onSnapshot(model);accept(latest);changeStep(3);
+    throw Error('任务或模型已变化，已重新读取；请核对关联目标和字段后重新确认。');
+   }
+  }
   if(target===2&&stepRef.current===1){
    const current=taskRef.current!,hasTables=current.files.some(file=>file.status==='parsed'&&file.availableSheets.length);
    if(hasTables&&!rangesRef.current.length)throw Error('请至少选择一张工作表。');
@@ -189,8 +198,13 @@ export function RecognitionReview({service,ontology,snapshot,onSnapshot,onClose,
   const result=await service.adopt(current.id,input);
   snapshotRef.current=result.snapshot;onSnapshot(result.snapshot);
   accept(await service.get(current.id),true);
-  setNotice('已确认入库 '+result.candidateIds.length+' 项，本体定义保留为未发布草稿。');
+  setNotice('已确认 '+result.candidateIds.length+' 项，其中关联已有对象 '+result.adopted.filter(a=>a.mode==='link-existing').length+' 项；变更保留为未发布草稿。');
   document.dispatchEvent(new CustomEvent('metaontoos-ontology-frontend-changed'));
+ }
+ function linkedSummary(candidateId:string){
+  const decision=review?.decisions?.[candidateId];if(decision?.mode!=='link-existing')return '';
+  const target=snapshot.model.working.objects.find(o=>o.id===decision.targetObjectId);
+  return decision.sources.flatMap(source=>source.mappings.map(mapping=>{const property=target?.properties.find(p=>p.id===mapping.targetPropertyId);return source.sheet+' / '+mapping.sourceField+' → '+(property?property.name+' ('+property.key+')':mapping.targetPropertyId);})).join('；');
  }
  const selectable=review?.selected??[];
  const chosen=task?.candidates.filter(c=>selectable.includes(c.id))??[];
@@ -226,8 +240,8 @@ export function RecognitionReview({service,ontology,snapshot,onSnapshot,onClose,
      <section className="moo-object-card">{changed&&<div className="moo-object-notice"><h3>当前模型已变化</h3><p>当前有 {snapshot.model.working.objects.length} 个对象、{snapshot.model.working.relations.length} 个关系。请核对编码与关系端点后确认。</p><label className="moo-object-checkbox"><input type="checkbox" aria-label="已核对模型变化" checked={ack} onChange={e=>setAck(e.target.checked)}/>我已核对当前模型变化</label></div>}{issues.length>0&&<ul role="alert" className="moo-object-error">{issues.map(issue=><li key={issue}>{issue}</li>)}</ul>}<p>本次选中 {selectable.length} 项。下一步核对入库汇总。</p></section>
     </section>}
     {step===4&&task&&review&&<section className="moo-object-card" aria-label="第四步确认入库"><h2>{completed?'入库完成':'确认入库'}</h2>
-     {completed?<><p role="status">已写入本体定义 {task.workflow!.adoptedCandidateIds.length} 项。</p><p>当前定义为未发布草稿，可继续在本体中心维护，并按已有发布流程核对。</p><ul>{task.candidates.filter(c=>task.workflow!.adoptedCandidateIds.includes(c.id)).map(c=><li key={c.id} data-candidate-id={c.id}>{String(review.edits[c.id]?.name??c.definition.name)} <span className="moo-object-tag">已采纳</span></li>)}</ul><RecognitionIndexes task={task} model={snapshot.model} service={service} disabled={readonly||Boolean(busy)} onTask={value=>accept(value)}/>{task.candidates.some(c=>!task.workflow!.adoptedCandidateIds.includes(c.id))&&<Button disabled={readonly||Boolean(busy)} onClick={()=>{void execute('save',()=>goTo(3));}}>继续处理其余候选</Button>}</>:
-      <><p>人工确认已完成。请核对本次准备写入的本体定义，点击“确认入库”后提交。</p><div className="moo-recognition-summary"><span>{chosen.filter(c=>c.kind==='object').length} 个对象</span><span>{chosen.filter(c=>c.kind==='relation').length} 个关系</span><span>{chosen.filter(c=>c.kind==='semantic').length} 项语义</span></div><ul>{chosen.map(c=><li key={c.id} data-candidate-id={c.id}><strong>{String(review.edits[c.id]?.name??c.definition.name)}</strong> · {String(review.edits[c.id]?.key??c.definition.key)}{c.kind==='object'&&<span> · {(review.edits[c.id].properties as unknown[])?.length??0} 个自身属性</span>}</li>)}</ul><p className="moo-object-muted">确认后写入本体草稿，正式发布沿用本体中心的发布流程。其余候选可稍后继续处理。</p>{confirmationChanged&&<p role="alert" className="moo-object-error">本体已变化，请返回人工确认并核对最新模型。</p>}<Button disabled={readonly||Boolean(busy)} onClick={()=>{void execute('save',()=>goTo(3));}}>返回人工确认</Button></>}
+     {completed?<><p role="status">已完成审核 {task.workflow!.adoptedCandidateIds.length} 项。</p><p>当前定义为未发布草稿，可继续在本体中心维护，并按已有发布流程核对。</p><ul>{task.candidates.filter(c=>task.workflow!.adoptedCandidateIds.includes(c.id)).map(c=><li key={c.id} data-candidate-id={c.id}>{String(review.edits[c.id]?.name??c.definition.name)} <span className="moo-object-tag">已采纳</span></li>)}</ul><RecognitionIndexes task={task} model={snapshot.model} service={service} disabled={readonly||Boolean(busy)} onTask={value=>accept(value)}/>{task.candidates.some(c=>!task.workflow!.adoptedCandidateIds.includes(c.id))&&<Button disabled={readonly||Boolean(busy)} onClick={()=>{void execute('save',()=>goTo(3));}}>继续处理其余候选</Button>}</>:
+      <><p>人工确认已完成。请核对本次准备写入的本体定义，点击“确认入库”后提交。</p><div className="moo-recognition-summary"><span>{chosen.filter(c=>c.kind==='object'&&review.decisions?.[c.id]?.mode!=='link-existing').length} 个新建对象</span><span>{chosen.filter(c=>review.decisions?.[c.id]?.mode==='link-existing').length} 个关联已有对象</span><span>{chosen.filter(c=>c.kind==='relation').length} 个关系</span><span>{chosen.filter(c=>c.kind==='semantic').length} 项语义</span></div><ul>{chosen.map(c=><li key={c.id} data-candidate-id={c.id}><strong>{String(review.edits[c.id]?.name??c.definition.name)}</strong> · {String(review.edits[c.id]?.key??c.definition.key)}{review.decisions?.[c.id]?.mode==='link-existing'&&<span> · 关联目标 {snapshot.model.working.objects.find(o=>o.id===(review.decisions![c.id] as any).targetObjectId)?.name} · {linkedSummary(c.id)}</span>}{c.kind==='object'&&review.decisions?.[c.id]?.mode!=='link-existing'&&<span> · {(review.edits[c.id].properties as unknown[])?.length??0} 个自身属性</span>}</li>)}</ul><p className="moo-object-muted">确认后写入本体草稿，正式发布沿用本体中心的发布流程。其余候选可稍后继续处理。</p>{confirmationChanged&&<p role="alert" className="moo-object-error">本体已变化，请返回人工确认并核对最新模型。</p>}<Button disabled={readonly||Boolean(busy)} onClick={()=>{void execute('save',()=>goTo(3));}}>返回人工确认</Button></>}
     </section>}
    </main>
   </div>

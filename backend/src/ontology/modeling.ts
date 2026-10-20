@@ -121,6 +121,9 @@ export function applyModelingCommand(snapshot:OntologySnapshot,command:ModelingC
       if(c.type==='save-definition'){
         record(c.definition,'定义');const definition=c.definition;required(definition.id,'定义标识');const index=items.findIndex(i=>i.id===definition.id);
         const next=mergeExtensions(index<0?{}:items[index],definition) as Record<string,unknown>;
+        // This typed union is an atomic annotation. Recursive extension merging
+        // would retain a prior amount.propertyId or assignment.value on branch changes.
+        if(key==='actions'&&Object.hasOwn(definition,'execution'))next.execution=structuredClone(definition.execution);
         if(index<0) items.push(next);else items[index]=next;
       }else{
         required(c.id,'定义标识');const index=items.findIndex(i=>i.id===c.id);if(index<0) throw new DomainError('定义不存在。',404,'NOT_FOUND');
@@ -198,7 +201,7 @@ export function previewData(snapshot:OntologySnapshot,request:DataPreviewRequest
   const bindings=working.bindings.filter(b=>b.objectId===request.objectId);
   if(!bindings.length) return {...result,status:'unbound',message:'该对象尚未绑定来源。'};
   for(const binding of bindings){
-    const source=records(snapshot.model.sources).find(s=>s.id===binding.sourceId),entity=records(source?.entities).find(e=>e.id===binding.sourceEntity);
+    const source=records(mode==='draft'?snapshot.model.sources:release!.snapshot.sources??snapshot.model.sources).find(s=>s.id===binding.sourceId),entity=records(source?.entities).find(e=>e.id===binding.sourceEntity);
     const p:SourcePreview={bindingId:String(binding.id),sourceId:String(binding.sourceId),sourceName:String(source?.name??binding.sourceId),sourceEntity:String(binding.sourceEntity),...(typeof source?.updatedAt==='string'?{sourceUpdatedAt:source.updatedAt}:{}),example:source?.example===true||String(source?.name).includes('示例'),adapter:'persisted-registered-source-copy',status:'available',message:'读取数据库中已登记的来源副本。',missingFields:[],rows:[]};
     if(!source||source.status!=='available'||!entity||!Array.isArray(entity.records)) {p.status='unavailable';p.message='来源不可用或尚无已持久化的记录副本。';}
     else{

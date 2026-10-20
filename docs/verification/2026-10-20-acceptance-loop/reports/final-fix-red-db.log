@@ -1,0 +1,43 @@
+▶ sequential two-field actions reconcile full CAS state through HTTP and actual broker tools
+  ✖ human HTTP service accepts first full write then partial update and exact same-key replay (933.8857ms)
+  ✖ registered personal tools propose/read via production broker and native read recovers retained state (4.0233ms)
+✖ sequential two-field actions reconcile full CAS state through HTTP and actual broker tools (2415.5846ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3756.802
+
+✖ failing tests:
+
+test at tests\application-merged-state.test.ts:1:7359
+✖ human HTTP service accepts first full write then partial update and exact same-key replay (933.8857ms)
+  Error: 执行结果尚未确认。请读取提案；恢复执行只能使用原幂等键。
+      at unknown (C:\Users\houuu\.codex\worktrees\acceptance-loop-fixes\MetaPlatform-Ontology\frontend\packages\workbench\src\services\http-application-service.ts:3:33)
+      at Object.execute (C:\Users\houuu\.codex\worktrees\acceptance-loop-fixes\MetaPlatform-Ontology\frontend\packages\workbench\src\services\http-application-service.ts:48:224)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\houuu\.codex\worktrees\acceptance-loop-fixes\MetaPlatform-Ontology\backend\tests\application-merged-state.test.ts:71:11)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async TestContext.<anonymous> (C:\Users\houuu\.codex\worktrees\acceptance-loop-fixes\MetaPlatform-Ontology\backend\tests\application-merged-state.test.ts:65:3)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    code: 'APPLICATION_COMMIT_UNKNOWN',
+    status: 503
+  }
+
+test at tests\application-merged-state.test.ts:1:9175
+✖ registered personal tools propose/read via production broker and native read recovers retained state (4.0233ms)
+  Error: 当前账号应用请求被拒绝，请核对权限、正式版本和提案。
+      at Object.execute (C:\Users\houuu\.codex\worktrees\acceptance-loop-fixes\MetaPlatform-Ontology\integrations\dsh-workbench\src\metaontoos-application-host.mjs:23:40)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\houuu\.codex\worktrees\acceptance-loop-fixes\MetaPlatform-Ontology\backend\tests\application-merged-state.test.ts:88:18)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async TestContext.<anonymous> (C:\Users\houuu\.codex\worktrees\acceptance-loop-fixes\MetaPlatform-Ontology\backend\tests\application-merged-state.test.ts:87:3)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    code: 'PERSONAL_RUNTIME_UNAVAILABLE',
+    status: 403
+  }

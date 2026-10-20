@@ -27,15 +27,23 @@ export interface BuildRecognitionIndexInput {revision:number;relationId:string;f
 export interface SuggestRecognitionIndexInput {revision:number;relationId:string;fromBindingId?:string;toBindingId?:string}
 export interface RecognitionIndexSuggestion {fromField:string;toField:string;matched:number;coverage:number;duplicateToKeys:number;score:number}
 export interface PrepareRecognitionInput {revision:number;selections:RecognitionSelection[]}
-export interface RecognitionReviewDraft {resultGeneration:string;edits:Record<string,RecognitionCandidate['definition']>;selected:string[]}
-export interface RecognitionWorkflow {status:'draft'|'completed';step:1|2|3|4;instructions:string;ranges?:RecognitionSelection[];review?:RecognitionReviewDraft;confirmation?:RecognitionAdoptionInput;adoptedCandidateIds:string[];completedAt?:string}
+export interface RecognitionLinkSource {fileId:string;sheet:string;sourceKey:string;mappings:{candidatePropertyId:string;targetPropertyId:string;sourceField:string}[]}
+/** Server-resolved receipt evidence; never accepted in an adoption request. */
+export interface RecognitionResolvedSource {
+ fileId:string;sheet:string;dataSetId:string;sha256:string;range:Omit<RecognitionSelection,'fileId'>;
+ bindings:{id:string;sourceId:string;sourceEntity:string;sourceKey:string;mappings:{propertyId:string;sourceField:string}[]}[];
+}
+export type RecognitionDecision={mode:'create'}|{mode:'link-existing';targetObjectId:string;sources:RecognitionLinkSource[]};
+export type RecognitionAdoptionSelection={candidateId:string;mode?:'create';definition?:RecognitionCandidate['definition']}|({candidateId:string}&Extract<RecognitionDecision,{mode:'link-existing'}>);
+export interface RecognitionReviewDraft {resultGeneration:string;edits:Record<string,RecognitionCandidate['definition']>;selected:string[];decisions?:Record<string,RecognitionDecision>}
+export interface RecognitionWorkflow {status:'draft'|'completed';step:1|2|3|4;instructions:string;ranges?:RecognitionSelection[];review?:RecognitionReviewDraft;confirmation?:RecognitionAdoptionInput;confirmationPlan?:string;adoptedCandidateIds:string[];completedAt?:string}
 export interface SaveRecognitionDraftInput {revision:number;step:1|2|3|4;instructions:string;ranges?:RecognitionSelection[];review?:RecognitionReviewDraft;modelRevision?:number;acknowledgeModelChange?:boolean}
 export interface RecognitionTask {id:string;revision:number;entry:'upload'|'conversation';createdAt:string;updatedAt:string;status:'parsed'|'parse-failed'|'running'|'ready'|'failed'|'cancelled'|'interrupted';files:RecognitionFile[];selections:RecognitionSelection[];runs:RecognitionRun[];activeRunId?:string;candidates:RecognitionCandidate[];questions:string[];targetModelRevision:number;error?:{code:string;message:string};workflow?:RecognitionWorkflow;indexes?:RecognitionIndexBuild[]}
 export interface CreateRecognitionInput {entry:'upload'|'conversation';files:{name:string;base64:string}[];requestId?:string}
 export interface AnalyzeRecognitionInput {revision:number;instructions?:string}
 export interface SubmitRecognitionInput {revision:number;result:RecognitionAnalysisResult}
-export interface RecognitionAdoptionInput {requestId:string;revision:number;modelRevision:number;acknowledgeModelChange?:boolean;selections:{candidateId:string;definition?:RecognitionCandidate['definition']}[]}
-export interface RecognitionAdoptionResult {requestId:string;taskId:string;candidateIds:string[];snapshot:OntologySnapshot;adopted:{candidateId:string;kind:RecognitionCandidate['kind'];id:string}[];localSources?:CapturedLocalSource[]}
+export interface RecognitionAdoptionInput {requestId:string;revision:number;modelRevision:number;acknowledgeModelChange?:boolean;selections:RecognitionAdoptionSelection[]}
+export interface RecognitionAdoptionResult {requestId:string;taskId:string;candidateIds:string[];snapshot:OntologySnapshot;adopted:{candidateId:string;kind:RecognitionCandidate['kind'];id:string;mode?:'create'|'link-existing';bindingIds?:string[];sourceBindings?:RecognitionResolvedSource[]}[];localSources?:CapturedLocalSource[]}
 /** Actor/workspace are supplied by the verified transport; never caller DTO fields. */
 export interface RecognitionService {
   list(signal?:AbortSignal):Promise<RecognitionTask[]>;

@@ -7,6 +7,7 @@ export type DefinitionCollection = typeof definitionCollections[number];
 export interface NamedDefinition { id:string; name:string; key?:string; description?:string; [key:string]:unknown }
 export interface RelationDefinition extends NamedDefinition { from:string; to:string; direction?:string; cardinality?:string; condition?:string }
 export interface ActionDefinition extends NamedDefinition {
+  execution?:import('./application.mjs').ExecutionBinding|null;
   objectId:string; goal?:string; parameters:{name:string;type:string;required:boolean;propertyId?:string;[key:string]:unknown}[];
   precondition?:string; expectedResult?:string; providerId?:string; maintenanceTarget?:string;
   confirmation?:string; failureMeaning?:string; unknownMeaning?:string; compensationMeaning?:string;
@@ -15,7 +16,7 @@ export interface FlowStep {id:string;name:string;kind:'condition'|'action'|'star
 export interface FlowDefinition extends NamedDefinition {objectId:string;goal?:string;trigger?:string;participants?:string;scope?:string;endCondition?:string;exceptionPath?:string;steps:FlowStep[]}
 export interface BindingDefinition extends NamedDefinition {objectId:string;sourceId:string;sourceEntity:string;sourceKey:string;maintenanceLocation?:string;mappings:{propertyId:string;sourceField:string;[key:string]:unknown}[]}
 export interface BusinessRuleDefinition extends NamedDefinition {objectId:string;kind?:string;expression?:string;propertyIds:string[];priority?:number;scope?:string;exceptionCondition?:string}
-export interface IdentityRuleDefinition extends NamedDefinition {objectId:string;keys:string[];matchPolicy?:string;mergeImpact?:string;splitImpact?:string}
+export interface IdentityRuleDefinition extends NamedDefinition {objectId:string;keys:string[];runtime?:import('./object-state.ts').IdentityRuntimeRule;matchPolicy?:string;mergeImpact?:string;splitImpact?:string}
 export interface ValueRuleDefinition extends NamedDefinition {objectId:string;propertyId:string;authoritativeSourceId:string;prioritySources:string[];condition?:string;exceptionHandling?:string}
 export interface DefinitionMap {objects:OntologyObject;relations:RelationDefinition;actions:ActionDefinition;flows:FlowDefinition;bindings:BindingDefinition;rules:BusinessRuleDefinition;identityRules:IdentityRuleDefinition;valueRules:ValueRuleDefinition}
 export type SemanticKind='concept'|'term'|'unit'|'enum'|'time'|'metric';
@@ -52,6 +53,8 @@ export type ModelingCommand=SaveDefinition
 export interface DataPreviewRequest {objectId:string;mode?:'local'|'published'|'draft';version?:string;limit?:number;pagination?:LocalPreviewPageRequest}
 export type SourcePreviewStatus='available'|'empty'|'unavailable'|'missing-field';
 export interface SourcePreview {
+  /** Complete count for this source only; separate ranges may overlap. */
+  totalRows?:number|null;complete?:boolean;
   bindingId:string;sourceId:string;sourceName:string;sourceEntity:string;sourceUpdatedAt?:string;example:boolean;
   adapter:'persisted-registered-source-copy';status:SourcePreviewStatus;message:string;missingFields:string[];
   rows:{recordId:string;updatedAt?:string;values:Record<string,unknown>;missingFields:string[]}[];

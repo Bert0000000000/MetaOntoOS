@@ -1,0 +1,42 @@
+{
+  "at": "2026-10-20T13:18:17.202Z",
+  "databaseDropped": true,
+  "ownProviderAccountsCleaned": 8,
+  "ownWorkspacesCleaned": 2,
+  "ownedPorts": [
+    51576,
+    51577,
+    54200,
+    54201
+  ],
+  "remainingListeners": [],
+  "listenersCheckedBy": "read-only Get-NetTCPConnection after script finally; none on the four owned ports",
+  "privateRuntimeConfigFilesAbsent": [
+    "C:\\Users\\houuu\\.codex\\worktrees\\acceptance-loop-fixes\\MetaPlatform-Ontology\\integrations\\dsh-workbench\\.local\\app-acceptance-44bac056-293f-4496-a3c8-c426e57379c5\\api.json",
+    "C:\\Users\\houuu\\.codex\\worktrees\\acceptance-loop-fixes\\MetaPlatform-Ontology\\integrations\\dsh-workbench\\.local\\app-acceptance-44bac056-293f-4496-a3c8-c426e57379c5\\runtime.json",
+    "C:\\Users\\houuu\\.codex\\worktrees\\acceptance-loop-fixes\\MetaPlatform-Ontology\\integrations\\dsh-workbench\\.local\\app-acceptance-c19f3b05-d0e3-4dce-a89e-4b22d92c223c\\api.json",
+    "C:\\Users\\houuu\\.codex\\worktrees\\acceptance-loop-fixes\\MetaPlatform-Ontology\\integrations\\dsh-workbench\\.local\\app-acceptance-c19f3b05-d0e3-4dce-a89e-4b22d92c223c\\runtime.json"
+  ],
+  "retainedPrivateRuntimeDirectories": [
+    "C:\\Users\\houuu\\.codex\\worktrees\\acceptance-loop-fixes\\MetaPlatform-Ontology\\integrations\\dsh-workbench\\.local\\app-acceptance-44bac056-293f-4496-a3c8-c426e57379c5\\home",
+    "C:\\Users\\houuu\\.codex\\worktrees\\acceptance-loop-fixes\\MetaPlatform-Ontology\\integrations\\dsh-workbench\\.local\\app-acceptance-44bac056-293f-4496-a3c8-c426e57379c5\\documents",
+    "C:\\Users\\houuu\\.codex\\worktrees\\acceptance-loop-fixes\\MetaPlatform-Ontology\\integrations\\dsh-workbench\\.local\\app-acceptance-c19f3b05-d0e3-4dce-a89e-4b22d92c223c\\home",
+    "C:\\Users\\houuu\\.codex\\worktrees\\acceptance-loop-fixes\\MetaPlatform-Ontology\\integrations\\dsh-workbench\\.local\\app-acceptance-c19f3b05-d0e3-4dce-a89e-4b22d92c223c\\documents"
+  ],
+  "directoryCleanup": {
+    "completed": false,
+    "automaticApprovalRejected": true,
+    "attempts": [
+      {
+        "action": "guarded batch Remove-Item -LiteralPath of four generated home/documents directories with -Recurse -Force",
+        "reason": "blocked by policy"
+      },
+      {
+        "action": "Remove-Item -LiteralPath of the four verified explicit absolute directory paths with -Recurse -Force",
+        "reason": "blocked by policy"
+      }
+    ],
+    "noAlternativeDeletionAttempted": true
+  },
+  "buildArtifactsRetained": true
+}

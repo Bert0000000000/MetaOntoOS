@@ -1,0 +1,91 @@
+{
+  "name": "metaontoos_personal_ai_ba89b3332a",
+  "nonce": "c6935dbe0b0dba66c2d781888ffc5aa60904a877e0b2994e",
+  "comment": "Final integration fix owned database c6935dbe0b0dba66c2d781888ffc5aa60904a877e0b2994e",
+  "createdAt": "2026-10-20T13:01:54.131Z",
+  "configHashes": [
+    "bf3d6420025e3a289f49614783cdb1efff8ef3f07231c8b88893863aee0d435a",
+    "c39068e33050be250430abe1ccc44f58ce8f99b87a78856c36e5ca3e65328498"
+  ],
+  "configRealpaths": [
+    "C:\\Users\\houuu\\.codex\\worktrees\\acceptance-loop-fixes\\MetaPlatform-Ontology\\backend\\.local\\runtime-config.json",
+    "C:\\Users\\houuu\\.codex\\worktrees\\acceptance-loop-fixes\\MetaPlatform-Ontology\\backend\\.local\\migration-admin.json"
+  ],
+  "migrations": [
+    {
+      "name": "0001_ontology.sql",
+      "sha256": "0997c0e5f346e5aac880bc2d1fc7bfbee04121a64acef4c63d81553d84fc7cff"
+    },
+    {
+      "name": "0002_shared.sql",
+      "sha256": "834b991b45163a01bd2fd47f558313ffab2f8632dab8433c9f34d94efcfae29d"
+    },
+    {
+      "name": "0003_identity.sql",
+      "sha256": "9850efeefa5a076ce92c49b81b342520f1a32950cbcec76cd8bb1880467bbcd0"
+    },
+    {
+      "name": "0004_recognition.sql",
+      "sha256": "bb916ef24cb4c2d28299f2b22cc7b144bef9e1cc53b896da74ec9fcf7266a354"
+    },
+    {
+      "name": "0010_recognition_data.sql",
+      "sha256": "09293d4f13d4d536ac7a4fc4b8b4dff9f4cbd551f29f3e46dd85706aae5abde4"
+    },
+    {
+      "name": "0005_personal_ai.sql",
+      "sha256": "6c16202247dcd3bb6721877e67782030f8a20b9423b565e23c6ffcd9a5f7f851"
+    },
+    {
+      "name": "0005_ai.sql",
+      "sha256": "a3b1fd7f66ed2b3ea4967d9e256949f22aed4b38a72c0a5b87362571fa7d2301"
+    },
+    {
+      "name": "0006_ai_versions.sql",
+      "sha256": "158099c537ebf3aaf8a4b052ac00fea2bb8dae995255901c0d93a82aba2fe732"
+    },
+    {
+      "name": "0007_native_credentials.sql",
+      "sha256": "c455185e9ee6e5a294887432b20afb30d3bba9567b4dcb70a708cc5b6aee252e"
+    },
+    {
+      "name": "0007_ai_models.sql",
+      "sha256": "6da1093a4cd76760c2160c376e6660e2b97c026ab09ab9b3301559ede242bf4b"
+    },
+    {
+      "name": "0008_ai_model_calls.sql",
+      "sha256": "fccca7f8be6a4bdef5ccea5d73414c65c9fc83b7ca7da8d64429892a5bb65549"
+    },
+    {
+      "name": "0009_ai_employees.sql",
+      "sha256": "a2bdd1075692ff754797aeb21b163c5f3645326f19cc27976f89c37fbf74a08f"
+    },
+    {
+      "name": "0011_ai_runs.sql",
+      "sha256": "fea6807cfd84d0612fb289624c52d051c4fca5808996c378d9a9858ee3f9f078"
+    },
+    {
+      "name": "0012_recognition_upload_requests.sql",
+      "sha256": "c1398f30c3628b4b56665ec54d798a942242457a723d59aaf6ee3998f47d0fcc"
+    },
+    {
+      "name": "0013_recognition_instance_indexes.sql",
+      "sha256": "6613d448b25038971ffb3a262e5ac9d8cad5367fb175c74d4d20a1aeb4fd6057"
+    },
+    {
+      "name": "0014_data_assets.sql",
+      "sha256": "21fb873db0541fc96c6c850a8d87d8fdf1e438aeffd264bc1a3c2592a2c4dfad"
+    },
+    {
+      "name": "0015_object_state.sql",
+      "sha256": "b24e31e549ffa19730d3957af53eac4c4b253b1b7cfb92b02a4395d6ed8e73f5"
+    },
+    {
+      "name": "0016_application.sql",
+      "sha256": "bc42521dc74f5a47a56df32cbffff1685811ebaee3bc1fd8ef31e5fbf37ff11d"
+    }
+  ],
+  "restored": true,
+  "dropped": true,
+  "finishedAt": "2026-10-20T13:13:41.768Z"
+}

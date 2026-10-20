@@ -1,0 +1,23 @@
+{
+  "at": "2026-10-20T12:13:49.7440702Z",
+  "phase": "after C3 owned runtime cleanup",
+  "originalListenersUnchanged": true,
+  "listeners": [
+    {
+      "port": 3103,
+      "address": "127.0.0.1",
+      "pid": 47132,
+      "process": "node",
+      "startedAt": "2026-10-20T09:19:20.0056200Z"
+    },
+    {
+      "port": 3104,
+      "address": "127.0.0.1",
+      "pid": 19352,
+      "process": "node",
+      "startedAt": "2026-10-20T09:19:17.8880563Z"
+    }
+  ],
+  "comparison": "fieldwise port,address,pid,process,UTC start time; avoids PowerShell JSON date type conversion",
+  "checkedAt": "2026-10-20T12:14:43.429Z"
+}

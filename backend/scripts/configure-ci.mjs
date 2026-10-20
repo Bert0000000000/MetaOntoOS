@@ -27,6 +27,8 @@ try{
   await admin.unsafe(await readFile(new URL('../migrations/0013_recognition_instance_indexes.sql',import.meta.url),'utf8'));
   await admin.unsafe(await readFile(new URL('../migrations/0014_data_assets.sql',import.meta.url),'utf8'));
   await admin.unsafe(await readFile(new URL('../migrations/0015_data_integration.sql',import.meta.url),'utf8'));
+  await admin.unsafe(await readFile(new URL('../migrations/0015_object_state.sql',import.meta.url),'utf8'));
+  await admin.unsafe(await readFile(new URL('../migrations/0016_application.sql',import.meta.url),'utf8'));
   const appUrl=new URL(adminUrl.href);appUrl.username='metaontoos_ontology_app';appUrl.password=password;
   const directory=new URL('../.local/',import.meta.url);await mkdir(directory,{recursive:true});
   await writeFile(new URL('runtime-config.json',directory),JSON.stringify({databaseUrl:appUrl.href,apiToken:randomBytes(32).toString('hex'),vaultKey:randomBytes(32).toString('base64url'),port:3104,workspaceId:'local-ontology',operatorId:'local-operator'}),{mode:0o600});

@@ -2,11 +2,42 @@ import {createHash} from 'node:crypto';
 import type {OntologyModel} from './domain.ts';
 import type {CapturedLocalSource,LocalFileSource} from '../../../frontend/packages/workbench/src/contracts/ontology-local-sources.ts';
 import {sourceDataSetId} from '../data/file-store.ts';
+import {DomainError} from './domain.ts';
 
 const clean=(value:unknown)=>String(value??'').trim().replace(/\s+/g,' ');
 const normalized=(value:unknown)=>clean(value).replace(/\s+/g,'').toLowerCase();
 const hash=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
-const sourceId=(file:LocalFileSource)=>`file-${sourceDataSetId(file).slice(0,24)}`;
+export const fileSourceId=(dataSetId:string)=>`file-${dataSetId.slice(0,24)}`;
+const sourceId=(file:LocalFileSource)=>fileSourceId(sourceDataSetId(file));
+
+export interface RegisteredFileMetadata {
+ taskId:string;fileId:string;name:string;dataSetId:string;sha256:string;registeredAt:string;
+ tables:{sheet:string;fields:string[];range:{sheet:string;headerRow:number;rowStart:number;rowEnd:number;columnStart:number;columnEnd:number}}[];
+}
+/** Metadata only. Existing names, fields, logical status and extensions remain reviewed definitions. */
+export function ensureRegisteredFileSources(model:OntologyModel,files:RegisteredFileMetadata[]):OntologyModel {
+ const next=structuredClone(model),sources:any[]=Array.isArray(next.sources)?next.sources:[];
+ for(const file of files){
+  if(!file.tables.length)continue;
+  const id=fileSourceId(file.dataSetId),ref={provider:'local-file',taskId:file.taskId,fileId:file.fileId,dataSetId:file.dataSetId,sha256:file.sha256,adoptedAt:file.registeredAt};
+  let source=sources.find(s=>s.id===id);
+  if(source&&(source.mode!=='file'||source.assetRef?.dataSetId!==file.dataSetId||source.assetRef?.sha256!==file.sha256))throw new DomainError('已登记来源身份不一致，请核对现有来源。',409,'SOURCE_IDENTITY_CONFLICT');
+  if(!source){source={id,name:`文件：${file.name}`,mode:'file',status:'available',assetRef:{...ref,sheet:''},entities:[],updatedAt:file.registeredAt};sources.push(source);}
+  const provenance=Array.isArray(source.provenance)?source.provenance:[];
+  if(!provenance.some((p:any)=>p.taskId===file.taskId&&p.fileId===file.fileId))source.provenance=[...provenance,{taskId:file.taskId,fileId:file.fileId}];
+  for(const table of file.tables){
+   let entity=source.entities.find((e:any)=>e.id===table.sheet);
+   if(!entity){entity={id:table.sheet,name:table.sheet,fields:[...table.fields],records:[],keyField:table.fields[0]??'',assetRef:{...ref,sheet:table.sheet,range:table.range}};source.entities.push(entity);}
+   else{
+    if(entity.assetRef&&(entity.assetRef.dataSetId!==file.dataSetId||entity.assetRef.sha256!==file.sha256||entity.assetRef.sheet!==table.sheet))throw new DomainError('已登记实体来源身份不一致。',409,'SOURCE_IDENTITY_CONFLICT');
+    entity.fields=[...new Set([...(entity.fields??[]),...table.fields])];
+    if(!entity.assetRef)entity.assetRef={...ref,sheet:table.sheet,range:table.range};
+   }
+  }
+ }
+ if(files.some(file=>file.tables.length))next.sources=sources;
+ return next;
+}
 
 function columns(table:any,exact=false){
  return (table.columns??[]).map((column:any,index:number)=>({name:(exact?String(column.name??''):clean(column.name))||`column-${index+1}`,field:''}))
@@ -16,12 +47,6 @@ function columns(table:any,exact=false){
 
 function assetRef(file:LocalFileSource,sheet:string){
  return {provider:'local-file',taskId:file.taskId,fileId:file.fileId,dataSetId:sourceDataSetId(file),sha256:file.sha256,sheet,adoptedAt:file.adoptedAt};
-}
-
-function mergeMappings(binding:any,mappings:{propertyId:string;sourceField:string}[]):{propertyId:string;sourceField:string}[]{
- const existing=new Map<string,{propertyId:string;sourceField:string}>((Array.isArray(binding.mappings)?binding.mappings:[]).map((mapping:{propertyId:string;sourceField:string})=>[mapping.propertyId,mapping]));
- for(const mapping of mappings)existing.set(mapping.propertyId,mapping);
- return [...existing.values()];
 }
 
 /**
@@ -38,6 +63,14 @@ export function ensureFileBindings(model:OntologyModel,captured:CapturedLocalSou
   const object=next.working.objects.find(item=>item.id===source.objectId);
   if(!object||!Array.isArray(source.files)||!source.files.length)continue;
   for(const file of source.files){
+   if(file.bindingPolicy==='explicit-only'){
+    if(file.reviewedBindings){
+     if((file.tableSheets??[]).some(sheet=>!file.reviewedBindings!.some(scope=>scope.sheet===sheet))||file.reviewedBindings.some(scope=>scope.bindings.some(reviewed=>!bindings.some(binding=>binding.objectId===object.id&&binding.id===reviewed.id&&binding.sourceId===reviewed.sourceId&&binding.sourceEntity===reviewed.sourceEntity&&binding.sourceKey===reviewed.sourceKey&&JSON.stringify((binding.mappings??[]).map((m:any)=>[m.propertyId,m.sourceField]).sort())===JSON.stringify(reviewed.mappings.map(m=>[m.propertyId,m.sourceField]).sort())))))throw new DomainError('显式关联的绑定已缺失或改变；请重新审核目标和字段映射，不能按名称自动修复。',422,'EXPLICIT_BINDING_REVIEW_REQUIRED');
+     continue;
+    }
+    if((file.tableSheets??[]).some(sheet=>!bindings.some(binding=>binding.objectId===object.id&&binding.sourceId===sourceId(file)&&binding.sourceEntity===sheet)))throw new DomainError('显式关联的绑定已缺失；请重新审核目标和字段映射，不能按名称自动修复。',422,'EXPLICIT_BINDING_REVIEW_REQUIRED');
+    continue;
+   }
    const tables=(file.tables??[]).filter(table=>table&&Array.isArray(table.columns)&&table.columns.length);
    if(!tables.length)continue;
    const id=sourceId(file);
@@ -84,15 +117,9 @@ export function ensureFileBindings(model:OntologyModel,captured:CapturedLocalSou
     if(!binding){
      binding={id:bindingId,objectId:object.id,name:`文件来源：${file.name} / ${sheet}`,key:`file_${hash([object.id,id,sheet]).slice(0,24)}`,sourceId:id,sourceEntity:sheet,sourceKey,mappings,mappingStatus:mappings.length&&(!explicit||sourceKey)?'mapped':'unmapped',...(explicit?{identityStatus:sourceKey?'proposed':'unresolved',identityPropertyIds:identity}:{}),assetRef:reference};
      bindings.push(binding);changed=true;
-    }else{
-     const merged=mergeMappings(binding,mappings);
-     if(JSON.stringify(merged)!==JSON.stringify(binding.mappings)){binding.mappings=merged;changed=true;}
-     const mappingStatus=merged.length&&(!explicit||sourceKey)?'mapped':'unmapped';
-     if(binding.mappingStatus!==mappingStatus){binding.mappingStatus=mappingStatus;changed=true;}
-     if(binding.sourceKey!==sourceKey){binding.sourceKey=sourceKey;changed=true;}
-     if(explicit){binding.identityStatus=sourceKey?'proposed':'unresolved';binding.identityPropertyIds=identity;changed=true;}
-     if(JSON.stringify(binding.assetRef)!==JSON.stringify(reference)){binding.assetRef=reference;changed=true;}
     }
+    // Existing mappings and source identity are reviewed model definitions.
+    // Repair may create a missing binding, but must never re-infer these values.
    }
   }
  }

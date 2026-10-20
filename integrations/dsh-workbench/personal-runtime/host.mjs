@@ -9,6 +9,7 @@ import {getBuiltinModels} from '@earendil-works/pi-ai/providers/all';
 import {createHash} from 'node:crypto';
 import {registerDshRuntimeHost,readInstalledDshVersion} from './integrations/dsh-workbench/src/dsh-runtime-host.mjs';
 import {registerRecognitionHost} from './integrations/dsh-workbench/src/recognition-host.mjs';
+import {failure} from './integrations/dsh-workbench/src/recognition-inference.mjs';
 import {registerMetaOntoOSCharts} from './integrations/dsh-workbench/src/metaontoos-chart-host.mjs';
 import {registerBrandHost} from './integrations/dsh-workbench/src/brand-host.mjs';
 import {requestAccountApi,sessionProjection} from './integrations/dsh-workbench/src/account-auth-host.mjs';
@@ -18,7 +19,7 @@ export const inject=['loader','webServer','connection','skills','tools','agents'
 export const packageRoot=fileURLToPath(new URL('./',import.meta.url));
 /** Public dsh extension surfaces only. The broker capability is permanently bound to this account. */
 export async function registerPersonalFeatures(ctx,{packageRoot,brokerOrigin,capability}) {
- const config={origin:brokerOrigin,token:capability,authMode:'account'},publicOrigin=process.env.METAONTOOS_PUBLIC_ORIGIN;
+ const config={origin:brokerOrigin,token:capability,authMode:'account',applicationTransport:'personal-broker'},publicOrigin=process.env.METAONTOOS_PUBLIC_ORIGIN;
  ctx.on('llm/stream',async function*(options,next){
   try{await requirePersonalModelKey({options,providers:ctx.llm.listConfigurableProviders(),settings:ctx.settings.describe({redactSecrets:true}),builtinModels:getBuiltinModels,resolve:ref=>ctx.credentials.resolve(credentialRef(ref))});}
   catch(error){throw new LlmError(error.message,error.code??'PERSONAL_KEY_REQUIRED');}
@@ -28,7 +29,16 @@ export async function registerPersonalFeatures(ctx,{packageRoot,brokerOrigin,cap
  const recognition=await registerRecognitionHost(ctx,{packageRoot,config,publicOrigin,receiptRoot:'/home/dsh/.metaontoos/recognition-receipts',
   inferenceToken:createHash('sha256').update('metaontoos-personal-inference:v1\0'+capability).digest('hex'),
   inferenceAuthorize:req=>ctx.connection.requestRejection(req)===undefined,
-  verifyBinding:async cookie=>{const result=await requestAccountApi(config,'/session',{cookie,timeoutMs:3000});if(result.status!==200)throw new Error('Personal account binding unavailable.');return sessionProjection(result.payload);}
+  verifyBinding:async cookie=>{
+   const result=await requestAccountApi(config,'/session',{cookie,timeoutMs:3000});
+   if(result.status!==200){
+    // The broker also authenticates the runtime capability. HTTP status alone
+    // cannot prove the browser login expired or its account was forbidden.
+    const status=result.status===401&&result.payload?.code==='PERSONAL_ACCOUNT_UNAUTHORIZED'?401:result.status===403&&result.payload?.code==='PERSONAL_ACCOUNT_FORBIDDEN'?403:503;
+    throw failure(status===401?'BINDING_UNAUTHORIZED':status===403?'BINDING_FORBIDDEN':'BINDING_UNAVAILABLE',undefined,status);
+   }
+   return sessionProjection(result.payload);
+  }
  });
  registerMetaOntoOSCharts(ctx,{config,origin:publicOrigin,bindings:recognition.bindings});
 }

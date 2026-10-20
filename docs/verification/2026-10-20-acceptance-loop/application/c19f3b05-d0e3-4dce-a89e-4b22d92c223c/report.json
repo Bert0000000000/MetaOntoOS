@@ -1,0 +1,305 @@
+{
+  "at": "2026-10-20T13:10:54.893Z",
+  "workspaceId": "test-application-ui-c19f3b05-d0e3-4dce-a89e-4b22d92c223c",
+  "origin": "http://127.0.0.1:54200",
+  "apiPort": 54201,
+  "provider": "real local GoTrue",
+  "database": "metaontoos_personal_ai_ba89b3332a",
+  "checks": [
+    "real GoTrue setup and official workbench admission",
+    "four real generated accounts and unique confirmation group",
+    "normal persisted CSV registration and formal object publication",
+    "formal APP UI complete query 550001 and strict predicate 220001",
+    "actual registered native tools and verified binding produce pending proposal without model calls",
+    "current outside-group and read-only humans cannot confirm or execute",
+    "human UI confirmation writes zero business state, separate UI execution persists only 001 and 005",
+    "same execution key, reload and only owned service restarts preserve exact durable receipt",
+    "390px, 768px and dark screenshots have no horizontal document overflow",
+    "real current revoked group and expired proposal render truthful disabled decisions",
+    "same-page real identity switch cancels old proposal and an old delayed 401 cannot log out replacement"
+  ],
+  "errors": [],
+  "modelCalls": 0,
+  "preexistingUsersHash": "e140c78ed4a033294f400d79c275fe228212a2247b5a04dbeaa2aee5eadcdcff",
+  "clientSha256": "743fac1b3d45790dff9e7bb2a099c5907cf349e96809e9a2c7d74b90b635050b",
+  "sourceHashes": {
+    "backend/src/application/repository.ts": "c769c270f1d76c210f208f612db62b8f3c0360e7a7a16be9a229ee49ac382483",
+    "integrations/dsh-workbench/src/client.tsx": "da6945054a1fa8dbfd2148cefa7de0cc5b106549802f9232310b8f483695f301",
+    "frontend/packages/workbench/src/features/application/AppPage.tsx": "2155663e069a652fc2750fad22da3104df258310f91ca3ea22ef9910e641657b",
+    "integrations/dsh-workbench/src/metaontoos-application-host.mjs": "37b46e08392d9bdfe6caf948eb56ad6b2d56bc063e0759e89e5cfa1bffa4fe0c"
+  },
+  "currentCheck": "same-page real identity switch cancels old proposal and an old delayed 401 cannot log out replacement",
+  "author": {
+    "id": "0c4ef8c1-3a04-4524-8c60-e3442ba2a1c5",
+    "principalId": "author",
+    "email": "c3-author-c19f3b05-d0e3-4dce-a89e-4b22d92c223c@example.test",
+    "label": "工作台操作员"
+  },
+  "sourceFactsHash": "413bd2dd977df8ec623f04a7f36dfc399d8f2353625b072bb1b099d7d9134b23",
+  "sourceFileHash": "de812737103e96ca74f17e060e1356945b51332a11de30df6263df7a83b952f4",
+  "query": {
+    "all": "550001",
+    "filtered": "220001",
+    "ids": [
+      "001",
+      "005"
+    ],
+    "complete": true
+  },
+  "nativeToolInvocation": {
+    "kind": "actual registered ctx.tools.execute, verified native binding, deterministic arguments",
+    "liveModelConversation": false,
+    "sessionId": "application-probe-bece5b48-3d86-4bdf-91e9-8648bc9e3fd3"
+  },
+  "accountBindings": {
+    "outsider": {
+      "ownSessionId": "session-e664075c-bcf6-4624-88c0-e5fda75e62d9",
+      "previousCodes": []
+    },
+    "reader": {
+      "ownSessionId": "session-c0b502ce-1de8-47ef-a69f-5c7e89d658c7",
+      "previousCodes": []
+    },
+    "confirmer": {
+      "ownSessionId": "session-e3f63837-5c8f-480c-9b76-e652f716d9d2",
+      "previousCodes": []
+    }
+  },
+  "confirmer": {
+    "id": "3a960dcc-e9c2-4ca0-9c1c-d06e2498a6c7",
+    "principalId": "confirmer",
+    "email": "c3-confirmer-c19f3b05-d0e3-4dce-a89e-4b22d92c223c@example.test",
+    "label": "confirmer"
+  },
+  "execution": {
+    "proposal": {
+      "id": "5ec1c030-2d5e-4ccc-961b-8233b3f3f885",
+      "pins": {
+        "policy": "a1ba126e8451e19a37cf29fe87ddbe05a16e2654fec03251424b8274d0d4af5a",
+        "sources": "5cdbdb61338a5d1a872e8b9c8bb956006df13fe57e8dbd6fbd352c76e2b386e8",
+        "policyId": "application-policy",
+        "provider": "platform-property-update@1",
+        "definition": "4a4c82249cd79ba9d859e914d1083e3d5e2fc551bb83d966b3c033f1510e6b0d",
+        "policyVersion": 1
+      },
+      "amount": "220001",
+      "digest": "3058910d1acf95e5f47275b097e41ac8a565bb62c21c486215d8bca0db8e1b35",
+      "result": {
+        "changes": [
+          {
+            "values": {
+              "review": "待复核"
+            },
+            "revision": 1,
+            "updatedAt": "2026-10-20T13:11:51.196Z",
+            "businessIdentityKey": "[[\"id\",\"string\",\"001\"]]"
+          },
+          {
+            "values": {
+              "review": "待复核"
+            },
+            "revision": 1,
+            "updatedAt": "2026-10-20T13:11:51.196Z",
+            "businessIdentityKey": "[[\"id\",\"string\",\"005\"]]"
+          }
+        ],
+        "errorCode": null,
+        "finishedAt": "2026-10-20T13:11:51.222Z",
+        "executionId": "987cbd4a-ec29-4786-9abb-9360096de300"
+      },
+      "status": "succeeded",
+      "request": {
+        "flowId": "flow",
+        "filters": [
+          {
+            "op": "gt",
+            "value": "100000",
+            "propertyId": "amount"
+          },
+          {
+            "op": "eq",
+            "value": "未付款",
+            "propertyId": "payment"
+          }
+        ],
+        "version": "1.0",
+        "actionId": "review-action",
+        "objectId": "orders",
+        "parameters": {},
+        "idempotencyKey": "abe337eb-d3c2-420c-8207-4b8591c8ea28"
+      },
+      "targets": [
+        {
+          "after": {
+            "review": "待复核"
+          },
+          "before": {
+            "review": "未复核"
+          },
+          "relevant": {
+            "amount": {
+              "raw": "120000",
+              "value": 120000
+            },
+            "review": {
+              "raw": "未复核",
+              "value": "未复核"
+            },
+            "payment": {
+              "raw": "未付款",
+              "value": "未付款"
+            }
+          },
+          "revision": 0,
+          "canonicalRowId": "[\"0623a6fcfda4ca415d25430dd739e07783ea3e58070ba7ea7197c3ef9720ec8b\",\"CSV\",2]",
+          "businessIdentityKey": "[[\"id\",\"string\",\"001\"]]",
+          "definitionFingerprint": "740c0083101fab3c5d563d017294b14bfde2b29935610573f3d15cfb9ba24a87",
+          "identitySchemaFingerprint": "8a1031676d46a04feaa38733d04fe0fff214ee08116bb49d58c028d771a8e9a9",
+          "platformSchemaFingerprint": "a29f76311bcfa1c9fcaf25d8bad19e055aed926c4034e5c746e43a7f6cf2ceee"
+        },
+        {
+          "after": {
+            "review": "待复核"
+          },
+          "before": {
+            "review": "未复核"
+          },
+          "relevant": {
+            "amount": {
+              "raw": "100001",
+              "value": 100001
+            },
+            "review": {
+              "raw": "未复核",
+              "value": "未复核"
+            },
+            "payment": {
+              "raw": "未付款",
+              "value": "未付款"
+            }
+          },
+          "revision": 0,
+          "canonicalRowId": "[\"0623a6fcfda4ca415d25430dd739e07783ea3e58070ba7ea7197c3ef9720ec8b\",\"CSV\",6]",
+          "businessIdentityKey": "[[\"id\",\"string\",\"005\"]]",
+          "definitionFingerprint": "740c0083101fab3c5d563d017294b14bfde2b29935610573f3d15cfb9ba24a87",
+          "identitySchemaFingerprint": "8a1031676d46a04feaa38733d04fe0fff214ee08116bb49d58c028d771a8e9a9",
+          "platformSchemaFingerprint": "a29f76311bcfa1c9fcaf25d8bad19e055aed926c4034e5c746e43a7f6cf2ceee"
+        }
+      ],
+      "proposer": {
+        "accountId": "0c4ef8c1-3a04-4524-8c60-e3442ba2a1c5",
+        "invocation": "agent",
+        "principalId": "author"
+      },
+      "revision": 2,
+      "createdAt": "2026-10-20T13:11:18.723Z",
+      "expiresAt": "2026-10-20T13:21:18.723Z",
+      "confirmation": {
+        "at": "2026-10-20T13:11:45.150Z",
+        "digest": "3058910d1acf95e5f47275b097e41ac8a565bb62c21c486215d8bca0db8e1b35",
+        "accountId": "3a960dcc-e9c2-4ca0-9c1c-d06e2498a6c7",
+        "expiresAt": "2026-10-20T13:21:18.723Z",
+        "sessionId": "be34878a-a5f9-4e10-9255-0d12d8e0d9e7",
+        "principalId": "confirmer"
+      }
+    },
+    "audit": [
+      {
+        "at": "2026-10-20T13:11:18.725Z",
+        "id": "00d88593-e2ff-4a21-a10d-6f067d8789b5",
+        "event": "proposed",
+        "digest": "3058910d1acf95e5f47275b097e41ac8a565bb62c21c486215d8bca0db8e1b35",
+        "result": null,
+        "actorId": "author",
+        "accountId": "0c4ef8c1-3a04-4524-8c60-e3442ba2a1c5",
+        "errorCode": null,
+        "invocation": "agent",
+        "proposalId": "5ec1c030-2d5e-4ccc-961b-8233b3f3f885"
+      },
+      {
+        "at": "2026-10-20T13:11:45.151Z",
+        "id": "e16c5a25-9a4f-40a1-87d0-bdba3d9c649d",
+        "event": "confirmed",
+        "digest": "3058910d1acf95e5f47275b097e41ac8a565bb62c21c486215d8bca0db8e1b35",
+        "result": null,
+        "actorId": "confirmer",
+        "accountId": "3a960dcc-e9c2-4ca0-9c1c-d06e2498a6c7",
+        "errorCode": null,
+        "invocation": "human",
+        "proposalId": "5ec1c030-2d5e-4ccc-961b-8233b3f3f885"
+      },
+      {
+        "at": "2026-10-20T13:11:51.223Z",
+        "id": "055a6972-76b6-4ce8-a5a5-a314edf6468a",
+        "event": "succeeded",
+        "digest": "3058910d1acf95e5f47275b097e41ac8a565bb62c21c486215d8bca0db8e1b35",
+        "result": {
+          "changes": [
+            {
+              "values": {
+                "review": "待复核"
+              },
+              "revision": 1,
+              "updatedAt": "2026-10-20T13:11:51.196Z",
+              "businessIdentityKey": "[[\"id\",\"string\",\"001\"]]"
+            },
+            {
+              "values": {
+                "review": "待复核"
+              },
+              "revision": 1,
+              "updatedAt": "2026-10-20T13:11:51.196Z",
+              "businessIdentityKey": "[[\"id\",\"string\",\"005\"]]"
+            }
+          ],
+          "errorCode": null,
+          "finishedAt": "2026-10-20T13:11:51.222Z",
+          "executionId": "987cbd4a-ec29-4786-9abb-9360096de300"
+        },
+        "actorId": "confirmer",
+        "accountId": "3a960dcc-e9c2-4ca0-9c1c-d06e2498a6c7",
+        "errorCode": null,
+        "invocation": "human",
+        "proposalId": "5ec1c030-2d5e-4ccc-961b-8233b3f3f885"
+      }
+    ],
+    "eligibility": {
+      "canConfirm": false,
+      "canExecute": false,
+      "code": "APPLICATION_TERMINAL",
+      "confirmGroupId": "confirmers"
+    }
+  },
+  "ownedRestarts": {
+    "before": {
+      "api": 7208,
+      "workbench": 50248
+    },
+    "after": {
+      "api": 64076,
+      "workbench": 10536
+    }
+  },
+  "responsiveWidths": [
+    1440,
+    768,
+    390
+  ],
+  "revokedGroup": {
+    "code": "APPLICATION_CONFIRM_GROUP_REQUIRED",
+    "stateRows": 2
+  },
+  "expiry": {
+    "stateRows": 2,
+    "proposalId": "22fa4703-5d91-4f8d-83f7-d85a32397df4"
+  },
+  "identitySwitch": {
+    "replacementPrincipal": "reader",
+    "delayedOld401Ignored": true
+  },
+  "servedClientMatches": true,
+  "preexistingProviderUsersPreserved": true,
+  "generatedUsersCleaned": 4,
+  "workspaceCleaned": true,
+  "finishedAt": "2026-10-20T13:12:17.885Z"
+}

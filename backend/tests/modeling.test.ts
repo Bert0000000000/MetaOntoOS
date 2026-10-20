@@ -17,6 +17,16 @@ const apply=(s:OntologySnapshot,c:any)=>module.applyModelingCommand(s,c,context)
 const check=(s:OntologySnapshot,t:any)=>module.checkPublication(s,t,context);
 const publishObject=(s:OntologySnapshot,objectId='o',version='1.0',extra:Record<string,unknown>={})=>apply(s,{type:'publish-object',objectId,version,scope:'企业',changeNote:'对象发布',reviewToken:check(s,{kind:'object',objectId}).reviewToken,acknowledgeBreaking:true,...extra});
 
+test('published inline source rows are frozen independently from current source edits',()=>{
+ const s=snapshot();s.model.working.objects.push(structuredClone(object));
+ s.model.sources=[{id:'source',name:'inline',status:'available',entities:[{id:'rows',fields:['id','value'],records:[{id:'001',value:0},{id:'002',value:false},{id:'003',value:null}]}]}];
+ s.model.working.bindings=[{id:'binding',name:'映射',objectId:'o',sourceId:'source',sourceEntity:'rows',sourceKey:'id',mappings:[{propertyId:'p',sourceField:'value'}]}];
+ s.model=publishObject(s);
+ (s.model.sources as any[])[0].entities[0].records=[{id:'today',value:'changed'}];
+ assert.deepEqual(module.previewData(s,{objectId:'o'}).sources[0].rows.map(row=>row.values.p),[0,false,null]);
+ assert.equal(module.previewData(s,{objectId:'o',mode:'draft'}).sources[0].rows[0].recordId,'today');
+});
+
 test('publication accepts numeric version codes only without changing legacy release identities',()=>{
   const s=snapshot();s.model.working.objects.push(structuredClone(object));
   for(const version of ['1.0','1.2.3','0.1'])assert.equal(publishObject(s,'o',version).releases.at(-1)!.version,version);

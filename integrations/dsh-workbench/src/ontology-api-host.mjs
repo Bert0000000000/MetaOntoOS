@@ -2,9 +2,11 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {readRequestBody,closeIncompleteRequest} from './recognition-body.mjs';
 import recognitionPolicy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
+import {OBJECT_QUERY_LIMITS,validateObjectQueryEnvelope} from '../../../frontend/packages/workbench/src/contracts/object-query.mjs';
 
 const prefix = '/metaontoos-platform/ontology-api';
 const METHODS = [
+  [/^\/objects\/query$/, ['POST']],
   [/^\/recognition\/tasks$/, ['GET','POST']],
   [/^\/recognition\/tasks\/[A-Za-z0-9_-]{1,100}$/, ['GET']],
   [/^\/recognition\/tasks\/[A-Za-z0-9_-]{1,100}\/(?:draft|prepare|start|analyze|candidates|cancel|adopt)$/, ['POST']],
@@ -47,9 +49,10 @@ export function createOntologyApiHandler({config, authorize, origin, maxBytes = 
     if(!match) return finish(404,'本体接口不存在。');
     if(!match[1].includes(req.method)) return finish(405,'该接口不支持此操作。');
     const recognition=path.startsWith('/recognition/');
-    const bodyLimit=path==='/recognition/tasks'&&req.method==='POST'?24*1024*1024:recognition&&/\/(?:candidates|adopt)$/.test(path)?2*1024*1024:maxBytes;
+    const objectQuery=path==='/objects/query';
+    const bodyLimit=objectQuery?OBJECT_QUERY_LIMITS.requestBytes:path==='/recognition/tasks'&&req.method==='POST'?24*1024*1024:recognition&&/\/(?:candidates|adopt)$/.test(path)?2*1024*1024:maxBytes;
     const localSources=path==='/modeling/local-sources'||path.startsWith('/modeling/local-sources/');
-    const responseLimit=recognition?24*1024*1024:responseBytes??(localSources?8*1024*1024:maxBytes*2);
+    const responseLimit=objectQuery?OBJECT_QUERY_LIMITS.responseBytes:recognition?24*1024*1024:responseBytes??(localSources?8*1024*1024:maxBytes*2);
     const abort=new AbortController();
     const disconnected=()=>{if(!res.writableEnded)abort.abort();};
     req.once('aborted',disconnected);res.once('close',disconnected);
@@ -62,6 +65,10 @@ export function createOntologyApiHandler({config, authorize, origin, maxBytes = 
         try { body=await readRequestBody(req,bodyLimit,signal); }
         catch(error) { return finish(signal.aborted?503:error.status??400,'请求读取失败或超时，当前输入仍保留。'); }
       }
+      if(objectQuery){
+        try{validateObjectQueryEnvelope(JSON.parse(body));}catch{return finish(422,'对象查询格式无效。');}
+        const rejected=authorize(req);if(rejected!==undefined)return finish(rejected,'当前工作台授权已失效。');
+      }
       // Local preview may reparse up to four saved originals, each bounded to 20s.
       // Keep request-body and ordinary mapped-preview deadlines unchanged.
       let localPreview=false;
@@ -71,6 +78,7 @@ export function createOntologyApiHandler({config, authorize, origin, maxBytes = 
       const response=await fetch(config.origin+upstreamPrefix+rawPath,{method:req.method,headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',...(cookie?{Cookie:cookie}:{}),...(config.authMode==='account' && !['GET','HEAD'].includes(req.method)?{Origin:callerOrigin}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},body,redirect:'error',signal:upstreamSignal});
       const parts=[];let bytes=0;for await(const part of response.body??[]){bytes+=part.length;if(bytes>responseLimit){abort.abort();return finish(502,'业务服务响应无效，请重试。');}parts.push(part);}
       const payload=Buffer.concat(parts).toString('utf8');
+      if(objectQuery){const rejected=authorize(req);if(rejected!==undefined)return finish(rejected,'当前工作台授权已失效。');}
       if(!response.headers.get('content-type')?.includes('application/json')) return finish(502,'业务服务响应无效，请重试。');
       JSON.parse(payload);
       res.writeHead(response.status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(payload);

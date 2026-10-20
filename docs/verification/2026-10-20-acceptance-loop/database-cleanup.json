@@ -1,0 +1,18 @@
+{
+  "name": "metaontoos_personal_ai_8e40a4114c",
+  "createdAt": "2026-10-20T11:13:20.570Z",
+  "finishedAt": "2026-10-20T12:12:57.455Z",
+  "migrationCount": 18,
+  "restored": true,
+  "exactOriginalBytes": true,
+  "configSha256": [
+    "bf3d6420025e3a289f49614783cdb1efff8ef3f07231c8b88893863aee0d435a",
+    "c39068e33050be250430abe1ccc44f58ce8f99b87a78856c36e5ca3e65328498"
+  ],
+  "realpathsVerified": true,
+  "dropped": true,
+  "forceUsed": false,
+  "restrictedRoleUnchanged": true,
+  "ownedConnectionsBeforeRestoration": 0,
+  "primaryConfigEdited": false
+}

@@ -1,0 +1,98 @@
+{
+  "backendSource": {
+    "command": "npm test --prefix backend",
+    "total": 256,
+    "pass": 256,
+    "fail": 0,
+    "skipped": 0,
+    "seconds": 122.627,
+    "sourceCommit": "6b4f9c244b7cebf94a88ec5a292125d02f90b347",
+    "note": "Before final verification guard-only delta; new guard cases then passed focused checks and full DB regression."
+  },
+  "backendDatabaseInitial": {
+    "command": "npm run test:db --prefix backend",
+    "total": 114,
+    "pass": 109,
+    "fail": 5,
+    "cause": "pre-connection dedicated database guard mismatch; not a business behavior failure"
+  },
+  "backendDatabaseFinal": {
+    "command": "npm run test:db --prefix backend",
+    "total": 122,
+    "pass": 122,
+    "fail": 0,
+    "skipped": 0,
+    "seconds": 74.834,
+    "sourceCommit": "4b21e3b8a08c4310b5213e0070ba9f5bdc689594"
+  },
+  "fullSource": {
+    "command": "node --test scripts/tests/*.test.mjs frontend/tests/*.test.mjs frontend/packages/workbench/tests/*.test.mjs integrations/dsh-workbench/test/*.test.mjs docs/prototypes/tests/*.test.cjs",
+    "total": 1230,
+    "pass": 1229,
+    "fail": 0,
+    "skipped": 1,
+    "note": "Before final list/guard deltas; affected consumers 14/14, real React DB browser 1/1 and guard tests 6/6 then covered those deltas."
+  },
+  "guardAndPlan": {
+    "pass": 6,
+    "fail": 0
+  },
+  "guardAffectedDatabaseFiles": {
+    "command": "tsx --test --test-concurrency=1 tests/ai-employee-repository.test.ts tests/ai-migration.test.mjs tests/ai-runs-repository.test.ts",
+    "total": 13,
+    "pass": 13,
+    "fail": 0
+  },
+  "realGoTrueOfficialWorkbench": {
+    "checks": 11,
+    "pass": 11,
+    "modelCalls": 0,
+    "sourceCommit": "6b4f9c244b7cebf94a88ec5a292125d02f90b347"
+  },
+  "syntheticProviderReactDatabaseBrowser": {
+    "pass": 1,
+    "fail": 0,
+    "coverage": "Actual production HTTP handlers/account-session authorization/React/database, synthetic provider/native connection; committed execution response loss and same-page list confirmation/result reconciliation."
+  },
+  "python": {
+    "command": "python -m pytest engines/reverse-ontology/tests -q",
+    "pass": 170,
+    "subtestsPass": 6
+  },
+  "tencent": {
+    "command": "python -m unittest discover -s infra/tencent/tests -p test_*.py -v",
+    "total": 37,
+    "pass": 27,
+    "skipped": 10,
+    "note": "Existing Windows skips; both bootstrap.sh and release.sh additionally passed Git bash -n."
+  },
+  "typechecks": [
+    "backend",
+    "workbench",
+    "integration",
+    "website"
+  ],
+  "builds": [
+    "official standard dsh client",
+    "official platform client",
+    "website"
+  ],
+  "reverseEngineSmoke": "local fixture passed; no model/database calls",
+  "remoteCiRun": false,
+  "pushed": false,
+  "deployed": false,
+  "reviewedUiDeltas": [
+    {
+      "round": 1,
+      "sourceCommit": "341a5e055d062c7b0881a72b7f30c78a35a5d633",
+      "total": 32,
+      "pass": 32,
+      "fail": 0,
+      "typechecks": true,
+      "platformBuild": true,
+      "clientSha256": "fe9c9b1ee622fb20132e0b2bd17d8470df9d682aa33cee2b77edb327aae034d3",
+      "proofScope": "Focused no-DB rendering/HTTP/workflow tests, typechecks and build only; this client was not served in the historical real11 run.",
+      "databaseAccess": false
+    }
+  ]
+}

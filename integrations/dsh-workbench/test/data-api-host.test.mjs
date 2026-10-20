@@ -10,6 +10,18 @@ const update={revision:0,name:'MRP 计划',description:'来自已保存数据',s
 const source='11111111-1111-4111-8111-111111111111',run='22222222-2222-4222-8222-222222222222',requestId='33333333-3333-4333-8333-333333333333';
 const sourceInput={requestId,name:'HTTP 来源',description:'',status:'active',config:{url:'https://erp.example.test/records',method:'POST',query:{tenantId:'source-filter'},body:{workspaceId:'source-filter'},auth:{kind:'none'},recordsPath:'/items',keyPath:'/id',pagination:{kind:'none'}}};
 const datasetInput={requestId,name:'接口记录',description:'',sourceId:source,sourceRevision:1,mode:'copy',fields:[{name:'编号',path:'/id'}],status:'active'};
+const registration={requestId:'registration-1',taskId:'task-1',taskRevision:0,modelRevision:0,files:[{fileId:'file-1',sheets:['CSV'],includeDocument:false}]};
+
+test('registration POST forwards only task selections with the same session and bounded authority',async t=>{
+ const f=await fixture(t),post=(value,extra={},path='/registrations')=>fetch(f.origin+prefix+path,{method:'POST',headers:{Origin:f.origin,'Content-Type':'application/json',Cookie:'metaontoos_session=current',...extra},body:JSON.stringify(value)});
+ assert.equal((await post(registration)).status,200);
+ assert.equal(f.seen[0].url,'/api/data/registrations');assert.equal(f.seen[0].method,'POST');assert.equal(f.seen[0].cookie,'metaontoos_session=current');assert.deepEqual(JSON.parse(f.seen[0].body),registration);
+ for(const bad of [{...registration,workspaceId:'other'},{...registration,dataSetId:dataset},{...registration,taskRevision:-1},{...registration,files:[{...registration.files[0],assetRef:{}}]},{...registration,files:[]}])assert.equal((await post(bad)).status,400);
+ assert.equal((await post(registration,{Origin:'https://attacker.test'})).status,403);
+ assert.equal((await post(registration,{'X-Workspace-Id':'other'})).status,400);
+ assert.equal((await post(registration,{},'/registrations?modelRevision=0')).status,400);
+ assert.equal((await f.get('/registrations')).status,405);assert.equal(f.seen.length,1);
+});
 
 async function listen(t,handler){
  const server=createServer(handler);server.listen(0,'127.0.0.1');await once(server,'listening');

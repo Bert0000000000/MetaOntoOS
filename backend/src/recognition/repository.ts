@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {isDeepStrictEqual} from 'node:util';
 import {sql} from 'drizzle-orm';
 import {OntologyRepository,type OntologyTransaction} from '../ontology/repository.ts';
 import {DomainError,assertRevision,type OntologyModel} from '../ontology/domain.ts';
@@ -9,6 +10,7 @@ import {ensureFileBindings} from '../ontology/file-bindings.ts';
 import {boundedRecognitionFile,persistParsedData,storedDataSet,assertStoredAssetEnabled} from '../data/file-store.ts';
 import {buildRecognitionIndex,suggestRecognitionIndexFields} from './instance-index.ts';
 import {loadEngineInput} from './engine-input.ts';
+import {validateLinkedData,resolveLinkDataSets} from './link-validation.ts';
 import type {RecognitionTask,RecognitionRun,RecognitionFile,RecognitionAnalysisResult,RecognitionAdoptionInput,RecognitionAdoptionResult,RecognitionSelection,SaveRecognitionDraftInput,BuildRecognitionIndexInput,SuggestRecognitionIndexInput,RecognitionIndexSuggestion} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
 import policy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 export const recognitionAnalysisLeaseMs=policy.analysisTimeoutMs+60000;
@@ -96,7 +98,15 @@ export class RecognitionRepository {
   },'read');}
   saveDraft(id:string,input:SaveRecognitionDraftInput):Promise<RecognitionTask>{return this.ontology.withRecognitionTransaction(async(tx,current,scope)=>{
     const task=await taskRow(tx,scope.workspaceId,id);assertRevision(task.revision,input.revision);
-    task.workflow=recognitionDraft(task,input,current.model,current.revision);return save(tx,scope.workspaceId,task);
+    const aliases=input.step===4&&Object.values(input.review?.decisions??{}).some(d=>d?.mode==='link-existing')?await resolveLinkDataSets(tx,scope,task,current.model):new Map<string,string>();
+    task.workflow=recognitionDraft(task,input,current.model,current.revision,aliases);
+    if(task.workflow.confirmation){
+      const plan=adoptRecognitionCandidates(task,task.workflow.confirmation,current.model,aliases);
+      const model=ensureFileBindings(plan.model,captureLocalSources(task,plan.adopted.filter(a=>a.mode!=='link-existing'),current.updatedAt));
+      const pin=await validateLinkedData(tx,scope,task,task.workflow.confirmation,{...current,model},plan.adopted);
+      if(pin)task.workflow.confirmationPlan=pin;
+    }
+    return save(tx,scope.workspaceId,task);
   });}
   originals(id:string):Promise<{fileId:string;name:string;bytes:Buffer}[]>{return this.ontology.withRecognitionTransaction(async(tx,_snapshot,scope)=>{
     const task=await taskRow(tx,scope.workspaceId,id),result=rows<{id:string;base64:string}>(await tx.execute(sql`select id,encode(original,'base64') as base64 from metaontoos_ontology.recognition_attachments where workspace_id=${scope.workspaceId} and task_id=${id}`));
@@ -158,9 +168,13 @@ export class RecognitionRepository {
     if(task.workflow?.confirmation&&fingerprint(task.workflow.confirmation)!==hash)throw new DomainError('人工确认内容已变化，请返回第三步重新确认。',409,'REVIEW_CHANGED');
     assertRevision(task.revision,captured.revision);assertRevision(current.revision,captured.modelRevision);
     if(task.targetModelRevision!==current.revision&&captured.acknowledgeModelChange!==true)throw new DomainError('本体已更新；请刷新模型并核对候选，再明确确认按最新模型采纳。',409,'MODEL_CHANGED');
-    const next=adoptRecognitionCandidates(task,captured,current.model),capturedAt=new Date().toISOString(),capturedSources=captureLocalSources(task,next.adopted,capturedAt);
-    const snapshot=await this.ontology.persistRecognitionModel(tx,ensureFileBindings(next.model,capturedSources),current);
-    const result:RecognitionAdoptionResult={requestId:captured.requestId,taskId:id,candidateIds:next.adopted.map(item=>item.candidateId),snapshot,adopted:next.adopted,localSources:captureLocalSources(task,next.adopted,snapshot.updatedAt)};
+    const aliases=Array.isArray(captured.selections)&&captured.selections.some(s=>s?.mode==='link-existing')?await resolveLinkDataSets(tx,scope,task,current.model):new Map<string,string>();
+    const next=adoptRecognitionCandidates(task,captured,current.model,aliases),capturedAt=new Date().toISOString(),capturedSources=captureLocalSources(task,next.adopted,capturedAt,captured.selections);
+    const model=ensureFileBindings(next.model,capturedSources.filter(source=>next.adopted.some(a=>a.mode!=='link-existing'&&a.id===source.objectId)));
+    const pin=await validateLinkedData(tx,scope,task,captured,{...current,model},next.adopted);
+    if(pin&&(!task.workflow?.confirmation||task.workflow.confirmationPlan!==pin))throw new DomainError('关联来源计划已变化，请重新读取任务与模型并完成人工确认。',409,'REVIEW_CHANGED');
+    const snapshot=isDeepStrictEqual(model,current.model)?current:await this.ontology.persistRecognitionModel(tx,model,current);
+    const result:RecognitionAdoptionResult={requestId:captured.requestId,taskId:id,candidateIds:next.adopted.map(item=>item.candidateId),snapshot,adopted:next.adopted,localSources:captureLocalSources(task,next.adopted,snapshot.updatedAt,captured.selections)};
     await tx.execute(sql`insert into metaontoos_ontology.recognition_adoptions(workspace_id,task_id,request_id,payload_hash,result) values(${scope.workspaceId},${id},${captured.requestId},${hash},${JSON.stringify(result)}::jsonb)`);
     // Advance the review base after our own write so remaining candidates can be
     // adopted in a later selection. Each run retains its original analysis base.

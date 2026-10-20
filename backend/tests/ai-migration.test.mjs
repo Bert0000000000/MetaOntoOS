@@ -11,6 +11,7 @@ import {assertAiDatabaseTarget} from '../../scripts/ai-acceptance-scope.mjs';
 
 test('AI migration binds the active config, preserves other data, and fails closed atomically',async t=>{
  assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true','Explicit mutation opt-in required');
+ const withDatabasePath=(value,path)=>{const url=new URL(value);url.pathname=path;return url.href;};
  const source=await readConfig(),saved=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
  assertAiDatabaseTarget({applicationUrl:source.databaseUrl,adminUrl:saved.databaseUrl});
  const ids=Array.from({length:4},()=>`test-ai-migration-${randomUUID()}`),[selected,fallback,conflict,rollback]=ids;
@@ -36,7 +37,7 @@ test('AI migration binds the active config, preserves other data, and fails clos
  let before;
  try{
   const [target]=await sql`select current_database() as database,current_user as role`;
-  assert.deepEqual({...target},{database:'postgres',role:'postgres'});
+  assert.deepEqual({...target},{database:new URL(saved.databaseUrl).pathname.slice(1),role:'postgres'});
   await writeFile(activeFile,JSON.stringify(config));await writeFile(fallbackConfigFile,JSON.stringify({...config,workspaceId:fallback}));await writeFile(adminConfigFile,JSON.stringify(saved));
   before=await inventory();
   await sql.begin(async tx=>{for(const id of ids){
@@ -70,14 +71,14 @@ test('AI migration binds the active config, preserves other data, and fails clos
    assert.deepEqual(grants,{read:true,append:true,update:false,delete:false});
   });
   await t.test('wrong operator, missing workspace, invalid config and target drift leave all rows unchanged',async()=>{
-   for(const [patch,error] of [[{operatorId:'wrong-operator'},/AI_WORKSPACE_MISMATCH/],[{workspaceId:`test-ai-migration-${randomUUID()}`},/AI_WORKSPACE_MISSING/],[{apiToken:'invalid'},/invalid/],[{databaseUrl:source.databaseUrl.replace('/postgres','/other')},/invalid/]]){
+   for(const [patch,error] of [[{operatorId:'wrong-operator'},/AI_WORKSPACE_MISMATCH/],[{workspaceId:`test-ai-migration-${randomUUID()}`},/AI_WORKSPACE_MISSING/],[{apiToken:'invalid'},/invalid/],[{databaseUrl:withDatabasePath(source.databaseUrl,'/other')},/invalid/]]){
     const snapshot=await Promise.all(ids.map(rows));await writeFile(activeFile,JSON.stringify({...config,...patch}));await assert.rejects(run(),error);assert.deepEqual(await Promise.all(ids.map(rows)),snapshot);assert.deepEqual(await inventory(),before);
    }
-   await writeFile(activeFile,JSON.stringify(config));await writeFile(adminConfigFile,JSON.stringify({databaseUrl:saved.databaseUrl.replace('/postgres','/other')}));
+   await writeFile(activeFile,JSON.stringify(config));await writeFile(adminConfigFile,JSON.stringify({databaseUrl:withDatabasePath(saved.databaseUrl,'/other')}));
    const snapshot=await Promise.all(ids.map(rows));await assert.rejects(run(),/TARGET_DRIFT/);assert.deepEqual(await Promise.all(ids.map(rows)),snapshot);await writeFile(adminConfigFile,JSON.stringify(saved));
    await writeFile(activeFile,'{invalid-json');await assert.rejects(run());assert.deepEqual(await Promise.all(ids.map(rows)),snapshot);
    process.env.METAONTOOS_API_CONFIG=join(directory,'missing.json');await assert.rejects(run(),e=>e.code==='ENOENT');assert.deepEqual(await Promise.all(ids.map(rows)),snapshot);process.env.METAONTOOS_API_CONFIG=activeFile;
-   await writeFile(activeFile,JSON.stringify(config));await assert.rejects(migrateAi({verifiedDatabaseUrl:saved.databaseUrl.replace('/postgres','/other'),adminConfigFile,fallbackConfigFile}),/TARGET_DRIFT/);
+   await writeFile(activeFile,JSON.stringify(config));await assert.rejects(migrateAi({verifiedDatabaseUrl:withDatabasePath(saved.databaseUrl,'/other'),adminConfigFile,fallbackConfigFile}),/TARGET_DRIFT/);
   });
   await t.test('AI registration conflict is protected',async()=>{
    await writeFile(activeFile,JSON.stringify({...config,workspaceId:conflict}));const snapshot=await rows(conflict);await assert.rejects(run(),/AI_RESOURCE_CONFLICT/);assert.deepEqual(await rows(conflict),snapshot);

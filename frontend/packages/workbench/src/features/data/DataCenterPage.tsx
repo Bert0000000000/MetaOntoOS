@@ -1,5 +1,7 @@
 import React,{useRef,useState} from 'react';
 import type {DataService} from '../../contracts/data.ts';
+import type {RecognitionService} from '../../contracts/recognition.ts';
+import type {OntologyService} from '../../contracts/ontology.ts';
 import type {DataIntegrationService} from '../../contracts/data-integration.ts';
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {DataPage} from './DataPage';
@@ -14,7 +16,7 @@ const works:{id:Work;name:string;open:boolean;description:string}[]=[
   {id:'jobs',name:'作业与质量',open:false,description:'通用调度、质量规则与告警将在后续模块开放。当前 HTTP 同步和查询运行可从具体数据资产查看。'},
   {id:'operations',name:'存取与操作',open:false,description:'平台记录存取、源系统业务操作及回执将在后续模块开放。'},
 ];
-export function DataCenterPage({service,integration}:{service:DataService;integration:DataIntegrationService}) {
+export function DataCenterPage({service,integration,recognition,ontology,recoveryKey}:{service:DataService;integration:DataIntegrationService;recognition?:RecognitionService;ontology?:OntologyService;recoveryKey?:string}) {
   const {Button}=useWorkbenchUI();
   const identity=useRef({service,integration,generation:0});
   if(identity.current.service!==service||identity.current.integration!==integration)identity.current={service,integration,generation:identity.current.generation+1};
@@ -25,7 +27,7 @@ export function DataCenterPage({service,integration}:{service:DataService;integr
   const refresh=(assetId?:string,notice?:string)=>setDirectory(v=>({owner,epoch:v?.owner===owner?v.epoch+1:1,assetId,notice}));
   const openDataset=(id:string)=>{setDataset({owner,id});setCreating(null);};
   return <section className="moo-data-center" data-testid="data-center" data-metaontoos-main="DATA"><nav className="moo-data-work-nav" aria-label="数据中心工作入口">{works.map(item=><Button key={item.id} size="sm" variant="ghost" aria-current={current===item.id&&!selectedDataset?'page':undefined} onClick={()=>{setWork({owner,id:item.id});setDataset(null);setCreating(null);}}>{item.name}{!item.open?' · 未开放':''}</Button>)}<Button className="moo-data-new-dataset" size="sm" variant="primary" onClick={()=>setCreating(owner)}>新建数据集</Button></nav>
-    <div className="moo-data-center-content" key={owner.generation}>{selectedDataset?<DataDatasetPanel key={selectedDataset} service={integration} datasetId={selectedDataset} onBack={()=>{setDataset(null);setWork({owner,id:'assets'});refresh();}} onChanged={()=>refresh()}/>:current==='assets'?<><p className="moo-data-center-notice" role="status" hidden={!assetDirectory?.notice}>{assetDirectory?.notice}</p><DataPage key={assetDirectory?.epoch??0} service={service} openAssetId={assetDirectory?.assetId} onOpenIntegration={openDataset}/></>:current==='sources'?<DataSourceManager service={integration} onOpenDataset={openDataset}/>:<section className="moo-data-workspace" data-metaontoos-scroll><h1>{works.find(w=>w.id===current)?.name}</h1><p className="moo-data-badge">未开放</p><p>{works.find(w=>w.id===current)?.description}</p></section>}</div>
+    <div className="moo-data-center-content" key={owner.generation}>{selectedDataset?<DataDatasetPanel key={selectedDataset} service={integration} datasetId={selectedDataset} onBack={()=>{setDataset(null);setWork({owner,id:'assets'});refresh();}} onChanged={()=>refresh()}/>:current==='assets'?<><p className="moo-data-center-notice" role="status" hidden={!assetDirectory?.notice}>{assetDirectory?.notice}</p><DataPage key={assetDirectory?.epoch??0} service={service} recognition={recognition} ontology={ontology} recoveryKey={recoveryKey} openAssetId={assetDirectory?.assetId} onOpenIntegration={openDataset}/></>:current==='sources'?<DataSourceManager service={integration} onOpenDataset={openDataset}/>:<section className="moo-data-workspace" data-metaontoos-scroll><h1>{works.find(w=>w.id===current)?.name}</h1><p className="moo-data-badge">未开放</p><p>{works.find(w=>w.id===current)?.description}</p></section>}</div>
     {creating===owner&&<DataDatasetCreator service={integration} onClose={()=>setCreating(null)} onCreated={value=>{refresh();openDataset(value.dataset.id);}} onImported={result=>{setCreating(null);setDataset(null);setWork({owner,id:'assets'});refresh(result.assetIds[0],`文件导入已由服务端确认，${result.assetIds.length} 项资产可读${result.reusedAssets?`，已有内容复用 ${result.reusedAssets} 次`:''}。`);}}/>}
   </section>;
 }

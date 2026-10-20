@@ -1,6 +1,7 @@
 import type {
   DataAsset, DataAssetDetail, DataAssetUpdate, DataCatalog, DataCatalogQuery, DataColumn,
   DataPagination, DataRowPage, DataRowsQuery, DataService,
+  RegisterParsedFilesInput,ParsedFilesRegistration,
 } from '../contracts/data.ts';
 
 const RESPONSE_LIMIT = 2 * 1024 * 1024;
@@ -108,6 +109,23 @@ function validatedUpdate(value: DataAssetUpdate): DataAssetUpdate {
   return {...value, name: value.name.trim()};
 }
 
+function validatedRegistration(value:RegisterParsedFilesInput):RegisterParsedFilesInput {
+  if(!record(value)||Object.keys(value).length!==5||Object.keys(value).some(key=>!['requestId','taskId','taskRevision','modelRevision','files'].includes(key))
+    ||![value.requestId,value.taskId].every(v=>nonempty(v)&&v.length<=100)||!count(value.taskRevision)||!count(value.modelRevision)||!Array.isArray(value.files)||!value.files.length||value.files.length>4
+    ||new Set(value.files.map(f=>f?.fileId)).size!==value.files.length||value.files.some(f=>!record(f)||Object.keys(f).length!==3||Object.keys(f).some(k=>!['fileId','sheets','includeDocument'].includes(k))||!nonempty(f.fileId)||f.fileId.length>100||typeof f.includeDocument!=='boolean'||!Array.isArray(f.sheets)||f.sheets.length>100||new Set(f.sheets).size!==f.sheets.length||f.sheets.some(s=>!text(s)||!s.length||s.length>200||s.includes('\0'))||!f.sheets.length&&!f.includeDocument))throw Error('文件登记参数无效，请核对任务和工作表。');
+  return structuredClone(value);
+}
+function validRegistration(value:unknown,input:RegisterParsedFilesInput):value is ParsedFilesRegistration {
+ if(!record(value)||value.requestId!==input.requestId||value.taskId!==input.taskId||value.taskRevision!==input.taskRevision+1||!count(value.modelRevision)||![input.modelRevision,input.modelRevision+1].includes(value.modelRevision)||!Array.isArray(value.registered)||value.registered.length!==input.files.length)return false;
+ const seen=new Set<string>();
+ return value.registered.every(r=>{
+  if(!record(r)||!nonempty(r.fileId)||seen.has(r.fileId)||!text(r.dataSetId)||!/^[a-f0-9]{64}$/.test(r.dataSetId))return false;seen.add(r.fileId);
+  const selected=input.files.find(f=>f.fileId===r.fileId);if(!selected||r.sourceId!==(selected.sheets.length?'file-'+r.dataSetId.slice(0,24):null)||!Array.isArray(r.assetIds)||r.assetIds.length!==selected.sheets.length+Number(selected.includeDocument)||!r.assetIds.every(nonempty)||new Set(r.assetIds).size!==r.assetIds.length||!Array.isArray(r.entities)||r.entities.length!==selected.sheets.length)return false;
+  const expected=selected.sheets.map(sheet=>r.dataSetId+'.t.'+btoa(String.fromCharCode(...new TextEncoder().encode(sheet))).replaceAll('+','-').replaceAll('/','_').replaceAll('=',''));if(selected.includeDocument)expected.push(r.dataSetId+'.d');
+  if(expected.some(id=>!(r.assetIds as string[]).includes(id)))return false;
+  const sheets=new Set<string>();return r.entities.every(e=>{if(!record(e)||!text(e.sheet)||e.id!==e.sheet||!selected.sheets.includes(e.sheet)||sheets.has(e.sheet)||!Array.isArray(e.fields)||!e.fields.length||!e.fields.every(nonempty)||new Set(e.fields).size!==e.fields.length)return false;sheets.add(e.sheet);return true;});
+ });
+}
 function assetPath(id: string): string {
   if (!nonempty(id)) throw new Error('资产标识无效，请重新选择。');
   return '/assets/' + encodeURIComponent(id);
@@ -145,7 +163,7 @@ async function boundedJson(response: Response, signal?: AbortSignal): Promise<un
 export function createHttpDataService(options: {fetch?: typeof globalThis.fetch; baseUrl?: string} = {}): DataService {
   const fetcher = options.fetch ?? globalThis.fetch, base = (options.baseUrl ?? '/metaontoos-platform/data-api').replace(/\/$/, '');
   if (!/^\/(?!\/)[^?#]*$/.test(base) || base.includes('\\')) throw new Error('数据服务必须使用同源路径。');
-  async function request(path: string, method: 'GET' | 'PUT', body?: DataAssetUpdate, signal?: AbortSignal): Promise<unknown> {
+  async function request(path: string, method: 'GET' | 'PUT' | 'POST', body?: DataAssetUpdate|RegisterParsedFilesInput, signal?: AbortSignal): Promise<unknown> {
     signal?.throwIfAborted();
     const response = await fetcher(base + path, {method, credentials: 'same-origin', cache: 'no-store', signal,
       headers: {Accept: 'application/json', ...(body ? {'Content-Type': 'application/json'} : {})},
@@ -159,6 +177,10 @@ export function createHttpDataService(options: {fetch?: typeof globalThis.fetch;
     return value;
   }
   return {
+    async register(input,signal){
+      const captured=validatedRegistration(input),value=await request('/registrations','POST',captured,signal);
+      if(!validRegistration(value,captured))throw invalidResponse();return value;
+    },
     async list(input, signal) {
       const query = validatedQuery(input, 50, true), value = await request('/assets' + queryString(query), 'GET', undefined, signal);
       if (!validCatalog(value, query)) throw invalidResponse();

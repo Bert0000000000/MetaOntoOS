@@ -8,6 +8,31 @@ const snapshot={schemaVersion:1,revision:2,source:'database',updatedAt:'2026-10-
 const candidate={id:'one',kind:'object',definition:{...snapshot.model.working.objects[0],id:'new-object',key:'new_key'},evidence:[],rationale:'test',questions:[]};
 const task={id:'task-one',revision:3,entry:'upload',createdAt:snapshot.updatedAt,updatedAt:snapshot.updatedAt,status:'ready',targetModelRevision:2,files:[],selections:[],runs:[{id:'initial-result',status:'succeeded',startedAt:snapshot.updatedAt,finishedAt:snapshot.updatedAt,targetModelRevision:2,provenance:'server-analyzer'}],questions:[],candidates:[candidate]};
 
+test('explicit link intent survives server and dirty-buffer recovery and cannot silently become create',()=>{
+ const decision={mode:'link-existing',targetObjectId:snapshot.model.working.objects[0].id,sources:[]};
+ const saved={...task,workflow:{status:'draft',step:3,instructions:'',adoptedCandidateIds:[],review:{resultGeneration:'initial-result',edits:{one:candidate.definition},selected:['one'],decisions:{one:decision}}}};
+ const restored=mergeReview(undefined,saved,snapshot.model);assert.deepEqual(restored.decisions,{one:decision});
+ const input=adoptionRequest(restored,saved,2,false,()=> 'link-request');assert.deepEqual(input.selections,[{candidateId:'one',...decision}]);
+ const local={version:2,taskId:task.id,revision:3,generation:'initial-result',dirty:true,step:3,instructions:'',ranges:[],review:restored};
+ assert.deepEqual(reviewState.restoreRecognitionLocalDraft(task,local).review.decisions,{one:decision});
+ assert.equal(reviewState.restoreRecognitionLocalDraft(task,{...local,review:{...restored,decisions:{one:{...decision,workspaceId:'injected'}}}}),undefined);
+ const next=mergeReview(restored,{...task,runs:[{...task.runs[0],id:'new-run'}]});assert.deepEqual(next.decisions,{});
+});
+test('HTTP reads explicit link confirmation and verifies target and binding receipt',async()=>{
+ const target=snapshot.model.working.objects[0],source={fileId:'file',sheet:'CSV',sourceKey:'id',mappings:[{candidatePropertyId:'candidate-id',targetPropertyId:target.properties[0].id,sourceField:'id'}]};
+ const selection={candidateId:'one',mode:'link-existing',targetObjectId:target.id,sources:[source]};
+ const input={requestId:'link-request',revision:3,modelRevision:2,selections:[selection]};
+ const confirmed={...task,workflow:{status:'draft',step:4,instructions:'',adoptedCandidateIds:[],confirmation:input}};
+ assert.deepEqual((await createHttpRecognitionService({fetch:async()=>Response.json(confirmed)}).get(task.id)).workflow.confirmation,input);
+ const snapshotWithBinding=structuredClone(snapshot);snapshotWithBinding.model.sources.push({id:'file-source',name:'file',status:'available',provenance:[{taskId:task.id,fileId:'file'}],entities:[{id:'CSV',fields:['id'],records:[]}]});snapshotWithBinding.model.working.bindings.push({id:'link-binding',key:'file_link',objectId:target.id,name:'file',sourceId:'file-source',sourceEntity:'CSV',sourceKey:'id',mappings:[{propertyId:target.properties[0].id,sourceField:'id'}],assetRef:{provider:'local-file',fileId:'file'}});
+ const receipt={requestId:input.requestId,taskId:task.id,candidateIds:['one'],snapshot:snapshotWithBinding,adopted:[{candidateId:'one',kind:'object',mode:'link-existing',id:target.id,bindingIds:['link-binding']}]};
+ assert.deepEqual((await createHttpRecognitionService({fetch:async()=>Response.json(receipt)}).adopt(task.id,input)).adopted,receipt.adopted);
+ const wrongSource=structuredClone(receipt);wrongSource.snapshot.model.sources.find(s=>s.id==='file-source').provenance[0].fileId='other-file';await assert.rejects(createHttpRecognitionService({fetch:async()=>Response.json(wrongSource)}).adopt(task.id,input),/不一致/);
+ for(const patch of [{mode:'create'},{id:'wrong'},{bindingIds:['absent']}]){
+  await assert.rejects(createHttpRecognitionService({fetch:async()=>Response.json({...receipt,adopted:[{...receipt.adopted[0],...patch}]})}).adopt(task.id,input),/不一致/);
+ }
+});
+
 test('browser analysis starts a persisted background job rather than holding its inference response',async()=>{
  const urls=[];const service=createHttpRecognitionService({fetch:async(url,options)=>{urls.push([url,options.method]);return new Response(JSON.stringify({...task,status:'running'}),{headers:{'Content-Type':'application/json'}});}});
  assert.equal((await service.analyze('task-one',{revision:3})).status,'running');

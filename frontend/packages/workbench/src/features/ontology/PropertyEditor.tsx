@@ -5,6 +5,8 @@ import { ontologyPropertyTypeNames } from '../../contracts/ontology.ts';
 import { Field, useWorkbenchUI } from '../../ui/WorkbenchUI';
 import { semanticOptions } from './semantic-options';
 import { semanticReferenceLabel } from '../../services/object-publication.ts';
+import {PlatformValueInput} from './RuntimeDefinitionEditor';
+import {changePropertyOrigin} from './runtime-editor';
 
 export const propertyTypeNames = ontologyPropertyTypeNames;
 export const propertyOriginNames: Record<string, string> = { source: '来源属性', platform: '平台维护', derived: '计算推导' };
@@ -32,13 +34,14 @@ export function PropertyEditor({ value, model, isNew, error, busy, onChange, onS
         <Field label="属性名称"><Input data-modal-autofocus required value={value.name} disabled={busy} onChange={event => change('name', event.target.value)} /></Field>
         <Field label="属性编码"><Input required value={value.key} disabled={busy} onChange={event => change('key', event.target.value)} /></Field>
         <Field label="业务类型"><NativeSelect value={value.type} disabled={busy} onChange={event => change('type', event.target.value)}>{!Object.hasOwn(propertyTypeNames, value.type) && <option value={value.type}>{value.type}（原定义类型）</option>}{Object.entries(propertyTypeNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</NativeSelect></Field>
-        <Field label="属性来源"><NativeSelect value={value.origin} disabled={busy} onChange={event => change('origin', event.target.value)}>{Object.entries(propertyOriginNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</NativeSelect></Field>
+        <Field label="属性来源"><NativeSelect value={value.origin} disabled={busy} onChange={event => onChange(changePropertyOrigin(value,event.target.value))}>{Object.entries(propertyOriginNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</NativeSelect></Field>
         {semanticSelect('规范语义', 'semanticId')}{semanticSelect('数量单位', 'unitSemanticId', 'unit')}
         {value.type === 'enum' && semanticSelect('枚举口径', 'enumSemanticId', 'enum')}
       </div>
       <label className="moo-object-checkbox"><input type="checkbox" checked={value.required} disabled={busy} onChange={event => change('required', event.target.checked)} />必填</label>
       <Field label="属性说明"><textarea rows={3} value={value.description} disabled={busy} onChange={event => change('description', event.target.value)} /></Field>
       <Field label="取值示例"><Input value={String(value.example || '')} disabled={busy} onChange={event => change('example', event.target.value)} /></Field>
+      {value.origin==='platform'&&<fieldset disabled={busy}><legend>平台状态显式默认值</legend><label><input type="checkbox" checked={!!value.defaultRule} disabled={value.type==='reference'} onChange={e=>change('defaultRule',e.target.checked?{kind:'literal',value:value.type==='boolean'?false:''}:null)}/>使用固定默认值</label>{value.defaultRule&&<PlatformValueInput label="平台默认值" property={value} model={model} value={value.defaultRule.value} disabled={busy} onChange={next=>change('defaultRule',{kind:'literal',value:next})}/>}<p>示例不作为默认值。取消显式提交 defaultRule:null；切换至非平台来源同时清除默认规则，已保存业务状态保留。</p></fieldset>}
       {value.origin === 'derived' && <Field label="推导含义" hint="维护业务含义，不运行公式或修改业务记录。"><textarea required rows={2} value={String(value.expression || value.formula || '')} disabled={busy} onChange={event => change('expression', event.target.value)} /></Field>}
     </form>
   </Modal>;

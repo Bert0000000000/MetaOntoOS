@@ -1,0 +1,85 @@
+{
+  "at": "2026-10-20T11:42:40.297Z",
+  "workspaceId": "test-application-ui-9ecd4c42-f555-4e9e-a2fc-c841235f0139",
+  "origin": "http://127.0.0.1:54675",
+  "apiPort": 54676,
+  "provider": "real local GoTrue",
+  "database": "metaontoos_personal_ai_8e40a4114c",
+  "checks": [
+    "real GoTrue setup and official workbench admission",
+    "four real generated accounts and unique confirmation group",
+    "normal persisted CSV registration and formal object publication",
+    "formal APP UI complete query 550001 and strict predicate 220001",
+    "actual registered native tools and verified binding produce pending proposal without model calls"
+  ],
+  "errors": [],
+  "modelCalls": 0,
+  "preexistingUsersHash": "e140c78ed4a033294f400d79c275fe228212a2247b5a04dbeaa2aee5eadcdcff",
+  "clientSha256": "cb0ef31230b6335985de704f95b0136985c9ebfda775e35a369d573be2344f72",
+  "sourceHashes": {
+    "backend/src/application/repository.ts": "c769c270f1d76c210f208f612db62b8f3c0360e7a7a16be9a229ee49ac382483",
+    "integrations/dsh-workbench/src/client.tsx": "da6945054a1fa8dbfd2148cefa7de0cc5b106549802f9232310b8f483695f301",
+    "frontend/packages/workbench/src/features/application/AppPage.tsx": "96dc94ec537223ef6c422ef182209ec2c1867db5ab20bb6ebe8fc71eda926c0d",
+    "integrations/dsh-workbench/src/metaontoos-application-host.mjs": "4d85fdc81f3dbba2ea2a9430e9dab5b8fdbff49b81b856238c3bbd7ba4581fbd"
+  },
+  "currentCheck": "current outside-group and read-only humans cannot confirm or execute",
+  "author": {
+    "id": "ca8c61ba-221f-4682-bd01-e38d2c060606",
+    "principalId": "author",
+    "email": "c3-author-9ecd4c42-f555-4e9e-a2fc-c841235f0139@example.test",
+    "label": "工作台操作员"
+  },
+  "sourceFactsHash": "413bd2dd977df8ec623f04a7f36dfc399d8f2353625b072bb1b099d7d9134b23",
+  "sourceFileHash": "de812737103e96ca74f17e060e1356945b51332a11de30df6263df7a83b952f4",
+  "query": {
+    "all": "550001",
+    "filtered": "220001",
+    "ids": [
+      "001",
+      "005"
+    ],
+    "complete": true
+  },
+  "nativeToolInvocation": {
+    "kind": "actual registered ctx.tools.execute, verified native binding, deterministic arguments",
+    "liveModelConversation": false,
+    "sessionId": "application-probe-fe07ce38-73c8-4ca6-8651-cc7e7bbc9833"
+  },
+  "failure": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: /^新会话/ }).first()\u001b[22m\n\n    at makePage (C:\\Users\\houuu\\.codex\\worktrees\\acceptance-loop-fixes\\MetaPlatform-Ontology\\backend\\scripts\\verify-application-browser.mjs:90:686)\n    at async file:///C:/Users/houuu/.codex/worktrees/acceptance-loop-fixes/MetaPlatform-Ontology/backend/scripts/verify-application-browser.mjs:91:142\n    at async check (C:\\Users\\houuu\\.codex\\worktrees\\acceptance-loop-fixes\\MetaPlatform-Ontology\\backend\\scripts\\verify-application-browser.mjs:44:58)\n    at async file:///C:/Users/houuu/.codex/worktrees/acceptance-loop-fixes/MetaPlatform-Ontology/backend/scripts/verify-application-browser.mjs:91:2",
+  "failureControls": [
+    "HuntianOS",
+    "",
+    "新会话Ctrl+Alt+N",
+    "平台首页",
+    "本体中心",
+    "数据中心",
+    "AI 中心",
+    "应用中心",
+    "共享配置",
+    "插件",
+    "自动化任务",
+    "",
+    "",
+    "",
+    "工作台操作员",
+    "更多",
+    "移除",
+    "移除",
+    "添加筛选",
+    "查询完整匹配结果",
+    "生成待确认提案",
+    "刷新提案列表",
+    "重新读取提案与回执",
+    "人工确认当前提案",
+    "显式执行已确认提案",
+    "",
+    "工作区内修改",
+    "",
+    "请选择模型",
+    ""
+  ],
+  "preexistingProviderUsersPreserved": true,
+  "generatedUsersCleaned": 4,
+  "workspaceCleaned": true,
+  "finishedAt": "2026-10-20T11:43:41.013Z"
+}

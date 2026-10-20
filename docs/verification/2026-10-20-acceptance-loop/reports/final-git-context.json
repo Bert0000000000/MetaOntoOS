@@ -1,0 +1,11 @@
+{
+  "observedAtUtc": "2026-10-20T13:26:00.9934270Z",
+  "primaryBranch": "main",
+  "primaryHead": "86921808df9f776cf74b8bea2bbb7df4dc261f56",
+  "primarySubject": "fix(data): reserve composer clearance once in integration panels",
+  "primaryStatus": "clean; ahead origin/main by one",
+  "reviewedFeatureBranch": "codex/acceptance-loop-fixes",
+  "reviewedFeatureHead": "7848a7aadfe37fab426ffd2ec6cd759760c863d0",
+  "integration": "kept separate; no main edit, merge, push or deployment by this task",
+  "note": "Primary checkout advanced concurrently; this is not the feature review base. Earlier untracked data discussion is no longer listed by current primary status."
+}

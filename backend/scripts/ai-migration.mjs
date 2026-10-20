@@ -18,17 +18,22 @@ export function aiMigrationPlan(constraints){
 }
 
 /** Caller verifies its deployment target (the CLI uses captureStatus); no discovery or bootstrap here. */
+export function aiMigrationTarget(verifiedDatabaseUrl,applicationUrl){
+ const target=new URL(verifiedDatabaseUrl),application=new URL(applicationUrl),name=process.env.METAONTOOS_TEST_DATABASE_NAME;
+ const expectedName=process.env.NODE_ENV==='test'&&/^metaontoos_personal_ai_[a-f0-9]{10}$/.test(name??'')?name:'postgres';
+ if(!['postgres:','postgresql:'].includes(target.protocol)||!['127.0.0.1','localhost'].includes(target.hostname)||target.port!=='56422'||target.pathname!=='/'+expectedName||target.username!=='postgres'||target.search||target.hash||application.search||application.hash||application.port!==target.port||application.pathname!==target.pathname)throw Error('DB_TARGET_REJECTED');
+ return expectedName;
+}
 export async function migrateAi({verifiedDatabaseUrl,adminConfigFile=new URL('../.local/migration-admin.json',import.meta.url),fallbackConfigFile=new URL('../.local/runtime-config.json',import.meta.url)}){
  const config=await readConfig(process.env.METAONTOOS_API_CONFIG||fallbackConfigFile);
  const saved=JSON.parse(await readFile(adminConfigFile,'utf8'));
  if(saved.databaseUrl!==verifiedDatabaseUrl)throw Error('TARGET_DRIFT');
- const target=new URL(verifiedDatabaseUrl),application=new URL(config.databaseUrl);
- if(!['postgres:','postgresql:'].includes(target.protocol)||!['127.0.0.1','localhost'].includes(target.hostname)||target.port!=='56422'||target.pathname!=='/postgres'||target.username!=='postgres'||target.search||target.hash||application.search||application.hash||application.port!==target.port||application.pathname!==target.pathname)throw Error('DB_TARGET_REJECTED');
+ const expectedName=aiMigrationTarget(verifiedDatabaseUrl,config.databaseUrl);
  const migrations=new Map(await Promise.all(['0005_ai.sql','0006_ai_versions.sql','0007_ai_models.sql','0008_ai_model_calls.sql','0009_ai_employees.sql','0011_ai_runs.sql'].map(async name=>[name,await readFile(new URL('../migrations/'+name,import.meta.url),'utf8')])));
  const admin=postgres(saved.databaseUrl,{max:1,onnotice:()=>{}});
  try{await admin.begin(async tx=>{
   const [targetIdentity]=await tx`select current_database() as database,current_user as role`;
-  if(targetIdentity.database!=='postgres'||targetIdentity.role!=='postgres')throw Error('DB_TARGET_REJECTED');
+  if(targetIdentity.database!==expectedName||targetIdentity.role!=='postgres')throw Error('DB_TARGET_REJECTED');
   await tx`select pg_advisory_xact_lock(672493014)`;
   const [row]=await tx`select state,revision,operator_id from metaontoos_shared.workspaces where id=${config.workspaceId} for update`;
   if(!row)throw Error('AI_WORKSPACE_MISSING');

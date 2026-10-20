@@ -5,16 +5,22 @@ import {boundedJson,failure} from './recognition-inference.mjs';
 export const validTaskId=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(value);
 export function reviewLink(id,origin){if(!validTaskId(id))throw failure('INVALID_TASK');const url=new URL(origin);if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw failure('INVALID_ORIGIN');return url.origin+'/workbench#ontology-recognition='+encodeURIComponent(id);}
 const own=(value,fields)=>{if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(key=>!fields.includes(key)))throw failure('INVALID_ARGUMENTS','工具不接受身份、路径或其他额外参数。',422);};
-export function createBindings(ctx,config,{verify=async cookie=>{const result=await requestAccountApi(config,'/session',{cookie,timeoutMs:3000});if(result.status!==200||await checkAccountManagement(config,cookie,3000)!==undefined)throw failure('BINDING_UNAUTHORIZED');return sessionProjection(result.payload);}}={}){
+export function createBindings(ctx,config,{verify=async cookie=>{
+ const deny=status=>failure(status===401?'BINDING_UNAUTHORIZED':status===403?'BINDING_FORBIDDEN':'BINDING_UNAVAILABLE',undefined,[401,403].includes(status)?status:503);
+ const result=await requestAccountApi(config,'/session',{cookie,timeoutMs:3000});
+ if(result.status!==200)throw deny(result.status);
+ const rejection=await checkAccountManagement(config,cookie,3000);if(rejection!==undefined)throw deny(rejection);
+ return sessionProjection(result.payload);
+}}={}){
  const entries=new Map();let epoch=0;
  const live=agent=>agent&&ctx.agents.get(agent.id)===agent&&ctx.sessions.get(agent.id)===agent.session;
  const revoke=cookie=>{epoch++;for(const [id,value]of entries)if(!cookie||value.cookie===cookie){value.abort.abort();entries.delete(id);}};
- const validate=async cookie=>{if(config?.authMode!=='account')return {user:{id:'configured-local-operator',principalId:'configured-local-operator'},expiresAt:new Date(Date.now()+3600000).toISOString()};if(!cookie)throw failure('BINDING_REQUIRED');const value=await verify(cookie);if(Date.parse(value.expiresAt)<=Date.now())throw failure('BINDING_EXPIRED');return value;};
+ const validate=async cookie=>{if(config?.authMode!=='account')return {user:{id:'configured-local-operator',principalId:'configured-local-operator'},expiresAt:new Date(Date.now()+3600000).toISOString()};if(!cookie)throw failure('BINDING_REQUIRED',undefined,401);const value=await verify(cookie);if(!Number.isFinite(Date.parse(value.expiresAt))||Date.parse(value.expiresAt)<=Date.now())throw failure('BINDING_EXPIRED',undefined,401);return value;};
  return {
   revoke,
   disposeAgent(agent){for(const [id,value]of entries)if(value.agent===agent){value.abort.abort();entries.delete(id);}},
   disposeSession(session){for(const [id,value]of entries)if(value.session===session){value.abort.abort();entries.delete(id);}},
-  async bind(id,cookie){const generation=epoch,agent=ctx.agents.get(id);if(!live(agent))throw failure('BINDING_NOT_READY','当前原生会话尚未准备好，请重新打开会话后重试。',409);const old=entries.get(id);if(old&&live(old.agent)&&old.cookie!==cookie)throw failure('BINDING_CONFLICT','会话账号冲突，请先退出并重新绑定。',409);const verified=await validate(cookie);if(epoch!==generation||!live(agent))throw failure('BINDING_REVOKED');const previous=entries.get(id);if(previous&&previous.cookie!==cookie)throw failure('BINDING_CONFLICT');previous?.abort.abort();const value={agent,session:agent.session,cookie,verified,abort:new AbortController()};entries.set(id,value);return {bound:true,sessionId:id,expiresAt:verified.expiresAt};},
+  async bind(id,cookie){const generation=epoch,agent=ctx.agents.get(id);if(!live(agent))throw failure('BINDING_NOT_READY','当前原生会话尚未准备好，请重新打开会话后重试。',409);const old=entries.get(id);if(old&&live(old.agent)&&old.cookie!==cookie)throw failure('BINDING_CONFLICT','会话账号冲突，请先退出并重新绑定。',409);const verified=await validate(cookie);if(epoch!==generation||!live(agent))throw failure('BINDING_REVOKED',undefined,401);const previous=entries.get(id);if(previous&&previous.cookie!==cookie)throw failure('BINDING_CONFLICT');previous?.abort.abort();const value={agent,session:agent.session,cookie,verified,abort:new AbortController()};entries.set(id,value);return {bound:true,sessionId:id,expiresAt:verified.expiresAt};},
   async require(agent){const value=agent&&entries.get(agent.id);if(!value||value.agent!==agent||value.session!==agent.session||!live(agent))throw failure('BINDING_REQUIRED','请打开当前会话并等待账号绑定，或重新绑定后重试。');let verified;try{verified=await validate(value.cookie);}catch(error){revoke(value.cookie);throw error;}if(entries.get(agent.id)!==value||value.abort.signal.aborted||!live(agent)||verified.user.id!==value.verified.user.id||verified.user.principalId!==value.verified.user.principalId){revoke(value.cookie);throw failure('BINDING_REVOKED');}value.verified=verified;return value;},
   valid(agent,value){return live(agent)&&entries.get(agent.id)===value&&!value.abort.signal.aborted;},
  };

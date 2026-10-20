@@ -1,0 +1,8 @@
+PASS real GoTrue setup and official workbench admission
+PASS four real generated accounts and unique confirmation group
+PASS normal persisted CSV registration and formal object publication
+locator.waitFor: Timeout 20000ms exceeded.
+Call log:
+  - waiting for getByTestId('application-query-result').getByText(/550001/) to be visible
+
+{"passed":false,"checks":3,"out":"C:\\Users\\houuu\\.codex\\worktrees\\acceptance-loop-fixes\\MetaPlatform-Ontology\\docs\\verification\\2026-10-20-acceptance-loop\\application\\44bac056-293f-4496-a3c8-c426e57379c5"}

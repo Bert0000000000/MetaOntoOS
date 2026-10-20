@@ -1,0 +1,9 @@
+{
+  "at": "2026-10-20T13:15:11.637Z",
+  "ownedDatabase": "metaontoos_personal_ai_ba89b3332a",
+  "ownedDatabaseAbsent": true,
+  "exactOriginalConfigBytesAndRealpaths": true,
+  "applicationRoleRestricted": true,
+  "originalApplicationConnectionWorks": true,
+  "queriesOnly": true
+}

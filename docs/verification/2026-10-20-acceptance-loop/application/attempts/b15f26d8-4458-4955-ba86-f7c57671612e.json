@@ -1,0 +1,17 @@
+{
+  "at": "2026-10-20T11:30:15.476Z",
+  "workspaceId": "test-application-ui-b15f26d8-4458-4955-ba86-f7c57671612e",
+  "origin": "http://127.0.0.1:63437",
+  "apiPort": 63438,
+  "provider": "real local GoTrue",
+  "database": "metaontoos_personal_ai_8e40a4114c",
+  "checks": [],
+  "errors": [],
+  "modelCalls": 0,
+  "preexistingUsersHash": "e140c78ed4a033294f400d79c275fe228212a2247b5a04dbeaa2aee5eadcdcff",
+  "failure": "Error: Isolated build failed\n    at ChildProcess.<anonymous> (file:///C:/Users/houuu/.codex/worktrees/acceptance-loop-fixes/MetaPlatform-Ontology/backend/scripts/verify-application-browser.mjs:54:194)\n    at ChildProcess.emit (node:events:509:20)\n    at ChildProcess._handle.onexit (node:internal/child_process:294:12)",
+  "preexistingProviderUsersPreserved": true,
+  "generatedUsersCleaned": 0,
+  "workspaceCleaned": true,
+  "finishedAt": "2026-10-20T11:30:15.658Z"
+}

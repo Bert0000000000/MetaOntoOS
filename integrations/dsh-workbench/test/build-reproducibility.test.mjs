@@ -13,6 +13,8 @@ const integration=fileURLToPath(new URL('../',import.meta.url));
 const run=promisify(execFile);
 // Explicit approved first-party runtime inputs; prototype bytes have a separate contract.
 const runtimeInputs=['package.json','package-lock.json','personal-runtime/Dockerfile','personal-runtime/package.json','personal-runtime/entrypoint.mjs','personal-runtime/host.mjs','personal-runtime/credentials.mjs','src/static.mjs',...['recognition-host.mjs','recognition-native.mjs','recognition-inference.mjs','recognition-sources.mjs','recognition-revocation.mjs','recognition-body.mjs','ontology-api-host.mjs','account-auth-host.mjs','bootstrap-grant.mjs','dsh-runtime-host.mjs','dsh-runtime-config.mjs','dsh-runtime-patch.mjs','account-webserver-patch.mjs','personal-runtime-key-policy.mjs','metaontoos-agent-preset.mjs','metaontoos-chart-host.mjs','brand-host.mjs'].map(file=>'src/'+file),...['recognition-policy.json','metaontoos-agent.json','agent-chart.mjs','agent-path.mjs'].map(file=>'../../frontend/packages/workbench/src/contracts/'+file),'host/employee-team/adapter.mjs','host/employee-team/config-client.mjs','host/feature-policy/index.mjs','host/feature-policy/package.json','skills/ontology-recognition/SKILL.md'];
+runtimeInputs.push('src/recognition-binding-state.mjs');
+runtimeInputs.push(...['metaontoos-object-query-host.mjs','metaontoos-application-host.mjs','application-navigation.mjs'].map(file=>'src/'+file),...['object-query.mjs','application.mjs','application-response.mjs'].map(file=>'../../frontend/packages/workbench/src/contracts/'+file));
 async function fixture(base,name,newline){
  const repo=resolve(base,name),root=resolve(repo,'integrations/dsh-workbench');
  const put=async(path,contents)=>{const target=resolve(root,path);await mkdir(dirname(target),{recursive:true});await writeFile(target,contents);};
@@ -60,6 +62,7 @@ test('runtime assembly is EOL-equivalent for approved source inputs and preserve
   await f.put('.local/platform/plugin/client.js','window.fixture = true;\n');
   const {curatePersonalRuntime}=await import(pathToFileURL(resolve(f.root,'scripts/build-personal-runtime.mjs')));
   const curated=await curatePersonalRuntime({contextRoot:resolve(base,'contexts')});results.push(curated);
+  assert.ok(curated.files.some(file=>file.path==='runtime/integrations/dsh-workbench/src/recognition-binding-state.mjs'),'the runtime must package the binding host diagnostic dependency');
   assert.equal((await readFile(resolve(curated.context,'runtime/prototype/index.html'),'utf8')),'<main>\r\nexact snapshot bytes\r\n</main>\r\n');
   const verified=await verifyActiveSnapshot({localRoot:resolve(f.root,'.local'),expectedDigest:f.snapshot.digest});
   assert.deepEqual(verified.manifest.files,f.snapshot.manifest.files);

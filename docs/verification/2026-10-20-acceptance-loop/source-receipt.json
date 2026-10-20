@@ -1,0 +1,272 @@
+{
+  "validationSourceCommit": "6b4f9c244b7cebf94a88ec5a292125d02f90b347",
+  "implementationCommits": [
+    "9edca7f",
+    "e082f22",
+    "6b4f9c2",
+    "4b21e3b"
+  ],
+  "sourceHashes": {
+    "backend/src/application/repository.ts": "c769c270f1d76c210f208f612db62b8f3c0360e7a7a16be9a229ee49ac382483",
+    "integrations/dsh-workbench/src/client.tsx": "da6945054a1fa8dbfd2148cefa7de0cc5b106549802f9232310b8f483695f301",
+    "frontend/packages/workbench/src/features/application/AppPage.tsx": "e1456d3896d2a11a4d61d9fd8f969f3b84df98eaabe229085418d05e60bd8fc2",
+    "integrations/dsh-workbench/src/metaontoos-application-host.mjs": "1b3e2a10f5c8022a7a732f1701900e25e30cf3f275de6d78a222b9e558c1242d"
+  },
+  "clientSha256": "10d1eda92be7ca15302e29f5003fd1980019603ac33d707811d81156ad06eb62",
+  "servedClientMatches": true,
+  "sourceFactsHash": "413bd2dd977df8ec623f04a7f36dfc399d8f2353625b072bb1b099d7d9134b23",
+  "sourceFileHash": "de812737103e96ca74f17e060e1356945b51332a11de30df6263df7a83b952f4",
+  "liveProvider": "real local GoTrue",
+  "modelCalls": 0,
+  "liveModelConversation": false,
+  "realBrowserReport": "application/b5af9b50-5e69-4a4b-907b-03b36caee2d5/report.json",
+  "preserved": [
+    {
+      "file": "reports/preservation-after.json",
+      "sha256": "789dfb1bbfb0a4a6e89a9c65f05c0f72d4fc8c25979dfccf85c910da3da1c597"
+    },
+    {
+      "file": "reports/preservation-before.json",
+      "sha256": "d8ff4cdc0978843e095c441f24d4889251cbb6aa42d570127ec551161b35d239"
+    },
+    {
+      "file": "reports/preservation-local-after.json",
+      "sha256": "a42abf9e45c0d8d5eb1af67c554e1310c51aac80b3f1285916ceefcf1f2f6f8f"
+    },
+    {
+      "file": "reports/preservation-local-before.json",
+      "sha256": "1df1866f9c45a10b7fb02516a6acb14cf4ad37ebb5700614fb4d4d64b72a2432"
+    },
+    {
+      "file": "reports/shared-services-before-c3.json",
+      "sha256": "f0802090caf72409bdb02ad5e54042554e79d3668eee7677e97599f84a1fdcb7"
+    },
+    {
+      "file": "reports/task-1-re-review.md",
+      "sha256": "cbc78fae8c2ca945d85c88f4e608140493e2634148388448fd096197fa76b137"
+    },
+    {
+      "file": "reports/task-1-report.md",
+      "sha256": "0a94564330e4050a99d301d8625e56258c6f290fb5f8b4471b1ab7af2eeba225"
+    },
+    {
+      "file": "reports/task-1-review.md",
+      "sha256": "33f91ebf97378930a110bf434d69cf61126553eab4c859b8d923c8aa696d05bd"
+    },
+    {
+      "file": "reports/task-2-re-review.md",
+      "sha256": "8bb1b9c9186fe588c7078650a7df3bd7d03b264db9cbc4d9538c3dff33eb0019"
+    },
+    {
+      "file": "reports/task-2-report.md",
+      "sha256": "f2207cb2ad877b208d909bb50f33f7668819add0abe4bf917766f726639591aa"
+    },
+    {
+      "file": "reports/task-2-review.md",
+      "sha256": "426d84b6eb01e28bf080de3d816f7cc7bd4d4a385388cc3f1670ea26b7731e4b"
+    },
+    {
+      "file": "reports/task-3-re-review.md",
+      "sha256": "7b5ee3f9a1b43d28cee756446d0a13600df7381178f0ce58272717c249f9f6b3"
+    },
+    {
+      "file": "reports/task-3-report.md",
+      "sha256": "3cccd3f0ed81e4b8adbd8d21c73af41507ae8c3deabb66217ef8444218914a0f"
+    },
+    {
+      "file": "reports/task-3-review.md",
+      "sha256": "f82d72b23572a7ed79daff404fea39f0bd20f21c12e4e8a816520b5a3202677b"
+    },
+    {
+      "file": "reports/task-4-report.md",
+      "sha256": "5f5fce611570564702c91f08dc576c5068a5816260c34e6840a35b718b230fa7"
+    },
+    {
+      "file": "reports/task-4-review.md",
+      "sha256": "79ecb56c3ae18f2ea29da9e3e1790ac9ff1fd6e53dfacb2b699fe5f4a2da3aa2"
+    },
+    {
+      "file": "reports/task-5-re-review.md",
+      "sha256": "0f5f30b24f6ed90b4014fd7a3cfa6efb4dc51f4eb3bdc689347cd324aad02c2f"
+    },
+    {
+      "file": "reports/task-5-report.md",
+      "sha256": "975b0d137888722cd26f1fcecf3297c05d3aaacd8dc2c2eb36b1be2a49089f7a"
+    },
+    {
+      "file": "reports/task-5-review.md",
+      "sha256": "1dd52c8e20e7b8d603765baa15d70ea8a2ae42d9e7b19f99ab5b7f09a53fa43f"
+    },
+    {
+      "file": "reports/task-6-report.md",
+      "sha256": "82d48a17fc2e44480ac26d5445ff5a5131411814dbf85f76f885f26f6259f4a3"
+    },
+    {
+      "file": "reports/task-6-review.md",
+      "sha256": "3ee2cee93b55bb6dcdbb7a5ddfcba0004a77a16bc246423550d7001515b9e0ac"
+    },
+    {
+      "file": "reports/task-7-report.md",
+      "sha256": "d42ec215f21dee2b1885d057841cb1b03c4cd789e9972ad77bd7577741466a4d"
+    },
+    {
+      "file": "reports/task-7-review.md",
+      "sha256": "08b01f6031aea820944e5c88257811bf9b6c6e759d7be8c6a6795d356e0313ec"
+    },
+    {
+      "file": "reports/task-8-re-review.md",
+      "sha256": "405db85b8b67b8f91f3ba239173c920544b0d87db5e1c57114b5385c8a1c0597"
+    },
+    {
+      "file": "reports/task-8-report.md",
+      "sha256": "a006f629cddce20d471bc820627a5be5d866f0e2670388828333960e67f4dc39"
+    },
+    {
+      "file": "reports/task-8-review.md",
+      "sha256": "6cacd834b5d67a4ec6e110ea2edcde04aa86118615d7335b5ef275fa7db372f1"
+    },
+    {
+      "file": "reports/task-9-auth-preflight.json",
+      "sha256": "df52fbbe9520aecd81ecfca9857ed69c62f7870c9fe66dde98be64a1c5193bab"
+    },
+    {
+      "file": "reports/task-9-integration-map.md",
+      "sha256": "533fadd88eab80c4f9feeaec8dc3dbde7209ad853ec7939d3867d868e3cb1824"
+    },
+    {
+      "file": "progress-original.md",
+      "sha256": "2ea593117af9c5fe374b06fbe9466573b85a56682c4bb934175abf23a5cc6bc9"
+    },
+    {
+      "file": "rulings.md",
+      "sha256": "ad75392da8aad52c35185d0b73036c2d6ff7f0e8484e947ce2587904a9ae8cbe"
+    },
+    {
+      "file": "reports/shared-services-after-c3.json",
+      "sha256": "9e95f914d6322457cff25707cc9d0a2a01ac3f826875b028d542cb5f9cfb0737"
+    },
+    {
+      "file": "reports/task-9-final-resource-check.json",
+      "sha256": "acfba133fdc7103b83aa864610c41c86f4348a90ea48d4778d7231d2598a49ff"
+    },
+    {
+      "file": "reports/task-9-review.md",
+      "sha256": "162ec612ff6036bf782a2cfabb7f90981453d84eb831dcbad3e58f17cb9071f4"
+    }
+  ],
+  "browserValidationSourceCommit": "6b4f9c244b7cebf94a88ec5a292125d02f90b347",
+  "verificationSourceCommit": "4b21e3b8a08c4310b5213e0070ba9f5bdc689594",
+  "verificationSourceHashes": {
+    "scripts/ai-acceptance-scope.mjs": "9d2cccf92d54b82e9dfa9e109b5b03621b1e4b5de2c59daef650cb200e03dc94",
+    "backend/scripts/ai-migration.mjs": "286507da0da6e4b7e4f850869f731d16950fc9f6282b00c64d0d74594e2240d2",
+    "scripts/tests/ai-acceptance-scope.test.mjs": "3117e231abfc9dd4c578070123e3c47d66b5bb79a9622bed722ba4ff01a9d1ae",
+    "backend/tests/ai-migration.test.mjs": "d7f2f6364cb0d3bd3ba438088f7d39c5f4ebea56fc7cb177f3c0d683b78d3654",
+    "backend/tests/ai-employee-migration-plan.test.mjs": "0fefc00e14bc9655cd20ccc4080dc28765147b68ada6a3e40bf6dd48eca560f1"
+  },
+  "reviewedUiDeltas": [
+    {
+      "round": 1,
+      "fixBase": "73d395928ff74b11a093371c376b9d2d8c4b8982",
+      "sourceCommit": "341a5e055d062c7b0881a72b7f30c78a35a5d633",
+      "codeCommits": [
+        "4f30dcea6806bb3b51f9d5d2782b2654d7272fc2",
+        "341a5e055d062c7b0881a72b7f30c78a35a5d633"
+      ],
+      "changedFileSha256": {
+        "frontend/packages/workbench/src/features/application/AppPage.tsx": "2155663e069a652fc2750fad22da3104df258310f91ca3ea22ef9910e641657b",
+        "frontend/packages/workbench/src/services/http-application-service.ts": "8b4e644532061ab512e4ca74188a8026be9bc48a80d3b200b9631f7cfaa48335",
+        "frontend/packages/workbench/tests/application-rendering.test.mjs": "742cd9ef2ee068ec13b9035b239db563b0497d18da9786abfbc1c87c77f83ae7",
+        "frontend/packages/workbench/tests/http-application-service.test.mjs": "adc47c001ceabc1ca4d7286a289eedbd073227e92c56ed473351bb4c17f039b6",
+        "frontend/packages/workbench/tests/application-workflow.test.mjs": "6f046d65aee8040822862a005b62f3c8b8dfebaf92e2d8ed0a1f2c5d5c5c77cc",
+        "frontend/packages/workbench/tests/application-fixtures.mjs": "b87bcb8a94c0b3d79d3b550c74be36071e2f7b3c01043f0b690aac18717822a5"
+      },
+      "proofScope": "Focused no-DB rendering/HTTP/workflow tests, typechecks and build only; this client was not served in the historical real11 run.",
+      "tests": {
+        "command": "node --test frontend/packages/workbench/tests/application-rendering.test.mjs frontend/packages/workbench/tests/http-application-service.test.mjs frontend/packages/workbench/tests/application-workflow.test.mjs",
+        "total": 32,
+        "pass": 32,
+        "fail": 0,
+        "skipped": 0
+      },
+      "typechecks": [
+        "npm run typecheck --prefix frontend/packages/workbench",
+        "npm run typecheck --prefix integrations/dsh-workbench"
+      ],
+      "build": {
+        "command": "METAONTOOS_PLATFORM_DIR=.local/c3-review-fix-1 node scripts/build.mjs --platform --client-only",
+        "artifact": "integrations/dsh-workbench/.local/c3-review-fix-1/plugin/client.js",
+        "sha256": "fe9c9b1ee622fb20132e0b2bd17d8470df9d682aa33cee2b77edb327aae034d3",
+        "served": false
+      },
+      "databaseAccess": false,
+      "backendSuitesRerun": false,
+      "realBrowserRerun": false
+    }
+  ],
+  "finalIntegrationFixes": [
+    {
+      "sourceCommit": "f143cdc676770d0e353c1ee9d95d1ab8740bf0e1",
+      "reviewBase": "2d4cdb3b5f339dca1f6cc742f4ed15f7fb818d4b",
+      "changedFileSha256": {
+        "backend/package.json": "7ca4662df6cac3459504d6d2a245a18bf4b28802626601c898e8d0eb116f53c2",
+        "backend/tests/application-merged-state.test.ts": "515a4b0ad89a5c292a03d2fa321dbd5624ff4ba4e6c33913da34cf604aa4a9ba",
+        "frontend/packages/workbench/src/contracts/application-response.mjs": "4f528d642cb57e0dba9fae188dd7cb8f40f47d91496bcd6910ea29a34d234fac",
+        "frontend/packages/workbench/tests/application-merged-state.test.mjs": "a85989955d0ff8ff7b476bc4168057a26b9c6d5908caebc2ad8b1db65d184ae9",
+        "integrations/dsh-workbench/personal-runtime/host.mjs": "b2741d03f812e20180c8777f2a9f1a2f8dcff5af87453ce476e114c2388669e9",
+        "integrations/dsh-workbench/src/metaontoos-application-host.mjs": "37b46e08392d9bdfe6caf948eb56ad6b2d56bc063e0759e89e5cfa1bffa4fe0c",
+        "integrations/dsh-workbench/test/application-personal-chain.test.mjs": "667872cb1f0ad03c7254828c74f64839cb0106931bb68b172aee53ebf45c3a53",
+        "integrations/dsh-workbench/test/application-tools.test.mjs": "fdb2a154cd2c2eb0036360f215dc7453f608507093c769fa5c540cf7258b6957",
+        "integrations/dsh-workbench/test/helpers/personal-application-tools.mjs": "f3d74104e346baf5cbe5f4642d10ae200e84e24a8d1e5632fbfc8dcf80e9e95f"
+      },
+      "tests": {
+        "focused": {
+          "pass": 97,
+          "fail": 0,
+          "skipped": 0
+        },
+        "backendDbAndDomain": {
+          "pass": 7,
+          "fail": 0,
+          "skipped": 0
+        },
+        "typechecks": [
+          "backend",
+          "frontend/packages/workbench",
+          "integrations/dsh-workbench"
+        ]
+      },
+      "realBrowserReport": "application/c19f3b05-d0e3-4dce-a89e-4b22d92c223c/report.json",
+      "failedAttemptReport": "application/44bac056-293f-4496-a3c8-c426e57379c5/report.json",
+      "clientSha256": "743fac1b3d45790dff9e7bb2a099c5907cf349e96809e9a2c7d74b90b635050b",
+      "clientFile": "integrations/dsh-workbench/.local/app-acceptance-c19f3b05-d0e3-4dce-a89e-4b22d92c223c/plugin/client.js",
+      "servedClientMatches": true,
+      "sourceFactsHash": "413bd2dd977df8ec623f04a7f36dfc399d8f2353625b072bb1b099d7d9134b23",
+      "sourceFileHash": "de812737103e96ca74f17e060e1356945b51332a11de30df6263df7a83b952f4",
+      "realBrowserChecks": 11,
+      "modelCalls": 0,
+      "liveModelConversation": false,
+      "personalDockerApplicationSession": false,
+      "observationPreload": "reports/final-fix-network-diagnostic.cjs",
+      "proofScope": "Frozen source; real GoTrue/API/official workbench current-client 11 checks. Separate real restricted DB two-field CAS/API/HTTP/native registration/broker chain uses identity-provider and native binding-discovery fixtures. Initial same-source query/native transient remains unclassified.",
+      "databaseCleanup": "final-fix-database-cleanup.json",
+      "runtimeCleanup": "final-fix-owned-runtime-cleanup.json",
+      "controllerResourceCheck": "reports/final-wave-resource-check.json"
+    }
+  ],
+  "finalReview": {
+    "report": "reports/final-re-review.md",
+    "wholeBranchReport": "reports/final-whole-branch-review.md",
+    "reviewedHead": "7848a7aadfe37fab426ffd2ec6cd759760c863d0",
+    "productTestFreeze": "f143cdc676770d0e353c1ee9d95d1ab8740bf0e1",
+    "p1": "ADDRESSED",
+    "p2": "ADDRESSED",
+    "specCompliance": "PASS",
+    "codeQuality": "PASS",
+    "readyForLocalDelivery": true,
+    "newActionableFindings": 0,
+    "allNineTasksComplete": true,
+    "integration": "local branch and worktree retained; no merge, push or deployment",
+    "finalGitObservation": "reports/final-git-context.json",
+    "evidenceOnlyClosure": true
+  }
+}

@@ -1,0 +1,16 @@
+✔ application requests cannot declare authority or target evidence (1.6594ms)
+✔ execution binding is explicit, structured and cannot reinterpret descriptive providers (0.3855ms)
+✔ action execution discriminated unions replace atomically while omission and unrelated extensions survive (11.8693ms)
+✔ static capability refuses descriptive conditions, multiple steps and source updates (1.1137ms)
+▶ sequential two-field actions reconcile full CAS state through HTTP and actual broker tools
+  ✔ human HTTP service accepts first full write then partial update and exact same-key replay (1147.2474ms)
+  ✔ registered personal tools propose/read via production broker and native read recovers retained state (721.6543ms)
+✔ sequential two-field actions reconcile full CAS state through HTTP and actual broker tools (3001.783ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4451.5464

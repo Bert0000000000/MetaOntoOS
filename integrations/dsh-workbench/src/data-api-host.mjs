@@ -34,6 +34,7 @@ function validAssetId(id){
 }
 function route(path){
  for(const [pattern,methods,kind='integration']of integrationRoutes)if(pattern.test(path))return {kind,methods};
+ if(path==='/registrations')return {kind:'registration',methods:['POST']};
  if(path==='/assets')return {kind:'catalog',methods:['GET']};
  const match=/^\/assets\/([^/]+)(\/rows)?$/.exec(path);
  return match&&validAssetId(match[1])?{kind:match[2]?'rows':'asset',methods:match[2]?['GET']:['GET','PUT']}:undefined;
@@ -71,6 +72,11 @@ function validEnvelope(value){
   &&Object.keys(value).every(key=>!identityFields.has(key.replaceAll(/[-_]/g,'').toLowerCase()));
 }
 
+function validRegistration(value){
+ const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v),text=v=>typeof v==='string'&&v.trim().length>0&&v.length<=100,revision=v=>Number.isSafeInteger(v)&&v>=0;
+ return object(value)&&Object.keys(value).length===5&&Object.keys(value).every(k=>['requestId','taskId','taskRevision','modelRevision','files'].includes(k))&&text(value.requestId)&&text(value.taskId)&&revision(value.taskRevision)&&revision(value.modelRevision)
+  &&Array.isArray(value.files)&&value.files.length>0&&value.files.length<=4&&new Set(value.files.map(f=>f?.fileId)).size===value.files.length&&value.files.every(f=>object(f)&&Object.keys(f).length===3&&Object.keys(f).every(k=>['fileId','sheets','includeDocument'].includes(k))&&text(f.fileId)&&typeof f.includeDocument==='boolean'&&Array.isArray(f.sheets)&&f.sheets.length<=100&&new Set(f.sheets).size===f.sheets.length&&f.sheets.every(s=>typeof s==='string'&&s.length>0&&s.length<=200&&!s.includes('\0'))&&(f.sheets.length>0||f.includeDocument));
+}
 /** A bounded business transport; authority always comes from the host and platform session. */
 export function createDataApiHandler({config,authorize,origin,timeoutMs=15000}){
  return async(req,res)=>{
@@ -106,7 +112,8 @@ export function createDataApiHandler({config,authorize,origin,timeoutMs=15000}){
     try{body=await readRequestBody(req,limit,signal);}
     catch(error){return finish(signal.aborted?503:error.status??400,'请求读取失败或超时，当前输入仍保留。');}
     let value;try{value=JSON.parse(utf8.decode(body));}catch{return finish(400,'数据配置请求无效，当前输入仍保留。');}
-    if(target.kind==='asset'?!validUpdate(value):!validEnvelope(value))return finish(400,'数据配置字段无效，当前输入仍保留。');
+    const valid=target.kind==='registration'?validRegistration(value):target.kind==='asset'?validUpdate(value):validEnvelope(value);
+    if(!valid)return finish(400,'数据配置字段无效，当前输入仍保留。');
    }
    const cookie=config.authMode==='account'?sessionCookieHeader(req):undefined;
    const response=await fetch(config.origin+'/api/data'+suffix,{method:req.method,headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',...(cookie?{Cookie:cookie}:{}),...(body===undefined?{}:{'Content-Type':'application/json',...(config.authMode==='account'?{Origin:callerOrigin}:{})})},body,redirect:'error',signal});

@@ -1,4 +1,5 @@
 import postgres from 'postgres';
+import {lockWorkspaceAssets} from './asset-lock.ts';
 import {sql,type SQL} from 'drizzle-orm';
 import {drizzle as postgresDrizzle,type PostgresJsDatabase} from 'drizzle-orm/postgres-js';
 import type {RuntimeConfig} from '../config.ts';
@@ -55,7 +56,7 @@ function catalog(workspace:string):SQL{return sql`with file_pieces as (
 )`;
 }
 
-export class DataRepository implements DataService {
+export class DataRepository implements Omit<DataService,'register'> {
   private readonly client:ReturnType<typeof postgres>;private readonly db:Database;
   constructor(private readonly config:RuntimeConfig,connection?:{client:ReturnType<typeof postgres>;db:Database},private readonly session?:PersistedCurrentSessionEvidence){this.client=connection?.client??postgres(config.databaseUrl,{max:4,onnotice:()=>{}});this.db=connection?.db??postgresDrizzle(this.client,{schema});}
   forActor(actor:{principalId:string;createdAt:string}&Partial<VerifiedIdentity>):DataRepository{return new DataRepository({...this.config,principalId:actor.principalId,sessionCreatedAt:actor.createdAt},{client:this.client,db:this.db},dataSessionEvidence(actor));}
@@ -147,6 +148,7 @@ export class DataRepository implements DataService {
   save(id:string,value:unknown):Promise<DataAssetDetail>{
     decodeAssetIdentity(id);const input=assetUpdate(value);
     return this.transaction(async(tx,state,_access)=>{
+      await lockWorkspaceAssets(tx,this.config.workspaceId,true);
       if(dataPermission(state,this.config).hiddenFields.length)throw new DomainError('资产配置修改需要完整的数据读取权限。',403,'FORBIDDEN');
       const row=await this.lookup(tx,id);if(Number(row.revision)!==input.revision)conflict();
       if(row.provider==='http'){

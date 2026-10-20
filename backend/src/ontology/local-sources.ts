@@ -1,22 +1,27 @@
 import type {OntologySnapshot,OntologyObject} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
 import type {ObjectCreationDraft} from '../../../frontend/packages/workbench/src/contracts/object-drafts.ts';
 import type {LocalFileSource,CapturedLocalSource,LocalSourceResult,LocalOntologyStorage} from '../../../frontend/packages/workbench/src/contracts/ontology-local-sources.ts';
-import type {RecognitionAdoptionResult,RecognitionTask} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
+import type {RecognitionAdoptionResult,RecognitionTask,RecognitionAdoptionSelection} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
 import {DomainError} from './domain.ts';
 
-export function captureLocalSources(task:RecognitionTask,adopted:RecognitionAdoptionResult['adopted'],adoptedAt:string):CapturedLocalSource[]{
+export function captureLocalSources(task:RecognitionTask,adopted:RecognitionAdoptionResult['adopted'],adoptedAt:string,selections?:RecognitionAdoptionSelection[]):CapturedLocalSource[]{
   // A single table may support many candidates. Bound the entire receipt, not each copy.
   let previewCharactersRemaining=250000;
   return adopted.filter(item=>item.kind==='object').map(item=>{
     const candidate=task.candidates.find(candidate=>candidate.id===item.candidateId&&candidate.kind==='object');
+    const selection=selections?.find(s=>s.candidateId===item.candidateId);
+    const linked=selection?.mode==='link-existing'?selection:undefined;
     const files:LocalFileSource[]=candidate?task.files.flatMap(file=>{
       const evidence=candidate.evidence.filter(e=>e.fileId===file.id&&e.sha256===file.sha256);
       if(!evidence.length)return [];
-      const sheets=new Set(evidence.flatMap(e=>e.location.kind==='table'?[e.location.sheet]:[]));
-      const blocks=new Set(evidence.flatMap(e=>e.location.kind==='text'?[e.location.blockId]:[]));
+      const sheets=new Set(linked?linked.sources.filter(s=>s.fileId===file.id).map(s=>s.sheet):evidence.flatMap(e=>e.location.kind==='table'?[e.location.sheet]:[]));
+      if(linked&&!sheets.size)return [];
+      const blocks=new Set(linked?[]:evidence.flatMap(e=>e.location.kind==='text'?[e.location.blockId]:[]));
       const preview={tables:file.tables.filter(table=>sheets.has(table.sheet)),excerpts:file.blocks.filter(block=>blocks.has(block.id)).map(block=>({label:block.label,text:block.text.slice(0,2000)}))};
       const characters=JSON.stringify(preview).length,saved=characters<=previewCharactersRemaining;if(saved)previewCharactersRemaining-=characters;
       return [{taskId:task.id,fileId:file.id,name:file.name,sha256:file.sha256,size:file.size,format:file.format,entry:task.entry,adoptedAt,available:true,
+        ...(linked?{bindingPolicy:'explicit-only' as const}:{}),
+        ...(linked&&item.sourceBindings?{reviewedBindings:structuredClone(item.sourceBindings.filter(source=>source.fileId===file.id&&sheets.has(source.sheet)))}:{}),
         ...(file.dataSetId?{dataSetId:file.dataSetId}:{}),
         tableSheets:[...sheets],textBlockIds:[...blocks],tableSelections:task.selections.filter(selection=>selection.fileId===file.id&&sheets.has(selection.sheet)).map(({fileId:_fileId,...selection})=>structuredClone(selection)),previewStatus:saved?'saved' as const:'unavailable' as const,tables:saved?structuredClone(preview.tables):[],excerpts:saved?preview.excerpts:[]}];
     }):[];
@@ -50,7 +55,13 @@ export function localSourceInformation(snapshot:OntologySnapshot,adoptions:Local
     const recognized=sources.filter(source=>source.objectId===object.id),draft=drafts.find(draft=>draft.status==='completed'&&draft.objectId===object.id);
     const persisted=stored.objects.find(row=>row.id===object.id);
     const unique=new Map<string,LocalFileSource>();
-    for(const source of recognized)for(const file of source.files){const key=JSON.stringify([file.taskId,file.fileId]);if(!unique.has(key)||file.adoptedAt>unique.get(key)!.adoptedAt)unique.set(key,{...file,available:attachments.some(a=>a.taskId===file.taskId&&a.fileId===file.fileId&&a.sha256===file.sha256)});}
+    for(const source of recognized)for(const file of source.files){
+      // Explicit selections are independent immutable evidence scopes. Never discard another
+      // selected sheet/range (or its reviewed bindings) merely because the physical file is shared.
+      const scope=file.bindingPolicy==='explicit-only'?[file.bindingPolicy,file.dataSetId,file.sha256,[...(file.tableSheets??[])].sort(),file.tableSelections,file.reviewedBindings]:undefined;
+      const key=JSON.stringify([file.taskId,file.fileId,scope]);
+      if(!unique.has(key)||file.adoptedAt>unique.get(key)!.adoptedAt)unique.set(key,{...file,available:attachments.some(a=>a.taskId===file.taskId&&a.fileId===file.fileId&&a.sha256===file.sha256)});
+    }
     return {objectId:object.id,objectName:object.name,propertyCount:persisted?.properties.length??0,origin:recognized.length?'file':draft?'system':'unknown',...(draft?{createdAt:draft.updatedAt}:{}),files:[...unique.values()],storage:{table:'metaontoos_ontology.objects',objectKey:persisted?.key??object.key,status:persisted?'available':'unavailable',definitionRecords:persisted?1:0,businessRecords:null,columns:stored.columns,fields:persisted?.properties??[]}};
   })};
 }

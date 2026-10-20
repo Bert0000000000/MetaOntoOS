@@ -39,7 +39,7 @@ async function clientFixture(t){
  const bundle=await require('esbuild').build({stdin:{contents:"export {apply} from './src/client.tsx';export {DataPage} from '../../frontend/packages/workbench/src/features/data/DataPage.tsx';",resolveDir:fileURLToPath(new URL('../',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react','@deepseek-ai/dsh-client-ui-primitives'],loader:{'.css':'empty'},plugins:[shell,rawSource],define:{__METAONTOOS_PROTOTYPE_FILES__:'[]'}});
  const document={createElement:()=>({dataset:{},remove(){}}),head:{appendChild(){}}};
  const window=Object.assign(new EventTarget(),{location:{hash:'',origin:'http://127.0.0.1:3103'},sessionStorage:{length:0,key(){return null;},removeItem(){}}});
- const hooks={...React,useRef:value=>({current:value}),useState:value=>[value===null?accountConfig:typeof value==='function'?value():value,()=>{}],useSyncExternalStore:(_subscribe,snapshot)=>snapshot(),useEffect:effect=>{const cleanup=effect();if(typeof cleanup==='function')cleanups.push(cleanup);}};
+ const hooks={...React,useContext:()=>({Button:'button',Input:'input',Modal:'dialog',Icon:'span'}),useRef:value=>({current:value}),useState:value=>[value===null?accountConfig:typeof value==='function'?value():value,()=>{}],useSyncExternalStore:(_subscribe,snapshot)=>snapshot(),useEffect:effect=>{const cleanup=effect();if(typeof cleanup==='function')cleanups.push(cleanup);}};
  const compiled={exports:{}};
  compileFunction(bundle.outputFiles[0].text,['require','module','exports','document','window','captureWorkbench'])(name=>name==='react'?hooks:name==='@deepseek-ai/dsh-client-ui-primitives'?{Button:'button',Input:'input',Modal:'dialog'}:require(name),compiled,compiled.exports,document,window,value=>{pages=value;});
  const effects=[],source={getSnapshot:()=>({phase:'ready',items:[]}),subscribe:()=>()=>{}};
@@ -57,6 +57,14 @@ test('the actual DATA entry mounts the integration page and both real services u
  assert.ok(page.props.integration,'the DATA entry must provide the integration service');
  assert.notEqual(page.type,f.DataPage,'the actual DATA entry must mount the combined data center');
  assert.equal(page.key,'account:a:principal-a');
+ const pending=[page.type(page.props)];let assetPage;
+ while(pending.length){const node=pending.pop();if(Array.isArray(node))pending.push(...node);else if(node?.props){if(node.type===f.DataPage)assetPage=node;pending.push(node.props.children);}}
+ assert.ok(assetPage,'the combined center must retain its file asset entry');
+ assert.ok(page.props.recognition,'the actual DATA entry must provide file recognition');
+ assert.ok(page.props.ontology,'the actual DATA entry must provide the ontology registration context');
+ assert.equal(assetPage.props.recognition,page.props.recognition);
+ assert.equal(assetPage.props.ontology,page.props.ontology);
+ assert.equal(assetPage.props.recoveryKey,'account:a:principal-a');
  assert.deepEqual(await page.props.service.list(),catalog);assert.deepEqual(await page.props.integration.sources(),sourceList);
  for(const {options}of f.calls.filter(call=>String(call.url).startsWith('/metaontoos-platform/data-api'))){assert.equal(options.credentials,'same-origin');assert.equal(options.cache,'no-store');}
 });
@@ -67,6 +75,7 @@ test('the actual DATA entry replaces both services on account change and refuses
  f.hold();const old=a.props.integration.sources();
  f.signIn('b');const b=f.page();
  assert.equal(b.key,'account:b:principal-b');assert.notEqual(a.props.service,b.props.service);assert.notEqual(a.props.integration,b.props.integration);
+ assert.notEqual(a.props.recognition,b.props.recognition);assert.notEqual(a.props.ontology,b.props.ontology);assert.notEqual(a.props.recoveryKey,b.props.recoveryKey);
  f.release();await assert.rejects(old,error=>error.name==='AbortError');
  assert.deepEqual(await b.props.integration.sources(),sourceList);assert.deepEqual(await b.props.service.list(),catalog);
 });
