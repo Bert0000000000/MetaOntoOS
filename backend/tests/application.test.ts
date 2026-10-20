@@ -45,9 +45,12 @@ test('application API current account confirmation, exact state writes and durab
   model.sources=[{id:'source',name:'订单',status:'available',entities:[{id:'CSV',fields:['id','amount','payment'],records:[],assetRef:{provider:'local-file',taskId:'fixture',fileId:file.id,dataSetId:sourceId,sha256:file.sha256,sheet:'CSV'}}]}];
   model.working.bindings[0].sourceEntity='CSV';
   model.working.actions=[{id:'review-action',name:'复核',objectId:'orders',parameters:[],execution:{provider:'platform-property-update',version:1,resourceId:'application',assignments:[{propertyId:'review',value:'待复核'}],preconditions:[],amount:{kind:'sum',propertyId:'amount'}}}];
+  model.working.actions.push({id:'descriptive',name:'描述性动作',objectId:'orders',parameters:[]});
   model.working.flows=[{id:'flow',name:'复核流程',objectId:'orders',steps:[{id:'step',name:'复核',kind:'action',actionId:'review-action',nextIds:[]}]}];
   stored=await repo.saveModel(model,0);const check=await repo.check({kind:'object',objectId:'orders'});
   stored=await repo.command({type:'publish-object',objectId:'orders',version:'1.0',scope:'fixture',changeNote:'runtime',reviewToken:check.reviewToken},stored.revision);
+  assert.equal((await ok(call('POST','/api/application/capability',{objectId:'orders',version:'1.0',actionId:'descriptive',flowId:'flow'}))).status,'queryable');
+  assert.equal((await ok(call('POST','/api/application/capability',{objectId:'orders',version:'1.0',actionId:'review-action',flowId:'flow'}))).status,'executable');assert.equal(await count(),0);
   await t.test('create and confirm write zero business rows; same cookie Agent cannot confirm',async()=>{
    ingress='agent';const p=await create();assert.equal(p.status,'pending');assert.equal(p.amount,'220001');assert.deepEqual(p.targets.map((r:any)=>JSON.parse(r.businessIdentityKey)[0][2]),['001','005']);assert.equal(await count(),0);
    const refused=await call('POST',`/api/application/proposals/${p.id}/confirm`,{digest:p.digest,revision:0,idempotencyKey:randomUUID()});assert.equal(refused.statusCode,403);
@@ -178,6 +181,7 @@ test('application API current account confirmation, exact state writes and durab
     await blocked(1);const execution=appRepo.execute({identity:actor,invocation:'human'},p.id,{digest:p.digest,revision:p.revision,idempotencyKey:randomUUID()});
     await blocked(2);release();await holder;await disable;
     const result=await execution;assert.equal(result.proposal.status,'failed');assert.match(result.proposal.result!.errorCode!,/ASSET_DISABLED|BOUND_SOURCE_UNAVAILABLE/);
+    const unavailable=await ok(call('POST','/api/application/capability',{objectId:'orders',version:'1.0',actionId:'review-action',flowId:'flow'}));assert.equal(unavailable.status,'unavailable');
     assert.deepEqual(await admin`select revision from metaontoos_data.object_state where workspace_id=${config.workspaceId} order by business_identity_key`,before);
     await data.forActor(actor).save(assetIdentity(sourceId,'table','CSV'),{revision:1,name:'CSV',description:'',status:'active'});
    }finally{release();await holder;await identity.close();await appRepo.close();await data.close();}

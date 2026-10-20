@@ -120,7 +120,21 @@ export class ApplicationRepository {
  }
  capability(actor:ApplicationActor,input:unknown):Promise<ApplicationCapability>{
   const selection=validateApplicationRequest('capability',input);
-  return this.transaction(actor,async a=>{try{applicationAuthority(a.state,actor.identity.principalId,'0',this.age(actor));const provider=resolveProvider(a.snapshot,selection);return {status:'executable',code:'HUMAN_CONFIRMATION_REQUIRED',humanConfirmationRequired:true,provider:provider.provider};}catch(e){if(!(e instanceof DomainError))throw e;return {status:e.code==='APPLICATION_DEFINITION_ONLY'?'definition-only':'unavailable',code:e.code,humanConfirmationRequired:true};}},true);
+  return this.transaction(actor,async a=>{
+   try{
+    let provider:ReturnType<typeof resolveProvider>|undefined;
+    try{provider=resolveProvider(a.snapshot,selection);}catch(e){if(!(e instanceof DomainError)||e.code!=='APPLICATION_DEFINITION_ONLY')throw e;}
+    if(provider)applicationAuthority(a.state,actor.identity.principalId,'0',this.age(actor));
+    const source=await openBoundObjectReader(a.tx,{scope:a.scope,snapshot:a.snapshot,assertActive:a.active,assertDataRead:async()=>{a.live();applicationReadAuthority(a.state,actor.identity.principalId,this.age(actor));}},{objectId:selection.objectId,mode:'published',version:selection.version});
+    if(!source.sources.length)return {status:'definition-only',code:'APPLICATION_NO_BOUND_DATA',humanConfirmationRequired:true};
+    const state=await openObjectStateSession(a.tx,{scope:a.scope,snapshot:a.snapshot},source);
+    if(provider&&!state)reject('APPLICATION_IDENTITY_UNAVAILABLE',422);
+    // Capability is read-only and truthful about disabled/incomplete/ambiguous sources.
+    // A later proposal still performs its own one complete scan with parameters and predicates.
+    await (state?.reader??source).scan({maxRows:OBJECT_QUERY_LIMITS.maxRows},async()=>{});
+    return provider?{status:'executable',code:'HUMAN_CONFIRMATION_REQUIRED',humanConfirmationRequired:true,provider:provider.provider}:{status:'queryable',code:'APPLICATION_DEFINITION_ONLY',humanConfirmationRequired:true};
+   }catch(e){if(!(e instanceof DomainError))throw e;return {status:'unavailable',code:e.code,humanConfirmationRequired:true};}
+  },true);
  }
  create(actor:ApplicationActor,input:unknown){
   const request=validateApplicationRequest('create',input),fp=fingerprint(['create',actor.invocation,request]);

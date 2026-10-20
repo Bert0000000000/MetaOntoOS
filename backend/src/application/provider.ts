@@ -16,13 +16,13 @@ export function resolveProvider(snapshot:OntologySnapshot,selection:ApplicationS
  if(!current||current.deleted)reject('APPLICATION_WITHDRAWN');
  if(current!.version!==selection.version)reject('APPLICATION_VERSION_STALE');
  const fixed=current!.snapshot;
+ const action=(fixed.actions as ActionDefinition[]).find(a=>a.id===selection.actionId&&a.objectId===selection.objectId);
+ const flow=(fixed.flows as FlowDefinition[]).find(f=>f.id===selection.flowId&&f.objectId===selection.objectId);
+ if(!action?.execution)reject('APPLICATION_DEFINITION_ONLY',422);
  const identityRules=(fixed.identityRules??[]) as {objectId:string;runtime?:{kind:string;version:number}}[];
  if(identityRules.filter(r=>r.objectId===selection.objectId&&r.runtime?.kind==='exact-tuple'&&r.runtime.version===1).length!==1)reject('APPLICATION_IDENTITY_UNAVAILABLE',422);
  const liveSources=snapshot.model.sources as {id:string;status:string}[];
  for(const source of (fixed.sources??[]) as {id:string}[])if(!liveSources.some(s=>s.id===source.id&&s.status==='available'))reject('APPLICATION_SOURCE_UNAVAILABLE',422);
- const action=(fixed.actions as ActionDefinition[]).find(a=>a.id===selection.actionId&&a.objectId===selection.objectId);
- const flow=(fixed.flows as FlowDefinition[]).find(f=>f.id===selection.flowId&&f.objectId===selection.objectId);
- if(!action?.execution)reject('APPLICATION_DEFINITION_ONLY',422);
  let binding;try{binding=validateExecutionBinding(action!.execution)!;}catch{reject('APPLICATION_PROVIDER_UNSUPPORTED',422);}
  if(!flow||flow.steps.length<1||flow.steps.length>3||flow.steps.filter(s=>s.kind==='action').length!==1||flow.steps.some(s=>s.kind==='condition'||s.condition?.trim()||s.inputs?.trim()||s.outputs?.trim())||flow.steps.filter(s=>s.kind==='action')[0]?.actionId!==action!.id||flow.endCondition?.trim()||flow.exceptionPath?.trim())reject('APPLICATION_FLOW_UNSUPPORTED',422);
  // A linear start? -> action -> end? is the entire supported graph.
