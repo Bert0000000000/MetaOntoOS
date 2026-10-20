@@ -1,4 +1,4 @@
-import React,{useEffect,useMemo,useRef,useState,useSyncExternalStore} from 'react';
+import React,{useEffect,useMemo,useState,useSyncExternalStore} from 'react';
 import type {ApplicationService,ApplicationCapability,ApplicationList,ApplicationSelection,ProposalInput} from '../../contracts/application.mjs';
 import type {ObjectFilter,ObjectQueryResult} from '../../contracts/object-query.mjs';
 import type {OntologyModel,OntologyService,OntologyObject} from '../../contracts/ontology.ts';
@@ -7,9 +7,11 @@ import type {ObjectQueryService} from '../../services/http-object-query-service'
 import {formalObjectReleases} from '../../services/object-publication';
 import {ApplicationWorkflow,type ApplicationWorkflowState} from './application-workflow';
 import {PlatformValueInput} from '../ontology/RuntimeDefinitionEditor';
+import {ApplicationListReader} from './application-list';
 const statuses:Record<string,string>={pending:'待人工确认',confirmed:'已确认，待显式执行',succeeded:'执行成功（持久化回执）',failed:'执行失败（持久化回执）',unknown:'结果未知'};
 const printable=(v:unknown)=>typeof v==='string'?v:JSON.stringify(v);
 const errorText=(e:unknown)=>e instanceof Error?e.message:'请求未完成，请重新读取。';
+const eligibilityReasons:Record<string,string>={APPLICATION_TERMINAL:'提案已完成，不能重复确认或执行。',HUMAN_CONFIRMATION_REQUIRED:'核对目标和变更后，由确认组成员明确确认。',EXPLICIT_EXECUTION_REQUIRED:'已收到人工确认；执行前仍会重新核验当前权限和目标状态。',APPLICATION_CONFIRM_GROUP_REQUIRED:'当前账号不在提案要求的人工确认组。',APPLICATION_CONFIRMING_ACCOUNT_REQUIRED:'须由实际确认此提案的账号执行。',APPLICATION_REFRESH_REQUIRED:'提案状态已有变化，请重新读取当前提案。',APPLICATION_HUMAN_REQUIRED:'此操作需要真实人工账号确认。',APPLICATION_PROPOSAL_EXPIRED:'提案已过期，请重新生成提案。',APPLICATION_CONFIRMATION_EXPIRED:'人工确认已过期，请重新核对并生成提案。'};
 interface ReviewDefinitions {fields:Record<string,string>;preconditions:ObjectFilter[]}
 export function proposalDefinitions(model:OntologyModel|null,selection:ApplicationSelection|undefined):ReviewDefinitions|undefined {
  if(!model||!selection)return;const release=formalObjectReleases(model,selection.objectId).find(r=>r.version===selection.version),object=(release?.snapshot.objects as OntologyObject[]|undefined)?.find(o=>o.id===selection.objectId),action=(release?.snapshot.actions as ActionDefinition[]|undefined)?.find(a=>a.id===selection.actionId);
@@ -26,35 +28,35 @@ export function ProposalDetail({state,definitions,onConfirm,onExecute,onRefresh}
   <button type="button" disabled={!state.id||state.busy} onClick={onRefresh}>重新读取提案与回执</button>
   {!p?<p>请选择提案。新提案或切换账号后须重新读取。</p>:<>
    <p className="moo-app-status" data-testid="application-proposal-status">{expired?'已过期，需重新发起提案':statuses[p.status]}</p>
-   <dl><dt>正式定义版本</dt><dd>v{p.request.version} · 修订 {p.revision}</dd><dt>待核对目标</dt><dd>{p.targets.length} 条 · 精确金额 {p.amount}</dd><dt>发起身份</dt><dd>{p.proposer.principalId} · {p.proposer.invocation==='agent'?'Agent 发起':'人工发起'}</dd><dt>确认组</dt><dd>{e?.confirmGroupId}</dd><dt>提案到期</dt><dd>{new Date(p.expiresAt).toLocaleString('zh-CN')}</dd></dl>
+   <dl><dt>正式版本 / 提案修订</dt><dd>v{p.request.version} · 提案修订 {p.revision}</dd><dt>待核对目标</dt><dd>{p.targets.length} 条 · 精确金额 {p.amount}</dd><dt>发起身份</dt><dd>{p.proposer.principalId} · {p.proposer.invocation==='agent'?'Agent 发起':'人工发起'}</dd><dt>确认组</dt><dd>{e?.confirmGroupId}</dd><dt>提案到期</dt><dd>{new Date(p.expiresAt).toLocaleString('zh-CN')}</dd></dl>
    {!definitions&&<p role="alert">尚未读取提案固定正式版本的字段名称，暂不能人工审阅或决策。</p>}
    <h3>目标筛选条件（AND）</h3><p>{condition(p.request.filters)||'全部记录'}</p>{!!definitions?.preconditions.length&&<p>动作前置条件：{condition(definitions.preconditions)}</p>}
-   <div className="moo-app-scroll"><table><thead><tr><th>业务记录</th><th>变更前</th><th>变更后</th></tr></thead><tbody>{p.targets.map(t=><tr key={t.businessIdentityKey}><td>{recordName(t.businessIdentityKey,fields)}<small> · 当前修订 {t.revision}</small></td><td>{Object.keys(t.after).map(id=><p key={id}>{fields[id]??id}：{printable(t.before[id]??null)}</p>)}</td><td>{Object.entries(t.after).map(([id,value])=><p key={id}>{fields[id]??id}：<strong>{printable(value)}</strong></p>)}</td></tr>)}</tbody></table></div>
+   <div className="moo-app-scroll"><table><thead><tr><th>业务记录</th><th>变更前</th><th>变更后</th></tr></thead><tbody>{p.targets.map(t=><tr key={t.businessIdentityKey}><td>{recordName(t.businessIdentityKey,fields)}<small> · 提案基准修订 {t.revision}</small></td><td>{Object.keys(t.after).map(id=><p key={id}>{fields[id]??id}：{printable(t.before[id]??null)}</p>)}</td><td>{Object.entries(t.after).map(([id,value])=><p key={id}>{fields[id]??id}：<strong>{printable(value)}</strong></p>)}</td></tr>)}</tbody></table></div>
    {p.confirmation&&<p>确认人：{p.confirmation.principalId} · {new Date(p.confirmation.at).toLocaleString('zh-CN')}，确认到期 {new Date(p.confirmation.expiresAt).toLocaleString('zh-CN')}</p>}
-   <p className="moo-app-eligibility">{e?.code}</p><div className="moo-app-actions"><button type="button" data-testid="application-confirm" disabled={!definitions||state.busy||state.unknown||!!expired||!e?.canConfirm} onClick={onConfirm}>人工确认当前提案</button><button type="button" data-testid="application-execute" disabled={!definitions||state.busy||state.unknown||!!expired||!e?.canExecute} onClick={onExecute}>显式执行已确认提案</button></div>
+   <p className="moo-app-eligibility">{eligibilityReasons[e?.code??'']??'当前操作暂不可用，请重新读取提案核对资格。'}</p><div className="moo-app-actions"><button type="button" data-testid="application-confirm" disabled={!definitions||state.busy||state.unknown||!!expired||!e?.canConfirm} onClick={onConfirm}>人工确认当前提案</button><button type="button" data-testid="application-execute" disabled={!definitions||state.busy||state.unknown||!!expired||!e?.canExecute} onClick={onExecute}>显式执行已确认提案</button></div>
    <p>提案和确认只保存决策证据。业务状态以执行回执及重新查询为准。</p>
    {p.result&&<section data-testid="application-receipt"><h3>持久化执行回执</h3><p>{p.result.errorCode?'失败：'+p.result.errorCode:`实际更新 ${p.result.changes.length} 条`} · {new Date(p.result.finishedAt).toLocaleString('zh-CN')}</p><p>回执 ID：<code>{p.result.executionId}</code></p></section>}
    <h3>不可变审计</h3><ol>{state.view!.audit.map(a=><li key={a.id}>{({proposed:'生成提案',confirmed:'人工确认',succeeded:'执行成功',failed:'执行失败'})[a.event]??a.event} · {a.actorId} · {a.invocation==='agent'?'Agent':'人工'} · {new Date(a.at).toLocaleString('zh-CN')}{a.errorCode&&` · ${a.errorCode}`}</li>)}</ol>
-   <details className="moo-app-technical"><summary>技术证据：原始条件、身份、摘要、版本与审计</summary><p>提案 ID：{p.id}</p><p>digest：{p.digest}</p><pre>{JSON.stringify({request:p.request,pins:p.pins,targets:p.targets,proposer:p.proposer,confirmation:p.confirmation,result:p.result,audit:state.view!.audit},null,2)}</pre></details>
+   <details className="moo-app-technical"><summary>技术证据：原始条件、身份、摘要、版本与审计</summary><p>提案 ID：{p.id}</p><p>digest：{p.digest}</p><pre>{JSON.stringify({request:p.request,pins:p.pins,targets:p.targets,proposer:p.proposer,confirmation:p.confirmation,result:p.result,audit:state.view!.audit,eligibility:e},null,2)}</pre></details>
   </>}
  </section>;
 }
 export function AppPage({service,ontology,query}:{service:ApplicationService;ontology:OntologyService;query:ObjectQueryService}){
  const workflow=useMemo(()=>new ApplicationWorkflow(service),[service]),state=useSyncExternalStore(workflow.subscribe,workflow.getSnapshot,workflow.getSnapshot);
  const [model,setModel]=useState<OntologyModel|null>(null),[error,setError]=useState(''),[selectionKey,setSelectionKey]=useState(''),[capability,setCapability]=useState<ApplicationCapability|null>(null);
- const [list,setList]=useState<ApplicationList|null>(null),[listError,setListError]=useState(''),[listBusy,setListBusy]=useState(false),[refresh,setRefresh]=useState(0);
+ const listReader=useMemo(()=>new ApplicationListReader(service),[service]),listState=useSyncExternalStore(listReader.subscribe,listReader.getSnapshot,listReader.getSnapshot),list=listState.value,listBusy=listState.busy,listError=listState.error?.message;
+ const [refresh,setRefresh]=useState(0);
  const [filters,setFilters]=useState<ObjectFilter[]>([]),[parameters,setParameters]=useState<Record<string,string|boolean>>({}),[result,setResult]=useState<ObjectQueryResult|null>(null),[busy,setBusy]=useState(false),[createKey,setCreateKey]=useState(()=>crypto.randomUUID());
  const [clock,setClock]=useState(0);
- const pageLifetime=useRef<AbortController|null>(null);
- useEffect(()=>{const abort=new AbortController();pageLifetime.current=abort;return()=>abort.abort();},[service]);
  const options=useMemo(()=>model?formalObjectReleases(model).filter(r=>!r.deleted).flatMap(r=>(r.snapshot.actions as ActionDefinition[]).flatMap(a=>{
   const flows=(r.snapshot.flows as FlowDefinition[]).filter(f=>f.steps?.some(s=>s.actionId===a.id));return flows.map(f=>({key:JSON.stringify([r.objectId,r.version,a.id,f.id]),selection:{objectId:r.objectId!,version:r.version,actionId:a.id,flowId:f.id},label:`${r.objectName??r.objectId} v${r.version} · ${a.name} · ${f.name}`,object:(r.snapshot.objects as OntologyObject[]).find(o=>o.id===r.objectId),action:a}));})):[],[model]);
  const selected=options.find(o=>o.key===selectionKey),selection=selected?.selection;
  useEffect(()=>{const abort=new AbortController();setModel(null);ontology.load(abort.signal).then(s=>{if(!abort.signal.aborted)setModel(s.model);}).catch(e=>{if(!abort.signal.aborted)setError(errorText(e));});return()=>abort.abort();},[ontology]);
  useEffect(()=>{const timer=setInterval(()=>setClock(v=>v+1),1000);return()=>clearInterval(timer);},[]);
  useEffect(()=>()=>workflow.dispose(),[workflow]);
+ useEffect(()=>()=>listReader.dispose(),[listReader]);
  useEffect(()=>{const read=()=>{const hash=window.location.hash,match=/^#application-proposal=([a-f0-9-]{36})$/.exec(hash);if(match)void workflow.select(match[1]!);};window.addEventListener('hashchange',read);read();return()=>window.removeEventListener('hashchange',read);},[workflow]);
- useEffect(()=>{const abort=new AbortController();setListBusy(true);setListError('');service.list({limit:20},abort.signal).then(v=>{if(!abort.signal.aborted)setList(v);}).catch(e=>{if(!abort.signal.aborted){setList(null);setListError(errorText(e));}}).finally(()=>{if(!abort.signal.aborted)setListBusy(false);});return()=>abort.abort();},[service,refresh]);
+ useEffect(()=>{void listReader.refresh();},[listReader,refresh,state.view?.proposal.id,state.view?.proposal.revision,state.view?.proposal.status]);
  useEffect(()=>{const abort=new AbortController();setCapability(null);setResult(null);setError('');if(selection)service.capability(selection,abort.signal).then(v=>{if(!abort.signal.aborted)setCapability(v);}).catch(e=>{if(!abort.signal.aborted)setError(errorText(e));});return()=>abort.abort();},[service,selectionKey]);
  const requestKey=JSON.stringify([selectionKey,filters,parameters]);
  useEffect(()=>{setCreateKey(crypto.randomUUID());setResult(null);setError('');setBusy(false);},[requestKey]);
@@ -65,7 +67,7 @@ export function AppPage({service,ontology,query}:{service:ApplicationService;ont
   work.then(v=>{if(abort.signal.aborted)return;if('proposal' in v){void workflow.select(v.proposal.id);setRefresh(n=>n+1);}else setResult(v);}).catch(e=>{if(!abort.signal.aborted)setError(errorText(e));}).finally(()=>{if(!abort.signal.aborted)setBusy(false);});return()=>abort.abort();
  },[operation,requestKey,service,query,workflow]);
  const run=(kind:'query'|'create')=>setOperation({key:requestKey,kind,nonce:Date.now()});
- const nextPage=async()=>{const signal=pageLifetime.current?.signal;if(!list?.nextCursor||listBusy||!signal||signal.aborted)return;setListBusy(true);try{const next=await service.list({limit:20,after:list.nextCursor},signal);if(!signal.aborted)setList(old=>old?{...next,items:[...old.items,...next.items]}:next);}catch(e){if(!signal.aborted)setListError(errorText(e));}finally{if(!signal.aborted)setListBusy(false);}};
+ const nextPage=()=>listReader.more();
  return <main className="moo-application" data-testid="application-frontend" data-clock={clock}>
   <header><p>应用中心 · 正式业务操作</p><h1>提案、人工确认与执行</h1><p>从完整查询定位目标，核对差异后明确确认，再执行并读取实际回执。</p></header>
   <section className="moo-app-compose"><h2>正式动作与查询</h2><label>正式对象版本 / 动作 / 流程<select aria-label="正式动作" value={selectionKey} onChange={e=>{workflow.clear();setSelectionKey(e.target.value);}}><option value="">选择正式动作…</option>{options.map(o=><option key={o.key} value={o.key}>{o.label}</option>)}</select></label>
