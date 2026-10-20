@@ -41,7 +41,7 @@ test('bounded preview POST crosses the real broker with its live account, and re
  await t.test('rechecks the live account before forwarding preview',async()=>{valid=false;const before=seen.length;const response=await call();assert.equal(response.status,401);assert.equal((await response.json()).code,'PERSONAL_ACCOUNT_UNAUTHORIZED');assert.equal(seen.length,before);});
 });
 
-for(const path of ['/credentials','/api/ontology/modeling/preview'])for(const rotation of ['suspend','revoke'])for(const boundary of ['request body','buffered response'])test('private old-bearer '+path+' request is invalid after '+boundary+' rotation found by '+rotation,async t=>{
+for(const path of ['/credentials','/api/ontology/modeling/preview','/api/ontology/objects/query'])for(const rotation of ['suspend','revoke'])for(const boundary of ['request body','buffered response'])test('private old-bearer '+path+' request is invalid after '+boundary+' rotation found by '+rotation,async t=>{
  let hits=0,bodyReading,respond;const reading=new Promise(r=>bodyReading=r),upstreamWaiting=new Promise(r=>respond=r);let finishResponse;
  const backend=createServer(async(req,res)=>{for await(const part of req){}hits++;res.writeHead(200,{'Content-Type':'application/json'});res.write('"synthetic-');finishResponse=()=>res.end('credential"');respond();if(boundary==='request body')finishResponse();});
  await new Promise(r=>backend.listen(0,'127.0.0.1',r));
@@ -49,7 +49,7 @@ for(const path of ['/credentials','/api/ontology/modeling/preview'])for(const ro
  const initial=await broker.resolve('metaontoos_session=a');
  const server=createServer((req,res)=>{req.on('newListener',event=>{if(event==='readable')queueMicrotask(bodyReading);});return broker.handler(req,res);});await new Promise(r=>server.listen(0,'127.0.0.1',r));
  t.after(async()=>{await broker.close();for(const value of [server,backend])value.closeAllConnections();await Promise.all([server,backend].map(value=>new Promise(r=>value.close(r))));});
- const payload=JSON.stringify(path==='/credentials'?{operation:'resolve',key:'SYNTHETIC_KEY'}:{request:{objectId:'orders',mode:'local',pagination:{page:1,pageSize:1}}});let upload;
+ const payload=JSON.stringify(path==='/credentials'?{operation:'resolve',key:'SYNTHETIC_KEY'}:path==='/api/ontology/objects/query'?{request:{objectId:'orders',mode:'draft'}}:{request:{objectId:'orders',mode:'local',pagination:{page:1,pageSize:1}}});let upload;
  const completed=new Promise((resolve,reject)=>{upload=request('http://127.0.0.1:'+server.address().port+path,{method:'POST',headers:{Authorization:'Bearer '+initial.owner.capability,Cookie:'metaontoos_session=a','Content-Type':'application/json','Content-Length':Buffer.byteLength(payload)}},res=>{let text='';res.on('data',part=>text+=part);res.on('end',()=>resolve({status:res.statusCode,text}));});upload.on('error',reject);upload.write(payload.slice(0,1));});
  if(boundary==='request body')await reading;else{upload.end(payload.slice(1));await upstreamWaiting;}
  await broker[rotation]('metaontoos_session=a');broker.resume('metaontoos_session=a');const nextCookie=rotation==='revoke'?'metaontoos_session=b':'metaontoos_session=a';const replacement=await broker.resolve(nextCookie);assert.notEqual(replacement.owner.capability,initial.owner.capability);

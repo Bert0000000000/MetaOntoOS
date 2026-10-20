@@ -14,6 +14,7 @@ import {FastifyAdapter,type NestFastifyApplication} from '@nestjs/platform-fasti
 import type {FastifyReply} from 'fastify';
 import type {RuntimeConfig} from './config.ts';
 import {OntologyRepository} from './ontology/repository.ts';
+import {OBJECT_QUERY_LIMITS,validateObjectQueryEnvelope} from '../../frontend/packages/workbench/src/contracts/object-query.mjs';
 import {SharedRepository} from './shared/repository.ts';
 import {PersonalAiRepository} from './personal-ai/repository.ts';
 import {NativeCredentialRepository} from './personal-ai/native-credentials.ts';
@@ -139,6 +140,13 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   @Controller('api/ontology')
   class OntologyController {
     @Get('model') load(@Req() request:IdentityRequest){return ontologyFor(request).load();}
+    @Post('objects/query') @HttpCode(200) async queryObject(@Req() request:IdentityRequest,@Body() input:unknown){
+      if(request.url!=='/api/ontology/objects/query'||Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name)))throw new DomainError('对象查询不得声明身份或附加路径。');
+      let query;try{query=validateObjectQueryEnvelope(input);}catch{throw new DomainError('对象查询请求格式无效。');}
+      const result=await ontologyFor(request).queryObject(query);
+      if(identity)await identity.assertCurrentSession(request.headers.cookie,request.identity);
+      return result;
+    }
     @Post('modeling/command') @HttpCode(200) command(@Req() request:IdentityRequest,@Body() input:unknown){const b=body(input);return ontologyFor(request).command(b.command as ModelingCommand,revision(b.revision));}
     @Post('modeling/check') @HttpCode(200) check(@Req() request:IdentityRequest,@Body() input:unknown){return ontologyFor(request).check(body(input).target as PublicationTarget);}
     @Post('modeling/preview') @HttpCode(200) preview(@Req() request:IdentityRequest,@Body() input:unknown){return ontologyFor(request).preview(body(input).request as DataPreviewRequest);}
@@ -175,7 +183,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   @Module({controllers:[DataController,AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,NativeCredentialController,HealthController]}) class AppModule {}
   const app=await NestFactory.create<NestFastifyApplication>(AppModule,new FastifyAdapter({logger:false,bodyLimit:2*1024*1024}),{logger:false});
   // Domain-specific finite envelopes; unrelated routes retain the default 2MiB.
-  app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;method:string|string[];bodyLimit?:number})=>{if(route.url==='/api/ontology/recognition/tasks'&&route.method==='POST')route.bodyLimit=24*1024*1024;if(route.url.startsWith('/api/personal-ai/'))route.bodyLimit=256*1024;if((route.url==='/api/ai/resources'&&route.method==='POST')||(route.url==='/api/ai/resources/:id'&&route.method==='PUT')||(route.url==='/api/ai/resources/:id/calls'&&route.method==='POST'))route.bodyLimit=AI_REQUEST_BYTES;});
+  app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;method:string|string[];bodyLimit?:number})=>{if(route.url==='/api/ontology/objects/query')route.bodyLimit=OBJECT_QUERY_LIMITS.requestBytes;if(route.url==='/api/ontology/recognition/tasks'&&route.method==='POST')route.bodyLimit=24*1024*1024;if(route.url.startsWith('/api/personal-ai/'))route.bodyLimit=256*1024;if((route.url==='/api/ai/resources'&&route.method==='POST')||(route.url==='/api/ai/resources/:id'&&route.method==='PUT')||(route.url==='/api/ai/resources/:id/calls'&&route.method==='POST'))route.bodyLimit=AI_REQUEST_BYTES;});
   const expected=createHash('sha256').update(config.apiToken).digest(),webOrigin=config.webOrigin??'http://127.0.0.1:3103';
   const guard:CanActivate={async canActivate(context:ExecutionContext){
     const request=context.switchToHttp().getRequest<IdentityRequest>();
@@ -203,7 +211,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     if(context.getClass()===OntologyController){
       // Classify the handler selected by Nest, including encoded read-only POST routes.
       const handler=context.getHandler();
-      const read=[OntologyController.prototype.load,OntologyController.prototype.list,OntologyController.prototype.check,OntologyController.prototype.preview,OntologyController.prototype.localSources,OntologyController.prototype.objectLocalSources].includes(handler as never);
+      const read=[OntologyController.prototype.load,OntologyController.prototype.queryObject,OntologyController.prototype.list,OntologyController.prototype.check,OntologyController.prototype.preview,OntologyController.prototype.localSources,OntologyController.prototype.objectLocalSources].includes(handler as never);
       await sharedFor(request).authorize('ontology',read?'read':'write');
     }
     if(context.getClass()===RecognitionController){

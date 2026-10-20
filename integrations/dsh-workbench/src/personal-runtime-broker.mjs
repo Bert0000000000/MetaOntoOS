@@ -2,6 +2,7 @@ import {randomBytes,createHash} from 'node:crypto';
 import {requestAccountApi,sessionProjection} from './account-auth-host.mjs';
 import {sessionCookieHeader} from './ontology-api-host.mjs';
 import recognitionPolicy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
+import {OBJECT_QUERY_LIMITS,validateObjectQueryEnvelope} from '../../../frontend/packages/workbench/src/contracts/object-query.mjs';
 const failure=(status=401,code='PERSONAL_RUNTIME_UNAVAILABLE')=>Object.assign(new Error('Personal runtime authorization unavailable.'),{status,code});
 const accountRejection=code=>['PERSONAL_ACCOUNT_UNAUTHORIZED','PERSONAL_ACCOUNT_FORBIDDEN'].includes(code);
 const digest=value=>createHash('sha256').update(value).digest('hex');
@@ -13,6 +14,7 @@ const businessPath=path=>/^\/api\/ontology\/(?:model|recognition\/tasks(?:\/[A-Z
 const runtimeEmployeePath=path=>path==='/api/ai/employees'||/^\/api\/ai\/employees\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/versions\/[1-9][0-9]*$/i.test(path);
 const runtimeRunEventPath=path=>path==='/api/ai/runs/events';
 const runtimePreviewPath=path=>path==='/api/ontology/modeling/preview';
+const runtimeQueryPath=path=>path==='/api/ontology/objects/query';
 const exactObject=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).every(key=>keys.includes(key));
 /** Bounded read contract only: no identities, arbitrary URLs, or write commands. */
 function validatePreviewBody(body){
@@ -100,9 +102,9 @@ export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=as
    const url=new URL(req.url||'/','http://broker.invalid');if(url.search||url.hash||url.pathname.includes('%'))throw failure(400);
    if(req.headers.origin&&req.headers.origin!==origin)throw failure(403);
    const path=url.pathname;
-   if(runtimePreviewPath(path)&&req.url!==path)throw failure(400);
-   if(path!=='/credentials'&&path!=='/api/auth/session'&&path!=='/api/internal/dsh/config'&&path!=='/api/internal/dsh/version'&&path!=='/api/internal/dsh/feature'&&!businessPath(path)&&!runtimeEmployeePath(path)&&!runtimeRunEventPath(path)&&!runtimePreviewPath(path))throw failure(404);
-   if(path==='/credentials'&&req.method!=='POST'||['/api/auth/session','/api/internal/dsh/config'].includes(path)&&req.method!=='GET'||path==='/api/internal/dsh/version'&&!['GET','POST'].includes(req.method)||path==='/api/internal/dsh/feature'&&req.method!=='POST'||businessPath(path)&&!['GET','POST'].includes(req.method)||runtimeEmployeePath(path)&&req.method!=='GET'||runtimeRunEventPath(path)&&req.method!=='POST'||runtimePreviewPath(path)&&req.method!=='POST')throw failure(405);
+   if((runtimePreviewPath(path)||runtimeQueryPath(path))&&req.url!==path)throw failure(400);
+   if(path!=='/credentials'&&path!=='/api/auth/session'&&path!=='/api/internal/dsh/config'&&path!=='/api/internal/dsh/version'&&path!=='/api/internal/dsh/feature'&&!businessPath(path)&&!runtimeEmployeePath(path)&&!runtimeRunEventPath(path)&&!runtimePreviewPath(path)&&!runtimeQueryPath(path))throw failure(404);
+   if(path==='/credentials'&&req.method!=='POST'||['/api/auth/session','/api/internal/dsh/config'].includes(path)&&req.method!=='GET'||path==='/api/internal/dsh/version'&&!['GET','POST'].includes(req.method)||path==='/api/internal/dsh/feature'&&req.method!=='POST'||businessPath(path)&&!['GET','POST'].includes(req.method)||runtimeEmployeePath(path)&&req.method!=='GET'||runtimeRunEventPath(path)&&req.method!=='POST'||(runtimePreviewPath(path)||runtimeQueryPath(path))&&req.method!=='POST')throw failure(405);
    const requestedCookie=sessionCookieHeader(req);
    let cookie=requestedCookie;
    const hosted=path==='/api/internal/dsh/config'||path==='/api/internal/dsh/version';
@@ -110,12 +112,13 @@ export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=as
    if(!hosted){const granted=await grant(entry,requestedCookie,capability);cookie=granted.cookie;identity=granted.identity;}
    currentCapability(entry,capability);
    if(path==='/api/auth/session')return send(res,200,identity);
-   const limit=runtimePreviewPath(path)?16*1024:path==='/credentials'||path==='/api/internal/dsh/version'||path==='/api/internal/dsh/feature'?128*1024:24*1024*1024;
+   const limit=runtimeQueryPath(path)?OBJECT_QUERY_LIMITS.requestBytes:runtimePreviewPath(path)?16*1024:path==='/credentials'||path==='/api/internal/dsh/version'||path==='/api/internal/dsh/feature'?128*1024:24*1024*1024;
    let body;
    if(req.method==='POST'){
     if(String(req.headers['content-type']||'').split(';')[0]!=='application/json')throw failure(415);
     body=await readBody(req,limit);
     if(runtimePreviewPath(path))validatePreviewBody(body);
+    if(runtimeQueryPath(path))try{validateObjectQueryEnvelope(JSON.parse(body.toString('utf8')));}catch{throw failure(422);}
     if(path==='/credentials'){
      const command=JSON.parse(body.toString('utf8'));
      if(!command||typeof command!=='object'||Array.isArray(command)||Object.keys(command).some(k=>!['operation','key','value','expectedVersion'].includes(k)))throw failure(422);
@@ -125,7 +128,7 @@ export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=as
    if(!hosted)await grant(entry,cookie,capability);
    currentCapability(entry,capability);
    const response=await fetch(config.origin+(path==='/credentials'?'/api/internal/personal-runtime/credentials':path),{method:req.method,headers:{Authorization:`Bearer ${config.token}`,...(cookie?{Cookie:cookie}:{}),Accept:'application/json',Origin:origin,...(identity?{'X-MetaOntoOS-Account-Match':identity.user.id}:{}),...(body?{'Content-Type':'application/json'}:{})},body,redirect:'error',signal:AbortSignal.timeout(path.endsWith('/analyze')?recognitionPolicy.analysisTimeoutMs+15000:15000)});
-   const payload=await jsonResponse(response,path==='/credentials'||path==='/api/internal/dsh/version'?256*1024:24*1024*1024);
+   const payload=await jsonResponse(response,runtimeQueryPath(path)?OBJECT_QUERY_LIMITS.responseBytes:path==='/credentials'||path==='/api/internal/dsh/version'?256*1024:24*1024*1024);
    if(!hosted)await grant(entry,cookie,capability);
    currentCapability(entry,capability);
    return send(res,response.status,payload);

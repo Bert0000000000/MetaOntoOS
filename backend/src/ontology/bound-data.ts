@@ -23,9 +23,11 @@ export interface BoundSourcePlan {
  kind:'file'|'inline';status:'available'|'unavailable';error?:string;totalRows:number|null;
  complete:boolean;scope:'original'|'saved-sample'|'inline';dataSetId?:string;sha256?:string;
  missingFields:string[];
+ mappedPropertyIds:string[];
  table?:RecognitionTable;file?:LocalFileSource;
 }
 export interface BoundObjectReader {
+ readonly selection:BoundSelection;readonly fields:OntologyProperty[];
  revision:number;modelVersion:string|null;sources:BoundSourcePlan[];
  readPage:(sourceKey:string,page:{offset:number;limit:number})=>Promise<BoundRow[]>;
  scan:(options:{batchSize?:number;maxRows:number},consume:(batch:BoundRow[])=>Promise<void>)=>Promise<{scannedRows:number;totalRows:number;complete:true;duplicateRecordIds:string[];missingIdentityRows:number}>;
@@ -72,7 +74,7 @@ export async function openBoundObjectReader(
   const refs=(publishedPin?[publishedPin.assetRef]:[source?.assetRef,entity?.assetRef,binding.assetRef].filter(Boolean)) as RecordValue[];
   const fileProvider=refs.some(ref=>ref.provider==='local-file')||source?.mode==='file';
   const fields=[...new Set([String(binding.sourceKey),...records(binding.mappings).map(mapping=>String(mapping.sourceField))])];
-  const plan:InternalPlan={binding,entity:entity??{},properties:object!.properties,public:{key:String(binding.id),bindingIds:[String(binding.id)],sourceId:String(binding.sourceId),sourceName:String(source?.name??binding.sourceId),sourceEntity:String(binding.sourceEntity),kind:fileProvider?'file':'inline',status:'available',totalRows:null,complete:false,scope:fileProvider?'original':'inline',missingFields:[]}};
+  const plan:InternalPlan={binding,entity:entity??{},properties:object!.properties,public:{key:String(binding.id),bindingIds:[String(binding.id)],sourceId:String(binding.sourceId),sourceName:String(source?.name??binding.sourceId),sourceEntity:String(binding.sourceEntity),kind:fileProvider?'file':'inline',status:'available',totalRows:null,complete:false,scope:fileProvider?'original':'inline',missingFields:[],mappedPropertyIds:records(binding.mappings).map(mapping=>String(mapping.propertyId))}};
   plans.push(plan);
   try{
    if(!source||!entity||source.status!=='available')fail('绑定来源或实体不可用。');
@@ -148,7 +150,8 @@ export async function openBoundObjectReader(
    return {recordId,...(typeof row.updatedAt==='string'?{updatedAt:row.updatedAt}:{}),values,rawValues,missingFields:[...new Set(missing)],canonicalRowId:JSON.stringify([p.dataSetId??p.sourceId,p.sourceEntity,p.kind==='file'?row.row:page.offset+index]),provenance:{dataSetId:p.dataSetId,sha256:p.sha256,sheet:p.sourceEntity,originalRow:p.kind==='file'?row.row:undefined,bindingIds:p.bindingIds,sourceId:p.sourceId},identityStatus:recordId?'present':'missing'};
   });
  };
- return {revision:snapshot.revision,modelVersion:release?.version??null,sources:structuredClone(plans.map(p=>p.public)),readPage,
+ const capturedSelection=structuredClone(selection);
+ return {get selection(){context.assertActive();return structuredClone(capturedSelection);},get fields(){context.assertActive();return structuredClone(object!.properties);},revision:snapshot.revision,modelVersion:release?.version??null,sources:structuredClone(plans.map(p=>p.public)),readPage,
   scan:async(options,consume)=>{
    context.assertActive();
    const batchSize=options.batchSize??100;
