@@ -8,3 +8,10 @@ export const view={
  audit:[{id:'22222222-2222-4222-8222-222222222222',proposalId,event:'proposed',actorId:'human',accountId:'account',invocation:'agent',at:'2026-10-20T00:00:00Z',digest:'a'.repeat(64),errorCode:null,result:null}],
  eligibility:{canConfirm:true,canExecute:false,code:'HUMAN_CONFIRMATION_REQUIRED',confirmGroupId:'confirmers'}
 };
+export function succeededView(){
+ const current=structuredClone(view),p=current.proposal;p.status='succeeded';p.revision=2;
+ p.confirmation={accountId:'account',principalId:'human',sessionId:'session',at:'2026-10-20T00:01:00Z',expiresAt:'2099-10-20T00:10:00Z',digest:p.digest};
+ p.result={executionId:'55555555-5555-4555-8555-555555555555',finishedAt:'2026-10-20T00:02:00Z',errorCode:null,changes:p.targets.map(target=>({businessIdentityKey:target.businessIdentityKey,revision:target.revision+1,values:target.after,updatedAt:'2026-10-20T00:02:00Z'}))};
+ current.audit.push({...current.audit[0],id:'33333333-3333-4333-8333-333333333333',event:'confirmed',invocation:'human',at:p.confirmation.at},{...current.audit[0],id:'44444444-4444-4444-8444-444444444444',event:'succeeded',invocation:'human',at:p.result.finishedAt,result:p.result});
+ current.eligibility={...current.eligibility,canConfirm:false,canExecute:false,code:'APPLICATION_TERMINAL'};return current;
+}

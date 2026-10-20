@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHttpApplicationService} from '../src/services/http-application-service.ts';
-import {selection,request,view,proposalId} from './application-fixtures.mjs';
+import {selection,request,view,proposalId,succeededView} from './application-fixtures.mjs';
 const response=v=>new Response(JSON.stringify(v),{headers:{'Content-Type':'application/json'}});
 test('application sends exact same-origin bounded requests without caller identity',async()=>{
  let actual;const service=createHttpApplicationService({fetch:async(url,init)=>{actual={url,init};return response(view);}});
@@ -39,4 +39,18 @@ test('unknown transport retains explicit recovery and safe server errors',async(
 test('a malformed successful execute response is an unknown outcome requiring same-key reconciliation',async()=>{
  const service=createHttpApplicationService({fetch:async()=>response(view)});
  await assert.rejects(service.execute(proposalId,{digest:view.proposal.digest,revision:1,idempotencyKey:'same-key'}),e=>e.code==='APPLICATION_COMMIT_UNKNOWN');
+});
+test('wrong or missing successful execute Content-Type is unknown even with an otherwise valid receipt',async t=>{
+ const decision={digest:view.proposal.digest,revision:1,idempotencyKey:'same-key'},receipt=succeededView();
+ assert.deepEqual(await createHttpApplicationService({fetch:async()=>response(receipt)}).execute(proposalId,decision),receipt);
+ for(const type of ['text/html',null])await t.test(type??'missing',async()=>{
+  const service=createHttpApplicationService({fetch:async()=>{const value=new Response(new TextEncoder().encode(JSON.stringify(receipt)),{headers:type?{'Content-Type':type}:{}});assert.equal(value.headers.get('content-type'),type);return value;}});
+  await assert.rejects(service.execute(proposalId,decision),e=>e.code==='APPLICATION_COMMIT_UNKNOWN');
+ });
+});
+test('execute observation controls retain body uncertainty, authoritative rejection and identity abort',async t=>{
+ const decision={digest:view.proposal.digest,revision:1,idempotencyKey:'same-key'};
+ for(const [name,make]of [['invalid JSON',()=>new Response('{invalid',{headers:{'Content-Type':'application/json'}})],['oversized body',()=>new Response('{}',{headers:{'Content-Type':'application/json','Content-Length':'2097153'}})],['invalid UTF-8',()=>new Response(new Uint8Array([255]),{headers:{'Content-Type':'application/json'}})]])await t.test(name,async()=>{await assert.rejects(createHttpApplicationService({fetch:async()=>make()}).execute(proposalId,decision),e=>e.code==='APPLICATION_COMMIT_UNKNOWN');});
+ await t.test('authoritative JSON 403',async()=>{await assert.rejects(createHttpApplicationService({fetch:async()=>new Response(JSON.stringify({code:'APPLICATION_CONFIRM_GROUP_REQUIRED',message:'无权限'}),{status:403,headers:{'Content-Type':'application/json'}})}).execute(proposalId,decision),e=>e.status===403&&e.code==='APPLICATION_CONFIRM_GROUP_REQUIRED');});
+ await t.test('discarded identity abort',async()=>{let release;const service=createHttpApplicationService({fetch:async()=>new Promise(r=>release=r)}),pending=service.execute(proposalId,decision);service.dispose();release(new Response('{}',{headers:{'Content-Type':'text/html'}}));await assert.rejects(pending,e=>e.name==='AbortError');});
 });

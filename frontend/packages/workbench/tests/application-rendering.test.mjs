@@ -33,3 +33,12 @@ test('expiry disables actionable proposals but never replaces a succeeded or fai
   if(terminal){assert.ok(html.includes('data-testid="application-receipt"'));assert.ok(html.includes(p.result.executionId));assert.ok(html.includes('不可变审计'));assert.equal(html.includes('已过期，需重新发起提案'),false);}
  });
 });
+test('an expired confirmed snapshot cannot suggest reproposal while execution is unknown or in flight',async t=>{
+ const result=build({stdin:{contents:"export {ProposalDetail} from './features/application/AppPage.tsx';",resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});const module={exports:{}};compileFunction(result.outputFiles[0].text,['require','module','exports'])(require,module,module.exports);
+ for(const unknown of [true,false])await t.test(unknown?'unknown until readback':'in flight',()=>{
+  const current=structuredClone(view),p=current.proposal;p.status='confirmed';p.revision=1;p.expiresAt='2000-01-01T00:00:00Z';p.confirmation={accountId:'account',principalId:'human',sessionId:'session',at:'1999-12-31T23:55:00Z',expiresAt:p.expiresAt,digest:p.digest};current.eligibility={...current.eligibility,canConfirm:false,canExecute:true};
+  const html=renderToStaticMarkup(React.createElement(module.exports.ProposalDetail,{definitions:{fields:{review:'复核状态',id:'编号'},preconditions:[]},state:{id:p.id,view:current,busy:!unknown,unknown,error:unknown?Object.assign(Error('unknown'),{code:'APPLICATION_COMMIT_UNKNOWN'}):null},onConfirm(){},onExecute(){},onRefresh(){}}));
+  assert.equal(html.includes('已过期，需重新发起提案'),false);assert.match(html,/data-testid="application-confirm" disabled=""/);assert.match(html,/data-testid="application-execute" disabled=""/);
+  assert.equal(/data-testid="application-proposal-status">([^<]*)</.exec(html)?.[1],unknown?'执行结果未知，请先读取提案与回执':'当前操作处理中，请等待读取结果');
+ });
+});

@@ -21,13 +21,14 @@ function recordName(key:string,fields:Record<string,string>){try{const values=JS
 export function ProposalDetail({state,definitions,onConfirm,onExecute,onRefresh}:{state:ApplicationWorkflowState;definitions?:ReviewDefinitions;onConfirm:()=>void;onExecute:()=>void;onRefresh:()=>void}){
  const p=state.view?.proposal,e=state.view?.eligibility;
  const fields=definitions?.fields??{},condition=(filters:ObjectFilter[])=>filters.map(f=>`${fields[f.propertyId]??f.propertyId} ${({eq:'=',gt:'>',gte:'>=',lt:'<',lte:'<='})[f.op]} ${String(f.value)}`).join(' 且 ');
- const expired=p&&['pending','confirmed'].includes(p.status)&&(Date.parse(p.expiresAt)<=Date.now()||p.confirmation&&Date.parse(p.confirmation.expiresAt)<=Date.now());
+ const actionable=p&&['pending','confirmed'].includes(p.status);
+ const expired=actionable&&!state.unknown&&!state.busy&&(Date.parse(p.expiresAt)<=Date.now()||p.confirmation&&Date.parse(p.confirmation.expiresAt)<=Date.now());
  return <section className="moo-app-detail" aria-busy={state.busy}>
   <h2>提案与执行证据</h2>{state.busy&&<p role="status">正在读取当前提案…</p>}
   {state.error&&<p role="alert">{state.unknown?'执行结果未知；先重新读取，仍待执行时使用原幂等键恢复。':state.error.message} <code>{state.error.code}</code></p>}
   <button type="button" disabled={!state.id||state.busy} onClick={onRefresh}>重新读取提案与回执</button>
   {!p?<p>请选择提案。新提案或切换账号后须重新读取。</p>:<>
-   <p className="moo-app-status" data-testid="application-proposal-status">{expired?'已过期，需重新发起提案':statuses[p.status]}</p>
+   <p className="moo-app-status" data-testid="application-proposal-status">{actionable&&state.unknown?'执行结果未知，请先读取提案与回执':actionable&&state.busy?'当前操作处理中，请等待读取结果':expired?'已过期，需重新发起提案':statuses[p.status]}</p>
    <dl><dt>正式版本 / 提案修订</dt><dd>v{p.request.version} · 提案修订 {p.revision}</dd><dt>待核对目标</dt><dd>{p.targets.length} 条 · 精确金额 {p.amount}</dd><dt>发起身份</dt><dd>{p.proposer.principalId} · {p.proposer.invocation==='agent'?'Agent 发起':'人工发起'}</dd><dt>确认组</dt><dd>{e?.confirmGroupId}</dd><dt>提案到期</dt><dd>{new Date(p.expiresAt).toLocaleString('zh-CN')}</dd></dl>
    {!definitions&&<p role="alert">尚未读取提案固定正式版本的字段名称，暂不能人工审阅或决策。</p>}
    <h3>目标筛选条件（AND）</h3><p>{condition(p.request.filters)||'全部记录'}</p>{!!definitions?.preconditions.length&&<p>动作前置条件：{condition(definitions.preconditions)}</p>}

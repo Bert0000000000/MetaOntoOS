@@ -30,7 +30,7 @@ export function createHttpApplicationService(options:{fetch?:typeof fetch;baseUr
    if(error?.code==='APPLICATION_COMMIT_UNKNOWN'||kind==='execute'&&response.status>=500)throw unknown();
    throw Object.assign(Error(typeof error?.message==='string'?error.message:'当前应用操作不可用，请重新读取。'),{status:response.status,code:typeof error?.code==='string'?error.code:'APPLICATION_REQUEST_REJECTED'});
   }
-  if(!response.headers.get('content-type')?.includes('application/json'))throw Object.assign(Error('应用响应类型无效。'),{code:'INVALID_APPLICATION_RESPONSE'});
+  if(!response.headers.get('content-type')?.includes('application/json')){if(kind==='execute')throw unknown();throw Object.assign(Error('应用响应类型无效。'),{code:'INVALID_APPLICATION_RESPONSE'});}
   return value;
  }
  const checked=(kind:'create'|'capability'|'confirm'|'execute'|'list',input:unknown)=>{
