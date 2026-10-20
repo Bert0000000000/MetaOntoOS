@@ -96,12 +96,14 @@ assert.equal(requests.at(-1).path,'/integration/datasets/'+id+'/runs');
 
 **Routes:** 前缀 `/metaontoos-platform/data-api/integration`；sources GET/POST，sources/:uuid PUT，sources/:uuid/inspect POST；datasets GET/POST，datasets/:hex64 GET/PUT，datasets/:hex64/runs POST，datasets/:hex64/rows GET；runs/:uuid GET，runs/:uuid/cancel、resume POST；imports POST。配置请求 16 KiB、imports 24 MiB、响应 2 MiB。仅允许 rows 的 runId/page/pageSize 查询；无身份输入／任意路径转发。
 
-- [ ] 先测试同源、账号 Cookie、身份伪造拒绝、方法/路径/参数、导入大包与响应边界。
-- [ ] 实现受限路由转发与真实 DataCenterPage 挂载；保留官方 dsh 版本、主工作台和个人 home。
-- [ ] 整体审阅接口、源配置/凭据快照、数据去重及失败结果；运行受影响前后端、宿主、类型和构建。
-- [ ] 在本轮测试范围验证真实 HTTP 服务到数据库及读回，数据库测试仅清理自己的数据。
+- [x] 先测试同源、账号 Cookie、身份伪造拒绝、方法/路径/参数、导入大包与响应边界。
+- [x] 实现受限路由转发与真实 DataCenterPage 挂载；保留官方 dsh 版本、主工作台和个人 home。
+- [x] 整体审阅接口、源配置/凭据快照、数据去重及失败结果；运行受影响前后端、宿主、类型和构建。
+- [x] 在本轮测试范围验证真实 HTTP 服务到数据库及读回，数据库测试仅清理自己的数据。
 - [ ] 合入 main、推送、核对精确提交的 CI 与限制、更新固定开发环境，验收正式 3103 新建、来源、获取、行页与窄屏，保存截图。
 - [ ] 更新 README、开发记录与本计划状态，向用户展示模块 1，明确通用连接器与真实企业接口的验收范围。
+
+代码已合入并推送 main（实现提交 `9e2248c`），固定 3103／3104 已更新，原 2 个文件数据集、26 个资产、13,369 行及本体修订 21 读回保持。精确提交 CI 因账号账单限制未启动，不能计为通过。正式工作台当前会话到期，已请求用户在现有登录页恢复；桌面／手机页面验收和模块展示尚未完成，因此以上最后两项继续保留未勾选。
 
 ## 进度与裁定
 
