@@ -261,6 +261,8 @@
 .moo-data-center-notice { margin: 10px 24px 0; flex-shrink: 0; color: var(--moo-color-success, #2b6e62); overflow-wrap: anywhere; }
 .moo-data-center-notice[hidden] { display: none; }
 .moo-data-workspace { height: 100%; min-height: 0; min-width: 0; overflow: auto; padding: 24px 30px calc(24px + var(--metaontoos-composer-clearance, 0px)); box-sizing: border-box; }
+/* Workspace padding already reserves the floating composer; do not add the host spacer twice. */
+.moo-data-workspace::after, .moo-data-workspace[data-metaontoos-composer-scroll]::after { display: none; }
 .moo-data-workspace *, .moo-data-work-nav * { box-sizing: border-box; }
 .moo-data-workspace h1 { margin: 0; font-size: 25px; line-height: 1.4; }
 .moo-data-workspace .moo-data-heading > div { min-width: 0; overflow-wrap: anywhere; }
