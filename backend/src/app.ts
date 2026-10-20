@@ -1,4 +1,7 @@
 import 'reflect-metadata';
+import {ApplicationRepository} from './application/repository.ts';
+import {applicationController} from './application/controller.ts';
+import {APPLICATION_LIMITS} from '../../frontend/packages/workbench/src/contracts/application.mjs';
 import {AiRepository} from './ai/repository.ts';
 import {AI_REQUEST_BYTES} from '../../frontend/packages/workbench/src/contracts/ai-limits.ts';
 import {aiController} from './ai/controller.ts';
@@ -46,7 +49,7 @@ class ApiErrors implements ExceptionFilter {
   catch(error:unknown,host:ArgumentsHost):void {
     const response=host.switchToHttp().getResponse();
     const status=error instanceof DomainError?error.status:error instanceof HttpException?error.getStatus():500;
-    response.status(status===400?422:status).send({message:error instanceof DomainError?error.message:status<500?'请求内容或路径无效。':'持久化操作失败，当前输入仍保留；请重试或重新读取。',code:error instanceof DomainError?error.code:status<500?'INVALID_REQUEST':'PERSISTENCE_FAILED'});
+    response.status(status===400?422:status).send({message:error instanceof DomainError?error.message:status<500?'请求内容或路径无效。':'持久化操作失败，当前输入仍保留；请重试或重新读取。',code:error instanceof DomainError?error.code:status<500?'INVALID_REQUEST':'PERSISTENCE_FAILED',...(error instanceof DomainError&&error.code==='APPLICATION_COMMIT_UNKNOWN'?{status:'unknown',reconciliation:'read-proposal-and-retry-same-key'}:{})});
   }
 }
 export async function createApp(config:RuntimeConfig,options:{recognitionAnalyzer?:RecognitionAnalyzer}={}):Promise<NestFastifyApplication> {
@@ -59,6 +62,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const shared=new SharedRepository(config),personalAi=new PersonalAiRepository(config),nativeCredentials=new NativeCredentialRepository(config),identity=config.auth?new IdentityService(config):null;
   if(identity)await shared.prepare();
   const ai=new AiRepository(config);
+  const application=new ApplicationRepository(config),ApplicationController=applicationController(application);
   const data=new DataRepository(config);
   const DataController=dataController((request:IdentityRequest)=>request.identity?data.forActor(request.identity):data,(request:IdentityRequest)=>new ParsedFileRegistrationRepository(request.identity?repo.forActor(request.identity):repo));
   const modelCalls=new ModelCallRepository(config),modelRuntime=new ModelCallRuntime();
@@ -180,17 +184,19 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   }
   @Controller()
   class HealthController { @Get('health') async health(){if(identity){await identity.publicConfig();await repo.ready();}else{await shared.authorize('ontology','read');await repo.load();}return {ready:true,scope:'local-development-workspace'};} }
-  @Module({controllers:[DataController,AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,NativeCredentialController,HealthController]}) class AppModule {}
+  @Module({controllers:[ApplicationController,DataController,AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,NativeCredentialController,HealthController]}) class AppModule {}
   const app=await NestFactory.create<NestFastifyApplication>(AppModule,new FastifyAdapter({logger:false,bodyLimit:2*1024*1024}),{logger:false});
   // Domain-specific finite envelopes; unrelated routes retain the default 2MiB.
   app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;method:string|string[];bodyLimit?:number})=>{if(route.url==='/api/ontology/objects/query')route.bodyLimit=OBJECT_QUERY_LIMITS.requestBytes;if(route.url==='/api/ontology/recognition/tasks'&&route.method==='POST')route.bodyLimit=24*1024*1024;if(route.url.startsWith('/api/personal-ai/'))route.bodyLimit=256*1024;if((route.url==='/api/ai/resources'&&route.method==='POST')||(route.url==='/api/ai/resources/:id'&&route.method==='PUT')||(route.url==='/api/ai/resources/:id/calls'&&route.method==='POST'))route.bodyLimit=AI_REQUEST_BYTES;});
   const expected=createHash('sha256').update(config.apiToken).digest(),webOrigin=config.webOrigin??'http://127.0.0.1:3103';
+  app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;bodyLimit?:number})=>{if(route.url.startsWith('/api/application/'))route.bodyLimit=APPLICATION_LIMITS.requestBytes;});
   const guard:CanActivate={async canActivate(context:ExecutionContext){
     const request=context.switchToHttp().getRequest<IdentityRequest>();
     if(request.method==='GET'&&request.url==='/health')return true;
     const header=request.headers.authorization;
     if(typeof header!=='string'||!header.startsWith('Bearer ')||!timingSafeEqual(createHash('sha256').update(header.slice(7)).digest(),expected))throw new DomainError('请通过已授权宿主访问本地工作区。',401,'UNAUTHORIZED');
     if(context.getClass()===DataController&&Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name)))throw new DomainError('数据请求不得声明工作区或身份。',422,'CALLER_IDENTITY_FORBIDDEN');
+    if(context.getClass()===ApplicationController)requireIdentity();
     if(context.getClass()===DshConfigController&&request.method!=='GET'&&!(request.method==='POST'&&['/api/internal/dsh/feature','/api/internal/dsh/version'].includes(request.url)))throw new DomainError('内部配置仅支持读取或指定的宿主写入。',405,'METHOD_NOT_ALLOWED');
     if(context.getClass()===NativeCredentialController){
       requireIdentity();
@@ -223,6 +229,6 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     return true;
   }};
   app.useGlobalGuards(guard);app.useGlobalFilters(new ApiErrors());
-  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await modelRuntime.close();await Promise.all([repo.close(),shared.close(),ai.close(),data.close(),modelCalls.close(),personalAi.close(),nativeCredentials.close(),identity?.close()]);});
+  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await modelRuntime.close();await Promise.all([application.close(),repo.close(),shared.close(),ai.close(),data.close(),modelCalls.close(),personalAi.close(),nativeCredentials.close(),identity?.close()]);});
   await app.init();await app.getHttpAdapter().getInstance().ready();return app;
 }

@@ -7,6 +7,7 @@ export type DefinitionCollection = typeof definitionCollections[number];
 export interface NamedDefinition { id:string; name:string; key?:string; description?:string; [key:string]:unknown }
 export interface RelationDefinition extends NamedDefinition { from:string; to:string; direction?:string; cardinality?:string; condition?:string }
 export interface ActionDefinition extends NamedDefinition {
+  execution?:import('./application.mjs').ExecutionBinding|null;
   objectId:string; goal?:string; parameters:{name:string;type:string;required:boolean;propertyId?:string;[key:string]:unknown}[];
   precondition?:string; expectedResult?:string; providerId?:string; maintenanceTarget?:string;
   confirmation?:string; failureMeaning?:string; unknownMeaning?:string; compensationMeaning?:string;

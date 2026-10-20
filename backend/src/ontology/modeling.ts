@@ -121,6 +121,9 @@ export function applyModelingCommand(snapshot:OntologySnapshot,command:ModelingC
       if(c.type==='save-definition'){
         record(c.definition,'定义');const definition=c.definition;required(definition.id,'定义标识');const index=items.findIndex(i=>i.id===definition.id);
         const next=mergeExtensions(index<0?{}:items[index],definition) as Record<string,unknown>;
+        // This typed union is an atomic annotation. Recursive extension merging
+        // would retain a prior amount.propertyId or assignment.value on branch changes.
+        if(key==='actions'&&Object.hasOwn(definition,'execution'))next.execution=structuredClone(definition.execution);
         if(index<0) items.push(next);else items[index]=next;
       }else{
         required(c.id,'定义标识');const index=items.findIndex(i=>i.id===c.id);if(index<0) throw new DomainError('定义不存在。',404,'NOT_FOUND');

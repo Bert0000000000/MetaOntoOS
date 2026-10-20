@@ -1,9 +1,10 @@
 import seed from '../mocks/ontology-seed.json' with { type: 'json' };
+import {validateExecutionBinding} from '../contracts/application.mjs';
 import type { OntologyModel, OntologyService, OntologySnapshot } from '../contracts/ontology.ts';
 import { ontologyPropertyTypeNames } from '../contracts/ontology.ts';
 import { definitionDependencies, assertNoNewDeprecatedReferences } from './modeling-helpers.ts';
 import { DRAFT_SEMANTIC_VERSION,semanticPinsOf } from './object-publication.ts';
-import {validateDefaultRule,validateIdentityRuntime} from '../contracts/object-state.ts';
+import {validateDefaultRule,validateIdentityRuntime,validatePlatformValue} from '../contracts/object-state.ts';
 export type { OntologyModel, OntologyObject, OntologyProperty, OntologyService, OntologySnapshot } from '../contracts/ontology.ts';
 export const ONTOLOGY_STORAGE_KEY = 'metaontoos-ontology-frontend-v1';
 const LEGACY_KEY = 'metaontoos-ontology-workbench-v2';
@@ -147,6 +148,20 @@ export function validateOntologyModel(model: OntologyModel): string[] {
       }
       for (const id of strings(item.propertyIds, context, false)) propertyRef(item.objectId, id, context);
       if (key === 'actions') {
+        if(item.execution!==undefined)try{
+          const binding=validateExecutionBinding(item.execution),properties=records(w.objects.find(o=>o.id===item.objectId)?.properties);
+          if(binding){
+            for(const assignment of binding.assignments){
+              propertyRef(item.objectId,assignment.propertyId,context);
+              const property=properties.find(p=>p.id===assignment.propertyId)!;
+              if(property.origin!=='platform'||property.type==='reference')throw Error('维护目标必须是支持的平台属性。');
+              if('value' in assignment)validatePlatformValue(property as any,assignment.value,(capturedSemantics??semantics) as any);
+              else if(!records(item.parameters).some(p=>p.name===assignment.parameter&&p.propertyId===property.id&&p.type===property.type&&p.required===true))throw Error('赋值参数必须绑定同一平台属性。');
+            }
+            for(const filter of binding.preconditions)propertyRef(item.objectId,filter.propertyId,context);
+            if(binding.amount.kind==='sum'&&!properties.some(p=>p.id===(binding.amount as {propertyId:string}).propertyId&&p.type==='number'))throw Error('金额口径必须引用数值属性。');
+          }
+        }catch(error){fail(context,'应用执行绑定无效：'+(error as Error).message);}
         const parameters = checkedRecords(item.parameters, `${context} / 参数`);
         unique(parameters, context, 'name');
         for (const parameter of parameters) {

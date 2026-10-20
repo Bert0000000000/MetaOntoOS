@@ -1,4 +1,5 @@
 import {randomBytes,createHash} from 'node:crypto';
+import {APPLICATION_INGRESS_HEADER,APPLICATION_LIMITS,validateApplicationRequest} from '../../../frontend/packages/workbench/src/contracts/application.mjs';
 import {requestAccountApi,sessionProjection} from './account-auth-host.mjs';
 import {sessionCookieHeader} from './ontology-api-host.mjs';
 import recognitionPolicy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
@@ -15,6 +16,7 @@ const runtimeEmployeePath=path=>path==='/api/ai/employees'||/^\/api\/ai\/employe
 const runtimeRunEventPath=path=>path==='/api/ai/runs/events';
 const runtimePreviewPath=path=>path==='/api/ontology/modeling/preview';
 const runtimeQueryPath=path=>path==='/api/ontology/objects/query';
+const applicationRoute=path=>path==='/api/application/proposals'?'create':path==='/api/application/capability'?'capability':/^\/api\/application\/proposals\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(path)?'read':null;
 const exactObject=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).every(key=>keys.includes(key));
 /** Bounded read contract only: no identities, arbitrary URLs, or write commands. */
 function validatePreviewBody(body){
@@ -102,8 +104,11 @@ export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=as
    const url=new URL(req.url||'/','http://broker.invalid');if(url.search||url.hash||url.pathname.includes('%'))throw failure(400);
    if(req.headers.origin&&req.headers.origin!==origin)throw failure(403);
    const path=url.pathname;
+   const application=applicationRoute(path);
+   if(path.startsWith('/api/application')&&(req.url!==path||Object.keys(req.headers).some(k=>k===APPLICATION_INGRESS_HEADER||/^x-(?:account|identity|workspace|user|operator|principal|tenant|role|channel)(?:-|$)/i.test(k))))throw failure(403);
    if((runtimePreviewPath(path)||runtimeQueryPath(path))&&req.url!==path)throw failure(400);
-   if(path!=='/credentials'&&path!=='/api/auth/session'&&path!=='/api/internal/dsh/config'&&path!=='/api/internal/dsh/version'&&path!=='/api/internal/dsh/feature'&&!businessPath(path)&&!runtimeEmployeePath(path)&&!runtimeRunEventPath(path)&&!runtimePreviewPath(path)&&!runtimeQueryPath(path))throw failure(404);
+   if(path!=='/credentials'&&path!=='/api/auth/session'&&path!=='/api/internal/dsh/config'&&path!=='/api/internal/dsh/version'&&path!=='/api/internal/dsh/feature'&&!businessPath(path)&&!runtimeEmployeePath(path)&&!runtimeRunEventPath(path)&&!runtimePreviewPath(path)&&!runtimeQueryPath(path)&&!application)throw failure(404);
+   if(application&&req.method!==(application==='read'?'GET':'POST'))throw failure(405);
    if(path==='/credentials'&&req.method!=='POST'||['/api/auth/session','/api/internal/dsh/config'].includes(path)&&req.method!=='GET'||path==='/api/internal/dsh/version'&&!['GET','POST'].includes(req.method)||path==='/api/internal/dsh/feature'&&req.method!=='POST'||businessPath(path)&&!['GET','POST'].includes(req.method)||runtimeEmployeePath(path)&&req.method!=='GET'||runtimeRunEventPath(path)&&req.method!=='POST'||(runtimePreviewPath(path)||runtimeQueryPath(path))&&req.method!=='POST')throw failure(405);
    const requestedCookie=sessionCookieHeader(req);
    let cookie=requestedCookie;
@@ -112,11 +117,12 @@ export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=as
    if(!hosted){const granted=await grant(entry,requestedCookie,capability);cookie=granted.cookie;identity=granted.identity;}
    currentCapability(entry,capability);
    if(path==='/api/auth/session')return send(res,200,identity);
-   const limit=runtimeQueryPath(path)?OBJECT_QUERY_LIMITS.requestBytes:runtimePreviewPath(path)?16*1024:path==='/credentials'||path==='/api/internal/dsh/version'||path==='/api/internal/dsh/feature'?128*1024:24*1024*1024;
+   const limit=application?APPLICATION_LIMITS.requestBytes:runtimeQueryPath(path)?OBJECT_QUERY_LIMITS.requestBytes:runtimePreviewPath(path)?16*1024:path==='/credentials'||path==='/api/internal/dsh/version'||path==='/api/internal/dsh/feature'?128*1024:24*1024*1024;
    let body;
    if(req.method==='POST'){
     if(String(req.headers['content-type']||'').split(';')[0]!=='application/json')throw failure(415);
     body=await readBody(req,limit);
+    if(application)try{validateApplicationRequest(application,JSON.parse(body.toString('utf8')));}catch{throw failure(422);}
     if(runtimePreviewPath(path))validatePreviewBody(body);
     if(runtimeQueryPath(path))try{validateObjectQueryEnvelope(JSON.parse(body.toString('utf8')));}catch{throw failure(422);}
     if(path==='/credentials'){
@@ -127,8 +133,8 @@ export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=as
    // Verify again after reading an upload. A revoked cookie cannot reuse an earlier grant.
    if(!hosted)await grant(entry,cookie,capability);
    currentCapability(entry,capability);
-   const response=await fetch(config.origin+(path==='/credentials'?'/api/internal/personal-runtime/credentials':path),{method:req.method,headers:{Authorization:`Bearer ${config.token}`,...(cookie?{Cookie:cookie}:{}),Accept:'application/json',Origin:origin,...(identity?{'X-MetaOntoOS-Account-Match':identity.user.id}:{}),...(body?{'Content-Type':'application/json'}:{})},body,redirect:'error',signal:AbortSignal.timeout(path.endsWith('/analyze')?recognitionPolicy.analysisTimeoutMs+15000:15000)});
-   const payload=await jsonResponse(response,runtimeQueryPath(path)?OBJECT_QUERY_LIMITS.responseBytes:path==='/credentials'||path==='/api/internal/dsh/version'?256*1024:24*1024*1024);
+   const response=await fetch(config.origin+(path==='/credentials'?'/api/internal/personal-runtime/credentials':path),{method:req.method,headers:{Authorization:`Bearer ${config.token}`,...(cookie?{Cookie:cookie}:{}),Accept:'application/json',Origin:origin,...(application?{[APPLICATION_INGRESS_HEADER]:'agent'}:{}),...(identity?{'X-MetaOntoOS-Account-Match':identity.user.id}:{}),...(body?{'Content-Type':'application/json'}:{})},body,redirect:'error',signal:AbortSignal.timeout(path.endsWith('/analyze')?recognitionPolicy.analysisTimeoutMs+15000:15000)});
+   const payload=await jsonResponse(response,application?APPLICATION_LIMITS.responseBytes:runtimeQueryPath(path)?OBJECT_QUERY_LIMITS.responseBytes:path==='/credentials'||path==='/api/internal/dsh/version'?256*1024:24*1024*1024);
    if(!hosted)await grant(entry,cookie,capability);
    currentCapability(entry,capability);
    return send(res,response.status,payload);

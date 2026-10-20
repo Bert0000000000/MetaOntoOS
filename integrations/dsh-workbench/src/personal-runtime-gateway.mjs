@@ -10,6 +10,7 @@ import {createOntologyApiHandler,sessionCookieHeader} from './ontology-api-host.
 import {createSharedApiHandler} from './shared-api-host.mjs';
 import {createAiApiHandler} from './ai-api-host.mjs';
 import {createDataApiHandler} from './data-api-host.mjs';
+import {createApplicationApiHandler,applicationApiPrefix} from './application-api-host.mjs';
 import {permitNativeRpc,filterNativeSettings,nativeStreams,accountBootstrapScript} from './personal-runtime-policy.mjs';
 import {boundFeatureForBundle,boundFeatureForPlugin,overlayBundleEnvelope,overlayPluginEnvelope,boundChangeEnvelope} from './dsh-native-sync.mjs';
 import recognitionPolicy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
@@ -54,6 +55,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
  const shared=createSharedApiHandler({config,authorize:()=>undefined,origin});
  const ai=createAiApiHandler({config,authorize:()=>undefined,origin});
  const data=createDataApiHandler({config,authorize:()=>undefined,origin});
+ const application=createApplicationApiHandler({config,authorize:()=>undefined,origin});
  const redirect=(res,location)=>{res.writeHead(303,{'Location':location,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});res.end();};
  async function binding(req,matchRequired=false){
   const cookie=sessionCookieHeader(req);if(!cookie||mutating.has(cookie))throw fail(401,'UNAUTHORIZED');
@@ -174,7 +176,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
      return json(res,200,result);
     }catch(error){return json(res,error.status??503,{code:error.code??'UPDATE_FAILED',message:error.message??'运行时更新失败，已尝试保留当前环境。'});}
    }
-   for(const [prefix,handler]of [['/metaontoos-platform/ontology-api',ontology],['/metaontoos-platform/shared-api',shared],['/metaontoos-platform/ai-api',ai],['/metaontoos-platform/data-api',data]])if(path===prefix||path.startsWith(prefix+'/')){
+   for(const [prefix,handler]of [['/metaontoos-platform/ontology-api',ontology],['/metaontoos-platform/shared-api',shared],['/metaontoos-platform/ai-api',ai],['/metaontoos-platform/data-api',data],[applicationApiPrefix,application]])if(path===prefix||path.startsWith(prefix+'/')){
     const current=await binding(req,true);
     // Preserve each business handler's body/response limits and backend authorization.
     // Logout/suspension aborts its original request before an incomplete body can dispatch.
