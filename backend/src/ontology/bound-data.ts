@@ -68,13 +68,15 @@ export async function openBoundObjectReader(
  const plans:InternalPlan[]=[],canonical=new Map<string,InternalPlan>(),cache=new Map();
  for(const binding of records(working.bindings).filter(b=>b.objectId===selection.objectId)){
   const source=sources.find(s=>s.id===binding.sourceId),entity=records(source?.entities).find(e=>e.id===binding.sourceEntity);
-  const refs=[source?.assetRef,entity?.assetRef,binding.assetRef].filter(Boolean) as RecordValue[];
+  const publishedPin=release?.boundFilePins?.find(pin=>pin.bindingId===binding.id);
+  const refs=(publishedPin?[publishedPin.assetRef]:[source?.assetRef,entity?.assetRef,binding.assetRef].filter(Boolean)) as RecordValue[];
   const fileProvider=refs.some(ref=>ref.provider==='local-file')||source?.mode==='file';
   const fields=[...new Set([String(binding.sourceKey),...records(binding.mappings).map(mapping=>String(mapping.sourceField))])];
   const plan:InternalPlan={binding,entity:entity??{},properties:object!.properties,public:{key:String(binding.id),bindingIds:[String(binding.id)],sourceId:String(binding.sourceId),sourceName:String(source?.name??binding.sourceId),sourceEntity:String(binding.sourceEntity),kind:fileProvider?'file':'inline',status:'available',totalRows:null,complete:false,scope:fileProvider?'original':'inline',missingFields:[]}};
   plans.push(plan);
   try{
    if(!source||!entity||source.status!=='available')fail('绑定来源或实体不可用。');
+   if(publishedPin&&(publishedPin.sourceId!==binding.sourceId||publishedPin.sourceEntity!==binding.sourceEntity))fail('正式文件 pin 与冻结绑定不一致。');
    if(release&&!frozenSources&&release.localSource?.files.length)fail('历史来源缺少冻结定义，不能借用当前来源。');
    if(!fileProvider){
     if(!Array.isArray(entity!.records))fail('登记来源缺少持久化副本。');

@@ -13,6 +13,20 @@ import {ensureFileBindings} from '../src/ontology/file-bindings.ts';
 import {SharedRepository} from '../src/shared/repository.ts';
 import {assertSharedAccess} from '../src/shared/domain.ts';
 import type {SharedState} from '../../frontend/packages/workbench/src/contracts/shared.ts';
+import {objectPublicationState} from '../../frontend/packages/workbench/src/services/object-publication.ts';
+import {createServer} from 'node:http';
+
+/** Actual registered tool consuming production envelopes; only transport/session fixtures are substituted. */
+async function summarizePreview(snapshot:unknown,preview:unknown){
+ const {registerMetaOntoOSCharts}=await import(new URL('../../integrations/dsh-workbench/src/metaontoos-chart-host.mjs',import.meta.url).href);
+ const server=createServer((req,res)=>{res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(req.url==='/api/ontology/model'?snapshot:preview));});
+ await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
+ try{
+  const tools=new Map<string,any>(),binding={cookie:'session=fixture',abort:new AbortController()};
+  registerMetaOntoOSCharts({effect:(run:()=>unknown)=>run(),tools:{register:(tool:any)=>tools.set(tool.name,tool)}},{config:{origin:`http://127.0.0.1:${(server.address() as any).port}`,token:'fixture'},origin:'http://127.0.0.1',bindings:{require:async()=>binding,valid:()=>true}});
+  return await tools.get('metaontoos_object_instances').execute({objectIds:['orders']},{agent:{id:'fixture'},signal:new AbortController().signal});
+ }finally{await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()));}
+}
 
 test('manual bindings read five persisted rows in draft/local/releases with empty inline records',async t=>{
  assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');
@@ -48,6 +62,12 @@ test('manual bindings read five persisted rows in draft/local/releases with empt
   saved=await repo.command({type:'publish-object',objectId:'orders',version:'1.0',scope:'test',changeNote:'pin manual source',reviewToken:review.reviewToken},saved.revision);
   const release=structuredClone(saved.model.releases.at(-1)!);
   assert.equal(release.localSource!.files[0].dataSetId,id);
+  await t.test('manual publication immediately has no unpublished changes',()=>{
+   assert.equal(objectPublicationState(saved.model,'orders').status,'published');
+   assert.equal(objectPublicationState(saved.model,'orders').hasUnpublishedChanges,false);
+   assert.deepEqual(saved.model.working,model.working);
+   assert.deepEqual(saved.model.sources,model.sources);
+  });
   const changed=structuredClone(saved.model);(changed.sources as any[])[0].entities[0].assetRef.sha256='b'.repeat(64);
   saved=await repo.saveModel(changed,saved.revision);
   assert.equal((await repo.preview({objectId:'orders',mode:'draft'})).status,'unavailable');
@@ -55,7 +75,7 @@ test('manual bindings read five persisted rows in draft/local/releases with empt
   const fresh=new OntologyRepository(config);
   try{const published=await fresh.preview({objectId:'orders',version:'1.0'});assert.equal(published.status,'available');assert.deepEqual(published.sources,[]);assert.equal(published.localData!.files[0].tables[0].dataRowCount,5);}finally{await fresh.close();}
   assert.deepEqual((await repo.load()).model.releases.at(-1),release);
-  const restore=async()=>{const next=structuredClone(saved.model);next.sources=structuredClone(model.sources);next.working=structuredClone(model.working);saved=await repo.saveModel(next,saved.revision);};
+  const restore=async()=>{const next=structuredClone(saved.model);next.sources=[...structuredClone(model.sources as any[]),...(next.sources as any[]).filter(source=>!(model.sources as any[]).some(original=>original.id===source.id))];next.working=structuredClone(model.working);saved=await repo.saveModel(next,saved.revision);};
   await restore();
   await t.test('an unbound object cannot claim a complete zero-row scan',async()=>{
    const next=structuredClone(saved.model);next.working.bindings=[];saved=await repo.saveModel(next,saved.revision);
@@ -162,9 +182,51 @@ test('manual bindings read five persisted rows in draft/local/releases with empt
    const invalid=structuredClone(saved.model);(invalid.sources as any[])[0].assetRef={...ref,dataSetId:malformedId,sha256:malformed.sha256,sheet:''};(invalid.sources as any[])[0].entities[0].assetRef={...ref,dataSetId:malformedId,sha256:malformed.sha256};saved=await repo.saveModel(invalid,saved.revision);
    await assert.rejects(repo.withBoundObjectReader({objectId:'orders',mode:'draft'},reader=>reader.scan({maxRows:5},async()=>{})),(error:any)=>error.code==='BOUND_VALUE_INVALID');
   });
+  await restore();
+  await t.test('automatic publication preserves draft definitions while genuine dataset/range/mapping edits remain modified',async()=>{
+   const next=structuredClone(saved.model);next.working.objects.push({...structuredClone(next.working.objects[0]),id:'automatic',key:'automatic'});
+   const withBindings=ensureFileBindings(next,[{objectId:'automatic',files:[{...local.localData!.files[0],tables:file.tables}]}]);
+   saved=await repo.saveModel(withBindings,saved.revision);
+   const before=structuredClone(saved.model),check=await repo.check({kind:'object',objectId:'automatic'});
+   saved=await repo.command({type:'publish-object',objectId:'automatic',version:'1.0',scope:'test',changeNote:'automatic pin',reviewToken:check.reviewToken},saved.revision);
+   assert.equal(objectPublicationState(saved.model,'automatic').status,'published');
+   assert.equal(objectPublicationState(saved.model,'automatic').hasUnpublishedChanges,false);
+   assert.deepEqual(saved.model.working,before.working);assert.deepEqual(saved.model.sources,before.sources);
+   assert.deepEqual(saved.model.releases.slice(0,-1),before.releases);
+   for(const kind of ['dataset','range','mapping']){
+    const edited=structuredClone(saved.model),binding=edited.working.bindings.find(binding=>binding.objectId==='automatic')!;
+    if(kind==='mapping')(binding.mappings as any[])[0].sourceField='payment';
+    else{const source=(edited.sources as any[]).find(source=>source.id===binding.sourceId),entity=source.entities.find((entity:any)=>entity.id===binding.sourceEntity);if(kind==='dataset')entity.assetRef.dataSetId='f'.repeat(64);else entity.assetRef.range={rowStart:3,rowEnd:4};}
+    assert.equal(objectPublicationState(edited,'automatic').status,'modified',kind);
+   }
+  });
+  await restore();
+  await t.test('preserved full-range adoption evidence cannot inflate a partial binding in local or published tool summaries',async()=>{
+   const partial=structuredClone(file);partial.tables[0].rows=partial.tables[0].rows.slice(0,4);partial.tables[0].rowCount=4;
+   const partialId=await repo.withRecognitionTransaction(tx=>persistParsedData(tx,config.workspaceId,partial,[{sheet:'CSV',headerRow:1,rowStart:2,rowEnd:4}]));
+   const next=structuredClone(saved.model),source=(next.sources as any[])[0];source.mode='file';source.assetRef={...ref,dataSetId:partialId,sheet:''};source.entities[0].assetRef={...ref,dataSetId:partialId};
+   saved=await repo.saveModel(next,saved.revision);
+   const baseline=await repo.preview({objectId:'orders',mode:'local'});
+   assert.equal((await summarizePreview(saved,baseline)).objects[0].data.totalRows,3,'positive control uses the real tool and current binding');
+   const receiptFile={...local.localData!.files[0],taskId:'receipt-task',tableSheets:['CSV'],textBlockIds:[]};
+   await repo.withRecognitionTransaction(async tx=>{
+    await tx.execute(sql`insert into metaontoos_ontology.recognition_tasks(workspace_id,id,revision,payload) values(${config.workspaceId},'receipt-task',0,'{}')`);
+    const result={adopted:[{kind:'object',id:'orders',candidateId:'fixture'}],localSources:[{objectId:'orders',files:[receiptFile]}],snapshot:{updatedAt:'2026-01-01T00:00:00Z'}};
+    await tx.execute(sql`insert into metaontoos_ontology.recognition_adoptions(workspace_id,task_id,request_id,payload_hash,result) values(${config.workspaceId},'receipt-task','receipt','fixture',${JSON.stringify(result)}::jsonb)`);
+   });
+   const check=await repo.check({kind:'object',objectId:'orders'});
+   saved=await repo.command({type:'publish-object',objectId:'orders',version:'3.0',scope:'test',changeNote:'partial source with retained evidence',reviewToken:check.reviewToken,acknowledgeBreaking:true},saved.revision);
+   for(const mode of ['local','published'] as const){
+    const preview=await repo.preview({objectId:'orders',mode,...(mode==='published'?{version:'3.0'}:{})});
+    assert.deepEqual(preview.localData!.files.map(file=>file.tables[0].dataRowCount).sort(),[3,5]);
+    assert.equal((await summarizePreview(saved,preview)).objects[0].data.totalRows,null,mode);
+    assert.equal(preview.localData!.boundDataComplete,false,mode);
+    await repo.withBoundObjectReader({objectId:'orders',mode:mode==='local'?'draft':'published',version:mode==='published'?'3.0':undefined},async reader=>{assert.equal((await reader.scan({maxRows:10},async()=>{})).totalRows,3);});
+   }
+  });
  }finally{
   await repo.close();
-  await admin.begin(async tx=>{for(const table of ['draft_history','model_history','objects','drafts'])await tx.unsafe('delete from metaontoos_ontology.'+table+' where workspace_id=$1',[config.workspaceId]);await tx`delete from metaontoos_ontology.workspaces where id=${config.workspaceId}`;for(const table of ['history','secrets'])await tx.unsafe('delete from metaontoos_shared.'+table+' where workspace_id=$1',[config.workspaceId]);await tx`delete from metaontoos_shared.workspaces where id=${config.workspaceId}`;});
+  await admin.begin(async tx=>{for(const table of ['recognition_adoptions','recognition_tasks','draft_history','model_history','objects','drafts'])await tx.unsafe('delete from metaontoos_ontology.'+table+' where workspace_id=$1',[config.workspaceId]);await tx`delete from metaontoos_ontology.workspaces where id=${config.workspaceId}`;for(const table of ['history','secrets'])await tx.unsafe('delete from metaontoos_shared.'+table+' where workspace_id=$1',[config.workspaceId]);await tx`delete from metaontoos_shared.workspaces where id=${config.workspaceId}`;});
   await admin.end();
  }
 });

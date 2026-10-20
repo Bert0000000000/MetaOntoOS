@@ -24,7 +24,14 @@ export interface OntologySemanticVersion {
 export interface OntologySemanticItem {
   id:string;versions:OntologySemanticVersion[];draft?:Record<string,unknown>|null;deprecated?:boolean;[key:string]:unknown;
 }
+export interface OntologyFileBindingPin {
+  bindingId:string;sourceId:string;sourceEntity:string;
+  assetRef:{provider:'local-file';taskId:string;fileId:string;dataSetId:string;sha256:string;sheet:string;adoptedAt:string;
+    range:{sheet:string;headerRow:number;rowStart:number;rowEnd:number;columnStart?:number;columnEnd?:number}};
+}
 export interface OntologyRelease {
+  /** Server-resolved read pins are separate from the user definition snapshot and its diff. */
+  boundFilePins?:OntologyFileBindingPin[];
   /** Frozen server-owned dataset references; rows live once in the parsed-data store. */
   localSource?:LocalObjectSource;
   version:string;snapshot:Record<string,unknown>;publishedAt?:string;publication?:'formal'|'imported';simulated?:boolean;scope?:string;note?:string;

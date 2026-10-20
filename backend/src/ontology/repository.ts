@@ -89,15 +89,10 @@ export class OntologyRepository {
         const reader=await this.boundReader(tx,{...current,model},{objectId:captured.objectId,mode:'draft'});
         if(reader.sources.some(source=>source.kind==='file'&&(source.status!=='available'||!source.complete)))throw new DomainError('绑定文件数据不完整，无法固定发布来源。',422,'DATA_NOT_STORED');
         const release=model.releases.at(-1)!;
+        release.boundFilePins=[];
         for(const source of reader.sources.filter(source=>source.kind==='file')){
-          const file=source.file!,pin={provider:'local-file',taskId:file.taskId,fileId:file.fileId,dataSetId:file.dataSetId,sha256:file.sha256,sheet:source.sourceEntity,adoptedAt:file.adoptedAt,range:file.tableSelections![0]};
-          for(const binding of (release.snapshot.bindings??[]) as Record<string,any>[])if(source.bindingIds.includes(String(binding.id)))binding.assetRef={...binding.assetRef,...pin};
-          const frozen=((release.snapshot.sources??[]) as Record<string,any>[]).find(item=>item.id===source.sourceId);
-          if(frozen){
-            if(frozen.assetRef)frozen.assetRef={...frozen.assetRef,dataSetId:file.dataSetId,sha256:file.sha256};
-            const entity=(frozen.entities as Record<string,any>[]).find(item=>item.id===source.sourceEntity);
-            if(entity)entity.assetRef={...entity.assetRef,...pin};
-          }
+          const file=source.file!,pin={provider:'local-file' as const,taskId:file.taskId,fileId:file.fileId,dataSetId:file.dataSetId!,sha256:file.sha256,sheet:source.sourceEntity,adoptedAt:file.adoptedAt,range:file.tableSelections![0]};
+          for(const binding of (release.snapshot.bindings??[]) as Record<string,any>[])if(source.bindingIds.includes(String(binding.id)))release.boundFilePins.push({bindingId:String(binding.id),sourceId:String(binding.sourceId),sourceEntity:String(binding.sourceEntity),assetRef:structuredClone(pin)});
         }
         const information=await this.readLocalSources(tx,{...current,model},captured.objectId),source=information.objects[0];
         source.storage.fields=structuredClone(model.working.objects.find(object=>object.id===captured.objectId)!.properties);source.propertyCount=source.storage.fields.length;
@@ -180,25 +175,32 @@ export class OntologyRepository {
     const columns=await tx.execute(sql`select column_name as name,data_type as type,(is_nullable='YES') as nullable from information_schema.columns where table_schema='metaontoos_ontology' and table_name='objects' order by ordinal_position`) as unknown as {name:string;type:string;nullable:boolean}[];
     const information=localSourceInformation(current,adoptions,release?drafts.filter(draft=>Date.parse(draft.updatedAt)<=Date.parse(release.publishedAt??'')):drafts,attachments,{objects:selected??storedObjects,columns},objectId);
     if(release?.localSource){const source=structuredClone(release.localSource);source.files=source.files.map(file=>({...file,available:attachments.some(attachment=>attachment.taskId===file.taskId&&attachment.fileId===file.fileId&&attachment.sha256===file.sha256)}));information.objects=[source];}
+    const boundSourceKeys=new Map<string,Set<string>>();
     for(const object of information.objects){
       const reader=await this.boundReader(tx,current,{objectId:object.objectId,mode:release?'published':'draft',...(release?{version:release.version}:{})});
+      boundSourceKeys.set(object.objectId,new Set(reader.sources.filter(source=>source.kind==='file'&&source.status==='available').map(source=>JSON.stringify([source.dataSetId,source.sourceEntity]))));
       object.boundDataComplete=reader.sources.every(source=>source.status==='available'&&source.complete&&!source.missingFields.length);
-      const ranges=new Map<string,string>();
-      for(const plan of reader.sources.filter(source=>source.kind==='file'&&source.dataSetId)){
-        const key=JSON.stringify([plan.sha256,plan.sourceEntity]),prior=ranges.get(key);
-        if(prior&&prior!==plan.dataSetId)object.boundDataComplete=false;
-        ranges.set(key,plan.dataSetId!);
-      }
       for(const plan of reader.sources.filter(source=>source.kind==='file')){
         if(plan.file&&!object.files.some(file=>sourceDataSetId(file)===plan.file!.dataSetId&&(file.tableSheets??[]).includes(plan.sourceEntity)))object.files.push(plan.file);
       }
       if(object.files.length)object.origin='file';
     }
     if(release){const releaseColumns=await tx.execute(sql`select column_name as name,data_type as type,(is_nullable='YES') as nullable from information_schema.columns where table_schema='metaontoos_ontology' and table_name='workspaces' order by ordinal_position`) as unknown as {name:string;type:string;nullable:boolean}[];information.objects[0].storage={...information.objects[0].storage,table:'metaontoos_ontology.workspaces',columns:releaseColumns};}
-    for(const object of information.objects)for(const file of object.files){
+    // Receipts are retained evidence, but every advertised table must also belong
+    // to the bound fact set before a consumer may add its count to an object total.
+    for(const object of information.objects){
+     const advertisedRanges=new Map<string,string>();
+     for(const file of object.files){
       const id=sourceDataSetId(file);file.dataSetId=id;
       const data=await cachedStoredDataSet(tx,this.config.workspaceId,id,dataSets),sheets=file.tableSheets??file.tables.map(table=>table.sheet);
       file.dataStatus=data?.sha256===file.sha256?'saved':'unavailable';if(file.dataStatus==='saved')file.dataSetId=data!.id;file.storedTables=file.dataStatus==='saved'?data!.metadata.tables.filter(table=>sheets.includes(table.sheet)).map(table=>({sheet:table.sheet,rowCount:table.dataRowCount!,columnCount:table.columnCount})):[];
+      if(file.dataStatus!=='saved')object.boundDataComplete=false;
+      for(const sheet of sheets){
+        const key=JSON.stringify([file.sha256,sheet]),prior=advertisedRanges.get(key);
+        if(!boundSourceKeys.get(object.objectId)?.has(JSON.stringify([file.dataSetId,sheet]))||(prior!==undefined&&prior!==file.dataSetId)||data?.metadata.tables.find(table=>table.sheet===sheet)?.scope!=='original')object.boundDataComplete=false;
+        advertisedRanges.set(key,file.dataSetId!);
+      }
+     }
     }
     return information;
   }
