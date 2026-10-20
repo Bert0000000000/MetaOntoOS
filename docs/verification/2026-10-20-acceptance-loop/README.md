@@ -40,3 +40,5 @@
 在另一次专用真实账号验收前，须自行准备受限角色可用、已迁移且具有所有权注释的专用测试数据库，并向 `METAONTOOS_APPLICATION_DATABASE_RECEIPT` 指定其私有回执。`NODE_ENV=test`、`METAONTOOS_TEST_DATABASE_NAME` 与实际数据库名必须一致；`METAONTOOS_ACCEPTANCE_MUTATIONS=true` 显式允许测试范围写入。`npm run acceptance:application --prefix backend` 不创建数据库，不修改角色，也不替用户切换主运行配置。可重复的 CI 夹具检查使用 `npm run test:application-browser --prefix backend`，其身份提供者与原生连接准入是明确标识的模拟层。
 
 历史 Task 9 审查修复 round 1：终态 TTL、未知/处理中与过期的组合、成功响应类型不可信的执行恢复，在增量源码 `341a5e055d062c7b0881a72b7f30c78a35a5d633` 上有 **32/32**、类型检查与构建证据。当时的 client `fe9c9b1ee622fb20132e0b2bd17d8470df9d682aa33cee2b77edb327aae034d3` 仅为 **build-only**；当时的真实 11 项基线是 `6b4f9c2` / client `10d1eda9…`。这些历史记录保留在 [Task 9 报告](task-9-report.md) 与 `source-receipt.json.reviewedUiDeltas`；当前真实 11 项则明确对应 `f143cdc` / client `743fac1b…`。
+
+控制器收尾复核：源码自 `f143cdc` 冻结后仅变更交付文档；原始账本及两份最终审查归档哈希一致，README 的 23 个本地链接均有效。随后自动审批以 `blocked by policy` 拒绝删除本计划草稿目录，未提供具体原因；控制器已停止，无重试或替代删除。计划草稿与前述四个运行目录保留，独立 worktree 同时保留。详见 [控制器收尾记录](controller-closure.json)。

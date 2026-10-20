@@ -1,0 +1,47 @@
+{
+  "observedAtUtc": "2026-10-20T13:31:05.7566219Z",
+  "productSource": "f143cdc676770d0e353c1ee9d95d1ab8740bf0e1",
+  "reviewedHead": "7848a7aadfe37fab426ffd2ec6cd759760c863d0",
+  "deliveryEvidenceHead": "333de160116462b05523cca9188353e0253fc2a5",
+  "sourceUnchangedAfterReview": true,
+  "planScratch": {
+    "path": "C:\\Users\\houuu\\.codex\\worktrees\\acceptance-loop-fixes\\MetaPlatform-Ontology\\.superpowers\\sdd\\2026-10-20-acceptance-loop",
+    "exactTargetAndWithinWorktreeVerified": true,
+    "reparsePoints": 0,
+    "archiveHashesVerified": [
+      "progress-final-wave.md",
+      "reports/final-whole-branch-review.md",
+      "reports/final-re-review.md"
+    ],
+    "rulingsArchived": 25,
+    "attemptedAction": "PowerShell Remove-Item -LiteralPath of this plan scratch directory with -Recurse -Force, after target/link/archive guards",
+    "automaticApprovalRejected": true,
+    "reason": "blocked by policy",
+    "moreSpecificReasonProvided": false,
+    "retained": true,
+    "retryOrAlternativeDeletionAttempted": false
+  },
+  "runtimeDirectories": {
+    "retainedCount": 4,
+    "record": "final-fix-owned-runtime-cleanup.json",
+    "automaticApprovalRejected": true,
+    "reason": "blocked by policy",
+    "retryByController": false
+  },
+  "delivery": {
+    "branch": "codex/acceptance-loop-fixes",
+    "worktreeRetained": true,
+    "sharedServicesPreserved": true,
+    "testAccountsAndWorkspacesCleaned": true,
+    "ownedDatabasesDropped": true,
+    "originalConfigRestored": true,
+    "pushMergeDeployPerformed": false
+  },
+  "checks": {
+    "finalDocsDiffCheck": "pass",
+    "sourceFreezeToEvidenceHead": "documentation/evidence only",
+    "archiveCopies": "exact",
+    "readmeLocalLinksChecked": 23,
+    "readmeMissingLinks": 0
+  }
+}
