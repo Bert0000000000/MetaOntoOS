@@ -21,7 +21,7 @@ function recordName(key:string,fields:Record<string,string>){try{const values=JS
 export function ProposalDetail({state,definitions,onConfirm,onExecute,onRefresh}:{state:ApplicationWorkflowState;definitions?:ReviewDefinitions;onConfirm:()=>void;onExecute:()=>void;onRefresh:()=>void}){
  const p=state.view?.proposal,e=state.view?.eligibility;
  const fields=definitions?.fields??{},condition=(filters:ObjectFilter[])=>filters.map(f=>`${fields[f.propertyId]??f.propertyId} ${({eq:'=',gt:'>',gte:'>=',lt:'<',lte:'<='})[f.op]} ${String(f.value)}`).join(' 且 ');
- const expired=p&&(Date.parse(p.expiresAt)<=Date.now()||p.confirmation&&Date.parse(p.confirmation.expiresAt)<=Date.now());
+ const expired=p&&['pending','confirmed'].includes(p.status)&&(Date.parse(p.expiresAt)<=Date.now()||p.confirmation&&Date.parse(p.confirmation.expiresAt)<=Date.now());
  return <section className="moo-app-detail" aria-busy={state.busy}>
   <h2>提案与执行证据</h2>{state.busy&&<p role="status">正在读取当前提案…</p>}
   {state.error&&<p role="alert">{state.unknown?'执行结果未知；先重新读取，仍待执行时使用原幂等键恢复。':state.error.message} <code>{state.error.code}</code></p>}
