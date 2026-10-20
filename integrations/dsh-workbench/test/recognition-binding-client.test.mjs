@@ -33,6 +33,8 @@ function activate(t,{denial=403,transport}={}){
    if(name.endsWith('RecognitionBindingStatus'))return load(resolve(dirname(path),name+'.tsx'));
    if(name.endsWith('/auth-client'))return auth;
    if(name.endsWith('agent-chart-navigation.mjs'))return {observeOntologyObjectNavigation:()=>noop};
+   if(name.endsWith('application-navigation.mjs'))return {observeProposalNavigation:()=>noop};
+   if(name.endsWith('http-application-service'))return {createHttpApplicationService:()=>({dispose:noop})};
    if(name.endsWith('http-ontology-service'))return {createHttpOntologyServices:()=>({ontology:{load:noop},modeling:{},drafts:{}})};
    if(name.endsWith('.css'))return '';
    return new Proxy({},{get:(_target,key)=>key==='__esModule'?true:noop});

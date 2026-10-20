@@ -45,6 +45,6 @@ export function createHttpApplicationService(options:{fetch?:typeof fetch;baseUr
   async create(input,signal){const request=checked('create',input);return validateApplicationResponse('create',await send('create','/proposals',request,signal),request);},
   async read(id,signal){return validateApplicationResponse('read',await send('read',path(id),undefined,signal),{id});},
   async confirm(id,input,signal){const request=checked('confirm',input);return validateApplicationResponse('confirm',await send('confirm',path(id)+'/confirm',request,signal),{id,input:request});},
-  async execute(id,input,signal){const request=checked('execute',input);return validateApplicationResponse('execute',await send('execute',path(id)+'/execute',request,signal),{id,input:request});},
+  async execute(id,input,signal){const request=checked('execute',input),value=await send('execute',path(id)+'/execute',request,signal);try{return validateApplicationResponse('execute',value,{id,input:request});}catch{throw unknown();}},
  };
 }

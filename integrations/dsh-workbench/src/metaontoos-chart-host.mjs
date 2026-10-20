@@ -2,6 +2,7 @@ import {ontologyChart,providedChart,validateAgentChart} from '../../../frontend/
 import {ontologyPath,validateAgentPath} from '../../../frontend/packages/workbench/src/contracts/agent-path.mjs';
 import {boundedJson} from './recognition-inference.mjs';
 import {registerMetaOntoOSObjectQuery} from './metaontoos-object-query-host.mjs';
+import {registerMetaOntoOSApplication} from './metaontoos-application-host.mjs';
 
 const fail=(message='图表请求无效。',code='INVALID_CHART')=>Object.assign(new Error(message),{code});
 const pathFail=(message='图谱路径请求无效。',code='INVALID_PATH')=>Object.assign(new Error(message),{code});
@@ -42,6 +43,7 @@ const chart={type:'string',enum:['bar','line','pie']};
 export function registerMetaOntoOSCharts(ctx,{config,origin,bindings}){
  if(!config||!bindings)throw fail('图表服务的账号绑定尚未就绪。','CHART_BINDING_UNAVAILABLE');
  registerMetaOntoOSObjectQuery(ctx,{config,origin,bindings});
+ registerMetaOntoOSApplication(ctx,{config,origin,bindings});
  function register(name,description,properties,required,run){
   ctx.effect(()=>ctx.tools.register({name,description,parameters:{type:'object',properties,required,additionalProperties:false},timeoutMs:20000,
    output:{schema:{type:'object'},render:(_args,value)=>[{type:'text',text:JSON.stringify(value)}],presentationMeta:(_args,value)=>({metaontoosChart:validateAgentChart(value)})},

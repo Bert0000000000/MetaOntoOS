@@ -9,6 +9,9 @@ test('selection immediately discards confirmation evidence and ignores late old 
  assert.equal(workflow.getSnapshot().view.proposal.id,'33333333-3333-4333-8333-333333333333');
  workflow.dispose();assert.equal(workflow.getSnapshot().view,null);
 });
+test('changing the selected action clears decision evidence and cancels its pending detail read',async()=>{
+ let release;const workflow=new ApplicationWorkflow({read:async()=>new Promise(r=>release=r)});const pending=workflow.select(proposalId);workflow.clear();release(view);await pending;assert.equal(workflow.getSnapshot().view,null);assert.equal(workflow.getSnapshot().id,null);
+});
 test('only current eligible proposal can confirm and explicit execute is separate',async()=>{
  let confirmations=0,executions=0;const workflow=new ApplicationWorkflow({read:async()=>view,confirm:async()=>{confirmations++;return confirmed();},execute:async()=>{executions++;throw Error('unused');}});
  await workflow.confirm();assert.equal(confirmations,0);

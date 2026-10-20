@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import {compileFunction} from 'node:vm';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {view} from './application-fixtures.mjs';
+const require=createRequire(import.meta.url),build=createRequire(new URL('../../../../integrations/dsh-workbench/package.json',import.meta.url))('esbuild').buildSync;
+test('formal application detail exposes pinned diff and separate human decisions without claiming pending success',()=>{
+ const result=build({stdin:{contents:"export {ProposalDetail,proposalDefinitions} from './features/application/AppPage.tsx';",resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
+ const module={exports:{}};compileFunction(result.outputFiles[0].text,['require','module','exports'])(require,module,module.exports);
+ const html=renderToStaticMarkup(React.createElement(module.exports.ProposalDetail,{definitions:{fields:{review:'固定复核状态',amount:'金额',payment:'付款',id:'编号'},preconditions:[]},state:{id:view.proposal.id,view,busy:false,unknown:false,error:null},onConfirm(){},onExecute(){},onRefresh(){}}));
+ for(const text of ['待人工确认','人工确认当前提案','显式执行已确认提案','确认组','before','after',view.proposal.digest])assert.ok(html.includes(text),text);
+ assert.match(html,/disabled=""[^>]*>显式执行已确认提案/);
+ assert.equal(html.includes('执行成功'),false);
+ assert.ok(html.includes('固定复核状态'));assert.ok(html.includes('变更前'));assert.ok(html.includes('变更后'));assert.ok(html.includes('技术证据'));
+ const model={working:{objects:[{id:'orders',properties:[{id:'review',name:'草稿新名字'}]}]},releases:[{objectId:'orders',version:'1.0',publication:'formal',snapshot:{objects:[{id:'orders',properties:[{id:'review',name:'固定正式名称'}]}],actions:[{id:'review',execution:{preconditions:[]}}]}}]};
+ assert.equal(module.exports.proposalDefinitions(model,view.proposal.request).fields.review,'固定正式名称');assert.equal(module.exports.proposalDefinitions(model,{...view.proposal.request,version:'9.0'}),undefined);
+});

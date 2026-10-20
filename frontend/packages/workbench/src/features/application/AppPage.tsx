@@ -1,0 +1,82 @@
+import React,{useEffect,useMemo,useRef,useState,useSyncExternalStore} from 'react';
+import type {ApplicationService,ApplicationCapability,ApplicationList,ApplicationSelection,ProposalInput} from '../../contracts/application.mjs';
+import type {ObjectFilter,ObjectQueryResult} from '../../contracts/object-query.mjs';
+import type {OntologyModel,OntologyService,OntologyObject} from '../../contracts/ontology.ts';
+import type {ActionDefinition,FlowDefinition} from '../../contracts/ontology-modeling.ts';
+import type {ObjectQueryService} from '../../services/http-object-query-service';
+import {formalObjectReleases} from '../../services/object-publication';
+import {ApplicationWorkflow,type ApplicationWorkflowState} from './application-workflow';
+import {PlatformValueInput} from '../ontology/RuntimeDefinitionEditor';
+const statuses:Record<string,string>={pending:'待人工确认',confirmed:'已确认，待显式执行',succeeded:'执行成功（持久化回执）',failed:'执行失败（持久化回执）',unknown:'结果未知'};
+const printable=(v:unknown)=>typeof v==='string'?v:JSON.stringify(v);
+const errorText=(e:unknown)=>e instanceof Error?e.message:'请求未完成，请重新读取。';
+interface ReviewDefinitions {fields:Record<string,string>;preconditions:ObjectFilter[]}
+export function proposalDefinitions(model:OntologyModel|null,selection:ApplicationSelection|undefined):ReviewDefinitions|undefined {
+ if(!model||!selection)return;const release=formalObjectReleases(model,selection.objectId).find(r=>r.version===selection.version),object=(release?.snapshot.objects as OntologyObject[]|undefined)?.find(o=>o.id===selection.objectId),action=(release?.snapshot.actions as ActionDefinition[]|undefined)?.find(a=>a.id===selection.actionId);
+ if(!object||!action)return;return {fields:Object.fromEntries(object.properties.map(p=>[p.id,p.name])),preconditions:action.execution?.preconditions??[]};
+}
+function recordName(key:string,fields:Record<string,string>){try{const values=JSON.parse(key);if(Array.isArray(values)&&values.every(t=>Array.isArray(t)&&t.length===3&&fields[t[0]]))return values.map(t=>`${fields[t[0]]}：${String(t[2])}`).join(' / ');}catch{}return '业务身份（请展开技术证据核对）';}
+export function ProposalDetail({state,definitions,onConfirm,onExecute,onRefresh}:{state:ApplicationWorkflowState;definitions?:ReviewDefinitions;onConfirm:()=>void;onExecute:()=>void;onRefresh:()=>void}){
+ const p=state.view?.proposal,e=state.view?.eligibility;
+ const fields=definitions?.fields??{},condition=(filters:ObjectFilter[])=>filters.map(f=>`${fields[f.propertyId]??f.propertyId} ${({eq:'=',gt:'>',gte:'>=',lt:'<',lte:'<='})[f.op]} ${String(f.value)}`).join(' 且 ');
+ const expired=p&&(Date.parse(p.expiresAt)<=Date.now()||p.confirmation&&Date.parse(p.confirmation.expiresAt)<=Date.now());
+ return <section className="moo-app-detail" aria-busy={state.busy}>
+  <h2>提案与执行证据</h2>{state.busy&&<p role="status">正在读取当前提案…</p>}
+  {state.error&&<p role="alert">{state.unknown?'执行结果未知；先重新读取，仍待执行时使用原幂等键恢复。':state.error.message} <code>{state.error.code}</code></p>}
+  <button type="button" disabled={!state.id||state.busy} onClick={onRefresh}>重新读取提案与回执</button>
+  {!p?<p>请选择提案。新提案或切换账号后须重新读取。</p>:<>
+   <p className="moo-app-status" data-testid="application-proposal-status">{expired?'已过期，需重新发起提案':statuses[p.status]}</p>
+   <dl><dt>正式定义版本</dt><dd>v{p.request.version} · 修订 {p.revision}</dd><dt>待核对目标</dt><dd>{p.targets.length} 条 · 精确金额 {p.amount}</dd><dt>发起身份</dt><dd>{p.proposer.principalId} · {p.proposer.invocation==='agent'?'Agent 发起':'人工发起'}</dd><dt>确认组</dt><dd>{e?.confirmGroupId}</dd><dt>提案到期</dt><dd>{new Date(p.expiresAt).toLocaleString('zh-CN')}</dd></dl>
+   {!definitions&&<p role="alert">尚未读取提案固定正式版本的字段名称，暂不能人工审阅或决策。</p>}
+   <h3>目标筛选条件（AND）</h3><p>{condition(p.request.filters)||'全部记录'}</p>{!!definitions?.preconditions.length&&<p>动作前置条件：{condition(definitions.preconditions)}</p>}
+   <div className="moo-app-scroll"><table><thead><tr><th>业务记录</th><th>变更前</th><th>变更后</th></tr></thead><tbody>{p.targets.map(t=><tr key={t.businessIdentityKey}><td>{recordName(t.businessIdentityKey,fields)}<small> · 当前修订 {t.revision}</small></td><td>{Object.keys(t.after).map(id=><p key={id}>{fields[id]??id}：{printable(t.before[id]??null)}</p>)}</td><td>{Object.entries(t.after).map(([id,value])=><p key={id}>{fields[id]??id}：<strong>{printable(value)}</strong></p>)}</td></tr>)}</tbody></table></div>
+   {p.confirmation&&<p>确认人：{p.confirmation.principalId} · {new Date(p.confirmation.at).toLocaleString('zh-CN')}，确认到期 {new Date(p.confirmation.expiresAt).toLocaleString('zh-CN')}</p>}
+   <p className="moo-app-eligibility">{e?.code}</p><div className="moo-app-actions"><button type="button" data-testid="application-confirm" disabled={!definitions||state.busy||state.unknown||!!expired||!e?.canConfirm} onClick={onConfirm}>人工确认当前提案</button><button type="button" data-testid="application-execute" disabled={!definitions||state.busy||state.unknown||!!expired||!e?.canExecute} onClick={onExecute}>显式执行已确认提案</button></div>
+   <p>提案和确认只保存决策证据。业务状态以执行回执及重新查询为准。</p>
+   {p.result&&<section data-testid="application-receipt"><h3>持久化执行回执</h3><p>{p.result.errorCode?'失败：'+p.result.errorCode:`实际更新 ${p.result.changes.length} 条`} · {new Date(p.result.finishedAt).toLocaleString('zh-CN')}</p><p>回执 ID：<code>{p.result.executionId}</code></p></section>}
+   <h3>不可变审计</h3><ol>{state.view!.audit.map(a=><li key={a.id}>{({proposed:'生成提案',confirmed:'人工确认',succeeded:'执行成功',failed:'执行失败'})[a.event]??a.event} · {a.actorId} · {a.invocation==='agent'?'Agent':'人工'} · {new Date(a.at).toLocaleString('zh-CN')}{a.errorCode&&` · ${a.errorCode}`}</li>)}</ol>
+   <details className="moo-app-technical"><summary>技术证据：原始条件、身份、摘要、版本与审计</summary><p>提案 ID：{p.id}</p><p>digest：{p.digest}</p><pre>{JSON.stringify({request:p.request,pins:p.pins,targets:p.targets,proposer:p.proposer,confirmation:p.confirmation,result:p.result,audit:state.view!.audit},null,2)}</pre></details>
+  </>}
+ </section>;
+}
+export function AppPage({service,ontology,query}:{service:ApplicationService;ontology:OntologyService;query:ObjectQueryService}){
+ const workflow=useMemo(()=>new ApplicationWorkflow(service),[service]),state=useSyncExternalStore(workflow.subscribe,workflow.getSnapshot,workflow.getSnapshot);
+ const [model,setModel]=useState<OntologyModel|null>(null),[error,setError]=useState(''),[selectionKey,setSelectionKey]=useState(''),[capability,setCapability]=useState<ApplicationCapability|null>(null);
+ const [list,setList]=useState<ApplicationList|null>(null),[listError,setListError]=useState(''),[listBusy,setListBusy]=useState(false),[refresh,setRefresh]=useState(0);
+ const [filters,setFilters]=useState<ObjectFilter[]>([]),[parameters,setParameters]=useState<Record<string,string|boolean>>({}),[result,setResult]=useState<ObjectQueryResult|null>(null),[busy,setBusy]=useState(false),[createKey,setCreateKey]=useState(()=>crypto.randomUUID());
+ const [clock,setClock]=useState(0);
+ const pageLifetime=useRef<AbortController|null>(null);
+ useEffect(()=>{const abort=new AbortController();pageLifetime.current=abort;return()=>abort.abort();},[service]);
+ const options=useMemo(()=>model?formalObjectReleases(model).filter(r=>!r.deleted).flatMap(r=>(r.snapshot.actions as ActionDefinition[]).flatMap(a=>{
+  const flows=(r.snapshot.flows as FlowDefinition[]).filter(f=>f.steps?.some(s=>s.actionId===a.id));return flows.map(f=>({key:JSON.stringify([r.objectId,r.version,a.id,f.id]),selection:{objectId:r.objectId!,version:r.version,actionId:a.id,flowId:f.id},label:`${r.objectName??r.objectId} v${r.version} · ${a.name} · ${f.name}`,object:(r.snapshot.objects as OntologyObject[]).find(o=>o.id===r.objectId),action:a}));})):[],[model]);
+ const selected=options.find(o=>o.key===selectionKey),selection=selected?.selection;
+ useEffect(()=>{const abort=new AbortController();setModel(null);ontology.load(abort.signal).then(s=>{if(!abort.signal.aborted)setModel(s.model);}).catch(e=>{if(!abort.signal.aborted)setError(errorText(e));});return()=>abort.abort();},[ontology]);
+ useEffect(()=>{const timer=setInterval(()=>setClock(v=>v+1),1000);return()=>clearInterval(timer);},[]);
+ useEffect(()=>()=>workflow.dispose(),[workflow]);
+ useEffect(()=>{const read=()=>{const hash=window.location.hash,match=/^#application-proposal=([a-f0-9-]{36})$/.exec(hash);if(match)void workflow.select(match[1]!);};window.addEventListener('hashchange',read);read();return()=>window.removeEventListener('hashchange',read);},[workflow]);
+ useEffect(()=>{const abort=new AbortController();setListBusy(true);setListError('');service.list({limit:20},abort.signal).then(v=>{if(!abort.signal.aborted)setList(v);}).catch(e=>{if(!abort.signal.aborted){setList(null);setListError(errorText(e));}}).finally(()=>{if(!abort.signal.aborted)setListBusy(false);});return()=>abort.abort();},[service,refresh]);
+ useEffect(()=>{const abort=new AbortController();setCapability(null);setResult(null);setError('');if(selection)service.capability(selection,abort.signal).then(v=>{if(!abort.signal.aborted)setCapability(v);}).catch(e=>{if(!abort.signal.aborted)setError(errorText(e));});return()=>abort.abort();},[service,selectionKey]);
+ const requestKey=JSON.stringify([selectionKey,filters,parameters]);
+ useEffect(()=>{setCreateKey(crypto.randomUUID());setResult(null);setError('');setBusy(false);},[requestKey]);
+ useEffect(()=>{setFilters([]);setParameters({});},[selectionKey]);
+ const [operation,setOperation]=useState<{key:string;kind:'query'|'create';nonce:number}|null>(null);
+ useEffect(()=>{if(!operation||operation.key!==requestKey||!selection)return;const abort=new AbortController();setBusy(true);setError('');if(operation.kind==='query')setResult(null);
+  const work=operation.kind==='query'?query.query({objectId:selection.objectId,mode:'published',version:selection.version,filters,page:1,pageSize:100,aggregates:selected?.action.execution?.amount.kind==='sum'?[{propertyId:selected.action.execution.amount.propertyId,op:'sum'}]:[]},abort.signal):service.create({...selection,filters,parameters,idempotencyKey:createKey},abort.signal);
+  work.then(v=>{if(abort.signal.aborted)return;if('proposal' in v){void workflow.select(v.proposal.id);setRefresh(n=>n+1);}else setResult(v);}).catch(e=>{if(!abort.signal.aborted)setError(errorText(e));}).finally(()=>{if(!abort.signal.aborted)setBusy(false);});return()=>abort.abort();
+ },[operation,requestKey,service,query,workflow]);
+ const run=(kind:'query'|'create')=>setOperation({key:requestKey,kind,nonce:Date.now()});
+ const nextPage=async()=>{const signal=pageLifetime.current?.signal;if(!list?.nextCursor||listBusy||!signal||signal.aborted)return;setListBusy(true);try{const next=await service.list({limit:20,after:list.nextCursor},signal);if(!signal.aborted)setList(old=>old?{...next,items:[...old.items,...next.items]}:next);}catch(e){if(!signal.aborted)setListError(errorText(e));}finally{if(!signal.aborted)setListBusy(false);}};
+ return <main className="moo-application" data-testid="application-frontend" data-clock={clock}>
+  <header><p>应用中心 · 正式业务操作</p><h1>提案、人工确认与执行</h1><p>从完整查询定位目标，核对差异后明确确认，再执行并读取实际回执。</p></header>
+  <section className="moo-app-compose"><h2>正式动作与查询</h2><label>正式对象版本 / 动作 / 流程<select aria-label="正式动作" value={selectionKey} onChange={e=>{workflow.clear();setSelectionKey(e.target.value);}}><option value="">选择正式动作…</option>{options.map(o=><option key={o.key} value={o.key}>{o.label}</option>)}</select></label>
+   {!options.length&&model&&<p>暂无正式动作。请在本体中心定义、核对并发布。</p>}
+   {capability&&<p data-testid="application-capability">{({executable:'可执行（须人工确认）',queryable:'可查询',unavailable:'未开放', 'definition-only':'仅定义'})[capability.status]} · {capability.code} · {capability.provider??'无已注册执行能力'}</p>}
+   {selection&&<><h3>结构化 AND 筛选</h3>{filters.map((f,i)=><div className="moo-app-filter" key={i}><select aria-label={`筛选属性 ${i+1}`} value={f.propertyId} onChange={e=>setFilters(old=>old.map((x,n)=>n===i?{...x,propertyId:e.target.value}:x))}><option value="">选择属性</option>{selected?.object?.properties.map(p=><option key={p.id} value={p.id}>{p.name} ({p.id})</option>)}</select><select aria-label={`比较操作 ${i+1}`} value={f.op} onChange={e=>setFilters(old=>old.map((x,n)=>n===i?{...x,op:e.target.value as ObjectFilter['op']}:x))}>{['eq','gt','gte','lt','lte'].map(op=><option key={op} value={op}>{({eq:'=',gt:'>',gte:'>=',lt:'<',lte:'<='})[op]}</option>)}</select><PlatformValueInput label={`筛选值 ${i+1}`} property={selected?.object?.properties.find(p=>p.id===f.propertyId)} model={model!} value={f.value} onChange={value=>setFilters(old=>old.map((x,n)=>n===i?{...x,value}:x))}/><button onClick={()=>setFilters(old=>old.filter((_,n)=>n!==i))}>移除</button></div>)}<button disabled={filters.length>=10} onClick={()=>setFilters(old=>[...old,{propertyId:'',op:'eq',value:''}])}>添加筛选</button>
+   {selected?.action.parameters?.map(p=><label key={p.name}>{p.name} ({p.type}){p.type==='boolean'?<select aria-label={`参数 ${p.name}`} value={parameters[p.name]===undefined?'':String(parameters[p.name])} onChange={e=>setParameters(v=>({...v,[p.name]:e.target.value==='true'}))}><option value="">选择</option><option value="true">true</option><option value="false">false</option></select>:<input aria-label={`参数 ${p.name}`} value={String(parameters[p.name]??'')} onChange={e=>setParameters(v=>({...v,[p.name]:e.target.value}))}/>}</label>)}
+   <div className="moo-app-actions"><button disabled={busy||!capability||!['queryable','executable'].includes(capability.status)} onClick={()=>run('query')}>查询完整匹配结果</button><button data-testid="application-propose" disabled={busy||capability?.status!=='executable'} onClick={()=>run('create')}>生成待确认提案</button></div></>}
+   {busy&&<p role="status">正在请求业务服务…</p>}{error&&<p role="alert">{error}</p>}
+   {result&&<section data-testid="application-query-result"><h3>完整查询结果</h3><p>全部 {result.totalRows} 条 · 匹配 {result.matchingCount} 条 · complete=true · 版本 {result.modelVersion}</p><p>精确合计：{JSON.stringify(result.sums)}</p><div className="moo-app-scroll"><table><thead><tr>{result.fields.map(f=><th key={f.id}>{f.name} ({f.id})</th>)}</tr></thead><tbody>{result.rows.map(r=><tr key={r.canonicalRowId}>{result.fields.map(f=><td key={f.id}>{printable(r.values[f.id]??null)}</td>)}</tr>)}</tbody></table></div><p>读取于 {result.readAt}。执行后点击查询重新读取。</p></section>}
+  </section>
+  <div className="moo-app-workspace"><aside><h2>持久化提案</h2><button disabled={listBusy} onClick={()=>setRefresh(v=>v+1)}>刷新提案列表</button>{listBusy&&<p role="status">读取列表…</p>}{listError&&<p role="alert">{listError}</p>}{list?.items.map(p=><button className="moo-app-list-item" key={p.id} aria-pressed={state.id===p.id} onClick={()=>{void workflow.select(p.id);}}><strong>{statuses[p.status]}</strong><span>{p.selection.objectId} v{p.selection.version}</span><span>{p.targetCount} 条 · {p.amount}</span><small>{p.id}</small></button>)}{list?.nextCursor&&<button disabled={listBusy} onClick={()=>void nextPage()}>读取下一页</button>}</aside><ProposalDetail definitions={proposalDefinitions(model,state.view?.proposal.request)} state={state} onConfirm={()=>void workflow.confirm()} onExecute={()=>void workflow.execute()} onRefresh={()=>void workflow.recover()}/></div>
+ </main>;
+}

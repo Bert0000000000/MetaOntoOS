@@ -17,8 +17,9 @@ const relationshipLabel = (relationship: Relationship, compact = false) => {
 };
 
 function readPositions(key: string): SchemaPositions {
+  if (typeof window === 'undefined') return {};
   try {
-    const data = JSON.parse(localStorage.getItem(key) || '{}');
+    const data = JSON.parse(window.localStorage.getItem(key) || '{}');
     return Object.fromEntries(Object.entries(data).filter((entry): entry is [string, { x: number; y: number }] => {
       const p = entry[1];
       const point = p as { x?: number; y?: number } | null;
@@ -154,7 +155,7 @@ export default function OntologySchemaGraph({ classes, relationships: suppliedRe
               drag.current = { x: e.clientX, y: e.clientY, camera, id: c.id, origin: { x: node.x, y: node.y }, positions, initialPositions: positions, moved: false };
               setDragging(c.id); setHovered(c.id);
               svg.current?.setPointerCapture(e.pointerId);
-            }} onClick={e => { if (e.detail === 0) onSelect(c.id); }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(c.id); } }}><title>{c.name} · {c.hierarchyLevel || 1}级对象 · {c.properties.length} 属性 · {c.description || '尚未填写业务定义'}</title><rect width={node.width} height={node.height} rx="5" /><circle className="ms-concept-dot" cx="14" cy="21" r="3" /><text className="ms-schema-node-title" x="25" y="18">{c.name.length > 9 ? `${c.name.slice(0, 8)}…` : c.name}</text><text className="ms-node-level" x="25" y="33">{c.hierarchyLevel === 2 ? "二级对象" : (c.hierarchyLevel || 1) === 1 ? "一级对象" : `${c.hierarchyLevel}级对象`}</text></g>;
+            }} onClick={e => { if (e.detail === 0) onSelect(c.id); }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(c.id); } }}><title>{`${c.name} · ${c.hierarchyLevel || 1}级对象 · ${c.properties.length} 属性 · ${c.description || '尚未填写业务定义'}`}</title><rect width={node.width} height={node.height} rx="5" /><circle className="ms-concept-dot" cx="14" cy="21" r="3" /><text className="ms-schema-node-title" x="25" y="18">{c.name.length > 9 ? `${c.name.slice(0, 8)}…` : c.name}</text><text className="ms-node-level" x="25" y="33">{c.hierarchyLevel === 2 ? "二级对象" : (c.hierarchyLevel || 1) === 1 ? "一级对象" : `${c.hierarchyLevel}级对象`}</text></g>;
           })}
         </g>
       </svg>

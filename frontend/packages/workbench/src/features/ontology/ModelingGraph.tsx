@@ -378,7 +378,7 @@ export function Topology({
                       }
                     }}
                   >
-                    <title>{node.name}{node.hierarchyLevel ? ` · ${node.hierarchyLevel}级对象` : ""}</title>
+                    <title>{`${node.name}${node.hierarchyLevel ? ` · ${node.hierarchyLevel}级对象` : ""}`}</title>
                     <rect className="moo-graph-node-card" width={node.width} height={node.height} rx="7" vectorEffect="non-scaling-stroke" />
                     <rect className="moo-graph-node-accent" width="3" height={node.height} rx="1.5" />
                     <text className="moo-graph-node-title" x="12" y={titleY} fontSize={metrics.titleSize}>{clip(node.name, titleLimit)}</text>

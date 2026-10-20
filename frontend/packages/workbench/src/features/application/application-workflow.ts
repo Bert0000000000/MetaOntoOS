@@ -19,6 +19,7 @@ export class ApplicationWorkflow {
   catch(cause){if(!abort.signal.aborted&&!this.ended&&this.active===abort){const error=cause instanceof Error?cause:Error('应用请求未完成。'),unknown=(error as {code?:string}).code==='APPLICATION_COMMIT_UNKNOWN';this.publish({id,view:unknown?this.state.view:null,busy:false,unknown,error});}}
  }
  select(id:string){return this.run(id,signal=>this.service.read(id,signal));}
+ clear(){this.active?.abort();this.active=null;this.publish({id:null,view:null,busy:false,unknown:false,error:null});}
  recover(){return this.state.id?this.select(this.state.id):Promise.resolve();}
  private decision(kind:'confirm'|'execute'):ProposalDecision|null{
   const {view,busy,unknown}=this.state,p=view?.proposal;

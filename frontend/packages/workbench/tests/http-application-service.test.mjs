@@ -36,3 +36,7 @@ test('unknown transport retains explicit recovery and safe server errors',async(
  const denied=createHttpApplicationService({fetch:async()=>new Response(JSON.stringify({code:'APPLICATION_CONFIRM_GROUP_REQUIRED',message:'无权限'}),{status:403,headers:{'Content-Type':'application/json'}})});
  await assert.rejects(denied.confirm(proposalId,{digest:view.proposal.digest,revision:0,idempotencyKey:'confirm'}),e=>e.status===403&&e.code==='APPLICATION_CONFIRM_GROUP_REQUIRED');
 });
+test('a malformed successful execute response is an unknown outcome requiring same-key reconciliation',async()=>{
+ const service=createHttpApplicationService({fetch:async()=>response(view)});
+ await assert.rejects(service.execute(proposalId,{digest:view.proposal.digest,revision:1,idempotencyKey:'same-key'}),e=>e.code==='APPLICATION_COMMIT_UNKNOWN');
+});
