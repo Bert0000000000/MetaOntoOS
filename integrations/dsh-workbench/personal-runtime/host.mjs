@@ -19,7 +19,7 @@ export const inject=['loader','webServer','connection','skills','tools','agents'
 export const packageRoot=fileURLToPath(new URL('./',import.meta.url));
 /** Public dsh extension surfaces only. The broker capability is permanently bound to this account. */
 export async function registerPersonalFeatures(ctx,{packageRoot,brokerOrigin,capability}) {
- const config={origin:brokerOrigin,token:capability,authMode:'account'},publicOrigin=process.env.METAONTOOS_PUBLIC_ORIGIN;
+ const config={origin:brokerOrigin,token:capability,authMode:'account',applicationTransport:'personal-broker'},publicOrigin=process.env.METAONTOOS_PUBLIC_ORIGIN;
  ctx.on('llm/stream',async function*(options,next){
   try{await requirePersonalModelKey({options,providers:ctx.llm.listConfigurableProviders(),settings:ctx.settings.describe({redactSecrets:true}),builtinModels:getBuiltinModels,resolve:ref=>ctx.credentials.resolve(credentialRef(ref))});}
   catch(error){throw new LlmError(error.message,error.code??'PERSONAL_KEY_REQUIRED');}

@@ -7,7 +7,11 @@ const time=v=>text(v)&&Number.isFinite(Date.parse(v));
 const hash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 export const applicationUuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
 const amount=v=>typeof v==='string'&&/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(v)&&v.length<=200;
-const values=v=>object(v)&&Object.entries(v).every(([k,x])=>text(k)&&(typeof x==='boolean'||typeof x==='string'&&x.length<=4000));
+const values=v=>object(v)&&Object.entries(v).every(([k,x])=>text(k)&&(typeof x==='boolean'||typeof x==='string'&&x.length<=4000))
+ &&new TextEncoder().encode(JSON.stringify(v)).byteLength<=APPLICATION_LIMITS.responseBytes;
+// C1 returns the complete merged persisted state. Every frozen assignment must
+// match, while retained fields independently pass the bounded PlatformValue map.
+const applied=(state,assignments)=>Object.entries(assignments).every(([key,value])=>Object.hasOwn(state,key)&&state[key]===value);
 const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 function canonical(v){return Array.isArray(v)?v.map(canonical):object(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;}
 const status=v=>['pending','confirmed','succeeded','failed','unknown'].includes(v);
@@ -42,7 +46,7 @@ export function validateApplicationResponse(kind,value,expected){
  if(p.confirmation!==null&&(!object(p.confirmation)||!['accountId','principalId','sessionId'].every(k=>text(p.confirmation[k]))||!time(p.confirmation.at)||!time(p.confirmation.expiresAt)||p.confirmation.digest!==p.digest))invalid();
  if(p.result!==null&&!result(p.result))invalid();
  if(p.status==='pending'&&(p.revision!==0||p.confirmation!==null||p.result!==null)||p.status==='confirmed'&&(p.revision!==1||!p.confirmation||p.result!==null)||['succeeded','failed'].includes(p.status)&&(p.revision!==2||!p.confirmation||!p.result))invalid();
- if(p.status==='succeeded'&&(p.result.errorCode!==null||p.result.changes.length!==p.targets.length||p.targets.some(t=>!p.result.changes.some(c=>c.businessIdentityKey===t.businessIdentityKey&&c.revision===t.revision+1&&same(c.values,t.after))))||p.status==='failed'&&(!p.result.errorCode||p.result.changes.length))invalid();
+ if(p.status==='succeeded'&&(p.result.errorCode!==null||p.result.changes.length!==p.targets.length||p.targets.some(t=>!p.result.changes.some(c=>c.businessIdentityKey===t.businessIdentityKey&&c.revision===t.revision+1&&applied(c.values,t.after))))||p.status==='failed'&&(!p.result.errorCode||p.result.changes.length))invalid();
  if(!Array.isArray(value.audit)||value.audit.length>100||new Set(value.audit.map(a=>a.id)).size!==value.audit.length)invalid();
  for(const a of value.audit)if(!object(a)||!applicationUuid(a.id)||a.proposalId!==p.id||!['proposed','confirmed','succeeded','failed'].includes(a.event)||!text(a.actorId)||!text(a.accountId)||!['human','agent'].includes(a.invocation)||!time(a.at)||a.digest!==p.digest||a.errorCode!==null&&!text(a.errorCode)||a.result!==null&&!result(a.result))invalid();
  if(!object(e)||typeof e.canConfirm!=='boolean'||typeof e.canExecute!=='boolean'||!text(e.code)||!text(e.confirmGroupId)||e.canConfirm&&p.status!=='pending'||e.canExecute&&p.status!=='confirmed')invalid();

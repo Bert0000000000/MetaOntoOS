@@ -23,3 +23,8 @@ test('registered Agent tools borrow binding, validate response and offer no conf
   live=false;await assert.rejects(()=>registered[1].execute({id:view.proposal.id},exec));assert.equal(calls,1);
  }finally{globalThis.fetch=original;cleanups.forEach(f=>f());}
 });
+test('application transport is a fixed server adapter and invalid values fail closed',()=>{
+ for(const applicationTransport of ['human','agent','*','https://arbitrary.invalid']){
+  assert.throws(()=>registerMetaOntoOSApplication({effect:()=>assert.fail('must fail before registration')},{config:{applicationTransport},origin:'https://workbench.test',bindings:{}}),/Unsupported application transport/);
+ }
+});
