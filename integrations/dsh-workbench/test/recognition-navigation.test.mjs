@@ -32,6 +32,67 @@ test('bounded click policy preserves modifier, download, foreign and malformed l
 });
 test('binding observer uses raw native id and rejects stale identity/session completions, retrying cold sessions',async()=>{
  let id='raw-native',identity='admin',listener,calls=0;const source={getSnapshot:()=>({key:id}),subscribe:value=>{listener=value;return ()=>{listener=undefined;}}};const states=[],bodies=[];
- const bridge=bindRecognitionSession({source,identityKey:()=>identity,retryMs:1,onState:value=>states.push(value),fetch:async(_url,options)=>{bodies.push(JSON.parse(options.body));calls++;return new Response(JSON.stringify({bound:calls>1}),{status:calls===1?409:200});}});await delay(20);assert.equal(calls,2);assert.deepEqual(bodies,[{sessionId:'raw-native'},{sessionId:'raw-native'}]);assert.equal(states[0].bound,true);
- id='new-native';listener();identity=undefined;bridge.update();await delay(5);assert.equal(states.length,1);bridge.dispose();assert.equal(listener,undefined);
+ const bridge=bindRecognitionSession({source,identityKey:()=>identity,retryMs:1,onState:value=>states.push(value),fetch:async(_url,options)=>{bodies.push(JSON.parse(options.body));calls++;return new Response(JSON.stringify({bound:calls>1}),{status:calls===1?409:200});}});await until(()=>states.some(state=>state.bound));assert.equal(calls,2);assert.deepEqual(bodies,[{sessionId:'raw-native'},{sessionId:'raw-native'}]);assert.equal(states.filter(state=>state.bound).length,1);
+ id='new-native';listener();identity=undefined;bridge.update();await delay(5);assert.equal(states.filter(state=>state.bound).length,1);bridge.dispose();assert.equal(listener,undefined);
+});
+
+async function until(predicate){for(let i=0;i<200;i++){if(predicate())return;await delay(2);}assert.fail('binding state did not settle');}
+function bindingFixture(t,transport,options={}){
+ let id='raw-1',identity='alice',listener;
+ const states=[],source={getSnapshot:()=>({key:id}),subscribe:callback=>{listener=callback;return()=>{listener=undefined;};}};
+ const bridge=bindRecognitionSession({source,identityKey:()=>identity,fetch:transport,onState:state=>states.push(state),retryMs:1,...options});
+ t.after(()=>bridge.dispose());
+ return {bridge,states,session(value){id=value;listener?.();},identity(value){identity=value;bridge.update();}};
+}
+const reply=(status,code)=>new Response(JSON.stringify(status===200?{bound:true}:{code}),{status});
+
+test('cold binding recovers after the former short retry window',async t=>{
+ const readyAt=Date.now()+220;let calls=0;
+ const f=bindingFixture(t,async()=>{calls++;return Date.now()<readyAt?reply(409,'BINDING_NOT_READY'):reply(200);},{retryMs:5});
+ await until(()=>f.states.some(state=>state.bound));
+ assert.ok(calls<=8);assert.equal(f.states.at(-1).status,'bound');
+ assert.ok(f.states.some(state=>state.status==='not-ready'&&state.httpStatus===409));
+});
+test('exhausted same-session binding exposes explicit retry and a bounded attempt count',async t=>{
+ let ready=false,calls=0;const f=bindingFixture(t,async()=>{calls++;return ready?reply(200):reply(409,'BINDING_NOT_READY');},{maxAttempts:3});
+ await until(()=>f.states.at(-1)?.status==='not-ready'&&f.states.at(-1)?.retryable===true);
+ assert.equal(calls,3);f.bridge.update();await delay(10);assert.equal(calls,3);
+ ready=true;assert.equal(typeof f.bridge.retry,'function');f.bridge.retry();await until(()=>f.states.at(-1)?.bound);
+ assert.equal(calls,4);assert.equal(f.states.at(-1).sessionId,'raw-1');
+});
+for(const [httpStatus,status,code]of [[401,'login-required','BINDING_EXPIRED'],[403,'forbidden','BINDING_FORBIDDEN'],[409,'forbidden','BINDING_CONFLICT']]){
+ test(`binding ${httpStatus}/${code} is terminal until explicit retry or identity replacement`,async t=>{
+  let calls=0;const f=bindingFixture(t,async()=>{calls++;return reply(httpStatus,code);});
+  await until(()=>f.states.length>0&&f.states.at(-1).status===status);await delay(30);assert.equal(calls,1);
+  assert.equal(f.states.at(-1).httpStatus,httpStatus);assert.equal(f.states.at(-1).code,code);assert.equal(f.states.at(-1).retryable,true);
+ });
+}
+test('replacement, logout and disposal cancel requests and cannot publish stale completions',async t=>{
+ const requests=[];const f=bindingFixture(t,(_url,options)=>new Promise(resolve=>requests.push({options,resolve})));
+ await until(()=>requests.length===1);f.session('raw-2');assert.equal(requests[0].options.signal.aborted,true);
+ f.identity('bob');assert.equal(requests[1].options.signal.aborted,true);
+ requests[0].resolve(reply(200));requests[1].resolve(reply(200));await delay(5);assert.equal(f.states.some(state=>state.bound),false);
+ requests[2].resolve(reply(200));await until(()=>f.states.at(-1)?.bound);assert.equal(f.states.at(-1).sessionId,'raw-2');
+ f.identity(undefined);assert.equal(f.states.at(-1).bound,false);assert.equal(f.states.at(-1).status,'idle');
+ f.identity('bob');f.bridge.dispose();requests[3].resolve(reply(200));await delay(5);assert.equal(f.states.at(-1).bound,false);
+});
+test('stalled requests time out within the bounded recovery budget without leaking response details',async t=>{
+ let calls=0;const signals=[];const f=bindingFixture(t,(_url,options)=>{calls++;signals.push(options.signal);return new Promise(()=>{});},{maxAttempts:2,requestTimeoutMs:5});
+ await until(()=>f.states.at(-1)?.status==='unavailable'&&f.states.at(-1)?.retryable===true);
+ assert.equal(calls,2);assert.ok(signals.every(signal=>signal.aborted));assert.equal(f.states.at(-1).code,'BINDING_UNAVAILABLE');
+});
+test('untrusted diagnostic text is not exposed in binding status',async t=>{
+ const f=bindingFixture(t,async()=>new Response(JSON.stringify({code:'COOKIE_SECRET',message:'private cookie/token'}),{status:503}),{maxAttempts:1});
+ await until(()=>f.states.at(-1)?.retryable===true);assert.equal(f.states.at(-1).status,'unavailable');
+ assert.equal(JSON.stringify(f.states).includes('SECRET'),false);assert.equal(JSON.stringify(f.states).includes('private cookie'),false);
+});
+test('explicit retry cancels the same-session in-flight request and ignores its late completion',async t=>{
+ const requests=[];const f=bindingFixture(t,(_url,options)=>new Promise(resolve=>requests.push({options,resolve})));
+ f.bridge.retry();assert.equal(requests[0].options.signal.aborted,true);
+ requests[1].resolve(reply(403,'BINDING_FORBIDDEN'));await until(()=>f.states.at(-1)?.status==='forbidden');
+ requests[0].resolve(reply(200));await delay(5);assert.equal(f.states.at(-1).status,'forbidden');assert.equal(f.states.at(-1).bound,false);
+});
+test('a stalled response body is timed out and non-JSON auth failures remain terminal',async t=>{
+ let calls=0;const f=bindingFixture(t,async()=>{calls++;return calls===1?{ok:true,status:200,json:()=>new Promise(()=>{})}:new Response('login page',{status:401});},{requestTimeoutMs:5,maxAttempts:3});
+ await until(()=>f.states.at(-1)?.status==='login-required');await delay(20);assert.equal(calls,2);assert.equal(f.states.at(-1).httpStatus,401);
 });

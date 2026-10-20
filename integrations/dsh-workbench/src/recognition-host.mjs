@@ -6,14 +6,15 @@ import {createDshInference,createInferenceHandler,inferencePath,boundedJson,fail
 import {createBindings,registerRecognitionTools} from './recognition-native.mjs';
 import {sessionCookieHeader} from './ontology-api-host.mjs';
 import {onRecognitionRevocation} from './recognition-revocation.mjs';
+import {bindingFailure} from './recognition-binding-state.mjs';
 export const bindingPath='/metaontoos-platform/recognition-session';
 export function createBindingHandler({bindings,authorize,origin,accountMode}){return async(req,res)=>{
  if(req.url!==bindingPath)return send(res,404,{code:'NOT_FOUND'});if(req.method!=='POST')return send(res,405,{code:'METHOD_NOT_ALLOWED'});
- const rejection=authorize(req);if(rejection!==undefined)return send(res,rejection,{code:'UNAUTHORIZED'});
+ const rejection=authorize(req);if(rejection!==undefined)return send(res,rejection,bindingFailure(rejection,rejection===401?'BINDING_UNAUTHORIZED':rejection===403?'BINDING_FORBIDDEN':'BINDING_UNAVAILABLE'));
  if(req.headers.origin!==origin)return send(res,403,{code:'SAME_ORIGIN_REQUIRED'});
  if(req.headers.authorization||Object.keys(req.headers).some(key=>/^x-(workspace|user|operator|principal|tenant|role)/i.test(key)))return send(res,400,{code:'CALLER_IDENTITY_FORBIDDEN'});
  if(String(req.headers['content-type']).split(';')[0]!=='application/json')return send(res,415,{code:'JSON_REQUIRED'});
- try{const body=await boundedJson(req,2048);if(!body||Object.keys(body).some(k=>k!=='sessionId')||typeof body.sessionId!=='string'||!body.sessionId||body.sessionId.length>256||/[\x00-\x1f]/.test(body.sessionId))throw failure('INVALID_SESSION',undefined,422);const cookie=sessionCookieHeader(req);if(accountMode&&!cookie)throw failure('BINDING_REQUIRED',undefined,401);send(res,200,await bindings.bind(body.sessionId,cookie));}catch(error){send(res,error.status??503,{code:error.code??'BINDING_UNAVAILABLE',message:'当前会话账号绑定尚未就绪，请重新打开会话并重试。'});}
+ try{const body=await boundedJson(req,2048);if(!body||Object.keys(body).some(k=>k!=='sessionId')||typeof body.sessionId!=='string'||!body.sessionId||body.sessionId.length>256||/[\x00-\x1f]/.test(body.sessionId))throw failure('INVALID_SESSION',undefined,422);const cookie=sessionCookieHeader(req);if(accountMode&&!cookie)throw failure('BINDING_REQUIRED',undefined,401);send(res,200,await bindings.bind(body.sessionId,cookie));}catch(error){const status=Number.isInteger(error.status)&&error.status>=400&&error.status<=599?error.status:503;send(res,status,bindingFailure(status,error.code));}
 };}
 export async function registerRecognitionHost(ctx,{packageRoot,config,publicOrigin,verifyBinding,inferenceToken,inferenceAuthorize,receiptRoot}){
  if(!config)return;

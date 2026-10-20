@@ -9,6 +9,7 @@ import {getBuiltinModels} from '@earendil-works/pi-ai/providers/all';
 import {createHash} from 'node:crypto';
 import {registerDshRuntimeHost,readInstalledDshVersion} from './integrations/dsh-workbench/src/dsh-runtime-host.mjs';
 import {registerRecognitionHost} from './integrations/dsh-workbench/src/recognition-host.mjs';
+import {failure} from './integrations/dsh-workbench/src/recognition-inference.mjs';
 import {registerMetaOntoOSCharts} from './integrations/dsh-workbench/src/metaontoos-chart-host.mjs';
 import {registerBrandHost} from './integrations/dsh-workbench/src/brand-host.mjs';
 import {requestAccountApi,sessionProjection} from './integrations/dsh-workbench/src/account-auth-host.mjs';
@@ -28,7 +29,7 @@ export async function registerPersonalFeatures(ctx,{packageRoot,brokerOrigin,cap
  const recognition=await registerRecognitionHost(ctx,{packageRoot,config,publicOrigin,receiptRoot:'/home/dsh/.metaontoos/recognition-receipts',
   inferenceToken:createHash('sha256').update('metaontoos-personal-inference:v1\0'+capability).digest('hex'),
   inferenceAuthorize:req=>ctx.connection.requestRejection(req)===undefined,
-  verifyBinding:async cookie=>{const result=await requestAccountApi(config,'/session',{cookie,timeoutMs:3000});if(result.status!==200)throw new Error('Personal account binding unavailable.');return sessionProjection(result.payload);}
+  verifyBinding:async cookie=>{const result=await requestAccountApi(config,'/session',{cookie,timeoutMs:3000});if(result.status!==200)throw failure(result.status===401?'BINDING_UNAUTHORIZED':result.status===403?'BINDING_FORBIDDEN':'BINDING_UNAVAILABLE',undefined,[401,403].includes(result.status)?result.status:503);return sessionProjection(result.payload);}
  });
  registerMetaOntoOSCharts(ctx,{config,origin:publicOrigin,bindings:recognition.bindings});
 }

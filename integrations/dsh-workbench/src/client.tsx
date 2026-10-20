@@ -13,6 +13,8 @@ import {BrandMark,HeroBrand} from './framework/Brand';
 import {applyBrandToDocument,brandFromSnapshot,defaultBrand,fetchPublishedBrand} from './framework/brand-runtime.mjs';
 import {setBrand,useBrand} from './framework/brand-store';
 import {bindRecognitionSession,observeRecognitionNavigation} from './recognition-navigation.mjs';
+import {RecognitionBindingStatus, type RecognitionBindingState} from './framework/RecognitionBindingStatus';
+import bindingStyles from './framework/recognition-binding.css';
 import {observeOntologyObjectNavigation} from './agent-chart-navigation.mjs';
 import {registerMetaOntoOSChartViews} from './metaontoos-charts';
 import {startMetaOntoOSConversation} from './start-metaontoos-agent.mjs';
@@ -59,11 +61,14 @@ export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + brandStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + schemaGraphStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles + '\n' + dataStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + brandStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + schemaGraphStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles + '\n' + dataStyles + '\n' + bindingStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   let identity: PlatformIdentity | null = null;
-  let recognitionBinding: {update:()=>void;dispose:()=>void}|undefined;
+  let recognitionBinding: {update:()=>void;retry:()=>void;dispose:()=>void}|undefined;
+  let bindingState: RecognitionBindingState = {bound:false,sessionId:'',status:'idle',retryable:false};
+  const bindingListeners = new Set<() => void>();
+  const subscribeBinding = (listener: () => void) => { bindingListeners.add(listener); return () => { bindingListeners.delete(listener); }; };
   let generation = 0, accountMode = false;
   let personalWorkspaceReady: string | undefined;
   let personalWorkspaceAttempt: { key: string; promise: Promise<void> } | undefined;
@@ -158,9 +163,19 @@ export function apply(ctx: Context) {
     for (const listener of listeners) listener();
   };
   ctx.effect(()=>{
-    recognitionBinding=bindRecognitionSession({source:ctx.uiSession.adapter.current,identityKey:()=>identity?platformIdentityKey(identity):undefined,fetch:globalThis.fetch.bind(globalThis),onState:state=>window.dispatchEvent(new CustomEvent('metaontoos-recognition-binding',{detail:state}))});
+    recognitionBinding=bindRecognitionSession({source:ctx.uiSession.adapter.current,identityKey:()=>identity?platformIdentityKey(identity)+'@'+generation:undefined,fetch:globalThis.fetch.bind(globalThis),onState:state=>{
+      bindingState=state;
+      for(const listener of bindingListeners)listener();
+      window.dispatchEvent(new CustomEvent('metaontoos-recognition-binding',{detail:state}));
+      if(state.status==='login-required')window.dispatchEvent(new Event('metaontoos:session-expired'));
+    }});
     return ()=>{recognitionBinding?.dispose();recognitionBinding=undefined;};
   });
+  function BindingStatusLayer() {
+    const user = useIdentity();
+    const state = useSyncExternalStore(subscribeBinding, () => bindingState);
+    return user ? <RecognitionBindingStatus state={state} onRetry={() => recognitionBinding?.retry()} /> : null;
+  }
   function IdentityBridge({ user, exit }: { user: PlatformIdentity; exit: () => Promise<void> }) {
     useEffect(() => {
       signOut = exit;
@@ -256,6 +271,7 @@ export function apply(ctx: Context) {
     return ()=>{stopChartNavigation();stopNavigation();disposeWebsite();dispose();};
   }));
   ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({ name: 'shell.overlay', id: 'metaontoos-auth', order: 1000 }, LoginLayer)));
+  ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({ name: 'shell.overlay', id: 'metaontoos-recognition-binding', order: 900 }, BindingStatusLayer)));
   ctx.effect(() => {
     if (typeof document !== 'undefined') document.title = 'HuntianOS';
     return () => {};

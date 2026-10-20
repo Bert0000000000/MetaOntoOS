@@ -13,7 +13,7 @@ test('binding checks exact live Agent, expiry, principal, replacement and revoca
  await assert.rejects(bindings.bind('s','other'),{code:'BINDING_CONFLICT'});
  principal='other';await assert.rejects(bindings.require(agent));principal='admin';
  await bindings.bind('s','cookie');live={id:'s',session:{}};await assert.rejects(bindings.require(agent));live=agent;
- bindings.revoke();let release;pending=new Promise(r=>release=r);const attempt=bindings.bind('s','cookie');bindings.revoke();release();await assert.rejects(attempt,/revoked/i);
+ bindings.revoke();let release;pending=new Promise(r=>release=r);const attempt=bindings.bind('s','cookie');bindings.revoke();release();await assert.rejects(attempt,{code:'BINDING_REVOKED',status:401});
 });
 test('attachment authorization uses only own canonical admitted user refs and enforces stream bytes',async()=>{
  const ref={attachmentId:'file-a',name:'a.csv',bytes:3};let seen;

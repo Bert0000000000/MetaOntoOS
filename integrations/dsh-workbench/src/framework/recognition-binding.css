@@ -1,0 +1,17 @@
+.moo-recognition-binding {
+  position: fixed; right: 16px; bottom: 16px; z-index: 80;
+  display: flex; align-items: center; gap: 16px;
+  max-width: min(460px, calc(100vw - 32px)); padding: 12px 16px;
+  color: var(--dsw-alias-label-primary, #302b22);
+  background: var(--dsw-alias-bg-layer-1, #fff);
+  border: 1px solid var(--dsw-alias-border-l2, #e3dfd5); border-radius: 12px;
+  box-shadow: 0 4px 20px #0002; font-size: 13px;
+}
+.moo-recognition-binding p { margin: 4px 0; }
+.moo-recognition-binding small { overflow-wrap: anywhere; color: var(--dsw-alias-label-secondary, #585247); }
+.moo-recognition-binding button {
+  flex: none; padding: 6px 10px; border: 1px solid currentColor;
+  border-radius: 6px; background: transparent; color: inherit; cursor: pointer;
+}
+.moo-recognition-binding button:disabled { opacity: .5; cursor: default; }
+.moo-recognition-binding button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
