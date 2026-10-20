@@ -40,7 +40,7 @@ function catalog(workspace:string):SQL{return sql`with pieces as (
 )`;
 }
 
-export class DataRepository implements DataService {
+export class DataRepository implements Omit<DataService,'register'> {
   private readonly client:ReturnType<typeof postgres>;private readonly db:Database;
   constructor(private readonly config:RuntimeConfig,connection?:{client:ReturnType<typeof postgres>;db:Database}){this.client=connection?.client??postgres(config.databaseUrl,{max:4,onnotice:()=>{}});this.db=connection?.db??postgresDrizzle(this.client,{schema});}
   forActor(actor:{principalId:string;createdAt:string}):DataRepository{return new DataRepository({...this.config,principalId:actor.principalId,sessionCreatedAt:actor.createdAt},{client:this.client,db:this.db});}

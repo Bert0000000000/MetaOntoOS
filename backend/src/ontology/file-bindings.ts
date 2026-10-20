@@ -2,11 +2,42 @@ import {createHash} from 'node:crypto';
 import type {OntologyModel} from './domain.ts';
 import type {CapturedLocalSource,LocalFileSource} from '../../../frontend/packages/workbench/src/contracts/ontology-local-sources.ts';
 import {sourceDataSetId} from '../data/file-store.ts';
+import {DomainError} from './domain.ts';
 
 const clean=(value:unknown)=>String(value??'').trim().replace(/\s+/g,' ');
 const normalized=(value:unknown)=>clean(value).replace(/\s+/g,'').toLowerCase();
 const hash=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
-const sourceId=(file:LocalFileSource)=>`file-${sourceDataSetId(file).slice(0,24)}`;
+export const fileSourceId=(dataSetId:string)=>`file-${dataSetId.slice(0,24)}`;
+const sourceId=(file:LocalFileSource)=>fileSourceId(sourceDataSetId(file));
+
+export interface RegisteredFileMetadata {
+ taskId:string;fileId:string;name:string;dataSetId:string;sha256:string;registeredAt:string;
+ tables:{sheet:string;fields:string[];range:{sheet:string;headerRow:number;rowStart:number;rowEnd:number;columnStart:number;columnEnd:number}}[];
+}
+/** Metadata only. Existing names, fields, logical status and extensions remain reviewed definitions. */
+export function ensureRegisteredFileSources(model:OntologyModel,files:RegisteredFileMetadata[]):OntologyModel {
+ const next=structuredClone(model),sources:any[]=Array.isArray(next.sources)?next.sources:[];
+ for(const file of files){
+  if(!file.tables.length)continue;
+  const id=fileSourceId(file.dataSetId),ref={provider:'local-file',taskId:file.taskId,fileId:file.fileId,dataSetId:file.dataSetId,sha256:file.sha256,adoptedAt:file.registeredAt};
+  let source=sources.find(s=>s.id===id);
+  if(source&&(source.mode!=='file'||source.assetRef?.dataSetId!==file.dataSetId||source.assetRef?.sha256!==file.sha256))throw new DomainError('已登记来源身份不一致，请核对现有来源。',409,'SOURCE_IDENTITY_CONFLICT');
+  if(!source){source={id,name:`文件：${file.name}`,mode:'file',status:'available',assetRef:{...ref,sheet:''},entities:[],updatedAt:file.registeredAt};sources.push(source);}
+  const provenance=Array.isArray(source.provenance)?source.provenance:[];
+  if(!provenance.some((p:any)=>p.taskId===file.taskId&&p.fileId===file.fileId))source.provenance=[...provenance,{taskId:file.taskId,fileId:file.fileId}];
+  for(const table of file.tables){
+   let entity=source.entities.find((e:any)=>e.id===table.sheet);
+   if(!entity){entity={id:table.sheet,name:table.sheet,fields:[...table.fields],records:[],keyField:table.fields[0]??'',assetRef:{...ref,sheet:table.sheet,range:table.range}};source.entities.push(entity);}
+   else{
+    if(entity.assetRef&&(entity.assetRef.dataSetId!==file.dataSetId||entity.assetRef.sha256!==file.sha256||entity.assetRef.sheet!==table.sheet))throw new DomainError('已登记实体来源身份不一致。',409,'SOURCE_IDENTITY_CONFLICT');
+    entity.fields=[...new Set([...(entity.fields??[]),...table.fields])];
+    if(!entity.assetRef)entity.assetRef={...ref,sheet:table.sheet,range:table.range};
+   }
+  }
+ }
+ if(files.some(file=>file.tables.length))next.sources=sources;
+ return next;
+}
 
 function columns(table:any,exact=false){
  return (table.columns??[]).map((column:any,index:number)=>({name:(exact?String(column.name??''):clean(column.name))||`column-${index+1}`,field:''}))

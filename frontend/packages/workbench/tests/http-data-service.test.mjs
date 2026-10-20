@@ -6,6 +6,18 @@ import {dataAsset,dataCatalog,dataDetail,editableDataDetail,dataRows} from './da
 const response=value=>new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}});
 const update={revision:0,name:'设备信息',description:'已核对来源',status:'disabled'};
 
+test('registration sends task-only authority and validates its receipt before reporting saved',async()=>{
+ const input={requestId:'request',taskId:'task',taskRevision:3,modelRevision:7,files:[{fileId:'file',sheets:['CSV'],includeDocument:false}]};
+ const dataset='a'.repeat(64),receipt={requestId:'request',taskId:'task',taskRevision:4,modelRevision:8,registered:[{fileId:'file',sourceId:'file-'+dataset.slice(0,24),dataSetId:dataset,assetIds:[dataset+'.t.Q1NW'],entities:[{id:'CSV',sheet:'CSV',fields:['id','amount']}]}]};
+ let request;
+ const service=createHttpDataService({fetch:async(url,init)=>{request={url,init};return response(receipt);}});
+ assert.deepEqual(await service.register(input),receipt);assert.equal(request.url,'/metaontoos-platform/data-api/registrations');assert.equal(request.init.method,'POST');assert.deepEqual(JSON.parse(request.init.body),input);
+ await assert.rejects(service.register({...input,dataSetId:dataset}),/登记/);
+ for(const value of [{...receipt,taskId:'foreign'},{...receipt,requestId:'foreign'},{...receipt,taskRevision:3},{...receipt,registered:[]},{...receipt,registered:[{...receipt.registered[0],entities:[{id:'other',sheet:'other',fields:['id']}]}]}]){
+  await assert.rejects(createHttpDataService({fetch:async()=>response(value)}).register(input),error=>error.code==='INVALID_DATA_RESPONSE');
+ }
+});
+
 test('catalog requests keep search and paging in the same-origin data API without caller identity',async()=>{
   let request;
   const abort=new AbortController();

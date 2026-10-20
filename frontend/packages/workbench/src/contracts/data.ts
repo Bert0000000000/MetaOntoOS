@@ -19,7 +19,17 @@ export interface DataAssetDetail {
 export interface DataRowsQuery {page?:number;pageSize?:number}
 export interface DataRowPage {assetId:string;columns:DataColumn[];rows:{row:number;values:string[]}[];pagination:DataPagination;scope:'original'|'saved-sample'}
 export interface DataAssetUpdate {revision:number;name:string;description:string;status:DataAssetStatus}
+/** Only task selections are caller supplied; dataset identity and coordinates are server resolved. */
+export interface RegisterParsedFilesInput {
+  requestId:string;taskId:string;taskRevision:number;modelRevision:number;
+  files:{fileId:string;sheets:string[];includeDocument:boolean}[];
+}
+export interface ParsedFilesRegistration {
+  requestId:string;taskId:string;taskRevision:number;modelRevision:number;
+  registered:{fileId:string;sourceId:string|null;dataSetId:string;assetIds:string[];entities:{id:string;sheet:string;fields:string[]}[]}[];
+}
 export interface DataService {
+  register(input:RegisterParsedFilesInput,signal?:AbortSignal):Promise<ParsedFilesRegistration>;
   list(query?:DataCatalogQuery,signal?:AbortSignal):Promise<DataCatalog>;
   get(id:string,signal?:AbortSignal):Promise<DataAssetDetail>;
   rows(id:string,query?:DataRowsQuery,signal?:AbortSignal):Promise<DataRowPage>;

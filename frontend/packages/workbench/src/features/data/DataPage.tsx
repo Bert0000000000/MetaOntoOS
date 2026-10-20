@@ -3,6 +3,9 @@ import type {DataAssetDetail, DataAssetKind, DataAssetStatus, DataCatalog, DataC
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {NativeSelect} from '../../ui/NativeSelect';
 import {DataAssetEditor} from './DataAssetEditor';
+import {DataRegistrationPanel} from './DataRegistrationPanel';
+import type {RecognitionService} from '../../contracts/recognition.ts';
+import type {OntologyService} from '../../contracts/ontology.ts';
 import {DataOverview, DataProvenanceView, DataRowsView, DataSchemaView, dataKind, dataNumber, dataStatus} from './DataAssetViews';
 
 type Tab = 'overview' | 'schema' | 'rows' | 'provenance';
@@ -16,13 +19,14 @@ function errorMessage(reason: unknown): string {
   return reason instanceof Error ? reason.message : '数据服务暂不可用，请重试。';
 }
 
-export function DataPage({service}: {service: DataService}) {
+export function DataPage({service,recognition,ontology,recoveryKey}: {service: DataService;recognition?:RecognitionService;ontology?:OntologyService;recoveryKey?:string}) {
   const {Button, Input} = useWorkbenchUI(), id = useId(), heading = useRef<HTMLHeadingElement>(null);
   const [query, setQuery] = useState<DataCatalogQuery>({page:1,pageSize:25}), [search, setSearch] = useState('');
   const [catalogEpoch, setCatalogEpoch] = useState(0), [detailEpoch, setDetailEpoch] = useState(0), [rowsEpoch, setRowsEpoch] = useState(0);
   const [catalogState, setCatalogState] = useState<LoadState<DataCatalog> | null>(null), [detailState, setDetailState] = useState<LoadState<DataAssetDetail> | null>(null), [rowsState, setRowsState] = useState<LoadState<DataRowPage> | null>(null);
   const [selection, setSelection] = useState<{owner: DataService; id: string} | null>(null), [tab, setTab] = useState<Tab>('overview');
   const [rowPage, setRowPage] = useState(1), [rowSize, setRowSize] = useState(50), [editing, setEditing] = useState(false), [notice, setNotice] = useState('');
+  const [registrationOpen,setRegistrationOpen]=useState(false);
   const selectedId = selection?.owner === service ? selection.id : null;
   const catalogKey = JSON.stringify(query) + ':' + catalogEpoch, detailKey = selectedId + ':' + detailEpoch;
   const currentCatalog = catalogState?.owner === service && catalogState.key === catalogKey ? catalogState : null;
@@ -79,7 +83,8 @@ export function DataPage({service}: {service: DataService}) {
   }
   function changeTab(next: Tab) { setTab(next); }
   return <section className="moo-data-root" data-testid="data-frontend" data-metaontoos-main="DATA"><div className="moo-data-page" data-metaontoos-scroll>
-    <header className="moo-data-heading"><div><p>数据中心 / 数据资产</p><h1>数据资产</h1><p>浏览已保存文件的结构、记录和来源，维护资产的使用状态。</p></div><Button disabled={catalogLoading} onClick={() => { setSelection(null); setEditing(false); setNotice(''); setCatalogEpoch(value => value + 1); }}>刷新目录</Button></header>
+    <header className="moo-data-heading"><div><p>数据中心 / 数据资产</p><h1>数据资产</h1><p>浏览已保存文件的结构、记录和来源，维护资产的使用状态。</p></div><div>{recognition&&ontology&&<Button onClick={()=>setRegistrationOpen(true)}>上传与登记</Button>}<Button disabled={catalogLoading} onClick={() => { setSelection(null); setEditing(false); setNotice(''); setCatalogEpoch(value => value + 1); }}>刷新目录</Button></div></header>
+    {registrationOpen&&recognition&&ontology&&<DataRegistrationPanel service={service} recognition={recognition} ontology={ontology} recoveryKey={recoveryKey} onClose={()=>setRegistrationOpen(false)} onSaved={()=>{setCatalogEpoch(value=>value+1);setDetailEpoch(value=>value+1);setNotice('来源登记已保存并读回确认。');}}/>}
     {catalog && <><dl className="moo-data-summary" aria-label="已保存数据摘要"><div><dt>来源数据集</dt><dd>{dataNumber(catalog.summary.datasets)}</dd></div><div><dt>数据资产</dt><dd>{dataNumber(catalog.summary.assets)}</dd></div><div><dt>已保存数据行</dt><dd>{dataNumber(catalog.summary.storedRows)}</dd></div></dl><p className="moo-data-muted">摘要统计表格中已保存的数据行；文本段落数量在资料资产内查看。</p></>}
     {notice && <p role="status" className="moo-data-notice">{notice}</p>}
     <div className="moo-data-layout" data-detail-open={Boolean(selectedId)}>

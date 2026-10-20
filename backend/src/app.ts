@@ -4,6 +4,7 @@ import {AI_REQUEST_BYTES} from '../../frontend/packages/workbench/src/contracts/
 import {aiController} from './ai/controller.ts';
 import {DataRepository} from './data/repository.ts';
 import {dataController} from './data/controller.ts';
+import {ParsedFileRegistrationRepository} from './data/registration.ts';
 import {ModelCallRepository} from './ai/model-call-repository.ts';
 import {ModelCallRuntime,ModelCallService} from './ai/model-call-service.ts';
 import {timingSafeEqual,createHash} from 'node:crypto';
@@ -58,7 +59,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   if(identity)await shared.prepare();
   const ai=new AiRepository(config);
   const data=new DataRepository(config);
-  const DataController=dataController((request:IdentityRequest)=>request.identity?data.forActor(request.identity):data);
+  const DataController=dataController((request:IdentityRequest)=>request.identity?data.forActor(request.identity):data,(request:IdentityRequest)=>new ParsedFileRegistrationRepository(request.identity?repo.forActor(request.identity):repo));
   const modelCalls=new ModelCallRepository(config),modelRuntime=new ModelCallRuntime();
   const AiController=aiController((request:IdentityRequest)=>request.identity?ai.forActor(request.identity):ai,(request:IdentityRequest)=>new ModelCallService(request.identity?modelCalls.forActor(request.identity):modelCalls,modelRuntime,config.modelNetwork,async()=>{
     if(identity)await identity.assertCurrentSession(request.headers.cookie,request.identity);

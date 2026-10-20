@@ -11,6 +11,13 @@ const tab=(page,name)=>findDataElement(page.tree,element=>element.type==='button
 const change=(page,name,value)=>findDataElement(page.tree,element=>element.props.name===name).props.onChange({target:{value}});
 const service=(overrides={})=>({list:async()=>catalog,get:async()=>dataDetail,rows:async()=>dataRows,save:async()=>editableDataDetail,...overrides});
 
+test('data page offers actual upload/task registration and refreshes catalog after confirmed save',async()=>{
+ let lists=0;const data=service({list:async()=>{lists++;return catalog;}}),recognition={},ontology={};
+ const page=driver.mount(driver.DataPage,{service:data,recognition,ontology,recoveryKey:'test-account'});await page.flush();
+ const open=dataButton(page.tree,'上传与登记');assert.ok(open,'data center must expose the registration entry');open.props.onClick();await page.flush();
+ const panel=findDataElement(page.tree,e=>e.type?.name==='DataRegistrationPanel');assert.ok(panel);assert.equal(panel.props.recognition,recognition);assert.equal(panel.props.ontology,ontology);panel.props.onSaved();await page.flush();assert.equal(lists,2);page.unmount();
+});
+
 test('asset changes abort the old detail request and late responses cannot replace the selected asset',async()=>{
   const first=deferredDataResult(),second=deferredDataResult(),signals=[];
   const page=driver.mount(driver.DataPage,{service:service({get:(id,signal)=>{signals.push(signal);return id==='asset-one'?first.promise:second.promise;}})});
