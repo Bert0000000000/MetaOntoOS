@@ -6,7 +6,8 @@ import type {RecognitionTask,RecognitionCandidate,RecognitionAdoptionSelection} 
 const fail=(message:string,code='LINK_INVALID'):never=>{throw new DomainError(message,422,code);};
 const signature=(b:any)=>JSON.stringify([b.sourceKey,b.mappings.map((m:any)=>[m.propertyId,m.sourceField]).sort()]);
 /** A separate binding plan: neither the candidate nor the target definition is edited. */
-export function linkExisting(model:OntologyModel,task:RecognitionTask,candidate:RecognitionCandidate,selection:Extract<RecognitionAdoptionSelection,{mode:'link-existing'}>):string[]{
+export function linkExisting(model:OntologyModel,task:RecognitionTask,candidate:RecognitionCandidate,selection:Extract<RecognitionAdoptionSelection,{mode:'link-existing'}>,aliases:ReadonlyMap<string,string>=new Map()):string[]{
+ const canonical=(id:string)=>aliases.get(id)??id;
  const {candidateId:_id,...decision}=selection;
  if(!validRecognitionDecision(decision)||candidate.kind!=='object')fail('关联已有对象的选择格式无效。');
  const target=model.working.objects.find(o=>o.id===selection.targetObjectId);
@@ -21,7 +22,7 @@ export function linkExisting(model:OntologyModel,task:RecognitionTask,candidate:
   if(!file||!table||!file.dataSetId)fail('来源不属于当前任务已保存的工作表。');
   const registered=sources.filter(s=>s.mode==='file'&&s.assetRef?.sha256===file!.sha256&&s.provenance?.some((p:any)=>p.taskId===task.id&&p.fileId===file!.id));
   // Re-preparing a task retains its file ID/SHA but changes its canonical range.
-  const source=registered.find(s=>s.assetRef.dataSetId===file!.dataSetId)??(registered.length===1?registered[0]:undefined),entity=source?.entities?.find((e:any)=>e.id===selected.sheet);
+  const source=registered.find(s=>canonical(s.assetRef.dataSetId)===canonical(file!.dataSetId!))??(registered.length===1?registered[0]:undefined),entity=source?.entities?.find((e:any)=>e.id===selected.sheet);
   if(!source||!entity?.assetRef)fail('请先到数据中心打开此任务，登记为本体来源，再重新读取任务与模型。','SOURCE_REGISTRATION_REQUIRED');
   if(source.status!=='available'||entity.assetRef.sha256!==file!.sha256||entity.assetRef.dataSetId!==source.assetRef.dataSetId||entity.assetRef.sheet!==selected.sheet)fail('已登记来源身份或状态发生变化，请重新核对。');
   const sourceIdentity=JSON.stringify([source.assetRef.dataSetId,selected.sheet]);
@@ -48,7 +49,7 @@ export function linkExisting(model:OntologyModel,task:RecognitionTask,candidate:
   const proposed={id:'binding-file-'+hash,key:'file_'+hash,name:`文件来源：${file!.name} / ${selected.sheet}`,objectId:target!.id,sourceId:source.id,sourceEntity:selected.sheet,sourceKey:selected.sourceKey,mappings,mappingStatus:'mapped',assetRef:{...structuredClone(entity.assetRef),taskId:task.id,fileId:file!.id}};
   const prior=bindings.filter((b:any)=>{
    const s=sources.find(s=>s.id===b.sourceId),e=s?.entities?.find((e:any)=>e.id===b.sourceEntity);
-   return b.objectId===target!.id&&b.sourceEntity===selected.sheet&&(b.sourceId===source.id||[b.assetRef,e?.assetRef,s?.assetRef].some(ref=>ref?.dataSetId===source.assetRef.dataSetId));
+   return b.objectId===target!.id&&b.sourceEntity===selected.sheet&&(b.sourceId===source.id||[b.assetRef,e?.assetRef,s?.assetRef].some(ref=>ref?.dataSetId&&canonical(ref.dataSetId)===canonical(source.assetRef.dataSetId)));
   });
   if(prior.some(b=>signature(b)!==signature(proposed)))fail('此对象对同一来源已有不同映射，请先在数据源绑定中明确审核冲突。','LINK_BINDING_CONFLICT');
   if(prior.length)ids.push(...prior.map(b=>String(b.id)));

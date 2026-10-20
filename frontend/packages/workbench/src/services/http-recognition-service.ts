@@ -147,9 +147,13 @@ function adoption(value: unknown, taskId: string, input: RecognitionAdoptionInpu
     if(selection.mode==='link-existing'){
       if(receipt.mode!=='link-existing'||receipt.kind!=='object'||receipt.id!==selection.targetObjectId||!strings(receipt.bindingIds)||!receipt.bindingIds.length||!unique(receipt.bindingIds))throw Error('关联目标读回不一致。');
       const bindings=receipt.bindingIds.map((id:string)=>snapshot.model.working.bindings.find((b:any)=>b.id===id));
+      if(receipt.sourceBindings!==undefined&&(!Array.isArray(receipt.sourceBindings)||receipt.sourceBindings.length!==selection.sources.length||!unique(receipt.sourceBindings.map((s:any)=>JSON.stringify([s?.fileId,s?.sheet])))||!receipt.sourceBindings.every((s:any)=>record(s)&&selection.sources.some(source=>source.fileId===s.fileId&&source.sheet===s.sheet)&&text(s.dataSetId)&&/^[a-f0-9]{64}$/.test(s.dataSetId)&&text(s.sha256)&&/^[a-f0-9]{64}$/.test(s.sha256)&&record(s.range)&&s.range.sheet===s.sheet&&validRecognitionDraftRanges([{...s.range,fileId:s.fileId}])&&Array.isArray(s.bindings)&&s.bindings.length&&unique(s.bindings.map((b:any)=>b?.id))&&s.bindings.every((b:any)=>record(b)&&receipt.bindingIds.includes(b.id)&&text(b.sourceId)&&b.sourceEntity===s.sheet&&text(b.sourceKey)&&Array.isArray(b.mappings)&&b.mappings.every((m:any)=>record(m)&&text(m.propertyId)&&text(m.sourceField))))))throw Error('关联规范来源读回不一致。');
       const matches=(b:any,source:typeof selection.sources[number])=>{
         const registered=snapshot.model.sources?.find((s:any)=>s.id===b?.sourceId);
-        const belongs=registered?.provenance?.some((p:any)=>p.taskId===taskId&&p.fileId===source.fileId)||b?.assetRef?.taskId===taskId&&b?.assetRef?.fileId===source.fileId;
+        const resolved=receipt.sourceBindings?.find((s:any)=>s.fileId===source.fileId&&s.sheet===source.sheet);
+        const frozen=resolved?.bindings.find((v:any)=>v.id===b?.id);
+        const canonical=resolved&&snapshot.model.sources?.find((s:any)=>s.assetRef?.dataSetId===resolved.dataSetId&&s.assetRef?.sha256===resolved.sha256&&s.provenance?.some((p:any)=>p.taskId===taskId&&p.fileId===source.fileId)&&s.entities?.some((e:any)=>e.id===source.sheet&&includesDefinition(e.assetRef?.range,resolved.range)));
+        const belongs=resolved?Boolean(canonical&&frozen&&includesDefinition(b,frozen)):registered?.provenance?.some((p:any)=>p.taskId===taskId&&p.fileId===source.fileId)||b?.assetRef?.taskId===taskId&&b?.assetRef?.fileId===source.fileId;
         return b&&belongs&&b.objectId===selection.targetObjectId&&b.sourceEntity===source.sheet&&b.sourceKey===source.sourceKey&&b.mappings.length===source.mappings.length&&source.mappings.every(m=>b.mappings.some((v:any)=>v.propertyId===m.targetPropertyId&&v.sourceField===m.sourceField));
       };
       if(!bindings.every((b:any)=>selection.sources.some(source=>matches(b,source)))||!selection.sources.every(source=>bindings.some((b:any)=>matches(b,source))))throw Error('关联字段绑定读回不一致。');

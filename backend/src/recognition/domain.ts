@@ -93,7 +93,7 @@ export function validateRecognitionResult(task:RecognitionTask,input:unknown,mod
   appendCandidates(model,input.candidates as RecognitionCandidate[],true);
   return structuredClone(input) as RecognitionAnalysisResult;
 }
-export function adoptRecognitionCandidates(task:RecognitionTask,input:RecognitionAdoptionInput,model:OntologyModel):{model:OntologyModel;adopted:RecognitionAdoptionResult['adopted']}{
+export function adoptRecognitionCandidates(task:RecognitionTask,input:RecognitionAdoptionInput,model:OntologyModel,aliases:ReadonlyMap<string,string>=new Map()):{model:OntologyModel;adopted:RecognitionAdoptionResult['adopted']}{
   keys(input,['requestId','revision','modelRevision','acknowledgeModelChange','selections']);text(input.requestId,100);
   if(input.acknowledgeModelChange!==undefined&&typeof input.acknowledgeModelChange!=='boolean')throw new DomainError('模型变更核对选项格式无效。');
   if(task.status!=='ready')throw new DomainError('当前候选未就绪。',409,'TASK_STATE');
@@ -113,7 +113,7 @@ export function adoptRecognitionCandidates(task:RecognitionTask,input:Recognitio
   const next=appendCandidates(model,chosen);
   for(const candidate of chosen)validateDiscovery(candidate,task,next.working.objects);
   const adopted:RecognitionAdoptionResult['adopted']=chosen.map(candidate=>({candidateId:candidate.id,kind:candidate.kind,id:candidate.definition.id as string}));
-  for(const {candidate,selection} of links){validateDiscovery(candidate,task,[...model.working.objects,...task.candidates.filter(c=>c.kind==='object').map(c=>c.definition)]);adopted.push({candidateId:candidate.id,kind:'object',id:selection.targetObjectId,mode:'link-existing',bindingIds:linkExisting(next,task,candidate,selection)});}
+  for(const {candidate,selection} of links){validateDiscovery(candidate,task,[...model.working.objects,...task.candidates.filter(c=>c.kind==='object').map(c=>c.definition)]);adopted.push({candidateId:candidate.id,kind:'object',id:selection.targetObjectId,mode:'link-existing',bindingIds:linkExisting(next,task,candidate,selection,aliases)});}
   validateTransition(model,next);
   return {model:next,adopted};
 }

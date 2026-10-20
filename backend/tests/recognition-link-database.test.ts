@@ -11,6 +11,10 @@ import {RecognitionRepository} from '../src/recognition/repository.ts';
 import {sql} from 'drizzle-orm';
 import {assertSharedAccess} from '../src/shared/domain.ts';
 import type {SharedState} from '../../frontend/packages/workbench/src/contracts/shared.ts';
+import {RecognitionServiceImpl} from '../src/recognition/service.ts';
+import {ParsedFileRegistrationRepository} from '../src/data/registration.ts';
+import {createHttpRecognitionService} from '../../frontend/packages/workbench/src/services/http-recognition-service.ts';
+import {zipSync,strToU8} from 'fflate';
 
 test('registered five-row file links existing object through durable confirmation, authoritative scan, CAS and idempotent receipt',async t=>{
  if(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS!=='true')throw Error('Disposable-workspace mutation opt-in required');
@@ -102,5 +106,65 @@ test('registered five-row file links existing object through durable confirmatio
    for(const table of ['history','secrets'])await tx.unsafe('delete from metaontoos_shared.'+table+' where workspace_id=$1',[scope]);
    await tx`delete from metaontoos_shared.workspaces where id=${scope}`;
   });}finally{await admin.end();}
+ }
+});
+
+for(const scenario of ['source-alias','dataset-alias','two-sheets'])test(`link receipt consumer regression: ${scenario}`,async()=>{
+ if(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS!=='true')throw Error('Disposable-workspace mutation opt-in required');
+ const config={...await readConfig(),workspaceId:'test-link-fix-'+randomUUID()},scope=config.workspaceId;
+ const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}});
+ const ontology=new OntologyRepository(config),repo=new RecognitionRepository(ontology),service=new RecognitionServiceImpl(repo);
+ const sheets=scenario==='two-sheets'?['January','February']:['January'];
+ const parts:Record<string,string>={'xl/workbook.xml':'<workbook xmlns:r="r"><sheets>'+sheets.map((s,i)=>`<sheet name="${s}" sheetId="${i+1}" r:id="r${i+1}"/>`).join('')+'</sheets></workbook>','xl/_rels/workbook.xml.rels':'<Relationships>'+sheets.map((_,i)=>`<Relationship Id="r${i+1}" Target="worksheets/sheet${i+1}.xml"/>`).join('')+'</Relationships>'};
+ sheets.forEach((s,i)=>parts[`xl/worksheets/sheet${i+1}.xml`]=`<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>id</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>${s}-001</t></is></c></row></sheetData></worksheet>`);
+ const target={id:'orders',key:'orders',name:'Orders',parentId:'',identifier:'id',description:'',lifecycle:[],semanticRefs:[],properties:[{id:'id',key:'id',name:'ID',type:'string',origin:'source',required:true,description:''}]};
+ try{
+  let snapshot=await ontology.load();snapshot=await ontology.saveModel({...snapshot.model,working:{...snapshot.model.working,objects:[target]}},snapshot.revision);
+  let task=await service.create({entry:'upload',files:[{name:'months.xlsx',base64:Buffer.from(zipSync(Object.fromEntries(Object.entries(parts).map(([name,xml])=>[name,strToU8(xml)])))).toString('base64')}]});
+  const file=task.files[0];
+  const candidates=sheets.map(sheet=>({id:'candidate-'+sheet,kind:'object' as const,definition:{...target,id:'proposed-'+sheet,key:'proposed_'+sheet,properties:[{...target.properties[0],id:'proposed-id'}]},evidence:[{fileId:file.id,sha256:file.sha256,location:{kind:'table' as const,sheet,rowStart:1,rowEnd:1,columnStart:1,columnEnd:1},quote:'id',kind:'inference' as const,explanation:'header'}],rationale:'review',questions:[]}));
+  task=await service.submitCandidates(task.id,{revision:task.revision,result:{candidates,questions:[],execution:{provider:'test',model:'test',runId:randomUUID()}}});
+  await new ParsedFileRegistrationRepository(ontology).register({requestId:randomUUID(),taskId:task.id,taskRevision:task.revision,modelRevision:snapshot.revision,files:[{fileId:file.id,sheets,includeDocument:false}]});
+  task=await repo.get(task.id);snapshot=await ontology.load();
+  if(scenario!=='two-sheets'){
+   const alias:any=structuredClone((snapshot.model.sources as any[])[0]);alias.id='reviewed-source-alias';delete alias.provenance;delete alias.assetRef.taskId;delete alias.assetRef.fileId;delete alias.entities[0].assetRef.taskId;delete alias.entities[0].assetRef.fileId;
+   if(scenario==='dataset-alias'){
+    const legacy='legacy-'+randomUUID();await admin`insert into metaontoos_ontology.recognition_data_aliases(workspace_id,id,dataset_id) values(${scope},${legacy},${file.dataSetId!})`;
+    alias.assetRef.dataSetId=legacy;alias.entities[0].assetRef.dataSetId=legacy;
+   }
+   snapshot=await ontology.saveModel({...snapshot.model,sources:[...(snapshot.model.sources as any[]),alias],working:{...snapshot.model.working,bindings:[{id:'reviewed-binding',key:'reviewed_binding',name:'Reviewed manual binding',objectId:target.id,sourceId:alias.id,sourceEntity:sheets[0],sourceKey:'id',mappings:[{propertyId:'id',sourceField:'id'}],extension:'keep'}]}},snapshot.revision);
+  }
+  const review={resultGeneration:task.runs.at(-1)!.id,edits:Object.fromEntries(candidates.map(c=>[c.id,c.definition])),selected:candidates.map(c=>c.id),decisions:Object.fromEntries(candidates.map(c=>[c.id,{mode:'link-existing' as const,targetObjectId:target.id,sources:[{fileId:file.id,sheet:c.evidence[0].location.sheet,sourceKey:'id',mappings:[{candidatePropertyId:'proposed-id',targetPropertyId:'id',sourceField:'id'}]}]}]))};
+  if(scenario!=='two-sheets'){
+   const validModel=structuredClone(snapshot.model);
+   for(const mutate of [(alias:any)=>{alias.entities[0].assetRef.dataSetId='missing-dataset';},(alias:any)=>{alias.entities[0].assetRef.range.rowStart=3;}]){
+    const model=structuredClone(validModel);mutate((model.sources as any[]).find(s=>s.id==='reviewed-source-alias'));snapshot=await ontology.saveModel(model,snapshot.revision);
+    await assert.rejects(repo.saveDraft(task.id,{revision:task.revision,step:4,instructions:'',review,modelRevision:snapshot.revision,acknowledgeModelChange:true}),(e:any)=>e.status===422);
+    assert.deepEqual(await ontology.load(),snapshot);snapshot=await ontology.saveModel(validModel,snapshot.revision);
+   }
+   await admin`update metaontoos_ontology.recognition_data_rows set values=${admin.json([''])} where workspace_id=${scope} and dataset_id=${file.dataSetId!} and sheet='January'`;
+   await assert.rejects(repo.saveDraft(task.id,{revision:task.revision,step:4,instructions:'',review,modelRevision:snapshot.revision,acknowledgeModelChange:true}),(e:any)=>e.code==='LINK_IDENTITY_INVALID');
+   await admin`update metaontoos_ontology.recognition_data_rows set values=${admin.json(['January-001'])} where workspace_id=${scope} and dataset_id=${file.dataSetId!} and sheet='January'`;
+  }
+  const original=structuredClone(task),before=structuredClone(snapshot);
+  task=await repo.saveDraft(task.id,{revision:task.revision,step:4,instructions:'',review,modelRevision:snapshot.revision,acknowledgeModelChange:true});
+  const result=await repo.adopt(task.id,task.workflow!.confirmation!);
+  assert.deepEqual((await repo.get(task.id)).candidates,original.candidates);assert.deepEqual(result.snapshot.model.working.objects,[target]);
+  if(scenario!=='two-sheets'){assert.deepEqual(result.snapshot,before);assert.deepEqual(result.adopted[0].bindingIds,['reviewed-binding']);}
+  assert.deepEqual(await createHttpRecognitionService({fetch:async()=>Response.json(result)}).adopt(task.id,task.workflow!.confirmation!),result,'actual HTTP consumer accepts server-resolved alias receipt');
+  for(const mutate of [(r:any)=>{r.adopted[0].sourceBindings[0].dataSetId='f'.repeat(64);},(r:any)=>{r.adopted[0].sourceBindings[0].bindings[0].sourceId='wrong-source';},(r:any)=>{r.adopted[0].sourceBindings[0].range.rowStart=9;}]){
+   const wrong=structuredClone(result);mutate(wrong);await assert.rejects(createHttpRecognitionService({fetch:async()=>Response.json(wrong)}).adopt(task.id,task.workflow!.confirmation!),/不一致/);
+  }
+  const information=await ontology.localSources(target.id);
+  assert.deepEqual([...new Set(information.objects[0].files.flatMap(f=>f.tableSheets??[]))].sort(),[...sheets].sort());
+  assert.ok(information.objects[0].files.every(f=>f.bindingPolicy==='explicit-only'));
+  assert.deepEqual(await ontology.bindAdoptedFiles(),result.snapshot);
+  const missing=scenario==='two-sheets'?result.adopted[1].bindingIds![0]:'reviewed-binding';
+  const changed=await ontology.saveModel({...result.snapshot.model,working:{...result.snapshot.model.working,bindings:result.snapshot.model.working.bindings.filter(b=>b.id!==missing)}},result.snapshot.revision);
+  const after=await ontology.localSources(target.id);assert.deepEqual([...new Set(after.objects[0].files.flatMap(f=>f.tableSheets??[]))].sort(),[...sheets].sort());
+  await assert.rejects(ontology.bindAdoptedFiles(),(e:any)=>e.code==='EXPLICIT_BINDING_REVIEW_REQUIRED');assert.deepEqual(await ontology.load(),changed);
+ }finally{
+  service.close();await ontology.close();
+  try{await admin.begin(async tx=>{await tx`delete from metaontoos_data.asset_settings where workspace_id=${scope}`;for(const table of ['recognition_adoptions','recognition_attachments','recognition_tasks','draft_history','model_history','objects','drafts'])await tx.unsafe('delete from metaontoos_ontology.'+table+' where workspace_id=$1',[scope]);await tx`delete from metaontoos_ontology.workspaces where id=${scope}`;});}finally{await admin.end();}
  }
 });

@@ -4,7 +4,7 @@ import {keys,adoptRecognitionCandidates} from './domain.ts';
 import {validRecognitionReviewDraft,validRecognitionDraftRanges,recognitionReviewSelections} from '../../../frontend/packages/workbench/src/contracts/recognition-draft.ts';
 import type {RecognitionTask,RecognitionWorkflow,SaveRecognitionDraftInput} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
 export function resetRecognitionWorkflow(task:RecognitionTask,step:1|2|3):RecognitionWorkflow{return {status:'draft',step,instructions:task.workflow?.instructions??'',ranges:step===1?task.selections:task.workflow?.ranges,adoptedCandidateIds:[]};}
-export function recognitionDraft(task:RecognitionTask,input:SaveRecognitionDraftInput,model:OntologyModel,modelRevision:number):RecognitionWorkflow {
+export function recognitionDraft(task:RecognitionTask,input:SaveRecognitionDraftInput,model:OntologyModel,modelRevision:number,aliases:ReadonlyMap<string,string>=new Map()):RecognitionWorkflow {
  keys(input,['revision','step','instructions','ranges','review','modelRevision','acknowledgeModelChange']);
  if(![1,2,3,4].includes(input.step)||typeof input.instructions!=='string'||input.instructions.length>4000||JSON.stringify(input).length>512*1024)throw new DomainError('识别草稿格式无效或内容超限。');
  if(task.status==='running')throw new DomainError('AI 正在分析，当前进度已保存，请等待或取消。',409,'TASK_STATE');
@@ -23,7 +23,7 @@ export function recognitionDraft(task:RecognitionTask,input:SaveRecognitionDraft
   assertRevision(modelRevision,input.modelRevision!);
   if(task.targetModelRevision!==modelRevision&&input.acknowledgeModelChange!==true)throw new DomainError('本体已变化，请核对当前定义后重新人工确认。',409,'MODEL_CHANGED');
   const confirmation={requestId:randomUUID(),revision:task.revision+1,modelRevision,...(input.acknowledgeModelChange===true?{acknowledgeModelChange:true}:{}),selections:input.review?recognitionReviewSelections(input.review):[]};
-  adoptRecognitionCandidates(task,confirmation,model);workflow.confirmation=confirmation;
+  adoptRecognitionCandidates(task,confirmation,model,aliases);workflow.confirmation=confirmation;
  }
  return workflow;
 }

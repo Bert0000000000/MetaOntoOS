@@ -10,7 +10,7 @@ import {ensureFileBindings} from '../ontology/file-bindings.ts';
 import {boundedRecognitionFile,persistParsedData,storedDataSet,assertStoredAssetEnabled} from '../data/file-store.ts';
 import {buildRecognitionIndex,suggestRecognitionIndexFields} from './instance-index.ts';
 import {loadEngineInput} from './engine-input.ts';
-import {validateLinkedData} from './link-validation.ts';
+import {validateLinkedData,resolveLinkDataSets} from './link-validation.ts';
 import type {RecognitionTask,RecognitionRun,RecognitionFile,RecognitionAnalysisResult,RecognitionAdoptionInput,RecognitionAdoptionResult,RecognitionSelection,SaveRecognitionDraftInput,BuildRecognitionIndexInput,SuggestRecognitionIndexInput,RecognitionIndexSuggestion} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
 import policy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 export const recognitionAnalysisLeaseMs=policy.analysisTimeoutMs+60000;
@@ -98,9 +98,10 @@ export class RecognitionRepository {
   },'read');}
   saveDraft(id:string,input:SaveRecognitionDraftInput):Promise<RecognitionTask>{return this.ontology.withRecognitionTransaction(async(tx,current,scope)=>{
     const task=await taskRow(tx,scope.workspaceId,id);assertRevision(task.revision,input.revision);
-    task.workflow=recognitionDraft(task,input,current.model,current.revision);
+    const aliases=input.step===4&&Object.values(input.review?.decisions??{}).some(d=>d?.mode==='link-existing')?await resolveLinkDataSets(tx,scope,task,current.model):new Map<string,string>();
+    task.workflow=recognitionDraft(task,input,current.model,current.revision,aliases);
     if(task.workflow.confirmation){
-      const plan=adoptRecognitionCandidates(task,task.workflow.confirmation,current.model);
+      const plan=adoptRecognitionCandidates(task,task.workflow.confirmation,current.model,aliases);
       const model=ensureFileBindings(plan.model,captureLocalSources(task,plan.adopted.filter(a=>a.mode!=='link-existing'),current.updatedAt));
       const pin=await validateLinkedData(tx,scope,task,task.workflow.confirmation,{...current,model},plan.adopted);
       if(pin)task.workflow.confirmationPlan=pin;
@@ -167,7 +168,8 @@ export class RecognitionRepository {
     if(task.workflow?.confirmation&&fingerprint(task.workflow.confirmation)!==hash)throw new DomainError('人工确认内容已变化，请返回第三步重新确认。',409,'REVIEW_CHANGED');
     assertRevision(task.revision,captured.revision);assertRevision(current.revision,captured.modelRevision);
     if(task.targetModelRevision!==current.revision&&captured.acknowledgeModelChange!==true)throw new DomainError('本体已更新；请刷新模型并核对候选，再明确确认按最新模型采纳。',409,'MODEL_CHANGED');
-    const next=adoptRecognitionCandidates(task,captured,current.model),capturedAt=new Date().toISOString(),capturedSources=captureLocalSources(task,next.adopted,capturedAt,captured.selections);
+    const aliases=Array.isArray(captured.selections)&&captured.selections.some(s=>s?.mode==='link-existing')?await resolveLinkDataSets(tx,scope,task,current.model):new Map<string,string>();
+    const next=adoptRecognitionCandidates(task,captured,current.model,aliases),capturedAt=new Date().toISOString(),capturedSources=captureLocalSources(task,next.adopted,capturedAt,captured.selections);
     const model=ensureFileBindings(next.model,capturedSources.filter(source=>next.adopted.some(a=>a.mode!=='link-existing'&&a.id===source.objectId)));
     const pin=await validateLinkedData(tx,scope,task,captured,{...current,model},next.adopted);
     if(pin&&(!task.workflow?.confirmation||task.workflow.confirmationPlan!==pin))throw new DomainError('关联来源计划已变化，请重新读取任务与模型并完成人工确认。',409,'REVIEW_CHANGED');

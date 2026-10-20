@@ -28,6 +28,11 @@ export interface SuggestRecognitionIndexInput {revision:number;relationId:string
 export interface RecognitionIndexSuggestion {fromField:string;toField:string;matched:number;coverage:number;duplicateToKeys:number;score:number}
 export interface PrepareRecognitionInput {revision:number;selections:RecognitionSelection[]}
 export interface RecognitionLinkSource {fileId:string;sheet:string;sourceKey:string;mappings:{candidatePropertyId:string;targetPropertyId:string;sourceField:string}[]}
+/** Server-resolved receipt evidence; never accepted in an adoption request. */
+export interface RecognitionResolvedSource {
+ fileId:string;sheet:string;dataSetId:string;sha256:string;range:Omit<RecognitionSelection,'fileId'>;
+ bindings:{id:string;sourceId:string;sourceEntity:string;sourceKey:string;mappings:{propertyId:string;sourceField:string}[]}[];
+}
 export type RecognitionDecision={mode:'create'}|{mode:'link-existing';targetObjectId:string;sources:RecognitionLinkSource[]};
 export type RecognitionAdoptionSelection={candidateId:string;mode?:'create';definition?:RecognitionCandidate['definition']}|({candidateId:string}&Extract<RecognitionDecision,{mode:'link-existing'}>);
 export interface RecognitionReviewDraft {resultGeneration:string;edits:Record<string,RecognitionCandidate['definition']>;selected:string[];decisions?:Record<string,RecognitionDecision>}
@@ -38,7 +43,7 @@ export interface CreateRecognitionInput {entry:'upload'|'conversation';files:{na
 export interface AnalyzeRecognitionInput {revision:number;instructions?:string}
 export interface SubmitRecognitionInput {revision:number;result:RecognitionAnalysisResult}
 export interface RecognitionAdoptionInput {requestId:string;revision:number;modelRevision:number;acknowledgeModelChange?:boolean;selections:RecognitionAdoptionSelection[]}
-export interface RecognitionAdoptionResult {requestId:string;taskId:string;candidateIds:string[];snapshot:OntologySnapshot;adopted:{candidateId:string;kind:RecognitionCandidate['kind'];id:string;mode?:'create'|'link-existing';bindingIds?:string[]}[];localSources?:CapturedLocalSource[]}
+export interface RecognitionAdoptionResult {requestId:string;taskId:string;candidateIds:string[];snapshot:OntologySnapshot;adopted:{candidateId:string;kind:RecognitionCandidate['kind'];id:string;mode?:'create'|'link-existing';bindingIds?:string[];sourceBindings?:RecognitionResolvedSource[]}[];localSources?:CapturedLocalSource[]}
 /** Actor/workspace are supplied by the verified transport; never caller DTO fields. */
 export interface RecognitionService {
   list(signal?:AbortSignal):Promise<RecognitionTask[]>;

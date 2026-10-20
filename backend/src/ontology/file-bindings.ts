@@ -64,6 +64,10 @@ export function ensureFileBindings(model:OntologyModel,captured:CapturedLocalSou
   if(!object||!Array.isArray(source.files)||!source.files.length)continue;
   for(const file of source.files){
    if(file.bindingPolicy==='explicit-only'){
+    if(file.reviewedBindings){
+     if((file.tableSheets??[]).some(sheet=>!file.reviewedBindings!.some(scope=>scope.sheet===sheet))||file.reviewedBindings.some(scope=>scope.bindings.some(reviewed=>!bindings.some(binding=>binding.objectId===object.id&&binding.id===reviewed.id&&binding.sourceId===reviewed.sourceId&&binding.sourceEntity===reviewed.sourceEntity&&binding.sourceKey===reviewed.sourceKey&&JSON.stringify((binding.mappings??[]).map((m:any)=>[m.propertyId,m.sourceField]).sort())===JSON.stringify(reviewed.mappings.map(m=>[m.propertyId,m.sourceField]).sort())))))throw new DomainError('显式关联的绑定已缺失或改变；请重新审核目标和字段映射，不能按名称自动修复。',422,'EXPLICIT_BINDING_REVIEW_REQUIRED');
+     continue;
+    }
     if((file.tableSheets??[]).some(sheet=>!bindings.some(binding=>binding.objectId===object.id&&binding.sourceId===sourceId(file)&&binding.sourceEntity===sheet)))throw new DomainError('显式关联的绑定已缺失；请重新审核目标和字段映射，不能按名称自动修复。',422,'EXPLICIT_BINDING_REVIEW_REQUIRED');
     continue;
    }

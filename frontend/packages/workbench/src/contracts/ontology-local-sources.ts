@@ -1,10 +1,11 @@
-import type {RecognitionTable,RecognitionSelection} from './recognition.ts';
+import type {RecognitionTable,RecognitionSelection,RecognitionResolvedSource} from './recognition.ts';
 import type {OntologyProperty} from './ontology.ts';
 
 /** Saved source evidence is separate from executable data mappings and business records. */
 export interface LocalFileSource {
   /** Explicit link receipts must never be repaired by inferring mappings from target names. */
   bindingPolicy?:'explicit-only';
+  reviewedBindings?:RecognitionResolvedSource[];
   dataSetId?:string;
   dataStatus?:'saved'|'unavailable';storedTables?:{sheet:string;rowCount:number;columnCount:number}[];
   taskId:string;fileId:string;name:string;sha256:string;size:number;format:string;

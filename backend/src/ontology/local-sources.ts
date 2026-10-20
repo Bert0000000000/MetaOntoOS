@@ -21,6 +21,7 @@ export function captureLocalSources(task:RecognitionTask,adopted:RecognitionAdop
       const characters=JSON.stringify(preview).length,saved=characters<=previewCharactersRemaining;if(saved)previewCharactersRemaining-=characters;
       return [{taskId:task.id,fileId:file.id,name:file.name,sha256:file.sha256,size:file.size,format:file.format,entry:task.entry,adoptedAt,available:true,
         ...(linked?{bindingPolicy:'explicit-only' as const}:{}),
+        ...(linked&&item.sourceBindings?{reviewedBindings:structuredClone(item.sourceBindings.filter(source=>source.fileId===file.id&&sheets.has(source.sheet)))}:{}),
         ...(file.dataSetId?{dataSetId:file.dataSetId}:{}),
         tableSheets:[...sheets],textBlockIds:[...blocks],tableSelections:task.selections.filter(selection=>selection.fileId===file.id&&sheets.has(selection.sheet)).map(({fileId:_fileId,...selection})=>structuredClone(selection)),previewStatus:saved?'saved' as const:'unavailable' as const,tables:saved?structuredClone(preview.tables):[],excerpts:saved?preview.excerpts:[]}];
     }):[];
@@ -54,7 +55,13 @@ export function localSourceInformation(snapshot:OntologySnapshot,adoptions:Local
     const recognized=sources.filter(source=>source.objectId===object.id),draft=drafts.find(draft=>draft.status==='completed'&&draft.objectId===object.id);
     const persisted=stored.objects.find(row=>row.id===object.id);
     const unique=new Map<string,LocalFileSource>();
-    for(const source of recognized)for(const file of source.files){const key=JSON.stringify([file.taskId,file.fileId]);if(!unique.has(key)||file.adoptedAt>unique.get(key)!.adoptedAt)unique.set(key,{...file,available:attachments.some(a=>a.taskId===file.taskId&&a.fileId===file.fileId&&a.sha256===file.sha256)});}
+    for(const source of recognized)for(const file of source.files){
+      // Explicit selections are independent immutable evidence scopes. Never discard another
+      // selected sheet/range (or its reviewed bindings) merely because the physical file is shared.
+      const scope=file.bindingPolicy==='explicit-only'?[file.bindingPolicy,file.dataSetId,file.sha256,[...(file.tableSheets??[])].sort(),file.tableSelections,file.reviewedBindings]:undefined;
+      const key=JSON.stringify([file.taskId,file.fileId,scope]);
+      if(!unique.has(key)||file.adoptedAt>unique.get(key)!.adoptedAt)unique.set(key,{...file,available:attachments.some(a=>a.taskId===file.taskId&&a.fileId===file.fileId&&a.sha256===file.sha256)});
+    }
     return {objectId:object.id,objectName:object.name,propertyCount:persisted?.properties.length??0,origin:recognized.length?'file':draft?'system':'unknown',...(draft?{createdAt:draft.updatedAt}:{}),files:[...unique.values()],storage:{table:'metaontoos_ontology.objects',objectKey:persisted?.key??object.key,status:persisted?'available':'unavailable',definitionRecords:persisted?1:0,businessRecords:null,columns:stored.columns,fields:persisted?.properties??[]}};
   })};
 }

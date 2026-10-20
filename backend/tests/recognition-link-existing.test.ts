@@ -5,7 +5,7 @@ import {parseRecognitionFiles} from '../src/recognition/parser.ts';
 import {adoptRecognitionCandidates} from '../src/recognition/domain.ts';
 import {recognitionDraft} from '../src/recognition/workflow.ts';
 import {ensureRegisteredFileSources,ensureFileBindings} from '../src/ontology/file-bindings.ts';
-import {captureLocalSources} from '../src/ontology/local-sources.ts';
+import {captureLocalSources,localSourceInformation} from '../src/ontology/local-sources.ts';
 
 export async function linkFixture(){
  const {files}=await parseRecognitionFiles([{name:'orders.csv',base64:Buffer.from('id,amount,status\n001,120000.10,unpaid\n002,80000,unpaid\n003,150000,paid\n004,100000,unpaid\n005,100001,unpaid').toString('base64')}]);
@@ -87,4 +87,15 @@ test('reprepared task selects its current registered dataset rather than an olde
  (model.sources as any[]).unshift(old);
  const linked=adoptRecognitionCandidates(task,input,model);
  assert.equal((linked.model.working.bindings[0].assetRef as any).dataSetId,task.files[0].dataSetId);
+});
+test('explicit evidence aggregation retains incompatible dataset/range scopes without rewriting history',async()=>{
+ const {task,model,input}=await linkFixture(),linked=adoptRecognitionCandidates(task,input,model);
+ task.selections=[{fileId:task.files[0].id,sheet:'CSV',headerRow:1,rowStart:2,rowEnd:6,columnStart:1,columnEnd:3}];
+ const captured=captureLocalSources(task,linked.adopted,'now',input.selections);
+ for(const changeDataset of [false,true]){
+  const other=structuredClone(captured[0]);other.files[0].tableSelections![0].rowStart=3;if(changeDataset)other.files[0].dataSetId='b'.repeat(64);
+  const adoptions:any=[{task:null,result:{adopted:linked.adopted,localSources:[captured[0],other],snapshot:{updatedAt:'now'}}}],before=structuredClone(adoptions);
+  const result=localSourceInformation({model:linked.model,revision:1} as any,adoptions,[],[],{objects:model.working.objects,columns:[]});
+  assert.equal(result.objects[0].files.length,2);assert.deepEqual(result.objects[0].files.map(f=>f.tableSelections![0].rowStart),[2,3]);assert.deepEqual(adoptions,before);
+ }
 });
