@@ -3,6 +3,7 @@ import {readRequestBody,closeIncompleteRequest} from './recognition-body.mjs';
 import {APPLICATION_INGRESS_HEADER,APPLICATION_LIMITS,validateApplicationRequest} from '../../../frontend/packages/workbench/src/contracts/application.mjs';
 export const applicationApiPrefix='/metaontoos-platform/application-api';
 const routes=[[/^\/capability$/,'POST','capability'],[/^\/proposals$/,'POST','create'],[/^\/proposals\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/,'GET',null],[/^\/proposals\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\/confirm$/,'POST','confirm'],[/^\/proposals\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\/execute$/,'POST','execute']];
+routes.push([/^\/proposals\/list$/,'POST','list']);
 /** Browser gateway only. The host sets the channel; caller markers never cross this boundary. */
 export function createApplicationApiHandler({config,authorize,origin}){
  return async(req,res)=>{

@@ -8,7 +8,7 @@ import {assertPersistedCurrentSession} from '../identity/current-session.ts';
 import {normalizeSharedState} from '../shared/domain.ts';
 import type {SharedState} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 import type {OntologySnapshot} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
-import {APPLICATION_LIMITS,validateApplicationRequest,type ApplicationProposal,type ApplicationAudit,type ApplicationView,type ProposalInput,type ProposalTarget,type ProposalDecision,type ApplicationCapability} from '../../../frontend/packages/workbench/src/contracts/application.mjs';
+import {APPLICATION_LIMITS,validateApplicationRequest,type ApplicationProposal,type ApplicationAudit,type ApplicationView,type ProposalInput,type ProposalTarget,type ProposalDecision,type ApplicationCapability,type ApplicationEligibility,type ApplicationList} from '../../../frontend/packages/workbench/src/contracts/application.mjs';
 import * as schema from '../ontology/schema.ts';
 import type {OntologyTransaction as Tx} from '../ontology/repository.ts';
 import {openBoundObjectReader} from '../ontology/bound-data.ts';
@@ -86,16 +86,30 @@ export class ApplicationRepository {
   await a.tx.execute(sql`insert into metaontoos_application.audit(workspace_id,id,proposal_id,record) values(${this.config.workspaceId},${record.id}::uuid,${p.id}::uuid,${JSON.stringify(record)}::jsonb)`);
  }
  private async write(a:Admission,p:ApplicationProposal){await a.tx.execute(sql`update metaontoos_application.proposals set record=${JSON.stringify(p)}::jsonb where workspace_id=${this.config.workspaceId} and id=${p.id}::uuid`);}
- private async view(a:Admission,p:ApplicationProposal):Promise<ApplicationView>{
+ private async view(a:Admission,p:ApplicationProposal,currentEligibility=true):Promise<ApplicationView>{
   const audit=rows<{record:ApplicationAudit}>(await a.tx.execute(sql`select record from metaontoos_application.audit where workspace_id=${this.config.workspaceId} and proposal_id=${p.id}::uuid order by record->>'at',id limit 100`)).map(r=>r.record);
-  return bounded({proposal:p,audit});
+  return bounded({proposal:p,audit,eligibility:currentEligibility?this.eligibility(a,p):{canConfirm:false,canExecute:false,code:'APPLICATION_REFRESH_REQUIRED',confirmGroupId:p.pins.policyId}});
+ }
+ private eligibility(a:Admission,p:ApplicationProposal,stale=false):ApplicationEligibility {
+  const confirmGroupId=a.state.policies.find(policy=>policy.id===p.pins.policyId)?.effective?.confirmGroupId??p.pins.policyId;
+  const denied=(code:string):ApplicationEligibility=>({canConfirm:false,canExecute:false,code,confirmGroupId});
+  if(stale)return denied('APPLICATION_REFRESH_REQUIRED');
+  if(a.actor.invocation!=='human')return denied('APPLICATION_HUMAN_REQUIRED');
+  try{this.gate(a,p,true);this.unexpired(p);}catch(e){return denied(errorCode(e));}
+  if(p.status==='pending')return {canConfirm:true,canExecute:false,code:'HUMAN_CONFIRMATION_REQUIRED',confirmGroupId};
+  if(p.status==='confirmed'&&p.confirmation?.accountId===a.actor.identity.id)return {canConfirm:false,canExecute:true,code:'EXPLICIT_EXECUTION_REQUIRED',confirmGroupId};
+  return denied(p.status==='confirmed'?'APPLICATION_CONFIRMING_ACCOUNT_REQUIRED':'APPLICATION_TERMINAL');
  }
  private async receipt(a:Admission,key:string,fp:string){
   await a.tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${JSON.stringify(['application-key',this.config.workspaceId,a.actor.identity.id,key])},0))`);a.live();
   const [row]=rows<{fingerprint:string;record:ApplicationView}>(await a.tx.execute(sql`select fingerprint,record from metaontoos_application.receipts where workspace_id=${this.config.workspaceId} and account_id=${a.actor.identity.id}::uuid and idempotency_key=${key}`));
-  if(row){if(row.fingerprint!==fp)reject('IDEMPOTENCY_CONFLICT');this.gate(a,row.record.proposal);return row.record;}return null;
+  if(row){
+   if(row.fingerprint!==fp)reject('IDEMPOTENCY_CONFLICT');this.gate(a,row.record.proposal);
+   const current=await this.locked(a,row.record.proposal.id);
+   return {...row.record,eligibility:this.eligibility(a,current,current.revision!==row.record.proposal.revision||current.digest!==row.record.proposal.digest||current.status!==row.record.proposal.status)};
+  }return null;
  }
- private async saveReceipt(a:Admission,key:string,fp:string,view:ApplicationView){bounded(view);await a.tx.execute(sql`insert into metaontoos_application.receipts(workspace_id,account_id,idempotency_key,fingerprint,proposal_id,record) values(${this.config.workspaceId},${a.actor.identity.id}::uuid,${key},${fp},${view.proposal.id}::uuid,${JSON.stringify(view)}::jsonb)`);return view;}
+ private async saveReceipt(a:Admission,key:string,fp:string,view:ApplicationView){bounded(view);const record={proposal:view.proposal,audit:view.audit};await a.tx.execute(sql`insert into metaontoos_application.receipts(workspace_id,account_id,idempotency_key,fingerprint,proposal_id,record) values(${this.config.workspaceId},${a.actor.identity.id}::uuid,${key},${fp},${view.proposal.id}::uuid,${JSON.stringify(record)}::jsonb)`);return view;}
  /** Safe evidence after a known outer transaction rollback (including expired/revoked admission).
   * This path cannot initiate execution or disclose business values, and never overwrites a receipt.
   * It uses a fresh healthy transaction, not the aborted transaction that rejected the request. */
@@ -115,7 +129,7 @@ export class ApplicationRepository {
    if(p.status!=='confirmed'||p.confirmation?.accountId!==actor.identity.id||p.digest!==request.digest||p.revision!==request.revision)return;
    p.status='failed';p.revision++;p.result={executionId:randomUUID(),finishedAt:new Date().toISOString(),errorCode:code,changes:[]};
    const a={tx,actor} as Admission;
-   await this.write(a,p);await this.audit(a,p,'failed',code);await this.saveReceipt(a,request.idempotencyKey,fp,await this.view(a,p));
+   await this.write(a,p);await this.audit(a,p,'failed',code);await this.saveReceipt(a,request.idempotencyKey,fp,await this.view(a,p,false));
   });
  }
  capability(actor:ApplicationActor,input:unknown):Promise<ApplicationCapability>{
@@ -126,14 +140,14 @@ export class ApplicationRepository {
     try{provider=resolveProvider(a.snapshot,selection);}catch(e){if(!(e instanceof DomainError)||e.code!=='APPLICATION_DEFINITION_ONLY')throw e;}
     if(provider)applicationAuthority(a.state,actor.identity.principalId,'0',this.age(actor));
     const source=await openBoundObjectReader(a.tx,{scope:a.scope,snapshot:a.snapshot,assertActive:a.active,assertDataRead:async()=>{a.live();applicationReadAuthority(a.state,actor.identity.principalId,this.age(actor));}},{objectId:selection.objectId,mode:'published',version:selection.version});
-    if(!source.sources.length)return {status:'definition-only',code:'APPLICATION_NO_BOUND_DATA',humanConfirmationRequired:true};
+    if(!source.sources.length)return {selection,status:'definition-only',code:'APPLICATION_NO_BOUND_DATA',humanConfirmationRequired:true};
     const state=await openObjectStateSession(a.tx,{scope:a.scope,snapshot:a.snapshot},source);
     if(provider&&!state)reject('APPLICATION_IDENTITY_UNAVAILABLE',422);
     // Capability is read-only and truthful about disabled/incomplete/ambiguous sources.
     // A later proposal still performs its own one complete scan with parameters and predicates.
     await (state?.reader??source).scan({maxRows:OBJECT_QUERY_LIMITS.maxRows},async()=>{});
-    return provider?{status:'executable',code:'HUMAN_CONFIRMATION_REQUIRED',humanConfirmationRequired:true,provider:provider.provider}:{status:'queryable',code:'APPLICATION_DEFINITION_ONLY',humanConfirmationRequired:true};
-   }catch(e){if(!(e instanceof DomainError))throw e;return {status:'unavailable',code:e.code,humanConfirmationRequired:true};}
+    return provider?{selection,status:'executable',code:'HUMAN_CONFIRMATION_REQUIRED',humanConfirmationRequired:true,provider:provider.provider}:{selection,status:'queryable',code:'APPLICATION_DEFINITION_ONLY',humanConfirmationRequired:true};
+   }catch(e){if(!(e instanceof DomainError))throw e;return {selection,status:'unavailable',code:e.code,humanConfirmationRequired:true};}
   },true);
  }
  create(actor:ApplicationActor,input:unknown){
@@ -151,6 +165,17 @@ export class ApplicationRepository {
   });
  }
  read(actor:ApplicationActor,id:string){return this.transaction(actor,async a=>{const p=await this.locked(a,id);this.gate(a,p);return this.view(a,p);});}
+ list(actor:ApplicationActor,input:unknown):Promise<ApplicationList>{
+  const request=validateApplicationRequest('list',input);
+  return this.transaction(actor,async a=>{
+   // Fixed scan bound: an inaccessible/stale entry fails closed as its exact read would.
+   // Never scan an unbounded backlog to fill a visible page.
+   const records=rows<{record:ApplicationProposal}>(await a.tx.execute(sql`select record from metaontoos_application.proposals where workspace_id=${this.config.workspaceId} and id > ${request.after??'00000000-0000-0000-0000-000000000000'}::uuid order by id limit ${request.limit+1}`));
+   for(const {record} of records)this.gate(a,record);
+   const items=records.slice(0,request.limit).map(({record:p})=>({id:p.id,status:p.status,revision:p.revision,selection:{objectId:p.request.objectId,version:p.request.version,actionId:p.request.actionId,flowId:p.request.flowId},createdAt:p.createdAt,expiresAt:p.expiresAt,amount:p.amount,targetCount:p.targets.length}));
+   return {request,items,nextCursor:records.length>request.limit?items.at(-1)!.id:null};
+  });
+ }
  private human(actor:ApplicationActor){if(actor.invocation!=='human')reject('APPLICATION_HUMAN_REQUIRED',403);}
  private unexpired(p:ApplicationProposal){if(Date.parse(p.expiresAt)<=Date.now())reject('APPLICATION_PROPOSAL_EXPIRED');if(p.confirmation&&Date.parse(p.confirmation.expiresAt)<=Date.now())reject('APPLICATION_CONFIRMATION_EXPIRED');}
  private decision(p:ApplicationProposal,input:ProposalDecision){if(p.digest!==input.digest||p.revision!==input.revision)reject('APPLICATION_PROPOSAL_STALE');if(Date.parse(p.expiresAt)<=Date.now())reject('APPLICATION_PROPOSAL_EXPIRED');}

@@ -79,6 +79,26 @@ test('application API current account confirmation, exact state writes and durab
    await app.close();app=await createApp(config);assert.deepEqual((await ok(call('GET',`/api/application/proposals/${p.id}`))).proposal,result.proposal);
    const query=await repo.queryObject({objectId:'orders',mode:'published',filters:[{propertyId:'review',op:'eq',value:'待复核'}],aggregates:[{propertyId:'amount',op:'sum'}]});assert.equal(query.matchingCount,2);assert.equal(query.sums.amount,'220001');
   });
+  await t.test('bounded durable summaries and fresh response eligibility never replay stale authority',async()=>{
+   const p=await create(),decision={digest:p.digest,revision:0,idempotencyKey:randomUUID()};
+   const pending=await ok(call('GET',`/api/application/proposals/${p.id}`));
+   assert.equal(pending.eligibility.canConfirm,true);assert.equal(pending.eligibility.confirmGroupId,'confirmers');
+   const list=await ok(call('POST','/api/application/proposals/list',{limit:1}));
+   assert.equal(list.items.length,1);assert.deepEqual(list.request,{limit:1});assert.equal('targets' in list.items[0],false);
+   if(list.nextCursor){const next=await ok(call('POST','/api/application/proposals/list',{limit:1,after:list.nextCursor}));assert.ok(next.items.every((x:any)=>x.id>list.nextCursor));}
+   assert.equal((await call('POST','/api/application/proposals/list',{limit:51})).statusCode,422);
+   assert.equal((await call('POST','/api/application/proposals/list',{limit:1,workspaceId:'foreign'})).statusCode,422);
+   ingress='agent';const agent=await ok(call('GET',`/api/application/proposals/${p.id}`));assert.equal(agent.eligibility.canConfirm,false);assert.equal(agent.eligibility.canExecute,false);ingress='human';
+   const confirmed=await ok(call('POST',`/api/application/proposals/${p.id}/confirm`,decision));assert.equal(confirmed.eligibility.canExecute,true);
+   await command('group-save',{id:'confirmers',name:'实际确认组',memberIds:[],roleIds:[]});
+   assert.equal((await call('GET',`/api/application/proposals/${p.id}`)).statusCode,403);
+   await command('group-save',{id:'confirmers',name:'实际确认组',memberIds:[config.operatorId],roleIds:[]});
+   await ok(execute(confirmed.proposal));
+   const replay=await ok(call('POST',`/api/application/proposals/${p.id}/confirm`,decision));
+   assert.equal(replay.proposal.status,'confirmed');assert.equal(replay.eligibility.canExecute,false);assert.equal(replay.eligibility.code,'APPLICATION_REFRESH_REQUIRED');
+   const receipt=(await admin`select record from metaontoos_application.receipts where workspace_id=${config.workspaceId} and idempotency_key=${decision.idempotencyKey}`)[0].record;
+   assert.equal('eligibility' in receipt,false,'current eligibility is never durable receipt authority');
+  });
   await t.test('opposite platform predicates serialize the full population before either state read',async()=>{
    // Establish one X and four Y independently of earlier assertions.
    const switchInput=(actionId:string,value:string)=>({...input(),actionId,flowId:actionId+'-flow',filters:[{propertyId:'review',op:'eq',value}]});

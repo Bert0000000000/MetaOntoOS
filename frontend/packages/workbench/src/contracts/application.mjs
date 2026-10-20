@@ -20,6 +20,11 @@ export function validateExecutionBinding(input){
  return structuredClone(v);
 }
 export function validateApplicationRequest(kind,input){
+ if(kind==='list'){
+  const v=record(input,['limit','after']);
+  if(!Number.isSafeInteger(v.limit)||v.limit<1||v.limit>50||v.after!==undefined&&!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v.after))fail();
+  return structuredClone(v);
+ }
  if(kind==='create'||kind==='capability'){
   const v=record(input,kind==='create'?['objectId','version','actionId','flowId','filters','parameters','idempotencyKey']:['objectId','version','actionId','flowId']);
   for(const key of ['objectId','actionId','flowId'])id(v[key]);

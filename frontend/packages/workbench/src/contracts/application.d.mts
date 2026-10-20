@@ -23,10 +23,15 @@ export interface ApplicationProposal {
  result:null|{executionId:string;finishedAt:string;errorCode:string|null;changes:{businessIdentityKey:string;revision:number;values:Record<string,PlatformValue>;updatedAt:string}[]};
 }
 export interface ApplicationAudit {id:string;proposalId:string;event:string;actorId:string;accountId:string;invocation:'human'|'agent';at:string;digest:string;errorCode:string|null;result:ApplicationProposal['result']}
-export interface ApplicationView {proposal:ApplicationProposal;audit:ApplicationAudit[]}
-export interface ApplicationCapability {status:'definition-only'|'queryable'|'executable'|'unavailable';code:string;humanConfirmationRequired:true;provider?:string}
+export interface ApplicationEligibility {canConfirm:boolean;canExecute:boolean;code:string;confirmGroupId:string}
+export interface ApplicationView {proposal:ApplicationProposal;audit:ApplicationAudit[];eligibility:ApplicationEligibility}
+export interface ApplicationCapability {selection:ApplicationSelection;status:'definition-only'|'queryable'|'executable'|'unavailable';code:string;humanConfirmationRequired:true;provider?:string}
+export interface ApplicationListInput {limit:number;after?:string}
+export interface ApplicationSummary {id:string;status:ApplicationProposal['status'];revision:number;selection:ApplicationSelection;createdAt:string;expiresAt:string;amount:string;targetCount:number}
+export interface ApplicationList {request:ApplicationListInput;items:ApplicationSummary[];nextCursor:string|null}
 export interface ApplicationUnknown {status:'unknown';code:'APPLICATION_COMMIT_UNKNOWN';message:string;reconciliation:'read-proposal-and-retry-same-key'}
 export interface ApplicationService {
+ list(input:ApplicationListInput,signal?:AbortSignal):Promise<ApplicationList>;
  capability(selection:ApplicationSelection,signal?:AbortSignal):Promise<ApplicationCapability>;
  create(input:ProposalInput,signal?:AbortSignal):Promise<ApplicationView>;
  read(id:string,signal?:AbortSignal):Promise<ApplicationView>;
@@ -39,3 +44,4 @@ export function validateExecutionBinding(input:unknown):ExecutionBinding|null;
 export function validateApplicationRequest(kind:'create',input:unknown):ProposalInput;
 export function validateApplicationRequest(kind:'capability',input:unknown):ApplicationSelection;
 export function validateApplicationRequest(kind:'confirm'|'execute',input:unknown):ProposalDecision;
+export function validateApplicationRequest(kind:'list',input:unknown):ApplicationListInput;
