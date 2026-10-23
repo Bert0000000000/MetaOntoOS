@@ -1,0 +1,15 @@
+PASS draft accepts unresolved type; publication rejects without marker
+PASS corrected definition publishes atomically and retains draft history
+PASS objects preserve all primitive values and reject invalid types/unknown fields/digest
+PASS binary BOM and ternary supply enforce role/type/cardinality/source authority
+PASS two concurrent services compete for one supplier: exactly one committed
+PASS authorization projects fields, rejects workspace/revoked and hidden participants
+PASS authorization revision change rolls back real domain revision and operation marker
+PASS object and relation histories preserve original values and exact participant revisions
+PASS idempotency binds principal and payload; optimistic conflict never creates marker
+PASS v2 drafts do not pollute v1; publishing v2 preserves old interpretation
+PASS new store/service instance reads persisted state and graph definitions are first-class
+PASS relation removal authorizes old participants and rollback protects relation and marker
+PASS replay of field removal restores original authorization scope after revocation
+PASS real HTTP proxy loses a successful commit response; marker reconciles without duplicate
+Evidence C:\Users\houuu\.codex\worktrees\ontology-g0\MetaPlatform-Ontology\.superpowers\sdd\2026-10-23-neo4j-semantic-kernel\g1-g1_20261023122216684_048a8e29.json

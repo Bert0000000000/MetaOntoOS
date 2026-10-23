@@ -1,0 +1,338 @@
+{
+  "schema": "metaontoos.semantic-kernel.g1.v1",
+  "namespace": "g1_20261023122216684_048a8e29",
+  "workspaceId": "synthetic_supply",
+  "startedAt": "2026-10-23T12:22:16.727Z",
+  "runtime": {
+    "id": "eff1a068a230b999f7bd4513c5931c330c442069c5ce63f4f9fe99821ce715d4",
+    "image": "neo4j:2026.10.0",
+    "imageId": "sha256:c1bd56daac0390992e7c16ac2b722ea37107420ef21420fc442130835a666451",
+    "name": "metaontoos-g0-neo4j-20261023",
+    "origin": "http://127.0.0.1:56642",
+    "memory": 1610612736,
+    "nanoCpus": 1500000000,
+    "volume": "metaontoos-g0-neo4j-20261023-data",
+    "repoDigests": [
+      "neo4j@sha256:388c0e5c6d4543e3d0e6cee3d1e751c05ad9314aa73342cc63cd0ea0946e38bb"
+    ]
+  },
+  "source": {
+    "baseHead": "2326efa35965332572382fa073b776aef8b412eb",
+    "manifest": {
+      "algorithm": "sha256",
+      "files": [
+        {
+          "path": "backend/package.json",
+          "bytes": 3602,
+          "sha256": "76965d3587793cfd92f7b0a748d9b672384ca4736def4de0d098f43c0b10d777"
+        },
+        {
+          "path": "backend/src/ontology-kernel/contracts.ts",
+          "bytes": 3397,
+          "sha256": "b36fdda98762c0866a701a2ad391846877055aea0c7e6860454e543e254b148e"
+        },
+        {
+          "path": "backend/src/ontology-kernel/neo4j/client.ts",
+          "bytes": 3639,
+          "sha256": "ea69171fdbd58d5a200dccdef04a3de06a1c45ecd6a24fdd01fae8cb8d3698bb"
+        },
+        {
+          "path": "backend/src/ontology-kernel/neo4j/store.ts",
+          "bytes": 14272,
+          "sha256": "466b9e6dc8472a9614926e05df56be3413e187a81451c19ccba91718489dbe29"
+        },
+        {
+          "path": "backend/src/ontology-kernel/service.ts",
+          "bytes": 11247,
+          "sha256": "f12a3ae934b66513772777e10049e31ae159004cf12831bb5d7f2ff3f02fe383"
+        },
+        {
+          "path": "backend/src/ontology-kernel/validation.ts",
+          "bytes": 6461,
+          "sha256": "1fd36f12c28ceced9d5ba6f8c9358045417000d23ee7846b91e3cacae0772714"
+        },
+        {
+          "path": "backend/tests/ontology-kernel-client.test.ts",
+          "bytes": 3445,
+          "sha256": "7b47606dcb630c1bf9da826216ce46b7f02f6fced4be570e1c11bb24aadb3e2c"
+        },
+        {
+          "path": "backend/tests/ontology-kernel-domain.test.ts",
+          "bytes": 4439,
+          "sha256": "1614765db4de464c385c15cf001dc072efc13c65be36f5d42284aa24b7216e65"
+        },
+        {
+          "path": "backend/tests/ontology-kernel-service.test.ts",
+          "bytes": 11395,
+          "sha256": "9bd9ac90a8ec9e0e07036a0507196a3a47a85985e63a9f4c3c7544725f02714b"
+        },
+        {
+          "path": "tools/ontology-g0/runtime.mjs",
+          "bytes": 4056,
+          "sha256": "d477651ed8342ed96e1c4ee186f5b618012a047248653c017a88dc37e0649274"
+        },
+        {
+          "path": "tools/ontology-g1/README.md",
+          "bytes": 3507,
+          "sha256": "e868705fe33b86fe63705efa5cd34c36b891bdcbeed223c90d2498322cae136c"
+        },
+        {
+          "path": "tools/ontology-g1/verify.mjs",
+          "bytes": 25021,
+          "sha256": "3e025e954b31fd41c3557625e7bf60e627f94dff475ac9e23d8eefee8c8e9b6f"
+        }
+      ],
+      "sha256": "ea3fdf1730c4bf4daf2cba83ac18c4b8c048fa1c517f67014604330b1293af90"
+    }
+  },
+  "checks": [
+    {
+      "name": "draft accepts unresolved type; publication rejects without marker",
+      "status": "pass",
+      "durationMs": 784
+    },
+    {
+      "name": "corrected definition publishes atomically and retains draft history",
+      "status": "pass",
+      "durationMs": 425
+    },
+    {
+      "name": "objects preserve all primitive values and reject invalid types/unknown fields/digest",
+      "status": "pass",
+      "durationMs": 446
+    },
+    {
+      "name": "binary BOM and ternary supply enforce role/type/cardinality/source authority",
+      "status": "pass",
+      "durationMs": 314
+    },
+    {
+      "name": "two concurrent services compete for one supplier: exactly one committed",
+      "status": "pass",
+      "durationMs": 165
+    },
+    {
+      "name": "authorization projects fields, rejects workspace/revoked and hidden participants",
+      "status": "pass",
+      "durationMs": 17
+    },
+    {
+      "name": "authorization revision change rolls back real domain revision and operation marker",
+      "status": "pass",
+      "durationMs": 51
+    },
+    {
+      "name": "object and relation histories preserve original values and exact participant revisions",
+      "status": "pass",
+      "durationMs": 198
+    },
+    {
+      "name": "idempotency binds principal and payload; optimistic conflict never creates marker",
+      "status": "pass",
+      "durationMs": 140
+    },
+    {
+      "name": "v2 drafts do not pollute v1; publishing v2 preserves old interpretation",
+      "status": "pass",
+      "durationMs": 718
+    },
+    {
+      "name": "new store/service instance reads persisted state and graph definitions are first-class",
+      "status": "pass",
+      "durationMs": 50
+    },
+    {
+      "name": "relation removal authorizes old participants and rollback protects relation and marker",
+      "status": "pass",
+      "durationMs": 624
+    },
+    {
+      "name": "replay of field removal restores original authorization scope after revocation",
+      "status": "pass",
+      "durationMs": 162
+    },
+    {
+      "name": "real HTTP proxy loses a successful commit response; marker reconciles without duplicate",
+      "status": "pass",
+      "durationMs": 183
+    }
+  ],
+  "snapshots": {
+    "concurrent": {
+      "results": [
+        {
+          "state": "committed",
+          "operationId": "race-a",
+          "receipt": {
+            "kind": "putRelation",
+            "entityId": "race-a",
+            "revision": 1
+          }
+        },
+        {
+          "state": "rejected",
+          "operationId": "race-b",
+          "code": "RELATION_LIMIT"
+        }
+      ],
+      "independentCount": 1
+    },
+    "authorizationRollback": {
+      "authorizationCalls": 5,
+      "resourceChecksBeforeWrite": 4,
+      "preCommitRecheckChanged": true,
+      "objectAbsent": true,
+      "markerAbsent": true
+    },
+    "history": {
+      "prior": {
+        "objectId": "p1",
+        "revision": 1,
+        "typeId": "product",
+        "model": {
+          "modelId": "supply",
+          "version": "1",
+          "digest": "38412e268d0c837be956d87189ffd287faf2ffc93993431fddbcdaa357a6a2ef"
+        },
+        "values": {
+          "name": "Synthetic product",
+          "price": 12.5,
+          "active": true
+        }
+      },
+      "oldRelation": {
+        "relationId": "race-a",
+        "revision": 1,
+        "typeId": "supply",
+        "model": {
+          "modelId": "supply",
+          "version": "1",
+          "digest": "38412e268d0c837be956d87189ffd287faf2ffc93993431fddbcdaa357a6a2ef"
+        },
+        "authority": {
+          "kind": "platform"
+        },
+        "participants": [
+          {
+            "roleId": "product",
+            "objectId": "p1",
+            "objectRevision": 1
+          },
+          {
+            "roleId": "material",
+            "objectId": "m1",
+            "objectRevision": 1
+          },
+          {
+            "roleId": "supplier",
+            "objectId": "s1",
+            "objectRevision": 1
+          }
+        ]
+      },
+      "latest": {
+        "relationId": "race-a",
+        "revision": 2,
+        "typeId": "supply",
+        "model": {
+          "modelId": "supply",
+          "version": "1",
+          "digest": "38412e268d0c837be956d87189ffd287faf2ffc93993431fddbcdaa357a6a2ef"
+        },
+        "authority": {
+          "kind": "platform"
+        },
+        "participants": [
+          {
+            "roleId": "product",
+            "objectId": "p1",
+            "objectRevision": 2
+          },
+          {
+            "roleId": "material",
+            "objectId": "m2",
+            "objectRevision": 1
+          },
+          {
+            "roleId": "supplier",
+            "objectId": "s1",
+            "objectRevision": 1
+          }
+        ]
+      }
+    },
+    "graph": {
+      "definitions": {
+        "relationTypes": 2,
+        "roles": 5,
+        "objectTypes": 3
+      },
+      "identities": {
+        "identities": 1,
+        "revisions": 3
+      }
+    },
+    "removedParticipantAuthorization": {
+      "deniedInitialRemoval": true,
+      "preCommitParticipantChecks": 2,
+      "preCommitFailureRolledBack": true,
+      "revokedReplayCheckedOriginalParticipant": true,
+      "finalRevision": 2
+    },
+    "removedFieldReplayAuthorization": {
+      "secretFieldChecks": 1,
+      "replayState": "rejected",
+      "code": "FORBIDDEN",
+      "currentRevision": 3,
+      "originalMarkerUnchanged": true,
+      "publicOperationKeys": [
+        "digest",
+        "operationId",
+        "principalId",
+        "result"
+      ]
+    },
+    "unknown": {
+      "result": {
+        "state": "unknown",
+        "operationId": "unknown-commit",
+        "reconciliationRequired": true
+      },
+      "marker": {
+        "operationId": "unknown-commit",
+        "principalId": "synthetic-alice",
+        "digest": "76ab62c997754e4f762788630ab4e8cd2a2edb52ef30de708eb63b0dfd20bcf4",
+        "result": {
+          "state": "committed",
+          "operationId": "unknown-commit",
+          "receipt": {
+            "kind": "putObject",
+            "entityId": "unknown-product",
+            "revision": 1
+          }
+        }
+      },
+      "counts": {
+        "identities": 1,
+        "revisions": 1
+      },
+      "proxy": {
+        "forwardedRequests": 13,
+        "droppedCommittedResponses": 1,
+        "upstreamCommitHadBookmarks": true
+      }
+    }
+  },
+  "remaining": [
+    "platform identity integration",
+    "general graph/path/aggregate/search authorization",
+    "native backup/restore",
+    "hard failures",
+    "cluster routing",
+    "upgrades",
+    "throughput",
+    "production migration"
+  ],
+  "status": "passed",
+  "finishedAt": "2026-10-23T12:22:21.049Z"
+}

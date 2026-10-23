@@ -1,0 +1,20 @@
+✔ AI acceptance requires explicit opt-in and a disposable UUID workspace (1.0218ms)
+✔ AI acceptance never binds the ordinary services or a non-loopback browser origin (0.2687ms)
+✔ AI cleanup requires the verified database, restricted app role and matching local admin target (6.6382ms)
+✔ dedicated acceptance mode admits only the exact database for both restricted and admin connections (0.8738ms)
+✔ canonical development refuses a different checkout, overlapping data directory and conflicting ports (6.2856ms)
+✔ development stop accepts only the recorded process generation and exact source entry (0.3998ms)
+✔ startup inspection failure reaps an already spawned process even without a receipt (122.0212ms)
+✔ recognition acceptance requires an opted-in UUID scope and its owned ports even in CI (0.9057ms)
+✔ acceptance checks application and cleanup database targets before starting mutation services (0.3119ms)
+✔ native recognition audit correlates actual tool results without exposing prompts, headers or unrelated output (1.5403ms)
+✔ release readiness runs the real engine with a local fixture without model credentials (808.86ms)
+✔ release readiness fails if the configured Python executable is unavailable (218.4361ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1137.5905

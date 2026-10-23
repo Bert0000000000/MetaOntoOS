@@ -1,0 +1,29 @@
+✔ 202 with body errors is a sanitized failure and rolls back (20.3459ms)
+✔ commit transport loss is unknown and never sends rollback or retries (1.1814ms)
+✔ callback errors retain their identity even when rollback also fails (0.4874ms)
+✔ commit body errors are definite errors rather than successful receipt (0.8462ms)
+✔ commit HTTP gateway failure and success without commit proof remain unknown (1.6635ms)
+✔ successful explicit transaction uses the documented paths and returns decoded rows (0.9014ms)
+✔ malformed query success is a protocol failure rather than an empty result (0.3974ms)
+✔ canonical digest sorts object keys but preserves array order and rejects lossy inputs (2.0422ms)
+✔ model publication closes role references while structurally sound drafts may remain open (1.0987ms)
+✔ duplicate definitions and illegal cardinalities never enter drafts (1.1095ms)
+✔ model and object schemas reject unknown fields rather than losing them in graph roundtrip (0.4905ms)
+✔ objects reject wrong value types, missing required values, unknown fields and nonfinite values (0.3599ms)
+✔ ternary relations preserve roles and reject missing, duplicate, mistyped or foreign participants (1.3621ms)
+✔ authorization provider is mandatory and denied requests cannot create operation markers (2.9458ms)
+✔ save, publish, idempotency, principal isolation, optimistic conflict and immutable history (3.6949ms)
+✔ authorization revision changes roll back both domain and marker (0.9155ms)
+✔ field projection hides only explicit FORBIDDEN; history and replay honor revocation (1.6177ms)
+✔ replacing an object cannot erase a field the caller cannot write (1.1257ms)
+✔ caller mutation during authorization cannot change operation ownership (0.396ms)
+✔ relation replacement checks removed participants and preserves relation and marker on denial (2.8994ms)
+✔ replay restores removed-field authorization from original history even after newer writes (1.6177ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 189.6816

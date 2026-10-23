@@ -1,0 +1,121 @@
+{
+  "beforeAt": "2026-10-23T11:59:12.375Z",
+  "afterAt": "2026-10-23T12:24:50.863Z",
+  "unchanged": true,
+  "counts": {
+    "file_datasets": 2,
+    "file_table_assets": 26,
+    "file_rows": 13369,
+    "recognition_originals": 4,
+    "recognition_original_bytes": "1920654",
+    "asset_settings": 0,
+    "http_sources": 0,
+    "http_datasets": 0,
+    "http_runs": 0,
+    "http_rows": 0,
+    "standalone_imports": 0,
+    "standalone_originals": 0,
+    "ontology_revision": "21"
+  },
+  "fingerprints": [
+    {
+      "file_rows_digest": "5c3000df268d8103940c73b2b46c6e97"
+    }
+  ],
+  "role": {
+    "rolsuper": false,
+    "rolbypassrls": false,
+    "rolcreatedb": false,
+    "rolcreaterole": false,
+    "rolinherit": false
+  },
+  "rls": [
+    {
+      "name": "asset_settings",
+      "rls": true,
+      "forceRls": true
+    },
+    {
+      "name": "file_import_files",
+      "rls": true,
+      "forceRls": true
+    },
+    {
+      "name": "file_imports",
+      "rls": true,
+      "forceRls": true
+    },
+    {
+      "name": "http_sources",
+      "rls": true,
+      "forceRls": true
+    },
+    {
+      "name": "integration_datasets",
+      "rls": true,
+      "forceRls": true
+    },
+    {
+      "name": "integration_run_rows",
+      "rls": true,
+      "forceRls": true
+    },
+    {
+      "name": "integration_runs",
+      "rls": true,
+      "forceRls": true
+    },
+    {
+      "name": "object_state",
+      "rls": true,
+      "forceRls": true
+    }
+  ],
+  "containers": [
+    {
+      "name": "supabase_auth_metaontoos",
+      "image": "public.ecr.aws/supabase/gotrue:v2.195.0",
+      "ports": "9999/tcp"
+    },
+    {
+      "name": "supabase_db_metaontoos",
+      "image": "public.ecr.aws/supabase/postgres:17.6.1.159",
+      "ports": "127.0.0.1:56422->5432/tcp"
+    },
+    {
+      "name": "supabase_imgproxy_metaontoos",
+      "image": "public.ecr.aws/supabase/imgproxy:v3.8.0",
+      "ports": "8080/tcp"
+    },
+    {
+      "name": "supabase_kong_metaontoos",
+      "image": "3cefb958bcd6",
+      "ports": "127.0.0.1:56421->8443/tcp"
+    },
+    {
+      "name": "supabase_pg_meta_metaontoos",
+      "image": "public.ecr.aws/supabase/postgres-meta:v0.98.0",
+      "ports": "8080/tcp"
+    },
+    {
+      "name": "supabase_rest_metaontoos",
+      "image": "public.ecr.aws/supabase/postgrest:v16.1",
+      "ports": "3000/tcp"
+    },
+    {
+      "name": "supabase_storage_metaontoos",
+      "image": "public.ecr.aws/supabase/storage-api:v1.69.11",
+      "ports": "5000/tcp"
+    },
+    {
+      "name": "supabase_studio_metaontoos",
+      "image": "02843e022ef6",
+      "ports": "127.0.0.1:56423->3000/tcp"
+    }
+  ],
+  "limits": [
+    "Local fixed-workspace metadata and parsed-row digest only.",
+    "Original file count/bytes compared; binary files were not rehashed.",
+    "Container names/images/ports compared, not full service or cloud acceptance."
+  ]
+}

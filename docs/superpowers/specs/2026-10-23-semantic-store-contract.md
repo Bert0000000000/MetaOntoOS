@@ -2,6 +2,8 @@
 
 日期：2026-10-23。状态：G0 实施产物，继承已批准的目标架构 0.2。用户已选择 Neo4j，见 [ADR 0017](../../adr/0017-neo4j-ontology-authority.md)。以下领域接口由 Neo4j 适配器和平台语义内核共同实现，尚未接入平台服务；探针不能代替该实现。
 
+当前已实现独立 `OntologyKernelService` 及 Neo4j 存储，覆盖本契约的首批模型、对象、关系、历史和操作标记能力，[真实验收记录](../../verification/2026-10-23-neo4j-kernel/README.md)单列其范围；SourceResolver、RecoveryStore、通用查询与正式平台身份仍未完整实现。
+
 ## 权威与身份
 
 本体模型、统一身份、平台拥有的关系由本体域负责。领域交易、外部事实和文件各自有权威提供方；向量、全文、血缘投影为可重建数据。关系必须标记 `authoritative` 或 `derived`，不能靠所在数据库推断其权威。
