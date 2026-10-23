@@ -1,0 +1,96 @@
+{
+  "checkedAt": "2026-10-23T11:06:39.503Z",
+  "databases": [
+    "g0_shared_1792753418094",
+    "g0_shared_1792753418094_restore"
+  ],
+  "queries": [
+    "match $x isa product, has identity $k, has workspace $w, has model-version $m, has amount $n, has display-name $d, has visibility $v; sort $k asc; fetch { \"kind\": \"product\", \"key\": $k, \"workspace\": $w, \"version\": $m, \"value\": $n, \"name\": $d, \"visibility\": $v };",
+    "match $x isa material, has identity $k, has workspace $w, has model-version $m, has amount $n, has display-name $d, has visibility $v; sort $k asc; fetch { \"kind\": \"material\", \"key\": $k, \"workspace\": $w, \"version\": $m, \"value\": $n, \"name\": $d, \"visibility\": $v };",
+    "match $x isa supplier, has identity $k, has workspace $w, has model-version $m, has amount $n, has display-name $d, has visibility $v; sort $k asc; fetch { \"kind\": \"supplier\", \"key\": $k, \"workspace\": $w, \"version\": $m, \"value\": $n, \"name\": $d, \"visibility\": $v };",
+    "match $r isa composition, links (parent: $p, child: $c), has identity $k, has workspace $w, has model-version $v, has amount $n, has authority $a; $p has identity $f; $c has identity $t; sort $k asc; fetch { \"key\": $k, \"workspace\": $w, \"version\": $v, \"from\": $f, \"to\": $t, \"quantity\": $n, \"authority\": $a };",
+    "match $r isa supply, links (supplier: $s, material: $m, product: $p), has identity $k, has workspace $w, has model-version $v; $s has identity $sk; $m has identity $mk; $p has identity $pk; sort $k asc; fetch { \"key\": $k, \"workspace\": $w, \"version\": $v, \"supplier\": $sk, \"material\": $mk, \"product\": $pk };",
+    "match $m isa model, has identity $k, has workspace $w, has model-version $v, has state $s; sort $k asc; fetch { \"key\": $k, \"workspace\": $w, \"version\": $v, \"state\": $s };",
+    "match $o isa operation, has identity $k, has amount $n; sort $k asc; fetch { \"key\": $k, \"amount\": $n };"
+  ],
+  "collections": [
+    {
+      "counts": [
+        16,
+        16
+      ],
+      "equal": true
+    },
+    {
+      "counts": [
+        400,
+        400
+      ],
+      "equal": true
+    },
+    {
+      "counts": [
+        4,
+        4
+      ],
+      "equal": true
+    },
+    {
+      "counts": [
+        412,
+        412
+      ],
+      "equal": true
+    },
+    {
+      "counts": [
+        4,
+        4
+      ],
+      "equal": true
+    },
+    {
+      "counts": [
+        4,
+        4
+      ],
+      "equal": true
+    },
+    {
+      "counts": [
+        3,
+        3
+      ],
+      "equal": false,
+      "source": [
+        {
+          "amount": 1,
+          "key": "atomic-request"
+        },
+        {
+          "amount": 1,
+          "key": "concurrent-key"
+        },
+        {
+          "amount": 2,
+          "key": "idempotent-request"
+        }
+      ],
+      "restored": [
+        {
+          "amount": 1,
+          "key": "atomic-request"
+        },
+        {
+          "amount": 1,
+          "key": "concurrent-key"
+        },
+        {
+          "amount": 1,
+          "key": "idempotent-request"
+        }
+      ]
+    }
+  ],
+  "schemaEqual": true
+}

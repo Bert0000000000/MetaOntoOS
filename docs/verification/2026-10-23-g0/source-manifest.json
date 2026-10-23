@@ -1,0 +1,36 @@
+{
+  "revision": "621fc2b5402f1ab627f5e4c95d766dcc5c0825be",
+  "gitStatus": "",
+  "manifest": {
+    "algorithm": "sha256",
+    "files": [
+      {
+        "path": "tools/ontology-g0/fixture.mjs",
+        "bytes": 3541,
+        "sha256": "3c4ea74f80264879b8b9df4071db121a59c33424464e48fd85cc37a5c86395db"
+      },
+      {
+        "path": "tools/ontology-g0/neo4j.mjs",
+        "bytes": 18022,
+        "sha256": "8bdb056eb63c38c98446b6c4258169e2c6bc276d2823d3fb4594d379711fde14"
+      },
+      {
+        "path": "tools/ontology-g0/run.mjs",
+        "bytes": 3498,
+        "sha256": "fc4c15ab0cbb908243f2fbdb26a3bf55f0fa85e0c60218d49352cba2fcb09a99"
+      },
+      {
+        "path": "tools/ontology-g0/runtime.mjs",
+        "bytes": 4056,
+        "sha256": "d477651ed8342ed96e1c4ee186f5b618012a047248653c017a88dc37e0649274"
+      },
+      {
+        "path": "tools/ontology-g0/typedb.mjs",
+        "bytes": 34256,
+        "sha256": "9830f960def60d6bbd7907d3d6c27be65b5f229bf87f0005c32ec8228d39fcf6"
+      }
+    ],
+    "sha256": "7d746566e3c47510252b5cd89d915bfa84920424fc0bcb42bfd183a348222070"
+  },
+  "dirty": false
+}
