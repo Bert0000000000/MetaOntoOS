@@ -10,7 +10,7 @@
 
 **Spec:** ../specs/2026-10-21-ontology-first-database-design.md and ../../discussions/2026-10-21-platform-data-redesign-roadmap.md.
 
-**2026-10-23 status:** This plan's probe tooling and first evidence batch are delivered, including independent review corrections. G0 itself remains open: TypeDB 3 pass/9 partial, Neo4j 1 pass/11 partial. No production engine is selected. See ../../verification/2026-10-23-g0/README.md and ../specs/2026-10-23-semantic-store-contract.md.
+**2026-10-23 status:** This plan's probe tooling and first evidence batch are delivered, including independent review corrections. User subsequently selected Neo4j (../../adr/0017-neo4j-ontology-authority.md). Original evidence remains TypeDB 3 pass/9 partial, Neo4j 1 pass/11 partial; production readiness is not granted. Future implementation focuses on Neo4j plus the platform semantic kernel. See ../../verification/2026-10-23-g0/README.md and ../specs/2026-10-23-semantic-store-contract.md.
 
 ## Global Constraints
 
