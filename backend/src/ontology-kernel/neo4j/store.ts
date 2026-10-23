@@ -1,0 +1,115 @@
+import type {KernelStore,KernelTransaction,ModelKey,ModelRecord,ModelRef,ObjectRecord,OperationRecord,RelationRecord} from '../contracts.ts';
+import {identifier} from '../validation.ts';
+import {Neo4jClient,type ClientOptions,type QueryTransaction} from './client.ts';
+
+/** All keys encode namespace/workspace plus stable domain identity, never elementId. */
+export class Neo4jKernelStore implements KernelStore {
+  private readonly client:Neo4jClient;private readonly namespace:string;
+  constructor(options:ClientOptions&{namespace:string}){identifier(options.namespace);this.namespace=options.namespace;this.client=new Neo4jClient(options);}
+  async initialize(){
+    await this.client.transaction(async tx=>{await tx.query('CREATE CONSTRAINT onto_kernel_key IF NOT EXISTS FOR (n:OntoKernelEntity) REQUIRE n.key IS UNIQUE');});
+  }
+  async transaction<T>(workspaceId:string,write:boolean,callback:(tx:KernelTransaction)=>Promise<T>):Promise<T>{
+    identifier(workspaceId);
+    return this.client.transaction(async tx=>{
+      const scope={namespace:this.namespace,workspaceId};
+      if(write){
+        // The dependent SET obtains the Neo4j exclusive node lock before any validation read.
+        await tx.query(`MERGE (w:OntoKernelEntity:OntoKernelWorkspace {key:$key})
+          ON CREATE SET w.namespace=$namespace,w.workspaceId=$workspaceId,w.lockVersion=0
+          SET w.lockVersion=w.lockVersion+1 RETURN w.lockVersion AS version`,{...scope,key:JSON.stringify([this.namespace,workspaceId,'workspace'])});
+      }
+      return callback(new GraphTransaction(tx,this.namespace,workspaceId));
+    });
+  }
+}
+
+class GraphTransaction implements KernelTransaction {
+  constructor(private readonly tx:QueryTransaction,private readonly namespace:string,private readonly workspaceId:string){}
+  private key(...parts:(string|number)[]){return JSON.stringify([this.namespace,this.workspaceId,...parts]);}
+  private query(statement:string,parameters:Record<string,unknown>={}){return this.tx.query(statement,{...parameters,namespace:this.namespace,workspaceId:this.workspaceId});}
+  async getModel(key:ModelKey,revision?:number):Promise<ModelRecord|null>{
+    const [row]=await this.query(`MATCH (i:OntoKernelModel {namespace:$namespace,workspaceId:$workspaceId,key:$key})-[:HAS_REVISION]->(r:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId})
+      WHERE r.revision=coalesce($revision,i.currentRevision) RETURN properties(r) AS r`,{key:this.key('model',key.modelId,key.version),revision:revision??null});
+    if(!row)return null;const r=row.r;
+    const types=await this.query(`MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,key:$key})-[:HAS_OBJECT_TYPE]->(t:OntoKernelObjectType {namespace:$namespace,workspaceId:$workspaceId}) RETURN properties(t) AS t ORDER BY t.position`,{key:r.key});
+    const properties=await this.query(`MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,key:$key})-[:HAS_OBJECT_TYPE]->(t:OntoKernelObjectType {namespace:$namespace,workspaceId:$workspaceId})-[:HAS_PROPERTY]->(p:OntoKernelPropertyDefinition {namespace:$namespace,workspaceId:$workspaceId}) RETURN t.id AS typeId,properties(p) AS p ORDER BY p.position`,{key:r.key});
+    const relations=await this.query(`MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,key:$key})-[:HAS_RELATION_TYPE]->(t:OntoKernelRelationType {namespace:$namespace,workspaceId:$workspaceId}) RETURN properties(t) AS t ORDER BY t.position`,{key:r.key});
+    const roles=await this.query(`MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,key:$key})-[:HAS_RELATION_TYPE]->(t:OntoKernelRelationType {namespace:$namespace,workspaceId:$workspaceId})-[:HAS_ROLE]->(r:OntoKernelRoleDefinition {namespace:$namespace,workspaceId:$workspaceId}) RETURN t.id AS typeId,properties(r) AS r ORDER BY r.position`,{key:r.key});
+    return {revision:r.revision,status:r.status,digest:r.digest,definition:{modelId:r.modelId,version:r.version,
+      objectTypes:types.map(({t})=>({id:t.id,properties:properties.filter(p=>p.typeId===t.id).map(({p})=>({id:p.id,kind:p.kind,required:p.required}))})),
+      relationTypes:relations.map(({t})=>({id:t.id,roles:roles.filter(role=>role.typeId===t.id).map(({r})=>({id:r.id,objectTypeIds:r.objectTypeIds,min:r.min,max:r.max,...(r.maxRelationsPerObject===undefined?{}:{maxRelationsPerObject:r.maxRelationsPerObject})}))}))}};
+  }
+  async saveModel(record:ModelRecord):Promise<void>{
+    const d=record.definition,modelKey=this.key('model',d.modelId,d.version),revisionKey=this.key('modelRevision',d.modelId,d.version,record.revision);
+    await this.query(`MERGE (i:OntoKernelEntity:OntoKernelModel {key:$modelKey}) ON CREATE SET i.namespace=$namespace,i.workspaceId=$workspaceId,i.modelId=$modelId,i.version=$version
+      CREATE (r:OntoKernelEntity:OntoKernelModelRevision {key:$revisionKey,namespace:$namespace,workspaceId:$workspaceId,modelId:$modelId,version:$version,revision:$revision,status:$status,digest:$digest})
+      CREATE (i)-[:HAS_REVISION]->(r) SET i.currentRevision=$revision`,{modelKey,revisionKey,modelId:d.modelId,version:d.version,revision:record.revision,status:record.status,digest:record.digest});
+    for(const [position,type] of d.objectTypes.entries()){
+      const typeKey=this.key('objectType',d.modelId,d.version,record.revision,type.id);
+      await this.query(`MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,key:$revisionKey})
+        CREATE (t:OntoKernelEntity:OntoKernelObjectType {namespace:$namespace,workspaceId:$workspaceId,key:$typeKey,id:$id,position:$position}) CREATE (m)-[:HAS_OBJECT_TYPE]->(t)`,{revisionKey,typeKey,id:type.id,position});
+      for(const [position,p] of type.properties.entries())await this.query(`MATCH (t:OntoKernelObjectType {namespace:$namespace,workspaceId:$workspaceId,key:$typeKey})
+        CREATE (p:OntoKernelEntity:OntoKernelPropertyDefinition {namespace:$namespace,workspaceId:$workspaceId,key:$key,id:$id,kind:$kind,required:$required,position:$position}) CREATE (t)-[:HAS_PROPERTY]->(p)`,{typeKey,key:this.key('property',d.modelId,d.version,record.revision,type.id,p.id),...p,position});
+    }
+    for(const [position,type] of d.relationTypes.entries()){
+      const typeKey=this.key('relationType',d.modelId,d.version,record.revision,type.id);
+      await this.query(`MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,key:$revisionKey})
+        CREATE (t:OntoKernelEntity:OntoKernelRelationType {namespace:$namespace,workspaceId:$workspaceId,key:$typeKey,id:$id,position:$position}) CREATE (m)-[:HAS_RELATION_TYPE]->(t)`,{revisionKey,typeKey,id:type.id,position});
+      for(const [position,role] of type.roles.entries()){
+        const roleKey=this.key('role',d.modelId,d.version,record.revision,type.id,role.id);
+        await this.query(`MATCH (t:OntoKernelRelationType {namespace:$namespace,workspaceId:$workspaceId,key:$typeKey})
+          CREATE (r:OntoKernelEntity:OntoKernelRoleDefinition {namespace:$namespace,workspaceId:$workspaceId,key:$roleKey,id:$id,objectTypeIds:$objectTypeIds,min:$min,max:$max,maxRelationsPerObject:$limit,position:$position}) CREATE (t)-[:HAS_ROLE]->(r)`,{typeKey,roleKey,...role,limit:role.maxRelationsPerObject??null,position});
+        for(const id of role.objectTypeIds)await this.query(`MATCH (r:OntoKernelRoleDefinition {namespace:$namespace,workspaceId:$workspaceId,key:$roleKey}), (t:OntoKernelObjectType {namespace:$namespace,workspaceId:$workspaceId,key:$typeKey}) CREATE (r)-[:ALLOWS_TYPE]->(t)`,{roleKey,typeKey:this.key('objectType',d.modelId,d.version,record.revision,id)});
+      }
+    }
+  }
+  async getActiveModel(modelId:string):Promise<ModelRef|null>{
+    const [row]=await this.query('MATCH (a:OntoKernelActiveModel {namespace:$namespace,workspaceId:$workspaceId,key:$key}) RETURN a.modelId AS modelId,a.version AS version,a.digest AS digest',{key:this.key('activeModel',modelId)});return row as ModelRef??null;
+  }
+  async setActiveModel(ref:ModelRef):Promise<void>{
+    await this.query(`MERGE (a:OntoKernelEntity:OntoKernelActiveModel {key:$key}) ON CREATE SET a.namespace=$namespace,a.workspaceId=$workspaceId
+      SET a.modelId=$modelId,a.version=$version,a.digest=$digest`,{key:this.key('activeModel',ref.modelId),...ref});
+  }
+  async getObject(objectId:string,revision?:number):Promise<ObjectRecord|null>{
+    const [row]=await this.query(`MATCH (i:OntoKernelObject {namespace:$namespace,workspaceId:$workspaceId,key:$key})-[:HAS_REVISION]->(r:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId})
+      WHERE r.revision=coalesce($revision,i.currentRevision) RETURN properties(r) AS r`,{key:this.key('object',objectId),revision:revision??null});
+    if(!row)return null;const r=row.r;return {objectId:r.objectId,revision:r.revision,typeId:r.typeId,model:{modelId:r.modelId,version:r.modelVersion,digest:r.modelDigest},values:JSON.parse(r.valuesJson)};
+  }
+  async appendObject(record:ObjectRecord):Promise<void>{
+    await this.query(`MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,modelId:$modelId,version:$modelVersion,digest:$modelDigest,status:'published'})-[:HAS_OBJECT_TYPE]->(t:OntoKernelObjectType {namespace:$namespace,workspaceId:$workspaceId,id:$typeId})
+      MERGE (i:OntoKernelEntity:OntoKernelObject {key:$key}) ON CREATE SET i.namespace=$namespace,i.workspaceId=$workspaceId,i.objectId=$objectId
+      CREATE (r:OntoKernelEntity:OntoKernelObjectRevision {key:$revisionKey,namespace:$namespace,workspaceId:$workspaceId,objectId:$objectId,revision:$revision,typeId:$typeId,modelId:$modelId,modelVersion:$modelVersion,modelDigest:$modelDigest,valuesJson:$valuesJson})
+      CREATE (i)-[:HAS_REVISION]->(r) CREATE (r)-[:INSTANCE_OF]->(t) CREATE (r)-[:USES_MODEL]->(m) SET i.currentRevision=$revision`,{
+      key:this.key('object',record.objectId),revisionKey:this.key('objectRevision',record.objectId,record.revision),objectId:record.objectId,revision:record.revision,typeId:record.typeId,modelId:record.model.modelId,modelVersion:record.model.version,modelDigest:record.model.digest,valuesJson:JSON.stringify(record.values)});
+  }
+  private relation(row:{r:any;participants:any[]}):RelationRecord {
+    const r=row.r;return {relationId:r.relationId,revision:r.revision,typeId:r.typeId,model:{modelId:r.modelId,version:r.modelVersion,digest:r.modelDigest},authority:{kind:r.authorityKind},participants:row.participants};
+  }
+  private async relations(key:string|null,revision?:number):Promise<RelationRecord[]>{
+    const rows=await this.query(`MATCH (i:OntoKernelRelation {namespace:$namespace,workspaceId:$workspaceId})-[:HAS_REVISION]->(r:OntoKernelRelationRevision {namespace:$namespace,workspaceId:$workspaceId})
+      WHERE ($key IS NULL OR i.key=$key) AND r.revision=coalesce($revision,i.currentRevision)
+      OPTIONAL MATCH (r)-[p:PARTICIPANT]->(o:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId})
+      WITH r,p,o ORDER BY p.position
+      RETURN properties(r) AS r,collect(CASE WHEN p IS NULL THEN null ELSE {roleId:p.roleId,objectId:o.objectId,objectRevision:p.objectRevision} END) AS participants`,{key,revision:revision??null});return rows.map(row=>this.relation(row as {r:any;participants:any[]}));
+  }
+  async getRelation(relationId:string,revision?:number):Promise<RelationRecord|null>{return (await this.relations(this.key('relation',relationId),revision))[0]??null;}
+  async listRelations():Promise<RelationRecord[]>{return this.relations(null);}
+  async appendRelation(record:RelationRecord):Promise<void>{
+    const revisionKey=this.key('relationRevision',record.relationId,record.revision);
+    await this.query(`MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,modelId:$modelId,version:$modelVersion,digest:$modelDigest,status:'published'})-[:HAS_RELATION_TYPE]->(t:OntoKernelRelationType {namespace:$namespace,workspaceId:$workspaceId,id:$typeId})
+      MERGE (i:OntoKernelEntity:OntoKernelRelation {key:$key}) ON CREATE SET i.namespace=$namespace,i.workspaceId=$workspaceId,i.relationId=$relationId
+      CREATE (r:OntoKernelEntity:OntoKernelRelationRevision {key:$revisionKey,namespace:$namespace,workspaceId:$workspaceId,relationId:$relationId,revision:$revision,typeId:$typeId,modelId:$modelId,modelVersion:$modelVersion,modelDigest:$modelDigest,authorityKind:$authorityKind})
+      CREATE (i)-[:HAS_REVISION]->(r) CREATE (r)-[:INSTANCE_OF]->(t) CREATE (r)-[:USES_MODEL]->(m) SET i.currentRevision=$revision`,{
+      key:this.key('relation',record.relationId),revisionKey,relationId:record.relationId,revision:record.revision,typeId:record.typeId,modelId:record.model.modelId,modelVersion:record.model.version,modelDigest:record.model.digest,authorityKind:record.authority.kind});
+    for(const [position,p] of record.participants.entries())await this.query(`MATCH (r:OntoKernelRelationRevision {namespace:$namespace,workspaceId:$workspaceId,key:$revisionKey}), (o:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId,key:$objectKey})
+      CREATE (r)-[:PARTICIPANT {roleId:$roleId,objectRevision:$objectRevision,position:$position}]->(o)`,{revisionKey,objectKey:this.key('objectRevision',p.objectId,p.objectRevision),...p,position});
+  }
+  async getOperation(operationId:string):Promise<OperationRecord|null>{
+    const [row]=await this.query(`MATCH (o:OntoKernelOperation {namespace:$namespace,workspaceId:$workspaceId,key:$key}) RETURN o.operationId AS operationId,o.principalId AS principalId,o.digest AS digest,o.resultJson AS resultJson`,{key:this.key('operation',operationId)});
+    return row?{operationId:row.operationId,principalId:row.principalId,digest:row.digest,result:JSON.parse(row.resultJson)}:null;
+  }
+  async saveOperation(record:OperationRecord):Promise<void>{
+    await this.query(`CREATE (o:OntoKernelEntity:OntoKernelOperation {namespace:$namespace,workspaceId:$workspaceId,key:$key,operationId:$operationId,principalId:$principalId,digest:$digest,resultJson:$resultJson})`,{key:this.key('operation',record.operationId),operationId:record.operationId,principalId:record.principalId,digest:record.digest,resultJson:JSON.stringify(record.result)});
+  }
+}

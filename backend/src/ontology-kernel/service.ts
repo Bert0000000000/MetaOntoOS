@@ -1,0 +1,106 @@
+import {KernelError,StoreOutcomeUnknown,type Actor,type Authorizer,type AuthorizationRequest,type Command,type CommandResult,type KernelStore,type KernelTransaction,type ModelKey,type ModelRef,type ObjectRecord,type Receipt} from './contracts.ts';
+import {canonicalDigest,fail,identifier,revision,shape,validateModel,validateObject,validateRelation} from './validation.ts';
+
+/** Trusted server code supplies both the actor and authorizer; this class is not an HTTP authentication layer. */
+export class OntologyKernelService {
+  constructor(private readonly store:KernelStore,private readonly authorizer:Authorizer){if(typeof authorizer!=='function')fail('AUTHORIZER_REQUIRED');}
+  private authorization(actor:Actor,workspaceId:string){
+    identifier(actor?.principalId);identifier(workspaceId);
+    const requests:AuthorizationRequest[]=[];let revision:string|undefined;
+    const authorize=async(request:AuthorizationRequest)=>{
+      let decision:{revision:string};
+      try{decision=await this.authorizer(request);}catch(error){if(error instanceof KernelError&&error.code==='FORBIDDEN')fail('FORBIDDEN');fail('AUTHORIZATION_UNAVAILABLE');}
+      if(!decision||typeof decision.revision!=='string'||!decision.revision)fail('AUTHORIZATION_UNAVAILABLE');
+      if(revision!==undefined&&revision!==decision.revision)fail('AUTHORIZATION_CHANGED');revision=decision.revision;
+    };
+    return {check:async(action:AuthorizationRequest['action'],resourceId?:string,field?:string)=>{
+      const request={principalId:actor.principalId,workspaceId,action,...(resourceId===undefined?{}:{resourceId}),...(field===undefined?{}:{field})};
+      await authorize(request);requests.push(request);
+    },recheck:async()=>{for(const request of requests)await authorize(request);}};
+  }
+  private expected(expected:number,actual:number){if(expected!==actual)throw new KernelError('REVISION_CONFLICT','Revision conflict',actual);}
+  private async published(tx:KernelTransaction,ref:ModelRef){
+    identifier(ref?.modelId);identifier(ref?.version);identifier(ref?.digest);
+    const model=await tx.getModel({modelId:ref.modelId,version:ref.version}),active=await tx.getActiveModel(ref.modelId);
+    if(!model||model.status!=='published'||!active||canonicalDigest(active)!==canonicalDigest(ref)||model.digest!==ref.digest)fail('MODEL_NOT_ACTIVE');
+    return model.definition;
+  }
+  async execute(actor:Actor,input:Command):Promise<CommandResult>{
+    const operationId=typeof input?.operationId==='string'?input.operationId:'';
+    try{
+      canonicalDigest(input);shape(input,['workspaceId','operationId','expectedRevision','kind','payload']);const command=structuredClone(input);identifier(command.operationId);revision(command.expectedRevision);
+      const principal={...actor},auth=this.authorization(principal,command.workspaceId);
+      const actions={saveModel:'model:write',publishModel:'model:write',putObject:'object:write',putRelation:'relation:write'} as const;
+      if(!Object.hasOwn(actions,command.kind))fail('INVALID_COMMAND');
+      const entityId=command.kind==='putObject'?command.payload.objectId:command.kind==='putRelation'?command.payload.relationId:command.payload.modelId;
+      identifier(entityId);await auth.check(actions[command.kind],entityId);
+      if(command.kind==='putObject'){for(const field of Object.keys(command.payload.values??{}))await auth.check('object:write',entityId,field);}
+      if(command.kind==='putRelation'){if(!Array.isArray(command.payload.participants))fail('INVALID_PARTICIPANTS');for(const p of command.payload.participants){identifier(p.objectId);await auth.check('object:read',p.objectId);}}
+      const digest=canonicalDigest(command);
+      return await this.store.transaction(command.workspaceId,true,async tx=>{
+        const prior=await tx.getOperation(command.operationId);
+        if(prior){
+          if(prior.principalId!==principal.principalId)fail('FORBIDDEN');
+          if(prior.digest!==digest)fail('OPERATION_CONFLICT');
+          await auth.recheck();return prior.result;
+        }
+        let receipt:Receipt;
+        if(command.kind==='saveModel'){
+          validateModel(command.payload,false);const previous=await tx.getModel({modelId:command.payload.modelId,version:command.payload.version});
+          this.expected(command.expectedRevision,previous?.revision??0);if(previous?.status==='published')fail('MODEL_IMMUTABLE');
+          const next={definition:command.payload,revision:(previous?.revision??0)+1,status:'draft' as const,digest:canonicalDigest(command.payload)};
+          await tx.saveModel(next);receipt={kind:command.kind,entityId,revision:next.revision};
+        }else if(command.kind==='publishModel'){
+          shape(command.payload,['modelId','version']);identifier(command.payload.version);const previous=await tx.getModel(command.payload);this.expected(command.expectedRevision,previous?.revision??0);
+          if(!previous)fail('MODEL_NOT_FOUND');if(previous.status==='published')fail('MODEL_IMMUTABLE');validateModel(previous.definition,true);
+          const next={...previous,status:'published' as const,revision:previous.revision+1};await tx.saveModel(next);
+          await tx.setActiveModel({...command.payload,digest:next.digest});receipt={kind:command.kind,entityId,revision:next.revision};
+        }else if(command.kind==='putObject'){
+          const model=await this.published(tx,command.payload.model);validateObject(command.payload,model);
+          const previous=await tx.getObject(entityId);this.expected(command.expectedRevision,previous?.revision??0);
+          for(const field of Object.keys(previous?.values??{})){if(!Object.hasOwn(command.payload.values,field))await auth.check('object:write',entityId,field);}
+          const next={...command.payload,revision:(previous?.revision??0)+1};await tx.appendObject(next);receipt={kind:command.kind,entityId,revision:next.revision};
+        }else{
+          const model=await this.published(tx,command.payload.model),previous=await tx.getRelation(entityId);this.expected(command.expectedRevision,previous?.revision??0);
+          const objects:ObjectRecord[]=[];for(const id of new Set(command.payload.participants.map(p=>p.objectId))){const object=await tx.getObject(id);if(object)objects.push(object);}
+          const participants=validateRelation(command.payload,model,objects,await tx.listRelations());
+          const next={...command.payload,participants,revision:(previous?.revision??0)+1};await tx.appendRelation(next);receipt={kind:command.kind,entityId,revision:next.revision};
+        }
+        const result:Extract<CommandResult,{state:'committed'}>={state:'committed',operationId:command.operationId,receipt};
+        await tx.saveOperation({operationId:command.operationId,principalId:principal.principalId,digest,result});
+        await auth.recheck();return result;
+      });
+    }catch(error){
+      if(error instanceof StoreOutcomeUnknown)return {state:'unknown',operationId,reconciliationRequired:true};
+      if(error instanceof KernelError){
+        if(error.code==='OPERATION_CONFLICT'||error.code==='REVISION_CONFLICT')return {state:'conflict',operationId,code:error.code,...(error.actualRevision===undefined?{}:{actualRevision:error.actualRevision})};
+        return {state:'rejected',operationId,code:error.code};
+      }
+      throw new KernelError('KERNEL_UNAVAILABLE','Semantic service unavailable');
+    }
+  }
+  async readModel(actor:Actor,input:{workspaceId:string;key:ModelKey;revision?:number}){
+    const scope=structuredClone(input),auth=this.authorization({...actor},scope.workspaceId);identifier(scope.key.modelId);identifier(scope.key.version);if(scope.revision!==undefined)revision(scope.revision);
+    await auth.check('model:read',scope.key.modelId);
+    return this.store.transaction(scope.workspaceId,false,async tx=>{const result=await tx.getModel(scope.key,scope.revision);await auth.recheck();return result;});
+  }
+  async readObject(actor:Actor,input:{workspaceId:string;objectId:string;revision?:number}){
+    const scope=structuredClone(input),auth=this.authorization({...actor},scope.workspaceId);identifier(scope.objectId);if(scope.revision!==undefined)revision(scope.revision);await auth.check('object:read',scope.objectId);
+    return this.store.transaction(scope.workspaceId,false,async tx=>{
+      const object=await tx.getObject(scope.objectId,scope.revision);if(!object){await auth.recheck();return null;}
+      const values:ObjectRecord['values']={};for(const [field,value] of Object.entries(object.values)){
+        try{await auth.check('object:read',scope.objectId,field);Object.defineProperty(values,field,{value,enumerable:true,writable:true,configurable:true});}
+        catch(error){if(!(error instanceof KernelError&&error.code==='FORBIDDEN'))throw error;}
+      }
+      await auth.recheck();return {...object,values};
+    });
+  }
+  async readRelation(actor:Actor,input:{workspaceId:string;relationId:string;revision?:number}){
+    const scope=structuredClone(input),auth=this.authorization({...actor},scope.workspaceId);identifier(scope.relationId);if(scope.revision!==undefined)revision(scope.revision);await auth.check('relation:read',scope.relationId);
+    return this.store.transaction(scope.workspaceId,false,async tx=>{const result=await tx.getRelation(scope.relationId,scope.revision);if(result)for(const p of result.participants)await auth.check('object:read',p.objectId);await auth.recheck();return result;});
+  }
+  async readOperation(actor:Actor,input:{workspaceId:string;operationId:string}){
+    const scope=structuredClone(input),principal={...actor},auth=this.authorization(principal,scope.workspaceId);identifier(scope.operationId);await auth.check('operation:read',scope.operationId);
+    return this.store.transaction(scope.workspaceId,false,async tx=>{const result=await tx.getOperation(scope.operationId);if(result&&result.principalId!==principal.principalId)fail('FORBIDDEN');await auth.recheck();return result;});
+  }
+}
