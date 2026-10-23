@@ -13,6 +13,8 @@ Evidence is written to `.superpowers/sdd/2026-10-23-neo4j-semantic-kernel/g1-<na
 
 This batch provides first-class model/type/property/role definitions, immutable publication and revisions, stable instance identity, role participation pinned to object revisions, workspaces serialized by a database write lock, current authorization checks, property projection, idempotent operation markers and unknown commit reconciliation. All service instances must share a trusted authorizer with a consistent workspace authorization revision. The server supplies actor identity; the test authorizer is not platform authentication. `readOperation` is restricted to the original principal. The store and raw client are internal server adapters, not user-facing query APIs.
 
+Replacing a relation authorizes both its previous and requested participants inside the transaction and rechecks them before commit. Idempotent replay derives the original removed fields/participants from the receipt's immutable previous revision and applies current permissions; later state cannot shrink that authorization scope. This internal derivation adds no authorization details to public operation records.
+
 Focused verification (from `backend`):
 
 ```powershell

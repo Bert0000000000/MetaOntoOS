@@ -23,7 +23,7 @@ const actor={principalId:'alice'};
 const definition:ModelDefinition={modelId:'m',version:'1',objectTypes:[{id:'thing',properties:[{id:'name',kind:'string',required:true},{id:'secret',kind:'string',required:false}]}],relationTypes:[]};
 const allow:Authorizer=async()=>({revision:'1'});
 const command=(operationId:string,kind:Command['kind'],payload:any,expectedRevision=0):Command=>({workspaceId:'w',operationId,kind,payload,expectedRevision} as Command);
-async function ready(authorizer=allow){const store=memoryStore(),service=new OntologyKernelService(store,authorizer);await service.execute(actor,command('save','saveModel',definition));await service.execute(actor,command('pub','publishModel',{modelId:'m',version:'1'},1));return {store,service};}
+async function ready(authorizer=allow,model=definition){const store=memoryStore(),service=new OntologyKernelService(store,authorizer);await service.execute(actor,command('save','saveModel',model));await service.execute(actor,command('pub','publishModel',{modelId:model.modelId,version:model.version},1));return {store,service};}
 const object={objectId:'o',typeId:'thing',model:{modelId:'m',version:'1',digest:canonicalDigest(definition)},values:{name:'one',secret:'hidden'}};
 test('authorization provider is mandatory and denied requests cannot create operation markers',async()=>{
   assert.throws(()=>new OntologyKernelService(memoryStore(),undefined as any),{code:'AUTHORIZER_REQUIRED'});
@@ -72,4 +72,41 @@ test('caller mutation during authorization cannot change operation ownership',as
   const service=new OntologyKernelService(store,async()=>{caller.principalId='bob';return {revision:'1'};});
   const result=await service.execute(caller,command('save','saveModel',definition));assert.equal(result.state,'committed');
   const marker=await new OntologyKernelService(store,allow).readOperation(actor,{workspaceId:'w',operationId:'save'});assert.equal(marker?.principalId,'alice');
+});
+test('relation replacement checks removed participants and preserves relation and marker on denial',async()=>{
+  const model={...definition,relationTypes:[{id:'optional',roles:[{id:'member',objectTypeIds:['thing'],min:0,max:1}]}]};
+  const {store,service}=await ready(allow,model),ref={...object.model,digest:canonicalDigest(model)};
+  assert.equal((await service.execute(actor,command('object','putObject',{...object,model:ref}))).state,'committed');
+  const relation={relationId:'r',model:ref,typeId:'optional',authority:{kind:'platform'},participants:[{roleId:'member',objectId:'o'}]};
+  assert.equal((await service.execute(actor,command('relation','putRelation',relation))).state,'committed');
+  const before=await service.readRelation(actor,{workspaceId:'w',relationId:'r'});let hiddenObjectChecks=0;
+  const limited=new OntologyKernelService(store,async r=>{if(r.action==='object:read'&&r.resourceId==='o'){hiddenObjectChecks++;throw new KernelError('FORBIDDEN','Denied');}return {revision:'1'};});
+  const removal=command('remove','putRelation',{...relation,participants:[]},1);
+  assert.deepEqual(await limited.execute(actor,removal),{state:'rejected',operationId:'remove',code:'FORBIDDEN'});
+  assert.equal(hiddenObjectChecks,1);assert.deepEqual(await service.readRelation(actor,{workspaceId:'w',relationId:'r'}),before);
+  assert.equal(await service.readOperation(actor,{workspaceId:'w',operationId:'remove'}),null);
+  let removedParticipantChecks=0;
+  const revokedBeforeCommit=new OntologyKernelService(store,async r=>{
+    if(r.action==='object:read'&&r.resourceId==='o'&&++removedParticipantChecks===2)throw new KernelError('FORBIDDEN','Denied');
+    return {revision:'1'};
+  });
+  assert.deepEqual(await revokedBeforeCommit.execute(actor,{...removal,operationId:'late-remove'}),{state:'rejected',operationId:'late-remove',code:'FORBIDDEN'});
+  assert.equal(removedParticipantChecks,2);assert.deepEqual(await service.readRelation(actor,{workspaceId:'w',relationId:'r'}),before);
+  assert.equal(await service.readOperation(actor,{workspaceId:'w',operationId:'late-remove'}),null);
+  // A successful removal must still require the removed participant on later replay.
+  assert.equal((await service.execute(actor,removal)).state,'committed');hiddenObjectChecks=0;
+  assert.deepEqual(await limited.execute(actor,removal),{state:'rejected',operationId:'remove',code:'FORBIDDEN'});
+  assert.equal(hiddenObjectChecks,1);assert.equal((await service.readRelation(actor,{workspaceId:'w',relationId:'r'}))?.revision,2);
+});
+test('replay restores removed-field authorization from original history even after newer writes',async()=>{
+  const {store,service}=await ready();await service.execute(actor,command('put','putObject',object));
+  const removal=command('remove-secret','putObject',{...object,values:{name:'two'}},1);
+  assert.equal((await service.execute(actor,removal)).state,'committed');
+  await service.execute(actor,command('later','putObject',{...object,values:{name:'three'}},2));
+  const marker=await service.readOperation(actor,{workspaceId:'w',operationId:'remove-secret'});let secretFieldChecks=0;
+  const limited=new OntologyKernelService(store,async r=>{if(r.action==='object:write'&&r.field==='secret'){secretFieldChecks++;throw new KernelError('FORBIDDEN','Denied');}return {revision:'1'};});
+  assert.deepEqual(await limited.execute(actor,removal),{state:'rejected',operationId:'remove-secret',code:'FORBIDDEN'});
+  assert.equal(secretFieldChecks,1);assert.equal((await service.readObject(actor,{workspaceId:'w',objectId:'o'}))?.revision,3);
+  assert.deepEqual(await service.readOperation(actor,{workspaceId:'w',operationId:'remove-secret'}),marker);
+  assert.deepEqual(Object.keys(marker!).sort(),['digest','operationId','principalId','result']);
 });

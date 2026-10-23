@@ -42,6 +42,18 @@ export class OntologyKernelService {
         if(prior){
           if(prior.principalId!==principal.principalId)fail('FORBIDDEN');
           if(prior.digest!==digest)fail('OPERATION_CONFLICT');
+          // The original previous revision, rather than current state, defines removed fields/participants.
+          // Derive this server-internal scope from immutable history; do not expose it in operation records.
+          const previousRevision=prior.result.receipt.revision-1;
+          if(command.kind==='putObject'&&previousRevision>0){
+            const previous=await tx.getObject(entityId,previousRevision);if(!previous)fail('HISTORY_UNAVAILABLE');
+            for(const field of Object.keys(previous.values)){if(!Object.hasOwn(command.payload.values,field))await auth.check('object:write',entityId,field);}
+          }else if(command.kind==='putRelation'){
+            const previous=previousRevision>0?await tx.getRelation(entityId,previousRevision):null;
+            if(previousRevision>0&&!previous)fail('HISTORY_UNAVAILABLE');
+            const objectIds=new Set([...command.payload.participants,...(previous?.participants??[])].map(p=>p.objectId));
+            for(const objectId of objectIds)await auth.check('object:read',objectId);
+          }
           await auth.recheck();return prior.result;
         }
         let receipt:Receipt;
@@ -62,6 +74,8 @@ export class OntologyKernelService {
           const next={...command.payload,revision:(previous?.revision??0)+1};await tx.appendObject(next);receipt={kind:command.kind,entityId,revision:next.revision};
         }else{
           const model=await this.published(tx,command.payload.model),previous=await tx.getRelation(entityId);this.expected(command.expectedRevision,previous?.revision??0);
+          const affectedObjects=new Set([...command.payload.participants,...(previous?.participants??[])].map(p=>p.objectId));
+          for(const objectId of affectedObjects)await auth.check('object:read',objectId);
           const objects:ObjectRecord[]=[];for(const id of new Set(command.payload.participants.map(p=>p.objectId))){const object=await tx.getObject(id);if(object)objects.push(object);}
           const participants=validateRelation(command.payload,model,objects,await tx.listRelations());
           const next={...command.payload,participants,revision:(previous?.revision??0)+1};await tx.appendRelation(next);receipt={kind:command.kind,entityId,revision:next.revision};

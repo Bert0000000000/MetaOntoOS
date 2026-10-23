@@ -154,6 +154,37 @@ try{
     const [identities]=await query(`MATCH (o:OntoKernelObject {namespace:$namespace,workspaceId:$workspaceId,objectId:'p1'})-[:HAS_REVISION]->(r:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId}) RETURN count(DISTINCT o) AS identities,count(r) AS revisions`);assert.deepEqual(identities,{identities:1,revisions:3});
     snapshots.graph={definitions,identities};
   });
+  const authModel={modelId:'authorization-regression',version:'1',objectTypes:[{id:'thing',properties:[{id:'name',kind:'string',required:true},{id:'secret',kind:'string',required:false}]}],relationTypes:[{id:'optional',roles:[{id:'member',objectTypeIds:['thing'],min:0,max:1}]}]};
+  const authRef={modelId:authModel.modelId,version:authModel.version,digest:canonicalDigest(authModel)};
+  await check('relation removal authorizes old participants and rollback protects relation and marker',async()=>{
+    committed(await execute('auth-model','saveModel',authModel));committed(await execute('auth-publish','publishModel',{modelId:authRef.modelId,version:authRef.version},1));
+    committed(await execute('auth-hidden','putObject',{objectId:'auth-hidden',model:authRef,typeId:'thing',values:{name:'Synthetic hidden participant',secret:'Synthetic protected field'}}));
+    const relation={relationId:'auth-relation',model:authRef,typeId:'optional',authority:{kind:'platform'},participants:[{roleId:'member',objectId:'auth-hidden'}]};
+    committed(await execute('auth-relation','putRelation',relation));const before=await service.readRelation(alice,{workspaceId,relationId:'auth-relation'});
+    let hiddenObjectChecks=0;
+    const limited=new OntologyKernelService(new Neo4jKernelStore(options),async r=>{if(r.action==='object:read'&&r.resourceId==='auth-hidden'){hiddenObjectChecks++;throw new KernelError('FORBIDDEN','Synthetic participant denied');}return authorizer(r);});
+    const removal=command('auth-remove','putRelation',{...relation,participants:[]},1);
+    rejected(await limited.execute(alice,removal),'FORBIDDEN');assert.equal(hiddenObjectChecks,1);
+    assert.deepEqual(await service.readRelation(alice,{workspaceId,relationId:'auth-relation'}),before);assert.equal(await service.readOperation(alice,{workspaceId,operationId:'auth-remove'}),null);
+    let removedParticipantChecks=0;
+    const revokeBeforeCommit=new OntologyKernelService(new Neo4jKernelStore(options),async r=>{if(r.action==='object:read'&&r.resourceId==='auth-hidden'&&++removedParticipantChecks===2)throw new KernelError('FORBIDDEN','Synthetic participant revoked');return authorizer(r);});
+    rejected(await revokeBeforeCommit.execute(alice,{...removal,operationId:'auth-late-remove'}),'FORBIDDEN');assert.equal(removedParticipantChecks,2);
+    assert.deepEqual(await service.readRelation(alice,{workspaceId,relationId:'auth-relation'}),before);assert.equal(await service.readOperation(alice,{workspaceId,operationId:'auth-late-remove'}),null);
+    committed(await service.execute(alice,removal));hiddenObjectChecks=0;rejected(await limited.execute(alice,removal),'FORBIDDEN');assert.equal(hiddenObjectChecks,1);
+    assert.equal((await service.readRelation(alice,{workspaceId,relationId:'auth-relation'})).revision,2);
+    snapshots.removedParticipantAuthorization={deniedInitialRemoval:true,preCommitParticipantChecks:removedParticipantChecks,preCommitFailureRolledBack:true,revokedReplayCheckedOriginalParticipant:true,finalRevision:2};
+  });
+  await check('replay of field removal restores original authorization scope after revocation',async()=>{
+    const removal=command('auth-remove-secret','putObject',{objectId:'auth-hidden',model:authRef,typeId:'thing',values:{name:'Synthetic field removed'}},1);
+    committed(await service.execute(alice,removal));committed(await execute('auth-later-object','putObject',{...removal.payload,values:{name:'Synthetic later revision'}},2));
+    const marker=await service.readOperation(alice,{workspaceId,operationId:'auth-remove-secret'});let secretFieldChecks=0;
+    const revokedField=new OntologyKernelService(new Neo4jKernelStore(options),async r=>{if(r.action==='object:write'&&r.field==='secret'){secretFieldChecks++;throw new KernelError('FORBIDDEN','Synthetic field revoked');}return authorizer(r);});
+    rejected(await revokedField.execute(alice,removal),'FORBIDDEN');assert.equal(secretFieldChecks,1);
+    assert.equal((await service.readObject(alice,{workspaceId,objectId:'auth-hidden'})).revision,3);
+    assert.deepEqual(await service.readOperation(alice,{workspaceId,operationId:'auth-remove-secret'}),marker);
+    assert.deepEqual(Object.keys(marker).sort(),['digest','operationId','principalId','result']);
+    snapshots.removedFieldReplayAuthorization={secretFieldChecks,replayState:'rejected',code:'FORBIDDEN',currentRevision:3,originalMarkerUnchanged:true,publicOperationKeys:Object.keys(marker).sort()};
+  });
   await check('real HTTP proxy loses a successful commit response; marker reconciles without duplicate',async()=>{
     proxy=await droppingProxy(runtime.metadata.origin);
     const uncertainService=new OntologyKernelService(new Neo4jKernelStore({...options,origin:proxy.origin}),authorizer);
