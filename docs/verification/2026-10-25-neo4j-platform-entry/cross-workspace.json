@@ -1,0 +1,19 @@
+{
+  "checks": [
+    {
+      "name": "real second GoTrue workspace cannot use first session/account or read its graph",
+      "status": "pass",
+      "workspaceId": "g2_cross_1fe36cf975",
+      "newAccountId": "b82a6ac8-8ca0-4948-be8a-13eb6bf26b08",
+      "models": 0,
+      "objectAbsent": true,
+      "relationAbsent": true
+    },
+    {
+      "name": "original workspace configuration and session restored with prior graph data",
+      "status": "pass"
+    }
+  ],
+  "originalConfigSha256": "bfaaf7e2ce07654e3556b8c5c05a8a17d3e4fffeed985703c86bfed7a1ffc053",
+  "restoredConfigSha256": "bfaaf7e2ce07654e3556b8c5c05a8a17d3e4fffeed985703c86bfed7a1ffc053"
+}

@@ -1,0 +1,47 @@
+{
+  "date": "2026-10-25",
+  "backend": {
+    "source": "f138bf3cad1170cce775db9f2451be1f6842e724",
+    "command": "npm test",
+    "exitCode": 0,
+    "tests": 315,
+    "pass": 315,
+    "fail": 0,
+    "skipped": 0,
+    "durationMs": 213450.8673,
+    "log": ".local/ontology-platform-acceptance/backend-full-tests.log"
+  },
+  "database": {
+    "source": "f138bf3cad1170cce775db9f2451be1f6842e724",
+    "command": "npm run test:db",
+    "exitCode": 0,
+    "tests": 151,
+    "pass": 151,
+    "fail": 0,
+    "skipped": 0,
+    "durationMs": 114489.2975,
+    "log": ".local/ontology-platform-acceptance/backend-db-tests.log"
+  },
+  "frontend": {
+    "source": "45fb11d5379cdbda9250d1297449cb3baa8d66a3",
+    "tests": 76,
+    "pass": 76,
+    "fail": 0,
+    "skipped": 0,
+    "typechecks": [
+      "frontend website/workbench",
+      "dsh-workbench"
+    ],
+    "builds": [
+      "frontend production",
+      "isolated official dsh client"
+    ],
+    "evidence": "Task2 report, covering RED/GREEN tests and build output"
+  },
+  "environment": {
+    "database": "metaontoos_personal_ai_146ddc8ebf",
+    "workspace": "dedicated baseline test workspace; separate real-account UI workspace",
+    "mode": "NODE_ENV=test; METAONTOOS_ACCEPTANCE_MUTATIONS=true",
+    "businessRowsCopied": 0
+  }
+}

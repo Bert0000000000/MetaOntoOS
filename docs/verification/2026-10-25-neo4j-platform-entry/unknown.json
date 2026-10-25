@@ -1,0 +1,32 @@
+{
+  "startedAt": "2026-10-25T10-31-56-052Z",
+  "checks": [
+    {
+      "name": "actual committed bookmark withheld once yields HTTP unknown",
+      "status": "pass",
+      "proxyPort": 51339,
+      "upstreamCommitConfirmed": true,
+      "response": {
+        "state": "unknown",
+        "operationId": "unknown_a4cabfb83a",
+        "reconciliationRequired": true
+      }
+    },
+    {
+      "name": "restored configuration, operation readback and same-id replay prove one commit",
+      "status": "pass",
+      "originalConfigSha256": "bfaaf7e2ce07654e3556b8c5c05a8a17d3e4fffeed985703c86bfed7a1ffc053",
+      "configurationRestored": true,
+      "independentGraph": [
+        {
+          "revisions": 1,
+          "markers": 1
+        }
+      ],
+      "operationId": "unknown_a4cabfb83a"
+    }
+  ],
+  "dropped": 1,
+  "confirmedBookmark": true,
+  "restoredConfigSha256": "bfaaf7e2ce07654e3556b8c5c05a8a17d3e4fffeed985703c86bfed7a1ffc053"
+}

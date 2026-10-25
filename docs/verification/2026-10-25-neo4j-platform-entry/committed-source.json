@@ -1,0 +1,14 @@
+{
+  "capturedHead": "d79534c8beadadea2ba45851f0c126cc6d59bed4",
+  "committedHead": "72ebbd63c1c52612e6b26e741839290c836e0c4e",
+  "manifestSha256": "7cd736b098d2980282c9c226117c646c8087aecd78f44a7a750bfdf5211deba2",
+  "receiptManifestSha256": "7cd736b098d2980282c9c226117c646c8087aecd78f44a7a750bfdf5211deba2",
+  "files": 338,
+  "allFilesMatchCommittedContent": true,
+  "failures": [],
+  "preexistingCrlfBlobs": [
+    "frontend/packages/workbench/src/features/ontology/schema/schema-graph.css",
+    "frontend/packages/workbench/src/features/ontology/schema/schema-layout.ts"
+  ],
+  "comparison": "Raw runtime SHA256 must match every receipt entry. HEAD blob must match raw bytes or repository-filtered hash-object bytes. Existing schema-graph.css/schema-layout.ts are i/crlf w/crlf and match raw HEAD blobs; other checkout-only CRLF is handled by Git filters. Preliminary checks retained in ignored evidence."
+}

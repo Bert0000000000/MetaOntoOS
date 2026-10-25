@@ -1,0 +1,1997 @@
+{
+  "startedAt": "2026-10-25T10:57:25.646Z",
+  "databaseName": "metaontoos_personal_ai_146ddc8ebf",
+  "workspaceId": "g2_ui_146ddc8ebf",
+  "checks": [
+    {
+      "name": "real GoTrue initializes or logs in only the generated administrator",
+      "status": "pass",
+      "ms": 358,
+      "detail": {
+        "providerUserMatchesPlatformAccount": true
+      }
+    },
+    {
+      "name": "anonymous access and caller-supplied identities are rejected",
+      "status": "pass",
+      "ms": 76
+    },
+    {
+      "name": "administrator publishes model and creates durable objects and relation over HTTP",
+      "status": "pass",
+      "ms": 1541,
+      "detail": {
+        "catalog": {
+          "engine": "neo4j",
+          "dataRevision": "57",
+          "authorizationRevision": "103",
+          "models": [
+            {
+              "model": {
+                "modelId": "acceptance_evolution",
+                "version": "1",
+                "digest": "729d0ed096de5ea43208ed917d0a8a4b88a3cc13674cc307305466650af532e4"
+              },
+              "active": false,
+              "objectTypes": [
+                {
+                  "id": "product",
+                  "propertyCount": 2
+                }
+              ],
+              "relationTypes": []
+            },
+            {
+              "model": {
+                "modelId": "acceptance_evolution",
+                "version": "2",
+                "digest": "235ccede2c382f7ed61ce82639457e5527bf0341db6c7e7358d5473fa9e4d266"
+              },
+              "active": true,
+              "objectTypes": [
+                {
+                  "id": "product",
+                  "propertyCount": 3
+                }
+              ],
+              "relationTypes": []
+            },
+            {
+              "model": {
+                "modelId": "acceptance_supply",
+                "version": "1",
+                "digest": "207d39f5b54322894e4f29a2da05e7810e014b5c50b835fecfc71ff330f34c3e"
+              },
+              "active": true,
+              "objectTypes": [
+                {
+                  "id": "product",
+                  "propertyCount": 2
+                },
+                {
+                  "id": "supplier",
+                  "propertyCount": 1
+                }
+              ],
+              "relationTypes": [
+                {
+                  "id": "supply",
+                  "roles": [
+                    {
+                      "id": "product",
+                      "objectTypeIds": [
+                        "product"
+                      ],
+                      "min": 1,
+                      "max": 1
+                    },
+                    {
+                      "id": "supplier",
+                      "objectTypeIds": [
+                        "supplier"
+                      ],
+                      "min": 1,
+                      "max": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "objectRevision": 2,
+        "relationRevision": 1
+      }
+    },
+    {
+      "name": "three generated real accounts enforce published field permissions and deny missing grants",
+      "status": "pass",
+      "ms": 1622,
+      "detail": {
+        "current": {
+          "objectId": "g2_product",
+          "revision": 2,
+          "typeId": "product",
+          "model": {
+            "modelId": "acceptance_supply",
+            "version": "1",
+            "digest": "207d39f5b54322894e4f29a2da05e7810e014b5c50b835fecfc71ff330f34c3e"
+          },
+          "values": {
+            "name": "真实账号验收产品"
+          }
+        },
+        "history": {
+          "objectId": "g2_product",
+          "revision": 1,
+          "typeId": "product",
+          "model": {
+            "modelId": "acceptance_supply",
+            "version": "1",
+            "digest": "207d39f5b54322894e4f29a2da05e7810e014b5c50b835fecfc71ff330f34c3e"
+          },
+          "values": {
+            "name": "真实账号验收产品"
+          }
+        }
+      }
+    },
+    {
+      "name": "draft permissions do not grant access; publish and maintenance permissions stay separate; own scope fails closed",
+      "status": "pass",
+      "ms": 1271
+    },
+    {
+      "name": "current permission revocation protects history and logout invalidates the persisted session",
+      "status": "pass",
+      "ms": 839
+    },
+    {
+      "name": "independent Neo4j readback confirms exact namespace, workspace, versions and idempotency",
+      "status": "pass",
+      "ms": 450,
+      "detail": {
+        "revisionCount": 2,
+        "revisions": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "name": "owned backend restart preserves real account session and exact graph data",
+      "status": "pass",
+      "ms": 4365,
+      "detail": {
+        "name": "backend",
+        "previousPid": 58828,
+        "pid": 3100,
+        "sourceHead": "d79534c8beadadea2ba45851f0c126cc6d59bed4",
+        "sourceManifestSha256": "7cd736b098d2980282c9c226117c646c8087aecd78f44a7a750bfdf5211deba2"
+      }
+    },
+    {
+      "name": "official workbench login displays Neo4j data, object details and history",
+      "status": "pass",
+      "ms": 9557
+    },
+    {
+      "name": "official host preserves real committed rejected and conflict command results; v2 current object reads v1 history",
+      "status": "pass",
+      "ms": 6112,
+      "detail": {
+        "currentModel": {
+          "modelId": "acceptance_evolution",
+          "version": "2",
+          "digest": "235ccede2c382f7ed61ce82639457e5527bf0341db6c7e7358d5473fa9e4d266"
+        },
+        "historicalModel": {
+          "modelId": "acceptance_evolution",
+          "version": "1",
+          "digest": "729d0ed096de5ea43208ed917d0a8a4b88a3cc13674cc307305466650af532e4"
+        },
+        "currentRevision": 2,
+        "historicalRevision": 1,
+        "knownCommandResults": {
+          "committed": {
+            "state": "committed",
+            "operationId": "g2-evolution-object-v2",
+            "receipt": {
+              "kind": "putObject",
+              "entityId": "g2_evolving",
+              "revision": 2
+            }
+          },
+          "rejected": {
+            "state": "rejected",
+            "operationId": "g2-evolution-rejected",
+            "code": "PROPERTY_TYPE"
+          },
+          "conflict": {
+            "state": "conflict",
+            "operationId": "g2-evolution-conflict",
+            "code": "REVISION_CONFLICT",
+            "actualRevision": 2
+          }
+        }
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "screenshots": [
+    "desktop.png",
+    "phone.png",
+    "model-v2-current.png",
+    "model-v1-history-desktop.png",
+    "model-v1-history-phone.png"
+  ],
+  "limitations": [
+    "Lease ordering is recorded separately by lease.mjs; unknown-outcome checks are a separate experiment. Native dsh session binding may show BINDING_CONFLICT in this new isolated profile; semantic HTTP/UI checks do not assert native conversation readiness."
+  ],
+  "adminAccountId": "b6f9816f-8fff-426f-8de7-04c1ff3ee07d",
+  "workbenchRestart": {
+    "name": "workbench",
+    "previousPid": 63208,
+    "pid": 67908,
+    "sourceHead": "d79534c8beadadea2ba45851f0c126cc6d59bed4",
+    "sourceManifestSha256": "7cd736b098d2980282c9c226117c646c8087aecd78f44a7a750bfdf5211deba2",
+    "hostSha256": "f9cec105d24935f5fd6a8f418358819ee9ccb20d8c372dd4f768d70c4dc7c226"
+  },
+  "clientSha256": "38cfcfba261b0609375492c7ff26180133ef6bda8326c2ce6bb4658bc7b60cf3",
+  "servedClientMatches": true,
+  "pluginsResponseStatus": 200,
+  "knownHostCommandResults": {
+    "committed": {
+      "state": "committed",
+      "operationId": "g2-evolution-object-v2",
+      "receipt": {
+        "kind": "putObject",
+        "entityId": "g2_evolving",
+        "revision": 2
+      }
+    },
+    "rejected": {
+      "state": "rejected",
+      "operationId": "g2-evolution-rejected",
+      "code": "PROPERTY_TYPE"
+    },
+    "conflict": {
+      "state": "conflict",
+      "operationId": "g2-evolution-conflict",
+      "code": "REVISION_CONFLICT",
+      "actualRevision": 2
+    }
+  },
+  "evolutionReadback": {
+    "current": {
+      "objectId": "g2_evolving",
+      "revision": 2,
+      "typeId": "product",
+      "model": {
+        "modelId": "acceptance_evolution",
+        "version": "2",
+        "digest": "235ccede2c382f7ed61ce82639457e5527bf0341db6c7e7358d5473fa9e4d266"
+      },
+      "values": {
+        "name": "跨模型版本当前对象",
+        "price": 228.5,
+        "unit": "件"
+      }
+    },
+    "historical": {
+      "objectId": "g2_evolving",
+      "revision": 1,
+      "typeId": "product",
+      "model": {
+        "modelId": "acceptance_evolution",
+        "version": "1",
+        "digest": "729d0ed096de5ea43208ed917d0a8a4b88a3cc13674cc307305466650af532e4"
+      },
+      "values": {
+        "name": "跨模型版本历史验收",
+        "price": 128.5
+      }
+    }
+  },
+  "endedAt": "2026-10-25T10:57:59.307Z",
+  "source": {
+    "head": "d79534c8beadadea2ba45851f0c126cc6d59bed4",
+    "manifest": {
+      "algorithm": "sha256",
+      "files": [
+        {
+          "path": "backend/src/ai/controller.ts",
+          "bytes": 3253,
+          "sha256": "067f87f1c292e17d17ea44b8cb01e398c469ac208a08c155d64c264ff2a65712"
+        },
+        {
+          "path": "backend/src/ai/domain.ts",
+          "bytes": 4234,
+          "sha256": "df5760a9783f4682b2eb58dc885ef13b4f0fdbc00e79a5244c1458fc2c01298d"
+        },
+        {
+          "path": "backend/src/ai/model-backup.ts",
+          "bytes": 2539,
+          "sha256": "2b45fc6d76394f6a2d2fde32d617b4213252ad1e1f25f72256df8a5a8d8e02f0"
+        },
+        {
+          "path": "backend/src/ai/model-call-domain.ts",
+          "bytes": 4360,
+          "sha256": "328fe187b76c2f4c4b30dc2d7c14bfa8772b2cafaf90fd6cbc3eb14d357dddf6"
+        },
+        {
+          "path": "backend/src/ai/model-call-repository.ts",
+          "bytes": 14670,
+          "sha256": "383289a7b5285f72cc40c2e54d92443ce4fee3222565dc53716a2492ea2c34df"
+        },
+        {
+          "path": "backend/src/ai/model-call-service.ts",
+          "bytes": 6106,
+          "sha256": "b49489008cf957c4dde90d67fc55aff6f6a043fb56b9a5836b988cfb5b5b4bed"
+        },
+        {
+          "path": "backend/src/ai/model-context.ts",
+          "bytes": 5156,
+          "sha256": "b569a8ce6abf5dcd21c2feb0fc17e8f85a670105268c49f4d157fb6bb4752f0e"
+        },
+        {
+          "path": "backend/src/ai/model-network-config.ts",
+          "bytes": 1024,
+          "sha256": "9ce8211ea1d3916df91f8678d3476ee3a50772a4ad9870280de8284062badbf9"
+        },
+        {
+          "path": "backend/src/ai/model-network.ts",
+          "bytes": 3088,
+          "sha256": "596e376ef592d6ab0344d326e69813cc9d58d52de8877062222836ef4d7e5a3e"
+        },
+        {
+          "path": "backend/src/ai/model-transport.ts",
+          "bytes": 10353,
+          "sha256": "d3c47e24c621394a9abe75b7a10cbc5ccb15f970aa44e017ddaa06893a4ad050"
+        },
+        {
+          "path": "backend/src/ai/pagination.ts",
+          "bytes": 3366,
+          "sha256": "cd033618e50c3b9fab61215cd6aa5705e389cabccc409923fe0ab1aae9a7bd04"
+        },
+        {
+          "path": "backend/src/ai/repository.ts",
+          "bytes": 23915,
+          "sha256": "839f482ec67d8d37d4dd4f09ffed1e4c79183e0faa63d567e18d8bceab3d9301"
+        },
+        {
+          "path": "backend/src/ai/schema.ts",
+          "bytes": 3793,
+          "sha256": "be35f83781df715d718f3fd5a2fead614b828785eaa501615abd470777374e71"
+        },
+        {
+          "path": "backend/src/app.ts",
+          "bytes": 29666,
+          "sha256": "323d8428e603db9ca6d04f963411daa1a2bd246acab33043194f257744ba2eaf"
+        },
+        {
+          "path": "backend/src/application/authority.ts",
+          "bytes": 2492,
+          "sha256": "26d5c31366bf753ec6a9ee6d75eaa78a358011424257641fc7c2b24a31a7a982"
+        },
+        {
+          "path": "backend/src/application/controller.ts",
+          "bytes": 2514,
+          "sha256": "a31a5920a0d2b09d3703966db24d63063c061c933a5049e9c85e79bef18c8642"
+        },
+        {
+          "path": "backend/src/application/provider.ts",
+          "bytes": 5792,
+          "sha256": "d58c7fac7d287329d5b4f033ed67826941dca90c1baaa1db25aa465ad18eac7e"
+        },
+        {
+          "path": "backend/src/application/repository.ts",
+          "bytes": 23778,
+          "sha256": "1dec28f95ca040548adb85d491cc0034dff26b24db530dc6fd963c6e91cdfe8d"
+        },
+        {
+          "path": "backend/src/config.ts",
+          "bytes": 4276,
+          "sha256": "f5329133009a0a7e9f7eeefbedb7d1add8dc3cffbbe71555c15eef4082d69b54"
+        },
+        {
+          "path": "backend/src/data/asset-lock.ts",
+          "bytes": 615,
+          "sha256": "3933dd2cdd5981dbb93ab7261a7e2e65198375aa8ae49420d879e11380a8e71e"
+        },
+        {
+          "path": "backend/src/data/controller.ts",
+          "bytes": 1669,
+          "sha256": "4aa142bd215bb88fbd115064f6dc7a7eabb14448aa1aaa7db1a622decfd71f97"
+        },
+        {
+          "path": "backend/src/data/domain.ts",
+          "bytes": 5748,
+          "sha256": "ceb34dd0b9c1c65afd644ac6f384ce7df626db6d709bfdaa08306f47be1c7124"
+        },
+        {
+          "path": "backend/src/data/file-store.ts",
+          "bytes": 14118,
+          "sha256": "8cb8524d0384393f1a8f0912316d1816746385a30dee03dbe2198591806da7f3"
+        },
+        {
+          "path": "backend/src/data/http-domain.ts",
+          "bytes": 13264,
+          "sha256": "0a7313bc1ca9be339d9bc7dddf725216e78dbdd7a834d5afefb4a797079b0517"
+        },
+        {
+          "path": "backend/src/data/http-network-config.ts",
+          "bytes": 2890,
+          "sha256": "c4151877ad7a3fdb57c6ff4423ed35b7220b53c25e60c99fd48272971f9bec57"
+        },
+        {
+          "path": "backend/src/data/http-network.ts",
+          "bytes": 3820,
+          "sha256": "a516473f08959465f2f3d842d4fa65d598427054dae52688f6c21f0e82d18e86"
+        },
+        {
+          "path": "backend/src/data/http-transport.ts",
+          "bytes": 11434,
+          "sha256": "ace7f4700ea1f20d38e090bfb39b88834d754b9fd8208e291edae5503ec598d6"
+        },
+        {
+          "path": "backend/src/data/integration-access.ts",
+          "bytes": 751,
+          "sha256": "076efb479f94b46714ff1d99ddfdf7fad882bb5782fe269041eeaa2d0010b7eb"
+        },
+        {
+          "path": "backend/src/data/integration-controller.ts",
+          "bytes": 3490,
+          "sha256": "519eea7883f1067928d4fe9b9a2f05af1122dd3c73a6a03be0f74ed2900ad44d"
+        },
+        {
+          "path": "backend/src/data/integration-records.ts",
+          "bytes": 4817,
+          "sha256": "0f42bb0b7bd94bbd7812beae3b9de19435ce6dca405d1c53cf151363d05477d3"
+        },
+        {
+          "path": "backend/src/data/integration-repository.ts",
+          "bytes": 15740,
+          "sha256": "df5acbbdd61fbf07df308dbd2e50fb57478c18cf04a18d6efcb2601aa2735c05"
+        },
+        {
+          "path": "backend/src/data/integration-runs.ts",
+          "bytes": 16039,
+          "sha256": "d22e323e155f1581324345909ddc1c8d1581d94204fbfe765f9a85f3dd298645"
+        },
+        {
+          "path": "backend/src/data/integration-service.ts",
+          "bytes": 8740,
+          "sha256": "826bee3070af8cbbe1f08a02a59224e9e24bc2f22ed539623d59d6a7eaa88602"
+        },
+        {
+          "path": "backend/src/data/integration-session.ts",
+          "bytes": 597,
+          "sha256": "6ffac644b6ef747ed5d12212a556211d2eb206ffc3aaeb4bb4a45ba7e8baa312"
+        },
+        {
+          "path": "backend/src/data/integration-store.ts",
+          "bytes": 8735,
+          "sha256": "f22714e5a8fee51c2f07370953c7aa665bd50112d73f1691c508c4f6cf382d37"
+        },
+        {
+          "path": "backend/src/data/legacy-access.ts",
+          "bytes": 2284,
+          "sha256": "146ccdac144e99a4c7e4aa8da27e54f4548a2617c7ae0d5806448c965b99d265"
+        },
+        {
+          "path": "backend/src/data/object-state.ts",
+          "bytes": 14877,
+          "sha256": "b00ebedae4bae172e9ee28783572e5fd95d1b459997bd2dfb8e7d149b27a5828"
+        },
+        {
+          "path": "backend/src/data/registration.ts",
+          "bytes": 7968,
+          "sha256": "9baf41f3344c8ee684774e220d6b5702f0a85a4f6e8ad5bd4a88449ea7583c14"
+        },
+        {
+          "path": "backend/src/data/repository.ts",
+          "bytes": 21565,
+          "sha256": "c4c13fba102f9b24e5d21958555e411a55159737a93c47151932215de4733aba"
+        },
+        {
+          "path": "backend/src/identity/current-session.ts",
+          "bytes": 3259,
+          "sha256": "65656f9092511f3ab4a8f05ac367f69204a9eb2ba4854c2aa0d067cc88f52013"
+        },
+        {
+          "path": "backend/src/identity/provider.ts",
+          "bytes": 4836,
+          "sha256": "55157479465192e7b55bef2a82a06cf580a0410e1226e4e9f69e4f224d5be768"
+        },
+        {
+          "path": "backend/src/identity/schema.ts",
+          "bytes": 1103,
+          "sha256": "ac8477f0c09b4b2b95058d439270dbcfb89f3d3d1c2ced4997b6be850d2b5683"
+        },
+        {
+          "path": "backend/src/identity/service.ts",
+          "bytes": 16546,
+          "sha256": "05ee1922b780a34c355845bde445dec65fb667313ec0b43e866410f7aef48198"
+        },
+        {
+          "path": "backend/src/main.ts",
+          "bytes": 566,
+          "sha256": "245ab3466094008d38fd70372e08387a4c03176f52a76893e42feefaa9f2c6d0"
+        },
+        {
+          "path": "backend/src/ontology-kernel/contracts.ts",
+          "bytes": 3729,
+          "sha256": "092616e8f62560e00edc31b10820b31cf6b1bbefdc76a50b7555b239e29786c0"
+        },
+        {
+          "path": "backend/src/ontology-kernel/controller.ts",
+          "bytes": 6248,
+          "sha256": "728c128d90c5b2fc5f734dd1e79aaad80e5596945264802cfadf1fe3d49a1c6c"
+        },
+        {
+          "path": "backend/src/ontology-kernel/neo4j/client.ts",
+          "bytes": 3639,
+          "sha256": "ea69171fdbd58d5a200dccdef04a3de06a1c45ecd6a24fdd01fae8cb8d3698bb"
+        },
+        {
+          "path": "backend/src/ontology-kernel/neo4j/store.ts",
+          "bytes": 16584,
+          "sha256": "74281e736cc4ef3702abe95d2f8e1a6e9245e19fe328c62ac69f944e0169d85e"
+        },
+        {
+          "path": "backend/src/ontology-kernel/platform-authority.ts",
+          "bytes": 4531,
+          "sha256": "45d3335b288afa4e6343535c656d35ecd77e8ad7fbe70551451b022a42c8db44"
+        },
+        {
+          "path": "backend/src/ontology-kernel/platform-service.ts",
+          "bytes": 7891,
+          "sha256": "c37366b7ddf5bce23cc18a02c3b81ff21358c806d684d9d613ca343923bd2488"
+        },
+        {
+          "path": "backend/src/ontology-kernel/service.ts",
+          "bytes": 11249,
+          "sha256": "11edbf9c191ac0eb621b710e235f2f5e10f9403eb32d3ceae3bb4608cb3eb6c7"
+        },
+        {
+          "path": "backend/src/ontology-kernel/validation.ts",
+          "bytes": 6461,
+          "sha256": "1fd36f12c28ceced9d5ba6f8c9358045417000d23ee7846b91e3cacae0772714"
+        },
+        {
+          "path": "backend/src/ontology/bound-data.ts",
+          "bytes": 15130,
+          "sha256": "305853f63f73e671ced6e7bbad36d7c78378837cf993b47fe6f359ec5a6fc229"
+        },
+        {
+          "path": "backend/src/ontology/domain.ts",
+          "bytes": 7442,
+          "sha256": "011998bbe518419a8e1476c5bd2b00195b5b830c73b9ec81939cef7a854e79e4"
+        },
+        {
+          "path": "backend/src/ontology/file-bindings.ts",
+          "bytes": 9295,
+          "sha256": "c84cc63f7c9d6afdc1852861588d129532d23a02be34eddba62423d6a7546679"
+        },
+        {
+          "path": "backend/src/ontology/local-data-preview.ts",
+          "bytes": 9965,
+          "sha256": "05e73f13c7e5ac2c88f54fc6089e19291de3cc86dba3c2229577698f38ead5f4"
+        },
+        {
+          "path": "backend/src/ontology/local-sources.ts",
+          "bytes": 7346,
+          "sha256": "4a75ad848b3f736ba9b7265e77de685d8d4e11f4b65c899f3a730488b40260e4"
+        },
+        {
+          "path": "backend/src/ontology/modeling.ts",
+          "bytes": 22904,
+          "sha256": "1a563d4612052850c3a82a5a89a9ee4302648149655844cb9d646b38b2c91973"
+        },
+        {
+          "path": "backend/src/ontology/object-publication.ts",
+          "bytes": 8961,
+          "sha256": "52d1712a4adf32e48bbaa89457812e6de247590be2e7856d396e379cba260d8a"
+        },
+        {
+          "path": "backend/src/ontology/object-query.ts",
+          "bytes": 8314,
+          "sha256": "bee1f7e05efa8a51b07fb371f66b8da08349c8679a89f2d4bfcfcd8b3c33379e"
+        },
+        {
+          "path": "backend/src/ontology/repository.ts",
+          "bytes": 28567,
+          "sha256": "28ba6657eb4d28ab6ea7cd453e07d17f3940890418a617a3a04b4d303d88b768"
+        },
+        {
+          "path": "backend/src/ontology/schema.ts",
+          "bytes": 2082,
+          "sha256": "ebcac9f73b9341fa7ac747d1d9455214cd50f0734091c5caaf29a3959887ae24"
+        },
+        {
+          "path": "backend/src/personal-ai/domain.ts",
+          "bytes": 3798,
+          "sha256": "8126bd515d50d1e8f6bd8d407c5577ff1220935471700bcef9633aef8b71232a"
+        },
+        {
+          "path": "backend/src/personal-ai/native-credentials.ts",
+          "bytes": 8895,
+          "sha256": "9a2bfbc4333a4060f28bec9242fe068dd7ed394ae392935e571e39649b3cec2f"
+        },
+        {
+          "path": "backend/src/personal-ai/repository.ts",
+          "bytes": 6369,
+          "sha256": "feb8520058630ec6e7504a9b77b1ce1a0cef7b77754f400707522cc10b867b0d"
+        },
+        {
+          "path": "backend/src/personal-ai/schema.ts",
+          "bytes": 871,
+          "sha256": "3d5c32840c843bfd01be9585c58a5917ef85e8d380c525d2279bdc41cd939255"
+        },
+        {
+          "path": "backend/src/recognition/data-store.ts",
+          "bytes": 129,
+          "sha256": "508c9125b5538ee5eaab49711ec3f7d5f53b6977c595a5d378524504b5b82288"
+        },
+        {
+          "path": "backend/src/recognition/domain.ts",
+          "bytes": 12078,
+          "sha256": "f50d979c4ccf445ef2dd44c387794d3a33521a76eb5647efb1c1f7483df68f63"
+        },
+        {
+          "path": "backend/src/recognition/engine-adapter.ts",
+          "bytes": 11424,
+          "sha256": "3f3999251abdb3acd3a753c0da00dd9e8b1755114375848644245f52c4edcb27"
+        },
+        {
+          "path": "backend/src/recognition/engine-input.ts",
+          "bytes": 4007,
+          "sha256": "2add61b843155f24a64a8336e178b3d4b97d85050c98fbe8236f54c5d9cc73af"
+        },
+        {
+          "path": "backend/src/recognition/engine-process.ts",
+          "bytes": 5926,
+          "sha256": "985df9a5e3056a39a43aab8dac5248adfc8f9000c38504ecee51a5c2a38eaf58"
+        },
+        {
+          "path": "backend/src/recognition/instance-index.ts",
+          "bytes": 12567,
+          "sha256": "5c91305cf6b4b21c50e23abb9602b5acff3e7f4790617f7075b5d9f5c7d551b6"
+        },
+        {
+          "path": "backend/src/recognition/link-existing.ts",
+          "bytes": 6484,
+          "sha256": "3f8a31e0562c00d2658fe4d75c5c1c842d377f1da23f3db4f7c077a35c40cad1"
+        },
+        {
+          "path": "backend/src/recognition/link-validation.ts",
+          "bytes": 7571,
+          "sha256": "346a834b3adb67ecf8f4a65c615620f477ba85b157c2317d8c9a12921b4c129a"
+        },
+        {
+          "path": "backend/src/recognition/parser-worker.mjs",
+          "bytes": 12955,
+          "sha256": "184c0463e25e5afbdeb7cc226660b7b517e7dcf3dd0b04f74ae023050da7ad91"
+        },
+        {
+          "path": "backend/src/recognition/parser.ts",
+          "bytes": 5414,
+          "sha256": "b164279fa6b128dd7a5fdf0dfa2939fc5383e3ef491e051fffab507c8aab0684"
+        },
+        {
+          "path": "backend/src/recognition/repository.ts",
+          "bytes": 20903,
+          "sha256": "ab5b1f230766dcc5685639c8bb4a1649d2846d4a8b9e4b0dfdf3c610ca3efb1f"
+        },
+        {
+          "path": "backend/src/recognition/service.ts",
+          "bytes": 8881,
+          "sha256": "c548867779f7d712327ddee58e162956150911ec908178322fe988e869625a07"
+        },
+        {
+          "path": "backend/src/recognition/transport-config.ts",
+          "bytes": 503,
+          "sha256": "1cac9f3d4812537530909073efecf7d05cdd7ea1f9e51859d017bc92374bdfbb"
+        },
+        {
+          "path": "backend/src/recognition/transport.ts",
+          "bytes": 5985,
+          "sha256": "037a7754c6f8a4fd7bf886ed6470aa62c3f0fad9baa7c49d49733ccc39038af8"
+        },
+        {
+          "path": "backend/src/recognition/workflow.ts",
+          "bytes": 3518,
+          "sha256": "efc1673efb5c4acaa99787d77aaf44836253ebbd9227ad43d4a2eb9bbb17fd7d"
+        },
+        {
+          "path": "backend/src/shared/actor-session.ts",
+          "bytes": 733,
+          "sha256": "989cb195b8c80499d411796809a0d528f6c2f212724fee3dd39c75e10d302b60"
+        },
+        {
+          "path": "backend/src/shared/domain.ts",
+          "bytes": 27119,
+          "sha256": "a43b1cbee269b13754cef8438ca2fab85f62d528d5e3b828812d3b664c58e2d0"
+        },
+        {
+          "path": "backend/src/shared/repository.ts",
+          "bytes": 12838,
+          "sha256": "422a88661b30b1d39e73dd6a5227fca900e6966c8d6f220c5971b55a0e901e0a"
+        },
+        {
+          "path": "backend/src/shared/schema.ts",
+          "bytes": 1169,
+          "sha256": "45364eaf69f50248d9dc19b78a711412376e8ea88c18434f0511ee88c90c921a"
+        },
+        {
+          "path": "backend/src/shared/vault.ts",
+          "bytes": 1562,
+          "sha256": "ede0ea74e3ab5bafba912df771d56906aaed848148f926185bb1d465205ac2b1"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/agent-chart.d.mts",
+          "bytes": 1047,
+          "sha256": "1b51e4d96af06edbdb8693ba9399750e8da8d5b7a4ddc61f8d45865534ddd3a9"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/agent-chart.mjs",
+          "bytes": 6745,
+          "sha256": "3dc72ef6aac9d430f66b279eae62097d5a43937046d95445a5591547a1cb4cdf"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/agent-path.d.mts",
+          "bytes": 806,
+          "sha256": "2eaaa81c34c78c82ff4032f9ff610b204fa149392cb9150a57aa0f85f49d48b1"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/agent-path.mjs",
+          "bytes": 7624,
+          "sha256": "b8d001e9498219c543e0e1e0964c77b9cbd96ee751fceba129972b4c256b923f"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/ai-limits.ts",
+          "bytes": 414,
+          "sha256": "6e558a78372a2f4ec3084447cbe20c54507e65a68b4874691e7dcb5a7bd1f86e"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/ai-runs.ts",
+          "bytes": 10097,
+          "sha256": "2a9f96da770d9aed35a4debd0a21b9be73fb5bf4b5e02d2f5397149874a7612f"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/ai.ts",
+          "bytes": 4418,
+          "sha256": "1a11a4c894972ee5f428332e04f7093d57399ada54bbabe946df4bd721545c96"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/application-response.d.mts",
+          "bytes": 519,
+          "sha256": "15f3e78b181848e4afb4f4d4ed1a096a708ae4497eb821cf66303720a7d51c3c"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/application-response.mjs",
+          "bytes": 6240,
+          "sha256": "6d974f998d592163d7523c2c4a13db5c76ba0b7ed9ec874d3b990ba1bb409735"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/application.d.mts",
+          "bytes": 4130,
+          "sha256": "7889d6f941b9202283e559f6fee772b873b97e1e4d6fbb8e512d38de79baf66d"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/application.mjs",
+          "bytes": 2964,
+          "sha256": "80754d3c9d64d0afe4253ef97019e5ecabdc744a868117eb6eeebdb01b715e07"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/auth.ts",
+          "bytes": 1344,
+          "sha256": "5ee0ad1fc4c0286e5870a00dbbd97299df7718969a5b2b23b8547d8e08463510"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/data-integration.ts",
+          "bytes": 4532,
+          "sha256": "708ec3c6ae63f71623d5939841f1a018b241990a3c3304a28f013c8cf13d1024"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/data.ts",
+          "bytes": 2894,
+          "sha256": "bdbc3bfd563d0d9ea57b7534a067fd420e1f06ba12578adbfa7360ffee9dd375"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/employee-config.ts",
+          "bytes": 3200,
+          "sha256": "9f83703a6e8999b092aa169dc887ae5aaa378c23e325ea6afffd8216aede9341"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/employee-runtime-api.ts",
+          "bytes": 782,
+          "sha256": "e4d7edeb27957cfe69821d45e95f0cd555d781b43b73d963c27e155a088687b7"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/employee-runtime.ts",
+          "bytes": 622,
+          "sha256": "a7a8649f3054b483f1cf4bbc7d3e1aadb643216b0a60c6b169e8f039667c822d"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/json.ts",
+          "bytes": 88,
+          "sha256": "bfa5aa34022b68d54ac1bae3da5b10061a3e5b301c05c514ef8b294ef90bd1c2"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/metaontoos-agent.json",
+          "bytes": 9703,
+          "sha256": "746f4d9dccb787b68370b5ca6789414f72d91f5565662f898ac75b799a7ceacd"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/method-config.ts",
+          "bytes": 3230,
+          "sha256": "d2b7c8f32400902d4c903fd3c76c6d5900eb80c20190752e42c0b6942e34eb6f"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/model-call-response.ts",
+          "bytes": 2202,
+          "sha256": "e671482bf6cf28611ddf8baf05bc973f95eb0992437a623120429032042f02f7"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/model-calls.ts",
+          "bytes": 1538,
+          "sha256": "fec70e659d40149dc5f9c3cc405931d889b85da64100cc460c3d2e88906bce4f"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/model-config.ts",
+          "bytes": 5850,
+          "sha256": "0c788689835df587febc81bec9b701726206e0f0fbe97b6adefe258d6685a38b"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/native-model-catalog.ts",
+          "bytes": 2549,
+          "sha256": "8642edbc7a00602c5e7103382d5f5a385ca6e2a15fdd2d1d5dbe6acef84bb70c"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/object-drafts.ts",
+          "bytes": 1310,
+          "sha256": "be107913331f4c10db13e02e72ae44972581d1bf81d3db7819d2aed8b19d9fcb"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/object-query.d.mts",
+          "bytes": 2010,
+          "sha256": "e661bb7bc15e0a9820af9ecc86a0492bf12cf10eeebcd885916eea05d589ba64"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/object-query.mjs",
+          "bytes": 3347,
+          "sha256": "9e377b2b7c8e1f617a3460b6a85b5a45d8c67f034f4522698da7b4368ec89c37"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/object-state.ts",
+          "bytes": 4039,
+          "sha256": "809ecde699f3a0efe44510e7ae928ed89171b2386dd2a7b42e7dd7dff414a0ed"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/ontology-local-sources.ts",
+          "bytes": 2197,
+          "sha256": "a64ec48ff2f98009a20362f1ca826b5c8f614c540f92a8b4a0f04cfa51e8c869"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/ontology-modeling.ts",
+          "bytes": 6944,
+          "sha256": "bf3a7ecd9277f5c1ecfebd576cef36e149151ad784848d0db37e0e1645591e49"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/ontology.ts",
+          "bytes": 3873,
+          "sha256": "076aaaa8ef5cd381201ad462a8313b41868db4aaeccc2f64ecaf8cefccdb7fb4"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/personal-ai.ts",
+          "bytes": 1515,
+          "sha256": "c483ae9abe200270c33d7c6024807dc4acfe63d50c3cde68e57c11e58db8a0fb"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/recognition-draft.ts",
+          "bytes": 4199,
+          "sha256": "2013bcdfbfd798bd777a6d8ded31e520117b79b3f5aa924abe0dfa845e160c6f"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/recognition-policy.json",
+          "bytes": 135,
+          "sha256": "fba1c0f21db054c77709a2fc3d901efe2e7d97bf8d333bdc24f95f02ec9834f4"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/recognition.ts",
+          "bytes": 8205,
+          "sha256": "0c11b981be90d0f66e4247ef0a34f62dac5754dd4bb8110911cae58c5495a506"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/semantic-data.ts",
+          "bytes": 1663,
+          "sha256": "a5924babc1f6e5208e32ee27a0578e381bccc772d74e3d3ebd9a633fb7d25149"
+        },
+        {
+          "path": "frontend/packages/workbench/src/contracts/shared.ts",
+          "bytes": 6060,
+          "sha256": "71ef54546ea598d8662ea43e2bb9bc6f2edf3e9de3addb14cd073ad7cf4eef4b"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/AiHubPage.tsx",
+          "bytes": 9508,
+          "sha256": "26d7a89938bd0ef2ffd6287534cb5ab022eefe8f97cc6e79eace4ac4320692db"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/AiPage.tsx",
+          "bytes": 11632,
+          "sha256": "dafda45cf63503ea799bf5b17bea01954084a6f0a35ecb8e416c8c552d826857"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/MethodActions.tsx",
+          "bytes": 7411,
+          "sha256": "9fb1064cfbf3c08d3c8527403da904d803b663b6094ef03d70350d3f9aee2fdc"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/MethodEditor.tsx",
+          "bytes": 7271,
+          "sha256": "f6cacbc6d96ab349d6dd3acdc3a56fb022df971f3d1d30993fe9431b9c16d926"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/ModelCheckPanel.tsx",
+          "bytes": 9946,
+          "sha256": "fbf4014fe78dfc7274d46735e5c09ff769e211db086a69bcb95ad81b8b2ea6cf"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/ModelConstraintsView.tsx",
+          "bytes": 1711,
+          "sha256": "ea9de33328c735162981add3b66c94f2933e88223092d383a6d85df726f3e22a"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/ModelDetail.tsx",
+          "bytes": 2422,
+          "sha256": "248955d9f33ecececc627648817f44ea51dd6f803a72b4b973da21c8e776e258"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/ModelEditor.tsx",
+          "bytes": 10828,
+          "sha256": "7a451cbfcb838995b7ec5828d7f2f5ab01dd05202b34e993b57354763dce2acd"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/NativeModelCatalog.tsx",
+          "bytes": 2517,
+          "sha256": "61b01ddf62a56d2e77b624d38640f2d4d879635b803605cdecdcc1052b8e5d36"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/ai.css",
+          "bytes": 6984,
+          "sha256": "95b4e2fb80dbdf56ad0f778f58ed0b7e006b2e6e29ccbec5c7daca8992f944d0"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/catalog-model.ts",
+          "bytes": 1389,
+          "sha256": "e86bc6b50805be9c182f7b320bee2aa3749a3c85e83dc7552820ab26df8c4bae"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/edit-session.ts",
+          "bytes": 2174,
+          "sha256": "d7ba1d481bdde6d8f920a742de62a7aac156e8707a1c307465bb3d177da706c0"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/editor-model.ts",
+          "bytes": 1867,
+          "sha256": "f2c88dcbf58b8cefdd870d0ddf5902df3c671c8f84aa8560241085fb6f3c4d89"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/editor-persistence.ts",
+          "bytes": 4060,
+          "sha256": "be1bf0f0d1386d169dba3bb86bbd17ad3968597f4a1ba7e71f8f055df89c15a2"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/employees/BuiltinEmployee.tsx",
+          "bytes": 4932,
+          "sha256": "cc2d8062208a59c520ed273822ff67fef22f924d0a130cb0cd5bdee1f188721a"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/employees/EmployeeCatalog.tsx",
+          "bytes": 1710,
+          "sha256": "257314650e181c79a8de486d2404c3c9df83b6309f0328dce5c751808f27a80e"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/employees/EmployeeDetail.tsx",
+          "bytes": 5830,
+          "sha256": "c0a9924d766e9be284df7e642ced20103f5af3cc17af54b611962bb0018185a6"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/employees/EmployeeEditor.tsx",
+          "bytes": 7340,
+          "sha256": "8925a13c770c80b7dcd494a1ac773845477f13c6da2c47193406537cd30f2628"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/employees/employee-edit-session.ts",
+          "bytes": 2645,
+          "sha256": "210183cf02206480e9263b357e4d1768d7d267a5a2c2492697710565616fec35"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/employees/employee.css",
+          "bytes": 4097,
+          "sha256": "2a321019a9da749158cf05389e518aa8977cd16515d3cd615501524b11f8b499"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/model-check-state.ts",
+          "bytes": 1766,
+          "sha256": "13ebb0e97a9eb623dca1873f2f5228a6831378b72752fafdde8d73176afca965"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/model-editor-model.ts",
+          "bytes": 1743,
+          "sha256": "fee83629494d0bd6dfd3b954f2ee9e00f7c10dba335843d3476041eaecb63847"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/runs/RunWorkspace.tsx",
+          "bytes": 6830,
+          "sha256": "1a4c5106264c50444c671f6dbde8524f86b0ddab4a84f2504d95855e8a757c2c"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ai/use-editor-persistence.ts",
+          "bytes": 1669,
+          "sha256": "f2c230b05f4373380f403bbfaa1a68d65370c82736123fb379a2d4184996a0cf"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/application/AppPage.tsx",
+          "bytes": 17066,
+          "sha256": "9ca5b211d63bcb1a186453ce9027a5aad266ed4a0aa2a2014b92236488b4e9c1"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/application/FormalCapability.tsx",
+          "bytes": 2416,
+          "sha256": "beced4b873f2d9eca9415a9475e41e907ae1533114a098302198d34f51b842e5"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/application/application-list.ts",
+          "bytes": 2044,
+          "sha256": "681bc3896632b14799130e1427988240159236a36a2c50188f26ca7fbb19361c"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/application/application-workflow.ts",
+          "bytes": 3054,
+          "sha256": "c470ae4951b7e2c0106130bd4a9fc6ebe1f7a92fe3540c34ec883a497cc937cb"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/application/application.css",
+          "bytes": 3529,
+          "sha256": "159e47f3bd47f636475eccd6082d0326a52119b465884bb3397934b18458b13d"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/data/DataAssetEditor.tsx",
+          "bytes": 5592,
+          "sha256": "358201cba83d6d7b1699a630ac0be6eb817c9757ee97494cac37256778ed53b1"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/data/DataAssetViews.tsx",
+          "bytes": 8589,
+          "sha256": "148d7a15f8d4354d695da9ad50cf702e9639b846c31dcc20933238329bc6aa3d"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/data/DataCenterPage.tsx",
+          "bytes": 5836,
+          "sha256": "0e428aaabda8a749fc389efa7b63301b2e2b58fa262e36f934caae548c76b3a4"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/data/DataDatasetCreator.tsx",
+          "bytes": 14022,
+          "sha256": "fab5faf7b2b29eb5d541d9dc465ddff4e43374df79271bc2077b32ee81800d0f"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/data/DataDatasetPanel.tsx",
+          "bytes": 13526,
+          "sha256": "d94654ef3ff83451a834d97195cb6d5195c1d203ce851165993a3b5476ecf2a7"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/data/DataIntegrationViews.tsx",
+          "bytes": 1965,
+          "sha256": "eaed1d3600aa1c3bc8d7decf2c7cb047c5d447dab1ec3dd8757bea055ef4fb0f"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/data/DataPage.tsx",
+          "bytes": 17766,
+          "sha256": "1be7c34b5e087107dd68c068cc8c85b740c4195ef74f8614997112dad580cc0b"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/data/DataRegistrationPanel.tsx",
+          "bytes": 12079,
+          "sha256": "aea492cbb49b3a22b5f806ae2465f6f1b4d19c88a70a720ecbe54b0d579de548"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/data/DataSourceEditor.tsx",
+          "bytes": 11577,
+          "sha256": "fcd9b1b13b96f63312b1c8f3d20f91e904cc85c8440cb2c24ee1c44b80d58f6a"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/data/DataSourceManager.tsx",
+          "bytes": 7443,
+          "sha256": "fe15a27a66deca79362f8224bef24fb430083b7a5bedbdfbf9a43bc6b5948096"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/data/SemanticDataExplorer.tsx",
+          "bytes": 11556,
+          "sha256": "96c224f2b89f43d244b45587a8847744868c097297cff5f9ddddf7e8dd0b3677"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/data/data.css",
+          "bytes": 25897,
+          "sha256": "322ab5f1efb7fa7a1c23e2e3e442554481d2ba254bc5eb69f98842b1af3dc4de"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/data/semantic-data.css",
+          "bytes": 3811,
+          "sha256": "b96132da3bf1bec31a50a5173e2faf95f8edb0f6f8dc7ab816ccc1372a08d064"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/DefinitionCatalog.tsx",
+          "bytes": 6335,
+          "sha256": "6fbd9bc8e06109baaadbf4ad4e1f2ec5df50ea3e6c6399a04a55237b3e294942"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/EditRecoveryDialog.tsx",
+          "bytes": 2276,
+          "sha256": "f1e28770d3277d06be49d42bb031d8898010d46ca5bb36f09beb033442e3303e"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/GlobalModelingView.tsx",
+          "bytes": 612,
+          "sha256": "74de60c5a15d29b7e8bd4b34e5c7b19cb158b5681b018d18f3f42ec94f3a993d"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/LocalDataRecords.tsx",
+          "bytes": 2344,
+          "sha256": "374f867f7c9f3886ed92eaf89eab29cad4b28ac8ed5ef67a93d2141f0282e46e"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/LocalPreviewTable.tsx",
+          "bytes": 5494,
+          "sha256": "f8a6dbb729a8d449d085865b5bb71aaeef94650be86b74c04cde1c1dbde3f942"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/LocalSourceInfo.tsx",
+          "bytes": 7438,
+          "sha256": "183b0304d314da31a98c3d9000129b06c072eb57f0495f42a1a1ea0696c067a0"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/ModelingGraph.tsx",
+          "bytes": 24715,
+          "sha256": "2ae4d1dd63f926453310614889b05896207e3807b31c42168b6b19de903383f3"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/ModelingPanels.tsx",
+          "bytes": 28182,
+          "sha256": "67902b2f7d2ce9601879ce196b0218ab3b8bd308877e9157788fb42b146d37ad"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/ModelingPreview.tsx",
+          "bytes": 8890,
+          "sha256": "521b16410575d3fefe6ebb69b57371a817945b2a13de046d77c067ab53e7e967"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/ModelingReview.tsx",
+          "bytes": 2617,
+          "sha256": "070e1d657b54952338a7285fa57cc40c986066571d05f962e9282154766a88eb"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/ObjectCreation.tsx",
+          "bytes": 10593,
+          "sha256": "221ef2af041a4e7ae178ecac13b6224ea0d1afe594260d7a230b96093e75a73a"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/ObjectDraftInbox.tsx",
+          "bytes": 5618,
+          "sha256": "0c0da2f3c2aff42b1e5c99e8bb060861075ddc47a4063bcf9f23c77fadf11ba8"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/ObjectEditor.tsx",
+          "bytes": 5685,
+          "sha256": "613d8037eacd48541c54573d611b5966c03c0723cc0f4ac9e45a12ab80b9fbea"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/ObjectSourceSummary.tsx",
+          "bytes": 2455,
+          "sha256": "d3a7652d7dd2baef2af779db6bf805b3ff7e1682ea4aeb71bacb61ba225e2f73"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/ObjectTree.tsx",
+          "bytes": 2736,
+          "sha256": "aa697ae1c2b4aaffd50ef7ad9ae0c85d9ed4db274b7f736e25f8095f805b9fcf"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/ObjectVersions.tsx",
+          "bytes": 5387,
+          "sha256": "e558cdda7761f5b443cd7b67b932d3fdb75198474e5aae68d833be1c1a954c43"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/OntologyPage.tsx",
+          "bytes": 33853,
+          "sha256": "c9d9dc5c6b9633da9f762c8ec26cca1d4de12b53b4b4b7379d5f0ace482279bc"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/PropertyEditor.tsx",
+          "bytes": 5932,
+          "sha256": "adbf636d37a6f2f1bf8e0cd04eeeb032f6e25842eb9496348e7d6763933635d4"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/RuntimeDefinitionEditor.tsx",
+          "bytes": 7331,
+          "sha256": "aeb7ffd9916e01c7fc4431a6e2fe67dce30c540c16ebc4c2e8bc18043220a991"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/StructuredModelingForm.tsx",
+          "bytes": 7372,
+          "sha256": "91afe4924450ea3aac6b6fe1e7dc86dd8e4157ad907318beb47fd9503d72ec2e"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/edit-recovery.ts",
+          "bytes": 5801,
+          "sha256": "918466dd1d1f96c977052843803420903dd54825d288e4fd984372a489fbc253"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/graph-layout.ts",
+          "bytes": 11762,
+          "sha256": "422a04f3ddb59fbae6796ffe70314a8ec3930a2949ba17f4c81f1861e99ecd44"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/modal-boundary.ts",
+          "bytes": 2429,
+          "sha256": "174783526500d232f62069744fc5f42f080b917e10740727af4e5491e2629fd8"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/modeling-fields.ts",
+          "bytes": 9646,
+          "sha256": "95dea823d037499a1a1298d25c68c910abf99bd905e116f32ff8006f14484c3e"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/modeling-intents.ts",
+          "bytes": 2109,
+          "sha256": "6b0affb1b6c6c171a9ce0baec2bf6c702400e5f1fa6dae3dd4740797454903d4"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/modeling-recovery.ts",
+          "bytes": 5865,
+          "sha256": "bb8aff6a648b8b7c6abf7d5ee4d03a7c0bedfeff7ddc948ee4c8d49d97a1c79f"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/object-creation.ts",
+          "bytes": 5223,
+          "sha256": "c8ab0c30c2faa92ed839ac5b362ee2f88d56b8a28b09265e4fee59da3273297b"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/object-draft-inbox.ts",
+          "bytes": 1244,
+          "sha256": "695e3475f5f07e014f673fe44fde1954bbe10398c9a67e1db2c03a7247dd69df"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/object-selection.ts",
+          "bytes": 196,
+          "sha256": "d1a4c1c760c7eefabf4bcba41057a8dd3ee425b9b4404069a33a8a15850b29e8"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/ontology.css",
+          "bytes": 62428,
+          "sha256": "e04b304eed8ff05803ab0e10a9ab1287058f4b9f88630387661c473c2d4d1af6"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/recognition/DiscoverySummary.tsx",
+          "bytes": 3830,
+          "sha256": "a6488fe50bc6075e0def75e4072a8fb96aa82f139a19ddbcd3d7a45f74211a96"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/recognition/RecognitionCandidates.tsx",
+          "bytes": 11615,
+          "sha256": "b9e55964082322ad2be94ff0a2d632d9f341008bfc0f3699650ee027fd6848c6"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/recognition/RecognitionIndexes.tsx",
+          "bytes": 8976,
+          "sha256": "fdc4239af725c97eaeedeab4646f5162283168fc8133fa1e771321869c4d3a63"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/recognition/RecognitionLinkFields.tsx",
+          "bytes": 6462,
+          "sha256": "18a75ed9847b6e03b468c9c96524450ffb20dd7eb6718417a7fa5862173e21c6"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/recognition/RecognitionParse.tsx",
+          "bytes": 6002,
+          "sha256": "22d6f8078dc896c202b454517d13b4bead0710181b933c9e3e89d006e88e9086"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/recognition/RecognitionReview.tsx",
+          "bytes": 29291,
+          "sha256": "3ef936c912fbdf26f6a1823a50a1b5095622e979462023c60bb835f020c857c9"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/recognition/analysis-monitor.ts",
+          "bytes": 1453,
+          "sha256": "e5302e7cd91e096afb36dcf6f7dcea42bf371788c81157df14c12ccfb2fdc7b9"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/recognition/recognition.css",
+          "bytes": 5718,
+          "sha256": "336e9335a6fb3b750b56a446faef6ba993cb722fa241c91ba0824bca4c7aeb07"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/recognition/review-state.ts",
+          "bytes": 10518,
+          "sha256": "450fff1038179605ed6fb6492e2fca54ab95a33c345306870e1f36a3e45ae22b"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/runtime-editor.ts",
+          "bytes": 857,
+          "sha256": "0b66327f7f134cbf88e2031bc91277ab5c1c64b187a0f52843473d6702eb8e9f"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/schema/OntologySchemaGraph.tsx",
+          "bytes": 17026,
+          "sha256": "248dea4c1d69f9b9e00c34f444b8160e47f83d8d6d08143d904ce33fe657825f"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/schema/README.md",
+          "bytes": 545,
+          "sha256": "5839615d22cb557a10d5b229c836b1557c6d8c0cb140a3bd797da5f8d572b15c"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/schema/schema-graph.css",
+          "bytes": 9439,
+          "sha256": "1d74ae6cd88bd947969ce2ffc7d1a48fb5341b4962343d92decbaf86f841fa2a"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/schema/schema-layout.ts",
+          "bytes": 13123,
+          "sha256": "89a23ecefadd533f1554d59623c4681f0ad9c198898c93ba93e1041d19cd4b9e"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/semantic-options.ts",
+          "bytes": 883,
+          "sha256": "85c21bcc048895f3b45372a2820ceb97572a931606c36a1cd0095a06e5c65365"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/use-business-modal.ts",
+          "bytes": 607,
+          "sha256": "0a9d1b8d20d3efc51cf8533be544d2ed990f364417717f734cbcbec277e791d9"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/ontology/use-object-creation.ts",
+          "bytes": 2248,
+          "sha256": "2aa1f345c761560cedee1fe75650d331bcc1e4604d8c3113da7470de261a0c0d"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/shared/AccessProbe.tsx",
+          "bytes": 4589,
+          "sha256": "684edafa2291da86b07f9566e373cf833bb7459d297dee73a268b752d18686c0"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/shared/DshRuntimePanel.tsx",
+          "bytes": 15333,
+          "sha256": "983b9bbcf6e6e677a12805f29ba550d8115b5c0a14c946c06d5c636c9bedcb5e"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/shared/LoginAccounts.tsx",
+          "bytes": 7816,
+          "sha256": "205d493e8f32347fd485a772db50fd6f7a60afde250da75fc5887275a305a59d"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/shared/SharedEditor.tsx",
+          "bytes": 13823,
+          "sha256": "78fea75fe7b119921ee2c78058fe742d5c38e61d242ee4b9a6284f25121756fd"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/shared/SharedPage.tsx",
+          "bytes": 24225,
+          "sha256": "cd459eb5a45439a39699993456c0733eb45e25385922fdf6c4218bb45cd7524a"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/shared/edit-buffer.ts",
+          "bytes": 1878,
+          "sha256": "23788484e50b1b44b67a8883499014008d2979f78a1b84f3e2fcea5d88d184af"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/shared/editor-model.ts",
+          "bytes": 4856,
+          "sha256": "6655a9e3a32693fe133955dc1aa6009aef8fe588cb8e0db3a4b7d3965a7b2ac1"
+        },
+        {
+          "path": "frontend/packages/workbench/src/features/shared/shared.css",
+          "bytes": 14136,
+          "sha256": "a0936f13fbf53ba6e4e01bdfd8cbba9984dde76de9d0a1963eeae2b503a14f31"
+        },
+        {
+          "path": "frontend/packages/workbench/src/mocks/ontology-seed.json",
+          "bytes": 71619,
+          "sha256": "e6b44658951baefc20b0d621656fb05483d8c0ff8e46076ef984874e82ce1709"
+        },
+        {
+          "path": "frontend/packages/workbench/src/services/browser-ontology-service.ts",
+          "bytes": 1062,
+          "sha256": "5482e1ddd5a85d650a4db60b7015d1d89135273bec4d624bafa116d1caee2ecb"
+        },
+        {
+          "path": "frontend/packages/workbench/src/services/http-ai-service.ts",
+          "bytes": 8171,
+          "sha256": "3303b721fc9003d563e6838968f5bcb50ac2922f80dfbeed04bb610667fd0ead"
+        },
+        {
+          "path": "frontend/packages/workbench/src/services/http-application-service.ts",
+          "bytes": 5019,
+          "sha256": "10f2aad5d7c80304cf6daedbfd2664db12c61c31632ea350bc571bf924bd2819"
+        },
+        {
+          "path": "frontend/packages/workbench/src/services/http-auth-service.ts",
+          "bytes": 7334,
+          "sha256": "22a58350c0d825112eb469933aa0927b94366d06cdf2301808ee2273e6dad821"
+        },
+        {
+          "path": "frontend/packages/workbench/src/services/http-data-integration-service.ts",
+          "bytes": 17481,
+          "sha256": "4caa79e6b5f036f1c7d4eec4fdcd86704dc1518f6a4e0c8220bc67a51834c374"
+        },
+        {
+          "path": "frontend/packages/workbench/src/services/http-data-service.ts",
+          "bytes": 15413,
+          "sha256": "dddb703a9c4c921b6b004d94a2a84c07eabf5ecec03f7b62148237e4090bf5b5"
+        },
+        {
+          "path": "frontend/packages/workbench/src/services/http-object-query-service.ts",
+          "bytes": 3799,
+          "sha256": "453e379479d8b9e3cd99fcf0e6f942ec336a24cc29ee5e5ccbe3eed9d913e890"
+        },
+        {
+          "path": "frontend/packages/workbench/src/services/http-ontology-service.ts",
+          "bytes": 14319,
+          "sha256": "afb65f2f68302ffdc935eac68d3184a21164e61c1cf148f7310487faef5178d2"
+        },
+        {
+          "path": "frontend/packages/workbench/src/services/http-personal-ai-service.ts",
+          "bytes": 6227,
+          "sha256": "bc8d9d695914a6ed80a6f5bc9045468097472baba44e0ce86f4b74e1e02ef0f0"
+        },
+        {
+          "path": "frontend/packages/workbench/src/services/http-recognition-service.ts",
+          "bytes": 21637,
+          "sha256": "12332650f8885d9b340adc14717c567cbc7f5c600ba348bcc9f151b856203f1a"
+        },
+        {
+          "path": "frontend/packages/workbench/src/services/http-semantic-data-service.ts",
+          "bytes": 9404,
+          "sha256": "4edbd7f09a398c26cc4c7cc2e19d7279afce72c20d2284ec3bc30bb01bdbab9e"
+        },
+        {
+          "path": "frontend/packages/workbench/src/services/http-shared-service.ts",
+          "bytes": 8972,
+          "sha256": "b449ed5b67a4dcc65e06a5000c77524a9c19e16574bea275892cd1cc029be552"
+        },
+        {
+          "path": "frontend/packages/workbench/src/services/local-preview-pagination.ts",
+          "bytes": 1954,
+          "sha256": "0904464e8bc3c29eb1e4664a8c3e6a17b1f4cfa0fc5007bc94d245f62ee60baa"
+        },
+        {
+          "path": "frontend/packages/workbench/src/services/local-source-response.ts",
+          "bytes": 3355,
+          "sha256": "e333f50cd0d27e646ec6381741b30859c3928179f1f1d7f3998a4457f18accbf"
+        },
+        {
+          "path": "frontend/packages/workbench/src/services/modeling-helpers.ts",
+          "bytes": 6087,
+          "sha256": "f436e2ebc0487a0795b7ed5a317cb0d6d8a947ec07162f681ec2aef704d21260"
+        },
+        {
+          "path": "frontend/packages/workbench/src/services/native-model-catalog-service.ts",
+          "bytes": 1686,
+          "sha256": "8e613e9bc1ceaa22c8e6f1abc369a901459e04077e871ceebe422157a33dbf2e"
+        },
+        {
+          "path": "frontend/packages/workbench/src/services/object-publication.ts",
+          "bytes": 7525,
+          "sha256": "ea0c0b375b89e5aefe7b030d508aa7deedb6ebf9ce57daa8d1bac8f262703caf"
+        },
+        {
+          "path": "frontend/packages/workbench/src/services/ontology-service.ts",
+          "bytes": 32546,
+          "sha256": "fe215e5e1f67276c6a5ec7e4e083a7e4ddf4f2d37438a6de49c72cf7d9a82e6c"
+        },
+        {
+          "path": "frontend/packages/workbench/src/ui/NativeSelect.tsx",
+          "bytes": 984,
+          "sha256": "0c75feaa28faf0dcf69ee9979395b203ef7b607645029cd0fefe86676f0b16c0"
+        },
+        {
+          "path": "frontend/packages/workbench/src/ui/WorkbenchUI.tsx",
+          "bytes": 1616,
+          "sha256": "b9a06f45f3513133e3cc04c8d735ba63d4a19154f94a4300256b63d89087b9e7"
+        },
+        {
+          "path": "frontend/packages/workbench/src/ui/native-select-boundary.ts",
+          "bytes": 655,
+          "sha256": "b748b6225182a58e35d2b7c899eabd82d1fa5656fd56ff6ba6609bd60a5c688f"
+        },
+        {
+          "path": "frontend/packages/workbench/src/ui/native-select.css",
+          "bytes": 5579,
+          "sha256": "38b7e95d31107f0dcfe5c49d88a1966e1758a40d40cd88316debc10c466c6412"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/account-auth-host.mjs",
+          "bytes": 12298,
+          "sha256": "3e42c5f892ff571e5e1a55cd181ea4b0da0bdfecfa7623e269d718771c981513"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/account-webserver-patch.mjs",
+          "bytes": 1155,
+          "sha256": "8f7611573e56761dbf199c52987c5b554c1355946f54120f605e3e42e22967f0"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/account-webserver.mjs",
+          "bytes": 11449,
+          "sha256": "65c69518b7b29b398a3b8294f206c0d012b6ebd878f71ed920a3742a36e34816"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/agent-chart-navigation.mjs",
+          "bytes": 1338,
+          "sha256": "21c6b526875c329522a1c0c715823dfc558a215d2b4a10dbdc657894b4864c63"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/ai-api-host.mjs",
+          "bytes": 1941,
+          "sha256": "0823b6e6e15303beeba884f5ee8864556166bc129284c9218c52e69e0cfe8054"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/application-api-host.mjs",
+          "bytes": 4454,
+          "sha256": "90306bda387a98d51a2d6c447fb08c22ff23224367f158be6186b057d304cdc4"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/application-navigation.mjs",
+          "bytes": 1701,
+          "sha256": "c0ee05d40f2c130f1fa88f7327552cb03f1d13bb84327ee5e8eb4bbe88dccdf1"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/bootstrap-grant.mjs",
+          "bytes": 3473,
+          "sha256": "20dcf6e4b94388fab357ee0d6b547992261a85269b4b7f980d567f629624d8e5"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/brand-host.mjs",
+          "bytes": 2821,
+          "sha256": "6d067a69d8f0249ba691c5c67d3bf535466710ae38156fe7ed5d0e07f0a0cdcc"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/chart-object-detail.d.mts",
+          "bytes": 1352,
+          "sha256": "b9d2079dfd33e70fc59ebab55631381c6cc9e32056350d6b5fc20566755d1db1"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/chart-object-detail.mjs",
+          "bytes": 7370,
+          "sha256": "2fca02009d9ee107b7d2a7522bdfd05fe5a8258acd80eceb177f0bfe378256de"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/client.mjs",
+          "bytes": 11986,
+          "sha256": "b17571a8e78e41745e0cc12c9ed38db19cb362996065d6161c3e878aa40a858f"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/client.tsx",
+          "bytes": 23986,
+          "sha256": "47a242dde16ced5b2411a798f701cc88d475f88fb2b5ee10d403d6cbfe9aeb98"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/composer-canvas.mjs",
+          "bytes": 6982,
+          "sha256": "9a61063d0df92e737b0af22dab2a87d4a394d6f9f80cf3703981c78327a2c925"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/conversation-dock.mjs",
+          "bytes": 19810,
+          "sha256": "87b068d94d8b9e9ee6c20a4a1a248a552f9eabe6097bff0b93275c069306f684"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/data-api-host.mjs",
+          "bytes": 11130,
+          "sha256": "0e68a95be22536425d276c453029f20fefe161175ef19dc7ada849491d428d79"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/dsh-native-sync.mjs",
+          "bytes": 1866,
+          "sha256": "0edce761e6aaab8097c6207ece2b879bafd543822161a28f50f1b0f41ed47019"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/dsh-runtime-config.mjs",
+          "bytes": 6044,
+          "sha256": "ab5900b9abbd5d23d63136986e5de9e3169700eedeaba883cf754ff0f3065b9a"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/dsh-runtime-host.mjs",
+          "bytes": 28915,
+          "sha256": "6876c37e31e746f4a5913e81627a520c9e9e0fb5aa6a72c637c9999f81fc81b8"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/dsh-runtime-patch.mjs",
+          "bytes": 611,
+          "sha256": "cf334807adbea70efc4444445b0353d9c1da6d97fed396323a12e988447a12fe"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/employee-runtime-directory.ts",
+          "bytes": 6026,
+          "sha256": "fafa318e82c52e9509c86749ace7de71d12565a9b64ea3ce5efd85d78f2606c5"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/AccountAuthGate.tsx",
+          "bytes": 4856,
+          "sha256": "17306b310dc32b8a023f02de408bba9a7fa8a963f83e1bc3808d1c93de648077"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/AuthGate.tsx",
+          "bytes": 895,
+          "sha256": "135168a08f0339ca880077aaff4e04720fb2f475976c7cbff13ba05602bb4ba4"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/Brand.tsx",
+          "bytes": 1731,
+          "sha256": "051ae9a7b5bbbe177b7539c763a3704f6f006995acfd667746115b31502bc548"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/HomePage.tsx",
+          "bytes": 2595,
+          "sha256": "c2c669ad3a9f9e4c435eea0ae8ab2e70313f0f2b1a7da4b79d5d66aceec76634"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/LegacyAuthGate.tsx",
+          "bytes": 14956,
+          "sha256": "27eb2c2be34562cc01af7e630748b5eb1eb6a420f3fcfcd5b2e60fbc01f10d03"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/OrbitHome.tsx",
+          "bytes": 3010,
+          "sha256": "69e5119e388661f241ac2334de5f2516bf99b4dc39ebe13e13600dd2603177ad"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/RecognitionBindingStatus.tsx",
+          "bytes": 912,
+          "sha256": "6cca1d83d1d09709b20916d0794624462bc26a00654aaccf6102d475fec74998"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/WebsitePanel.tsx",
+          "bytes": 1964,
+          "sha256": "b737f8cd2d7a38e8e30fa2b8e387566712408b2d7a6b206b8a6acfeec3eb17a0"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/auth-client.ts",
+          "bytes": 2112,
+          "sha256": "ce113d2e7959e112a58c618947722c9087071984c3fefc4b4606d45bd4567270"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/auth.ts",
+          "bytes": 5358,
+          "sha256": "0e96167c9e22f8869b1795383deb5a55ce72151b79615591b30d34c3c51ff57b"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/brand-runtime.mjs",
+          "bytes": 2080,
+          "sha256": "74b99012599fbf2fd0b6941298fb2127795f0b86f2b4d4f205906c029b2d6465"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/brand-store.ts",
+          "bytes": 763,
+          "sha256": "6f91dc5bad55c8b918a12116cebd800f4fd16c743cccaa0f809aca6106b90698"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/brand.css",
+          "bytes": 1213,
+          "sha256": "18dcbe85baa260d2060096101110fada190e0168e94d9272167c8f90728f8c78"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/dashboard.ts",
+          "bytes": 5830,
+          "sha256": "01c6b5b5a2f5a3208b91632efaf665db39b895aabd48c9ba7bdf599d43dde5ce"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/home.css",
+          "bytes": 16611,
+          "sha256": "900a1b92789ed27c2139fd8e65b7c6ebdc82aedeca100aecdf7f0cec2a0eaf5c"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/login.css",
+          "bytes": 6544,
+          "sha256": "ef75d51d95237c968b3c6d315b5ee8c3c0fc819583897d0295b43e52b7d2c5cf"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/ontology-live-source.ts",
+          "bytes": 1024,
+          "sha256": "000b09f408ae8a5d690060efca84728916aabaf59b0efe5136f036eb5a4d4ca7"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/ontology-orbit-model.ts",
+          "bytes": 4755,
+          "sha256": "a88a5d46ffb3d3f39b0055f195dce49645e8163f3bece47bc6644b9f4abfaad3"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/recognition-binding.css",
+          "bytes": 961,
+          "sha256": "9fb8d58680cded5449d7e7a2620de58d4861078ea34b2c72f673ce172ec7c003"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/styles.d.ts",
+          "bytes": 163,
+          "sha256": "967066e7bc0d42a34fec62d24bb153a76e189906973e374646a38619add366a6"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/theme.css",
+          "bytes": 5260,
+          "sha256": "7b679b5489d360123177dd6da693c6c75b40febb4de2b5698760b3570fdcfad9"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/theme.ts",
+          "bytes": 19130,
+          "sha256": "01a6b26a78d4b1a74e33d1ce7ebad98bcdf74ea6d033379f4befba2c7ff83e9d"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/use-home-dashboard.ts",
+          "bytes": 1845,
+          "sha256": "3b945e9ae63919ff66b3c2bb2231dd32983aaa36e755492ab865a6e0347f94e9"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/use-login-barrier.ts",
+          "bytes": 1537,
+          "sha256": "b825f3ca72e881ec85a3ed2fa7d3466a05df114b9953932ddad0476782c849f7"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/use-ontology-orbit.ts",
+          "bytes": 3049,
+          "sha256": "516682c4a56a45ca026aa2444d5f408bb936b993d6322aab464858e888df92b8"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/framework/website-panel.css",
+          "bytes": 1254,
+          "sha256": "cd744b5ddfbd85d752651126ebaa451b308faddf6818232d0c8d60811c176b73"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/host.mjs",
+          "bytes": 4374,
+          "sha256": "d0736a9ebc9e8a09d088dffee48109691ffbdb8de26afcce37a73c977cbfe557"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/icons.mjs",
+          "bytes": 4240,
+          "sha256": "bfdced3f765e38b281af68a153d568ade275acd4763f284148e0f2e6ef9c30da"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/layout-host.mjs",
+          "bytes": 2151,
+          "sha256": "900795eb91a53de5e30ebeb2db98925108e5236173134e9452f817d3f96bd7a4"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/metaontoos-agent-preset.mjs",
+          "bytes": 6744,
+          "sha256": "1e167b01c1e9bd1b41877540b554cc09797ee2ffe6cab03669183cf7cf477d8e"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/metaontoos-application-host.mjs",
+          "bytes": 4659,
+          "sha256": "88fcd59993f4591799ba4b99143b7a36a018a3b1ebcccaaacadf1864cb757a91"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/metaontoos-chart-host.mjs",
+          "bytes": 14271,
+          "sha256": "74b7a53c3179543c4fa336fb397073305974f8f8cda654e67ff24acb536aeee2"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/metaontoos-charts.css",
+          "bytes": 19761,
+          "sha256": "987a6594e28b2ec0d9c056894e734d44d73411207c3f8b32542b95fa745653d5"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/metaontoos-charts.tsx",
+          "bytes": 28509,
+          "sha256": "52c5982a4fc25c934d9da5e927a842543acef7a1981537617cfa1357f0ed139f"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/metaontoos-object-query-host.mjs",
+          "bytes": 3986,
+          "sha256": "11056abe35a4b45549a10de80747f93a8c080fad2e4000503c3cd47c6a125eae"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/module-icons.mjs",
+          "bytes": 2708,
+          "sha256": "daec3ae2a3a2270578b6aeae642bc3fcb639c57cf4b6ead6668d5906399ac2be"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/navigation.mjs",
+          "bytes": 1520,
+          "sha256": "9b300491e41e9498850a1de59a865728537ff82f1e5079022b6e50149b8d313b"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/ontology-api-host.mjs",
+          "bytes": 8911,
+          "sha256": "d5932a3933331739634458b31fa4441fee04d5e31a6d4f98510f73dc2c1eeefd"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/open-center.mjs",
+          "bytes": 1283,
+          "sha256": "0e8d259aa5ebf2e0417b05ad911242f817fd7f09091e868e7f92ea92863e89b2"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/personal-ai-api-host.mjs",
+          "bytes": 8242,
+          "sha256": "017bfd7c70646c609dfec432cb570cb62a8c846f423a20512d7bff86b29f37c7"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/personal-runtime-broker.mjs",
+          "bytes": 14465,
+          "sha256": "5b7d6700856f54e4381c353664c78075355dd34f62dde443b2c12c3ea7d701f7"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/personal-runtime-gateway.mjs",
+          "bytes": 25994,
+          "sha256": "f9b84150e5e28b90cff3976f2e9a1ef0d17fec60fda54ec43908d4199f160e40"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/personal-runtime-key-policy.mjs",
+          "bytes": 1326,
+          "sha256": "8cac8b3477b0726f486af8d18f3157644e9456bfad2c606d7c52bc90bf09b10c"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/personal-runtime-policy.mjs",
+          "bytes": 14842,
+          "sha256": "aebe5ec2661953ef8cb14bf168c2a15f990a00cfdea637d9dec0814cc817af6b"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/personal-runtime-pool.mjs",
+          "bytes": 18217,
+          "sha256": "c940290e2ecd2a98c232de340d6dc557f306cebf18321ad0fcdbfe060ba116b0"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/personal-runtime-server.mjs",
+          "bytes": 5016,
+          "sha256": "9a562517040cd18b329eae9d82e140f66bfb43d1f937ac66a333dabba4d5d4e6"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/personal-workspace.mjs",
+          "bytes": 1266,
+          "sha256": "d537fda05d2be5b39614397d8223f9f493e005730eca19cd645c21e0cbc49bcd"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/platform-host.mjs",
+          "bytes": 2468,
+          "sha256": "34d8b7d25205db994f1fe3c7fd01f9464f90e156cfcb38bf3702d26c6fae6182"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/recognition-binding-state.mjs",
+          "bytes": 1394,
+          "sha256": "d79dfce60f202b1932022c55b0c078a80460c936884bddf0b69ade279fd2f9a5"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/recognition-body.mjs",
+          "bytes": 2274,
+          "sha256": "69ccba0d33d1e1334b1de5f49293c19ae31d23afe64b1ee5bd456ca06350f65b"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/recognition-host.mjs",
+          "bytes": 4450,
+          "sha256": "108b87d3628cc0c267ff6aa52135e211eeadf5f6f0783340707e2d99a3fbdd2a"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/recognition-inference.mjs",
+          "bytes": 13626,
+          "sha256": "7d242b1a81270f8713c2d74f14883324aaf7bfab394de6c008d2914bb759bc2b"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/recognition-native.mjs",
+          "bytes": 11045,
+          "sha256": "c54e99cac4b5241862cf15507a144637677d598b6f2790344b84e412ed35b899"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/recognition-navigation.mjs",
+          "bytes": 5858,
+          "sha256": "082f276cdf5aafea0c367f5e5ad78350c6363fa385951a2e648070c1fb5f93d7"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/recognition-revocation.mjs",
+          "bytes": 412,
+          "sha256": "5261d567d08fb4bdc68ff17db9d82716319e6ce8dd985c5558204aec7b845233"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/recognition-sources.mjs",
+          "bytes": 1309,
+          "sha256": "29a90aa6f44352c2465b8537eb1b75b162391521c6bfa2cc82ef597020565aca"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/runtime-public-origin.mjs",
+          "bytes": 410,
+          "sha256": "2b0ec35d92d820a3c14289494d7def089a73da36bad06c34e3e5f7e3058c653e"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/semantic-api-host.mjs",
+          "bytes": 10475,
+          "sha256": "f9cec105d24935f5fd6a8f418358819ee9ccb20d8c372dd4f768d70c4dc7c226"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/shared-api-host.mjs",
+          "bytes": 929,
+          "sha256": "4d990ccb54eded1a25920495856231171b20a86f22d06cb4c7685cf883d1b023"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/snapshot.mjs",
+          "bytes": 7816,
+          "sha256": "bb3020b8aa32d24f88d9db122bb04c5d09d044e0951f7f66d1ced6a783072f9d"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/start-metaontoos-agent.mjs",
+          "bytes": 3358,
+          "sha256": "63744f4d31a2a02f27fc20f30cf2e4053c33e1a5fd379b360e0c354328f76914"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/static.mjs",
+          "bytes": 2986,
+          "sha256": "d1faa9e4c6a1dae6c5c40cb835bf1f32270778af6043d740254f08371dabba5b"
+        },
+        {
+          "path": "integrations/dsh-workbench/src/website-host.mjs",
+          "bytes": 5749,
+          "sha256": "01958ec32ad98acc4f43a47b62151214c974b783d7a2b3282c9f3d829afb1f69"
+        },
+        {
+          "path": "tools/ontology-platform-acceptance/README.md",
+          "bytes": 4670,
+          "sha256": "2bac6da622a8d0940dccbb39394471874e5a85af78b676508f5060ad9c6c59ae"
+        },
+        {
+          "path": "tools/ontology-platform-acceptance/browser-diagnose.mjs",
+          "bytes": 2498,
+          "sha256": "94a68865273a741a23e39533fa0a0c8fcb87d5e3836457d6e0c9eabfcb65a4c4"
+        },
+        {
+          "path": "tools/ontology-platform-acceptance/cross-workspace.mjs",
+          "bytes": 3852,
+          "sha256": "87a236e70bdd8a8cace4a6d7458271fb7d35444fab7bc460172e351e88a3da5d"
+        },
+        {
+          "path": "tools/ontology-platform-acceptance/environment.mjs",
+          "bytes": 12059,
+          "sha256": "8bc52695bf60ad4ce32ffe39d0227ebfebfdba5ab0b9d826e3b2d6210cbdc6c6"
+        },
+        {
+          "path": "tools/ontology-platform-acceptance/environment.test.mjs",
+          "bytes": 3500,
+          "sha256": "e8af9f74ee749d6c712d5569bbd0a18ebb893fa38b5335f1ce161905f8728bce"
+        },
+        {
+          "path": "tools/ontology-platform-acceptance/lease.mjs",
+          "bytes": 4997,
+          "sha256": "71604493f411dec1f3c80c495383228c13f82a6551adbb1aeacef9ced50811e3"
+        },
+        {
+          "path": "tools/ontology-platform-acceptance/live.mjs",
+          "bytes": 21549,
+          "sha256": "972e2e5a78f232a0e64f7754972dc00315ece31a84f12d9a3763b67a44e6e16b"
+        },
+        {
+          "path": "tools/ontology-platform-acceptance/safety.mjs",
+          "bytes": 2606,
+          "sha256": "48da0cd0b9e4ffca2f51df7f62fcdb7536f3b520c85b0974e1b7a4c6be87b54b"
+        },
+        {
+          "path": "tools/ontology-platform-acceptance/safety.test.mjs",
+          "bytes": 5025,
+          "sha256": "4ebbe7ffffbd75c155b7ea8d923c1d7343da407e9786d7903945964aaba1f4f2"
+        },
+        {
+          "path": "tools/ontology-platform-acceptance/unknown.mjs",
+          "bytes": 6502,
+          "sha256": "fb049957e8fd6f5aeec0d6407e6de839e0bed0376c4d4500050a4f0fabb04bec"
+        },
+        {
+          "path": "tools/ontology-platform-acceptance/verify.mjs",
+          "bytes": 10847,
+          "sha256": "394e67023672b69b7761890e1840af552e0cab110c646bc83c466934f99cbc6e"
+        }
+      ],
+      "sha256": "7cd736b098d2980282c9c226117c646c8087aecd78f44a7a750bfdf5211deba2"
+    }
+  }
+}

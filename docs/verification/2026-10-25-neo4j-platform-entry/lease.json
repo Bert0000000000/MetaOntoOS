@@ -1,0 +1,21 @@
+{
+  "startedAt": "2026-10-25T10-28-06-128Z",
+  "checks": [
+    {
+      "name": "role revocation",
+      "status": "pass",
+      "realPgLeaseObserved": true,
+      "changeBlockedUntilGraphCommit": true,
+      "subsequentAdmissionDenied": true,
+      "objectId": "lease_699385e5ba"
+    },
+    {
+      "name": "logout",
+      "status": "pass",
+      "realPgLeaseObserved": true,
+      "changeBlockedUntilGraphCommit": true,
+      "subsequentAdmissionDenied": true,
+      "objectId": "lease_453bde3b19"
+    }
+  ]
+}

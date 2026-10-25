@@ -58,12 +58,12 @@ Proxy prefixes: `/metaontoos-platform/semantic-data-api` → `/api/data/semantic
 
 **Own files:** 新增 `backend/src/ontology-kernel/platform-authority.ts`、`platform-service.ts`、`controller.ts`、`backend/tests/ontology-kernel-platform*.test.ts`、共享 semantic-data.ts；修改 `backend/src/config.ts`、`app.ts`、kernel `contracts.ts/store.ts/service.ts` 的必要扩展和 `backend/package.json` 测试脚本。禁止修改旧本体模型及业务行为。
 
-- [ ] 先写断言级 RED：无身份／跨工作区／伪造头拒绝，publish 与 write 分离，own scope拒绝，隐藏字段，失效会话、租约失败不触图，已确认 Graph 写入后 PG 清理失败仍保留 committed／unknown。
-- [ ] 实现平台租约及纯权限映射。`createApp` 新路由纳入现有宿主 token、同源与账号守卫；现有 API 和配置缺省行为不变，关闭时不初始化 Graph。
-- [ ] 扩展 GraphTransaction 的内部只读目录／分页能力：发布模型与当前类型目录、对象／关系 ID 页、getDataRevision；保留现有 listRelations() 约束用途签名。平台服务通过内核 readObject/readRelation 执行投影和参与者授权，不能直接返回原始图属性。
-- [ ] 新配置 fail closed，Graph 初始化单次并发合并且失败可重试，status 不泄露内部配置或拖垮旧入口。
-- [ ] 新租约、协议和分页测试 GREEN，backend typecheck、既有21项内核回归通过。真实会话、撤权和 Graph 断言由 Task3 联合验收，不能用 mock代替该完成状态。
-- [ ] DTO 完成后立即通知控制方；完成后等待控制方协调提交时机，只 stage/commit 自己拥有的路径。
+- [x] 先写断言级 RED：无身份／跨工作区／伪造头拒绝，publish 与 write 分离，own scope拒绝，隐藏字段，失效会话、租约失败不触图，已确认 Graph 写入后 PG 清理失败仍保留 committed／unknown。
+- [x] 实现平台租约及纯权限映射。`createApp` 新路由纳入现有宿主 token、同源与账号守卫；现有 API 和配置缺省行为不变，关闭时不初始化 Graph。
+- [x] 扩展 GraphTransaction 的内部只读目录／分页能力：发布模型与当前类型目录、对象／关系 ID 页、getDataRevision；保留现有 listRelations() 约束用途签名。平台服务通过内核 readObject/readRelation 执行投影和参与者授权，不能直接返回原始图属性。
+- [x] 新配置 fail closed，Graph 初始化单次并发合并且失败可重试，status 不泄露内部配置或拖垮旧入口。
+- [x] 新租约、协议和分页测试 GREEN，backend typecheck、既有21项内核回归通过。真实会话、撤权和 Graph 断言由 Task3 联合验收，不能用 mock代替该完成状态。
+- [x] DTO 完成后立即通知控制方；完成后等待控制方协调提交时机，只 stage/commit 自己拥有的路径。
 
 Example public command envelope for tests:
 ```ts
@@ -75,25 +75,25 @@ const command={operationId:'save-model',expectedRevision:0,kind:'saveModel',payl
 
 **Own files:** `frontend/packages/workbench/src/services/http-semantic-data-service.ts`；`features/data/SemanticDataExplorer.tsx`、`semantic-data.css`、`DataCenterPage.tsx`；对应 `frontend/packages/workbench/tests/semantic-*.test.mjs`；`integrations/dsh-workbench/src/semantic-api-host.mjs`、`host.mjs`、`client.tsx` 及对应宿主测试。共享 DTO 只消费 Task1 的文件，不编辑。
 
-- [ ] 先写 RED：严格同源／路由／身份拒绝，响应模型和ID读回匹配、大小／取消，服务切换／迟到响应不泄露旧账号数据，空态／故障／分页／历史选择可操作。
-- [ ] 客户端实现 Shared Contract，credentials=same-origin，无身份字段或内部凭据。校验 DTO 与模型／分页／请求 ID 一致性，不吞掉401/403/409/503。
-- [ ] 复用正式 DataCenterPage：数据资产内新增“文件与接口／本体数据”切换，原文件／HTTP流程保持；“查询与计算”可显示本批实际支持的对象／关系查询，明确聚合与路径仍待扩展，不放模拟计算按钮。
-- [ ] 本体数据页有 Neo4j 权威存储状态、已发布模型／版本、对象／关系切换和类型过滤、真实分页、详情与修订读取。显示角色与固定对象修订；历史也遵守当前授权。隐藏字段不出现值列；无 localStorage缓存。模型编辑不放数据中心，无 JSON／Cypher编辑器。
-- [ ] 接入正式 dsh client service生命周期及宿主注册。service／身份变化清空旧数据，异步读取有 AbortController／generation保护；复用现有控件、紧凑列表和手机布局。
-- [ ] 新组件／客户端／宿主测试、frontend/integration typecheck 和构建；旧数据组件及代理回归。完成后等待控制方协调提交，只提交自己路径。
+- [x] 先写 RED：严格同源／路由／身份拒绝，响应模型和ID读回匹配、大小／取消，服务切换／迟到响应不泄露旧账号数据，空态／故障／分页／历史选择可操作。
+- [x] 客户端实现 Shared Contract，credentials=same-origin，无身份字段或内部凭据。校验 DTO 与模型／分页／请求 ID 一致性，不吞掉401/403/409/503。
+- [x] 复用正式 DataCenterPage：数据资产内新增“文件与接口／本体数据”切换，原文件／HTTP流程保持；“查询与计算”可显示本批实际支持的对象／关系查询，明确聚合与路径仍待扩展，不放模拟计算按钮。
+- [x] 本体数据页有 Neo4j 权威存储状态、已发布模型／版本、对象／关系切换和类型过滤、真实分页、详情与修订读取。显示角色与固定对象修订；历史也遵守当前授权。隐藏字段不出现值列；无 localStorage缓存。模型编辑不放数据中心，无 JSON／Cypher编辑器。
+- [x] 接入正式 dsh client service生命周期及宿主注册。service／身份变化清空旧数据，异步读取有 AbortController／generation保护；复用现有控件、紧凑列表和手机布局。
+- [x] 新组件／客户端／宿主测试、frontend/integration typecheck 和构建；旧数据组件及代理回归。完成后等待控制方协调提交，只提交自己路径。
 
 ## Task 3 — 隔离配置、实际账号与端到端证据
 
 **Own files:** 新增 `tools/ontology-platform-acceptance/environment.mjs`、`verify.mjs`、`README.md` 及安全边界测试；忽略目录 `.local/ontology-platform-acceptance`。不要修改 Task1/2 代码，缺陷交回原实现者。
 
-- [ ] 先写环境 guard RED/GREEN：拒绝正式库、错角色／容器、非本机、未 opt-in、同名已存在资源与3103/3104。私有配置从 main 的 development.json/runtimeRoot 读取，仅内存使用；输出只含脱敏元数据。
-- [ ] 先编写 provision helper，首次 CREATE DATABASE 前通知控制方检查安全边界。新库严格10hex名称，使用容器pg_dump复制 metaontoos_* schema-only/no-owner，不复制行、不执行角色更改；目标 psql 始终 -d 新库。仅在本隔离工作区生成指向新库的 backend/.local/runtime-config.json 与 migration-admin.json，不覆盖已有私有文件。
-- [ ] 生成独立 UI 配置：port56654/origin56653、实际 GoTrue配置但全新bootstrap邮箱／token／vault、受验证 Neo4j 新 namespace。所有凭据保留忽略目录；无需用户提供密码。前后记录正式工作区行数／摘要和服务身份。
-- [ ] 后端完整回归先在新库、NODE_ENV=test、METAONTOOS_TEST_DATABASE_NAME 和显式变更开关下执行，记录真实结果；不把缺配置再当永久跳过理由。基准配置 auth关闭兼容旧测试，UI配置独立使用真实账号。
-- [ ] 等 Task1/2 ready后构建隔离官方工作台，绑定56653/56654；实际 GoTrue初始化和登录，HTTP建模／发布／实例写入，浏览器从数据中心读取。至少管理员、字段受限读者和无权账号三组，不伪造会话或依赖已过期主工作台登录。
-- [ ] 实际验证伪造头／workspace body拒绝，缺登录／退出拒绝，发布权限与写权限分离，own scope拒绝，字段投影、历史与跨工作区读取；注销／角色变更与待处理 Graph 写入按租约锁顺序，以及提交未知结果读回不重复。
-- [ ] 用真实 API关闭／重建本次自有后端实例后读回同一数据，验证配置可恢复；不停止共享服务。保存桌面和手机截图、控制台错误、执行日志、精确源码／资源指纹及读回结果；失败记录不能被后来成功覆盖。
-- [ ] 提供可交互预览与私有测试账号文件供控制方 UI 验收。仅管理自己创建的进程／账号，数据库、namespace和证据保留；没有广泛清理。完成后协调独立提交。
+- [x] 先写环境 guard RED/GREEN：拒绝正式库、错角色／容器、非本机、未 opt-in、同名已存在资源与3103/3104。私有配置从 main 的 development.json/runtimeRoot 读取，仅内存使用；输出只含脱敏元数据。
+- [x] 先编写 provision helper，首次 CREATE DATABASE 前通知控制方检查安全边界。新库严格10hex名称，使用容器pg_dump复制 metaontoos_* schema-only/no-owner，不复制行、不执行角色更改；目标 psql 始终 -d 新库。仅在本隔离工作区生成指向新库的 backend/.local/runtime-config.json 与 migration-admin.json，不覆盖已有私有文件。
+- [x] 生成独立 UI 配置：port56654/origin56653、实际 GoTrue配置但全新bootstrap邮箱／token／vault、受验证 Neo4j 新 namespace。所有凭据保留忽略目录；无需用户提供密码。前后记录正式工作区行数／摘要和服务身份。
+- [x] 后端完整回归先在新库、NODE_ENV=test、METAONTOOS_TEST_DATABASE_NAME 和显式变更开关下执行，记录真实结果；不把缺配置再当永久跳过理由。基准配置 auth关闭兼容旧测试，UI配置独立使用真实账号。
+- [x] 等 Task1/2 ready后构建隔离官方工作台，绑定56653/56654；实际 GoTrue初始化和登录，HTTP建模／发布／实例写入，浏览器从数据中心读取。至少管理员、字段受限读者和无权账号三组，不伪造会话或依赖已过期主工作台登录。
+- [x] 实际验证伪造头／workspace body拒绝，缺登录／退出拒绝，发布权限与写权限分离，own scope拒绝，字段投影、历史与跨工作区读取；注销／角色变更与待处理 Graph 写入按租约锁顺序，以及提交未知结果读回不重复。
+- [x] 用真实 API关闭／重建本次自有后端实例后读回同一数据，验证配置可恢复；不停止共享服务。保存桌面和手机截图、控制台错误、执行日志、精确源码／资源指纹及读回结果；失败记录不能被后来成功覆盖。
+- [x] 提供可交互预览与私有测试账号文件供控制方 UI 验收。仅管理自己创建的进程／账号，数据库、namespace和证据保留；没有广泛清理。完成后协调独立提交。
 
 ## Controller verification and review
 
