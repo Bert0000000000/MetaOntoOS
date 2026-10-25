@@ -34,6 +34,10 @@ import { registerPlatformTheme } from './framework/theme';
 import { PlatformIcon } from './icons.mjs';
 import { WorkbenchUIProvider } from '../../../frontend/packages/workbench/src/ui/WorkbenchUI';
 import { OntologyPage } from '../../../frontend/packages/workbench/src/features/ontology/OntologyPage';
+import { OntologyCenterPage } from '../../../frontend/packages/workbench/src/features/ontology/kernel/OntologyCenterPage';
+import { createHttpOntologyKernelService } from '../../../frontend/packages/workbench/src/services/http-ontology-kernel-service';
+import { ModelWorkspaceSession, bindModelWorkspaceReloadProtection } from '../../../frontend/packages/workbench/src/features/ontology/kernel/workspace-state';
+import modelWorkspaceStyles from '../../../frontend/packages/workbench/src/features/ontology/kernel/model-workspace.css';
 import { createHttpOntologyServices } from '../../../frontend/packages/workbench/src/services/http-ontology-service';
 import { clearLiveOntology, configureLiveOntology, publishLiveOntology } from './framework/ontology-live-source';
 import { accountSessionId, clearAccountEditBuffers, createIdentityFetch, platformIdentityKey } from './framework/auth-client';
@@ -72,7 +76,7 @@ export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + brandStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + schemaGraphStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles + '\n' + semanticDataStyles + '\n' + mappingDataStyles + '\n' + dataStyles + '\n' + bindingStyles + '\n' + applicationStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + brandStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + modelWorkspaceStyles + '\n' + schemaGraphStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles + '\n' + semanticDataStyles + '\n' + mappingDataStyles + '\n' + dataStyles + '\n' + bindingStyles + '\n' + applicationStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   let identity: PlatformIdentity | null = null;
@@ -151,9 +155,12 @@ export function apply(ctx: Context) {
   function services() {
     const current = generation;
     const fetch = createIdentityFetch(() => identity, globalThis.fetch.bind(globalThis), () => generation === current);
-    return { application:createHttpApplicationService({fetch}), query:createHttpObjectQueryService({fetch}), data:createHttpDataService({fetch}), semantic:createHttpSemanticDataService({fetch}), dataMapping:createHttpDataMappingService({fetch}), dataIntegration:createHttpDataIntegrationService({fetch}), ai:createHttpAiService({fetch}), employeeRuntime:createEmployeeRuntimeDirectory({catalog:()=>ctx.remote.session.modelCatalog(),current:()=>generation===current,openWorkbench:()=>ctx.layout.selectPanel(HOME),presetCatalog:()=>ctx.remote.agentPresets.list(),presetStatus:async()=>{const response=await fetch('/metaontoos-platform/dsh-runtime',{credentials:'same-origin'});if(!response.ok)throw Error('预设状态不可用。');return response.json();},startPreset:()=>startMetaOntoOSConversation(ctx,{current:()=>generation===current})}), recognition:createHttpRecognitionService({fetch}), ontology: createHttpOntologyServices({ fetch, onSnapshot: snapshot => { if (generation === current) publishLiveOntology(snapshot); } }), shared: createHttpSharedService({ fetch }) };
+    const kernel=createHttpOntologyKernelService({fetch}),modelWorkspace=new ModelWorkspaceSession(kernel),application=createHttpApplicationService({fetch});
+    const stopModelReloadProtection=bindModelWorkspaceReloadProtection(modelWorkspace,window);
+    return { kernel,modelWorkspace,application,dispose(){stopModelReloadProtection();modelWorkspace.dispose();application.dispose();}, query:createHttpObjectQueryService({fetch}), data:createHttpDataService({fetch}), semantic:createHttpSemanticDataService({fetch}), dataMapping:createHttpDataMappingService({fetch}), dataIntegration:createHttpDataIntegrationService({fetch}), ai:createHttpAiService({fetch}), employeeRuntime:createEmployeeRuntimeDirectory({catalog:()=>ctx.remote.session.modelCatalog(),current:()=>generation===current,openWorkbench:()=>ctx.layout.selectPanel(HOME),presetCatalog:()=>ctx.remote.agentPresets.list(),presetStatus:async()=>{const response=await fetch('/metaontoos-platform/dsh-runtime',{credentials:'same-origin'});if(!response.ok)throw Error('预设状态不可用。');return response.json();},startPreset:()=>startMetaOntoOSConversation(ctx,{current:()=>generation===current})}), recognition:createHttpRecognitionService({fetch}), ontology: createHttpOntologyServices({ fetch, onSnapshot: snapshot => { if (generation === current) publishLiveOntology(snapshot); } }), shared: createHttpSharedService({ fetch }) };
   }
   let currentServices = services();
+  ctx.effect(()=>()=>currentServices.dispose());
   let ontologyServices = currentServices.ontology, sharedService = currentServices.shared;
   configureLiveOntology(signal => ontologyServices.ontology.load(signal));
   let signOut: () => Promise<void> = async () => {};
@@ -166,7 +173,7 @@ export function apply(ctx: Context) {
     if (platformIdentityKey(identity) !== platformIdentityKey(next)) {
       if (identity?.id) { try { clearAccountEditBuffers(window.sessionStorage, identity); } catch { /* Identity still ends without storage. */ } }
       generation++;
-      currentServices.application.dispose();
+      currentServices.dispose();
       clearLiveOntology();
       currentServices = services(); ontologyServices = currentServices.ontology; sharedService = currentServices.shared;
     }
@@ -252,7 +259,7 @@ export function apply(ctx: Context) {
     const user = useIdentity();
     if (!user) return <div aria-busy="true" />;
     return <WorkbenchUIProvider value={{ Button, Input, Modal, Icon: PlatformIcon }}>
-      <ApplicationCapabilityContext.Provider value={currentServices.application}><OntologyPage key={platformIdentityKey(user)} service={ontologyServices.ontology} draftService={ontologyServices.drafts} modeling={ontologyServices.modeling} recognition={currentServices.recognition} sessionId={accountSessionId(user, sessionId)} /></ApplicationCapabilityContext.Provider>
+      <ApplicationCapabilityContext.Provider value={currentServices.application}><OntologyCenterPage key={platformIdentityKey(user)} service={currentServices.kernel} session={currentServices.modelWorkspace} identityKey={platformIdentityKey(user)+'@'+generation} legacy={<OntologyPage service={ontologyServices.ontology} draftService={ontologyServices.drafts} modeling={ontologyServices.modeling} recognition={currentServices.recognition} sessionId={accountSessionId(user, sessionId)} />} /></ApplicationCapabilityContext.Provider>
     </WorkbenchUIProvider>;
   }
   function PlatformAi(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><AiHubPage key={platformIdentityKey(user)} service={currentServices.ai} runtime={currentServices.employeeRuntime}/></WorkbenchUIProvider>;}

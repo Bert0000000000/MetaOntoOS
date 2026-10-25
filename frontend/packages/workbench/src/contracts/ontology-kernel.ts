@@ -1,0 +1,23 @@
+/** Public model authoring DTOs. The browser never supplies account or workspace authority. */
+export type ModelKey={modelId:string;version:string};
+export type ModelRef=ModelKey&{digest:string};
+export type PropertyDefinition={id:string;kind:'string'|'number'|'boolean';required:boolean};
+export type ObjectType={id:string;properties:PropertyDefinition[]};
+export type RoleDefinition={id:string;objectTypeIds:string[];min:number;max:number;maxRelationsPerObject?:number};
+export type RelationType={id:string;roles:RoleDefinition[]};
+export type ModelDefinition=ModelKey&{objectTypes:ObjectType[];relationTypes:RelationType[]};
+export type ModelRecord={definition:ModelDefinition;revision:number;status:'draft'|'published';digest:string};
+export type ModelDirectoryQuery={page?:number;pageSize?:number;dataRevision?:string};
+export type ModelDirectory={engine:'neo4j';dataRevision:string;authorizationRevision:string;items:Array<ModelRef&{revision:number;status:ModelRecord['status'];active:boolean}>;pagination:{page:number;pageSize:number;total:number;totalPages:number}};
+export type ModelCheck={model:ModelRef;revision:number;status:ModelRecord['status'];valid:boolean;issues:Array<{code:string}>};
+export type ModelCommand={operationId:string;expectedRevision:number}&({kind:'saveModel';payload:ModelDefinition}|{kind:'publishModel';payload:ModelKey});
+export type ModelReceipt={kind:ModelCommand['kind'];entityId:string;revision:number};
+export type ModelCommandResult={state:'committed';operationId:string;receipt:ModelReceipt}|{state:'rejected';operationId:string;code:string}|{state:'conflict';operationId:string;code:string;actualRevision?:number}|{state:'unknown';operationId:string;reconciliationRequired:true};
+export type ModelOperation={operationId:string;principalId:string;digest:string;result:Extract<ModelCommandResult,{state:'committed'}>};
+export interface OntologyKernelService {
+ models(query:ModelDirectoryQuery,signal?:AbortSignal):Promise<ModelDirectory>;
+ model(modelId:string,version:string,revision?:number,signal?:AbortSignal):Promise<ModelRecord|null>;
+ checkModel(modelId:string,version:string,expectedRevision:number,signal?:AbortSignal):Promise<ModelCheck>;
+ command(command:ModelCommand,signal?:AbortSignal):Promise<ModelCommandResult>;
+ operation(operationId:string,signal?:AbortSignal):Promise<ModelOperation|null>;
+}

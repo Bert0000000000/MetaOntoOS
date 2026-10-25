@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {createHttpOntologyKernelService} from '../src/services/http-ontology-kernel-service.ts';
+
+const definition={modelId:'供应模型',version:'1',objectTypes:[{id:'产品',properties:[{id:'名称',kind:'string',required:true}]}],relationTypes:[]};
+const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+const digest=createHash('sha256').update(canonical(definition)).digest('hex');
+const record={definition,digest,revision:1,status:'draft'};
+const item={modelId:definition.modelId,version:'1',digest,revision:1,status:'draft',active:false};
+const directory={engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[item],pagination:{page:1,pageSize:20,total:1,totalPages:1}};
+const command=()=>({operationId:'save-1',expectedRevision:0,kind:'saveModel',payload:structuredClone(definition)});
+const receipt=(cmd=command())=>({state:'committed',operationId:cmd.operationId,receipt:{kind:cmd.kind,entityId:cmd.payload.modelId,revision:cmd.expectedRevision+1}});
+const json=(v,options={})=>new Response(JSON.stringify(v),{headers:{'Content-Type':'application/json'},...options});
+
+test('model client reads exact same-origin model identities, revisions, check and directory with session fetch',async()=>{
+ const calls=[],service=createHttpOntologyKernelService({fetch:async(url,init)=>{calls.push({url,init});return json(url.endsWith('/check')?{model:{modelId:definition.modelId,version:'1',digest},revision:1,status:'draft',valid:true,issues:[]}:url.includes('/versions/')?record:directory);}});
+ assert.deepEqual(await service.models({}),directory);
+ assert.deepEqual(await service.model(definition.modelId,'1',1),record);
+ assert.equal((await service.checkModel(definition.modelId,'1',1)).valid,true);
+ assert.match(calls[1].url,/models\/%E4%BE%9B%E5%BA%94%E6%A8%A1%E5%9E%8B\/versions\/1\?revision=1$/);
+ assert.equal(calls[2].init.body,'{"expectedRevision":1}');
+ assert.ok(calls.every(c=>c.init.credentials==='same-origin'&&c.init.cache==='no-store'&&c.init.redirect==='error'&&!new Headers(c.init.headers).has('Authorization')));
+ for(const baseUrl of ['https://other/api','//other/api','/x/../api','/x%2fapi','/x//api'])assert.throws(()=>createHttpOntologyKernelService({baseUrl}),/同源/);
+ for(const query of [{page:0},{pageSize:51},{workspaceId:'forbidden'},{dataRevision:'01'}])await assert.rejects(service.models(query));
+ assert.equal(calls.length,3);
+});
+
+test('model client rejects wrong identity, revision, canonical digest, extra fields and invalid structured definitions',async()=>{
+ for(const value of [{...record,definition:{...definition,version:'2'}},{...record,revision:2},{...record,digest:'a'.repeat(64)},{...record,workspaceId:'secret'},{...record,definition:{...definition,objectTypes:[{id:'产品',properties:[{id:'x',kind:'date',required:true}]}]}}])await assert.rejects(createHttpOntologyKernelService({fetch:async()=>json(value)}).model(definition.modelId,'1',1),e=>e.code==='INVALID_MODEL_RESPONSE');
+ assert.equal(await createHttpOntologyKernelService({fetch:async()=>json(null)}).model('missing','1'),null);
+ for(const value of [{...directory,items:[item,item]}, {...directory,items:[{...item,active:true}]},{...directory,items:[{...item,principalId:'secret'}]},{...directory,pagination:{...directory.pagination,total:2}},{...directory,dataRevision:'2'}])await assert.rejects(createHttpOntologyKernelService({fetch:async()=>json(value)}).models({dataRevision:'1'}));
+});
+
+test('checks bind expected revision and reject inconsistent validity, version and private fields',async()=>{
+ const check={model:{modelId:definition.modelId,version:'1',digest},revision:1,status:'draft',valid:true,issues:[]};
+ for(const value of [{...check,revision:2},{...check,model:{...check.model,version:'2'}},{...check,issues:[{code:'CARDINALITY'}]},{...check,issues:[{code:'x',message:'private'}]},{...check,workspaceId:'private'}])await assert.rejects(createHttpOntologyKernelService({fetch:async()=>json(value)}).checkModel(definition.modelId,'1',1));
+});
+
+test('submitted commands freeze payload and idempotency ID; known outcomes retain identity',async()=>{
+ let release;const calls=[],cmd=command(),service=createHttpOntologyKernelService({fetch:async(_url,init)=>{calls.push(init.body);return new Promise(resolve=>{release=()=>resolve(json(receipt()));});}});
+ const pending=service.command(cmd);cmd.payload.objectTypes[0].id='mutated';await Promise.resolve();release();
+ assert.equal((await pending).operationId,'save-1');assert.equal(JSON.parse(calls[0]).payload.objectTypes[0].id,'产品');
+ await assert.rejects(service.command(cmd),/同一操作/);assert.equal(calls.length,1);
+ for(const state of ['rejected','conflict']){const value={state,operationId:'save-1',code:'REVISION_CONFLICT',...(state==='conflict'?{actualRevision:4}:{})};assert.deepEqual(await createHttpOntologyKernelService({fetch:async()=>json(value)}).command(command()),value);}
+});
+
+test('mismatched receipts and uncertain network or HTTP responses remain unknown, never successful or falsely rejected',async()=>{
+ const good=receipt();
+ for(const value of [{...good,operationId:'other'},{...good,receipt:{...good.receipt,kind:'publishModel'}},{...good,receipt:{...good.receipt,entityId:'other'}},{...good,receipt:{...good.receipt,revision:2}},{...good,principalId:'secret'}])assert.deepEqual(await createHttpOntologyKernelService({fetch:async()=>json(value)}).command(command()),{state:'unknown',operationId:'save-1',reconciliationRequired:true});
+ for(const fetch of [async()=>{throw Error('network');},async()=>json({code:'FORBIDDEN'},{status:403}),async()=>new Response('broken')])assert.equal((await createHttpOntologyKernelService({fetch}).command(command())).state,'unknown');
+});
+
+test('operation reconciliation accepts only matching original model command receipt; absent markers remain absent',async()=>{
+ let mode='unknown';const cmd=command(),service=createHttpOntologyKernelService({fetch:async url=>url.endsWith('/commands')?json({state:'unknown',operationId:cmd.operationId,reconciliationRequired:true}):json(mode==='absent'?null:{operationId:cmd.operationId,principalId:'account',digest:'b'.repeat(64),result:mode==='bad'?{...receipt(),receipt:{...receipt().receipt,revision:2}}:receipt()})});
+ await service.command(cmd);assert.equal((await service.operation(cmd.operationId)).result.operationId,cmd.operationId);mode='bad';await assert.rejects(service.operation(cmd.operationId));mode='absent';assert.equal(await service.operation(cmd.operationId),null);
+});
+
+test('bounded model reads reject body/header overflow, invalid content types, denied reads and pre-abort without transport',async()=>{
+ for(const response of [new Response('{}',{headers:{'Content-Length':String(2*1024*1024+1)}}),new Response('x'.repeat(2*1024*1024+1)),new Response('{}',{headers:{'Content-Type':'text/html'}})])await assert.rejects(createHttpOntologyKernelService({fetch:async()=>response}).models({}));
+ await assert.rejects(createHttpOntologyKernelService({fetch:async()=>json({code:'FORBIDDEN',message:'无权限'},{status:403})}).models({}),e=>e.status===403&&e.code==='FORBIDDEN');
+ let calls=0;const service=createHttpOntologyKernelService({fetch:async()=>{calls++;return json(null);}}),abort=new AbortController();abort.abort();await assert.rejects(service.model('产品','1',undefined,abort.signal));
+ for(const identifier of ['a\u0085b','\ud800','%2F','a/b','😀'.repeat(65)])await assert.rejects(service.model(identifier,'1'));
+ const oversized=command();oversized.payload.objectTypes=Array.from({length:4000},(_,i)=>({id:'type-'+i,properties:[]}));await assert.rejects(service.command(oversized));assert.equal(calls,0);
+});
