@@ -14,7 +14,7 @@ const unique=(items:unknown[])=>new Set(items).size===items.length;
 
 export function definition(v:unknown):v is ModelDefinition {
  if(!shape(v,['modelId','version','objectTypes','relationTypes'])||!identifier(v.modelId)||!identifier(v.version)||!Array.isArray(v.objectTypes)||!v.objectTypes.length||!Array.isArray(v.relationTypes))return false;
- return unique(v.objectTypes.map(t=>t?.id))&&unique(v.relationTypes.map(t=>t?.id))&&v.objectTypes.every(t=>shape(t,['id','properties'])&&identifier(t.id)&&Array.isArray(t.properties)&&unique(t.properties.map(p=>p?.id))&&t.properties.every(p=>shape(p,['id','kind','required'])&&identifier(p.id)&&['string','number','boolean'].includes(String(p.kind))&&typeof p.required==='boolean'))&&v.relationTypes.every(t=>shape(t,['id','roles'])&&identifier(t.id)&&Array.isArray(t.roles)&&t.roles.length>0&&unique(t.roles.map(r=>r?.id))&&t.roles.every(r=>shape(r,['id','objectTypeIds','min','max',...(record(r)&&Object.hasOwn(r,'maxRelationsPerObject')?['maxRelationsPerObject']:[])])&&identifier(r.id)&&Array.isArray(r.objectTypeIds)&&r.objectTypeIds.every(identifier)&&unique(r.objectTypeIds)&&count(r.min)&&count(r.max)&&r.max>=r.min&&(!Object.hasOwn(r,'maxRelationsPerObject')||count(r.maxRelationsPerObject)&&r.maxRelationsPerObject>=1)));
+ return unique(v.objectTypes.map(t=>t?.id))&&unique(v.relationTypes.map(t=>t?.id))&&v.objectTypes.every(t=>shape(t,['id','properties'])&&identifier(t.id)&&Array.isArray(t.properties)&&unique(t.properties.map(p=>p?.id))&&t.properties.every(p=>shape(p,['id','kind','required'])&&identifier(p.id)&&typeof p.kind==='string'&&['string','number','boolean'].includes(p.kind)&&typeof p.required==='boolean'))&&v.relationTypes.every(t=>shape(t,['id','roles'])&&identifier(t.id)&&Array.isArray(t.roles)&&t.roles.length>0&&unique(t.roles.map(r=>r?.id))&&t.roles.every(r=>shape(r,['id','objectTypeIds','min','max',...(record(r)&&Object.hasOwn(r,'maxRelationsPerObject')?['maxRelationsPerObject']:[])])&&identifier(r.id)&&Array.isArray(r.objectTypeIds)&&r.objectTypeIds.every(identifier)&&unique(r.objectTypeIds)&&count(r.min)&&count(r.max)&&r.max>=r.min&&(!Object.hasOwn(r,'maxRelationsPerObject')||count(r.maxRelationsPerObject)&&r.maxRelationsPerObject>=1)));
 }
 
 /** Browser WebCrypto, matching the kernel's key-sorted JSON canonicalization. */
@@ -39,7 +39,7 @@ export function commandResult(v:unknown,operationId:string,command?:ModelCommand
  if(v.state==='rejected')return shape(v,['state','operationId','code'])&&tag(v.code);
  if(v.state==='conflict')return shape(v,['state','operationId','code',...(Object.hasOwn(v,'actualRevision')?['actualRevision']:[])])&&tag(v.code)&&(!Object.hasOwn(v,'actualRevision')||count(v.actualRevision));
  if(v.state!=='committed'||!shape(v,['state','operationId','receipt'])||!shape(v.receipt,['kind','entityId','revision']))return false;
- const r=v.receipt;return ['saveModel','publishModel'].includes(String(r.kind))&&identifier(r.entityId)&&count(r.revision)&&r.revision>0&&(!command||r.kind===command.kind&&r.entityId===command.payload.modelId&&r.revision===command.expectedRevision+1);
+ const r=v.receipt;return typeof r.kind==='string'&&['saveModel','publishModel'].includes(r.kind)&&identifier(r.entityId)&&count(r.revision)&&r.revision>0&&(!command||r.kind===command.kind&&r.entityId===command.payload.modelId&&r.revision===command.expectedRevision+1);
 }
 
 /** Complete local preflight shared by UI and transport, before any command becomes pending. */

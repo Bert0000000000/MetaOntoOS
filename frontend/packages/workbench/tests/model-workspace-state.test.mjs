@@ -38,6 +38,12 @@ test('oversized local forms fail before dispatch and remain editable; correcting
  change(session,{objectTypes:[{id:'产品',properties:[]}]});await session.save();assert.equal(writes,1);assert.equal(session.snapshot.editor.saved.revision,2);
 });
 
+test('non-string property kinds stay local and correctable without creating a pending command',async()=>{
+ let writes=0;const base=await makeService(),session=await open({...base,command:async c=>{writes++;return base.command(c);}});
+ change(session,{objectTypes:[{id:'产品',properties:[{id:'名称',kind:['string'],required:true}]}]});await session.save();assert.equal(writes,0);assert.equal(session.snapshot.pending,undefined);assert.equal(session.readonly,false);assert.match(session.snapshot.error,/属性/);assert.deepEqual(session.snapshot.editor.definition.objectTypes[0].properties[0].kind,['string']);
+ change(session,{objectTypes:[{id:'产品',properties:[{id:'名称',kind:'string',required:true}]}]});await session.save();assert.equal(writes,1);assert.equal(session.snapshot.editor.saved.revision,2);assert.equal(session.snapshot.pending,undefined);
+});
+
 test('saved model identity stays fixed until an explicit copy-to-new-version action',async()=>{
  const session=await open(await makeService());change(session,{modelId:'other',version:'2'});assert.equal(session.snapshot.editor.definition.modelId,'供应模型');assert.equal(session.snapshot.editor.definition.version,'1');
 });

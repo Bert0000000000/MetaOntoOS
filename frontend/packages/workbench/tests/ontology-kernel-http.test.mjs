@@ -32,6 +32,27 @@ test('model client rejects wrong identity, revision, canonical digest, extra fie
  for(const value of [{...directory,items:[item,item]}, {...directory,items:[{...item,active:true}]},{...directory,items:[{...item,principalId:'secret'}]},{...directory,pagination:{...directory.pagination,total:2}},{...directory,dataRevision:'2'}])await assert.rejects(createHttpOntologyKernelService({fetch:async()=>json(value)}).models({dataRevision:'1'}));
 });
 
+test('digest-matching model reads reject non-string property kind enums',async()=>{
+ for(const kind of [['string'],['number'],['boolean'],[['string']],null,true,1]){
+  const malformed=structuredClone(definition);malformed.objectTypes[0].properties[0].kind=kind;
+  const signed={...record,definition:malformed,digest:createHash('sha256').update(canonical(malformed)).digest('hex')};
+  await assert.rejects(createHttpOntologyKernelService({fetch:async()=>json(signed)}).model(definition.modelId,'1',1),e=>e.code==='INVALID_MODEL_RESPONSE');
+ }
+});
+
+test('non-string property kinds fail local command preflight before HTTP dispatch',async()=>{
+ let calls=0;const service=createHttpOntologyKernelService({fetch:async()=>{calls++;return json(receipt());}});
+ for(const kind of [['string'],['number'],['boolean']]){const malformed=command();malformed.payload.objectTypes[0].properties[0].kind=kind;await assert.rejects(service.command(malformed),/属性/);}
+ assert.equal(calls,0);assert.equal((await service.command(command())).state,'committed');assert.equal(calls,1);
+});
+
+test('operation reads without a retained command reject coerced non-string receipt kind enums',async()=>{
+ for(const kind of [['saveModel'],['publishModel']]){
+  const value={operationId:'save-1',principalId:'account',digest:'b'.repeat(64),result:{...receipt(),receipt:{...receipt().receipt,kind}}};
+  await assert.rejects(createHttpOntologyKernelService({fetch:async()=>json(value)}).operation('save-1'),e=>e.code==='INVALID_MODEL_RESPONSE');
+ }
+});
+
 test('checks bind expected revision and reject inconsistent validity, version and private fields',async()=>{
  const check={model:{modelId:definition.modelId,version:'1',digest},revision:1,status:'draft',valid:true,issues:[]};
  for(const value of [{...check,revision:2},{...check,model:{...check.model,version:'2'}},{...check,issues:[{code:'CARDINALITY'}]},{...check,issues:[{code:'x',message:'private'}]},{...check,workspaceId:'private'}])await assert.rejects(createHttpOntologyKernelService({fetch:async()=>json(value)}).checkModel(definition.modelId,'1',1));
