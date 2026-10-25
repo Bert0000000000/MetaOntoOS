@@ -2,7 +2,8 @@ import type {RuntimeConfig} from '../config.ts';
 import type {PersistedCurrentSessionEvidence} from '../identity/current-session.ts';
 import type {SemanticCatalog,SemanticPage,SemanticObject,SemanticRelation,SemanticQuery,SemanticStatus} from '../../../frontend/packages/workbench/src/contracts/semantic-data.ts';
 import {DomainError} from '../ontology/domain.ts';
-import {KernelError,type AuthorizationRequest,type Command,type KernelStore,type KernelTransaction} from './contracts.ts';
+import {KernelError,type AuthorizationRequest,type Command,type KernelStore,type KernelTransaction,type ModelDirectoryQuery,type ModelDirectory,type ModelCheck} from './contracts.ts';
+import {identifier,revision,validateModel} from './validation.ts';
 import {Neo4jKernelStore} from './neo4j/store.ts';
 import {OntologyKernelService} from './service.ts';
 import {PlatformAuthority,type AuthorizationLease} from './platform-authority.ts';
@@ -13,6 +14,14 @@ type Identity=PersistedCurrentSessionEvidence|undefined;
 function browse(tx:KernelTransaction):BrowseTransaction {if(!tx.getDataRevision||!tx.listPublishedModels||!tx.listEntityIds)throw new KernelError('KERNEL_UNAVAILABLE','Browse unavailable');return tx as BrowseTransaction;}
 export function boundedSemanticResult<T>(value:T):T {if(Buffer.byteLength(JSON.stringify(value??null),'utf8')>2*1024*1024)throw new DomainError('响应过大，请缩小读取范围。',422,'SEMANTIC_RESPONSE_TOO_LARGE');return value;}
 const changed=()=>{throw new DomainError('数据已变化，请重新读取。',409,'SEMANTIC_REVISION_CHANGED');};
+const modelValidationCodes=new Set(['INVALID_JSON','INVALID_SHAPE','UNKNOWN_FIELD','INVALID_IDENTIFIER','INVALID_DEFINITION','EMPTY_MODEL','DUPLICATE_DEFINITION','INVALID_PROPERTY','EMPTY_ROLES','CARDINALITY','UNKNOWN_OBJECT_TYPE']);
+function modelPage(query:ModelDirectoryQuery){
+ if(!query||typeof query!=='object'||Array.isArray(query)||Object.keys(query).some(key=>!['page','pageSize','dataRevision'].includes(key)))throw new DomainError('模型目录查询无效。',422,'INVALID_REQUEST');
+ const page=query.page===undefined?1:query.page,pageSize=query.pageSize===undefined?20:query.pageSize;
+ if(!Number.isSafeInteger(page)||page<1||page>1000000||!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>50||query.dataRevision!==undefined&&(typeof query.dataRevision!=='string'||!/^(0|[1-9][0-9]{0,19})$/.test(query.dataRevision)))throw new DomainError('模型目录查询无效。',422,'INVALID_REQUEST');
+ return {page,pageSize};
+}
+function modelRevision(tx:KernelTransaction){if(!tx.getDataRevision)throw new KernelError('KERNEL_UNAVAILABLE','Model browsing unavailable');return tx.getDataRevision();}
 export class PlatformKernelService {
  private readonly authority:Pick<PlatformAuthority,'withLease'|'close'>;private initialized?:Promise<InitializableStore>;
  constructor(private readonly config:RuntimeConfig,authority?:Pick<PlatformAuthority,'withLease'|'close'>,private readonly makeStore:(config:NonNullable<RuntimeConfig['ontologyKernel']>)=>InitializableStore=config=>new Neo4jKernelStore(config)){this.authority=authority??new PlatformAuthority(config);}
@@ -51,6 +60,46 @@ export class PlatformKernelService {
  object(identity:Identity,id:string,revision?:number){return this.run(identity,(lease,_store,kernel)=>kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId:id,revision}));}
  relation(identity:Identity,id:string,revision?:number){return this.run(identity,(lease,_store,kernel)=>kernel.readRelation(lease,{workspaceId:lease.workspaceId,relationId:id,revision}));}
  model(identity:Identity,modelId:string,version:string,revision?:number){return this.run(identity,(lease,_store,kernel)=>kernel.readModel(lease,{workspaceId:lease.workspaceId,key:{modelId,version},revision}),'model:read');}
+ private async modelAccess(lease:AuthorizationLease,resourceId?:string){
+  const decision=await lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action:'model:read',...(resourceId===undefined?{}:{resourceId})});
+  if(decision.revision!==lease.authorizationRevision)throw new KernelError('AUTHORIZATION_CHANGED','Authorization changed');
+ }
+ async models(identity:Identity,query:ModelDirectoryQuery={}):Promise<ModelDirectory>{
+  const {page,pageSize}=modelPage(query);
+  return this.run(identity,async(lease,store)=>{
+   const start=await store.transaction(lease.workspaceId,false,async tx=>{
+    const dataRevision=await modelRevision(tx);if(query.dataRevision!==undefined&&query.dataRevision!==dataRevision)changed();
+    if(!tx.listModels)throw new KernelError('KERNEL_UNAVAILABLE','Model browsing unavailable');
+    const selected=await tx.listModels({offset:(page-1)*pageSize,limit:pageSize});
+    const totalPages=Math.max(1,Math.ceil(selected.total/pageSize));if(page>totalPages)throw new DomainError('页码超出当前范围。',422,'SEMANTIC_PAGE_OUT_OF_RANGE');
+    const items:ModelDirectory['items']=[];
+    for(const record of selected.items){const d=record.definition;await this.modelAccess(lease,d.modelId);const active=await tx.getActiveModel(d.modelId);
+     items.push({modelId:d.modelId,version:d.version,digest:record.digest,revision:record.revision,status:record.status,active:record.status==='published'&&active?.version===d.version&&active.digest===record.digest});
+    }
+    return {dataRevision,items,pagination:{page,pageSize,total:selected.total,totalPages}};
+   });
+   await this.modelAccess(lease);for(const item of start.items)await this.modelAccess(lease,item.modelId);
+   if(start.dataRevision!==await store.transaction(lease.workspaceId,false,modelRevision))changed();lease.assertUnexpired();
+   return {engine:'neo4j',authorizationRevision:lease.authorizationRevision,...start};
+  },'model:read');
+ }
+ async checkModel(identity:Identity,modelId:string,version:string,expectedRevision:number):Promise<ModelCheck>{
+  identifier(modelId);identifier(version);revision(expectedRevision);
+  return this.run(identity,async(lease,store)=>{
+   await this.modelAccess(lease,modelId);
+   const {dataRevision,record}=await store.transaction(lease.workspaceId,false,async tx=>{
+    const dataRevision=await modelRevision(tx),record=await tx.getModel({modelId,version});
+    if(!record)throw new DomainError('模型版本不存在。',404,'MODEL_NOT_FOUND');
+    if(record.revision!==expectedRevision)throw new KernelError('REVISION_CONFLICT','Model revision changed',record.revision);
+    return {dataRevision,record};
+   });
+   const issues:ModelCheck['issues']=[];
+   try{validateModel(record.definition,true);}catch(error){if(!(error instanceof KernelError)||!modelValidationCodes.has(error.code))throw error;issues.push({code:error.code});}
+   await this.modelAccess(lease,modelId);
+   if(dataRevision!==await store.transaction(lease.workspaceId,false,modelRevision))changed();lease.assertUnexpired();
+   return {model:{modelId,version,digest:record.digest},revision:record.revision,status:record.status,valid:issues.length===0,issues};
+  },'model:read');
+ }
  operation(identity:Identity,operationId:string){return this.run(identity,(lease,_store,kernel)=>kernel.readOperation(lease,{workspaceId:lease.workspaceId,operationId}),'operation:read');}
  command(identity:Identity,input:Omit<Command,'workspaceId'>){const action={saveModel:'model:write',publishModel:'model:publish',putObject:'object:write',putRelation:'relation:write'} as const;return this.run(identity,(lease,_store,kernel)=>kernel.execute(lease,{...input,workspaceId:lease.workspaceId} as Command),action[input.kind]);}
  close(){return this.authority.close();}
