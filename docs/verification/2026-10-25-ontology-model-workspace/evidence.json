@@ -1,8 +1,8 @@
 {
-  "capturedAt": "2026-10-25T15:48:35.834Z",
+  "capturedAt": "2026-10-25T16:02:27.454Z",
   "scope": "local isolated official UI + real provider acceptance; no merge/push/deployment",
   "branch": "codex/ontology-model-workspace",
-  "sourceHead": "4e0020961e233b9238809aae776d54cef8829e35",
+  "sourceHead": "6e1c14ddd87f9cf94f76e88174c61090f577199a",
   "productBase": "c1d3231e",
   "productFilesSha256": "0986e761844df9305ca2597324f8899076fa6e9104a005022f6ba4e862306de0",
   "build": {
@@ -421,7 +421,9 @@
       "existing dual physical Loader installation prerequisite",
       "existing non-root image-user/private-umask case"
     ],
-    "qualification": "Backend/DB scripts used verified dedicated test database. Product source unchanged from c1d3231e; final head contains test-only fixtures. Live account/browser/Neo4j acceptance is separate and pending."
+    "qualification": "Backend/DB scripts used verified dedicated test database. Product source unchanged from c1d3231e; final head contains test-only fixtures. Live account/browser/Neo4j acceptance is separate and pending.",
+    "qualificationTiming": "recorded before the separate live acceptance phases",
+    "finalQualification": "All nine selected local real-account/browser/Neo4j phases passed; the embedded original pending statement describes the regression-time snapshot, not the final acceptance status."
   },
   "preservation": {
     "rawReceipt": ".local/ontology-model-acceptance/preserved-2026-10-25T15-48-35-309Z.json",
