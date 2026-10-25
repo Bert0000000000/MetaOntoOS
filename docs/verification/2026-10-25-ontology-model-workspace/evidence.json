@@ -1,0 +1,485 @@
+{
+  "capturedAt": "2026-10-25T15:48:35.834Z",
+  "scope": "local isolated official UI + real provider acceptance; no merge/push/deployment",
+  "branch": "codex/ontology-model-workspace",
+  "sourceHead": "4e0020961e233b9238809aae776d54cef8829e35",
+  "productBase": "c1d3231e",
+  "productFilesSha256": "0986e761844df9305ca2597324f8899076fa6e9104a005022f6ba4e862306de0",
+  "build": {
+    "rawReceipt": ".local/ontology-model-acceptance/build-2026-10-25T15-31-50-676Z.json",
+    "rawSha256": "e3875d3449c7f1847f9ecf8899de437ec78a07f4adaed20bfdf1c90b69ce47f3",
+    "clientSha256": "0ed4319c5126383a66b904b4695263afdc2f7a96dd7054704c07596d6f9b0521",
+    "hostSha256": "0ae53a07e7ae864b0fb58938226f9f0895fafd5c6ebec64fdeff06e8d98c7515",
+    "artifact": "integrations/dsh-workbench/.local/ontology-model-live/plugin/client.js",
+    "productSourceMatchesBuild": true
+  },
+  "environment": {
+    "databaseName": "metaontoos_personal_ai_146ddc8ebf",
+    "workspaceId": "g4_model_2428bba302",
+    "ports": {
+      "ui": 56660,
+      "api": 56661,
+      "fixture": 56662
+    },
+    "noMigration": true
+  },
+  "models": [
+    {
+      "modelId": "产品供应模型",
+      "version": "1",
+      "revision": 3,
+      "digest": "0584c787cc15eab5959c138226a2f57e61f7a072062ef279c55ff9bb58c3571e"
+    },
+    {
+      "modelId": "产品供应模型",
+      "version": "2",
+      "revision": 2,
+      "digest": "da635e2932160190d6c6f05a381283614f771ec9d9e546b44a0fc8ec54a40d60"
+    }
+  ],
+  "objects": [
+    {
+      "objectId": "src_88572add649ebbf08334a0b703be4338fd1637614407803e01fffa4ef217b460",
+      "typeId": "product",
+      "revision": 1,
+      "model": {
+        "modelId": "产品供应模型",
+        "version": "1",
+        "digest": "0584c787cc15eab5959c138226a2f57e61f7a072062ef279c55ff9bb58c3571e"
+      }
+    },
+    {
+      "objectId": "src_f5118a640891676e767a69e8a1366d21d8ea3b9c681ea26f46710435590912ff",
+      "typeId": "product",
+      "revision": 1,
+      "model": {
+        "modelId": "产品供应模型",
+        "version": "1",
+        "digest": "0584c787cc15eab5959c138226a2f57e61f7a072062ef279c55ff9bb58c3571e"
+      }
+    },
+    {
+      "objectId": "src_f1b8909a6c9be1dfd2f37c553eede4bd1a8093b1caac1513fd13fea38c718741",
+      "typeId": "supplier",
+      "revision": 1,
+      "model": {
+        "modelId": "产品供应模型",
+        "version": "1",
+        "digest": "0584c787cc15eab5959c138226a2f57e61f7a072062ef279c55ff9bb58c3571e"
+      }
+    },
+    {
+      "objectId": "src_30e5be3abae7b238b376b9fba6d26747de54a7b7c28147ac00e9a0b0b4a122d1",
+      "typeId": "supplier",
+      "revision": 1,
+      "model": {
+        "modelId": "产品供应模型",
+        "version": "1",
+        "digest": "0584c787cc15eab5959c138226a2f57e61f7a072062ef279c55ff9bb58c3571e"
+      }
+    }
+  ],
+  "relation": {
+    "relationId": "g4_supply",
+    "revision": 1,
+    "model": {
+      "modelId": "产品供应模型",
+      "version": "1",
+      "digest": "0584c787cc15eab5959c138226a2f57e61f7a072062ef279c55ff9bb58c3571e"
+    },
+    "participants": [
+      {
+        "roleId": "product",
+        "objectId": "src_88572add649ebbf08334a0b703be4338fd1637614407803e01fffa4ef217b460",
+        "objectRevision": 1
+      },
+      {
+        "roleId": "supplier",
+        "objectId": "src_f1b8909a6c9be1dfd2f37c553eede4bd1a8093b1caac1513fd13fea38c718741",
+        "objectRevision": 1
+      }
+    ]
+  },
+  "phases": [
+    {
+      "phase": "setup",
+      "status": "pass",
+      "startedAt": "2026-10-25T15:32:43.571Z",
+      "endedAt": "2026-10-25T15:33:02.499Z",
+      "rawReceipt": ".local/ontology-model-acceptance/setup-2026-10-25T15-32-43-570Z/receipt.json",
+      "rawSha256": "51dcb66ef399b99775f12fa801fb244cfdfc434366935c4275148fd16042f74d",
+      "checks": [
+        {
+          "name": "real GoTrue bootstrap and provider identity readback",
+          "status": "pass"
+        },
+        {
+          "name": "fresh restricted account and published Shared role",
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "phase": "snapshots",
+      "status": "pass",
+      "startedAt": "2026-10-25T15:36:39.889Z",
+      "endedAt": "2026-10-25T15:37:06.011Z",
+      "rawReceipt": ".local/ontology-model-acceptance/snapshots-2026-10-25T15-36-39-888Z/receipt.json",
+      "rawSha256": "cceba62449c4c20907d1aee00a9f82a81f20c2e19ef0853dd5c85f724cb92cb0",
+      "checks": [
+        {
+          "name": "real complete HTTP copy snapshot products",
+          "status": "pass"
+        },
+        {
+          "name": "real complete HTTP copy snapshot suppliers",
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "phase": "boundaries",
+      "status": "pass",
+      "startedAt": "2026-10-25T15:38:54.547Z",
+      "endedAt": "2026-10-25T15:39:28.356Z",
+      "rawReceipt": ".local/ontology-model-acceptance/boundaries-2026-10-25T15-38-54-546Z/receipt.json",
+      "rawSha256": "d7a0ff6e2cbe698ddbd69b796536dcbd33f3775e5308c01d3bab30f4c456e487",
+      "checks": [
+        {
+          "name": "both UI materializations persisted exactly two objects each with exact ModelRef and source receipts",
+          "status": "pass"
+        },
+        {
+          "name": "real authenticated platform relation pins product and supplier revision one",
+          "status": "pass"
+        },
+        {
+          "name": "immutable published model and stale revision are rejected without Graph revisions or marker",
+          "status": "pass"
+        },
+        {
+          "name": "property type wrong participant type and missing required role cardinality reject atomically",
+          "status": "pass"
+        },
+        {
+          "name": "current real account permission then published revocation blocks model check list operation and writes",
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "phase": "version-history",
+      "status": "pass",
+      "startedAt": "2026-10-25T15:41:38.531Z",
+      "endedAt": "2026-10-25T15:41:43.196Z",
+      "rawReceipt": ".local/ontology-model-acceptance/version-history-2026-10-25T15-41-38-530Z/receipt.json",
+      "rawSha256": "2c1e27947212a2d2ea5f0d1f414cc5b2d63fd0504ae54a60bdbdd8069033b8e9",
+      "checks": [
+        {
+          "name": "version2 active exact old definitions instances relation and raw rows unchanged",
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "phase": "durable",
+      "status": "pass",
+      "startedAt": "2026-10-25T15:41:49.343Z",
+      "endedAt": "2026-10-25T15:41:50.510Z",
+      "rawReceipt": ".local/ontology-model-acceptance/durable-2026-10-25T15-41-49-341Z/receipt.json",
+      "rawSha256": "39a8f10093f4cd1d6fd57c07a88b569852c55eed7008c305da023fe4ed50f917",
+      "checks": [
+        {
+          "name": "owned API restart preserves exact model versions facts source snapshots and operation marker",
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "phase": "browser-model",
+      "status": "pass",
+      "startedAt": "2026-10-25T15:35:23.199Z",
+      "endedAt": "2026-10-25T15:35:43.705Z",
+      "rawReceipt": ".local/ontology-model-acceptance/browser-model-2026-10-25T15-35-23-198Z/receipt.json",
+      "rawSha256": "792e94ebe2a445d073f6638c4b1239c1073893cd91e9c90730d205592dbf8a1e",
+      "checks": [
+        {
+          "name": "unknown original operation UI reconciliation and exactly one actual model revision"
+        },
+        {
+          "name": "draft excluded from data mapping and unpublished instance write rejected"
+        },
+        {
+          "name": "official UI create edit save check publish exact model version digest"
+        }
+      ],
+      "clientSha256": "0ed4319c5126383a66b904b4695263afdc2f7a96dd7054704c07596d6f9b0521",
+      "hostSha256": "0ae53a07e7ae864b0fb58938226f9f0895fafd5c6ebec64fdeff06e8d98c7515",
+      "servedPluginsSha256": "b4206098ca19670ea1a7aec262b4f415e64f940a94c79d75945d4bce503647f3",
+      "servedClientMatches": true,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshots": [
+        {
+          "path": ".local/ontology-model-acceptance/browser-model-2026-10-25T15-35-23-198Z/model-structured-draft.png",
+          "sha256": "9ff90fbaa1198d7bc94799c041769be53a9749ed128c508496b47f09561eb368"
+        },
+        {
+          "path": ".local/ontology-model-acceptance/browser-model-2026-10-25T15-35-23-198Z/unknown-frozen-command.png",
+          "sha256": "17ea4bb78d0820d941324f6084b7b9aa58fa8b8758c48a3b22e68e866635c705"
+        },
+        {
+          "path": ".local/ontology-model-acceptance/browser-model-2026-10-25T15-35-23-198Z/model-check-bound-to-revision-2.png",
+          "sha256": "0bebac2d3a271cf2ff1ee4cba29867f16e5e184ce2f13e8c779f24c6a6f681e7"
+        },
+        {
+          "path": ".local/ontology-model-acceptance/browser-model-2026-10-25T15-35-23-198Z/model-published-desktop.png",
+          "sha256": "f2d77392b2c33563c383264c14e7034e75d1b04d23a7a42bce2880af2784fe0d"
+        },
+        {
+          "path": ".local/ontology-model-acceptance/browser-model-2026-10-25T15-35-23-198Z/model-published-phone.png",
+          "sha256": "a8b4ccab4e446266f8734b961a95878ebb15c25056b2578d6adca937fa33f5eb"
+        }
+      ]
+    },
+    {
+      "phase": "browser-mapping",
+      "status": "pass",
+      "startedAt": "2026-10-25T15:37:06.625Z",
+      "endedAt": "2026-10-25T15:37:21.004Z",
+      "rawReceipt": ".local/ontology-model-acceptance/browser-mapping-2026-10-25T15-37-06-624Z/receipt.json",
+      "rawSha256": "f78f2b162db1a6de97d37e38542ea9fb113cfdc7307afbb2cc80c0451ef18a90",
+      "checks": [
+        {
+          "name": "official UI explicit products mapping from full HTTP snapshot to exact published model"
+        },
+        {
+          "name": "official UI explicit suppliers mapping from full HTTP snapshot to exact published model"
+        }
+      ],
+      "clientSha256": "0ed4319c5126383a66b904b4695263afdc2f7a96dd7054704c07596d6f9b0521",
+      "hostSha256": "0ae53a07e7ae864b0fb58938226f9f0895fafd5c6ebec64fdeff06e8d98c7515",
+      "servedPluginsSha256": "b4206098ca19670ea1a7aec262b4f415e64f940a94c79d75945d4bce503647f3",
+      "servedClientMatches": true,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshots": [
+        {
+          "path": ".local/ontology-model-acceptance/browser-mapping-2026-10-25T15-37-06-624Z/products-exact-model.png",
+          "sha256": "eb67fa4b7ef50a29ec487144e461fdb829dbd483906b5d599c5441358ee88b49"
+        },
+        {
+          "path": ".local/ontology-model-acceptance/browser-mapping-2026-10-25T15-37-06-624Z/products-ready.png",
+          "sha256": "4388264afb5ed0ce28a9e0ec6c42578d91c548b384f5e782787b7581ab559947"
+        },
+        {
+          "path": ".local/ontology-model-acceptance/browser-mapping-2026-10-25T15-37-06-624Z/products-committed.png",
+          "sha256": "59bdf356bef7a563461caeb53584c763ddeff866953a4a9b1116d9054f99a776"
+        },
+        {
+          "path": ".local/ontology-model-acceptance/browser-mapping-2026-10-25T15-37-06-624Z/suppliers-exact-model.png",
+          "sha256": "ab291fc0b8507cc4fc75adb472b00285b8b2d5f621ae871a21d429e3c540a3fd"
+        },
+        {
+          "path": ".local/ontology-model-acceptance/browser-mapping-2026-10-25T15-37-06-624Z/suppliers-ready.png",
+          "sha256": "31f2505a8c9cee78d9293fc104e48acb5c07bad5a6259f0cf42102508a710a5a"
+        },
+        {
+          "path": ".local/ontology-model-acceptance/browser-mapping-2026-10-25T15-37-06-624Z/suppliers-committed.png",
+          "sha256": "bb31ade1d9b794fe5576a14717b149c7e6452fcd2a66906ac104070c70006ece"
+        }
+      ]
+    },
+    {
+      "phase": "browser-version2",
+      "status": "pass",
+      "startedAt": "2026-10-25T15:40:25.360Z",
+      "endedAt": "2026-10-25T15:40:40.632Z",
+      "rawReceipt": ".local/ontology-model-acceptance/browser-version2-2026-10-25T15-40-25-359Z/receipt.json",
+      "rawSha256": "325d32e775fb3a8e11fcb1ae967328f881ed313b3efbd9db05ba8b8b560552fc",
+      "checks": [
+        {
+          "name": "official UI copy edit publish version2 and read fixed historical draft"
+        }
+      ],
+      "clientSha256": "0ed4319c5126383a66b904b4695263afdc2f7a96dd7054704c07596d6f9b0521",
+      "hostSha256": "0ae53a07e7ae864b0fb58938226f9f0895fafd5c6ebec64fdeff06e8d98c7515",
+      "servedPluginsSha256": "b4206098ca19670ea1a7aec262b4f415e64f940a94c79d75945d4bce503647f3",
+      "servedClientMatches": true,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshots": [
+        {
+          "path": ".local/ontology-model-acceptance/browser-version2-2026-10-25T15-40-25-359Z/version2-phone-role-controls.png",
+          "sha256": "2cad13f28489f7d9ca11c579859a6c8b6b75c101fcff212705574b31db27a210"
+        },
+        {
+          "path": ".local/ontology-model-acceptance/browser-version2-2026-10-25T15-40-25-359Z/version2-phone-publish-confirmation.png",
+          "sha256": "7b1f160f56be5e60f8fc65b6e4c4aa8d705213a643dc3267dfa69de8066cd634"
+        },
+        {
+          "path": ".local/ontology-model-acceptance/browser-version2-2026-10-25T15-40-25-359Z/version2-published.png",
+          "sha256": "935aae4aad24f1bf1c802c6fc8d97d84c05fb1dab3f7ce72725946a47956017f"
+        },
+        {
+          "path": ".local/ontology-model-acceptance/browser-version2-2026-10-25T15-40-25-359Z/version2-draft-history-readonly.png",
+          "sha256": "c0e69520ddabce4f44501c3a80dae8fe62797b52839c0446ce08db6e1928c70d"
+        }
+      ]
+    },
+    {
+      "phase": "browser-query",
+      "status": "pass",
+      "startedAt": "2026-10-25T15:46:03.064Z",
+      "endedAt": "2026-10-25T15:46:17.127Z",
+      "rawReceipt": ".local/ontology-model-acceptance/browser-query-2026-10-25T15-46-03-063Z/receipt.json",
+      "rawSha256": "b955f176357b3c5a222bb6ccccf70b8fea0739bd383b987b7cc082de59bdafad",
+      "checks": [
+        {
+          "name": "actual data UI old version object source history and relation roles with pinned object revisions"
+        }
+      ],
+      "clientSha256": "0ed4319c5126383a66b904b4695263afdc2f7a96dd7054704c07596d6f9b0521",
+      "hostSha256": "0ae53a07e7ae864b0fb58938226f9f0895fafd5c6ebec64fdeff06e8d98c7515",
+      "servedPluginsSha256": "b4206098ca19670ea1a7aec262b4f415e64f940a94c79d75945d4bce503647f3",
+      "servedClientMatches": true,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshots": [
+        {
+          "path": ".local/ontology-model-acceptance/browser-query-2026-10-25T15-46-03-063Z/old-version-object-history.png",
+          "sha256": "07daee652ac676100aa4ca3091a5ecc7813650619d328fd5a2602393fae6fee5"
+        },
+        {
+          "path": ".local/ontology-model-acceptance/browser-query-2026-10-25T15-46-03-063Z/old-version-object-history-phone.png",
+          "sha256": "5c39ee0a4a99ec0e3044dce04b736a00f3f5a8480130ff4f19f51c27a94b7e37"
+        },
+        {
+          "path": ".local/ontology-model-acceptance/browser-query-2026-10-25T15-46-03-063Z/old-version-relation-roles-pinned-history.png",
+          "sha256": "b616446547caa8cb20735060f01b15b8da73551c46dc850ee0c6270c72064f98"
+        },
+        {
+          "path": ".local/ontology-model-acceptance/browser-query-2026-10-25T15-46-03-063Z/old-version-relation-phone.png",
+          "sha256": "be55ba51c30a7826545778484e69b1377d1b9002b1759f2028fffd57c35aa728"
+        },
+        {
+          "path": ".local/ontology-model-acceptance/browser-query-2026-10-25T15-46-03-063Z/pinned-product-from-relation.png",
+          "sha256": "b98502d71194e9e4af683bb50872b790f1528893d548cfd3f54b6bc8c476c975"
+        },
+        {
+          "path": ".local/ontology-model-acceptance/browser-query-2026-10-25T15-46-03-063Z/pinned-product-from-relation-phone.png",
+          "sha256": "5c39ee0a4a99ec0e3044dce04b736a00f3f5a8480130ff4f19f51c27a94b7e37"
+        }
+      ]
+    }
+  ],
+  "regression": {
+    "capturedAt": "2026-10-25T15:31:51.717Z",
+    "head": "4e0020961e233b9238809aae776d54cef8829e35",
+    "backendSourceManifest": "9cc4c0b91ce19818b9ad5b8ae0d9093ade1db1f3c077a1e330b24cc36298f633",
+    "backendReceipt": ".local/ontology-platform-acceptance/regression-2026-10-25T15-25-38-580Z/receipt.json",
+    "authMode": "baseline-with-auth-disabled",
+    "results": [
+      {
+        "name": "backend",
+        "file": ".local/ontology-platform-acceptance/regression-2026-10-25T15-25-38-580Z/test.log",
+        "tests": 338,
+        "pass": 338,
+        "fail": 0,
+        "skipped": 0,
+        "sha256": "b0f4fa512daed3d8fccd348924258bfc2c799882d8b97c6588bb8cfbec14037e"
+      },
+      {
+        "name": "database",
+        "file": ".local/ontology-platform-acceptance/regression-2026-10-25T15-25-38-580Z/test-db.log",
+        "tests": 153,
+        "pass": 153,
+        "fail": 0,
+        "skipped": 0,
+        "sha256": "965616cbb85abdc18b11f6baae94c706d229a4ca9e44ba5c8dafb9ba55109d32"
+      },
+      {
+        "name": "frontend",
+        "file": ".local/ontology-model-acceptance/frontend-regression-c1d3231e.log",
+        "tests": 511,
+        "pass": 511,
+        "fail": 0,
+        "skipped": 0,
+        "sha256": "1734913c8174d1c10d03c1345c314f85b0b88bd3360d12a346510b8e43fa5e91"
+      },
+      {
+        "name": "integration",
+        "file": ".local/ontology-model-acceptance/task-2-round2-integration-final.log",
+        "tests": 538,
+        "pass": 536,
+        "fail": 0,
+        "skipped": 2,
+        "sha256": "3828e9751219e113c79dca8cfa70ba8e21b5b575aaecb9178505af59afede60a"
+      }
+    ],
+    "skipReasons": [
+      "existing dual physical Loader installation prerequisite",
+      "existing non-root image-user/private-umask case"
+    ],
+    "qualification": "Backend/DB scripts used verified dedicated test database. Product source unchanged from c1d3231e; final head contains test-only fixtures. Live account/browser/Neo4j acceptance is separate and pending."
+  },
+  "preservation": {
+    "rawReceipt": ".local/ontology-model-acceptance/preserved-2026-10-25T15-48-35-309Z.json",
+    "rawSha256": "e37d6b527ba1f40375022f39a6ec7cb0c8a54a551bfa700fbceff0e7ec5b3475",
+    "formalDatabaseUnchanged": true,
+    "formalTableCount": 41,
+    "preservedFileCount": 7,
+    "oldProcessCount": 5
+  },
+  "retainedFailedPhases": [
+    {
+      "rawReceipt": ".local/ontology-model-acceptance/boundaries-2026-10-25T15-37-54-706Z/receipt.json",
+      "rawSha256": "dd363274aeacb8cce02b115bb40f0036cb03ed0bd399e52d999b0b1b3b262d82",
+      "error": "{\"message\":\"角色至少需要一项授权，最多100项。\",\"code\":\"VALIDATION\"}\n\n422 !== 200\n"
+    },
+    {
+      "rawReceipt": ".local/ontology-model-acceptance/browser-model-2026-10-25T15-34-14-160Z/receipt.json",
+      "rawSha256": "8a532690be19c69fc89cae4e9462ef93eb6d82ced309b193601607302b47b015",
+      "error": "locator.selectOption: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('region', { name: '对象类型 1', exact: true }).getByLabel('属性 1 数据类型', { exact: true })\u001b[22m\n"
+    },
+    {
+      "rawReceipt": ".local/ontology-model-acceptance/browser-version2-2026-10-25T15-39-28-978Z/receipt.json",
+      "rawSha256": "a065b73f38dc846fc45bb039330bded8667f178acb55ebc3904f2bf779cfff86",
+      "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('complementary', { name: '模型版本目录' }).getByRole('button', { name: /产品供应模型版本 1/ })\u001b[22m\n"
+    }
+  ],
+  "limitations": [
+    "controlled browser delivered-response replacement is not Neo4j commit-response loss",
+    "synthetic loopback HTTP only; no enterprise source systems or production migration",
+    "API-only owned restart; no container/database restart or upgrade/rollback proof",
+    "host regression retains two existing environment skips",
+    "model UI account isolation and late responses covered by focused tests, not two simultaneous real browser accounts",
+    "final independent branch review belongs to controller"
+  ],
+  "supplementalControllerEvidence": [
+    {
+      "rawReceipt": ".local/ontology-model-acceptance/controller-model-readback.json",
+      "rawSha256": "8df361453a8d373491c7a50fd6bb1f87b7f36de6dfd39dc13bd25b4cead5e41a",
+      "qualification": "controller independent native Neo4j/API and process readback; supplemental to final browser proof"
+    },
+    {
+      "rawReceipt": ".local/ontology-model-acceptance/controller-final-readback.json",
+      "rawSha256": "59e3205d06b5e094919033c23c815ed9c0f0ed462b73c6e5bd13b52b39cc4c1e",
+      "qualification": "controller independent native Neo4j/API and process readback; supplemental to final browser proof"
+    }
+  ],
+  "supersededQueryEvidence": [
+    {
+      "rawReceipt": ".local/ontology-model-acceptance/browser-query-2026-10-25T15-41-51-131Z/receipt.json",
+      "qualification": "superseded by final exact history-response/ready-DOM/pinned participant click proof; original earliest images captured loading"
+    },
+    {
+      "rawReceipt": ".local/ontology-model-acceptance/browser-query-2026-10-25T15-44-24-944Z/receipt.json",
+      "qualification": "superseded by final exact history-response/ready-DOM/pinned participant click proof; original earliest images captured loading"
+    },
+    {
+      "rawReceipt": ".local/ontology-model-acceptance/browser-query-2026-10-25T15-45-27-910Z/receipt.json",
+      "qualification": "superseded by final exact history-response/ready-DOM/pinned participant click proof; original earliest images captured loading"
+    }
+  ]
+}
