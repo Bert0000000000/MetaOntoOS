@@ -61,7 +61,7 @@ test('runtime assembly is EOL-equivalent for approved source inputs and preserve
  for(const f of [lf,crlf]){
   await f.put('.local/platform/plugin/client.js','window.fixture = true;\n');
   const {curatePersonalRuntime}=await import(pathToFileURL(resolve(f.root,'scripts/build-personal-runtime.mjs')));
-  const curated=await curatePersonalRuntime({contextRoot:resolve(base,'contexts')});results.push(curated);
+  const curated=await curatePersonalRuntime({contextRoot:resolve(base,'contexts'),clientFile:'.local/platform/plugin/client.js'});results.push(curated);
   assert.ok(curated.files.some(file=>file.path==='runtime/integrations/dsh-workbench/src/recognition-binding-state.mjs'),'the runtime must package the binding host diagnostic dependency');
   assert.equal((await readFile(resolve(curated.context,'runtime/prototype/index.html'),'utf8')),'<main>\r\nexact snapshot bytes\r\n</main>\r\n');
   const verified=await verifyActiveSnapshot({localRoot:resolve(f.root,'.local'),expectedDigest:f.snapshot.digest});
