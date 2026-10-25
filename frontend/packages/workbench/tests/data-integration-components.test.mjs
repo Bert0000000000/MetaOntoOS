@@ -13,8 +13,8 @@ const submit=view=>{const form=findDataElement(view.tree,x=>x.type==='form');ass
 test('data center retains the asset entry when source management is forbidden and unavailable entries cannot report success',async()=>{
   const view=driver.mount(driver.DataCenterPage,{service:assets,integration:integration({sources:async()=>{throw Object.assign(new Error('无完整数据权限'),{status:403});}})});await view.flush();
   assert.ok(findDataElement(view.tree,e=>e.type?.name==='DataPage'));
-  for(const label of ['数据资产','数据源','查询与计算','作业与质量','存取与操作'])assert.ok(dataText(view.tree).includes(label));
-  dataButton(view.tree,'查询与计算 · 未开放').props.onClick();await view.flush();assert.match(dataText(view.tree),/未开放/);assert.equal(dataText(view.tree).includes('计算成功'),false);view.unmount();
+  for(const label of ['数据资产','数据集成','数据治理','数据运算','运行中心','数据服务'])assert.ok(dataText(view.tree).includes(label));
+  dataButton(view.tree,'数据运算').props.onClick();await view.flush();assert.match(dataText(view.tree),/未开放/);assert.equal(dataText(view.tree).includes('计算成功'),false);view.unmount();
 });
 
 test('source conflicts keep the draft and require a fresh explicit save after readback',async()=>{

@@ -33,6 +33,19 @@ test('kernel commands require same-origin bounded exact envelopes and retain unk
 });
 test('semantic registration mounts both prefixes with existing connection guard',async()=>{const routes=[];await registerSemanticApiHost({connection:{requestRejection:()=>401},webServer:{port:56653,register:r=>{routes.push(r);}},effect:f=>f()},{config:null});assert.deepEqual(routes.map(r=>r.path),[prefix,kernel]);});
 
+test('mapping host routes are fixed, revision-only and validate original materialization receipts',async t=>{
+ const f=await fixture(t),id='11111111-1111-4111-8111-111111111111',operationId='mapping-'+id;
+ const send=(path,value)=>fetch(f.origin+prefix+'/mapping'+path,{method:'POST',headers:{Origin:f.origin,Cookie:'metaontoos_session=current','Content-Type':'application/json'},body:JSON.stringify(value)});
+ assert.equal((await f.get('/mapping/context')).status,200);assert.equal((await f.get('/mapping/runs?page=1&pageSize=20')).status,200);assert.equal((await f.get('/mapping/runs/'+id)).status,200);
+ const receipt={state:'committed',operationId,receipt:{kind:'materializeObjects',entityId:id,revision:1}};f.respond(200,JSON.stringify(receipt));assert.deepEqual(await(await send('/runs/'+id+'/apply',{revision:0})).json(),receipt);assert.equal(f.seen.at(-1).url,'/api/data/semantic/mapping/runs/'+id+'/apply');
+ const count=f.seen.length;for(const path of ['/runs?page=0','/runs?page=1&page=2','/context?x=1','/runs/not-uuid','/runs/'+id+'/retry'])assert.equal((await f.get('/mapping'+path)).status,400,path);
+ for(const body of [{revision:0,rows:[]},{revision:0,operationId:'forged'},{revision:-1}])assert.equal((await send('/runs/'+id+'/apply',body)).status,400);assert.equal(f.seen.length,count);
+ for(const bad of [{...receipt,operationId:'other'},{...receipt,receipt:{...receipt.receipt,revision:2}},{...receipt,receipt:{...receipt.receipt,kind:'putObject'}}]){f.respond(200,JSON.stringify(bad));assert.deepEqual(await(await send('/runs/'+id+'/reconcile',{revision:0})).json(),{state:'unknown',operationId,reconciliationRequired:true});}
+ f.respond(409,JSON.stringify({code:'REVOKED'}));assert.equal((await send('/runs/'+id+'/apply',{revision:0})).status,409);
+ f.upstream((_req,res)=>{res.writeHead(403,{'Content-Type':'text/html'});res.end('denied');});assert.equal((await send('/runs/'+id+'/apply',{revision:0})).status,403,'explicit upstream HTTP rejection remains known even if its body is invalid');
+ f.upstream((_req,res)=>res.destroy());const before=f.seen.length;assert.deepEqual(await(await send('/runs/'+id+'/apply',{revision:0})).json(),{state:'unknown',operationId,reconciliationRequired:true});assert.equal(f.seen.length,before+1);
+});
+
 test('dispatched commands with a lost or malformed upstream receipt stay unknown and are never retried',async t=>{
  const command={operationId:'unknown-operation',expectedRevision:0,kind:'publishModel',payload:{modelId:'m',version:'1'}};
  for(const failure of ['disconnect','timeout','malformed']){

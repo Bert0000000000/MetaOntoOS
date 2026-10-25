@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {compileFunction} from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
+import {context as mappingContext,plan as mappingPlan,mappingId} from '../../../frontend/packages/workbench/tests/mapping-fixture.mjs';
 
 const require=createRequire(import.meta.url),frontendRequire=createRequire(new URL('../../../frontend/package.json',import.meta.url)),React=frontendRequire('react');
 const accountConfig={authMode:'account',allowPreview:false,supabaseUrl:null,supabasePublishableKey:null};
@@ -17,6 +18,10 @@ async function clientFixture(t){
  const transport=async(url,options)=>{
   calls.push({url,options});
   if(url==='/metaontoos-platform/config')return response(accountConfig);
+  if(String(url).startsWith('/metaontoos-platform/semantic-data-api/mapping/')){
+   if(holdSemantic)return new Promise(resolve=>{releaseSemantic=()=>resolve(response(mappingContext));});
+   return response(mappingContext);
+  }
   if(url==='/metaontoos-platform/semantic-data-api/status'){
    if(holdSemantic)return new Promise(resolve=>{releaseSemantic=()=>resolve(response({engine:'neo4j',state:'ready'}));});
    return response({engine:'neo4j',state:'ready'});
@@ -80,6 +85,14 @@ test('the actual DATA entry rotates semantic service on identity generation and 
  f.holdSemantic();const pending=a.props.semantic.status();f.signIn('b');const b=f.page();assert.notEqual(a.props.semantic,b.props.semantic);
  f.releaseSemantic();await assert.rejects(pending,e=>e.name==='AbortError');assert.deepEqual(await b.props.semantic.status(),{engine:'neo4j',state:'ready'});
  const request=f.calls.find(c=>c.url==='/metaontoos-platform/semantic-data-api/status');assert.equal(request.options.credentials,'same-origin');assert.equal(new Headers(request.options.headers).has('Authorization'),false);
+});
+
+test('actual DATA mapping transport rotates on identity change and rejects late context and preflight responses',async t=>{
+ const f=await clientFixture(t);f.signIn('a');const a=f.page();assert.ok(a.props.mapping,'actual entry supplies mapping service');assert.deepEqual(await a.props.mapping.context(),mappingContext);
+ f.holdSemantic();const pending=a.props.mapping.context();f.signIn('b');const b=f.page();assert.notEqual(a.props.mapping,b.props.mapping);f.releaseSemantic();await assert.rejects(pending,e=>e.name==='AbortError');
+ f.holdSemantic();const check=b.props.mapping.check({requestId:mappingId,plan:mappingPlan});f.signIn('c');f.releaseSemantic();await assert.rejects(check,e=>e.name==='AbortError');
+ const c=f.page();f.holdSemantic();const applying=c.props.mapping.apply(mappingId,{revision:0});f.signIn('d');f.releaseSemantic();await assert.rejects(applying,e=>e.name==='AbortError');
+ const requests=f.calls.filter(c=>String(c.url).includes('/mapping/'));assert.equal(requests.length,4);assert.ok(requests.every(c=>c.options.credentials==='same-origin'&&!new Headers(c.options.headers).has('Authorization')));
 });
 
 test('the actual DATA entry replaces both services on account change and refuses a late old-account result',async t=>{

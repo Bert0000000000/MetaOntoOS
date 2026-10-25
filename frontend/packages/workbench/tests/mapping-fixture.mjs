@@ -1,0 +1,6 @@
+export const mappingId='11111111-1111-4111-8111-111111111111',sourceRunId='22222222-2222-4222-8222-222222222222',datasetId='d'.repeat(64),sourceId='33333333-3333-4333-8333-333333333333';
+export const model={modelId:'supply',version:'1',digest:'a'.repeat(64)};
+export const plan={datasetId,sourceRunId,model,typeId:'product',identityColumnId:'key',fields:[{propertyId:'name',columnId:'name',conversion:'string'}]};
+export const context={canManage:true,sources:[{datasetId,datasetName:'产品副本',sourceName:'产品接口',runId:sourceRunId,rowCount:2,columns:[{id:'key',name:'编号'},{id:'name',name:'名称'}]}],targets:[{model,objectTypes:[{id:'product',properties:[{id:'name',kind:'string',required:true}]}]}]};
+export const outcome={state:'committed',operationId:'mapping-'+mappingId,receipt:{kind:'materializeObjects',entityId:mappingId,revision:1}};
+export const run={id:mappingId,revision:0,createdAt:'2026-10-25T00:00:00.000Z',updatedAt:'2026-10-25T00:00:00.000Z',canAct:true,plan,source:{sourceId,datasetRevision:1,sourceRevision:1,rowCount:2,inputDigest:'b'.repeat(64)},graphRevision:'1',status:'ready',summary:{totalRows:2,validRows:2,issueCount:0,createCount:2,updateCount:0},issues:[],issuesTruncated:false,comparison:null,operationId:'mapping-'+mappingId,outcome:null};

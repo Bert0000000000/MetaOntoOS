@@ -5,16 +5,30 @@ const identityHeader=/^(?:x-(?:metaontoos-)?(?:account|identity|user|workspace|o
 const identities=new Set(['workspace','workspaceid','account','accountid','user','userid','operator','operatorid','principal','principalid','tenant','tenantid','role','roles','identity','capabilities']);
 const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const count=v=>Number.isSafeInteger(v)&&v>=0;
+const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
+const digest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=128&&v.trim()===v&&!/[\p{Cc}\p{Cs}/\\%]/u.test(v)&&v!=='.'&&v!=='..';
 const revisionTag=v=>/^(?:0|[1-9][0-9]{0,19})$/.test(v);
 const safeJson=(v,depth=0)=>depth<=32&&(v===null||['string','boolean'].includes(typeof v)||typeof v==='number'&&Number.isFinite(v)||Array.isArray(v)&&v.every(x=>safeJson(x,depth+1))||object(v)&&Object.values(v).every(x=>safeJson(x,depth+1)));
 function segment(raw){try{const value=decodeURIComponent(raw);return id(value)&&encodeURIComponent(value)===raw?value:undefined;}catch{return undefined;}}
 function route(path,isKernel){
+ if(!isKernel&&path.startsWith('/mapping/')){
+  if(path==='/mapping/context')return{kind:'static',method:'GET'};
+  if(path==='/mapping/runs')return{kind:'mapping-page',method:'GET'};
+  if(path==='/mapping/checks')return{kind:'mapping-check',method:'POST'};
+  const m=/^\/mapping\/runs\/([^/]+)(?:\/(apply|reconcile))?$/.exec(path);
+  if(m&&uuid(m[1]))return{kind:m[2]?'mapping-action':'static',method:m[2]?'POST':'GET',runId:m[1]};return undefined;
+ }
  if(!isKernel){if(path==='/status'||path==='/catalog')return{kind:'static',method:'GET'};if(path==='/objects'||path==='/relations')return{kind:'page',method:'GET'};const m=/^\/(objects|relations)\/([^/]+)$/.exec(path);if(m&&segment(m[2])!==undefined)return{kind:'detail',method:'GET'};}
  else{if(path==='/commands')return{kind:'command',method:'POST'};const m=/^\/models\/([^/]+)\/versions\/([^/]+)$/.exec(path);if(m&&segment(m[1])!==undefined&&segment(m[2])!==undefined)return{kind:'detail',method:'GET'};const op=/^\/operations\/([^/]+)$/.exec(path);if(op&&segment(op[1])!==undefined)return{kind:'static',method:'GET'};}
  return undefined;
 }
 function validQuery(kind,raw){
+ if(kind==='mapping-page'){
+  const p=new URLSearchParams(raw);if(!raw||p.toString()!==raw)return false;
+  for(const [k,v]of p)if(!['page','pageSize'].includes(k)||p.getAll(k).length!==1||!/^[1-9][0-9]*$/.test(v)||!count(Number(v))||Number(v)>(k==='page'?1000000:50))return false;
+  return true;
+ }
  if(kind!=='page'&&kind!=='detail')return false;
  const params=new URLSearchParams(raw),allowed=kind==='page'?['modelId','version','typeId','page','pageSize','dataRevision']:['revision'];
  if(!raw||params.toString()!==raw)return false;
@@ -32,6 +46,10 @@ function validCommand(v){
  return true;
 }
 const exact=(value,keys)=>object(value)&&Object.keys(value).length===keys.length&&keys.every(key=>Object.hasOwn(value,key));
+function validMappingCheck(v){
+ if(!exact(v,['requestId','plan',...(Object.hasOwn(v??{},'previousRunId')?['previousRunId']:[])])||!uuid(v.requestId)||v.previousRunId!==undefined&&!uuid(v.previousRunId))return false;
+ const p=v.plan;return exact(p,['datasetId','sourceRunId','model','typeId','identityColumnId','fields'])&&digest(p.datasetId)&&uuid(p.sourceRunId)&&exact(p.model,['modelId','version','digest'])&&id(p.model.modelId)&&id(p.model.version)&&digest(p.model.digest)&&id(p.typeId)&&id(p.identityColumnId)&&Array.isArray(p.fields)&&p.fields.length<=200&&new Set(p.fields.map(f=>f?.propertyId)).size===p.fields.length&&p.fields.every(f=>exact(f,['propertyId','columnId','conversion'])&&id(f.propertyId)&&id(f.columnId)&&['string','number','boolean'].includes(f.conversion));
+}
 const errorCode=value=>typeof value==='string'&&value.trim().length>0&&value.length<=256&&!/\p{Cc}/u.test(value);
 function validCommandResult(value,command){
  if(!object(value)||value.operationId!==command.operationId)return false;
@@ -41,6 +59,11 @@ function validCommandResult(value,command){
  if(value.state!=='committed'||!exact(value,['state','operationId','receipt'])||!exact(value.receipt,['kind','entityId','revision']))return false;
  const entityId=command.kind==='putObject'?command.payload.objectId:command.kind==='putRelation'?command.payload.relationId:command.payload.modelId;
  return id(entityId)&&value.receipt.kind===command.kind&&value.receipt.entityId===entityId&&count(value.receipt.revision)&&value.receipt.revision===command.expectedRevision+1;
+}
+function validMappingResult(value,runId){
+ if(!object(value)||value.operationId!=='mapping-'+runId)return false;
+ if(value.state==='committed')return exact(value,['state','operationId','receipt'])&&exact(value.receipt,['kind','entityId','revision'])&&value.receipt.kind==='materializeObjects'&&value.receipt.entityId===runId&&value.receipt.revision===1;
+ return validCommandResult(value,{operationId:'mapping-'+runId});
 }
 /** Fixed account-only transport. Backend injects workspace and derives every permission. */
 export function createSemanticApiHandler({config,authorize,origin,timeoutMs=15000}){
@@ -60,27 +83,32 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
   if(separator>=0&&!validQuery(target.kind,suffix.slice(separator+1))||separator<0&&target.kind==='page')return finish(400,'本体数据查询参数无效。');
   const abort=new AbortController(),disconnected=()=>{if(!res.writableEnded)abort.abort();};req.once('aborted',disconnected);res.once('close',disconnected);
   const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(timeoutMs)]);
-  let operationId,command,dispatched=false;
+  let operationId,command,dispatched=false,knownHttpStatus;
   const unavailable=(status,message)=>{
+   if(knownHttpStatus!==undefined)return finish(knownHttpStatus,message);
    if(!dispatched||operationId===undefined)return finish(status,message);
    if(res.destroyed||res.writableEnded||res.headersSent)return;
    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
    res.end(JSON.stringify({state:'unknown',operationId,reconciliationRequired:true}));
   };
   try{
-   let body;if(target.kind==='command'){
+   let body;if(['command','mapping-check','mapping-action'].includes(target.kind)){
     if(String(req.headers['content-type']??'').split(';',1)[0].trim().toLowerCase()!=='application/json')return finish(415,'请使用 JSON 业务请求。');
     if(Number(req.headers['content-length'])>65536)return finish(413,'请求超过 64 KiB。');
     try{body=await readRequestBody(req,65536,signal);}catch(e){return finish(signal.aborted?503:e.status??400,'请求读取失败。');}
-    let value;try{value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(body));}catch{return finish(400,'本体维护请求无效。');}if(!validCommand(value))return finish(400,'本体维护请求字段无效。');command=value;operationId=value.operationId;
+    let value;try{value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(body));}catch{return finish(400,'本体维护请求无效。');}
+    if(target.kind==='command'){if(!validCommand(value))return finish(400,'本体维护请求字段无效。');command=value;operationId=value.operationId;}
+    else if(target.kind==='mapping-check'){if(!validMappingCheck(value))return finish(400,'对象映射预检字段无效。');}
+    else{if(!exact(value,['revision'])||!count(value.revision))return finish(400,'对象映射执行字段无效。');operationId='mapping-'+target.runId;}
    }
    const nextRejected=authorize(req);if(nextRejected!==undefined)return finish(nextRejected,'当前工作台授权已失效。');
-   dispatched=target.kind==='command';
+   dispatched=target.kind==='command'||target.kind==='mapping-action';
    const response=await fetch(config.origin+(isKernel?'/api/ontology/kernel':'/api/data/semantic')+suffix,{method:req.method,credentials:'omit',headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',Cookie:cookie,...(body?{'Content-Type':'application/json',Origin:callerOrigin}:{})},body,redirect:'error',signal});
+   if(!response.ok)knownHttpStatus=response.status;
    const parts=[];let size=0;for await(const part of response.body??[]){size+=part.length;if(size>2*1024*1024){abort.abort();return unavailable(502,'响应超过 2 MiB，请缩小页面后重试。');}parts.push(part);}
    if(response.headers.get('content-type')?.split(';',1)[0].trim().toLowerCase()!=='application/json')return unavailable(502,'本体数据服务响应无效。');
    let payload,value;try{payload=new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(parts));value=JSON.parse(payload);if(!safeJson(value))throw Error();}catch{return unavailable(502,'本体数据服务响应无效。');}
-   if(dispatched&&response.ok&&!validCommandResult(value,command))return unavailable(502,'本体维护回执与请求不一致。');
+   if(dispatched&&response.ok&&!(target.kind==='mapping-action'?validMappingResult(value,target.runId):validCommandResult(value,command)))return unavailable(502,'本体维护回执与请求不一致。');
    // Never replace a known command receipt after dispatch; backend holds its authorization lease.
    if(!dispatched){const finalRejected=authorize(req);if(finalRejected!==undefined)return finish(finalRejected,'当前工作台授权已失效。');}
    if(res.destroyed||res.writableEnded)return;res.writeHead(response.status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(payload);

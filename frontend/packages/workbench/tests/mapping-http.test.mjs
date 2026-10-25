@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHttpDataMappingService} from '../src/services/http-data-mapping-service.ts';
+import {mappingId,model,plan,context,run,outcome} from './mapping-fixture.mjs';
+const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{'Content-Type':'application/json'}});
+test('mapping consumer uses exact same-origin routes, preflight identity and revision-only explicit actions',async()=>{
+ const calls=[],service=createHttpDataMappingService({fetch:async(url,init)=>{calls.push({url,init});return json(url.endsWith('/context')?context:url.includes('?')?{items:[run],page:1,pageSize:20,total:1}:url.endsWith('/apply')?outcome:run);}});
+ assert.deepEqual(await service.context(),context);assert.deepEqual((await service.runs()).items,[run]);assert.deepEqual(await service.check({requestId:mappingId,plan}),run);assert.deepEqual(await service.apply(mappingId,{revision:0}),outcome);
+ assert.equal(calls[1].url,'/metaontoos-platform/semantic-data-api/mapping/runs?page=1&pageSize=20');assert.deepEqual(JSON.parse(calls[3].init.body),{revision:0});assert.ok(calls.every(c=>c.init.credentials==='same-origin'&&c.init.cache==='no-store'&&c.init.redirect==='error'&&!new Headers(c.init.headers).has('Authorization')));
+ await assert.rejects(service.check({requestId:mappingId,plan,rows:[]}));await assert.rejects(service.apply(mappingId,{revision:0,values:{}}));await assert.rejects(service.runs({page:0}));assert.equal(calls.length,4);
+ for(const baseUrl of ['https://evil/api','//evil','/a/../b','/a%2fb'])assert.throws(()=>createHttpDataMappingService({baseUrl}));
+});
+test('mapping DTOs reject substituted run/model/page/outcome and private fields',async()=>{
+ for(const value of [{...run,id:'22222222-2222-4222-8222-222222222222'},{...run,operationId:'other'},{...run,plan:{...plan,model:{...model,digest:'bad'}}},{...run,source:{...run.source,keyDigest:'private'}},{...run,summary:{...run.summary,validRows:3}},{...run,canAct:'yes'}])await assert.rejects(createHttpDataMappingService({fetch:async()=>json(value)}).run(mappingId),e=>e.code==='INVALID_DATA_MAPPING_RESPONSE');
+ for(const value of [{...outcome,operationId:'other'},{...outcome,receipt:{...outcome.receipt,revision:2}},{...outcome,receipt:{...outcome.receipt,kind:'putObject'}}]){let calls=0;const result=await createHttpDataMappingService({fetch:async()=>{calls++;return json(value);}}).apply(mappingId,{revision:0});assert.deepEqual(result,{state:'unknown',operationId:'mapping-'+mappingId,reconciliationRequired:true});assert.equal(calls,1);}
+ await assert.rejects(createHttpDataMappingService({fetch:async()=>json({items:[run],page:2,pageSize:20,total:1})}).runs());
+ await assert.rejects(createHttpDataMappingService({fetch:async()=>json({...run,plan:{...plan,typeId:'other'}})}).check({requestId:mappingId,plan}));
+});
+test('mapping preserves explicit HTTP failures and uncertain dispatched actions without retry, and bounds bodies',async()=>{
+ for(const status of [401,403,409,503])await assert.rejects(createHttpDataMappingService({fetch:async()=>json({code:'DENIED',message:'权限已变化'},status)}).apply(mappingId,{revision:0}),e=>e.status===status&&e.code==='DENIED');
+ let calls=0;assert.equal((await createHttpDataMappingService({fetch:async()=>{calls++;throw Error('lost');}}).apply(mappingId,{revision:0})).state,'unknown');assert.equal(calls,1);
+ for(const response of [new Response('{}',{headers:{'Content-Type':'text/html'}}),new Response('x'.repeat(2*1024*1024+1))])await assert.rejects(createHttpDataMappingService({fetch:async()=>response}).context());
+ const abort=new AbortController();abort.abort();await assert.rejects(createHttpDataMappingService({fetch:async()=>{throw Error('must not dispatch');}}).context(abort.signal),e=>e.name==='AbortError');
+});
+test('empty blocked runs retain their row-zero EMPTY_INPUT issue and known HTTP failures survive invalid error bodies',async()=>{
+ const empty={...run,status:'blocked',source:{...run.source,rowCount:0},summary:{totalRows:0,validRows:0,issueCount:1,createCount:0,updateCount:0},issues:[{row:0,code:'EMPTY_INPUT',message:'输入为空'}]};
+ assert.deepEqual(await createHttpDataMappingService({fetch:async()=>json(empty)}).run(mappingId),empty);
+ for(const status of [401,403,409,503])await assert.rejects(createHttpDataMappingService({fetch:async()=>new Response('upstream error',{status,headers:{'Content-Type':'text/html'}})}).apply(mappingId,{revision:0}),e=>e.status===status);
+ const abort=Object.assign(Error('account generation ended'),{name:'AbortError'});await assert.rejects(createHttpDataMappingService({fetch:async()=>{throw abort;}}).apply(mappingId,{revision:0}),e=>e.name==='AbortError');
+});
+test('known operation evidence survives lagging run and list reads for the current service only',async()=>{
+ for(const receipt of [outcome,{state:'unknown',operationId:run.operationId,reconciliationRequired:true}]){
+  const s=createHttpDataMappingService({fetch:async url=>json(url.endsWith('/apply')?receipt:url.includes('?')?{items:[run],page:1,pageSize:20,total:1}:run)});await s.apply(mappingId,{revision:0});assert.equal((await s.run(mappingId)).status,receipt.state);assert.equal((await s.runs()).items[0].status,receipt.state);
+  assert.equal((await createHttpDataMappingService({fetch:async()=>json(run)}).run(mappingId)).status,'ready','new identity service has no prior receipt cache');
+ }
+});

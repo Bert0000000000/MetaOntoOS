@@ -7,6 +7,11 @@ const object={objectId:'设备 A',typeId:'device',model,revision:2,values:{name:
 const relation={relationId:'supply-1',typeId:'supplies',model,revision:1,authority:{kind:'platform'},participants:[{roleId:'supplier',objectId:'设备 A',objectRevision:2}]};
 const page=items=>({items,model,dataRevision:'1',authorizationRevision:'a1',pagination:{page:1,pageSize:20,total:items.length,totalPages:1}});
 const json=value=>new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}});
+test('public source provenance accepts exact fields and rejects internal key digests and raw keys on all revisions',async()=>{
+ const source={kind:'http-snapshot',datasetId:'d'.repeat(64),sourceId:'11111111-1111-4111-8111-111111111111',runId:'22222222-2222-4222-8222-222222222222',row:2,inputDigest:'a'.repeat(64),mappingRunId:'33333333-3333-4333-8333-333333333333',planDigest:'b'.repeat(64)},value={...object,source};
+ assert.deepEqual(await createHttpSemanticDataService({fetch:async()=>json(value)}).object(object.objectId,2),value);
+ for(const extra of [{keyDigest:'private'},{key:'private'},{rawKey:'private'},{row:0},{datasetId:'wrong'}])await assert.rejects(createHttpSemanticDataService({fetch:async()=>json({...value,source:{...source,...extra}})}).object(object.objectId,2),e=>e.code==='INVALID_SEMANTIC_RESPONSE');
+});
 test('semantic consumer uses bounded same-origin reads and exact encoded identities without caller authority',async()=>{
  const calls=[],service=createHttpSemanticDataService({fetch:async(url,init)=>{calls.push({url,init});return json(url.includes('/objects/')?object:page([object]));}});
  assert.deepEqual(await service.objects({modelId:'supply',version:'1'}),page([object]));
