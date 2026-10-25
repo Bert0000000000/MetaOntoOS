@@ -69,7 +69,7 @@ export class OntologyKernelService {
           await tx.setActiveModel({...command.payload,digest:next.digest});receipt={kind:command.kind,entityId,revision:next.revision};
         }else if(command.kind==='putObject'){
           const model=await this.published(tx,command.payload.model);validateObject(command.payload,model);
-          const previous=await tx.getObject(entityId);this.expected(command.expectedRevision,previous?.revision??0);
+          const previous=await tx.getObject(entityId);if(previous?.source)fail('SOURCE_OBJECT_READ_ONLY');this.expected(command.expectedRevision,previous?.revision??0);
           for(const field of Object.keys(previous?.values??{})){if(!Object.hasOwn(command.payload.values,field))await auth.check('object:write',entityId,field);}
           const next={...command.payload,revision:(previous?.revision??0)+1};await tx.appendObject(next);receipt={kind:command.kind,entityId,revision:next.revision};
         }else{
@@ -106,7 +106,7 @@ export class OntologyKernelService {
         try{await auth.check('object:read',scope.objectId,field);Object.defineProperty(values,field,{value,enumerable:true,writable:true,configurable:true});}
         catch(error){if(!(error instanceof KernelError&&error.code==='FORBIDDEN'))throw error;}
       }
-      await auth.recheck();return {...object,values};
+      await auth.recheck();const {source,...publicObject}=object;return {...publicObject,values,...(source?{source:((({keyDigest:_private,...rest})=>rest)(source))}:{})};
     });
   }
   async readRelation(actor:Actor,input:{workspaceId:string;relationId:string;revision?:number}){
@@ -115,6 +115,6 @@ export class OntologyKernelService {
   }
   async readOperation(actor:Actor,input:{workspaceId:string;operationId:string}){
     const scope=structuredClone(input),principal={...actor},auth=this.authorization(principal,scope.workspaceId);identifier(scope.operationId);await auth.check('operation:read',scope.operationId);
-    return this.store.transaction(scope.workspaceId,false,async tx=>{const result=await tx.getOperation(scope.operationId);if(result&&result.principalId!==principal.principalId)fail('FORBIDDEN');await auth.recheck();return result;});
+    return this.store.transaction(scope.workspaceId,false,async tx=>{const result=await tx.getOperation(scope.operationId);if(result&&result.principalId!==principal.principalId)fail('FORBIDDEN');if(result?.result.receipt.kind==='materializeObjects')fail('MAPPING_RECONCILE_REQUIRED');await auth.recheck();return result;});
   }
 }

@@ -23,6 +23,14 @@ import {openObjectStateSession} from '../data/object-state.ts';
 type Database=PostgresJsDatabase<typeof schema>;
 type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
 export type OntologyTransaction=Tx;
+/** Durable workspace anchor only; no business model or Graph semantic data is created.
+ * Caller must establish current workspace/session authorization in this transaction first. */
+export async function ensureOntologyWorkspace(tx:Tx,config:Pick<RuntimeConfig,'workspaceId'|'operatorId'>):Promise<void>{
+  const initial:OntologySnapshot={schemaVersion:1,revision:0,source:'database',updatedAt:new Date().toISOString(),model:emptyModel()};
+  const inserted=await tx.insert(schema.workspaces).values({id:config.workspaceId,operatorId:config.operatorId,revision:0,snapshot:initial}).onConflictDoNothing().returning();
+  if(inserted.length)await tx.insert(schema.modelHistory).values({workspaceId:config.workspaceId,revision:0,snapshot:initial});
+}
+
 export class OntologyRepository {
   private readonly client:ReturnType<typeof postgres>;private readonly db:Database;
   constructor(private readonly config:RuntimeConfig,private readonly authorize?:(tx:Tx,action:'read'|'write',scope:RuntimeConfig)=>Promise<void>,connection?:{client:ReturnType<typeof postgres>;db:Database}) {this.client=connection?.client??postgres(config.databaseUrl,{max:6,onnotice:()=>{}});this.db=connection?.db??drizzle(this.client,{schema});}
@@ -32,12 +40,10 @@ export class OntologyRepository {
     try { return await this.db.transaction(async tx=>{
       await tx.execute(sql`SELECT set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
       await this.authorize?.(tx,action,this.config);
-      const initial:OntologySnapshot={schemaVersion:1,revision:0,source:'database',updatedAt:new Date().toISOString(),model:emptyModel()};
-      const inserted=await tx.insert(schema.workspaces).values({id:this.config.workspaceId,operatorId:this.config.operatorId,revision:0,snapshot:initial}).onConflictDoNothing().returning();
+      await ensureOntologyWorkspace(tx,this.config);
       // Every write takes the workspace lock before any draft lock.
       const [workspace]=await tx.select().from(schema.workspaces).where(eq(schema.workspaces.id,this.config.workspaceId)).for('update');
       if(!workspace) throw new DomainError('当前操作员无权访问此工作区。',403,'FORBIDDEN');
-      if(inserted.length) await tx.insert(schema.modelHistory).values({workspaceId:this.config.workspaceId,revision:0,snapshot:initial});
       const result=await fn(tx,workspace.snapshot);
       if(this.authorize&&includesLegacyData(result))await requireFullDataAccess(tx,this.config);
       return result;

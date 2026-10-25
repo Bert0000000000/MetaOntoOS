@@ -88,17 +88,29 @@ class GraphTransaction implements KernelTransaction {
     await this.query(`MERGE (a:OntoKernelEntity:OntoKernelActiveModel {key:$key}) ON CREATE SET a.namespace=$namespace,a.workspaceId=$workspaceId
       SET a.modelId=$modelId,a.version=$version,a.digest=$digest`,{key:this.key('activeModel',ref.modelId),...ref});
   }
+  private object(r:any):ObjectRecord {return {objectId:r.objectId,revision:r.revision,typeId:r.typeId,model:{modelId:r.modelId,version:r.modelVersion,digest:r.modelDigest},values:JSON.parse(r.valuesJson),...(r.sourceJson?{source:JSON.parse(r.sourceJson)}:{})};}
   async getObject(objectId:string,revision?:number):Promise<ObjectRecord|null>{
     const [row]=await this.query(`MATCH (i:OntoKernelObject {namespace:$namespace,workspaceId:$workspaceId,key:$key})-[:HAS_REVISION]->(r:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId})
       WHERE r.revision=coalesce($revision,i.currentRevision) RETURN properties(r) AS r`,{key:this.key('object',objectId),revision:revision??null});
-    if(!row)return null;const r=row.r;return {objectId:r.objectId,revision:r.revision,typeId:r.typeId,model:{modelId:r.modelId,version:r.modelVersion,digest:r.modelDigest},values:JSON.parse(r.valuesJson)};
+    return row?this.object(row.r):null;
   }
-  async appendObject(record:ObjectRecord):Promise<void>{
-    await this.query(`MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,modelId:$modelId,version:$modelVersion,digest:$modelDigest,status:'published'})-[:HAS_OBJECT_TYPE]->(t:OntoKernelObjectType {namespace:$namespace,workspaceId:$workspaceId,id:$typeId})
-      MERGE (i:OntoKernelEntity:OntoKernelObject {key:$key}) ON CREATE SET i.namespace=$namespace,i.workspaceId=$workspaceId,i.objectId=$objectId
-      CREATE (r:OntoKernelEntity:OntoKernelObjectRevision {key:$revisionKey,namespace:$namespace,workspaceId:$workspaceId,objectId:$objectId,revision:$revision,typeId:$typeId,modelId:$modelId,modelVersion:$modelVersion,modelDigest:$modelDigest,valuesJson:$valuesJson})
-      CREATE (i)-[:HAS_REVISION]->(r) CREATE (r)-[:INSTANCE_OF]->(t) CREATE (r)-[:USES_MODEL]->(m) SET i.currentRevision=$revision`,{
-      key:this.key('object',record.objectId),revisionKey:this.key('objectRevision',record.objectId,record.revision),objectId:record.objectId,revision:record.revision,typeId:record.typeId,modelId:record.model.modelId,modelVersion:record.model.version,modelDigest:record.model.digest,valuesJson:JSON.stringify(record.values)});
+  async getObjects(objectIds:string[]):Promise<ObjectRecord[]>{
+    if(objectIds.length>2000)throw new KernelError('MAPPING_INPUT_TOO_LARGE','Batch too large');
+    const rows=await this.query(`UNWIND $keys AS key MATCH (i:OntoKernelObject {namespace:$namespace,workspaceId:$workspaceId,key:key})-[:HAS_REVISION]->(r:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId}) WHERE r.revision=i.currentRevision RETURN properties(r) AS r`,{keys:objectIds.map(id=>this.key('object',id))});
+    return rows.map(row=>this.object(row.r));
+  }
+  async appendObject(record:ObjectRecord):Promise<void>{return this.appendObjects([record]);}
+  async appendObjects(records:ObjectRecord[]):Promise<void>{
+    if(records.length>2000)throw new KernelError('MAPPING_INPUT_TOO_LARGE','Batch too large');
+    if(!records.length)return;
+    const rows=records.map(record=>({key:this.key('object',record.objectId),revisionKey:this.key('objectRevision',record.objectId,record.revision),objectId:record.objectId,revision:record.revision,typeId:record.typeId,modelId:record.model.modelId,modelVersion:record.model.version,modelDigest:record.model.digest,valuesJson:JSON.stringify(record.values),sourceJson:record.source?JSON.stringify(record.source):null}));
+    const [result]=await this.query(`UNWIND $rows AS row
+      MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,modelId:row.modelId,version:row.modelVersion,digest:row.modelDigest,status:'published'})-[:HAS_OBJECT_TYPE]->(t:OntoKernelObjectType {namespace:$namespace,workspaceId:$workspaceId,id:row.typeId})
+      MERGE (i:OntoKernelEntity:OntoKernelObject {key:row.key}) ON CREATE SET i.namespace=$namespace,i.workspaceId=$workspaceId,i.objectId=row.objectId
+      WITH row,m,t,i WHERE i.namespace=$namespace AND i.workspaceId=$workspaceId AND i.objectId=row.objectId
+      CREATE (r:OntoKernelEntity:OntoKernelObjectRevision {key:row.revisionKey,namespace:$namespace,workspaceId:$workspaceId,objectId:row.objectId,revision:row.revision,typeId:row.typeId,modelId:row.modelId,modelVersion:row.modelVersion,modelDigest:row.modelDigest,valuesJson:row.valuesJson,sourceJson:row.sourceJson})
+      CREATE (i)-[:HAS_REVISION]->(r) CREATE (r)-[:INSTANCE_OF]->(t) CREATE (r)-[:USES_MODEL]->(m) SET i.currentRevision=row.revision RETURN count(r) AS written`,{rows});
+    if(result?.written!==records.length)throw new KernelError('STORE_PROTOCOL_FAILED','Incomplete batch');
   }
   private relation(row:{r:any;participants:any[]}):RelationRecord {
     const r=row.r;return {relationId:r.relationId,revision:r.revision,typeId:r.typeId,model:{modelId:r.modelId,version:r.modelVersion,digest:r.modelDigest},authority:{kind:r.authorityKind},participants:row.participants};

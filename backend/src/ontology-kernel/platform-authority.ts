@@ -1,3 +1,4 @@
+import type {OntologyTransaction} from '../ontology/repository.ts';
 import postgres from 'postgres';
 import {drizzle} from 'drizzle-orm/postgres-js';
 import {sql} from 'drizzle-orm';
@@ -29,7 +30,7 @@ export function platformAuthorizer(state:SharedState,workspaceId:string,identity
   return {revision:String(state.revision)};
  };
 }
-export interface AuthorizationLease {authorizer:Authorizer;principalId:string;workspaceId:string;authorizationRevision:string;assertUnexpired:()=>void}
+export interface AuthorizationLease {transaction?:OntologyTransaction;authorizer:Authorizer;principalId:string;workspaceId:string;authorizationRevision:string;assertUnexpired:()=>void}
 /** No retry here: Graph owns commit outcome. PG only holds authorization locks. */
 export async function withAuthorizationLease<T,L>(transaction:(run:(lease:L)=>Promise<T>)=>Promise<T>,run:(lease:L)=>Promise<T>):Promise<T>{
  let completed=false,result:T;
@@ -48,7 +49,7 @@ export class PlatformAuthority {
    if(!rows[0])throw new DomainError('共享授权尚未初始化。',503,'AUTHORIZATION_UNAVAILABLE');
    const state=normalizeSharedState(rows[0].state);
    const assertUnexpired=await assertPersistedCurrentSession(tx,state,this.config.workspaceId,evidence,{id:evidence.sessionId!});
-   return callback({workspaceId:this.config.workspaceId,principalId:evidence.principalId,authorizationRevision:String(state.revision),assertUnexpired,authorizer:platformAuthorizer(state,this.config.workspaceId,evidence,assertUnexpired,this.config.sharedReadOnly)});
+   return callback({transaction:tx as unknown as OntologyTransaction,workspaceId:this.config.workspaceId,principalId:evidence.principalId,authorizationRevision:String(state.revision),assertUnexpired,authorizer:platformAuthorizer(state,this.config.workspaceId,evidence,assertUnexpired,this.config.sharedReadOnly)});
   }),run);
  }
  close(){return this.client.end();}

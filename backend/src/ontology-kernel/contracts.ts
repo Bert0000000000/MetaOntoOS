@@ -7,13 +7,14 @@ export type RelationType = {id:string;roles:RoleDefinition[]};
 export type ModelDefinition = ModelKey & {objectTypes:ObjectType[];relationTypes:RelationType[]};
 export type ModelRecord = {definition:ModelDefinition;revision:number;status:'draft'|'published';digest:string};
 export type ObjectInput = {objectId:string;model:ModelRef;typeId:string;values:Record<string,string|number|boolean>};
-export type ObjectRecord = ObjectInput & {revision:number};
+export type SourceRef={kind:'http-snapshot';datasetId:string;sourceId:string;runId:string;row:number;keyDigest:string;inputDigest:string;mappingRunId:string;planDigest:string};
+export type ObjectRecord = ObjectInput & {revision:number;source?:SourceRef};
 export type RelationInput = {relationId:string;model:ModelRef;typeId:string;participants:Array<{roleId:string;objectId:string}>;authority:{kind:'platform'}};
 export type RelationRecord = Omit<RelationInput,'participants'> & {revision:number;participants:Array<{roleId:string;objectId:string;objectRevision:number}>};
 export type Command = {workspaceId:string;operationId:string;expectedRevision:number} & (
   | {kind:'saveModel';payload:ModelDefinition}|{kind:'publishModel';payload:ModelKey}
   | {kind:'putObject';payload:ObjectInput}|{kind:'putRelation';payload:RelationInput});
-export type Receipt = {kind:Command['kind'];entityId:string;revision:number};
+export type Receipt = {kind:Command['kind']|'materializeObjects';entityId:string;revision:number};
 export type CommandResult = {state:'committed';operationId:string;receipt:Receipt}
   |{state:'rejected';operationId:string;code:string}|{state:'conflict';operationId:string;code:string;actualRevision?:number}
   |{state:'unknown';operationId:string;reconciliationRequired:true};
@@ -30,6 +31,8 @@ export interface KernelTransaction {
   saveModel(record:ModelRecord):Promise<void>;
   getActiveModel(modelId:string):Promise<ModelRef|null>;
   setActiveModel(ref:ModelRef):Promise<void>;
+  getObjects?(objectIds:string[]):Promise<ObjectRecord[]>;
+  appendObjects?(records:ObjectRecord[]):Promise<void>;
   getObject(objectId:string,revision?:number):Promise<ObjectRecord|null>;
   appendObject(record:ObjectRecord):Promise<void>;
   getRelation(relationId:string,revision?:number):Promise<RelationRecord|null>;

@@ -2,7 +2,7 @@ import postgres from 'postgres';
 import {sql} from 'drizzle-orm';
 import {drizzle,type PostgresJsDatabase} from 'drizzle-orm/postgres-js';
 import type {RuntimeConfig} from '../config.ts';
-import type {OntologyTransaction} from '../ontology/repository.ts';
+import {ensureOntologyWorkspace,type OntologyTransaction} from '../ontology/repository.ts';
 import * as schema from '../ontology/schema.ts';
 import type {SharedState,AccessDecision} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 import {normalizeSharedState,checkCredential} from '../shared/domain.ts';
@@ -27,7 +27,7 @@ export class IntegrationStore {
    if(this.config.auth){if(!this.sessionEvidence?.sessionId)throw new DomainError('请登录后访问工作区。',401,'UNAUTHORIZED');assertUnexpired=await assertPersistedCurrentSession(tx,state,this.config.workspaceId,this.sessionEvidence,{id:this.sessionEvidence.sessionId});}
    const access=dataPermission(state,this.config,'read');
    if(fullRead&&access.hiddenFields.length)throw new DomainError('此操作包含完整接口结构，需要完整数据读取权限。',403,'FORBIDDEN');
-   if(action==='write')dataPermission(state,this.config,'write');
+   if(action==='write'){dataPermission(state,this.config,'write');await ensureOntologyWorkspace(tx,this.config);}
    const result=await run(tx,state,access);
    if(Buffer.byteLength(JSON.stringify(result??null),'utf8')>2*1024*1024)throw new DomainError('数据响应过大，请缩小读取范围。',422,'DATA_PAGE_TOO_LARGE');
    assertUnexpired?.();

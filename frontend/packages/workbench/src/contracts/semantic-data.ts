@@ -1,5 +1,6 @@
 export interface SemanticModelRef {modelId:string;version:string;digest:string}
-export interface SemanticObject {objectId:string;typeId:string;model:SemanticModelRef;revision:number;values:Record<string,string|number|boolean>}
+export interface SemanticSourceRef {kind:'http-snapshot';datasetId:string;sourceId:string;runId:string;row:number;inputDigest:string;mappingRunId:string;planDigest:string}
+export interface SemanticObject {source?:SemanticSourceRef;objectId:string;typeId:string;model:SemanticModelRef;revision:number;values:Record<string,string|number|boolean>}
 export interface SemanticRelation {relationId:string;typeId:string;model:SemanticModelRef;revision:number;authority:{kind:'platform'};participants:Array<{roleId:string;objectId:string;objectRevision:number}>}
 export interface SemanticStatus {engine:'neo4j';state:'ready'|'unconfigured'|'unavailable'}
 export interface SemanticCatalog {engine:'neo4j';dataRevision:string;authorizationRevision:string;models:Array<{model:SemanticModelRef;active:boolean;objectTypes:Array<{id:string;propertyCount:number}>;relationTypes:Array<{id:string;roles:Array<{id:string;objectTypeIds:string[];min:number;max:number}>}>}>}
