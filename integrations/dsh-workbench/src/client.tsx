@@ -48,8 +48,10 @@ import {createEmployeeRuntimeDirectory} from './employee-runtime-directory';
 import {createHttpAiService} from '../../../frontend/packages/workbench/src/services/http-ai-service';
 import {DataCenterPage} from '../../../frontend/packages/workbench/src/features/data/DataCenterPage';
 import {createHttpDataService} from '../../../frontend/packages/workbench/src/services/http-data-service';
+import {createHttpSemanticDataService} from '../../../frontend/packages/workbench/src/services/http-semantic-data-service';
 import {createHttpDataIntegrationService} from '../../../frontend/packages/workbench/src/services/http-data-integration-service';
 import dataStyles from '../../../frontend/packages/workbench/src/features/data/data.css';
+import semanticDataStyles from '../../../frontend/packages/workbench/src/features/data/semantic-data.css';
 import {AppPage} from '../../../frontend/packages/workbench/src/features/application/AppPage';
 import {createHttpApplicationService} from '../../../frontend/packages/workbench/src/services/http-application-service';
 import {createHttpObjectQueryService} from '../../../frontend/packages/workbench/src/services/http-object-query-service';
@@ -68,7 +70,7 @@ export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + brandStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + schemaGraphStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles + '\n' + dataStyles + '\n' + bindingStyles + '\n' + applicationStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + brandStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + schemaGraphStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles + '\n' + semanticDataStyles + '\n' + dataStyles + '\n' + bindingStyles + '\n' + applicationStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   let identity: PlatformIdentity | null = null;
@@ -147,7 +149,7 @@ export function apply(ctx: Context) {
   function services() {
     const current = generation;
     const fetch = createIdentityFetch(() => identity, globalThis.fetch.bind(globalThis), () => generation === current);
-    return { application:createHttpApplicationService({fetch}), query:createHttpObjectQueryService({fetch}), data:createHttpDataService({fetch}), dataIntegration:createHttpDataIntegrationService({fetch}), ai:createHttpAiService({fetch}), employeeRuntime:createEmployeeRuntimeDirectory({catalog:()=>ctx.remote.session.modelCatalog(),current:()=>generation===current,openWorkbench:()=>ctx.layout.selectPanel(HOME),presetCatalog:()=>ctx.remote.agentPresets.list(),presetStatus:async()=>{const response=await fetch('/metaontoos-platform/dsh-runtime',{credentials:'same-origin'});if(!response.ok)throw Error('预设状态不可用。');return response.json();},startPreset:()=>startMetaOntoOSConversation(ctx,{current:()=>generation===current})}), recognition:createHttpRecognitionService({fetch}), ontology: createHttpOntologyServices({ fetch, onSnapshot: snapshot => { if (generation === current) publishLiveOntology(snapshot); } }), shared: createHttpSharedService({ fetch }) };
+    return { application:createHttpApplicationService({fetch}), query:createHttpObjectQueryService({fetch}), data:createHttpDataService({fetch}), semantic:createHttpSemanticDataService({fetch}), dataIntegration:createHttpDataIntegrationService({fetch}), ai:createHttpAiService({fetch}), employeeRuntime:createEmployeeRuntimeDirectory({catalog:()=>ctx.remote.session.modelCatalog(),current:()=>generation===current,openWorkbench:()=>ctx.layout.selectPanel(HOME),presetCatalog:()=>ctx.remote.agentPresets.list(),presetStatus:async()=>{const response=await fetch('/metaontoos-platform/dsh-runtime',{credentials:'same-origin'});if(!response.ok)throw Error('预设状态不可用。');return response.json();},startPreset:()=>startMetaOntoOSConversation(ctx,{current:()=>generation===current})}), recognition:createHttpRecognitionService({fetch}), ontology: createHttpOntologyServices({ fetch, onSnapshot: snapshot => { if (generation === current) publishLiveOntology(snapshot); } }), shared: createHttpSharedService({ fetch }) };
   }
   let currentServices = services();
   let ontologyServices = currentServices.ontology, sharedService = currentServices.shared;
@@ -252,7 +254,7 @@ export function apply(ctx: Context) {
     </WorkbenchUIProvider>;
   }
   function PlatformAi(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><AiHubPage key={platformIdentityKey(user)} service={currentServices.ai} runtime={currentServices.employeeRuntime}/></WorkbenchUIProvider>;}
-  function PlatformData(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><DataCenterPage key={platformIdentityKey(user)} service={currentServices.data} integration={currentServices.dataIntegration} recognition={currentServices.recognition} ontology={ontologyServices.ontology} recoveryKey={platformIdentityKey(user)}/></WorkbenchUIProvider>;}
+  function PlatformData(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><DataCenterPage key={platformIdentityKey(user)} service={currentServices.data} integration={currentServices.dataIntegration} semantic={currentServices.semantic} recognition={currentServices.recognition} ontology={ontologyServices.ontology} recoveryKey={platformIdentityKey(user)}/></WorkbenchUIProvider>;}
   function PlatformApplication(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <AppPage key={platformIdentityKey(user)} service={currentServices.application} query={currentServices.query} ontology={ontologyServices.ontology}/>;}
   function PlatformShared(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><SharedPage key={platformIdentityKey(user)} service={sharedService} authMode={accountMode?'account':undefined}/></WorkbenchUIProvider>;}
   function PlatformWebsite(){const user=useIdentity();return user?<WebsitePanel onOpenWorkbench={()=>ctx.layout.selectPanel(HOME)}/>:null;}

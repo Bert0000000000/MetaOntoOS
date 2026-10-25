@@ -8,6 +8,7 @@ import { registerWebsiteHost } from './website-host.mjs';
 import { registerOntologyApiHost, readOntologyApiConfig } from './ontology-api-host.mjs';
 import {registerAiApiHost} from './ai-api-host.mjs';
 import {registerDataApiHost} from './data-api-host.mjs';
+import {registerSemanticApiHost} from './semantic-api-host.mjs';
 import {registerApplicationApiHost} from './application-api-host.mjs';
 import {registerSharedApiHost} from './shared-api-host.mjs';
 import { registerAccountAuthHost } from './account-auth-host.mjs';
@@ -35,6 +36,7 @@ export async function apply(ctx) {
     await registerPersonalAiApiHost(ctx,{packageRoot,config:privateConfig});
     await registerAiApiHost(ctx,{packageRoot, config: privateConfig});
     await registerDataApiHost(ctx,{packageRoot, config: privateConfig});
+    await registerSemanticApiHost(ctx,{packageRoot,config:privateConfig});
     await registerApplicationApiHost(ctx,{packageRoot, config: privateConfig});
     registerDshRuntimeHost(ctx,{packageRoot, config: privateConfig});
     const recognition=await registerRecognitionHost(ctx,{packageRoot,config:privateConfig});

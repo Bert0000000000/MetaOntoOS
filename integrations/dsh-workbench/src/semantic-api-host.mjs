@@ -1,0 +1,82 @@
+import {readOntologyApiConfig,sessionCookieHeader} from './ontology-api-host.mjs';
+import {readRequestBody,closeIncompleteRequest} from './recognition-body.mjs';
+const semantic='/metaontoos-platform/semantic-data-api',kernel='/metaontoos-platform/ontology-kernel-api';
+const identityHeader=/^(?:x-(?:metaontoos-)?(?:account|identity|user|workspace|operator|principal|tenant|role)(?:-|$)|x-forwarded-|forwarded$)/i;
+const identities=new Set(['workspace','workspaceid','account','accountid','user','userid','operator','operatorid','principal','principalid','tenant','tenantid','role','roles','identity','capabilities']);
+const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const count=v=>Number.isSafeInteger(v)&&v>=0;
+const id=v=>typeof v==='string'&&v.length>0&&v.length<=128&&v.trim()===v&&!/[\p{Cc}\p{Cs}/\\%]/u.test(v)&&v!=='.'&&v!=='..';
+const revisionTag=v=>/^(?:0|[1-9][0-9]{0,19})$/.test(v);
+const safeJson=(v,depth=0)=>depth<=32&&(v===null||['string','boolean'].includes(typeof v)||typeof v==='number'&&Number.isFinite(v)||Array.isArray(v)&&v.every(x=>safeJson(x,depth+1))||object(v)&&Object.values(v).every(x=>safeJson(x,depth+1)));
+function segment(raw){try{const value=decodeURIComponent(raw);return id(value)&&encodeURIComponent(value)===raw?value:undefined;}catch{return undefined;}}
+function route(path,isKernel){
+ if(!isKernel){if(path==='/status'||path==='/catalog')return{kind:'static',method:'GET'};if(path==='/objects'||path==='/relations')return{kind:'page',method:'GET'};const m=/^\/(objects|relations)\/([^/]+)$/.exec(path);if(m&&segment(m[2])!==undefined)return{kind:'detail',method:'GET'};}
+ else{if(path==='/commands')return{kind:'command',method:'POST'};const m=/^\/models\/([^/]+)\/versions\/([^/]+)$/.exec(path);if(m&&segment(m[1])!==undefined&&segment(m[2])!==undefined)return{kind:'detail',method:'GET'};const op=/^\/operations\/([^/]+)$/.exec(path);if(op&&segment(op[1])!==undefined)return{kind:'static',method:'GET'};}
+ return undefined;
+}
+function validQuery(kind,raw){
+ if(kind!=='page'&&kind!=='detail')return false;
+ const params=new URLSearchParams(raw),allowed=kind==='page'?['modelId','version','typeId','page','pageSize','dataRevision']:['revision'];
+ if(!raw||params.toString()!==raw)return false;
+ for(const [key,value]of params){if(!allowed.includes(key)||params.getAll(key).length!==1)return false;
+  if(['modelId','version','typeId'].includes(key)&&!id(value))return false;
+  if(['page','pageSize','revision'].includes(key)&&(!/^(?:0|[1-9][0-9]*)$/.test(value)||!count(Number(value))||key!=='revision'&&(Number(value)<1||Number(value)>(key==='page'?1000000:50))))return false;
+  if(key==='dataRevision'&&!revisionTag(value))return false;
+ }
+ return kind!=='page'||params.has('modelId')&&params.has('version');
+}
+function validCommand(v){
+ if(!object(v)||Object.keys(v).length!==4||!['operationId','expectedRevision','kind','payload'].every(k=>Object.hasOwn(v,k))||!id(v.operationId)||!count(v.expectedRevision)||!['saveModel','publishModel','putObject','putRelation'].includes(v.kind)||!object(v.payload)||!safeJson(v))return false;
+ // Payloads are business data, but authority cannot be attached to their envelope.
+ if(Object.keys(v.payload).some(k=>identities.has(k.replaceAll(/[-_]/g,'').toLowerCase())))return false;
+ return true;
+}
+/** Fixed account-only transport. Backend injects workspace and derives every permission. */
+export function createSemanticApiHandler({config,authorize,origin,timeoutMs=15000}){
+ return async(req,res)=>{
+  const finish=(status,message)=>{closeIncompleteRequest(req,res);if(res.destroyed||res.writableEnded||res.headersSent)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify({message}));};
+  const rejected=authorize(req);if(rejected!==undefined)return finish(rejected,'需要当前工作台授权。');
+  if(!config||config.authMode!=='account')return finish(503,'本体数据入口需要平台账号服务。');
+  const callerOrigin=typeof origin==='function'?origin():origin;
+  if(req.headers['sec-fetch-site']==='cross-site'||req.headers.origin&&req.headers.origin!==callerOrigin||req.method!=='GET'&&req.headers.origin!==callerOrigin)return finish(403,'仅允许当前工作台的同源操作。');
+  if(Object.keys(req.headers).some(k=>identityHeader.test(k)))return finish(400,'调用者不能指定工作区或人员身份。');
+  const cookie=sessionCookieHeader(req);if(!cookie)return finish(401,'请重新登录平台账号。');
+  const raw=req.url;if(typeof raw!=='string'||raw.length>8192||/[\\\u0000-\u0020\u007f#]/.test(raw))return finish(400,'请求路径无效。');
+  const isKernel=raw.startsWith(kernel+'/'),prefix=isKernel?kernel:semantic;if(!raw.startsWith(prefix+'/'))return finish(400,'请求路径无效。');
+  const suffix=raw.slice(prefix.length),separator=suffix.indexOf('?'),path=separator<0?suffix:suffix.slice(0,separator);
+  if(path.split('/').some(s=>s==='.'||s==='..'))return finish(400,'请求路径无效。');
+  const target=route(path,isKernel);if(!target)return finish(400,'本体数据接口路径无效。');if(req.method!==target.method)return finish(405,'此接口不支持该操作。');
+  if(separator>=0&&!validQuery(target.kind,suffix.slice(separator+1))||separator<0&&target.kind==='page')return finish(400,'本体数据查询参数无效。');
+  const abort=new AbortController(),disconnected=()=>{if(!res.writableEnded)abort.abort();};req.once('aborted',disconnected);res.once('close',disconnected);
+  const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(timeoutMs)]);
+  let operationId,dispatched=false;
+  const unavailable=(status,message)=>{
+   if(!dispatched||operationId===undefined)return finish(status,message);
+   if(res.destroyed||res.writableEnded||res.headersSent)return;
+   res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+   res.end(JSON.stringify({state:'unknown',operationId,reconciliationRequired:true}));
+  };
+  try{
+   let body;if(target.kind==='command'){
+    if(String(req.headers['content-type']??'').split(';',1)[0].trim().toLowerCase()!=='application/json')return finish(415,'请使用 JSON 业务请求。');
+    if(Number(req.headers['content-length'])>65536)return finish(413,'请求超过 64 KiB。');
+    try{body=await readRequestBody(req,65536,signal);}catch(e){return finish(signal.aborted?503:e.status??400,'请求读取失败。');}
+    let value;try{value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(body));}catch{return finish(400,'本体维护请求无效。');}if(!validCommand(value))return finish(400,'本体维护请求字段无效。');operationId=value.operationId;
+   }
+   const nextRejected=authorize(req);if(nextRejected!==undefined)return finish(nextRejected,'当前工作台授权已失效。');
+   dispatched=target.kind==='command';
+   const response=await fetch(config.origin+(isKernel?'/api/ontology/kernel':'/api/data/semantic')+suffix,{method:req.method,credentials:'omit',headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',Cookie:cookie,...(body?{'Content-Type':'application/json',Origin:callerOrigin}:{})},body,redirect:'error',signal});
+   const parts=[];let size=0;for await(const part of response.body??[]){size+=part.length;if(size>2*1024*1024){abort.abort();return unavailable(502,'响应超过 2 MiB，请缩小页面后重试。');}parts.push(part);}
+   if(response.headers.get('content-type')?.split(';',1)[0].trim().toLowerCase()!=='application/json')return unavailable(502,'本体数据服务响应无效。');
+   let payload;try{payload=new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(parts));if(!safeJson(JSON.parse(payload)))throw Error();}catch{return unavailable(502,'本体数据服务响应无效。');}
+   // Never replace a known command receipt after dispatch; backend holds its authorization lease.
+   if(!dispatched){const finalRejected=authorize(req);if(finalRejected!==undefined)return finish(finalRejected,'当前工作台授权已失效。');}
+   if(res.destroyed||res.writableEnded)return;res.writeHead(response.status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(payload);
+  }catch{if(!res.destroyed)unavailable(503,'本体数据服务暂不可用，请重试。');}finally{req.off('aborted',disconnected);res.off('close',disconnected);}
+ };
+}
+export async function registerSemanticApiHost(ctx,{packageRoot,config:providedConfig}){
+ const config=providedConfig===undefined?await readOntologyApiConfig(packageRoot):providedConfig;
+ const handler=createSemanticApiHandler({config,authorize:req=>ctx.connection.requestRejection(req),origin:`http://127.0.0.1:${ctx.webServer.port}`});
+ for(const prefix of [semantic,kernel])ctx.effect(()=>ctx.webServer.register({kind:'prefix',path:prefix,handler}));return config?.authMode==='account';
+}

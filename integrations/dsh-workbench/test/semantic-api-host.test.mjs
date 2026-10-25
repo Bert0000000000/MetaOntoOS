@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer,request} from 'node:http';
+import {once} from 'node:events';
+import {createSemanticApiHandler,registerSemanticApiHost} from '../src/semantic-api-host.mjs';
+const prefix='/metaontoos-platform/semantic-data-api',kernel='/metaontoos-platform/ontology-kernel-api';
+async function listen(t,handler){const server=createServer(handler);server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>{server.closeAllConnections();server.close();});return{server,url:`http://127.0.0.1:${server.address().port}`};}
+async function fixture(t,config={authMode:'account'},options={}){
+ const seen=[];let origin,status=200,payload='{}',admitted=true,hook;
+ const upstream=await listen(t,async(req,res)=>{let body='';for await(const p of req)body+=p;seen.push({url:req.url,headers:req.headers,body});if(hook)return hook(req,res);res.writeHead(status,{'Content-Type':'application/json','Set-Cookie':'private=hidden'});res.end(payload);});
+ const host=await listen(t,createSemanticApiHandler({config:{origin:upstream.url,token:'private-host',...config},authorize:()=>admitted?undefined:401,origin:()=>origin,...options}));origin=host.url;
+ return{origin,seen,admit:v=>{admitted=v;},upstream:fn=>{hook=fn;},respond:(s,p)=>{status=s;payload=p;},get:(path,headers={})=>fetch(origin+prefix+path,{headers:{Cookie:'dsh=private; metaontoos_session=current; other=private',...headers}}),post:(value,headers={})=>fetch(origin+kernel+'/commands',{method:'POST',headers:{Origin:origin,Cookie:'metaontoos_session=current','Content-Type':'application/json',...headers},body:JSON.stringify(value)})};
+}
+test('semantic proxy forwards fixed routes with only the server token and unique verified session transport',async t=>{
+ const f=await fixture(t);for(const path of ['/status','/catalog','/objects?modelId=supply&version=1&page=1&pageSize=20','/relations?modelId=supply&version=1','/objects/%E8%AE%BE%E5%A4%87%20A?revision=2'])assert.equal((await f.get(path)).status,200,path);
+ for(const x of f.seen){assert.equal(x.headers.authorization,'Bearer private-host');assert.equal(x.headers.cookie,'metaontoos_session=current');assert.equal(x.headers['x-workspace-id'],undefined);}
+ assert.equal(f.seen[4].url,'/api/data/semantic/objects/%E8%AE%BE%E5%A4%87%20A?revision=2');
+ for(const s of [401,403,409,503]){f.respond(s,'{"code":"SEMANTIC_FAILURE"}');assert.equal((await f.get('/status')).status,s);}
+});
+test('semantic proxy rejects preview, missing or duplicate sessions, spoofed identities and noncanonical routes before dispatch',async t=>{
+ const f=await fixture(t);for(const h of [{Cookie:''},{Cookie:'metaontoos_session=a; metaontoos_session=b'},{'X-Workspace-Id':'other'},{'X-Forwarded-Host':'other'},{Origin:'https://foreign.test'},{'Sec-Fetch-Site':'cross-site'}])assert.ok([400,401,403].includes((await f.get('/status',h)).status));
+ for(const path of ['/objects','/objects?modelId=a&version=1&page=1&page=2','/objects?modelId=a&version=1&%70age=1','/objects?modelId=a&version=1&pageSize=51','/objects?modelId=a&version=1&principalId=foreign','/status?','/objects/%61','/objects/a%2fb','/objects/a?revision=01','/objects/a?revision=1&revision=2'])assert.ok([400,404].includes((await f.get(path)).status),path);
+ const traversal=await new Promise((resolve,reject)=>{const req=request(f.origin,{path:prefix+'/objects/../status',headers:{Cookie:'metaontoos_session=current'}},res=>{res.resume();res.on('end',()=>resolve(res.statusCode));});req.on('error',reject);req.end();});assert.equal(traversal,400);assert.equal(f.seen.length,0);
+ const preview=await fixture(t,{authMode:undefined});assert.equal((await preview.get('/status')).status,503);assert.equal(preview.seen.length,0);
+});
+test('kernel commands require same-origin bounded exact envelopes and retain unknown receipts',async t=>{
+ const f=await fixture(t),command={operationId:'op',expectedRevision:0,kind:'putObject',payload:{objectId:'o',typeId:'thing',model:{modelId:'m',version:'1',digest:'a'.repeat(64)},values:{name:'one'}}};
+ f.respond(200,'{"state":"unknown","operationId":"op","reconciliationRequired":true}');const r=await f.post(command);assert.equal(r.status,200);assert.equal((await r.json()).state,'unknown');
+ assert.deepEqual(JSON.parse(f.seen[0].body),command);assert.equal(f.seen[0].headers.origin,f.origin);
+ for(const c of [{...command,workspaceId:'foreign'},{...command,payload:{...command.payload,principalId:'foreign'}},{...command,kind:'cypher'},{...command,expectedRevision:-1},{...command,payload:{text:'x'.repeat(65536)}}])assert.ok([400,413].includes((await f.post(c)).status));
+ assert.equal((await f.post(command,{Origin:''})).status,403);assert.equal(f.seen.length,1);
+ f.respond(200,'{"value":"'+'x'.repeat(2*1024*1024)+'"}');assert.equal((await f.get('/status')).status,502);
+});
+test('semantic registration mounts both prefixes with existing connection guard',async()=>{const routes=[];await registerSemanticApiHost({connection:{requestRejection:()=>401},webServer:{port:56653,register:r=>{routes.push(r);}},effect:f=>f()},{config:null});assert.deepEqual(routes.map(r=>r.path),[prefix,kernel]);});
+
+test('dispatched commands with a lost or malformed upstream receipt stay unknown and are never retried',async t=>{
+ const command={operationId:'unknown-operation',expectedRevision:0,kind:'publishModel',payload:{modelId:'m',version:'1'}};
+ for(const failure of ['disconnect','timeout','malformed']){
+  const f=await fixture(t,{authMode:'account'},{timeoutMs:40});
+  if(failure==='disconnect')f.upstream((_req,res)=>res.destroy());else if(failure==='timeout')f.upstream(()=>{});else f.respond(200,'invalid-json');
+  const response=await f.post(command);assert.equal(response.status,200,failure);assert.deepEqual(await response.json(),{state:'unknown',operationId:command.operationId,reconciliationRequired:true});assert.equal(f.seen.length,1);
+ }
+});
+
+test('semantic proxy rejects namespaced identity headers before forwarding any read or write',async t=>{
+ const f=await fixture(t);for(const name of ['X-Metaontoos-Principal','X-Metaontoos-Workspace','X-Metaontoos-Role','X-Identity','X-Metaontoos-Identity'])assert.equal((await f.get('/status',{[name]:'foreign'})).status,400,name);assert.equal(f.seen.length,0);
+});
+test('semantic proxy uses the same Unicode identifier limits as the backend',async t=>{
+ const f=await fixture(t);assert.equal((await f.get('/objects/a%C2%85b')).status,400);assert.equal((await f.get('/objects/'+encodeURIComponent('😀'.repeat(65)))).status,400);assert.equal(f.seen.length,0);assert.equal((await f.get('/objects/'+encodeURIComponent('😀'.repeat(64)))) .status,200);
+});

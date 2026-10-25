@@ -1,0 +1,46 @@
+.moo-semantic{min-width:0;padding:20px}
+.moo-semantic-heading,.moo-semantic-detail header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.moo-semantic h1{margin:0;font-size:20px}
+.moo-semantic h2{margin:0;font-size:16px;overflow-wrap:anywhere}
+.moo-semantic h3{font-size:14px;margin:16px 0 8px}
+.moo-semantic p{line-height:1.6}
+.moo-semantic-heading p,.moo-semantic-revision{color:var(--moo-color-muted,#687182);font-size:12px}
+.moo-semantic-storage{font-size:13px;border-bottom:1px solid var(--moo-color-border,rgba(128,128,128,.2));padding-bottom:12px}
+.moo-semantic-controls{display:flex;align-items:end;flex-wrap:wrap;gap:12px}
+.moo-semantic label{display:flex;flex-direction:column;gap:5px;font-size:12px}
+.moo-semantic select{background:var(--moo-color-surface,#fff);color:inherit;border:1px solid var(--moo-color-border,rgba(128,128,128,.35));border-radius:6px;padding:6px 8px;max-width:100%;min-height:32px}
+.moo-semantic-layout{display:grid;grid-template-columns:minmax(240px,1fr) minmax(280px,1fr);gap:20px}
+.moo-semantic-layout>div:only-child{grid-column:1/-1}
+.moo-semantic-list,.moo-semantic-participants{list-style:none;margin:0;padding:0}
+.moo-semantic-list li{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,.5fr) auto;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--moo-color-border,rgba(128,128,128,.18))}
+.moo-semantic-list button{justify-content:flex-start;overflow-wrap:anywhere;white-space:normal;text-align:left}
+.moo-semantic-list span,.moo-semantic-list small{font-size:12px;overflow-wrap:anywhere}
+.moo-semantic-pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;font-size:12px}
+.moo-semantic-detail{min-width:0;border:1px solid var(--moo-color-border,rgba(128,128,128,.25));border-radius:8px;padding:14px;overflow-wrap:anywhere}
+.moo-semantic-detail form{display:flex;align-items:end;flex-wrap:wrap;gap:6px;margin-top:14px}
+.moo-semantic-detail input{max-width:120px}
+.moo-semantic-values{display:grid;grid-template-columns:minmax(70px,1fr) minmax(0,2fr);font-size:13px;gap:8px;margin:0}
+.moo-semantic-values dt{color:var(--moo-color-muted,#687182)}
+.moo-semantic-values dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.moo-semantic-participants li{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px;padding:8px 0;border-bottom:1px solid var(--moo-color-border,rgba(128,128,128,.18))}
+.moo-semantic-error{border-left:3px solid #b45309;padding:8px 12px;overflow-wrap:anywhere}
+.moo-semantic-asset-nav{display:flex;gap:6px;margin:10px 20px}
+.moo-semantic-query-notice{margin:16px 20px 0;font-size:12px;color:var(--moo-color-muted,#687182)}
+
+.moo-data-workspace.moo-semantic{display:block;flex:1 1 0%;height:auto;overflow:auto;padding:20px 20px calc(20px + var(--metaontoos-composer-clearance,0px));overscroll-behavior:contain;scrollbar-gutter:stable}
+.moo-semantic-asset-nav,.moo-semantic-query-notice{flex-shrink:0}
+
+@media(max-width:760px){.moo-data-workspace.moo-semantic{padding:14px 14px calc(20px + var(--metaontoos-composer-clearance,0px))}
+.moo-semantic-layout{grid-template-columns:minmax(0,1fr)}
+.moo-semantic-list li{grid-template-columns:minmax(0,1fr) auto}
+.moo-semantic-list li>small{grid-column:1/-1}
+.moo-semantic-controls{align-items:stretch}
+.moo-semantic-controls label:first-child{width:100%}
+.moo-semantic-pagination{flex-wrap:wrap}
+.moo-semantic-heading{align-items:center}
+.moo-semantic-detail{padding:12px}
+.moo-semantic-asset-nav{margin:10px 14px}
+}
+
+.moo-semantic-asset-nav button[aria-pressed=true],.moo-semantic-list button[aria-pressed=true]{color:var(--moo-color-accent,#087ea4);background:var(--moo-color-accent-soft,#e6f7ff)}
+@media(max-width:760px){.moo-semantic-layout[data-detail-open=true]>div{display:none}}

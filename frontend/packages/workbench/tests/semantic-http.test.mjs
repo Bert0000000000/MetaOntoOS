@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHttpSemanticDataService} from '../src/services/http-semantic-data-service.ts';
+
+const model={modelId:'supply',version:'1',digest:'a'.repeat(64)};
+const object={objectId:'设备 A',typeId:'device',model,revision:2,values:{name:'设备',enabled:false,amount:0}};
+const relation={relationId:'supply-1',typeId:'supplies',model,revision:1,authority:{kind:'platform'},participants:[{roleId:'supplier',objectId:'设备 A',objectRevision:2}]};
+const page=items=>({items,model,dataRevision:'1',authorizationRevision:'a1',pagination:{page:1,pageSize:20,total:items.length,totalPages:1}});
+const json=value=>new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}});
+test('semantic consumer uses bounded same-origin reads and exact encoded identities without caller authority',async()=>{
+ const calls=[],service=createHttpSemanticDataService({fetch:async(url,init)=>{calls.push({url,init});return json(url.includes('/objects/')?object:page([object]));}});
+ assert.deepEqual(await service.objects({modelId:'supply',version:'1'}),page([object]));
+ assert.deepEqual(await service.object('设备 A',2),object);
+ assert.equal(calls[0].url,'/metaontoos-platform/semantic-data-api/objects?modelId=supply&version=1');
+ assert.equal(calls[1].url,'/metaontoos-platform/semantic-data-api/objects/%E8%AE%BE%E5%A4%87%20A?revision=2');
+ assert.ok(calls.every(c=>c.init.credentials==='same-origin'&&c.init.cache==='no-store'&&c.init.method==='GET'&&!new Headers(c.init.headers).has('Authorization')));
+ for(const query of [{modelId:'supply',version:'1',workspaceId:'foreign'},{modelId:'supply',version:'1',page:0},{modelId:'supply',version:'1',pageSize:51}])await assert.rejects(service.objects(query));
+ for(const baseUrl of ['https://foreign/api','//foreign/api','/x/../api','/x%2fapi','/x\\api'])assert.throws(()=>createHttpSemanticDataService({baseUrl}),/同源/);
+ assert.equal(calls.length,2);
+});
+test('semantic DTO validation rejects substituted model, ID, revision, duplicate records, incomplete pages and private extra fields',async()=>{
+ for(const value of [{...object,objectId:'foreign'},{...object,revision:1},{...object,model:{...model,digest:'invalid'}},{...object,workspaceId:'private'},{...object,values:{secret:null}}])await assert.rejects(createHttpSemanticDataService({fetch:async()=>json(value)}).object('设备 A',2),e=>e.code==='INVALID_SEMANTIC_RESPONSE');
+ for(const value of [{...page([object]),model:{...model,modelId:'other'}},{...page([object]),items:[{...object,model:{...model,version:'2'}}]},{...page([object]),pagination:{page:1,pageSize:20,total:2,totalPages:1}},page([object,object]),{...page([object]),dataRevision:'2'}])await assert.rejects(createHttpSemanticDataService({fetch:async()=>json(value)}).objects({modelId:'supply',version:'1',dataRevision:'1'}),e=>e.code==='INVALID_SEMANTIC_RESPONSE');
+ assert.deepEqual(await createHttpSemanticDataService({fetch:async()=>json(relation)}).relation('supply-1',1),relation);
+ assert.equal(await createHttpSemanticDataService({fetch:async()=>json(null)}).object('missing'),null);
+});
+test('semantic transport retains authorization/revision/unavailable errors, aborts, and rejects oversized or invalid response bodies',async()=>{
+ for(const status of [401,403,409,503])await assert.rejects(createHttpSemanticDataService({fetch:async()=>new Response(JSON.stringify({code:'SEMANTIC_FAILURE',message:'读取失败'}),{status})}).status(),e=>e.status===status&&e.code==='SEMANTIC_FAILURE');
+ for(const response of [new Response('{}',{headers:{'Content-Length':String(2*1024*1024+1)}}),new Response('x'.repeat(2*1024*1024+1)),new Response('{}',{headers:{'Content-Type':'text/html'}})])await assert.rejects(createHttpSemanticDataService({fetch:async()=>response}).status());
+ let calls=0;const controller=new AbortController();controller.abort();await assert.rejects(createHttpSemanticDataService({fetch:async()=>{calls++;return json(null);}}).catalog(controller.signal),e=>e.name==='AbortError');assert.equal(calls,0);
+});
+test('public identifiers are bounded Unicode UTF-16 units and reject C1 controls before transport',async()=>{
+ let calls=0;const service=createHttpSemanticDataService({fetch:async()=>{calls++;return json(null);}});
+ for(const identifier of ['a\u0085b','\ud800','%2F','a/b','a\\b','😀'.repeat(65)])await assert.rejects(service.object(identifier));
+ assert.equal(calls,0);assert.equal(await service.object('😀'.repeat(64)),null);assert.equal(calls,1);
+});

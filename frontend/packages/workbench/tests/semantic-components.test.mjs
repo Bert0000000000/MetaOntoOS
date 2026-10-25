@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {semanticComponentDriver,dataButton,dataText,findDataElement} from './semantic-component-driver.mjs';
+const driver=semanticComponentDriver();
+const model={modelId:'supply',version:'1',digest:'a'.repeat(64)};
+const item={objectId:'设备一',typeId:'device',model,revision:2,values:{name:'已授权设备',amount:0,enabled:false}};
+const catalog={engine:'neo4j',dataRevision:'2',authorizationRevision:'auth',models:[{model,active:true,objectTypes:[{id:'device',propertyCount:3}],relationTypes:[{id:'supply',roles:[{id:'supplier',objectTypeIds:['device'],min:1,max:1}]}]}]};
+const page=(items=[item],page=1,total=21)=>({items,model,dataRevision:'2',authorizationRevision:'auth',pagination:{page,pageSize:20,total,totalPages:2}});
+const relation={relationId:'relation-one',model,typeId:'supply',revision:1,authority:{kind:'platform'},participants:[{roleId:'supplier',objectId:'设备一',objectRevision:2}]};
+const service=(overrides={})=>({status:async()=>({engine:'neo4j',state:'ready'}),catalog:async()=>catalog,objects:async()=>page(),relations:async()=>page([relation],1,1),object:async()=>item,relation:async()=>relation,...overrides});
+const change=(view,name,value)=>{const node=findDataElement(view.tree,e=>e.props.name===name);assert.ok(node,name);node.props.onChange({target:{value}});};
+test('semantic explorer reads published models, filters and bounded real pages, renders projected fields and selected historical revisions',async()=>{
+ const calls=[],reads=[],view=driver.mount(driver.SemanticDataExplorer,{service:service({objects:async(q)=>{calls.push(q);return page(q.page===2?[{...item,objectId:'最后设备'}]:[item],q.page??1);},object:async(id,revision)=>{reads.push({id,revision});return{...item,revision:revision??2,values:{name:revision===1?'历史设备':'已授权设备'}};}})});await view.flush();
+ assert.match(dataText(view.tree),/Neo4j/);assert.equal(calls[0].dataRevision,'2');assert.equal(calls[0].pageSize,20);
+ dataButton(view.tree,'设备一').props.onClick();await view.flush();assert.match(dataText(view.tree),/已授权设备/);assert.equal(dataText(view.tree).includes('secret'),false);
+ change(view,'semantic-revision','1');await view.flush();findDataElement(view.tree,e=>e.type==='form').props.onSubmit({preventDefault(){}});await view.flush();assert.deepEqual(reads.at(-1),{id:'设备一',revision:1});assert.match(dataText(view.tree),/历史设备/);
+ dataButton(view.tree,'下一页').props.onClick();await view.flush();assert.equal(calls.at(-1).page,2);assert.equal(dataText(view.tree).includes('历史设备'),false);assert.match(dataText(view.tree),/最后设备/);
+ change(view,'semantic-type','device');await view.flush();assert.equal(calls.at(-1).typeId,'device');assert.equal(calls.at(-1).page,1);view.unmount();
+});
+test('relation detail exposes roles and fixed object revisions, and participant reads use the fixed revision',async()=>{
+ const reads=[],view=driver.mount(driver.SemanticDataExplorer,{service:service({object:async(id,revision)=>{reads.push({id,revision});return item;}})});await view.flush();dataButton(view.tree,'关系').props.onClick();await view.flush();dataButton(view.tree,'relation-one').props.onClick();await view.flush();assert.match(dataText(view.tree),/supplier/);assert.match(dataText(view.tree),/固定修订 2/);dataButton(view.tree,'设备一 · 修订 2').props.onClick();await view.flush();assert.deepEqual(reads.at(-1),{id:'设备一',revision:2});view.unmount();
+});
+test('service and identity changes clear visible records immediately and abort old account late responses',async()=>{
+ let release;const signals=[],old=service({objects:(_q,signal)=>{signals.push(signal);return new Promise(r=>{release=r;});}}),fresh=service({objects:async()=>page([{...item,objectId:'新账号设备'}])});
+ const view=driver.mount(driver.SemanticDataExplorer,{service:old,identityKey:'a'});await view.flush();view.render({service:fresh,identityKey:'b'});assert.equal(dataText(view.tree).includes('设备一'),false);await view.flush();assert.equal(signals[0].aborted,true);release(page([{...item,objectId:'旧账号设备'}]));await view.flush();assert.match(dataText(view.tree),/新账号设备/);assert.equal(dataText(view.tree).includes('旧账号设备'),false);
+ view.render({service:fresh,identityKey:'c'});assert.equal(dataText(view.tree).includes('新账号设备'),false);view.unmount();
+});
+test('unconfigured, unavailable, empty and revision-conflict states remain actionable without fabricated results',async()=>{
+ for(const state of ['unconfigured','unavailable']){let queried=false;const view=driver.mount(driver.SemanticDataExplorer,{service:service({status:async()=>({engine:'neo4j',state}),catalog:async()=>{queried=true;return catalog;}})});await view.flush();assert.match(dataText(view.tree),state==='unconfigured'?/未配置/:/不可用/);assert.ok(dataButton(view.tree,'重新读取'));assert.equal(queried,false);view.unmount();}
+ const empty=driver.mount(driver.SemanticDataExplorer,{service:service({catalog:async()=>({...catalog,models:[]})})});await empty.flush();assert.match(dataText(empty.tree),/没有可读取的已发布模型/);empty.unmount();
+ const failure=driver.mount(driver.SemanticDataExplorer,{service:service({objects:async()=>{throw Object.assign(Error('数据修订已变化'),{status:409,code:'SEMANTIC_REVISION_CHANGED'});}})});await failure.flush();assert.match(dataText(failure.tree),/SEMANTIC_REVISION_CHANGED/);assert.equal(dataText(failure.tree).includes('设备一'),false);assert.ok(dataButton(failure.tree,'重新读取'));failure.unmount();
+});
+test('formal data center retains files and adds semantic asset and actual query entry points',async()=>{
+ const view=driver.mount(driver.DataCenterPage,{service:{},integration:{},semantic:service()});assert.ok(findDataElement(view.tree,e=>e.type?.name==='DataPage'));dataButton(view.tree,'本体数据').props.onClick();await view.flush();assert.ok(findDataElement(view.tree,e=>e.type===driver.SemanticDataExplorer));dataButton(view.tree,'查询与计算').props.onClick();await view.flush();assert.ok(findDataElement(view.tree,e=>e.type===driver.SemanticDataExplorer));assert.match(dataText(view.tree),/聚合与路径查询.*后续/);assert.equal(dataText(view.tree).includes('计算成功'),false);view.unmount();
+});
+test('page model digests must match the selected published catalog before records become visible',async()=>{
+ const view=driver.mount(driver.SemanticDataExplorer,{service:service({objects:async()=>({...page(),model:{...model,digest:'b'.repeat(64)}})})});await view.flush();assert.equal(dataText(view.tree).includes('设备一'),false);assert.match(dataText(view.tree),/模型.*不一致/);view.unmount();
+});
+test('file import started from semantic assets returns to its confirmed file asset instead of hiding the receipt',async()=>{
+ const view=driver.mount(driver.DataCenterPage,{service:{},integration:{},semantic:service()});dataButton(view.tree,'本体数据').props.onClick();await view.flush();dataButton(view.tree,'新建数据集').props.onClick();await view.flush();const creator=findDataElement(view.tree,e=>e.type?.name==='DataDatasetCreator');assert.ok(creator);creator.props.onImported({assetIds:['new-file-asset'],reusedAssets:0});await view.flush();const directory=findDataElement(view.tree,e=>e.type?.name==='DataPage');assert.ok(directory,'confirmed import must open the file asset directory');assert.equal(directory.props.openAssetId,'new-file-asset');assert.match(dataText(view.tree),/文件导入已由服务端确认/);view.unmount();
+});
+test('a dataset created from the semantic entry returns to the existing file and API directory',async()=>{
+ const view=driver.mount(driver.DataCenterPage,{service:{},integration:{},semantic:service()});dataButton(view.tree,'本体数据').props.onClick();await view.flush();dataButton(view.tree,'新建数据集').props.onClick();await view.flush();findDataElement(view.tree,e=>e.type?.name==='DataDatasetCreator').props.onCreated({dataset:{id:'new-http-dataset'}});await view.flush();const panel=findDataElement(view.tree,e=>e.type?.name==='DataDatasetPanel');assert.equal(panel.props.datasetId,'new-http-dataset');panel.props.onBack();await view.flush();assert.ok(findDataElement(view.tree,e=>e.type?.name==='DataPage'));view.unmount();
+});

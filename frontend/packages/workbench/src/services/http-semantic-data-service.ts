@@ -1,0 +1,54 @@
+import type {SemanticDataService,SemanticModelRef,SemanticObject,SemanticRelation,SemanticQuery,SemanticPage,SemanticCatalog,SemanticStatus} from '../contracts/semantic-data.ts';
+const LIMIT=2*1024*1024;
+const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const shape=(v:unknown,keys:string[]):v is Record<string,unknown>=>record(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
+const count=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
+const id=(v:unknown):v is string=>typeof v==='string'&&v.length>0&&v.length<=128&&v.trim()===v&&!/[\p{Cc}\p{Cs}/\\%]/u.test(v)&&v!=='.'&&v!=='..';
+const tag=(v:unknown):v is string=>typeof v==='string'&&v.length>0&&v.length<=256&&!/[\u0000-\u001f\u007f]/u.test(v);
+const dataRevision=(v:unknown):v is string=>typeof v==='string'&&/^(?:0|[1-9][0-9]{0,19})$/.test(v);
+const model=(v:unknown):v is SemanticModelRef=>shape(v,['modelId','version','digest'])&&id(v.modelId)&&id(v.version)&&typeof v.digest==='string'&&/^[a-f0-9]{64}$/.test(v.digest);
+const sameModel=(a:SemanticModelRef,b:SemanticModelRef)=>a.modelId===b.modelId&&a.version===b.version&&a.digest===b.digest;
+function object(v:unknown):v is SemanticObject{return shape(v,['objectId','typeId','model','revision','values'])&&id(v.objectId)&&id(v.typeId)&&model(v.model)&&count(v.revision)&&record(v.values)&&Object.entries(v.values).every(([k,value])=>id(k)&&(typeof value==='string'||typeof value==='boolean'||typeof value==='number'&&Number.isFinite(value)));}
+function relation(v:unknown):v is SemanticRelation{return shape(v,['relationId','typeId','model','revision','authority','participants'])&&id(v.relationId)&&id(v.typeId)&&model(v.model)&&count(v.revision)&&shape(v.authority,['kind'])&&v.authority.kind==='platform'&&Array.isArray(v.participants)&&v.participants.every(p=>shape(p,['roleId','objectId','objectRevision'])&&id(p.roleId)&&id(p.objectId)&&count(p.objectRevision))&&new Set(v.participants.map(p=>p.roleId+'\0'+p.objectId)).size===v.participants.length;}
+function catalog(v:unknown):v is SemanticCatalog{
+ if(!shape(v,['engine','dataRevision','authorizationRevision','models'])||v.engine!=='neo4j'||!dataRevision(v.dataRevision)||!tag(v.authorizationRevision)||!Array.isArray(v.models))return false;
+ const seen=new Set<string>(),active=new Set<string>();
+ return v.models.every(m=>{
+  if(!shape(m,['model','active','objectTypes','relationTypes'])||!model(m.model)||typeof m.active!=='boolean'||!Array.isArray(m.objectTypes)||!Array.isArray(m.relationTypes))return false;
+  const key=m.model.modelId+'\0'+m.model.version;if(seen.has(key)||m.active&&active.has(m.model.modelId))return false;seen.add(key);if(m.active)active.add(m.model.modelId);
+  if(!m.objectTypes.every(t=>shape(t,['id','propertyCount'])&&id(t.id)&&count(t.propertyCount))||new Set(m.objectTypes.map(t=>t.id)).size!==m.objectTypes.length)return false;
+  return new Set(m.relationTypes.map(t=>t?.id)).size===m.relationTypes.length&&m.relationTypes.every(t=>shape(t,['id','roles'])&&id(t.id)&&Array.isArray(t.roles)&&new Set(t.roles.map(r=>r?.id)).size===t.roles.length&&t.roles.every(r=>shape(r,['id','objectTypeIds','min','max'])&&id(r.id)&&Array.isArray(r.objectTypeIds)&&r.objectTypeIds.every(id)&&new Set(r.objectTypeIds).size===r.objectTypeIds.length&&count(r.min)&&count(r.max)&&r.max>=r.min));
+ });
+}
+function query(input:SemanticQuery):SemanticQuery{
+ if(!record(input)||Object.keys(input).some(k=>!['modelId','version','typeId','page','pageSize','dataRevision'].includes(k))||!id(input.modelId)||!id(input.version)||input.typeId!==undefined&&!id(input.typeId)||input.page!==undefined&&(!count(input.page)||input.page<1||input.page>1000000)||input.pageSize!==undefined&&(!count(input.pageSize)||input.pageSize<1||input.pageSize>50)||input.dataRevision!==undefined&&!dataRevision(input.dataRevision))throw Error('本体数据请求参数无效。');
+ return {...input};
+}
+function page<T extends SemanticObject|SemanticRelation>(v:unknown,q:SemanticQuery,kind:'objects'|'relations'):v is SemanticPage<T>{
+ if(!shape(v,['items','model','dataRevision','authorizationRevision','pagination'])||!model(v.model)||v.model.modelId!==q.modelId||v.model.version!==q.version||!dataRevision(v.dataRevision)||q.dataRevision!==undefined&&v.dataRevision!==q.dataRevision||!tag(v.authorizationRevision)||!Array.isArray(v.items)||!shape(v.pagination,['page','pageSize','total','totalPages']))return false;
+ const p=v.pagination;if(!count(p.page)||p.page!==(q.page??1)||p.page>1000000||!count(p.pageSize)||p.pageSize!==(q.pageSize??20)||!count(p.total)||!count(p.totalPages)||p.totalPages!==Math.max(1,Math.ceil(p.total/p.pageSize))||p.page>p.totalPages||v.items.length!==Math.min(p.pageSize,Math.max(0,p.total-(p.page-1)*p.pageSize)))return false;
+ const seen=new Set<string>();return v.items.every(item=>{if(!(kind==='objects'?object(item):relation(item)))return false;const identifier='objectId' in item?item.objectId:item.relationId;if(seen.has(identifier)||!sameModel(item.model,v.model as SemanticModelRef)||q.typeId!==undefined&&item.typeId!==q.typeId)return false;seen.add(identifier);return true;});
+}
+const invalid=()=>Object.assign(Error('本体数据响应无效或与请求不一致，请重新读取。'),{code:'INVALID_SEMANTIC_RESPONSE'});
+async function boundedJson(response:Response,signal?:AbortSignal):Promise<unknown>{
+ const large=()=>Object.assign(Error('本体数据响应超过 2 MiB，请缩小页面后重试。'),{code:'SEMANTIC_RESPONSE_TOO_LARGE'});
+ if(Number(response.headers.get('Content-Length'))>LIMIT){await response.body?.cancel();throw large();}if(!response.body)return null;
+ const reader=response.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true}),abort=()=>{void reader.cancel().catch(()=>{});};
+ signal?.addEventListener('abort',abort,{once:true});let size=0,body='';
+ try{while(true){signal?.throwIfAborted();const {done,value}=await reader.read();signal?.throwIfAborted();if(done)break;size+=value.byteLength;if(size>LIMIT){await reader.cancel();throw large();}body+=decoder.decode(value,{stream:true});}body+=decoder.decode();try{return JSON.parse(body);}catch{return undefined;}}
+ finally{signal?.removeEventListener('abort',abort);reader.releaseLock();}
+}
+/** The verified platform session is the only caller authority; no browser record cache. */
+export function createHttpSemanticDataService(options:{fetch?:typeof globalThis.fetch;baseUrl?:string}={}):SemanticDataService{
+ const fetcher=options.fetch??globalThis.fetch,base=(options.baseUrl??'/metaontoos-platform/semantic-data-api').replace(/\/$/,'');
+ if(!/^\/(?!\/)[A-Za-z0-9_/-]+$/.test(base)||base.split('/').some(p=>p==='.'||p==='..')||base.includes('//'))throw Error('本体数据服务必须使用同源规范路径。');
+ async function request(path:string,signal?:AbortSignal){
+  signal?.throwIfAborted();const response=await fetcher(base+path,{method:'GET',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},redirect:'error',signal});
+  const value=await boundedJson(response,signal);signal?.throwIfAborted();
+  if(!response.ok)throw Object.assign(Error(record(value)&&typeof value.message==='string'&&value.message.length<=1000?value.message:`本体数据读取失败（${response.status}）。`),{status:response.status,code:record(value)&&typeof value.code==='string'?value.code:'SEMANTIC_API_UNAVAILABLE'});
+  if(response.headers.get('Content-Type')?.split(';',1)[0].trim().toLowerCase()!=='application/json')throw invalid();return value;
+ }
+ async function readPage<T extends SemanticObject|SemanticRelation>(kind:'objects'|'relations',input:SemanticQuery,signal?:AbortSignal):Promise<SemanticPage<T>>{const q=query(input),params=new URLSearchParams();for(const key of ['modelId','version','typeId','page','pageSize','dataRevision'] as const)if(q[key]!==undefined)params.set(key,String(q[key]));const value=await request('/'+kind+'?'+params.toString(),signal);if(!page<T>(value,q,kind))throw invalid();return value;}
+ async function detail<T extends SemanticObject|SemanticRelation>(kind:'objects'|'relations',identifier:string,revision?:number,signal?:AbortSignal):Promise<T|null>{if(!id(identifier)||revision!==undefined&&!count(revision))throw Error('本体数据标识或修订无效。');const value=await request('/'+kind+'/'+encodeURIComponent(identifier)+(revision===undefined?'':'?revision='+revision),signal);if(value===null)return null;if(!(kind==='objects'?object(value):relation(value)))throw invalid();const entry=value as SemanticObject|SemanticRelation;if(('objectId' in entry?entry.objectId:entry.relationId)!==identifier||revision!==undefined&&entry.revision!==revision)throw invalid();return entry as T;}
+ return{async status(signal){const value=await request('/status',signal);if(!shape(value,['engine','state'])||value.engine!=='neo4j'||!['ready','unconfigured','unavailable'].includes(String(value.state)))throw invalid();return {engine:'neo4j',state:value.state as SemanticStatus['state']};},async catalog(signal){const value=await request('/catalog',signal);if(!catalog(value))throw invalid();return value;},objects:(q,s)=>readPage<SemanticObject>('objects',q,s),relations:(q,s)=>readPage<SemanticRelation>('relations',q,s),object:(i,r,s)=>detail<SemanticObject>('objects',i,r,s),relation:(i,r,s)=>detail<SemanticRelation>('relations',i,r,s)};
+}

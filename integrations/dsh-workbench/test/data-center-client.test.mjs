@@ -13,10 +13,14 @@ const catalog={items:[],summary:{datasets:0,assets:0,storedRows:0},pagination:{p
 const response=value=>new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}});
 
 async function clientFixture(t){
- const calls=[],cleanups=[],slots=new Map();let pages,holdSources=false,releaseSources;
+ const calls=[],cleanups=[],slots=new Map();let pages,holdSources=false,releaseSources,holdSemantic=false,releaseSemantic;
  const transport=async(url,options)=>{
   calls.push({url,options});
   if(url==='/metaontoos-platform/config')return response(accountConfig);
+  if(url==='/metaontoos-platform/semantic-data-api/status'){
+   if(holdSemantic)return new Promise(resolve=>{releaseSemantic=()=>resolve(response({engine:'neo4j',state:'ready'}));});
+   return response({engine:'neo4j',state:'ready'});
+  }
   if(String(url).startsWith('/metaontoos-platform/data-api/assets'))return response(catalog);
   if(url==='/metaontoos-platform/data-api/integration/sources'){
    if(holdSources)return new Promise(resolve=>{releaseSources=()=>resolve(response(sourceList));});
@@ -49,12 +53,13 @@ async function clientFixture(t){
  const login=slots.get('metaontoos-auth');assert.equal(typeof login,'function');
  const loginTree=login(),auth=loginTree.props.children;
  function signIn(id){const bridge=auth.props.children({id,principalId:'principal-'+id,label:id,email:id+'@example.test',expiresAt:'2026-10-20T12:00:00.000Z'},async()=>{});bridge.type(bridge.props);}
- return {calls,DataPage:compiled.exports.DataPage,signIn,page:()=>pages.DATA().props.children,hold:()=>{holdSources=true;},release:()=>{holdSources=false;releaseSources();}};
+ return {calls,DataPage:compiled.exports.DataPage,signIn,page:()=>pages.DATA().props.children,hold:()=>{holdSources=true;},release:()=>{holdSources=false;releaseSources();},holdSemantic:()=>{holdSemantic=true;},releaseSemantic:()=>{holdSemantic=false;releaseSemantic();}};
 }
 
 test('the actual DATA entry mounts the integration page and both real services use the host transport',async t=>{
  const f=await clientFixture(t);f.signIn('a');const page=f.page();
  assert.ok(page.props.integration,'the DATA entry must provide the integration service');
+ assert.ok(page.props.semantic,'the DATA entry must provide the real semantic data service');
  assert.notEqual(page.type,f.DataPage,'the actual DATA entry must mount the combined data center');
  assert.equal(page.key,'account:a:principal-a');
  const pending=[page.type(page.props)];let assetPage;
@@ -66,7 +71,15 @@ test('the actual DATA entry mounts the integration page and both real services u
  assert.equal(assetPage.props.ontology,page.props.ontology);
  assert.equal(assetPage.props.recoveryKey,'account:a:principal-a');
  assert.deepEqual(await page.props.service.list(),catalog);assert.deepEqual(await page.props.integration.sources(),sourceList);
+ assert.deepEqual(await page.props.semantic.status(),{engine:'neo4j',state:'ready'});
  for(const {options}of f.calls.filter(call=>String(call.url).startsWith('/metaontoos-platform/data-api'))){assert.equal(options.credentials,'same-origin');assert.equal(options.cache,'no-store');}
+});
+
+test('the actual DATA entry rotates semantic service on identity generation and rejects late old-account results',async t=>{
+ const f=await clientFixture(t);f.signIn('a');const a=f.page();assert.ok(a.props.semantic,'semantic data service must be mounted');
+ f.holdSemantic();const pending=a.props.semantic.status();f.signIn('b');const b=f.page();assert.notEqual(a.props.semantic,b.props.semantic);
+ f.releaseSemantic();await assert.rejects(pending,e=>e.name==='AbortError');assert.deepEqual(await b.props.semantic.status(),{engine:'neo4j',state:'ready'});
+ const request=f.calls.find(c=>c.url==='/metaontoos-platform/semantic-data-api/status');assert.equal(request.options.credentials,'same-origin');assert.equal(new Headers(request.options.headers).has('Authorization'),false);
 });
 
 test('the actual DATA entry replaces both services on account change and refuses a late old-account result',async t=>{
