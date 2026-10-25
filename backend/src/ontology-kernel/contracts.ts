@@ -19,7 +19,7 @@ export type CommandResult = {state:'committed';operationId:string;receipt:Receip
   |{state:'unknown';operationId:string;reconciliationRequired:true};
 export type OperationRecord = {operationId:string;principalId:string;digest:string;result:Extract<CommandResult,{state:'committed'}>};
 export type Actor = {principalId:string};
-export type AuthorizationRequest = Actor & {workspaceId:string;action:'model:read'|'model:write'|'object:read'|'object:write'|'relation:read'|'relation:write'|'operation:read';resourceId?:string;field?:string};
+export type AuthorizationRequest = Actor & {workspaceId:string;action:'model:read'|'model:write'|'model:publish'|'object:read'|'object:write'|'relation:read'|'relation:write'|'operation:read';resourceId?:string;field?:string};
 export type Authorizer = (request:AuthorizationRequest)=>Promise<{revision:string}>;
 export class KernelError extends Error {
   constructor(public readonly code:string,message:string,public readonly actualRevision?:number){super(message);this.name='KernelError';}
@@ -37,5 +37,9 @@ export interface KernelTransaction {
   listRelations():Promise<RelationRecord[]>;
   getOperation(operationId:string):Promise<OperationRecord|null>;
   saveOperation(record:OperationRecord):Promise<void>;
+  /** Optional browse capability; older kernel-only adapters need not implement it. */
+  getDataRevision?():Promise<string>;
+  listPublishedModels?():Promise<ModelRecord[]>;
+  listEntityIds?(kind:'objects'|'relations',query:ModelKey&{typeId?:string;offset:number;limit:number}):Promise<{ids:string[];total:number}>;
 }
 export interface KernelStore {transaction<T>(workspaceId:string,write:boolean,callback:(tx:KernelTransaction)=>Promise<T>):Promise<T>}

@@ -1,0 +1,44 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {initialSharedState} from '../src/shared/domain.ts';
+import {platformAuthorizer} from '../src/ontology-kernel/platform-authority.ts';
+const service=await import('../src/ontology-kernel/platform-service.ts').catch(()=>({} as any));
+const identity={id:'a',principalId:'alice',email:'a@example.test',label:'a',createdAt:new Date().toISOString(),expiresAt:new Date(Date.now()+60000).toISOString(),sessionAgeMinutes:0,sessionId:'s'};
+const model={definition:{modelId:'m',version:'1',objectTypes:[{id:'thing',properties:[{id:'name',kind:'string',required:false},{id:'secret',kind:'string',required:false}]}],relationTypes:[]},digest:'a'.repeat(64),revision:2,status:'published'};
+function fixture(){let revision='1',initializes=0;const state=initialSharedState('alice');state.roles[0]!.effective!.grants[0]!.hiddenFields=['secret'];
+ const lease={workspaceId:'w',principalId:'alice',authorizationRevision:'0',assertUnexpired:()=>{},authorizer:platformAuthorizer(state,'w',identity,()=>{})};
+ const tx={getDataRevision:async()=>revision,listPublishedModels:async()=>[model],getActiveModel:async()=>({modelId:'m',version:'1',digest:model.digest}),getModel:async()=>model,listEntityIds:async()=>({ids:['o'],total:1}),getObject:async()=>({objectId:'o',model:{modelId:'m',version:'1',digest:model.digest},revision:1,typeId:'thing',values:{name:'visible',secret:'hidden'}})};
+ const store={initialize:async()=>{initializes++;},transaction:async(_w:any,_write:any,run:any)=>run(tx)};
+ const authority={withLease:async(_identity:any,run:any)=>run(lease),close:async()=>{}};
+ return {store,authority,state,tx,lease,setRevision:(r:string)=>{revision=r;},initializes:()=>initializes};
+}
+test('platform pages use kernel field projection and reject stale or changing graph revisions',async()=>{
+ assert.equal(typeof service.PlatformKernelService,'function');const f=fixture();const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
+ const query={modelId:'m',version:'1'};const page=await api.page(identity,'objects',query);assert.deepEqual(page.items[0].values,{name:'visible'});assert.equal(page.dataRevision,'1');assert.equal(page.pagination.total,1);
+ await assert.rejects(api.page(identity,'objects',{...query,dataRevision:'0'}),{code:'SEMANTIC_REVISION_CHANGED'});
+ const original=f.tx.getObject;f.tx.getObject=async()=>{f.setRevision('2');return original();};await assert.rejects(api.page(identity,'objects',query),{code:'SEMANTIC_REVISION_CHANGED'});
+});
+test('initialization is coalesced, retries failure, status sanitizes configuration',async()=>{
+ assert.equal(typeof service.PlatformKernelService,'function');const f=fixture();const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j',password:'never-output'}},f.authority,()=>f.store);
+ assert.deepEqual(await Promise.all([api.status(identity),api.status(identity)]),[{engine:'neo4j',state:'ready'},{engine:'neo4j',state:'ready'}]);assert.equal(f.initializes(),1);
+ const disabled=new service.PlatformKernelService({},f.authority,()=>{throw Error('must not initialize');});assert.deepEqual(await disabled.status(identity),{engine:'neo4j',state:'unconfigured'});
+ let calls=0;const retry=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>({...f.store,initialize:async()=>{if(++calls===1)throw Error('private address');}}));
+ assert.deepEqual(await retry.status(identity),{engine:'neo4j',state:'unavailable'});assert.deepEqual(await retry.status(identity),{engine:'neo4j',state:'ready'});
+});
+test('permission failure and lease failure cannot initialize Graph',async()=>{
+ const f=fixture();f.state.roles[0]!.effective!.grants=[];const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
+ await assert.rejects(api.page(identity,'objects',{modelId:'m',version:'1'}),{code:'FORBIDDEN'});assert.equal(f.initializes(),0);
+ const blocked=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},{withLease:async()=>{throw new Error('session invalid');},close:async()=>{}},()=>f.store);
+ await assert.rejects(blocked.catalog(identity),/session invalid/);assert.equal(f.initializes(),0);
+});
+test('empty catalog pages have one page and out-of-range pages reject explicitly',async()=>{
+ const f=fixture();f.tx.listEntityIds=async()=>({ids:[],total:0});const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
+ const empty=await api.page(identity,'objects',{modelId:'m',version:'1'});assert.equal(empty.pagination.totalPages,1);assert.deepEqual(empty.items,[]);
+ await assert.rejects(api.page(identity,'objects',{modelId:'m',version:'1',page:2}),{code:'SEMANTIC_PAGE_OUT_OF_RANGE'});
+});
+test('catalog exposes model types and projected property counts; response budget rejects rather than truncates',async()=>{
+ const f=fixture();const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
+ const catalog=await api.catalog(identity);assert.deepEqual(catalog.models[0].objectTypes,[{id:'thing',propertyCount:1}]);assert.equal(catalog.models[0].active,true);assert.equal(catalog.dataRevision,'1');assert.equal(catalog.authorizationRevision,'0');
+ assert.throws(()=>service.boundedSemanticResult({data:'a'.repeat(2*1024*1024)}),{status:422,code:'SEMANTIC_RESPONSE_TOO_LARGE'});
+ const list=f.tx.listPublishedModels;f.tx.listPublishedModels=async()=>{f.setRevision('2');return list();};await assert.rejects(api.catalog(identity),{code:'SEMANTIC_REVISION_CHANGED'});
+});

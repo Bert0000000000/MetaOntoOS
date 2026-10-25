@@ -1,4 +1,4 @@
-import type {KernelStore,KernelTransaction,ModelKey,ModelRecord,ModelRef,ObjectRecord,OperationRecord,RelationRecord} from '../contracts.ts';
+import {KernelError,type KernelStore,type KernelTransaction,type ModelKey,type ModelRecord,type ModelRef,type ObjectRecord,type OperationRecord,type RelationRecord} from '../contracts.ts';
 import {identifier} from '../validation.ts';
 import {Neo4jClient,type ClientOptions,type QueryTransaction} from './client.ts';
 
@@ -28,6 +28,23 @@ class GraphTransaction implements KernelTransaction {
   constructor(private readonly tx:QueryTransaction,private readonly namespace:string,private readonly workspaceId:string){}
   private key(...parts:(string|number)[]){return JSON.stringify([this.namespace,this.workspaceId,...parts]);}
   private query(statement:string,parameters:Record<string,unknown>={}){return this.tx.query(statement,{...parameters,namespace:this.namespace,workspaceId:this.workspaceId});}
+  async getDataRevision():Promise<string>{
+    const [row]=await this.query('OPTIONAL MATCH (w:OntoKernelWorkspace {namespace:$namespace,workspaceId:$workspaceId,key:$key}) RETURN toString(coalesce(w.lockVersion,0)) AS revision',{key:this.key('workspace')});
+    if(!row||typeof row.revision!=='string'||!/^(0|[1-9][0-9]{0,19})$/.test(row.revision))throw new KernelError('STORE_PROTOCOL_FAILED','Invalid data revision');return row.revision;
+  }
+  async listPublishedModels():Promise<ModelRecord[]>{
+    const rows=await this.query(`MATCH (i:OntoKernelModel {namespace:$namespace,workspaceId:$workspaceId})-[:HAS_REVISION]->(r:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId}) WHERE r.revision=i.currentRevision AND r.status='published' RETURN i.modelId AS modelId,i.version AS version ORDER BY modelId,version LIMIT 1001`);
+    if(rows.length>1000)throw new KernelError('SEMANTIC_RESPONSE_TOO_LARGE','Catalog is too large');
+    const result:ModelRecord[]=[];for(const row of rows){const record=await this.getModel(row as ModelKey);if(record)result.push(record);}return result;
+  }
+  async listEntityIds(kind:'objects'|'relations',query:ModelKey&{typeId?:string;offset:number;limit:number}):Promise<{ids:string[];total:number}>{
+    // Labels are selected from this closed enum; all user values remain parameters.
+    const label=kind==='objects'?'OntoKernelObject':'OntoKernelRelation',revisionLabel=kind==='objects'?'OntoKernelObjectRevision':'OntoKernelRelationRevision',id=kind==='objects'?'objectId':'relationId';
+    const match=`MATCH (i:${label} {namespace:$namespace,workspaceId:$workspaceId})-[:HAS_REVISION]->(r:${revisionLabel} {namespace:$namespace,workspaceId:$workspaceId}) WHERE r.revision=i.currentRevision AND r.modelId=$modelId AND r.modelVersion=$version AND ($typeId IS NULL OR r.typeId=$typeId)`;
+    const params={...query,typeId:query.typeId??null};const [count]=await this.query(match+' RETURN count(i) AS total',params);
+    const rows=await this.query(match+` RETURN i.${id} AS id ORDER BY id SKIP $offset LIMIT $limit`,params);
+    if(!Number.isSafeInteger(count?.total)||count!.total<0)throw new KernelError('STORE_PROTOCOL_FAILED','Invalid page count');return {ids:rows.map(row=>row.id),total:count!.total};
+  }
   async getModel(key:ModelKey,revision?:number):Promise<ModelRecord|null>{
     const [row]=await this.query(`MATCH (i:OntoKernelModel {namespace:$namespace,workspaceId:$workspaceId,key:$key})-[:HAS_REVISION]->(r:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId})
       WHERE r.revision=coalesce($revision,i.currentRevision) RETURN properties(r) AS r`,{key:this.key('model',key.modelId,key.version),revision:revision??null});

@@ -4,9 +4,14 @@ import type {IdentityConfig} from './identity/service.ts';
 import {validateRecognitionBridge,type RecognitionBridgeConfig} from './recognition/transport-config.ts';
 import {validateModelNetworkPolicy,type ModelNetworkPolicy} from './ai/model-network-config.ts';
 import {validateDataNetworkPolicy,type DataNetworkPolicy} from './data/http-network-config.ts';
-export interface RuntimeConfig { databaseUrl:string; apiToken:string; port:number; workspaceId:string; operatorId:string; vaultKey?:string; sharedReadOnly?:boolean;auth?:IdentityConfig;webOrigin?:string;principalId?:string;sessionCreatedAt?:string;sessionAgeMinutes?:number;recognitionBridge?:RecognitionBridgeConfig;modelNetwork?:ModelNetworkPolicy;dataNetwork?:DataNetworkPolicy }
+export interface RuntimeConfig { databaseUrl:string; apiToken:string; port:number; workspaceId:string; operatorId:string; vaultKey?:string; sharedReadOnly?:boolean;auth?:IdentityConfig;webOrigin?:string;principalId?:string;sessionCreatedAt?:string;sessionAgeMinutes?:number;recognitionBridge?:RecognitionBridgeConfig;modelNetwork?:ModelNetworkPolicy;dataNetwork?:DataNetworkPolicy;ontologyKernel?:{provider:'neo4j';origin:string;username:string;password:string;namespace:string} }
 export async function readConfig(file:string|URL=process.env.METAONTOOS_API_CONFIG||new URL('../.local/runtime-config.json',import.meta.url)):Promise<RuntimeConfig> {
   const config=JSON.parse(await readFile(file,'utf8')) as RuntimeConfig;
+  if(config.ontologyKernel!==undefined){
+    try{const k=config.ontologyKernel,url=new URL(k.origin);
+      if(!k||typeof k!=='object'||Object.keys(k).length!==5||Object.keys(k).some(key=>!['provider','origin','username','password','namespace'].includes(key))||k.provider!=='neo4j'||url.origin!==k.origin||!['http:','https:'].includes(url.protocol)||url.username||url.password||typeof k.username!=='string'||!k.username||k.username.length>128||typeof k.password!=='string'||!k.password||k.password.length>4096||typeof k.namespace!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(k.namespace))throw new Error();
+    }catch{throw new Error('Private ontology kernel configuration invalid.');}
+  }
   if(config.modelNetwork)validateModelNetworkPolicy(config.modelNetwork);
   if(config.dataNetwork)validateDataNetworkPolicy(config.dataNetwork);
   if(process.env.METAONTOOS_RECOGNITION_ORIGIN||process.env.METAONTOOS_RECOGNITION_TOKEN){config.recognitionBridge={origin:process.env.METAONTOOS_RECOGNITION_ORIGIN!,token:process.env.METAONTOOS_RECOGNITION_TOKEN!};}

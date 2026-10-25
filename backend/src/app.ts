@@ -1,4 +1,6 @@
 import 'reflect-metadata';
+import {PlatformKernelService} from './ontology-kernel/platform-service.ts';
+import {semanticControllers,semanticIdentityHeader} from './ontology-kernel/controller.ts';
 import {ApplicationRepository} from './application/repository.ts';
 import {applicationController} from './application/controller.ts';
 import {APPLICATION_LIMITS} from '../../frontend/packages/workbench/src/contracts/application.mjs';
@@ -65,6 +67,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const shared=new SharedRepository(config),personalAi=new PersonalAiRepository(config),nativeCredentials=new NativeCredentialRepository(config),identity=config.auth?new IdentityService(config):null;
   if(identity)await shared.prepare();
   const ai=new AiRepository(config);
+  const semantic=new PlatformKernelService(config),{SemanticDataController,OntologyKernelController}=semanticControllers(semantic);
   const application=new ApplicationRepository(config),ApplicationController=applicationController(application);
   const data=new DataRepository(config);
   const integration=new DataIntegrationRepository(config),integrationRuntime=new DataIntegrationRuntime();
@@ -189,18 +192,24 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   }
   @Controller()
   class HealthController { @Get('health') async health(){if(identity){await identity.publicConfig();await repo.ready();}else{await shared.authorize('ontology','read');await repo.load();}return {ready:true,scope:'local-development-workspace'};} }
-  @Module({controllers:[ApplicationController,DataController,DataIntegrationController,AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,NativeCredentialController,HealthController]}) class AppModule {}
+  @Module({controllers:[SemanticDataController,OntologyKernelController,ApplicationController,DataController,DataIntegrationController,AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,NativeCredentialController,HealthController]}) class AppModule {}
   const app=await NestFactory.create<NestFastifyApplication>(AppModule,new FastifyAdapter({logger:false,bodyLimit:2*1024*1024}),{logger:false});
   // Domain-specific finite envelopes; unrelated routes retain the default 2MiB.
   app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;method:string|string[];bodyLimit?:number})=>{if(route.url==='/api/ontology/objects/query')route.bodyLimit=OBJECT_QUERY_LIMITS.requestBytes;if(route.url==='/api/ontology/recognition/tasks'&&route.method==='POST')route.bodyLimit=24*1024*1024;if(route.url.startsWith('/api/personal-ai/'))route.bodyLimit=256*1024;if((route.url==='/api/ai/resources'&&route.method==='POST')||(route.url==='/api/ai/resources/:id'&&route.method==='PUT')||(route.url==='/api/ai/resources/:id/calls'&&route.method==='POST'))route.bodyLimit=AI_REQUEST_BYTES;});
   app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;bodyLimit?:number})=>{if(route.url.startsWith('/api/data/integration/'))route.bodyLimit=route.url==='/api/data/integration/imports'?24*1024*1024:16*1024;});
   const expected=createHash('sha256').update(config.apiToken).digest(),webOrigin=config.webOrigin??'http://127.0.0.1:3103';
   app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;bodyLimit?:number})=>{if(route.url.startsWith('/api/application/'))route.bodyLimit=APPLICATION_LIMITS.requestBytes;});
+  app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;bodyLimit?:number})=>{if(route.url.startsWith('/api/data/semantic/')||route.url.startsWith('/api/ontology/kernel/'))route.bodyLimit=65536;});
   const guard:CanActivate={async canActivate(context:ExecutionContext){
     const request=context.switchToHttp().getRequest<IdentityRequest>();
     if(request.method==='GET'&&request.url==='/health')return true;
     const header=request.headers.authorization;
     if(typeof header!=='string'||!header.startsWith('Bearer ')||!timingSafeEqual(createHash('sha256').update(header.slice(7)).digest(),expected))throw new DomainError('请通过已授权宿主访问本地工作区。',401,'UNAUTHORIZED');
+    if([SemanticDataController,OntologyKernelController].includes(context.getClass() as never)){
+      if(Object.keys(request.headers).some(semanticIdentityHeader))throw new DomainError('语义请求不得声明身份。',422,'CALLER_IDENTITY_FORBIDDEN');
+      requireIdentity();
+      if(request.headers.origin&&request.headers.origin!==webOrigin)throw new DomainError('仅允许当前平台同源访问。',403,'FORBIDDEN');
+    }
     if([DataController,DataIntegrationController].includes(context.getClass() as never)&&Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name)))throw new DomainError('数据请求不得声明工作区或身份。',422,'CALLER_IDENTITY_FORBIDDEN');
     if(context.getClass()===ApplicationController)requireIdentity();
     if(context.getClass()===DshConfigController&&request.method!=='GET'&&!(request.method==='POST'&&['/api/internal/dsh/feature','/api/internal/dsh/version'].includes(request.url)))throw new DomainError('内部配置仅支持读取或指定的宿主写入。',405,'METHOD_NOT_ALLOWED');
@@ -235,6 +244,6 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     return true;
   }};
   app.useGlobalGuards(guard);app.useGlobalFilters(new ApiErrors());
-  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await Promise.all([modelRuntime.close(),integrationRuntime.close()]);await Promise.all([application.close(),repo.close(),shared.close(),ai.close(),data.close(),integration.close(),modelCalls.close(),personalAi.close(),nativeCredentials.close(),identity?.close()]);});
+  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await Promise.all([modelRuntime.close(),integrationRuntime.close()]);await Promise.all([semantic.close(),application.close(),repo.close(),shared.close(),ai.close(),data.close(),integration.close(),modelCalls.close(),personalAi.close(),nativeCredentials.close(),identity?.close()]);});
   await app.init();await app.getHttpAdapter().getInstance().ready();return app;
 }

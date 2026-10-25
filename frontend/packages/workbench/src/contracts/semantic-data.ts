@@ -1,0 +1,15 @@
+export interface SemanticModelRef {modelId:string;version:string;digest:string}
+export interface SemanticObject {objectId:string;typeId:string;model:SemanticModelRef;revision:number;values:Record<string,string|number|boolean>}
+export interface SemanticRelation {relationId:string;typeId:string;model:SemanticModelRef;revision:number;authority:{kind:'platform'};participants:Array<{roleId:string;objectId:string;objectRevision:number}>}
+export interface SemanticStatus {engine:'neo4j';state:'ready'|'unconfigured'|'unavailable'}
+export interface SemanticCatalog {engine:'neo4j';dataRevision:string;authorizationRevision:string;models:Array<{model:SemanticModelRef;active:boolean;objectTypes:Array<{id:string;propertyCount:number}>;relationTypes:Array<{id:string;roles:Array<{id:string;objectTypeIds:string[];min:number;max:number}>}>}>}
+export interface SemanticQuery {modelId:string;version:string;typeId?:string;page?:number;pageSize?:number;dataRevision?:string}
+export interface SemanticPage<T> {items:T[];model:SemanticModelRef;dataRevision:string;authorizationRevision:string;pagination:{page:number;pageSize:number;total:number;totalPages:number}}
+export interface SemanticDataService {
+ status(signal?:AbortSignal):Promise<SemanticStatus>;
+ catalog(signal?:AbortSignal):Promise<SemanticCatalog>;
+ objects(query:SemanticQuery,signal?:AbortSignal):Promise<SemanticPage<SemanticObject>>;
+ relations(query:SemanticQuery,signal?:AbortSignal):Promise<SemanticPage<SemanticRelation>>;
+ object(id:string,revision?:number,signal?:AbortSignal):Promise<SemanticObject|null>;
+ relation(id:string,revision?:number,signal?:AbortSignal):Promise<SemanticRelation|null>;
+}

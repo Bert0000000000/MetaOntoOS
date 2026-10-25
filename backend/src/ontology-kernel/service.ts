@@ -30,7 +30,7 @@ export class OntologyKernelService {
     try{
       canonicalDigest(input);shape(input,['workspaceId','operationId','expectedRevision','kind','payload']);const command=structuredClone(input);identifier(command.operationId);revision(command.expectedRevision);
       const principal={...actor},auth=this.authorization(principal,command.workspaceId);
-      const actions={saveModel:'model:write',publishModel:'model:write',putObject:'object:write',putRelation:'relation:write'} as const;
+      const actions={saveModel:'model:write',publishModel:'model:publish',putObject:'object:write',putRelation:'relation:write'} as const;
       if(!Object.hasOwn(actions,command.kind))fail('INVALID_COMMAND');
       const entityId=command.kind==='putObject'?command.payload.objectId:command.kind==='putRelation'?command.payload.relationId:command.payload.modelId;
       identifier(entityId);await auth.check(actions[command.kind],entityId);
