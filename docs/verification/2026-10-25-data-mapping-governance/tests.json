@@ -1,0 +1,10 @@
+{
+ "date":"2026-10-25",
+ "backend":{"command":"npm test","tests":328,"pass":328,"fail":0,"skipped":0,"exitCode":0,"durationMs":143322.4942},
+ "database":{"command":"npm run test:db","tests":153,"pass":153,"fail":0,"skipped":0,"exitCode":0,"durationMs":113614.9194},
+ "backendEvidence":{"directory":".local/ontology-platform-acceptance/regression-2026-10-25T12-15-47-458Z","capturedHead":"a828a9a69ac4765a30bc436e9f71f251336e6744","testedBackendRevision":"5f98b56ebc6b33069280812bb53895053d626fe6","laterChanges":"frontend/host and acceptance tooling only"},
+ "frontend":{"initialFocused":80,"fixRound1Focused":51,"fixRound2Focused":22,"allPass":true,"typechecks":"frontend website/workbench and integration pass","builds":"frontend production and isolated official client pass"},
+ "host":{"fixRound2Focused":86,"allPass":true,"includes":"native account gate/carrier/semantic/data/application production handlers, DATA client lifecycle, original four command receipts"},
+ "acceptanceGuards":{"tests":9,"pass":9,"fail":0,"liveFixturePreserved":true},
+ "ci":"Main551a6ad9 run40189147119 billing-blocked8jobs0steps; next-round branch not remotely validated or deployed"
+}

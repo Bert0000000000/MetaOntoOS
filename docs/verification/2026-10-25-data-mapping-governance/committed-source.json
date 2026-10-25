@@ -1,0 +1,13 @@
+{
+  "capturedHead": "af59ba8f1f51eec15655b2b4ce91517e9959f528",
+  "committedHead": "8ae4a7704d81df51bbd77236224236e48d69278c",
+  "manifestSha256": "ec2cc6f5c343a7fa765cab8dbe7957db8839b9a105c46064efeff466c343990e",
+  "files": 359,
+  "allRuntimeRawBytesMatchReceiptAndCommittedContent": true,
+  "failures": [],
+  "preexistingRawCrlfBlobs": [
+    "frontend/packages/workbench/src/features/ontology/schema/schema-graph.css",
+    "frontend/packages/workbench/src/features/ontology/schema/schema-layout.ts"
+  ],
+  "method": "Raw execution SHA256+bytes; commit blob equals raw or repository-filtered file hash. No receipt HEAD relabel; original capture af59 plus WIP tools later committed8ae4a770."
+}

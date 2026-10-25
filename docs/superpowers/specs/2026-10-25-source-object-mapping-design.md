@@ -26,7 +26,7 @@ POST check 保存不可变执行输入／源摘要／模型依据／Graph dataRe
 
 完整检查所有行，每行记录第一个阻断问题，最多 2000 条内部问题。公开响应最多展示前 200 条并明确 issuesTruncated、issueCount，完整扫描不等于只检查已展示条目。问题只含行号、代码、字段及固定安全消息，不含坏值、密钥或原始主键；空输入阻断。summary 含 totalRows、validRows、issueCount、createCount、updateCount。
 
-previousRunId 可将新快照预检与旧运行关联；必须同数据集、类型和身份策略。仅旧问题对应稳定 keyDigest 在新完整输入中出现且该行全部检查通过时计 resolved；仍有问题计 remaining；无法定位或消失的记录计 unmatched，不能宣称已修复。旧运行及问题保持不变，新运行保存 comparison。修正来源／同步新快照才产生新输入，禁止原地改快照或人工勾选“已解决”。
+previousRunId 可将新快照预检与旧运行关联；必须同数据集、限定于同 modelId 的 typeId 和身份策略。同模型可使用明确展示的新版发布，复检不能因目录排序改换模型；原目标缺失时要求重新选择或新建映射。仅旧问题对应稳定 keyDigest 在新完整输入中出现且该行全部检查通过时计 resolved；仍有问题计 remaining；无法定位或消失的记录计 unmatched，不能宣称已修复。旧运行及问题保持不变，新运行保存 comparison。修正来源／同步新快照才产生新输入，禁止原地改快照或人工勾选“已解决”。
 
 ## 4 执行、存储与未知结果
 
@@ -45,6 +45,8 @@ Graph 与 PG 无全局 ACID。Graph 已确认 committed 或 unknown 后，PG 状
 固定路径均在 `/api/data/semantic/mapping` 下：GET context、GET runs?page=&pageSize=、POST checks、GET runs/:id、POST runs/:id/apply、POST runs/:id/reconcile。除固定分页外拒绝额外／重复查询，拒绝 caller 身份头与 body 中 workspace/principal/rows/values；JSON 请求 64 KiB，响应 2 MiB。
 
 同源宿主继续用 `/metaontoos-platform/semantic-data-api/mapping/...` 固定转发，唯一平台 cookie＋宿主 Bearer。apply/reconcile 的请求只有 revision；宿主可从 runId 推导固定 operationId，并严格核对 CommandResult／receipt。未知响应保持 unknown，无重定向或自动重试。前端严格校验 DTO、ID、模型引用及操作归属。
+
+固定业务 API（semantic-data、ontology-kernel、data、application）由各自现有的账号及 Shared 权限保护；原生页面、会话、流和升级继续由原生管理员守卫保护。业务请求不额外要求账号管理权限，其已接纳的回执不受原生连接撤销影响；提交与撤权顺序由业务服务租约保障。本批不调整原生权限时限、逐请求检查或撤销策略。
 
 数据中心按六工作区组织：数据资产、数据集成、数据治理、数据运算、运行中心、数据服务。集成保留既有数据源／新建数据集路径并增加对象映射步骤；治理按实际问题运行展示，复检选择新快照；运行中心显示实际映射运行及回执，HTTP 运行仍从其数据集进入；未实现的数据服务明确未开放。普通业务写动作仍由应用中心组织。
 

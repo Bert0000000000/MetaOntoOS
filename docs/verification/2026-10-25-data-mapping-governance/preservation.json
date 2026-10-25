@@ -1,0 +1,428 @@
+{
+  "before": {
+    "capturedAt": "2026-10-25T11:48:37.160Z",
+    "tables": [
+      {
+        "table": "metaontoos_ai.changes",
+        "count": 5,
+        "digest": "2bc31ee1de2ca00bdd232cb71cbf6184"
+      },
+      {
+        "table": "metaontoos_ai.employee_native_bindings",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_ai.employee_native_events",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_ai.model_calls",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_ai.resources",
+        "count": 3,
+        "digest": "45106ec4ada090480a9e1dfb4f9e7fe6"
+      },
+      {
+        "table": "metaontoos_ai.run_events",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_ai.runs",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_ai.versions",
+        "count": 2,
+        "digest": "8e8a4b9175d88d1f62c574eac04d9eb1"
+      },
+      {
+        "table": "metaontoos_application.audit",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_application.proposals",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_application.receipts",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_data.asset_settings",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_data.file_import_files",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_data.file_imports",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_data.http_sources",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_data.integration_datasets",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_data.integration_run_rows",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_data.integration_runs",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_data.object_state",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_identity.accounts",
+        "count": 52,
+        "digest": "1624ab294cab3561a4ed41e65c1129bd"
+      },
+      {
+        "table": "metaontoos_identity.sessions",
+        "count": 127,
+        "digest": "0a2e6a737e3926e5efc6aeabd245e51d"
+      },
+      {
+        "table": "metaontoos_ontology.draft_history",
+        "count": 55,
+        "digest": "61659dcde8d662d75725e712bd0ca5dd"
+      },
+      {
+        "table": "metaontoos_ontology.drafts",
+        "count": 12,
+        "digest": "46a79cc6e7c024e257b3c086f71b1cc0"
+      },
+      {
+        "table": "metaontoos_ontology.model_history",
+        "count": 23,
+        "digest": "1dded3052887fc813c1f049807019322"
+      },
+      {
+        "table": "metaontoos_ontology.objects",
+        "count": 33,
+        "digest": "01ec152c7d88fea5621275bcfdff8856"
+      },
+      {
+        "table": "metaontoos_ontology.recognition_adoptions",
+        "count": 4,
+        "digest": "9c4058010c08a33b0c93e53c720d2835"
+      },
+      {
+        "table": "metaontoos_ontology.recognition_attachments",
+        "count": 4,
+        "digest": "4fdfe7ae0ff1e09e518fa3ee011bb8e1"
+      },
+      {
+        "table": "metaontoos_ontology.recognition_data_aliases",
+        "count": 1,
+        "digest": "2ee7d1ac0c5ac253169ba4c1ab2bad54"
+      },
+      {
+        "table": "metaontoos_ontology.recognition_data_rows",
+        "count": 13369,
+        "digest": "88fac13add39d39292c406af794ad194"
+      },
+      {
+        "table": "metaontoos_ontology.recognition_data_sets",
+        "count": 2,
+        "digest": "fb8600a91fc82f192b71c0d4902a5594"
+      },
+      {
+        "table": "metaontoos_ontology.recognition_index_builds",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_ontology.recognition_instance_links",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_ontology.recognition_object_instances",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_ontology.recognition_tasks",
+        "count": 4,
+        "digest": "415d950755099c78554424578a48171b"
+      },
+      {
+        "table": "metaontoos_ontology.workspaces",
+        "count": 2,
+        "digest": "8e30dec1e83b493afe9b427953dfe50f"
+      },
+      {
+        "table": "metaontoos_personal_ai.configs",
+        "count": 30,
+        "digest": "c32880320b51ce52815b93a68563e5e2"
+      },
+      {
+        "table": "metaontoos_personal_ai.native_credentials",
+        "count": 6,
+        "digest": "41e022e77443f859816d9198f27240ff"
+      },
+      {
+        "table": "metaontoos_personal_ai.secrets",
+        "count": 75,
+        "digest": "5e7b5cafad8bfa4365a5e0a5efe235be"
+      },
+      {
+        "table": "metaontoos_shared.history",
+        "count": 84,
+        "digest": "093a00db09ea22be55f4eecee03ee4d5"
+      },
+      {
+        "table": "metaontoos_shared.secrets",
+        "count": 1,
+        "digest": "a86a27ce773b41b1b8924d14b2052fc6"
+      },
+      {
+        "table": "metaontoos_shared.workspaces",
+        "count": 19,
+        "digest": "3f529707eb1d2d43c04a159055cfc95b"
+      }
+    ]
+  },
+  "after": {
+    "at": "2026-10-25T12:43:38.981Z",
+    "formalDatabaseUnchanged": true,
+    "formalTables": [
+      {
+        "table": "metaontoos_ai.changes",
+        "count": 5,
+        "digest": "2bc31ee1de2ca00bdd232cb71cbf6184"
+      },
+      {
+        "table": "metaontoos_ai.employee_native_bindings",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_ai.employee_native_events",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_ai.model_calls",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_ai.resources",
+        "count": 3,
+        "digest": "45106ec4ada090480a9e1dfb4f9e7fe6"
+      },
+      {
+        "table": "metaontoos_ai.run_events",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_ai.runs",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_ai.versions",
+        "count": 2,
+        "digest": "8e8a4b9175d88d1f62c574eac04d9eb1"
+      },
+      {
+        "table": "metaontoos_application.audit",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_application.proposals",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_application.receipts",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_data.asset_settings",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_data.file_import_files",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_data.file_imports",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_data.http_sources",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_data.integration_datasets",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_data.integration_run_rows",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_data.integration_runs",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_data.object_state",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_identity.accounts",
+        "count": 52,
+        "digest": "1624ab294cab3561a4ed41e65c1129bd"
+      },
+      {
+        "table": "metaontoos_identity.sessions",
+        "count": 127,
+        "digest": "0a2e6a737e3926e5efc6aeabd245e51d"
+      },
+      {
+        "table": "metaontoos_ontology.draft_history",
+        "count": 55,
+        "digest": "61659dcde8d662d75725e712bd0ca5dd"
+      },
+      {
+        "table": "metaontoos_ontology.drafts",
+        "count": 12,
+        "digest": "46a79cc6e7c024e257b3c086f71b1cc0"
+      },
+      {
+        "table": "metaontoos_ontology.model_history",
+        "count": 23,
+        "digest": "1dded3052887fc813c1f049807019322"
+      },
+      {
+        "table": "metaontoos_ontology.objects",
+        "count": 33,
+        "digest": "01ec152c7d88fea5621275bcfdff8856"
+      },
+      {
+        "table": "metaontoos_ontology.recognition_adoptions",
+        "count": 4,
+        "digest": "9c4058010c08a33b0c93e53c720d2835"
+      },
+      {
+        "table": "metaontoos_ontology.recognition_attachments",
+        "count": 4,
+        "digest": "4fdfe7ae0ff1e09e518fa3ee011bb8e1"
+      },
+      {
+        "table": "metaontoos_ontology.recognition_data_aliases",
+        "count": 1,
+        "digest": "2ee7d1ac0c5ac253169ba4c1ab2bad54"
+      },
+      {
+        "table": "metaontoos_ontology.recognition_data_rows",
+        "count": 13369,
+        "digest": "88fac13add39d39292c406af794ad194"
+      },
+      {
+        "table": "metaontoos_ontology.recognition_data_sets",
+        "count": 2,
+        "digest": "fb8600a91fc82f192b71c0d4902a5594"
+      },
+      {
+        "table": "metaontoos_ontology.recognition_index_builds",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_ontology.recognition_instance_links",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_ontology.recognition_object_instances",
+        "count": 0,
+        "digest": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "table": "metaontoos_ontology.recognition_tasks",
+        "count": 4,
+        "digest": "415d950755099c78554424578a48171b"
+      },
+      {
+        "table": "metaontoos_ontology.workspaces",
+        "count": 2,
+        "digest": "8e30dec1e83b493afe9b427953dfe50f"
+      },
+      {
+        "table": "metaontoos_personal_ai.configs",
+        "count": 30,
+        "digest": "c32880320b51ce52815b93a68563e5e2"
+      },
+      {
+        "table": "metaontoos_personal_ai.native_credentials",
+        "count": 6,
+        "digest": "41e022e77443f859816d9198f27240ff"
+      },
+      {
+        "table": "metaontoos_personal_ai.secrets",
+        "count": 75,
+        "digest": "5e7b5cafad8bfa4365a5e0a5efe235be"
+      },
+      {
+        "table": "metaontoos_shared.history",
+        "count": 84,
+        "digest": "093a00db09ea22be55f4eecee03ee4d5"
+      },
+      {
+        "table": "metaontoos_shared.secrets",
+        "count": 1,
+        "digest": "a86a27ce773b41b1b8924d14b2052fc6"
+      },
+      {
+        "table": "metaontoos_shared.workspaces",
+        "count": 19,
+        "digest": "3f529707eb1d2d43c04a159055cfc95b"
+      }
+    ],
+    "oldPlanSha256": "6b030dfd2b1976585c03a604f8a1be84a40b046ad7a3d968ab09e02846a10835",
+    "oldPreviewConfigMatches": true,
+    "newConfigSha256": "cf1da0982db064ca475ce32bcb1040c3892a7aa6bc41388e516a1164b75738a2",
+    "oldApiHealth": 200,
+    "oldUiAuthConfig": 200
+  }
+}

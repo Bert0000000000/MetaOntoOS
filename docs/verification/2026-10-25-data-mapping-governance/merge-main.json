@@ -1,0 +1,14 @@
+{
+  "date":"2026-10-25",
+  "mainBefore":"eca173f9",
+  "originMainBefore":"d2b3c4a3",
+  "mainAfter":"551a6ad900a64c98928e84df3c2bd9d48583d4e5",
+  "remoteReadback":"551a6ad900a64c98928e84df3c2bd9d48583d4e5",
+  "method":"fast-forward; no conflict; no reset or force push",
+  "tree":"e8fd4dfb517e65c27a277ae1579d76e3a2b287a2",
+  "validation":{"backend":{"tests":315,"pass":315,"fail":0,"skipped":0,"durationMs":149727.3589,"exit":0},"database":{"tests":151,"pass":151,"fail":0,"skipped":0,"durationMs":123244.4019,"exit":0},"frontend":{"tests":76,"pass":76,"fail":0,"skipped":0,"exit":0},"frontendBuild":0,"integrationTypecheck":0},
+  "validationEnvironment":"Same merged tree on attached worktree; guarded independent PostgreSQL database; formal main DB not used for tests",
+  "ci":{"run":40189147119,"url":"https://github.com/Bert0000000000/MetaOntoOS/actions/runs/40189147119","reportedConclusion":"failure","classification":"billing-blocked; tests never started","jobs":8,"stepsPerJob":0,"runnerIds":[0],"annotation":"The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"},
+  "deployment":{"run":40189156673,"conclusion":"skipped","performed":false},
+  "nextRoundBranch":"codex/data-mapping-governance"
+}

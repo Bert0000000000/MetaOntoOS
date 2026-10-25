@@ -1,0 +1,569 @@
+{
+  "setup": {
+    "original": "setup-2026-10-25T12-03-26-369Z/receipt.json",
+    "phase": "setup",
+    "startedAt": "2026-10-25T12:03:26.370Z",
+    "workspaceId": "g3_mapping_726216f45f",
+    "checks": [
+      {
+        "name": "actual GoTrue admin bootstrap and provider identity readback",
+        "status": "pass",
+        "detail": {
+          "accountId": "5eb51339-2b73-47bf-844e-d69519d2d25c",
+          "providerMatches": true
+        }
+      },
+      {
+        "name": "published ontology model through actual command authority",
+        "status": "pass",
+        "detail": {
+          "modelId": "mapping_acceptance",
+          "version": "1",
+          "digest": "d22c9e7acc0c2423e3db3dbc53802be58acf0c795c6b2d0eef1f5c0bea828732"
+        }
+      },
+      {
+        "name": "actual restricted and denied accounts with published grants",
+        "status": "pass",
+        "detail": {
+          "realAccounts": 3
+        }
+      },
+      {
+        "name": "real HTTP source inspection copy dataset and immutable bad snapshot",
+        "status": "pass",
+        "detail": {
+          "sourceId": "25eb8d61-e1af-47f8-8697-336f7291b721",
+          "datasetId": "35eb7c886f8fd72f9d545c4a283e11e31e72db1a90c54aa970a3a9c68b5e137a",
+          "run": {
+            "id": "03643563-246f-486b-83ff-a2e0e63ce89d",
+            "datasetId": "35eb7c886f8fd72f9d545c4a283e11e31e72db1a90c54aa970a3a9c68b5e137a",
+            "requestId": "d6a0051e-6494-4798-8195-ba924fe8f23c",
+            "revision": 3,
+            "kind": "sync",
+            "status": "succeeded",
+            "attempt": 1,
+            "sourceRevision": 0,
+            "datasetRevision": 0,
+            "credentialVersion": null,
+            "startedAt": "2026-10-25T12:03:33.803Z",
+            "finishedAt": "2026-10-25T12:03:34.385Z",
+            "pageCount": 1,
+            "rowCount": 2,
+            "complete": true,
+            "error": null,
+            "canResume": false
+          },
+          "rows": {
+            "assetId": "35eb7c886f8fd72f9d545c4a283e11e31e72db1a90c54aa970a3a9c68b5e137a.t.5o6l5Y-j6K6w5b2V",
+            "columns": [
+              {
+                "id": "column-1",
+                "column": 1,
+                "name": "code",
+                "types": {
+                  "string": 2
+                }
+              },
+              {
+                "id": "column-2",
+                "column": 2,
+                "name": "name",
+                "types": {
+                  "string": 2
+                }
+              },
+              {
+                "id": "column-3",
+                "column": 3,
+                "name": "price",
+                "types": {
+                  "string": 2
+                }
+              }
+            ],
+            "rows": [
+              {
+                "row": 1,
+                "values": [
+                  "SYNTHETIC-A",
+                  "合成产品 A",
+                  "12.5"
+                ]
+              },
+              {
+                "row": 2,
+                "values": [
+                  "SYNTHETIC-B",
+                  "合成产品 B",
+                  "invalid-number"
+                ]
+              }
+            ],
+            "pagination": {
+              "page": 1,
+              "pageSize": 20,
+              "total": 2,
+              "totalPages": 1
+            },
+            "scope": "original"
+          }
+        }
+      }
+    ],
+    "formalTableSafety": "schema helper compares canonical database before and after migration",
+    "status": "pass",
+    "endedAt": "2026-10-25T12:03:34.932Z",
+    "source": {
+      "head": "1b83c01e78aa2711dd07648a4fbb5bbbdfaecd2b",
+      "manifestSha256": "b75cc048cfc56f9b2a5fc8538b77e9c7a94cdb5300502823e36a702c8818e369"
+    }
+  },
+  "preflight": {
+    "original": "preflight-2026-10-25T12-03-41-813Z/receipt.json",
+    "phase": "preflight",
+    "startedAt": "2026-10-25T12:03:41.814Z",
+    "workspaceId": "g3_mapping_726216f45f",
+    "checks": [
+      {
+        "name": "bad snapshot blocks materialization with zero Graph objects",
+        "status": "pass",
+        "detail": {
+          "id": "d93100fb-0e7c-43c0-902e-f97baa17ecc0",
+          "revision": 0,
+          "createdAt": "2026-10-25T12:03:43.562Z",
+          "updatedAt": "2026-10-25T12:03:43.562Z",
+          "canAct": true,
+          "plan": {
+            "model": {
+              "digest": "d22c9e7acc0c2423e3db3dbc53802be58acf0c795c6b2d0eef1f5c0bea828732",
+              "modelId": "mapping_acceptance",
+              "version": "1"
+            },
+            "fields": [
+              {
+                "columnId": "column-2",
+                "conversion": "string",
+                "propertyId": "name"
+              },
+              {
+                "columnId": "column-3",
+                "conversion": "number",
+                "propertyId": "price"
+              }
+            ],
+            "typeId": "product",
+            "datasetId": "35eb7c886f8fd72f9d545c4a283e11e31e72db1a90c54aa970a3a9c68b5e137a",
+            "sourceRunId": "03643563-246f-486b-83ff-a2e0e63ce89d",
+            "identityColumnId": "column-1"
+          },
+          "source": {
+            "rowCount": 2,
+            "sourceId": "25eb8d61-e1af-47f8-8697-336f7291b721",
+            "inputDigest": "6a36508c5c21b2055c31192df14f600311cd7df7b66ceba91e9ce6677ba1d7c5",
+            "sourceRevision": 0,
+            "datasetRevision": 0
+          },
+          "graphRevision": "4",
+          "status": "blocked",
+          "summary": {
+            "totalRows": 2,
+            "validRows": 1,
+            "issueCount": 1,
+            "createCount": 1,
+            "updateCount": 0
+          },
+          "issues": [
+            {
+              "row": 2,
+              "code": "INVALID_VALUE",
+              "field": "price",
+              "message": "此行未通过映射检查，请修正来源后重新同步。"
+            }
+          ],
+          "issuesTruncated": false,
+          "comparison": null,
+          "operationId": "mapping-d93100fb-0e7c-43c0-902e-f97baa17ecc0",
+          "outcome": null
+        }
+      },
+      {
+        "name": "mapping requires full current grants and rejects forged inputs",
+        "status": "pass"
+      },
+      {
+        "name": "new full HTTP snapshot resolves quality issues without changing old rows",
+        "status": "pass",
+        "detail": {
+          "id": "c7079a63-b6f8-447b-a968-ef9df54e1bac",
+          "revision": 0,
+          "createdAt": "2026-10-25T12:03:47.569Z",
+          "updatedAt": "2026-10-25T12:03:47.569Z",
+          "canAct": true,
+          "plan": {
+            "model": {
+              "digest": "d22c9e7acc0c2423e3db3dbc53802be58acf0c795c6b2d0eef1f5c0bea828732",
+              "modelId": "mapping_acceptance",
+              "version": "1"
+            },
+            "fields": [
+              {
+                "columnId": "column-2",
+                "conversion": "string",
+                "propertyId": "name"
+              },
+              {
+                "columnId": "column-3",
+                "conversion": "number",
+                "propertyId": "price"
+              }
+            ],
+            "typeId": "product",
+            "datasetId": "35eb7c886f8fd72f9d545c4a283e11e31e72db1a90c54aa970a3a9c68b5e137a",
+            "sourceRunId": "31bddf09-ba1e-4960-8e1a-d935c8666397",
+            "identityColumnId": "column-1"
+          },
+          "source": {
+            "rowCount": 2,
+            "sourceId": "25eb8d61-e1af-47f8-8697-336f7291b721",
+            "inputDigest": "6c374f332cb32904bf1033dd3188590e2f316513a3bf4d04377e9c4cb82f98de",
+            "sourceRevision": 0,
+            "datasetRevision": 0
+          },
+          "graphRevision": "4",
+          "status": "ready",
+          "summary": {
+            "totalRows": 2,
+            "validRows": 2,
+            "issueCount": 0,
+            "createCount": 2,
+            "updateCount": 0
+          },
+          "issues": [],
+          "issuesTruncated": false,
+          "comparison": {
+            "resolved": 1,
+            "remaining": 0,
+            "unmatched": 0,
+            "previousRunId": "d93100fb-0e7c-43c0-902e-f97baa17ecc0"
+          },
+          "operationId": "mapping-c7079a63-b6f8-447b-a968-ef9df54e1bac",
+          "outcome": null
+        }
+      }
+    ],
+    "status": "pass",
+    "endedAt": "2026-10-25T12:03:47.886Z",
+    "source": {
+      "head": "ca75f20cd70c119346fcc4bf0e3d5daaa155ff96",
+      "manifestSha256": "7a982e2cb11c13ce0ebd1428449cbd63db20e32574864340b2accdcf1c5ad904"
+    }
+  },
+  "readback": {
+    "original": "readback-2026-10-25T12-14-56-792Z/receipt.json",
+    "phase": "readback",
+    "startedAt": "2026-10-25T12:14:56.793Z",
+    "workspaceId": "g3_mapping_726216f45f",
+    "checks": [
+      {
+        "name": "explicit UI apply confirmed independently by PG Graph and replay",
+        "status": "pass",
+        "detail": {
+          "objects": [
+            {
+              "id": "src_c3163cf5b6f256609827028451b3d1b702603a8820c91132c998ace554737244",
+              "revision": 1,
+              "values": "{\"name\":\"合成产品 A\",\"price\":12.5}",
+              "source": "{\"kind\":\"http-snapshot\",\"datasetId\":\"35eb7c886f8fd72f9d545c4a283e11e31e72db1a90c54aa970a3a9c68b5e137a\",\"sourceId\":\"25eb8d61-e1af-47f8-8697-336f7291b721\",\"runId\":\"31bddf09-ba1e-4960-8e1a-d935c8666397\",\"row\":1,\"keyDigest\":\"9296f482fdbd94f386f2510a25d7d0d08cba1877a9c313273752f93f629440df\",\"inputDigest\":\"6c374f332cb32904bf1033dd3188590e2f316513a3bf4d04377e9c4cb82f98de\",\"mappingRunId\":\"c7079a63-b6f8-447b-a968-ef9df54e1bac\",\"planDigest\":\"6ce864d937a05ee957cf93fcae5a5771d19e3ed14ddd12f3ee749f79a9fe9c28\"}"
+            },
+            {
+              "id": "src_f2b03f725ff157f383ee1f33bd23ade9771278813f90aa04035d71ee93b5bd5e",
+              "revision": 1,
+              "values": "{\"name\":\"合成产品 B\",\"price\":25.5}",
+              "source": "{\"kind\":\"http-snapshot\",\"datasetId\":\"35eb7c886f8fd72f9d545c4a283e11e31e72db1a90c54aa970a3a9c68b5e137a\",\"sourceId\":\"25eb8d61-e1af-47f8-8697-336f7291b721\",\"runId\":\"31bddf09-ba1e-4960-8e1a-d935c8666397\",\"row\":2,\"keyDigest\":\"4601c5963eab0a54a6d299ece3f747b00d501ea72d8447a43ae4c3bf47b657ca\",\"inputDigest\":\"6c374f332cb32904bf1033dd3188590e2f316513a3bf4d04377e9c4cb82f98de\",\"mappingRunId\":\"c7079a63-b6f8-447b-a968-ef9df54e1bac\",\"planDigest\":\"6ce864d937a05ee957cf93fcae5a5771d19e3ed14ddd12f3ee749f79a9fe9c28\"}"
+            }
+          ],
+          "pg": "committed|1\n",
+          "apply": {
+            "state": "committed",
+            "operationId": "mapping-c7079a63-b6f8-447b-a968-ef9df54e1bac",
+            "receipt": {
+              "kind": "materializeObjects",
+              "entityId": "c7079a63-b6f8-447b-a968-ef9df54e1bac",
+              "revision": 1
+            }
+          }
+        }
+      }
+    ],
+    "status": "pass",
+    "endedAt": "2026-10-25T12:15:13.121Z",
+    "source": {
+      "head": "5f98b56ebc6b33069280812bb53895053d626fe6",
+      "manifestSha256": "092e54e5fcdf470178ebd00930f8be9a7010f2866c407b0238b0b9b961541954"
+    }
+  },
+  "boundaries": {
+    "original": "boundaries-2026-10-25T12-16-42-785Z.json",
+    "startedAt": "2026-10-25T12:15:33.483Z",
+    "checks": [
+      {
+        "name": "stale Graph preflight conflicts atomically with no source revisions or marker",
+        "status": "pass",
+        "detail": {
+          "runId": "4940fbd1-e210-4b40-8a5d-61ce7f3d8234",
+          "outcome": {
+            "state": "conflict",
+            "operationId": "mapping-4940fbd1-e210-4b40-8a5d-61ce7f3d8234",
+            "code": "REVISION_CONFLICT"
+          },
+          "before": [
+            {
+              "revisions": 2,
+              "markers": 0
+            }
+          ],
+          "after": [
+            {
+              "revisions": 2,
+              "markers": 0
+            }
+          ]
+        }
+      },
+      {
+        "name": "native platform relation pins source object revision before another materialization",
+        "status": "pass",
+        "detail": {
+          "relationId": "g3_supply",
+          "revision": 1,
+          "typeId": "supply",
+          "model": {
+            "modelId": "mapping_acceptance",
+            "version": "1",
+            "digest": "d22c9e7acc0c2423e3db3dbc53802be58acf0c795c6b2d0eef1f5c0bea828732"
+          },
+          "authority": {
+            "kind": "platform"
+          },
+          "participants": [
+            {
+              "roleId": "product",
+              "objectId": "src_c3163cf5b6f256609827028451b3d1b702603a8820c91132c998ace554737244",
+              "objectRevision": 1
+            },
+            {
+              "roleId": "supplier",
+              "objectId": "g3_supplier",
+              "objectRevision": 1
+            }
+          ]
+        }
+      },
+      {
+        "name": "stale input fails atomically and old frozen source rows stay unchanged",
+        "status": "pass",
+        "detail": {
+          "runId": "b46510d6-46c3-41cd-8f6f-2791c7128eed",
+          "result": {
+            "status": 200,
+            "body": {
+              "state": "rejected",
+              "operationId": "mapping-b46510d6-46c3-41cd-8f6f-2791c7128eed",
+              "code": "SOURCE_NOT_CURRENT"
+            }
+          },
+          "before": [
+            {
+              "revisions": 2,
+              "markers": 0
+            }
+          ],
+          "after": [
+            {
+              "revisions": 2,
+              "markers": 0
+            }
+          ]
+        }
+      },
+      {
+        "name": "new snapshot updates same identities and historical relation still reads revision one",
+        "status": "pass",
+        "detail": {
+          "runId": "84e68e8b-64e3-4eec-af68-09094b23f03a",
+          "outcome": {
+            "state": "committed",
+            "operationId": "mapping-84e68e8b-64e3-4eec-af68-09094b23f03a",
+            "receipt": {
+              "kind": "materializeObjects",
+              "entityId": "84e68e8b-64e3-4eec-af68-09094b23f03a",
+              "revision": 1
+            }
+          },
+          "relation": {
+            "relationId": "g3_supply",
+            "revision": 1,
+            "typeId": "supply",
+            "model": {
+              "modelId": "mapping_acceptance",
+              "version": "1",
+              "digest": "d22c9e7acc0c2423e3db3dbc53802be58acf0c795c6b2d0eef1f5c0bea828732"
+            },
+            "authority": {
+              "kind": "platform"
+            },
+            "participants": [
+              {
+                "roleId": "product",
+                "objectId": "src_c3163cf5b6f256609827028451b3d1b702603a8820c91132c998ace554737244",
+                "objectRevision": 1
+              },
+              {
+                "roleId": "supplier",
+                "objectId": "g3_supplier",
+                "objectRevision": 1
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "published role revocation and actual logout invalidate previously admitted mapping actions",
+        "status": "pass",
+        "detail": {
+          "runId": "263d3544-4e10-417d-b9f0-643897e7e2f9",
+          "revokedStatus": 403,
+          "loggedOutStatus": 401
+        }
+      }
+    ],
+    "status": "pass",
+    "source": {
+      "head": "5f98b56ebc6b33069280812bb53895053d626fe6",
+      "manifestSha256": "454c6785f533924f8995430b327c33dc5518362a8c6a70880623a49bb05ab1d8"
+    },
+    "endedAt": "2026-10-25T12:16:42.785Z"
+  },
+  "unknown": {
+    "original": "unknown-2026-10-25T12-17-37-817Z.json",
+    "name": "unknown",
+    "startedAt": "2026-10-25T12:17:12.524Z",
+    "detail": {
+      "runId": "88e7af24-513b-46e0-a393-614afd82d2b0",
+      "outcome": {
+        "state": "unknown",
+        "operationId": "mapping-88e7af24-513b-46e0-a393-614afd82d2b0",
+        "reconciliationRequired": true
+      },
+      "reconciled": {
+        "state": "committed",
+        "operationId": "mapping-88e7af24-513b-46e0-a393-614afd82d2b0",
+        "receipt": {
+          "kind": "materializeObjects",
+          "entityId": "88e7af24-513b-46e0-a393-614afd82d2b0",
+          "revision": 1
+        }
+      },
+      "dropped": 1,
+      "upstreamBookmarkConfirmed": true,
+      "configSha256": "cf1da0982db064ca475ce32bcb1040c3892a7aa6bc41388e516a1164b75738a2",
+      "independentGraph": {
+        "count": [
+          {
+            "markers": 1
+          }
+        ],
+        "objects": [
+          {
+            "revisions": 2
+          }
+        ]
+      }
+    },
+    "status": "pass",
+    "source": {
+      "head": "5f98b56ebc6b33069280812bb53895053d626fe6",
+      "manifestSha256": "454c6785f533924f8995430b327c33dc5518362a8c6a70880623a49bb05ab1d8"
+    },
+    "endedAt": "2026-10-25T12:17:37.817Z"
+  },
+  "pgStatusFailure": {
+    "original": "pg-status-failure-2026-10-25T12-17-59-929Z.json",
+    "name": "pg-status-failure",
+    "startedAt": "2026-10-25T12:17:47.940Z",
+    "detail": {
+      "runId": "300c10d1-ade5-41e2-afda-c26c82b9bbab",
+      "outcome": {
+        "state": "committed",
+        "operationId": "mapping-300c10d1-ade5-41e2-afda-c26c82b9bbab",
+        "receipt": {
+          "kind": "materializeObjects",
+          "entityId": "300c10d1-ade5-41e2-afda-c26c82b9bbab",
+          "revision": 1
+        }
+      },
+      "postgresPendingStatus": "ready",
+      "reconciled": {
+        "state": "committed",
+        "operationId": "mapping-300c10d1-ade5-41e2-afda-c26c82b9bbab",
+        "receipt": {
+          "kind": "materializeObjects",
+          "entityId": "300c10d1-ade5-41e2-afda-c26c82b9bbab",
+          "revision": 1
+        }
+      },
+      "onlyOwnedTriggerRemoved": true
+    },
+    "status": "pass",
+    "source": {
+      "head": "a828a9a69ac4765a30bc436e9f71f251336e6744",
+      "manifestSha256": "454c6785f533924f8995430b327c33dc5518362a8c6a70880623a49bb05ab1d8"
+    },
+    "endedAt": "2026-10-25T12:17:59.929Z"
+  },
+  "crossWorkspace": {
+    "original": "cross-workspace-2026-10-25T12-18-32-420Z.json",
+    "name": "cross-workspace",
+    "startedAt": "2026-10-25T12:18:09.952Z",
+    "detail": {
+      "newWorkspace": "g3_cross_d8c9568ec4",
+      "accountId": "f45cb29c-5f99-4dbf-ac28-b7bd70e1c542",
+      "restoredConfigSha256": "cf1da0982db064ca475ce32bcb1040c3892a7aa6bc41388e516a1164b75738a2"
+    },
+    "status": "pass",
+    "source": {
+      "head": "a828a9a69ac4765a30bc436e9f71f251336e6744",
+      "manifestSha256": "454c6785f533924f8995430b327c33dc5518362a8c6a70880623a49bb05ab1d8"
+    },
+    "endedAt": "2026-10-25T12:18:32.420Z"
+  },
+  "durable": {
+    "original": "durable-2026-10-25T12-43-24-575Z.json",
+    "startedAt": "2026-10-25T12:43:14.242Z",
+    "checks": [
+      {
+        "name": "restart-durable source history, field projection, historical reconciliation and raw snapshot",
+        "status": "pass",
+        "sourceObjectCount": 2,
+        "sourceRevisionCount": 8,
+        "reconciled": {
+          "state": "committed",
+          "operationId": "mapping-c7079a63-b6f8-447b-a968-ef9df54e1bac",
+          "receipt": {
+            "kind": "materializeObjects",
+            "entityId": "c7079a63-b6f8-447b-a968-ef9df54e1bac",
+            "revision": 1
+          }
+        },
+        "ownedFaultTriggerCount": 0
+      }
+    ],
+    "status": "pass",
+    "source": {
+      "head": "af59ba8f1f51eec15655b2b4ce91517e9959f528",
+      "manifestSha256": "ec2cc6f5c343a7fa765cab8dbe7957db8839b9a105c46064efeff466c343990e"
+    },
+    "endedAt": "2026-10-25T12:43:24.575Z"
+  }
+}
