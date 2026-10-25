@@ -1,0 +1,14 @@
+# Isolated source-object mapping acceptance
+
+Run only in the attached `ontology-g0` worktree with `METAONTOOS_MAPPING_ACCEPTANCE=1`. The helpers reuse only the previously verified dedicated PG database `metaontoos_personal_ai_146ddc8ebf`, generate a new workspace/Graph namespace and account credentials, and preserve the prior preview and all main runtime configuration.
+
+1. `node --test tools/ontology-mapping-acceptance/safety.test.mjs tools/ontology-mapping-acceptance/fixture.test.mjs`
+2. `node tools/ontology-mapping-acceptance/environment.mjs prepare` once; no schema writes.
+3. Controller inspects the exact migration and helpers, records their SHA256 values in ignored `migration-review.json`, then grants the fixed `0017` migration. `environment.mjs migrate` checks all three hashes and executes in one PG transaction against the fixed test database. Never run main migration scripts.
+4. After product owners report ready: `runtime.mjs build`, then `runtime.mjs start`. Ports: official UI 56656, API 56657, synthetic source 56658. Processes are recorded immediately at spawn. Restart only via exact PID/executable/argument verification.
+5. Run TS-importing helpers with `node backend/node_modules/tsx/dist/cli.mjs tools/ontology-mapping-acceptance/live.mjs setup`, then `preflight`. `browser.mjs` uses a fresh browser context and actual GoTrue login to explicitly confirm the ready mapping. Then `live.mjs readback` checks PG, Graph and source ownership.
+6. `faults.mjs unknown`, `pg`, `cross` exercise actual Graph commit response loss, a narrowly scoped owned PG status trigger, and a second real workspace. Temporary transport/workspace overrides require an in-memory capability and exact configuration; original configuration bytes are restored before returning. Only the dedicated mapping reconcile route proves mapping outcomes.
+
+Private credentials, logs, source manifests, failed attempts, process receipts and screenshots remain under ignored `.local/ontology-mapping-acceptance`. They are local acceptance evidence, not CI or deployment proof. Do not claim acceptance until all actual phases have successful receipts and independent readback. No helper deletes a database, shared container, account or business snapshot.
+
+For controller-approved host diagnosis only, `MAPPING_GATE_TRACE=1` with `runtime.mjs restart workbench` adds the fixed local `gate-preload.mjs` through that owned child's `NODE_OPTIONS`. It transparently records only exact local `/api/auth/accounts` timings/status/error names and in-flight count. Headers, bodies and tokens are never logged. The process receipt records the preload path/hash and output file. Restart without the flag to restore normal execution. Preserve pre-fix and post-fix traces separately; successful timing samples do not establish the cause of older failures.
