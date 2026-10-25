@@ -6,6 +6,7 @@ import {resolve} from 'node:path';
 import {createHash,randomBytes} from 'node:crypto';
 import {privateRoot} from './environment.mjs';
 import {loadEnvironment,restartBackend} from './verify.mjs';
+import {faultTransportOverride,experimentConfig,validateEffectiveUi} from './safety.mjs';
 import {inspectRuntime} from '../ontology-g0/runtime.mjs';
 import {Neo4jClient} from '../../backend/src/ontology-kernel/neo4j/client.ts';
 const saved=await loadEnvironment(),config=saved.ui,creds=saved.credentials,runtime=inspectRuntime('neo4j');
@@ -28,7 +29,7 @@ const good=async(...args)=>{const r=await call(...args);assert.equal(r.status,20
 try{
  cookie=(await good('/api/auth/login',{email:creds.adminEmail,password:creds.password})).cookie;const model=(await good('/api/data/semantic/catalog')).body.models.find(m=>m.model.modelId==='acceptance_supply').model;
  await new Promise(ok=>proxy.listen(0,'127.0.0.1',ok));const port=proxy.address().port;
- const transient=JSON.parse(original.toString());transient.ontologyKernel.origin='http://127.0.0.1:'+port;await writeFile(file,JSON.stringify(transient,null,2));changed=true;await restartBackend();
+ const permit=faultTransportOverride(proxy),transient=experimentConfig(saved,permit);validateEffectiveUi(saved,transient,permit);await writeFile(file,JSON.stringify(transient,null,2));changed=true;await restartBackend(permit);
  assert.equal((await good('/api/data/semantic/status')).body.state,'ready'); // Initialize constraints before arming.
  armed=true;const command={operationId,kind:'putObject',expectedRevision:0,payload:{objectId,model,typeId:'product',values:{name:'真实提交回执丢失验收',price:7}}};
  const result=await good('/api/ontology/kernel/commands',command);assert.deepEqual(result.body,{state:'unknown',operationId,reconciliationRequired:true});assert.equal(dropped,1);assert.equal(confirmedBookmark,true);

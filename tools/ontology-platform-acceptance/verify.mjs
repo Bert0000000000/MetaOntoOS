@@ -11,16 +11,17 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {root,privateRoot,guardEnvironment,freePort,canonicalSnapshot,verifyPostgresContainer,namespaceCount} from './environment.mjs';
 import {inspectRuntime,sourceManifest} from '../ontology-g0/runtime.mjs';
 import {dshRuntimePatch} from '../../integrations/dsh-workbench/src/dsh-runtime-patch.mjs';
+import {validateEffectiveUi,finishRegressionReport} from './safety.mjs';
 const json=async path=>JSON.parse(await readFile(path,'utf8'));
 const integration=resolve(root,'integrations/dsh-workbench');
 const configPath=resolve(privateRoot,'ui-config.private.json');
 const timestamp=()=>new Date().toISOString().replace(/[:.]/g,'-');
-export async function loadEnvironment(){
+export async function loadEnvironment(permit){
  assert.equal(process.env.METAONTOOS_PLATFORM_ACCEPTANCE,'1','Explicit isolated acceptance opt-in required');
  const saved=await json(resolve(privateRoot,'plan.private.json'));guardEnvironment(saved.plan);
+ validateEffectiveUi(saved,await json(configPath),permit);
  verifyPostgresContainer(JSON.parse(execFileSync('docker',['inspect','supabase_db_metaontoos'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}))[0]);inspectRuntime('neo4j');
- assert.equal((await json(resolve(root,'backend/.local/runtime-config.json'))).databaseUrl,saved.plan.applicationUrl);
- assert.equal((await json(resolve(root,'backend/.local/migration-admin.json'))).databaseUrl,saved.plan.adminUrl);
+ if((await json(resolve(root,'backend/.local/runtime-config.json'))).databaseUrl!==saved.plan.applicationUrl||(await json(resolve(root,'backend/.local/migration-admin.json'))).databaseUrl!==saved.plan.adminUrl)throw new Error('DATABASE_CONFIGURATION_REJECTED');
  return saved;
 }
 export function executionEnv(saved,ui=false){return {...process.env,NODE_ENV:'test',METAONTOOS_TEST_DATABASE_NAME:saved.plan.databaseName,METAONTOOS_ACCEPTANCE_MUTATIONS:'true',METAONTOOS_API_CONFIG:ui?configPath:resolve(root,'backend/.local/runtime-config.json'),METAONTOOS_ONTOLOGY_CONFIG:ui?configPath:resolve(root,'backend/.local/runtime-config.json'),TSX_TSCONFIG_PATH:resolve(root,'backend/tsconfig.json')};}
@@ -35,7 +36,7 @@ export async function regression(){
   const startedAt=new Date().toISOString(),outcome=await run([resolve(root,'backend/node_modules/tsx/dist/cli.mjs'),...args],{cwd:resolve(root,'backend'),env:executionEnv(saved),log:resolve(directory,name.replace(':','-')+'.log')});
   results.push({name,startedAt,endedAt:new Date().toISOString(),...outcome});console.log(JSON.stringify(results.at(-1)));
  }
- const report={databaseName:saved.plan.databaseName,authMode:'baseline-with-auth-disabled',source:await source(),results};await writeFile(resolve(directory,'receipt.json'),JSON.stringify(report,null,2));return report;
+ const report={databaseName:saved.plan.databaseName,authMode:'baseline-with-auth-disabled',source:await source(),results};return finishRegressionReport(report,resolve(directory,'receipt.json'));
 }
 async function waitFor(check,label){for(let n=0;n<160;n++){try{if(await check())return;}catch{}await delay(250);}throw new Error(label+' readiness timeout');}
 const apiArgs=()=>['--require',resolve(root,'backend/node_modules/tsx/dist/preflight.cjs'),'--import',pathToFileURL(resolve(root,'backend/node_modules/tsx/dist/loader.mjs')).href,resolve(root,'backend/src/main.ts')];
@@ -55,8 +56,8 @@ export async function start(){
  return {origin:'http://127.0.0.1:56653',processes:processes.map(({name,pid})=>({name,pid}))};
 }
 export async function snapshot(){const result=canonicalSnapshot(),path=resolve(privateRoot,'canonical-'+timestamp()+'.json');await writeFile(path,JSON.stringify(result,null,2));return {path,tables:result.tables.length};}
-export async function restartBackend(){
- const saved=await loadEnvironment(),file=resolve(privateRoot,'processes.private.json'),record=await json(file),owned=record.processes.find(p=>p.name==='backend');assert.ok(Number.isSafeInteger(owned?.pid));
+export async function restartBackend(permit){
+ const saved=await loadEnvironment(permit),file=resolve(privateRoot,'processes.private.json'),record=await json(file),owned=record.processes.find(p=>p.name==='backend');assert.ok(Number.isSafeInteger(owned?.pid));
  const inspected=JSON.parse(execFileSync('powershell.exe',['-NoProfile','-Command',`Get-CimInstance Win32_Process -Filter "ProcessId = ${owned.pid}" | Select-Object ProcessId,CommandLine | ConvertTo-Json -Compress`],{encoding:'utf8'}));
  assert.equal(inspected.ProcessId,owned.pid);for(const arg of owned.args)assert.ok(inspected.CommandLine.includes(arg),'Owned backend process arguments must match receipt');
  process.kill(owned.pid);await waitFor(async()=>{try{await freePort(56654);return true;}catch{return false;}},'Owned backend shutdown');
