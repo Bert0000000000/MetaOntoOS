@@ -63,3 +63,24 @@ test('mapping HTTP routes require account mode and trusted host, reject identity
   assert.equal((await server.inject({method:'POST',url:'/api/data/semantic/mapping/checks',headers:{authorization:'Bearer '+config.apiToken,'content-type':'application/json'},payload:JSON.stringify({data:'x'.repeat(65537)})})).statusCode,413);
  }finally{await app.close();}
 });
+test('real Fastify mapping pagination retains inherited headers and rejects forged scope',async()=>{
+ const {default:fastify}=await import('fastify');const app=fastify();let inherited=false;
+ app.get('/probe',(request,reply)=>{inherited=!Object.hasOwn(request,'headers')&&!!request.headers;try{return mappingPage(request as any);}catch(error){const e=error as {status?:number;message:string};return reply.code(e.status??500).send({error:e.message});}});
+ try{const valid=await app.inject('/probe?page=2&pageSize=10');assert.equal(inherited,true);assert.equal(valid.statusCode,200);assert.deepEqual(valid.json(),{page:2,pageSize:10});
+  for(const url of ['/probe?page=1&page=2','/probe?extra=x'])assert.equal((await app.inject(url)).statusCode,422);
+  assert.equal((await app.inject({url:'/probe',headers:{'x-metaontoos-principal':'evil'}})).statusCode,422);
+ }finally{await app.close();}
+});
+test('governance recheck qualifies same type by modelId while allowing versions of the same model',async()=>{
+ const datasetId='a'.repeat(64),plan={datasetId,sourceRunId:id,model:{modelId:'target',version:'2',digest:'b'.repeat(64)},typeId:'thing',identityColumnId:'column-1',fields:[]};
+ const attempt=async(previousModelId:string)=>{
+  let statement=0;const responses=[[],[{source_id:id}],[{id,payload:{status:'active'},revision:0}],[{id:datasetId,source_id:id,payload:{mode:'copy',status:'active'},revision:0,current_run_id:id}],[{dataset_id:datasetId,kind:'sync',status:'succeeded',complete:true,row_count:1,checkpoint:{columns:[{id:'column-1',name:'Key'}]},snapshot:{columns:[]}}],[{row:1,values:['A']}]];
+  const lease={transaction:{execute:async()=>responses[statement++]},workspaceId:'w',principalId:'a',authorizationRevision:'1',assertUnexpired:()=>{},authorizer:async()=>({revision:'1'})};
+  const repository={find:async()=>null,get:async()=>({id,input:{plan:{...plan,model:{...plan.model,modelId:previousModelId,version:'1'}},issues:[]}}),insert:async(_l:any,runId:string,_f:string,input:any)=>({id:runId,actor_id:'a',revision:0,status:'ready',input,outcome:null,created_at:new Date(),updated_at:new Date()})};
+  const store={initialize:async()=>{},transaction:async(_w:any,_write:any,fn:any)=>fn({getDataRevision:async()=>'1',getModel:async()=>({status:'published',digest:plan.model.digest,definition:{objectTypes:[{id:'thing',properties:[]}]}}),getActiveModel:async()=>plan.model,getObjects:async()=>[]})};
+  const service=new DataMappingService({ontologyKernel:{}} as any,{withLease:async(_i:any,fn:any)=>fn(lease),close:async()=>{}} as any,repository as any,()=>store);
+  return service.check(undefined,{requestId:id,plan,previousRunId:id});
+ };
+ await assert.rejects(attempt('unrelated'),{code:'PREVIOUS_RUN_MISMATCH'});
+ const same=await attempt('target');assert.equal(same.status,'ready');assert.equal(same.plan.model.version,'2');assert.deepEqual(same.comparison,{previousRunId:id,resolved:0,remaining:0,unmatched:0});
+});
