@@ -12,6 +12,9 @@ import { createAccountAuthHandler } from '../src/account-auth-host.mjs';
 import { createSharedApiHandler } from '../src/shared-api-host.mjs';
 import {createPersonalAiApiHandler} from '../src/personal-ai-api-host.mjs';
 import { createAiApiHandler } from '../src/ai-api-host.mjs';
+import {createSemanticApiHandler} from '../src/semantic-api-host.mjs';
+import {createDataApiHandler} from '../src/data-api-host.mjs';
+import {createApplicationApiHandler,applicationApiPrefix} from '../src/application-api-host.mjs';
 import { registerWebsiteHost } from '../src/website-host.mjs';
 
 const impl = await import('../src/account-webserver.mjs').catch(() => ({}));
@@ -187,6 +190,65 @@ test('public website and auth routes remain reachable while business proxy handl
   for (const path of ['/website/login', '/metaontoos-platform/auth/config', '/metaontoos-platform/ontology-api/model', '/metaontoos-platform/shared-api/state']) assert.equal((await fetch(origin + path)).status, 200);
   assert.equal((await fetch(origin + '/website-other')).status, 401);
   assert.equal(requests, 0);
+});
+
+test('strict semantic, kernel, data and application APIs use current business permissions without native administrator admission',async t=>{
+ const seen=[];let businessAllowed=true;
+ const config=await backend(t,(req,res)=>{
+  seen.push({path:req.url,cookie:req.headers.cookie});if(req.url==='/api/auth/accounts')return respond(res,403);
+  const status=!req.headers.cookie?401:req.headers.cookie!=='metaontoos_session=member-session'||!businessAllowed?403:200;
+  res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(status===200?{scope:'current-domain'}:{code:'CURRENT_SHARED_DENIED'}));
+ });
+ const {host,origin}=await carrier(t,config,{recheckMs:10000});
+ const semantic=createSemanticApiHandler({config,authorize:()=>undefined,origin});
+ for(const path of ['/metaontoos-platform/semantic-data-api','/metaontoos-platform/ontology-kernel-api'])host.register({kind:'prefix',path,handler:semantic});
+ host.register({kind:'prefix',path:'/metaontoos-platform/data-api',handler:createDataApiHandler({config,authorize:()=>undefined,origin})});
+ host.register({kind:'prefix',path:applicationApiPrefix,handler:createApplicationApiHandler({config,authorize:()=>undefined,origin})});
+ host.registerFallback(ordinary);host.registerUpgrade({path:'/api/remote.mux',handler:acceptsUpgrade});
+ const paths=['/metaontoos-platform/semantic-data-api/mapping/context','/metaontoos-platform/ontology-kernel-api/operations/operation-one','/metaontoos-platform/data-api/assets',applicationApiPrefix+'/proposals/11111111-1111-4111-8111-111111111111'];
+ for(const path of paths){const r=await fetch(origin+path,{headers:{Cookie:memberCookie}});assert.equal(r.status,200,path);assert.deepEqual(await r.json(),{scope:'current-domain'});}
+ assert.equal(seen.some(r=>r.path==='/api/auth/accounts'),false,'domain calls must not invoke unrelated account/manage policy');
+ for(const path of paths){assert.equal((await fetch(origin+path)).status,401,path);assert.equal((await fetch(origin+path,{headers:{Cookie:'metaontoos_session=denied'}})).status,403,path);}
+ businessAllowed=false;for(const path of paths)assert.equal((await fetch(origin+path,{headers:{Cookie:memberCookie}})).status,403,path+' current Shared revocation');
+ assert.equal((await fetch(origin+'/workbench',{headers:{Cookie:memberCookie}})).status,403);assert.equal((await upgrade(t,origin,memberCookie)).status,403);
+ for(const prefix of ['/metaontoos-platform/semantic-data-api','/metaontoos-platform/ontology-kernel-api','/metaontoos-platform/data-api',applicationApiPrefix])assert.equal((await fetch(origin+prefix+'-other/read',{headers:{Cookie:memberCookie}})).status,403,'near-prefix route retains native gate');
+});
+
+test('an in-flight slow native check neither delays nor tracks a strict semantic business request',async t=>{
+ let begin,release,accounts=0,businessSocket;const started=new Promise(r=>{begin=r;}),hold=new Promise(r=>{release=r;});t.after(()=>release());
+ const config=await backend(t,async(req,res)=>{if(req.url==='/api/auth/accounts'){accounts++;begin();await hold;return respond(res,503);}res.writeHead(200,{'Content-Type':'application/json'});res.end('{"scope":"business"}');});
+ const {host,origin}=await carrier(t,config,{recheckMs:10000});host.registerFallback(ordinary);
+ const strict=createSemanticApiHandler({config,authorize:()=>undefined,origin});host.register({kind:'prefix',path:'/metaontoos-platform/semantic-data-api',handler:async(req,res)=>{businessSocket=req.socket;return strict(req,res);}});
+ const native=fetch(origin+'/native',{headers:{Cookie:adminCookie}});await started;
+ const business=await fetch(origin+'/metaontoos-platform/semantic-data-api/mapping/context',{headers:{Cookie:adminCookie}});assert.equal(business.status,200);assert.deepEqual(await business.json(),{scope:'business'});assert.equal(accounts,1,'only native admission makes the slow check');
+ assert.equal([...host.accountGate.sessions.values()].some(sockets=>sockets.has(businessSocket)),false,'business transport is not a tracked native stream');release();assert.equal((await native).status,503);
+});
+
+test('logout revokes native sockets without destroying a business response already accepted by its own handler',async t=>{
+ let began,release,revoked=false;const started=new Promise(r=>{began=r;}),hold=new Promise(r=>{release=r;});t.after(()=>release());
+ const config=await backend(t,async(req,res)=>{
+  if(req.url==='/api/auth/accounts')return respond(res,revoked?401:200);
+  if(req.url==='/api/data/semantic/mapping/context'){began();await hold;res.writeHead(200,{'Content-Type':'application/json'});res.end('{"scope":"accepted-domain-lease"}');return;}
+  respond(res,403);
+ });
+ const {host,origin}=await carrier(t,config,{recheckMs:10000});
+ host.registerUpgrade({path:'/api/remote.mux',handler:acceptsUpgrade});
+ host.register({kind:'prefix',path:'/metaontoos-platform/semantic-data-api',handler:createSemanticApiHandler({config,authorize:()=>undefined,origin})});
+ host.register({kind:'prefix',path:'/metaontoos-platform/auth',handler:(_req,res)=>{revoked=true;res.writeHead(200);res.end('{}');}});
+ const socket=await upgrade(t,origin,adminCookie);assert.equal(socket.status,101);
+ const pending=fetch(origin+'/metaontoos-platform/semantic-data-api/mapping/context',{headers:{Cookie:adminCookie}});pending.catch(()=>{});await started;
+ assert.equal(await closedWithin(socket.socket,async()=>{assert.equal((await fetch(origin+'/metaontoos-platform/auth/logout',{method:'POST',headers:{Cookie:adminCookie,Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,200);}),true);
+ release();const response=await pending;assert.equal(response.status,200);assert.deepEqual(await response.json(),{scope:'accepted-domain-lease'});assert.equal((await upgrade(t,origin,adminCookie)).status,401);
+});
+
+test('native grants are checked again for every completed request and never borrowed across cookies',async t=>{
+ const seen=[];let allowed=true;
+ const config=await backend(t,(req,res)=>{seen.push(req.headers.cookie);respond(res,req.headers.cookie==='metaontoos_session=admin-session'&&allowed?200:403);});
+ const {host,origin}=await carrier(t,config,{recheckMs:10000});host.register({kind:'exact',path:'/native',handler:ordinary});
+ assert.equal((await fetch(origin+'/native',{headers:{Cookie:adminCookie}})).status,200);
+ assert.equal((await fetch(origin+'/native',{headers:{Cookie:memberCookie}})).status,403);
+ allowed=false;assert.equal((await fetch(origin+'/native',{headers:{Cookie:adminCookie}})).status,403);
+ assert.deepEqual(seen,['metaontoos_session=admin-session','metaontoos_session=member-session','metaontoos_session=admin-session']);
 });
 
 test('ordinary member personal configuration is delegated without gaining native dsh admission',async t=>{
