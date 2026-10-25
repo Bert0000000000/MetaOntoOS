@@ -5,7 +5,7 @@ import {createRequire} from 'node:module';
 import {request as httpsRequest} from 'node:https';
 import {createHash} from 'node:crypto';
 import {root,privateRoot,guardAuthOrigin} from './environment.mjs';
-import {loadEnvironment,restartBackend,source} from './verify.mjs';
+import {loadEnvironment,restartBackend,restartWorkbench,source} from './verify.mjs';
 import {inspectRuntime,sourceManifest} from '../ontology-g0/runtime.mjs';
 import {Neo4jClient} from '../../backend/src/ontology-kernel/neo4j/client.ts';
 import {canonicalDigest} from '../../backend/src/ontology-kernel/validation.ts';
@@ -17,7 +17,7 @@ export async function live(){
  const report={startedAt:new Date().toISOString(),databaseName:saved.plan.databaseName,workspaceId:config.workspaceId,checks:[],consoleErrors:[],pageErrors:[],screenshots:[],limitations:[]};
  const forbiddenSecrets=[config.apiToken,config.vaultKey,config.databaseUrl,config.auth.anonKey,config.auth.serviceRoleKey,credentials.password,credentials.bootstrapToken,config.ontologyKernel.password];
  const clean=value=>forbiddenSecrets.reduce((text,secret)=>text.replaceAll(secret,'[redacted]'),String(value));
- const api='http://127.0.0.1:56654',web='http://127.0.0.1:56653';let adminCookie,readerCookie,deniedCookie,browser;
+ const api='http://127.0.0.1:56654',web='http://127.0.0.1:56653';let adminCookie,readerCookie,deniedCookie,browser,activePage;
  const call=async(path,body,cookie=adminCookie,extra={})=>{const response=await fetch(api+path,{method:body===undefined?'GET':'POST',headers:{authorization:'Bearer '+config.apiToken,origin:web,...cookie?{cookie}:{},'content-type':'application/json',...extra},body:body===undefined?undefined:JSON.stringify(body)});return {status:response.status,body:await response.json(),cookie:response.headers.get('set-cookie')?.split(';')[0]};};
  const good=async(...args)=>{const result=await call(...args);assert.equal(result.status,200,JSON.stringify(result.body));return result;};
  const check=async(name,fn)=>{const started=Date.now();try{const detail=await fn();report.checks.push({name,status:'pass',ms:Date.now()-started,...detail===undefined?{}:{detail}});console.log('PASS '+name);}catch(error){report.checks.push({name,status:'fail',error:clean(error.message)});throw error;}};
@@ -86,14 +86,16 @@ export async function live(){
    assert.ok([400,422].includes((await call('/api/data/semantic/objects/g2_product?workspaceId=other')).status));assert.deepEqual(JSON.parse(data[0].valuesJson),product.values);return {revisionCount:data.length,revisions:data.map(row=>row.revision)};
   });
   await check('owned backend restart preserves real account session and exact graph data',async()=>{const before=(await good('/api/data/semantic/objects/g2_product')).body,restart=await restartBackend();assert.deepEqual((await good('/api/data/semantic/objects/g2_product')).body,before);assert.equal((await good('/api/auth/session')).body.user.email,credentials.adminEmail);return restart;});
+  report.workbenchRestart=await restartWorkbench(); // New host module and client bytes must belong to the same refresh.
   const {chromium}=createRequire('C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json')('playwright');browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:1440,height:1000},locale:'zh-CN'}),page=await context.newPage();
+  activePage=page;
   const client=await readFile(resolve(root,'integrations/dsh-workbench/.local/ontology-platform-live/plugin/client.js'));report.clientSha256=createHash('sha256').update(client).digest('hex');report.servedClientMatches=false;
   page.on('response',async response=>{if(new URL(response.url()).pathname==='/plugins/'){const bytes=await response.body().catch(()=>Buffer.alloc(0));report.servedClientMatches ||= bytes.includes(client);report.pluginsResponseStatus=response.status();}});
   page.on('pageerror',error=>report.pageErrors.push(clean(error.message)));page.on('console',message=>{if(message.type()==='error')report.consoleErrors.push(clean(message.text()));});
   await check('official workbench login displays Neo4j data, object details and history',async()=>{
    await page.goto(web+'/login');await page.getByLabel('工作邮箱',{exact:true}).fill(credentials.adminEmail);await page.getByLabel('密码',{exact:true}).fill(credentials.password);await page.getByRole('button',{name:'登录并进入工作台',exact:true}).click();
    await page.waitForURL(url=>url.pathname==='/workbench');await dismissNativeSetup(page,3000);await page.getByText('新会话',{exact:true}).first().click();await page.getByText('会话账号绑定',{exact:true}).waitFor({state:'hidden'});await page.getByTestId('metaontoos-center-DATA').click();await page.getByRole('button',{name:'本体数据',exact:true}).click();await page.getByTestId('semantic-data-explorer').waitFor();await page.getByText('Neo4j · 权威存储 · 已就绪',{exact:true}).waitFor();
-   const explorer=page.getByTestId('semantic-data-explorer');await explorer.getByRole('button',{name:'g2_product',exact:true}).click();await explorer.getByText('158.5',{exact:true}).waitFor();
+   const explorer=page.getByTestId('semantic-data-explorer');await explorer.locator('select[name="semantic-model"]').selectOption({label:'acceptance_supply · 1 · 当前版本'});await explorer.getByRole('button',{name:'g2_product',exact:true}).click();await explorer.getByText('158.5',{exact:true}).waitFor();
    await explorer.getByLabel('历史修订',{exact:true}).fill('1');await explorer.getByRole('button',{name:'读取修订',exact:true}).click();await explorer.getByText('128.5',{exact:true}).waitFor();
    await page.screenshot({path:resolve(out,'desktop.png'),fullPage:true});report.screenshots.push('desktop.png');
    await page.setViewportSize({width:390,height:844});await explorer.getByText('128.5',{exact:true}).scrollIntoViewIfNeeded();await page.screenshot({path:resolve(out,'phone.png'),fullPage:true});report.screenshots.push('phone.png');
@@ -101,8 +103,24 @@ export async function live(){
    await page.setViewportSize({width:1440,height:1000});await explorer.getByRole('button',{name:'关闭详情',exact:true}).click();await explorer.getByRole('button',{name:'关系',exact:true}).click();await explorer.getByRole('button',{name:'g2_supply',exact:true}).click();await explorer.getByText('参与者 · 平台权威关系',{exact:true}).waitFor();await explorer.getByRole('button',{name:'g2_product · 修订 1',exact:true}).click();await explorer.getByText('128.5',{exact:true}).waitFor();
    assert.equal(report.servedClientMatches,true,'Browser must execute exact built client');
   });
+  await check('official host preserves real committed rejected and conflict command results; v2 current object reads v1 history',async()=>{
+   const hostCall=async(path,body)=>page.evaluate(async({path,body})=>{const response=await fetch(path,{method:body===undefined?'GET':'POST',credentials:'same-origin',headers:body===undefined?{}:{'content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});return {status:response.status,body:await response.json()};},{path,body});
+   const v1={modelId:'acceptance_evolution',version:'1',objectTypes:[{id:'product',properties:[{id:'name',kind:'string',required:true},{id:'price',kind:'number',required:true}]}],relationTypes:[]},v2={...v1,version:'2',objectTypes:[{id:'product',properties:[...v1.objectTypes[0].properties,{id:'unit',kind:'string',required:false}]}]};
+   const ref1={modelId:v1.modelId,version:'1',digest:canonicalDigest(v1)},ref2={modelId:v2.modelId,version:'2',digest:canonicalDigest(v2)},object1={objectId:'g2_evolving',model:ref1,typeId:'product',values:{name:'跨模型版本历史验收',price:128.5}},object2={...object1,model:ref2,values:{name:'跨模型版本当前对象',price:228.5,unit:'件'}};
+   const hostCommand=async(operationId,kind,payload,expectedRevision=0)=>{const input={operationId,kind,payload,expectedRevision},result=await hostCall('/metaontoos-platform/ontology-kernel-api/commands',input);assert.equal(result.status,200);assert.equal(result.body.state,'committed',JSON.stringify(result.body));assert.deepEqual((await good('/api/ontology/kernel/commands',input)).body,result.body,'Host must preserve the actual API receipt exactly');return result.body;};
+   await hostCommand('g2-evolution-model-v1','saveModel',v1);await hostCommand('g2-evolution-publish-v1','publishModel',{modelId:v1.modelId,version:'1'},1);await hostCommand('g2-evolution-object-v1','putObject',object1);
+   await hostCommand('g2-evolution-model-v2','saveModel',v2);await hostCommand('g2-evolution-publish-v2','publishModel',{modelId:v2.modelId,version:'2'},1);const committedResult=await hostCommand('g2-evolution-object-v2','putObject',object2,1);
+   const known={committed:committedResult};for(const [state,payload,expectedRevision] of [['rejected',{...object2,objectId:'g2_bad_value',values:{name:'invalid',price:'not-a-number'}},0],['conflict',object2,0]]){const input={operationId:'g2-evolution-'+state,kind:'putObject',payload,expectedRevision},proxied=await hostCall('/metaontoos-platform/ontology-kernel-api/commands',input);assert.equal(proxied.status,200);assert.equal(proxied.body.state,state);assert.deepEqual(proxied.body,(await good('/api/ontology/kernel/commands',input)).body);known[state]=proxied.body;}
+   const current=(await hostCall('/metaontoos-platform/semantic-data-api/objects/g2_evolving')).body,history=(await hostCall('/metaontoos-platform/semantic-data-api/objects/g2_evolving?revision=1')).body;assert.deepEqual(current.model,ref2);assert.deepEqual(history.model,ref1);assert.equal(current.revision,2);assert.equal(history.revision,1);
+   report.knownHostCommandResults=known;report.evolutionReadback={current,historical:history};
+   const explorer=page.getByTestId('semantic-data-explorer');await explorer.getByRole('button',{name:'重新读取',exact:true}).click();await explorer.locator('select[name="semantic-model"]').selectOption({label:'acceptance_evolution · 2 · 当前版本'});await explorer.getByRole('button',{name:'对象',exact:true}).click();await explorer.getByRole('button',{name:'g2_evolving',exact:true}).click();
+   await explorer.getByText('product · 修订 2 · 模型 acceptance_evolution / 2',{exact:true}).waitFor();await explorer.getByText('228.5',{exact:true}).waitFor();await page.screenshot({path:resolve(out,'model-v2-current.png'),fullPage:true});
+   await explorer.getByLabel('历史修订',{exact:true}).fill('1');await explorer.getByRole('button',{name:'读取修订',exact:true}).click();await explorer.getByText('product · 修订 1 · 模型 acceptance_evolution / 1',{exact:true}).waitFor();await explorer.getByText('128.5',{exact:true}).waitFor();await page.screenshot({path:resolve(out,'model-v1-history-desktop.png'),fullPage:true});
+   await page.setViewportSize({width:390,height:844});await explorer.getByText('128.5',{exact:true}).scrollIntoViewIfNeeded();await page.screenshot({path:resolve(out,'model-v1-history-phone.png'),fullPage:true});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false);
+   report.screenshots.push('model-v2-current.png','model-v1-history-desktop.png','model-v1-history-phone.png');return {currentModel:current.model,historicalModel:history.model,currentRevision:current.revision,historicalRevision:history.revision,knownCommandResults:known};
+  });
   report.limitations.push('Lease ordering is recorded separately by lease.mjs; unknown-outcome checks are a separate experiment. Native dsh session binding may show BINDING_CONFLICT in this new isolated profile; semantic HTTP/UI checks do not assert native conversation readiness.');
- }catch(error){report.error=clean(error.message);throw error;}
+ }catch(error){report.error=clean(error.message);if(activePage){await activePage.screenshot({path:resolve(out,'failure.png'),fullPage:true}).catch(()=>{});await writeFile(resolve(out,'failure-dom.txt'),clean(await activePage.locator('body').innerText().catch(()=>'')));}throw error;}
  finally{if(browser)await browser.close();report.endedAt=new Date().toISOString();report.source=await source();await writeFile(resolve(out,'receipt.json'),JSON.stringify(report,null,2));console.log('Receipt: '+resolve(out,'receipt.json'));}
  return report;
 }

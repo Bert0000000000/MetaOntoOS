@@ -56,16 +56,20 @@ export async function start(){
  return {origin:'http://127.0.0.1:56653',processes:processes.map(({name,pid})=>({name,pid}))};
 }
 export async function snapshot(){const result=canonicalSnapshot(),path=resolve(privateRoot,'canonical-'+timestamp()+'.json');await writeFile(path,JSON.stringify(result,null,2));return {path,tables:result.tables.length};}
-export async function restartBackend(permit){
- const saved=await loadEnvironment(permit),file=resolve(privateRoot,'processes.private.json'),record=await json(file),owned=record.processes.find(p=>p.name==='backend');assert.ok(Number.isSafeInteger(owned?.pid));
+async function restartOwned(name,permit){
+ const saved=await loadEnvironment(permit),file=resolve(privateRoot,'processes.private.json'),record=await json(file),owned=record.processes.find(p=>p.name===name);assert.ok(Number.isSafeInteger(owned?.pid));
+ const isBackend=name==='backend',port=isBackend?56654:56653,args=isBackend?apiArgs():[resolve(integration,'.local/node_modules/@deepseek-ai/dsh/lib/bin.js'),'--profile','web','--patch',resolve(privateRoot,'workbench.patch.yml'),'--host','127.0.0.1','--port','56653','--no-open'];assert.deepEqual(owned.args,args,'Owned process must use exact expected acceptance arguments');
  const inspected=JSON.parse(execFileSync('powershell.exe',['-NoProfile','-Command',`Get-CimInstance Win32_Process -Filter "ProcessId = ${owned.pid}" | Select-Object ProcessId,CommandLine | ConvertTo-Json -Compress`],{encoding:'utf8'}));
- assert.equal(inspected.ProcessId,owned.pid);for(const arg of owned.args)assert.ok(inspected.CommandLine.includes(arg),'Owned backend process arguments must match receipt');
- process.kill(owned.pid);await waitFor(async()=>{try{await freePort(56654);return true;}catch{return false;}},'Owned backend shutdown');
- const log=resolve(privateRoot,'backend-restarted-'+timestamp()+'.log'),fd=openSync(log,'a');let child;try{child=spawn(process.execPath,apiArgs(),{cwd:resolve(root,'backend'),env:executionEnv(saved,true),windowsHide:true,detached:true,stdio:['ignore',fd,fd]});}finally{closeSync(fd);}child.unref();
- const next={name:'backend',pid:child.pid,args:apiArgs(),log};record.previousProcesses??=[];record.previousProcesses.push(owned);record.processes=record.processes.map(p=>p.name==='backend'?next:p);record.lastRestartAt=new Date().toISOString();record.source=await source();await writeFile(file,JSON.stringify(record,null,2));
- await waitFor(async()=>(await fetch('http://127.0.0.1:56654/health')).ok,'Restarted backend');return {previousPid:owned.pid,pid:child.pid};
+ assert.equal(inspected.ProcessId,owned.pid);for(const arg of args)assert.ok(inspected.CommandLine.includes(arg),'Owned process arguments must match receipt');
+ process.kill(owned.pid);await waitFor(async()=>{try{await freePort(port);return true;}catch{return false;}},'Owned process shutdown');
+ const env={...executionEnv(saved,true),...isBackend?{}:{METAONTOOS_PLATFORM_INSTANCE:'true',METAONTOOS_PLATFORM_DIR:'.local/ontology-platform-live',METAONTOOS_WEBSITE_ROOT:resolve(root,'frontend/apps/website/dist'),DSH_HOME:resolve(privateRoot,'dsh-home')}};
+ const log=resolve(privateRoot,name+'-restarted-'+timestamp()+'.log'),fd=openSync(log,'a');let child;try{child=spawn(process.execPath,args,{cwd:isBackend?resolve(root,'backend'):root,env,windowsHide:true,detached:true,stdio:['ignore',fd,fd]});}finally{closeSync(fd);}child.unref();
+ const next={name,pid:child.pid,args,log};record.previousProcesses??=[];record.previousProcesses.push(owned);record.processes=record.processes.map(p=>p.name===name?next:p);record.lastRestartAt=new Date().toISOString();record.source=await source();await writeFile(file,JSON.stringify(record,null,2));
+ await waitFor(async()=>{const r=await fetch(isBackend?'http://127.0.0.1:56654/health':'http://127.0.0.1:56653/metaontoos-platform/auth/config');return r.ok&&(isBackend||(await r.json()).mode==='account');},'Restarted '+name);return {name,previousPid:owned.pid,pid:child.pid,sourceHead:record.source.head,sourceManifestSha256:record.source.manifest.sha256,...isBackend?{}:{hostSha256:createHash('sha256').update(await readFile(resolve(integration,'src/semantic-api-host.mjs'))).digest('hex')}};
 }
+export const restartBackend=permit=>restartOwned('backend',permit);
+export const restartWorkbench=()=>restartOwned('workbench');
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- try{const command=process.argv[2];if(command==='regression')await regression();else if(command==='start')console.log(JSON.stringify(await start()));else if(command==='restart-backend')console.log(JSON.stringify(await restartBackend()));else if(command==='snapshot')console.log(JSON.stringify(await snapshot()));else throw new Error('Use regression, start, restart-backend or snapshot');}
+ try{const command=process.argv[2];if(command==='regression')await regression();else if(command==='start')console.log(JSON.stringify(await start()));else if(command==='restart-backend')console.log(JSON.stringify(await restartBackend()));else if(command==='restart-workbench')console.log(JSON.stringify(await restartWorkbench()));else if(command==='snapshot')console.log(JSON.stringify(await snapshot()));else throw new Error('Use regression, start, restart-backend, restart-workbench or snapshot');}
  catch(error){console.error(String(error.message).replace(/postgres(?:ql)?:\/\/\S+/g,'[redacted database URL]'));process.exitCode=1;}
 }
