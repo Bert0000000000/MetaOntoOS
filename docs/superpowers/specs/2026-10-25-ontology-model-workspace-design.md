@@ -24,7 +24,7 @@
 
 ## 写入与交互
 
-每次保存/发布固定 operationId、expectedRevision、kind、payload；发送后输入冻结到结果确认。传输失败或响应无效视为 unknown，保留同一命令供操作读回；读不到标记仍是未确认，不能声称回滚。用户可显式使用同一命令继续核对，禁止换 ID 自动重复提交。已知 conflict/rejected 显示原因并保留输入，重读与放弃由用户操作。committed 以后核对指定新修订，失败时保留“提交已确认，读回待恢复”，不能重发新命令。
+每次保存/发布固定 operationId、expectedRevision、kind、payload；发送后输入冻结到结果确认。传输失败或响应无效视为 unknown，保留同一命令供操作读回；读不到标记仍是未确认，不能声称回滚。本轮页面仅按原 operationId 查询标记，标记不存在时保持冻结并可继续查询；不提供页面重发入口。内核同 ID 幂等能力保留，后续重发入口不得换 ID 或改变原载荷。已知 conflict/rejected 显示原因并保留输入，重读与放弃由用户操作。committed 以后核对指定新修订，失败时保留“提交已确认，读回待恢复”，不能重发新命令。
 
 校验绑定已保存的 definition/revision/digest。未保存的修改不允许发布；更改任一输入使旧校验失效。查看历史记录为只读，不得用历史 revision 直接覆盖当前草稿。模型/版本切换时未保存输入必须明确保留或放弃；请求取消和 generation 令牌防止晚到结果覆盖新选择。账号变化立即清理记录和 pending operation，禁止保存跨账号缓冲。页面重载前有未保存/未核对操作时提示；不向 localStorage 写模型或凭证。
 

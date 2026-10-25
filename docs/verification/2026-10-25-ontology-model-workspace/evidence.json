@@ -1,8 +1,8 @@
 {
-  "capturedAt": "2026-10-25T16:02:27.454Z",
+  "capturedAt": "2026-10-25T16:11:41.527Z",
   "scope": "local isolated official UI + real provider acceptance; no merge/push/deployment",
   "branch": "codex/ontology-model-workspace",
-  "sourceHead": "6e1c14ddd87f9cf94f76e88174c61090f577199a",
+  "sourceHead": "862afef104d594088c8190889166375255d538c0",
   "productBase": "c1d3231e",
   "productFilesSha256": "0986e761844df9305ca2597324f8899076fa6e9104a005022f6ba4e862306de0",
   "build": {
@@ -426,8 +426,8 @@
     "finalQualification": "All nine selected local real-account/browser/Neo4j phases passed; the embedded original pending statement describes the regression-time snapshot, not the final acceptance status."
   },
   "preservation": {
-    "rawReceipt": ".local/ontology-model-acceptance/preserved-2026-10-25T15-48-35-309Z.json",
-    "rawSha256": "e37d6b527ba1f40375022f39a6ec7cb0c8a54a551bfa700fbceff0e7ec5b3475",
+    "rawReceipt": ".local/ontology-model-acceptance/preserved-2026-10-25T16-10-49-491Z.json",
+    "rawSha256": "95d6a9d232d9a595b861176f29e6119317fe2e869d5324c8fe5a97b305c88e27",
     "formalDatabaseUnchanged": true,
     "formalTableCount": 41,
     "preservedFileCount": 7,
@@ -456,7 +456,8 @@
     "API-only owned restart; no container/database restart or upgrade/rollback proof",
     "host regression retains two existing environment skips",
     "model UI account isolation and late responses covered by focused tests, not two simultaneous real browser accounts",
-    "final independent branch review belongs to controller"
+    "final independent branch review belongs to controller",
+    "unknown model operations expose original-operation lookup only; absent markers stay frozen, without a UI redispatch action or durable browser pending-state recovery"
   ],
   "supplementalControllerEvidence": [
     {
