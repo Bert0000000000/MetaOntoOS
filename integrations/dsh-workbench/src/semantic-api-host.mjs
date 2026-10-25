@@ -31,6 +31,17 @@ function validCommand(v){
  if(Object.keys(v.payload).some(k=>identities.has(k.replaceAll(/[-_]/g,'').toLowerCase())))return false;
  return true;
 }
+const exact=(value,keys)=>object(value)&&Object.keys(value).length===keys.length&&keys.every(key=>Object.hasOwn(value,key));
+const errorCode=value=>typeof value==='string'&&value.trim().length>0&&value.length<=256&&!/\p{Cc}/u.test(value);
+function validCommandResult(value,command){
+ if(!object(value)||value.operationId!==command.operationId)return false;
+ if(value.state==='unknown')return exact(value,['state','operationId','reconciliationRequired'])&&value.reconciliationRequired===true;
+ if(value.state==='rejected')return exact(value,['state','operationId','code'])&&errorCode(value.code);
+ if(value.state==='conflict')return exact(value,['state','operationId','code',...(Object.hasOwn(value,'actualRevision')?['actualRevision']:[])])&&errorCode(value.code)&&(!Object.hasOwn(value,'actualRevision')||count(value.actualRevision));
+ if(value.state!=='committed'||!exact(value,['state','operationId','receipt'])||!exact(value.receipt,['kind','entityId','revision']))return false;
+ const entityId=command.kind==='putObject'?command.payload.objectId:command.kind==='putRelation'?command.payload.relationId:command.payload.modelId;
+ return id(entityId)&&value.receipt.kind===command.kind&&value.receipt.entityId===entityId&&count(value.receipt.revision)&&value.receipt.revision===command.expectedRevision+1;
+}
 /** Fixed account-only transport. Backend injects workspace and derives every permission. */
 export function createSemanticApiHandler({config,authorize,origin,timeoutMs=15000}){
  return async(req,res)=>{
@@ -49,7 +60,7 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
   if(separator>=0&&!validQuery(target.kind,suffix.slice(separator+1))||separator<0&&target.kind==='page')return finish(400,'本体数据查询参数无效。');
   const abort=new AbortController(),disconnected=()=>{if(!res.writableEnded)abort.abort();};req.once('aborted',disconnected);res.once('close',disconnected);
   const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(timeoutMs)]);
-  let operationId,dispatched=false;
+  let operationId,command,dispatched=false;
   const unavailable=(status,message)=>{
    if(!dispatched||operationId===undefined)return finish(status,message);
    if(res.destroyed||res.writableEnded||res.headersSent)return;
@@ -61,14 +72,15 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
     if(String(req.headers['content-type']??'').split(';',1)[0].trim().toLowerCase()!=='application/json')return finish(415,'请使用 JSON 业务请求。');
     if(Number(req.headers['content-length'])>65536)return finish(413,'请求超过 64 KiB。');
     try{body=await readRequestBody(req,65536,signal);}catch(e){return finish(signal.aborted?503:e.status??400,'请求读取失败。');}
-    let value;try{value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(body));}catch{return finish(400,'本体维护请求无效。');}if(!validCommand(value))return finish(400,'本体维护请求字段无效。');operationId=value.operationId;
+    let value;try{value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(body));}catch{return finish(400,'本体维护请求无效。');}if(!validCommand(value))return finish(400,'本体维护请求字段无效。');command=value;operationId=value.operationId;
    }
    const nextRejected=authorize(req);if(nextRejected!==undefined)return finish(nextRejected,'当前工作台授权已失效。');
    dispatched=target.kind==='command';
    const response=await fetch(config.origin+(isKernel?'/api/ontology/kernel':'/api/data/semantic')+suffix,{method:req.method,credentials:'omit',headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',Cookie:cookie,...(body?{'Content-Type':'application/json',Origin:callerOrigin}:{})},body,redirect:'error',signal});
    const parts=[];let size=0;for await(const part of response.body??[]){size+=part.length;if(size>2*1024*1024){abort.abort();return unavailable(502,'响应超过 2 MiB，请缩小页面后重试。');}parts.push(part);}
    if(response.headers.get('content-type')?.split(';',1)[0].trim().toLowerCase()!=='application/json')return unavailable(502,'本体数据服务响应无效。');
-   let payload;try{payload=new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(parts));if(!safeJson(JSON.parse(payload)))throw Error();}catch{return unavailable(502,'本体数据服务响应无效。');}
+   let payload,value;try{payload=new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(parts));value=JSON.parse(payload);if(!safeJson(value))throw Error();}catch{return unavailable(502,'本体数据服务响应无效。');}
+   if(dispatched&&response.ok&&!validCommandResult(value,command))return unavailable(502,'本体维护回执与请求不一致。');
    // Never replace a known command receipt after dispatch; backend holds its authorization lease.
    if(!dispatched){const finalRejected=authorize(req);if(finalRejected!==undefined)return finish(finalRejected,'当前工作台授权已失效。');}
    if(res.destroyed||res.writableEnded)return;res.writeHead(response.status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(payload);

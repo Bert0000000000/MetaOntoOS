@@ -42,3 +42,22 @@ test('file import started from semantic assets returns to its confirmed file ass
 test('a dataset created from the semantic entry returns to the existing file and API directory',async()=>{
  const view=driver.mount(driver.DataCenterPage,{service:{},integration:{},semantic:service()});dataButton(view.tree,'本体数据').props.onClick();await view.flush();dataButton(view.tree,'新建数据集').props.onClick();await view.flush();findDataElement(view.tree,e=>e.type?.name==='DataDatasetCreator').props.onCreated({dataset:{id:'new-http-dataset'}});await view.flush();const panel=findDataElement(view.tree,e=>e.type?.name==='DataDatasetPanel');assert.equal(panel.props.datasetId,'new-http-dataset');panel.props.onBack();await view.flush();assert.ok(findDataElement(view.tree,e=>e.type?.name==='DataPage'));view.unmount();
 });
+test('historical object revisions show their actual published model instead of requiring the current model version',async()=>{
+ for(const historicalId of ['supply','legacy-supply']){
+  const currentModel={...model,version:'2',digest:'b'.repeat(64)},historicalModel={...model,modelId:historicalId};
+  const current={...item,model:currentModel},historical={...item,model:historicalModel,revision:1,values:{name:'跨模型历史设备'}};
+  const models=[{...catalog.models[0],model:currentModel},{...catalog.models[0],model:historicalModel,active:historicalId!=='supply'}];
+  const view=driver.mount(driver.SemanticDataExplorer,{service:service({catalog:async()=>({...catalog,models}),objects:async()=>({...page([current]),model:currentModel}),object:async(_id,revision)=>revision===1?historical:current})});await view.flush();
+  dataButton(view.tree,'设备一').props.onClick();await view.flush();change(view,'semantic-revision','1');await view.flush();findDataElement(view.tree,e=>e.type==='form').props.onSubmit({preventDefault(){}});await view.flush();
+  assert.match(dataText(view.tree),/跨模型历史设备/);assert.match(dataText(view.tree),new RegExp('模型 '+historicalId+' / 1'));assert.equal(dataText(view.tree).includes('详情模型与当前选择不一致'),false);view.unmount();
+ }
+});
+test('history cannot display a model absent from the verified published catalog',async()=>{
+ const view=driver.mount(driver.SemanticDataExplorer,{service:service({object:async()=>({...item,model:{...model,version:'unpublished'},values:{name:'未发布版本数据'}})})});await view.flush();dataButton(view.tree,'设备一').props.onClick();await view.flush();assert.equal(dataText(view.tree).includes('未发布版本数据'),false);assert.match(dataText(view.tree),/已发布目录/);view.unmount();
+});
+test('a valid cross-model historical response remains invisible after its account generation ends',async()=>{
+ const currentModel={...model,version:'2',digest:'b'.repeat(64)},current={...item,model:currentModel};let release,historySignal;
+ const old=service({catalog:async()=>({...catalog,models:[{...catalog.models[0],model:currentModel},{...catalog.models[0],active:false}]}),objects:async()=>({...page([current]),model:currentModel}),object:async(_id,revision,signal)=>{if(revision!==1)return current;historySignal=signal;return new Promise(resolve=>{release=resolve;});}}),fresh=service({objects:async()=>page([{...item,objectId:'新身份记录'}])});
+ const view=driver.mount(driver.SemanticDataExplorer,{service:old,identityKey:'old'});await view.flush();dataButton(view.tree,'设备一').props.onClick();await view.flush();change(view,'semantic-revision','1');await view.flush();findDataElement(view.tree,e=>e.type==='form').props.onSubmit({preventDefault(){}});await view.flush();
+ view.render({service:fresh,identityKey:'new'});assert.equal(dataText(view.tree).includes('已授权设备'),false);await view.flush();assert.equal(historySignal.aborted,true);release({...item,revision:1,values:{name:'旧身份历史数据'}});await view.flush();assert.match(dataText(view.tree),/新身份记录/);assert.equal(dataText(view.tree).includes('旧身份历史数据'),false);view.unmount();
+});

@@ -55,11 +55,11 @@ export function SemanticDataExplorer({service,identityKey}:{service:SemanticData
   const value=selection.value;
   void service[value.kind==='objects'?'object':'relation'](value.id,value.revision,abort.signal).then(record=>{
    if(!active||identity.current!==owner)return;
-   if(record&&!matchModel(record.model,value.model))throw Error('详情模型与当前选择不一致，请重新读取。');
+   if(record&&!catalog?.models.some(published=>matchModel(record.model,published.model)))throw Error('详情模型不在当前已发布目录中，请重新读取。');
    setDetail({selection,value:record});
   }).catch(error=>{if(active&&identity.current===owner&&!aborted(error))setDetail({selection,value:null,error:errorText(error)});});
   return()=>{active=false;abort.abort();};
- },[owner,selection]);
+ },[owner,selection,catalog]);
 
  const state=current?.status?.state,types=selectedModel?(q.kind==='objects'?selectedModel.objectTypes:selectedModel.relationTypes):[];
  const page=visible?.page,record=visibleDetail?.value;

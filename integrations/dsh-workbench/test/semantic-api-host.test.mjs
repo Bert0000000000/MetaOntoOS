@@ -48,3 +48,20 @@ test('semantic proxy rejects namespaced identity headers before forwarding any r
 test('semantic proxy uses the same Unicode identifier limits as the backend',async t=>{
  const f=await fixture(t);assert.equal((await f.get('/objects/a%C2%85b')).status,400);assert.equal((await f.get('/objects/'+encodeURIComponent('😀'.repeat(65)))).status,400);assert.equal(f.seen.length,0);assert.equal((await f.get('/objects/'+encodeURIComponent('😀'.repeat(64)))) .status,200);
 });
+test('unconfirmable 2xx command receipts reconcile the original operation instead of reporting another commit',async t=>{
+ const command={operationId:'requested-op',expectedRevision:3,kind:'putObject',payload:{objectId:'requested-object',typeId:'thing',model:{modelId:'m',version:'1',digest:'a'.repeat(64)},values:{}}};
+ const receipt={kind:'putObject',entityId:'requested-object',revision:4},committed={state:'committed',operationId:command.operationId,receipt},unknown={state:'unknown',operationId:command.operationId,reconciliationRequired:true};
+ const invalid=[{},null,[],{...committed,operationId:'another-op'},{...committed,receipt:{...receipt,kind:'putRelation'}},{...committed,receipt:{...receipt,entityId:'another-object'}},{...committed,receipt:{...receipt,revision:3}},{...committed,receipt:{...receipt,revision:5}},{...committed,receipt:{...receipt,revision:1.5}},{...committed,receipt:{...receipt,private:'hidden'}},{state:'committed',operationId:command.operationId},{...unknown,reconciliationRequired:false},{...unknown,operationId:'another-op'},{state:'rejected',operationId:command.operationId},{state:'conflict',operationId:command.operationId,code:'REVISION_CONFLICT',actualRevision:-1},{state:'success',operationId:command.operationId},{...committed,private:'hidden'}];
+ const f=await fixture(t);for(const [index,value]of invalid.entries()){f.respond(200,JSON.stringify(value));const response=await f.post(command);assert.equal(response.status,200);assert.deepEqual(await response.json(),unknown,JSON.stringify(value));assert.equal(f.seen.length,index+1,'never retry a dispatched command');}
+});
+test('validated command receipts preserve each command kind, business result and explicit non-success upstream HTTP',async t=>{
+ const f=await fixture(t),ref={modelId:'m',version:'1',digest:'a'.repeat(64)};
+ for(const [kind,payload,entityId]of [['saveModel',{modelId:'m',version:'1',objectTypes:[],relationTypes:[]},'m'],['publishModel',{modelId:'m',version:'1'},'m'],['putObject',{objectId:'o',typeId:'thing',model:ref,values:{}},'o'],['putRelation',{relationId:'r',typeId:'link',model:ref,authority:{kind:'platform'},participants:[]},'r']]){
+  const command={operationId:'op:'+kind,expectedRevision:3,kind,payload},result={state:'committed',operationId:command.operationId,receipt:{kind,entityId,revision:4}};
+  f.respond(201,JSON.stringify(result));const response=await f.post(command);assert.equal(response.status,201);assert.deepEqual(await response.json(),result);
+ }
+ const command={operationId:'business-op',expectedRevision:0,kind:'publishModel',payload:{modelId:'m',version:'1'}};
+ for(const result of [{state:'rejected',operationId:command.operationId,code:'INVALID_DEFINITION'},{state:'conflict',operationId:command.operationId,code:'REVISION_CONFLICT'},{state:'conflict',operationId:command.operationId,code:'REVISION_CONFLICT',actualRevision:0},{state:'unknown',operationId:command.operationId,reconciliationRequired:true}]){f.respond(200,JSON.stringify(result));const response=await f.post(command);assert.equal(response.status,200);assert.deepEqual(await response.json(),result);}
+ for(const status of [401,403,409,422,503]){const error={code:'EXPLICIT_BACKEND_ERROR',message:'请求未通过后端守卫'};f.respond(status,JSON.stringify(error));const response=await f.post(command);assert.equal(response.status,status);assert.deepEqual(await response.json(),error);}
+ assert.equal(f.seen.length,13);
+});
