@@ -128,7 +128,7 @@ test('browser bootstrap binds stale page writes and websocket upgrades to the ac
  assert.equal(Object.hasOwn(context,'__METAONTOOS_DSH_ADMINISTRATION__'),false);
  await context.fetch('/api/credentials/set',{method:'POST',body:'{}'});
  assert.equal(calls[0].init.headers.get('X-MetaOntoOS-Account-Match'),'account-a');
- for(const path of ['/metaontoos-platform/ontology-api/model','/metaontoos-platform/shared-api/state','/metaontoos-platform/ai-api/resources','/metaontoos-platform/data-api/assets']){
+ for(const path of ['/metaontoos-platform/ontology-api/model','/metaontoos-platform/shared-api/state','/metaontoos-platform/ai-api/resources','/metaontoos-platform/data-api/assets','/metaontoos-platform/semantic-data-api/mapping/context','/metaontoos-platform/ontology-kernel-api/commands','/metaontoos-platform/application-api/proposals']){
   await context.fetch(path,{headers:{'X-MetaOntoOS-Account-Match':'caller-cannot-select-b'}});
   assert.equal(new Headers(calls.at(-1).init.headers).get('X-MetaOntoOS-Account-Match'),'account-a');
  }

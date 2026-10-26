@@ -1,3 +1,13 @@
+/** Browser account preconditions and gateway routing share the same closed registry. */
+export const personalBusinessApiPrefixes=Object.freeze([
+ '/metaontoos-platform/ontology-api',
+ '/metaontoos-platform/shared-api',
+ '/metaontoos-platform/ai-api',
+ '/metaontoos-platform/data-api',
+ '/metaontoos-platform/semantic-data-api',
+ '/metaontoos-platform/ontology-kernel-api',
+ '/metaontoos-platform/application-api',
+]);
 const modelNamespaces=new Set(['llm-pi-ai','llm-deepseek']);
 const preferenceNamespaces=new Set(['locale','ui-theme','ui-conversation','ui-settings-general']);
 const namespaces=new Set([...modelNamespaces,...preferenceNamespaces]);
@@ -119,7 +129,7 @@ export function filterNativeSettings(envelope,context){
 }
 
 /** Runs before the official browser loader; an equality precondition, never owner selection. */
-function browserAccountBoundary(account){
+function browserAccountBoundary(account,businessApiPrefixes){
  const originalFetch=window.fetch.bind(window),originalSocket=window.WebSocket;
  const prefix='metaontoos.account.'+account+'.';
  const rawStores=[window.localStorage,window.sessionStorage];
@@ -136,7 +146,7 @@ function browserAccountBoundary(account){
  try{Object.defineProperty(window,'localStorage',{value:storageView(rawStores[0]),configurable:true});Object.defineProperty(window,'sessionStorage',{value:storageView(rawStores[1]),configurable:true});}catch{clearAccount();}
  let leaving=false;
  const leave=()=>{if(leaving)return;leaving=true;clearAccount();window.location.reload();};
- const accountPath=path=>path.startsWith('/api/')||['/metaontoos-platform/ontology-api','/metaontoos-platform/shared-api','/metaontoos-platform/ai-api','/metaontoos-platform/data-api'].some(prefix=>path===prefix||path.startsWith(prefix+'/'));
+ const accountPath=path=>path.startsWith('/api/')||businessApiPrefixes.some(prefix=>path===prefix||path.startsWith(prefix+'/'));
  window.fetch=async function(input,init){
   const url=new URL(typeof input==='string'||input instanceof URL?input:input.url,window.location.href);
   let options=init;
@@ -154,5 +164,5 @@ function browserAccountBoundary(account){
 }
 export function accountBootstrapScript(accountId){
  const account=JSON.stringify(accountId).replaceAll('<','\\u003c');
- return `(${browserAccountBoundary.toString()})(${account});`;
+ return `(${browserAccountBoundary.toString()})(${account},${JSON.stringify(personalBusinessApiPrefixes)});`;
 }

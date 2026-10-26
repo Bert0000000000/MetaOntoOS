@@ -15,7 +15,7 @@ async function boundaryFixture(t,options={}){
  const hits={native:[],attacker:[],business:[]},valid=new Set(['a','b']);let reading,businessStatus=200,role=false,poolHook,nativeHook,dshFlags={agentTeams:false,...options.dshFlags};const dshFeatureWrites=[],stops=[];
  const servers=[];
  const listen=async handler=>{const server=createServer(handler);await new Promise(r=>server.listen(0,'127.0.0.1',r));servers.push(server);return server;};
- const record=kind=>async(req,res)=>{let raw='';for await(const part of req)raw+=part;hits[kind].push({url:req.url,cookie:req.headers.cookie,raw});if(kind==='native'&&nativeHook)return nativeHook(req,res,raw);res.writeHead(kind==='business'?businessStatus:200,{'Content-Type':'application/json'});res.end('{}');};
+ const record=kind=>async(req,res)=>{let raw='';for await(const part of req)raw+=part;hits[kind].push({url:req.url,cookie:req.headers.cookie,raw,...(options.captureHeaders?{headers:req.headers}:{})});if(kind==='native'&&nativeHook)return nativeHook(req,res,raw);res.writeHead(kind==='business'?businessStatus:200,{'Content-Type':'application/json'});res.end('{}');};
  const native=await listen(record('native')),attacker=await listen(record('attacker'));
  const backend=await listen(async(req,res)=>{
   // Mirror the real backend's host-transport gate: runtime capabilities are
@@ -43,6 +43,41 @@ async function boundaryFixture(t,options={}){
 test('legacy AI settings link redirects to the workbench without a replacement settings launcher',async t=>{
  const f=await boundaryFixture(t);
  for(const path of ['/website/ai-settings','/website/ai-settings/']){const response=await fetch(f.origin+path,{redirect:'manual'});assert.equal(response.status,303);assert.equal(response.headers.get('location'),'/workbench');}
+});
+
+test('personal gateway sends semantic, mapping and kernel routes to the platform without starting a native runtime',async t=>{
+ const f=await boundaryFixture(t,{captureHeaders:true});let nativeStarts=0;f.onPool(()=>{nativeStarts++;});
+ const reads=[
+  ['semantic-data-api/status','/api/data/semantic/status'],
+  ['semantic-data-api/catalog','/api/data/semantic/catalog'],
+  ['semantic-data-api/mapping/context','/api/data/semantic/mapping/context'],
+  ['semantic-data-api/mapping/runs?page=1&pageSize=20','/api/data/semantic/mapping/runs?page=1&pageSize=20'],
+  ['ontology-kernel-api/models/supply/versions/1','/api/ontology/kernel/models/supply/versions/1'],
+  ['ontology-kernel-api/operations/check','/api/ontology/kernel/operations/check'],
+ ];
+ for(const [path,target] of reads){const r=await f.raw('/metaontoos-platform/'+path);assert.equal(r.status,200,path);assert.equal(f.hits.business.at(-1)?.url,target,path);}
+ assert.equal(nativeStarts,0);assert.equal(f.hits.native.length,0);
+ for(const hit of f.hits.business){assert.equal(hit.cookie,'metaontoos_session=a');assert.equal(hit.headers.authorization,'Bearer synthetic-business-transport');assert.equal(hit.headers['x-metaontoos-account-match'],undefined);}
+});
+
+test('semantic gateway validates the frozen account before consuming its transport precondition and retains all domain guards',async t=>{
+ const f=await boundaryFixture(t),path='/metaontoos-platform/semantic-data-api/mapping/context';
+ assert.equal((await f.raw(path,{match:'b'})).status,409);
+ assert.equal((await f.raw(path,{match:null})).status,409);
+ assert.equal((await f.raw(path,{cookie:'expired'})).status,401);
+ assert.equal((await f.raw(path,{'X-MetaOntoOS-Workspace':'another'})).status,400);
+ assert.equal((await f.raw(path+'?workspaceId=another')).status,400);
+ assert.equal((await f.raw('/metaontoos-platform/ontology-kernel-api/commands')).status,405);
+ assert.equal(f.hits.business.length,0);assert.equal(f.hits.native.length,0);
+});
+
+test('semantic gateway preserves dispatched command uncertainty and explicit backend errors',async t=>{
+ const f=await boundaryFixture(t,{captureHeaders:true}),command={operationId:'publish-once',kind:'publishModel',expectedRevision:1,payload:{modelId:'supply',version:'1'}};
+ const call=()=>fetch(f.origin+'/metaontoos-platform/ontology-kernel-api/commands',{method:'POST',headers:{Origin:f.origin,Cookie:'metaontoos_session=a','X-MetaOntoOS-Account-Match':'a','Content-Type':'application/json'},body:JSON.stringify(command)});
+ const result=await call();assert.equal(result.status,200);assert.deepEqual(await result.json(),{state:'unknown',operationId:command.operationId,reconciliationRequired:true});
+ assert.equal(f.hits.business.length,1);assert.equal(f.hits.business[0].url,'/api/ontology/kernel/commands');assert.deepEqual(JSON.parse(f.hits.business[0].raw),command);
+ assert.equal(f.hits.business[0].headers['x-metaontoos-account-match'],undefined);assert.equal(f.hits.native.length,0);
+ f.businessStatus(503);const unavailable=await f.raw('/metaontoos-platform/semantic-data-api/mapping/context');assert.equal(unavailable.status,503);assert.equal(f.hits.business.length,2);
 });
 
 test('public homepage and login stay public for signed-in accounts while the workbench enforces login',async t=>{
