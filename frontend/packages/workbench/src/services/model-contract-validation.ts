@@ -1,0 +1,49 @@
+import type {ModelDefinition,ModelDirectory,ModelDirectoryQuery,ModelKey,ModelRecord,ModelCommandResult,ModelCommand,ModelRef} from '../contracts/ontology-kernel.ts';
+
+export const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
+export const shape=(v:unknown,keys:string[]):v is Record<string,unknown>=>record(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
+export const count=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
+export const identifier=(v:unknown):v is string=>typeof v==='string'&&v.length>0&&v.length<=128&&v.trim()===v&&v!=='.'&&v!=='..'&&!/[\p{Cc}\p{Cs}%/\\]/u.test(v);
+export const digest=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+export const tag=(v:unknown):v is string=>typeof v==='string'&&v.length>0&&v.length<=256&&!/[\p{Cc}\p{Cs}]/u.test(v);
+export const dataRevision=(v:unknown):v is string=>typeof v==='string'&&/^(0|[1-9][0-9]{0,19})$/.test(v);
+export const status=(v:unknown):v is ModelRecord['status']=>v==='draft'||v==='published';
+export const modelRef=(v:unknown):v is ModelRef=>shape(v,['modelId','version','digest'])&&identifier(v.modelId)&&identifier(v.version)&&digest(v.digest);
+export const sameKey=(a:ModelKey,b:ModelKey)=>a.modelId===b.modelId&&a.version===b.version;
+const unique=(items:unknown[])=>new Set(items).size===items.length;
+
+export function definition(v:unknown):v is ModelDefinition {
+ if(!shape(v,['modelId','version','objectTypes','relationTypes'])||!identifier(v.modelId)||!identifier(v.version)||!Array.isArray(v.objectTypes)||!v.objectTypes.length||!Array.isArray(v.relationTypes))return false;
+ return unique(v.objectTypes.map(t=>t?.id))&&unique(v.relationTypes.map(t=>t?.id))&&v.objectTypes.every(t=>shape(t,['id','properties'])&&identifier(t.id)&&Array.isArray(t.properties)&&unique(t.properties.map(p=>p?.id))&&t.properties.every(p=>shape(p,['id','kind','required'])&&identifier(p.id)&&typeof p.kind==='string'&&['string','number','boolean'].includes(p.kind)&&typeof p.required==='boolean'))&&v.relationTypes.every(t=>shape(t,['id','roles'])&&identifier(t.id)&&Array.isArray(t.roles)&&t.roles.length>0&&unique(t.roles.map(r=>r?.id))&&t.roles.every(r=>shape(r,['id','objectTypeIds','min','max',...(record(r)&&Object.hasOwn(r,'maxRelationsPerObject')?['maxRelationsPerObject']:[])])&&identifier(r.id)&&Array.isArray(r.objectTypeIds)&&r.objectTypeIds.every(identifier)&&unique(r.objectTypeIds)&&count(r.min)&&count(r.max)&&r.max>=r.min&&(!Object.hasOwn(r,'maxRelationsPerObject')||count(r.maxRelationsPerObject)&&r.maxRelationsPerObject>=1)));
+}
+
+/** Browser WebCrypto, matching the kernel's key-sorted JSON canonicalization. */
+export async function canonicalModelDigest(value:ModelDefinition):Promise<string>{
+ const canonical=(v:unknown):string=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':record(v)?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const bytes=new TextEncoder().encode(canonical(value)),result=await globalThis.crypto.subtle.digest('SHA-256',bytes);
+ return Array.from(new Uint8Array(result),b=>b.toString(16).padStart(2,'0')).join('');
+}
+export async function modelRecord(v:unknown,key:ModelKey,revision?:number):Promise<boolean>{
+ return shape(v,['definition','revision','status','digest'])&&definition(v.definition)&&sameKey(v.definition,key)&&count(v.revision)&&v.revision>0&&(revision===undefined||revision===v.revision)&&status(v.status)&&digest(v.digest)&&await canonicalModelDigest(v.definition)===v.digest;
+}
+export function directory(v:unknown,q:ModelDirectoryQuery):v is ModelDirectory {
+ if(!shape(v,['engine','dataRevision','authorizationRevision','items','pagination'])||v.engine!=='neo4j'||!dataRevision(v.dataRevision)||q.dataRevision!==undefined&&q.dataRevision!==v.dataRevision||!tag(v.authorizationRevision)||!Array.isArray(v.items)||!shape(v.pagination,['page','pageSize','total','totalPages']))return false;
+ const p=v.pagination;if(!count(p.page)||p.page!==(q.page??1)||p.page>1000000||!count(p.pageSize)||p.pageSize!==(q.pageSize??20)||!count(p.total)||!count(p.totalPages)||p.totalPages!==Math.max(1,Math.ceil(p.total/p.pageSize))||p.page>p.totalPages||v.items.length!==Math.min(p.pageSize,Math.max(0,p.total-(p.page-1)*p.pageSize)))return false;
+ const seen=new Set<string>(),active=new Set<string>();
+ return v.items.every(m=>{if(!shape(m,['modelId','version','digest','revision','status','active'])||!identifier(m.modelId)||!identifier(m.version)||!digest(m.digest)||!count(m.revision)||m.revision<1||!status(m.status)||typeof m.active!=='boolean'||m.active&&m.status!=='published')return false;
+  const key=JSON.stringify([m.modelId,m.version]);if(seen.has(key)||m.active&&active.has(m.modelId))return false;seen.add(key);if(m.active)active.add(m.modelId);return true;});
+}
+export function commandResult(v:unknown,operationId:string,command?:ModelCommand):v is ModelCommandResult {
+ if(!record(v)||v.operationId!==operationId)return false;
+ if(v.state==='unknown')return shape(v,['state','operationId','reconciliationRequired'])&&v.reconciliationRequired===true;
+ if(v.state==='rejected')return shape(v,['state','operationId','code'])&&tag(v.code);
+ if(v.state==='conflict')return shape(v,['state','operationId','code',...(Object.hasOwn(v,'actualRevision')?['actualRevision']:[])])&&tag(v.code)&&(!Object.hasOwn(v,'actualRevision')||count(v.actualRevision));
+ if(v.state!=='committed'||!shape(v,['state','operationId','receipt'])||!shape(v.receipt,['kind','entityId','revision']))return false;
+ const r=v.receipt;return typeof r.kind==='string'&&['saveModel','publishModel'].includes(r.kind)&&identifier(r.entityId)&&count(r.revision)&&r.revision>0&&(!command||r.kind===command.kind&&r.entityId===command.payload.modelId&&r.revision===command.expectedRevision+1);
+}
+
+/** Complete local preflight shared by UI and transport, before any command becomes pending. */
+export function prepareModelCommand(input:ModelCommand):ModelCommand {
+ if(!shape(input,['operationId','expectedRevision','kind','payload'])||!identifier(input.operationId)||!count(input.expectedRevision)||!(input.kind==='saveModel'?definition(input.payload):input.kind==='publishModel'&&shape(input.payload,['modelId','version'])&&identifier(input.payload.modelId)&&identifier(input.payload.version)))throw Error('请填写有效的模型标识、类型、属性和角色基数。');
+ const frozen=structuredClone(input);if(new TextEncoder().encode(JSON.stringify(frozen)).byteLength>65536)throw Error('模型命令超过 64 KiB，请减少定义后重试。');return frozen;
+}

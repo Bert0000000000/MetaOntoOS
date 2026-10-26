@@ -17,7 +17,7 @@ try{
 async function personalHost(t){
  const directory=await mkdtemp(join(tmpdir(),'personal-host-persistence-')),ctx=new official.Context();let link;
  t.after(async()=>{await ctx.fiber.dispose();if(link)await unlink(link);assert.equal(dirname(resolve(directory)),resolve(tmpdir()));await rm(directory,{recursive:true,force:true});});
- const staged=await curatePersonalRuntime({contextRoot:join(directory,'image-inputs'),clientFile:'.local/platform/plugin/client.js'});
+ const staged=await curatePersonalRuntime({contextRoot:join(directory,'image-inputs'),clientFile:process.env.METAONTOOS_PERSONAL_CLIENT_FILE??'.local/platform/plugin/client.js'});
  link=join(staged.context,'runtime','node_modules');await symlink(fileURLToPath(new URL('../.local/node_modules',import.meta.url)),link,'junction');
  const {inject}=await import(pathToFileURL(join(staged.context,'runtime','host.mjs')).href);
  await ctx.plugin(official.Loader);

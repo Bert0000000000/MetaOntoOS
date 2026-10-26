@@ -20,7 +20,7 @@ function route(path,isKernel){
   if(m&&uuid(m[1]))return{kind:m[2]?'mapping-action':'static',method:m[2]?'POST':'GET',runId:m[1]};return undefined;
  }
  if(!isKernel){if(path==='/status'||path==='/catalog')return{kind:'static',method:'GET'};if(path==='/objects'||path==='/relations')return{kind:'page',method:'GET'};const m=/^\/(objects|relations)\/([^/]+)$/.exec(path);if(m&&segment(m[2])!==undefined)return{kind:'detail',method:'GET'};}
- else{if(path==='/commands')return{kind:'command',method:'POST'};const m=/^\/models\/([^/]+)\/versions\/([^/]+)$/.exec(path);if(m&&segment(m[1])!==undefined&&segment(m[2])!==undefined)return{kind:'detail',method:'GET'};const op=/^\/operations\/([^/]+)$/.exec(path);if(op&&segment(op[1])!==undefined)return{kind:'static',method:'GET'};}
+ else{if(path==='/models')return{kind:'models',method:'GET'};if(path==='/commands')return{kind:'command',method:'POST'};const m=/^\/models\/([^/]+)\/versions\/([^/]+)(\/check)?$/.exec(path);if(m&&segment(m[1])!==undefined&&segment(m[2])!==undefined)return{kind:m[3]?'model-check':'detail',method:m[3]?'POST':'GET'};const op=/^\/operations\/([^/]+)$/.exec(path);if(op&&segment(op[1])!==undefined)return{kind:'static',method:'GET'};}
  return undefined;
 }
 function validQuery(kind,raw){
@@ -29,8 +29,8 @@ function validQuery(kind,raw){
   for(const [k,v]of p)if(!['page','pageSize'].includes(k)||p.getAll(k).length!==1||!/^[1-9][0-9]*$/.test(v)||!count(Number(v))||Number(v)>(k==='page'?1000000:50))return false;
   return true;
  }
- if(kind!=='page'&&kind!=='detail')return false;
- const params=new URLSearchParams(raw),allowed=kind==='page'?['modelId','version','typeId','page','pageSize','dataRevision']:['revision'];
+ if(!['page','detail','models'].includes(kind))return false;
+ const params=new URLSearchParams(raw),allowed=kind==='page'?['modelId','version','typeId','page','pageSize','dataRevision']:kind==='models'?['page','pageSize','dataRevision']:['revision'];
  if(!raw||params.toString()!==raw)return false;
  for(const [key,value]of params){if(!allowed.includes(key)||params.getAll(key).length!==1)return false;
   if(['modelId','version','typeId'].includes(key)&&!id(value))return false;
@@ -92,12 +92,13 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
    res.end(JSON.stringify({state:'unknown',operationId,reconciliationRequired:true}));
   };
   try{
-   let body;if(['command','mapping-check','mapping-action'].includes(target.kind)){
+   let body;if(['command','model-check','mapping-check','mapping-action'].includes(target.kind)){
     if(String(req.headers['content-type']??'').split(';',1)[0].trim().toLowerCase()!=='application/json')return finish(415,'请使用 JSON 业务请求。');
     if(Number(req.headers['content-length'])>65536)return finish(413,'请求超过 64 KiB。');
     try{body=await readRequestBody(req,65536,signal);}catch(e){return finish(signal.aborted?503:e.status??400,'请求读取失败。');}
     let value;try{value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(body));}catch{return finish(400,'本体维护请求无效。');}
     if(target.kind==='command'){if(!validCommand(value))return finish(400,'本体维护请求字段无效。');command=value;operationId=value.operationId;}
+    else if(target.kind==='model-check'){if(!exact(value,['expectedRevision'])||!count(value.expectedRevision))return finish(400,'模型校验字段无效。');}
     else if(target.kind==='mapping-check'){if(!validMappingCheck(value))return finish(400,'对象映射预检字段无效。');}
     else{if(!exact(value,['revision'])||!count(value.revision))return finish(400,'对象映射执行字段无效。');operationId='mapping-'+target.runId;}
    }

@@ -6,6 +6,9 @@ export type RoleDefinition = {id:string;objectTypeIds:string[];min:number;max:nu
 export type RelationType = {id:string;roles:RoleDefinition[]};
 export type ModelDefinition = ModelKey & {objectTypes:ObjectType[];relationTypes:RelationType[]};
 export type ModelRecord = {definition:ModelDefinition;revision:number;status:'draft'|'published';digest:string};
+export type ModelDirectoryQuery = {page?:number;pageSize?:number;dataRevision?:string};
+export type ModelDirectory = {engine:'neo4j';dataRevision:string;authorizationRevision:string;items:Array<ModelRef&{revision:number;status:ModelRecord['status'];active:boolean}>;pagination:{page:number;pageSize:number;total:number;totalPages:number}};
+export type ModelCheck = {model:ModelRef;revision:number;status:ModelRecord['status'];valid:boolean;issues:Array<{code:string}>};
 export type ObjectInput = {objectId:string;model:ModelRef;typeId:string;values:Record<string,string|number|boolean>};
 export type SourceRef={kind:'http-snapshot';datasetId:string;sourceId:string;runId:string;row:number;keyDigest:string;inputDigest:string;mappingRunId:string;planDigest:string};
 export type ObjectRecord = ObjectInput & {revision:number;source?:SourceRef};
@@ -42,6 +45,7 @@ export interface KernelTransaction {
   saveOperation(record:OperationRecord):Promise<void>;
   /** Optional browse capability; older kernel-only adapters need not implement it. */
   getDataRevision?():Promise<string>;
+  listModels?(query:{offset:number;limit:number}):Promise<{items:ModelRecord[];total:number}>;
   listPublishedModels?():Promise<ModelRecord[]>;
   listEntityIds?(kind:'objects'|'relations',query:ModelKey&{typeId?:string;offset:number;limit:number}):Promise<{ids:string[];total:number}>;
 }

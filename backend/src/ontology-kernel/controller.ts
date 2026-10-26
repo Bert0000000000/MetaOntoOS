@@ -1,7 +1,7 @@
 import {Body,Controller,Get,HttpCode,Param,Post,Req} from '@nestjs/common';
 import type {VerifiedIdentity} from '../identity/service.ts';
 import {DomainError} from '../ontology/domain.ts';
-import {KernelError,type Command} from './contracts.ts';
+import {KernelError,type Command,type ModelDirectoryQuery} from './contracts.ts';
 import {PlatformKernelService} from './platform-service.ts';
 import type {SemanticQuery} from '../../../frontend/packages/workbench/src/contracts/semantic-data.ts';
 interface Request {url:string;headers:Record<string,string|undefined>;identity?:VerifiedIdentity}
@@ -12,15 +12,17 @@ export function publicSemanticId(value:unknown):string {
  if(typeof value!=='string'||!value||value.length>128||value.trim()!==value||value==='.'||value==='..'||/[\p{Cc}\p{Cs}%/\\]/u.test(value))invalid();return value as string;
 }
 function integer(value:string|undefined,fallback?:number,max=Number.MAX_SAFE_INTEGER):number|undefined {if(value===undefined)return fallback;if(!/^(0|[1-9][0-9]*)$/.test(value))invalid();const n=Number(value);if(!Number.isSafeInteger(n)||n>max)invalid();return n;}
-export function semanticRequest(request:Pick<Request,'url'|'headers'>,kind:'none'|'detail'|'page'):SemanticQuery|{revision?:number}|undefined {
+export function semanticRequest(request:Pick<Request,'url'|'headers'>,kind:'none'|'detail'|'page'|'models'):SemanticQuery|ModelDirectoryQuery|{revision?:number}|undefined {
  if(Object.keys(request.headers).some(semanticIdentityHeader))throw new DomainError('语义请求不得声明身份。',422,'CALLER_IDENTITY_FORBIDDEN');
- const url=new URL(request.url,'http://localhost'),allowed=kind==='none'?[]:kind==='detail'?['revision']:['modelId','version','typeId','page','pageSize','dataRevision'];const values:Record<string,string>={};
+ const url=new URL(request.url,'http://localhost'),allowed=kind==='none'?[]:kind==='detail'?['revision']:kind==='models'?['page','pageSize','dataRevision']:['modelId','version','typeId','page','pageSize','dataRevision'];const values:Record<string,string>={};
+ if(kind==='models'&&request.url.includes('?')&&(!url.searchParams.size||url.searchParams.toString()!==request.url.slice(request.url.indexOf('?')+1)))invalid();
  for(const [key,value] of url.searchParams){if(!allowed.includes(key)||Object.hasOwn(values,key))invalid();values[key]=value;}
  if(kind==='none')return;
  if(kind==='detail')return values.revision===undefined?{}:{revision:integer(values.revision)};
- const modelId=publicSemanticId(values.modelId),version=publicSemanticId(values.version),page=integer(values.page,1,1000000)!,pageSize=integer(values.pageSize,20,50)!;if(page<1||pageSize<1)invalid();
+ const page=integer(values.page,1,1000000)!,pageSize=integer(values.pageSize,20,50)!;if(page<1||pageSize<1)invalid();
  if(values.dataRevision!==undefined&&!/^(0|[1-9][0-9]{0,19})$/.test(values.dataRevision))invalid();
- return {modelId,version,page,pageSize,...(values.typeId===undefined?{}:{typeId:publicSemanticId(values.typeId)}),...(values.dataRevision===undefined?{}:{dataRevision:values.dataRevision})};
+ const pagination={page,pageSize,...(values.dataRevision===undefined?{}:{dataRevision:values.dataRevision})};if(kind==='models')return pagination;
+ return {modelId:publicSemanticId(values.modelId),version:publicSemanticId(values.version),...pagination,...(values.typeId===undefined?{}:{typeId:publicSemanticId(values.typeId)})};
 }
 export function semanticCommand(input:unknown):Omit<Command,'workspaceId'> {
  if(!input||typeof input!=='object'||Array.isArray(input))invalid();const value=input as Record<string,unknown>;
@@ -32,7 +34,11 @@ export function semanticCommand(input:unknown):Omit<Command,'workspaceId'> {
   else if(key!=='values')visit(item);
  }};visit(value.payload);return value as Omit<Command,'workspaceId'>;
 }
-async function response<T>(run:()=>Promise<T>):Promise<T>{try{return await run();}catch(error){if(error instanceof KernelError){const status=error.code==='FORBIDDEN'?403:error.code==='SEMANTIC_REVISION_CHANGED'?409:error.code==='SEMANTIC_RESPONSE_TOO_LARGE'?422:503;throw new DomainError(status===403?'当前身份没有此操作的权限。':'语义服务暂不可用。',status,error.code);}throw error;}}
+function modelCheckRevision(input:unknown):number {
+ if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==1||!Object.hasOwn(input,'expectedRevision')||Buffer.byteLength(JSON.stringify(input),'utf8')>65536)invalid();
+ const value=(input as {expectedRevision:unknown}).expectedRevision;if(!Number.isSafeInteger(value)||Number(value)<0)invalid();return value as number;
+}
+async function response<T>(run:()=>Promise<T>):Promise<T>{try{return await run();}catch(error){if(error instanceof KernelError){const status=error.code==='FORBIDDEN'?403:['SEMANTIC_REVISION_CHANGED','REVISION_CONFLICT','AUTHORIZATION_CHANGED'].includes(error.code)?409:error.code==='MODEL_NOT_FOUND'?404:error.code==='SEMANTIC_RESPONSE_TOO_LARGE'?422:503;throw new DomainError(status===403?'当前身份没有此操作的权限。':'语义服务暂不可用。',status,error.code);}throw error;}}
 export function semanticControllers(service:PlatformKernelService){
  const id=(value:string)=>publicSemanticId(value);
  const revision=(request:Request)=>(semanticRequest(request,'detail') as {revision?:number}).revision;
@@ -47,6 +53,8 @@ export function semanticControllers(service:PlatformKernelService){
  }
  @Controller('api/ontology/kernel')
  class OntologyKernelController {
+  @Get('models') models(@Req() request:Request){const query=semanticRequest(request,'models') as ModelDirectoryQuery;return response(()=>service.models(request.identity,query));}
+  @Post('models/:modelId/versions/:version/check') @HttpCode(200) checkModel(@Req() request:Request,@Param('modelId') modelId:string,@Param('version') version:string,@Body() input:unknown){semanticRequest(request,'none');const expected=modelCheckRevision(input);return response(()=>service.checkModel(request.identity,id(modelId),id(version),expected));}
   @Post('commands') @HttpCode(200) command(@Req() request:Request,@Body() input:unknown){semanticRequest(request,'none');const command=semanticCommand(input);return response(()=>service.command(request.identity,command));}
   @Get('models/:modelId/versions/:version') model(@Req() request:Request,@Param('modelId') modelId:string,@Param('version') version:string){const r=revision(request);return response(()=>service.model(request.identity,id(modelId),id(version),r));}
   @Get('operations/:id') operation(@Req() request:Request,@Param('id') value:string){semanticRequest(request,'none');return response(()=>service.operation(request.identity,id(value)));}

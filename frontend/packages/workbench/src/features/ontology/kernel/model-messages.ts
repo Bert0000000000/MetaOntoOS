@@ -1,0 +1,20 @@
+const messages:Record<string,string>={
+ REVISION_CONFLICT:'模型修订已变化。输入已保留，请明确放弃后读取当前版本，再合并修改。',
+ MODEL_IMMUTABLE:'已发布版本不可修改，请复制新版本。',MODEL_NOT_FOUND:'模型版本不存在，请刷新目录。',
+ FORBIDDEN:'当前账号没有此操作的权限，请联系管理员。',AUTHORIZATION_CHANGED:'权限已变化，请重新读取后再操作。',
+ SEMANTIC_REVISION_CHANGED:'模型目录已变化，请刷新目录。',MODEL_DIRECTORY_UNAVAILABLE:'模型目录暂不可用，请重试。',
+ SEMANTIC_UNCONFIGURED:'模型服务尚未配置，请配置 Neo4j 后重新读取。',SEMANTIC_UNAVAILABLE:'模型服务暂不可用，请重新读取。',
+ EMPTY_MODEL:'至少需要一个对象类型。',DUPLICATE_DEFINITION:'同一范围内的类型、属性或角色标识不能重复。',
+ INVALID_IDENTIFIER:'标识不能为空，最长 128 字，且不能包含路径符号、百分号或控制字符。',
+ INVALID_PROPERTY:'属性类型须为文本、数字或布尔值，并选择是否必填。',EMPTY_ROLES:'每个关系类型至少需要一个参与角色。',
+ CARDINALITY:'角色基数必须为非负整数，最大数量不能小于最小数量；每对象关系上限至少为 1。',
+ UNKNOWN_OBJECT_TYPE:'角色包含未选择或已移除的对象类型，请在允许对象类型中修正。',
+ OPERATION_CONFLICT:'操作标识已对应其他命令，请保留输入并核对原操作。',
+ AUTHORIZATION_UNAVAILABLE:'权限服务暂不可用，请稍后重新读取。',
+ MODEL_API_UNAVAILABLE:'模型服务暂不可用，请重新读取。',INVALID_MODEL_RESPONSE:'模型响应与请求不一致，请重新读取。',
+ MODEL_RESPONSE_TOO_LARGE:'模型响应超过 2 MiB，请缩小页面后重试。',
+};
+export function modelIssue(code:string):string{return messages[code]??'模型操作未完成，请核对输入或重新读取。';}
+export function modelError(error:unknown):string{
+ const e=error as {code?:string;message?:string};return e?.code?modelIssue(e.code)+'（'+e.code+'）':e?.message??'模型操作未完成，请重试。';
+}

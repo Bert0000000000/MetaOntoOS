@@ -37,6 +37,16 @@ class GraphTransaction implements KernelTransaction {
     if(rows.length>1000)throw new KernelError('SEMANTIC_RESPONSE_TOO_LARGE','Catalog is too large');
     const result:ModelRecord[]=[];for(const row of rows){const record=await this.getModel(row as ModelKey);if(record)result.push(record);}return result;
   }
+  async listModels(query:{offset:number;limit:number}):Promise<{items:ModelRecord[];total:number}>{
+    if(!Number.isSafeInteger(query.offset)||query.offset<0||query.offset>49999950||!Number.isSafeInteger(query.limit)||query.limit<1||query.limit>50)throw new KernelError('INVALID_REQUEST','Invalid model page');
+    const match=`MATCH (i:OntoKernelModel {namespace:$namespace,workspaceId:$workspaceId})-[:HAS_REVISION]->(r:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId}) WHERE r.revision=i.currentRevision`;
+    const [count]=await this.query(match+' RETURN count(i) AS total');
+    if(!Number.isSafeInteger(count?.total)||count!.total<0)throw new KernelError('STORE_PROTOCOL_FAILED','Invalid model count');
+    const rows=await this.query(match+' RETURN i.modelId AS modelId,i.version AS version ORDER BY modelId,version SKIP $offset LIMIT $limit',query);
+    const items:ModelRecord[]=[];
+    for(const row of rows){const record=await this.getModel(row as ModelKey);if(!record)throw new KernelError('SEMANTIC_REVISION_CHANGED','Model changed during listing');items.push(record);}
+    return {items,total:count!.total};
+  }
   async listEntityIds(kind:'objects'|'relations',query:ModelKey&{typeId?:string;offset:number;limit:number}):Promise<{ids:string[];total:number}>{
     // Labels are selected from this closed enum; all user values remain parameters.
     const label=kind==='objects'?'OntoKernelObject':'OntoKernelRelation',revisionLabel=kind==='objects'?'OntoKernelObjectRevision':'OntoKernelRelationRevision',id=kind==='objects'?'objectId':'relationId';
