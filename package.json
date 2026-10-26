@@ -9,6 +9,8 @@
     "dev:stop": "node scripts/development.mjs stop",
     "dev:test": "node --test scripts/tests/*.test.mjs",
     "auth:configure": "node scripts/configure-auth.mjs",
-    "auth:setup": "node scripts/auth-setup.mjs"
+    "auth:setup": "node scripts/auth-setup.mjs",
+    "data:setup": "node scripts/ontology-storage.mjs setup",
+    "data:status": "node scripts/ontology-storage.mjs status"
   }
 }
