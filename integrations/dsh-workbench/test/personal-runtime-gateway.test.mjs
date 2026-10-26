@@ -153,6 +153,38 @@ test('published Team state authenticates to the backend without forwarding host 
  assert.equal(nativeAuthorization,undefined);
  assert.equal(JSON.stringify(envelope).includes('synthetic-business-transport'),false);
 });
+test('official plugin market switches reach only the owning native runtime',async t=>{
+ const f=await boundaryFixture(t);
+ const name='@deepseek-ai/dsh-experimental-plugin-market-bundle';
+ const call=(args,match='a')=>fetch(f.origin+'/api/pluginManager/setBundleEnabled',{method:'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':match},body:JSON.stringify({type:'client-request',rpcId:'market-switch',method:'pluginManager/setBundleEnabled',payload:{args}})});
+ for(const enabled of [true,false]){
+  assert.equal((await call({name,enabled})).status,200);
+  assert.equal(f.hits.native.at(-1).cookie,'synthetic_native=a; metaontoos_session=a');
+  assert.deepEqual(JSON.parse(f.hits.native.at(-1).raw).payload.args,{name,enabled});
+ }
+ const forwarded=f.hits.native.length;
+ assert.equal((await call({name,enabled:true},'b')).status,409);
+ for(const args of [{name,enabled:'true'},{name,enabled:true,extra:1},{name:'@deepseek-ai/dsh-base',enabled:false}])assert.equal((await call(args)).status,403);
+ assert.equal(f.hits.native.length,forwarded);
+ assert.deepEqual(f.dshFeatureWrites,[]);
+});
+
+test('official plugin market Remote methods cross the account gateway',async t=>{
+ const f=await boundaryFixture(t);
+ const url='https://market.example/index.json';
+ const call=(method,args)=>fetch(f.origin+'/api/'+method,{method:'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':'a'},body:JSON.stringify({type:'client-request',rpcId:'market-method',method,payload:{args}})});
+ for(const [method,args]of [['pluginMarket/listIndexes',{}],['pluginMarket/setIndexes',{urls:[url]}],['pluginMarket/search',{url,query:{sort:{kind:'index'},offset:0,limit:24}}]]){
+  assert.equal((await call(method,args)).status,200,method);
+  assert.equal(f.hits.native.at(-1).url,'/api/'+method);
+  assert.equal(f.hits.native.at(-1).cookie,'synthetic_native=a; metaontoos_session=a');
+  assert.deepEqual(JSON.parse(f.hits.native.at(-1).raw).payload.args,args);
+ }
+ const forwarded=f.hits.native.length;
+ for(const method of ['pluginMarket/entry','pluginMarket/install','pluginMarket/unknown'])assert.equal((await call(method,{})).status,403,method);
+ for(const args of [null,[],JSON.parse('{"__proto__":{}}'),{text:'x'.repeat(256*1024)}])assert.equal((await call('pluginMarket/search',args)).status,403);
+ assert.equal(f.hits.native.length,forwarded);
+});
+
 test('official subagent switch and shared subagents flag are one published value',async t=>{
  const f=await boundaryFixture(t);f.setRole(true);
  f.onNative(async(req,res,raw)=>{

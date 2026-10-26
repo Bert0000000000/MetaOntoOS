@@ -13,6 +13,7 @@ const preferenceNamespaces=new Set(['locale','ui-theme','ui-conversation','ui-se
 const namespaces=new Set([...modelNamespaces,...preferenceNamespaces]);
 const administrationNamespaces=new Set(['agent-preset-registry','ui-settings','agent-loop','shell','subagent','subagent-model-selection','web-search-deepseek','cotTranslation']);
 const adminMethods=new Set(['pluginManager/listBundles','pluginManager/listPlugins','pluginManager/listVersionExemptions','pluginManager/registries','pluginManager/inspect','pluginManager/installBundle','pluginManager/removeBundle','pluginManager/setBundleEnabled','pluginManager/setVersionExemption','pluginManager/cancelInstall','pluginManager/waitForInstall','pluginInventory/list','pluginRegistryProbe/fastest',
+ 'pluginMarket/listIndexes','pluginMarket/setIndexes','pluginMarket/search',
  'dynamicCordisRunner/getClientCode','dynamicCordisRunner/inventory','dynamicCordisRunner/invoke','dynamicCordisRunner/reportClientGuardFailure','dynamicCordisRunner/reportRenderFailure','dynamicCordisRunner/resolveInspectQuery','dynamicCordisRunner/resolveRequestRun','dynamicCordisRunner/runHostHalf','dynamicCordisRunner/settleUserRun','dynamicCordisRunner/stopFromPanel','dynamicCordisRunner/syncInspectManifest','dynamicCordisRunner/undefineFromPanel']);
 // Official plugin-page switches address profile rows by their live entry id.
 // Keep the bare management ids for native callers and existing saved settings.
@@ -31,6 +32,7 @@ const configurableBundles=new Set([
  '@deepseek-ai/dsh-experimental-session-titles-bundle',
  '@deepseek-ai/dsh-experimental-terminal-bundle',
  '@deepseek-ai/dsh-experimental-session-search',
+ '@deepseek-ai/dsh-experimental-plugin-market-bundle',
  '@deepseek-ai/dsh-experimental-tool-worktree',
  '@deepseek-ai/dsh-subagent-claude-code',
  '@deepseek-ai/dsh-subagent-codex',
