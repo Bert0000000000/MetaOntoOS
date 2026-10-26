@@ -34,7 +34,22 @@ export function createStorageRuntime({checkout,topology,run=runQuiet,fetcher=fet
   }
   const secureDirectory=protectDirectory??(async directory=>{
     if(process.platform!=='win32'){await chmod(directory,0o700);return;}
-    await powershell(`$sid=[System.Security.Principal.WindowsIdentity]::GetCurrent().User; $acl=New-Object System.Security.AccessControl.DirectorySecurity; $acl.SetOwner($sid); $acl.SetAccessRuleProtection($true,$false); foreach($id in @($sid,(New-Object System.Security.Principal.SecurityIdentifier('S-1-5-18')))){ $rule=New-Object System.Security.AccessControl.FileSystemAccessRule($id,'FullControl','ContainerInherit,ObjectInherit','None','Allow'); $acl.AddAccessRule($rule) }; Set-Acl -LiteralPath $env:METAONTOOS_ACL_DESTINATION -AclObject $acl`,{METAONTOOS_ACL_DESTINATION:directory});
+    // Load and persist only the DACL. Set-Acl on a fresh security descriptor can
+    // request SACL privileges when applied again to an already protected directory.
+    await powershell(`
+      $path=$env:METAONTOOS_ACL_DESTINATION;
+      $sid=[System.Security.Principal.WindowsIdentity]::GetCurrent().User;
+      $owner=[System.IO.Directory]::GetAccessControl($path,[System.Security.AccessControl.AccessControlSections]::Owner).GetOwner([System.Security.Principal.SecurityIdentifier]);
+      if($owner.Value -ne $sid.Value){throw 'PRIVATE_DIRECTORY_OWNER_REJECTED'};
+      $acl=[System.IO.Directory]::GetAccessControl($path,[System.Security.AccessControl.AccessControlSections]::Access);
+      $acl.SetAccessRuleProtection($true,$false);
+      foreach($rule in @($acl.GetAccessRules($true,$false,[System.Security.Principal.SecurityIdentifier]))){$acl.RemoveAccessRuleSpecific($rule)};
+      foreach($id in @($sid,(New-Object System.Security.Principal.SecurityIdentifier('S-1-5-18')))){
+        $rule=New-Object System.Security.AccessControl.FileSystemAccessRule($id,'FullControl','ContainerInherit,ObjectInherit','None','Allow');
+        $acl.AddAccessRule($rule)
+      };
+      [System.IO.Directory]::SetAccessControl($path,$acl)
+    `,{METAONTOOS_ACL_DESTINATION:directory});
   });
   const preserveAcl=copyAcl??(async(source,destination)=>{
     if(process.platform==='win32')await powershell('Get-Acl -LiteralPath $env:METAONTOOS_ACL_SOURCE | Set-Acl -LiteralPath $env:METAONTOOS_ACL_DESTINATION',{METAONTOOS_ACL_SOURCE:source,METAONTOOS_ACL_DESTINATION:destination});

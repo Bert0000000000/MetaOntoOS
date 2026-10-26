@@ -6,6 +6,11 @@ import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 const runtime = await import('../ontology-storage.mjs').catch(error=>{if(error.code==='ERR_MODULE_NOT_FOUND')return {};throw error;});
 
+function inspectAcl(path) {
+  const script="$ErrorActionPreference='Stop'; $a=Get-Acl -LiteralPath $env:TEST_STORAGE_ACL_PATH; [pscustomobject]@{sddl=$a.Sddl;protected=$a.AreAccessRulesProtected;current=[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value;principals=@($a.Access | ForEach-Object {$_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value})}|ConvertTo-Json -Compress";
+  return JSON.parse(execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(script,'utf16le').toString('base64')],{windowsHide:true,encoding:'utf8',stdio:['ignore','pipe','pipe'],env:{...process.env,PSModulePath:join(process.env.SystemRoot,'System32/WindowsPowerShell/v1.0/Modules'),TEST_STORAGE_ACL_PATH:path}}));
+}
+
 async function fixture(t,options={}) {
   const directory=await mkdtemp(join(tmpdir(),'ontology-storage-'));
   t.after(()=>rm(directory,{recursive:true,force:true}));
@@ -100,16 +105,24 @@ test('read-only graph probe accepts actual query success and rejects redirect/er
 
 test('Windows private directory and receipt allow only current user and SYSTEM while config ACL survives replacement',{skip:process.platform!=='win32'},async t=>{
   const {io,runtimeRoot,configuration}=await fixture(t,{protectDirectory:undefined,copyAcl:undefined});
-  const inspectAcl=path=>{
-    const script="$ErrorActionPreference='Stop'; $a=Get-Acl -LiteralPath $env:TEST_STORAGE_ACL_PATH; [pscustomobject]@{sddl=$a.Sddl;protected=$a.AreAccessRulesProtected;current=[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value;principals=@($a.Access | ForEach-Object {$_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value})}|ConvertTo-Json -Compress";
-    return JSON.parse(execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(script,'utf16le').toString('base64')],{windowsHide:true,encoding:'utf8',stdio:['ignore','pipe','pipe'],env:{...process.env,PSModulePath:join(process.env.SystemRoot,'System32/WindowsPowerShell/v1.0/Modules'),TEST_STORAGE_ACL_PATH:path}}));
-  };
   const configFile=join(runtimeRoot,'backend-config.json'),before=inspectAcl(configFile);
   await io.lock(async()=>{await io.writeReceipt({password:'test-only'},null);await io.addKernel(configuration,{test:true});});
   assert.equal(inspectAcl(configFile).sddl,before.sddl);
   const directoryAcl=inspectAcl(join(runtimeRoot,'ontology-storage')),receiptAcl=inspectAcl(join(runtimeRoot,'ontology-storage','receipt.json'));
   assert.equal(directoryAcl.protected,true);
   for(const acl of [directoryAcl,receiptAcl])assert.deepEqual([...new Set(acl.principals)].sort(),['S-1-5-18',acl.current].sort());
+});
+
+test('Windows repeat lock preserves a nonempty protected private directory and original credentials',{skip:process.platform!=='win32'},async t=>{
+  const {io,runtimeRoot}=await fixture(t,{protectDirectory:undefined,copyAcl:undefined});
+  const receipt={password:'retained-test-password',ownerId:'retained-test-owner'};
+  await io.lock(()=>io.writeReceipt(receipt,null));
+  const directory=join(runtimeRoot,'ontology-storage'),before=inspectAcl(directory);
+  await io.lock(async()=>{assert.deepEqual(await io.readReceipt(),receipt);});
+  await assert.rejects(io.lock(async()=>{throw new Error('test-operation-failed');}),/test-operation-failed/);
+  await io.lock(async()=>{assert.deepEqual(await io.readReceipt(),receipt);});
+  assert.equal(inspectAcl(directory).sddl,before.sddl);
+  assert.deepEqual([...new Set(inspectAcl(join(directory,'receipt.json')).principals)].sort(),['S-1-5-18',before.current].sort());
 });
 
 test('Supabase administrator target and restricted application role are verified before migration',async t=>{
