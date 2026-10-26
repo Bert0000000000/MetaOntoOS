@@ -1,0 +1,212 @@
+{
+  "at": "2026-10-26T03:45:41.688Z",
+  "productSource": "9fe665a873be4e3405104478824a5c3c1b404441",
+  "runtime": {
+    "platformOrigin": "http://127.0.0.1:3103",
+    "apiOrigin": "http://127.0.0.1:3104",
+    "graphOrigin": "http://127.0.0.1:56643",
+    "namespace": "metaontoos_local"
+  },
+  "model": {
+    "modelId": "本地初始化验收_20261026",
+    "version": "1",
+    "revision": 2,
+    "status": "published",
+    "digest": "94089d0f51feb11e7e0144f012cb18bdc50a80754bb0858e2e8318e1a6eb2d1e"
+  },
+  "source": {
+    "id": "845c2318-e314-41ba-9fe9-5504e24360ff",
+    "status": "disabled",
+    "revision": 1
+  },
+  "dataset": {
+    "id": "5e42af9e1997fa8732733005f07911ffb8220529c2e77198157d3539a8d7b933",
+    "currentRunId": "47987fa3-b04b-4558-ba2e-5de41c9bf64d",
+    "currentCount": 2
+  },
+  "snapshots": [
+    {
+      "id": "5471ec49-be2e-4cc5-afd0-45b454b9ccc2",
+      "status": "succeeded",
+      "complete": true,
+      "row_count": 2
+    },
+    {
+      "id": "87473a86-0473-4cda-84ca-c13bee09274a",
+      "status": "succeeded",
+      "complete": true,
+      "row_count": 2
+    },
+    {
+      "id": "47987fa3-b04b-4558-ba2e-5de41c9bf64d",
+      "status": "succeeded",
+      "complete": true,
+      "row_count": 2
+    }
+  ],
+  "mappingRuns": [
+    {
+      "id": "fbd13eb5-a370-4960-a6e1-8d0f19d9cf23",
+      "status": "blocked",
+      "revision": 0,
+      "summary": {
+        "totalRows": 2,
+        "validRows": 1,
+        "issueCount": 1,
+        "createCount": 1,
+        "updateCount": 0
+      },
+      "comparison": null
+    },
+    {
+      "id": "59f75789-c834-41b2-8cd2-8f79f4adee7d",
+      "status": "committed",
+      "revision": 2,
+      "summary": {
+        "totalRows": 2,
+        "validRows": 2,
+        "issueCount": 0,
+        "createCount": 2,
+        "updateCount": 0
+      },
+      "comparison": {
+        "resolved": 1,
+        "remaining": 0,
+        "unmatched": 0,
+        "previousRunId": "fbd13eb5-a370-4960-a6e1-8d0f19d9cf23"
+      },
+      "outcome": {
+        "state": "committed",
+        "receipt": {
+          "kind": "materializeObjects",
+          "entityId": "59f75789-c834-41b2-8cd2-8f79f4adee7d",
+          "revision": 1
+        }
+      }
+    },
+    {
+      "id": "ca2ca70b-7aa1-4c32-a12b-644a29197cbd",
+      "status": "committed",
+      "revision": 2,
+      "summary": {
+        "totalRows": 2,
+        "validRows": 2,
+        "issueCount": 0,
+        "createCount": 0,
+        "updateCount": 2
+      },
+      "comparison": {
+        "resolved": 0,
+        "remaining": 0,
+        "unmatched": 0,
+        "previousRunId": "59f75789-c834-41b2-8cd2-8f79f4adee7d"
+      },
+      "outcome": {
+        "state": "committed",
+        "receipt": {
+          "kind": "materializeObjects",
+          "entityId": "ca2ca70b-7aa1-4c32-a12b-644a29197cbd",
+          "revision": 1
+        }
+      }
+    }
+  ],
+  "objects": [
+    {
+      "objectId": "src_1de3385a3d480bbcc5ad5152babff21ed4b2c8f0e6dbd83fa2bcb5b6779961c0",
+      "revision": 1,
+      "values": {
+        "name": "初始化验收产品乙",
+        "price": 25.5
+      }
+    },
+    {
+      "objectId": "src_1de3385a3d480bbcc5ad5152babff21ed4b2c8f0e6dbd83fa2bcb5b6779961c0",
+      "revision": 2,
+      "values": {
+        "name": "初始化验收产品乙",
+        "price": 25.5
+      }
+    },
+    {
+      "objectId": "src_b351251d9038e47cbaca3db29abee042c547f168628e0826c4528997728d4373",
+      "revision": 1,
+      "values": {
+        "name": "初始化验收产品甲",
+        "price": 12.5
+      }
+    },
+    {
+      "objectId": "src_b351251d9038e47cbaca3db29abee042c547f168628e0826c4528997728d4373",
+      "revision": 2,
+      "values": {
+        "name": "初始化验收产品甲",
+        "price": 13.5
+      }
+    }
+  ],
+  "graph": {
+    "nodes": 27,
+    "sha256": "1956062dfea8c09ebcaef58660baac5a3f19df8987beeb882629b4eadee5d200",
+    "labelCounts": {
+      "OntoKernelActiveModel": 1,
+      "OntoKernelEntity": 27,
+      "OntoKernelModel": 1,
+      "OntoKernelModelRevision": 2,
+      "OntoKernelObject": 2,
+      "OntoKernelObjectRevision": 4,
+      "OntoKernelObjectType": 2,
+      "OntoKernelOperation": 4,
+      "OntoKernelPropertyDefinition": 4,
+      "OntoKernelRelationType": 2,
+      "OntoKernelRoleDefinition": 4,
+      "OntoKernelWorkspace": 1
+    }
+  },
+  "checks": {
+    "originalBadSnapshotUnchanged": true,
+    "originalBusinessRowsPreserved": true,
+    "graphRestartUnchanged": true,
+    "temporarySourceDisabled": true,
+    "temporaryNetworkRestored": true,
+    "fixtureClosed": true,
+    "oldPreviewListenersPreserved": 8
+  },
+  "tests": {
+    "backend": {
+      "passed": 338,
+      "failed": 0
+    },
+    "database": {
+      "passed": 153,
+      "failed": 0
+    },
+    "frontend": {
+      "passed": 520,
+      "failed": 0
+    },
+    "integration": {
+      "total": 543,
+      "passed": 542,
+      "failed": 0,
+      "skipped": 1
+    },
+    "development": {
+      "passed": 35,
+      "failed": 0
+    }
+  },
+  "logHashes": {
+    "test.log": "a4e076cb57ea3c41360a5125df0336e8a54338b2876b556ba9fa7ba54a944951",
+    "test-db.log": "177d4915df4403e58de627ec060d12557de4ba9e91152cab4d3df8ef2b16da20",
+    "frontend.log": "471a4fa00467641893d19c2fd5be688f3e9a39c3639fa3ebe164e317b99ce964",
+    "integration.log": "64a259324a0e04f5bd210a700b23b762957151ba597a6f9f19444d10ca168e95",
+    "bootstrap-acl-tests.log": "bb67e860f8f09f43ba2ce750b2f4eed3d019e7bf0296e545852c3a5b8652afb3",
+    "setup-main-fixed.log": "7a68b9f41cdd9dd3640e93604ebfc87a740d9c25ed315d5202dada7f8d39eb93",
+    "setup-repeat-1.log": "7a68b9f41cdd9dd3640e93604ebfc87a740d9c25ed315d5202dada7f8d39eb93",
+    "setup-repeat-2.log": "7a68b9f41cdd9dd3640e93604ebfc87a740d9c25ed315d5202dada7f8d39eb93",
+    "graph-restart.json": "c00f23de8294d0134a5f739e1fbeff99f28cf9d34b3d5f0719874ea2b78bc5a1",
+    "business-readback.json": "057b5a6c404bf57ec67b286fc9d0badcf96cef864d6982d29ba4fb661665d540",
+    "browser-before-final-restart.json": "633849ab70d9a887cfb963022b40f9d81a78e3f17372ff06b0829d245c8b000b"
+  }
+}
