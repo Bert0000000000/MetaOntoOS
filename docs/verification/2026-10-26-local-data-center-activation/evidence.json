@@ -21,6 +21,7 @@
   },
   "dataset": {
     "id": "5e42af9e1997fa8732733005f07911ffb8220529c2e77198157d3539a8d7b933",
+    "status": "disabled",
     "currentRunId": "47987fa3-b04b-4558-ba2e-5de41c9bf64d",
     "currentCount": 2
   },
@@ -170,7 +171,9 @@
     "temporarySourceDisabled": true,
     "temporaryNetworkRestored": true,
     "fixtureClosed": true,
-    "oldPreviewListenersPreserved": 8
+    "oldPreviewListenersPreserved": 8,
+    "temporaryDatasetDisabled": true,
+    "disabledSourceReadWasExpectedPolicyDenial": true
   },
   "tests": {
     "backend": {
@@ -206,7 +209,8 @@
     "setup-repeat-1.log": "7a68b9f41cdd9dd3640e93604ebfc87a740d9c25ed315d5202dada7f8d39eb93",
     "setup-repeat-2.log": "7a68b9f41cdd9dd3640e93604ebfc87a740d9c25ed315d5202dada7f8d39eb93",
     "graph-restart.json": "c00f23de8294d0134a5f739e1fbeff99f28cf9d34b3d5f0719874ea2b78bc5a1",
-    "business-readback.json": "057b5a6c404bf57ec67b286fc9d0badcf96cef864d6982d29ba4fb661665d540",
-    "browser-before-final-restart.json": "633849ab70d9a887cfb963022b40f9d81a78e3f17372ff06b0829d245c8b000b"
+    "business-readback.json": "af4753ae490a91d06cb612ea2f8eb80292b3dd12b7c0951be294602df2cbffdc",
+    "browser-before-final-restart.json": "633849ab70d9a887cfb963022b40f9d81a78e3f17372ff06b0829d245c8b000b",
+    "disabled-source-read-observation.json": "1570ae45f391123a4c89fc998b8753900195b20d636d369cd40f1023cab032c9"
   }
 }
