@@ -166,6 +166,67 @@ class CloudOntologyTests(unittest.TestCase):
                 module.activate(self.root, resources, query=lambda _, **kwargs: {'data': {'values': [[1]]}})
             self.assertEqual((self.root / 'backend-config.json').read_bytes(), self.before['backend-config.json'])
 
+    def test_compose_named_volume_bindings_activate_and_preserve_existing_credentials(self):
+        module = self.module()
+        module.prepare(self.root, {})
+        state = (self.root / 'ontology-state.json').read_bytes()
+        resources = self.resources(module)
+        # Docker Compose 2.40.3 uses HostConfig.Binds even for named volumes.
+        resources['container']['HostConfig']['Binds'] = [
+            'metaontoos_ontology_data:/data:rw', 'metaontoos_ontology_logs:/logs:rw']
+        try:
+            module.activate(self.root, resources, query=lambda _, **kwargs: {'data': {'values': [[1]]}})
+        except ValueError as error:
+            self.fail('Valid Compose named-volume activation was rejected: ' + str(error))
+        config = json.loads((self.root / 'backend-config.json').read_text())
+        self.assertEqual(config.pop('ontologyKernel')['namespace'], 'metaontoos_cloud')
+        self.assertEqual(config, json.loads(self.before['backend-config.json']))
+        self.assertEqual((self.root / 'ontology-state.json').read_bytes(), state)
+        resources['container']['HostConfig']['Binds'].reverse()
+        module.verify(self.root, resources, query=lambda _, **kwargs: {'data': {'values': [[1]]}})
+
+    def test_missing_or_empty_bind_metadata_still_uses_actual_volume_mount_proof(self):
+        module = self.module()
+        state = module.prepare(self.root, {})
+        for metadata in ({}, {'Binds': None}, {'Binds': []}):
+            with self.subTest(metadata=metadata):
+                resources = self.resources(module)
+                resources['container']['HostConfig'].pop('Binds')
+                resources['container']['HostConfig'].update(metadata)
+                module.prove_resources(resources, state, running=True)
+
+    def test_host_foreign_readonly_extra_or_duplicate_bindings_cannot_enable_kernel(self):
+        module = self.module()
+        module.prepare(self.root, {})
+        data, logs = 'metaontoos_ontology_data:/data:rw', 'metaontoos_ontology_logs:/logs:rw'
+        for bindings in (['/srv/foreign:/data:rw', logs], ['./foreign:/data:rw', logs],
+                         ['foreign_volume:/data:rw', logs], ['metaontoos_ontology_data:/data:ro', logs],
+                         [data, logs, 'extra:/other:rw'], [data, data], [data, logs, data],
+                         [data], data, [{'volume': data}, logs]):
+            with self.subTest(bindings=bindings):
+                resources = self.resources(module)
+                resources['container']['HostConfig']['Binds'] = bindings
+                with self.assertRaises(ValueError):
+                    module.activate(self.root, resources, query=lambda _, **kwargs: {'data': {'values': [[1]]}})
+                self.assertEqual((self.root / 'backend-config.json').read_bytes(), self.before['backend-config.json'])
+
+    def test_allowed_bind_metadata_cannot_replace_actual_owned_writable_mount_proof(self):
+        module = self.module()
+        module.prepare(self.root, {})
+        for mutate in (lambda mounts: mounts[0].update(Type='bind'),
+                       lambda mounts: mounts[0].update(RW=False),
+                       lambda mounts: mounts[0].update(Name='foreign_volume'),
+                       lambda mounts: mounts[0].update(Destination='/foreign'),
+                       lambda mounts: mounts.append(copy.deepcopy(mounts[0])),
+                       lambda mounts: mounts.__setitem__(1, copy.deepcopy(mounts[0]))):
+            resources = self.resources(module)
+            resources['container']['HostConfig']['Binds'] = [
+                'metaontoos_ontology_data:/data:rw', 'metaontoos_ontology_logs:/logs:rw']
+            mutate(resources['container']['Mounts'])
+            with self.assertRaises(ValueError):
+                module.activate(self.root, resources, query=lambda _, **kwargs: {'data': {'values': [[1]]}})
+            self.assertEqual((self.root / 'backend-config.json').read_bytes(), self.before['backend-config.json'])
+
     def test_receipt_write_failure_cannot_enable_config_without_resource_identity(self):
         module = self.module()
         module.prepare(self.root, {})

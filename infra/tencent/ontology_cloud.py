@@ -111,6 +111,12 @@ def prove_resources(resources, state=None, running=False):
     if container:
         labels = container.get('Config', {}).get('Labels') or {}
         host = container.get('HostConfig', {})
+        # Compose can encode named volumes in Binds; actual Mounts must still
+        # independently prove exactly the two owned writable volume mounts.
+        bindings = host.get('Binds')
+        expected_bindings = {f'{name}:{destination}:rw' for name, destination in VOLUMES.items()}
+        bindings_valid = (bindings is None or bindings == [] or isinstance(bindings, list) and len(bindings) == 2
+                          and all(isinstance(binding, str) for binding in bindings) and set(bindings) == expected_bindings)
         mounts = {(m.get('Name'), m.get('Destination')) for m in container.get('Mounts', []) if m.get('Type') == 'volume' and m.get('RW')}
         env = dict(e.split('=', 1) for e in container.get('Config', {}).get('Env', []) if '=' in e)
         expected_env = dict(e.split('=', 1) for e in resources.get('image', {}).get('Config', {}).get('Env', []) if '=' in e)
@@ -121,7 +127,7 @@ def prove_resources(resources, state=None, running=False):
         if (container.get('Name') != '/' + CONTAINER or labels.get('com.metaontoos.storage') != OWNER
                 or labels.get('com.docker.compose.project') != 'metaontoos' or labels.get('com.docker.compose.service') != 'ontology'
                 or container['Config'].get('Image') != IMAGE or host.get('NanoCpus') != 1500000000
-                or host.get('Memory') != 1610612736 or host.get('Privileged') or host.get('CapAdd') or host.get('Binds')
+                or host.get('Memory') != 1610612736 or host.get('Privileged') or host.get('CapAdd') or not bindings_valid
                 or host.get('NetworkMode') != 'metaontoos_default' or host.get('RestartPolicy') != {'Name': 'unless-stopped', 'MaximumRetryCount': 0}
                 or host.get('PortBindings') != {'7474/tcp': [{'HostIp': '127.0.0.1', 'HostPort': '56643'}]}
                 or mounts != set(VOLUMES.items()) or len(container.get('Mounts', [])) != 2
