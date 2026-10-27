@@ -38,4 +38,5 @@ Path('/etc/nginx/conf.d/metaontoos.conf').write_text(mod.nginx_config(origin,Fal
 PY
 nginx -t
 systemctl enable --now nginx
+python3 "$release/infra/tencent/ontology_cloud.py" prepare
 echo 'Independent host runtime prepared; legacy application and all data preserved.'

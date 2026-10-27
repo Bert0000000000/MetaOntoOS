@@ -58,15 +58,10 @@ server {{ listen 443 ssl; server_name {host};
 '''
     return text
 
-def main():
-    if os.geteuid()!=0: raise SystemExit('Run the runtime installer as root')
-    shared=Path('/srv/metaontoos/shared')
-    origin=json.loads((shared/'deployment.json').read_text())['origin']
-    host=urlsplit(origin).hostname
-    Path('/etc/nginx/conf.d/metaontoos.conf').write_text(nginx_config(origin,Path('/etc/letsencrypt/live',host,'fullchain.pem').is_file()))
-    for kind in ('api','web'):
-        loader=' --import /srv/metaontoos/current/backend/node_modules/tsx/dist/loader.mjs' if kind=='api' else ''
-        unit=f'''[Unit]
+def service_unit(kind,release):
+    if kind not in ('api','web') or not re.fullmatch(r'/srv/metaontoos/releases/[a-f0-9]{40}',release.as_posix()):
+        raise ValueError('Verified full cloud release directory required')
+    return f'''[Unit]
 Description=MetaOntoOS {kind}
 After=network-online.target docker.service
 Requires=docker.service
@@ -76,18 +71,29 @@ User=ubuntu
 Group=ubuntu
 SupplementaryGroups=docker
 WorkingDirectory=/srv/metaontoos/current
-Environment=PATH=/opt/metaontoos-node/bin:/usr/local/bin:/usr/bin:/bin
-Environment=TSX_TSCONFIG_PATH=/srv/metaontoos/current/backend/tsconfig.json
+Environment=PATH=/opt/metaontoos-node/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+Environment=TSX_TSCONFIG_PATH={release.as_posix()}/backend/tsconfig.json
 EnvironmentFile=/srv/metaontoos/state/release.env
-ExecStart=/opt/metaontoos-node/bin/node{loader} /srv/metaontoos/current/infra/tencent/start.mjs {kind}
+ExecStart=/opt/metaontoos-node/bin/node /srv/metaontoos/current/infra/tencent/start.mjs {kind}
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=60
+KillMode=control-group
 UMask=0077
 NoNewPrivileges=true
 [Install]
 WantedBy=multi-user.target
 '''
+
+def main():
+    if os.geteuid()!=0: raise SystemExit('Run the runtime installer as root')
+    shared=Path('/srv/metaontoos/shared')
+    origin=json.loads((shared/'deployment.json').read_text())['origin']
+    host=urlsplit(origin).hostname
+    release=Path('/srv/metaontoos/current').resolve(strict=True)
+    units={kind:service_unit(kind,release) for kind in ('api','web')}
+    Path('/etc/nginx/conf.d/metaontoos.conf').write_text(nginx_config(origin,Path('/etc/letsencrypt/live',host,'fullchain.pem').is_file()))
+    for kind,unit in units.items():
         Path('/etc/systemd/system/metaontoos-'+kind+'.service').write_text(unit)
     subprocess.run(['nginx','-t'],check=True)
     subprocess.run(['systemctl','daemon-reload'],check=True)

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 umask 077
-export PATH=/opt/metaontoos-node/bin:/usr/local/bin:/usr/bin:/bin
+export PATH=/opt/metaontoos-node/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 root=/srv/metaontoos
 state=$root/state
 mkdir -p "$state" "$root/backups"
@@ -35,12 +35,31 @@ q.write_text(json.dumps({'status':status,'revision':active_revision,'attempted_r
 os.replace(q,p)
 PY
 }
+prepare_data() {
+  local selected=$1
+  python3 "$selected/infra/tencent/ontology_cloud.py" prepare || return
+  local compose=(docker compose --env-file "$root/shared/infrastructure.env" --env-file "$root/shared/ontology.env" -f "$selected/infra/tencent/compose.yml")
+  "${compose[@]}" up -d --wait db auth || return
+  local backup="$root/backups/pre-$revision.sql"
+  if [[ ! -e $backup ]]; then
+    "${compose[@]}" exec -T db pg_dumpall -U supabase_admin > "$backup.partial" || return
+    test -s "$backup.partial" || return
+    mv -n "$backup.partial" "$backup" || return
+  fi
+  test -s "$backup" || return
+  node "$selected/infra/tencent/migrate.mjs" || return
+  "${compose[@]}" up -d --wait ontology || return
+  python3 "$selected/infra/tencent/ontology_cloud.py" activate || return
+}
 activate() {
   local selected=$1
   local selected_revision=${selected##*/}
   # Older rollback releases predate the engine. New releases must pass before any switch.
   if [[ -f "$selected/backend/scripts/check-reverse-engine.ts" ]]; then
     runuser -u ubuntu -- env PATH="$PATH" npm run check:engine --prefix "$selected/backend" || return
+  fi
+  if [[ -f "$selected/infra/tencent/ontology_cloud.py" ]]; then
+    python3 "$selected/infra/tencent/ontology_cloud.py" verify || return
   fi
   ln -s "$selected" "$root/current.next" || return
   mv -Tf "$root/current.next" "$root/current" || return
@@ -80,11 +99,8 @@ if [[ $operation != rollback ]]; then
   runuser -u ubuntu -- env PATH="$PATH" npm run build --prefix frontend
   runuser -u ubuntu -- env PATH="$PATH" npm run setup --prefix integrations/dsh-workbench
   runuser -u ubuntu -- env PATH="$PATH" npm run build:platform --prefix integrations/dsh-workbench
-  node --input-type=module -e "import {buildPersonalRuntime} from './integrations/dsh-workbench/scripts/build-personal-runtime.mjs'; await buildPersonalRuntime({image:'metaontoos-personal-dsh:$revision'});"
-  docker compose --env-file "$root/shared/infrastructure.env" -f "$target/infra/tencent/compose.yml" up -d --wait
-  docker compose --env-file "$root/shared/infrastructure.env" -f "$target/infra/tencent/compose.yml" exec -T db pg_dumpall -U supabase_admin > "$root/backups/pre-$revision.sql"
-  test -s "$root/backups/pre-$revision.sql"
-  node infra/tencent/migrate.mjs
+  node --input-type=module -e "import {buildPersonalRuntime} from './integrations/dsh-workbench/scripts/build-personal-runtime.mjs'; await buildPersonalRuntime({image:'metaontoos-personal-dsh:$revision',debianMirror:'http://mirrors.cloud.tencent.com/debian'});"
+  prepare_data "$target"
 fi
 switched=1
 activate "$target"

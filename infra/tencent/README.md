@@ -14,7 +14,7 @@ GitHub Environment `tencent` 仅允许 main；secret `TENCENT_SSH_KEY`；variabl
 
 ## 首次配置
 
-在服务器以经过核对的源码运行 `sudo bash infra/tencent/bootstrap.sh https://你的域名`。固定 Node24.22.0 使用官方归档和固定 SHA256。Compose 只启用当前业务需要的 Supabase PostgreSQL 与 Auth，其余 Supabase 服务待业务需要时添加；数据库、Auth、NestJS 和 dsh 网关仅绑定 loopback。公网 nginx 使用有效证书，保留同源认证与 Secure cookie。SMTP 恢复邮件尚未配置。
+在服务器以经过核对的源码运行 `sudo bash infra/tencent/bootstrap.sh https://你的域名`。固定 Node24.22.0 使用官方归档和固定 SHA256。Compose 启用 Supabase PostgreSQL、Auth 与专用 Neo4j；数据库、Auth、Neo4j、NestJS 和 dsh 网关仅绑定 loopback。公网 nginx 使用有效证书，保留同源认证与 Secure cookie。SMTP 恢复邮件尚未配置。
 
 `bootstrap.sh` 不停止旧站、不添加 SSH 公钥。单独运行 `install_ci.py` 安装受限接收器与公钥，再由 GitHub 发布。首次管理员为 `admin@MetaOntoOS.com`，由本人通过登录页设置密码；初始化令牌来自 `shared/bootstrap.json`，只在受信任会话中使用，不写入日志、截图或验收报告。
 
@@ -29,3 +29,19 @@ GitHub Environment `tencent` 仅允许 main；secret `TENCENT_SSH_KEY`；variabl
 旧 MetaPlatform 的清理需先核对具体容器、数据卷与部署目录，保留可恢复备份，再停止旧服务、停用其自动部署。永久删除另行确认。新建环境的管理员尚未初始化时，部署验证只证明账号服务和安全边界；本人初始化后还需完成真实登录、业务保存/刷新读回和个人工作台验收。
 
 官方依据：[Supabase 自托管配置](https://github.com/supabase/supabase/blob/master/docker/docker-compose.yml)、[Node24 官方校验清单](https://nodejs.org/dist/v24.22.0/SHASUMS256.txt)。版本固定；升级需重新验证。
+
+## 云端数据中心升级
+
+正常发布会显式升级旧部署，无需重跑或修改 `cloud_config.py` 的旧凭证集合。首次生成的 `shared/ontology-state.json` 与 `shared/ontology.env` 为 0600 私密文件，密码只生成一次；仅缺少派生 env 时可从现有 state 恢复。原 PostgreSQL、Auth、apiToken、vaultKey 和工作区保持不变。禁止复制 Windows 本地配置、模型或样例事实。新命名空间为 `metaontoos_cloud`，工作区仍为 `cloud-platform`。
+
+新增服务为 `metaontoos-ontology-1`，只发布 `127.0.0.1:56643 → 7474`；镜像固定为 Neo4j 2026.10.0 及 Compose 中的仓库摘要。资源上限为 1.5 CPU、1536 MiB，堆初始/最大 256/384 MiB，page cache 128 MiB；数据与日志分别保存在 `metaontoos_ontology_data`、`metaontoos_ontology_logs`。外来标签、端口占用、不一致的身份/凭证、已激活后消失或替换的资源都会拒绝，不能自动重建空库冒充恢复。
+
+发布顺序为：检查私密配置与资源 → 启动现有 db/auth → 备份 PostgreSQL → 事务执行摘要跟踪的所有迁移（包括 `0017_data_mapping.sql`）→ 启动专用图服务 → 校验镜像、资源、持久卷与认证查询 → 备份原 backend config → 保存资源身份收据 → 原子加入 `ontologyKernel` → 切换应用并验证。旧迁移摘要不重新基线。冷 JVM 就绪使用最多 15 次、每次 15 秒超时的认证查询，重试间隔 2 秒；HTTP 200/202 必须无错误且返回 `[[1]]` 才算就绪。
+
+运维可在受信任的完整 SHA 源码下检查 `sudo python3 infra/tencent/ontology_cloud.py verify`。独立检查或排障启动 Compose 时必须同时传入 `--env-file /srv/metaontoos/shared/infrastructure.env --env-file /srv/metaontoos/shared/ontology.env`；不要输出 env 或 state。配置备份位于 `shared/ontology-backups/`，资源收据位于 `shared/ontology-receipt.json`，均保持私密。升级失败保留这些文件与已有卷，排查后重试同一受控流程；缺少 state、资源身份变化或原配置并发变化需人工核对备份，不能删除文件强行重建。
+
+切换前后都会验证图服务；切换后还验证映射表存在、强制 RLS、应用角色读取/插入及 status 列更新权限，以及匿名访问语义状态、映射上下文、模型目录和模型详情均为 401。部署收据中的 `ontologyAuthenticatedRead` 与 `mappingStorageReady` 是基础设施读取门禁；仍需真实账号完成数据中心 ready、模型、映射保存/刷新与重启后读回验收。回滚只恢复上一应用与其镜像，不撤销新表、图配置或图卷，不运行 reset、`down -v` 或 prune。
+
+本地回归：`python -m unittest discover -s infra/tencent/tests -v`（Linux 运行全部测试；Windows 可设置 `METAONTOOS_TEST_BASH` 为 Git Bash 执行 shell 流程，POSIX 权限与 flock worker 测试仍需 Linux）。外部 Docker、图查询与数据库通过注入隔离，测试不运行真实容器或远程操作。
+
+API 服务沿用云端已验证的 `npm start` / TSX CLI 启动方式。生成的 systemd 单元将 tsconfig 绑定到 `current` 解析后的完整 SHA 目录；启动包装器以该实际目录作为 cwd，并传播停止信号、启动错误和非零退出码。服务进程组由 systemd 一起停止。发布脚本与单元 PATH 显式包含系统管理命令目录，避免依赖旧主机的命令软链接。个人 dsh 镜像构建显式传入受限的腾讯 Debian 镜像选项，不再依赖未跟踪的 Dockerfile 修改。

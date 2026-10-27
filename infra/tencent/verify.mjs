@@ -1,6 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {createRequire} from 'node:module';
+import {verifyDataCenter} from './verify-data-center.mjs';
 const require=createRequire(new URL('../../backend/package.json',import.meta.url)),postgres=require('postgres');
 const config=JSON.parse(await readFile('/srv/metaontoos/shared/backend-config.json','utf8'));
 const sql=postgres(config.databaseUrl,{max:1,onnotice:()=>{}});
@@ -36,5 +37,6 @@ try{
    throw rollback;
   });
  }catch(error){if(error!==rollback)throw error;}
- console.log(JSON.stringify({ready:true,accountMode:true,bootstrapRequired:authConfig.bootstrapRequired,restrictedRole:true,databaseWriteReadback:true,workspaceIsolation:true,crossOriginRejected:true,anonymousRejected:true}));
+ const dataCenter=await verifyDataCenter(config,{sql});
+ console.log(JSON.stringify({ready:true,accountMode:true,bootstrapRequired:authConfig.bootstrapRequired,restrictedRole:true,databaseWriteReadback:true,workspaceIsolation:true,crossOriginRejected:true,anonymousRejected:true,...dataCenter}));
 }finally{await sql.end();}
