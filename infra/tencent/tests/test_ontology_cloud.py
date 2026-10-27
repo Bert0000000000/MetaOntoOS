@@ -85,7 +85,7 @@ class CloudOntologyTests(unittest.TestCase):
         module = self.module()
         module.prepare(self.root, {})
         calls = []
-        def query(state):
+        def query(state, **kwargs):
             calls.append(state['password'])
             if len(calls) == 1:
                 raise OSError('cold start')
@@ -109,7 +109,7 @@ class CloudOntologyTests(unittest.TestCase):
         module.prepare(self.root, {})
         for body in ({'errors': [{'code': 'Unauthorized'}]}, {}, {'data': {'values': [[0]]}}):
             with self.assertRaises(ValueError):
-                module.activate(self.root, self.resources(module), query=lambda _: body, attempts=2, sleep=lambda _: None)
+                module.activate(self.root, self.resources(module), query=lambda _, **kwargs: body, attempts=2, sleep=lambda _: None)
             self.assertEqual((self.root / 'backend-config.json').read_bytes(), self.before['backend-config.json'])
             self.assertFalse((self.root / 'ontology-receipt.json').exists())
         for mutate in (lambda r: r['container']['HostConfig'].update(Memory=0),
@@ -119,14 +119,14 @@ class CloudOntologyTests(unittest.TestCase):
             resources = self.resources(module)
             mutate(resources)
             with self.assertRaises(ValueError):
-                module.activate(self.root, resources, query=lambda _: {'data': {'values': [[1]]}})
+                module.activate(self.root, resources, query=lambda _, **kwargs: {'data': {'values': [[1]]}})
             self.assertEqual((self.root / 'backend-config.json').read_bytes(), self.before['backend-config.json'])
 
     @unittest.skipUnless(os.name == 'posix', 'POSIX private modes')
     def test_private_state_env_backup_config_and_receipt_modes(self):
         module = self.module()
         module.prepare(self.root, {})
-        module.activate(self.root, self.resources(module), query=lambda _: {'data': {'values': [[1]]}})
+        module.activate(self.root, self.resources(module), query=lambda _, **kwargs: {'data': {'values': [[1]]}})
         for name in ('ontology-state.json', 'ontology.env', 'ontology-receipt.json', 'backend-config.json'):
             self.assertEqual((self.root / name).stat().st_mode & 0o777, 0o600)
         self.assertEqual((self.root / 'ontology-backups').stat().st_mode & 0o777, 0o700)
@@ -142,14 +142,14 @@ class CloudOntologyTests(unittest.TestCase):
         path.write_text(json.dumps(config))
         changed = path.read_bytes()
         with self.assertRaises(ValueError):
-            module.activate(self.root, self.resources(module), query=lambda _: {'data': {'values': [[1]]}})
+            module.activate(self.root, self.resources(module), query=lambda _, **kwargs: {'data': {'values': [[1]]}})
         self.assertEqual(path.read_bytes(), changed)
 
     def test_activated_storage_cannot_silently_recreate_missing_or_replaced_resources(self):
         module = self.module()
         module.prepare(self.root, {})
         resources = self.resources(module)
-        module.activate(self.root, resources, query=lambda _: {'data': {'values': [[1]]}})
+        module.activate(self.root, resources, query=lambda _, **kwargs: {'data': {'values': [[1]]}})
         for changed in ({}, {**resources, 'container': None},
                         {**resources, 'volumes': {name: {**v, 'CreatedAt': 'replaced'} for name, v in resources['volumes'].items()}}):
             with self.assertRaises(ValueError):
@@ -163,7 +163,7 @@ class CloudOntologyTests(unittest.TestCase):
             resources = self.resources(module)
             mutate(resources)
             with self.assertRaises(ValueError):
-                module.activate(self.root, resources, query=lambda _: {'data': {'values': [[1]]}})
+                module.activate(self.root, resources, query=lambda _, **kwargs: {'data': {'values': [[1]]}})
             self.assertEqual((self.root / 'backend-config.json').read_bytes(), self.before['backend-config.json'])
 
     def test_receipt_write_failure_cannot_enable_config_without_resource_identity(self):
@@ -175,8 +175,74 @@ class CloudOntologyTests(unittest.TestCase):
                 raise OSError('injected full disk')
             return original_write(path, *args, **kwargs)
         with patch.object(module, 'write', side_effect=fail_receipt), self.assertRaises(OSError):
-            module.activate(self.root, self.resources(module), query=lambda _: {'data': {'values': [[1]]}})
+            module.activate(self.root, self.resources(module), query=lambda _, **kwargs: {'data': {'values': [[1]]}})
         self.assertEqual((self.root / 'backend-config.json').read_bytes(), self.before['backend-config.json'])
+
+    def test_default_activation_survives_fast_connection_refusal_for_32_seconds(self):
+        module = self.module()
+        module.prepare(self.root, {})
+        clock = FakeClock()
+        def cold_query(_, **kwargs):
+            if clock.now() < 32:
+                raise OSError('connection refused during cold start')
+            return {'data': {'values': [[1]]}}
+        try:
+            module.activate(self.root, self.resources(module), query=cold_query, sleep=clock.sleep, monotonic=clock.now)
+        except ValueError as error:
+            self.fail('Default cold readiness stopped after ' + str(clock.now()) + ' seconds: ' + str(error))
+        self.assertEqual(clock.now(), 32)
+        self.assertIn('ontologyKernel', json.loads((self.root / 'backend-config.json').read_text()))
+
+    def test_default_verification_survives_fast_not_ready_for_32_seconds(self):
+        module = self.module()
+        module.prepare(self.root, {})
+        resources = self.resources(module)
+        module.activate(self.root, resources, query=lambda _, **kwargs: {'data': {'values': [[1]]}})
+        clock = FakeClock()
+        def cold_query(_, **kwargs):
+            return {} if clock.now() < 32 else {'data': {'values': [[1]]}}
+        try:
+            module.verify(self.root, resources, query=cold_query, sleep=clock.sleep, monotonic=clock.now)
+        except ValueError as error:
+            self.fail('Default cold verification stopped after ' + str(clock.now()) + ' seconds: ' + str(error))
+        self.assertEqual(clock.now(), 32)
+
+    def test_fast_failures_spend_full_elapsed_budget_without_query_after_deadline(self):
+        module = self.module()
+        clock, calls = FakeClock(), []
+        def not_ready(_, **kwargs):
+            calls.append((clock.now(), kwargs['timeout']))
+            return {}
+        with self.assertRaises(ValueError):
+            module.readiness({}, not_ready, sleep=clock.sleep, monotonic=clock.now)
+        self.assertEqual(clock.now(), 240)
+        self.assertEqual(len(calls), 120)
+        self.assertEqual(calls[-1], (238, 2))
+        self.assertTrue(all(start + timeout <= 240 for start, timeout in calls))
+
+    def test_slow_requests_are_capped_by_remaining_elapsed_budget(self):
+        module = self.module()
+        clock, calls = FakeClock(), []
+        def timeout_query(_, **kwargs):
+            calls.append((clock.now(), kwargs['timeout']))
+            clock.sleep(kwargs['timeout'])
+            raise TimeoutError('bounded external request')
+        with self.assertRaises(ValueError):
+            module.readiness({}, timeout_query, sleep=clock.sleep, monotonic=clock.now)
+        self.assertEqual(clock.now(), 240)
+        self.assertEqual(calls[-1], (238, 2))
+        self.assertTrue(all(start + timeout <= 240 for start, timeout in calls))
+
+
+class FakeClock:
+    def __init__(self):
+        self.elapsed = 0
+
+    def now(self):
+        return self.elapsed
+
+    def sleep(self, seconds):
+        self.elapsed += seconds
 
 
 if __name__ == '__main__':

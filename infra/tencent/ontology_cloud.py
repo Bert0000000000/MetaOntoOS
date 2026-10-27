@@ -172,49 +172,59 @@ def prepare(root, resources):
     return state
 
 
-def query_graph(state):
+def query_graph(state, timeout=15):
     import base64
     request = Request('http://127.0.0.1:56643/db/neo4j/query/v2', method='POST',
                       data=json.dumps({'statement': 'RETURN 1 AS ready'}).encode(),
                       headers={'Content-Type': 'application/json', 'Accept': 'application/json',
                                'Authorization': 'Basic ' + base64.b64encode(('neo4j:' + state['password']).encode()).decode()})
-    with urlopen(request, timeout=15) as response:
+    with urlopen(request, timeout=timeout) as response:
         if response.status not in (200, 202):
             raise ValueError('Authenticated graph request rejected')
         return json.load(response)
 
 
-def readiness(state, query, attempts, sleep):
-    # Up to ~4 minutes for a cold JVM; every response must prove the query result.
-    for attempt in range(attempts):
+def readiness(state, query, attempts=None, sleep=time.sleep, monotonic=time.monotonic):
+    # Cold JVMs may refuse connections immediately: count elapsed time rather
+    # than assuming every request consumes its socket timeout.
+    deadline = monotonic() + 240
+    completed = 0
+    while attempts is None or completed < attempts:
+        remaining = deadline - monotonic()
+        if remaining <= 0:
+            break
+        completed += 1
         try:
-            body = query(state)
-            if isinstance(body, dict) and not body.get('errors') and body.get('data', {}).get('values') == [[1]]:
+            body = query(state, timeout=min(15, remaining))
+            if (isinstance(body, dict) and not body.get('errors')
+                    and body.get('data', {}).get('values') == [[1]] and monotonic() <= deadline):
                 return
         except (OSError, ValueError, TimeoutError):
             pass
-        if attempt + 1 < attempts:
-            sleep(2)
+        remaining = deadline - monotonic()
+        if remaining <= 0 or attempts is not None and completed >= attempts:
+            break
+        sleep(min(2, remaining))
     raise ValueError('Authenticated ontology query readiness failed; cloud configuration preserved')
 
 
-def verify(root, resources, query=query_graph, attempts=15, sleep=time.sleep):
+def verify(root, resources, query=query_graph, attempts=None, sleep=time.sleep, monotonic=time.monotonic):
     config, deployment = configuration(root)
     state = load_state(root, config, deployment)
     if config.get('ontologyKernel') != kernel(state):
         raise ValueError('Cloud ontology has not been activated')
     prove_resources(resources, state, running=True)
     preserve_resource_identity(root, resources)
-    readiness(state, query, attempts, sleep)
+    readiness(state, query, attempts, sleep, monotonic)
     return state
 
 
-def activate(root, resources, query=query_graph, attempts=15, sleep=time.sleep):
+def activate(root, resources, query=query_graph, attempts=None, sleep=time.sleep, monotonic=time.monotonic):
     config, deployment = configuration(root)
     state = load_state(root, config, deployment)
     prove_resources(resources, state, running=True)
     preserve_resource_identity(root, resources)
-    readiness(state, query, attempts, sleep)
+    readiness(state, query, attempts, sleep, monotonic)
     # Re-read after the slow cold start so concurrent config edits cannot be lost.
     latest, current_deployment = configuration(root)
     load_state(root, latest, current_deployment)

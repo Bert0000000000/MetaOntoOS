@@ -36,7 +36,7 @@ GitHub Environment `tencent` 仅允许 main；secret `TENCENT_SSH_KEY`；variabl
 
 新增服务为 `metaontoos-ontology-1`，只发布 `127.0.0.1:56643 → 7474`；镜像固定为 Neo4j 2026.10.0 及 Compose 中的仓库摘要。资源上限为 1.5 CPU、1536 MiB，堆初始/最大 256/384 MiB，page cache 128 MiB；数据与日志分别保存在 `metaontoos_ontology_data`、`metaontoos_ontology_logs`。外来标签、端口占用、不一致的身份/凭证、已激活后消失或替换的资源都会拒绝，不能自动重建空库冒充恢复。
 
-发布顺序为：检查私密配置与资源 → 启动现有 db/auth → 备份 PostgreSQL → 事务执行摘要跟踪的所有迁移（包括 `0017_data_mapping.sql`）→ 启动专用图服务 → 校验镜像、资源、持久卷与认证查询 → 备份原 backend config → 保存资源身份收据 → 原子加入 `ontologyKernel` → 切换应用并验证。旧迁移摘要不重新基线。冷 JVM 就绪使用最多 15 次、每次 15 秒超时的认证查询，重试间隔 2 秒；HTTP 200/202 必须无错误且返回 `[[1]]` 才算就绪。
+发布顺序为：检查私密配置与资源 → 启动现有 db/auth → 备份 PostgreSQL → 事务执行摘要跟踪的所有迁移（包括 `0017_data_mapping.sql`）→ 启动专用图服务 → 校验镜像、资源、持久卷与认证查询 → 备份原 backend config → 保存资源身份收据 → 原子加入 `ontologyKernel` → 切换应用并验证。旧迁移摘要不重新基线。冷 JVM 就绪按单调时钟等待最多 240 秒；每次认证查询超时不超过 15 秒及剩余预算，重试间隔不超过 2 秒及剩余预算。快速拒绝连接不会提前耗尽等待窗口；HTTP 200/202 必须无错误且返回 `[[1]]` 才算就绪。
 
 运维可在受信任的完整 SHA 源码下检查 `sudo python3 infra/tencent/ontology_cloud.py verify`。独立检查或排障启动 Compose 时必须同时传入 `--env-file /srv/metaontoos/shared/infrastructure.env --env-file /srv/metaontoos/shared/ontology.env`；不要输出 env 或 state。配置备份位于 `shared/ontology-backups/`，资源收据位于 `shared/ontology-receipt.json`，均保持私密。升级失败保留这些文件与已有卷，排查后重试同一受控流程；缺少 state、资源身份变化或原配置并发变化需人工核对备份，不能删除文件强行重建。
 
