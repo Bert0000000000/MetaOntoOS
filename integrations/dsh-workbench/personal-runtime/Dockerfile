@@ -1,5 +1,8 @@
 FROM node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5 AS dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates bash git python3 make g++ bubblewrap && rm -rf /var/lib/apt/lists/*
+ARG METAONTOOS_DEBIAN_MIRROR=http://deb.debian.org/debian
+RUN case "$METAONTOOS_DEBIAN_MIRROR" in http://deb.debian.org/debian|http://mirrors.cloud.tencent.com/debian) ;; *) exit 1 ;; esac \
+    && sed -i "s|http://deb.debian.org/debian|$METAONTOOS_DEBIAN_MIRROR|g" /etc/apt/sources.list.d/debian.sources \
+    && apt-get update && apt-get install -y --no-install-recommends ca-certificates bash git python3 make g++ bubblewrap && rm -rf /var/lib/apt/lists/*
 WORKDIR /opt/dsh
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force

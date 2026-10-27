@@ -45,7 +45,18 @@ export async function curatePersonalRuntime({contextRoot=resolve(root,'../../.lo
  for(const directory of directories)await chmod(directory,0o755);
  return {context,digest,clientSha:entries.find(entry=>entry.path==='runtime/client.js').sha256,files:entries};
 }
-export async function buildPersonalRuntime({image,...options}={}){
+const defaultDebianMirror='http://deb.debian.org/debian';
+const approvedDebianMirrors=new Set([defaultDebianMirror,'http://mirrors.cloud.tencent.com/debian']);
+export function personalRuntimeDockerBuild(image,context,debianMirror=defaultDebianMirror){
+ if(!approvedDebianMirrors.has(debianMirror))throw new Error('Unsupported Debian mirror.');
+ const args=['build','--tag',image,'--target','runtime'];
+ if(debianMirror!==defaultDebianMirror)args.push('--build-arg',`METAONTOOS_DEBIAN_MIRROR=${debianMirror}`);
+ args.push(context);
+ return {args,buildOptions:{debianMirror}};
+}
+export async function buildPersonalRuntime({image,debianMirror=defaultDebianMirror,...options}={}){
+ // Reject unsupported inputs before acquiring a lock, curating files or invoking Docker.
+ personalRuntimeDockerBuild(image,'',debianMirror);
  const manifest=JSON.parse(await readFile(resolve(root,'package.json'),'utf8')),version=manifest.dependencies?.['@deepseek-ai/dsh'];
  if(!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version??''))throw new Error('Pinned dsh version is invalid.');
  image??=`metaontoos-personal-dsh:${version}`;
@@ -54,11 +65,12 @@ export async function buildPersonalRuntime({image,...options}={}){
  try{
    await writeFile(resolve(lock,'pid'),String(process.pid));
    const curated=await curatePersonalRuntime(options);
-   await new Promise((resolveBuild,reject)=>{const child=execFile('docker',['build','--tag',image,'--target','runtime',curated.context],{windowsHide:true,maxBuffer:32*1024*1024},error=>error?reject(new Error('Personal runtime image build failed.')):resolveBuild());child.stdout?.pipe(process.stdout);child.stderr?.pipe(process.stderr);});
+   const {args,buildOptions}=personalRuntimeDockerBuild(image,curated.context,debianMirror);
+   await new Promise((resolveBuild,reject)=>{const child=execFile('docker',args,{windowsHide:true,maxBuffer:32*1024*1024},error=>error?reject(new Error('Personal runtime image build failed.')):resolveBuild());child.stdout?.pipe(process.stdout);child.stderr?.pipe(process.stderr);});
    const imageId=await new Promise((resolveId,reject)=>execFile('docker',['image','inspect','--format','{{.Id}}',image],{windowsHide:true},(error,stdout)=>error?reject(new Error('Personal runtime image inspection failed.')):resolveId(stdout.trim())));
-   const receipt={digest:curated.digest,clientSha:curated.clientSha,imageId,image,builtAt:new Date().toISOString()};
+   const receipt={digest:curated.digest,clientSha:curated.clientSha,imageId,image,buildOptions,builtAt:new Date().toISOString()};
    await writeFile(resolve(root,'.local/personal-runtime-image.json'),JSON.stringify(receipt,null,2));
-   return {...curated,image,imageId};
+   return {...curated,image,imageId,buildOptions};
  }finally{await rm(lock,{recursive:true,force:true});}
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){const {files,...result}=process.argv.includes('--curate-only')?await curatePersonalRuntime():await buildPersonalRuntime();console.log(JSON.stringify(result));}
