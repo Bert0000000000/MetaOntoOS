@@ -13,7 +13,18 @@ export function modelComponentDriver(){
   const slots=[];let cursor=0,dirty=true,tree,props=initialProps,effects=[],mounted=true;
   const hooks={useState(initial){const i=cursor++;if(!slots[i])slots[i]={value:typeof initial==='function'?initial():initial};const slot=slots[i];return[slot.value,next=>{const value=typeof next==='function'?next(slot.value):next;if(mounted&&!Object.is(slot.value,value)){slot.value=value;dirty=true;}}];},useRef(initial){const i=cursor++;if(!slots[i])slots[i]={value:{current:initial}};return slots[i].value;},useEffect(run,deps){const i=cursor++,old=slots[i];if(!old||!deps||deps.some((v,k)=>!Object.is(v,old.deps[k]))){const slot={deps,cleanup:old?.cleanup};slots[i]=slot;effects.push(()=>{slot.cleanup?.();slot.cleanup=run();});}}};
   function render(){dirty=false;cursor=0;active=hooks;try{tree=component(props);}finally{active=undefined;}const pending=effects;effects=[];for(const effect of pending)effect();return tree;}render();
-  return{get tree(){return tree;},render(next=props){props=next;return render();},async flush(){for(let i=0;i<100;i++){await new Promise(resolve=>setImmediate(resolve));if(dirty)render();}return tree;},unmount(){mounted=false;for(const slot of slots)slot?.cleanup?.();}};
+  async function waitFor(condition,{timeoutMs=5000,label='component condition'}={}){
+   const deadline=performance.now()+timeoutMs;
+   while(mounted){
+    if(dirty)render();
+    if(condition(tree))return tree;
+    const remaining=deadline-performance.now();
+    if(remaining<=0)throw Error('Timed out waiting for '+label);
+    await new Promise(resolve=>setTimeout(resolve,Math.min(5,remaining)));
+   }
+   throw Error('Component unmounted while waiting for '+label);
+  }
+  return{get tree(){return tree;},render(next=props){props=next;return render();},waitFor,async flush(){for(let i=0;i<100;i++){await new Promise(resolve=>setImmediate(resolve));if(dirty)render();}return tree;},unmount(){mounted=false;for(const slot of slots)slot?.cleanup?.();}};
  }
  return{...compiled.exports,mount};
 }

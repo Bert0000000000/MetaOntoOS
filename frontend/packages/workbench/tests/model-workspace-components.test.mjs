@@ -25,9 +25,46 @@ test('relationship editor supports permitted-type selection, cardinalities and o
  value={...value,roles:[{...value.roles[0],objectTypeIds:['旧产品']}]};view.render(props());assert.match(dataText(view.tree),/旧产品.*已移除/);change(view,'role-0-type-1','',false);assert.deepEqual(value.roles[0].objectTypeIds,[]);view.unmount();
 });
 
-test('workspace requires save and server check before explicit confirmation publishes immutable version',async()=>{
- const calls=[],base=await service(),view=driver.mount(driver.OntologyModelWorkspace,{service:{...base,command:async c=>{calls.push(c);return base.command(c);}}});await view.flush();directory(view).props.onOpen({modelId:'供应模型',version:'1'});await view.flush();
- assert.equal(dataButton(view.tree,'发布版本').props.disabled,true);dataButton(view.tree,'发布校验').props.onClick();await view.flush();assert.equal(dataButton(view.tree,'发布版本').props.disabled,false);dataButton(view.tree,'发布版本').props.onClick();await view.flush();assert.equal(calls.length,0);assert.match(dataText(view.tree),/发布后.*只读/);dataButton(view.tree,'确认发布').props.onClick();await view.flush();assert.equal(calls[0].kind,'publishModel');assert.equal(editor(view).props.readonly,true);assert.match(dataText(view.tree),/已发布.*只读/);view.unmount();
+test('workspace requires save and server check before explicit confirmation publishes immutable version',async t=>{
+ let releaseCommand;
+ const gate=new Promise(resolve=>{releaseCommand=resolve;}),calls=[],base=await service();
+ const view=driver.mount(driver.OntologyModelWorkspace,{service:{...base,command:async c=>{calls.push(c);await gate;return base.command(c);}}});
+ t.after(()=>{releaseCommand();view.unmount();});
+ assert.equal(typeof view.waitFor,'function','Component driver must wait for a semantic condition');
+ await view.waitFor(()=>directory(view)?.props.directory&&!directory(view).props.busy,{label:'model directory loaded'});
+ directory(view).props.onOpen({modelId:'供应模型',version:'1'});
+ await view.waitFor(()=>!!editor(view),{label:'saved draft readback'});
+ assert.equal(dataButton(view.tree,'发布版本').props.disabled,true);
+ dataButton(view.tree,'发布校验').props.onClick();
+ await view.waitFor(tree=>dataButton(tree,'发布版本')?.props.disabled===false,{label:'server publication check completed'});
+ dataButton(view.tree,'发布版本').props.onClick();
+ await view.waitFor(tree=>!!dataButton(tree,'确认发布'),{label:'explicit publish confirmation'});
+ assert.equal(calls.length,0);
+ assert.match(dataText(view.tree),/发布后.*只读/);
+ dataButton(view.tree,'确认发布').props.onClick();
+ let completed=false;
+ const publication=view.waitFor(tree=>/已发布.*只读/.test(dataText(tree)),{label:'published immutable revision readback'}).then(()=>{completed=true;});
+ await view.flush();
+ assert.equal(calls.length,1);
+ assert.equal(calls[0].kind,'publishModel');
+ assert.equal(completed,false,'A pending command must not satisfy published readback');
+ assert.match(dataText(view.tree),/正在提交/);
+ assert.doesNotMatch(dataText(view.tree),/已发布.*只读/);
+ releaseCommand();
+ await publication;
+ assert.equal(editor(view).props.readonly,true);
+ assert.match(dataText(view.tree),/已发布.*只读/);
+ editor(view).props.onChange({...definition,objectTypes:[{id:'不得写入已发布版本',properties:[]}]});
+ await view.flush();
+ assert.deepEqual(editor(view).props.value,definition);
+ assert.equal(calls.length,1);
+});
+
+test('component semantic wait rejects an unmet condition within its timeout',async t=>{
+ const view=driver.mount(()=>React.createElement('p',null,'等待中的组件'),{});
+ t.after(()=>view.unmount());
+ assert.equal(typeof view.waitFor,'function','Component driver must provide a bounded semantic wait');
+ await assert.rejects(view.waitFor(()=>false,{timeoutMs:20,label:'published immutable revision'}),/Timed out waiting for published immutable revision/);
 });
 
 test('workspace preserves unsaved changes during version navigation and resets check on input changes',async()=>{
