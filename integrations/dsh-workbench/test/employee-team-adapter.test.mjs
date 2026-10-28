@@ -49,7 +49,7 @@ test('listed employee is spawned through a bound native provider with an immutab
  assert.match(f.child.section.text,/保留原文出处/);assert.equal(f.child.skill.name,'source-review');assert.equal(f.child.skill.source,'custom');
  assert.deepEqual(f.child.restrict.deny,['write']);
  assert.equal(f.child.guard({agent:f.child,name:'read'}),undefined);assert.equal(f.child.guard({agent:f.child,name:'send_message'}),undefined);
- assert.match(f.child.guard({agent:f.child,name:'write'}),/does not allow write/);assert.match(f.child.guard({agent:f.child,name:'spawn_teammate'}),/does not allow spawn_teammate/);
+ assert.match(f.child.guard({agent:f.child,name:'write'}),/^EMPLOYEE_TOOL_DENIED: .*does not allow write/);assert.match(f.child.guard({agent:f.child,name:'spawn_teammate'}),/does not allow spawn_teammate/);
  assert.deepEqual([...TEAM_PROTOCOL_TOOLS,'read'].sort(),['list_agents','read','send_message','interrupt_agent','wait_agent','team_task_create','team_task_get','team_task_list','team_task_update'].sort());
 });
 
@@ -90,4 +90,23 @@ test('failed spawn disposes the provider and invalid names fail before registrat
   {employeeId:'not-a-uuid',version:1,name:'reviewer',description:'核对',task:'核对'},
  ])await assert.rejects(spawnInvalid.execute(input,{agent:invalid.lead,signal:new AbortController().signal}),error=>error.code==='EMPLOYEE_TEAM_INVALID');
  assert.equal(invalid.providers.length,0);assert.equal(invalid.spawns.length,0);
+});
+
+test('declared tools the member scope cannot provide fail closed without a partial profile',async()=>{
+ const unknownVersion={...employeeVersion,config:{...employeeConfig,allowedTools:['read','ghost_tool']}};
+ const f=fixture({version:unknownVersion}),spawnTool=f.tools.find(tool=>tool.name==='metaontoos_spawn_employee');
+ await spawnTool.execute({employeeId,version:1,name:'reviewer',description:'核对',task:'核对'},{agent:f.lead,signal:new AbortController().signal});
+ await f.providers[0].prepareContinuable({sessionId:'child-1'});
+ await assert.rejects(f.adapter.applyMember(f.child),error=>error.code==='EMPLOYEE_TOOL_UNAVAILABLE'&&/ghost_tool/.test(error.message));
+ assert.equal(f.child.section,undefined);assert.equal(f.child.skill,undefined);assert.equal(f.child.restrict,undefined);assert.equal(f.child.guard,undefined);assert.equal(f.child.listener,undefined);
+});
+
+test('skills-plugin capabilities are exempt from catalog validation',async()=>{
+ const helperVersion={...employeeVersion,config:{...employeeConfig,allowedTools:['skill']}};
+ const f=fixture({version:helperVersion}),spawnTool=f.tools.find(tool=>tool.name==='metaontoos_spawn_employee');
+ await spawnTool.execute({employeeId,version:1,name:'reviewer',description:'核对',task:'核对'},{agent:f.lead,signal:new AbortController().signal});
+ await f.providers[0].prepareContinuable({sessionId:'child-1'});
+ await f.adapter.applyMember(f.child);
+ assert.deepEqual(f.child.restrict.deny,['read','write']);
+ assert.equal(f.child.guard({agent:f.child,name:'skill'}),undefined);
 });

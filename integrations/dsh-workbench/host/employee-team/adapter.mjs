@@ -4,6 +4,8 @@ import {createEmployeeConfigClient,createRunEventClient} from './config-client.m
 /** Team coordination tools every employee member needs regardless of business tools. */
 export const TEAM_PROTOCOL_TOOLS=Object.freeze(['list_agents','send_message','interrupt_agent','wait_agent','team_task_create','team_task_get','team_task_list','team_task_update']);
 const MEMBER_NAME=/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+/** Capabilities an employee may declare that the skills plugin backs instead of the tool catalog. */
+const HELPER_CAPABILITIES=Object.freeze(['skill']);
 const providerText='metaontoos-employee';
 
 const text=(value,max,min=1)=>typeof value==='string'&&value.trim().length>=min&&value.length<=max&&!value.includes('\0');
@@ -239,6 +241,9 @@ export function createEmployeeTeamAdapter({fetch,origin,capability,agentTeams,su
   binding.applied=true;
   try{
    const employee=binding.employee;
+   const inherited=agent.ctx.tools.schemas(scopeParentOf(agent)).map(tool=>tool.name);
+   const unknown=employee.config.allowedTools.filter(name=>!TEAM_PROTOCOL_TOOLS.includes(name)&&!HELPER_CAPABILITIES.includes(name)&&!inherited.includes(name));
+   if(unknown.length)fail(`数字员工 ${employee.name} 声明的工具不可用：${unknown.join(', ')}`,'EMPLOYEE_TOOL_UNAVAILABLE');
    binding.disposers.push(agent.ctx.systemPrompt.section({name:'employee:profile',order:agent.ctx.systemPrompt.getSectionOrder('DEPLOYMENT_PERSONA_PREFIX'),text:employeeProfileText(employee)}));
    const skillFiber=agent.ctx.plugin({inject:['skills'],apply:scope=>{
     for(const skill of employee.config.skills)scope.skills.register({name:skill.id,description:skill.description,content:skill.content,source:'custom',provider:providerText,invocation:{modelInvocable:true,userInvocable:false}});
@@ -246,13 +251,12 @@ export function createEmployeeTeamAdapter({fetch,origin,capability,agentTeams,su
    await skillFiber;
    if(skillFiber.state!==2)fail('数字员工技能装载失败。','EMPLOYEE_SKILL_LOAD_FAILED');
    binding.disposers.push(()=>skillFiber.dispose());
-   const inherited=agent.ctx.tools.schemas(scopeParentOf(agent)).map(tool=>tool.name);
    const allowed=new Set([...TEAM_PROTOCOL_TOOLS,...employee.config.allowedTools]);
    const deny=inherited.filter(name=>!allowed.has(name));
    if(deny.length)binding.disposers.push(agent.ctx.tools.restrict({deny}));
    binding.disposers.push(agent.ctx.tools.guard(exec=>{
     if(exec.agent!==agent||TEAM_PROTOCOL_TOOLS.includes(exec.name)||employee.config.allowedTools.includes(exec.name))return;
-    return `MetaOntoOS employee ${employee.name} does not allow ${exec.name}`;
+    return `EMPLOYEE_TOOL_DENIED: MetaOntoOS employee ${employee.name} does not allow ${exec.name}`;
    }));
    binding.disposers.push(agent.ctx.on('agent/request',async(payload,next)=>{
     const base=await next();return routeEmployee(employee,base,payload.signal);
