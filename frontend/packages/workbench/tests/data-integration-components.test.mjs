@@ -86,3 +86,23 @@ test('changing dataset aborts a pending run submission and late completion canno
 test('readonly hidden network configuration is not presented as an empty approved-origin policy',async()=>{
   const view=driver.mount(driver.DataSourceManager,{service:integration({sources:async()=>({...sourceList,canManage:false,allowedOrigins:[],credentials:[]})}),onOpenDataset(){}});await view.flush();assert.equal(dataText(view.tree).includes('尚未批准任何'),false);assert.match(dataText(view.tree),/完整数据读写权限/);view.unmount();
 });
+
+test('source detail reports a failed dataset read with an explicit retry instead of claiming none are visible',async()=>{
+  let calls=0;
+  const view=driver.mount(driver.DataSourceManager,{service:integration({datasets:async()=>{calls++;if(calls===1)throw new Error('数据集暂不可用');return{items:[dataset],canManage:true};}}),onOpenDataset(){}});await view.flush();
+  findDataElement(view.tree,e=>e.type==='button'&&dataText(e).startsWith('业务接口')).props.onClick();await view.flush();
+  assert.match(dataText(view.tree),/所属数据集读取失败/);assert.equal(dataText(view.tree).includes('当前没有可见的所属数据集'),false);
+  dataButton(view.tree,'重试读取').props.onClick();await view.flush();
+  assert.equal(dataText(view.tree).includes('所属数据集读取失败'),false);assert.match(dataText(view.tree),/接口订单 · 按需读取/);view.unmount();
+});
+
+test('data center retains the directory view across workspace switches instead of resetting it',async()=>{
+  const view=driver.mount(driver.DataCenterPage,{service:assets,integration:integration()});await view.flush();
+  let page=findDataElement(view.tree,e=>e.type?.name==='DataPage');assert.ok(page);
+  assert.deepEqual({query:page.props.view.query,search:page.props.view.search},{query:{page:1,pageSize:25},search:''});
+  page.props.onViewChange({query:{page:3,pageSize:50,search:'订单'},search:'订单'});
+  dataButton(view.tree,'数据集成').props.onClick();await view.flush();
+  dataButton(view.tree,'数据资产').props.onClick();await view.flush();
+  page=findDataElement(view.tree,e=>e.type?.name==='DataPage');
+  assert.deepEqual(page.props.view.query,{page:3,pageSize:50,search:'订单'});assert.equal(page.props.view.search,'订单');view.unmount();
+});

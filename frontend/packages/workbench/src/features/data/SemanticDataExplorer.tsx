@@ -65,7 +65,7 @@ export function SemanticDataExplorer({service,identityKey,onOpenDataset}:{servic
  const page=visible?.page,record=visibleDetail?.value;
  return <section className="moo-semantic moo-data-workspace" data-testid="semantic-data-explorer" data-metaontoos-scroll>
   <header className="moo-semantic-heading"><div><h1>本体数据</h1><p>按已发布模型读取平台对象与关系。字段与历史数据均遵守当前权限。</p></div><Button size="sm" variant="outline" onClick={refresh}>重新读取</Button></header>
-  <p className="moo-semantic-storage" role="status">Neo4j · 权威存储 · {state==='ready'?'已就绪':state==='unconfigured'?'未配置':state==='unavailable'?'暂不可用':current?.error?'读取失败':'正在检查'}</p>
+  <p className="moo-semantic-storage" role="status">本体权威存储 · {state==='ready'?'已就绪':state==='unconfigured'?'未配置':state==='unavailable'?'暂不可用':current?.error?'读取失败':'正在检查'}</p>
   {current?.error&&<p role="alert" className="moo-semantic-error">{current.error}</p>}
   {state==='unconfigured'&&<p>平台尚未配置本体权威存储，请联系管理员完成配置后重新读取。</p>}
   {state==='unavailable'&&<p>本体权威存储暂不可用，请稍后重新读取。</p>}

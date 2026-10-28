@@ -19,9 +19,9 @@ function errorMessage(reason: unknown): string {
   return reason instanceof Error ? reason.message : '数据服务暂不可用，请重试。';
 }
 
-export function DataPage({service,openAssetId,onOpenIntegration,recognition,ontology,recoveryKey}: {service: DataService;openAssetId?:string;onOpenIntegration?:(datasetId:string)=>void;recognition?:RecognitionService;ontology?:OntologyService;recoveryKey?:string}) {
+export function DataPage({service,openAssetId,onOpenIntegration,recognition,ontology,recoveryKey,view,onViewChange}: {service: DataService;openAssetId?:string;onOpenIntegration?:(datasetId:string)=>void;recognition?:RecognitionService;ontology?:OntologyService;recoveryKey?:string;view?:{query:DataCatalogQuery;search:string};onViewChange?:(view:{query:DataCatalogQuery;search:string})=>void}) {
   const {Button, Input} = useWorkbenchUI(), id = useId(), heading = useRef<HTMLHeadingElement>(null);
-  const [query, setQuery] = useState<DataCatalogQuery>({page:1,pageSize:25}), [search, setSearch] = useState('');
+  const [query, setQuery] = useState<DataCatalogQuery>(view?.query ?? {page:1,pageSize:25}), [search, setSearch] = useState(view?.search ?? '');
   const [catalogEpoch, setCatalogEpoch] = useState(0), [detailEpoch, setDetailEpoch] = useState(0), [rowsEpoch, setRowsEpoch] = useState(0);
   const [catalogState, setCatalogState] = useState<LoadState<DataCatalog> | null>(null), [detailState, setDetailState] = useState<LoadState<DataAssetDetail> | null>(null), [rowsState, setRowsState] = useState<LoadState<DataRowPage> | null>(null);
   const [selection, setSelection] = useState<{owner: DataService; id: string} | null>(null), [tab, setTab] = useState<Tab>('overview');
@@ -38,6 +38,15 @@ export function DataPage({service,openAssetId,onOpenIntegration,recognition,onto
   const rowsKey = selectedId + ':' + rowPage + ':' + rowSize + ':' + detail?.asset.revision + ':' + rowsEpoch;
   const currentRows = rowsState?.owner === service && rowsState.key === rowsKey ? rowsState : null;
   const rowsLoading = rowsAllowed && (!currentRows || currentRows.loading), rows = currentRows?.value;
+  const reportView = useRef(onViewChange), focusedAsset = useRef<string | null>(null);
+  reportView.current = onViewChange;
+  useEffect(() => { reportView.current?.({query, search}); }, [query, search]);
+  useEffect(() => {
+    if (!selectedId) { focusedAsset.current = null; return; }
+    if (!detail || focusedAsset.current === selectedId) return;
+    focusedAsset.current = selectedId; const node = heading.current;
+    if (node && typeof node.focus === 'function') node.focus();
+  }, [selectedId, detail]);
 
   useEffect(() => { setEditing(false); setNotice(''); setTab('overview'); setRowPage(1); }, [service]);
   useEffect(()=>{if(openAssetId){setSelection({owner:service,id:openAssetId});setTab('overview');setRowPage(1);}},[service,openAssetId]);
@@ -49,6 +58,11 @@ export function DataPage({service,openAssetId,onOpenIntegration,recognition,onto
     }, error => { if (current && !abort.signal.aborted) setCatalogState({owner:service,key:catalogKey,loading:false,error}); });
     return () => { current = false; abort.abort(); };
   }, [service, catalogKey]);
+  useEffect(() => {
+    const pages = catalog?.pagination.totalPages;
+    if (!pages || pages < 1 || (query.page ?? 1) <= pages) return;
+    setQuery(current => ({...current,page:pages}));
+  }, [catalog, query.page]);
   useEffect(() => {
     if (!selectedId) return;
     const abort = new AbortController(); let current = true;

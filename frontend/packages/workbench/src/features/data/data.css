@@ -224,9 +224,9 @@
   }
   .moo-data-rows-panel > :not(.moo-data-row-content) { flex-shrink: 0; }
   .moo-data-record-toolbar { justify-content: flex-end; margin-bottom: 6px; gap: 8px; }
-  .moo-data-record-toolbar > p,
-  .moo-data-row-content > .moo-data-muted,
-  .moo-data-row-content > .moo-data-scope { display: none; }
+  .moo-data-record-toolbar > p { display: none; }
+  .moo-data-row-content > .moo-data-scope,
+  .moo-data-row-content > .moo-data-muted { margin: 0 0 8px; font-size: 11px; }
   .moo-data-panel-rows .moo-data-record-toolbar .moo-native-select { block-size: 32px; padding-block: 5px; }
   .moo-data-rows-panel > .moo-data-muted { margin: 0 0 6px; }
   .moo-data-row-content > .moo-data-table-scroll,

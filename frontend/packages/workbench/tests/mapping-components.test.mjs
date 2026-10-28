@@ -39,6 +39,20 @@ test('governance lists actual problem runs and run center opens actual HTTP data
  const opened=[],runs=d.mount(d.MappingRunPanel,{service:s,mode:'runs',integration:{datasets:async()=>({items:[{id:plan.datasetId,name:'实际 HTTP 副本',mode:'copy'}]})},onOpenDataset:id=>opened.push(id)});await runs.flush();assert.ok(dataButton(runs.tree,run.id));dataButton(runs.tree,'实际 HTTP 副本').props.onClick();assert.deepEqual(opened,[plan.datasetId]);runs.unmount();
 });
 
+test('governance pages its filtered problems and never hides a bounded scan behind a false total',async()=>{
+ const runs=Array.from({length:45},(_,index)=>({...run,id:'55555555-5555-4555-8555-'+String(index).padStart(12,'0'),summary:{...run.summary,issueCount:index<25?1:0}}));
+ const s=service({runs:async query=>{const start=(query.page-1)*query.pageSize;return{items:runs.slice(start,start+query.pageSize),page:query.page,pageSize:query.pageSize,total:runs.length};}});
+ const view=d.mount(d.MappingRunPanel,{service:s,mode:'governance'});await view.flush();
+ assert.match(dataText(view.tree),/第 1 \/ 2 页 · 共 25 项/);assert.ok(dataButton(view.tree,runs[0].id));assert.equal(dataButton(view.tree,runs[24].id),null);
+ dataButton(view.tree,'下一页').props.onClick();await view.flush();
+ assert.match(dataText(view.tree),/第 2 \/ 2 页/);assert.ok(dataButton(view.tree,runs[24].id));assert.equal(dataButton(view.tree,runs[0].id),null);view.unmount();
+});
+test('governance states when its bounded scan stops before the actual run total',async()=>{
+ const total=5000,s=service({runs:async query=>{const start=(query.page-1)*query.pageSize;return{items:Array.from({length:Math.max(0,Math.min(query.pageSize,total-start))},(_,index)=>({...run,id:'66666666-6666-4666-8666-'+String(start+index).padStart(12,'0')})),page:query.page,pageSize:query.pageSize,total};}});
+ const view=d.mount(d.MappingRunPanel,{service:s,mode:'governance'});await view.flush();
+ assert.match(dataText(view.tree),/已扫描前 1,000 \/ 共 5,000 次运行/);assert.match(dataText(view.tree),/本页没有问题或复检/);view.unmount();
+});
+
 test('recheck binds the previous model identity across reordered current targets and uses its new active version',async()=>{
  const other={...context.targets[0],model:{...plan.model,modelId:'other-model'}},updated={...context.targets[0],model:{...plan.model,version:'2',digest:'c'.repeat(64)}};let reverse=false,input;
  const v=d.mount(d.DataMappingPanel,{previousRun:run,service:service({context:async()=>({...context,sources:[{...context.sources[0],runId:'44444444-4444-4444-8444-444444444444'}],targets:reverse?[updated,other]:[other,updated]}),check:async value=>{input=value;return{...run,plan:value.plan};}})});await v.flush();dataButton(v.tree,'下一步：已发布类型').props.onClick();await v.flush();

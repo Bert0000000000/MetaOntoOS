@@ -76,6 +76,23 @@ test('disabled assets never fetch rows and errors remain different from an empty
   assert.match(dataText(failed.tree),/权限/);assert.equal(dataText(failed.tree).includes('暂无数据资产'),false);failed.unmount();
 });
 
+test('returning to the directory restores its page, filters and unsubmitted search through the retained view',async()=>{
+ const views=[],catalogPages={...catalog,pagination:{page:2,pageSize:50,total:120,totalPages:3}};
+ const page=driver.mount(driver.DataPage,{service:service({list:async()=>catalogPages}),view:{query:{page:2,pageSize:50,kind:'table'},search:'设备'},onViewChange:value=>views.push(value)});await page.flush();
+ assert.equal(findDataElement(page.tree,e=>e.props.name==='asset-search').props.value,'设备');assert.equal(findDataElement(page.tree,e=>e.props.name==='asset-kind').props.value,'table');
+ assert.deepEqual(views.at(-1),{query:{page:2,pageSize:50,kind:'table'},search:'设备'});
+ change(page,'asset-search','生产');await page.flush();change(page,'asset-status','disabled');await page.flush();
+ const restored=views.at(-1);assert.equal(restored.search,'生产');assert.equal(restored.query.status,'disabled');assert.equal(restored.query.page,1);
+ const again=driver.mount(driver.DataPage,{service:service({list:async()=>catalogPages}),view:restored});await again.flush();
+ assert.equal(findDataElement(again.tree,e=>e.props.name==='asset-search').props.value,'生产');assert.equal(findDataElement(again.tree,e=>e.props.name==='asset-status').props.value,'disabled');
+ again.unmount();page.unmount();
+});
+
+test('a restored directory page past the last server page returns to the actual last page',async()=>{
+ const requests=[],page=driver.mount(driver.DataPage,{service:service({list:async query=>{requests.push(query);return{...dataCatalog,pagination:{page:1,pageSize:25,total:26,totalPages:2}};}}),view:{query:{page:99,pageSize:25},search:''}});await page.flush();
+ assert.deepEqual(requests[0],{page:99,pageSize:25});assert.deepEqual(requests.at(-1),{page:2,pageSize:25});page.unmount();
+});
+
 test('conflicts preserve metadata input until an explicit save using the latest readback',async()=>{
   const saved=[],calls=[],latest={...editableDataDetail,asset:{...editableDataDetail.asset,name:'同事的名称',revision:4}};
   const committed={...latest,asset:{...latest.asset,name:'我的名称',description:'我的说明',status:'disabled',revision:5}};

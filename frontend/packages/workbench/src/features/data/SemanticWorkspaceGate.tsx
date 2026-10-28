@@ -29,7 +29,7 @@ export function SemanticWorkspaceGate({service,identityKey,title,children,onOpen
  if(state==='ready')return <>{children}</>;
  return <section className="moo-semantic moo-data-workspace" data-testid="semantic-workspace-gate" data-metaontoos-scroll>
   <header className="moo-semantic-heading"><div><h1>{title}</h1><p>此工作区需要已就绪的本体权威存储。</p></div><Button size="sm" variant="outline" disabled={!current} onClick={()=>setEpoch(value=>value+1)}>重新检查</Button></header>
-  <p className="moo-semantic-storage" role="status">Neo4j · 本体权威存储 · {state==='unconfigured'?'未配置':state==='unavailable'?'暂不可用':current?.error?'检查失败':'正在检查'}</p>
+  <p className="moo-semantic-storage" role="status">本体权威存储 · {state==='unconfigured'?'未配置':state==='unavailable'?'暂不可用':current?.error?'检查失败':'正在检查'}</p>
   {state==='unconfigured'&&<p>本体权威存储未配置，请联系管理员完成配置后重新检查。</p>}
   {state==='unavailable'&&<p>本体权威存储暂不可用，请稍后重新检查。</p>}
   {current?.error&&<p className="moo-semantic-error" role="alert">{current.error}</p>}

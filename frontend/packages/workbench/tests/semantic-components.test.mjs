@@ -11,7 +11,7 @@ const service=(overrides={})=>({status:async()=>({engine:'neo4j',state:'ready'})
 const change=(view,name,value)=>{const node=findDataElement(view.tree,e=>e.props.name===name);assert.ok(node,name);node.props.onChange({target:{value}});};
 test('semantic explorer reads published models, filters and bounded real pages, renders projected fields and selected historical revisions',async()=>{
  const calls=[],reads=[],view=driver.mount(driver.SemanticDataExplorer,{service:service({objects:async(q)=>{calls.push(q);return page(q.page===2?[{...item,objectId:'最后设备'}]:[item],q.page??1);},object:async(id,revision)=>{reads.push({id,revision});return{...item,revision:revision??2,values:{name:revision===1?'历史设备':'已授权设备'}};}})});await view.flush();
- assert.match(dataText(view.tree),/Neo4j/);assert.equal(calls[0].dataRevision,'2');assert.equal(calls[0].pageSize,20);
+ assert.match(dataText(view.tree),/本体权威存储/);assert.equal(calls[0].dataRevision,'2');assert.equal(calls[0].pageSize,20);
  dataButton(view.tree,'设备一').props.onClick();await view.flush();assert.match(dataText(view.tree),/已授权设备/);assert.equal(dataText(view.tree).includes('secret'),false);
  change(view,'semantic-revision','1');await view.flush();findDataElement(view.tree,e=>e.type==='form').props.onSubmit({preventDefault(){}});await view.flush();assert.deepEqual(reads.at(-1),{id:'设备一',revision:1});assert.match(dataText(view.tree),/历史设备/);
  dataButton(view.tree,'下一页').props.onClick();await view.flush();assert.equal(calls.at(-1).page,2);assert.equal(dataText(view.tree).includes('历史设备'),false);assert.match(dataText(view.tree),/最后设备/);
