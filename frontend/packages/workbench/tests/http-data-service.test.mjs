@@ -4,7 +4,7 @@ import {createHttpDataService} from '../src/services/http-data-service.ts';
 import {dataAsset,dataCatalog,dataDetail,editableDataDetail,dataRows} from './data-fixtures.mjs';
 
 const response=value=>new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}});
-const update={revision:0,name:'设备信息',description:'已核对来源',status:'disabled'};
+const update={revision:0,name:'设备信息',description:'已核对来源',status:'disabled',category:'设备与生产'};
 
 test('registration sends task-only authority and validates its receipt before reporting saved',async()=>{
  const input={requestId:'request',taskId:'task',taskRevision:3,modelRevision:7,files:[{fileId:'file',sheets:['CSV'],includeDocument:false}]};
@@ -98,4 +98,16 @@ test('invalid requests and aborted responses never become current data',async()=
   const before=calls;await assert.rejects(service.list(undefined,abort.signal),error=>error.name==='AbortError');assert.equal(calls,before);
   await assert.rejects(createHttpDataService({fetch:async()=>response(dataDetail)}).save('asset-one',{...update,description:'x'.repeat(2001)}),/说明/);
   assert.throws(()=>createHttpDataService({baseUrl:'https://foreign.example/data'}),/同源/);
+});
+
+test('favorites and version chains use exact routes and reject inconsistent readbacks',async()=>{
+ let calls=[];
+ const good=createHttpDataService({fetch:async(url,init)=>{calls.push({url,init});if(url.endsWith('/favorite'))return response({favorite:JSON.parse(init.body).favorite});if(url.endsWith('/versions'))return response({items:[{assetId:'asset-old',name:'设备',rowCount:2,createdAt:'2026-10-19T00:00:00Z',current:false},{assetId:'asset-one',name:'设备',rowCount:3,createdAt:'2026-10-20T00:00:00Z',current:true}]});return response(dataCatalog);}});
+ assert.deepEqual(await good.favorite('asset-one',true),{favorite:true});
+ assert.equal(JSON.parse(calls[0].init.body).favorite,true);
+ assert.equal((await good.versions('asset-one')).items.at(-1).current,true);
+ calls=[];await good.list({favorite:true,category:'设备与生产'});const url=calls.at(-1).url;
+ assert.match(url,/favorite=true/);assert.ok(url.includes(encodeURIComponent('设备与生产')));
+ const wrong=createHttpDataService({fetch:async()=>response({favorite:false})});
+ await assert.rejects(wrong.favorite('asset-one',true));
 });

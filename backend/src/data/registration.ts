@@ -4,7 +4,7 @@ import {OntologyRepository} from '../ontology/repository.ts';
 import {DomainError,assertRevision} from '../ontology/domain.ts';
 import {keys,text,fingerprint} from '../recognition/domain.ts';
 import {storedDataSet,assertStoredAssetEnabled} from './file-store.ts';
-import {assetIdentity} from './domain.ts';
+import {assetIdentity,decodeAssetIdentity} from './domain.ts';
 import {ensureRegisteredFileSources,fileSourceId,type RegisteredFileMetadata} from '../ontology/file-bindings.ts';
 import type {RegisterParsedFilesInput,ParsedFilesRegistration} from '../../../frontend/packages/workbench/src/contracts/data.ts';
 import type {RecognitionTask} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
@@ -12,8 +12,9 @@ import type {RecognitionTask} from '../../../frontend/packages/workbench/src/con
 const invalid=(message:string):never=>{throw new DomainError(message,422,'INVALID_DATA_REQUEST');};
 export function registrationInput(value:unknown):RegisterParsedFilesInput {
  if(Buffer.byteLength(JSON.stringify(value)??'','utf8')>16*1024)invalid('文件登记请求超过 16 KiB。');
- keys(value,['requestId','taskId','taskRevision','modelRevision','files']);const input=value as RegisterParsedFilesInput;
+ keys(value,['requestId','taskId','taskRevision','modelRevision','files','previousAssetId']);const input=value as RegisterParsedFilesInput;
  text(input.requestId,100);text(input.taskId,100);
+ if(input.previousAssetId!==undefined){if(typeof input.previousAssetId!=='string')invalid('原数据标识无效。');decodeAssetIdentity(input.previousAssetId);}
  for(const revision of [input.taskRevision,input.modelRevision])if(!Number.isSafeInteger(revision)||revision<0)invalid('登记修订号无效。');
  if(!Array.isArray(input.files)||!input.files.length||input.files.length>4)invalid('请选择 1 至 4 个已解析文件。');
  const ids=new Set<string>();
@@ -61,6 +62,12 @@ export class ParsedFileRegistrationRepository {
      assets.push(assetIdentity(dataset!.id,'table',sheet));
     }
     if(selected.includeDocument){if(!file!.blocks.length||!dataset!.metadata.blocks.length)invalid('此任务文件没有已保存正文资料。');await assertStoredAssetEnabled(tx,scope.workspaceId,dataset!.id,'','document');assets.push(assetIdentity(dataset!.id,'document',''));}
+    if(input.previousAssetId){
+     const previous=decodeAssetIdentity(input.previousAssetId),target=assets.find(asset=>{const key=decodeAssetIdentity(asset);return key.kind===previous.kind&&key.sheet===previous.sheet;});
+     if(!target)invalid('新版本必须包含原来所选的工作表或正文资料。');
+     const createdBy=(scope as {principalId?:string;operatorId?:string}).principalId??(scope as {operatorId?:string}).operatorId??'workbench';
+     await tx.execute(sql`insert into metaontoos_data.asset_versions(workspace_id,asset_id,previous_asset_id,created_by) values(${scope.workspaceId},${target},${input.previousAssetId},${createdBy}) on conflict do nothing`);
+    }
     metadata.push({taskId:task.id,fileId:file!.id,name:file!.name,dataSetId:dataset!.id,sha256:dataset!.sha256,registeredAt:timestamp,tables});
     registered.push({fileId:file!.id,sourceId:tables.length?fileSourceId(dataset!.id):null,dataSetId:dataset!.id,assetIds:assets,entities:tables.map(table=>({id:table.sheet,sheet:table.sheet,fields:table.fields}))});
    }

@@ -4,11 +4,11 @@ export type DataAssetStatus='active'|'disabled';
 export interface DataAsset {
   id:string;datasetId:string;kind:DataAssetKind;sheet:string;name:string;description:string;
   sourceName:string;rowCount:number;columnCount:number;status:DataAssetStatus;revision:number;
-  createdAt:string;updatedAt:string|null;scope:'original'|'saved-sample';
+  createdAt:string;updatedAt:string|null;scope:'original'|'saved-sample';category:string;owner:string;favorite:boolean;
 }
 export interface DataColumn {id:string;column:number;name:string;types:Record<string,number>}
 export interface DataPagination {page:number;pageSize:number;total:number;totalPages:number}
-export interface DataCatalogQuery {page?:number;pageSize?:number;search?:string;kind?:DataAssetKind;status?:DataAssetStatus}
+export interface DataCatalogQuery {page?:number;pageSize?:number;search?:string;kind?:DataAssetKind;status?:DataAssetStatus;category?:string;favorite?:boolean}
 export interface DataCatalog {items:DataAsset[];pagination:DataPagination;summary:{datasets:number;assets:number;storedRows:number}}
 export interface DataSourceReference {taskId:string;fileId:string;name:string;entry:'upload'|'conversation'|'data-import';taskStatus:string;fileStatus:string;createdAt:string;originalAvailable:boolean}
 export interface DataConsumer {objectId:string;name:string;version:string|null;bindingCount:number}
@@ -20,20 +20,23 @@ export interface DataAssetDetail {
 }
 export interface DataRowsQuery {page?:number;pageSize?:number}
 export interface DataRowPage {assetId:string;columns:DataColumn[];rows:{row:number;values:string[]}[];pagination:DataPagination;scope:'original'|'saved-sample'}
-export interface DataAssetUpdate {revision:number;name:string;description:string;status:DataAssetStatus}
+export interface DataAssetUpdate {revision:number;name:string;description:string;status:DataAssetStatus;category:string}
 /** Only task selections are caller supplied; dataset identity and coordinates are server resolved. */
 export interface RegisterParsedFilesInput {
   requestId:string;taskId:string;taskRevision:number;modelRevision:number;
-  files:{fileId:string;sheets:string[];includeDocument:boolean}[];
+  files:{fileId:string;sheets:string[];includeDocument:boolean}[];previousAssetId?:string;
 }
 export interface ParsedFilesRegistration {
   requestId:string;taskId:string;taskRevision:number;modelRevision:number;
   registered:{fileId:string;sourceId:string|null;dataSetId:string;assetIds:string[];entities:{id:string;sheet:string;fields:string[]}[]}[];
 }
+export interface AssetVersion {assetId:string;name:string;rowCount:number;createdAt:string;current:boolean}
 export interface DataService {
   register(input:RegisterParsedFilesInput,signal?:AbortSignal):Promise<ParsedFilesRegistration>;
   list(query?:DataCatalogQuery,signal?:AbortSignal):Promise<DataCatalog>;
   get(id:string,signal?:AbortSignal):Promise<DataAssetDetail>;
   rows(id:string,query?:DataRowsQuery,signal?:AbortSignal):Promise<DataRowPage>;
   save(id:string,input:DataAssetUpdate,signal?:AbortSignal):Promise<DataAssetDetail>;
+  favorite(id:string,favorite:boolean,signal?:AbortSignal):Promise<{favorite:boolean}>;
+  versions(id:string,signal?:AbortSignal):Promise<{items:AssetVersion[]}>;
 }

@@ -1,5 +1,5 @@
 import React, {useEffect, useId, useRef, useState} from 'react';
-import type {DataAssetDetail, DataAssetKind, DataAssetStatus, DataCatalog, DataCatalogQuery, DataRowPage, DataService} from '../../contracts/data.ts';
+import type {AssetVersion, DataAsset, DataAssetDetail, DataAssetKind, DataAssetStatus, DataCatalog, DataCatalogQuery, DataRowPage, DataService} from '../../contracts/data.ts';
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {NativeSelect} from '../../ui/NativeSelect';
 import {DataAssetEditor} from './DataAssetEditor';
@@ -23,7 +23,7 @@ function errorMessage(reason: unknown): string {
   return reason instanceof Error ? reason.message : '数据服务暂不可用，请重试。';
 }
 
-export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,onOpenIssues,onOpenObjects,mapping,integration,recognition,ontology,recoveryKey,view,onViewChange}: {service: DataService;openAssetId?:string;onOpenIntegration?:(datasetId:string)=>void;onOpenMapping?:(assetId?:string)=>void;onOpenIssues?:()=>void;onOpenObjects?:()=>void;mapping?:DataMappingService;integration?:DataIntegrationService;recognition?:RecognitionService;ontology?:OntologyService;recoveryKey?:string;view?:{query:DataCatalogQuery;search:string};onViewChange?:(view:{query:DataCatalogQuery;search:string})=>void}) {
+export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,onOpenIssues,onOpenObjects,onNewVersion,mapping,integration,recognition,ontology,recoveryKey,view,onViewChange}: {service: DataService;openAssetId?:string;onOpenIntegration?:(datasetId:string)=>void;onOpenMapping?:(assetId?:string)=>void;onOpenIssues?:()=>void;onOpenObjects?:()=>void;onNewVersion?:(assetId:string)=>void;mapping?:DataMappingService;integration?:DataIntegrationService;recognition?:RecognitionService;ontology?:OntologyService;recoveryKey?:string;view?:{query:DataCatalogQuery;search:string};onViewChange?:(view:{query:DataCatalogQuery;search:string})=>void}) {
   const {Button, Input, Modal} = useWorkbenchUI(), id = useId(), heading = useRef<HTMLHeadingElement>(null);
   const [query, setQuery] = useState<DataCatalogQuery>(view?.query ?? {page:1,pageSize:25}), [search, setSearch] = useState(view?.search ?? '');
   const [catalogEpoch, setCatalogEpoch] = useState(0), [detailEpoch, setDetailEpoch] = useState(0), [rowsEpoch, setRowsEpoch] = useState(0);
@@ -31,6 +31,7 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
   const [selection, setSelection] = useState<{owner: DataService; id: string} | null>(null), [tab, setTab] = useState<Tab>('data');
   const [rowPage, setRowPage] = useState(1), [rowSize, setRowSize] = useState(50), [editing, setEditing] = useState(false), [notice, setNotice] = useState('');
   const [registrationOpen,setRegistrationOpen]=useState(false),[record,setRecord]=useState<{row:number;values:string[]}|null>(null);
+  const [versions,setVersions]=useState<{owner:DataService;key:string;loading:boolean;items?:AssetVersion[];error?:string}|null>(null);
   const [history,setHistory]=useState<{owner:DataService;integration:DataIntegrationService;datasetId:string;loading:boolean;value?:DataDatasetDetail;error?:string}|null>(null);
   const [coverageState,setCoverageState]=useState<{owner:DataService;mapping:DataMappingService;key:string;items?:MappingCoverage[]}|null>(null);
   const [runsEpoch,setRunsEpoch]=useState(0), [runsState,setRunsState]=useState<{owner:DataService;mapping:DataMappingService;key:string;loading:boolean;items?:MappingRun[];error?:string}|null>(null);
@@ -49,6 +50,7 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
   const currentRows = rowsState?.owner === service && rowsState.key === rowsKey ? rowsState : null;
   const rowsLoading = rowsAllowed && (!currentRows || currentRows.loading), rows = currentRows?.value;
   const currentRuns = runsState?.owner === service && runsState.mapping === mapping && runsState.key === runsKey ? runsState : null;
+  const versionItems = versions?.owner === service && versions.key === selectedId ? versions.items ?? [] : [];
   const datasetDetail = history?.owner === service && history.integration === integration && history.datasetId === detail?.integration?.datasetId ? history : null;
   const mappingRuns = currentRuns?.items ?? [], latestCommit = mappingRuns.find(run => run.status === 'committed'), openIssues = mappingRuns.reduce((total, run) => total + run.summary.issueCount, 0);
   const reportView = useRef(onViewChange), focusedAsset = useRef<string | null>(null);
@@ -103,6 +105,15 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
     return () => abort.abort();
   }, [mapping, service, selectedId, detail?.asset.revision, detail?.integration?.datasetId, runsKey, runsEpoch]);
   useEffect(() => {
+    if (!selectedId || detail?.integration || typeof service.versions !== 'function') return;
+    const abort = new AbortController(), key = selectedId;
+    setVersions({owner:service,key,loading:true});
+    void service.versions(selectedId, abort.signal).then(value => {
+      if (!abort.signal.aborted) setVersions({owner:service,key,loading:false,items:value.items});
+    }, error => { if (!abort.signal.aborted) setVersions({owner:service,key,loading:false,error:errorMessage(error)}); });
+    return () => abort.abort();
+  }, [service, selectedId, detail?.integration]);
+  useEffect(() => {
     if (!integration || !detail?.integration) return;
     const datasetId = detail.integration.datasetId, abort = new AbortController();
     setHistory({owner:service,integration,datasetId,loading:true});
@@ -127,6 +138,10 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
     setDetailState({owner:service,key:detailKey,loading:false,value}); setEditing(false); setNotice('资产配置已保存，并已从服务端确认。');
     setCatalogEpoch(current => current + 1); setRowPage(1);
   }
+  async function toggleFavorite(asset: DataAsset) {
+    try { await service.favorite(asset.id, !asset.favorite); setNotice(asset.favorite ? `已取消收藏「${asset.name}」。` : `已收藏「${asset.name}」。`); setCatalogEpoch(value => value + 1); }
+    catch (reason) { setNotice(errorMessage(reason)); }
+  }
   function changeTab(next: Tab) { setTab(next); }
   function pager(pagination: {total:number;totalPages:number}|undefined, page: number, change: (page: number) => void, label: '目录' | '数据', loading: boolean) {
     if (!pagination) return null;
@@ -139,7 +154,7 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
   }
   const catalogPage = query.page ?? 1, catalogSize = query.pageSize ?? 25;
   return <section className="moo-data-root" data-testid="data-frontend" data-metaontoos-main="DATA"><div className="moo-data-page" data-metaontoos-scroll>
-    {selectedId ? <header className="moo-dc-page-head"><div><Button className="moo-dc-back" size="sm" variant="ghost" onClick={() => { setSelection(null); setEditing(false); }}>返回数据目录</Button><p className="moo-dc-eyebrow">数据中心 / 数据目录</p><h1 ref={heading} tabIndex={-1}>{detail?.asset.name ?? '数据详情'}</h1>{detail?.asset.description && <p className="moo-dc-description">{detail.asset.description}</p>}</div><div className="moo-dc-page-actions">{detail&&<Button variant="outline" disabled={!detail.canEdit} onClick={() => setEditing(true)}>编辑配置</Button>}{detail?.integration&&onOpenIntegration&&<Button variant="primary" onClick={()=>onOpenIntegration(detail.integration!.datasetId)}>获取与运行</Button>}</div></header>
+    {selectedId ? <header className="moo-dc-page-head"><div><Button className="moo-dc-back" size="sm" variant="ghost" onClick={() => { setSelection(null); setEditing(false); }}>返回数据目录</Button><p className="moo-dc-eyebrow">数据中心 / 数据目录</p><h1 ref={heading} tabIndex={-1}>{detail?.asset.name ?? '数据详情'}</h1>{detail?.asset.description && <p className="moo-dc-description">{detail.asset.description}</p>}</div><div className="moo-dc-page-actions">{detail&&!detail.integration&&onNewVersion&&<Button variant="outline" disabled={!detail.canEdit} onClick={()=>onNewVersion(detail.asset.id)}>保存新版本</Button>}{detail&&<Button variant="outline" disabled={!detail.canEdit} onClick={() => setEditing(true)}>编辑配置</Button>}{detail?.integration&&onOpenIntegration&&<Button variant="primary" onClick={()=>onOpenIntegration(detail.integration!.datasetId)}>获取与运行</Button>}</div></header>
       : <header className="moo-dc-page-head"><div><p className="moo-dc-eyebrow">数据中心 / 数据目录</p><h1>数据目录</h1><p className="moo-dc-description">找到业务需要的数据，了解内容、使用情况和接下来要做的事。</p></div><div className="moo-dc-page-actions">{recognition&&ontology&&<Button onClick={()=>setRegistrationOpen(true)}>上传与登记</Button>}<Button disabled={catalogLoading} onClick={() => { setSelection(null); setEditing(false); setNotice(''); setCatalogEpoch(value => value + 1); }}>刷新目录</Button></div></header>}
     {registrationOpen&&recognition&&ontology&&<DataRegistrationPanel service={service} recognition={recognition} ontology={ontology} recoveryKey={recoveryKey} onClose={()=>setRegistrationOpen(false)} onSaved={()=>{setCatalogEpoch(value=>value+1);setDetailEpoch(value=>value+1);setNotice('来源登记已保存并读回确认。');}}/>}
     {notice && <p role="status" className="moo-data-notice">{notice}</p>}
@@ -150,7 +165,7 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
           <form className="moo-data-search" aria-label="搜索数据资产" onSubmit={event => { event.preventDefault(); directory({...query,page:1,search:search.trim()}); }}><Input name="asset-search" aria-label="搜索资产" placeholder="搜索名称、用途或来源" maxLength={200} value={search} onChange={event => setSearch(event.target.value)}/><Button type="submit" size="sm" variant="outline">搜索</Button></form>
           <div className="moo-dc-filters">
             <label>类型<NativeSelect name="asset-kind" value={query.kind ?? ''} onChange={event => directory({...query,page:1,kind:event.target.value ? event.target.value as DataAssetKind : undefined})}><option value="">全部类型</option><option value="table">表格数据</option><option value="document">文档资料</option></NativeSelect></label>
-            <label>状态<NativeSelect name="asset-status" value={query.status ?? ''} onChange={event => directory({...query,page:1,status:event.target.value ? event.target.value as DataAssetStatus : undefined})}><option value="">全部状态</option><option value="active">启用</option><option value="disabled">停用</option></NativeSelect></label>
+            <label>状态<NativeSelect name="asset-status" value={query.status ?? ''} onChange={event => directory({...query,page:1,status:event.target.value ? event.target.value as DataAssetStatus : undefined})}><option value="">全部状态</option><option value="active">启用</option><option value="disabled">停用</option></NativeSelect></label><label>分组<NativeSelect name="asset-category" value={query.category ?? ''} onChange={event => directory({...query,page:1,category:event.target.value || undefined})}><option value="">全部分组</option>{[...new Set((catalog?.items ?? []).map(asset => asset.category).filter(Boolean))].sort().map(value => <option key={value} value={value}>{value}</option>)}</NativeSelect></label><label>收藏<NativeSelect name="asset-favorite" value={query.favorite ? 'true' : ''} onChange={event => directory({...query,page:1,favorite:event.target.value === 'true' ? true : undefined})}><option value="">全部资产</option><option value="true">已收藏</option></NativeSelect></label>
           </div>
         </div>
         {catalogLoading && <p className="moo-data-loading" role="status">正在读取数据目录…</p>}
@@ -160,11 +175,11 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
           <caption className="moo-sr-only">数据目录</caption>
           <thead><tr><th scope="col">数据名称与用途</th><th scope="col">当前情况</th><th scope="col">业务关联</th><th scope="col">最后更新</th><th scope="col">来源</th><th scope="col">下一步</th></tr></thead>
           <tbody>{catalog.items.map(asset => <tr key={asset.id}>
-            <td><button type="button" className="moo-dc-name" aria-label={'查看资产：' + asset.name} onClick={() => select(asset.id)}><strong>{asset.name}</strong><small>{asset.description || '尚未填写用途说明'}</small><span>{dataKind(asset.kind)}{asset.kind === 'table' ? ' · ' + (asset.sheet || '未命名工作表') : ''} · 已保存 {dataNumber(asset.rowCount)} {asset.kind === 'table' ? '行' : '段'}</span></button></td>
+            <td><div className="moo-dc-asset-cell"><button type="button" className="moo-dc-star" aria-label={(asset.favorite ? '取消收藏 ' : '收藏 ') + asset.name} aria-pressed={asset.favorite} onClick={() => void toggleFavorite(asset)}>{asset.favorite ? '★' : '☆'}</button><button type="button" className="moo-dc-name" aria-label={'查看资产：' + asset.name} onClick={() => select(asset.id)}><strong>{asset.name}{asset.category ? <em className="moo-dc-category">{asset.category}</em> : null}</strong><small>{asset.description || '尚未填写用途说明'}</small><span>{dataKind(asset.kind)}{asset.kind === 'table' ? ' · ' + (asset.sheet || '未命名工作表') : ''} · 已保存 {dataNumber(asset.rowCount)} {asset.kind === 'table' ? '行' : '段'}</span></button></div></td>
             <td><div className="moo-dc-status"><DcTag tone={asset.status === 'disabled' ? 'warning' : 'good'}>数据 · {asset.status === 'disabled' ? '已停用' : '可查看'}</DcTag>{asset.scope === 'saved-sample' && <DcTag>抽样内容</DcTag>}</div></td>
             <td>{(()=>{const coverage=coverageItems.find(item=>item.assetId===asset.id);if(!coverage)return <span className="moo-data-muted">—</span>;return <div className="moo-dc-status"><DcTag tone={coverage.status==='committed'?'good':coverage.issueCount?'warning':'neutral'}>{coverage.status==='committed'?'已关联':coverage.issueCount?`${dataNumber(coverage.issueCount)} 项问题`:coverage.status==='blocked'?'检查未通过':'待确认'}</DcTag><small>{coverage.typeId}</small></div>;})()}</td>
             <td className="moo-dc-nowrap">{dataDate(asset.updatedAt ?? asset.createdAt)}</td>
-            <td>{asset.sourceName}</td>
+            <td>{asset.sourceName}<small className="moo-dc-owner">维护人 {asset.owner}</small></td>
             <td><div className="moo-dc-row-actions"><Button size="sm" variant="ghost" onClick={() => select(asset.id)}>查看内容</Button>{asset.kind === 'table' && onOpenMapping && asset.status === 'active' && <Button size="sm" variant="ghost" onClick={()=>onOpenMapping(asset.id)}>关联业务对象</Button>}</div></td>
           </tr>)}</tbody>
         </table></div>}
@@ -215,7 +230,8 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
             {detail.sources.length>0&&<section><h3>上传与来源</h3><ul className="moo-data-evidence">{detail.sources.slice(0,10).map((source,index)=><li key={source.taskId+':'+source.fileId+':'+index}><strong>{source.name||detail.asset.sourceName}</strong><p>{source.entry==='data-import'?'数据中心导入':source.entry==='upload'?'本体上传创建':'对话附件'} · {dataDate(source.createdAt)}</p></li>)}</ul>{detail.omittedSources>0&&<p className="moo-data-muted">另有 {dataNumber(detail.omittedSources)} 条来源未展开。</p>}</section>}
             {mappingRuns.length>0&&<section><h3>业务关联与检查</h3><ul className="moo-dc-record-list">{mappingRuns.slice(0,5).map(run=><li key={run.id}><button type="button" className="moo-dc-run-title" onClick={()=>onOpenIssues?.()}><strong>{run.comparison?'复检':'预检'} · {run.plan.typeId}</strong><small>{run.id}</small></button><DcTag tone={run.summary.issueCount?'warning':'good'}>{run.summary.issueCount?`${dataNumber(run.summary.issueCount)} 项问题`:'无阻断'}</DcTag><time>{dataDate(run.createdAt)}</time></li>)}</ul>{onOpenIssues&&<Button size="sm" variant="ghost" onClick={onOpenIssues}>查看全部待处理</Button>}</section>}
             {detail.integration&&<section><h3>HTTP 数据集运行</h3>{datasetDetail?.loading?<p role="status">正在读取运行…</p>:datasetDetail?.error?<p role="alert" className="moo-data-error">{datasetDetail.error}</p>:datasetDetail?.value&&<ul className="moo-dc-record-list">{datasetDetail.value.runs.slice(0,10).map(run=><li key={run.id}><button type="button" className="moo-dc-run-title" onClick={()=>onOpenIntegration?.(detail.integration!.datasetId)}><strong>{run.kind==='sync'?'同步副本':'按需查询'}</strong><small>{run.id}</small></button><DcTag tone={run.status==='succeeded'?'good':run.status==='failed'?'warning':'neutral'}>{runStatusText(run.status)}</DcTag><span className="moo-dc-run-meta">{dataNumber(run.rowCount)} 条记录</span><time>{dataDate(run.startedAt)}</time></li>)}</ul>}{onOpenIntegration&&<Button size="sm" variant="ghost" onClick={()=>onOpenIntegration(detail.integration!.datasetId)}>查看数据集运行与版本</Button>}</section>}
-            <p className="moo-data-muted">文件资产目前只保留配置修订与来源记录，没有独立的内容版本时间线。</p>
+            {!detail.integration&&<section><h3>内容版本</h3>{versions?.loading?<p role="status">正在读取版本…</p>:versions?.error?<p role="alert" className="moo-data-error">{versions.error}</p>:versionItems.length>1?<ul className="moo-dc-record-list">{versionItems.map((version,index)=><li key={version.assetId}><button type="button" className="moo-dc-run-title" onClick={()=>select(version.assetId)}><strong>版本 {index+1}{version.current?' · 当前':''}</strong><small>{version.assetId}</small></button>{version.current&&<DcTag tone="good">当前</DcTag>}<span className="moo-dc-run-meta">{dataNumber(version.rowCount)} 条记录</span><time>{version.createdAt?dataDate(version.createdAt):'时间未知'}</time></li>)}</ul>:<p className="moo-data-muted">尚无其他内容版本。通过“保存新版本”导入后，历史版本会保留在这里。</p>}</section>}
+            <p className="moo-data-muted">历史版本是独立保存的来源数据，可随时查看；当前版本用于新的业务关联。</p>
           </div>}
           {tab === 'source' && <><DataOverview detail={detail}/><DataSchemaView detail={detail}/><DataProvenanceView detail={detail}/></>}
         </div>

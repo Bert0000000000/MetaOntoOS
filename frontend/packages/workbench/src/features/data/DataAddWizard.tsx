@@ -14,9 +14,9 @@ const steps=['选择来源','预览内容','数据用途','核对保存'];
 const message=(error:unknown)=>error instanceof Error?error.message:'数据服务暂不可用。';
 
 /** Add saved data from files or an authorized connection, preview it, then choose its purpose. */
-export function DataAddWizard({service,integration,recognition,ontology,initialSource='file',initialSourceId='',onClose,onCompleted}:{service:DataService;integration?:DataIntegrationService;recognition:RecognitionService;ontology:OntologyService;recoveryKey?:string;initialSource?:'file'|'http';initialSourceId?:string;onClose:()=>void;onCompleted:(result:Result&{purpose:Purpose})=>void}){
+export function DataAddWizard({service,integration,recognition,ontology,initialSource='file',initialSourceId='',previousAssetId,onClose,onCompleted}:{service:DataService;integration?:DataIntegrationService;recognition:RecognitionService;ontology:OntologyService;recoveryKey?:string;initialSource?:'file'|'http';initialSourceId?:string;previousAssetId?:string;onClose:()=>void;onCompleted:(result:Result&{purpose:Purpose})=>void}){
  const {Button,Modal}=useWorkbenchUI();
- const [source,setSource]=useState<'file'|'http'>(initialSource),[step,setStep]=useState(0),[files,setFiles]=useState<File[]>([]);
+ const [source,setSource]=useState<'file'|'http'>(previousAssetId?'file':initialSource),[step,setStep]=useState(0),[files,setFiles]=useState<File[]>([]);
  const [task,setTask]=useState<RecognitionTask|null>(null),[model,setModel]=useState<OntologySnapshot|null>(null),[selected,setSelected]=useState<RegisterParsedFilesInput['files']>([],),[preview,setPreview]=useState<{fileId:string;sheet:string}|null>(null);
  const [sources,setSources]=useState<DataHttpSource[]>([]),[httpSourceId,setHttpSourceId]=useState(initialSourceId),[httpName,setHttpName]=useState(''),[httpMode,setHttpMode]=useState<'copy'|'live'>('copy'),[inspection,setInspection]=useState<{value?:DataSourceInspection;error?:string;busy:boolean}|null>(null);
  const [purpose,setPurpose]=useState<Purpose>('save'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[unknown,setUnknown]=useState(false),[result,setResult]=useState<Result|null>(null);
@@ -59,7 +59,7 @@ export function DataAddWizard({service,integration,recognition,ontology,initialS
    if(!task||!model)throw Error('请先上传并预览文件。');
    if(!chosen.length)throw Error('请至少选择一个工作表。');
    if(!registerRequest.current)registerRequest.current=crypto.randomUUID();
-   const receipt=await service.register({requestId:registerRequest.current,taskId:task.id,taskRevision:task.revision,modelRevision:model.revision,files:chosen},signal);
+   const receipt=await service.register({requestId:registerRequest.current,taskId:task.id,taskRevision:task.revision,modelRevision:model.revision,files:chosen,...(previousAssetId?{previousAssetId}:{})},signal);
    const assetIds=receipt.registered.flatMap(file=>file.assetIds);
    for(const id of assetIds){const detail=await service.get(id,signal);if(detail.asset.status!=='active')throw Error('数据资产读回不一致，无法确认保存结果。');}
    registerRequest.current=null;setResult({assetIds,datasetIds:[]});setStep(4);return;
@@ -86,9 +86,9 @@ export function DataAddWizard({service,integration,recognition,ontology,initialS
    {step===3&&<Button variant="primary" disabled={busy} onClick={()=>void run(register)}>{busy?'正在保存…':unknown?'重试原保存请求':'确认保存'}</Button>}
   </div></>;
 
- return <Modal open title={step===4?'数据已保存':'添加数据'} closeLabel="关闭添加数据" description={step===4?'来源内容已可查看。':purpose==='associate'?'先看清数据，再决定是否关联业务对象。':'从文件或已授权连接添加数据，先预览再保存。'} className="moo-data-modal moo-dc-wizard-modal" contentClassName="moo-data-modal-content" onClose={onClose}><section className="moo-dc-wizard" aria-label="添加数据">
+ return <Modal open title={step===4?'数据已保存':'添加数据'} closeLabel="关闭添加数据" description={step===4?'来源内容已可查看。':previousAssetId?'保存为新内容版本，原版本与来源记录保留。':purpose==='associate'?'先看清数据，再决定是否关联业务对象。':'从文件或已授权连接添加数据，先预览再保存。'} className="moo-data-modal moo-dc-wizard-modal" contentClassName="moo-data-modal-content" onClose={onClose}><section className="moo-dc-wizard" aria-label="添加数据">
   {step<4&&<ol className="moo-dc-stepper" aria-label="添加数据步骤">{steps.map((label,index)=><li key={label} className={index===step?'current':index<step?'done':''} aria-current={index===step?'step':undefined}><span>{index<step?'✓':index+1}</span><strong>{label}</strong></li>)}</ol>}
-  {step===0&&<div className="moo-dc-wizard-body">
+  {step===0&&<div className="moo-dc-wizard-body">{previousAssetId&&<p className="moo-dc-version-note">正在为原数据保存新版本：请选择包含原工作表的新文件，旧版本会保留在更新记录中。</p>}
    <div className="moo-dc-source-choice">{[{id:'file' as const,title:'Excel / CSV 文件',text:'设备台账、业务清单等表格数据'},...(integration?[{id:'http' as const,title:'已授权的业务接口',text:'使用维护者配置好的读取范围'}]:[])].map(item=><button key={item.id} type="button" className={source===item.id?'selected':''} onClick={()=>{setSource(item.id);setError('');setInspection(null);}}><strong>{item.title}</strong><small>{item.text}</small></button>)}</div>
    {source==='file'?<><label className="moo-dc-upload"><strong>选择 Excel 或 CSV 文件</strong><span>支持 .xlsx、.csv、.docx 和可提取文字的 .pdf；最多 4 个文件，单个不超过 8 MiB</span><input type="file" aria-label="选择数据文件" accept=".xlsx,.csv,.docx,.pdf" multiple disabled={busy} onChange={event=>{setFiles(Array.from(event.target.files??[]));setError('');}}/></label>{files.length>0&&<p className="moo-data-muted">已选择 {files.length} 个文件：{files.map(file=>file.name).join('、')}</p>}</>
     :<><label className="moo-dc-http-source">业务连接<select name="add-source" value={httpSourceId} onChange={event=>{setHttpSourceId(event.target.value);setInspection(null);}}><option value="">选择已批准的连接</option>{sources.map(item=><option key={item.id} value={item.id}>{item.name} · {item.config.method}</option>)}</select></label>{!sources.length&&<p className="moo-data-muted">还没有启用的接口连接。请先在数据接入中登记并检查连接。</p>}<p className="moo-data-muted">检查会读取有限样本，不创建数据集；保存时按本次检查范围建立数据集。</p></>}

@@ -49,3 +49,15 @@ test('the wizard can add data from an authorized connection and read it back',as
  dataButton(view.tree,'查看数据').props.onClick();
  assert.deepEqual(done,[{assetIds:[],datasetIds:['d'.repeat(64)],purpose:'save'}]);view.unmount();
 });
+
+test('saving a new version sends the previous asset identity with the registration',async()=>{
+ const registers=[],previousAssetId='a'.repeat(64)+'.t.'+Buffer.from('设备台账','utf8').toString('base64url');
+ const recognition={create:async()=>task},ontology={load:async()=>snapshot};
+ const service={register:async input=>{registers.push(input);return{requestId:input.requestId,taskId:'task-1',taskRevision:1,modelRevision:4,registered:[{fileId:'file-1',sourceId:null,dataSetId:'d'.repeat(64),assetIds:['asset-2'],entities:[]}]};},get:async()=>dataDetail};
+ const view=driver.mount(driver.DataAddWizard,{service,recognition,ontology,previousAssetId,onClose(){},onCompleted(){}});await view.flush();
+ assert.match(dataText(view.tree),/正在为原数据保存新版本/);
+ findDataElement(view.tree,e=>e.props['aria-label']==='选择数据文件').props.onChange({target:{files:[{name:'设备台账.xlsx',size:3,arrayBuffer:async()=>new Uint8Array([1,2,3]).buffer}]}});await view.flush();
+ dataButton(view.tree,'预览内容').props.onClick();await view.flush();dataButton(view.tree,'选择用途').props.onClick();await view.flush();
+ dataButton(view.tree,'核对保存').props.onClick();await view.flush();dataButton(view.tree,'确认保存').props.onClick();await view.flush();
+ assert.equal(registers.length,1);assert.equal(registers[0].previousAssetId,previousAssetId);view.unmount();
+});

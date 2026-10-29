@@ -21,18 +21,21 @@ export function decodeAssetIdentity(id:unknown):{datasetId:string;kind:DataAsset
   if(assetIdentity(match![1]!,kind,sheet)!==id)invalid('数据资产编码无效。');
   return {datasetId:match![1]!,kind,sheet};
 }
-export function catalogQuery(value:unknown):Required<Pick<DataCatalogQuery,'page'|'pageSize'|'search'>>&Pick<DataCatalogQuery,'kind'|'status'>{
-  const input=record(value);keys(input,['page','pageSize','search','kind','status']);
+export function catalogQuery(value:unknown):Required<Pick<DataCatalogQuery,'page'|'pageSize'|'search'>>&Pick<DataCatalogQuery,'kind'|'status'|'category'|'favorite'>{
+  const input=record(value);keys(input,['page','pageSize','search','kind','status','category','favorite']);
   if(input.search!==undefined&&(typeof input.search!=='string'||input.search.length>200||/[\u0000-\u001f]/.test(input.search)))invalid('搜索内容过长或格式无效。');
   if(input.kind!==undefined&&!['table','document'].includes(String(input.kind)))invalid('资产类型无效。');
   if(input.status!==undefined&&!['active','disabled'].includes(String(input.status)))invalid('资产状态无效。');
-  return {page:integer(input.page,1,1000000),pageSize:integer(input.pageSize,25,50),search:(input.search as string|undefined)?.trim()??'',kind:input.kind as DataCatalogQuery['kind'],status:input.status as DataCatalogQuery['status']};
+  if(input.category!==undefined&&(typeof input.category!=='string'||input.category.length>60||/[\u0000-\u001f]/.test(input.category)))invalid('资产分组无效。');
+  if(input.favorite!==undefined&&!['true','false'].includes(String(input.favorite)))invalid('收藏筛选无效。');
+  return {page:integer(input.page,1,1000000),pageSize:integer(input.pageSize,25,50),search:(input.search as string|undefined)?.trim()??'',kind:input.kind as DataCatalogQuery['kind'],status:input.status as DataCatalogQuery['status'],category:(input.category as string|undefined)?.trim()||undefined,favorite:input.favorite===undefined?undefined:input.favorite==='true'};
 }
 export function rowsQuery(value:unknown):Required<DataRowsQuery>{const input=record(value);keys(input,['page','pageSize']);return {page:integer(input.page,1,1000000),pageSize:integer(input.pageSize,20,100)};}
 export function assetUpdate(value:unknown):DataAssetUpdate{
-  const input=record(value);keys(input,['revision','name','description','status']);
+  const input=record(value);keys(input,['revision','name','description','status','category']);
   if(!Number.isSafeInteger(input.revision)||Number(input.revision)<0||typeof input.name!=='string'||!input.name.trim()||input.name.trim().length>120||input.name.includes('\0')||typeof input.description!=='string'||input.description.length>2000||input.description.includes('\0')||!['active','disabled'].includes(String(input.status)))invalid('请填写有效的资产名称、说明、状态和修订。');
-  return {revision:Number(input.revision),name:(input.name as string).trim(),description:input.description as string,status:input.status as DataAssetUpdate['status']};
+  const rawCategory=input.category;if(rawCategory!==undefined&&(typeof rawCategory!=='string'||rawCategory.length>60||/[\u0000-\u001f]/.test(rawCategory)))invalid('请填写有效的资产分组。');
+  return {revision:Number(input.revision),name:(input.name as string).trim(),description:input.description as string,status:input.status as DataAssetUpdate['status'],category:typeof rawCategory==='string'?rawCategory.trim():''};
 }
 export function visibleColumns(table:{columns:{column:number;name:string;types?:Record<string,number>}[]},hiddenFields:string[]):DataColumn[]{
   return table.columns.filter(c=>Number.isSafeInteger(c.column)&&c.column>0&&!hiddenFields.includes(c.name)&&!hiddenFields.includes('column-'+c.column))

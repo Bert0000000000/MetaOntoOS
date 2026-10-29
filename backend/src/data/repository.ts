@@ -20,17 +20,17 @@ import type {VerifiedIdentity} from '../identity/service.ts';
 import {dataSessionEvidence} from './integration-session.ts';
 
 type Database=PostgresJsDatabase<typeof schema>;
-interface AssetRow {dataset_id:string;sha256:string;created_at:Date|string;kind:DataAssetKind;sheet:string;structure:{columns?:{column:number;name:string;types?:Record<string,number>}[];scope?:string};row_count:number;name:string;source_name:string;description:string;status:'active'|'disabled';revision:number|string;updated_at:Date|string|null;provider?:'file'|'http';integration_source_id?:string;integration_mode?:'copy'|'live';integration_source_revision?:number;integration_current_run_id?:string|null;integration_last_query_run_id?:string|null}
+interface AssetRow {dataset_id:string;sha256:string;created_at:Date|string;kind:DataAssetKind;sheet:string;structure:{columns?:{column:number;name:string;types?:Record<string,number>}[];scope?:string};row_count:number;name:string;source_name:string;description:string;status:'active'|'disabled';revision:number|string;updated_at:Date|string|null;category:string;owner:string|null;favorite:boolean;provider?:'file'|'http';integration_source_id?:string;integration_mode?:'copy'|'live';integration_source_revision?:number;integration_current_run_id?:string|null;integration_last_query_run_id?:string|null}
 const records=<T>(value:unknown)=>value as T[];
 const iso=(value:Date|string)=>new Date(value).toISOString();
 const bounded=<T>(value:T):T=>{if(Buffer.byteLength(JSON.stringify(value),'utf8')>2*1024*1024)throw new DomainError('本次数据页内容过大，请减少每页条数。',422,'DATA_PAGE_TOO_LARGE');return value;};
 const unavailable=()=>{throw new DomainError('数据资产不存在或不在当前工作区。',404,'DATA_ASSET_NOT_FOUND');};
 const conflict=()=>{throw new DomainError('资产配置已更新，请重新读取并核对当前修改。',409,'REVISION_CONFLICT');};
 function columns(row:AssetRow,hidden:string[]):DataColumn[]{return visibleColumns({columns:row.kind==='document'?[{column:1,name:'位置',types:{text:row.row_count}},{column:2,name:'原文',types:{text:row.row_count}}]:row.structure.columns??[]},hidden);}
-function asset(row:AssetRow,_hidden:string[]):DataAsset{return {id:assetIdentity(row.dataset_id,row.kind,row.sheet),datasetId:row.dataset_id,kind:row.kind,sheet:row.sheet,name:row.name,description:row.description,sourceName:row.source_name,rowCount:Number(row.row_count),columnCount:columns(row,[]).length,status:row.status,revision:Number(row.revision),createdAt:iso(row.created_at),updatedAt:row.updated_at?iso(row.updated_at):null,scope:row.structure.scope==='original'?'original':'saved-sample'};}
+function asset(row:AssetRow,_hidden:string[],ownerFallback:string):DataAsset{return {id:assetIdentity(row.dataset_id,row.kind,row.sheet),datasetId:row.dataset_id,kind:row.kind,sheet:row.sheet,name:row.name,description:row.description,sourceName:row.source_name,rowCount:Number(row.row_count),columnCount:columns(row,[]).length,status:row.status,revision:Number(row.revision),createdAt:iso(row.created_at),updatedAt:row.updated_at?iso(row.updated_at):null,scope:row.structure.scope==='original'?'original':'saved-sample',category:row.category??'',owner:row.owner??ownerFallback,favorite:Boolean(row.favorite)};}
 
 /** Catalog entries come from persisted datasets, including sheets without ontology consumers. */
-function catalog(workspace:string):SQL{return sql`with file_pieces as (
+function catalog(workspace:string,principal:string,ownerFallback:string):SQL{return sql`with file_pieces as (
   select d.id as dataset_id,d.sha256,d.created_at,'table'::text as kind,t->>'sheet' as sheet,t-'rows' as structure,
     (select count(*)::int from metaontoos_ontology.recognition_data_rows r where r.workspace_id=${workspace} and r.dataset_id=d.id and r.sheet=t->>'sheet') as row_count
   from metaontoos_ontology.recognition_data_sets d cross join lateral jsonb_array_elements(coalesce(d.metadata->'tables','[]'::jsonb)) t where d.workspace_id=${workspace}
@@ -44,14 +44,18 @@ function catalog(workspace:string):SQL{return sql`with file_pieces as (
     (select f.name from metaontoos_data.file_import_files f join metaontoos_data.file_imports i on i.workspace_id=f.workspace_id and i.id=f.import_id where f.workspace_id=${workspace} and f.dataset_id=p.dataset_id order by i.created_at,f.file_id limit 1),'已保存文件') as source_name,
     coalesce(s.name,case when p.kind='table' then p.sheet else '正文资料' end) as name,coalesce(s.description,'') as description,
     coalesce(s.status,'active') as status,coalesce(s.revision,0) as revision,s.updated_at,
-    case when p.kind='table' then p.row_count else 0 end as stored_row_count
+    case when p.kind='table' then p.row_count else 0 end as stored_row_count,
+    coalesce(s.category,'') as category,coalesce(s.updated_by,${ownerFallback}) as owner,
+    exists(select 1 from metaontoos_data.asset_favorites f where f.workspace_id=${workspace} and f.principal_id=${principal} and f.dataset_id=p.dataset_id and f.kind=p.kind and f.sheet=p.sheet) as favorite
   from file_pieces p left join metaontoos_data.asset_settings s on s.workspace_id=${workspace} and s.dataset_id=p.dataset_id and s.kind=p.kind and s.sheet=p.sheet
   union all
   select d.id as dataset_id,'' as sha256,d.created_at,'table','接口记录',
     jsonb_build_object('scope','original','columns',case when jsonb_array_length(d.current_columns)>0 then d.current_columns else coalesce((select jsonb_agg(jsonb_build_object('column',f.ordinality,'name',f.value->>'name','types','{}'::jsonb) order by f.ordinality) from jsonb_array_elements(d.payload->'fields') with ordinality f(value,ordinality)),'[]'::jsonb) end),d.current_count,
     'http',d.source_id,d.payload->>'mode',(d.payload->>'sourceRevision')::bigint,d.current_run_id,d.last_query_run_id,s.payload->>'name',d.payload->>'name',d.payload->>'description',
     case when s.payload->>'status'='disabled' then 'disabled' else d.payload->>'status' end,d.revision,d.updated_at,
-    case when d.payload->>'mode'='copy' then d.current_count else 0 end
+    case when d.payload->>'mode'='copy' then d.current_count else 0 end,
+    '' as category,${ownerFallback} as owner,
+    exists(select 1 from metaontoos_data.asset_favorites f where f.workspace_id=${workspace} and f.principal_id=${principal} and f.dataset_id=d.id and f.kind='table' and f.sheet='接口记录') as favorite
   from metaontoos_data.integration_datasets d join metaontoos_data.http_sources s on s.workspace_id=d.workspace_id and s.id=d.source_id where d.workspace_id=${workspace}
 )`;
 }
@@ -59,6 +63,7 @@ function catalog(workspace:string):SQL{return sql`with file_pieces as (
 export class DataRepository implements Omit<DataService,'register'> {
   private readonly client:ReturnType<typeof postgres>;private readonly db:Database;
   constructor(private readonly config:RuntimeConfig,connection?:{client:ReturnType<typeof postgres>;db:Database},private readonly session?:PersistedCurrentSessionEvidence){this.client=connection?.client??postgres(config.databaseUrl,{max:4,onnotice:()=>{}});this.db=connection?.db??postgresDrizzle(this.client,{schema});}
+  private get principal(){return this.config.principalId??this.config.operatorId;}
   forActor(actor:{principalId:string;createdAt:string}&Partial<VerifiedIdentity>):DataRepository{return new DataRepository({...this.config,principalId:actor.principalId,sessionCreatedAt:actor.createdAt},{client:this.client,db:this.db},dataSessionEvidence(actor));}
   private async transaction<T>(run:(tx:OntologyTransaction,state:SharedState,access:AccessDecision)=>Promise<T>,action:'read'|'write'='read'):Promise<T>{
     try{return await this.db.transaction(async tx=>{
@@ -72,19 +77,19 @@ export class DataRepository implements Omit<DataService,'register'> {
   }
   private async lookup(tx:OntologyTransaction,id:string):Promise<AssetRow>{
     const key=decodeAssetIdentity(id);
-    const [row]=records<AssetRow>(await tx.execute(sql`${catalog(this.config.workspaceId)} select * from named where dataset_id=${key.datasetId} and kind=${key.kind} and sheet=${key.sheet}`));
+    const [row]=records<AssetRow>(await tx.execute(sql`${catalog(this.config.workspaceId,this.principal,this.config.operatorId)} select * from named where dataset_id=${key.datasetId} and kind=${key.kind} and sheet=${key.sheet}`));
     if(!row)unavailable();return row!;
   }
   list(input:unknown={}):Promise<DataCatalog>{
     const query=catalogQuery(input),pattern='%'+query.search.replace(/[\\%_]/g,'\\$&')+'%';
-    const filter=sql`where (${query.kind??null}::text is null or kind=${query.kind??null}) and (${query.status??null}::text is null or status=${query.status??null}) and (name ilike ${pattern} or source_name ilike ${pattern} or sheet ilike ${pattern})`;
+    const filter=sql`where (${query.kind??null}::text is null or kind=${query.kind??null}) and (${query.status??null}::text is null or status=${query.status??null}) and (${query.category??null}::text is null or category=${query.category??null}) and (${query.favorite??null}::boolean is null or favorite=${query.favorite??null}) and (name ilike ${pattern} or source_name ilike ${pattern} or sheet ilike ${pattern})`;
     return this.transaction(async(tx,state,access)=>{
-      const [count]=records<{total:number}>(await tx.execute(sql`${catalog(this.config.workspaceId)} select count(*)::int as total from named ${filter}`));
+      const [count]=records<{total:number}>(await tx.execute(sql`${catalog(this.config.workspaceId,this.principal,this.config.operatorId)} select count(*)::int as total from named ${filter}`));
       const total=count!.total,totalPages=Math.max(1,Math.ceil(total/query.pageSize));
       if(query.page>totalPages)throw new DomainError('页码超出资产目录范围。',422,'DATA_PAGE_RANGE');
-      const result=records<AssetRow>(await tx.execute(sql`${catalog(this.config.workspaceId)} select * from named ${filter} order by created_at,dataset_id,kind,sheet limit ${query.pageSize} offset ${(query.page-1)*query.pageSize}`));
-      const [summary]=records<{datasets:number;assets:number;stored_rows:string|number}>(await tx.execute(sql`${catalog(this.config.workspaceId)} select count(distinct dataset_id)::int as datasets,count(*)::int as assets,coalesce(sum(stored_row_count),0) as stored_rows from named`));
-      return {items:result.map(row=>asset(row,access.hiddenFields)),pagination:{page:query.page,pageSize:query.pageSize,total,totalPages},summary:{datasets:summary!.datasets,assets:summary!.assets,storedRows:Number(summary!.stored_rows)}};
+      const result=records<AssetRow>(await tx.execute(sql`${catalog(this.config.workspaceId,this.principal,this.config.operatorId)} select * from named ${filter} order by created_at,dataset_id,kind,sheet limit ${query.pageSize} offset ${(query.page-1)*query.pageSize}`));
+      const [summary]=records<{datasets:number;assets:number;stored_rows:string|number}>(await tx.execute(sql`${catalog(this.config.workspaceId,this.principal,this.config.operatorId)} select count(distinct dataset_id)::int as datasets,count(*)::int as assets,coalesce(sum(stored_row_count),0) as stored_rows from named`));
+      return {items:result.map(row=>asset(row,access.hiddenFields,this.config.operatorId)),pagination:{page:query.page,pageSize:query.pageSize,total,totalPages},summary:{datasets:summary!.datasets,assets:summary!.assets,storedRows:Number(summary!.stored_rows)}};
     });
   }
   private async detail(tx:OntologyTransaction,state:SharedState,access:AccessDecision,row:AssetRow):Promise<DataAssetDetail>{
@@ -117,7 +122,7 @@ export class DataRepository implements Omit<DataService,'register'> {
     const indexBuilds=records<{status:string;count:number}>(await tx.execute(sql`select status,count(*)::int as count from metaontoos_ontology.recognition_index_builds where workspace_id=${this.config.workspaceId} and dataset_ids @> ${JSON.stringify([row.dataset_id])}::jsonb group by status order by status`));
     let canEdit=false;try{dataPermission(state,this.config,'write');canEdit=access.hiddenFields.length===0;}catch(error){if(!(error instanceof DomainError)||error.status!==403)throw error;}
     const visible=columns(row,access.hiddenFields),all=columns(row,[]);
-    return {asset:asset(row,access.hiddenFields),columns:visible,hiddenColumnCount:all.length-visible.length,canEdit,sources:sourceRows.map(s=>({taskId:s.task_id,fileId:s.file_id,name:s.name,entry:s.entry,taskStatus:s.task_status,fileStatus:s.file_status,createdAt:iso(s.created_at),originalAvailable:s.original_available})),omittedSources:Math.max(0,Number(sourceRows[0]?.total_count??0)-sourceRows.length),consumers:consumers.slice(0,100),consumersRestricted,omittedConsumers:Math.max(0,consumers.length-100),indexBuilds,
+    return {asset:asset(row,access.hiddenFields,this.config.operatorId),columns:visible,hiddenColumnCount:all.length-visible.length,canEdit,sources:sourceRows.map(s=>({taskId:s.task_id,fileId:s.file_id,name:s.name,entry:s.entry,taskStatus:s.task_status,fileStatus:s.file_status,createdAt:iso(s.created_at),originalAvailable:s.original_available})),omittedSources:Math.max(0,Number(sourceRows[0]?.total_count??0)-sourceRows.length),consumers:consumers.slice(0,100),consumersRestricted,omittedConsumers:Math.max(0,consumers.length-100),indexBuilds,
       ...(row.provider==='http'?{integration:{datasetId:row.dataset_id,sourceId:row.integration_source_id!,sourceName:row.source_name,mode:row.integration_mode!,sourceRevision:Number(row.integration_source_revision),currentRunId:row.integration_current_run_id??null,lastQueryRunId:row.integration_last_query_run_id??null}}:{})};
   }
   get(id:string):Promise<DataAssetDetail>{decodeAssetIdentity(id);return this.transaction(async(tx,state,access)=>this.detail(tx,state,access,await this.lookup(tx,id)));}
@@ -155,11 +160,36 @@ export class DataRepository implements Omit<DataService,'register'> {
         const changed=await tx.execute(sql`update metaontoos_data.integration_datasets set payload=payload||${JSON.stringify({name:input.name,description:input.description,status:input.status})}::jsonb,revision=revision+1,updated_at=now() where workspace_id=${this.config.workspaceId} and id=${row.dataset_id} and revision=${input.revision} returning revision`);if(!records(changed).length)conflict();return this.detail(tx,state,dataPermission(state,this.config),await this.lookup(tx,id));
       }
       const changed=input.revision===0
-        ?await tx.execute(sql`insert into metaontoos_data.asset_settings(workspace_id,dataset_id,kind,sheet,name,description,status,revision,updated_by) values(${this.config.workspaceId},${row.dataset_id},${row.kind},${row.sheet},${input.name},${input.description},${input.status},1,${this.config.principalId??this.config.operatorId}) on conflict do nothing returning revision`)
-        :await tx.execute(sql`update metaontoos_data.asset_settings set name=${input.name},description=${input.description},status=${input.status},revision=revision+1,updated_at=now(),updated_by=${this.config.principalId??this.config.operatorId} where workspace_id=${this.config.workspaceId} and dataset_id=${row.dataset_id} and kind=${row.kind} and sheet=${row.sheet} and revision=${input.revision} returning revision`);
+        ?await tx.execute(sql`insert into metaontoos_data.asset_settings(workspace_id,dataset_id,kind,sheet,name,description,status,revision,updated_by,category) values(${this.config.workspaceId},${row.dataset_id},${row.kind},${row.sheet},${input.name},${input.description},${input.status},1,${this.config.principalId??this.config.operatorId},${input.category}) on conflict do nothing returning revision`)
+        :await tx.execute(sql`update metaontoos_data.asset_settings set name=${input.name},description=${input.description},status=${input.status},category=${input.category},revision=revision+1,updated_at=now(),updated_by=${this.config.principalId??this.config.operatorId} where workspace_id=${this.config.workspaceId} and dataset_id=${row.dataset_id} and kind=${row.kind} and sheet=${row.sheet} and revision=${input.revision} returning revision`);
       if(!records(changed).length)conflict();
       return this.detail(tx,state,dataPermission(state,this.config),await this.lookup(tx,id));
     },'write');
+  }
+  favorite(id:string,value:boolean):Promise<{favorite:boolean}>{
+    const key=decodeAssetIdentity(id);
+    return this.transaction(async tx=>{
+      await this.lookup(tx,id);
+      if(value)await tx.execute(sql`insert into metaontoos_data.asset_favorites(workspace_id,principal_id,dataset_id,kind,sheet) values(${this.config.workspaceId},${this.principal},${key.datasetId},${key.kind},${key.sheet}) on conflict do nothing`);
+      else await tx.execute(sql`delete from metaontoos_data.asset_favorites where workspace_id=${this.config.workspaceId} and principal_id=${this.principal} and dataset_id=${key.datasetId} and kind=${key.kind} and sheet=${key.sheet}`);
+      return {favorite:value};
+    },'write');
+  }
+  versions(id:string):Promise<{items:{assetId:string;name:string;rowCount:number;createdAt:string;current:boolean}[]}>{
+    decodeAssetIdentity(id);
+    return this.transaction(async tx=>{
+      await this.lookup(tx,id);
+      const links=records<{asset_id:string;previous_asset_id:string}>(await tx.execute(sql`select asset_id,previous_asset_id from metaontoos_data.asset_versions where workspace_id=${this.config.workspaceId} limit 500`));
+      const previous=new Map(links.map(link=>[link.asset_id,link.previous_asset_id])),chain=[id],seen=new Set([id]);
+      let cursor=id;
+      while(previous.has(cursor)&&chain.length<100){const next=previous.get(cursor)!;if(seen.has(next))break;seen.add(next);chain.push(next);cursor=next;}
+      const items=[];
+      for(const assetId of chain.reverse()){
+        try{const row=await this.lookup(tx,assetId);items.push({assetId,name:row.name,rowCount:Number(row.row_count),createdAt:iso(row.created_at),current:assetId===id});}
+        catch{items.push({assetId,name:'来源版本不可用',rowCount:0,createdAt:'',current:assetId===id});}
+      }
+      return {items};
+    },'read');
   }
   close():Promise<void>{return this.client.end();}
 }

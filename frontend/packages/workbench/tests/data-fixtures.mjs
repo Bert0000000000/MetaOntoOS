@@ -1,7 +1,7 @@
 export const dataAsset = {
   id:'asset-one',datasetId:'dataset-one',kind:'table',sheet:'设备清单',name:'设备',description:'已保存的设备记录',
   sourceName:'设备台账.xlsx',rowCount:3,columnCount:3,status:'active',revision:0,
-  createdAt:'2026-10-20T01:00:00Z',updatedAt:null,scope:'original',
+  createdAt:'2026-10-20T01:00:00Z',updatedAt:null,scope:'original',category:'设备与生产',owner:'林晓',favorite:false,
 };
 export const dataColumns = [
   {id:'column-two',column:2,name:'设备编码',types:{string:3}},

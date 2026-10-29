@@ -244,3 +244,17 @@ test('integration host deadlines cover an incomplete upload and an upstream that
  assert.equal(upload,503);assert.equal(f.seen.length,0);
  f.onUpstream(()=>{});assert.equal((await f.get(path)).status,503);assert.equal(f.seen.length,1);
 });
+
+test('favorites, version chains and previous-version registrations stay on exact routes',async t=>{
+ const f=await fixture(t),asset='a'.repeat(64)+'.t.'+Buffer.from('sheet','utf8').toString('base64url');
+ f.respond(200,JSON.stringify({favorite:true}));
+ assert.equal((await f.send('/assets/'+asset+'/favorite','POST',{favorite:true})).status,200);
+ for(const body of [{favorite:true,extra:1},{favorite:'yes'},{}])assert.equal((await f.send('/assets/'+asset+'/favorite','POST',body)).status,400);
+ f.respond(200,JSON.stringify({items:[]}));
+ assert.equal((await f.get('/assets/'+asset+'/versions')).status,200);
+ assert.equal((await f.get('/assets?favorite=true&category='+encodeURIComponent('设备'))).status,200);
+ for(const query of ['?favorite=maybe','?category='+encodeURIComponent('分'.repeat(61)),'?versions=1'])assert.equal((await f.get('/assets'+query)).status,400,query);
+ const post=value=>fetch(f.origin+prefix+'/registrations',{method:'POST',headers:{Origin:f.origin,'Content-Type':'application/json',Cookie:'metaontoos_session=current'},body:JSON.stringify(value)});
+ assert.equal((await post({...registration,previousAssetId:asset})).status,200);
+ assert.equal((await post({...registration,previousAssetId:42})).status,400);
+});

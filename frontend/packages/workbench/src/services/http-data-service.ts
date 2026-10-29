@@ -19,7 +19,8 @@ function validAsset(value: unknown): value is DataAsset {
   return record(value) && ['id', 'datasetId', 'name', 'sourceName'].every(key => nonempty(value[key]))
     && text(value.sheet) && text(value.description) && kind(value.kind) && status(value.status) && scope(value.scope)
     && count(value.rowCount) && count(value.columnCount) && count(value.revision)
-    && timestamp(value.createdAt) && (value.updatedAt === null || timestamp(value.updatedAt));
+    && timestamp(value.createdAt) && (value.updatedAt === null || timestamp(value.updatedAt))
+    && text(value.category) && text(value.owner) && typeof value.favorite === 'boolean';
 }
 
 function validColumns(value: unknown): value is DataColumn[] {
@@ -85,12 +86,14 @@ function validRows(value: unknown, id: string, query: DataRowsQuery): value is D
 
 function validatedQuery<T extends DataRowsQuery>(input: T | undefined, maxSize: number, catalog = false): T {
   const query = input ?? {} as T;
-  if (!record(query) || Object.keys(query).some(key => !(catalog ? ['page', 'pageSize', 'search', 'kind', 'status'] : ['page', 'pageSize']).includes(key))) throw new Error('数据请求参数无效。');
+  if (!record(query) || Object.keys(query).some(key => !(catalog ? ['page', 'pageSize', 'search', 'kind', 'status', 'category', 'favorite'] : ['page', 'pageSize']).includes(key))) throw new Error('数据请求参数无效。');
   if (query.page !== undefined && (!count(query.page) || query.page < 1 || query.page > 1_000_000)
     || query.pageSize !== undefined && (!count(query.pageSize) || query.pageSize < 1 || query.pageSize > maxSize)) throw new Error('分页参数无效，请选择有效页码和每页数量。');
   const values = query as DataCatalogQuery;
   if (catalog && (values.search !== undefined && (!text(values.search) || values.search.trim().length > 200)
-    || values.kind !== undefined && !kind(values.kind) || values.status !== undefined && !status(values.status))) throw new Error('搜索或筛选参数无效。');
+    || values.kind !== undefined && !kind(values.kind) || values.status !== undefined && !status(values.status)
+    || values.category !== undefined && (!text(values.category) || values.category.length > 60)
+    || values.favorite !== undefined && typeof values.favorite !== 'boolean')) throw new Error('搜索或筛选参数无效。');
   return {...query, ...(catalog && values.search !== undefined ? {search: values.search.trim()} : {})};
 }
 
@@ -102,15 +105,17 @@ function queryString(query: DataCatalogQuery | DataRowsQuery): string {
 }
 
 function validatedUpdate(value: DataAssetUpdate): DataAssetUpdate {
-  if (!record(value) || Object.keys(value).some(key => !['revision', 'name', 'description', 'status'].includes(key))
+  if (!record(value) || Object.keys(value).some(key => !['revision', 'name', 'description', 'status', 'category'].includes(key))
     || !count(value.revision) || !status(value.status)) throw new Error('资产配置参数无效，请重新核对。');
   if (!text(value.name) || !value.name.trim() || value.name.trim().length > 120) throw new Error('资产名称需要填写，最多 120 字。');
   if (!text(value.description) || value.description.length > 2000) throw new Error('资产说明最多 2000 字。');
-  return {...value, name: value.name.trim()};
+  if (!text(value.category) || value.category.length > 60) throw new Error('资产分组最多 60 字。');
+  return {...value, name: value.name.trim(), category: value.category.trim()};
 }
 
 function validatedRegistration(value:RegisterParsedFilesInput):RegisterParsedFilesInput {
-  if(!record(value)||Object.keys(value).length!==5||Object.keys(value).some(key=>!['requestId','taskId','taskRevision','modelRevision','files'].includes(key))
+  if(!record(value)||![5,6].includes(Object.keys(value).length)||Object.keys(value).some(key=>!['requestId','taskId','taskRevision','modelRevision','files','previousAssetId'].includes(key))
+    ||value.previousAssetId!==undefined&&(!nonempty(value.previousAssetId)||value.previousAssetId.length>1500)
     ||![value.requestId,value.taskId].every(v=>nonempty(v)&&v.length<=100)||!count(value.taskRevision)||!count(value.modelRevision)||!Array.isArray(value.files)||!value.files.length||value.files.length>4
     ||new Set(value.files.map(f=>f?.fileId)).size!==value.files.length||value.files.some(f=>!record(f)||Object.keys(f).length!==3||Object.keys(f).some(k=>!['fileId','sheets','includeDocument'].includes(k))||!nonempty(f.fileId)||f.fileId.length>100||typeof f.includeDocument!=='boolean'||!Array.isArray(f.sheets)||f.sheets.length>100||new Set(f.sheets).size!==f.sheets.length||f.sheets.some(s=>!text(s)||!s.length||s.length>200||s.includes('\0'))||!f.sheets.length&&!f.includeDocument))throw Error('文件登记参数无效，请核对任务和工作表。');
   return structuredClone(value);
@@ -163,7 +168,7 @@ async function boundedJson(response: Response, signal?: AbortSignal): Promise<un
 export function createHttpDataService(options: {fetch?: typeof globalThis.fetch; baseUrl?: string} = {}): DataService {
   const fetcher = options.fetch ?? globalThis.fetch, base = (options.baseUrl ?? '/metaontoos-platform/data-api').replace(/\/$/, '');
   if (!/^\/(?!\/)[^?#]*$/.test(base) || base.includes('\\')) throw new Error('数据服务必须使用同源路径。');
-  async function request(path: string, method: 'GET' | 'PUT' | 'POST', body?: DataAssetUpdate|RegisterParsedFilesInput, signal?: AbortSignal): Promise<unknown> {
+  async function request(path: string, method: 'GET' | 'PUT' | 'POST', body?: unknown, signal?: AbortSignal): Promise<unknown> {
     signal?.throwIfAborted();
     const response = await fetcher(base + path, {method, credentials: 'same-origin', cache: 'no-store', signal,
       headers: {Accept: 'application/json', ...(body ? {'Content-Type': 'application/json'} : {})},
@@ -199,9 +204,22 @@ export function createHttpDataService(options: {fetch?: typeof globalThis.fetch;
     async save(id, input, signal) {
       const update = validatedUpdate(input), value = await request(assetPath(id), 'PUT', update, signal);
       if (!validDetail(value, id)) throw invalidResponse();
-      if (value.asset.revision !== update.revision + 1 || value.asset.name !== update.name || value.asset.description !== update.description || value.asset.status !== update.status)
+      if (value.asset.revision !== update.revision + 1 || value.asset.name !== update.name || value.asset.description !== update.description || value.asset.status !== update.status || value.asset.category !== update.category)
         throw Object.assign(new Error('资产配置保存读回不一致，无法确认保存结果；当前输入仍保留。'), {code: 'DATA_SAVE_READBACK_MISMATCH'});
       return value;
+    },
+    async favorite(id, value, signal) {
+      const result = await request(assetPath(id) + '/favorite', 'POST', {favorite: value}, signal);
+      if (!record(result) || typeof result.favorite !== 'boolean' || result.favorite !== value) throw invalidResponse();
+      return {favorite: result.favorite};
+    },
+    async versions(id, signal) {
+      const value = await request(assetPath(id) + '/versions', 'GET', undefined, signal);
+      if (!record(value) || !Array.isArray(value.items)
+        || !value.items.every(item => record(item) && nonempty(item.assetId) && text(item.name) && count(item.rowCount)
+          && (item.createdAt === '' || timestamp(item.createdAt)) && typeof item.current === 'boolean')
+        || value.items.filter(item => item.current).length !== 1) throw invalidResponse();
+      return value as {items: {assetId: string; name: string; rowCount: number; createdAt: string; current: boolean}[]};
     },
   };
 }

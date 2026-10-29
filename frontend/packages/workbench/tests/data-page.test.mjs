@@ -103,7 +103,7 @@ test('conflicts preserve metadata input until an explicit save using the latest 
   dataButton(edit.tree,'核对最新配置').props.onClick();await edit.flush();assert.match(dataText(edit.tree),/同事的名称/);
   assert.equal(findDataElement(edit.tree,e=>e.props.name==='name').props.value,'我的名称');
   findDataElement(edit.tree,e=>e.type==='form').props.onSubmit({preventDefault(){}});await edit.flush();
-  assert.deepEqual(calls,[{revision:0,name:'我的名称',description:'我的说明',status:'disabled'},{revision:4,name:'我的名称',description:'我的说明',status:'disabled'}]);assert.equal(saved[0],committed);edit.unmount();
+  assert.deepEqual(calls,[{revision:0,name:'我的名称',description:'我的说明',status:'disabled',category:'设备与生产'},{revision:4,name:'我的名称',description:'我的说明',status:'disabled',category:'设备与生产'}]);assert.equal(saved[0],committed);edit.unmount();
 });
 
 test('asset detail reads its own mapping runs, real issues and confirmed association',async()=>{
@@ -140,4 +140,22 @@ test('a saved record opens a read-only detail with its source columns',async()=>
  tab(page,'数据内容');await page.flush();
  findDataElement(page.tree,e=>e.type?.name==='DataRowsView').props.onRow({row:7,values:['EQ-01','仓库']});await page.flush();
  assert.match(dataText(page.tree),/EQ-01/);assert.match(dataText(page.tree),/来源内容只读/);page.unmount();
+});
+
+test('catalog favorites toggle per asset and filter changes reach the service',async()=>{
+ const queries=[],favorites=[];
+ const page=driver.mount(driver.DataPage,{service:service({list:async query=>{queries.push(query);return catalog;},favorite:async(id,value)=>{favorites.push([id,value]);return{favorite:value};},versions:async()=>({items:[]})})});await page.flush();
+ const star=findDataElement(page.tree,e=>e.type==='button'&&String(e.props['aria-label']??'').startsWith('收藏 '));assert.ok(star);star.props.onClick();await page.flush();assert.deepEqual(favorites,[['asset-one',true]]);
+ change(page,'asset-favorite','true');await page.flush();assert.equal(queries.at(-1).favorite,true);
+ change(page,'asset-category','设备与生产');await page.flush();assert.equal(queries.at(-1).category,'设备与生产');page.unmount();
+});
+
+test('history lists content versions and the header saves a new version from the current asset',async()=>{
+ const reads=[],versions=[{assetId:'asset-old',name:'设备',rowCount:2,createdAt:'2026-10-19T01:00:00Z',current:false},{assetId:'asset-one',name:'设备',rowCount:3,createdAt:'2026-10-20T01:00:00Z',current:true}];
+ const requested=[];
+ const page=driver.mount(driver.DataPage,{service:service({versions:async()=>({items:versions}),get:async id=>{reads.push(id);return{...dataDetail,asset:{...dataAsset,id,name:id==='asset-old'?'设备（旧版）':'设备'}};}}),onNewVersion:id=>requested.push(id)});await page.flush();
+ await choose(page,'设备');await page.flush();tab(page,'更新记录');await page.flush();
+ assert.match(dataText(page.tree),/版本 2 · 当前/);assert.match(dataText(page.tree),/版本 1/);
+ findDataElement(page.tree,e=>e.type==='button'&&dataText(e).includes('版本 1')).props.onClick();await page.flush();assert.equal(reads.at(-1),'asset-old');assert.match(dataText(page.tree),/设备（旧版）/);
+ dataButton(page.tree,'保存新版本').props.onClick();assert.deepEqual(requested,['asset-old']);page.unmount();
 });

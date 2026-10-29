@@ -37,11 +37,14 @@ function route(path){
  for(const [pattern,methods,kind='integration']of integrationRoutes)if(pattern.test(path))return {kind,methods};
  if(path==='/registrations')return {kind:'registration',methods:['POST']};
  if(path==='/assets')return {kind:'catalog',methods:['GET']};
- const match=/^\/assets\/([^/]+)(\/rows)?$/.exec(path);
- return match&&validAssetId(match[1])?{kind:match[2]?'rows':'asset',methods:match[2]?['GET']:['GET','PUT']}:undefined;
+ const match=/^\/assets\/([^/]+)(\/rows|\/favorite|\/versions)?$/.exec(path);
+ if(!match||!validAssetId(match[1]))return undefined;
+ if(match[2]==='/favorite')return {kind:'favorite',methods:['POST']};
+ if(match[2]==='/versions')return {kind:'asset',methods:['GET']};
+ return match[2]?{kind:'rows',methods:['GET']}:{kind:'asset',methods:['GET','PUT']};
 }
 function validQuery(kind,raw,method){
- if(method!=='GET'||kind==='asset'||kind==='integration'||kind==='integrationImport')return false;
+ if(method!=='GET'||kind==='asset'||kind==='favorite'||kind==='integration'||kind==='integrationImport')return false;
  try{decodeURIComponent(raw.replaceAll('+',' '));}catch{return false;}
  const query=new URLSearchParams(raw);
  if(kind==='integrationRuns'){
@@ -53,7 +56,7 @@ function validQuery(kind,raw,method){
   }
   return true;
  }
- const allowed=kind==='catalog'?['page','pageSize','search','kind','status']:kind==='integrationRows'?['runId','page','pageSize']:['page','pageSize'];
+ const allowed=kind==='catalog'?['page','pageSize','search','kind','status','category','favorite']:kind==='integrationRows'?['runId','page','pageSize']:['page','pageSize'];
  const maxPage=kind==='integrationRows'?Number.MAX_SAFE_INTEGER:1000000,maxSize=kind==='catalog'?50:100;
  for(const [key,value]of query){
   if(!allowed.includes(key)||query.getAll(key).length!==1)return false;
@@ -62,6 +65,8 @@ function validQuery(kind,raw,method){
   if(key==='search'&&value.trim().length>200)return false;
   if(key==='kind'&&!['table','document'].includes(value))return false;
   if(key==='status'&&!['active','disabled'].includes(value))return false;
+  if(key==='category'&&value.length>60)return false;
+  if(key==='favorite'&&!['true','false'].includes(value))return false;
  }
  return true;
 }
@@ -83,9 +88,13 @@ function validEnvelope(value){
   &&Object.keys(value).every(key=>!identityFields.has(key.replaceAll(/[-_]/g,'').toLowerCase()));
 }
 
+function validFavorite(value){
+ return !!value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===1&&typeof value.favorite==='boolean';
+}
 function validRegistration(value){
  const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v),text=v=>typeof v==='string'&&v.trim().length>0&&v.length<=100,revision=v=>Number.isSafeInteger(v)&&v>=0;
- return object(value)&&Object.keys(value).length===5&&Object.keys(value).every(k=>['requestId','taskId','taskRevision','modelRevision','files'].includes(k))&&text(value.requestId)&&text(value.taskId)&&revision(value.taskRevision)&&revision(value.modelRevision)
+ return object(value)&&[5,6].includes(Object.keys(value).length)&&Object.keys(value).every(k=>['requestId','taskId','taskRevision','modelRevision','files','previousAssetId'].includes(k))&&text(value.requestId)&&text(value.taskId)&&revision(value.taskRevision)&&revision(value.modelRevision)
+  &&(value.previousAssetId===undefined||(typeof value.previousAssetId==='string'&&value.previousAssetId.length>0&&value.previousAssetId.length<=1500))
   &&Array.isArray(value.files)&&value.files.length>0&&value.files.length<=4&&new Set(value.files.map(f=>f?.fileId)).size===value.files.length&&value.files.every(f=>object(f)&&Object.keys(f).length===3&&Object.keys(f).every(k=>['fileId','sheets','includeDocument'].includes(k))&&text(f.fileId)&&typeof f.includeDocument==='boolean'&&Array.isArray(f.sheets)&&f.sheets.length<=100&&new Set(f.sheets).size===f.sheets.length&&f.sheets.every(s=>typeof s==='string'&&s.length>0&&s.length<=200&&!s.includes('\0'))&&(f.sheets.length>0||f.includeDocument));
 }
 /** A bounded business transport; authority always comes from the host and platform session. */
@@ -123,7 +132,7 @@ export function createDataApiHandler({config,authorize,origin,timeoutMs=15000}){
     try{body=await readRequestBody(req,limit,signal);}
     catch(error){return finish(signal.aborted?503:error.status??400,'请求读取失败或超时，当前输入仍保留。');}
     let value;try{value=JSON.parse(utf8.decode(body));}catch{return finish(400,'数据配置请求无效，当前输入仍保留。');}
-    const valid=target.kind==='registration'?validRegistration(value):target.kind==='asset'?validUpdate(value):validEnvelope(value);
+    const valid=target.kind==='registration'?validRegistration(value):target.kind==='favorite'?validFavorite(value):target.kind==='asset'?validUpdate(value):validEnvelope(value);
     if(!valid)return finish(400,'数据配置字段无效，当前输入仍保留。');
    }
    const cookie=config.authMode==='account'?sessionCookieHeader(req):undefined;
