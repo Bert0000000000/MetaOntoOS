@@ -122,3 +122,22 @@ test('catalog rows show the latest association and its open issue count',async()
  const page=driver.mount(driver.DataPage,{service:service(),mapping:{coverage:async ids=>{calls.push(ids);return{items:[coverage]};}}});await page.flush();
  assert.deepEqual(calls.at(-1),['asset-one','asset-two']);assert.match(dataText(page.tree),/2 项问题/);assert.match(dataText(page.tree),/product/);page.unmount();
 });
+
+test('the update history lists uploads, mapping checks and HTTP dataset runs',async()=>{
+ const datasetId='d'.repeat(64),runs=[{id:'11111111-1111-4111-8111-111111111111',datasetId,requestId:'22222222-2222-4222-8222-222222222222',revision:0,kind:'sync',status:'succeeded',attempt:1,sourceRevision:1,datasetRevision:0,credentialVersion:null,startedAt:'2026-10-26T03:31:28.711Z',finishedAt:'2026-10-26T03:31:30.000Z',pageCount:1,rowCount:2,complete:true,error:null,canResume:false}];
+ const detail={...dataDetail,integration:{datasetId,sourceId:'33333333-3333-4333-8333-333333333333',sourceName:'业务接口',mode:'copy',sourceRevision:1,currentRunId:runs[0].id,lastQueryRunId:null}};
+ const integration={getDataset:async()=>({dataset:{id:datasetId,name:'接口订单',description:'',sourceId:'33333333-3333-4333-8333-333333333333',sourceRevision:1,mode:'copy',fields:[],status:'active',revision:0,createdAt:'2026-10-26T00:00:00.000Z',updatedAt:'2026-10-26T00:00:00.000Z',sourceName:'业务接口',currentRunId:runs[0].id,lastQueryRunId:null},source:{},columns:[],runs,canManage:true})};
+ const mapping={runs:async()=>({items:[{id:'run-blocked',revision:0,createdAt:'2026-10-26T03:27:39.000Z',updatedAt:'2026-10-26T03:27:39.000Z',canAct:true,plan:{datasetId,sourceRunId:runs[0].id,model:{modelId:'m',version:'1',digest:'a'.repeat(64)},typeId:'product',identityColumnId:'column-1',fields:[]},source:{sourceId:'33333333-3333-4333-8333-333333333333',datasetRevision:0,sourceRevision:1,rowCount:2,inputDigest:'b'.repeat(64)},graphRevision:'1',status:'blocked',summary:{totalRows:2,validRows:1,issueCount:1,createCount:1,updateCount:0},issues:[],issuesTruncated:false,comparison:null,operationId:'mapping-run-blocked',outcome:null}],page:1,pageSize:20,total:1}),coverage:async()=>({items:[]})};
+ const page=driver.mount(driver.DataPage,{service:service({get:async()=>detail}),integration,mapping,onOpenIntegration(){},onOpenIssues(){}});await page.flush();await choose(page,'设备');await page.flush();
+ tab(page,'更新记录');await page.flush();
+ assert.match(dataText(page.tree),/上传与来源/);assert.match(dataText(page.tree),/设备台账.xlsx/);
+ assert.match(dataText(page.tree),/业务关联与检查/);assert.match(dataText(page.tree),/1 项问题/);
+ assert.match(dataText(page.tree),/HTTP 数据集运行/);assert.match(dataText(page.tree),/已完成/);page.unmount();
+});
+
+test('a saved record opens a read-only detail with its source columns',async()=>{
+ const page=driver.mount(driver.DataPage,{service:service()});await page.flush();await choose(page,'设备');await page.flush();
+ tab(page,'数据内容');await page.flush();
+ findDataElement(page.tree,e=>e.type?.name==='DataRowsView').props.onRow({row:7,values:['EQ-01','仓库']});await page.flush();
+ assert.match(dataText(page.tree),/EQ-01/);assert.match(dataText(page.tree),/来源内容只读/);page.unmount();
+});

@@ -44,14 +44,14 @@ export function DataSchemaView({detail}: {detail: DataAssetDetail}) {
   </div>;
 }
 
-export function DataRowsView({asset, page}: {asset: DataAsset; page: DataRowPage}) {
+export function DataRowsView({asset, page, onRow}: {asset: DataAsset; page: DataRowPage; onRow?:(row:{row:number;values:string[]})=>void}) {
   return <div className="moo-data-row-content"><ScopeNote scope={page.scope}/>
     {!page.rows.length ? <div className="moo-data-empty"><h3>{asset.kind === 'table' ? '这是一个空表' : '没有已保存的段落'}</h3><p>{asset.kind === 'table' ? '工作表已保存，目前没有数据行。' : '资料已登记，目前没有可读取的段落。'}</p></div>
       : !page.columns.length ? <div className="moo-data-empty"><h3>没有可展示的字段</h3><p>当前字段按权限隐藏，记录值不会显示。</p></div>
-      : asset.kind === 'document' ? <ol className="moo-data-paragraphs">{page.rows.map(row => <li key={row.row}><h3>段落 {row.row}</h3>{page.columns.map((column, index) => <div key={column.id}><small>{column.name || '内容'}</small><p>{row.values[index]}</p></div>)}</li>)}</ol>
+      : asset.kind === 'document' ? <ol className="moo-data-paragraphs">{page.rows.map(row => <li key={row.row}><h3>段落 {row.row}</h3>{page.columns.map((column, index) => <div key={column.id}><small>{column.name || '内容'}</small><p>{row.values[index]}</p></div>)}{onRow&&<button type="button" className="moo-dc-link" onClick={()=>onRow(row)}>查看记录</button>}</li>)}</ol>
       : <div className="moo-data-table-scroll" tabIndex={0} aria-label="数据记录，可横向滚动"><table className="moo-data-table moo-data-records">
-        <caption>{asset.name} · 已保存记录</caption><thead><tr><th scope="col">原始行号</th>{page.columns.map(column => <th scope="col" key={column.id}>{column.name || `第 ${column.column} 列`}</th>)}</tr></thead>
-        <tbody>{page.rows.map(row => <tr key={row.row}><td>{row.row}</td>{page.columns.map((column, index) => <td key={column.id}>{row.values[index]}</td>)}</tr>)}</tbody>
+        <caption>{asset.name} · 已保存记录</caption><thead><tr><th scope="col">原始行号</th>{page.columns.map(column => <th scope="col" key={column.id}>{column.name || `第 ${column.column} 列`}</th>)}{onRow&&<th scope="col">详情</th>}</tr></thead>
+        <tbody>{page.rows.map(row => <tr key={row.row}><td>{row.row}</td>{page.columns.map((column, index) => <td key={column.id}>{row.values[index]}</td>)}{onRow&&<td><button type="button" className="moo-dc-link" onClick={()=>onRow(row)}>查看</button></td>}</tr>)}</tbody>
       </table></div>}
   </div>;
 }
