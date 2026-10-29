@@ -253,7 +253,8 @@ test('favorites, version chains and previous-version registrations stay on exact
  f.respond(200,JSON.stringify({items:[]}));
  assert.equal((await f.get('/assets/'+asset+'/versions')).status,200);
  assert.equal((await f.get('/assets?favorite=true&category='+encodeURIComponent('设备'))).status,200);
- for(const query of ['?favorite=maybe','?category='+encodeURIComponent('分'.repeat(61)),'?versions=1'])assert.equal((await f.get('/assets'+query)).status,400,query);
+ assert.equal((await f.get('/assets?history=all')).status,200);
+ for(const query of ['?favorite=maybe','?category='+encodeURIComponent('分'.repeat(61)),'?history=maybe','?versions=1'])assert.equal((await f.get('/assets'+query)).status,400,query);
  const post=value=>fetch(f.origin+prefix+'/registrations',{method:'POST',headers:{Origin:f.origin,'Content-Type':'application/json',Cookie:'metaontoos_session=current'},body:JSON.stringify(value)});
  assert.equal((await post({...registration,previousAssetId:asset})).status,200);
  assert.equal((await post({...registration,previousAssetId:42})).status,400);

@@ -108,6 +108,7 @@ test('favorites and version chains use exact routes and reject inconsistent read
  assert.equal((await good.versions('asset-one')).items.at(-1).current,true);
  calls=[];await good.list({favorite:true,category:'设备与生产'});const url=calls.at(-1).url;
  assert.match(url,/favorite=true/);assert.ok(url.includes(encodeURIComponent('设备与生产')));
+ calls=[];await good.list({history:'all'});assert.match(calls.at(-1).url,/history=all/);
  const wrong=createHttpDataService({fetch:async()=>response({favorite:false})});
  await assert.rejects(wrong.favorite('asset-one',true));
 });

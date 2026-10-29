@@ -21,14 +21,15 @@ export function decodeAssetIdentity(id:unknown):{datasetId:string;kind:DataAsset
   if(assetIdentity(match![1]!,kind,sheet)!==id)invalid('数据资产编码无效。');
   return {datasetId:match![1]!,kind,sheet};
 }
-export function catalogQuery(value:unknown):Required<Pick<DataCatalogQuery,'page'|'pageSize'|'search'>>&Pick<DataCatalogQuery,'kind'|'status'|'category'|'favorite'>{
-  const input=record(value);keys(input,['page','pageSize','search','kind','status','category','favorite']);
+export function catalogQuery(value:unknown):Required<Pick<DataCatalogQuery,'page'|'pageSize'|'search'>>&Pick<DataCatalogQuery,'kind'|'status'|'category'|'favorite'|'history'>{
+  const input=record(value);keys(input,['page','pageSize','search','kind','status','category','favorite','history']);
   if(input.search!==undefined&&(typeof input.search!=='string'||input.search.length>200||/[\u0000-\u001f]/.test(input.search)))invalid('搜索内容过长或格式无效。');
   if(input.kind!==undefined&&!['table','document'].includes(String(input.kind)))invalid('资产类型无效。');
   if(input.status!==undefined&&!['active','disabled'].includes(String(input.status)))invalid('资产状态无效。');
   if(input.category!==undefined&&(typeof input.category!=='string'||input.category.length>60||/[\u0000-\u001f]/.test(input.category)))invalid('资产分组无效。');
   if(input.favorite!==undefined&&!['true','false'].includes(String(input.favorite)))invalid('收藏筛选无效。');
-  return {page:integer(input.page,1,1000000),pageSize:integer(input.pageSize,25,50),search:(input.search as string|undefined)?.trim()??'',kind:input.kind as DataCatalogQuery['kind'],status:input.status as DataCatalogQuery['status'],category:(input.category as string|undefined)?.trim()||undefined,favorite:input.favorite===undefined?undefined:input.favorite==='true'};
+  if(input.history!==undefined&&!['current','all'].includes(String(input.history)))invalid('版本筛选无效。');
+  return {page:integer(input.page,1,1000000),pageSize:integer(input.pageSize,25,50),search:(input.search as string|undefined)?.trim()??'',kind:input.kind as DataCatalogQuery['kind'],status:input.status as DataCatalogQuery['status'],category:(input.category as string|undefined)?.trim()||undefined,favorite:input.favorite===undefined?undefined:input.favorite==='true',history:(input.history as 'current'|'all'|undefined)??'current'};
 }
 export function rowsQuery(value:unknown):Required<DataRowsQuery>{const input=record(value);keys(input,['page','pageSize']);return {page:integer(input.page,1,1000000),pageSize:integer(input.pageSize,20,100)};}
 export function assetUpdate(value:unknown):DataAssetUpdate{

@@ -8,7 +8,7 @@ export interface DataAsset {
 }
 export interface DataColumn {id:string;column:number;name:string;types:Record<string,number>}
 export interface DataPagination {page:number;pageSize:number;total:number;totalPages:number}
-export interface DataCatalogQuery {page?:number;pageSize?:number;search?:string;kind?:DataAssetKind;status?:DataAssetStatus;category?:string;favorite?:boolean}
+export interface DataCatalogQuery {page?:number;pageSize?:number;search?:string;kind?:DataAssetKind;status?:DataAssetStatus;category?:string;favorite?:boolean;history?:'current'|'all'}
 export interface DataCatalog {items:DataAsset[];pagination:DataPagination;summary:{datasets:number;assets:number;storedRows:number}}
 export interface DataSourceReference {taskId:string;fileId:string;name:string;entry:'upload'|'conversation'|'data-import';taskStatus:string;fileStatus:string;createdAt:string;originalAvailable:boolean}
 export interface DataConsumer {objectId:string;name:string;version:string|null;bindingCount:number}
