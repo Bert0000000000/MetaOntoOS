@@ -49,6 +49,13 @@ export class DataIntegrationRepository extends IntegrationStore {
  datasets(){return this.transaction('read',async(tx,state)=>{let canManage=false;try{dataPermission(state,this.config,'write');canManage=true;}catch(e){if(!(e instanceof DomainError)||e.status!==403)throw e;}
   const result=rows<DatasetRow>(await tx.execute(sql`select d.*,s.payload->>'name' as source_name from metaontoos_data.integration_datasets d join metaontoos_data.http_sources s on s.workspace_id=d.workspace_id and s.id=d.source_id where d.workspace_id=${this.config.workspaceId} order by d.created_at,d.id limit 200`));return {items:result.map(datasetView),canManage};
  },true);}
+ listRuns(query:{page:number;pageSize:number;datasetId?:string;status?:string}){if(query.datasetId)integrationDatasetId(query.datasetId);
+  return this.transaction('read',async tx=>{const where=sql`r.workspace_id=${this.config.workspaceId}${query.datasetId?sql` and r.dataset_id=${query.datasetId}`:sql``}${query.status?sql` and r.status=${query.status}`:sql``}`;
+   const [count]=rows<{total:number}>(await tx.execute(sql`select count(*)::int as total from metaontoos_data.integration_runs r where ${where}`));
+   const result=rows<RunRow&{dataset_name:string|null}>(await tx.execute(sql`select r.*,d.payload->>'name' as dataset_name from metaontoos_data.integration_runs r left join metaontoos_data.integration_datasets d on d.workspace_id=r.workspace_id and d.id=r.dataset_id where ${where} order by r.started_at desc,r.id desc limit ${query.pageSize} offset ${(query.page-1)*query.pageSize}`));
+   return {items:result.map(r=>({...runView(r),datasetName:r.dataset_name??'已删除的数据集'})),page:query.page,pageSize:query.pageSize,total:count!.total};
+  },true);
+ }
  createDataset(value:unknown):Promise<DataDatasetDetail>{const input=validateDatasetInput(value),requestId=integrationUuid((value as any).requestId),fingerprint=integrationHash(input);
   return this.transaction('write',async(tx,state)=>{await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${this.config.workspaceId+':integration-config'},0))`);
    const [old]=rows<DatasetRow>(await tx.execute(sql`select d.*,s.payload->>'name' as source_name from metaontoos_data.integration_datasets d join metaontoos_data.http_sources s on s.workspace_id=d.workspace_id and s.id=d.source_id where d.workspace_id=${this.config.workspaceId} and d.creation_request_id=${requestId}::uuid`));if(old){if(old.creation_fingerprint!==fingerprint)integrationConflict();return this.detailInTransaction(tx,state,old);}

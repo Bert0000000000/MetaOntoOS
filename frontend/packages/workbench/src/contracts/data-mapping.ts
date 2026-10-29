@@ -1,13 +1,15 @@
 import type {SemanticModelRef} from './semantic-data.js';
-export type MappingPlan={datasetId:string;sourceRunId:string;model:SemanticModelRef;typeId:string;identityColumnId:string;fields:{propertyId:string;columnId:string;conversion:'string'|'number'|'boolean'}[]};
+export type MappingPlan={datasetId:string;sourceRunId:string;model:SemanticModelRef;typeId:string;identityColumnId:string;fields:{propertyId:string;columnId:string;conversion:'string'|'number'|'boolean'}[];assetId?:string;assetRevision?:number};
 export type MappingIssue={row:number;code:string;field?:string;message:string;objectId?:string};
 export type MappingOutcome={state:'committed';operationId:string;receipt:{kind:'materializeObjects';entityId:string;revision:1}}|{state:'rejected';operationId:string;code:string}|{state:'conflict';operationId:string;code:string;actualRevision?:number}|{state:'unknown';operationId:string;reconciliationRequired:true};
 export type MappingStatus='blocked'|'ready'|'committed'|'rejected'|'conflict'|'unknown'|'not_committed';
-export type MappingRun={id:string;revision:number;createdAt:string;updatedAt:string;canAct:boolean;plan:MappingPlan;source:{sourceId:string;datasetRevision:number;sourceRevision:number;rowCount:number;inputDigest:string};graphRevision:string;status:MappingStatus;summary:{totalRows:number;validRows:number;issueCount:number;createCount:number;updateCount:number};issues:MappingIssue[];issuesTruncated:boolean;comparison:{previousRunId:string;resolved:number;remaining:number;unmatched:number}|null;operationId:string;outcome:MappingOutcome|null};
-export type MappingContext={canManage:boolean;sources:{datasetId:string;datasetName:string;sourceName:string;runId:string;rowCount:number;columns:{id:string;name:string}[]}[];targets:{model:SemanticModelRef;objectTypes:{id:string;properties:{id:string;kind:'string'|'number'|'boolean';required:boolean}[]}[]}[]};
+export type MappingSource={sourceId:string;datasetRevision:number;sourceRevision:number;rowCount:number;inputDigest:string}|{assetId:string;assetRevision:number;rowCount:number;inputDigest:string};
+export type MappingRun={id:string;revision:number;createdAt:string;updatedAt:string;canAct:boolean;plan:MappingPlan;source:MappingSource;graphRevision:string;status:MappingStatus;summary:{totalRows:number;validRows:number;issueCount:number;createCount:number;updateCount:number};issues:MappingIssue[];issuesTruncated:boolean;comparison:{previousRunId:string;resolved:number;remaining:number;unmatched:number}|null;operationId:string;outcome:MappingOutcome|null};
+export type MappingContextSource={datasetId:string;datasetName:string;sourceName:string;runId:string;rowCount:number;columns:{id:string;name:string}[];kind?:'http'|'asset';assetId?:string;assetRevision?:number};
+export type MappingContext={canManage:boolean;sources:MappingContextSource[];targets:{model:SemanticModelRef;objectTypes:{id:string;properties:{id:string;kind:'string'|'number'|'boolean';required:boolean}[]}[]}[]};
 export interface DataMappingService {
  context(signal?:AbortSignal):Promise<MappingContext>;
- runs(query?:{page?:number;pageSize?:number},signal?:AbortSignal):Promise<{items:MappingRun[];page:number;pageSize:number;total:number}>;
+ runs(query?:{page?:number;pageSize?:number;datasetId?:string;status?:MappingStatus},signal?:AbortSignal):Promise<{items:MappingRun[];page:number;pageSize:number;total:number}>;
  check(input:{requestId:string;plan:MappingPlan;previousRunId?:string},signal?:AbortSignal):Promise<MappingRun>;
  run(id:string,signal?:AbortSignal):Promise<MappingRun>;
  apply(id:string,input:{revision:number},signal?:AbortSignal):Promise<MappingOutcome>;

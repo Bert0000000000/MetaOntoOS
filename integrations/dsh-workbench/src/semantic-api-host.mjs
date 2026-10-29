@@ -26,7 +26,12 @@ function route(path,isKernel){
 function validQuery(kind,raw){
  if(kind==='mapping-page'){
   const p=new URLSearchParams(raw);if(!raw||p.toString()!==raw)return false;
-  for(const [k,v]of p)if(!['page','pageSize'].includes(k)||p.getAll(k).length!==1||!/^[1-9][0-9]*$/.test(v)||!count(Number(v))||Number(v)>(k==='page'?1000000:50))return false;
+  for(const [k,v]of p){
+   if(!['page','pageSize','datasetId','status'].includes(k)||p.getAll(k).length!==1)return false;
+   if(['page','pageSize'].includes(k)&&(!/^[1-9][0-9]*$/.test(v)||!count(Number(v))||Number(v)>(k==='page'?1000000:50)))return false;
+   if(k==='datasetId'&&!digest(v))return false;
+   if(k==='status'&&!['blocked','ready','committed','rejected','conflict','unknown','not_committed'].includes(v))return false;
+  }
   return true;
  }
  if(!['page','detail','models'].includes(kind))return false;
@@ -48,7 +53,11 @@ function validCommand(v){
 const exact=(value,keys)=>object(value)&&Object.keys(value).length===keys.length&&keys.every(key=>Object.hasOwn(value,key));
 function validMappingCheck(v){
  if(!exact(v,['requestId','plan',...(Object.hasOwn(v??{},'previousRunId')?['previousRunId']:[])])||!uuid(v.requestId)||v.previousRunId!==undefined&&!uuid(v.previousRunId))return false;
- const p=v.plan;return exact(p,['datasetId','sourceRunId','model','typeId','identityColumnId','fields'])&&digest(p.datasetId)&&uuid(p.sourceRunId)&&exact(p.model,['modelId','version','digest'])&&id(p.model.modelId)&&id(p.model.version)&&digest(p.model.digest)&&id(p.typeId)&&id(p.identityColumnId)&&Array.isArray(p.fields)&&p.fields.length<=200&&new Set(p.fields.map(f=>f?.propertyId)).size===p.fields.length&&p.fields.every(f=>exact(f,['propertyId','columnId','conversion'])&&id(f.propertyId)&&id(f.columnId)&&['string','number','boolean'].includes(f.conversion));
+ const p=v.plan,asset=object(p)&&Object.hasOwn(p,'assetId');
+ if(!exact(p,asset?['datasetId','sourceRunId','model','typeId','identityColumnId','fields','assetId','assetRevision']:['datasetId','sourceRunId','model','typeId','identityColumnId','fields']))return false;
+ if(!digest(p.datasetId)||!uuid(p.sourceRunId)||!exact(p.model,['modelId','version','digest'])||!id(p.model.modelId)||!id(p.model.version)||!digest(p.model.digest)||!id(p.typeId)||!id(p.identityColumnId))return false;
+ if(asset&&(!(typeof p.assetId==='string'&&/^[a-f0-9]{64}\.(?:d|t\.[A-Za-z0-9_-]+)$/.test(p.assetId))||!count(p.assetRevision)))return false;
+ return Array.isArray(p.fields)&&p.fields.length<=200&&new Set(p.fields.map(f=>f?.propertyId)).size===p.fields.length&&p.fields.every(f=>exact(f,['propertyId','columnId','conversion'])&&id(f.propertyId)&&id(f.columnId)&&['string','number','boolean'].includes(f.conversion));
 }
 const errorCode=value=>typeof value==='string'&&value.trim().length>0&&value.length<=256&&!/\p{Cc}/u.test(value);
 function validCommandResult(value,command){

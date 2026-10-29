@@ -10,7 +10,10 @@ const model=(v:unknown):v is SemanticModelRef=>shape(v,['modelId','version','dig
 const sameModel=(a:SemanticModelRef,b:SemanticModelRef)=>a.modelId===b.modelId&&a.version===b.version&&a.digest===b.digest;
 const uuid=(v:unknown)=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
 const digest=(v:unknown)=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
-function source(v:unknown){return shape(v,['kind','datasetId','sourceId','runId','row','inputDigest','mappingRunId','planDigest'])&&v.kind==='http-snapshot'&&digest(v.datasetId)&&uuid(v.sourceId)&&uuid(v.runId)&&count(v.row)&&v.row>=1&&digest(v.inputDigest)&&uuid(v.mappingRunId)&&digest(v.planDigest);}
+function source(v:unknown){
+ if(shape(v,['kind','datasetId','assetId','row','inputDigest','mappingRunId','planDigest']))return v.kind==='file-asset'&&digest(v.datasetId)&&typeof v.assetId==='string'&&v.assetId.length>0&&v.assetId.length<=1500&&count(v.row)&&v.row>=1&&digest(v.inputDigest)&&uuid(v.mappingRunId)&&digest(v.planDigest);
+ return shape(v,['kind','datasetId','sourceId','runId','row','inputDigest','mappingRunId','planDigest'])&&v.kind==='http-snapshot'&&digest(v.datasetId)&&uuid(v.sourceId)&&uuid(v.runId)&&count(v.row)&&v.row>=1&&digest(v.inputDigest)&&uuid(v.mappingRunId)&&digest(v.planDigest);
+}
 function object(v:unknown):v is SemanticObject{return shape(v,['objectId','typeId','model','revision','values',...(record(v)&&Object.hasOwn(v,'source')?['source']:[])])&&(!Object.hasOwn(v,'source')||source(v.source))&&id(v.objectId)&&id(v.typeId)&&model(v.model)&&count(v.revision)&&record(v.values)&&Object.entries(v.values).every(([k,value])=>id(k)&&(typeof value==='string'||typeof value==='boolean'||typeof value==='number'&&Number.isFinite(value)));}
 function relation(v:unknown):v is SemanticRelation{return shape(v,['relationId','typeId','model','revision','authority','participants'])&&id(v.relationId)&&id(v.typeId)&&model(v.model)&&count(v.revision)&&shape(v.authority,['kind'])&&v.authority.kind==='platform'&&Array.isArray(v.participants)&&v.participants.every(p=>shape(p,['roleId','objectId','objectRevision'])&&id(p.roleId)&&id(p.objectId)&&count(p.objectRevision))&&new Set(v.participants.map(p=>p.roleId+'\0'+p.objectId)).size===v.participants.length;}
 function catalog(v:unknown):v is SemanticCatalog{

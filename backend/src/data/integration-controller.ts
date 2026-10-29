@@ -3,6 +3,14 @@ import {DomainError} from '../ontology/domain.ts';
 import type {DataIntegrationServiceImpl} from './integration-service.ts';
 
 function noQuery(query:Record<string,unknown>){if(Object.keys(query).length)throw new DomainError('此数据集成接口不接受附加查询参数。',422,'INVALID_DATA_INTEGRATION_REQUEST');}
+function runsQuery(query:Record<string,unknown>){
+ for(const key of Object.keys(query))if(!['page','pageSize','datasetId','status'].includes(key))throw new DomainError('运行列表查询参数无效。',422,'INVALID_DATA_INTEGRATION_REQUEST');
+ for(const key of ['page','pageSize','datasetId','status'])if(Array.isArray(query[key]))throw new DomainError('运行列表查询参数无效。',422,'INVALID_DATA_INTEGRATION_REQUEST');
+ const number=(key:string,fallback:number,max:number)=>{const raw=query[key];if(raw===undefined)return fallback;if(typeof raw!=='string'||!/^[1-9]\d*$/.test(raw)||Number(raw)>max)throw new DomainError('运行列表查询参数无效。',422,'INVALID_DATA_INTEGRATION_REQUEST');return Number(raw);};
+ const datasetId=query.datasetId===undefined?undefined:String(query.datasetId);if(datasetId!==undefined&&!/^[a-f0-9]{64}$/.test(datasetId))throw new DomainError('数据集范围无效。',422,'INVALID_DATA_INTEGRATION_REQUEST');
+ const status=query.status===undefined?undefined:String(query.status);if(status!==undefined&&!['pending','running','succeeded','failed','cancelled','interrupted'].includes(status))throw new DomainError('运行状态无效。',422,'INVALID_DATA_INTEGRATION_REQUEST');
+ return {page:number('page',1,1000000),pageSize:number('pageSize',20,50),datasetId,status:status as any};
+}
 async function cancellable<T>(request:any,response:any,work:(signal:AbortSignal)=>Promise<T>):Promise<T>{
  const controller=new AbortController(),abort=()=>controller.abort(),closed=()=>{if(!response.raw.writableEnded)abort();};
  request.raw.once('aborted',abort);response.raw.once('close',closed);
@@ -21,6 +29,7 @@ export function dataIntegrationController(resolve:(request:any)=>DataIntegration
   @Put('datasets/:id') saveDataset(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).saveDataset(id,input);}
   @Get('datasets/:id/rows') rows(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>){return resolve(r).rows(id,q);}
   @Post('datasets/:id/runs') @HttpCode(200) startRun(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).startRun(id,input);}
+  @Get('runs') listRuns(@Req() r:any,@Query() q:Record<string,unknown>){return resolve(r).runs(runsQuery(q));}
   @Get('runs/:id') getRun(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).getRun(id);}
   @Post('runs/:id/cancel') @HttpCode(200) cancel(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).cancelRun(id,input);}
   @Post('runs/:id/resume') @HttpCode(200) resume(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).resumeRun(id,input);}

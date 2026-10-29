@@ -129,6 +129,7 @@ test('integration routes forward exact business requests with only the host toke
   ['/integration/datasets/'+dataset,'GET'],['/integration/datasets/'+dataset,'PUT',{...datasetInput,revision:1}],
   ['/integration/datasets/'+dataset+'/runs','POST',{requestId,revision:1,kind:'sync'}],
   ['/integration/datasets/'+dataset+'/rows?runId='+run+'&page=2&pageSize=100','GET'],
+  ['/integration/runs?page=1&pageSize=20&datasetId='+dataset+'&status=succeeded','GET'],
   ['/integration/runs/'+run,'GET'],['/integration/runs/'+run+'/cancel','POST',{revision:1}],['/integration/runs/'+run+'/resume','POST',{revision:1}],
   ['/integration/imports','POST',{requestId,files:[{name:'orders.csv',base64:Buffer.from('id\nA1').toString('base64')}]}],
  ];
@@ -145,6 +146,12 @@ test('integration routes forward exact business requests with only the host toke
  for(const status of [401,403,422,429,503]){f.respond(status,JSON.stringify({code:'DATA_REJECTED'}));const response=await f.get('/integration/datasets');assert.equal(response.status,status);assert.deepEqual(await response.json(),{code:'DATA_REJECTED'});}
 });
 
+test('integration run list accepts only bounded dataset and status scope',async t=>{
+ const f=await fixture(t);f.respond(200,JSON.stringify({items:[],page:1,pageSize:20,total:0}));
+ assert.equal((await f.get('/integration/runs?page=1&pageSize=20&datasetId='+dataset+'&status=succeeded')).status,200);
+ for(const query of ['?page=0','?pageSize=51','?datasetId=bad','?status=bogus','?workspaceId=x','?page=1&page=2','?datasetId='+dataset+'&pageSize=0'])assert.equal((await f.get('/integration/runs'+query)).status,400,query);
+ assert.equal(f.seen.length,1);
+});
 test('integration rejects unsupported methods, identities and paths before any upstream request',async t=>{
  const f=await fixture(t);
  for(const [path,method]of [['/integration/sources','DELETE'],['/integration/sources/'+source,'GET'],['/integration/sources/'+source+'/inspect','GET'],['/integration/datasets/'+dataset+'/runs','GET'],['/integration/datasets/'+dataset+'/rows','POST'],['/integration/runs/'+run,'PUT'],['/integration/runs/'+run+'/resume','GET'],['/integration/imports','GET']])assert.equal((await f.send(path,method,method==='GET'?undefined:{})).status,405,method+' '+path);

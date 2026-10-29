@@ -1,6 +1,7 @@
 import {sql} from 'drizzle-orm';
 import type {AuthorizationLease} from '../ontology-kernel/platform-authority.ts';
 import {canonicalDigest,fail} from '../ontology-kernel/validation.ts';
+import {decodeAssetIdentity} from '../data/domain.ts';
 import type {DatasetRow,SourceRow,RunRow} from '../data/integration-records.ts';
 export function leaseTx(lease:AuthorizationLease){if(!lease.transaction)fail('AUTHORIZATION_UNAVAILABLE');return lease.transaction;}
 export async function lockSource(lease:AuthorizationLease,datasetId:string){
@@ -19,4 +20,20 @@ export async function snapshot(lease:AuthorizationLease,datasetId:string,runId:s
  const rows=await tx.execute(sql`select row_index as row,values from metaontoos_data.integration_run_rows where workspace_id=${lease.workspaceId} and run_id=${runId}::uuid order by row_index limit 2001`) as unknown as {row:number;values:string[]}[];
  if(rows.length!==run.row_count||rows.some((r,i)=>r.row!==i+1||!Array.isArray(r.values)||r.values.length!==columns.length))fail('SOURCE_INCOMPLETE');
  return {columns,rows,source:{sourceId:source.id,datasetRevision:Number(dataset.revision),sourceRevision:Number(source.revision),rowCount:run.row_count,inputDigest:canonicalDigest({columns,rows})}};
+}
+/** Freeze one uploaded worksheet exactly as saved; the asset revision is the only mutable fact. */
+export async function assetSnapshot(lease:AuthorizationLease,assetId:string,revision:number){
+ const {datasetId,kind,sheet}=decodeAssetIdentity(assetId);if(kind!=='table')fail('SOURCE_INCOMPLETE');
+ const tx=leaseTx(lease),w=lease.workspaceId;
+ const [setting]=await tx.execute(sql`select status,revision from metaontoos_data.asset_settings where workspace_id=${w} and dataset_id=${datasetId} and kind='table' and sheet=${sheet} for share`) as unknown as {status:string;revision:number|string}[];
+ if(setting?.status==='disabled')fail('SOURCE_INCOMPLETE');
+ const [dataset]=await tx.execute(sql`select metadata from metaontoos_ontology.recognition_data_sets where workspace_id=${w} and id=${datasetId} for share`) as unknown as {metadata:{tables?:{sheet?:string;columns?:{column:number;name:string}[]}[]}}[];
+ const table=(dataset?.metadata.tables??[]).find(item=>item.sheet===sheet),raw=table?.columns??[];
+ if(!table||!raw.length||raw.some(column=>!Number.isSafeInteger(column.column)||column.column<1))fail('SOURCE_INCOMPLETE');
+ const columns=raw.map(column=>({id:'column-'+column.column,name:String(column.name??'')}));
+ const rows=await tx.execute(sql`select original_row as row,values from metaontoos_ontology.recognition_data_rows where workspace_id=${w} and dataset_id=${datasetId} and sheet=${sheet} order by row_index limit 2001`) as unknown as {row:number;values:string[]}[];
+ if(rows.length>2000)fail('MAPPING_INPUT_TOO_LARGE');
+ if(rows.some((row,index)=>row.row!==index+1||!Array.isArray(row.values)||row.values.length!==columns.length))fail('SOURCE_INCOMPLETE');
+ const current=Number(setting?.revision??0);if(current!==revision)fail('SOURCE_NOT_CURRENT');
+ return {columns,rows,source:{assetId,assetRevision:current,rowCount:rows.length,inputDigest:canonicalDigest({columns,rows})}};
 }

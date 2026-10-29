@@ -16,6 +16,7 @@ const integrationRoutes=[
  [/^\/integration\/datasets\/[a-f0-9]{64}$/,['GET','PUT']],
  [/^\/integration\/datasets\/[a-f0-9]{64}\/runs$/,['POST']],
  [/^\/integration\/datasets\/[a-f0-9]{64}\/rows$/,['GET'],'integrationRows'],
+ [/^\/integration\/runs$/,['GET'],'integrationRuns'],
  [new RegExp('^/integration/runs/'+uuid+'$'),['GET']],
  [new RegExp('^/integration/runs/'+uuid+'/(?:cancel|resume)$'),['POST']],
  [/^\/integration\/imports$/,['POST'],'integrationImport'],
@@ -42,7 +43,17 @@ function route(path){
 function validQuery(kind,raw,method){
  if(method!=='GET'||kind==='asset'||kind==='integration'||kind==='integrationImport')return false;
  try{decodeURIComponent(raw.replaceAll('+',' '));}catch{return false;}
- const query=new URLSearchParams(raw),allowed=kind==='catalog'?['page','pageSize','search','kind','status']:kind==='integrationRows'?['runId','page','pageSize']:['page','pageSize'];
+ const query=new URLSearchParams(raw);
+ if(kind==='integrationRuns'){
+  for(const [key,value]of query){
+   if(!['page','pageSize','datasetId','status'].includes(key)||query.getAll(key).length!==1)return false;
+   if(['page','pageSize'].includes(key)&&(!/^[1-9][0-9]*$/.test(value)||!Number.isSafeInteger(Number(value))||Number(value)>(key==='page'?1000000:50)))return false;
+   if(key==='datasetId'&&!/^[a-f0-9]{64}$/.test(value))return false;
+   if(key==='status'&&!['pending','running','succeeded','failed','cancelled','interrupted'].includes(value))return false;
+  }
+  return true;
+ }
+ const allowed=kind==='catalog'?['page','pageSize','search','kind','status']:kind==='integrationRows'?['runId','page','pageSize']:['page','pageSize'];
  const maxPage=kind==='integrationRows'?Number.MAX_SAFE_INTEGER:1000000,maxSize=kind==='catalog'?50:100;
  for(const [key,value]of query){
   if(!allowed.includes(key)||query.getAll(key).length!==1)return false;

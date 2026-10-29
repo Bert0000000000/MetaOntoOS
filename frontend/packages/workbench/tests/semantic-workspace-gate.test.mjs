@@ -8,20 +8,20 @@ const descendants=['SemanticWorkspaceGate','DataMappingPanel','MappingRunPanel']
 const status=state=>({engine:'neo4j',state});
 const semantic=(read=async()=>status('ready'))=>({status:read});
 const mapping=(extra={})=>({context:async()=>context,runs:async()=>({items:[run],page:1,pageSize:20,total:1}),...extra});
-const base=(extra={})=>({service:{},integration:{datasets:async()=>({items:[]})},mapping:mapping(),semantic:semantic(),recoveryKey:'account-a',...extra});
-async function open(view,entry='对象映射'){
- if(entry==='对象映射'){dataButton(view.tree,'数据集成').props.onClick();await view.flush();}
+const base=(extra={})=>({service:{},integration:{datasets:async()=>({items:[]}),runs:async()=>({items:[],page:1,pageSize:20,total:0})},mapping:mapping(),semantic:semantic(),recoveryKey:'account-a',...extra});
+async function open(view,entry='映射'){
+ if(entry==='映射'){dataButton(view.tree,'数据目录').props.onClick();await view.flush();findDataElement(view.tree,e=>e.type?.name==='DataPage').props.onOpenMapping();await view.flush();return;}
  dataButton(view.tree,entry).props.onClick();await view.flush();
 }
 const mount=(props=base())=>d.mount(d.DataCenterPage,props,{descendants});
 const boundary=tree=>findDataElement(tree,e=>e.props['data-testid']==='semantic-workspace-gate');
 
 test('graph-dependent data center entries check storage before mounting their actual mapping workspace',async()=>{
- for(const entry of ['对象映射','数据治理','运行中心']){
+ for(const entry of ['映射','待处理','运行记录']){
   let release,signal;const calls=[];
   const view=mount(base({semantic:semantic(s=>{signal=s;return new Promise(resolve=>{release=resolve;});}),mapping:mapping({context:async()=>{calls.push('context');return context;},runs:async()=>{calls.push('runs');return{items:[],page:1,pageSize:20,total:0};}})}));
   await open(view,entry);assert.ok(boundary(view.tree),'graph workspace must expose its storage readiness boundary');assert.match(dataText(view.tree),/正在检查/);assert.deepEqual(calls,[],'mapping requests must wait for ready');
-  release(status('ready'));await view.flush();assert.deepEqual(calls,[entry==='对象映射'?'context':'runs']);assert.equal(boundary(view.tree),null);view.unmount();assert.equal(signal.aborted,true);
+  release(status('ready'));await view.flush();assert.deepEqual(calls,[entry==='映射'?'context':'runs']);assert.equal(boundary(view.tree),null);view.unmount();assert.equal(signal.aborted,true);
  }
 });
 
@@ -29,7 +29,7 @@ test('unconfigured and unavailable storage stay distinct, keep file and HTTP wor
  for(const state of ['unconfigured','unavailable']){
   let reads=0;const props=base({semantic:semantic(async()=>{reads++;return status(reads===1?state:'ready');})}),view=mount(props);
   await open(view);assert.ok(boundary(view.tree));assert.match(dataText(view.tree),state==='unconfigured'?/本体权威存储未配置/:/本体权威存储暂不可用/);assert.equal(Boolean(findDataElement(view.tree,e=>e.props['data-testid']==='data-mapping-panel')),false);assert.equal(findDataElement(view.tree,e=>e.props.role==='alert'),null);
-  dataButton(view.tree,'新建数据集').props.onClick();await view.flush();assert.ok(findDataElement(view.tree,e=>e.type?.name==='DataDatasetCreator'));
+  dataButton(view.tree,'添加数据').props.onClick();await view.flush();assert.ok(findDataElement(view.tree,e=>e.type?.name==='DataDatasetCreator'));
   dataButton(view.tree,'前往数据源').props.onClick();await view.flush();assert.ok(findDataElement(view.tree,e=>e.type?.name==='DataSourceManager'));
   await open(view);assert.ok(findDataElement(view.tree,e=>e.props['data-testid']==='data-mapping-panel'));assert.equal(reads,2);view.unmount();
   let attempt=0;const retry=mount(base({semantic:semantic(async()=>status(++attempt===1?state:'ready'))}));await open(retry);dataButton(retry.tree,'重新检查').props.onClick();await retry.flush();assert.ok(findDataElement(retry.tree,e=>e.props['data-testid']==='data-mapping-panel'));assert.equal(attempt,2);retry.unmount();
@@ -47,8 +47,8 @@ test('status authentication, authorization, network and schema failures remain r
 test('ready workspaces retain drafts across incidental parent renders and surface actual downstream errors',async()=>{
  let reads=0;const props=base({semantic:semantic(async()=>{reads++;return status('ready');})}),view=mount(props);await open(view);
  dataButton(view.tree,'下一步：已发布类型').props.onClick();await view.flush();assert.ok(dataButton(view.tree,'下一步：字段转换'));
- dataButton(view.tree,'新建数据集').props.onClick();await view.flush();view.render({...props});await view.flush();assert.ok(dataButton(view.tree,'下一步：字段转换'));assert.equal(reads,1);view.unmount();
- for(const entry of ['对象映射','数据治理','运行中心']){
+ dataButton(view.tree,'添加数据').props.onClick();await view.flush();view.render({...props});await view.flush();assert.ok(dataButton(view.tree,'下一步：字段转换'));assert.equal(reads,1);view.unmount();
+ for(const entry of ['映射','待处理','运行记录']){
   const failure=Object.assign(Error('真实映射服务失败'),{status:404,code:'DATA_MAPPING_UNAVAILABLE'}),view=mount(base({mapping:mapping({context:async()=>{throw failure;},runs:async()=>{throw failure;}})}));await open(view,entry);assert.match(dataText(view.tree),/真实映射服务失败.*404.*DATA_MAPPING_UNAVAILABLE/);assert.equal(dataText(view.tree).includes('本体权威存储未配置'),false);view.unmount();
  }
 });

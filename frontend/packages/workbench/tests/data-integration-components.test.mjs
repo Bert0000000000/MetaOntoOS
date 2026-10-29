@@ -13,8 +13,8 @@ const submit=view=>{const form=findDataElement(view.tree,x=>x.type==='form');ass
 test('data center retains the asset entry when source management is forbidden and unavailable entries cannot report success',async()=>{
   const view=driver.mount(driver.DataCenterPage,{service:assets,integration:integration({sources:async()=>{throw Object.assign(new Error('无完整数据权限'),{status:403});}})});await view.flush();
   assert.ok(findDataElement(view.tree,e=>e.type?.name==='DataPage'));
-  for(const label of ['数据资产','数据集成','数据治理','数据运算','运行中心','数据服务'])assert.ok(dataText(view.tree).includes(label));
-  dataButton(view.tree,'数据运算').props.onClick();await view.flush();assert.match(dataText(view.tree),/未开放/);assert.equal(dataText(view.tree).includes('计算成功'),false);view.unmount();
+  for(const label of ['数据目录','数据接入','业务对象','待处理','运行记录'])assert.ok(dataText(view.tree).includes(label));
+  dataButton(view.tree,'数据接入').props.onClick();await view.flush();assert.ok(findDataElement(view.tree,e=>e.type?.name==='DataSourceManager'));assert.equal(dataText(view.tree).includes('计算成功'),false);view.unmount();
 });
 
 test('source conflicts keep the draft and require a fresh explicit save after readback',async()=>{
@@ -70,7 +70,7 @@ test('successful copy versions are pinned for row reads while cancellation and r
 test('directory HTTP assets open the logical dataset and never request rows before the first live query',async()=>{
   const original=dataComponentDriver(),opened=[];let reads=0;
   const detail={...dataDetail,integration:{datasetId,sourceId,sourceName:'业务接口',mode:'live',sourceRevision:1,currentRunId:null,lastQueryRunId:null}};
-  const view=original.mount(original.DataPage,{service:{...assets,get:async()=>detail,rows:async()=>{reads++;return dataRows;}},openAssetId:'asset-one',onOpenIntegration:id=>opened.push(id)});await view.flush();dataButton(view.tree,'获取与运行').props.onClick();assert.deepEqual(opened,[datasetId]);findDataElement(view.tree,e=>e.props.role==='tab'&&dataText(e)==='数据').props.onClick();await view.flush();assert.match(dataText(view.tree),/尚未查询/);assert.equal(reads,0);view.unmount();
+  const view=original.mount(original.DataPage,{service:{...assets,get:async()=>detail,rows:async()=>{reads++;return dataRows;}},openAssetId:'asset-one',onOpenIntegration:id=>opened.push(id)});await view.flush();dataButton(view.tree,'获取与运行').props.onClick();assert.deepEqual(opened,[datasetId]);findDataElement(view.tree,e=>e.props.role==='tab'&&dataText(e)==='数据内容').props.onClick();await view.flush();assert.match(dataText(view.tree),/尚未查询/);assert.equal(reads,0);view.unmount();
 });
 
 test('an available current version remains readable after twenty newer failed attempts',async()=>{
@@ -90,7 +90,6 @@ test('readonly hidden network configuration is not presented as an empty approve
 test('source detail reports a failed dataset read with an explicit retry instead of claiming none are visible',async()=>{
   let calls=0;
   const view=driver.mount(driver.DataSourceManager,{service:integration({datasets:async()=>{calls++;if(calls===1)throw new Error('数据集暂不可用');return{items:[dataset],canManage:true};}}),onOpenDataset(){}});await view.flush();
-  findDataElement(view.tree,e=>e.type==='button'&&dataText(e).startsWith('业务接口')).props.onClick();await view.flush();
   assert.match(dataText(view.tree),/所属数据集读取失败/);assert.equal(dataText(view.tree).includes('当前没有可见的所属数据集'),false);
   dataButton(view.tree,'重试读取').props.onClick();await view.flush();
   assert.equal(dataText(view.tree).includes('所属数据集读取失败'),false);assert.match(dataText(view.tree),/接口订单 · 按需读取/);view.unmount();
@@ -101,8 +100,8 @@ test('data center retains the directory view across workspace switches instead o
   let page=findDataElement(view.tree,e=>e.type?.name==='DataPage');assert.ok(page);
   assert.deepEqual({query:page.props.view.query,search:page.props.view.search},{query:{page:1,pageSize:25},search:''});
   page.props.onViewChange({query:{page:3,pageSize:50,search:'订单'},search:'订单'});
-  dataButton(view.tree,'数据集成').props.onClick();await view.flush();
-  dataButton(view.tree,'数据资产').props.onClick();await view.flush();
+  dataButton(view.tree,'数据接入').props.onClick();await view.flush();
+  dataButton(view.tree,'数据目录').props.onClick();await view.flush();
   page=findDataElement(view.tree,e=>e.type?.name==='DataPage');
   assert.deepEqual(page.props.view.query,{page:3,pageSize:50,search:'订单'});assert.equal(page.props.view.search,'订单');view.unmount();
 });

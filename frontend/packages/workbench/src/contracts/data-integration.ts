@@ -44,6 +44,7 @@ export interface DataIntegrationRun {
   startedAt:string;finishedAt:string|null;pageCount:number;rowCount:number;
   complete:boolean;error:{code:string;message:string}|null;canResume:boolean;
 }
+export interface DataIntegrationRunListItem extends DataIntegrationRun {datasetName:string}
 export interface DataDatasetDetail {
   dataset:DataDataset;source:DataHttpSource;columns:DataColumn[];
   runs:DataIntegrationRun[];canManage:boolean;
@@ -56,6 +57,7 @@ export interface DataIntegrationService {
   saveSource(id:string,input:DataHttpSourceInput&{revision:number},signal?:AbortSignal):Promise<DataHttpSource>;
   inspectSource(id:string,input:{revision:number},signal?:AbortSignal):Promise<DataSourceInspection>;
   datasets(signal?:AbortSignal):Promise<{items:DataDataset[];canManage:boolean}>;
+  runs(query?:{page?:number;pageSize?:number;datasetId?:string;status?:DataRunStatus},signal?:AbortSignal):Promise<{items:DataIntegrationRunListItem[];page:number;pageSize:number;total:number}>;
   createDataset(input:DataDatasetInput&{requestId:string},signal?:AbortSignal):Promise<DataDatasetDetail>;
   saveDataset(id:string,input:DataDatasetInput&{revision:number},signal?:AbortSignal):Promise<DataDatasetDetail>;
   getDataset(id:string,signal?:AbortSignal):Promise<DataDatasetDetail>;

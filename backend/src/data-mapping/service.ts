@@ -9,8 +9,9 @@ import {canonicalDigest,fail} from '../ontology-kernel/validation.ts';
 import {boundedSemanticResult} from '../ontology-kernel/platform-service.ts';
 import {integrationUuid} from '../data/integration-records.ts';
 import {MappingRepository,publicRun} from './repository.ts';
-import {snapshot,lockSource,leaseTx} from './snapshot.ts';
-import {validateMappingPlan,scanMapping,compareIssues} from './validation.ts';
+import {snapshot,assetSnapshot,lockSource,leaseTx} from './snapshot.ts';
+import {validateMappingPlan,scanMapping,compareIssues,assetMappingDatasetId,assetSnapshotRunId} from './validation.ts';
+import {assetIdentity,dataPermission} from '../data/domain.ts';
 import type {CheckInput,StoredRun,MappingOutcome,MappingPlan} from './contracts.ts';
 import type {MappingContext} from '../../../frontend/packages/workbench/src/contracts/data-mapping.ts';
 type Identity=PersistedCurrentSessionEvidence|undefined;
@@ -26,15 +27,17 @@ export class DataMappingService {
  async context(identity:Identity):Promise<MappingContext>{return this.lease(identity,async(lease,store)=>{
   const rows=await leaseTx(lease).execute(sql`select d.id as dataset_id,d.payload->>'name' as dataset_name,s.payload->>'name' as source_name,r.id as run_id,r.row_count,r.checkpoint,r.snapshot from metaontoos_data.integration_datasets d join metaontoos_data.http_sources s on s.workspace_id=d.workspace_id and s.id=d.source_id join metaontoos_data.integration_runs r on r.workspace_id=d.workspace_id and r.id=d.current_run_id where d.workspace_id=${lease.workspaceId} and d.payload->>'mode'='copy' and d.payload->>'status'='active' and s.payload->>'status'='active' and r.kind='sync' and r.status='succeeded' and r.complete=true order by d.created_at,d.id limit 200`) as unknown as any[];
   const targets=await store.transaction(lease.workspaceId,false,async tx=>{if(!tx.listPublishedModels)fail('KERNEL_UNAVAILABLE');const result:MappingContext['targets']=[];for(const record of await tx.listPublishedModels()){const d=record.definition,active=await tx.getActiveModel(d.modelId);if(active?.version===d.version&&active.digest===record.digest)result.push({model:active,objectTypes:d.objectTypes});}return result;});
-  return {canManage:true,sources:rows.map(r=>({datasetId:r.dataset_id,datasetName:r.dataset_name,sourceName:r.source_name,runId:r.run_id,rowCount:r.row_count,columns:(r.checkpoint.columns.length?r.checkpoint.columns:r.snapshot.columns).map((c:any)=>({id:c.id,name:c.name}))})),targets};
+  const assets=await assetSources(lease,this.config);
+  return {canManage:true,sources:[...rows.map(r=>({kind:'http' as const,datasetId:r.dataset_id,datasetName:r.dataset_name,sourceName:r.source_name,runId:r.run_id,rowCount:r.row_count,columns:(r.checkpoint.columns.length?r.checkpoint.columns:r.snapshot.columns).map((c:any)=>({id:c.id,name:c.name}))})),...assets],targets};
  });}
- runs(identity:Identity,page=1,pageSize=20){return this.lease(identity,lease=>this.repository.list(lease,page,pageSize));}
+ runs(identity:Identity,page=1,pageSize=20,filter:{datasetId?:string;status?:string}={}){return this.lease(identity,lease=>this.repository.list(lease,page,pageSize,filter));}
  run(identity:Identity,id:string){integrationUuid(id);return this.lease(identity,async lease=>publicRun(await this.repository.get(lease,id),lease.principalId));}
  async check(identity:Identity,input:{requestId:string;plan:MappingPlan;previousRunId?:string}){const id=integrationUuid(input.requestId),plan=validateMappingPlan(input.plan);if(input.previousRunId)integrationUuid(input.previousRunId);const fingerprint=canonicalDigest(input);
   return this.lease(identity,async(lease,store)=>{
    await leaseTx(lease).execute(sql`select pg_advisory_xact_lock(hashtextextended(${lease.workspaceId+':mapping:'+id},0))`);
    const old=await this.repository.find(lease,id);if(old){if(old.actor_id!==lease.principalId)fail('FORBIDDEN');if(old.fingerprint!==fingerprint)fail('OPERATION_CONFLICT');await mappingAccess(lease,this.batch(old));return publicRun(old,lease.principalId);}
-   const frozen=await snapshot(lease,plan.datasetId,plan.sourceRunId);
+   if(plan.assetId)await assertAssetAccess(lease,this.config);
+   const frozen=plan.assetId?await assetSnapshot(lease,plan.assetId,plan.assetRevision!):await snapshot(lease,plan.datasetId,plan.sourceRunId);
    const checked=await store.transaction(lease.workspaceId,false,async tx=>{if(!tx.getDataRevision||!tx.getObjects)fail('BULK_STORE_REQUIRED');const graphRevision=await tx.getDataRevision(),model=await tx.getModel(plan.model),active=await tx.getActiveModel(plan.model.modelId);if(!model||model.status!=='published'||model.digest!==plan.model.digest||canonicalDigest(active)!==canonicalDigest(plan.model))fail('MODEL_NOT_ACTIVE');const type=model.definition.objectTypes.find(t=>t.id===plan.typeId);if(!type)fail('UNKNOWN_TYPE');
     const scan=scanMapping(plan,type,frozen.columns,frozen.rows),current=new Map((await tx.getObjects(scan.objects.map(o=>o.objectId))).map(o=>[o.objectId,o])),expected:CheckInput['expected']=[];
     for(const object of scan.objects){const previous=current.get(object.objectId);if(previous&&(!previous.source||previous.source.datasetId!==plan.datasetId||previous.typeId!==plan.typeId||previous.source.keyDigest!==object.keyDigest)){scan.issues.push({row:object.row,keyDigest:object.keyDigest,code:'SOURCE_OWNERSHIP_CONFLICT',message:'此行的对象已被其他权威来源占用。'});continue;}expected.push({objectId:object.objectId,revision:previous?.revision??0,fields:[...new Set([...Object.keys(object.values),...Object.keys(previous?.values??{})])]});}
@@ -48,19 +51,40 @@ export class DataMappingService {
  apply(identity:Identity,id:string,revision:number){return this.execute(identity,id,revision,false);}
  reconcile(identity:Identity,id:string,revision:number){return this.execute(identity,id,revision,true);}
  private execute(identity:Identity,id:string,revision:number,reconcile:boolean):Promise<MappingOutcome>{integrationUuid(id);return preserveMappingOutcome(async remember=>this.lease(identity,async(lease,store)=>{
-  const hint=await this.repository.get(lease,id);await lockSource(lease,hint.input.plan.datasetId);const run=await this.repository.get(lease,id,true),batch=this.batch(run),engine=new SourceImportService(store);await mappingAccess(lease,batch);
+  const hint=await this.repository.get(lease,id);if(!hint.input.plan.assetId)await lockSource(lease,hint.input.plan.datasetId);const run=await this.repository.get(lease,id,true),batch=this.batch(run),engine=new SourceImportService(store);await mappingAccess(lease,batch);if(run.input.plan.assetId)await assertAssetAccess(lease,this.config);
   if(Number(run.revision)!==revision){const prior=await engine.findCommitted(lease,batch);if(prior){remember(prior);return prior;}return {state:'conflict',operationId:'mapping-'+id,code:'REVISION_CONFLICT',actualRevision:Number(run.revision)};}
   let outcome:MappingOutcome;
   if(reconcile){outcome=await engine.reconcile(lease,batch);}
   else{
    const prior=await engine.findCommitted(lease,batch);if(prior){outcome=prior;}
    else if(run.status!=='ready'){return {state:'rejected',operationId:'mapping-'+id,code:run.status==='unknown'?'RECONCILIATION_REQUIRED':'MAPPING_NOT_READY'};}
-   else{try{const frozen=await snapshot(lease,run.input.plan.datasetId,run.input.plan.sourceRunId);if(canonicalDigest(frozen.source)!==canonicalDigest(run.input.source))fail('SOURCE_CHANGED');
+   else{try{const frozen=run.input.plan.assetId?await assetSnapshot(lease,run.input.plan.assetId,run.input.plan.assetRevision!):await snapshot(lease,run.input.plan.datasetId,run.input.plan.sourceRunId);if(canonicalDigest(frozen.source)!==canonicalDigest(run.input.source))fail('SOURCE_CHANGED');
     const model=await store.transaction(lease.workspaceId,false,tx=>tx.getModel(run.input.plan.model));const type=model?.definition.objectTypes.find(t=>t.id===run.input.plan.typeId);if(!type)fail('MODEL_NOT_ACTIVE');const scan=scanMapping(run.input.plan,type,frozen.columns,frozen.rows);if(scan.issues.length)fail('MAPPING_QUALITY_CHANGED');
-    const objects=scan.objects.map(({row,keyDigest,...object})=>({...object,revision:(run.input.expected.find(e=>e.objectId===object.objectId)?.revision??-1)+1,source:{kind:'http-snapshot' as const,datasetId:run.input.plan.datasetId,sourceId:frozen.source.sourceId,runId:run.input.plan.sourceRunId,row,keyDigest,inputDigest:frozen.source.inputDigest,mappingRunId:id,planDigest:run.input.planDigest}}));outcome=await engine.apply(lease,{...batch,objects});
+    const objects=scan.objects.map(({row,keyDigest,...object})=>({...object,revision:(run.input.expected.find(e=>e.objectId===object.objectId)?.revision??-1)+1,source:run.input.plan.assetId?{kind:'file-asset' as const,datasetId:run.input.plan.datasetId,assetId:run.input.plan.assetId,row,keyDigest,inputDigest:frozen.source.inputDigest,mappingRunId:id,planDigest:run.input.planDigest}:{kind:'http-snapshot' as const,datasetId:run.input.plan.datasetId,sourceId:(frozen.source as {sourceId:string}).sourceId,runId:run.input.plan.sourceRunId,row,keyDigest,inputDigest:frozen.source.inputDigest,mappingRunId:id,planDigest:run.input.planDigest}}));outcome=await engine.apply(lease,{...batch,objects});
    }catch(error){if(!(error instanceof KernelError))throw error;outcome={state:error.code==='REVISION_CONFLICT'?'conflict':'rejected',operationId:'mapping-'+id,code:error.code};}}
   }
   remember(outcome);await this.repository.update(lease,run,outcome,reconcile&&outcome.state==='rejected'&&outcome.code==='NOT_COMMITTED'?'not_committed':outcome.state);return outcome;
  }));}
  close(){return this.authority.close();}
+}
+
+async function assertAssetAccess(lease:AuthorizationLease,config:RuntimeConfig){
+ try{
+  const [shared]=await leaseTx(lease).execute(sql`select state from metaontoos_shared.workspaces where id=${lease.workspaceId} for share`) as unknown as {state:any}[];
+  if(!shared)fail('AUTHORIZATION_UNAVAILABLE');const access=dataPermission(shared.state,{...config,principalId:lease.principalId},'read');
+  if(access.hiddenFields.length)fail('FORBIDDEN');
+ }catch(error){if(error instanceof KernelError)throw error;fail('FORBIDDEN');}
+}
+/** File assets are offered only with complete data read scope; hidden fields are never materialized. */
+async function assetSources(lease:AuthorizationLease,config:RuntimeConfig):Promise<MappingContext['sources']>{
+ try{
+  const [shared]=await leaseTx(lease).execute(sql`select state from metaontoos_shared.workspaces where id=${lease.workspaceId} for share`) as unknown as {state:any}[];
+  if(!shared)return[];const access=dataPermission(shared.state,{...config,principalId:lease.principalId},'read');
+  if(access.hiddenFields.length)return[];
+ }catch{return[];}
+ const rows=await leaseTx(lease).execute(sql`select d.id as dataset_id,t->>'sheet' as sheet,coalesce(s.name,t->>'sheet') as name,coalesce(s.revision,0) as revision,(select count(*)::int from metaontoos_ontology.recognition_data_rows r where r.workspace_id=${lease.workspaceId} and r.dataset_id=d.id and r.sheet=t->>'sheet') as row_count,coalesce(t->'columns','[]'::jsonb) as columns from metaontoos_ontology.recognition_data_sets d cross join lateral jsonb_array_elements(coalesce(d.metadata->'tables','[]'::jsonb)) t left join metaontoos_data.asset_settings s on s.workspace_id=${lease.workspaceId} and s.dataset_id=d.id and s.kind='table' and s.sheet=t->>'sheet' where d.workspace_id=${lease.workspaceId} and coalesce(s.status,'active')='active' order by d.created_at,d.id limit 200`) as unknown as {dataset_id:string;sheet:string|null;name:string|null;revision:number|string;row_count:number;columns:{column:number;name:string}[]}[];
+ return rows.filter(r=>r.sheet&&r.row_count>=1&&r.row_count<=2000&&Array.isArray(r.columns)&&r.columns.length>0&&r.columns.every(c=>Number.isSafeInteger(c.column)&&c.column>0)).map(r=>{
+  const assetId=assetIdentity(r.dataset_id,'table',r.sheet!),revision=Number(r.revision);
+  return {kind:'asset' as const,datasetId:assetMappingDatasetId(assetId),datasetName:r.name??r.sheet!,sourceName:'文件上传',runId:assetSnapshotRunId(assetId,revision),assetId,assetRevision:revision,rowCount:r.row_count,columns:r.columns.map(c=>({id:'column-'+c.column,name:String(c.name??'')}))};
+ });
 }

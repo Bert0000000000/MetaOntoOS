@@ -36,9 +36,9 @@ test('semantic registration mounts both prefixes with existing connection guard'
 test('mapping host routes are fixed, revision-only and validate original materialization receipts',async t=>{
  const f=await fixture(t),id='11111111-1111-4111-8111-111111111111',operationId='mapping-'+id;
  const send=(path,value)=>fetch(f.origin+prefix+'/mapping'+path,{method:'POST',headers:{Origin:f.origin,Cookie:'metaontoos_session=current','Content-Type':'application/json'},body:JSON.stringify(value)});
- assert.equal((await f.get('/mapping/context')).status,200);assert.equal((await f.get('/mapping/runs?page=1&pageSize=20')).status,200);assert.equal((await f.get('/mapping/runs/'+id)).status,200);
+ assert.equal((await f.get('/mapping/context')).status,200);assert.equal((await f.get('/mapping/runs?page=1&pageSize=20')).status,200);assert.equal((await f.get('/mapping/runs?page=1&pageSize=20&datasetId='+'a'.repeat(64)+'&status=blocked')).status,200);assert.equal((await f.get('/mapping/runs/'+id)).status,200);
  const receipt={state:'committed',operationId,receipt:{kind:'materializeObjects',entityId:id,revision:1}};f.respond(200,JSON.stringify(receipt));assert.deepEqual(await(await send('/runs/'+id+'/apply',{revision:0})).json(),receipt);assert.equal(f.seen.at(-1).url,'/api/data/semantic/mapping/runs/'+id+'/apply');
- const count=f.seen.length;for(const path of ['/runs?page=0','/runs?page=1&page=2','/context?x=1','/runs/not-uuid','/runs/'+id+'/retry'])assert.equal((await f.get('/mapping'+path)).status,400,path);
+ const count=f.seen.length;const digestA='a'.repeat(64),digestB='b'.repeat(64);for(const path of ['/runs?page=0','/runs?page=1&page=2','/context?x=1','/runs/not-uuid','/runs/'+id+'/retry','/runs?datasetId=bad','/runs?status=bogus','/runs?datasetId='+digestA+'&datasetId='+digestB])assert.equal((await f.get('/mapping'+path)).status,400,path);
  for(const body of [{revision:0,rows:[]},{revision:0,operationId:'forged'},{revision:-1}])assert.equal((await send('/runs/'+id+'/apply',body)).status,400);assert.equal(f.seen.length,count);
  for(const bad of [{...receipt,operationId:'other'},{...receipt,receipt:{...receipt.receipt,revision:2}},{...receipt,receipt:{...receipt.receipt,kind:'putObject'}}]){f.respond(200,JSON.stringify(bad));assert.deepEqual(await(await send('/runs/'+id+'/reconcile',{revision:0})).json(),{state:'unknown',operationId,reconciliationRequired:true});}
  f.respond(409,JSON.stringify({code:'REVOKED'}));assert.equal((await send('/runs/'+id+'/apply',{revision:0})).status,409);
@@ -77,4 +77,14 @@ test('validated command receipts preserve each command kind, business result and
  for(const result of [{state:'rejected',operationId:command.operationId,code:'INVALID_DEFINITION'},{state:'conflict',operationId:command.operationId,code:'REVISION_CONFLICT'},{state:'conflict',operationId:command.operationId,code:'REVISION_CONFLICT',actualRevision:0},{state:'unknown',operationId:command.operationId,reconciliationRequired:true}]){f.respond(200,JSON.stringify(result));const response=await f.post(command);assert.equal(response.status,200);assert.deepEqual(await response.json(),result);}
  for(const status of [401,403,409,422,503]){const error={code:'EXPLICIT_BACKEND_ERROR',message:'请求未通过后端守卫'};f.respond(status,JSON.stringify(error));const response=await f.post(command);assert.equal(response.status,status);assert.deepEqual(await response.json(),error);}
  assert.equal(f.seen.length,13);
+});
+
+test('mapping host accepts asset-bound preflight plans and rejects malformed asset identities',async t=>{
+ const f=await fixture(t),id='11111111-1111-4111-8111-111111111111';
+ const send=(path,value)=>fetch(f.origin+prefix+'/mapping'+path,{method:'POST',headers:{Origin:f.origin,Cookie:'metaontoos_session=current','Content-Type':'application/json'},body:JSON.stringify(value)});
+ const assetId='a'.repeat(64)+'.t.'+Buffer.from('sheet','utf8').toString('base64url');
+ const plan={datasetId:'b'.repeat(64),sourceRunId:id,model:{modelId:'m',version:'1',digest:'a'.repeat(64)},typeId:'t',identityColumnId:'column-1',fields:[]};
+ f.respond(200,JSON.stringify({id}));
+ assert.equal((await send('/checks',{requestId:id,plan:{...plan,assetId,assetRevision:2}})).status,200);
+ for(const bad of [{...plan,assetId:'bad',assetRevision:2},{...plan,assetId,assetRevision:-1},{...plan,assetId}])assert.equal((await send('/checks',{requestId:id,plan:bad})).status,400);
 });

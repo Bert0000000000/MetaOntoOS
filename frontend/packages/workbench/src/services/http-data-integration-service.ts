@@ -1,5 +1,5 @@
 import type {DataColumn, DataRowPage} from '../contracts/data.ts';
-import type {DataDataset, DataDatasetDetail, DataDatasetInput, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIntegrationRun, DataIntegrationService, DataSourceCheck, DataSourceInspection, DataSourceList} from '../contracts/data-integration.ts';
+import type {DataDataset, DataDatasetDetail, DataDatasetInput, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataSourceCheck, DataSourceInspection, DataSourceList} from '../contracts/data-integration.ts';
 
 const record = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
 const text = (v: unknown): v is string => typeof v === 'string';
@@ -124,6 +124,15 @@ export function createHttpDataIntegrationService(options: {fetch?: typeof global
       if(!record(v)||!check(v)||v.sourceId!==id||v.revision!==input.revision||!columns(v.columns)||!rows(v.rows,v.columns)||!Array.isArray(v.rows)||v.rows.length!==v.sampleCount)throw invalid();return v as unknown as DataSourceInspection;
     },
     async datasets(signal) {const v=await request('/datasets','GET',undefined,signal);if(!record(v)||!Array.isArray(v.items)||!v.items.every(dataset)||typeof v.canManage!=='boolean'||new Set(v.items.map(d=>d.id)).size!==v.items.length)throw invalid();return v as unknown as {items:DataDataset[];canManage:boolean};},
+    async runs(query={},signal) {
+      if(!record(query)||Object.keys(query).some(k=>!['page','pageSize','datasetId','status'].includes(k)))throw badInput();
+      const page=query.page??1,pageSize=query.pageSize??20;if(!count(page)||page<1||page>1000000||!count(pageSize)||pageSize<1||pageSize>50)throw badInput();
+      const scope=query.datasetId===undefined?undefined:String(query.datasetId);if(scope!==undefined&&!datasetId(scope))throw badInput();
+      const status=query.status===undefined?undefined:String(query.status);if(status!==undefined&&!['pending','running','succeeded','failed','cancelled','interrupted'].includes(status))throw badInput();
+      const v=await request('/runs?page='+page+'&pageSize='+pageSize+(scope?'&datasetId='+encodeURIComponent(scope):'')+(status?'&status='+encodeURIComponent(status):''),'GET',undefined,signal);
+      if(!record(v)||!Array.isArray(v.items)||v.page!==page||v.pageSize!==pageSize||!count(v.total)||!v.items.every(r=>run(r)&&text((r as unknown as {datasetName?:unknown}).datasetName))||new Set(v.items.map((r:any)=>r.id)).size!==v.items.length||v.items.length!==Math.min(pageSize,Math.max(0,v.total-(page-1)*pageSize)))throw invalid();
+      return v as unknown as {items:DataIntegrationRunListItem[];page:number;pageSize:number;total:number};
+    },
     async createDataset(input,signal) {
       if(!datasetInput(input)||!keys(input as unknown as Record<string,unknown>,[...datasetKeys,'requestId'])||!uuid(input.requestId))throw badInput();
       const body={...input,name:input.name.trim()},v=await request('/datasets','POST',body,signal);if(!detail(v)||!matches(v.dataset as unknown as Record<string,unknown>,body,datasetKeys))throw invalid();return v;

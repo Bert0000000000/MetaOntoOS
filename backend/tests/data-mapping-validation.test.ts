@@ -22,3 +22,15 @@ test('whole snapshot scan blocks duplicate keys and invalid rows; resolved needs
  assert.throws(()=>mapping.validateMappingPlan({...plan,rows:[]}));
  assert.throws(()=>mapping.scanMapping({...plan,fields:[]},type,columns,[{row:1,values:['A','1']}]));
 });
+test('file asset plans bind a stable asset key to the exact frozen revision',()=>{
+ const assetId='a'.repeat(64)+'.t.'+Buffer.from('设备台账','utf8').toString('base64url'),datasetId=mapping.assetMappingDatasetId(assetId),runId=mapping.assetSnapshotRunId(assetId,3);
+ assert.match(datasetId,/^[a-f0-9]{64}$/);assert.match(runId,/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-8[a-f0-9]{3}-[a-f0-9]{12}$/);
+ assert.notEqual(mapping.assetSnapshotRunId(assetId,4),runId);
+ const plan={datasetId,sourceRunId:runId,model:{modelId:'m',version:'1',digest:'a'.repeat(64)},typeId:'t',identityColumnId:'column-1',fields:[{propertyId:'p',columnId:'column-2',conversion:'string' as const}],assetId,assetRevision:3};
+ assert.ok(mapping.validateMappingPlan(plan));
+ assert.throws(()=>mapping.validateMappingPlan({...plan,assetRevision:2}));
+ assert.throws(()=>mapping.validateMappingPlan({...plan,datasetId:'b'.repeat(64)}));
+ assert.throws(()=>mapping.validateMappingPlan({...plan,assetId:'bad'}));
+ assert.throws(()=>mapping.validateMappingPlan({...plan,assetRevision:-1}));
+ assert.throws(()=>mapping.validateMappingPlan({...plan,extra:true}));
+});
