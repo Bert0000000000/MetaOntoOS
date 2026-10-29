@@ -15,6 +15,7 @@ import {DataMappingPanel} from './DataMappingPanel';
 import {MappingRunPanel} from './MappingRunPanel';
 import {SemanticWorkspaceGate} from './SemanticWorkspaceGate';
 import {DcPageHead} from './DataCenterUI';
+import {DataAddWizard} from './DataAddWizard';
 
 type Work='catalog'|'access'|'objects'|'issues'|'runs'|'mapping';
 const works:{id:Exclude<Work,'mapping'>;name:string}[]=[
@@ -27,7 +28,7 @@ export function DataCenterPage({service,integration,semantic,mapping,recognition
   const owner=identity.current;
   const catalogView=useRef<{owner:typeof owner;query:DataCatalogQuery;search:string}>({owner,query:{page:1,pageSize:25},search:''});
   if(catalogView.current.owner!==owner)catalogView.current={owner,query:{page:1,pageSize:25},search:''};
-  const [work,setWork]=useState<{owner:typeof owner;id:Work}|null>(null),[dataset,setDataset]=useState<{owner:typeof owner;id:string}|null>(null),[creating,setCreating]=useState<typeof owner|null>(null);
+  const [work,setWork]=useState<{owner:typeof owner;id:Work}|null>(null),[wizard,setWizard]=useState(false),[dataset,setDataset]=useState<{owner:typeof owner;id:string}|null>(null),[creating,setCreating]=useState<typeof owner|null>(null);
   const [directory,setDirectory]=useState<{owner:typeof owner;epoch:number;assetId?:string;notice?:string}|null>(null);
   const current=work?.owner===owner?work.id:'catalog',selectedDataset=dataset?.owner===owner?dataset.id:null,assetDirectory=directory?.owner===owner?directory:null;
   const refresh=(assetId?:string,notice?:string)=>setDirectory(v=>({owner,epoch:v?.owner===owner?v.epoch+1:1,assetId,notice}));
@@ -39,12 +40,13 @@ export function DataCenterPage({service,integration,semantic,mapping,recognition
   const openIssues=()=>navigate('issues');
   const workspace=<section className="moo-data-center" data-testid="data-center" data-metaontoos-main="DATA"><nav className="moo-data-work-nav" aria-label="数据中心任务入口">{works.map(item=><Button key={item.id} size="sm" variant="ghost" aria-current={current===item.id&&!selectedDataset?'page':undefined} onClick={()=>navigate(item.id)}>{item.name}</Button>)}<Button className="moo-data-new-dataset" size="sm" variant="primary" onClick={()=>setCreating(owner)}>添加数据</Button></nav>
     <div className="moo-data-center-content" key={owner.generation}>{selectedDataset?<DataDatasetPanel key={selectedDataset} service={integration} datasetId={selectedDataset} onBack={()=>{setDataset(null);setWork({owner,id:'catalog'});refresh();}} onChanged={()=>refresh()}/>:current==='catalog'?<><p className="moo-data-center-notice" role="status" hidden={!assetDirectory?.notice}>{assetDirectory?.notice}</p><DataPage key={assetDirectory?.epoch??0} service={service} recognition={recognition} ontology={ontology} recoveryKey={recoveryKey} openAssetId={assetDirectory?.assetId} onOpenIntegration={openDataset} onOpenMapping={mapping?openMapping:undefined} onOpenIssues={mapping?openIssues:undefined} onOpenObjects={semantic?openObjects:undefined} mapping={mapping} view={catalogView.current} onViewChange={value=>{catalogView.current={owner,...value};}}/></>
-      :current==='access'?<DataSourceManager service={integration} onOpenDataset={openDataset} onAddData={()=>setCreating(owner)}/>
+      :current==='access'?<DataSourceManager service={integration} onOpenDataset={openDataset} onAddData={mode=>{if(mode==='file'&&recognition&&ontology)setWizard(true);else setCreating(owner);}}/>
       :current==='mapping'?<SemanticWorkspaceGate service={semantic} identityKey={recoveryKey} title="关联业务对象" onOpenSources={()=>navigate('access')} onOpenFiles={()=>navigate('catalog')}><section className="moo-data-workspace" data-metaontoos-scroll><DcPageHead eyebrow="数据中心 / 业务关联" title="关联业务对象" description="选择一份数据与已发布的业务类型，核对字段和检查结果后再明确确认。" back={()=>navigate('catalog')} backLabel="返回数据目录"/><DataMappingPanel service={mapping!} identityKey={recoveryKey} initialAssetId={mappingFor} onOpenDataset={openDataset} onOpenSemantic={openObjects}/></section></SemanticWorkspaceGate>
       :current==='objects'?<SemanticWorkspaceGate service={semantic} identityKey={recoveryKey} title="业务对象" onOpenSources={()=>navigate('access')} onOpenFiles={()=>navigate('catalog')}><SemanticDataExplorer service={semantic!} identityKey={recoveryKey} onOpenDataset={openDataset}/></SemanticWorkspaceGate>
       :current==='issues'?<SemanticWorkspaceGate service={semantic} identityKey={recoveryKey} title="待处理" onOpenSources={()=>navigate('access')} onOpenFiles={()=>navigate('catalog')}><MappingRunPanel service={mapping!} identityKey={recoveryKey} mode="governance" integration={integration} onOpenDataset={openDataset} onOpenSemantic={openObjects}/></SemanticWorkspaceGate>
       :current==='runs'?<SemanticWorkspaceGate service={semantic} identityKey={recoveryKey} title="运行记录" onOpenSources={()=>navigate('access')} onOpenFiles={()=>navigate('catalog')}><MappingRunPanel service={mapping!} identityKey={recoveryKey} mode="runs" integration={integration} onOpenDataset={openDataset} onOpenSemantic={openObjects}/></SemanticWorkspaceGate>
       :<section className="moo-data-workspace" data-metaontoos-scroll><DcPageHead eyebrow="数据中心" title="数据中心" description="数据还没有接入当前工作区。" actions={<Button variant="outline" onClick={openIssues}>查看待处理</Button>}/></section>}</div>
+    {wizard&&recognition&&ontology&&<DataAddWizard service={service} recognition={recognition} ontology={ontology} recoveryKey={recoveryKey} onClose={()=>setWizard(false)} onCompleted={({assetIds,purpose})=>{setWizard(false);refresh(assetIds[0],`已保存 ${assetIds.length} 份数据，服务端读回确认。`);if(purpose==='associate')openMapping(assetIds[0]);else navigate('catalog');}}/>}
     {creating===owner&&<DataDatasetCreator service={integration} onClose={()=>setCreating(null)} onCreated={value=>{refresh();openDataset(value.dataset.id);}} onImported={result=>{setCreating(null);setDataset(null);setWork({owner,id:'catalog'});refresh(result.assetIds[0],`文件导入已由服务端确认，${result.assetIds.length} 项资产可读${result.reusedAssets?`，已有内容复用 ${result.reusedAssets} 次`:''}。`);}}/>}
   </section>;
   return workspace;

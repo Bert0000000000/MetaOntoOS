@@ -430,3 +430,39 @@
 .moo-dc-issue-groups header time { margin-left: auto; color: var(--moo-color-muted, #687182); font-size: 11px; }
 .moo-dc-issues .moo-dc-actions { justify-content: flex-end; margin-top: 4px; }
 .moo-dc-issues .moo-dc-empty .moo-dc-actions { justify-content: center; margin-top: 12px; }
+
+.moo-dc-wizard { display: grid; gap: 14px; }
+.moo-dc-wizard-modal { width: min(760px, 100%); }
+.moo-dc-stepper { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; list-style: none; margin: 0; padding: 0; }
+.moo-dc-stepper li { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 5px 8px; min-width: 0; white-space: nowrap; border: 1px solid var(--moo-color-border, #e5e7eb); border-radius: 999px; color: var(--moo-color-muted, #687182); font-size: 12px; }
+.moo-dc-stepper li span { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: var(--moo-color-surface-soft, #f8fafb); font-size: 11px; }
+.moo-dc-stepper li.current { color: var(--moo-color-accent, #087ea4); border-color: var(--moo-color-accent, #087ea4); }
+.moo-dc-stepper li.current span { background: var(--moo-color-accent-soft, #e6f7ff); }
+.moo-dc-stepper li.done span { background: color-mix(in srgb, var(--moo-color-success, #2b6e62) 14%, transparent); color: var(--moo-color-success, #2b6e62); }
+.moo-dc-wizard-body { display: grid; gap: 12px; min-width: 0; }
+.moo-dc-upload { display: grid; gap: 6px; padding: 22px 18px; border: 1px dashed var(--moo-color-border-strong, #bcc1cd); border-radius: 10px; text-align: center; background: var(--moo-color-surface-soft, #f8fafb); }
+.moo-dc-upload span { color: var(--moo-color-muted, #687182); font-size: 12px; }
+.moo-dc-sheet-picker { border: 1px solid var(--moo-color-border, #e5e7eb); border-radius: 9px; padding: 12px; display: grid; gap: 6px; min-width: 0; }
+.moo-dc-sheet-picker legend { padding-inline: 5px; font-size: 12px; }
+.moo-dc-sheet-picker label { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 7px; }
+.moo-dc-sheet-picker label.selected { background: var(--moo-color-accent-soft, #e6f7ff); }
+.moo-dc-sheet-picker label span { display: grid; gap: 1px; min-width: 0; }
+.moo-dc-sheet-picker label small { color: var(--moo-color-muted, #687182); font-size: 11px; }
+.moo-dc-link { margin-left: auto; border: 0; background: transparent; color: var(--moo-color-accent, #087ea4); font: inherit; font-size: 12px; cursor: pointer; }
+.moo-dc-preview { border: 1px solid var(--moo-color-border, #e5e7eb); border-radius: 9px; padding: 12px; display: grid; gap: 8px; min-width: 0; }
+.moo-dc-preview header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.moo-dc-preview header small { color: var(--moo-color-muted, #687182); font-size: 11px; }
+.moo-dc-preview table { font-size: 12px; }
+.moo-dc-purpose { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.moo-dc-purpose legend { padding: 0; font-weight: 600; margin-bottom: 6px; }
+.moo-dc-purpose label { display: flex; gap: 10px; padding: 12px 14px; border: 1px solid var(--moo-color-border, #e5e7eb); border-radius: 9px; cursor: pointer; }
+.moo-dc-purpose label.selected { border-color: var(--moo-color-accent, #087ea4); background: var(--moo-color-accent-soft, #e6f7ff); }
+.moo-dc-purpose label span { display: grid; gap: 2px; }
+.moo-dc-purpose label small { color: var(--moo-color-muted, #687182); font-size: 11px; }
+.moo-dc-summary { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--moo-color-border, #e5e7eb); border-radius: 9px; background: var(--moo-color-surface-soft, #f8fafb); }
+.moo-dc-summary span { color: var(--moo-color-muted, #687182); font-size: 12px; }
+.moo-dc-wizard-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.moo-dc-wizard-result h3 { margin: 0; font-size: 16px; }
+.moo-dc-wizard-result p { margin: 4px 0 0; color: var(--moo-color-muted, #687182); }
+
+.moo-dc-wizard-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid var(--moo-color-border, #e5e7eb); }
