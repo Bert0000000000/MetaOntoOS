@@ -148,6 +148,12 @@ test('data layer uses persisted facts once with real paging, settings CAS, autho
    }
   });
   await t.test('favorites and explicit version links persist per account and filter the catalog',async()=>{
+   await data.get(asset.id);
+   assert.equal((await data.list({recent:true})).items.some(item=>item.id===asset.id),true);
+   const current=await data.get(asset.id);
+   await data.save(asset.id,{revision:current.asset.revision,name:current.asset.name,description:'',status:'active',category:'测试分组'});
+   assert.equal((await data.list({})).categories.includes('测试分组'),true);
+   assert.equal((await data.list({mine:true})).items.some(item=>item.id===asset.id),true);
    await data.favorite(asset.id,true);
    assert.equal((await data.list({favorite:true})).items.some(item=>item.id===asset.id),true);
    assert.equal((await data.list({})).items.find(item=>item.id===asset.id)?.favorite,true);
@@ -165,7 +171,7 @@ test('data layer uses persisted facts once with real paging, settings CAS, autho
  }finally{
   await app?.close();await Promise.all([shared.close(),ontology.close(),data.close(),otherData.close(),otherShared.close(),otherOntology.close()]);
   try{await admin.begin(async tx=>{
-   for(const table of ['metaontoos_data.asset_versions','metaontoos_data.asset_favorites','metaontoos_data.asset_settings','metaontoos_ontology.recognition_instance_links','metaontoos_ontology.recognition_object_instances','metaontoos_ontology.recognition_index_builds','metaontoos_ontology.recognition_adoptions','metaontoos_ontology.recognition_attachments','metaontoos_ontology.recognition_tasks','metaontoos_ontology.recognition_data_aliases','metaontoos_ontology.recognition_data_rows','metaontoos_ontology.recognition_data_sets','metaontoos_ontology.draft_history','metaontoos_ontology.model_history','metaontoos_ontology.objects','metaontoos_ontology.drafts','metaontoos_shared.history','metaontoos_shared.secrets'])await tx`delete from ${tx(table)} where workspace_id in (${scope},${otherScope})`;
+   for(const table of ['metaontoos_data.asset_views','metaontoos_data.asset_versions','metaontoos_data.asset_favorites','metaontoos_data.asset_settings','metaontoos_ontology.recognition_instance_links','metaontoos_ontology.recognition_object_instances','metaontoos_ontology.recognition_index_builds','metaontoos_ontology.recognition_adoptions','metaontoos_ontology.recognition_attachments','metaontoos_ontology.recognition_tasks','metaontoos_ontology.recognition_data_aliases','metaontoos_ontology.recognition_data_rows','metaontoos_ontology.recognition_data_sets','metaontoos_ontology.draft_history','metaontoos_ontology.model_history','metaontoos_ontology.objects','metaontoos_ontology.drafts','metaontoos_shared.history','metaontoos_shared.secrets'])await tx`delete from ${tx(table)} where workspace_id in (${scope},${otherScope})`;
    await tx`delete from metaontoos_ontology.workspaces where id in (${scope},${otherScope})`;
    await tx`delete from metaontoos_shared.workspaces where id in (${scope},${otherScope})`;
   });}finally{await admin.end();}

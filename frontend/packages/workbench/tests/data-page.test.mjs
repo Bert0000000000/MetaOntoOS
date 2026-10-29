@@ -146,7 +146,9 @@ test('catalog favorites toggle per asset and filter changes reach the service',a
  const queries=[],favorites=[];
  const page=driver.mount(driver.DataPage,{service:service({list:async query=>{queries.push(query);return catalog;},favorite:async(id,value)=>{favorites.push([id,value]);return{favorite:value};},versions:async()=>({items:[]})})});await page.flush();
  const star=findDataElement(page.tree,e=>e.type==='button'&&String(e.props['aria-label']??'').startsWith('收藏 '));assert.ok(star);star.props.onClick();await page.flush();assert.deepEqual(favorites,[['asset-one',true]]);
- change(page,'asset-favorite','true');await page.flush();assert.equal(queries.at(-1).favorite,true);
+ dataButton(page.tree,'已收藏').props.onClick();await page.flush();assert.equal(queries.at(-1).favorite,true);
+ dataButton(page.tree,'我负责的').props.onClick();await page.flush();assert.equal(queries.at(-1).mine,true);
+ dataButton(page.tree,'最近使用').props.onClick();await page.flush();assert.equal(queries.at(-1).recent,true);
  change(page,'asset-category','设备与生产');await page.flush();assert.equal(queries.at(-1).category,'设备与生产');
  change(page,'asset-history','all');await page.flush();assert.equal(queries.at(-1).history,'all');page.unmount();
 });

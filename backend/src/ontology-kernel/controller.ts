@@ -14,15 +14,16 @@ export function publicSemanticId(value:unknown):string {
 function integer(value:string|undefined,fallback?:number,max=Number.MAX_SAFE_INTEGER):number|undefined {if(value===undefined)return fallback;if(!/^(0|[1-9][0-9]*)$/.test(value))invalid();const n=Number(value);if(!Number.isSafeInteger(n)||n>max)invalid();return n;}
 export function semanticRequest(request:Pick<Request,'url'|'headers'>,kind:'none'|'detail'|'page'|'models'):SemanticQuery|ModelDirectoryQuery|{revision?:number}|undefined {
  if(Object.keys(request.headers).some(semanticIdentityHeader))throw new DomainError('语义请求不得声明身份。',422,'CALLER_IDENTITY_FORBIDDEN');
- const url=new URL(request.url,'http://localhost'),allowed=kind==='none'?[]:kind==='detail'?['revision']:kind==='models'?['page','pageSize','dataRevision']:['modelId','version','typeId','page','pageSize','dataRevision'];const values:Record<string,string>={};
+ const url=new URL(request.url,'http://localhost'),allowed=kind==='none'?[]:kind==='detail'?['revision']:kind==='models'?['page','pageSize','dataRevision']:['modelId','version','typeId','page','pageSize','dataRevision','search'];const values:Record<string,string>={};
  if(kind==='models'&&request.url.includes('?')&&(!url.searchParams.size||url.searchParams.toString()!==request.url.slice(request.url.indexOf('?')+1)))invalid();
  for(const [key,value] of url.searchParams){if(!allowed.includes(key)||Object.hasOwn(values,key))invalid();values[key]=value;}
  if(kind==='none')return;
  if(kind==='detail')return values.revision===undefined?{}:{revision:integer(values.revision)};
  const page=integer(values.page,1,1000000)!,pageSize=integer(values.pageSize,20,50)!;if(page<1||pageSize<1)invalid();
  if(values.dataRevision!==undefined&&!/^(0|[1-9][0-9]{0,19})$/.test(values.dataRevision))invalid();
+ if(values.search!==undefined&&(values.search.length<1||values.search.length>100||/[\p{Cc}]/u.test(values.search)))invalid();
  const pagination={page,pageSize,...(values.dataRevision===undefined?{}:{dataRevision:values.dataRevision})};if(kind==='models')return pagination;
- return {modelId:publicSemanticId(values.modelId),version:publicSemanticId(values.version),...pagination,...(values.typeId===undefined?{}:{typeId:publicSemanticId(values.typeId)})};
+ return {modelId:publicSemanticId(values.modelId),version:publicSemanticId(values.version),...pagination,...(values.typeId===undefined?{}:{typeId:publicSemanticId(values.typeId)}),...(values.search===undefined?{}:{search:values.search})};
 }
 export function semanticCommand(input:unknown):Omit<Command,'workspaceId'> {
  if(!input||typeof input!=='object'||Array.isArray(input))invalid();const value=input as Record<string,unknown>;

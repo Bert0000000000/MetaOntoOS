@@ -68,7 +68,9 @@ function validCatalog(value: unknown, query: DataCatalogQuery): value is DataCat
   return Array.isArray(value.items) && value.items.every(validAsset)
     && new Set(value.items.map(item => item.id)).size === value.items.length
     && validPagination(value.pagination, value.items.length, 50, query) && record(value.summary)
-    && ['datasets', 'assets', 'storedRows'].every(key => count(summary[key]));
+    && ['datasets', 'assets', 'storedRows'].every(key => count(summary[key]))
+    && Array.isArray(value.categories) && value.categories.every(category => text(category) && category.length > 0 && category.length <= 60)
+    && new Set(value.categories).size === value.categories.length;
 }
 
 function validRows(value: unknown, id: string, query: DataRowsQuery): value is DataRowPage {
@@ -86,7 +88,7 @@ function validRows(value: unknown, id: string, query: DataRowsQuery): value is D
 
 function validatedQuery<T extends DataRowsQuery>(input: T | undefined, maxSize: number, catalog = false): T {
   const query = input ?? {} as T;
-  if (!record(query) || Object.keys(query).some(key => !(catalog ? ['page', 'pageSize', 'search', 'kind', 'status', 'category', 'favorite', 'history'] : ['page', 'pageSize']).includes(key))) throw new Error('数据请求参数无效。');
+  if (!record(query) || Object.keys(query).some(key => !(catalog ? ['page', 'pageSize', 'search', 'kind', 'status', 'category', 'favorite', 'history', 'recent', 'mine'] : ['page', 'pageSize']).includes(key))) throw new Error('数据请求参数无效。');
   if (query.page !== undefined && (!count(query.page) || query.page < 1 || query.page > 1_000_000)
     || query.pageSize !== undefined && (!count(query.pageSize) || query.pageSize < 1 || query.pageSize > maxSize)) throw new Error('分页参数无效，请选择有效页码和每页数量。');
   const values = query as DataCatalogQuery;
@@ -94,7 +96,9 @@ function validatedQuery<T extends DataRowsQuery>(input: T | undefined, maxSize: 
     || values.kind !== undefined && !kind(values.kind) || values.status !== undefined && !status(values.status)
     || values.category !== undefined && (!text(values.category) || values.category.length > 60)
     || values.favorite !== undefined && typeof values.favorite !== 'boolean'
-    || values.history !== undefined && !['current', 'all'].includes(values.history))) throw new Error('搜索或筛选参数无效。');
+    || values.history !== undefined && !['current', 'all'].includes(values.history)
+    || values.recent !== undefined && typeof values.recent !== 'boolean'
+    || values.mine !== undefined && typeof values.mine !== 'boolean')) throw new Error('搜索或筛选参数无效。');
   return {...query, ...(catalog && values.search !== undefined ? {search: values.search.trim()} : {})};
 }
 

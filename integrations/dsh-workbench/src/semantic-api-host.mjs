@@ -43,12 +43,13 @@ function validQuery(kind,raw){
   return true;
  }
  if(!['page','detail','models'].includes(kind))return false;
- const params=new URLSearchParams(raw),allowed=kind==='page'?['modelId','version','typeId','page','pageSize','dataRevision']:kind==='models'?['page','pageSize','dataRevision']:['revision'];
+ const params=new URLSearchParams(raw),allowed=kind==='page'?['modelId','version','typeId','page','pageSize','dataRevision','search']:kind==='models'?['page','pageSize','dataRevision']:['revision'];
  if(!raw||params.toString()!==raw)return false;
  for(const [key,value]of params){if(!allowed.includes(key)||params.getAll(key).length!==1)return false;
   if(['modelId','version','typeId'].includes(key)&&!id(value))return false;
   if(['page','pageSize','revision'].includes(key)&&(!/^(?:0|[1-9][0-9]*)$/.test(value)||!count(Number(value))||key!=='revision'&&(Number(value)<1||Number(value)>(key==='page'?1000000:50))))return false;
   if(key==='dataRevision'&&!revisionTag(value))return false;
+  if(key==='search'&&(value.length<1||value.length>100||/[\u0000-\u001f\u007f]/.test(value)))return false;
  }
  return kind!=='page'||params.has('modelId')&&params.has('version');
 }

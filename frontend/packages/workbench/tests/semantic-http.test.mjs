@@ -19,9 +19,10 @@ test('semantic consumer uses bounded same-origin reads and exact encoded identit
  assert.equal(calls[0].url,'/metaontoos-platform/semantic-data-api/objects?modelId=supply&version=1');
  assert.equal(calls[1].url,'/metaontoos-platform/semantic-data-api/objects/%E8%AE%BE%E5%A4%87%20A?revision=2');
  assert.ok(calls.every(c=>c.init.credentials==='same-origin'&&c.init.cache==='no-store'&&c.init.method==='GET'&&!new Headers(c.init.headers).has('Authorization')));
- for(const query of [{modelId:'supply',version:'1',workspaceId:'foreign'},{modelId:'supply',version:'1',page:0},{modelId:'supply',version:'1',pageSize:51}])await assert.rejects(service.objects(query));
+ await service.objects({modelId:'supply',version:'1',search:'设备 台账'});assert.equal(calls.at(-1).url,'/metaontoos-platform/semantic-data-api/objects?modelId=supply&version=1&search=%E8%AE%BE%E5%A4%87+%E5%8F%B0%E8%B4%A6');
+ for(const query of [{modelId:'supply',version:'1',workspaceId:'foreign'},{modelId:'supply',version:'1',page:0},{modelId:'supply',version:'1',pageSize:51},{modelId:'supply',version:'1',search:''},{modelId:'supply',version:'1',search:'搜'.repeat(101)},{modelId:'supply',version:'1',search:'a\nb'}])await assert.rejects(service.objects(query));
  for(const baseUrl of ['https://foreign/api','//foreign/api','/x/../api','/x%2fapi','/x\\api'])assert.throws(()=>createHttpSemanticDataService({baseUrl}),/同源/);
- assert.equal(calls.length,2);
+ assert.equal(calls.length,3);
 });
 test('semantic DTO validation rejects substituted model, ID, revision, duplicate records, incomplete pages and private extra fields',async()=>{
  for(const value of [{...object,objectId:'foreign'},{...object,revision:1},{...object,model:{...model,digest:'invalid'}},{...object,workspaceId:'private'},{...object,values:{secret:null}}])await assert.rejects(createHttpSemanticDataService({fetch:async()=>json(value)}).object('设备 A',2),e=>e.code==='INVALID_SEMANTIC_RESPONSE');

@@ -14,6 +14,6 @@ export const dataDetail = {
   indexBuilds:[{status:'completed',count:1}],
 };
 export const editableDataDetail = {...dataDetail,asset:{...dataAsset,columnCount:2},hiddenColumnCount:0,canEdit:true};
-export const dataCatalog = {items:[dataAsset],pagination:{page:1,pageSize:25,total:1,totalPages:1},summary:{datasets:1,assets:1,storedRows:3}};
+export const dataCatalog = {items:[dataAsset],pagination:{page:1,pageSize:25,total:1,totalPages:1},summary:{datasets:1,assets:1,storedRows:3},categories:['设备与生产']};
 export const dataRows = {assetId:'asset-one',columns:dataColumns,rows:[{row:7,values:['EQ-01','仓库']},{row:12,values:['EQ-02','']}],pagination:{page:1,pageSize:2,total:3,totalPages:2},scope:'original'};
 export function deferredDataResult(){let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject};}

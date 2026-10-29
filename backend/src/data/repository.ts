@@ -20,7 +20,7 @@ import type {VerifiedIdentity} from '../identity/service.ts';
 import {dataSessionEvidence} from './integration-session.ts';
 
 type Database=PostgresJsDatabase<typeof schema>;
-interface AssetRow {dataset_id:string;sha256:string;created_at:Date|string;kind:DataAssetKind;sheet:string;structure:{columns?:{column:number;name:string;types?:Record<string,number>}[];scope?:string};row_count:number;name:string;source_name:string;description:string;status:'active'|'disabled';revision:number|string;updated_at:Date|string|null;category:string;owner:string|null;favorite:boolean;superseded:boolean;provider?:'file'|'http';integration_source_id?:string;integration_mode?:'copy'|'live';integration_source_revision?:number;integration_current_run_id?:string|null;integration_last_query_run_id?:string|null}
+interface AssetRow {dataset_id:string;sha256:string;created_at:Date|string;kind:DataAssetKind;sheet:string;structure:{columns?:{column:number;name:string;types?:Record<string,number>}[];scope?:string};row_count:number;name:string;source_name:string;description:string;status:'active'|'disabled';revision:number|string;updated_at:Date|string|null;category:string;owner:string|null;favorite:boolean;superseded:boolean;last_viewed_at:Date|string|null;provider?:'file'|'http';integration_source_id?:string;integration_mode?:'copy'|'live';integration_source_revision?:number;integration_current_run_id?:string|null;integration_last_query_run_id?:string|null}
 const records=<T>(value:unknown)=>value as T[];
 const iso=(value:Date|string)=>new Date(value).toISOString();
 const bounded=<T>(value:T):T=>{if(Buffer.byteLength(JSON.stringify(value),'utf8')>2*1024*1024)throw new DomainError('本次数据页内容过大，请减少每页条数。',422,'DATA_PAGE_TOO_LARGE');return value;};
@@ -47,7 +47,8 @@ function catalog(workspace:string,principal:string,ownerFallback:string):SQL{ret
     case when p.kind='table' then p.row_count else 0 end as stored_row_count,
     coalesce(s.category,'') as category,coalesce(s.updated_by,${ownerFallback}) as owner,
     exists(select 1 from metaontoos_data.asset_favorites f where f.workspace_id=${workspace} and f.principal_id=${principal} and f.dataset_id=p.dataset_id and f.kind=p.kind and f.sheet=p.sheet) as favorite,
-    exists(select 1 from metaontoos_data.asset_versions v where v.workspace_id=${workspace} and v.previous_asset_id=p.dataset_id||case when p.kind='document' then '.d' else '.t.'||rtrim(translate(encode(convert_to(p.sheet,'UTF8'),'base64'),'+/','-_'),'=') end) as superseded
+    exists(select 1 from metaontoos_data.asset_versions v where v.workspace_id=${workspace} and v.previous_asset_id=p.dataset_id||case when p.kind='document' then '.d' else '.t.'||rtrim(translate(encode(convert_to(p.sheet,'UTF8'),'base64'),'+/','-_'),'=') end) as superseded,
+    (select max(v.viewed_at) from metaontoos_data.asset_views v where v.workspace_id=${workspace} and v.principal_id=${principal} and v.dataset_id=p.dataset_id and v.kind=p.kind and v.sheet=p.sheet) as last_viewed_at
   from file_pieces p left join metaontoos_data.asset_settings s on s.workspace_id=${workspace} and s.dataset_id=p.dataset_id and s.kind=p.kind and s.sheet=p.sheet
   union all
   select d.id as dataset_id,'' as sha256,d.created_at,'table','接口记录',
@@ -57,7 +58,8 @@ function catalog(workspace:string,principal:string,ownerFallback:string):SQL{ret
     case when d.payload->>'mode'='copy' then d.current_count else 0 end,
     '' as category,${ownerFallback} as owner,
     exists(select 1 from metaontoos_data.asset_favorites f where f.workspace_id=${workspace} and f.principal_id=${principal} and f.dataset_id=d.id and f.kind='table' and f.sheet='接口记录') as favorite,
-    false as superseded
+    false as superseded,
+    (select max(v.viewed_at) from metaontoos_data.asset_views v where v.workspace_id=${workspace} and v.principal_id=${principal} and v.dataset_id=d.id and v.kind='table' and v.sheet='接口记录') as last_viewed_at
   from metaontoos_data.integration_datasets d join metaontoos_data.http_sources s on s.workspace_id=d.workspace_id and s.id=d.source_id where d.workspace_id=${workspace}
 )`;
 }
@@ -84,14 +86,15 @@ export class DataRepository implements Omit<DataService,'register'> {
   }
   list(input:unknown={}):Promise<DataCatalog>{
     const query=catalogQuery(input),pattern='%'+query.search.replace(/[\\%_]/g,'\\$&')+'%';
-    const filter=sql`where (${query.kind??null}::text is null or kind=${query.kind??null}) and (${query.status??null}::text is null or status=${query.status??null}) and (${query.category??null}::text is null or category=${query.category??null}) and (${query.favorite??null}::boolean is null or favorite=${query.favorite??null}) and (${query.history??'current'}='all' or superseded=false) and (name ilike ${pattern} or source_name ilike ${pattern} or sheet ilike ${pattern})`;
+    const filter=sql`where (${query.kind??null}::text is null or kind=${query.kind??null}) and (${query.status??null}::text is null or status=${query.status??null}) and (${query.category??null}::text is null or category=${query.category??null}) and (${query.favorite??null}::boolean is null or favorite=${query.favorite??null}) and (${query.history??'current'}='all' or superseded=false) and (${query.recent??null}::boolean is null or last_viewed_at is not null) and (${query.mine??null}::boolean is null or owner=${this.principal}) and (name ilike ${pattern} or source_name ilike ${pattern} or sheet ilike ${pattern})`;
     return this.transaction(async(tx,state,access)=>{
       const [count]=records<{total:number}>(await tx.execute(sql`${catalog(this.config.workspaceId,this.principal,this.config.operatorId)} select count(*)::int as total from named ${filter}`));
       const total=count!.total,totalPages=Math.max(1,Math.ceil(total/query.pageSize));
       if(query.page>totalPages)throw new DomainError('页码超出资产目录范围。',422,'DATA_PAGE_RANGE');
-      const result=records<AssetRow>(await tx.execute(sql`${catalog(this.config.workspaceId,this.principal,this.config.operatorId)} select * from named ${filter} order by created_at,dataset_id,kind,sheet limit ${query.pageSize} offset ${(query.page-1)*query.pageSize}`));
+      const result=records<AssetRow>(await tx.execute(sql`${catalog(this.config.workspaceId,this.principal,this.config.operatorId)} select * from named ${filter} order by ${query.recent? sql`last_viewed_at desc nulls last,` : sql``} created_at,dataset_id,kind,sheet limit ${query.pageSize} offset ${(query.page-1)*query.pageSize}`));
       const [summary]=records<{datasets:number;assets:number;stored_rows:string|number}>(await tx.execute(sql`${catalog(this.config.workspaceId,this.principal,this.config.operatorId)} select count(distinct dataset_id)::int as datasets,count(*)::int as assets,coalesce(sum(stored_row_count),0) as stored_rows from named`));
-      return {items:result.map(row=>asset(row,access.hiddenFields,this.config.operatorId)),pagination:{page:query.page,pageSize:query.pageSize,total,totalPages},summary:{datasets:summary!.datasets,assets:summary!.assets,storedRows:Number(summary!.stored_rows)}};
+      const categories=records<{category:string}>(await tx.execute(sql`${catalog(this.config.workspaceId,this.principal,this.config.operatorId)} select distinct category from named where category<>'' order by category limit 100`)).map(row=>row.category);
+      return {items:result.map(row=>asset(row,access.hiddenFields,this.config.operatorId)),pagination:{page:query.page,pageSize:query.pageSize,total,totalPages},summary:{datasets:summary!.datasets,assets:summary!.assets,storedRows:Number(summary!.stored_rows)},categories};
     });
   }
   private async detail(tx:OntologyTransaction,state:SharedState,access:AccessDecision,row:AssetRow):Promise<DataAssetDetail>{
@@ -127,7 +130,11 @@ export class DataRepository implements Omit<DataService,'register'> {
     return {asset:asset(row,access.hiddenFields,this.config.operatorId),columns:visible,hiddenColumnCount:all.length-visible.length,canEdit,sources:sourceRows.map(s=>({taskId:s.task_id,fileId:s.file_id,name:s.name,entry:s.entry,taskStatus:s.task_status,fileStatus:s.file_status,createdAt:iso(s.created_at),originalAvailable:s.original_available})),omittedSources:Math.max(0,Number(sourceRows[0]?.total_count??0)-sourceRows.length),consumers:consumers.slice(0,100),consumersRestricted,omittedConsumers:Math.max(0,consumers.length-100),indexBuilds,
       ...(row.provider==='http'?{integration:{datasetId:row.dataset_id,sourceId:row.integration_source_id!,sourceName:row.source_name,mode:row.integration_mode!,sourceRevision:Number(row.integration_source_revision),currentRunId:row.integration_current_run_id??null,lastQueryRunId:row.integration_last_query_run_id??null}}:{})};
   }
-  get(id:string):Promise<DataAssetDetail>{decodeAssetIdentity(id);return this.transaction(async(tx,state,access)=>this.detail(tx,state,access,await this.lookup(tx,id)));}
+  get(id:string):Promise<DataAssetDetail>{decodeAssetIdentity(id);return this.transaction(async(tx,state,access)=>{
+   const row=await this.lookup(tx,id),view=decodeAssetIdentity(id);
+   await tx.execute(sql`insert into metaontoos_data.asset_views(workspace_id,principal_id,dataset_id,kind,sheet) values(${this.config.workspaceId},${this.principal},${view.datasetId},${view.kind},${view.sheet}) on conflict(workspace_id,principal_id,dataset_id,kind,sheet) do update set viewed_at=now()`);
+   return this.detail(tx,state,access,row);
+  });}
   rows(id:string,input:unknown={}):Promise<DataRowPage>{
     decodeAssetIdentity(id);const query=rowsQuery(input);
     return this.transaction(async(tx,state,access)=>{

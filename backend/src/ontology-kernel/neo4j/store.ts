@@ -47,11 +47,14 @@ class GraphTransaction implements KernelTransaction {
     for(const row of rows){const record=await this.getModel(row as ModelKey);if(!record)throw new KernelError('SEMANTIC_REVISION_CHANGED','Model changed during listing');items.push(record);}
     return {items,total:count!.total};
   }
-  async listEntityIds(kind:'objects'|'relations',query:ModelKey&{typeId?:string;offset:number;limit:number}):Promise<{ids:string[];total:number}>{
+  async listEntityIds(kind:'objects'|'relations',query:ModelKey&{typeId?:string;search?:string;offset:number;limit:number}):Promise<{ids:string[];total:number}>{
     // Labels are selected from this closed enum; all user values remain parameters.
     const label=kind==='objects'?'OntoKernelObject':'OntoKernelRelation',revisionLabel=kind==='objects'?'OntoKernelObjectRevision':'OntoKernelRelationRevision',id=kind==='objects'?'objectId':'relationId';
-    const match=`MATCH (i:${label} {namespace:$namespace,workspaceId:$workspaceId})-[:HAS_REVISION]->(r:${revisionLabel} {namespace:$namespace,workspaceId:$workspaceId}) WHERE r.revision=i.currentRevision AND r.modelId=$modelId AND r.modelVersion=$version AND ($typeId IS NULL OR r.typeId=$typeId)`;
-    const params={...query,typeId:query.typeId??null};const [count]=await this.query(match+' RETURN count(i) AS total',params);
+    const search=kind==='objects'
+      ? ' AND ($search IS NULL OR toLower(i.objectId) CONTAINS $search OR toLower(r.typeId) CONTAINS $search OR toLower(coalesce(r.valuesJson,\'\')) CONTAINS $search)'
+      : ' AND ($search IS NULL OR toLower(i.relationId) CONTAINS $search OR toLower(r.typeId) CONTAINS $search)';
+    const match=`MATCH (i:${label} {namespace:$namespace,workspaceId:$workspaceId})-[:HAS_REVISION]->(r:${revisionLabel} {namespace:$namespace,workspaceId:$workspaceId}) WHERE r.revision=i.currentRevision AND r.modelId=$modelId AND r.modelVersion=$version AND ($typeId IS NULL OR r.typeId=$typeId)`+search;
+    const params={...query,typeId:query.typeId??null,search:query.search?query.search.toLowerCase():null};const [count]=await this.query(match+' RETURN count(i) AS total',params);
     const rows=await this.query(match+` RETURN i.${id} AS id ORDER BY id SKIP $offset LIMIT $limit`,params);
     if(!Number.isSafeInteger(count?.total)||count!.total<0)throw new KernelError('STORE_PROTOCOL_FAILED','Invalid page count');return {ids:rows.map(row=>row.id),total:count!.total};
   }

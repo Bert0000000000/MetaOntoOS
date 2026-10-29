@@ -13,7 +13,7 @@ test('semantic explorer reads published models, filters and bounded real pages, 
  const calls=[],reads=[],view=driver.mount(driver.SemanticDataExplorer,{service:service({objects:async(q)=>{calls.push(q);return page(q.page===2?[{...item,objectId:'最后设备'}]:[item],q.page??1);},object:async(id,revision)=>{reads.push({id,revision});return{...item,revision:revision??2,values:{name:revision===1?'历史设备':'已授权设备'}};}})});await view.flush();
  assert.match(dataText(view.tree),/本体权威存储/);assert.equal(calls[0].dataRevision,'2');assert.equal(calls[0].pageSize,20);
  record(view,'设备一').props.onClick();await view.flush();assert.match(dataText(view.tree),/已授权设备/);assert.equal(dataText(view.tree).includes('secret'),false);
- change(view,'semantic-revision','1');await view.flush();findDataElement(view.tree,e=>e.type==='form').props.onSubmit({preventDefault(){}});await view.flush();assert.deepEqual(reads.at(-1),{id:'设备一',revision:1});assert.match(dataText(view.tree),/历史设备/);
+ change(view,'semantic-revision','1');await view.flush();findDataElement(view.tree,e=>e.type==='form'&&e.props['aria-label']==='读取历史修订').props.onSubmit({preventDefault(){}});await view.flush();assert.deepEqual(reads.at(-1),{id:'设备一',revision:1});assert.match(dataText(view.tree),/历史设备/);
  dataButton(view.tree,'下一页').props.onClick();await view.flush();assert.equal(calls.at(-1).page,2);assert.equal(dataText(view.tree).includes('历史设备'),false);assert.match(dataText(view.tree),/最后设备/);
  dataButton(view.tree,'device').props.onClick();await view.flush();assert.equal(calls.at(-1).typeId,'device');assert.equal(calls.at(-1).page,1);view.unmount();
 });
@@ -48,7 +48,7 @@ test('historical object revisions show their actual published model instead of r
   const current={...item,model:currentModel},historical={...item,model:historicalModel,revision:1,values:{name:'跨模型历史设备'}};
   const models=[{...catalog.models[0],model:currentModel},{...catalog.models[0],model:historicalModel,active:historicalId!=='supply'}];
   const view=driver.mount(driver.SemanticDataExplorer,{service:service({catalog:async()=>({...catalog,models}),objects:async()=>({...page([current]),model:currentModel}),object:async(_id,revision)=>revision===1?historical:current})});await view.flush();
-  record(view,'设备一').props.onClick();await view.flush();change(view,'semantic-revision','1');await view.flush();findDataElement(view.tree,e=>e.type==='form').props.onSubmit({preventDefault(){}});await view.flush();
+  record(view,'设备一').props.onClick();await view.flush();change(view,'semantic-revision','1');await view.flush();findDataElement(view.tree,e=>e.type==='form'&&e.props['aria-label']==='读取历史修订').props.onSubmit({preventDefault(){}});await view.flush();
   assert.match(dataText(view.tree),/跨模型历史设备/);assert.match(dataText(view.tree),new RegExp('模型 '+historicalId+' / 1'));assert.equal(dataText(view.tree).includes('详情模型与当前选择不一致'),false);view.unmount();
  }
 });
@@ -58,14 +58,16 @@ test('history cannot display a model absent from the verified published catalog'
 test('a valid cross-model historical response remains invisible after its account generation ends',async()=>{
  const currentModel={...model,version:'2',digest:'b'.repeat(64)},current={...item,model:currentModel};let release,historySignal;
  const old=service({catalog:async()=>({...catalog,models:[{...catalog.models[0],model:currentModel},{...catalog.models[0],active:false}]}),objects:async()=>({...page([current]),model:currentModel}),object:async(_id,revision,signal)=>{if(revision!==1)return current;historySignal=signal;return new Promise(resolve=>{release=resolve;});}}),fresh=service({objects:async()=>page([{...item,objectId:'新身份记录'}])});
- const view=driver.mount(driver.SemanticDataExplorer,{service:old,identityKey:'old'});await view.flush();record(view,'设备一').props.onClick();await view.flush();change(view,'semantic-revision','1');await view.flush();findDataElement(view.tree,e=>e.type==='form').props.onSubmit({preventDefault(){}});await view.flush();
+ const view=driver.mount(driver.SemanticDataExplorer,{service:old,identityKey:'old'});await view.flush();record(view,'设备一').props.onClick();await view.flush();change(view,'semantic-revision','1');await view.flush();findDataElement(view.tree,e=>e.type==='form'&&e.props['aria-label']==='读取历史修订').props.onSubmit({preventDefault(){}});await view.flush();
  view.render({service:fresh,identityKey:'new'});assert.equal(dataText(view.tree).includes('已授权设备'),false);await view.flush();assert.equal(historySignal.aborted,true);release({...item,revision:1,values:{name:'旧身份历史数据'}});await view.flush();assert.match(dataText(view.tree),/新身份记录/);assert.equal(dataText(view.tree).includes('旧身份历史数据'),false);view.unmount();
 });
 
-test('object table shows projected field columns and filters the current page',async()=>{
- const other={...item,objectId:'车间一',values:{name:'装配车间',amount:1,enabled:true}};
- const view=driver.mount(driver.SemanticDataExplorer,{service:service({objects:async()=>page([item,other],1,2)})});await view.flush();
+test('object search queries the whole published set and renders projected fields',async()=>{
+ const calls=[],other={...item,objectId:'车间一',values:{name:'装配车间',amount:1,enabled:true}};
+ const view=driver.mount(driver.SemanticDataExplorer,{service:service({objects:async query=>{calls.push(query);const items=query.search?[other]:[item,other];return page(items,1,items.length);}})});await view.flush();
  assert.match(dataText(view.tree),/name/);assert.match(dataText(view.tree),/已授权设备/);assert.match(dataText(view.tree),/装配车间/);
  change(view,'semantic-search','装配');await view.flush();
+ findDataElement(view.tree,e=>e.type==='form'&&e.props['aria-label']==='搜索业务对象').props.onSubmit({preventDefault(){}});await view.flush();
+ assert.equal(calls.at(-1).search,'装配');assert.equal(calls.at(-1).page,1);
  assert.equal(dataText(view.tree).includes('设备一'),false);assert.match(dataText(view.tree),/车间一/);view.unmount();
 });

@@ -56,7 +56,7 @@ function validQuery(kind,raw,method){
   }
   return true;
  }
- const allowed=kind==='catalog'?['page','pageSize','search','kind','status','category','favorite','history']:kind==='integrationRows'?['runId','page','pageSize']:['page','pageSize'];
+ const allowed=kind==='catalog'?['page','pageSize','search','kind','status','category','favorite','history','recent','mine']:kind==='integrationRows'?['runId','page','pageSize']:['page','pageSize'];
  const maxPage=kind==='integrationRows'?Number.MAX_SAFE_INTEGER:1000000,maxSize=kind==='catalog'?50:100;
  for(const [key,value]of query){
   if(!allowed.includes(key)||query.getAll(key).length!==1)return false;
@@ -68,6 +68,7 @@ function validQuery(kind,raw,method){
   if(key==='category'&&value.length>60)return false;
   if(key==='favorite'&&!['true','false'].includes(value))return false;
   if(key==='history'&&!['current','all'].includes(value))return false;
+  if(['recent','mine'].includes(key)&&!['true','false'].includes(value))return false;
  }
  return true;
 }

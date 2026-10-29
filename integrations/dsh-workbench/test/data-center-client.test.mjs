@@ -10,7 +10,7 @@ import {context as mappingContext,plan as mappingPlan,mappingId} from '../../../
 const require=createRequire(import.meta.url),frontendRequire=createRequire(new URL('../../../frontend/package.json',import.meta.url)),React=frontendRequire('react');
 const accountConfig={authMode:'account',allowPreview:false,supabaseUrl:null,supabasePublishableKey:null};
 const sourceList={items:[],canManage:true,credentials:[],allowedOrigins:[]};
-const catalog={items:[],summary:{datasets:0,assets:0,storedRows:0},pagination:{page:1,pageSize:20,total:0,totalPages:1}};
+const catalog={items:[],summary:{datasets:0,assets:0,storedRows:0},pagination:{page:1,pageSize:20,total:0,totalPages:1},categories:[]};
 const response=value=>new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}});
 
 async function clientFixture(t){
