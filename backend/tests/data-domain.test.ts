@@ -11,7 +11,9 @@ test('asset identity retains exact Unicode sheets and rejects alternate or malfo
  for(const invalid of [dataset+'.t.',dataset+'.t.5rWp==','../'+id,id+'=',dataset+'.t._w',dataset+'.d.extra'])assert.throws(()=>decodeAssetIdentity(invalid));
 });
 test('catalog and row query reject unbounded, duplicate, foreign-scope and ambiguous inputs',()=>{
- assert.deepEqual(catalogQuery({}),{page:1,pageSize:25,search:'',kind:undefined,status:undefined});
+ assert.deepEqual(catalogQuery({}),{page:1,pageSize:25,search:'',kind:undefined,status:undefined,category:undefined,favorite:undefined,history:'current'});
+ assert.deepEqual(catalogQuery({category:'设备与生产',favorite:true,history:'all'}),{page:1,pageSize:25,search:'',kind:undefined,status:undefined,category:'设备与生产',favorite:true,history:'all'});
+ assert.throws(()=>catalogQuery({history:'old'}));assert.throws(()=>catalogQuery({category:'x'.repeat(61)}));
  assert.deepEqual(rowsQuery({page:'2',pageSize:'50'}),{page:2,pageSize:50});
  for(const query of [{page:0},{page:'1e2'},{page:['1','2']},{pageSize:51},{workspaceId:'other'},{kind:'database'},{search:'a'.repeat(201)}])assert.throws(()=>catalogQuery(query));
  for(const query of [{pageSize:101},{page:-1},{sort:'secret'},{page:'01'}])assert.throws(()=>rowsQuery(query));
@@ -24,8 +26,9 @@ test('hidden fields and a nonfirst source column never shift row values or leak 
  assert.deepEqual(visibleColumns(table,['column-3','成本','库存']),[]);
 });
 test('asset settings validate CAS and reject attempts to change data identity',()=>{
- assert.deepEqual(assetUpdate({revision:0,name:' 采购订单 ',description:'说明',status:'active'}),{revision:0,name:'采购订单',description:'说明',status:'active'});
- for(const value of [{revision:0,name:'',description:'',status:'active'},{revision:-1,name:'物料',description:'',status:'active'},{revision:0,name:'物料',description:'',status:'active',datasetId:'other'}])assert.throws(()=>assetUpdate(value));
+ assert.deepEqual(assetUpdate({revision:0,name:' 采购订单 ',description:'说明',status:'active'}),{revision:0,name:'采购订单',description:'说明',status:'active',category:''});
+ assert.deepEqual(assetUpdate({revision:0,name:'物料',description:'',status:'active',category:' 设备 '}),{revision:0,name:'物料',description:'',status:'active',category:'设备'});
+ for(const value of [{revision:0,name:'',description:'',status:'active'},{revision:-1,name:'物料',description:'',status:'active'},{revision:0,name:'物料',description:'',status:'active',datasetId:'other'},{revision:0,name:'物料',description:'',status:'active',category:'x'.repeat(61)}])assert.throws(()=>assetUpdate(value));
 });
 test('large original buffers and arrays are recognized without overflowing the DTO guard',()=>{
  assert.equal(includesLegacyData([{fileId:'source',name:'large.xlsx',bytes:Buffer.alloc(250000)}]),true);

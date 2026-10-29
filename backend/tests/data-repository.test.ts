@@ -20,7 +20,8 @@ test('data layer uses persisted facts once with real paging, settings CAS, autho
  if(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS!=='true')throw new Error('Explicit disposable-workspace mutation opt-in is required.');
  const source=await readConfig(),scope='test-data-'+randomUUID(),otherScope='test-data-'+randomUUID();
  const config={...source,workspaceId:scope,auth:undefined},otherConfig={...config,workspaceId:otherScope};
- const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}});
+ const adminConfig=JSON.parse(await readFile(process.env.METAONTOOS_DATA_TEST_ADMIN_CONFIG??new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
+ const admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}});
  const shared=new SharedRepository(config),ontology=new OntologyRepository(config),data=new DataRepository(config),otherData=new DataRepository(otherConfig),otherShared=new SharedRepository(otherConfig),otherOntology=new OntologyRepository(otherConfig);
  const recognition=new RecognitionServiceImpl(new RecognitionRepository(ontology));
  let app:Awaited<ReturnType<typeof createApp>>|undefined;
@@ -146,10 +147,25 @@ test('data layer uses persisted facts once with real paging, settings CAS, autho
     await data.save(item.id,{revision:current.asset.revision+1,name:current.asset.name,description:'',status:'active'});
    }
   });
+  await t.test('favorites and explicit version links persist per account and filter the catalog',async()=>{
+   await data.favorite(asset.id,true);
+   assert.equal((await data.list({favorite:true})).items.some(item=>item.id===asset.id),true);
+   assert.equal((await data.list({})).items.find(item=>item.id===asset.id)?.favorite,true);
+   await data.favorite(asset.id,false);
+   assert.equal((await data.list({favorite:true})).items.length,0);
+   assert.equal((await data.list({})).items.find(item=>item.id===asset.id)?.favorite,false);
+   await admin`insert into metaontoos_data.asset_versions(workspace_id,asset_id,previous_asset_id,created_by) values(${scope},${empty.id},${asset.id},'db-test')`;
+   const chain=await data.versions(empty.id);
+   assert.deepEqual(chain.items.map(item=>item.assetId),[asset.id,empty.id]);
+   assert.equal(chain.items[0]!.current,false);assert.equal(chain.items[1]!.current,true);
+   assert.equal((await data.list({})).items.some(item=>item.id===asset.id),false);
+   assert.equal((await data.list({history:'current'})).items.some(item=>item.id===asset.id),false);
+   assert.equal((await data.list({history:'all'})).items.some(item=>item.id===asset.id),true);
+  });
  }finally{
   await app?.close();await Promise.all([shared.close(),ontology.close(),data.close(),otherData.close(),otherShared.close(),otherOntology.close()]);
   try{await admin.begin(async tx=>{
-   for(const table of ['metaontoos_data.asset_settings','metaontoos_ontology.recognition_instance_links','metaontoos_ontology.recognition_object_instances','metaontoos_ontology.recognition_index_builds','metaontoos_ontology.recognition_adoptions','metaontoos_ontology.recognition_attachments','metaontoos_ontology.recognition_tasks','metaontoos_ontology.recognition_data_aliases','metaontoos_ontology.recognition_data_rows','metaontoos_ontology.recognition_data_sets','metaontoos_ontology.draft_history','metaontoos_ontology.model_history','metaontoos_ontology.objects','metaontoos_ontology.drafts','metaontoos_shared.history','metaontoos_shared.secrets'])await tx`delete from ${tx(table)} where workspace_id in (${scope},${otherScope})`;
+   for(const table of ['metaontoos_data.asset_versions','metaontoos_data.asset_favorites','metaontoos_data.asset_settings','metaontoos_ontology.recognition_instance_links','metaontoos_ontology.recognition_object_instances','metaontoos_ontology.recognition_index_builds','metaontoos_ontology.recognition_adoptions','metaontoos_ontology.recognition_attachments','metaontoos_ontology.recognition_tasks','metaontoos_ontology.recognition_data_aliases','metaontoos_ontology.recognition_data_rows','metaontoos_ontology.recognition_data_sets','metaontoos_ontology.draft_history','metaontoos_ontology.model_history','metaontoos_ontology.objects','metaontoos_ontology.drafts','metaontoos_shared.history','metaontoos_shared.secrets'])await tx`delete from ${tx(table)} where workspace_id in (${scope},${otherScope})`;
    await tx`delete from metaontoos_ontology.workspaces where id in (${scope},${otherScope})`;
    await tx`delete from metaontoos_shared.workspaces where id in (${scope},${otherScope})`;
   });}finally{await admin.end();}
