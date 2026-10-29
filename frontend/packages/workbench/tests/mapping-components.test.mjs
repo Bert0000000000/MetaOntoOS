@@ -102,3 +102,26 @@ test('a saved file asset is offered as a mapping source and sends its frozen rev
  change(v,'mapping-identity','column-1');await v.flush();change(v,'mapping-property-name','column-2');await v.flush();dataButton(v.tree,'保存并预检').props.onClick();await v.flush();
  assert.equal(input.plan.assetId,assetId);assert.equal(input.plan.assetRevision,2);assert.equal(input.plan.datasetId,assetSource.datasetId);assert.equal(input.plan.sourceRunId,runId);v.unmount();
 });
+
+test('issue workbench splits open and resolved rechecks and surfaces failed source updates',async()=>{
+ const resolved={...run,id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',status:'committed',summary:{...run.summary,issueCount:0},comparison:{previousRunId:'44444444-4444-4444-8444-444444444444',resolved:2,remaining:0,unmatched:0}};
+ const open={...run,id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',status:'blocked',summary:{...run.summary,issueCount:1},comparison:{previousRunId:'44444444-4444-4444-8444-444444444444',resolved:1,remaining:1,unmatched:0}};
+ const failed={...run,id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',datasetId:plan.datasetId,datasetName:'订单数据',kind:'sync',status:'failed',rowCount:0,startedAt:'2026-10-26T03:00:00.000Z',error:{code:'TIMEOUT',message:'来源响应超时'}};
+ const integration={datasets:async()=>({items:[{id:plan.datasetId,name:'订单数据'}]}),runs:async query=>({items:query.status==='failed'?[failed]:[],page:1,pageSize:20,total:query.status==='failed'?1:0})};
+ const view=d.mount(d.MappingRunPanel,{service:service({runs:async()=>({items:[resolved,open],page:1,pageSize:20,total:2})}),mode:'governance',integration});await view.flush();
+ assert.match(dataText(view.tree),/需要处理 1/);assert.match(dataText(view.tree),/已解决 1/);assert.equal(runButton(view.tree,resolved.id),null);assert.ok(runButton(view.tree,open.id));
+ assert.match(dataText(view.tree),/数据更新未完成/);assert.match(dataText(view.tree),/来源响应超时/);
+ dataButton(view.tree,'已解决 1').props.onClick();await view.flush();assert.ok(runButton(view.tree,resolved.id));assert.equal(runButton(view.tree,open.id),null);
+ view.unmount();
+});
+
+test('run center scopes mapping and HTTP runs by the selected dataset',async()=>{
+ const calls=[],dataset={id:plan.datasetId,name:'订单数据',mode:'copy'};
+ const s=service({runs:async query=>{calls.push(['mapping',query]);return{items:[],page:1,pageSize:20,total:0};}});
+ const integration={datasets:async()=>({items:[dataset]}),runs:async query=>{calls.push(['http',query]);return{items:[],page:1,pageSize:20,total:0};}};
+ const view=d.mount(d.MappingRunPanel,{service:s,mode:'runs',integration});await view.flush();
+ change(view,'run-dataset',plan.datasetId);await view.flush();
+ assert.equal(calls.filter(([kind])=>kind==='mapping').at(-1)[1].datasetId,plan.datasetId);
+ assert.equal(calls.filter(([kind])=>kind==='http').at(-1)[1].datasetId,plan.datasetId);
+ view.unmount();
+});

@@ -14,11 +14,11 @@ const steps=['选择来源','预览内容','数据用途','核对保存'];
 const message=(error:unknown)=>error instanceof Error?error.message:'数据服务暂不可用。';
 
 /** Add saved data from files or an authorized connection, preview it, then choose its purpose. */
-export function DataAddWizard({service,integration,recognition,ontology,onClose,onCompleted}:{service:DataService;integration?:DataIntegrationService;recognition:RecognitionService;ontology:OntologyService;recoveryKey?:string;onClose:()=>void;onCompleted:(result:Result&{purpose:Purpose})=>void}){
+export function DataAddWizard({service,integration,recognition,ontology,initialSource='file',initialSourceId='',onClose,onCompleted}:{service:DataService;integration?:DataIntegrationService;recognition:RecognitionService;ontology:OntologyService;recoveryKey?:string;initialSource?:'file'|'http';initialSourceId?:string;onClose:()=>void;onCompleted:(result:Result&{purpose:Purpose})=>void}){
  const {Button,Modal}=useWorkbenchUI();
- const [source,setSource]=useState<'file'|'http'>('file'),[step,setStep]=useState(0),[files,setFiles]=useState<File[]>([]);
+ const [source,setSource]=useState<'file'|'http'>(initialSource),[step,setStep]=useState(0),[files,setFiles]=useState<File[]>([]);
  const [task,setTask]=useState<RecognitionTask|null>(null),[model,setModel]=useState<OntologySnapshot|null>(null),[selected,setSelected]=useState<RegisterParsedFilesInput['files']>([],),[preview,setPreview]=useState<{fileId:string;sheet:string}|null>(null);
- const [sources,setSources]=useState<DataHttpSource[]>([]),[httpSourceId,setHttpSourceId]=useState(''),[httpName,setHttpName]=useState(''),[httpMode,setHttpMode]=useState<'copy'|'live'>('copy'),[inspection,setInspection]=useState<{value?:DataSourceInspection;error?:string;busy:boolean}|null>(null);
+ const [sources,setSources]=useState<DataHttpSource[]>([]),[httpSourceId,setHttpSourceId]=useState(initialSourceId),[httpName,setHttpName]=useState(''),[httpMode,setHttpMode]=useState<'copy'|'live'>('copy'),[inspection,setInspection]=useState<{value?:DataSourceInspection;error?:string;busy:boolean}|null>(null);
  const [purpose,setPurpose]=useState<Purpose>('save'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[unknown,setUnknown]=useState(false),[result,setResult]=useState<Result|null>(null);
  const uploadRequest=useRef<string|null>(null),registerRequest=useRef<string|null>(null),datasetRequest=useRef<string|null>(null),abort=useRef(new AbortController());
  const active=(task?.files??[]).filter(file=>file.status==='parsed');
