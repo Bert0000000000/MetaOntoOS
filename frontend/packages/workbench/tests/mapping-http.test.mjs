@@ -42,3 +42,11 @@ test('mapping run queries carry a canonical asset scope and reject malformed ide
  assert.ok(urls[0].includes('assetId='+encodeURIComponent(assetId)));
  await assert.rejects(service.runs({assetId:'bad'}));await assert.rejects(service.runs({assetId:'?x=1'}));assert.equal(urls.length,1);
 });
+
+test('coverage queries bound asset identities and validate the returned summary',async()=>{
+ const urls=[],assetId='a'.repeat(64)+'.t.'+Buffer.from('sheet','utf8').toString('base64url');
+ const service=createHttpDataMappingService({fetch:async url=>{urls.push(String(url));return json({items:[{assetId,typeId:'product',status:'blocked',issueCount:2,updatedAt:'2026-10-26T03:27:39.000Z'}]});}});
+ assert.equal((await service.coverage([assetId])).items[0].issueCount,2);
+ assert.ok(urls[0].includes('assetIds='+encodeURIComponent(assetId)));
+ await assert.rejects(service.coverage([]));await assert.rejects(service.coverage([assetId,'bad']));assert.equal(urls.length,1);
+});

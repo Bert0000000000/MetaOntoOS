@@ -14,6 +14,7 @@ function segment(raw){try{const value=decodeURIComponent(raw);return id(value)&&
 function route(path,isKernel){
  if(!isKernel&&path.startsWith('/mapping/')){
   if(path==='/mapping/context')return{kind:'static',method:'GET'};
+  if(path==='/mapping/coverage')return{kind:'mapping-coverage',method:'GET'};
   if(path==='/mapping/runs')return{kind:'mapping-page',method:'GET'};
   if(path==='/mapping/checks')return{kind:'mapping-check',method:'POST'};
   const m=/^\/mapping\/runs\/([^/]+)(?:\/(apply|reconcile))?$/.exec(path);
@@ -24,6 +25,12 @@ function route(path,isKernel){
  return undefined;
 }
 function validQuery(kind,raw){
+ if(kind==='mapping-coverage'){
+  const p=new URLSearchParams(raw);if(!raw||p.toString()!==raw)return false;
+  for(const k of p.keys())if(k!=='assetIds'||p.getAll(k).length!==1)return false;
+  const ids=(p.get('assetIds')??'').split(',');
+  return ids.length>0&&ids.length<=50&&new Set(ids).size===ids.length&&ids.every(id=>/^[a-f0-9]{64}\.(?:d|t\.[A-Za-z0-9_-]+)$/.test(id));
+ }
  if(kind==='mapping-page'){
   const p=new URLSearchParams(raw);if(!raw||p.toString()!==raw)return false;
   for(const [k,v]of p){
@@ -90,7 +97,7 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
   const suffix=raw.slice(prefix.length),separator=suffix.indexOf('?'),path=separator<0?suffix:suffix.slice(0,separator);
   if(path.split('/').some(s=>s==='.'||s==='..'))return finish(400,'请求路径无效。');
   const target=route(path,isKernel);if(!target)return finish(400,'本体数据接口路径无效。');if(req.method!==target.method)return finish(405,'此接口不支持该操作。');
-  if(separator>=0&&!validQuery(target.kind,suffix.slice(separator+1))||separator<0&&target.kind==='page')return finish(400,'本体数据查询参数无效。');
+  if(separator>=0&&!validQuery(target.kind,suffix.slice(separator+1))||separator<0&&['page','mapping-coverage'].includes(target.kind))return finish(400,'本体数据查询参数无效。');
   const abort=new AbortController(),disconnected=()=>{if(!res.writableEnded)abort.abort();};req.once('aborted',disconnected);res.once('close',disconnected);
   const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(timeoutMs)]);
   let operationId,command,dispatched=false,knownHttpStatus;

@@ -7,9 +7,11 @@ export type MappingSource={sourceId:string;datasetRevision:number;sourceRevision
 export type MappingRun={id:string;revision:number;createdAt:string;updatedAt:string;canAct:boolean;plan:MappingPlan;source:MappingSource;graphRevision:string;status:MappingStatus;summary:{totalRows:number;validRows:number;issueCount:number;createCount:number;updateCount:number};issues:MappingIssue[];issuesTruncated:boolean;comparison:{previousRunId:string;resolved:number;remaining:number;unmatched:number}|null;operationId:string;outcome:MappingOutcome|null};
 export type MappingContextSource={datasetId:string;datasetName:string;sourceName:string;runId:string;rowCount:number;columns:{id:string;name:string}[];kind?:'http'|'asset';assetId?:string;assetRevision?:number};
 export type MappingContext={canManage:boolean;sources:MappingContextSource[];targets:{model:SemanticModelRef;objectTypes:{id:string;properties:{id:string;kind:'string'|'number'|'boolean';required:boolean}[]}[]}[]};
+export interface MappingCoverage {assetId:string;typeId:string;status:MappingStatus;issueCount:number;updatedAt:string}
 export interface DataMappingService {
  context(signal?:AbortSignal):Promise<MappingContext>;
  runs(query?:{page?:number;pageSize?:number;datasetId?:string;assetId?:string;status?:MappingStatus},signal?:AbortSignal):Promise<{items:MappingRun[];page:number;pageSize:number;total:number}>;
+ coverage(assetIds:string[],signal?:AbortSignal):Promise<{items:MappingCoverage[]}>;
  check(input:{requestId:string;plan:MappingPlan;previousRunId?:string},signal?:AbortSignal):Promise<MappingRun>;
  run(id:string,signal?:AbortSignal):Promise<MappingRun>;
  apply(id:string,input:{revision:number},signal?:AbortSignal):Promise<MappingOutcome>;

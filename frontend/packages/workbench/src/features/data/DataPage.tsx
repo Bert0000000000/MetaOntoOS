@@ -5,7 +5,7 @@ import {NativeSelect} from '../../ui/NativeSelect';
 import {DataAssetEditor} from './DataAssetEditor';
 import {DataRegistrationPanel} from './DataRegistrationPanel';
 import type {RecognitionService} from '../../contracts/recognition.ts';
-import type {DataMappingService,MappingRun} from '../../contracts/data-mapping.ts';
+import type {DataMappingService,MappingCoverage,MappingRun} from '../../contracts/data-mapping.ts';
 import type {OntologyService} from '../../contracts/ontology.ts';
 import {DataOverview, DataProvenanceView, DataRowsView, DataSchemaView, dataDate, dataKind, dataNumber, dataStatus} from './DataAssetViews';
 import {DcTag} from './DataCenterUI';
@@ -29,12 +29,15 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
   const [selection, setSelection] = useState<{owner: DataService; id: string} | null>(null), [tab, setTab] = useState<Tab>('data');
   const [rowPage, setRowPage] = useState(1), [rowSize, setRowSize] = useState(50), [editing, setEditing] = useState(false), [notice, setNotice] = useState('');
   const [registrationOpen,setRegistrationOpen]=useState(false);
+  const [coverageState,setCoverageState]=useState<{owner:DataService;mapping:DataMappingService;key:string;items?:MappingCoverage[]}|null>(null);
   const [runsEpoch,setRunsEpoch]=useState(0), [runsState,setRunsState]=useState<{owner:DataService;mapping:DataMappingService;key:string;loading:boolean;items?:MappingRun[];error?:string}|null>(null);
   const selectedId = selection?.owner === service ? selection.id : null;
   const catalogKey = JSON.stringify(query) + ':' + catalogEpoch, detailKey = selectedId + ':' + detailEpoch;
   const currentCatalog = catalogState?.owner === service && catalogState.key === catalogKey ? catalogState : null;
   const currentDetail = detailState?.owner === service && detailState.key === detailKey ? detailState : null;
   const catalog = currentCatalog?.value, detail = currentDetail?.value;
+  const coverageKey = catalog?.items.map(asset => asset.id).join(',') ?? '';
+  const coverageItems = coverageState?.owner === service && coverageState.mapping === mapping && coverageState.key === coverageKey ? coverageState.items ?? [] : [];
   const catalogLoading = !currentCatalog || currentCatalog.loading, detailLoading = Boolean(selectedId && (!currentDetail || currentDetail.loading));
   const integrationReady=!detail?.integration||(detail.integration.mode==='copy'?Boolean(detail.integration.currentRunId):Boolean(detail.integration.lastQueryRunId));
   const runsKey = selectedId + ':' + (detail?.integration?.datasetId ?? 'asset');
@@ -64,6 +67,14 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
     }, error => { if (current && !abort.signal.aborted) setCatalogState({owner:service,key:catalogKey,loading:false,error}); });
     return () => { current = false; abort.abort(); };
   }, [service, catalogKey]);
+  useEffect(() => {
+    if (!mapping || typeof mapping.coverage !== 'function' || !catalog?.items.length) return;
+    const ids = catalog.items.map(asset => asset.id), key = ids.join(','), abort = new AbortController();
+    void mapping.coverage(ids, abort.signal).then(value => {
+      if (!abort.signal.aborted) setCoverageState({owner:service,mapping,key,items:value.items});
+    }, () => { if (!abort.signal.aborted) setCoverageState({owner:service,mapping,key,items:[]}); });
+    return () => abort.abort();
+  }, [mapping, service, catalog]);
   useEffect(() => {
     const pages = catalog?.pagination.totalPages;
     if (!pages || pages < 1 || (query.page ?? 1) <= pages) return;
@@ -134,10 +145,11 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
         {catalog && !catalog.items.length && <div className="moo-dc-empty"><h3>{query.search || query.kind || query.status ? '没有符合条件的数据' : '从第一份业务数据开始'}</h3><p>{query.search || query.kind || query.status ? '试试其他关键词，或清除筛选条件。' : '通过添加数据、本体上传或对话附件保存的数据会进入目录。'}</p>{query.search || query.kind || query.status ? <div className="moo-dc-empty-action"><Button onClick={() => directory({page:1,pageSize:catalogSize})}>清除筛选</Button></div> : null}</div>}
         {catalog && catalog.items.length > 0 && <div className="moo-data-table-scroll" tabIndex={0} aria-label="数据目录，可横向滚动"><table className="moo-data-table moo-dc-catalog-table">
           <caption className="moo-sr-only">数据目录</caption>
-          <thead><tr><th scope="col">数据名称与用途</th><th scope="col">当前情况</th><th scope="col">最后更新</th><th scope="col">来源</th><th scope="col">下一步</th></tr></thead>
+          <thead><tr><th scope="col">数据名称与用途</th><th scope="col">当前情况</th><th scope="col">业务关联</th><th scope="col">最后更新</th><th scope="col">来源</th><th scope="col">下一步</th></tr></thead>
           <tbody>{catalog.items.map(asset => <tr key={asset.id}>
             <td><button type="button" className="moo-dc-name" aria-label={'查看资产：' + asset.name} onClick={() => select(asset.id)}><strong>{asset.name}</strong><small>{asset.description || '尚未填写用途说明'}</small><span>{dataKind(asset.kind)}{asset.kind === 'table' ? ' · ' + (asset.sheet || '未命名工作表') : ''} · 已保存 {dataNumber(asset.rowCount)} {asset.kind === 'table' ? '行' : '段'}</span></button></td>
             <td><div className="moo-dc-status"><DcTag tone={asset.status === 'disabled' ? 'warning' : 'good'}>数据 · {asset.status === 'disabled' ? '已停用' : '可查看'}</DcTag>{asset.scope === 'saved-sample' && <DcTag>抽样内容</DcTag>}</div></td>
+            <td>{(()=>{const coverage=coverageItems.find(item=>item.assetId===asset.id);if(!coverage)return <span className="moo-data-muted">—</span>;return <div className="moo-dc-status"><DcTag tone={coverage.status==='committed'?'good':coverage.issueCount?'warning':'neutral'}>{coverage.status==='committed'?'已关联':coverage.issueCount?`${dataNumber(coverage.issueCount)} 项问题`:coverage.status==='blocked'?'检查未通过':'待确认'}</DcTag><small>{coverage.typeId}</small></div>;})()}</td>
             <td className="moo-dc-nowrap">{dataDate(asset.updatedAt ?? asset.createdAt)}</td>
             <td>{asset.sourceName}</td>
             <td><div className="moo-dc-row-actions"><Button size="sm" variant="ghost" onClick={() => select(asset.id)}>查看内容</Button>{asset.kind === 'table' && onOpenMapping && asset.status === 'active' && <Button size="sm" variant="ghost" onClick={()=>onOpenMapping(asset.id)}>关联业务对象</Button>}</div></td>

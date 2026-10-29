@@ -382,7 +382,7 @@
   .moo-dc-catalog-table tr { padding: 12px 4px; border-bottom: 1px solid var(--moo-color-border, #e5e7eb); }
   .moo-dc-catalog-table tr:last-child { border-bottom: 0; }
   .moo-dc-catalog-table td { padding: 2px 0; border: 0; }
-  .moo-dc-catalog-table td:nth-child(3), .moo-dc-catalog-table td:nth-child(4) { display: none; }
+  .moo-dc-catalog-table td:nth-child(4), .moo-dc-catalog-table td:nth-child(5) { display: none; }
   .moo-dc-row-actions { margin-top: 6px; }
 }
 

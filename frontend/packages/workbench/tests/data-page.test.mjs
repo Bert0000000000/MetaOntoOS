@@ -116,3 +116,9 @@ test('asset detail reads its own mapping runs, real issues and confirmed associa
  tab(page,'检查问题');await page.flush();assert.match(dataText(page.tree),/第 2 行 · 额定功率/);assert.match(dataText(page.tree),/INVALID_NUMBER/);assert.ok(dataButton(page.tree,'查看全部待处理'));
  tab(page,'业务关联');await page.flush();assert.match(dataText(page.tree),/已关联业务对象/);assert.match(dataText(page.tree),/新增 2 · 更新 0/);page.unmount();
 });
+
+test('catalog rows show the latest association and its open issue count',async()=>{
+ const calls=[],coverage={assetId:'asset-one',typeId:'product',status:'blocked',issueCount:2,updatedAt:'2026-10-26T03:27:39.000Z'};
+ const page=driver.mount(driver.DataPage,{service:service(),mapping:{coverage:async ids=>{calls.push(ids);return{items:[coverage]};}}});await page.flush();
+ assert.deepEqual(calls.at(-1),['asset-one','asset-two']);assert.match(dataText(page.tree),/2 项问题/);assert.match(dataText(page.tree),/product/);page.unmount();
+});

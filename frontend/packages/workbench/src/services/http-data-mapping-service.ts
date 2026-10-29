@@ -1,4 +1,4 @@
-import type {DataMappingService,MappingContext,MappingPlan,MappingRun,MappingOutcome} from '../contracts/data-mapping.ts';
+import type {DataMappingService,MappingContext,MappingPlan,MappingRun,MappingOutcome,MappingCoverage} from '../contracts/data-mapping.ts';
 const LIMIT=2*1024*1024;
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const exact=(v:unknown,ks:string[]):v is Record<string,unknown>=>record(v)&&Object.keys(v).length===ks.length&&ks.every(k=>Object.hasOwn(v,k));
@@ -69,6 +69,13 @@ export function createHttpDataMappingService(options:{fetch?:typeof globalThis.f
  }
  return{
   async context(signal){const v=await request('/context',undefined,signal);if(!validContext(v))throw invalid();return v;},
+  async coverage(assetIds,signal){
+   if(!Array.isArray(assetIds)||!assetIds.length||assetIds.length>50||new Set(assetIds).size!==assetIds.length||assetIds.some(id=>typeof id!=='string'||!/^[a-f0-9]{64}\.(?:d|t\.[A-Za-z0-9_-]+)$/.test(id)))throw bad();
+   const v=await request('/coverage?assetIds='+encodeURIComponent(assetIds.join(',')),undefined,signal);
+   if(!exact(v,['items'])||!Array.isArray(v.items)||!unique(v.items,item=>item?.assetId))throw invalid();
+   if(!v.items.every((raw:unknown)=>{const item=raw as Record<string,unknown>;return exact(item,['assetId','typeId','status','issueCount','updatedAt'])&&typeof item.assetId==='string'&&assetIds.includes(item.assetId)&&id(item.typeId)&&typeof item.status==='string'&&['blocked','ready','committed','rejected','conflict','unknown','not_committed'].includes(item.status)&&count(item.issueCount)&&typeof item.updatedAt==='string'&&Number.isFinite(Date.parse(item.updatedAt));}))throw invalid();
+   return v as unknown as {items:MappingCoverage[]};
+  },
   async runs(query={},signal){
    if(!record(query)||Object.keys(query).some(k=>!['page','pageSize','datasetId','assetId','status'].includes(k)))throw bad();const page=query.page??1,pageSize=query.pageSize??20;if(!count(page)||page<1||page>1000000||!count(pageSize)||pageSize<1||pageSize>50)throw bad();
    const datasetId=query.datasetId===undefined?undefined:String(query.datasetId);if(datasetId!==undefined&&!/^[a-f0-9]{64}$/.test(datasetId))throw bad();

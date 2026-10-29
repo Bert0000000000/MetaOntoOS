@@ -96,3 +96,11 @@ test('mapping host scopes runs by a canonical asset identity',async t=>{
  for(const query of ['?assetId=bad','?assetId='+'a'.repeat(64)+'.d.x','?assetId='+'a'.repeat(64)+'.t.%20'])assert.equal((await f.get('/mapping/runs?page=1&pageSize=20'+query)).status,400,query);
  assert.equal(f.seen.length,1);
 });
+
+test('mapping host exposes a bounded asset coverage summary',async t=>{
+ const f=await fixture(t),id='a'.repeat(64)+'.t.'+Buffer.from('sheet','utf8').toString('base64url');
+ f.respond(200,JSON.stringify({items:[{assetId:id,typeId:'product',status:'committed',issueCount:0,updatedAt:'2026-10-26T03:27:39.000Z'}]}));
+ assert.equal((await f.get('/mapping/coverage?assetIds='+encodeURIComponent(id))).status,200);
+ for(const query of ['','?assetIds=bad','?assetIds='+encodeURIComponent(id+','+id),'?x=1'])assert.equal((await f.get('/mapping/coverage'+query)).status,400,query);
+ assert.equal(f.seen.length,1);
+});
