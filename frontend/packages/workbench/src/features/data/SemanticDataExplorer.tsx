@@ -29,7 +29,7 @@ export function SemanticDataExplorer({service,identityKey,onOpenDataset}:{servic
  const selection=selected?.owner===owner&&selected.queryKey===queryKey?selected:null;
  const [detail,setDetail]=useState<{selection:typeof selected;value:Entry|null;error?:string}|null>(null);
  const visibleDetail=detail?.selection===selection?detail:null;
- const [revisionText,setRevisionText]=useState(''),[revisionError,setRevisionError]=useState('');
+ const [revisionText,setRevisionText]=useState(''),[revisionError,setRevisionError]=useState(''),[search,setSearch]=useState('');
  const updateQuery=(next:Partial<typeof q>)=>{setQuery({...q,...next,owner,page:next.page??1});setSelected(null);setRevisionError('');};
  const refresh=()=>{setEpoch(v=>v+1);setQuery({...q,owner,page:1});setSelected(null);};
  const open=(value:Selection)=>{setSelected({owner,queryKey,value});setRevisionText(value.revision===undefined?'':String(value.revision));setRevisionError('');};
@@ -63,6 +63,8 @@ export function SemanticDataExplorer({service,identityKey,onOpenDataset}:{servic
 
  const state=current?.status?.state,types=selectedModel?(q.kind==='objects'?selectedModel.objectTypes:selectedModel.relationTypes):[];
  const page=visible?.page,record=visibleDetail?.value;
+ const items=(page?.items??[]).filter(item=>{const term=search.trim();if(!term)return true;const values='values' in item?item.values as Record<string,unknown>:{};return [entryId(item),item.typeId,...Object.values(values)].some(value=>String(value).includes(term));});
+ const fieldKeys=q.kind==='objects'?[...new Set((page?.items??[]).flatMap(item=>'values' in item?Object.keys(item.values as Record<string,unknown>):[]))].slice(0,3):[];
  return <section className="moo-semantic moo-data-workspace" data-testid="semantic-data-explorer" data-metaontoos-scroll>
   <header className="moo-dc-page-head"><div><p className="moo-dc-eyebrow">数据中心 / 业务对象</p><h1>业务对象</h1><p className="moo-dc-description">按已发布模型查看业务对象与关系，追溯每项记录来自哪份数据；字段与历史数据均遵守当前权限。</p></div><Button size="sm" variant="outline" onClick={refresh}>重新读取</Button></header>
   <p className="moo-semantic-storage" role="status">本体权威存储 · {state==='ready'?'已就绪':state==='unconfigured'?'未配置':state==='unavailable'?'暂不可用':current?.error?'读取失败':'正在检查'}</p>
@@ -75,14 +77,16 @@ export function SemanticDataExplorer({service,identityKey,onOpenDataset}:{servic
    <div className="moo-semantic-controls">
     <label>已发布模型／版本<select name="semantic-model" value={Math.min(q.modelIndex,published.length-1)} onChange={event=>updateQuery({modelIndex:Number(event.target.value),typeId:''})}>{published.map((m,index)=><option key={m.model.modelId+'@'+m.model.version} value={index}>{m.model.modelId} · {m.model.version}{m.active?' · 当前版本':''}</option>)}</select></label>
     <div role="group" aria-label="本体记录类别"><Button size="sm" variant={q.kind==='objects'?'primary':'ghost'} aria-pressed={q.kind==='objects'} onClick={()=>updateQuery({kind:'objects',typeId:''})}>对象</Button><Button size="sm" variant={q.kind==='relations'?'primary':'ghost'} aria-pressed={q.kind==='relations'} onClick={()=>updateQuery({kind:'relations',typeId:''})}>关系</Button></div>
-    <label>类型<select name="semantic-type" value={q.typeId} onChange={event=>updateQuery({typeId:event.target.value})}><option value="">全部类型</option>{types.map(t=><option key={t.id} value={t.id}>{t.id}</option>)}</select></label>
     <label>每页<select name="semantic-page-size" value={q.pageSize} onChange={event=>updateQuery({pageSize:Number(event.target.value)})}>{[10,20,50].map(size=><option key={size} value={size}>{size}</option>)}</select></label>
    </div>
+   <div className="moo-dc-type-tabs" role="group" aria-label="对象类型"><Button size="sm" variant={q.typeId===''?'primary':'ghost'} aria-pressed={q.typeId===''} onClick={()=>updateQuery({typeId:''})}>全部类型</Button>{types.map(t=><Button key={t.id} size="sm" variant={q.typeId===t.id?'primary':'ghost'} aria-pressed={q.typeId===t.id} onClick={()=>updateQuery({typeId:t.id})}>{t.id}</Button>)}</div>
+   <label className="moo-dc-object-search">搜索当前页<Input name="semantic-search" aria-label="搜索业务对象" placeholder="按编号、名称或字段值" maxLength={200} value={search} onChange={event=>setSearch(event.target.value)}/></label>
    <p className="moo-semantic-revision">数据修订 {page?.dataRevision??catalog.dataRevision} · 授权修订 {page?.authorizationRevision??catalog.authorizationRevision}</p>
    {visible?.error&&<p role="alert" className="moo-semantic-error">{visible.error}。请重新读取以核对当前权限与数据修订。</p>}
    {!visible&&<p role="status">正在查询{q.kind==='objects'?'对象':'关系'}…</p>}
    {page&&<div className="moo-semantic-layout" data-detail-open={Boolean(selection)}><div className="moo-dc-panel">
-    {page.items.length===0?<p role="status">当前条件下没有可读取的{q.kind==='objects'?'对象':'关系'}。</p>:<ul className="moo-dc-record-list" aria-label={q.kind==='objects'?'本体对象':'本体关系'}>{page.items.map(item=>{const values='values' in item?item.values as Record<string,unknown>:undefined,label=String(values?.name??values?.code??entryId(item));return <li key={entryId(item)}><button type="button" className="moo-dc-run-title" aria-pressed={selection?.value.id===entryId(item)} onClick={()=>open({kind:q.kind,id:entryId(item),revision:item.revision,model:item.model})}><strong>{label}</strong><small>{entryId(item)}</small></button><span className="moo-dc-run-meta">{item.typeId} · 修订 {item.revision}{'participants' in item?` · ${item.participants.length} 个参与者`:''}</span></li>;})}</ul>}
+    {page.items.length===0?<p role="status">当前条件下没有可读取的{q.kind==='objects'?'对象':'关系'}。</p>:<div className="moo-data-table-scroll" tabIndex={0} aria-label="本体记录，可横向滚动"><table className="moo-data-table moo-dc-object-table"><thead><tr><th>对象</th>{fieldKeys.map(key=><th key={key}>{key}</th>)}<th>类型与修订</th></tr></thead><tbody>{items.map(item=>{const values='values' in item?item.values as Record<string,unknown>:undefined;return <tr key={entryId(item)}><td><Button size="sm" variant="ghost" className="moo-dc-object-name" aria-pressed={selection?.value.id===entryId(item)} onClick={()=>open({kind:q.kind,id:entryId(item),revision:item.revision,model:item.model})}><strong>{String(values?.name??values?.code??entryId(item))}</strong><small>{entryId(item)}</small></Button></td>{fieldKeys.map(key=><td key={key}>{values&&values[key]!==undefined?String(values[key]):'—'}</td>)}<td>{item.typeId} · 修订 {item.revision}{'participants' in item?` · ${item.participants.length} 个参与者`:''}</td></tr>;})}</tbody></table></div>}
+    {items.length===0&&page.items.length>0&&<p role="status">当前页没有匹配的{q.kind==='objects'?'对象':'关系'}。</p>}
     <nav className="moo-semantic-pagination" aria-label="本体数据分页"><Button size="sm" variant="outline" disabled={page.pagination.page<=1} onClick={()=>updateQuery({page:q.page-1})}>上一页</Button><span>第 {page.pagination.page} / {page.pagination.totalPages} 页 · 共 {page.pagination.total} 项</span><Button size="sm" variant="outline" disabled={page.pagination.page>=page.pagination.totalPages||page.pagination.page>=1000000} onClick={()=>updateQuery({page:q.page+1})}>下一页</Button></nav>
    </div>
    {selection&&<aside className="moo-semantic-detail" aria-label="本体记录详情"><header><h2>{selection.value.id}</h2><Button size="sm" variant="ghost" onClick={()=>setSelected(null)}>关闭详情</Button></header>

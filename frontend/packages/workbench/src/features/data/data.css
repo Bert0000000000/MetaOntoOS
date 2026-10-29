@@ -479,3 +479,11 @@
 .moo-dc-run-filters { justify-content: flex-start; }
 .moo-dc-run-filters .moo-dc-seg { margin-left: auto; }
 .moo-dc-seg { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+.moo-dc-type-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; }
+.moo-dc-object-search { display: grid; gap: 4px; max-width: 320px; margin-bottom: 10px; font-size: 11px; color: var(--moo-color-muted, #687182); }
+.moo-dc-object-table td { vertical-align: middle; }
+
+.moo-dc-object-name { display: grid; gap: 1px; height: auto; padding: 2px 0; text-align: left; white-space: normal; }
+.moo-dc-object-name strong { font-size: 13px; }
+.moo-dc-object-name small { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--moo-color-muted, #687182); overflow-wrap: anywhere; }

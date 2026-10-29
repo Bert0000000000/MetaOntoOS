@@ -15,7 +15,7 @@ test('semantic explorer reads published models, filters and bounded real pages, 
  record(view,'设备一').props.onClick();await view.flush();assert.match(dataText(view.tree),/已授权设备/);assert.equal(dataText(view.tree).includes('secret'),false);
  change(view,'semantic-revision','1');await view.flush();findDataElement(view.tree,e=>e.type==='form').props.onSubmit({preventDefault(){}});await view.flush();assert.deepEqual(reads.at(-1),{id:'设备一',revision:1});assert.match(dataText(view.tree),/历史设备/);
  dataButton(view.tree,'下一页').props.onClick();await view.flush();assert.equal(calls.at(-1).page,2);assert.equal(dataText(view.tree).includes('历史设备'),false);assert.match(dataText(view.tree),/最后设备/);
- change(view,'semantic-type','device');await view.flush();assert.equal(calls.at(-1).typeId,'device');assert.equal(calls.at(-1).page,1);view.unmount();
+ dataButton(view.tree,'device').props.onClick();await view.flush();assert.equal(calls.at(-1).typeId,'device');assert.equal(calls.at(-1).page,1);view.unmount();
 });
 test('relation detail exposes roles and fixed object revisions, and participant reads use the fixed revision',async()=>{
  const reads=[],view=driver.mount(driver.SemanticDataExplorer,{service:service({object:async(id,revision)=>{reads.push({id,revision});return item;}})});await view.flush();dataButton(view.tree,'关系').props.onClick();await view.flush();record(view,'relation-one').props.onClick();await view.flush();assert.match(dataText(view.tree),/supplier/);assert.match(dataText(view.tree),/固定修订 2/);record(view,'设备一').props.onClick();await view.flush();assert.deepEqual(reads.at(-1),{id:'设备一',revision:2});view.unmount();
@@ -60,4 +60,12 @@ test('a valid cross-model historical response remains invisible after its accoun
  const old=service({catalog:async()=>({...catalog,models:[{...catalog.models[0],model:currentModel},{...catalog.models[0],active:false}]}),objects:async()=>({...page([current]),model:currentModel}),object:async(_id,revision,signal)=>{if(revision!==1)return current;historySignal=signal;return new Promise(resolve=>{release=resolve;});}}),fresh=service({objects:async()=>page([{...item,objectId:'新身份记录'}])});
  const view=driver.mount(driver.SemanticDataExplorer,{service:old,identityKey:'old'});await view.flush();record(view,'设备一').props.onClick();await view.flush();change(view,'semantic-revision','1');await view.flush();findDataElement(view.tree,e=>e.type==='form').props.onSubmit({preventDefault(){}});await view.flush();
  view.render({service:fresh,identityKey:'new'});assert.equal(dataText(view.tree).includes('已授权设备'),false);await view.flush();assert.equal(historySignal.aborted,true);release({...item,revision:1,values:{name:'旧身份历史数据'}});await view.flush();assert.match(dataText(view.tree),/新身份记录/);assert.equal(dataText(view.tree).includes('旧身份历史数据'),false);view.unmount();
+});
+
+test('object table shows projected field columns and filters the current page',async()=>{
+ const other={...item,objectId:'车间一',values:{name:'装配车间',amount:1,enabled:true}};
+ const view=driver.mount(driver.SemanticDataExplorer,{service:service({objects:async()=>page([item,other],1,2)})});await view.flush();
+ assert.match(dataText(view.tree),/name/);assert.match(dataText(view.tree),/已授权设备/);assert.match(dataText(view.tree),/装配车间/);
+ change(view,'semantic-search','装配');await view.flush();
+ assert.equal(dataText(view.tree).includes('设备一'),false);assert.match(dataText(view.tree),/车间一/);view.unmount();
 });
