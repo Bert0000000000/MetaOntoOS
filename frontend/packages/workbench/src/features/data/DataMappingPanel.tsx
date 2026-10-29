@@ -3,7 +3,7 @@ import type {DataMappingService,MappingContext,MappingPlan,MappingRun} from '../
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {MappingRunDetails} from './MappingRunPanel';
 import {mappingError,useMappingOwner} from './mapping-state';
-export function DataMappingPanel({service,identityKey,previousRun:originalRun,initialAssetId,onOpenDataset,onOpenSemantic}:{service:DataMappingService;identityKey?:string;previousRun?:MappingRun;initialAssetId?:string;onOpenDataset?:(id:string)=>void;onOpenSemantic?:()=>void}){
+export function DataMappingPanel({service,identityKey,previousRun:originalRun,initialAssetId,initialDatasetId,onOpenDataset,onOpenSemantic}:{service:DataMappingService;identityKey?:string;previousRun?:MappingRun;initialAssetId?:string;initialDatasetId?:string;onOpenDataset?:(id:string)=>void;onOpenSemantic?:()=>void}){
  const {Button}=useWorkbenchUI(),owner=useMappingOwner(service,identityKey,originalRun?.id);
  const [fresh,setFresh]=useState<typeof owner|null>(null),previousRun=fresh===owner?undefined:originalRun;
  const [epoch,setEpoch]=useState(0),[state,setState]=useState<{owner:typeof owner;epoch:number;context?:MappingContext;error?:string}|null>(null);
@@ -12,7 +12,7 @@ export function DataMappingPanel({service,identityKey,previousRun:originalRun,in
  const request=useRef<{owner:typeof owner;signature:string;id:string}|null>(null);
  const generation=useRef(0),pending=useRef<{owner:typeof owner;generation:number;abort:AbortController}|null>(null);
  const current=state?.owner===owner&&state.epoch===epoch?state:null,context=current?.context;
- const initial=(value?:MappingContext)=>{const selected=previousRun?value?.targets.find(t=>t.model.modelId===previousRun.plan.model.modelId):value?.targets[0],preferred=!previousRun&&initialAssetId?value?.sources.find(s=>s.assetId===initialAssetId):undefined;return{owner,step:1,datasetId:previousRun?.plan.datasetId??preferred?.datasetId??value?.sources[0]?.datasetId??'',modelId:previousRun?.plan.model.modelId??selected?.model.modelId??'',typeId:previousRun?.plan.typeId??selected?.objectTypes[0]?.id??'',identity:previousRun?.plan.identityColumnId??'',columns:Object.fromEntries(previousRun?.plan.fields.map(f=>[f.propertyId,f.columnId])??[]),conversions:Object.fromEntries(previousRun?.plan.fields.map(f=>[f.propertyId,f.conversion])??[])}};
+ const initial=(value?:MappingContext)=>{const selected=previousRun?value?.targets.find(t=>t.model.modelId===previousRun.plan.model.modelId):value?.targets[0],preferred=!previousRun?(initialAssetId?value?.sources.find(s=>s.assetId===initialAssetId):initialDatasetId?value?.sources.find(s=>s.datasetId===initialDatasetId):undefined):undefined;return{owner,step:1,datasetId:previousRun?.plan.datasetId??preferred?.datasetId??value?.sources[0]?.datasetId??'',modelId:previousRun?.plan.model.modelId??selected?.model.modelId??'',typeId:previousRun?.plan.typeId??selected?.objectTypes[0]?.id??'',identity:previousRun?.plan.identityColumnId??'',columns:Object.fromEntries(previousRun?.plan.fields.map(f=>[f.propertyId,f.columnId])??[]),conversions:Object.fromEntries(previousRun?.plan.fields.map(f=>[f.propertyId,f.conversion])??[])}};
  const q=draft?.owner===owner?draft:initial();
  const sources=context?.sources??[],source=sources.find(s=>s.datasetId===q.datasetId),targets=context?.targets??[],target=targets.find(t=>t.model.modelId===q.modelId),type=target?.objectTypes.find(t=>t.id===q.typeId);
  const active=operation?.owner===owner&&operation.generation===generation.current?operation:null;
