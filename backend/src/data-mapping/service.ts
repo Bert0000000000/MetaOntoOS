@@ -30,7 +30,7 @@ export class DataMappingService {
   const assets=await assetSources(lease,this.config);
   return {canManage:true,sources:[...rows.map(r=>({kind:'http' as const,datasetId:r.dataset_id,datasetName:r.dataset_name,sourceName:r.source_name,runId:r.run_id,rowCount:r.row_count,columns:(r.checkpoint.columns.length?r.checkpoint.columns:r.snapshot.columns).map((c:any)=>({id:c.id,name:c.name}))})),...assets],targets};
  });}
- runs(identity:Identity,page=1,pageSize=20,filter:{datasetId?:string;status?:string}={}){return this.lease(identity,lease=>this.repository.list(lease,page,pageSize,filter));}
+ runs(identity:Identity,page=1,pageSize=20,filter:{datasetId?:string;assetId?:string;status?:string}={}){return this.lease(identity,lease=>this.repository.list(lease,page,pageSize,filter));}
  run(identity:Identity,id:string){integrationUuid(id);return this.lease(identity,async lease=>publicRun(await this.repository.get(lease,id),lease.principalId));}
  async check(identity:Identity,input:{requestId:string;plan:MappingPlan;previousRunId?:string}){const id=integrationUuid(input.requestId),plan=validateMappingPlan(input.plan);if(input.previousRunId)integrationUuid(input.previousRunId);const fingerprint=canonicalDigest(input);
   return this.lease(identity,async(lease,store)=>{

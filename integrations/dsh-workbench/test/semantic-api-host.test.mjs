@@ -88,3 +88,11 @@ test('mapping host accepts asset-bound preflight plans and rejects malformed ass
  assert.equal((await send('/checks',{requestId:id,plan:{...plan,assetId,assetRevision:2}})).status,200);
  for(const bad of [{...plan,assetId:'bad',assetRevision:2},{...plan,assetId,assetRevision:-1},{...plan,assetId}])assert.equal((await send('/checks',{requestId:id,plan:bad})).status,400);
 });
+
+test('mapping host scopes runs by a canonical asset identity',async t=>{
+ const f=await fixture(t),good='a'.repeat(64)+'.t.'+Buffer.from('sheet','utf8').toString('base64url');
+ f.respond(200,JSON.stringify({items:[],page:1,pageSize:20,total:0}));
+ assert.equal((await f.get('/mapping/runs?page=1&pageSize=20&assetId='+good)).status,200);
+ for(const query of ['?assetId=bad','?assetId='+'a'.repeat(64)+'.d.x','?assetId='+'a'.repeat(64)+'.t.%20'])assert.equal((await f.get('/mapping/runs?page=1&pageSize=20'+query)).status,400,query);
+ assert.equal(f.seen.length,1);
+});

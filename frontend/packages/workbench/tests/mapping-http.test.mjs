@@ -34,3 +34,11 @@ test('known operation evidence survives lagging run and list reads for the curre
   assert.equal((await createHttpDataMappingService({fetch:async()=>json(run)}).run(mappingId)).status,'ready','new identity service has no prior receipt cache');
  }
 });
+
+test('mapping run queries carry a canonical asset scope and reject malformed identities',async()=>{
+ const urls=[],assetId='a'.repeat(64)+'.t.'+Buffer.from('sheet','utf8').toString('base64url');
+ const service=createHttpDataMappingService({fetch:async url=>{urls.push(String(url));return json({items:[],page:1,pageSize:20,total:0});}});
+ assert.deepEqual((await service.runs({assetId})).items,[]);
+ assert.ok(urls[0].includes('assetId='+encodeURIComponent(assetId)));
+ await assert.rejects(service.runs({assetId:'bad'}));await assert.rejects(service.runs({assetId:'?x=1'}));assert.equal(urls.length,1);
+});

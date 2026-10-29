@@ -417,3 +417,16 @@
   .moo-dc-run-meta, .moo-dc-run-list time { display: none; }
   .moo-dc-record-list li { grid-template-columns: minmax(0,1fr); }
 }
+
+.moo-dc-association-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid var(--moo-color-border, #e5e7eb); border-radius: 10px; background: var(--moo-color-surface, #fff); }
+.moo-dc-association-card > div { display: grid; gap: 4px; min-width: 0; }
+.moo-dc-association-card strong { font-size: 14px; }
+.moo-dc-association-card small { color: var(--moo-color-muted, #687182); font-size: 11px; }
+.moo-dc-association-card .moo-dc-actions { justify-content: flex-end; margin-top: 0; }
+.moo-dc-issue-groups { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.moo-dc-issue-groups > li { padding: 14px 16px; border: 1px solid var(--moo-color-border, #e5e7eb); border-radius: 10px; background: var(--moo-color-surface, #fff); }
+.moo-dc-issue-groups header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
+.moo-dc-issue-groups header strong { font-size: 13px; }
+.moo-dc-issue-groups header time { margin-left: auto; color: var(--moo-color-muted, #687182); font-size: 11px; }
+.moo-dc-issues .moo-dc-actions { justify-content: flex-end; margin-top: 4px; }
+.moo-dc-issues .moo-dc-empty .moo-dc-actions { justify-content: center; margin-top: 12px; }

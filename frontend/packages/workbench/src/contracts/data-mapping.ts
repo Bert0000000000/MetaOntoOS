@@ -9,7 +9,7 @@ export type MappingContextSource={datasetId:string;datasetName:string;sourceName
 export type MappingContext={canManage:boolean;sources:MappingContextSource[];targets:{model:SemanticModelRef;objectTypes:{id:string;properties:{id:string;kind:'string'|'number'|'boolean';required:boolean}[]}[]}[]};
 export interface DataMappingService {
  context(signal?:AbortSignal):Promise<MappingContext>;
- runs(query?:{page?:number;pageSize?:number;datasetId?:string;status?:MappingStatus},signal?:AbortSignal):Promise<{items:MappingRun[];page:number;pageSize:number;total:number}>;
+ runs(query?:{page?:number;pageSize?:number;datasetId?:string;assetId?:string;status?:MappingStatus},signal?:AbortSignal):Promise<{items:MappingRun[];page:number;pageSize:number;total:number}>;
  check(input:{requestId:string;plan:MappingPlan;previousRunId?:string},signal?:AbortSignal):Promise<MappingRun>;
  run(id:string,signal?:AbortSignal):Promise<MappingRun>;
  apply(id:string,input:{revision:number},signal?:AbortSignal):Promise<MappingOutcome>;

@@ -5,6 +5,7 @@ import {NativeSelect} from '../../ui/NativeSelect';
 import {DataAssetEditor} from './DataAssetEditor';
 import {DataRegistrationPanel} from './DataRegistrationPanel';
 import type {RecognitionService} from '../../contracts/recognition.ts';
+import type {DataMappingService,MappingRun} from '../../contracts/data-mapping.ts';
 import type {OntologyService} from '../../contracts/ontology.ts';
 import {DataOverview, DataProvenanceView, DataRowsView, DataSchemaView, dataDate, dataKind, dataNumber, dataStatus} from './DataAssetViews';
 import {DcTag} from './DataCenterUI';
@@ -20,7 +21,7 @@ function errorMessage(reason: unknown): string {
   return reason instanceof Error ? reason.message : '数据服务暂不可用，请重试。';
 }
 
-export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,onOpenIssues,recognition,ontology,recoveryKey,view,onViewChange}: {service: DataService;openAssetId?:string;onOpenIntegration?:(datasetId:string)=>void;onOpenMapping?:(assetId?:string)=>void;onOpenIssues?:()=>void;recognition?:RecognitionService;ontology?:OntologyService;recoveryKey?:string;view?:{query:DataCatalogQuery;search:string};onViewChange?:(view:{query:DataCatalogQuery;search:string})=>void}) {
+export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,onOpenIssues,onOpenObjects,mapping,recognition,ontology,recoveryKey,view,onViewChange}: {service: DataService;openAssetId?:string;onOpenIntegration?:(datasetId:string)=>void;onOpenMapping?:(assetId?:string)=>void;onOpenIssues?:()=>void;onOpenObjects?:()=>void;mapping?:DataMappingService;recognition?:RecognitionService;ontology?:OntologyService;recoveryKey?:string;view?:{query:DataCatalogQuery;search:string};onViewChange?:(view:{query:DataCatalogQuery;search:string})=>void}) {
   const {Button, Input} = useWorkbenchUI(), id = useId(), heading = useRef<HTMLHeadingElement>(null);
   const [query, setQuery] = useState<DataCatalogQuery>(view?.query ?? {page:1,pageSize:25}), [search, setSearch] = useState(view?.search ?? '');
   const [catalogEpoch, setCatalogEpoch] = useState(0), [detailEpoch, setDetailEpoch] = useState(0), [rowsEpoch, setRowsEpoch] = useState(0);
@@ -28,6 +29,7 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
   const [selection, setSelection] = useState<{owner: DataService; id: string} | null>(null), [tab, setTab] = useState<Tab>('data');
   const [rowPage, setRowPage] = useState(1), [rowSize, setRowSize] = useState(50), [editing, setEditing] = useState(false), [notice, setNotice] = useState('');
   const [registrationOpen,setRegistrationOpen]=useState(false);
+  const [runsEpoch,setRunsEpoch]=useState(0), [runsState,setRunsState]=useState<{owner:DataService;mapping:DataMappingService;key:string;loading:boolean;items?:MappingRun[];error?:string}|null>(null);
   const selectedId = selection?.owner === service ? selection.id : null;
   const catalogKey = JSON.stringify(query) + ':' + catalogEpoch, detailKey = selectedId + ':' + detailEpoch;
   const currentCatalog = catalogState?.owner === service && catalogState.key === catalogKey ? catalogState : null;
@@ -35,10 +37,13 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
   const catalog = currentCatalog?.value, detail = currentDetail?.value;
   const catalogLoading = !currentCatalog || currentCatalog.loading, detailLoading = Boolean(selectedId && (!currentDetail || currentDetail.loading));
   const integrationReady=!detail?.integration||(detail.integration.mode==='copy'?Boolean(detail.integration.currentRunId):Boolean(detail.integration.lastQueryRunId));
+  const runsKey = selectedId + ':' + (detail?.integration?.datasetId ?? 'asset');
   const rowsAllowed = tab === 'data' && detail?.asset.status === 'active' && integrationReady;
   const rowsKey = selectedId + ':' + rowPage + ':' + rowSize + ':' + detail?.asset.revision + ':' + rowsEpoch;
   const currentRows = rowsState?.owner === service && rowsState.key === rowsKey ? rowsState : null;
   const rowsLoading = rowsAllowed && (!currentRows || currentRows.loading), rows = currentRows?.value;
+  const currentRuns = runsState?.owner === service && runsState.mapping === mapping && runsState.key === runsKey ? runsState : null;
+  const mappingRuns = currentRuns?.items ?? [], latestCommit = mappingRuns.find(run => run.status === 'committed'), openIssues = mappingRuns.reduce((total, run) => total + run.summary.issueCount, 0);
   const reportView = useRef(onViewChange), focusedAsset = useRef<string | null>(null);
   reportView.current = onViewChange;
   useEffect(() => { reportView.current?.({query, search}); }, [query, search]);
@@ -73,6 +78,15 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
     }, error => { if (current && !abort.signal.aborted) setDetailState({owner:service,key:detailKey,loading:false,error}); });
     return () => { current = false; abort.abort(); };
   }, [service, selectedId, detailKey]);
+  useEffect(() => {
+    if (!mapping || !selectedId || !detail) return;
+    const abort = new AbortController(), filter = detail.integration ? {datasetId: detail.integration.datasetId} : {assetId: detail.asset.id};
+    setRunsState({owner:service,mapping,key:runsKey,loading:true});
+    void mapping.runs({page:1,pageSize:20,...filter}, abort.signal).then(value => {
+      if (!abort.signal.aborted) setRunsState({owner:service,mapping,key:runsKey,loading:false,items:value.items});
+    }, error => { if (!abort.signal.aborted) setRunsState({owner:service,mapping,key:runsKey,loading:false,error:errorMessage(error)}); });
+    return () => abort.abort();
+  }, [mapping, service, selectedId, detail?.asset.revision, detail?.integration?.datasetId, runsKey, runsEpoch]);
   useEffect(() => {
     if (!rowsAllowed || !selectedId) return;
     const abort = new AbortController(); let current = true;
@@ -139,7 +153,7 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
         <div className="moo-dc-meta"><span>{detail.integration ? detail.integration.sourceName : detail.asset.sourceName}</span>{detail.asset.kind === 'table' && detail.asset.sheet && <span>{detail.asset.sheet}</span>}<span>最后更新 {dataDate(detail.asset.updatedAt ?? detail.asset.createdAt)}</span><span>修订 {dataNumber(detail.asset.revision)}</span></div>
         <div className="moo-dc-readiness">
           <div><small>数据内容</small><strong>{detail.asset.kind === 'table' ? dataNumber(detail.asset.rowCount) + ' 条记录' : dataNumber(detail.asset.rowCount) + ' 个段落'}<DcTag tone={detail.asset.status === 'disabled' ? 'warning' : 'good'}>{detail.asset.status === 'disabled' ? '已停用' : '可查看'}</DcTag></strong></div>
-          <div><small>内容检查</small><strong>由对象映射预检产生</strong></div>
+          <div><small>内容检查</small><strong>{!mapping?'未接入':currentRuns?.loading?'正在读取…':currentRuns?.error?'读取失败':mappingRuns.length?`${dataNumber(openIssues)} 项待处理`:'尚未检查'}</strong></div>
           <div><small>本体引用</small><strong>{detail.consumers.length ? dataNumber(detail.consumers.length) + ' 项来源绑定' : '暂无本体引用'}</strong></div>
           <div><small>可见字段</small><strong>{dataNumber(detail.columns.length)}{detail.hiddenColumnCount > 0 && <small> · 另有 {dataNumber(detail.hiddenColumnCount)} 个隐藏</small>}</strong></div>
         </div>
@@ -159,11 +173,17 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
             {rows && <DataRowsView asset={detail.asset} page={rows}/>}{pager(rows?.pagination, rowPage, setRowPage, '数据', Boolean(rowsLoading))}
           </div>)}
           {tab === 'business' && <div className="moo-dc-association">
-            {detail.consumers.length ? <><p className="moo-data-muted">以下已发布本体对象引用了这份数据。</p><ul className="moo-data-evidence">{detail.consumers.map((consumer, index) => <li key={consumer.objectId + ':' + consumer.version + ':' + index}><strong>{consumer.name || '未命名对象'}</strong><p>{consumer.version ? `已发布版本 ${consumer.version}` : '本体工作草稿'} · {dataNumber(consumer.bindingCount)} 个来源绑定</p></li>)}</ul></> : <div className="moo-dc-empty"><h3>还没有可见的本体引用</h3><p>可以现在选择已发布的业务类型，核对字段和检查结果后明确确认；关联结果在业务对象与运行记录中查看。</p>{onOpenMapping && detail.asset.kind === 'table' && <div className="moo-dc-empty-action"><Button variant="primary" disabled={!detail.canEdit} onClick={()=>onOpenMapping(detail.asset.id)}>关联业务对象</Button></div>}</div>}
+            {latestCommit&&<div className="moo-dc-association-card"><div><DcTag tone="good">已关联业务对象</DcTag><strong>{latestCommit.plan.typeId}</strong><small>最近确认 {dataDate(latestCommit.updatedAt)} · 新增 {dataNumber(latestCommit.summary.createCount)} · 更新 {dataNumber(latestCommit.summary.updateCount)}</small></div><div className="moo-dc-actions">{onOpenObjects&&<Button variant="outline" onClick={onOpenObjects}>查看业务对象</Button>}{onOpenMapping&&<Button variant="ghost" disabled={!detail.canEdit} onClick={()=>onOpenMapping(detail.asset.id)}>重新关联</Button>}</div></div>}
+            {detail.consumers.length ? <><p className="moo-data-muted">以下已发布本体对象引用了这份数据。</p><ul className="moo-data-evidence">{detail.consumers.map((consumer, index) => <li key={consumer.objectId + ':' + consumer.version + ':' + index}><strong>{consumer.name || '未命名对象'}</strong><p>{consumer.version ? `已发布版本 ${consumer.version}` : '本体工作草稿'} · {dataNumber(consumer.bindingCount)} 个来源绑定</p></li>)}</ul></> : !latestCommit && <div className="moo-dc-empty"><h3>还没有可见的本体引用</h3><p>可以现在选择已发布的业务类型，核对字段和检查结果后明确确认；关联结果在业务对象与运行记录中查看。</p>{onOpenMapping && detail.asset.kind === 'table' && <div className="moo-dc-empty-action"><Button variant="primary" disabled={!detail.canEdit} onClick={()=>onOpenMapping(detail.asset.id)}>关联业务对象</Button></div>}</div>}
             {detail.consumersRestricted && <p className="moo-data-scope">当前账号没有完整的本体读取权限，消费者信息不可见。</p>}
           </div>}
           {tab === 'issues' && <div className="moo-dc-issues">
-            <div className="moo-dc-empty"><h3>还没有这份数据的检查记录</h3><p>检查结果在对象映射预检中产生；没有执行检查不代表内容全部正常。</p><div className="moo-dc-actions">{onOpenMapping&&detail.asset.kind === 'table'&&<Button variant="primary" disabled={!detail.canEdit} onClick={()=>onOpenMapping(detail.asset.id)}>关联业务对象并检查</Button>}{onOpenIssues&&<Button variant="outline" onClick={onOpenIssues}>查看全部待处理</Button>}</div></div>
+            {!mapping?<div className="moo-dc-empty"><h3>检查问题还没有接入</h3><p>当前会话没有对象映射服务；关联业务对象后可在这里查看预检问题。</p></div>
+              :currentRuns?.loading?<p role="status">正在读取这份数据的检查记录…</p>
+              :currentRuns?.error?<div role="alert" className="moo-data-error"><p>{currentRuns.error}</p><Button size="sm" onClick={()=>setRunsEpoch(v=>v+1)}>重试读取</Button></div>
+              :mappingRuns.length?<ul className="moo-dc-issue-groups">{mappingRuns.slice(0,10).map(run=><li key={run.id}><header><strong>{run.plan.typeId} · {run.comparison?'复检':'预检'}</strong><DcTag tone={run.summary.issueCount?'warning':'good'}>{run.summary.issueCount?`${dataNumber(run.summary.issueCount)} 项问题`:'无阻断'}</DcTag><time>{dataDate(run.createdAt)}</time></header>{run.issues.length?<ul className="moo-mapping-issues">{run.issues.slice(0,20).map(issue=><li key={issue.row+':'+(issue.field??issue.code)}><strong>第 {dataNumber(issue.row)} 行{issue.field?' · '+issue.field:''}</strong><span>{issue.code}</span><p>{issue.message}</p></li>)}</ul>:<p className="moo-data-muted">这次预检没有阻断问题。</p>}</li>)}</ul>
+              :<div className="moo-dc-empty"><h3>还没有这份数据的检查记录</h3><p>检查结果在对象映射预检中产生；没有执行检查不代表内容全部正常。</p><div className="moo-dc-actions">{onOpenMapping&&detail.asset.kind === 'table'&&<Button variant="primary" disabled={!detail.canEdit} onClick={()=>onOpenMapping(detail.asset.id)}>关联业务对象并检查</Button>}</div></div>}
+            {onOpenIssues&&mappingRuns.length>0&&<div className="moo-dc-actions"><Button variant="outline" onClick={onOpenIssues}>查看全部待处理</Button></div>}
           </div>}
           {tab === 'history' && <div className="moo-dc-history">
             <dl className="moo-data-facts"><div><dt>首次保存</dt><dd>{dataDate(detail.asset.createdAt)}</dd></div><div><dt>最近配置修改</dt><dd>{dataDate(detail.asset.updatedAt)}</dd></div><div><dt>配置修订</dt><dd>{dataNumber(detail.asset.revision)}</dd></div>{detail.integration&&<><div><dt>读取方式</dt><dd>{detail.integration.mode==='copy'?'同步副本':'按需读取'}</dd></div><div><dt>当前成功运行</dt><dd>{detail.integration.mode==='copy'?(detail.integration.currentRunId||'尚未同步'):(detail.integration.lastQueryRunId||'尚未查询')}</dd></div></>}</dl>

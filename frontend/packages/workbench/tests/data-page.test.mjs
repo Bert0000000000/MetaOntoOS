@@ -105,3 +105,14 @@ test('conflicts preserve metadata input until an explicit save using the latest 
   findDataElement(edit.tree,e=>e.type==='form').props.onSubmit({preventDefault(){}});await edit.flush();
   assert.deepEqual(calls,[{revision:0,name:'我的名称',description:'我的说明',status:'disabled'},{revision:4,name:'我的名称',description:'我的说明',status:'disabled'}]);assert.equal(saved[0],committed);edit.unmount();
 });
+
+test('asset detail reads its own mapping runs, real issues and confirmed association',async()=>{
+ const calls=[],assetId='asset-one',plan={datasetId:'d'.repeat(64),sourceRunId:'11111111-1111-4111-8111-111111111111',model:{modelId:'supply',version:'1',digest:'a'.repeat(64)},typeId:'product',identityColumnId:'column-1',fields:[]};
+ const blocked={id:'run-blocked',revision:0,createdAt:'2026-10-26T03:27:39.000Z',updatedAt:'2026-10-26T03:27:39.000Z',canAct:true,plan,source:{assetId,assetRevision:0,rowCount:2,inputDigest:'b'.repeat(64)},graphRevision:'1',status:'blocked',summary:{totalRows:2,validRows:1,issueCount:1,createCount:1,updateCount:0},issues:[{row:2,code:'INVALID_NUMBER',field:'额定功率',message:'字段转换失败'}],issuesTruncated:false,comparison:null,operationId:'mapping-run-blocked',outcome:null};
+ const committed={...blocked,id:'run-committed',createdAt:'2026-10-26T03:32:08.000Z',updatedAt:'2026-10-26T03:32:08.000Z',status:'committed',summary:{totalRows:2,validRows:2,issueCount:0,createCount:2,updateCount:0},issues:[],operationId:'mapping-run-committed'};
+ const page=driver.mount(driver.DataPage,{service:service(),onOpenIssues(){},mapping:{runs:async query=>{calls.push(query);return{items:[committed,blocked],page:1,pageSize:20,total:2};}}});await page.flush();await choose(page,'设备');await page.flush();
+ assert.deepEqual(calls.at(-1),{page:1,pageSize:20,assetId});
+ assert.match(dataText(page.tree),/1 项待处理/);
+ tab(page,'检查问题');await page.flush();assert.match(dataText(page.tree),/第 2 行 · 额定功率/);assert.match(dataText(page.tree),/INVALID_NUMBER/);assert.ok(dataButton(page.tree,'查看全部待处理'));
+ tab(page,'业务关联');await page.flush();assert.match(dataText(page.tree),/已关联业务对象/);assert.match(dataText(page.tree),/新增 2 · 更新 0/);page.unmount();
+});

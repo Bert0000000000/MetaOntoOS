@@ -27,9 +27,10 @@ function validQuery(kind,raw){
  if(kind==='mapping-page'){
   const p=new URLSearchParams(raw);if(!raw||p.toString()!==raw)return false;
   for(const [k,v]of p){
-   if(!['page','pageSize','datasetId','status'].includes(k)||p.getAll(k).length!==1)return false;
+   if(!['page','pageSize','datasetId','assetId','status'].includes(k)||p.getAll(k).length!==1)return false;
    if(['page','pageSize'].includes(k)&&(!/^[1-9][0-9]*$/.test(v)||!count(Number(v))||Number(v)>(k==='page'?1000000:50)))return false;
    if(k==='datasetId'&&!digest(v))return false;
+   if(k==='assetId'&&!/^[a-f0-9]{64}\.(?:d|t\.[A-Za-z0-9_-]+)$/.test(v))return false;
    if(k==='status'&&!['blocked','ready','committed','rejected','conflict','unknown','not_committed'].includes(v))return false;
   }
   return true;
