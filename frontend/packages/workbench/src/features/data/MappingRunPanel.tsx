@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import type {DataMappingService,MappingOutcome,MappingRun} from '../../contracts/data-mapping.ts';
 import type {DataIntegrationRunListItem,DataIntegrationService,DataDataset} from '../../contracts/data-integration.ts';
+import type {DataAsset,DataService} from '../../contracts/data.ts';
 import {NativeSelect} from '../../ui/NativeSelect';
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {DataMappingPanel} from './DataMappingPanel';
@@ -36,7 +37,7 @@ export function MappingRunDetails({service,run,identityKey,onRecheck,onOpenDatas
  {onRecheck&&status!=='unknown'&&<Button variant="outline" disabled={Boolean(current?.busy)} onClick={()=>onRecheck(value)}>选择新快照复检</Button>}{onOpenSemantic&&status==='committed'&&<Button variant="primary" onClick={onOpenSemantic}>查看本体数据与来源</Button>}
  </section>;
 }
-export function MappingRunPanel({service,identityKey,mode='runs',integration,onOpenDataset,onOpenSemantic}:{service:DataMappingService;identityKey?:string;mode?:'runs'|'governance';integration?:DataIntegrationService;onOpenDataset?:(id:string)=>void;onOpenSemantic?:()=>void}){
+export function MappingRunPanel({service,identityKey,mode='runs',integration,onOpenDataset,onOpenSemantic,dataService,onOpenAsset}:{service:DataMappingService;identityKey?:string;mode?:'runs'|'governance';integration?:DataIntegrationService;onOpenDataset?:(id:string)=>void;onOpenSemantic?:()=>void;dataService?:DataService;onOpenAsset?:(id:string)=>void}){
  const {Button}=useWorkbenchUI(),owner=useMappingOwner(service,identityKey,mode),[page,setPage]=useState(1),[govPage,setGovPage]=useState(1),[epoch,setEpoch]=useState(0);
  const pageSize=20;
  const [datasetId,setDatasetId]=useState(''),[runStatus,setRunStatus]=useState(''),[view,setView]=useState<'active'|'resolved'>('active');
@@ -44,6 +45,7 @@ export function MappingRunPanel({service,identityKey,mode='runs',integration,onO
  const [http,setHttp]=useState<{owner:typeof owner;integration:DataIntegrationService;items?:DataDataset[];error?:string}|null>(null);
  const [httpRuns,setHttpRuns]=useState<{owner:typeof owner;integration:DataIntegrationService;value?:{items:DataIntegrationRunListItem[];total:number};error?:string}|null>(null);
  const [httpFailed,setHttpFailed]=useState<{owner:typeof owner;integration:DataIntegrationService;value?:{items:DataIntegrationRunListItem[];total:number};error?:string}|null>(null);
+ const [imports,setImports]=useState<{owner:DataService;items?:DataAsset[];error?:string}|null>(null);
  const current=state?.owner===owner&&state.epoch===epoch&&(mode==='governance'||state.page===page)?state:null,selected=selection?.owner===owner?selection:null;
  const scope=datasetId?{datasetId}:undefined;
  useEffect(()=>{
@@ -75,6 +77,11 @@ export function MappingRunPanel({service,identityKey,mode='runs',integration,onO
   else void integration.runs({page:1,pageSize:20,...scope,status:'failed'},signal).then(value=>{if(!signal.aborted)setHttpFailed({owner,integration,value:{items:value.items,total:value.total}});},error=>{if(!signal.aborted)setHttpFailed({owner,integration,error:mappingError(error)});});
   return()=>abort.abort();
  },[owner,integration,epoch,runStatus,mode,datasetId]);
+ useEffect(()=>{
+  if(mode!=='runs'||typeof dataService?.list!=='function')return;const abort=new AbortController();
+  void dataService.list({page:1,pageSize:50},abort.signal).then(value=>{if(!abort.signal.aborted)setImports({owner:dataService,items:[...value.items].sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,10)});},error=>{if(!abort.signal.aborted)setImports({owner:dataService,error:mappingError(error)});});
+  return()=>abort.abort();
+ },[mode,dataService,epoch]);
  const allItems=current?.items??[],activeItems=allItems.filter(run=>!run.comparison||run.comparison.remaining>0),resolvedItems=allItems.filter(run=>run.comparison&&run.comparison.remaining===0);
  const govItems=view==='active'?activeItems:resolvedItems,govTotal=govItems.length,govPages=Math.max(1,Math.ceil(govTotal/pageSize)),govCurrent=Math.min(govPage,govPages),items=mode==='governance'?govItems.slice((govCurrent-1)*pageSize,govCurrent*pageSize):allItems,total=mode==='governance'?govTotal:current?.total??0;
  const truncation=current?.scanned!==undefined&&current.runTotal!==undefined&&current.scanned<current.runTotal?`已扫描前 ${dataNumber(current.scanned)} / 共 ${dataNumber(current.runTotal)} 次运行，仅列出其中的问题与复检记录。`:'';
@@ -87,5 +94,6 @@ export function MappingRunPanel({service,identityKey,mode='runs',integration,onO
   {current?.items&&<section className="moo-dc-panel moo-dc-runs-panel"><ul className="moo-dc-run-list">{items.map(r=>{const warning=r.summary.issueCount>0||['blocked','conflict','unknown','rejected'].includes(r.status),good=r.status==='committed';return <li key={r.id}><button type="button" className="moo-dc-run-title" onClick={()=>setSelection({owner,run:r})}><strong>{r.comparison?'复检':mode==='governance'?'预检':'业务关联'} · {r.plan.typeId}</strong><small>{r.id}</small></button><DcTag tone={warning?'warning':good?'good':'neutral'}>{names[r.status]}</DcTag><span className="moo-dc-run-meta">{r.comparison?`已解决 ${r.comparison.resolved} · 仍有问题 ${r.comparison.remaining} · 未匹配 ${r.comparison.unmatched}`:`问题 ${r.summary.issueCount} · 记录 ${r.summary.totalRows}`}</span><time>{dataDate(r.createdAt)}</time></li>;})}</ul>{items.length===0&&<p role="status">{mode==='governance'?(view==='resolved'?'还没有已解决的问题。':'本页没有问题或复检运行。'):'本页没有映射运行。'}</p>}<nav aria-label="映射运行分页">{mode==='governance'?<><Button size="sm" variant="outline" disabled={govCurrent<=1} onClick={()=>{setGovPage(govCurrent-1);setSelection(null);}}>上一页</Button><span>第 {dataNumber(govCurrent)} / {dataNumber(govPages)} 页 · 共 {dataNumber(govTotal)} 项</span><Button size="sm" variant="outline" disabled={govCurrent>=govPages} onClick={()=>{setGovPage(govCurrent+1);setSelection(null);}}>下一页</Button></>:<><Button size="sm" variant="outline" disabled={page<=1} onClick={()=>{setPage(p=>p-1);setSelection(null);}}>上一页</Button><span>第 {page} 页 · 共 {dataNumber(total)} 项</span><Button size="sm" variant="outline" disabled={page*pageSize>=total} onClick={()=>{setPage(p=>p+1);setSelection(null);}}>下一页</Button></>}</nav></section>}
   {selected&&(selected.recheck?<DataMappingPanel key={'recheck-'+selected.run.id} service={service} identityKey={identityKey} previousRun={selected.run} onOpenDataset={onOpenDataset} onOpenSemantic={onOpenSemantic}/>:<MappingRunDetails key={selected.run.id} service={service} identityKey={identityKey} run={selected.run} onOpenDataset={onOpenDataset} onOpenSemantic={onOpenSemantic} onRecheck={run=>setSelection({owner,run,recheck:true})}/>)}
   {mode==='runs'&&integration&&httpRuns?.owner===owner&&httpRuns.integration===integration&&<section className="moo-dc-panel moo-dc-http-runs"><h2>数据获取运行</h2><p className="moo-data-muted">HTTP 同步与查询的每次运行都保留在对应数据集中。</p>{httpRuns.error&&<p role="alert">{httpRuns.error}</p>}{httpRuns.value&&<><ul className="moo-dc-run-list">{httpRuns.value.items.map(r=><li key={r.id}><button type="button" className="moo-dc-run-title" onClick={()=>onOpenDataset?.(r.datasetId)}><strong>{r.datasetName}</strong><small>{r.kind==='sync'?'同步副本':'按需查询'} · {r.id}</small></button><DcTag tone={r.status==='succeeded'?'good':r.status==='failed'?'warning':'neutral'}>{runStatusLabel(r.status)}</DcTag><span className="moo-dc-run-meta">{dataNumber(r.rowCount)} 条记录</span><time>{dataDate(r.startedAt)}</time></li>)}</ul>{!httpRuns.value.items.length&&<p role="status">没有符合条件的数据获取运行。</p>}</>}</section>}
+  {mode==='runs'&&dataService&&imports?.owner===dataService&&<section className="moo-dc-panel"><h2>数据导入记录</h2><p className="moo-data-muted">最近保存的数据文件或接口数据集；完整运行仍保留在对应数据中。</p>{imports.error&&<p role="alert" className="moo-data-error">{imports.error}</p>}{imports.items&&<><ul className="moo-dc-run-list">{imports.items.map(asset=><li key={asset.id}><button type="button" className="moo-dc-run-title" onClick={()=>onOpenAsset?.(asset.id)}><strong>{asset.name}</strong><small>{asset.sourceName} · {asset.kind==='table'?asset.sheet:'文本资料'}</small></button><DcTag tone={asset.status==='disabled'?'neutral':'good'}>{asset.status==='disabled'?'已停用':'已保存'}</DcTag><span className="moo-dc-run-meta">{dataNumber(asset.rowCount)} {asset.kind==='table'?'条记录':'个段落'}</span><time>{dataDate(asset.createdAt)}</time></li>)}</ul>{!imports.items.length&&<p role="status">还没有保存的数据。</p>}</>}</section>}
  </section>;
 }

@@ -125,3 +125,10 @@ test('run center scopes mapping and HTTP runs by the selected dataset',async()=>
  assert.equal(calls.filter(([kind])=>kind==='http').at(-1)[1].datasetId,plan.datasetId);
  view.unmount();
 });
+
+test('run center lists recent saved imports and opens their asset',async()=>{
+ const opened=[],asset={id:'asset-imported',datasetId:'d'.repeat(64),kind:'table',sheet:'设备台账',name:'设备台账',description:'',sourceName:'设备台账.xlsx',rowCount:12,columnCount:3,status:'active',revision:0,createdAt:'2026-10-28T00:00:00.000Z',updatedAt:null,scope:'original'};
+ const view=d.mount(d.MappingRunPanel,{service:service(),mode:'runs',dataService:{list:async()=>({items:[asset],pagination:{page:1,pageSize:50,total:1,totalPages:1},summary:{datasets:1,assets:1,storedRows:12}})},onOpenAsset:id=>opened.push(id)});await view.flush();
+ assert.match(dataText(view.tree),/数据导入记录/);assert.match(dataText(view.tree),/设备台账\.xlsx/);
+ runButton(view.tree,'设备台账').props.onClick();assert.deepEqual(opened,['asset-imported']);view.unmount();
+});
