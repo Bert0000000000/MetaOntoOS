@@ -384,6 +384,28 @@ PROBE pending= 2
 
 **`dev:restart` 不跑迁移**（只检查 `metaontoos_personal_ai` schema 是否存在），所以正确顺序是：停实例 → `migrate:local` → 重启。
 
+**部署（2026-10-30 已完成，环境已收敛）：**
+
+| 步骤 | 结果 |
+| --- | --- |
+| 提交 | `90f15c9f`（43 个文件）+ `cc517572`（配置构造 ObjectStore 的修复） |
+| 停实例 → `migrate:local` | 开发库 `recognition_attachments` 变为 `workspace_id,task_id,id,sha256,storage_key` |
+| 重启 | `runningRevision = cc517572`，`/health` 200 |
+| **真实上传验证** | `POST /api/ontology/recognition/tasks` → **200**，附件行 `storage_key=local-ontology/63286bfe…`，对象可取回且 sha256 与库中一致 |
+
+**端到端验证抓到一个真 bug：** `createApp` 只在调用方注入时才给识别仓库传 ObjectStore，配置了 `objectStorage` 的部署仍然会 `OBJECT_STORAGE_UNAVAILABLE`——而它回退依赖的 bytea 列已经没了。已改为从配置构造（`cc517572`）。
+
+**本机环境的两处非仓库改动，需要知道：**
+
+1. `D:/Hermes/Runtime/MetaOntoOS/development/backend-config.json` 增加了 `objectStorage` 段（指向本地 Supabase Storage，bucket `originals`）。这是实例实际读取的配置，不是 `backend/.local/runtime-config.json`。
+2. 本地 Supabase 用的是**自签名证书**，导出的 PEM 放进 `NODE_EXTRA_CA_CERTS` 仍不被 Node 信任，所以启动实例时用了 `NODE_TLS_REJECT_UNAUTHORIZED=0`。**这是本机开发环境的变通，不是产品默认**——生产必须用受信 CA；`ObjectStore` 本身没有关闭校验的开关。
+
+**正确的重启命令（本机）：**
+
+```
+停实例 → migrate:local → NODE_TLS_REJECT_UNAUTHORIZED=0 npm run dev:restart
+```
+
 **100 个附件往返已验证（2026-10-30）：** 在一次性的、已删列的新库上，写入 100 个互不相同的文件（真实上传到 Supabase Storage），每个都建了附件行，再逐条从存储取回比对：
 
 ```
