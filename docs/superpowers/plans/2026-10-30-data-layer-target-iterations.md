@@ -82,7 +82,18 @@ metaontoos_ontology.recognition_data_aliases          2（名称别名，不是 
 
 所以这条和 I4 的"100 个附件"同属**数据量限制**，不是实现缺口。核对代码已就绪（对 `key_text` 重算 sha256 与 `key_hash` 比对），有数据的环境可直接跑。
 
-**仍未合并成单一 `objectKey()`——这是判断，不是遗漏。** 六处 sha256 用途不同（内容完整性、数据集标识、幂等指纹、模型摘要、合成 ID、会话摘要），合并会破坏各自的稳定性要求。`shared/identity.ts` 提供的是唯一**序列化**规则（`canonical` / `canonicalJson` / `digest` / `contentKey`），已覆盖所有需要"同一内容算出同一摘要"的场景。
+**"单一 `objectKey()`" 逐点核对结果（2026-10-30）：** 把仍用 `JSON.stringify` 的摘要逐个看过，判断能否换成共享的 `digest()`：
+
+| 位置 | 输入形状 | 能否换 |
+| --- | --- | --- |
+| `data/object-state.ts:81` | 纯字符串/布尔数组 | 能，输出逐字节相同 |
+| `data/object-state.ts:83` | `platformSchema`（对象） | **不能**，键序参与已落盘指纹 |
+| `data/object-state.ts:84` | 含对象的聚合 | **不能**，同上 |
+| `data/file-store.ts:17/18/22` | `normalized(selections)` 等对象 | **不能**，会改变存量数据集 id |
+
+**所以 `objectKey(workspace,typeId,businessKey)` 在本仓库没有对应调用点。** 加了它是死代码；强行套到上面任一"不能"的位置会改变已落盘的身份或数据集 id，而本地没有数据可做回归比对。这条要么保持现状，要么由你在有生产数据的环境里决定是否重算——不是我能单方面推的。
+
+`shared/identity.ts` 提供的是唯一**序列化**规则（`canonical` / `canonicalJson` / `digest` / `contentKey`），所有需要"同一内容算出同一摘要"的新代码都走它；存量位置的差异是历史契约，不是遗漏。
 
 ### I1 · 本体单写路径
 
