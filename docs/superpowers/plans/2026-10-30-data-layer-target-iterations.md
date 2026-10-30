@@ -71,7 +71,18 @@ I0 是三条轨道共同的前置：身份规则不固化，任何权威迁移�
 
 **未解决：** `tests/data-domain.test.ts:14` 的期望值缺少 `recent` 与 `mine` 两个字段，是 047f6ff7 加目录视图时遗漏的测试更新，与本次改动无关，单独修。
 
-**为什么必须先做：** 排序规则差一种，同一份内容就能算出两个摘要。这个隐患搬到 Neo4j 时会被放大——图里的模型摘要与 PG 里的指纹如果不同源，双写比对会永远报差异。
+**"生产数据抽样重算 key_hash" 本地无数据可验（2026-10-30 实测）：** 存有身份哈希的三张表全部为空——
+
+```
+metaontoos_data.object_state                          0
+metaontoos_ontology.recognition_object_instances      0
+metaontoos_ontology.recognition_instance_links        0
+metaontoos_ontology.recognition_data_aliases          2（名称别名，不是 sha 键）
+```
+
+所以这条和 I4 的"100 个附件"同属**数据量限制**，不是实现缺口。核对代码已就绪（对 `key_text` 重算 sha256 与 `key_hash` 比对），有数据的环境可直接跑。
+
+**仍未合并成单一 `objectKey()`——这是判断，不是遗漏。** 六处 sha256 用途不同（内容完整性、数据集标识、幂等指纹、模型摘要、合成 ID、会话摘要），合并会破坏各自的稳定性要求。`shared/identity.ts` 提供的是唯一**序列化**规则（`canonical` / `canonicalJson` / `digest` / `contentKey`），已覆盖所有需要"同一内容算出同一摘要"的场景。
 
 ### I1 · 本体单写路径
 
