@@ -6,7 +6,7 @@ export type MappingStatus='blocked'|'ready'|'committed'|'rejected'|'conflict'|'u
 export type MappingSource={sourceId:string;datasetRevision:number;sourceRevision:number;rowCount:number;inputDigest:string}|{assetId:string;assetRevision:number;rowCount:number;inputDigest:string};
 export type MappingRun={id:string;revision:number;createdAt:string;updatedAt:string;canAct:boolean;plan:MappingPlan;source:MappingSource;graphRevision:string;status:MappingStatus;summary:{totalRows:number;validRows:number;issueCount:number;createCount:number;updateCount:number};issues:MappingIssue[];issuesTruncated:boolean;comparison:{previousRunId:string;resolved:number;remaining:number;unmatched:number}|null;operationId:string;outcome:MappingOutcome|null};
 export type MappingContextSource={datasetId:string;datasetName:string;sourceName:string;runId:string;rowCount:number;columns:{id:string;name:string}[];kind?:'http'|'asset';assetId?:string;assetRevision?:number};
-export type MappingContext={canManage:boolean;sources:MappingContextSource[];targets:{model:SemanticModelRef;objectTypes:{id:string;properties:{id:string;kind:'string'|'number'|'boolean';required:boolean}[]}[]}[]};
+export type MappingContext={canManage:boolean;sources:MappingContextSource[];targets:{model:SemanticModelRef;objectTypes:{id:string;properties:{id:string;kind:'string'|'number'|'boolean'|'date'|'enum'|'reference';required:boolean}[]}[]}[]};
 export interface MappingCoverage {assetId:string;typeId:string;status:MappingStatus;issueCount:number;updatedAt:string}
 export interface DataMappingService {
  context(signal?:AbortSignal):Promise<MappingContext>;

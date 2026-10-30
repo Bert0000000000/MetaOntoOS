@@ -3,6 +3,7 @@ import type { OntologyModel, OntologyObject } from '../../../frontend/packages/w
 import type { DraftSaveInput, ObjectCreationDraft } from '../../../frontend/packages/workbench/src/contracts/object-drafts.ts';
 import { checkTransition, validateOntologyModel } from '../../../frontend/packages/workbench/src/services/ontology-service.ts';
 import { resolveSemanticDefinition } from '../../../frontend/packages/workbench/src/services/object-publication.ts';
+import { canonical } from '../shared/identity.ts';
 export type { OntologyModel, OntologyObject, ObjectCreationDraft };
 export class DomainError extends Error {
   constructor(message: string, public readonly status = 422, public readonly code = 'VALIDATION') { super(message); }
@@ -17,11 +18,6 @@ export function assertRevision(actual: number, expected: number): void {
 }
 export function validateModel(model: OntologyModel): void {
   const errors=validateOntologyModel(model); if(errors.length) throw new DomainError(errors.join('\n'));
-}
-function canonical(value:unknown):unknown {
-  if(Array.isArray(value)) return value.map(canonical);
-  if(value!==null&&typeof value==='object') return Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([key,item])=>[key,canonical(item)]));
-  return value;
 }
 export function validateTransition(before: OntologyModel,after: OntologyModel): void {
   validateModel(after);

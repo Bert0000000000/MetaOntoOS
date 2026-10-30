@@ -26,6 +26,13 @@
     {"name": "0020_workspace_root_fk.sql", "groups": ["ontology", "shared"]},
     {"name": "0021_workspace_root_validate.sql", "groups": ["ontology", "shared"]},
     {"name": "0022_timestamps.sql", "groups": ["ai", "shared"]},
-    {"name": "0023_derived_tables_readonly.sql", "groups": ["recognition"]}
+    {"name": "0023_derived_tables_readonly.sql", "groups": ["recognition"]},
+    {"name": "0024_knowledge.sql", "groups": ["knowledge"]},
+    {"name": "0025_search.sql", "groups": ["knowledge"]},
+    {"name": "0026_model_sync_intents.sql", "groups": ["ontology"]},
+    {"name": "0027_object_storage.sql", "groups": ["ontology", "shared"]},
+    {"name": "0028_model_sync_payload.sql", "groups": ["ontology"]},
+    {"name": "0029_restore_recognition_grants.sql", "groups": ["ontology"]},
+    {"name": "0030_drop_original_column.sql", "groups": ["ontology"]}
   ]
 }

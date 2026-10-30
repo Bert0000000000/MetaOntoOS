@@ -1,4 +1,4 @@
-import {KernelError,type KernelStore,type KernelTransaction,type ModelKey,type ModelRecord,type ModelRef,type ObjectRecord,type OperationRecord,type RelationRecord} from '../contracts.ts';
+import {KernelError,type KernelStore,type KernelTransaction,type ModelDefinition,type ModelKey,type ModelRecord,type ModelRef,type ObjectRecord,type OperationRecord,type RelationRecord} from '../contracts.ts';
 import {identifier} from '../validation.ts';
 import {Neo4jClient,type ClientOptions,type QueryTransaction} from './client.ts';
 
@@ -62,6 +62,14 @@ class GraphTransaction implements KernelTransaction {
     const [row]=await this.query(`MATCH (i:OntoKernelModel {namespace:$namespace,workspaceId:$workspaceId,key:$key})-[:HAS_REVISION]->(r:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId})
       WHERE r.revision=coalesce($revision,i.currentRevision) RETURN properties(r) AS r`,{key:this.key('model',key.modelId,key.version),revision:revision??null});
     if(!row)return null;const r=row.r;
+    // Revisions written since 2026-10-30 carry the whole definition verbatim, so sections the typed
+    // nodes do not model (actions, flows, bindings, rules) survive a round trip. Older revisions
+    // still reassemble from nodes.
+    if(typeof r.definition==='string'){
+      let stored:ModelDefinition;
+      try{stored=JSON.parse(r.definition);}catch{throw new KernelError('STORE_PROTOCOL_FAILED','Invalid stored definition');}
+      return {revision:r.revision,status:r.status,digest:r.digest,definition:stored};
+    }
     const types=await this.query(`MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,key:$key})-[:HAS_OBJECT_TYPE]->(t:OntoKernelObjectType {namespace:$namespace,workspaceId:$workspaceId}) RETURN properties(t) AS t ORDER BY t.position`,{key:r.key});
     const properties=await this.query(`MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,key:$key})-[:HAS_OBJECT_TYPE]->(t:OntoKernelObjectType {namespace:$namespace,workspaceId:$workspaceId})-[:HAS_PROPERTY]->(p:OntoKernelPropertyDefinition {namespace:$namespace,workspaceId:$workspaceId}) RETURN t.id AS typeId,properties(p) AS p ORDER BY p.position`,{key:r.key});
     const relations=await this.query(`MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,key:$key})-[:HAS_RELATION_TYPE]->(t:OntoKernelRelationType {namespace:$namespace,workspaceId:$workspaceId}) RETURN properties(t) AS t ORDER BY t.position`,{key:r.key});
@@ -73,24 +81,31 @@ class GraphTransaction implements KernelTransaction {
   async saveModel(record:ModelRecord):Promise<void>{
     const d=record.definition,modelKey=this.key('model',d.modelId,d.version),revisionKey=this.key('modelRevision',d.modelId,d.version,record.revision);
     await this.query(`MERGE (i:OntoKernelEntity:OntoKernelModel {key:$modelKey}) ON CREATE SET i.namespace=$namespace,i.workspaceId=$workspaceId,i.modelId=$modelId,i.version=$version
-      CREATE (r:OntoKernelEntity:OntoKernelModelRevision {key:$revisionKey,namespace:$namespace,workspaceId:$workspaceId,modelId:$modelId,version:$version,revision:$revision,status:$status,digest:$digest})
-      CREATE (i)-[:HAS_REVISION]->(r) SET i.currentRevision=$revision`,{modelKey,revisionKey,modelId:d.modelId,version:d.version,revision:record.revision,status:record.status,digest:record.digest});
+      MERGE (r:OntoKernelEntity:OntoKernelModelRevision {key:$revisionKey})
+      SET r.namespace=$namespace,r.workspaceId=$workspaceId,r.modelId=$modelId,r.version=$version,r.revision=$revision,r.status=$status,r.digest=$digest,r.definition=$definition
+      MERGE (i)-[:HAS_REVISION]->(r) SET i.currentRevision=$revision`,{modelKey,revisionKey,modelId:d.modelId,version:d.version,revision:record.revision,status:record.status,digest:record.digest,definition:JSON.stringify(d)});
+    // Every node below merges on its stable key: an intent replay after a partial failure must be a
+    // no-op, not a uniqueness violation that keeps the mirror permanently behind.
     for(const [position,type] of d.objectTypes.entries()){
       const typeKey=this.key('objectType',d.modelId,d.version,record.revision,type.id);
       await this.query(`MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,key:$revisionKey})
-        CREATE (t:OntoKernelEntity:OntoKernelObjectType {namespace:$namespace,workspaceId:$workspaceId,key:$typeKey,id:$id,position:$position}) CREATE (m)-[:HAS_OBJECT_TYPE]->(t)`,{revisionKey,typeKey,id:type.id,position});
+        MERGE (t:OntoKernelEntity:OntoKernelObjectType {key:$typeKey}) SET t.namespace=$namespace,t.workspaceId=$workspaceId,t.id=$id,t.position=$position
+        MERGE (m)-[:HAS_OBJECT_TYPE]->(t)`,{revisionKey,typeKey,id:type.id,position});
       for(const [position,p] of type.properties.entries())await this.query(`MATCH (t:OntoKernelObjectType {namespace:$namespace,workspaceId:$workspaceId,key:$typeKey})
-        CREATE (p:OntoKernelEntity:OntoKernelPropertyDefinition {namespace:$namespace,workspaceId:$workspaceId,key:$key,id:$id,kind:$kind,required:$required,position:$position}) CREATE (t)-[:HAS_PROPERTY]->(p)`,{typeKey,key:this.key('property',d.modelId,d.version,record.revision,type.id,p.id),...p,position});
+        MERGE (p:OntoKernelEntity:OntoKernelPropertyDefinition {key:$key}) SET p.namespace=$namespace,p.workspaceId=$workspaceId,p.id=$id,p.kind=$kind,p.required=$required,p.position=$position
+        MERGE (t)-[:HAS_PROPERTY]->(p)`,{typeKey,key:this.key('property',d.modelId,d.version,record.revision,type.id,p.id),id:p.id,kind:p.kind,required:p.required,position});
     }
     for(const [position,type] of d.relationTypes.entries()){
       const typeKey=this.key('relationType',d.modelId,d.version,record.revision,type.id);
       await this.query(`MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,key:$revisionKey})
-        CREATE (t:OntoKernelEntity:OntoKernelRelationType {namespace:$namespace,workspaceId:$workspaceId,key:$typeKey,id:$id,position:$position}) CREATE (m)-[:HAS_RELATION_TYPE]->(t)`,{revisionKey,typeKey,id:type.id,position});
+        MERGE (t:OntoKernelEntity:OntoKernelRelationType {key:$typeKey}) SET t.namespace=$namespace,t.workspaceId=$workspaceId,t.id=$id,t.position=$position
+        MERGE (m)-[:HAS_RELATION_TYPE]->(t)`,{revisionKey,typeKey,id:type.id,position});
       for(const [position,role] of type.roles.entries()){
         const roleKey=this.key('role',d.modelId,d.version,record.revision,type.id,role.id);
         await this.query(`MATCH (t:OntoKernelRelationType {namespace:$namespace,workspaceId:$workspaceId,key:$typeKey})
-          CREATE (r:OntoKernelEntity:OntoKernelRoleDefinition {namespace:$namespace,workspaceId:$workspaceId,key:$roleKey,id:$id,objectTypeIds:$objectTypeIds,min:$min,max:$max,maxRelationsPerObject:$limit,position:$position}) CREATE (t)-[:HAS_ROLE]->(r)`,{typeKey,roleKey,...role,limit:role.maxRelationsPerObject??null,position});
-        for(const id of role.objectTypeIds)await this.query(`MATCH (r:OntoKernelRoleDefinition {namespace:$namespace,workspaceId:$workspaceId,key:$roleKey}), (t:OntoKernelObjectType {namespace:$namespace,workspaceId:$workspaceId,key:$typeKey}) CREATE (r)-[:ALLOWS_TYPE]->(t)`,{roleKey,typeKey:this.key('objectType',d.modelId,d.version,record.revision,id)});
+          MERGE (r:OntoKernelEntity:OntoKernelRoleDefinition {key:$roleKey}) SET r.namespace=$namespace,r.workspaceId=$workspaceId,r.id=$id,r.objectTypeIds=$objectTypeIds,r.min=$min,r.max=$max,r.maxRelationsPerObject=$limit,r.position=$position
+          MERGE (t)-[:HAS_ROLE]->(r)`,{typeKey,roleKey,...role,limit:role.maxRelationsPerObject??null,position});
+        for(const id of role.objectTypeIds)await this.query(`MATCH (r:OntoKernelRoleDefinition {namespace:$namespace,workspaceId:$workspaceId,key:$roleKey}), (t:OntoKernelObjectType {namespace:$namespace,workspaceId:$workspaceId,key:$typeKey}) MERGE (r)-[:ALLOWS_TYPE]->(t)`,{roleKey,typeKey:this.key('objectType',d.modelId,d.version,record.revision,id)});
       }
     }
   }

@@ -37,14 +37,14 @@ export function canonicalDigest(value:unknown):string {
 function entries(values:unknown):asserts values is any[]{if(!Array.isArray(values))fail('INVALID_DEFINITION');}
 function unique(values:{id:string}[]){const ids=new Set<string>();for(const item of values){identifier(item?.id);if(ids.has(item.id))fail('DUPLICATE_DEFINITION');ids.add(item.id);}}
 export function validateModel(model:ModelDefinition,publish:boolean):void {
-  canonicalDigest(model);shape(model,['modelId','version','objectTypes','relationTypes']);identifier(model?.modelId);identifier(model?.version);
+  canonicalDigest(model);shape(model,['modelId','version','objectTypes','relationTypes','sections']);identifier(model?.modelId);identifier(model?.version);
   entries(model.objectTypes);entries(model.relationTypes);if(!model.objectTypes.length)fail('EMPTY_MODEL');
   unique(model.objectTypes);unique(model.relationTypes);
-  for(const type of model.objectTypes){shape(type,['id','properties']);entries(type.properties);unique(type.properties);for(const p of type.properties){
-    shape(p,['id','kind','required']);
-    if(!['string','number','boolean'].includes(p.kind)||typeof p.required!=='boolean')fail('INVALID_PROPERTY');
+  for(const type of model.objectTypes){shape(type,['id','properties','name','key','parentId','description']);entries(type.properties);unique(type.properties);for(const p of type.properties){
+    shape(p,['id','kind','required','name','key','origin','description']);
+    if(!['string','number','boolean','date','enum','reference'].includes(p.kind)||typeof p.required!=='boolean')fail('INVALID_PROPERTY');
   }}
-  for(const type of model.relationTypes){shape(type,['id','roles']);entries(type.roles);unique(type.roles);if(!type.roles.length)fail('EMPTY_ROLES');
+  for(const type of model.relationTypes){shape(type,['id','roles','name','from','to','cardinality','direction','condition','description']);entries(type.roles);unique(type.roles);if(!type.roles.length)fail('EMPTY_ROLES');
     for(const role of type.roles){
       shape(role,['id','objectTypeIds','min','max','maxRelationsPerObject']);
       entries(role.objectTypeIds);const seen=new Set<string>();for(const id of role.objectTypeIds){identifier(id);if(seen.has(id))fail('DUPLICATE_DEFINITION');seen.add(id);}

@@ -20,6 +20,7 @@
     "migrate:recognition": "node scripts/migrate-recognition.mjs",
     "backfill:recognition": "tsx scripts/backfill-recognition-data.ts",
     "migrate:personal-ai": "node scripts/migrate-personal-ai.mjs",
+    "migrate:knowledge": "node scripts/migrate-knowledge.mjs",
     "test:recognition": "tsx --test --test-concurrency=1 tests/recognition*.test.ts",
     "test:data-registration-browser": "tsx --test --test-concurrency=1 tests/data-registration-browser.test.ts",
     "test:recognition-link-browser": "tsx --test --test-concurrency=1 tests/ontology-link-browser.test.ts",

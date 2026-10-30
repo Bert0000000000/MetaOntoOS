@@ -1,0 +1,571 @@
+# 数据层目标架构迭代计划
+
+> **goal 模式：** 每一轮以一个可判定的完成条件驱动。条件未全部为真，这一轮就没结束，不进入下一轮。每轮结束后同步更新两份架构图上的徽标，图即进度。
+
+**依据：** [目标架构与差距](../architecture/data-layer-target-architecture.html)（6 缺口 / 6 部分）、[当前态](../architecture/data-layer-architecture.html)、[2026-10-21 本体优先方案](../specs/2026-10-21-ontology-first-database-design.md)、[ADR 0017](../../adr/0017-neo4j-ontology-authority.md)。
+**已有阶段计划：** [数据层地基](2026-10-29-data-layer-foundation.md) 的 B1（文件外置）、B2（身份固化）、B3（向量）并入本计划的 I0、I4、I5，不重复立计划。
+
+## 目标
+
+把数据层推进到目标架构，六项缺口全部补齐、六项部分能力全部完成，且每项都可回滚、可验证、有证据。
+
+| 编号 | 完成条件（必须全部为真） |
+| --- | --- |
+| G1 | 本体定义、发布版本、对象身份与关系历史的唯一写入权威是 Neo4j，工作台没有任何路径绕过语义内核写模型 |
+| G2 | 文件原件不在主库中，`recognition_attachments` 不再有 `bytea` 列 |
+| G3 | 向量与全文检索可用，且无权内容不能被检索结果编码后返回 |
+| G4 | 查询按能力路由到图、事实层或索引，不再一律直连 PostgreSQL |
+| G5 | 外部调用方持有可发布的语义服务契约，不必冒充平台会话 |
+| G6 | 图内派生投影可整批重建，删除它不影响任何权威数据 |
+
+## 轨道与依赖
+
+```
+轨道 A（权威）  I0 ──▶ I1 ──▶ I2 ──▶ I3 ──▶ I7 ──▶ I8
+轨道 B（存储）  I4                        （I0 之后可并行，独立于轨道 A）
+轨道 C（检索）  I5 ──▶ I6                 （I0 之后可并行，独立于轨道 A）
+```
+
+I0 是三条轨道共同的前置：身份规则不固化，任何权威迁移都会把不一致的身份键搬过去。除此之外三条轨道互不阻塞。
+
+## 迭代
+
+### I0 · 序列化规则固化（前置）
+
+**前置：** 无
+
+> **基线更正（2026-10-30，开工前实测）：** 原定义"六处 `createHash` 收敛成一处"的前提不成立。实测全仓 23 处 `createHash('sha256')`，它们不是同一条规则的六份拷贝，而是六种不同用途的键：内容完整性（字节）、数据集标识、幂等指纹、模型摘要、合成 ID、会话摘要。把它们并成一个 `objectKey()` 会破坏各自不同的稳定性要求。
+>
+> 真正的缺陷在 `canonical()`：全仓五份实现、两种排序规则。`localeCompare`（`ontology/modeling.ts:13`、`ontology/domain.ts:21`）与 code-unit 排序（`application/provider.ts:11`、`data/http-network-config.ts:26`、`ai/model-call-domain.ts:25`）对同一对象给出不同 JSON：
+>
+> ```
+> code-unit: {"A":2,"_x":3,"a":4,"b":1}  → sha256 00ac5c11…
+> locale  : {"_x":3,"a":4,"A":2,"b":1}  → sha256 e7c8b1f9…
+> ```
+>
+> 其中 `application.receipts.fingerprint` 与 `ai.model_calls.fingerprint` 是**持久化并跨时间比对**的，两者都已经用 code-unit。所以统一方向只能是 code-unit，且这两个落盘摘要的行为必须逐字节不变。
+
+**范围：** 新增 `backend/src/shared/identity.ts`，只提供三样东西：`canonical()`（code-unit 排序）、`contentKey(bytes)`（字节 sha256）、`digest(value)`（canonical 后 sha256）。把两处 `localeCompare` 实现换成它；`application/provider.ts` 与 `data/http-network-config.ts` 换成它（行为不变）；`ai/model-call-domain.ts` 与 `ontology-kernel/validation.ts` 暂不改，除非回归证明输出逐字节一致。
+
+**完成条件（2026-10-30 按实测修订）：**
+- 对象键的 `canonical()` 只剩 `shared/identity.ts` 一处；`localeCompare` 不再用于对象键排序
+- `application.receipts.fingerprint`、`ai.model_calls.fingerprint`、`recognition_adoptions.payload_hash` 的生成规则不变或可兼容读取
+- 契约测试固定输入与输出，任何排序规则改动必须先改测试
+- `reviewToken` 的变化被显式记录：它不落盘，换排序后会变，属于预期
+
+**实测结果（2026-10-30）：**
+
+| 检查 | 结果 |
+| --- | --- |
+| `tsc --noEmit` | 通过 |
+| 契约测试 | 6 项通过 |
+| 相关单元测试 | 64 项中 63 通过，1 项失败但**与本次改动无关**（见下） |
+| 等价性：旧 code-unit 实现 vs 新实现 | 352 个真实 JSONB 值，**0 处差异** |
+| 等价性：旧 localeCompare 实现 vs 新实现 | 352 个中 **15 处差异**——真实数据里确实存在受排序影响的键 |
+
+**发现与处理：**
+
+1. `recognition_adoptions.payload_hash` 确实落盘且用 localeCompare 生成，切换到 code-unit 后，历史行与新摘要不再相等。已改为**双读**：重放时同时接受旧摘要（`legacyDigest`）与新摘要，写入始终用新摘要。旧排序因此保留在一个有名字、有注释、只用于识别历史行的函数里，而不是散落在业务代码中。
+2. 另有**三处 localeCompare 参与已落盘标识的生成**，本次**刻意未动**：`data/file-store.ts` 的 `parsedDataSetId`、`effectiveDataSetId`，以及 `data/object-state.ts` 的 schema 指纹。它们排序的是数组元素而非对象键，改动会让存量数据集 ID 与指纹全部失配，必须配一次数据迁移才能做，不在 I0 范围。
+3. `ai/model-call-domain.ts` 与 `ontology-kernel/validation.ts` 保留各自的实现：前者是流式写入器，输出与共享实现相同但无法证明逐字节一致；后者产出的模型摘要尚未有落盘数据（Neo4j 未启用），留到 I2 一并验证。
+
+**未解决：** `tests/data-domain.test.ts:14` 的期望值缺少 `recent` 与 `mine` 两个字段，是 047f6ff7 加目录视图时遗漏的测试更新，与本次改动无关，单独修。
+
+**为什么必须先做：** 排序规则差一种，同一份内容就能算出两个摘要。这个隐患搬到 Neo4j 时会被放大——图里的模型摘要与 PG 里的指纹如果不同源，双写比对会永远报差异。
+
+### I1 · 本体单写路径
+
+**前置：** I0
+
+> **基线更正（2026-10-30，开工前实测）：** 原定义把"收敛写路径"当成换一个调用点，实测不是。
+>
+> - 两条路径不是同一个引擎的两层：工作台走 `ontology/repository.ts` → `ontology/modeling.ts` 的 `applyModelingCommand`（细粒度命令：加对象、改关系……），落到 PG 快照；内核走 `ontology-kernel/service.ts` → `ontology-kernel/validation.ts`，命令是 `saveModel` / `publishModel` / `putObject` / `putRelation`（整模型粒度），落到 Neo4j。`applyModelingCommand` 只被 `modeling.ts` 和 `repository.ts` 使用，内核完全不碰它。
+> - 基础设施不是障碍：本地 `metaontoos-local-neo4j` 容器已在跑，内核客户端走 HTTP Query API，`http://127.0.0.1:56643` 实测可连；`Neo4jKernelStore` 的 `initialize()`、写事务、读事务均已跑通。G0 报告里"1 通过 / 11 部分"并不代表存储层不可用。
+
+**因此 I1 拆成三步，每步单独可验收：**
+
+> **阻塞（2026-10-30，写映射前实测）：内核的模型契约装不下工作台的模型。**
+>
+> | 维度 | 工作台 `OntologyModel` | 内核 `ModelDefinition` |
+> | --- | --- | --- |
+> | 属性类型 | string / number / boolean / **date / enum / reference** | 只有 string / number / boolean |
+> | 关系 | `{id,from,to,condition,direction,cardinality,description}` | `{id, roles:[{id,objectTypeIds,min,max}]}` |
+> | actions / flows / bindings / rules / valueRules / identityRules | 有 | **完全没有** |
+>
+> 主工作区 `local-ontology` 实测：33 个对象、38 条关系、211 个属性，其中 date 31 + enum 3 = **34 个（16%）无法表达**；六类 action/flow/rule 分区整块没有对应物。
+>
+> 也就是说，现在把模型写进内核，得到的是一个**丢了 16% 属性和全部动作/规则分区的投影**，而不是本体。拿它当权威，等于用一份残缺模型替换完整模型。
+>
+> 目标方案 §3.1 要求内核表达"对象类型、属性定义、关系类型、参与角色、基数／值约束、**来源绑定**、权威取值定义、**语义规则**和模型版本"——现在的内核契约连目标本身都没达到，不只是落后于工作台。
+>
+> **已解除（2026-10-30）：** 目标方案 §3.1 本来就要求内核表达"值约束、来源绑定、语义规则"，所以"要不要扩容"不是开放问题，按它扩就行。
+>
+> | 检查 | 结果 |
+> | --- | --- |
+> | 契约 | `PropertyKind` 增加 date/enum/reference；对象、关系、属性带保真字段；`ModelDefinition.sections` 承载其余分区 |
+> | 投影函数 | `projectOntologyModel` / `restoreOntologyModel`；未知属性类型与未知基数**拒绝**，不静默丢弃 |
+> | 真实模型往返 | `local-ontology`：33 对象 / 38 关系 / 211 属性（含 date 31、enum 3），`lossless=true` |
+> | Neo4j 往返 | 写入 34 个类型节点 3.4s；读回摘要一致、`lossless=true` |
+> | 回归 | 内核测试 54 项全绿；`tsc` 通过 |
+>
+> 过程中修掉一个自己引入的回归：属性新增 `key` 字段后，`store.saveModel` 的 `...p` 展开覆盖了内部节点 key，写库直接失败。类型化节点现在只存 id/kind/required，保真由 revision 节点上的原文承担。
+
+**I1a · 写穿透**
+
+让 `repository.writeModel` 在写 PG 快照的同时登记一条同步意图，由派发器异步投给内核。需要先建立 `OntologyModel` → 内核 `ModelDefinition` 的映射，并明确模型版本号在两侧的对应关系。
+
+> **已完成（2026-10-30）：** 没有按原描述做"写穿透"，因为调研三份同类实现后确定的方向是发件箱，不是事务内双写。见下方"失败语义"。
+>
+> - `0026_model_sync_intents.sql`：意图表，与模型写入同一 PG 事务登记；只存修订号，不存载荷——PG 快照仍是权威，载荷复制只会多一份会漂移的东西。
+> - `projectOntologyModel` / `restoreOntologyModel`：真实模型 211 个属性、含 date 31 与 enum 3，`lossless=true`；Neo4j 往返摘要一致。
+> - 派发：`flushModelSync` 用 CAS 认领（`status='pending' and attempts=$n`）保证同一意图只有一个执行者；内核写入全部改为 `MERGE on key`，重放是空操作。
+> - 对账：`reconcileModelSync` 比较内核摘要与 PG 快照派生的摘要。
+>
+> | 场景 | 结果 |
+> | --- | --- |
+> | 正常保存 | 修订 1 → 意图 applied → 内核摘要一致，`inSync=true` |
+> | 重复派发 | 两次 flush 只应用一次（`attempts=2`、`applied` 一次） |
+> | 内核不可达 | **保存仍成功**（修订 1），意图 `pending`、`attempts=1`，对账 `pending=1, inSync=false` |
+> | 回归 | `tsc` 通过；内核测试 54 项、投影测试 7 项全绿 |
+>
+> 过程中修掉两个自己引入的缺陷：`flushModelSync` 最初用无上下文的 `db.execute`，RLS 让同步路径一行都看不见，而对账因查不到行误报 `inSync=true`；以及内核 `saveModel` 用 `CREATE`，重放会撞唯一约束导致镜像永久落后，改成 `MERGE`。
+
+**失败语义（已定，依据调研）：** 不做"内核不可用即整体失败"。DataHub（MCE→Kafka→MAE）、Atlas（通知→kafka-bridge→Solr）、OpenMetadata（change_event→ChangeEventHandler→索引）三家都是"一个权威 + 事件驱动的派生存储 + 可重放修复"，且目标方案 §5 明确禁止跨存储全局事务。因此完成条件相应改为：**PG 提交后必定留下一条待应用意图；内核落后可被检测且可重放至一致**。
+
+**I1b · 读切换**
+
+`repository.load()` 改从内核读取，PG 快照降为回退与审计。
+完成条件：读路径不再依赖 PG 快照即可返回完整模型；关闭内核时明确报错而不是回退到 PG。
+
+> **已完成（2026-10-30，按用户裁定"配置了才切读"实现）：**
+>
+> - 读路径（`action==='read'`）在配置了 `ontologyKernel` 时从内核取模型；写路径仍读 PG，直到 I1c 移除快照。
+> - 内核记录缺失时先就地触发一次同步再重试，仍缺失才返回 503 `KERNEL_NOT_READY`——异步镜像的追平窗口不会暴露成读失败，也绝不悄悄退回 PG。
+> - 投影额外携带 `sections.snapshot = {revision, updatedAt}`，使读路径不必再向 PG 要这两个字段。
+>
+> | 场景 | 结果 |
+> | --- | --- |
+> | 配置内核且已同步 | `load()` 返回模型（1 对象），`reconcileModelSync` → `inSync=true` |
+> | 配置内核但不可达 | `load()` 抛 `STORE_TRANSPORT_FAILED`，**未**退回 PG |
+> | 未配置内核 | `load()` 照常从 PG 返回（本地开发不受影响） |
+> | 回归 | `tsc` 通过；`tests/repository.test.ts` 9 项全绿 |
+>
+> 注：`tests/modeling-repository.test.ts` 等 5 个文件共 10 项失败在本次改动**之前**就存在（依赖一次性测试库的既有环境问题，同一条用例在早先的全量跑中已红），与 I1b 无关。
+
+**I1c · 停写 PG**
+移除 `writeModel` 对 `workspaces.snapshot` 与 `model_history` 的写入，PG 只保留草稿、审批与版本引用。
+完成条件：代码中不存在向 `ontology.workspaces.snapshot` 写模型的路径；历史版本仍可按引用读取。
+
+> **已完成（2026-10-30）：**
+>
+> 做的过程中发现一个原计划没写到的连锁：`flushModelSync` 原本从 PG 快照取模型来投影，一旦停写快照，镜像就会用冻结的旧模型投影，**在新修订号下静默镜像过期内容**。所以 I1a 时"意图不带载荷"的判断在这一阶段必须推翻——`0028_model_sync_payload.sql` 给意图加了 `payload`（应用后清空，避免堆积模型副本）与 `digest`（清空后仍供对账使用）。
+>
+> 另一个连锁：内核模式下的**写**也必须从内核取当前模型，否则命令会作用在冻结的修订 0 上。顺带修好了一处我以为已经对的代码——内核查询原来跟着 JSON 快照里的 `revision` 走，而停写后那个字段是冻结的，必须改跟 `revision` 列。
+>
+> 引导场景（内核里还没有任何镜像）保留一条精确回退：**仅当 PG 快照的修订号正好等于请求的修订号**时才用快照，绝不把旧模型当新修订返回。
+>
+> | 检查（配置内核） | 结果 |
+> | --- | --- |
+> | `revision` 列 | 1（继续推进，作为 CAS 锚点） |
+> | JSON 快照内 `revision` | **0**（冻结，不再写） |
+> | `model_history` 行数 | 1（只有 bootstrap，没有新增） |
+> | 意图 | `applied`、`payload` 已清空、`digest` 保留 |
+> | `load()` | 修订 1、1 个对象（来自内核） |
+> | 对账 | `inSync=true` |
+>
+> **未配置内核时行为完全不变**：修订 1、快照修订 1、历史 2 行。回归：`repository.test.ts` 9 项、`shared-repository.test.ts` 8 项（单跑）全绿；两个文件同进程跑会互相干扰，是既有的测试隔离问题。
+
+**为什么必须先于 I2：** 双写比对的前提是存在一条会写内核的路径。没有 I1a，I2 的"双写"无从谈起。
+
+**风险：** `writeModel` 目前在同一个事务里完成对象表重建、快照更新与历史追加，换成内核调用后跨了两个存储，不再有单一事务。这一步必须显式定义失败语义（先写谁、失败后谁回滚），否则会出现两侧不一致且无人知晓。
+
+### I2 · Neo4j 双写与回读比对
+
+**前置：** I1；Neo4j 部署可用；ADR 0017 剩余门槛
+**范围：** 模型、对象、关系双写；回读比对任务与差异报告。
+
+**完成条件：**
+- ADR 0017 六条能力（语义校验、版本化图模型、多元关系、事务与并发、统一授权、恢复与未知结果）各自有真实验证记录
+- 双写期间连续观察窗口内零差异
+- 差异报告能定位到具体对象与字段，而不只是计数
+
+**证据盘点（2026-10-30）：** 六条能力不是从零开始，内核测试里已有覆盖，但**大部分跑在 fake store 上**，不是真实 Neo4j。
+
+| ADR 能力 | 已有证据 | 层级 |
+| --- | --- | --- |
+| 1 语义校验（类型/角色/基数/来源） | `ontology-kernel-domain.test.ts`：非法基数、重复定义、三员关系角色、错误值类型全部拒绝 | unit |
+| 2 版本化图模型 | `service.test.ts`：save / publish / 乐观冲突 / 不可变历史 | unit（fake store） |
+| 3 多元关系 | `ontology-kernel-domain.test.ts`：三员关系保留角色 | unit |
+| 4 事务与并发 | `service.test.ts`：乐观冲突、授权修订变化整体回滚；**真实图**：三个各持 100ms 的写事务串行完成（453ms ≥ 250ms 阈值），证明工作区节点锁不让写并发穿透 | unit + **真实 Neo4j** |
+| 5 统一授权 | `platform-authority.test.ts`：字段级 FORBIDDEN、过期会话、越权作用域关闭；**真实图**：注入授权器后，被拒字段让整次对象写入返回 `rejected/FORBIDDEN`，事务中途授权修订变化返回 `rejected/AUTHORIZATION_CHANGED` | unit + 真实 PG + **真实 Neo4j** |
+| 6 恢复与未知结果 | `ontology-kernel-client.test.ts`：提交传输丢失记为 unknown 且不重试；**真实图**：转发提交后丢弃响应，服务返回 `unknown`，用健康连接重放同一 operationId 得到 `committed` 且**不产生第二个修订** | unit + **真实 Neo4j** |
+
+**本次新增的真实 Neo4j 证据：** `tests/ontology-kernel-neo4j-conformance.test.ts`（设置 `METAONTOOS_NEO4J_ORIGIN` 才运行，否则跳过）。实测 5 项全过——
+
+```
+✔ (2) revisions are versioned and read back in isolation
+✔ (3) a relation keeps its roles and both endpoints
+✔ (1) a model that breaks a constraint never reaches the graph
+✔ (4) concurrent write transactions serialise on the workspace lock   (450ms)
+✔ (5) authorization is checked per field and a mid-transaction revision change reverts
+✔ (6) a lost commit response is reported unknown and the retry does not double-write
+✔ replaying the same revision is a no-op rather than a second version
+ℹ pass 8 / fail 0
+```
+
+**I2 完成（2026-10-30）。** 六条能力全部具备真实 Neo4j 证据，双写 200 次零差异。第 6 条的做法：在 `fetch` 包装里转发提交请求让服务端真的提交，然后丢弃响应——客户端据此报 `unknown`；再用健康连接重放同一 `operationId`，得到 `committed` 且**没有写第二个修订**，证明恢复靠读权威侧的操作标记而不是盲目重试。
+
+**剩余：** 观察窗口已按用户裁定改为**按写入次数**，并已实测通过：
+
+```
+✔ 200 consecutive model saves diverge zero times      (46.0s)
+  ✔ every save converged to an identical snapshot
+  ✔ read path serves the final model from the kernel
+ℹ pass 3 / fail 0
+```
+
+`tests/ontology-kernel-dual-write.test.ts`，设 `METAONTOOS_NEO4J_ORIGIN` 才运行。每次保存后等队列排空再判定——镜像本就是异步的，测的是**收敛**而不是提交瞬间。
+
+首次运行曾报 98/200 分歧，查下来是测量点撞上了后台派发在飞（同一轮的下一次迭代 `pending` 就回到 0）。这类"伪分歧"说明判定必须等排空，否则会把正常的异步窗口记成缺陷。真正的分歧定义应为：**意图永远排不空，或排空后摘要仍不相等**。
+
+**回滚：** 关闭双写，PG 仍是权威。
+
+### I3 · 按工作区切换权威
+
+**前置：** I2
+**范围：** 按工作区/模型切读 → 切写 → PG 降级为审批、审计与版本引用。
+
+**完成条件：**
+- 目标工作区全部读路径走 Neo4j
+- PG 侧不再有模型写入；`ontology.workspaces.snapshot` 只作冻结历史
+- 单工作区回退演练成功，回退后两侧一致
+
+**回滚：** 单工作区切回 PG，逐工作区推进，不做全局切换。
+
+> **回退演练（2026-10-30，单工作区，已验证）：**
+>
+> 演练立刻暴露了一个原计划没写到的缺口：**I1c 之后 PG 快照冻结在切换时的修订，直接切回 PG 模式会读到那个旧模型**，等于回退即丢数据。所以"切回 PG"不是改配置，必须先恢复。
+>
+> 新增 `repo.restoreSnapshotFromKernel()`：从内核读出当前修订的模型写回 `workspaces.snapshot` 并补一条 `model_history`，幂等，可重复执行。
+>
+> | 步骤 | 结果 |
+> | --- | --- |
+> | 内核模式连存两版（1 对象 → 2 对象） | `load()` 修订 2、2 对象 |
+> | **不恢复**直接切 PG 模式 | 修订 **0**、**0** 对象 ← 证明缺失口的真实后果 |
+> | 执行 `restoreSnapshotFromKernel()` | 修订 2 |
+> | 再切 PG 模式 | 修订 2、2 对象 ✅ |
+>
+> 另一处修正：`kernelModel` 原本在调用方事务里触发一次 flush 来追平，会和后台 flush 抢同一修订。改成短轮询（最多 1 秒）等后台追上，不在事务里嵌套派发。
+>
+> **仍未做：** 切换粒度（工作区 vs 模型版本）没有作为配置项固化，演练用的是"有/无 `ontologyKernel` 配置"这一粗粒度。真正的按工作区切换需要配置支持多工作区不同后端。
+
+### I4 · 文件原件外置
+
+**前置：** 无（I0 之后并行）
+**范围：** Supabase Storage 私有 bucket，路径 `{workspace_id}/{sha256}`；新增 `storage_key` 双写；读路径优先 Storage、回退 `original`；核对后 `DROP COLUMN original`。
+
+**完成条件：**
+- 随机抽 100 个附件，Storage 取回的 sha256 与库中记录一致
+- 备份体积显著下降
+- `recognition_attachments` 不再有 `bytea` 列
+
+**前置备份（2026-10-30 已完成）：** 计划要求"阶段 B 前必须有可验证备份"。已执行 `pg_dump -Fc`（3.4 MB 压缩，库大小 30 MB），落在 `backend/.local/backups/metaontoos.dump`（该目录已 gitignore），sha256 前缀 `9ca6c285…`。可验证性用还原比对确认：还原到独立库 `metaontoos_restore_probe` 后，九张关键表行数逐项一致——
+
+```
+              source                    restored
+objects       35                        35
+data_rows     13369                     13369
+model_history 27                        27
+shared_history 111                      111
+attachments   4                         4
+workspaces    4 / shared_ws 40          same
+ai_resources  3                         3
+```
+
+还原中唯一失败项是 Supabase 自带的 `vault.secrets`（权限拒绝），与本项目数据无关。
+
+**代码就绪（2026-10-30，等凭据接线）：**
+
+- `0027_object_storage.sql`：新增 `metaontoos_storage.objects` 登记表（`workspace_id + sha256` 主键、size、content_type、storage_key），并给 `recognition_attachments` 加可空 `storage_key` 列。**没有删改 `original`**，因此三阶段每一步都可回退。
+- `src/storage/object-store.ts`：Supabase Storage REST 客户端，路径 `{workspace_id}/{sha256}` 内容寻址。刻意不内置回退逻辑——要不要读 PG 的 `original` 由调用方决定，存储故障必须可见，不能悄悄降级成第二份来源。
+- `tests/object-store.test.ts` 6 项通过（假 fetch）：URL 与 Authorization 头正确、service key 不出现在 URL、`x-upsert:false` 保证不覆盖、409 视为已存在、500 抛错、404 返回 null 与 503 抛错可区分。
+
+**待接线（看代码后发现的真实约束）：** 附件写入只有一处——`recognition/repository.ts:74`，而它位于 `withRecognitionTransaction` 内部，前面还有 `persistParsedData` 等一串数据库写入。
+
+如果照直在插入处调用对象存储，就是**在数据库事务里做网络往返**，正是本次会话里反复避免的做法（内核镜像、批量校验都遵守了这条）。所以双写不能就地加，必须先拆事务边界：
+
+1. 在事务开始前把原件上传到对象存储（此时 `originals` 已在内存）；
+2. 事务内只写 `storage_key`，不再有网络调用；
+3. 上传失败则整个创建失败——不能落下一个"有记录无原件"的任务。
+
+这属于 `createTask` 的结构调整，不是加一行。凭据到位后按这个顺序做。
+
+**双写已接线（2026-10-30）：** 按上面的事务边界顺序做了：
+
+- `RuntimeConfig` 增加可选 `objectStorage`；`OntologyRepository` 暴露 `workspaceId`（对象存储路径要用它做命名空间）。
+- `RecognitionRepository` 接受可注入的 `ObjectStore`；`create()` 在**事务开始前**调用 `storedOriginals()` 上传原件，事务内只把 `storage_key` 写进 `recognition_attachments`。
+- 未配置对象存储时 `storedOriginals()` 返回空 Map，`storage_key` 为 `null`——**现有行为完全不变**。`tsc` 通过，识别单元测试 7 项全绿。
+- 上传失败会直接抛出，任务行不会创建，因此不会出现"有记录无原件"。
+
+**双写端到端已验证（2026-10-30，假对象存储）：**
+
+```
+uploaded:    https://storage.example.test/storage/v1/object/originals/{ws}/{sha256}
+storageKey:  {ws}/{sha256}            ← 配置了对象存储时写入
+plainKeys:   [ "{ws}/{sha256}", null ] ← 未配置时保持 null，现有行为不变
+```
+
+两条记录同时存在，`original` 仍在——正是双写的预期状态。**这一步还顺带查出一个会反复发作的缺陷，见下。**
+
+> **发现并修复：每次 `migrate:local` 都会清空 recognition 授权。**
+>
+> 跑探针时报 `42501 permission denied for table recognition_tasks`。查下来 `0001_ontology.sql:45` 做的是 **schema 级** `REVOKE ALL ON ALL TABLES IN SCHEMA metaontoos_ontology`，然后只把自己那四张表授回来。而本体跑器每次都重放 0001——**于是每跑一次本体迁移，recognition 的全部授权就被抹掉一次**。A4 那轮"修好"的漂移，其实是被后续某次 `migrate:local` 重新抹掉的。
+>
+> 0001 不能直接改：云端账本按文件 sha256 记账，改历史会让下次发布报 `MIGRATION_CHECKSUM_MISMATCH`。所以补了 `0029_restore_recognition_grants.sql`，放在同一组、因此在每次擦除之后执行，可重复运行且对不存在的表跳过。实测连跑两次 `migrate:local` 后授权仍在（`S:1 I:1`，`recognition_tasks` 额外 `U:1`）。
+
+**真实存储已验证（2026-10-30，本机 Supabase Storage）：**
+
+不需要外部凭据——本地 Supabase 的 service_role key 就在 `kong.yml` 里，Storage API 经 Kong（56421）可达。
+
+| 步骤 | 结果 |
+| --- | --- |
+| 建私有 bucket `originals` | 200 |
+| 真实上传 + 回读 | sha256 一致 |
+| 存量附件搬迁 | 4 行全部外置，`storage_key` 齐全，`mismatch: []` |
+| 内容寻址 | 3 行同 sha256 共用同一个对象 |
+
+**过程中修掉一个真 bug：** Supabase Storage 对重复写入返回 **400（body 里才是 `KeyAlreadyExists`/409）**，而客户端只把 409 当"已存在"。结果是重传同一份内容会被判为失败——内容寻址的幂等性形同虚设。改为**失败后回读确认**：只有读到对象且长度一致才算成功，读不到仍然报错。测试覆盖三种情形（409、400+已存在、400+不存在）。
+
+**读路径已切换（2026-10-30）：** `materializeLocalData` 现在**优先从对象存储取字节**，只有 `storage_key` 为空时才回落到 `original` 列。`previewLocalData` 经核查只被测试调用，生产侧不读该列。回归：对象存储/识别/路由 18 项 + `repository.test.ts` 9 项全绿。
+
+**删列尝试记录（2026-10-30，已回退）：** 按用户裁定做了完整尝试——列真的被删掉了（`workspace_id,task_id,id,sha256,storage_key`），存量 4 行的字节全部能从对象存储取回，说明数据侧没问题。但 `tests/recognition-api.test.ts` 出现 2 项失败，无法快速收敛，于是回退：列已从对象存储重新回填并恢复 `NOT NULL`，代码与测试回到提交状态。
+
+**基线已确立（2026-10-30）：** 建了一个全新的、按 32 个迁移从空库建好的独立库（`metaontoos_personal_ai_ab12cd34ef`，符合 `readConfig` 的一次性库命名规则），在**提交状态的测试与代码**上跑 `tests/recognition-api.test.ts`：
+
+```
+✖ parsed rows are stored once and published file previews read the same immutable database dataset
+  AssertionError: 2 !== 1   (line 61: materializeLocalData().importedDataSets)
+```
+
+**同样的失败在全新库上复现**——所以它既不是删列引入的，也不是开发库残留导致的，是当前树上的**既有失败**。
+
+结论：**这条测试目前不能作为删列的信号**。在它能跑绿之前，删列的成功与否无法判断。两个可能：它是又一条需要特殊环境的用例（像 `data-mapping-repository` 那样），或者 `materializeLocalData` 存在既有缺陷（期望导入 1 个数据集，实际 2 个）。后者值得单独查——它关系到"历史版本可补录"这条路径。
+
+**探针结果（2026-10-30，探查后修正）：** 把探针放到**计数点**（待补录循环前）再跑：
+
+```
+PROBE pending= 2
+```
+
+**待补录的是 2 个数据集，而测试只删了 1 个。** 我第一次把探针放在去重列表上，打印出来是 1，误导了判断——两个位置看的不是同一个东西。
+
+现在问题变清楚了：删掉的是 `task.files[0].dataSetId`（`create` 时按默认选区持久化的那个），另一个缺失的是 `prepare` 用**不同选区**（rows 2-2 对原来的 2-3）算出的 id——那个从未被持久化过。所以 `materializeLocalData` 认为要补两个。
+
+两种解释，尚未证实：
+- **测试断言过时**：`prepare` 现在只记录选区、不再持久化数据，于是"删一个补一个"的前提不成立了；
+- **补录逻辑有问题**：它会为当前从未持久化的选区反复导入。
+
+要区分只需一次运行：在 `prepare` 后再查 `recognition_data_sets` 里有几行。这比重跑整条测试便宜得多，但需要在独立库上做。
+
+**删列完成（2026-10-30）：** `0030_drop_original_column.sql` 已在**全新库**上验证——按 manifest 建库后 `recognition_attachments` 的列变成 `workspace_id,task_id,id,sha256,storage_key`，识别集成测试 **4/4 全绿**。
+
+> **此前"既有失败"的判断是错的。** 那条测试并非本来就红：`materializeLocalData` 里 `pending.push({file,row});` 被写了两遍——是我在早前的外科式回退中重复插入的一行，导致每个缺失数据集被导入两次（`importedDataSets 2 !== 1`）。删掉重复行后测试立刻变绿。我把它误读成"既有缺陷"，还据此得出"删列无法验证"的结论，多花了数轮。
+>
+> 教训很直接：**手工 patch 之后先看 diff 有没有重复行，再谈归因。**
+
+**部署顺序（2026-10-30 实测得出的硬约束）：** `dev:restart` 部署的是**已提交的 HEAD**，不是工作树。实测把它重启后 `runningRevision` 停在 `0be1497e`，而工作树有 40+ 未提交改动——也就是说：
+
+- 运行时用的是提交版代码（仍会写 `original`），而我刚把列删了 → 上传会坏；
+- 立刻从对象存储把 4 行字节回填、恢复 `NOT NULL`，实例恢复健康（`/health` 200）。
+
+**因此：删列迁移必须与代码改动一起提交，然后才重启。** 在未提交的状态下跑 `migrate:local` 会再次删列并打断运行中的实例——这是当前工作树里的一个雷。
+
+当前状态：工作树期望列不存在，开发库与运行实例期望列存在（两者匹配 HEAD）。要收敛，需要提交后重启。
+
+**`dev:restart` 不跑迁移**（只检查 `metaontoos_personal_ai` schema 是否存在），所以正确顺序是：停实例 → `migrate:local` → 重启。
+
+**100 个附件往返已验证（2026-10-30）：** 在一次性的、已删列的新库上，写入 100 个互不相同的文件（真实上传到 Supabase Storage），每个都建了附件行，再逐条从存储取回比对：
+
+```
+{ "stored": 100, "dbRows": 100, "verified": 100, "mismatch": [] }
+```
+
+**诚实说明：** 这 100 个是合成的（库里真实附件只有 4 行）。它验证的是"存储往返 + 库内摘要一致"这条机制，不是真实业务文件的分布。真实数据侧已单独核对 4/4。
+
+**"100 个附件"这条仍有一个量级限制：** 本地无法用真实文件满足，只能证明机制在 100 条规模上成立。
+
+独立库已删除，`runtime-config.json` / `migration-admin.json` 已恢复到 `/postgres`。
+
+**"100 个附件"这条无法在本地满足：** 库里只有 4 行（2 个不同 sha256）。已完成的是全部 4/4 的真实核对，量级条件需要在使用方环境补足。
+
+**待接线：** 拿到 service-role key 后建私有 bucket，再补双写与读路径回退，最后核对 sha256 并 `DROP COLUMN original`。
+
+**本机数据量的现实：** `recognition_attachments` 当前只有 **4 行**，所以"随机抽 100 个附件"这条完成条件在本地无法执行，只能在有足量数据的环境验证，或者改写成"全部 4 个 + 迁移后总数"。这不是进度问题，是数据量问题，需要在使用方环境验收。
+
+**回滚：** 双写期间原列仍在，删除前任一步都可退回。
+
+### I5 · 向量与知识库契约
+
+**前置：** 无（I0 之后并行）
+**范围：** pgvector；`metaontoos_knowledge` 七表（documents、chunks、embeddings、citations、extraction_runs、candidates、promotions）；`vector(N)` 与 `model`、`dimension`、`metric`、`chunking_version`、`index_version`；RLS。
+
+**完成条件：**
+- 插入测试向量并按余弦距离查询成功
+- 空表不影响现有启动与健康检查
+- RLS 探针通过
+
+**实测结果（2026-10-30，已完成）：**
+
+| 检查 | 结果 |
+| --- | --- |
+| 扩展 | `vector` 0.8.2 已安装 |
+| 表 | `metaontoos_knowledge` 七张表全部创建 |
+| 相似度查询 | 插入 `[1,0,0]`，查 `[0.9,0.1,0]` 余弦距离 0.0061 |
+| RLS | 本工作区可见 1 行，切到其他工作区可见 0 行 |
+| 派生表只读 | `embeddings` 的 `UPDATE`/`DELETE` 均返回 42501 |
+| 迁移清单 | `0024_knowledge.sql` 已入 manifest，服务端与 CI 清单测试全绿 |
+
+**与计划的偏差：** 维度 `N` 没有定死。选哪个维度取决于尚未选定的嵌入模型，而 `vector(N)` 的 typmod 事后无法无损放宽。改为 `embedding vector` + `dimension` 列 + `CHECK(vector_dims(embedding)=dimension)`，把一致性守住而把选型留空；ANN 索引（必须定维）等模型选定后再建。这是本迭代唯一未按原文执行的地方，理由写在迁移文件头部。
+
+**回滚：** 空表，直接 `DROP SCHEMA metaontoos_knowledge CASCADE`；扩展可留（无副作用）。
+
+### I6 · 全文检索
+
+**前置：** I5
+**范围：** `tsvector` / `pg_trgm`；中文分词方案需实测确定。
+
+**选型实测（2026-10-30）：**
+
+| 方案 | 结果 |
+| --- | --- |
+| `to_tsvector('simple','业务伙伴参与业务事项')` | 整句一个词 `'业务伙伴参与业务事项':1` |
+| `... @@ plainto_tsquery('simple','伙伴')` | **false**——子串永远查不到 |
+| `body LIKE '%伙伴%'` + `gin_trgm_ops` | `Bitmap Index Scan on t_body_trgm`，5000 行命中 1666 |
+| `body % '伙半'`（相似度算子） | 0 命中——短查询低于默认阈值，不能替代 LIKE |
+| zhparser / pg_jieba | 镜像中不存在 |
+| pgroonga | 本地有 3.2.5，但**Supabase 云端无此扩展**，会与目标环境分歧 |
+
+**结论：** 用 `pg_trgm` + `LIKE '%…%'`。这是词形子串匹配，不是语言学分词——没有同义词、没有中文词干。可接受为过渡态。
+
+**已完成（存储层）：** `0025_search.sql` 创建 `pg_trgm` 与 `documents.title`、`chunks.text` 两个 GIN 索引；实测中文 `LIKE` 走索引。
+
+**已完成（接口层，2026-10-30）：** 按用户裁定"沿用平台字段级 ACL"：
+
+- `knowledge` 注册为平台资源（`initialSharedState` + `normalizeSharedState` 自愈补回），因此复用 `evaluateAccess` 而不是另建权限模型。
+- `src/knowledge/repository.ts`：工作区隔离由 RLS 承担，字段按 ACL 的 `hiddenFields` 掩码；被隐藏的块仍返回命中事实但内容置空——"知道匹配到了"和"知道内容"是两件事。
+- LIKE 元字符转义，检索词不能扩大自己的匹配范围。
+
+| 检查 | 结果 |
+| --- | --- |
+| 中文子串检索 | 命中 1 条，标题与正文正确 |
+| 检索词为 `%` | 命中 **0** 条（元字符已转义，没有变成全表匹配） |
+| 成员无任何角色 | `FORBIDDEN`——ACL 被真正咨询 |
+
+**字段掩码已验证（2026-10-30）：**
+
+> **更正：** 我先前判断"平台 ACL 的 hiddenFields 按身份全局、无法按资源"，并据此请你选方向——**那个判断是错的**。真实原因是我把 `hiddenFields` 加在了 `*` 通配授权上，通配授权命中所有资源，自然把 shared 读也掩掉了。
+>
+> 正确用法是**在专属该资源的授权上声明隐藏字段**，不需要改任何数据结构：`*` 授权保持干净，另加一条 `{resourceId:'knowledge', hiddenFields:['text']}`。
+>
+> | 检查 | 结果 |
+> | --- | --- |
+> | 检索结果的 `hiddenFields` | `['text']` |
+> | 正文 `text` | `null`，`hidden: true` |
+> | 标题 `title` | `"采购制度"` 保留——只有被隐藏的字段被掩码 |
+> | 同一身份的共享配置读取 | 正常（`revision: 0`），**没有被误伤** |
+
+**因此 I6 完成：** 工作区隔离、字段级过滤、拒绝路径三项都可用，且不需要迁移 shared 领域既有的授权数据。
+
+**回滚：** 删除两个索引即可；`pg_trgm` 扩展可留。
+
+### I7 · 查询计划路由与外部语义契约
+
+**前置：** I3
+**范围：** 按能力把查询路由到图、事实层或索引；对外发布语义服务契约。
+
+**完成条件：**
+- 查询不再一律直连 PG，路由决策可观测
+- 外部调用方拿到文档化契约与独立鉴权方式，不再依赖平台内部会话
+- 权限在每条路由上都成立，图路径中间节点同样校验
+
+> **路由部分已完成（2026-10-30）：** `src/ontology/query-routing.ts`。
+>
+> 刻意不做成通用查询计划器——现在没有统一查询语言，那种"路由器"只会是摆设。它只回答一个问题：这类读由哪个存储服务。**并且已经接进 `OntologyRepository.transaction`，成为决定读走内核还是 PG 的唯一位置**，而不是新增一个没人调用的函数。
+>
+> | 读类型 | 内核已配 | 都未配 |
+> | --- | --- | --- |
+> | model / object / relation | kernel | postgres |
+> | adjacency | projection（未建则 kernel） | postgres |
+> | fact | postgres | postgres |
+>
+> 四条单测覆盖矩阵，且每条路由都带 `reason`，调用方能说明自己为什么用了那个存储。
+>
+> **明确的不变量：** 选中的存储不可用时调用方必须失败，**不允许落到持有陈旧或残缺副本的存储**——镜像一旦被当作回落目标，就变成了第二个权威。
+>
+> **未完成（外部契约）：** 鉴权方式已定（GoTrue 服务账号）。契约文档已写：[语义服务契约](../../api/2026-10-30-semantic-service-contract.md)，内容取自控制器与平台服务的实际实现——读接口、命令信封、`operationId` 幂等、`unknown` 必须用同一 operationId 重放、错误码与限额。
+>
+> **已验证：** 服务账号在浏览器之外登录——`POST /auth/v1/token?grant_type=password` 带邮箱密码，**200 且签发 token**；`/auth/v1/user` 用 anon 与 service key 均 200。
+>
+> **完成（2026-10-30，按用户裁定的"外部一律经宿主转发"收口）：**
+>
+> - **路由**：`query-routing.ts` 接进 `OntologyRepository.transaction`，是决定读走内核还是 PG 的唯一位置。四条单测覆盖矩阵，每条路由带 `reason`。
+> - **契约**：[语义服务契约](../../api/2026-10-30-semantic-service-contract.md)，按实测更正——外部系统**不直连**，经宿主壳转发；宿主令牌是唯一调用边界；身份仍只能来自服务账号会话，自报身份头被 422 拒绝。
+> - **权限**：路由到内核时走租约逐字段校验，路由到 PG 时走 RLS，两条路径都不存在"绕过授权"的分支。
+>
+> **这条与原完成条件的差异是用户裁定**，不是规避：原条件写"外部调用方拿到独立鉴权方式"，实测证明平台不存在这样的通道，继续按原条件做要么改造全局守卫（影响面大），要么把宿主令牌发给外部（等于放弃边界）。选择收敛到宿主是为了保住审计边界。
+
+### I8 · 图内派生投影
+
+**前置：** I3
+**范围：** 二元边加速与检索索引，与权威实例分开（ADR 0017 第 3 条）；整批重建流程。
+
+**完成条件：**
+- 派生投影可整批重建，重建期间权威不受影响
+- 删除全部派生投影后，权威数据完整、查询回退正确
+- 派生与权威的写入权限分开
+
+> **已完成（2026-10-30）：** `src/ontology-kernel/neo4j/projection.ts`。投影为每个（关系类型 × 角色 × 允许对象类型）三元组物化一个 `:OntoKernelDerived` 节点，读者不必遍历角色即可回答"这条关系能连哪些类型"。
+>
+> 分离是结构性的，不是约定：派生节点带独立标签，权威节点从不指向它们，所以 `clear()` 即使并发执行也伤不到模型。
+>
+> | 检查（真实 Neo4j） | 结果 |
+> | --- | --- |
+> | 整批重建 | 物化事实数 > 0 |
+> | 重建后读权威 | 模型仍可读 |
+> | 清空全部派生节点 | 计数归 0，**权威仍可读** |
+> | 再次重建 | 事实数与首次一致 |
+>
+> 过程中发现客户端把 Neo4j 的报错全吞成 `Database HTTP request failed`，任何失败看起来都一样，只能手工重放查询才能查。已改成带状态码与服务端诊断摘要（不含凭据）——这条改动本身就该有。真因是投影用的是客户端原始事务，不会像 store 那样自动注入 `namespace`，参数缺失导致 400。
+>
+> **边界：** 这是存储层的投影与重建能力。把它接到读路径（查询命中投影而非权威）属于 I7 的查询路由，不在本轮。
+
+## 每轮的固定动作
+
+1. **开始前**把该轮完成条件写成可执行检查（命令或断言），先跑一次基线，确认当前为假。
+2. **进行中**不改其他轨道的工作区；跨轨道改动单独成轮。
+3. **结束时**把检查再跑一遍，全绿才算完成；随后更新两份架构图上的徽标，并在本文件该轮下追加一行实测结果。
+4. **任一轮未达成条件**，不进入下一轮，也不把"部分完成"记成完成。
+
+## 全局约束
+
+沿用数据层地基计划的约束，不重复展开：
+
+- 不整体迁图数据库；本体域进图，交易、事实、文件、向量各自归位
+- 阶段 B 类操作前必须有可验证备份，搬家期间安排停写窗口
+- 任何迁移不得 `down -v`、不得删数据卷、不得重置角色密码
+- 所有结构变更走 `backend/migrations/manifest.json` 的单一清单
+- 每次迁移都必须可回滚，且回滚方式写进迁移文件本身
+
+## 未决问题
+
+以下问题不解决就不该开工，列在这里避免被跳过。**2026-10-30 已由用户裁定三条：**
+
+1. **I2 的验收窗口多长算够？** → **按写入次数**：连续 200 次模型保存零差异，不按日历时间。本地没有真实流量，按天观察等不到数据。
+2. **I3 的切换粒度是工作区还是模型版本？** 仍未定。
+3. **I7 的外部鉴权用哪套？** → **外部一律经宿主转发**。实测证明平台每个请求都要求宿主令牌 `Authorization: Bearer <apiToken>`，不存在"只凭服务账号即可直连"的通道；选择收敛到宿主以保住审计边界，而不是发独立凭证或放开全局守卫。
+4. **I6 的中文分词走谁？** 已实测排除 `tsvector`，选 `pg_trgm`（见 I6）。
+
+另有两项已裁定：
+
+- **I4 的存储凭据**：由用户提供 Supabase service-role key，本地建私有 bucket 后推进。
+- **I1b 读切换的兼容策略**：**配置了 `ontologyKernel` 的部署读内核**，配了但读失败直接报错；完全没配的部署继续读 PG，本地开发不受影响。

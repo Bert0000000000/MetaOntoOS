@@ -6,11 +6,11 @@ import {DRAFT_SEMANTIC_VERSION,formalObjectReleases,objectDraftSnapshot,objectSn
 import { validateOntologyModel,checkTransition,propertyDependencies } from '../../../frontend/packages/workbench/src/services/ontology-service.ts';
 import { DomainError,validateModel } from './domain.ts';
 import {emptyObjectSnapshot,freezeObjectSemantics,metricInputPinErrors,objectRelease,objectSemanticErrors,ownsDefinition,restoreObjectDraft} from './object-publication.ts';
+import {canonical} from '../shared/identity.ts';
 interface ModelingContext {secret:string;workspaceId:string;now?:string}
 const text=(v:unknown):v is string=>typeof v==='string'&&!!v.trim();
 function required(value:unknown,label:string):asserts value is string{if(!text(value)||value!==value.trim()) throw new DomainError(`${label}必填且不能有首尾空白。`);}
 function record(value:unknown,label:string):asserts value is Record<string,unknown>{if(!isRecord(value)) throw new DomainError(`${label}格式无效。`);}
-export function canonical(value:unknown):unknown {return Array.isArray(value)?value.map(canonical):isRecord(value)?Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>[k,canonical(v)])):value;}
 function token(s:OntologySnapshot,target:PublicationTarget,context:ModelingContext):string{return createHmac('sha256',context.secret).update(JSON.stringify(canonical({workspace:context.workspaceId,revision:s.revision,model:s.model,target}))).digest('hex');}
 function targetShape(value:unknown):asserts value is PublicationTarget{
   record(value,'核对目标');

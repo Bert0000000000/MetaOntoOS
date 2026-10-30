@@ -11,8 +11,9 @@ test('asset identity retains exact Unicode sheets and rejects alternate or malfo
  for(const invalid of [dataset+'.t.',dataset+'.t.5rWp==','../'+id,id+'=',dataset+'.t._w',dataset+'.d.extra'])assert.throws(()=>decodeAssetIdentity(invalid));
 });
 test('catalog and row query reject unbounded, duplicate, foreign-scope and ambiguous inputs',()=>{
- assert.deepEqual(catalogQuery({}),{page:1,pageSize:25,search:'',kind:undefined,status:undefined,category:undefined,favorite:undefined,history:'current'});
- assert.deepEqual(catalogQuery({category:'设备与生产',favorite:true,history:'all'}),{page:1,pageSize:25,search:'',kind:undefined,status:undefined,category:'设备与生产',favorite:true,history:'all'});
+ assert.deepEqual(catalogQuery({}),{page:1,pageSize:25,search:'',kind:undefined,status:undefined,category:undefined,favorite:undefined,history:'current',recent:undefined,mine:undefined});
+ assert.deepEqual(catalogQuery({category:'设备与生产',favorite:true,history:'all'}),{page:1,pageSize:25,search:'',kind:undefined,status:undefined,category:'设备与生产',favorite:true,history:'all',recent:undefined,mine:undefined});
+ assert.deepEqual(catalogQuery({recent:'true',mine:false}),{page:1,pageSize:25,search:'',kind:undefined,status:undefined,category:undefined,favorite:undefined,history:'current',recent:true,mine:false});
  assert.throws(()=>catalogQuery({history:'old'}));assert.throws(()=>catalogQuery({category:'x'.repeat(61)}));
  assert.deepEqual(rowsQuery({page:'2',pageSize:'50'}),{page:2,pageSize:50});
  for(const query of [{page:0},{page:'1e2'},{page:['1','2']},{pageSize:51},{workspaceId:'other'},{kind:'database'},{search:'a'.repeat(201)}])assert.throws(()=>catalogQuery(query));

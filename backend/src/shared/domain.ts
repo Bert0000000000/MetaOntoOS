@@ -60,13 +60,13 @@ function normalizedBrand(value:unknown):Versioned<BrandSettings> {
 /** Read old workspaces without rewriting them; the next command persists the normalized block. */
 export function normalizeSharedState(state:SharedState):SharedState {
   const next=state.brand?state:{...state,brand:normalizedBrand(undefined)};
-  return {...next,resources:[...next.resources,...(!next.resources.some(resource=>resource.id==='data')?[{id:'data',name:'数据资产',centre:'DATA' as const,kind:'configuration' as const}]:[]),...(!next.resources.some(resource=>resource.id==='application')?[{id:'application',name:'应用业务执行',centre:'APP' as const,kind:'business' as const}]:[])]};
+  return {...next,resources:[...next.resources,...(!next.resources.some(resource=>resource.id==='data')?[{id:'data',name:'数据资产',centre:'DATA' as const,kind:'configuration' as const}]:[]),...(!next.resources.some(resource=>resource.id==='application')?[{id:'application',name:'应用业务执行',centre:'APP' as const,kind:'business' as const}]:[]),...(!next.resources.some(resource=>resource.id==='knowledge')?[{id:'knowledge',name:'知识库',centre:'AI' as const,kind:'configuration' as const}]:[])]};
 }
 export function initialSharedState(operatorId:string):SharedState {
   const flags=Object.fromEntries(dshFeatures.map(f=>[f.id,!['agentTeams','mcp','sessionLog'].includes(f.id)])) as SharedState['dsh']['draft'];
   return {schemaVersion:1,revision:0,updatedAt:new Date().toISOString(),
     members:[{id:operatorId,name:'工作台操作员',kind:'human',email:'',status:'active',roleIds:['administrator'],delegateId:''}],groups:[],
-    resources:[{id:'shared',name:'共享配置',centre:'SHARED',kind:'configuration'},{id:'ontology',name:'本体定义',centre:'ONTO',kind:'configuration'},{id:'ai',name:'AI资源',centre:'AI',kind:'configuration'},{id:'data',name:'数据资产',centre:'DATA',kind:'configuration'},{id:'application',name:'应用业务执行',centre:'APP',kind:'business'}],
+    resources:[{id:'shared',name:'共享配置',centre:'SHARED',kind:'configuration'},{id:'ontology',name:'本体定义',centre:'ONTO',kind:'configuration'},{id:'ai',name:'AI资源',centre:'AI',kind:'configuration'},{id:'data',name:'数据资产',centre:'DATA',kind:'configuration'},{id:'application',name:'应用业务执行',centre:'APP',kind:'business'},{id:'knowledge',name:'知识库',centre:'AI',kind:'configuration'}],
     roles:[{id:'administrator',name:'平台管理员',status:'active',builtin:true,...versioned({grants:[{resourceId:'*',actions,effect:'allow' as const,recordScope:'all' as const,hiddenFields:[]}]})}],policies:[],credentials:[],retiredCredentialIds:[],
     identity:versioned({sessionMinutes:120}),settings:{...versioned({platformName:'MetaOntoOS',timezone:'Asia/Shanghai',language:'zh-CN' as const,concurrency:5,notification:'in-app' as const}),overrides:[],draftOverrides:[]},brand:normalizedBrand(undefined),dsh:versioned(flags)};
 }

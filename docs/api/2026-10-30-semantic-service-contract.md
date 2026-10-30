@@ -1,0 +1,119 @@
+# 语义服务契约（对外）
+
+日期：2026-10-30。状态：**契约已定稿；服务账号接入尚未在浏览器外做过端到端验证。**
+
+面向外部系统（ERP、数据平台、Agent 宿主）调用平台语义能力的稳定接口。字段与错误码取自
+`backend/src/ontology-kernel/controller.ts` 与 `backend/src/ontology-kernel/platform-service.ts` 的实际实现，
+不是设计稿。
+
+## 鉴权
+
+> **勘误（2026-10-30，实测后更正）：** 本节初稿称外部系统"以自己的服务账号登录、拿平台会话后调用"。**实测不成立。**
+>
+> `backend/src/app.ts:209` 的全局守卫对**除 `GET /health` 以外的每个请求**要求：
+>
+> ```
+> Authorization: Bearer <config.apiToken>
+> ```
+>
+> 这是桌面宿主壳持有的令牌，不是服务账号凭证，也不是平台会话。缺它直接 `401 UNAUTHORIZED`（"请通过已授权宿主访问本地工作区"）。语义与本体内核控制器另外还要求同源 `Origin`。
+>
+> **决定（2026-10-30）：外部系统一律经宿主转发。** 不另开外部凭证通道。
+
+### 因此，调用方只有一类
+
+语义接口**不对外直接暴露**。外部系统要使用平台语义能力，走法是：
+
+1. 外部系统把请求发给**宿主壳**（持有 `apiToken` 的那一方）；
+2. 宿主壳以自己的令牌代发，语义接口据此识别来源是可信号主；
+3. 若该请求需要某个具体人员的权限，宿主以该人员的**服务账号会话**（本文件下半部分的登录方式）发起。
+
+这条设计把"谁能调用"收敛到一个可审计的边界——宿主。代价是外部系统不能自主直连，必须经由宿主；收益是不存在第二套外部凭证需要轮换、限流和审计。
+
+外部系统**仍然不能**在请求里声明身份（`x-metaontoos-account` 等会被 `422 CALLER_IDENTITY_FORBIDDEN` 拒绝），身份只能来自服务账号会话。
+
+```
+POST /auth/v1/token?grant_type=password
+{ "email": "<服务账号邮箱>", "password": "<密码>" }
+```
+
+拿到的会话按浏览器登录同样的方式携带（Cookie）。语义接口对身份头是**显式拒绝**的：
+
+```
+x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FORBIDDEN
+```
+
+这不是限制，是设计：身份只能来自平台会话，否则任何持有密钥的调用方都能冒充任意身份。
+外部系统要区分业务来源，应在**服务账号**这一层区分，而不是在每个请求头里声明。
+
+## 读接口
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/data/semantic/status` | 引擎状态：`{engine:'neo4j', state:'ready'\|'unavailable'\|'unconfigured'}` |
+| GET | `/api/data/semantic/catalog` | 已发布模型与类型目录，字段级权限已投影 |
+| GET | `/api/data/semantic/objects` | 对象分页；`page`、`pageSize`(≤50)、`typeId`、`search`、`dataRevision` |
+| GET | `/api/data/semantic/relations` | 关系分页，参数同上 |
+| GET | `/api/data/semantic/objects/:id` | 单个对象；可选 `revision` |
+| GET | `/api/data/semantic/relations/:id` | 单个关系；可选 `revision` |
+
+读接口只暴露**已发布且当前生效**的模型版本。草稿、未发布版本不在对外范围内。
+
+## 写接口
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/api/ontology/kernel/commands` | 唯一写入入口，见下 |
+
+命令信封：
+
+```json
+{ "kind": "saveModel|publishModel|putObject|putRelation",
+  "operationId": "<调用方生成的稳定标识>",
+  "expectedRevision": 0,
+  "payload": { } }
+```
+
+`operationId` 是幂等键：同一个 `operationId` 重放返回同一结果，不会产生第二次写入。
+`expectedRevision` 是乐观并发控制，不匹配返回冲突而不是覆盖。
+
+## 错误语义
+
+| 状态 | 码 | 含义 | 调用方应做什么 |
+| --- | --- | --- | --- |
+| 403 | `FORBIDDEN` | 当前身份无该资源/字段权限 | 不要重试，联系管理员调整授权 |
+| 409 | `REVISION_CONFLICT` | `expectedRevision` 不匹配 | 重新读取后重试 |
+| 409 | `MODEL_NOT_ACTIVE` | 引用的模型版本未生效 | 重新读取发布状态 |
+| 422 | 各自具体码 | 请求形状或语义不合法 | 修正请求，不要重试 |
+| 503 | `KERNEL_NOT_READY` | 镜像尚未追平当前修订 | **可重试**，指数退避 |
+| — | `state:'unknown'` | 提交结果未知 | 用**同一个 `operationId`** 重放；不要当作失败重新生成 |
+
+最后一条是最容易做错的地方：`unknown` 不等于失败。用新 `operationId` 重试会造成重复写入。
+
+## 限额
+
+- `pageSize` ≤ 50；`page` ≥ 1
+- 检索词 ≤ 100 字符
+- 单次请求 JSON ≤ 256 KB
+- 命令响应体有上限，超限返回 `413` 而不是被截断
+
+## 不在契约内
+
+- 本体草稿的编辑与校验（`/api/ontology/*`）属于工作台内部接口，不对外
+- 数据中心的资产、集成、运行接口不在此契约
+- 图查询语言（Cypher）不对普通调用方开放
+
+## 尚未验证
+
+已尝试的完整链路（2026-10-30，独立端口 3199，account 模式，当前代码）：
+
+| 步骤 | 结果 |
+| --- | --- |
+| account 模式实例启动 | `/health` **200** |
+| GoTrue 直连登录 | **200，签发 token** |
+| GoTrue 用户校验（anon / service key） | 均 **200** |
+| 经平台 `/api/auth/login` | **401**——原因是上面的宿主令牌守卫，不是凭据 |
+
+结论：服务账号能在浏览器之外认证，但平台 API 边界只接受宿主令牌。**已按此把契约定为"外部一律经宿主转发"**，见上文决定。
+
+探测用的实例、临时配置与进程均已清理，未改动 3103/3104。

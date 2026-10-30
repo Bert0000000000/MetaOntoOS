@@ -1,7 +1,6 @@
-import {createHash} from 'node:crypto';
 import {DomainError,validateTransition,type OntologyModel} from '../ontology/domain.ts';
 import {assertNoNewDeprecatedReferences} from '../../../frontend/packages/workbench/src/services/modeling-helpers.ts';
-import {canonical} from '../ontology/modeling.ts';
+import {digest} from '../shared/identity.ts';
 import {validateDiscovery} from './engine-adapter.ts';
 import {linkExisting} from './link-existing.ts';
 import type {RecognitionAdoptionResult} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
@@ -11,7 +10,7 @@ export function record(value:unknown,label='请求'):asserts value is Record<str
 export function keys(value:unknown,allowed:string[]):asserts value is Record<string,any>{record(value);if(Object.keys(value).some(key=>!allowed.includes(key)))throw new DomainError('请求含有不支持的字段。');}
 export function text(value:unknown,max=4000):asserts value is string{if(typeof value!=='string'||!value.trim()||value.length>max)throw new DomainError('文字为空或超出允许长度。');}
 function stringList(value:unknown,max=50){if(!Array.isArray(value)||value.length>max)throw new DomainError('列表格式无效或超限。');for(const item of value)text(item);}
-export function fingerprint(value:unknown):string{return createHash('sha256').update(JSON.stringify(canonical(value))).digest('hex');}
+export function fingerprint(value:unknown):string{return digest(value);}
 /** Full-range table selection used when an upload has not been narrowed yet. */
 export function defaultRecognitionSelections(files:RecognitionFile[]):RecognitionSelection[]{
   return files.filter(file=>file.status==='parsed').flatMap(file=>file.availableSheets.flatMap(sheet=>{

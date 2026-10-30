@@ -1,5 +1,5 @@
 import {isIP} from 'node:net';
-import {createHash} from 'node:crypto';
+import {digest} from '../shared/identity.ts';
 import type {DataHttpConfig} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 
 /** Pure trusted configuration; safe for launchers using native Node type stripping. */
@@ -23,16 +23,10 @@ export function validateDataNetworkPolicy(value:DataNetworkPolicy):void{
   }catch{throw Error('Invalid trusted data network policy');}
 }
 
-function canonical(value:unknown):unknown{
-  if(Array.isArray(value))return value.map(canonical);
-  if(value!==null&&typeof value==='object')return Object.fromEntries(Object.entries(value).sort(([left],[right])=>left<right?-1:left>right?1:0).map(([key,item])=>[key,canonical(item)]));
-  return value;
-}
-
 /** Runtime administrators approve the exact request, including its fixed body and pagination. */
 export function dataPostTemplateFingerprint(config:DataHttpConfig):string{
   try{
     const request={url:new URL(config.url).href,method:config.method,query:config.query,body:config.body,auth:config.auth,pagination:config.pagination};
-    return createHash('sha256').update(JSON.stringify(canonical(request))).digest('hex');
+    return digest(request);
   }catch{throw Error('Invalid data POST template');}
 }

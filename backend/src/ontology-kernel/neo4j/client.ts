@@ -17,7 +17,12 @@ export class Neo4jClient {
     catch{throw new KernelError('STORE_TRANSPORT_FAILED','Database transport unavailable');}
     let result:ResponseBody;
     try{result=await response.json() as ResponseBody;}catch{throw new KernelError('STORE_PROTOCOL_FAILED','Database response unreadable');}
-    if(!response.ok)throw new KernelError('STORE_HTTP_FAILED','Database HTTP request failed');
+    if(!response.ok){
+      // Status plus the server's own diagnostic: without it every failure looks identical and the
+      // only way to debug is to reproduce the query by hand. Credentials never appear here.
+      const detail=Array.isArray(result.errors)&&result.errors.length?String((result.errors[0] as {message?:unknown})?.message??'').slice(0,200):'';
+      throw new KernelError('STORE_HTTP_FAILED','Database HTTP request failed: '+response.status+(detail?': '+detail:''));
+    }
     if(!result||typeof result!=='object')throw new KernelError('STORE_PROTOCOL_FAILED','Database response invalid');
     if(result.errors?.length)throw new KernelError('STORE_QUERY_FAILED','Database request failed');
     return result;

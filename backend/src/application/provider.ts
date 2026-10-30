@@ -1,4 +1,3 @@
-import {createHash} from 'node:crypto';
 import type {OntologySnapshot,OntologyProperty} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
 import type {ActionDefinition,FlowDefinition} from '../../../frontend/packages/workbench/src/contracts/ontology-modeling.ts';
 import {validateExecutionBinding,type ApplicationSelection,type ProposalInput} from '../../../frontend/packages/workbench/src/contracts/application.mjs';
@@ -6,10 +5,10 @@ import {validatePlatformValue,type PlatformValue} from '../../../frontend/packag
 import {formalObjectReleases} from '../../../frontend/packages/workbench/src/services/object-publication.ts';
 import {compilePredicates} from '../ontology/object-query.ts';
 import {DomainError} from '../ontology/domain.ts';
+import {canonicalJson,digest} from '../shared/identity.ts';
 export const PROVIDER='platform-property-update@1';
-// Stable object-key ordering gives retries a payload fingerprint independent of JSON member ordering.
-export function canonical(value:unknown):string {return JSON.stringify(value,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);}
-export const fingerprint=(value:unknown)=>createHash('sha256').update(canonical(value)).digest('hex');
+// Retries fingerprint the payload independently of JSON member ordering.
+export const fingerprint=(value:unknown)=>digest(value);
 export const reject=(code:string,status=409):never=>{throw new DomainError(code,status,code);};
 export function resolveProvider(snapshot:OntologySnapshot,selection:ApplicationSelection){
  const releases=formalObjectReleases(snapshot.model,selection.objectId),current=releases.at(-1);
@@ -27,7 +26,7 @@ export function resolveProvider(snapshot:OntologySnapshot,selection:ApplicationS
  if(!flow||flow.steps.length<1||flow.steps.length>3||flow.steps.filter(s=>s.kind==='action').length!==1||flow.steps.some(s=>s.kind==='condition'||s.condition?.trim()||s.inputs?.trim()||s.outputs?.trim())||flow.steps.filter(s=>s.kind==='action')[0]?.actionId!==action!.id||flow.endCondition?.trim()||flow.exceptionPath?.trim())reject('APPLICATION_FLOW_UNSUPPORTED',422);
  // A linear start? -> action -> end? is the entire supported graph.
  const ordered=[...flow!.steps.filter(s=>s.kind==='start'),...flow!.steps.filter(s=>s.kind==='action'),...flow!.steps.filter(s=>s.kind==='end')];
- if(ordered.length!==flow!.steps.length||ordered.filter(s=>s.kind==='start').length>1||ordered.filter(s=>s.kind==='end').length>1||ordered.some((s,i)=>canonical(s.nextIds)!==canonical(ordered[i+1]?[ordered[i+1].id]:[])))reject('APPLICATION_FLOW_UNSUPPORTED',422);
+ if(ordered.length!==flow!.steps.length||ordered.filter(s=>s.kind==='start').length>1||ordered.filter(s=>s.kind==='end').length>1||ordered.some((s,i)=>canonicalJson(s.nextIds)!==canonicalJson(ordered[i+1]?[ordered[i+1].id]:[])))reject('APPLICATION_FLOW_UNSUPPORTED',422);
  // Descriptive conditions cannot silently add executable requirements.
  if(action!.precondition?.trim())reject('APPLICATION_PRECONDITION_UNSUPPORTED',422);
  const object=(fixed.objects as {id:string;properties:OntologyProperty[]}[]).find(o=>o.id===selection.objectId)!;

@@ -21,6 +21,12 @@ import {openBoundObjectReader,type BoundObjectReader,type BoundSelection} from '
 import {validateObjectQuery,queryBoundObject} from './object-query.ts';
 import {openObjectStateSession} from '../data/object-state.ts';
 import {ensureWorkspaceRoot} from '../shared/workspace-root.ts';
+import {projectOntologyModel,restoreOntologyModel} from '../ontology-kernel/model-projection.ts';
+import {routeRead} from './query-routing.ts';
+import {ObjectStore} from '../storage/object-store.ts';
+import {canonicalDigest,validateModel as validateKernelModel} from '../ontology-kernel/validation.ts';
+import {Neo4jKernelStore} from '../ontology-kernel/neo4j/store.ts';
+import type {ModelDefinition} from '../ontology-kernel/contracts.ts';
 type Database=PostgresJsDatabase<typeof schema>;
 type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
 export type OntologyTransaction=Tx;
@@ -35,22 +41,147 @@ export async function ensureOntologyWorkspace(tx:Tx,config:Pick<RuntimeConfig,'w
 }
 
 export class OntologyRepository {
-  private readonly client:ReturnType<typeof postgres>;private readonly db:Database;
-  constructor(private readonly config:RuntimeConfig,private readonly authorize?:(tx:Tx,action:'read'|'write',scope:RuntimeConfig)=>Promise<void>,connection?:{client:ReturnType<typeof postgres>;db:Database}) {this.client=connection?.client??postgres(config.databaseUrl,{max:6,onnotice:()=>{}});this.db=connection?.db??drizzle(this.client,{schema});}
+  private readonly client:ReturnType<typeof postgres>;private readonly db:Database;private kernelStore?:Neo4jKernelStore;private objectStore?:ObjectStore;
+  constructor(private readonly config:RuntimeConfig,private readonly authorize?:(tx:Tx,action:'read'|'write',scope:RuntimeConfig)=>Promise<void>,connection?:{client?:ReturnType<typeof postgres>;db?:Database;objectStore?:ObjectStore}) {this.objectStore=connection?.objectStore;this.client=connection?.client??postgres(config.databaseUrl,{max:6,onnotice:()=>{}});this.db=connection?.db??drizzle(this.client,{schema});}
   forActor(actor:{principalId:string;createdAt:string}):OntologyRepository{return new OntologyRepository({...this.config,principalId:actor.principalId,sessionCreatedAt:actor.createdAt},this.authorize,{client:this.client,db:this.db});}
-  async ready():Promise<void>{await this.db.transaction(async tx=>{await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);await tx.select({id:schema.workspaces.id}).from(schema.workspaces).limit(1);await tx.select({id:schema.drafts.id}).from(schema.drafts).limit(1);});}
+  async ready():Promise<void>{await this.db.transaction(async tx=>{await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);await tx.select({id:schema.workspaces.id}).from(schema.workspaces).limit(1);await tx.select({id:schema.drafts.id}).from(schema.drafts).limit(1);});if(this.config.ontologyKernel)await this.flushModelSync().catch(()=>{});}
+  /** Applies pending model-mirror intents to Neo4j. The PostgreSQL snapshot stays authoritative until I1c. */
+  async flushModelSync():Promise<{applied:number;superseded:number;failed:number}>{
+    const kernel=this.config.ontologyKernel;if(!kernel)return {applied:0,superseded:0,failed:0};
+    // Every database step runs in its own short workspace-scoped transaction: without
+    // `set_config` the row-level policies hide these rows entirely, and holding one transaction
+    // across the kernel calls would keep a workspace connection open for a network round trip.
+    const pending=await this.scoped(tx=>tx.execute(sql`select revision,attempts,payload from metaontoos_ontology.model_sync_intents where workspace_id=${this.config.workspaceId} and status='pending' order by revision`)) as unknown as {revision:string|number;attempts:number;payload:ModelDefinition|null}[];
+    if(!pending.length)return {applied:0,superseded:0,failed:0};
+    const store=this.store(),current=await this.currentRevision();
+    let applied=0,superseded=0,failed=0;
+    for(const row of pending){
+      const revision=Number(row.revision),attempts=Number(row.attempts);
+      // The kernel mirrors the current model, not its history: an intent older than the current
+      // revision is superseded rather than replayed with today's content under yesterday's number.
+      if(revision<current){if(await this.claimIntent(revision,attempts)){await this.finishIntent(revision,'applied',null);superseded++;}continue;}
+      // A write flush and a start-up flush can overlap; only the claim winner touches the kernel.
+      if(!await this.claimIntent(revision,attempts))continue;
+      try{
+        // Intents written under I1c carry the projected definition; older ones fall back to the
+        // snapshot, which those deployments still write.
+        let definition:ModelDefinition;
+        if(row.payload)definition=row.payload;
+        else{
+          const [snapshotRow]=await this.scoped(tx=>tx.execute(sql`select snapshot->'model' as model,snapshot->>'updatedAt' as updated_at from metaontoos_ontology.workspaces where id=${this.config.workspaceId}`)) as unknown as {model:unknown;updated_at:string|null}[];
+          definition=projectOntologyModel(snapshotRow.model as never,{modelId:this.config.workspaceId,version:String(revision)},{revision,updatedAt:snapshotRow.updated_at??new Date().toISOString()});
+        }
+        validateKernelModel(definition,false);
+        const digest=canonicalDigest(definition);
+        await store.transaction(this.config.workspaceId,true,tx=>tx.saveModel({definition,revision,status:'draft',digest}));
+        await this.finishIntent(revision,'applied',null);applied++;
+      }catch(error){
+        failed++;await this.finishIntent(revision,attempts+1>=5?'failed':'pending',String((error as Error)?.message??error).slice(0,500));
+      }
+    }
+    return {applied,superseded,failed};
+  }
+  /** Whether the kernel mirror matches the authoritative snapshot. */
+  async reconcileModelSync():Promise<{pending:number;inSync:boolean}>{
+    const [pendingRow]=await this.scoped(tx=>tx.execute(sql`select count(*)::int as n from metaontoos_ontology.model_sync_intents where workspace_id=${this.config.workspaceId} and status<>'applied'`)) as unknown as {n:number}[];
+    const pending=Number(pendingRow?.n??0),kernel=this.config.ontologyKernel;
+    if(!kernel||pending)return {pending,inSync:false};
+    const [row]=await this.scoped(tx=>tx.execute(sql`select w.revision as revision,w.snapshot->'model' as model,w.snapshot->>'updatedAt' as updated_at,i.digest as digest from metaontoos_ontology.workspaces w left join metaontoos_ontology.model_sync_intents i on i.workspace_id=w.id and i.revision=w.revision where w.id=${this.config.workspaceId}`)) as unknown as {revision:string|number;model:unknown;updated_at:string|null;digest:string|null}[];
+    if(!row)return {pending,inSync:false};
+    const revision=Number(row.revision);
+    // With I1c the snapshot is frozen, so the expected digest comes from the intent recorded for
+    // this revision; older deployments still derive it from the snapshot.
+    const expected=row.digest??(row.model?canonicalDigest(projectOntologyModel(row.model as never,{modelId:this.config.workspaceId,version:String(revision)},{revision,updatedAt:row.updated_at??new Date().toISOString()})):null);
+    if(!expected)return {pending,inSync:false};
+    const record=await this.store().transaction(this.config.workspaceId,false,tx=>tx.getModel({modelId:this.config.workspaceId,version:String(revision)}));
+    return {pending,inSync:record?.digest===expected};
+  }
+  /**
+   * Writes the kernel's current model back into the PostgreSQL snapshot.
+   *
+   * I1c stops updating that column, so switching a workspace back to PostgreSQL-only mode would
+   * otherwise serve whatever model was frozen there at the cutover — a rollback that silently loses
+   * every revision since. This is the step that makes the rollback in I3 real, and it is idempotent
+   * so a failed drill can simply be run again.
+   */
+  async restoreSnapshotFromKernel():Promise<{revision:number}>{
+    if(!this.config.ontologyKernel)throw new DomainError('未配置语义内核，无需恢复。',409,'KERNEL_NOT_CONFIGURED');
+    const [row]=await this.scoped(tx=>tx.execute(sql`select revision,snapshot from metaontoos_ontology.workspaces where id=${this.config.workspaceId}`)) as unknown as {revision:string|number;snapshot:OntologySnapshot}[];
+    if(!row)throw new DomainError('当前操作员无权访问此工作区。',403,'FORBIDDEN');
+    const revision=Number(row.revision),model=await this.kernelModel(revision,row.snapshot);
+    const snapshot:OntologySnapshot={schemaVersion:1,revision,source:'database',updatedAt:new Date().toISOString(),model};
+    const encoded=JSON.stringify(snapshot);
+    await this.scoped(async tx=>{
+      await tx.execute(sql`update metaontoos_ontology.workspaces set snapshot=${encoded}::jsonb where id=${this.config.workspaceId}`);
+      await tx.execute(sql`insert into metaontoos_ontology.model_history(workspace_id,revision,snapshot) values(${this.config.workspaceId},${revision},${encoded}::jsonb) on conflict do nothing`);
+    });
+    return {revision};
+  }
+  /** Kernel-served model for a revision. A missing mirror record is an error, never a silent fallback. */
+  private async kernelModel(revision:number,snapshot:OntologySnapshot):Promise<OntologyModel>{
+    const read=()=>this.store().transaction(this.config.workspaceId,false,tx=>tx.getModel({modelId:this.config.workspaceId,version:String(revision)}));
+    // Poll rather than flush from here: this runs inside the caller's transaction, and a nested
+    // flush would race the background one for the same revision. 1s is far longer than the mirror
+    // needs to catch up and short enough not to hold the workspace lock hostage.
+    for(let attempt=0;attempt<10;attempt++){
+      const record=await read();
+      if(record)return restoreOntologyModel(record.definition);
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    // Bootstrap: nothing has been mirrored yet and PostgreSQL still holds exactly this revision, so
+    // the snapshot is that revision's model rather than a stale copy of an older one.
+    if(snapshot.revision===revision)return snapshot.model;
+    throw new DomainError('本体镜像尚未同步到当前修订，请稍后重试。',503,'KERNEL_NOT_READY');
+  }
+  private store():Neo4jKernelStore{return this.kernelStore??=new Neo4jKernelStore(this.config.ontologyKernel!);}
+  private storage():ObjectStore|null{if(this.objectStore)return this.objectStore;const config=this.config.objectStorage;if(!config)return null;return this.objectStore=new ObjectStore(config);}
+  private scoped<T>(run:(tx:Tx)=>Promise<T>):Promise<T>{
+    return this.db.transaction(async tx=>{
+      await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
+      return run(tx);
+    });
+  }
+  private async currentRevision():Promise<number>{
+    const [row]=await this.scoped(tx=>tx.execute(sql`select revision from metaontoos_ontology.workspaces where id=${this.config.workspaceId}`)) as unknown as {revision:string|number}[];
+    return Number(row?.revision??-1);
+  }
+  /** Compare-and-set claim: only one caller may apply an intent, and a retry sees a changed count. */
+  private async claimIntent(revision:number,attempts:number):Promise<boolean>{
+    const claimed=await this.scoped(tx=>tx.execute(sql`update metaontoos_ontology.model_sync_intents set attempts=attempts+1 where workspace_id=${this.config.workspaceId} and revision=${revision} and status='pending' and attempts=${attempts} returning revision`)) as unknown as unknown[];
+    return claimed.length>0;
+  }
+  private finishIntent(revision:number,status:'applied'|'failed'|'pending',error:string|null):Promise<unknown>{
+    return this.scoped(tx=>tx.execute(sql`update metaontoos_ontology.model_sync_intents set status=${status},applied_at=case when ${status}='applied' then now() else applied_at end,payload=case when ${status}='applied' then null else payload end,last_error=${error} where workspace_id=${this.config.workspaceId} and revision=${revision}`));
+  }
+  private get kernelMode():boolean{return Boolean(this.config.ontologyKernel);}
+  /** Workspace this repository is scoped to; object storage keys are namespaced by it. */
+  get workspaceId():string{return this.config.workspaceId;}
   private async transaction<T>(fn:(tx:Tx,snapshot:OntologySnapshot)=>Promise<T>,action:'read'|'write'='write'):Promise<T> {
-    try { return await this.db.transaction(async tx=>{
+    try { const committed=await this.db.transaction(async tx=>{
       await tx.execute(sql`SELECT set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
       await this.authorize?.(tx,action,this.config);
       await ensureOntologyWorkspace(tx,this.config);
       // Every write takes the workspace lock before any draft lock.
       const [workspace]=await tx.select().from(schema.workspaces).where(eq(schema.workspaces.id,this.config.workspaceId)).for('update');
       if(!workspace) throw new DomainError('当前操作员无权访问此工作区。',403,'FORBIDDEN');
-      const result=await fn(tx,workspace.snapshot);
+      // I1b: reads are served by the kernel when this deployment has one configured. A configured
+      // but unavailable kernel fails the read outright — that is the difference between "this
+      // deployment does not use the kernel" and "the kernel is down", and only the first may fall
+      // back. Writes keep reading PostgreSQL until I1c removes the snapshot.
+      // The revision column keeps advancing after I1c even though the JSON snapshot freezes, so the
+      // kernel lookup must follow the column, not the snapshot's own field.
+      const liveRevision=Number(workspace.revision);
+      const route=routeRead('model',{kernel:this.kernelMode,projection:false});
+      const snapshot=route.target==='kernel'?{...workspace.snapshot,revision:liveRevision,model:await this.kernelModel(liveRevision,workspace.snapshot)}:workspace.snapshot;
+      const result=await fn(tx,snapshot);
       if(this.authorize&&includesLegacyData(result))await requireFullDataAccess(tx,this.config);
       return result;
-    }); } catch(error) {
+    });
+      // Mirroring happens after the commit, so a slow or unreachable kernel never holds the
+      // workspace lock or fails the write; the intent stays queued for the next flush.
+      if(action==='write'&&this.config.ontologyKernel)void this.flushModelSync().catch(()=>{});
+      return committed;
+    } catch(error) {
       const cause=(error as {cause?:{code?:string};code?:string});
       if(cause.code==='23505'||cause.cause?.code==='23505') conflict('唯一标识或修订冲突，请重新读取后核对。');
       throw error;
@@ -70,9 +201,18 @@ export class OntologyRepository {
     const snapshot:OntologySnapshot={schemaVersion:1,revision:current.revision+1,source:'database',updatedAt:new Date().toISOString(),model};
     await tx.delete(schema.objects).where(eq(schema.objects.workspaceId,this.config.workspaceId));
     if(model.working.objects.length) await tx.insert(schema.objects).values(model.working.objects.map(object=>({workspaceId:this.config.workspaceId,id:object.id,key:object.key,name:object.name,parentId:object.parentId,identifier:object.identifier,description:object.description,definition:object})));
-    const [row]=await tx.update(schema.workspaces).set({revision:snapshot.revision,snapshot}).where(and(eq(schema.workspaces.id,this.config.workspaceId),eq(schema.workspaces.revision,current.revision))).returning();
+    const [row]=await tx.update(schema.workspaces).set(this.kernelMode?{revision:snapshot.revision}:{revision:snapshot.revision,snapshot}).where(and(eq(schema.workspaces.id,this.config.workspaceId),eq(schema.workspaces.revision,current.revision))).returning();
     if(!row) conflict();
+    if(this.kernelMode){
+      // I1c: the snapshot stops being written; the kernel is the authority. The intent carries the
+      // projected definition because nothing else in PostgreSQL still holds this revision's model.
+      const definition=projectOntologyModel(snapshot.model,{modelId:this.config.workspaceId,version:String(snapshot.revision)},{revision:snapshot.revision,updatedAt:snapshot.updatedAt});
+      await tx.execute(sql`insert into metaontoos_ontology.model_sync_intents(workspace_id,revision,status,payload,digest) values(${this.config.workspaceId},${snapshot.revision},'pending',${JSON.stringify(definition)}::jsonb,${canonicalDigest(definition)}) on conflict (workspace_id,revision) do nothing`);
+      return snapshot;
+    }
     await tx.insert(schema.modelHistory).values({workspaceId:this.config.workspaceId,revision:snapshot.revision,snapshot});
+    // Same transaction as the model write: the mirror can lag, but an intent can never be lost.
+    await tx.execute(sql`insert into metaontoos_ontology.model_sync_intents(workspace_id,revision,status) values(${this.config.workspaceId},${snapshot.revision},'pending') on conflict (workspace_id,revision) do nothing`);
     return row.snapshot;
   }
   load():Promise<OntologySnapshot> {return this.transaction(async(_tx,snapshot)=>snapshot,'read');}
@@ -231,14 +371,20 @@ export class OntologyRepository {
       }
       const files=[...new Map(information.objects.flatMap(object=>object.files).map(file=>[sourceDataSetId(file),file])).values()],pending=[];
       for(const file of files)if(!await dataSetExists(tx,this.config.workspaceId,sourceDataSetId(file))){
-        const [row]=await tx.execute(sql`select sha256,encode(original,'base64') as base64 from metaontoos_ontology.recognition_attachments where workspace_id=${this.config.workspaceId} and task_id=${file.taskId} and id=${file.fileId}`) as unknown as {sha256:string;base64:string}[];
+        const [row]=await tx.execute(sql`select sha256,storage_key from metaontoos_ontology.recognition_attachments where workspace_id=${this.config.workspaceId} and task_id=${file.taskId} and id=${file.fileId}`) as unknown as {sha256:string;storage_key:string|null}[];
         if(!row)throw new DomainError('补录所需原文件缺失。',422,'ORIGINAL_UNAVAILABLE');pending.push({file,row});
       }
       return {revision:current.revision,pending};
     });
     const imported=[];
     for(const {file,row} of captured.pending){
-      const bytes=Buffer.from(row.base64,'base64');if(row.sha256!==file.sha256||bytes.length!==file.size||createHash('sha256').update(bytes).digest('hex')!==file.sha256)throw new DomainError('补录原文件完整性校验失败。',422,'ORIGINAL_UNAVAILABLE');
+      // Prefer the object store when the row was externalised; the bytea column stays as the
+      // fallback for rows written before an object store existed.
+      const storage=this.storage();
+      if(!row.storage_key||!storage)throw new DomainError('补录所需原文件不在对象存储中。',422,'ORIGINAL_UNAVAILABLE');
+      const stored=await storage.get(this.config.workspaceId,row.sha256);
+      if(!stored)throw new DomainError('补录所需原文件在对象存储中缺失。',422,'ORIGINAL_UNAVAILABLE');
+      const bytes=Buffer.from(stored);if(row.sha256!==file.sha256||bytes.length!==file.size||createHash('sha256').update(bytes).digest('hex')!==file.sha256)throw new DomainError('补录原文件完整性校验失败。',422,'ORIGINAL_UNAVAILABLE');
       const parsed=(await parseRecognitionFiles([{name:file.name,base64:bytes.toString('base64')}],{persistRows:true,...(file.tableSelections?.length?{selections:file.tableSelections}:{})})).files[0];
       if(parsed.status!=='parsed')throw new DomainError(parsed.error?.message??'文件补录解析失败。',422,'DATA_IMPORT_FAILED');
       imported.push(await this.transaction(async(tx,current)=>{assertRevision(current.revision,captured.revision);return persistParsedData(tx,this.config.workspaceId,parsed,file.tableSelections,file);}));

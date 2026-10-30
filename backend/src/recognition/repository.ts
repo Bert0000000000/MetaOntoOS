@@ -1,4 +1,4 @@
-import {randomUUID} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 import {sql} from 'drizzle-orm';
 import {OntologyRepository,type OntologyTransaction} from '../ontology/repository.ts';
@@ -10,6 +10,8 @@ import {ensureFileBindings} from '../ontology/file-bindings.ts';
 import {boundedRecognitionFile,persistParsedData,storedDataSet,assertStoredAssetEnabled} from '../data/file-store.ts';
 import {buildRecognitionIndex,suggestRecognitionIndexFields} from './instance-index.ts';
 import {loadEngineInput} from './engine-input.ts';
+import type {ObjectStore} from '../storage/object-store.ts';
+import {legacyDigest} from '../shared/identity.ts';
 import {validateLinkedData,resolveLinkDataSets} from './link-validation.ts';
 import type {RecognitionTask,RecognitionRun,RecognitionFile,RecognitionAnalysisResult,RecognitionAdoptionInput,RecognitionAdoptionResult,RecognitionSelection,SaveRecognitionDraftInput,BuildRecognitionIndexInput,SuggestRecognitionIndexInput,RecognitionIndexSuggestion} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
 import policy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
@@ -34,7 +36,7 @@ async function save(tx:OntologyTransaction,workspace:string,task:RecognitionTask
   await tx.execute(sql`update metaontoos_ontology.recognition_tasks set payload=${JSON.stringify(task)}::jsonb,revision=${task.revision} where workspace_id=${workspace} and id=${task.id}`);return task;
 }
 export class RecognitionRepository {
-  constructor(public readonly ontology:OntologyRepository){}
+  constructor(public readonly ontology:OntologyRepository,private readonly objectStore?:ObjectStore){}
   engineInput(id:string,revision:number,instructions=''){return this.ontology.withRecognitionTransaction(async(tx,current,scope)=>{
     const task=await taskRow(tx,scope.workspaceId,id);assertRevision(task.revision,revision);
     if(task.status!=='running')throw new DomainError('分析任务已结束。',409,'TASK_STATE');
@@ -55,7 +57,21 @@ export class RecognitionRepository {
     const result=rows<{payload:RecognitionTask}>(await tx.execute(sql`select payload from metaontoos_ontology.recognition_tasks where workspace_id=${scope.workspaceId} order by payload->>'createdAt' desc limit 20`));
     return result.map(row=>{const task=recover(row.payload);return {...task,files:task.files.map(file=>({...file,tables:[],blocks:[]})),runs:task.runs.map(({result,...run})=>run),candidates:[],...(task.workflow?{workflow:{...task.workflow,review:undefined,confirmation:undefined,ranges:undefined}}:{})};});
   },'read');}
-  create(entry:'upload'|'conversation',files:RecognitionFile[],originals:{fileId:string;bytes:Buffer}[],requestId?:string,fingerprintValue?:string):Promise<RecognitionTask>{return this.ontology.withRecognitionTransaction(async(tx,current,scope)=>{
+  /** Uploads each original and returns its storage key. Empty when no object store is configured. */
+  private async storedOriginals(originals:{fileId:string;bytes:Buffer}[]):Promise<Map<string,string>>{
+    if(!this.objectStore)throw new DomainError('未配置对象存储，无法保存原件。',503,'OBJECT_STORAGE_UNAVAILABLE');
+    const keys=new Map<string,string>();
+    for(const original of originals){
+      keys.set(original.fileId,await this.objectStore.put(this.ontology.workspaceId,createHash('sha256').update(original.bytes).digest('hex'),original.bytes,'application/octet-stream'));
+    }
+    return keys;
+  }
+  async create(entry:'upload'|'conversation',files:RecognitionFile[],originals:{fileId:string;bytes:Buffer}[],requestId?:string,fingerprintValue?:string):Promise<RecognitionTask>{
+    // Originals are uploaded before the transaction opens: a network call inside it would hold the
+    // workspace lock for the length of an HTTP round trip, and a failure after the task row exists
+    // would leave a task whose attachments were never stored.
+    const storage=await this.storedOriginals(originals);
+    return this.ontology.withRecognitionTransaction(async(tx,current,scope)=>{
     if(requestId){
       text(requestId,100);if(!fingerprintValue)throw new DomainError('上传请求标识缺少内容摘要。',422,'INVALID_REQUEST');
       const existing=await this.requestTask(tx,scope.workspaceId,requestId,fingerprintValue);if(existing)return existing;
@@ -70,7 +86,7 @@ export class RecognitionRepository {
       if(!requestId||!fingerprintValue)throw new DomainError('识别任务写入冲突，请重新读取。',409,'REQUEST_CONFLICT');
       const existing=await this.requestTask(tx,scope.workspaceId,requestId,fingerprintValue);if(!existing)throw new DomainError('识别任务写入冲突，请重新读取。',409,'REQUEST_CONFLICT');return existing;
     }
-    for(const original of originals){const file=files.find(file=>file.id===original.fileId)!;await tx.execute(sql`insert into metaontoos_ontology.recognition_attachments(workspace_id,task_id,id,sha256,original) values(${scope.workspaceId},${task.id},${file.id},${file.sha256},decode(${original.bytes.toString('base64')},'base64'))`);}
+    for(const original of originals){const file=files.find(file=>file.id===original.fileId)!;await tx.execute(sql`insert into metaontoos_ontology.recognition_attachments(workspace_id,task_id,id,sha256,storage_key) values(${scope.workspaceId},${task.id},${file.id},${file.sha256},${storage.get(file.id)??null})`);}
     return task;
   },'write','write');}
   removeFile(id:string,fileId:string,revision:number):Promise<RecognitionTask>{return this.ontology.withRecognitionTransaction(async(tx,_current,scope)=>{
@@ -108,10 +124,22 @@ export class RecognitionRepository {
     }
     return save(tx,scope.workspaceId,task);
   });}
-  originals(id:string):Promise<{fileId:string;name:string;bytes:Buffer}[]>{return this.ontology.withRecognitionTransaction(async(tx,_snapshot,scope)=>{
-    const task=await taskRow(tx,scope.workspaceId,id),result=rows<{id:string;base64:string}>(await tx.execute(sql`select id,encode(original,'base64') as base64 from metaontoos_ontology.recognition_attachments where workspace_id=${scope.workspaceId} and task_id=${id}`));
-    return task.files.map(file=>{const row=result.find(row=>row.id===file.id);if(!row)throw new DomainError('原始附件不可用。',503,'ORIGINAL_UNAVAILABLE');return {fileId:row.id,name:file.name,bytes:Buffer.from(row.base64,'base64')};});
-  },'read');}
+  async originals(id:string):Promise<{fileId:string;name:string;bytes:Buffer}[]>{
+    // Keys inside the transaction, bytes afterwards: no network round trip while the row is locked.
+    const {task,keys}=await this.ontology.withRecognitionTransaction(async(tx,_snapshot,scope)=>{
+      const task=await taskRow(tx,scope.workspaceId,id),result=rows<{id:string;storage_key:string|null}>(await tx.execute(sql`select id,storage_key from metaontoos_ontology.recognition_attachments where workspace_id=${scope.workspaceId} and task_id=${id}`));
+      return {task,keys:result};
+    },'read');
+    const out:{fileId:string;name:string;bytes:Buffer}[]=[];
+    for(const file of task.files){
+      const row=keys.find(key=>key.id===file.id);
+      if(!row?.storage_key||!this.objectStore)throw new DomainError('原始附件不可用。',503,'ORIGINAL_UNAVAILABLE');
+      const bytes=await this.objectStore.get(this.ontology.workspaceId,file.sha256);
+      if(!bytes)throw new DomainError('原始附件不可用。',503,'ORIGINAL_UNAVAILABLE');
+      out.push({fileId:row.id,name:file.name,bytes:Buffer.from(bytes)});
+    }
+    return out;
+  }
   prepare(id:string,revision:number,files:RecognitionFile[],selections:RecognitionSelection[]):Promise<RecognitionTask>{return this.ontology.withRecognitionTransaction(async(tx,current,scope)=>{
     const task=await taskRow(tx,scope.workspaceId,id);assertRevision(task.revision,revision);if(task.status==='running')throw new DomainError('请先取消正在进行的分析。',409,'TASK_STATE');
     if(files.some(file=>file.status!=='parsed'))throw new DomainError('所选表头或有效范围无效，请核对原始文件。',422,'INVALID_SELECTION');
@@ -164,7 +192,8 @@ export class RecognitionRepository {
     keys(captured,['requestId','revision','modelRevision','acknowledgeModelChange','selections']);text(captured.requestId,100);
     if(captured.acknowledgeModelChange!==undefined&&typeof captured.acknowledgeModelChange!=='boolean')throw new DomainError('模型变更核对选项格式无效。');
     const task=await taskRow(tx,scope.workspaceId,id),hash=fingerprint(captured),prior=rows<{payload_hash:string;result:RecognitionAdoptionResult}>(await tx.execute(sql`select payload_hash,result from metaontoos_ontology.recognition_adoptions where workspace_id=${scope.workspaceId} and task_id=${id} and request_id=${captured.requestId}`))[0];
-    if(prior){if(prior.payload_hash!==hash)throw new DomainError('同一采纳请求标识不能用于不同内容。',409,'IDEMPOTENCY_CONFLICT');return prior.result;}
+    // Rows written before the serialisation was unified carry the retired collation ordering.
+    if(prior){if(prior.payload_hash!==hash&&prior.payload_hash!==legacyDigest(captured))throw new DomainError('同一采纳请求标识不能用于不同内容。',409,'IDEMPOTENCY_CONFLICT');return prior.result;}
     if(task.workflow?.confirmation&&fingerprint(task.workflow.confirmation)!==hash)throw new DomainError('人工确认内容已变化，请返回第三步重新确认。',409,'REVIEW_CHANGED');
     assertRevision(task.revision,captured.revision);assertRevision(current.revision,captured.modelRevision);
     if(task.targetModelRevision!==current.revision&&captured.acknowledgeModelChange!==true)throw new DomainError('本体已更新；请刷新模型并核对候选，再明确确认按最新模型采纳。',409,'MODEL_CHANGED');
