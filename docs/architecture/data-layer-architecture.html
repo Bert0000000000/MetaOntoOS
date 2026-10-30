@@ -40,6 +40,7 @@
     margin:0 0 10px;
   }
   .lede{margin:0;color:var(--muted);max-width:78ch}
+  .source{margin:10px 0 0;font-size:12.5px;color:var(--muted);font-family:var(--mono)}
   .legend{
     display:flex;flex-wrap:wrap;gap:26px;
     padding:14px 0 22px;
@@ -184,7 +185,8 @@
 
   <header class="masthead">
     <h1>数据层技术架构</h1>
-    <p class="lede">三层存储、一条隔离规则、两处待修的结构问题。实线为已实现，虚线为规划中。</p>
+    <p class="lede">三层存储、一条隔离规则、一处待修的结构问题。实线为权威，虚线为派生；框内标「规划」的尚未实现。</p>
+    <p class="source">目标架构与差距见 data-layer-target-architecture.html</p>
   </header>
 
   <div class="legend">
@@ -215,28 +217,32 @@
           <div class="box"><span class="name">身份校验</span><code>GoTrue · 持久会话</code></div>
           <div class="box"><span class="name">权限判定</span><code>evaluateAccess</code></div>
           <div class="box"><span class="name">事务编排</span><code>行锁 · 修订号 CAS</code></div>
-          <div class="box"><span class="name">迁移与验收</span><code>迁移账本 · 探针</code></div>
+          <div class="box"><span class="name">迁移与验收</span><code>单一清单 · 云端账本 · 探针</code></div>
         </div>
-        <p class="aside"><strong>每个请求都先在事务内设置工作区上下文</strong>（<code style="font-family:var(--mono);font-size:12px">set_config(workspace_id, operator_id)</code>），之后的查询自动只看得见当前工作区。</p>
+        <p class="aside"><strong>每个请求都先在事务内设置工作区上下文</strong>（<code style="font-family:var(--mono);font-size:12px">set_config('metaontoos.workspace_id', 'metaontoos.operator_id')</code>），之后的查询自动只看得见当前工作区。</p>
       </div>
     </section>
 
     <section class="layer band-sep">
-      <div class="rail"><b>权威</b><i><strong>PostgreSQL</strong><br>不可重建</i></div>
+      <div class="rail"><b>权威</b><i><strong>PostgreSQL</strong><br>Neo4j（未启用）<br>不可重建</i></div>
       <div class="body">
-        <p class="unit">一个 PostgreSQL 实例 · supabase/postgres 17.6 · 六个 schema</p>
+        <p class="unit">PostgreSQL 七个 schema · supabase/postgres 17.6</p>
         <div class="row">
-          <div class="box box--alert">
-            <span class="name">工作区根<span class="flag">待修</span></span>
-            <code>shared.workspaces</code>
+          <div class="box">
+            <span class="name">工作区根</span>
+            <code>shared.workspaces · 唯一根</code>
           </div>
           <div class="box"><span class="name">身份</span><code>identity.accounts / sessions</code></div>
-          <div class="box"><span class="name">共享配置</span><code>shared.state / history / secrets</code></div>
-          <div class="box"><span class="name">本体</span><code>ontology.workspaces / objects / model_history</code></div>
+          <div class="box"><span class="name">共享配置</span><code>shared.workspaces.state / history / secrets</code></div>
+          <div class="box"><span class="name">本体<span class="where">当前</span></span><code>ontology.workspaces / objects / model_history</code></div>
+          <div class="box"><span class="name">本体内核<span class="where">ADR 0017 · 未启用</span></span><code>Neo4j · 模型 / 对象 / 关系 / 历史</code></div>
+          <div class="box"><span class="name">识别</span><code>ontology.recognition_tasks / adoptions / data_sets / data_rows</code></div>
           <div class="box"><span class="name">业务</span><code>data.* / application.*</code></div>
           <div class="box"><span class="name">AI</span><code>ai.resources / runs / model_calls</code></div>
+          <div class="box"><span class="name">个人 AI</span><code>personal_ai.configs / secrets / native_credentials</code></div>
         </div>
-        <p class="aside">这一层出了事只能靠备份恢复，所以它必须有唯一的根、可追踪的变更记录、以及不依赖应用自觉的隔离。现在根有两个：<code style="font-family:var(--mono);font-size:12px">shared.workspaces</code> 与 <code style="font-family:var(--mono);font-size:12px">ontology.workspaces</code> 互不相认。</p>
+        <p class="aside">这一层出了事只能靠备份恢复，所以它必须有唯一的根、可追踪的变更记录、以及不依赖应用自觉的隔离。<strong>根已经收敛成一个</strong>：<code style="font-family:var(--mono);font-size:12px">ontology.workspaces</code> 由外键指向 <code style="font-family:var(--mono);font-size:12px">shared.workspaces</code>，只有一侧的工作区现在既写不进去也删不掉。</p>
+        <p class="aside">本体权威正在迁移：ADR 0017 已定 <strong>Neo4j 承载本体定义、不可变发布版本、对象身份与关系历史</strong>，但生产启用验收未通过，本地未配置 <code style="font-family:var(--mono);font-size:12px">ontologyKernel</code> 时语义接口返回 503。因此当前实际生效的仍是 PostgreSQL 里的本体快照，Neo4j 是已定案但未启用的目标位置。</p>
       </div>
     </section>
 
@@ -245,19 +251,20 @@
       <div class="body">
         <div class="row">
           <div class="box box--derived">
-            <span class="name">图<span class="where">独立实例</span></span>
-            <code>Neo4j 本体内核：模型 / 对象 / 关系 / 历史</code>
-          </div>
-          <div class="box box--derived">
             <span class="name">实例索引<span class="where">PG 内</span></span>
-            <code>recognition_object_instances / instance_links</code>
+            <code>recognition_object_instances / instance_links / index_builds</code>
           </div>
           <div class="box box--derived">
-            <span class="name">向量<span class="where">PG 内</span></span>
-            <code>pgvector · metaontoos_knowledge（规划）</code>
+            <span class="name">图内派生投影<span class="where">Neo4j 内 · 规划</span></span>
+            <code>二元边加速与检索索引，须与权威实例分开（ADR 0017 第 3 条）</code>
+          </div>
+          <div class="box box--derived">
+            <span class="name">向量<span class="where">PG 内 · 规划</span></span>
+            <code>pgvector · metaontoos_knowledge</code>
           </div>
         </div>
-        <p class="aside">算法升级就整批重算，不做原地修改。派生数据不允许人工编辑，也不允许成为第二份权威。</p>
+        <p class="aside">算法升级就整批重算，不做原地修改。派生数据不允许人工编辑，也不允许成为第二份权威。<strong>图并不整体属于这一层</strong>：其中的本体定义、对象与关系是权威（见上一层），只有图内的加速投影可重建。</p>
+        <p class="aside">识别索引的三张表已经把这条规则变成数据库保证：应用角色执行 <code>UPDATE</code>/<code>DELETE</code> 直接返回 42501，只能插入一个新的 generation。清掉旧 generation 属于维护操作，由表属主执行。</p>
       </div>
     </section>
 
@@ -300,9 +307,9 @@
       <p>Neo4j 没有行级安全，所以那一侧改成查询构造器强制注入工作区谓词，并加授权租约。</p>
     </div>
     <div class="note">
-      <h2>两处待修</h2>
-      <p>工作区根有两个，互不相认，切换错一侧就会留下孤儿数据或级联误删。</p>
+      <h2>一处待修</h2>
       <p>原件以二进制存在主库里，随文件数量线性拖慢备份与恢复。</p>
+      <p>工作区根已收敛成一个：外键保证不会再出现只有一侧的孤儿工作区。</p>
     </div>
     <div class="note">
       <h2>三条流向</h2>

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数据层目标架构与差距</title>
+<style>
+  :root{
+    --ink:#14232a;
+    --muted:#5d6f77;
+    --rule:#d3dde1;
+    --paper:#f6f8f9;
+    --auth:#0b3d4d;
+    --auth-bg:#eaf1f4;
+    --derived:#8a5a13;
+    --derived-bg:#faf3e6;
+    --accent:#087ea4;
+    --alert:#a3271f;
+    --alert-bg:#fbeceb;
+    --done:#0b6b3a;
+    --done-bg:#e7f4ec;
+    --sans:"Microsoft YaHei","PingFang SC","Noto Sans SC","Hiragino Sans GB",sans-serif;
+    --mono:"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:15px;
+    line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+  }
+  .page{max-width:1060px;margin:0 auto;padding:56px 32px 72px}
+  .masthead{border-bottom:2px solid var(--ink);padding-bottom:20px;margin-bottom:8px}
+  h1{font-size:34px;line-height:1.2;font-weight:700;letter-spacing:-.01em;margin:0 0 10px}
+  .lede{margin:0;color:var(--muted);max-width:78ch}
+  .source{margin:10px 0 0;font-size:12.5px;color:var(--muted);font-family:var(--mono)}
+  .legend{
+    display:flex;flex-wrap:wrap;gap:22px;
+    padding:14px 0 22px;
+    border-bottom:1px solid var(--rule);
+    font-size:13px;color:var(--muted);
+  }
+  .legend span{display:inline-flex;align-items:center;gap:8px}
+  .swatch{width:26px;height:12px;display:inline-block;border-radius:2px}
+  .swatch--auth{background:var(--auth-bg);border:1.5px solid var(--auth)}
+  .swatch--derived{background:var(--derived-bg);border:1.5px dashed var(--derived)}
+  .swatch--missing{background:var(--alert-bg);border:1.5px dashed var(--alert)}
+
+  .stack{padding-top:8px}
+  .layer{display:grid;grid-template-columns:158px 1fr;gap:24px;padding:20px 0 22px}
+  .rail{border-left:2px solid var(--rule);padding-left:16px;position:relative;font-size:13px;line-height:1.5}
+  .rail::before{content:"";position:absolute;left:-6px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+  .rail b{display:block;font-size:14px;color:var(--ink);margin-bottom:2px}
+  .rail i{font-style:normal;color:var(--muted);font-size:12px}
+  .rail i strong{color:var(--ink);font-weight:600;font-size:12.5px}
+
+  .body{min-width:0}
+  .row{display:flex;flex-wrap:wrap;gap:10px}
+  .box{
+    border:1.5px solid var(--auth);
+    background:var(--auth-bg);
+    border-radius:3px;
+    padding:9px 13px;
+    min-width:0;
+  }
+  .box .name{font-size:14px;font-weight:600;display:block}
+  .box code{font-family:var(--mono);font-size:11.5px;color:var(--muted);display:block;margin-top:2px;word-break:break-word}
+  .box--derived{border:1.5px dashed var(--derived);background:var(--derived-bg)}
+  .box--missing{border:1.5px dashed var(--alert);background:var(--alert-bg)}
+  .box--missing code{color:#7d3a34}
+
+  .status{
+    display:inline-block;margin-left:8px;
+    font-size:10.5px;font-weight:600;
+    border-radius:2px;padding:0 5px;vertical-align:2px;
+    border:1px solid currentColor;white-space:nowrap;
+  }
+  .status--done{color:var(--done);background:var(--done-bg)}
+  .status--part{color:var(--derived);background:var(--derived-bg)}
+  .status--miss{color:var(--alert);background:var(--alert-bg)}
+
+  .unit{margin:0 0 10px;font-size:12.5px;color:var(--muted);font-family:var(--mono)}
+  .aside{margin:12px 0 0;font-size:13px;color:var(--muted);max-width:76ch}
+  .aside strong{color:var(--ink);font-weight:600}
+  .aside code{font-family:var(--mono);font-size:12px;color:var(--ink)}
+  .band-sep{border-top:1px solid var(--rule)}
+
+  .flow{
+    border:1.5px dashed var(--accent);
+    background:#fff;border-radius:3px;
+    padding:16px 18px;margin-top:6px;
+  }
+  .flow-title{font-size:13px;font-weight:600;color:var(--accent);margin:0 0 12px}
+  .chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .chip{border:1px solid var(--rule);background:var(--paper);border-radius:2px;padding:6px 11px;font-size:13px}
+  .chip .mono{font-family:var(--mono);font-size:11px;color:var(--muted);display:block}
+  .chip--now{border-color:var(--auth);background:var(--auth-bg)}
+  .chip--gate{border-color:var(--alert);color:var(--alert);background:var(--alert-bg)}
+  .arrow{color:var(--muted);font-size:14px}
+
+  .notes{margin-top:40px;border-top:2px solid var(--ink);padding-top:24px;display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
+  .note h2{font-size:13px;font-weight:700;margin:0 0 8px;color:var(--ink)}
+  .note p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.65}
+  .note p + p{margin-top:8px}
+  .note code{font-family:var(--mono);font-size:11.5px;color:var(--ink)}
+
+  @media (max-width:820px){
+    .page{padding:36px 20px 56px}
+    h1{font-size:26px}
+    .layer{grid-template-columns:1fr;gap:10px}
+    .rail{border-left:none;padding-left:26px}
+    .rail::before{left:2px;top:5px}
+    .notes{grid-template-columns:1fr;gap:22px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="masthead">
+    <h1>数据层目标架构与差距</h1>
+    <p class="lede">依据已批准的本体优先方案：本体权威进图数据库，交易、事实、文件与检索各归其位，不再预设一个物理主库。每个方块标出与当前实现的差距。</p>
+    <p class="source">依据 2026-10-21 本体优先目标架构（T1–T6）· ADR 0017 · 当前态见 data-layer-architecture.html</p>
+  </header>
+
+  <div class="legend">
+    <span><i class="swatch swatch--auth"></i>权威 · 删了就是丢了</span>
+    <span><i class="swatch swatch--derived"></i>派生 · 可整批重建</span>
+    <span><i class="swatch swatch--missing"></i>缺口 · 尚未建成</span>
+  </div>
+
+  <div class="stack">
+
+    <section class="layer">
+      <div class="rail"><b>调用方</b><i>只引用语义对象</i></div>
+      <div class="body">
+        <div class="row">
+          <div class="box"><span class="name">本体中心</span><code>模型编辑与发布</code><span class="status status--done">已有</span></div>
+          <div class="box"><span class="name">数据中心</span><code>资产 · 集成 · 治理 · 运算 · 运行 · 服务</code><span class="status status--done">已有</span></div>
+          <div class="box"><span class="name">应用中心</span><code>业务动作编排</code><span class="status status--done">已有</span></div>
+          <div class="box"><span class="name">AI 中心</span><code>知识用途与检索评测</code><span class="status status--done">已有</span></div>
+          <div class="box"><span class="name">Agent 与外部系统</span><code>经语义服务调用</code><span class="status status--part">部分</span></div>
+        </div>
+        <p class="aside">目标要求调用方只引用语义对象及其版本，不直接依赖 SQL 或 Cypher。现在四中心都已如此；<strong>外部调用方还没有可用的语义服务契约</strong>——语义接口明确拒绝请求方自报身份（<code>CALLER_IDENTITY_FORBIDDEN</code>），身份只能来自平台自身会话。</p>
+      </div>
+    </section>
+
+    <section class="layer band-sep">
+      <div class="rail"><b>本体语义内核</b><i>平台独立服务</i></div>
+      <div class="body">
+        <div class="row">
+          <div class="box"><span class="name">语义内核</span><code>类型 / 角色 / 基数 / 统一身份 / 发布 / 查询路由</code><span class="status status--part">部分</span></div>
+        </div>
+        <p class="aside">内核本体已存在：<code>ontology-kernel/</code> 下的契约、校验、平台服务与 Neo4j 存储，路由挂在 <code>/api/ontology/kernel/*</code> 与 <code>/api/data/semantic/*</code>。<strong>但工作台的本体编辑与发布仍走 <code>ontology/repository.ts</code> 直写 PostgreSQL</strong>，不经过内核校验。同一份模型定义有两条写入路径，这是当前最大的结构问题。</p>
+      </div>
+    </section>
+
+    <section class="layer band-sep">
+      <div class="rail"><b>权威存储</b><i>按领域分权<br>不设单一主库</i></div>
+      <div class="body">
+        <p class="unit">同一份数据只允许一个写入权威；另一侧只存引用或投影</p>
+        <div class="row">
+          <div class="box box--missing">
+            <span class="name">本体权威<span class="status status--miss">缺口</span></span>
+            <code>Neo4j · 模型定义 / 不可变发布版本 / 对象身份 / 平台关系 / 关系历史</code>
+          </div>
+          <div class="box">
+            <span class="name">交易与管理<span class="status status--done">已有</span></span>
+            <code>PostgreSQL · 账号 / 授权 / 配置 / 审批 / 任务 / 运行回执</code>
+          </div>
+          <div class="box">
+            <span class="name">事实数据层<span class="status status--part">部分</span></span>
+            <code>解析行 / 接口快照 / 历史明细；大批量不可变数据缺列式或对象存储</code>
+          </div>
+          <div class="box box--missing">
+            <span class="name">文件对象<span class="status status--miss">缺口</span></span>
+            <code>私有对象存储 + 版本化引用；现在原件以 bytea 存在 recognition_attachments</code>
+          </div>
+        </div>
+        <p class="aside"><strong>目标不是把所有数据放进图。</strong>订单账本、批量事实、文件和向量有各自的访问模式；图只承担本体域权威，外部系统仍持有自己的业务事实。现在的实现把本体权威连同交易、事实、文件一起压在 PostgreSQL 里。</p>
+      </div>
+    </section>
+
+    <section class="layer band-sep">
+      <div class="rail"><b>检索与加速</b><i>可整批重建</i></div>
+      <div class="body">
+        <div class="row">
+          <div class="box box--derived">
+            <span class="name">实例索引<span class="status status--done">已有</span></span>
+            <code>recognition_object_instances / instance_links / index_builds</code>
+          </div>
+          <div class="box box--missing">
+            <span class="name">向量检索<span class="status status--miss">缺口</span></span>
+            <code>pgvector 或独立向量库，按负载验证后选择</code>
+          </div>
+          <div class="box box--missing">
+            <span class="name">全文检索<span class="status status--miss">缺口</span></span>
+            <code>现在只有 ilike 模糊匹配，没有 tsvector / pg_trgm</code>
+          </div>
+          <div class="box box--missing">
+            <span class="name">图内派生投影<span class="status status--miss">缺口</span></span>
+            <code>二元边加速与检索索引，须与权威实例分开（ADR 0017 第 3 条）</code>
+          </div>
+        </div>
+        <p class="aside">派生数据可重建，但索引里<strong>不能编码无权内容再交给受限用户</strong>；这条要在向量与全文上线前单独验证，不能靠 PG 的 RLS 自动覆盖。</p>
+      </div>
+    </section>
+
+    <section class="layer band-sep">
+      <div class="rail"><b>横切能力</b><i>决定能否切换</i></div>
+      <div class="body">
+        <div class="row">
+          <div class="box"><span class="name">统一身份<span class="status status--part">部分</span></span><code>businessIdentityKey / aliases / 内核身份</code></div>
+          <div class="box"><span class="name">模型版本与发布<span class="status status--part">部分</span></span><code>草稿 / 发布 / 历史齐备，权威位置仍在 PG</code></div>
+          <div class="box"><span class="name">跨存储授权<span class="status status--part">部分</span></span><code>PG RLS FORCE + 内核授权租约</code></div>
+          <div class="box box--missing"><span class="name">查询计划路由<span class="status status--miss">缺口</span></span><code>现在查询直连 PG，没有按能力路由到图 / 事实层 / 索引</code></div>
+          <div class="box"><span class="name">运行回执与幂等<span class="status status--done">已有</span></span><code>application.receipts / model_calls 幂等 / 内核操作标记</code></div>
+        </div>
+        <p class="aside">统一身份的哈希仍分散在五处以上（<code>application</code>、<code>data/object-state</code>、<code>ontology</code>、<code>ontology-kernel</code>），没有单一实现。这是切换前必须先固化的契约：身份规则差一个字段，存量键就全部失配。</p>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="flow">
+    <p class="flow-title">本体权威的切换路径 · 不是一次性搬迁</p>
+    <div class="chain">
+      <span class="chip chip--now">当前<span class="mono">PG 快照权威</span></span>
+      <span class="arrow">→</span>
+      <span class="chip">并行核对<span class="mono">内核双写 + 回读比对</span></span>
+      <span class="arrow">→</span>
+      <span class="chip">切读<span class="mono">按工作区 / 模型</span></span>
+      <span class="arrow">→</span>
+      <span class="chip chip--gate">切写<span class="mono">验收门槛</span></span>
+      <span class="arrow">→</span>
+      <span class="chip">退役<span class="mono">PG 只留审批、审计与版本引用</span></span>
+    </div>
+  </div>
+
+  <section class="notes">
+    <div class="note">
+      <h2>最大的缺口</h2>
+      <p>本体权威还在 PostgreSQL。Neo4j 有部署、有内核、有路由，却没有一条工作台路径真正写它。</p>
+      <p>所以 G0 报告里 1 通过 / 11 部分通过不是落后，是这条链路还没被真实负载走过。</p>
+    </div>
+    <div class="note">
+      <h2>两条路径的代价</h2>
+      <p>同一份模型定义可以被 PG 侧直接改掉而不经内核校验，版本、基数和角色约束无法保证。</p>
+      <p>切换前要先把写路径收敛到一条，否则迁移等于把两套不一致的定义搬过去。</p>
+    </div>
+    <div class="note">
+      <h2>已经就位的前置条件</h2>
+      <p>工作区单根与外键、派生表只读授权、迁移单一清单、内核授权租约——这些是切换的地基，已经完成。</p>
+      <p>剩下的是重建链路本身：身份、版本、路由，以及文件与检索两种新存储。</p>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>
