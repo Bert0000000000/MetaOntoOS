@@ -3,7 +3,9 @@ import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
-export const files=['0001_ontology.sql','0002_shared.sql','0003_identity.sql','0004_recognition.sql','0005_personal_ai.sql','0005_ai.sql','0006_ai_versions.sql','0007_native_credentials.sql','0007_ai_models.sql','0008_ai_model_calls.sql','0009_ai_employees.sql','0010_recognition_data.sql','0011_ai_runs.sql','0012_recognition_upload_requests.sql','0013_recognition_instance_indexes.sql','0014_data_assets.sql','0015_data_integration.sql','0015_object_state.sql','0016_application.sql','0017_data_mapping.sql'];
+import {files} from '../../backend/scripts/migration-manifest.mjs';
+/** The ordered list is the manifest's, not this file's: one list for every entry point. */
+export {files};
 export async function applyMigrations(tx,app){
   await tx`select pg_advisory_xact_lock(763521491)`;
   await tx`create schema if not exists metaontoos_deployment`;

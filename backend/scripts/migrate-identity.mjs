@@ -1,12 +1,13 @@
 import {readFile} from 'node:fs/promises';
 import postgres from 'postgres';
 import {captureStatus} from './local-target.mjs';
+import {applyFiles,filesFor} from './migration-manifest.mjs';
 let admin;
 try {
   const current=captureStatus(),saved=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
   if(saved.databaseUrl!==current.DB_URL)throw Error('TARGET_DRIFT');
   admin=postgres(saved.databaseUrl,{max:1,onnotice:()=>{}});
-  await admin.begin(async tx=>{await tx`select pg_advisory_xact_lock(672493012)`;await tx.unsafe(await readFile(new URL('../migrations/0003_identity.sql',import.meta.url),'utf8'));});
+  await admin.begin(async tx=>{await tx`select pg_advisory_xact_lock(672493012)`;await applyFiles(tx,filesFor('identity'));});
   console.log('Verified existing Supabase target; identity schema migrated without resetting accounts or business data.');
 }catch{console.error('Identity migration failed; inspect private target configuration. No credentials emitted.');process.exitCode=1;}
 finally{await admin?.end();}

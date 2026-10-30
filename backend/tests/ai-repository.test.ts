@@ -19,7 +19,7 @@ test('AI DB restart readback, concurrent CAS, atomic history, revocation seriali
    assert.equal((await admin`select revision from metaontoos_ai.changes where workspace_id=${config.workspaceId}`).length,2);
   });
   await t.test('late history failure rolls back AI state',async()=>{
-   const before=await repo.get(id);await admin`insert into metaontoos_ai.changes(workspace_id,resource_id,revision,at,actor_id,action,snapshot) values(${config.workspaceId},${id},2,'test','test','test','{}')`;
+   const before=await repo.get(id);await admin`insert into metaontoos_ai.changes(workspace_id,resource_id,revision,at,actor_id,action,snapshot) values(${config.workspaceId},${id},2,now(),'test','test','{}')`;
    try{await assert.rejects(repo.save(id,{revision:1,name:'必须回滚',config:input.config}));assert.deepEqual(await repo.get(id),before);}finally{await admin`delete from metaontoos_ai.changes where workspace_id=${config.workspaceId} and revision=2`;}
   });
   await t.test('app role history is append-only and cross workspace/operator cannot read resources or snapshots',async()=>{

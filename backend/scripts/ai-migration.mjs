@@ -1,10 +1,11 @@
 import {readFile} from 'node:fs/promises';
 import postgres from 'postgres';
 import {readConfig} from '../src/config.ts';
+import {applyFiles,filesFor} from './migration-manifest.mjs';
 
 /** Only recognize the published kind constraints. Unknown/partially widened states fail closed. */
 export function aiMigrationPlan(constraints){
- const names=['0005_ai.sql','0006_ai_versions.sql','0007_ai_models.sql','0008_ai_model_calls.sql','0009_ai_employees.sql','0011_ai_runs.sql'];
+ const names=filesFor('ai');
  const kinds=new Map();
  for(const row of constraints){
   if(!['resources','versions'].includes(row.table)||kinds.has(row.table)||!row.validated)throw Error('AI_SCHEMA_INCONSISTENT');
@@ -29,7 +30,6 @@ export async function migrateAi({verifiedDatabaseUrl,adminConfigFile=new URL('..
  const saved=JSON.parse(await readFile(adminConfigFile,'utf8'));
  if(saved.databaseUrl!==verifiedDatabaseUrl)throw Error('TARGET_DRIFT');
  const expectedName=aiMigrationTarget(verifiedDatabaseUrl,config.databaseUrl);
- const migrations=new Map(await Promise.all(['0005_ai.sql','0006_ai_versions.sql','0007_ai_models.sql','0008_ai_model_calls.sql','0009_ai_employees.sql','0011_ai_runs.sql'].map(async name=>[name,await readFile(new URL('../migrations/'+name,import.meta.url),'utf8')])));
  const admin=postgres(saved.databaseUrl,{max:1,onnotice:()=>{}});
  try{await admin.begin(async tx=>{
   const [targetIdentity]=await tx`select current_database() as database,current_user as role`;
@@ -44,7 +44,7 @@ export async function migrateAi({verifiedDatabaseUrl,adminConfigFile=new URL('..
   if(!registered.length&&!Number.isSafeInteger(Number(row.revision)+1))throw Error('AI_WORKSPACE_INVALID');
   // Validate the current workspace before any DDL or data writes. DDL, registration and history commit together.
   const constraints=await tx`select t.relname as table,pg_get_constraintdef(c.oid) as definition,c.convalidated as validated from pg_constraint c join pg_class t on t.oid=c.conrelid join pg_namespace n on n.oid=t.relnamespace where n.nspname='metaontoos_ai' and (t.relname='resources' and c.conname='resources_kind_check' or t.relname='versions' and c.conname='versions_kind_check')`;
-  for(const name of aiMigrationPlan(constraints))await tx.unsafe(migrations.get(name));
+  await applyFiles(tx,aiMigrationPlan(constraints));
   if(!registered.length){const state=structuredClone(row.state);state.resources.push({id:'ai',name:'AI资源',centre:'AI',kind:'configuration'});state.revision=Number(row.revision)+1;state.updatedAt=new Date().toISOString();
    await tx`update metaontoos_shared.workspaces set state=${tx.json(state)},revision=${state.revision} where id=${config.workspaceId}`;
    await tx`insert into metaontoos_shared.history(workspace_id,revision,at,actor_id,action,target_id,snapshot) values(${config.workspaceId},${state.revision},${state.updatedAt},${config.operatorId},'migration-ai-register','ai',${tx.json(state)})`;

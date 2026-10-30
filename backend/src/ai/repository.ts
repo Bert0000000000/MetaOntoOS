@@ -22,6 +22,8 @@ import {fixedModelBackup} from './model-backup.ts';
 import {hasModelExecution} from '../../../frontend/packages/workbench/src/contracts/model-config.ts';
 export type Database=PostgresJsDatabase<typeof schema>;
 export type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
+/** PostgreSQL returns `timestamptz` in its own text form; contracts carry ISO-8601 UTC. */
+const iso=(value:Date|string)=>new Date(value).toISOString();
 export class AiRepository{
  protected readonly client:ReturnType<typeof postgres>;protected readonly db:Database;
  constructor(protected readonly config:RuntimeConfig,connection?:{client:ReturnType<typeof postgres>;db:Database}){this.client=connection?.client??postgres(config.databaseUrl,{max:6,onnotice:()=>{}});this.db=connection?.db??drizzle(this.client,{schema});}
@@ -41,8 +43,8 @@ export class AiRepository{
   if(this.config.auth){if(!this.sessionEvidence?.sessionId)throw new DomainError('请登录后访问工作区。',401,'UNAUTHORIZED');assertUnexpired=await assertPersistedCurrentSession(tx,row.state,this.config.workspaceId,this.sessionEvidence,{id:this.sessionEvidence.sessionId});}
   const result=await run(tx,row.state);assertUnexpired?.();return result;
  });}
- private view(row:typeof schema.resources.$inferSelect):AiResource{const {workspaceId:_,...value}=row;return {...value,draft:normalizeConfig(value.kind,value.draft)} as AiResource;}
- private versionView(row:typeof schema.versions.$inferSelect,kind:AiKind):AiVersion{if(row.kind!==kind)throw new DomainError('版本配置类型不匹配。',422,'INVALID_KIND');const {workspaceId:_,kind:storedKind,...value}=row;return (storedKind!=='method'?{...value,kind:storedKind,config:normalizeConfig(storedKind,value.config)}:{...value,config:normalizeConfig(storedKind,value.config)}) as AiVersion;}
+ private view(row:typeof schema.resources.$inferSelect):AiResource{const {workspaceId:_,...value}=row;return {...value,createdAt:iso(value.createdAt),updatedAt:iso(value.updatedAt),draft:normalizeConfig(value.kind,value.draft)} as AiResource;}
+ private versionView(row:typeof schema.versions.$inferSelect,kind:AiKind):AiVersion{if(row.kind!==kind)throw new DomainError('版本配置类型不匹配。',422,'INVALID_KIND');const {workspaceId:_,kind:storedKind,...value}=row;return (storedKind!=='method'?{...value,kind:storedKind,at:iso(value.at),config:normalizeConfig(storedKind,value.config)}:{...value,at:iso(value.at),config:normalizeConfig(storedKind,value.config)}) as AiVersion;}
  private credential(state:SharedState,id:string){const check=checkCredential(state,{id,subjectId:this.actor,resourceId:'ai'});if(!check.ok)throw new DomainError('模型凭据引用不可用或不在当前身份与 AI 资源范围内。',403,'CREDENTIAL_UNAVAILABLE');}
  modelCredentials(input:unknown={}):Promise<{credentials:AiCredentialOption[]}>{return this.transaction('read',async(_tx,state)=>{if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length)throw new DomainError('凭据选项不接受查询参数。');return {credentials:state.credentials.filter(c=>checkCredential(state,{id:c.id,subjectId:this.actor,resourceId:'ai'}).ok).map(({id,name,version})=>({id,name,version}))};});}
  list(input:unknown={}):Promise<AiCatalog>{return this.transaction('read',async(tx,state)=>{
@@ -89,7 +91,7 @@ export class AiRepository{
    .where(and(eq(schema.resources.workspaceId,this.config.workspaceId),eq(schema.resources.kind,'employee'),eq(schema.resources.status,'active'),sql`${schema.resources.publishedVersion} is not null`))
    .orderBy(asc(schema.versions.name),asc(schema.resources.id)).limit(101);
   if(rows.length>100)throw new DomainError('数字员工运行时目录超出上限。',413,'RUNTIME_DIRECTORY_TOO_LARGE');
-  return {employees:rows.map(row=>{const config=normalizeConfig('employee',row.config) as EmployeeConfig;return {id:row.id,key:row.key,name:row.name,role:config.role,description:config.description,publishedVersion:row.publishedVersion!,publishedAt:row.publishedAt};})};
+  return {employees:rows.map(row=>{const config=normalizeConfig('employee',row.config) as EmployeeConfig;return {id:row.id,key:row.key,name:row.name,role:config.role,description:config.description,publishedVersion:row.publishedVersion!,publishedAt:iso(row.publishedAt)};})};
  });}
  /** One active immutable employee version for a personal runtime member. */
  runtimeEmployeeVersion(id:string,version:number):Promise<AiRuntimeEmployeeVersion>{return this.resolvePublishedVersion(id,version).then(fixed=>{
@@ -131,7 +133,7 @@ export class AiRepository{
   if(!row)throw new DomainError('运行记录不存在。',404,'NOT_FOUND');
   const run=runRecord(row.record);
   const rows=await tx.select({eventId:schema.runEvents.eventId,runId:schema.runEvents.runId,seq:schema.runEvents.seq,kind:schema.runEvents.kind,at:schema.runEvents.at,payload:schema.runEvents.payload}).from(schema.runEvents).where(and(eq(schema.runEvents.workspaceId,this.config.workspaceId),eq(schema.runEvents.runId,run.id))).orderBy(desc(schema.runEvents.seq)).limit(AI_RUN_DETAIL_EVENTS);
-  const events=rows.reverse().map(event=>{const parsed=parseAiRunEventView({...event,kind:event.kind});if(!parsed)throw new DomainError('运行事件记录无效。',500,'RUN_EVENT_INVALID');return parsed;});
+  const events=rows.reverse().map(event=>{const parsed=parseAiRunEventView({...event,kind:event.kind,at:iso(event.at)});if(!parsed)throw new DomainError('运行事件记录无效。',500,'RUN_EVENT_INVALID');return parsed;});
   return {run,events};
  });}
  async close(){await this.client.end();}

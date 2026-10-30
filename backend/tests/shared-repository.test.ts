@@ -56,7 +56,7 @@ test('shared database persists encrypted credentials, CAS, immutable history, RL
       assert.equal(JSON.stringify(await repo.history()).includes(next),false);
     });
     await t.test('late history failure rolls back the state and vault together',async()=>{
-      const old=await repo.load();await admin`insert into metaontoos_shared.history(workspace_id,revision,at,actor_id,action,target_id,snapshot) values(${scope},${revision+1},'test','test','test','test','{}')`;
+      const old=await repo.load();await admin`insert into metaontoos_shared.history(workspace_id,revision,at,actor_id,action,target_id,snapshot) values(${scope},${revision+1},now(),'test','test','test','{}')`;
       try{await assert.rejects(command('credential-save',{id:'rollback',name:'回滚凭据',subjectIds:[config.operatorId],resourceIds:['ontology'],secret:'test-only-rollback'}));}
       finally{await admin`delete from metaontoos_shared.history where workspace_id=${scope} and revision=${revision+1}`;}
       assert.deepEqual(await repo.load(),old);assert.equal((await admin`select id from metaontoos_shared.secrets where workspace_id=${scope} and id='rollback'`).length,0);

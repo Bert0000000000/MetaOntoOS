@@ -20,13 +20,16 @@ import {requireFullDataAccess,includesLegacyData} from '../data/legacy-access.ts
 import {openBoundObjectReader,type BoundObjectReader,type BoundSelection} from './bound-data.ts';
 import {validateObjectQuery,queryBoundObject} from './object-query.ts';
 import {openObjectStateSession} from '../data/object-state.ts';
+import {ensureWorkspaceRoot} from '../shared/workspace-root.ts';
 type Database=PostgresJsDatabase<typeof schema>;
 type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
 export type OntologyTransaction=Tx;
 /** Durable workspace anchor only; no business model or Graph semantic data is created.
- * Caller must establish current workspace/session authorization in this transaction first. */
+ * Caller must establish current workspace/session authorization in this transaction first.
+ * The shared root is created first so `ontology.workspaces` never exists without it. */
 export async function ensureOntologyWorkspace(tx:Tx,config:Pick<RuntimeConfig,'workspaceId'|'operatorId'>):Promise<void>{
   const initial:OntologySnapshot={schemaVersion:1,revision:0,source:'database',updatedAt:new Date().toISOString(),model:emptyModel()};
+  await ensureWorkspaceRoot(query=>tx.execute(query),config);
   const inserted=await tx.insert(schema.workspaces).values({id:config.workspaceId,operatorId:config.operatorId,revision:0,snapshot:initial}).onConflictDoNothing().returning();
   if(inserted.length)await tx.insert(schema.modelHistory).values({workspaceId:config.workspaceId,revision:0,snapshot:initial});
 }

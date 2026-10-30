@@ -5,7 +5,7 @@ const check=kinds=>`CHECK ((kind = ANY (ARRAY[${kinds.map(x=>`'${x}'::text`).joi
 test('migration plan retains employee-capable checks and rejects inconsistent schema states',()=>{
  assert.equal(typeof runner.aiMigrationPlan,'function');
  const plan=runner.aiMigrationPlan;
- assert.deepEqual(plan([]),['0005_ai.sql','0006_ai_versions.sql','0007_ai_models.sql','0008_ai_model_calls.sql','0009_ai_employees.sql','0011_ai_runs.sql']);
+ assert.deepEqual(plan([]),['0005_ai.sql','0006_ai_versions.sql','0007_ai_models.sql','0008_ai_model_calls.sql','0009_ai_employees.sql','0011_ai_runs.sql','0022_timestamps.sql']);
  const rows=kinds=>['resources','versions'].map(table=>({table,definition:check(kinds),validated:true}));
  assert.equal(plan(rows(['method','model','employee'])).includes('0007_ai_models.sql'),false);
  assert.equal(plan(rows(['method','model'])).includes('0007_ai_models.sql'),true);

@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';
 import { verifyTarget,captureStatus } from './local-target.mjs';
+import { applyFiles,filesFor } from './migration-manifest.mjs';
 let admin,app,stage='target';
 try {
   verifyTarget(); const current=captureStatus();
@@ -21,12 +22,15 @@ try {
     await tx.unsafe(`ALTER ROLE metaontoos_ontology_app LOGIN PASSWORD '${password.replaceAll("'","''")}'`);
     const memberships=await tx`SELECT 1 FROM pg_auth_members WHERE member=(SELECT oid FROM pg_roles WHERE rolname='metaontoos_ontology_app')`;
     if(memberships.length) throw new Error('UNEXPECTED_ROLE_MEMBERSHIP');
-    stage='migration-sql'; await tx.unsafe(await readFile(new URL('../migrations/0001_ontology.sql',import.meta.url),'utf8'));
+    stage='migration-sql'; await applyFiles(tx,filesFor('ontology'));
   });
   stage='role-check'; app=postgres(config.databaseUrl,{max:1});
   const probe=`migration-check-${randomUUID()}`;
   await app.begin(async tx=>{
     await tx`SELECT set_config('metaontoos.workspace_id',${probe},true),set_config('metaontoos.operator_id',${config.operatorId},true)`;
+    // The single workspace root is created first: ontology.workspaces may not exist without it.
+    const rooted=(await tx`SELECT to_regclass('metaontoos_shared.workspaces') AS t`)[0].t!==null;
+    if(rooted) await tx`INSERT INTO metaontoos_shared.workspaces(id,operator_id,revision,state) VALUES(${probe},${config.operatorId},0,'{}')`;
     await tx`INSERT INTO metaontoos_ontology.workspaces(id,operator_id,revision,snapshot) VALUES(${probe},${config.operatorId},0,'{}')`;
     if((await tx`SELECT id FROM metaontoos_ontology.workspaces`).length!==1) throw new Error('RLS_READ_FAILED');
     await tx`UPDATE metaontoos_ontology.workspaces SET revision=1 WHERE id=${probe}`;
@@ -35,6 +39,7 @@ try {
     if((await tx`SELECT id FROM metaontoos_ontology.workspaces`).length) throw new Error('RLS_ISOLATION_FAILED');
   });
   await admin`DELETE FROM metaontoos_ontology.workspaces WHERE id=${probe}`;
+  await admin`DELETE FROM metaontoos_shared.workspaces WHERE id=${probe}`;
   console.log('Ontology migration ready; restricted-role read/write and workspace RLS verified.');
 } catch(error) { console.error(`Ontology migration failed at ${stage}; code ${/^[A-Z0-9_]{1,40}$/.test(error.code??'')?error.code:'LOCAL_CHECK'}. No secrets emitted.`); process.exitCode=1; }
 finally { await app?.end(); await admin?.end(); }

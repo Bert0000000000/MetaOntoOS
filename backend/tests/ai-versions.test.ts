@@ -40,11 +40,11 @@ test('published versions are immutable, CAS ordered, authorized, atomic and acti
    const incomplete=await repo.create({key:'incomplete',kind:'method',name:'未完成',config:{...configDraft,steps:[],input:'',output:'',criteria:[]}});await assert.rejects(repo.publish(incomplete.id,{revision:0}),(e:any)=>e.status===422);assert.equal((await repo.get(incomplete.id)).revision,0);
   });
   await t.test('history/version insert failures roll back all publication changes',async()=>{
-   const before=await repo.get(id);await admin`insert into metaontoos_ai.changes(workspace_id,resource_id,revision,at,actor_id,action,snapshot) values(${config.workspaceId},${id},3,'test','test','test','{}')`;
+   const before=await repo.get(id);await admin`insert into metaontoos_ai.changes(workspace_id,resource_id,revision,at,actor_id,action,snapshot) values(${config.workspaceId},${id},3,now(),'test','test','{}')`;
    try{await assert.rejects(repo.publish(id,{revision:2}));assert.deepEqual(await repo.get(id),before);assert.equal(((await repo.versions(id)).versions).length,1);}finally{await admin`delete from metaontoos_ai.changes where workspace_id=${config.workspaceId} and resource_id=${id} and revision=3`;}
-   await admin`insert into metaontoos_ai.changes(workspace_id,resource_id,revision,at,actor_id,action,snapshot) values(${config.workspaceId},${id},3,'test','test','test','{}')`;
+   await admin`insert into metaontoos_ai.changes(workspace_id,resource_id,revision,at,actor_id,action,snapshot) values(${config.workspaceId},${id},3,now(),'test','test','{}')`;
    try{await assert.rejects(repo.setStatus(id,{revision:2,status:'disabled'}));assert.deepEqual(await repo.get(id),before);}finally{await admin`delete from metaontoos_ai.changes where workspace_id=${config.workspaceId} and resource_id=${id} and revision=3`;}
-   await admin`insert into metaontoos_ai.versions(workspace_id,resource_id,version,name,config,at,actor_id) values(${config.workspaceId},${id},2,'collision','{}','test','test')`;
+   await admin`insert into metaontoos_ai.versions(workspace_id,resource_id,version,name,config,at,actor_id) values(${config.workspaceId},${id},2,'collision','{}',now(),'test')`;
    try{await assert.rejects(repo.publish(id,{revision:2}));assert.deepEqual(await repo.get(id),before);}finally{await admin`delete from metaontoos_ai.versions where workspace_id=${config.workspaceId} and resource_id=${id} and version=2`;}
   });
   await t.test('disabled blocks save/publish/resolve but versions readable; explicit reenable uses CAS',async()=>{
