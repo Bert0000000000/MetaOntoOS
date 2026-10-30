@@ -18,7 +18,7 @@ import {ParsedFileRegistrationRepository} from './data/registration.ts';
 import {ModelCallRepository} from './ai/model-call-repository.ts';
 import {ModelCallRuntime,ModelCallService} from './ai/model-call-service.ts';
 import {timingSafeEqual,createHash} from 'node:crypto';
-import type {ObjectStore} from './storage/object-store.ts';
+import {ObjectStore} from './storage/object-store.ts';
 import {Body,Catch,Controller,Get,HttpCode,HttpException,Module,Param,Post,Put,Query,Req,Res,type ArgumentsHost,type CanActivate,type ExceptionFilter,type ExecutionContext} from '@nestjs/common';
 import {NestFactory} from '@nestjs/core';
 import {FastifyAdapter,type NestFastifyApplication} from '@nestjs/platform-fastify';
@@ -61,12 +61,14 @@ class ApiErrors implements ExceptionFilter {
   }
 }
 export async function createApp(config:RuntimeConfig,options:{recognitionAnalyzer?:RecognitionAnalyzer;objectStore?:ObjectStore}={}):Promise<NestFastifyApplication> {
+  // The recognition write path cannot work without a store: build it from configuration unless a caller injected one.
+  const objectStore=options.objectStore??(config.objectStorage?new ObjectStore(config.objectStorage):undefined);
   const repo=new OntologyRepository(config,async(tx,action,scope)=>{
     const rows=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${config.workspaceId} for share`) as unknown as {state:SharedState}[];
     if(!rows[0])throw new DomainError('共享授权尚未初始化。',503,'AUTHORIZATION_UNAVAILABLE');
     assertActorSession(rows[0].state,scope);
     assertSharedAccess(rows[0].state,scope.principalId??scope.operatorId,'ontology',action);
-  },options.objectStore?{objectStore:options.objectStore}:undefined);
+  },objectStore?{objectStore}:undefined);
   const shared=new SharedRepository(config),personalAi=new PersonalAiRepository(config),nativeCredentials=new NativeCredentialRepository(config),identity=config.auth?new IdentityService(config):null;
   if(identity)await shared.prepare();
   const ai=new AiRepository(config);
@@ -85,7 +87,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const ontologyFor=(request:IdentityRequest)=>request.identity?repo.forActor(request.identity):repo;
   const recognitionRuns=new Map<string,AbortController>();
   const recognitionAnalyzer=options.recognitionAnalyzer??(config.recognitionBridge?createRecognitionAnalyzer(config.recognitionBridge):undefined);
-  const recognitionFor=(request:IdentityRequest)=>new RecognitionServiceImpl(new RecognitionRepository(ontologyFor(request),options.objectStore),request.identity&&config.recognitionBridge&&!options.recognitionAnalyzer?createRecognitionAnalyzer(config.recognitionBridge,{cookie:(request.headers.cookie??'').split(';').map(part=>part.trim()).find(part=>part.startsWith('metaontoos_session='))??'',accountId:request.identity.id}):recognitionAnalyzer,recognitionRuns);
+  const recognitionFor=(request:IdentityRequest)=>new RecognitionServiceImpl(new RecognitionRepository(ontologyFor(request),objectStore),request.identity&&config.recognitionBridge&&!options.recognitionAnalyzer?createRecognitionAnalyzer(config.recognitionBridge,{cookie:(request.headers.cookie??'').split(';').map(part=>part.trim()).find(part=>part.startsWith('metaontoos_session='))??'',accountId:request.identity.id}):recognitionAnalyzer,recognitionRuns);
   const requireIdentity=()=>{if(!identity)throw new DomainError('账号服务尚未配置。',503,'IDENTITY_UNAVAILABLE');return identity;};
   const liveIdentityReadInFlight=new Map<string,Promise<VerifiedIdentity>>();
   function resolveLiveIdentityRead(cookie:string|undefined):Promise<VerifiedIdentity>{
