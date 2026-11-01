@@ -32,7 +32,15 @@ export function catalogQuery(value:unknown):Required<Pick<DataCatalogQuery,'page
   for(const key of ['recent','mine'] as const)if(input[key]!==undefined&&typeof input[key]!=='boolean'&&!['true','false'].includes(String(input[key])))invalid('目录视图无效。');
   return {page:integer(input.page,1,1000000),pageSize:integer(input.pageSize,25,50),search:(input.search as string|undefined)?.trim()??'',kind:input.kind as DataCatalogQuery['kind'],status:input.status as DataCatalogQuery['status'],category:(input.category as string|undefined)?.trim()||undefined,favorite:input.favorite===undefined?undefined:input.favorite===true||input.favorite==='true',history:(input.history as 'current'|'all'|undefined)??'current',recent:input.recent===undefined?undefined:input.recent===true||input.recent==='true',mine:input.mine===undefined?undefined:input.mine===true||input.mine==='true'};
 }
-export function rowsQuery(value:unknown):Required<DataRowsQuery>{const input=record(value);keys(input,['page','pageSize']);return {page:integer(input.page,1,1000000),pageSize:integer(input.pageSize,20,100)};}
+export function searchText(value:unknown):string{
+  if(value===undefined)return '';
+  if(typeof value!=='string')return invalid('搜索内容过长或格式无效。');
+  if(value.length>200||/[\u0000-\u001f]/.test(value))return invalid('搜索内容过长或格式无效。');
+  return value.trim();
+}
+/** LIKE treats these as wildcards; a search term must match itself literally. */
+export function escapeLike(value:string):string{return value.replace(/[\\%_]/g,'\\$&');}
+export function rowsQuery(value:unknown):{page:number;pageSize:number;search:string}{const input=record(value);keys(input,['page','pageSize','search']);return {page:integer(input.page,1,1000000),pageSize:integer(input.pageSize,20,100),search:searchText(input.search)};}
 export function assetUpdate(value:unknown):DataAssetUpdate{
   const input=record(value);keys(input,['revision','name','description','status','category']);
   if(!Number.isSafeInteger(input.revision)||Number(input.revision)<0||typeof input.name!=='string'||!input.name.trim()||input.name.trim().length>120||input.name.includes('\0')||typeof input.description!=='string'||input.description.length>2000||input.description.includes('\0')||!['active','disabled'].includes(String(input.status)))invalid('请填写有效的资产名称、说明、状态和修订。');

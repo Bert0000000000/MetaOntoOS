@@ -30,6 +30,10 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
   const [catalogState, setCatalogState] = useState<LoadState<DataCatalog> | null>(null), [detailState, setDetailState] = useState<LoadState<DataAssetDetail> | null>(null), [rowsState, setRowsState] = useState<LoadState<DataRowPage> | null>(null);
   const [selection, setSelection] = useState<{owner: DataService; id: string} | null>(null), [tab, setTab] = useState<Tab>('data');
   const [rowPage, setRowPage] = useState(1), [rowSize, setRowSize] = useState(50), [editing, setEditing] = useState(false), [notice, setNotice] = useState('');
+  const [rowSearch,setRowSearch]=useState(''),[rowSearchDraft,setRowSearchDraft]=useState('');
+  const rowSearchTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+  useEffect(()=>()=>{if(rowSearchTimer.current)clearTimeout(rowSearchTimer.current);},[]);
+  function changeRowSearch(value:string){setRowSearchDraft(value);if(rowSearchTimer.current)clearTimeout(rowSearchTimer.current);rowSearchTimer.current=setTimeout(()=>{setRowSearch(value.trim());setRowPage(1);},300);}
   const [registrationOpen,setRegistrationOpen]=useState(false),[record,setRecord]=useState<{row:number;values:string[]}|null>(null);
   const [versions,setVersions]=useState<{owner:DataService;key:string;loading:boolean;items?:AssetVersion[];error?:string}|null>(null);
   const [history,setHistory]=useState<{owner:DataService;integration:DataIntegrationService;datasetId:string;loading:boolean;value?:DataDatasetDetail;error?:string}|null>(null);
@@ -46,7 +50,7 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
   const integrationReady=!detail?.integration||(detail.integration.mode==='copy'?Boolean(detail.integration.currentRunId):Boolean(detail.integration.lastQueryRunId));
   const runsKey = selectedId + ':' + (detail?.integration?.datasetId ?? 'asset');
   const rowsAllowed = tab === 'data' && detail?.asset.status === 'active' && integrationReady;
-  const rowsKey = selectedId + ':' + rowPage + ':' + rowSize + ':' + detail?.asset.revision + ':' + rowsEpoch;
+  const rowsKey = selectedId + ':' + rowPage + ':' + rowSize + ':' + rowSearch + ':' + detail?.asset.revision + ':' + rowsEpoch;
   const currentRows = rowsState?.owner === service && rowsState.key === rowsKey ? rowsState : null;
   const rowsLoading = rowsAllowed && (!currentRows || currentRows.loading), rows = currentRows?.value;
   const currentRuns = runsState?.owner === service && runsState.mapping === mapping && runsState.key === runsKey ? runsState : null;
@@ -126,13 +130,13 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
     if (!rowsAllowed || !selectedId) return;
     const abort = new AbortController(); let current = true;
     setRowsState({owner:service,key:rowsKey,loading:true});
-    void service.rows(selectedId, {page:rowPage,pageSize:rowSize}, abort.signal).then(value => {
+    void service.rows(selectedId, {page:rowPage,pageSize:rowSize,...(rowSearch?{search:rowSearch}:{})}, abort.signal).then(value => {
       if (current && !abort.signal.aborted) setRowsState({owner:service,key:rowsKey,loading:false,value});
     }, error => { if (current && !abort.signal.aborted) setRowsState({owner:service,key:rowsKey,loading:false,error}); });
     return () => { current = false; abort.abort(); };
   }, [service, selectedId, rowsAllowed, rowsKey]);
 
-  function select(assetId: string) { setRecord(null);setSelection({owner:service,id:assetId}); setTab('data'); setRowPage(1); setEditing(false); setNotice(''); }
+  function select(assetId: string) { setRecord(null);setSelection({owner:service,id:assetId}); setTab('data'); setRowPage(1); setRowSearch(''); setRowSearchDraft(''); setEditing(false); setNotice(''); }
   function directory(next: DataCatalogQuery) { setRecord(null);setSelection(null); setEditing(false); setNotice(''); setQuery(next); }
   function saved(value: DataAssetDetail) {
     setDetailState({owner:service,key:detailKey,loading:false,value}); setEditing(false); setNotice('资产配置已保存，并已从服务端确认。');
@@ -207,7 +211,7 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
         }}>{item.name}</Button>)}</div>
         <div id={id + '-panel'} role="tabpanel" aria-labelledby={id + '-tab-' + tab} className={'moo-dc-panel moo-data-panel-' + tab}>
           {tab === 'data' && (detail.asset.status === 'disabled' ? <div className="moo-dc-empty"><h3>数据已停用</h3><p>当前不能读取记录。有配置权限的成员可在“编辑配置”中重新启用。</p></div> : !integrationReady ? <div className="moo-dc-empty"><h3>{detail.integration?.mode==='live'?'尚未查询':'尚未同步'}</h3><p>从“获取与运行”显式读取来源后显示成功版本，浏览本页不会自动请求源系统。</p></div> : <div className="moo-data-rows-panel">
-            <div className="moo-data-record-toolbar"><p>按页读取已保存的{detail.asset.kind === 'table' ? '数据行' : '段落'}。</p><label>每页记录<NativeSelect name="rows-page-size" value={rowSize} onChange={event => { setRowSize(Number(event.target.value)); setRowPage(1); }}>{[1,5,10,20,50,100].map(size => <option key={size} value={size}>{size} 条</option>)}</NativeSelect></label></div>
+            <div className="moo-data-record-toolbar"><p>按页读取已保存的{detail.asset.kind === 'table' ? '数据行' : '段落'}。</p><label>搜索全部记录<Input aria-label="搜索数据记录" type="search" placeholder="输入关键字，匹配所有页" value={rowSearchDraft} onChange={event => changeRowSearch(event.target.value)} /></label><label>每页记录<NativeSelect name="rows-page-size" value={rowSize} onChange={event => { setRowSize(Number(event.target.value)); setRowPage(1); }}>{[1,5,10,20,50,100].map(size => <option key={size} value={size}>{size} 条</option>)}</NativeSelect></label></div>
             {detail.hiddenColumnCount > 0 && <p className="moo-data-muted">{dataNumber(detail.hiddenColumnCount)} 个字段按当前权限隐藏。</p>}
             {rowsLoading && <p role="status" className="moo-data-loading">正在读取第 {dataNumber(rowPage)} 页记录…</p>}
             {Boolean(currentRows?.error) && <div role="alert" className="moo-data-error"><p>{errorMessage(currentRows?.error)}</p><Button onClick={() => setRowsEpoch(value => value + 1)}>重试本页</Button></div>}

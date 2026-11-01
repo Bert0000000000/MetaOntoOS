@@ -158,6 +158,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   @Controller('api/ontology')
   class OntologyController {
     @Get('model') load(@Req() request:IdentityRequest){return ontologyFor(request).load();}
+    @Get('mirror') mirror(@Req() request:IdentityRequest){return ontologyFor(request).kernelMirrorStatus();}
     @Post('objects/query') @HttpCode(200) async queryObject(@Req() request:IdentityRequest,@Body() input:unknown){
       if(request.url!=='/api/ontology/objects/query'||Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name)))throw new DomainError('对象查询不得声明身份或附加路径。');
       let query;try{query=validateObjectQueryEnvelope(input);}catch{throw new DomainError('对象查询请求格式无效。');}

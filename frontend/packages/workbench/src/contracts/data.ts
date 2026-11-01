@@ -18,7 +18,7 @@ export interface DataAssetDetail {
   indexBuilds:{status:string;count:number}[];
   integration?:DataIntegrationAssetInfo;
 }
-export interface DataRowsQuery {page?:number;pageSize?:number}
+export interface DataRowsQuery {page?:number;pageSize?:number;search?:string}
 export interface DataRowPage {assetId:string;columns:DataColumn[];rows:{row:number;values:string[]}[];pagination:DataPagination;scope:'original'|'saved-sample'}
 export interface DataAssetUpdate {revision:number;name:string;description:string;status:DataAssetStatus;category:string}
 /** Only task selections are caller supplied; dataset identity and coordinates are server resolved. */

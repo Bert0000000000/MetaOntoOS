@@ -138,6 +138,9 @@ export function validateOntologyModel(model: OntologyModel): string[] {
       for(const field of ['description',...textFields[key]!]) if(item[field]!==undefined&&typeof item[field]!=='string') fail(context, `${field}格式无效。`);
       if(key==='rules'&&item.priority!==undefined&&(!Number.isSafeInteger(item.priority)||Number(item.priority)<0)) fail(context, '规则优先级需要非负整数。');
       if (key !== 'objects' && key !== 'relations') definitionRef('objects', item.objectId, context);
+      if (['rules','identityRules','valueRules'].includes(key) && item.semanticRefs !== undefined) {
+        for (const ref of checkedRecords(item.semanticRefs, `${context} / 语义引用`)) checkSemantic(ref.semanticId, ref.version, context, historical, undefined, capturedSemantics);
+      }
       if (key === 'relations') { definitionRef('objects', item.from, context); definitionRef('objects', item.to, context); }
       for (const [field, target] of [['relationIds', 'relations'], ['ruleIds', 'rules'], ['dependsOnRuleIds', 'rules'], ['actionIds', 'actions'], ['bindingIds', 'bindings'], ['flowIds', 'flows'], ['identityRuleIds','identityRules'], ['valueRuleIds','valueRules']] as const) {
         for (const id of strings(item[field], `${context} / ${field}`, false)) definitionRef(target, id, context);

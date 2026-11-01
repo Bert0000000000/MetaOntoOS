@@ -14,6 +14,7 @@ import {createApp} from '../src/app.ts';
 import {sql} from 'drizzle-orm';
 import {assertSharedAccess} from '../src/shared/domain.ts';
 import {previewStoredData} from '../src/data/file-store.ts';
+import {memoryObjectStore} from './helpers/memory-object-store.ts';
 import type {SharedState} from '../../frontend/packages/workbench/src/contracts/shared.ts';
 
 test('data layer uses persisted facts once with real paging, settings CAS, authorization and RLS',async t=>{
@@ -23,7 +24,7 @@ test('data layer uses persisted facts once with real paging, settings CAS, autho
  const adminConfig=JSON.parse(await readFile(process.env.METAONTOOS_DATA_TEST_ADMIN_CONFIG??new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
  const admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}});
  const shared=new SharedRepository(config),ontology=new OntologyRepository(config),data=new DataRepository(config),otherData=new DataRepository(otherConfig),otherShared=new SharedRepository(otherConfig),otherOntology=new OntologyRepository(otherConfig);
- const recognition=new RecognitionServiceImpl(new RecognitionRepository(ontology));
+ const recognition=new RecognitionServiceImpl(new RecognitionRepository(ontology,memoryObjectStore().store));
  let app:Awaited<ReturnType<typeof createApp>>|undefined;
  try{
   await shared.load();await ontology.load();await otherShared.load();await otherOntology.load();
@@ -54,6 +55,10 @@ test('data layer uses persisted facts once with real paging, settings CAS, autho
    assert.deepEqual(first.rows[0],{row:2,values:['A1','100','0']});
    assert.equal(first.rows.length,20);assert.equal(last.rows.length,5);assert.deepEqual(last.rows.at(-1),{row:26,values:['A25','124','24']});
    assert.equal(last.pagination.total,25);assert.equal(last.pagination.totalPages,2);
+   const searched=await data.rows(asset.id,{page:1,pageSize:20,search:'A25'});
+   assert.deepEqual(searched.rows.map(row=>row.row),[26]);assert.equal(searched.pagination.total,1);assert.equal(searched.pagination.totalPages,1);
+   assert.deepEqual((await data.rows(asset.id,{search:'%'})).rows,[],'LIKE metacharacters match themselves, not every row');
+   assert.equal((await data.rows(asset.id,{search:'A25'})).pagination.total,1,'the page total describes the filtered set');
    await assert.rejects(data.rows(asset.id,{page:3,pageSize:20}),e=>(e as any).status===422);
    assert.deepEqual((await data.rows(empty.id,{})).rows,[]);
    assert.equal((await data.rows(empty.id,{})).pagination.totalPages,1);
@@ -123,7 +128,7 @@ test('data layer uses persisted facts once with real paging, settings CAS, autho
     await command('role-save',{id:'legacy-reader',name:'本体与只读数据',grants:[{resourceId:'ontology',actions:['read','write'],effect:'allow',recordScope:'all',hiddenFields:[]},{resourceId:'data',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]}]});
     await command('role-publish',{id:'legacy-reader'});
     assert.equal((await new RecognitionRepository(actor).get(task.id)).id,task.id);
-    await assert.rejects(new RecognitionServiceImpl(new RecognitionRepository(actor)).create({entry:'upload',files:[input]}),e=>(e as any).status===403,'ontology write cannot grant data ingestion');
+    await assert.rejects(new RecognitionServiceImpl(new RecognitionRepository(actor,memoryObjectStore().store)).create({entry:'upload',files:[input]}),e=>(e as any).status===403,'ontology write cannot grant data ingestion');
    }finally{await guarded.close();}
   });
   await t.test('disabling a document also blocks persisted excerpts in ontology preview',async()=>{

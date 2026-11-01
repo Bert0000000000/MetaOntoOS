@@ -36,6 +36,54 @@ export function canonicalDigest(value:unknown):string {
 }
 function entries(values:unknown):asserts values is any[]{if(!Array.isArray(values))fail('INVALID_DEFINITION');}
 function unique(values:{id:string}[]){const ids=new Set<string>();for(const item of values){identifier(item?.id);if(ids.has(item.id))fail('DUPLICATE_DEFINITION');ids.add(item.id);}}
+/**
+ * Rules stay inside `sections.source` (the lossless model snapshot), so the typed core above cannot
+ * see them. They are still part of the authoritative model: a rule that names a missing type,
+ * property, source or semantic pin would be silently unusable, so the kernel rejects it here.
+ */
+function validateRules(model:ModelDefinition):void {
+  const source=(model.sections as Record<string,unknown>|undefined)?.source;
+  if(source===undefined)return;
+  if(!source||typeof source!=='object'||Array.isArray(source))fail('INVALID_SECTIONS');
+  const working=(source as Record<string,unknown>).working;
+  if(working===undefined)return;
+  if(!working||typeof working!=='object'||Array.isArray(working))fail('INVALID_SECTIONS');
+  const objectIds=new Set(model.objectTypes.map(type=>type.id));
+  const propertiesOf=(objectId:string)=>new Set((model.objectTypes.find(type=>type.id===objectId)?.properties??[]).map(property=>property.id));
+  const sourceIds=new Set<string>();
+  for(const item of Array.isArray((source as Record<string,unknown>).sources)?(source as Record<string,unknown>).sources as unknown[]:[]) if(item&&typeof item==='object'&&typeof (item as Record<string,unknown>).id==='string')sourceIds.add((item as Record<string,unknown>).id as string);
+  const semantics=new Map<string,Set<string>>();
+  const items=(source as Record<string,unknown>).semantics;
+  for(const item of items&&typeof items==='object'&&Array.isArray((items as Record<string,unknown>).items)?(items as Record<string,unknown>).items as unknown[]:[]){
+    if(!item||typeof item!=='object')continue;const entry=item as Record<string,unknown>;if(typeof entry.id!=='string')continue;
+    const versions=new Set<string>();if(entry.draft!==undefined)versions.add('__draft__');
+    for(const version of Array.isArray(entry.versions)?entry.versions as unknown[]:[]) if(version&&typeof version==='object'&&typeof (version as Record<string,unknown>).version==='string')versions.add((version as Record<string,unknown>).version as string);
+    semantics.set(entry.id,versions);
+  }
+  for(const collection of ['rules','identityRules','valueRules'] as const){
+    const list=(working as Record<string,unknown>)[collection];if(list===undefined)continue;
+    if(!Array.isArray(list))fail('INVALID_RULE');
+    for(const item of list as unknown[]){
+      if(!item||typeof item!=='object'||Array.isArray(item))fail('INVALID_RULE');
+      const rule=item as Record<string,unknown>;identifier(rule.objectId);
+      if(!objectIds.has(rule.objectId))fail('UNKNOWN_OBJECT_TYPE');
+      const properties=propertiesOf(rule.objectId);
+      const refs=(ids:unknown)=>{if(ids===undefined)return;if(!Array.isArray(ids))fail('INVALID_RULE');for(const id of ids){identifier(id);if(!properties.has(id))fail('UNKNOWN_PROPERTY');}};
+      if(collection==='rules')refs(rule.propertyIds);
+      if(collection==='identityRules')refs(rule.keys);
+      if(collection==='valueRules'){identifier(rule.propertyId);if(!properties.has(rule.propertyId))fail('UNKNOWN_PROPERTY');if(rule.authoritativeSourceId!==undefined){identifier(rule.authoritativeSourceId);if(sourceIds.size&&!sourceIds.has(rule.authoritativeSourceId))fail('UNKNOWN_SOURCE');}}
+      if(rule.semanticRefs!==undefined){
+        if(!Array.isArray(rule.semanticRefs))fail('INVALID_RULE');
+        for(const pin of rule.semanticRefs as unknown[]){
+          if(!pin||typeof pin!=='object'||Array.isArray(pin))fail('INVALID_RULE');
+          const ref=pin as Record<string,unknown>;identifier(ref.semanticId);identifier(ref.version);
+          const versions=semantics.get(ref.semanticId);
+          if(!versions||!versions.has(ref.version))fail('UNKNOWN_SEMANTIC');
+        }
+      }
+    }
+  }
+}
 export function validateModel(model:ModelDefinition,publish:boolean):void {
   canonicalDigest(model);shape(model,['modelId','version','objectTypes','relationTypes','sections']);identifier(model?.modelId);identifier(model?.version);
   entries(model.objectTypes);entries(model.relationTypes);if(!model.objectTypes.length)fail('EMPTY_MODEL');
@@ -53,6 +101,7 @@ export function validateModel(model:ModelDefinition,publish:boolean):void {
       if(publish&&(!role.objectTypeIds.length||role.objectTypeIds.some(id=>!model.objectTypes.some(t=>t.id===id))))fail('UNKNOWN_OBJECT_TYPE');
     }
   }
+  validateRules(model);
 }
 export function validateObject(input:ObjectInput,model:ModelDefinition):void {
   shape(input,['objectId','model','typeId','values']);identifier(input.objectId);identifier(input.typeId);canonicalDigest(input);modelRef(input.model);

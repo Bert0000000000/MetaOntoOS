@@ -1,5 +1,5 @@
 import {canonicalDigest,fail,shape} from '../ontology-kernel/validation.ts';
-import {KernelError,type ObjectType} from '../ontology-kernel/contracts.ts';
+import {KernelError,type ObjectType,type ModelDefinition} from '../ontology-kernel/contracts.ts';
 import {publicSemanticId} from '../ontology-kernel/controller.ts';
 import {integrationUuid,integrationDatasetId} from '../data/integration-records.ts';
 import {decodeAssetIdentity} from '../data/domain.ts';
@@ -8,6 +8,17 @@ export const mappingObjectId=(datasetId:string,typeId:string,key:string)=>'src_'
 /** A file asset owns objects under a stable key derived from its identity, not its current revision. */
 export const assetMappingDatasetId=(assetId:string)=>canonicalDigest(['file-asset',assetId]);
 export function assetSnapshotRunId(assetId:string,revision:number){const value=canonicalDigest(['file-asset-run',assetId,revision]);return `${value.slice(0,8)}-${value.slice(8,12)}-4${value.slice(13,16)}-8${value.slice(17,20)}-${value.slice(20,32)}`;}
+/** Relation instances are keyed by the source object and the foreign key, so a replay maps to the same edge. */
+export const relationObjectId=(datasetId:string,relationTypeId:string,sourceObjectId:string,foreignKey:string)=>'relation_'+canonicalDigest([datasetId,relationTypeId,sourceObjectId,foreignKey]);
+export function relationBindings(plan:MappingPlan,definition:ModelDefinition){
+ return (plan.relations??[]).map(binding=>{
+  const type=definition.relationTypes.find(candidate=>candidate.id===binding.relationId);if(!type)fail('UNKNOWN_RELATION_TYPE');
+  const sourceRole=type.roles.find(role=>role.objectTypeIds.includes(plan.typeId));
+  const targetRole=type.roles.find(role=>role.id!==sourceRole?.id&&role.objectTypeIds.includes(binding.targetTypeId));
+  if(!sourceRole||!targetRole)fail('INVALID_RELATION_BINDING');
+  return {binding,sourceRole,targetRole};
+ });
+}
 export function convertMappingValue(value:unknown,kind:'string'|'number'|'boolean'):string|number|boolean {
  if(typeof value!=='string')fail('INVALID_VALUE');
  if(kind==='string')return value;
@@ -16,7 +27,7 @@ export function convertMappingValue(value:unknown,kind:'string'|'number'|'boolea
 }
 export function validateMappingPlan(input:unknown):MappingPlan {
  const asset=typeof input==='object'&&input!==null&&!Array.isArray(input)&&Object.hasOwn(input,'assetId');
- shape(input,asset?['datasetId','sourceRunId','model','typeId','identityColumnId','fields','assetId','assetRevision']:['datasetId','sourceRunId','model','typeId','identityColumnId','fields']);integrationDatasetId(input.datasetId);integrationUuid(input.sourceRunId);
+ shape(input,asset?['datasetId','sourceRunId','model','typeId','identityColumnId','fields','ruleIds','relations','assetId','assetRevision']:['datasetId','sourceRunId','model','typeId','identityColumnId','fields','ruleIds','relations']);integrationDatasetId(input.datasetId);integrationUuid(input.sourceRunId);
  if(asset){
   const assetId=input.assetId;if(typeof assetId!=='string')fail('INVALID_SOURCE');decodeAssetIdentity(assetId);
   if(!Number.isSafeInteger(input.assetRevision)||Number(input.assetRevision)<0)fail('INVALID_SOURCE');
@@ -25,6 +36,8 @@ export function validateMappingPlan(input:unknown):MappingPlan {
  shape(input.model,['modelId','version','digest']);publicSemanticId(input.model.modelId);publicSemanticId(input.model.version);if(typeof input.model.digest!=='string'||!/^[a-f0-9]{64}$/.test(input.model.digest))fail('INVALID_MODEL');
  publicSemanticId(input.typeId);publicSemanticId(input.identityColumnId);if(!Array.isArray(input.fields)||input.fields.length>200)fail('INVALID_MAPPING');
  const seen=new Set<string>();for(const f of input.fields){shape(f,['propertyId','columnId','conversion']);publicSemanticId(f.propertyId);publicSemanticId(f.columnId);if(!['string','number','boolean'].includes(String(f.conversion))||seen.has(f.propertyId as string))fail('INVALID_MAPPING');seen.add(f.propertyId as string);}
+ if(input.ruleIds!==undefined){if(!Array.isArray(input.ruleIds)||input.ruleIds.length>50)throw new KernelError('INVALID_MAPPING','Invalid rule selection');const rules=new Set<string>();for(const id of input.ruleIds){publicSemanticId(id);if(rules.has(id))throw new KernelError('INVALID_MAPPING','Duplicate rule');rules.add(id);}}
+ if(input.relations!==undefined){if(!Array.isArray(input.relations)||input.relations.length>50)throw new KernelError('INVALID_MAPPING','Invalid relation selection');const relations=new Set<string>();for(const raw of input.relations){const binding=raw as Record<string,unknown>;shape(binding,['relationId','foreignKeyColumnId','targetTypeId','targetIdentityColumnId']);for(const key of ['relationId','foreignKeyColumnId','targetTypeId','targetIdentityColumnId'] as const)publicSemanticId(binding[key]);if(relations.has(binding.relationId as string))throw new KernelError('INVALID_MAPPING','Duplicate relation');relations.add(binding.relationId as string);}}
  return structuredClone(input) as MappingPlan;
 }
 export function scanMapping(plan:MappingPlan,type:ObjectType,columns:{id:string;name:string}[],rows:{row:number;values:string[]}[]){

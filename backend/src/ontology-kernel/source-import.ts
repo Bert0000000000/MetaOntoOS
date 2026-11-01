@@ -1,13 +1,14 @@
-import {KernelError,StoreOutcomeUnknown,type KernelStore,type ObjectRecord,type ModelRef,type KernelTransaction} from './contracts.ts';
-import {canonicalDigest,fail,validateObject} from './validation.ts';
+import {KernelError,StoreOutcomeUnknown,type KernelStore,type ObjectRecord,type ModelRef,type KernelTransaction,type RelationInput,type RelationRecord,type ModelDefinition} from './contracts.ts';
+import {canonicalDigest,fail,validateObject,validateRelation} from './validation.ts';
 import type {AuthorizationLease} from './platform-authority.ts';
 import type {MappingOutcome} from '../data-mapping/contracts.ts';
-export type SourceBatch={id:string;actorId:string;graphRevision:string;planDigest:string;inputDigest:string;model:ModelRef;expected:{objectId:string;revision:number;fields:string[]}[];objects:ObjectRecord[];digest:string};
-export async function mappingAccess(lease:AuthorizationLease,batch?:Pick<SourceBatch,'actorId'|'expected'>){
+export type SourceBatch={id:string;actorId:string;graphRevision:string;planDigest:string;inputDigest:string;model:ModelRef;expected:{objectId:string;revision:number;fields:string[]}[];objects:ObjectRecord[];relations?:RelationInput[];digest:string};
+export async function mappingAccess(lease:AuthorizationLease,batch?:Pick<SourceBatch,'actorId'|'expected'|'relations'>){
  if(batch&&batch.actorId!==lease.principalId)fail('FORBIDDEN');
- const check=async(action:'model:read'|'object:read'|'object:write',resourceId?:string,field?:string)=>{const result=await lease.authorizer({principalId:lease.principalId,workspaceId:lease.workspaceId,action,...(resourceId?{resourceId}:{}),...(field?{field}:{})});if(result.revision!==lease.authorizationRevision)fail('AUTHORIZATION_CHANGED');};
+ const check=async(action:'model:read'|'object:read'|'object:write'|'relation:write',resourceId?:string,field?:string)=>{const result=await lease.authorizer({principalId:lease.principalId,workspaceId:lease.workspaceId,action,...(resourceId?{resourceId}:{}),...(field?{field}:{})});if(result.revision!==lease.authorizationRevision)fail('AUTHORIZATION_CHANGED');};
  await check('model:read');await check('object:read');await check('object:write');
  if(batch)for(const object of batch.expected){await check('object:read',object.objectId);await check('object:write',object.objectId);for(const field of object.fields){await check('object:read',object.objectId,field);await check('object:write',object.objectId,field);}}
+ if(batch)for(const relation of batch.relations??[]){await check('relation:write',relation.relationId);for(const participant of relation.participants){await check('object:read',participant.objectId);await check('object:write',participant.objectId);}}
  lease.assertUnexpired();
 }
 export class SourceImportService {
@@ -21,6 +22,20 @@ export class SourceImportService {
  private result(error:unknown,operationId:string):MappingOutcome {
   if(error instanceof StoreOutcomeUnknown)return {state:'unknown',operationId,reconciliationRequired:true};
   if(error instanceof KernelError)return error.code==='REVISION_CONFLICT'||error.code==='OPERATION_CONFLICT'?{state:'conflict',operationId,code:error.code,...(error.actualRevision===undefined?{}:{actualRevision:error.actualRevision})}:{state:'rejected',operationId,code:error.code};throw error;
+ }
+ private async appendRelations(tx:KernelTransaction,relations:RelationInput[],definition:ModelDefinition){
+  if(!tx.appendRelations||!tx.getObjects)fail('BULK_STORE_REQUIRED');
+  const ids=[...new Set(relations.flatMap(relation=>relation.participants.map(participant=>participant.objectId)))];
+  const objects=new Map((await tx.getObjects(ids)).map(object=>[object.objectId,object]));
+  const existing=await tx.listRelations(),records:RelationRecord[]=[];
+  for(const relation of relations){
+    // A deterministic relation id plus this check makes replays and re-runs of the same mapping
+    // no-ops instead of stacking revisions of the same edge.
+    if(await tx.getRelation(relation.relationId))continue;
+    const participants=relation.participants.map(participant=>{const object=objects.get(participant.objectId);if(!object)fail('OBJECT_NOT_FOUND');return object;});
+    records.push({relationId:relation.relationId,model:relation.model,typeId:relation.typeId,authority:relation.authority,revision:1,participants:validateRelation(relation,definition,participants,existing)});
+  }
+  if(records.length)await tx.appendRelations(records);
  }
  async apply(lease:AuthorizationLease,batch:SourceBatch):Promise<MappingOutcome>{const operationId='mapping-'+batch.id;try{
   await mappingAccess(lease,batch);
@@ -38,6 +53,8 @@ export class SourceImportService {
     const {source:_source,revision:_revision,...input}=object;validateObject(input,model.definition);
    }
    await tx.appendObjects(batch.objects);
+   const relations=batch.relations??[];
+   if(relations.length)await this.appendRelations(tx,relations,model.definition);
    const result:Extract<MappingOutcome,{state:'committed'}>={state:'committed',operationId,receipt:{kind:'materializeObjects',entityId:batch.id,revision:1}};
    await tx.saveOperation({operationId,principalId:lease.principalId,digest:batch.digest,result});await mappingAccess(lease,batch);return result;
   });

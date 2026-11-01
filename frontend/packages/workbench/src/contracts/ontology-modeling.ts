@@ -15,9 +15,9 @@ export interface ActionDefinition extends NamedDefinition {
 export interface FlowStep {id:string;name:string;kind:'condition'|'action'|'start'|'end';actionId?:string;condition?:string;inputs?:string;outputs?:string;nextIds:string[];[key:string]:unknown}
 export interface FlowDefinition extends NamedDefinition {objectId:string;goal?:string;trigger?:string;participants?:string;scope?:string;endCondition?:string;exceptionPath?:string;steps:FlowStep[]}
 export interface BindingDefinition extends NamedDefinition {objectId:string;sourceId:string;sourceEntity:string;sourceKey:string;maintenanceLocation?:string;mappings:{propertyId:string;sourceField:string;[key:string]:unknown}[]}
-export interface BusinessRuleDefinition extends NamedDefinition {objectId:string;kind?:string;expression?:string;propertyIds:string[];priority?:number;scope?:string;exceptionCondition?:string}
-export interface IdentityRuleDefinition extends NamedDefinition {objectId:string;keys:string[];runtime?:import('./object-state.ts').IdentityRuntimeRule;matchPolicy?:string;mergeImpact?:string;splitImpact?:string}
-export interface ValueRuleDefinition extends NamedDefinition {objectId:string;propertyId:string;authoritativeSourceId:string;prioritySources:string[];condition?:string;exceptionHandling?:string}
+export interface BusinessRuleDefinition extends NamedDefinition {objectId:string;kind?:string;expression?:string;propertyIds:string[];priority?:number;scope?:string;exceptionCondition?:string;semanticRefs?:{semanticId:string;version:string}[]}
+export interface IdentityRuleDefinition extends NamedDefinition {objectId:string;keys:string[];runtime?:import('./object-state.ts').IdentityRuntimeRule;matchPolicy?:string;mergeImpact?:string;splitImpact?:string;semanticRefs?:{semanticId:string;version:string}[]}
+export interface ValueRuleDefinition extends NamedDefinition {objectId:string;propertyId:string;authoritativeSourceId:string;prioritySources:string[];condition?:string;exceptionHandling?:string;semanticRefs?:{semanticId:string;version:string}[]}
 export interface DefinitionMap {objects:OntologyObject;relations:RelationDefinition;actions:ActionDefinition;flows:FlowDefinition;bindings:BindingDefinition;rules:BusinessRuleDefinition;identityRules:IdentityRuleDefinition;valueRules:ValueRuleDefinition}
 export type SemanticKind='concept'|'term'|'unit'|'enum'|'time'|'metric';
 export interface SemanticDefinition {

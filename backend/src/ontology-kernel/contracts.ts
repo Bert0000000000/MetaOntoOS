@@ -33,6 +33,8 @@ export class KernelError extends Error {
 export class StoreOutcomeUnknown extends Error {constructor(){super('Commit outcome requires reconciliation');this.name='StoreOutcomeUnknown';}}
 export interface KernelTransaction {
   getModel(key:ModelKey,revision?:number):Promise<ModelRecord|null>;
+  /** Whether the exact (model, version, revision) record exists, without loading its definition. */
+  hasModelRevision?(key:ModelKey,revision:number):Promise<boolean>;
   saveModel(record:ModelRecord):Promise<void>;
   getActiveModel(modelId:string):Promise<ModelRef|null>;
   setActiveModel(ref:ModelRef):Promise<void>;
@@ -42,6 +44,8 @@ export interface KernelTransaction {
   appendObject(record:ObjectRecord):Promise<void>;
   getRelation(relationId:string,revision?:number):Promise<RelationRecord|null>;
   appendRelation(record:RelationRecord):Promise<void>;
+  /** Optional batched form used by source import; adapters may fall back to appendRelation. */
+  appendRelations?(records:RelationRecord[]):Promise<void>;
   listRelations():Promise<RelationRecord[]>;
   getOperation(operationId:string):Promise<OperationRecord|null>;
   saveOperation(record:OperationRecord):Promise<void>;

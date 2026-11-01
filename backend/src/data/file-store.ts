@@ -5,6 +5,7 @@ import type {RecognitionFile,RecognitionSelection,RecognitionTable,RecognitionTe
 import type {LocalFileSource,LocalPreviewPageRequest,LocalPreviewFile,LocalSourceResult} from '../../../frontend/packages/workbench/src/contracts/ontology-local-sources.ts';
 import type {DataPreviewResult} from '../../../frontend/packages/workbench/src/contracts/ontology-modeling.ts';
 import {DomainError} from '../ontology/domain.ts';
+import {escapeLike} from './domain.ts';
 import {localPreviewFiles} from '../ontology/local-data-preview.ts';
 
 type Selection=Omit<RecognitionSelection,'fileId'>;
@@ -98,6 +99,7 @@ export async function previewStoredData(tx:OntologyTransaction,workspace:string,
   if(target&&!selected.length)throw new DomainError('此本体没有对应的文件工作表来源。',404,'SOURCE_NOT_FOUND');
   const localData={...object,files:[] as LocalPreviewFile[],omittedFiles:Math.max(0,unique.length-recent.length)};
   const result:DataPreviewResult={revision:information.revision,mode:'local',modelVersion:null,objectId:object.objectId,status:'empty',message:'本体字段已入库，尚无文件数据行。',sources:[],localData};
+  const activeSearch=pagination?.search??'';
   let remaining=250000;
   for(const file of selected){
     let id=sourceDataSetId(file);const dataset=dataSets?await cachedStoredDataSet(tx,workspace,id,dataSets):await storedDataSet(tx,workspace,id);if(dataset)id=dataset.id;
@@ -105,9 +107,11 @@ export async function previewStoredData(tx:OntologyTransaction,workspace:string,
     if(!dataset||dataset.sha256!==file.sha256)continue;
     const sheets=target?[target.sheet]:file.tableSheets??file.tables.map(table=>table.sheet);
     for(const stored of dataset.metadata.tables.filter(table=>sheets.includes(table.sheet))){
-      const {scope,...table}=stored,totalRows=table.dataRowCount!,page=pagination?.page??1,pageSize=pagination?.pageSize??limit,totalPages=Math.max(1,Math.ceil(totalRows/pageSize));
+      const {scope,...table}=stored,page=pagination?.page??1,pageSize=pagination?.pageSize??limit;
+      // A search describes a filtered set, so the totals must come from the filter, not the saved row count.
+      const totalRows=activeSearch?await countStoredRows(tx,workspace,id,table.sheet,activeSearch):table.dataRowCount!,totalPages=Math.max(1,Math.ceil(totalRows/pageSize));
       if(page>totalPages)throw new DomainError('页码超出此工作表的数据范围，请返回第一页。',422,'PREVIEW_PAGE_RANGE');
-      const rows=await readStoredRows(tx,workspace,id,table.sheet,pageSize,(page-1)*pageSize);
+      const rows=await readStoredRows(tx,workspace,id,table.sheet,pageSize,(page-1)*pageSize,activeSearch);
       preview.tables.push({...table,rows:[...table.rows,...rows],sampledRows:rows.length+1,sampleLimit:pageSize+1,...(pagination?{pagination:{page,pageSize,totalRows,totalPages,scope}}:{})});
     }
     const excerpts=dataset.metadata.blocks.filter(block=>file.textBlockIds?.includes(block.id));
@@ -127,8 +131,18 @@ export async function assertStoredAssetEnabled(tx:OntologyTransaction,workspace:
   const [setting]=await tx.execute(sql`select status from metaontoos_data.asset_settings where workspace_id=${workspace} and dataset_id=${datasetId} and kind=${kind} and sheet=${sheet}`) as unknown as {status:string}[];
   if(setting?.status==='disabled')throw new DomainError('此数据资产已停用，请先恢复资产。',409,'ASSET_DISABLED');
 }
-export async function readStoredRows(tx:OntologyTransaction,workspace:string,datasetId:string,sheet:string,limit:number,offset=0):Promise<RecognitionTable['rows']>{
+export async function readStoredRows(tx:OntologyTransaction,workspace:string,datasetId:string,sheet:string,limit:number,offset=0,search=''):Promise<RecognitionTable['rows']>{
   if(!Number.isSafeInteger(limit)||limit<1||limit>100||!Number.isSafeInteger(offset)||offset<0)throw new DomainError('数据读取范围无效。',422,'INVALID_DATA_REQUEST');
   await assertStoredAssetEnabled(tx,workspace,datasetId,sheet);
-  return await tx.execute(sql`select original_row as row,values from metaontoos_ontology.recognition_data_rows where workspace_id=${workspace} and dataset_id=${datasetId} and sheet=${sheet} order by row_index limit ${limit} offset ${offset}`) as unknown as RecognitionTable['rows'];
+  const pattern=search?`%${escapeLike(search)}%`:null;
+  const rows=pattern?sql`select original_row as row,values from metaontoos_ontology.recognition_data_rows where workspace_id=${workspace} and dataset_id=${datasetId} and sheet=${sheet} and values::text ilike ${pattern} escape '\\' order by row_index limit ${limit} offset ${offset}`:sql`select original_row as row,values from metaontoos_ontology.recognition_data_rows where workspace_id=${workspace} and dataset_id=${datasetId} and sheet=${sheet} order by row_index limit ${limit} offset ${offset}`;
+  return await tx.execute(rows) as unknown as RecognitionTable['rows'];
+}
+/** Counts the rows a search matches, so pagination totals describe the filtered set. */
+export async function countStoredRows(tx:OntologyTransaction,workspace:string,datasetId:string,sheet:string,search=''):Promise<number>{
+  await assertStoredAssetEnabled(tx,workspace,datasetId,sheet);
+  const pattern=search?`%${escapeLike(search)}%`:null;
+  const rows=pattern?sql`select count(*)::int as n from metaontoos_ontology.recognition_data_rows where workspace_id=${workspace} and dataset_id=${datasetId} and sheet=${sheet} and values::text ilike ${pattern} escape '\\'`:sql`select count(*)::int as n from metaontoos_ontology.recognition_data_rows where workspace_id=${workspace} and dataset_id=${datasetId} and sheet=${sheet}`;
+  const [row]=await tx.execute(rows) as unknown as {n:number}[];
+  return Number(row?.n??0);
 }

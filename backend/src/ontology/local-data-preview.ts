@@ -7,7 +7,8 @@ import {DomainError} from './domain.ts';
 
 export interface LocalPreviewOriginal {taskId:string;fileId:string;sha256:string;bytes:Buffer}
 function validatePagination(value:LocalPreviewPageRequest):void{
-  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(key=>!['page','pageSize','target'].includes(key))||!Number.isSafeInteger(value.page)||value.page<1||value.page>10000||!Number.isSafeInteger(value.pageSize)||value.pageSize<1||value.pageSize>100)throw new DomainError('分页页码或每页条数无效。');
+  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(key=>!['page','pageSize','target','search'].includes(key))||!Number.isSafeInteger(value.page)||value.page<1||value.page>10000||!Number.isSafeInteger(value.pageSize)||value.pageSize<1||value.pageSize>100)throw new DomainError('分页页码或每页条数无效。');
+  if(value.search!==undefined&&(typeof value.search!=='string'||value.search.length>200||/[\u0000-\u001f]/.test(value.search)))throw new DomainError('搜索内容过长或格式无效。',422,'INVALID_SEARCH');
   if(value.target!==undefined&&(!value.target||typeof value.target!=='object'||Array.isArray(value.target)||Object.keys(value.target).some(key=>!['taskId','fileId','sheet'].includes(key))||['taskId','fileId','sheet'].some(key=>typeof value.target![key as keyof typeof value.target]!=='string'||!value.target![key as keyof typeof value.target].trim()||value.target![key as keyof typeof value.target].length>240)))throw new DomainError('分页来源标识无效。');
 }
 export function validateLocalPreviewRequest(value:DataPreviewRequest):void{
@@ -36,6 +37,8 @@ function savedSamplePage(table:RecognitionTable,{page,pageSize}:LocalPreviewPage
 /** Reads only verified saved evidence/originals; never changes recognition state or creates facts. */
 export async function previewLocalData(information:LocalSourceResult,originals:LocalPreviewOriginal[],limit=19,pagination?:LocalPreviewPageRequest):Promise<DataPreviewResult>{
   if(pagination)validatePagination(pagination);
+  // This path reparses originals instead of reading stored rows, so there is nothing to filter yet.
+  if(pagination?.search)throw new DomainError('搜索仅支持已入库的数据行。',422,'SEARCH_UNSUPPORTED');
   const object=information.objects[0];if(!object)throw new DomainError('本体不存在。',404,'NOT_FOUND');
   const recent=localPreviewFiles(object.files),target=pagination?.target;
   const selected=target?recent.filter(file=>file.taskId===target.taskId&&file.fileId===target.fileId&&(file.tableSheets??file.tables.map(table=>table.sheet)).includes(target.sheet)):recent;

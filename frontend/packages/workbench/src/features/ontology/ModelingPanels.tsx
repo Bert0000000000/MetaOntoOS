@@ -38,9 +38,9 @@ function newDefinition(collection:Collection,objectId:string):FormRecord{
   if(collection==='actions')return {...common,objectId,parameters:[]};
   if(collection==='flows')return {...common,objectId,steps:[]};
   if(collection==='bindings')return {...common,objectId,sourceId:'',sourceEntity:'',sourceKey:'',mappings:[]};
-  if(collection==='rules')return {...common,objectId,propertyIds:[],priority:0};
-  if(collection==='identityRules')return {...common,objectId,keys:[]};
-  return {...common,objectId,propertyId:'',authoritativeSourceId:'',prioritySources:[]};
+  if(collection==='rules')return {...common,objectId,propertyIds:[],priority:0,semanticRefs:[]};
+  if(collection==='identityRules')return {...common,objectId,keys:[],semanticRefs:[]};
+  return {...common,objectId,propertyId:'',authoritativeSourceId:'',prioritySources:[],semanticRefs:[]};
 }
 function BusinessDialog({title,background,children,onClose}:{title:string;background:RefObject<HTMLElement>;children:React.ReactNode;onClose:()=>void}){
   const {Modal}=useWorkbenchUI(),dialog=useRef<HTMLDivElement>(null),launcher=useRef(document.activeElement instanceof HTMLElement?document.activeElement:null);

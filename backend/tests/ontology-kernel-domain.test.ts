@@ -21,6 +21,15 @@ test('model publication closes role references while structurally sound drafts m
   assert.doesNotThrow(()=>validateModel(m,false));
   assert.throws(()=>validateModel(m,true),{code:'UNKNOWN_OBJECT_TYPE'});
 });
+test('rules carried in the lossless snapshot must reference real types, properties and semantics',()=>{
+  const withRules=(rules:any[],identityRules:any[]=[],valueRules:any[]=[])=>({...structuredClone(model),sections:{source:{working:{rules,identityRules,valueRules},sources:[{id:'src'}],semantics:{items:[{id:'unit',draft:{name:'单位'},versions:[]}]}}}} as ModelDefinition);
+  assert.doesNotThrow(()=>validateModel(withRules([{id:'r1',objectId:'product',propertyIds:['name']}]),false));
+  assert.throws(()=>validateModel(withRules([{id:'r1',objectId:'missing',propertyIds:[]}]),false),{code:'UNKNOWN_OBJECT_TYPE'});
+  assert.throws(()=>validateModel(withRules([{id:'r1',objectId:'product',propertyIds:['nope']}]),false),{code:'UNKNOWN_PROPERTY'});
+  assert.throws(()=>validateModel(withRules([{id:'r1',objectId:'product',propertyIds:[],semanticRefs:[{semanticId:'missing',version:'__draft__'}]}]),false),{code:'UNKNOWN_SEMANTIC'});
+  assert.doesNotThrow(()=>validateModel(withRules([{id:'r1',objectId:'product',propertyIds:[],semanticRefs:[{semanticId:'unit',version:'__draft__'}]}]),false));
+  assert.throws(()=>validateModel(withRules([],[],[{id:'v1',objectId:'product',propertyId:'price',authoritativeSourceId:'other'}]),false),{code:'UNKNOWN_SOURCE'});
+});
 test('duplicate definitions and illegal cardinalities never enter drafts',()=>{
   const m=structuredClone(model);m.objectTypes.push(m.objectTypes[0]);
   assert.throws(()=>validateModel(m,false),{code:'DUPLICATE_DEFINITION'});

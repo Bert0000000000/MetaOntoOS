@@ -11,8 +11,8 @@ import {actorSessionAge} from '../shared/actor-session.ts';
 import type {SharedState,AccessDecision} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 import type {OntologyModel} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
 import type {DataAsset,DataAssetDetail,DataAssetKind,DataCatalog,DataColumn,DataConsumer,DataRowPage,DataService} from '../../../frontend/packages/workbench/src/contracts/data.ts';
-import {assetIdentity,decodeAssetIdentity,catalogQuery,rowsQuery,assetUpdate,visibleColumns,projectRows,dataPermission} from './domain.ts';
-import {assertStoredAssetEnabled,readStoredRows,sourceDataSetId} from './file-store.ts';
+import {assetIdentity,decodeAssetIdentity,catalogQuery,rowsQuery,assetUpdate,visibleColumns,projectRows,dataPermission,escapeLike} from './domain.ts';
+import {assertStoredAssetEnabled,readStoredRows,countStoredRows,sourceDataSetId} from './file-store.ts';
 import {assertHttpCredentialScope} from './integration-access.ts';
 import type {DataHttpAuth} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 import {assertPersistedCurrentSession,type PersistedCurrentSessionEvidence} from '../identity/current-session.ts';
@@ -136,27 +136,46 @@ export class DataRepository implements Omit<DataService,'register'> {
    return this.detail(tx,state,access,row);
   });}
   rows(id:string,input:unknown={}):Promise<DataRowPage>{
-    decodeAssetIdentity(id);const query=rowsQuery(input);
+    decodeAssetIdentity(id);const query=rowsQuery(input),pattern=query.search?`%${escapeLike(query.search)}%`:null;
     return this.transaction(async(tx,state,access)=>{
-      const row=await this.lookup(tx,id),total=Number(row.row_count),totalPages=Math.max(1,Math.ceil(total/query.pageSize));
+      const row=await this.lookup(tx,id);
       if(row.provider!=='http')await assertStoredAssetEnabled(tx,this.config.workspaceId,row.dataset_id,row.sheet,row.kind);
       else if(row.status!=='active')throw new DomainError('来源或数据集已停用。',409,'DATA_INTEGRATION_DISABLED');
-      if(query.page>totalPages)throw new DomainError('页码超出此数据资产的范围。',422,'DATA_PAGE_RANGE');
       const visible=columns(row,access.hiddenFields);
       if(!visible.length&&columns(row,[]).length)throw new DomainError('此数据资产没有可读取的字段。',403,'DATA_FIELDS_FORBIDDEN');
-      if(!visible.length&&total)throw new DomainError('已保存的数据缺少可解释的结构，请核对来源。',422,'DATA_STRUCTURE_UNAVAILABLE');
-      let result:{row:number;values:string[]}[];
+      if(!visible.length&&Number(row.row_count))throw new DomainError('已保存的数据缺少可解释的结构，请核对来源。',422,'DATA_STRUCTURE_UNAVAILABLE');
+      let result:{row:number;values:string[]}[],total:number;
       if(row.provider==='http'){
         const runId=row.integration_mode==='copy'?row.integration_current_run_id:row.integration_last_query_run_id;if(!runId)throw new DomainError('尚未取得数据，请先执行同步或查询。',409,'DATA_RUN_REQUIRED');
         const [run]=records<{status:string;complete:boolean;snapshot:{source:{config:{auth:DataHttpAuth}}}}>(await tx.execute(sql`select status,complete,snapshot from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and id=${runId}::uuid and dataset_id=${row.dataset_id}`));if(run?.status!=='succeeded'||!run.complete)throw new DomainError('当前运行没有可读取的完整结果。',409,'DATA_RUN_UNAVAILABLE');
         if(row.integration_mode==='live'){const [source]=records<{auth:DataHttpAuth}>(await tx.execute(sql`select payload->'config'->'auth' as auth from metaontoos_data.http_sources where workspace_id=${this.config.workspaceId} and id=${row.integration_source_id}::uuid`));if(!source)unavailable();assertHttpCredentialScope(state,this.config.principalId??this.config.operatorId,source!.auth);assertHttpCredentialScope(state,this.config.principalId??this.config.operatorId,run.snapshot.source.config.auth);}
-        result=records<{row:number;values:string[]}>(await tx.execute(sql`select row_index as row,values from metaontoos_data.integration_run_rows where workspace_id=${this.config.workspaceId} and run_id=${runId}::uuid order by row_index limit ${query.pageSize} offset ${(query.page-1)*query.pageSize}`));
-      }else if(row.kind==='table')result=await readStoredRows(tx,this.config.workspaceId,row.dataset_id,row.sheet,query.pageSize,(query.page-1)*query.pageSize);
-      else{
-        const blocks=records<{row:number;label:string;text:string}>(await tx.execute(sql`select b.ordinality::int as row,b.value->>'label' as label,b.value->>'text' as text from metaontoos_ontology.recognition_data_sets d cross join lateral jsonb_array_elements(d.metadata->'blocks') with ordinality b(value,ordinality) where d.workspace_id=${this.config.workspaceId} and d.id=${row.dataset_id} order by b.ordinality limit ${query.pageSize} offset ${(query.page-1)*query.pageSize}`));
-        result=blocks.map(b=>({row:b.row,values:[b.label,b.text]}));
+        if(pattern){
+          const [count]=records<{n:number}>(await tx.execute(sql`select count(*)::int as n from metaontoos_data.integration_run_rows where workspace_id=${this.config.workspaceId} and run_id=${runId}::uuid and values::text ilike ${pattern} escape '\\'`));
+          total=Number(count?.n??0);
+          result=records<{row:number;values:string[]}>(await tx.execute(sql`select row_index as row,values from metaontoos_data.integration_run_rows where workspace_id=${this.config.workspaceId} and run_id=${runId}::uuid and values::text ilike ${pattern} escape '\\' order by row_index limit ${query.pageSize} offset ${(query.page-1)*query.pageSize}`));
+        }else{
+          total=Number(row.row_count);
+          result=records<{row:number;values:string[]}>(await tx.execute(sql`select row_index as row,values from metaontoos_data.integration_run_rows where workspace_id=${this.config.workspaceId} and run_id=${runId}::uuid order by row_index limit ${query.pageSize} offset ${(query.page-1)*query.pageSize}`));
+        }
+      }else if(row.kind==='table'){
+        total=pattern?await countStoredRows(tx,this.config.workspaceId,row.dataset_id,row.sheet,query.search):Number(row.row_count);
+        result=await readStoredRows(tx,this.config.workspaceId,row.dataset_id,row.sheet,query.pageSize,(query.page-1)*query.pageSize,query.search);
+      }else{
+        const from=sql`from metaontoos_ontology.recognition_data_sets d cross join lateral jsonb_array_elements(d.metadata->'blocks') b(value) where d.workspace_id=${this.config.workspaceId} and d.id=${row.dataset_id}`;
+        if(pattern){
+          const [count]=records<{n:number}>(await tx.execute(sql`select count(*)::int as n ${from} and (b.value->>'label' ilike ${pattern} escape '\\' or b.value->>'text' ilike ${pattern} escape '\\')`));
+          total=Number(count?.n??0);
+          const blocks=records<{row:number;label:string;text:string}>(await tx.execute(sql`select b.ordinality::int as row,b.value->>'label' as label,b.value->>'text' as text from metaontoos_ontology.recognition_data_sets d cross join lateral jsonb_array_elements(d.metadata->'blocks') with ordinality b(value,ordinality) where d.workspace_id=${this.config.workspaceId} and d.id=${row.dataset_id} and (b.value->>'label' ilike ${pattern} escape '\\' or b.value->>'text' ilike ${pattern} escape '\\') order by b.ordinality limit ${query.pageSize} offset ${(query.page-1)*query.pageSize}`));
+          result=blocks.map(b=>({row:b.row,values:[b.label,b.text]}));
+        }else{
+          total=Number(row.row_count);
+          const blocks=records<{row:number;label:string;text:string}>(await tx.execute(sql`select b.ordinality::int as row,b.value->>'label' as label,b.value->>'text' as text from metaontoos_ontology.recognition_data_sets d cross join lateral jsonb_array_elements(d.metadata->'blocks') with ordinality b(value,ordinality) where d.workspace_id=${this.config.workspaceId} and d.id=${row.dataset_id} order by b.ordinality limit ${query.pageSize} offset ${(query.page-1)*query.pageSize}`));
+          result=blocks.map(b=>({row:b.row,values:[b.label,b.text]}));
+        }
       }
-      return {assetId:id,columns:visible,rows:projectRows(result,visible),pagination:{...query,total,totalPages},scope:row.structure.scope==='original'?'original':'saved-sample'};
+      const totalPages=Math.max(1,Math.ceil(total/query.pageSize));
+      if(query.page>totalPages)throw new DomainError('页码超出此数据资产的范围。',422,'DATA_PAGE_RANGE');
+      return {assetId:id,columns:visible,rows:projectRows(result,visible),pagination:{page:query.page,pageSize:query.pageSize,total,totalPages},scope:row.structure.scope==='original'?'original':'saved-sample'};
     });
   }
   save(id:string,value:unknown):Promise<DataAssetDetail>{

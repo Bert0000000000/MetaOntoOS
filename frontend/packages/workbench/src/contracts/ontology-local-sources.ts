@@ -29,4 +29,4 @@ export interface LocalSourceResult {revision:number;objectId:string|null;objects
 export interface LocalPreviewFile extends LocalFileSource {retrieval:'database'|'adoption-snapshot'|'original-attachment'|'unavailable';message:string}
 export interface LocalDataPreview extends Omit<LocalObjectSource,'files'> {files:LocalPreviewFile[];omittedFiles:number}
 export interface LocalPreviewPageTarget {taskId:string;fileId:string;sheet:string}
-export interface LocalPreviewPageRequest {page:number;pageSize:number;target?:LocalPreviewPageTarget}
+export interface LocalPreviewPageRequest {page:number;pageSize:number;target?:LocalPreviewPageTarget;search?:string}

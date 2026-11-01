@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as mapping from '../src/data-mapping/validation.ts';
+import {compileRules,evaluateRules} from '../src/data-mapping/rules.ts';
 test('mapping identity is stable and isolated; explicit number and boolean conversions reject partial values',()=>{
  assert.equal(typeof mapping.mappingObjectId,'function');
  assert.equal(mapping.mappingObjectId('d','t','A'),mapping.mappingObjectId('d','t','A'));
@@ -33,4 +34,28 @@ test('file asset plans bind a stable asset key to the exact frozen revision',()=
  assert.throws(()=>mapping.validateMappingPlan({...plan,assetId:'bad'}));
  assert.throws(()=>mapping.validateMappingPlan({...plan,assetRevision:-1}));
  assert.throws(()=>mapping.validateMappingPlan({...plan,extra:true}));
+});
+test('mapping runs only the rules whose meaning is structured: identity keys and the authoritative source',()=>{
+ const model:any={working:{rules:[{id:'b1',name:'自由文本',objectId:'device',expression:'amount>0'}],identityRules:[{id:'i1',name:'设备编号唯一',objectId:'device',keys:['code']}],valueRules:[{id:'v1',name:'台账取值',objectId:'device',propertyId:'price',authoritativeSourceId:'src-a'}]},sources:[],semantics:{items:[]}};
+ const type:any={id:'device',properties:[{id:'code',kind:'string',required:true},{id:'price',kind:'number',required:true}]};
+ const base:any={datasetId:'d',sourceRunId:'r',model:{modelId:'m',version:'1',digest:'a'.repeat(64)},typeId:'device',identityColumnId:'code',fields:[{propertyId:'code',columnId:'code',conversion:'string'},{propertyId:'price',columnId:'price',conversion:'number'}],ruleIds:['i1','v1','b1']};
+ const compiled=compileRules(model,type,base.ruleIds);
+ assert.deepEqual(compiled.map(rule=>rule.kind),['identity','value'],'free-text business rules are never compiled into executable checks');
+ const objects:any[]=[{objectId:'a',typeId:'device',model:base.model,values:{code:'A',price:1},row:2,keyDigest:'k1'},{objectId:'b',typeId:'device',model:base.model,values:{code:'A',price:2},row:3,keyDigest:'k2'}];
+ assert.deepEqual(evaluateRules(compiled,base,objects,{sourceId:'src-b'}).map(issue=>issue.code).sort(),['RULE_IDENTITY_KEY','VALUE_SOURCE_NOT_AUTHORITATIVE']);
+ assert.deepEqual(evaluateRules(compiled,base,objects,{sourceId:'src-a'}).map(issue=>issue.code),['RULE_IDENTITY_KEY']);
+ assert.deepEqual(evaluateRules(compiled,{...base,identityColumnId:'price'},objects,{sourceId:'src-a'}).map(issue=>issue.code),['RULE_IDENTITY_COLUMN']);
+ assert.deepEqual(evaluateRules(compileRules(model,type,['v1']),{...base,fields:[{propertyId:'code',columnId:'code',conversion:'string'}]},[],{sourceId:'src-a'}).map(issue=>issue.code),['RULE_VALUE_PROPERTY']);
+ assert.deepEqual(evaluateRules(compiled,base,[{objectId:'c',typeId:'device',model:base.model,values:{code:'C',price:1},row:4,keyDigest:'k3'}],{assetId:'asset'}),[],'a file asset has no source identity, so the value rule cannot be compared');
+});
+test('relation bindings map a foreign key to a deterministic edge between the two roles',()=>{
+ const definition:any={modelId:'m',version:'1',objectTypes:[{id:'order',properties:[]},{id:'customer',properties:[]}],relationTypes:[{id:'placed-by',roles:[{id:'order',objectTypeIds:['order'],min:1,max:1},{id:'customer',objectTypeIds:['customer'],min:1,max:1}]}]};
+ const plan:any={datasetId:'d'.repeat(64),sourceRunId:'00000000-0000-4000-8000-000000000000',model:{modelId:'m',version:'1',digest:'a'.repeat(64)},typeId:'order',identityColumnId:'c1',fields:[],relations:[{relationId:'placed-by',foreignKeyColumnId:'c2',targetTypeId:'customer',targetIdentityColumnId:'c3'}]};
+ const [binding]=mapping.relationBindings(plan,definition);
+ assert.equal(binding.sourceRole.id,'order');assert.equal(binding.targetRole.id,'customer');
+ assert.equal(mapping.relationObjectId('d','placed-by','src_1','C1'),mapping.relationObjectId('d','placed-by','src_1','C1'));
+ assert.notEqual(mapping.relationObjectId('d','placed-by','src_1','C1'),mapping.relationObjectId('d','placed-by','src_2','C1'));
+ assert.throws(()=>mapping.relationBindings({...plan,relations:[{...plan.relations[0],targetTypeId:'order'}]},definition),{code:'INVALID_RELATION_BINDING'});
+ assert.ok(mapping.validateMappingPlan(plan));
+ assert.throws(()=>mapping.validateMappingPlan({...plan,relations:[plan.relations[0],plan.relations[0]]}),{code:'INVALID_MAPPING'});
 });

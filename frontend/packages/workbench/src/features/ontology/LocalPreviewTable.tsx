@@ -9,12 +9,14 @@ import {previewRowValues} from './recognition/review-state';
 export type LoadLocalPreviewPage=(page:LocalPreviewPageRequest,signal:AbortSignal)=>Promise<DataPreviewResult>;
 export function LocalPreviewTable({initialTable,file,objectId,revision,loadPage}:{initialTable:RecognitionTable;file:LocalPreviewFile;objectId:string;revision?:number;loadPage?:LoadLocalPreviewPage}){
   const [table,setTable]=useState(initialTable),[loading,setLoading]=useState(false),[error,setError]=useState('');
-  const abort=useRef<AbortController|null>(null),lastRequest=useRef<LocalPreviewPageRequest|null>(null);
-  useEffect(()=>{abort.current?.abort();setTable(initialTable);setLoading(false);setError('');return()=>abort.current?.abort();},[initialTable]);
-  async function readPage(page:number,pageSize:number){
+  const [searchDraft,setSearchDraft]=useState('');
+  const abort=useRef<AbortController|null>(null),lastRequest=useRef<LocalPreviewPageRequest|null>(null),searchTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+  useEffect(()=>{abort.current?.abort();setTable(initialTable);setLoading(false);setError('');setSearchDraft('');return()=>abort.current?.abort();},[initialTable]);
+  useEffect(()=>()=>{if(searchTimer.current)clearTimeout(searchTimer.current);},[]);
+  async function readPage(page:number,pageSize:number,search=''){
     if(!loadPage)return;
     abort.current?.abort();const controller=new AbortController();abort.current=controller;
-    const request={page,pageSize,target:{taskId:file.taskId,fileId:file.fileId,sheet:initialTable.sheet}};
+    const request={page,pageSize,target:{taskId:file.taskId,fileId:file.fileId,sheet:initialTable.sheet},...(search?{search}:{})};
     lastRequest.current=request;setLoading(true);setError('');
     try{
       const result=await loadPage(request,controller.signal);
@@ -29,11 +31,13 @@ export function LocalPreviewTable({initialTable,file,objectId,revision,loadPage}
     finally{if(!controller.signal.aborted)setLoading(false);}
   }
   const rows=table.rows.filter(row=>row.row!==table.headerRow),total=table.dataRowCount??Math.max(0,table.rowCount-1),page=table.pagination;
-  const change=(next:number,size=page?.pageSize??20)=>void readPage(next,size);
+  const change=(next:number,size=page?.pageSize??20)=>void readPage(next,size,lastRequest.current?.search??'');
+  function changeSearch(value:string){setSearchDraft(value);if(searchTimer.current)clearTimeout(searchTimer.current);searchTimer.current=setTimeout(()=>{void readPage(1,page?.pageSize??20,value.trim());},300);}
   return <section className="moo-local-preview-sheet" aria-label={`${table.sheet}解析数据`} aria-busy={loading}>
     <h4>{table.sheet} · {table.dataRowCount===undefined?'解析范围 ':''}{total} 行{table.dataRowCount===undefined?'':'数据'} · {table.columnCount} 列</h4>
     <p className="moo-object-muted">{page?`${page.scope==='saved-sample'?'已保存样本':'原文件数据'}：共 ${page.totalRows} 条，本页 ${rows.length} 条`:`当前显示 ${rows.length} 行解析样本`}；表头为原文件第 {table.headerRow} 行。</p>
     {page?.scope==='saved-sample'&&<p className="moo-object-muted">历史记录未保存完整选择范围，目前仅能分页查看已保存样本。</p>}
+    {loadPage&&<div className="moo-preview-search"><label>搜索全部数据行<input type="search" aria-label={`${table.sheet}搜索数据`} placeholder="输入关键字，匹配所有页" value={searchDraft} onChange={event=>changeSearch(event.target.value)} disabled={loading}/></label></div>}
     {page&&<div role="group" aria-label={`${table.sheet}数据分页`} className="moo-preview-pagination">
       <label>每页条数<NativeSelect aria-label={`${table.sheet}每页条数`} value={String(page.pageSize)} disabled={loading||!loadPage} onChange={event=>change(1,Number(event.target.value))}>{[20,50,100].map(size=><option key={size} value={size}>{size} 条</option>)}</NativeSelect></label>
       <span role="status">第 {page.page} / {page.totalPages} 页</span>

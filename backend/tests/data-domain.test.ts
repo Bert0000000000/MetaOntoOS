@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {assetIdentity,decodeAssetIdentity,catalogQuery,rowsQuery,assetUpdate,visibleColumns,projectRows,dataPermission} from '../src/data/domain.ts';
+import {assetIdentity,decodeAssetIdentity,catalogQuery,rowsQuery,assetUpdate,visibleColumns,projectRows,dataPermission,searchText,escapeLike} from '../src/data/domain.ts';
 import {initialSharedState,normalizeSharedState,applySharedCommand} from '../src/shared/domain.ts';
 import {includesLegacyData} from '../src/data/legacy-access.ts';
 const dataset='a'.repeat(64);
@@ -15,9 +15,12 @@ test('catalog and row query reject unbounded, duplicate, foreign-scope and ambig
  assert.deepEqual(catalogQuery({category:'设备与生产',favorite:true,history:'all'}),{page:1,pageSize:25,search:'',kind:undefined,status:undefined,category:'设备与生产',favorite:true,history:'all',recent:undefined,mine:undefined});
  assert.deepEqual(catalogQuery({recent:'true',mine:false}),{page:1,pageSize:25,search:'',kind:undefined,status:undefined,category:undefined,favorite:undefined,history:'current',recent:true,mine:false});
  assert.throws(()=>catalogQuery({history:'old'}));assert.throws(()=>catalogQuery({category:'x'.repeat(61)}));
- assert.deepEqual(rowsQuery({page:'2',pageSize:'50'}),{page:2,pageSize:50});
  for(const query of [{page:0},{page:'1e2'},{page:['1','2']},{pageSize:51},{workspaceId:'other'},{kind:'database'},{search:'a'.repeat(201)}])assert.throws(()=>catalogQuery(query));
- for(const query of [{pageSize:101},{page:-1},{sort:'secret'},{page:'01'}])assert.throws(()=>rowsQuery(query));
+ assert.deepEqual(rowsQuery({page:'2',pageSize:'50'}),{page:2,pageSize:50,search:''});
+ assert.deepEqual(rowsQuery({search:'  A25  '}),{page:1,pageSize:20,search:'A25'});
+ assert.equal(searchText(undefined),'');
+ for(const query of [{pageSize:101},{page:-1},{sort:'secret'},{page:'01'},{search:'a'.repeat(201)},{search:'bad\u0001'}])assert.throws(()=>rowsQuery(query));
+ assert.equal(escapeLike('50%_off\\'),'50\\%\\_off\\\\');
 });
 test('hidden fields and a nonfirst source column never shift row values or leak column statistics',()=>{
  const table:{columns:{column:number;name:string;types:Record<string,number>}[]}={columns:[{column:3,name:'物料',types:{text:2}},{column:4,name:'成本',types:{number:2}},{column:5,name:'库存',types:{number:2}}]};

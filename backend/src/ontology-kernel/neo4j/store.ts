@@ -78,6 +78,10 @@ class GraphTransaction implements KernelTransaction {
       objectTypes:types.map(({t})=>({id:t.id,properties:properties.filter(p=>p.typeId===t.id).map(({p})=>({id:p.id,kind:p.kind,required:p.required}))})),
       relationTypes:relations.map(({t})=>({id:t.id,roles:roles.filter(role=>role.typeId===t.id).map(({r})=>({id:r.id,objectTypeIds:r.objectTypeIds,min:r.min,max:r.max,...(r.maxRelationsPerObject===undefined?{}:{maxRelationsPerObject:r.maxRelationsPerObject})}))}))}};
   }
+  async hasModelRevision(key:ModelKey,revision:number):Promise<boolean>{
+    const [row]=await this.query('MATCH (r:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,key:$key}) RETURN count(r) AS n',{key:this.key('modelRevision',key.modelId,key.version,revision)});
+    return Number(row?.n??0)>0;
+  }
   async saveModel(record:ModelRecord):Promise<void>{
     const d=record.definition,modelKey=this.key('model',d.modelId,d.version),revisionKey=this.key('modelRevision',d.modelId,d.version,record.revision);
     await this.query(`MERGE (i:OntoKernelEntity:OntoKernelModel {key:$modelKey}) ON CREATE SET i.namespace=$namespace,i.workspaceId=$workspaceId,i.modelId=$modelId,i.version=$version
@@ -161,6 +165,10 @@ class GraphTransaction implements KernelTransaction {
       key:this.key('relation',record.relationId),revisionKey,relationId:record.relationId,revision:record.revision,typeId:record.typeId,modelId:record.model.modelId,modelVersion:record.model.version,modelDigest:record.model.digest,authorityKind:record.authority.kind});
     for(const [position,p] of record.participants.entries())await this.query(`MATCH (r:OntoKernelRelationRevision {namespace:$namespace,workspaceId:$workspaceId,key:$revisionKey}), (o:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId,key:$objectKey})
       CREATE (r)-[:PARTICIPANT {roleId:$roleId,objectRevision:$objectRevision,position:$position}]->(o)`,{revisionKey,objectKey:this.key('objectRevision',p.objectId,p.objectRevision),...p,position});
+  }
+  async appendRelations(records:RelationRecord[]):Promise<void>{
+    if(records.length>2000)throw new KernelError('MAPPING_INPUT_TOO_LARGE','Batch too large');
+    for(const record of records)await this.appendRelation(record);
   }
   async getOperation(operationId:string):Promise<OperationRecord|null>{
     const [row]=await this.query(`MATCH (o:OntoKernelOperation {namespace:$namespace,workspaceId:$workspaceId,key:$key}) RETURN o.operationId AS operationId,o.principalId AS principalId,o.digest AS digest,o.resultJson AS resultJson`,{key:this.key('operation',operationId)});

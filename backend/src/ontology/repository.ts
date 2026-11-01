@@ -41,10 +41,32 @@ export async function ensureOntologyWorkspace(tx:Tx,config:Pick<RuntimeConfig,'w
 }
 
 export class OntologyRepository {
-  private readonly client:ReturnType<typeof postgres>;private readonly db:Database;private kernelStore?:Neo4jKernelStore;private objectStore?:ObjectStore;
+  private readonly client:ReturnType<typeof postgres>;private readonly db:Database;private kernelStore?:Neo4jKernelStore;private objectStore?:ObjectStore;private mirrorEnsured?:Promise<void>;
   constructor(private readonly config:RuntimeConfig,private readonly authorize?:(tx:Tx,action:'read'|'write',scope:RuntimeConfig)=>Promise<void>,connection?:{client?:ReturnType<typeof postgres>;db?:Database;objectStore?:ObjectStore}) {this.objectStore=connection?.objectStore;this.client=connection?.client??postgres(config.databaseUrl,{max:6,onnotice:()=>{}});this.db=connection?.db??drizzle(this.client,{schema});}
   forActor(actor:{principalId:string;createdAt:string}):OntologyRepository{return new OntologyRepository({...this.config,principalId:actor.principalId,sessionCreatedAt:actor.createdAt},this.authorize,{client:this.client,db:this.db});}
-  async ready():Promise<void>{await this.db.transaction(async tx=>{await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);await tx.select({id:schema.workspaces.id}).from(schema.workspaces).limit(1);await tx.select({id:schema.drafts.id}).from(schema.drafts).limit(1);});if(this.config.ontologyKernel)await this.flushModelSync().catch(()=>{});}
+  async ready():Promise<void>{await this.db.transaction(async tx=>{await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);await tx.select({id:schema.workspaces.id}).from(schema.workspaces).limit(1);await tx.select({id:schema.drafts.id}).from(schema.drafts).limit(1);});if(this.config.ontologyKernel){await this.flushModelSync().catch(error=>console.error('MODEL_SYNC_FLUSH_FAILED',error));await this.ensureModelMirror().catch(error=>console.error('KERNEL_MIRROR_ENSURE_FAILED',error));await this.flushModelSync().catch(error=>console.error('MODEL_SYNC_FLUSH_FAILED',error));}}
+  /**
+   * Startup repair for deployments that enabled the kernel after their last model write: no intent
+   * exists, so the dispatcher has nothing to apply and reads would keep falling back to PostgreSQL.
+   * Runs once per repository instance; a failure resets the memo so the next health check retries.
+   */
+  ensureModelMirror():Promise<void>{
+    if(!this.config.ontologyKernel)return Promise.resolve();
+    return this.mirrorEnsured??=this.enqueueCurrentModel().catch(error=>{this.mirrorEnsured=undefined;throw error;});
+  }
+  private async enqueueCurrentModel():Promise<void>{
+    const [row]=await this.scoped(tx=>tx.execute(sql`select w.revision as revision,w.snapshot as snapshot,(select count(*)::int from metaontoos_ontology.model_sync_intents i where i.workspace_id=w.id and i.revision=w.revision) as intents from metaontoos_ontology.workspaces w where w.id=${this.config.workspaceId}`)) as unknown as {revision:string|number;snapshot:OntologySnapshot;intents:number}[];
+    if(!row||Number(row.intents)>0)return;
+    const revision=Number(row.revision),snapshot=row.snapshot;
+    // The frozen snapshot only describes this revision while revision 0 has not advanced past it.
+    // Once it has, nothing in this process knows what the current model is; serving the old snapshot
+    // would make PostgreSQL a second authority, so fail loudly instead of fabricating a mirror.
+    if(Number(snapshot.revision)!==revision){console.error('KERNEL_MIRROR_UNRECOVERABLE',{workspace:this.config.workspaceId,revision,snapshotRevision:snapshot.revision});return;}
+    const definition=projectOntologyModel(snapshot.model,{modelId:this.config.workspaceId,version:String(revision)},{revision,updatedAt:snapshot.updatedAt??new Date().toISOString()});
+    validateKernelModel(definition,false);
+    const digest=canonicalDigest(definition);
+    await this.scoped(tx=>tx.execute(sql`insert into metaontoos_ontology.model_sync_intents(workspace_id,revision,status,payload,digest) values(${this.config.workspaceId},${revision},'pending',${JSON.stringify(definition)}::jsonb,${digest}) on conflict (workspace_id,revision) do nothing`));
+  }
   /** Applies pending model-mirror intents to Neo4j. The PostgreSQL snapshot stays authoritative until I1c. */
   async flushModelSync():Promise<{applied:number;superseded:number;failed:number}>{
     const kernel=this.config.ontologyKernel;if(!kernel)return {applied:0,superseded:0,failed:0};
@@ -119,19 +141,29 @@ export class OntologyRepository {
   }
   /** Kernel-served model for a revision. A missing mirror record is an error, never a silent fallback. */
   private async kernelModel(revision:number,snapshot:OntologySnapshot):Promise<OntologyModel>{
-    const read=()=>this.store().transaction(this.config.workspaceId,false,tx=>tx.getModel({modelId:this.config.workspaceId,version:String(revision)}));
-    // Poll rather than flush from here: this runs inside the caller's transaction, and a nested
-    // flush would race the background one for the same revision. 1s is far longer than the mirror
-    // needs to catch up and short enough not to hold the workspace lock hostage.
-    for(let attempt=0;attempt<10;attempt++){
-      const record=await read();
+    const key={modelId:this.config.workspaceId,version:String(revision)};
+    // Undefined means the adapter cannot tell; only an explicit `false` proves the mirror is absent.
+    const present=await this.store().transaction(this.config.workspaceId,false,tx=>tx.hasModelRevision?tx.hasModelRevision(key,revision):Promise.resolve(undefined));
+    if(present!==false)for(let attempt=0;attempt<3;attempt++){
+      const record=await this.store().transaction(this.config.workspaceId,false,tx=>tx.getModel(key));
       if(record)return restoreOntologyModel(record.definition);
       await new Promise(resolve=>setTimeout(resolve,100));
     }
-    // Bootstrap: nothing has been mirrored yet and PostgreSQL still holds exactly this revision, so
-    // the snapshot is that revision's model rather than a stale copy of an older one.
-    if(snapshot.revision===revision)return snapshot.model;
+    // Bootstrap: nothing has ever been mirrored for this revision and PostgreSQL still holds exactly
+    // it, so the snapshot is that revision's model. Any other absence is a real gap: serving the
+    // snapshot there would silently make PostgreSQL a second authority, so fail instead.
+    if(present!==true&&snapshot.revision===revision){console.warn('KERNEL_MIRROR_BOOTSTRAP',{workspace:this.config.workspaceId,revision});return snapshot.model;}
     throw new DomainError('本体镜像尚未同步到当前修订，请稍后重试。',503,'KERNEL_NOT_READY');
+  }
+  /** Observable answer to "is the semantic layer actually serving this workspace from the graph?". */
+  async kernelMirrorStatus():Promise<{configured:boolean;source:'neo4j'|'pg-bootstrap'|'none';revision:number;digest:string|null;pending:number;inSync:boolean;hasRevision:boolean}>{
+    const [row]=await this.scoped(tx=>tx.execute(sql`select w.revision as revision,w.snapshot->'model' as model,w.snapshot->>'updatedAt' as updated_at,i.digest as digest from metaontoos_ontology.workspaces w left join metaontoos_ontology.model_sync_intents i on i.workspace_id=w.id and i.revision=w.revision where w.id=${this.config.workspaceId}`)) as unknown as {revision:string|number;model:unknown;updated_at:string|null;digest:string|null}[];
+    const revision=Number(row?.revision??0);
+    if(!this.config.ontologyKernel)return {configured:false,source:'none',revision,digest:null,pending:0,inSync:false,hasRevision:false};
+    const expected=row?.digest??(row?.model?canonicalDigest(projectOntologyModel(row.model as never,{modelId:this.config.workspaceId,version:String(revision)},{revision,updatedAt:row.updated_at??new Date().toISOString()})):null);
+    const hasRevision=await this.store().transaction(this.config.workspaceId,false,tx=>tx.hasModelRevision?tx.hasModelRevision({modelId:this.config.workspaceId,version:String(revision)},revision):Promise.resolve(true));
+    const {pending,inSync}=await this.reconcileModelSync();
+    return {configured:true,source:hasRevision?'neo4j':'pg-bootstrap',revision,digest:expected,pending,inSync,hasRevision};
   }
   private store():Neo4jKernelStore{return this.kernelStore??=new Neo4jKernelStore(this.config.ontologyKernel!);}
   private storage():ObjectStore|null{if(this.objectStore)return this.objectStore;const config=this.config.objectStorage;if(!config)return null;return this.objectStore=new ObjectStore(config);}

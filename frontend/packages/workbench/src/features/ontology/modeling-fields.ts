@@ -3,7 +3,7 @@ import type { DefinitionCollection } from '../../contracts/ontology-modeling.ts'
 import { records } from '../../services/modeling-helpers.ts';
 export type FormRecord=Record<string,unknown>;
 export type Choice={value:string;label:string};
-export interface ModelingField {key:string;label:string;type?:'text'|'textarea'|'number'|'boolean'|'select'|'multi'|'list'|'ordered';choices?:Choice[];required?:boolean}
+export interface ModelingField {key:string;label:string;type?:'text'|'textarea'|'number'|'boolean'|'select'|'multi'|'list'|'ordered'|'semanticRefs';choices?:Choice[];required?:boolean}
 export const collectionNames:Record<Exclude<DefinitionCollection,'objects'>,string>={relations:'关系',actions:'动作',flows:'语义编排',bindings:'数据源绑定',rules:'业务规则',identityRules:'识别规则',valueRules:'取值规则'};
 export const semanticKinds:Record<string,string>={concept:'概念',term:'术语',unit:'单位',enum:'枚举',time:'时间口径',metric:'指标口径'};
 const f=(key:string,label:string,type:ModelingField['type']='text',choices?:Choice[],required=false):ModelingField=>({key,label,type,choices,required});
@@ -27,9 +27,9 @@ export function definitionFields(collection:string,model:OntologyModel,value:For
     actions:[...common,own,f('goal','动作目标','textarea'),f('precondition','前置条件','textarea'),f('expectedResult','结果核对','textarea'),f('providerId','实施能力来源','select',sources),f('maintenanceTarget','维护位置'),f('confirmation','确认要求'),f('failureMeaning','失败含义','textarea'),f('unknownMeaning','结果未知时的核对含义','textarea'),f('compensationMeaning','补偿含义','textarea')],
     flows:[...common,own,f('goal','编排目标','textarea'),f('trigger','触发条件'),f('participants','参与者'),f('scope','适用范围'),f('endCondition','结束条件','textarea'),f('exceptionPath','异常路径','textarea')],
     bindings:[...common,own,f('sourceId','已登记来源','select',sources,true),f('sourceEntity','源实体','select',choices(entities),true),f('sourceKey','源记录标识字段','select',fields,true),f('maintenanceLocation','维护位置')],
-    rules:[...common,own,f('kind','规则用途'),f('expression','表达含义','textarea'),f('propertyIds','涉及属性','multi',properties),f('priority','优先级','number'),f('scope','适用范围'),f('exceptionCondition','例外条件','textarea')],
-    identityRules:[...common,own,f('keys','关键属性','multi',properties),f('matchPolicy','匹配含义','textarea'),f('mergeImpact','合并影响','textarea'),f('splitImpact','拆分影响','textarea')],
-    valueRules:[...common,own,f('propertyId','业务属性','select',properties,true),f('authoritativeSourceId','权威来源','select',mappedSources,true),f('prioritySources','来源优先序','ordered',mappedSources),f('condition','采用条件','textarea'),f('exceptionHandling','例外处理','textarea')],
+    rules:[...common,own,f('kind','规则用途'),f('expression','表达含义','textarea'),f('propertyIds','涉及属性','multi',properties),f('priority','优先级','number'),f('scope','适用范围'),f('exceptionCondition','例外条件','textarea'),f('semanticRefs','关联语义','semanticRefs')],
+    identityRules:[...common,own,f('keys','关键属性','multi',properties),f('matchPolicy','匹配含义','textarea'),f('mergeImpact','合并影响','textarea'),f('splitImpact','拆分影响','textarea'),f('semanticRefs','关联语义','semanticRefs')],
+    valueRules:[...common,own,f('propertyId','业务属性','select',properties,true),f('authoritativeSourceId','权威来源','select',mappedSources,true),f('prioritySources','来源优先序','ordered',mappedSources),f('condition','采用条件','textarea'),f('exceptionHandling','例外处理','textarea'),f('semanticRefs','关联语义','semanticRefs')],
   };
   return schemas[collection]||[];
 }
