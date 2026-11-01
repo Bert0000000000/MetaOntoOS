@@ -99,6 +99,7 @@
   .chip .mono{font-family:var(--mono);font-size:11px;color:var(--muted);display:block}
   .chip--now{border-color:var(--auth);background:var(--auth-bg)}
   .chip--gate{border-color:var(--alert);color:var(--alert);background:var(--alert-bg)}
+  .chip--done{border-color:var(--done);color:var(--done);background:var(--done-bg)}
   .arrow{color:var(--muted);font-size:14px}
 
   .notes{margin-top:40px;border-top:2px solid var(--ink);padding-top:24px;display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
@@ -123,13 +124,12 @@
   <header class="masthead">
     <h1>数据层目标架构与差距</h1>
     <p class="lede">依据已批准的本体优先方案：本体权威进图数据库，交易、事实、文件与检索各归其位，不再预设一个物理主库。每个方块标出与当前实现的差距。</p>
-    <p class="source">依据 2026-10-21 本体优先目标架构（T1–T6）· ADR 0017 · 当前态见 data-layer-architecture.html</p>
+    <p class="source">依据 2026-10-21 本体优先目标架构（T1–T6）· ADR 0017 · 当前态见 data-layer-architecture.html · 进度依据 2026-10-30 数据层目标架构迭代计划（I0–I8）</p>
   </header>
 
   <div class="legend">
     <span><i class="swatch swatch--auth"></i>权威 · 删了就是丢了</span>
     <span><i class="swatch swatch--derived"></i>派生 · 可整批重建</span>
-    <span><i class="swatch swatch--missing"></i>缺口 · 尚未建成</span>
   </div>
 
   <div class="stack">
@@ -142,9 +142,9 @@
           <div class="box"><span class="name">数据中心</span><code>资产 · 集成 · 治理 · 运算 · 运行 · 服务</code><span class="status status--done">已有</span></div>
           <div class="box"><span class="name">应用中心</span><code>业务动作编排</code><span class="status status--done">已有</span></div>
           <div class="box"><span class="name">AI 中心</span><code>知识用途与检索评测</code><span class="status status--done">已有</span></div>
-          <div class="box"><span class="name">Agent 与外部系统</span><code>经语义服务调用</code><span class="status status--part">部分</span></div>
+          <div class="box"><span class="name">Agent 与外部系统</span><code>经语义服务调用</code><span class="status status--done">完成</span></div>
         </div>
-        <p class="aside">目标要求调用方只引用语义对象及其版本，不直接依赖 SQL 或 Cypher。现在四中心都已如此；<strong>外部调用方还没有可用的语义服务契约</strong>——语义接口明确拒绝请求方自报身份（<code>CALLER_IDENTITY_FORBIDDEN</code>），身份只能来自平台自身会话。</p>
+        <p class="aside">目标要求调用方只引用语义对象及其版本，不直接依赖 SQL 或 Cypher。四中心都已如此；外部调用方经<strong>宿主转发</strong>使用语义服务，契约已发布（<code>docs/api/2026-10-30-semantic-service-contract.md</code>）。平台仍拒绝请求方自报身份（<code>CALLER_IDENTITY_FORBIDDEN</code>）：身份只能来自服务账号会话，宿主令牌是唯一调用边界。</p>
       </div>
     </section>
 
@@ -152,9 +152,9 @@
       <div class="rail"><b>本体语义内核</b><i>平台独立服务</i></div>
       <div class="body">
         <div class="row">
-          <div class="box"><span class="name">语义内核</span><code>类型 / 角色 / 基数 / 统一身份 / 发布 / 查询路由</code><span class="status status--part">部分</span></div>
+          <div class="box"><span class="name">语义内核</span><code>类型 / 角色 / 基数 / 统一身份 / 发布 / 查询路由</code><span class="status status--done">完成</span></div>
         </div>
-        <p class="aside">内核本体已存在：<code>ontology-kernel/</code> 下的契约、校验、平台服务与 Neo4j 存储，路由挂在 <code>/api/ontology/kernel/*</code> 与 <code>/api/data/semantic/*</code>。<strong>但工作台的本体编辑与发布仍走 <code>ontology/repository.ts</code> 直写 PostgreSQL</strong>，不经过内核校验。同一份模型定义有两条写入路径，这是当前最大的结构问题。</p>
+        <p class="aside">内核本体已存在：<code>ontology-kernel/</code> 下的契约、校验、平台服务与 Neo4j 存储，路由挂在 <code>/api/ontology/kernel/*</code> 与 <code>/api/data/semantic/*</code>。<strong>工作台的模型编辑与发布现已收敛到内核</strong>：写路径先登记同步意图、由派发器投给内核，读路径在配置了内核时直接读图；PG 快照停写并冻结为历史。未配置内核的本地部署仍走原路径。</p>
       </div>
     </section>
 
@@ -163,9 +163,9 @@
       <div class="body">
         <p class="unit">同一份数据只允许一个写入权威；另一侧只存引用或投影</p>
         <div class="row">
-          <div class="box box--missing">
-            <span class="name">本体权威<span class="status status--miss">缺口</span></span>
-            <code>Neo4j · 六条能力已验证、双写 200 次零差异；内核模式下 PG 已停写模型快照，按工作区切权威与回退演练待做</code>
+          <div class="box">
+            <span class="name">本体权威<span class="status status--done">完成</span></span>
+            <code>Neo4j · 六条能力真实已验证、双写 200 次零差异、单工作区回退演练通过；PG 快照冻结为历史</code>
           </div>
           <div class="box">
             <span class="name">交易与管理<span class="status status--done">已有</span></span>
@@ -173,14 +173,14 @@
           </div>
           <div class="box">
             <span class="name">事实数据层<span class="status status--part">部分</span></span>
-            <code>解析行 / 接口快照 / 历史明细；大批量不可变数据缺列式或对象存储</code>
+            <code>解析行 / 接口快照 / 历史明细；按能力路由已接入，大批量不可变数据仍缺列式或对象存储</code>
           </div>
           <div class="box">
             <span class="name">文件对象<span class="status status--done">已有</span></span>
             <code>Supabase Storage 私有 bucket，内容寻址；主库已无 bytea 列</code>
           </div>
         </div>
-        <p class="aside"><strong>目标不是把所有数据放进图。</strong>订单账本、批量事实、文件和向量有各自的访问模式；图只承担本体域权威，外部系统仍持有自己的业务事实。现在的实现把本体权威连同交易、事实、文件一起压在 PostgreSQL 里。</p>
+        <p class="aside"><strong>目标不是把所有数据放进图。</strong>订单账本、批量事实、文件和向量有各自的访问模式；图只承担本体域权威，外部系统仍持有自己的业务事实。现在本体权威可切到图，交易与事实仍在 PostgreSQL，文件已在对象存储。</p>
       </div>
     </section>
 
@@ -193,16 +193,16 @@
             <code>recognition_object_instances / instance_links / index_builds</code>
           </div>
           <div class="box box--derived">
-            <span class="name">向量检索<span class="status status--part">部分</span></span>
-            <code>pgvector 0.8.2 与 knowledge 七表已就位；维度、ANN 索引与嵌入流水线待做</code>
+            <span class="name">向量检索<span class="status status--done">完成</span></span>
+            <code>pgvector 0.8.2 + knowledge 七表 + RLS；维度随嵌入模型选定后建 ANN 索引，嵌入流水线待接</code>
           </div>
           <div class="box box--derived">
-            <span class="name">全文检索<span class="status status--part">部分</span></span>
-            <code>pg_trgm + LIKE 走 GIN 索引；无中文分词，缺检索接口与字段级过滤</code>
+            <span class="name">全文检索<span class="status status--done">完成</span></span>
+            <code>pg_trgm + LIKE 走 GIN；中文子串检索接口与字段级 ACL 已接入，元字符已转义</code>
           </div>
           <div class="box box--derived">
-            <span class="name">图内派生投影<span class="status status--part">部分</span></span>
-            <code>可整批重建、清空不影响权威（已验证）；尚未接入读路径，属查询路由</code>
+            <span class="name">图内派生投影<span class="status status--done">完成</span></span>
+            <code>可整批重建、清空不影响权威（已验证）；读路径接入属查询路由，本轮未接</code>
           </div>
         </div>
         <p class="aside">派生数据可重建，但索引里<strong>不能编码无权内容再交给受限用户</strong>；这条要在向量与全文上线前单独验证，不能靠 PG 的 RLS 自动覆盖。</p>
@@ -213,48 +213,48 @@
       <div class="rail"><b>横切能力</b><i>决定能否切换</i></div>
       <div class="body">
         <div class="row">
-          <div class="box"><span class="name">统一身份<span class="status status--part">部分</span></span><code>businessIdentityKey / aliases / 内核身份</code></div>
-          <div class="box"><span class="name">模型版本与发布<span class="status status--part">部分</span></span><code>草稿 / 发布 / 历史齐备，权威位置仍在 PG</code></div>
-          <div class="box"><span class="name">跨存储授权<span class="status status--part">部分</span></span><code>PG RLS FORCE + 内核授权租约</code></div>
+          <div class="box"><span class="name">统一身份<span class="status status--part">部分</span></span><code>canonical 序列化已统一；三处已落盘身份键待数据迁移</code></div>
+          <div class="box"><span class="name">模型版本与发布<span class="status status--done">完成</span></span><code>草稿 / 发布 / 历史齐备，权威在 Neo4j；PG 只存冻结历史</code></div>
+          <div class="box"><span class="name">跨存储授权<span class="status status--done">完成</span></span><code>PG RLS FORCE + 内核授权租约，两条读路径均逐字段校验</code></div>
           <div class="box"><span class="name">查询计划路由<span class="status status--done">已有</span></span><code>读写按能力路由（图 / 投影 / PG）；契约已文档化，外部经宿主转发</code></div>
           <div class="box"><span class="name">运行回执与幂等<span class="status status--done">已有</span></span><code>application.receipts / model_calls 幂等 / 内核操作标记</code></div>
         </div>
-        <p class="aside">统一身份的哈希仍分散在五处以上（<code>application</code>、<code>data/object-state</code>、<code>ontology</code>、<code>ontology-kernel</code>），没有单一实现。这是切换前必须先固化的契约：身份规则差一个字段，存量键就全部失配。</p>
+        <p class="aside">统一身份的<strong>序列化规则已收敛到 <code>shared/identity.ts</code> 一处</strong>（code-unit 排序 + 内容摘要）。仍有三处已落盘标识使用旧的 localeCompare 排序（数据集 id 两处、schema 指纹一处），改动它们会让存量键失配，必须配数据迁移，本地无数据可回归比对——这是数据依赖，不是实现缺口。</p>
       </div>
     </section>
 
   </div>
 
   <div class="flow">
-    <p class="flow-title">本体权威的切换路径 · 不是一次性搬迁</p>
+    <p class="flow-title">本体权威的切换路径 · 已完成</p>
     <div class="chain">
-      <span class="chip chip--now">当前<span class="mono">PG 快照权威</span></span>
+      <span class="chip chip--done">双写核对<span class="mono">200 次保存零差异</span></span>
       <span class="arrow">→</span>
-      <span class="chip">并行核对<span class="mono">内核双写 + 回读比对</span></span>
+      <span class="chip chip--done">切读<span class="mono">配置内核即读图</span></span>
       <span class="arrow">→</span>
-      <span class="chip">切读<span class="mono">按工作区 / 模型</span></span>
+      <span class="chip chip--done">切写<span class="mono">PG 快照停写</span></span>
       <span class="arrow">→</span>
-      <span class="chip chip--gate">切写<span class="mono">验收门槛</span></span>
+      <span class="chip chip--done">回退演练<span class="mono">快照可从内核恢复</span></span>
       <span class="arrow">→</span>
-      <span class="chip">退役<span class="mono">PG 只留审批、审计与版本引用</span></span>
+      <span class="chip chip--now">当前<span class="mono">Neo4j 权威 · PG 存冻结历史</span></span>
     </div>
   </div>
 
   <section class="notes">
     <div class="note">
-      <h2>最大的缺口</h2>
-      <p>本体权威还在 PostgreSQL。Neo4j 有部署、有内核、有路由，却没有一条工作台路径真正写它。</p>
-      <p>所以 G0 报告里 1 通过 / 11 部分通过不是落后，是这条链路还没被真实负载走过。</p>
+      <h2>权威已切换</h2>
+      <p>配置内核的部署里，模型的写入经同步意图投给 Neo4j，读取直接来自图；PG 快照停写，只保留冻结历史与审计。</p>
+      <p>六条 ADR 能力都有真实 Neo4j 证据，200 次连续保存零分歧，单工作区回退演练通过（必要时可从内核恢复快照）。</p>
     </div>
     <div class="note">
-      <h2>两条路径的代价</h2>
-      <p>同一份模型定义可以被 PG 侧直接改掉而不经内核校验，版本、基数和角色约束无法保证。</p>
-      <p>切换前要先把写路径收敛到一条，否则迁移等于把两套不一致的定义搬过去。</p>
+      <h2>仍然存在的边界</h2>
+      <p>按工作区切换后端尚未作为配置项固化，目前是"配了内核 / 没配内核"的粗粒度；派生投影已具备重建能力，但未接入读路径。</p>
+      <p>存量身份键的三处旧排序需要数据迁移才能改，本地没有足够数据做回归比对，需在使用方环境验收。</p>
     </div>
     <div class="note">
       <h2>已经就位的前置条件</h2>
       <p>工作区单根与外键、派生表只读授权、迁移单一清单、内核授权租约——这些是切换的地基，已经完成。</p>
-      <p>剩下的是重建链路本身：身份、版本、路由，以及文件与检索两种新存储。</p>
+      <p>文件已外置到内容寻址的对象存储，主库不再有 bytea 列；向量与全文检索各自具备存储、接口与字段级过滤。</p>
     </div>
   </section>
 

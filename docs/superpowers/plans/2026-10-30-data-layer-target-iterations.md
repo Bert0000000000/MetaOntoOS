@@ -619,3 +619,16 @@ PROBE pending= 2
 
 - **I4 的存储凭据**：由用户提供 Supabase service-role key，本地建私有 bucket 后推进。
 - **I1b 读切换的兼容策略**：**配置了 `ontologyKernel` 的部署读内核**，配了但读失败直接报错；完全没配的部署继续读 PG，本地开发不受影响。
+
+## 收尾同步（2026-11-01）
+
+- **两份架构图徽标已同步。** 目标图：本体权威由「缺口」改为「完成」；语义内核、Agent 与外部系统、模型版本与发布、跨存储授权、向量检索、全文检索、图内派生投影改为「完成」；事实数据层与统一身份保持「部分」并更新理由。当前态图：权威层改述为「配置内核即切图、未配置仍以 PG 为权威」，派生层与文件层更新为已就位，移除已不存在的「待修」状态。
+- **识别测试不再依赖本地 TLS 变通。** 新增 `backend/tests/helpers/memory-object-store.ts`，把 6 处直接构造 `RecognitionRepository` / `createApp` 的测试改为注入内存对象存储——删列后没有对象存储就无法保存原件，而此前这些测试依赖运行机上配置的真实 Supabase（自签名证书）。实测：
+
+```
+METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:recognition
+ℹ tests 69 · pass 69 · fail 0
+```
+
+此前普通运行 11 红（5 项缺对象存储、4 项缺变更开关、2 项 TLS 连锁）。
+

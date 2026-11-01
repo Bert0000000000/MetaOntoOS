@@ -185,14 +185,13 @@
 
   <header class="masthead">
     <h1>数据层技术架构</h1>
-    <p class="lede">三层存储、一条隔离规则、一处待修的结构问题。实线为权威，虚线为派生；框内标「规划」的尚未实现。</p>
-    <p class="source">目标架构与差距见 data-layer-target-architecture.html</p>
+    <p class="lede">四层存储、一条隔离规则，本体权威可切到图数据库。实线为权威，虚线为派生；框内标注说明实现状态。</p>
+    <p class="source">目标架构与差距见 data-layer-target-architecture.html · 进度依据 2026-10-30 数据层目标架构迭代计划（I0–I8）</p>
   </header>
 
   <div class="legend">
     <span><i class="swatch swatch--auth"></i>权威 · 删了就是丢了</span>
     <span><i class="swatch swatch--derived"></i>派生 · 可整批重建</span>
-    <span><i class="swatch swatch--alert"></i>待修</span>
   </div>
 
   <div class="stack">
@@ -224,7 +223,7 @@
     </section>
 
     <section class="layer band-sep">
-      <div class="rail"><b>权威</b><i><strong>PostgreSQL</strong><br>Neo4j（未启用）<br>不可重建</i></div>
+      <div class="rail"><b>权威</b><i><strong>Neo4j · PostgreSQL</strong><br>不可重建</i></div>
       <div class="body">
         <p class="unit">PostgreSQL 七个 schema · supabase/postgres 17.6</p>
         <div class="row">
@@ -234,15 +233,15 @@
           </div>
           <div class="box"><span class="name">身份</span><code>identity.accounts / sessions</code></div>
           <div class="box"><span class="name">共享配置</span><code>shared.workspaces.state / history / secrets</code></div>
-          <div class="box"><span class="name">本体<span class="where">当前</span></span><code>ontology.workspaces / objects / model_history</code></div>
-          <div class="box"><span class="name">本体内核<span class="where">ADR 0017 · 未启用</span></span><code>Neo4j · 模型 / 对象 / 关系 / 历史</code></div>
+          <div class="box"><span class="name">本体<span class="where">冻结历史</span></span><code>ontology.workspaces / objects / model_history</code></div>
+          <div class="box"><span class="name">本体内核<span class="where">ADR 0017 · 配置时启用</span></span><code>Neo4j · 模型 / 对象 / 关系 / 历史</code></div>
           <div class="box"><span class="name">识别</span><code>ontology.recognition_tasks / adoptions / data_sets / data_rows</code></div>
           <div class="box"><span class="name">业务</span><code>data.* / application.*</code></div>
           <div class="box"><span class="name">AI</span><code>ai.resources / runs / model_calls</code></div>
           <div class="box"><span class="name">个人 AI</span><code>personal_ai.configs / secrets / native_credentials</code></div>
         </div>
         <p class="aside">这一层出了事只能靠备份恢复，所以它必须有唯一的根、可追踪的变更记录、以及不依赖应用自觉的隔离。<strong>根已经收敛成一个</strong>：<code style="font-family:var(--mono);font-size:12px">ontology.workspaces</code> 由外键指向 <code style="font-family:var(--mono);font-size:12px">shared.workspaces</code>，只有一侧的工作区现在既写不进去也删不掉。</p>
-        <p class="aside">本体权威正在迁移：ADR 0017 已定 <strong>Neo4j 承载本体定义、不可变发布版本、对象身份与关系历史</strong>，但生产启用验收未通过，本地未配置 <code style="font-family:var(--mono);font-size:12px">ontologyKernel</code> 时语义接口返回 503。因此当前实际生效的仍是 PostgreSQL 里的本体快照，Neo4j 是已定案但未启用的目标位置。</p>
+        <p class="aside">本体权威已可切换：配置了 <code style="font-family:var(--mono);font-size:12px">ontologyKernel</code> 的部署把模型写入经同步意图投给 Neo4j、读取直接来自图，PostgreSQL 快照停写并冻结为历史。<strong>未配置内核的部署（含本地默认）仍以 PostgreSQL 快照为权威</strong>，两条路径都不会悄悄回落到对方。</p>
       </div>
     </section>
 
@@ -255,12 +254,12 @@
             <code>recognition_object_instances / instance_links / index_builds</code>
           </div>
           <div class="box box--derived">
-            <span class="name">图内派生投影<span class="where">Neo4j 内 · 规划</span></span>
-            <code>二元边加速与检索索引，须与权威实例分开（ADR 0017 第 3 条）</code>
+            <span class="name">图内派生投影<span class="where">Neo4j 内 · 已建成</span></span>
+            <code>二元边加速与检索索引，与权威实例分开（ADR 0017 第 3 条）；可整批重建</code>
           </div>
           <div class="box box--derived">
-            <span class="name">向量<span class="where">PG 内 · 规划</span></span>
-            <code>pgvector · metaontoos_knowledge</code>
+            <span class="name">向量与全文<span class="where">PG 内 · 已就位</span></span>
+            <code>pgvector · metaontoos_knowledge 七表 · pg_trgm GIN</code>
           </div>
         </div>
         <p class="aside">算法升级就整批重算，不做原地修改。派生数据不允许人工编辑，也不允许成为第二份权威。<strong>图并不整体属于这一层</strong>：其中的本体定义、对象与关系是权威（见上一层），只有图内的加速投影可重建。</p>
@@ -272,17 +271,17 @@
       <div class="rail"><b>文件</b><i>大对象</i></div>
       <div class="body">
         <div class="row">
-          <div class="box box--derived"><span class="name">Supabase Storage<span class="where">独立服务</span></span><code>私有 bucket · 按工作区存原件（规划）</code></div>
-          <div class="box box--alert"><span class="name">现状：直接入库<span class="flag">待修</span></span><code>recognition_attachments.original · bytea ≤ 8 MiB</code></div>
+          <div class="box box--derived"><span class="name">Supabase Storage<span class="where">独立服务 · 已启用</span></span><code>私有 bucket · {workspace_id}/{sha256} 内容寻址</code></div>
+          <div class="box"><span class="name">主库只存引用</span><code>recognition_attachments.storage_key · 无 bytea 列</code></div>
         </div>
-        <p class="aside">原件留在主库会拖慢备份与恢复，而恢复速度恰恰是数据层最要紧的指标。</p>
+        <p class="aside">原件留在主库会拖慢备份与恢复，而恢复速度恰恰是数据层最要紧的指标。现在原件已在对象存储，主库只保留摘要与键。</p>
       </div>
     </section>
 
   </div>
 
   <div class="flow">
-    <p class="flow-title">知识库写回本体（规划）· 抽取结果不直接写权威</p>
+    <p class="flow-title">知识库写回本体 · 存储与检索已就位，嵌入流水线仍规划</p>
     <div class="chain">
       <span class="chip">文档<span class="mono">documents</span></span>
       <span class="arrow">→</span>
@@ -307,9 +306,9 @@
       <p>Neo4j 没有行级安全，所以那一侧改成查询构造器强制注入工作区谓词，并加授权租约。</p>
     </div>
     <div class="note">
-      <h2>一处待修</h2>
-      <p>原件以二进制存在主库里，随文件数量线性拖慢备份与恢复。</p>
-      <p>工作区根已收敛成一个：外键保证不会再出现只有一侧的孤儿工作区。</p>
+      <h2>文件与检索已归位</h2>
+      <p>原件外置到内容寻址的对象存储，主库的 bytea 列已删除；100 条经产品上传链路往返一致。</p>
+      <p>向量与全文各自具备存储、接口与字段级过滤；嵌入模型选定后再定维度与 ANN 索引。</p>
     </div>
     <div class="note">
       <h2>三条流向</h2>
