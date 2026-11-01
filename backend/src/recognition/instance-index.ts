@@ -1,4 +1,5 @@
-import {createHash,randomUUID} from 'node:crypto';
+import {randomUUID} from 'node:crypto';
+import {contentKey} from '../shared/identity.ts';
 import {sql} from 'drizzle-orm';
 import type {OntologyTransaction} from '../ontology/repository.ts';
 import type {OntologySnapshot} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
@@ -8,7 +9,8 @@ import {storedDataSet,assertStoredAssetEnabled} from '../data/file-store.ts';
 
 const rows=<T>(value:unknown)=>value as T[];
 const clean=(value:unknown)=>String(value??'').trim().replace(/\s+/g,' ');
-const hash=(value:string)=>createHash('sha256').update(value).digest('hex');
+// Same bytes, same digest: contentKey hashes exactly the string's UTF-8 bytes.
+const hash=(value:string)=>contentKey(Buffer.from(value,'utf8'));
 type StoredRow={row_index:number;row:number;values:string[]};
 
 function columnIndex(table:{columns:{column:number;name:string}[]},field:string):number{
