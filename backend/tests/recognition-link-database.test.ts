@@ -15,12 +15,13 @@ import {RecognitionServiceImpl} from '../src/recognition/service.ts';
 import {ParsedFileRegistrationRepository} from '../src/data/registration.ts';
 import {createHttpRecognitionService} from '../../frontend/packages/workbench/src/services/http-recognition-service.ts';
 import {zipSync,strToU8} from 'fflate';
+import {memoryObjectStore} from './helpers/memory-object-store.ts';
 
 test('registered five-row file links existing object through durable confirmation, authoritative scan, CAS and idempotent receipt',async t=>{
  if(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS!=='true')throw Error('Disposable-workspace mutation opt-in required');
  const config={...await readConfig(),workspaceId:'test-recognition-link-'+randomUUID(),auth:undefined},scope=config.workspaceId;
  const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}});
- const shared=new SharedRepository(config),ontology=new OntologyRepository(config);let app=await createApp(config);
+ const shared=new SharedRepository(config),ontology=new OntologyRepository(config),objects=memoryObjectStore();let app=await createApp(config,{objectStore:objects.store});
  let server=app.getHttpAdapter().getInstance();const headers={authorization:'Bearer '+config.apiToken};
  const request=(method:string,url:string,payload?:any)=>server.inject({method:method as any,url,headers,payload});
  const ok=async(method:string,url:string,payload?:any)=>{const r=await request(method,url,payload);assert.equal(r.statusCode,200,r.body);return r.json();};
@@ -71,7 +72,7 @@ test('registered five-row file links existing object through durable confirmatio
   assert.equal(read.length,5);assert.equal(read[0].rawValues.amount,'120000.10');assert.equal(read[0].values['review-status'],undefined);
   const [counts]=await admin`select (select count(*)::int from metaontoos_ontology.recognition_data_sets where workspace_id=${scope}) as datasets,(select count(*)::int from metaontoos_ontology.recognition_data_rows where workspace_id=${scope}) as rows`;
   assert.deepEqual(counts,{datasets:1,rows:5});
-  await app.close();app=await createApp(config);server=app.getHttpAdapter().getInstance();
+  await app.close();app=await createApp(config,{objectStore:objects.store});server=app.getHttpAdapter().getInstance();
   assert.deepEqual(await ok('POST',`/api/ontology/recognition/tasks/${task.id}/adopt`,confirmation),result);
   const restored=await ok('GET',`/api/ontology/recognition/tasks/${task.id}`);assert.deepEqual(restored.candidates,originalTask.candidates);assert.deepEqual(restored.workflow.adoptedCandidateIds,['candidate']);
   assert.equal(result.localSources[0].files[0].bindingPolicy,'explicit-only');
@@ -88,7 +89,7 @@ test('registered five-row file links existing object through durable confirmatio
    await command('member-save',{id:actorId,name:'关联测试账号',kind:'human',email:'link@example.test',roleIds:[roleId],delegateId:''});
    const guarded=new OntologyRepository(config,async(tx,action,actor)=>{const [row]=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${scope} for share`) as unknown as {state:SharedState}[];assertSharedAccess(row.state,actor.principalId??actor.operatorId,'ontology',action);});
    try{
-    const repo=new RecognitionRepository(guarded.forActor({principalId:actorId,createdAt:new Date().toISOString()}));
+    const repo=new RecognitionRepository(guarded.forActor({principalId:actorId,createdAt:new Date().toISOString()}),objects.store);
     assert.deepEqual(await repo.adopt(task.id,confirmation),result);
     for(const permissions of [grants(['read'],['read']),grants(['read','write'],[]),grants(['read','write'],['read'],['amount'])]){
      await command('role-save',{id:roleId,name:'关联测试角色',grants:permissions});await command('role-publish',{id:roleId});
@@ -113,7 +114,7 @@ for(const scenario of ['source-alias','dataset-alias','two-sheets'])test(`link r
  if(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS!=='true')throw Error('Disposable-workspace mutation opt-in required');
  const config={...await readConfig(),workspaceId:'test-link-fix-'+randomUUID()},scope=config.workspaceId;
  const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}});
- const ontology=new OntologyRepository(config),repo=new RecognitionRepository(ontology),service=new RecognitionServiceImpl(repo);
+ const ontology=new OntologyRepository(config),repo=new RecognitionRepository(ontology,memoryObjectStore().store),service=new RecognitionServiceImpl(repo);
  const sheets=scenario==='two-sheets'?['January','February']:['January'];
  const parts:Record<string,string>={'xl/workbook.xml':'<workbook xmlns:r="r"><sheets>'+sheets.map((s,i)=>`<sheet name="${s}" sheetId="${i+1}" r:id="r${i+1}"/>`).join('')+'</sheets></workbook>','xl/_rels/workbook.xml.rels':'<Relationships>'+sheets.map((_,i)=>`<Relationship Id="r${i+1}" Target="worksheets/sheet${i+1}.xml"/>`).join('')+'</Relationships>'};
  sheets.forEach((s,i)=>parts[`xl/worksheets/sheet${i+1}.xml`]=`<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>id</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>${s}-001</t></is></c></row></sheetData></worksheet>`);

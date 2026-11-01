@@ -8,11 +8,12 @@ import {createApp} from '../src/app.ts';
 import {SharedRepository} from '../src/shared/repository.ts';
 import {OntologyRepository} from '../src/ontology/repository.ts';
 import type {RecognitionTask,RecognitionAnalysisResult} from '../../frontend/packages/workbench/src/contracts/recognition.ts';
+import {memoryObjectStore} from './helpers/memory-object-store.ts';
 const config=await readConfig(),adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
 
 test('duplicate-code candidates persist unchanged; unresolved selected conflicts roll back while select-one and edited-code adoption succeed',async()=>{
   for(const strategy of ['one','edited'] as const){
-    const scope='test-recognition-code-'+randomUUID(),local={...config,workspaceId:scope},admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}}),shared=new SharedRepository(local),ontology=new OntologyRepository(local),app=await createApp(local),server=app.getHttpAdapter().getInstance(),headers={authorization:`Bearer ${config.apiToken}`};
+    const scope='test-recognition-code-'+randomUUID(),local={...config,workspaceId:scope},admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}}),shared=new SharedRepository(local),ontology=new OntologyRepository(local),app=await createApp(local,{objectStore:memoryObjectStore().store}),server=app.getHttpAdapter().getInstance(),headers={authorization:`Bearer ${config.apiToken}`};
     const request=(method:'POST'|'GET',path:string,payload?:any)=>server.inject({method,url:'/api/ontology/recognition/tasks'+path,payload,headers});
     try{
       await shared.load();let task=(await request('POST','',{entry:'upload',files:[{name:'a.csv',base64:Buffer.from('设备,编码\n泵,A').toString('base64')}]})).json<RecognitionTask>();

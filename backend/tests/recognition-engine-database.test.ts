@@ -11,6 +11,7 @@ import {SharedRepository} from '../src/shared/repository.ts';
 import {OntologyRepository} from '../src/ontology/repository.ts';
 import {RecognitionRepository} from '../src/recognition/repository.ts';
 import {createRecognitionAnalyzer} from '../src/recognition/transport.ts';
+import {memoryObjectStore} from './helpers/memory-object-store.ts';
 
 for(const identityCase of ['single','composite','unresolved'] as const)test('database upload, reviewed adoption and reload with '+identityCase+' identity',async()=>{
  const config=await readConfig(),scope='test-engine-db-'+randomUUID(),local={...config,workspaceId:scope};
@@ -37,7 +38,7 @@ for(const identityCase of ['single','composite','unresolved'] as const)test('dat
  bridge.listen(0,'127.0.0.1');await once(bridge,'listening');
  const analyzer=createRecognitionAnalyzer({origin:`http://127.0.0.1:${(bridge.address() as any).port}`,token:'x'.repeat(40)},{cookie:'metaontoos_session=fixture_owner',accountId:'fixture_owner'});
  assert.equal(analyzer.requiresEngineInput,true);
- const app=await createApp(local,{recognitionAnalyzer:analyzer}),server=app.getHttpAdapter().getInstance(),headers={authorization:'Bearer '+config.apiToken};
+ const app=await createApp(local,{objectStore:memoryObjectStore().store,recognitionAnalyzer:analyzer}),server=app.getHttpAdapter().getInstance(),headers={authorization:'Bearer '+config.apiToken};
  const request=(method:string,path:string,payload?:any)=>server.inject({method:method as any,url:'/api/ontology/recognition'+path,headers,payload});
  try{
   await shared.load();const initial=await ontology.load();

@@ -7,13 +7,14 @@ import {readConfig} from '../src/config.ts';
 import {OntologyRepository} from '../src/ontology/repository.ts';
 import {RecognitionRepository} from '../src/recognition/repository.ts';
 import {RecognitionServiceImpl} from '../src/recognition/service.ts';
+import {memoryObjectStore} from './helpers/memory-object-store.ts';
 import type {RecognitionAnalysisResult,RecognitionTask} from '../../frontend/packages/workbench/src/contracts/recognition.ts';
 
 const config=await readConfig(),adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
 const file=(name:string,text:string)=>({name,base64:Buffer.from(text).toString('base64')});
 
 test('upload request id is idempotent and platform instance indexes expose exact relation links',async()=>{
- const scope='test-recognition-index-'+randomUUID(),local={...config,workspaceId:scope},admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}}),ontology=new OntologyRepository(local),repo=new RecognitionRepository(ontology),service=new RecognitionServiceImpl(repo);
+ const scope='test-recognition-index-'+randomUUID(),local={...config,workspaceId:scope},admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}}),ontology=new OntologyRepository(local),repo=new RecognitionRepository(ontology,memoryObjectStore().store),service=new RecognitionServiceImpl(repo);
  try{
   const customers=file('customers.csv','客户编号,客户名称\nC1,甲公司\nC2,乙公司'),orders=file('orders.csv','订单编号,客户编号\nO1,C1\nO2,C1\nO3,C9');
   const requestId='upload-'+randomUUID();

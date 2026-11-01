@@ -7,13 +7,14 @@ import {readConfig} from '../src/config.ts';
 import {OntologyRepository} from '../src/ontology/repository.ts';
 import {RecognitionRepository} from '../src/recognition/repository.ts';
 import {RecognitionServiceImpl} from '../src/recognition/service.ts';
+import {memoryObjectStore} from './helpers/memory-object-store.ts';
 import type {RecognitionTask,RecognitionAnalysisResult} from '../../frontend/packages/workbench/src/contracts/recognition.ts';
 
 test('partial adoption remains reviewable and external model changes require explicit refreshed acknowledgement',async()=>{
   const config=await readConfig(),workspaceId='test-recognition-review-'+randomUUID();
   const adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
   const admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}});
-  const ontology=new OntologyRepository({...config,workspaceId}),repository=new RecognitionRepository(ontology),service=new RecognitionServiceImpl(repository);
+  const ontology=new OntologyRepository({...config,workspaceId}),repository=new RecognitionRepository(ontology,memoryObjectStore().store),service=new RecognitionServiceImpl(repository);
   const create=()=>service.create({entry:'upload',files:[{name:'review.csv',base64:Buffer.from('设备,编码\n泵,A').toString('base64')}]});
   const result=(task:RecognitionTask,ids:string[]):RecognitionAnalysisResult=>({candidates:ids.map(id=>({id:'candidate-'+id,kind:'object',definition:{id,key:id,name:'设备'+id,parentId:'',identifier:'由编码识别',description:'待审核',lifecycle:[],semanticRefs:[],properties:[]},evidence:[{fileId:task.files[0].id,sha256:task.files[0].sha256,location:{kind:'table',sheet:'CSV',rowStart:1,rowEnd:1,columnStart:1,columnEnd:2},quote:'设备\t编码',kind:'inference',explanation:'根据表头提出对象建议。'}],rationale:'人工审核',questions:[]})),questions:[],execution:{provider:'reported-test',model:'reported-test',runId:randomUUID()}});
   try{
