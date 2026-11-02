@@ -5,6 +5,7 @@ import {randomUUID} from 'node:crypto';
 import postgres from 'postgres';
 import {readConfig} from '../src/config.ts';
 import {createApp} from '../src/app.ts';
+import {memoryObjectStore} from './helpers/memory-object-store.ts';
 import {SharedRepository} from '../src/shared/repository.ts';
 import {OntologyRepository} from '../src/ontology/repository.ts';
 import {ParsedFileRegistrationRepository} from '../src/data/registration.ts';
@@ -21,7 +22,7 @@ test('parsed files register sources before adoption atomically, reuse facts and 
  const config={...await readConfig(),workspaceId:'test-registration-'+randomUUID(),auth:undefined};
  const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}});
  const shared=new SharedRepository(config),ontology=new OntologyRepository(config);
- let app=await createApp(config),server=app.getHttpAdapter().getInstance();
+ const objectStore=memoryObjectStore().store;let app=await createApp(config,{objectStore}),server=app.getHttpAdapter().getInstance();
  const headers={authorization:'Bearer '+config.apiToken},scope=config.workspaceId;
  const request=(method:string,url:string,payload?:any)=>server.inject({method:method as any,url,payload,headers});
  const upload={files:[{name:'orders.csv',base64:Buffer.from('id,amount,status\n001,120000,unpaid\n002,80000,unpaid\n003,150000,paid\n004,100000,unpaid\n005,100001,unpaid').toString('base64')}]};
@@ -61,7 +62,7 @@ test('parsed files register sources before adoption atomically, reuse facts and 
    const saved=await ontology.load(),source=(saved.model.sources as any[]).find(s=>s.id===result.registered[0].sourceId);assert.equal((saved.model.sources as any[]).length,2);assert.equal(source.name,'人工来源名称');assert.equal(source.entities[0].name,'人工表名');assert.ok(source.entities[0].fields.includes('manual'));
    assert.deepEqual(saved.model.working,baseline.model.working);assert.deepEqual(saved.model.releases,baseline.model.releases);
    const [counts]=await admin`select (select count(*)::int from metaontoos_ontology.recognition_data_sets where workspace_id=${scope}) as datasets,(select count(*)::int from metaontoos_ontology.recognition_data_rows where workspace_id=${scope}) as rows`;assert.deepEqual(counts,{datasets:1,rows:5});
-   await app.close();app=await createApp(config);server=app.getHttpAdapter().getInstance();assert.deepEqual((await request('POST','/api/data/registrations',input)).json(),result);
+   await app.close();app=await createApp(config,{objectStore});server=app.getHttpAdapter().getInstance();assert.deepEqual((await request('POST','/api/data/registrations',input)).json(),result);
    assert.equal((await request('GET','/api/data/assets')).json().summary.storedRows,5);
   });
   await t.test('strict identity, revisions, task scope and unavailable asset fail without writes',async()=>{
