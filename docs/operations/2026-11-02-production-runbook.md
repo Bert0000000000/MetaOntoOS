@@ -99,7 +99,7 @@ curl -s http://127.0.0.1:3104/metrics -H "Authorization: Bearer <apiToken>"  # 2
 
 ## 8 已知限制
 
-- 没有真实嵌入模型：`/api/knowledge/similar` 返回 `422 EMBEDDING_NOT_CONFIGURED`，没有 ANN。
+- 生产没有配置嵌入模型：`/api/knowledge/similar` 返回 `422 EMBEDDING_NOT_CONFIGURED`。本地验收用的 `tools/local-embedding`（MiniLM 384/余弦）不是生产选型；生产配置模型后运行 `npm run ensure:knowledge-ann --prefix backend` 建 HNSW。
 - Neo4j Community 只有冷备份；恢复窗口等于停写时长。
 - 对象存储为单机卷，没有跨区复制与生命周期策略。
 - 指标是单进程内存态，`/metrics` 需要宿主令牌；没有分位桶与告警规则。
