@@ -9,6 +9,7 @@ import type {DataMappingService,MappingCoverage,MappingRun} from '../../contract
 import type {DataDatasetDetail,DataIntegrationService} from '../../contracts/data-integration.ts';
 import type {OntologyService} from '../../contracts/ontology.ts';
 import {DataOverview, DataProvenanceView, DataRowsView, DataSchemaView, dataDate, dataKind, dataNumber, dataStatus} from './DataAssetViews';
+import {DataQueryPanel} from './DataQueryPanel';
 import {DcTag} from './DataCenterUI';
 
 type Tab = 'data' | 'business' | 'issues' | 'history' | 'source';
@@ -216,6 +217,7 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
             {rowsLoading && <p role="status" className="moo-data-loading">正在读取第 {dataNumber(rowPage)} 页记录…</p>}
             {Boolean(currentRows?.error) && <div role="alert" className="moo-data-error"><p>{errorMessage(currentRows?.error)}</p><Button onClick={() => setRowsEpoch(value => value + 1)}>重试本页</Button></div>}
             {rows && <DataRowsView asset={detail.asset} page={rows} onRow={setRecord}/>}{pager(rows?.pagination, rowPage, setRowPage, '数据', Boolean(rowsLoading))}
+            <DataQueryPanel service={service} asset={detail.asset} columns={detail.columns}/>
           </div>)}
           {tab === 'business' && <div className="moo-dc-association">
             {latestCommit&&<div className="moo-dc-association-card"><div><DcTag tone="good">已关联业务对象</DcTag><strong>{latestCommit.plan.typeId}</strong><small>最近确认 {dataDate(latestCommit.updatedAt)} · 新增 {dataNumber(latestCommit.summary.createCount)} · 更新 {dataNumber(latestCommit.summary.updateCount)}</small></div><div className="moo-dc-actions">{onOpenObjects&&<Button variant="outline" onClick={onOpenObjects}>查看业务对象</Button>}{onOpenMapping&&<Button variant="ghost" disabled={!detail.canEdit} onClick={()=>onOpenMapping(detail.asset.id)}>重新关联</Button>}</div></div>}

@@ -1,6 +1,6 @@
 import type {
   DataAsset, DataAssetDetail, DataAssetUpdate, DataCatalog, DataCatalogQuery, DataColumn,
-  DataPagination, DataRowPage, DataRowsQuery, DataService,
+  DataPagination, DataQueryInput, DataQueryResult, DataRowPage, DataRowsQuery, DataService,
   RegisterParsedFilesInput,ParsedFilesRegistration,
 } from '../contracts/data.ts';
 
@@ -142,6 +142,23 @@ function assetPath(id: string): string {
 }
 
 const invalidResponse = () => Object.assign(new Error('数据服务返回的内容无效或与请求不一致，请重新读取。'), {code: 'INVALID_DATA_RESPONSE'});
+const queryOperators=['eq','contains','gt','gte','lt','lte','notEmpty'] as const;
+function validatedDataQuery(input:unknown):DataQueryInput{
+ if(input===undefined)return {};
+ if(!record(input)||Object.keys(input).some(key=>!['filters','sort','aggregate','page','pageSize'].includes(key)))throw new Error('查询参数无效。');
+ if(input.filters!==undefined&&(!Array.isArray(input.filters)||input.filters.length>20||input.filters.some(filter=>!record(filter)||Object.keys(filter).some(key=>!['columnId','op','value'].includes(key))||!nonempty(filter.columnId)||!queryOperators.includes(filter.op as never)||(filter.op==='notEmpty'?filter.value!==undefined:!text(filter.value)||filter.value.length>200))))throw new Error('过滤条件无效。');
+ if(input.sort!==undefined&&(!record(input.sort)||Object.keys(input.sort).some(key=>!['columnId','direction'].includes(key))||!nonempty(input.sort.columnId)||!['asc','desc'].includes(String(input.sort.direction))))throw new Error('排序条件无效。');
+ if(input.aggregate!==undefined&&(!record(input.aggregate)||Object.keys(input.aggregate).some(key=>!['kind','columnId'].includes(key))||!['count','sum','avg','min','max'].includes(String(input.aggregate.kind))||(input.aggregate.kind!=='count'&&!nonempty(input.aggregate.columnId))))throw new Error('聚合条件无效。');
+ if(input.page!==undefined&&(!count(input.page)||input.page<1||input.page>1_000_000)||input.pageSize!==undefined&&(!count(input.pageSize)||input.pageSize<1||input.pageSize>100))throw new Error('分页参数无效。');
+ return input as DataQueryInput;
+}
+function validQueryResult(value:unknown,id:string,query:DataQueryInput):value is DataQueryResult{
+ if(!record(value)||value.assetId!==id||!scope(value.scope)||typeof value.complete!=='boolean'||!validColumns(value.columns)||!Array.isArray(value.rows)||!validPagination(value.pagination,value.rows.length,100,{page:query.page??1,pageSize:query.pageSize??20}))return false;
+ const columns=value.columns;let previous=0;
+ if(!value.rows.every(row=>{if(!record(row)||!count(row.row)||row.row<=previous||!Array.isArray(row.values)||row.values.length!==columns.length||!row.values.every(text))return false;previous=row.row;return true;}))return false;
+ if(value.aggregate!==null){const aggregate=value.aggregate;if(!record(aggregate)||!['count','sum','avg','min','max'].includes(String(aggregate.kind))||aggregate.columnId!==null&&!nonempty(aggregate.columnId)||aggregate.value!==null&&(typeof aggregate.value!=='number'||!Number.isFinite(aggregate.value))||!count(aggregate.invalidRows))return false;}
+ return true;
+}
 const tooLarge = () => Object.assign(new Error('本页数据过大，请缩小每页数量后重新读取。'), {code: 'DATA_RESPONSE_TOO_LARGE'});
 
 async function boundedJson(response: Response, signal?: AbortSignal): Promise<unknown> {
@@ -204,6 +221,11 @@ export function createHttpDataService(options: {fetch?: typeof globalThis.fetch;
     async rows(id, input, signal) {
       const query = validatedQuery(input, 100), value = await request(assetPath(id) + '/rows' + queryString(query), 'GET', undefined, signal);
       if (!validRows(value, id, query)) throw invalidResponse();
+      return value;
+    },
+    async query(id, input, signal) {
+      const query = validatedDataQuery(input), value = await request(assetPath(id) + '/query', 'POST', query, signal);
+      if (!validQueryResult(value, id, query)) throw invalidResponse();
       return value;
     },
     async save(id, input, signal) {

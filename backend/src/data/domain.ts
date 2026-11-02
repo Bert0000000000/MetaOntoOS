@@ -3,7 +3,7 @@ import {evaluateAccess,normalizeSharedState} from '../shared/domain.ts';
 import {actorSessionAge,assertActorSession} from '../shared/actor-session.ts';
 import type {RuntimeConfig} from '../config.ts';
 import type {SharedState,SharedAction,AccessDecision} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
-import type {DataAssetKind,DataAssetUpdate,DataCatalogQuery,DataColumn,DataRowsQuery} from '../../../frontend/packages/workbench/src/contracts/data.ts';
+import type {DataAssetKind,DataAssetUpdate,DataCatalogQuery,DataColumn,DataQueryOperator,DataRowsQuery} from '../../../frontend/packages/workbench/src/contracts/data.ts';
 
 const invalid=(message:string):never=>{throw new DomainError(message,422,'INVALID_DATA_REQUEST');};
 function record(value:unknown):Record<string,unknown>{if(!value||typeof value!=='object'||Array.isArray(value))invalid('数据请求格式无效。');return value as Record<string,unknown>;}
@@ -41,6 +41,39 @@ export function searchText(value:unknown):string{
 /** LIKE treats these as wildcards; a search term must match itself literally. */
 export function escapeLike(value:string):string{return value.replace(/[\\%_]/g,'\\$&');}
 export function rowsQuery(value:unknown):{page:number;pageSize:number;search:string}{const input=record(value);keys(input,['page','pageSize','search']);return {page:integer(input.page,1,1000000),pageSize:integer(input.pageSize,20,100),search:searchText(input.search)};}
+export interface ParsedDataQuery {filters:{columnId:string;op:DataQueryOperator;value?:string}[];sort?:{columnId:string;direction:'asc'|'desc'};aggregate?:{kind:'count'|'sum'|'avg'|'min'|'max';columnId?:string};page:number;pageSize:number}
+const queryOperators:DataQueryOperator[]=['eq','contains','gt','gte','lt','lte','notEmpty'],numericLiteral=/^[+-]?(\d+(\.\d*)?|\.\d+)$/;
+export function dataQuery(value:unknown):ParsedDataQuery{
+  const input=record(value);keys(input,['filters','sort','aggregate','page','pageSize']);
+  const filters:ParsedDataQuery['filters']=[];
+  if(input.filters!==undefined){
+    const list=input.filters;
+    if(!Array.isArray(list)||list.length>20)return invalid('过滤条件无效。');
+    for(const raw of list){
+      const filter=record(raw);keys(filter,['columnId','op','value']);
+      const columnId=filter.columnId,op=String(filter.op),filterValue=filter.value;
+      if(typeof columnId!=='string'||!columnId||columnId.length>60||!queryOperators.includes(op as DataQueryOperator))return invalid('过滤条件无效。');
+      if(op==='notEmpty'){if(filterValue!==undefined)return invalid('过滤条件无效。');filters.push({columnId,op:op as DataQueryOperator});continue;}
+      if(typeof filterValue!=='string'||filterValue.length>200||/[\u0000-\u001f]/.test(filterValue))return invalid('过滤值无效。');
+      if(['gt','gte','lt','lte'].includes(op)&&!numericLiteral.test(filterValue.trim()))return invalid('数值过滤值无效。');
+      filters.push({columnId,op:op as DataQueryOperator,value:filterValue});
+    }
+  }
+  let sort:ParsedDataQuery['sort'];
+  if(input.sort!==undefined){
+    const row=record(input.sort);keys(row,['columnId','direction']);const columnId=row.columnId,direction=row.direction;
+    if(typeof columnId!=='string'||!columnId||columnId.length>60||!['asc','desc'].includes(String(direction)))return invalid('排序条件无效。');
+    sort={columnId,direction:direction as 'asc'|'desc'};
+  }
+  let aggregate:ParsedDataQuery['aggregate'];
+  if(input.aggregate!==undefined){
+    const row=record(input.aggregate);keys(row,['kind','columnId']);const kind=String(row.kind),columnId=row.columnId;
+    if(!['count','sum','avg','min','max'].includes(kind))return invalid('聚合方式无效。');
+    if(kind!=='count'&&(typeof columnId!=='string'||!columnId||columnId.length>60))return invalid('聚合列无效。');
+    aggregate={kind:kind as NonNullable<ParsedDataQuery['aggregate']>['kind'],...(typeof columnId==='string'?{columnId}:{})};
+  }
+  return {filters,sort,aggregate,page:integer(input.page,1,1000000),pageSize:integer(input.pageSize,20,100)};
+}
 export function assetUpdate(value:unknown):DataAssetUpdate{
   const input=record(value);keys(input,['revision','name','description','status','category']);
   if(!Number.isSafeInteger(input.revision)||Number(input.revision)<0||typeof input.name!=='string'||!input.name.trim()||input.name.trim().length>120||input.name.includes('\0')||typeof input.description!=='string'||input.description.length>2000||input.description.includes('\0')||!['active','disabled'].includes(String(input.status)))invalid('请填写有效的资产名称、说明、状态和修订。');

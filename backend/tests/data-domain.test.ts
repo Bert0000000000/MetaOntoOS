@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {assetIdentity,decodeAssetIdentity,catalogQuery,rowsQuery,assetUpdate,visibleColumns,projectRows,dataPermission,searchText,escapeLike} from '../src/data/domain.ts';
+import {assetIdentity,decodeAssetIdentity,catalogQuery,rowsQuery,dataQuery,assetUpdate,visibleColumns,projectRows,dataPermission,searchText,escapeLike} from '../src/data/domain.ts';
 import {initialSharedState,normalizeSharedState,applySharedCommand} from '../src/shared/domain.ts';
 import {includesLegacyData} from '../src/data/legacy-access.ts';
 const dataset='a'.repeat(64);
@@ -21,6 +21,10 @@ test('catalog and row query reject unbounded, duplicate, foreign-scope and ambig
  assert.equal(searchText(undefined),'');
  for(const query of [{pageSize:101},{page:-1},{sort:'secret'},{page:'01'},{search:'a'.repeat(201)},{search:'bad\u0001'}])assert.throws(()=>rowsQuery(query));
  assert.equal(escapeLike('50%_off\\'),'50\\%\\_off\\\\');
+ assert.deepEqual(dataQuery({}),{filters:[],sort:undefined,aggregate:undefined,page:1,pageSize:20});
+ assert.deepEqual(dataQuery({filters:[{columnId:'column-1',op:'contains',value:'A'}],sort:{columnId:'column-2',direction:'desc'},aggregate:{kind:'sum',columnId:'column-2'},page:2,pageSize:50}),{filters:[{columnId:'column-1',op:'contains',value:'A'}],sort:{columnId:'column-2',direction:'desc'},aggregate:{kind:'sum',columnId:'column-2'},page:2,pageSize:50});
+ assert.deepEqual(dataQuery({filters:[{columnId:'column-1',op:'notEmpty'}]}).filters,[{columnId:'column-1',op:'notEmpty'}]);
+ for(const query of [{filters:{}},{filters:[{columnId:'c',op:'like',value:'x'}]},{filters:[{columnId:'c',op:'gt',value:'abc'}]},{filters:[{columnId:'c',op:'eq'}]},{sort:{columnId:'c',direction:'up'}},{aggregate:{kind:'sum'}},{aggregate:{kind:'median',columnId:'c'}},{pageSize:101},{extra:true}])assert.throws(()=>dataQuery(query));
 });
 test('hidden fields and a nonfirst source column never shift row values or leak column statistics',()=>{
  const table:{columns:{column:number;name:string;types:Record<string,number>}[]}={columns:[{column:3,name:'物料',types:{text:2}},{column:4,name:'成本',types:{number:2}},{column:5,name:'库存',types:{number:2}}]};

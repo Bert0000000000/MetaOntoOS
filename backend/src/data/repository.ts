@@ -10,8 +10,8 @@ import {normalizeSharedState,evaluateAccess} from '../shared/domain.ts';
 import {actorSessionAge} from '../shared/actor-session.ts';
 import type {SharedState,AccessDecision} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 import type {OntologyModel} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
-import type {DataAsset,DataAssetDetail,DataAssetKind,DataCatalog,DataColumn,DataConsumer,DataRowPage,DataService} from '../../../frontend/packages/workbench/src/contracts/data.ts';
-import {assetIdentity,decodeAssetIdentity,catalogQuery,rowsQuery,assetUpdate,visibleColumns,projectRows,dataPermission,escapeLike} from './domain.ts';
+import type {DataAsset,DataAssetDetail,DataAssetKind,DataCatalog,DataColumn,DataConsumer,DataQueryResult,DataRowPage,DataService} from '../../../frontend/packages/workbench/src/contracts/data.ts';
+import {assetIdentity,decodeAssetIdentity,catalogQuery,rowsQuery,dataQuery,assetUpdate,visibleColumns,projectRows,dataPermission,escapeLike} from './domain.ts';
 import {assertStoredAssetEnabled,readStoredRows,countStoredRows,sourceDataSetId} from './file-store.ts';
 import {assertHttpCredentialScope} from './integration-access.ts';
 import type {DataHttpAuth} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
@@ -176,6 +176,64 @@ export class DataRepository implements Omit<DataService,'register'> {
       const totalPages=Math.max(1,Math.ceil(total/query.pageSize));
       if(query.page>totalPages)throw new DomainError('页码超出此数据资产的范围。',422,'DATA_PAGE_RANGE');
       return {assetId:id,columns:visible,rows:projectRows(result,visible),pagination:{page:query.page,pageSize:query.pageSize,total,totalPages},scope:row.structure.scope==='original'?'original':'saved-sample'};
+    });
+  }
+  /** Filter, sort and aggregate over one asset; totals describe the filtered set, not the page. */
+  query(id:string,input:unknown={}):Promise<DataQueryResult>{
+    decodeAssetIdentity(id);const query=dataQuery(input);
+    return this.transaction(async(tx,state,access)=>{
+      const row=await this.lookup(tx,id);
+      if(row.provider!=='http')await assertStoredAssetEnabled(tx,this.config.workspaceId,row.dataset_id,row.sheet,row.kind);
+      else if(row.status!=='active')throw new DomainError('来源或数据集已停用。',409,'DATA_INTEGRATION_DISABLED');
+      const all=columns(row,[]),visible=columns(row,access.hiddenFields),hidden=new Set(access.hiddenFields);
+      if(!visible.length&&all.length)throw new DomainError('此数据资产没有可读取的字段。',403,'DATA_FIELDS_FORBIDDEN');
+      if(!visible.length&&Number(row.row_count))throw new DomainError('已保存的数据缺少可解释的结构，请核对来源。',422,'DATA_STRUCTURE_UNAVAILABLE');
+      const resolve=(columnId:string)=>{const column=all.find(value=>value.id===columnId);if(!column)throw new DomainError('查询列不存在。',422,'UNKNOWN_COLUMN');if(hidden.has(column.name)||hidden.has(column.id))throw new DomainError('当前身份不能查询此字段。',403,'DATA_FIELD_FORBIDDEN');return column;};
+      const numericLiteral='^[+-]?(\\d+(\\.\\d*)?|\\.\\d+)$';
+      const numeric=(expression:SQL)=>sql`CASE WHEN (${expression}) ~ ${numericLiteral} THEN (${expression})::numeric END`;
+      let runId:string|undefined;
+      if(row.provider==='http'){
+        runId=(row.integration_mode==='copy'?row.integration_current_run_id:row.integration_last_query_run_id)??undefined;if(!runId)throw new DomainError('尚未取得数据，请先执行同步或查询。',409,'DATA_RUN_REQUIRED');
+        const [run]=records<{status:string;complete:boolean;snapshot:{source:{config:{auth:DataHttpAuth}}}}>(await tx.execute(sql`select status,complete,snapshot from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and id=${runId}::uuid and dataset_id=${row.dataset_id}`));if(run?.status!=='succeeded'||!run.complete)throw new DomainError('当前运行没有可读取的完整结果。',409,'DATA_RUN_UNAVAILABLE');
+        if(row.integration_mode==='live'){const [source]=records<{auth:DataHttpAuth}>(await tx.execute(sql`select payload->'config'->'auth' as auth from metaontoos_data.http_sources where workspace_id=${this.config.workspaceId} and id=${row.integration_source_id}::uuid`));if(!source)unavailable();assertHttpCredentialScope(state,this.config.principalId??this.config.operatorId,source!.auth);assertHttpCredentialScope(state,this.config.principalId??this.config.operatorId,run.snapshot.source.config.auth);}
+      }
+      const document=row.provider!=='http'&&row.kind==='document';
+      const base=document
+        ? sql`from metaontoos_ontology.recognition_data_sets d cross join lateral jsonb_array_elements(d.metadata->'blocks') with ordinality b(value,ordinality) where d.workspace_id=${this.config.workspaceId} and d.id=${row.dataset_id}`
+        : row.provider==='http'
+          ? sql`from metaontoos_data.integration_run_rows where workspace_id=${this.config.workspaceId} and run_id=${runId}::uuid`
+          : sql`from metaontoos_ontology.recognition_data_rows where workspace_id=${this.config.workspaceId} and dataset_id=${row.dataset_id} and sheet=${row.sheet}`;
+      const valueOf=(column:DataColumn)=>document?sql`(b.value->>${column.column===1?'label':'text'})`:sql`(values->>${sql.raw(String(column.column-1))})`;
+      const conditions=query.filters.map(filter=>{
+        const column=resolve(filter.columnId),value=valueOf(column);
+        if(document&&['gt','gte','lt','lte'].includes(filter.op))throw new DomainError('资料段落只支持文本过滤。',422,'UNSUPPORTED_QUERY');
+        switch(filter.op){
+          case 'eq':return sql`${value} = ${filter.value!}`;
+          case 'contains':return sql`${value} ilike ${'%'+escapeLike(filter.value!)+'%'} escape '\\'`;
+          case 'notEmpty':return sql`coalesce(${value},'') <> ''`;
+          default:return sql`${numeric(value)} ${sql.raw(filter.op==='gt'?'>':filter.op==='gte'?'>=':filter.op==='lt'?'<':'<=')} ${Number(filter.value)}`;
+        }
+      });
+      const where=conditions.length?sql` and ${sql.join(conditions,sql` and `)}`:sql``;
+      const [counted]=records<{n:number}>(await tx.execute(sql`select count(*)::int as n ${base}${where}`));
+      const total=Number(counted?.n??0),totalPages=Math.max(1,Math.ceil(total/query.pageSize));
+      if(query.page>totalPages)throw new DomainError('页码超出查询结果范围。',422,'DATA_PAGE_RANGE');
+      const sort=query.sort?sql`${valueOf(resolve(query.sort.columnId))} ${sql.raw(query.sort.direction)}`:(document?sql`b.ordinality`:sql`row_index`);
+      const result=document
+        ? records<{row:number;values:string[]}>(await tx.execute(sql`select b.ordinality::int as row,array[b.value->>'label',b.value->>'text'] as values ${base}${where} order by ${sort} limit ${query.pageSize} offset ${(query.page-1)*query.pageSize}`))
+        : records<{row:number;values:string[]}>(await tx.execute(sql`select row_index as row,values ${base}${where} order by ${sort} limit ${query.pageSize} offset ${(query.page-1)*query.pageSize}`));
+      let aggregate:DataQueryResult['aggregate']=null;
+      if(query.aggregate){
+        if(document&&query.aggregate.kind!=='count')throw new DomainError('资料段落只支持计数聚合。',422,'UNSUPPORTED_QUERY');
+        if(query.aggregate.kind==='count')aggregate={kind:'count',columnId:null,value:total,invalidRows:0};
+        else{
+          if(total>100000)throw new DomainError('查询结果超过聚合上限，请先缩小过滤范围。',422,'QUERY_TOO_LARGE');
+          const column=resolve(query.aggregate.columnId!),value=valueOf(column);
+          const [summary]=records<{value:number|null;invalid:number}>(await tx.execute(sql`select ${sql.raw(query.aggregate.kind)}(${numeric(value)})::float8 as value,count(*) filter (where coalesce(${value},'') <> '' and (${value}) !~ ${numericLiteral})::int as invalid ${base}${where}`));
+          aggregate={kind:query.aggregate.kind,columnId:column.id,value:summary?.value===null||summary?.value===undefined?null:Number(summary.value),invalidRows:Number(summary?.invalid??0)};
+        }
+      }
+      return {assetId:id,columns:visible,rows:projectRows(result,visible),pagination:{page:query.page,pageSize:query.pageSize,total,totalPages},aggregate,scope:row.structure.scope==='original'?'original':'saved-sample',complete:true};
     });
   }
   save(id:string,value:unknown):Promise<DataAssetDetail>{

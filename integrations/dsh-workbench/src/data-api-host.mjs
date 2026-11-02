@@ -37,9 +37,10 @@ function route(path){
  for(const [pattern,methods,kind='integration']of integrationRoutes)if(pattern.test(path))return {kind,methods};
  if(path==='/registrations')return {kind:'registration',methods:['POST']};
  if(path==='/assets')return {kind:'catalog',methods:['GET']};
- const match=/^\/assets\/([^/]+)(\/rows|\/favorite|\/versions)?$/.exec(path);
+ const match=/^\/assets\/([^/]+)(\/rows|\/query|\/favorite|\/versions)?$/.exec(path);
  if(!match||!validAssetId(match[1]))return undefined;
  if(match[2]==='/favorite')return {kind:'favorite',methods:['POST']};
+ if(match[2]==='/query')return {kind:'query',methods:['POST']};
  if(match[2]==='/versions')return {kind:'asset',methods:['GET']};
  return match[2]?{kind:'rows',methods:['GET']}:{kind:'asset',methods:['GET','PUT']};
 }

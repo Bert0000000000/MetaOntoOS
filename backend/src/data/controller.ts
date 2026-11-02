@@ -17,6 +17,10 @@ export function dataController(service:(request:any)=>DataRepository,registratio
       return service(request).get(id);
     }
     @Get('assets/:id/rows') rows(@Req() request:any,@Param('id') id:string,@Query() input:unknown){return service(request).rows(id,input);}
+    @Post('assets/:id/query') @HttpCode(200) query(@Req() request:any,@Param('id') id:string,@Body() input:unknown,@Query() query:Record<string,unknown>){
+      if(Object.keys(query).length)throw new DomainError('查询不接受附加查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).query(id,input);
+    }
     @Post('assets/:id/favorite') @HttpCode(200) favorite(@Req() request:any,@Param('id') id:string,@Body() input:unknown,@Query() query:Record<string,unknown>){
       if(Object.keys(query).length)throw new DomainError('收藏不接受附加查询参数。',422,'INVALID_DATA_REQUEST');
       if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==1||typeof (input as {favorite?:unknown}).favorite!=='boolean')throw new DomainError('请提供有效的收藏状态。',422,'INVALID_DATA_REQUEST');

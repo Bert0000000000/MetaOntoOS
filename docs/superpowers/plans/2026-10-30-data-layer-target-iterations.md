@@ -824,6 +824,39 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:recognition
 - 维度在首次响应时校验；ANN 索引仍未建（需固定维度后单独迁移）。
 - 重嵌入只补齐缺失向量，不主动替换已有模型版本的向量。
 
+## 目标模式第七轮：按需查询与计算（2026-11-02）
+
+**完成条件**
+
+1. 资产支持过滤、排序、聚合，分页与总数基于过滤集合。
+2. 隐藏列不能参与过滤/排序/聚合，结果只投影可见列。
+3. 非数值单元格不计入数值聚合并报告数量；超大数据集明确拒绝。
+4. 前端资产详情有查询面板。
+
+**改动**
+
+- `POST /api/data/assets/:id/query`，`dataQuery` 严格校验；表、HTTP 快照、文档三条来源统一处理。
+- 过滤 `eq/contains/gt/gte/lt/lte/notEmpty`，排序，聚合 `count/sum/avg/min/max`；总数按过滤集合；聚合上限 10 万行；文档只支持文本过滤与计数聚合。
+- 隐藏列在列解析时拒绝 `403 DATA_FIELD_FORBIDDEN`；结果只返回可见列。
+- 前端新增 `DataQueryPanel`，接入资产详情数据页；宿主 data-api 放行 `/assets/:id/query`。
+- 过程中修复：`jsonb ->>` 的数组下标被参数化成 text，Postgres 按对象键处理返回 NULL，改为内联整数下标。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| `tests/data-domain.test.ts` | 6/6，含 `dataQuery` 校验矩阵 |
+| `tests/data-repository.test.ts` | 11/11：过滤 1 行、降序首行 124、求和 2800 无效 0、计数 11、隐藏列 403、文档拒绝数值聚合 |
+| 前端 / 集成 | 545/545；553 通过 |
+| 运行实例经宿主代理 | 过滤 `DEMO` total 3；求和 102.5、无效 0；降序 75/5.5；`gte 70` total 1 |
+
+**边界**
+
+- 排序按文本进行，数值列未做数值排序。
+- 聚合上限 10 万行，超过返回 `QUERY_TOO_LARGE`。
+- 查询面板未在浏览器里实际点过。
+
+
 
 
 

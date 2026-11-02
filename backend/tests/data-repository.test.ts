@@ -65,6 +65,18 @@ test('data layer uses persisted facts once with real paging, settings CAS, autho
    const text=await data.rows(document.id,{});assert.ok(text.rows.some(r=>r.values.some(v=>v.includes('每月核对设备台账'))));
    assert.equal(text.columns.length,2);
   });
+  await t.test('query filters, sorts and aggregates over the whole asset and reports non-numeric values',async()=>{
+   const filtered=await data.query(asset.id,{filters:[{columnId:'column-1',op:'eq',value:'A25'}]});
+   assert.equal(filtered.pagination.total,1);assert.deepEqual(filtered.rows[0]?.values,['A25','124','24']);
+   const sorted=await data.query(asset.id,{sort:{columnId:'column-2',direction:'desc'},page:1,pageSize:5});
+   assert.equal(sorted.pagination.total,25);assert.equal(sorted.rows[0]?.values[1],'124');
+   const sum=await data.query(asset.id,{aggregate:{kind:'sum',columnId:'column-2'}});
+   assert.equal(sum.aggregate?.value,2800);assert.equal(sum.aggregate?.invalidRows,0);
+   const counted=await data.query(asset.id,{filters:[{columnId:'column-1',op:'contains',value:'A1'}],aggregate:{kind:'count'}});
+   assert.equal(counted.pagination.total,11);assert.equal(counted.aggregate?.value,11);
+   const text=await data.query(document.id,{aggregate:{kind:'count'}});assert.ok((text.aggregate?.value??0)>=2);
+   await assert.rejects(data.query(document.id,{aggregate:{kind:'sum',columnId:'column-1'}}),e=>(e as any).code==='UNSUPPORTED_QUERY');
+  });
   await t.test('asset settings persist across repository instances with one CAS winner and disabled reads',async()=>{
    const results=await Promise.allSettled(['物料台账甲','物料台账乙'].map(name=>data.save(asset.id,{revision:0,name,description:'只修改资产配置',status:'active'})));
    assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
@@ -89,6 +101,9 @@ test('data layer uses persisted facts once with real paging, settings CAS, autho
    const detail=await reader.get(asset.id);assert.equal(detail.canEdit,false);assert.equal(detail.hiddenColumnCount,1);assert.equal(detail.consumersRestricted,true);
    assert.deepEqual(detail.columns.map(c=>c.name),['物料','库存']);
    assert.deepEqual((await reader.rows(asset.id,{pageSize:1})).rows[0]!.values,['A1','0']);
+   assert.equal((await reader.query(asset.id,{filters:[{columnId:'column-1',op:'eq',value:'A1'}]})).pagination.total,1);
+   await assert.rejects(reader.query(asset.id,{filters:[{columnId:'column-2',op:'eq',value:'100'}]}),e=>(e as any).code==='DATA_FIELD_FORBIDDEN');
+   await assert.rejects(reader.query(asset.id,{aggregate:{kind:'sum',columnId:'column-2'}}),e=>(e as any).code==='DATA_FIELD_FORBIDDEN');
    await assert.rejects(reader.save(asset.id,{revision:3,name:'越权',description:'',status:'active'}),e=>(e as any).status===403);
    await command('role-save',{id:'data-reader',name:'受限读取与写入',grants:[{resourceId:'data',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:['成本']},{resourceId:'data',actions:['write'],effect:'allow',recordScope:'all',hiddenFields:[]}]});
    await command('role-publish',{id:'data-reader'});

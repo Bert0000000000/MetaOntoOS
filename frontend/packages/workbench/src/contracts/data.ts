@@ -20,6 +20,10 @@ export interface DataAssetDetail {
 }
 export interface DataRowsQuery {page?:number;pageSize?:number;search?:string}
 export interface DataRowPage {assetId:string;columns:DataColumn[];rows:{row:number;values:string[]}[];pagination:DataPagination;scope:'original'|'saved-sample'}
+export type DataQueryOperator='eq'|'contains'|'gt'|'gte'|'lt'|'lte'|'notEmpty';
+export interface DataQueryFilter {columnId:string;op:DataQueryOperator;value?:string}
+export interface DataQueryInput {filters?:DataQueryFilter[];sort?:{columnId:string;direction:'asc'|'desc'};aggregate?:{kind:'count'|'sum'|'avg'|'min'|'max';columnId?:string};page?:number;pageSize?:number}
+export interface DataQueryResult {assetId:string;columns:DataColumn[];rows:{row:number;values:string[]}[];pagination:DataPagination;aggregate:{kind:string;columnId:string|null;value:number|null;invalidRows:number}|null;scope:'original'|'saved-sample';complete:boolean}
 export interface DataAssetUpdate {revision:number;name:string;description:string;status:DataAssetStatus;category:string}
 /** Only task selections are caller supplied; dataset identity and coordinates are server resolved. */
 export interface RegisterParsedFilesInput {
@@ -36,6 +40,7 @@ export interface DataService {
   list(query?:DataCatalogQuery,signal?:AbortSignal):Promise<DataCatalog>;
   get(id:string,signal?:AbortSignal):Promise<DataAssetDetail>;
   rows(id:string,query?:DataRowsQuery,signal?:AbortSignal):Promise<DataRowPage>;
+  query(id:string,input?:DataQueryInput,signal?:AbortSignal):Promise<DataQueryResult>;
   save(id:string,input:DataAssetUpdate,signal?:AbortSignal):Promise<DataAssetDetail>;
   favorite(id:string,favorite:boolean,signal?:AbortSignal):Promise<{favorite:boolean}>;
   versions(id:string,signal?:AbortSignal):Promise<{items:AssetVersion[]}>;
