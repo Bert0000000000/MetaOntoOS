@@ -10,7 +10,8 @@ import {MappingRepository,publicRun} from '../src/data-mapping/repository.ts';
 import {snapshot} from '../src/data-mapping/snapshot.ts';
 import {canonicalDigest} from '../src/ontology-kernel/validation.ts';
 
-test('real isolated PG stores immutable mapping inputs, enforces RLS/CAS and reads complete frozen source columns', {skip:process.env.METAONTOOS_ACCEPTANCE_MUTATIONS!=='true'},async()=>{
+const dedicatedMapping=process.env.METAONTOOS_ACCEPTANCE_MUTATIONS==='true'&&process.env.NODE_ENV==='test'&&process.env.METAONTOOS_TEST_DATABASE_NAME==='metaontoos_personal_ai_146ddc8ebf';
+test('real isolated PG stores immutable mapping inputs, enforces RLS/CAS and reads complete frozen source columns', {skip:!dedicatedMapping},async()=>{
  if(process.env.NODE_ENV!=='test'||process.env.METAONTOOS_TEST_DATABASE_NAME!=='metaontoos_personal_ai_146ddc8ebf')throw new Error('Dedicated test database required');
  const base=await readConfig();if(new URL(base.databaseUrl).pathname!=='/metaontoos_personal_ai_146ddc8ebf')throw new Error('Wrong DB');
  const workspaceId='test-mapping-'+randomUUID(),other='test-mapping-'+randomUUID();const ontology=new OntologyRepository({...base,workspaceId}),otherOntology=new OntologyRepository({...base,workspaceId:other});
@@ -42,7 +43,7 @@ test('real isolated PG stores immutable mapping inputs, enforces RLS/CAS and rea
  }finally{await client.end();await ontology.close();await otherOntology.close();}
 });
 
-test('fresh authenticated data source initializes only its empty PG workspace after authorization', {skip:process.env.METAONTOOS_ACCEPTANCE_MUTATIONS!=='true'},async()=>{
+test('fresh authenticated data source initializes only its empty PG workspace after authorization', {skip:!dedicatedMapping},async()=>{
  if(process.env.NODE_ENV!=='test'||process.env.METAONTOOS_TEST_DATABASE_NAME!=='metaontoos_personal_ai_146ddc8ebf')throw new Error('Dedicated test DB required');
  const {createHash}=await import('node:crypto'),{SharedRepository}=await import('../src/shared/repository.ts'),{IdentityService}=await import('../src/identity/service.ts'),{DataIntegrationRepository}=await import('../src/data/integration-repository.ts'),{providerFixture}=await import('./identity-provider-fixture.ts');
  const base=await readConfig();if(new URL(base.databaseUrl).pathname!=='/metaontoos_personal_ai_146ddc8ebf')throw new Error('Wrong DB');

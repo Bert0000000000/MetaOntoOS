@@ -43,7 +43,8 @@ async function sessionExpiry(expiresAt:string) {
   assert.ok(Date.now()>=deadline);
 }
 
-test('data integration rechecks the persisted platform session at every durable boundary',{timeout:45000},async t=>{
+const dedicatedSession=process.env.NODE_ENV==='test'&&/^metaontoos_personal_ai_[a-f0-9]{10}$/.test(process.env.METAONTOOS_TEST_DATABASE_NAME??'');
+test('data integration rechecks the persisted platform session at every durable boundary',{timeout:45000,skip:!dedicatedSession},async t=>{
   assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');
   const base=await readConfig(),database=new URL(base.databaseUrl).pathname;
   assert.ok(process.env.NODE_ENV==='test'&&database==='/'+process.env.METAONTOOS_TEST_DATABASE_NAME&&/^\/metaontoos_personal_ai_[a-f0-9]{10}$/.test(database),'Dedicated acceptance database required');

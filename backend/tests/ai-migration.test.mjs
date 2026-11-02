@@ -58,14 +58,14 @@ test('AI migration binds the active config, preserves other data, and fails clos
    assert.deepEqual(next.state,{...state,revision:8,updatedAt:next.state.updatedAt,resources:[...state.resources,{id:'ai',name:'AI资源',centre:'AI',kind:'configuration'}]});
    assert.ok(Number.isFinite(Date.parse(next.state.updatedAt)));
    assert.equal(actual.history.length,2);assert.deepEqual(actual.history[0].snapshot,state);
-   assert.deepEqual(actual.history[1],{workspace_id:selected,revision:'8',at:next.state.updatedAt,actor_id:operator,action:'migration-ai-register',target_id:'ai',snapshot:next.state});
+   assert.deepEqual(actual.history[1],{workspace_id:selected,revision:'8',at:new Date(next.state.updatedAt),actor_id:operator,action:'migration-ai-register',target_id:'ai',snapshot:next.state});
    assert.deepEqual(await Promise.all(ids.slice(1).map(rows)),othersBefore);assert.deepEqual(await preserved(),privateBefore);assert.deepEqual(await inventory(),before);
    assert.deepEqual(await Promise.all([activeFile,fallbackConfigFile,adminConfigFile].map(file=>readFile(file,'utf8'))),filesBefore);
   });
   await t.test('second execution preserves immutable version snapshots and restores only SELECT/INSERT after 0005 revoke',async()=>{
    const id=randomUUID(),draft={description:'',goal:'历史原文',situations:['核对'],assumptions:['来源']};
-   await sql`insert into metaontoos_ai.resources(workspace_id,id,key,kind,name,revision,status,published_version,draft,created_at,updated_at,created_by,updated_by) values(${selected},${id},'migration-version','method','历史名称',1,'active',1,${sql.json(draft)},'test','test',${operator},${operator})`;
-   await sql`insert into metaontoos_ai.versions(workspace_id,resource_id,version,name,config,at,actor_id) values(${selected},${id},1,'历史名称',${sql.json(draft)},'test',${operator})`;
+   await sql`insert into metaontoos_ai.resources(workspace_id,id,key,kind,name,revision,status,published_version,draft,created_at,updated_at,created_by,updated_by) values(${selected},${id},'migration-version','method','历史名称',1,'active',1,${sql.json(draft)},${state.updatedAt},${state.updatedAt},${operator},${operator})`;
+   await sql`insert into metaontoos_ai.versions(workspace_id,resource_id,version,name,config,at,actor_id) values(${selected},${id},1,'历史名称',${sql.json(draft)},${state.updatedAt},${operator})`;
    const snapshot=await rows(selected),versions=await sql`select * from metaontoos_ai.versions where workspace_id=${selected}`;await run();await run();assert.deepEqual(await rows(selected),snapshot);assert.deepEqual(await sql`select * from metaontoos_ai.versions where workspace_id=${selected}`,versions);
    const [grants]=await sql`select has_table_privilege('metaontoos_ontology_app','metaontoos_ai.versions','SELECT') as read,has_table_privilege('metaontoos_ontology_app','metaontoos_ai.versions','INSERT') as append,has_table_privilege('metaontoos_ontology_app','metaontoos_ai.versions','UPDATE') as update,has_table_privilege('metaontoos_ontology_app','metaontoos_ai.versions','DELETE') as delete`;
    assert.deepEqual(grants,{read:true,append:true,update:false,delete:false});

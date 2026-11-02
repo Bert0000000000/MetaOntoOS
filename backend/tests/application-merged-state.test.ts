@@ -20,7 +20,8 @@ const {personalApplicationTools}=await import(new URL('../../integrations/dsh-wo
 
 // Real restricted database + C1 CAS + application HTTP + human proxy/native-tool consumers.
 // Identity-provider and native runtime binding fixtures are explicit; no external model is used.
-test('sequential two-field actions reconcile full CAS state through HTTP and actual broker tools',async t=>{
+const dedicatedTest=process.env.NODE_ENV==='test'&&/^metaontoos_personal_ai_[a-f0-9]{10}$/.test(process.env.METAONTOOS_TEST_DATABASE_NAME??'');
+test('sequential two-field actions reconcile full CAS state through HTTP and actual broker tools',{skip: !dedicatedTest},async t=>{
  assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');assert.equal(process.env.NODE_ENV,'test');
  const saved=await readConfig(),adminSaved=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
  assert.match(process.env.METAONTOOS_TEST_DATABASE_NAME??'',/^metaontoos_personal_ai_[a-f0-9]{10}$/);
