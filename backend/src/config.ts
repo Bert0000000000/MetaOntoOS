@@ -4,8 +4,9 @@ import type {IdentityConfig} from './identity/service.ts';
 import {validateRecognitionBridge,type RecognitionBridgeConfig} from './recognition/transport-config.ts';
 import {validateModelNetworkPolicy,type ModelNetworkPolicy} from './ai/model-network-config.ts';
 import {validateDataNetworkPolicy,type DataNetworkPolicy} from './data/http-network-config.ts';
+import {validateObjectStorage,type ObjectStorageConfig} from './storage/object-storage-config.ts';
 export interface EmbeddingConfig {origin:string;path?:string;apiKey:string;model:string;dimension:number;metric:'cosine'|'l2'|'inner_product'}
-export interface RuntimeConfig { databaseUrl:string; apiToken:string; port:number; workspaceId:string; operatorId:string; vaultKey?:string; sharedReadOnly?:boolean;auth?:IdentityConfig;webOrigin?:string;principalId?:string;sessionCreatedAt?:string;sessionAgeMinutes?:number;recognitionBridge?:RecognitionBridgeConfig;modelNetwork?:ModelNetworkPolicy;dataNetwork?:DataNetworkPolicy;ontologyKernel?:{provider:'neo4j';origin:string;username:string;password:string;namespace:string};objectStorage?:{origin:string;serviceKey:string;bucket:string};embedding?:EmbeddingConfig }
+export interface RuntimeConfig { databaseUrl:string; apiToken:string; port:number; workspaceId:string; operatorId:string; vaultKey?:string; sharedReadOnly?:boolean;auth?:IdentityConfig;webOrigin?:string;principalId?:string;sessionCreatedAt?:string;sessionAgeMinutes?:number;recognitionBridge?:RecognitionBridgeConfig;modelNetwork?:ModelNetworkPolicy;dataNetwork?:DataNetworkPolicy;ontologyKernel?:{provider:'neo4j';origin:string;username:string;password:string;namespace:string};objectStorage?:ObjectStorageConfig;embedding?:EmbeddingConfig }
 export async function readConfig(file:string|URL=process.env.METAONTOOS_API_CONFIG||new URL('../.local/runtime-config.json',import.meta.url)):Promise<RuntimeConfig> {
   const config=JSON.parse(await readFile(file,'utf8')) as RuntimeConfig;
   if(config.ontologyKernel!==undefined){
@@ -13,6 +14,7 @@ export async function readConfig(file:string|URL=process.env.METAONTOOS_API_CONF
       if(!k||typeof k!=='object'||Object.keys(k).length!==5||Object.keys(k).some(key=>!['provider','origin','username','password','namespace'].includes(key))||k.provider!=='neo4j'||url.origin!==k.origin||!['http:','https:'].includes(url.protocol)||url.username||url.password||typeof k.username!=='string'||!k.username||k.username.length>128||typeof k.password!=='string'||!k.password||k.password.length>4096||typeof k.namespace!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(k.namespace))throw new Error();
     }catch{throw new Error('Private ontology kernel configuration invalid.');}
   }
+  if(config.objectStorage!==undefined)validateObjectStorage(config.objectStorage);
   if(config.modelNetwork)validateModelNetworkPolicy(config.modelNetwork);
   if(config.dataNetwork)validateDataNetworkPolicy(config.dataNetwork);
   if(config.embedding!==undefined){

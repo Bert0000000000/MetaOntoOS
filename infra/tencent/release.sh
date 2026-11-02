@@ -38,8 +38,10 @@ PY
 prepare_data() {
   local selected=$1
   python3 "$selected/infra/tencent/ontology_cloud.py" prepare || return
+  python3 "$selected/infra/tencent/cloud_config.py" --shared "$root/shared" --ensure-storage || return
   local compose=(docker compose --env-file "$root/shared/infrastructure.env" --env-file "$root/shared/ontology.env" -f "$selected/infra/tencent/compose.yml")
-  "${compose[@]}" up -d --wait db auth || return
+  "${compose[@]}" up -d --wait db auth storage || return
+  node "$selected/infra/tencent/storage_bucket.mjs" || return
   local backup="$root/backups/pre-$revision.sql"
   if [[ ! -e $backup ]]; then
     "${compose[@]}" exec -T db pg_dumpall -U supabase_admin > "$backup.partial" || return
@@ -60,6 +62,9 @@ activate() {
   fi
   if [[ -f "$selected/infra/tencent/ontology_cloud.py" ]]; then
     python3 "$selected/infra/tencent/ontology_cloud.py" verify || return
+  fi
+  if [[ -f "$selected/infra/tencent/storage_bucket.mjs" ]]; then
+    node "$selected/infra/tencent/storage_bucket.mjs" || return
   fi
   ln -s "$selected" "$root/current.next" || return
   mv -Tf "$root/current.next" "$root/current" || return

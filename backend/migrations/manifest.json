@@ -1,40 +1,221 @@
 {
   "version": 1,
   "files": [
-    {"name": "0001_ontology.sql", "groups": ["ontology"]},
-    {"name": "0002_shared.sql", "groups": ["shared"]},
-    {"name": "0003_identity.sql", "groups": ["identity"]},
-    {"name": "0004_recognition.sql", "groups": ["recognition"]},
-    {"name": "0005_personal_ai.sql", "groups": ["personal_ai"]},
-    {"name": "0005_ai.sql", "groups": ["ai"]},
-    {"name": "0006_ai_versions.sql", "groups": ["ai"]},
-    {"name": "0007_native_credentials.sql", "groups": ["personal_ai"]},
-    {"name": "0007_ai_models.sql", "groups": ["ai"]},
-    {"name": "0008_ai_model_calls.sql", "groups": ["ai"]},
-    {"name": "0009_ai_employees.sql", "groups": ["ai"]},
-    {"name": "0010_recognition_data.sql", "groups": ["recognition"]},
-    {"name": "0011_ai_runs.sql", "groups": ["ai"]},
-    {"name": "0012_recognition_upload_requests.sql", "groups": ["recognition"]},
-    {"name": "0013_recognition_instance_indexes.sql", "groups": ["recognition"]},
-    {"name": "0014_data_assets.sql", "groups": ["data"]},
-    {"name": "0015_data_integration.sql", "groups": ["data"]},
-    {"name": "0015_object_state.sql", "groups": ["data"]},
-    {"name": "0016_application.sql", "groups": ["application"]},
-    {"name": "0017_data_mapping.sql", "groups": ["data"]},
-    {"name": "0018_data_asset_versions_favorites.sql", "groups": ["data"]},
-    {"name": "0019_data_asset_views.sql", "groups": ["data"]},
-    {"name": "0020_workspace_root_fk.sql", "groups": ["ontology", "shared"]},
-    {"name": "0021_workspace_root_validate.sql", "groups": ["ontology", "shared"]},
-    {"name": "0022_timestamps.sql", "groups": ["ai", "shared"]},
-    {"name": "0023_derived_tables_readonly.sql", "groups": ["recognition"]},
-    {"name": "0024_knowledge.sql", "groups": ["knowledge"]},
-    {"name": "0025_search.sql", "groups": ["knowledge"]},
-    {"name": "0026_model_sync_intents.sql", "groups": ["ontology"]},
-    {"name": "0027_object_storage.sql", "groups": ["ontology", "shared"]},
-    {"name": "0028_model_sync_payload.sql", "groups": ["ontology"]},
-    {"name": "0029_restore_recognition_grants.sql", "groups": ["ontology"]},
-    {"name": "0030_drop_original_column.sql", "groups": ["ontology"]},
-    {"name": "0031_knowledge_document_hash.sql", "groups": ["knowledge"]},
-    {"name": "0032_storage_registry_cascade.sql", "groups": ["ontology", "shared"]}
+    {
+      "name": "0001_ontology.sql",
+      "groups": [
+        "ontology"
+      ]
+    },
+    {
+      "name": "0002_shared.sql",
+      "groups": [
+        "shared"
+      ]
+    },
+    {
+      "name": "0003_identity.sql",
+      "groups": [
+        "identity"
+      ]
+    },
+    {
+      "name": "0004_recognition.sql",
+      "groups": [
+        "recognition"
+      ]
+    },
+    {
+      "name": "0005_personal_ai.sql",
+      "groups": [
+        "personal_ai"
+      ]
+    },
+    {
+      "name": "0005_ai.sql",
+      "groups": [
+        "ai"
+      ]
+    },
+    {
+      "name": "0006_ai_versions.sql",
+      "groups": [
+        "ai"
+      ]
+    },
+    {
+      "name": "0007_native_credentials.sql",
+      "groups": [
+        "personal_ai"
+      ]
+    },
+    {
+      "name": "0007_ai_models.sql",
+      "groups": [
+        "ai"
+      ]
+    },
+    {
+      "name": "0008_ai_model_calls.sql",
+      "groups": [
+        "ai"
+      ]
+    },
+    {
+      "name": "0009_ai_employees.sql",
+      "groups": [
+        "ai"
+      ]
+    },
+    {
+      "name": "0010_recognition_data.sql",
+      "groups": [
+        "recognition"
+      ]
+    },
+    {
+      "name": "0011_ai_runs.sql",
+      "groups": [
+        "ai"
+      ]
+    },
+    {
+      "name": "0012_recognition_upload_requests.sql",
+      "groups": [
+        "recognition"
+      ]
+    },
+    {
+      "name": "0013_recognition_instance_indexes.sql",
+      "groups": [
+        "recognition"
+      ]
+    },
+    {
+      "name": "0014_data_assets.sql",
+      "groups": [
+        "data"
+      ]
+    },
+    {
+      "name": "0015_data_integration.sql",
+      "groups": [
+        "data"
+      ]
+    },
+    {
+      "name": "0015_object_state.sql",
+      "groups": [
+        "data"
+      ]
+    },
+    {
+      "name": "0016_application.sql",
+      "groups": [
+        "application"
+      ]
+    },
+    {
+      "name": "0017_data_mapping.sql",
+      "groups": [
+        "data"
+      ]
+    },
+    {
+      "name": "0018_data_asset_versions_favorites.sql",
+      "groups": [
+        "data"
+      ]
+    },
+    {
+      "name": "0019_data_asset_views.sql",
+      "groups": [
+        "data"
+      ]
+    },
+    {
+      "name": "0020_workspace_root_fk.sql",
+      "groups": [
+        "ontology",
+        "shared"
+      ]
+    },
+    {
+      "name": "0021_workspace_root_validate.sql",
+      "groups": [
+        "ontology",
+        "shared"
+      ]
+    },
+    {
+      "name": "0022_timestamps.sql",
+      "groups": [
+        "ai",
+        "shared"
+      ]
+    },
+    {
+      "name": "0023_derived_tables_readonly.sql",
+      "groups": [
+        "recognition"
+      ]
+    },
+    {
+      "name": "0024_knowledge.sql",
+      "groups": [
+        "knowledge"
+      ]
+    },
+    {
+      "name": "0025_search.sql",
+      "groups": [
+        "knowledge"
+      ]
+    },
+    {
+      "name": "0026_model_sync_intents.sql",
+      "groups": [
+        "ontology"
+      ]
+    },
+    {
+      "name": "0027_object_storage.sql",
+      "groups": [
+        "ontology",
+        "shared"
+      ]
+    },
+    {
+      "name": "0028_model_sync_payload.sql",
+      "groups": [
+        "ontology"
+      ]
+    },
+    {
+      "name": "0029_restore_recognition_grants.sql",
+      "groups": [
+        "ontology"
+      ]
+    },
+    {
+      "name": "0030_drop_original_column.sql",
+      "groups": [
+        "ontology"
+      ],
+      "requiresOriginalBackfill": true
+    },
+    {
+      "name": "0031_knowledge_document_hash.sql",
+      "groups": [
+        "knowledge"
+      ]
+    },
+    {
+      "name": "0032_storage_registry_cascade.sql",
+      "groups": [
+        "ontology",
+        "shared"
+      ]
+    }
   ]
 }

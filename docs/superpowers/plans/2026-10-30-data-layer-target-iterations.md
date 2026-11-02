@@ -988,3 +988,42 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:recognition
 
 
 
+
+## 目标模式第十二轮：生产对象存储与迁移安全（2026-11-02）
+
+**完成条件**
+
+1. 生产部署栈有可用的私有对象存储，客户端可在不关闭 TLS 校验的前提下写入/读回。
+2. `0030` 删列前，存量原件会被搬进对象存储并逐字节校验；没有原件时也能安全通过。
+3. 对象存储、PostgreSQL、Neo4j 各做一次独立备份与还原演练并留证。
+
+**改动**
+
+- `storage/object-store.ts` 拆成两种后端：本地 Supabase Storage（原实现）与 S3 兼容后端（`S3ObjectStore`，用于生产 MinIO）；`storage/object-storage-config.ts` 单独承载配置类型与校验，保证 `config.ts` 仍可被普通 Node 直接加载（不能引入含参数属性的 TS 类）。
+- `RuntimeConfig.objectStorage` 增加 `provider:'s3'` 形态，启动时严格校验；`app.ts` 与 `OntologyRepository` 改走 `createObjectStore`。
+- `infra/tencent/compose.yml` 增加只绑定 loopback 的 MinIO 与 `metaontoos_storage_data` 卷；`cloud_config.py --ensure-storage` 为已存在主机补 `objectStorage` 与密钥（不重生成其他凭据，幂等）。
+- `storage_bucket.mjs`：发布前建桶并做写入/读回校验。
+- `migrate.mjs` 按 manifest 的 `requiresOriginalBackfill` 标记两阶段执行；`originals_backfill.mjs` 负责把 `recognition_attachments.original` 上传、回读校验、写 `storage_key` 与登记行。
+- `release.sh` 启动 storage、建桶、备份 PG、两阶段迁移、切换后再次校验存储。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| 存储单元测试 | `tests/object-store.test.ts` 13/13（含 S3 配置校验、重复写、缺失/故障区分） |
+| 配置测试 | `config.test.ts` + 存储 17/17（普通 Node 加载不受影响） |
+| 真实 MinIO 往返 | 100 个对象写入并读回，**100/100** sha256 一致；重复写幂等；缺失对象返回 null |
+| MinIO 重启持久化 | 重启后 **100/100** 可读 |
+| 对象级备份还原 | 备份到新 MinIO 实例后 **100/100** 可读且哈希一致 |
+| 迁移两阶段演练 | 临时库：迁移到 0030 前停下 → 回填 1 个原件（上传+读回+登记）→ 完成迁移 → `original` 列已删、对象哈希一致 |
+| PostgreSQL 备份还原 | `pg_dump -Fc` 2.26 MB；还原到独立库后 17 张关键表行数逐项一致（含 13,719 行事实） |
+| Neo4j 冷备份还原 | 停容器复制数据卷到新实例：节点计数一致（5,618 实体 / 96 派生） |
+| 部署工具测试 | Python 63 项通过（15 跳过）；Node 7/7；`bash -n release.sh`；`docker compose config` 通过 |
+
+**边界**
+
+- **尚未发布到生产。** 生产站点当前为 `b8458d44`，部署开关 `TENCENT_DEPLOY_ENABLED=false`；本轮只证明发布路径可用。
+- 生产配置的公网域名 `192-144-136-178.sslip.io` 被 DNSPod 拦截，当前只有 IP 证书（SAN=192.144.136.178）可受信访问；部署验证需把 `TENCENT_PUBLIC_URL` 改为 IP，或换一个可用域名。
+- 嵌入模型仍未提供，向量检索保持“未配置”，没有 ANN。
+- Neo4j 是冷备份（Community 无在线备份）；生产恢复窗口取决于停写时长。
+- 对象存储的跨区复制与生命周期未配置，只有单机卷 + 对象级备份。

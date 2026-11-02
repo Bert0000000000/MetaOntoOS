@@ -72,3 +72,62 @@ test('get returns bytes, distinguishes absent from broken, and sends the key in 
   const broken = recorder(() => new Response('', {status: 503}));
   await assert.rejects(() => new ObjectStore(config, broken.fetcher).get('ws-1', sha), /OBJECT_STORE_GET_FAILED 503/);
 });
+
+import {S3ObjectStore,createObjectStore,validateObjectStorage} from '../src/storage/object-store.ts';
+const s3 = {provider:'s3' as const,endpoint:'http://127.0.0.1:9000',region:'us-east-1',bucket:'originals',accessKeyId:'access',secretAccessKey:'secret'};
+const fakeClient = (handler:(command:any)=>Promise<any>) => ({send:handler} as never);
+const getBody = (bytes:Uint8Array) => ({transformToByteArray:async()=>bytes});
+
+test('the S3 backend keeps the same content-addressed key layout', () => {
+  const store = new S3ObjectStore(s3,fakeClient(async()=>{throw Error('unused');}));
+  assert.equal(store.key('ws-1', sha), `ws-1/${sha}`);
+  assert.throws(() => store.key('ws/1', sha), /INVALID_WORKSPACE_ID/);
+  assert.throws(() => store.key('ws-1', 'nope'), /INVALID_CONTENT_HASH/);
+});
+
+test('S3 configuration is validated before the client is built', () => {
+  for(const bad of [
+    {...s3,endpoint:'ftp://x'},{...s3,endpoint:'http://user:pass@127.0.0.1:9000'},{...s3,bucket:'bad bucket'},
+    {...s3,accessKeyId:''},{...s3,secretAccessKey:''},{...s3,region:''},{...s3,extra:'x'},
+  ]) assert.throws(()=>validateObjectStorage(bad),/Private object storage configuration invalid/);
+  assert.doesNotThrow(()=>validateObjectStorage(s3));
+  assert.doesNotThrow(()=>validateObjectStorage({origin:'https://storage.example.test',serviceKey:'key',bucket:'originals'}));
+});
+
+test('S3 put writes the bucket and key, and a rejected write is confirmed by reading back', async () => {
+  const writes:any[]=[];
+  const store = new S3ObjectStore(s3,fakeClient(async command=>{
+    if(command.constructor.name==='PutObjectCommand'){writes.push(command.input);if(writes.length===1)throw Error('exists');return {};}
+    return {Body:getBody(new Uint8Array([1,2]))};
+  }));
+  // First write "fails" because the object exists with the same length; the client confirms by GET.
+  assert.equal(await store.put('ws-1',sha,new Uint8Array([1,2]),'text/plain'),`ws-1/${sha}`);
+  assert.deepEqual(writes[0],{Bucket:'originals',Key:`ws-1/${sha}`,Body:new Uint8Array([1,2]),ContentType:'text/plain'});
+});
+
+test('S3 put rejects when the existing object differs or cannot be read', async () => {
+  const conflict = new S3ObjectStore(s3,fakeClient(async command=>{
+    if(command.constructor.name==='PutObjectCommand')throw Error('exists');
+    return {Body:getBody(new Uint8Array([1,2,3]))};
+  }));
+  await assert.rejects(()=>conflict.put('ws-1',sha,new Uint8Array([1,2]),'text/plain'),/OBJECT_STORE_CONFLICT/);
+  const absent = new S3ObjectStore(s3,fakeClient(async command=>{
+    if(command.constructor.name==='PutObjectCommand')throw Error('denied');
+    const error:any=Error('missing');error.name='NoSuchKey';throw error;
+  }));
+  await assert.rejects(()=>absent.put('ws-1',sha,new Uint8Array([1,2]),'text/plain'),/OBJECT_STORE_PUT_FAILED/);
+});
+
+test('S3 get distinguishes absent from broken', async () => {
+  const absent = new S3ObjectStore(s3,fakeClient(async()=>{const error:any=Error('missing');error.name='NoSuchKey';throw error;}));
+  assert.equal(await absent.get('ws-1',sha),null);
+  const notFoundStatus = new S3ObjectStore(s3,fakeClient(async()=>{const error:any=Error('missing');error.$metadata={httpStatusCode:404};throw error;}));
+  assert.equal(await notFoundStatus.get('ws-1',sha),null);
+  const broken = new S3ObjectStore(s3,fakeClient(async()=>{throw Error('503');}));
+  await assert.rejects(()=>broken.get('ws-1',sha),/OBJECT_STORE_GET_FAILED/);
+});
+
+test('the factory selects the backend by provider and defaults to Supabase', () => {
+  assert.ok(createObjectStore(s3) instanceof S3ObjectStore);
+  assert.ok(createObjectStore({origin:'https://storage.example.test',serviceKey:'key',bucket:'originals'}) instanceof ObjectStore);
+});

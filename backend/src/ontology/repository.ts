@@ -23,7 +23,7 @@ import {openObjectStateSession} from '../data/object-state.ts';
 import {ensureWorkspaceRoot} from '../shared/workspace-root.ts';
 import {projectOntologyModel,restoreOntologyModel} from '../ontology-kernel/model-projection.ts';
 import {routeRead} from './query-routing.ts';
-import {ObjectStore} from '../storage/object-store.ts';
+import {createObjectStore,type ObjectStoreLike} from '../storage/object-store.ts';
 import {canonicalDigest,validateModel as validateKernelModel} from '../ontology-kernel/validation.ts';
 import {Neo4jKernelStore} from '../ontology-kernel/neo4j/store.ts';
 import type {ModelDefinition} from '../ontology-kernel/contracts.ts';
@@ -41,8 +41,8 @@ export async function ensureOntologyWorkspace(tx:Tx,config:Pick<RuntimeConfig,'w
 }
 
 export class OntologyRepository {
-  private readonly client:ReturnType<typeof postgres>;private readonly db:Database;private kernelStore?:Neo4jKernelStore;private objectStore?:ObjectStore;private mirrorEnsured?:Promise<void>;
-  constructor(private readonly config:RuntimeConfig,private readonly authorize?:(tx:Tx,action:'read'|'write',scope:RuntimeConfig)=>Promise<void>,connection?:{client?:ReturnType<typeof postgres>;db?:Database;objectStore?:ObjectStore}) {this.objectStore=connection?.objectStore;this.client=connection?.client??postgres(config.databaseUrl,{max:6,onnotice:()=>{}});this.db=connection?.db??drizzle(this.client,{schema});}
+  private readonly client:ReturnType<typeof postgres>;private readonly db:Database;private kernelStore?:Neo4jKernelStore;private objectStore?:ObjectStoreLike;private mirrorEnsured?:Promise<void>;
+  constructor(private readonly config:RuntimeConfig,private readonly authorize?:(tx:Tx,action:'read'|'write',scope:RuntimeConfig)=>Promise<void>,connection?:{client?:ReturnType<typeof postgres>;db?:Database;objectStore?:ObjectStoreLike}) {this.objectStore=connection?.objectStore;this.client=connection?.client??postgres(config.databaseUrl,{max:6,onnotice:()=>{}});this.db=connection?.db??drizzle(this.client,{schema});}
   forActor(actor:{principalId:string;createdAt:string}):OntologyRepository{return new OntologyRepository({...this.config,principalId:actor.principalId,sessionCreatedAt:actor.createdAt},this.authorize,{client:this.client,db:this.db});}
   async ready():Promise<void>{await this.db.transaction(async tx=>{await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);await tx.select({id:schema.workspaces.id}).from(schema.workspaces).limit(1);await tx.select({id:schema.drafts.id}).from(schema.drafts).limit(1);});if(this.config.ontologyKernel){await this.flushModelSync().catch(error=>console.error('MODEL_SYNC_FLUSH_FAILED',error));await this.ensureModelMirror().catch(error=>console.error('KERNEL_MIRROR_ENSURE_FAILED',error));await this.flushModelSync().catch(error=>console.error('MODEL_SYNC_FLUSH_FAILED',error));}}
   /**
@@ -166,7 +166,7 @@ export class OntologyRepository {
     return {configured:true,source:hasRevision?'neo4j':'pg-bootstrap',revision,digest:expected,pending,inSync,hasRevision};
   }
   private store():Neo4jKernelStore{return this.kernelStore??=new Neo4jKernelStore(this.config.ontologyKernel!);}
-  private storage():ObjectStore|null{if(this.objectStore)return this.objectStore;const config=this.config.objectStorage;if(!config)return null;return this.objectStore=new ObjectStore(config);}
+  private storage():ObjectStoreLike|null{if(this.objectStore)return this.objectStore;const config=this.config.objectStorage;if(!config)return null;return this.objectStore=createObjectStore(config);}
   private scoped<T>(run:(tx:Tx)=>Promise<T>):Promise<T>{
     return this.db.transaction(async tx=>{
       await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);

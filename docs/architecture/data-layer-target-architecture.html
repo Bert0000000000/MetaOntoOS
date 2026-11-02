@@ -177,7 +177,7 @@
           </div>
           <div class="box">
             <span class="name">文件对象<span class="status status--done">已有</span></span>
-            <code>Supabase Storage 私有 bucket，内容寻址；主库已无 bytea 列，storage.objects 登记随上传写入并已回填；本地以受信 CA 校验</code>
+            <code>私有对象存储 · 内容寻址；本地 Supabase Storage、生产 S3/MinIO 双后端；主库无 bytea 列，登记表随上传写入，删列前逐字节回填</code>
           </div>
         </div>
         <p class="aside"><strong>目标不是把所有数据放进图。</strong>订单账本、批量事实、文件和向量有各自的访问模式；图只承担本体域权威，外部系统仍持有自己的业务事实。现在本体权威可切到图，交易与事实仍在 PostgreSQL，文件已在对象存储。</p>

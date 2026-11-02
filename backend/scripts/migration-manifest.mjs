@@ -18,6 +18,9 @@ export const manifest = JSON.parse(await readFile(new URL('../migrations/manifes
 
 export const files = manifest.files.map(entry => entry.name);
 
+/** Files that need their data moved before they can run (the runner pauses and calls the backfill). */
+export const requiresOriginalBackfill = manifest.files.filter(entry => entry.requiresOriginalBackfill).map(entry => entry.name);
+
 /** Files any of the groups claims, still in global order. */
 export const filesFor = (...groups) => manifest.files.filter(entry => entry.groups.some(group => groups.includes(group))).map(entry => entry.name);
 

@@ -20,7 +20,7 @@ import {ParsedFileRegistrationRepository} from './data/registration.ts';
 import {ModelCallRepository} from './ai/model-call-repository.ts';
 import {ModelCallRuntime,ModelCallService} from './ai/model-call-service.ts';
 import {timingSafeEqual,createHash} from 'node:crypto';
-import {ObjectStore} from './storage/object-store.ts';
+import {createObjectStore,type ObjectStoreLike} from './storage/object-store.ts';
 import {Body,Catch,Controller,Get,HttpCode,HttpException,Module,Param,Post,Put,Query,Req,Res,type ArgumentsHost,type CanActivate,type ExceptionFilter,type ExecutionContext} from '@nestjs/common';
 import {NestFactory} from '@nestjs/core';
 import {FastifyAdapter,type NestFastifyApplication} from '@nestjs/platform-fastify';
@@ -62,9 +62,9 @@ class ApiErrors implements ExceptionFilter {
     response.status(status===400?422:status).send({message:error instanceof DomainError?error.message:status<500?'请求内容或路径无效。':'持久化操作失败，当前输入仍保留；请重试或重新读取。',code:error instanceof DomainError?error.code:status<500?'INVALID_REQUEST':'PERSISTENCE_FAILED',...(error instanceof DomainError&&error.code==='APPLICATION_COMMIT_UNKNOWN'?{status:'unknown',reconciliation:'read-proposal-and-retry-same-key'}:{})});
   }
 }
-export async function createApp(config:RuntimeConfig,options:{recognitionAnalyzer?:RecognitionAnalyzer;objectStore?:ObjectStore}={}):Promise<NestFastifyApplication> {
+export async function createApp(config:RuntimeConfig,options:{recognitionAnalyzer?:RecognitionAnalyzer;objectStore?:ObjectStoreLike}={}):Promise<NestFastifyApplication> {
   // The recognition write path cannot work without a store: build it from configuration unless a caller injected one.
-  const objectStore=options.objectStore??(config.objectStorage?new ObjectStore(config.objectStorage):undefined);
+  const objectStore=options.objectStore??(config.objectStorage?createObjectStore(config.objectStorage):undefined);
   const repo=new OntologyRepository(config,async(tx,action,scope)=>{
     const rows=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${config.workspaceId} for share`) as unknown as {state:SharedState}[];
     if(!rows[0])throw new DomainError('共享授权尚未初始化。',503,'AUTHORIZATION_UNAVAILABLE');

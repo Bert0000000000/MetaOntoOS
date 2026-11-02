@@ -10,7 +10,7 @@ import {ensureFileBindings} from '../ontology/file-bindings.ts';
 import {boundedRecognitionFile,persistParsedData,storedDataSet,assertStoredAssetEnabled} from '../data/file-store.ts';
 import {buildRecognitionIndex,suggestRecognitionIndexFields} from './instance-index.ts';
 import {loadEngineInput} from './engine-input.ts';
-import type {ObjectStore} from '../storage/object-store.ts';
+import type {ObjectStoreLike} from '../storage/object-store.ts';
 import {legacyDigest} from '../shared/identity.ts';
 import {validateLinkedData,resolveLinkDataSets} from './link-validation.ts';
 import type {RecognitionTask,RecognitionRun,RecognitionFile,RecognitionAnalysisResult,RecognitionAdoptionInput,RecognitionAdoptionResult,RecognitionSelection,SaveRecognitionDraftInput,BuildRecognitionIndexInput,SuggestRecognitionIndexInput,RecognitionIndexSuggestion} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
@@ -36,7 +36,7 @@ async function save(tx:OntologyTransaction,workspace:string,task:RecognitionTask
   await tx.execute(sql`update metaontoos_ontology.recognition_tasks set payload=${JSON.stringify(task)}::jsonb,revision=${task.revision} where workspace_id=${workspace} and id=${task.id}`);return task;
 }
 export class RecognitionRepository {
-  constructor(public readonly ontology:OntologyRepository,private readonly objectStore?:ObjectStore){}
+  constructor(public readonly ontology:OntologyRepository,private readonly objectStore?:ObjectStoreLike){}
   engineInput(id:string,revision:number,instructions=''){return this.ontology.withRecognitionTransaction(async(tx,current,scope)=>{
     const task=await taskRow(tx,scope.workspaceId,id);assertRevision(task.revision,revision);
     if(task.status!=='running')throw new DomainError('分析任务已结束。',409,'TASK_STATE');

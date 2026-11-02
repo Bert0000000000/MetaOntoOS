@@ -45,3 +45,25 @@ GitHub Environment `tencent` 仅允许 main；secret `TENCENT_SSH_KEY`；variabl
 本地回归：`python -m unittest discover -s infra/tencent/tests -v`（Linux 运行全部测试；Windows 可设置 `METAONTOOS_TEST_BASH` 为 Git Bash 执行 shell 流程，POSIX 权限与 flock worker 测试仍需 Linux）。外部 Docker、图查询与数据库通过注入隔离，测试不运行真实容器或远程操作。
 
 API 服务沿用云端已验证的 `npm start` / TSX CLI 启动方式。生成的 systemd 单元将 tsconfig 绑定到 `current` 解析后的完整 SHA 目录；启动包装器以该实际目录作为 cwd，并传播停止信号、启动错误和非零退出码。服务进程组由 systemd 一起停止。发布脚本与单元 PATH 显式包含系统管理命令目录，避免依赖旧主机的命令软链接。个人 dsh 镜像构建显式传入受限的腾讯 Debian 镜像选项，不再依赖未跟踪的 Dockerfile 修改。
+
+## 对象存储
+
+生产主机原先没有对象存储，而 `0030_drop_original_column.sql` 之后原件只能放在对象存储。发布栈新增一个只绑定 loopback 的 MinIO 服务（`127.0.0.1:59000`，数据在 `metaontoos_storage_data` 卷），凭据由 `cloud_config.py --ensure-storage` 一次性生成并写入 `shared/infrastructure.env` 与 `backend-config.json`；该命令对已存在的主机只补字段，不重新生成其他凭据。
+
+发布顺序（`release.sh` 已实现）：
+
+1. `cloud_config.py --ensure-storage`：补 `objectStorage`（S3/MinIO 后端）与访问密钥；
+2. 启动 `db auth storage`，运行 `storage_bucket.mjs` 建桶并做一次写入/读回校验；
+3. 备份 PostgreSQL；
+4. 应用迁移，但在 `requiresOriginalBackfill` 标记的迁移前暂停：`originals_backfill.mjs` 把仍留在 `recognition_attachments.original` 的字节上传到 `{workspace}/{sha256}`，读回校验 sha256，再写 `storage_key` 与登记行；
+5. 继续迁移（此时 `0030` 才可以安全删列），启动 Neo4j，切换应用并验证。
+
+对象存储的备份与还原是对象级的：
+
+```
+docker exec <storage-container> mc alias set local http://127.0.0.1:9000 "$STORAGE_ACCESS_KEY" "$STORAGE_SECRET_KEY"
+docker exec <storage-container> mc mirror --overwrite local/originals /tmp/originals-backup
+docker cp <storage-container>:/tmp/originals-backup ./originals-backup
+```
+
+还原到新实例：新建一个空桶，`mc mirror --overwrite /tmp/originals-backup local/originals`，再逐对象读回校验。2026-11-02 本地演练：100 个对象备份到新实例后 **100/100** 读回且 sha256 一致。Neo4j 用冷拷贝（停容器、复制数据卷、启动新实例）演练，节点计数一致。
