@@ -28,7 +28,7 @@ docker() {
   *) echo 'Unexpected Docker command' >&2; return 99;;
  esac
 }
-node() { echo migrate >> "$trace"; [[ FAILURE != migrate ]] || return 44; }
+node() { case "$*" in *storage_bucket.mjs*) echo storage >> "$trace";; *migrate.mjs*) echo migrate >> "$trace"; [[ FAILURE != migrate ]] || return 44;; *) echo 'Unexpected Node command' >&2; return 98;; esac; }
 '''.replace('FAILURE', failure or 'none')
         script += function + '\nif prepare_data /fixture; then echo ready >> "$trace"; else echo "failed:$?" >> "$trace"; fi\ncat "$trace"\n'
         if repeat:
@@ -39,7 +39,7 @@ node() { echo migrate >> "$trace"; [[ FAILURE != migrate ]] || return 44; }
 
     def test_backup_precedes_mapping_migration_and_graph_activation(self):
         output, external = self.run_preparation()
-        self.assertEqual(output, ['prepare', 'infrastructure', 'backup', 'migrate', 'graph', 'activate', 'ready'])
+        self.assertEqual(output, ['prepare', 'infrastructure', 'storage', 'backup', 'migrate', 'graph', 'activate', 'ready'])
         self.assertEqual(external, [])
 
     def test_retry_preserves_first_completed_postgres_backup(self):
