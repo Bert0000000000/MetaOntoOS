@@ -41,5 +41,12 @@ try{
   });
  }catch(error){if(error!==rollback)throw error;}
  const dataCenter=await verifyDataCenter(config,{sql});
- console.log(JSON.stringify({ready:true,accountMode:true,bootstrapRequired:authConfig.bootstrapRequired,restrictedRole:true,databaseWriteReadback:true,workspaceIsolation:true,crossOriginRejected:true,anonymousRejected:true,...dataCenter}));
+ let knowledgeAnn={configured:false};
+ if(config.embedding){
+  const {dimension,metric}=config.embedding,name=`knowledge_embeddings_ann_${dimension}_${metric}`;
+  const [index]=await sql`select indexdef from pg_indexes where schemaname='metaontoos_knowledge' and tablename='embeddings' and indexname=${name}`;
+  check(index,'Knowledge ANN index missing for the configured embedding model');
+  knowledgeAnn={configured:true,index:name,indexed:true};
+ }
+ console.log(JSON.stringify({ready:true,accountMode:true,bootstrapRequired:authConfig.bootstrapRequired,restrictedRole:true,databaseWriteReadback:true,workspaceIsolation:true,crossOriginRejected:true,anonymousRejected:true,...dataCenter,knowledgeAnn}));
 }finally{await sql.end();}

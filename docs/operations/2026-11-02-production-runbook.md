@@ -23,9 +23,10 @@
 2. 把仓库变量 `TENCENT_DEPLOY_ENABLED` 设为 `true`。
 3. 手动触发：`gh workflow run tencent-deploy.yml -f operation=deploy`。
 4. 工作流会：核对当前 main 与同 SHA 的成功 CI → 只打包已提交对象 → 走受限 SSH 控制器 → 服务器上依次执行
-   `cloud_config --ensure-storage` → `ontology_cloud prepare` → 启动 db/auth/storage → 建桶并校验 →
-   `pg_dumpall` 备份 → 两阶段迁移（0030 前回填原件）→ 启动 Neo4j → 切换 `current` → 重启 API/网关 →
-   `verify.mjs` → 写入 `state/current-release.json`。
+   `cloud_config --ensure-storage` → `cloud_config --ensure-embedding`（存在 `shared/embedding.env` 时读取）→
+   `ontology_cloud prepare` → 启动 db/auth/storage → 建桶并校验 → `pg_dumpall` 备份 → 两阶段迁移（0030 前回填原件）→
+   `ensure:knowledge-ann` → 启动 Neo4j → 切换 `current` → 重启 API/网关 → `verify.mjs`（已配置嵌入时核对 ANN）→
+   写入 `state/current-release.json`。
 5. 发布完成后工作流检查公网 `/_metaontoos/release.json` 与 HTML；`TENCENT_PUBLIC_URL=https://192.144.136.178`。
 6. 发布结束把 `TENCENT_DEPLOY_ENABLED` 设回 `false`，避免下次 CI 自动发布。
 
@@ -82,6 +83,7 @@ curl -s http://127.0.0.1:3104/metrics -H "Authorization: Bearer <apiToken>"  # 2
 
 | 症状 | 先看 | 处理 |
 | --- | --- | --- |
+| 发布卡在 `ensure-embedding` | `state/logs/<sha>.log` 的错误行、`shared/embedding.env` 属主与权限 | 错误只报变量名不报值；补齐必填字段并确认 root/0600 后重新发布 |
 | 发布卡在 `prepare_data` | `state/logs/<sha>.log` | 迁移校验和不一致 → 不要重基线；磁盘/镜像拉取失败 → 恢复环境后重新发布 |
 | 0030 拒绝执行 | 备份与 `recognition_attachments.storage_key` | 说明仍有原件未外置；不要手工删列，先运行回填 |
 | API 启动失败 | `journalctl -u metaontoos-api` | 配置属主是否为 ubuntu、对象存储配置是否有效 |
@@ -93,13 +95,15 @@ curl -s http://127.0.0.1:3104/metrics -H "Authorization: Bearer <apiToken>"  # 2
 ## 7 凭据与轮换
 
 - `shared/backend-config.json`、`infrastructure.env`、`ontology.env`、`database-admin.json` 均为 0600，属主 ubuntu。
+- `shared/embedding.env` 为 0600、属主 root；它只保存 `METAONTOOS_EMBEDDING_*`，发布时写入 API 配置，仓库仅保留 `infra/tencent/embedding.env.example`。
 - 对象存储凭据由 `cloud_config.py --ensure-storage` 生成一次；轮换需同步改 `infrastructure.env` 与 `backend-config.json` 后重启 storage 与 API。
+- 嵌入 API key 轮换：改 `embedding.env` 后重新发布；发布会在写配置前备份旧 `backend-config.json`（`shared/embedding-backups/`），只换 key 不重建索引。
 - 宿主令牌（`apiToken`）是外部调用的唯一边界；轮换后需同步更新抓取端与宿主。
 - 不提交任何 `shared/` 内容到版本库。
 
 ## 8 已知限制
 
-- 生产没有配置嵌入模型：`/api/knowledge/similar` 返回 `422 EMBEDDING_NOT_CONFIGURED`。本地验收用的 `tools/local-embedding`（MiniLM 384/余弦）不是生产选型；生产配置模型后运行 `npm run ensure:knowledge-ann --prefix backend` 建 HNSW。
+- 生产尚未配置嵌入模型：`/api/knowledge/similar` 仍返回 `422 EMBEDDING_NOT_CONFIGURED`。发布脚本已支持从 `shared/embedding.env` 注入配置并在迁移后幂等建 HNSW、在验收时核对索引，但**尚未在生产执行**；本地验收用的 `tools/local-embedding`（MiniLM 384/余弦）不是生产选型。
 - Neo4j Community 只有冷备份；恢复窗口等于停写时长。
 - 对象存储为单机卷，没有跨区复制与生命周期策略。
 - 指标是单进程内存态，`/metrics` 需要宿主令牌；没有分位桶与告警规则。
@@ -128,8 +132,9 @@ curl -s http://127.0.0.1:3104/metrics -H "Authorization: Bearer <apiToken>"  # 2
 ## 10 本地嵌入验收服务（仅本地）
 
 `tools/local-embedding/server.mjs` 监听 `127.0.0.1:5901`，提供 OpenAI 兼容 `/v1/embeddings`，
-使用真实 MiniLM（384 维/余弦）。它只用于本地验收，不是生产组件；生产配置模型后运行
-`npm run ensure:knowledge-ann --prefix backend` 建对应维度的 HNSW 索引。停止该服务会让本地
+使用真实 MiniLM（384 维/余弦）。它只用于本地验收，不是生产组件。生产按 `shared/embedding.env` 注入模型后，
+发布脚本会自动运行 `ensure:knowledge-ann` 建对应维度的 HNSW 索引；手工补建用
+`npm run ensure:knowledge-ann --prefix backend`。停止该服务会让本地
 `/api/knowledge/similar` 返回提供方失败（503），组合检索仍保留词形结果。
 
 ## 11 发布包可复现验证（本地，2026-11-02）

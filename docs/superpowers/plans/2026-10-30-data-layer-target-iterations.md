@@ -1309,3 +1309,38 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:recognition
 - 单快照上限 10 万行；查询会把整个 Parquet 读入内存后再过滤，没有谓词下推或行组裁剪，适用于分析型读取而不是高并发点查。
 - 导出需要对象存储配置与写权限；未配置时返回 `OBJECT_STORAGE_UNAVAILABLE`。
 - 生产对象存储尚未部署；本地用 Supabase Storage 验证，生产需用 S3/MinIO 配置后重跑。
+
+## 目标模式第二十二轮：生产嵌入配置注入（发布路径，未部署，2026-11-02）
+
+**完成条件**
+
+1. 发布脚本可按主机私密输入写入嵌入配置，密钥不进入仓库，也不进入日志或回执。
+2. 无输入时保留既有配置；部分或非法输入让发布失败，不静默降级。
+3. 配置写入后在同一发布内按模型维度/度量创建 ANN，并在切换后验收中核对。
+4. 写入前保留可恢复的旧配置备份。
+
+**改动**
+
+- `cloud_config.py --ensure-embedding` / `--embedding-env`：严格解析 `METAONTOOS_EMBEDDING_*`（拒绝未知键、重复键、控制字符与非 0600 文件），校验 origin/provider/path/dimension/metric，规则与 `backend/src/config.ts` 对齐；原子 0600 写入并保留属主，内容寻址备份到 `shared/embedding-backups/`；无输入时只提示保留。
+- `release.sh`：`prepare_data` 在 `--ensure-storage` 之后执行 `--ensure-embedding`（存在 `shared/embedding.env` 时传入）；迁移完成后以 root 运行 `ensure-knowledge-ann.ts`，显式传入 app 与管理员配置路径。
+- `verify.mjs`：已配置嵌入时核对 `knowledge_embeddings_ann_<dim>_<metric>` 存在，缺失则验收失败。
+- `infra/tencent/embedding.env.example`：只含占位符；部署 README 与运行手册补充注入、轮换、备份与失败语义。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| `tests/test_config.py` | 7/7：注入、幂等、备份、无输入保留、部分/非法输入拒绝、私密文件键校验 |
+| 发布流程（直接 Bash 桩） | `storage-config → embedding-config → prepare → infrastructure → storage → backup → migrate → ann → graph → activate`；有/无私密文件两条分支均正确 |
+| CLI 端到端 | 生成的 `embedding` 块经 `backend/src/config.ts` 的 `readConfig` 校验通过；输出不含 key |
+| 部分输入 | 只报缺失变量名，配置哈希不变 |
+| `tests/test_data_release.py` | 4/4：发布顺序、重试复用备份、失败短路、私密文件分支（`METAONTOOS_TEST_BASH` 需指向 Git Bash；默认 `bash` 在本机会落到 WSL） |
+| 既有 `infra/tencent/tests` | 68 项通过，9 项按平台跳过 |
+
+**边界**
+
+- 尚未在生产执行；生产嵌入模型、真实请求与生产 ANN 仍未验证。
+- 只支持新增/更新嵌入配置，没有“删除嵌入配置”的开关。
+- 换模型或维度会新建索引，旧索引不自动删除。
+- ANN 创建沿用普通 `CREATE INDEX`；大表首次构建的写锁影响未在真实数据量下测量。
+

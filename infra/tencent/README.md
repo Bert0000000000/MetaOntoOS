@@ -53,10 +53,12 @@ API 服务沿用云端已验证的 `npm start` / TSX CLI 启动方式。生成�
 发布顺序（`release.sh` 已实现）：
 
 1. `cloud_config.py --ensure-storage`：补 `objectStorage`（S3/MinIO 后端）与访问密钥；
-2. 启动 `db auth storage`，运行 `storage_bucket.mjs` 建桶并做一次写入/读回校验；
-3. 备份 PostgreSQL；
-4. 应用迁移，但在 `requiresOriginalBackfill` 标记的迁移前暂停：`originals_backfill.mjs` 把仍留在 `recognition_attachments.original` 的字节上传到 `{workspace}/{sha256}`，读回校验 sha256，再写 `storage_key` 与登记行；
-5. 继续迁移（此时 `0030` 才可以安全删列），启动 Neo4j，切换应用并验证。
+2. `cloud_config.py --ensure-embedding`：在有 `shared/embedding.env` 或 `METAONTOOS_EMBEDDING_*` 环境变量时写入 `embedding`，无输入则原样保留；
+3. 启动 `db auth storage`，运行 `storage_bucket.mjs` 建桶并做一次写入/读回校验；
+4. 备份 PostgreSQL；
+5. 两阶段迁移：在 `requiresOriginalBackfill` 标记的迁移前暂停，`originals_backfill.mjs` 把仍留在 `recognition_attachments.original` 的字节上传到 `{workspace}/{sha256}`，读回校验 sha256，再写 `storage_key` 与登记行，回填完成后继续执行剩余迁移；
+6. 迁移后运行 `ensure:knowledge-ann`（`ensure-knowledge-ann.ts`），按已配置模型幂等创建 HNSW；未配置嵌入时明确跳过；
+7. 启动 Neo4j，切换应用并验证。
 
 对象存储的备份与还原是对象级的：
 
@@ -67,3 +69,15 @@ docker cp <storage-container>:/tmp/originals-backup ./originals-backup
 ```
 
 还原到新实例：新建一个空桶，`mc mirror --overwrite /tmp/originals-backup local/originals`，再逐对象读回校验。2026-11-02 本地演练：100 个对象备份到新实例后 **100/100** 读回且 sha256 一致。Neo4j 用冷拷贝（停容器、复制数据卷、启动新实例）演练，节点计数一致。
+
+## 嵌入模型（发布时注入）
+
+嵌入提供方是配置，不是代码。`backend-config.json` 的 `embedding` 块由发布脚本按主机私密输入写入，API key 不进入仓库，也不出现在发布日志或回执里。
+
+- 权威输入：`/srv/metaontoos/shared/embedding.env`（root 属主、0600），格式见 [`embedding.env.example`](embedding.env.example)。缺失该文件时也可用 `METAONTOOS_EMBEDDING_*` 环境变量手工发布；同名键以私密文件为准。
+- 字段：`ORIGIN`、`API_KEY`、`MODEL`、`DIMENSION`、`METRIC`（默认 `cosine`）必填；`PROVIDER`（`openai` 默认 / `dashscope`）与 `PATH` 可选。任何一项缺失或非法都让发布失败，不静默关闭嵌入；完全没有输入时保留既有配置。
+- 写入是原子的 0600 替换，并保留属主；写入前把原 `backend-config.json` 按内容摘要备份到 `shared/embedding-backups/`。
+- 迁移完成后运行 `ensure-knowledge-ann`，按当前 `model/dimension/metric` 幂等创建 HNSW 部分索引；未配置嵌入时打印 `EMBEDDING_NOT_CONFIGURED` 并跳过。
+- 切换后 `verify.mjs` 在已配置嵌入时核对对应索引存在，缺失则验收失败并回滚应用。
+- 轮换：修改 `embedding.env` 后重新发布。只换 API key 会原地重写；换模型或维度会新建索引，旧索引需人工清理（不自动删除）。
+- 尚未在生产执行过本条流程：生产嵌入模型与生产 ANN 仍待配置与实测。

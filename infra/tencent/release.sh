@@ -38,6 +38,12 @@ PY
 prepare_data() {
   local selected=$1
   python3 "$selected/infra/tencent/cloud_config.py" --shared "$root/shared" --ensure-storage || return
+  # Embedding settings come from the host environment or a private 0600 file, never the repository.
+  if [[ -e "$root/shared/embedding.env" ]]; then
+    python3 "$selected/infra/tencent/cloud_config.py" --shared "$root/shared" --ensure-embedding --embedding-env "$root/shared/embedding.env" || return
+  else
+    python3 "$selected/infra/tencent/cloud_config.py" --shared "$root/shared" --ensure-embedding || return
+  fi
   python3 "$selected/infra/tencent/ontology_cloud.py" prepare || return
   local compose=(docker compose --env-file "$root/shared/infrastructure.env" --env-file "$root/shared/ontology.env" -f "$selected/infra/tencent/compose.yml")
   "${compose[@]}" up -d --wait db auth storage || return
@@ -50,6 +56,8 @@ prepare_data() {
   fi
   test -s "$backup" || return
   node "$selected/infra/tencent/migrate.mjs" || return
+  # The ANN index is derived from the configured model; it is created after the embeddings table exists.
+  METAONTOOS_API_CONFIG="$root/shared/backend-config.json" METAONTOOS_ADMIN_CONFIG="$root/shared/database-admin.json" node "$selected/backend/node_modules/.bin/tsx" "$selected/backend/scripts/ensure-knowledge-ann.ts" || return
   "${compose[@]}" up -d --wait ontology || return
   python3 "$selected/infra/tencent/ontology_cloud.py" activate || return
 }
