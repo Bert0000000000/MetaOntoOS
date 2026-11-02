@@ -28,10 +28,13 @@ export interface DataSourceList {
 export interface DataSourceInspection extends DataSourceCheck {
   sourceId:string;columns:DataColumn[];rows:{row:number;values:string[]}[];
 }
+export interface DataSchedule {intervalMinutes:number;enabled:boolean}
 export interface DataDatasetInput {
   name:string;description:string;sourceId:string;sourceRevision:number;
-  mode:'copy'|'live';fields:DataHttpField[];status:'active'|'disabled';
+  mode:'copy'|'live';fields:DataHttpField[];status:'active'|'disabled';schedule?:DataSchedule;
 }
+export interface DataDatasetSchedule {datasetId:string;name:string;intervalMinutes:number;lastSuccessAt:string|null;nextDueAt:string|null;due:boolean}
+export interface DataScheduleList {now:string;items:DataDatasetSchedule[]}
 export interface DataDataset extends DataDatasetInput {
   id:string;revision:number;createdAt:string;updatedAt:string;
   currentRunId:string|null;lastQueryRunId:string|null;sourceName:string;
@@ -52,6 +55,7 @@ export interface DataDatasetDetail {
 export interface DataFileImportInput {requestId:string;files:{name:string;base64:string}[]}
 export interface DataFileImportResult {requestId:string;assetIds:string[];reusedAssets:number}
 export interface DataIntegrationService {
+  schedules(signal?:AbortSignal):Promise<DataScheduleList>;
   sources(signal?:AbortSignal):Promise<DataSourceList>;
   createSource(input:DataHttpSourceInput&{requestId:string},signal?:AbortSignal):Promise<DataHttpSource>;
   saveSource(id:string,input:DataHttpSourceInput&{revision:number},signal?:AbortSignal):Promise<DataHttpSource>;

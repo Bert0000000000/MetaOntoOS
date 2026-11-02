@@ -28,6 +28,7 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
  createSource:DataIntegrationService['createSource']=input=>this.repo.createSource(input);
  saveSource:DataIntegrationService['saveSource']=async(id,input)=>{const source=await this.repo.saveSource(id,input);if(source.status==='disabled')this.runtime.cancelSource(this.config.workspaceId,id);return source;};
  datasets:DataIntegrationService['datasets']=()=>this.repo.datasets();
+ schedules:DataIntegrationService['schedules']=()=>this.repo.schedules();
  runs:DataIntegrationService['runs']=(query,_signal)=>this.repo.listRuns({page:query?.page??1,pageSize:query?.pageSize??20,datasetId:query?.datasetId,status:query?.status});
  createDataset:DataIntegrationService['createDataset']=input=>this.repo.createDataset(input);
  saveDataset:DataIntegrationService['saveDataset']=async(id,input)=>{const detail=await this.repo.saveDataset(id,input);if(detail.dataset.status==='disabled')this.runtime.cancelDataset(this.config.workspaceId,id);return detail;};

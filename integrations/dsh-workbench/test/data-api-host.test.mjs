@@ -294,3 +294,12 @@ test('service-call evidence forwards only a bounded limit',async t=>{
  assert.equal((await f.send('/service-calls','POST',{limit:50})).status,405);
  assert.equal(f.seen.length,2);
 });
+
+test('integration schedules are a fixed GET route without query parameters',async t=>{
+ const f=await fixture(t);f.respond(200,JSON.stringify({now:'2026-11-02T00:00:00.000Z',items:[]}));
+ assert.equal((await f.get('/integration/schedules')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/integration/schedules');
+ assert.equal((await f.send('/integration/schedules','POST',{})).status,405);
+ assert.equal((await f.get('/integration/schedules?x=1')).status,400);
+ assert.equal(f.seen.length,1);
+});

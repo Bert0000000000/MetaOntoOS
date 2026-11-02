@@ -13,7 +13,7 @@ import {assertHttpCredentialScope} from './integration-access.ts';
 import type {VerifiedIdentity} from '../identity/service.ts';
 import type {PersistedCurrentSessionEvidence} from '../identity/current-session.ts';
 import {dataSessionEvidence} from './integration-session.ts';
-import {integrationHash,integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationConflict,integrationInvalid,newDatasetId,integrationRecords as rows,sourceView,datasetView,runView,type SourceRow,type DatasetRow,type RunRow} from './integration-records.ts';
+import {integrationHash,integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationConflict,integrationInvalid,newDatasetId,integrationRecords as rows,sourceView,datasetView,runView,type SourceRow,type DatasetRow,type RunRow,datasetSchedules} from './integration-records.ts';
 
 export class DataIntegrationRepository extends IntegrationStore {
  constructor(config:RuntimeConfig,connection?:IntegrationConnection,session?:PersistedCurrentSessionEvidence){super(config,connection,session);}
@@ -49,6 +49,16 @@ export class DataIntegrationRepository extends IntegrationStore {
  datasets(){return this.transaction('read',async(tx,state)=>{let canManage=false;try{dataPermission(state,this.config,'write');canManage=true;}catch(e){if(!(e instanceof DomainError)||e.status!==403)throw e;}
   const result=rows<DatasetRow>(await tx.execute(sql`select d.*,s.payload->>'name' as source_name from metaontoos_data.integration_datasets d join metaontoos_data.http_sources s on s.workspace_id=d.workspace_id and s.id=d.source_id where d.workspace_id=${this.config.workspaceId} order by d.created_at,d.id limit 200`));return {items:result.map(datasetView),canManage};
  },true);}
+ schedules(){
+  return this.transaction('read',async tx=>{
+   const result=rows<{id:string;name:string;interval:number;last_success_at:string|Date|null}>(await tx.execute(sql`
+    select d.id, coalesce(d.payload->>'name','') as name, (d.payload->'schedule'->>'intervalMinutes')::int as interval, r.finished_at as last_success_at
+    from metaontoos_data.integration_datasets d
+    left join lateral (select finished_at from metaontoos_data.integration_runs where workspace_id=d.workspace_id and dataset_id=d.id and status='succeeded' and finished_at is not null order by finished_at desc limit 1) r on true
+    where d.workspace_id=${this.config.workspaceId} and d.payload->'schedule'->>'enabled'='true' order by d.created_at,d.id`));
+   return datasetSchedules(result.map(row=>({id:row.id,name:row.name,intervalMinutes:Number(row.interval),lastSuccessAt:row.last_success_at===null?null:new Date(row.last_success_at).toISOString()})),new Date());
+  },true);
+ }
  listRuns(query:{page:number;pageSize:number;datasetId?:string;status?:string}){if(query.datasetId)integrationDatasetId(query.datasetId);
   return this.transaction('read',async tx=>{const where=sql`r.workspace_id=${this.config.workspaceId}${query.datasetId?sql` and r.dataset_id=${query.datasetId}`:sql``}${query.status?sql` and r.status=${query.status}`:sql``}`;
    const [count]=rows<{total:number}>(await tx.execute(sql`select count(*)::int as total from metaontoos_data.integration_runs r where ${where}`));

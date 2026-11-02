@@ -134,10 +134,16 @@ function fields(value:unknown,code:string):DataHttpField[]{
 }
 export function validateDatasetInput(value:unknown):DataDatasetInput{
   const code='INVALID_DATA_DATASET_INPUT',input=object(value,code);
-  keys(input,['name','description','sourceId','sourceRevision','mode','fields','status'],['requestId','revision'],code);metadata(input,code);
+  keys(input,['name','description','sourceId','sourceRevision','mode','fields','status'],['requestId','revision','schedule'],code);metadata(input,code);
   const labels=label(input,code);
   if(typeof input.sourceId!=='string'||!uuid.test(input.sourceId)||!Number.isSafeInteger(input.sourceRevision)||Number(input.sourceRevision)<0||input.mode!=='copy'&&input.mode!=='live')fail(code,'数据源、检查修订或获取模式无效。');
-  return {...labels,sourceId:input.sourceId as string,sourceRevision:Number(input.sourceRevision),mode:input.mode as 'copy'|'live',fields:fields(input.fields,code)};
+  let schedule:{intervalMinutes:number;enabled:boolean}|undefined;
+  if(input.schedule!==undefined){
+    const value=object(input.schedule,code);keys(value,['intervalMinutes','enabled'],[],code);
+    if(!Number.isSafeInteger(value.intervalMinutes)||Number(value.intervalMinutes)<5||Number(value.intervalMinutes)>10080||typeof value.enabled!=='boolean')fail(code,'定时同步间隔须为 5 至 10080 分钟。');
+    schedule={intervalMinutes:Number(value.intervalMinutes),enabled:value.enabled};
+  }
+  return {...labels,sourceId:input.sourceId as string,sourceRevision:Number(input.sourceRevision),mode:input.mode as 'copy'|'live',fields:fields(input.fields,code),...(schedule?{schedule}:{})};
 }
 
 export function discoverHttpFields(records:unknown[]):DataHttpField[]{

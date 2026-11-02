@@ -1,5 +1,5 @@
 import type {DataColumn, DataRowPage} from '../contracts/data.ts';
-import type {DataDataset, DataDatasetDetail, DataDatasetInput, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataSourceCheck, DataSourceInspection, DataSourceList} from '../contracts/data-integration.ts';
+import type {DataDataset, DataDatasetDetail, DataDatasetInput, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataSchedule, DataScheduleList, DataSourceCheck, DataSourceInspection, DataSourceList} from '../contracts/data-integration.ts';
 
 const record = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
 const text = (v: unknown): v is string => typeof v === 'string';
@@ -38,7 +38,17 @@ function source(v: unknown): v is DataHttpSource {
 }
 function datasetInput(v: unknown): v is DataDatasetInput {
   return record(v) && text(v.name) && Boolean(v.name.trim()) && v.name.trim().length <= 120 && text(v.description) && v.description.length <= 2000
-    && uuid(v.sourceId) && count(v.sourceRevision) && mode(v.mode) && fields(v.fields) && v.fields.length > 0 && status(v.status);
+    && uuid(v.sourceId) && count(v.sourceRevision) && mode(v.mode) && fields(v.fields) && v.fields.length > 0 && status(v.status)
+    && (v.schedule===undefined || schedule(v.schedule));
+}
+function schedule(v: unknown): v is DataSchedule {
+  return record(v) && keys(v,['intervalMinutes','enabled']) && count(v.intervalMinutes) && v.intervalMinutes>=5 && v.intervalMinutes<=10080 && typeof v.enabled==='boolean';
+}
+function scheduleList(v: unknown): v is DataScheduleList {
+  if(!record(v) || !date(v.now) || !Array.isArray(v.items))return false;
+  return v.items.every(item=>record(item) && datasetId(item.datasetId) && text(item.name) && count(item.intervalMinutes)
+    && item.intervalMinutes>=5 && item.intervalMinutes<=10080 && (item.lastSuccessAt===null||date(item.lastSuccessAt))
+    && (item.nextDueAt===null||date(item.nextDueAt)) && typeof item.due==='boolean');
 }
 function dataset(v: unknown): v is DataDataset {
   return datasetInput(v) && record(v) && datasetId(v.id) && count(v.revision) && date(v.createdAt) && date(v.updatedAt) && text(v.sourceName)
@@ -75,7 +85,7 @@ function sourceList(v: unknown): v is DataSourceList {
     && Array.isArray(v.allowedOrigins) && v.allowedOrigins.every(text);
 }
 const sourceKeys=['name','description','status','config'];
-const datasetKeys=['name','description','sourceId','sourceRevision','mode','fields','status'];
+const datasetKeys=['name','description','sourceId','sourceRevision','mode','fields','status','schedule'];
 function same(a:unknown,b:unknown):boolean {
   if(a===b)return true;
   if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every((v,i)=>same(v,b[i]));
@@ -123,6 +133,7 @@ export function createHttpDataIntegrationService(options: {fetch?: typeof global
       const path=identity(id,'source');revisionInput(input);const v=await request(path+'/inspect','POST',input,signal);
       if(!record(v)||!check(v)||v.sourceId!==id||v.revision!==input.revision||!columns(v.columns)||!rows(v.rows,v.columns)||!Array.isArray(v.rows)||v.rows.length!==v.sampleCount)throw invalid();return v as unknown as DataSourceInspection;
     },
+    async schedules(signal) {const v=await request('/schedules','GET',undefined,signal);if(!scheduleList(v))throw invalid();return v;},
     async datasets(signal) {const v=await request('/datasets','GET',undefined,signal);if(!record(v)||!Array.isArray(v.items)||!v.items.every(dataset)||typeof v.canManage!=='boolean'||new Set(v.items.map(d=>d.id)).size!==v.items.length)throw invalid();return v as unknown as {items:DataDataset[];canManage:boolean};},
     async runs(query={},signal) {
       if(!record(query)||Object.keys(query).some(k=>!['page','pageSize','datasetId','status'].includes(k)))throw badInput();

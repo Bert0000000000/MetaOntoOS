@@ -21,3 +21,10 @@ export interface RunRow {id:string;dataset_id:string;request_id:string;request_f
 export const sourceView=(row:SourceRow):DataHttpSource=>({...row.payload,id:row.id,revision:Number(row.revision),createdAt:new Date(row.created_at).toISOString(),updatedAt:new Date(row.updated_at).toISOString()});
 export const datasetView=(row:DatasetRow):DataDataset=>({...row.payload,id:row.id,revision:Number(row.revision),sourceName:row.source_name??'',currentRunId:row.current_run_id,lastQueryRunId:row.last_query_run_id,createdAt:new Date(row.created_at).toISOString(),updatedAt:new Date(row.updated_at).toISOString()});
 export const runView=(row:RunRow):DataIntegrationRun=>({id:row.id,datasetId:row.dataset_id,requestId:row.request_id,revision:Number(row.revision),kind:row.kind,status:row.status,attempt:row.attempt,sourceRevision:Number(row.source_revision),datasetRevision:Number(row.dataset_revision),credentialVersion:row.credential_version===null?null:Number(row.credential_version),startedAt:new Date(row.started_at).toISOString(),finishedAt:row.finished_at?new Date(row.finished_at).toISOString():null,pageCount:row.page_count,rowCount:row.row_count,complete:row.complete,error:row.error,canResume:row.resumable&&['failed','interrupted'].includes(row.status)&&row.attempt<integrationLimits.attempts});
+
+export interface ScheduleDataset {id:string;name:string;intervalMinutes:number;lastSuccessAt:string|null}
+/** Pure due-time computation: the scheduler itself is external and calls the idempotent startRun. */
+export function datasetSchedules(datasets:ScheduleDataset[],now:Date):{now:string;items:Array<{datasetId:string;name:string;intervalMinutes:number;lastSuccessAt:string|null;nextDueAt:string|null;due:boolean}>}{
+ const items=datasets.map(dataset=>{const last=dataset.lastSuccessAt===null?NaN:Date.parse(dataset.lastSuccessAt);const next=Number.isFinite(last)?new Date(last+dataset.intervalMinutes*60_000).toISOString():null;return {datasetId:dataset.id,name:dataset.name,intervalMinutes:dataset.intervalMinutes,lastSuccessAt:dataset.lastSuccessAt,nextDueAt:next,due:next===null||Date.parse(next)<=now.getTime()};});
+ return {now:now.toISOString(),items};
+}

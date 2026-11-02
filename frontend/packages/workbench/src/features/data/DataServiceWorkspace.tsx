@@ -20,7 +20,7 @@ export function DataServiceWorkspace({service,dataService}:{service?:SemanticDat
   return()=>{active=false;abort.abort();};
  },[service,epoch]);
  useEffect(()=>{
-  if(!dataService)return;const abort=new AbortController();
+  if(!dataService||typeof dataService.serviceCalls!=='function')return;const abort=new AbortController();
   void dataService.serviceCalls({limit:20},abort.signal).then(value=>{if(!abort.signal.aborted)setCalls({dataService,value});},error=>{if(!abort.signal.aborted)setCalls({dataService,error:error instanceof Error?error.message:'调用证据读取失败。'});});
   return()=>abort.abort();
  },[dataService,epoch]);

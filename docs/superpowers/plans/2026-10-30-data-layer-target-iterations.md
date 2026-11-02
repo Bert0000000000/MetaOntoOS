@@ -1171,3 +1171,31 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:recognition
 - 证据是审计记录，不是权威业务数据；写入异步，进程崩溃可能丢失最后几条。
 - 表没有自动保留期限；清理策略需按生产合规要求配置。
 - 多实例部署共用同一张表；写入不阻塞响应。
+
+## 目标模式第十八轮：定时同步计划与外部调度契约（2026-11-02）
+
+**完成条件**
+
+1. 数据集可声明同步间隔与启用状态，计划持久化在数据集配置中。
+2. 到期计算基于最近一次成功运行，列出下次到期与是否到期；停用计划不出现。
+3. 进程内不内置计时器，避免多实例重复触发；外部调度器调用既有幂等 `startRun`。
+
+**改动**
+
+- `DataDatasetInput.schedule`（`intervalMinutes` 5–10080、`enabled`），服务端与 HTTP 客户端双重校验。
+- `integration-records.datasetSchedules`：纯函数计算 `nextDueAt`/`due`；`DataIntegrationRepository.schedules` 读取启用计划与最近成功运行。
+- `GET /api/data/integration/schedules`；宿主固定路由；数据集编辑器增加计划字段，运行中心增加「定时同步计划」面板。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| `tests/data-schedules.test.ts` | 2/2：纯函数到期计算；真实库只列启用计划、最近成功与下次到期 |
+| 宿主 `data-api-host.test.mjs` | 新增用例通过：固定 GET、POST 405、查询参数 400 |
+| 前端 | 545/545；类型检查通过 |
+
+**边界**
+
+- 没有进程内调度器；需要外部 cron/Job 读取计划并用每个到期槽位稳定的 `requestId` 调用运行，运行自身的租约与尝试上限负责并发与重试。
+- 到期判断只看最近成功；失败运行不会推迟下一次到期，这是有意的（持续失败应继续重试直到上限）。
+- 计划不是权威运行状态，运行历史仍在 `integration_runs`。
