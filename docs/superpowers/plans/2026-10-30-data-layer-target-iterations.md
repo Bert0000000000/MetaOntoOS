@@ -420,12 +420,12 @@ PROBE pending= 2
 **本机环境的两处非仓库改动，需要知道：**
 
 1. `D:/Hermes/Runtime/MetaOntoOS/development/backend-config.json` 增加了 `objectStorage` 段（指向本地 Supabase Storage，bucket `originals`）。这是实例实际读取的配置，不是 `backend/.local/runtime-config.json`。
-2. 本地 Supabase 用的是**自签名证书**，导出的 PEM 放进 `NODE_EXTRA_CA_CERTS` 仍不被 Node 信任，所以启动实例时用了 `NODE_TLS_REJECT_UNAUTHORIZED=0`。**这是本机开发环境的变通，不是产品默认**——生产必须用受信 CA；`ObjectStore` 本身没有关闭校验的开关。
+2. 本地 Supabase 用的是**自签名证书**。早前导出的 PEM 实际是**叶子证书**而不是 CA，所以放进 `NODE_EXTRA_CA_CERTS` 仍不被信任，当时用了 `NODE_TLS_REJECT_UNAUTHORIZED=0`。**已更正（2026-11-02）：** 正确的 CA 在 `MetaOntoOS/desktop/tls/ca.crt`（与 `identity/tls/ca.crt` 合并成 bundle），带校验可正常连接；`dev:restart` 现在自动生成 bundle 并注入子进程，不再需要关闭校验。
 
 **正确的重启命令（本机）：**
 
 ```
-停实例 → migrate:local → NODE_TLS_REJECT_UNAUTHORIZED=0 npm run dev:restart
+停实例 → migrate:local → npm run dev:restart
 ```
 
 **100 个附件往返已验证（2026-10-30）——经产品自身的上传接口：**
@@ -855,6 +855,63 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:recognition
 - 排序按文本进行，数值列未做数值排序。
 - 聚合上限 10 万行，超过返回 `QUERY_TOO_LARGE`。
 - 查询面板未在浏览器里实际点过。
+
+## 目标模式第八轮：数据服务工作区（2026-11-02）
+
+**完成条件**
+
+1. 数据中心新增「数据服务」入口，展示引擎状态、契约边界、已发布模型与生效标记。
+2. 页面只读，不提供发布或授权修改。
+3. 未配置或不可用状态明确显示，不伪装成功。
+
+**改动**
+
+- 新增 `DataServiceWorkspace`：读取 `semantic.status` / `semantic.catalog`，展示引擎状态、契约版本 1、限额摘要、已发布模型（版本、摘要、类型数、是否生效）与数据/授权修订。
+- 数据中心导航从五个入口扩展到六个，新增「数据服务」；无新增后端接口，复用语义读服务。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| 前端测试 | 545/545，导航标签断言更新为六个入口 |
+| 类型检查 | workbench 通过 |
+| 底层接口 | `status` / `catalog` 已在本轮前的真实演练中返回 200 |
+| UI | 未在浏览器里实际点过 |
+
+**边界**
+
+- 只读摘要；没有消费方调用证据列表、服务账号管理或契约在线查看页。
+- 未配置内核时页面显示明确错误，不展示虚构模型。
+
+## 目标模式第九轮：受信 CA 替代关闭 TLS 校验（2026-11-02）
+
+**完成条件**
+
+1. API 进程通过 `NODE_EXTRA_CA_CERTS` 信任本地 CA，证书校验保持开启。
+2. 不再需要 `NODE_TLS_REJECT_UNAUTHORIZED=0`。
+3. 真实上传与对象回读成功，sha256 一致。
+
+**改动**
+
+- `scripts/development.mjs`：启动前从 `runtimeRoot` 及其上一级收集 `desktop/tls/ca.crt` 与 `identity/tls/ca.crt`，写成 `development/tls/ca-bundle.crt`，注入 API 与 platform 子进程；同时显式删除从调用方继承的 `NODE_TLS_REJECT_UNAUTHORIZED`。
+- 更正了此前计划里的误判：之前导出的 PEM 是叶子证书而非 CA，正确的 CA 是 `desktop/tls/ca.crt`。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| 无 TLS 变通重启 | `/health` **200** |
+| 真实上传 | **200**，附件 `storage_key` 已写入 |
+| 对象回读（带校验） | **200**，26 字节，sha256 一致 |
+| 清理 | 临时任务、数据集、附件、登记行均已删除 |
+| `npm run dev:test` | 35/35 |
+
+**边界**
+
+- CA 发现依赖本机 runtime 目录布局；没有 CA 时不注入，调用方需自行配置。
+- 这只解决本地自签名证书；生产仍应使用受信 CA，`ObjectStore` 不提供关闭校验的开关。
+
+
 
 
 

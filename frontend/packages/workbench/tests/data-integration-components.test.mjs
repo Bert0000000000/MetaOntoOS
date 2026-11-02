@@ -13,7 +13,7 @@ const submit=view=>{const form=findDataElement(view.tree,x=>x.type==='form');ass
 test('data center retains the asset entry when source management is forbidden and unavailable entries cannot report success',async()=>{
   const view=driver.mount(driver.DataCenterPage,{service:assets,integration:integration({sources:async()=>{throw Object.assign(new Error('无完整数据权限'),{status:403});}})});await view.flush();
   assert.ok(findDataElement(view.tree,e=>e.type?.name==='DataPage'));
-  for(const label of ['数据目录','数据接入','业务对象','待处理','运行记录'])assert.ok(dataText(view.tree).includes(label));
+  for(const label of ['数据目录','数据接入','业务对象','待处理','运行记录','数据服务'])assert.ok(dataText(view.tree).includes(label));
   dataButton(view.tree,'数据接入').props.onClick();await view.flush();assert.ok(findDataElement(view.tree,e=>e.type?.name==='DataSourceManager'));assert.equal(dataText(view.tree).includes('计算成功'),false);view.unmount();
 });
 

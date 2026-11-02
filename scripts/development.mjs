@@ -79,6 +79,15 @@ async function preflight() {
   const snapshot=await verifyActiveSnapshot({localRoot:resolve(integration,'.local')});
   return {runtime,snapshot,accountMode:Boolean(secret.auth)};
 }
+async function localCaBundle(runtimeRoot){
+  const roots=[runtimeRoot,dirname(runtimeRoot)],candidates=[];
+  for(const root of roots)candidates.push(resolve(root,'desktop/tls/ca.crt'),resolve(root,'identity/tls/ca.crt'));
+  const certificates=[];
+  for(const file of candidates){try{const text=await readFile(file,'utf8');if(text.includes('-----BEGIN CERTIFICATE-----')&&!certificates.includes(text.trim()))certificates.push(text.trim());}catch{}}
+  if(!certificates.length)return null;
+  const directory=resolve(runtimeRoot,'tls');await mkdir(directory,{recursive:true});
+  const bundle=resolve(directory,'ca-bundle.crt');await writeFile(bundle,certificates.join('\n')+'\n');return bundle;
+}
 async function start(prepared,staging) {
   await available(config.platformPort);await available(config.apiPort);
   await cp(resolve(staging,'website'),resolve(checkout,'frontend/apps/website/dist'),{recursive:true});
@@ -93,7 +102,10 @@ async function start(prepared,staging) {
   const receipt={sourceRoot:config.sourceRoot,revision:git('rev-parse','HEAD'),startedAt:new Date().toISOString()};
   const secret=await readJson(privateConfig);
   const recognitionToken=createHash('sha256').update('metaontoos-recognition-service:v1\0'+secret.apiToken).digest('hex');
-  const common={...process.env,METAONTOOS_API_CONFIG:privateConfig,METAONTOOS_ONTOLOGY_CONFIG:privateConfig,METAONTOOS_RECOGNITION_ORIGIN:`http://${config.host}:${config.platformPort}`,METAONTOOS_RECOGNITION_TOKEN:recognitionToken};
+  const localCa=await localCaBundle(config.runtimeRoot);
+  const common={...process.env,METAONTOOS_API_CONFIG:privateConfig,METAONTOOS_ONTOLOGY_CONFIG:privateConfig,METAONTOOS_RECOGNITION_ORIGIN:`http://${config.host}:${config.platformPort}`,METAONTOOS_RECOGNITION_TOKEN:recognitionToken,...(localCa?{NODE_EXTRA_CA_CERTS:localCa}:{})};
+  // Trust the local CA instead of inheriting a caller's verification-off workaround.
+  delete common.NODE_TLS_REJECT_UNAUTHORIZED;
   await withDevelopmentChildren(async track=>{
   async function launch(name,args,cwd,env,marker) {
     const log=openSync(resolve(config.runtimeRoot,`${name}.log`),'a');
