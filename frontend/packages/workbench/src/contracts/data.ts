@@ -35,6 +35,24 @@ export interface ParsedFilesRegistration {
   registered:{fileId:string;sourceId:string|null;dataSetId:string;assetIds:string[];entities:{id:string;sheet:string;fields:string[]}[]}[];
 }
 export interface AssetVersion {assetId:string;name:string;rowCount:number;createdAt:string;current:boolean}
+export interface DataCoverageItem {objectId:string;objectName:string;propertyId:string;propertyName:string;required:boolean;coveredBy:'binding'|'value-rule'|null}
+export interface DataCoverageReport {items:DataCoverageItem[];summary:{objects:number;externalProperties:number;covered:number;uncovered:number}}
+export interface DataFreshnessItem {id:string;name:string;lastSuccessAt:string|null;ageHours:number|null;stale:boolean}
+export interface DataFreshnessReport {items:DataFreshnessItem[];stale:number;staleAfterHours:number}
+export interface DataGovernanceReport {
+  generatedAt:string;modelSource:'pg-snapshot'|'kernel';modelRevision:number|null;
+  coverage:DataCoverageReport|null;coverageReason:string|null;
+  freshness:DataFreshnessReport;
+}
+export type DataOperationSource='mapping'|'integration';
+/** One row in the unified run centre: definition, run, attempt and receipt in a single shape. */
+export interface DataOperation {
+  source:DataOperationSource;id:string;kind:string;status:string;label:string;attempt:number;
+  operationId:string|null;at:string;rowCount:number|null;problem:string|null;
+}
+export interface DataOperationList {items:DataOperation[];limit:number}
+export interface DataServiceCall {id:string;at:string;principalId:string;surface:'semantic'|'kernel';method:string;path:string;status:number;durationMs:number;operationId:string|null}
+export interface DataServiceCallList {items:DataServiceCall[];limit:number}
 export interface DataService {
   register(input:RegisterParsedFilesInput,signal?:AbortSignal):Promise<ParsedFilesRegistration>;
   list(query?:DataCatalogQuery,signal?:AbortSignal):Promise<DataCatalog>;
@@ -44,4 +62,7 @@ export interface DataService {
   save(id:string,input:DataAssetUpdate,signal?:AbortSignal):Promise<DataAssetDetail>;
   favorite(id:string,favorite:boolean,signal?:AbortSignal):Promise<{favorite:boolean}>;
   versions(id:string,signal?:AbortSignal):Promise<{items:AssetVersion[]}>;
+  operations(query?:{limit?:number},signal?:AbortSignal):Promise<DataOperationList>;
+  governance(query?:{staleAfterHours?:number},signal?:AbortSignal):Promise<DataGovernanceReport>;
+  serviceCalls(query?:{limit?:number},signal?:AbortSignal):Promise<DataServiceCallList>;
 }

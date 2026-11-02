@@ -37,6 +37,9 @@ function route(path){
  for(const [pattern,methods,kind='integration']of integrationRoutes)if(pattern.test(path))return {kind,methods};
  if(path==='/registrations')return {kind:'registration',methods:['POST']};
  if(path==='/assets')return {kind:'catalog',methods:['GET']};
+ if(path==='/operations')return {kind:'operations',methods:['GET']};
+ if(path==='/governance')return {kind:'governance',methods:['GET']};
+ if(path==='/service-calls')return {kind:'service-calls',methods:['GET']};
  const match=/^\/assets\/([^/]+)(\/rows|\/query|\/favorite|\/versions)?$/.exec(path);
  if(!match||!validAssetId(match[1]))return undefined;
  if(match[2]==='/favorite')return {kind:'favorite',methods:['POST']};
@@ -46,6 +49,27 @@ function route(path){
 }
 function validQuery(kind,raw,method){
  if(method!=='GET'||kind==='asset'||kind==='favorite'||kind==='integration'||kind==='integrationImport')return false;
+ if(kind==='operations'){
+  if(!raw)return true;
+  const query=new URLSearchParams(raw);
+  if(query.toString()!==raw||query.size!==1||!query.has('limit'))return false;
+  const value=query.get('limit');
+  return /^[1-9][0-9]*$/.test(value)&&Number(value)>=1&&Number(value)<=50;
+ }
+ if(kind==='service-calls'){
+  if(!raw)return true;
+  const query=new URLSearchParams(raw);
+  if(query.toString()!==raw||query.size!==1||!query.has('limit'))return false;
+  const value=query.get('limit');
+  return /^[1-9][0-9]*$/.test(value)&&Number(value)>=1&&Number(value)<=100;
+ }
+ if(kind==='governance'){
+  if(!raw)return true;
+  const query=new URLSearchParams(raw);
+  if(query.toString()!==raw||query.size!==1||!query.has('staleAfterHours'))return false;
+  const value=query.get('staleAfterHours');
+  return /^[1-9][0-9]*$/.test(value)&&Number(value)>=1&&Number(value)<=720;
+ }
  try{decodeURIComponent(raw.replaceAll('+',' '));}catch{return false;}
  const query=new URLSearchParams(raw);
  if(kind==='integrationRuns'){

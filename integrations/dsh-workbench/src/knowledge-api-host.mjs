@@ -1,7 +1,7 @@
 import {createOntologyApiHandler,readOntologyApiConfig} from './ontology-api-host.mjs';
 const prefix='/metaontoos-platform/knowledge-api';
 // Document ingest carries up to the backend's 1M-character text; search stays a small POST.
-const METHODS=[[/^\/search$/,['POST']],[/^\/similar$/,['POST']],[/^\/documents$/,['GET','POST']]];
+const METHODS=[[/^\/search$/,['POST']],[/^\/similar$/,['POST']],[/^\/combined$/,['POST']],[/^\/documents$/,['GET','POST']]];
 const queryParameters=(path,query,method)=>{
  if(method!=='GET'||path!=='/documents')return false;
  if([...query.keys()].some(key=>!['page','pageSize'].includes(key)))return false;

@@ -11,7 +11,8 @@ import {actorSessionAge} from '../shared/actor-session.ts';
 import type {SharedState,AccessDecision} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 import type {OntologyModel} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
 import type {DataAsset,DataAssetDetail,DataAssetKind,DataCatalog,DataColumn,DataConsumer,DataQueryResult,DataRowPage,DataService} from '../../../frontend/packages/workbench/src/contracts/data.ts';
-import {assetIdentity,decodeAssetIdentity,catalogQuery,rowsQuery,dataQuery,assetUpdate,visibleColumns,projectRows,dataPermission,escapeLike} from './domain.ts';
+import {assetIdentity,decodeAssetIdentity,catalogQuery,rowsQuery,dataQuery,assetUpdate,visibleColumns,projectRows,dataPermission,escapeLike,operationsQuery,governanceQuery,serviceCallsQuery} from './domain.ts';
+import {sourceCoverage,datasetFreshness} from './governance.ts';
 import {assertStoredAssetEnabled,readStoredRows,countStoredRows,sourceDataSetId} from './file-store.ts';
 import {assertHttpCredentialScope} from './integration-access.ts';
 import type {DataHttpAuth} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
@@ -260,6 +261,50 @@ export class DataRepository implements Omit<DataService,'register'> {
       else await tx.execute(sql`delete from metaontoos_data.asset_favorites where workspace_id=${this.config.workspaceId} and principal_id=${this.principal} and dataset_id=${key.datasetId} and kind=${key.kind} and sheet=${key.sheet}`);
       return {favorite:value};
     },'write');
+  }
+  serviceCalls(input:unknown={}):Promise<import('../../../frontend/packages/workbench/src/contracts/data.ts').DataServiceCallList>{
+    const query=serviceCallsQuery(input);
+    return this.transaction(async tx=>{
+      const rows=records<{id:string;at:string|Date;principal_id:string;surface:'semantic'|'kernel';method:string;path:string;status:number;duration_ms:number;operation_id:string|null}>(await tx.execute(sql`
+        select id::text,at,principal_id,surface,method,path,status,duration_ms,operation_id
+        from metaontoos_data.service_calls where workspace_id=${this.config.workspaceId} order by at desc,id desc limit ${query.limit}`));
+      return {items:rows.map(row=>({id:row.id,at:new Date(row.at).toISOString(),principalId:row.principal_id,surface:row.surface,method:row.method,path:row.path,status:Number(row.status),durationMs:Number(row.duration_ms),operationId:row.operation_id})),limit:query.limit};
+    });
+  }
+  /** Coverage and freshness. Coverage reads the PG snapshot; a kernel-configured deployment reports it as pending instead of serving a frozen copy. */
+  governance(input:unknown={}):Promise<import('../../../frontend/packages/workbench/src/contracts/data.ts').DataGovernanceReport>{
+    const query=governanceQuery(input);
+    return this.transaction(async tx=>{
+      const [snapshot]=records<{model:unknown;revision:string|number}>(await tx.execute(sql`select snapshot->'model' as model,revision from metaontoos_ontology.workspaces where id=${this.config.workspaceId}`));
+      const kernelConfigured=Boolean(this.config.ontologyKernel);
+      const coverage=kernelConfigured?null:sourceCoverage((snapshot?.model??{}) as never);
+      const datasets=records<{id:string;name:string;last_success_at:string|Date|null}>(await tx.execute(sql`
+        select d.id, coalesce(d.payload->>'name','') as name, r.finished_at as last_success_at
+        from metaontoos_data.integration_datasets d
+        left join lateral (select finished_at from metaontoos_data.integration_runs where workspace_id=d.workspace_id and dataset_id=d.id and status='succeeded' and finished_at is not null order by finished_at desc limit 1) r on true
+        where d.workspace_id=${this.config.workspaceId} order by d.created_at,d.id`));
+      const freshness=datasetFreshness(datasets.map(row=>({id:row.id,name:row.name,lastSuccessAt:row.last_success_at===null?null:new Date(row.last_success_at).toISOString()})),new Date(),query.staleAfterHours);
+      return {generatedAt:new Date().toISOString(),modelSource:kernelConfigured?'kernel' as const:'pg-snapshot' as const,modelRevision:snapshot?Number(snapshot.revision):null,coverage,coverageReason:kernelConfigured?'KERNEL_MODEL_READER_PENDING':null,freshness};
+    });
+  }
+  /** Unified read model over the two run authorities; definitions stay in their own tables. */
+  operations(input:unknown={}):Promise<{items:Array<{source:'mapping'|'integration';id:string;kind:string;status:string;label:string;attempt:number;operationId:string|null;at:string;rowCount:number|null;problem:string|null}>;limit:number}>{
+    const query=operationsQuery(input);
+    return this.transaction(async tx=>{
+      const rows=records<{source:string;id:string;kind:string;status:string;label:string;attempt:number;operation_id:string|null;at:string|Date;row_count:number|null;problem:string|null}>(await tx.execute(sql`
+        select 'mapping' as source, m.id::text as id, 'mapping' as kind, m.status,
+          coalesce(m.input->'plan'->>'typeId','') as label, 1 as attempt,
+          'mapping-'||m.id::text as operation_id, m.created_at as at, null::int as row_count,
+          case when m.status in ('rejected','conflict','unknown','not_committed') then coalesce(m.outcome->>'code',m.status) else null end as problem
+        from metaontoos_data.mapping_runs m where m.workspace_id=${this.config.workspaceId}
+        union all
+        select 'integration', r.id::text, r.kind, r.status, coalesce(d.payload->>'name',''), r.attempt,
+          null, r.started_at, r.row_count, r.error->>'message'
+        from metaontoos_data.integration_runs r left join metaontoos_data.integration_datasets d on d.workspace_id=r.workspace_id and d.id=r.dataset_id
+        where r.workspace_id=${this.config.workspaceId}
+        order by at desc, id desc limit ${query.limit}`));
+      return {items:rows.map(row=>({source:row.source as 'mapping'|'integration',id:row.id,kind:row.kind,status:row.status,label:row.label,attempt:Number(row.attempt),operationId:row.operation_id,at:new Date(row.at).toISOString(),rowCount:row.row_count===null?null:Number(row.row_count),problem:row.problem})),limit:query.limit};
+    });
   }
   versions(id:string):Promise<{items:{assetId:string;name:string;rowCount:number;createdAt:string;current:boolean}[]}>{
     decodeAssetIdentity(id);

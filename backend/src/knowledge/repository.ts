@@ -8,6 +8,7 @@ import {SharedRepository} from '../shared/repository.ts';
 import {evaluateAccess} from '../shared/domain.ts';
 import {contentKey} from '../shared/identity.ts';
 import {embedTexts,embeddingIndexVersion} from './embedding.ts';
+import type {KnowledgeCombinedHit} from '../../../frontend/packages/workbench/src/contracts/knowledge.ts';
 
 export interface KnowledgeHit {
   documentId: string;
@@ -152,6 +153,51 @@ export class KnowledgeRepository {
       where e.workspace_id=${scope} and e.model=${config.model} and e.dimension=${config.dimension} and e.metric=${config.metric}
       order by e.embedding ${operator} ${literal}::vector limit ${limit as number}`) as unknown as {chunk_id:string;document_id:string;title:string;text:string;distance:number}[]);
     return {items:rows.map(row=>({documentId:row.document_id,chunkId:row.chunk_id,title:hidden.has('title')?'':row.title,text:hidden.has('text')?null:row.text,hidden:hidden.has('text'),distance:Number(row.distance)})),model:config.model,dimension:config.dimension,metric:config.metric,hiddenFields:[...hidden]};
+  }
+
+  /**
+   * Combined retrieval: lexical substring matching always runs; vector search runs only when an
+   * embedding model is configured. Each hit records which engines matched it and a citation offset,
+   * so a result can be traced back to the authorized original text instead of trusting a score.
+   */
+  async combined(input: unknown): Promise<{items:KnowledgeCombinedHit[];lexical:{configured:true};semantic:{configured:boolean;model:string|null;dimension:number|null;metric:string|null;reason:string|null};hiddenFields:string[]}> {
+    if(!isRecord(input)||Object.keys(input).some(key=>!['query','limit'].includes(key)))throw new DomainError('组合检索请求格式无效。',422,'INVALID_REQUEST');
+    const query=input.query;
+    if(typeof query!=='string'||!query.trim()||query.length>200)throw new DomainError('检索词不能为空且不超过 200 字符。',422,'INVALID_QUERY');
+    const limit=input.limit===undefined?10:input.limit;
+    if(!Number.isSafeInteger(limit)||(limit as number)<1||(limit as number)>20)throw new DomainError('检索条数须为 1 至 20。',422,'INVALID_LIMIT');
+    const decision=await this.decision('read'),hidden=new Set(decision.hiddenFields),scope=this.config.workspaceId;
+    const pattern='%'+query.trim().replace(/[\%_]/g,'\$&')+'%';
+    const lexical=await this.tx(async tx=>await tx.execute(sql`select c.id as chunk_id,c.document_id,d.title,c.text,c.ordinal,ct.start_offset,ct.end_offset
+      from metaontoos_knowledge.chunks c
+      join metaontoos_knowledge.documents d on d.workspace_id=c.workspace_id and d.id=c.document_id
+      left join lateral (select start_offset,end_offset from metaontoos_knowledge.citations where workspace_id=c.workspace_id and chunk_id=c.id order by start_offset limit 1) ct on true
+      where c.workspace_id=${scope} and (c.text like ${pattern} or d.title like ${pattern})
+      order by d.title,c.ordinal limit ${limit as number}`)) as unknown as {chunk_id:string;document_id:string;title:string;text:string;ordinal:number;start_offset:number|null;end_offset:number|null}[];
+    const config=this.config.embedding;
+    let semantic:Array<{chunk_id:string;document_id:string;title:string;text:string;ordinal:number;start_offset:number|null;end_offset:number|null;distance:number}>=[] as never;
+    let semanticInfo={configured:Boolean(config),model:config?.model??null,dimension:config?.dimension??null,metric:config?.metric??null,reason:config?null as string|null:'EMBEDDING_NOT_CONFIGURED'};
+    if(config){
+      const [vector]=await embedTexts(config,[query.trim()]),literal=JSON.stringify(vector);
+      const operator=sql.raw(config.metric==='cosine'?'<=>':config.metric==='l2'?'<->':'<#>');
+      semantic=await this.tx(async tx=>await tx.execute(sql`select c.id as chunk_id,c.document_id,d.title,c.text,c.ordinal,ct.start_offset,ct.end_offset,
+        e.embedding ${operator} ${literal}::vector as distance
+        from metaontoos_knowledge.embeddings e
+        join metaontoos_knowledge.chunks c on c.workspace_id=e.workspace_id and c.id=e.chunk_id
+        join metaontoos_knowledge.documents d on d.workspace_id=c.workspace_id and d.id=c.document_id
+        left join lateral (select start_offset,end_offset from metaontoos_knowledge.citations where workspace_id=c.workspace_id and chunk_id=c.id order by start_offset limit 1) ct on true
+        where e.workspace_id=${scope} and e.model=${config.model} and e.dimension=${config.dimension} and e.metric=${config.metric}
+        order by e.embedding ${operator} ${literal}::vector limit ${limit as number}`)) as unknown as typeof semantic;
+    }
+    const merged=new Map<string,KnowledgeCombinedHit>();
+    for(const row of lexical)merged.set(row.chunk_id,{documentId:row.document_id,chunkId:row.chunk_id,title:hidden.has('title')?'':row.title,text:hidden.has('text')?null:row.text,hidden:hidden.has('text'),matchedBy:['lexical'],distance:null,ordinal:Number(row.ordinal),startOffset:row.start_offset===null?null:Number(row.start_offset),endOffset:row.end_offset===null?null:Number(row.end_offset)});
+    for(const row of semantic){
+      const prior=merged.get(row.chunk_id);
+      if(prior){prior.matchedBy=['lexical','semantic'];prior.distance=Number(row.distance);continue;}
+      merged.set(row.chunk_id,{documentId:row.document_id,chunkId:row.chunk_id,title:hidden.has('title')?'':row.title,text:hidden.has('text')?null:row.text,hidden:hidden.has('text'),matchedBy:['semantic'],distance:Number(row.distance),ordinal:Number(row.ordinal),startOffset:row.start_offset===null?null:Number(row.start_offset),endOffset:row.end_offset===null?null:Number(row.end_offset)});
+    }
+    const items=[...merged.values()].sort((a,b)=>(a.distance??Number.POSITIVE_INFINITY)-(b.distance??Number.POSITIVE_INFINITY)||a.documentId.localeCompare(b.documentId)||a.ordinal-b.ordinal).slice(0,limit as number);
+    return {items,lexical:{configured:true},semantic:semanticInfo,hiddenFields:[...hidden]};
   }
 
   async list(input: unknown): Promise<{items: KnowledgeDocument[]; pagination:{page:number;pageSize:number;total:number;totalPages:number}; hiddenFields:string[]}> {

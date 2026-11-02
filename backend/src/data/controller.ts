@@ -12,6 +12,9 @@ export function dataController(service:(request:any)=>DataRepository,registratio
       return registrations(request).register(input);
     }
     @Get('assets') list(@Req() request:any,@Query() input:unknown){return service(request).list(input);}
+    @Get('operations') operations(@Req() request:any,@Query() input:unknown){return service(request).operations(input);}
+    @Get('governance') governance(@Req() request:any,@Query() input:unknown){return service(request).governance(input);}
+    @Get('service-calls') serviceCalls(@Req() request:any,@Query() input:unknown){return service(request).serviceCalls(input);}
     @Get('assets/:id') get(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>){
       if(Object.keys(query).length)throw new DomainError('资产详情不接受附加查询参数。',422,'INVALID_DATA_REQUEST');
       return service(request).get(id);

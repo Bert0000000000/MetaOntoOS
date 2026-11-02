@@ -1027,3 +1027,147 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:recognition
 - 嵌入模型仍未提供，向量检索保持“未配置”，没有 ANN。
 - Neo4j 是冷备份（Community 无在线备份）；生产恢复窗口取决于停写时长。
 - 对象存储的跨区复制与生命周期未配置，只有单机卷 + 对象级备份。
+
+## 目标模式第十三轮：可观测性入口与 CI 门禁恢复（2026-11-02）
+
+**完成条件**
+
+1. 运行进程暴露 Prometheus 文本指标，标签有界且不含身份/凭据。
+2. 指标端点与其他业务路由同样要求宿主令牌；未授权返回 401。
+3. 发布验收脚本检查指标端点，CI 能在干净的一次性库上跑通。
+
+**改动**
+
+- `observability/metrics.ts`：请求计数/耗时按 `method + 路由模板 + status` 聚合，序列上限 200，超出计入 `dropped`；进程 uptime、RSS、heap 作为 gauge。
+- `app.ts`：Fastify `onRequest`/`onResponse` 钩子计时与计数；`GET /metrics` 返回 `text/plain; version=0.0.4`，仍走全局宿主令牌守卫。
+- `verify.mjs`：发布后检查 `/metrics` 200 且包含计数与 uptime。
+- CI 修复：一次性库改用自带 pgvector 的 `pgvector/pgvector:pg17`；`configure-ci` 输出安全错误摘要。
+- 测试与实现对齐：`data-projection` 夹具允许查看记录写入自己的侧表；`api.test` 先删本体行再删共享根。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| `tests/metrics.test.ts` | 2/2：标签转义、序列上限、Prometheus 文本 |
+| 临时应用探针 | 匿名 **401**；带宿主令牌 **200** `text/plain; version=0.0.4`，含计数与 uptime |
+| `tests/data-projection.test.ts` | 3/3 |
+| `tests/api.test.ts`（真实库） | 1/1 |
+| CI `Source tests and builds` | 通过（含 `npm test`、`test:db` 与一次性库初始化）；本机全量仍受时序用例影响 |
+
+**边界**
+
+- 指标是单进程内存态，不跨实例聚合；多实例部署需要抓取端合并或外部存储。
+- 只有求和与计数，没有分位桶；告警规则与抓取配置未进入仓库。
+- `/metrics` 需要宿主令牌，抓取端必须持有该凭据；没有单独的只读指标令牌。
+
+## 目标模式第十四轮：运行中心统一视图（2026-11-02）
+
+**完成条件**
+
+1. 业务关联运行与数据获取运行出现在同一时间线上，定义、运行、尝试与回执字段并列。
+2. 只读聚合，不复制可独立修改的运行状态；分页/条数有上限。
+3. 宿主代理只转发固定路径与有界参数。
+
+**改动**
+
+- `DataRepository.operations`：一条 SQL 合并 `mapping_runs` 与 `integration_runs`，输出 `source/kind/status/label/attempt/operationId/at/rowCount/problem`；按时间倒序，条数 1–50。
+- `GET /api/data/operations`；宿主 `data-api-host.mjs` 增加 `/operations` 与 `limit` 校验。
+- `DataService.operations` + HTTP 客户端校验 + 运行中心「统一运行视图」面板。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| `tests/data-operations.test.ts`（真实库） | 1/1：两类运行合并、时间倒序、尝试/回执/问题字段、条数上限、越界 422 |
+| 宿主 `data-api-host.test.mjs` | 新增用例通过：固定路径、`limit` 1–50、非 GET 405 |
+| 前端 | 545/545；workbench 类型检查通过 |
+
+**边界**
+
+- 只覆盖数据层的映射与集成运行；应用回执与内核操作标记仍各自保留，未并入同一分页。
+- 合并后的问题字段只是码/摘要，完整诊断仍在各自运行详情。
+
+## 目标模式第十五轮：数据治理的来源覆盖与时效（2026-11-02）
+
+**完成条件**
+
+1. 按当前模型列出没有绑定或权威取值规则的外部属性。
+2. 按最近一次成功运行判断数据集是否超过阈值未更新。
+3. 覆盖来源与模型修订可追溯；内核配置下不提供冻结快照冒充覆盖。
+
+**改动**
+
+- `data/governance.ts`：`sourceCoverage`（外部属性、绑定、取值规则）与 `datasetFreshness`（缺失/过期/阈值）。
+- `DataRepository.governance`：读取工作区模型快照与数据集最近成功运行；`staleAfterHours` 1–720。
+- `GET /api/data/governance`；宿主白名单与参数校验；治理视图新增「来源覆盖与时效」面板。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| `tests/data-governance.test.ts` | 2/2：覆盖分类、时效阈值与从未成功 |
+| `tests/data-governance-report.test.ts`（真实库） | 1/1：模型修订、覆盖统计、48 小时过期、放宽阈值、越界 422 |
+| 宿主 `data-api-host.test.mjs` | 新增用例通过 |
+| 前端 | 545/545；类型检查通过 |
+
+**边界**
+
+- 覆盖读取 PostgreSQL 模型快照；配置了内核的部署返回 `coverage:null` 与 `KERNEL_MODEL_READER_PENDING`，不把冻结快照当当前模型。
+- 缺失/重复/格式仍由映射预检提供；本报告不重复执行这些检查。
+- 时效只看数据获取数据集；手工文档与文件资产没有同步概念。
+
+## 目标模式第十六轮：组合检索与来源可追溯（2026-11-02）
+
+**完成条件**
+
+1. 词形检索始终可用；配置嵌入模型后叠加向量检索，未配置时明确说明而不是静默降级。
+2. 每条结果标注命中引擎、距离（若有）与原文引用偏移。
+3. 隐藏字段在组合结果中同样掩码。
+
+**改动**
+
+- `KnowledgeRepository.combined`：词形 + 向量两次查询按切片合并；`matchedBy`、`distance`、`ordinal`、`startOffset/endOffset`（取自 citations）。
+- `POST /api/knowledge/combined`；宿主 knowledge 代理放行；AI 中心「组合检索」按钮与结果面板。
+- 契约 `KnowledgeCombinedResult` 与 HTTP 客户端逐字段校验。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| `tests/knowledge-api.test.ts`（真实库） | 3/3：未配置时 `semantic.configured:false` 且原因明确；隐藏正文掩码；配置假嵌入后同时命中词形与向量、距离 <0.01 |
+| 前端 | 545/545；类型检查通过 |
+
+**边界**
+
+- 排序是「有向量距离的在前，其余按文档/切片」；不是学习排序，也不保证跨引擎一致性。
+- 向量结果依赖入库时生成的嵌入；未配置模型时只有词形结果清晰标注。
+- 偏移取自切片的首条引用；没有引用的历史切片偏移为 null。
+
+## 目标模式第十七轮：语义服务调用证据（2026-11-02）
+
+**完成条件**
+
+1. 语义与内核调用留下可查询证据：调用方、路由模板、状态、时延、操作标识。
+2. 不记录查询串、请求体或凭据；审计失败不影响业务响应。
+3. 证据按工作区隔离，只能追加，不能修改。
+
+**改动**
+
+- `0033_service_calls.sql`：`metaontoos_data.service_calls`（RLS FORCE、app 仅 SELECT/INSERT、随工作区删除）。
+- `observability/service-calls.ts`：异步写入，`idle_timeout` 限制连接；失败静默（可开 `METAONTOOS_DEBUG_SERVICE_CALLS` 诊断）。
+- `app.ts` 响应钩子记录 `/api/data/semantic/*` 与 `/api/ontology/kernel/*`；`GET /api/data/service-calls` 与宿主白名单；数据服务页展示最近调用。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| `tests/service-calls.test.ts`（真实库） | 1/1：语义/内核各一条、`/metrics` 不记录、状态与时延、越界 422 |
+| 宿主 `data-api-host.test.mjs` | 新增用例通过 |
+| 前端 | 545/545；类型检查通过 |
+| 迁移 | `migrate:data` 本地应用成功；表列与授权符合预期 |
+
+**边界**
+
+- 证据是审计记录，不是权威业务数据；写入异步，进程崩溃可能丢失最后几条。
+- 表没有自动保留期限；清理策略需按生产合规要求配置。
+- 多实例部署共用同一张表；写入不阻塞响应。

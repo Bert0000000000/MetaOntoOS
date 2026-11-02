@@ -22,6 +22,7 @@ import {ModelCallRuntime,ModelCallService} from './ai/model-call-service.ts';
 import {timingSafeEqual,createHash} from 'node:crypto';
 import {createObjectStore,type ObjectStoreLike} from './storage/object-store.ts';
 import {recordRequest,renderMetrics} from './observability/metrics.ts';
+import {ServiceCallLog,serviceCallSurface} from './observability/service-calls.ts';
 import {Body,Catch,Controller,Get,Header,HttpCode,HttpException,Module,Param,Post,Put,Query,Req,Res,type ArgumentsHost,type CanActivate,type ExceptionFilter,type ExecutionContext} from '@nestjs/common';
 import {NestFactory} from '@nestjs/core';
 import {FastifyAdapter,type NestFastifyApplication} from '@nestjs/platform-fastify';
@@ -93,7 +94,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const recognitionFor=(request:IdentityRequest)=>new RecognitionServiceImpl(new RecognitionRepository(ontologyFor(request),objectStore),request.identity&&config.recognitionBridge&&!options.recognitionAnalyzer?createRecognitionAnalyzer(config.recognitionBridge,{cookie:(request.headers.cookie??'').split(';').map(part=>part.trim()).find(part=>part.startsWith('metaontoos_session='))??'',accountId:request.identity.id}):recognitionAnalyzer,recognitionRuns);
   const KnowledgeController=knowledgeController(async(request:IdentityRequest,action,input)=>{
     const knowledge=new KnowledgeRepository({...config,principalId:request.identity?.principalId,sessionCreatedAt:request.identity?.createdAt},sharedFor(request));
-    try{return action==='search'?await knowledge.search(input):action==='similar'?await knowledge.similar(input):action==='ingest'?await knowledge.ingest(input):await knowledge.list(input);}finally{await knowledge.close();}
+    try{return action==='search'?await knowledge.search(input):action==='similar'?await knowledge.similar(input):action==='combined'?await knowledge.combined(input):action==='ingest'?await knowledge.ingest(input):await knowledge.list(input);}finally{await knowledge.close();}
   });
   const requireIdentity=()=>{if(!identity)throw new DomainError('账号服务尚未配置。',503,'IDENTITY_UNAVAILABLE');return identity;};
   const liveIdentityReadInFlight=new Map<string,Promise<VerifiedIdentity>>();
@@ -221,9 +222,17 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   // Route templates, not raw URLs: bounded cardinality and no identifiers in labels.
   const requestStarted=new WeakMap<object,bigint>();
   app.getHttpAdapter().getInstance().addHook('onRequest',((request:any,_reply:any,done:any)=>{requestStarted.set(request,process.hrtime.bigint());done();}) as any);
+  const serviceCalls=new ServiceCallLog({databaseUrl:config.databaseUrl,workspaceId:config.workspaceId});
+  app.getHttpAdapter().getInstance().addHook('onClose',((_instance:any,done:any)=>{void serviceCalls.close().finally(done);}) as any);
   app.getHttpAdapter().getInstance().addHook('onResponse',((request:any,reply:any,done:any)=>{
-    const begin=requestStarted.get(request),route=request.routeOptions?.url??request.routerPath??'unmatched';
-    recordRequest(request.method,route,reply.statusCode,begin===undefined?0:Number(process.hrtime.bigint()-begin)/1e6);
+    const begin=requestStarted.get(request),route=request.routeOptions?.url??request.routerPath??(typeof request.url==='string'?request.url.split('?')[0]:'unmatched');
+    const duration=begin===undefined?0:Number(process.hrtime.bigint()-begin)/1e6;
+    recordRequest(request.method,route,reply.statusCode,duration);
+    const surface=serviceCallSurface(route);
+    if(surface){
+      const body=request.body&&typeof request.body==='object'?request.body as {operationId?:unknown}:undefined;
+      serviceCalls.record({principalId:request.identity?.principalId??config.operatorId,surface,method:request.method,path:route,status:reply.statusCode,durationMs:Math.max(0,Math.round(duration)),operationId:typeof body?.operationId==='string'?body.operationId:null});
+    }
     done();
   }) as any);
   // Domain-specific finite envelopes; unrelated routes retain the default 2MiB.

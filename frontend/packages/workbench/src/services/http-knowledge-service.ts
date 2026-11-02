@@ -1,4 +1,4 @@
-import type {KnowledgeDocument,KnowledgeDocumentPage,KnowledgeHit,KnowledgeService,KnowledgeSimilarHit} from '../contracts/knowledge.ts';
+import type {KnowledgeDocument,KnowledgeDocumentPage,KnowledgeHit,KnowledgeService,KnowledgeSimilarHit,KnowledgeCombinedHit,KnowledgeCombinedResult} from '../contracts/knowledge.ts';
 
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const text=(v:unknown,max=2000):v is string=>typeof v==='string'&&v.length<=max&&!/[\u0000-\u001f\u007f]/.test(v);
@@ -28,6 +28,14 @@ function page(v:unknown):KnowledgeDocumentPage{
  return {items:items as KnowledgeDocument[],pagination:{page:p.page,pageSize:p.pageSize,total:p.total,totalPages:p.totalPages},hiddenFields:v.hiddenFields as string[]};
 }
 
+function combinedHit(v:unknown):KnowledgeCombinedHit|null{
+ const base=hit(v);
+ if(!base||!record(v)||!Array.isArray(v.matchedBy)||!v.matchedBy.length||!v.matchedBy.every(item=>item==='lexical'||item==='semantic')||!count(v.ordinal))return null;
+ if(v.distance!==null&&(typeof v.distance!=='number'||!Number.isFinite(v.distance)))return null;
+ if(v.startOffset!==null&&!count(v.startOffset))return null;
+ if(v.endOffset!==null&&!count(v.endOffset))return null;
+ return {...base,matchedBy:[...v.matchedBy] as ('lexical'|'semantic')[],distance:v.distance as number|null,ordinal:v.ordinal,startOffset:v.startOffset as number|null,endOffset:v.endOffset as number|null};
+}
 export function createHttpKnowledgeService(options:{fetch?:typeof globalThis.fetch;baseUrl?:string}={}):KnowledgeService{
  const fetcher=options.fetch??globalThis.fetch,base=(options.baseUrl??'/metaontoos-platform/knowledge-api').replace(/\/$/,'');
  async function request(path:string,method:string,input?:unknown,signal?:AbortSignal):Promise<unknown>{
@@ -55,6 +63,13 @@ export function createHttpKnowledgeService(options:{fetch?:typeof globalThis.fet
    if(!record(value)||!Array.isArray(value.items)||!Array.isArray(value.hiddenFields)||!value.hiddenFields.every(field=>typeof field==='string'))throw Error('知识库返回的检索结果无效。');
    const items=value.items.map(hit);if(items.some(item=>item===null))throw Error('知识库返回的检索结果无效。');
    return {items:items as KnowledgeHit[],hiddenFields:value.hiddenFields as string[]};
+  },
+  async combined(query,signal){
+   const value=await request('/combined','POST',{query},signal);
+   if(!record(value)||!Array.isArray(value.items)||!Array.isArray(value.hiddenFields)||!record(value.semantic)||typeof value.semantic.configured!=='boolean')throw Error('知识库返回的组合检索结果无效。');
+   const items=value.items.map(combinedHit);if(items.some(item=>item===null))throw Error('知识库返回的组合检索结果无效。');
+   const semantic=value.semantic as Record<string,unknown>;
+   return {items:items as KnowledgeCombinedHit[],lexical:{configured:true} as const,semantic:{configured:semantic.configured as boolean,model:typeof semantic.model==='string'?semantic.model:null,dimension:Number.isSafeInteger(semantic.dimension)?Number(semantic.dimension):null,metric:typeof semantic.metric==='string'?semantic.metric:null,reason:typeof semantic.reason==='string'?semantic.reason:null},hiddenFields:value.hiddenFields as string[]} satisfies KnowledgeCombinedResult;
   },
   async similar(query,signal){
    const value=await request('/similar','POST',{query},signal);

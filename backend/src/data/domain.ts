@@ -32,6 +32,18 @@ export function catalogQuery(value:unknown):Required<Pick<DataCatalogQuery,'page
   for(const key of ['recent','mine'] as const)if(input[key]!==undefined&&typeof input[key]!=='boolean'&&!['true','false'].includes(String(input[key])))invalid('目录视图无效。');
   return {page:integer(input.page,1,1000000),pageSize:integer(input.pageSize,25,50),search:(input.search as string|undefined)?.trim()??'',kind:input.kind as DataCatalogQuery['kind'],status:input.status as DataCatalogQuery['status'],category:(input.category as string|undefined)?.trim()||undefined,favorite:input.favorite===undefined?undefined:input.favorite===true||input.favorite==='true',history:(input.history as 'current'|'all'|undefined)??'current',recent:input.recent===undefined?undefined:input.recent===true||input.recent==='true',mine:input.mine===undefined?undefined:input.mine===true||input.mine==='true'};
 }
+export function operationsQuery(value:unknown):{limit:number}{
+  const input=value===undefined?{}:record(value);keys(input,['limit']);
+  return {limit:integer(input.limit,20,50)};
+}
+export function serviceCallsQuery(value:unknown):{limit:number}{
+  const input=value===undefined?{}:record(value);keys(input,['limit']);
+  return {limit:integer(input.limit,50,100)};
+}
+export function governanceQuery(value:unknown):{staleAfterHours:number}{
+  const input=value===undefined?{}:record(value);keys(input,['staleAfterHours']);
+  return {staleAfterHours:integer(input.staleAfterHours,24,720)};
+}
 export function searchText(value:unknown):string{
   if(value===undefined)return '';
   if(typeof value!=='string')return invalid('搜索内容过长或格式无效。');

@@ -259,3 +259,38 @@ test('favorites, version chains and previous-version registrations stay on exact
  assert.equal((await post({...registration,previousAssetId:asset})).status,200);
  assert.equal((await post({...registration,previousAssetId:42})).status,400);
 });
+
+test('operations view forwards only a bounded limit and never accepts a body',async t=>{
+ const f=await fixture(t);f.respond(200,JSON.stringify({items:[],limit:20}));
+ assert.equal((await f.get('/operations')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/operations');
+ assert.equal((await f.get('/operations?limit=50')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/operations?limit=50');
+ for(const path of ['/operations?limit=0','/operations?limit=51','/operations?limit=abc','/operations?page=1','/operations?limit=20&limit=20','/operations?%6cimit=20'])assert.equal((await f.get(path)).status,400,path);
+ assert.equal((await f.send('/operations','POST',{limit:20})).status,405);
+ assert.equal(f.seen.length,2);
+});
+
+test('governance view forwards only a bounded stale threshold',async t=>{
+ const f=await fixture(t);
+ f.respond(200,JSON.stringify({generatedAt:'2026-11-02T00:00:00.000Z',modelSource:'pg-snapshot',modelRevision:0,coverage:{items:[],summary:{objects:0,externalProperties:0,covered:0,uncovered:0}},coverageReason:null,freshness:{items:[],stale:0,staleAfterHours:24}}));
+ assert.equal((await f.get('/governance')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/governance');
+ assert.equal((await f.get('/governance?staleAfterHours=720')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/governance?staleAfterHours=720');
+ for(const path of ['/governance?staleAfterHours=0','/governance?staleAfterHours=721','/governance?staleAfterHours=x','/governance?limit=20','/governance?staleAfterHours=24&staleAfterHours=24','/governance?%73taleAfterHours=24'])assert.equal((await f.get(path)).status,400,path);
+ assert.equal((await f.send('/governance','POST',{staleAfterHours:24})).status,405);
+ assert.equal(f.seen.length,2);
+});
+
+test('service-call evidence forwards only a bounded limit',async t=>{
+ const f=await fixture(t);
+ f.respond(200,JSON.stringify({items:[],limit:50}));
+ assert.equal((await f.get('/service-calls')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/service-calls');
+ assert.equal((await f.get('/service-calls?limit=100')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/service-calls?limit=100');
+ for(const path of ['/service-calls?limit=0','/service-calls?limit=101','/service-calls?limit=x','/service-calls?page=1','/service-calls?limit=50&limit=50'])assert.equal((await f.get(path)).status,400,path);
+ assert.equal((await f.send('/service-calls','POST',{limit:50})).status,405);
+ assert.equal(f.seen.length,2);
+});

@@ -216,6 +216,12 @@
         "ontology",
         "shared"
       ]
+    },
+    {
+      "name": "0033_service_calls.sql",
+      "groups": [
+        "data"
+      ]
     }
   ]
 }

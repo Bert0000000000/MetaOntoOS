@@ -1,7 +1,7 @@
 import type {
   DataAsset, DataAssetDetail, DataAssetUpdate, DataCatalog, DataCatalogQuery, DataColumn,
   DataPagination, DataQueryInput, DataQueryResult, DataRowPage, DataRowsQuery, DataService,
-  RegisterParsedFilesInput,ParsedFilesRegistration,
+  RegisterParsedFilesInput,ParsedFilesRegistration,DataOperationList,DataGovernanceReport,DataServiceCallList,
 } from '../contracts/data.ts';
 
 const RESPONSE_LIMIT = 2 * 1024 * 1024;
@@ -45,6 +45,36 @@ function validPagination(value: unknown, length: number, maxSize: number, query?
     && length === Math.min(value.pageSize, Math.max(0, value.total - (value.page - 1) * value.pageSize));
 }
 
+function validServiceCalls(value: unknown, limit: number): value is DataServiceCallList {
+  if (!record(value) || !count(value.limit) || value.limit !== limit || !Array.isArray(value.items) || value.items.length > limit) return false;
+  return value.items.every(item => record(item) && nonempty(item.id) && timestamp(item.at) && nonempty(item.principalId)
+    && (item.surface === 'semantic' || item.surface === 'kernel') && ['GET', 'POST', 'PUT', 'DELETE'].includes(String(item.method))
+    && nonempty(item.path) && count(item.status) && item.status >= 100 && item.status <= 599
+    && count(item.durationMs) && (item.operationId === null || nonempty(item.operationId)));
+}
+function validGovernance(value: unknown): value is DataGovernanceReport {
+  if (!record(value) || !timestamp(value.generatedAt) || (value.modelSource !== 'pg-snapshot' && value.modelSource !== 'kernel')
+    || (value.modelRevision !== null && !count(value.modelRevision)) || !(value.coverageReason === null || text(value.coverageReason))) return false;
+  if (value.coverage !== null) {
+    if (!record(value.coverage) || !Array.isArray(value.coverage.items) || !record(value.coverage.summary)) return false;
+    const summary = value.coverage.summary;
+    if (!count(summary.objects) || !count(summary.externalProperties) || !count(summary.covered) || !count(summary.uncovered)
+      || summary.covered + summary.uncovered !== summary.externalProperties || value.coverage.items.length !== summary.uncovered) return false;
+    if (!value.coverage.items.every(item => record(item) && nonempty(item.objectId) && nonempty(item.objectName)
+      && nonempty(item.propertyId) && nonempty(item.propertyName) && typeof item.required === 'boolean' && item.coveredBy === null)) return false;
+  }
+  if (!record(value.freshness) || !Array.isArray(value.freshness.items) || !count(value.freshness.stale) || !count(value.freshness.staleAfterHours)) return false;
+  return value.freshness.items.every(item => record(item) && nonempty(item.id) && text(item.name)
+    && (item.lastSuccessAt === null || timestamp(item.lastSuccessAt)) && (item.ageHours === null || typeof item.ageHours === 'number')
+    && typeof item.stale === 'boolean') && value.freshness.items.filter(item => record(item) && item.stale === true).length === value.freshness.stale;
+}
+function validOperationList(value: unknown, limit: number): value is DataOperationList {
+  if (!record(value) || !count(value.limit) || value.limit !== limit || !Array.isArray(value.items) || value.items.length > limit) return false;
+  return value.items.every(item => record(item) && (item.source === 'mapping' || item.source === 'integration')
+    && nonempty(item.id) && nonempty(item.kind) && nonempty(item.status) && text(item.label)
+    && count(item.attempt) && item.attempt >= 1 && (item.operationId === null || nonempty(item.operationId))
+    && timestamp(item.at) && (item.rowCount === null || count(item.rowCount)) && (item.problem === null || text(item.problem)));
+}
 function validDetail(value: unknown, id: string): value is DataAssetDetail {
   if (!record(value) || !validAsset(value.asset) || value.asset.id !== id || !validColumns(value.columns)
     || !count(value.hiddenColumnCount) || value.columns.length + value.hiddenColumnCount !== value.asset.columnCount
@@ -207,6 +237,27 @@ export function createHttpDataService(options: {fetch?: typeof globalThis.fetch;
     async register(input,signal){
       const captured=validatedRegistration(input),value=await request('/registrations','POST',captured,signal);
       if(!validRegistration(value,captured))throw invalidResponse();return value;
+    },
+    async operations(input, signal) {
+      const limit = input?.limit ?? 20;
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50) throw Object.assign(new Error('运行数量无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const value = await request('/operations' + (limit === 20 ? '' : '?limit=' + limit), 'GET', undefined, signal);
+      if (!validOperationList(value, limit)) throw invalidResponse();
+      return value;
+    },
+    async serviceCalls(input, signal) {
+      const limit = input?.limit ?? 50;
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw Object.assign(new Error('调用证据数量无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const value = await request('/service-calls' + (limit === 50 ? '' : '?limit=' + limit), 'GET', undefined, signal);
+      if (!validServiceCalls(value, limit)) throw invalidResponse();
+      return value;
+    },
+    async governance(input, signal) {
+      const hours = input?.staleAfterHours ?? 24;
+      if (!Number.isSafeInteger(hours) || hours < 1 || hours > 720) throw Object.assign(new Error('时效阈值无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const value = await request('/governance' + (hours === 24 ? '' : '?staleAfterHours=' + hours), 'GET', undefined, signal);
+      if (!validGovernance(value)) throw invalidResponse();
+      return value;
     },
     async list(input, signal) {
       const query = validatedQuery(input, 50, true), value = await request('/assets' + queryString(query), 'GET', undefined, signal);
