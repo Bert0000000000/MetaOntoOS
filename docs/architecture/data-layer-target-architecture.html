@@ -177,7 +177,7 @@
           </div>
           <div class="box">
             <span class="name">文件对象<span class="status status--done">已有</span></span>
-            <code>Supabase Storage 私有 bucket，内容寻址；主库已无 bytea 列</code>
+            <code>Supabase Storage 私有 bucket，内容寻址；主库已无 bytea 列，storage.objects 登记随上传写入并已回填</code>
           </div>
         </div>
         <p class="aside"><strong>目标不是把所有数据放进图。</strong>订单账本、批量事实、文件和向量有各自的访问模式；图只承担本体域权威，外部系统仍持有自己的业务事实。现在本体权威可切到图，交易与事实仍在 PostgreSQL，文件已在对象存储。</p>
@@ -254,7 +254,7 @@
     <div class="note">
       <h2>已经就位的前置条件</h2>
       <p>工作区单根与外键、派生表只读授权、迁移单一清单、内核授权租约——这些是切换的地基，已经完成。</p>
-      <p>文件已外置到内容寻址的对象存储，主库不再有 bytea 列；全文检索具备存储、HTTP 接口与字段级过滤，知识库已有文档入库/切片/引用，向量嵌入仍未接。</p>
+      <p>文件已外置到内容寻址的对象存储，主库不再有 bytea 列，对象登记表随上传写入并已回填存量；全文检索具备存储、HTTP 接口与字段级过滤，知识库已有文档入库/切片/引用，向量嵌入仍未接。</p>
     </div>
   </section>
 

@@ -762,6 +762,38 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:recognition
 - 证据表 append-only：没有删除接口，清理只能由表属主执行。
 - 知识库页面未在浏览器里实际点过（本机预览未启用）。
 
+## 目标模式第五轮：文件对象登记表接线（2026-11-02）
+
+**完成条件**
+
+1. 新上传在写附件行的同时登记 `metaontoos_storage.objects`，同一内容重复上传不重复登记。
+2. 存量已外置附件回填，登记表覆盖每个 `(workspace, sha256)`。
+3. 登记与附件在同一事务写入，不会留下只有登记、没有附件的行。
+
+**改动**
+
+- `RecognitionRepository.create`：附件行与登记行同事务写入；`on conflict (workspace_id,sha256) do nothing` 保持 append-only 与幂等。
+- `scripts/backfill-object-registry.ts` + `npm run backfill:object-registry`：按附件的 `storage_key` 从对象存储取长度回填；对象缺失会报告并跳过，可重复执行。
+- `0032_storage_registry_cascade.sql`：登记表外键改为 `ON DELETE CASCADE`。RESTRICT 会让"删除工作区"被簿记行挡住，进而让所有上传路径的测试清理失败；簿记应随工作区删除，桶内孤儿对象留给生命周期处理。
+- 识别 API 测试增加登记断言。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| `tests/recognition-api.test.ts` | 4/4：上传后 1 行登记、重复上传仍 1 行、size/key 正确 |
+| `tests/recognition-workflow/index/review-recovery/engine-database` | 6/6 |
+| `tests/recognition-link-database / code-conflict / data-repository` | 17/17 |
+| 本机回填 `local-ontology` | 6 附件 / 2 个 sha → 登记 **2 行**，缺失 **0** |
+| 回填幂等 | 已存在的 sha 不再插入 |
+| 残留 | 一个被杀测试留下的 `test-engine-db-*` 工作区对象缺失，脚本报告 `missing 1` 后继续 |
+
+**边界**
+
+- 登记表是簿记，不是权威；生产桶的 CA、生命周期与清理策略仍未做。
+- 被杀测试遗留的测试工作区未清理，不属于产品数据。
+
+
 
 
 

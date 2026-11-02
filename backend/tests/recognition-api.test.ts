@@ -33,6 +33,10 @@ test('parsed rows are stored once and published file previews read the same immu
   await shared.load();let task=(await request('POST','recognition/tasks',upload)).json<RecognitionTask>();
   assert.match(task.files[0].dataSetId!,/^[a-f0-9]{64}$/);
   const duplicate=(await request('POST','recognition/tasks',upload)).json<RecognitionTask>();assert.equal(duplicate.files[0].dataSetId,task.files[0].dataSetId);
+  const [registry]=await admin`select count(*)::int as n,min(size)::int as size,min(storage_key) as key from metaontoos_storage.objects where workspace_id=${scope}`;
+  assert.equal(registry.n,1,'the same bytes register one object row even after a duplicate upload');
+  assert.equal(registry.size,Buffer.from(upload.files[0].base64,'base64').length);
+  assert.match(registry.key,/^test-recognition-[a-f0-9-]+\/[a-f0-9]{64}$/);
   const equivalent=await request('POST',`recognition/tasks/${duplicate.id}/prepare`,{revision:duplicate.revision,selections:[{fileId:duplicate.files[0].id,sheet:'CSV',headerRow:1,rowStart:2,rowEnd:3,columnStart:1,columnEnd:2}]});assert.equal(equivalent.statusCode,200,equivalent.body);assert.equal(equivalent.json().files[0].dataSetId,task.files[0].dataSetId,'an explicit full range and implicit default resolve to the same stored rows');
   const [counts]=await admin`select (select count(*)::int from metaontoos_ontology.recognition_data_sets where workspace_id=${scope}) as datasets,(select count(*)::int from metaontoos_ontology.recognition_data_rows where workspace_id=${scope}) as rows`;
   assert.deepEqual(counts,{datasets:1,rows:2});
@@ -74,7 +78,7 @@ test('parsed rows are stored once and published file previews read the same immu
   const runtime=postgres(local.databaseUrl,{max:1,onnotice:()=>{}});
   try{await runtime.begin(async tx=>{await tx`select set_config('metaontoos.workspace_id',${'foreign-'+randomUUID()},true),set_config('metaontoos.operator_id',${local.operatorId},true)`;assert.equal((await tx`select * from metaontoos_ontology.recognition_data_rows where dataset_id=${task.files[0].dataSetId!}`).length,0);});}finally{await runtime.end();}
  }finally{
-  await app.close();await shared.close();await repo.close();await admin.begin(async tx=>{for(const table of ['recognition_adoptions','recognition_attachments','recognition_tasks','draft_history','model_history','objects','drafts'])await tx.unsafe('delete from metaontoos_ontology.'+table+' where workspace_id=$1',[scope]);await tx`delete from metaontoos_ontology.workspaces where id=${scope}`;for(const table of ['history','secrets'])await tx.unsafe('delete from metaontoos_shared.'+table+' where workspace_id=$1',[scope]);await tx`delete from metaontoos_shared.workspaces where id=${scope}`;});await admin.end();
+  await app.close();await shared.close();await repo.close();await admin.begin(async tx=>{for(const table of ['recognition_adoptions','recognition_attachments','recognition_tasks','draft_history','model_history','objects','drafts'])await tx.unsafe('delete from metaontoos_ontology.'+table+' where workspace_id=$1',[scope]);await tx`delete from metaontoos_ontology.workspaces where id=${scope}`;await tx.unsafe('delete from metaontoos_storage.objects where workspace_id=$1',[scope]);for(const table of ['history','secrets'])await tx.unsafe('delete from metaontoos_shared.'+table+' where workspace_id=$1',[scope]);await tx`delete from metaontoos_shared.workspaces where id=${scope}`;});await admin.end();
  }
 });
 
@@ -98,7 +102,7 @@ test('background start returns a durable running task before inference and finis
   assert.equal(finished.status,'ready');assert.equal(finished.candidates.length,1);assert.equal(finished.workflow?.step,3);assert.equal(calls,1);
   assert.equal((await server.inject({method:'POST',url:'/api/ontology/recognition/tasks/'+task.id+'/start',payload:{revision:finished.revision}})).statusCode,401);
  }finally{
-  if(task)release(candidateResult(task));await app.close();await shared.close();await admin.begin(async tx=>{for(const table of ['recognition_adoptions','recognition_attachments','recognition_tasks','draft_history','model_history','objects','drafts'])await tx.unsafe('delete from metaontoos_ontology.'+table+' where workspace_id=$1',[scope]);await tx`delete from metaontoos_ontology.workspaces where id=${scope}`;for(const table of ['history','secrets'])await tx.unsafe('delete from metaontoos_shared.'+table+' where workspace_id=$1',[scope]);await tx`delete from metaontoos_shared.workspaces where id=${scope}`;});await admin.end();
+  if(task)release(candidateResult(task));await app.close();await shared.close();await admin.begin(async tx=>{for(const table of ['recognition_adoptions','recognition_attachments','recognition_tasks','draft_history','model_history','objects','drafts'])await tx.unsafe('delete from metaontoos_ontology.'+table+' where workspace_id=$1',[scope]);await tx`delete from metaontoos_ontology.workspaces where id=${scope}`;await tx.unsafe('delete from metaontoos_storage.objects where workspace_id=$1',[scope]);for(const table of ['history','secrets'])await tx.unsafe('delete from metaontoos_shared.'+table+' where workspace_id=$1',[scope]);await tx`delete from metaontoos_shared.workspaces where id=${scope}`;});await admin.end();
  }
 });
 test('real recognition API/DB persistence, forced RLS, original readback, selective atomic adoption and idempotency',async()=>{
@@ -251,7 +255,7 @@ test('real recognition API/DB persistence, forced RLS, original readback, select
     assert.equal((await request('POST','/tasks',upload)).statusCode,403);
   }finally{
     await app.close();await baseRepo.close();await shared.close();
-    await admin.begin(async tx=>{for(const table of ['recognition_adoptions','recognition_attachments','recognition_tasks','draft_history','model_history','objects','drafts'])await tx.unsafe(`delete from metaontoos_ontology.${table} where workspace_id=$1`,[scope]);await tx`delete from metaontoos_ontology.workspaces where id=${scope}`;for(const table of ['history','secrets'])await tx.unsafe(`delete from metaontoos_shared.${table} where workspace_id=$1`,[scope]);await tx`delete from metaontoos_shared.workspaces where id=${scope}`;});
+    await admin.begin(async tx=>{for(const table of ['recognition_adoptions','recognition_attachments','recognition_tasks','draft_history','model_history','objects','drafts'])await tx.unsafe(`delete from metaontoos_ontology.${table} where workspace_id=$1`,[scope]);await tx`delete from metaontoos_ontology.workspaces where id=${scope}`;await tx.unsafe(`delete from metaontoos_storage.objects where workspace_id=$1`,[scope]);for(const table of ['history','secrets'])await tx.unsafe(`delete from metaontoos_shared.${table} where workspace_id=$1`,[scope]);await tx`delete from metaontoos_shared.workspaces where id=${scope}`;});
     assert.equal(createHash('sha256').update(JSON.stringify(await admin`select snapshot from metaontoos_ontology.workspaces where id='local-ontology'`)).digest('hex'),before);await admin.end();
   }
 });
@@ -281,6 +285,6 @@ test('persist running before inference, cancellation wins late settlements, expl
     assert.equal((await server.inject({method:'GET',url:`/api/ontology/recognition/tasks/${initial.id}`,headers})).statusCode,403);
     assert.equal((await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources',headers})).statusCode,403);
   }finally{
-    await app.close();await shared.close();await admin.begin(async tx=>{for(const table of ['recognition_adoptions','recognition_attachments','recognition_tasks','draft_history','model_history','objects','drafts'])await tx.unsafe(`delete from metaontoos_ontology.${table} where workspace_id=$1`,[scope]);await tx`delete from metaontoos_ontology.workspaces where id=${scope}`;for(const table of ['history','secrets'])await tx.unsafe(`delete from metaontoos_shared.${table} where workspace_id=$1`,[scope]);await tx`delete from metaontoos_shared.workspaces where id=${scope}`;});await admin.end();
+    await app.close();await shared.close();await admin.begin(async tx=>{for(const table of ['recognition_adoptions','recognition_attachments','recognition_tasks','draft_history','model_history','objects','drafts'])await tx.unsafe(`delete from metaontoos_ontology.${table} where workspace_id=$1`,[scope]);await tx`delete from metaontoos_ontology.workspaces where id=${scope}`;await tx.unsafe(`delete from metaontoos_storage.objects where workspace_id=$1`,[scope]);for(const table of ['history','secrets'])await tx.unsafe(`delete from metaontoos_shared.${table} where workspace_id=$1`,[scope]);await tx`delete from metaontoos_shared.workspaces where id=${scope}`;});await admin.end();
   }
 });

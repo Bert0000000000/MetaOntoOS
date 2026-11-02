@@ -86,7 +86,13 @@ export class RecognitionRepository {
       if(!requestId||!fingerprintValue)throw new DomainError('识别任务写入冲突，请重新读取。',409,'REQUEST_CONFLICT');
       const existing=await this.requestTask(tx,scope.workspaceId,requestId,fingerprintValue);if(!existing)throw new DomainError('识别任务写入冲突，请重新读取。',409,'REQUEST_CONFLICT');return existing;
     }
-    for(const original of originals){const file=files.find(file=>file.id===original.fileId)!;await tx.execute(sql`insert into metaontoos_ontology.recognition_attachments(workspace_id,task_id,id,sha256,storage_key) values(${scope.workspaceId},${task.id},${file.id},${file.sha256},${storage.get(file.id)??null})`);}
+    for(const original of originals){
+      const file=files.find(file=>file.id===original.fileId)!,key=storage.get(file.id);
+      await tx.execute(sql`insert into metaontoos_ontology.recognition_attachments(workspace_id,task_id,id,sha256,storage_key) values(${scope.workspaceId},${task.id},${file.id},${file.sha256},${key??null})`);
+      // Content-addressed registry: one row per workspace+sha, first write wins. It is bookkeeping,
+      // so the same bytes uploaded again must not fail or rewrite the entry.
+      if(key)await tx.execute(sql`insert into metaontoos_storage.objects(workspace_id,sha256,size,content_type,storage_key) values(${scope.workspaceId},${file.sha256},${original.bytes.length},'application/octet-stream',${key}) on conflict (workspace_id,sha256) do nothing`);
+    }
     return task;
   },'write','write');}
   removeFile(id:string,fileId:string,revision:number):Promise<RecognitionTask>{return this.ontology.withRecognitionTransaction(async(tx,_current,scope)=>{

@@ -272,7 +272,7 @@
       <div class="body">
         <div class="row">
           <div class="box box--derived"><span class="name">Supabase Storage<span class="where">独立服务 · 已启用</span></span><code>私有 bucket · {workspace_id}/{sha256} 内容寻址</code></div>
-          <div class="box"><span class="name">主库只存引用</span><code>recognition_attachments.storage_key · 无 bytea 列</code></div>
+          <div class="box"><span class="name">主库只存引用</span><code>recognition_attachments.storage_key · 无 bytea 列 · storage.objects 登记</code></div>
         </div>
         <p class="aside">原件留在主库会拖慢备份与恢复，而恢复速度恰恰是数据层最要紧的指标。现在原件已在对象存储，主库只保留摘要与键。</p>
       </div>

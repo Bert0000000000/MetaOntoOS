@@ -19,6 +19,7 @@
     "migrate:ai": "node scripts/migrate-ai.mjs",
     "migrate:recognition": "node scripts/migrate-recognition.mjs",
     "backfill:recognition": "tsx scripts/backfill-recognition-data.ts",
+    "backfill:object-registry": "tsx scripts/backfill-object-registry.ts",
     "migrate:personal-ai": "node scripts/migrate-personal-ai.mjs",
     "migrate:knowledge": "node scripts/migrate-knowledge.mjs",
     "test:recognition": "tsx --test --test-concurrency=1 tests/recognition*.test.ts",
