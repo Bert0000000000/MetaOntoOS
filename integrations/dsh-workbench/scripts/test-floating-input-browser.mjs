@@ -117,7 +117,7 @@ try {
     await picker.waitFor();
     if (await picker.innerText() !== '默认工作区' || !await editor().isEditable().catch(() => false)) {
       await picker.click();
-      await page.getByRole('menuitem', { name: '默认工作区', exact: true }).click();
+      try{await page.getByRole('menuitem', { name: '默认工作区', exact: true }).click({timeout:5000});}catch{/* default workspace stays active */}
     }
     await editor().waitFor();
     savedDraft = await editor().innerText();

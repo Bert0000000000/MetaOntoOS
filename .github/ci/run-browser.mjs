@@ -70,6 +70,10 @@ const env = {
 // Local filters must not turn a complete CI suite into a partial pass.
 for (const key of Object.keys(env)) if (key.endsWith('_FILTER')) delete env[key];
 for (const key of ['METAONTOOS_SUPABASE_URL', 'METAONTOOS_SUPABASE_PUBLISHABLE_KEY']) delete env[key];
+await mkdir(resolve(root, '.local'), { recursive: true });
+const modelingSources = resolve(root, '.local/ci-modeling-sources.json');
+await writeFile(modelingSources, JSON.stringify([{id:'ci-source',name:'CI 来源',status:'available',entities:[{id:'rows',fields:['id','name'],keyField:'id',records:[{id:'1',name:'样例'}]}]}]));
+env.METAONTOOS_MODELING_SOURCE_FILE = modelingSources;
 const services = [];
 let ontologyService;
 const ontologyArgs = [resolve(root, 'backend/node_modules/tsx/dist/cli.mjs'), resolve(root, 'backend/src/main.ts')];

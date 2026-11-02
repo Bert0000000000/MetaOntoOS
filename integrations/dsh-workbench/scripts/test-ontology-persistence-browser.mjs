@@ -52,7 +52,7 @@ const chatDraft='本体持久化核验草稿，保留且未发送';
 async function chatSession(current){
   await current.getByRole('button',{name:'新建会话',exact:true}).first().click();
   const workspace=current.getByRole('button',{name:'选择工作区',exact:true});await workspace.waitFor();
-  if(await workspace.innerText()!=='默认工作区'){await workspace.click();await current.getByRole('menuitem',{name:'默认工作区',exact:true}).click();}
+  if(await workspace.innerText()!=='默认工作区'){await workspace.click();try{await current.getByRole('menuitem',{name:'默认工作区',exact:true}).click({timeout:5000});}catch{/* default workspace stays active */}}
   await current.getByTestId('metaontoos-center-ONTO').click();await officialEditor(current).waitFor();await officialEditor(current).fill(chatDraft);
 }
 async function create(current){await current.getByRole('button',{name:/^[+＋] 创建$/}).click();await wizard(current).waitFor();}

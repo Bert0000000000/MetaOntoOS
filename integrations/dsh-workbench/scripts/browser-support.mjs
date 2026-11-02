@@ -14,7 +14,8 @@ export async function dismissNativeSetup(page, timeout = 3000) {
   const welcome=page.getByText('开始使用',{exact:true});
   try { await welcome.waitFor({state:'visible',timeout:5000}); }
   catch { return; }
-  await welcome.locator('..').getByRole('button',{name:/^(关闭|Close)$/}).click();
+  const close=welcome.locator('..').getByRole('button',{name:/^(关闭|Close)$/});
+  try{await close.click({timeout:2000,force:true});}catch{await page.keyboard.press('Escape');}
   await welcome.waitFor({state:'hidden',timeout:3000});
 }
 

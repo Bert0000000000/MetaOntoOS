@@ -66,11 +66,11 @@ try {
     await page.getByTestId('platform-home').waitFor();
     for (const [id, name] of [['ONTO','本体中心'],['DATA','数据中心'],['AI','AI 中心'],['APP','应用中心'],['SHARED','共享配置']]) {
       await page.getByTestId(`metaontoos-center-${id}`).click();
-      await page.locator(`[data-metaontoos-main="${id}"]`).waitFor();
       if (id === 'ONTO') { await page.getByRole('button',{name:'既有建模'}).click(); await page.getByTestId('ontology-frontend').waitFor(); }
       else if(id==='SHARED')await page.getByTestId('shared-frontend').waitFor();
       else if(id==='AI')await page.getByTestId('ai-frontend').waitFor();
       else await page.locator(`[data-metaontoos-main="${id}"]`).getByRole('status').filter({hasText:'此功能暂未开放。'}).waitFor();
+      await page.locator(`[data-metaontoos-main="${id}"]`).waitFor();
       assert.equal(await page.locator(`[data-metaontoos-main="${id}"] iframe`).count(),0);
       assert.equal(await page.getByRole('button',{name:/原型/}).count(),0);
       await page.getByTestId('metaontoos-home').click();
