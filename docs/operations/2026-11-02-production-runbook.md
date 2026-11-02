@@ -124,3 +124,10 @@ curl -s http://127.0.0.1:3104/metrics -H "Authorization: Bearer <apiToken>"  # 2
 - 每个数据请求都会在 PG 事务内获取共享授权快照并做会话校验，固定开销明显；语义对象还要走一次图查询，尾延迟更高。
 - 语义读取有每分钟 120 次的调用方限流；上表语义对象只发了 50 次，未触发 429。
 - 若生产目标高于 ~10 rps/实例，需要先做连接池、缓存授权快照与分页查询优化，再谈扩容。
+
+## 10 本地嵌入验收服务（仅本地）
+
+`tools/local-embedding/server.mjs` 监听 `127.0.0.1:5901`，提供 OpenAI 兼容 `/v1/embeddings`，
+使用真实 MiniLM（384 维/余弦）。它只用于本地验收，不是生产组件；生产配置模型后运行
+`npm run ensure:knowledge-ann --prefix backend` 建对应维度的 HNSW 索引。停止该服务会让本地
+`/api/knowledge/similar` 返回提供方失败（503），组合检索仍保留词形结果。

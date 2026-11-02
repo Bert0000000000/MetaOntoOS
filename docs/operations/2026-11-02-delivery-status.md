@@ -60,7 +60,7 @@
 | 健康/就绪、日志、指标 | `/health`、`/metrics`（宿主令牌）、journald/Compose 日志 |
 | 发布与回滚 runbook | [运行手册](2026-11-02-production-runbook.md) |
 
-**生产部署未执行。** CI 的 `Browser (website and official dsh)` 仍有 alpha.5 原生 UI 导航差异；按用户要求暂停追绿。
+**生产部署未执行。** 被暂停的 CI 运行（`f989d613`）最终在 `Browser (website and official dsh)` 失败，`Source tests and builds` 被取消，发布门禁未满足；按用户要求暂停追绿。
 
 ## D7 迁移（G5）
 
