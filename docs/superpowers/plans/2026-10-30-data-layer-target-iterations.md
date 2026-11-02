@@ -1199,3 +1199,19 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:recognition
 - 没有进程内调度器；需要外部 cron/Job 读取计划并用每个到期槽位稳定的 `requestId` 调用运行，运行自身的租约与尝试上限负责并发与重试。
 - 到期判断只看最近成功；失败运行不会推迟下一次到期，这是有意的（持续失败应继续重试直到上限）。
 - 计划不是权威运行状态，运行历史仍在 `integration_runs`。
+
+### 运行实例冒烟（`f989d613`，2026-11-02）
+
+| 接口 | 结果 |
+| --- | --- |
+| `GET /api/data/operations?limit=5` | **200**，返回 5 条映射/集成运行 |
+| `GET /api/data/governance` | **200**，`modelSource:'kernel'`、`coverage:null`、`KERNEL_MODEL_READER_PENDING`（本机配置了内核，符合边界） |
+| `GET /api/data/service-calls?limit=10` | **200**，包含 `semantic GET /api/data/semantic/paths 200` 证据 |
+| `GET /api/data/integration/schedules` | **200**，`items:[]`（没有启用计划的数据集） |
+| `POST /api/knowledge/combined` | **200**，`lexical.configured:true`、`semantic.configured:false` 且原因 `EMBEDDING_NOT_CONFIGURED` |
+| `GET /api/data/semantic/paths` | **200**，空路径（已发布模型无关系） |
+| `GET /metrics` | **200**，40 行，含请求计数 |
+| 宿主 `data-api/*` 四个新路径 | **200** |
+| 宿主 `knowledge-api/combined` | **200** |
+
+首次 POST 组合检索返回 403 是缺少同源 `Origin` 头，加上后 200；这是既有守卫行为，不是接口缺陷。
