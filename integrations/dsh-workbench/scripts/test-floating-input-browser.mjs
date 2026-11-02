@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {createOntologySeed} from '../../../frontend/packages/workbench/src/services/ontology-service.ts';
+import {dismissNativeSetup} from './browser-support.mjs';
 
 const require = createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE || 'C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
 const { chromium } = require('playwright');
@@ -101,11 +102,7 @@ async function canvasEnd() {
 try {
   await page.goto(runtime.entryUrl, { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: '进入本地预览', exact: true }).click();
-  for (let index = 0; index < 3; index++) {
-    const button = page.getByRole('button', { name: /^(继续|稍后配置)$/ }).first();
-    try { await button.waitFor({ state: 'visible', timeout: 1500 }); } catch { break; }
-    await button.click();
-  }
+  await dismissNativeSetup(page);
   if(await page.getByTestId('metaontoos-home').count())await page.getByTestId('metaontoos-home').click();
   await page.getByTestId('platform-home').waitFor();
   await check('首页输入区悬浮在主区内，侧栏保持整页高度', async () => {

@@ -61,12 +61,13 @@ try {
   });
   await check('刷新恢复星图首页，五中心只进入业务页面或未开放状态', async () => {
     await page.reload();
-    await page.getByTestId('platform-home').waitFor();
     await onboarding();
+    if(await page.getByTestId('metaontoos-home').count())await page.getByTestId('metaontoos-home').click();
+    await page.getByTestId('platform-home').waitFor();
     for (const [id, name] of [['ONTO','本体中心'],['DATA','数据中心'],['AI','AI 中心'],['APP','应用中心'],['SHARED','共享配置']]) {
       await page.getByTestId(`metaontoos-center-${id}`).click();
       await page.locator(`[data-metaontoos-main="${id}"]`).waitFor();
-      if (id === 'ONTO') await page.getByTestId('ontology-frontend').waitFor();
+      if (id === 'ONTO') { await page.getByRole('button',{name:'既有建模'}).click(); await page.getByTestId('ontology-frontend').waitFor(); }
       else if(id==='SHARED')await page.getByTestId('shared-frontend').waitFor();
       else if(id==='AI')await page.getByTestId('ai-frontend').waitFor();
       else await page.locator(`[data-metaontoos-main="${id}"]`).getByRole('status').filter({hasText:'此功能暂未开放。'}).waitFor();
