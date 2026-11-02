@@ -1,0 +1,126 @@
+# 数据中心生产运行手册
+
+日期：2026-11-02。适用：腾讯云生产主机 `192.144.136.178`（nginx + systemd + Docker Compose）。
+发布入口：[`.github/workflows/tencent-deploy.yml`](../../.github/workflows/tencent-deploy.yml)；构建顺序见 [`infra/tencent/release.sh`](../../infra/tencent/release.sh)。
+
+## 1 拓扑
+
+| 组件 | 形态 | 位置 |
+| --- | --- | --- |
+| 官网与工作台 | 静态构建 + Node 网关，systemd | `/srv/metaontoos/current`，`127.0.0.1:9080` |
+| 业务 API | NestJS/Fastify，systemd | `127.0.0.1:3104`，配置 `/srv/metaontoos/shared/backend-config.json` |
+| PostgreSQL / Auth | Docker Compose | `127.0.0.1:56422` / `56421` |
+| Neo4j | Docker Compose | `127.0.0.1:56643` |
+| 对象存储（MinIO） | Docker Compose | `127.0.0.1:59000`，卷 `metaontoos_storage_data` |
+| TLS | Let's Encrypt，SAN 为 IP `192.144.136.178` | nginx `:443` |
+
+所有数据服务只绑定 loopback；公网只暴露 nginx。发布控制器为受限 SSH 命令（`metaontoos-ci`），只接受
+`release SHA SHA256`、`status SHA`、`rollback`。
+
+## 2 发布
+
+1. `main` 上 CI 通过（source、prototype-browser、platform-browser 全绿）。
+2. 把仓库变量 `TENCENT_DEPLOY_ENABLED` 设为 `true`。
+3. 手动触发：`gh workflow run tencent-deploy.yml -f operation=deploy`。
+4. 工作流会：核对当前 main 与同 SHA 的成功 CI → 只打包已提交对象 → 走受限 SSH 控制器 → 服务器上依次执行
+   `cloud_config --ensure-storage` → `ontology_cloud prepare` → 启动 db/auth/storage → 建桶并校验 →
+   `pg_dumpall` 备份 → 两阶段迁移（0030 前回填原件）→ 启动 Neo4j → 切换 `current` → 重启 API/网关 →
+   `verify.mjs` → 写入 `state/current-release.json`。
+5. 发布完成后工作流检查公网 `/_metaontoos/release.json` 与 HTML；`TENCENT_PUBLIC_URL=https://192.144.136.178`。
+6. 发布结束把 `TENCENT_DEPLOY_ENABLED` 设回 `false`，避免下次 CI 自动发布。
+
+**失败语义：** 迁移在事务内执行；0030 在仍有未外置原件时拒绝执行。切换前失败不会改动 `current`；
+切换后验证失败会自动切回 `previous`（应用回滚，不自动回滚数据库）。
+
+## 3 回滚
+
+```
+gh workflow run tencent-deploy.yml -f operation=rollback
+```
+
+- 只恢复上一个已验证应用与 `previous` 指针，保留现有数据库。
+- 数据库迁移**不会**自动回退。若迁移不向后兼容，先评估并用 `pre-<sha>.sql` 恢复（见 §4）。
+- 回滚后再次发布同一个旧 SHA 会被拒绝；需要新的 main 提交。
+
+## 4 备份与恢复
+
+| 权威 | 备份 | 位置 |
+| --- | --- | --- |
+| PostgreSQL | 每次发布前 `pg_dumpall` | `/srv/metaontoos/backups/pre-<sha>.sql` |
+| Neo4j | 停写冷拷贝数据卷（Community 无在线备份） | 发布外单独执行 |
+| 对象存储 | `mc mirror` 桶到备份目录 | 发布外单独执行 |
+
+**PostgreSQL 还原演练：**
+
+```
+docker compose ... exec -T db createdb -U postgres restore_probe
+docker compose ... exec -T db pg_restore -U postgres -d restore_probe --no-owner --no-privileges < pre-<sha>.sql
+# 对比 17 张关键表行数后删除 restore_probe
+```
+
+**Neo4j 还原演练：** 停 `ontology` 容器 → 复制 `metaontoos_ontology_data` 卷 → 用同一镜像在新的卷上启动 →
+用认证查询比对节点计数 → 删除临时实例。
+
+**对象存储还原演练：** `mc mirror --overwrite local/originals /tmp/originals-backup` → 导出 →
+在新 MinIO 实例建桶后 `mc mirror` 回去 → 逐对象读回并校验 sha256。
+
+2026-11-02 本地等价演练：对象 100/100、PostgreSQL 17 张表行数一致、Neo4j 5,618 实体 / 96 派生节点一致。
+
+## 5 冒烟检查
+
+```
+curl -s https://192.144.136.178/_metaontoos/release.json   # revision 必须等于发布 SHA
+curl -s -o /dev/null -w '%{http_code}\n' https://192.144.136.178/          # 200
+curl -s -o /dev/null -w '%{http_code}\n' https://192.144.136.178/login     # 200
+curl -s http://127.0.0.1:3104/metrics -H "Authorization: Bearer <apiToken>"  # 200 text/plain，有计数
+```
+
+`verify.mjs` 还会核对：未知身份被拒、跨域登录被拒、应用数据库角色无高权限、工作区 RLS、数据中心的
+映射与语义表可读写。
+
+## 6 故障处理
+
+| 症状 | 先看 | 处理 |
+| --- | --- | --- |
+| 发布卡在 `prepare_data` | `state/logs/<sha>.log` | 迁移校验和不一致 → 不要重基线；磁盘/镜像拉取失败 → 恢复环境后重新发布 |
+| 0030 拒绝执行 | 备份与 `recognition_attachments.storage_key` | 说明仍有原件未外置；不要手工删列，先运行回填 |
+| API 启动失败 | `journalctl -u metaontoos-api` | 配置属主是否为 ubuntu、对象存储配置是否有效 |
+| 登录 5xx | `metaontoos-auth` 容器、`/auth/v1/health` | 重启 auth；检查 DB 连接 |
+| 语义服务 503 | `ontology` 容器、`/db/neo4j/query/v2` | 冷 JVM 就绪最多 240 秒；证书/口令变化需 `ontology_cloud verify` |
+| 上传 503 | `metaontoos-storage-1`、桶是否存在 | `node infra/tencent/storage_bucket.mjs` |
+| 证书到期 | `openssl s_client -connect 192.144.136.178:443` | 续期后重跑 `install_runtime.py` |
+
+## 7 凭据与轮换
+
+- `shared/backend-config.json`、`infrastructure.env`、`ontology.env`、`database-admin.json` 均为 0600，属主 ubuntu。
+- 对象存储凭据由 `cloud_config.py --ensure-storage` 生成一次；轮换需同步改 `infrastructure.env` 与 `backend-config.json` 后重启 storage 与 API。
+- 宿主令牌（`apiToken`）是外部调用的唯一边界；轮换后需同步更新抓取端与宿主。
+- 不提交任何 `shared/` 内容到版本库。
+
+## 8 已知限制
+
+- 没有真实嵌入模型：`/api/knowledge/similar` 返回 `422 EMBEDDING_NOT_CONFIGURED`，没有 ANN。
+- Neo4j Community 只有冷备份；恢复窗口等于停写时长。
+- 对象存储为单机卷，没有跨区复制与生命周期策略。
+- 指标是单进程内存态，`/metrics` 需要宿主令牌；没有分位桶与告警规则。
+- 真实业务数据 UAT 与外部消费方演练尚未完成。
+
+## 9 容量与负载（2026-11-02，本地等价环境）
+
+本机固定实例（Windows + Docker Desktop，单 API 进程，PostgreSQL/Neo4j 同机），并发 8（语义对象并发 5）：
+
+| 路径 | 请求 | 吞吐 | p50 | p95 | p99 | 状态 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `GET /api/data/operations` | 200 | 9.6 rps | 833 ms | 1075 ms | 1223 ms | 200×200 |
+| `GET /api/data/governance` | 200 | 9.7 rps | 825 ms | 1116 ms | 1166 ms | 200×200 |
+| `GET /api/data/service-calls` | 200 | 9.6 rps | 841 ms | 1093 ms | 1149 ms | 200×200 |
+| `POST /api/knowledge/combined` | 200 | 8.7 rps | 909 ms | 1035 ms | 1048 ms | 200×200 |
+| `GET /metrics` | 200 | 12.6 rps | 608 ms | 749 ms | 781 ms | 200×200 |
+| `GET /api/data/semantic/objects` | 50 | 3.7 rps | 933 ms | 4232 ms | 4490 ms | 200×50 |
+
+**结论与限制：**
+
+- 这是本地单进程、同机数据库的结果，不是生产容量承诺；生产要以目标机器与真实数据量重跑。
+- 每个数据请求都会在 PG 事务内获取共享授权快照并做会话校验，固定开销明显；语义对象还要走一次图查询，尾延迟更高。
+- 语义读取有每分钟 120 次的调用方限流；上表语义对象只发了 50 次，未触发 429。
+- 若生产目标高于 ~10 rps/实例，需要先做连接池、缓存授权快照与分页查询优化，再谈扩容。

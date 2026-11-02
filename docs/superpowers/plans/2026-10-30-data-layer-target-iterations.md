@@ -1215,3 +1215,28 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:recognition
 | 宿主 `knowledge-api/combined` | **200** |
 
 首次 POST 组合检索返回 403 是缺少同源 `Origin` 头，加上后 200；这是既有守卫行为，不是接口缺陷。
+
+## 目标模式第十九轮：本地容量基线与统一部署准备（2026-11-02）
+
+**完成条件**
+
+1. 关键读路径在本地等价环境有可复现的吞吐/延迟基线，并明确它不是生产承诺。
+2. P1 全部能力在运行实例与宿主代理上冒烟通过。
+3. CI 暂停追绿（用户裁定），统一部署等待门禁恢复后一次完成。
+
+**实测**
+
+| 路径（并发 8） | 吞吐 | p95 |
+| --- | --- | --- |
+| 运行中心 `/api/data/operations` | 9.6 rps | 1075 ms |
+| 治理 `/api/data/governance` | 9.7 rps | 1116 ms |
+| 调用证据 `/api/data/service-calls` | 9.6 rps | 1093 ms |
+| 组合检索 `/api/knowledge/combined` | 8.7 rps | 1035 ms |
+| 指标 `/metrics` | 12.6 rps | 749 ms |
+| 语义对象（并发 5） | 3.7 rps | 4232 ms |
+
+**边界**
+
+- 本地 Windows + Docker、单进程、同机数据库；不能当作生产容量结论。
+- 语义对象尾延迟主要来自每次图查询与授权租约；生产需要复测并决定是否加缓存/预处理。
+- CI 的浏览器门禁仍有既有 alpha.5 导航差异未全部收敛；按用户要求暂停，不据此宣称生产就绪。
