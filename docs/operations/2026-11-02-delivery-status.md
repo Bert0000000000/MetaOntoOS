@@ -54,7 +54,7 @@
 
 | 要求 | 状态 |
 | --- | --- |
-| 生产构建可复现 | 发布脚本固定依赖、镜像摘要；CI `Source tests and builds` 通过 |
+| 生产构建可复现 | 发布脚本固定依赖、镜像摘要；同一 SHA 两次 bundle 字节级一致（`2a8d7cc4…`，3298 文件）；CI `Source tests and builds` 通过 |
 | 配置与密钥不落仓库 | 满足；`shared/` 私有文件、0600、属主保留 |
 | TLS 受信 CA | 生产为 Let's Encrypt IP 证书（SAN=192.144.136.178）；`sslip.io` 域名被 DNSPod 拦截 |
 | 迁移作为发布步骤 | `release.sh` 两阶段迁移 + 回填；`manifest.json` 单一清单 |

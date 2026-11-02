@@ -131,3 +131,14 @@ curl -s http://127.0.0.1:3104/metrics -H "Authorization: Bearer <apiToken>"  # 2
 使用真实 MiniLM（384 维/余弦）。它只用于本地验收，不是生产组件；生产配置模型后运行
 `npm run ensure:knowledge-ann --prefix backend` 建对应维度的 HNSW 索引。停止该服务会让本地
 `/api/knowledge/similar` 返回提供方失败（503），组合检索仍保留词形结果。
+
+## 11 发布包可复现验证（本地，2026-11-02）
+
+用 `infra/tencent/bundle.py` 对完整提交 `65b51c3f596113032e5e1829f05a250efef7c29e` 连续构建两次：
+
+```
+2a8d7cc4d3023933275feba4c164aeb9eb81b578939dd43d830cd76a9d879763  a.tar.gz
+2a8d7cc4d3023933275feba4c164aeb9eb81b578939dd43d830cd76a9d879763  b.tar.gz
+```
+
+两次字节级一致，共 3298 个文件，包含 `0034_columnar_snapshots.sql`、`src/data/columnar.ts` 与列式快照 UI。这证明发布包只由已提交对象生成且可复现；它不等于生产部署已完成。
