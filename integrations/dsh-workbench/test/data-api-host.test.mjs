@@ -303,3 +303,21 @@ test('integration schedules are a fixed GET route without query parameters',asyn
  assert.equal((await f.get('/integration/schedules?x=1')).status,400);
  assert.equal(f.seen.length,1);
 });
+
+test('columnar export, listing and query use fixed routes',async t=>{
+ const f=await fixture(t);
+ f.respond(200,JSON.stringify({id:'44444444-4444-4444-8444-444444444444',sourceKind:'asset',sourceId:table,sha256:'a'.repeat(64),storageKey:'ws/'+'a'.repeat(64),rowCount:2,columns:[{id:'column-1',name:'编号',type:'string'}],createdAt:'2026-11-02T00:00:00.000Z'}));
+ assert.equal((await f.send('/assets/'+table+'/columnar','POST',{})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/assets/'+table+'/columnar');
+ assert.equal(f.seen.at(-1).method,'POST');
+ f.respond(200,JSON.stringify({items:[]}));
+ assert.equal((await f.get('/columnar')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/columnar');
+ f.respond(200,JSON.stringify({snapshotId:'44444444-4444-4444-8444-444444444444',columns:[{id:'column-1',name:'编号',type:'string'}],rows:[],pagination:{page:1,pageSize:20,total:0,totalPages:1},aggregate:null,complete:true}));
+ assert.equal((await f.send('/columnar/44444444-4444-4444-8444-444444444444/query','POST',{page:1,pageSize:20})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/columnar/44444444-4444-4444-8444-444444444444/query');
+ assert.equal((await f.get('/assets/'+table+'/columnar')).status,405);
+ assert.equal((await f.get('/columnar?x=1')).status,400);
+ assert.equal((await f.get('/columnar/not-a-uuid/query')).status,404);
+ assert.equal(f.seen.length,3);
+});

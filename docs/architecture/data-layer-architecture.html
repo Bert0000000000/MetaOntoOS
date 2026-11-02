@@ -276,6 +276,7 @@
         <div class="row">
           <div class="box box--derived"><span class="name">对象存储<span class="where">独立服务 · 本地 Supabase / 生产 S3·MinIO</span></span><code>私有 bucket · {workspace_id}/{sha256} 内容寻址 · 发布前建桶并校验往返</code></div>
           <div class="box"><span class="name">主库只存引用</span><code>recognition_attachments.storage_key · 无 bytea 列 · storage.objects 登记</code></div>
+          <div class="box box--derived"><span class="name">列式事实快照<span class="where">对象存储 · 已接入</span></span><code>Parquet · 清单 data.columnar_snapshots · 过滤/排序/聚合 · 隐藏字段不进入快照</code></div>
         </div>
         <p class="aside">原件留在主库会拖慢备份与恢复，而恢复速度恰恰是数据层最要紧的指标。现在原件已在对象存储，主库只保留摘要与键。生产栈新增只绑定 loopback 的 MinIO；`0030` 删列前先把剩余字节上传、读回校验、写入登记行。演练结果：对象级备份还原 100/100，PostgreSQL 17 张关键表行数一致，Neo4j 节点计数一致。</p>
       </div>

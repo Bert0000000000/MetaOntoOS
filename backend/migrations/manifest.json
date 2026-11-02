@@ -222,6 +222,12 @@
       "groups": [
         "data"
       ]
+    },
+    {
+      "name": "0034_columnar_snapshots.sql",
+      "groups": [
+        "data"
+      ]
     }
   ]
 }

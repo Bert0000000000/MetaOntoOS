@@ -1,0 +1,70 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
+import postgres from 'postgres';
+import {drizzle} from 'drizzle-orm/postgres-js';
+import {readConfig} from '../src/config.ts';
+import {DataRepository} from '../src/data/repository.ts';
+import {SharedRepository} from '../src/shared/repository.ts';
+import {OntologyRepository} from '../src/ontology/repository.ts';
+import {RecognitionRepository} from '../src/recognition/repository.ts';
+import {RecognitionServiceImpl} from '../src/recognition/service.ts';
+import {memoryObjectStore} from './helpers/memory-object-store.ts';
+import * as schema from '../src/ontology/schema.ts';
+
+test('a table asset exports to Parquet, is queryable, and hidden columns never enter or leave it',async()=>{
+  if(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS!=='true')throw new Error('Explicit disposable-workspace mutation opt-in is required.');
+  const source=await readConfig(),scope='test-columnar-'+randomUUID(),config={...source,workspaceId:scope,auth:undefined};
+  const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}});
+  const shared=new SharedRepository(config),ontology=new OntologyRepository(config),memory=memoryObjectStore();
+  const client=postgres(config.databaseUrl,{max:2,onnotice:()=>{}}),data=new DataRepository(config,{client,db:drizzle(client,{schema}),objectStore:memory.store});
+  const recognition=new RecognitionServiceImpl(new RecognitionRepository(ontology,memory.store));
+  try{
+    await shared.load();await ontology.load();
+    const csv='编号,金额\nA,10\nB,20.5\nC,30\nD,\n';
+    await recognition.create({entry:'upload',files:[{name:'orders.csv',base64:Buffer.from(csv).toString('base64')}]});
+    const catalog=await data.list({}),asset=catalog.items.find(item=>item.kind==='table'&&item.rowCount===4);
+    assert.ok(asset,'the uploaded table must be discoverable');
+    const snapshot=await data.exportColumnar(asset.id);
+    assert.equal(snapshot.sourceKind,'asset');assert.equal(snapshot.sourceId,asset.id);assert.equal(snapshot.rowCount,4);
+    assert.equal(snapshot.sha256.length,64);assert.deepEqual(snapshot.columns.map(column=>column.name),['编号','金额']);
+    assert.equal(snapshot.columns[1].type,'number');
+    assert.deepEqual((await data.columnar()).items.map(item=>item.id),[snapshot.id]);
+    const idColumn=snapshot.columns[0].id,amountColumn=snapshot.columns[1].id;
+    const sum=await data.queryColumnar(snapshot.id,{aggregate:{kind:'sum',columnId:amountColumn},page:1,pageSize:10});
+    assert.equal(sum.snapshotId,snapshot.id);assert.equal(sum.aggregate!.value,60.5);assert.equal(sum.aggregate!.invalidRows,0);
+    const filtered=await data.queryColumnar(snapshot.id,{filters:[{columnId:idColumn,op:'contains',value:'B'}],page:1,pageSize:10});
+    assert.equal(filtered.pagination.total,1);assert.deepEqual(filtered.rows[0].values,['B','20.5']);
+    assert.equal((await data.exportColumnar(asset.id)).id,snapshot.id,'the same content reuses the snapshot');
+    const state=(await shared.load()).state;
+    const role='columnar-hidden-'+randomUUID();
+    let next=state;
+    next=(await shared.command({revision:next.revision,action:'role-save',payload:{id:role,name:'隐藏金额',grants:[{resourceId:'data',actions:['read','write'],effect:'allow',recordScope:'all',hiddenFields:['金额']}]}})).state;
+    next=(await shared.command({revision:next.revision,action:'role-publish',payload:{id:role}})).state;
+    next=(await shared.command({revision:next.revision,action:'member-save',payload:{id:config.operatorId,name:'工作台操作员',kind:'human',email:'',roleIds:['administrator',role],delegateId:''}})).state;
+    await assert.rejects(data.queryColumnar(snapshot.id,{filters:[{columnId:amountColumn,op:'notEmpty'}],page:1,pageSize:10}),{status:403,code:'DATA_FIELD_FORBIDDEN'});
+    const masked=await data.queryColumnar(snapshot.id,{page:1,pageSize:10});
+    assert.deepEqual(masked.columns.map(column=>column.name),['编号']);
+    assert.deepEqual(masked.rows[0].values,['A']);
+  }finally{
+    await client.end();await shared.close();await ontology.close();
+    await admin.begin(async tx=>{
+      await tx`delete from metaontoos_data.columnar_snapshots where workspace_id=${scope}`;
+      await tx`delete from metaontoos_storage.objects where workspace_id=${scope}`;
+      await tx`delete from metaontoos_ontology.recognition_attachments where workspace_id=${scope}`;
+      await tx`delete from metaontoos_ontology.recognition_adoptions where workspace_id=${scope}`;
+      await tx`delete from metaontoos_ontology.recognition_data_rows where workspace_id=${scope}`;
+      await tx`delete from metaontoos_ontology.recognition_data_sets where workspace_id=${scope}`;
+      await tx`delete from metaontoos_ontology.recognition_tasks where workspace_id=${scope}`;
+      await tx`delete from metaontoos_ontology.draft_history where workspace_id=${scope}`;
+      await tx`delete from metaontoos_ontology.model_history where workspace_id=${scope}`;
+      await tx`delete from metaontoos_ontology.objects where workspace_id=${scope}`;
+      await tx`delete from metaontoos_shared.secrets where workspace_id=${scope}`;
+      await tx`delete from metaontoos_shared.history where workspace_id=${scope}`;
+      await tx`delete from metaontoos_ontology.workspaces where id=${scope}`;
+      await tx`delete from metaontoos_shared.workspaces where id=${scope}`;
+    });
+    await admin.end();
+  }
+});

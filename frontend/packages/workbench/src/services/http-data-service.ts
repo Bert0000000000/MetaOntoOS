@@ -1,7 +1,7 @@
 import type {
   DataAsset, DataAssetDetail, DataAssetUpdate, DataCatalog, DataCatalogQuery, DataColumn,
   DataPagination, DataQueryInput, DataQueryResult, DataRowPage, DataRowsQuery, DataService,
-  RegisterParsedFilesInput,ParsedFilesRegistration,DataOperationList,DataGovernanceReport,DataServiceCallList,
+  RegisterParsedFilesInput,ParsedFilesRegistration,DataOperationList,DataGovernanceReport,DataServiceCallList,DataColumnarList,DataColumnarQueryResult,DataColumnarSnapshot,DataColumnarColumn,
 } from '../contracts/data.ts';
 
 const RESPONSE_LIMIT = 2 * 1024 * 1024;
@@ -51,6 +51,33 @@ function validServiceCalls(value: unknown, limit: number): value is DataServiceC
     && (item.surface === 'semantic' || item.surface === 'kernel') && ['GET', 'POST', 'PUT', 'DELETE'].includes(String(item.method))
     && nonempty(item.path) && count(item.status) && item.status >= 100 && item.status <= 599
     && count(item.durationMs) && (item.operationId === null || nonempty(item.operationId)));
+}
+function validColumnarColumn(value: unknown): value is DataColumnarColumn {
+  return record(value) && nonempty(value.id) && text(value.name) && ['string', 'number', 'boolean'].includes(String(value.type));
+}
+function validColumnarSnapshot(value: unknown): value is DataColumnarSnapshot {
+  return record(value) && typeof value.id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value.id)
+    && value.sourceKind === 'asset' && nonempty(value.sourceId) && typeof value.sha256 === 'string' && /^[a-f0-9]{64}$/.test(value.sha256)
+    && nonempty(value.storageKey) && count(value.rowCount) && Array.isArray(value.columns) && value.columns.every(validColumnarColumn) && timestamp(value.createdAt);
+}
+function validColumnarList(value: unknown): value is DataColumnarList {
+  return record(value) && Array.isArray(value.items) && value.items.length <= 100 && value.items.every(validColumnarSnapshot);
+}
+function validColumnarQueryResult(value: unknown, id: string, query: DataQueryInput): value is DataColumnarQueryResult {
+  if (!record(value) || value.snapshotId !== id || !Array.isArray(value.columns) || !value.columns.every(validColumnarColumn)
+    || !Array.isArray(value.rows) || !record(value.pagination) || value.complete !== true) return false;
+  const columns = value.columns as DataColumnarColumn[];
+  if (!value.rows.every(row => record(row) && count(row.row) && row.row >= 1 && Array.isArray(row.values)
+    && row.values.length === columns.length && row.values.every(text))) return false;
+  const pagination = value.pagination as Record<string, unknown>;
+  if (!count(pagination.page) || !count(pagination.pageSize) || !count(pagination.total) || !count(pagination.totalPages)) return false;
+  if (pagination.page !== (query.page ?? 1) || pagination.pageSize !== (query.pageSize ?? 20)) return false;
+  if (pagination.totalPages !== Math.max(1, Math.ceil(Number(pagination.total) / Number(pagination.pageSize)))) return false;
+  if (value.aggregate !== null) {
+    if (!record(value.aggregate) || !nonempty(value.aggregate.kind) || (value.aggregate.columnId !== null && !nonempty(value.aggregate.columnId))
+      || (value.aggregate.value !== null && typeof value.aggregate.value !== 'number') || !count(value.aggregate.invalidRows)) return false;
+  }
+  return true;
 }
 function validGovernance(value: unknown): value is DataGovernanceReport {
   if (!record(value) || !timestamp(value.generatedAt) || (value.modelSource !== 'pg-snapshot' && value.modelSource !== 'kernel')
@@ -250,6 +277,23 @@ export function createHttpDataService(options: {fetch?: typeof globalThis.fetch;
       if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw Object.assign(new Error('调用证据数量无效。'), {code: 'INVALID_DATA_REQUEST'});
       const value = await request('/service-calls' + (limit === 50 ? '' : '?limit=' + limit), 'GET', undefined, signal);
       if (!validServiceCalls(value, limit)) throw invalidResponse();
+      return value;
+    },
+    async exportColumnar(assetId, signal) {
+      const value = await request(assetPath(assetId) + '/columnar', 'POST', {}, signal);
+      if (!validColumnarSnapshot(value) || value.sourceId !== assetId) throw invalidResponse();
+      return value;
+    },
+    async columnar(signal) {
+      const value = await request('/columnar', 'GET', undefined, signal);
+      if (!validColumnarList(value)) throw invalidResponse();
+      return value;
+    },
+    async queryColumnar(id, input, signal) {
+      if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)) throw Object.assign(new Error('列式快照标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const query = validatedDataQuery(input);
+      const value = await request('/columnar/' + id + '/query', 'POST', query, signal);
+      if (!validColumnarQueryResult(value, id, query)) throw invalidResponse();
       return value;
     },
     async governance(input, signal) {

@@ -15,6 +15,19 @@ export function dataController(service:(request:any)=>DataRepository,registratio
     @Get('operations') operations(@Req() request:any,@Query() input:unknown){return service(request).operations(input);}
     @Get('governance') governance(@Req() request:any,@Query() input:unknown){return service(request).governance(input);}
     @Get('service-calls') serviceCalls(@Req() request:any,@Query() input:unknown){return service(request).serviceCalls(input);}
+    @Post('assets/:id/columnar') @HttpCode(200) exportColumnar(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>,@Body() input:unknown){
+      if(Object.keys(query).length)throw new DomainError('列式导出不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length)throw new DomainError('列式导出请求无效。',422,'INVALID_DATA_REQUEST');
+      return service(request).exportColumnar(id);
+    }
+    @Get('columnar') columnar(@Req() request:any,@Query() query:Record<string,unknown>){
+      if(Object.keys(query).length)throw new DomainError('列式快照列表不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).columnar();
+    }
+    @Post('columnar/:id/query') @HttpCode(200) queryColumnar(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>,@Body() input:unknown){
+      if(Object.keys(query).length)throw new DomainError('列式查询不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).queryColumnar(id, input as never);
+    }
     @Get('assets/:id') get(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>){
       if(Object.keys(query).length)throw new DomainError('资产详情不接受附加查询参数。',422,'INVALID_DATA_REQUEST');
       return service(request).get(id);

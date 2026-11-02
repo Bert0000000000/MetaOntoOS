@@ -1275,3 +1275,37 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:recognition
 - MiniLM 对中文语义排序质量有限（设备文档曾排在采购文档前），只证明链路与可追溯性，不证明检索效果达标。
 - HNSW 索引是运维步骤，不是迁移；换模型/维度会创建新索引，旧索引需人工清理。
 - 生产未部署，因此 D4 仍不能记为生产就绪。
+
+## 目标模式第二十一轮：事实数据的列式对象快照（2026-11-02）
+
+**完成条件**
+
+1. 表资产可导出为不可变 Parquet 快照，内容寻址存放在对象存储；数据库只保留清单。
+2. 快照可按列过滤、排序、分页与数值聚合，结果与源资产查询一致。
+3. 隐藏字段既不进入导出，也不能通过快照查询或聚合读取。
+4. 导出幂等：同一来源与内容复用同一快照，不重复登记。
+
+**改动**
+
+- `0034_columnar_snapshots.sql`：`metaontoos_data.columnar_snapshots` 清单表（RLS FORCE、app 只读+追加、随工作区删除）。
+- `data/columnar.ts`：Parquet 编码/解码（`hyparquet-writer` / `hyparquet`）、列类型推断、过滤/排序/聚合；空单元格按源查询语义跳过，非空非数值计入 `invalidRows`。
+- `DataRepository.exportColumnar` / `columnar` / `queryColumnar`：读源资产 → 编码 → 对象存储 → 清单；查询按隐藏字段投影与拦截。
+- `POST /api/data/assets/:id/columnar`、`GET /api/data/columnar`、`POST /api/data/columnar/:id/query`；宿主固定路由；资产数据页新增「列式快照」面板。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| `tests/columnar.test.ts` | 3/3：Parquet 往返（含空值）、类型推断、过滤/排序/聚合/上限 |
+| `tests/columnar-repository.test.ts`（真实库 + 内存对象存储） | 1/1：导出 4 行、清单、求和、过滤、幂等复用、隐藏列导出与查询均被拦截 |
+| 宿主 `data-api-host.test.mjs` | 新增导出/列表/查询路由用例通过 |
+| **真实 9,980 行资产** | Parquet 快照 9,980 行 / 11 列；`需求日期` 求和 **441,036,228** 与源查询一致，`invalidRows` 均为 0 |
+| 前端 | 545/545；类型检查通过 |
+| 迁移 | `migrate:data` 本地应用成功；清单表与授权符合预期 |
+
+**边界**
+
+- 导出是**显式快照**，不是自动分层：源解析行仍保留在 PostgreSQL，快照是派生副本，删除源资产不会删除快照对象。
+- 单快照上限 10 万行；查询会把整个 Parquet 读入内存后再过滤，没有谓词下推或行组裁剪，适用于分析型读取而不是高并发点查。
+- 导出需要对象存储配置与写权限；未配置时返回 `OBJECT_STORAGE_UNAVAILABLE`。
+- 生产对象存储尚未部署；本地用 Supabase Storage 验证，生产需用 S3/MinIO 配置后重跑。

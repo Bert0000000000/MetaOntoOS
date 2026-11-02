@@ -53,6 +53,13 @@ export interface DataOperation {
 export interface DataOperationList {items:DataOperation[];limit:number}
 export interface DataServiceCall {id:string;at:string;principalId:string;surface:'semantic'|'kernel';method:string;path:string;status:number;durationMs:number;operationId:string|null}
 export interface DataServiceCallList {items:DataServiceCall[];limit:number}
+export interface DataColumnarColumn {id:string;name:string;type:'string'|'number'|'boolean'}
+export interface DataColumnarSnapshot {id:string;sourceKind:'asset';sourceId:string;sha256:string;storageKey:string;rowCount:number;columns:DataColumnarColumn[];createdAt:string}
+export interface DataColumnarList {items:DataColumnarSnapshot[]}
+export interface DataColumnarQueryResult {
+  snapshotId:string;columns:DataColumnarColumn[];rows:{row:number;values:string[]}[];
+  pagination:DataPagination;aggregate:{kind:string;columnId:string|null;value:number|null;invalidRows:number}|null;complete:boolean;
+}
 export interface DataService {
   register(input:RegisterParsedFilesInput,signal?:AbortSignal):Promise<ParsedFilesRegistration>;
   list(query?:DataCatalogQuery,signal?:AbortSignal):Promise<DataCatalog>;
@@ -65,4 +72,7 @@ export interface DataService {
   operations(query?:{limit?:number},signal?:AbortSignal):Promise<DataOperationList>;
   governance(query?:{staleAfterHours?:number},signal?:AbortSignal):Promise<DataGovernanceReport>;
   serviceCalls(query?:{limit?:number},signal?:AbortSignal):Promise<DataServiceCallList>;
+  exportColumnar(assetId:string,signal?:AbortSignal):Promise<DataColumnarSnapshot>;
+  columnar(signal?:AbortSignal):Promise<DataColumnarList>;
+  queryColumnar(id:string,input?:DataQueryInput,signal?:AbortSignal):Promise<DataColumnarQueryResult>;
 }

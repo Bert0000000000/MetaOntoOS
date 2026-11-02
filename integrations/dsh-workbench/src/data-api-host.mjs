@@ -41,15 +41,20 @@ function route(path){
  if(path==='/operations')return {kind:'operations',methods:['GET']};
  if(path==='/governance')return {kind:'governance',methods:['GET']};
  if(path==='/service-calls')return {kind:'service-calls',methods:['GET']};
- const match=/^\/assets\/([^/]+)(\/rows|\/query|\/favorite|\/versions)?$/.exec(path);
+ if(path==='/columnar')return {kind:'columnar',methods:['GET']};
+ const columnarQuery=/^\/columnar\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/query$/.exec(path);
+ if(columnarQuery)return {kind:'columnarQuery',methods:['POST']};
+ const match=/^\/assets\/([^/]+)(\/rows|\/query|\/favorite|\/versions|\/columnar)?$/.exec(path);
  if(!match||!validAssetId(match[1]))return undefined;
  if(match[2]==='/favorite')return {kind:'favorite',methods:['POST']};
  if(match[2]==='/query')return {kind:'query',methods:['POST']};
+ if(match[2]==='/columnar')return {kind:'columnarExport',methods:['POST']};
  if(match[2]==='/versions')return {kind:'asset',methods:['GET']};
  return match[2]?{kind:'rows',methods:['GET']}:{kind:'asset',methods:['GET','PUT']};
 }
 function validQuery(kind,raw,method){
  if(method!=='GET'||kind==='asset'||kind==='favorite'||kind==='integration'||kind==='integrationImport')return false;
+ if(kind==='columnar'||kind==='columnarExport'||kind==='columnarQuery')return false;
  if(kind==='operations'){
   if(!raw)return true;
   const query=new URLSearchParams(raw);
