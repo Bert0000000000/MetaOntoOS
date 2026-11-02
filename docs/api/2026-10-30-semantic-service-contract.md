@@ -161,6 +161,19 @@ X-MetaOntoOS-Api-Version: 1
 
 结论：外部经宿主转发 + 服务账号会话可正常读取；工作台显式发布后，当前模型对读接口可见，重复发布幂等。
 
+### 2026-11-02 路径查询（同一实例，重启到 `074db4d0`/`b21903a8`）
+
+| 步骤 | 结果 |
+| --- | --- |
+| `GET /api/data/semantic/paths`（两个真实对象，该已发布模型内无关系） | **200**，`paths:[]`、`truncated:false`、`limits:{maxDepth:3,limit:10}`、版本头 `1` |
+| 同端点 `from=to` | **422** `INVALID_PATH_QUERY` |
+| `maxDepth=9` | **422** `INVALID_PATH_QUERY` |
+| 未发布/不存在的 `version=99` | **404** `MODEL_NOT_FOUND` |
+| 经宿主 `/metaontoos-platform/semantic-data-api/paths` | **200**，与直连一致 |
+| 经宿主 `from=to` | **400**，宿主白名单前置拒绝 |
+
+非空链路在真实 Neo4j 的服务层用例（`tests/ontology-kernel-paths-neo4j.test.ts`）中验证：`p1→p2→p3` 返回一条路径、隐藏 `p2` 后返回空、`maxDepth=1` 不返回。本机已发布模型没有关系，所以运行实例上只能验证空结果与错误路径。
+
 ### 2026-10-30 探测（历史）
 
 已尝试的完整链路（独立端口 3199，account 模式，当时代码）：
