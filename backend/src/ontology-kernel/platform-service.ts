@@ -1,9 +1,10 @@
 import type {RuntimeConfig} from '../config.ts';
 import type {PersistedCurrentSessionEvidence} from '../identity/current-session.ts';
-import type {SemanticCatalog,SemanticPage,SemanticObject,SemanticRelation,SemanticQuery,SemanticStatus} from '../../../frontend/packages/workbench/src/contracts/semantic-data.ts';
+import type {SemanticCatalog,SemanticPage,SemanticObject,SemanticRelation,SemanticQuery,SemanticStatus,SemanticPathQuery,SemanticPaths,SemanticPath} from '../../../frontend/packages/workbench/src/contracts/semantic-data.ts';
 import {DomainError} from '../ontology/domain.ts';
 import {KernelError,type AuthorizationRequest,type Command,type KernelStore,type KernelTransaction,type ModelDirectoryQuery,type ModelDirectory,type ModelCheck} from './contracts.ts';
 import {identifier,revision,validateModel} from './validation.ts';
+import {PATH_LIMITS,findObjectPaths} from './path-query.ts';
 import {Neo4jKernelStore} from './neo4j/store.ts';
 import {DerivedProjection} from './neo4j/projection.ts';
 import {OntologyKernelService} from './service.ts';
@@ -24,6 +25,14 @@ function modelPage(query:ModelDirectoryQuery){
  return {page,pageSize};
 }
 function modelRevision(tx:KernelTransaction){if(!tx.getDataRevision)throw new KernelError('KERNEL_UNAVAILABLE','Model browsing unavailable');return tx.getDataRevision();}
+function pathQuery(query:SemanticPathQuery){
+ if(!query||typeof query!=='object'||Array.isArray(query)||Object.keys(query).some(key=>!['modelId','version','from','to','maxDepth','limit','dataRevision'].includes(key)))throw new DomainError('路径查询无效。',422,'INVALID_PATH_QUERY');
+ const maxDepth=query.maxDepth===undefined?3:query.maxDepth,limit=query.limit===undefined?10:query.limit;
+ if(!Number.isSafeInteger(maxDepth)||maxDepth<1||maxDepth>PATH_LIMITS.maxDepth||!Number.isSafeInteger(limit)||limit<1||limit>PATH_LIMITS.maxPaths)throw new DomainError('路径查询超出深度或数量上限。',422,'INVALID_PATH_QUERY');
+ if(typeof query.from!=='string'||typeof query.to!=='string'||query.from===query.to)throw new DomainError('路径查询的起点与终点必须不同。',422,'INVALID_PATH_QUERY');
+ if(query.dataRevision!==undefined&&(typeof query.dataRevision!=='string'||!/^(0|[1-9][0-9]{0,19})$/.test(query.dataRevision)))throw new DomainError('路径查询无效。',422,'INVALID_PATH_QUERY');
+ return {modelId:query.modelId,version:query.version,from:query.from,to:query.to,maxDepth,limit,dataRevision:query.dataRevision};
+}
 export class PlatformKernelService {
  private readonly authority:Pick<PlatformAuthority,'withLease'|'close'>;private initialized?:Promise<InitializableStore>;
  constructor(private readonly config:RuntimeConfig,authority?:Pick<PlatformAuthority,'withLease'|'close'>,private readonly makeStore:(config:NonNullable<RuntimeConfig['ontologyKernel']>)=>InitializableStore=config=>new Neo4jKernelStore(config),private readonly makeProjection:(config:NonNullable<RuntimeConfig['ontologyKernel']>)=>ProjectionStore=config=>new DerivedProjection(config)){this.authority=authority??new PlatformAuthority(config);}
@@ -87,6 +96,41 @@ export class PlatformKernelService {
   for(const id of start.ids){const value=kind==='objects'?await kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId:id}):await kernel.readRelation(lease,{workspaceId:lease.workspaceId,relationId:id});if(!value)changed();items.push(value!);}
   if(start.dataRevision!==await store.transaction(lease.workspaceId,false,tx=>browse(tx).getDataRevision()))changed();lease.assertUnexpired();
   return {items,model:start.model,dataRevision:start.dataRevision,authorizationRevision:lease.authorizationRevision,pagination:{page,pageSize,total:start.total,totalPages}};
+ });}
+ /**
+  * Multi-hop path search. Candidates are found over the requested published model version only;
+  * then every intermediate object and relation is read through the same authorizer as a single read,
+  * so a path that touches an unreadable node is dropped whole. Returning the readable part of such a
+  * path would disclose both the node and its position, which is exactly what a hidden node forbids.
+  */
+ async paths(identity:Identity,query:SemanticPathQuery):Promise<SemanticPaths>{return this.run(identity,async(lease,store,kernel)=>{
+  const q=pathQuery(query);identifier(q.modelId);identifier(q.version);identifier(q.from);identifier(q.to);await this.readAccess(lease);
+  const start=await store.transaction(lease.workspaceId,false,async tx=>{
+   const dataRevision=await modelRevision(tx);if(q.dataRevision!==undefined&&q.dataRevision!==dataRevision)changed();
+   const model=await tx.getModel({modelId:q.modelId,version:q.version});if(!model||model.status!=='published')throw new DomainError('模型版本不存在。',404,'MODEL_NOT_FOUND');
+   const relations=(await tx.listRelations()).filter(relation=>relation.model.modelId===q.modelId&&relation.model.version===q.version);
+   return {dataRevision,digest:model.digest,relations};
+  });
+  const found=findObjectPaths(start.relations,{from:q.from,to:q.to,maxDepth:q.maxDepth,limit:q.limit});
+  const hidden=(error:unknown)=>error instanceof KernelError&&error.code==='FORBIDDEN';
+  const paths:SemanticPath[]=[];
+  for(const candidate of found.paths){
+   const objects:SemanticObject[]=[];let visible=true;
+   for(const objectId of candidate.objects){
+    try{const object=await kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId});if(!object){visible=false;break;}objects.push(object);}
+    catch(error){if(hidden(error)){visible=false;break;}throw error;}
+   }
+   if(!visible)continue;
+   const relations:SemanticRelation[]=[];
+   for(const relation of candidate.relations){
+    try{const value=await kernel.readRelation(lease,{workspaceId:lease.workspaceId,relationId:relation.relationId});if(!value){visible=false;break;}relations.push(value);}
+    catch(error){if(hidden(error)){visible=false;break;}throw error;}
+   }
+   if(!visible)continue;
+   paths.push({objects,relations});
+  }
+  if(start.dataRevision!==await store.transaction(lease.workspaceId,false,modelRevision))changed();lease.assertUnexpired();
+  return {engine:'neo4j',model:{modelId:q.modelId,version:q.version,digest:start.digest},dataRevision:start.dataRevision,authorizationRevision:lease.authorizationRevision,paths,truncated:found.truncated,limits:{maxDepth:q.maxDepth,limit:q.limit}};
  });}
  object(identity:Identity,id:string,revision?:number){return this.run(identity,(lease,_store,kernel)=>kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId:id,revision}));}
  relation(identity:Identity,id:string,revision?:number){return this.run(identity,(lease,_store,kernel)=>kernel.readRelation(lease,{workspaceId:lease.workspaceId,relationId:id,revision}));}

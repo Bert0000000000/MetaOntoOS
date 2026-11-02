@@ -3,7 +3,7 @@ import type {VerifiedIdentity} from '../identity/service.ts';
 import {DomainError} from '../ontology/domain.ts';
 import {KernelError,type Command,type ModelDirectoryQuery} from './contracts.ts';
 import {PlatformKernelService} from './platform-service.ts';
-import type {SemanticQuery} from '../../../frontend/packages/workbench/src/contracts/semantic-data.ts';
+import type {SemanticQuery,SemanticPathQuery} from '../../../frontend/packages/workbench/src/contracts/semantic-data.ts';
 interface Request {url:string;headers:Record<string,string|undefined>;identity?:VerifiedIdentity}
 export const semanticIdentityHeader=(name:string)=>/^x-(?:metaontoos-)?(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name);
 const invalid=():never=>{throw new DomainError('语义服务请求格式无效。',422,'INVALID_REQUEST');};
@@ -12,13 +12,18 @@ export function publicSemanticId(value:unknown):string {
  if(typeof value!=='string'||!value||value.length>128||value.trim()!==value||value==='.'||value==='..'||/[\p{Cc}\p{Cs}%/\\]/u.test(value))invalid();return value as string;
 }
 function integer(value:string|undefined,fallback?:number,max=Number.MAX_SAFE_INTEGER):number|undefined {if(value===undefined)return fallback;if(!/^(0|[1-9][0-9]*)$/.test(value))invalid();const n=Number(value);if(!Number.isSafeInteger(n)||n>max)invalid();return n;}
-export function semanticRequest(request:Pick<Request,'url'|'headers'>,kind:'none'|'detail'|'page'|'models'):SemanticQuery|ModelDirectoryQuery|{revision?:number}|undefined {
+export function semanticRequest(request:Pick<Request,'url'|'headers'>,kind:'none'|'detail'|'page'|'models'|'paths'):SemanticQuery|ModelDirectoryQuery|SemanticPathQuery|{revision?:number}|undefined {
  if(Object.keys(request.headers).some(semanticIdentityHeader))throw new DomainError('语义请求不得声明身份。',422,'CALLER_IDENTITY_FORBIDDEN');
- const url=new URL(request.url,'http://localhost'),allowed=kind==='none'?[]:kind==='detail'?['revision']:kind==='models'?['page','pageSize','dataRevision']:['modelId','version','typeId','page','pageSize','dataRevision','search'];const values:Record<string,string>={};
- if(kind==='models'&&request.url.includes('?')&&(!url.searchParams.size||url.searchParams.toString()!==request.url.slice(request.url.indexOf('?')+1)))invalid();
+ const url=new URL(request.url,'http://localhost'),allowed=kind==='none'?[]:kind==='detail'?['revision']:kind==='models'?['page','pageSize','dataRevision']:kind==='paths'?['modelId','version','from','to','maxDepth','limit','dataRevision']:['modelId','version','typeId','page','pageSize','dataRevision','search'];const values:Record<string,string>={};
+ if((kind==='models'||kind==='paths')&&request.url.includes('?')&&(!url.searchParams.size||url.searchParams.toString()!==request.url.slice(request.url.indexOf('?')+1)))invalid();
  for(const [key,value] of url.searchParams){if(!allowed.includes(key)||Object.hasOwn(values,key))invalid();values[key]=value;}
  if(kind==='none')return;
  if(kind==='detail')return values.revision===undefined?{}:{revision:integer(values.revision)};
+ if(kind==='paths')return {
+  modelId:publicSemanticId(values.modelId),version:publicSemanticId(values.version),from:publicSemanticId(values.from),to:publicSemanticId(values.to),
+  ...(values.maxDepth===undefined?{}:{maxDepth:integer(values.maxDepth)}),...(values.limit===undefined?{}:{limit:integer(values.limit)}),
+  ...(values.dataRevision===undefined?{}:{dataRevision:values.dataRevision}),
+ };
  const page=integer(values.page,1,1000000)!,pageSize=integer(values.pageSize,20,50)!;if(page<1||pageSize<1)invalid();
  if(values.dataRevision!==undefined&&!/^(0|[1-9][0-9]{0,19})$/.test(values.dataRevision))invalid();
  if(values.search!==undefined&&(values.search.length<1||values.search.length>100||/[\p{Cc}]/u.test(values.search)))invalid();
@@ -49,6 +54,7 @@ export function semanticControllers(service:PlatformKernelService){
   @Get('catalog') catalog(@Req() request:Request){semanticRequest(request,'none');return response(()=>service.catalog(request.identity));}
   @Get('objects') objects(@Req() request:Request){const query=semanticRequest(request,'page') as SemanticQuery;return response(()=>service.page(request.identity,'objects',query));}
   @Get('relations') relations(@Req() request:Request){const query=semanticRequest(request,'page') as SemanticQuery;return response(()=>service.page(request.identity,'relations',query));}
+  @Get('paths') paths(@Req() request:Request){const query=semanticRequest(request,'paths') as SemanticPathQuery;return response(()=>service.paths(request.identity,query));}
   @Get('objects/:id') object(@Req() request:Request,@Param('id') value:string){const r=revision(request);return response(()=>service.object(request.identity,id(value),r));}
   @Get('relations/:id') relation(@Req() request:Request,@Param('id') value:string){const r=revision(request);return response(()=>service.relation(request.identity,id(value),r));}
  }

@@ -56,12 +56,26 @@ x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FO
 | GET | `/api/data/semantic/relations` | 关系分页，参数同上 |
 | GET | `/api/data/semantic/objects/:id` | 单个对象；可选 `revision` |
 | GET | `/api/data/semantic/relations/:id` | 单个关系；可选 `revision` |
+| GET | `/api/data/semantic/paths` | 两个对象之间的多跳路径；`modelId`、`version`、`from`、`to` 必填，`maxDepth`(≤4，默认 3)、`limit`(≤20，默认 10)、`dataRevision` |
 | GET | `/api/ontology/kernel/models` | 模型目录；`page`、`pageSize`(≤50)、`dataRevision` |
 | GET | `/api/ontology/kernel/models/:modelId/versions/:version` | 单个模型版本；可选 `revision` |
 | POST | `/api/ontology/kernel/models/:modelId/versions/:version/check` | 只读校验；body `{expectedRevision}` |
 | GET | `/api/ontology/kernel/operations/:id` | 读取幂等操作标记，`unknown` 后用它核对 |
 
 读接口只暴露**已发布且当前生效**的模型版本。草稿、未发布版本不在对外范围内。
+
+### 路径查询（2026-11-02）
+
+`GET /api/data/semantic/paths` 返回 `{engine, model, dataRevision, authorizationRevision, paths, truncated, limits}`，
+每条路径是 `{objects:[...], relations:[...]}`，`objects[i]` 与 `objects[i+1]` 由 `relations[i]` 相连。
+
+- 深度按**关系**计；`maxDepth` 上限 4，`limit` 上限 20，搜索展开上限 2000 次。
+- 只搜索请求的**已发布模型版本**内的关系；其他版本的关系不参与。
+- **每个中间对象与关系都按单条读取的同一授权逐点校验**；返回的对象同样做字段掩码。
+  任一中间节点或关系不可读，**整条路径被丢弃**——不返回"可读的那一段"，因为那会同时暴露
+  该节点的存在与它在路径中的位置。调用方看到的是"没有可读路径"，不是"某处被拒绝"。
+- `truncated:true` 表示搜索在达到 `limit` 或展开预算时停止，**不代表**返回的路径就是全部。
+- 起点与终点相同、或 `maxDepth`/`limit` 越界，返回 `422 INVALID_PATH_QUERY`。
 
 > **发布语义（2026-11-02）：** 工作台镜像在内核中以 `draft` 保存（`flushModelSync`），发布是显式动作：工作台「发布模型到语义内核」调用 `POST /api/ontology/model/publish {revision}`，把该修订置为 `published` 并设为活动版本；外部调用方也可用 `/api/ontology/kernel/commands` 的 `publishModel`。发布幂等：已发布的版本再次发布会返回 `already:true`。后续草稿修订不会自动对外可见。本地 `local-ontology v22` 已于 2026-11-02 发布。
 

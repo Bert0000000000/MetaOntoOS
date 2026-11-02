@@ -8,6 +8,10 @@ export interface SemanticStatus {engine:'neo4j';state:'ready'|'unconfigured'|'un
 export interface SemanticCatalog {engine:'neo4j';dataRevision:string;authorizationRevision:string;models:Array<{model:SemanticModelRef;active:boolean;objectTypes:Array<{id:string;propertyCount:number}>;relationTypes:Array<{id:string;roles:Array<{id:string;objectTypeIds:string[];min:number;max:number}>}>}>}
 export interface SemanticQuery {modelId:string;version:string;typeId?:string;page?:number;pageSize?:number;dataRevision?:string;search?:string}
 export interface SemanticPage<T> {items:T[];model:SemanticModelRef;dataRevision:string;authorizationRevision:string;pagination:{page:number;pageSize:number;total:number;totalPages:number}}
+/** Depth is measured in relations; `limit` caps returned paths, not the search space. */
+export interface SemanticPathQuery {modelId:string;version:string;from:string;to:string;maxDepth?:number;limit?:number;dataRevision?:string}
+export interface SemanticPath {objects:SemanticObject[];relations:SemanticRelation[]}
+export interface SemanticPaths {engine:'neo4j';model:SemanticModelRef;dataRevision:string;authorizationRevision:string;paths:SemanticPath[];truncated:boolean;limits:{maxDepth:number;limit:number}}
 export interface SemanticDataService {
  status(signal?:AbortSignal):Promise<SemanticStatus>;
  catalog(signal?:AbortSignal):Promise<SemanticCatalog>;
@@ -15,4 +19,5 @@ export interface SemanticDataService {
  relations(query:SemanticQuery,signal?:AbortSignal):Promise<SemanticPage<SemanticRelation>>;
  object(id:string,revision?:number,signal?:AbortSignal):Promise<SemanticObject|null>;
  relation(id:string,revision?:number,signal?:AbortSignal):Promise<SemanticRelation|null>;
+ paths(query:SemanticPathQuery,signal?:AbortSignal):Promise<SemanticPaths>;
 }

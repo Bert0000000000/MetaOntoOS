@@ -11,6 +11,14 @@ import {semanticRequest} from '../src/ontology-kernel/controller.ts';
 const digest='a'.repeat(64);
 const command=(size:number)=>JSON.stringify({kind:'putObject',operationId:'op-'+randomUUID(),expectedRevision:0,payload:{objectId:'o',typeId:'t',model:{modelId:'m',version:'1',digest},values:{note:'x'.repeat(size)}}});
 
+test('path queries are parsed strictly at the HTTP boundary',()=>{
+ const parse=(url:string,headers:Record<string,string>={})=>semanticRequest({url,headers},'paths');
+ assert.deepEqual(parse('/api/data/semantic/paths?modelId=m&version=1&from=a&to=b'),{modelId:'m',version:'1',from:'a',to:'b'});
+ assert.deepEqual(parse('/api/data/semantic/paths?modelId=m&version=1&from=a&to=b&maxDepth=2&limit=5'),{modelId:'m',version:'1',from:'a',to:'b',maxDepth:2,limit:5});
+ for(const url of ['/api/data/semantic/paths?modelId=m&version=1&from=a','/api/data/semantic/paths?modelId=m&version=1&from=a&to=b&depth=2','/api/data/semantic/paths?modelId=m&version=1&from=%&to=b','/api/data/semantic/paths?modelId=m&version=1&from=a&to=b&maxDepth=-1','/api/data/semantic/paths?modelId=m&version=1&from=a&to=b&limit=abc','/api/data/semantic/paths?modelId=m&version=1&from=a&to=b&to=c'])assert.throws(()=>parse(url),{status:422});
+ assert.throws(()=>parse('/api/data/semantic/paths?modelId=m&version=1&from=a&to=b',{'x-workspace':'w'}),{status:422,code:'CALLER_IDENTITY_FORBIDDEN'});
+});
+
 test('semantic contract limits, version header and documented endpoints match the service',async()=>{
  const config={...await readConfig(),workspaceId:`test-semantic-${randomUUID()}`},scope=config.workspaceId;
  const shared=new SharedRepository(config);await shared.load();
@@ -22,6 +30,8 @@ test('semantic contract limits, version header and documented endpoints match th
   // The local test config has no account service, so the semantic guard stops with 503; the contract
   // behaviours that do not need a session (version header, limits, routing) are still observable.
   assert.equal(status.statusCode,503,status.body);assert.equal(status.headers['x-metaontoos-api-version'],'1');
+  const paths=await call('GET','/api/data/semantic/paths?modelId=m&version=1&from=a&to=b');
+  assert.equal(paths.statusCode,503,paths.body);assert.equal(paths.headers['x-metaontoos-api-version'],'1');
   assert.throws(()=>semanticRequest({url:'/api/data/semantic/objects',headers:{}},'page'),{status:422,code:'INVALID_REQUEST'});
   const accepted=await call('POST','/api/ontology/kernel/commands',command(200*1024));
   assert.notEqual(accepted.statusCode,413,'a 200 KB command must fit the documented 256 KB envelope');

@@ -1,4 +1,4 @@
-import type {SemanticDataService,SemanticModelRef,SemanticObject,SemanticRelation,SemanticQuery,SemanticPage,SemanticCatalog,SemanticStatus} from '../contracts/semantic-data.ts';
+import type {SemanticDataService,SemanticModelRef,SemanticObject,SemanticRelation,SemanticQuery,SemanticPathQuery,SemanticPaths,SemanticPage,SemanticCatalog,SemanticStatus} from '../contracts/semantic-data.ts';
 const LIMIT=2*1024*1024;
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const shape=(v:unknown,keys:string[]):v is Record<string,unknown>=>record(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
@@ -36,6 +36,24 @@ function page<T extends SemanticObject|SemanticRelation>(v:unknown,q:SemanticQue
  const seen=new Set<string>();return v.items.every(item=>{if(!(kind==='objects'?object(item):relation(item)))return false;const identifier='objectId' in item?item.objectId:item.relationId;if(seen.has(identifier)||!sameModel(item.model,v.model as SemanticModelRef)||q.typeId!==undefined&&item.typeId!==q.typeId)return false;seen.add(identifier);return true;});
 }
 const invalid=()=>Object.assign(Error('本体数据响应无效或与请求不一致，请重新读取。'),{code:'INVALID_SEMANTIC_RESPONSE'});
+function pathQuery(input:SemanticPathQuery):SemanticPathQuery{
+ if(!record(input)||Object.keys(input).some(k=>!['modelId','version','from','to','maxDepth','limit','dataRevision'].includes(k))||!id(input.modelId)||!id(input.version)||!id(input.from)||!id(input.to)||input.from===input.to||input.maxDepth!==undefined&&(!count(input.maxDepth)||input.maxDepth<1||input.maxDepth>4)||input.limit!==undefined&&(!count(input.limit)||input.limit<1||input.limit>20)||input.dataRevision!==undefined&&!dataRevision(input.dataRevision))throw Error('路径查询参数无效。');
+ return {...input};
+}
+function paths(v:unknown,q:SemanticPathQuery):v is SemanticPaths{
+ if(!shape(v,['engine','model','dataRevision','authorizationRevision','paths','truncated','limits'])||v.engine!=='neo4j'||!model(v.model)||v.model.modelId!==q.modelId||v.model.version!==q.version||!dataRevision(v.dataRevision)||q.dataRevision!==undefined&&v.dataRevision!==q.dataRevision||!tag(v.authorizationRevision)||!Array.isArray(v.paths)||typeof v.truncated!=='boolean')return false;
+ const limits=v.limits,maxDepth=q.maxDepth??3,limit=q.limit??10;
+ if(!shape(limits,['maxDepth','limit'])||!count(limits.maxDepth)||!count(limits.limit)||limits.maxDepth!==maxDepth||limits.limit!==limit||v.paths.length>limit)return false;
+ const ref=v.model as SemanticModelRef;
+ return v.paths.every(entry=>{
+  if(!record(entry)||!shape(entry,['objects','relations'])||!Array.isArray(entry.objects)||!Array.isArray(entry.relations))return false;
+  const objects=entry.objects as unknown[],relations=entry.relations as unknown[];
+  if(objects.length!==relations.length+1||relations.length<1||relations.length>maxDepth)return false;
+  if(!objects.every(item=>object(item)&&sameModel(item.model,ref))||!relations.every(item=>relation(item)&&sameModel(item.model,ref)))return false;
+  const chain=objects as SemanticObject[],edges=relations as SemanticRelation[];
+  return edges.every((edge,index)=>edge.participants.some(p=>p.objectId===chain[index].objectId)&&edge.participants.some(p=>p.objectId===chain[index+1].objectId));
+ });
+}
 async function boundedJson(response:Response,signal?:AbortSignal):Promise<unknown>{
  const large=()=>Object.assign(Error('本体数据响应超过 2 MiB，请缩小页面后重试。'),{code:'SEMANTIC_RESPONSE_TOO_LARGE'});
  if(Number(response.headers.get('Content-Length'))>LIMIT){await response.body?.cancel();throw large();}if(!response.body)return null;
@@ -56,5 +74,6 @@ export function createHttpSemanticDataService(options:{fetch?:typeof globalThis.
  }
  async function readPage<T extends SemanticObject|SemanticRelation>(kind:'objects'|'relations',input:SemanticQuery,signal?:AbortSignal):Promise<SemanticPage<T>>{const q=query(input),params=new URLSearchParams();for(const key of ['modelId','version','typeId','page','pageSize','dataRevision','search'] as const)if(q[key]!==undefined)params.set(key,String(q[key]));const value=await request('/'+kind+'?'+params.toString(),signal);if(!page<T>(value,q,kind))throw invalid();return value;}
  async function detail<T extends SemanticObject|SemanticRelation>(kind:'objects'|'relations',identifier:string,revision?:number,signal?:AbortSignal):Promise<T|null>{if(!id(identifier)||revision!==undefined&&!count(revision))throw Error('本体数据标识或修订无效。');const value=await request('/'+kind+'/'+encodeURIComponent(identifier)+(revision===undefined?'':'?revision='+revision),signal);if(value===null)return null;if(!(kind==='objects'?object(value):relation(value)))throw invalid();const entry=value as SemanticObject|SemanticRelation;if(('objectId' in entry?entry.objectId:entry.relationId)!==identifier||revision!==undefined&&entry.revision!==revision)throw invalid();return entry as T;}
- return{async status(signal){const value=await request('/status',signal);if(!shape(value,['engine','state'])||value.engine!=='neo4j'||!['ready','unconfigured','unavailable'].includes(String(value.state)))throw invalid();return {engine:'neo4j',state:value.state as SemanticStatus['state']};},async catalog(signal){const value=await request('/catalog',signal);if(!catalog(value))throw invalid();return value;},objects:(q,s)=>readPage<SemanticObject>('objects',q,s),relations:(q,s)=>readPage<SemanticRelation>('relations',q,s),object:(i,r,s)=>detail<SemanticObject>('objects',i,r,s),relation:(i,r,s)=>detail<SemanticRelation>('relations',i,r,s)};
+ async function readPaths(input:SemanticPathQuery,signal?:AbortSignal):Promise<SemanticPaths>{const q=pathQuery(input),params=new URLSearchParams();for(const key of ['modelId','version','from','to','maxDepth','limit','dataRevision'] as const)if(q[key]!==undefined)params.set(key,String(q[key]));const value=await request('/paths?'+params.toString(),signal);if(!paths(value,q))throw invalid();return value;}
+ return{async status(signal){const value=await request('/status',signal);if(!shape(value,['engine','state'])||value.engine!=='neo4j'||!['ready','unconfigured','unavailable'].includes(String(value.state)))throw invalid();return {engine:'neo4j',state:value.state as SemanticStatus['state']};},async catalog(signal){const value=await request('/catalog',signal);if(!catalog(value))throw invalid();return value;},objects:(q,s)=>readPage<SemanticObject>('objects',q,s),relations:(q,s)=>readPage<SemanticRelation>('relations',q,s),object:(i,r,s)=>detail<SemanticObject>('objects',i,r,s),relation:(i,r,s)=>detail<SemanticRelation>('relations',i,r,s),paths:(q,s)=>readPaths(q,s)};
 }

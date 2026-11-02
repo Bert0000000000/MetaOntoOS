@@ -215,6 +215,7 @@
         <div class="row">
           <div class="box"><span class="name">身份校验</span><code>GoTrue · 持久会话</code></div>
           <div class="box"><span class="name">权限判定</span><code>evaluateAccess</code></div>
+          <div class="box"><span class="name">语义读服务</span><code>对象 · 关系 · 多跳路径 · 逐点授权</code></div>
           <div class="box"><span class="name">事务编排</span><code>行锁 · 修订号 CAS</code></div>
           <div class="box"><span class="name">迁移与验收</span><code>单一清单 · 云端账本 · 探针</code></div>
         </div>
@@ -241,7 +242,7 @@
           <div class="box"><span class="name">个人 AI</span><code>personal_ai.configs / secrets / native_credentials</code></div>
         </div>
         <p class="aside">这一层出了事只能靠备份恢复，所以它必须有唯一的根、可追踪的变更记录、以及不依赖应用自觉的隔离。<strong>根已经收敛成一个</strong>：<code style="font-family:var(--mono);font-size:12px">ontology.workspaces</code> 由外键指向 <code style="font-family:var(--mono);font-size:12px">shared.workspaces</code>，只有一侧的工作区现在既写不进去也删不掉。</p>
-        <p class="aside">本体权威已可切换：配置了 <code style="font-family:var(--mono);font-size:12px">ontologyKernel</code> 的部署把模型写入经同步意图投给 Neo4j、读取直接来自图，PostgreSQL 快照停写并冻结为历史。<strong>未配置内核的部署（含本地默认）仍以 PostgreSQL 快照为权威</strong>，两条路径都不会悄悄回落到对方。</p>
+        <p class="aside">本体权威已可切换：配置了 <code style="font-family:var(--mono);font-size:12px">ontologyKernel</code> 的部署把模型写入经同步意图投给 Neo4j、读取直接来自图，PostgreSQL 快照停写并冻结为历史。<strong>未配置内核的部署（含本地默认）仍以 PostgreSQL 快照为权威</strong>，两条路径都不会悄悄回落到对方。图路径查询只在请求的已发布模型版本内展开当前关系；中间节点逐点授权，不可见即整条不返回。</p>
       </div>
     </section>
 

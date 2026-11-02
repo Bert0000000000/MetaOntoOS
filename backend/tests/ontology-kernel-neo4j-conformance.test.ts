@@ -6,6 +6,7 @@ import {DerivedProjection} from '../src/ontology-kernel/neo4j/projection.ts';
 import {KernelError} from '../src/ontology-kernel/contracts.ts';
 import {validateModel} from '../src/ontology-kernel/validation.ts';
 import {projectOntologyModel,restoreOntologyModel} from '../src/ontology-kernel/model-projection.ts';
+import {findObjectPaths} from '../src/ontology-kernel/path-query.ts';
 import type {ModelDefinition} from '../src/ontology-kernel/contracts.ts';
 import type {OntologyModel} from '../../frontend/packages/workbench/src/contracts/ontology.ts';
 
@@ -161,6 +162,25 @@ test('store-level ADR 0017 conformance against a real graph', {skip}, async t =>
 
     const second = await projection.rebuild(workspace);
     assert.equal(second.facts, first.facts, 'a rebuild must reproduce the same projection');
+  });
+
+  await t.test('(P1) a stored relation chain is found as a path over real graph data', async () => {
+    const read = await store.transaction(workspace, false, tx => tx.getModel({modelId: 'conformance', version: 'v2'}, 2));
+    const live = {modelId: 'conformance', version: 'v2', digest: read!.digest};
+    await store.transaction(workspace, true, async tx => {
+      await tx.appendObjects!(['p1', 'p2', 'p3'].map(objectId => ({objectId, typeId: 'partner', model: live, revision: 1, values: {'partner-name': objectId}})));
+      const revision = (await tx.getObject('p1'))!.revision;
+      for (const [relationId, from, to] of [['r-p1-p2', 'p1', 'p2'], ['r-p2-p3', 'p2', 'p3']] as const) {
+        await tx.appendRelation({relationId, typeId: 'engagement', model: live, authority: {kind: 'platform'}, revision: 1,
+          participants: [{roleId: 'from', objectId: from, objectRevision: revision}, {roleId: 'to', objectId: to, objectRevision: revision}]});
+      }
+    });
+    const relations = await store.transaction(workspace, false, tx => tx.listRelations());
+    const found = findObjectPaths(relations, {from: 'p1', to: 'p3', maxDepth: 2, limit: 5});
+    assert.deepEqual(found.paths.map(path => path.objects.join('>')), ['p1>p2>p3']);
+    assert.deepEqual(found.paths.map(path => path.relations.map(relation => relation.relationId)), [['r-p1-p2', 'r-p2-p3']]);
+    assert.equal(found.truncated, false);
+    assert.deepEqual(findObjectPaths(relations, {from: 'p1', to: 'p3', maxDepth: 1, limit: 5}).paths, []);
   });
 
   await t.test('replaying the same revision is a no-op rather than a second version', async () => {

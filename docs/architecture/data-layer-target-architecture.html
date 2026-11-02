@@ -154,7 +154,7 @@
         <div class="row">
           <div class="box"><span class="name">语义内核</span><code>类型 / 角色 / 基数 / 统一身份 / 发布 / 查询路由</code><span class="status status--done">完成</span></div>
         </div>
-        <p class="aside">内核本体已存在：<code>ontology-kernel/</code> 下的契约、校验、平台服务与 Neo4j 存储，路由挂在 <code>/api/ontology/kernel/*</code> 与 <code>/api/data/semantic/*</code>。<strong>工作台的模型编辑与发布现已收敛到内核</strong>：写路径先登记同步意图、由派发器投给内核，读路径在配置了内核时直接读图；PG 快照停写并冻结为历史。未配置内核的本地部署仍走原路径。</p>
+        <p class="aside">内核本体已存在：<code>ontology-kernel/</code> 下的契约、校验、平台服务与 Neo4j 存储，路由挂在 <code>/api/ontology/kernel/*</code> 与 <code>/api/data/semantic/*</code>。<strong>工作台的模型编辑与发布现已收敛到内核</strong>：写路径先登记同步意图、由派发器投给内核，读路径在配置了内核时直接读图；PG 快照停写并冻结为历史。未配置内核的本地部署仍走原路径。读侧已开放对象、关系与<strong>多跳路径</strong>（<code>/api/data/semantic/paths</code>，深度 ≤4、返回 ≤20 条）：路径的每个中间对象与关系都经同一授权器逐点校验，任一节点不可读就丢弃整条路径，不返回"可读的那一段"。</p>
       </div>
     </section>
 
@@ -215,8 +215,8 @@
         <div class="row">
           <div class="box"><span class="name">统一身份<span class="status status--part">部分</span></span><code>canonical 序列化已统一；三处已落盘身份键待数据迁移</code></div>
           <div class="box"><span class="name">模型版本与发布<span class="status status--done">完成</span></span><code>草稿 / 发布 / 历史齐备，权威在 Neo4j；PG 只存冻结历史</code></div>
-          <div class="box"><span class="name">跨存储授权<span class="status status--done">完成</span></span><code>PG RLS FORCE + 内核授权租约，两条读路径均逐字段校验</code></div>
-          <div class="box"><span class="name">查询计划路由<span class="status status--done">已有</span></span><code>读写按能力路由（图 / 投影 / PG）；契约已文档化，外部经宿主转发</code></div>
+          <div class="box"><span class="name">跨存储授权<span class="status status--done">完成</span></span><code>PG RLS FORCE + 内核授权租约；对象/关系/图路径均逐点校验，路径含不可见节点即整条丢弃</code></div>
+          <div class="box"><span class="name">查询计划路由<span class="status status--done">已有</span></span><code>读写按能力路由（图 / 投影 / PG）；对象、关系与多跳路径已开放；契约已文档化，外部经宿主转发</code></div>
           <div class="box"><span class="name">运行回执与幂等<span class="status status--done">已有</span></span><code>application.receipts / model_calls 幂等 / 内核操作标记</code></div>
         </div>
         <p class="aside">统一身份的<strong>序列化规则已收敛到 <code>shared/identity.ts</code> 一处</strong>（code-unit 排序 + 内容摘要）。仍有三处已落盘标识使用旧的 localeCompare 排序（数据集 id 两处、schema 指纹一处），改动它们会让存量键失配，必须配数据迁移，本地无数据可回归比对——这是数据依赖，不是实现缺口。</p>
