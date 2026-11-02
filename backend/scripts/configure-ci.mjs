@@ -17,5 +17,5 @@ try{
   await writeFile(new URL('runtime-config.json',directory),JSON.stringify({databaseUrl:appUrl.href,apiToken:randomBytes(32).toString('hex'),vaultKey:randomBytes(32).toString('base64url'),port:3104,workspaceId:'local-ontology',operatorId:'local-operator'}),{mode:0o600});
   await writeFile(new URL('migration-admin.json',directory),JSON.stringify({databaseUrl:adminUrl.href}),{mode:0o600});
   console.log('Disposable CI ontology schema and restricted role configured; private credentials withheld.');
-}catch{console.error('Disposable CI database setup failed; private details withheld.');process.exitCode=1;}
+}catch(error){const detail=error instanceof Error?error.message:String(error);console.error('Disposable CI database setup failed: '+detail.slice(0,300));process.exitCode=1;}
 finally{await admin.end();}
