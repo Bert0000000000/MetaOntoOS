@@ -1240,3 +1240,38 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:recognition
 - 本地 Windows + Docker、单进程、同机数据库；不能当作生产容量结论。
 - 语义对象尾延迟主要来自每次图查询与授权租约；生产需要复测并决定是否加缓存/预处理。
 - CI 的浏览器门禁仍有既有 alpha.5 导航差异未全部收敛；按用户要求暂停，不据此宣称生产就绪。
+
+## 目标模式第二十轮：真实嵌入模型与 ANN（本地等价，2026-11-02）
+
+**完成条件**
+
+1. 本地有真实句子嵌入模型（非假提供方），维度与度量固定并可追溯。
+2. 入库为每个切片生成向量；相似度与组合检索命中真实结果。
+3. 按该维度建立 HNSW 索引，查询计划实际使用索引。
+4. 未配置模型的环境仍明确返回不可用，不静默降级。
+
+**改动**
+
+- `tools/local-embedding/`：OpenAI 兼容的本地嵌入服务，真实 `Xenova/all-MiniLM-L6-v2`（384 维、余弦、归一化），模型从 `hf-mirror.com` 首次下载到仓库外缓存；仅用于验收，不是生产选型。
+- 本机运行配置增加 `embedding`（origin `127.0.0.1:5901`、model、dimension 384、metric cosine），重启实例。
+- `backend/scripts/ensure-knowledge-ann.ts` + `npm run ensure:knowledge-ann`：按当前模型维度/度量创建 HNSW 表达式索引（部分索引限定 model/dimension/metric），幂等；无模型时明确跳过。
+- 相似度与组合检索查询把列显式转为 `vector(<dimension>)`，使计划器匹配该索引。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| 本地嵌入服务 `/health` | `ready:true`，384 维 |
+| 真实向量 | 2 条文本返回 384 维，L2 范数 1.0 |
+| 入库 | 2 篇文档 × 3 切片，6 条嵌入 |
+| 相似度检索 | **200**，model/dimension/metric 正确，5 条命中含距离 |
+| 组合检索 | **200**，`semantic.configured:true`，命中带 `matchedBy:['semantic']` 与引用偏移 |
+| ANN 索引 | `knowledge_embeddings_ann_384_cosine`，6 行；`EXPLAIN` 显示 `Index Scan using ... Order By` |
+| 未配置环境 | 既有用例仍返回 `422 EMBEDDING_NOT_CONFIGURED` |
+
+**边界**
+
+- 这是**本地验收模型**，不是生产嵌入选型；生产仍需用户提供端点/密钥/维度后重新建索引。
+- MiniLM 对中文语义排序质量有限（设备文档曾排在采购文档前），只证明链路与可追溯性，不证明检索效果达标。
+- HNSW 索引是运维步骤，不是迁移；换模型/维度会创建新索引，旧索引需人工清理。
+- 生产未部署，因此 D4 仍不能记为生产就绪。

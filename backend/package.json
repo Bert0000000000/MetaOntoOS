@@ -27,7 +27,8 @@
     "test:recognition-link-browser": "tsx --test --test-concurrency=1 tests/ontology-link-browser.test.ts",
     "migrate:data": "node scripts/migrate-data.mjs",
     "test:application-browser": "tsx --test --test-concurrency=1 tests/application-browser.test.ts",
-    "acceptance:application": "node scripts/verify-application-browser.mjs"
+    "acceptance:application": "node scripts/verify-application-browser.mjs",
+    "ensure:knowledge-ann": "tsx scripts/ensure-knowledge-ann.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1161.0",

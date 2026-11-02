@@ -145,13 +145,13 @@ export class KnowledgeRepository {
     if(!config)throw new DomainError('语义检索尚未配置嵌入模型。',422,'EMBEDDING_NOT_CONFIGURED');
     const decision=await this.decision('read'),hidden=new Set(decision.hiddenFields),scope=this.config.workspaceId;
     const [vector]=await embedTexts(config,[query.trim()]),literal=JSON.stringify(vector);
-    const operator=sql.raw(config.metric==='cosine'?'<=>':config.metric==='l2'?'<->':'<#>');
-    const rows=await this.tx(async tx=>await tx.execute(sql`select c.id as chunk_id,c.document_id,d.title,c.text,e.embedding ${operator} ${literal}::vector as distance
+    const operator=sql.raw(config.metric==='cosine'?'<=>':config.metric==='l2'?'<->':'<#>'),typed=sql.raw('vector('+config.dimension+')');
+    const rows=await this.tx(async tx=>await tx.execute(sql`select c.id as chunk_id,c.document_id,d.title,c.text,e.embedding::${typed} ${operator} ${literal}::vector as distance
       from metaontoos_knowledge.embeddings e
       join metaontoos_knowledge.chunks c on c.workspace_id=e.workspace_id and c.id=e.chunk_id
       join metaontoos_knowledge.documents d on d.workspace_id=c.workspace_id and d.id=c.document_id
       where e.workspace_id=${scope} and e.model=${config.model} and e.dimension=${config.dimension} and e.metric=${config.metric}
-      order by e.embedding ${operator} ${literal}::vector limit ${limit as number}`) as unknown as {chunk_id:string;document_id:string;title:string;text:string;distance:number}[]);
+      order by e.embedding::${typed} ${operator} ${literal}::vector limit ${limit as number}`) as unknown as {chunk_id:string;document_id:string;title:string;text:string;distance:number}[]);
     return {items:rows.map(row=>({documentId:row.document_id,chunkId:row.chunk_id,title:hidden.has('title')?'':row.title,text:hidden.has('text')?null:row.text,hidden:hidden.has('text'),distance:Number(row.distance)})),model:config.model,dimension:config.dimension,metric:config.metric,hiddenFields:[...hidden]};
   }
 
@@ -179,15 +179,15 @@ export class KnowledgeRepository {
     let semanticInfo={configured:Boolean(config),model:config?.model??null,dimension:config?.dimension??null,metric:config?.metric??null,reason:config?null as string|null:'EMBEDDING_NOT_CONFIGURED'};
     if(config){
       const [vector]=await embedTexts(config,[query.trim()]),literal=JSON.stringify(vector);
-      const operator=sql.raw(config.metric==='cosine'?'<=>':config.metric==='l2'?'<->':'<#>');
+      const operator=sql.raw(config.metric==='cosine'?'<=>':config.metric==='l2'?'<->':'<#>'),typed=sql.raw('vector('+config.dimension+')');
       semantic=await this.tx(async tx=>await tx.execute(sql`select c.id as chunk_id,c.document_id,d.title,c.text,c.ordinal,ct.start_offset,ct.end_offset,
-        e.embedding ${operator} ${literal}::vector as distance
+        e.embedding::${typed} ${operator} ${literal}::vector as distance
         from metaontoos_knowledge.embeddings e
         join metaontoos_knowledge.chunks c on c.workspace_id=e.workspace_id and c.id=e.chunk_id
         join metaontoos_knowledge.documents d on d.workspace_id=c.workspace_id and d.id=c.document_id
         left join lateral (select start_offset,end_offset from metaontoos_knowledge.citations where workspace_id=c.workspace_id and chunk_id=c.id order by start_offset limit 1) ct on true
         where e.workspace_id=${scope} and e.model=${config.model} and e.dimension=${config.dimension} and e.metric=${config.metric}
-        order by e.embedding ${operator} ${literal}::vector limit ${limit as number}`)) as unknown as typeof semantic;
+        order by e.embedding::${typed} ${operator} ${literal}::vector limit ${limit as number}`)) as unknown as typeof semantic;
     }
     const merged=new Map<string,KnowledgeCombinedHit>();
     for(const row of lexical)merged.set(row.chunk_id,{documentId:row.document_id,chunkId:row.chunk_id,title:hidden.has('title')?'':row.title,text:hidden.has('text')?null:row.text,hidden:hidden.has('text'),matchedBy:['lexical'],distance:null,ordinal:Number(row.ordinal),startOffset:row.start_offset===null?null:Number(row.start_offset),endOffset:row.end_offset===null?null:Number(row.end_offset)});
