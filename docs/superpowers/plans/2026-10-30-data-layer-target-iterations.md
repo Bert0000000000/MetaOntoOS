@@ -1344,3 +1344,35 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:recognition
 - 换模型或维度会新建索引，旧索引不自动删除。
 - ANN 创建沿用普通 `CREATE INDEX`；大表首次构建的写锁影响未在真实数据量下测量。
 
+## 目标模式第二十三轮：ANN 索引生命周期（2026-11-02）
+
+**完成条件**
+
+1. 发布建索引不阻塞在线嵌入式写入。
+2. 同维度/度量换模型时不能复用旧模型的索引。
+3. 失败留下的 invalid 索引能自动恢复，旧维度索引只报告不删除。
+4. 验收能识别“名字对但定义不对”的索引。
+
+**改动**
+
+- `backend/scripts/ensure-knowledge-ann.ts`：拆出可测试的 `ensureKnowledgeAnn`；建索引改为 `CREATE INDEX CONCURRENTLY`；索引名含维度/度量、谓词含模型，定义（`vector(N)`、ops、模型、维度、度量）与配置不一致时先 `DROP INDEX CONCURRENTLY` 再重建；重建后核对 `indisvalid` 与定义；旧维度索引作为 `staleIndexes` 报告，不删除。
+- `infra/tencent/verify.mjs`：除存在性外，核对索引定义与当前维度/度量/模型一致。
+- `backend/tests/knowledge-ann.test.ts` + `package.json`：8 个用例覆盖复用、新建、invalid 恢复、同名换模型、维度/度量不匹配、旧索引报告、构建后仍 invalid、非法输入。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| `tests/knowledge-ann.test.ts` | 8/8 |
+| 后端类型检查 | `tsc --noEmit` 通过 |
+| 本地真库（512 维探针，真实 PostgreSQL + pgvector） | 首次 `created:true`；再次 `created:false`；同名换模型 `rebuilt:true` 且谓词更新；384/1024 旧索引进入 `staleIndexes`；探针索引已删除 |
+| `infra/tencent/tests` | 68 项通过，9 项按平台跳过 |
+
+**边界**
+
+- `CONCURRENTLY` 只避免写阻塞，不缩短构建时间；HNSW 的构建时长与内存未在真实数据量下测量。
+- 同维度/度量只能保留一个模型的 ANN；切回旧模型会再次重建。
+- 旧维度索引仍需人工确认后删除。
+- 生产仍未部署，生产 ANN 与真实嵌入请求未验证。
+
+

@@ -43,9 +43,14 @@ try{
  const dataCenter=await verifyDataCenter(config,{sql});
  let knowledgeAnn={configured:false};
  if(config.embedding){
-  const {dimension,metric}=config.embedding,name=`knowledge_embeddings_ann_${dimension}_${metric}`;
+  const {dimension,metric,model}=config.embedding,ops=metric==='cosine'?'vector_cosine_ops':metric==='l2'?'vector_l2_ops':'vector_ip_ops';
+  const name=`knowledge_embeddings_ann_${dimension}_${metric}`;
   const [index]=await sql`select indexdef from pg_indexes where schemaname='metaontoos_knowledge' and tablename='embeddings' and indexname=${name}`;
   check(index,'Knowledge ANN index missing for the configured embedding model');
+  const matches=index.indexdef.includes(`vector(${dimension})`)&&index.indexdef.includes(ops)
+   &&index.indexdef.includes(`'${model}'`)&&index.indexdef.includes(`dimension = ${dimension}`)
+   &&index.indexdef.includes(`'${metric}'`);
+  check(matches,'Knowledge ANN index does not match the configured embedding model');
   knowledgeAnn={configured:true,index:name,indexed:true};
  }
  console.log(JSON.stringify({ready:true,accountMode:true,bootstrapRequired:authConfig.bootstrapRequired,restrictedRole:true,databaseWriteReadback:true,workspaceIsolation:true,crossOriginRejected:true,anonymousRejected:true,...dataCenter,knowledgeAnn}));

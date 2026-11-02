@@ -77,7 +77,7 @@ docker cp <storage-container>:/tmp/originals-backup ./originals-backup
 - 权威输入：`/srv/metaontoos/shared/embedding.env`（root 属主、0600），格式见 [`embedding.env.example`](embedding.env.example)。缺失该文件时也可用 `METAONTOOS_EMBEDDING_*` 环境变量手工发布；同名键以私密文件为准。
 - 字段：`ORIGIN`、`API_KEY`、`MODEL`、`DIMENSION`、`METRIC`（默认 `cosine`）必填；`PROVIDER`（`openai` 默认 / `dashscope`）与 `PATH` 可选。任何一项缺失或非法都让发布失败，不静默关闭嵌入；完全没有输入时保留既有配置。
 - 写入是原子的 0600 替换，并保留属主；写入前把原 `backend-config.json` 按内容摘要备份到 `shared/embedding-backups/`。
-- 迁移完成后运行 `ensure-knowledge-ann`，按当前 `model/dimension/metric` 幂等创建 HNSW 部分索引；未配置嵌入时打印 `EMBEDDING_NOT_CONFIGURED` 并跳过。
-- 切换后 `verify.mjs` 在已配置嵌入时核对对应索引存在，缺失则验收失败并回滚应用。
+- 迁移完成后运行 `ensure-knowledge-ann`：索引名含维度/度量，部分索引谓词含模型；只有现有索引的维度、度量、模型谓词都与当前配置一致才复用，否则先 `DROP INDEX CONCURRENTLY` 再 `CREATE INDEX CONCURRENTLY`（不阻塞嵌入式写入；失败留下的 invalid 索引下次自动重建）。旧维度的索引只报告不删除。未配置嵌入时打印 `EMBEDDING_NOT_CONFIGURED` 并跳过。
+- 切换后 `verify.mjs` 在已配置嵌入时核对对应索引存在，且定义（维度、度量、模型谓词）与当前配置一致；缺失或不一致则验收失败并回滚应用。
 - 轮换：修改 `embedding.env` 后重新发布。只换 API key 会原地重写；换模型或维度会新建索引，旧索引需人工清理（不自动删除）。
 - 尚未在生产执行过本条流程：生产嵌入模型与生产 ANN 仍待配置与实测。

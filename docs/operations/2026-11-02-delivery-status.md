@@ -33,7 +33,7 @@
 | 要求 | 状态 |
 | --- | --- |
 | 模型 / 维度 / 度量 / 切分 / 索引版本可追溯 | 本地完成：真实 MiniLM 384/余弦；`embeddingIndexVersion`、切片版本 |
-| ANN 已建 | **本地已建**：`knowledge_embeddings_ann_384_cosine`，EXPLAIN 使用；**生产未建**（待生产模型） |
+| ANN 已建 | **本地已建**：`knowledge_embeddings_ann_384_cosine`、`_1024_cosine`，EXPLAIN 使用；发布脚本以 `CREATE INDEX CONCURRENTLY` 建索引并在模型切换时按定义重建（本地真库验证，生产未执行）；**生产未建**（待生产模型） |
 | 结果回到获授权原文 | 本地完成（引用偏移 + 字段掩码） |
 | 无模型时明确不可用 | 完成（`EMBEDDING_NOT_CONFIGURED`，组合检索明示） |
 
