@@ -4,7 +4,8 @@ import type {IdentityConfig} from './identity/service.ts';
 import {validateRecognitionBridge,type RecognitionBridgeConfig} from './recognition/transport-config.ts';
 import {validateModelNetworkPolicy,type ModelNetworkPolicy} from './ai/model-network-config.ts';
 import {validateDataNetworkPolicy,type DataNetworkPolicy} from './data/http-network-config.ts';
-export interface RuntimeConfig { databaseUrl:string; apiToken:string; port:number; workspaceId:string; operatorId:string; vaultKey?:string; sharedReadOnly?:boolean;auth?:IdentityConfig;webOrigin?:string;principalId?:string;sessionCreatedAt?:string;sessionAgeMinutes?:number;recognitionBridge?:RecognitionBridgeConfig;modelNetwork?:ModelNetworkPolicy;dataNetwork?:DataNetworkPolicy;ontologyKernel?:{provider:'neo4j';origin:string;username:string;password:string;namespace:string};objectStorage?:{origin:string;serviceKey:string;bucket:string} }
+export interface EmbeddingConfig {origin:string;path?:string;apiKey:string;model:string;dimension:number;metric:'cosine'|'l2'|'inner_product'}
+export interface RuntimeConfig { databaseUrl:string; apiToken:string; port:number; workspaceId:string; operatorId:string; vaultKey?:string; sharedReadOnly?:boolean;auth?:IdentityConfig;webOrigin?:string;principalId?:string;sessionCreatedAt?:string;sessionAgeMinutes?:number;recognitionBridge?:RecognitionBridgeConfig;modelNetwork?:ModelNetworkPolicy;dataNetwork?:DataNetworkPolicy;ontologyKernel?:{provider:'neo4j';origin:string;username:string;password:string;namespace:string};objectStorage?:{origin:string;serviceKey:string;bucket:string};embedding?:EmbeddingConfig }
 export async function readConfig(file:string|URL=process.env.METAONTOOS_API_CONFIG||new URL('../.local/runtime-config.json',import.meta.url)):Promise<RuntimeConfig> {
   const config=JSON.parse(await readFile(file,'utf8')) as RuntimeConfig;
   if(config.ontologyKernel!==undefined){
@@ -14,6 +15,11 @@ export async function readConfig(file:string|URL=process.env.METAONTOOS_API_CONF
   }
   if(config.modelNetwork)validateModelNetworkPolicy(config.modelNetwork);
   if(config.dataNetwork)validateDataNetworkPolicy(config.dataNetwork);
+  if(config.embedding!==undefined){
+    try{const e=config.embedding,url=new URL(e.origin),keys=Object.keys(e);
+      if(!e||typeof e!=='object'||keys.some(key=>!['origin','path','apiKey','model','dimension','metric'].includes(key))||!['origin','apiKey','model','dimension','metric'].every(key=>Object.hasOwn(e,key))||url.origin!==e.origin||!['http:','https:'].includes(url.protocol)||url.username||url.password||url.search||url.hash||e.path!==undefined&&(typeof e.path!=='string'||!e.path.startsWith('/')||e.path.length>200||e.path.includes('..'))||typeof e.apiKey!=='string'||!e.apiKey||e.apiKey.length>4096||typeof e.model!=='string'||!e.model||e.model.length>200||/[\u0000-\u001f\u007f]/.test(e.model)||!Number.isSafeInteger(e.dimension)||e.dimension<1||e.dimension>8192||!['cosine','l2','inner_product'].includes(e.metric))throw new Error();
+    }catch{throw new Error('Private embedding configuration invalid.');}
+  }
   if(process.env.METAONTOOS_RECOGNITION_ORIGIN||process.env.METAONTOOS_RECOGNITION_TOKEN){config.recognitionBridge={origin:process.env.METAONTOOS_RECOGNITION_ORIGIN!,token:process.env.METAONTOOS_RECOGNITION_TOKEN!};}
   if(config.recognitionBridge)validateRecognitionBridge(config.recognitionBridge);
   const db=new URL(config.databaseUrl);

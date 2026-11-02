@@ -10,8 +10,10 @@ export interface KnowledgeDocument {
 export interface KnowledgePagination {page:number;pageSize:number;total:number;totalPages:number}
 export interface KnowledgeDocumentPage {items:KnowledgeDocument[];pagination:KnowledgePagination;hiddenFields:string[]}
 export interface KnowledgeHit {documentId:string;chunkId:string;title:string;text:string|null;hidden:boolean}
+export interface KnowledgeSimilarHit extends KnowledgeHit {distance:number}
 export interface KnowledgeService {
   list(query?:{page?:number;pageSize?:number},signal?:AbortSignal):Promise<KnowledgeDocumentPage>;
   ingest(input:{title:string;content:string;sourceKind?:'manual'|'file';sourceRef?:string},signal?:AbortSignal):Promise<{document:KnowledgeDocument;reused:boolean}>;
   search(query:string,signal?:AbortSignal):Promise<{items:KnowledgeHit[];hiddenFields:string[]}>;
+  similar(query:string,signal?:AbortSignal):Promise<{items:KnowledgeSimilarHit[];model:string;dimension:number;metric:string;hiddenFields:string[]}>;
 }

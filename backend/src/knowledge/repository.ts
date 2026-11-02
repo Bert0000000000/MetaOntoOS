@@ -2,11 +2,12 @@ import postgres from 'postgres';
 import {randomUUID} from 'node:crypto';
 import {drizzle,type PostgresJsDatabase} from 'drizzle-orm/postgres-js';
 import {sql} from 'drizzle-orm';
-import type {RuntimeConfig} from '../config.ts';
+import type {EmbeddingConfig,RuntimeConfig} from '../config.ts';
 import {DomainError} from '../ontology/domain.ts';
 import {SharedRepository} from '../shared/repository.ts';
 import {evaluateAccess} from '../shared/domain.ts';
 import {contentKey} from '../shared/identity.ts';
+import {embedTexts,embeddingIndexVersion} from './embedding.ts';
 
 export interface KnowledgeHit {
   documentId: string;
@@ -94,21 +95,63 @@ export class KnowledgeRepository {
     const sourceRef = input.sourceRef === undefined ? title : text(input.sourceRef,'来源标识',1,500);
     await this.decision('write');
     const contentHash = contentKey(Buffer.from(content,'utf8'));
-    const scope = this.config.workspaceId;
+    const scope = this.config.workspaceId, chunks = chunkDocument(content), embedding = this.config.embedding;
+    // Embedding is a network call: keep it outside the transaction so no workspace lock is held.
+    const vectors = embedding ? await embedTexts(embedding, chunks.map(chunk=>chunk.text)) : undefined;
     return this.tx(async tx => {
       // Serialise the same content in this workspace; the unique index is the backstop.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${scope+':knowledge:'+contentHash},0))`);
       const existing = await tx.execute(sql`select id,title,source_kind,source_ref,content_hash,created_at,(select count(*)::int from metaontoos_knowledge.chunks c where c.workspace_id=d.workspace_id and c.document_id=d.id) as chunk_count from metaontoos_knowledge.documents d where d.workspace_id=${scope} and d.content_hash=${contentHash} limit 1`) as unknown as {id:string;title:string;source_kind:'file'|'http'|'manual';source_ref:string;content_hash:string;created_at:string|Date;chunk_count:number}[];
-      if (existing[0]) return {document: this.document(existing[0]), reused: true};
-      const documentId = randomUUID(), chunks = chunkDocument(content);
+      if (existing[0]) {
+        if (embedding && vectors) await this.backfillEmbeddings(tx, scope, existing[0].id, embedding, vectors);
+        return {document: this.document(existing[0]), reused: true};
+      }
+      const documentId = randomUUID();
       await tx.execute(sql`insert into metaontoos_knowledge.documents(workspace_id,id,source_kind,source_ref,title,content_hash) values(${scope},${documentId}::uuid,${sourceKind},${sourceRef},${title},${contentHash})`);
       const rows = chunks.map(chunk=>({id:randomUUID(),ordinal:chunk.ordinal,text:chunk.text,start:chunk.startOffset,ends:chunk.endOffset}));
       await tx.execute(sql`insert into metaontoos_knowledge.chunks(workspace_id,id,document_id,ordinal,text,chunking_version)
         select ${scope},x.id::uuid,${documentId}::uuid,x.ordinal,x.text,${KNOWLEDGE_CHUNK_VERSION} from jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) as x(id text,ordinal int,text text)`);
       await tx.execute(sql`insert into metaontoos_knowledge.citations(workspace_id,id,chunk_id,document_id,quote,start_offset,end_offset)
         select ${scope},gen_random_uuid(),x.id::uuid,${documentId}::uuid,x.text,x.start,x.ends from jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) as x(id text,text text,start int,ends int)`);
+      if (embedding && vectors) await this.insertEmbeddings(tx, scope, embedding, rows.map(row=>row.id), vectors);
       return {document:{id:documentId,title,sourceKind,sourceRef,contentHash,chunkCount:rows.length,createdAt:new Date().toISOString()}, reused:false};
     });
+  }
+
+  private async insertEmbeddings(tx:any,scope:string,config:EmbeddingConfig,chunkIds:string[],vectors:number[][]){
+    const indexVersion=embeddingIndexVersion(config,KNOWLEDGE_CHUNK_VERSION);
+    const rows=chunkIds.map((chunkId,index)=>({id:randomUUID(),chunk_id:chunkId,embedding:JSON.stringify(vectors[index])}));
+    await tx.execute(sql`insert into metaontoos_knowledge.embeddings(workspace_id,id,chunk_id,model,dimension,metric,chunking_version,index_version,embedding)
+      select ${scope},x.id::uuid,x.chunk_id::uuid,${config.model},${config.dimension},${config.metric},${KNOWLEDGE_CHUNK_VERSION},${indexVersion},x.embedding::vector
+      from jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) as x(id text,chunk_id text,embedding text)
+      on conflict (workspace_id,chunk_id,model,chunking_version,index_version) do nothing`);
+  }
+  /** Content uploaded before a model was configured gains vectors on the next identical ingest. */
+  private async backfillEmbeddings(tx:any,scope:string,documentId:string,config:EmbeddingConfig,vectors:number[][]){
+    const indexVersion=embeddingIndexVersion(config,KNOWLEDGE_CHUNK_VERSION);
+    const chunks=await tx.execute(sql`select c.id,c.ordinal from metaontoos_knowledge.chunks c left join metaontoos_knowledge.embeddings e on e.workspace_id=c.workspace_id and e.chunk_id=c.id and e.model=${config.model} and e.chunking_version=${KNOWLEDGE_CHUNK_VERSION} and e.index_version=${indexVersion} where c.workspace_id=${scope} and c.document_id=${documentId} and e.chunk_id is null order by c.ordinal`) as unknown as {id:string;ordinal:number}[];
+    const pending=chunks.filter(chunk=>vectors[chunk.ordinal]);
+    if(pending.length)await this.insertEmbeddings(tx,scope,config,pending.map(chunk=>chunk.id),pending.map(chunk=>vectors[chunk.ordinal]!));
+  }
+
+  async similar(input: unknown): Promise<{items:{documentId:string;chunkId:string;title:string;text:string|null;hidden:boolean;distance:number}[];model:string;dimension:number;metric:string;hiddenFields:string[]}> {
+    if(!isRecord(input)||Object.keys(input).some(key=>!['query','limit'].includes(key)))throw new DomainError('语义检索请求格式无效。',422,'INVALID_REQUEST');
+    const query=input.query;
+    if(typeof query!=='string'||!query.trim()||query.length>200)throw new DomainError('检索词不能为空且不超过 200 字符。',422,'INVALID_QUERY');
+    const limit=input.limit===undefined?10:input.limit;
+    if(!Number.isSafeInteger(limit)||(limit as number)<1||(limit as number)>20)throw new DomainError('检索条数须为 1 至 20。',422,'INVALID_LIMIT');
+    const config=this.config.embedding;
+    if(!config)throw new DomainError('语义检索尚未配置嵌入模型。',422,'EMBEDDING_NOT_CONFIGURED');
+    const decision=await this.decision('read'),hidden=new Set(decision.hiddenFields),scope=this.config.workspaceId;
+    const [vector]=await embedTexts(config,[query.trim()]),literal=JSON.stringify(vector);
+    const operator=sql.raw(config.metric==='cosine'?'<=>':config.metric==='l2'?'<->':'<#>');
+    const rows=await this.tx(async tx=>await tx.execute(sql`select c.id as chunk_id,c.document_id,d.title,c.text,e.embedding ${operator} ${literal}::vector as distance
+      from metaontoos_knowledge.embeddings e
+      join metaontoos_knowledge.chunks c on c.workspace_id=e.workspace_id and c.id=e.chunk_id
+      join metaontoos_knowledge.documents d on d.workspace_id=c.workspace_id and d.id=c.document_id
+      where e.workspace_id=${scope} and e.model=${config.model} and e.dimension=${config.dimension} and e.metric=${config.metric}
+      order by e.embedding ${operator} ${literal}::vector limit ${limit as number}`) as unknown as {chunk_id:string;document_id:string;title:string;text:string;distance:number}[]);
+    return {items:rows.map(row=>({documentId:row.document_id,chunkId:row.chunk_id,title:hidden.has('title')?'':row.title,text:hidden.has('text')?null:row.text,hidden:hidden.has('text'),distance:Number(row.distance)})),model:config.model,dimension:config.dimension,metric:config.metric,hiddenFields:[...hidden]};
   }
 
   async list(input: unknown): Promise<{items: KnowledgeDocument[]; pagination:{page:number;pageSize:number;total:number;totalPages:number}; hiddenFields:string[]}> {

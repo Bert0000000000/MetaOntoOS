@@ -1,4 +1,4 @@
-import type {KnowledgeDocument,KnowledgeDocumentPage,KnowledgeHit,KnowledgeService} from '../contracts/knowledge.ts';
+import type {KnowledgeDocument,KnowledgeDocumentPage,KnowledgeHit,KnowledgeService,KnowledgeSimilarHit} from '../contracts/knowledge.ts';
 
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const text=(v:unknown,max=2000):v is string=>typeof v==='string'&&v.length<=max&&!/[\u0000-\u001f\u007f]/.test(v);
@@ -14,6 +14,11 @@ function document(v:unknown):KnowledgeDocument|null{
 function hit(v:unknown):KnowledgeHit|null{
  if(!record(v)||!id(v.documentId)||!id(v.chunkId)||typeof v.title!=='string'||v.title.length>300||v.text!==null&&!text(v.text,1_000_000)||typeof v.hidden!=='boolean')return null;
  return v as unknown as KnowledgeHit;
+}
+function similarHit(v:unknown):KnowledgeSimilarHit|null{
+ const base=hit(v);
+ if(!base||!record(v)||typeof v.distance!=='number'||!Number.isFinite(v.distance))return null;
+ return {...base,distance:v.distance};
 }
 function page(v:unknown):KnowledgeDocumentPage{
  if(!record(v)||!Array.isArray(v.items)||!record(v.pagination)||!Array.isArray(v.hiddenFields)||!v.hiddenFields.every(field=>typeof field==='string'))throw Error('知识库返回的文档页无效。');
@@ -50,6 +55,12 @@ export function createHttpKnowledgeService(options:{fetch?:typeof globalThis.fet
    if(!record(value)||!Array.isArray(value.items)||!Array.isArray(value.hiddenFields)||!value.hiddenFields.every(field=>typeof field==='string'))throw Error('知识库返回的检索结果无效。');
    const items=value.items.map(hit);if(items.some(item=>item===null))throw Error('知识库返回的检索结果无效。');
    return {items:items as KnowledgeHit[],hiddenFields:value.hiddenFields as string[]};
+  },
+  async similar(query,signal){
+   const value=await request('/similar','POST',{query},signal);
+   if(!record(value)||!Array.isArray(value.items)||!Array.isArray(value.hiddenFields)||typeof value.model!=='string'||!Number.isSafeInteger(value.dimension)||typeof value.metric!=='string')throw Error('知识库返回的语义检索结果无效。');
+   const items=value.items.map(similarHit);if(items.some(item=>item===null))throw Error('知识库返回的语义检索结果无效。');
+   return {items:items as KnowledgeSimilarHit[],model:value.model,dimension:Number(value.dimension),metric:value.metric,hiddenFields:value.hiddenFields as string[]};
   },
  };
 }

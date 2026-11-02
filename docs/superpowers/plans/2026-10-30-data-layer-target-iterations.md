@@ -793,6 +793,38 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:recognition
 - 登记表是簿记，不是权威；生产桶的 CA、生命周期与清理策略仍未做。
 - 被杀测试遗留的测试工作区未清理，不属于产品数据。
 
+## 目标模式第六轮：嵌入接线与相似度检索（2026-11-02）
+
+**完成条件**
+
+1. 嵌入提供方是配置，不是代码：未配置时行为完全不变。
+2. 配置后入库为每个切片生成向量，模型、维度、度量落库。
+3. 相似度检索可用，字段级权限掩码生效。
+4. 提供方失败时整次入库不写入。
+
+**改动**
+
+- `RuntimeConfig.embedding`：`origin/path/apiKey/model/dimension/metric`，严格校验，未配置即关闭。
+- `knowledge/embedding.ts`：OpenAI 兼容批量嵌入（64/批），校验返回数量、索引、维度与有限数值；网络失败映射 503，响应非法映射 502。
+- `KnowledgeRepository`：切片后、事务前调用嵌入（网络不在数据库事务内）；新文档写 `embeddings`；已存在文档在配置后补齐缺失向量；新增 `similar`，按配置度量选择 `<=>` / `<->` / `<#>`，复用字段掩码。
+- HTTP `POST /api/knowledge/similar`，宿主代理放行；AI 中心知识库增加「语义检索」。未配置时返回 422 `EMBEDDING_NOT_CONFIGURED`。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| `tests/knowledge-embedding.test.ts` | 1/1：索引排序、64+6 批、维度/数量/数值/服务失败 |
+| `tests/knowledge-api.test.ts` | 3/3：未配置 422；配置后 2 个切片各 1 条向量；语义检索命中正确文档，距离 <0.01 |
+| 前端 | 545/545 |
+| 类型检查 | 后端、workbench 通过 |
+
+**边界**
+
+- 未接真实模型；`embedding` 配置需由使用方填写，本地只用假提供方验证。
+- 维度在首次响应时校验；ANN 索引仍未建（需固定维度后单独迁移）。
+- 重嵌入只补齐缺失向量，不主动替换已有模型版本的向量。
+
+
 
 
 
