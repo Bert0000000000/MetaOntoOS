@@ -106,6 +106,7 @@ try {
     try { await button.waitFor({ state: 'visible', timeout: 1500 }); } catch { break; }
     await button.click();
   }
+  if(await page.getByTestId('metaontoos-home').count())await page.getByTestId('metaontoos-home').click();
   await page.getByTestId('platform-home').waitFor();
   await check('首页输入区悬浮在主区内，侧栏保持整页高度', async () => {
     await presentation('compact');

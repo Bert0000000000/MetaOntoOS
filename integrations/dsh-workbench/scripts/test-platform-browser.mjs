@@ -52,6 +52,8 @@ try {
     }
     await page.getByRole('button', { name: '进入本地预览', exact: true }).click();
     await onboarding();
+    // alpha.5 restores the native session after sign-in; the platform home is a sidebar panel.
+    if(await page.getByTestId('metaontoos-home').count())await page.getByTestId('metaontoos-home').click();
     await page.getByTestId('platform-home').waitFor();
     await page.frameLocator('[data-testid="platform-home-orbit"]').locator('#stat-objects').waitFor();
     await noOverflow('.moo-home');

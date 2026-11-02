@@ -48,6 +48,7 @@ try {
   await page.getByRole('button',{name:'进入本地预览',exact:true}).click();
   await page.locator('.moo-auth-layer').waitFor({state:'hidden'});
   await dismissNativeSetup(page);
+  if(await page.getByTestId('metaontoos-home').count())await page.getByTestId('metaontoos-home').click();
   await page.getByTestId('platform-home').waitFor();
   await check('隔离HTTP模型fixture展示3个初始对象、2条关系和9个属性',async()=>{
     await orbit().locator('#stat-objects').filter({hasText:'3'}).waitFor();
