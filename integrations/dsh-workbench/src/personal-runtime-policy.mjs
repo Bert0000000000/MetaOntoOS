@@ -5,6 +5,7 @@ export const personalBusinessApiPrefixes=Object.freeze([
  '/metaontoos-platform/ai-api',
  '/metaontoos-platform/data-api',
  '/metaontoos-platform/semantic-data-api',
+ '/metaontoos-platform/knowledge-api',
  '/metaontoos-platform/ontology-kernel-api',
  '/metaontoos-platform/application-api',
 ]);

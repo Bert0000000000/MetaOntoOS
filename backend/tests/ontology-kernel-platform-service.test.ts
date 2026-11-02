@@ -53,9 +53,9 @@ test('the derived projection is reachable through the service and rebuilding req
 });
 test('an explicit publish flips a draft kernel version, is idempotent and needs publish permission',async()=>{
  const f=fixture();f.state.roles[0]!.effective!.grants[0]!.hiddenFields=[];
- let stored:any={...model,status:'draft',revision:2},active:any=null;const operations=new Map<string,any>();
- f.tx.getModel=async()=>stored;f.tx.getOperation=async(id:string)=>operations.get(id)??null;
- f.tx.saveModel=async(record:any)=>{stored=record;};f.tx.setActiveModel=async(ref:any)=>{active=ref;};f.tx.saveOperation=async(record:any)=>{operations.set(record.operationId,record);};
+ const tx:any=f.tx;let stored:any={...model,status:'draft',revision:2},active:any=null;const operations=new Map<string,any>();
+ tx.getModel=async()=>stored;tx.getOperation=async(id:string)=>operations.get(id)??null;
+ tx.saveModel=async(record:any)=>{stored=record;};tx.setActiveModel=async(ref:any)=>{active=ref;};tx.saveOperation=async(record:any)=>{operations.set(record.operationId,record);};
  const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
  const first=await api.publishModelVersion(identity,'m','1');
  assert.equal(first.already,false);assert.equal(stored.status,'published');assert.deepEqual(active,{modelId:'m',version:'1',digest:model.digest});

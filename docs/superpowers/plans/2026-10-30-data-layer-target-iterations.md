@@ -730,6 +730,39 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:recognition
 - 未发布的新修订对外 404，直到再次显式发布。
 - 内核模型版本发布后不可变。回退需要发布新版本或清空命名空间（仅本地）。
 
+## 目标模式第四轮：文档入库与切片（2026-11-02）
+
+**完成条件**
+
+1. 文档经鉴权 HTTP 入库，生成确定性切片与引用，偏移可还原。
+2. 同一内容重复入库幂等；列表与检索立即可见。
+3. 写入受知识库 ACL 约束。
+
+**改动**
+
+- `0031_knowledge_document_hash.sql`：`workspace_id + content_hash` 部分唯一索引（manifest `knowledge` 组）。
+- `KnowledgeRepository` 增加 `ingest` / `list`：按空行分段、每段最多 800 字（`paragraph-800-v1`），引用记录精确偏移；同一内容用事务级 advisory lock + 唯一索引幂等；切片与引用用 `jsonb_to_recordset` 批量写入。
+- HTTP：`POST /api/knowledge/documents`、`GET /api/knowledge/documents`，与既有 `POST /api/knowledge/search` 共用 ACL；文档入库体上限 2 MB，其余 16 KB。
+- 宿主新增 `/metaontoos-platform/knowledge-api` 代理，接入 account gateway、business prefix 清单与 delegated routes。
+- AI 中心新增「知识库」区域：入库表单、检索、文档列表与分页。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| `tests/knowledge-chunking.test.ts` | 1/1：偏移可还原、长段拆分、空文档拒绝 |
+| `tests/knowledge-api.test.ts` | 2/2：入库 2 切片、重复入库 `reused`、检索命中、列表、写权限 403；既有隐藏/403 |
+| 集成测试 | 553 通过 |
+| 运行实例（经宿主代理 + 会话） | 入库 **200**（2 切片）→ 检索 **200** 命中 → 列表 **200** |
+| 前端 / 后端类型检查 | 通过 |
+
+**边界**
+
+- 只支持手工粘贴文本；文件/PDF 解析入库、向量嵌入与 ANN 未做（需模型选型）。
+- 证据表 append-only：没有删除接口，清理只能由表属主执行。
+- 知识库页面未在浏览器里实际点过（本机预览未启用）。
+
+
 
 
 

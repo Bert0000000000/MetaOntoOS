@@ -122,6 +122,7 @@ X-MetaOntoOS-Api-Version: 1
 
 - 本体草稿的编辑与校验（`/api/ontology/*`）属于工作台内部接口，不对外
 - 工作台的 `POST /api/ontology/model/publish` 是内部发布动作；外部发布用 `publishModel` 命令
+- 知识库入库与检索（`/api/knowledge/*`）属于 AI 中心内部接口，不在此契约
 - 数据中心的资产、集成、运行接口不在此契约
 - 图查询语言（Cypher）不对普通调用方开放
 

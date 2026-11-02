@@ -44,3 +44,36 @@ test('knowledge search is reachable over HTTP, escapes LIKE and masks hidden or 
   });}finally{await admin.end();}
  }
 });
+test('a document is chunked once, searchable immediately, listed and write-protected',async()=>{
+ const config={...await readConfig(),workspaceId:`test-knowledge-ingest-${randomUUID()}`},scope=config.workspaceId;
+ const shared=new SharedRepository(config);let state=(await shared.load()).state;
+ const adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
+ const admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}});
+ const app=await createApp(config),server=app.getHttpAdapter().getInstance(),headers={authorization:`Bearer ${config.apiToken}`};
+ const call=(method:string,url:string,payload?:Record<string,unknown>)=>server.inject({method:method as any,url,headers,payload});
+ try{
+  const body={title:'采购制度',content:'采购审批流程。\n\n金额阈值与复核要求。',sourceKind:'manual'};
+  const first=await call('POST','/api/knowledge/documents',body);assert.equal(first.statusCode,200,first.body);
+  const created=first.json();assert.equal(created.reused,false);assert.equal(created.document.chunkCount,2);
+  const again=await call('POST','/api/knowledge/documents',body);assert.equal(again.json().reused,true);assert.equal(again.json().document.id,created.document.id,'identical content must not create a second document');
+  const hits=await call('POST','/api/knowledge/search',{query:'审批'});assert.ok(hits.json().items.some((item:any)=>item.documentId===created.document.id),'ingested chunks must be searchable immediately');
+  const list=await call('GET','/api/knowledge/documents?page=1&pageSize=10');assert.equal(list.statusCode,200,list.body);
+  assert.equal(list.json().pagination.total,1);assert.equal(list.json().items[0].chunkCount,2);
+  const command=async(action:string,payload:any)=>{state=(await shared.command({revision:state.revision,action,payload})).state;};
+  const deniedRole='knowledge-write-deny-'+randomUUID();
+  await command('role-save',{id:deniedRole,name:'禁止入库',grants:[{resourceId:'knowledge',actions:['write'],effect:'deny',recordScope:'all',hiddenFields:[]}]});
+  await command('role-publish',{id:deniedRole});
+  await command('member-save',{id:config.operatorId,name:'工作台操作员',kind:'human',email:'',roleIds:['administrator',deniedRole],delegateId:''});
+  const denied=await call('POST','/api/knowledge/documents',{...body,title:'另一份',content:'另一段文本'});assert.equal(denied.statusCode,403,denied.body);
+ }finally{
+  await app.close();await shared.close();
+  try{await admin.begin(async tx=>{
+   await tx`delete from metaontoos_knowledge.citations where workspace_id=${scope}`;
+   await tx`delete from metaontoos_knowledge.chunks where workspace_id=${scope}`;
+   await tx`delete from metaontoos_knowledge.documents where workspace_id=${scope}`;
+   await tx`delete from metaontoos_shared.secrets where workspace_id=${scope}`;
+   await tx`delete from metaontoos_shared.history where workspace_id=${scope}`;
+   await tx`delete from metaontoos_shared.workspaces where id=${scope}`;
+  });}finally{await admin.end();}
+ }
+});

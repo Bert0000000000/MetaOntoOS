@@ -193,8 +193,8 @@
             <code>recognition_object_instances / instance_links / index_builds</code>
           </div>
           <div class="box box--derived">
-            <span class="name">向量检索<span class="status status--done">完成</span></span>
-            <code>pgvector 0.8.2 + knowledge 七表 + RLS；维度随嵌入模型选定后建 ANN 索引，嵌入流水线待接</code>
+            <span class="name">向量检索<span class="status status--part">部分</span></span>
+            <code>pgvector 0.8.2 + knowledge 七表 + RLS；文档入库/切片/引用与全文检索已上线，嵌入生成与 ANN 待模型选定</code>
           </div>
           <div class="box box--derived">
             <span class="name">全文检索<span class="status status--done">完成</span></span>
@@ -254,7 +254,7 @@
     <div class="note">
       <h2>已经就位的前置条件</h2>
       <p>工作区单根与外键、派生表只读授权、迁移单一清单、内核授权租约——这些是切换的地基，已经完成。</p>
-      <p>文件已外置到内容寻址的对象存储，主库不再有 bytea 列；全文检索具备存储、HTTP 接口与字段级过滤，向量目前只有存储契约。</p>
+      <p>文件已外置到内容寻址的对象存储，主库不再有 bytea 列；全文检索具备存储、HTTP 接口与字段级过滤，知识库已有文档入库/切片/引用，向量嵌入仍未接。</p>
     </div>
   </section>
 

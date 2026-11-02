@@ -90,9 +90,9 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const recognitionRuns=new Map<string,AbortController>();
   const recognitionAnalyzer=options.recognitionAnalyzer??(config.recognitionBridge?createRecognitionAnalyzer(config.recognitionBridge):undefined);
   const recognitionFor=(request:IdentityRequest)=>new RecognitionServiceImpl(new RecognitionRepository(ontologyFor(request),objectStore),request.identity&&config.recognitionBridge&&!options.recognitionAnalyzer?createRecognitionAnalyzer(config.recognitionBridge,{cookie:(request.headers.cookie??'').split(';').map(part=>part.trim()).find(part=>part.startsWith('metaontoos_session='))??'',accountId:request.identity.id}):recognitionAnalyzer,recognitionRuns);
-  const KnowledgeController=knowledgeController(async(request:IdentityRequest,input:unknown)=>{
+  const KnowledgeController=knowledgeController(async(request:IdentityRequest,action,input)=>{
     const knowledge=new KnowledgeRepository({...config,principalId:request.identity?.principalId,sessionCreatedAt:request.identity?.createdAt},sharedFor(request));
-    try{return await knowledge.search(input);}finally{await knowledge.close();}
+    try{return action==='search'?await knowledge.search(input):action==='ingest'?await knowledge.ingest(input):await knowledge.list(input);}finally{await knowledge.close();}
   });
   const requireIdentity=()=>{if(!identity)throw new DomainError('账号服务尚未配置。',503,'IDENTITY_UNAVAILABLE');return identity;};
   const liveIdentityReadInFlight=new Map<string,Promise<VerifiedIdentity>>();
@@ -220,7 +220,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;bodyLimit?:number})=>{if(route.url.startsWith('/api/data/integration/'))route.bodyLimit=route.url==='/api/data/integration/imports'?24*1024*1024:16*1024;});
   const expected=createHash('sha256').update(config.apiToken).digest(),webOrigin=config.webOrigin??'http://127.0.0.1:3103';
   app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;bodyLimit?:number})=>{if(route.url.startsWith('/api/application/'))route.bodyLimit=APPLICATION_LIMITS.requestBytes;});
-  app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;bodyLimit?:number})=>{if(route.url.startsWith('/api/knowledge/'))route.bodyLimit=16*1024;});
+  app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;method?:string|string[];bodyLimit?:number})=>{if(route.url==='/api/knowledge/documents'&&route.method==='POST')route.bodyLimit=2*1024*1024;else if(route.url.startsWith('/api/knowledge/'))route.bodyLimit=16*1024;});
   app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;bodyLimit?:number})=>{if(route.url.startsWith('/api/data/semantic/'))route.bodyLimit=65536;else if(route.url.startsWith('/api/ontology/kernel/'))route.bodyLimit=256*1024;});
   // A real projected model is ~221 KB, so the documented 256 KB command envelope must be the
   // enforced one; the earlier 64 KB limit would reject a save of this workspace's own model.

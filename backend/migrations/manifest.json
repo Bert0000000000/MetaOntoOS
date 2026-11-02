@@ -33,6 +33,7 @@
     {"name": "0027_object_storage.sql", "groups": ["ontology", "shared"]},
     {"name": "0028_model_sync_payload.sql", "groups": ["ontology"]},
     {"name": "0029_restore_recognition_grants.sql", "groups": ["ontology"]},
-    {"name": "0030_drop_original_column.sql", "groups": ["ontology"]}
+    {"name": "0030_drop_original_column.sql", "groups": ["ontology"]},
+    {"name": "0031_knowledge_document_hash.sql", "groups": ["knowledge"]}
   ]
 }

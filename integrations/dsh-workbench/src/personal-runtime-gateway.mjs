@@ -11,6 +11,7 @@ import {createSharedApiHandler} from './shared-api-host.mjs';
 import {createAiApiHandler} from './ai-api-host.mjs';
 import {createDataApiHandler} from './data-api-host.mjs';
 import {createSemanticApiHandler} from './semantic-api-host.mjs';
+import {createKnowledgeApiHandler} from './knowledge-api-host.mjs';
 import {createApplicationApiHandler,applicationApiPrefix} from './application-api-host.mjs';
 import {permitNativeRpc,filterNativeSettings,nativeStreams,accountBootstrapScript,personalBusinessApiPrefixes} from './personal-runtime-policy.mjs';
 import {boundFeatureForBundle,boundFeatureForPlugin,overlayBundleEnvelope,overlayPluginEnvelope,boundChangeEnvelope} from './dsh-native-sync.mjs';
@@ -57,6 +58,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
  const ai=createAiApiHandler({config,authorize:()=>undefined,origin});
  const data=createDataApiHandler({config,authorize:()=>undefined,origin});
  const semantic=createSemanticApiHandler({config,authorize:()=>undefined,origin});
+ const knowledge=createKnowledgeApiHandler({config,authorize:()=>undefined,origin});
  const application=createApplicationApiHandler({config,authorize:()=>undefined,origin});
  const businessHandlers=new Map([
   ['/metaontoos-platform/ontology-api',ontology],
@@ -64,6 +66,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
   ['/metaontoos-platform/ai-api',ai],
   ['/metaontoos-platform/data-api',data],
   ['/metaontoos-platform/semantic-data-api',semantic],
+  ['/metaontoos-platform/knowledge-api',knowledge],
   ['/metaontoos-platform/ontology-kernel-api',semantic],
   [applicationApiPrefix,application],
  ]);
