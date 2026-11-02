@@ -5,6 +5,21 @@ export type PropertyDefinition = {id:string;kind:PropertyKind;required:boolean;n
 export type ObjectType = {id:string;properties:PropertyDefinition[];name?:string;key?:string;parentId?:string;description?:string};
 export type RoleDefinition = {id:string;objectTypeIds:string[];min:number;max:number;maxRelationsPerObject?:number};
 export type RelationType = {id:string;roles:RoleDefinition[];name?:string;from?:string;to?:string;cardinality?:string;direction?:string;condition?:string;description?:string};
+/**
+ * Typed contracts for the model partitions the graph core does not model as nodes.
+ * They are validated before a draft or a publication reaches the authority, so an action, flow
+ * or binding that names a missing type, property, source or step is refused instead of stored
+ * as an unusable definition.
+ */
+export type ActionParameter = {name:string;type:PropertyKind;required:boolean;propertyId?:string};
+export type ActionDefinition = {id:string;objectId:string;parameters?:ActionParameter[];providerId?:string};
+export type FlowStep = {id:string;kind:'start'|'condition'|'action'|'end';nextIds?:string[];actionId?:string;name?:string;propertyId?:string;propertyIds?:string[]};
+export type FlowDefinition = {id:string;objectId:string;steps:FlowStep[]};
+export type BindingMapping = {propertyId:string;sourceField:string};
+export type BindingDefinition = {id:string;objectId:string;sourceId:string;sourceEntity:string;sourceKey?:string;mappings?:BindingMapping[]};
+export type RuleDefinition = {id:string;objectId:string;propertyIds?:string[]};
+export type IdentityRuleDefinition = {id:string;objectId:string;keys?:string[]};
+export type ValueRuleDefinition = {id:string;objectId:string;propertyId:string;authoritativeSourceId?:string};
 /** `sections` carries the partitions the typed core does not model (actions, flows, bindings, rules). */
 export type ModelDefinition = ModelKey & {objectTypes:ObjectType[];relationTypes:RelationType[];sections?:Record<string,unknown>};
 export type ModelRecord = {definition:ModelDefinition;revision:number;status:'draft'|'published';digest:string};

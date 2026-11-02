@@ -36,36 +36,132 @@ export function canonicalDigest(value:unknown):string {
 }
 function entries(values:unknown):asserts values is any[]{if(!Array.isArray(values))fail('INVALID_DEFINITION');}
 function unique(values:{id:string}[]){const ids=new Set<string>();for(const item of values){identifier(item?.id);if(ids.has(item.id))fail('DUPLICATE_DEFINITION');ids.add(item.id);}}
+const propertyKinds=['string','number','boolean','date','enum','reference'];
+function sectionEntries(working:Record<string,unknown>,key:string,code:string):Record<string,unknown>[]|undefined{
+  const value=working[key];if(value===undefined)return undefined;
+  if(!Array.isArray(value)||value.some(item=>!item||typeof item!=='object'||Array.isArray(item)))fail(code);
+  return value as Record<string,unknown>[];
+}
+const named=(value:unknown):value is string=>typeof value==='string'&&value.trim().length>0;
 /**
- * Rules stay inside `sections.source` (the lossless model snapshot), so the typed core above cannot
- * see them. They are still part of the authoritative model: a rule that names a missing type,
- * property, source or semantic pin would be silently unusable, so the kernel rejects it here.
+ * Actions, flows, bindings and rules travel inside `sections.source` (the lossless model snapshot),
+ * so the typed core above cannot see them. They are still part of the authoritative model: an action
+ * that names a missing type or parameter property, a flow that names a missing step or action, or a
+ * binding that maps an unknown source field would be silently unusable. The kernel refuses those
+ * here instead of storing a definition nobody can execute.
  */
-function validateRules(model:ModelDefinition):void {
+function validateSections(model:ModelDefinition):void {
   const source=(model.sections as Record<string,unknown>|undefined)?.source;
   if(source===undefined)return;
   if(!source||typeof source!=='object'||Array.isArray(source))fail('INVALID_SECTIONS');
-  const working=(source as Record<string,unknown>).working;
+  const root=source as Record<string,unknown>,working=root.working;
   if(working===undefined)return;
   if(!working||typeof working!=='object'||Array.isArray(working))fail('INVALID_SECTIONS');
+  const workspace=working as Record<string,unknown>;
   const objectIds=new Set(model.objectTypes.map(type=>type.id));
-  const propertiesOf=(objectId:string)=>new Set((model.objectTypes.find(type=>type.id===objectId)?.properties??[]).map(property=>property.id));
-  const sourceIds=new Set<string>();
-  for(const item of Array.isArray((source as Record<string,unknown>).sources)?(source as Record<string,unknown>).sources as unknown[]:[]) if(item&&typeof item==='object'&&typeof (item as Record<string,unknown>).id==='string')sourceIds.add((item as Record<string,unknown>).id as string);
+  const propertiesOf=(objectId:unknown)=>new Set((typeof objectId==='string'?model.objectTypes.find(type=>type.id===objectId)?.properties??[]:[]).map(property=>property.id));
+  const requireObject=(objectId:unknown)=>{identifier(objectId);if(!objectIds.has(objectId))fail('UNKNOWN_OBJECT_TYPE');};
+  const requireProperty=(objectId:unknown,propertyId:unknown)=>{identifier(propertyId);if(!propertiesOf(objectId).has(propertyId))fail('UNKNOWN_PROPERTY');};
+
+  const sourceList=root.sources===undefined?[]:Array.isArray(root.sources)?root.sources as Record<string,unknown>[]:fail('INVALID_SECTIONS');
+  if(sourceList.some(item=>!item||typeof item!=='object'||Array.isArray(item)))fail('INVALID_SECTIONS');
+  const sourceIds=new Set<string>();for(const item of sourceList)if(typeof item.id==='string')sourceIds.add(item.id);
+  const fieldsOf=(sourceId:string,entityId:unknown)=>{
+    const source=sourceList.find(item=>item.id===sourceId),entities=source?.entities;
+    if(!Array.isArray(entities)||typeof entityId!=='string')return undefined;
+    const entity=entities.find(candidate=>candidate&&typeof candidate==='object'&&!Array.isArray(candidate)&&(candidate as Record<string,unknown>).id===entityId) as Record<string,unknown>|undefined;
+    return entity===undefined?undefined:new Set(Array.isArray(entity.fields)?entity.fields as unknown[]:[]);
+  };
   const semantics=new Map<string,Set<string>>();
-  const items=(source as Record<string,unknown>).semantics;
+  const items=root.semantics;
   for(const item of items&&typeof items==='object'&&Array.isArray((items as Record<string,unknown>).items)?(items as Record<string,unknown>).items as unknown[]:[]){
     if(!item||typeof item!=='object')continue;const entry=item as Record<string,unknown>;if(typeof entry.id!=='string')continue;
     const versions=new Set<string>();if(entry.draft!==undefined)versions.add('__draft__');
     for(const version of Array.isArray(entry.versions)?entry.versions as unknown[]:[]) if(version&&typeof version==='object'&&typeof (version as Record<string,unknown>).version==='string')versions.add((version as Record<string,unknown>).version as string);
     semantics.set(entry.id,versions);
   }
+
+  const actions=sectionEntries(workspace,'actions','INVALID_ACTION')??[];
+  for(const action of actions){
+    requireObject(action.objectId);
+    if(action.providerId!==undefined){identifier(action.providerId);if(sourceIds.size&&!sourceIds.has(action.providerId))fail('UNKNOWN_SOURCE');}
+    if(action.parameters===undefined)continue;
+    if(!Array.isArray(action.parameters))fail('INVALID_ACTION');
+    const names=new Set<string>();
+    for(const parameter of action.parameters as unknown[]){
+      if(!parameter||typeof parameter!=='object'||Array.isArray(parameter))fail('INVALID_ACTION');
+      const value=parameter as Record<string,unknown>;
+      if(!named(value.name)||names.has(value.name))fail('INVALID_ACTION');names.add(value.name);
+      if(!propertyKinds.includes(String(value.type))||typeof value.required!=='boolean')fail('INVALID_ACTION');
+      if(value.propertyId!==undefined){
+        requireProperty(action.objectId,value.propertyId);
+        const property=model.objectTypes.find(type=>type.id===action.objectId)?.properties.find(candidate=>candidate.id===value.propertyId);
+        if(property?.kind!==value.type)fail('INVALID_ACTION');
+      }
+    }
+  }
+
+  for(const flow of sectionEntries(workspace,'flows','INVALID_FLOW')??[]){
+    requireObject(flow.objectId);
+    if(!Array.isArray(flow.steps)||!flow.steps.length)fail('INVALID_FLOW');
+    const steps=flow.steps as unknown[],ids=new Set<string>();
+    for(const step of steps){
+      if(!step||typeof step!=='object'||Array.isArray(step))fail('INVALID_FLOW');
+      identifier((step as Record<string,unknown>).id);
+      const id=(step as Record<string,unknown>).id as string;
+      if(ids.has(id))fail('DUPLICATE_DEFINITION');ids.add(id);
+    }
+    const nextOf=new Map<string,string[]>();
+    for(const step of steps){
+      const value=step as Record<string,unknown>,id=value.id as string;
+      if(!['start','condition','action','end'].includes(String(value.kind)))fail('INVALID_FLOW');
+      if(value.actionId!==undefined&&value.actionId!==''){identifier(value.actionId);if(!actions.some(action=>action.id===value.actionId))fail('UNKNOWN_ACTION');if(actions.find(action=>action.id===value.actionId)!.objectId!==flow.objectId)fail('INVALID_FLOW');}
+      else if(value.kind==='action')fail('INVALID_FLOW');
+      const next:string[]=[];
+      if(value.nextIds!==undefined){
+        if(!Array.isArray(value.nextIds))fail('INVALID_FLOW');
+        for(const target of value.nextIds as unknown[]){identifier(target);if(!ids.has(target))fail('INVALID_FLOW');next.push(target);}
+      }
+      nextOf.set(id,next);
+      if(value.propertyId!==undefined)requireProperty(flow.objectId,value.propertyId);
+      if(value.propertyIds!==undefined){if(!Array.isArray(value.propertyIds))fail('INVALID_FLOW');for(const propertyId of value.propertyIds as unknown[])requireProperty(flow.objectId,propertyId);}
+    }
+    const incoming=new Set([...nextOf.values()].flat());
+    if([...ids].filter(id=>!incoming.has(id)).length!==1)fail('FLOW_ENTRY');
+    const marks=new Map<string,0|1|2>(),visit=(id:string):void=>{
+      if(marks.get(id)===1)fail('FLOW_CYCLE');if(marks.get(id)===2)return;marks.set(id,1);
+      for(const next of nextOf.get(id)??[])visit(next);
+      marks.set(id,2);
+    };
+    for(const id of ids)visit(id);
+  }
+
+  for(const binding of sectionEntries(workspace,'bindings','INVALID_BINDING')??[]){
+    requireObject(binding.objectId);
+    if(binding.sourceId!==undefined)identifier(binding.sourceId);
+    if(binding.mappings!==undefined&&!Array.isArray(binding.mappings))fail('INVALID_BINDING');
+    // Reference checks only run when the model declares a source catalog: a model without one
+    // cannot be checked against fields it never described, and refusing it would lose the draft.
+    if(sourceIds.size){
+      if(typeof binding.sourceId!=='string'||!sourceIds.has(binding.sourceId))fail('UNKNOWN_SOURCE');
+      const fields=fieldsOf(binding.sourceId,binding.sourceEntity);
+      if(!fields)fail('UNKNOWN_SOURCE_ENTITY');
+      if(binding.sourceKey!==undefined&&!fields!.has(binding.sourceKey))fail('UNKNOWN_SOURCE_FIELD');
+      const mapped=new Set<string>();
+      for(const mapping of binding.mappings??[]){
+        if(!mapping||typeof mapping!=='object'||Array.isArray(mapping))fail('INVALID_BINDING');
+        const value=mapping as Record<string,unknown>;
+        requireProperty(binding.objectId,value.propertyId);
+        if(mapped.has(value.propertyId as string))fail('DUPLICATE_DEFINITION');mapped.add(value.propertyId as string);
+        if(!fields!.has(value.sourceField))fail('UNKNOWN_SOURCE_FIELD');
+      }
+    }
+  }
+
   for(const collection of ['rules','identityRules','valueRules'] as const){
-    const list=(working as Record<string,unknown>)[collection];if(list===undefined)continue;
-    if(!Array.isArray(list))fail('INVALID_RULE');
-    for(const item of list as unknown[]){
-      if(!item||typeof item!=='object'||Array.isArray(item))fail('INVALID_RULE');
-      const rule=item as Record<string,unknown>;identifier(rule.objectId);
+    const list=sectionEntries(workspace,collection,'INVALID_RULE');if(list===undefined)continue;
+    for(const rule of list){
+      identifier(rule.objectId);
       if(!objectIds.has(rule.objectId))fail('UNKNOWN_OBJECT_TYPE');
       const properties=propertiesOf(rule.objectId);
       const refs=(ids:unknown)=>{if(ids===undefined)return;if(!Array.isArray(ids))fail('INVALID_RULE');for(const id of ids){identifier(id);if(!properties.has(id))fail('UNKNOWN_PROPERTY');}};
@@ -101,7 +197,7 @@ export function validateModel(model:ModelDefinition,publish:boolean):void {
       if(publish&&(!role.objectTypeIds.length||role.objectTypeIds.some(id=>!model.objectTypes.some(t=>t.id===id))))fail('UNKNOWN_OBJECT_TYPE');
     }
   }
-  validateRules(model);
+  validateSections(model);
 }
 export function validateObject(input:ObjectInput,model:ModelDefinition):void {
   shape(input,['objectId','model','typeId','values']);identifier(input.objectId);identifier(input.typeId);canonicalDigest(input);modelRef(input.model);

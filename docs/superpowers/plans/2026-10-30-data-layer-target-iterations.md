@@ -950,6 +950,35 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:recognition
 - 只有服务端与契约，没有前台路径视图。本机已发布模型里没有关系，**运行实例上的返回是空列表**；非空链路只在真实 Neo4j 的服务层用例里验证过，未在生产数据上验证。
 - 路径的授权粒度仍是平台 ACL 的"对象可读 + 字段隐藏"；平台 ACL 没有按对象 id 的拒绝能力，逐点授权在接口层已经成立，但当前部署里各对象结论相同。这一点在接触真实多租户授权数据前无法验证。
 
+## 目标模式第十一轮：动作、编排、绑定与规则的写入契约（2026-11-02）
+
+**完成条件**
+
+1. 内核在草稿与发布时校验 `actions` / `flows` / `bindings` / `rules`，不再只做无约束透传。
+2. 引用缺失对象、属性、来源、来源实体/字段、动作、步骤，或流程成环/多入口时，写入被拒绝并给出具体码。
+3. 现有真实模型（33 对象 / 1 动作 / 1 编排 / 35 绑定 / 3 规则）仍通过发布级校验，不被误拒。
+
+**改动**
+
+- `contracts.ts`：新增 `ActionDefinition` / `FlowDefinition` / `BindingDefinition` / `RuleDefinition` / `IdentityRuleDefinition` / `ValueRuleDefinition` 类型，作为这些分区的服务端契约（此前只有 `Record<string, unknown>`）。
+- `validation.ts`：`validateRules` 扩为 `validateSections`。动作校验对象、参数名唯一、参数类型属于属性类型、参数 `propertyId` 存在且类型一致、`providerId` 属于已声明来源；编排校验步骤唯一、`kind` 闭集、动作步骤必须引用动作且作用对象一致、`nextIds` 不悬空、无环、唯一入口；绑定校验来源/实体/`sourceKey`/映射字段存在、属性映射不重复。来源目录未声明时跳过来源引用检查，避免把没有来源目录的合法草稿拒掉。
+- `platform-service.ts`：`modelValidationCodes` 补齐新增码，使 `checkModel` 报告问题而不是把校验错误误当成 503。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| `tests/ontology-kernel-sections.test.ts` | 5/5：完整定义通过；动作/编排/绑定/规则的引用与结构错误逐项拒绝 |
+| 真实模型（`local-ontology v22`） | `validateModel(..., true)` 通过：33 对象 / 1 动作 / 1 编排 / 35 绑定 / 3 规则 |
+| `tsc --noEmit` | 通过 |
+| 后端 `npm test`（含变更开关） | 361 项 347 通过 / 13 失败。6 项是已知环境用例；另 7 项集中在 AI/身份时序套件（10–223s 超时形态），这些文件不引入本次改动的模块；单独复跑 `ai-session-admission` 为 5 通过 / 0 失败（父用例超时）。这一轮不把全量跑记为通过。 |
+
+**边界**
+
+- 这是工作台已有一致性校验的服务端子集：`execution` 平台赋值绑定、值规则的条件表达式求值、动作语义引用等仍在工作台侧或尚未实现，内核不假装校验。
+- 校验发生在 `saveModel` / `publishModel` 路径；已有行不会被回溯重写。历史草稿若在旧规则下保存且不合格，会在下一次保存或发布时被拒绝——这是有意的，但需要一次存量核对。
+- 没有来源目录的模型只做结构校验，不做来源引用校验（宁可少拒，不误拒）。
+
 
 
 

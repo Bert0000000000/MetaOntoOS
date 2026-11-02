@@ -97,6 +97,21 @@ x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FO
 `operationId` 是幂等键：同一个 `operationId` 重放返回同一结果，不会产生第二次写入。
 `expectedRevision` 是乐观并发控制，不匹配返回冲突而不是覆盖。
 
+### 模型分区校验（2026-11-02）
+
+`saveModel` 与 `publishModel` 不只校验对象/关系核心，也校验 `sections.source.working` 中的动作、编排、绑定与规则：
+
+| 码 | 触发条件 |
+| --- | --- |
+| `UNKNOWN_OBJECT_TYPE` / `UNKNOWN_PROPERTY` | 动作、编排、绑定或规则引用了模型里不存在的对象或属性 |
+| `UNKNOWN_SOURCE` | 动作的 `providerId` 或绑定的 `sourceId` 不在已声明来源目录中 |
+| `UNKNOWN_SOURCE_ENTITY` / `UNKNOWN_SOURCE_FIELD` | 绑定的来源实体、`sourceKey` 或映射字段不在该来源结构中 |
+| `UNKNOWN_ACTION` | 编排步骤引用了不存在的动作 |
+| `FLOW_CYCLE` / `FLOW_ENTRY` | 编排成环，或入口不唯一（含孤立步骤） |
+| `INVALID_ACTION` / `INVALID_FLOW` / `INVALID_BINDING` | 参数类型/必填、步骤类型、动作与流程作用对象不一致等结构错误 |
+
+被拒绝时返回 `state:'rejected'` 与具体码，不写入任何内容。模型未声明来源目录时只做结构校验，不因缺少来源信息而拒绝绑定。
+
 ## 错误语义
 
 | 状态 | 码 | 含义 | 调用方应做什么 |

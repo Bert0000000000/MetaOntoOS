@@ -17,7 +17,7 @@ type Identity=PersistedCurrentSessionEvidence|undefined;
 function browse(tx:KernelTransaction):BrowseTransaction {if(!tx.getDataRevision||!tx.listPublishedModels||!tx.listEntityIds)throw new KernelError('KERNEL_UNAVAILABLE','Browse unavailable');return tx as BrowseTransaction;}
 export function boundedSemanticResult<T>(value:T):T {if(Buffer.byteLength(JSON.stringify(value??null),'utf8')>2*1024*1024)throw new DomainError('响应过大，请缩小读取范围。',413,'SEMANTIC_RESPONSE_TOO_LARGE');return value;}
 const changed=()=>{throw new DomainError('数据已变化，请重新读取。',409,'SEMANTIC_REVISION_CHANGED');};
-const modelValidationCodes=new Set(['INVALID_JSON','INVALID_SHAPE','UNKNOWN_FIELD','INVALID_IDENTIFIER','INVALID_DEFINITION','EMPTY_MODEL','DUPLICATE_DEFINITION','INVALID_PROPERTY','EMPTY_ROLES','CARDINALITY','UNKNOWN_OBJECT_TYPE']);
+const modelValidationCodes=new Set(['INVALID_JSON','INVALID_SHAPE','UNKNOWN_FIELD','INVALID_IDENTIFIER','INVALID_DEFINITION','EMPTY_MODEL','DUPLICATE_DEFINITION','INVALID_PROPERTY','EMPTY_ROLES','CARDINALITY','UNKNOWN_OBJECT_TYPE','INVALID_SECTIONS','INVALID_RULE','INVALID_ACTION','INVALID_FLOW','INVALID_BINDING','FLOW_CYCLE','FLOW_ENTRY','UNKNOWN_ACTION','UNKNOWN_PROPERTY','UNKNOWN_SOURCE','UNKNOWN_SOURCE_ENTITY','UNKNOWN_SOURCE_FIELD','UNKNOWN_SEMANTIC']);
 function modelPage(query:ModelDirectoryQuery){
  if(!query||typeof query!=='object'||Array.isArray(query)||Object.keys(query).some(key=>!['page','pageSize','dataRevision'].includes(key)))throw new DomainError('模型目录查询无效。',422,'INVALID_REQUEST');
  const page=query.page===undefined?1:query.page,pageSize=query.pageSize===undefined?20:query.pageSize;
