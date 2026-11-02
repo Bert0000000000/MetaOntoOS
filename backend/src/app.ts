@@ -21,7 +21,8 @@ import {ModelCallRepository} from './ai/model-call-repository.ts';
 import {ModelCallRuntime,ModelCallService} from './ai/model-call-service.ts';
 import {timingSafeEqual,createHash} from 'node:crypto';
 import {createObjectStore,type ObjectStoreLike} from './storage/object-store.ts';
-import {Body,Catch,Controller,Get,HttpCode,HttpException,Module,Param,Post,Put,Query,Req,Res,type ArgumentsHost,type CanActivate,type ExceptionFilter,type ExecutionContext} from '@nestjs/common';
+import {recordRequest,renderMetrics} from './observability/metrics.ts';
+import {Body,Catch,Controller,Get,Header,HttpCode,HttpException,Module,Param,Post,Put,Query,Req,Res,type ArgumentsHost,type CanActivate,type ExceptionFilter,type ExecutionContext} from '@nestjs/common';
 import {NestFactory} from '@nestjs/core';
 import {FastifyAdapter,type NestFastifyApplication} from '@nestjs/platform-fastify';
 import type {FastifyReply} from 'fastify';
@@ -213,8 +214,18 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   }
   @Controller()
   class HealthController { @Get('health') async health(){if(identity){await identity.publicConfig();await repo.ready();}else{await shared.authorize('ontology','read');await repo.load();}return {ready:true,scope:'local-development-workspace'};} }
-  @Module({controllers:[DataMappingController,SemanticDataController,OntologyKernelController,KnowledgeController,ApplicationController,DataController,DataIntegrationController,AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,NativeCredentialController,HealthController]}) class AppModule {}
+  @Controller()
+  class MetricsController { @Get('metrics') @Header('Content-Type','text/plain; version=0.0.4; charset=utf-8') metrics(){return renderMetrics();} }
+  @Module({controllers:[DataMappingController,SemanticDataController,OntologyKernelController,KnowledgeController,ApplicationController,DataController,DataIntegrationController,AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,NativeCredentialController,HealthController,MetricsController]}) class AppModule {}
   const app=await NestFactory.create<NestFastifyApplication>(AppModule,new FastifyAdapter({logger:false,bodyLimit:2*1024*1024}),{logger:false});
+  // Route templates, not raw URLs: bounded cardinality and no identifiers in labels.
+  const requestStarted=new WeakMap<object,bigint>();
+  app.getHttpAdapter().getInstance().addHook('onRequest',((request:any,_reply:any,done:any)=>{requestStarted.set(request,process.hrtime.bigint());done();}) as any);
+  app.getHttpAdapter().getInstance().addHook('onResponse',((request:any,reply:any,done:any)=>{
+    const begin=requestStarted.get(request),route=request.routeOptions?.url??request.routerPath??'unmatched';
+    recordRequest(request.method,route,reply.statusCode,begin===undefined?0:Number(process.hrtime.bigint()-begin)/1e6);
+    done();
+  }) as any);
   // Domain-specific finite envelopes; unrelated routes retain the default 2MiB.
   app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;method:string|string[];bodyLimit?:number})=>{if(route.url==='/api/ontology/objects/query')route.bodyLimit=OBJECT_QUERY_LIMITS.requestBytes;if(route.url==='/api/ontology/recognition/tasks'&&route.method==='POST')route.bodyLimit=24*1024*1024;if(route.url.startsWith('/api/personal-ai/'))route.bodyLimit=256*1024;if((route.url==='/api/ai/resources'&&route.method==='POST')||(route.url==='/api/ai/resources/:id'&&route.method==='PUT')||(route.url==='/api/ai/resources/:id/calls'&&route.method==='POST'))route.bodyLimit=AI_REQUEST_BYTES;});
   app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;bodyLimit?:number})=>{if(route.url.startsWith('/api/data/integration/'))route.bodyLimit=route.url==='/api/data/integration/imports'?24*1024*1024:16*1024;});

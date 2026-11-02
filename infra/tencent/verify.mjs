@@ -9,6 +9,9 @@ const check=(condition,message)=>{if(!condition)throw Error(message);};
 try{
  const health=await fetch('http://127.0.0.1:3104/health',{signal:AbortSignal.timeout(10000)});
  check(health.ok&&(await health.json()).ready===true,'Business API readiness failed');
+ const metrics=await fetch('http://127.0.0.1:3104/metrics',{headers:{Authorization:'Bearer '+config.apiToken},signal:AbortSignal.timeout(10000)});
+ const metricsText=await metrics.text();
+ check(metrics.ok&&metricsText.includes('metaontoos_http_requests_total')&&metricsText.includes('metaontoos_process_uptime_seconds'),'Metrics endpoint failed');
  const website=await fetch('http://127.0.0.1:9080/',{signal:AbortSignal.timeout(10000)});
  check(website.ok&&(await website.text()).includes('<html'),'Website failed');
  const login=await fetch('http://127.0.0.1:9080/login',{signal:AbortSignal.timeout(10000)});
