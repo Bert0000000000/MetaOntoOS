@@ -37,8 +37,8 @@ PY
 }
 prepare_data() {
   local selected=$1
-  python3 "$selected/infra/tencent/ontology_cloud.py" prepare || return
   python3 "$selected/infra/tencent/cloud_config.py" --shared "$root/shared" --ensure-storage || return
+  python3 "$selected/infra/tencent/ontology_cloud.py" prepare || return
   local compose=(docker compose --env-file "$root/shared/infrastructure.env" --env-file "$root/shared/ontology.env" -f "$selected/infra/tencent/compose.yml")
   "${compose[@]}" up -d --wait db auth storage || return
   node "$selected/infra/tencent/storage_bucket.mjs" || return

@@ -21,13 +21,15 @@ def write_private(path, data):
         stream.write(data if isinstance(data,str) else json.dumps(data,indent=2)+'\n')
 
 def replace_private(path, data):
-    """Atomic 0600 rewrite for an existing private file."""
+    """Atomic 0600 rewrite that keeps the existing owner (the API runs as ubuntu)."""
     path=Path(path)
+    previous=path.stat() if path.exists() else None
     fd,temp=tempfile.mkstemp(prefix=path.name+'.',dir=path.parent)
     try:
         with os.fdopen(fd,'w',encoding='utf8',newline='\n') as stream:
             stream.write(data if isinstance(data,str) else json.dumps(data,indent=2)+'\n')
         os.chmod(temp,0o600)
+        if previous and os.name=='posix': os.chown(temp,previous.st_uid,previous.st_gid)
         os.replace(temp,path)
     finally:
         if os.path.exists(temp): os.unlink(temp)
