@@ -925,6 +925,7 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:recognition
 - `PlatformKernelService.paths`：只在该工作区**已发布**模型版本的关系内搜索；候选路径再逐对象调用 `readObject`、逐关系调用 `readRelation`——两者都走同一字段级授权器；`FORBIDDEN` 或对象缺失时丢弃整条路径，不返回部分。读前读后比对 `dataRevision`，变化返回 `SEMANTIC_REVISION_CHANGED`。
 - `GET /api/data/semantic/paths`（`modelId`、`version`、`from`、`to` 必填；`maxDepth` ≤4，`limit` ≤20）：查询串按白名单严格解析，重复参数、未知参数、身份头一律 422。
 - 契约文档新增「路径查询」一节；前端 `SemanticDataService` 增加 `paths()`，响应逐字段校验（节点链必须与关系参与者一致）。
+- 宿主语义代理 `integrations/dsh-workbench/src/semantic-api-host.mjs`：固定路由白名单与查询校验增加 `/paths`（否则页面请求会 400，实测撞到过），并对 `from≠to`、`maxDepth` ≤4、`limit` ≤20 做与后端一致的前置校验。
 
 **实测**
 
@@ -934,6 +935,7 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:recognition
 | 真实 Neo4j `(P1)` 用例 | 通过：存储的关系链 `p1→p2→p3` 被检出，深度 1 不返回 |
 | 真实 Neo4j conformance 全套 | 10/10 |
 | `tests/semantic-contract-api.test.ts` | 3/3：`/paths` 路由存在且带版本头；查询串白名单与身份头拒绝 |
+| 宿主 `semantic-api-host.test.mjs` | 13/13：`/paths` 被转发；缺参、同端点、越界深度/条数、身份参数、重复参数均 400 |
 | 后端 `npm test`（含变更开关） | 347 项 341 通过 / 6 失败——与基线同一组环境用例（识别/凭据/隐藏字段的既有依赖） |
 | 前端 | 545/545 |
 | 类型检查 | 后端、workbench 通过 |

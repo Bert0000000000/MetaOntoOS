@@ -20,7 +20,7 @@ function route(path,isKernel){
   const m=/^\/mapping\/runs\/([^/]+)(?:\/(apply|reconcile))?$/.exec(path);
   if(m&&uuid(m[1]))return{kind:m[2]?'mapping-action':'static',method:m[2]?'POST':'GET',runId:m[1]};return undefined;
  }
- if(!isKernel){if(path==='/status'||path==='/catalog')return{kind:'static',method:'GET'};if(path==='/objects'||path==='/relations')return{kind:'page',method:'GET'};const m=/^\/(objects|relations)\/([^/]+)$/.exec(path);if(m&&segment(m[2])!==undefined)return{kind:'detail',method:'GET'};}
+ if(!isKernel){if(path==='/status'||path==='/catalog')return{kind:'static',method:'GET'};if(path==='/objects'||path==='/relations')return{kind:'page',method:'GET'};if(path==='/paths')return{kind:'paths',method:'GET'};const m=/^\/(objects|relations)\/([^/]+)$/.exec(path);if(m&&segment(m[2])!==undefined)return{kind:'detail',method:'GET'};}
  else{if(path==='/models')return{kind:'models',method:'GET'};if(path==='/commands')return{kind:'command',method:'POST'};const m=/^\/models\/([^/]+)\/versions\/([^/]+)(\/check)?$/.exec(path);if(m&&segment(m[1])!==undefined&&segment(m[2])!==undefined)return{kind:m[3]?'model-check':'detail',method:m[3]?'POST':'GET'};const op=/^\/operations\/([^/]+)$/.exec(path);if(op&&segment(op[1])!==undefined)return{kind:'static',method:'GET'};}
  return undefined;
 }
@@ -41,6 +41,17 @@ function validQuery(kind,raw){
    if(k==='status'&&!['blocked','ready','committed','rejected','conflict','unknown','not_committed'].includes(v))return false;
   }
   return true;
+ }
+ if(kind==='paths'){
+  const p=new URLSearchParams(raw);if(!raw||p.toString()!==raw)return false;
+  for(const [k,v]of p){
+   if(!['modelId','version','from','to','maxDepth','limit','dataRevision'].includes(k)||p.getAll(k).length!==1)return false;
+   if(['modelId','version','from','to'].includes(k)&&!id(v))return false;
+   if(k==='maxDepth'&&(!/^[1-9][0-9]*$/.test(v)||Number(v)<1||Number(v)>4))return false;
+   if(k==='limit'&&(!/^[1-9][0-9]*$/.test(v)||Number(v)<1||Number(v)>20))return false;
+   if(k==='dataRevision'&&!revisionTag(v))return false;
+  }
+  return p.has('modelId')&&p.has('version')&&p.has('from')&&p.has('to')&&p.get('from')!==p.get('to');
  }
  if(!['page','detail','models'].includes(kind))return false;
  const params=new URLSearchParams(raw),allowed=kind==='page'?['modelId','version','typeId','page','pageSize','dataRevision','search']:kind==='models'?['page','pageSize','dataRevision']:['revision'];
@@ -98,7 +109,7 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
   const suffix=raw.slice(prefix.length),separator=suffix.indexOf('?'),path=separator<0?suffix:suffix.slice(0,separator);
   if(path.split('/').some(s=>s==='.'||s==='..'))return finish(400,'请求路径无效。');
   const target=route(path,isKernel);if(!target)return finish(400,'本体数据接口路径无效。');if(req.method!==target.method)return finish(405,'此接口不支持该操作。');
-  if(separator>=0&&!validQuery(target.kind,suffix.slice(separator+1))||separator<0&&['page','mapping-coverage'].includes(target.kind))return finish(400,'本体数据查询参数无效。');
+  if(separator>=0&&!validQuery(target.kind,suffix.slice(separator+1))||separator<0&&['page','paths','mapping-coverage'].includes(target.kind))return finish(400,'本体数据查询参数无效。');
   const abort=new AbortController(),disconnected=()=>{if(!res.writableEnded)abort.abort();};req.once('aborted',disconnected);res.once('close',disconnected);
   const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(timeoutMs)]);
   let operationId,command,dispatched=false,knownHttpStatus;
