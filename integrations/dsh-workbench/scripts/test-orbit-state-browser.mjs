@@ -29,7 +29,7 @@ const rawSource = { name: 'orbit-test-source', setup(builder) {
 } };
 const bundle = await build({
   stdin: { contents: "import React from 'react'; import {createRoot} from 'react-dom/client'; import {OrbitHome} from './OrbitHome'; createRoot(document.getElementById('root')).render(React.createElement(OrbitHome,{onOpenCenter:()=>{}}));", resolveDir: resolve(root, 'src/framework'), loader: 'tsx', sourcefile: 'orbit-state-entry.tsx' },
-  bundle: true, write: false, platform: 'browser', format: 'iife', plugins: [rawSource],
+  bundle: true, write: false, platform: 'browser', format: 'iife', alias: { react: resolve(repository, 'frontend/node_modules/react'), 'react-dom': resolve(repository, 'frontend/node_modules/react-dom') }, plugins: [rawSource],
   nodePaths: [resolve(repository, 'frontend/node_modules'), resolve(root, 'node_modules')],
 });
 const browser = await chromium.launch({ headless: true });

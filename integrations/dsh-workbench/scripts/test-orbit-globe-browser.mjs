@@ -40,7 +40,7 @@ const changed=()=>{document.body.dataset.dsDarkTheme=String(scheme()==='dark');f
 window.setHostTheme=value=>{preference=value;changed();};media.addEventListener('change',changed);
 registerPlatformTheme({effect:fn=>fn(),on:(_,fn)=>{listeners.add(fn);return()=>listeners.delete(fn);},theme:{overrideTokens:(_,tokens)=>{registered=tokens;changed();return()=>{};},getTheme:()=>({active:{colorScheme:scheme()}})}});
 createRoot(document.getElementById('root')).render(React.createElement(OrbitHome,{onOpenCenter:id=>window.openedCenter=id}));`;
-const bundle = await build({ stdin: { contents: entry, resolveDir: resolve(root, 'src/framework'), loader: 'tsx', sourcefile: 'orbit-globe-entry.tsx' }, bundle: true, write: false, platform: 'browser', format: 'iife', plugins: [rawSource], loader: { '.css': 'text' }, nodePaths: [resolve(repository, 'frontend/node_modules'), resolve(root, 'node_modules')] });
+const bundle = await build({ stdin: { contents: entry, resolveDir: resolve(root, 'src/framework'), loader: 'tsx', sourcefile: 'orbit-globe-entry.tsx' }, bundle: true, write: false, platform: 'browser', format: 'iife', alias: { react: resolve(repository, 'frontend/node_modules/react'), 'react-dom': resolve(repository, 'frontend/node_modules/react-dom') }, plugins: [rawSource], loader: { '.css': 'text' }, nodePaths: [resolve(repository, 'frontend/node_modules'), resolve(root, 'node_modules')] });
 const browser = await chromium.launch({ headless: true });
 const checks = [], errors = [], requests = [], observations = [];
 await mkdir(output, { recursive: true });
