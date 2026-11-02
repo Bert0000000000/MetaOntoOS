@@ -43,3 +43,19 @@ test('mapping materializes a foreign key as one relation instance between the so
  const stored=await store.transaction(workspace,false,tx=>tx.listRelations());
  assert.equal(stored.length,1,'a replay must return the receipt instead of stacking a second edge');
 });
+
+test('a published model revision stays immutable when a draft mirror replay arrives',{skip},async()=>{
+ const namespace='publish-'+randomUUID().replace(/-/g,'').slice(0,12),workspace='w-'+randomUUID().slice(0,8);
+ const store=new Neo4jKernelStore({origin:origin!,username,password,namespace});await store.initialize();
+ const definition:any={modelId:'m',version:'1',objectTypes:[{id:'t',properties:[]}],relationTypes:[]},digest=canonicalDigest(definition);
+ await store.transaction(workspace,true,tx=>tx.saveModel({definition,revision:1,status:'published',digest}));
+ await store.transaction(workspace,true,tx=>tx.saveModel({definition,revision:1,status:'draft',digest}));
+ const afterReplay=await store.transaction(workspace,false,tx=>tx.getModel({modelId:'m',version:'1'}));
+ assert.equal(afterReplay?.status,'published','a replay must not downgrade a published revision');
+ await store.transaction(workspace,true,tx=>tx.saveModel({definition,revision:2,status:'draft',digest}));
+ const draft=await store.transaction(workspace,false,tx=>tx.getModel({modelId:'m',version:'1'}));
+ assert.equal(draft?.revision,2);assert.equal(draft?.status,'draft');
+ await store.transaction(workspace,true,tx=>tx.saveModel({definition,revision:1,status:'draft',digest}));
+ const still=await store.transaction(workspace,false,tx=>tx.getModel({modelId:'m',version:'1'}));
+ assert.equal(still?.revision,2,'an out-of-order replay must not move currentRevision backwards');
+});

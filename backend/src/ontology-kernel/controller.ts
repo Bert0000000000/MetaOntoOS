@@ -27,7 +27,7 @@ export function semanticRequest(request:Pick<Request,'url'|'headers'>,kind:'none
 }
 export function semanticCommand(input:unknown):Omit<Command,'workspaceId'> {
  if(!input||typeof input!=='object'||Array.isArray(input))invalid();const value=input as Record<string,unknown>;
- if(Object.keys(value).length!==4||Object.keys(value).some(key=>!['operationId','expectedRevision','kind','payload'].includes(key))||typeof value.kind!=='string'||!['saveModel','publishModel','putObject','putRelation'].includes(value.kind)||!Number.isSafeInteger(value.expectedRevision)||Number(value.expectedRevision)<0||Buffer.byteLength(JSON.stringify(value),'utf8')>65536)invalid();publicSemanticId(value.operationId);
+ if(Object.keys(value).length!==4||Object.keys(value).some(key=>!['operationId','expectedRevision','kind','payload'].includes(key))||typeof value.kind!=='string'||!['saveModel','publishModel','putObject','putRelation'].includes(value.kind)||!Number.isSafeInteger(value.expectedRevision)||Number(value.expectedRevision)<0||Buffer.byteLength(JSON.stringify(value),'utf8')>256*1024)invalid();publicSemanticId(value.operationId);
  const visit=(node:unknown)=>{if(!node||typeof node!=='object')return;for(const [key,item] of Object.entries(node)){
   if(['id','modelId','version','typeId','objectId','relationId','roleId'].includes(key))publicSemanticId(item);
   else if(key==='digest'&&(typeof item!=='string'||!/^[a-f0-9]{64}$/.test(item)))invalid();
@@ -39,7 +39,7 @@ function modelCheckRevision(input:unknown):number {
  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==1||!Object.hasOwn(input,'expectedRevision')||Buffer.byteLength(JSON.stringify(input),'utf8')>65536)invalid();
  const value=(input as {expectedRevision:unknown}).expectedRevision;if(!Number.isSafeInteger(value)||Number(value)<0)invalid();return value as number;
 }
-async function response<T>(run:()=>Promise<T>):Promise<T>{try{return await run();}catch(error){if(error instanceof KernelError){const status=error.code==='FORBIDDEN'?403:['SEMANTIC_REVISION_CHANGED','REVISION_CONFLICT','AUTHORIZATION_CHANGED'].includes(error.code)?409:error.code==='MODEL_NOT_FOUND'?404:error.code==='SEMANTIC_RESPONSE_TOO_LARGE'?422:503;throw new DomainError(status===403?'当前身份没有此操作的权限。':'语义服务暂不可用。',status,error.code);}throw error;}}
+async function response<T>(run:()=>Promise<T>):Promise<T>{try{return await run();}catch(error){if(error instanceof KernelError){const status=error.code==='FORBIDDEN'?403:['SEMANTIC_REVISION_CHANGED','REVISION_CONFLICT','AUTHORIZATION_CHANGED'].includes(error.code)?409:error.code==='MODEL_NOT_FOUND'?404:error.code==='SEMANTIC_RESPONSE_TOO_LARGE'?413:503;throw new DomainError(status===403?'当前身份没有此操作的权限。':status===413?'响应超出上限，请缩小读取范围。':'语义服务暂不可用。',status,error.code);}throw error;}}
 export function semanticControllers(service:PlatformKernelService){
  const id=(value:string)=>publicSemanticId(value);
  const revision=(request:Request)=>(semanticRequest(request,'detail') as {revision?:number}).revision;

@@ -84,10 +84,19 @@ class GraphTransaction implements KernelTransaction {
   }
   async saveModel(record:ModelRecord):Promise<void>{
     const d=record.definition,modelKey=this.key('model',d.modelId,d.version),revisionKey=this.key('modelRevision',d.modelId,d.version,record.revision);
+    // A published revision is immutable, and an out-of-order mirror replay must not move the model
+    // pointer backwards over it. `locked` is read before the SET so a published node keeps its
+    // status, digest and definition even when a draft intent for the same revision is replayed.
     await this.query(`MERGE (i:OntoKernelEntity:OntoKernelModel {key:$modelKey}) ON CREATE SET i.namespace=$namespace,i.workspaceId=$workspaceId,i.modelId=$modelId,i.version=$version
       MERGE (r:OntoKernelEntity:OntoKernelModelRevision {key:$revisionKey})
-      SET r.namespace=$namespace,r.workspaceId=$workspaceId,r.modelId=$modelId,r.version=$version,r.revision=$revision,r.status=$status,r.digest=$digest,r.definition=$definition
-      MERGE (i)-[:HAS_REVISION]->(r) SET i.currentRevision=$revision`,{modelKey,revisionKey,modelId:d.modelId,version:d.version,revision:record.revision,status:record.status,digest:record.digest,definition:JSON.stringify(d)});
+      ON CREATE SET r.namespace=$namespace,r.workspaceId=$workspaceId,r.modelId=$modelId,r.version=$version,r.revision=$revision,r.status=$status,r.digest=$digest,r.definition=$definition
+      WITH i,r,r.status='published' AS locked
+      SET r.namespace=$namespace,r.workspaceId=$workspaceId,r.modelId=$modelId,r.version=$version,r.revision=$revision,
+          r.status=CASE WHEN locked THEN 'published' ELSE $status END,
+          r.digest=CASE WHEN locked THEN r.digest ELSE $digest END,
+          r.definition=CASE WHEN locked THEN r.definition ELSE $definition END
+      MERGE (i)-[:HAS_REVISION]->(r)
+      SET i.currentRevision=CASE WHEN i.currentRevision IS NULL OR $revision > i.currentRevision THEN $revision ELSE i.currentRevision END`,{modelKey,revisionKey,modelId:d.modelId,version:d.version,revision:record.revision,status:record.status,digest:record.digest,definition:JSON.stringify(d)});
     // Every node below merges on its stable key: an intent replay after a partial failure must be a
     // no-op, not a uniqueness violation that keeps the mirror permanently behind.
     for(const [position,type] of d.objectTypes.entries()){

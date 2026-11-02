@@ -664,4 +664,72 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:recognition
 - 派生投影只提供服务端重建与计数，读路径仍未接（属 I7 查询路由）。
 - 两份架构图已按上述边界更新：I6 标"完成（API 层，无前台）"，I8 标"完成（能力，未接读路径）"。
 
+## 目标模式第二轮：语义服务契约对齐（2026-11-02）
+
+**完成条件**
+
+1. 契约列出的端点、参数、限额与代码一致。
+2. 命令信封能容纳真实模型，超限状态与契约一致。
+3. 有版本标识与限流，并完成一次外部演练。
+
+**改动**
+
+- 命令请求体上限 64 KB → 256 KB（真实模型 167 KB，投影约 221 KB；64 KB 会拒绝保存本工作区自己的模型），`semanticCommand` 同步。
+- 响应超限状态 422 → 413 `SEMANTIC_RESPONSE_TOO_LARGE`，与契约一致。
+- 新增 `X-MetaOntoOS-Api-Version: 1` 响应头；语义前缀每分钟 120 次限流，超限 429 `RATE_LIMITED` + `Retry-After`。
+- 修掉自己引入的一处回归：`onSend` 用返回值形式会让本机 Fastify 的 `inject` 全部挂起，改为回调 `done(null,payload)` 后恢复。
+- 契约文档补齐模型目录/版本读取/校验/操作标记端点，对象查询的 `modelId/version` 必填，限额、版本、限流、413/429，并写入外部演练结果。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| `tests/semantic-contract-api.test.ts` | 2/2：版本头、200 KB 不被 413、300 KB 413、缺参数 422、第 121 次 429 + Retry-After |
+| `tests/knowledge-api.test.ts` | 1/1 |
+| `tests/ontology-kernel-platform-service.test.ts` | 6/6（响应超限已改 413） |
+| 运行实例 status | 200 `{engine:'neo4j',state:'ready'}`，版本头 `1` |
+| 运行实例 models | 200，目录 2 个版本 |
+| 已发布模型读对象 | 200，2 条实例 |
+| 当前镜像 `local-ontology v22`（draft）读对象 | 404 `MODEL_NOT_FOUND` |
+
+**边界（仍未完成）**
+
+- 工作台镜像在内核中保存为 `draft`，而外部读接口只暴露已发布版本。因此当前模型对外不可见，必须先经 `publishModel` 发布内核版本。这是 I1 与 I7 之间的缺口，需要单独一轮把"工作台发布"接到内核发布。
+- 限流是进程内固定窗口；多实例部署需要共享计数器。
+
+## 目标模式第三轮：显式模型发布（2026-11-02）
+
+**完成条件**
+
+1. 工作台有显式发布动作，发布后语义读接口可见。
+2. 未发布的草稿修订不可见；重复发布幂等。
+3. 镜像重放不能把已发布版本降回 draft，模型指针不回退。
+
+**改动**
+
+- 新增 `POST /api/ontology/model/publish {revision}`：校验修订、确保镜像存在，经 `PlatformKernelService.publishModelVersion` 以 `model:publish` 权限发布；已发布返回 `already:true`。
+- 工作台本体页新增「发布模型到语义内核」按钮与结果提示；浏览器本地模型明确提示未连接语义内核。
+- 存储层 `saveModel` 加保护：已发布节点保持 `status/digest/definition` 不变；`currentRevision` 只前进不回退，防止镜像重放降级或指针回退。
+- 契约补充发布语义、发布前后演练结果与内部端点边界。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| `ontology-kernel-platform-service` | 7/7，含发布、幂等、权限拒绝 |
+| 真实 Neo4j 不可降级 / 指针单调 | 2/2 |
+| 运行实例发布 `local-ontology v22` | **200** `published:true, already:false`，内核修订 23 |
+| 发布后读 v22 对象 | **200**，0 条实例 |
+| 重复发布同一版本 | **200** `already:true` |
+| 发布前读 v22 | **404**（draft 不可见） |
+| 镜像对账 | `inSync:true` |
+
+**边界**
+
+- 发布粒度是"当前修订"；工作台的对象级发布（release）不自动触发模型发布。
+- 未发布的新修订对外 404，直到再次显式发布。
+- 内核模型版本发布后不可变。回退需要发布新版本或清空命名空间（仅本地）。
+
+
+
 

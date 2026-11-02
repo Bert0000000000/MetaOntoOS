@@ -14,7 +14,7 @@ type InitializableStore=KernelStore&{initialize():Promise<void>};
 type ProjectionStore={count(workspaceId:string):Promise<number>;rebuild(workspaceId:string):Promise<{facts:number}>};
 type Identity=PersistedCurrentSessionEvidence|undefined;
 function browse(tx:KernelTransaction):BrowseTransaction {if(!tx.getDataRevision||!tx.listPublishedModels||!tx.listEntityIds)throw new KernelError('KERNEL_UNAVAILABLE','Browse unavailable');return tx as BrowseTransaction;}
-export function boundedSemanticResult<T>(value:T):T {if(Buffer.byteLength(JSON.stringify(value??null),'utf8')>2*1024*1024)throw new DomainError('响应过大，请缩小读取范围。',422,'SEMANTIC_RESPONSE_TOO_LARGE');return value;}
+export function boundedSemanticResult<T>(value:T):T {if(Buffer.byteLength(JSON.stringify(value??null),'utf8')>2*1024*1024)throw new DomainError('响应过大，请缩小读取范围。',413,'SEMANTIC_RESPONSE_TOO_LARGE');return value;}
 const changed=()=>{throw new DomainError('数据已变化，请重新读取。',409,'SEMANTIC_REVISION_CHANGED');};
 const modelValidationCodes=new Set(['INVALID_JSON','INVALID_SHAPE','UNKNOWN_FIELD','INVALID_IDENTIFIER','INVALID_DEFINITION','EMPTY_MODEL','DUPLICATE_DEFINITION','INVALID_PROPERTY','EMPTY_ROLES','CARDINALITY','UNKNOWN_OBJECT_TYPE']);
 function modelPage(query:ModelDirectoryQuery){
@@ -46,6 +46,24 @@ export class PlatformKernelService {
  }
  async rebuildProjection(identity:Identity):Promise<{facts:number}>{
   return this.authority.withLease(identity,async lease=>{await lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action:'model:write'});const result=await this.projection().rebuild(lease.workspaceId);lease.assertUnexpired();return result;});
+ }
+ /**
+  * Publishing is explicit: the mirror is stored as a draft, and only this action makes a version
+  * readable by external callers. A version already published is reported as such instead of
+  * failing with the kernel's MODEL_IMMUTABLE, so the button is safe to press twice.
+  */
+ async publishModelVersion(identity:Identity,modelId:string,version:string):Promise<{published:true;already:boolean;modelId:string;version:string;revision:number;digest:string}>{
+  identifier(modelId);identifier(version);
+  return this.run(identity,async(lease,store,kernel)=>{
+   const current=await store.transaction(lease.workspaceId,false,tx=>tx.getModel({modelId,version}));
+   if(!current)throw new DomainError('语义内核中没有该模型版本，请先同步。',503,'KERNEL_NOT_READY');
+   if(current.status==='published')return {published:true as const,already:true,modelId,version,revision:current.revision,digest:current.digest};
+   const result=await kernel.execute(lease,{workspaceId:lease.workspaceId,operationId:'publish-model:'+modelId+':'+version,expectedRevision:current.revision,kind:'publishModel',payload:{modelId,version}});
+   if(result.state==='unknown')throw new DomainError('发布结果未知，请稍后重新读取核对。',503,'APPLICATION_COMMIT_UNKNOWN');
+   if(result.state!=='committed')throw new DomainError(result.state==='conflict'?'模型版本已变化，请重新读取。':'发布请求被拒绝。',result.state==='conflict'?409:422,result.code);
+   const published=await store.transaction(lease.workspaceId,false,tx=>tx.getModel({modelId,version}));
+   return {published:true as const,already:false,modelId,version,revision:published?.revision??current.revision+1,digest:published?.digest??current.digest};
+  },'model:publish');
  }
  async status(identity:Identity):Promise<SemanticStatus>{
   return this.authority.withLease(identity,async lease=>{await this.readAccess(lease);if(!this.config.ontologyKernel)return {engine:'neo4j',state:'unconfigured'};

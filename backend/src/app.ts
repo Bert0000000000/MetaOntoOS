@@ -165,6 +165,14 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   class OntologyController {
     @Get('model') load(@Req() request:IdentityRequest){return ontologyFor(request).load();}
     @Get('mirror') mirror(@Req() request:IdentityRequest){return ontologyFor(request).kernelMirrorStatus();}
+    @Post('model/publish') @HttpCode(200) async publishModel(@Req() request:IdentityRequest,@Body() input:unknown){
+      const b=body(input);if(Object.keys(b).length!==1||!Object.hasOwn(b,'revision'))throw new DomainError('发布请求格式无效。',422,'INVALID_REQUEST');
+      const expected=revision(b.revision),repository=ontologyFor(request),status=await repository.kernelMirrorStatus();
+      if(!status.configured)throw new DomainError('语义内核尚未配置。',409,'KERNEL_NOT_CONFIGURED');
+      if(status.revision!==expected)throw new DomainError('模型修订已变化，请重新读取。',409,'SEMANTIC_REVISION_CHANGED');
+      if(!status.hasRevision){await repository.ensureModelMirror();await repository.flushModelSync();if(!(await repository.kernelMirrorStatus()).hasRevision)throw new DomainError('内核镜像尚未同步，请稍后重试。',503,'KERNEL_NOT_READY');}
+      return semantic.publishModelVersion(request.identity,config.workspaceId,String(expected));
+    }
     @Post('objects/query') @HttpCode(200) async queryObject(@Req() request:IdentityRequest,@Body() input:unknown){
       if(request.url!=='/api/ontology/objects/query'||Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name)))throw new DomainError('对象查询不得声明身份或附加路径。');
       let query;try{query=validateObjectQueryEnvelope(input);}catch{throw new DomainError('对象查询请求格式无效。');}
@@ -213,7 +221,24 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const expected=createHash('sha256').update(config.apiToken).digest(),webOrigin=config.webOrigin??'http://127.0.0.1:3103';
   app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;bodyLimit?:number})=>{if(route.url.startsWith('/api/application/'))route.bodyLimit=APPLICATION_LIMITS.requestBytes;});
   app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;bodyLimit?:number})=>{if(route.url.startsWith('/api/knowledge/'))route.bodyLimit=16*1024;});
-  app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;bodyLimit?:number})=>{if(route.url.startsWith('/api/data/semantic/')||route.url.startsWith('/api/ontology/kernel/'))route.bodyLimit=65536;});
+  app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;bodyLimit?:number})=>{if(route.url.startsWith('/api/data/semantic/'))route.bodyLimit=65536;else if(route.url.startsWith('/api/ontology/kernel/'))route.bodyLimit=256*1024;});
+  // A real projected model is ~221 KB, so the documented 256 KB command envelope must be the
+  // enforced one; the earlier 64 KB limit would reject a save of this workspace's own model.
+  const semanticWindowMs=60000,semanticLimit=120,semanticRate=new Map<string,{count:number;until:number}>();
+  app.getHttpAdapter().getInstance().addHook('onRequest',((request:any,reply:any,done:any)=>{
+    if(!request.url.startsWith('/api/data/semantic/')&&!request.url.startsWith('/api/ontology/kernel/'))return done();
+    const now=Date.now();
+    for(const [key,item] of semanticRate)if(item.until<=now)semanticRate.delete(key);
+    const key=createHash('sha256').update(String(request.headers.cookie??request.headers.authorization??'')).digest('hex');
+    const item=semanticRate.get(key)??{count:0,until:now+semanticWindowMs};
+    item.count++;semanticRate.set(key,item);
+    if(item.count>semanticLimit){reply.header('Retry-After',String(Math.max(1,Math.ceil((item.until-now)/1000)))).status(429).send({message:'请求过于频繁，请稍后重试。',code:'RATE_LIMITED'});return reply;}
+    done();
+  }) as any);
+  app.getHttpAdapter().getInstance().addHook('onSend',(request:any,reply:any,payload:any,done:any)=>{
+    if(request.url.startsWith('/api/data/semantic/')||request.url.startsWith('/api/ontology/kernel/'))reply.header('X-MetaOntoOS-Api-Version','1');
+    done(null,payload);
+  });
   const guard:CanActivate={async canActivate(context:ExecutionContext){
     const request=context.switchToHttp().getRequest<IdentityRequest>();
     if(request.method==='GET'&&request.url==='/health')return true;

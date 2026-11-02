@@ -39,7 +39,7 @@ test('empty catalog pages have one page and out-of-range pages reject explicitly
 test('catalog exposes model types and projected property counts; response budget rejects rather than truncates',async()=>{
  const f=fixture();const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
  const catalog=await api.catalog(identity);assert.deepEqual(catalog.models[0].objectTypes,[{id:'thing',propertyCount:1}]);assert.equal(catalog.models[0].active,true);assert.equal(catalog.dataRevision,'1');assert.equal(catalog.authorizationRevision,'0');
- assert.throws(()=>service.boundedSemanticResult({data:'a'.repeat(2*1024*1024)}),{status:422,code:'SEMANTIC_RESPONSE_TOO_LARGE'});
+ assert.throws(()=>service.boundedSemanticResult({data:'a'.repeat(2*1024*1024)}),{status:413,code:'SEMANTIC_RESPONSE_TOO_LARGE'});
  const list=f.tx.listPublishedModels;f.tx.listPublishedModels=async()=>{f.setRevision('2');return list();};await assert.rejects(api.catalog(identity),{code:'SEMANTIC_REVISION_CHANGED'});
 });
 test('the derived projection is reachable through the service and rebuilding requires model write',async()=>{
@@ -50,4 +50,17 @@ test('the derived projection is reachable through the service and rebuilding req
  assert.deepEqual(await api.rebuildProjection(identity),{facts:4});assert.equal(rebuilt,1);
  f.state.roles[0]!.effective!.grants=[{resourceId:'*',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]}];
  await assert.rejects(api.rebuildProjection(identity),{code:'FORBIDDEN'});
+});
+test('an explicit publish flips a draft kernel version, is idempotent and needs publish permission',async()=>{
+ const f=fixture();f.state.roles[0]!.effective!.grants[0]!.hiddenFields=[];
+ let stored:any={...model,status:'draft',revision:2},active:any=null;const operations=new Map<string,any>();
+ f.tx.getModel=async()=>stored;f.tx.getOperation=async(id:string)=>operations.get(id)??null;
+ f.tx.saveModel=async(record:any)=>{stored=record;};f.tx.setActiveModel=async(ref:any)=>{active=ref;};f.tx.saveOperation=async(record:any)=>{operations.set(record.operationId,record);};
+ const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
+ const first=await api.publishModelVersion(identity,'m','1');
+ assert.equal(first.already,false);assert.equal(stored.status,'published');assert.deepEqual(active,{modelId:'m',version:'1',digest:model.digest});
+ const second=await api.publishModelVersion(identity,'m','1');
+ assert.equal(second.already,true);
+ f.state.roles[0]!.effective!.grants=[{resourceId:'*',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]}];
+ await assert.rejects(api.publishModelVersion(identity,'m','1'),{code:'FORBIDDEN'});
 });

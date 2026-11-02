@@ -1,6 +1,6 @@
 # 语义服务契约（对外）
 
-日期：2026-10-30。状态：**契约已定稿；服务账号接入尚未在浏览器外做过端到端验证。**
+日期：2026-10-30（2026-11-02 对齐限额、版本与限流）。状态：**契约已定稿；外部演练已在本地实例完成。**
 
 面向外部系统（ERP、数据平台、Agent 宿主）调用平台语义能力的稳定接口。字段与错误码取自
 `backend/src/ontology-kernel/controller.ts` 与 `backend/src/ontology-kernel/platform-service.ts` 的实际实现，
@@ -52,12 +52,18 @@ x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FO
 | --- | --- | --- |
 | GET | `/api/data/semantic/status` | 引擎状态：`{engine:'neo4j', state:'ready'\|'unavailable'\|'unconfigured'}` |
 | GET | `/api/data/semantic/catalog` | 已发布模型与类型目录，字段级权限已投影 |
-| GET | `/api/data/semantic/objects` | 对象分页；`page`、`pageSize`(≤50)、`typeId`、`search`、`dataRevision` |
+| GET | `/api/data/semantic/objects` | 对象分页；`modelId`(必填)、`version`(必填)、`page`、`pageSize`(≤50)、`typeId`、`search`、`dataRevision` |
 | GET | `/api/data/semantic/relations` | 关系分页，参数同上 |
 | GET | `/api/data/semantic/objects/:id` | 单个对象；可选 `revision` |
 | GET | `/api/data/semantic/relations/:id` | 单个关系；可选 `revision` |
+| GET | `/api/ontology/kernel/models` | 模型目录；`page`、`pageSize`(≤50)、`dataRevision` |
+| GET | `/api/ontology/kernel/models/:modelId/versions/:version` | 单个模型版本；可选 `revision` |
+| POST | `/api/ontology/kernel/models/:modelId/versions/:version/check` | 只读校验；body `{expectedRevision}` |
+| GET | `/api/ontology/kernel/operations/:id` | 读取幂等操作标记，`unknown` 后用它核对 |
 
 读接口只暴露**已发布且当前生效**的模型版本。草稿、未发布版本不在对外范围内。
+
+> **发布语义（2026-11-02）：** 工作台镜像在内核中以 `draft` 保存（`flushModelSync`），发布是显式动作：工作台「发布模型到语义内核」调用 `POST /api/ontology/model/publish {revision}`，把该修订置为 `published` 并设为活动版本；外部调用方也可用 `/api/ontology/kernel/commands` 的 `publishModel`。发布幂等：已发布的版本再次发布会返回 `already:true`。后续草稿修订不会自动对外可见。本地 `local-ontology v22` 已于 2026-11-02 发布。
 
 ## 写接口
 
@@ -84,7 +90,9 @@ x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FO
 | 403 | `FORBIDDEN` | 当前身份无该资源/字段权限 | 不要重试，联系管理员调整授权 |
 | 409 | `REVISION_CONFLICT` | `expectedRevision` 不匹配 | 重新读取后重试 |
 | 409 | `MODEL_NOT_ACTIVE` | 引用的模型版本未生效 | 重新读取发布状态 |
+| 413 | `SEMANTIC_RESPONSE_TOO_LARGE` | 读取结果超出上限 | 缩小 `pageSize` 或范围，不要重试原请求 |
 | 422 | 各自具体码 | 请求形状或语义不合法 | 修正请求，不要重试 |
+| 429 | `RATE_LIMITED` | 超出调用频率 | 等待 `Retry-After` 秒后重试 |
 | 503 | `KERNEL_NOT_READY` | 镜像尚未追平当前修订 | **可重试**，指数退避 |
 | — | `state:'unknown'` | 提交结果未知 | 用**同一个 `operationId`** 重放；不要当作失败重新生成 |
 
@@ -94,26 +102,61 @@ x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FO
 
 - `pageSize` ≤ 50；`page` ≥ 1
 - 检索词 ≤ 100 字符
-- 单次请求 JSON ≤ 256 KB
-- 命令响应体有上限，超限返回 `413` 而不是被截断
+- 单次命令 JSON ≤ 256 KB。本工作区的投影模型约 221 KB，因此 64 KB 会拒绝保存自己的模型
+- 命令响应体上限 2 MiB，超限返回 `413 SEMANTIC_RESPONSE_TOO_LARGE`，不截断
+- 每个调用方每分钟 120 次请求（按会话 Cookie 计数；无会话时按宿主令牌）。超限返回 `429 RATE_LIMITED`，并带 `Retry-After` 秒数
+
+## 版本
+
+所有 `/api/data/semantic/*` 与 `/api/ontology/kernel/*` 响应带：
+
+```
+X-MetaOntoOS-Api-Version: 1
+```
+
+破坏性变更递增这个版本号，旧版本至少保留一个发布周期。
+
+`GET /api/ontology/kernel/projection` 与 `POST /api/ontology/kernel/projection/rebuild` 是运维接口，不在对外契约内。
 
 ## 不在契约内
 
 - 本体草稿的编辑与校验（`/api/ontology/*`）属于工作台内部接口，不对外
+- 工作台的 `POST /api/ontology/model/publish` 是内部发布动作；外部发布用 `publishModel` 命令
 - 数据中心的资产、集成、运行接口不在此契约
 - 图查询语言（Cypher）不对普通调用方开放
 
-## 尚未验证
+## 外部演练
 
-已尝试的完整链路（2026-10-30，独立端口 3199，account 模式，当前代码）：
+### 2026-11-02 本地实例（服务账号会话 + 宿主令牌）
+
+| 步骤 | 结果 |
+| --- | --- |
+| 平台登录取得会话 + 宿主令牌 | **200** |
+| `GET /api/data/semantic/status` | **200** `{engine:'neo4j',state:'ready'}`，版本头 `1` |
+| `GET /api/ontology/kernel/models` | **200**，目录 2 个版本 |
+| 发布前读当前镜像 `local-ontology v22`（draft） | **404** `MODEL_NOT_FOUND`——只暴露已发布版本 |
+| `POST /api/ontology/model/publish {revision:22}` | **200** `published:true, already:false`，内核修订 23 |
+| 发布后读 `local-ontology v22` 对象 | **200**，0 条实例 |
+| 重复发布同一版本 | **200** `already:true`，不产生第二个版本 |
+| 已发布版本 `本地初始化验收_20261026 v1` 读对象 | **200**，2 条实例 |
+| `GET /api/data/semantic/objects` 缺 `modelId/version` | **422** `INVALID_REQUEST`，版本头仍在 |
+| 200 KB 命令信封 | 未被 413 拒绝（自动化测试 `semantic-contract-api`） |
+| 300 KB 命令信封 | **413**（同上） |
+| 每分钟第 121 次请求 | **429** `RATE_LIMITED` + `Retry-After`（同上） |
+
+结论：外部经宿主转发 + 服务账号会话可正常读取；工作台显式发布后，当前模型对读接口可见，重复发布幂等。
+
+### 2026-10-30 探测（历史）
+
+已尝试的完整链路（独立端口 3199，account 模式，当时代码）：
 
 | 步骤 | 结果 |
 | --- | --- |
 | account 模式实例启动 | `/health` **200** |
 | GoTrue 直连登录 | **200，签发 token** |
 | GoTrue 用户校验（anon / service key） | 均 **200** |
-| 经平台 `/api/auth/login` | **401**——原因是上面的宿主令牌守卫，不是凭据 |
+| 经平台 `/api/auth/login` | **401**——原因是宿主令牌守卫，不是凭据 |
 
-结论：服务账号能在浏览器之外认证，但平台 API 边界只接受宿主令牌。**已按此把契约定为"外部一律经宿主转发"**，见上文决定。
+结论：服务账号能在浏览器之外认证，但平台 API 边界只接受宿主令牌。**已按此把契约定为"外部一律经宿主转发"**。
 
 探测用的实例、临时配置与进程均已清理，未改动 3103/3104。

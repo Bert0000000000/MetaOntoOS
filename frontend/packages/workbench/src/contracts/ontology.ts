@@ -61,8 +61,10 @@ export interface OntologySnapshot {
   schemaVersion: 1; revision: number; updatedAt: string;
   source: 'seed' | 'local' | 'imported' | 'database'; model: OntologyModel;
 }
+export interface KernelPublication {published:true;already:boolean;modelId:string;version:string;revision:number;digest:string}
 export interface OntologyService {
   load(signal?: AbortSignal): Promise<OntologySnapshot>;
   save(model: OntologyModel, expectedRevision: number, signal?: AbortSignal): Promise<OntologySnapshot>;
   importPrototype(expectedRevision: number, signal?: AbortSignal): Promise<OntologySnapshot>;
+  publishToKernel(expectedRevision: number, signal?: AbortSignal): Promise<KernelPublication>;
 }

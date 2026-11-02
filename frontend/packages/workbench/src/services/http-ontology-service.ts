@@ -1,4 +1,4 @@
-import type { OntologyModel, OntologyService, OntologySnapshot } from '../contracts/ontology.ts';
+import type { KernelPublication,OntologyModel, OntologyService, OntologySnapshot } from '../contracts/ontology.ts';
 import type { DraftCompletion, ObjectCreationDraft, ObjectDraftService } from '../contracts/object-drafts.ts';
 import type { OntologyModelingService,PublicationCheck,DataPreviewResult,ModelingCommand } from '../contracts/ontology-modeling.ts';
 import { validateOntologyModel, ONTOLOGY_STORAGE_KEY } from './ontology-service.ts';
@@ -15,6 +15,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(v
 function snapshot(value: unknown): OntologySnapshot {
   if (!isRecord(value) || value.schemaVersion !== 1 || !Number.isSafeInteger(value.revision) || Number(value.revision) < 0 || value.source !== 'database' || typeof value.updatedAt !== 'string' || !Number.isFinite(Date.parse(value.updatedAt)) || validateOntologyModel(value.model as OntologyModel).length) throw new Error('业务服务返回的模型快照无效，无法确认持久化结果。');
   return value as unknown as OntologySnapshot;
+}
+function publication(value: unknown): KernelPublication {
+  if (!isRecord(value) || value.published !== true || typeof value.already !== 'boolean' || typeof value.modelId !== 'string' || !value.modelId || typeof value.version !== 'string' || !value.version || !Number.isSafeInteger(value.revision) || Number(value.revision) < 0 || typeof value.digest !== 'string' || !/^[a-f0-9]{64}$/.test(value.digest)) throw new Error('业务服务返回的发布结果无效，请重新读取。');
+  return value as unknown as KernelPublication;
 }
 function draft(value: unknown): ObjectCreationDraft {
   if (!isRecord(value) || typeof value.id !== 'string' || !Number.isSafeInteger(value.revision) || Number(value.revision) < 0 || !['draft','removed','completed'].includes(String(value.status)) || !Number.isInteger(value.step) || Number(value.step) < 1 || Number(value.step) > 4 || !Number.isInteger(value.maxStep) || Number(value.maxStep) < Number(value.step) || Number(value.maxStep) > 4 || typeof value.createdAt !== 'string' || typeof value.updatedAt !== 'string' || !isRecord(value.data) || typeof value.data.id !== 'string' || !Array.isArray(value.data.lifecycle) || !Array.isArray(value.data.semanticRefs) || !Array.isArray(value.data.properties)) throw new Error('业务服务返回的创建草稿无效，请重新读取。');
@@ -75,6 +79,7 @@ export function createHttpOntologyServices(options: HttpOntologyOptions = {}): {
         if (validateOntologyModel(model).length) throw new Error('已有本地模型无效，请保留原副本后核对。');
         return publish(await request('/import','POST',{...revisionBody(revision), model},signal));
       },
+      async publishToKernel(revision, signal) { return publication(await request('/model/publish','POST',revisionBody(revision),signal)); },
     },
     drafts: {
       async list(signal) { const value = await request('/drafts','GET',undefined,signal); if (!Array.isArray(value)) throw new Error('业务服务返回的草稿箱无效。'); return value.map(draft); },

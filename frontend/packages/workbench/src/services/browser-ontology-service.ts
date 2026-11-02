@@ -8,5 +8,5 @@ export function createBrowserOntologyService(storage: Pick<Storage, 'getItem' | 
     if (!locks) return Promise.reject(new Error('当前浏览器不支持并行保存保护，请使用新版浏览器编辑。'));
     return await locks.request(ONTOLOGY_STORAGE_KEY, { mode: 'exclusive', signal }, action);
   };
-  return { load: signal => service.load(signal), save: (model, revision, signal) => write(() => service.save(model, revision, signal), signal), importPrototype: (revision, signal) => write(() => service.importPrototype(revision, signal), signal) };
+  return { load: signal => service.load(signal), save: (model, revision, signal) => write(() => service.save(model, revision, signal), signal), importPrototype: (revision, signal) => write(() => service.importPrototype(revision, signal), signal), publishToKernel: () => Promise.reject(new Error('当前为浏览器本地模型，未连接语义内核。')) };
 }
