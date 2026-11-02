@@ -87,6 +87,9 @@ try {
   await check('模型脚本慢加载时刷新仍保留对象、搜索和视图',async()=>{
     await page.route('**/metaontoos/assets/ontology-state.js',async route=>{await new Promise(resolve=>setTimeout(resolve,600));await route.continue();});
     await page.reload({waitUntil:'networkidle'});
+    await dismissNativeSetup(page);
+    if(await page.getByTestId('metaontoos-home').count())await page.getByTestId('metaontoos-home').click();
+    await page.getByTestId('platform-home').waitFor();
     await orbit().locator('#stat-objects').filter({hasText:'6'}).waitFor();
     assert.equal(await orbit().locator('#drawer-title').innerText(),'首页测试订单');
     assert.equal(await orbit().locator('#ontology-search').inputValue(),'首页测试订单');
@@ -97,6 +100,7 @@ try {
   await page.waitForTimeout(650);await page.screenshot({path:resolve(out,'desktop-model.png'),fullPage:true});
   await check('详情管理入口进入真实对象目录，正式工作台没有原型跳转',async()=>{
     await orbit().getByRole('link',{name:'进入本体中心 ↗',exact:true}).click();
+    await page.getByRole('button',{name:'既有建模'}).click();
     await page.getByTestId('ontology-frontend').waitFor();
     await page.getByRole('button',{name:'选择首页测试订单',exact:true}).waitFor();
     assert.equal(await page.locator('[data-metaontoos-main="ONTO"] iframe').count(),0);
