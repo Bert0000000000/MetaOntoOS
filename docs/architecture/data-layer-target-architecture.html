@@ -198,11 +198,11 @@
           </div>
           <div class="box box--derived">
             <span class="name">全文检索<span class="status status--done">完成</span></span>
-            <code>pg_trgm + LIKE 走 GIN；中文子串检索接口与字段级 ACL 已接入，元字符已转义</code>
+            <code>pg_trgm + LIKE 走 GIN；HTTP 检索接口已接入，字段级 ACL 与元字符转义已验证；暂无前台入口</code>
           </div>
           <div class="box box--derived">
             <span class="name">图内派生投影<span class="status status--done">完成</span></span>
-            <code>可整批重建、清空不影响权威（已验证）；读路径接入属查询路由，本轮未接</code>
+            <code>运行时已实例化，重建/计数接口已接入（本机 80 条事实）；读路径未接，属查询路由</code>
           </div>
         </div>
         <p class="aside">派生数据可重建，但索引里<strong>不能编码无权内容再交给受限用户</strong>；这条要在向量与全文上线前单独验证，不能靠 PG 的 RLS 自动覆盖。</p>
@@ -254,7 +254,7 @@
     <div class="note">
       <h2>已经就位的前置条件</h2>
       <p>工作区单根与外键、派生表只读授权、迁移单一清单、内核授权租约——这些是切换的地基，已经完成。</p>
-      <p>文件已外置到内容寻址的对象存储，主库不再有 bytea 列；向量与全文检索各自具备存储、接口与字段级过滤。</p>
+      <p>文件已外置到内容寻址的对象存储，主库不再有 bytea 列；全文检索具备存储、HTTP 接口与字段级过滤，向量目前只有存储契约。</p>
     </div>
   </section>
 

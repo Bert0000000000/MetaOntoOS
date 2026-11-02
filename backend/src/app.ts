@@ -1,5 +1,7 @@
 import {DataMappingService} from './data-mapping/service.ts';
 import {mappingController} from './data-mapping/controller.ts';
+import {KnowledgeRepository} from './knowledge/repository.ts';
+import {knowledgeController} from './knowledge/controller.ts';
 import 'reflect-metadata';
 import {PlatformKernelService} from './ontology-kernel/platform-service.ts';
 import {semanticControllers,semanticIdentityHeader} from './ontology-kernel/controller.ts';
@@ -88,6 +90,10 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const recognitionRuns=new Map<string,AbortController>();
   const recognitionAnalyzer=options.recognitionAnalyzer??(config.recognitionBridge?createRecognitionAnalyzer(config.recognitionBridge):undefined);
   const recognitionFor=(request:IdentityRequest)=>new RecognitionServiceImpl(new RecognitionRepository(ontologyFor(request),objectStore),request.identity&&config.recognitionBridge&&!options.recognitionAnalyzer?createRecognitionAnalyzer(config.recognitionBridge,{cookie:(request.headers.cookie??'').split(';').map(part=>part.trim()).find(part=>part.startsWith('metaontoos_session='))??'',accountId:request.identity.id}):recognitionAnalyzer,recognitionRuns);
+  const KnowledgeController=knowledgeController(async(request:IdentityRequest,input:unknown)=>{
+    const knowledge=new KnowledgeRepository({...config,principalId:request.identity?.principalId,sessionCreatedAt:request.identity?.createdAt},sharedFor(request));
+    try{return await knowledge.search(input);}finally{await knowledge.close();}
+  });
   const requireIdentity=()=>{if(!identity)throw new DomainError('账号服务尚未配置。',503,'IDENTITY_UNAVAILABLE');return identity;};
   const liveIdentityReadInFlight=new Map<string,Promise<VerifiedIdentity>>();
   function resolveLiveIdentityRead(cookie:string|undefined):Promise<VerifiedIdentity>{
@@ -199,13 +205,14 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   }
   @Controller()
   class HealthController { @Get('health') async health(){if(identity){await identity.publicConfig();await repo.ready();}else{await shared.authorize('ontology','read');await repo.load();}return {ready:true,scope:'local-development-workspace'};} }
-  @Module({controllers:[DataMappingController,SemanticDataController,OntologyKernelController,ApplicationController,DataController,DataIntegrationController,AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,NativeCredentialController,HealthController]}) class AppModule {}
+  @Module({controllers:[DataMappingController,SemanticDataController,OntologyKernelController,KnowledgeController,ApplicationController,DataController,DataIntegrationController,AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,NativeCredentialController,HealthController]}) class AppModule {}
   const app=await NestFactory.create<NestFastifyApplication>(AppModule,new FastifyAdapter({logger:false,bodyLimit:2*1024*1024}),{logger:false});
   // Domain-specific finite envelopes; unrelated routes retain the default 2MiB.
   app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;method:string|string[];bodyLimit?:number})=>{if(route.url==='/api/ontology/objects/query')route.bodyLimit=OBJECT_QUERY_LIMITS.requestBytes;if(route.url==='/api/ontology/recognition/tasks'&&route.method==='POST')route.bodyLimit=24*1024*1024;if(route.url.startsWith('/api/personal-ai/'))route.bodyLimit=256*1024;if((route.url==='/api/ai/resources'&&route.method==='POST')||(route.url==='/api/ai/resources/:id'&&route.method==='PUT')||(route.url==='/api/ai/resources/:id/calls'&&route.method==='POST'))route.bodyLimit=AI_REQUEST_BYTES;});
   app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;bodyLimit?:number})=>{if(route.url.startsWith('/api/data/integration/'))route.bodyLimit=route.url==='/api/data/integration/imports'?24*1024*1024:16*1024;});
   const expected=createHash('sha256').update(config.apiToken).digest(),webOrigin=config.webOrigin??'http://127.0.0.1:3103';
   app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;bodyLimit?:number})=>{if(route.url.startsWith('/api/application/'))route.bodyLimit=APPLICATION_LIMITS.requestBytes;});
+  app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;bodyLimit?:number})=>{if(route.url.startsWith('/api/knowledge/'))route.bodyLimit=16*1024;});
   app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;bodyLimit?:number})=>{if(route.url.startsWith('/api/data/semantic/')||route.url.startsWith('/api/ontology/kernel/'))route.bodyLimit=65536;});
   const guard:CanActivate={async canActivate(context:ExecutionContext){
     const request=context.switchToHttp().getRequest<IdentityRequest>();

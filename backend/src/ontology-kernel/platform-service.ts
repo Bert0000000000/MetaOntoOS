@@ -5,11 +5,13 @@ import {DomainError} from '../ontology/domain.ts';
 import {KernelError,type AuthorizationRequest,type Command,type KernelStore,type KernelTransaction,type ModelDirectoryQuery,type ModelDirectory,type ModelCheck} from './contracts.ts';
 import {identifier,revision,validateModel} from './validation.ts';
 import {Neo4jKernelStore} from './neo4j/store.ts';
+import {DerivedProjection} from './neo4j/projection.ts';
 import {OntologyKernelService} from './service.ts';
 import {PlatformAuthority,type AuthorizationLease} from './platform-authority.ts';
 
 type BrowseTransaction=KernelTransaction&Required<Pick<KernelTransaction,'getDataRevision'|'listPublishedModels'|'listEntityIds'>>;
 type InitializableStore=KernelStore&{initialize():Promise<void>};
+type ProjectionStore={count(workspaceId:string):Promise<number>;rebuild(workspaceId:string):Promise<{facts:number}>};
 type Identity=PersistedCurrentSessionEvidence|undefined;
 function browse(tx:KernelTransaction):BrowseTransaction {if(!tx.getDataRevision||!tx.listPublishedModels||!tx.listEntityIds)throw new KernelError('KERNEL_UNAVAILABLE','Browse unavailable');return tx as BrowseTransaction;}
 export function boundedSemanticResult<T>(value:T):T {if(Buffer.byteLength(JSON.stringify(value??null),'utf8')>2*1024*1024)throw new DomainError('响应过大，请缩小读取范围。',422,'SEMANTIC_RESPONSE_TOO_LARGE');return value;}
@@ -24,7 +26,7 @@ function modelPage(query:ModelDirectoryQuery){
 function modelRevision(tx:KernelTransaction){if(!tx.getDataRevision)throw new KernelError('KERNEL_UNAVAILABLE','Model browsing unavailable');return tx.getDataRevision();}
 export class PlatformKernelService {
  private readonly authority:Pick<PlatformAuthority,'withLease'|'close'>;private initialized?:Promise<InitializableStore>;
- constructor(private readonly config:RuntimeConfig,authority?:Pick<PlatformAuthority,'withLease'|'close'>,private readonly makeStore:(config:NonNullable<RuntimeConfig['ontologyKernel']>)=>InitializableStore=config=>new Neo4jKernelStore(config)){this.authority=authority??new PlatformAuthority(config);}
+ constructor(private readonly config:RuntimeConfig,authority?:Pick<PlatformAuthority,'withLease'|'close'>,private readonly makeStore:(config:NonNullable<RuntimeConfig['ontologyKernel']>)=>InitializableStore=config=>new Neo4jKernelStore(config),private readonly makeProjection:(config:NonNullable<RuntimeConfig['ontologyKernel']>)=>ProjectionStore=config=>new DerivedProjection(config)){this.authority=authority??new PlatformAuthority(config);}
  private ready():Promise<InitializableStore>{
   if(!this.config.ontologyKernel)throw new DomainError('语义存储尚未配置。',503,'SEMANTIC_UNCONFIGURED');
   if(!this.initialized){const pending=Promise.resolve().then(async()=>{const store=this.makeStore(this.config.ontologyKernel!);await store.initialize();return store;});this.initialized=pending;void pending.catch(()=>{if(this.initialized===pending)this.initialized=undefined;});}
@@ -34,6 +36,17 @@ export class PlatformKernelService {
   return this.authority.withLease(identity,async lease=>{await lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action});const store=await this.ready();return boundedSemanticResult(await callback(lease,store,new OntologyKernelService(store,lease.authorizer)));});
  }
  private readAccess(lease:AuthorizationLease){return lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action:'object:read'});}
+ private projection():ProjectionStore{if(!this.config.ontologyKernel)throw new DomainError('语义存储尚未配置。',503,'SEMANTIC_UNCONFIGURED');return this.makeProjection(this.config.ontologyKernel);}
+ /**
+  * Derived facts are rebuildable, so reading them needs only model read access; rebuilding writes
+  * only `:OntoKernelDerived` nodes and therefore requires model write, like any other graph write.
+  */
+ async projectionStatus(identity:Identity):Promise<{facts:number}>{
+  return this.authority.withLease(identity,async lease=>{await lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action:'model:read'});const facts=await this.projection().count(lease.workspaceId);lease.assertUnexpired();return {facts};});
+ }
+ async rebuildProjection(identity:Identity):Promise<{facts:number}>{
+  return this.authority.withLease(identity,async lease=>{await lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action:'model:write'});const result=await this.projection().rebuild(lease.workspaceId);lease.assertUnexpired();return result;});
+ }
  async status(identity:Identity):Promise<SemanticStatus>{
   return this.authority.withLease(identity,async lease=>{await this.readAccess(lease);if(!this.config.ontologyKernel)return {engine:'neo4j',state:'unconfigured'};
    try{const store=await this.ready();await store.transaction(lease.workspaceId,false,tx=>browse(tx).getDataRevision());lease.assertUnexpired();return {engine:'neo4j',state:'ready'};}catch(error){lease.assertUnexpired();return {engine:'neo4j',state:'unavailable'};}

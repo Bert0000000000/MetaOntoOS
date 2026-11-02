@@ -14,7 +14,7 @@ const model:OntologyModel={
   working:{
     objects:[object('partner',[property('partner-name','string',true),property('partner-code','string'),property('partner-size','number'),property('partner-active','boolean'),property('partner-since','date'),property('partner-tier','enum'),property('partner-parent','reference')])],
     relations:[relation('partner-work','partner','work-item','1:n'),relation('work-partner','work-item','partner','n:1'),relation('peer','partner','partner','n:n'),relation('single','partner','work-item','1:1')],
-    actions:[{id:'action-1'}],flows:[{id:'flow-1'}],bindings:[{id:'binding-1'}],rules:[{id:'rule-1'}],identityRules:[{id:'identity-1'}],valueRules:[{id:'value-1'}],
+    actions:[{id:'action-1'}],flows:[{id:'flow-1'}],bindings:[{id:'binding-1'}],rules:[{id:'rule-1',objectId:'partner',propertyIds:[]}],identityRules:[{id:'identity-1',objectId:'partner',keys:[]}],valueRules:[{id:'value-1',objectId:'partner',propertyId:'partner-name',authoritativeSourceId:'source-1'}],
   },
   semantics:{items:[{id:'semantic-1',versions:[]}]},
   releases:[{version:'1.0.0',snapshot:{}}],
@@ -30,7 +30,7 @@ test('partitions the typed core cannot model travel in sections',()=>{
   const definition=projectOntologyModel(model,{modelId:'m',version:'1'});
   const source=(definition.sections as Record<string,any>).source;
   assert.deepEqual(source.working.actions,[{id:'action-1'}]);
-  assert.deepEqual(source.working.identityRules,[{id:'identity-1'}]);
+  assert.deepEqual(source.working.identityRules,[{id:'identity-1',objectId:'partner',keys:[]}]);
   assert.deepEqual(source.releases,[{version:'1.0.0',snapshot:{}}]);
 });
 

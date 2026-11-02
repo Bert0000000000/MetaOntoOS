@@ -59,6 +59,8 @@ export function semanticControllers(service:PlatformKernelService){
   @Post('commands') @HttpCode(200) command(@Req() request:Request,@Body() input:unknown){semanticRequest(request,'none');const command=semanticCommand(input);return response(()=>service.command(request.identity,command));}
   @Get('models/:modelId/versions/:version') model(@Req() request:Request,@Param('modelId') modelId:string,@Param('version') version:string){const r=revision(request);return response(()=>service.model(request.identity,id(modelId),id(version),r));}
   @Get('operations/:id') operation(@Req() request:Request,@Param('id') value:string){semanticRequest(request,'none');return response(()=>service.operation(request.identity,id(value)));}
+  @Get('projection') projection(@Req() request:Request){semanticRequest(request,'none');return response(()=>service.projectionStatus(request.identity));}
+  @Post('projection/rebuild') @HttpCode(200) rebuildProjection(@Req() request:Request){semanticRequest(request,'none');return response(()=>service.rebuildProjection(request.identity));}
  }
  return {SemanticDataController,OntologyKernelController};
 }

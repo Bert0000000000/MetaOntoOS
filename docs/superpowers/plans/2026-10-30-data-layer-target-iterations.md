@@ -632,3 +632,36 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:recognition
 
 此前普通运行 11 红（5 项缺对象存储、4 项缺变更开关、2 项 TLS 连锁）。
 
+## 目标模式第一轮：让已宣称完成的能力真正可达（2026-11-02）
+
+**完成条件**
+
+1. 知识检索可经鉴权 HTTP 触达，无权限拒绝、隐藏字段掩码、元字符转义。
+2. 派生投影在运行时实例化，可重建/计数，清空不影响权威。
+3. 两份架构图与计划记录与事实一致。
+
+**改动**
+
+- 新增 `backend/src/knowledge/controller.ts`：`POST /api/knowledge/search`；`app.ts` 按请求身份构造仓库、注册路由，请求体上限 16 KB。此前 `KnowledgeRepository` 只有定义，没有任何路由或调用者。
+- `PlatformKernelService` 增加 `projectionStatus` / `rebuildProjection`（计数需 `model:read`，重建需 `model:write`），并允许注入投影工厂；`OntologyKernelController` 增加 `GET /api/ontology/kernel/projection` 与 `POST /api/ontology/kernel/projection/rebuild`。此前 `DerivedProjection` 从未实例化。
+- 修复内核规则校验引入的测试夹具：`ontology-kernel-projection.test.ts` 的规则占位符补齐 `objectId/propertyId/authoritativeSourceId`。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| `tests/knowledge-api.test.ts`（真实 PG） | 1/1：检索命中、`%` 0 命中、隐藏正文、拒绝角色 403 |
+| `tests/ontology-kernel-platform-service.test.ts` | 6/6，含重建需 `model:write` |
+| `tests/ontology-kernel-projection.test.ts` | 7/7 |
+| 真实 Neo4j 存储层并发/恢复套件 | 1/1 |
+| 运行实例 `GET /api/ontology/kernel/projection` | 重建前 0 → 重建后 80 → 再读 80 |
+| 重建后 `GET /api/ontology/model` | 修订 22、33 个对象，权威未受影响 |
+| 运行实例 `POST /api/knowledge/search` | 200，空知识库返回 0 条 |
+
+**边界（仍未完成）**
+
+- 知识库没有前台入口，也没有文档入库/切片 API（属 I5）。
+- 派生投影只提供服务端重建与计数，读路径仍未接（属 I7 查询路由）。
+- 两份架构图已按上述边界更新：I6 标"完成（API 层，无前台）"，I8 标"完成（能力，未接读路径）"。
+
+

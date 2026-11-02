@@ -42,3 +42,12 @@ test('catalog exposes model types and projected property counts; response budget
  assert.throws(()=>service.boundedSemanticResult({data:'a'.repeat(2*1024*1024)}),{status:422,code:'SEMANTIC_RESPONSE_TOO_LARGE'});
  const list=f.tx.listPublishedModels;f.tx.listPublishedModels=async()=>{f.setRevision('2');return list();};await assert.rejects(api.catalog(identity),{code:'SEMANTIC_REVISION_CHANGED'});
 });
+test('the derived projection is reachable through the service and rebuilding requires model write',async()=>{
+ const f=fixture();f.state.roles[0]!.effective!.grants[0]!.hiddenFields=[];let counted=0,rebuilt=0;
+ const projection={count:async()=>{counted++;return 4;},rebuild:async()=>{rebuilt++;return {facts:4};}};
+ const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store,()=>projection);
+ assert.deepEqual(await api.projectionStatus(identity),{facts:4});assert.equal(counted,1);
+ assert.deepEqual(await api.rebuildProjection(identity),{facts:4});assert.equal(rebuilt,1);
+ f.state.roles[0]!.effective!.grants=[{resourceId:'*',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]}];
+ await assert.rejects(api.rebuildProjection(identity),{code:'FORBIDDEN'});
+});
