@@ -42,6 +42,8 @@ function repositoryFixture(options:{state?:SharedState;model?:OntologyModel;alia
     if(text.includes('from metaontoos_ontology.recognition_data_aliases'))return (options.aliases??[]).map(id=>({id}));
     if(text.includes("snapshot->'model'"))return [{model:structuredClone(model)}];
     if(text.includes('from metaontoos_ontology.recognition_index_builds'))return [];
+    // Recent-view tracking is its own side table; it does not mutate the projected business data.
+    if(text.includes('metaontoos_data.asset_views'))return [];
     throw new Error('Unexpected SQL in read-only data projection fixture: '+text);
   }};
   const connection={client:{end:async()=>{}},db:{transaction:async<T>(run:(transaction:typeof tx)=>Promise<T>)=>run(tx)}} as unknown as NonNullable<ConstructorParameters<typeof DataRepository>[1]>;

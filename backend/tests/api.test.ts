@@ -13,6 +13,9 @@ test('protected Nest/Fastify API validates bodies, errors, workflow and persiste
   try {
     assert.equal((await request('GET','/model',undefined,false)).statusCode,401);
     assert.equal((await server.inject({method:'GET',url:'/health'})).statusCode,200);
+    assert.equal((await server.inject({method:'GET',url:'/metrics'})).statusCode,401);
+    const metrics=await server.inject({method:'GET',url:'/metrics',headers:{authorization:`Bearer ${config.apiToken}`}});
+    assert.equal(metrics.statusCode,200);assert.match(String(metrics.headers['content-type']),/text\/plain/);assert.match(metrics.body,/metaontoos_http_requests_total/);
     assert.deepEqual((await request('GET','/model')).json().model,emptyModel());
     let response=await request('PUT','/model',{model:emptyModel(),revision:'bad'});assert.equal(response.statusCode,422);assert.equal(typeof response.json().message,'string');
     const malformed=await server.inject({method:'PUT',url:'/api/ontology/model',payload:'{',headers:{authorization:`Bearer ${config.apiToken}`,'content-type':'application/json'}});
@@ -38,9 +41,10 @@ test('protected Nest/Fastify API validates bodies, errors, workflow and persiste
   } finally {
     await app.close(); const admin=postgres(adminConfig.databaseUrl,{max:1});
     try{await admin.begin(async tx=>{
-      await tx`DELETE FROM metaontoos_shared.secrets WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_shared.history WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_shared.workspaces WHERE id=${config.workspaceId}`;
+      // Ontology rows reference the shared root, so they must go first.
       await tx`DELETE FROM metaontoos_ontology.draft_history WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_ontology.model_history WHERE workspace_id=${config.workspaceId}`;
       await tx`DELETE FROM metaontoos_ontology.objects WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_ontology.drafts WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_ontology.workspaces WHERE id=${config.workspaceId}`;
+      await tx`DELETE FROM metaontoos_shared.secrets WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_shared.history WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_shared.workspaces WHERE id=${config.workspaceId}`;
     });}finally{await admin.end();}
   }
 });
