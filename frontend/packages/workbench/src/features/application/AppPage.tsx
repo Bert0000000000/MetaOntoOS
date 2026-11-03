@@ -69,7 +69,7 @@ export function AppPage({service,ontology,query}:{service:ApplicationService;ont
  },[operation,requestKey,service,query,workflow]);
  const run=(kind:'query'|'create')=>setOperation({key:requestKey,kind,nonce:Date.now()});
  const nextPage=()=>listReader.more();
- return <main className="moo-application" data-testid="application-frontend" data-clock={clock}>
+ return <main className="moo-application" data-testid="application-frontend" data-metaontoos-main="APP" data-clock={clock}>
   <header><p>应用中心 · 正式业务操作</p><h1>提案、人工确认与执行</h1><p>从完整查询定位目标，核对差异后明确确认，再执行并读取实际回执。</p></header>
   <section className="moo-app-compose"><h2>正式动作与查询</h2><label>正式对象版本 / 动作 / 流程<select aria-label="正式动作" value={selectionKey} onChange={e=>{workflow.clear();setSelectionKey(e.target.value);}}><option value="">选择正式动作…</option>{options.map(o=><option key={o.key} value={o.key}>{o.label}</option>)}</select></label>
    {!options.length&&model&&<p>暂无正式动作。请在本体中心定义、核对并发布。</p>}
