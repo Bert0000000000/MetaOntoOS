@@ -282,7 +282,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
       if(request.headers.origin&&request.headers.origin!==webOrigin)throw new DomainError('仅允许当前平台同源访问。',403,'FORBIDDEN');
     }
     if(identity&&request.method!=='GET'&&request.headers.origin!==webOrigin)throw new DomainError('仅允许当前平台的同源操作。',403,'FORBIDDEN');
-    if(identity&&context.getClass()!==IdentityController&&context.getClass()!==DshConfigController)request.identity=await(context.getClass()===NativeCredentialController?resolveLiveIdentityRead(request.headers.cookie):identity.resolve(request.headers.cookie));
+    if(identity&&context.getClass()!==IdentityController&&context.getClass()!==DshConfigController&&context.getClass()!==MetricsController)request.identity=await(context.getClass()===NativeCredentialController?resolveLiveIdentityRead(request.headers.cookie):identity.resolve(request.headers.cookie));
     if(context.getClass()===PersonalAiController||context.getClass()===NativeCredentialController){
       const match=request.headers[PERSONAL_AI_ACCOUNT_MATCH_HEADER.toLowerCase()];
       if(!isPersonalAiAccountMatch(match))throw new DomainError('个人配置需绑定当前已验证账号。');

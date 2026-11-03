@@ -13,6 +13,9 @@ test('HTTP login binds real verified account to each business call and logout ca
   const call=(method:'GET'|'POST'|'PUT',url:string,payload?:Record<string,unknown>,cookie?:string,origin=config.webOrigin)=>server.inject({method,url,payload,headers:{authorization:'Bearer '+config.apiToken,origin,...(cookie?{cookie}:{}),'x-operator-id':config.operatorId}});
   try {
     const meta=await call('GET','/api/auth/config');assert.equal(meta.statusCode,200);assert.equal(meta.json().bootstrapRequired,true);assert.equal(meta.body.includes(config.auth.serviceRoleKey),false);
+    // The host token alone must reach metrics: monitoring has no account session.
+    assert.equal((await server.inject({method:'GET',url:'/metrics',headers:{authorization:'Bearer '+config.apiToken}})).statusCode,200);
+    assert.equal((await server.inject({method:'GET',url:'/metrics'})).statusCode,401);
     assert.equal((await call('GET','/api/ontology/model')).statusCode,401);
     assert.equal((await call('POST','/api/auth/initialize',{email:config.auth.bootstrapEmail,password,bootstrapToken},undefined,'https://hostile.invalid')).statusCode,403);
     assert.equal((await call('POST','/api/auth/initialize',{email:config.auth.bootstrapEmail,password,bootstrapToken,principalId:'attacker'})).statusCode,422);
