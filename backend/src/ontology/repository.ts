@@ -30,6 +30,10 @@ import type {ModelDefinition} from '../ontology-kernel/contracts.ts';
 type Database=PostgresJsDatabase<typeof schema>;
 type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
 export type OntologyTransaction=Tx;
+export interface ObjectLineageSource{sourceName:string;sourceEntity:string;sourceField:string}
+export interface ObjectLineageMeasure{measureId:string;name:string;aggregation:string}
+export interface ObjectLineageProperty{propertyId:string;name:string;type:string;origin:string;sources:ObjectLineageSource[];measures:ObjectLineageMeasure[]}
+export interface ObjectLineage{objectId:string;objectName:string;mode:'draft'|'published';modelVersion:string|null;revision:number;properties:ObjectLineageProperty[]}
 /** Durable workspace anchor only; no business model or Graph semantic data is created.
  * Caller must establish current workspace/session authorization in this transaction first.
  * The shared root is created first so `ontology.workspaces` never exists without it. */
@@ -277,7 +281,7 @@ export class OntologyRepository {
     const value=aggregation==='sum'?result.sums[propertyId!]:result.aggregates[`${aggregation}:${propertyId}`];
     return {measureId,name,objectId,aggregation,propertyId,value,matchingCount:result.matchingCount,mode,modelVersion:result.modelVersion,revision:result.revision};
   }
-  async lineage(input:unknown){
+  async lineage(input:unknown):Promise<ObjectLineage>{
     const b=(input&&typeof input==='object')?input as Record<string,unknown>:{};
     const objectId=b.objectId;if(typeof objectId!=='string'||!objectId.trim()||objectId.length>200)throw new DomainError('对象标识无效。',422,'INVALID_LINEAGE');
     const mode=b.mode===undefined?'draft':b.mode;if(mode!=='draft'&&mode!=='published')throw new DomainError('血缘读取模式无效。',422,'INVALID_LINEAGE');
@@ -296,7 +300,7 @@ export class OntologyRepository {
       const bindings=(working.bindings??[]).filter((b:any)=>b.objectId===objectId);
       const measures=(working.measures??[]).filter((m:any)=>m.objectId===objectId);
       const sourceName=(id:unknown)=>{const s=((model as any).sources??[]).find((x:any)=>x.id===id);return typeof s?.name==='string'?s.name:String(id);};
-      const properties=(object.properties??[]).map((p:any)=>{
+      const properties:ObjectLineageProperty[]=(object.properties??[]).map((p:any)=>{
         const mapped=[] as {sourceName:string;sourceEntity:string;sourceField:string}[];
         for(const binding of bindings)for(const m of (binding.mappings??[]))if(m.propertyId===p.id)mapped.push({sourceName:sourceName(binding.sourceId),sourceEntity:String(binding.sourceEntity??''),sourceField:String(m.sourceField??'')});
         const measuresFor=measures.filter((m:any)=>m.propertyId===p.id).map((m:any)=>({measureId:String(m.id),name:typeof m.name==='string'?m.name:String(m.id),aggregation:String(m.aggregation)}));
