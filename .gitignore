@@ -5,3 +5,6 @@
 # 本地运行时、认证入口、依赖缓存与生成产物，不进入版本库。
 /.local/
 /outputs/
+
+# Claude Code 本机权限设置；项目级 launch.json 保持跟踪。
+/.claude/settings.local.json
