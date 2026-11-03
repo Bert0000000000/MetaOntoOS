@@ -1,6 +1,6 @@
 # 数据中心能力补全与生产就绪迭代计划
 
-日期：2026-11-03。状态：**R0a 完成并已合并 main（`ea89f741`）；R0b 待执行；生产未发布**。
+日期：2026-11-03（更新至 2026-11-04）。状态：**R0a/R0b 已合并 main（`ea89f741`、`5eff4ed2`）；R0b2 待执行（recognition-acceptance 步骤）；生产未发布**。
 依据：[目标差距分析](../discussions/2026-11-03-data-center-gap-analysis.md)、[功能架构 DATA-01–09](../architecture/functional-architecture-v0.1.md)、[目标数据库架构 0.2](../specs/2026-10-21-ontology-first-database-design.md)、[数据层目标迭代计划](2026-10-30-data-layer-target-iterations.md)、[生产 P0 清单](2026-11-03-data-center-production-p0.md)、[行业基线](../research/2026-11-03-data-platform-landscape.md)。
 执行方式：Claude Code 按轮次开发，Lead 复核每轮证据；跨轮次不并行改同一文件。
 
@@ -27,8 +27,9 @@
 | 轮次 | 名称 | L1 | L2 | 依赖 | 状态 |
 | --- | --- | --- | --- | --- | --- |
 | **R0a** | 数据中心门禁修复（typecheck / 重复标记 / 关闭阻塞） | — | D6 | 无 | **完成（2026-11-03）** |
-| **R0b** | 官方 dsh 浏览器门禁稳定化（6 个既有失败脚本） | — | D6 | R0a | **下一轮** |
-| **R0c** | 合并 + 最新 main 上生产 | — | D6 | R0b + 用户批准 | **合并完成；发布待 R0b + 批准** |
+| **R0b** | 官方 dsh 浏览器门禁稳定化（6 个既有失败脚本） | — | D6 | R0a | **完成并合并（`5eff4ed2`）** |
+| **R0b2** | 后续 CI 步骤稳定化（recognition-acceptance 等） | — | D6 | R0b | **下一轮** |
+| **R0c** | 合并 + 最新 main 上生产 | — | D6 | R0b2 + 用户批准 | **合并完成；发布待 R0b2 + 批准** |
 | **R1** | 生产基线：备份/回滚/可观测/权限/延迟 | — | D3/D4/D5/D6 | E6/E10/E11/E12（部分可在前） | 待 R0c |
 | **R2** | 数据集成纵深：连接器/增量/漂移 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | 待 R1 |
 | **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | 待 R2 |
@@ -338,5 +339,31 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 - `origin/main` = `ea89f741`（本地 main 已 fast-forward 并核对一致；`git push` 返回 everything up-to-date）。
 - 合并后 main 触发 CI run `41645151707`（push，in progress）；预期 `Browser (website and official dsh)` 仍失败，需 R0b 处理。
 - **生产未发布**：仍为 `54142d4d`；等 R0b 全绿 + 用户批准后按 R0c 发布。
+
+### R0b 记录（2026-11-04，已完成并合并）
+
+**执行方式：** Claude Code 首轮跑 1h50m 未提交（本地复现浏览器门禁，改动已落工作树）；Lead 停掉会话、审查并接管验证/提交/CI 迭代。
+
+**分支：** `fix/dsh-browser-gate` → **PR #11 已合并**，merge commit **`5eff4ed2`**。
+
+**提交（4 个）：**
+- `5b95bafb` `fix(dsh)`：native welcome 关闭按 dialog 作用域 + 重试；新增 `openPlatformHome`；DATA/APP 真实页面期望；内核 503 预期白名单。
+- `147bc5c2` `fix(workbench)`：AppPage / 本体模型工作区补 composer 感知滚动容器；数据中心声明 input bounds。
+- `dcd292b8`/`831d1420`/`003c0836`/`ee2a49b9`/`bed10e92`：ONTO 入口先点「既有建模」、overlay 后重试 home、关系图用 dispatch dblclick、拓扑 ARIA 对齐（group / path[marker-end]）、workspace 菜单文本匹配、shell 登录层重进。
+
+**CI 结果（合并前最后一次 run `41680526278`）：**
+- ✅ `Browser (website and official dsh)` — **平台浏览器回归步骤全绿**（此前 6 个失败脚本全部通过）
+- ✅ `Source tests and builds`、4 个 prototype 套件、`Workflow validation`
+- ❌ **`Verify isolated document recognition and review`**：`保存草稿并关闭` 后 `ontology-recognition` 对话框 20s 未隐藏（44 次仍可见）→ 新开 R0b2
+
+**边界：** 本轮修复的是测试/宿主期望，不改变业务语义；每处白名单都限定具体 503 路径并写注释；未动生产、未改迁移。
+
+### R0b2（下一轮，未开始）
+
+**目标：** 让 `Verify isolated document recognition and review`（`scripts/recognition-acceptance.mjs --fixture`）及其后的 CI 步骤通过。
+**已知失败点：** `test-ontology-recognition-browser.mjs` 第二个 check 点击「保存草稿并关闭」后对话框未关闭（POST 已发出、等待 hidden 20s 超时）。
+**待查方向：** 保存接口返回码（是否 4xx/5xx）/ 对话关闭条件 / fixture 服务与对象存储就绪状态 / 是否有确认或错误态阻止关闭。
+**写范围：** `scripts/recognition-acceptance.mjs`、`integrations/dsh-workbench/scripts/test-ontology-recognition-browser.mjs`、`frontend/packages/workbench/src/features/ontology/recognition/*`（仅当是真实 UI 缺陷）。**不碰**数据中心业务代码。
+
 
 
