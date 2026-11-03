@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
-import { dismissNativeSetup } from '../../integrations/dsh-workbench/scripts/browser-support.mjs';
+import { dismissNativeSetup, openPlatformHome } from '../../integrations/dsh-workbench/scripts/browser-support.mjs';
 const require = createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE || 'C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
 const { chromium } = require('playwright');
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -122,7 +122,9 @@ try {
     await page.setViewportSize({width:390,height:844});await overflow();await page.screenshot({path:resolve(output,'login-mobile.png')});
     await page.setViewportSize({width:1440,height:1000});
     await page.getByRole('button',{name:'登录并进入工作台',exact:true}).click();
-    await page.getByTestId('platform-home').waitFor();await onboarding();
+    // alpha.5 restores the native session first; dismiss its setup layer, then
+    // select the platform home panel explicitly (it is not the default panel).
+    await onboarding();await openPlatformHome(page);
     assert.equal(new URL(page.url()).pathname,'/workbench');assert.equal(new URL(page.url()).search,'');assert.equal(new URL(page.url()).hash,'');
     await page.frameLocator('[data-testid="platform-home-orbit"]').locator('#stat-objects').waitFor();
     await page.screenshot({path:resolve(output,'workbench-home.png')});
@@ -150,7 +152,7 @@ try {
     assert.equal(await page.locator('[data-conversation-content]').getAttribute('data-conversation-session'),session);assert.equal(await editor.innerText(),draft);
     await page.screenshot({path:resolve(output,'workbench-website.png')});
     await frame.locator('main').getByRole('link',{name:'进入工作台',exact:true}).click();
-    await page.getByTestId('platform-home').waitFor();
+    await openPlatformHome(page);
     assert.equal(await page.locator('[data-conversation-content]').getAttribute('data-conversation-session'),session);assert.equal(await editor.innerText(),draft);await editor.fill('');
     await page.locator('.moo-home__account-trigger').click();
     await page.getByRole('button',{name:'退出预览',exact:true}).click();

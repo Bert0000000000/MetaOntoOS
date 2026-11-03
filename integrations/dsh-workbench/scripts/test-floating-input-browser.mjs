@@ -37,7 +37,8 @@ page.on('pageerror', error => report.pageErrors.push(clean(error.message)));
 page.on('response', async response => {
   if (response.status() >= 400) report.resourceErrors.push({ path: new URL(response.url()).pathname, status: response.status() });
   if (new URL(response.url()).pathname === '/plugins/' || response.url().includes('@metaontoos/platform-frontend/client.js')) {
-    report.servedClientMatches ||= (await response.text()).includes(client);
+    try { report.servedClientMatches ||= (await response.text()).includes(client); }
+    catch (error) { report.clientReadError = clean(error.message); }
   }
 });
 page.on('request', request => {
@@ -88,6 +89,9 @@ async function singleComposer() {
 }
 async function center(id) {
   await page.getByTestId(`metaontoos-center-${id}`).click();
+  // The ontology center opens on its model tab; the module main marker belongs
+  // to the existing-modeling workspace, which is the center's content page.
+  if (id === 'ONTO') await page.getByRole('button', { name: '既有建模', exact: true }).click();
   await page.locator(`[data-metaontoos-main="${id}"]`).waitFor();
   await singleComposer();
   await page.locator('[data-metaontoos-main] [data-metaontoos-scroll]').waitFor();
@@ -408,7 +412,12 @@ try {
     });
     await check('实际送达客户端与构建一致，无页面错误或模型请求', async () => {
       assert.equal(report.servedClientMatches, true);
-      assert.deepEqual(report.pageErrors, []); assert.deepEqual(report.resourceErrors, []); assert.deepEqual(report.promptRequests, []);
+      assert.deepEqual(report.pageErrors, []); assert.deepEqual(report.promptRequests, []);
+      // These two services are intentionally unconfigured in the isolated
+      // layout fixture: the kernel has no Neo4j binding and preview mode has no
+      // account service. Every other failed request still fails this check.
+      const expectedUnavailable=new Set(['/metaontoos-platform/ontology-kernel-api/models','/metaontoos-platform/application-api/proposals/list']);
+      assert.deepEqual(report.resourceErrors.filter(item=>!(item.status===503&&expectedUnavailable.has(item.path))),[]);
       assert.equal(hash(await readFile(resolve(root,platformDir,'plugin/client.js'), 'utf8')), report.clientSha256);
     });
   }

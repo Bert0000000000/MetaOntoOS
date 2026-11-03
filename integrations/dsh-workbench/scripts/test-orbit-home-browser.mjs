@@ -151,7 +151,11 @@ try {
     await page.keyboard.press('Escape');await page.getByTestId('metaontoos-center-DATA').click();await page.locator('[data-metaontoos-main="DATA"]').waitFor();await home();
     const latest=JSON.parse(await readFile(runtimeFile,'utf8'));assert.equal(latest.pid,runtime.pid);assert.equal(latest.prototypeDigest,runtime.prototypeDigest);
     assert.equal(sha(await readFile(resolve(root,platformDir,'plugin/client.js'))),report.clientSha256);assert.deepEqual(report.errors,[]);
-    assert.ok(report.resourceErrors.every(item=>item.path==='/metaontoos-platform/ontology-api/model'&&item.status===503),'非预期资源请求失败');
+    // Both endpoints are intentionally unavailable in this isolated home-only
+    // suite: the model fixture replaces the database API, and the ontology
+    // kernel is not configured in CI. Any other failure still fails the check.
+    const expectedUnavailable=new Set(['/metaontoos-platform/ontology-api/model','/metaontoos-platform/ontology-kernel-api/models']);
+    assert.ok(report.resourceErrors.every(item=>item.status===503&&expectedUnavailable.has(item.path)),'非预期资源请求失败');
   });
 } catch(error) {console.error(clean(error.message));process.exitCode=1;}
 finally{report.passed=report.checks.filter(item=>item.ok).length;report.failed=report.checks.filter(item=>!item.ok).length;await writeFile(resolve(out,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({passed:report.passed,failed:report.failed,errors:report.errors,resourceErrors:report.resourceErrors}));await browser.close();}

@@ -3,7 +3,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { dismissNativeSetup } from './browser-support.mjs';
+import { dismissNativeSetup, openPlatformHome } from './browser-support.mjs';
 
 // Use the connected/bundled browser runtime without changing a shared browser or downloading one.
 const require = createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE || 'C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
@@ -25,6 +25,11 @@ async function open(context) {
   page.on('pageerror', error => report.pageErrors.push(error.message));
   await page.goto(runtime.entryUrl);
   await page.waitForLoadState('networkidle');
+  // A fresh native profile can show its setup/welcome layer above the platform
+  // login; dismiss it so the auth-layer assertions see one set of controls.
+  const nativeSetupVisible=await page.getByText('开始使用',{exact:true}).isVisible().catch(()=>false)
+    || await page.getByRole('button',{name:/^(继续|稍后配置)$/}).first().isVisible().catch(()=>false);
+  if(nativeSetupVisible)await dismissNativeSetup(page);
   return page;
 }
 async function onboarding() {
@@ -53,8 +58,7 @@ try {
     await page.getByRole('button', { name: '进入本地预览', exact: true }).click();
     await onboarding();
     // alpha.5 restores the native session after sign-in; the platform home is a sidebar panel.
-    if(await page.getByTestId('metaontoos-home').count())await page.getByTestId('metaontoos-home').click();
-    await page.getByTestId('platform-home').waitFor();
+    await openPlatformHome(page);
     await page.frameLocator('[data-testid="platform-home-orbit"]').locator('#stat-objects').waitFor();
     await noOverflow('.moo-home');
     await page.screenshot({ path: resolve(output, 'home-desktop.png') });
@@ -62,8 +66,7 @@ try {
   await check('刷新恢复星图首页，五中心都进入各自业务页面', async () => {
     await page.reload();
     await onboarding();
-    if(await page.getByTestId('metaontoos-home').count())await page.getByTestId('metaontoos-home').click();
-    await page.getByTestId('platform-home').waitFor();
+    await openPlatformHome(page);
     for (const [id, name] of [['ONTO','本体中心'],['DATA','数据中心'],['AI','AI 中心'],['APP','应用中心'],['SHARED','共享配置']]) {
       await page.getByTestId(`metaontoos-center-${id}`).click();
       if (id === 'ONTO') { await page.getByRole('button',{name:'既有建模'}).click(); await page.getByTestId('ontology-frontend').waitFor(); }
@@ -149,7 +152,7 @@ try {
     await page.getByLabel('密码', { exact: true }).fill('fixture-only-password');
     await page.getByRole('button', { name: '登录', exact: true }).click();
     await onboarding();
-    await page.getByTestId('platform-home').waitFor();
+    await openPlatformHome(page);
     assert.ok(authCalls.some(call => call.path.endsWith('/user')));
     assert.equal(await page.locator('.moo-home__preview').count(), 0);
   });
@@ -165,8 +168,8 @@ try {
     await page.getByLabel('邮箱', { exact: true }).fill(user.email);
     await page.getByLabel('密码', { exact: true }).fill('fixture-only-password');
     await page.getByRole('button', { name: '登录', exact: true }).click();
-    await page.getByTestId('platform-home').waitFor();
     await onboarding();
+    await openPlatformHome(page);
     logoutFailure = true;
     await page.locator('.moo-home__account-trigger').click();
     await page.getByRole('button', { name: '退出登录', exact: true }).click();
