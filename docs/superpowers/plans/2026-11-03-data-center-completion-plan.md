@@ -1,0 +1,335 @@
+# 数据中心能力补全与生产就绪迭代计划
+
+日期：2026-11-03。状态：**已启动；R0a 完成，R0b 待执行**。
+依据：[目标差距分析](../discussions/2026-11-03-data-center-gap-analysis.md)、[功能架构 DATA-01–09](../architecture/functional-architecture-v0.1.md)、[目标数据库架构 0.2](../specs/2026-10-21-ontology-first-database-design.md)、[数据层目标迭代计划](2026-10-30-data-layer-target-iterations.md)、[生产 P0 清单](2026-11-03-data-center-production-p0.md)、[行业基线](../research/2026-11-03-data-platform-landscape.md)。
+执行方式：Claude Code 按轮次开发，Lead 复核每轮证据；跨轮次不并行改同一文件。
+
+## 0 目标与完成定义
+
+**总目标：** 数据中心的 38 个功能点全部有正式实现与证据（不再有“部分/缺失”），且 D1–D8 生产验收全部为真，最终形成可持续的发布、备份、告警与迁移回退能力。
+
+完成定义分三级，**三级全真才叫“可应用生产”**：
+
+| 级别 | 判定 | 说明 |
+| --- | --- | --- |
+| L1 能力完成 | 38/38 功能点为“完全”；六工作区入口可用且与架构口径一致 | 当前 6 完全 / 21 部分 / 11 缺失 |
+| L2 生产就绪 | D1–D8 全真；P2/P5 清单逐项有生产环境证据 | 当前 D4/D5/D7 不能为真，D8 部分 |
+| L3 可持续 | CI 全绿为常态、备份/回滚演练常态化、告警生效、迁移与 UAT 有剧本 | 当前 CI 红、无告警、无迁移剧本 |
+
+**非目标（明确不做）：**
+- 不整体迁移图数据库；不引入 Trino/ClickHouse 集群；不自建目录产品替代品。
+- 不把“业务写动作的组织”搬进数据中心（仍由应用中心组织，ADR 0009）。
+- 不绕过宿主/语义契约新增对外直连入口；不用 mock 填充正式产品路径。
+- 不在无真实数据/真实消费方时把本地等价验收写成生产就绪。
+
+## 1 迭代总览
+
+| 轮次 | 名称 | L1 | L2 | 依赖 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| **R0a** | 数据中心门禁修复（typecheck / 重复标记 / 关闭阻塞） | — | D6 | 无 | **完成（2026-11-03）** |
+| **R0b** | 官方 dsh 浏览器门禁稳定化（6 个既有失败脚本） | — | D6 | R0a | **下一轮** |
+| **R0c** | 合并 + 最新 main 上生产 | — | D6 | R0b + 用户批准 | 待 R0b |
+| **R1** | 生产基线：备份/回滚/可观测/权限/延迟 | — | D3/D4/D5/D6 | E6/E10/E11/E12（部分可在前） | 待 R0c |
+| **R2** | 数据集成纵深：连接器/增量/漂移 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | 待 R1 |
+| **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | 待 R2 |
+| **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | 待 R3 |
+| **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | 待 R4 |
+| **R6** | 运行与调度：执行器/分区回填/事件/告警 | DATA-09 | — | R3/R5 | 待 R5 |
+| **R7** | 迁移与 UAT | — | D7/D8/P3–P5 | E7/E8/E9/E12 + R0–R6 | 待输入 |
+
+排序原则：**先让门禁与生产基线成立（R0/R1），再补能力纵深（R2–R6），最后做迁移与 UAT（R7）。**
+R1 中不依赖用户输入的部分（备份演练脚本、回滚演练、告警规则、ACL 按对象拒绝、延迟优化）可在 R0 后立即开始；E6/E10/E11/E12 到位后再补真实执行证据。
+
+## 2 逐轮计划
+
+### R0a 数据中心门禁修复（2026-11-03，已完成）
+
+**目标：** 清除数据中心自身的两个 CI 阻断，并修掉验证过程中暴露的真实缺陷。
+
+**背景（2026-11-03 实测）：**
+- `npm run typecheck --prefix backend` 失败：`tests/object-query.test.ts(55,45)`、`(57,45)` 两个 TS7006。
+- CI run `41629588183`（HEAD `4b871ffa`）失败：`Source tests and builds`（上述 typecheck）+ `Browser (website and official dsh)`（`locator('[data-metaontoos-main="DATA"]') resolved to 2 elements`）。
+- 生产 `54142d4d`，落后 main 20+ 提交；`TENCENT_DEPLOY_ENABLED=false`，部署工作流要求“当前 main + 同 SHA 成功 CI”。
+
+**任务与结果（详见 §9）：**
+
+| 编号 | 任务 | 结果 |
+| --- | --- | --- |
+| T0a.1 | 修后端 TS7006（修真实类型，不用 `@ts-ignore`/`any` 绕过） | ✅ `cd06fd97`：为 `lineage()` 补 `ObjectLineage` 返回类型 |
+| T0a.2 | 修 `data-metaontoos-main` 重复：根归 `DataCenterPage`，`DataPage` 移除并补唯一性测试 | ✅ `ba4e4fac` |
+| T0a.3 | 修被 typecheck 掩盖的 publication fixture 失败 | ✅ `d042c5ae`（`measures:[]`） |
+| T0a.4 | 修 `ServiceCallLog.close()` 无界关闭导致全套件卡到超时的真实缺陷 | ✅ `beb40ca5`（`client.end({timeout:5})` + 回归测试；`Source` 门因此转绿） |
+| T0a.5 | 命令路径的浏览器门禁期望对齐（DATA/APP 已是真实页面） | ✅ `1a9578d3`、`4bfe6d08`、`03fccd72`（`AppPage` 补 `data-metaontoos-main="APP"`） |
+
+**完成条件：** 后端 typecheck 0 error；前端 539/539；`Source tests and builds` 转绿；PR 打开。（**已达成**）
+
+### R0b 官方 dsh 浏览器门禁稳定化（下一轮）
+
+**目标：** 让 `Browser (website and official dsh)` 转绿——这是生产部署工作流“同 SHA 成功 CI”的最后一道阻断。
+
+**已定位的 6 个既有失败脚本**（均在 R0a 改动前就失败，非数据中心回归）：
+1. `frontend/tests/website-browser.mjs` — 登录后 `platform-home` 15 s 不可见
+2. `test-platform-browser.mjs` — 配置失败/重试流程中 `platform-home` 12 s 不可见
+3. `test-ontology-persistence-browser.mjs` — 种子导入后 `+ 创建` 12 s 不可见
+4. `test-floating-input-browser.mjs` — `[data-metaontoos-main="ONTO"]` 12 s 不可见
+5. `test-ontology-modeling-browser.mjs` — “已保存的本体对象关系图” 15 s 不可见
+6. `test-shared-service-browser.mjs` — 原生 `开始使用` 欢迎层 3 s 内未隐藏
+
+**线索：** 1/2/6 共用 `dismissNativeSetup` 欢迎层关闭逻辑，可能同一根因；3/4/5 需单独排查。另 `test-orbit-home-browser.mjs` 的资源白名单只允许 `/ontology-api/model` 503，实际还会出现 `/ontology-kernel-api/models` 503（内核未配置时的预期状态），需按“预期不可用”显式放行。
+
+**完成条件：** 上述脚本在 PR 上全绿；`CI` 聚合门 success。
+**写范围：** `frontend/tests/*`、`integrations/dsh-workbench/scripts/*`、必要的宿主/页面标记（如 APP 已修）。**不碰**数据中心业务代码。
+
+### R0c 合并与发布生产（需用户批准）
+
+**目标：** PR 合并到 main（CI 全绿）→ 发布最新 main → 冒烟取证。
+
+| 编号 | 任务 | 验收 |
+| --- | --- | --- |
+| T0c.1 | 合并 R0a/R0b 的 PR 到 main（**需用户批准**） | main CI 四门 success |
+| T0c.2 | `TENCENT_DEPLOY_ENABLED=true` → `gh workflow run tencent-deploy.yml -f operation=deploy`（**需用户批准**） | 发布回执 success |
+| T0c.3 | 生产冒烟 + 复核 | `release.json` == 发布 SHA；`/health` 200；`/metrics` 200；匿名工作台 303；登录/官网 200 |
+| T0c.4 | 发布后把 `TENCENT_DEPLOY_ENABLED` 设回 `false` | 回执 |
+| T0c.5 | 文档同步：交付状态、运行手册、本计划 §9 | 证据与边界 |
+
+**完成条件：** 生产 `release.json` 等于合并 SHA；冒烟全过；证据落盘。
+**回滚：** `tencent-deploy.yml -f operation=rollback`（保留数据库）；R0 无迁移变更，风险低。
+**写范围：** 发布配置与 `docs/`；**不改**业务代码。
+
+### R1 生产基线
+
+**目标：** 让 D3–D6 的生产门槛逐项有证据，不再依赖“本地等价演练”。
+
+| 编号 | 任务 | 验收 |
+| --- | --- | --- |
+| T1.1 | 生产备份/恢复脚本化：PG 17 关键表行数一致、Neo4j 停写冷拷贝节点计数一致、MinIO ≥100 对象哈希一致；回执写 `docs/verification/` | 生产实际执行 ≥1 次，回执可复跑 |
+| T1.2 | 生产回滚演练：应用回滚（保留 DB）+ 数据库“向前修复”路径；记录回滚决策点 | 演练回执；`release.json` 可回切 |
+| T1.3 | 监控告警：同步滞后、内核分歧、存储故障、限流、检索失败、资产新鲜度；Prometheus 抓取与告警规则入仓 | 规则文件 + 本地触发验证 |
+| T1.4 | 平台 ACL 按对象 id 拒绝（当前只有字段隐藏与资源级授权） | 单测 + 真库用例：同一资源内对象 A 可读、B 拒绝 |
+| T1.5 | 语义读延迟：授权快照缓存/批量预取；目标本地 p95 ≤1.5 s，生产复测 | 基准脚本前后对比 |
+| T1.6 | 生产嵌入模型接入（E6）：配置注入 + ANN + 验收；未提供则显式保持不可用并记录 | 有 E6 时 `similar` 200；无 E6 时 422 与说明 |
+| T1.7 | 限流共享计数器决策（单实例可接受 / 多实例用 PG）并落地 | 决策记录 + 实现或明确单实例前提 |
+
+**完成条件：** P2 清单（P0 文档 §5）逐项“通过”或“显式未闭合+原因+负责人”，不允许模糊。
+**回滚：** 各任务独立；备份/恢复演练在独立实例或生产只读路径进行，不动生产权威数据。
+
+### R2 数据集成纵深
+
+**目标：** DATA-01/02/03 从“部分”到“完全”。
+
+| 编号 | 任务 | 验收 |
+| --- | --- | --- |
+| T2.1 | 连接器能力矩阵 + 操作注册表（`spec/check/discover/read` + `incremental/delete/upsert/writeOp` 能力声明、版本、限制） | 新迁移 + 领域对象 + API + UI；HTTP 连接器先接入 |
+| T2.2 | PostgreSQL 只读连接器：结构发现（表/列/主键/类型）、有界分页读取、类型映射、凭据引用、网络策略 | 真实本地 PG 源：discover→建集→同步→读回；负例（无权限/超时/结构不符） |
+| T2.3 | 增量同步：`cursorField`/`watermark`/`run.state`；删除语义仅在源能力声明后开放；重复提交不重复累计 | 增量运行两次不重复；检查点恢复；删除未声明时明确拒绝 |
+| T2.4 | 结构漂移检测与影响报告（DATA-02.04）：结构快照 diff → 问题 → 受影响映射/消费者 | 构造字段删除/类型变化，产出报告并定位 |
+| T2.5 | 映射扩展：单位换算、默认值、受控表达式/查找；不支持项明确拒绝 | 单测 + 真库映射，原值保留 |
+| T2.6 | 调度到期执行：外部调度契约可被真实 cron 调用并幂等；或接 R6 执行器 | 到期槽位稳定 requestId；重复触发只执行一次 |
+
+**完成条件：** DATA-01.01–04、02.01–04、03.01–04 全部“完全”，且真实 PG 源路径有证据。
+**回滚：** 新连接器按源停用；迁移可回退（新增表/列，不删旧列）。
+
+### R3 治理与契约
+
+**目标：** DATA-07 与 DATA-09.03 补完，并补齐行业缺口 G2/G5。
+
+| 编号 | 任务 | 验收 |
+| --- | --- | --- |
+| T3.1 | 质量规则引擎：`quality_rule`/`quality_run`/`quality_result`/`quality_issue`；规则类型缺失/重复/格式/范围/唯一/引用完整性；执行、问题处置、复检 | 真实数据运行；失败不冒充零问题；问题可定位到行/字段 |
+| T3.2 | 数据契约：`dataset_contract`（列类型/非空/唯一/主键 + 版本 + `compat_policy`）；发布/同步前 diff 判 `BREAKING`/`COMPATIBLE`；破坏性变更需显式批准 | 契约发布/变更门禁测试；旧版本可读 |
+| T3.3 | 资产级 SLO：`asset_slo`（freshness/volume/schema/quality）+ `slo_evaluation`；“未评估”与“通过”严格区分；联动告警 | 阈值触发/未触发两种用例；评估记录可查 |
+| T3.4 | 影响分析：血缘遍历 API（资产→映射→对象/关系→消费者），返回受影响清单与依据 | 真实映射链路；列级定位 |
+| T3.5 | 元数据变更事件双表（提案 + 变更日志，切面版本；异步投影索引，可全量重建） | 事件可重放；索引重建后一致 |
+
+**完成条件：** DATA-07.01–04 全部“完全”；G2/G5 有可发布制品与评估记录。
+**回滚：** 新表 add-only；规则/契约停用即回退行为；事件投影可重建。
+
+### R4 运算与服务
+
+**目标：** DATA-04 补完，数据服务从只读摘要升级为可消费契约；补行业缺口 G3。
+
+| 编号 | 任务 | 验收 |
+| --- | --- | --- |
+| T4.1 | 计算定义：保存的查询/表达式/join（输入资产+版本+分区）、执行、结果数据集、血缘、执行证据 | 保存→执行→结果复用；跨资产 join；超限拒绝 |
+| T4.2 | 数据运算独立工作区入口（与六工作区口径一致，不新建平行目录） | 前端入口 + 浏览器走查 |
+| T4.3 | 指标语义层：measure/dimension/filter 定义 + 版本 + 服务端编译（注入 workspace 谓词与字段掩码），禁止调用方自带 SQL | 指标查询 API + 口径版本 diff + 一致性对比 |
+| T4.4 | 数据服务发布面：契约发布、消费方注册、调用证据、配额 | 服务目录页 + 消费方调用记录 |
+| T4.5 | 列式快照扩展：支持 dataset/mapping 结果来源；快照删除/重建；与源查询一致 | 多来源导出 + 一致性核对 |
+
+**完成条件：** DATA-04.01–04 全部“完全”；指标查询 API 有真实用例。
+**回滚：** 计算定义/结果数据集可停用；指标版本可回退到上一版。
+
+### R5 平台记录与源操作
+
+**目标：** DATA-05、DATA-08 从“缺失”到“完全”；严格按 ADR 0009 与应用中心协同。
+
+| 编号 | 任务 | 验收 |
+| --- | --- | --- |
+| T5.1 | 平台记录命令：创建/更新/删除（依据已发布模型；契约校验；并发 CAS；模型版本；读回） | 合法写入 + 非法拒绝 + 并发冲突 + 历史读回 |
+| T5.2 | 与应用中心动作契约对接：应用组织授权/确认，数据中心实施并回执；不绕过应用 | 端到端动作用例（应用→数据中心→读回） |
+| T5.3 | 源操作注册表：操作声明（输入/输出/幂等/限制）、调用、回执、未知结果核对、读回 | 受控 HTTP 源操作；重复请求与未知结果用例 |
+| T5.4 | 前端：记录维护入口与回执/读回界面 | 浏览器走查 + 截图 |
+
+**完成条件：** DATA-05.01–05、DATA-08.01–05 全部“完全”；无真实源时用受控测试源并标注边界。
+**回滚：** 写路径开关；失败不产生部分写入；回执保留。
+
+### R6 运行与调度
+
+**目标：** DATA-09 补完；补行业缺口 G4/G1 的事件与分区能力。
+
+| 编号 | 任务 | 验收 |
+| --- | --- | --- |
+| T6.1 | 调度执行器：外部契约 + 内置轻量 worker（租约、并发上限、失败重试、取消）二选一或都支持 | 到期自动运行；多实例不重复 |
+| T6.2 | 分区与回填：`partition_key` 进入运行唯一键；区间/单分区重跑；分区间独立状态 | 补昨天数据；重复运行不重复累计 |
+| T6.3 | OpenLineage 兼容事件出口（run/job/dataset + facets），内部事件总线（outbox） | 事件可导出；消费/重放测试 |
+| T6.4 | 告警与通知：运行失败、数据过期、质量失败三类接入现有通知/通道 | 触发与去重用例 |
+| T6.5 | 运行中心视图扩展：分区/回填/事件详情与关联 | 前端走查 |
+
+**完成条件：** DATA-09.01–04 全部“完全”；G4 有真实回填证据。
+**回滚：** 执行器可停用；分区为新增键，无破坏性迁移。
+
+### R7 迁移与 UAT（依赖用户输入）
+
+**目标：** D7/D8 与 P3–P5 真实验收。
+
+| 编号 | 任务 | 依赖 |
+| --- | --- | --- |
+| T7.1 | G5 六域迁移：定义/发布历史、统一身份、权威关系、对象聚合、事实引用、服务与消费关系 | E8 |
+| T7.2 | 双读核对 + 按工作区切换 + 单工作区回退演练 | E12 |
+| T7.3 | 身份三处旧排序键迁移与回归 | E8 |
+| T7.4 | 真实数据 UAT：文件上传→解析→映射→发布→查询→检索→动作回执 | E7 |
+| T7.5 | 外部消费方验收：经宿主调用语义服务，权限拒绝路径留证 | E9 |
+| T7.6 | 生产交付证据包：D1–D8、P5 清单、runbook 更新 | 全部 |
+
+**完成条件：** D1–D8 全真；P5 清单全过；回滚与恢复演练有生产回执。
+
+## 3 每轮固定动作
+
+1. **开始前**：把该轮完成条件写成可执行检查（命令/断言），先跑一次基线并记录“当前为假”。
+2. **进行中**：只改本轮写范围内的文件；跨轮改动单独成轮；不并行修改同一文件。
+3. **结束时**：检查全绿才算完成；**同一提交**更新实现、测试、`docs/`（计划 §9 追加实测结果）；提交信息用 Conventional Commits（英文）。
+4. **任一轮未达成完成条件**：不进入下一轮，不把“部分完成”记为完成；在 §9 记录阻塞原因与下一步。
+5. **生产动作**：合并 main、发布生产、数据库操作、删除数据卷一律先取得用户明确批准。
+
+## 4 用户输入依赖（E1–E12 → 轮次）
+
+| 编号 | 事项 | 影响轮次 | 当前状态 |
+| --- | --- | --- | --- |
+| E1 部署形态 | 已由现有腾讯云主机回答 | R0 | 闭合 |
+| E2 PostgreSQL | 自托管 Compose 实例已提供 | R1 | 闭合 |
+| E3 Neo4j | Community 已部署；Enterprise/在线备份决策待给 | R1 | 部分 |
+| E4 对象存储 | MinIO 单机已闭合；跨区/生命周期未配 | R1 | 部分 |
+| E5 TLS/CA | Let's Encrypt IP 证书已闭合 | R0/R1 | 闭合 |
+| E6 嵌入模型 | 未提供（提供方/base URL/模型/维度/度量/key/限流/是否允许外发文本） | R1 | **待输入** |
+| E7 真实外部数据源 | 未提供（系统/协议/认证/限流/字段样例/负责人） | R2/R7 | **待输入** |
+| E8 迁移数据副本 | 未提供（导出位置/脱敏/复制目标/窗口/回退点） | R7 | **待输入** |
+| E9 身份与服务账号 | 外部消费方清单与负责人未给 | R7 | 部分 |
+| E10 可观测性接收端 | 未提供（日志/指标/告警接收人与渠道） | R1 | **待输入** |
+| E11 备份策略 | 未提供（RPO/RTO/保留/密钥保管/演练频率/批准人） | R1 | **待输入** |
+| E12 发布回滚窗口 | 未提供（维护窗口/回滚决策人/审批流程） | R0/R7 | **待输入** |
+
+## 5 风险与不做清单
+
+| 风险 | 处置 |
+| --- | --- |
+| R0 的浏览器修复只在前端单元层验证、CI 仍红 | 以 PR 的 CI 结果为准；必要时本地构建 platform 复跑 `test-platform-browser.mjs` |
+| 全量测试存在既有失败，被误判为回归 | 每轮先记录基线失败清单；只对“新增失败”负责 |
+| 生产发布绕过门禁（历史做法） | 本计划不再绕过；CI 绿是发布前提 |
+| 能力轮次改动面大、跨中心边界模糊 | 每轮先写清边界；平台记录/源操作必须与应用中心协同（ADR 0009） |
+| 真实数据/消费方缺失导致“本地通过=生产就绪”误判 | 每轮边界栏强制写“未验证项”；D 级判定只在生产证据齐后改口 |
+| 迁移不可回退 | 分域、可回退、停写窗口；先回退演练再切换 |
+
+**不做：** 整体迁图、引入大数据集群、重造目录产品、绕过宿主直连、mock 填充正式路径、未经批准的生产变更。
+
+## 6 排期（相对时间，依赖驱动）
+
+| 轮次 | 预计 | 关键前置 |
+| --- | --- | --- |
+| R0 | 0.5–1 天 | 无（立即） |
+| R1 | 3–5 天（不含 E6/E10/E11/E12 真实执行） | R0 + 用户输入 |
+| R2 | 5–8 天 | R1 |
+| R3 | 5–8 天 | R2 |
+| R4 | 5–8 天 | R3 |
+| R5 | 5–8 天 | R4 + 应用中心协同 |
+| R6 | 3–5 天 | R3/R5 |
+| R7 | 依赖输入 | E7/E8/E9/E12 + R0–R6 |
+
+排期是相对量级，不是承诺；每轮结束时按实测更新。
+
+## 7 验收命令速查
+
+```bash
+# 后端
+npm run typecheck --prefix backend
+npm test --prefix backend
+npm run test:db --prefix backend
+npm run test:recognition --prefix backend
+# 前端
+npm run typecheck --prefix frontend
+node --test frontend/packages/workbench/tests/*.test.mjs
+npm run build --prefix frontend
+# 宿主
+npm run typecheck --prefix integrations/dsh-workbench
+node --test integrations/dsh-workbench/test/*.test.mjs
+# 启动脚本
+npm run dev:test
+# CI
+gh run list --limit 5
+gh run view <run-id> --log-failed
+# 生产
+curl -s https://192.144.136.178/_metaontoos/release.json
+gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
+```
+
+## 8 执行交接（Claude Code）
+
+- 每轮开始：读 `CLAUDE.md` + 本文件对应轮次 + `docs/discussions/2026-11-03-data-center-gap-analysis.md` 相关小节。
+- 每轮交付：分支（`fix/<round>` 或 `feat/<round>`）→ 提交 → 推送 → PR → CI 全绿 → 报告（分支、PR URL、提交、命令与真实输出、CI 状态、未解问题、边界）。
+- 禁止：`dev:restart`/`migrate:*`/`dev:stop`、改生产、push main、改已应用迁移、`@ts-ignore` 绕过、未记录证据就宣称通过。
+- Lead 复核：读 diff、复跑关键命令、核对证据、更新本文件 §9 与交付状态；生产动作另行批准。
+
+## 9 执行记录
+
+### R0a（2026-11-03，已完成）
+
+执行方：Claude Code（版本 2.1.302 → **2.1.317**；执行时模型后端由 ARK 切换为 DeepSeek Anthropic 兼容端点）。
+基线：`main` = `4b871ffa`；后端 typecheck 2 个 TS7006；CI run `41629588183` 失败；生产 `54142d4d`。
+
+**提交（均已推送；第一批经并发会话合入 `origin/main`）**
+
+| SHA | 提交 | 内容 |
+| --- | --- | --- |
+| `cd06fd97` | `fix(ontology): type the lineage response shape` | `ObjectLineage` 返回类型，消除两个 TS7006 |
+| `ba4e4fac` | `fix(workbench): keep a single DATA main marker on the page root` | `DataPage` 移除重复标记并补唯一性测试 |
+| `d042c5ae` | `test(workbench): include the measures partition in the publication fixture` | 修被 typecheck 掩盖的 fixture 失败 |
+| `beb40ca5` | `fix(observability): bound service-call log shutdown` | `client.end({timeout:5})`；修全套件卡到超时的真实缺陷 |
+| `1a9578d3` / `4bfe6d08` | `test(dsh): expect the live data center / application center in the platform browser gate` | 门禁期望对齐真实页面 |
+| `03fccd72` | `fix(application): expose the APP center main marker` | `AppPage` 补 `data-metaontoos-main="APP"` |
+
+**本地验证（Claude 实测，Lead 复核关键项）**
+
+| 命令 | 结果 |
+| --- | --- |
+| `npm run typecheck --prefix backend` | 0 error（Lead 复跑通过） |
+| `METAONTOOS_ACCEPTANCE_MUTATIONS=true npm test --prefix backend` | 380 tests / 378 pass；2 fail 为 `native-credentials` 环境守卫（与改动无关） |
+| `node --test frontend/packages/workbench/tests/*.test.mjs` | 539/539 |
+| `npm run typecheck --prefix frontend` / `npm run build --prefix frontend` | 通过 |
+| `npm run typecheck --prefix integrations/dsh-workbench` / `npm run dev:test` | 通过 / 35/35 |
+
+**CI（PR #10 <https://github.com/Bert0000000000/MetaOntoOS/pull/10>）**
+
+| 门 | 结果 |
+| --- | --- |
+| `Workflow validation` | ✅ success |
+| `Source tests and builds` | ✅ **success**（本轮关键突破） |
+| `Browser (prototype-ontology / application / ai / data-shared)` | ✅ success |
+| `Browser (website and official dsh)` | ❌ failure：6 个既有脚本（见 R0b） |
+
+**结论：** R0a 的两个指定失败与两个额外真实缺陷已修复；`Source` 门转绿。`Browser (website and official dsh)` 仍有 6 个与数据中心无关、在 R0a 之前就存在的失败，因此 R0c（合并 + 发布生产）尚不满足，按计划拆出 R0b。
+
+**边界与异常：**
+
+- 执行期间另一个并发 Claude 会话切换了分支、把 `fix/ci-green-data-center` 合入本地 main 并向 `origin/main` 推送了 `df205d1d`（含两个前端 UI 提交）；Claude 未执行 push main。**多代理同工作区并发写入需要显式协调**，已在 CLAUDE.md 记录约定。
+- 未合并 PR #10、未发布生产（按计划需用户批准）。
+- `backend/scripts/rehearse-g5-models.ts` 是会话前既有的未跟踪文件，未纳入提交。
+
