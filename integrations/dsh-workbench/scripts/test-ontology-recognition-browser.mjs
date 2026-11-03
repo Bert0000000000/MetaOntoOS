@@ -80,7 +80,7 @@ async function adopt(){
 }
 try{
  await check('unadmitted browser cannot access or create recognition tasks',async()=>{const stranger=await browser.newContext();try{for(const [method,url] of [['GET',prefix+'/recognition/tasks'],['POST',prefix+'/recognition/tasks']]){const r=await stranger.request.fetch(runtime.origin+url,{method,...(method==='POST'?{data:{entry:'upload',files:[]}}:{})});assert.ok([401,403].includes(r.status()));}}finally{await stranger.close();}});await page.goto(runtime.entryUrl);await page.waitForLoadState('networkidle');const preview=page.getByRole('button',{name:'进入本地预览',exact:true});try{await preview.waitFor({timeout:5000});await preview.click();}catch{}await dismissNativeSetup(page);
- await page.getByTestId('metaontoos-center-ONTO').click();await page.getByTestId('ontology-frontend').waitFor();await page.getByRole('button',{name:'上传文档识别',exact:true}).click();await dialog().waitFor();
+ await page.getByTestId('metaontoos-center-ONTO').click();await page.getByRole('button',{name:'既有建模'}).first().click();await page.getByTestId('ontology-frontend').waitFor();await page.getByRole('button',{name:'上传文档识别',exact:true}).click();await dialog().waitFor();
  await check('one file control and four ordered steps block analysis and database commit before parsing',async()=>{
   assert.equal(await dialog().locator('input[type=file]').count(),1);
   const steps=dialog().getByRole('navigation',{name:'文档识别步骤',exact:true});await steps.waitFor();

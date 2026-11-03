@@ -27,7 +27,7 @@ export async function verifyNativeRecognition({page,runtime,api,check,shot,repor
       const response=await created,envelope=await response.json();assert.equal(response.status(),200);assert.equal(envelope.result?.ok,true);
       nativeSessionId=envelope.result.value.sessionId;assert.match(nativeSessionId,/^session-[a-z0-9-]+$/);
       await eventually(async()=>bindings,values=>values.some(value=>value.sessionId===nativeSessionId&&value.status===200),'Exact native session was not automatically bound.',15000);
-      await page.getByTestId('metaontoos-center-ONTO').click();await page.getByTestId('ontology-frontend').waitFor();
+      await page.getByTestId('metaontoos-center-ONTO').click();await page.getByRole('button',{name:'既有建模'}).first().click();await page.getByTestId('ontology-frontend').waitFor();
       const dock=page.getByTestId('metaontoos-chat-dock');await dock.waitFor();
       if(await dock.getAttribute('data-presentation')==='compact')await page.getByRole('button',{name:'展开对话',exact:true}).click();
       const editor=page.locator(`[data-conversation-session="${nativeSessionId}"] [contenteditable="true"]`);await editor.waitFor();
