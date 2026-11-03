@@ -48,6 +48,14 @@ test('objects reject wrong value types, missing required values, unknown fields 
   const invalid:Record<string,string|number|boolean>[]=[{name:2},{price:2},{name:'P',extra:true},{name:'P',price:Infinity}];
   for(const values of invalid) assert.throws(()=>validateObject({...base,values},model));
 });
+test('date, enum and reference properties store strings and reject non-string values',()=>{
+  const typed:ModelDefinition={modelId:'supply',version:'1',objectTypes:[{id:'product',properties:[{id:'createdAt',kind:'date',required:true},{id:'status',kind:'enum',required:true},{id:'owner',kind:'reference',required:false}]}],relationTypes:[]};
+  const base={objectId:'p',typeId:'product',model:{modelId:'supply',version:'1',digest:canonicalDigest(typed)}};
+  validateObject({...base,values:{createdAt:'2025-01-15',status:'运行'}},typed);
+  validateObject({...base,values:{createdAt:'2025-01-15',status:'运行',owner:'partner-42'}},typed);
+  const invalid:Record<string,string|number|boolean>[]=[{createdAt:2025,status:'运行'},{createdAt:'2025-01-15',status:true},{createdAt:'2025-01-15',status:'运行',owner:7}];
+  for(const values of invalid) assert.throws(()=>validateObject({...base,values},typed),{code:'PROPERTY_TYPE'});
+});
 test('ternary relations preserve roles and reject missing, duplicate, mistyped or foreign participants',()=>{
   const ref={modelId:'supply',version:'1',digest:canonicalDigest(model)};
   const objects:ObjectRecord[]=['product','material','supplier'].map(typeId=>({objectId:typeId,model:ref,typeId,values:{},revision:3}));

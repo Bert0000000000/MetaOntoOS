@@ -1,6 +1,6 @@
 import type {SemanticModelRef} from './semantic-data.js';
 export type MappingRelationBinding={relationId:string;foreignKeyColumnId:string;targetTypeId:string;targetIdentityColumnId:string};
-export type MappingPlan={datasetId:string;sourceRunId:string;model:SemanticModelRef;typeId:string;identityColumnId:string;fields:{propertyId:string;columnId:string;conversion:'string'|'number'|'boolean'}[];ruleIds?:string[];relations?:MappingRelationBinding[];assetId?:string;assetRevision?:number};
+export type MappingPlan={datasetId:string;sourceRunId:string;model:SemanticModelRef;typeId:string;identityColumnId:string;fields:{propertyId:string;columnId:string;conversion:'string'|'number'|'boolean'|'date'|'enum'|'reference'}[];ruleIds?:string[];relations?:MappingRelationBinding[];assetId?:string;assetRevision?:number};
 export type MappingIssue={row:number;code:string;field?:string;message:string;objectId?:string};
 export type MappingOutcome={state:'committed';operationId:string;receipt:{kind:'materializeObjects';entityId:string;revision:1}}|{state:'rejected';operationId:string;code:string}|{state:'conflict';operationId:string;code:string;actualRevision?:number}|{state:'unknown';operationId:string;reconciliationRequired:true};
 export type MappingStatus='blocked'|'ready'|'committed'|'rejected'|'conflict'|'unknown'|'not_committed';

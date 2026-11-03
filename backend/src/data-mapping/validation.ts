@@ -19,11 +19,13 @@ export function relationBindings(plan:MappingPlan,definition:ModelDefinition){
   return {binding,sourceRole,targetRole};
  });
 }
-export function convertMappingValue(value:unknown,kind:'string'|'number'|'boolean'):string|number|boolean {
+export function convertMappingValue(value:unknown,kind:'string'|'number'|'boolean'|'date'|'enum'|'reference'):string|number|boolean {
  if(typeof value!=='string')fail('INVALID_VALUE');
- if(kind==='string')return value;
+ if(kind==='string'||kind==='enum'||kind==='reference')return value;
  if(kind==='number'&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value)&&Number.isFinite(Number(value)))return Number(value);
- if(kind==='boolean'&&(value==='true'||value==='false'))return value==='true';fail('INVALID_VALUE');
+ if(kind==='boolean'&&(value==='true'||value==='false'))return value==='true';
+ if(kind==='date'&&Number.isFinite(Date.parse(value)))return value;
+ fail('INVALID_VALUE');
 }
 export function validateMappingPlan(input:unknown):MappingPlan {
  const asset=typeof input==='object'&&input!==null&&!Array.isArray(input)&&Object.hasOwn(input,'assetId');
@@ -35,7 +37,7 @@ export function validateMappingPlan(input:unknown):MappingPlan {
  }
  shape(input.model,['modelId','version','digest']);publicSemanticId(input.model.modelId);publicSemanticId(input.model.version);if(typeof input.model.digest!=='string'||!/^[a-f0-9]{64}$/.test(input.model.digest))fail('INVALID_MODEL');
  publicSemanticId(input.typeId);publicSemanticId(input.identityColumnId);if(!Array.isArray(input.fields)||input.fields.length>200)fail('INVALID_MAPPING');
- const seen=new Set<string>();for(const f of input.fields){shape(f,['propertyId','columnId','conversion']);publicSemanticId(f.propertyId);publicSemanticId(f.columnId);if(!['string','number','boolean'].includes(String(f.conversion))||seen.has(f.propertyId as string))fail('INVALID_MAPPING');seen.add(f.propertyId as string);}
+ const seen=new Set<string>();for(const f of input.fields){shape(f,['propertyId','columnId','conversion']);publicSemanticId(f.propertyId);publicSemanticId(f.columnId);if(!['string','number','boolean','date','enum','reference'].includes(String(f.conversion))||seen.has(f.propertyId as string))fail('INVALID_MAPPING');seen.add(f.propertyId as string);}
  if(input.ruleIds!==undefined){if(!Array.isArray(input.ruleIds)||input.ruleIds.length>50)throw new KernelError('INVALID_MAPPING','Invalid rule selection');const rules=new Set<string>();for(const id of input.ruleIds){publicSemanticId(id);if(rules.has(id))throw new KernelError('INVALID_MAPPING','Duplicate rule');rules.add(id);}}
  if(input.relations!==undefined){if(!Array.isArray(input.relations)||input.relations.length>50)throw new KernelError('INVALID_MAPPING','Invalid relation selection');const relations=new Set<string>();for(const raw of input.relations){const binding=raw as Record<string,unknown>;shape(binding,['relationId','foreignKeyColumnId','targetTypeId','targetIdentityColumnId']);for(const key of ['relationId','foreignKeyColumnId','targetTypeId','targetIdentityColumnId'] as const)publicSemanticId(binding[key]);if(relations.has(binding.relationId as string))throw new KernelError('INVALID_MAPPING','Duplicate relation');relations.add(binding.relationId as string);}}
  return structuredClone(input) as MappingPlan;

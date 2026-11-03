@@ -206,7 +206,8 @@ export function validateObject(input:ObjectInput,model:ModelDefinition):void {
   for(const p of type.properties){if(p.required&&!Object.hasOwn(input.values,p.id))fail('REQUIRED_PROPERTY');}
   for(const [key,value] of Object.entries(input.values)){
     const p=type.properties.find(p=>p.id===key);if(!p)fail('UNKNOWN_PROPERTY');
-    if(typeof value!==p.kind||(typeof value==='number'&&!Number.isFinite(value)))fail('PROPERTY_TYPE');
+    const valid=p.kind==='number'?typeof value==='number'&&Number.isFinite(value):p.kind==='boolean'?typeof value==='boolean':typeof value==='string';
+    if(!valid)fail('PROPERTY_TYPE');
   }
 }
 export function validateRelation(input:RelationInput,model:ModelDefinition,objects:ObjectRecord[],relations:RelationRecord[]):RelationRecord['participants'] {

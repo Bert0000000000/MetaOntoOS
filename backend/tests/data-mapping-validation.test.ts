@@ -11,6 +11,15 @@ test('mapping identity is stable and isolated; explicit number and boolean conve
  assert.equal(mapping.convertMappingValue('false','boolean'),false);
  assert.throws(()=>mapping.convertMappingValue('yes','boolean'));
 });
+test('date, enum and reference conversions map string values; dates must parse',()=>{
+ assert.equal(mapping.convertMappingValue('2025-01-15','date'),'2025-01-15');
+ assert.equal(mapping.convertMappingValue('2025-01-15T00:00:00.000Z','date'),'2025-01-15T00:00:00.000Z');
+ assert.throws(()=>mapping.convertMappingValue('not-a-date','date'));
+ assert.equal(mapping.convertMappingValue('运行','enum'),'运行');
+ assert.equal(mapping.convertMappingValue('partner-42','reference'),'partner-42');
+ const plan={datasetId:'d'.repeat(64),sourceRunId:'00000000-0000-4000-8000-000000000000',model:{modelId:'m',version:'1',digest:'a'.repeat(64)},typeId:'t',identityColumnId:'column-1',fields:[{propertyId:'p1',columnId:'column-2',conversion:'date' as const},{propertyId:'p2',columnId:'column-3',conversion:'enum' as const},{propertyId:'p3',columnId:'column-4',conversion:'reference' as const}]};
+ assert.ok(mapping.validateMappingPlan(plan));
+});
 test('whole snapshot scan blocks duplicate keys and invalid rows; resolved needs present valid identity',()=>{
  assert.equal(typeof mapping.scanMapping,'function');
  const plan={datasetId:'d',sourceRunId:'r',model:{modelId:'m',version:'1',digest:'a'.repeat(64)},typeId:'t',identityColumnId:'key',fields:[{propertyId:'price',columnId:'price',conversion:'number' as const}]};

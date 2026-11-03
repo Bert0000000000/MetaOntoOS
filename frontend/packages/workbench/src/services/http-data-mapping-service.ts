@@ -9,7 +9,7 @@ const uuid=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{
 const digest=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const model=(v:unknown)=>exact(v,['modelId','version','digest'])&&id(v.modelId)&&id(v.version)&&digest(v.digest);
 const unique=(vs:unknown[],key:(v:any)=>unknown)=>new Set(vs.map(key)).size===vs.length;
-const conversion=(v:unknown)=>v==='string'||v==='number'||v==='boolean';
+const conversion=(v:unknown)=>v==='string'||v==='number'||v==='boolean'||v==='date'||v==='enum'||v==='reference';
 const invalid=()=>Object.assign(Error('对象映射响应无效或与请求不一致，请重新读取。'),{code:'INVALID_DATA_MAPPING_RESPONSE'});
 const bad=()=>Error('对象映射参数无效，请核对来源版本、模型与修订。');
 function validPlan(v:unknown):v is MappingPlan{
