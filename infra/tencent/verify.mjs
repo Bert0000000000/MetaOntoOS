@@ -11,7 +11,7 @@ try{
  check(health.ok&&(await health.json()).ready===true,'Business API readiness failed');
  const metrics=await fetch('http://127.0.0.1:3104/metrics',{headers:{Authorization:'Bearer '+config.apiToken},signal:AbortSignal.timeout(10000)});
  const metricsText=await metrics.text();
- check(metrics.ok&&metricsText.includes('metaontoos_http_requests_total')&&metricsText.includes('metaontoos_process_uptime_seconds'),'Metrics endpoint failed');
+ check(metrics.ok&&metricsText.includes('metaontoos_http_requests_total')&&metricsText.includes('metaontoos_process_uptime_seconds'),`Metrics endpoint failed (HTTP ${metrics.status}): ${metricsText.slice(0,200).replace(/\s+/g,' ')}`);
  const website=await fetch('http://127.0.0.1:9080/',{signal:AbortSignal.timeout(10000)});
  check(website.ok&&(await website.text()).includes('<html'),'Website failed');
  const login=await fetch('http://127.0.0.1:9080/login',{signal:AbortSignal.timeout(10000)});
@@ -32,6 +32,8 @@ try{
    await tx`select set_config('metaontoos.workspace_id',${scope},true),set_config('metaontoos.operator_id',${config.operatorId},true)`;
    const flags=await tx`select rolsuper,rolbypassrls,rolcreatedb,rolcreaterole from pg_roles where rolname=current_user`;
    check(flags.length===1&&!Object.values(flags[0]).some(Boolean),'Application database role has elevated privileges');
+   // The ontology workspace hangs off the shared root by foreign key; create that root first.
+   await tx`insert into metaontoos_shared.workspaces(id,operator_id,revision,state) values(${scope},${config.operatorId},0,'{}'::jsonb) on conflict (id) do nothing`;
    await tx`insert into metaontoos_ontology.workspaces(id,operator_id,revision,snapshot) values(${scope},${config.operatorId},0,'{}')`;
    const saved=await tx`select id from metaontoos_ontology.workspaces`;
    check(saved.length===1&&saved[0].id===scope,'Database readback or workspace RLS failed');
